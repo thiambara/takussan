@@ -112,7 +112,7 @@ describe('AC3 (seconde moitié) — les URL pointées sont servies', () => {
     const { proxy } = await import('@/proxy');
     const { NextRequest } = await import('next/server');
     for (const url of Object.values(languages!)) {
-      const reponse = proxy(new NextRequest(new URL(String(url))));
+      const reponse = await proxy(new NextRequest(new URL(String(url))));
       expect(reponse.status, String(url)).toBe(200);
       expect(reponse.headers.get('location'), String(url)).toBeNull();
     }

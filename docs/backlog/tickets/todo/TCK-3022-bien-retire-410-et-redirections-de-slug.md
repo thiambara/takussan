@@ -65,4 +65,37 @@ l'oublient proprement ; et qu'un lien vers une agence qui a changé d'adresse ar
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+**Re-mesuré le 2026-11-28 (ce qui différait du relevé du ticket) :**
+
+- **Aucune date fiable de sortie du public** : `archived_at` ne date que l'archivage, `updated_at` bouge à chaque
+  écriture. D'où `properties.left_public_at` (migration `2026_11_28_100000`), posée/effacée par `Property::booted()`
+  (`saving` note `isOnline()` en base, `saved` le relit) — seulement quand l'écriture touche une colonne de
+  `conditionsEnLigne()` (`status`, `published_at`, `visibility`, `is_test`, `agency_id`). Reprise : un bien loué, vendu
+  ou retiré prend son `updated_at` (borne haute : le 410 ne peut qu'arriver plus tard que dû). Le statut de l'agence
+  n'écrit pas le bien : une suspension ne date rien (`/status` rend alors 404, `EtatPublicDuBien` exigeant l'agence
+  active) et une réactivation laisse une date périmée que `/status` ignore (`available` n'est jamais `gone`).
+- Écrivains de statut relus : tous passent par Éloquent (`PUT …/status`, `PATCH`, lots, Radar) ; aucun `toBase()`,
+  `saveQuietly` ni `DB::table('properties')` n'écrit `status`. Les seeders (`withoutEvents`) ne datent rien : la reprise
+  de la migration couvre l'existant. Une copie (`replicate()`) repart sans date (crochet `creating`).
+- **Archiver par l'application rend déjà 404 sur `/status`** (`PropertyPublication::archivedAttributes()` efface
+  `published_at` et passe en privé) : `withdrawn` n'est atteint que par la maintenance et l'indisponibilité.
+- **Le slug d'un bien ne change jamais** : aucune règle `slug` dans `StorePropertyRequest`/`UpdatePropertyRequest`,
+  seul le crochet `creating` l'écrit. Pas de `properties.former_slugs`.
+- `gone` (30 jours, `EtatPublicDuBien::JOURS_AVANT_LE_DEPART`) est calculé par l'API et rendu par `/status` avec
+  `left_public_at` ; `?similar=0` saute le calcul des similaires (la question du proxy).
+
+**410 : par le proxy, la page inchangée.** `NextResponse.next({ status: 410 })` laisse la page se rendre et sort en
+410 — mesuré sur une page de sonde hors de l'arbre, Next 16.4.6, `next dev --webpack` et `next build` + `next start` :
+410, corps présent. Le proxy ne questionne l'API que pour un document `/{locale}/properties/{slug}` (ni RSC, ni
+préchargement), mémoïse 5 min par processus (un bien remis en ligne peut répondre 410 jusqu'à 5 min) et laisse passer
+toute panne. `proxy` est devenu `async` : les appels des tests du proxy (`proxy.test.ts`, `proxy.noindex.test.ts`,
+`sw.js/__tests__/route.test.ts`) sont passés en `await`, sans changement d'assertion.
+
+**Écart à AC3 : 308, pas 301.** `permanentRedirect` est le seul code permanent que Next rende depuis une page ; un 301
+exigerait un appel à l'API dans le proxy pour chaque fiche d'agence. Même choix que la fiche d'agent (TCK-2519).
+Les anciens slugs : `agencies.former_slugs` (jsonb, migration `2026_11_28_100100`), écrits par `Agency::booted()`
+(`updating`) ; `show()` cherche le slug courant puis `former_slugs` sous les mêmes filtres publics ; l'unicité contre
+les anciens slugs d'une autre agence est vérifiée par `AgencyUpdateRequest`, seul chemin qui accepte un slug saisi.
+
+**Tests** : ADR-0140 — les cas d'agence vont dans `AgencySlugAfterUpgradeTest` (le module du slug d'agence), pas dans
+un `PublicAgencySlugRedirectTest` neuf ; ceux du bien dans `PublicPropertyStatusTest`.

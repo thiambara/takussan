@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import { LOCALE_COOKIE_NAME, LOCALES } from '@/i18n/config';
 import { EXTENSIONS_DE_FICHIERS, SEGMENTS_NON_LOCALISES, estCheminLocalisable } from '@/i18n/routing';
+import { doublerLApi } from '@/test/api-simulee';
 import { ENTETE_LOCALE_NEXT_INTL, config, proxy } from '../proxy';
+
+// TCK-3022 — une fiche `/{locale}/properties/{slug}` demande `/status` à l'API (410 d'un bien parti) :
+// aucun appel ne joint le vrai réseau, et un bien servi n'est jamais `gone`.
+doublerLApi().parDefaut({ data: { state: 'available', gone: false } });
 
 /**
  * Le garde de route — TCK-434 / ADR-0026.
@@ -28,59 +33,59 @@ function requete(
 const cheminDe = (location: string) => new URL(location, 'https://www.takussan.com').pathname;
 
 describe('AC4 — une URL publique de la forme actuelle ne rend jamais 404', () => {
-  it('redirige une fiche de bien vers la même fiche préfixée', () => {
-    const r = proxy(requete('/properties/studio-meuble-a-parcelles-assainies-5Kyslt'));
+  it('redirige une fiche de bien vers la même fiche préfixée', async () => {
+    const r = await proxy(requete('/properties/studio-meuble-a-parcelles-assainies-5Kyslt'));
     expect(r.status).toBe(307);
     expect(cheminDe(r.headers.get('location')!)).toBe(
       '/fr/properties/studio-meuble-a-parcelles-assainies-5Kyslt',
     );
   });
 
-  it('redirige la racine, la liste et les profils publics', () => {
+  it('redirige la racine, la liste et les profils publics', async () => {
     for (const [avant, apres] of [
       ['/', '/fr'],
       ['/properties', '/fr/properties'],
       ['/agencies/immo-dakar', '/fr/agencies/immo-dakar'],
       ['/agents/awa-diop', '/fr/agents/awa-diop'],
     ] as const) {
-      const r = proxy(requete(avant));
+      const r = await proxy(requete(avant));
       expect(r.status, avant).toBe(307);
       expect(cheminDe(r.headers.get('location')!), avant).toBe(apres);
     }
   });
 
-  it('conserve la chaîne de requête — un lien de recherche partagé garde ses filtres', () => {
-    const r = proxy(requete('/properties?filter%5Bcity%5D=Dakar&sort=-created_at'));
+  it('conserve la chaîne de requête — un lien de recherche partagé garde ses filtres', async () => {
+    const r = await proxy(requete('/properties?filter%5Bcity%5D=Dakar&sort=-created_at'));
     const url = new URL(r.headers.get('location')!, 'https://www.takussan.com');
     expect(url.pathname).toBe('/fr/properties');
     expect(url.searchParams.get('filter[city]')).toBe('Dakar');
     expect(url.searchParams.get('sort')).toBe('-created_at');
   });
 
-  it('annonce ce dont la redirection dépend — sans Vary, un cache partagé épinglerait une langue', () => {
-    const r = proxy(requete('/properties'));
+  it('annonce ce dont la redirection dépend — sans Vary, un cache partagé épinglerait une langue', async () => {
+    const r = await proxy(requete('/properties'));
     expect(r.headers.get('Vary')).toBe('Cookie, Accept-Language');
   });
 
-  it('307 et NON 308 : la cible dépend du demandeur, pas de l’URL source', () => {
+  it('307 et NON 308 : la cible dépend du demandeur, pas de l’URL source', async () => {
     // Un 308 serait mis en cache par le navigateur et par tout cache partagé : la langue du
     // premier visiteur serait servie à tous les suivants — le défaut corrigé, rendu persistant.
-    expect(proxy(requete('/properties')).status).toBe(307);
-    expect(proxy(requete('/properties')).status).not.toBe(308);
+    expect((await proxy(requete('/properties'))).status).toBe(307);
+    expect((await proxy(requete('/properties'))).status).not.toBe(308);
   });
 });
 
 describe('AC5 — un choix explicite n’est jamais écrasé', () => {
-  it('une URL déjà préfixée n’est PAS redirigée, même sous un Accept-Language contradictoire', () => {
-    const r = proxy(
+  it('une URL déjà préfixée n’est PAS redirigée, même sous un Accept-Language contradictoire', async () => {
+    const r = await proxy(
       requete('/en/properties/x', { entetes: { 'accept-language': 'fr-FR,fr;q=0.9' } }),
     );
     expect(r.status).toBe(200);
     expect(r.headers.get('location')).toBeNull();
   });
 
-  it('sur une URL sans préfixe, le cookie l’emporte sur Accept-Language', () => {
-    const r = proxy(
+  it('sur une URL sans préfixe, le cookie l’emporte sur Accept-Language', async () => {
+    const r = await proxy(
       requete('/properties/x', {
         cookies: { [LOCALE_COOKIE_NAME]: 'wo' },
         entetes: { 'accept-language': 'fr-FR,fr;q=0.9' },
@@ -89,15 +94,15 @@ describe('AC5 — un choix explicite n’est jamais écrasé', () => {
     expect(cheminDe(r.headers.get('location')!)).toBe('/wo/properties/x');
   });
 
-  it('sans cookie, Accept-Language décide', () => {
-    const r = proxy(requete('/properties/x', { entetes: { 'accept-language': 'en-US,en;q=0.9' } }));
+  it('sans cookie, Accept-Language décide', async () => {
+    const r = await proxy(requete('/properties/x', { entetes: { 'accept-language': 'en-US,en;q=0.9' } }));
     expect(cheminDe(r.headers.get('location')!)).toBe('/en/properties/x');
   });
 });
 
 describe('la langue traverse jusqu’au serveur', () => {
-  it('pose l’en-tête que `getRequestConfig({ requestLocale })` lit', () => {
-    const r = proxy(requete('/wo/properties/x'));
+  it('pose l’en-tête que `getRequestConfig({ requestLocale })` lit', async () => {
+    const r = await proxy(requete('/wo/properties/x'));
     // ⚠ Sur la RÊQUETE réécrite, pas sur la réponse : c'est ce que `NextResponse.next({ request })`
     // renvoie à Next. Sans cet en-tête, `/wo/…` se rendrait dans la langue du cookie.
     expect(r.headers.get('x-middleware-override-headers')).toContain(
@@ -108,51 +113,51 @@ describe('la langue traverse jusqu’au serveur', () => {
 });
 
 describe('l’URL propage son choix au cookie — sinon la langue est perdue au premier clic', () => {
-  it('pose NEXT_LOCALE quand le visiteur arrive sur une URL de langue sans cookie', () => {
+  it('pose NEXT_LOCALE quand le visiteur arrive sur une URL de langue sans cookie', async () => {
     // Le cas du lien PARTAGÉ, qui est l'objectif utilisateur du ticket : le destinataire n'a aucun
     // cookie. Sans ce report, son premier clic sur un `href` non préfixé — l'immense majorité des
     // liens du produit — le renverrait en français.
-    const r = proxy(requete('/en/properties/x'));
+    const r = await proxy(requete('/en/properties/x'));
     const pose = r.cookies.get(LOCALE_COOKIE_NAME);
     expect(pose?.value).toBe('en');
     expect(pose?.path).toBe('/');
   });
 
-  it('corrige un cookie qui contredit l’URL — l’URL gagne, ADR-0026 §5', () => {
-    const r = proxy(requete('/wo/properties/x', { cookies: { [LOCALE_COOKIE_NAME]: 'fr' } }));
+  it('corrige un cookie qui contredit l’URL — l’URL gagne, ADR-0026 §5', async () => {
+    const r = await proxy(requete('/wo/properties/x', { cookies: { [LOCALE_COOKIE_NAME]: 'fr' } }));
     expect(r.cookies.get(LOCALE_COOKIE_NAME)?.value).toBe('wo');
   });
 
-  it('n’écrit rien quand le cookie dit déjà la même chose', () => {
-    const r = proxy(requete('/en/properties/x', { cookies: { [LOCALE_COOKIE_NAME]: 'en' } }));
+  it('n’écrit rien quand le cookie dit déjà la même chose', async () => {
+    const r = await proxy(requete('/en/properties/x', { cookies: { [LOCALE_COOKIE_NAME]: 'en' } }));
     expect(r.cookies.get(LOCALE_COOKIE_NAME)).toBeUndefined();
   });
 
-  it('une fois le cookie posé, un lien non préfixé mène à la BONNE langue', () => {
+  it('une fois le cookie posé, un lien non préfixé mène à la BONNE langue', async () => {
     // La chaîne complète, en deux temps — c'est elle qui porte l'objectif, pas chaque moitié.
-    const arrivee = proxy(requete('/en/properties/x'));
+    const arrivee = await proxy(requete('/en/properties/x'));
     const cookie = arrivee.cookies.get(LOCALE_COOKIE_NAME)!.value;
-    const clic = proxy(requete('/properties/y', { cookies: { [LOCALE_COOKIE_NAME]: cookie } }));
+    const clic = await proxy(requete('/properties/y', { cookies: { [LOCALE_COOKIE_NAME]: cookie } }));
     expect(cheminDe(clic.headers.get('location')!)).toBe('/en/properties/y');
   });
 });
 
 describe('les surfaces non localisées gardent leurs URL — ADR-0026 §2', () => {
-  it('la console n’est jamais redirigée pour une histoire de langue', () => {
-    const r = proxy(requete('/app/overview', { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
+  it('la console n’est jamais redirigée pour une histoire de langue', async () => {
+    const r = await proxy(requete('/app/overview', { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
     expect(r.status).toBe(200);
     expect(r.headers.get('location')).toBeNull();
   });
 
-  it('le BFF n’est jamais préfixé — c’est le mode de défaillance le plus large', () => {
+  it('le BFF n’est jamais préfixé — c’est le mode de défaillance le plus large', async () => {
     for (const chemin of ['/api/auth/me', '/api/me/profiles', '/api/export/properties']) {
-      const r = proxy(requete(chemin));
+      const r = await proxy(requete(chemin));
       expect(r.status, chemin).toBe(200);
       expect(r.headers.get('location'), chemin).toBeNull();
     }
   });
 
-  it('/verification-indisponible garde son URL — c’est la page de secours des gardes fail-closed', () => {
+  it('/verification-indisponible garde son URL — c’est la page de secours des gardes fail-closed', async () => {
     // ⚠️ Ce test rougissait. `verification-indisponible` vit dans le groupe `(dashboard)`, donc à la
     // RACINE du chemin, et manquait de `SEGMENTS_NON_LOCALISES` : le proxy la redirigeait vers
     // `/fr/verification-indisponible`, qui n’est pas une route — 404.
@@ -161,7 +166,7 @@ describe('les surfaces non localisées gardent leurs URL — ADR-0026 §2', () =
     // il n’a pas PU vérifier les accès, c’est-à-dire quand l’API est en panne. Un utilisateur qui
     // subissait une panne recevait « nous n’avons pas pu vérifier vos accès » ; il recevait
     // désormais un 404. Le correctif d’une panne remplacé, en silence, par une autre panne.
-    const r = proxy(requete('/verification-indisponible', { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
+    const r = await proxy(requete('/verification-indisponible', { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
     expect(r.status).toBe(200);
     expect(r.headers.get('location')).toBeNull();
   });
@@ -248,10 +253,10 @@ describe('les surfaces non localisées gardent leurs URL — ADR-0026 §2', () =
     expect(groupe![1]!.split('|').sort()).toEqual([...EXTENSIONS_DE_FICHIERS].sort());
   });
 
-  it('/agents/owner.agency4 est redirigé vers sa langue, pas laissé en 404', () => {
+  it('/agents/owner.agency4 est redirigé vers sa langue, pas laissé en 404', async () => {
     const motif = new RegExp(`^${config.matcher[0]!}$`);
     expect(motif.test('/agents/owner.agency4')).toBe(true);
-    const r = proxy(requete('/agents/owner.agency4', { cookies: { [LOCALE_COOKIE_NAME]: 'fr' } }));
+    const r = await proxy(requete('/agents/owner.agency4', { cookies: { [LOCALE_COOKIE_NAME]: 'fr' } }));
     expect(r.status).toBe(307);
     expect(cheminDe(r.headers.get('location')!)).toBe('/fr/agents/owner.agency4');
   });
@@ -266,64 +271,64 @@ describe('les surfaces non localisées gardent leurs URL — ADR-0026 §2', () =
 });
 
 describe('les fichiers de métadonnées de Next gardent leur URL racine', () => {
-  it('/icon, /opengraph-image, /twitter-image ne sont jamais redirigés', () => {
+  it('/icon, /opengraph-image, /twitter-image ne sont jamais redirigés', async () => {
     // Servis par `src/app/icon.tsx` & co, à la racine, SANS extension. Mesuré sur `next dev` proxy
     // neutralisé : `/icon` → 200 image/png. Redirigés vers `/fr/icon`, ils rendaient 404 —
     // l'icône du site et l'image de partage social cessaient d'être servies.
     for (const chemin of ['/icon', '/apple-icon', '/opengraph-image', '/twitter-image']) {
-      const r = proxy(requete(chemin));
+      const r = await proxy(requete(chemin));
       expect(r.status, chemin).toBe(200);
       expect(r.headers.get('location'), chemin).toBeNull();
     }
   });
 
-  it('le suffixe numérique est couvert — Next sert /icon1, pas /icon/1', () => {
+  it('le suffixe numérique est couvert — Next sert /icon1, pas /icon/1', async () => {
     // Mesuré : `icon1.tsx` sert `/icon1` (200) ; `/icon/1` rend 404. Le suffixe est OUVERT, d'où
     // une règle de forme plutôt qu'une liste.
     for (const chemin of ['/icon1', '/icon2', '/opengraph-image1', '/twitter-image3']) {
-      expect(proxy(requete(chemin)).headers.get('location'), chemin).toBeNull();
+      expect((await proxy(requete(chemin))).headers.get('location'), chemin).toBeNull();
     }
   });
 
-  it('mais /manifest.webmanifest, /sitemap.xml et /robots.txt le sont par leur EXTENSION', () => {
+  it('mais /manifest.webmanifest, /sitemap.xml et /robots.txt le sont par leur EXTENSION', async () => {
     // Mesuré : `manifest.ts` sert `/manifest.webmanifest` (200), pas `/manifest`. Réserver
     // `manifest` comme segment réserverait une URL qu'aucune route ne sert.
     for (const chemin of ['/manifest.webmanifest', '/sitemap.xml', '/robots.txt']) {
-      expect(proxy(requete(chemin)).headers.get('location'), chemin).toBeNull();
+      expect((await proxy(requete(chemin))).headers.get('location'), chemin).toBeNull();
     }
     expect(estCheminLocalisable('/manifest')).toBe(true);
   });
 });
 
 describe('la garde d’authentification est ANCRÉE sur une frontière de segment', () => {
-  it('les sosies de /app et /auth ne sont pas happés par la console', () => {
+  it('les sosies de /app et /auth ne sont pas happés par la console', async () => {
     // ⚠️ Mesuré AVANT correctif : `/apple-icon` rendait 307 vers
     // `/auth/login?redirect=%2Fapple-icon` — la garde d'authentification, pas la redirection de
     // langue. `pathname.startsWith('/app')` confond un préfixe et un segment, la MÊME faute que le
     // `matcher` et que l'exclusion des fichiers. Trois fois dans un seul fichier.
     for (const chemin of ['/apple-icon', '/appartements', '/application/x', '/admins', '/administration', '/authentique', '/authors/x']) {
-      const location = proxy(requete(chemin)).headers.get('location');
+      const location = (await proxy(requete(chemin))).headers.get('location');
       expect(location ?? '', `${chemin} ne doit pas partir sur la connexion`).not.toContain('/auth/login');
     }
   });
 
-  it('mais /app et /auth EUX-MÊMES le sont toujours — nus comme suivis d’un segment', () => {
+  it('mais /app et /auth EUX-MÊMES le sont toujours — nus comme suivis d’un segment', async () => {
     // L'ancrage ne doit pas relâcher la garde : c'est l'autre moitié, et c'est celle qu'un
     // correctif d'ancrage rate quand il oublie le `$`.
     for (const chemin of ['/app', '/app/overview', '/app/agency', '/app/agency/team']) {
-      const url = proxy(requete(chemin)).headers.get('location');
+      const url = (await proxy(requete(chemin))).headers.get('location');
       expect(url, chemin).toContain('/auth/login');
     }
     for (const chemin of ['/auth', '/auth/login']) {
-      const url = proxy(requete(chemin, { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } })).headers.get('location');
+      const url = (await proxy(requete(chemin, { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }))).headers.get('location');
       expect(cheminDe(url!), chemin).toBe('/app');
     }
   });
 });
 
 describe('la garde d’authentification est intacte', () => {
-  it('/app sans jeton part vers la connexion, avec son chemin de retour', () => {
-    const r = proxy(requete('/app/overview'));
+  it('/app sans jeton part vers la connexion, avec son chemin de retour', async () => {
+    const r = await proxy(requete('/app/overview'));
     expect(r.status).toBe(307);
     const url = new URL(r.headers.get('location')!, 'https://www.takussan.com');
     expect(url.pathname).toBe('/auth/login');
@@ -337,8 +342,8 @@ describe('la garde d’authentification est intacte', () => {
     ['/app/messages?conversation=42'],
     ['/app/leads?lead=7'],
     ['/app/customers?status=active&q=a%20b'],
-  ])('%s sans jeton : `redirect` garde la chaîne de requête', (chemin) => {
-    const r = proxy(requete(chemin));
+  ])('%s sans jeton : `redirect` garde la chaîne de requête', async (chemin) => {
+    const r = await proxy(requete(chemin));
     expect(r.status).toBe(307);
     const url = new URL(r.headers.get('location')!, 'http://localhost');
     expect(url.pathname).toBe('/auth/login');
@@ -354,29 +359,29 @@ describe('la garde d’authentification est intacte', () => {
     ['/super-admin/kyc'],
     ['/super-admin'],
     ['/super-admin/users?status=banned&q=a%20b'],
-  ])('%s sans jeton : connexion, avec chemin et requête de retour', (chemin) => {
-    const r = proxy(requete(chemin));
+  ])('%s sans jeton : connexion, avec chemin et requête de retour', async (chemin) => {
+    const r = await proxy(requete(chemin));
     expect(r.status).toBe(307);
     const url = new URL(r.headers.get('location')!, 'http://localhost');
     expect(url.pathname).toBe('/auth/login');
     expect(url.searchParams.get('redirect')).toBe(chemin);
   });
 
-  it('/super-admin avec un jeton passe : la mise en page juge l’opérateur, comme avant', () => {
-    const r = proxy(requete('/super-admin/agency-upgrade-requests/12', { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
+  it('/super-admin avec un jeton passe : la mise en page juge l’opérateur, comme avant', async () => {
+    const r = await proxy(requete('/super-admin/agency-upgrade-requests/12', { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
     expect(r.headers.get('location')).toBeNull();
     expect(r.status).toBe(200);
   });
 
-  it('les sosies de /super-admin ne partent pas sur la connexion', () => {
+  it('les sosies de /super-admin ne partent pas sur la connexion', async () => {
     for (const chemin of ['/super-administrateur', '/super-admins']) {
-      const location = proxy(requete(chemin)).headers.get('location');
+      const location = (await proxy(requete(chemin))).headers.get('location');
       expect(location ?? '', chemin).not.toContain('/auth/login');
     }
   });
 
-  it('/app/agency sans jeton aussi — l’administration d’agence vit sous /app (TCK-649)', () => {
-    const r = proxy(requete('/app/agency/team'));
+  it('/app/agency sans jeton aussi — l’administration d’agence vit sous /app (TCK-649)', async () => {
+    const r = await proxy(requete('/app/agency/team'));
     expect(r.status).toBe(307);
     const url = new URL(r.headers.get('location')!, 'https://www.takussan.com');
     expect(url.pathname).toBe('/auth/login');
@@ -386,45 +391,45 @@ describe('la garde d’authentification est intacte', () => {
   // TCK-649 (ADR-0064 §4) — l'ancien préfixe de la console n'est ni gardé ni redirigé : il est
   // laissé au routeur, qui n'y sert plus rien (404). Ni vers la connexion (une garde sur une URL
   // morte promettrait une page après connexion), ni vers une URL préfixée d'une langue.
-  it.each([[false], [true]])('/admin/* est laissé au routeur, sans redirection (jeton : %s)', (avecJeton) => {
+  it.each([[false], [true]])('/admin/* est laissé au routeur, sans redirection (jeton : %s)', async (avecJeton) => {
     for (const chemin of ['/admin', '/admin/team', '/admin/agency/kyc']) {
-      const r = proxy(requete(chemin, avecJeton ? { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } } : undefined));
+      const r = await proxy(requete(chemin, avecJeton ? { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } } : undefined));
       expect(r.headers.get('location'), chemin).toBeNull();
       expect(r.status, chemin).toBe(200);
     }
   });
 
-  it('/auth avec un jeton revient sur la console', () => {
-    const r = proxy(requete('/auth/login', { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
+  it('/auth avec un jeton revient sur la console', async () => {
+    const r = await proxy(requete('/auth/login', { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
     expect(cheminDe(r.headers.get('location')!)).toBe('/app');
   });
 
-  it('TCK-624 — /auth avec un jeton rend la destination demandée, assainie', () => {
+  it('TCK-624 — /auth avec un jeton rend la destination demandée, assainie', async () => {
     const jeton = { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } };
-    const publier = proxy(requete('/auth/login?redirect=%2Fpublish', jeton));
+    const publier = await proxy(requete('/auth/login?redirect=%2Fpublish', jeton));
     expect(cheminDe(publier.headers.get('location')!)).toBe('/publish');
     // Une destination hors du site retombe sur la console, jamais ailleurs.
-    const dehors = proxy(requete('/auth/login?redirect=%2F%2Fevil.example', jeton));
+    const dehors = await proxy(requete('/auth/login?redirect=%2F%2Fevil.example', jeton));
     expect(new URL(dehors.headers.get('location')!).host).toBe('www.takussan.com');
     expect(cheminDe(dehors.headers.get('location')!)).toBe('/app');
   });
 
-  it('/auth sans jeton passe, et n’est pas préfixé d’une langue', () => {
-    const r = proxy(requete('/auth/login'));
+  it('/auth sans jeton passe, et n’est pas préfixé d’une langue', async () => {
+    const r = await proxy(requete('/auth/login'));
     expect(r.status).toBe(200);
     expect(r.headers.get('location')).toBeNull();
   });
 });
 
 describe('TCK-589 — la vérification d’e-mail reste ouverte à la session que l’inscription vient d’ouvrir', () => {
-  it('/auth/verify-email avec un jeton n’est pas renvoyée vers /app, et garde son redirect', () => {
-    const reponse = proxy(requete('/auth/verify-email?redirect=%2Fproperties%2Fx', { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
+  it('/auth/verify-email avec un jeton n’est pas renvoyée vers /app, et garde son redirect', async () => {
+    const reponse = await proxy(requete('/auth/verify-email?redirect=%2Fproperties%2Fx', { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
     expect(reponse.headers.get('location')).toBeNull();
   });
 
-  it('les autres pages d’entrée renvoient toujours une session ouverte vers /app', () => {
+  it('les autres pages d’entrée renvoient toujours une session ouverte vers /app', async () => {
     for (const chemin of ['/auth/login', '/auth/register', '/auth/verify-email-x']) {
-      const reponse = proxy(requete(chemin, { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
+      const reponse = await proxy(requete(chemin, { cookies: { [AUTH_COOKIE_NAME]: 'jeton' } }));
       expect(cheminDe(reponse.headers.get('location') ?? ''), chemin).toBe('/app');
     }
   });

@@ -83,6 +83,8 @@ class Agency extends AbstractModel implements HasMedia
         'currency' => Currency::class,
         'metadata' => 'array',
         'settings' => 'array',
+        // TCK-3022 (ADR-0141 § 4) — les slugs quittés, écrits par `booted()` seul.
+        'former_slugs' => 'array',
         'moderation_required' => 'boolean',
         'bank_csv_mapping' => 'array',
         'payout_approval_threshold' => 'decimal:2',
@@ -190,6 +192,33 @@ class Agency extends AbstractModel implements HasMedia
                 $m->slug = Str::slug($m->name).'-'.Str::random(5);
             }
         });
+
+        // TCK-3022 (ADR-0141 § 4) — le slug quitté est gardé : `GET /api/public/agencies/{ancien}`
+        // rend l'agence avec `canonical_slug`, et la fiche du front redirige. Un retour à un ancien
+        // slug le retire de la liste (il redevient l'adresse, il ne redirige plus).
+        static::updating(function (self $m) {
+            $ancien = $m->getOriginal('slug');
+            if (! $m->isDirty('slug') || ! is_string($ancien) || $ancien === '') {
+                return;
+            }
+            $m->former_slugs = array_values(array_diff(
+                array_unique([...($m->former_slugs ?? []), $ancien]),
+                [$m->slug],
+            ));
+        });
+    }
+
+    /**
+     * TCK-3022 — un slug qu'une AUTRE agence a quitté et qui redirige encore vers elle : il ne peut
+     * pas être repris (`AgencyUpdateRequest`). Toutes les lignes, supprimées comprises, comme
+     * l'unicité de la colonne `slug`.
+     */
+    public static function slugQuitteParUneAutre(string $slug, ?int $saufAgence): bool
+    {
+        return static::withTrashed()
+            ->whereJsonContains('former_slugs', $slug)
+            ->when($saufAgence !== null, fn (Builder $q) => $q->whereKeyNot($saufAgence))
+            ->exists();
     }
 
     public function registerMediaCollections(): void

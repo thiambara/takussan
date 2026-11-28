@@ -44,12 +44,12 @@ describe('proxy de langue — les fichiers de l\'application installable', () =>
     },
   );
 
-  it('la start_url `/` est redirigée vers la langue du visiteur (307), pas figée en /fr', () => {
-    const en = proxy(new NextRequest('https://www.takussan.com/', { headers: { 'accept-language': 'en-US,en;q=0.9' } }));
+  it('la start_url `/` est redirigée vers la langue du visiteur (307), pas figée en /fr', async () => {
+    const en = await proxy(new NextRequest('https://www.takussan.com/', { headers: { 'accept-language': 'en-US,en;q=0.9' } }));
     expect(en.status).toBe(307);
     expect(new URL(en.headers.get('location')!).pathname).toBe('/en');
 
-    const sansIndice = proxy(new NextRequest('https://www.takussan.com/'));
+    const sansIndice = await proxy(new NextRequest('https://www.takussan.com/'));
     expect(new URL(sansIndice.headers.get('location')!).pathname).toBe('/fr');
   });
 });

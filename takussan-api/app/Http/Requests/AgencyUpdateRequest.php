@@ -156,6 +156,12 @@ class AgencyUpdateRequest extends BaseFormRequest
             'sometimes', 'required', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
             // Toutes les lignes, supprimées comprises : l'index unique de la colonne les compte.
             Rule::unique('agencies', 'slug')->ignore($agency->getKey()),
+            // TCK-3022 (ADR-0141 § 4) — ni un slug qu'une autre agence a quitté : il redirige vers elle.
+            function (string $attribute, mixed $value, \Closure $fail) use ($agency): void {
+                if (is_string($value) && Agency::slugQuitteParUneAutre($value, $agency->getKey())) {
+                    $fail(__('validation.unique', ['attribute' => $attribute]));
+                }
+            },
         ];
     }
 
