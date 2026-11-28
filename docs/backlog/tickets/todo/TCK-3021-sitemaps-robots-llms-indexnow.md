@@ -70,4 +70,33 @@ d'annonce soit signalé sans attendre le prochain passage d'un robot ([ADR-0141]
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+Re-mesuré le 2026-11-28 ; ce qui différait du ticket :
+
+- **`SITE_PUBLIC_ORIGIN` n'existe pas dans l'API**, et n'a pas été créée : `FRONTEND_URL` (`app.frontend_url`) porte
+  déjà l'origine du site, `https://www.takussan.com` dans le gabarit de production. Une seconde clé de même valeur
+  aurait dû être tenue en accord à la main. La garde d'origine compare exactement (barre finale près).
+- **Le fichier de clé n'est pas `/{clé}.txt` mais `/indexnow-key.txt`**, désigné par `keyLocation` : une route
+  dynamique à la racine côtoierait `app/[locale]` (Next refuse deux segments dynamiques de noms différents au même
+  niveau). La documentation d'IndexNow (relue le 2026-11-28) admet tout nom désigné par `keyLocation` ; à la racine,
+  il couvre tout l'hôte. Aucun changement du proxy : `.txt` et `.xml` sont dans `EXTENSIONS_DE_FICHIERS`.
+- **Next 16.4 ne produit aucun index** avec `generateSitemaps` (il sert `/sitemap/{id}.xml`, et son
+  `generateStaticParams` appellerait l'API au build) : `app/sitemap.ts` est SUPPRIMÉ, remplacé par
+  `app/sitemap.xml/route.ts` (l'index) et un dossier par source, `app/sitemap-{source}.xml/route.ts`
+  (`?n=2`… au-delà de 16 666 pages), sérialisés par le `resolveSitemap` de Next. Fichiers à la RACINE : un sitemap ne
+  couvre que les URL de son dossier (sitemaps.org), et un dossier racine sans extension (`/sitemaps`) est refusé par
+  `routing.test.ts` ; une route dynamique racine est interdite par `app/[locale]`. Les sources vivent dans
+  `src/lib/sources-du-sitemap.ts`. Une source vide (guides, indice, réservées) ou en panne n'est pas dans l'index ;
+  son fichier rend 404 ou 503, jamais un `<urlset>` vide.
+- **`RevalidatePublicPropertyPageTest` n'existe pas** : les tests du job vivent dans
+  `PropertyPublicCacheObserverTest` (inchangé, vert) ; ceux d'IndexNow dans `tests/Feature/Seo/IndexNowTest.php`.
+- **`lastmod` des profils : pas `users.updated_at`**, qu'une connexion avance (`last_login_at`) — le publier
+  dirait quand un agent se connecte. L'index sert `updated_at` = dernier bien public modifié du portefeuille (et,
+  pour une agence, le plus tardif avec `agencies.updated_at`) : `App\Services\Seo\DatesDeProfil`.
+- **« Lieux »** : la source reste celle de TCK-598 (`/properties?city=…`) ; les pages `/places` sont TCK-3028.
+- **`llms.txt`** : les guides (TCK-3029, `/guides`) et l'indice (TCK-3032, `/price-index`, `/method`) y sont
+  déclarés ÉTEINTS ; `llms-et-cle-indexnow.test.ts` rougit le jour où leur dossier de route existe sans eux.
+- IndexNow ne lève pas sur un refus (journal `warning`) : lever rejouerait la revalidation sur un 429.
+- Ablation AC3 (2026-11-28), garde par garde, restauration par `cp` + md5 : sans la garde `enabled`,
+  `test_eteint_aucun_appel_meme_depuis_la_production` rougit ; sans la garde d'origine, trois cas rougissent
+  (`allume_depuis_la_preproduction…`, `une_origine_voisine…`, `modifier_un_bien…`).
+
