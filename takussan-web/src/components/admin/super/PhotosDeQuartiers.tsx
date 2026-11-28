@@ -7,6 +7,7 @@ import { ExternalLink, ImageOff, MapPinned } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { TuileDeQuartier } from '@/components/home/accueil/TuileDeQuartier';
+import { TextesDuLieu } from '@/components/admin/super/TextesDuLieu';
 import { DataState, PageHeader } from '@/components/console';
 import { Pagination } from '@/components/console/Pagination';
 import { EmptyState } from '@/components/feedback';
@@ -142,6 +143,8 @@ function LigneDePhoto({ quartier: q }: { readonly quartier: QuartierApprouve }) 
   const queryClient = useQueryClient();
   const idFichier = useId();
   const [propositionsOuvertes, setPropositionsOuvertes] = useState(false);
+  // TCK-3027 — les textes du quartier, à côté de sa photo.
+  const [textesOuverts, setTextesOuverts] = useState(false);
   const [retraitDemande, setRetraitDemande] = useState(false);
   const [issue, setIssue] = useState<{ readonly ok: boolean; readonly texte: string } | null>(null);
 
@@ -234,6 +237,15 @@ function LigneDePhoto({ quartier: q }: { readonly quartier: QuartierApprouve }) 
             >
               {t('suggestions.toggle')}
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-expanded={textesOuverts}
+              onClick={() => setTextesOuverts((o) => !o)}
+            >
+              {t('textsToggle')}
+            </Button>
             <a
               href={lienUnsplash(q.nom, q.ville)}
               target="_blank"
@@ -276,6 +288,8 @@ function LigneDePhoto({ quartier: q }: { readonly quartier: QuartierApprouve }) 
               importer={(titre) => geste.mutate({ type: 'import', titre })}
             />
           ) : null}
+
+          {textesOuverts ? <TextesDuLieu type="neighborhood" id={q.id} nom={q.nom} /> : null}
         </div>
       </div>
     </li>

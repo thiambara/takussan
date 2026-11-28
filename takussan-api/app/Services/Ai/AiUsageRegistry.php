@@ -8,6 +8,7 @@ use App\Ai\Usages\FilPromessesUsage;
 use App\Ai\Usages\FilQuestionUsage;
 use App\Ai\Usages\FilResumeUsage;
 use App\Ai\Usages\FilTranscriptionUsage;
+use App\Ai\Usages\PlaceTextDraftUsage;
 use App\Ai\Usages\RadarConsentMessageUsage;
 use App\Ai\Usages\RadarConsentVerificationUsage;
 use App\Ai\Usages\RadarDemandTargetsUsage;
@@ -42,6 +43,8 @@ final class AiUsageRegistry
         FilPromessesUsage::class,
         // TCK-2976 (ADR-0131 § 7) — la transcription d'une note vocale, par AiGateway::transcribe().
         FilTranscriptionUsage::class,
+        // TCK-3027 (ADR-0141 § 5) — le brouillon du texte d'un lieu, relu et signé avant toute publication.
+        PlaceTextDraftUsage::class,
     ];
 
     /** @var array<string, AiUsage> */

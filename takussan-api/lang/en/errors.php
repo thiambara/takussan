@@ -635,6 +635,22 @@ return [
         'change_requires_proof' => 'To replace a verified number, first confirm you hold it: a code sent to that number, or your password.',
         'no_verified_number' => 'No verified number is on file for this account.',
     ],
+    // TCK-3027 (ADR-0141 § 5) — place texts in the super-admin console.
+    'place_text' => [
+        'already_published' => 'This text is already published.',
+        'changed' => 'This text changed after you opened it: reload it, review it again, then publish.',
+        'draft_invalid' => 'The generated draft does not follow the place text format: nothing was saved. Ask for another one.',
+        'draft_refused' => 'AI drafting is unavailable at the moment (switched off or daily cap reached).',
+        'draft_unavailable' => 'No model could write the draft. Try again in a moment.',
+        'markdown_code' => 'No code blocks or tables: a place text only allows headings, paragraphs, lists and internal links.',
+        'markdown_external_link' => 'A link must lead to a page of the site (start with “/”).',
+        'markdown_heading' => 'Only level 2 (##) and level 3 (###) headings are allowed.',
+        'markdown_html' => 'The text cannot contain HTML.',
+        'markdown_image' => 'The text cannot contain images.',
+        'not_found' => 'This place has no text in this language yet.',
+        'not_published' => 'This text is not published.',
+        'place_not_eligible' => 'Only an approved, unmerged neighbourhood has a page and can have a text.',
+    ],
     'plan' => [
         'in_use' => 'This plan is used by agency subscriptions.',
         'upgrade_offer_missing' => 'The pro upgrade offer is not available right now.',
