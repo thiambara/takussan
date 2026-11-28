@@ -18786,6 +18786,13 @@
       "description": "Xoolal ajaŋu kër ak boroom kër yi di génne kër ci Takussan : seen kër yi, dëkk yi ak xalaat yi.",
       "titleCity": "Ajaŋu kër ak boroom kër ci {city}",
       "descriptionCity": "Ajaŋu kër ak boroom kër yi di génne kër ci {city} ci Takussan."
+    },
+    "shareImage": {
+      "agency": "Agence immobilière",
+      "agent": "Agent immobilier",
+      "owner": "Propriétaire",
+      "listings": "{count, plural, one {# bien} other {# biens}}",
+      "rating": "Note {note}/5 ({count, plural, one {# avis} other {# avis}})"
     }
   },
   "billing": {

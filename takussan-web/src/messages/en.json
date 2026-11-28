@@ -685,6 +685,13 @@
       "description": "Browse the real estate agents and owners who publish on Takussan: portfolio, cities covered and reviews.",
       "titleCity": "Real estate agents and owners in {city}",
       "descriptionCity": "Real estate agents and owners publishing listings in {city} on Takussan."
+    },
+    "shareImage": {
+      "agency": "Real estate agency",
+      "agent": "Real estate agent",
+      "owner": "Owner",
+      "listings": "{count, plural, one {# listing} other {# listings}}",
+      "rating": "Rated {note}/5 ({count, plural, one {# review} other {# reviews}})"
     }
   },
   "homepage": {
