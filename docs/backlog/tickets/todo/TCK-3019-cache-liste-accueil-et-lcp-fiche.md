@@ -63,4 +63,64 @@ fiche lit dans un cache étiqueté (ADR-0052, 300 s).
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+**Re-mesure des prémisses (2026-11-28)** :
+
+- Confirmé : `rechercherBiensPublics` et `decouverteDeLAccueil` appelaient `apiFetch` sans option de cache ; la fiche
+  lit en cache étiqueté 300 s ; seule `PropertyMobileGallery` est `priority`.
+- **Différait — AC2 et la contrainte « impressions sponsorisées »** : plus rien n'est compté au service depuis TCK-2569
+  (le middleware `boost.impressions` est retiré, le navigateur déclare ce qu'il a affiché par
+  `POST /public/properties/sponsored-impressions`). Le cache ne peut donc pas régresser TCK-792 côté service ;
+  la déclaration, elle, part du navigateur et ne passe pas par ces deux fonctions.
+- **Différait — ce qui est réellement personnel dans `search`, et que le ticket ne nomme pas** : le **journal des
+  recherches** (ADR-0088, `SearchJournal::recordPublicSearch`). Il compte le visiteur distinct par son IP et écarte les
+  robots par leur agent, sur la page 1 avec saisie ou critère, hors `placements=false`, `agency`, `agent`,
+  `published_after`. Le client reprend la graine du serveur sans rappeler l'API (`useSearch`, `requeteDejaServie`) :
+  l'appel serveur est donc le SEUL qui alimente le journal. Partagé, il compterait une recherche par revalidation,
+  depuis l'IP du serveur front, sous l'agent de Node (non robot : `RobotUserAgent` laisse compter un agent absent ou
+  inconnu) — un robot y passerait pour un humain. `discovery` ne journalise rien et ne lit aucun jeton : rien de
+  personnel.
+- Confirmé : Next met les en-têtes de la requête dans la clé du cache de données (`generateCacheKey`,
+  `node_modules/next/dist/server/lib/incremental-cache/index.js`) : `Accept-Language` y fait entrer la langue, et une IP
+  l'y fragmenterait.
+
+**Ce qui est fait** :
+
+- `public-discovery.ts` : lecture partagée (`partage: true`), `next: { revalidate: 300, tags: ['decouverte-accueil'] }`.
+  300 s = la durée que l'API déclare elle-même pour cette réponse (`s-maxage=300`).
+- `public-search.ts` : partagée, `revalidate: 60`, étiquette `recherche-publique`, **seulement si**
+  `rechercheMiseEnCommun()` : ni journalisée (`rechercheJournalisee()`, miroir de la règle de l'API), ni saisie libre,
+  ni position ou cadre de carte (ceux-ci ouvriraient un espace de clés sans borne, et chaque appel partagé manqué compte
+  dans l'unique seau `throttle:public-read` du serveur front, 90/min, que la fiche partage — ADR-0052 §5). Sinon, appel
+  rendu pour le visiteur, comme avant. 60 s : la liste n'a pas d'invalidation signée, la durée EST le retard maximal
+  d'un changement du catalogue ; une minute ne se voit pas et ramène un robot à un appel par minute, URL et langue.
+  Partagées : la liste nue, les pages ≥ 2, les portefeuilles des fiches d'agence et d'agent, les nouveautés.
+- `PropertyGalleryMosaic.tsx` : la première tuile pose un `ReactDOM.preload` `as: image`, `fetchPriority: 'high'`,
+  `media: '(min-width: 768px)'`, avec le `srcset`/`sizes` que `getImageProps` calcule pour elle (même loader). Ni
+  `priority` (son préchargement n'a pas de `media` : il redoublerait celui du téléphone, TCK-1088) ni `eager` (la
+  mosaïque est rendue cachée sur téléphone, `hidden md:block`, et une image `eager` cachée est téléchargée).
+
+**Critères** :
+
+- AC1 — **non tenu pour l'URL citée, par construction** : `/fr/properties?city=Dakar` est une page 1 avec critère, donc
+  journalisée, donc rendue pour le visiteur. Tenu pour les recherches non journalisées (prouvé par les options passées à
+  `fetch`, pas par un compteur : l'API locale était éteinte, rien n'a été mesuré au serveur). À trancher par le porteur :
+  (a) journal déclaré par le navigateur, comme TCK-2569 l'a fait pour les impressions (ticket API + front), après quoi
+  `rechercheJournalisee` peut rendre `false` partout ; (b) ne partager que pour les robots déclarés ; (c) accepter la
+  perte du journal.
+- AC2 — rien n'est compté au service (cf. ci-dessus) ; les tests épinglent que la recherche journalisée transmet
+  toujours l'IP et l'agent du visiteur.
+- AC3 — prouvé par test (préchargement unique, photo 1, `fetchPriority: 'high'`, `media` au seuil `md`, même
+  `srcset`/`sizes` que l'image affichée) ; non relevé dans un HTML servi (API locale éteinte).
+
+**Tests** : `src/lib/queries/__tests__/cache-de-la-liste-et-de-l-accueil.test.ts` (neuf, 31 cas, dont la table miroir
+de la règle du journal), `…/[slug]/components/__tests__/mosaique.prechargement-au-bureau.test.tsx` (neuf) ;
+adaptés : `api.ip-du-visiteur.test.ts`, `api.agent-du-visiteur.test.ts` (l'accueil et la liste non journalisée passent
+du côté « partagé »), `galeries.un-seul-priority.test.tsx` (le mock de `next/image` garde le vrai `getImageProps`).
+Les tests de cache espionnent `fetch` directement, comme `api.ip-du-visiteur.test.ts` : le journal de `doublerLApi`
+n'expose pas `init.next`, qui est ce qu'ils vérifient. Ablation : recherche jamais partagée → 6 rouges ; toujours
+partagée → 6 rouges ; accueil sans `partage` → 1 rouge ; sans préchargement → 6 rouges ; sans `media` → 6 rouges.
+
+**Reste connu, hors périmètre** : au bureau, la galerie du téléphone (`md:hidden`, `priority`, donc `eager` +
+préchargement sans `media`) télécharge toujours sa photo en priorité haute, en concurrence avec celle de la mosaïque.
+Préexistant ; le corriger revient sur la décision de TCK-1088 (préchargement du téléphone borné par
+`(max-width: 767px)` et image non `eager`).
