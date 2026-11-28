@@ -785,7 +785,7 @@ class PublicPropertyController extends Controller
             'data' => [
                 'state' => $etat['state'],
                 // TCK-3022 (ADR-0141 § 4) — la sortie du public, et si elle a passé les 30 jours.
-                'left_public_at' => $property->left_public_at?->toIso8601String(),
+                'left_public_at' => $this->instant($property->left_public_at),
                 'gone' => $etat['gone'],
                 'contract_type' => $property->contract_type?->value,
                 'type' => $property->type?->value,
