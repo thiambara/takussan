@@ -37,12 +37,12 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 
 ## Sommaire
 
-1. [👤 Visiteur anonyme (pas encore de compte)](#visiteur-anonyme-pas-encore-de-compte) — 49 fonctionnalités
-2. [🏠 Locataire / Acheteur (Customer)](#locataire-acheteur-customer) — 132 fonctionnalités
+1. [👤 Visiteur anonyme (pas encore de compte)](#visiteur-anonyme-pas-encore-de-compte) — 57 fonctionnalités
+2. [🏠 Locataire / Acheteur (Customer)](#locataire-acheteur-customer) — 141 fonctionnalités
 3. [🏢 Bailleur / Propriétaire (owner)](#bailleur-propriétaire-owner) — 142 fonctionnalités
 4. [🧑‍💼 Agent immobilier](#agent-immobilier) — 200 fonctionnalités
 5. [🔧 Prestataire de service (service provider)](#prestataire-de-service-service-provider) — 38 fonctionnalités
-6. [🛡️ Admin d'agence / Super-admin](#admin-dagence-super-admin) — 204 fonctionnalités
+6. [🛡️ Admin d'agence / Super-admin](#admin-dagence-super-admin) — 207 fonctionnalités
 7. [👥 Tous les utilisateurs authentifiés](#tous-les-utilisateurs-authentifiés) — 99 fonctionnalités
 
 ---
@@ -137,6 +137,19 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P1 | §2.12 | Réclamer ses annonces depuis le lien signé du message (`/claim/{jeton}`, 30 jours, mort après un STOP ou une révocation ; sous mandat, le même code reprend ses biens en ligne dans son espace, TCK-2421) : annonces en cartes à cocher et à corriger (titre, prix, description), prénom et nom de l'espace, acceptation des conditions avec leur version, code SMS envoyé au seul numéro de l'annonceur (affiché masqué), publication dans son espace individuel dès les photos prêtes ; un numéro déjà inscrit se connecte d'abord à son compte ; la même page active le compte créé par « publier pour lui » (TCK-2390) ; une annonce que la publication automatique ne peut pas mettre en ligne (photo, champ, refus) attend la vérification de l'équipe, et l'opérateur la reprend depuis la file « À reprendre », qui montre l'échéance de purge (TCK-2413) ; sous mandat, la page dit que Takussan diffuse ses annonces pour son compte et le code les fait reprendre dans l'espace de l'annonceur, sans republication, avec leurs vues et leurs demandes, dans la transaction de la réclamation ; un bien qui porte de la gestion (réservation, bail, facture de prestataire, mise en avant, maintenance, état des lieux, flux de calendrier) ou un lot renvoie au support (`radar.claim.mandate_support_required`), et un espace qui n'est pas actif (suspendu ou inactif) refuse la reprise (`radar.claim.space_suspended`), ses biens restant sous mandat, en ligne (TCK-2421, [ADR-0079](adr/0079-la-publication-sous-mandat-takussan.md), amendement « la reprise ») ; hors mandat, un espace qui n'est pas actif refuse la réclamation avant l'envoi du code, et la page le dit d'avance (`radar.claim.space_unavailable`, TCK-2446) |
 | P1 | §2.12 | Refuser depuis le lien de réclamation, sans code : « Ce n'est pas moi » ou « Ne plus me contacter » produit le même effet qu'un STOP (accord retiré, annonces non publiées purgées, empreinte du numéro conservée pour ne plus le contacter) (TCK-2511, TCK-2512) ; l'API est livrée (TCK-2511, règle ci-dessous) ; **la page est livrée** (TCK-2512) : le refus, en pied de page, ouvre une feuille à deux choix, n'envoie qu'une demande même sur un double clic, puis dit « C'est noté » sans plus rien proposer ; il reste ouvert quand la lecture du lien est indisponible (503) |
 | P2 | §2.12 | La page de réclamation dit ce qu'elle rapporte : la demande du quartier de ses annonces, comptée sur le journal des recherches des 30 derniers jours et affichée seulement au-dessus d'un seuil réglable ; sous le seuil, rien (TCK-2511, TCK-2512) ; un nombre de **recherches**, jamais de personnes ; l'API est livrée (`demand`, règle ci-dessous) ; **la page est livrée** (TCK-2512) : la promesse d'abord (prénom en titre, la demande du quartier en recherches quand l'API la rend, trois avantages), puis « À publier », « Déjà en ligne » et les états de la publication ; au téléphone, un bouton collant « Publier mes N annonces » ouvre la suite en feuille, au bureau dans une colonne à part ; rien du parcours précédent n'est perdu |
+
+### §2.13 Référencement & contenu public
+
+| Prio | Domaine | Fonctionnalité |
+|------|---------|----------------|
+| P1 | §2.13 | Socle : la liste et l'accueil lisent leurs données dans un cache partagé ; la photo principale de la fiche est préchargée au téléphone comme au bureau (TCK-3019) |
+| P1 | §2.13 | Données structurées complètes : `ItemList` et fil d'Ariane sur les listes, les pages de lieu et les annuaires ; fil d'Ariane sur les profils ; `Organization` avec logo et `sameAs` (comptes de Takussan par configuration, D-74) ; `Offer` avec disponibilité et annonceur ; toutes les photos de la fiche (TCK-3020) |
+| P1 | §2.13 | Index de sitemaps (biens, lieux, profils, guides, indice), `lastmod` sur chaque entrée ; `robots.txt` qui admet nommément les robots de recherche et d'entraînement ; `llms.txt` ; IndexNow notifié à chaque changement public (TCK-3021) |
+| P1 | §2.13 | Un bien sorti du public garde sa page « plus disponible » 30 jours, puis répond 410 avec ses biens similaires ; un ancien slug d'agence (ou de bien) redirige en 301 (TCK-3022) |
+| P2 | §2.13 | Image de partage générée par fiche (photo, prix, quartier), par profil, par lieu et par guide (TCK-3023) |
+| P1 | §2.13 | Pages de lieu `/places/<ville>[/<quartier>]`, et leurs déclinaisons par contrat et par type regroupé : texte relu du lieu, photo, compteurs, indice, annonces, quartiers de la ville, agences actives, guides liés ; les anciennes URL de lieu à paramètres redirigées (TCK-3026, TCK-3028) |
+| P1 | §2.13 | Guides (`/guides/<slug>`) : douze guides de départ en français et en anglais, signés, datés, reliés aux pages de lieu et aux annonces (TCK-3029, TCK-3030) |
+| P1 | §2.13 | Indice Takussan des prix demandés par lieu (loyer mensuel, prix au m²), mensuel, avec sa page de méthode et ses données en CSV sous CC BY 4.0 (TCK-3031, TCK-3032) |
 
 ---
 
@@ -338,6 +351,20 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P1 | §2.5 | « Ma situation » est l'accueil du locataire et du client (`/app`) ; `/app/overview/tenant` y redirige (TCK-2625) — **remplace l'ancien « Dashboard locataire » (prochaines échéances, documents)** |
 | P1 | §2.5 | Accueil client (« Ma situation », TCK-2625) : toutes ses agences ; une restitution de caution n'est jamais présentée comme une échéance à payer ; dates et montants dans la langue de l'utilisateur (TCK-595) ; une visite à venir y montre la photo, l'agent, « Déplacer » (si l'agence le permet) et « Itinéraire » (visite confirmée seulement) ; au bureau, « {nom} vous a répondu · Lire » mène au dernier fil non lu ; « Chercher un bien » et « Vous avez un bien à louer ? Publiez-le » (TCK-2853) |
 | P2 | §2.5 | Accueil client sans dossier : prochaines visites, réservations, échéances, interventions ouvertes, biens de sa ville selon son intention de recherche (TCK-595) |
+
+### §2.13 Référencement & contenu public
+
+| Prio | Domaine | Fonctionnalité |
+|------|---------|----------------|
+| P1 | §2.13 | Socle : la liste et l'accueil lisent leurs données dans un cache partagé ; la photo principale de la fiche est préchargée au téléphone comme au bureau (TCK-3019) |
+| P1 | §2.13 | Données structurées complètes : `ItemList` et fil d'Ariane sur les listes, les pages de lieu et les annuaires ; fil d'Ariane sur les profils ; `Organization` avec logo et `sameAs` (comptes de Takussan par configuration, D-74) ; `Offer` avec disponibilité et annonceur ; toutes les photos de la fiche (TCK-3020) |
+| P1 | §2.13 | Index de sitemaps (biens, lieux, profils, guides, indice), `lastmod` sur chaque entrée ; `robots.txt` qui admet nommément les robots de recherche et d'entraînement ; `llms.txt` ; IndexNow notifié à chaque changement public (TCK-3021) |
+| P1 | §2.13 | Un bien sorti du public garde sa page « plus disponible » 30 jours, puis répond 410 avec ses biens similaires ; un ancien slug d'agence (ou de bien) redirige en 301 (TCK-3022) |
+| P2 | §2.13 | Image de partage générée par fiche (photo, prix, quartier), par profil, par lieu et par guide (TCK-3023) |
+| P1 | §2.13 | Pages de lieu `/places/<ville>[/<quartier>]`, et leurs déclinaisons par contrat et par type regroupé : texte relu du lieu, photo, compteurs, indice, annonces, quartiers de la ville, agences actives, guides liés ; les anciennes URL de lieu à paramètres redirigées (TCK-3026, TCK-3028) |
+| P1 | §2.13 | Guides (`/guides/<slug>`) : douze guides de départ en français et en anglais, signés, datés, reliés aux pages de lieu et aux annonces (TCK-3029, TCK-3030) |
+| P1 | §2.13 | Indice Takussan des prix demandés par lieu (loyer mensuel, prix au m²), mensuel, avec sa page de méthode et ses données en CSV sous CC BY 4.0 (TCK-3031, TCK-3032) |
+| P2 | §2.13 | Profil Google Business d'une agence saisi dans sa fiche et émis en `sameAs` (TCK-3033) |
 
 ---
 
@@ -1209,6 +1236,14 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P2 | §2.12 | Publication sous mandat Takussan (`super_admin`, drapeau `radar_mandate`, [ADR-0079](adr/0079-la-publication-sous-mandat-takussan.md), accepté sur le principe ; drapeau éteint jusqu'à l'avis de l'avocat et la livraison de TCK-2422 ; la reprise de TCK-2421 est livrée) : sur un accord confirmé, l'annonceur qui ne veut pas de compte voit ses annonces publiées dans l'espace des mandats (réglage `radar.mandate_agency_id`), son numéro en contact, sans compte créé ; second message `mandat.v2`, qui porte le lien par lequel l'annonceur reprend ses biens dans son espace, ou `mandat.v1`, sans lien, quand la connexion par téléphone est éteinte ou l'aperçu des codes actif (TCK-2394, TCK-2421) |
 | P3 | §2.12 | Démarchage par l'API WhatsApp Cloud sur un numéro dédié au Radar, réception des réponses par webhook signé et preuve par identifiant de message (TCK-2395, [ADR-0081](adr/0081-le-radar-prospecte-par-l-api-whatsapp-sur-son-propre-numero.md)) ; depuis la fiche annonceur, envoi confirmé, canal de chaque message, réponse reçue lue en texte (TCK-2426) ; état de remise suivi par les accusés de WhatsApp, journalisé (TCK-2427) et affiché à côté du canal (TCK-2437), avec le motif d'un message non remis quand Meta en donne un code que la fiche libelle (TCK-2444) ; un envoi resté sans confirmation de Meta rattaché à ses accusés par un jeton opaque posé à l'envoi (TCK-2436) |
 
+### §2.13 Référencement & contenu public
+
+| Prio | Domaine | Fonctionnalité |
+|------|---------|----------------|
+| P1 | §2.13 | Mesure d'audience du site public sans cookie (Umami auto-hébergé), politique de confidentialité à jour (TCK-3024) |
+| P2 | §2.13 | Core Web Vitals des vrais visiteurs, agrégés par gabarit de page et lus dans la console (TCK-3025) |
+| P1 | §2.13 | Textes de lieu (ville, quartier) en français et en anglais, rédigés par l'IA, relus et signés dans la console super-admin à côté de la photo du quartier ; un texte non relu n'est jamais servi (TCK-3027) |
+
 ---
 
 ## 👥 Tous les utilisateurs authentifiés
@@ -1353,8 +1388,8 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 
 ## Provenance
 
-- Source : [`features.md`](./features.md) — **579** lignes de fonctionnalité lues,
-  réparties en **864** placements (une ligne multi-acteurs compte une fois par acteur).
+- Source : [`features.md`](./features.md) — **591** lignes de fonctionnalité lues,
+  réparties en **884** placements (une ligne multi-acteurs compte une fois par acteur).
 - Générateur : `docs/gen-features-by-actor.mjs`.
 - Fraîcheur vérifiée en CI par `node docs/gen-features-by-actor.mjs --check`, qui échoue si
   cette sortie ne correspond plus à sa source.
