@@ -63,4 +63,40 @@ une seule image), `lib/jsonld-profil.ts`. Le fil d'Ariane n'existe que sur la fi
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+**Re-mesure du contrat (2026-11-28)** — exacte pour `jsonld-site.ts` (ni `logo` ni `sameAs`), `jsonld-property.ts`
+(une seule image, `Offer` sans `availability` ni vendeur) et le fil (fiche seule). Deux écarts :
+
+- **« variable d'environnement publique du front » n'existe pas sous cette forme** : le front n'a AUCUNE
+  `NEXT_PUBLIC_*` (ADR-0069 § 3, `scripts/check-front-env-keys.mjs` les refuse). La clé est `COMPTES_SOCIAUX`, clé
+  d'EXÉCUTION lue par le serveur dans `jsonld-site.ts` à l'appel, hors de `ConfigPublique` (rien n'en part au
+  navigateur hors du JSON-LD). Conséquence sur la contrainte « fait échouer le build ou est rejetée bruyamment » :
+  une clé d'exécution ne peut pas faire échouer le build, et lever dans le layout public rendrait 500 sur tout le
+  site. Une adresse non `https://` est donc **écartée et journalisée** (`console.error` nommant la variable et la
+  valeur) ; les autres restent émises.
+- **Les annuaires, la liste et les profils n'AFFICHENT pas de fil d'Ariane** (seule la fiche en rend un) : la
+  contrainte « le JSON-LD ne dit que ce que la page affiche » est en tension avec le delta. Tranché ainsi : libellés
+  déjà présents à l'écran (`propertyDetail.breadcrumb.*`, onglets `publicProfileIndex.tabs.*`, nom affiché en
+  `<h1>`, ville/quartier des filtres), et tout `item` est une URL canonique d'elle-même (même invariant que
+  `maillonsDeFiche`). Un fil VISIBLE sur ces pages reste une décision de design hors de ce ticket.
+
+**Décisions** :
+
+- `logo` = `${origineSite()}/icons/icon-512.png` (celui du manifeste ; hors `matcher` du proxy, donc sans langue) ;
+  un test vérifie que le fichier existe.
+- `availability` : table explicite, clé OMISE par défaut. `pending` (« En attente » à l'écran) est omis : aucun
+  équivalent schema.org sûr. Une fiche servie n'a que `available`, `published` ou `pending`
+  (`Property::NON_PUBLIC_STATUSES`).
+- `seller` suit `PropertyAgentCard` : l'agence (hors espace `individual`, sans fiche — TCK-1313), sinon
+  `primary_contact ?? owner` (`RealEstateAgent` ou `Person`, URL seulement avec un slug), jamais téléphone ni courriel.
+- `image` : `photos[].full` dans l'ordre de la galerie (celui de l'API), au plus 10, repli sur `main_photo_url`.
+- `ItemList` : `position` = rang dans la liste entière (page 3 → à partir de `2 × per_page + 1`) ; rien sur une
+  panne ni une liste vide. Pour les annuaires, émis dans `IndexDeProfils.tsx`, où la liste est chargée : `apiFetch`
+  porte un `signal`, Next ne mémoïserait pas un second appel depuis la page.
+- `scripts/check-env-production.mjs` : `COMPTES_SOCIAUX` ajoutée à `VIDES_PERMISES` (vide = pas de `sameAs`, sans
+  défaut écrasé), sur le patron de `TEMPS_REEL_*`.
+
+**Ablation AC1** : la garde `estUneAdresseHttps` remplacée par `return true` → 9 rouges sur 14 dans
+`jsonld-site.test.tsx` (dont l'AC1 « trois URL, la troisième refusée ») ; restaurée par copie, md5 vérifié.
+
+**Ce que la preuve de l'AC1 couvre** : le bloc tel que `DonneesStructurees` l'écrit (`renderToStaticMarkup`), sous
+`vi.stubEnv` — pas un `curl` du HTML de `/fr` servi par `next start`.

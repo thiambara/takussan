@@ -755,3 +755,37 @@ describe('TCK-2521 (revue) — changer d’onglet se voit avant la page suivante
     expect(nav).not.toHaveAttribute('data-en-cours');
   });
 });
+
+/** TCK-3020 — l'`ItemList` des profils affichés, PARSÉ depuis le DOM (AC2). */
+describe('TCK-3020 — `ItemList` de l’annuaire', () => {
+  function blocs(conteneur: HTMLElement): Record<string, unknown>[] {
+    return [...conteneur.querySelectorAll('script[type="application/ld+json"]')].map(
+      (s) => JSON.parse(s.textContent ?? '') as Record<string, unknown>,
+    );
+  }
+
+  it('liste les fiches affichées, au rang de l’annuaire entier (page 2 → à partir de 19)', async () => {
+    lister.mockResolvedValue(
+      pageDe([profil(), profil({ id: 8, slug: 'etoile', nom: 'Étoile Immobilier' })], { page: 2 }),
+    );
+    const { container } = await monter({ ressource: 'agents', page: 2 });
+    const liste = blocs(container).find((b) => b['@type'] === 'ItemList');
+    const items = liste?.itemListElement as { position: number; url: string; name: string }[];
+
+    expect(items.map((i) => i.position)).toEqual([19, 20]);
+    expect(items[1]?.url).toMatch(/\/fr\/agents\/etoile$/);
+    expect(items[1]?.name).toBe('Étoile Immobilier');
+  });
+
+  it('rien sur une panne, rien sur une liste vide', async () => {
+    lister.mockRejectedValue(new Error('API éteinte'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const panne = await monter();
+    expect(blocs(panne.container)).toHaveLength(0);
+    panne.unmount();
+
+    lister.mockResolvedValue(pageDe([]));
+    const vide = await monter();
+    expect(blocs(vide.container)).toHaveLength(0);
+  });
+});

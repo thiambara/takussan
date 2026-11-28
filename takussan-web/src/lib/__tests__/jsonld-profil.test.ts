@@ -374,10 +374,10 @@ describe('TCK-435 · AC5 — Organization et WebSite, une seule fois par page', 
     expect(cible.urlTemplate).toBe(`${origineSite()}/en/properties?q={search_term_string}`);
   });
 
-  it('n’invente ni logo ni compte social — aucun n’existe dans le dépôt', () => {
-    const organisation = jsonLdOrganisation('fr');
-    expect(organisation).not.toHaveProperty('logo');
-    expect(organisation).not.toHaveProperty('sameAs');
+  // TCK-3020 — le logo est désormais un fichier servi, et `sameAs` vient de la configuration :
+  // leurs preuves vivent dans `jsonld-site.test.ts`. Ici, seulement : rien n'est inventé sans config.
+  it('n’invente aucun compte social sans configuration', () => {
+    expect(jsonLdOrganisation('fr', [])).not.toHaveProperty('sameAs');
   });
 });
 

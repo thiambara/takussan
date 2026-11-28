@@ -11,6 +11,9 @@ import {
   villeDemandee,
 } from '@/lib/canonique-profils';
 import { RESSOURCES_DE_PROFIL, verdictDeFacette } from '@/lib/queries/public-profiles';
+import { DonneesStructurees } from '@/lib/jsonld';
+import { jsonLdFilDAriane } from '@/lib/fil-d-ariane';
+import { maillonsDeLAnnuaire } from '@/lib/jsonld-liste';
 
 type Props = {
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -60,13 +63,27 @@ export default async function Page({ searchParams }: Props) {
   const brut = await getLocale();
   const locale = isLocale(brut) ? brut : 'fr';
 
+  // TCK-3020 — le fil de l'onglet : accueil → « Agents » → ville CERTIFIÉE, la même que la canonique
+  // (le verdict ne coûte une requête que sur `?city=`). L'`ItemList`, lui, est émis par l'index.
+  const facette = await verdictDeFacette(RESSOURCE, villeDemandee(params), locale);
+  const tAccueil = await getTranslations('propertyDetail.breadcrumb');
+  const tOnglets = await getTranslations('publicProfileIndex.tabs');
+  const fil = maillonsDeLAnnuaire(
+    BASE,
+    { accueil: tAccueil('home'), onglet: tOnglets(RESSOURCE) },
+    facette.ville,
+  );
+
   return (
-    <IndexDeProfils
-      ressource={RESSOURCE}
-      locale={locale}
-      params={params}
-      page={pageDemandee(params)}
-      forme="rond"
-    />
+    <>
+      <DonneesStructurees donnees={jsonLdFilDAriane(fil, locale)} />
+      <IndexDeProfils
+        ressource={RESSOURCE}
+        locale={locale}
+        params={params}
+        page={pageDemandee(params)}
+        forme="rond"
+      />
+    </>
   );
 }
