@@ -63,4 +63,21 @@ améliorer, mauvais) au téléphone et au bureau. Pas de graphique au premier lo
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+Re-mesuré le 2026-11-28 avant d'implémenter ; ce qui différait du ticket :
+
+- **La « capacité de lecture de la plateforme existante » est un geste, pas une `Capability`** : `PlatformAbility::ReportsView`
+  (`platform.reports.view`, tout niveau d'opérateur), posé par `platform-can:` sur le groupe des rapports de `routes/api/admin.php`.
+- **La dépendance `web-vitals` n'est pas ajoutée** : `next/web-vitals` (`useReportWebVitals`) embarque déjà la bibliothèque
+  (`next/dist/compiled/web-vitals`, sans types publiés : le rappel est typé à la main, `MesureRapportee`).
+- **La route publique vit HORS du groupe `public`** : celui-ci porte `throttle:public-read` (90/min), que les balises (jusqu'à cinq
+  par page vue) videraient. Limiteur dédié `public-web-vitals`, 60/min par visiteur (clé en cache, jamais en table).
+- **L'échantillonnage se fait à l'API** (`config/web-vitals.php`, `WEB_VITALS_SAMPLE_RATE`, 1 par défaut) : la configuration
+  transmise au navigateur est une liste fermée (`scripts/check-front-env-keys.mjs`), et c'est le volume de lignes qui pèse.
+- **Le centile est continu** (`percentile_cont(0.75)`, interpolation linéaire), en une requête (7 jours = `FILTER` sur 28) ;
+  ablation : `percentile_disc` rend 300 au lieu de 325 sur le jeu de l'AC3.
+- **La surface publique** se juge par `cheminMesurable()` de TCK-3024 (`src/lib/mesure-audience/chemins.ts`), sur la page
+  d'ARRIVÉE du document (entrée `navigation`) et sur la page courante : un LCP de `/app` rapporté après une navigation douce
+  vers `/fr`, ou un CLS parti depuis `/app`, se taisent. Les mesures `soft-navigation` sont écartées. Le gabarit se lit sur
+  la page d'arrivée ; `/agencies` et `/agents` (annuaires) comptent en `other`, leurs fiches en `agency`/`agent`.
+- **Appareil** : téléphone sous 1024 px (`lg`, le seuil de la `Navbar` publique), bureau au-delà.
+- Console : `/super-admin/web-vitals`, entrée « Vitesse du site » du groupe « Vue d'ensemble », même geste.
