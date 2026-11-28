@@ -8,7 +8,8 @@
 - **ADR liés** : [ADR-0026](0026-la-langue-est-un-segment-d-url-sur-la-surface-publique.md) (**amendé** : le tableau du
   § 1 gagne `/places`) ; [ADR-0052](0052-cache-public-de-la-fiche-et-ip-du-visiteur.md) (le job de revalidation porte
   IndexNow) ; [ADR-0057](0057-instantanes-quotidiens-des-metriques-plateforme.md) (le patron des instantanés, repris
-  par l'indice) ; [ADR-0062](0062-referentiel-geographique-region-ville-quartier.md) (les slugs du référentiel font
+  par l'indice) ; [ADR-0088](0088-le-journal-anonyme-des-recherches.md) (une recherche journalisée par visiteur ne se
+  sert pas d'un cache partagé) ; [ADR-0062](0062-referentiel-geographique-region-ville-quartier.md) (les slugs du référentiel font
   les chemins) ; [ADR-0077](0077-le-radar.md) (le Radar reste hors du contenu public) ;
   [ADR-0109](0109-la-photo-d-un-quartier.md) (le texte d'un lieu s'édite à côté de sa photo) ;
   [ADR-0127](0127-les-actions-de-deploiement-un-fichier-par-action.md) (le hors-site passe par des actions)
@@ -128,12 +129,15 @@ guide de quartier écrit et signé est une page utile, ce que n'est pas une list
 - **Un `llms.txt`** minimal décrit le site et pointe vers les guides, la méthode de l'indice et le sitemap. Aucun moteur
   ne s'en sert de façon établie ; il coûte une page.
 - **IndexNow** est notifié à chaque changement public d'un bien, par le job de revalidation signé d'ADR-0052, et à
-  chaque publication d'un texte de lieu ou d'un instantané de l'indice.
+  chaque publication d'un texte de lieu ou d'un instantané de l'indice. La clé est servie sur `/indexnow-key.txt`, désignée par
+  `keyLocation` (une route dynamique à la racine entrerait en conflit avec `[locale]`) ; seule l'origine
+  `https://www.takussan.com` notifie.
 - **Un bien sorti du public** (loué, vendu, retiré) garde sa page « plus disponible » en `noindex, follow` pendant
   **30 jours** à compter de sa sortie, puis répond **410**, toujours avec les biens similaires dans le corps. Cela
   modifie le comportement livré par TCK-598 (200 sans fin), que Google risque de classer en « soft 404 ».
-- **Une adresse qui change redirige en 301** : ancien slug d'agence (TCK-1004 permet de l'éditer une fois), de bien
-  si son slug peut changer, de quartier fusionné.
+- **Une adresse qui change redirige de façon permanente** (308 par `permanentRedirect`, comme la fiche d'agent de
+  TCK-2519 ; Google traite 301 et 308 de même) : ancien slug d'agence (TCK-1004 permet de l'éditer une fois ;
+  `agencies.former_slugs`), de quartier fusionné. Le slug d'un bien ne change jamais (mesuré par TCK-3022).
 
 ### 5. Le contenu éditorial
 

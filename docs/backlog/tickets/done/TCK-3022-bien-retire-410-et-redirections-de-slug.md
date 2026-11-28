@@ -1,7 +1,7 @@
 ---
 id: TCK-3022
 title: "Bien sorti du public : 410 après 30 jours ; ancien slug d'agence ou de bien redirigé en 301"
-status: todo
+status: done
 phase: P1
 family: full
 estimate: M

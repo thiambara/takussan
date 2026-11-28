@@ -1,7 +1,7 @@
 ---
 id: TCK-3023
 title: "Images de partage générées pour la fiche et les profils, et le générateur commun"
-status: todo
+status: done
 phase: P2
 family: front
 estimate: M

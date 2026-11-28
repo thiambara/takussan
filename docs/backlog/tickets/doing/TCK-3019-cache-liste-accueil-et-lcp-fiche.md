@@ -1,7 +1,7 @@
 ---
 id: TCK-3019
 title: "Socle SEO : la liste et l'accueil en cache partagé, la photo de la fiche préchargée au bureau"
-status: todo
+status: doing
 phase: P1
 family: front
 estimate: S

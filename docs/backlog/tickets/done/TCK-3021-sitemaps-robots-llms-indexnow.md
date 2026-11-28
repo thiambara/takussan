@@ -1,7 +1,7 @@
 ---
 id: TCK-3021
 title: "Index de sitemaps, robots qui admettent les IA, llms.txt et IndexNow"
-status: todo
+status: done
 phase: P1
 family: full
 estimate: M

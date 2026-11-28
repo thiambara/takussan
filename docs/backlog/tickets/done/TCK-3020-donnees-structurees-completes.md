@@ -1,7 +1,7 @@
 ---
 id: TCK-3020
 title: "Données structurées complètes : ItemList, fils d'Ariane, Organization avec sameAs configurable, Offer enrichie"
-status: todo
+status: done
 phase: P1
 family: front
 estimate: M

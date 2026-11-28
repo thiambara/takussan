@@ -3140,11 +3140,11 @@ connaît aucune adresse : le JSON-LD `Organization` de `takussan-web/src/lib/jso
 `sameAs`. *Décision du porteur : l'adresse est une valeur de configuration, jamais en dur, et il la fournit avant
 la production.* Une adresse devinée serait pire qu'une absence : une affirmation fausse sur l'identité du site.
 
-Le mécanisme est livré par TCK-3020 (variable d'environnement lue au rendu, vide = pas de `sameAs`) ; la valeur
-manque.
+Le mécanisme est livré par TCK-3020 : la clé serveur `COMPTES_SOCIAUX`, lue au rendu (vide = pas de `sameAs`, une
+adresse non `https://` écartée et journalisée) ; la valeur manque.
 
 *Condition de clôture* : les trois adresses posées dans l'environnement de production (action de déploiement
-`docs/deploiement/actions/2026-11-28-adresses-des-comptes-sociaux.md`), et `sameAs` relevé dans le HTML servi par <!-- lien-mort-assumé : créé par TCK-3020 -->
+`docs/deploiement/actions/2026-11-28-adresses-des-comptes-sociaux.md`), et `sameAs` relevé dans le HTML servi par
 `https://www.takussan.com/fr`.
 
 ## Ce que cet inventaire ne couvre pas
