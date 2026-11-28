@@ -1,7 +1,7 @@
 ---
 id: TCK-3026
 title: "API des lieux : résolution par slug, compteurs, textes de lieu publiés, liste pour le sitemap"
-status: todo
+status: done
 phase: P1
 family: back
 estimate: L
@@ -78,4 +78,37 @@ décider de son indexation ([ADR-0141](../../../adr/0141-le-referencement-de-ref
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+Re-mesures du 2026-11-28 (base de dev) et ce qui différait du ticket :
+
+- **Il n'existe AUCUNE morph map dans le dépôt** (`grep -rn morphMap app bootstrap config` : rien). En déclarer une
+  globale changerait le `getMorphClass()` de `GeoNeighborhood` partout — `media.model_type` des photos (ADR-0109,
+  1 ligne en dev), `deplacerLaPhoto`, le journal — et rendrait introuvables les lignes écrites sous le nom de classe,
+  sans qu'aucun test ne rougisse (`RefreshDatabase` écrit et relit avec le même alias). Les alias `geo_city` /
+  `geo_neighborhood` sont donc **propres à `PlaceText`** (`PlaceText::TYPES`, surcharge de
+  `getActualClassNameForMorph`) : `$texte->place` se résout ; `with('place')` (chargement anticipé) non.
+- Villes : **504** en base (et non 501), 3 slugs partagés (dinguiraye, missirah, velingara) — l'unicité n'est que par
+  région (`geo_cities_region_slug_unique`). Table des slugs publics en cache 10 min.
+- Biens publics : 147, dont 139 rattachés à une ville du référentiel et 109 à un quartier (`addresses.geo_city_id` /
+  `geo_neighborhood_id`, canonisés par `GeoAddressCanonicalizer` au `saving` d'`Address`). Aucune adresse de bien ne
+  pointe un quartier en attente, refusé ou fusionné. Aucun quartier ne porte le slug `rent`/`sale`/`short-stay`.
+- `canonique()` ne refuse qu'une cible **refusée** : un quartier en attente non fusionné en ressort tel quel, et une
+  fusion peut viser un quartier en attente. La page exige donc un quartier `approved` (et une cible `approved` pour
+  `canonical`), sinon 404.
+- « Période absente » : le crochet de `Property` la remplace par `monthly` ; le SQL la compte quand même en `rent`.
+- Agences : `PublicAgencyController::agencesDeLAnnuaire()` (active, `standard`, visible) **et** `is_verified`, triées
+  par annonces du portefeuille public dans le lieu puis par id ; aucun champ de contact.
+
+Décisions :
+
+- **Publié ⇒ relu, à deux étages** : le modèle refuse `published_at` sans `reviewed_by_id` (`LogicException`) ; la base
+  refuse `published_at` sans `reviewed_at` (`place_texts_published_reviewed_check`). Le CHECK ne porte pas sur
+  `reviewed_by_id`, qui est `nullOnDelete` : il interdirait la suppression définitive d'un relecteur.
+- **Cache** : seuls les compteurs et les agences (5 min). Le texte se lit toujours en direct — l'invalidation à la
+  publication l'est par construction. Pas de `cache.headers` : le corps varie avec `Accept-Language`.
+- `total` et le total d'un contrat comptent tous les types (entrepôt compris) ; seules les facettes de type sont
+  bornées aux cinq types regroupés. `photo` vaut `null` pour une ville (aucun média sur `GeoCity`).
+- Un quartier fusionné rend 200 avec le corps de la cible et `canonical: {city, neighborhood}` (le front redirige).
+- `index` : un lieu y figure s'il a un texte publié (toute langue) ou ≥ 3 annonces ; `text_locales` dit les langues
+  publiées, le repli `fr` s'appliquant à `en` et `wo`.
+- Fusion : un texte de la source dont la cible a déjà la langue reste sur la source fusionnée (plus servie, non perdue).
+- Les deux routes sont une seule déclaration (`places/{city}/{neighborhood?}`, nom `public.places.show`).

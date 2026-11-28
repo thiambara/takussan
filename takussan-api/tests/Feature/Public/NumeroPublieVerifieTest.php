@@ -10,6 +10,7 @@ use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
 use App\Models\GeoRegion;
 use App\Models\Invitation;
+use App\Models\PlaceText;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\PropertyContact;
@@ -260,6 +261,8 @@ class NumeroPublieVerifieTest extends TestCase
         $region = GeoRegion::factory()->create(['name' => 'Région Balayée', 'slug' => 'region-balayee']);
         $ville = GeoCity::factory()->create(['geo_region_id' => $region->id, 'name' => 'Ville Balayée', 'slug' => 'ville-balayee']);
         $quartier = GeoNeighborhood::factory()->create(['geo_city_id' => $ville->id, 'name' => 'Quartier Balayé', 'slug' => 'quartier-balaye']);
+        // TCK-3026 — un texte publié rend le quartier indexable : `api/public/places` le liste.
+        PlaceText::factory()->forPlace($quartier)->published($user)->create();
         $equipement = Tag::factory()->create(['name' => 'Équipement balayé', 'slug' => 'equipement-balaye', 'type' => 'amenity', 'status' => 'approved']);
 
         $this->indexProperties();
@@ -312,6 +315,8 @@ class NumeroPublieVerifieTest extends TestCase
             'api/public/geo/cities/{city}' => ['appels' => ['api/public/geo/cities/'.$jeu['ville']->id], 'preuve' => 'ville-balayee'],
             'api/public/geo/neighborhoods' => ['appels' => ['api/public/geo/neighborhoods?city='.$jeu['ville']->id], 'preuve' => 'quartier-balaye'],
             'api/public/geo/regions' => ['appels' => ['api/public/geo/regions'], 'preuve' => 'region-balayee'],
+            'api/public/places' => ['appels' => ['api/public/places'], 'preuve' => 'quartier-balaye'],
+            'api/public/places/{city}/{neighborhood?}' => ['appels' => ['api/public/places/ville-balayee', 'api/public/places/ville-balayee/quartier-balaye'], 'preuve' => 'quartier-balaye'],
             'api/public/properties' => ['appels' => ['api/public/properties'], 'preuve' => 'bien-agence'],
             'api/public/properties/by-ids' => ['appels' => ['api/public/properties/by-ids?ids='.$ids], 'preuve' => 'bien-agence'],
             'api/public/properties/cities' => ['appels' => ['api/public/properties/cities'], 'preuve' => self::VILLE],

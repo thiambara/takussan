@@ -550,7 +550,7 @@ comme la photo (ADR-0109). Pas de ligne `wo` tant que le wolof est en pause.
 | Colonne | Type | Nullable | Défaut | Description |
 |---------|------|----------|--------|-------------|
 | id | bigint PK | | auto | |
-| place_type | string(40) | | | `geo_city` ou `geo_neighborhood` (morph map) |
+| place_type | string(40) | | | `geo_city` ou `geo_neighborhood` — alias propres à `PlaceText` (`PlaceText::TYPES`), pas de morph map globale (il n'en existe aucune dans le dépôt ; en poser une casserait les médias et le journal existants) : `$texte->place` marche, `with('place')` non (TCK-3026) |
 | place_id | bigint | | | Identifiant du lieu — lien polymorphe, sans clé étrangère |
 | locale | string(5) | | | `fr` ou `en` |
 | intro | string(320) | | | Chapeau — sert aussi de `meta description` |
@@ -562,8 +562,10 @@ comme la photo (ADR-0109). Pas de ligne `wo` tant que le wolof est en pause.
 | created_at / updated_at | timestamp | | auto | `updated_at` = `dateModified` du JSON-LD et `lastmod` du sitemap |
 
 **Contraintes :** unique `place_texts_place_locale_unique (place_type, place_id, locale)` ; index
-`place_texts_published_idx (published_at)`.
-**Relations :** `place()` → morphTo ; `reviewedBy()` → belongsTo User.
+`place_texts_published_idx (published_at)`. CHECK `place_texts_published_reviewed_check` (`published_at IS NULL OR reviewed_at IS NOT NULL`) —
+`reviewed_by_id` étant `nullOnDelete`, la base juge sur `reviewed_at` ; le modèle refuse en plus un texte publié sans
+`reviewed_by_id` (TCK-3026).
+**Relations :** `place()` → morphTo (alias de `PlaceText::TYPES`) ; `reviewedBy()` → belongsTo User.
 
 ---
 
@@ -841,6 +843,7 @@ d'écrire (piège PostgreSQL n°1 — une violation abandonne la transaction ent
 | rccm | string(30) | oui | null | RCCM (mention légale) | ➕ |
 | legal_address | text | oui | null | Adresse fiscale (mention légale) | ➕ |
 | metadata | jsonb | oui | null | Données supplémentaires flexibles | |
+| former_slugs | jsonb (cast `array`) | oui | null | Slugs quittés par l'agence : `GET /api/public/agencies/{slug}` y répond avec `canonical_slug` (redirection permanente du front) et aucune autre agence ne peut les reprendre (`AgencyUpdateRequest`) — TCK-3022, ADR-0141 § 4 | 🆕 |
 | deleted_at | datetime | oui | null | Soft delete | |
 | created_at | datetime | | auto | | |
 | updated_at | datetime | | auto | | |
@@ -991,6 +994,7 @@ pause, le réactiver les reprend (ADR-0061 §8).
 | average_rating | decimal(3,2) | oui | null | Note moyenne des avis approuvés (cache) | ➕ |
 | available_from | date | oui | null | Date de disponibilité | ➕ |
 | published_at | datetime | oui | null | Date de publication de l'annonce | ➕ |
+| left_public_at | timestamp | oui | null | Date de sortie du public (prédicat de `scopePublic`, ADR-0097), posée et effacée par `Property::booted()`, jamais saisie ; une copie part sans elle ; rétro-remplie par la migration `2026_11_28_100000`. `GET /api/public/properties/{slug}/status` en dérive `gone` (plus de 30 jours → le front répond 410, ADR-0141 § 4, TCK-3022) | 🆕 |
 | archived_at | timestamp | oui | null | Date d'archivage — indexé (`2026_04_23_000001`) | ➕ |
 | metadata | jsonb | oui | null | Attributs supplémentaires spécifiques au type | |
 | deleted_at | datetime | oui | null | Soft delete | |
