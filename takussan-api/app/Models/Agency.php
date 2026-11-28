@@ -70,6 +70,8 @@ class Agency extends AbstractModel implements HasMedia
         'tagline', 'highlights', 'showcase_property_ids',
         // TCK-2576 — le numéro WhatsApp de l'agence (E.164, `TelephoneSaisi`), jamais celui de l'admin.
         'phone_whatsapp',
+        // TCK-3033 (ADR-0141 § 7) — le profil Google Business, hôtes en liste fermée (`ProfilGoogleBusiness`).
+        'google_business_url',
     ];
 
     protected $casts = [
@@ -130,6 +132,8 @@ class Agency extends AbstractModel implements HasMedia
         'tagline', 'highlights', 'showcase_property_ids', 'median_response_minutes',
         // TCK-2576 — l'écran de saisie relit le numéro WhatsApp de l'agence.
         'phone_whatsapp',
+        // TCK-3033 — et le profil Google Business.
+        'google_business_url',
     ];
 
     /**

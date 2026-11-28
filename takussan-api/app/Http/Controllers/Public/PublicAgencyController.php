@@ -18,6 +18,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\Review;
 use App\Models\User;
+use App\Rules\ProfilGoogleBusiness;
 use App\Services\Geo\GeoAddressCanonicalizer;
 use App\Services\Public\AgencyShowcase;
 use App\Services\Public\PublicProfileFacts;
@@ -479,6 +480,9 @@ class PublicAgencyController extends Controller
                 // ni le numéro de son administrateur ({@see Agency::numeroWhatsAppPublic()}).
                 ...(($whatsApp = $agency->numeroWhatsAppPublic()) !== null ? ['phone_whatsapp' => $whatsApp] : []),
                 'city' => $agency->addresses->first()?->city,
+                // TCK-3033 (ADR-0141 § 7) — le profil Google Business, émis en `sameAs` par la fiche ; absent
+                // sinon. Rejugé à la lecture : une valeur écrite hors de `AgencyUpdateRequest` ne sort pas.
+                ...(ProfilGoogleBusiness::estAdmise($agency->google_business_url) ? ['google_business_url' => $agency->google_business_url] : []),
                 // TCK-2518 — la vitrine. Tous facultatifs : `null` / `[]`, la fiche s'en passe sans trou.
                 'tagline' => $agency->tagline,
                 'highlights' => array_values($agency->highlights ?? []),

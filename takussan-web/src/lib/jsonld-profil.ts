@@ -2,6 +2,7 @@ import type { Locale } from '@/i18n/config';
 
 import { type NoeudJsonLd, sansVides, urlAbsolue } from './jsonld';
 import { telephonePublie } from './phone';
+import { estUnProfilGoogle } from './profil-google';
 
 /**
  * Données structurées des profils publics — agence et agent (TCK-435).
@@ -36,6 +37,11 @@ import { telephonePublie } from './phone';
  *   une intention.
  * · **Un champ que la page ne rend pas.** Le `telephone` est émis parce que les deux fiches
  *   publient un lien `tel:` (`ContactSheet`) ; il ne serait pas émis autrement.
+ *   Exception assumée, TCK-3033 (ADR-0141 § 7) : le `sameAs` de l'agence, son profil Google Business.
+ *   `sameAs` n'affirme pas un contenu de la page mais l'identité de l'entité — c'est son rôle, comme
+ *   celui de l'`Organization` du site (TCK-3020) —, et l'adresse est saisie par l'agence elle-même.
+ * · **Un `sameAs` hors de la liste fermée d'hôtes Google** (`estUnProfilGoogle`). L'API la tient à
+ *   l'écriture et à la lecture ; le balisage la rejoue, pour qu'aucune autre adresse ne parte jamais.
  *
  * ════════════════════════════════════════════════════════════════════════════════════════════════
  * UN PROPRIÉTAIRE EST UNE `Person` — TCK-573
@@ -88,6 +94,8 @@ export type AgencePubliee = {
   readonly phone?: string | null;
   readonly city?: string | null;
   readonly logo_url?: string | null;
+  /** TCK-3033 — le profil Google Business de l'agence, émis en `sameAs` s'il est en liste fermée. */
+  readonly google_business_url?: string | null;
   readonly reviews?: AvisPublics;
 };
 
@@ -114,6 +122,7 @@ export function jsonLdAgence(agence: AgencePubliee, locale: Locale): NoeudJsonLd
       : undefined,
     // Le numéro de licence est affiché sur la fiche, sous l'icône de vérification.
     identifier: agence.license_number ?? undefined,
+    sameAs: estUnProfilGoogle(agence.google_business_url) ? [agence.google_business_url] : undefined,
     aggregateRating: noteAgregee(agence.reviews),
   });
 }

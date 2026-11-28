@@ -57,4 +57,32 @@ Que la fiche publique d'une agence soit reliée à son profil Google, et que Tak
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+Livré le 2026-11-28 (lot 2 du référencement).
+
+**Re-mesuré avant d'implémenter — ce qui différait du ticket :**
+
+- « Ressource publique de l'agence » : la fiche publique ne passe **pas** par `AgencyResource`.
+  `GET /api/public/agencies/{slug}` construit son tableau à la main dans `PublicAgencyController::show` ; c'est lui
+  que lit `jsonLdAgence`. Le champ y est ajouté (absent quand vide ou hors liste), et `AgencyResource` le rend aussi
+  (`whenHas`) pour la relecture de la console (`$queryFields`, `AGENCY_ADMIN_FIELDS`).
+- Liste d'hôtes : le ticket en cite quatre, `models-spec` trois. C'est équivalent : `business.google.com` est un
+  sous-domaine de `google.com`, que la règle admet (`*.google.com`). Code : `google.com` et ses sous-domaines,
+  `g.page` et `maps.app.goo.gl` exactement.
+- Le JSON-LD de la fiche d'agence est celui de TCK-435 (`jsonld-profil.ts`), pas de TCK-3020 (`jsonld-site.ts`, le
+  `sameAs` de l'`Organization`).
+
+**Ce qui est livré :**
+
+- API : migration `2026_11_28_500000_add_google_business_url_to_agencies` (`string(255)` nullable) ; règle
+  `App\Rules\ProfilGoogleBusiness` (hôte lu par expression sur la chaîne : ni identifiants, ni port, ni barre
+  inverse, `https://` seul) ; `AgencyUpdateRequest` (`nullable|string|url:https|max:255` + la règle, mêmes droits que
+  `website` : `configure`) ; la fiche publique **rejuge** la valeur à la lecture.
+- Front : `src/lib/profil-google.ts` (`estUnProfilGoogle`, jumeau de la règle PHP), utilisé par le schéma zod de la
+  console et par `jsonLdAgence`, qui n'émet `sameAs` que pour une adresse admise. Champ « Profil Google de l'agence »
+  dans « Identité et contact », masqué pour une agence `individual` (pas de fiche publique d'agence).
+- Trois actions de déploiement (`type: externe`, préproduction `sans-objet`) : profil Google Business de Takussan,
+  presse autour de l'indice, annuaires locaux.
+
+**Ablations** (restaurées par `cp`, md5 comparé) : la règle retirée de `AgencyUpdateRequest` → 8 rouges sur 13 cas
+refusés (les 5 autres tiennent par `url:https`/`max`) ; le rejugement retiré du contrôleur public → 1 rouge ; le
+prédicat retiré de `jsonLdAgence` → 13 rouges ; le prédicat retiré du schéma zod → 1 rouge.
