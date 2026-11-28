@@ -63,4 +63,36 @@ script sur le seul site public.
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+2026-11-28 — livré dans `feat/seo-reference-lot-2`.
+
+**Re-mesuré avant d'implémenter, et ce qui différait du ticket :**
+
+- Les pages à jeton (`share`, `pay`, `claim`, `fil/a`) vivent **sous le layout public** : « charger le script sur le
+  layout public » les aurait couvertes. Et un seul layout racine porte tous les groupes : `/fr` → `/app` est une
+  navigation douce, le script reste dans la page, et le traqueur d'Umami en suivi automatique enveloppe
+  `history.pushState` (lu dans le `script.js` servi par 3.4.1). Une garde « pas de balise sur `/app` » aurait été verte
+  avec la fuite. **La décision se prend donc à l'envoi** : `data-auto-track="false"`, et `MesureAudience` envoie chaque
+  page vue après `cheminMesurable()` (liste d'admission par la langue, puis sections écartées).
+- Écartées en plus des pages à jeton : `account`, `bookings`, `favorites`, `notifications`, `search-alerts`, `compare`,
+  `playground` — toutes `robots: { index: false }` (« surface publique indexable »).
+- `document.referrer` porte l'adresse entière d'une page à jeton après un chargement complet depuis elle : le référent
+  envoyé est réduit à l'origine d'un site extérieur ; l'URL au chemin plus les seuls `utm_*`.
+- Umami ne purge rien lui-même : un service `purge` du Compose tient la durée (13 mois) que la politique annonce.
+  Le sel des sessions est mensuel par défaut : `SALT_ROTATION=day`.
+
+**Mesuré sur une instance jetable Umami 3.4.1** (conteneurs retirés après) : migrations avec un propriétaire sans
+superutilisateur ; aucun `Set-Cookie` sur `/script.js`, `/api/send` ni `/api/auth/login` ; IP non enregistrée ;
+`compose.umami.yml` démarré tel quel (`umami` *healthy*, `purge` : un événement de 420 jours effacé, celui du jour
+gardé). Le vrai `script.js`, exécuté dans jsdom avec les attributs du composant : aucun envoi au chargement ni après
+deux `pushState`, `pushState` non enveloppé, `credentials: omit`, aucun cookie ni `localStorage`.
+
+Le titre de la page n’est jamais envoyé (`title: ''`) : après une navigation douce depuis une page à jeton, il peut être encore le sien. Le script est chargé en `crossorigin="anonymous"`.
+
+**Ablations** (restaurées par `cp`, md5 comparé) : garde de chemin de l'effet (6 rouges), `autoTrack` (1),
+annulation (2), `share` retiré de la liste (5), référent du même site (2), admission par la langue (12), filtre `utm_*`
+(3), « absentes = rien » (2), montage conditionnel du layout (1), `crossOrigin` (1), titre vidé (1), attente de `load` (1), durée de la purge ≠ politique (1), phrase « aucun
+cookie » de la politique (1).
+
+**Non fait ici** : runbook de `docs/infra/hebergement.md` (proposé à la session) ; avancée de `VERSION_DOCUMENTS`
+(décision du porteur : elle redemande le consentement) ; relevé navigateur sur une vraie page (`next dev` non lancé,
+pour ne pas charger la machine du lot).

@@ -1,0 +1,94 @@
+# Mesure d'audience du site public — Umami auto-hébergé, sans cookie (TCK-3024, ADR-0141 § 6).
+#
+# UNE instance pour tout le serveur, déployée par Dokploy comme un Compose à part (`takussan-umami`), sur le
+# domaine `stats.takussan.com` (onglet Domains : service `umami`, port 3000). Chaque environnement du front y
+# a son « site » (son identifiant, `UMAMI_WEBSITE_ID` du front) ; la préproduction n'en a pas besoin.
+# Action de déploiement : docs/deploiement/actions/2026-11-28-instance-umami.md.
+#
+# ── LA BASE ──────────────────────────────────────────────────────────────────────────────────────
+#
+# Une base `umami`, propriété d'un rôle `umami` sans autre droit, sur le PostgreSQL partagé du serveur
+# (`serveur-postgres-egr6ii`, joint par `dokploy-network`) — jamais dans une base de l'application. Elle est
+# donc couverte par l'archivage continu WAL-G du serveur, et sa sauvegarde Dokploy se pose comme celles de
+# `takussan_preview` (action, étape 4). Mesuré le 2026-11-28 sur une instance jetable : les migrations
+# d'Umami 3.4.1 passent avec un propriétaire sans superutilisateur (27 tables, aucune extension).
+#
+# ── CE QU'IL ENREGISTRE, ET CE QU'IL N'ENREGISTRE PAS ────────────────────────────────────────────
+#
+# Relevé le 2026-11-28 sur Umami 3.4.1 (source `src/app/api/send/route.ts`, `src/lib/crypto.ts`, et une
+# instance jetable) : aucun `Set-Cookie` ni sur `/script.js` ni sur `/api/send` ; l'adresse IP n'est pas
+# enregistrée (table `session` : navigateur, système, appareil, écran, langue, pays, région, ville). La
+# session est une empreinte de (site, IP, navigateur, sel) ; `SALT_ROTATION=day` change le sel chaque jour :
+# un visiteur n'est pas reconnu d'un jour à l'autre (le défaut d'Umami est le mois).
+#
+# ── LA DURÉE DE CONSERVATION : `purge` ───────────────────────────────────────────────────────────
+#
+# Umami ne purge rien de lui-même. `purge` efface chaque jour ce qui dépasse `UMAMI_RETENTION_MOIS` (13 par
+# défaut : la durée que la politique de confidentialité annonce, § 6). SQL éprouvé le 2026-11-28 sur
+# l'instance jetable (un événement daté de 420 jours effacé, celui du jour gardé). Toutes les tables
+# d'événements et de visiteurs y sont, y compris celles d'outils non activés (relecture de session, carte
+# de chaleur) : une fonction allumée plus tard reste sous la même durée.
+#
+# Ni `container_name` (Dokploy nomme les conteneurs) ni port publié : Traefik joint `umami:3000` par
+# `dokploy-network`. ⚠ Sur ce réseau partagé, un nom de service désigne celui de CHAQUE pile : `umami` et
+# `purge` n'existent qu'ici, et rien ne les appelle par leur nom hors de cette pile.
+#
+# Clés de l'onglet Environment (des secrets : jamais dans le dépôt) :
+#   UMAMI_DATABASE_URL=postgresql://umami:<mot de passe>@serveur-postgres-egr6ii:5432/umami
+#   UMAMI_APP_SECRET=<64 caractères tirés au hasard>
+#   UMAMI_RETENTION_MOIS=13            (facultatif)
+
+services:
+  umami:
+    # 3.4.1 publiée le 2026-10-23 ; l'empreinte est celle de l'index multi-architecture, relevée au `pull`.
+    image: ghcr.io/umami-software/umami:3.4.1@sha256:e69d1a7932e9dab0fc523edc7be1f3a53f3c261f57856fc2167ae74a8fc022e8
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${UMAMI_DATABASE_URL:?UMAMI_DATABASE_URL manquante}
+      APP_SECRET: ${UMAMI_APP_SECRET:?UMAMI_APP_SECRET manquante}
+      SALT_ROTATION: day
+      DISABLE_TELEMETRY: "1"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/heartbeat"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - dokploy-network
+
+  purge:
+    image: postgres:17.11-alpine@sha256:e5d2edd28b1f8d40a0a6c0c9cdc545b19b56a0d5d88f94bc11a97d970d4700d0
+    restart: unless-stopped
+    depends_on:
+      umami:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${UMAMI_DATABASE_URL:?UMAMI_DATABASE_URL manquante}
+      RETENTION_MOIS: ${UMAMI_RETENTION_MOIS:-13}
+    # `$$` : Compose laisse `$` au shell du conteneur. Une passe au démarrage, puis toutes les 24 h ; un échec
+    # s'écrit au journal du conteneur et la passe suivante recommence.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        case "$$RETENTION_MOIS" in ''|*[!0-9]*) echo "RETENTION_MOIS invalide : $$RETENTION_MOIS" >&2; exit 1;; esac
+        while :; do
+          psql "$$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "
+            begin;
+            delete from website_event  where created_at < now() - interval '$$RETENTION_MOIS months';
+            delete from event_data     where created_at < now() - interval '$$RETENTION_MOIS months';
+            delete from session_data   where created_at < now() - interval '$$RETENTION_MOIS months';
+            delete from session_link   where created_at < now() - interval '$$RETENTION_MOIS months';
+            delete from revenue        where created_at < now() - interval '$$RETENTION_MOIS months';
+            delete from heatmap_event  where created_at < now() - interval '$$RETENTION_MOIS months';
+            delete from session_replay where created_at < now() - interval '$$RETENTION_MOIS months';
+            delete from session        where created_at < now() - interval '$$RETENTION_MOIS months';
+            commit;" && echo "purge : au-delà de $$RETENTION_MOIS mois effacé ($$(date -u +%FT%TZ))"
+          sleep 86400
+        done
+    networks:
+      - dokploy-network
+
+networks:
+  dokploy-network:
+    external: true
