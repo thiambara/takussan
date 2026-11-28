@@ -5,10 +5,8 @@
  * Environnement `node` : `ImageResponse` rend par Satori et resvg, que jsdom ne sert pas. La photo vient d'un
  * VRAI serveur HTTP local (aucun `fetch` doublé) : c'est le chemin réel, téléchargement et réencodage compris.
  */
-import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { join } from 'node:path';
 
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -21,13 +19,21 @@ import {
   imageEnDonnees,
 } from '../image-de-partage';
 
-/** Une photo du dépôt (maquettes), servie telle quelle. */
-const PHOTO = readFileSync(join(process.cwd(), 'public', 'maquettes', 'salon-2.jpg'));
+/**
+ * Une vraie photo JPEG, fabriquée par sharp : aucune dépendance à un fichier du dépôt. La première version lisait
+ * `public/maquettes/salon-2.jpg`, un dossier local exclu de git — vert sur le poste, introuvable en CI.
+ */
+let PHOTO: Buffer;
 
 let serveur: Server;
 let origine: string;
 
 beforeAll(async () => {
+  PHOTO = await sharp({
+    create: { width: 1600, height: 1000, channels: 3, background: { r: 168, g: 83, b: 50 } },
+  })
+    .jpeg({ quality: 80 })
+    .toBuffer();
   serveur = createServer((req, res) => {
     if (req.url === '/photo.jpg') {
       res.writeHead(200, { 'content-type': 'image/jpeg' });
