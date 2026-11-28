@@ -128,6 +128,15 @@ const R_JOURNAL_DOMAINE =
   + "`domainesDeLaListe` (métadonnée et `<h1>` de la liste, qui n'affichent que la graphie du "
   + "catalogue) et la source « quartiers-et-villes » du sitemap, qui ne rendent rien de ce message.";
 
+const R_XML_DU_PROTOCOLE =
+  "Balise imposée par le protocole des sitemaps (sitemaps.org, « Sitemap index ») dans le XML de "
+  + "`/sitemap.xml` (TCK-3021) : lue par un moteur, jamais par un visiteur, et invariable par langue.";
+
+const R_LLMS_TXT =
+  "Contenu de `/llms.txt` (TCK-3021, ADR-0141 § 4) : un fichier texte pour les robots d'IA, au "
+  + "format de llmstxt.org, écrit en anglais, leur langue commune, et qui nomme les trois langues "
+  + "du site. Aucune page ne le rend ; le traduire en ferait trois fichiers sous une seule URL.";
+
 const R_ERREUR_SITEMAP =
   "Fragment d'un message d'`Error` levée pendant la GÉNÉRATION de `/sitemap.xml`, `/robots.txt` ou "
   + "des `hreflang` (TCK-431). Il s'écrit dans le journal de build et son lecteur est le "
@@ -387,6 +396,11 @@ export const EXCEPTIONS_JUSTIFIEES = [
   { fichier: 'src/lib/queries/facettes.ts', motif: /^\[sitemap\] domaine des villes TRONQUÉ côté API/, famille: 'TECHNIQUE', raison: R_ERREUR_SITEMAP },
   { fichier: 'src/lib/queries/facettes.ts', motif: /^sur la page nue plut\u00f4t que de rejeter/, famille: 'TECHNIQUE', raison: R_JOURNAL_DOMAINE },
 
+  // ── TECHNIQUE — l'index de sitemaps et `/llms.txt` (TCK-3021) ────────────────────────────────
+  { fichier: 'src/lib/sitemap.ts', motif: /^<\?xml version="1\.0" encoding="UTF-8"\?>$/, famille: 'TECHNIQUE', raison: R_XML_DU_PROTOCOLE },
+  { fichier: 'src/lib/sitemap.ts', motif: /^<sitemapindex xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap/, famille: 'TECHNIQUE', raison: R_XML_DU_PROTOCOLE },
+  { fichier: 'src/lib/llms-txt.ts', motif: /./, famille: 'TECHNIQUE', raison: R_LLMS_TXT },
+
   // ── TECHNIQUE — journal serveur des requêtes du catalogue public (TCK-432) ────────────────────
   // ⚠ Le pendant de cette ligne dans `public-search.ts` n'apparaît PAS ici, et ce n'est pas un
   // oubli : il est écrit en gabarit (`` `[liste publique] ?${requete} : ` ``), que l'analyse
@@ -399,6 +413,16 @@ export const EXCEPTIONS_JUSTIFIEES = [
 
   // ── TECHNIQUE — un JETON du vocabulaire schema.org (TCK-435) ───────────────────────────────────
   { fichier: 'src/lib/jsonld-site.ts', litteral: 'required name=search_term_string', famille: 'TECHNIQUE', raison: R_JETON_SCHEMA_ORG },
+
+  {
+    fichier: 'src/lib/partage/image-de-partage.tsx',
+    motif: /^(Bricolage Grotesque|DM Sans)$/,
+    famille: 'TECHNIQUE',
+    raison:
+      "Noms de famille des polices passées à Satori (`fonts` d'`ImageResponse`, TCK-3023) et lus par "
+      + "`fontFamily` : des identifiants qui apparient une fonte chargée à un style, jamais affichés. "
+      + "Les traduire casserait l'appariement et l'image retomberait sur la police par défaut.",
+  },
 
   // ── PLAYGROUND ────────────────────────────────────────────────────────────────────────────────
   // TCK-431 — le corps du POC vit dans `PlaygroundClient.tsx` : `page.tsx` est devenu un composant
