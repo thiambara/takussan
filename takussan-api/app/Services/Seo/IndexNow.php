@@ -2,6 +2,7 @@
 
 namespace App\Services\Seo;
 
+use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -126,7 +127,7 @@ class IndexNow
                     'urlList' => $urls,
                 ]);
         } catch (ConnectionException $e) {
-            Log::warning('IndexNow injoignable — notification perdue.', ['urls' => count($urls), 'erreur' => $e->getMessage()]);
+            Log::warning('IndexNow injoignable — notification perdue.', ['urls' => count($urls)] + SafeExceptionContext::of($e));
 
             return;
         }
