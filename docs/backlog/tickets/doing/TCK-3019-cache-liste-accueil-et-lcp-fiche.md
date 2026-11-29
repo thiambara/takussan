@@ -124,3 +124,13 @@ partagée → 6 rouges ; accueil sans `partage` → 1 rouge ; sans préchargemen
 préchargement sans `media`) télécharge toujours sa photo en priorité haute, en concurrence avec celle de la mosaïque.
 Préexistant ; le corriger revient sur la décision de TCK-1088 (préchargement du téléphone borné par
 `(max-width: 767px)` et image non `eager`).
+
+## Reste sur dev
+
+**La première passe est fusionnée** (PR #1729) : l'accueil et la liste non journalisée lisent un cache partagé, et la
+photo de la fiche est préchargée au bureau (AC2, AC3). **AC1 reste ouvert** : une recherche journalisée (page 1 avec
+critère, comme `/fr/properties?city=Dakar`) est encore rendue pour le visiteur, faute de quoi le journal compterait
+le serveur du front. Le porteur a tranché le 2026-11-29 (Q12 (a)) : le navigateur déclarera la recherche au journal par
+un jeton signé, et l'API ne journalisera plus au service ([ADR-0088](../../../adr/0088-le-journal-anonyme-des-recherches.md)
+§ 8, amendement porté par la branche du lot 2 du référencement). C'est la seconde passe de ce ticket, qui reste `doing`
+jusqu'à elle.
