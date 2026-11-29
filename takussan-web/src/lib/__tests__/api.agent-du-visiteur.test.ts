@@ -49,21 +49,27 @@ afterEach(() => {
 });
 
 describe('le rendu serveur transmet l’agent du visiteur à l’API', () => {
-  it('la recherche publique', async () => {
+  // TCK-3019 — une recherche que l'API JOURNALISE (page 1 avec un critère, ADR-0088) reste rendue pour
+  // le visiteur : c'est son agent qui écarte un robot du journal. La recherche d'un portefeuille
+  // (`agent=…`) et l'accueil, eux, sont passés au cache partagé.
+  it('la recherche publique journalisée', async () => {
     requeteEntrante(GOOGLEBOT);
-    await rechercherBiensPublics('agent=1', 'fr');
+    await rechercherBiensPublics('city=Dakar', 'fr');
     expect(entetesEnvoyes()[0]!['User-Agent']).toBe(GOOGLEBOT);
   });
 
-  it('l’accueil', async () => {
-    requeteEntrante(GOOGLEBOT);
+  it('l’accueil, partagé : aucun agent', async () => {
+    headersMock.mockImplementation(() => {
+      throw new Error('next/headers lu par un appel PARTAGÉ');
+    });
     await decouverteDeLAccueil('fr', 'Agent-1');
-    expect(entetesEnvoyes()[0]!['User-Agent']).toBe(GOOGLEBOT);
+    expect(headersMock).not.toHaveBeenCalled();
+    expect(entetesEnvoyes()[0]!['User-Agent']).toBeUndefined();
   });
 
   it('sans agent entrant, aucun n’est inventé', async () => {
     requeteEntrante(null);
-    await rechercherBiensPublics('agent=2', 'fr');
+    await rechercherBiensPublics('city=Thiès', 'fr');
     expect(entetesEnvoyes()[0]!['User-Agent']).toBeUndefined();
   });
 

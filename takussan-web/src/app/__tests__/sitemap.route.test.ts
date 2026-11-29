@@ -19,6 +19,14 @@ const catalogue = vi.hoisted(() => ({ listerBiensDuSitemap: vi.fn() }));
 vi.mock('@/lib/queries/sitemap-catalogue', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/sitemap-catalogue')>()),
   listerBiensDuSitemap: catalogue.listerBiensDuSitemap,
+  // TCK-3021 — les profils se lisent avec leur date (`listerProfilsDuSitemap`). Les cas existants
+  // continuent de doubler `listerSlugsDeProfils` (des slugs nus) ; `profils.dates` porte la date
+  // d'un slug quand un cas en veut une.
+  listerProfilsDuSitemap: async (ressource: string) =>
+    ((await profils.listerSlugsDeProfils(ressource)) as string[]).map((slug) => ({
+      slug,
+      updated_at: profils.dates.get(slug) ?? null,
+    })),
 }));
 
 /**
@@ -30,7 +38,7 @@ vi.mock('@/lib/queries/sitemap-catalogue', async (importOriginal) => ({
  * et c'est la démonstration, gratuite, que le `try` par source de `src/app/sitemap.ts` isole bien
  * les défaillances : les sept autres cas sont restés verts avec les deux sources en panne.
  */
-const profils = vi.hoisted(() => ({ listerSlugsDeProfils: vi.fn() }));
+const profils = vi.hoisted(() => ({ listerSlugsDeProfils: vi.fn(), dates: new Map<string, string>() }));
 
 vi.mock('@/lib/queries/public-profiles', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/public-profiles')>()),
@@ -57,9 +65,13 @@ beforeEach(() => {
   facettes.quartiersDeLaVille.mockResolvedValue(new Map());
 });
 
+/**
+ * TCK-3021 — `/sitemap.xml` est devenu un INDEX : « le sitemap » est la réunion de ses fichiers,
+ * chacun lu une fois (`fichiersDuSitemap`). Les cas de TCK-431/436/598 portent sur cette réunion.
+ */
 async function jouerSitemap() {
-  const route = await import('../sitemap');
-  return route.default();
+  const { fichiersDuSitemap } = await import('@/lib/sources-du-sitemap');
+  return (await fichiersDuSitemap()).flatMap((f) => f.entrees);
 }
 
 const BIEN: BienDuSitemap = {
@@ -346,15 +358,20 @@ describe('TCK-436 · AC6 — les profils éligibles entrent au sitemap', () => {
     journal.mockRestore();
   });
 
-  it('n’invente aucun `lastModified` — l’index ne sert pas `updated_at`', async () => {
+  it('TCK-3021 — reporte l’`updated_at` du profil en `lastModified`, et n’en invente aucun', async () => {
+    profils.dates.set('sahel-homes', '2026-11-01T08:00:00+00:00');
     profils.listerSlugsDeProfils.mockImplementation(async (ressource: string) =>
-      ressource === 'agencies' ? ['sahel-homes'] : [],
+      ressource === 'agencies' ? ['sahel-homes', 'sans-date'] : [],
     );
 
-    const fiche = (await jouerSitemap()).find((e) => e.url.endsWith('/fr/agencies/sahel-homes'))!;
+    const entrees = await jouerSitemap();
+    const datee = entrees.find((e) => e.url.endsWith('/fr/agencies/sahel-homes'))!;
+    const sansDate = entrees.find((e) => e.url.endsWith('/fr/agencies/sans-date'))!;
+    profils.dates.clear();
 
-    expect(fiche).toBeDefined();
-    expect(Object.hasOwn(fiche, 'lastModified')).toBe(false);
+    expect(datee.lastModified).toBe('2026-11-01T08:00:00+00:00');
+    expect(sansDate).toBeDefined();
+    expect(Object.hasOwn(sansDate, 'lastModified')).toBe(false);
   });
 
   it('chaque entrée de profil déclare les trois `hreflang`', async () => {

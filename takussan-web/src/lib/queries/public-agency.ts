@@ -28,6 +28,11 @@ export interface AgencyStats {
 export interface AgencyDto {
   id: number;
   slug: string;
+  /**
+   * TCK-3022 — présent seulement quand l'adresse demandée est un ANCIEN slug de l'agence : la page
+   * redirige, de façon permanente, vers `/agencies/<canonical_slug>`.
+   */
+  canonical_slug?: string;
   name: string;
   description: string | null;
   license_number: string | null;

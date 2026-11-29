@@ -1,5 +1,7 @@
+import { ipDuVisiteur, sautsDeConfiance, urlApiServeur } from '@/lib/api';
 import { ORIGINE_PRODUCTION, origineSite } from '@/lib/config-publique';
 import { AUTH_COOKIE_NAME } from '@/lib/constants';
+import { segmentDeSlug } from '@/lib/slug-de-bien';
 import { destinationInterne } from '@/lib/redirection-interne';
 import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME } from '@/i18n/config';
 import { cheminLocalise, decouperLocale, estCheminLocalisable, localeDeRepli } from '@/i18n/routing';
@@ -50,10 +52,85 @@ export const ENTETE_LOCALE_NEXT_INTL = 'X-NEXT-INTL-LOCALE';
  * fois : il EXCLUT désormais `/api`, les ressources internes de Next et les fichiers servis tels
  * quels — trois surfaces sur lesquelles ce fichier n'a rien à faire.
  */
-export function proxy(request: NextRequest): NextResponse {
-  const reponse = router(request);
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const reponse = await router(request);
   if (origineSite() !== ORIGINE_PRODUCTION) reponse.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return reponse;
+}
+
+/**
+ * TCK-3022 (ADR-0141 § 4) — un bien sorti du public depuis plus de 30 jours répond **410**, avec
+ * le corps de sa page « plus disponible » (biens similaires, recherche du quartier) ; avant, la même
+ * page en 200 `noindex`.
+ *
+ * ⚠ **Pourquoi ici, et pas dans la page** : l'App Router ne rend depuis une page que 404, 403 et 401
+ * (`bien-retire.tsx`). Le proxy, lui, peut poser le statut de la réponse SANS en changer le corps :
+ * `NextResponse.next({ status: 410 })` laisse la page se rendre — `bienRetire` inchangée, `noindex`
+ * compris — et sort en 410. Mesuré le 2026-11-28 sur Next 16.4.6, `next dev` ET `next build` +
+ * `next start`, page de sonde : 410, corps de la page présent. (Un `rewrite` avec statut aussi ; un
+ * gestionnaire de route aurait dû refaire tout le rendu de la page à la main.)
+ *
+ * Le coût : la décision demande l'API. Elle n'est posée que sur un DOCUMENT de fiche — ni requête
+ * RSC, ni préchargement de carte —, par `/status?similar=0` (deux requêtes SQL, sans moteur de
+ * recherche), et mémoïsée {@link DUREE_DU_SOUVENIR_MS} par processus. Le prix de la mémoire : un bien
+ * remis en ligne peut encore répondre 410 jusqu'à cinq minutes (AC2, accepté), comme la fiche
+ * elle-même attend sa revalidation. Toute panne, tout délai, tout statut inattendu laisse passer :
+ * on ne dit jamais « parti » sans que l'API l'ait dit (`gone`, calculé par `EtatPublicDuBien`).
+ */
+const FICHE_DE_BIEN = /^\/(?:fr|en|wo)\/properties\/([^/]+)$/;
+export const DUREE_DU_SOUVENIR_MS = 5 * 60_000;
+const DELAI_DE_LA_QUESTION_MS = 2_000;
+const SOUVENIRS_MAX = 5_000;
+const departs = new Map<string, { readonly parti: boolean; readonly jusqua: number }>();
+
+/** Pour les tests : chaque cas part d'une mémoire vide. */
+export function oublierLesDeparts(): void {
+  departs.clear();
+}
+
+function estUnDocument(request: NextRequest): boolean {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return false;
+  return !request.headers.has('rsc') && !request.headers.has('next-router-prefetch');
+}
+
+async function bienParti(brut: string, request: NextRequest): Promise<boolean> {
+  // Un `%` mal formé (`/fr/properties/%E0%A4`) fait lever `decodeURIComponent` : il laisse passer
+  // vers le 404 de la page au lieu de rendre 500.
+  let slug: string;
+  try {
+    slug = decodeURIComponent(brut);
+  } catch {
+    return false;
+  }
+  const segment = segmentDeSlug(slug);
+  if (segment === null) return false;
+
+  const souvenir = departs.get(segment);
+  if (souvenir && souvenir.jusqua > Date.now()) return souvenir.parti;
+
+  const enTetes: Record<string, string> = { Accept: 'application/json' };
+  // Le limiteur de lecture de l'API compte par visiteur : sans son IP, tous les visiteurs
+  // partageraient le seau du serveur Next (même chaîne de confiance qu'`apiFetch`).
+  const visiteur = ipDuVisiteur(request.headers.get('x-forwarded-for'), sautsDeConfiance());
+  if (visiteur) enTetes['X-Forwarded-For'] = visiteur;
+
+  let parti: boolean;
+  try {
+    const res = await fetch(urlApiServeur(`/public/properties/${segment}/status?similar=0`), {
+      headers: enTetes,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(DELAI_DE_LA_QUESTION_MS),
+    });
+    if (res.status === 404) parti = false;
+    else if (!res.ok) return false;
+    else parti = ((await res.json()) as { data?: { gone?: unknown } })?.data?.gone === true;
+  } catch {
+    return false;
+  }
+
+  if (departs.size >= SOUVENIRS_MAX) departs.clear();
+  departs.set(segment, { parti, jusqua: Date.now() + DUREE_DU_SOUVENIR_MS });
+  return parti;
 }
 
 /**
@@ -64,7 +141,7 @@ export function proxy(request: NextRequest): NextResponse {
  * lit jamais son `noindex`. ⚠ Le `matcher` exclut `/api`, `/_next` et les fichiers : l'en-tête ne
  * couvre que les pages et leurs redirections.
  */
-function router(request: NextRequest): NextResponse {
+async function router(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
 
@@ -137,7 +214,10 @@ function router(request: NextRequest): NextResponse {
     // `<title>`, le JSON-LD et le `hreflang` d'une fiche sortiraient en français sur `/en/…`.
     const entetes = new Headers(request.headers);
     entetes.set(ENTETE_LOCALE_NEXT_INTL, locale);
-    const reponse = NextResponse.next({ request: { headers: entetes } });
+    // TCK-3022 — la fiche d'un bien parti depuis plus de 30 jours : même page, statut 410.
+    const fiche = estUnDocument(request) ? FICHE_DE_BIEN.exec(pathname) : null;
+    const parti = fiche ? await bienParti(fiche[1]!, request) : false;
+    const reponse = NextResponse.next({ request: { headers: entetes }, ...(parti ? { status: 410 } : {}) });
 
     // ⚠️ **L'URL RECOPIE son choix dans le cookie, et sans cette ligne l'objectif du ticket ne
     // tient pas un clic.**

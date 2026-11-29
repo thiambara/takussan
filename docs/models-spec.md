@@ -405,6 +405,9 @@ Les cibles, la demande et leurs révisions (ADR-0087 §5, §6) sont plus bas, en
 134. [MessageRelay](#134-messagerelay-) 🆕 (TCK-2980, ADR-0132)
 135. [OwnerWeeklyDigest](#135-ownerweeklydigest-) 🆕 (TCK-2985, ADR-0132)
 136. [ActionLink](#136-actionlink-) 🆕 (TCK-2982, ADR-0132)
+137. [PlaceText](#137-placetext-) 🆕 (TCK-3026, ADR-0141)
+138. [MarketIndexSnapshot](#138-marketindexsnapshot-) 🆕 (TCK-3031, ADR-0141)
+139. [WebVitalSample](#139-webvitalsample-) 🆕 (TCK-3025, ADR-0141)
 
 #### 133. Commitment 🆕
 
@@ -532,6 +535,90 @@ Les cibles, la demande et leurs révisions (ADR-0087 §5, §6) sont plus bas, en
 **Index :** unique `token_hash` ; `action_links_subject_idx` `(subject_type, subject_id)` ; `action_links_user_gesture_idx` `(user_id, gesture)` ; `action_links_message_id_idx` `(message_id)`.
 **État (`mort()`).** `null` pour un lien vivant ; sinon `used`, `revoked` ou `expired`, dans cet ordre (constantes `ETAT_*`, dont `done` pour la page).
 **Relations :** `user()`, `message()` → belongsTo (pas de relation déclarée vers `message_relays`).
+
+---
+
+### 137. PlaceText 🆕
+
+**Table :** `place_texts` (TCK-3026, [ADR-0141](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md) § 5)
+**Description :** Le texte éditorial d'un lieu (ville ou quartier du référentiel), dans une langue. Rédigé par l'IA,
+**publié seulement après relecture** par une personne nommée : `published_at` n'est posé que si `reviewed_by_id` l'est.
+Servi sur la page du lieu (`/places/…`) ; un texte publié rend la page indexable même sans annonce (ADR-0141 § 2).
+Une fusion de quartiers (ADR-0062 §5) déplace le texte de la source vers une cible qui n'en a pas dans cette langue,
+comme la photo (ADR-0109). Pas de ligne `wo` tant que le wolof est en pause.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| place_type | string(40) | | | `geo_city` ou `geo_neighborhood` — alias propres à `PlaceText` (`PlaceText::TYPES`), pas de morph map globale (il n'en existe aucune dans le dépôt ; en poser une casserait les médias et le journal existants) : `$texte->place` marche, `with('place')` non (TCK-3026) |
+| place_id | bigint | | | Identifiant du lieu — lien polymorphe, sans clé étrangère |
+| locale | string(5) | | | `fr` ou `en` |
+| intro | string(320) | | | Chapeau — sert aussi de `meta description` |
+| body | text | | | Corps en Markdown restreint (titres de niveau 2-3, paragraphes, listes, liens internes) |
+| author_name | string(120) | | | Signature affichée (« Rédaction Takussan » ou une personne) |
+| reviewed_by_id | FK users | oui | null | Relecteur — `nullOnDelete` ; requis pour publier |
+| reviewed_at | timestamp | oui | null | |
+| published_at | timestamp | oui | null | `null` = brouillon, jamais servi au public |
+| created_at / updated_at | timestamp | | auto | `updated_at` = `dateModified` du JSON-LD et `lastmod` du sitemap |
+
+**Contraintes :** unique `place_texts_place_locale_unique (place_type, place_id, locale)` ; index
+`place_texts_published_idx (published_at)`. CHECK `place_texts_published_reviewed_check` (`published_at IS NULL OR reviewed_at IS NOT NULL`) —
+`reviewed_by_id` étant `nullOnDelete`, la base juge sur `reviewed_at` ; le modèle refuse en plus un texte publié sans
+`reviewed_by_id` (TCK-3026).
+**Relations :** `place()` → morphTo (alias de `PlaceText::TYPES`) ; `reviewedBy()` → belongsTo User.
+
+---
+
+### 138. MarketIndexSnapshot 🆕
+
+**Table :** `market_index_snapshots` (TCK-3031, [ADR-0141](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md) § 3)
+**Description :** Une case de l'indice Takussan des prix demandés, figée pour un mois. **Ajout seul** : une ligne
+publiée ne se réécrit jamais ; l'historique est la suite des instantanés, jamais un recalcul (patron d'ADR-0057).
+Une case sous le seuil de 10 annonces est écrite (`sample_size` le dit) mais `is_published = false`.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| period | date | | | Premier jour du mois mesuré |
+| method_version | smallint | | 1 | Version de la méthode (une correction en crée une nouvelle) |
+| place_type | string(40) | | | `geo_city` ou `geo_neighborhood` |
+| place_id | bigint | | | |
+| contract | string(16) | | | `rent` ou `sale` |
+| type_group | string(16) | | | `apartment`, `room`, `house`, `land`, `commercial` |
+| bedrooms | smallint | oui | null | 1, 2, 3, 4 (= 4 et plus) ; `null` = toutes, et toujours `null` pour `room`, `commercial` et `sale` |
+| metric | string(20) | | | `monthly_rent` ou `price_per_sqm` |
+| median / q1 / q3 | decimal(14,2) | | | En XOF |
+| sample_size | integer | | | Annonces retenues après exclusion des valeurs aberrantes |
+| is_published | boolean | | false | `sample_size >= 10` |
+| computed_at | timestamp | | | |
+| created_at / updated_at | timestamp | | auto | |
+
+**Contraintes :** unique `market_index_snapshots_case_unique (period, method_version, place_type, place_id, contract,
+type_group, bedrooms, metric)` — `bedrooms` nul compris (`NULLS NOT DISTINCT`, PostgreSQL 15+) ; index
+`market_index_snapshots_place_idx (place_type, place_id, period)`.
+
+---
+
+### 139. WebVitalSample 🆕
+
+**Table :** `web_vital_samples` (TCK-3025, [ADR-0141](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md) § 6)
+**Description :** Une mesure de Core Web Vitals d'un vrai visiteur du site public. **Aucun identifiant** : ni
+compte, ni adresse IP, ni agent utilisateur complet, ni URL complète — le gabarit de page seulement. Purgée après
+90 jours ; la console lit le 75ᵉ centile par gabarit, métrique et classe d'appareil.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| template | string(40) | | | Gabarit de page : `home`, `list`, `property`, `place`, `guide`, `index`, `agency`, `agent`, `other` |
+| metric | string(8) | | | `LCP`, `INP`, `CLS`, `FCP`, `TTFB` |
+| value | decimal(12,4) | | | ms, sauf CLS (sans unité) |
+| rating | string(20) | | | `good`, `needs-improvement`, `poor` (seuils de la bibliothèque `web-vitals`) |
+| device | string(10) | | | `mobile` ou `desktop` |
+| connection | string(10) | oui | null | `effectiveType` du navigateur (`4g`, `3g`…) quand il le donne |
+| locale | string(5) | | | |
+| created_at | timestamp | | | |
+
+**Index :** `web_vital_samples_template_metric_idx (template, metric, created_at)`.
 
 ---
 
@@ -724,6 +811,7 @@ d'écrire (piège PostgreSQL n°1 — une violation abandonne la transaction ent
 | phone | string(30) | oui | null | Téléphone principal | |
 | phone_whatsapp | string(30) | oui | null | Numéro WhatsApp de l'agence, E.164, saisi par qui configure l'agence (`/app/agency`) ; servi par `GET /api/public/agencies/{slug}` seulement s'il est déclaré — jamais le numéro de son admin (`2026_11_16_500100`) | ➕ TCK-2576 |
 | website | string | oui | null | Site web | |
+| google_business_url | string(255) | oui | null | Adresse du profil Google Business de l'agence (`https://` vers `google.com`/`g.page`/`maps.app.goo.gl`), saisie dans la console ; émise en `sameAs` du JSON-LD `RealEstateAgent` de la fiche publique (TCK-3033, [ADR-0141](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md) § 7) | 🆕 |
 | ~~logo_path~~ | — | — | — | ~~Remplacé par media collection `logo` (spatie/medialibrary)~~ | ➖ |
 | description | text | oui | null | Présentation de l'agence | |
 | tagline | string(120) | oui | null | Accroche de la fiche publique (TCK-2518) | ➕ |
@@ -755,6 +843,7 @@ d'écrire (piège PostgreSQL n°1 — une violation abandonne la transaction ent
 | rccm | string(30) | oui | null | RCCM (mention légale) | ➕ |
 | legal_address | text | oui | null | Adresse fiscale (mention légale) | ➕ |
 | metadata | jsonb | oui | null | Données supplémentaires flexibles | |
+| former_slugs | jsonb (cast `array`) | oui | null | Slugs quittés par l'agence : `GET /api/public/agencies/{slug}` y répond avec `canonical_slug` (redirection permanente du front) et aucune autre agence ne peut les reprendre (`AgencyUpdateRequest`) — TCK-3022, ADR-0141 § 4 | 🆕 |
 | deleted_at | datetime | oui | null | Soft delete | |
 | created_at | datetime | | auto | | |
 | updated_at | datetime | | auto | | |
@@ -905,6 +994,7 @@ pause, le réactiver les reprend (ADR-0061 §8).
 | average_rating | decimal(3,2) | oui | null | Note moyenne des avis approuvés (cache) | ➕ |
 | available_from | date | oui | null | Date de disponibilité | ➕ |
 | published_at | datetime | oui | null | Date de publication de l'annonce | ➕ |
+| left_public_at | timestamp | oui | null | Date de sortie du public (prédicat de `scopePublic`, ADR-0097), posée et effacée par `Property::booted()`, jamais saisie ; une copie part sans elle ; rétro-remplie par la migration `2026_11_28_100000`. `GET /api/public/properties/{slug}/status` en dérive `gone` (plus de 30 jours → le front répond 410, ADR-0141 § 4, TCK-3022) | 🆕 |
 | archived_at | timestamp | oui | null | Date d'archivage — indexé (`2026_04_23_000001`) | ➕ |
 | metadata | jsonb | oui | null | Attributs supplémentaires spécifiques au type | |
 | deleted_at | datetime | oui | null | Soft delete | |

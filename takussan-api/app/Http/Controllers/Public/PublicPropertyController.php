@@ -774,12 +774,19 @@ class PublicPropertyController extends Controller
         abort_if($etat === null, 404);
 
         $property = $etat['property'];
-        $similaires = $service->findSimilar($property, EtatPublicDuBien::MAX_SIMILAIRES);
+        // TCK-3022 — `?similar=0` : le proxy du front ne demande que `gone`, à chaque fiche servie ;
+        // le calcul des similaires (moteur de recherche) n'a lieu que pour la page.
+        $similaires = $request->query('similar') === '0'
+            ? collect()
+            : $service->findSimilar($property, EtatPublicDuBien::MAX_SIMILAIRES);
         $publics = Property::query()->public()->whereIn('id', $similaires->pluck('id'))->pluck('id')->flip();
 
         return $this->json([
             'data' => [
                 'state' => $etat['state'],
+                // TCK-3022 (ADR-0141 § 4) — la sortie du public, et si elle a passé les 30 jours.
+                'left_public_at' => $this->instant($property->left_public_at),
+                'gone' => $etat['gone'],
                 'contract_type' => $property->contract_type?->value,
                 'type' => $property->type?->value,
                 'location' => [

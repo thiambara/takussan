@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import type { Locale } from '@/i18n/config';
 import {
   RESSOURCES_DE_PROFIL,
+  TAILLE_DE_PAGE,
   compterProfils,
   listerProfilsPublics,
   type PageDeProfils,
@@ -24,6 +25,8 @@ import { ProfileCard } from './ProfileCard';
 import { ProfileFilters } from './ProfileFilters';
 import { ProfilePagination } from './ProfilePagination';
 import { CONTENU_PRINCIPAL_ID } from '@/components/shared/contenu-principal';
+import { DonneesStructurees } from '@/lib/jsonld';
+import { elementsDeProfils, jsonLdListe } from '@/lib/jsonld-liste';
 
 type Props = {
   readonly ressource: RessourceDeProfil;
@@ -139,8 +142,16 @@ export async function IndexDeProfils({ ressource, locale, params, page, forme }:
       ? (resultat.vitrine ?? null)
       : null;
 
+  // TCK-3020 — les profils AFFICHÉS en `ItemList`, au rang de l'annuaire entier. Rien sur une panne
+  // (`null`) ni sur une liste vide. Émis ICI parce que c'est ici que la liste est chargée : la page
+  // devrait sinon refaire l'appel (`apiFetch` porte un `signal`, Next ne le mémoïse pas).
+  const itemList = resultat
+    ? jsonLdListe(elementsDeProfils(base, resultat.profils), locale, (resultat.page - 1) * TAILLE_DE_PAGE)
+    : null;
+
   return (
     <div className="min-h-screen bg-background">
+      {itemList ? <DonneesStructurees donnees={itemList} /> : null}
       <Navbar />
       <NavbarSpacer />
 

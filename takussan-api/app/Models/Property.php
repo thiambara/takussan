@@ -138,6 +138,8 @@ class Property extends AbstractModel implements HasMedia
         'available_from' => 'date',
         'published_at' => 'datetime',
         'archived_at' => 'datetime',
+        // TCK-3022 (ADR-0141 § 4) — posée et effacée par `booted()` seul, jamais saisie.
+        'left_public_at' => 'datetime',
         'submitted_at' => 'datetime',
         'approved_at' => 'datetime',
         'rejected_at' => 'datetime',
@@ -281,7 +283,15 @@ class Property extends AbstractModel implements HasMedia
             if (empty($m->reference_number)) {
                 $m->reference_number = 'TK-'.now()->format('Y').'-'.strtoupper(Str::random(6));
             }
+            // TCK-3022 — un bien neuf n'a jamais quitté le public : une copie (`replicate()`,
+            // `PropertyDuplicationService`) n'hérite pas de la date de sortie de sa source.
+            $m->left_public_at = null;
         });
+
+        // TCK-3022 (ADR-0141 § 4) — `left_public_at` date la SORTIE du public ({@see scopePublic()},
+        // lu tel quel : ADR-0097). Avant l'écriture, l'état en base ; après, le nouvel état.
+        static::saving(fn (self $m) => $m->noterEnLigneAvantEcriture());
+        static::saved(fn (self $m) => $m->daterLaSortieDuPublic());
 
         // Invariant: a rental listing must always carry a billing period.
         // If contract_type=rent but rent_period is missing/cleared, default
@@ -811,6 +821,52 @@ class Property extends AbstractModel implements HasMedia
         }
 
         return $query;
+    }
+
+    /**
+     * TCK-3022 — les colonnes lues par {@see conditionsEnLigne()} sur la ligne du bien. Une écriture
+     * qui n'en touche aucune ne peut pas faire entrer ni sortir le bien : aucune requête de plus.
+     * Le statut de l'AGENCE n'écrit pas le bien : une suspension ne date rien (et `/status` rend
+     * alors 404, `EtatPublicDuBien` exigeant l'agence active) ; une réactivation laisse une date
+     * périmée, que `/status` ignore, le bien étant `available`.
+     *
+     * @var list<string>
+     */
+    private const COLONNES_DE_LA_MISE_EN_LIGNE = ['status', 'published_at', 'visibility', 'is_test', 'agency_id'];
+
+    /** TCK-3022 — `null` : l'écriture en cours ne touche pas la mise en ligne. */
+    private ?bool $enLigneAvantEcriture = null;
+
+    private function noterEnLigneAvantEcriture(): void
+    {
+        $this->enLigneAvantEcriture = $this->exists && $this->isDirty(self::COLONNES_DE_LA_MISE_EN_LIGNE)
+            ? $this->isOnline()
+            : null;
+    }
+
+    /**
+     * TCK-3022 (ADR-0141 § 4) — sorti du prédicat : la date est posée ; revenu : elle est effacée.
+     * Écrite par le constructeur de requêtes : ni second `updated`, ni invalidation de plus.
+     */
+    private function daterLaSortieDuPublic(): void
+    {
+        $avant = $this->enLigneAvantEcriture;
+        $this->enLigneAvantEcriture = null;
+        if ($avant === null) {
+            return;
+        }
+
+        $apres = $this->isOnline();
+        if ($avant === $apres && ! $apres) {
+            return;
+        }
+
+        // Revenu (ou resté) en ligne : effacée, même si la colonne n'a pas été chargée sur ce modèle.
+        $date = $apres ? null : now();
+        $ligne = static::query()->whereKey($this->getKey())->toBase();
+        ($apres ? $ligne->whereNotNull('left_public_at') : $ligne)->update(['left_public_at' => $date]);
+        $this->setAttribute('left_public_at', $date);
+        $this->syncOriginalAttribute('left_public_at');
     }
 
     /**

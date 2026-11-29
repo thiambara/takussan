@@ -70,8 +70,14 @@ vi.mock('next-intl/server', async () => {
   };
 });
 
+const permanentRedirectMock = vi.fn((url: string) => {
+  // Comme `notFound()`, `permanentRedirect()` lève (`NEXT_REDIRECT`) et ne rend rien après lui.
+  throw new Error(`NEXT_REDIRECT ${url}`);
+});
+
 vi.mock('next/navigation', () => ({
   notFound: () => notFoundMock(),
+  permanentRedirect: (url: string) => permanentRedirectMock(url),
   usePathname: () => '/fr/agencies/dakar-immo',
   useRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }),
 }));
@@ -174,6 +180,36 @@ beforeEach(() => {
   contactProps.mockClear();
 });
 
+/**
+ * TCK-3022 (ADR-0141 § 4, AC3) — un ancien slug d'agence redirige de façon permanente vers le slug
+ * courant. L'API ne sert `canonical_slug` que pour un ancien slug ; la page compare en plus au
+ * segment, pour qu'aucune réponse ne la fasse boucler. ⚠ 308 (`permanentRedirect`), pas 301.
+ */
+describe('TCK-3022 — l’ancien slug d’agence redirige vers le slug courant', () => {
+  beforeEach(() => {
+    getAgencyMock.mockReset();
+    permanentRedirectMock.mockClear();
+  });
+
+  it('`canonical_slug` différent du segment → redirection permanente, locale comprise', async () => {
+    getAgencyMock.mockResolvedValue({
+      etat: 'trouve',
+      agence: agence({ slug: 'awa-immo', canonical_slug: 'awa-immo' }),
+    });
+
+    await expect(Page({ params: params() })).rejects.toThrow('NEXT_REDIRECT /fr/agencies/awa-immo');
+    expect(permanentRedirectMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('le contrôle : sans `canonical_slug`, ou égal au segment, la fiche est rendue', async () => {
+    await rendre(agence());
+    await rendre(agence({ canonical_slug: 'dakar-immo' }));
+
+    expect(permanentRedirectMock).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('heading', { level: 1, name: 'Dakar Immo' })).toHaveLength(2);
+  });
+});
+
 describe("fiche d'agence — l'introuvable et l'indisponible", () => {
   beforeEach(() => {
     getAgencyMock.mockReset();
@@ -242,6 +278,17 @@ describe("fiche d'agence — l'introuvable et l'indisponible", () => {
 
     expect(meta.robots).toBeUndefined();
     expect(meta.title).toContain('Dakar Immo');
+  });
+
+  it('TCK-3023 — openGraph repose og:locale et siteName, et ne nomme plus le logo brut', async () => {
+    // L'image vient d'`opengraph-image.tsx` voisin ; un `images` posé ici ne la remplacerait pas, mais
+    // l'`openGraph` de la page REMPLACE celui du layout public : sans ces clés, la langue se perdait.
+    getAgencyMock.mockResolvedValue({ etat: 'trouve', agence: agence() });
+
+    const meta = await generateMetadata({ params: params() });
+
+    expect(meta.openGraph).toMatchObject({ locale: 'fr_SN', siteName: 'Takussan', type: 'website' });
+    expect(meta.openGraph).not.toHaveProperty('images');
   });
 });
 
@@ -440,5 +487,20 @@ describe('TCK-2568 — le haut de l’écran au téléphone, branché par la fic
   it('l’agence inconnue (404) ouvre sur la barre de marque', () => {
     render(withIntl(<NotFound />));
     expect(surcharges()).toEqual(['marque', 'marque']);
+  });
+});
+
+describe('TCK-3020 — le fil d’Ariane balisé de la fiche d’agence', () => {
+  it('Accueil → Agences → le nom affiché, chaque bloc étant un JSON valide', async () => {
+    const { container } = await rendre(agence());
+    const blocs = [...container.querySelectorAll('script[type="application/ld+json"]')].map(
+      (e) => JSON.parse(e.textContent ?? '') as Record<string, unknown>,
+    );
+    const fil = blocs.find((b) => b['@type'] === 'BreadcrumbList');
+    const items = fil?.itemListElement as { name: string; item?: string }[];
+
+    expect(blocs.map((b) => b['@type'])).toEqual(['RealEstateAgent', 'BreadcrumbList']);
+    expect(items.map((i) => i.name)).toEqual(['Accueil', 'Agences', agence().name]);
+    expect(items[2]?.item).toMatch(/\/fr\/agencies\/dakar-immo$/);
   });
 });

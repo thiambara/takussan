@@ -76,6 +76,9 @@ class AucunGuardTokenTest extends TestCase
         'GET api/public/geo/cities/{city}' => self::PUBLIQUE,
         'GET api/public/geo/neighborhoods' => self::PUBLIQUE,
         'GET api/public/geo/regions' => self::PUBLIQUE,
+        // TCK-3026 — les pages de lieu et leur énumération pour le sitemap.
+        'GET api/public/places' => self::PUBLIQUE,
+        'GET api/public/places/{city}/{neighborhood?}' => self::PUBLIQUE,
         'POST api/public/geo/resolve-link' => self::PUBLIQUE,
         'GET api/public/properties' => self::PUBLIQUE,
         'GET api/public/properties/by-ids' => self::PUBLIQUE,

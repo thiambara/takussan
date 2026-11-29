@@ -6,6 +6,17 @@ import type { HomepageDiscoveryData, HomepageDiscoveryResponse } from '@/types/p
 import { cheminApi } from '@/lib/chemin-api';
 
 /**
+ * TCK-3019 (ADR-0141, socle) — la durée de vie des rangées de l'accueil dans le cache de données de
+ * Next : celle que l'API déclare elle-même pour cette réponse (`Cache-Control: public, s-maxage=300`,
+ * `PublicPropertyController::discovery`). Quatre rangées « à découvrir » tolèrent cinq minutes de
+ * retard ; un robot qui repasse l'accueil ne coûte plus qu'un appel par fenêtre et par langue.
+ */
+export const FRAICHEUR_DECOUVERTE_SECONDES = 300;
+
+/** L'étiquette des rangées de l'accueil dans le cache de données. */
+export const ETIQUETTE_DECOUVERTE = 'decouverte-accueil';
+
+/**
  * Les quatre rangées de l'accueil, **récupérées par le serveur** — TCK-432.
  *
  * ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -60,8 +71,11 @@ export const decouverteDeLAccueil = cache(
     try {
       const res = await apiFetch<HomepageDiscoveryResponse>(
         cheminApi`/public/properties/discovery?${qs.toString()}`,
-        undefined,
-        { locale },
+        // TCK-3019 — lecture PARTAGÉE : rien ici ne dépend du visiteur (ni journal, ni impression comptée
+        // au service depuis TCK-2569, ni variante authentifiée : aucun jeton ne part d'ici). La langue est
+        // dans la clé par `Accept-Language` ; la ville, quand elle viendra, par l'URL.
+        { next: { revalidate: FRAICHEUR_DECOUVERTE_SECONDES, tags: [ETIQUETTE_DECOUVERTE] } } as RequestInit,
+        { locale, partage: true },
       );
       return res.data;
     } catch (err: unknown) {

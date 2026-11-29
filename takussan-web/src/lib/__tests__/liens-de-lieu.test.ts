@@ -58,7 +58,10 @@ describe('liensDesQuartiers', () => {
     const liens = await liensDesQuartiers('Dakar', VILLES);
     // Les URL du sitemap sont déjà échappées pour le XML (`&amp;`) : on compare l'URL elle-même.
     const urls = new Set(
-      (await (await import('@/app/sitemap')).default()).map((e) => e.url.replaceAll('&amp;', '&')),
+      // TCK-3021 — `/sitemap.xml` est un index : le sitemap est la réunion de ses fichiers.
+      (await (await import('@/lib/sources-du-sitemap')).fichiersDuSitemap())
+        .flatMap((f) => f.entrees)
+        .map((e) => e.url.replaceAll('&amp;', '&')),
     );
 
     expect(liens.length).toBeGreaterThan(0);

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Public\PublicAgencyController;
 use App\Http\Controllers\Public\PublicAgentController;
+use App\Http\Controllers\Public\PublicPlaceController;
 use App\Http\Controllers\Public\PublicPropertyAvailabilityController;
 use App\Http\Controllers\Public\PublicPropertyController;
 use App\Http\Controllers\Public\PublicPropertyDocumentController;
@@ -252,4 +253,13 @@ Route::prefix('public')->name('public.')->middleware('throttle:public-read')->gr
 
     Route::get('agencies/{slug}/properties', [PublicAgencyController::class, 'properties'])
         ->name('agencies.properties');
+
+    // TCK-3026 (ADR-0141 § 1, § 2) — les pages de lieu : l'énumération indexable (sitemap), une ville,
+    // un quartier. Slugs du référentiel bornés : minuscules, chiffres et tirets.
+    Route::get('places', [PublicPlaceController::class, 'index'])
+        ->name('places.index');
+
+    Route::get('places/{city}/{neighborhood?}', [PublicPlaceController::class, 'show'])
+        ->where(['city' => '[a-z0-9-]{1,200}', 'neighborhood' => '[a-z0-9-]{1,200}'])
+        ->name('places.show');
 });

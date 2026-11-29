@@ -286,6 +286,18 @@ describe('fiche de bien — rendu serveur', () => {
       expect(languages[locale]).toBe(`${origineSite()}/${locale}/properties/${slug}`);
     }
   });
+
+  it('TCK-3023 — openGraph repose og:locale et siteName ; ni og:image ni twitter:image ne nomment la photo brute', async () => {
+    // L'image vient d'`opengraph-image.tsx` voisin (prix, quartier, photo). L'`openGraph` de la page
+    // REMPLACE celui du layout public : sans ces clés, la fiche partagée perdait sa langue.
+    getPropertyMock.mockResolvedValue({ etat: 'trouve', bien: bien() });
+
+    const meta = await generateMetadata({ params: params() });
+
+    expect(meta.openGraph).toMatchObject({ locale: 'fr_SN', siteName: 'Takussan', type: 'website' });
+    expect(meta.openGraph).not.toHaveProperty('images');
+    expect(meta.twitter).not.toHaveProperty('images');
+  });
   /*
    * TCK-598 (V10, contrainte 11) — un bien loué, vendu ou retiré. Le lien circule encore sur
    * WhatsApp : la page dit ce qu'il est devenu, montre des similaires et la recherche du quartier.

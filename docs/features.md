@@ -61,6 +61,7 @@
 2.10 [Pages légales publiques](#210-pages-légales-publiques)
 2.11 [Socle IA](#211-socle-ia)
 2.12 [Radar — acquisition d'annonces](#212-radar--acquisition-dannonces)
+2.13 [Référencement & contenu public](#213-référencement--contenu-public)
 
 ---
 
@@ -155,7 +156,7 @@ Expérience de découverte pour visiteurs anonymes et clients connectés.
 | P2 | 🏠 | Comparateur de biens côte à côte — « Vider » s'annule sans écraser un bien ajouté entre-temps (TCK-561, TCK-577) ; **une colonne par bien, au téléphone comme au bureau, tous les biens tenant dans la largeur, sous un en-tête collant** (photo et « Retirer » ; au téléphone, le quartier — sinon la ville — et « N ch. · S m² » ; au bureau, le prix, le titre et « Voir le bien ») ; une ligne par critère dont les valeurs s'alignent sous leur bien ; par défaut, seulement ce qui diffère, « Pareil pour les N » nommant chaque critère commun ; le meilleur marqué sur le prix, le coût d'entrée et le prix au m² (le plus bas) et la surface (la plus grande), jamais sur les chambres, et seulement entre biens de même devise, contrat et période (une location sans période compte au mois) ; un prix nul ou absent n'est jamais le meilleur ; « Loyer au m² » quand tous sont des locations ; « Partager » envoie le lien `?ids=` par la feuille de partage du téléphone, sinon le copie (un refus du presse-papiers montre le lien) ; au téléphone, une barre fixe « Ajouter un bien · Partager » remplace la barre d'onglets ; l'adresse `?ids=` reste juste à chaque retrait et ajout, et un retour dans l'historique retrouve la sélection qu'on y avait — un lien reçu, lui, fait foi ; un bien devenu indisponible quitte la comparaison avec un avis ; plus de message à chaque ajout, seul le refus d'un cinquième bien en a un (TCK-2509) |
 | P2 | 🏠 | Biens similaires / suggestions personnalisées |
 | P2 | 🏠 | Historique local des biens consultés (stockage navigateur) |
-| P2 | 👤🏠 | Bien loué, vendu ou retiré : page « plus disponible » non indexée, avec biens similaires et recherche du quartier (TCK-598) ; **« M'alerter » y crée l'alerte du quartier, du type et du contrat du bien** (TCK-2515) — livré : sous l'annonce que le bien n'est plus disponible, d'abord « Voir les biens à {quartier, ville} » et « M'alerter », puis trois biens au plus présentés comme « Des biens similaires » (l'API en sert de plusieurs quartiers, jamais promis du même) ; les deux suites restent quand aucun bien n'est proposé ; le quartier n'est retenu qu'avec sa ville ; l'alerte reçoit par défaut un nom qui porte le quartier (« Location · Appartement · Mermoz, Dakar ») ; anonyme, elle passe par l'alerte sans compte, connecté, par une recherche sauvegardée avec alerte |
+| P2 | 👤🏠 | Bien loué, vendu ou retiré : page « plus disponible » non indexée, avec biens similaires et recherche du quartier (TCK-598) ; **« M'alerter » y crée l'alerte du quartier, du type et du contrat du bien** (TCK-2515) — livré : sous l'annonce que le bien n'est plus disponible, d'abord « Voir les biens à {quartier, ville} » et « M'alerter », puis trois biens au plus présentés comme « Des biens similaires » (l'API en sert de plusieurs quartiers, jamais promis du même) ; les deux suites restent quand aucun bien n'est proposé ; le quartier n'est retenu qu'avec sa ville ; l'alerte reçoit par défaut un nom qui porte le quartier (« Location · Appartement · Mermoz, Dakar ») ; anonyme, elle passe par l'alerte sans compte, connecté, par une recherche sauvegardée avec alerte ; **depuis TCK-3022** : la page reste servie en `noindex` 30 jours après la sortie du public, puis répond 410 avec le même corps ([ADR-0141 § 4](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md)) |
 | P2 | 👤🏠 | Page introuvable et erreur de page qui proposent une suite : le 404 donne une recherche et des raccourcis (louer, acheter, agences) ; l'erreur d'une page publique garde la navigation autour d'elle, propose « Réessayer » et « Retour à l'accueil » et affiche une référence discrète ; les statuts ne changent pas (404 reste 404) (TCK-2515) — livré : le 404 du site porte un champ de recherche qui ouvre la liste (`q`), et les raccourcis Louer, Acheter et Agences sans ville supposée ; « Lancer une recherche » d'un bien introuvable mène à l'accueil ; l'erreur d'une page publique remonte la barre du site et le pied de page, garde la barre d'onglets du téléphone, répond 500, et ne montre jamais le message de l'erreur, seulement sa référence (`Réf.`), copiable |
 | P2 | 👤🏠 | Pages de recherche indexables par ville et par quartier, présentes au sitemap (TCK-598) ; le domaine des quartiers d'une ville (`GET /api/public/properties/neighborhoods`) regroupe les graphies sans les espaces de bord, et rend la plus fréquente, puis celle qui n'est pas tout en capitales (TCK-618) |
 | P2 | 👤🏠 | Site installable (manifeste) et favoris locaux relisibles hors connexion (TCK-598) |
@@ -1862,6 +1863,63 @@ catalogue tant que cet accord n'existe pas. Vision et lots : [plan du 2026-10-26
   `super_admin` publie pour l'annonceur ou sous mandat, allume, règle et lance la collecte (portée et découverte
   comprises), crée, modifie et retire les cibles, allume la demande, la rafraîchit et défait une révision, et délie un
   compte supprimé (TCK-2392, TCK-2393, TCK-2394, TCK-2413, TCK-2468, TCK-2470).
+
+---
+
+### 2.13 Référencement & contenu public
+
+Le site public se construit pour être **la source qu'on cite** sur l'immobilier au Sénégal, par les moteurs de
+recherche comme par les moteurs d'IA : pages de lieu à chemin propre, guides signés, indice des prix demandés sous
+licence ouverte, accès ouvert à tous les robots
+([ADR-0141](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md), décision du 2026-11-28). Le
+socle livré avant ce chantier (langue en segment d'URL, canoniques, `hreflang`, sitemap, `robots.txt`, JSON-LD de la
+fiche et des profils) est décrit en [§1.2](#12-recherche--découverte-publique) et dans
+[ADR-0026](adr/0026-la-langue-est-un-segment-d-url-sur-la-surface-publique.md). Construit sur la préproduction,
+servi avec la phase F (TCK-517).
+
+| Prio | Acteurs | Fonctionnalité |
+|------|---------|----------------|
+| P1 | 👤🏠 | Socle : l'accueil et la liste lisent leurs données dans un cache partagé — la liste hors des recherches que l'API journalise par visiteur ([ADR-0088](adr/0088-le-journal-anonyme-des-recherches.md)), servies au visiteur ; la photo principale de la fiche est préchargée au téléphone comme au bureau (TCK-3019) |
+| P1 | 👤🏠 | Données structurées complètes : `ItemList` et fil d'Ariane sur les listes, les pages de lieu et les annuaires ; fil d'Ariane sur les profils ; `Organization` avec logo et `sameAs` (comptes de Takussan par configuration, D-74) ; `Offer` avec disponibilité et annonceur ; toutes les photos de la fiche (TCK-3020) |
+| P1 | 👤🏠 | Index de sitemaps (biens, lieux, profils, guides, indice), `lastmod` sur chaque entrée ; `robots.txt` qui admet nommément les robots de recherche et d'entraînement ; `llms.txt` ; IndexNow notifié à chaque changement public (TCK-3021) |
+| P1 | 👤🏠 | Un bien sorti du public garde sa page « plus disponible » 30 jours, puis répond 410 avec ses biens similaires ; un ancien slug d’agence redirige de façon permanente (TCK-3022) |
+| P2 | 👤🏠 | Image de partage générée par fiche (photo, prix, quartier), par agence et par agent (TCK-3023), par lieu et par guide (TCK-3028, TCK-3029) |
+| P1 | 🛡️ | Mesure d'audience du site public sans cookie (Umami auto-hébergé), politique de confidentialité à jour (TCK-3024) |
+| P2 | 🛡️ | Core Web Vitals des vrais visiteurs, agrégés par gabarit de page et lus dans la console (TCK-3025) |
+| P1 | 👤🏠 | Pages de lieu `/places/<ville>[/<quartier>]`, et leurs déclinaisons par contrat et par type regroupé : texte relu du lieu, photo, compteurs, indice, annonces, quartiers de la ville, agences actives, guides liés ; les anciennes URL de lieu à paramètres redirigées (TCK-3026, TCK-3028) |
+| P1 | 🛡️ | Textes de lieu (ville, quartier) en français et en anglais, rédigés par l'IA, relus et signés dans la console super-admin à côté de la photo du quartier ; un texte non relu n'est jamais servi (TCK-3027) |
+| P1 | 👤🏠 | Guides (`/guides/<slug>`) : douze guides de départ en français et en anglais, signés, datés, reliés aux pages de lieu et aux annonces (TCK-3029, TCK-3030) |
+| P1 | 👤🏠 | Indice Takussan des prix demandés par lieu (loyer mensuel, prix au m²), mensuel, avec sa page de méthode et ses données en CSV sous CC BY 4.0 (TCK-3031, TCK-3032) |
+| P2 | 🏠 | Profil Google Business d'une agence saisi dans sa fiche et émis en `sameAs` (TCK-3033) |
+
+**Règles de gestion.**
+
+- **Le chemin d'un lieu est fait des slugs du référentiel** (ADR-0062) : `/{langue}/places/{ville}[/{quartier}]`, puis
+  `/{contrat}` (`rent`, `sale`, `short-stay`) et `/{type}` (`apartment` = appartement et studio, `room` = chambre,
+  `house` = maison et villa, `land` = terrain, `commercial` = bureau et commerce). Segments en anglais dans les trois
+  langues. Le slug d'une ville homonyme d'une autre région est suffixé du slug de sa région. Un quartier fusionné
+  redirige en 301 vers sa cible ; un quartier refusé ou en attente n'a pas de page.
+- **`rent` est la location au mois ou à l'année** (période mensuelle, annuelle ou absente) ; **`short-stay`, la location
+  à la nuit ou à la semaine**.
+- **Ce qui s'indexe** : une page de lieu qui a un texte relu publié **ou** au moins 3 annonces en ligne ; une page lieu ×
+  contrat (× type) à partir de 5 annonces ; rien d'autre (ni prix, ni chambres, ni tri, ni équipement). En dessous :
+  `noindex, follow` et absente du sitemap, mais la page se sert au visiteur.
+- **Les anciennes URL de lieu** (`/properties?city=…&location=…`, avec contrat et type) redirigent en 301 vers leur
+  chemin quand elles ne portent pas d'autre filtre ; avec d'autres filtres, elles restent sur `/properties`, en
+  `noindex`, canonique vers le chemin du lieu.
+- **Un texte éditorial (guide, texte de lieu) n'est publié que relu et signé** par une personne nommée sur la page,
+  avec sa date de mise à jour. Les guides juridiques sont rédigés d'après la loi sénégalaise.
+- **Pas de version wolof des pages éditoriales neuves** tant que le wolof est en pause : `/wo/guides/…` redirige en 302
+  vers `/fr/guides/…` ; une page de lieu sous `/wo` affiche son texte en français.
+- **L'indice mesure des prix demandés, jamais des prix de transaction**, et le dit. Médiane, premier et troisième
+  quartiles, valeurs aberrantes écartées (1,5 × l'écart interquartile) ; location au mois (`rent` seulement) par type
+  regroupé et nombre de chambres, vente au m² par type regroupé ; annonces en XOF en ligne dans les 90 jours qui
+  précèdent la fin du mois ; **10 annonces au moins par case**, sinon la case n'est pas publiée (la ville publie la
+  sienne si elle atteint le seuil). Un instantané par mois, jamais réécrit. Les annonces du Radar n'y entrent pas.
+- **Tous les robots sont admis**, recherche comme entraînement. Un bien sorti du public répond 410 trente jours après
+  sa sortie ; avant, sa page « plus disponible » reste servie en `noindex, follow`.
+- **La mesure d'audience ne pose aucun cookie** et ne couvre que le site public, jamais `/app` ni la console. Les Core
+  Web Vitals ne portent aucun identifiant de visiteur ; ils sont purgés après 90 jours.
 
 ---
 

@@ -37,12 +37,12 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 
 ## Sommaire
 
-1. [👤 Visiteur anonyme (pas encore de compte)](#visiteur-anonyme-pas-encore-de-compte) — 49 fonctionnalités
-2. [🏠 Locataire / Acheteur (Customer)](#locataire-acheteur-customer) — 132 fonctionnalités
+1. [👤 Visiteur anonyme (pas encore de compte)](#visiteur-anonyme-pas-encore-de-compte) — 57 fonctionnalités
+2. [🏠 Locataire / Acheteur (Customer)](#locataire-acheteur-customer) — 141 fonctionnalités
 3. [🏢 Bailleur / Propriétaire (owner)](#bailleur-propriétaire-owner) — 142 fonctionnalités
 4. [🧑‍💼 Agent immobilier](#agent-immobilier) — 200 fonctionnalités
 5. [🔧 Prestataire de service (service provider)](#prestataire-de-service-service-provider) — 38 fonctionnalités
-6. [🛡️ Admin d'agence / Super-admin](#admin-dagence-super-admin) — 204 fonctionnalités
+6. [🛡️ Admin d'agence / Super-admin](#admin-dagence-super-admin) — 207 fonctionnalités
 7. [👥 Tous les utilisateurs authentifiés](#tous-les-utilisateurs-authentifiés) — 99 fonctionnalités
 
 ---
@@ -87,7 +87,7 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P1 | §1.2 | Nombre de vues affiché sur la fiche : une vue par visiteur et par heure ; une vue n'est pas une modification du bien (ni date de mise à jour, ni invalidation) (TCK-598) ; `POST /api/properties/{id}/view` rend 404 sur un bien ni en ligne ni lisible par l'appelant (TCK-618) |
 | P1 | §1.2 | Les limites anti-abus du site public comptent par visiteur, pages rendues côté serveur comprises ; l'adresse du visiteur n'est pas falsifiable par un en-tête (TCK-598) |
 | P1 | §1.2 | Signaler une annonce, sans compte (motifs, dont l'arnaque) ; un signalement d'utilisateur connecté est rattaché à son compte et lui vaut un retour sur l'issue (TCK-597) |
-| P2 | §1.2 | Bien loué, vendu ou retiré : page « plus disponible » non indexée, avec biens similaires et recherche du quartier (TCK-598) ; **« M'alerter » y crée l'alerte du quartier, du type et du contrat du bien** (TCK-2515) — livré : sous l'annonce que le bien n'est plus disponible, d'abord « Voir les biens à {quartier, ville} » et « M'alerter », puis trois biens au plus présentés comme « Des biens similaires » (l'API en sert de plusieurs quartiers, jamais promis du même) ; les deux suites restent quand aucun bien n'est proposé ; le quartier n'est retenu qu'avec sa ville ; l'alerte reçoit par défaut un nom qui porte le quartier (« Location · Appartement · Mermoz, Dakar ») ; anonyme, elle passe par l'alerte sans compte, connecté, par une recherche sauvegardée avec alerte |
+| P2 | §1.2 | Bien loué, vendu ou retiré : page « plus disponible » non indexée, avec biens similaires et recherche du quartier (TCK-598) ; **« M'alerter » y crée l'alerte du quartier, du type et du contrat du bien** (TCK-2515) — livré : sous l'annonce que le bien n'est plus disponible, d'abord « Voir les biens à {quartier, ville} » et « M'alerter », puis trois biens au plus présentés comme « Des biens similaires » (l'API en sert de plusieurs quartiers, jamais promis du même) ; les deux suites restent quand aucun bien n'est proposé ; le quartier n'est retenu qu'avec sa ville ; l'alerte reçoit par défaut un nom qui porte le quartier (« Location · Appartement · Mermoz, Dakar ») ; anonyme, elle passe par l'alerte sans compte, connecté, par une recherche sauvegardée avec alerte ; **depuis TCK-3022** : la page reste servie en `noindex` 30 jours après la sortie du public, puis répond 410 avec le même corps ([ADR-0141 § 4](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md)) |
 | P2 | §1.2 | Page introuvable et erreur de page qui proposent une suite : le 404 donne une recherche et des raccourcis (louer, acheter, agences) ; l'erreur d'une page publique garde la navigation autour d'elle, propose « Réessayer » et « Retour à l'accueil » et affiche une référence discrète ; les statuts ne changent pas (404 reste 404) (TCK-2515) — livré : le 404 du site porte un champ de recherche qui ouvre la liste (`q`), et les raccourcis Louer, Acheter et Agences sans ville supposée ; « Lancer une recherche » d'un bien introuvable mène à l'accueil ; l'erreur d'une page publique remonte la barre du site et le pied de page, garde la barre d'onglets du téléphone, répond 500, et ne montre jamais le message de l'erreur, seulement sa référence (`Réf.`), copiable |
 | P2 | §1.2 | Pages de recherche indexables par ville et par quartier, présentes au sitemap (TCK-598) ; le domaine des quartiers d'une ville (`GET /api/public/properties/neighborhoods`) regroupe les graphies sans les espaces de bord, et rend la plus fréquente, puis celle qui n'est pas tout en capitales (TCK-618) |
 | P2 | §1.2 | Site installable (manifeste) et favoris locaux relisibles hors connexion (TCK-598) |
@@ -138,6 +138,19 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P1 | §2.12 | Refuser depuis le lien de réclamation, sans code : « Ce n'est pas moi » ou « Ne plus me contacter » produit le même effet qu'un STOP (accord retiré, annonces non publiées purgées, empreinte du numéro conservée pour ne plus le contacter) (TCK-2511, TCK-2512) ; l'API est livrée (TCK-2511, règle ci-dessous) ; **la page est livrée** (TCK-2512) : le refus, en pied de page, ouvre une feuille à deux choix, n'envoie qu'une demande même sur un double clic, puis dit « C'est noté » sans plus rien proposer ; il reste ouvert quand la lecture du lien est indisponible (503) |
 | P2 | §2.12 | La page de réclamation dit ce qu'elle rapporte : la demande du quartier de ses annonces, comptée sur le journal des recherches des 30 derniers jours et affichée seulement au-dessus d'un seuil réglable ; sous le seuil, rien (TCK-2511, TCK-2512) ; un nombre de **recherches**, jamais de personnes ; l'API est livrée (`demand`, règle ci-dessous) ; **la page est livrée** (TCK-2512) : la promesse d'abord (prénom en titre, la demande du quartier en recherches quand l'API la rend, trois avantages), puis « À publier », « Déjà en ligne » et les états de la publication ; au téléphone, un bouton collant « Publier mes N annonces » ouvre la suite en feuille, au bureau dans une colonne à part ; rien du parcours précédent n'est perdu |
 
+### §2.13 Référencement & contenu public
+
+| Prio | Domaine | Fonctionnalité |
+|------|---------|----------------|
+| P1 | §2.13 | Socle : l'accueil et la liste lisent leurs données dans un cache partagé — la liste hors des recherches que l'API journalise par visiteur ([ADR-0088](adr/0088-le-journal-anonyme-des-recherches.md)), servies au visiteur ; la photo principale de la fiche est préchargée au téléphone comme au bureau (TCK-3019) |
+| P1 | §2.13 | Données structurées complètes : `ItemList` et fil d'Ariane sur les listes, les pages de lieu et les annuaires ; fil d'Ariane sur les profils ; `Organization` avec logo et `sameAs` (comptes de Takussan par configuration, D-74) ; `Offer` avec disponibilité et annonceur ; toutes les photos de la fiche (TCK-3020) |
+| P1 | §2.13 | Index de sitemaps (biens, lieux, profils, guides, indice), `lastmod` sur chaque entrée ; `robots.txt` qui admet nommément les robots de recherche et d'entraînement ; `llms.txt` ; IndexNow notifié à chaque changement public (TCK-3021) |
+| P1 | §2.13 | Un bien sorti du public garde sa page « plus disponible » 30 jours, puis répond 410 avec ses biens similaires ; un ancien slug d’agence redirige de façon permanente (TCK-3022) |
+| P2 | §2.13 | Image de partage générée par fiche (photo, prix, quartier), par agence et par agent (TCK-3023), par lieu et par guide (TCK-3028, TCK-3029) |
+| P1 | §2.13 | Pages de lieu `/places/<ville>[/<quartier>]`, et leurs déclinaisons par contrat et par type regroupé : texte relu du lieu, photo, compteurs, indice, annonces, quartiers de la ville, agences actives, guides liés ; les anciennes URL de lieu à paramètres redirigées (TCK-3026, TCK-3028) |
+| P1 | §2.13 | Guides (`/guides/<slug>`) : douze guides de départ en français et en anglais, signés, datés, reliés aux pages de lieu et aux annonces (TCK-3029, TCK-3030) |
+| P1 | §2.13 | Indice Takussan des prix demandés par lieu (loyer mensuel, prix au m²), mensuel, avec sa page de méthode et ses données en CSV sous CC BY 4.0 (TCK-3031, TCK-3032) |
+
 ---
 
 ## 🏠 Locataire / Acheteur (Customer)
@@ -177,7 +190,7 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P2 | §1.2 | Comparateur de biens côte à côte — « Vider » s'annule sans écraser un bien ajouté entre-temps (TCK-561, TCK-577) ; **une colonne par bien, au téléphone comme au bureau, tous les biens tenant dans la largeur, sous un en-tête collant** (photo et « Retirer » ; au téléphone, le quartier — sinon la ville — et « N ch. · S m² » ; au bureau, le prix, le titre et « Voir le bien ») ; une ligne par critère dont les valeurs s'alignent sous leur bien ; par défaut, seulement ce qui diffère, « Pareil pour les N » nommant chaque critère commun ; le meilleur marqué sur le prix, le coût d'entrée et le prix au m² (le plus bas) et la surface (la plus grande), jamais sur les chambres, et seulement entre biens de même devise, contrat et période (une location sans période compte au mois) ; un prix nul ou absent n'est jamais le meilleur ; « Loyer au m² » quand tous sont des locations ; « Partager » envoie le lien `?ids=` par la feuille de partage du téléphone, sinon le copie (un refus du presse-papiers montre le lien) ; au téléphone, une barre fixe « Ajouter un bien · Partager » remplace la barre d'onglets ; l'adresse `?ids=` reste juste à chaque retrait et ajout, et un retour dans l'historique retrouve la sélection qu'on y avait — un lien reçu, lui, fait foi ; un bien devenu indisponible quitte la comparaison avec un avis ; plus de message à chaque ajout, seul le refus d'un cinquième bien en a un (TCK-2509) |
 | P2 | §1.2 | Biens similaires / suggestions personnalisées |
 | P2 | §1.2 | Historique local des biens consultés (stockage navigateur) |
-| P2 | §1.2 | Bien loué, vendu ou retiré : page « plus disponible » non indexée, avec biens similaires et recherche du quartier (TCK-598) ; **« M'alerter » y crée l'alerte du quartier, du type et du contrat du bien** (TCK-2515) — livré : sous l'annonce que le bien n'est plus disponible, d'abord « Voir les biens à {quartier, ville} » et « M'alerter », puis trois biens au plus présentés comme « Des biens similaires » (l'API en sert de plusieurs quartiers, jamais promis du même) ; les deux suites restent quand aucun bien n'est proposé ; le quartier n'est retenu qu'avec sa ville ; l'alerte reçoit par défaut un nom qui porte le quartier (« Location · Appartement · Mermoz, Dakar ») ; anonyme, elle passe par l'alerte sans compte, connecté, par une recherche sauvegardée avec alerte |
+| P2 | §1.2 | Bien loué, vendu ou retiré : page « plus disponible » non indexée, avec biens similaires et recherche du quartier (TCK-598) ; **« M'alerter » y crée l'alerte du quartier, du type et du contrat du bien** (TCK-2515) — livré : sous l'annonce que le bien n'est plus disponible, d'abord « Voir les biens à {quartier, ville} » et « M'alerter », puis trois biens au plus présentés comme « Des biens similaires » (l'API en sert de plusieurs quartiers, jamais promis du même) ; les deux suites restent quand aucun bien n'est proposé ; le quartier n'est retenu qu'avec sa ville ; l'alerte reçoit par défaut un nom qui porte le quartier (« Location · Appartement · Mermoz, Dakar ») ; anonyme, elle passe par l'alerte sans compte, connecté, par une recherche sauvegardée avec alerte ; **depuis TCK-3022** : la page reste servie en `noindex` 30 jours après la sortie du public, puis répond 410 avec le même corps ([ADR-0141 § 4](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md)) |
 | P2 | §1.2 | Page introuvable et erreur de page qui proposent une suite : le 404 donne une recherche et des raccourcis (louer, acheter, agences) ; l'erreur d'une page publique garde la navigation autour d'elle, propose « Réessayer » et « Retour à l'accueil » et affiche une référence discrète ; les statuts ne changent pas (404 reste 404) (TCK-2515) — livré : le 404 du site porte un champ de recherche qui ouvre la liste (`q`), et les raccourcis Louer, Acheter et Agences sans ville supposée ; « Lancer une recherche » d'un bien introuvable mène à l'accueil ; l'erreur d'une page publique remonte la barre du site et le pied de page, garde la barre d'onglets du téléphone, répond 500, et ne montre jamais le message de l'erreur, seulement sa référence (`Réf.`), copiable |
 | P2 | §1.2 | Pages de recherche indexables par ville et par quartier, présentes au sitemap (TCK-598) ; le domaine des quartiers d'une ville (`GET /api/public/properties/neighborhoods`) regroupe les graphies sans les espaces de bord, et rend la plus fréquente, puis celle qui n'est pas tout en capitales (TCK-618) |
 | P2 | §1.2 | Site installable (manifeste) et favoris locaux relisibles hors connexion (TCK-598) |
@@ -338,6 +351,20 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P1 | §2.5 | « Ma situation » est l'accueil du locataire et du client (`/app`) ; `/app/overview/tenant` y redirige (TCK-2625) — **remplace l'ancien « Dashboard locataire » (prochaines échéances, documents)** |
 | P1 | §2.5 | Accueil client (« Ma situation », TCK-2625) : toutes ses agences ; une restitution de caution n'est jamais présentée comme une échéance à payer ; dates et montants dans la langue de l'utilisateur (TCK-595) ; une visite à venir y montre la photo, l'agent, « Déplacer » (si l'agence le permet) et « Itinéraire » (visite confirmée seulement) ; au bureau, « {nom} vous a répondu · Lire » mène au dernier fil non lu ; « Chercher un bien » et « Vous avez un bien à louer ? Publiez-le » (TCK-2853) |
 | P2 | §2.5 | Accueil client sans dossier : prochaines visites, réservations, échéances, interventions ouvertes, biens de sa ville selon son intention de recherche (TCK-595) |
+
+### §2.13 Référencement & contenu public
+
+| Prio | Domaine | Fonctionnalité |
+|------|---------|----------------|
+| P1 | §2.13 | Socle : l'accueil et la liste lisent leurs données dans un cache partagé — la liste hors des recherches que l'API journalise par visiteur ([ADR-0088](adr/0088-le-journal-anonyme-des-recherches.md)), servies au visiteur ; la photo principale de la fiche est préchargée au téléphone comme au bureau (TCK-3019) |
+| P1 | §2.13 | Données structurées complètes : `ItemList` et fil d'Ariane sur les listes, les pages de lieu et les annuaires ; fil d'Ariane sur les profils ; `Organization` avec logo et `sameAs` (comptes de Takussan par configuration, D-74) ; `Offer` avec disponibilité et annonceur ; toutes les photos de la fiche (TCK-3020) |
+| P1 | §2.13 | Index de sitemaps (biens, lieux, profils, guides, indice), `lastmod` sur chaque entrée ; `robots.txt` qui admet nommément les robots de recherche et d'entraînement ; `llms.txt` ; IndexNow notifié à chaque changement public (TCK-3021) |
+| P1 | §2.13 | Un bien sorti du public garde sa page « plus disponible » 30 jours, puis répond 410 avec ses biens similaires ; un ancien slug d’agence redirige de façon permanente (TCK-3022) |
+| P2 | §2.13 | Image de partage générée par fiche (photo, prix, quartier), par agence et par agent (TCK-3023), par lieu et par guide (TCK-3028, TCK-3029) |
+| P1 | §2.13 | Pages de lieu `/places/<ville>[/<quartier>]`, et leurs déclinaisons par contrat et par type regroupé : texte relu du lieu, photo, compteurs, indice, annonces, quartiers de la ville, agences actives, guides liés ; les anciennes URL de lieu à paramètres redirigées (TCK-3026, TCK-3028) |
+| P1 | §2.13 | Guides (`/guides/<slug>`) : douze guides de départ en français et en anglais, signés, datés, reliés aux pages de lieu et aux annonces (TCK-3029, TCK-3030) |
+| P1 | §2.13 | Indice Takussan des prix demandés par lieu (loyer mensuel, prix au m²), mensuel, avec sa page de méthode et ses données en CSV sous CC BY 4.0 (TCK-3031, TCK-3032) |
+| P2 | §2.13 | Profil Google Business d'une agence saisi dans sa fiche et émis en `sameAs` (TCK-3033) |
 
 ---
 
@@ -1209,6 +1236,14 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P2 | §2.12 | Publication sous mandat Takussan (`super_admin`, drapeau `radar_mandate`, [ADR-0079](adr/0079-la-publication-sous-mandat-takussan.md), accepté sur le principe ; drapeau éteint jusqu'à l'avis de l'avocat et la livraison de TCK-2422 ; la reprise de TCK-2421 est livrée) : sur un accord confirmé, l'annonceur qui ne veut pas de compte voit ses annonces publiées dans l'espace des mandats (réglage `radar.mandate_agency_id`), son numéro en contact, sans compte créé ; second message `mandat.v2`, qui porte le lien par lequel l'annonceur reprend ses biens dans son espace, ou `mandat.v1`, sans lien, quand la connexion par téléphone est éteinte ou l'aperçu des codes actif (TCK-2394, TCK-2421) |
 | P3 | §2.12 | Démarchage par l'API WhatsApp Cloud sur un numéro dédié au Radar, réception des réponses par webhook signé et preuve par identifiant de message (TCK-2395, [ADR-0081](adr/0081-le-radar-prospecte-par-l-api-whatsapp-sur-son-propre-numero.md)) ; depuis la fiche annonceur, envoi confirmé, canal de chaque message, réponse reçue lue en texte (TCK-2426) ; état de remise suivi par les accusés de WhatsApp, journalisé (TCK-2427) et affiché à côté du canal (TCK-2437), avec le motif d'un message non remis quand Meta en donne un code que la fiche libelle (TCK-2444) ; un envoi resté sans confirmation de Meta rattaché à ses accusés par un jeton opaque posé à l'envoi (TCK-2436) |
 
+### §2.13 Référencement & contenu public
+
+| Prio | Domaine | Fonctionnalité |
+|------|---------|----------------|
+| P1 | §2.13 | Mesure d'audience du site public sans cookie (Umami auto-hébergé), politique de confidentialité à jour (TCK-3024) |
+| P2 | §2.13 | Core Web Vitals des vrais visiteurs, agrégés par gabarit de page et lus dans la console (TCK-3025) |
+| P1 | §2.13 | Textes de lieu (ville, quartier) en français et en anglais, rédigés par l'IA, relus et signés dans la console super-admin à côté de la photo du quartier ; un texte non relu n'est jamais servi (TCK-3027) |
+
 ---
 
 ## 👥 Tous les utilisateurs authentifiés
@@ -1353,8 +1388,8 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 
 ## Provenance
 
-- Source : [`features.md`](./features.md) — **579** lignes de fonctionnalité lues,
-  réparties en **864** placements (une ligne multi-acteurs compte une fois par acteur).
+- Source : [`features.md`](./features.md) — **591** lignes de fonctionnalité lues,
+  réparties en **884** placements (une ligne multi-acteurs compte une fois par acteur).
 - Générateur : `docs/gen-features-by-actor.mjs`.
 - Fraîcheur vérifiée en CI par `node docs/gen-features-by-actor.mjs --check`, qui échoue si
   cette sortie ne correspond plus à sa source.

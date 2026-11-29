@@ -16,6 +16,10 @@ import { alternatesLangues, origineSite } from './alternates';
  * — quelles pages, quelles langues, quelles URL absolues, quelles limites — vit donc ici, en
  * fonctions pures, et `src/app/sitemap.ts` ne fait plus que chercher le catalogue et appeler.
  *
+ * ⚠ TCK-3021 — `src/app/sitemap.ts` n'existe plus : `/sitemap.xml` est un INDEX
+ * (`src/app/sitemap.xml/route.ts`), ses fichiers sont servis par `src/app/sitemaps/[fichier]/route.ts`,
+ * et les sources vivent dans `src/lib/sources-du-sitemap.ts`. Ce module garde la FORME.
+ *
  * *Un sitemap qu'on ne peut éprouver que par un build est un sitemap qu'on n'éprouve pas.*
  */
 
@@ -26,7 +30,8 @@ import { alternatesLangues, origineSite } from './alternates';
  * ⚠️ **Le dépassement ÉCHOUE, il ne tronque pas.** Une troncature rendrait un sitemap valide,
  * plus court, et parfaitement muet sur ce qu'il a laissé dehors : c'est exactement le mode de
  * défaillance que ce dépôt paie le plus cher. Le jour où le catalogue franchit la limite, la
- * réponse est de découper par `generateSitemaps()` de Next (un fichier par tranche + un index),
+ * réponse est de découper (TCK-3021 l'a fait : {@link PAGES_PAR_FICHIER}, un index maison — `generateSitemaps()`
+ * de Next ne produit pas d'index),
  * ce que la forme retenue ici accueille sans réécriture : {@link construireSitemap} prend une
  * liste de pages, et découper revient à lui en passer une tranche.
  */
@@ -113,7 +118,7 @@ export const ROUTES_DYNAMIQUES_PUBLIQUES: Readonly<
 
 /**
  * Une source d'URL du sitemap. TCK-436 en ajoute deux (agences, agents) sans toucher au reste :
- * il écrit sa fonction, la range dans le tableau de `src/app/sitemap.ts`, et remplace `source:
+ * il écrit sa fonction, la range dans `SOURCES` (`src/lib/sources-du-sitemap.ts` depuis TCK-3021), et remplace `source:
  * null` par son nom dans {@link ROUTES_DYNAMIQUES_PUBLIQUES}.
  */
 export type SourceDeSitemap = {
@@ -323,6 +328,8 @@ export function construireSitemap(pages: readonly PageIndexable[]): MetadataRout
       `Le sitemap porte ${entrees.length} URL pour une limite de ${LIMITE_URL_PAR_SITEMAP} ` +
         `(${pages.length} pages × ${LOCALES_INDEXABLES.length} langues). Découper par ` +
         `generateSitemaps() plutôt que tronquer : un sitemap tronqué est valide, plus court, et ` +
+        // TCK-3021 — ne peut plus se déclencher que sur une tranche mal faite : les sources sont
+        // découpées par `decouperEnFichiers` avant d'arriver ici.
         `muet sur ce qu'il laisse dehors.`,
     );
   }
@@ -354,3 +361,90 @@ export const SEGMENTS_SERVIS_AUX_ROBOTS: readonly string[] = ['_next'];
 export const CHEMINS_INTERDITS_AUX_ROBOTS: readonly string[] = SEGMENTS_NON_LOCALISES.filter(
   (segment) => !SEGMENTS_SERVIS_AUX_ROBOTS.includes(segment),
 ).flatMap((segment) => [`/${segment}/`, `/${segment}$`]);
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+// L'INDEX DE SITEMAPS — TCK-3021 (ADR-0141 § 4)
+// ════════════════════════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Combien de PAGES tient un fichier : chacune y devient une entrée par langue, et le fichier ne
+ * dépasse jamais {@link LIMITE_URL_PAR_SITEMAP} (AC1). 16 666 pages, soit 49 998 `<url>`.
+ */
+export const PAGES_PAR_FICHIER = Math.floor(LIMITE_URL_PAR_SITEMAP / LOCALES_INDEXABLES.length);
+
+/**
+ * Le chemin d'un fichier de l'index : `/sitemap-{source}.xml`, puis `?n={rang}` à partir du deuxième.
+ *
+ * ⚠ **À la RACINE, et pas sous un dossier** (`/sitemaps/…`) : un sitemap ne couvre que les URL de
+ * son propre dossier (sitemaps.org, « Sitemap file location »), et un dossier racine sans
+ * extension serait jugé localisable (`routing.test.ts`). Une route dynamique à la racine étant
+ * interdite par `app/[locale]`, chaque source a son dossier statique, `src/app/sitemap-{source}.xml/`
+ * (`index-de-sitemaps.test.ts` le tient). Le `.xml` final les tient hors du proxy (ADR-0026 § 2).
+ */
+export function cheminDuFichier(nomDeSource: string, rang: number): string {
+  return `/sitemap-${nomDeSource}.xml${rang > 1 ? `?n=${rang}` : ''}`;
+}
+
+/** Découpe les pages d'une source en tranches de {@link PAGES_PAR_FICHIER}. Aucune page : aucune tranche. */
+export function decouperEnFichiers<T>(pages: readonly T[]): readonly (readonly T[])[] {
+  const tranches: T[][] = [];
+  for (let i = 0; i < pages.length; i += PAGES_PAR_FICHIER) {
+    tranches.push(pages.slice(i, i + PAGES_PAR_FICHIER));
+  }
+  return tranches;
+}
+
+/** La date la plus récente d'un fichier, pour le `<lastmod>` de l'index ; `undefined` sans date. */
+export function dernierLastModified(entrees: MetadataRoute.Sitemap): string | undefined {
+  let max: number | undefined;
+  for (const { lastModified } of entrees) {
+    if (lastModified === undefined) continue;
+    const t = new Date(lastModified).getTime();
+    if (!Number.isNaN(t) && (max === undefined || t > max)) max = t;
+  }
+  return max === undefined ? undefined : new Date(max).toISOString();
+}
+
+const ECHAPPEMENTS_XML: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+
+/**
+ * Le XML de l'index (sitemaps.org, « Sitemap index »). Next n'en produit pas : `generateSitemaps`
+ * sert `/sitemap/{id}.xml` et laisse `/sitemap.xml` sans index.
+ */
+export function xmlDeLIndex(fichiers: readonly { readonly loc: string; readonly lastModified?: string }[]): string {
+  const echapper = (s: string) => s.replace(/[&<>"']/g, (c) => ECHAPPEMENTS_XML[c]!);
+  const lignes = fichiers.map(
+    ({ loc, lastModified }) =>
+      `<sitemap>\n<loc>${echapper(loc)}</loc>\n${lastModified ? `<lastmod>${echapper(lastModified)}</lastmod>\n` : ''}</sitemap>`,
+  );
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + lignes.join('\n')
+    + (lignes.length > 0 ? '\n' : '')
+    + '</sitemapindex>\n'
+  );
+}
+
+/**
+ * TCK-3021 (ADR-0141 § 4) — les robots que `robots.txt` NOMME, un bloc chacun, tous admis.
+ *
+ * Recherche (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Applebot)
+ * comme entraînement (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot) : *pour un
+ * nouvel entrant, être connu des modèles vaut plus que protéger des annonces déjà publiques.* Le
+ * bloc `*` suffirait à les admettre ; les nommer rend la décision LISIBLE, et un robot nommé ne lit
+ * QUE son bloc — d'où les mêmes `Disallow` répétés dans chacun.
+ */
+export const ROBOTS_NOMMES: readonly string[] = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-SearchBot',
+  'Claude-User',
+  'PerplexityBot',
+  'Google-Extended',
+  'Applebot',
+  'Applebot-Extended',
+  'CCBot',
+];

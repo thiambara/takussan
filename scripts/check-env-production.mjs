@@ -179,6 +179,9 @@ const VIDES_PERMISES = [
   // TCK-2979 (ADR-0131 § 8) — défaut `null` dans `config/ai.php` (vide, nul ou illisible = pas de plafond IA par
   // agence) : la ligne vide n'écrase rien. Le plafond se règle ensuite dans les Paramètres plateforme.
   'AI_DAILY_BUDGET_PER_AGENCY_USD',
+  // TCK-3020 (ADR-0141 § 7, dette D-74) — lue par `takussan-web/src/lib/jsonld-site.ts`, sans défaut : vide = pas
+  // de `sameAs`. Reste vide tant que le porteur n'a pas fourni les adresses (aucune adresse devinée).
+  'COMPTES_SOCIAUX',
 ];
 
 const CLE_DE_SECRET = /(?:^|_)(?:KEY|KEYS|KEY_ID|SECRET|PASSWORD|TOKEN|ACCOUNT_ID)$/;

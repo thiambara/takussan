@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { PropertiesDiscoveryPage } from '@/components/property/PropertiesDiscoveryPage';
 import { QuartiersDeLaVille } from '@/components/property/QuartiersDeLaVille';
 
@@ -22,6 +22,9 @@ import {
   parametresDepuisNext,
 } from '@/lib/recherche-publique';
 import { titreEtDescription } from '@/lib/titre-de-la-liste';
+import { DonneesStructurees } from '@/lib/jsonld';
+import { jsonLdFilDAriane } from '@/lib/fil-d-ariane';
+import { elementsDeBiens, jsonLdListe, maillonsDeLaListe } from '@/lib/jsonld-liste';
 import { isLocale } from '@/i18n/config';
 
 type Props = {
@@ -172,25 +175,48 @@ export default async function Page({ searchParams }: Props) {
   const ville = retenus.has('location') ? undefined : retenus.get('city');
   const liensDeQuartiers = ville ? await liensDesQuartiers(ville, domainesDuTitre.villes) : [];
 
+  // TCK-3020 — les biens AFFICHÉS (la graine, rendue dans le HTML) en `ItemList`, au rang de la liste
+  // entière ; rien sur une panne (`null`) ni sur une liste vide. Et le fil des facettes retenues.
+  const itemList = resultat
+    ? jsonLdListe(
+        elementsDeBiens(resultat.data),
+        locale,
+        (resultat.meta.current_page - 1) * resultat.meta.per_page,
+      )
+    : null;
+  const tFil = await getTranslations('propertyDetail');
+  const maillons = maillonsDeLaListe(parametres, domainesDuTitre, {
+    accueil: tFil('breadcrumb.home'),
+    louer: tFil('breadcrumb.rent'),
+    acheter: tFil('breadcrumb.buy'),
+  });
+
+  // `fallback` n'était PAS passé (TCK-335, étape 6) : un `<Suspense>` sans repli ne montre
+  // rien pendant la suspension. `PropertiesDiscoveryPage` lit `useSearchParams`, donc son
+  // rendu SUSPEND — c'est exactement le moment que ce repli couvre. Il partage le squelette
+  // de `loading.tsx`, qui couvre l'instant d'avant : la navigation.
+  //
+  // TCK-3020 — les blocs JSON-LD sont HORS de la frontière : ils ne suspendent pas, et la frontière
+  // reste exactement ce qu'elle était.
   return (
-    // `fallback` n'était PAS passé (TCK-335, étape 6) : un `<Suspense>` sans repli ne montre
-    // rien pendant la suspension. `PropertiesDiscoveryPage` lit `useSearchParams`, donc son
-    // rendu SUSPEND — c'est exactement le moment que ce repli couvre. Il partage le squelette
-    // de `loading.tsx`, qui couvre l'instant d'avant : la navigation.
-    <Suspense fallback={<PropertiesSkeleton />}>
-      <PropertiesDiscoveryPage
-        titre={title}
-        liensDeLieu={
-          ville && liensDeQuartiers.length > 0 ? (
-            <QuartiersDeLaVille ville={ville} liens={liensDeQuartiers} />
-          ) : null
-        }
-        graine={
-          // `null` sur panne — y compris un 422. L'arbitrage d'erreur est déjà pris, et mieux,
-          // par `PropertiesDiscoveryPage` : cf. `rechercherBiensPublics`.
-          resultat ? { resultat, clef } : null
-        }
-      />
-    </Suspense>
+    <>
+      {itemList ? <DonneesStructurees donnees={itemList} /> : null}
+      {maillons ? <DonneesStructurees donnees={jsonLdFilDAriane(maillons, locale)} /> : null}
+      <Suspense fallback={<PropertiesSkeleton />}>
+        <PropertiesDiscoveryPage
+          titre={title}
+          liensDeLieu={
+            ville && liensDeQuartiers.length > 0 ? (
+              <QuartiersDeLaVille ville={ville} liens={liensDeQuartiers} />
+            ) : null
+          }
+          graine={
+            // `null` sur panne — y compris un 422. L'arbitrage d'erreur est déjà pris, et mieux,
+            // par `PropertiesDiscoveryPage` : cf. `rechercherBiensPublics`.
+            resultat ? { resultat, clef } : null
+          }
+        />
+      </Suspense>
+    </>
   );
 }
