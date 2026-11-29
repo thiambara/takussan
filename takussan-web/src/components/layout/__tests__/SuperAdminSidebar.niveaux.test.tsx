@@ -56,6 +56,8 @@ describe('SuperAdminSidebar — filtrée par niveau (TCK-600)', () => {
     expect(liens(VIEWER)).toEqual([
       '/super-admin',
       '/super-admin/reports',
+      // TCK-3025 — les Core Web Vitals des visiteurs, au geste des rapports.
+      '/super-admin/web-vitals',
       '/super-admin/agencies',
       '/super-admin/system',
       '/super-admin/system/health',

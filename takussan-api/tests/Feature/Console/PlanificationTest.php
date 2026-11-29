@@ -125,6 +125,8 @@ class PlanificationTest extends TestCase
         ['sms:pull-mtarget-dlr', '*/5 * * * *', self::UTC, true],
         ['payouts:remind-due', '30 7 * * *', self::DAKAR, true],
         ['payouts:send-owner-statements', '0 8 1 * *', self::DAKAR, true],
+        // TCK-3031 — l'indice des prix du mois précédent.
+        ['market-index:snapshot', '30 2 1 * *', self::DAKAR, true],
         [SnapshotPlatformMetricsJob::class, '30 0 * * *', self::UTC, true],
         ['webhooks:prune', '45 3 * * *', self::DAKAR, true],
         ['notifications:prune-delivery-attempts', '50 3 * * *', self::DAKAR, true],
@@ -148,6 +150,7 @@ class PlanificationTest extends TestCase
         ['users:public-slugs', '25 * * * *', self::UTC, true],
         ['pont:effacer-numeros', '55 3 * * *', self::DAKAR, true],
         ['owners:weekly-digest', '0 9 * * 1', self::DAKAR, true],
+        ['web-vitals:prune', '35 4 * * *', self::DAKAR, true],
     ];
 
     public function test_le_planificateur_rend_exactement_la_table(): void

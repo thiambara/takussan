@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ActivityLogExportController;
+use App\Http\Controllers\Api\Admin\AdminWebVitalController;
 use App\Http\Controllers\Api\Admin\AgencyDetailController;
 use App\Http\Controllers\Api\Admin\AgencyModerationController;
 use App\Http\Controllers\Api\Admin\AgencyOnboardingController;
@@ -295,6 +296,8 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         Route::get('reports/cohorts', [ReportingController::class, 'cohorts'])->name('admin.reports.cohorts');
         Route::get('reports/funnel', [ReportingController::class, 'funnel'])->name('admin.reports.funnel');
         Route::get('reports/{report}/export', [ReportingController::class, 'export'])->name('admin.reports.export');
+        // TCK-3025 (ADR-0141 § 6) — le 75ᵉ centile des Core Web Vitals des visiteurs, par gabarit.
+        Route::get('web-vitals', [AdminWebVitalController::class, 'index'])->name('admin.web-vitals.index');
     });
 
     // TCK-223 — Platform → agency payouts. close-period must come before

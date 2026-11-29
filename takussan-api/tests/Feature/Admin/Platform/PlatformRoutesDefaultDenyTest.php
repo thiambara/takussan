@@ -44,6 +44,8 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         'admin.reports.cohorts',
         'admin.reports.funnel',
         'admin.reports.export',
+        // TCK-3025 (ADR-0141 § 6) — les Core Web Vitals des visiteurs (`platform.reports.view`).
+        'admin.web-vitals.index',
     ];
 
     private const SUPPORT_EN_PLUS = [

@@ -105,6 +105,7 @@ use App\Http\Controllers\Public\PublicAgentController;
 use App\Http\Controllers\Public\PublicPropertyController;
 use App\Http\Controllers\Public\PublicReviewController;
 use App\Http\Controllers\Public\PublicSponsoredImpressionController;
+use App\Http\Controllers\Public\PublicWebVitalController;
 use App\Http\Controllers\Public\RadarClaimController;
 use App\Http\Controllers\ServiceProviderOnboardingController;
 use App\Http\Controllers\Webhook\MessagerieWebhookController;
@@ -428,6 +429,8 @@ final class PlatformAnyRouteExempt
         PublicReviewController::class.'@report' => self::PUBLIC,
         // TCK-2569 — un compteur de mesure : le navigateur déclare les emplacements affichés, 204 toujours, aucune écriture hors des compteurs d'impressions.
         PublicSponsoredImpressionController::class.'@__invoke' => self::PUBLIC,
+        // TCK-3025 — un compteur de mesure : le navigateur rapporte ses Core Web Vitals, aucun identifiant stocké, aucune écriture hors de web_vital_samples.
+        PublicWebVitalController::class.'@store' => self::PUBLIC,
         RadarClaimController::class.'@confirm' => self::PUBLIC,
         RadarClaimController::class.'@decline' => self::PUBLIC,
         RadarClaimController::class.'@otp' => self::PUBLIC,

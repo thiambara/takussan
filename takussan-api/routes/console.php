@@ -231,6 +231,11 @@ Schedule::command('payouts:remind-due')->dailyAt('07:30')->timezone('Africa/Daka
 // TCK-594 (ADR-0039 §3) — le 1er du mois, avis du relevé de gérance du mois précédent.
 Schedule::command('payouts:send-owner-statements')->monthlyOn(1, '08:00')->timezone('Africa/Dakar')->withoutOverlapping();
 
+// TCK-3031 (ADR-0141 § 3) — le 1er du mois, l'instantané de l'indice des prix demandés du mois précédent. Idempotente :
+// un mois qui a déjà une case pour la version de méthode n'est ni recalculé ni réécrit (`IndiceDesPrix::figer()`, sous
+// verrou consultatif de transaction) ; IndexNow n'est notifié que sur une écriture réelle d'une case publiée.
+Schedule::command('market-index:snapshot')->monthlyOn(1, '02:30')->timezone('Africa/Dakar')->withoutOverlapping();
+
 // TCK-595 (ADR-0057 §3) — l'instantané quotidien des métriques plateforme, pour la veille : ses flux
 // et les stocks mesurés à l'exécution. Rejoué, il réécrit la même ligne (`upsert` sur `date`). La
 // tendance à 30 jours de la console se lit dans ces lignes, et nulle part ailleurs.
@@ -320,3 +325,7 @@ Schedule::command('pont:effacer-numeros')->dailyAt('03:55')->timezone('Africa/Da
 // TCK-2985 (ADR-0132 § 6) — le résumé du lundi du bailleur, 09:00 heure de Dakar : un par (bailleur, agence), à qui l'a activé.
 // Idempotente par semaine ISO (`owner_weekly_digests`, unique) : relancée la même semaine, elle n'envoie rien de plus.
 Schedule::command('owners:weekly-digest')->weeklyOn(1, '09:00')->timezone('Africa/Dakar')->withoutOverlapping();
+
+// TCK-3025 (ADR-0141 § 6) — les mesures de Core Web Vitals des visiteurs se gardent 90 jours. Idempotente : une
+// suppression par date, par lots, qu'une seconde exécution trouve vide.
+Schedule::command('web-vitals:prune')->dailyAt('04:35')->timezone('Africa/Dakar')->withoutOverlapping();
