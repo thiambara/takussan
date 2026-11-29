@@ -1,13 +1,13 @@
 ---
 id: TCK-3025
 title: "Core Web Vitals des vrais visiteurs, agrégés par gabarit et lus dans la console"
-status: todo
+status: doing
 phase: P2
 family: full
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 depends_on: []
 blocks: []
 spec_refs:

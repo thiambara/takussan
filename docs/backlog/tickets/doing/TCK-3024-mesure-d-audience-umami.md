@@ -1,13 +1,13 @@
 ---
 id: TCK-3024
 title: "Mesure d'audience du site public sans cookie : Umami auto-hébergé, Search Console et Bing"
-status: todo
+status: doing
 phase: P1
 family: technique
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 depends_on: []
 blocks: []
 spec_refs:
@@ -47,6 +47,13 @@ script sur le seul site public.
 - [ ] Actions de déploiement (ADR-0127) : instance Umami et ses clés ; propriété Bing Webmaster Tools (la Search
       Console est déjà au plan de la phase F, F1 étape 7) ; import de la Search Console dans Bing.
 - [ ] Tests : aucun script sous `/app` ni sous une page à jeton ; aucun script sans configuration.
+- [ ] **Version des documents au 2026-11-28** (décision du porteur du 2026-11-29, Q18 (a)) : `VERSION_DOCUMENTS` de
+      `takussan-web/src/content/legal/editeur.ts` → « 28 novembre 2026 » / « November 28, 2026 », et son reflet
+      `PublishReadiness::TERMS_VERSION` → `'2026-11-28'` (garde `scripts/check-terms-version.mjs`) ; les attentes de
+      `src/content/legal/__tests__/textes.test.ts` suivent, et les tests de l'API qui figent `2026-11-16` (à relever par
+      `grep -rn "2026-11-16" takussan-api/tests`). Effet accepté par le porteur : les CGU sont reproposées à la
+      prochaine connexion par téléphone, et une réclamation du Radar faite sur l'ancienne version est refusée
+      (`radar.claim.terms_outdated`) ; seule la préproduction existe.
 
 ## Critères d'acceptation
 

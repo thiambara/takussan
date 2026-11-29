@@ -1,13 +1,13 @@
 ---
 id: TCK-3033
 title: "Hors-site : profil Google Business d'une agence en sameAs, et les actions de déploiement"
-status: todo
+status: doing
 phase: P2
 family: full
 estimate: S
 wave: 100
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 depends_on: []
 blocks: []
 spec_refs:

@@ -567,7 +567,7 @@ Une agence porte un **`kind`** :
 
 | Prio | Acteurs | Fonctionnalité |
 |------|---------|----------------|
-| P0 | 🛡️ | Configurer son agence (nom, licence, contact, logo). Une agence se crée par la console (super-admin) ou par l'espace hôte, jamais par `POST /api/agencies`, retirée (TCK-2311) |
+| P0 | 🛡️ | Configurer son agence (nom, licence, contact, logo). Une agence se crée par la console (super-admin) ou par l'espace hôte, jamais par `POST /api/agencies`, retirée (TCK-2311) ; **profil Google Business** de l'agence (Identité et contact, agence `standard`) : adresse `https://` vers `google.com` et ses sous-domaines, `g.page` ou `maps.app.goo.gl`, en liste fermée, émise en `sameAs` de sa fiche publique (TCK-3033) |
 | P1 | 🛡️ | Profil public de l'agence : accroche (120 caractères), « Pourquoi nous » (trois lignes de 80 caractères), sélection de six biens publics au plus ; profil public de l'agent : langues parlées et quartiers couverts (cinq au plus, pris au référentiel) — tous facultatifs, la fiche publique se passe de ce qui manque (TCK-2518, TCK-2524) ; l'API est livrée (TCK-2518) : `PATCH /api/agencies/{agency}` prend `tagline`, `highlights` et `showcase_property_ids` (un bien qui n'est pas de l'agence → 422, rien d'écrit) ; l'agent écrit ses langues (liste fermée, `config/directory.php`) et ses quartiers par `PATCH /api/me/agent-profiles/{agent_profile}/directory` — clé absente inchangée, `null` ou `[]` vide la liste ; **les écrans de la console sont livrés** (TCK-2524) : bloc « Fiche publique » de `/app/agency`, monté pour l'administrateur principal ou qui tient `agency.update` (refusé quand les capacités ne se lisent pas) ; la sélection ne propose que les biens publics et disponibles de l'agence, dans l'ordre de la couverture ; un septième bien est refusé à l'écran, qui le dit ; un bien sélectionné qui n'est plus en ligne est signalé et peut être retiré — l'API l'accepte dans la sélection, la lecture publique le saute ; les biens sélectionnés se nomment par leurs ids (`filter[id]`, [spatie-query-builder.md](spatie-query-builder.md#property)), même au-delà des cent premiers ; l'enregistrement exige la double authentification de l'admin, comme tout `PATCH /api/agencies/{id}` ; l'agent règle ses langues et ses quartiers (cinq au plus, pris aux quartiers approuvés du référentiel) dans son profil (`/app/profile`), sur son profil d'agent actif, et y trouve « Voir ma fiche publique » quand sa fiche est en ligne, sinon une phrase qui dit qu'elle ne l'est pas ; `GET /api/me/profiles` émet pour ce profil `languages`, `neighborhood_ids` et `neighborhoods` dans l'ordre choisi, et `public_slug` — pour l'appelant seul, `null` quand `/agents/{slug}` ne servirait pas sa fiche ; **la fiche publique de l'agent se règle sous une jauge de complétude (langues, quartiers jusqu'à cinq, photo, présentation, numéro vérifié ; « il manque … », pourcentage au sommaire, « Compléter votre fiche publique » à régler tant qu'elle n'est pas à 100 %) et un aperçu en direct, à droite dès 1280 px ; non publiée, « Visible après publication de votre fiche ». La photo de l'agent paraît désormais sur sa fiche publique et dans l'équipe de la fiche d'agence** (TCK-2862, TCK-2863) ; **la vitrine propose « Suggestion : vos biens les plus vus ce mois · Utiliser cette sélection » (six au plus, dans l'ordre de `GET /api/agencies/{agency}/properties/most-viewed`, biens publics de l'agence vus ce mois civil) : le geste remplit la sélection sans l'enregistrer ; la ligne se tait sans bien vu ce mois ou si la vitrine est déjà cette sélection ; « N autres biens publiés » ne s'écrit que sur un compte vrai** (TCK-2923, TCK-2929) ; **les biens publics de l'agence les plus vus du mois** se lisent par `GET /api/agencies/{id}/properties/most-viewed?limit=` (1 à 12, défaut 6), réservé à qui configure l'agence — la suggestion de la vitrine (TCK-2923) |
 | P0 | 🛡️ | Ajouter et retirer des agents |
 | P0 | 🛡️ | Attribution de rôles aux membres |
@@ -1879,15 +1879,15 @@ servi avec la phase F (TCK-517).
 
 | Prio | Acteurs | Fonctionnalité |
 |------|---------|----------------|
-| P1 | 👤🏠 | Socle : l'accueil et la liste lisent leurs données dans un cache partagé — la liste hors des recherches que l'API journalise par visiteur ([ADR-0088](adr/0088-le-journal-anonyme-des-recherches.md)), servies au visiteur ; la photo principale de la fiche est préchargée au téléphone comme au bureau (TCK-3019) |
+| P1 | 👤🏠 | Socle : l'accueil et la liste lisent leurs données dans un cache partagé ; le navigateur déclare la recherche au journal par un jeton signé, l'API ne journalise plus au service ([ADR-0088](adr/0088-le-journal-anonyme-des-recherches.md) § 8) ; la saisie libre et la recherche sur carte restent servies au visiteur ; la photo principale de la fiche est préchargée au téléphone comme au bureau (TCK-3019) |
 | P1 | 👤🏠 | Données structurées complètes : `ItemList` et fil d'Ariane sur les listes, les pages de lieu et les annuaires ; fil d'Ariane sur les profils ; `Organization` avec logo et `sameAs` (comptes de Takussan par configuration, D-74) ; `Offer` avec disponibilité et annonceur ; toutes les photos de la fiche (TCK-3020) |
 | P1 | 👤🏠 | Index de sitemaps (biens, lieux, profils, guides, indice), `lastmod` sur chaque entrée ; `robots.txt` qui admet nommément les robots de recherche et d'entraînement ; `llms.txt` ; IndexNow notifié à chaque changement public (TCK-3021) |
 | P1 | 👤🏠 | Un bien sorti du public garde sa page « plus disponible » 30 jours, puis répond 410 avec ses biens similaires ; un ancien slug d’agence redirige de façon permanente (TCK-3022) |
 | P2 | 👤🏠 | Image de partage générée par fiche (photo, prix, quartier), par agence et par agent (TCK-3023), par lieu et par guide (TCK-3028, TCK-3029) |
-| P1 | 🛡️ | Mesure d'audience du site public sans cookie (Umami auto-hébergé), politique de confidentialité à jour (TCK-3024) |
-| P2 | 🛡️ | Core Web Vitals des vrais visiteurs, agrégés par gabarit de page et lus dans la console (TCK-3025) |
+| P1 | 🛡️ | Mesure d'audience du site public sans cookie (Umami auto-hébergé), politique de confidentialité à jour et version des documents au 28 novembre 2026 (TCK-3024) |
+| P2 | 🛡️ | Core Web Vitals des vrais visiteurs, agrégés par gabarit de page et lus dans la console, « Vitesse du site » (TCK-3025) |
 | P1 | 👤🏠 | Pages de lieu `/places/<ville>[/<quartier>]`, et leurs déclinaisons par contrat et par type regroupé : texte relu du lieu, photo, compteurs, indice, annonces, quartiers de la ville, agences actives, guides liés ; les anciennes URL de lieu à paramètres redirigées (TCK-3026, TCK-3028) |
-| P1 | 🛡️ | Textes de lieu (ville, quartier) en français et en anglais, rédigés par l'IA, relus et signés dans la console super-admin à côté de la photo du quartier ; un texte non relu n'est jamais servi (TCK-3027) |
+| P1 | 🛡️ | Textes de lieu (ville, quartier) en français et en anglais, rédigés par l'IA, relus et signés dans la console super-admin à côté de la photo du quartier ; un texte non relu n'est jamais servi ; réécrire un texte publié le repasse en brouillon (TCK-3027) |
 | P1 | 👤🏠 | Guides (`/guides/<slug>`) : douze guides de départ en français et en anglais, signés, datés, reliés aux pages de lieu et aux annonces (TCK-3029, TCK-3030) |
 | P1 | 👤🏠 | Indice Takussan des prix demandés par lieu (loyer mensuel, prix au m²), mensuel, avec sa page de méthode et ses données en CSV sous CC BY 4.0 (TCK-3031, TCK-3032) |
 | P2 | 🏠 | Profil Google Business d'une agence saisi dans sa fiche et émis en `sameAs` (TCK-3033) |
@@ -1909,17 +1909,23 @@ servi avec la phase F (TCK-517).
   `noindex`, canonique vers le chemin du lieu.
 - **Un texte éditorial (guide, texte de lieu) n'est publié que relu et signé** par une personne nommée sur la page,
   avec sa date de mise à jour. Les guides juridiques sont rédigés d'après la loi sénégalaise.
+- **Publier un texte de lieu signe la version lue** : la publication est refusée si le texte a changé depuis que le
+  relecteur l'a ouvert, et **toute réécriture d'un texte publié** (enregistrer, rédiger un brouillon) le repasse en
+  brouillon et le retire du site jusqu'à la relecture suivante. Le brouillon de l'IA ne cite que les données passées
+  (nom, ville, région, compteurs ; prix seulement depuis une case publiée de l'indice).
 - **Pas de version wolof des pages éditoriales neuves** tant que le wolof est en pause : `/wo/guides/…` redirige en 302
   vers `/fr/guides/…` ; une page de lieu sous `/wo` affiche son texte en français.
 - **L'indice mesure des prix demandés, jamais des prix de transaction**, et le dit. Médiane, premier et troisième
   quartiles, valeurs aberrantes écartées (1,5 × l'écart interquartile) ; location au mois (`rent` seulement) par type
   regroupé et nombre de chambres, vente au m² par type regroupé ; annonces en XOF en ligne dans les 90 jours qui
   précèdent la fin du mois ; **10 annonces au moins par case**, sinon la case n'est pas publiée (la ville publie la
-  sienne si elle atteint le seuil). Un instantané par mois, jamais réécrit. Les annonces du Radar n'y entrent pas.
+  sienne si elle atteint le seuil). Un instantané par mois, jamais réécrit. Les annonces collectées par le Radar n'y entrent pas ; un bien publié sur
+  Takussan pour un annonceur du Radar, avec son accord, compte comme toute annonce publiée (décision du 2026-11-29).
 - **Tous les robots sont admis**, recherche comme entraînement. Un bien sorti du public répond 410 trente jours après
   sa sortie ; avant, sa page « plus disponible » reste servie en `noindex, follow`.
 - **La mesure d'audience ne pose aucun cookie** et ne couvre que le site public, jamais `/app` ni la console. Les Core
-  Web Vitals ne portent aucun identifiant de visiteur ; ils sont purgés après 90 jours.
+  Web Vitals ne portent aucun identifiant de visiteur ; ils sont purgés après 90 jours. Les données d'audience sont
+  gardées 13 mois.
 
 ---
 

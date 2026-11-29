@@ -7,7 +7,7 @@ family: front
 estimate: L
 wave: 100
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 depends_on: [TCK-3020, TCK-3021, TCK-3023, TCK-3026]
 blocks: [TCK-3032]
 spec_refs:
@@ -28,7 +28,21 @@ TCK-3031 quand il existe (bloc absent sinon), constructeurs JSON-LD de TCK-3020,
 
 ## Direction UX / Artistique
 
-**La maquette retenue par le porteur fait foi** (lot 3 du chantier, maquettes statiques gardées en local ; ADR-0106).
+**Maquettes retenues par le porteur le 2026-11-29** (Q13, Q14), qui font foi (ADR-0106) :
+
+- **Quartier — A, « Le guide d'abord »** (`quartier.tsx`, `QuartierA`, route de maquette `quartier/a`) : le texte signé
+  et la photo ouvrent la page ; compteurs et indice dans une colonne à côté (au bureau) ; les annonces ensuite. Au
+  téléphone, le texte se replie sous « Lire la suite ». Ses **trois états** sont à tenir : complet, sans annonce
+  (texte seul), indice non publiable.
+- **Ville — A, « Le guide d'abord, quartiers en tuiles »** (`ville.tsx`, `VilleA`, `ville/a`) : dérivée du quartier A ;
+  texte et indice en tête, puis la grille des quartiers en tuiles photo (annonces, loyer d'un 2 chambres quand
+  l'indice le publie). États : complet, indice non publiable.
+
+Les maquettes sont **locales, hors git** (`.git/info/exclude`) : sur le poste du porteur, `takussan-web/src/app/[locale]/(public)/playground/maquettes-seo/`, servies sous
+`/fr/playground/maquettes-seo/<page>/<approche>?vue=double` (téléphone 390 et bureau côte à côte). Elles sont la
+référence de fidélité, relevée à 360 et 1280 ; leur code n'est **jamais copié tel quel** (textes en dur, données
+fictives) : le gabarit passe par next-intl, les primitives du design system et les données réelles.
+
 Intention : une page de lieu est d'abord un guide du lieu, puis une liste ; au téléphone, le texte se replie sous un
 « Lire la suite » pour laisser les annonces au premier écran ; les compteurs mènent aux déclinaisons par contrat et
 type.

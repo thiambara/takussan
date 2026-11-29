@@ -7,8 +7,8 @@ family: front
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-28
-depends_on: [TCK-3028, TCK-3031]
+updated: 2026-11-29
+depends_on: [TCK-3027, TCK-3028, TCK-3031]
 blocks: []
 spec_refs:
   features:
@@ -27,7 +27,20 @@ Endpoints de TCK-3031 (`/api/public/market-index`, `…/history`, `….csv`).
 
 ## Direction UX / Artistique
 
-**La maquette retenue fait foi** (lot 3). Intention : un tableau lisible par quartier et par type, la médiane en
+**Maquette retenue par le porteur le 2026-11-29** (Q16), qui fait foi : **indice A, « Le tableau »** (`indice.tsx`,
+`IndiceA`, `indice/a`) — le tableau quartier × type, médiane en grand, Q1–Q3 et échantillon dessous, une carte par
+quartier au téléphone — **avec le bloc « Citer ce chiffre » de D** (`IndiceD`) : la phrase de citation complète
+(« Indice Takussan, <période> : loyer mensuel médian demandé pour <type> à <quartier> (<ville>), <montant>, sur <n>
+annonces. Licence CC BY 4.0. ») et un bouton « Copier la citation ». États : publié, et au lancement « rien de
+publiable ». **Méthode** : la proposition unique (`Methode`, `methode/a`) — sept points numérotés, un exemple de ligne
+du CSV, les versions de la méthode.
+
+Les maquettes sont **locales, hors git** (`.git/info/exclude`) : sur le poste du porteur, `takussan-web/src/app/[locale]/(public)/playground/maquettes-seo/`, servies sous
+`/fr/playground/maquettes-seo/<page>/<approche>?vue=double` (téléphone 390 et bureau côte à côte). Elles sont la
+référence de fidélité, relevée à 360 et 1280 ; leur code n'est **jamais copié tel quel** (textes en dur, données
+fictives) : le gabarit passe par next-intl, les primitives du design system et les données réelles.
+
+Intention : un tableau lisible par quartier et par type, la médiane en
 grand, la fourchette Q1–Q3 discrète, la taille d'échantillon et la date toujours visibles, la mention « prix demandés »
 et la licence en pied, un lien « Télécharger les données (CSV) » ; la page de méthode est un texte court et précis.
 Graphiques : suivre la compétence `dataviz` du compte.
@@ -44,6 +57,11 @@ Graphiques : suivre la compétence `dataviz` du compte.
 ## Delta à produire
 
 - [ ] Pages de l'indice et de la méthode ; bloc de l'indice sur la page de lieu ; sitemap ; image de partage.
+- [ ] « Citer ce chiffre » : la phrase est construite depuis la case affichée (période, type, lieu, médiane, taille
+      d'échantillon, licence), dans la locale de la page ; le bouton copie exactement la phrase affichée.
+- [ ] Brancher le brouillon des textes de lieu sur l'indice : `BrouillonDeTexteDeLieu::prixPublies()` (TCK-3027) rend
+      aujourd'hui `null` ; il lit les cases **publiées** du dernier instantané du lieu (TCK-3031), jamais une case non
+      publiée. Test : une case sous le seuil n'entre pas dans le prompt (ablation).
 - [ ] Tests : aucune case non publiée rendue ; message de seuil ; JSON-LD `Dataset` valide.
 
 ## Critères d'acceptation
@@ -51,6 +69,8 @@ Graphiques : suivre la compétence `dataviz` du compte.
 - [ ] AC1 — `/fr/price-index` rend les cases publiées de la dernière période, chacune avec sa taille d'échantillon.
 - [ ] AC2 — Une page de lieu sans case publiée affiche le message de seuil et aucun chiffre.
 - [ ] AC3 — Le JSON-LD `Dataset` porte la licence et le lien du CSV.
+- [ ] AC4 — La citation copiée d'une case est identique à la phrase affichée et nomme la licence ; aucune citation
+      n'existe pour une case non publiée.
 
 ## Hors périmètre
 

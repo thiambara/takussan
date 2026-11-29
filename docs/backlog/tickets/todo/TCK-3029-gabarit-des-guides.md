@@ -7,7 +7,7 @@ family: front
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 depends_on: [TCK-3021, TCK-3023]
 blocks: [TCK-3030]
 spec_refs:
@@ -29,7 +29,19 @@ frontmatter : `title`, `description`, `slug` commun aux deux langues, `author`, 
 
 ## Direction UX / Artistique
 
-**La maquette retenue fait foi** (lot 3). Intention : lecture longue confortable au téléphone, sommaire repliable, la
+**Maquette retenue par le porteur le 2026-11-29** (Q15), qui fait foi : **guide A, « La colonne de lecture »**
+(`guide.tsx`, `GuideA`, `guide/a`) — une colonne de lecture longue, sommaire collant au bureau et repliable au
+téléphone — **avec les encadrés « À vérifier » de C** (`GuideC`) : une liste de cases (visuelles, `aria-hidden`, sans
+état) dans un encadré d'avertissement, au fil du texte. La « liste de vérification » à enregistrer de C n'est **pas**
+reprise. **Index des guides** : la proposition unique (`IndexGuides`, `guides/a`) — un guide à la une, les thèmes en
+puces, la grille des autres, un pont vers l'indice.
+
+Les maquettes sont **locales, hors git** (`.git/info/exclude`) : sur le poste du porteur, `takussan-web/src/app/[locale]/(public)/playground/maquettes-seo/`, servies sous
+`/fr/playground/maquettes-seo/<page>/<approche>?vue=double` (téléphone 390 et bureau côte à côte). Elles sont la
+référence de fidélité, relevée à 360 et 1280 ; leur code n'est **jamais copié tel quel** (textes en dur, données
+fictives) : le gabarit passe par next-intl, les primitives du design system et les données réelles.
+
+Intention : lecture longue confortable au téléphone, sommaire repliable, la
 signature et la date en tête (« Rédigé par…, relu par…, mis à jour le… »), des encadrés « À vérifier » et des liens vers
 les pages de lieu et les annonces en fin d'article.
 

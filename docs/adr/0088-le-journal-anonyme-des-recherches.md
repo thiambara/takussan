@@ -1,6 +1,6 @@
 # ADR-0088 — Le journal des recherches est anonyme et agrégé, et une recherche n'est montrée qu'après cinq visiteurs distincts
 
-- **Statut** : Accepté le 2026-11-04 par le porteur (option a) — modalités : décisions de la session, à revoir ; **amendé le 2026-11-09** (TCK-2511, quatrième sortie) et **le 2026-11-10** (TCK-2603, cinquième sortie, § 4), cinquième sortie **validée par le porteur le 2026-11-14**
+- **Statut** : Accepté le 2026-11-04 par le porteur (option a) — modalités : décisions de la session, à revoir ; **amendé le 2026-11-09** (TCK-2511, quatrième sortie) et **le 2026-11-10** (TCK-2603, cinquième sortie, § 4), cinquième sortie **validée par le porteur le 2026-11-14** ; **amendé le 2026-11-29** (TCK-3019, § 8 : le navigateur déclare la recherche ; décision du porteur, option (a) de Q12 du chantier du référencement, [ADR-0141](0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md))
 - **Date** : 2026-11-04
 - **Tickets** : TCK-2472 (journal), TCK-2473 (analyse de la saisie), TCK-2474 (index et route des suggestions), TCK-2475 (barre de recherche), TCK-2476 (variantes tenues par l'IA) ; amendements : TCK-2511 (quatrième sortie), TCK-2603 (cinquième sortie)
 - **Dépend de** : [ADR-0044](0044-donnees-personnelles-chiffrement-journal-d-agence-registre-des-droits.md), [ADR-0076](0076-le-socle-ia.md)
@@ -81,6 +81,31 @@ Mesuré le 2026-11-04 sur `dev` `74506074b` :
    (`search_alias_settings`, une ligne, créée éteinte) est allumé, au nom de celui qui l'a allumé — jamais d'un
    `super_admin` choisi d'office. Opérateur disparu : aucun passage, issue `search.aliases.operator_missing`.
 
+8. **Le navigateur déclare la recherche ; l'API ne journalise plus au service.**
+   *Amendement du 2026-11-29 (TCK-3019 ; décision du porteur, Q12 (a) du chantier du référencement, ADR-0141)* — sur le
+   patron des impressions sponsorisées (TCK-2569, amendement d'ADR-0061 du 2026-11-16).
+   - **Pourquoi** : la liste publique est rendue par le serveur du front, qui appelle l'API ; le client reprend la
+     graine du serveur sans rappeler l'API. L'appel serveur est donc le seul qui journalise, et il ne peut pas être
+     servi d'un cache partagé : partagé, il compterait une recherche par revalidation, depuis l'IP du serveur front,
+     sous l'agent de Node — un robot y passerait pour un humain (relevé de TCK-3019, 2026-11-28). Déclarée par le
+     navigateur, la recherche arrive avec l'IP et l'agent du vrai visiteur, et la liste peut se mettre en cache.
+   - **Le jeton de journal** : quand une recherche est journalisable (la règle d'aujourd'hui ne change pas : celle du § 3, que le code précise — page 1
+     de la liste publique, avec saisie ou critère, hors `placements=false`, `agency`, `agent`, `published_after`), sa réponse porte
+     `meta.journal`, un jeton signé par l'API (HMAC, clé de l'application) sur la saisie normalisée, la signature des
+     critères, le nombre de résultats et l'instant d'émission. **Il ne dépend que du contenu de la réponse, jamais du
+     visiteur** : la réponse reste partageable.
+   - **La déclaration** : le navigateur qui a affiché la page 1 envoie le jeton, une fois par document et par jeton,
+     par un corps de formulaire (`keepalive`, sans identifiants, réponse ignorée) à un point d'entrée public, limité,
+     qui rend **204 toujours**. L'API vérifie la signature et l'âge du jeton (borné : la durée du cache de la liste plus
+     le temps d'une lecture), écarte les robots déclarés par l'agent de la déclaration, puis journalise comme avant
+     (empreinte du jour sur l'IP de la déclaration, § 2 ; filtres du § 3). Un jeton faux, expiré ou altéré ne compte
+     rien et rend le même 204.
+   - **Ce que ça ne change pas** : le contenu et la rétention du journal, ses seuils et ses cinq sorties. Rien de neuf
+     n'est collecté ; `privacy.ts` n'a pas à changer pour cet amendement.
+   - **Ce que ça accepte** : un navigateur sans JavaScript, ou qui bloque l'envoi, ne compte pas ; un jeton rejoué depuis
+     une même IP compte des recherches mais un seul visiteur et un seul réseau (§ 2) — le même risque qu'une URL
+     rechargée aujourd'hui.
+
 ## Conséquences
 
 - La suggestion apprend des recherches réelles sans conserver de donnée personnelle.
@@ -89,5 +114,5 @@ Mesuré le 2026-11-04 sur `dev` `74506074b` :
 
 ## Application
 
-Tickets TCK-2472 à TCK-2476. Tests : « une saisie avec un numéro n'est pas journalisée », « une recherche à quatre
+Tickets TCK-2472 à TCK-2476 ; § 8 : TCK-3019. Tests : « une saisie avec un numéro n'est pas journalisée », « une recherche à quatre
 visiteurs n'est pas proposée », « l'empreinte du jour ne survit pas 48 h ».

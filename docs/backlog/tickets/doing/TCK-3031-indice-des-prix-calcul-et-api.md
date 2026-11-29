@@ -1,13 +1,13 @@
 ---
 id: TCK-3031
 title: "Indice Takussan des prix demandés : instantané mensuel, API publique et CSV sous CC BY"
-status: todo
+status: doing
 phase: P1
 family: back
 estimate: L
 wave: 100
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 depends_on: [TCK-3021, TCK-3026]
 blocks: [TCK-3032]
 spec_refs:
@@ -63,6 +63,12 @@ de vraies annonces, avec une méthode qu'il peut lire et une licence qui lui per
 - Les pages du front (TCK-3032) ; les compteurs du Radar (TCK-2434).
 
 **Re-mesurer chaque affirmation de ce ticket avant d'implémenter** (relevé du 2026-11-28, par lecture, rien exécuté), et écrire ce qui différait dans les notes.
+
+## Décision du porteur du 2026-11-29 (Q17 (a))
+
+Un bien publié sur Takussan pour un annonceur du Radar, avec son accord, **compte** dans l'indice comme toute annonce
+publiée ; aucune table `radar_*` n'est lue, et une révocation le retire des mois non figés. Le comportement livré
+est celui-là : rien à changer au code. Écrit dans [ADR-0141](../../../adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md) § 3.
 
 ## Notes d'implémentation
 

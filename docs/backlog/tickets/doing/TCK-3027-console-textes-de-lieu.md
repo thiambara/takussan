@@ -1,13 +1,13 @@
 ---
 id: TCK-3027
 title: "Console super-admin : rédiger par l'IA, relire, signer et publier les textes de lieu"
-status: todo
+status: doing
 phase: P1
 family: full
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 depends_on: [TCK-3026]
 blocks: []
 spec_refs:
