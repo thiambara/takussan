@@ -24859,8 +24859,8 @@
       "reviewedBy": "Reviewed by {nom}",
       "reviewedMark": "Signed review",
       "updated": "Updated on {date}",
-      "minutes": "{count} min read",
-      "card": "Reviewed · {date} · {count} min"
+      "minutes": "{count, plural, one {# min read} other {# min read}}",
+      "card": "{count, plural, one {Reviewed · {date} · # min} other {Reviewed · {date} · # min}}"
     },
     "toc": {
       "title": "Contents",

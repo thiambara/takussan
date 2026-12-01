@@ -41,6 +41,8 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   'src/components/ui/calendar.tsx': 'calendrier',
   'src/components/bookings/CalendrierDesNuits.tsx': 'calendrier',
   'src/components/console/Pagination.tsx': 'pagination',
+  // TCK-3028 — « Page précédente » de la liste des annonces d'une page de lieu : une page de résultats plus tôt, pas un retour.
+  'src/components/public/lieu/PageDuLieu.tsx': 'pagination',
   'src/components/inventory/InventoryList.tsx': 'pagination',
   'src/components/maintenance/MaintenanceList.tsx': 'pagination',
   'src/components/maintenance/MaintenanceHistoryByProperty.tsx': 'pagination',

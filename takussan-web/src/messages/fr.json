@@ -24859,8 +24859,8 @@
       "reviewedBy": "Relu par {nom}",
       "reviewedMark": "Relecture signée",
       "updated": "Mis à jour le {date}",
-      "minutes": "{count} min de lecture",
-      "card": "Relu · {date} · {count} min"
+      "minutes": "{count, plural, one {# min de lecture} other {# min de lecture}}",
+      "card": "{count, plural, one {Relu · {date} · # min} other {Relu · {date} · # min}}"
     },
     "toc": {
       "title": "Sommaire",
