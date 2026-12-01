@@ -1,7 +1,7 @@
 ---
 id: TCK-3028
 title: "Pages de lieu /places : ville, quartier, contrat, type — indexation à seuil et redirection des anciennes URL"
-status: todo
+status: doing
 phase: P1
 family: front
 estimate: L

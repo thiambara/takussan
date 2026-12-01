@@ -1,7 +1,7 @@
 ---
 id: TCK-3029
 title: "Gabarit des guides : MDX versionné, signé et daté, en français et en anglais"
-status: todo
+status: doing
 phase: P1
 family: front
 estimate: M
