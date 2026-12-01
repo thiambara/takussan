@@ -146,4 +146,14 @@ describe('AC1 — le guide rendu serveur, signé et daté, et son JSON-LD', () =
     const blocs = [...doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent ?? ''));
     expect(blocs.map((b) => b['@type']).sort()).toEqual(['Article', 'BreadcrumbList']);
   });
+
+  it('l’index des guides mène à l’indice des prix, dans sa langue (pont de la maquette, sans chiffre)', async () => {
+    const { IndexDesGuides } = await import('@/components/guides/IndexDesGuides');
+    const guide = (await guideDe(SLUG, 'en'))!;
+    const { prelude } = await prerender(<IndexDesGuides langue="en" guides={[guide]} />);
+    const doc = new DOMParser().parseFromString(await new Response(prelude).text(), 'text/html');
+    const pont = doc.getElementById('guides-pont-indice')?.closest('section');
+    expect(pont?.querySelector('a[href="/en/price-index"]')).not.toBeNull();
+    expect(pont?.textContent ?? '').not.toMatch(/\d/);
+  });
 });

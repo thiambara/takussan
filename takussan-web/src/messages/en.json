@@ -580,7 +580,9 @@
     "discover": {
       "all": "All properties",
       "featured": "Featured properties",
-      "latest": "New listings"
+      "latest": "New listings",
+      "guides": "Practical guides",
+      "priceIndex": "Price index"
     },
     "professionalsHeading": "Professionals",
     "toolsHeading": "Your tools",
@@ -24838,7 +24840,13 @@
       "all": "All",
       "themes": "Topics",
       "languages": "Guides are written in French and English.",
-      "empty": "No guide has been published yet."
+      "empty": "No guide has been published yet.",
+      "pont": {
+        "kicker": "Takussan index",
+        "title": "What does a rent cost, neighbourhood by neighbourhood?",
+        "lead": "The median asking rent and median asking price per m² in listings, computed every month, as open data.",
+        "link": "See the price index"
+      }
     },
     "themes": {
       "louer": "Renting",

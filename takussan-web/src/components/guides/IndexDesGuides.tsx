@@ -1,6 +1,6 @@
 import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { BadgeCheck, BookOpen, Clock } from 'lucide-react';
+import { ArrowRight, BadgeCheck, BookOpen, Clock } from 'lucide-react';
 
 import { Footer } from '@/components/home/Footer';
 import { Navbar } from '@/components/home/Navbar';
@@ -11,6 +11,7 @@ import { jsonLdFilDAriane } from '@/lib/fil-d-ariane';
 import { type Guide, THEMES_DES_GUIDES } from '@/lib/guides/contenu';
 import { maillonsDuGuide } from '@/lib/guides/jsonld-guide';
 import type { LangueDeGuide } from '@/lib/guides/langues';
+import { CHEMIN_DE_L_INDICE } from '@/lib/indice/indice';
 import { DonneesStructurees } from '@/lib/jsonld';
 import { cn } from '@/lib/utils';
 
@@ -27,8 +28,7 @@ export interface IndexDesGuidesProps {
  * L'index des guides — TCK-3029, la proposition unique (`IndexGuides`) : un guide à la une, les
  * thèmes en puces avec leur compte, la grille des autres.
  *
- * ⚠ Le « pont vers l'indice » de la maquette attend TCK-3032 : `/price-index` n'est pas servi, et
- * un lien vers une page absente est pire qu'aucun lien. Les puces de thème sont des repères (leur
+ * Le « pont vers l'indice » de la maquette est posé depuis TCK-3032, sans son chiffre. Les puces de thème sont des repères (leur
  * compte), pas des filtres : un filtre ferait une URL par thème, une facette de plus à canoniser
  * pour une douzaine de pages.
  */
@@ -100,6 +100,26 @@ export async function IndexDesGuides({ langue, guides }: IndexDesGuidesProps) {
               ))}
             </div>
           ) : null}
+
+          {/* Le pont vers l'indice (maquette A) — sans le chiffre de la maquette : il demanderait de lire l'indice et
+              d'en filtrer les cases publiées, et un chiffre faux coûte plus qu'aucun chiffre. */}
+          <section aria-labelledby="guides-pont-indice" className="mt-14 grid items-center gap-6 rounded-2xl bg-secondary p-6 sm:p-8 lg:grid-cols-[1fr_auto]">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-primary-deep">{t('index.pont.kicker')}</p>
+              <h2 id="guides-pont-indice" className="mt-1 font-display text-2xl font-semibold tracking-tight text-foreground text-balance">
+                {t('index.pont.title')}
+              </h2>
+              <p className="mt-2 text-base leading-relaxed text-encre-douce text-pretty">{t('index.pont.lead')}</p>
+            </div>
+            <NextLink
+              href={cheminLocalise(CHEMIN_DE_L_INDICE, langue)}
+              prefetch={false}
+              className="inline-flex min-h-11 items-center gap-2 justify-self-start font-medium text-primary-deep underline-offset-4 hover:underline lg:justify-self-end"
+            >
+              {t('index.pont.link')}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </NextLink>
+          </section>
 
           <p className="mt-10 flex items-center gap-2 text-sm text-muted-foreground">
             <BookOpen className="size-4" aria-hidden="true" />

@@ -127,6 +127,11 @@ export const footerLinks = {
     { labelKey: 'all',      href: '/properties' },
     { labelKey: 'featured', href: '/properties?featured=true' },
     { labelKey: 'latest',   href: '/properties?sort=created_desc' },
+    // TCK-3029, TCK-3032 — les guides et l'indice des prix n'avaient aucune entrée hors des pages de lieu.
+    // Dans « Découvrir » et non dans une colonne à eux : une quatrième colonne rouvrirait sur téléphone le
+    // trou que TCK-580 a fermé (grille mesurée). `/wo/…` redirige vers `/fr/…` (fr et en seulement).
+    { labelKey: 'guides',     href: '/guides' },
+    { labelKey: 'priceIndex', href: '/price-index' },
   ],
   professionnels: [
     { labelKey: 'agencies', href: '/agencies' },

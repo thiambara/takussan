@@ -580,7 +580,9 @@
     "discover": {
       "all": "Tous les biens",
       "featured": "Biens en vedette",
-      "latest": "Nouveautés"
+      "latest": "Nouveautés",
+      "guides": "Guides pratiques",
+      "priceIndex": "Indice des prix"
     },
     "professionalsHeading": "Professionnels",
     "toolsHeading": "Vos outils",
@@ -24838,7 +24840,13 @@
       "all": "Tous",
       "themes": "Thèmes",
       "languages": "Les guides sont rédigés en français et en anglais.",
-      "empty": "Aucun guide n’est encore publié."
+      "empty": "Aucun guide n’est encore publié.",
+      "pont": {
+        "kicker": "Indice Takussan",
+        "title": "Combien coûte un loyer, quartier par quartier ?",
+        "lead": "Le loyer médian et le prix médian au m² demandés dans les annonces, calculés chaque mois, en données ouvertes.",
+        "link": "Voir l’indice des prix"
+      }
     },
     "themes": {
       "louer": "Louer",

@@ -211,7 +211,7 @@ async function GuidesDuLieu({ guides, lieu, t }: { readonly guides: readonly Gui
           titre={estVille ? t('guides.titleCity', { place: lieu.name }) : t('guides.title')}
           sous={estVille ? undefined : t('guides.subtitle')}
         />
-        <LienLocalise href="/guides" prefetch={false} className="mb-4 hidden min-h-11 flex-none items-center gap-1 text-sm font-medium text-primary-deep underline-offset-4 hover:underline sm:inline-flex lg:min-h-9">
+        <LienLocalise href="/guides" prefetch={false} className="mb-4 inline-flex min-h-11 flex-none items-center gap-1 text-sm font-medium text-primary-deep underline-offset-4 hover:underline lg:min-h-9">
           {t('guides.all')}
           <ArrowRight className="size-4" aria-hidden="true" />
         </LienLocalise>
