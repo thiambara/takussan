@@ -5,6 +5,7 @@ namespace Tests\Support;
 use App\Http\Resources\Accounting\MatchCandidateResource;
 use App\Http\Resources\Accounting\ReconciliationPendingPaymentResource;
 use App\Http\Resources\AgentProfileResource;
+use App\Http\Resources\Api\Admin\AdminPlaceTextResource;
 use App\Http\Resources\Api\Admin\AgencyDetailResource;
 use App\Http\Resources\Api\Admin\AgencyProvisioningResource;
 use App\Http\Resources\Api\Admin\ModerationItemResource;
@@ -37,6 +38,7 @@ use App\Models\BookingPayment;
 use App\Models\Invitation;
 use App\Models\Lease;
 use App\Models\LeasePayment;
+use App\Models\PlaceText;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
@@ -94,6 +96,7 @@ final class ResourceInventory
      * @var array<class-string, array{modeles: array<int,class-string>, raison: string}>
      */
     public const MODELES_EXPLICITES = [
+        AdminPlaceTextResource::class => ['modeles' => [PlaceText::class], 'raison' => 'TCK-3027 — un texte de lieu vu par la console (relecteur, version lue) : le préfixe `Admin` casse la convention.'],
         CreditWalletResource::class => ['modeles' => [Agency::class], 'raison' => 'TCK-633 lot F — un espace vu par son portefeuille de crédits : le nom dit la vue, pas le modèle.'],
         AgencyDetailResource::class => [
             'modeles' => [Agency::class],
