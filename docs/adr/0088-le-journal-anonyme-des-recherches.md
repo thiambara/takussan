@@ -96,8 +96,11 @@ Mesuré le 2026-11-04 sur `dev` `74506074b` :
      visiteur** : la réponse reste partageable.
    - **La déclaration** : le navigateur qui a affiché la page 1 envoie le jeton, une fois par document et par jeton,
      par un corps de formulaire (`keepalive`, sans identifiants, réponse ignorée) à un point d'entrée public, limité,
-     qui rend **204 toujours**. L'API vérifie la signature et l'âge du jeton (borné : la durée du cache de la liste plus
-     le temps d'une lecture), écarte les robots déclarés par l'agent de la déclaration, puis journalise comme avant
+     qui rend **204 toujours**. L'API vérifie la signature et l'âge du jeton (borné à **un jour**, l'horizon de l'empreinte
+     du visiteur du § 2 — *révisé à l'implémentation, TCK-3019, 2026-12-01* : la première rédaction disait « la durée du
+     cache plus le temps d'une lecture », mais le cache de données de Next sert une entrée PÉRIMÉE au premier visiteur
+     après un calme, le temps de la rafraîchir ; avec une borne de quelques minutes, une recherche rare ne compterait
+     jamais), écarte les robots déclarés par l'agent de la déclaration, puis journalise comme avant
      (empreinte du jour sur l'IP de la déclaration, § 2 ; filtres du § 3). Un jeton faux, expiré ou altéré ne compte
      rien et rend le même 204.
    - **Ce que ça ne change pas** : le contenu et la rétention du journal, ses seuils et ses cinq sorties. Rien de neuf

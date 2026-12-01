@@ -522,6 +522,9 @@ class AppServiceProvider extends ServiceProvider
         // TCK-3025 (ADR-0141 § 6) — `POST /public/web-vitals` : au plus cinq balises par page vue (LCP, INP, CLS, FCP,
         // TTFB). Hors du groupe `public-read` (90/min), qu'elles videraient ; borné par visiteur, en cache seulement.
         RateLimiter::for('public-web-vitals', fn (Request $request) => Limit::perMinute(60)->by('web-vitals:'.$this->visitorRateLimitKey($request)));
+        // TCK-3019 (ADR-0088 § 8) — `POST /public/properties/search-journal` : une déclaration par recherche affichée. Le
+        // journal compte un visiteur par IP, jour et recherche ; ce limiteur borne les appels, pas le compte.
+        RateLimiter::for('public-search-journal', fn (Request $request) => Limit::perMinute(30)->by('search-journal:'.$this->visitorRateLimitKey($request)));
         // TCK-2599 (ADR-0093) — `POST /public/geo/resolve-link` : un lien collé SANS compte déclenche
         // une requête SORTANTE. Par IP (réseau /64 en IPv6), et plus serré que la route connectée
         // (20/min par compte) ; préfixe propre, pour ne partager aucun compteur avec elle.

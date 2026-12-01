@@ -9,6 +9,7 @@ use App\Http\Controllers\Public\PublicPropertyController;
 use App\Http\Controllers\Public\PublicPropertyDocumentController;
 use App\Http\Controllers\Public\PublicPropertyTypeController;
 use App\Http\Controllers\Public\PublicReviewController;
+use App\Http\Controllers\Public\PublicSearchJournalController;
 use App\Http\Controllers\Public\PublicSponsoredImpressionController;
 use App\Http\Controllers\Public\PublicWebVitalController;
 use Illuminate\Support\Facades\Route;
@@ -287,3 +288,11 @@ Route::prefix('public')->name('public.')->middleware('throttle:public-read')->gr
 Route::post('public/web-vitals', [PublicWebVitalController::class, 'store'])
     ->middleware('throttle:public-web-vitals')
     ->name('public.web-vitals.store');
+
+// TCK-3019 (ADR-0088 § 8) — le navigateur déclare la recherche qu'il a affichée (`meta.journal` de la recherche
+// publique). HORS du groupe `public-read`, comme les Core Web Vitals : chaque recherche du navigateur compterait sinon
+// deux fois contre le budget de lecture du visiteur. Aucune route `POST public/properties/{slug}` ne l'avale. 204
+// toujours, rien n'y fuit.
+Route::post('public/properties/search-journal', PublicSearchJournalController::class)
+    ->middleware('throttle:public-search-journal')
+    ->name('public.properties.search-journal');

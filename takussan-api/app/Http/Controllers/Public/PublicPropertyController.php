@@ -472,13 +472,14 @@ class PublicPropertyController extends Controller
         $validated = $request->validated();
 
         $result = $service->search($validated);
-        // TCK-2472 (ADR-0088) — le journal anonyme des recherches : page 1 seulement, après la réponse, jamais en échec.
-        // TCK-2496 — pas un compte de biens nouveaux (`published_after`) : le front le demande pour chaque recherche
-        // récente qu'il affiche, sans que personne n'ait cherché. TCK-2517 — pas une recherche dans les biens d'une
-        // fiche (`agency`, `agent`) : son total est celui d'un portefeuille, et un zéro y passerait pour une demande
-        // sans offre du catalogue entier (le Radar, les variantes d'écriture).
-        if (empty($validated['published_after']) && empty($validated['agency']) && empty($validated['agent'])) {
-            $journal->recordPublicSearch($request, $validated, $result);
+        // TCK-2472 (ADR-0088) — le journal anonyme des recherches. TCK-3019 (ADR-0088 § 8) — plus rien n'est journalisé
+        // au service : la réponse porte le jeton de journal, que le navigateur qui l'affiche déclare
+        // (`POST public/properties/search-journal`). Le jeton ne lit rien du visiteur : la réponse reste partageable.
+        // Sa règle (page 1, hors `placements=false`, `published_after` (TCK-2496), `agency`, `agent` (TCK-2517)) est
+        // dans `SearchJournal::token()`.
+        $jeton = $journal->token($validated, $result);
+        if ($jeton !== null) {
+            $result['meta']['journal'] = $jeton;
         }
 
         return $result;

@@ -164,6 +164,70 @@ préchargement sans `media`) télécharge toujours sa photo en priorité haute, 
 Préexistant ; le corriger revient sur la décision de TCK-1088 (préchargement du téléphone borné par
 `(max-width: 767px)` et image non `eager`).
 
+### Seconde passe (2026-12-01) — le navigateur déclare la recherche
+
+**Re-mesure** : la recherche journalisait encore au service (`recordPublicSearch`, `defer`) ; le patron TCK-2569
+était tel que décrit. Différait : les règles d'exclusion `agency`/`agent`/`published_after` vivaient dans le
+contrôleur, pas dans `SearchJournal` ; une sonde du front était journalisée sans que personne ait cherché
+(`usePeriodesCourtesOffertes`, `contract_type=rent&rent_period=…&per_page=1`, sans `placements=false`) : elle ne
+déclare rien désormais, ce qui retire ce bruit du journal. Aucun autre appelant de la recherche ne perd de compte
+(facettes, nouveautés, aperçu de l'orientation, portefeuilles : `placements=false`, `published_after`, `agency`/`agent`,
+ou page ≥ 2 — déjà hors du journal).
+
+**API** — `SearchJournal::token()` (la règle entière, exclusions du contrôleur comprises ; le filtre du § 3 est
+`SearchJournal::prepare()`, partagé avec `record()` pour que `SearchJournalTest` éprouve toujours le chemin servi) rend
+`<charge base64url>.<HMAC hex>` ; la charge `{v, q, c, n, t}` porte la saisie normalisée, les critères canoniques,
+le total strict (0 si `widened`) et l'instant. HMAC par `AppKeyHmac::of()` (clé dédiée, domaine `journal-recherche|`),
+vérifié par `hash_equals` AVANT tout décodage ; `all()` écarté (il accepterait des clés héritées). Le contrôleur pose
+`meta.journal` et n'appelle plus rien au service. `recordDeclared()` : longueur ≤ 4096, signature, structure, âge,
+puis `RobotUserAgent` sur l'agent de la déclaration, puis `write()` sur l'IP de la déclaration — même `query_key`
+qu'avant (épinglé : une déclaration et un `record()` direct tombent sur une seule ligne). Route
+`POST public/properties/search-journal` → `PublicSearchJournalController`, 204 toujours, **hors** du groupe
+`public-read` (comme les Web Vitals : chaque recherche du navigateur compterait sinon deux fois contre le budget de
+lecture du visiteur), limiteur `public-search-journal` 30/min par visiteur (préfixe propre). Rangée publique dans
+`PlatformAnyRouteExempt`, `AucunGuardTokenTest`, `IpRateLimitKeyTest`. Rien dans `ValeursEnListe…` (pas de
+paramètre d'URL, route POST).
+
+- **Instant arrondi à la minute** : à la seconde, le corps changerait à chaque appel et l'`ETag` de la route
+  (TCK-341) aussi ; deux visiteurs de la même minute reçoivent le même corps, jeton compris (épinglé).
+- **Âge borné à 24 h, et non « durée du cache + temps d'une lecture »** (écart à la lettre d'ADR-0088 § 8) : le cache
+  de données de Next est *stale-while-revalidate* — au premier visiteur après une période calme, il sert l'entrée
+  périmée et la rafraîchit en arrière-plan (lu dans `node_modules/next/dist/server/lib/patch-fetch.js`, branche
+  `entry.isStale` : `pendingRevalidates` lancé, `cachedFetchData = entry.value.data` rendu). Une recherche rare recevrait un jeton aussi vieux que la visite précédente
+  et, sous une borne de quelques minutes, ne compterait **jamais** (exactement la longue traîne que lisent le Radar et
+  la demande sans résultat). 24 h = l'horizon de l'empreinte du visiteur (§ 2) : un rejeu depuis la même IP le même
+  jour ne fait pas un visiteur de plus, et un tiers aux nombreuses IP n'a pas besoin d'un vieux jeton (la recherche
+  est publique). **Reste** : une recherche demandée moins d'une fois par jour, servie périmée, perd la déclaration
+  de sa première visite après le calme. Un jeton futur (> 60 s) est refusé.
+
+**Front** — `components/search/journal-de-recherche.ts` (`declarerRecherche`, `useDeclarationDeRecherche`) : un
+`Set` au niveau du module (une fois par document et par jeton), `URLSearchParams` (`jeton=…`), `keepalive`,
+`credentials: 'omit'`, réponse ignorée. `PropertiesDiscoveryPage` déclare `meta.journal` de la réponse affichée
+(graine ou appel client ; rien en erreur). `SearchResult.meta.journal?` typé. `rechercheJournalisee()` et sa table
+miroir sont retirées : `rechercheMiseEnCommun()` ne garde que la saisie libre et la géométrie hors du cache.
+`privacy.ts` inchangé (AC5) : la déclaration collecte ce que la recherche collectait (IP et agent, au journal comme
+avant), rien de neuf.
+
+**Critères de la seconde passe** :
+
+- AC1 (révisé) — **non coché : non mesuré au serveur.** Next n'a pas été lancé (règle du lot). Ce qui est prouvé :
+  `city=Dakar` passe en `partage` avec `revalidate: 60` (test de cache), et la liste déclare le jeton de la graine
+  sans rappeler la recherche (test du composant). Le compteur côté API et la déclaration dans un vrai navigateur
+  restent à relever par la session.
+- AC4 — prouvé de bout en bout API (`SearchJournalPublicSearchTest`, 12 cas) : recherche → `meta.journal` →
+  déclaration → la même ligne qu'avant ; un robot déclaré ne compte rien. Sous la réserve « stale » ci-dessus.
+- AC5 — tenu, `privacy.ts` non touché.
+
+**Tests** : API `SearchJournalPublicSearchTest` réécrit (jeton faux/altéré/autre clé/tronqué/expiré/futur → 204 et
+rien ; robot ; même IP = un visiteur ; servie ne journalise plus ; deux visiteurs = même corps ; même ligne
+qu'avant) ; `PublicPropertyPublishedAfterTest` et `RecherchePubliqueParProfilTest` adaptés (absence de jeton,
+puis déclaration). Front `journal-de-recherche.test.tsx` (neuf, harnais `rendre`/`doublerLApi`), test de cache et
+`api.ip-du-visiteur` / `api.agent-du-visiteur` adaptés (la liste à critères passe du côté partagé, la saisie libre
+reste rendue pour le visiteur). **Ablations** : signature non vérifiée → 1 rouge (jeton faux) ; exclusion des robots
+retirée → 1 rouge (robot) ; déclaration retirée de la liste → 2 rouges ; déduplication par jeton retirée → 1 rouge.
+filtre de non-fuite du § 3 retiré de `prepare()` →
+1 rouge (saisie avec un numéro : aucun jeton). Restaurées par `cp`, md5 comparé.
+
 ## Reste sur dev
 
 **La première passe est fusionnée** (PR #1729) : l'accueil et la liste non journalisée lisent un cache partagé, et la
