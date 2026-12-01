@@ -7,7 +7,7 @@ family: technique
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 depends_on: []
 blocks: []
 spec_refs:
@@ -103,3 +103,8 @@ cookie » de la politique (1).
 **Non fait ici** : runbook de `docs/infra/hebergement.md` (proposé à la session) ; avancée de `VERSION_DOCUMENTS`
 (décision du porteur : elle redemande le consentement) ; relevé navigateur sur une vraie page (`next dev` non lancé,
 pour ne pas charger la machine du lot).
+
+## Reste sur dev
+
+La montée de version des documents au 2026-11-28 (dernière case du delta, décision Q18 du porteur) n'est pas dans cette
+branche : elle est livrée par `feat/seo-reference-lot-3` (PR #1732), qui passe le ticket à `done` à sa fusion.

@@ -1,13 +1,13 @@
 ---
 id: TCK-3025
 title: "Core Web Vitals des vrais visiteurs, agrégés par gabarit et lus dans la console"
-status: doing
+status: done
 phase: P2
 family: full
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 depends_on: []
 blocks: []
 spec_refs:
@@ -44,16 +44,16 @@ améliorer, mauvais) au téléphone et au bureau. Pas de graphique au premier lo
 
 ## Delta à produire
 
-- [ ] API : migration, modèle, deux contrôleurs, FormRequest, purge planifiée ; tests `PublicWebVitalTest` (validation,
+- [x] API : migration, modèle, deux contrôleurs, FormRequest, purge planifiée ; tests `PublicWebVitalTest` (validation,
       rien d'identifiant stocké, limite), `AdminWebVitalTest` (p75, capacité).
-- [ ] Front : rapport des métriques (`web-vitals`) depuis le site public ; page de la console.
-- [ ] `docs/models-spec.md` : rien à ajouter (déjà spécifié) ; vérifier l'écart par `/sync-specs`.
+- [x] Front : rapport des métriques (`web-vitals`) depuis le site public ; page de la console.
+- [x] `docs/models-spec.md` : rien à ajouter (déjà spécifié) ; vérifier l'écart par `/sync-specs`.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Un envoi avec une métrique ou un gabarit hors liste est refusé en 422.
-- [ ] AC2 — La table ne contient ni IP, ni agent, ni URL après un envoi (prouvé par test sur les colonnes).
-- [ ] AC3 — L'agrégat rend le 75ᵉ centile exact d'un jeu connu.
+- [x] AC1 — Un envoi avec une métrique ou un gabarit hors liste est refusé en 422.
+- [x] AC2 — La table ne contient ni IP, ni agent, ni URL après un envoi (prouvé par test sur les colonnes).
+- [x] AC3 — L'agrégat rend le 75ᵉ centile exact d'un jeu connu.
 
 ## Hors périmètre
 
@@ -81,3 +81,5 @@ Re-mesuré le 2026-11-28 avant d'implémenter ; ce qui différait du ticket :
   la page d'arrivée ; `/agencies` et `/agents` (annuaires) comptent en `other`, leurs fiches en `agency`/`agent`.
 - **Appareil** : téléphone sous 1024 px (`lg`, le seuil de la `Navbar` publique), bureau au-delà.
 - Console : `/super-admin/web-vitals`, entrée « Vitesse du site » du groupe « Vue d'ensemble », même geste.
+
+**Clôture (2026-12-01, vérifiée AC par AC avant la fusion de la PR #1731)** — AC1 `PublicWebVitalTest::test_un_champ_hors_liste_est_refuse_en_422` ; AC2 `…::test_ni_ip_ni_agent_ni_url_ne_sont_stockes_apres_un_envoi` et `…::test_la_table_ne_porte_aucune_colonne_d_identifiant` ; AC3 le 75ᵉ centile du jeu connu (ablation `percentile_disc` → 300 au lieu de 325, notes).

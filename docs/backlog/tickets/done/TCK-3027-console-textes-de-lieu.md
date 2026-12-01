@@ -1,13 +1,13 @@
 ---
 id: TCK-3027
 title: "Console super-admin : rédiger par l'IA, relire, signer et publier les textes de lieu"
-status: doing
+status: done
 phase: P1
 family: full
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 depends_on: [TCK-3026]
 blocks: []
 spec_refs:
@@ -49,15 +49,15 @@ aperçu, un bouton « Rédiger un brouillon », un état clair (brouillon / publ
 
 ## Delta à produire
 
-- [ ] API : contrôleur, FormRequests, routes admin, appel au socle IA ; tests `AdminPlaceTextTest` (capacité, brouillon
+- [x] API : contrôleur, FormRequests, routes admin, appel au socle IA ; tests `AdminPlaceTextTest` (capacité, brouillon
       jamais publié, publication signée, dépublication, journal).
-- [ ] Front : section de la console.
+- [x] Front : section de la console.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Un brouillon généré n'est pas servi par `GET /api/public/places/…`.
-- [ ] AC2 — Après « Publier », le texte est servi et porte le relecteur et la date.
-- [ ] AC3 — Un compte sans la capacité reçoit 403 sur chaque route.
+- [x] AC1 — Un brouillon généré n'est pas servi par `GET /api/public/places/…`.
+- [x] AC2 — Après « Publier », le texte est servi et porte le relecteur et la date.
+- [x] AC3 — Un compte sans la capacité reçoit 403 sur chaque route.
 
 ## Hors périmètre
 
@@ -111,3 +111,5 @@ non enregistrés), `lib/places/markdown-restreint.ts` (réutilisable par la page
 la route du brouillon → 3 rouges ; retirer `publie()` de `PlaceText::serviPour` → 5 rouges (AC1) ; retirer le refus
 `place_text.changed` → 1 rouge ; retirer `super-admin` des routes → 3 rouges (AC3) ; côté front, rendre « Publier »
 actif sur une saisie non enregistrée → 1 rouge, démonter la section de `PhotosDeQuartiers` → 1 rouge. Restaurations par `cp`, md5 comparés.
+
+**Clôture (2026-12-01, vérifiée AC par AC avant la fusion de la PR #1731)** — AC1 `AdminPlaceTextTest::test_ac1_*` (5 tests) ; AC2 `…::test_ac2_publier_signe_au_nom_de_l_appelant_et_le_texte_est_servi`, et rendu de la signature vu au navigateur le 2026-12-01 sur `/fr/places/dakar/mermoz` ; AC3 ablation « `super-admin` retiré des routes » → 3 rouges (notes).
