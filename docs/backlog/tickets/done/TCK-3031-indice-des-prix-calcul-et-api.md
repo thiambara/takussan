@@ -1,13 +1,13 @@
 ---
 id: TCK-3031
 title: "Indice Takussan des prix demandés : instantané mensuel, API publique et CSV sous CC BY"
-status: doing
+status: done
 phase: P1
 family: back
 estimate: L
 wave: 100
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 depends_on: [TCK-3021, TCK-3026]
 blocks: [TCK-3032]
 spec_refs:
@@ -46,17 +46,17 @@ de vraies annonces, avec une méthode qu'il peut lire et une licence qui lui per
 
 ## Delta à produire
 
-- [ ] Migration, modèle, factory, service, commande planifiée, contrôleur, routes.
-- [ ] Tests `IndiceDesPrixTest` : médiane et quartiles d'un jeu connu ; exclusion IQR ; annuel ÷ 12 ; courte durée
+- [x] Migration, modèle, factory, service, commande planifiée, contrôleur, routes.
+- [x] Tests `IndiceDesPrixTest` : médiane et quartiles d'un jeu connu ; exclusion IQR ; annuel ÷ 12 ; courte durée
       exclue ; devise ≠ XOF exclue ; seuil 10 ; idempotence ; `PublicMarketIndexTest` : aucune case non publiée ;
       CSV avec licence.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Sur un jeu de 12 loyers connus d'appartements 2 chambres à Mermoz, l'instantané rend la médiane, Q1 et Q3
+- [x] AC1 — Sur un jeu de 12 loyers connus d'appartements 2 chambres à Mermoz, l'instantané rend la médiane, Q1 et Q3
       attendus, une valeur aberrante exclue.
-- [ ] AC2 — Avec 9 annonces, la case est écrite non publiée et absente de l'API et du CSV.
-- [ ] AC3 — Relancer la commande pour un mois déjà figé ne modifie aucune ligne.
+- [x] AC2 — Avec 9 annonces, la case est écrite non publiée et absente de l'API et du CSV.
+- [x] AC3 — Relancer la commande pour un mois déjà figé ne modifie aucune ligne.
 
 ## Hors périmètre
 
@@ -129,3 +129,5 @@ recalculés sur les retenues ; `sample_size` = retenues.
 - `figer()` sans la garde du mois figé → AC3 rouge (lignes différentes) ; restauré, md5 identique.
 - `scopeServie()` sans `status = approved`, puis sans `merged_into_id IS NULL` → le test du quartier sans page rouge
   chaque fois ; restauré, md5 identique.
+
+**Clôture (2026-12-01, vérifiée AC par AC avant la fusion de la PR #1731)** — AC1 `IndiceDesPrixTest::test_ac1_mediane_et_quartiles_d_un_jeu_connu_une_valeur_aberrante_exclue` ; AC2 `…::test_le_seuil_de_dix_annonces_retenues_apres_exclusion` et l'ablation de `scopeServie()` (notes) ; AC3 `…::test_ac3_relancer_un_mois_fige_ne_modifie_aucune_ligne`.

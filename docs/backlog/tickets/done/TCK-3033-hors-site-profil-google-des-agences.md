@@ -1,13 +1,13 @@
 ---
 id: TCK-3033
 title: "Hors-site : profil Google Business d'une agence en sameAs, et les actions de déploiement"
-status: doing
+status: done
 phase: P2
 family: full
 estimate: S
 wave: 100
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 depends_on: []
 blocks: []
 spec_refs:
@@ -37,17 +37,17 @@ Que la fiche publique d'une agence soit reliée à son profil Google, et que Tak
 
 ## Delta à produire
 
-- [ ] Migration, règle, ressource ; tests `AgencyGoogleBusinessUrlTest`.
-- [ ] Champ de la console, `sameAs` de la fiche ; test.
-- [ ] Actions de déploiement (ADR-0127) : profil Google Business de Takussan en zone de service (Dakar et Petite-Côte,
+- [x] Migration, règle, ressource ; tests `AgencyGoogleBusinessUrlTest`.
+- [x] Champ de la console, `sameAs` de la fiche ; test.
+- [x] Actions de déploiement (ADR-0127) : profil Google Business de Takussan en zone de service (Dakar et Petite-Côte,
       sans adresse) ; relation presse à la première publication de l'indice ; inscription aux annuaires locaux
       pertinents.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Une agence avec une URL `https://g.page/…` l'expose en `sameAs` de sa fiche ; une URL `https://exemple.com`
+- [x] AC1 — Une agence avec une URL `https://g.page/…` l'expose en `sameAs` de sa fiche ; une URL `https://exemple.com`
       est refusée.
-- [ ] AC2 — Les trois actions de déploiement existent et `check-actions-de-deploiement.mjs` est vert.
+- [x] AC2 — Les trois actions de déploiement existent et `check-actions-de-deploiement.mjs` est vert.
 
 ## Hors périmètre
 
@@ -86,3 +86,5 @@ Livré le 2026-11-28 (lot 2 du référencement).
 **Ablations** (restaurées par `cp`, md5 comparé) : la règle retirée de `AgencyUpdateRequest` → 8 rouges sur 13 cas
 refusés (les 5 autres tiennent par `url:https`/`max`) ; le rejugement retiré du contrôleur public → 1 rouge ; le
 prédicat retiré de `jsonLdAgence` → 13 rouges ; le prédicat retiré du schéma zod → 1 rouge.
+
+**Clôture (2026-12-01, vérifiée AC par AC avant la fusion de la PR #1731)** — AC1 `AgencyGoogleBusinessUrlTest::test_ac1_*` (2 tests) ; AC2 les trois fichiers de `docs/deploiement/actions/` du ticket, `check-actions-de-deploiement.mjs` vert dans `repo-ci` de la PR #1731.
