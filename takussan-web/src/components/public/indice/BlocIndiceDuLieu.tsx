@@ -95,7 +95,7 @@ export function BlocIndiceDuLieu({ resultat, t, ti, nom, locale, contrat, type }
                 {libelleDeColonne({ type: c.type_group, chambres: c.bedrooms }, ti)}
                 {seulementLoyer || seulementVente ? null : <span className="text-muted-foreground"> · {ti(`contracts.${c.contract}`)}</span>}
               </span>
-              <span className="font-display text-lg font-semibold tabular-nums text-foreground">{montant(c.median, locale)}</span>
+              <span className="whitespace-nowrap font-display text-lg font-semibold tabular-nums text-foreground">{montant(c.median, locale)}</span>
             </div>
             <p className="mt-0.5 text-right text-xs tabular-nums text-muted-foreground">
               {fourchette(c, locale)} · {ti('table.listings', { count: c.sample_size })}

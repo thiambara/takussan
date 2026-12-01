@@ -61,7 +61,7 @@ function Cellule({ c, t, locale, ville }: { readonly c: CaseDeLIndice | undefine
   }
   return (
     <span className="block" data-case={idDeCase(c)}>
-      <span className={cn('block font-display font-semibold tabular-nums text-foreground', ville ? 'text-base' : 'text-lg')}>{montant(c.median, locale)}</span>
+      <span className={cn('block whitespace-nowrap font-display font-semibold tabular-nums text-foreground', ville ? 'text-base' : 'text-lg')}>{montant(c.median, locale)}</span>
       <span className="block text-xs tabular-nums text-muted-foreground">
         {fourchette(c, locale)} · {t('table.listings', { count: c.sample_size })}
       </span>
@@ -72,10 +72,11 @@ function Cellule({ c, t, locale, ville }: { readonly c: CaseDeLIndice | undefine
 function Legende({ t, seuil }: { readonly t: TraducteurDeLIndice; readonly seuil: number }) {
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      {/* Les trois lignes d'une case, dans l'ordre ; l'écart sépare, sans « · » qui resterait orphelin au retour à la ligne. */}
       <span>{t('legend.median')}</span>
-      <span>· {t('legend.range')}</span>
-      <span>· {t('legend.count')}</span>
-      <span>· {t('legend.empty', { threshold: seuil })}</span>
+      <span>{t('legend.range')}</span>
+      <span>{t('legend.count')}</span>
+      <span>{t('legend.empty', { threshold: seuil })}</span>
     </p>
   );
 }
@@ -157,7 +158,7 @@ function TableauDeLaVille({
                     <div key={col.cle} className="flex items-baseline justify-between gap-3 py-2">
                       <dt className="text-sm text-encre-douce">{libelleDeColonne(col, t)}</dt>
                       <dd className="text-right" data-case={idDeCase(c)}>
-                        <span className="block font-display text-base font-semibold tabular-nums text-foreground">{montant(c.median, locale)}</span>
+                        <span className="block whitespace-nowrap font-display text-base font-semibold tabular-nums text-foreground">{montant(c.median, locale)}</span>
                         <span className="block text-xs tabular-nums text-muted-foreground">
                           {fourchette(c, locale)} · {t('table.listings', { count: c.sample_size })}
                         </span>

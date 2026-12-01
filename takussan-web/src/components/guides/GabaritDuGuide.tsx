@@ -1,3 +1,4 @@
+import { titreTypographie } from '@/lib/guides/typographie';
 import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ArrowRight, BadgeCheck, BookOpen, ChevronDown, List, MapPin } from 'lucide-react';
@@ -78,7 +79,7 @@ export async function GabaritDuGuide({ guide, autres }: GabaritDuGuideProps) {
                 {t('share.kicker')} · {t(`themes.${guide.theme}`)}
               </p>
               <h1 className="mt-2 font-display text-3xl font-bold leading-tight tracking-tight text-foreground text-balance sm:text-4xl">
-                {guide.title}
+                {titreTypographie(guide.title, langue)}
               </h1>
               <p className="mt-4 text-lg leading-relaxed text-encre-douce text-pretty">{guide.description}</p>
 

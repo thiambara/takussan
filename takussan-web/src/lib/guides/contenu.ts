@@ -35,8 +35,17 @@ import { LANGUES_DES_GUIDES, type LangueDeGuide } from './langues';
  * du balisage et ces composants.
  */
 
-/** Le dossier des guides, à la racine de `takussan-web/` (hors de `src/`). */
-export const RACINE_DES_GUIDES = join(process.cwd(), 'content', 'guides');
+/**
+ * Le dossier des guides, à la racine de `takussan-web/` (hors de `src/`).
+ *
+ * ⚠ `process.cwd()` porte `turbopackIgnore` (posé sur l'appel de `fs`, le commentaire est ignoré) : sans lui,
+ * la lecture des guides faisait tracer tout le projet (relevé du 2026-12-01 : 3 100 fichiers dans la trace de
+ * `/guides` contre 477 avec, `src/` entier, les maquettes locales et les scripts copiés dans l'image
+ * `standalone`, 199 Mo contre 139). Les MDX y entrent par
+ * `outputFileTracingIncludes` de `next.config.ts`, la seule déclaration : la retirer, c'est un build vert
+ * et des pages de guides en 500 dans l'image.
+ */
+export const RACINE_DES_GUIDES = join(/* turbopackIgnore: true */ process.cwd(), 'content', 'guides');
 
 /** Les SEULS composants qu'un guide peut employer — rendus par `src/components/guides/`. */
 export const COMPOSANTS_AUTORISES = ['Essentiel', 'AVerifier'] as const;

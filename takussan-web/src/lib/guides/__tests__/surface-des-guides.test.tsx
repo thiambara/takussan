@@ -1,3 +1,4 @@
+import { titreTypographie } from '@/lib/guides/typographie';
 import { NextRequest } from 'next/server';
 import { prerender } from 'react-dom/static';
 import { describe, expect, it, vi } from 'vitest';
@@ -126,7 +127,9 @@ describe('AC1 — le guide rendu serveur, signé et daté, et son JSON-LD', () =
     const html = await new Response(prelude).text();
     const doc = new DOMParser().parseFromString(html, 'text/html');
 
-    expect(doc.querySelector('h1')?.textContent).toBe(guide.title);
+    // Le titre rendu porte la typographie française (insécable avant « : »), pas la source brute.
+    expect(doc.querySelector('h1')?.textContent).toBe(titreTypographie(guide.title, 'fr'));
+    expect(doc.querySelector('h1')?.textContent).toContain('\u00a0:');
     const texte = doc.body.textContent ?? '';
     expect(texte).toContain(`Relu par ${guide.reviewedBy}`);
     expect(texte).toContain(`Rédigé par ${guide.author}`);

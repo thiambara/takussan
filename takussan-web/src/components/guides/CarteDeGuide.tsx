@@ -1,3 +1,4 @@
+import { titreTypographie } from '@/lib/guides/typographie';
 import NextLink from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { PenLine } from 'lucide-react';
@@ -24,7 +25,7 @@ export async function CarteDeGuide({ guide, className }: { readonly guide: Guide
       )}
     >
       <span className="text-xs font-semibold uppercase tracking-widest text-primary-deep">{t(`themes.${guide.theme}`)}</span>
-      <span className="mt-1.5 font-display text-base font-semibold leading-snug text-foreground">{guide.title}</span>
+      <span className="mt-1.5 font-display text-base font-semibold leading-snug text-foreground">{titreTypographie(guide.title, guide.langue)}</span>
       <span className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{guide.description}</span>
       <span className="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground">
         <PenLine className="size-3.5" aria-hidden="true" />
