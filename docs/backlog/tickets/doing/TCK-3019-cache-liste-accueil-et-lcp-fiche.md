@@ -85,7 +85,7 @@ TCK-2569 (`PublicSponsoredImpressionController`, `components/boost/impressions-a
 
 ### Critères de la seconde passe
 
-- [ ] AC1 (révisé) — Deux rendus successifs de `/fr/properties?city=Dakar` dans la durée du cache ne font qu'un appel à
+- [x] AC1 (révisé) — Deux rendus successifs de `/fr/properties?city=Dakar` dans la durée du cache ne font qu'un appel à
       l'API, **mesuré au serveur** (compteur ou journal de requêtes de l'API locale), et chaque rendu affiché dans un
       navigateur produit une déclaration au journal.
 - [ ] AC4 — Après la livraison, le journal compte une recherche visible dans la console exactement comme avant pour un
@@ -237,3 +237,14 @@ le serveur du front. Le porteur a tranché le 2026-11-29 (Q12 (a)) : le navigate
 un jeton signé, et l'API ne journalisera plus au service ([ADR-0088](../../../adr/0088-le-journal-anonyme-des-recherches.md)
 § 8, amendement porté par la branche du lot 2 du référencement). C'est la seconde passe de ce ticket, qui reste `doing`
 jusqu'à elle.
+
+**Campagne navigateur (2026-12-01, session ; `./dev.sh`, front 3001, API 8002, compte des lignes de `php artisan serve`)** —
+AC1 mesuré au serveur : `/fr/properties?city=Dakar` redirige désormais (301, TCK-3028) vers `/fr/places/dakar` ;
+deux rendus de `/fr/places/dakar`, puis deux de `/fr/properties?city=Dakar&type=apartment` (qui reste servie) →
+**un appel** à `/api/public/properties/search` chacun ; un troisième rendu aux en-têtes différents (cookie, langue,
+agent) → toujours un. Dans Chrome : chaque chargement déclare (`search-journal`), le journal passe à `n=1 v=1` puis
+`n=2 v=1` au rechargement ; un chargement sous agent Googlebot déclare et **ne compte pas**. Sous `next dev`, le
+navigateur redemande la recherche (double effet de StrictMode : le premier passage consomme la graine) ; sous l'image
+`standalone` (`next build`), **aucun** appel de recherche du navigateur, seule la déclaration part. La réponse au
+navigateur est refusée par CORS en local (front sur 3001, `FRONTEND_URL` sur 3000) ; la requête simple part quand
+même et compte.
