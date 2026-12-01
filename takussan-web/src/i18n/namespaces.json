@@ -236,6 +236,9 @@
       "publicProfile",
       "publicProfileIndex"
     ],
+    "[locale]/(public)/guides": [
+      "guides"
+    ],
     "(dashboard)/app/(accueil)": [
       "accueil",
       "compteRendu",
@@ -420,6 +423,7 @@
     "(dashboard)/app/payments": 33,
     "(dashboard)/app/settings": 36,
     "[locale]/(public)/agents": 20,
+    "[locale]/(public)/guides": 19,
     "(dashboard)/app/(accueil)": 39,
     "(dashboard)/app/customers": 47,
     "(dashboard)/app/documents": 27,

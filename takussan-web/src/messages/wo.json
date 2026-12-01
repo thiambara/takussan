@@ -24820,5 +24820,154 @@
       "silence": "Rien n’a été entendu. Réessayez.",
       "autre": "La dictée s’est interrompue. Votre texte est conservé."
     }
+  },
+  "guides": {
+    "meta": {
+      "indexTitle": "Guides : louer, acheter et vérifier au Sénégal",
+      "indexDescription": "Des réponses fiables aux questions qu’on se pose avant de signer un bail ou d’acheter au Sénégal, rédigées d’après la loi sénégalaise, relues et signées."
+    },
+    "breadcrumb": {
+      "home": "Accueil",
+      "guides": "Guides",
+      "label": "Fil d’Ariane"
+    },
+    "index": {
+      "title": "Guides",
+      "lead": "Louer, acheter, vérifier : des réponses fiables aux questions qu’on se pose avant de signer. Chaque guide est rédigé d’après la loi sénégalaise, puis relu et signé par une personne nommée.",
+      "featured": "À la une",
+      "all": "Tous",
+      "themes": "Thèmes",
+      "languages": "Les guides sont rédigés en français et en anglais.",
+      "empty": "Aucun guide n’est encore publié."
+    },
+    "themes": {
+      "louer": "Louer",
+      "acheter": "Acheter",
+      "confiance": "Confiance",
+      "gerer": "Gérer son bien"
+    },
+    "signature": {
+      "writtenBy": "Rédigé par {nom}",
+      "reviewedBy": "Relu par {nom}",
+      "reviewedMark": "Relecture signée",
+      "updated": "Mis à jour le {date}",
+      "minutes": "{count} min de lecture",
+      "card": "Relu · {date} · {count} min"
+    },
+    "toc": {
+      "title": "Sommaire",
+      "summary": "Sommaire · {count, plural, one {# partie} other {# parties}}"
+    },
+    "boxes": {
+      "essential": "L’essentiel",
+      "check": "À vérifier"
+    },
+    "next": {
+      "places": "Où chercher",
+      "placesLead": "Les pages des lieux dont parle ce guide",
+      "listings": "Toutes les annonces",
+      "others": "À lire aussi"
+    },
+    "share": {
+      "kicker": "Guide"
+    }
+  },
+  "places": {
+    "breadcrumbHome": "Accueil",
+    "breadcrumbAria": "Fil d’Ariane",
+    "kicker": {
+      "city": "Ville · région de {region}",
+      "neighbourhood": "Quartier de {city}"
+    },
+    "photoAlt": "Vue de {place}",
+    "guideOf": "Lire le guide de {place}",
+    "allNeighbourhoods": "Tous les quartiers de {city}",
+    "metaDescription": "{count, plural, =0 {Le guide de {place}} one {# annonce en ligne à {place}} other {# annonces en ligne à {place}}} : prix, quartiers et agences actives.",
+    "heading": {
+      "none": "Immobilier à {place}",
+      "rent": {
+        "all": "Locations à {place}",
+        "apartment": "Appartements à louer à {place}",
+        "room": "Chambres à louer à {place}",
+        "house": "Maisons et villas à louer à {place}",
+        "land": "Terrains à louer à {place}",
+        "commercial": "Locaux commerciaux à louer à {place}"
+      },
+      "sale": {
+        "all": "Biens à vendre à {place}",
+        "apartment": "Appartements à vendre à {place}",
+        "room": "Chambres à vendre à {place}",
+        "house": "Maisons et villas à vendre à {place}",
+        "land": "Terrains à vendre à {place}",
+        "commercial": "Locaux commerciaux à vendre à {place}"
+      },
+      "shortStay": {
+        "all": "Séjours courts à {place}",
+        "apartment": "Appartements en séjour court à {place}",
+        "room": "Chambres en séjour court à {place}",
+        "house": "Maisons et villas en séjour court à {place}",
+        "land": "Terrains en séjour court à {place}",
+        "commercial": "Locaux commerciaux en séjour court à {place}"
+      }
+    },
+    "contracts": {
+      "rent": "À louer",
+      "sale": "À vendre",
+      "shortStay": "Séjours courts"
+    },
+    "types": {
+      "apartment": "Appartements",
+      "room": "Chambres",
+      "house": "Maisons et villas",
+      "land": "Terrains",
+      "commercial": "Locaux commerciaux"
+    },
+    "counts": {
+      "title": "{count, plural, one {# annonce à {place}} other {# annonces à {place}}}"
+    },
+    "text": {
+      "label": "Le guide du lieu",
+      "readMore": "Lire la suite",
+      "readLess": "Replier le texte",
+      "reviewedBy": "Relu et signé par",
+      "writtenBy": "Rédigé par {author}",
+      "updatedOn": "mis à jour le {date}"
+    },
+    "index": {
+      "kicker": "Indice Takussan des prix",
+      "title": "Les loyers à {place}",
+      "pending": "Indice publié à partir de 10 annonces par case.",
+      "pendingBody": "Pas encore assez d’annonces ici pour publier un loyer médian fiable."
+    },
+    "listings": {
+      "title": "Les annonces à {place}",
+      "count": "{count, plural, one {# annonce en ligne} other {# annonces en ligne}}",
+      "refine": "Affiner la recherche",
+      "unavailable": "Les annonces sont momentanément indisponibles. Réessayez dans un instant.",
+      "empty": "Aucune annonce à {place} pour le moment",
+      "emptyBody": "Les annonces publiées ici apparaîtront sur cette page.",
+      "emptyAction": "Voir les annonces de {place}"
+    },
+    "pagination": {
+      "label": "Pages d’annonces",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "status": "Page {page} sur {total}"
+    },
+    "neighbourhoods": {
+      "title": "Les quartiers de {city}",
+      "subtitle": "{count, plural, one {# quartier avec une page} other {# quartiers avec une page}} · classés par nombre d’annonces",
+      "tileCount": "{count, plural, =0 {Pas d’annonce} one {# annonce} other {# annonces}}",
+      "others": "Et aussi :"
+    },
+    "agencies": {
+      "title": "Les agences actives à {place}",
+      "count": "{count, plural, one {# annonce} other {# annonces}} à {place}",
+      "verified": "Agence vérifiée"
+    },
+    "unavailable": {
+      "title": "Ce lieu est momentanément indisponible",
+      "body": "Nous n’avons pas pu charger cette page. Réessayez dans un instant."
+    }
   }
 }

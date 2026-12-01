@@ -16,7 +16,7 @@ type Props = { readonly params: Promise<{ locale: string }> };
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  if (!estLangueDeGuide(locale)) return {};
+  if (!estLangueDeGuide(locale)) notFound();
   const t = await getTranslations({ locale, namespace: 'guides.meta' });
   return {
     title: t('indexTitle'),

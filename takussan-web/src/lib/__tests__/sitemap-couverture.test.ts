@@ -387,7 +387,12 @@ describe('l’arborescence publique est bien celle qu’on croit', () => {
     // POC du playground.
     // 23 → 24 : TCK-2983 ajoute `/fil/a/[token]`, `jamais` — le lien d'action du pont, lien porteur
     // (tranchée `exclue` dans ROUTES_DYNAMIQUES_PUBLIQUES).
-    expect(ROUTES.length).toBe(24);
+    // 24 → 26 : TCK-3029 ajoute `/guides` (statique) et `/guides/[slug]`, toutes deux indexables
+    // (en `fr` et `en` seulement : `PageIndexable.langues`).
+    // 26 → 30 : TCK-3028 ajoute les pages de lieu, une route par profondeur (`/places/[city]`,
+    // `…/[s1]`, `…/[s1]/[s2]`, `…/[s1]/[s2]/[s3]`), toutes `conditionnel` : indexables nues, `noindex`
+    // sous le seuil d'indexation de l'API (spread conditionnel).
+    expect(ROUTES.length).toBe(30);
     for (const route of ROUTES) {
       expect(route.indexabilite, `${route.chemin} (${route.fichier})`).not.toBe('inconnu');
     }
@@ -490,7 +495,7 @@ describe('TCK-431 · AC4 — /playground n’est plus servi indexable', () => {
 describe('TCK-431 — le point d’extension des routes dynamiques (TCK-436)', () => {
   const dynamiques = ROUTES.filter((r) => r.dynamique);
 
-  it('trouve les sept routes dynamiques publiques', () => {
+  it('trouve les douze routes dynamiques publiques', () => {
     // 4 → 5 : TCK-602 ajoute `/pay/[token]`, le lien porteur de paiement, exclu du sitemap.
     // 5 → 6 : TCK-2390 ajoute `/claim/[token]`, le lien signé de réclamation du Radar, exclu de même.
     // 6 → 7 : TCK-2983 ajoute `/fil/a/[token]`, le lien d'action du pont, exclu de même.
@@ -499,10 +504,25 @@ describe('TCK-431 — le point d’extension des routes dynamiques (TCK-436)', (
       '/agents/[slug]',
       '/claim/[token]',
       '/fil/a/[token]',
+      '/guides/[slug]',
       '/pay/[token]',
+      // TCK-3028 — les pages de lieu, alimentées par la source `quartiers-et-villes` (`GET /api/public/places`).
+      '/places/[city]',
+      '/places/[city]/[s1]',
+      '/places/[city]/[s1]/[s2]',
+      '/places/[city]/[s1]/[s2]/[s3]',
       '/properties/[slug]',
       '/share/[token]',
     ]);
+  });
+
+  it('TCK-3028 · AC4 — les quatre routes de lieu sont lues (indexables nues, `noindex` sous condition) et alimentées', () => {
+    const lieux = dynamiques.filter((r) => r.chemin.startsWith('/places/'));
+    expect(lieux).toHaveLength(4);
+    for (const route of lieux) {
+      expect(route.indexabilite, route.fichier).toBe('conditionnel');
+      expect(ROUTES_DYNAMIQUES_PUBLIQUES[route.chemin]?.source, route.chemin).toBe('quartiers-et-villes');
+    }
   });
 
   it('chacune est TRANCHÉE dans ROUTES_DYNAMIQUES_PUBLIQUES', () => {

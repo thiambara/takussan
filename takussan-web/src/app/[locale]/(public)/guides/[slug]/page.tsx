@@ -25,9 +25,9 @@ export async function generateStaticParams(): Promise<{ locale: string; slug: st
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
-  if (!estLangueDeGuide(locale)) return {};
+  if (!estLangueDeGuide(locale)) notFound();
   const guide = await guideDe(slug, locale);
-  if (!guide) return {};
+  if (!guide) notFound();
   return {
     title: guide.title,
     description: guide.description,

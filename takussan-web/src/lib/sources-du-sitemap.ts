@@ -1,14 +1,9 @@
 import type { MetadataRoute } from 'next';
 
-import { cheminCanoniqueDeLaListe, domainesStatiques } from '@/lib/canonique';
-import { contractTypeValues } from '@/lib/enums/property';
-import {
-  quartiersDeLaVille,
-  replie,
-  SEUIL_QUARTIER_INDEXABLE,
-  SEUIL_VILLE_INDEXABLE,
-  villesAvecComptes,
-} from '@/lib/queries/facettes';
+import { cheminDuLieu } from '@/lib/places/lieux';
+import { listerLieuxDuSitemap } from '@/lib/queries/places';
+import { chargerLesGuides } from '@/lib/guides/contenu';
+import { LANGUES_DES_GUIDES } from '@/lib/guides/langues';
 import { listerBiensDuSitemap, listerProfilsDuSitemap } from '@/lib/queries/sitemap-catalogue';
 import { RESSOURCES_DE_PROFIL } from '@/lib/queries/public-profiles';
 import {
@@ -79,49 +74,29 @@ export const SOURCES: readonly SourceDeSitemap[] = [
       );
     },
   },
-  // TCK-598 (V14) — les pages de VILLE et de QUARTIER de la liste. Chaque chemin est produit par
-  // `cheminCanoniqueDeLaListe` elle-même, avec les mêmes domaines que la page : le sitemap annonce
-  // exactement les canoniques, jamais une variante. Aucun `lastModified` : la liste n'a pas de
-  // date, et une date inventée est pire qu'une date absente. (TCK-3028 la remplacera par les pages
-  // `/places`, ADR-0141 § 1.)
+  // TCK-3028 (ADR-0141 § 1, § 2) — les PAGES DE LIEU `/places/…`, depuis `GET /api/public/places`, qui
+  // n'énumère que les lieux indexables (texte relu publié OU ≥ 3 annonces) et, pour chacun, ses facettes
+  // indexables (≥ 5 annonces). Le front ne rejuge RIEN : un seuil recopié ici annoncerait une page que sa
+  // propre métadonnée déclare `noindex`. Remplace les pages de ville et de quartier de la liste (TCK-598) :
+  // `/properties?city=…` redirige désormais en 301 vers ces chemins. Le nom de la source (donc du fichier
+  // `/sitemap-quartiers-et-villes.xml`) est gardé.
   {
     nom: 'quartiers-et-villes',
     pages: async () => {
-      // P35.04 — une entrée par ville repliée, la plus fréquente ; P35.05 — seulement les villes
-      // qui atteignent `SEUIL_VILLE_INDEXABLE`.
-      const villes = (await villesAvecComptes()).filter(
-        (v, i, toutes) =>
-          toutes.findIndex((w) => replie(w.value) === replie(v.value)) === i && v.count >= SEUIL_VILLE_INDEXABLE,
-      );
-      const domaineDesVilles = new Map(villes.map((v) => [replie(v.value), v.value]));
       const pages: PageIndexable[] = [];
-
-      for (const { value: ville, count, contracts } of villes) {
-        const quartiers = count >= SEUIL_QUARTIER_INDEXABLE ? await quartiersDeLaVille(ville) : null;
-        const domaines = { ...domainesStatiques(), villes: domaineDesVilles, quartiers };
-
-        pages.push({
-          chemin: cheminCanoniqueDeLaListe(new URLSearchParams({ city: ville }), domaines),
-          changeFrequency: 'daily',
-          priority: 0.6,
-        });
-        for (const contrat of contractTypeValues) {
-          if ((contracts?.[contrat] ?? 0) < SEUIL_VILLE_INDEXABLE) continue;
+      for (const lieu of await listerLieuxDuSitemap()) {
+        const base = { ville: lieu.city, ...(lieu.neighborhood ? { quartier: lieu.neighborhood } : {}) };
+        const date = lieu.lastmod ? { lastModified: lieu.lastmod } : {};
+        pages.push({ chemin: cheminDuLieu(base), ...date, changeFrequency: 'daily', priority: lieu.neighborhood ? 0.6 : 0.7 });
+        for (const facette of lieu.indexable_facets) {
           pages.push({
-            chemin: cheminCanoniqueDeLaListe(new URLSearchParams({ contract_type: contrat, city: ville }), domaines),
-            changeFrequency: 'daily',
-            priority: 0.5,
-          });
-        }
-        for (const quartier of quartiers?.values() ?? []) {
-          pages.push({
-            chemin: cheminCanoniqueDeLaListe(new URLSearchParams({ city: ville, location: quartier }), domaines),
+            chemin: cheminDuLieu({ ...base, contrat: facette.contract, ...(facette.type ? { type: facette.type } : {}) }),
+            ...date,
             changeFrequency: 'daily',
             priority: 0.5,
           });
         }
       }
-
       return pages;
     },
   },
@@ -144,10 +119,24 @@ export const SOURCES: readonly SourceDeSitemap[] = [
       },
     }),
   ),
-  // TCK-3021 — RÉSERVÉES, vides : les guides (TCK-3029) et l'indice des prix (TCK-3031) rempliront
-  // ces deux sources. Une source vide n'a aucun fichier, donc aucune entrée dans l'index : rien
-  // n'annonce un `<urlset>` vide.
-  { nom: 'guides', pages: async () => [] },
+  // TCK-3029 — les guides (`content/guides/`), `fr` et `en` seulement ; `lastmod` = `updated`, la date
+  // de la relecture, la même dans les deux langues (la garde l'exige). Un guide invalide fait lever
+  // le chargeur : la source est alors en panne et NOMMÉE au journal, jamais annoncée à moitié.
+  {
+    nom: 'guides',
+    pages: async () =>
+      [...(await chargerLesGuides()).entries()].map(
+        ([slug, { fr }]): PageIndexable => ({
+          chemin: `/guides/${encodeURIComponent(slug)}`,
+          lastModified: fr.updated,
+          changeFrequency: 'monthly',
+          priority: 0.6,
+          langues: LANGUES_DES_GUIDES,
+        }),
+      ),
+  },
+  // TCK-3021 — RÉSERVÉE, vide : l'indice des prix (TCK-3031) la remplira. Une source vide n'a aucun
+  // fichier, donc aucune entrée dans l'index : rien n'annonce un `<urlset>` vide.
   { nom: 'indice', pages: async () => [] },
 ];
 

@@ -24820,5 +24820,154 @@
       "silence": "Nothing was heard. Please try again.",
       "autre": "Dictation stopped. Your text is kept."
     }
+  },
+  "guides": {
+    "meta": {
+      "indexTitle": "Guides: renting, buying and checking in Senegal",
+      "indexDescription": "Reliable answers to the questions you ask before signing a lease or buying in Senegal, written from Senegalese law, reviewed and signed."
+    },
+    "breadcrumb": {
+      "home": "Home",
+      "guides": "Guides",
+      "label": "Breadcrumb"
+    },
+    "index": {
+      "title": "Guides",
+      "lead": "Renting, buying, checking: reliable answers to the questions you ask before you sign. Every guide is written from Senegalese law, then reviewed and signed by a named person.",
+      "featured": "Featured",
+      "all": "All",
+      "themes": "Topics",
+      "languages": "Guides are written in French and English.",
+      "empty": "No guide has been published yet."
+    },
+    "themes": {
+      "louer": "Renting",
+      "acheter": "Buying",
+      "confiance": "Trust",
+      "gerer": "Managing a property"
+    },
+    "signature": {
+      "writtenBy": "Written by {nom}",
+      "reviewedBy": "Reviewed by {nom}",
+      "reviewedMark": "Signed review",
+      "updated": "Updated on {date}",
+      "minutes": "{count} min read",
+      "card": "Reviewed · {date} · {count} min"
+    },
+    "toc": {
+      "title": "Contents",
+      "summary": "Contents · {count, plural, one {# part} other {# parts}}"
+    },
+    "boxes": {
+      "essential": "Key points",
+      "check": "Check"
+    },
+    "next": {
+      "places": "Where to look",
+      "placesLead": "The pages of the places this guide mentions",
+      "listings": "All listings",
+      "others": "Read next"
+    },
+    "share": {
+      "kicker": "Guide"
+    }
+  },
+  "places": {
+    "breadcrumbHome": "Home",
+    "breadcrumbAria": "Breadcrumb",
+    "kicker": {
+      "city": "City · {region} region",
+      "neighbourhood": "Neighbourhood of {city}"
+    },
+    "photoAlt": "View of {place}",
+    "guideOf": "Read the {place} guide",
+    "allNeighbourhoods": "All neighbourhoods of {city}",
+    "metaDescription": "{count, plural, =0 {The {place} guide} one {# listing online in {place}} other {# listings online in {place}}}: prices, neighbourhoods and active agencies.",
+    "heading": {
+      "none": "Property in {place}",
+      "rent": {
+        "all": "Rentals in {place}",
+        "apartment": "Apartments for rent in {place}",
+        "room": "Rooms for rent in {place}",
+        "house": "Houses and villas for rent in {place}",
+        "land": "Land for rent in {place}",
+        "commercial": "Commercial premises for rent in {place}"
+      },
+      "sale": {
+        "all": "Property for sale in {place}",
+        "apartment": "Apartments for sale in {place}",
+        "room": "Rooms for sale in {place}",
+        "house": "Houses and villas for sale in {place}",
+        "land": "Land for sale in {place}",
+        "commercial": "Commercial premises for sale in {place}"
+      },
+      "shortStay": {
+        "all": "Short stays in {place}",
+        "apartment": "Short-stay apartments in {place}",
+        "room": "Short-stay rooms in {place}",
+        "house": "Short-stay houses and villas in {place}",
+        "land": "Short-stay land in {place}",
+        "commercial": "Short-stay commercial premises in {place}"
+      }
+    },
+    "contracts": {
+      "rent": "For rent",
+      "sale": "For sale",
+      "shortStay": "Short stays"
+    },
+    "types": {
+      "apartment": "Apartments",
+      "room": "Rooms",
+      "house": "Houses and villas",
+      "land": "Land",
+      "commercial": "Commercial premises"
+    },
+    "counts": {
+      "title": "{count, plural, one {# listing in {place}} other {# listings in {place}}}"
+    },
+    "text": {
+      "label": "The place guide",
+      "readMore": "Read more",
+      "readLess": "Show less",
+      "reviewedBy": "Reviewed and signed by",
+      "writtenBy": "Written by {author}",
+      "updatedOn": "updated on {date}"
+    },
+    "index": {
+      "kicker": "Takussan price index",
+      "title": "Rents in {place}",
+      "pending": "The index is published from 10 listings per cell.",
+      "pendingBody": "Not enough listings here yet to publish a reliable median rent."
+    },
+    "listings": {
+      "title": "Listings in {place}",
+      "count": "{count, plural, one {# listing online} other {# listings online}}",
+      "refine": "Refine the search",
+      "unavailable": "Listings are temporarily unavailable. Please try again in a moment.",
+      "empty": "No listings in {place} yet",
+      "emptyBody": "Listings published here will appear on this page.",
+      "emptyAction": "See listings in {place}"
+    },
+    "pagination": {
+      "label": "Listing pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "status": "Page {page} of {total}"
+    },
+    "neighbourhoods": {
+      "title": "Neighbourhoods of {city}",
+      "subtitle": "{count, plural, one {# neighbourhood with a page} other {# neighbourhoods with a page}} · sorted by number of listings",
+      "tileCount": "{count, plural, =0 {No listings} one {# listing} other {# listings}}",
+      "others": "Also:"
+    },
+    "agencies": {
+      "title": "Agencies active in {place}",
+      "count": "{count, plural, one {# listing} other {# listings}} in {place}",
+      "verified": "Verified agency"
+    },
+    "unavailable": {
+      "title": "This place is temporarily unavailable",
+      "body": "We could not load this page. Please try again in a moment."
+    }
   }
 }

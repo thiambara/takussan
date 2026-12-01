@@ -20,10 +20,10 @@ vi.mock('@/lib/queries/sitemap-catalogue', async (importOriginal) => ({
   listerProfilsDuSitemap: catalogue.listerProfilsDuSitemap,
 }));
 
-vi.mock('@/lib/queries/facettes', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/queries/facettes')>()),
-  villesAvecComptes: vi.fn(async () => []),
-  quartiersDeLaVille: vi.fn(async () => new Map()),
+// TCK-3028 — la source des lieux lit `GET /api/public/places` : aucun lieu ici.
+vi.mock('@/lib/queries/places', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/queries/places')>()),
+  listerLieuxDuSitemap: vi.fn(async () => []),
 }));
 
 beforeEach(() => {
@@ -68,9 +68,10 @@ describe('TCK-3021 · AC1 — l’index de sitemaps', () => {
     expect(reponse.headers.get('content-type')).toBe('application/xml');
     expect(xml.getElementsByTagName('parsererror')).toHaveLength(0);
     expect(xml.documentElement.tagName).toBe('sitemapindex');
-    expect(locs).toEqual([url('/sitemap-pages-statiques.xml'), url('/sitemap-catalogue.xml')]);
-    // Les sources réservées (guides, indice) et les profils vides n'annoncent aucun fichier vide.
-    expect(locs.some((l) => /guides|indice|agences|agents/.test(l))).toBe(false);
+    // TCK-3029 — les guides sont des fichiers du dépôt (`content/guides/`) : leur source n'est jamais vide.
+    expect(locs).toEqual([url('/sitemap-pages-statiques.xml'), url('/sitemap-catalogue.xml'), url('/sitemap-guides.xml')]);
+    // La source réservée (indice) et les profils vides n'annoncent aucun fichier vide.
+    expect(locs.some((l) => /indice|agences|agents/.test(l))).toBe(false);
   });
 
   it('chaque fichier annoncé est un <urlset> valide, sous la limite, aux URL absolues', async () => {
@@ -119,7 +120,7 @@ describe('TCK-3021 · AC1 — l’index de sitemaps', () => {
   }, 60_000);
 
   it('rend 404 pour un fichier inconnu ou une tranche qui n’existe pas', async () => {
-    for (const chemin of ['/sitemap-catalogue.xml?n=2', '/sitemap-catalogue.xml?n=0', '/sitemap-catalogue.xml?n=x', '/sitemap-guides.xml']) {
+    for (const chemin of ['/sitemap-catalogue.xml?n=2', '/sitemap-catalogue.xml?n=0', '/sitemap-catalogue.xml?n=x', '/sitemap-indice.xml', '/sitemap-guides.xml?n=2']) {
       expect((await lireFichier(url(chemin))).status, chemin).toBe(404);
     }
   });
@@ -129,7 +130,7 @@ describe('TCK-3021 · AC1 — l’index de sitemaps', () => {
     catalogue.listerBiensDuSitemap.mockRejectedValue(new Error('API injoignable'));
 
     const { locs } = await lireIndex();
-    expect(locs).toEqual([url('/sitemap-pages-statiques.xml')]);
+    expect(locs).toEqual([url('/sitemap-pages-statiques.xml'), url('/sitemap-guides.xml')]);
     expect((await lireFichier(url('/sitemap-catalogue.xml'))).status).toBe(503);
     expect(String(journal.mock.calls[0]![0])).toContain('catalogue');
   });
