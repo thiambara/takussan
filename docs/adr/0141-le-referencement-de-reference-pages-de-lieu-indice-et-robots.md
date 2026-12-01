@@ -1,6 +1,7 @@
 # ADR-0141 — Le site public se référence comme une source : pages de lieu à chemin propre, guides signés, indice des prix ouvert, tous les robots admis
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; **complété le 2026-11-29** par le porteur (vague de validation Q12 à Q18 : cache de la liste
+  et journal déclaré par le navigateur, maquettes retenues, annonces du Radar publiées avec accord, version des documents)
 - **Date** : 2026-11-28
 - **Décision** : interrogatoire du porteur du 2026-11-28 (`/grilling`), deux vagues, toutes les recommandations validées,
   une correction (Q2 : la chambre est un type à part)
@@ -8,8 +9,8 @@
 - **ADR liés** : [ADR-0026](0026-la-langue-est-un-segment-d-url-sur-la-surface-publique.md) (**amendé** : le tableau du
   § 1 gagne `/places`) ; [ADR-0052](0052-cache-public-de-la-fiche-et-ip-du-visiteur.md) (le job de revalidation porte
   IndexNow) ; [ADR-0057](0057-instantanes-quotidiens-des-metriques-plateforme.md) (le patron des instantanés, repris
-  par l'indice) ; [ADR-0088](0088-le-journal-anonyme-des-recherches.md) (une recherche journalisée par visiteur ne se
-  sert pas d'un cache partagé) ; [ADR-0062](0062-referentiel-geographique-region-ville-quartier.md) (les slugs du référentiel font
+  par l'indice) ; [ADR-0088](0088-le-journal-anonyme-des-recherches.md) (**amendé le 2026-11-29**, § 8 : le navigateur déclare
+  la recherche au journal, ce qui rend la liste publique partageable en cache) ; [ADR-0062](0062-referentiel-geographique-region-ville-quartier.md) (les slugs du référentiel font
   les chemins) ; [ADR-0077](0077-le-radar.md) (le Radar reste hors du contenu public) ;
   [ADR-0109](0109-la-photo-d-un-quartier.md) (le texte d'un lieu s'édite à côté de sa photo) ;
   [ADR-0127](0127-les-actions-de-deploiement-un-fichier-par-action.md) (le hors-site passe par des actions)
@@ -119,6 +120,14 @@ guide de quartier écrit et signé est une page utile, ce que n'est pas une list
   « Indice Takussan »), téléchargeables en CSV. C'est la licence qui fait citer l'indice par la presse et les IA.
 - **Le Radar n'y entre pas** : ADR-0077 garde ses annonces hors du public, et les compteurs de marché tirés du Radar
   (TCK-2434) attendent un avis juridique. L'indice ne compte **que les annonces publiées sur Takussan**.
+  *Précisé le 2026-11-29 (Q17 (a) du porteur)* : un bien **publié sur Takussan pour un annonceur du Radar**, avec son
+  accord, compte comme toute annonce publiée ; aucune table `radar_*` n'est lue. Une révocation efface sa publication :
+  il sort des mois non encore figés, jamais d'un mois figé.
+- **Reconstitution de la fenêtre** (relevé de TCK-3031) : la base ne garde pas les périodes de mise en ligne. Un bien
+  compte s'il a été publié avant la fin du mois et s'il est en ligne, ou sorti du public après le début de la fenêtre
+  (`left_public_at`) ; son prix est celui en vigueur au plus tôt de la fin de fenêtre et de sa sortie
+  (`PropertyPriceHistory`). Limites acceptées, écrites dans le service : un bien dépublié, privé ou archivé perd
+  `published_at` et sort de l'indice ; seule la dernière sortie est datée.
 
 ### 4. Les robots
 
@@ -148,6 +157,10 @@ guide de quartier écrit et signé est une page utile, ce que n'est pas une list
   PR. Une douzaine de pages ne justifie pas un back-office.
 - **Les textes de lieu sont en base** (`place_texts`), édités dans la console super-admin à côté de la photo du
   quartier (ADR-0109) : ils sont des centaines et suivent le référentiel et ses fusions.
+- **Publier signe la version lue** (relevé de TCK-3027) : la publication nomme la version relue et est refusée si le
+  texte a changé depuis ; **toute réécriture d'un texte publié** (enregistrer, rédiger un brouillon) le repasse en
+  brouillon et le retire du site jusqu'à la relecture suivante — une phrase neuve n'est jamais servie sous la signature
+  d'une relecture antérieure.
 - **Les guides juridiques sont rédigés d'après la loi sénégalaise**, comme les pages légales, sans marqueur « à relire ».
 - **Pas de version wolof des pages éditoriales neuves tant que le wolof est en pause** (décision du 2026-10-16) :
   `/wo/guides/…` redirige en 302 vers `/fr/guides/…`, et leur `hreflang` ne nomme que `fr`, `en` et `x-default`. Une
@@ -159,7 +172,9 @@ guide de quartier écrit et signé est une page utile, ce que n'est pas une list
 - **Search Console et Bing Webmaster Tools**, propriétés de domaine vérifiées par DNS (actions de déploiement).
 - **Umami, auto-hébergé sur Dokploy, sans cookie**, pour l'audience du site public — jamais sur `/app` ni la console.
   La politique de confidentialité est mise à jour dans la même livraison (un texte juridique ne promet que ce que le
-  code fait).
+  code fait), **et la version des documents avance** avec elle (`VERSION_DOCUMENTS`, `TERMS_VERSION` : 2026-11-28,
+  décision du porteur du 2026-11-29, Q18) — un texte changé sous une version inchangée ferait mentir la preuve de
+  consentement.
 - **Les Core Web Vitals des vrais visiteurs** (LCP, INP, CLS) sont envoyés à l'API par un point d'entrée public
   limité, sans identifiant de visiteur, agrégés par gabarit de page, et lisibles par la console.
 
@@ -198,7 +213,7 @@ les impressions réelles de Search Console.
 |---|---|---|
 | 1 — Socle | TCK-3019 à TCK-3023 | cache et LCP ; JSON-LD ; sitemap, robots, `llms.txt`, IndexNow ; 410 et redirections ; images de partage |
 | 2 — Mesure | TCK-3024, TCK-3025 | Umami et confidentialité ; Core Web Vitals |
-| 3 — Maquettes | (session) | pages de lieu, guide, indice — statiques, gardées en local |
+| 3 — Maquettes | (session) | pages de lieu, guide, indice — statiques, gardées en local ; **retenues le 2026-11-29** : quartier A (le guide d'abord), ville A (quartiers en tuiles), guide A (colonne de lecture, encadrés « À vérifier » en cases de C), indice A (le tableau, avec « Citer ce chiffre » de D) |
 | 4 — Lieux | TCK-3026 à TCK-3028 | API des lieux et textes ; console ; pages `/places` |
 | 5 — Guides | TCK-3029, TCK-3030 | gabarit MDX ; les douze guides |
 | 6 — Indice | TCK-3031, TCK-3032 | calcul et API ; pages de l'indice et de la méthode |

@@ -193,6 +193,9 @@ class NamespaceAccessGuardTest extends TestCase
                     '{alias}' => (string) $searchAlias->id,
                     '{target}' => (string) $radarTarget->id,
                     '{revision}' => (string) $radarRevision->id,
+                    // TCK-3027 — les textes d'un lieu : `{type}` et `{locale}` sont contraints par la route.
+                    '{type}' => 'neighborhood',
+                    '{locale}' => 'fr',
                 ]);
 
                 // Replace any remaining unresolved {param} with a dummy id so

@@ -16,6 +16,7 @@ import {
   CreditCard,
   Cpu,
   FlaskConical,
+  Gauge,
   Home,
   LayoutDashboard,
   ListChecks,
@@ -105,6 +106,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/super-admin', labelKey: 'console', icon: LayoutDashboard, ability: 'platform.console.access' },
       { href: '/super-admin/reports', labelKey: 'reports', icon: BarChart3, ability: 'platform.reports.view' },
+      // TCK-3025 (ADR-0141 § 6) — les Core Web Vitals des visiteurs, au geste de leur route (`admin/web-vitals`).
+      { href: '/super-admin/web-vitals', labelKey: 'webVitals', icon: Gauge, ability: 'platform.reports.view' },
     ],
   },
   {

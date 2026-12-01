@@ -386,7 +386,8 @@
         "credits": "Credits",
         "boosts": "Promotion",
         "ai": "Artificial intelligence",
-        "radar": "Radar"
+        "radar": "Radar",
+        "webVitals": "Site speed"
       }
     },
     "notifications": {
@@ -11452,7 +11453,10 @@
         "emptyRateIsZero": "Left empty, this rate counts as 0%.",
         "websitePlaceholder": "https://your-agency.sn",
         "phoneWhatsapp": "Agency WhatsApp",
-        "phoneWhatsappHint": "The number visitors reach on WhatsApp from your public page. Empty: no WhatsApp button."
+        "phoneWhatsappHint": "The number visitors reach on WhatsApp from your public page. Empty: no WhatsApp button.",
+        "googleBusiness": "Agency Google profile",
+        "googleBusinessPlaceholder": "https://g.page/your-agency",
+        "googleBusinessHint": "The link to your Google Business profile (g.page, maps.app.goo.gl or google.com). It connects your Takussan page to your Google profile for search engines."
       },
       "moderation": {
         "label": "Moderation required before publishing",
@@ -16986,6 +16990,10 @@
             }
           }
         }
+      },
+      "webVitals": {
+        "title": "Public site speed",
+        "subtitle": "What real visitors experience, page by page: the 75th percentile of Core Web Vitals."
       }
     },
     "featureFlags": {
@@ -17832,7 +17840,107 @@
         "sourceNotFound": "This photo no longer exists on Wikimedia Commons.",
         "sourceUnavailable": "Wikimedia Commons is not responding: try again later or upload a file."
       },
-      "searchPlaceholder": "e.g. Almadies"
+      "searchPlaceholder": "e.g. Almadies",
+      "textsToggle": "Texts"
+    },
+    "webVitals": {
+      "explication": "Three visitors out of four had a better experience than the value shown. Google thresholds: LCP good up to 2.5 s, INP up to 200 ms, CLS up to 0.10.",
+      "fenetre": "Period",
+      "jours": "{jours} days",
+      "legende": "Core Web Vitals by page template, 75th percentile over {jours} days",
+      "colGabarit": "Template",
+      "colonne": "{metrique} · {appareil}",
+      "appareil": {
+        "mobile": "phone",
+        "desktop": "desktop"
+      },
+      "note": {
+        "good": "Good",
+        "needs-improvement": "Needs improvement",
+        "poor": "Poor"
+      },
+      "millisecondes": "{valeur} ms",
+      "secondes": "{valeur} s",
+      "echantillons": "{nombre, plural, one {# sample} other {# samples}}",
+      "gabarit": {
+        "home": "Home",
+        "list": "Property list",
+        "property": "Property page",
+        "place": "Place page",
+        "guide": "Guide",
+        "index": "Price index",
+        "agency": "Agency page",
+        "agent": "Agent page",
+        "other": "Other pages"
+      },
+      "vide_titre": "No measurements yet",
+      "vide_description": "Measurements come from visitors of the public site; they are kept for 90 days.",
+      "erreur": "The measurements could not be loaded."
+    },
+    "textesDeLieu": {
+      "title": "Texts for {name}",
+      "description": "Drafted by AI, reviewed and signed by a person. A draft is never shown on the site.",
+      "locales": {
+        "fr": "French",
+        "en": "English"
+      },
+      "loading": "Loading the text…",
+      "error": "The text could not be loaded.",
+      "fields": {
+        "author": "Displayed signature",
+        "intro": "Lead",
+        "body": "Body"
+      },
+      "counter": "{count} / {max}",
+      "bodyHint": "## and ### headings, paragraphs, “- ” lists and internal links “[text](/path)”. No HTML, images or external links.",
+      "preview": "Preview",
+      "edit": "Edit",
+      "previewLabel": "Text preview",
+      "save": "Save draft",
+      "draft": "Write a draft",
+      "drafting": "Writing…",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "cancel": "Cancel",
+      "saveBeforePublish": "Save your changes before publishing: you sign the saved text.",
+      "editPublishedWarning": "This text is published: saving it turns it back into a draft, and it leaves the site until it is published again.",
+      "publishConfirmTitle": "Publish this text",
+      "publishConfirm": "You are signing this text as its reviewer: your name and the date will be shown on the place page.",
+      "publishConfirmAction": "Sign and publish",
+      "draftConfirmTitle": "Replace with an AI draft",
+      "draftConfirm": "The AI draft will replace the current text in this language.",
+      "draftConfirmPublished": "The AI draft will replace the published text: it leaves the site until it is published again.",
+      "draftConfirmAction": "Write a draft",
+      "status": {
+        "none": "No text in this language.",
+        "draft": "Draft",
+        "published": "Published",
+        "draftHint": "Never shown on the site · saved on {date}",
+        "publishedBy": "Reviewed and published by {name} on {date}",
+        "unknownReviewer": "a deleted account"
+      },
+      "done": {
+        "save": "Draft saved.",
+        "draft": "Draft written: review it before publishing.",
+        "publish": "Text published.",
+        "unpublish": "Text unpublished: it is no longer shown on the site."
+      },
+      "errors": {
+        "generic": "The operation failed. Try again.",
+        "alreadyPublished": "This text is already published.",
+        "notPublished": "This text is not published.",
+        "notFound": "This place has no text in this language yet.",
+        "notEligible": "Only an approved, unmerged neighbourhood can have a text.",
+        "draftInvalid": "The generated draft does not follow the format: nothing was saved. Ask for another one.",
+        "draftRefused": "AI drafting is unavailable at the moment (switched off or daily cap reached).",
+        "draftUnavailable": "No model could write the draft. Try again in a moment.",
+        "changed": "This text changed after you opened it: reload it, review it again, then publish."
+      },
+      "placeholders": {
+        "author": "Takussan editorial team",
+        "intro": "One or two sentences introducing the place.",
+        "body": "## Listings in the neighbourhood\n\nA paragraph…"
+      }
     }
   },
   "adminSettings": {
@@ -19099,7 +19207,8 @@
       "legalNameTooLong": "The company name must not exceed 255 characters.",
       "legalIdTooLong": "This number must not exceed 30 characters.",
       "legalAddressTooLong": "The address must not exceed 1000 characters.",
-      "payoutDayRange": "The payout day is a number between 1 and 28."
+      "payoutDayRange": "The payout day is a number between 1 and 28.",
+      "googleBusinessInvalid": "Invalid Google link. Example: https://g.page/your-agency"
     },
     "booking": {
       "guestsRequired": "The number of guests is required.",

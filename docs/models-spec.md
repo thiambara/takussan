@@ -582,7 +582,7 @@ Une case sous le seuil de 10 annonces est écrite (`sample_size` le dit) mais `i
 | period | date | | | Premier jour du mois mesuré |
 | method_version | smallint | | 1 | Version de la méthode (une correction en crée une nouvelle) |
 | place_type | string(40) | | | `geo_city` ou `geo_neighborhood` |
-| place_id | bigint | | | |
+| place_id | bigint | | | Servi au public par son chemin (`dakar`, `dakar/mermoz`), jamais par l'identifiant |
 | contract | string(16) | | | `rent` ou `sale` |
 | type_group | string(16) | | | `apartment`, `room`, `house`, `land`, `commercial` |
 | bedrooms | smallint | oui | null | 1, 2, 3, 4 (= 4 et plus) ; `null` = toutes, et toujours `null` pour `room`, `commercial` et `sale` |
@@ -595,7 +595,15 @@ Une case sous le seuil de 10 annonces est écrite (`sample_size` le dit) mais `i
 
 **Contraintes :** unique `market_index_snapshots_case_unique (period, method_version, place_type, place_id, contract,
 type_group, bedrooms, metric)` — `bedrooms` nul compris (`NULLS NOT DISTINCT`, PostgreSQL 15+) ; index
-`market_index_snapshots_place_idx (place_type, place_id, period)`.
+`market_index_snapshots_place_idx (place_type, place_id, period)` et
+`market_index_snapshots_period_idx (period, method_version, is_published)`.
+
+**Règles (relevé de TCK-3031) :** un mois est **figé** dès qu'il porte une case pour la version de méthode courante :
+relancer `market-index:snapshot` ne modifie alors aucune ligne. Un mois sans aucune case n'est pas figé. La commande
+refuse le mois courant et les mois futurs, et tourne le 1ᵉʳ du mois à 02:30 (Dakar). Une case d'un quartier en
+attente, refusé ou fusionné est écrite mais jamais servie. Le CSV public commence par trois lignes `#` : licence
+CC BY 4.0, attribution « Indice Takussan », seuil de publication. Un bien publié pour un annonceur du Radar, avec
+son accord, compte (ADR-0141 § 3, décision du 2026-11-29).
 
 ---
 
@@ -614,11 +622,16 @@ compte, ni adresse IP, ni agent utilisateur complet, ni URL complète — le gab
 | value | decimal(12,4) | | | ms, sauf CLS (sans unité) |
 | rating | string(20) | | | `good`, `needs-improvement`, `poor` (seuils de la bibliothèque `web-vitals`) |
 | device | string(10) | | | `mobile` ou `desktop` |
-| connection | string(10) | oui | null | `effectiveType` du navigateur (`4g`, `3g`…) quand il le donne |
-| locale | string(5) | | | |
-| created_at | timestamp | | | |
+| connection | string(10) | oui | null | `effectiveType` du navigateur (`slow-2g`, `2g`, `3g`, `4g`) quand il le donne |
+| locale | string(5) | | | `fr`, `en`, `wo` |
+| created_at | timestamp | | now | Non nul, posé par la base (`useCurrent`) ; aucune colonne `updated_at` |
 
 **Index :** `web_vital_samples_template_metric_idx (template, metric, created_at)`.
+
+**Règles (relevé de TCK-3025) :** listes fermées en constantes du modèle (`TEMPLATES`, `METRICS`, `RATINGS`, `DEVICES`,
+`CONNECTIONS`, `LOCALES`), 422 hors liste. Le 75ᵉ centile est **continu** (`percentile_cont`). La part gardée est
+`WEB_VITALS_SAMPLE_RATE` (défaut 1). Une mesure est rattachée à la page d'arrivée de la visite ; celles des
+navigations suivantes ne sont pas envoyées. Purge quotidienne (`web-vitals:prune`, 04:35 Dakar).
 
 ---
 
@@ -811,7 +824,7 @@ d'écrire (piège PostgreSQL n°1 — une violation abandonne la transaction ent
 | phone | string(30) | oui | null | Téléphone principal | |
 | phone_whatsapp | string(30) | oui | null | Numéro WhatsApp de l'agence, E.164, saisi par qui configure l'agence (`/app/agency`) ; servi par `GET /api/public/agencies/{slug}` seulement s'il est déclaré — jamais le numéro de son admin (`2026_11_16_500100`) | ➕ TCK-2576 |
 | website | string | oui | null | Site web | |
-| google_business_url | string(255) | oui | null | Adresse du profil Google Business de l'agence (`https://` vers `google.com`/`g.page`/`maps.app.goo.gl`), saisie dans la console ; émise en `sameAs` du JSON-LD `RealEstateAgent` de la fiche publique (TCK-3033, [ADR-0141](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md) § 7) | 🆕 |
+| google_business_url | string(255) | oui | null | Adresse du profil Google Business de l'agence (`https://` vers `google.com` et ses sous-domaines, `g.page`, `maps.app.goo.gl` ; liste fermée, règle `ProfilGoogleBusiness`, jumelle du front `profil-google.ts`), saisie dans la console ; une valeur hors liste déjà en base n'est jamais servie ; émise en `sameAs` du JSON-LD `RealEstateAgent` de la fiche publique (TCK-3033, [ADR-0141](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md) § 7) | 🆕 |
 | ~~logo_path~~ | — | — | — | ~~Remplacé par media collection `logo` (spatie/medialibrary)~~ | ➖ |
 | description | text | oui | null | Présentation de l'agence | |
 | tagline | string(120) | oui | null | Accroche de la fiche publique (TCK-2518) | ➕ |

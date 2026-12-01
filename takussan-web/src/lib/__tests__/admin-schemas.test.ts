@@ -27,6 +27,7 @@ describe('agencyFormSchema', () => {
     email: '',
     phone: '',
     phone_whatsapp: '', // TCK-2576
+    google_business_url: '', // TCK-3033
     website: '',
     commission_rate: '',
     currency: '',
@@ -303,6 +304,7 @@ describe('normaliseAgencyForm — réglages des sorties d’argent (TCK-594)', (
     email: '',
     phone: '',
     phone_whatsapp: '', // TCK-2576
+    google_business_url: '', // TCK-3033
     website: '',
     commission_rate: '',
     currency: '',

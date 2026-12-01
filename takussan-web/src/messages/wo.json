@@ -376,7 +376,8 @@
         "credits": "Kredi",
         "boosts": "Yokk gis-gis",
         "ai": "Intelligence artificielle",
-        "radar": "Radar"
+        "radar": "Radar",
+        "webVitals": "Vitesse du site"
       }
     },
     "notifications": {
@@ -10189,7 +10190,10 @@
         "emptyRateIsZero": "Laissé vide, ce taux vaut 0 %.",
         "websitePlaceholder": "https://sa-ajance.sn",
         "phoneWhatsapp": "WhatsApp de l'agence",
-        "phoneWhatsappHint": "Le numéro que vos visiteurs joignent sur WhatsApp depuis la fiche publique. Vide : pas de bouton WhatsApp."
+        "phoneWhatsappHint": "Le numéro que vos visiteurs joignent sur WhatsApp depuis la fiche publique. Vide : pas de bouton WhatsApp.",
+        "googleBusiness": "Profil Google de l'agence",
+        "googleBusinessPlaceholder": "https://g.page/votre-agence",
+        "googleBusinessHint": "Le lien de votre fiche Google Business (g.page, maps.app.goo.gl ou google.com). Il relie votre page Takussan à votre profil Google pour les moteurs de recherche."
       },
       "moderation": {
         "label": "Modération laa war balaa ñu koy génne",
@@ -16399,6 +16403,10 @@
             }
           }
         }
+      },
+      "webVitals": {
+        "title": "Vitesse du site public",
+        "subtitle": "Ce que vivent les vrais visiteurs, page par page : le 75ᵉ centile des Core Web Vitals."
       }
     },
     "featureFlags": {
@@ -17245,7 +17253,107 @@
         "sourceNotFound": "Cette photo n’existe plus sur Wikimedia Commons.",
         "sourceUnavailable": "Wikimedia Commons ne répond pas : réessayez plus tard ou envoyez un fichier."
       },
-      "searchPlaceholder": "Ex. : Almadies"
+      "searchPlaceholder": "Ex. : Almadies",
+      "textsToggle": "Textes"
+    },
+    "webVitals": {
+      "explication": "Trois visiteurs sur quatre ont vécu mieux que la valeur affichée. Seuils de Google : LCP bon jusqu'à 2,5 s, INP jusqu'à 200 ms, CLS jusqu'à 0,10.",
+      "fenetre": "Période",
+      "jours": "{jours} jours",
+      "legende": "Core Web Vitals par gabarit de page, 75ᵉ centile sur {jours} jours",
+      "colGabarit": "Gabarit",
+      "colonne": "{metrique} · {appareil}",
+      "appareil": {
+        "mobile": "téléphone",
+        "desktop": "bureau"
+      },
+      "note": {
+        "good": "Bon",
+        "needs-improvement": "À améliorer",
+        "poor": "Mauvais"
+      },
+      "millisecondes": "{valeur} ms",
+      "secondes": "{valeur} s",
+      "echantillons": "{nombre, plural, one {# mesure} other {# mesures}}",
+      "gabarit": {
+        "home": "Accueil",
+        "list": "Liste des biens",
+        "property": "Fiche d'un bien",
+        "place": "Page de lieu",
+        "guide": "Guide",
+        "index": "Indice des prix",
+        "agency": "Fiche d'agence",
+        "agent": "Fiche d'agent",
+        "other": "Autres pages"
+      },
+      "vide_titre": "Aucune mesure pour l'instant",
+      "vide_description": "Les mesures arrivent des visiteurs du site public ; elles se gardent 90 jours.",
+      "erreur": "Les mesures n'ont pas pu être chargées."
+    },
+    "textesDeLieu": {
+      "title": "Textes de {name}",
+      "description": "Rédigés par l'IA, relus et signés par une personne. Un brouillon n'est jamais affiché sur le site.",
+      "locales": {
+        "fr": "Français",
+        "en": "Anglais"
+      },
+      "loading": "Chargement du texte…",
+      "error": "Le texte n'a pas pu être chargé.",
+      "fields": {
+        "author": "Signature affichée",
+        "intro": "Chapeau",
+        "body": "Corps"
+      },
+      "counter": "{count} / {max}",
+      "bodyHint": "Titres ## et ###, paragraphes, listes « - » et liens internes « [texte](/chemin) ». Ni HTML, ni image, ni lien externe.",
+      "preview": "Aperçu",
+      "edit": "Modifier",
+      "previewLabel": "Aperçu du texte",
+      "save": "Enregistrer le brouillon",
+      "draft": "Rédiger un brouillon",
+      "drafting": "Rédaction en cours…",
+      "publish": "Publier",
+      "unpublish": "Dépublier",
+      "cancel": "Annuler",
+      "saveBeforePublish": "Enregistrez vos modifications avant de publier : vous signez le texte enregistré.",
+      "editPublishedWarning": "Ce texte est publié : l'enregistrer le repasse en brouillon, et il quitte le site jusqu'à sa prochaine publication.",
+      "publishConfirmTitle": "Publier ce texte",
+      "publishConfirm": "Vous signez ce texte en tant que relecteur : votre nom et la date seront affichés sur la page du lieu.",
+      "publishConfirmAction": "Signer et publier",
+      "draftConfirmTitle": "Remplacer par un brouillon de l'IA",
+      "draftConfirm": "Le brouillon de l'IA remplacera le texte actuel de cette langue.",
+      "draftConfirmPublished": "Le brouillon de l'IA remplacera le texte publié : il quitte le site jusqu'à sa prochaine publication.",
+      "draftConfirmAction": "Rédiger un brouillon",
+      "status": {
+        "none": "Aucun texte dans cette langue.",
+        "draft": "Brouillon",
+        "published": "Publié",
+        "draftHint": "Jamais affiché sur le site · enregistré le {date}",
+        "publishedBy": "Relu et publié par {name} le {date}",
+        "unknownReviewer": "un compte supprimé"
+      },
+      "done": {
+        "save": "Brouillon enregistré.",
+        "draft": "Brouillon rédigé : relisez-le avant de publier.",
+        "publish": "Texte publié.",
+        "unpublish": "Texte dépublié : il n'est plus affiché sur le site."
+      },
+      "errors": {
+        "generic": "L'opération a échoué. Réessayez.",
+        "alreadyPublished": "Ce texte est déjà publié.",
+        "notPublished": "Ce texte n'est pas publié.",
+        "notFound": "Ce lieu n'a pas encore de texte dans cette langue.",
+        "notEligible": "Seul un quartier approuvé, non fusionné, peut recevoir un texte.",
+        "draftInvalid": "Le brouillon rédigé ne respecte pas le format : rien n'a été enregistré. Redemandez-en un.",
+        "draftRefused": "La rédaction par l'IA est indisponible pour le moment (coupée ou plafond du jour atteint).",
+        "draftUnavailable": "Aucun modèle n'a pu rédiger le brouillon. Réessayez dans quelques instants.",
+        "changed": "Ce texte a changé depuis que vous l'avez ouvert : rechargez-le, relisez-le, puis publiez."
+      },
+      "placeholders": {
+        "author": "Rédaction Takussan",
+        "intro": "Une ou deux phrases qui présentent le lieu.",
+        "body": "## Les annonces du quartier\n\nUn paragraphe…"
+      }
     }
   },
   "adminSettings": {
@@ -19099,7 +19207,8 @@
       "legalNameTooLong": "Raison sociale bi warul ëpp 255 araf.",
       "legalIdTooLong": "Nimero bii warul ëpp 30 araf.",
       "legalAddressTooLong": "Adrees bi warul ëpp 1000 araf.",
-      "payoutDayRange": "Le jour de versement est un nombre entre 1 et 28."
+      "payoutDayRange": "Le jour de versement est un nombre entre 1 et 28.",
+      "googleBusinessInvalid": "Lien Google invalide. Exemple : https://g.page/votre-agence"
     },
     "booking": {
       "guestsRequired": "Limu nit ñi fàww la.",

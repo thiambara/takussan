@@ -6,6 +6,7 @@ import { origineSite } from '../alternates';
 import { scriptJsonLd } from '../jsonld';
 import { type AgencePubliee, type AgentPublie, jsonLdAgence, jsonLdAgent } from '../jsonld-profil';
 import { jsonLdOrganisation, jsonLdSiteWeb } from '../jsonld-site';
+import { estUnProfilGoogle } from '../profil-google';
 
 const AGENCE: AgencePubliee = {
   slug: 'immo-dakar',
@@ -392,5 +393,45 @@ describe('jsonLdAgence — téléphone en E.164 (TCK-1345)', () => {
     ['+221771234567', '+221771234567'],
   ])('%s → %s', (brut, attendu) => {
     expect(jsonLdAgence({ ...AGENCE, phone: brut }, 'fr').telephone).toBe(attendu);
+  });
+});
+
+describe('TCK-3033 · AC1 — le profil Google Business de l’agence en `sameAs`, liste fermée d’hôtes', () => {
+  it.each([
+    'https://g.page/r/CabcDEF123/review',
+    'https://maps.app.goo.gl/AbCdEf123',
+    'https://business.google.com/dashboard/l/123',
+    'https://www.google.com/maps?cid=123456',
+    'https://google.com/maps/place/Immo+Dakar',
+  ])('%s est émise en `sameAs`', (adresse) => {
+    expect(estUnProfilGoogle(adresse)).toBe(true);
+    expect(jsonLdAgence({ ...AGENCE, google_business_url: adresse }, 'fr').sameAs).toEqual([adresse]);
+  });
+
+  it.each([
+    'https://exemple.com',
+    'https://google.com.exemple.com/x',
+    'http://g.page/x',
+    'g.page/x',
+    'https://notgoogle.com/x',
+    'https://x.g.page/y',
+    'https://g.page@exemple.com/x',
+    'https://exemple.com\\@g.page/x',
+    'https://exemple.com/?u=https://g.page/x',
+    'https://g.page:8443/x',
+    'https://google.sn/maps',
+    'https://.google.com/x',
+    'https://g.page/a b',
+    '',
+  ])('%s n’est JAMAIS émise', (adresse) => {
+    expect(estUnProfilGoogle(adresse)).toBe(false);
+    const noeud = jsonLdAgence({ ...AGENCE, google_business_url: adresse }, 'fr');
+    expect(noeud).not.toHaveProperty('sameAs');
+    expect(JSON.stringify(noeud)).not.toContain('exemple.com');
+  });
+
+  it('sans profil (absent ou nul), pas de `sameAs`', () => {
+    expect(jsonLdAgence(AGENCE, 'fr')).not.toHaveProperty('sameAs');
+    expect(jsonLdAgence({ ...AGENCE, google_business_url: null }, 'fr')).not.toHaveProperty('sameAs');
   });
 });

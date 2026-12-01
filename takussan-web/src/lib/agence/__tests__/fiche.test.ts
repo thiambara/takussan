@@ -142,6 +142,18 @@ describe('corpsDeLaFiche — un seul PATCH, les seules clés modifiées', () => 
     expect(corpsDeLaFiche({ ...initiales, phone_whatsapp: '' }, a, avec()).corps).toEqual({ phone_whatsapp: null });
   });
 
+  it('TCK-3033 — le profil Google part seul quand il change ; vidé, `null` le retire', () => {
+    const a = agence({ google_business_url: 'https://g.page/dakar-immo' });
+    const initiales = valeursDeLAgence(a);
+    expect(initiales.google_business_url).toBe('https://g.page/dakar-immo');
+    expect(corpsDeLaFiche(initiales, a, avec()).corps).toEqual({});
+    expect(sectionDeLaCle('google_business_url')).toBe('identite');
+    expect(corpsDeLaFiche({ ...initiales, google_business_url: 'https://maps.app.goo.gl/x' }, a, avec()).corps).toEqual({
+      google_business_url: 'https://maps.app.goo.gl/x',
+    });
+    expect(corpsDeLaFiche({ ...initiales, google_business_url: '' }, a, avec()).corps).toEqual({ google_business_url: null });
+  });
+
   it('le seuil remis à sa valeur ne part pas ; modifié, il part seul', () => {
     const a = agence({ payout_approval_threshold: 500000 });
     const initiales = valeursDeLAgence(a);

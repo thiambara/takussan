@@ -10,6 +10,7 @@ use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
 use App\Models\GeoRegion;
 use App\Models\Invitation;
+use App\Models\MarketIndexSnapshot;
 use App\Models\PlaceText;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
@@ -317,6 +318,10 @@ class NumeroPublieVerifieTest extends TestCase
             'api/public/geo/regions' => ['appels' => ['api/public/geo/regions'], 'preuve' => 'region-balayee'],
             'api/public/places' => ['appels' => ['api/public/places'], 'preuve' => 'quartier-balaye'],
             'api/public/places/{city}/{neighborhood?}' => ['appels' => ['api/public/places/ville-balayee', 'api/public/places/ville-balayee/quartier-balaye'], 'preuve' => 'quartier-balaye'],
+            // TCK-3031 — l'indice des prix : une case publiée du quartier du jeu, posée par `indiceBalaye()`.
+            'api/public/market-index' => ['appels' => ['api/public/market-index?place='.$this->indiceBalaye($jeu)], 'preuve' => 'quartier-balaye'],
+            'api/public/market-index/history' => ['appels' => ['api/public/market-index/history?place=ville-balayee/quartier-balaye'], 'preuve' => 'quartier-balaye'],
+            'api/public/market-index.csv' => ['appels' => ['api/public/market-index.csv'], 'preuve' => 'quartier-balaye'],
             'api/public/properties' => ['appels' => ['api/public/properties'], 'preuve' => 'bien-agence'],
             'api/public/properties/by-ids' => ['appels' => ['api/public/properties/by-ids?ids='.$ids], 'preuve' => 'bien-agence'],
             'api/public/properties/cities' => ['appels' => ['api/public/properties/cities'], 'preuve' => self::VILLE],
@@ -401,6 +406,18 @@ class NumeroPublieVerifieTest extends TestCase
             'role' => 'agent',
             'metadata' => ['first_name' => 'invite-balaye', 'last_name' => 'Balayé'],
         ])->token;
+    }
+
+    /**
+     * TCK-3031 — une case publiée de l'indice pour le quartier du jeu ; rend le `place` qui la filtre.
+     *
+     * @param  array<string, mixed>  $jeu
+     */
+    private function indiceBalaye(array $jeu): string
+    {
+        MarketIndexSnapshot::factory()->forPlace($jeu['quartier'])->published()->create();
+
+        return 'ville-balayee/quartier-balaye';
     }
 
     /** Le corps tel que le client le reçoit — un fichier servi en flux compris. */

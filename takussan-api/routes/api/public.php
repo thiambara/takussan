@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Public\PublicAgencyController;
 use App\Http\Controllers\Public\PublicAgentController;
+use App\Http\Controllers\Public\PublicMarketIndexController;
 use App\Http\Controllers\Public\PublicPlaceController;
 use App\Http\Controllers\Public\PublicPropertyAvailabilityController;
 use App\Http\Controllers\Public\PublicPropertyController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Public\PublicPropertyDocumentController;
 use App\Http\Controllers\Public\PublicPropertyTypeController;
 use App\Http\Controllers\Public\PublicReviewController;
 use App\Http\Controllers\Public\PublicSponsoredImpressionController;
+use App\Http\Controllers\Public\PublicWebVitalController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('public')->name('public.')->middleware('throttle:public-read')->group(function () {
@@ -262,4 +264,26 @@ Route::prefix('public')->name('public.')->middleware('throttle:public-read')->gr
     Route::get('places/{city}/{neighborhood?}', [PublicPlaceController::class, 'show'])
         ->where(['city' => '[a-z0-9-]{1,200}', 'neighborhood' => '[a-z0-9-]{1,200}'])
         ->name('places.show');
+
+    // TCK-3031 (ADR-0141 § 3) — l'indice des prix demandés : cases publiées seulement. Le corps ne varie ni avec
+    // l'appelant ni avec la langue. Cinq minutes, comme `property-types` : une fusion ou un refus de quartier retire ses
+    // cases à la lecture suivante. Un 404 (lieu inconnu) sort en `no-cache, private` (mesuré, PublicMarketIndexTest).
+    Route::get('market-index', [PublicMarketIndexController::class, 'index'])
+        ->middleware('cache.headers:public;max_age=300;etag')
+        ->name('market-index.index');
+
+    Route::get('market-index/history', [PublicMarketIndexController::class, 'history'])
+        ->middleware('cache.headers:public;max_age=300;etag')
+        ->name('market-index.history');
+
+    Route::get('market-index.csv', [PublicMarketIndexController::class, 'csv'])
+        ->middleware('cache.headers:public;max_age=300;etag')
+        ->name('market-index.csv');
 });
+
+// TCK-3025 (ADR-0141 § 6) — une mesure de Core Web Vitals d'un visiteur (balise `sendBeacon`). HORS du groupe
+// ci-dessus : son `throttle:public-read` compterait chaque balise contre le budget de lecture du visiteur. Sans
+// compte, sans identifiant stocké ; 204 toujours, 422 hors des listes fermées.
+Route::post('public/web-vitals', [PublicWebVitalController::class, 'store'])
+    ->middleware('throttle:public-web-vitals')
+    ->name('public.web-vitals.store');

@@ -93,6 +93,8 @@ export interface Agency {
   /** TCK-2576 — le numéro WhatsApp de l'agence (E.164), offert au premier rang de sa fiche publique. */
   phone_whatsapp?: string | null;
   website: string | null;
+  /** TCK-3033 — le profil Google Business de l'agence, émis en `sameAs` de sa fiche publique. */
+  google_business_url?: string | null;
   commission_rate: number | null;
   /**
    * TCK-084 — agency-level default currency. Populated by `AgencyResource`;

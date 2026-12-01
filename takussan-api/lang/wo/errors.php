@@ -635,6 +635,22 @@ return [
         'change_requires_proof' => 'Ngir soppi nimero bu ñu dëggal, wonal ci kanam ne yaa ko yor : code bi ñu yónne ci nimero boobu, walla sa baatu jàll.',
         'no_verified_number' => 'Amul benn nimero bu ñu dëggal ci kont bii.',
     ],
+    // TCK-3027 (ADR-0141 § 5) — wolof en pause (décision du 2026-10-16) : le texte français tel quel.
+    'place_text' => [
+        'already_published' => 'Ce texte est déjà publié.',
+        'changed' => 'Ce texte a changé depuis que vous l\'avez ouvert : rechargez-le, relisez-le, puis publiez.',
+        'draft_invalid' => 'Le brouillon rédigé ne respecte pas le format des textes de lieu : rien n\'a été enregistré. Redemandez-en un.',
+        'draft_refused' => 'La rédaction par l\'IA est indisponible pour le moment (coupée ou plafond du jour atteint).',
+        'draft_unavailable' => 'Aucun modèle n\'a pu rédiger le brouillon. Réessayez dans quelques instants.',
+        'markdown_code' => 'Ni bloc de code ni tableau : le texte d\'un lieu n\'admet que titres, paragraphes, listes et liens internes.',
+        'markdown_external_link' => 'Un lien doit mener à une page du site (commencer par « / »).',
+        'markdown_heading' => 'Seuls les titres de niveau 2 (##) et 3 (###) sont admis.',
+        'markdown_html' => 'Le texte ne peut pas contenir de HTML.',
+        'markdown_image' => 'Le texte ne peut pas contenir d\'image.',
+        'not_found' => 'Ce lieu n\'a pas encore de texte dans cette langue.',
+        'not_published' => 'Ce texte n\'est pas publié.',
+        'place_not_eligible' => 'Seul un quartier approuvé, non fusionné, a une page et peut recevoir un texte.',
+    ],
     'plan' => [
         'in_use' => 'Offre bii, ay abonnement agence ñoo ko jëfandikoo.',
         'upgrade_offer_missing' => 'L\'offre du passage en pro n\'est pas disponible pour le moment.',

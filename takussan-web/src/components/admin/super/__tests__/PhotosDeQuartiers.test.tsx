@@ -23,6 +23,15 @@ vi.mock('@/lib/queries/super-admin-photos-de-quartier', async (importOriginal) =
   importerDeWikimedia: vi.fn(),
   retirerPhoto: vi.fn(),
 }));
+// TCK-3027 — la section « Textes » du quartier lit son texte : doublée ici, comme les photos.
+vi.mock('@/lib/queries/super-admin-textes-de-lieu', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/queries/super-admin-textes-de-lieu')>()),
+  lireTexte: vi.fn(async (_type: string, id: number, locale: 'fr' | 'en') => ({
+    place: { type: 'neighborhood', id, name: 'Mermoz', city: 'Dakar', public_path: '/places/dakar/mermoz' },
+    locale,
+    text: null,
+  })),
+}));
 // Le référentiel des villes : jamais l'API locale depuis un test.
 vi.mock('@/hooks/useApiQuery', () => ({
   useApiQuery: () => ({ data: { data: [{ id: 3, region_id: 1, name: 'Dakar', slug: 'dakar', latitude: null, longitude: null }] }, isLoading: false }),
@@ -199,6 +208,19 @@ describe('<PhotosDeQuartiers /> — TCK-2844', () => {
 
     await waitFor(() => expect(retirerPhoto).toHaveBeenCalledWith(42));
     expect(await within(l).findByRole('status')).toHaveTextContent('Photo retirée.');
+  });
+
+  it('TCK-3027 — « Textes » ouvre, à côté de la photo, les textes du quartier en français et en anglais', async () => {
+    const user = userEvent.setup();
+    monter();
+    const l = await ligne('Mermoz');
+    expect(within(l).queryByRole('region', { name: 'Textes de Mermoz' })).toBeNull();
+
+    await user.click(within(l).getByRole('button', { name: 'Textes' }));
+
+    const section = within(l).getByRole('region', { name: 'Textes de Mermoz' });
+    expect(within(section).getAllByRole('tab').map((o) => o.textContent)).toEqual(['Français', 'Anglais']);
+    expect(await within(section).findByText('Aucun texte dans cette langue.')).toBeInTheDocument();
   });
 
   it('un quartier sans photo n’offre pas « Retirer »', async () => {

@@ -3,16 +3,18 @@ id: TCK-3019
 title: "Socle SEO : la liste et l'accueil en cache partagé, la photo de la fiche préchargée au bureau"
 status: doing
 phase: P1
-family: front
-estimate: S
+family: full
+estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 depends_on: []
 blocks: []
 spec_refs:
   features:
     - "docs/features.md#213-référencement--contenu-public"
+  adr:
+    - "docs/adr/0088-le-journal-anonyme-des-recherches.md"
   models: []
 tags: [seo, front, perf, cache, decision-2026-11-28]
 ---
@@ -53,6 +55,43 @@ fiche lit dans un cache étiqueté (ADR-0052, 300 s).
 - [ ] AC2 — Les impressions sponsorisées restent comptées comme avant (aucune régression de TCK-792), prouvé par test.
 - [ ] AC3 — Au bureau (1280), la première photo de la fiche est chargée avec la priorité haute (`fetchpriority` ou
       préchargement dans le `<head>`).
+
+## Décision du porteur du 2026-11-29 — le navigateur déclare la recherche (Q12 (a))
+
+Le relevé de la première passe (notes ci-dessous) a montré que l'URL de AC1 est journalisée, donc rendue pour le
+visiteur. Le porteur a retenu l'option (a) : **le journal des recherches est alimenté par une déclaration du navigateur,
+et l'API ne journalise plus au service** — [ADR-0088](../../../adr/0088-le-journal-anonyme-des-recherches.md) § 8,
+amendé le 2026-11-29, qui fait foi (jeton signé, déclaration, ce qui ne change pas). Patron à suivre :
+TCK-2569 (`PublicSponsoredImpressionController`, `components/boost/impressions-affichees.ts`).
+
+### Delta de la seconde passe
+
+- [ ] **API** — la réponse de `GET /api/public/properties/search` porte `meta.journal` (jeton signé) quand la recherche
+      est journalisable, et **plus aucun appel à `SearchJournal::recordPublicSearch` au service**. Le jeton ne contient
+      aucune donnée du visiteur : deux visiteurs reçoivent le même.
+- [ ] **API** — `POST /api/public/properties/search-journal` (corps de formulaire `jeton=…`) : 204 toujours ; vérifie
+      la signature et l'âge (borne argumentée dans les notes), écarte un robot déclaré (`RobotUserAgent`), journalise
+      avec l'IP et l'agent de la déclaration. Limiteur dédié ; route rangée dans `PlatformAnyRouteExempt` (public) et dans
+      les inventaires de routes.
+- [ ] **Front** — le composant de la page 1 de la liste déclare le jeton une fois par document et par jeton
+      (`keepalive`, sans identifiants), qu'il vienne de la graine du serveur ou d'un appel du client.
+- [ ] **Front** — `rechercheJournalisee()` ne conditionne plus le partage : la liste avec critères structurés se met en
+      cache partagé. Restent rendus pour le visiteur : la saisie libre et la position ou le cadre de carte (espace de clés
+      sans borne et seau `throttle:public-read` du serveur front, raisons de la première passe).
+- [ ] **Tests** — un jeton altéré, expiré ou d'une autre clé ne journalise rien et rend 204 ; un robot déclaré ne compte
+      pas ; deux déclarations du même jeton depuis une même IP font un seul visiteur ; la recherche servie ne journalise
+      plus ; la réponse partagée ne dépend d'aucun en-tête du visiteur. **Ablation** sur la vérification de signature et
+      sur l'exclusion des robots.
+
+### Critères de la seconde passe
+
+- [ ] AC1 (révisé) — Deux rendus successifs de `/fr/properties?city=Dakar` dans la durée du cache ne font qu'un appel à
+      l'API, **mesuré au serveur** (compteur ou journal de requêtes de l'API locale), et chaque rendu affiché dans un
+      navigateur produit une déclaration au journal.
+- [ ] AC4 — Après la livraison, le journal compte une recherche visible dans la console exactement comme avant pour un
+      visiteur humain, et rien pour un agent robot déclaré (test de bout en bout API).
+- [ ] AC5 — `privacy.ts` ne change pas (rien de neuf n'est collecté) ; si l'implémentation le contredit, le dire
+      dans les notes avant d'écrire.
 
 ## Hors périmètre
 

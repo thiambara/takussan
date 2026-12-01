@@ -6,6 +6,7 @@ use App\Domain\Settings\AgencySettings;
 use App\Models\Agency;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\Currency;
+use App\Rules\ProfilGoogleBusiness;
 use App\Rules\TelephoneJoignable;
 use App\Services\Admin\PlatformSettingService;
 use App\Support\TelephoneSaisi;
@@ -105,6 +106,9 @@ class AgencyUpdateRequest extends BaseFormRequest
             // des numéros de paiement hors ligne (`AgencySettings`), E.164 joignable.
             'phone_whatsapp' => ['sometimes', 'nullable', 'string', 'max:30', new TelephoneJoignable, new TelephoneSaisi],
             'website' => ['sometimes', 'nullable', 'url'],
+            // TCK-3033 (ADR-0141 § 7) — émis en `sameAs` de la fiche publique : `https://` vers une liste
+            // fermée d'hôtes Google (`ProfilGoogleBusiness`), rien d'autre ; mêmes droits que `website`.
+            'google_business_url' => ['sometimes', 'nullable', 'string', 'url:https', 'max:255', new ProfilGoogleBusiness],
             'commission_rate' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
             // TCK-600 — les devises que la plateforme accepte (`currency.supported`), pas tout l'enum.
             'currency' => ['sometimes', Rule::enum(Currency::class), Rule::in(self::supportedCurrencies())],
