@@ -7,7 +7,7 @@ family: technique
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 depends_on: []
 blocks: []
 spec_refs:
@@ -47,7 +47,7 @@ script sur le seul site public.
 - [ ] Actions de déploiement (ADR-0127) : instance Umami et ses clés ; propriété Bing Webmaster Tools (la Search
       Console est déjà au plan de la phase F, F1 étape 7) ; import de la Search Console dans Bing.
 - [ ] Tests : aucun script sous `/app` ni sous une page à jeton ; aucun script sans configuration.
-- [ ] **Version des documents au 2026-11-28** (décision du porteur du 2026-11-29, Q18 (a)) : `VERSION_DOCUMENTS` de
+- [x] **Version des documents au 2026-11-28** (décision du porteur du 2026-11-29, Q18 (a)) : `VERSION_DOCUMENTS` de
       `takussan-web/src/content/legal/editeur.ts` → « 28 novembre 2026 » / « November 28, 2026 », et son reflet
       `PublishReadiness::TERMS_VERSION` → `'2026-11-28'` (garde `scripts/check-terms-version.mjs`) ; les attentes de
       `src/content/legal/__tests__/textes.test.ts` suivent, et les tests de l'API qui figent `2026-11-16` (à relever par
@@ -100,6 +100,9 @@ annulation (2), `share` retiré de la liste (5), référent du même site (2), a
 (3), « absentes = rien » (2), montage conditionnel du layout (1), `crossOrigin` (1), titre vidé (1), attente de `load` (1), durée de la purge ≠ politique (1), phrase « aucun
 cookie » de la politique (1).
 
-**Non fait ici** : runbook de `docs/infra/hebergement.md` (proposé à la session) ; avancée de `VERSION_DOCUMENTS`
-(décision du porteur : elle redemande le consentement) ; relevé navigateur sur une vraie page (`next dev` non lancé,
+**Version des documents (2026-12-01, session)** : `VERSION_DOCUMENTS` → 28 novembre 2026, `PublishReadiness::TERMS_VERSION`
+→ `'2026-11-28'` ; `check-terms-version` vert ; `textes.test.ts` (52 tests) et les 210 tests de l'API qui lisent
+`TERMS_VERSION` verts. Aucun test de l'API ne figeait la date en dur (les `'2026-11-16'` relevés sont d'autres dates).
+
+**Non fait ici** : relevé navigateur sur une vraie page (`next dev` non lancé,
 pour ne pas charger la machine du lot).

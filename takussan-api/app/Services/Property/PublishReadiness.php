@@ -33,7 +33,7 @@ final class PublishReadiness
      * décision du porteur du 2026-11-16). Cette constante en est le reflet côté API : à changer
      * ensemble — `scripts/check-terms-version.mjs` rougit sur tout écart (Repo CI).
      */
-    public const TERMS_VERSION = '2026-11-16';
+    public const TERMS_VERSION = '2026-11-28';
 
     public const MISSING_FIRST_NAME = 'first_name';
 
