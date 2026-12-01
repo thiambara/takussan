@@ -1,13 +1,13 @@
 ---
 id: TCK-3030
 title: "Les douze guides de départ, en français et en anglais, relus et signés"
-status: todo
+status: doing
 phase: P1
 family: applicatif
 estimate: L
 wave: 100
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-01
 depends_on: [TCK-3029]
 blocks: []
 spec_refs:
@@ -67,4 +67,35 @@ Douze fichiers par langue dans `takussan-web/content/guides/` (gabarit de TCK-30
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+**Rédaction (2026-12-01)** — trois agents, onze guides (le premier, `louer-a-dakar`, vient de TCK-3029), fr et en, au
+gabarit de TCK-3029 ; garde des guides verte (`src/lib/guides/__tests__/`, 42 tests). `reviewedBy` nomme le porteur :
+**AC3 reste ouvert tant qu'il n'a pas relu chaque guide** — la PR ne se fusionne pas avant.
+
+Ce que la règle « un chiffre réglementaire porte sa source » a produit : un chiffre n'est écrit que d'après un texte LU
+(article et date) ; le reste est dans un encadré « À vérifier » qui nomme l'autorité (DGID, notaire, Conservation
+foncière, mairie, Domaines, consulat). Aucun taux d'impôt sur les revenus fonciers n'est donné.
+
+**Correction de `louer-a-dakar`** (relevée par la rédaction) : il disait la caution non fixée et la commission
+négociable ; le décret n° 2023-382 (JO n° 7605, art. 1er) plafonne les deux pour un loyer ≤ 500 000 F CFA et interdit
+le loyer d'avance. Réécrit en fr et en, aligné sur `bail-d-habitation`.
+
+**Sources lues** (consultées le 2026-12-01 ; PDF de vie-publique.sn sauf mention) :
+- COCC consolidé : art. 379-391, 457-472, 547-548, 553, 567-583 (et copie hse.ru pour comparaison).
+- Loi n° 2014-03 ; décret n° 2023-382 du 24 février 2023, JO n° 7605 du 28 février 2023, en entier.
+- Loi n° 2011-07 (régime de la propriété foncière) : art. 1-25, 40-45, 77-79 ; loi n° 2011-06 : art. 1-6.
+- Loi n° 76-66 (Code du domaine de l'État) : art. 36-44 ; loi n° 64-46 (domaine national, JO 3692) : art. 1-9, 15.
+- CGI (loi 2012-31, JO 6706) : art. 64-70, 173 (principe du barème, sans taux), 201, 291, 453, 468-470, 536-539, 674 ;
+  loi 2015-06 (art. 472 nouveau) ; loi 2018-10 (JO 7082) : art. 74, 75, 78, 79, 82, 294.
+- Décret 2012-396 (NICAD, FAOLEX) ; Acte uniforme OHADA sur le droit commercial général (2010) : art. 35, 36, 59 ;
+  loi 82-07 : art. 1-4, 10, 12-14, 16 (OCR incomplet, abrogation non vérifiée) ; décret 2005-145.
+- CNRF, *Document de politique foncière*, octobre 2016 ; bulletin ANSD T4 2025 (NINEA).
+- Presse datée pour les arnaques : Seneweb 22/08/2025 ; Le Soleil 10/06/2025 ; Senego 09/03/2025, 26/08/2026,
+  30/06/2026, 28 et 29/09/2026 ; Osiris 10/09/2026 ; AFD 27/12/2021 ; Au Sénégal 06/01/2022.
+
+**Non lus, donc jamais affirmés en chiffre** : loi 81-21 ; décrets 77-527, 81-683, 2012-886, 2014-143, 2014-144,
+72-1288 et son amendement de 2022 ; code des collectivités locales de 2013 ; l'arrêté de gel des loyers annoncé en
+septembre 2026 ; les lois de finances après 2019 ; le barème des notaires ; la forme des procurations et la
+légalisation consulaire ; tout texte sur la profession d'agent immobilier ; dri.gouv.sn (hors ligne).
+
+**Date de la loi 2014-03** : adoptée le 15 janvier 2014, datée du 22 janvier par le JO 7605 et le décret (retenu),
+« du 03 février 2014 » par vie-publique.sn.
