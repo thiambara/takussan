@@ -4,6 +4,8 @@ import { DEFAULT_LOCALE } from '@/i18n/config';
 // Pas `facettes.ts` : il tire `canonique.ts` → `lib/schemas` → zod, et ce module est importé par
 // `HomepageDiscovery` (client). Revue adverse de TCK-2495.
 import { FRAICHEUR_DOMAINE_VILLES, replie, type ComptesParContrat } from '@/lib/queries/domaine-des-lieux';
+// TCK-3028 — module PUR (ni zod ni `next/*`) : il peut entrer dans le graphe client.
+import { type LieuDto, cheminDepuisLaVille, cheminDuLieu, replieNom, slugDeNom } from '@/lib/places/lieux';
 
 /**
  * Les sections de l'accueil lues par le SERVEUR seul, hors de l'appel unique des rangées
@@ -35,6 +37,11 @@ export interface QuartierDeLAccueil {
   readonly compte: number;
   /** TCK-2844 — l'URL de la photo du quartier (conversion servie par l'API), ou `null`. */
   readonly photo: string | null;
+  /**
+   * TCK-3028 — le chemin de la page du quartier (`/places/dakar/mermoz`) quand l'API la sert ; `null` sinon
+   * (quartier libre, ville non résolue, panne) : la tuile garde alors le lien de la liste.
+   */
+  readonly chemin?: string | null;
 }
 
 export interface OffreDeLaVille {
@@ -46,6 +53,8 @@ export interface OffreDeLaVille {
 export interface RaccourcisDeLAccueil {
   /** La ville dont parlent les deux sections — celle que le serveur a servie aux rangées. */
   readonly ville: string | null;
+  /** TCK-3028 — le chemin de la page de la ville (`/places/dakar`), ou `null` si l'API ne la sert pas. */
+  readonly cheminDeLaVille?: string | null;
   readonly quartiers: readonly QuartierDeLAccueil[] | null;
   readonly offre: OffreDeLaVille | null;
 }
@@ -114,6 +123,36 @@ async function offreDe(ville: string): Promise<OffreDeLaVille | null> {
  */
 export async function raccourcisDeLAccueil(ville: string | null): Promise<RaccourcisDeLAccueil> {
   if (!ville) return AUCUN_RACCOURCI;
-  const [quartiers, offre] = await Promise.all([quartiersDe(ville), offreDe(ville)]);
-  return { ville, quartiers, offre };
+  const [quartiers, offre, lieu] = await Promise.all([quartiersDe(ville), offreDe(ville), villeDesPlaces(ville)]);
+  return {
+    ville,
+    cheminDeLaVille: lieu ? cheminDuLieu({ ville: lieu.slug }) : null,
+    quartiers: quartiers && lieu ? quartiers.map((q) => ({ ...q, chemin: cheminDuQuartier(lieu, ville, q.nom) })) : quartiers,
+    offre,
+  };
+}
+
+/**
+ * TCK-3028 (ADR-0141 § 1) — la ville des rangées telle que l'API des lieux la sert (`GET /public/places/{slug}`),
+ * pour que les tuiles visent les pages `/places/…` plutôt que `/properties?city=…` (qui y redirige en 301).
+ * Le slug est deviné du nom puis CONFIRMÉ par le nom rendu ; toute panne rend `null`, sans bruit : les tuiles
+ * gardent le lien de la liste.
+ */
+async function villeDesPlaces(ville: string): Promise<LieuDto | null> {
+  const slug = slugDeNom(ville);
+  if (slug === '') return null;
+  try {
+    const reponse = await apiFetch<{ readonly data: LieuDto }>(cheminApi`/public/places/${slug}`, PARTAGE, {
+      locale: DEFAULT_LOCALE,
+      partage: true,
+    });
+    return reponse.data.type === 'city' && replieNom(reponse.data.name) === replieNom(ville) ? reponse.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function cheminDuQuartier(lieu: LieuDto, ville: string, quartier: string): string | null {
+  const chemin = cheminDepuisLaVille(lieu, { ville, quartier });
+  return chemin ? cheminDuLieu(chemin) : null;
 }

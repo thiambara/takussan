@@ -100,6 +100,13 @@ vi.mock('@/lib/queries/public-search', () => ({
   },
 }));
 
+/**
+ * TCK-3028 — le lieu que l'API des lieux résout pour les facettes retenues. `null` par défaut : la règle d'avant
+ * (canonique sur `/properties`) s'applique ; posé, la page de lieu devient la canonique.
+ */
+let lieuResolu: unknown = null;
+vi.mock('@/lib/queries/places', () => ({ resoudreLieuParNoms: async () => lieuResolu }));
+
 vi.mock('next-intl/server', () => ({
   getLocale: async () => localeCourante,
   getTranslations: async (namespace?: string) => {
@@ -125,6 +132,7 @@ const metadonnee = (requete: Record<string, string | string[]>, locale: Locale =
 
 beforeEach(() => {
   localeCourante = 'fr';
+  lieuResolu = null;
   totalServi = 3;
   dernierePageServie = 10;
   recherchesDemandees.length = 0;
@@ -413,5 +421,26 @@ describe('TCK-915 · P09.08 — chaque page de la liste est canonique d’elle-m
     totalServi = null;
     const meta = await metadonnee({ type: 'villa', page: '99' });
     expect(meta.robots).toBeUndefined();
+  });
+});
+
+describe('TCK-3028 (ADR-0141 § 1) — une ancienne URL de lieu AVEC un autre filtre', () => {
+  beforeEach(async () => {
+    const { dakar, quartierDeVille } = await import('@/lib/places/__tests__/fixtures');
+    const mermoz = quartierDeVille('Mermoz', 'mermoz');
+    lieuResolu = { ville: dakar({ neighborhoods: [mermoz] }), quartier: mermoz };
+  });
+
+  it('reste servie, `noindex, follow`, canonique vers le chemin du lieu (contrat et type regroupé compris)', async () => {
+    const meta = await metadonnee({ city: 'Dakar', location: 'Mermoz', contract_type: 'rent', type: 'studio', price_max: '500000' });
+    expect(meta.robots).toEqual({ index: false, follow: true });
+    expect(meta.alternates!.canonical).toBe(`${origineSite()}/fr/places/dakar/mermoz/rent/apartment`);
+  });
+
+  it('un lieu que l’API ne résout pas : la règle d’avant, sans `robots` sur une liste non vide', async () => {
+    lieuResolu = null;
+    const meta = await metadonnee({ city: 'Dakar', price_max: '500000' });
+    expect(meta.robots).toBeUndefined();
+    expect(String(meta.alternates!.canonical)).toContain('/fr/properties');
   });
 });
