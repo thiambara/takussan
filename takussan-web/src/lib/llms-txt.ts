@@ -8,9 +8,9 @@ import { origineSite } from '@/lib/alternates';
  * langue commune des lecteurs visés, et nomme les trois langues du site. Ce n'est pas un texte
  * d'interface : aucun visiteur ne le lit, d'où l'exception TECHNIQUE de `scripts/i18n-exceptions.mjs`.
  *
- * ⚠ **Les guides et l'indice n'existent pas encore** (TCK-3029, TCK-3032). Leurs liens sont
+ * ⚠ **L'indice n'existe pas encore** (TCK-3032 ; les guides sont servis depuis TCK-3029). Ses liens sont
  * déclarés ici, ÉTEINTS ({@link SECTIONS_A_VENIR}) : annoncer une URL qui rend 404 à un robot est
- * pire que ne rien annoncer. `llms-txt.test.ts` rougit le jour où leur dossier de route apparaît
+ * pire que ne rien annoncer. `llms-txt.test.ts` rougit le jour où son dossier de route apparaît
  * sans que la ligne ait été allumée.
  */
 
@@ -36,8 +36,8 @@ export const SECTIONS_A_VENIR: readonly SectionAVenir[] = [
     titre: 'Guides',
     ticket: 'TCK-3029',
     dossier: 'guides',
-    disponible: false,
-    liens: [{ titre: 'Guides', chemin: '/en/guides', description: 'renting, buying land, title deeds, leases and notary fees in Senegal, written from Senegalese law and reviewed by a named person' }],
+    disponible: true,
+    liens: [{ titre: 'Guides', chemin: '/en/guides', description: 'guides to renting and buying property in Senegal, in French and English, written from Senegalese law and reviewed by a named person' }],
   },
   {
     titre: 'Takussan price index',

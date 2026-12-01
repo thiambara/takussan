@@ -75,4 +75,35 @@ les pages de lieu et les annonces en fin d'article.
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+Relevé du 2026-12-01, et ce qui différait du ticket :
+
+- **Dépendance** : `@mdx-js/mdx` (compilateur de référence, une dépendance directe ; `next-mdx-remote` l'embarque
+  en plus d'`@mdx-js/react`) + `yaml` (en-tête, sans dépendance). La liste fermée est tenue **sur l'arbre, avant la
+  compilation** (`gardeDuGuide`, `src/lib/guides/contenu.ts`) : expressions, `import`/`export`, attributs calculés
+  ou étalés, toute balise hors de `Essentiel`/`AVerifier` (minuscules comprises : `<iframe>`, `<script>`), images,
+  liens préfixés d'une langue ou hors de la surface publique. Une table de composants au rendu n'aurait refusé que
+  la balise capitalisée inconnue.
+- **Un seul chargeur** (`lireLesGuides`) pour les pages, le sitemap, l'image et la garde ; il lève en nommant le
+  fichier. `generateStaticParams` de `/[locale]/guides/[slug]` l'appelle (exécuté au build, avant le rendu — doc de Next) :
+  c'est ce qui doit faire échouer `next build` (non éprouvé par un build dans ce ticket). Un dossier de langue
+  absent lève aussi (une image sans `content/guides/` ne sert pas des 404 en silence).
+  Les deux langues d'un guide portent la même `updated` et le même `reviewedBy` (une relecture signe les deux ; le
+  `lastmod` est une date).
+- **En-tête** : `theme` ajouté (`louer|acheter|confiance|gerer`, les puces de l'index) ; `related` =
+  `{ places: [/places/<ville>[/<quartier>]], guides: [slugs] }`.
+- **Liens** : écrits SANS langue dans le MDX, la langue du guide est ajoutée au rendu. La garde admet
+  `/places/<ville>[/<quartier>]` par sa FORME (TCK-3028 en parallèle ; l'existence d'un lieu est une donnée de
+  l'API) ; les autres liens sont confrontés à l'arborescence `src/app/[locale]/(public)`.
+- **JSON-LD** : `reviewedBy` n'a pas `Article` pour domaine dans schema.org (c'est `WebPage`) : le relecteur et
+  `lastReviewed` sont sur `mainEntityOfPage` (`WebPage`), l'`Article` porte `author` (la rédaction, une
+  `Organization`) et `dateModified`. Aucune `datePublished` (inconnue).
+- **`wo`** : 302 dans `src/proxy.ts` (une page ne sait rendre que 307/308), ancrée sur le segment ; `hreflang` et
+  sitemap par `PageIndexable.langues` et le 3ᵉ argument d'`alternatesPubliques` (`LANGUES_DES_GUIDES`).
+- **Image** : `content/guides/` est lu par `fs` → `outputFileTracingIncludes` dans `next.config.ts` (sinon absent
+  du `standalone`). Non éprouvé par un `next build` dans ce ticket.
+- **Maquette** : le « pont vers l'indice » de l'index attend TCK-3032 (`/price-index` non servi) ; les annonces en
+  fin de guide sont un lien vers la liste, pas des cartes (aucune requête d'annonces dans ce gabarit).
+- **Guide d'exemple** `louer-a-dakar` (titre sans « avance » : le COCC dit seulement que le loyer se paie au terme
+  convenu, art. 553) : articles du COCC lus dans le texte (édition consolidée non datée) ; la loi
+  n° 2014-03 et le décret n° 2023-382 sont cités sans en reprendre de chiffre (texte du décret non lu). Sa relecture
+  réelle par le porteur reste due (TCK-3030).
