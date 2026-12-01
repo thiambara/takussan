@@ -362,7 +362,7 @@ export async function PageDeLIndice({ locale }: { readonly locale: Locale }) {
                   {t('methodLink')}
                 </LienLocalise>
               </p>
-              <div className="mt-8 rounded-xl border border-border bg-muted/50 p-4 text-sm leading-relaxed text-encre-douce sm:p-5">
+              <div className="mt-8 rounded-xl border border-border bg-muted p-4 text-sm leading-relaxed text-encre-douce sm:p-5">
                 <p>
                   <span className="font-medium text-foreground">{t('licence.title')}</span> {t('licence.body', { period: periode })}
                 </p>

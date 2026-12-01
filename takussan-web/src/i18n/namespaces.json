@@ -239,6 +239,9 @@
     "[locale]/(public)/guides": [
       "guides"
     ],
+    "[locale]/(public)/places": [
+      "guides"
+    ],
     "(dashboard)/app/(accueil)": [
       "accueil",
       "compteRendu",
@@ -427,6 +430,7 @@
     "(dashboard)/app/settings": 36,
     "[locale]/(public)/agents": 21,
     "[locale]/(public)/guides": 19,
+    "[locale]/(public)/places": 19,
     "(dashboard)/app/(accueil)": 39,
     "(dashboard)/app/customers": 46,
     "(dashboard)/app/documents": 27,

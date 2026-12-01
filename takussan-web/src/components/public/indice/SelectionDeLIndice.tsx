@@ -66,7 +66,7 @@ export function SelectionDeLIndice({ villes, panneaux, citations, initiales, ini
     <Tabs value={contrat} onValueChange={(v) => setContrat(v as ContratDeLIndice)} className="block">
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <Select value={ville} onValueChange={(v) => (typeof v === 'string' ? choisirVille(v) : undefined)} items={villes.map((v) => ({ value: v.slug, label: v.nom }))}>
-          <SelectTrigger aria-label={libelles.ville} className="h-10 min-w-0 max-w-full bg-card font-medium">
+          <SelectTrigger aria-label={libelles.ville} className="min-w-0 max-w-full bg-card font-medium">
             <span className="font-normal text-muted-foreground" aria-hidden="true">
               {libelles.ville}
             </span>

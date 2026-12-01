@@ -13,7 +13,6 @@ import { maillonsDuGuide } from '@/lib/guides/jsonld-guide';
 import type { LangueDeGuide } from '@/lib/guides/langues';
 import { CHEMIN_DE_L_INDICE } from '@/lib/indice/indice';
 import { DonneesStructurees } from '@/lib/jsonld';
-import { cn } from '@/lib/utils';
 
 import { CarteDeGuide, dateDuGuide } from './CarteDeGuide';
 import { FilDuGuide } from './FilDuGuide';
@@ -54,16 +53,19 @@ export async function IndexDesGuides({ langue, guides }: IndexDesGuidesProps) {
           {themes.length > 0 ? (
             <ul aria-label={t('index.themes')} className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
               {[{ theme: null, n: guides.length }, ...themes].map(({ theme, n }) => (
-                <li
-                  key={theme ?? 'tous'}
-                  className={cn(
-                    'inline-flex h-10 flex-none items-center rounded-full px-4 text-sm font-medium',
-                    theme === null ? 'bg-foreground text-background' : 'border border-border bg-card text-foreground',
-                  )}
-                >
-                  {theme === null ? t('index.all') : t(`themes.${theme}`)}
-                  <span className={cn('ml-2 tabular-nums', theme === null ? 'text-encre-douce-inverse' : 'text-muted-foreground')}>{n}</span>
-                </li>
+                // Deux branches aux classes littérales : le fond de chaque puce est DÉCLARÉ sur l'élément qui
+                // porte l'encre, et la mesure de contraste le lit (une classe choisie par `cn` lui échappe).
+                theme === null ? (
+                  <li key="tous" className="inline-flex h-10 flex-none items-center rounded-full bg-foreground px-4 text-sm font-medium text-background">
+                    {t('index.all')}
+                    <span className="ml-2 tabular-nums text-encre-douce-inverse">{n}</span>
+                  </li>
+                ) : (
+                  <li key={theme} className="inline-flex h-10 flex-none items-center rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground">
+                    {t(`themes.${theme}`)}
+                    <span className="ml-2 tabular-nums text-muted-foreground">{n}</span>
+                  </li>
+                )
               ))}
             </ul>
           ) : null}
