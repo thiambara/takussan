@@ -24937,7 +24937,15 @@
       "kicker": "Takussan price index",
       "title": "Rents in {place}",
       "pending": "The index is published from 10 listings per cell.",
-      "pendingBody": "Not enough listings here yet to publish a reliable median rent."
+      "pendingBody": "Not enough listings here yet to publish a reliable median rent.",
+      "periodKicker": "Takussan index · {period}",
+      "pricesTitle": "Prices in {place}",
+      "rentSubtitle": "Median asking monthly rent",
+      "saleSubtitle": "Median asking price per m²",
+      "allIndex": "The full index and the data",
+      "seeIndex": "See the price index",
+      "unavailable": "The index could not be loaded right now.",
+      "pendingBodySale": "Not enough listings here yet to publish a reliable median price per m²."
     },
     "listings": {
       "title": "Listings in {place}",
@@ -24968,6 +24976,168 @@
     "unavailable": {
       "title": "This place is temporarily unavailable",
       "body": "We could not load this page. Please try again in a moment."
+    }
+  },
+  "priceIndex": {
+    "meta": {
+      "title": "Takussan price index: rents and prices per m² by neighbourhood",
+      "description": "The median asking monthly rent and median asking price per m² in listings published on Takussan, by city and neighbourhood, every month. Open data under a CC BY 4.0 licence.",
+      "methodTitle": "The method of the Takussan price index",
+      "methodDescription": "How the Takussan index is computed: asking prices, median and quartiles, a 90-day window, a threshold of 10 listings per cell, CC BY 4.0 licence."
+    },
+    "breadcrumb": {
+      "aria": "Breadcrumb",
+      "home": "Home",
+      "index": "Price index",
+      "method": "Method"
+    },
+    "kicker": "Takussan index · open data",
+    "title": "Asking prices, neighbourhood by neighbourhood",
+    "lead": "The median asking monthly rent and median asking price per m² in listings published on Takussan, by city, neighbourhood and type of property.",
+    "snapshot": "Snapshot for {period}, from listings online during the {days} days before the end of the month.",
+    "csv": "Download the data (CSV)",
+    "contracts": {
+      "rent": "Rent · monthly rent",
+      "sale": "Sale · price per m²"
+    },
+    "table": {
+      "caption": "{contract} in {city}, {period}",
+      "place": "Place",
+      "wholeCity": "{city}, whole city",
+      "notPublished": "not published",
+      "listings": "{count, plural, one {# listing} other {# listings}}"
+    },
+    "legend": {
+      "median": "median",
+      "range": "middle half of listings (Q1–Q3)",
+      "count": "number of listings",
+      "empty": "empty cell: fewer than {threshold} listings, not published"
+    },
+    "column": {
+      "type": {
+        "apartment": "Apartment",
+        "room": "Room",
+        "house": "House or villa",
+        "land": "Land",
+        "commercial": "Office or shop"
+      },
+      "all": "{type}, all sizes",
+      "bedrooms": "{type}, {count, plural, one {# bedroom} other {# bedrooms}}",
+      "bedroomsPlus": "{type}, 4+ bedrooms"
+    },
+    "empty": {
+      "title": "The index is published from {threshold} listings per cell",
+      "body": "No place has enough listings of the same type yet to publish a reliable median price. The first figure will appear as soon as a cell reaches the threshold, at the next monthly snapshot.",
+      "willPublish": "What will be published",
+      "rent": "Rent: the median monthly rent, by place, type of home and number of bedrooms.",
+      "sale": "Sale: the median price per m², for properties with a known floor area, by place and type of property.",
+      "each": "For each cell: the Q1–Q3 range, the number of listings and the period.",
+      "methodLink": "How the index is computed",
+      "methodLinkBody": "Asking prices, median, a threshold of {threshold} listings per cell, CC BY 4.0 licence."
+    },
+    "unavailable": "The index could not be loaded. Please try again in a moment.",
+    "mention": "Asking prices in listings published on Takussan, not signed prices. Takussan index, {period} · CC BY 4.0 licence.",
+    "methodLink": "Read the method",
+    "licence": {
+      "title": "CC BY 4.0 licence.",
+      "body": "You may reuse, publish and adapt these figures, including for commercial purposes, by citing “Takussan index, {period}” and linking to this page.",
+      "note": "Asking prices, never transaction prices. Listings published on Takussan only. Method v{version}."
+    },
+    "cite": {
+      "title": "Cite this figure",
+      "choose": "The figure to cite",
+      "copy": "Copy the citation",
+      "copied": "Citation copied",
+      "rent": "Takussan index, {period}: median asking monthly rent for {subject} in {place}, {amount}, based on {count, plural, one {# listing} other {# listings}}. Licence CC BY 4.0.",
+      "sale": "Takussan index, {period}: median asking price per m² for {subject} in {place}, {amount}, based on {count, plural, one {# listing} other {# listings}}. Licence CC BY 4.0.",
+      "neighbourhood": "{place} ({city})",
+      "subject": {
+        "apartment": "an apartment",
+        "room": "a room",
+        "house": "a house or villa",
+        "land": "a plot of land",
+        "commercial": "an office or shop"
+      },
+      "bedrooms": "{subject} with {count, plural, one {# bedroom} other {# bedrooms}}",
+      "bedroomsPlus": "{subject} with 4 or more bedrooms"
+    },
+    "share": {
+      "kicker": "Takussan price index",
+      "title": "Price index",
+      "detail": "Asking rents and prices per m² · {period}",
+      "detailEmpty": "Asking rents and prices per m², by neighbourhood",
+      "licence": "Open data · CC BY 4.0"
+    },
+    "dataset": {
+      "name": "Takussan asking price index",
+      "description": "Median asking monthly rent and median asking price per m² in listings published on Takussan, in Senegal, by city, neighbourhood, type of property and number of bedrooms, with the first and third quartiles and the number of listings. One snapshot per month; a cell is published only from 10 listings.",
+      "country": "Senegal",
+      "place": "{city}, Senegal",
+      "variableRent": "median asking monthly rent (XOF)",
+      "variableSale": "median asking price per m² (XOF)"
+    },
+    "method": {
+      "title": "The method of the Takussan index",
+      "lead": "How each figure is computed, in seven points.",
+      "version": "Method in force: v{version}.",
+      "points": {
+        "measure": {
+          "title": "What the index measures",
+          "body": "Asking prices: those shown in listings published on Takussan. Not transaction prices: a rent or a sale price can be negotiated, and the signed amount is known only to the parties."
+        },
+        "listings": {
+          "title": "The listings counted",
+          "body": "Every listing online at any time during the 90 days before the end of the month, at its last price within that window. Only listings published on Takussan count. A listing in a currency other than the CFA franc is excluded, and so are short stays."
+        },
+        "cells": {
+          "title": "The cells",
+          "body": "Rent: the monthly rent (a yearly rent is divided by 12), by place, type of home and number of bedrooms (1, 2, 3, 4 and more; not applicable to a room or commercial premises). Sale: the price per m², for properties with a known floor area, by place and type of property."
+        },
+        "computation": {
+          "title": "The computation",
+          "body": "For each cell, outliers are removed — outside the interval [Q1 − 1.5 × IQR; Q3 + 1.5 × IQR] — then the index publishes the median, the first and third quartiles, and the number of listings counted."
+        },
+        "threshold": {
+          "title": "The threshold",
+          "body": "A cell is published only from 10 listings. Below that, it does not appear for the neighbourhood, neither its figure nor its number of listings; the city publishes its own if it reaches the threshold."
+        },
+        "publication": {
+          "title": "Publication",
+          "body": "One snapshot per month, frozen at the start of the following month. A published snapshot is never rewritten: the history is the series of snapshots. A change of method creates a new version, named below."
+        },
+        "licence": {
+          "title": "The licence",
+          "body": "The data are published under the Creative Commons Attribution 4.0 licence (CC BY 4.0). You may reuse, publish and adapt them, including for commercial purposes, by citing “Takussan index” and the month."
+        }
+      },
+      "csv": {
+        "title": "The CSV file",
+        "body": "One row per published cell and per month, comma-separated, UTF-8. The file starts with three comment lines (#): the measure, the licence and the publication threshold. Then a header row, with these columns:",
+        "column": "Column",
+        "meaning": "Content",
+        "columns": {
+          "period": "The month measured (YYYY-MM)",
+          "method_version": "The method version",
+          "place_type": "city or neighborhood",
+          "city_slug": "The city, as written in its page address",
+          "neighborhood_slug": "The neighbourhood, likewise; empty for a city",
+          "place_name": "The name of the place",
+          "contract": "rent or sale",
+          "type_group": "apartment, room, house, land or commercial",
+          "bedrooms": "1, 2, 3 or 4 (4 and more); empty: all sizes",
+          "metric": "monthly_rent or price_per_sqm",
+          "currency": "The currency: XOF",
+          "median": "The median",
+          "q1": "The first quartile",
+          "q3": "The third quartile",
+          "sample_size": "The number of listings counted"
+        }
+      },
+      "versions": {
+        "title": "Method versions",
+        "v1": "First version: asking prices, median and quartiles, a 90-day window, a threshold of 10 listings per cell."
+      },
+      "privacy": "No personal data is published: no address, no advertiser."
     }
   }
 }

@@ -24937,7 +24937,15 @@
       "kicker": "Indice Takussan des prix",
       "title": "Les loyers à {place}",
       "pending": "Indice publié à partir de 10 annonces par case.",
-      "pendingBody": "Pas encore assez d’annonces ici pour publier un loyer médian fiable."
+      "pendingBody": "Pas encore assez d’annonces ici pour publier un loyer médian fiable.",
+      "periodKicker": "Indice Takussan · {period}",
+      "pricesTitle": "Les prix à {place}",
+      "rentSubtitle": "Loyer mensuel médian demandé",
+      "saleSubtitle": "Prix médian demandé au m²",
+      "allIndex": "Tout l’indice et les données",
+      "seeIndex": "Voir l’indice des prix",
+      "unavailable": "L’indice n’a pas pu être chargé pour l’instant.",
+      "pendingBodySale": "Pas encore assez d’annonces ici pour publier un prix médian au m² fiable."
     },
     "listings": {
       "title": "Les annonces à {place}",
@@ -24968,6 +24976,168 @@
     "unavailable": {
       "title": "Ce lieu est momentanément indisponible",
       "body": "Nous n’avons pas pu charger cette page. Réessayez dans un instant."
+    }
+  },
+  "priceIndex": {
+    "meta": {
+      "title": "Indice Takussan des prix : loyers et prix au m² par quartier",
+      "description": "Le loyer mensuel médian et le prix médian au m² demandés dans les annonces publiées sur Takussan, par ville et par quartier, chaque mois. Données ouvertes sous licence CC BY 4.0.",
+      "methodTitle": "La méthode de l’indice Takussan des prix",
+      "methodDescription": "Comment l’indice Takussan est calculé : prix demandés, médiane et quartiles, fenêtre de 90 jours, seuil de 10 annonces par case, licence CC BY 4.0."
+    },
+    "breadcrumb": {
+      "aria": "Fil d’Ariane",
+      "home": "Accueil",
+      "index": "Indice des prix",
+      "method": "Méthode"
+    },
+    "kicker": "Indice Takussan · données ouvertes",
+    "title": "Les prix demandés, quartier par quartier",
+    "lead": "Le loyer mensuel médian et le prix médian au m² demandés dans les annonces publiées sur Takussan, par ville, quartier et type de bien.",
+    "snapshot": "Instantané de {period}, sur les annonces en ligne dans les {days} jours qui précèdent la fin du mois.",
+    "csv": "Télécharger les données (CSV)",
+    "contracts": {
+      "rent": "Location · loyer mensuel",
+      "sale": "Vente · prix au m²"
+    },
+    "table": {
+      "caption": "{contract} à {city}, {period}",
+      "place": "Lieu",
+      "wholeCity": "{city}, toute la ville",
+      "notPublished": "non publiée",
+      "listings": "{count, plural, one {# annonce} other {# annonces}}"
+    },
+    "legend": {
+      "median": "médiane",
+      "range": "moitié centrale des annonces (Q1–Q3)",
+      "count": "nombre d’annonces",
+      "empty": "case vide : moins de {threshold} annonces, non publiée"
+    },
+    "column": {
+      "type": {
+        "apartment": "Appartement",
+        "room": "Chambre",
+        "house": "Maison ou villa",
+        "land": "Terrain",
+        "commercial": "Bureau ou commerce"
+      },
+      "all": "{type}, toutes tailles",
+      "bedrooms": "{type}, {count, plural, one {# chambre} other {# chambres}}",
+      "bedroomsPlus": "{type}, 4 chambres et +"
+    },
+    "empty": {
+      "title": "Indice publié à partir de {threshold} annonces par case",
+      "body": "Aucun lieu n’a encore assez d’annonces d’un même type pour publier un prix médian fiable. Le premier chiffre paraîtra dès qu’une case atteint le seuil, au prochain instantané mensuel.",
+      "willPublish": "Ce qui sera publié",
+      "rent": "Location : le loyer mensuel médian, par lieu, type de logement et nombre de chambres.",
+      "sale": "Vente : le prix médian au m², pour les biens dont la surface est renseignée, par lieu et type de bien.",
+      "each": "Pour chaque case : la fourchette Q1–Q3, le nombre d’annonces et la période.",
+      "methodLink": "Comment l’indice est calculé",
+      "methodLinkBody": "Prix demandés, médiane, seuil de {threshold} annonces par case, licence CC BY 4.0."
+    },
+    "unavailable": "L’indice n’a pas pu être chargé. Réessayez dans un instant.",
+    "mention": "Prix demandés dans les annonces publiées sur Takussan, pas des prix signés. Indice Takussan, {period} · licence CC BY 4.0.",
+    "methodLink": "Lire la méthode",
+    "licence": {
+      "title": "Licence CC BY 4.0.",
+      "body": "Vous pouvez reprendre, publier et retravailler ces chiffres, y compris à des fins commerciales, en citant « Indice Takussan, {period} » et en liant cette page.",
+      "note": "Prix demandés, jamais des prix de transaction. Annonces publiées sur Takussan seulement. Méthode v{version}."
+    },
+    "cite": {
+      "title": "Citer ce chiffre",
+      "choose": "Le chiffre à citer",
+      "copy": "Copier la citation",
+      "copied": "Citation copiée",
+      "rent": "Indice Takussan, {period} : loyer mensuel médian demandé pour {subject} à {place}, {amount}, sur {count, plural, one {# annonce} other {# annonces}}. Licence CC BY 4.0.",
+      "sale": "Indice Takussan, {period} : prix médian demandé au m² pour {subject} à {place}, {amount}, sur {count, plural, one {# annonce} other {# annonces}}. Licence CC BY 4.0.",
+      "neighbourhood": "{place} ({city})",
+      "subject": {
+        "apartment": "un appartement",
+        "room": "une chambre",
+        "house": "une maison ou villa",
+        "land": "un terrain",
+        "commercial": "un bureau ou commerce"
+      },
+      "bedrooms": "{subject} de {count, plural, one {# chambre} other {# chambres}}",
+      "bedroomsPlus": "{subject} de 4 chambres ou plus"
+    },
+    "share": {
+      "kicker": "Indice Takussan des prix",
+      "title": "Indice des prix",
+      "detail": "Loyers et prix au m² demandés · {period}",
+      "detailEmpty": "Loyers et prix au m² demandés, par quartier",
+      "licence": "Données ouvertes · CC BY 4.0"
+    },
+    "dataset": {
+      "name": "Indice Takussan des prix demandés",
+      "description": "Loyer mensuel médian et prix médian au m² demandés dans les annonces publiées sur Takussan, au Sénégal, par ville, quartier, type de bien et nombre de chambres, avec le premier et le troisième quartile et le nombre d’annonces. Un instantané par mois ; une case n’est publiée qu’à partir de 10 annonces.",
+      "country": "Sénégal",
+      "place": "{city}, Sénégal",
+      "variableRent": "loyer mensuel médian demandé (XOF)",
+      "variableSale": "prix médian demandé au m² (XOF)"
+    },
+    "method": {
+      "title": "La méthode de l’indice Takussan",
+      "lead": "Comment chaque chiffre est calculé, en sept points.",
+      "version": "Version de la méthode en vigueur : v{version}.",
+      "points": {
+        "measure": {
+          "title": "Ce que l’indice mesure",
+          "body": "Des prix demandés : ceux qu’affichent les annonces publiées sur Takussan. Pas des prix de transaction : un loyer ou un prix de vente peut se négocier, et le montant signé n’est connu que des parties."
+        },
+        "listings": {
+          "title": "Les annonces retenues",
+          "body": "Toutes les annonces en ligne à un moment quelconque des 90 jours qui précèdent la fin du mois, à leur dernier prix de la fenêtre. Seules les annonces publiées sur Takussan comptent. Une annonce dans une autre devise que le franc CFA est exclue ; la location de courte durée aussi."
+        },
+        "cells": {
+          "title": "Les cases",
+          "body": "Location : le loyer mensuel (un loyer annuel est divisé par 12), par lieu, type de logement et nombre de chambres (1, 2, 3, 4 et plus ; sans objet pour une chambre ou un local commercial). Vente : le prix au m², pour les biens dont la surface est renseignée, par lieu et type de bien."
+        },
+        "computation": {
+          "title": "Le calcul",
+          "body": "Pour chaque case, les valeurs aberrantes sont écartées — hors de l’intervalle [Q1 − 1,5 × IQR ; Q3 + 1,5 × IQR] — puis l’indice publie la médiane, le premier et le troisième quartile, et le nombre d’annonces retenues."
+        },
+        "threshold": {
+          "title": "Le seuil",
+          "body": "Une case n’est publiée qu’à partir de 10 annonces. En dessous, elle n’apparaît pas au quartier, ni son chiffre ni son nombre d’annonces ; la ville publie la sienne si elle atteint le seuil."
+        },
+        "publication": {
+          "title": "La publication",
+          "body": "Un instantané par mois, figé au début du mois suivant. Un instantané publié ne se réécrit jamais : l’historique est la suite des instantanés. Une correction de méthode crée une nouvelle version, nommée ci-dessous."
+        },
+        "licence": {
+          "title": "La licence",
+          "body": "Les données sont publiées sous licence Creative Commons Attribution 4.0 (CC BY 4.0). Vous pouvez les reprendre, les publier et les retravailler, y compris à des fins commerciales, en citant « Indice Takussan » et le mois."
+        }
+      },
+      "csv": {
+        "title": "Le fichier CSV",
+        "body": "Une ligne par case publiée et par mois, séparateur virgule, encodage UTF-8. Le fichier commence par trois lignes de commentaire (#) : la mesure, la licence et le seuil de publication. Puis une ligne d’en-tête, avec ces colonnes :",
+        "column": "Colonne",
+        "meaning": "Contenu",
+        "columns": {
+          "period": "Le mois mesuré (AAAA-MM)",
+          "method_version": "La version de la méthode",
+          "place_type": "city (ville) ou neighborhood (quartier)",
+          "city_slug": "La ville, telle qu’elle s’écrit dans l’adresse de sa page",
+          "neighborhood_slug": "Le quartier, de même ; vide pour une ville",
+          "place_name": "Le nom du lieu",
+          "contract": "rent (location) ou sale (vente)",
+          "type_group": "apartment, room, house, land ou commercial",
+          "bedrooms": "1, 2, 3 ou 4 (4 et plus) ; vide : toutes tailles",
+          "metric": "monthly_rent (loyer mensuel) ou price_per_sqm (prix au m²)",
+          "currency": "La devise : XOF",
+          "median": "La médiane",
+          "q1": "Le premier quartile",
+          "q3": "Le troisième quartile",
+          "sample_size": "Le nombre d’annonces retenues"
+        }
+      },
+      "versions": {
+        "title": "Versions de la méthode",
+        "v1": "Première version : prix demandés, médiane et quartiles, fenêtre de 90 jours, seuil de 10 annonces par case."
+      },
+      "privacy": "Aucune donnée personnelle n’est publiée : ni adresse, ni annonceur."
     }
   }
 }

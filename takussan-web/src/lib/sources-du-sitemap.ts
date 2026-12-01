@@ -135,8 +135,9 @@ export const SOURCES: readonly SourceDeSitemap[] = [
         }),
       ),
   },
-  // TCK-3021 — RÉSERVÉE, vide : l'indice des prix (TCK-3031) la remplira. Une source vide n'a aucun
-  // fichier, donc aucune entrée dans l'index : rien n'annonce un `<urlset>` vide.
+  // TCK-3021 — RÉSERVÉE, vide. TCK-3032 : les deux pages de l'indice (`/price-index`, `…/method`) sont des
+  // routes STATIQUES, donc dans `PAGES_STATIQUES_INDEXABLES` (le test de couverture l'exige) — pas ici, où
+  // elles seraient annoncées deux fois. Une source vide n'a aucun fichier, donc aucune entrée dans l'index.
   { nom: 'indice', pages: async () => [] },
 ];
 

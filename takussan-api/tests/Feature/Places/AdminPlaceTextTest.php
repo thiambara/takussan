@@ -12,6 +12,7 @@ use App\Models\Enums\ReferentialStatus;
 use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
 use App\Models\GeoRegion;
+use App\Models\MarketIndexSnapshot;
 use App\Models\PlaceText;
 use App\Models\User;
 use App\Services\Ai\AiUsageRegistry;
@@ -300,6 +301,67 @@ class AdminPlaceTextTest extends TestCase
         $this->assertSame(['langue', 'lieu', 'annonces_en_ligne', 'prix'], array_keys($entree));
         $this->assertSame('en', $entree['langue']);
         $this->assertSame(['type' => 'city', 'nom' => 'Dakar', 'ville' => null, 'region' => 'Dakar'], $entree['lieu']);
+    }
+
+    /**
+     * TCK-3032 — le brouillon lit les cases PUBLIÉES du dernier instantané du lieu, et elles seules : une case sous
+     * le seuil n'entre pas dans le prompt, ni son chiffre ni sa taille d'échantillon.
+     */
+    public function test_le_modele_recoit_les_cases_publiees_du_dernier_instantane_et_jamais_une_case_sous_le_seuil(): void
+    {
+        $periode = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
+        MarketIndexSnapshot::factory()->forPlace($this->mermoz)->published()->create([
+            'period' => $periode, 'type_group' => 'apartment', 'median' => 350000, 'sample_size' => 14,
+        ]);
+        MarketIndexSnapshot::factory()->forPlace($this->mermoz)->create([ // sous le seuil
+            'period' => $periode, 'type_group' => 'house', 'median' => 987654, 'sample_size' => 7,
+        ]);
+        // Un mois plus ancien, publié : il ne s'ajoute pas au dernier.
+        MarketIndexSnapshot::factory()->forPlace($this->mermoz)->published()->create([
+            'period' => now()->subMonthsNoOverflow(2)->startOfMonth()->toDateString(), 'type_group' => 'land', 'median' => 111111,
+        ]);
+        // Une autre place : jamais lue.
+        MarketIndexSnapshot::factory()->forPlace($this->dakar)->published()->create(['period' => $periode, 'median' => 222222]);
+
+        $this->superAdmin();
+        $this->modele();
+        $this->postJson($this->url('/draft'))->assertOk();
+
+        $brut = $this->entrees[0];
+        $prix = json_decode($brut, true, flags: JSON_THROW_ON_ERROR)['prix'];
+        $this->assertSame(substr($periode, 0, 7), $prix['periode']);
+        $this->assertSame('XOF', $prix['devise']);
+        $this->assertSame([[
+            'contrat' => 'rent', 'type' => 'apartment', 'chambres' => null, 'mesure' => 'monthly_rent',
+            'mediane' => 350000, 'annonces' => 14,
+        ]], $prix['cases']);
+        $prixBrut = (string) json_encode($prix);
+        foreach (['987654', '"house"', '111111', '222222'] as $absent) {
+            $this->assertStringNotContainsString($absent, $prixBrut, "{$absent} ne doit pas entrer dans les prix du prompt");
+        }
+        $this->assertStringNotContainsString('987654', $brut);
+    }
+
+    /**
+     * TCK-3032 — le dernier instantané servi de l'indice (celui de `GET /api/public/market-index`) n'a, pour ce lieu,
+     * que des cases sous le seuil : `prix` nul, jamais le chiffre du mois d'avant.
+     */
+    public function test_un_dernier_instantane_sans_case_publiee_donne_prix_nul(): void
+    {
+        MarketIndexSnapshot::factory()->forPlace($this->mermoz)->published()->create([
+            'period' => now()->subMonthsNoOverflow(2)->startOfMonth()->toDateString(), 'median' => 111111,
+        ]);
+        MarketIndexSnapshot::factory()->forPlace($this->mermoz)->create(['median' => 987654]); // dernier mois, sous le seuil
+        MarketIndexSnapshot::factory()->forPlace($this->dakar)->published()->create(['median' => 333333]); // l'indice a ce mois-là
+
+        $this->superAdmin();
+        $this->modele();
+        $this->postJson($this->url('/draft'))->assertOk();
+
+        $this->assertNull(json_decode($this->entrees[0], true, flags: JSON_THROW_ON_ERROR)['prix']);
+        $this->assertStringNotContainsString('987654', $this->entrees[0]);
+        $this->assertStringNotContainsString('111111', $this->entrees[0]);
+        $this->assertStringNotContainsString('333333', $this->entrees[0]);
     }
 
     /** On ne signe que la version lue : un texte remplacé depuis l'écran du relecteur ne se publie pas. */

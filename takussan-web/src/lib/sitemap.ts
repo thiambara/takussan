@@ -73,6 +73,10 @@ export const PAGES_STATIQUES_INDEXABLES: readonly PageIndexable[] = [
   { chemin: '/agents', changeFrequency: 'daily', priority: 0.7 },
   // TCK-3029 — l'index des guides, en `fr` et `en` seulement (ADR-0141 § 5 : `/wo/guides` redirige).
   { chemin: '/guides', changeFrequency: 'weekly', priority: 0.6, langues: LANGUES_DES_GUIDES },
+  // TCK-3032 — l'indice des prix et sa méthode (ADR-0141 § 3), `fr` et `en` comme les guides (`/wo/…` redirige).
+  // Indexables même sans case publiée : la page dit le seuil et ce qui sera publié.
+  { chemin: '/price-index', changeFrequency: 'monthly', priority: 0.7, langues: LANGUES_DES_GUIDES },
+  { chemin: '/price-index/method', changeFrequency: 'yearly', priority: 0.4, langues: LANGUES_DES_GUIDES },
 ];
 
 /**

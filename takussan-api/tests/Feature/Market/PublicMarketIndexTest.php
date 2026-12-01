@@ -111,7 +111,8 @@ class PublicMarketIndexTest extends TestCase
         // Une période plus récente sans case publiée ne devient pas « la dernière ».
         MarketIndexSnapshot::factory()->forPlace($this->mermoz)->create(['period' => '2026-11-01']);
 
-        $this->getJson('/api/public/market-index')->assertOk()->assertJsonPath('meta.period', '2026-10')->assertJsonCount(2, 'data');
+        $this->getJson('/api/public/market-index')->assertOk()->assertJsonPath('meta.period', '2026-10')->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.first_period', '2026-09');
         $this->getJson('/api/public/market-index?contract=sale')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.type_group', 'land');
         $this->getJson('/api/public/market-index?type=apartment')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.median', 250000);
 

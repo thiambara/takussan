@@ -1,13 +1,13 @@
 ---
 id: TCK-3032
 title: "Pages de l'indice et de sa méthode, et bloc de l'indice sur les pages de lieu"
-status: todo
+status: doing
 phase: P1
 family: front
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 depends_on: [TCK-3027, TCK-3028, TCK-3031]
 blocks: []
 spec_refs:
@@ -80,4 +80,47 @@ Graphiques : suivre la compétence `dataviz` du compte.
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+**Re-mesuré avant d'implémenter (2026-12-01)** — ce qui différait du ticket :
+
+- L'API de TCK-3031 rend chaque case avec son lieu (`place.type/name/slug/city`), `meta.threshold` (10),
+  `meta.window_days` (90), `meta.license` et `meta.period` (`AAAA-MM`, `null` sans publication). Le CSV commence par
+  trois lignes `#` puis l'en-tête `period, method_version, place_type, city_slug, neighborhood_slug, place_name,
+  contract, type_group, bedrooms, metric, currency, median, q1, q3, sample_size` — pas les colonnes de la maquette ;
+  la page de méthode décrit ces colonnes-là (sans valeur inventée), et un test les confronte au contrôleur.
+- Les cases ont aussi `bedrooms = null` (toutes tailles) à côté de 1 à 4 : les colonnes du tableau sont DÉRIVÉES des
+  cases publiées (type × chambres, location puis vente au m²), jamais les cinq colonnes de la maquette.
+- `llms-txt.ts` déclarait la section de l'indice éteinte (`disponible: false`) : allumée.
+- `temporalCoverage` du `Dataset` : l'agent l'avait écrit `../AAAA-MM` (ouvert à gauche, forme que schema.org ne
+  documente pas). Fermé par la session : l'API publie `meta.first_period` (premier mois servi,
+  `PublicMarketIndexController::index`, test `test_la_derniere_periode_et_les_filtres`), et le JSON-LD écrit
+  `AAAA-MM/AAAA-MM` (le dernier mois seul sans premier mois). Test API non joué en local (PostgreSQL injoignable).
+- Les pages de l'indice sont des routes STATIQUES : le test de couverture du sitemap les exige dans
+  `PAGES_STATIQUES_INDEXABLES` (`fr`, `en`) ; la source réservée `indice` reste vide (sinon double annonce).
+
+**Fait.**
+
+- `/[locale]/price-index` (maquette indice A + « Citer ce chiffre » de D) et `/[locale]/price-index/method` ;
+  `fr`, `en`, `x-default` ; `/wo/price-index…` → 302 vers `/fr/…` dans `src/proxy.ts` (`estCheminDeLIndice`, ancré
+  sur le segment) ; frontière de dictionnaire `price-index/layout.tsx`.
+- Un SEUL filtre de publication côté front, `casesPubliees()` (`src/lib/indice/indice.ts`), au seuil que publie
+  l'API : la page, le bloc des pages de lieu, la citation et l'image de partage passent par lui.
+- Bloc de l'indice de la page de lieu (`BlocIndiceDuLieu`, l'emplacement de TCK-3028) : cases publiées du lieu, filtrées
+  par le contrat et le type d'une déclinaison, absent en courte durée ; sans case publiée, le message de seuil et
+  aucun chiffre ; API en panne : un message, la page reste.
+- « Citer ce chiffre » : phrase construite côté serveur dans la locale (`phraseDeCitation`), le bouton copie la même
+  chaîne ; choix de la case par le `Select` du design system.
+- JSON-LD `Dataset` (licence, `distribution` CSV sur `urlApiPublique`, `temporalCoverage` `AAAA-MM/AAAA-MM`, omis sans
+  période, `spatialCoverage` par ville) ; image de partage sans chiffre.
+- API : `BrouillonDeTexteDeLieu::prixPublies()` lit les cases SERVIES (`scopeServie`) du lieu dans la dernière
+  période servie de l'indice (la même que `GET /api/public/market-index`), jamais une case sous le seuil.
+
+**Vérification.** Front : `npx vitest run` sur `src/lib/indice/__tests__/indice.test.ts`,
+`src/components/public/indice/__tests__/surface-de-l-indice.test.tsx`, `PageDuLieu.test.tsx` (le bloc branché : lieu
+demandé, case publiée rendue, absent en courte durée), `llms-et-cle-indexnow`, et les 14 classes qui lisent le proxy,
+le sitemap ou les alternates (vertes) ; `sitemap-couverture` reste rouge EN LOCAL seulement, par les 4 pages et la
+route dynamique des maquettes locales hors git (36 routes au lieu de 32) : le compte de 32 n'est donc pas vérifié
+localement, l'équivalence « page statique indexable ⇔ sitemap » l'est ; `tsc --noEmit` propre ; ESLint propre. Ablations (restaurées par `cp`, md5 vérifié) : filtre
+`casesPubliees` retiré → 8 rouges (page, bloc, citation) ; licence et distribution retirées du `Dataset` → 2 rouges ;
+copie d'une autre chaîne → 1 rouge ; règle du proxy retirée → 2 rouges. **API : tests écrits
+(`AdminPlaceTextTest`, deux cas), NON JOUÉS — PostgreSQL local injoignable ; ablation décrite, non exécutée** (retirer
+`->servie()` doit faire rougir les deux).

@@ -8,6 +8,7 @@ import { type LectureDeLieu, cibleDeLAncienneUrl, cibleDuQuartierFusionne } from
 import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME, type Locale } from '@/i18n/config';
 import { cheminLocalise, decouperLocale, estCheminLocalisable, localeDeRepli } from '@/i18n/routing';
 import { estCheminDeGuide, estLangueDeGuide } from '@/lib/guides/langues';
+import { estCheminDeLIndice, estLangueDeLIndice } from '@/lib/indice/indice';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -273,7 +274,12 @@ async function router(request: NextRequest): Promise<NextResponse> {
   // `/wo/guides/…` répond **302** vers `/fr/guides/…`, chaîne de requête gardée. 302 et non 301 :
   // la cible changera le jour où le wolof rouvre. Pour TOUTE requête (document, RSC, préchargement) :
   // la page `wo` n'existe pas, il n'y a rien d'autre à servir. Ancré sur le segment (`estCheminDeGuide`).
-  if (locale !== null && !estLangueDeGuide(locale) && estCheminDeGuide(cheminSansLangue)) {
+  // TCK-3032 — même règle pour l'indice des prix et sa méthode (`/wo/price-index…` → `/fr/price-index…`).
+  if (
+    locale !== null &&
+    ((!estLangueDeGuide(locale) && estCheminDeGuide(cheminSansLangue)) ||
+      (!estLangueDeLIndice(locale) && estCheminDeLIndice(cheminSansLangue)))
+  ) {
     const url = request.nextUrl.clone();
     url.pathname = cheminLocalise(cheminSansLangue, 'fr');
     return NextResponse.redirect(url, 302);

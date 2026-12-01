@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { ArrowLeft, ArrowRight, Building2, ChevronRight, FileText, Info, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, ChevronRight, FileText, ShieldCheck } from 'lucide-react';
 
 import { EmptyState, ErrorState } from '@/components/feedback';
 import { Footer } from '@/components/home/Footer';
@@ -9,6 +9,7 @@ import { Navbar } from '@/components/home/Navbar';
 import { NavbarSpacer } from '@/components/home/NavbarSpacer';
 import { PropertyCardStandard } from '@/components/property/cards/PropertyCardStandard';
 import { CARD_SIZES_SEARCH_GRID } from '@/components/property/card-image-sizes';
+import { BlocIndiceDuLieu } from '@/components/public/indice/BlocIndiceDuLieu';
 import { CONTENU_PRINCIPAL_ID } from '@/components/shared/contenu-principal';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { cheminLocalise } from '@/i18n/routing';
@@ -26,6 +27,7 @@ import {
   nomDuLieu,
 } from '@/lib/places/lieux';
 import { type PropsDuLieu, pageDuLieu } from '@/lib/places/page-du-lieu';
+import { lireIndice } from '@/lib/queries/indice';
 import { cn } from '@/lib/utils';
 
 import { type Traducteur, TexteDuLieu } from './TexteDuLieu';
@@ -90,28 +92,6 @@ function CompteursDuLieu({ lieu, base, t }: { readonly lieu: LieuDto; readonly b
         })}
       </div>
     </div>
-  );
-}
-
-/**
- * L'EMPLACEMENT de l'indice des prix (ADR-0141 § 3) : TCK-3032 le remplira. Ici, jamais un chiffre — l'état
- * « pas encore publiable » de la maquette.
- */
-function EmplacementIndice({ lieu, t }: { readonly lieu: LieuDto; readonly t: Traducteur }) {
-  return (
-    <section aria-labelledby="bloc-indice" data-emplacement="indice" className="rounded-xl border border-border bg-card p-4 sm:p-5">
-      <p className="text-xs font-semibold uppercase tracking-widest text-primary-deep">{t('index.kicker')}</p>
-      <h2 id="bloc-indice" className="mt-1 font-display text-lg font-semibold tracking-tight text-foreground">
-        {t('index.title', { place: lieu.name })}
-      </h2>
-      <div className="mt-4 rounded-lg bg-muted p-4">
-        <p className="flex items-start gap-2 text-sm font-medium text-foreground">
-          <Info className="mt-0.5 size-4 flex-none text-muted-foreground" aria-hidden="true" />
-          {t('index.pending')}
-        </p>
-        <p className="mt-1.5 pl-6 text-sm leading-relaxed text-encre-douce">{t('index.pendingBody')}</p>
-      </div>
-    </section>
   );
 }
 
@@ -262,6 +242,9 @@ export async function PageDuLieu(props: PropsDuLieu) {
   if (donnees.etat === 'indisponible') return <LieuIndisponible t={t} />;
 
   const { lieu, demande, locale, resultat, compte, page, cheminDeBase } = donnees;
+  // TCK-3032 — l'indice du lieu (dernière période), lu ici pour que le bloc reste un rendu synchrone.
+  const ti: Traducteur = await getTranslations('priceIndex');
+  const indice = await lireIndice(demande.quartier ? `${demande.ville}/${demande.quartier}` : demande.ville);
   const estVille = lieu.type === 'city';
   const facette = demande.contrat !== undefined;
   const base = { ville: demande.ville, ...(demande.quartier ? { quartier: demande.quartier } : {}) };
@@ -323,7 +306,18 @@ export async function PageDuLieu(props: PropsDuLieu) {
             </div>
             <aside className="min-w-0 space-y-6 lg:col-span-5">
               <CompteursDuLieu lieu={lieu} base={base} t={t} />
-              <EmplacementIndice lieu={lieu} t={t} />
+              {/* TCK-3032 — l'indice des prix du lieu (cases publiées seulement) ; aucun indice de courte durée. */}
+              {demande.contrat === 'short-stay' ? null : (
+                <BlocIndiceDuLieu
+                  resultat={indice}
+                  t={t}
+                  ti={ti}
+                  nom={lieu.name}
+                  locale={locale}
+                  contrat={demande.contrat}
+                  type={demande.type}
+                />
+              )}
             </aside>
           </div>
 

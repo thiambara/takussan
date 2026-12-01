@@ -52,6 +52,17 @@ vi.mock('@/lib/queries/places', () => ({
     return { etat: 'trouve', lieu };
   },
 }));
+// TCK-3032 — l'indice du lieu : vide par défaut ; un test le remplit (`indice.reponse`) et relève le lieu demandé.
+const indice = vi.hoisted(() => ({ lieux: [] as string[], reponse: null as unknown }));
+vi.mock('@/lib/queries/indice', async () => {
+  const { REPONSE_VIDE } = await import('@/lib/indice/__tests__/fixtures');
+  return {
+    lireIndice: async (lieu: string) => {
+      indice.lieux.push(lieu);
+      return { etat: 'trouve', reponse: indice.reponse ?? REPONSE_VIDE };
+    },
+  };
+});
 vi.mock('@/lib/queries/public-search', () => ({
   rechercherBiensPublics: async (requete: string) => {
     etat.recherches.push(requete);
@@ -117,6 +128,8 @@ function bien(id: number): PropertyListItem {
 }
 
 beforeEach(() => {
+  indice.lieux = [];
+  indice.reponse = null;
   etat.lieux.clear();
   etat.lieux.set('dakar', dakar());
   etat.lieux.set('dakar/mermoz', mermoz());
@@ -207,7 +220,7 @@ describe('TCK-3028 · AC3 — le texte et les annonces sont dans le HTML servi',
     expect(doc.querySelector('a[href="/fr/properties/appartement-mermoz-2"]')).not.toBeNull();
     expect(doc.querySelector('a[href="/fr/places/dakar/mermoz/rent/apartment"]')).not.toBeNull();
     expect(doc.querySelector('a[href="/fr/places/dakar/mermoz?page=2"]')).not.toBeNull();
-    // L'indice n'est qu'un EMPLACEMENT : aucun chiffre (TCK-3032 le remplira).
+    // TCK-3032 — sans case publiée : le message de seuil, aucun chiffre.
     const indice = doc.querySelector('[data-emplacement="indice"]')!;
     expect(indice.textContent).toContain('Indice publié à partir de 10 annonces par case.');
     expect(indice.textContent).not.toMatch(/\d{3}/);
@@ -254,5 +267,22 @@ describe('TCK-3028 · AC3 — le texte et les annonces sont dans le HTML servi',
     const doc = await html({ locale: 'fr', city: 'dakar' });
     expect(doc.querySelector('a[href="/fr/places/dakar/mermoz"]')).not.toBeNull();
     expect(doc.querySelector('a[href="/fr/places/dakar/sacre-coeur"]')).not.toBeNull();
+  });
+});
+
+describe('TCK-3032 — le bloc de l’indice branché sur la page de lieu', () => {
+  it('demande l’indice du lieu par son chemin, et rend une case publiée dans l’emplacement', async () => {
+    const { REPONSE } = await import('@/lib/indice/__tests__/fixtures');
+    indice.reponse = REPONSE;
+    const doc = await html({ locale: 'fr', city: 'dakar', s1: 'mermoz' });
+    expect(indice.lieux).toEqual(['dakar/mermoz']);
+    const bloc = doc.querySelector('[data-emplacement="indice"]')!;
+    expect(bloc.textContent?.replace(/\s/gu, ' ')).toContain('550 000 F CFA');
+    expect(bloc.textContent).not.toMatch(/987/u);
+  });
+
+  it('aucun indice sur une déclinaison de courte durée', async () => {
+    const doc = await html({ locale: 'fr', city: 'dakar', s1: 'mermoz', s2: 'short-stay' });
+    expect(doc.querySelector('[data-emplacement="indice"]')).toBeNull();
   });
 });

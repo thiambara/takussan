@@ -392,7 +392,8 @@ describe('l’arborescence publique est bien celle qu’on croit', () => {
     // 26 → 30 : TCK-3028 ajoute les pages de lieu, une route par profondeur (`/places/[city]`,
     // `…/[s1]`, `…/[s1]/[s2]`, `…/[s1]/[s2]/[s3]`), toutes `conditionnel` : indexables nues, `noindex`
     // sous le seuil d'indexation de l'API (spread conditionnel).
-    expect(ROUTES.length).toBe(30);
+    // 30 → 32 : TCK-3032 ajoute `/price-index` et `/price-index/method`, statiques et indexables (en `fr` et `en`).
+    expect(ROUTES.length).toBe(32);
     for (const route of ROUTES) {
       expect(route.indexabilite, `${route.chemin} (${route.fichier})`).not.toBe('inconnu');
     }
