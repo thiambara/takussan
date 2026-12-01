@@ -31,6 +31,13 @@ import wo from '@/messages/wo.json';
  * de 72 et les nombres wolof en lettres passent aussi — écrit dans TCK-575.
  */
 const REGISTRE: Readonly<Record<string, string>> = {
+  // TCK-3025 — pas une promesse : les seuils de Google que la console applique à chaque 75ᵉ centile (bon, à améliorer,
+  // mauvais) ; « 2,5 s », « 200 ms », « 0,10 » sont tenus par la constante qui note les lignes.
+  'superAdmin.webVitals.explication':
+    'takussan-api/app/Models/WebVitalSample.php:38 — THRESHOLDS (LCP 2500, INP 200, CLS 0.1), appliqués par la console',
+  // TCK-3025 — la conservation des mesures : la purge quotidienne `web-vitals:prune` (04:35, Dakar).
+  'superAdmin.webVitals.vide_description':
+    'takussan-api/app/Console/Commands/PruneWebVitalSamples.php:20 — config(\'web-vitals.retention_days\', 90)',
   // TCK-2968 — « Rappelez-le-moi · Dans 1 heure » : l'instant envoyé (`PUT …/snooze`, `until`) est maintenant
   // + 1 h, et l'API ramène le fil à cette heure (`snoozed_until`, `FileDuFil`, TCK-2967).
   'messaging.boite.rappel.choix.uneHeure':
@@ -201,6 +208,7 @@ const REGISTRE: Readonly<Record<string, string>> = {
  */
 const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'auth.oubli.envoye.sousTitre': 60,
+  'superAdmin.webVitals.vide_description': 90,
   'publishRedirect.sansCompte.brouillon.purge': 30,
   'account.deletion.dialog.codeSentHint': 5,
   'profile.sommaire.aides.suppression': 30,
