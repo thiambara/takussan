@@ -214,8 +214,14 @@ class PublicPlaceController extends Controller
 
     /**
      * Les agences actives du lieu : celles de l'annuaire public (`agencesDeLAnnuaire()` — actives,
-     * `standard`, visibles), VÉRIFIÉES, qui ont au moins un bien du portefeuille public dans le lieu.
-     * Les plus fournies dans le lieu d'abord, départagées par identifiant. Aucun champ de contact.
+     * `standard`, visibles : le MÊME filtre que `/agencies`, jamais une copie), VÉRIFIÉES (TCK-3026), qui ont au
+     * moins un bien du portefeuille public dans le lieu. Les plus fournies dans le lieu d'abord, départagées par
+     * identifiant. Aucun champ de contact.
+     *
+     * ⚠ La vérification reste un FILTRE, pas seulement l'écusson : une page de lieu est une page d'entrée depuis
+     * les moteurs, et elle ne met en avant que des agences vérifiées (le guide « vérifier une agence » dit au
+     * visiteur de s'en assurer). En base de dev, aucune agence qui publie à Dakar n'est vérifiée : le bloc y est
+     * vide, ce qui est l'état juste. `is_verified` est rendu pour l'écusson du front (TCK-3028, suite).
      */
     private function agencesDu(GeoCity|GeoNeighborhood $lieu): array
     {
@@ -224,7 +230,8 @@ class PublicPlaceController extends Controller
         $dansLeLieu = fn (Builder $q) => $q->publicPortfolio()
             ->whereHas('address', fn (Builder $a) => $a->where($colonne, $id));
 
-        return Cache::remember("places:agencies:{$colonne}:{$id}", CompteursDuLieu::TTL, function () use ($dansLeLieu) {
+        // `v2` : la forme a changé (TCK-3028, `is_verified`) — une entrée de l'ancienne forme ne se relit pas.
+        return Cache::remember("places:agencies:v2:{$colonne}:{$id}", CompteursDuLieu::TTL, function () use ($dansLeLieu) {
             return PublicAgencyController::agencesDeLAnnuaire()
                 ->where('agencies.is_verified', true)
                 ->whereHas('properties', $dansLeLieu)
@@ -239,6 +246,7 @@ class PublicPlaceController extends Controller
                     'slug' => $a->slug,
                     'name' => $a->name,
                     'logo_url' => $a->getFirstMediaUrl('logo') ?: null,
+                    'is_verified' => (bool) $a->is_verified,
                     'listings_count' => (int) $a->listings_in_place,
                 ])
                 ->values()

@@ -8,10 +8,9 @@ import { origineSite } from '@/lib/alternates';
  * langue commune des lecteurs visés, et nomme les trois langues du site. Ce n'est pas un texte
  * d'interface : aucun visiteur ne le lit, d'où l'exception TECHNIQUE de `scripts/i18n-exceptions.mjs`.
  *
- * ⚠ **Les guides et l'indice n'existent pas encore** (TCK-3029, TCK-3032). Leurs liens sont
- * déclarés ici, ÉTEINTS ({@link SECTIONS_A_VENIR}) : annoncer une URL qui rend 404 à un robot est
- * pire que ne rien annoncer. `llms-txt.test.ts` rougit le jour où leur dossier de route apparaît
- * sans que la ligne ait été allumée.
+ * Les sections de {@link SECTIONS_A_VENIR} ne s'allument qu'avec leur dossier de route : annoncer une URL qui
+ * rend 404 à un robot est pire que ne rien annoncer. Les guides (TCK-3029) et l'indice (TCK-3032) sont
+ * servis ; `llms-txt.test.ts` rougit si un dossier de route apparaît sans que sa ligne ait été allumée.
  */
 
 type Lien = { readonly titre: string; readonly chemin: string; readonly description: string };
@@ -36,14 +35,14 @@ export const SECTIONS_A_VENIR: readonly SectionAVenir[] = [
     titre: 'Guides',
     ticket: 'TCK-3029',
     dossier: 'guides',
-    disponible: false,
-    liens: [{ titre: 'Guides', chemin: '/en/guides', description: 'renting, buying land, title deeds, leases and notary fees in Senegal, written from Senegalese law and reviewed by a named person' }],
+    disponible: true,
+    liens: [{ titre: 'Guides', chemin: '/en/guides', description: 'guides to renting and buying property in Senegal, in French and English, written from Senegalese law and reviewed by a named person' }],
   },
   {
     titre: 'Takussan price index',
     ticket: 'TCK-3032',
     dossier: 'price-index',
-    disponible: false,
+    disponible: true,
     liens: [
       { titre: 'Price index', chemin: '/en/price-index', description: 'median ASKING rents and sale prices per m² by city and neighbourhood, monthly, CC BY 4.0' },
       { titre: 'Method', chemin: '/en/price-index/method', description: 'how the index is computed: medians, quartiles, 90-day window, 10 listings per cell' },

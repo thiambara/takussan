@@ -16,7 +16,7 @@ import { LOCALE_OPEN_GRAPH } from '@/lib/partage/locale-open-graph';
 import { DonneesStructurees } from '@/lib/jsonld';
 import { jsonLdFilDAriane, maillonsDeFiche } from '@/lib/fil-d-ariane';
 import { hrefDeLaVille, hrefDuQuartier } from '@/lib/fil-d-ariane-quartier';
-import { domainesDeLaListe } from '@/lib/queries/facettes';
+import { resoudreLieuDuBien } from '@/lib/queries/places';
 import { jsonLdRealEstateListing } from '@/lib/jsonld-property';
 import { getBiensSimilaires, getEtatDuBien, getProperty } from '@/lib/queries/public-property';
 
@@ -202,18 +202,15 @@ export default async function PropertyDetailPage({ params }: Props) {
   const lieu = resultat.etat === 'trouve' ? resultat.bien.location : null;
   // TCK-1483 (P103.07) — les similaires, lus EN MÊME TEMPS que les domaines du fil : le HTML porte
   // leurs liens. `null` sur une panne : le carrousel les demande alors au navigateur.
-  const [domainesDuFil, similaires] = await Promise.all([
-    resultat.etat === 'trouve' && lieu?.city
-      ? domainesDeLaListe(
-          new URLSearchParams(lieu.quarter ? { city: lieu.city, location: lieu.quarter } : { city: lieu.city }),
-        )
-      : null,
+  // TCK-3028 — les maillons de lieu visent les pages `/places/…` que l'API déclare indexables (cache de données
+  // partagé). Le lieu se lit par les slugs que l'API rend (`location.place`, référentiel : homonyme suffixé, quartier
+  // fusionné vers sa cible) ; seule une adresse sans ville rattachée (`place: null`) retombe sur ses noms.
+  const [lieuDuFil, similaires] = await Promise.all([
+    resultat.etat === 'trouve' && lieu ? resoudreLieuDuBien(lieu) : null,
     resultat.etat === 'trouve' ? getBiensSimilaires(slug, locale) : null,
   ]);
-  const hrefQuartier =
-    resultat.etat === 'trouve' && domainesDuFil ? hrefDuQuartier(resultat.bien, domainesDuFil) : undefined;
-  const hrefVille =
-    resultat.etat === 'trouve' && domainesDuFil ? hrefDeLaVille(resultat.bien, domainesDuFil) : undefined;
+  const hrefQuartier = resultat.etat === 'trouve' ? hrefDuQuartier(resultat.bien, lieuDuFil) : undefined;
+  const hrefVille = resultat.etat === 'trouve' ? hrefDeLaVille(resultat.bien, lieuDuFil) : undefined;
 
   const corps =
     resultat.etat !== 'trouve' ? (

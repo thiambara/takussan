@@ -29,18 +29,63 @@ final class CompteursDuLieu
 {
     public const TTL = 300;
 
+    /**
+     * TCK-3028 (suite) — LA définition des contrats d'un lieu : segment => [contrat, périodes admises], `null` dans les
+     * périodes valant « période absente », `null` à la place de la liste valant « toute période ». Le compteur SQL
+     * ({@see self::contrats()}) et le filtre du moteur de la liste ({@see self::filtreMoteurDuContrat()}) en sont deux
+     * rendus : la liste d'une page `/places/…/{contrat}` contient exactement les biens que son compteur compte.
+     *
+     * @return array<string, array{0: ContractType, 1: list<RentPeriod|null>|null}>
+     */
+    private static function definitions(): array
+    {
+        return [
+            'rent' => [ContractType::Rent, [null, RentPeriod::Monthly, RentPeriod::Yearly]],
+            'short-stay' => [ContractType::Rent, [RentPeriod::Daily, RentPeriod::Weekly]],
+            'sale' => [ContractType::Sale, null],
+        ];
+    }
+
     /** Les contrats indexables (segment => condition SQL). Les valeurs viennent des enums. */
     public static function contrats(): array
     {
-        $rent = ContractType::Rent->value;
-        $mensuel = self::liste([RentPeriod::Monthly, RentPeriod::Yearly]);
-        $court = self::liste([RentPeriod::Daily, RentPeriod::Weekly]);
+        $conditions = [];
+        foreach (self::definitions() as $segment => [$contrat, $periodes]) {
+            $condition = "properties.contract_type = '{$contrat->value}'";
+            if ($periodes !== null) {
+                $valeurs = array_values(array_filter($periodes));
+                $clause = 'properties.rent_period IN ('.self::liste($valeurs).')';
+                $condition .= in_array(null, $periodes, true)
+                    ? " AND (properties.rent_period IS NULL OR {$clause})"
+                    : " AND {$clause}";
+            }
+            $conditions[$segment] = $condition;
+        }
 
-        return [
-            'rent' => "properties.contract_type = '{$rent}' AND (properties.rent_period IS NULL OR properties.rent_period IN ({$mensuel}))",
-            'short-stay' => "properties.contract_type = '{$rent}' AND properties.rent_period IN ({$court})",
-            'sale' => "properties.contract_type = '".ContractType::Sale->value."'",
-        ];
+        return $conditions;
+    }
+
+    /**
+     * TCK-3028 (suite) — la condition du moteur de recherche (Meilisearch) d'un segment de contrat, rendue de la même
+     * définition que {@see self::contrats()} ; `null` pour un segment inconnu (la requête le refuse avant).
+     */
+    public static function filtreMoteurDuContrat(string $segment): ?string
+    {
+        $definition = self::definitions()[$segment] ?? null;
+        if ($definition === null) {
+            return null;
+        }
+        [$contrat, $periodes] = $definition;
+        $condition = "contract_type = '{$contrat->value}'";
+        if ($periodes !== null) {
+            $valeurs = array_values(array_filter($periodes));
+            $clause = 'rent_period IN ['.self::liste($valeurs).']';
+            $condition .= in_array(null, $periodes, true)
+                ? " AND (rent_period IS NULL OR {$clause})"
+                : " AND {$clause}";
+        }
+
+        return '('.$condition.')';
     }
 
     /** Les types regroupés (segment => `PropertyType` réunis). */

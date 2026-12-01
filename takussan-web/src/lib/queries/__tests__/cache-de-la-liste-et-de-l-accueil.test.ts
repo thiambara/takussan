@@ -9,9 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
  * - un appel PARTAGÉ ne lit pas les en-têtes entrants et ne transmet ni IP ni agent (le
  *   `next/headers` simulé LÈVE s'il est appelé : l'IP fragmenterait la clé du cache) ;
  * - la langue fait partie de la clé (`Accept-Language` : Next met les en-têtes dans la clé) ;
- * - ce qui est PERSONNEL reste hors du cache — ici, la recherche que l'API JOURNALISE par visiteur
- *   (ADR-0088, `SearchJournal::recordPublicSearch`) : servie depuis le cache, elle compterait une
- *   recherche par revalidation, depuis l'IP du serveur front, et un robot y passerait pour un humain ;
+ * - la recherche à critères structurés est partagée elle aussi depuis la seconde passe (ADR-0088 § 8) :
+ *   l'API ne journalise plus au service, le navigateur déclare le jeton de la réponse ; restent rendues
+ *   pour le visiteur la saisie libre et la géométrie (espace de clés sans borne) ;
  * - le repli « panne → `null` » (TCK-432) reste intact.
  */
 
@@ -27,7 +27,6 @@ import {
 import {
   ETIQUETTE_RECHERCHE_PUBLIQUE,
   FRAICHEUR_RECHERCHE_SECONDES,
-  rechercheJournalisee,
   rechercheMiseEnCommun,
   rechercherBiensPublics,
 } from '../public-search';
@@ -105,8 +104,10 @@ describe('l’accueil : en cache partagé, par langue', () => {
   });
 });
 
-describe('la recherche publique : partagée seulement quand l’API ne la journalise pas', () => {
+describe('la recherche publique : partagée, sauf la saisie libre et la géométrie', () => {
   it.each([
+    ['une ville, page 1 (AC1 du ticket)', 'city=Dakar'],
+    ['un critère et la page 1 explicite', 'page=1&type=villa'],
     ['la liste nue', 'per_page=24'],
     ['une page au-delà de la première', 'city=Dakar&page=2'],
     ['les biens d’une agence (fiche d’agence)', 'agency=agence-du-port&page=1'],
@@ -127,9 +128,9 @@ describe('la recherche publique : partagée seulement quand l’API ne la journa
   });
 
   it.each([
-    ['une ville, page 1 (AC1 du ticket : journalisée, donc personnelle)', 'city=Dakar'],
-    ['un critère et la page 1 explicite', 'page=1&type=villa'],
     ['une saisie libre', 'q=mermoz'],
+    ['une saisie libre (alias hérité)', 'search=mermoz&city=Dakar'],
+    ['une position', 'lat=14.7&lng=-17.4&radius_km=5'],
     ['un critère avec des bornes de carte', 'contract_type=rent&lat_min=14.6&lat_max=14.8&lng_min=-17.5&lng_max=-17.3'],
   ])('%s : rendue POUR le visiteur, hors du cache', async (_nom, requete) => {
     visiteur('203.0.113.7', 'Mozilla/5.0 (compatible; Googlebot/2.1)');
@@ -150,39 +151,18 @@ describe('la recherche publique : partagée seulement quand l’API ne la journa
 
     visiteur('203.0.113.8', 'Firefox');
     fetchSpy.mockResolvedValueOnce(new Response('{"errors":{}}', { status: 422 }));
-    await expect(rechercherBiensPublics('city=Saint-Louis', 'fr')).resolves.toBeNull();
+    await expect(rechercherBiensPublics('q=saint-louis', 'fr')).resolves.toBeNull();
   });
 });
 
-/**
- * La règle de `SearchJournal::recordPublicSearch()` + `record()` (API), recopiée côté front : la
- * table la confronte cas par cas. Si l'API change sa règle, c'est ici qu'il faut la reporter.
- */
-describe('rechercheJournalisee — miroir de la règle du journal de l’API (ADR-0088)', () => {
+describe('rechercheMiseEnCommun', () => {
   it.each([
-    ['', false],
-    ['sort=-created_at&per_page=48', false],
+    ['', true],
     ['city=Dakar', true],
-    ['city=Dakar&page=1', true],
-    ['city=Dakar&page=2', false],
-    ['q=villa', true],
-    ['search=villa', true],
-    ['q=', false],
-    ['contract_type=rent&placements=false', false],
-    ['contract_type=rent&placements=0', false],
-    ['contract_type=rent&placements=true', true],
-    ['agency=x&city=Dakar', false],
-    ['agent=x&type=villa', false],
-    ['published_after=2026-11-01&city=Dakar', false],
-    ['furnished=1', true],
-    ['lat_min=1&lat_max=2&lng_min=3&lng_max=4', false],
+    ['q=villa&page=2', false],
+    ['lat_min=1&lat_max=2&lng_min=3&lng_max=4&page=2', false],
+    ['page=2&city=Dakar', true],
   ])('`%s` → %s', (requete, attendu) => {
-    expect(rechercheJournalisee(new URLSearchParams(requete))).toBe(attendu);
-  });
-
-  it('une saisie libre ou des bornes de carte ne sont jamais mises en commun', () => {
-    expect(rechercheMiseEnCommun(new URLSearchParams('q=villa&page=2'))).toBe(false);
-    expect(rechercheMiseEnCommun(new URLSearchParams('lat_min=1&lat_max=2&lng_min=3&lng_max=4&page=2'))).toBe(false);
-    expect(rechercheMiseEnCommun(new URLSearchParams('page=2&city=Dakar'))).toBe(true);
+    expect(rechercheMiseEnCommun(new URLSearchParams(requete))).toBe(attendu);
   });
 });

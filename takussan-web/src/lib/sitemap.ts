@@ -1,8 +1,10 @@
 import type { MetadataRoute } from 'next';
 
+import type { Locale } from '@/i18n/config';
 import { LOCALES_INDEXABLES, SEGMENTS_NON_LOCALISES, cheminLocalise, estCheminLocalisable } from '@/i18n/routing';
 
 import { alternatesLangues, origineSite } from './alternates';
+import { LANGUES_DES_GUIDES } from './guides/langues';
 
 /**
  * La forme du sitemap et de `robots.txt` — TCK-431.
@@ -44,6 +46,11 @@ export type PageIndexable = {
   readonly lastModified?: string | Date;
   readonly changeFrequency?: NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>;
   readonly priority?: number;
+  /**
+   * TCK-3029 — les langues où la page EXISTE, si ce ne sont pas toutes : un `<loc>` par langue de
+   * la liste, et des `hreflang` qui ne nomment qu'elles (les guides : `fr`, `en` — ADR-0141 § 5).
+   */
+  readonly langues?: readonly Locale[];
 };
 
 /**
@@ -64,6 +71,12 @@ export const PAGES_STATIQUES_INDEXABLES: readonly PageIndexable[] = [
   // sans `robots: { index: false }` y figure. Les livrer sans les déclarer faisait rougir.
   { chemin: '/agencies', changeFrequency: 'daily', priority: 0.7 },
   { chemin: '/agents', changeFrequency: 'daily', priority: 0.7 },
+  // TCK-3029 — l'index des guides, en `fr` et `en` seulement (ADR-0141 § 5 : `/wo/guides` redirige).
+  { chemin: '/guides', changeFrequency: 'weekly', priority: 0.6, langues: LANGUES_DES_GUIDES },
+  // TCK-3032 — l'indice des prix et sa méthode (ADR-0141 § 3), `fr` et `en` comme les guides (`/wo/…` redirige).
+  // Indexables même sans case publiée : la page dit le seuil et ce qui sera publié.
+  { chemin: '/price-index', changeFrequency: 'monthly', priority: 0.7, langues: LANGUES_DES_GUIDES },
+  { chemin: '/price-index/method', changeFrequency: 'yearly', priority: 0.4, langues: LANGUES_DES_GUIDES },
 ];
 
 /**
@@ -90,6 +103,8 @@ export const ROUTES_DYNAMIQUES_PUBLIQUES: Readonly<
   // divergerait de l'index le jour où l'une des deux bouge, et annoncerait des URL rendant 404.
   '/agencies/[slug]': { source: 'agences' },
   '/agents/[slug]': { source: 'agents' },
+  // TCK-3029 — les guides, fichiers MDX du dépôt (`content/guides/`), `lastmod` = leur `updated`.
+  '/guides/[slug]': { source: 'guides' },
   // TCK-587 §8 — la réception d'un lien de partage de document. Le jeton EST le droit d'accès :
   // l'URL est un secret, jamais une page à annoncer.
   '/share/[token]': {
@@ -114,6 +129,12 @@ export const ROUTES_DYNAMIQUES_PUBLIQUES: Readonly<
     source: null,
     exclue: 'TCK-2983',
   },
+  // TCK-3028 (ADR-0141 § 1, § 2) — les pages de lieu, une route par profondeur. La source les énumère depuis
+  // `GET /api/public/places`, qui ne rend que les lieux et facettes INDEXABLES : le seuil vit dans l'API.
+  '/places/[city]': { source: 'quartiers-et-villes' },
+  '/places/[city]/[s1]': { source: 'quartiers-et-villes' },
+  '/places/[city]/[s1]/[s2]': { source: 'quartiers-et-villes' },
+  '/places/[city]/[s1]/[s2]/[s3]': { source: 'quartiers-et-villes' },
 };
 
 /**
@@ -198,9 +219,10 @@ export function entreesLocalisees(page: PageIndexable): MetadataRoute.Sitemap {
     );
   }
 
-  const { languages } = alternatesLangues(page.chemin);
+  const langues = page.langues ?? LOCALES_INDEXABLES;
+  const { languages } = alternatesLangues(page.chemin, langues);
 
-  return LOCALES_INDEXABLES.map((locale) => ({
+  return langues.map((locale) => ({
     url: absolu(cheminLocalise(page.chemin, locale)),
     alternates: { languages: languages as Record<string, string> },
     ...(page.lastModified !== undefined ? { lastModified: page.lastModified } : {}),

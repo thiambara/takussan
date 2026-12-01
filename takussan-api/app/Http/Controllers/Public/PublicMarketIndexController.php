@@ -44,6 +44,9 @@ class PublicMarketIndexController extends Controller
         // La dernière période est celle de l'INDICE, prise avant les filtres : un lieu passé sous le
         // seuil ce mois-ci rend une liste vide, jamais le chiffre d'un mois plus ancien présenté comme courant.
         $periode = MarketIndexSnapshot::query()->servie()->max('period');
+        // TCK-3032 — le premier mois servi borne la couverture du JSON-LD `Dataset` (`AAAA-MM/AAAA-MM`) : le CSV
+        // porte toute la suite, un intervalle ouvert à gauche n'est pas une forme que schema.org documente.
+        $premiere = MarketIndexSnapshot::query()->servie()->min('period');
         $cases = collect();
         if ($periode !== null) {
             $version = MarketIndexSnapshot::query()->servie()->whereDate('period', $periode)->max('method_version');
@@ -55,7 +58,10 @@ class PublicMarketIndexController extends Controller
 
         return $this->json([
             'data' => $this->formater($cases),
-            'meta' => $this->meta() + ['period' => $periode !== null ? substr((string) $periode, 0, 7) : null],
+            'meta' => $this->meta() + [
+                'period' => $periode !== null ? substr((string) $periode, 0, 7) : null,
+                'first_period' => $premiere !== null ? substr((string) $premiere, 0, 7) : null,
+            ],
         ]);
     }
 

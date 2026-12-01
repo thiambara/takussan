@@ -24,6 +24,11 @@ const nextConfig: NextConfig = {
   // TCK-950 (P44.03) — pas de `X-Powered-By: Next.js` : il annonçait la pile à chaque réponse
   // (mesuré sur le standalone), sans rien apporter à personne. `smoke-web.sh` le vérifie sur l'image.
   poweredByHeader: false,
+  // TCK-3029 — les guides sont des fichiers MDX de `content/guides/`, lus par `fs` à l'exécution
+  // (`src/lib/guides/contenu.ts`, chemin dérivé de `process.cwd()`) : le traçage de `standalone` ne
+  // les voit pas. Sans cette ligne, l'image servirait des pages de guide en 404 et un sitemap des
+  // guides en panne, tests verts. `'/*'` : toutes les routes (doc de Next, `output.md`).
+  outputFileTracingIncludes: { '/*': ['./content/guides/**/*.mdx'] },
   // React Compiler — ACTIVÉ, décision ADR-0015 (TCK-318). Mesuré sur ce dépôt : 870/870
   // composants compilés sans un seul abandon, +3,6 à +6,1 % de JS gzippé par page, et un
   // re-rendu de grille de 200 cartes qui passe de ~35 ms à ~1,5 ms. Exige

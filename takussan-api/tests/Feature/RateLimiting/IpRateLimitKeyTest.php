@@ -59,6 +59,8 @@ class IpRateLimitKeyTest extends ApiTestCase
             'public-sponsored-impressions' => 'public-sponsored-impressions',
             // TCK-3025 — les mesures de Core Web Vitals des visiteurs.
             'public-web-vitals' => 'public-web-vitals',
+            // TCK-3019 — la déclaration d'une recherche affichée.
+            'public-search-journal' => 'public-search-journal',
             // TCK-2599 — la résolution d'un lien Google Maps sans compte.
             'public-geo-link' => 'public-geo-link',
             // TCK-2609 — l'aperçu d'une invitation par son jeton, et la demande d'un nouveau lien.

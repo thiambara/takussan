@@ -137,6 +137,13 @@ const R_LLMS_TXT =
   + "format de llmstxt.org, écrit en anglais, leur langue commune, et qui nomme les trois langues "
   + "du site. Aucune page ne le rend ; le traduire en ferait trois fichiers sous une seule URL.";
 
+const R_GARDE_DES_GUIDES =
+  "Fragment du message d'une `GuideInvalide` (TCK-3029, `src/lib/guides/contenu.ts`), levée quand un "
+  + "fichier de `content/guides/` est refusé : par `next build` (`generateStaticParams`), par la garde "
+  + "vitest, ou au journal du serveur. Son lecteur est la personne qui écrit ou relit le guide, jamais "
+  + "un visiteur : une page dont le guide est refusé n'est pas construite. Chaque message commence "
+  + "par le fichier fautif — c'est sa raison d'être.";
+
 const R_ERREUR_SITEMAP =
   "Fragment d'un message d'`Error` levée pendant la GÉNÉRATION de `/sitemap.xml`, `/robots.txt` ou "
   + "des `hreflang` (TCK-431). Il s'écrit dans le journal de build et son lecteur est le "
@@ -400,6 +407,9 @@ export const EXCEPTIONS_JUSTIFIEES = [
   { fichier: 'src/lib/sitemap.ts', motif: /^<\?xml version="1\.0" encoding="UTF-8"\?>$/, famille: 'TECHNIQUE', raison: R_XML_DU_PROTOCOLE },
   { fichier: 'src/lib/sitemap.ts', motif: /^<sitemapindex xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap/, famille: 'TECHNIQUE', raison: R_XML_DU_PROTOCOLE },
   { fichier: 'src/lib/llms-txt.ts', motif: /./, famille: 'TECHNIQUE', raison: R_LLMS_TXT },
+
+  // ── TECHNIQUE — les refus de la garde des guides (TCK-3029) ──────────────────────────────────
+  { fichier: 'src/lib/guides/contenu.ts', motif: /refusée?s?|non relu|en-tête YAML|« related »|lien interne|diffère de la version|seuls des fichiers|aucune partie/, famille: 'TECHNIQUE', raison: R_GARDE_DES_GUIDES },
 
   // ── TECHNIQUE — journal serveur des requêtes du catalogue public (TCK-432) ────────────────────
   // ⚠ Le pendant de cette ligne dans `public-search.ts` n'apparaît PAS ici, et ce n'est pas un

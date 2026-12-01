@@ -49,12 +49,12 @@ afterEach(() => {
 });
 
 describe('le rendu serveur transmet l’agent du visiteur à l’API', () => {
-  // TCK-3019 — une recherche que l'API JOURNALISE (page 1 avec un critère, ADR-0088) reste rendue pour
-  // le visiteur : c'est son agent qui écarte un robot du journal. La recherche d'un portefeuille
-  // (`agent=…`) et l'accueil, eux, sont passés au cache partagé.
-  it('la recherche publique journalisée', async () => {
+  // TCK-3019 — seule la saisie libre (ou une géométrie) reste rendue pour le visiteur : espace de clés
+  // sans borne. Depuis la seconde passe (ADR-0088 § 8), le journal n'en dépend plus (le navigateur
+  // déclare la recherche) ; la liste à critères et l'accueil lisent le cache partagé.
+  it('la recherche publique à saisie libre', async () => {
     requeteEntrante(GOOGLEBOT);
-    await rechercherBiensPublics('city=Dakar', 'fr');
+    await rechercherBiensPublics('q=dakar', 'fr');
     expect(entetesEnvoyes()[0]!['User-Agent']).toBe(GOOGLEBOT);
   });
 
@@ -69,7 +69,7 @@ describe('le rendu serveur transmet l’agent du visiteur à l’API', () => {
 
   it('sans agent entrant, aucun n’est inventé', async () => {
     requeteEntrante(null);
-    await rechercherBiensPublics('city=Thiès', 'fr');
+    await rechercherBiensPublics('q=thies', 'fr');
     expect(entetesEnvoyes()[0]!['User-Agent']).toBeUndefined();
   });
 

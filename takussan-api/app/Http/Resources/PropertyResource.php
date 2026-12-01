@@ -18,6 +18,7 @@ use App\Services\Media\PrivateMediaAccess;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Media\WatermarkRequirement;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Places\SlugPublicDeLieu;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Property\CoutDEntree;
 use App\Services\Property\HeuresDuSejour;
@@ -168,7 +169,7 @@ class PropertyResource extends BaseResource
             ...($this->maintenanceSummary !== null ? ['maintenance_summary' => $this->maintenanceSummary] : []),
             'title_type' => $this->whenHas('title_type', fn ($valeur) => $valeur?->value),
             'condition' => $this->whenHas('condition', fn ($valeur) => $valeur?->value),
-            'location' => $this->buildLocation($address),
+            'location' => $this->buildLocation($address, $request->routeIs('public.properties.show')),
             'bedrooms' => $this->whenHas('bedrooms'),
             'bathrooms' => $this->whenHas('bathrooms'),
             'area' => $this->whenHas('area'),
@@ -424,7 +425,7 @@ class PropertyResource extends BaseResource
         return $block;
     }
 
-    private function buildLocation(mixed $address): array
+    private function buildLocation(mixed $address, bool $avecLieuPublic = false): array
     {
         $quarter = $address?->neighborhood;
         $city = $address?->city;
@@ -443,6 +444,9 @@ class PropertyResource extends BaseResource
             // TCK-633 (ADR-0062) — le rattachement au référentiel, relu par le formulaire.
             'geo_city_id' => $address?->geo_city_id,
             'geo_neighborhood_id' => $address?->geo_neighborhood_id,
+            // TCK-3028 (suite) — la fiche publique seule : les slugs PUBLICS de la page de lieu du bien (`/places/{ville}
+            // [/{quartier}]`), pour que le fil d'Ariane ne les devine plus de ses noms (ville homonyme, quartier libre).
+            ...($avecLieuPublic ? ['place' => app(SlugPublicDeLieu::class)->deLAdresse($address)] : []),
         ];
     }
 

@@ -97,6 +97,8 @@ class AucunGuardTokenTest extends TestCase
         'POST api/public/properties/sponsored-impressions' => self::PUBLIQUE,
         // TCK-3025 — une mesure de Core Web Vitals d'un visiteur, sans identifiant.
         'POST api/public/web-vitals' => self::PUBLIQUE,
+        // TCK-3019 — la déclaration d'une recherche affichée (jeton signé du journal).
+        'POST api/public/properties/search-journal' => self::PUBLIQUE,
         'GET api/public/properties/sitemap' => self::PUBLIQUE,
         'GET api/public/properties/{property}/documents/{document}/file' => self::PUBLIQUE,
         'GET api/public/properties/{slug}' => self::PUBLIQUE,

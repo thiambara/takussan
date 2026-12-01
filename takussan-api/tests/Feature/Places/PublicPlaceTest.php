@@ -4,6 +4,7 @@ namespace Tests\Feature\Places;
 
 use App\Models\Address;
 use App\Models\Agency;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\ContractType;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyType;
@@ -268,7 +269,11 @@ class PublicPlaceTest extends TestCase
         $this->assertSame($texte->updated_at->utc()->format(DATE_ATOM), $data->firstWhere('neighborhood', 'redige')['lastmod']);
     }
 
-    /** Les agences du lieu : annuaire public ET vérifiées, triées par annonces dans le lieu, sans contact. */
+    /**
+     * Les agences du lieu : celles de l'annuaire public qui y publient, triées par annonces dans le lieu, sans
+     * contact, VÉRIFIÉES seulement (TCK-3026) : une agence de l'annuaire non vérifiée qui publie dans le lieu n'y
+     * figure pas. `is_verified` est rendu pour l'écusson.
+     */
     public function test_les_agences_du_lieu(): void
     {
         $q = $this->quartier('mermoz');
@@ -281,7 +286,86 @@ class PublicPlaceTest extends TestCase
         $agences = $this->getJson('/api/public/places/dakar/mermoz')->assertOk()->json('data.agencies');
 
         $this->assertSame([$verifiee->id], array_column($agences, 'id'));
-        $this->assertSame(['id', 'slug', 'name', 'logo_url', 'listings_count'], array_keys($agences[0]));
+        $this->assertSame(['id', 'slug', 'name', 'logo_url', 'is_verified', 'listings_count'], array_keys($agences[0]));
+        $this->assertSame([true], array_column($agences, 'is_verified'));
+        $this->assertSame([2], array_column($agences, 'listings_count'));
+    }
+
+    /**
+     * Non-fuite (TCK-3028, suite) : seules les agences que l'annuaire public montre, et seulement pour leurs
+     * annonces EN LIGNE du lieu. Écartées : une agence suspendue, une agence individuelle (`kind`), une agence
+     * ouverte en libre-service et pas encore vérifiée, une agence dont les seuls biens du lieu sont hors ligne
+     * (brouillon, privé, de test), une agence qui publie ailleurs. Le compte ne compte que les annonces en ligne
+     * du lieu. Aucun champ de plus que la liste blanche, à aucun niveau.
+     */
+    public function test_les_agences_du_lieu_ne_laissent_rien_fuir(): void
+    {
+        $q = $this->quartier('mermoz');
+        $ailleurs = $this->quartier('ouakam');
+        $ok = Agency::factory()->create(['is_verified' => true, 'email' => 'secret@agence.test', 'phone' => '+221770000000']);
+        // Vérifiées (la fabrique tire `is_verified` au hasard) : chacune est écartée par SA cause, pas par le hasard.
+        $suspendue = Agency::factory()->create(['is_verified' => true]);
+        $individuelle = Agency::factory()->individual()->create(['is_verified' => true]);
+        $libreService = Agency::factory()->create(['is_verified' => false, 'verified_at' => null]);
+        $horsLigne = Agency::factory()->create(['is_verified' => true]);
+        $autreLieu = Agency::factory()->create(['is_verified' => true]);
+
+        foreach ([$ok, $ok, $suspendue, $individuelle, $libreService] as $a) {
+            $this->bien($q, PropertyType::Apartment, ContractType::Rent, RentPeriod::Monthly, ['agency_id' => $a->id]);
+        }
+        // Les biens hors ligne de l'agence retenue ne comptent pas ; ceux de `horsLigne` ne la font pas entrer.
+        foreach ([$ok, $horsLigne] as $a) {
+            $this->bien($q, PropertyType::Apartment, ContractType::Rent, RentPeriod::Monthly, ['agency_id' => $a->id, 'visibility' => 'private']);
+            $this->bien($q, PropertyType::Apartment, ContractType::Rent, RentPeriod::Monthly, ['agency_id' => $a->id, 'is_test' => true]);
+            $this->bien($q, PropertyType::Apartment, ContractType::Rent, RentPeriod::Monthly, ['agency_id' => $a->id, 'status' => PropertyStatus::Draft]);
+        }
+        $this->bien($ailleurs, PropertyType::Apartment, ContractType::Rent, RentPeriod::Monthly, ['agency_id' => $autreLieu->id]);
+        // Suspendue, puis ouverte en libre-service sans vérification, APRÈS la publication de leurs biens (une
+        // agence libre-service non vérifiée ne peut pas publier) : c'est l'état de l'agence qui l'écarte.
+        $suspendue->forceFill(['status' => AgencyStatus::Suspended])->save();
+        $libreService->forceFill(['self_opened_at' => now()])->save();
+
+        $reponse = $this->getJson('/api/public/places/dakar/mermoz')->assertOk();
+        $agences = $reponse->json('data.agencies');
+
+        $this->assertSame([$ok->id], array_column($agences, 'id'));
+        $this->assertSame(['id', 'slug', 'name', 'logo_url', 'is_verified', 'listings_count'], array_keys($agences[0]));
         $this->assertSame(2, $agences[0]['listings_count']);
+        $this->assertStringNotContainsString('secret@agence.test', $reponse->getContent());
+        $this->assertStringNotContainsString('770000000', $reponse->getContent());
+    }
+
+    /**
+     * TCK-3028 (suite) — la fiche publique rend les slugs PUBLICS de la page de lieu du bien (`location.place`), par les
+     * identifiants du référentiel : homonyme suffixé de sa région, cible d'un quartier fusionné, `null` pour un quartier
+     * en attente ou une adresse non rattachée. Seulement sur la fiche, jamais en liste.
+     */
+    public function test_la_fiche_rend_les_slugs_publics_de_son_lieu(): void
+    {
+        $kolda = GeoCity::factory()->for(GeoRegion::factory()->create(['slug' => 'kolda']), 'region')->create(['slug' => 'velingara', 'name' => 'Vélingara']);
+        GeoCity::factory()->for(GeoRegion::factory()->create(['slug' => 'kaffrine']), 'region')->create(['slug' => 'velingara', 'name' => 'Vélingara']);
+        $centre = GeoNeighborhood::factory()->for($kolda, 'city')->create(['slug' => 'centre', 'name' => 'Centre']);
+        $mermoz = $this->quartier('mermoz');
+        $mermos = $this->quartier('mermos', ['merged_into_id' => $mermoz->id]);
+        $attente = GeoNeighborhood::factory()->for($this->dakar, 'city')->pending(User::factory()->create())->create(['slug' => 'proposition', 'name' => 'Proposition']);
+
+        $place = function (?int $ville, ?int $quartier): mixed {
+            $bien = $this->bien($this->quartier('q'.uniqid()), PropertyType::Apartment, ContractType::Rent, RentPeriod::Monthly);
+            // Écriture brute : le canonisateur d'adresse rattacherait à la cible et ne laisserait pas l'état voulu.
+            DB::table('addresses')->where('addressable_id', $bien->id)->where('addressable_type', Property::class)
+                ->update(['geo_city_id' => $ville, 'geo_neighborhood_id' => $quartier]);
+
+            return $this->getJson('/api/public/properties/'.$bien->slug)->assertOk()->json('data.location.place');
+        };
+
+        $this->assertSame(['city' => 'velingara-kolda', 'neighborhood' => 'centre'], $place($kolda->id, $centre->id));
+        $this->assertSame(['city' => 'dakar', 'neighborhood' => 'mermoz'], $place($this->dakar->id, $mermoz->id));
+        $this->assertSame(['city' => 'dakar', 'neighborhood' => 'mermoz'], $place($this->dakar->id, $mermos->id));
+        $this->assertSame(['city' => 'dakar', 'neighborhood' => null], $place($this->dakar->id, $attente->id));
+        $this->assertSame(['city' => 'dakar', 'neighborhood' => null], $place($this->dakar->id, null));
+        $this->assertNull($place(null, null));
+
+        $liste = $this->getJson('/api/public/properties')->assertOk()->json('data.0.location');
+        $this->assertArrayNotHasKey('place', $liste);
     }
 }

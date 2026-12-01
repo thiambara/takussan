@@ -3,8 +3,12 @@ import { ORIGINE_PRODUCTION, origineSite } from '@/lib/config-publique';
 import { AUTH_COOKIE_NAME } from '@/lib/constants';
 import { segmentDeSlug } from '@/lib/slug-de-bien';
 import { destinationInterne } from '@/lib/redirection-interne';
-import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME } from '@/i18n/config';
+import type { LieuDto } from '@/lib/places/lieux';
+import { type LectureDeLieu, cibleDeLAncienneUrl, cibleDuQuartierFusionne } from '@/lib/places/redirections';
+import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME, type Locale } from '@/i18n/config';
 import { cheminLocalise, decouperLocale, estCheminLocalisable, localeDeRepli } from '@/i18n/routing';
+import { estCheminDeGuide, estLangueDeGuide } from '@/lib/guides/langues';
+import { estCheminDeLIndice, estLangueDeLIndice } from '@/lib/indice/indice';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -134,6 +138,72 @@ async function bienParti(brut: string, request: NextRequest): Promise<boolean> {
 }
 
 /**
+ * TCK-3028 (ADR-0141 § 1) — la lecture d'un lieu pour les deux redirections 301 des pages de lieu
+ * (`src/lib/places/redirections.ts`) : même contrat que {@link bienParti} — documents seulement, délai court,
+ * IP du visiteur transmise, mémoire de cinq minutes par processus, et toute panne laisse passer.
+ */
+const lieux = new Map<string, { readonly lieu: LieuDto | null; readonly jusqua: number }>();
+
+/** Pour les tests : chaque cas part d'une mémoire vide. */
+export function oublierLesLieux(): void {
+  lieux.clear();
+}
+
+function lectureDeLieu(request: NextRequest): LectureDeLieu {
+  return async (ville, quartier) => {
+    const cle = quartier ? `${ville}/${quartier}` : ville;
+    const souvenir = lieux.get(cle);
+    if (souvenir && souvenir.jusqua > Date.now()) return souvenir.lieu;
+
+    const enTetes: Record<string, string> = { Accept: 'application/json' };
+    const visiteur = ipDuVisiteur(request.headers.get('x-forwarded-for'), sautsDeConfiance());
+    if (visiteur) enTetes['X-Forwarded-For'] = visiteur;
+
+    let lieu: LieuDto | null;
+    try {
+      const res = await fetch(urlApiServeur(`/public/places/${cle}`), {
+        headers: enTetes,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(DELAI_DE_LA_QUESTION_MS),
+      });
+      if (res.status === 404) lieu = null;
+      else if (!res.ok) return 'panne';
+      else lieu = ((await res.json()) as { data?: LieuDto })?.data ?? null;
+    } catch {
+      return 'panne';
+    }
+
+    if (lieux.size >= SOUVENIRS_MAX) lieux.clear();
+    lieux.set(cle, { lieu, jusqua: Date.now() + DUREE_DU_SOUVENIR_MS });
+    return lieu;
+  };
+}
+
+const LISTE_DE_BIENS = /^\/(fr|en|wo)\/properties$/;
+
+/** La redirection 301 d'une page de lieu, ou `null`. Jamais levée : une erreur laisse passer. */
+async function redirectionDeLieu(request: NextRequest, locale: string): Promise<NextResponse | null> {
+  const { pathname, searchParams } = request.nextUrl;
+  try {
+    let cible: string | null = null;
+    if (LISTE_DE_BIENS.test(pathname) && searchParams.has('city')) {
+      const chemin = await cibleDeLAncienneUrl(searchParams, lectureDeLieu(request));
+      cible = chemin ? cheminLocalise(chemin, locale as Locale) : null;
+    } else if (pathname.startsWith(`/${locale}/places/`)) {
+      cible = await cibleDuQuartierFusionne(pathname, lectureDeLieu(request));
+    }
+    if (!cible) return null;
+    const url = request.nextUrl.clone();
+    url.pathname = cible;
+    // L'ancienne URL ne garde AUCUN paramètre (ils sont tous dans le chemin) ; un quartier fusionné garde les siens.
+    if (LISTE_DE_BIENS.test(pathname)) url.search = '';
+    return NextResponse.redirect(url, 301);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * TCK-926 (P34.05) — {@link proxy} ajoute `X-Robots-Tag: noindex, nofollow` à tout ce que rend
  * cette fonction quand l'origine du site n'est pas celle de la production : la préproduction
  * n'avait, contre l'indexation, que l'authentification basique de Dokploy, hors du dépôt. Un
@@ -198,7 +268,22 @@ async function router(request: NextRequest): Promise<NextResponse> {
   // surface « délibérément exclue » ont exactement la même tête dans un diff.
   if (!estCheminLocalisable(pathname)) return NextResponse.next();
 
-  const { locale } = decouperLocale(pathname);
+  const { locale, chemin: cheminSansLangue } = decouperLocale(pathname);
+
+  // TCK-3029 (ADR-0141 § 5) — les guides n'existent qu'en `fr` et `en` (le wolof est en pause) :
+  // `/wo/guides/…` répond **302** vers `/fr/guides/…`, chaîne de requête gardée. 302 et non 301 :
+  // la cible changera le jour où le wolof rouvre. Pour TOUTE requête (document, RSC, préchargement) :
+  // la page `wo` n'existe pas, il n'y a rien d'autre à servir. Ancré sur le segment (`estCheminDeGuide`).
+  // TCK-3032 — même règle pour l'indice des prix et sa méthode (`/wo/price-index…` → `/fr/price-index…`).
+  if (
+    locale !== null &&
+    ((!estLangueDeGuide(locale) && estCheminDeGuide(cheminSansLangue)) ||
+      (!estLangueDeLIndice(locale) && estCheminDeLIndice(cheminSansLangue)))
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = cheminLocalise(cheminSansLangue, 'fr');
+    return NextResponse.redirect(url, 302);
+  }
 
   // ⚠️ **Une URL qui porte déjà sa langue n'est JAMAIS redirigée.** C'est la ligne qui fait tenir
   // l'AC5 : suivre `/en/properties/x` avec un `Accept-Language: fr` rend de l'anglais, parce que
@@ -214,6 +299,11 @@ async function router(request: NextRequest): Promise<NextResponse> {
     // `<title>`, le JSON-LD et le `hreflang` d'une fiche sortiraient en français sur `/en/…`.
     const entetes = new Headers(request.headers);
     entetes.set(ENTETE_LOCALE_NEXT_INTL, locale);
+    // TCK-3028 — l'ancienne URL d'un lieu et un quartier fusionné : 301, pour un DOCUMENT seulement.
+    if (estUnDocument(request)) {
+      const redirection = await redirectionDeLieu(request, locale);
+      if (redirection) return redirection;
+    }
     // TCK-3022 — la fiche d'un bien parti depuis plus de 30 jours : même page, statut 410.
     const fiche = estUnDocument(request) ? FICHE_DE_BIEN.exec(pathname) : null;
     const parti = fiche ? await bienParti(fiche[1]!, request) : false;

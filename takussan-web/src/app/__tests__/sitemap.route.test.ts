@@ -46,23 +46,20 @@ vi.mock('@/lib/queries/public-profiles', async (importOriginal) => ({
 }));
 
 /**
- * TCK-598 (V14) — les pages de ville et de quartier sont une source du sitemap. Doublée pour la
- * même raison que les profils : sans double, chaque cas verrait une panne de plus au journal.
- * Par défaut, aucun catalogue de villes : la source ne produit rien.
+ * TCK-3028 (ex-TCK-598) — les pages de lieu `/places/…` sont une source du sitemap, lue sur
+ * `GET /api/public/places`. Doublée pour la même raison que les profils : sans double, chaque cas verrait
+ * une panne de plus au journal. Par défaut, aucun lieu : la source ne produit rien.
  */
-const facettes = vi.hoisted(() => ({ villesAvecComptes: vi.fn(), quartiersDeLaVille: vi.fn() }));
+const lieux = vi.hoisted(() => ({ listerLieuxDuSitemap: vi.fn() }));
 
-vi.mock('@/lib/queries/facettes', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/queries/facettes')>()),
-  villesAvecComptes: facettes.villesAvecComptes,
-  quartiersDeLaVille: facettes.quartiersDeLaVille,
+vi.mock('@/lib/queries/places', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/queries/places')>()),
+  listerLieuxDuSitemap: lieux.listerLieuxDuSitemap,
 }));
 
 beforeEach(() => {
-  facettes.villesAvecComptes.mockReset();
-  facettes.villesAvecComptes.mockResolvedValue([]);
-  facettes.quartiersDeLaVille.mockReset();
-  facettes.quartiersDeLaVille.mockResolvedValue(new Map());
+  lieux.listerLieuxDuSitemap.mockReset();
+  lieux.listerLieuxDuSitemap.mockResolvedValue([]);
 });
 
 /**
@@ -390,102 +387,84 @@ describe('TCK-436 · AC6 — les profils éligibles entrent au sitemap', () => {
 });
 
 /**
- * TCK-598 · AC11 — **les pages de ville et de quartier entrent au sitemap, et ce sont exactement
- * les canoniques.** Le seuil vit dans `quartiersDeLaVille` (éprouvé dans `facettes.test.ts`) : ce
- * qu'elle ne rend pas n'entre pas ici.
+ * TCK-3028 (ADR-0141 § 2) — **les pages de lieu entrent au sitemap, et ce sont exactement celles que l'API
+ * déclare indexables.** Le seuil vit dans l'API (`IndexationDuLieu`) ; le front ne rejuge rien : ce que
+ * `GET /api/public/places` ne rend pas n'entre pas ici.
  */
-describe('TCK-598 · AC11 — villes et quartiers au sitemap', () => {
+describe('TCK-3028 — les pages de lieu au sitemap', () => {
+  const MERMOZ = {
+    type: 'neighborhood' as const,
+    city: 'dakar',
+    neighborhood: 'mermoz',
+    text_locales: ['fr'],
+    listings_count: 9,
+    lastmod: '2026-11-20T10:00:00+00:00',
+    indexable_facets: [
+      { contract: 'rent' as const, type: null, count: 9 },
+      { contract: 'rent' as const, type: 'apartment' as const, count: 5 },
+    ],
+  };
+  const DAKAR = { ...MERMOZ, type: 'city' as const, neighborhood: null, lastmod: null, indexable_facets: [] };
+
   beforeEach(() => {
     vi.resetModules();
     catalogue.listerBiensDuSitemap.mockReset();
     catalogue.listerBiensDuSitemap.mockResolvedValue([]);
     profils.listerSlugsDeProfils.mockReset();
     profils.listerSlugsDeProfils.mockResolvedValue([]);
-    facettes.villesAvecComptes.mockResolvedValue([
-      { value: 'Dakar', count: 12 },
-      { value: 'Thiès', count: 2 },
-    ]);
-    facettes.quartiersDeLaVille.mockImplementation(async (ville: string) =>
-      ville === 'Dakar' ? new Map([['mermoz', 'Mermoz']]) : new Map([['nguinth', 'Nguinth']]),
-    );
+    lieux.listerLieuxDuSitemap.mockResolvedValue([DAKAR, MERMOZ]);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('porte la page de chaque ville et le quartier indexable, `&` échappé, dans les trois langues', async () => {
-    const urls = (await jouerSitemap()).map((e) => e.url);
+  it('porte chaque lieu et ses facettes indexables, dans les trois langues, avec la date de l’API', async () => {
+    const entrees = await jouerSitemap();
+    const urls = entrees.map((e) => e.url);
 
     for (const langue of ['fr', 'en', 'wo']) {
-      expect(urls).toContain(`${origineSite()}/${langue}/properties?city=Dakar`);
-      expect(urls).toContain(`${origineSite()}/${langue}/properties?city=Dakar&amp;location=Mermoz`);
+      expect(urls).toContain(`${origineSite()}/${langue}/places/dakar`);
+      expect(urls).toContain(`${origineSite()}/${langue}/places/dakar/mermoz`);
+      expect(urls).toContain(`${origineSite()}/${langue}/places/dakar/mermoz/rent`);
+      expect(urls).toContain(`${origineSite()}/${langue}/places/dakar/mermoz/rent/apartment`);
     }
-    // P35.05 — Thiès (2 biens) est sous le seuil de la page de ville : ni elle, ni la page nue
-    // qu'elle deviendrait n'y sont ajoutées.
-    expect(urls.some((u) => u.includes('Thi%C3%A8s'))).toBe(false);
-    expect(urls.filter((u) => u === `${origineSite()}/fr/properties`)).toHaveLength(1);
-    // Aucun `&` nu : un seul suffit à rendre le fichier ENTIER invalide.
-    expect(urls.filter((u) => /&(?!amp;)/.test(u))).toEqual([]);
+    expect(entrees.find((e) => e.url.endsWith('/fr/places/dakar/mermoz'))?.lastModified).toBe(MERMOZ.lastmod);
+    expect(Object.hasOwn(entrees.find((e) => e.url.endsWith('/fr/places/dakar'))!, 'lastModified')).toBe(false);
+    // Plus aucune page de lieu sous `/properties?city=…` : elles redirigent en 301 vers `/places`.
+    expect(urls.some((u) => u.includes('?city='))).toBe(false);
   });
 
-  it('P35.04 — deux graphies d’une même ville : une seule page, sous la graphie la plus fréquente', async () => {
-    facettes.villesAvecComptes.mockResolvedValue([
-      { value: 'Saly', count: 40 },
-      { value: 'SALY', count: 2 },
-    ]);
-    facettes.quartiersDeLaVille.mockResolvedValue(new Map());
+  it('AC2 — une facette absente de `indexable_facets` (4 annonces) n’y est pas ; présente (5), elle y est', async () => {
+    lieux.listerLieuxDuSitemap.mockResolvedValue([{ ...MERMOZ, indexable_facets: [{ contract: 'rent', type: null, count: 9 }] }]);
+    const sans = (await jouerSitemap()).map((e) => e.url);
+    expect(sans).not.toContain(`${origineSite()}/fr/places/dakar/mermoz/rent/apartment`);
 
-    const urls = (await jouerSitemap()).map((e) => e.url);
-
-    expect(urls.filter((u) => /\/fr\/properties\?city=saly$/i.test(u))).toEqual([
-      `${origineSite()}/fr/properties?city=Saly`,
-    ]);
+    vi.resetModules();
+    lieux.listerLieuxDuSitemap.mockResolvedValue([MERMOZ]);
+    const avec = (await jouerSitemap()).map((e) => e.url);
+    expect(avec).toContain(`${origineSite()}/fr/places/dakar/mermoz/rent/apartment`);
   });
 
-  it('P35.05 — les paires contrat × ville à partir de 3 biens du contrat, sous leur canonique', async () => {
-    facettes.villesAvecComptes.mockResolvedValue([
-      { value: 'Dakar', count: 12, contracts: { sale: 9, rent: 3 } },
-      { value: 'Saly', count: 4, contracts: { sale: 2, rent: 2 } },
-    ]);
-
-    const urls = (await jouerSitemap()).map((e) => e.url);
-
-    expect(urls).toContain(`${origineSite()}/fr/properties?contract_type=sale&amp;city=Dakar`);
-    expect(urls).toContain(`${origineSite()}/en/properties?contract_type=rent&amp;city=Dakar`);
-    expect(urls).toContain(`${origineSite()}/fr/properties?city=Saly`);
-    expect(urls.some((u) => u.includes('contract_type=') && u.includes('Saly'))).toBe(false);
-  });
-
-  it('une ville sous le seuil ne coûte aucun appel et n’a aucun quartier', async () => {
-    const urls = (await jouerSitemap()).map((e) => e.url);
-
-    expect(facettes.quartiersDeLaVille).toHaveBeenCalledTimes(1);
-    expect(facettes.quartiersDeLaVille).toHaveBeenCalledWith('Dakar');
-    expect(urls.some((u) => u.includes('Nguinth'))).toBe(false);
-  });
-
-  it('le XML que Next en tire est BIEN FORMÉ, et le moteur y lit l’URL canonique au caractère près', async () => {
+  it('le XML que Next en tire est BIEN FORMÉ', async () => {
     const { resolveSitemap } = await import('next/dist/build/webpack/loaders/metadata/resolve-route-data');
     const xml = resolveSitemap(await jouerSitemap());
 
     const document = new DOMParser().parseFromString(xml, 'application/xml');
     expect(document.getElementsByTagName('parsererror')).toHaveLength(0);
-    const locs = [...document.getElementsByTagName('loc')].map((n) => n.textContent);
-    expect(locs).toContain(`${origineSite()}/fr/properties?city=Dakar&location=Mermoz`);
     const hrefs = [...document.getElementsByTagName('xhtml:link')].map((n) => n.getAttribute('href'));
-    expect(hrefs).toContain(`${origineSite()}/en/properties?city=Dakar&location=Mermoz`);
+    expect(hrefs).toContain(`${origineSite()}/en/places/dakar/mermoz/rent/apartment`);
   });
 
-  it('une panne du domaine des villes est écrite, et n’emporte pas les autres sources', async () => {
+  it('une panne de l’API des lieux est écrite, et n’emporte pas les autres sources', async () => {
     const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
     catalogue.listerBiensDuSitemap.mockResolvedValue([BIEN]);
-    facettes.villesAvecComptes.mockRejectedValue(new Error('domaine des villes TRONQUÉ'));
+    lieux.listerLieuxDuSitemap.mockRejectedValue(new Error('API des lieux en panne'));
 
     const urls = (await jouerSitemap()).map((e) => e.url);
 
     expect(urls).toContain(`${origineSite()}/fr/properties/${BIEN.slug}`);
-    expect(urls.some((u) => u.includes('?city='))).toBe(false);
+    expect(urls.some((u) => u.includes('/places/'))).toBe(false);
     expect(journal).toHaveBeenCalledTimes(1);
     expect(String(journal.mock.calls[0]![0])).toContain('quartiers-et-villes');
   });

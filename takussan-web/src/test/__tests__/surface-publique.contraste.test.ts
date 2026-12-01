@@ -551,8 +551,18 @@ const FICHIERS_HORS_JETONS = 5;
  * `text-muted-foreground` OPAQUE sur la carte (`bg-card`), comme le sous-titre du contact déjà compté.
  * Relevé en listant les encres inverses de la surface sur une extraction d'`origin/dev` et sur
  * l'arbre de la branche, sans maquettes. Aucun défaut réel.
+ *
+ * 437 → 479 (2026-12-01, TCK-3028, TCK-3029, TCK-3032) : trois sections publiques neuves entrent dans la
+ * surface — les guides (`components/guides/`, 14), l'indice des prix et sa méthode
+ * (`components/public/indice/`, 20) et les pages de lieu (`components/public/lieu/`, 8). Les 42 sont TOUTES
+ * `text-muted-foreground` OPAQUE (dates, signatures, légendes, compteurs, mentions) sur le fond de la page,
+ * la carte ou `bg-muted`. Relevé par `couplesDesFichiers`, sur l'arbre de la branche sans maquettes, fichier
+ * par fichier : les 42 sont dans ces trois dossiers, tous neufs. Les trois couples NEUFS sous le seuil que la
+ * même mesure a trouvés sont CORRIGÉS dans le code, pas comptés : le compteur de la puce « Tous » de l'index
+ * des guides (fond choisi par `cn`, invisible à la mesure → deux branches aux classes littérales) et l'encart
+ * de licence de l'indice (`bg-muted/50` sur un fond inconnu → `bg-muted` opaque).
  */
-const ENCRES_INVERSES = 437;
+const ENCRES_INVERSES = 479;
 
 function sousLeSeuil(couples: readonly CoupleMesure[]): CoupleMesure[] {
   return couples.filter((c) => c.ratio < c.seuil);

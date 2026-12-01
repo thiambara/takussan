@@ -6,6 +6,8 @@ use App\Ai\Usages\PlaceTextDraftUsage;
 use App\Http\Requests\Admin\UpdatePlaceTextRequest;
 use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
+use App\Models\MarketIndexSnapshot;
+use App\Models\PlaceText;
 use App\Models\User;
 use App\Rules\MarkdownRestreint;
 use App\Services\Ai\AiGateway;
@@ -23,9 +25,9 @@ use App\Services\Ai\Exceptions\AiUnavailable;
  * région, et les compteurs d'annonces EN LIGNE
  * ({@see CompteursDuLieu}). Le prompt interdit d'écrire un fait qui n'y est pas.
  *
- * **Les prix** : `prix` vaut toujours `null` aujourd'hui. Le point d'accroche est {@see self::prixPublies()} :
- * il ne devra rendre que des cases PUBLIÉES de l'indice (`market_index_snapshots.is_published`, TCK-3031),
- * jamais un calcul fait ici. Le prompt v1 sait déjà lire `prix` nul ou fourni.
+ * **Les prix** ({@see self::prixPublies()}, TCK-3032) : les cases PUBLIÉES du lieu dans le dernier instantané
+ * servi de l'indice (`MarketIndexSnapshot::scopeServie()`, TCK-3031), jamais un calcul fait ici, jamais une case
+ * sous le seuil. `null` quand le lieu n'a aucune case publiée ce mois-là. Le prompt v1 lit `prix` nul ou fourni.
  *
  * **La sortie du modèle est relue** avec les règles de la saisie (`UpdatePlaceTextRequest::regles()`) : le
  * mode strict n'est attesté sur aucun pilote pour cet agent. Une sortie qui ne passe pas n'est pas écrite
@@ -102,13 +104,48 @@ final class BrouillonDeTexteDeLieu
     }
 
     /**
-     * Le point d'accroche des prix médians PUBLIÉS de l'indice (TCK-3031, ADR-0141 § 3). Rien tant que
-     * l'indice n'est pas livré : sans instantané publié, le brouillon ne parle d'aucun prix.
+     * TCK-3032 — les prix médians PUBLIÉS de l'indice (TCK-3031, ADR-0141 § 3) pour ce lieu.
+     *
+     * Le mois est celui que sert `GET /api/public/market-index` (`PublicMarketIndexController::index`) :
+     * la dernière période SERVIE de l'indice, toutes places confondues, et sa version de méthode. Le
+     * brouillon ne cite donc jamais un chiffre que le bloc de l'indice de la page ne montre pas : un lieu
+     * passé sous le seuil ce mois-ci n'a pas de prix, jamais celui d'un mois plus ancien présenté comme
+     * courant. Seules les cases servies au public entrent ({@see MarketIndexSnapshot::scopeServie()}) —
+     * jamais le chiffre ni la taille d'échantillon d'une case sous le seuil.
      *
      * @return array<string, mixed>|null
      */
     private function prixPublies(GeoCity|GeoNeighborhood $lieu): ?array
     {
-        return null;
+        $periode = MarketIndexSnapshot::query()->servie()->max('period');
+        if ($periode === null) {
+            return null;
+        }
+        $version = MarketIndexSnapshot::query()->servie()->whereDate('period', $periode)->max('method_version');
+
+        $cases = MarketIndexSnapshot::query()->servie()
+            ->where('place_type', PlaceText::typeDe($lieu))
+            ->where('place_id', $lieu->getKey())
+            ->whereDate('period', $periode)
+            ->where('method_version', $version)
+            ->orderBy('contract')->orderBy('type_group')->orderByRaw('bedrooms NULLS FIRST')->orderBy('metric')
+            ->get();
+        if ($cases->isEmpty()) {
+            return null;
+        }
+
+        return [
+            'source' => 'Indice Takussan — prix demandés médians, pas des prix de transaction',
+            'periode' => substr((string) $periode, 0, 7),
+            'devise' => 'XOF',
+            'cases' => $cases->map(fn (MarketIndexSnapshot $c) => [
+                'contrat' => $c->contract,
+                'type' => $c->type_group,
+                'chambres' => $c->bedrooms,
+                'mesure' => $c->metric,
+                'mediane' => (int) round((float) $c->median),
+                'annonces' => $c->sample_size,
+            ])->values()->all(),
+        ];
     }
 }

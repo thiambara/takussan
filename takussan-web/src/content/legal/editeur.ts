@@ -67,6 +67,6 @@ export const HEBERGEURS = {
  * en silence.
  */
 export const VERSION_DOCUMENTS = {
-  date: '16 novembre 2026',
-  dateEn: 'November 16, 2026',
+  date: '28 novembre 2026',
+  dateEn: 'November 28, 2026',
 } as const;

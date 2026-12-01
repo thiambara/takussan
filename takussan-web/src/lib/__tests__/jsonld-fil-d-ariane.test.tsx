@@ -6,11 +6,8 @@ import { origineSite } from '@/lib/alternates';
 import { jsonLdFilDAriane, maillonsDeFiche } from '@/lib/fil-d-ariane';
 import { hrefDeLaVille, hrefDuQuartier } from '@/lib/fil-d-ariane-quartier';
 import { scriptJsonLd } from '@/lib/jsonld';
-import {
-  type DomainesDeFacette,
-  cheminCanoniqueDeLaListe,
-  domainesStatiques,
-} from '@/lib/canonique';
+import { dakar, quartierDeVille } from '@/lib/places/__tests__/fixtures';
+import type { LieuResolu } from '@/lib/queries/places';
 import { withIntl } from '@/test/intl';
 import fr from '@/messages/fr.json';
 import type { PropertyDetail } from '@/types/property';
@@ -137,54 +134,45 @@ describe('AC1 — le fil balisé ⇔ le fil affiché', () => {
    * quartier qui atteint `SEUIL_QUARTIER_INDEXABLE` biens dans SA ville a sa page, que le sitemap
    * annonce. Le lien se pose donc pour ce quartier-là, et pour lui seul.
    */
-  function domainesAvecQuartiers(quartiers: ReadonlyMap<string, string> | null): DomainesDeFacette {
-    return {
-      ...domainesStatiques(),
-      villes: new Map([['dakar', 'Dakar']]),
-      quartiers,
-    };
+  /** TCK-3028 — le lieu que l'API a résolu : Dakar, et ses quartiers (Ngor indexable ou non). */
+  function lieuResolu(ngorIndexable: boolean, quartier = true): LieuResolu {
+    const ngor = quartierDeVille('Ngor', 'ngor', 5, ngorIndexable);
+    return { ville: dakar({ neighborhoods: [ngor] }), quartier: quartier ? ngor : null };
   }
 
-  it('un quartier HORS du domaine indexable de sa ville reste un libellé des deux côtés', () => {
+  it('un quartier que l’API ne déclare pas indexable reste un libellé des deux côtés', () => {
     const p = bien();
-    const href = hrefDuQuartier(p, domainesAvecQuartiers(new Map([['mermoz', 'Mermoz']])));
+    const href = hrefDuQuartier(p, lieuResolu(false));
     expect(href).toBeUndefined();
     render(withIntl(<PropertyBreadcrumb property={p} hrefQuartier={href} />));
 
     const nav = screen.getByRole('navigation');
     expect([...nav.querySelectorAll('a')].map((a) => a.textContent?.trim())).not.toContain('Ngor');
     expect(nav.textContent).toContain('Ngor');
-    expect(nav.innerHTML).not.toContain('location=');
 
     const dernier = balise(p, 'fr', href).at(-1)!;
     expect(dernier.name).toBe('Ngor');
     expect(dernier).not.toHaveProperty('item');
   });
 
-  it('domaine inconnaissable, ou bien sans ville : aucun lien de quartier', () => {
-    expect(hrefDuQuartier(bien(), domainesAvecQuartiers(null))).toBeUndefined();
-    expect(hrefDuQuartier(bien(), { ...domainesStatiques(), villes: null, quartiers: new Map([['ngor', 'Ngor']]) })).toBeUndefined();
-    expect(
-      hrefDuQuartier(bien({ location: { ...bien().location, city: null } }), domainesAvecQuartiers(new Map([['ngor', 'Ngor']]))),
-    ).toBeUndefined();
+  it('lieu non résolu par l’API, quartier hors référentiel, ou bien sans ville : aucun lien de quartier', () => {
+    expect(hrefDuQuartier(bien(), null)).toBeUndefined();
+    expect(hrefDuQuartier(bien(), lieuResolu(true, false))).toBeUndefined();
+    expect(hrefDuQuartier(bien({ location: { ...bien().location, city: null } }), lieuResolu(true))).toBeUndefined();
   });
 
-  it('un quartier INDEXABLE est cliquable vers sa canonique, à l’écran comme au balisage', () => {
-    // La graphie du bien n'est pas celle du catalogue : le lien prend la canonique.
+  it('TCK-3028 — un quartier INDEXABLE est cliquable vers sa PAGE DE LIEU, à l’écran comme au balisage', () => {
     const p = bien({ location: { ...bien().location, city: 'dakar', quarter: 'NGOR' } });
-    const domaines = domainesAvecQuartiers(new Map([['ngor', 'Ngor']]));
-    const href = hrefDuQuartier(p, domaines);
-    expect(href).toBe('/properties?city=Dakar&location=Ngor');
+    const href = hrefDuQuartier(p, lieuResolu(true));
+    expect(href).toBe('/places/dakar/ngor');
 
     render(withIntl(<PropertyBreadcrumb property={p} hrefQuartier={href} />));
     const lien = [...screen.getByRole('navigation').querySelectorAll('a')].at(-1)!;
     expect(lien.textContent?.trim()).toBe('NGOR');
-    expect(lien.getAttribute('href')).toBe('/fr/properties?city=Dakar&location=Ngor');
+    expect(lien.getAttribute('href')).toBe('/fr/places/dakar/ngor');
 
     const dernier = balise(p, 'fr', href).at(-1)!;
-    expect(dernier.item).toBe(`${origineSite()}/fr/properties?city=Dakar&location=Ngor`);
-    // Canonique d'elle-même : la page pointée ne la désavoue pas.
-    expect(cheminCanoniqueDeLaListe(new URLSearchParams(href!.split('?')[1]), domaines)).toBe(href);
+    expect(dernier.item).toBe(`${origineSite()}/fr/places/dakar/ngor`);
   });
 
   it('le fil suit la ville et le quartier réellement rendus', () => {
@@ -223,30 +211,30 @@ describe('AC1 — le fil balisé ⇔ le fil affiché', () => {
   });
 
   /**
-   * P35.05 — la ville du fil garde le CONTRAT du maillon qui la précède : « Louer › Dakar » mène
-   * aux locations de Dakar, pas à tout Dakar. Calculée par la page (`hrefDeLaVille`), elle prend la
-   * canonique de la liste, et reste un libellé si la ville est sous le seuil de sa page.
+   * P35.05, puis TCK-3028 — la ville du fil garde le CONTRAT du maillon qui la précède : « Louer › Dakar » mène à
+   * `/places/dakar/rent` quand l'API déclare cette facette indexable, sinon à la page de la ville si ELLE l'est,
+   * sinon c'est un libellé.
    */
-  it('P35.05 — la ville pointe vers la canonique contrat × ville, des deux côtés', () => {
+  it('P35.05 — la ville pointe vers la page de lieu contrat × ville, des deux côtés', () => {
     const p = bien({ contract_type: 'sale', location: { ...bien().location, city: 'dakar' } });
-    const domaines = domainesAvecQuartiers(null);
-    const href = hrefDeLaVille(p, domaines);
-    expect(href).toBe('/properties?contract_type=sale&city=Dakar');
-    expect(cheminCanoniqueDeLaListe(new URLSearchParams(href!.split('?')[1]), domaines)).toBe(href);
+    const lieu = { ville: dakar({ indexable_facets: [{ contract: 'sale', type: null, count: 7 }] }), quartier: null };
+    const href = hrefDeLaVille(p, lieu);
+    expect(href).toBe('/places/dakar/sale');
 
     render(withIntl(<PropertyBreadcrumb property={p} hrefVille={href} />));
     const lien = screen.getByRole('link', { name: 'dakar' });
-    expect(lien.getAttribute('href')).toBe('/fr/properties?contract_type=sale&city=Dakar');
-    expect(balise(p, 'fr', undefined, href)[2]!.item).toBe(
-      `${origineSite()}/fr/properties?contract_type=sale&city=Dakar`,
-    );
+    expect(lien.getAttribute('href')).toBe('/fr/places/dakar/sale');
+    expect(balise(p, 'fr', undefined, href)[2]!.item).toBe(`${origineSite()}/fr/places/dakar/sale`);
+
+    // Facette sous le seuil : la page de la ville ; ville non indexable : un libellé.
+    expect(hrefDeLaVille(p, { ville: dakar({ indexable_facets: [] }), quartier: null })).toBe('/places/dakar');
+    expect(hrefDeLaVille(p, { ville: dakar({ indexable: false, indexable_facets: [] }), quartier: null })).toBeNull();
   });
 
-  it('P35.05 — une ville hors du domaine (sous le seuil, ou domaine inconnaissable) reste un libellé', () => {
+  it('P35.05 — une ville que l’API ne résout pas reste un libellé', () => {
     const p = bien({ location: { ...bien().location, quarter: null } });
-    const hors = hrefDeLaVille(p, { ...domainesStatiques(), villes: new Map([['thiès', 'Thiès']]) });
+    const hors = hrefDeLaVille(p, null);
     expect(hors).toBeNull();
-    expect(hrefDeLaVille(p, { ...domainesStatiques(), villes: null })).toBeNull();
 
     render(withIntl(<PropertyBreadcrumb property={p} hrefVille={hors} />));
     const nav = screen.getByRole('navigation');
