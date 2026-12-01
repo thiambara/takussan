@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from '@/components/feedback';
 import { Footer } from '@/components/home/Footer';
 import { Navbar } from '@/components/home/Navbar';
 import { NavbarSpacer } from '@/components/home/NavbarSpacer';
+import { BogolanPattern } from '@/components/property/cards/BogolanPattern';
 import { PropertyCardStandard } from '@/components/property/cards/PropertyCardStandard';
 import { CARD_SIZES_SEARCH_GRID } from '@/components/property/card-image-sizes';
 import { CarteDeGuide } from '@/components/guides/CarteDeGuide';
@@ -137,10 +138,16 @@ function QuartiersEnTuiles({ lieu, t }: { readonly lieu: LieuDto; readonly t: Tr
           {avecPage.map((q) => (
             <li key={q.slug}>
               <LienLocalise href={cheminDuLieu({ ville: lieu.slug, quartier: q.slug })} prefetch={false} className="group block">
-                <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-muted">
+                <div className={cn('relative aspect-4/3 overflow-hidden rounded-xl', q.photo ? 'bg-muted' : 'bg-secondary')}>
                   {q.photo ? (
                     <Image src={q.photo} alt="" fill sizes="(min-width: 1024px) 16vw, (min-width: 640px) 31vw, 46vw" className="object-cover" />
-                  ) : null}
+                  ) : (
+                    // Sans photo posée (ADR-0109) : le repli des tuiles de l'accueil (`TuileDeQuartier`), le motif
+                    // bogolan à 6 % — jamais la photo d'un bien prise pour celle du quartier.
+                    <span aria-hidden="true" data-testid="motif-de-tuile" className="absolute inset-0 text-foreground opacity-[0.06]">
+                      <BogolanPattern className="h-full w-full" color="currentColor" />
+                    </span>
+                  )}
                 </div>
                 <p className="mt-2 font-display text-base font-semibold text-foreground group-hover:text-primary-deep">{q.name}</p>
                 <p className="text-sm tabular-nums text-muted-foreground">{t('neighbourhoods.tileCount', { count: q.counts.total })}</p>
@@ -182,7 +189,7 @@ function AgencesDuLieu({ lieu, t }: { readonly lieu: LieuDto; readonly t: Traduc
               <span className="min-w-0">
                 <span className="flex items-center gap-1 truncate text-sm font-semibold text-foreground">
                   {a.name}
-                  <ShieldCheck className="size-4 flex-none text-success" aria-label={t('agencies.verified')} />
+                  {a.is_verified ? <ShieldCheck className="size-4 flex-none text-success" role="img" aria-label={t('agencies.verified')} /> : null}
                 </span>
                 <span className="block text-xs text-muted-foreground">{t('agencies.count', { count: a.listings_count, place: lieu.name })}</span>
               </span>

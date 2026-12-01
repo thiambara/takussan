@@ -143,3 +143,18 @@ Livré le 2026-12-01, front seul (l'API de TCK-3026 n'est pas modifiée).
   à 12 routes dynamiques. `noindex-des-passages-interdits` n'est pas concerné : `/places` n'est pas un passage
   fermé aux robots. Une assertion le dit (`src/lib/places/__tests__/lieux.test.ts`).
 
+- **Agences actives, chapô et photos — les trois écarts de la campagne au navigateur (2026-12-01).** Re-mesuré :
+  le code rendait déjà les trois blocs ; c'étaient les DONNÉES, et un filtre. (1) **Agences** : `agencesDu()`
+  ajoutait `is_verified = true` à `agencesDeLAnnuaire()` (TCK-3026) ; en base de dev, 3 agences de l'annuaire
+  publient à Dakar, aucune vérifiée → bloc absent. L'agent avait fait de la vérification un simple champ ; **la session
+  a rétabli le filtre de TCK-3026** (une page d'entrée depuis les moteurs ne met en avant que des agences vérifiées ;
+  le bloc vide en dev est l'état juste) et gardé `is_verified` dans la réponse pour l'écusson ; clé de cache
+  `places:agencies:v2:…` (la forme a changé). Preuves : `PublicPlaceTest::test_les_agences_du_lieu` (non vérifiée
+  ABSENTE ; ablation du filtre → rouge) et
+  `test_les_agences_du_lieu_ne_laissent_rien_fuir` (suspendue, individuelle, libre-service non vérifiée, biens
+  privés/de test/brouillons, autre quartier ; liste blanche des clés ; ni e-mail ni téléphone) ; agences de la fabrique forcées vérifiées pour que chacune soit écartée par sa cause ; ablations :
+  `Agency::query()` au lieu de l'annuaire → rouge ; `publicPortfolio()` retiré → rouge (5 ≠ 2) ; front, écusson
+  inconditionnel → rouge. (2) **Chapô** : `place_texts` était VIDE ; rien à coder. (3) **Photos** : la seule source
+  réelle est la photo du quartier (ADR-0109, `cover_url`), déjà branchée ; seule Almadies en a une en dev. Une ville
+  n'a aucun média (`GeoCity`) : pas de photo de tête, et la page n'en invente pas. La photo d'un bien n'est pas prise
+  pour celle du lieu. Repli des tuiles : le motif bogolan de `TuileDeQuartier` (accueil) au lieu d'un aplat beige.

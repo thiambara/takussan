@@ -312,3 +312,38 @@ describe('TCK-3032 — le bloc de l’indice branché sur la page de lieu', () =
     expect(doc.querySelector('[data-emplacement="indice"]')).toBeNull();
   });
 });
+
+describe('TCK-3028 (suite) — les agences actives du lieu', () => {
+  const AGENCES = [
+    { id: 7, slug: 'dakar-immo', name: 'Dakar Immo', logo_url: null, is_verified: true, listings_count: 3 },
+    { id: 9, slug: 'saint-louis-habitat', name: 'Saint-Louis Habitat', logo_url: null, is_verified: false, listings_count: 1 },
+  ];
+
+  it('chaque agence mène à sa fiche, dans l’ordre de l’API ; l’écusson seulement pour une agence vérifiée', async () => {
+    etat.lieux.set('dakar/mermoz', mermoz({ agencies: AGENCES }));
+    const doc = await html({ locale: 'fr', city: 'dakar', s1: 'mermoz' });
+    const section = doc.querySelector('section[aria-labelledby="agences"]')!;
+    const liens = [...section.querySelectorAll('a')];
+    expect(liens.map((a) => a.getAttribute('href'))).toEqual(['/fr/agencies/dakar-immo', '/fr/agencies/saint-louis-habitat']);
+    expect(liens.map((a) => a.querySelectorAll('[aria-label="Agence vérifiée"]').length)).toEqual([1, 0]);
+  });
+
+  it('aucune agence : aucun bloc ; et jamais sur une déclinaison', async () => {
+    expect((await html({ locale: 'fr', city: 'dakar', s1: 'mermoz' })).querySelector('#agences')).toBeNull();
+    etat.lieux.set('dakar/mermoz', mermoz({ agencies: AGENCES }));
+    expect((await html({ locale: 'fr', city: 'dakar', s1: 'mermoz', s2: 'rent' })).querySelector('#agences')).toBeNull();
+  });
+});
+
+describe('TCK-3028 (suite) — la photo d’une tuile de quartier', () => {
+  it('la photo posée (ADR-0109) quand elle existe ; sinon le motif de l’accueil, jamais une image inventée', async () => {
+    const ville = dakar();
+    const [premier, ...autres] = ville.neighborhoods!;
+    etat.lieux.set('dakar', { ...ville, neighborhoods: [{ ...premier!, photo: 'http://localhost:8002/storage/1/almadies.webp' }, ...autres] });
+    const doc = await html({ locale: 'fr', city: 'dakar' });
+    const tuiles = [...doc.querySelectorAll('section[aria-labelledby="quartiers"] li')];
+    expect(tuiles[0]!.querySelector('img')).not.toBeNull();
+    expect(tuiles[0]!.querySelector('[data-testid="motif-de-tuile"]')).toBeNull();
+    expect(tuiles.slice(1).every((li) => li.querySelector('img') === null && li.querySelector('[data-testid="motif-de-tuile"]') !== null)).toBe(true);
+  });
+});

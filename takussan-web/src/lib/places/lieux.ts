@@ -114,6 +114,8 @@ export type AgenceDuLieu = {
   readonly slug: string;
   readonly name: string;
   readonly logo_url: string | null;
+  /** TCK-3028 (suite) — un champ, comme l'annuaire, plus un filtre : l'écusson ne se pose que s'il est vrai. */
+  readonly is_verified: boolean;
   readonly listings_count: number;
 };
 
