@@ -24976,6 +24976,12 @@
     "unavailable": {
       "title": "Ce lieu est momentanément indisponible",
       "body": "Nous n’avons pas pu charger cette page. Réessayez dans un instant."
+    },
+    "guides": {
+      "title": "Avant de louer ou d’acheter",
+      "titleCity": "Guides pour {place}",
+      "subtitle": "Des guides relus et signés",
+      "all": "Tous les guides"
     }
   },
   "priceIndex": {

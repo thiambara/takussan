@@ -107,16 +107,38 @@ Livré le 2026-12-01, front seul (l'API de TCK-3026 n'est pas modifiée).
   canonique.
 - **`placements=false`** sur la recherche des annonces d'un lieu. L'API ne journalise pas la recherche, et la
   rend éligible au cache partagé de TCK-3019. Une page de lieu ne porte donc aucun emplacement sponsorisé.
-- **`/rent` et `/short-stay` sont des approximations.** `/rent` lit `contract_type=rent`, qui inclut les
-  séjours courts. `/short-stay` lit `rent_period=daily`, qui manque les séjours à la semaine (l'API ne prend
-  qu'une période). La liste peut donc différer du compteur de la facette.
-- **La résolution nom → slug devine le slug puis le confirme** (`resoudreLieuParNoms`, `cheminDepuisLaVille`).
-  Une ville homonyme suffixée par sa région, ou un quartier en texte libre, ne se résout pas : pas de lien, pas
-  de redirection.
+- **La liste d'une page de lieu contient exactement les biens que son compteur compte** (suite, 2026-12-01). Re-mesuré :
+  l'écart n'était pas seulement la période. `/rent` lisait `contract_type=rent` (séjours courts compris),
+  `/short-stay` `rent_period=daily` (hebdomadaires manqués) ; mais le LIEU aussi divergeait : le compteur
+  (`CompteursDuLieu`) compte par `addresses.geo_city_id` / `geo_neighborhood_id`, la liste filtrait par le texte
+  (`city = Dakar`, `location` qui ajoute les quartiers en texte libre) — une adresse non rattachée ou une ville
+  homonyme d'une autre région entrait dans la liste sans entrer au compteur. La recherche publique prend donc trois
+  paramètres, que seule la page de lieu écrit : `place_city` et `place_neighborhood` (slugs PUBLICS, regex
+  `[a-z0-9-]{1,200}`, résolus par `SlugPublicDeLieu` vers `geo_city_id` / `geo_neighborhood_id` ; inconnu → liste
+  vide, jamais le catalogue), et `place_contract` (`in:` les clés de `CompteursDuLieu::contrats()`). **Pas
+  `rent_period` en liste** : `/rent` admet la période ABSENTE, qu'une liste de valeurs ne dit pas. Le contrat a
+  UNE définition (`CompteursDuLieu::definitions()`), rendue en SQL pour le compteur et en filtre Meilisearch pour la
+  liste. `geo_city_id` entre au document indexé et aux `filterableAttributes` : l'empreinte `.search-shape` change,
+  `release.sh` synchronise les réglages et réimporte seul (aucune action humaine). Les trois clés sont « propres à
+  la liste » (`MapPublicPropertyRequest::CLES_PROPRES_A_LA_LISTE` et son miroir front) et hors panneau
+  (`search-filters.parity.test.ts`). Preuve : `tests/Feature/Places/ListeEtCompteurDuLieuTest.php` compare, pour un
+  jeu discriminant (période absente, chaque période, vente, entrepôt, hors ligne, adresses libres aux mêmes noms,
+  homonyme), les identifiants listés de 15 facettes (ville et quartier) au compteur ; ablations : sans le bras
+  « période absente » → rouge `mermoz:rent` ; filtre par noms au lieu des identifiants → rouge `mermoz:`.
+- **Le slug du lieu vient de l'API là où elle le connaît.** La fiche publique (`public.properties.show` seule, pas
+  en liste) rend `location.place = {city, neighborhood}` (`SlugPublicDeLieu::deLAdresse` : homonyme suffixé,
+  quartier fusionné → sa cible, en attente ou libre → `null`) ; le fil d'Ariane passe par `resoudreLieuDuBien` :
+  slugs d'abord, noms seulement pour une adresse sans ville rattachée. **Restent devinés puis confirmés**, et c'est
+  voulu : ce qui n'arrive que comme NOM — l'ancienne URL `/properties?city=…` (proxy 301), `QuartiersDeLaVille`
+  (la ville vient de l'URL de la liste), et les tuiles de l'accueil (`near.city` de la découverte est un texte, et
+  le domaine `/public/properties/neighborhoods` regroupe des textes — relu : `groupByRaw('trim(addresses.neighborhood)')`, la photo jointe au référentiel par le NOM —, pas des identifiants : y ajouter un
+  slug demanderait de regrouper par identifiant, hors de ce ticket).
+- **Guides liés** (TCK-3029/3030) : sur la page du lieu (pas les facettes, comme les agences), quatre cartes au
+  plus (`CarteDeGuide`), ceux dont `related.places` vise ce lieu puis sa ville, le plus récent d'abord
+  (`src/lib/places/guides-du-lieu.ts`) ; en `fr` et `en` seulement — sous `/wo`, aucun bloc.
 - Les liens internes : le fil d'Ariane de la fiche, les tuiles de quartier de l'accueil (et « voir tout ») et
   `QuartiersDeLaVille` visent `/places/…`, seulement vers une page que l'API déclare indexable.
 - L'indice des prix n'est qu'un emplacement (`data-emplacement="indice"`) ; TCK-3032 le remplira.
-- Aucun bloc « guides liés » : il attend TCK-3029.
 - **Gardes** : 4 routes dans `ROUTES_DYNAMIQUES_PUBLIQUES` ; `sitemap-couverture` passe de 26 à 30 pages et de 8
   à 12 routes dynamiques. `noindex-des-passages-interdits` n'est pas concerné : `/places` n'est pas un passage
   fermé aux robots. Une assertion le dit (`src/lib/places/__tests__/lieux.test.ts`).

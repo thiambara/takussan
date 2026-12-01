@@ -86,11 +86,7 @@ export const chargerPageDuLieu = cache(
 
     let resultat: SearchResult | null = null;
     if (compte > 0) {
-      const noms = lieu.type === 'city' ? { ville: lieu.name } : { ville: lieu.city?.name ?? '', quartier: lieu.name };
-      resultat = await rechercherBiensPublics(
-        rechercheDuLieu(noms, demande.contrat, demande.type, page).toString(),
-        locale,
-      );
+      resultat = await rechercherBiensPublics(rechercheDuLieu(aLesSlugs, page).toString(), locale);
     }
 
     // Au-delà de la dernière page : la liste est vide sans que le lieu le soit — `noindex`, comme `/properties`.

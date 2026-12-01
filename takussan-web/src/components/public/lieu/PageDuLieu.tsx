@@ -9,11 +9,14 @@ import { Navbar } from '@/components/home/Navbar';
 import { NavbarSpacer } from '@/components/home/NavbarSpacer';
 import { PropertyCardStandard } from '@/components/property/cards/PropertyCardStandard';
 import { CARD_SIZES_SEARCH_GRID } from '@/components/property/card-image-sizes';
+import { CarteDeGuide } from '@/components/guides/CarteDeGuide';
 import { BlocIndiceDuLieu } from '@/components/public/indice/BlocIndiceDuLieu';
 import { CONTENU_PRINCIPAL_ID } from '@/components/shared/contenu-principal';
 import { LienLocalise } from '@/components/shared/LienLocalise';
 import { cheminLocalise } from '@/i18n/routing';
 import { type MaillonDuFil, jsonLdFilDAriane } from '@/lib/fil-d-ariane';
+import { type Guide, guidesDeLaLangue } from '@/lib/guides/contenu';
+import { estLangueDeGuide } from '@/lib/guides/langues';
 import { DonneesStructurees } from '@/lib/jsonld';
 import { elementsDeBiens, jsonLdListe } from '@/lib/jsonld-liste';
 import { jsonLdLieu } from '@/lib/jsonld-lieu';
@@ -26,6 +29,7 @@ import {
   cleDuTitre,
   nomDuLieu,
 } from '@/lib/places/lieux';
+import { guidesDuLieu } from '@/lib/places/guides-du-lieu';
 import { type PropsDuLieu, pageDuLieu } from '@/lib/places/page-du-lieu';
 import { lireIndice } from '@/lib/queries/indice';
 import { cn } from '@/lib/utils';
@@ -190,6 +194,39 @@ function AgencesDuLieu({ lieu, t }: { readonly lieu: LieuDto; readonly t: Traduc
   );
 }
 
+/**
+ * TCK-3028 (suite) — les guides liés (maquettes quartier A et ville A) : ceux dont `related.places` vise ce lieu
+ * ou sa ville (`guidesDuLieu`), en cartes, quatre au plus ; rien sans guide lié.
+ */
+async function GuidesDuLieu({ guides, lieu, t }: { readonly guides: readonly Guide[]; readonly lieu: LieuDto; readonly t: Traducteur }) {
+  if (guides.length === 0) return null;
+  // Les cartes (composant serveur asynchrone) rendues ici : la page reste un arbre synchrone une fois attendue.
+  const cartes = await Promise.all(guides.map((g) => CarteDeGuide({ guide: g })));
+  const estVille = lieu.type === 'city';
+  return (
+    <section aria-labelledby="guides-lies">
+      <div className="mb-4 flex items-end justify-between gap-4">
+        <Titre
+          id="guides-lies"
+          titre={estVille ? t('guides.titleCity', { place: lieu.name }) : t('guides.title')}
+          sous={estVille ? undefined : t('guides.subtitle')}
+        />
+        <LienLocalise href="/guides" prefetch={false} className="mb-4 hidden min-h-11 flex-none items-center gap-1 text-sm font-medium text-primary-deep underline-offset-4 hover:underline sm:inline-flex lg:min-h-9">
+          {t('guides.all')}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </LienLocalise>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {cartes.map((carte, i) => (
+          <li key={guides[i]!.slug} className="flex [&>a]:w-full">
+            {carte}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function FilDuLieu({ maillons, t }: { readonly maillons: readonly MaillonDuFil[]; readonly t: Traducteur }) {
   return (
     <nav aria-label={t('breadcrumbAria')} className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
@@ -248,6 +285,9 @@ export async function PageDuLieu(props: PropsDuLieu) {
   const estVille = lieu.type === 'city';
   const facette = demande.contrat !== undefined;
   const base = { ville: demande.ville, ...(demande.quartier ? { quartier: demande.quartier } : {}) };
+  // TCK-3028 (suite) — les guides liés, sur la page du lieu (comme les agences), dans les langues des guides
+  // seulement : sous `/wo`, aucun bloc (`/wo/guides/…` redirige vers le français).
+  const guides = !facette && estLangueDeGuide(locale) ? guidesDuLieu(await guidesDeLaLangue(locale), base) : [];
   const titre = facette ? t(cleDuTitre(demande.contrat, demande.type), { place: nomDuLieu(lieu) }) : lieu.name;
 
   // Le fil : Accueil › ville › quartier › contrat › type ; le dernier maillon est la page.
@@ -366,6 +406,8 @@ export async function PageDuLieu(props: PropsDuLieu) {
             </section>
 
             {!facette ? <AgencesDuLieu lieu={lieu} t={t} /> : null}
+
+            {await GuidesDuLieu({ guides, lieu, t })}
 
             {!estVille && lieu.city ? (
               <nav aria-label={t('neighbourhoods.title', { city: lieu.city.name })} className={cn('border-t border-border pt-8')}>

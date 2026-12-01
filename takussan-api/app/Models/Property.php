@@ -653,6 +653,9 @@ class Property extends AbstractModel implements HasMedia
             // quand l'adresse en porte un, sinon le texte replié (`CleDeQuartier`). Le texte des
             // adresses n'est pas réécrit, et `neighborhood` reste ce que l'on affiche et cherche.
             'geo_neighborhood_id' => $address?->geo_neighborhood_id,
+            // TCK-3028 (suite) — la ville du référentiel : les annonces d'une page `/places/{ville}` se filtrent par elle,
+            // comme son compteur (`CompteursDuLieu`), jamais par le texte `city` (homonymes, adresses non rattachées).
+            'geo_city_id' => $address?->geo_city_id,
             'neighborhood_key' => CleDeQuartier::de($address?->neighborhood),
             // TCK-633 (D9, reverif-2 du lot D) — les seuls équipements que la fiche PUBLIQUE montre :
             // un bien ne se trouve pas par une proposition qu'il porte sans la montrer (celle d'un

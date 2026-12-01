@@ -2,6 +2,7 @@
 
 namespace App\Services\Places;
 
+use App\Models\Address;
 use App\Models\Enums\ReferentialStatus;
 use App\Models\GeoCity;
 use App\Models\GeoNeighborhood;
@@ -47,6 +48,34 @@ final class SlugPublicDeLieu
         return in_array($quartier->slug, self::SEGMENTS_DE_CONTRAT, true)
             ? $quartier->slug.self::SUFFIXE_QUARTIER
             : $quartier->slug;
+    }
+
+    /**
+     * TCK-3028 (suite) — les slugs publics de la page de lieu d'une adresse, par ses identifiants du RÉFÉRENTIEL
+     * (jamais son texte) : `null` pour une adresse sans ville rattachée ; `neighborhood` vaut le slug du quartier
+     * approuvé, celui de sa cible s'il est fusionné dans un quartier approuvé de la même ville, `null` sinon (quartier
+     * en attente, refusé, libre).
+     *
+     * @return array{city: string, neighborhood: string|null}|null
+     */
+    public function deLAdresse(?Address $adresse): ?array
+    {
+        $idVille = $adresse?->geo_city_id;
+        $ville = $idVille === null ? null : ($this->table()[(int) $idVille] ?? null);
+        if ($ville === null) {
+            return null;
+        }
+
+        $quartier = null;
+        if ($adresse->geo_neighborhood_id !== null) {
+            $trouve = GeoNeighborhood::query()->find($adresse->geo_neighborhood_id);
+            [$etat, $cible] = $trouve === null ? ['absent', null] : $this->etatDuQuartier($trouve);
+            if ($etat !== 'absent' && $cible !== null && (int) $cible->geo_city_id === (int) $idVille) {
+                $quartier = $this->duQuartier($cible);
+            }
+        }
+
+        return ['city' => $ville, 'neighborhood' => $quartier];
     }
 
     public function ville(string $slugPublic): ?GeoCity

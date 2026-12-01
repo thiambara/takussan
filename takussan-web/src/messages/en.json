@@ -24976,6 +24976,12 @@
     "unavailable": {
       "title": "This place is temporarily unavailable",
       "body": "We could not load this page. Please try again in a moment."
+    },
+    "guides": {
+      "title": "Before you rent or buy",
+      "titleCity": "Guides for {place}",
+      "subtitle": "Guides reviewed and signed",
+      "all": "All guides"
     }
   },
   "priceIndex": {

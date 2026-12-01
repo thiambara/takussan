@@ -65,6 +65,31 @@ export type LieuResolu = {
 };
 
 /**
+ * TCK-3028 (suite) — les SLUGS publics d'un lieu, tels que l'API les rend sur la fiche (`location.place`) → le lieu
+ * servi par l'API, ou `null`. Rien à deviner : le quartier est cherché par son slug parmi les quartiers de la ville
+ * (approuvés, ceux que la page de ville liste) ; absent de la liste, il n'a pas de page et le maillon reste un libellé.
+ */
+export async function resoudreLieuParSlugs(ville: string, quartier: string | null): Promise<LieuResolu | null> {
+  const resultat = await lireLieu(ville, null, DEFAULT_LOCALE);
+  if (resultat.etat !== 'trouve' || resultat.lieu.type !== 'city') return null;
+  const q = quartier ? (resultat.lieu.neighborhoods ?? []).find((n) => n.slug === quartier) ?? null : null;
+  return { ville: resultat.lieu, quartier: q };
+}
+
+/**
+ * TCK-3028 (suite) — le lieu d'une fiche de bien : par les slugs que l'API rend (`location.place`, référentiel) ;
+ * seule une adresse sans ville rattachée (`place` nul ou absent) retombe sur ses noms, devinés puis confirmés.
+ */
+export async function resoudreLieuDuBien(location: {
+  readonly city: string | null;
+  readonly quarter: string | null;
+  readonly place?: { readonly city: string; readonly neighborhood: string | null } | null;
+}): Promise<LieuResolu | null> {
+  if (location.place) return resoudreLieuParSlugs(location.place.city, location.place.neighborhood);
+  return location.city ? resoudreLieuParNoms(location.city, location.quarter) : null;
+}
+
+/**
  * Les NOMS d'un lieu (`Dakar`, `Mermoz` — ceux d'une adresse ou du domaine de la liste) → le lieu servi par
  * l'API, ou `null`. Le slug de la ville est DEVINÉ (`slugDeNom`) puis confirmé par le nom que l'API rend ;
  * le quartier est cherché parmi les quartiers approuvés de la ville. Un homonyme suffixé de sa région, un

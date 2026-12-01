@@ -193,28 +193,25 @@ export const ANNONCES_PAR_PAGE = 24;
 /**
  * Les paramètres de `GET /public/properties/search` pour les annonces d'une page de lieu.
  *
- * - Le lieu se dit par NOMS (`city`, `location`) : la recherche ne connaît pas les slugs du référentiel ;
- *   `location` est résolu vers `geo_neighborhood_id` par l'API (`clauseDeQuartier`).
- * - ⚠ `rent_period` est une valeur UNIQUE côté API : `/rent` (mensuel, annuel ou sans période) ne s'exprime
- *   pas, `contract_type=rent` est le plus proche (il inclut les séjours courts) ; `/short-stay` (journalier
- *   OU hebdomadaire) prend `rent_period=daily`, le cas courant. Le compteur affiché reste celui de l'API.
+ * TCK-3028 (suite) — la liste contient EXACTEMENT les biens que le compteur de la page compte
+ * (`App\Services\Places\CompteursDuLieu`), parce qu'elle se dit dans son vocabulaire :
+ * - le lieu par ses SLUGS publics (`place_city`, `place_neighborhood`), que l'API résout vers l'identifiant du
+ *   référentiel — pas par ses noms : `city=Dakar` prenait aussi l'adresse non rattachée et l'homonyme d'une
+ *   autre région, `location=` le quartier en texte libre ;
+ * - le contrat par son segment (`place_contract=rent|short-stay|sale`) : `/rent` est mensuel, annuel OU sans
+ *   période, `/short-stay` journalier OU hebdomadaire — ce que `contract_type` + `rent_period` (une seule
+ *   valeur, jamais « sans période ») ne savaient pas dire ;
+ * - le type regroupé par ses membres (`type=apartment,studio`), comme le compteur.
  * - `placements=false` : une page de lieu n'est pas une recherche du visiteur. Sans emplacement sponsorisé,
- *   l'API ne la journalise pas (`SearchJournal::recordPublicSearch`), et la réponse entre dans le cache
+ *   l'API ne lui émet aucun jeton de journal (`SearchJournal::token`), et la réponse entre dans le cache
  *   PARTAGÉ (`rechercheMiseEnCommun`, TCK-3019) au lieu d'être rendue pour chaque robot.
  */
-export function rechercheDuLieu(
-  noms: { readonly ville: string; readonly quartier?: string | null },
-  contrat: ContratDeLieu | undefined,
-  type: TypeRegroupe | undefined,
-  page: number,
-): URLSearchParams {
+export function rechercheDuLieu(chemin: CheminDeLieu, page: number): URLSearchParams {
   const p = new URLSearchParams();
-  p.set('city', noms.ville);
-  if (noms.quartier) p.set('location', noms.quartier);
-  if (contrat === 'sale') p.set('contract_type', 'sale');
-  if (contrat === 'rent' || contrat === 'short-stay') p.set('contract_type', 'rent');
-  if (contrat === 'short-stay') p.set('rent_period', 'daily');
-  if (type) p.set('type', TYPES_REGROUPES[type].join(','));
+  p.set('place_city', chemin.ville);
+  if (chemin.quartier) p.set('place_neighborhood', chemin.quartier);
+  if (chemin.contrat) p.set('place_contract', chemin.contrat);
+  if (chemin.contrat && chemin.type) p.set('type', TYPES_REGROUPES[chemin.type].join(','));
   p.set('placements', 'false');
   p.set('per_page', String(ANNONCES_PAR_PAGE));
   if (page > 1) p.set('page', String(page));

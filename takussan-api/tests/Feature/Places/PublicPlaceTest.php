@@ -284,4 +284,38 @@ class PublicPlaceTest extends TestCase
         $this->assertSame(['id', 'slug', 'name', 'logo_url', 'listings_count'], array_keys($agences[0]));
         $this->assertSame(2, $agences[0]['listings_count']);
     }
+
+    /**
+     * TCK-3028 (suite) — la fiche publique rend les slugs PUBLICS de la page de lieu du bien (`location.place`), par les
+     * identifiants du référentiel : homonyme suffixé de sa région, cible d'un quartier fusionné, `null` pour un quartier
+     * en attente ou une adresse non rattachée. Seulement sur la fiche, jamais en liste.
+     */
+    public function test_la_fiche_rend_les_slugs_publics_de_son_lieu(): void
+    {
+        $kolda = GeoCity::factory()->for(GeoRegion::factory()->create(['slug' => 'kolda']), 'region')->create(['slug' => 'velingara', 'name' => 'Vélingara']);
+        GeoCity::factory()->for(GeoRegion::factory()->create(['slug' => 'kaffrine']), 'region')->create(['slug' => 'velingara', 'name' => 'Vélingara']);
+        $centre = GeoNeighborhood::factory()->for($kolda, 'city')->create(['slug' => 'centre', 'name' => 'Centre']);
+        $mermoz = $this->quartier('mermoz');
+        $mermos = $this->quartier('mermos', ['merged_into_id' => $mermoz->id]);
+        $attente = GeoNeighborhood::factory()->for($this->dakar, 'city')->pending(User::factory()->create())->create(['slug' => 'proposition', 'name' => 'Proposition']);
+
+        $place = function (?int $ville, ?int $quartier): mixed {
+            $bien = $this->bien($this->quartier('q'.uniqid()), PropertyType::Apartment, ContractType::Rent, RentPeriod::Monthly);
+            // Écriture brute : le canonisateur d'adresse rattacherait à la cible et ne laisserait pas l'état voulu.
+            DB::table('addresses')->where('addressable_id', $bien->id)->where('addressable_type', Property::class)
+                ->update(['geo_city_id' => $ville, 'geo_neighborhood_id' => $quartier]);
+
+            return $this->getJson('/api/public/properties/'.$bien->slug)->assertOk()->json('data.location.place');
+        };
+
+        $this->assertSame(['city' => 'velingara-kolda', 'neighborhood' => 'centre'], $place($kolda->id, $centre->id));
+        $this->assertSame(['city' => 'dakar', 'neighborhood' => 'mermoz'], $place($this->dakar->id, $mermoz->id));
+        $this->assertSame(['city' => 'dakar', 'neighborhood' => 'mermoz'], $place($this->dakar->id, $mermos->id));
+        $this->assertSame(['city' => 'dakar', 'neighborhood' => null], $place($this->dakar->id, $attente->id));
+        $this->assertSame(['city' => 'dakar', 'neighborhood' => null], $place($this->dakar->id, null));
+        $this->assertNull($place(null, null));
+
+        $liste = $this->getJson('/api/public/properties')->assertOk()->json('data.0.location');
+        $this->assertArrayNotHasKey('place', $liste);
+    }
 }

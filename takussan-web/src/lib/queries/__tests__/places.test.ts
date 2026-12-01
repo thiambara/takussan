@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dakar, mermoz, quartierDeVille } from '@/lib/places/__tests__/fixtures';
 import { doublerLApi } from '@/test/api-simulee';
 
-import { lireLieu, resoudreLieuParNoms } from '../places';
+import { lireLieu, resoudreLieuDuBien, resoudreLieuParNoms, resoudreLieuParSlugs } from '../places';
 
 /**
  * TCK-3028 — la lecture d'un lieu décide entre 404 et page `noindex` : un 404 de l'API SEUL fait un 404 (une page
@@ -47,5 +47,49 @@ describe('resoudreLieuParNoms', () => {
     expect(await resoudreLieuParNoms('Dakar', 'Inventé')).toBeNull();
     api.sur('GET', '/api/public/places/velingara', { data: dakar({ name: 'Vélingara Kolda', slug: 'velingara' }) });
     expect(await resoudreLieuParNoms('Vélingara')).toBeNull();
+  });
+});
+
+describe('resoudreLieuParSlugs — TCK-3028 (suite) : les slugs de la fiche, sans devinette', () => {
+  it('un homonyme suffixé de sa région, que les noms ne trouvaient pas', async () => {
+    api.sur('GET', '/api/public/places/velingara-kolda', {
+      data: dakar({ name: 'Vélingara', slug: 'velingara-kolda', neighborhoods: [quartierDeVille('Centre', 'centre')] }),
+    });
+    const r = await resoudreLieuParSlugs('velingara-kolda', 'centre');
+    expect(r?.ville.slug).toBe('velingara-kolda');
+    expect(r?.quartier?.slug).toBe('centre');
+    // Par les noms, le slug deviné (`velingara`) n'existe pas : aucun lien.
+    api.refuser('GET', '/api/public/places/velingara', 404, { message: 'Not found' });
+    expect(await resoudreLieuParNoms('Vélingara', 'Centre')).toBeNull();
+  });
+
+  it('un quartier absent des quartiers de la ville : la ville seule ; une ville introuvable : null', async () => {
+    api.sur('GET', '/api/public/places/dakar', { data: dakar({ neighborhoods: [] }) });
+    const r = await resoudreLieuParSlugs('dakar', 'proposition');
+    expect(r?.ville.slug).toBe('dakar');
+    expect(r?.quartier).toBeNull();
+    api.refuser('GET', '/api/public/places/atlantis', 404, { message: 'Not found' });
+    expect(await resoudreLieuParSlugs('atlantis', null)).toBeNull();
+  });
+});
+
+describe('resoudreLieuDuBien — la fiche lit les slugs de l’API, les noms seulement sans rattachement', () => {
+  it('`place` présent : les slugs, même quand les noms ne mèneraient nulle part', async () => {
+    api.sur('GET', '/api/public/places/velingara-kolda', {
+      data: dakar({ name: 'Vélingara', slug: 'velingara-kolda', neighborhoods: [quartierDeVille('Centre', 'centre')] }),
+    });
+    const r = await resoudreLieuDuBien({
+      city: 'Vélingara',
+      quarter: 'Centre ville',
+      place: { city: 'velingara-kolda', neighborhood: 'centre' },
+    });
+    expect([r?.ville.slug, r?.quartier?.slug]).toEqual(['velingara-kolda', 'centre']);
+  });
+
+  it('`place` nul (adresse non rattachée) : les noms ; sans ville : null', async () => {
+    api.sur('GET', '/api/public/places/dakar', { data: dakar({ neighborhoods: [quartierDeVille('Mermoz', 'mermoz')] }) });
+    const r = await resoudreLieuDuBien({ city: 'Dakar', quarter: 'Mermoz', place: null });
+    expect([r?.ville.slug, r?.quartier?.slug]).toEqual(['dakar', 'mermoz']);
+    expect(await resoudreLieuDuBien({ city: null, quarter: null })).toBeNull();
   });
 });

@@ -21,7 +21,17 @@ const etat = vi.hoisted(() => ({
   recherches: [] as string[],
 }));
 
-vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraductionsServeur());
+vi.mock('next-intl/server', async () => {
+  const serveur = (await import('@/test/intl')).mockTraductionsServeur();
+  return {
+    ...serveur,
+    // TCK-3028 (suite) — la carte d'un guide lit `getTranslations({ locale, namespace })` et `getFormatter`.
+    getTranslations: async (arg?: string | { namespace: string }) => serveur.getTranslations(typeof arg === 'object' ? arg.namespace : arg),
+    getFormatter: async ({ locale }: { locale: string }) => ({
+      dateTime: (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, o).format(d),
+    }),
+  };
+});
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
@@ -228,14 +238,30 @@ describe('TCK-3028 · AC3 — le texte et les annonces sont dans le HTML servi',
     expect(doc.querySelector('input#lire-la-suite[type="checkbox"]')).not.toBeNull();
   });
 
-  it('la recherche des annonces : noms du lieu, contrat et type regroupé, sans emplacement sponsorisé', async () => {
+  it('la recherche des annonces : slugs du lieu, segment de contrat et type regroupé, sans emplacement sponsorisé', async () => {
     await html({ locale: 'fr', city: 'dakar', s1: 'mermoz', s2: 'rent', s3: 'apartment' });
     const r = new URLSearchParams(etat.recherches.at(-1));
-    expect(r.get('city')).toBe('Dakar');
-    expect(r.get('location')).toBe('Mermoz');
-    expect(r.get('contract_type')).toBe('rent');
+    expect(r.get('place_city')).toBe('dakar');
+    expect(r.get('place_neighborhood')).toBe('mermoz');
+    expect(r.get('place_contract')).toBe('rent');
+    expect(r.has('city') || r.has('location') || r.has('contract_type')).toBe(false);
     expect(r.get('type')).toBe('apartment,studio');
     expect(r.get('placements')).toBe('false');
+  });
+
+  it('les guides liés (ce lieu ou sa ville) sur la page du lieu, dans les langues des guides seulement', async () => {
+    const { guidesDeLaLangue } = await import('@/lib/guides/contenu');
+    const attendus = (await guidesDeLaLangue('fr')).filter((g) => g.related.places.includes('/places/dakar'));
+    expect(attendus.length).toBeGreaterThan(0);
+
+    const guides = (doc: Document) => [...doc.querySelectorAll('section[aria-labelledby="guides-lies"] li a')].map((a) => a.getAttribute('href'));
+    const fr = guides(await html({ locale: 'fr', city: 'dakar', s1: 'mermoz' }));
+    expect(fr.length).toBe(Math.min(4, attendus.length));
+    for (const href of fr) expect(href).toMatch(/^\/fr\/guides\/[a-z0-9-]+$/);
+    expect(guides(await html({ locale: 'en', city: 'dakar', s1: 'mermoz' }))[0]).toMatch(/^\/en\/guides\//);
+    // Sous `/wo` (aucun guide wolof : `/wo/guides/…` redirige), et sur une page à facette : aucun bloc.
+    expect(guides(await html({ locale: 'wo', city: 'dakar', s1: 'mermoz' }))).toEqual([]);
+    expect(guides(await html({ locale: 'fr', city: 'dakar', s1: 'mermoz', s2: 'rent' }))).toEqual([]);
   });
 
   it('sous `/wo`, le texte est servi en français et le bloc le dit (`lang="fr"`)', async () => {

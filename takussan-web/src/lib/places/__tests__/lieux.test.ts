@@ -89,16 +89,24 @@ describe('la résolution par noms', () => {
 });
 
 describe('la recherche des annonces d’un lieu', () => {
-  it('séjour court : `rent_period=daily` (l’API ne prend qu’une période), et jamais d’emplacement sponsorisé', () => {
-    const r = rechercheDuLieu({ ville: 'Dakar' }, 'short-stay', 'house', 2);
+  it('se dit dans le vocabulaire du compteur : slugs du lieu, segment de contrat, type regroupé, sans emplacement', () => {
+    const r = rechercheDuLieu({ ville: 'dakar', quartier: 'mermoz', contrat: 'short-stay', type: 'house' }, 2);
     expect(Object.fromEntries(r)).toEqual({
-      city: 'Dakar',
-      contract_type: 'rent',
-      rent_period: 'daily',
+      place_city: 'dakar',
+      place_neighborhood: 'mermoz',
+      place_contract: 'short-stay',
       type: 'house,villa',
       placements: 'false',
       per_page: '24',
       page: '2',
+    });
+    // Ni les noms (adresse libre, homonyme), ni `contract_type`/`rent_period` (une seule période, jamais « aucune »).
+    for (const cle of ['city', 'location', 'contract_type', 'rent_period']) expect(r.has(cle)).toBe(false);
+    expect(Object.fromEntries(rechercheDuLieu({ ville: 'velingara-kolda', contrat: 'rent' }, 1))).toEqual({
+      place_city: 'velingara-kolda',
+      place_contract: 'rent',
+      placements: 'false',
+      per_page: '24',
     });
   });
 });
