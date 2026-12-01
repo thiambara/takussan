@@ -158,3 +158,8 @@ Livré le 2026-12-01, front seul (l'API de TCK-3026 n'est pas modifiée).
   réelle est la photo du quartier (ADR-0109, `cover_url`), déjà branchée ; seule Almadies en a une en dev. Une ville
   n'a aucun média (`GeoCity`) : pas de photo de tête, et la page n'en invente pas. La photo d'un bien n'est pas prise
   pour celle du lieu. Repli des tuiles : le motif bogolan de `TuileDeQuartier` (accueil) au lieu d'un aplat beige.
+
+**Décisions du porteur (2026-12-01)** — (1) les agences d'une page de lieu restent les seules agences VÉRIFIÉES
+(filtre de TCK-3026, gardé par `PublicPlaceTest::test_les_agences_du_lieu`) ; (2) la photo de tête d'une VILLE
+(aucun média sur `GeoCity` aujourd'hui) attend que le porteur soit prêt à en poser : amendement d'ADR-0109 et ticket
+s'écrivent à ce moment-là, pas avant — un bloc sans photo à poser resterait vide.
