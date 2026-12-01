@@ -28,8 +28,9 @@ import { DonneesStructurees } from '@/lib/jsonld';
 import { lireIndice } from '@/lib/queries/indice';
 import { cn } from '@/lib/utils';
 
-import { CiterCeChiffre } from './CiterCeChiffre';
 import { FilDeLIndice } from './FilDeLIndice';
+import { type EchelleDeLaJauge, JaugeDeLaCase, MarqueFourchette, MarqueMediane, echelleDeLaJauge } from './JaugeDeLaCase';
+import { type CitationSituee, type PanneauDeLIndice, SelectionDeLIndice } from './SelectionDeLIndice';
 
 const CONTRATS: readonly ContratDeLIndice[] = ['rent', 'sale'];
 
@@ -49,8 +50,20 @@ export function BoutonCsv({ libelle, className }: { readonly libelle: string; re
   );
 }
 
-/** Une case du tableau : la médiane en grand, Q1–Q3 et l'échantillon dessous. Absente : un point, rien d'autre. */
-function Cellule({ c, t, locale, ville }: { readonly c: CaseDeLIndice | undefined; readonly t: TraducteurDeLIndice; readonly locale: Locale; readonly ville?: boolean }) {
+/** Une case du tableau : la médiane en grand, sa jauge, Q1–Q3 et l'échantillon dessous. Absente : un point, rien d'autre. */
+function Cellule({
+  c,
+  t,
+  locale,
+  ville,
+  echelle,
+}: {
+  readonly c: CaseDeLIndice | undefined;
+  readonly t: TraducteurDeLIndice;
+  readonly locale: Locale;
+  readonly ville?: boolean;
+  readonly echelle: EchelleDeLaJauge | null;
+}) {
   if (!c) {
     return (
       <span className="text-sm text-muted-foreground">
@@ -62,6 +75,7 @@ function Cellule({ c, t, locale, ville }: { readonly c: CaseDeLIndice | undefine
   return (
     <span className="block" data-case={idDeCase(c)}>
       <span className={cn('block whitespace-nowrap font-display font-semibold tabular-nums text-foreground', ville ? 'text-base' : 'text-lg')}>{montant(c.median, locale)}</span>
+      {echelle ? <JaugeDeLaCase c={c} echelle={echelle} className="my-1 min-w-20" /> : null}
       <span className="block text-xs tabular-nums text-muted-foreground">
         {fourchette(c, locale)} · {t('table.listings', { count: c.sample_size })}
       </span>
@@ -73,8 +87,14 @@ function Legende({ t, seuil }: { readonly t: TraducteurDeLIndice; readonly seuil
   return (
     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {/* Les trois lignes d'une case, dans l'ordre ; l'écart sépare, sans « · » qui resterait orphelin au retour à la ligne. */}
-      <span>{t('legend.median')}</span>
-      <span>{t('legend.range')}</span>
+      <span className="inline-flex items-center gap-1.5">
+        <MarqueMediane />
+        {t('legend.median')}
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <MarqueFourchette />
+        {t('legend.range')}
+      </span>
       <span>{t('legend.count')}</span>
       <span>{t('legend.empty', { threshold: seuil })}</span>
     </p>
@@ -106,6 +126,8 @@ function TableauDeLaVille({
       estVille: false,
     })),
   ];
+  // Une échelle par tableau (ville × contrat), sur ses seules cases — toutes déjà passées par `casesPubliees`.
+  const echelle = echelleDeLaJauge(lignes.flatMap((l) => [...l.cases.values()]));
   return (
     <>
       <div className="mt-3 hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
@@ -117,7 +139,7 @@ function TableauDeLaVille({
                 {t('table.place')}
               </th>
               {colonnes.map((col) => (
-                <th key={col.cle} scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <th key={col.cle} scope="col" className="px-3 py-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   {libelleDeColonne(col, t)}
                 </th>
               ))}
@@ -126,14 +148,14 @@ function TableauDeLaVille({
           <tbody className="divide-y divide-border">
             {lignes.map((l) => (
               <tr key={l.chemin} className={l.estVille ? 'bg-muted/50' : 'hover:bg-muted/30'}>
-                <th scope="row" className={cn('px-5 py-3 text-sm', l.estVille ? 'font-semibold' : 'font-medium')}>
+                <th scope="row" className={cn('min-w-36 px-5 py-3 text-sm', l.estVille ? 'font-semibold' : 'font-medium')}>
                   <LienLocalise href={l.chemin} prefetch={false} className="underline-offset-4 hover:underline">
                     {l.nom}
                   </LienLocalise>
                 </th>
                 {colonnes.map((col) => (
-                  <td key={col.cle} className="px-4 py-3 align-top">
-                    <Cellule c={l.cases.get(col.cle)} t={t} locale={locale} ville={l.estVille} />
+                  <td key={col.cle} className="px-3 py-3 align-top">
+                    <Cellule c={l.cases.get(col.cle)} t={t} locale={locale} ville={l.estVille} echelle={echelle} />
                   </td>
                 ))}
               </tr>
@@ -155,11 +177,16 @@ function TableauDeLaVille({
                 .map((col) => {
                   const c = l.cases.get(col.cle)!;
                   return (
-                    <div key={col.cle} className="flex items-baseline justify-between gap-3 py-2">
-                      <dt className="text-sm text-encre-douce">{libelleDeColonne(col, t)}</dt>
-                      <dd className="text-right" data-case={idDeCase(c)}>
+                    <div key={col.cle} className="flex items-start justify-between gap-4 py-2">
+                      {/* La jauge vit dans le `dt` : un `div` de `dl` ne contient que des `dt` et des `dd`. Le `dd` a une
+                          largeur FIXE : sinon la largeur du `dt`, donc l'axe de la jauge, changerait d'une ligne à l'autre. */}
+                      <dt className="min-w-0 flex-1 text-sm text-encre-douce">
+                        {libelleDeColonne(col, t)}
+                        {echelle ? <JaugeDeLaCase c={c} echelle={echelle} className="mt-2" /> : null}
+                      </dt>
+                      <dd className="w-40 flex-none text-right" data-case={idDeCase(c)}>
                         <span className="block whitespace-nowrap font-display text-base font-semibold tabular-nums text-foreground">{montant(c.median, locale)}</span>
-                        <span className="block text-xs tabular-nums text-muted-foreground">
+                        <span className="block whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                           {fourchette(c, locale)} · {t('table.listings', { count: c.sample_size })}
                         </span>
                       </dd>
@@ -172,6 +199,54 @@ function TableauDeLaVille({
       </div>
     </>
   );
+}
+
+/** La ville d'une case : la sienne, ou celle de son quartier. */
+const villeDeLaCase = (c: CaseDeLIndice) => (c.place.type === 'city' ? c.place.slug : (c.place.city?.slug ?? ''));
+
+/**
+ * Ce que la sélection reçoit du serveur : un tableau rendu par ville × contrat, les citations situées, et la
+ * case citée d'emblée de chaque sélection. Tout part des cases PUBLIÉES que l'appelant lui passe.
+ */
+function panneauxDeLIndice(cases: readonly CaseDeLIndice[], t: TraducteurDeLIndice, locale: Locale, periode: string) {
+  const panneaux: PanneauDeLIndice[] = [];
+  const initiales: Record<string, string> = {};
+  for (const contrat of CONTRATS) {
+    const duContrat = cases.filter((c) => c.contract === contrat);
+    if (duContrat.length === 0) continue;
+    const colonnes = colonnesDe(duContrat);
+    for (const ville of parVille(duContrat, locale)) {
+      const enAvant = caseEnAvant(duContrat.filter((c) => villeDeLaCase(c) === ville.slug));
+      if (enAvant) initiales[`${ville.slug}|${contrat}`] = idDeCase(enAvant);
+      panneaux.push({
+        ville: ville.slug,
+        contrat,
+        contenu: (
+          <section aria-labelledby={`tableau-${ville.slug}-${contrat}`}>
+            <h2 id={`tableau-${ville.slug}-${contrat}`} className="sr-only">
+              {t('table.caption', { contract: t(`contracts.${contrat}`), city: ville.nom, period: periode })}
+            </h2>
+            <TableauDeLaVille
+              ville={ville}
+              colonnes={colonnes.filter((col) => ville.ville.has(col.cle) || ville.quartiers.some((q) => q.cases.has(col.cle)))}
+              contrat={contrat}
+              periode={periode}
+              t={t}
+              locale={locale}
+            />
+          </section>
+        ),
+      });
+    }
+  }
+  const villes = parVille(cases, locale).map((v) => ({ slug: v.slug, nom: v.nom }));
+  const enAvant = caseEnAvant(cases);
+  if (!enAvant || panneaux.length === 0) return null;
+  const citations: CitationSituee[] = citationsDe(cases, t, locale).map((c, i) => ({ ...c, ville: villeDeLaCase(cases[i]!), contrat: cases[i]!.contract }));
+  // La sélection d'emblée : la ville de la case au plus grand échantillon, en location si elle en a.
+  const villeInitiale = villeDeLaCase(enAvant);
+  const contratInitial = panneaux.some((p) => p.ville === villeInitiale && p.contrat === 'rent') ? 'rent' : enAvant.contract;
+  return { villes, panneaux, citations, initiales, initiale: { ville: villeInitiale, contrat: contratInitial } as const };
 }
 
 function IndiceVide({ t, seuil }: { readonly t: TraducteurDeLIndice; readonly seuil: number }) {
@@ -204,9 +279,10 @@ function IndiceVide({ t, seuil }: { readonly t: TraducteurDeLIndice; readonly se
 
 /**
  * TCK-3032 (ADR-0141 § 3) — la page de l'indice, maquette retenue **A, « le tableau »**, avec le bloc
- * « Citer ce chiffre » de D. Un tableau par ville et par contrat (location, puis vente au m²), colonnes
- * DÉRIVÉES des cases publiées ; au téléphone, une carte par lieu. Rendue serveur de bout en bout : seul le
- * bouton de copie est un îlot client.
+ * « Citer ce chiffre » de D. Un tableau par ville et par contrat (location, vente au m²), colonnes DÉRIVÉES
+ * des cases publiées, chaque case avec sa jauge Q1–médiane–Q3 ; au téléphone, une carte par lieu. Les tableaux
+ * sont rendus serveur ; l'îlot `SelectionDeLIndice` (ville, Location / Vente) ne fait que masquer ceux qui ne
+ * sont pas choisis — tous restent dans le HTML, et aucun état n'entre dans l'URL (une seule canonique).
  *
  * ⚠ Rien n'est rendu qui ne soit passé par `casesPubliees` : ni chiffre, ni taille d'échantillon, ni citation.
  */
@@ -220,8 +296,7 @@ export async function PageDeLIndice({ locale }: { readonly locale: Locale }) {
   const seuil = meta?.threshold ?? 10;
 
   const maillons: MaillonDuFil[] = [{ libelle: t('breadcrumb.home'), href: '/' }, { libelle: t('breadcrumb.index') }];
-  const enAvant = caseEnAvant(cases);
-  const citations = citationsDe(cases, t, locale);
+  const selection = periode ? panneauxDeLIndice(cases, t, locale, periode) : null;
 
   return (
     <>
@@ -263,46 +338,24 @@ export async function PageDeLIndice({ locale }: { readonly locale: Locale }) {
             <div className="mt-8 max-w-2xl">
               <ErrorState message={t('unavailable')} />
             </div>
-          ) : cases.length === 0 || !periode ? (
+          ) : cases.length === 0 || !periode || !selection ? (
             <IndiceVide t={t} seuil={seuil} />
           ) : (
             <>
-              {enAvant ? (
-                <CiterCeChiffre
-                  className="mt-8"
-                  citations={citations}
-                  initiale={idDeCase(enAvant)}
-                  libelles={{ titre: t('cite.title'), choisir: t('cite.choose'), copier: t('cite.copy'), copie: t('cite.copied') }}
-                />
-              ) : null}
-              {CONTRATS.map((contrat) => {
-                const duContrat = cases.filter((c) => c.contract === contrat);
-                if (duContrat.length === 0) return null;
-                const colonnes = colonnesDe(duContrat);
-                return (
-                  <section key={contrat} aria-labelledby={`contrat-${contrat}`} className="mt-12">
-                    <h2 id={`contrat-${contrat}`} className="font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                      {t(`contracts.${contrat}`)}
-                    </h2>
-                    <div className="mt-2">
-                      <Legende t={t} seuil={seuil} />
-                    </div>
-                    {parVille(duContrat, locale).map((ville) => (
-                      <div key={ville.slug} className="mt-6">
-                        <h3 className="font-display text-lg font-semibold text-foreground">{ville.nom}</h3>
-                        <TableauDeLaVille
-                          ville={ville}
-                          colonnes={colonnes.filter((col) => ville.ville.has(col.cle) || ville.quartiers.some((q) => q.cases.has(col.cle)))}
-                          contrat={contrat}
-                          periode={periode}
-                          t={t}
-                          locale={locale}
-                        />
-                      </div>
-                    ))}
-                  </section>
-                );
-              })}
+              <SelectionDeLIndice
+                villes={selection.villes}
+                panneaux={selection.panneaux}
+                citations={selection.citations}
+                initiales={selection.initiales}
+                initiale={selection.initiale}
+                legende={<Legende t={t} seuil={seuil} />}
+                libelles={{
+                  ville: t('select.city'),
+                  contrat: t('select.contract'),
+                  contrats: { rent: t('select.rent'), sale: t('select.sale') },
+                  citer: { titre: t('cite.title'), choisir: t('cite.choose'), copier: t('cite.copy'), copie: t('cite.copied') },
+                }}
+              />
               <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
                 {t('mention', { period: periode })}{' '}
                 <LienLocalise href={CHEMIN_DE_LA_METHODE} prefetch={false} className="underline underline-offset-2 hover:text-foreground">

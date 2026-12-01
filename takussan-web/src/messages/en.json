@@ -25152,6 +25152,12 @@
         "v1": "First version: asking prices, median and quartiles, a 90-day window, a threshold of 10 listings per cell."
       },
       "privacy": "No personal data is published: no address, no advertiser."
+    },
+    "select": {
+      "city": "City",
+      "contract": "Contract",
+      "rent": "Rent",
+      "sale": "Sale (price per m²)"
     }
   }
 }

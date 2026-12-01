@@ -8,7 +8,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { NextRequest } from 'next/server';
 import { createTranslator } from 'next-intl';
 import { renderToString } from 'react-dom/server';
@@ -19,7 +20,7 @@ import fr from '@/messages/fr.json';
 import { alternatesPubliques, origineSite } from '@/lib/alternates';
 import { urlApiPublique } from '@/lib/api';
 import { LANGUES_DE_L_INDICE, type ReponseDeLIndice } from '@/lib/indice/indice';
-import { REPONSE, REPONSE_VIDE } from '@/lib/indice/__tests__/fixtures';
+import { REPONSE, REPONSE_VIDE, SOUS_LE_SEUIL, caseDe } from '@/lib/indice/__tests__/fixtures';
 import type { TraducteurDeLIndice } from '@/lib/indice/presentation';
 import type { ResultatDeLIndice } from '@/lib/queries/indice';
 import { rendre } from '@/test/rendu';
@@ -119,6 +120,98 @@ describe('AC1 — /fr/price-index rend les cases publiées de la dernière péri
     expect(texte).toContain('550,000 F CFA');
     expect(texte).toContain('November 2026');
     expect(texte).toContain('21 listings');
+  });
+});
+
+/** Une seconde ville, dans ce fichier seulement (`REPONSE` est lue ailleurs) : Thiès, en location seulement. */
+const THIES = { type: 'city' as const, id: 2, name: 'Thiès', slug: 'thies', city: null };
+const PUBLIEE_THIES = caseDe({ place: THIES, bedrooms: 3, median: 210000, q1: 180000, q3: 260000, sample_size: 15 });
+const DEUX_VILLES: ReponseDeLIndice = { ...REPONSE, data: [...REPONSE.data, PUBLIEE_THIES] };
+
+describe('Les jauges des cases (maquette A) : point de la médiane et barre Q1–Q3, sur l’échelle du tableau', () => {
+  const gauche = (el: Element | null | undefined) => Number.parseFloat((el as HTMLElement | null)?.style.left ?? 'NaN');
+  const largeur = (el: Element | null | undefined) => Number.parseFloat((el as HTMLElement | null)?.style.width ?? 'NaN');
+
+  it('positionnées par Q1, médiane et Q3 sur l’échelle de la ville × contrat (min Q1 − 8 %, max Q3 + 8 %)', async () => {
+    const d = doc(await PageDeLIndice({ locale: 'fr' }));
+    // Tableau Dakar × location : Q1 300 000 → Q3 650 000 ; marge 28 000 → échelle [272 000 ; 678 000].
+    const pos = (v: number) => ((v - 272000) / 406000) * 100;
+    const mermoz = d.querySelector('td [data-case$="-rent-apartment:2-monthly_rent"]')!;
+    const jauge = mermoz.querySelector('[data-jauge]')!;
+    expect(jauge.getAttribute('aria-hidden')).toBe('true');
+    expect(gauche(jauge.querySelector('[data-jauge-mediane]'))).toBeCloseTo(pos(550000), 1);
+    expect(gauche(jauge.querySelector('[data-jauge-fourchette]'))).toBeCloseTo(pos(480000), 1);
+    expect(largeur(jauge.querySelector('[data-jauge-fourchette]'))).toBeCloseTo(pos(650000) - pos(480000), 1);
+    const ville = d.querySelector('td [data-case^="city-1-rent-apartment:-"] [data-jauge]')!;
+    expect(gauche(ville.querySelector('[data-jauge-fourchette]'))).toBeCloseTo(pos(300000), 1);
+    expect(gauche(ville.querySelector('[data-jauge-mediane]'))).toBeCloseTo(pos(400000), 1);
+    // Vente : son propre tableau, sa propre échelle (une seule case : Q1 et Q3 aux bords de la marge).
+    const vente = d.querySelector('td [data-case$="-sale-land:--price_per_sqm"] [data-jauge-fourchette]');
+    expect(gauche(vente)).toBeCloseTo((5600 / 81200) * 100, 1);
+  });
+
+  it('une jauge par case publiée, aucune pour une case non publiée ; la case sous le seuil ne déplace aucune jauge', async () => {
+    const avec = doc(await PageDeLIndice({ locale: 'fr' }));
+    expect(avec.querySelectorAll('[data-jauge]')).toHaveLength(avec.querySelectorAll('[data-case]').length);
+    for (const cas of avec.querySelectorAll('[data-case]')) {
+      const porteur = cas.closest('td') ?? cas.parentElement!;
+      expect(porteur.querySelectorAll('[data-jauge]'), cas.getAttribute('data-case') ?? '').toHaveLength(1);
+    }
+    const jauges = (d: Document) => [...d.querySelectorAll('[data-jauge]')].map((j) => j.innerHTML).join('|');
+    etat.resultat = trouve({ ...REPONSE, data: REPONSE.data.filter((c) => c !== SOUS_LE_SEUIL) });
+    const sans = doc(await PageDeLIndice({ locale: 'fr' }));
+    expect(jauges(avec)).toBe(jauges(sans));
+  });
+
+  it('la légende montre les mêmes marques que les cases', async () => {
+    const d = doc(await PageDeLIndice({ locale: 'fr' }));
+    const mediane = d.querySelector('[data-legende-mediane]')!;
+    const fourchetteLegende = d.querySelector('[data-legende-fourchette]')!;
+    const point = d.querySelector('[data-jauge-mediane]')!;
+    const barre = d.querySelector('[data-jauge-fourchette]')!;
+    for (const classe of ['rounded-full', 'bg-primary', 'border-card', 'size-3']) expect(point.classList.contains(classe) && mediane.classList.contains(classe), classe).toBe(true);
+    for (const classe of ['rounded-full', 'bg-primary/30', 'h-2']) expect(barre.classList.contains(classe) && fourchetteLegende.classList.contains(classe), classe).toBe(true);
+  });
+});
+
+describe('Le sélecteur de ville et la bascule Location / Vente', () => {
+  it('le HTML servi porte les deux contrats et toutes les villes, sans état dans l’URL', async () => {
+    etat.resultat = trouve(DEUX_VILLES);
+    const html = renderToString(withIntl(await PageDeLIndice({ locale: 'fr' })));
+    const d = new DOMParser().parseFromString(html, 'text/html');
+    const texte = lisible(d.body.textContent);
+    for (const attendu of ['550 000 F CFA', '125 000 F CFA', '210 000 F CFA']) expect(texte).toContain(attendu);
+    expect(d.querySelectorAll('[data-panneau]')).toHaveLength(3);
+    // Un seul panneau visible d'emblée : Dakar en location (la ville du plus grand échantillon).
+    const visibles = [...d.querySelectorAll('[data-panneau]')].filter((p) => !p.closest('[hidden]'));
+    expect(visibles.map((p) => p.getAttribute('data-panneau'))).toEqual(['dakar|rent']);
+    expect(html).not.toMatch(/[?&](city|contract)=/u);
+  });
+
+  it('la bascule et le sélecteur changent le tableau visible, et « Citer ce chiffre » suit la sélection', async () => {
+    etat.resultat = trouve(DEUX_VILLES);
+    const utilisateur = userEvent.setup();
+    const { container } = rendre(await PageDeLIndice({ locale: 'fr' }));
+    const visible = () => [...container.querySelectorAll('[data-panneau]')].filter((p) => !p.closest('[hidden]')).map((p) => p.getAttribute('data-panneau'));
+    const citation = () => lisible(container.querySelector('[data-citation]')!.textContent);
+
+    expect(visible()).toEqual(['dakar|rent']);
+    expect(citation()).toContain('pour un appartement à Dakar, 400 000 F CFA, sur 64 annonces');
+
+    await utilisateur.click(screen.getByRole('tab', { name: 'Vente (prix au m²)' }));
+    expect(visible()).toEqual(['dakar|sale']);
+    expect(citation()).toContain('prix médian demandé au m² pour un terrain à Mermoz (Dakar), 125 000 F CFA');
+
+    // Thiès n'a pas de vente : la sélection revient à la location.
+    await utilisateur.click(screen.getByRole('combobox', { name: 'Ville' }));
+    await utilisateur.click(await screen.findByRole('option', { name: 'Thiès' }));
+    expect(visible()).toEqual(['thies|rent']);
+    expect(screen.queryByRole('tab', { name: 'Vente (prix au m²)' })).toBeNull();
+    expect(citation()).toContain('à Thiès, 210 000 F CFA, sur 15 annonces');
+    // Le choix de la citation ne propose que les cases de la sélection : Thiès n'en a qu'une, pas de choix.
+    const citer = container.querySelector<HTMLElement>('section[aria-labelledby="citer-ce-chiffre"]')!;
+    expect(within(citer).queryByRole('combobox')).toBeNull();
+    expect(lisible(citer.textContent)).not.toMatch(/Dakar|Mermoz/u);
   });
 });
 

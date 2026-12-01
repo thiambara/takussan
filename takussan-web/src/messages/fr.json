@@ -25152,6 +25152,12 @@
         "v1": "Première version : prix demandés, médiane et quartiles, fenêtre de 90 jours, seuil de 10 annonces par case."
       },
       "privacy": "Aucune donnée personnelle n’est publiée : ni adresse, ni annonceur."
+    },
+    "select": {
+      "city": "Ville",
+      "contract": "Contrat",
+      "rent": "Location",
+      "sale": "Vente (prix au m²)"
     }
   }
 }

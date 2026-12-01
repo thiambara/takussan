@@ -124,3 +124,25 @@ localement, l'équivalence « page statique indexable ⇔ sitemap » l'est ; `ts
 copie d'une autre chaîne → 1 rouge ; règle du proxy retirée → 2 rouges. **API : tests écrits
 (`AdminPlaceTextTest`, deux cas), NON JOUÉS — PostgreSQL local injoignable ; ablation décrite, non exécutée** (retirer
 `->servie()` doit faire rougir les deux).
+
+**Relevé de fidélité du porteur (2026-12-01) : jauges, sélecteur de ville et bascule Location / Vente.**
+
+- **Re-mesuré : la maquette A ne dessine AUCUNE jauge dans ses cases.** `Cellule` et les cartes du téléphone
+  d'`IndiceA` sont du texte seul ; seule sa `Legende` porte le point et la barre (relevé au navigateur sur
+  `indice/a?cadre=1` : 0 jauge dans les `td`/`dd`). La légende promettait donc des marques que les cases n'avaient
+  pas : la livraison les met dans les cases, au bureau ET au téléphone (la légende s'affiche aux deux largeurs).
+- **Échelle : par TABLEAU (une ville × un contrat)**, celle que le kit des maquettes définit (`echelleDe` : plus
+  petit Q1 → plus grand Q3, 8 % de marge, « partagée par toutes les lignes d'un bloc »). Pas par colonne : avec les
+  données de dev (une seule ligne, Dakar ville), chaque colonne n'aurait qu'une case et toutes les jauges rempliraient
+  la largeur. Location et vente n'en partagent jamais une. L'échelle se calcule sur les cases déjà passées par
+  `casesPubliees` : le Q3 d'une case sous le seuil ne déplace aucune jauge (test, ablation). Au téléphone, le `dd`
+  a une largeur fixe, sinon l'axe changeait de longueur d'une ligne à l'autre (mesuré : 7 jauges à 118 px).
+- **Sélection sans URL** : `SelectionDeLIndice` (îlot client) reçoit les tableaux rendus serveur et masque par
+  `hidden` ceux qui ne sont pas choisis (`TabsContent keepMounted` pour les contrats) ; aucun paramètre n'entre dans
+  l'URL, la canonique reste `/price-index` (mesuré après bascule : `location.href` inchangé). Tout est dans le HTML
+  servi (test SSR : deux contrats, deux villes). « Citer ce chiffre » ne propose que les cases de la sélection, la
+  case initiale étant le plus grand échantillon de celle-ci ; une ville sans vente ramène la bascule à la location.
+- Vérifié au navigateur (dev, 9 cases de Dakar) à 1280 (tableau 1092/1092 px, sans défilement) et 360
+  (`scrollWidth` 360, aucun élément ne déborde, montants en `whitespace-nowrap`). Ablations (restaurées par `cp`,
+  md5 vérifié) : filtre retiré → 4 rouges ; jauge retirée → 2 ; `keepMounted` retiré → 3 ; citations non filtrées
+  par la sélection → 1.
