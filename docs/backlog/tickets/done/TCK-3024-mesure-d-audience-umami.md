@@ -1,7 +1,7 @@
 ---
 id: TCK-3024
 title: "Mesure d'audience du site public sans cookie : Umami auto-hébergé, Search Console et Bing"
-status: doing
+status: done
 phase: P1
 family: technique
 estimate: M
@@ -40,13 +40,13 @@ script sur le seul site public.
 
 ## Delta à produire
 
-- [ ] Service Umami dans la configuration de déploiement (`deploy/takussan/…`), sauvegarde de sa base comprise, et
+- [x] Service Umami dans la configuration de déploiement (`deploy/takussan/…`), sauvegarde de sa base comprise, et
       runbook dans `docs/infra/hebergement.md`.
-- [ ] Chargement du script sur le layout public seulement, derrière la configuration.
-- [ ] Mise à jour de la politique de confidentialité (fr, en ; le wolof est en pause).
-- [ ] Actions de déploiement (ADR-0127) : instance Umami et ses clés ; propriété Bing Webmaster Tools (la Search
+- [x] Chargement du script sur le layout public seulement, derrière la configuration.
+- [x] Mise à jour de la politique de confidentialité (fr, en ; le wolof est en pause).
+- [x] Actions de déploiement (ADR-0127) : instance Umami et ses clés ; propriété Bing Webmaster Tools (la Search
       Console est déjà au plan de la phase F, F1 étape 7) ; import de la Search Console dans Bing.
-- [ ] Tests : aucun script sous `/app` ni sous une page à jeton ; aucun script sans configuration.
+- [x] Tests : aucun script sous `/app` ni sous une page à jeton ; aucun script sans configuration.
 - [x] **Version des documents au 2026-11-28** (décision du porteur du 2026-11-29, Q18 (a)) : `VERSION_DOCUMENTS` de
       `takussan-web/src/content/legal/editeur.ts` → « 28 novembre 2026 » / « November 28, 2026 », et son reflet
       `PublishReadiness::TERMS_VERSION` → `'2026-11-28'` (garde `scripts/check-terms-version.mjs`) ; les attentes de
@@ -57,9 +57,9 @@ script sur le seul site public.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Avec la configuration, `/fr` charge le script d'Umami ; `/app` et `/fr/share/<jeton>` ne le chargent pas.
-- [ ] AC2 — Aucune réponse du site public ne pose de cookie du fait de la mesure (relevé des en-têtes `Set-Cookie`).
-- [ ] AC3 — La politique de confidentialité nomme l'outil et dit qu'il ne pose pas de cookie.
+- [x] AC1 — Avec la configuration, `/fr` charge le script d'Umami ; `/app` et `/fr/share/<jeton>` ne le chargent pas.
+- [x] AC2 — Aucune réponse du site public ne pose de cookie du fait de la mesure (relevé des en-têtes `Set-Cookie`).
+- [x] AC3 — La politique de confidentialité nomme l'outil et dit qu'il ne pose pas de cookie.
 
 ## Hors périmètre
 
@@ -107,7 +107,11 @@ cookie » de la politique (1).
 **Non fait ici** : relevé navigateur sur une vraie page (`next dev` non lancé,
 pour ne pas charger la machine du lot).
 
-## Reste sur dev
-
-La montée de version des documents au 2026-11-28 (dernière case du delta, décision Q18 du porteur) n'est pas dans cette
-branche : elle est livrée par `feat/seo-reference-lot-3` (PR #1732), qui passe le ticket à `done` à sa fusion.
+**Clôture (2026-12-01, vérifiée AC par AC avant la fusion des PR #1731 et #1732)** — AC1 : `mesure-audience-du-layout.test.tsx`
+(montage conditionnel du layout), `MesureAudience.test.tsx` et `lib/mesure-audience/__tests__/chemins.test.ts` (`/app`, `share`
+et les pages à jeton écartés à l'envoi ; ablations en notes) — prouvé par tests, pas par un relevé au navigateur, qui se fera
+sur la préproduction avec l'instance (action `2026-11-28-instance-umami.md`). AC2 : mesuré sur une instance jetable 3.4.1
+(notes : aucun `Set-Cookie`). AC3 : `privacy.ts` § « Mesure d'audience », tenu égal à la purge par
+`content/legal/__tests__/mesure-audience.test.ts`. Delta : `deploy/takussan/compose.umami.yml`, runbook dans
+`docs/infra/hebergement.md`, actions `2026-11-28-instance-umami.md` et `2026-11-28-bing-webmaster-tools.md` ; version des
+documents livrée par la branche du lot 3.

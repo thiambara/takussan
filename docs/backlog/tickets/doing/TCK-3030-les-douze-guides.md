@@ -99,3 +99,10 @@ légalisation consulaire ; tout texte sur la profession d'agent immobilier ; dri
 
 **Date de la loi 2014-03** : adoptée le 15 janvier 2014, datée du 22 janvier par le JO 7605 et le décret (retenu),
 « du 03 février 2014 » par vie-publique.sn.
+
+## Reste sur dev
+
+**AC3 — la relecture du porteur, guide par guide.** Les douze guides sont fusionnés sur `dev` à la demande du porteur
+(« merges tous les PRs au vert », 2026-12-01) AVANT sa relecture : `reviewedBy` porte son nom, mais il ne les a pas encore
+relus. `dev` ne déploie rien ; la relecture se fait avant toute promotion vers `preview`, et le ticket passe à `done`
+quand chaque guide est relu (corrections comprises).

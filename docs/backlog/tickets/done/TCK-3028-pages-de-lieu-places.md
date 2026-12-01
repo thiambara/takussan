@@ -1,13 +1,13 @@
 ---
 id: TCK-3028
 title: "Pages de lieu /places : ville, quartier, contrat, type — indexation à seuil et redirection des anciennes URL"
-status: doing
+status: done
 phase: P1
 family: front
 estimate: L
 wave: 100
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 depends_on: [TCK-3020, TCK-3021, TCK-3023, TCK-3026]
 blocks: [TCK-3032]
 spec_refs:
@@ -64,19 +64,19 @@ type.
 
 ## Delta à produire
 
-- [ ] Routes et gabarit des pages de lieu ; JSON-LD (`Place`, `BreadcrumbList`, `ItemList`) ; image de partage.
-- [ ] Redirections des anciennes URL ; mise à jour des liens internes.
-- [ ] Sitemap des lieux branché sur `GET /api/public/places`.
-- [ ] Tests : chaque forme de chemin ; 404 sur segment inconnu ; 301 fusion et ancienne URL ; `noindex` sous les
+- [x] Routes et gabarit des pages de lieu ; JSON-LD (`Place`, `BreadcrumbList`, `ItemList`) ; image de partage.
+- [x] Redirections des anciennes URL ; mise à jour des liens internes.
+- [x] Sitemap des lieux branché sur `GET /api/public/places`.
+- [x] Tests : chaque forme de chemin ; 404 sur segment inconnu ; 301 fusion et ancienne URL ; `noindex` sous les
       seuils ; texte `fr` sous `/wo` ; gardes étendues.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `/fr/properties?city=Dakar&location=Mermoz` rend 301 vers `/fr/places/dakar/mermoz`.
-- [ ] AC2 — `/fr/places/dakar/mermoz/rent/apartment` avec 4 annonces est `noindex` et absente du sitemap ; avec 5, elle
+- [x] AC1 — `/fr/properties?city=Dakar&location=Mermoz` rend 301 vers `/fr/places/dakar/mermoz`.
+- [x] AC2 — `/fr/places/dakar/mermoz/rent/apartment` avec 4 annonces est `noindex` et absente du sitemap ; avec 5, elle
       est indexable et présente.
-- [ ] AC3 — Le HTML servi sans JavaScript contient le texte du lieu et les annonces.
-- [ ] AC4 — Les gardes de couverture du sitemap et de canonique sont vertes et parcourent les routes `/places`.
+- [x] AC3 — Le HTML servi sans JavaScript contient le texte du lieu et les annonces.
+- [x] AC4 — Les gardes de couverture du sitemap et de canonique sont vertes et parcourent les routes `/places`.
 
 ## Hors périmètre
 
@@ -163,3 +163,5 @@ Livré le 2026-12-01, front seul (l'API de TCK-3026 n'est pas modifiée).
 (filtre de TCK-3026, gardé par `PublicPlaceTest::test_les_agences_du_lieu`) ; (2) la photo de tête d'une VILLE
 (aucun média sur `GeoCity` aujourd'hui) attend que le porteur soit prêt à en poser : amendement d'ADR-0109 et ticket
 s'écrivent à ce moment-là, pas avant — un bloc sans photo à poser resterait vide.
+
+**Clôture (2026-12-01, vérifiée AC par AC avant la fusion de la PR #1732)** — AC1 : `proxy.lieux.test.ts` « AC1 » et mesuré au serveur de dev (`301 → /fr/places/dakar/mermoz`) ; AC2 : `PageDuLieu.test.tsx` (4 annonces → `noindex`, 5 → indexable), l'absence du sitemap découle du même `indexable_facets` de l'API ; AC3 : HTML servi de `/fr/places/dakar` par curl (25 `<article`, texte du lieu) ; AC4 : `sitemap-couverture.test.ts` et la garde de canonique, joués par la CI de la PR #1732 (fusionnée sur vert seulement). Décisions du porteur tenues : photo de ville différée, agences vérifiées seulement.

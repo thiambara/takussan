@@ -1,13 +1,13 @@
 ---
 id: TCK-3019
 title: "Socle SEO : la liste et l'accueil en cache partagé, la photo de la fiche préchargée au bureau"
-status: doing
+status: done
 phase: P1
 family: full
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 depends_on: []
 blocks: []
 spec_refs:
@@ -41,19 +41,19 @@ fiche lit dans un cache étiqueté (ADR-0052, 300 s).
 
 ## Delta à produire
 
-- [ ] Cache de données Next (durée courte, étiquette) sur la recherche publique et la découverte de l'accueil, aux
+- [x] Cache de données Next (durée courte, étiquette) sur la recherche publique et la découverte de l'accueil, aux
       conditions ci-dessus ; la durée est un choix argumenté dans les notes.
-- [ ] La photo principale de la fiche est l'image prioritaire au bureau comme au téléphone (aujourd'hui seule la
+- [x] La photo principale de la fiche est l'image prioritaire au bureau comme au téléphone (aujourd'hui seule la
       galerie du téléphone la précharge, `PropertyGalleryMosaic.tsx`).
-- [ ] Tests : la clé de cache contient la langue ; un appel partagé ne transmet pas l'IP du visiteur ; la mosaïque du
+- [x] Tests : la clé de cache contient la langue ; un appel partagé ne transmet pas l'IP du visiteur ; la mosaïque du
       bureau marque sa première image prioritaire.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Deux rendus successifs de `/fr/properties?city=Dakar` dans la durée du cache ne font qu'un appel à l'API
+- [x] AC1 — Deux rendus successifs de `/fr/properties?city=Dakar` dans la durée du cache ne font qu'un appel à l'API
       (mesuré, par exemple par un compteur sur le serveur de test).
-- [ ] AC2 — Les impressions sponsorisées restent comptées comme avant (aucune régression de TCK-792), prouvé par test.
-- [ ] AC3 — Au bureau (1280), la première photo de la fiche est chargée avec la priorité haute (`fetchpriority` ou
+- [x] AC2 — Les impressions sponsorisées restent comptées comme avant (aucune régression de TCK-792), prouvé par test.
+- [x] AC3 — Au bureau (1280), la première photo de la fiche est chargée avec la priorité haute (`fetchpriority` ou
       préchargement dans le `<head>`).
 
 ## Décision du porteur du 2026-11-29 — le navigateur déclare la recherche (Q12 (a))
@@ -66,19 +66,19 @@ TCK-2569 (`PublicSponsoredImpressionController`, `components/boost/impressions-a
 
 ### Delta de la seconde passe
 
-- [ ] **API** — la réponse de `GET /api/public/properties/search` porte `meta.journal` (jeton signé) quand la recherche
+- [x] **API** — la réponse de `GET /api/public/properties/search` porte `meta.journal` (jeton signé) quand la recherche
       est journalisable, et **plus aucun appel à `SearchJournal::recordPublicSearch` au service**. Le jeton ne contient
       aucune donnée du visiteur : deux visiteurs reçoivent le même.
-- [ ] **API** — `POST /api/public/properties/search-journal` (corps de formulaire `jeton=…`) : 204 toujours ; vérifie
+- [x] **API** — `POST /api/public/properties/search-journal` (corps de formulaire `jeton=…`) : 204 toujours ; vérifie
       la signature et l'âge (borne argumentée dans les notes), écarte un robot déclaré (`RobotUserAgent`), journalise
       avec l'IP et l'agent de la déclaration. Limiteur dédié ; route rangée dans `PlatformAnyRouteExempt` (public) et dans
       les inventaires de routes.
-- [ ] **Front** — le composant de la page 1 de la liste déclare le jeton une fois par document et par jeton
+- [x] **Front** — le composant de la page 1 de la liste déclare le jeton une fois par document et par jeton
       (`keepalive`, sans identifiants), qu'il vienne de la graine du serveur ou d'un appel du client.
-- [ ] **Front** — `rechercheJournalisee()` ne conditionne plus le partage : la liste avec critères structurés se met en
+- [x] **Front** — `rechercheJournalisee()` ne conditionne plus le partage : la liste avec critères structurés se met en
       cache partagé. Restent rendus pour le visiteur : la saisie libre et la position ou le cadre de carte (espace de clés
       sans borne et seau `throttle:public-read` du serveur front, raisons de la première passe).
-- [ ] **Tests** — un jeton altéré, expiré ou d'une autre clé ne journalise rien et rend 204 ; un robot déclaré ne compte
+- [x] **Tests** — un jeton altéré, expiré ou d'une autre clé ne journalise rien et rend 204 ; un robot déclaré ne compte
       pas ; deux déclarations du même jeton depuis une même IP font un seul visiteur ; la recherche servie ne journalise
       plus ; la réponse partagée ne dépend d'aucun en-tête du visiteur. **Ablation** sur la vérification de signature et
       sur l'exclusion des robots.
@@ -88,9 +88,9 @@ TCK-2569 (`PublicSponsoredImpressionController`, `components/boost/impressions-a
 - [x] AC1 (révisé) — Deux rendus successifs de `/fr/properties?city=Dakar` dans la durée du cache ne font qu'un appel à
       l'API, **mesuré au serveur** (compteur ou journal de requêtes de l'API locale), et chaque rendu affiché dans un
       navigateur produit une déclaration au journal.
-- [ ] AC4 — Après la livraison, le journal compte une recherche visible dans la console exactement comme avant pour un
+- [x] AC4 — Après la livraison, le journal compte une recherche visible dans la console exactement comme avant pour un
       visiteur humain, et rien pour un agent robot déclaré (test de bout en bout API).
-- [ ] AC5 — `privacy.ts` ne change pas (rien de neuf n'est collecté) ; si l'implémentation le contredit, le dire
+- [x] AC5 — `privacy.ts` ne change pas (rien de neuf n'est collecté) ; si l'implémentation le contredit, le dire
       dans les notes avant d'écrire.
 
 ## Hors périmètre
@@ -228,16 +228,6 @@ retirée → 1 rouge (robot) ; déclaration retirée de la liste → 2 rouges ; 
 filtre de non-fuite du § 3 retiré de `prepare()` →
 1 rouge (saisie avec un numéro : aucun jeton). Restaurées par `cp`, md5 comparé.
 
-## Reste sur dev
-
-**La première passe est fusionnée** (PR #1729) : l'accueil et la liste non journalisée lisent un cache partagé, et la
-photo de la fiche est préchargée au bureau (AC2, AC3). **AC1 reste ouvert** : une recherche journalisée (page 1 avec
-critère, comme `/fr/properties?city=Dakar`) est encore rendue pour le visiteur, faute de quoi le journal compterait
-le serveur du front. Le porteur a tranché le 2026-11-29 (Q12 (a)) : le navigateur déclarera la recherche au journal par
-un jeton signé, et l'API ne journalisera plus au service ([ADR-0088](../../../adr/0088-le-journal-anonyme-des-recherches.md)
-§ 8, amendement porté par la branche du lot 2 du référencement). C'est la seconde passe de ce ticket, qui reste `doing`
-jusqu'à elle.
-
 **Campagne navigateur (2026-12-01, session ; `./dev.sh`, front 3001, API 8002, compte des lignes de `php artisan serve`)** —
 AC1 mesuré au serveur : `/fr/properties?city=Dakar` redirige désormais (301, TCK-3028) vers `/fr/places/dakar` ;
 deux rendus de `/fr/places/dakar`, puis deux de `/fr/properties?city=Dakar&type=apartment` (qui reste servie) →
@@ -248,3 +238,5 @@ navigateur redemande la recherche (double effet de StrictMode : le premier passa
 `standalone` (`next build`), **aucun** appel de recherche du navigateur, seule la déclaration part. La réponse au
 navigateur est refusée par CORS en local (front sur 3001, `FRONTEND_URL` sur 3000) ; la requête simple part quand
 même et compte.
+
+**Clôture (2026-12-01, vérifiée AC par AC avant la fusion de la PR #1732)** — Seconde passe : `SearchJournalPublicSearchTest` (12 tests : jeton altéré, expiré, d'une autre clé, robot déclaré, AC4 de bout en bout), `journal-de-recherche.test.tsx` (déclaration une fois par jeton, 4 ablations en notes) ; AC1 révisé mesuré au serveur et au navigateur le 2026-12-01 ; AC5 : `privacy.ts` inchangé par la seconde passe. La première passe était déjà sur `dev` (PR #1729).

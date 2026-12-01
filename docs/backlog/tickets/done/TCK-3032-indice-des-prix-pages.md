@@ -1,7 +1,7 @@
 ---
 id: TCK-3032
 title: "Pages de l'indice et de sa méthode, et bloc de l'indice sur les pages de lieu"
-status: doing
+status: done
 phase: P1
 family: front
 estimate: M
@@ -56,20 +56,20 @@ Graphiques : suivre la compétence `dataviz` du compte.
 
 ## Delta à produire
 
-- [ ] Pages de l'indice et de la méthode ; bloc de l'indice sur la page de lieu ; sitemap ; image de partage.
-- [ ] « Citer ce chiffre » : la phrase est construite depuis la case affichée (période, type, lieu, médiane, taille
+- [x] Pages de l'indice et de la méthode ; bloc de l'indice sur la page de lieu ; sitemap ; image de partage.
+- [x] « Citer ce chiffre » : la phrase est construite depuis la case affichée (période, type, lieu, médiane, taille
       d'échantillon, licence), dans la locale de la page ; le bouton copie exactement la phrase affichée.
-- [ ] Brancher le brouillon des textes de lieu sur l'indice : `BrouillonDeTexteDeLieu::prixPublies()` (TCK-3027) rend
+- [x] Brancher le brouillon des textes de lieu sur l'indice : `BrouillonDeTexteDeLieu::prixPublies()` (TCK-3027) rend
       aujourd'hui `null` ; il lit les cases **publiées** du dernier instantané du lieu (TCK-3031), jamais une case non
       publiée. Test : une case sous le seuil n'entre pas dans le prompt (ablation).
-- [ ] Tests : aucune case non publiée rendue ; message de seuil ; JSON-LD `Dataset` valide.
+- [x] Tests : aucune case non publiée rendue ; message de seuil ; JSON-LD `Dataset` valide.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `/fr/price-index` rend les cases publiées de la dernière période, chacune avec sa taille d'échantillon.
-- [ ] AC2 — Une page de lieu sans case publiée affiche le message de seuil et aucun chiffre.
-- [ ] AC3 — Le JSON-LD `Dataset` porte la licence et le lien du CSV.
-- [ ] AC4 — La citation copiée d'une case est identique à la phrase affichée et nomme la licence ; aucune citation
+- [x] AC1 — `/fr/price-index` rend les cases publiées de la dernière période, chacune avec sa taille d'échantillon.
+- [x] AC2 — Une page de lieu sans case publiée affiche le message de seuil et aucun chiffre.
+- [x] AC3 — Le JSON-LD `Dataset` porte la licence et le lien du CSV.
+- [x] AC4 — La citation copiée d'une case est identique à la phrase affichée et nomme la licence ; aucune citation
       n'existe pour une case non publiée.
 
 ## Hors périmètre
@@ -146,3 +146,5 @@ copie d'une autre chaîne → 1 rouge ; règle du proxy retirée → 2 rouges. *
   (`scrollWidth` 360, aucun élément ne déborde, montants en `whitespace-nowrap`). Ablations (restaurées par `cp`,
   md5 vérifié) : filtre retiré → 4 rouges ; jauge retirée → 2 ; `keepMounted` retiré → 3 ; citations non filtrées
   par la sélection → 1.
+
+**Clôture (2026-12-01, vérifiée AC par AC avant la fusion de la PR #1732)** — AC1 : `surface-de-l-indice.test.tsx` (cases publiées, échantillon par case) et `/fr/price-index` en 200 avec `Dataset` ; AC2 : `PageDuLieu.test.tsx` (message de seuil, aucun chiffre) ; AC3 : `Dataset`/`DataDownload` dans le HTML, ablations licence et distribution (notes) ; AC4 : `indice.test.ts` (citation identique, aucune sous le seuil). `prixPublies()` : `AdminPlaceTextTest` + `PublicMarketIndexTest` joués le 2026-12-01 (43 verts) ; ablation de `->servie()` sur les cases → 2 rouges, restauré (md5).

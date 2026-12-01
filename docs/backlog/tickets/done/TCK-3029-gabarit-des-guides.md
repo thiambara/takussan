@@ -1,13 +1,13 @@
 ---
 id: TCK-3029
 title: "Gabarit des guides : MDX versionné, signé et daté, en français et en anglais"
-status: doing
+status: done
 phase: P1
 family: front
 estimate: M
 wave: 100
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 depends_on: [TCK-3021, TCK-3023]
 blocks: [TCK-3030]
 spec_refs:
@@ -56,16 +56,16 @@ les pages de lieu et les annonces en fin d'article.
 
 ## Delta à produire
 
-- [ ] Chargement MDX, routes, index des guides, gabarit, JSON-LD, sitemap, images de partage.
-- [ ] Un guide d'exemple (le premier des douze, en `fr` et `en`) pour éprouver le gabarit.
-- [ ] Une garde (test ou `scripts/check-guides.mjs`) : chaque guide a ses deux langues, sa signature, sa date, et ses
+- [x] Chargement MDX, routes, index des guides, gabarit, JSON-LD, sitemap, images de partage.
+- [x] Un guide d'exemple (le premier des douze, en `fr` et `en`) pour éprouver le gabarit.
+- [x] Une garde (test ou `scripts/check-guides.mjs`) : chaque guide a ses deux langues, sa signature, sa date, et ses
       liens internes mènent à des routes qui existent.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `/fr/guides/<slug>` est rendu serveur avec signature et date, JSON-LD `Article` valide.
-- [ ] AC2 — `/wo/guides/<slug>` rend 302 vers `/fr/guides/<slug>`.
-- [ ] AC3 — Retirer `reviewedBy` d'un guide fait échouer la garde ou le build, en nommant le fichier.
+- [x] AC1 — `/fr/guides/<slug>` est rendu serveur avec signature et date, JSON-LD `Article` valide.
+- [x] AC2 — `/wo/guides/<slug>` rend 302 vers `/fr/guides/<slug>`.
+- [x] AC3 — Retirer `reviewedBy` d'un guide fait échouer la garde ou le build, en nommant le fichier.
 
 ## Hors périmètre
 
@@ -107,3 +107,5 @@ Relevé du 2026-12-01, et ce qui différait du ticket :
   convenu, art. 553) : articles du COCC lus dans le texte (édition consolidée non datée) ; la loi
   n° 2014-03 et le décret n° 2023-382 sont cités sans en reprendre de chiffre (texte du décret non lu). Sa relecture
   réelle par le porteur reste due (TCK-3030).
+
+**Clôture (2026-12-01, vérifiée AC par AC avant la fusion de la PR #1732)** — AC1 : `/fr/guides/louer-a-dakar` rendu serveur avec `Article` (sondé) et `surface-des-guides.test.tsx` (signature, date) ; AC2 : mesuré `302 → /fr/guides/louer-a-dakar` depuis `/wo/…` ; AC3 : `garde-des-guides.test.ts`, refus nommant le fichier sans `reviewedBy`.
