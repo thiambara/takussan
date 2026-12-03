@@ -71,6 +71,14 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\Api\Admin\RadarAdvertiserResource::counts' => '`when()` sur des `withCount` aliasés (`reviewed_count`, '
             .'`contacted_count`, `consented_count`) que seul `RadarAdvertiserController::index` pose (TCK-2388) : trois '
             .'ENTIERS, jamais une date. Le sujet du parcours vient d\'une factory, pas de cette requête.',
+        // TCK-3064
+        'App\Http\Resources\Api\Admin\RadarListingResource::property' => '`whenLoaded()` sur la relation posée par '
+            .'`RadarListingResource::preparePage()` sous `filter[source_gone]=1` seulement : `{id, title, reference_number, slug, '
+            .'is_public}` du bien représenté, jamais une date. Le sujet du parcours ne passe pas par la page.',
+        // TCK-3064
+        'App\Http\Resources\Api\Admin\RadarTargetResource::funnel' => '`when()` sur l\'attribut posé par '
+            .'`RadarTargetFunnel::attach()` sous `include=funnel` seulement : quatre ENTIERS (`found`, `reviewed`, `contacted`, '
+            .'`published`), jamais une date. Le sujet du parcours vient d\'une factory.',
         // TCK-2958 — sur demande (`avecGestes`) : la page du show et la relecture d'une carte du fil.
         'App\Http\Resources\BookingResource::abilities' => '`when()` sur un lecteur passé par `avecGestes()` (TCK-2958) : '
             .'`confirm`, `reject`, `cancel`, trois booléens, jamais une date.',

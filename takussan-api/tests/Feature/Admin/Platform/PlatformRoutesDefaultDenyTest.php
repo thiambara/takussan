@@ -99,6 +99,7 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         // (`platform.radar.operate`). Les régler et lancer un passage reste au `super_admin` (`platform.radar.publish`).
         'admin.radar.crawl.sources.index',
         'admin.radar.crawl.runs.index',
+        'admin.radar.crawl.summary', // TCK-3064 — la synthèse de la collecte (lecture).
         'admin.radar.listings.unmerge',
         // TCK-2393 (ADR-0083) — l'observatoire du marché et le classement des annonceurs (`platform.radar.operate`).
         'admin.radar.observatory',

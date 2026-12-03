@@ -59,23 +59,23 @@ Sans objet (API). Écrans lecteurs : `?p=console-f12-annonces&a=a` (TCK-3065), `
 
 ## Delta à produire
 
-- [ ] Filtres `search`, `target_id`, `discovered_by_run_id`, `source_gone` ; `advertiser.listings_count`.
-- [ ] Portée « source disparue d'un bien public » partagée avec l'observatoire ; `source_gone_online` au tableau de bord.
-- [ ] `funnel` des cibles.
-- [ ] `summary.median_days_online` de l'observatoire.
-- [ ] `crawl/summary` ; `last_run`, `new_last_7_days`, `active_targets_reading` des sources.
-- [ ] Tests : `RadarListingSearchTest`, `RadarListingSourceGoneTest`, `RadarTargetFunnelTest`, `RadarCrawlSummaryTest` ; `docs/models-spec.md` par `/sync-specs` après fusion.
+- [x] Filtres `search`, `target_id`, `discovered_by_run_id`, `source_gone` ; `advertiser.listings_count`.
+- [x] Portée « source disparue d'un bien public » partagée avec l'observatoire ; `source_gone_online` au tableau de bord.
+- [x] `funnel` des cibles.
+- [x] `summary.median_days_online` de l'observatoire.
+- [x] `crawl/summary` ; `last_run`, `new_last_7_days`, `active_targets_reading` des sources.
+- [x] Tests : `RadarListingSearchTest`, `RadarListingSourceGoneTest`, `RadarTargetFunnelTest`, `RadarCrawlSummaryTest` ; `docs/models-spec.md` par `/sync-specs` après fusion.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `filter[search]=ouakam` trouve l'annonce dont le quartier lu est « Ouakam » ; `filter[search]=77 598 94 75` trouve celles de l'annonceur `+221775989475` ; `filter[search]=ÉLÉGANT` trouve « élégant » (repli non ASCII).
-- [ ] AC2 — `filter[source_gone]=1` rend le bien public dont la source a disparu, **pas** celui qui n'est plus public ; le total égale `source_gone_online` ; ablation : retirer la condition « public » → rouge.
-- [ ] AC3 — Une cible à 5 annonces (1 `extracted`, 2 `reviewed`, 1 `contacted`, 1 `published`) rend `{found: 5, reviewed: 4, contacted: 2, published: 1}`.
-- [ ] AC4 — Sur un jeu de 3 passages (dont un échoué, un hors période), `crawl/summary?days=7` rend les sommes des deux passages de la période ; `filter[discovered_by_run_id]` rend exactement les annonces neuves d'un passage (`new` de ce passage).
-- [ ] AC5 — Un site en portée ciblée sans cible active qui le lit rend `active_targets_reading: 0` ; une cible active sans critère `sites` compte pour tous les sites.
-- [ ] AC5b — Trois annonces disparues après 10, 20 et 40 jours en ligne : `summary.median_days_online` = 20.
-- [ ] AC6 — `viewer` : 403 sur chaque route ; aucune route neuve hors du groupe `platform.radar.operate`.
-- [ ] AC7 — Requêtes en nombre constant pour 25 annonces avec `include=advertiser` et pour 20 cibles avec `funnel`.
+- [x] AC1 — `filter[search]=ouakam` trouve l'annonce dont le quartier lu est « Ouakam » ; `filter[search]=77 598 94 75` trouve celles de l'annonceur `+221775989475` ; `filter[search]=ÉLÉGANT` trouve « élégant » (repli non ASCII).
+- [x] AC2 — `filter[source_gone]=1` rend le bien public dont la source a disparu, **pas** celui qui n'est plus public ; le total égale `source_gone_online` ; ablation : retirer la condition « public » → rouge.
+- [x] AC3 — Une cible à 5 annonces (1 `extracted`, 2 `reviewed`, 1 `contacted`, 1 `published`) rend `{found: 5, reviewed: 4, contacted: 2, published: 1}`.
+- [x] AC4 — Sur un jeu de 3 passages (dont un échoué, un hors période), `crawl/summary?days=7` rend les sommes des deux passages de la période ; `filter[discovered_by_run_id]` rend exactement les annonces neuves d'un passage (`new` de ce passage).
+- [x] AC5 — Un site en portée ciblée sans cible active qui le lit rend `active_targets_reading: 0` ; une cible active sans critère `sites` compte pour tous les sites.
+- [x] AC5b — Trois annonces disparues après 10, 20 et 40 jours en ligne : `summary.median_days_online` = 20.
+- [x] AC6 — `viewer` : 403 sur chaque route ; aucune route neuve hors du groupe `platform.radar.operate`.
+- [x] AC7 — Requêtes en nombre constant pour 25 annonces avec `include=advertiser` et pour 20 cibles avec `funnel`.
 
 ## Hors périmètre
 
@@ -86,3 +86,14 @@ Sans objet (API). Écrans lecteurs : `?p=console-f12-annonces&a=a` (TCK-3065), `
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- Annonces : `filter[search]` (titre et quartier lus, `CaseInsensitive::sqlCheminJson()` neuf ; numéro par `RadarPhone::canonical()` sur l'annonceur ou `extracted.phones`, jamais sur une annonce purgée), `filter[target_id]`, `filter[discovered_by_run_id]`, `filter[source_gone]=1` (tri défaut `-source_gone_at`, clé `source_gone_at`, `property: {id, title, reference_number, slug, is_public}`) ; `include=advertiser` rend `listings_count` (volume du classement, une requête groupée — `RadarListingResource::preparePage()`, aussi pour `targets/{id}/listings`).
+- Portée partagée `RadarGoneSources` (jointure de l'observatoire, extraite) ; `scopeSourceGoneOnline` ; `source_gone_online` au tableau de bord ; `gone_sources` inchangé (garde le bien non public, drapeau baissé).
+- Cibles : `funnel` par `RadarTargetFunnel` (une requête), étapes sur `RadarListingStage::reachedOrBeyond()`.
+- Collecte : `GET crawl/summary?days=` (`RadarCrawlSummaryRequest`, 1-30, 422 sinon ; période jugée sur `created_at` du passage) ; `RadarCrawlYield` sert aussi `new_last_7_days`, `last_run` (`distinct on`) ; `active_targets_reading` = `RadarTargetMatcher::activeFor()->count()`.
+- Observatoire : `summary.median_days_online` (même expression que `time_on_market`).
+- **Écart** : `funnel` et le rendement des sources sont **opt-in** — `include=funnel` (liste et fiche des cibles), `include=yield` (`crawl/sources`) — pour tenir les sparse fieldsets (`RadarTargetApiTest` l'exige) ; inclusions déclarées par `InclusionLueParLeControleur`. Le front (TCK-3065, 3067) doit les demander.
+- Preuves : 4 classes neuves (13 tests) + `RadarObservatoryTest` (AC5b) ; 172 tests verts avec les classes voisines et les gardes (`DateInventoryByValueTest` : 2 entrées, `PlatformRoutesDefaultDenyTest` : 1 route). Ablations (md5 vérifié) : condition « public » retirée → 2 rouges ; garde « purgée » du numéro retirée → 1 rouge.
+

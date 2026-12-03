@@ -94,6 +94,8 @@ Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbilit
     ->group(function () {
         Route::get('crawl/sources', [RadarCrawlController::class, 'sources'])->name('admin.radar.crawl.sources.index');
         Route::get('crawl/runs', [RadarCrawlController::class, 'runs'])->name('admin.radar.crawl.runs.index');
+        // TCK-3064 — la synthèse de la collecte sur `days` jours (1 à 30), au total et par site : lecture seule.
+        Route::get('crawl/summary', [RadarCrawlController::class, 'summary'])->name('admin.radar.crawl.summary');
         Route::post('listings/{listing}/unmerge', [RadarListingReviewController::class, 'unmerge'])->name('admin.radar.listings.unmerge');
     });
 Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbility::RadarPublish->value])

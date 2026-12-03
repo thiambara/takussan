@@ -11,6 +11,7 @@ use App\Models\Enums\RadarTargetOrigin;
 use App\Models\RadarListing;
 use App\Models\RadarTarget;
 use App\Models\User;
+use App\Services\Radar\Targets\RadarTargetFunnel;
 use App\Services\Radar\Targets\RadarTargets;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,10 @@ class RadarTargetController extends Controller
             ->defaultSort('-created_at')
             ->paginate()
             ->withQueryString();
+        // TCK-3064 — `include=funnel` : l'entonnoir de chaque cible de la page, en une requête.
+        if (RadarTargetFunnel::requested($request)) {
+            RadarTargetFunnel::attach($paginator->getCollection());
+        }
 
         return $this->paginated($paginator, RadarTargetResource::collection($paginator)->toArray($request));
     }
@@ -53,8 +58,12 @@ class RadarTargetController extends Controller
         return $this->json(['data' => new RadarTargetResource($target->fresh())], 201);
     }
 
-    public function show(RadarTarget $target): JsonResponse
+    public function show(Request $request, RadarTarget $target): JsonResponse
     {
+        if (RadarTargetFunnel::requested($request)) {
+            RadarTargetFunnel::attach(collect([$target]));
+        }
+
         return $this->json(['data' => new RadarTargetResource($target)]);
     }
 
@@ -89,6 +98,8 @@ class RadarTargetController extends Controller
             ->defaultSort('-created_at')
             ->paginate()
             ->withQueryString();
+        // TCK-3064 — l'annonceur sur la ligne, avec son volume, comme la liste du Radar.
+        RadarListingResource::preparePage($paginator->getCollection(), $request);
 
         return $this->paginated($paginator, RadarListingResource::collection($paginator)->toArray($request));
     }
