@@ -63,24 +63,24 @@ Un associé, un investisseur ou un comptable (niveau Lecture) ouvre Rapports et 
 
 ## Delta à produire
 
-- [ ] API : revenu ventilé, `reports/month`, parcours emboîté, versions de cache, export ; tests.
-- [ ] Front : `ReportingShell` et ses onglets refaits dans `PageDeConsole` ; bandeau du mois ; formats de mois ; état vide et erreur des cohortes ; parcours ; `generateMetadata`.
-- [ ] Références gelées de `console-f10-rapports` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests front (harnais `rendre` / `doublerLApi()`).
+- [x] API : revenu ventilé, `reports/month`, parcours emboîté, versions de cache, export ; tests.
+- [x] Front : `ReportingShell` et ses onglets refaits dans `PageDeConsole` ; bandeau du mois ; formats de mois ; état vide et erreur des cohortes ; parcours ; `generateMetadata`.
+- [x] Références gelées de `console-f10-rapports` a=a et entrée dans `references/retenues.json`.
+- [x] Tests front (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — API, jeu connu (un loyer de 1 000 000 F encaissé en novembre à 3 %, un abonnement Pro actif à 50 000 F) : `reports/month?month=2026-11` rend `revenue.commissions` « 30000.00 », `subscriptions` « 50000.00 », `total` « 80000.00 », `credits_sold` `null`. Ablation : retirer les commissions du total → rouge.
-- [ ] AC2 — `reports/month` et le `month` de l'accueil (TCK-3038, s'il est fusionné) rendent les mêmes valeurs sur le même mois ; sinon le test vise le service commun.
-- [ ] AC3 — Parcours : une réservation sur un bien publié **hors** période n'est pas comptée ; chaque `count` ≤ celui de l'étape d'avant (propriété testée sur un jeu aléatoire borné).
-- [ ] AC4 — Front `viewer` : le bandeau s'affiche à l'ouverture, sans clic, avec « Revenu de la plateforme » et sa ventilation ; aucun lien vers `/super-admin/payouts`, `/plans`, `/payments` dans la page (assertion par inventaire).
-- [ ] AC5 — Aucune clé de mois brute (`/\b20\d\d-\d\d\b/`) dans le texte rendu des onglets Revenu et Croissance ; « Lecture seule super-admin », « Reporting », « funnel » absents du DOM (fr).
-- [ ] AC6 — Fidélité : 12 cohortes de taille 0 → l'état vide, pas de grille ; lecture en 500 → « momentanément indisponible », pas l'état vide. Ablation : retirer la branche d'erreur → rouge.
-- [ ] AC7 — `?tab=revenue` rouvert recharge l'onglet Revenu ; le lien de l'accueil y mène toujours.
+- [x] AC1 — API, jeu connu (un loyer de 1 000 000 F encaissé en novembre à 3 %, un abonnement Pro actif à 50 000 F) : `reports/month?month=2026-11` rend `revenue.commissions` « 30000.00 », `subscriptions` « 50000.00 », `total` « 80000.00 », `credits_sold` `null`. Ablation : retirer les commissions du total → rouge.
+- [x] AC2 — `reports/month` et le `month` de l'accueil (TCK-3038, s'il est fusionné) rendent les mêmes valeurs sur le même mois ; sinon le test vise le service commun.
+- [x] AC3 — Parcours : une réservation sur un bien publié **hors** période n'est pas comptée ; chaque `count` ≤ celui de l'étape d'avant (propriété testée sur un jeu aléatoire borné).
+- [x] AC4 — Front `viewer` : le bandeau s'affiche à l'ouverture, sans clic, avec « Revenu de la plateforme » et sa ventilation ; aucun lien vers `/super-admin/payouts`, `/plans`, `/payments` dans la page (assertion par inventaire).
+- [x] AC5 — Aucune clé de mois brute (`/\b20\d\d-\d\d\b/`) dans le texte rendu des onglets Revenu et Croissance ; « Lecture seule super-admin », « Reporting », « funnel » absents du DOM (fr).
+- [x] AC6 — Fidélité : 12 cohortes de taille 0 → l'état vide, pas de grille ; lecture en 500 → « momentanément indisponible », pas l'état vide. Ablation : retirer la branche d'erreur → rouge.
+- [x] AC7 — `?tab=revenue` rouvert recharge l'onglet Revenu ; le lien de l'accueil y mène toujours.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3047.json` : les neuf écrans de l'approche a (personas `super_admin`, `viewer`, `support`), état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3047.json` : les neuf écrans de l'approche a (personas `super_admin`, `viewer`, `support`), état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
@@ -96,3 +96,12 @@ Un associé, un investisseur ou un comptable (niveau Lecture) ouvre Rapports et 
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **API** : `MonthlyFigures` (`GET /api/admin/reports/month`) — le mois courant RELIT `PlatformMetricsSnapshotter::month()` de TCK-3038 (un seul calcul, `previous` compris) ; un mois passé = mois entier (`flowsBetween`, `subscriptionRevenueAt` en fin de mois, comptes de l'instantané du dernier jour, `null` sans ligne). `revenue` : `commissions`, `collected`, `subscriptions`, `credits_sold` (`null`), `revenue` par ligne ; `funnel` emboîté + `rate_from_previous`, période `7d` ; `ROW_SCHEMA_VERSION` 4 (le funnel la porte désormais). Tests dans `PlatformReportingTest` (le test « 4 stages » remplacé).
+- **Front** : `ReportingShell` dans `PageDeConsole` (titre, sous-titre « à jour à », pastille de niveau, mois, « Comparer à », « Exporter » de l'onglet actif), `BandeauDuMois`, revenu en barres empilées + table ventilée, mois en clair (`mois.ts`), fidélité vide/indisponible, parcours emboîté, `generateMetadata`. `ReportingShell.test.tsx` réécrit au harnais ; `RevenueChart.test.tsx` et `EtatsVides.test.tsx` absorbés (ADR-0140).
+- **Ablations** : total sans commissions → AC1/AC2 rouges ; parcours sans `whereIn(property_id)` → AC3 rouges ; cohortes sans branche d'erreur → AC6 rouge ; bandeau qui additionne → test « total de l'API » rouge ; lien `/super-admin/payouts` dans le bandeau → AC4 rouge (viewer et support).
+- **Écarts assumés** : chaque étape du parcours compte des ANNONCES (sinon AC3 est faux dès deux demandes sur un bien) ; le défaut de `?tab=` est Revenu (premier onglet de la maquette ; `?tab=growth` rouvre Croissance) ; « Comparer à <mois> » montre le mois précédent dans le bandeau (la comparaison des séries reste dans Croissance ; Revenu n'en a plus) ; la `SousNavigation` dit « Rapports · Vitesse du site » et non « Activité » (renommer l'onglet dans l'inventaire renommait aussi la page dans la palette, la barre du téléphone et « Réservé ») ; barres du parcours en `bg-primary` plein (contraste 4,5:1, la maquette a /80) ; « Voir sur 5 ans » absent (cohortes ≤ 24 mois).
+- **Fidélité** : 27 références gelées (`console-f10-rapports` a, 9 écrans × 3), fiche `TCK-3047.json`. Écran 0 relevé : 1440 `36 conformes · 42 écarts · 33 absents · 14,12 %`, 1280 `28 · 35 · 33 · 14,17 %`, téléphone `10 · 20 · 17 · 18,12 %` — relevés avant la reprise des tailles du bandeau (rem littéraux) ; restants : données, appariement des montants par libellé, contrôles de plage de Revenu, typographie des briques (`SousNavigation`). **Fidélité non soldée** : AC-F2 à F6 (360/768/1024 non mesurés ; 390, 1280 et 1440 sans débordement sur les quatre onglets).
+

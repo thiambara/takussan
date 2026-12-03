@@ -14922,8 +14922,10 @@
         "subtitle": "Catalogue SaaS, commissions et quotas agence."
       },
       "reports": {
-        "title": "Reporting plateforme",
-        "subtitle": "Croissance, MRR/ARR, cohortes de rétention agences et funnel de conversion. Lecture seule super-admin."
+        "title": "Rapports",
+        "subtitle": "Comment va la plateforme, ce mois et depuis un an · à jour à {heure}",
+        "subtitleLoading": "Comment va la plateforme, ce mois et depuis un an · mise à jour…",
+        "metaTitle": "Rapports · Console Takussan"
       },
       "systemHealth": {
         "title": "Santé",
@@ -19995,8 +19997,8 @@
     "tabs": {
       "growth": "Croissance",
       "revenue": "Revenu",
-      "cohorts": "Cohortes",
-      "funnel": "Funnel"
+      "cohorts": "Fidélité des agences",
+      "funnel": "Parcours de location"
     },
     "filters": {
       "periodAria": "Période",
@@ -20007,12 +20009,13 @@
       "rangeClear": "Effacer la plage"
     },
     "periods": {
-      "30d": "30 jours",
-      "90d": "90 jours",
-      "3m": "3 mois",
-      "6m": "6 mois",
-      "12m": "12 mois",
-      "custom": "Plage libre"
+      "30d": "30 derniers jours",
+      "90d": "90 derniers jours",
+      "3m": "3 derniers mois",
+      "6m": "6 derniers mois",
+      "12m": "12 derniers mois",
+      "custom": "Plage libre",
+      "7d": "7 derniers jours"
     },
     "metrics": {
       "agencies": "Agences",
@@ -20020,49 +20023,63 @@
       "listings": "Annonces"
     },
     "growth": {
-      "total": "Total:",
+      "total": "Total :",
       "chartAria": "Évolution mensuelle — {metric}, {count, plural, one {# point} other {# points}}."
     },
     "funnel": {
-      "conversion": "Conversion globale :",
       "stages": {
         "listings_published": "Annonces publiées",
-        "bookings_requested": "Réservations demandées",
-        "bookings_confirmed": "Réservations confirmées",
-        "leases_signed": "Baux signés"
+        "bookings_requested": "Avec une demande",
+        "bookings_confirmed": "Avec une réservation confirmée",
+        "leases_signed": "Avec un bail signé"
       },
-      "empty": "Aucune conversion sur cette période",
-      "emptyHint": "Choisissez une période plus large."
+      "empty": "Aucune annonce publiée sur les {periode}.",
+      "emptyHint": "Le parcours part des annonces publiées sur la période : sans annonce, il n’a rien à suivre. Élargissez la période.",
+      "sentence": "{taux} des annonces publiées mènent à un bail",
+      "detail": "{baux, plural, one {# bail} other {# baux}} pour {annonces, plural, one {# annonce} other {# annonces}}",
+      "start": "point de départ",
+      "fromPrevious": "{taux} de l’étape d’avant",
+      "nested": "Chaque étape ne compte que ce qui vient de l’étape d’avant."
     },
     "revenue": {
-      "mrrCurrent": "MRR courant",
-      "arrCurrent": "ARR courant",
-      "activeSubscriptions": "Souscriptions actives",
       "table": {
-        "period": "Période",
-        "mrr": "MRR",
-        "arr": "ARR"
+        "month": "Mois",
+        "commissions": "Commissions",
+        "subscriptions": "Abonnements",
+        "credits": "Crédits vendus",
+        "revenue": "Revenu",
+        "variation": "Sur le mois précédent"
       },
-      "chartAria": "Évolution mensuelle du MRR, {count, plural, one {# point} other {# points}}.",
-      "chartCaption": "MRR par mois, en XOF."
+      "chartAria": "Revenu de la plateforme par mois, {count, plural, one {# mois} other {# mois}}.",
+      "title": "{count, plural, one {Revenu de la plateforme, sur # mois} other {Revenu de la plateforme, sur # mois}}",
+      "intro": "Commissions sur les flux et abonnements ; <terme>revenu mensuel récurrent</terme> en fin de période : {montant}.",
+      "mrrTip": "MRR : le revenu mensuel récurrent des abonnements.",
+      "pointAria": "{mois} : {revenu} (commissions {commissions}, abonnements {abonnements})",
+      "legend": {
+        "commissions": "Commissions sur les flux",
+        "subscriptions": "Abonnements",
+        "creditsNone": "Crédits vendus (pas encore en vente)"
+      },
+      "creditsNone": "pas encore en vente",
+      "total": "Total : {montant} sur la période"
     },
     "cohorts": {
-      "caption": "Cohortes d'agences par mois d'inscription · profondeur 12 mois.",
-      "cohort": "Cohorte",
-      "size": "Taille",
-      "empty": "Aucune cohorte sur cette profondeur",
-      "emptyHint": "Aucune agence ne s'est inscrite sur les mois couverts.",
+      "caption": "Part des agences de chaque mois d’inscription encore actives les mois suivants, sur 12 mois.",
+      "cohort": "Mois d’inscription",
+      "size": "Agences",
+      "empty": "Aucune agence inscrite sur les 12 derniers mois.",
+      "emptyHint": "La fidélité se lit par mois d’inscription : quelle part des agences d’un mois reste active les mois suivants. La première cohorte apparaîtra avec la prochaine inscription.",
       "cellAria": "M{month} : {rate} % encore actives",
       "cellEmpty": "M{month} : pas encore mesuré"
     },
     "export": {
-      "csv": "Exporter CSV",
       "downloadedTitle": "Export téléchargé",
-      "downloadedBody": "Le fichier CSV est prêt.",
+      "downloadedBody": "Le fichier est prêt.",
       "requestedTitle": "Export demandé",
-      "requestedBody": "Les exports volumineux sont notifiés par email.",
+      "requestedBody": "Les exports volumineux sont envoyés par e-mail.",
       "errorTitle": "Export impossible",
-      "errorBody": "Réessayez dans quelques instants."
+      "errorBody": "Réessayez dans quelques instants.",
+      "label": "Exporter"
     },
     "chart": {
       "empty": "Aucune donnée sur cette période",
@@ -20074,9 +20091,35 @@
       "unequalDurations": "Durées inégales : {count, plural, one {# intervalle ne couvre} other {# intervalles ne couvrent}} pas la même durée que son équivalent de la période comparée. L’écart lu contient donc une part de durée, et pas seulement une part d’activité."
     },
     "error": {
-      "title": "Le rapport n'a pas pu être calculé",
-      "fallback": "Réessayez, ou réduisez la plage demandée."
-    }
+      "title": "Le rapport n’a pas pu être calculé.",
+      "fallback": "Réessayez, ou réduisez la plage demandée.",
+      "reset": "Revenir aux 12 derniers mois"
+    },
+    "tabsAria": "Rapports",
+    "month": {
+      "label": "Mois du rapport",
+      "compare": "Comparer à {mois}"
+    },
+    "bandeau": {
+      "aria": "Le rapport du mois",
+      "revenue": "Revenu de la plateforme",
+      "commissions": "Commissions sur les flux",
+      "subscriptions": "Abonnements",
+      "credits": "Crédits vendus",
+      "creditsNotForSale": "pas encore en vente",
+      "collected": "Encaissé pour les agences",
+      "collectedDetail": "Loyers et séjours, via Takussan",
+      "collectedShort": "Encaissé",
+      "agencies": "Agences",
+      "agenciesDetail": "{verified, plural, one {# vérifiée} other {# vérifiées}} · {trialing} en essai",
+      "properties": "Biens publiés",
+      "users": "{count, plural, one {# utilisateur} other {# utilisateurs}}",
+      "usersShort": "Utilisateurs",
+      "unmeasured": "non mesuré",
+      "previous": "{mois} : {valeur}",
+      "variationAria": "{variation} sur le mois précédent"
+    },
+    "window": "Période"
   },
   "kyc": {
     "loadError": "Impossible de charger le dossier KYC.",

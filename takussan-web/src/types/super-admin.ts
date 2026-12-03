@@ -909,7 +909,8 @@ export type ScheduledTask = {
 export type SchedulerResponse = { data: ScheduledTask[] };
 
 // TCK-227 — Cross-tenant reporting.
-export type ReportPeriod = '30d' | '90d' | '3m' | '6m' | '12m';
+// TCK-3047 — `7d` : le parcours de location sur sept jours.
+export type ReportPeriod = '7d' | '30d' | '90d' | '3m' | '6m' | '12m';
 export type ReportGranularity = 'day' | 'week' | 'month';
 export type GrowthMetric = 'agencies' | 'users' | 'listings';
 
@@ -942,12 +943,34 @@ export type RevenueRow = GrowthRow & {
   mrr: number;
   arr: number;
   active_subscriptions: number;
+  // TCK-3047 — le revenu de la plateforme, ventilé, en chaînes décimales : `revenue` = commissions + abonnements,
+  // additionné par l'API. `credits_sold` vaut `null` tant qu'aucun crédit n'a de prix (phase 2 d'ADR-0061).
+  commissions: string;
+  collected: string;
+  subscriptions: string;
+  credits_sold: string | null;
+  revenue: string;
 };
 
 export type CohortCell = { month: number; active: number | null; rate: number | null };
 export type CohortRow = { cohort: string; cohort_size: number; cells: CohortCell[] };
 
-export type FunnelRow = { stage: string; count: number };
+// TCK-3047 — parcours emboîté : `rate_from_previous` (null pour la première étape, ou après une étape vide).
+export type FunnelRow = { stage: string; count: number; rate_from_previous?: number | null };
+
+/** TCK-3047 — un côté du rapport du mois (`GET /api/admin/reports/month`). `null` = non mesuré, jamais 0. */
+export type MonthReportSide = {
+  period: string;
+  days: number;
+  partial: boolean;
+  revenue: { total: string | null; commissions: string | null; subscriptions: string | null; credits_sold: string | null };
+  collected: string | null;
+  agencies: { total: number | null; verified: number | null; trialing: number | null };
+  properties_published: number | null;
+  users: number | null;
+};
+export type MonthReport = MonthReportSide & { previous: MonthReportSide; generated_at: string };
+export type MonthReportResponse = { data: MonthReport };
 
 export type GrowthResponse = { data: ReportEnvelope<GrowthRow> };
 export type RevenueResponse = { data: ReportEnvelope<RevenueRow> };

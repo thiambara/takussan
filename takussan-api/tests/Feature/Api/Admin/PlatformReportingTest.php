@@ -5,8 +5,15 @@ namespace Tests\Feature\Api\Admin;
 use App\Jobs\Reporting\GenerateReportExport;
 use App\Models\Agency;
 use App\Models\AgencySubscription;
+use App\Models\Booking;
 use App\Models\Enums\AgencySubscriptionStatus;
+use App\Models\Enums\LeasePaymentType;
+use App\Models\Enums\PaymentStatus;
+use App\Models\Enums\PlatformProfileLevel;
+use App\Models\Lease;
+use App\Models\LeasePayment;
 use App\Models\Plan;
+use App\Models\Property;
 use App\Models\ReportExport;
 use App\Services\Reporting\PlatformReportingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,10 +22,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
 
 class PlatformReportingTest extends TestCase
 {
+    use OperateursPlateforme;
     use RefreshDatabase;
 
     public function test_growth_endpoint_returns_envelope_with_buckets(): void
@@ -587,19 +596,174 @@ class PlatformReportingTest extends TestCase
         Carbon::setTestNow();
     }
 
-    public function test_funnel_returns_4_stages(): void
+    /**
+     * TCK-3047 (AC3) — le parcours est EMBOÎTÉ : les quatre étapes, dans l'ordre, et une réservation sur un bien publié
+     * HORS période n'est pas comptée, ni sa confirmation, ni son bail.
+     */
+    public function test_funnel_counts_only_what_comes_from_the_previous_stage(): void
     {
+        Carbon::setTestNow('2026-11-20 12:00:00');
         $this->actingAsRole('super_admin');
 
-        $response = $this->getJson('/api/admin/reports/funnel?period=30d')->assertOk();
+        $inside = Property::factory()->create(['published_at' => '2026-11-10 09:00:00']);
+        $outside = Property::factory()->create(['published_at' => '2026-06-01 09:00:00']);
+        $booked = Booking::factory()->confirmed()->create(['property_id' => $inside->id, 'created_at' => '2026-11-12 09:00:00']);
+        Booking::factory()->create(['property_id' => $inside->id, 'created_at' => '2026-11-13 09:00:00']);
+        $second = Property::factory()->create(['published_at' => '2026-11-11 09:00:00']);
+        Booking::factory()->create(['property_id' => $second->id, 'created_at' => '2026-11-13 09:00:00']);
+        $stray = Booking::factory()->confirmed()->create(['property_id' => $outside->id, 'created_at' => '2026-11-12 09:00:00']);
+        Lease::factory()->create(['property_id' => $inside->id, 'booking_id' => $booked->id, 'signed_at' => '2026-11-15 09:00:00']);
+        Lease::factory()->create(['property_id' => $outside->id, 'booking_id' => $stray->id, 'signed_at' => '2026-11-15 09:00:00']);
 
-        $stages = collect($response->json('data.rows'))->pluck('stage')->all();
+        $data = $this->getJson('/api/admin/reports/funnel?period=30d')->assertOk()->json('data');
+
+        $this->assertSame(
+            ['listings_published' => 2, 'bookings_requested' => 2, 'bookings_confirmed' => 1, 'leases_signed' => 1],
+            collect($data['rows'])->pluck('count', 'stage')->all(),
+        );
+        $this->assertSame([null, 1.0, 0.5, 1.0], array_map(fn ($r) => $r['rate_from_previous'] === null ? null : (float) $r['rate_from_previous'], $data['rows']));
+        $this->assertEqualsWithDelta(0.5, $data['totals']['conversion_rate'], 0.0001);
+
+        Carbon::setTestNow();
+    }
+
+    /** TCK-3047 (AC3) — propriété, sur un jeu aléatoire borné : chaque étape compte au plus l'étape d'avant. */
+    public function test_each_funnel_stage_is_at_most_the_previous_one(): void
+    {
+        Carbon::setTestNow('2026-11-20 12:00:00');
+        $this->actingAsRole('super_admin');
+        mt_srand(3047);
+
+        $properties = collect(range(1, 6))->map(fn () => Property::factory()->create([
+            'published_at' => mt_rand(0, 1) ? '2026-11-0'.mt_rand(1, 9).' 09:00:00' : '2026-0'.mt_rand(1, 9).'-10 09:00:00',
+        ]));
+        foreach (range(1, 14) as $_) {
+            $booking = Booking::factory()->create([
+                'property_id' => $properties->random()->id,
+                'created_at' => mt_rand(0, 3) ? '2026-11-1'.mt_rand(0, 9).' 09:00:00' : '2026-05-10 09:00:00',
+                'confirmed_at' => mt_rand(0, 1) ? '2026-11-19 09:00:00' : null,
+            ]);
+            foreach (range(1, mt_rand(0, 2)) as $__) {
+                if (mt_rand(0, 2) === 0) {
+                    break;
+                }
+                Lease::factory()->create([
+                    'property_id' => $booking->property_id,
+                    'booking_id' => $booking->id,
+                    'signed_at' => mt_rand(0, 3) ? '2026-11-19 10:00:00' : '2026-04-01 10:00:00',
+                ]);
+            }
+        }
+
+        // Le jeu est tiré pour mettre plusieurs demandes sur un même bien : la propriété ne tient que par l'emboîtement.
+        $counts = collect($this->getJson('/api/admin/reports/funnel?period=30d')->assertOk()->json('data.rows'))->pluck('count')->all();
+
+        for ($i = 1; $i < count($counts); $i++) {
+            $this->assertLessThanOrEqual($counts[$i - 1], $counts[$i], json_encode($counts));
+        }
+
+        Carbon::setTestNow();
+    }
+
+    /** Un loyer de 1 000 000 F encaissé le 14 novembre 2026 à 3 %, un abonnement Pro actif à 50 000 F. */
+    private function knownNovember(): void
+    {
+        $plan = Plan::query()->create([
+            'code' => 'pro', 'label' => 'Pro', 'monthly_price_xof' => 50_000,
+            'platform_fee_pct' => 3, 'trial_days' => 0, 'limits' => [], 'is_active' => true, 'sort_order' => 0,
+        ]);
+        AgencySubscription::query()->create([
+            'agency_id' => Agency::factory()->create()->id, 'plan_id' => $plan->id,
+            'status' => AgencySubscriptionStatus::Active,
+            'current_period_start' => '2026-11-01', 'current_period_end' => '2026-12-01',
+        ]);
+        LeasePayment::factory()->create([
+            'payment_type' => LeasePaymentType::Rent,
+            'status' => PaymentStatus::Paid,
+            'amount' => 1_000_000,
+            'platform_fee_pct_at_payment' => 3,
+            'paid_at' => '2026-11-14 09:00:00',
+        ]);
+    }
+
+    /** TCK-3047 (AC1) — le revenu du mois est vrai : commissions + abonnements ; les crédits, `null`, jamais 0. */
+    public function test_the_month_report_breaks_the_platform_revenue_down(): void
+    {
+        Carbon::setTestNow('2026-12-03 10:00:00');
+        $this->agirEnOperateur(PlatformProfileLevel::Viewer);
+        $this->knownNovember();
+
+        $data = $this->getJson('/api/admin/reports/month?month=2026-11')->assertOk()->json('data');
+
+        $this->assertSame('2026-11', $data['period']);
+        $this->assertFalse($data['partial']);
         $this->assertSame([
-            'listings_published',
-            'bookings_requested',
-            'bookings_confirmed',
-            'leases_signed',
-        ], $stages);
+            'total' => '80000.00',
+            'commissions' => '30000.00',
+            'subscriptions' => '50000.00',
+            'credits_sold' => null,
+        ], $data['revenue']);
+        $this->assertSame('1000000.00', $data['collected']);
+        $this->assertSame('2026-10', $data['previous']['period']);
+        $this->assertSame('0.00', $data['previous']['revenue']['total']);
+
+        Carbon::setTestNow();
+    }
+
+    /** TCK-3047 (AC1) — le rapport Revenu porte la même ventilation, intervalle par intervalle. */
+    public function test_revenue_rows_carry_the_broken_down_platform_revenue(): void
+    {
+        Carbon::setTestNow('2026-12-03 10:00:00');
+        $this->agirEnOperateur(PlatformProfileLevel::Support);
+        $this->knownNovember();
+
+        $rows = collect($this->getJson('/api/admin/reports/revenue?period=3m&granularity=month')->assertOk()->json('data.rows'));
+        $november = $rows->firstWhere('bucket', '2026-11');
+
+        $this->assertSame('30000.00', $november['commissions']);
+        $this->assertSame('50000.00', $november['subscriptions']);
+        $this->assertSame('1000000.00', $november['collected']);
+        $this->assertNull($november['credits_sold']);
+        $this->assertSame('80000.00', $november['revenue']);
+
+        Carbon::setTestNow();
+    }
+
+    /** TCK-3047 (AC2) — le mois courant de Rapports et « Ce mois » de l'accueil sont un seul calcul. */
+    public function test_the_current_month_equals_the_console_home_month(): void
+    {
+        Carbon::setTestNow('2026-11-20 10:00:00');
+        $this->agirEnOperateur(PlatformProfileLevel::Viewer);
+        $this->knownNovember();
+
+        $month = $this->getJson('/api/admin/reports/month')->assertOk()->json('data');
+        $home = collect($this->getJson('/api/admin/console/home')->assertOk()->json('data.month.figures'))->keyBy('key');
+
+        $this->assertTrue($month['partial']);
+        foreach (['value' => $month, 'previous' => $month['previous']] as $which => $side) {
+            $this->assertSame($home['platform_fees'][$which], $side['revenue']['commissions'], $which);
+            $this->assertSame($home['mrr'][$which], $side['revenue']['subscriptions'], $which);
+            $this->assertSame($home['collected'][$which], $side['collected'], $which);
+            $this->assertSame($home['agencies'][$which], $side['agencies']['total'], $which);
+            $this->assertSame($home['properties_published'][$which], $side['properties_published'], $which);
+            $this->assertSame($home['users'][$which], $side['users'], $which);
+        }
+        $this->assertSame('30000.00', $month['revenue']['commissions']);
+        $this->assertSame('80000.00', $month['revenue']['total']);
+
+        Carbon::setTestNow();
+    }
+
+    /** TCK-3047 — un mois futur ou mal écrit est refusé, nommé sur `month`. */
+    public function test_the_month_report_refuses_a_future_or_malformed_month(): void
+    {
+        Carbon::setTestNow('2026-12-03 10:00:00');
+        $this->agirEnOperateur(PlatformProfileLevel::Viewer);
+
+        $this->getJson('/api/admin/reports/month?month=2027-01')->assertStatus(422)->assertJsonValidationErrors('month');
+        $this->getJson('/api/admin/reports/month?month=2026-13')->assertStatus(422)->assertJsonValidationErrors('month');
+
+        Carbon::setTestNow();
     }
 
     public function test_cache_is_invalidated_when_a_new_agency_is_created(): void

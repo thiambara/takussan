@@ -45,5 +45,8 @@ Revue du porteur qui précède le gel : **2026-11-11** — « je valide tout » 
 | console-f09-agences | a | 5 | — | 5/5 | 5/5 | 5/5 | 2026-12-03 | oui |
 | console-accueil | a | 7 | — | 7/7 | 7/7 | 7/7 | 2026-12-03 | oui |
 | console-coque | c | 9 | — | 9/9 | 9/9 | sans objet | 2026-12-03 | oui |
+| console-f09-kyc | a | 11 | — | 11/11 | 11/11 | 11/11 | 2026-12-03 | oui |
+| console-f09-passages | a | 7 | — | 7/7 | 7/7 | 7/7 | 2026-12-03 | oui |
+| console-f10-rapports | a | 9 | — | 9/9 | 9/9 | 9/9 | 2026-12-03 | oui |
 
-**Total** : 38/38 pages complètes · 239 écrans recensés · 239 références téléphone · 236 bureau 1440 · 201 bureau 1280.
+**Total** : 41/41 pages complètes · 266 écrans recensés · 266 références téléphone · 263 bureau 1440 · 228 bureau 1280.

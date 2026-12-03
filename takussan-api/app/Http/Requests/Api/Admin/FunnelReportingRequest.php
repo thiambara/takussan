@@ -29,7 +29,7 @@ class FunnelReportingRequest extends BaseFormRequest
     public function rules(): array
     {
         return [
-            'period' => ['nullable', Rule::in(['30d', '90d', '3m'])],
+            'period' => ['nullable', Rule::in(['7d', '30d', '90d', '3m'])], // TCK-3047 — « 7 derniers jours »
         ];
     }
 }

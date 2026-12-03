@@ -58,6 +58,7 @@ import type {
   RevenueResponse,
   CohortsResponse,
   FunnelResponse,
+  MonthReportResponse,
   GrowthMetric,
   ReportGranularity,
   ReportPeriod,
@@ -915,6 +916,13 @@ export async function fetchAdminReportRevenue(params: {
     qs.set('ends_at', params.ends_at);
   }
   return appelBff<RevenueResponse>(cheminApi`/api/super-admin/reports/revenue?${qs.toString()}`);
+}
+
+/** TCK-3047 — le rapport du mois ; sans `month`, le mois courant (heure de Dakar). */
+export async function fetchAdminReportMonth(month?: string): Promise<MonthReportResponse> {
+  const qs = new URLSearchParams();
+  if (month) qs.set('month', month);
+  return appelBff<MonthReportResponse>(cheminApi`/api/super-admin/reports/month?${qs.toString()}`);
 }
 
 export async function fetchAdminReportCohorts(params: { depth?: number } = {}): Promise<CohortsResponse> {

@@ -14922,8 +14922,10 @@
         "subtitle": "SaaS catalogue, commissions and agency quotas."
       },
       "reports": {
-        "title": "Platform reporting",
-        "subtitle": "Growth, MRR/ARR, agency retention cohorts and conversion funnel. Super-admin read-only."
+        "title": "Reports",
+        "subtitle": "How the platform is doing, this month and over a year · updated at {heure}",
+        "subtitleLoading": "How the platform is doing, this month and over a year · updating…",
+        "metaTitle": "Reports · Takussan console"
       },
       "systemHealth": {
         "title": "Health",
@@ -19995,8 +19997,8 @@
     "tabs": {
       "growth": "Growth",
       "revenue": "Revenue",
-      "cohorts": "Cohorts",
-      "funnel": "Funnel"
+      "cohorts": "Agency retention",
+      "funnel": "Rental journey"
     },
     "filters": {
       "periodAria": "Period",
@@ -20007,12 +20009,13 @@
       "rangeClear": "Clear range"
     },
     "periods": {
-      "30d": "30 days",
-      "90d": "90 days",
-      "3m": "3 months",
-      "6m": "6 months",
-      "12m": "12 months",
-      "custom": "Custom range"
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "3m": "Last 3 months",
+      "6m": "Last 6 months",
+      "12m": "Last 12 months",
+      "custom": "Custom range",
+      "7d": "Last 7 days"
     },
     "metrics": {
       "agencies": "Agencies",
@@ -20024,45 +20027,59 @@
       "chartAria": "Monthly trend — {metric}, {count, plural, one {# point} other {# points}}."
     },
     "funnel": {
-      "conversion": "Overall conversion:",
       "stages": {
-        "listings_published": "Listings published",
-        "bookings_requested": "Bookings requested",
-        "bookings_confirmed": "Bookings confirmed",
-        "leases_signed": "Leases signed"
+        "listings_published": "Published listings",
+        "bookings_requested": "With a request",
+        "bookings_confirmed": "With a confirmed booking",
+        "leases_signed": "With a signed lease"
       },
-      "empty": "No conversion over this period",
-      "emptyHint": "Pick a wider period."
+      "empty": "No listing published in the {periode}.",
+      "emptyHint": "The journey starts from the listings published in the period: without a listing, there is nothing to follow. Widen the period.",
+      "sentence": "{taux} of published listings lead to a lease",
+      "detail": "{baux, plural, one {# lease} other {# leases}} for {annonces, plural, one {# listing} other {# listings}}",
+      "start": "starting point",
+      "fromPrevious": "{taux} of the previous step",
+      "nested": "Each step only counts what comes from the step before."
     },
     "revenue": {
-      "mrrCurrent": "Current MRR",
-      "arrCurrent": "Current ARR",
-      "activeSubscriptions": "Active subscriptions",
       "table": {
-        "period": "Period",
-        "mrr": "MRR",
-        "arr": "ARR"
+        "month": "Month",
+        "commissions": "Commissions",
+        "subscriptions": "Subscriptions",
+        "credits": "Credits sold",
+        "revenue": "Revenue",
+        "variation": "On the previous month"
       },
-      "chartAria": "Monthly MRR trend, {count, plural, one {# point} other {# points}}.",
-      "chartCaption": "MRR per month, in XOF."
+      "chartAria": "Platform revenue per month, {count, plural, one {# month} other {# months}}.",
+      "title": "{count, plural, one {Platform revenue, over # month} other {Platform revenue, over # months}}",
+      "intro": "Commissions on flows and subscriptions; <terme>monthly recurring revenue</terme> at the end of the period: {montant}.",
+      "mrrTip": "MRR: the monthly recurring revenue of subscriptions.",
+      "pointAria": "{mois}: {revenu} (commissions {commissions}, subscriptions {abonnements})",
+      "legend": {
+        "commissions": "Commissions on flows",
+        "subscriptions": "Subscriptions",
+        "creditsNone": "Credits sold (not on sale yet)"
+      },
+      "creditsNone": "not on sale yet",
+      "total": "Total: {montant} over the period"
     },
     "cohorts": {
-      "caption": "Agency cohorts by sign-up month · 12-month depth.",
-      "cohort": "Cohort",
-      "size": "Size",
-      "empty": "No cohort at this depth",
-      "emptyHint": "No agency signed up over the months covered.",
+      "caption": "Share of each signup month's agencies still active in the following months, over 12 months.",
+      "cohort": "Signup month",
+      "size": "Agencies",
+      "empty": "No agency signed up in the last 12 months.",
+      "emptyHint": "Retention reads by signup month: which share of a month's agencies stays active in the following months. The first cohort will appear with the next signup.",
       "cellAria": "M{month}: {rate}% still active",
       "cellEmpty": "M{month}: not measured yet"
     },
     "export": {
-      "csv": "Export CSV",
       "downloadedTitle": "Export downloaded",
-      "downloadedBody": "The CSV file is ready.",
+      "downloadedBody": "The file is ready.",
       "requestedTitle": "Export requested",
-      "requestedBody": "Large exports are notified by email.",
+      "requestedBody": "Large exports are sent by email.",
       "errorTitle": "Export failed",
-      "errorBody": "Try again in a few moments."
+      "errorBody": "Try again in a few moments.",
+      "label": "Export"
     },
     "chart": {
       "empty": "No data for this period",
@@ -20074,9 +20091,35 @@
       "unequalDurations": "Unequal durations: {count, plural, one {# interval does} other {# intervals do}} not span the same number of days as their counterpart in the compared period. The gap you read therefore includes a share of duration, not only of activity."
     },
     "error": {
-      "title": "The report could not be computed",
-      "fallback": "Try again, or narrow the requested range."
-    }
+      "title": "The report could not be computed.",
+      "fallback": "Try again, or narrow the requested range.",
+      "reset": "Back to the last 12 months"
+    },
+    "tabsAria": "Reports",
+    "month": {
+      "label": "Report month",
+      "compare": "Compare with {mois}"
+    },
+    "bandeau": {
+      "aria": "This month's report",
+      "revenue": "Platform revenue",
+      "commissions": "Commissions on flows",
+      "subscriptions": "Subscriptions",
+      "credits": "Credits sold",
+      "creditsNotForSale": "not on sale yet",
+      "collected": "Collected for agencies",
+      "collectedDetail": "Rents and stays, through Takussan",
+      "collectedShort": "Collected",
+      "agencies": "Agencies",
+      "agenciesDetail": "{verified} verified · {trialing} on trial",
+      "properties": "Published properties",
+      "users": "{count, plural, one {# user} other {# users}}",
+      "usersShort": "Users",
+      "unmeasured": "not measured",
+      "previous": "{mois}: {valeur}",
+      "variationAria": "{variation} on the previous month"
+    },
+    "window": "Period"
   },
   "kyc": {
     "loadError": "The KYC file could not be loaded.",

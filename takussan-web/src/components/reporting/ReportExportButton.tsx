@@ -9,11 +9,13 @@ import { useToast } from '@/components/ui/toast';
 import { exportAdminReport } from '@/lib/queries/super-admin';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 
+import type { RapportExportable } from './ExportDuRapport';
+
 export function ReportExportButton({
   report,
   params,
 }: {
-  report: 'growth' | 'revenue' | 'cohorts' | 'funnel';
+  report: RapportExportable;
   params: Record<string, string | number>;
 }) {
   const t = useTranslations('reporting.export');
@@ -46,7 +48,7 @@ export function ReportExportButton({
   return (
     <Button type="button" variant="outline" disabled={isPending} onClick={handleExport}>
       {isPending ? <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <Download className="mr-2 size-4" aria-hidden="true" />}
-      {t('csv')}
+      {t('label')}
     </Button>
   );
 }

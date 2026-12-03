@@ -192,6 +192,21 @@
   {
    "page": "console-coque",
    "approche": "c"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f09-passages",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f10-rapports",
+   "approche": "a",
+   "bureau1280": true
   }
  ]
 }

@@ -14335,8 +14335,10 @@
         "subtitle": "Katalogu SaaS, komisiyoŋ ak kotaa ajaans yi."
       },
       "reports": {
-        "title": "Rapoor yu platform bi",
-        "subtitle": "Yokkute, MRR/ARR, kohortu téye ajaans ak funnel konwersioŋ. Super-admin day jàng rekk."
+        "title": "Rapports",
+        "subtitle": "Comment va la plateforme, ce mois et depuis un an · à jour à {heure}",
+        "subtitleLoading": "Comment va la plateforme, ce mois et depuis un an · mise à jour…",
+        "metaTitle": "Rapports · Console Takussan"
       },
       "systemHealth": {
         "title": "Santé",
@@ -19993,10 +19995,10 @@
   },
   "reporting": {
     "tabs": {
-      "growth": "Yokkute",
-      "revenue": "Njariñ",
-      "cohorts": "Kohort yi",
-      "funnel": "Funnel"
+      "growth": "Croissance",
+      "revenue": "Revenu",
+      "cohorts": "Fidélité des agences",
+      "funnel": "Parcours de location"
     },
     "filters": {
       "periodAria": "Jamono",
@@ -20007,12 +20009,13 @@
       "rangeClear": "Far plaas bi"
     },
     "periods": {
-      "30d": "30 fan",
-      "90d": "90 fan",
-      "3m": "3 weer",
-      "6m": "6 weer",
-      "12m": "12 weer",
-      "custom": "Plaas bu yaatu"
+      "30d": "30 derniers jours",
+      "90d": "90 derniers jours",
+      "3m": "3 derniers mois",
+      "6m": "6 derniers mois",
+      "12m": "12 derniers mois",
+      "custom": "Plage libre",
+      "7d": "7 derniers jours"
     },
     "metrics": {
       "agencies": "Ajaans yi",
@@ -20020,49 +20023,63 @@
       "listings": "Yégle yi"
     },
     "growth": {
-      "total": "Lëmboo lépp:",
+      "total": "Total :",
       "chartAria": "Yokkute weer ci weer — {metric}, {count} tomb."
     },
     "funnel": {
-      "conversion": "Konwersioŋ bu mag:",
       "stages": {
-        "listings_published": "Yégle yu ñu génne",
-        "bookings_requested": "Réservasioŋ yu ñu ñaan",
-        "bookings_confirmed": "Réservasioŋ yu ñu dëggal",
-        "leases_signed": "Kontaraa yu ñu xaatim"
+        "listings_published": "Annonces publiées",
+        "bookings_requested": "Avec une demande",
+        "bookings_confirmed": "Avec une réservation confirmée",
+        "leases_signed": "Avec un bail signé"
       },
-      "empty": "Amul benn konwersioŋ ci jamono jii",
-      "emptyHint": "Tannal jamono ju yaatu."
+      "empty": "Aucune annonce publiée sur les {periode}.",
+      "emptyHint": "Le parcours part des annonces publiées sur la période : sans annonce, il n’a rien à suivre. Élargissez la période.",
+      "sentence": "{taux} des annonces publiées mènent à un bail",
+      "detail": "{baux, plural, one {# bail} other {# baux}} pour {annonces, plural, one {# annonce} other {# annonces}}",
+      "start": "point de départ",
+      "fromPrevious": "{taux} de l’étape d’avant",
+      "nested": "Chaque étape ne compte que ce qui vient de l’étape d’avant."
     },
     "revenue": {
-      "mrrCurrent": "MRR bu léegi",
-      "arrCurrent": "ARR bu léegi",
-      "activeSubscriptions": "Abone yuy dox",
       "table": {
-        "period": "Jamono",
-        "mrr": "MRR",
-        "arr": "ARR"
+        "month": "Mois",
+        "commissions": "Commissions",
+        "subscriptions": "Abonnements",
+        "credits": "Crédits vendus",
+        "revenue": "Revenu",
+        "variation": "Sur le mois précédent"
       },
-      "chartAria": "Yokkute MRR weer ci weer, {count} tomb.",
-      "chartCaption": "MRR ci weer wu nekk, ci XOF."
+      "chartAria": "Revenu de la plateforme par mois, {count, plural, one {# mois} other {# mois}}.",
+      "title": "{count, plural, one {Revenu de la plateforme, sur # mois} other {Revenu de la plateforme, sur # mois}}",
+      "intro": "Commissions sur les flux et abonnements ; <terme>revenu mensuel récurrent</terme> en fin de période : {montant}.",
+      "mrrTip": "MRR : le revenu mensuel récurrent des abonnements.",
+      "pointAria": "{mois} : {revenu} (commissions {commissions}, abonnements {abonnements})",
+      "legend": {
+        "commissions": "Commissions sur les flux",
+        "subscriptions": "Abonnements",
+        "creditsNone": "Crédits vendus (pas encore en vente)"
+      },
+      "creditsNone": "pas encore en vente",
+      "total": "Total : {montant} sur la période"
     },
     "cohorts": {
-      "caption": "Kohortu ajaans yi ci weeru bind · xóot 12 weer.",
-      "cohort": "Kohort",
-      "size": "Tolluwaay",
-      "empty": "Amul benn kohort ci xóot bii",
-      "emptyHint": "Amul benn ajaans bu bind boppam ci weer yi ñu tegtal.",
+      "caption": "Part des agences de chaque mois d’inscription encore actives les mois suivants, sur 12 mois.",
+      "cohort": "Mois d’inscription",
+      "size": "Agences",
+      "empty": "Aucune agence inscrite sur les 12 derniers mois.",
+      "emptyHint": "La fidélité se lit par mois d’inscription : quelle part des agences d’un mois reste active les mois suivants. La première cohorte apparaîtra avec la prochaine inscription.",
       "cellAria": "M{month} : {rate} % ñu ngi dox ba tey",
       "cellEmpty": "M{month} : natt-ees ko ba tey"
     },
     "export": {
-      "csv": "Génne CSV",
       "downloadedTitle": "Génne bi wàcc na",
-      "downloadedBody": "Fiise CSV bi pare na.",
+      "downloadedBody": "Le fichier est prêt.",
       "requestedTitle": "Génne bi ñu ko ñaan",
-      "requestedBody": "Génne yu réy, ci email lañu leen di yégle.",
+      "requestedBody": "Les exports volumineux sont envoyés par e-mail.",
       "errorTitle": "Mënunu génne",
-      "errorBody": "Jéematal ci ab saa."
+      "errorBody": "Jéematal ci ab saa.",
+      "label": "Exporter"
     },
     "chart": {
       "empty": "Amul benn xibaar ci jamono jii",
@@ -20074,9 +20091,35 @@
       "unequalDurations": "Diir yu tolloowul: {count, plural, one {# diggante} other {# diggante}} yemul ak bu ko toll ci jamono ji ñu ko méngale. Wute gi nga gis am na ci lu jëm ci diir bi, du activité bi rekk."
     },
     "error": {
-      "title": "Rapport bi mënuñu koo jël",
-      "fallback": "Jéemaatal, walla wàññi diir bi nga laaj."
-    }
+      "title": "Le rapport n’a pas pu être calculé.",
+      "fallback": "Jéemaatal, walla wàññi diir bi nga laaj.",
+      "reset": "Revenir aux 12 derniers mois"
+    },
+    "tabsAria": "Rapports",
+    "month": {
+      "label": "Mois du rapport",
+      "compare": "Comparer à {mois}"
+    },
+    "bandeau": {
+      "aria": "Le rapport du mois",
+      "revenue": "Revenu de la plateforme",
+      "commissions": "Commissions sur les flux",
+      "subscriptions": "Abonnements",
+      "credits": "Crédits vendus",
+      "creditsNotForSale": "pas encore en vente",
+      "collected": "Encaissé pour les agences",
+      "collectedDetail": "Loyers et séjours, via Takussan",
+      "collectedShort": "Encaissé",
+      "agencies": "Agences",
+      "agenciesDetail": "{verified, plural, one {# vérifiée} other {# vérifiées}} · {trialing} en essai",
+      "properties": "Biens publiés",
+      "users": "{count, plural, one {# utilisateur} other {# utilisateurs}}",
+      "usersShort": "Utilisateurs",
+      "unmeasured": "non mesuré",
+      "previous": "{mois} : {valeur}",
+      "variationAria": "{variation} sur le mois précédent"
+    },
+    "window": "Période"
   },
   "kyc": {
     "loadError": "Mënunu yeb dosyeb KYC bi.",

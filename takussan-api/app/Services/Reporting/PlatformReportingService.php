@@ -6,7 +6,6 @@ use App\Models\Agency;
 use App\Models\AgencySubscription;
 use App\Models\Booking;
 use App\Models\Enums\AgencySubscriptionStatus;
-use App\Models\Enums\BookingStatus;
 use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
@@ -76,9 +75,11 @@ class PlatformReportingService
      * `bumpCacheVersion()` reste ce qu'il était : l'invalidation ÉVÉNEMENTIELLE (création d'agence).
      *
      * Historique : 1 = forme d'origine (TCK-227) ; 2 = `days` / `partial` par ligne (TCK-388) ;
-     * 3 = MRR sans les essais, `mrr_trialing` par ligne et `latest_mrr_trialing` (TCK-595, ADR-0057).
+     * 3 = MRR sans les essais, `mrr_trialing` par ligne et `latest_mrr_trialing` (TCK-595, ADR-0057) ;
+     * 4 = revenu ventilé par ligne (`commissions`, `collected`, `subscriptions`, `credits_sold`, `revenue`) et
+     * parcours emboîté (`rate_from_previous`) — TCK-3047.
      */
-    private const ROW_SCHEMA_VERSION = 3;
+    private const ROW_SCHEMA_VERSION = 4;
 
     /**
      * Bumped every time an Agency is created (see AppServiceProvider). Lets
@@ -159,16 +160,29 @@ class PlatformReportingService
             $buckets = $this->bucketsFor($window, $granularity);
             $rows = [];
 
+            // TCK-3047 — le flux de l'intervalle par la MÊME fonction que l'accueil et l'instantané. Résolue ici, pas
+            // injectée : le snapshotter dépend déjà de ce service.
+            $metrics = app(PlatformMetricsSnapshotter::class);
+
             foreach ($buckets as $bucket) {
                 $atMoment = $bucket['end'];
                 $row = $this->subscriptionRevenueAt($atMoment);
+                $flows = $metrics->flowsBetween($bucket['start'], $atMoment);
                 $rows[] = array_merge([
                     'bucket' => $bucket['label'],
                     'starts_at' => $bucket['start']->toIso8601String(),
                     'ends_at' => $atMoment->toIso8601String(),
                     'days' => $bucket['days'],
                     'partial' => $bucket['partial'],
-                ], $row);
+                ], $row, [
+                    // TCK-3047 — le revenu de la plateforme, ventilé, en chaînes décimales (principe 3). Les crédits
+                    // n'ont pas de prix avant la phase 2 d'ADR-0061 : `null`, jamais « 0 ».
+                    'commissions' => MonthlyFigures::amount($flows['fees']),
+                    'collected' => MonthlyFigures::amount($flows['gmv']),
+                    'subscriptions' => MonthlyFigures::amount($row['mrr']),
+                    'credits_sold' => null,
+                    'revenue' => MonthlyFigures::amount($flows['fees'] + $row['mrr']),
+                ]);
             }
 
             $latest = end($rows) ?: ['mrr' => 0, 'arr' => 0, 'active_subscriptions' => 0];
@@ -249,38 +263,61 @@ class PlatformReportingService
     }
 
     /**
-     * Conversion funnel over the period: published listings → bookings
-     * requested → bookings confirmed → leases signed. All values are
-     * counts of distinct rows over the period window.
+     * Le parcours de location sur la période, EMBOÎTÉ (TCK-3047) : chaque étape ne compte que ce qui vient de l'étape
+     * d'avant, et chaque étape compte des ANNONCES. Base = annonces publiées sur la période ; « demandes reçues » = celles
+     * de ces annonces qui ont reçu une réservation créée sur la période ; « confirmées » = celles dont une de ces
+     * réservations porte `confirmed_at` (une réservation terminée l'a été aussi) ; « baux signés » = celles dont un bail
+     * signé sur la période est né d'une de ces réservations confirmées (`leases.booking_id`).
+     *
+     * Avant : quatre populations indépendantes (49 réservations demandées pour 23 annonces, mesuré le 2026-12-03).
      */
     public function funnel(string $period): array
     {
-        $key = sprintf('reporting:funnel:%s:v%d', $period, $this->cacheVersion());
+        $key = sprintf('reporting:funnel:%s:v%d:s%d', $period, $this->cacheVersion(), self::ROW_SCHEMA_VERSION);
 
         return Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($period): array {
             $end = Carbon::now()->endOfDay();
             $start = $this->periodStart($period, $end);
 
-            $listingsPublished = Property::query()
+            $published = Property::query()
                 ->whereBetween('published_at', [$start, $end])
-                ->count();
-            $bookingsRequested = Booking::query()
+                ->select('id');
+            $requested = Booking::query()
                 ->whereBetween('created_at', [$start, $end])
-                ->count();
-            $bookingsConfirmed = Booking::query()
-                ->whereBetween('created_at', [$start, $end])
-                ->where('status', BookingStatus::Confirmed)
-                ->count();
+                ->whereIn('property_id', $published)
+                ->select('id');
+            $confirmed = Booking::query()
+                ->whereIn('id', $requested)
+                ->whereNotNull('confirmed_at')
+                ->select('id');
+
+            // L'unité est l'ANNONCE à chaque étape (« 17 % des annonces publiées mènent à un bail ») : plusieurs demandes
+            // sur un même bien ne font pas dépasser l'étape d'avant (AC3).
+            $listingsPublished = Property::query()->whereBetween('published_at', [$start, $end])->count();
+            $bookingsRequested = Booking::query()->whereIn('id', $requested)->distinct()->count('property_id');
+            $bookingsConfirmed = Booking::query()->whereIn('id', $confirmed)->distinct()->count('property_id');
             $leasesSigned = Lease::query()
                 ->whereBetween('signed_at', [$start, $end])
-                ->count();
+                ->whereIn('booking_id', $confirmed)
+                ->distinct()
+                ->count('property_id');
 
-            $rows = [
-                ['stage' => 'listings_published', 'count' => $listingsPublished],
-                ['stage' => 'bookings_requested', 'count' => $bookingsRequested],
-                ['stage' => 'bookings_confirmed', 'count' => $bookingsConfirmed],
-                ['stage' => 'leases_signed', 'count' => $leasesSigned],
+            $counts = [
+                'listings_published' => $listingsPublished,
+                'bookings_requested' => $bookingsRequested,
+                'bookings_confirmed' => $bookingsConfirmed,
+                'leases_signed' => $leasesSigned,
             ];
+            $rows = [];
+            $before = null;
+            foreach ($counts as $stage => $count) {
+                $rows[] = [
+                    'stage' => $stage,
+                    'count' => $count,
+                    'rate_from_previous' => $before === null ? null : ($before > 0 ? round($count / $before, 4) : null),
+                ];
+                $before = $count;
+            }
 
             return $this->envelope($rows, [
                 'conversion_rate' => $listingsPublished > 0
@@ -518,6 +555,8 @@ class PlatformReportingService
             '3m' => $end->copy()->subMonthsNoOverflow(3)->startOfDay(),
             '6m' => $end->copy()->subMonthsNoOverflow(6)->startOfDay(),
             '12m' => $end->copy()->subMonthsNoOverflow(12)->startOfDay(),
+            // TCK-3047 — « 7 derniers jours » du parcours de location.
+            '7d' => $end->copy()->subDays(7)->startOfDay(),
             '30d' => $end->copy()->subDays(30)->startOfDay(),
             '90d' => $end->copy()->subDays(90)->startOfDay(),
             default => $end->copy()->subMonthsNoOverflow(12)->startOfDay(),
