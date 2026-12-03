@@ -889,6 +889,14 @@ export type Announcement = {
   updated_at: string | null;
 };
 
+// TCK-3055 — `POST admin/announcements/audience` (TCK-3054) : `exact` faux quand une part restrictive n'a pas pu se tirer.
+export type AnnouncementAudienceCount = {
+  count: number;
+  public_count: number;
+  exact: boolean;
+  computed_at: string;
+};
+
 export type AnnouncementsResponse = {
   data: Announcement[];
   meta?: {

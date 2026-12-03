@@ -480,7 +480,8 @@
             "super_admin": "Pages, queues, agencies, people, properties"
           }
         },
-        "reponsesALire": "{count, plural, one {# reply to read} other {# replies to read}}"
+        "reponsesALire": "{count, plural, one {# reply to read} other {# replies to read}}",
+        "annoncesEnDiffusion": "{count, plural, one {# live announcement} other {# live announcements}}"
       }
     },
     "notifications": {
@@ -14844,70 +14845,153 @@
       }
     },
     "announcements": {
-      "empty_title": "No announcement yet",
-      "empty_description": "Publish an announcement to inform the platform's users.",
-      "title": "Broadcast announcements",
-      "subtitle": "Active, scheduled or expired broadcasts.",
-      "countBadge": "{count, plural, one {# announcement} other {# announcements}}",
-      "colTitle": "Title",
-      "colSeverity": "Severity",
-      "colSegment": "Segment",
-      "colWindow": "Window",
-      "colActions": "Actions",
-      "compose": "Compose",
-      "start": "Start",
-      "end": "End",
-      "roles": "Roles",
-      "agencies": "Agencies",
-      "rollout": "Rollout %",
-      "publish": "Publish the announcement",
-      "deactivate": "Deactivate",
-      "inactive": "Inactive",
-      "titlePlaceholder": "Title",
-      "bodyPlaceholder": "Message",
-      "segmentRoles": "Roles: {list}",
-      "segmentAgencies": "Agencies: {list}",
-      "segmentAll": "All",
       "severities": {
         "info": "Info",
         "success": "Success",
-        "warning": "Alert",
+        "warning": "Warning",
         "critical": "Critical"
       },
-      "tableCaption": "Scheduled cross-tenant announcements",
-      "colState": "State",
-      "states": {
+      "tableCaption": "Platform announcements",
+      "states": {},
+      "roleLabels": {},
+      "nouvelle": "New announcement",
+      "noteBrouillon": "A new announcement starts as a draft; nothing is shown before “Schedule” or “Publish now…”.",
+      "colonnes": {
+        "titre": "Title",
+        "etat": "Status",
+        "public": "Audience",
+        "periode": "Period",
+        "fermeePar": "Dismissed by",
+        "actions": "Actions"
+      },
+      "etats": {
         "draft": "Draft",
         "scheduled": "Scheduled",
-        "live": "Broadcasting",
-        "expired": "Expired"
+        "live": "Live",
+        "ended": "Ended",
+        "stopped": "Stopped"
       },
-      "severity": "Severity",
-      "diffusion": "Broadcast",
-      "editTitle": "Edit announcement",
-      "edit": "Edit",
-      "editRow": "Edit the {title} announcement",
-      "cancelEdit": "Cancel",
-      "save": "Save changes",
-      "editingLiveNotice": "This announcement is being broadcast: the fix applies immediately, without republishing it or reopening the ones users already dismissed.",
-      "editingDraftNotice": "This announcement is not being broadcast: it will be as soon as broadcasting is turned on.",
-      "titleFieldLabel": "{locale} title",
-      "bodyFieldLabel": "{locale} message",
-      "roleLabels": {
-        "super_admin": "Super-admin",
-        "agency_admin": "Agency admin",
-        "agent": "Agent",
-        "owner": "Owner",
-        "service_provider": "Service provider"
+      "publics": {
+        "tous": "Everyone",
+        "tenants": "Tenants",
+        "clients": "Clients",
+        "owner": "Owners",
+        "agent": "Agents",
+        "agency_admin": "Agency admins",
+        "service_provider": "Service providers",
+        "super_admin": "Super admins"
       },
-      "rolesHint": "No role ticked: the announcement is not restricted by role.",
-      "agenciesEmpty": "No agency targeted: the announcement is not restricted by agency.",
-      "agencySearch": "Search an agency",
-      "agenciesLoading": "Loading agencies…",
-      "agenciesNoMatch": "No agency matches.",
-      "agencyUnknown": "Agency #{id}",
-      "agencyRemove": "Remove {name} from targeting",
-      "rolloutPlaceholder": "e.g. 50"
+      "publicsPrecis": {
+        "tenants": "Tenants (active lease)",
+        "clients": "Clients (booking or visit)"
+      },
+      "agences": "{count, plural, one {# agency} other {# agencies}}",
+      "toutesLesAgences": "all agencies",
+      "part": "{part}%",
+      "periode": {
+        "du": "from {debut} to {fin}",
+        "depuis": "from {debut}",
+        "arretee": "stopped on {date}"
+      },
+      "fermeePar": "{count, plural, one {# person} other {# people}}",
+      "actions": {
+        "modifier": "Edit",
+        "modifierLigne": "Edit “{title}”",
+        "dupliquer": "Duplicate",
+        "dupliquerLigne": "Duplicate “{title}”",
+        "arreter": "Stop",
+        "arreterLigne": "Stop “{title}”",
+        "relancer": "Resume",
+        "relancerLigne": "Resume “{title}”"
+      },
+      "vide": {
+        "titre": "No announcements.",
+        "detail": "The banners you publish appear here. A new announcement starts as a draft."
+      },
+      "panne": {
+        "titre": "Announcements are temporarily unavailable.",
+        "detail": "A banner may be live: this is not an empty list.",
+        "reessayer": "Try again"
+      },
+      "composeur": {
+        "nouvelle": "New announcement",
+        "modifier": "Edit announcement",
+        "blocs": {
+          "message": "Message",
+          "severite": "Severity",
+          "public": "Audience",
+          "quand": "When",
+          "apercu": "Preview · as it will appear"
+        },
+        "titreFr": "Title · French",
+        "titreFrAide": "What people need to know, in one line",
+        "texteFr": "Text · French",
+        "texteFrAide": "One or two sentences, 200 characters at most",
+        "compteur": "{count} / {max}",
+        "anglais": "Title and text · English",
+        "titreEn": "Title · English",
+        "texteEn": "Text · English",
+        "wolof": "Wolof · optional",
+        "wolofAide": "Empty during the pause: French is shown.",
+        "titreWo": "Title · Wolof",
+        "texteWo": "Text · Wolof",
+        "wolofOuvrir": "Write the Wolof",
+        "requis": "Required.",
+        "agences": "Agencies",
+        "agencesToutes": "All agencies",
+        "agenceInconnue": "Agency #{id}",
+        "agenceRetirer": "Remove {name} from the audience",
+        "agencesAucune": "No agency matches.",
+        "agencesChargement": "Loading agencies…",
+        "part": "Progressive share",
+        "partAide": "{part}% of accounts, always the same ones.",
+        "partTout": "The whole chosen audience.",
+        "tenantsAide": "Tenants: people with an active lease. Not a role, a criterion.",
+        "clientsAide": "Clients: people who booked or requested a visit. Not a role, a criterion.",
+        "personnes": "{count, plural, one {# person} other {# people}}",
+        "personnesEstime": "{count, plural, one {≈ # person} other {≈ # people}}",
+        "verront": "{count, plural, one {will see the banner} other {will see the banner}}",
+        "audienceCalcul": "Counting the audience…",
+        "audienceIndisponible": "Audience count temporarily unavailable.",
+        "debut": "Start",
+        "debutMaintenant": "On publication",
+        "fin": "End",
+        "finAide": "Suggested at 7 days; change it or clear it.",
+        "sansFin": "No end",
+        "finEffacer": "Clear the end",
+        "apercuVide": "The preview appears as soon as the title is written.",
+        "apercuBureau": "Desktop · top of the app",
+        "apercuTelephone": "Phone",
+        "enregistrerBrouillon": "Save draft",
+        "programmer": "Schedule",
+        "publier": "Publish now…",
+        "enregistrerCorrection": "Save the correction",
+        "enregistrer": "Save changes",
+        "arreterDiffusion": "Stop broadcasting",
+        "noticeDiffusion": "Live since {date}: the correction applies immediately to everyone who sees it, without reopening banners already dismissed.",
+        "noticeBrouillon": "This announcement is not live: nothing is shown before “Schedule” or “Publish now…”."
+      },
+      "confirmation": {
+        "titrePublier": "Publish for {audience}, until {fin}?",
+        "titrePublierSansFin": "Publish for {audience}, with no end date?",
+        "titreProgrammer": "Schedule for {audience}, from {debut}?",
+        "cePublic": "this audience",
+        "public": "Audience",
+        "quand": "When",
+        "langues": "Languages",
+        "audience": "Reach",
+        "publicTous": "All accounts",
+        "quandMaintenant": "Starting now, until {fin}",
+        "quandMaintenantSansFin": "Starting now, with no end date",
+        "quandProgramme": "From {debut}, until {fin}",
+        "quandProgrammeSansFin": "From {debut}, with no end date",
+        "languesAvecWolof": "French, English, Wolof",
+        "languesSansWolof": "French, English · Wolof: French is shown",
+        "note": "The banner appears on the next page opened. You can stop it at any time.",
+        "revenir": "Back to draft",
+        "publier": "Publish now",
+        "programmer": "Schedule"
+      }
     },
     "scheduler": {
       "empty_title": "No scheduled task is declared.",
@@ -15255,8 +15339,9 @@
         "metaTitle": "User · Takussan Console"
       },
       "announcements": {
-        "title": "In-app announcements",
-        "subtitle": "Cross-cutting messages targeted by role, agency or progressive rollout."
+        "title": "Announcements",
+        "subtitle": "The banners the platform shows in the app.",
+        "metaTitle": "Announcements · Takussan Console"
       },
       "audit": {
         "metaTitle": "Audit log · Takussan console",

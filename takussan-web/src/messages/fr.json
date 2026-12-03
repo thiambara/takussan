@@ -480,7 +480,8 @@
             "super_admin": "Pages, files, agences, personnes, biens"
           }
         },
-        "reponsesALire": "{count, plural, one {# réponse à lire} other {# réponses à lire}}"
+        "reponsesALire": "{count, plural, one {# réponse à lire} other {# réponses à lire}}",
+        "annoncesEnDiffusion": "{count, plural, one {# annonce en diffusion} other {# annonces en diffusion}}"
       }
     },
     "notifications": {
@@ -14844,70 +14845,153 @@
       }
     },
     "announcements": {
-      "empty_title": "Aucune annonce pour le moment",
-      "empty_description": "Publiez une annonce pour informer les utilisateurs de la plateforme.",
-      "title": "Annonces diffusées",
-      "subtitle": "Broadcasts actifs, programmés ou expirés.",
-      "countBadge": "{count, plural, one {# annonce} other {# annonces}}",
-      "colTitle": "Titre",
-      "colSeverity": "Sévérité",
-      "colSegment": "Segment",
-      "colWindow": "Fenêtre",
-      "colActions": "Actions",
-      "compose": "Composer",
-      "start": "Début",
-      "end": "Fin",
-      "roles": "Rôles",
-      "agencies": "Agences",
-      "rollout": "Rollout %",
-      "publish": "Publier l'annonce",
-      "deactivate": "Désactiver",
-      "inactive": "Inactive",
-      "titlePlaceholder": "Titre",
-      "bodyPlaceholder": "Message",
-      "segmentRoles": "Rôles: {list}",
-      "segmentAgencies": "Agences: {list}",
-      "segmentAll": "Tous",
       "severities": {
         "info": "Info",
         "success": "Succès",
         "warning": "Alerte",
         "critical": "Critique"
       },
-      "tableCaption": "Annonces cross-tenant programmées",
-      "colState": "État",
-      "states": {
+      "tableCaption": "Les annonces de la plateforme",
+      "states": {},
+      "roleLabels": {},
+      "nouvelle": "Nouvelle annonce",
+      "noteBrouillon": "Une nouvelle annonce part en brouillon ; rien n’est affiché avant « Programmer » ou « Publier maintenant… ».",
+      "colonnes": {
+        "titre": "Titre",
+        "etat": "État",
+        "public": "Public",
+        "periode": "Période",
+        "fermeePar": "Fermée par",
+        "actions": "Actions"
+      },
+      "etats": {
         "draft": "Brouillon",
         "scheduled": "Programmée",
         "live": "En diffusion",
-        "expired": "Expirée"
+        "ended": "Terminée",
+        "stopped": "Arrêtée"
       },
-      "severity": "Sévérité",
-      "diffusion": "Diffusion",
-      "editTitle": "Modifier l'annonce",
-      "edit": "Éditer",
-      "editRow": "Éditer l'annonce {title}",
-      "cancelEdit": "Annuler",
-      "save": "Enregistrer les modifications",
-      "editingLiveNotice": "Cette annonce est en cours de diffusion : la correction s'applique immédiatement, sans republier l'annonce ni rouvrir celles que les utilisateurs ont déjà fermées.",
-      "editingDraftNotice": "Cette annonce n'est pas diffusée : elle le sera dès que la diffusion sera activée.",
-      "titleFieldLabel": "Titre {locale}",
-      "bodyFieldLabel": "Message {locale}",
-      "roleLabels": {
-        "super_admin": "Super-admin",
-        "agency_admin": "Admin agence",
-        "agent": "Agent",
-        "owner": "Propriétaire",
-        "service_provider": "Prestataire"
+      "publics": {
+        "tous": "Tous",
+        "tenants": "Locataires",
+        "clients": "Clients",
+        "owner": "Propriétaires",
+        "agent": "Agents",
+        "agency_admin": "Admins d’agence",
+        "service_provider": "Prestataires",
+        "super_admin": "Super-admins"
       },
-      "rolesHint": "Aucun rôle coché : l'annonce n'est pas restreinte par rôle.",
-      "agenciesEmpty": "Aucune agence ciblée : l'annonce n'est pas restreinte par agence.",
-      "agencySearch": "Rechercher une agence",
-      "agenciesLoading": "Chargement des agences…",
-      "agenciesNoMatch": "Aucune agence ne correspond.",
-      "agencyUnknown": "Agence #{id}",
-      "agencyRemove": "Retirer {name} du ciblage",
-      "rolloutPlaceholder": "Ex. : 50"
+      "publicsPrecis": {
+        "tenants": "Locataires (bail actif)",
+        "clients": "Clients (réservation ou visite)"
+      },
+      "agences": "{count, plural, one {# agence} other {# agences}}",
+      "toutesLesAgences": "toutes les agences",
+      "part": "{part} %",
+      "periode": {
+        "du": "du {debut} au {fin}",
+        "depuis": "à partir du {debut}",
+        "arretee": "arrêtée le {date}"
+      },
+      "fermeePar": "{count, plural, one {# personne} other {# personnes}}",
+      "actions": {
+        "modifier": "Modifier",
+        "modifierLigne": "Modifier « {title} »",
+        "dupliquer": "Dupliquer",
+        "dupliquerLigne": "Dupliquer « {title} »",
+        "arreter": "Arrêter",
+        "arreterLigne": "Arrêter « {title} »",
+        "relancer": "Relancer",
+        "relancerLigne": "Relancer « {title} »"
+      },
+      "vide": {
+        "titre": "Aucune annonce.",
+        "detail": "Les bandeaux que vous publiez apparaissent ici. Une nouvelle annonce part en brouillon."
+      },
+      "panne": {
+        "titre": "Lecture des annonces momentanément indisponible.",
+        "detail": "Un bandeau est peut-être en diffusion : ce n’est pas une liste vide.",
+        "reessayer": "Réessayer"
+      },
+      "composeur": {
+        "nouvelle": "Nouvelle annonce",
+        "modifier": "Modifier l’annonce",
+        "blocs": {
+          "message": "Message",
+          "severite": "Sévérité",
+          "public": "Public",
+          "quand": "Quand",
+          "apercu": "Aperçu · tel qu’il s’affichera"
+        },
+        "titreFr": "Titre · français",
+        "titreFrAide": "Ce que les gens doivent savoir, en une ligne",
+        "texteFr": "Texte · français",
+        "texteFrAide": "Une ou deux phrases, au plus 200 caractères",
+        "compteur": "{count} / {max}",
+        "anglais": "Titre et texte · anglais",
+        "titreEn": "Titre · anglais",
+        "texteEn": "Texte · anglais",
+        "wolof": "Wolof · facultatif",
+        "wolofAide": "Vide pendant la pause : le français s’affiche.",
+        "titreWo": "Titre · wolof",
+        "texteWo": "Texte · wolof",
+        "wolofOuvrir": "Écrire le wolof",
+        "requis": "À remplir.",
+        "agences": "Agences",
+        "agencesToutes": "Toutes les agences",
+        "agenceInconnue": "Agence #{id}",
+        "agenceRetirer": "Retirer {name} du public",
+        "agencesAucune": "Aucune agence ne correspond.",
+        "agencesChargement": "Chargement des agences…",
+        "part": "Part progressive",
+        "partAide": "{part} % des comptes, toujours les mêmes.",
+        "partTout": "Tout le public choisi.",
+        "tenantsAide": "Locataires : les personnes qui ont un bail actif. Ce n’est pas un rôle, c’est un critère.",
+        "clientsAide": "Clients : les personnes qui ont réservé ou demandé une visite. Ce n’est pas un rôle, c’est un critère.",
+        "personnes": "{count, plural, one {# personne} other {# personnes}}",
+        "personnesEstime": "{count, plural, one {≈ # personne} other {≈ # personnes}}",
+        "verront": "{count, plural, one {verra le bandeau} other {verront le bandeau}}",
+        "audienceCalcul": "Compte du public…",
+        "audienceIndisponible": "Compte du public momentanément indisponible.",
+        "debut": "Début",
+        "debutMaintenant": "Dès la publication",
+        "fin": "Fin",
+        "finAide": "Proposée à 7 jours ; modifiable, ou à effacer.",
+        "sansFin": "Sans fin",
+        "finEffacer": "Effacer la fin",
+        "apercuVide": "L’aperçu apparaît dès que le titre est écrit.",
+        "apercuBureau": "Bureau · en haut de l’application",
+        "apercuTelephone": "Téléphone",
+        "enregistrerBrouillon": "Enregistrer le brouillon",
+        "programmer": "Programmer",
+        "publier": "Publier maintenant…",
+        "enregistrerCorrection": "Enregistrer la correction",
+        "enregistrer": "Enregistrer les modifications",
+        "arreterDiffusion": "Arrêter la diffusion",
+        "noticeDiffusion": "En diffusion depuis le {date} : la correction s’applique immédiatement à tous ceux qui la voient, sans rouvrir les bandeaux déjà fermés.",
+        "noticeBrouillon": "Cette annonce n’est pas diffusée : rien n’est affiché avant « Programmer » ou « Publier maintenant… »."
+      },
+      "confirmation": {
+        "titrePublier": "Publier pour {audience}, jusqu’au {fin} ?",
+        "titrePublierSansFin": "Publier pour {audience}, sans date de fin ?",
+        "titreProgrammer": "Programmer pour {audience}, à partir du {debut} ?",
+        "cePublic": "ce public",
+        "public": "Public",
+        "quand": "Quand",
+        "langues": "Langues",
+        "audience": "Audience",
+        "publicTous": "Tous les comptes",
+        "quandMaintenant": "Dès maintenant, jusqu’au {fin}",
+        "quandMaintenantSansFin": "Dès maintenant, sans date de fin",
+        "quandProgramme": "À partir du {debut}, jusqu’au {fin}",
+        "quandProgrammeSansFin": "À partir du {debut}, sans date de fin",
+        "languesAvecWolof": "Français, anglais, wolof",
+        "languesSansWolof": "Français, anglais · wolof : le français s’affiche",
+        "note": "Le bandeau s’affiche à la prochaine page ouverte. Vous pourrez l’arrêter à tout moment.",
+        "revenir": "Revenir au brouillon",
+        "publier": "Publier maintenant",
+        "programmer": "Programmer"
+      }
     },
     "scheduler": {
       "empty_title": "Aucune tâche planifiée n’est déclarée.",
@@ -15255,8 +15339,9 @@
         "metaTitle": "Utilisateur · Console Takussan"
       },
       "announcements": {
-        "title": "Annonces in-app",
-        "subtitle": "Messages transverses ciblés par rôle, agence ou rollout progressif."
+        "title": "Annonces",
+        "subtitle": "Les bandeaux que la plateforme affiche dans l’application.",
+        "metaTitle": "Annonces · Console Takussan"
       },
       "audit": {
         "metaTitle": "Journal d’audit · Console Takussan",

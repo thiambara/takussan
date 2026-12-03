@@ -14,6 +14,7 @@ import {
   fetchSanteDeLaCoque,
 } from '@/lib/queries/super-admin-coque';
 import { compteDeFile, optionsAccueilConsole, type AccueilConsole } from '@/lib/queries/accueil-console-cles'; // TCK-3089
+import { fetchAnnoncesEnDiffusion } from '@/lib/queries/super-admin'; // TCK-3055
 import {
   QUEUE_REFETCH_INTERVAL_MS,
   QUEUE_STALE_TIME_MS,
@@ -121,6 +122,23 @@ export function useReponsesALireDuRadar(): number {
     queryKey: CLE_TABLEAU_DU_RADAR as readonly unknown[],
     queryFn: fetchTableauDuRadarDeLaCoque as () => Promise<unknown>,
     select: (r: unknown) => (r as Awaited<ReturnType<typeof fetchTableauDuRadarDeLaCoque>>).data.replies_to_read ?? 0,
+    enabled: permis,
+    refetchInterval: QUEUE_REFETCH_INTERVAL_MS,
+    staleTime: QUEUE_STALE_TIME_MS,
+  });
+  return permis ? (data ?? 0) : 0;
+}
+
+// TCK-3055 — le point « en diffusion » d'« Annonces » : combien d'annonces sont `live`. Sous `['super-admin',
+// 'announcements']`, que « Arrêter », « Relancer » et toute publication invalident : arrêter la dernière retire le point.
+// `super_admin` seul (la page l'est) : aucune requête sans le geste.
+export const CLE_ANNONCES_EN_DIFFUSION = ['super-admin', 'announcements', 'en-diffusion'] as const;
+
+export function useAnnoncesEnDiffusion(): number {
+  const permis = useAutorisation()(GESTE_SUPER_ADMIN);
+  const { data } = useQuery({
+    queryKey: CLE_ANNONCES_EN_DIFFUSION,
+    queryFn: fetchAnnoncesEnDiffusion,
     enabled: permis,
     refetchInterval: QUEUE_REFETCH_INTERVAL_MS,
     staleTime: QUEUE_STALE_TIME_MS,

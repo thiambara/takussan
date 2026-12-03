@@ -58,33 +58,33 @@ Le super-admin publie un bandeau au bon public, au bon moment, **en le voyant** 
 
 ## Delta à produire
 
-- [ ] Page en `PageDeConsole` ; table refaite ; tiroir (blocs, aperçu du bandeau réutilisant le composant réel du bandeau, audience anti-rebondie) ; confirmation ; Dupliquer ; Arrêter / Relancer ; états ; `<Geste>` ; retrait d'`announcements` de la liste d'exceptions de TCK-3037.
-- [ ] Point « en diffusion » de l'entrée « Annonces » de la colonne (navigation proposée par l'audit : « Annonces ● » quand une annonce est `live`) : clé de compteur de l'inventaire, lue par le même cache que la liste, `super_admin` seul.
-- [ ] Dictionnaire : états, critères, part progressive, textes d'aide ; retrait des anglicismes.
-- [ ] Références gelées de `console-annonces` a=a et entrée dans `references/retenues.json`.
+- [x] Page en `PageDeConsole` ; table refaite ; tiroir (blocs, aperçu du bandeau réutilisant le composant réel du bandeau, audience anti-rebondie) ; confirmation ; Dupliquer ; Arrêter / Relancer ; états ; `<Geste>` ; retrait d'`announcements` de la liste d'exceptions de TCK-3037.
+- [x] Point « en diffusion » de l'entrée « Annonces » de la colonne (navigation proposée par l'audit : « Annonces ● » quand une annonce est `live`) : clé de compteur de l'inventaire, lue par le même cache que la liste, `super_admin` seul.
+- [x] Dictionnaire : états, critères, part progressive, textes d'aide ; retrait des anglicismes.
+- [x] Références gelées de `console-annonces` a=a et entrée dans `references/retenues.json`.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — « Nouvelle annonce » puis titres et textes FR et EN remplis, rien d'autre → le seul envoi possible sans confirmation est un **brouillon** (`is_active: false`) ; « Publier maintenant… » ouvre la confirmation. Ablation : remettre `isActive: true` dans `emptyForm()` → rouge.
-- [ ] AC2 — La fin est préremplie à début + 7 jours ; l'effacer est possible et la confirmation dit alors « sans date de fin ».
-- [ ] AC3 — Bloc WO vide → la requête n'envoie ni `title.wo` ni `body.wo` (ou `null`) et l'API répond 201.
-- [ ] AC4 — Cocher « Locataires » → requête d'audience avec `segment.audiences: ["tenants"]` ; la confirmation affiche le compte rendu (« 3 412 personnes ») et la phrase du public. Le compte n'est **jamais** calculé au front (aucune requête d'audience → aucun chiffre).
-- [ ] AC5 — L'aperçu rend le **composant réel** du bandeau (celui de `components/announcements/GlobalAnnouncementBanner.tsx`, ou sa pièce de présentation extraite — re-mesurer) à la sévérité choisie, au bureau et au téléphone.
-- [ ] AC6 — Lecture en 500 → état gris « Lecture des annonces momentanément indisponible. … » ; **aucun** « Aucune annonce » ; le composeur n'est pas rendu.
-- [ ] AC7 — **Support** et **viewer** par URL → « Réservé », aucune requête vers `admin/announcements` (espion). Ablation : retirer la garde de page → rouge.
-- [ ] AC8 — « Arrêter » → état « Arrêtée », « Relancer » visible ; « Relancer » → « En diffusion » sans ouvrir le tiroir ; « Dupliquer » ouvre un brouillon prérempli sans dates.
-- [ ] AC9 — Colonne « Fermée par » = `dismissals_count`.
-- [ ] AC10 — `<title>` « Annonces · Console Takussan ».
-- [ ] AC11 — L'entrée « Annonces » de la colonne porte un point quand au moins une annonce est `live`, aucun sinon ; arrêter la dernière le retire.
+- [x] AC1 — « Nouvelle annonce » puis titres et textes FR et EN remplis, rien d'autre → le seul envoi possible sans confirmation est un **brouillon** (`is_active: false`) ; « Publier maintenant… » ouvre la confirmation. Ablation : remettre `isActive: true` dans `emptyForm()` → rouge.
+- [x] AC2 — La fin est préremplie à début + 7 jours ; l'effacer est possible et la confirmation dit alors « sans date de fin ».
+- [x] AC3 — Bloc WO vide → la requête n'envoie ni `title.wo` ni `body.wo` (ou `null`) et l'API répond 201.
+- [x] AC4 — Cocher « Locataires » → requête d'audience avec `segment.audiences: ["tenants"]` ; la confirmation affiche le compte rendu (« 3 412 personnes ») et la phrase du public. Le compte n'est **jamais** calculé au front (aucune requête d'audience → aucun chiffre).
+- [x] AC5 — L'aperçu rend le **composant réel** du bandeau (celui de `components/announcements/GlobalAnnouncementBanner.tsx`, ou sa pièce de présentation extraite — re-mesurer) à la sévérité choisie, au bureau et au téléphone.
+- [x] AC6 — Lecture en 500 → état gris « Lecture des annonces momentanément indisponible. … » ; **aucun** « Aucune annonce » ; le composeur n'est pas rendu.
+- [x] AC7 — **Support** et **viewer** par URL → « Réservé », aucune requête vers `admin/announcements` (espion). Ablation : retirer la garde de page → rouge.
+- [x] AC8 — « Arrêter » → état « Arrêtée », « Relancer » visible ; « Relancer » → « En diffusion » sans ouvrir le tiroir ; « Dupliquer » ouvre un brouillon prérempli sans dates.
+- [x] AC9 — Colonne « Fermée par » = `dismissals_count`.
+- [x] AC10 — `<title>` « Annonces · Console Takussan ».
+- [x] AC11 — L'entrée « Annonces » de la colonne porte un point quand au moins une annonce est `live`, aucun sinon ; arrêter la dernière le retire.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3055.json` : les neuf écrans de l'approche a, persona (`super_admin` ; `support` pour « Réservé ») et route, état reproduit, rôles des composants de données (table, tiroir, aperçu, confirmation), zones identiques (coque), alias.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3055.json` : les neuf écrans de l'approche a, persona (`super_admin` ; `support` pour « Réservé ») et route, état reproduit, rôles des composants de données (table, tiroir, aperçu, confirmation), zones identiques (coque), alias.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, la table garde ses colonnes sans défilement horizontal du document, le tiroir ouvert la recouvre ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, la table garde ses colonnes sans défilement horizontal du document, le tiroir ouvert la recouvre ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Tests attendus
 
@@ -98,3 +98,12 @@ Le super-admin publie un bandeau au bon public, au bon moment, **en le voyant** 
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- Page serveur gardée (`garderPageDeConsole`, `metaTitle`) ; `announcements.tsx` refait en `PageDeConsole` : table pleine largeur (état depuis `state`, public, période, « Fermée par » par `include=dismissalsCount`, Modifier · Dupliquer · Arrêter / Relancer), chargement par `<Skeleton>`, vide, panne grise (aucun « Nouvelle annonce » ni composeur à côté d'une panne ou d'un refus). Composeur en tiroir 560 px (`annonces/ComposeurDAnnonce.tsx` sur `PanneauDroit`) : brouillon par défaut, fin à J+7 effaçable, WO replié et jamais envoyé vide, public = critères (`audiences`) + rôles, agences cherchées au serveur, part progressive dite, audience `POST …/audience` anti-rebondie à 400 ms, aperçu collé au bas = `BandeauDAnnonce` (pièce extraite de `GlobalAnnouncementBanner`, table de couleurs inchangée).
+- « Publier maintenant… » / « Programmer » enregistrent d'abord le brouillon, puis ouvrent `RecapitulatifDuGeste` (public composé depuis le segment envoyé, audience comptée AVEC `announcement_id`, « ≈ » quand `exact` est faux, « ce public » sans réponse) ; seul son verbe pose `is_active: true`. Pas de step-up sur ces routes : la brique l'aurait géré.
+- Point vert « en diffusion » sur l'entrée « Annonces » (`useAnnoncesEnDiffusion`, patron du point de TCK-3061) sous `['super-admin','announcements']` : arrêter la dernière le retire. ⚠ Pas de filtre d'état à l'API : une page de 100 annonces actives est lue et `state === 'live'` compté.
+- Tests : `announcements/__tests__/announcements-console.test.tsx` (18), `announcements-reserve.test.tsx` (3), `annonces/__tests__/formulaire.test.ts` (8), `apercu.test.tsx` (1). Absorbés et retirés : `AnnouncementsConsole.test.tsx`, `AdminPayoutsClient.pagination.tck-1751.test.tsx` (ne gardait plus que les annonces), le cas « annonce » de `gestes-refuses.p228-04`. `announcements.tsx` sort des exceptions de `gestes-des-ecritures` (14 → 13).
+- Ablations rouges puis restaurées (md5) : `emptyForm` en diffusion (+ brouillon forcé retiré), garde de page, panne rendue en vide, composeur à côté d'une panne, clé du point hors du préfixe invalidé.
+- Écarts assumés : EN reste requis (deux champs) ; fin effaçable ; aperçu à fond plein (composant réel) ; « Programmer » actif seulement pour un début à venir ; pastilles « proposé » absentes ; Prestataires et Super-admins ajoutés. Le point de la colonne n'est pas une clé `compteur` de l'inventaire (elle rend un chiffre) mais un point, comme « Annonceurs ».

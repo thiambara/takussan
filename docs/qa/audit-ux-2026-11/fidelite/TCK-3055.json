@@ -1,0 +1,220 @@
+{
+ "ticket": "TCK-3055",
+ "coque": false,
+ "produit": {
+  "route": "/super-admin/announcements",
+  "persona": "console-super-admin ; console-support (écran 8)",
+  "etat": "Base de dev du 2026-12-03 : quatre annonces semées par TCK-3055 (tinker) — « Maintenance jeudi 26 novembre de 22:00 à 23:00 » programmée (Alerte, Tous), « Nouveau : payez votre loyer par Wave » en diffusion (Locataires, 50 %), « Incident Orange Money : paiements retardés » arrêtée (Locataires, Propriétaires, 2 agences), « Formation agents : la messagerie Le Fil » brouillon (Agents, Admins d’agence) ; plus les brouillons créés par les captures du composeur.",
+  "defiler": null,
+  "perturber": null
+ },
+ "ecrans": [
+  {
+   "page": "console-annonces",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Liste",
+   "route": "/super-admin/announcements",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-annonces/a-0-telephone.json",
+    "bureau-1440": "references/console-annonces/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-annonces/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-annonces",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Nouvelle annonce (brouillon vide)",
+   "route": "/super-admin/announcements",
+   "persona": "console-super-admin (« Nouvelle annonce » cliqué)",
+   "references": {
+    "telephone": "references/console-annonces/a-1-telephone.json",
+    "bureau-1440": "references/console-annonces/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-annonces/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-annonces",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Tiroir rempli, aperçu « Critique »",
+   "route": "/super-admin/announcements",
+   "persona": "console-super-admin (titres et textes FR/EN saisis, « Critique », « Locataires »)",
+   "references": {
+    "telephone": "references/console-annonces/a-2-telephone.json",
+    "bureau-1440": "references/console-annonces/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-annonces/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-annonces",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Confirmation avec l’audience",
+   "route": "/super-admin/announcements",
+   "persona": "console-super-admin (puis « Publier maintenant… », audience servie)",
+   "references": {
+    "telephone": "references/console-annonces/a-3-telephone.json",
+    "bureau-1440": "references/console-annonces/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-annonces/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-annonces",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Annonce en diffusion, en modification",
+   "route": "/super-admin/announcements",
+   "persona": "console-super-admin (« Modifier » de l’annonce en diffusion)",
+   "references": {
+    "telephone": "references/console-annonces/a-4-telephone.json",
+    "bureau-1440": "references/console-annonces/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-annonces/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-annonces",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Chargement",
+   "route": "/super-admin/announcements",
+   "persona": "console-super-admin (lecture retenue : --bloquer admin/announcements)",
+   "references": {
+    "telephone": "references/console-annonces/a-5-telephone.json",
+    "bureau-1440": "references/console-annonces/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-annonces/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-annonces",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Liste vide",
+   "route": "/super-admin/announcements",
+   "persona": "console-super-admin (base sans annonce)",
+   "references": {
+    "telephone": "references/console-annonces/a-6-telephone.json",
+    "bureau-1440": "references/console-annonces/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-annonces/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-annonces",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Panne de lecture",
+   "route": "/super-admin/announcements",
+   "persona": "console-super-admin (lecture en 500 : --perturber)",
+   "references": {
+    "telephone": "references/console-annonces/a-7-telephone.json",
+    "bureau-1440": "references/console-annonces/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-annonces/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-annonces",
+   "approche": "a",
+   "ecran": 8,
+   "nom": "Niveau Support (réservé)",
+   "route": "/super-admin/announcements",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-annonces/a-8-telephone.json",
+    "bureau-1440": "references/console-annonces/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-annonces/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "roles": [
+  {
+   "nom": "ligne d’annonce",
+   "produit": "[data-testid=table-des-annonces] tbody tr",
+   "maquette": ".h-\\[40px\\].border-b"
+  },
+  {
+   "nom": "tiroir du composeur",
+   "produit": "[data-testid=composeur-d-annonce]",
+   "maquette": ".w-\\[560px\\]"
+  },
+  {
+   "nom": "aperçu du bandeau",
+   "produit": "[data-testid=apercu-de-l-annonce]",
+   "maquette": "section.flex-none.bg-muted\\/30"
+  },
+  {
+   "nom": "confirmation",
+   "produit": "[data-testid=confirmation-de-publication]",
+   "maquette": ".rounded-xl.shadow-2xl"
+  }
+ ],
+ "zones": [],
+ "alias": {
+  "Maintenance jeudi 26 novembre de 22:00 à 23:00": "<titre d’annonce>",
+  "du 23 au 26 nov.": "<période>",
+  "≈ 1 870 locataires": "<audience servie par l’API>"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "rôles proposés",
+   "propriete": "ajouté",
+   "exception": "ticket",
+   "motif": "« Prestataires » et « Super-admins » rangés après les autres : publics que l’API atteint aujourd’hui (exception du ticket, à valider sur le rideau)."
+  },
+  {
+   "ecran": "a-1, a-2",
+   "element": "pastilles « proposé »",
+   "propriete": "absent",
+   "exception": "ticket",
+   "motif": "Locataires et Clients sont servis par l’API (TCK-3054) : la pastille ne disait que leur absence."
+  },
+  {
+   "ecran": "a-1, a-2, a-4",
+   "element": "« Titre et texte · anglais »",
+   "propriete": "remplacé",
+   "exception": "ticket",
+   "motif": "Deux champs (titre, texte) et requis : pas de régression (inventaire « à garder »), l’API exige `title.en` et `body.en`. La maquette disait « Facultatif »."
+  },
+  {
+   "ecran": "a-1",
+   "element": "aide de la fin",
+   "propriete": "texte",
+   "exception": "ticket",
+   "motif": "« Proposée à 7 jours ; modifiable, ou à effacer. » : AC2 veut une fin effaçable ; la maquette disait « une annonce sans fin n’est pas possible »."
+  },
+  {
+   "ecran": "a-2, a-3, a-4",
+   "element": "aperçu du bandeau (fond plein, couleur de l’info)",
+   "propriete": "couleur",
+   "exception": "ticket",
+   "motif": "AC5 : l’aperçu est le composant RÉEL (`BandeauDAnnonce` de `GlobalAnnouncementBanner`), à fond plein ; la maquette dessinait un bandeau teinté. Le point de sévérité de la table prend la même couleur."
+  },
+  {
+   "ecran": "a-1, a-2",
+   "element": "« Programmer »",
+   "propriete": "état",
+   "exception": "ticket",
+   "motif": "Inactif tant que le début n’est pas à venir ; « Publier maintenant… » inactif quand il l’est (« Programmer (début futur) ou Publier maintenant… »)."
+  },
+  {
+   "ecran": "a-*",
+   "element": "comptes, titres, dates",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Ceux de l’API."
+  }
+ ]
+}

@@ -470,7 +470,8 @@
             "super_admin": "Pages, files, agences, personnes, biens"
           }
         },
-        "reponsesALire": "{count, plural, one {# réponse à lire} other {# réponses à lire}}"
+        "reponsesALire": "{count, plural, one {# réponse à lire} other {# réponses à lire}}",
+        "annoncesEnDiffusion": "{count, plural, one {# annonce en diffusion} other {# annonces en diffusion}}"
       }
     },
     "notifications": {
@@ -14257,70 +14258,153 @@
       }
     },
     "announcements": {
-      "empty_title": "Amul benn yégle ba tey",
-      "empty_description": "Génnel benn yégle ngir xamal jëfandikukat yi.",
-      "title": "Yégle yi ñu génne",
-      "subtitle": "Yégle yu dox, yu ñu tëral walla yu jeex.",
-      "countBadge": "{count} yégle",
-      "colTitle": "Bopp",
-      "colSeverity": "Tàng-tànge",
-      "colSegment": "Segment",
-      "colWindow": "Jamono",
-      "colActions": "Aksioŋ yi",
-      "compose": "Bindal",
-      "start": "Ndoorte",
-      "end": "Mujj",
-      "roles": "Wàll yi",
-      "agencies": "Ajaans yi",
-      "rollout": "Rollout %",
-      "publish": "Génne yégle bi",
-      "deactivate": "Faral ko",
-      "inactive": "Daxul",
-      "titlePlaceholder": "Bopp",
-      "bodyPlaceholder": "Bataaxal",
-      "segmentRoles": "Wàll yi: {list}",
-      "segmentAgencies": "Ajaans yi: {list}",
-      "segmentAll": "Ñépp",
       "severities": {
-        "info": "Xibaar",
-        "success": "Mu antu",
-        "warning": "Artu",
-        "critical": "Jafe-jafe"
+        "info": "Info",
+        "success": "Succès",
+        "warning": "Alerte",
+        "critical": "Critique"
       },
-      "tableCaption": "Yégle yu planifiye ci agence yépp",
-      "colState": "Nekkin",
-      "states": {
-        "draft": "Buroyoŋ",
-        "scheduled": "Bu ñu planifiye",
-        "live": "Muy yégle",
-        "expired": "Bu jeex"
+      "tableCaption": "Les annonces de la plateforme",
+      "states": {},
+      "roleLabels": {},
+      "nouvelle": "Nouvelle annonce",
+      "noteBrouillon": "Une nouvelle annonce part en brouillon ; rien n’est affiché avant « Programmer » ou « Publier maintenant… ».",
+      "colonnes": {
+        "titre": "Titre",
+        "etat": "État",
+        "public": "Public",
+        "periode": "Période",
+        "fermeePar": "Fermée par",
+        "actions": "Actions"
       },
-      "severity": "Tolluwaay",
-      "diffusion": "Yégle",
-      "editTitle": "Soppi yégle bi",
-      "edit": "Soppi",
-      "editRow": "Soppi yégle bi {title}",
-      "cancelEdit": "Bàyyi",
-      "save": "Denc coppite yi",
-      "editingLiveNotice": "Yégle bii muy dox : coppite bi day jëf ci saa si, du tekki ne ñu yéglewaat ko walla ñu ubbiwaat yi jëfandikukat yi tëjoon.",
-      "editingDraftNotice": "Yégle bii dañu ko yéglewul : dinañu ko yégle bu ñu tàmbalee yégle bi.",
-      "titleFieldLabel": "Bopp {locale}",
-      "bodyFieldLabel": "Bataaxal {locale}",
-      "roleLabels": {
-        "super_admin": "Super-admin",
-        "agency_admin": "Kilifa ajaans",
-        "agent": "Ajaŋ",
-        "owner": "Boroom",
-        "service_provider": "Kiy joxe sarwis"
+      "etats": {
+        "draft": "Brouillon",
+        "scheduled": "Programmée",
+        "live": "En diffusion",
+        "ended": "Terminée",
+        "stopped": "Arrêtée"
       },
-      "rolesHint": "Amul benn wàll bu ñu tànn : yégle bi dañu ko tënkul ci wàll.",
-      "agenciesEmpty": "Amul benn ajaans bu ñu tànn : yégle bi dañu ko tënkul ci ajaans.",
-      "agencySearch": "Seet benn ajaans",
-      "agenciesLoading": "Ajaans yi ñungi yeg…",
-      "agenciesNoMatch": "Amul benn ajaans bu mengoo.",
-      "agencyUnknown": "Ajaans #{id}",
-      "agencyRemove": "Génne {name} ci tànneef bi",
-      "rolloutPlaceholder": "Ex. : 50"
+      "publics": {
+        "tous": "Tous",
+        "tenants": "Locataires",
+        "clients": "Clients",
+        "owner": "Propriétaires",
+        "agent": "Agents",
+        "agency_admin": "Admins d’agence",
+        "service_provider": "Prestataires",
+        "super_admin": "Super-admins"
+      },
+      "publicsPrecis": {
+        "tenants": "Locataires (bail actif)",
+        "clients": "Clients (réservation ou visite)"
+      },
+      "agences": "{count, plural, one {# agence} other {# agences}}",
+      "toutesLesAgences": "toutes les agences",
+      "part": "{part} %",
+      "periode": {
+        "du": "du {debut} au {fin}",
+        "depuis": "à partir du {debut}",
+        "arretee": "arrêtée le {date}"
+      },
+      "fermeePar": "{count, plural, one {# personne} other {# personnes}}",
+      "actions": {
+        "modifier": "Modifier",
+        "modifierLigne": "Modifier « {title} »",
+        "dupliquer": "Dupliquer",
+        "dupliquerLigne": "Dupliquer « {title} »",
+        "arreter": "Arrêter",
+        "arreterLigne": "Arrêter « {title} »",
+        "relancer": "Relancer",
+        "relancerLigne": "Relancer « {title} »"
+      },
+      "vide": {
+        "titre": "Aucune annonce.",
+        "detail": "Les bandeaux que vous publiez apparaissent ici. Une nouvelle annonce part en brouillon."
+      },
+      "panne": {
+        "titre": "Lecture des annonces momentanément indisponible.",
+        "detail": "Un bandeau est peut-être en diffusion : ce n’est pas une liste vide.",
+        "reessayer": "Réessayer"
+      },
+      "composeur": {
+        "nouvelle": "Nouvelle annonce",
+        "modifier": "Modifier l’annonce",
+        "blocs": {
+          "message": "Message",
+          "severite": "Sévérité",
+          "public": "Public",
+          "quand": "Quand",
+          "apercu": "Aperçu · tel qu’il s’affichera"
+        },
+        "titreFr": "Titre · français",
+        "titreFrAide": "Ce que les gens doivent savoir, en une ligne",
+        "texteFr": "Texte · français",
+        "texteFrAide": "Une ou deux phrases, au plus 200 caractères",
+        "compteur": "{count} / {max}",
+        "anglais": "Titre et texte · anglais",
+        "titreEn": "Titre · anglais",
+        "texteEn": "Texte · anglais",
+        "wolof": "Wolof · facultatif",
+        "wolofAide": "Vide pendant la pause : le français s’affiche.",
+        "titreWo": "Titre · wolof",
+        "texteWo": "Texte · wolof",
+        "wolofOuvrir": "Écrire le wolof",
+        "requis": "À remplir.",
+        "agences": "Agences",
+        "agencesToutes": "Toutes les agences",
+        "agenceInconnue": "Agence #{id}",
+        "agenceRetirer": "Retirer {name} du public",
+        "agencesAucune": "Aucune agence ne correspond.",
+        "agencesChargement": "Chargement des agences…",
+        "part": "Part progressive",
+        "partAide": "{part} % des comptes, toujours les mêmes.",
+        "partTout": "Tout le public choisi.",
+        "tenantsAide": "Locataires : les personnes qui ont un bail actif. Ce n’est pas un rôle, c’est un critère.",
+        "clientsAide": "Clients : les personnes qui ont réservé ou demandé une visite. Ce n’est pas un rôle, c’est un critère.",
+        "personnes": "{count, plural, one {# personne} other {# personnes}}",
+        "personnesEstime": "{count, plural, one {≈ # personne} other {≈ # personnes}}",
+        "verront": "{count, plural, one {verra le bandeau} other {verront le bandeau}}",
+        "audienceCalcul": "Compte du public…",
+        "audienceIndisponible": "Compte du public momentanément indisponible.",
+        "debut": "Début",
+        "debutMaintenant": "Dès la publication",
+        "fin": "Fin",
+        "finAide": "Proposée à 7 jours ; modifiable, ou à effacer.",
+        "sansFin": "Sans fin",
+        "finEffacer": "Effacer la fin",
+        "apercuVide": "L’aperçu apparaît dès que le titre est écrit.",
+        "apercuBureau": "Bureau · en haut de l’application",
+        "apercuTelephone": "Téléphone",
+        "enregistrerBrouillon": "Enregistrer le brouillon",
+        "programmer": "Programmer",
+        "publier": "Publier maintenant…",
+        "enregistrerCorrection": "Enregistrer la correction",
+        "enregistrer": "Enregistrer les modifications",
+        "arreterDiffusion": "Arrêter la diffusion",
+        "noticeDiffusion": "En diffusion depuis le {date} : la correction s’applique immédiatement à tous ceux qui la voient, sans rouvrir les bandeaux déjà fermés.",
+        "noticeBrouillon": "Cette annonce n’est pas diffusée : rien n’est affiché avant « Programmer » ou « Publier maintenant… »."
+      },
+      "confirmation": {
+        "titrePublier": "Publier pour {audience}, jusqu’au {fin} ?",
+        "titrePublierSansFin": "Publier pour {audience}, sans date de fin ?",
+        "titreProgrammer": "Programmer pour {audience}, à partir du {debut} ?",
+        "cePublic": "ce public",
+        "public": "Public",
+        "quand": "Quand",
+        "langues": "Langues",
+        "audience": "Audience",
+        "publicTous": "Tous les comptes",
+        "quandMaintenant": "Dès maintenant, jusqu’au {fin}",
+        "quandMaintenantSansFin": "Dès maintenant, sans date de fin",
+        "quandProgramme": "À partir du {debut}, jusqu’au {fin}",
+        "quandProgrammeSansFin": "À partir du {debut}, sans date de fin",
+        "languesAvecWolof": "Français, anglais, wolof",
+        "languesSansWolof": "Français, anglais · wolof : le français s’affiche",
+        "note": "Le bandeau s’affiche à la prochaine page ouverte. Vous pourrez l’arrêter à tout moment.",
+        "revenir": "Revenir au brouillon",
+        "publier": "Publier maintenant",
+        "programmer": "Programmer"
+      }
     },
     "scheduler": {
       "empty_title": "Aucune tâche planifiée n’est déclarée.",
@@ -14668,8 +14752,9 @@
         "metaTitle": "Utilisateur · Console Takussan"
       },
       "announcements": {
-        "title": "Yégle yu app bi",
-        "subtitle": "Bataaxal yu jëm ci wàll, ci ajaans walla ci génne gu ndànk-ndànk."
+        "title": "Annonces",
+        "subtitle": "Les bandeaux que la plateforme affiche dans l’application.",
+        "metaTitle": "Annonces · Console Takussan"
       },
       "audit": {
         "metaTitle": "Journal d’audit · Console Takussan",

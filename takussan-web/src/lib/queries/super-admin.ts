@@ -54,6 +54,8 @@ import type {
   AnnouncementsResponse,
   AnnouncementPayload,
   AnnouncementSegment,
+  Announcement, // TCK-3055
+  AnnouncementAudienceCount, // TCK-3055
   DataExport,
   PlatformHealthResponse,
   FailedJobDetailResponse,
@@ -804,7 +806,10 @@ export async function fetchAdminAnnouncements(params: {
   perPage?: number;
 } = {}): Promise<AnnouncementsResponse> {
   const qs = new URLSearchParams();
-  qs.set('fields[announcements]', 'id,title,body,severity,segment,starts_at,ends_at,is_active,created_by,created_at,updated_at');
+  // TCK-3055 — `stopped_at` : `state` (TCK-3054) n'est rendu que si les quatre colonnes qu'il lit sont lues ; « Fermée par »
+  // vient de `include=dismissalsCount`.
+  qs.set('fields[announcements]', ANNOUNCEMENT_FIELDS.join(','));
+  qs.set('include', 'dismissalsCount');
   qs.set('sort', '-starts_at');
   if (typeof params.isActive === 'boolean') qs.set('filter[is_active]', String(params.isActive ? 1 : 0));
   if (params.page) qs.set('page', String(params.page));
@@ -826,6 +831,40 @@ export async function patchAdminAnnouncement(
 
 export async function deactivateAdminAnnouncement(id: number): Promise<{ data: AnnouncementPayload & { id: number } }> {
   return appelBff<{ data: AnnouncementPayload & { id: number } }>(cheminApi`/api/super-admin/announcements/${id}/deactivate`, { method: 'POST' });
+}
+
+// TCK-3055 — les colonnes de la liste des annonces : les quatre que lit `state` (TCK-3054) y sont toutes.
+export const ANNOUNCEMENT_FIELDS = [
+  'id', 'title', 'body', 'severity', 'segment', 'starts_at', 'ends_at', 'is_active', 'stopped_at', 'stopped_by_id',
+  'created_by', 'created_at', 'updated_at',
+] as const;
+
+// TCK-3055 — « Relancer » une annonce arrêtée (`POST …/resume`, 409 `announcement.not_stopped` hors arrêt).
+export async function resumeAdminAnnouncement(id: number): Promise<{ data: Announcement }> {
+  return appelBff<{ data: Announcement }>(cheminApi`/api/super-admin/announcements/${id}/resume`, { method: 'POST' });
+}
+
+// TCK-3055 — combien de comptes un segment atteint, par le prédicat de la diffusion (TCK-3054). Jamais calculé au front.
+export async function fetchAnnouncementAudience(
+  segment: AnnouncementSegment,
+  announcementId?: number | null,
+): Promise<{ data: AnnouncementAudienceCount }> {
+  return appelBff<{ data: AnnouncementAudienceCount }>('/api/super-admin/announcements/audience', {
+    method: 'POST',
+    body: announcementId ? { segment, announcement_id: announcementId } : { segment },
+  });
+}
+
+// TCK-3055 — le point « en diffusion » de l'entrée « Annonces » : les annonces actives, lues avec les colonnes de `state`.
+// ⚠ Pas de filtre d'état à l'API : une page de 100 annonces ACTIVES (brouillons et arrêtées exclues par `is_active`).
+export async function fetchAnnoncesEnDiffusion(): Promise<number> {
+  const qs = new URLSearchParams();
+  qs.set('fields[announcements]', 'id,is_active,starts_at,ends_at,stopped_at');
+  qs.set('filter[is_active]', '1');
+  qs.set('sort', '-starts_at');
+  qs.set('per_page', '100');
+  const reponse = await appelBff<AnnouncementsResponse>(cheminApi`/api/super-admin/announcements?${qs.toString()}`);
+  return reponse.data.filter((a) => a.state === 'live').length;
 }
 
 export async function requestAdminUserDataExport(

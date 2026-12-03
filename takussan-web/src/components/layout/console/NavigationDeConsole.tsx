@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import type { User } from '@/types/user';
 import { FOCUS_RING, FOCUS_RING_RENTRANT } from '../styles-de-la-barre';
 import { MenuDuCompteDeConsole } from './CompteDeConsole';
-import { useReponsesALireDuRadar, type EtatDeSante } from './donnees-de-la-coque'; // TCK-3061 — point des réponses à lire
+import { useAnnoncesEnDiffusion, useReponsesALireDuRadar, type EtatDeSante } from './donnees-de-la-coque'; // TCK-3061 — point des réponses à lire ; TCK-3055 — point des annonces en diffusion
 
 /**
  * TCK-3036 (ADR-0142 § 1, maquette `console-coque` a=c) — la navigation de bureau de la console, en Lin et à DEUX
@@ -209,6 +209,8 @@ export function ColonneDeConsole({
                       <span className="min-w-0 flex-1 truncate">{libelle}</span>
                       {/* TCK-3061 — « Annonceurs » : un point ambre tant qu'une réponse attend d'être lue. */}
                       {entree.id === 'annonceurs' ? <PointDesReponses /> : null}
+                      {/* TCK-3055 — « Annonces » : un point tant qu'une annonce est en diffusion. */}
+                      {entree.id === 'annonces' ? <PointDesAnnoncesEnDiffusion /> : null}
                       {entree.id === 'sante' && sante ? (
                         <PointDeSante sante={sante} />
                       ) : compte > 0 ? (
@@ -244,6 +246,18 @@ function PointDesReponses() {
   return (
     <span data-slot="point-des-reponses" className="inline-block size-2 shrink-0 rounded-full bg-warning">
       <span className="sr-only">{t('reponsesALire', { count: n })}</span>
+    </span>
+  );
+}
+
+// TCK-3055 — le point vert d'« Annonces » (au moins une annonce `live`), nommé pour le lecteur d'écran.
+function PointDesAnnoncesEnDiffusion() {
+  const t = useTranslations('nav.superAdmin.coque');
+  const n = useAnnoncesEnDiffusion();
+  if (n <= 0) return null;
+  return (
+    <span data-slot="point-des-annonces" className="inline-block size-2 shrink-0 rounded-full bg-success">
+      <span className="sr-only">{t('annoncesEnDiffusion', { count: n })}</span>
     </span>
   );
 }
