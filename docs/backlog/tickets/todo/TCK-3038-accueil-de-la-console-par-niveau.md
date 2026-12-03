@@ -46,6 +46,7 @@ Aujourd'hui l'accueil lit quatre comptes de file (`per_page=1`), `GET /api/admin
 } }
 ```
 
+- **Noms de `team_actions`** (ajout de la session, 2026-12-03) : la résolution s'écrit d'emblée dans `App\Services\Audit\ActivityLabels`, résolveur **par lot** au contrat de [TCK-3077](TCK-3077-journal-d-audit-en-phrases-et-phrase-d-une-action.md) (`causer {id, name}`, `subject {type, id, label}`, `label: null` pour un objet supprimé ; une requête par type, jamais une par ligne), pour que le journal d'audit le reprenne sans rien extraire. Le composant `PhraseDAction` du front est de TCK-3077 ; ici, une ligne simple suffit.
 - **Santé** : `HealthcheckService::snapshot()` (déjà en cache 60 s, `SNAPSHOT_KEY`). `since` (« SMS dégradé **depuis 13:50** ») n'existe nulle part : `EvaluateOperationalAlerts::transition()` écrit l'instant d'entrée dans l'état (`alerts:ops-since:ops_health_degraded`, effacé à la sortie) ; `null` s'il est inconnu, et le front écrit alors « SMS dégradé » sans heure.
 - **Files, leur geste et leur source** (une file absente du niveau n'est pas dans `queues` ; une file vide y est, `count: 0`, que le front replie) :
 

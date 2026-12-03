@@ -45,25 +45,25 @@ Un opérateur sait où il entre et avec quel niveau avant d'y être : on n'annon
 
 ## Delta à produire
 
-- [ ] API : `level` dans les deux refus d'`EnsureSuperAdmin` et dans `enroll` / `confirm` ; tests.
-- [ ] Front : `EntreeConsoleDoubleFacteur` aux couleurs de la console avec le niveau ; l'en-tête de l'activation nomme le niveau et sa phrase d'aide ; textes `superAdmin.onboarding.*` réécrits sans « rôle super-admin ».
-- [ ] Références gelées de `console-entree` a=a (preuve, activation) et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] API : `level` dans les deux refus d'`EnsureSuperAdmin` et dans `enroll` / `confirm` ; tests.
+- [x] Front : `EntreeConsoleDoubleFacteur` aux couleurs de la console avec le niveau ; l'en-tête de l'activation nomme le niveau et sa phrase d'aide ; textes `superAdmin.onboarding.*` réécrits sans « rôle super-admin ».
+- [x] Références gelées de `console-entree` a=a (preuve, activation) et entrée dans `references/retenues.json`.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — API : un `support` sans preuve récente reçoit 403 `two_factor_step_up_required` avec `level: "support"` ; un `viewer`, `level: "viewer"`. Ablation : retirer `level` → rouge.
-- [ ] AC2 — Front : avec ce refus, l'écran affiche « Vous entrez dans la console en tant que Support » et la pastille « Console » ; sans `level`, l'écran actuel sans pastille de niveau.
-- [ ] AC3 — Un opérateur coopté au niveau `viewer` lit « Activation de votre accès Lecture à la console » et la phrase d'aide du niveau Lecture ; nulle part « super-admin » sur l'écran.
-- [ ] AC4 — Les parcours existants restent verts (anonyme → connexion avec `redirect`, refus de second facteur → écran dédié, sans geste → `/app`).
+- [x] AC1 — API : un `support` sans preuve récente reçoit 403 `two_factor_step_up_required` avec `level: "support"` ; un `viewer`, `level: "viewer"`. Ablation : retirer `level` → rouge.
+- [x] AC2 — Front : avec ce refus, l'écran affiche « Vous entrez dans la console en tant que Support » et la pastille « Console » ; sans `level`, l'écran actuel sans pastille de niveau.
+- [x] AC3 — Un opérateur coopté au niveau `viewer` lit « Activation de votre accès Lecture à la console » et la phrase d'aide du niveau Lecture ; nulle part « super-admin » sur l'écran.
+- [x] AC4 — Les parcours existants restent verts (anonyme → connexion avec `redirect`, refus de second facteur → écran dédié, sans geste → `/app`).
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3040.json` : écrans « Confirmez que c'est bien vous » et « Première activation (Support) », persona, route, état reproduit, alias.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3040.json` : écrans « Confirmez que c'est bien vous » et « Première activation (Support) », persona, route, état reproduit, alias.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -74,3 +74,12 @@ Un opérateur sait où il entre et avec quel niveau avant d'y être : on n'annon
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **API** : `level` (niveau du `PlatformProfile` actif de l'appelant, `AuthRefusal::niveauDeConsole`) dans les deux refus d'`EnsureSuperAdmin` **et** dans celui de `RequireTwoFactor` sur `/api/admin/*` seulement. ⚠ **Écart au ticket, mesuré** : sur `/api/admin/me/abilities`, c'est `RequireTwoFactor` (groupe `api`) qui répond le premier ; sans lui, AC1 restait rouge. Ses autres refus (familles d'agence, réinitialisation) et `RequireRecentTwoFactor` ne changent pas. `enroll`/`confirm` rendent `level` (profil actif, sinon invitation acceptée, `super_admin` par défaut ; `null` sans cooptation : rien ne serait octroyé).
+- **Tests API** : `SuperAdminConsoleEntryLevelTest` (7) ; `SuperAdminTwoFactorControllerTest` n'existe pas, les cas `enroll`/`confirm` vont dans `SuperAdminCooptationTest` (+4), où ces routes sont déjà éprouvées. Voisins verts (TwoFactor/*, cooptation, refus de console : 168). **Ablations** : `RequireTwoFactor` → 4 rouges, `EnsureSuperAdmin` → 2, `niveauAnnonce` → 3 ; md5 restaurés.
+- **Front** : `RefusDoubleFacteur.niveau` (valeur inconnue jamais devinée) ; `EntreeConsoleDoubleFacteur` aux couleurs de la console (`EnteteDEntreeDeConsole` : liseré, pastille « Console »), cases étalées (`CasesDuCode etalees`), logique d'envoi partagée (`useEnvoiDePreuveRecente`) ; l'activation nomme le niveau et son aide une fois `enroll` répondu (avant : titre neutre). Textes `superAdmin.onboarding.*` réécrits, `superAdmin.entree.*` neufs (`wo` = `fr`). Réutilise `PastilleDeNiveau` de TCK-3037. Tests : harnais `rendre`/`doublerLApi` ; ablations front 3/3 rouges.
+- **Fidélité** : références gelées `console-entree` a (6), entrée dans `retenues.json`, persona `console-support-sans-preuve` (jeton de l'outil sans preuve), fiche `TCK-3040.json` (écarts acceptés motivés). Preuve : téléphone 6 conformes · 5 écarts · 6 absents · 11,3 % ; bureau 1440 0 · 12 · 6 · 4,9 % (densité ×0,9). Activation (compte coopté créé à la main en base de dev, aucune persona semée) : téléphone 4 · 3 · 5 · 19,8 % ; bureau 0 · 7 · 9 · 6,9 %. Débord 0 à 390/768/1024/1440 sur les deux écrans.
+- **Non repris** (fiche) : « Utiliser un code de récupération » (le step-up n'accepte que le TOTP), « redemandé dans 12 heures » (faux), la liste en 4 étapes et la colonne QR (le ticket garde l'assistant actuel), « Invitation de … · date » (hors contrat). AC-F2/AC-F5 : chiffres ci-dessus, à porter au tableau de la PR.
+

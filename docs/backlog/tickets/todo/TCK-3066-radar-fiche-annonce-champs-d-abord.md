@@ -1,0 +1,100 @@
+---
+id: TCK-3066
+title: "Radar · Fiche d'une annonce au pixel : les champs d'abord, rapprochements résumés, barre d'une ligne, fiche close sans gestes, extraction échouée avec ses remèdes, doublon par recherche"
+status: todo
+phase: P1
+family: full
+estimate: M
+wave: 102
+created: 2026-12-03
+updated: 2026-12-03
+depends_on: [TCK-3036, TCK-3037, TCK-3064, TCK-3065]
+blocks: []
+spec_refs:
+  features:
+    - "docs/features.md#212-radar--acquisition-dannonces"
+  models:
+    - "docs/models-spec.md#109-radarlisting-"
+tags: [front, back, console, super-admin, radar, fidelite, audit-ux, decision-2026-12-03]
+---
+
+## Objectif utilisateur
+
+Le geste le plus répété du Radar — relire ce que l'IA a lu — se fait **au premier écran**, sans laisser passer un doublon ; une fiche close se lit sans l'appareil de la relecture ; une extraction échouée se répare **sur la fiche** ([audit 12](../../../qa/audit-ux-2026-11/12-console-radar.md), chantier **D**).
+
+## Contrat de données
+
+**Re-mesurer avant d'implémenter** (relevé du 2026-12-03, par lecture). Aujourd'hui, recoller la même URL relance une extraction en échec (`RadarListingIntake` : `requeued`) ; un texte ou des captures collés créent **une autre** annonce (empreinte différente), et l'échouée reste. Le doublon « manuel » demande un identifiant d'annonce ou de bien.
+
+**Lit** : `GET listings/{id}`, `GET listings/{id}/matches` (inchangés) ; `GET listings?filter[search]=…` (TCK-3064) pour le doublon parmi les annonces du Radar.
+
+**API (petite, prescriptive)**, groupe `platform.radar.operate` :
+1. `POST /api/admin/radar/listings/{listing}/source` — texte (`text`) **ou** captures (mêmes bornes que la saisie : 10 images, 8 Mo, 24 Mo), permis **seulement** sur une annonce `extraction_failed` ; ajoute la source à **la même** annonce et relance son extraction (même file que la saisie). 409 `radar.listing.not_failed` sinon ; un STOP détecté dans le texte se traite comme à la saisie (`refusedAmong`). **Tranché à la rédaction** : la fiche reste la même (son numéro, son historique) plutôt qu'une annonce neuve et une échouée à écarter.
+2. **Doublon d'un bien du catalogue** : la recherche globale de la console `GET /api/admin/search?q=` (`AdminGlobalSearchService`, sous `platform.search.global`, que portent le `support` et le `super_admin`) trouve déjà un bien par référence (`PR-…`) ou par titre — **aucune route neuve** ; la fiche n'en lit que le groupe des biens (`id`, `title`, `reference_number`). Re-mesurer que les deux niveaux du Radar portent `platform.search.global` (`PlatformAbility::forLevel()`) ; la recherche n'est rendue que sous `<Geste geste="platform.search.global">`.
+2 bis. **Qui a clos la fiche** : `GET listings/{id}` rend `closed: { event, by: { id, name } | null, at } | null`, lu du dernier événement de clôture de l'annonce au journal d'activité (doublon, écartée, validée — **re-mesurer les noms d'événements** écrits par `RadarListingReviewController`) ; sans événement, `by` est `null` et le bandeau dit la clôture sans « marquée par … le … ».
+3. « Relancer l'extraction » : `POST listings` avec l'URL de l'annonce (comportement d'aujourd'hui, `requeued`), sur une annonce de saisie URL seulement.
+
+**Produit** : les gestes existants (`PATCH`, `review`, `duplicate`, `discard`, `advertiser`, `unmerge`, photos), inchangés.
+
+**Gestes** : tout sous `platform.radar.operate` ; `support` et `super_admin` ont la même fiche.
+
+## Direction UX / Artistique
+
+- Maquette de référence : `/fr/playground/maquettes?p=console-f12-fiche-annonce&a=a`, écrans « À relire », « Rapprochements dépliés », « Dialogue « Marquer comme doublon » », « Fiche close (doublon n° 1044) », « Extraction échouée (n° 1055) », « Téléphone (lisible) » ; fichiers `…/pages/console/f12-fiche-annonce.tsx`, `f12-donnees.ts`, `f12-pieces.tsx` — **référence de fidélité, non versionnée**, cf. [README de l'audit, § Maquettes](../../../qa/audit-ux-2026-11/README.md#maquettes).
+- « ← À relire (4) » : retour à la file d'où l'on vient (adresse posée par TCK-3065).
+- Source collante à gauche, passage cité sous chaque champ (gardés). Colonne droite : **alerte résumée** « ⚠ 2 ressemblances fortes · Voir » → Le bien → Le lieu → L'annonceur et ses numéros → Rapprochements (dépliables) → Provenances.
+- **Barre collante d'une ligne** : « Enregistrer » à gauche (« 2 corrections non enregistrées », « Annuler les corrections ») ; Valider (`⌘/Ctrl + Entrée`), Doublon (`D`), Écarter (`E`) à droite.
+- **Fiche close** : bandeau d'état (« Doublon de l'annonce n° 1039 · Expat-Dakar · marquée par … le … · Ouvrir la n° 1039 › »), champs en lecture, **aucune barre de gestes**, aucun « Doublon de celui-ci ».
+- **Extraction échouée** : bandeau (motif traduit, « Collez le texte de l'annonce, ou déposez des captures… ») et « Coller le texte », « Déposer des captures », « Relancer l'extraction » (si saisie par URL), « Écarter l'annonce ».
+- **Doublon** : choisi parmi les rapprochements, ou « Une autre annonce ou un autre bien » par une recherche « Titre ou numéro (annonce n° 1039, bien PR-…) » — plus d'identifiant à saisir.
+- « Ressemblance moyenne » en minuscule (audit § 2 P3).
+- Textes `fr`/`en`/`wo` (`wo` = le texte français tel quel), vouvoiement.
+
+**Ses propres exceptions** :
+
+| Valeur de la maquette | Retenu | Motif |
+|---|---|---|
+| « Relancer l'extraction » sur toute fiche échouée | seulement si la saisie était une URL | donnée : un texte ou des captures se relisent par « Coller le texte » / « Déposer des captures » |
+| Contenus de la maquette | ceux de l'API | donnée |
+
+## Contraintes strictes (métier)
+
+- **Prudence sur les numéros, gardée** (ADR-0077) : « Lus par l'IA, absents de la source » avec l'avertissement ; « En faire l'annonceur » **avec confirmation** ; testée.
+- **Pas de régression** (inventaire « à garder » du § 2) : confiance par champ (« À vérifier », « Confiance faible », « corrigé », « L'IA proposait : … ») ; rattachement au référentiel (ville puis quartier) ; provenances (« Séparer » une fusion automatique) ; empreintes de photos en cours ; captures signées (« rechargez la fiche pour les renouveler ») ; messages d'erreur précis (« La fiche est incomplète… », « De nouveaux rapprochements sont apparus… ») ; **après un geste, la suivante à relire s'ouvre** ; dialogue « Écarter » à 5 motifs ; raccourcis.
+- **Le geste avant le lien** : `viewer` : « Réservé » (« Annonce n° 1 ») sans requête ; `support` = `super_admin`.
+
+## Delta à produire
+
+- [ ] API : `POST listings/{listing}/source`, `closed` sur la fiche ; tests `RadarListingSourceTest` (refus hors `extraction_failed`, STOP, relance, `viewer` 403), `RadarListingClosedByTest`.
+- [ ] `RadarListingFiche` réordonnée ; `RadarMatchesPanel` résumé et dépliable ; `BarreDesGestes` d'une ligne ; états close et échouée ; `DialoguesFiche` avec recherche.
+- [ ] Références gelées de `console-f12-fiche-annonce` a=a et fiche de fidélité.
+- [ ] Tests front (harnais `rendre` / `doublerLApi()`).
+
+## Critères d'acceptation
+
+- [ ] AC1 — Fiche à relire avec 2 rapprochements : dans l'ordre du document, l'alerte résumée précède « Le bien », qui précède la section des rapprochements ; à 1440 × 900, le champ « Titre » est visible sans défilement.
+- [ ] AC2 — Fiche `duplicate` : aucun bouton Valider, Doublon, Écarter, ni « Doublon de celui-ci » dans le DOM ; le bandeau nomme l'annonce visée et la lie.
+- [ ] AC3 — Fiche `extraction_failed` saisie par texte : « Coller le texte » envoie `POST listings/{id}/source` avec le texte, l'annonce garde son numéro et passe en extraction ; « Relancer l'extraction » n'est pas rendu. Sur une saisie URL, il l'est et poste l'URL.
+- [ ] AC4 — API : `POST …/source` sur une annonce `extracted` → 409 `radar.listing.not_failed` (ablation : retirer la garde → rouge).
+- [ ] AC5 — Doublon par recherche : taper « PR-00123 » propose le bien de cette référence ; le choisir appelle `duplicate` avec `duplicate_of_property_id` ; la suivante à relire s'ouvre.
+- [ ] AC6 — **Geste, trois niveaux** : `support` et `super_admin` ont les mêmes gestes (Valider, Doublon, Écarter, « Coller le texte ») ; `viewer` : « Réservé » (« Annonce n° 1 »), aucune requête `radar/*` (ablation : monter la fiche avant la garde serveur de TCK-3037 → le double reçoit `GET radar/listings/{id}` → rouge) ; `POST …/source` rend 403 au `viewer`.
+- [ ] AC6b — Fiche close par un doublon posé par Pape Ndiaye : le bandeau dit « marquée par Pape Ndiaye le … » ; sans événement au journal, la phrase sans auteur (aucun « undefined », aucun « User # »).
+- [ ] AC7 — Non-régression : `fiche/__tests__/RadarListingFiche.test.tsx`, `RadarListingFiche.tck-2466`, `RadarReviewActions.test.tsx`, `RadarMatchesPanel.test.tsx`, `RadarDroppedPhones.test.tsx` (confirmation de « En faire l'annonceur »), `PanneauProvenances.test.tsx`, `RadarFicheEn.test.tsx` gardés sans être affaiblis ; ce qu'ils ne couvrent pas parmi « la suivante s'ouvre après un geste », raccourcis `⌘/Ctrl + Entrée`, `D`, `E`, messages d'erreur précis, couvert par un test neuf nommé dans la PR.
+
+**Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
+
+- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3066.json` : les six écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
+- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [ ] AC-F6 — À 1280, les deux colonnes (source et champs) restent côte à côte et la barre tient sur une ligne ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+
+## Hors périmètre
+
+- Trois colonnes (approche B, écartée).
+- La liste des annonces : TCK-3065.
+
+## Notes d'implémentation
+
+_(à remplir par implementing-specs)_

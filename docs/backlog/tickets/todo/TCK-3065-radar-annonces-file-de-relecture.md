@@ -1,0 +1,92 @@
+---
+id: TCK-3065
+title: "Radar · Annonces au pixel : ouverture sur « À relire » (la plus ancienne d'abord), parcours complet en compteurs, colonne Annonceur, recherche et filtres dans l'adresse, file des sources disparues, coût de l'IA en F CFA"
+status: todo
+phase: P1
+family: front
+estimate: M
+wave: 102
+created: 2026-12-03
+updated: 2026-12-03
+depends_on: [TCK-3036, TCK-3037, TCK-3064]
+blocks: [TCK-3066, TCK-3067, TCK-3068]
+spec_refs:
+  features:
+    - "docs/features.md#212-radar--acquisition-dannonces"
+tags: [front, console, super-admin, radar, fidelite, audit-ux, decision-2026-12-03]
+---
+
+## Objectif utilisateur
+
+Le matin, le `support` arrive **sur sa file de relecture**, la plus ancienne en tête, voit tout le parcours d'un coup d'œil (de « À relire » à « Publiées »), retrouve n'importe quelle annonce par son titre, son quartier ou un numéro, et revient d'une fiche **sans perdre son filtre** ([audit 12](../../../qa/audit-ux-2026-11/12-console-radar.md), chantier **C**, décisions **4a** et **6a**).
+
+## Contrat de données
+
+**Lit** : `GET /api/admin/radar/dashboard` (compteurs, coût de l'IA, `source_gone_online`) ; `GET /api/admin/radar/listings?filter[stage]=…&filter[search]=…&filter[source_site]=…&filter[target_id]=…&filter[discovered_by_run_id]=…&sort=created_at|-created_at&include=advertiser&page=…` avec `fields[radar_listings]` limités aux colonnes ; `filter[source_gone]=1` pour la file des sources disparues (TCK-3064) ; `GET targets?fields[radar_targets]=id,name` pour le filtre Cible. **Produit** : la saisie rapide d'aujourd'hui (`POST listings`), inchangée.
+
+**Adresse** : `?stage=<étape>|source_gone|all&q=…&site=…&target=…&run=…&page=…` (`run` = `filter[discovered_by_run_id]`, le lien « Nouvelles : 6 › » d'un passage de la collecte, TCK-3067 : il ouvre « Toutes les étapes » filtrée sur ce passage, avec une puce « Passage du … ✕ »). **Sans `stage`, la page ouvre sur `extracted` (« À relire »), triée `created_at` croissant** (décision 4a ; c'est l'ordre de « suivante », `useGestesFiche.ts:125`) ; « Toutes les étapes » garde le tri d'aujourd'hui (la plus récente d'abord). Le lien d'une ligne vers la fiche porte l'adresse de la file (`?from=` ou équivalent) pour le « Retour » de TCK-3066.
+
+**Gestes** : page sous `platform.radar.operate` ; `support` et `super_admin` voient la même page et les mêmes gestes.
+
+## Direction UX / Artistique
+
+- Maquette de référence : `/fr/playground/maquettes?p=console-f12-annonces&a=a`, écrans « À relire (support) », « À relire (super-admin, identique) », « Toutes les étapes », « Saisie rapide ouverte », « Sources disparues (6a) », « Vide », « Chargement », « Erreur de lecture », « Réservé (niveau Lecture) », « Téléphone (support, lisible) » ; fichiers `…/pages/console/f12-annonces.tsx`, `f12-donnees.ts`, `f12-pieces.tsx` — **référence de fidélité, non versionnée**, cf. [README de l'audit, § Maquettes](../../../qa/audit-ux-2026-11/README.md#maquettes).
+- Dans `PageDeConsole` ; titre « Annonces », « + Saisir des annonces » ; **plus de `RadarNav`** au-dessus du titre (colonne, décision 2a).
+- **Compteurs-filtres** (`aria-pressed`) : À relire › À contacter › Contactées › Accord reçu › Publiées, puis Échouées, **Sources disparues** (ton d'alerte), **Extraction en attente** (plus « En attente », qui a un autre sens dans Annonceurs).
+- Filtres « Site » et « Cible », recherche « Titre, quartier ou numéro », compte de résultats, « Réinitialiser ».
+- Table (lignes de 40 px) : Titre extrait (→ fiche) et quartier · **Annonceur** (nom et nombre d'annonces, → sa fiche) · Prix · Site · Saisie ; Motif et Étape comme aujourd'hui quand la file les demande.
+- **Sources disparues** : phrase « L'annonce d'origine a disparu de son site : le bien est peut-être loué ou vendu, et il est encore en ligne sur Takussan. », lignes (bien, source · disparue le …) et « Vérifier le bien › ». **Tranché à la rédaction** : « Vérifier le bien › » ouvre la **fiche publique** du bien (nouvel onglet) à tous les niveaux qui voient la page — la console n'a pas de fiche de bien, et sa liste des biens est réservée au `super_admin` (inventaire) : jamais un lien vers un refus.
+- **Pied** : « Coût de l'IA aujourd'hui : 0 F CFA sur 2 000 F CFA », montant converti par `usd_to_xof`, le dollar en infobulle ; rouge au plafond.
+- **Colonne** : l'entrée « Annonces » porte le compte « À relire ».
+- **Téléphone** : compteurs en rangée défilante, liste en cartes (titre, prix, étape), « Saisir des annonces » en bouton plein bas d'écran.
+- Textes `fr`/`en`/`wo` (`wo` = le texte français tel quel), vouvoiement.
+
+**Ses propres exceptions** :
+
+| Valeur de la maquette | Retenu | Motif |
+|---|---|---|
+| Destination de « Vérifier le bien › » (non dessinée) | fiche publique, nouvel onglet | aucune page console de bien ouverte au `support` (geste avant le lien) |
+| Annonces, montants de la maquette | ceux de l'API | donnée |
+
+## Contraintes strictes (métier)
+
+- **Le geste avant le lien**, trois niveaux : `support` et `super_admin` identiques ; `viewer` : « Réservé » (TCK-3037) **sans aucune requête** du Radar (le comportement de `RadarConsole.tsx:26` se garde) ; aucun lien de la page ne mène à une page dont le geste manque (assertion par l'inventaire).
+- **Pas de régression** (inventaire « à garder » du § 1 de l'audit) : `<title>` « Radar » → « Annonces · Console Takussan » ; les 40 motifs traduits et « Essayez le texte ou les captures. » ; « Sans titre extrait », « · à rattacher » ; lien externe vers la source et type de saisie ; relecture automatique tant qu'une extraction tourne, arrêt seul ensuite ; vides « Aucune annonce pour l'instant… » et « Aucune annonce à cette étape » ; erreur des compteurs avec « Réessayer » (désormais grise, TCK-3037) ; **saisie rapide** entière (trois onglets, bornes 20 URL / 10 images / 8 Mo / 24 Mo, « Dernier envoi », « déjà saisie : extraction relancée », formulaire qui se vide et reste ouvert).
+
+## Delta à produire
+
+- [ ] `RadarConsole`, `BandeauDuRadar`, `RadarWorkList` refaits ; état dans l'adresse (`useSearchParams`) ; ouverture sur « À relire » croissant.
+- [ ] Colonne Annonceur, recherche, filtres Site et Cible ; file des sources disparues ; coût en F CFA.
+- [ ] Pastille « À relire » de la colonne.
+- [ ] Références gelées de `console-f12-annonces` a=a et fiche de fidélité.
+- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+
+## Critères d'acceptation
+
+- [ ] AC1 — Sans paramètre : la requête de liste porte `filter[stage]=extracted` et `sort=created_at` ; la première ligne est la plus ancienne « À relire ». Ablation : ouvrir sur « toutes » → rouge.
+- [ ] AC2 — Filtrer « Échouées », page 2, ouvrir une fiche, revenir : « Échouées », page 2 rétablies ; l'adresse `?stage=extraction_failed&page=2` ouverte dans un nouvel onglet rend la même liste.
+- [ ] AC3 — Le bandeau rend les cinq étapes du parcours, Échouées, Sources disparues (`source_gone_online`) et Extraction en attente ; le mot « En attente » seul n'apparaît plus sur la page.
+- [ ] AC4 — Recherche « ouakam » : la requête porte `filter[search]=ouakam` (le filtre n'est jamais appliqué côté client).
+- [ ] AC5 — Sources disparues : « Vérifier le bien › » a pour `href` `/properties/{slug}` du bien (comme `RadarMatchesPanel`) ; aucun `href` vers `/super-admin/properties` pour le `support`.
+- [ ] AC6 — Coût : `spent_today_usd = 1.5`, `usd_to_xof = 600` → « 900 F CFA » ; l'infobulle porte « $1.50 ».
+- [ ] AC7 — `viewer` : « Réservé », aucune requête `radar/*` ; ablation : monter `RadarConsole` avant la garde de page → le double de l'API reçoit `GET radar/dashboard` → rouge.
+- [ ] AC8 — Non-régression : `__tests__/RadarIntakeSheet.test.tsx` et `__tests__/BandeauDuRadar.tck-2461.test.tsx` gardés sans être affaiblis (le second réécrit pour le parcours complet) ; la relecture automatique pendant une extraction, son arrêt seul, et les motifs traduits (dont « Essayez le texte ou les captures. ») couverts par un test neuf nommé dans la PR (aucun test de `RadarWorkList` n'existe au 2026-12-03).
+
+**Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
+
+- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3065.json` : les dix écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
+- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [ ] AC-F6 — À 1280, la table et sa colonne Annonceur tiennent sans défilement horizontal (titres tronqués) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+
+## Hors périmètre
+
+- La fiche d'une annonce : TCK-3066.
+- Liste et fiche côte à côte, ou Kanban (approches B et C, écartées).
+- Un acquittement des sources disparues (TCK-3064, tranché).
+
+## Notes d'implémentation
+
+_(à remplir par implementing-specs)_

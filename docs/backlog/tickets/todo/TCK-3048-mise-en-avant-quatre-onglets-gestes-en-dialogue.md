@@ -1,0 +1,98 @@
+---
+id: TCK-3048
+title: "Mise en avant : quatre onglets renommés (Annonces · Agences dans l'annuaire · Offres et prix · Mesure), chiffres et geste en tête, « Offrir une Vedette » par recherche du bien, reste en jours, retrait d'une offre confirmé, jours à zéro gardés"
+status: todo
+phase: P1
+family: full
+estimate: L
+wave: 102
+created: 2026-12-03
+updated: 2026-12-03
+depends_on: [TCK-3036, TCK-3037, TCK-3041]
+blocks: []
+spec_refs:
+  features:
+    - "docs/features.md#29-administration--configuration"
+  models:
+    - "docs/models-spec.md#92-boostproduct-"
+tags: [front, back, console, super-admin, argent, mise-en-avant, credits, fidelite, audit-ux, decision-2026-12-03]
+---
+
+## Objectif utilisateur
+
+Le super-admin règle les prix, offre et annule **sans se tromper de bien** (il cherche le bien par son titre et voit sa carte et son agence avant d'offrir), voit quand finit chaque mise en avant et combien elle a coûté, et sait si le produit vaut ce qu'il coûte (ventes par offre, impressions et clics, jours sans impression gardés). Chantier F de l'[audit 10](../../../qa/audit-ux-2026-11/10-console-argent.md#5-mise-en-avant--super-adminboosts-et-ses-trois-onglets), décision **3a** (Crédits et Mise en avant : deux entrées liées) retenue.
+
+## Contrat de données
+
+**Re-mesurer avant d'implémenter** (relevé du 2026-12-03, par lecture). `routes/api/admin-credits.php` (`super_admin` seul, aucun geste déclaré ; écritures dans `ProtectedActions`) : `boost-products` (index, store, update), `boosts` (index : `filter[status|kind|agency_id]`, `with(property, agency)` ; `cancel`), `properties/{property}/offered-boost`, `boost-stats` (`data` par jour **sans les jours absents**, `totals`, `spotlights`), `agency-spotlights` (index, store, destroy). `PropertyBoostResource` rend `remaining_seconds` (non affiché). Un boost passe « En pause » **seulement** quand son bien cesse d'être public (`BoostLifecycle::pause`, `paused_at`), et reprend à sa republication. `GET /api/admin/search` (`GlobalSearchController`, `platform.search.global`) cherche déjà des biens.
+
+**API (prescriptif, additif) :**
+
+1. `boosts` index : `filter[search]` (titre ou référence du bien, nom d'agence, `CaseInsensitive`) ; `meta.counts: {active, paused}` et `meta.credits_spent_this_month` (mois civil, heure de Dakar) ; `paused_at` dans la ressource s'il n'y est pas.
+2. `boost-products` index : par offre `sold_this_month` (boosts non offerts créés ce mois) et `credits_this_month` (crédits prélevés ce mois, remboursements déduits).
+3. `boost-stats` : **une ligne par jour** de la plage, zéros compris (série générée en SQL, pas en PHP sur 92 jours de requêtes) ; `totals` gagne `credits_spent` et `credits_refunded` des boosts d'annonces (à côté de `spotlights`, inchangé).
+4. Recherche du bien à offrir : `GET /api/admin/search` filtré aux biens ; **à re-mesurer** : s'il ne rend ni l'agence ni la ville d'un bien, les ajouter à son résultat (nom et ville seulement).
+5. Tests : la classe du module (ADR-0140) — jours à zéro (une plage de 10 jours avec 3 jours de données → 10 lignes), ventes du mois (un boost offert n'est pas une vente), recherche.
+
+## Direction UX / Artistique
+
+- Maquette : `/fr/playground/maquettes?p=console-f10-mise-en-avant&a=a` — écrans « Annonces », « Offrir une Vedette (bien cherché, carte du bien) », « Annuler une Vedette (remboursement chiffré) », « Agences dans l'annuaire », « Offrir une place dans l'annuaire », « Retirer une place achetée (prorata) », « Offres et prix », « Retirer une offre de la vente », « Mesure (jours à zéro gardés) », « Aucune annonce mise en avant », « Erreur de lecture », « Niveau Support : réservé » — **référence non versionnée**, cf. [README de l'audit, § Maquettes](../../../qa/audit-ux-2026-11/README.md#maquettes).
+- `PageDeConsole` commune aux quatre routes : titre « Mise en avant », sous-titre « Ce que les agences achètent en plus de l'abonnement : le prix, les gestes offerts, et si ça marche. » ; `SousNavigation` (TCK-3037, qui remplace `BoostsNav`) **renommée et réordonnée** : Annonces (`/boosts`) · Agences dans l'annuaire (`/boosts/agences`) · Offres et prix (`/boosts/catalogue`) · Mesure (`/boosts/stats`) — routes inchangées, ordre et libellés de l'inventaire mis à jour (TCK-3035) ; lien « Crédits › ».
+- **Annonces** : chiffres (Actives · En pause · Crédits dépensés ce mois), bouton de tête « Offrir une Vedette… », recherche « Rechercher un bien ou une agence… », filtres Statut et Offre ; table Bien · Agence · Offre · Statut (« En pause — le bien n'est plus publié ») · Reste (« 6 j ») · Payé (« 35 crédits » ou « offerte ») · « Annuler ».
+- **Offrir une Vedette** (dialogue) : bien cherché par titre ou référence, **carte du bien** (titre, agence, ville) avant tout envoi, durée (offres Vedette actives du catalogue), motif (obligatoire), solde de l'agence ; le bouton dit la durée et le bien ; « Offerte : aucun crédit n'est prélevé à l'agence. » ; second facteur.
+- **Annuler** : remboursement des jours pleins **chiffré** (« 6 jours · 14 crédits rendus »), motif ≥ 5, second facteur.
+- **Agences dans l'annuaire** : sous-titre propre (plus celui des boosts), filtres, table Agence · Ville · Période (incluse) · État · Origine et motif · « Retirer » ; « Offrir une place… » en dialogue (agence cherchée, ville ou « Tout l'annuaire », Du / Au (inclus), motif, récapitulatif) ; retrait d'une place achetée avec prorata dit ; état vide « Aucune agence mise en avant » sous « Toutes » (sans « pour cette période »).
+- **Offres et prix** : table Offre · Durée · Prix · Vendues ce mois · Crédits ce mois · En vente · actions ; décocher « En vente » ou changer un prix ouvre une **confirmation qui dit l'effet** (« Retirer Vedette 30 jours de la vente ? » — pour toutes les agences, les mises en avant en cours continuent), puis le second facteur.
+- **Mesure** : période en raccourcis et **sélecteur de date maison** (plus le champ natif), 92 jours au plus ; chiffres Impressions · Clics · Taux de clic · Crédits dépensés ; table par jour avec **les jours à zéro** signalés ; places d'annuaire (achetées, offertes, crédits dépensés, rendus).
+- Vocabulaire : « mise en avant », « offre », « agence » (plus « boost », « genre », « espace ») ; crédits jamais en F (ADR-0061).
+- **Téléphone** : lisible — chiffres 2 × 2, lignes (bien, agence, reste) ; **aucun geste** d'offre, d'annulation ou de prix.
+- `<title>` « Mise en avant · Console Takussan » (et le nom de l'onglet). `fr`/`en`/`wo` (`wo` = le français tel quel), vouvoiement.
+
+**Ses propres exceptions** :
+
+| Valeur de la maquette | Retenu | Motif |
+|---|---|---|
+| Noms, crédits, comptes | ceux de l'API | donnée |
+| « En pause » sans cause dans la donnée | « En pause — le bien n'est plus publié » | la seule cause de pause dans le code (`BoostLifecycle::pause`) ; à re-mesurer |
+
+## Contraintes strictes (métier)
+
+- **Le geste avant le lien** : les quatre routes sont `'super_admin'` ; « Réservé » pour `support` et `viewer`, **sans** formulaire d'offre (aujourd'hui « Offrir une Vedette » reste monté sous le refus) ; chaque geste par `<Geste>` ; `AdminBoosts`, `AdminBoostCatalogue`, `AdminAgencySpotlights` quittent la liste d'exceptions de la garde à cliquet.
+- **On n'offre jamais à un numéro tapé** : l'envoi exige un bien choisi dans les résultats (pas de saisie libre d'identifiant).
+- **Pas de régression** (inventaire de l'audit) : filtres de statut (Actifs, En pause, Terminés, Annulés, Remboursés) ; 25 par page ; annulation avec case « Rembourser les jours pleins restants », motif ≥ 5, « Confirmer l'annulation » désactivé sans motif ; durées offertes depuis les offres Vedette actives ; « Nouvelle offre » (genre, variante d'un badge, durée sauf Remontée, prix) ; prix éditable ; plage ≤ 92 jours bornée à demain (P230.05) ; mise en avant des agences affichée même sans impression (TCK-2525) ; une agence par ville et par instant (ADR-0092), chevauchement refusé (422, message traduit) ; origine « Achetée — 40 crédits par … » / « Offerte par … » ; « Libérée le …, 12 crédits rendus » ; second facteur sur toutes les écritures.
+
+## Delta à produire
+
+- [ ] API : recherche et compteurs des boosts, ventes par offre, série de jours complète, crédits des boosts dans la mesure ; tests.
+- [ ] Front : les quatre composants refaits dans `PageDeConsole` + `SousNavigation` ; dialogues d'offre, d'annulation, de place, de retrait d'offre ; inventaire réordonné ; `generateMetadata`.
+- [ ] Références gelées de `console-f10-mise-en-avant` a=a et entrée dans `references/retenues.json`.
+- [ ] Tests front (harnais `rendre` / `doublerLApi()`).
+
+## Critères d'acceptation
+
+- [ ] AC1 — `support` sur `/super-admin/boosts` (et les trois autres routes) : « Réservé », aucun champ « Numéro du bien » ni bouton « Offrir », zéro requête vers `/api/admin/boosts*`, `boost-*`, `agency-spotlights`. Ablation : retirer la garde → rouge.
+- [ ] AC2 — Offrir une Vedette : sans bien choisi dans les résultats, le bouton d'envoi est désactivé ; une fois choisi, la carte affiche titre, agence et ville, et le `POST /properties/{id}/offered-boost` porte l'identifiant **du résultat choisi**.
+- [ ] AC3 — Un boost actif à 6 j 3 h de sa fin affiche « 6 j » ; un boost en pause affiche son reste (`remaining_seconds`) et la cause.
+- [ ] AC4 — Décocher « En vente » d'une offre n'envoie le `PATCH` qu'après la confirmation qui nomme l'offre et l'effet.
+- [ ] AC5 — API : `boost-stats` sur 10 jours dont 3 avec données rend 10 lignes ; le front affiche les 7 jours à zéro, signalés.
+- [ ] AC6 — Les onglets se lisent dans l'ordre Annonces · Agences dans l'annuaire · Offres et prix · Mesure ; aucune occurrence de « Boosts », « Genre », « Espace » dans le DOM des quatre routes (fr).
+- [ ] AC7 — Au téléphone (390), aucun bouton de geste n'est rendu ; aucune table ne coupe ses actions hors champ (`scrollWidth − innerWidth = 0`).
+
+**Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
+
+- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3048.json` : les douze écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
+- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
+- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [ ] AC-F6 — À 1280, la table Annonces garde ses sept colonnes sans défilement horizontal (Bien tronque) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
+
+## Hors périmètre
+
+- La vente de crédits et de packs (phase 2 d'ADR-0061).
+- La mise en avant vue par agence (approche B) ; la mesure en premier (approche C).
+- Les crédits (TCK-3049).
+
+## Notes d'implémentation
+
+_(à remplir par implementing-specs)_

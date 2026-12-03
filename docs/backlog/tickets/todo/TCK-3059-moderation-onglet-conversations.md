@@ -1,0 +1,92 @@
+---
+id: TCK-3059
+title: "Console › Modération, onglet Conversations : les fils signalés (motif, signalants, participants, agence, bien, antécédents), « Marquer traité » avec une issue motivée, l'historique des fils traités — au super-admin seul, jamais le contenu des messages"
+status: todo
+phase: P1
+family: front
+estimate: M
+wave: 102
+created: 2026-12-03
+updated: 2026-12-03
+depends_on: [TCK-3036, TCK-3037, TCK-3051, TCK-3052]
+blocks: []
+spec_refs:
+  features:
+    - "docs/features.md#17-communication--messagerie"
+    - "docs/features.md#29-administration--configuration"
+tags: [front, console, super-admin, confiance, moderation, messagerie, signalement, non-fuite, fidelite, audit-ux, decision-2026-12-03]
+---
+
+## Objectif utilisateur
+
+Le super-admin voit enfin les conversations signalées — qui signale quoi, qui parle dans le fil, à propos de quel bien et de quelle agence, ce qui a déjà été signalé sur ces personnes — et marque le fil **traité** avec son issue, après avoir agi par la page qui convient (fiche de l'utilisateur, catalogue des biens). Le signalant n'a plus signalé dans le vide ([audit 11 § 1](../../../qa/audit-ux-2026-11/11-console-confiance.md#1-modération--super-adminmoderation) ; décision 2 ajustée ; [ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 5).
+
+## Contrat de données
+
+- Lit `GET /api/admin/conversation-reports` sous la forme **par fil** de [TCK-3051](TCK-3051-signalements-de-conversation-etats-et-decision-api.md) (`filter[status]=open|handled`, `filter[reason]`, `sort`, `meta.counts`).
+- Produit `POST /api/admin/conversation-reports/conversations/{conversation}/handle` (`outcome`, `note`).
+- **Ce ticket ajoute** le troisième onglet de l'entrée `moderation` (les deux premiers sont posés par [TCK-3052](TCK-3052-moderation-liste-et-dossier.md)) : route `/super-admin/moderation/conversations`, geste **`'super_admin'`** dans l'inventaire, et son **compte** (`meta.counts.open`, clé de compteur de l'inventaire, lue seulement si le niveau porte le geste). Le `support` ne voit pas l'onglet, aucune requête de compte ne part pour lui, et l'URL lui rend « Réservé » (garde de page de TCK-3037) sans code propre à cette page.
+- Liens sortants, **chacun rendu seulement si la page cible est ouverte au niveau** (inventaire) : fiche d'un participant `/super-admin/users/{id}` (famille 09) ; bien du fil : `/super-admin/properties?filter[search]=<référence>` (TCK-3053) ; agence : `/super-admin/agencies/{id}`.
+- Invalide, après une décision, le compte de l'onglet et la file `conversation_reports` de l'accueil (TCK-3038).
+
+## Direction UX / Artistique
+
+- Maquette de référence : `/fr/playground/maquettes?p=console-moderation&a=a` — écrans **« Conversations · liste par fil + dossier »**, **« Dossier d'un fil signalé »**, **« Marquer traité (décision motivée) »**, **« Conversations · un fil traité (qui, quand, motif) »**, **« Conversations vide »** ; dans la coque de `?p=console-coque&a=c` — **référence de fidélité, non versionnée** ([README de l'audit, § Maquettes](../../../qa/audit-ux-2026-11/README.md#maquettes)).
+- **Bureau** : même gabarit que les onglets Biens et Avis (TCK-3052) — liste de 40 px (motif en pastille, fil : bien ou type, agence, nombre de signalements, âge) avec la bascule « 2 fils à traiter · 1 fil traité » ; **dossier de 480 px** : encadré permanent « Le contenu des messages n'est pas consultable depuis la console. Vous voyez le signalement, ses auteurs et le fil, jamais ce qui s'y est écrit. » ; « Un signalement sur ce fil » / « N signalements » (signalant, motif, commentaire ou « Sans commentaire. », « il y a 1 h ») ; **« Qui est dans le fil »** (nom, rôle, « Fiche ↗ ») ; Fil · Agence · Bien ; **« Déjà signalé »** (« Mamadou Fall : 1 autre fil ce mois, traité sans suite le 8 nov. » / « Aucun autre signalement sur ces participants. ») ; puis **« Marquer traité »**.
+- **« Marquer le signalement traité »** (dialogue au bureau, feuille du bas au téléphone) : « Ce qui a été fait » en quatre choix — **Sans suite** (« Rien à reprocher, ou pas assez pour agir. ») · **Traité : compte bloqué** (« Par la fiche de … ↗ ») · **Traité : bien retiré** (« Par le catalogue des biens ↗ ») · **Traité : agence prévenue** — ; « Précision (gardée au journal) », requise hors « Sans suite » ; rappel « Aucune mesure n'est prise sur le fil lui-même. Bloquer un compte, retirer un bien ou prévenir l'agence passe par leur page ; le signalement se marque ensuite traité. » et « Les 2 signalements de ce fil passent à « Traité ». Le fil n'est ni gelé ni restreint. »
+- **Fil traité** : pastille « Traité · sans suite » (ou l'issue), qui, quand, précision.
+- **Vide** : « Aucune conversation signalée. » (texte de la maquette) ; erreur grise et chargement comme TCK-3052.
+- **Téléphone** : cartes de 88 px, dossier du fil plein écran, « Marquer traité » en barre collée, l'issue en feuille du bas.
+- Vocabulaire : motifs traduits (`spam` « Spam », `harassment` « Harcèlement », `fraud` « Fraude », `inappropriate` « Propos inappropriés », `other` « Autre ») ; rôles traduits depuis leur code ; `<title>` « Conversations · Modération · Console Takussan ». `fr`/`en`/`wo` (`wo` = le français tel quel), vouvoiement.
+
+**Ses propres exceptions** (ADR-0106 § 2) :
+
+| Valeur de la maquette | Retenu | Motif |
+|---|---|---|
+| « Traité : agence prévenue » → « Message à Dakar Immo ↗ » | « Fiche de l'agence ↗ » (`/super-admin/agencies/{id}`) | incohérence avec [ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 8 (« la console n'a pas de messagerie ») ; l'issue reste déclarée (TCK-3051) |
+| Noms, biens, agences, antécédents | ceux de l'API | donnée |
+
+## Contraintes strictes (métier)
+
+- **Jamais le contenu des messages** : la page n'appelle aucune route de messagerie (`/api/conversations/*`) — vérifié par l'espion du client — et n'affiche que ce que rend TCK-3051.
+- **Le geste avant le lien** : `support` — ni onglet, ni requête de compte, et l'URL rend « Réservé » ; un lien « Fiche ↗ » n'est rendu que si sa page est ouverte au niveau (règle de l'inventaire, jamais une liste en dur).
+- Une décision qui échoue en 409 (`conversation_report.already_handled`) dit « Ce fil vient d'être traité par un autre opérateur. » et relit la liste.
+
+## Delta à produire
+
+- [ ] Inventaire : troisième onglet de `moderation` et son compteur.
+- [ ] Page `/super-admin/moderation/conversations` en `PageDeConsole`, liste, dossier du fil, dialogue / feuille « Marquer traité », bascule à traiter / traités, filtre par motif.
+- [ ] Dictionnaire : motifs, rôles, issues, textes de l'encadré.
+- [ ] Références gelées des cinq écrans et entrée dans `references/retenues.json` ; `features.md` § 1.7 après fusion (`/sync-specs`).
+
+## Critères d'acceptation
+
+- [ ] AC1 — Un fil à deux signalements s'affiche en une ligne ; son dossier montre les deux signalants, leurs motifs, les commentaires (ou « Sans commentaire. »), deux participants avec leur rôle, l'agence, le bien et « Déjà signalé ».
+- [ ] AC2 — L'encadré « Le contenu des messages n'est pas consultable depuis la console. » est présent dans **chaque** dossier ; aucune requête vers `/api/conversations` n'est émise par la page (espion). Ablation : faire lire `…/conversations/{id}/messages` au dossier → rouge.
+- [ ] AC3 — « Marquer traité » : « Traité : compte bloqué » sans précision → bouton inactif et aide ; avec précision → `POST …/handle` `{outcome: "account_blocked", note}` ; le fil passe dans « traités » avec « Traité · compte bloqué », qui et quand ; le compte de l'onglet baisse de 1 et la file de l'accueil est invalidée.
+- [ ] AC4 — « Sans suite » se valide sans précision.
+- [ ] AC5 — **Support** : l'onglet « Conversations » est absent de la modération, **aucune** requête vers `admin/conversation-reports` ne part (ni compte ni liste, espion du client), et `/super-admin/moderation/conversations` → « Réservé » ; `super_admin` : l'onglet porte le compte `meta.counts.open`. Ablation : déclarer l'onglet `platform.moderation.view` dans l'inventaire → rouge.
+- [ ] AC6 — 409 à la décision → message traduit, liste relue, jamais le message brut de l'API.
+- [ ] AC7 — Les liens « Fiche ↗ » mènent à `/super-admin/users/{id}` ; si l'inventaire ferme cette page au niveau, le lien n'est pas rendu (test avec une autorisation simulée).
+
+**Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
+
+- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3059.json` : les cinq écrans « Conversations » de l'approche a, persona `super_admin`, route, état reproduit, rôles des composants de données, zones identiques (coque, en-tête et onglets de la modération), alias.
+- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [ ] AC-F6 — Mêmes largeurs intermédiaires que TCK-3052 (1280 côte à côte ; panneau superposé sous 1280 ; `scrollWidth − innerWidth = 0` à 1024 et 768).
+
+## Tests attendus
+
+`moderation-conversations.test.tsx` (liste, dossier, traité, vide, erreur), `moderation-conversations-acces.test.tsx` (AC5, AC7), `moderation-conversations-non-fuite.test.tsx` (AC2).
+
+## Hors périmètre
+
+- Toute sanction sur le fil, toute lecture des messages, tout message à l'agence depuis la console.
+- Prévenir le signalant (ambition de l'audit).
+
+## Notes d'implémentation
+
+_(à remplir par implementing-specs)_
