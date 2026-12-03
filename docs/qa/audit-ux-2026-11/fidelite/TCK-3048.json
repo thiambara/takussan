@@ -237,7 +237,24 @@
    }
   }
  ],
- "zones": [],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
+  },
+  {
+   "appareil": "mobile",
+   "nom": "en-tête du téléphone",
+   "x": 0,
+   "y": 4,
+   "w": 390,
+   "h": 52
+  }
+ ],
  "alias": {
   "Vous confirmerez avec votre second facteur.": "Un second facteur peut vous être demandé.",
   "Second facteur demandé.": "Un second facteur peut vous être demandé."

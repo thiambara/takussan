@@ -88,11 +88,11 @@ export function OffrirUneVedette({ ouvert, surChangementOuvert }: { readonly ouv
               data-testid="offrir-recherche"
             />
             {recherche.length >= SEUIL && resultats.data ? (
-              <p className="text-xs text-muted-foreground" data-testid="offrir-compte">
+              <p className="text-[0.75rem] text-muted-foreground" data-testid="offrir-compte">
                 {t('correspondent', { count: trouves.length })}
               </p>
             ) : (
-              <p className="text-xs text-muted-foreground">{t('bienAide')}</p>
+              <p className="text-[0.75rem] text-muted-foreground">{t('bienAide')}</p>
             )}
             {trouves.length > 0 ? (
               <ul className="space-y-2" aria-label={t('resultats')}>
@@ -126,7 +126,7 @@ export function OffrirUneVedette({ ouvert, surChangementOuvert }: { readonly ouv
       <label className="block space-y-1.5">
         <span className="text-[0.8125rem] font-medium">{t('motif')}</span>
         <Textarea profil="texte-long" rows={2} placeholder={t('motifExemple')} value={motif} onChange={(e) => setMotif(e.target.value)} data-testid="offrir-motif" />
-        <span className="block text-xs text-muted-foreground">{t('motifAide')}</span>
+        <span className="block text-[0.75rem] text-muted-foreground">{t('motifAide')}</span>
       </label>
     </div>
   );
@@ -174,7 +174,7 @@ function CarteDuBien({ bien, choisi = false, surChoisir, surChanger }: { readonl
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.875rem] font-semibold">{bien.label}</span>
-        <span className="block truncate text-xs text-muted-foreground">{details}</span>
+        <span className="block truncate text-[0.75rem] text-muted-foreground">{details}</span>
       </span>
     </>
   );
@@ -194,7 +194,7 @@ function CarteDuBien({ bien, choisi = false, surChoisir, surChanger }: { readonl
     <div className={cn('flex items-center gap-3 rounded-lg border p-3', choisi ? 'border-primary bg-primary/[0.05]' : 'border-border')} data-testid="offrir-carte">
       {contenu}
       {surChanger ? (
-        <button type="button" onClick={surChanger} className="rounded-sm text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
+        <button type="button" onClick={surChanger} className="rounded-sm text-[0.75rem] font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
           {t('changer')}
         </button>
       ) : null}

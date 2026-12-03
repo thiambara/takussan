@@ -87,7 +87,7 @@ export function Mesure() {
               <DatePicker aria-label={t('du')} id="mesure-du" value={fenetre.from} min={bornes.du.min} max={bornes.du.max} onValueChange={(v) => choisirJour('du', v)} className="w-[10rem]" />
               <span className="text-[0.8125rem] text-muted-foreground">{t('au')}</span>
               <DatePicker aria-label={t('au')} id="mesure-au" value={fenetre.to} min={bornes.au.min} max={bornes.au.max} onValueChange={(v) => choisirJour('au', v)} className="w-[10rem]" />
-              <span className="ml-auto text-xs text-muted-foreground">{t('aide', { heure: fmt.heure(new Date()) })}</span>
+              <span className="ml-auto text-[0.75rem] text-muted-foreground">{t('aide', { heure: fmt.heure(new Date()) })}</span>
             </>
           )}
         </div>
@@ -119,7 +119,7 @@ function Lecture({ donnees, aujourdhui, telephone, fmt }: { readonly donnees: Bo
           {fmt.jourMois(r.date)}
           {r.date === aujourdhui ? <span className="text-muted-foreground">{t('enCours')}</span> : null}
           {estUnJourAZero(r, aujourdhui) ? (
-            <span className="text-xs font-medium text-warning" data-testid={`mesure-zero-${r.date}`}>
+            <span className="text-[0.75rem] font-medium text-warning" data-testid={`mesure-zero-${r.date}`}>
               {t('sansImpression')}
             </span>
           ) : null}
@@ -151,7 +151,7 @@ function Lecture({ donnees, aujourdhui, telephone, fmt }: { readonly donnees: Bo
         </h2>
         <CourbeDesImpressions lignes={donnees.data} aujourdhui={aujourdhui} fmt={fmt} />
         {zeros.length > 0 ? (
-          <p className="mt-2 text-xs font-medium text-warning" data-testid="mesure-jours-a-zero">
+          <p className="mt-2 text-[0.75rem] font-medium text-warning" data-testid="mesure-jours-a-zero">
             {t('joursAZero', { count: zeros.length, jours: zeros.map((z) => fmt.jourMois(z.date)).join(', ') })}
           </p>
         ) : null}
@@ -170,7 +170,7 @@ function Lecture({ donnees, aujourdhui, telephone, fmt }: { readonly donnees: Bo
               className={CLASSES_DE_TABLE}
               data-testid="mesure-table"
             />
-            <p className="text-xs text-muted-foreground">{t('note', { count: JOURS_DE_LA_TABLE })}</p>
+            <p className="text-[0.75rem] text-muted-foreground">{t('note', { count: JOURS_DE_LA_TABLE })}</p>
           </div>
         )}
         {/* TCK-2525 — hors de l'état vide des emplacements : une période sans impression peut avoir vendu des places. */}
@@ -212,7 +212,7 @@ function CourbeDesImpressions({ lignes, aujourdhui, fmt }: { readonly lignes: re
   const etiquettes = lignes.length > 0 ? [0, Math.floor((n - 1) / 4), Math.floor((n - 1) / 2), Math.floor((3 * (n - 1)) / 4), n - 1] : [];
   return (
     <figure aria-label={t('courbeAria')}>
-      <div className="relative flex h-40">
+      <div className="relative flex h-[10rem]">
         <div className="relative w-11 flex-none">
           {reperes.map((p) => (
             <span key={p} className="absolute right-2 -translate-y-1/2 text-[0.6875rem] tabular-nums text-muted-foreground" style={{ top: `${100 - (p / max) * 100}%` }}>

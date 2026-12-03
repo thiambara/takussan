@@ -118,7 +118,7 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
               <h2 id="journal" className="flex items-baseline text-[0.9375rem] font-semibold">
                 <span className="flex-1">{t('journal')}</span>
                 {donnees.meta.last_page > 1 ? (
-                  <span className="text-xs font-normal text-muted-foreground">{t('pageSur', { page: donnees.meta.current_page, total: donnees.meta.last_page })}</span>
+                  <span className="text-[0.75rem] font-normal text-muted-foreground">{t('pageSur', { page: donnees.meta.current_page, total: donnees.meta.last_page })}</span>
                 ) : null}
               </h2>
               {donnees.movements.length === 0 ? (
@@ -150,7 +150,7 @@ function EtatDuLot({ lot }: { readonly lot: LotDeLaConsole }) {
     <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1">
       <StatusBadge label={t(`etat.${lot.state}`)} tone={ton} />
       {lot.state === 'expired' && lot.expired_credits > 0 ? (
-        <span className="text-xs text-muted-foreground">{` · ${t('perdus', { count: lot.expired_credits })}`}</span>
+        <span className="text-[0.75rem] text-muted-foreground">{` · ${t('perdus', { count: lot.expired_credits })}`}</span>
       ) : null}
     </span>
   );
@@ -227,7 +227,7 @@ function HistoriqueDesLots({ lots }: { readonly lots: readonly LotDeLaConsole[] 
         <span className="font-semibold">{t('historique')}</span>
         <span className="text-muted-foreground">· {t('historiqueResume', { consommes, expires: expires.length })}</span>
         {perdus > 0 ? (
-          <span className="ml-auto text-xs text-muted-foreground">
+          <span className="ml-auto text-[0.75rem] text-muted-foreground">
             {dernierePerte ? t('perdusLe', { count: perdus, date: fmt.jourMois(dernierePerte) }) : t('perdus', { count: perdus })}
           </span>
         ) : null}

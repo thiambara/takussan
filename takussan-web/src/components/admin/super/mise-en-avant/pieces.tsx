@@ -70,11 +70,11 @@ export function Chiffre({
   );
   const contenu = (
     <>
-      <span className="block truncate text-xs font-medium text-muted-foreground">{libelle}</span>
+      <span className="block truncate text-[0.75rem] leading-normal font-medium text-muted-foreground">{libelle}</span>
       <span className="mt-0.5 block truncate font-display text-[1.125rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums md:mt-1 md:text-[1.375rem]">
         {valeur}
       </span>
-      {detail ? <span className="mt-0.5 block truncate text-xs tabular-nums text-muted-foreground">{detail}</span> : null}
+      {detail ? <span className="mt-0.5 block truncate text-[0.75rem] leading-normal tabular-nums text-muted-foreground">{detail}</span> : null}
     </>
   );
   return onClick ? (
@@ -97,4 +97,4 @@ export function useNomDeLOffre() {
 
 /** Les classes de la table de la console (en-têtes en petites capitales, lignes de 40 px), celles de Reversements. */
 export const CLASSES_DE_TABLE =
-  '[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_td:first-child]:pl-4 [&_th:first-child]:pl-4';
+  '[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4';

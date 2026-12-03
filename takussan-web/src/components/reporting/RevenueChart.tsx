@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 
-import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -59,12 +58,12 @@ export function RevenueChart() {
         <ReportError erreur={query.error} onReset={() => setFenetre({ period: '12m' })} onRetry={() => void query.refetch()} />
       ) : (
         <>
-          <Card>
-            <CardContent className="p-4 lg:p-5">
+          {/* Maquette : une carte bordée, 20 px de marge intérieure (et non la carte de l’interface, son anneau et son écart). */}
+          <div className="rounded-xl border border-border bg-card p-4 lg:p-5">
               <div className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-2">
                 <div className="min-w-0 flex-1">
                   <p className="text-[0.9375rem] font-semibold">{t('revenue.title', { count: rows.length })}</p>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
+                  <p className="mt-0.5 text-ui text-muted-foreground">
                     {t.rich('revenue.intro', {
                       montant: xof(dernier?.subscriptions ?? 0),
                       terme: (morceau) => (
@@ -84,8 +83,7 @@ export function RevenueChart() {
                 <Legende />
               </div>
               <BarresEmpilees rows={rows} />
-            </CardContent>
-          </Card>
+          </div>
           <TableDuRevenu rows={rows} />
         </>
       )}
@@ -101,7 +99,7 @@ function Legende() {
     ['bg-muted-foreground/30', t('creditsNone')],
   ];
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.75rem] text-muted-foreground">
       {items.map(([couleur, libelle]) => (
         <span key={libelle} className="flex items-center gap-1.5">
           <span className={cn('size-2.5 rounded-sm', couleur)} aria-hidden="true" />
@@ -222,17 +220,18 @@ function TableDuRevenu({ rows }: { readonly rows: readonly RevenueRow[] }) {
   const lignes = rows.map((row, i) => ({ row, avant: i > 0 ? rows[i - 1] : null })).reverse();
 
   return (
-    <Card>
-      <CardContent className="overflow-x-auto p-0">
-        <table className="w-full min-w-[46rem] text-sm">
-          <thead className="border-b border-border/60 bg-muted/30 text-xs tracking-wide text-muted-foreground uppercase">
+    // Maquette : la table de la famille Argent — en-têtes de 36 px en petites capitales, lignes de 40 px, colonnes
+    // chiffrées à largeur fixe, le mois en cours surligné.
+    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <table className="w-full min-w-[53.75rem] table-fixed border-separate border-spacing-0 text-ui [&_td]:h-[2.5rem] [&_td]:truncate [&_td]:border-b [&_td]:border-border [&_td]:px-3 [&_td]:py-0 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:h-[2.25rem] [&_th]:border-b [&_th]:border-border [&_th]:px-3 [&_th]:py-0 [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:text-muted-foreground [&_th]:uppercase [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+          <thead>
             <tr>
-              <th className="px-4 py-2 text-left font-medium">{t('revenue.table.month')}</th>
-              <th className="px-4 py-2 text-right font-medium">{t('revenue.table.commissions')}</th>
-              <th className="px-4 py-2 text-right font-medium">{t('revenue.table.subscriptions')}</th>
-              <th className="px-4 py-2 text-right font-medium">{t('revenue.table.credits')}</th>
-              <th className="px-4 py-2 text-right font-medium">{t('revenue.table.revenue')}</th>
-              <th className="px-4 py-2 text-right font-medium">{t('revenue.table.variation')}</th>
+              <th className="text-left">{t('revenue.table.month')}</th>
+              <th className="w-[9.375rem] text-right">{t('revenue.table.commissions')}</th>
+              <th className="w-[8.125rem] text-right">{t('revenue.table.subscriptions')}</th>
+              <th className="w-[8.125rem] text-right">{t('revenue.table.credits')}</th>
+              <th className="w-[9.375rem] text-right">{t('revenue.table.revenue')}</th>
+              <th className="w-[10.625rem] text-right">{t('revenue.table.variation')}</th>
             </tr>
           </thead>
           <tbody>
@@ -241,19 +240,19 @@ function TableDuRevenu({ rows }: { readonly rows: readonly RevenueRow[] }) {
               const variation = avant && base > 0 ? Math.round(((Number(row.revenue) - base) / base) * 100) : null;
               const mois = libelleDeMois(row.bucket);
               return (
-                <tr key={row.bucket} className="border-b border-border/40 last:border-b-0">
-                  <td className="px-4 py-2 font-medium whitespace-nowrap text-foreground">
+                <tr key={row.bucket} className={cn(row.partial && 'bg-primary/6 [&>td:first-child]:shadow-[inset_2px_0_0_var(--primary)]')}>
+                  <td className={cn('whitespace-nowrap text-foreground', row.partial && 'font-semibold')}>
                     {row.partial ? t('chart.bucketPartial', { bucket: mois, days: row.days }) : mois}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums">{xof(row.commissions)}</td>
-                  <td className={cn('px-4 py-2 text-right tabular-nums', Number(row.subscriptions) === 0 && 'text-muted-foreground')}>
+                  <td className="text-right tabular-nums">{xof(row.commissions)}</td>
+                  <td className={cn('text-right tabular-nums', Number(row.subscriptions) === 0 && 'text-muted-foreground')}>
                     {xof(row.subscriptions)}
                   </td>
-                  <td className="px-4 py-2 text-right text-muted-foreground tabular-nums">
+                  <td className="text-right text-muted-foreground tabular-nums">
                     {row.credits_sold === null ? t('revenue.creditsNone') : xof(row.credits_sold)}
                   </td>
-                  <td className="px-4 py-2 text-right font-semibold tabular-nums">{xof(row.revenue)}</td>
-                  <td className={cn('px-4 py-2 text-right tabular-nums', variation !== null && variation > 0 ? 'text-success' : 'text-muted-foreground')}>
+                  <td className="text-right font-semibold tabular-nums">{xof(row.revenue)}</td>
+                  <td className={cn('text-right tabular-nums', variation !== null && variation > 0 ? 'text-success' : 'text-muted-foreground')}>
                     {variation === null ? '—' : `${variation > 0 ? '+' : variation < 0 ? '−' : ''}${fmt.nombre(Math.abs(variation))} %`}
                   </td>
                 </tr>
@@ -261,7 +260,6 @@ function TableDuRevenu({ rows }: { readonly rows: readonly RevenueRow[] }) {
             })}
           </tbody>
         </table>
-      </CardContent>
-    </Card>
+    </div>
   );
 }

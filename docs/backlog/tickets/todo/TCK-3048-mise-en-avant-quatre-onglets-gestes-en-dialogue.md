@@ -103,4 +103,90 @@ _(à remplir par implementing-specs)_
 - **Front** : `components/admin/super/mise-en-avant/` (Annonces, AgencesDansLAnnuaire, OffresEtPrix, Mesure, OffrirUneVedette, pieces) ; quatre pages serveur gardées (`garderPageDeConsole`) avec `generateMetadata` ; onglets réordonnés et renommés ; `AdminBoosts`, `AdminBoostCatalogue`, `AdminAgencySpotlights`, `AdminBoostStats` et leurs quatre tests retirés, leurs cas repris (P230.05, TCK-2525, 422 de chevauchement, annulation avec remboursement et motif, second facteur) ; cliquet `gestes-des-ecritures` 10 → 7 ; `check-status-labels` repointé.
 - **Tests** : `mise-en-avant/__tests__/mise-en-avant.test.tsx` (35, harnais). Ablations rouges puis md5 restauré : garde serveur, `<Geste>` d'Offrir, `<Geste>` d'Annuler, envoi inactif sans bien (AC2), PATCH avant confirmation (AC4), branche `type=property` de l'API.
 - **Écarts assumés** : la tuile des crédits ne compte pas les achats (`meta` ne le rend pas) ; puces de période de l'annuaire sans compte ; le retrait d'une place n'a pas de motif (`DELETE` n'en accepte pas) ; période de la Mesure par raccourcis + deux dates bornées ; « lisible par l'agence » retiré de l'aide du motif (`offer_reason` n'est jamais montré à l'agence) ; le titre `{onglet}` des métadonnées n'est jugé que par son suffixe (le double serveur de next-intl n'interpole pas).
-- **Non fait** : références gelées **10/36** (écrans 0-2 et le téléphone de 3) — `geler` meurt sur le délai global de 150 s à charge 25-44 ; reprendre au repos par la même commande (`--page console-f10-mise-en-avant`, `FIDELITE_BASE_MAQUETTES` et `--base` sur :3001), puis `compare` (AC-F2 à F5). Fiche `fidelite/TCK-3048.json` écrite (12 écrans, rôles, écarts). AC7 : aucun geste au téléphone prouvé au test ; `scrollWidth − innerWidth` à 390 non mesuré (0 à 1280, relevé de `capture-1280`).
+- ~~**Non fait** : références gelées **10/36**~~ — **36/36 depuis la passe du 2026-12-03** (ci-dessous) ; à l’origine : (écrans 0-2 et le téléphone de 3) — `geler` meurt sur le délai global de 150 s à charge 25-44 ; reprendre au repos par la même commande (`--page console-f10-mise-en-avant`, `FIDELITE_BASE_MAQUETTES` et `--base` sur :3001), puis `compare` (AC-F2 à F5). Fiche `fidelite/TCK-3048.json` écrite (12 écrans, rôles, écarts). AC7 : aucun geste au téléphone prouvé au test ; `scrollWidth − innerWidth` à 390 non mesuré (0 à 1280, relevé de `capture-1280`).
+
+### Fidélité (passe du 2026-12-03)
+
+Relevé `releve` puis `compare` de chaque écran de la fiche, à 390 × 844, 1440 × 900 et 1280 × 900. Le balayage final a tourné en série (`--attente 2500`), après la dernière correction.
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
+|---|---|---|---|---|---|
+| a-0 Annonces | telephone | 14 | 15 | 9 + 10 | 13.78 % |
+| a-0 Annonces | bureau-1440 | 43 | 54 | 27 + 26 | 8.94 % |
+| a-0 Annonces | bureau-1280 | 43 | 54 | 27 + 26 | 9.1 % |
+| a-1 Offrir une Vedette (bien cherché, carte du bien) | telephone | 14 | 15 | 9 + 10 | 13.78 % |
+| a-1 Offrir une Vedette (bien cherché, carte du bien) | bureau-1440 | 46 | 64 | 31 + 34 | 74.75 % |
+| a-1 Offrir une Vedette (bien cherché, carte du bien) | bureau-1280 | 46 | 64 | 31 + 34 | 72.46 % |
+| a-2 Annuler une Vedette (remboursement chiffré) | telephone | 14 | 15 | 9 + 10 | 13.78 % |
+| a-2 Annuler une Vedette (remboursement chiffré) | bureau-1440 | 43 | 62 | 27 + 29 | 80.94 % |
+| a-2 Annuler une Vedette (remboursement chiffré) | bureau-1280 | 43 | 62 | 27 + 29 | 79.36 % |
+| a-3 Agences dans l’annuaire | telephone | 14 | 10 | 14 + 22 | 10.36 % |
+| a-3 Agences dans l’annuaire | bureau-1440 | 40 | 15 | 16 + 13 | 2.2 % |
+| a-3 Agences dans l’annuaire | bureau-1280 | 40 | 15 | 16 + 13 | 2.3 % |
+| a-4 Offrir une place dans l’annuaire | telephone | 14 | 10 | 14 + 22 | 10.36 % |
+| a-4 Offrir une place dans l’annuaire | bureau-1440 | 45 | 23 | 17 + 25 | 78.2 % |
+| a-4 Offrir une place dans l’annuaire | bureau-1280 | 45 | 23 | 17 + 25 | 75.54 % |
+| a-5 Retirer une place achetée (prorata) | telephone | 14 | 10 | 14 + 22 | 10.36 % |
+| a-5 Retirer une place achetée (prorata) | bureau-1440 | — | — | — | non relevé : bureau : la base de dev n'a aucune place d'annuaire en cours, donc aucun bouton « Retirer » à ouvrir |
+| a-5 Retirer une place achetée (prorata) | bureau-1280 | — | — | — | non relevé : bureau : la base de dev n'a aucune place d'annuaire en cours, donc aucun bouton « Retirer » à ouvrir |
+| a-6 Offres et prix | telephone | 14 | 10 | 14 + 22 | 10.37 % |
+| a-6 Offres et prix | bureau-1440 | 40 | 39 | 19 + 10 | 3.25 % |
+| a-6 Offres et prix | bureau-1280 | 40 | 39 | 19 + 10 | 3.42 % |
+| a-7 Retirer une offre de la vente | telephone | 14 | 10 | 14 + 22 | 10.37 % |
+| a-7 Retirer une offre de la vente | bureau-1440 | 40 | 45 | 19 + 14 | 89.41 % |
+| a-7 Retirer une offre de la vente | bureau-1280 | 40 | 45 | 19 + 14 | 88.17 % |
+| a-8 Mesure (jours à zéro gardés) | telephone | 14 | 14 | 0 + 14 | 14.7 % |
+| a-8 Mesure (jours à zéro gardés) | bureau-1440 | 41 | 31 | 3 + 16 | 9.31 % |
+| a-8 Mesure (jours à zéro gardés) | bureau-1280 | 41 | 31 | 3 + 16 | 9.42 % |
+| a-9 Aucune annonce mise en avant | telephone | 14 | 12 | 12 + 11 | 10.23 % |
+| a-9 Aucune annonce mise en avant | bureau-1440 | 40 | 10 | 3 + 21 | 2.14 % |
+| a-9 Aucune annonce mise en avant | bureau-1280 | 40 | 10 | 3 + 21 | 2.29 % |
+| a-10 Erreur de lecture | telephone | 14 | 12 | 12 + 14 | 9.6 % |
+| a-10 Erreur de lecture | bureau-1440 | 41 | 10 | 2 + 23 | 1.43 % |
+| a-10 Erreur de lecture | bureau-1280 | 41 | 10 | 2 + 23 | 1.54 % |
+| a-11 Niveau Support : réservé | telephone | 16 | 4 | 1 + 9 | 3.23 % |
+| a-11 Niveau Support : réservé | bureau-1440 | 21 | 12 | 3 + 11 | 2.24 % |
+| a-11 Niveau Support : réservé | bureau-1280 | 21 | 12 | 3 + 11 | 2.52 % |
+
+**Références** : les 26 références manquantes de l'approche a ont été gelées sous verrou avant le premier relevé (`references/console-f10-mise-en-avant/`, `gel.json`, `JOURNAL.md` régénéré).
+
+**Corrections de cette passe** (jetons seulement) :
+
+- Petit texte à 12 px : `text-[0.75rem]` au lieu de `text-xs`.
+- Tuiles chiffrées à interligne 1,5.
+- Corps de table à `text-ui`, avec `pl-4` et `pr-4` aux bords.
+- Colonnes Agence, Offre et Statut à 160, 190 et 180 px, comme la maquette.
+- Chevron retiré des lignes d'annonces du téléphone : elles ne mènent nulle part, et un chevron y promettrait un geste absent (écart accepté).
+
+**Écarts propres à l'écran :**
+
+- **a-1, a-2, a-4, a-5 et a-7, bureau** : 70 à 81 % dans la zone. Ce sont le voile et la position du `ui/Dialog` (écart de brique).
+- **« Annuler… »** : 13 px contre 12 px, `ui/Button` de taille `sm` (écart de brique).
+- **Détail « voir Offres et prix »** : c'est un lien (`text-primary`) dans le produit et un texte atténué dans la maquette. Le lien est gardé, car il mène vraiment au catalogue (écart accepté).
+- **Rôle « table des annonces »** : il désigne l'enveloppe de `DataTable` (écart de brique).
+- **Pastilles d'état** : `console/StatusBadge` mesure 10,8 px, contre 12 px dans la maquette (écart de brique).
+- **Mesure** : la courbe est portée à 160 px (`h-[10rem]`) au lieu de 144 px (`h-40`, qui suit la densité ×0,9).
+
+**Écarts acceptés, communs à la famille 10 :**
+
+- **Encre douce** de la navigation de la coque et des compteurs (`rgb(76,70,65)` contre `foreground/80`, translucide dans la maquette) : acceptée, TCK-658.
+- **Données de la base de dev** : montants, comptes, noms et dates diffèrent de ceux de la maquette, ainsi que les largeurs et positions qui en découlent. Les relevés comparent la mise en forme, pas les valeurs.
+- **Téléphone, +80 px vertical** : `PageDeConsole` ajoute le titre de page sous la barre du téléphone. C'est un écart de brique.
+- « Aller au contenu principal » et « Service dégradé » : éléments de la coque, absents de la maquette.
+
+**Écarts de brique, signalés et non corrigés ici :**
+
+- `ui/Button` : la maquette (`BoutonConsole`) a h 32, 13 px, rayon 7,2, sans bordure ; le produit a h 28,8, 12,6 px, rayon 9, avec bordure.
+- `ui/Select` : le déclencheur a h 28,8, rayon 9, bordure `rgb(145,134,114)`, 12,6 px, graisse 400 ; la maquette a h 32, rayon 7,2, bordure `--border`, 13 px, graisse 500 et une icône de 12,6 px au trait 2. Dans la liste, les éléments n'ont pas de coche et le fond sélectionné diffère.
+- `ui/Dialog` : le produit est centré, d'environ 345 px ; la maquette mesure 560 px, est ancrée en haut et a un en-tête bordé.
+- `DataTable` : un anneau et une ombre au lieu d'une bordure.
+- `console/StatusBadge` : bordé et de taille différente ; la pastille de la maquette a h 22, px-2, 12 px, sans bordure.
+- **Traits lucide** de 1,5 (bureau) et 1,75 (téléphone) au lieu de 2.
+- `PageDeConsole` : 21,6 px de la tête au contenu au lieu de 18 (+3,6 px).
+- `EtatDeLecture` / `LectureIndisponible` : icône `cloud-off` au lieu de `circle-alert` et du bouton « Réessayer » à `rotate-cw`.
+- `PageReservee` : le titre diffère et le bouton « Ouvrir les rapports » manque.
+- **Zone identique** (AC-F4) : elle couvre la tête de page seule et exclut la coque, qui appartient à un autre agent. Pour vérifier qu'elle détecte bien les écarts, un relevé de Paiements a été comparé à la référence de Reversements : 7,79 % au bureau et 6,55 % au téléphone.
+
+**Critères AC-F après la passe** : AC-F2 et AC-F3 restent ouverts (écarts de brique). AC-F4 reste ouvert : dialogues à 70–81 %. AC-F5 reste ouvert : a-5 n'est pas relevé au bureau.
+
+Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3048/` (`a-<écran>-<appareil>/rideau.html`).

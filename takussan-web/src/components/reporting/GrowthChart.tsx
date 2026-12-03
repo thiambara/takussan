@@ -112,7 +112,7 @@ export function GrowthChart() {
             onComparaisonChange={setComparaison}
           />
           <div className="ml-auto flex items-center gap-3">
-            <span className="text-xs whitespace-nowrap text-muted-foreground">
+            <span className="text-[0.75rem] whitespace-nowrap text-muted-foreground">
               {t('growth.total')} <span className="font-semibold text-foreground tabular-nums">{query.data?.data.totals.total ?? 0}</span>
             </span>
           </div>

@@ -109,7 +109,7 @@ export function PanneauDuReversement({ payoutId, lecture = false, surFermer, cla
         {payout?.agency ? (
           <Link
             href={`/super-admin/agencies/${payout.agency.id}`}
-            className="mt-1 inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+            className="mt-1 inline-flex items-center gap-1 rounded-sm text-[0.75rem] font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
           >
             {t('ficheDeLAgence')} <ChevronRight className="size-3.5" aria-hidden="true" />
           </Link>
@@ -240,7 +240,7 @@ function Chaine({ payout }: { readonly payout: PlatformPayout }) {
           </span>
           <span className="min-w-0">
             <span className={cn('block text-[0.8125rem] font-semibold', p.etat === 'a-venir' && 'text-muted-foreground')}>{p.titre}</span>
-            <span className="block text-xs text-muted-foreground">{p.detail}</span>
+            <span className="block text-[0.75rem] text-muted-foreground">{p.detail}</span>
           </span>
         </li>
       ))}
@@ -259,7 +259,7 @@ function Corps({ payout }: { readonly payout: PlatformPayout }) {
     <>
       <Chaine payout={payout} />
 
-      <dl className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border text-xs" data-testid="reversement-chiffres">
+      <dl className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border text-[0.75rem]" data-testid="reversement-chiffres">
         {(
           [
             ['brut', fmt.montantCourt(payout.gross_amount, payout.currency), ''],
@@ -282,7 +282,7 @@ function Corps({ payout }: { readonly payout: PlatformPayout }) {
       ) : null}
 
       <div data-testid="reversement-paiements">
-        <p className="mb-1.5 flex items-baseline gap-2 text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">
+        <p className="mb-1.5 flex items-baseline gap-2 text-[0.75rem] font-semibold tracking-[0.05em] text-muted-foreground uppercase">
           <span className="flex-1">{lignes.length < total ? t('paiementsPremiers', { n: lignes.length, total }) : t('paiements', { count: total })}</span>
           {ventilation ? (
             <span className="font-normal tracking-normal normal-case">
@@ -298,7 +298,7 @@ function Corps({ payout }: { readonly payout: PlatformPayout }) {
         {lignes.length > 0 ? (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {lignes.map((l) => (
-              <li key={`${l.type}-${l.id}-${l.late_fee_only ? 'p' : 'l'}`} className="flex min-h-[1.875rem] items-center gap-2 px-2.5 py-1 text-xs max-md:min-h-11 max-md:text-[0.8125rem]">
+              <li key={`${l.type}-${l.id}-${l.late_fee_only ? 'p' : 'l'}`} className="flex min-h-[1.875rem] items-center gap-2 px-2.5 py-1 text-[0.75rem] max-md:min-h-11 max-md:text-[0.8125rem]">
                 <span className="w-[4.875rem] flex-none truncate font-mono text-[0.6875rem] text-muted-foreground">{l.reference_number ?? VALEUR_ABSENTE}</span>
                 <span className="min-w-0 flex-1 truncate">
                   {l.property?.title ?? t('bienSansNom')}
@@ -313,7 +313,7 @@ function Corps({ payout }: { readonly payout: PlatformPayout }) {
 
       {ventilation ? (
         <div data-testid="reversement-ventilation">
-          <p className="mb-1.5 text-xs font-semibold tracking-[0.05em] text-muted-foreground uppercase">{t('ventilation')}</p>
+          <p className="mb-1.5 text-[0.75rem] font-semibold tracking-[0.05em] text-muted-foreground uppercase">{t('ventilation')}</p>
           <dl className="grid grid-cols-2 gap-2">
             <LigneDeVentilation libelle={t('reservations')} groupe={ventilation.booking} devise={payout.currency} />
             <LigneDeVentilation libelle={t('baux')} groupe={ventilation.lease} devise={payout.currency} />
@@ -328,7 +328,7 @@ function LigneDeVentilation({ libelle, groupe, devise }: { readonly libelle: str
   const t = useTranslations('superAdmin.reversements.panneau');
   const fmt = useFormatteurs();
   return (
-    <div className="rounded-md border border-border px-2.5 py-2 text-xs">
+    <div className="rounded-md border border-border px-2.5 py-2 text-[0.75rem]">
       <dt className="text-muted-foreground">{libelle}</dt>
       <dd className="mt-0.5 tabular-nums">
         {t('ventilationLigne', {
@@ -373,7 +373,7 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
       <button
         type="button"
         onClick={() => setOuvert('annuler')}
-        className="flex-none rounded-sm text-xs font-medium whitespace-nowrap text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+        className="flex-none rounded-sm text-[0.75rem] font-medium whitespace-nowrap text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
       >
         {t('annulerLien')}
       </button>
@@ -408,12 +408,12 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
       </div>
     ) : (
       <div className="space-y-3">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[0.75rem] text-muted-foreground">
           {payout.approver?.name ? t('aApprouveVousPouvez', { nom: payout.approver.name }) : t('approuveVousPouvez')}
         </p>
         <Geste geste={GESTE_SUPER_ADMIN}>
           <label className="block space-y-1">
-            <span className="text-xs font-medium">{t('reference')}</span>
+            <span className="text-[0.75rem] font-medium">{t('reference')}</span>
             <Input
               profil="reference"
               required
@@ -423,7 +423,7 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
             />
           </label>
           <div className="space-y-1">
-            <span className="block text-xs font-medium">{t('dateDuVirement')}</span>
+            <span className="block text-[0.75rem] font-medium">{t('dateDuVirement')}</span>
             <DatePicker
               value={dateDuVirement}
               onValueChange={setDateDuVirement}
@@ -491,7 +491,7 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
               onChange={(e) => setMotif(e.target.value)}
               data-testid="reversement-motif"
             />
-            <span className="block text-xs text-muted-foreground">{t('annuler.motifAide')}</span>
+            <span className="block text-[0.75rem] text-muted-foreground">{t('annuler.motifAide')}</span>
           </label>
         }
         libelleConfirmer={t('annuler.verbe')}

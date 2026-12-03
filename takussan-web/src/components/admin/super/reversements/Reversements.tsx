@@ -108,7 +108,7 @@ export function Reversements() {
             aria-current={actif ? 'page' : undefined}
             data-onglet={id}
             className={cn(
-              'relative inline-flex flex-none items-center gap-1.5 rounded-sm pb-3 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring',
+              'relative inline-flex flex-none items-center gap-1.5 rounded-sm pb-3 text-onglet font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring',
               actif
                 ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary'
                 : 'text-muted-foreground hover:text-foreground',
@@ -127,10 +127,10 @@ export function Reversements() {
               </span>
             ) : null}
             {!telephone && net && stage && stage.count > 0 ? (
-              <span className="text-xs font-normal tabular-nums text-muted-foreground" data-testid={`reversements-net-${id}`}>{net}</span>
+              <span className="text-[0.75rem] font-normal tabular-nums text-muted-foreground" data-testid={`reversements-net-${id}`}>{net}</span>
             ) : null}
             {!telephone && id === 'annules' && !agence && stage && stage.count > 0 ? (
-              <span className="text-xs font-normal tabular-nums text-muted-foreground">{fmt.nombre(stage.count)}</span>
+              <span className="text-[0.75rem] font-normal tabular-nums text-muted-foreground">{fmt.nombre(stage.count)}</span>
             ) : null}
           </Link>
         );
@@ -208,7 +208,7 @@ export function Reversements() {
                         total={agence || etape === 'tous' || etape === 'annules' ? null : totalNet(stages?.[COMPTE_DE_L_ETAPE[etape] ?? 'to_approve']?.net_total, fmt)}
                       />
                     )}
-                    {telephone || panneauOuvert ? null : <p className="text-xs text-muted-foreground">{t('note')}</p>}
+                    {telephone || panneauOuvert ? null : <p className="text-[0.75rem] text-muted-foreground">{t('note')}</p>}
                     <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={(p) => remplacer({ page: p })} />
                   </>
                 ) : null}
@@ -299,7 +299,7 @@ function TableDesReversements({ lignes, etape, etroite, selection, ouvrir, total
       agenceCol,
       periode,
       net,
-      { id: 'reference', header: t('colonnes.reference'), className: 'w-[11.25rem] truncate', cell: (r) => <span className="font-mono text-xs">{r.payment_reference ?? VALEUR_ABSENTE}</span> },
+      { id: 'reference', header: t('colonnes.reference'), className: 'w-[11.25rem] truncate', cell: (r) => <span className="font-mono text-[0.75rem]">{r.payment_reference ?? VALEUR_ABSENTE}</span> },
       { id: 'approuvePar', header: t('colonnes.approuvePar'), className: 'w-[8.125rem] truncate text-muted-foreground', cell: (r) => personne(r.approver) },
       { id: 'payePar', header: t('colonnes.payePar'), className: 'w-[8.125rem] truncate text-muted-foreground', cell: (r) => personne(r.paid_by) },
       { id: 'payeLe', header: t('colonnes.payeLe'), className: 'w-[5rem] truncate tabular-nums text-muted-foreground', cell: (r) => fmt.jourMois(r.processed_at) },
@@ -340,7 +340,7 @@ function TableDesReversements({ lignes, etape, etroite, selection, ouvrir, total
       <TableCell colSpan={avant} className="px-3 text-right text-[0.8125rem] text-muted-foreground">
         {t(`total.${etape}`)}
       </TableCell>
-      <TableCell className="px-3 text-right text-sm font-semibold whitespace-nowrap tabular-nums" data-testid="reversements-total">
+      <TableCell className="px-3 text-right text-onglet font-semibold whitespace-nowrap tabular-nums" data-testid="reversements-total">
         {total}
       </TableCell>
       {colonnes.length - avant - 1 > 0 ? <TableCell colSpan={colonnes.length - avant - 1} /> : null}
@@ -363,7 +363,7 @@ function TableDesReversements({ lignes, etape, etroite, selection, ouvrir, total
       })}
       density="compact"
       pied={pied}
-      className="[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_td:first-child]:pl-4 [&_th:first-child]:pl-4"
+      className="[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4"
       data-testid="reversements-table"
     />
   );
@@ -389,6 +389,7 @@ function ListeTelephone({
         {lignes.map((r) => (
           <li key={r.id}>
             <LigneDeListe
+              chevron
               onClick={() => ouvrir(r.id)}
               className="min-h-16"
               titre={nomDeLAgence(r, t('agenceSansNom'))}

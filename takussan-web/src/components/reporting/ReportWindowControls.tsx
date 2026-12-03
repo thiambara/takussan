@@ -95,7 +95,7 @@ export function ReportWindowControls({
           buttonClassName="h-9"
           data-testid="plage-debut"
         />
-        <span className="text-xs text-muted-foreground" aria-hidden="true">→</span>
+        <span className="text-[0.75rem] text-muted-foreground" aria-hidden="true">→</span>
         <DatePicker
           value={fin}
           onValueChange={setFin}

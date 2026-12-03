@@ -147,7 +147,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
         return (
           <span
             className={cn(
-              'inline-flex h-[1.375rem] items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap',
+              'inline-flex h-[1.375rem] items-center gap-1 rounded-full px-2 text-[0.75rem] font-medium whitespace-nowrap',
               e.ton === 'alerte' && 'bg-warning/12 text-warning',
               e.ton === 'danger' && 'bg-destructive/10 text-destructive',
               e.ton === 'neutre' && 'bg-foreground/[0.07] text-encre-douce',
@@ -163,7 +163,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
     {
       id: 'identifiant',
       header: t('colonnes.identifiant'),
-      className: 'w-[12.5rem] truncate font-mono text-xs text-muted-foreground',
+      className: 'w-[12.5rem] truncate font-mono text-[0.75rem] text-muted-foreground',
       cell: (log) => log.external_id ?? VALEUR_ABSENTE,
     },
     {
@@ -205,7 +205,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
             </PuceDeFiltre>
           ))}
         </RangeeDePuces>
-        <span className="ml-auto text-xs text-muted-foreground">
+        <span className="ml-auto text-[0.75rem] text-muted-foreground">
           {t.rich('conservation', {
             terme: (morceau) => <Terme infobulle={t('webhook')}>{morceau}</Terme>,
           })}
@@ -259,7 +259,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
                 className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', nonApparie(log) && 'bg-warning/[0.05]'),
               })}
               density="compact"
-              className="[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_td:first-child]:pl-4 [&_th:first-child]:pl-4"
+              className="[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4"
             />
             <Pagination page={journal.data.meta.current_page} lastPage={journal.data.meta.last_page} onChange={(next) => remplacer({ page: next })} />
           </div>

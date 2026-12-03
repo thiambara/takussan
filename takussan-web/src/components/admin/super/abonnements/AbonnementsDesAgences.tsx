@@ -137,7 +137,7 @@ export function AbonnementsDesAgences({ telephone }: { readonly telephone: boole
         {liste.data ? (
           <>
             {telephone ? <ListeTelephone lignes={lignes} /> : <TableDesAbonnements lignes={lignes} />}
-            <p className="text-xs text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
+            <p className="text-[0.75rem] text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
             <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={(p) => remplacer({ page: p })} />
           </>
         ) : null}
@@ -174,14 +174,14 @@ function ChiffreFiltre({
         actif ? 'border-primary ring-2 ring-primary/12' : 'border-border',
       )}
     >
-      <span className="flex items-center gap-1.5 truncate text-xs font-medium text-muted-foreground">
+      <span className="flex items-center gap-1.5 truncate text-[0.75rem] leading-normal text-muted-foreground md:font-medium">
         {ton ? <span className={cn('size-1.5 flex-none rounded-full', ton === 'danger' ? 'bg-destructive' : 'bg-warning')} aria-hidden="true" /> : null}
         {libelle}
       </span>
-      <span className="mt-0.5 block truncate font-display text-[1.125rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums md:mt-1 md:text-[1.375rem]">
+      <span className="mt-0.5 block truncate font-display text-[1.125rem] font-semibold leading-normal tabular-nums md:mt-1 md:text-[1.375rem] md:leading-tight md:tracking-titre">
         {valeur}
       </span>
-      {detail ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{detail}</span> : null}
+      {detail ? <span className="block truncate text-[0.75rem] leading-normal md:mt-0.5 text-muted-foreground">{detail}</span> : null}
     </button>
   );
 }
@@ -226,21 +226,21 @@ function TableDesAbonnements({ lignes }: { readonly lignes: readonly AdminSubscr
         </Link>
       ),
     },
-    { id: 'plan', header: t('colonnes.plan'), className: 'w-[7.5rem] truncate', cell: (l) => libelles.plan(l) },
+    { id: 'plan', header: t('colonnes.plan'), className: 'w-[6.875rem] truncate', cell: (l) => libelles.plan(l) },
     { id: 'depuis', header: t('colonnes.depuis'), className: 'w-[7.5rem] truncate tabular-nums text-muted-foreground', cell: (l) => fmt.jourMois(l.started_at) },
     {
       id: 'echeance',
       header: t('colonnes.echeance'),
-      className: 'w-[11rem] truncate tabular-nums',
+      className: 'w-[11.25rem] truncate tabular-nums',
       cell: (l) => <span className={cn(etatDeLAbonnement(l) === 'past_due' && 'font-medium text-destructive')}>{libelles.echeance(l)}</span>,
     },
     {
       id: 'etat',
       header: t('colonnes.etat'),
-      className: 'w-[12rem]',
+      className: 'w-[12.5rem]',
       cell: (l) => <StatusBadge label={libelles.etat(l)} tone={TON[etatDeLAbonnement(l)]} data-testid={`abonnement-etat-${l.id}`} />,
     },
-    { id: 'parMois', header: t('colonnes.parMois'), kind: 'montant', className: 'w-[7rem]', valeur: (l) => l.monthly_amount, devise: (l) => l.currency },
+    { id: 'parMois', header: t('colonnes.parMois'), kind: 'montant', className: 'w-[6.875rem]', valeur: (l) => l.monthly_amount, devise: (l) => l.currency },
     {
       id: 'ouvrir',
       header: t('colonnes.ouvrir'),
@@ -269,7 +269,7 @@ function TableDesAbonnements({ lignes }: { readonly lignes: readonly AdminSubscr
       rowProps={(l) => ({ 'data-testid': `abonnement-${l.id}`, className: 'h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap' })}
       density="compact"
       // La largeur de la maquette (860) : la table défile dans son cadre, la colonne de l'agence ne s'écrase pas.
-      className="[&_table]:table-fixed [&_table]:min-w-[53.75rem] [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_td:first-child]:pl-4 [&_th:first-child]:pl-4"
+      className="[&_table]:table-fixed [&_table]:min-w-[53.75rem] [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4"
       data-testid="abonnements-table"
     />
   );
@@ -284,6 +284,7 @@ function ListeTelephone({ lignes }: { readonly lignes: readonly AdminSubscriptio
       {lignes.map((l) => (
         <li key={l.id}>
           <LigneDeListe
+            chevron
             href={`/super-admin/agencies/${l.agency.id}`}
             className="min-h-16"
             titre={libelles.agence(l)}

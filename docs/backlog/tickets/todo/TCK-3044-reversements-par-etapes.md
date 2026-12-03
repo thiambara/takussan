@@ -79,7 +79,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `AdminPayoutsClient.tsx` (sans branche d
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, panneau ouvert, la table garde Agence, Période, Net, Clôturé par sans défilement horizontal ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -99,3 +99,86 @@ _(à remplir par implementing-specs)_
 - Ablations (rouge puis md5 restauré) : garde serveur, quatre yeux clôture et approbation, téléphone (bouton de tête, panneau en lecture), `<Geste>` d'« Approuver », empreinte, 409 périmé, attente du résumé (AC7).
 - Écarts : la liste de l'API ne rend pas le nombre de paiements → colonne « Paiements » absente (dans le panneau) ; « Ibrahima Fall peut le faire » → « une autre personne » (l'API ne dit pas qui) ; « Une agence » (l'API n'en prend qu'une) ; dialogue d'aperçu à 600 (brique) ; approuver/marquer payé ouvrent le récapitulatif (brief). AC5 éprouvé sur la page, le panneau et le dialogue d'annulation. Les trois composants supprimés n'étaient pas dans la liste d'exceptions du cliquet (hors de son périmètre) : `PLAFOND` inchangé.
 - Fidélité : fiche `TCK-3044.json` (12 écrans, écarts acceptés), entrée `retenues.json`, **36 références gelées** (`geler`, JOURNAL régénéré). Relevés produit sur la base de dev, qui n'a aucun reversement : seuls « Rien à approuver » (a-8 : 1440 29·23·11·1,58 % ; tél. 14·15·16·7,63 %, la maquette téléphone montre la liste pleine) et « Réservé » (a-11 : 1440 16·14·10·2,24 % ; tél. 14·5·8·3,14 %) ; écart principal : onglets à 12,6 px (texte `sm` × densité), comme Paiements. Les écrans à données, AC6 au navigateur et AC-F2 à F6 restent ouverts (il faut des reversements en base de dev).
+
+### Fidélité (passe du 2026-12-03)
+
+Relevé `releve` puis `compare` de chaque écran de la fiche, à 390 × 844, 1440 × 900 et 1280 × 900. Le balayage final a tourné en série (`--attente 2500`), après la dernière correction.
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
+|---|---|---|---|---|---|
+| a-0 À approuver (octobre clos hier) | telephone | 20 | 14 | 2 + 6 | 8.28 % |
+| a-0 À approuver (octobre clos hier) | bureau-1440 | 36 | 29 | 3 + 10 | 3.12 % |
+| a-0 À approuver (octobre clos hier) | bureau-1280 | 36 | 29 | 3 + 10 | 3.33 % |
+| a-1 Panneau, vu par Ibrahima Fall (il peut approuver) | telephone | 12 | 14 | 1 + 17 | 12.63 % |
+| a-1 Panneau, vu par Ibrahima Fall (il peut approuver) | bureau-1440 | 48 | 53 | 38 + 15 | 6.48 % |
+| a-1 Panneau, vu par Ibrahima Fall (il peut approuver) | bureau-1280 | 48 | 53 | 38 + 15 | 7.11 % |
+| a-2 Panneau, vu par Mariama Diallo (elle a clôturé) | telephone | 12 | 14 | 1 + 17 | 12.79 % |
+| a-2 Panneau, vu par Mariama Diallo (elle a clôturé) | bureau-1440 | 46 | 53 | 39 + 17 | 6.71 % |
+| a-2 Panneau, vu par Mariama Diallo (elle a clôturé) | bureau-1280 | 46 | 53 | 39 + 17 | 7.36 % |
+| a-3 À payer (après l’approbation d’Ibrahima Fall) | telephone | 17 | 13 | 6 + 17 | 10.42 % |
+| a-3 À payer (après l’approbation d’Ibrahima Fall) | bureau-1440 | 44 | 53 | 50 + 19 | 5.75 % |
+| a-3 À payer (après l’approbation d’Ibrahima Fall) | bureau-1280 | 44 | 53 | 50 + 19 | 6.37 % |
+| a-4 Annuler un reversement | telephone | 12 | 14 | 1 + 17 | 12.63 % |
+| a-4 Annuler un reversement | bureau-1440 | 48 | 61 | 38 + 18 | 84.41 % |
+| a-4 Annuler un reversement | bureau-1280 | 48 | 61 | 38 + 18 | 82.65 % |
+| a-5 Clôturer : fin de période et agences | telephone | 20 | 14 | 2 + 6 | 8.28 % |
+| a-5 Clôturer : fin de période et agences | bureau-1440 | 33 | 27 | 3 + 27 | 92.46 % |
+| a-5 Clôturer : fin de période et agences | bureau-1280 | 33 | 27 | 3 + 27 | 91.82 % |
+| a-6 Clôturer : aperçu avant de créer | telephone | 20 | 14 | 2 + 6 | 8.28 % |
+| a-6 Clôturer : aperçu avant de créer | bureau-1440 | 33 | 25 | 4 + 27 | 87.74 % |
+| a-6 Clôturer : aperçu avant de créer | bureau-1280 | 33 | 25 | 4 + 27 | 86.53 % |
+| a-7 Payés (septembre, référence et auteurs) | telephone | 17 | 17 | 2 + 6 | 8.08 % |
+| a-7 Payés (septembre, référence et auteurs) | bureau-1440 | 35 | 25 | 0 + 12 | 3.18 % |
+| a-7 Payés (septembre, référence et auteurs) | bureau-1280 | 35 | 25 | 0 + 12 | 3.41 % |
+| a-8 Rien à approuver | telephone | 19 | 11 | 6 + 9 | 8.01 % |
+| a-8 Rien à approuver | bureau-1440 | 39 | 13 | 1 + 10 | 1.23 % |
+| a-8 Rien à approuver | bureau-1280 | 39 | 13 | 1 + 10 | 1.33 % |
+| a-9 Chargement | telephone | 20 | 14 | 2 + 6 | 8.28 % |
+| a-9 Chargement | bureau-1440 | 36 | 17 | 0 + 22 | 4.9 % |
+| a-9 Chargement | bureau-1280 | 36 | 17 | 0 + 22 | 4.87 % |
+| a-10 Erreur de lecture | telephone | 15 | 13 | 8 + 10 | 6.88 % |
+| a-10 Erreur de lecture | bureau-1440 | 32 | 18 | 7 + 11 | 1.06 % |
+| a-10 Erreur de lecture | bureau-1280 | 32 | 18 | 7 + 11 | 1.15 % |
+| a-11 Niveau Lecture : réservé | telephone | 14 | 5 | 0 + 8 | 3.14 % |
+| a-11 Niveau Lecture : réservé | bureau-1440 | 16 | 14 | 2 + 8 | 2.24 % |
+| a-11 Niveau Lecture : réservé | bureau-1280 | 16 | 14 | 2 + 8 | 2.52 % |
+
+**Corrections de cette passe** (jetons seulement) :
+
+- Petit texte à 12 px : `text-[0.75rem]` au lieu de `text-xs`.
+- Corps de table à `text-ui`, avec `pl-4` et `pr-4` aux bords.
+- Onglets d'étape et cellule du total à `text-onglet`.
+- Chevron sur les lignes du téléphone.
+- Données ajoutées à la base de dev pour les relevés, puis retirées : 7 reversements marqués `metadata.fidelite=f10`.
+
+**Écarts propres à l'écran :**
+
+- **a-1, a-2 et a-4, téléphone (reste)** : la maquette fait du panneau un écran à part, avec une flèche de retour, le titre « Dakar Immo · oct. », la pastille et le net en tête. Le produit déplie le panneau sous la liste (« ← Retour aux reversements »). La zone d'en-tête du téléphone y est à 8,17 %. L'en-tête du téléphone avec retour appartient à la coque (`SuperAdmin*`) : signalé, non corrigé.
+- **Chaîne du reversement** : les ronds d'étape sont des `console/StatusBadge`, clairs avec une coche verte, au lieu de ronds pleins avec une coche blanche (écart de brique). La pastille d'état « À approuver » du panneau vient de la même brique : 10,8 px et bordée, contre 12 px sans bordure.
+- **a-4, a-5 et a-6, bureau** : 70 à 97 % dans la zone. C'est le voile et la position du `ui/Dialog` (écart de brique).
+- **Compteurs d'onglet** : `text-encre-douce` contre `foreground/70`, encre translucide acceptée (TCK-658). Les autres différences des onglets sont des comptes de données (3 contre 5).
+- **a-9** : le chargement n'est pas reproductible ; la page chargée est relevée à sa place.
+
+**Écarts acceptés, communs à la famille 10 :**
+
+- **Encre douce** de la navigation de la coque et des compteurs (`rgb(76,70,65)` contre `foreground/80`, translucide dans la maquette) : acceptée, TCK-658.
+- **Données de la base de dev** : montants, comptes, noms et dates diffèrent de ceux de la maquette, ainsi que les largeurs et positions qui en découlent. Les relevés comparent la mise en forme, pas les valeurs.
+- **Téléphone, +80 px vertical** : `PageDeConsole` ajoute le titre de page sous la barre du téléphone. C'est un écart de brique.
+- « Aller au contenu principal » et « Service dégradé » : éléments de la coque, absents de la maquette.
+
+**Écarts de brique, signalés et non corrigés ici :**
+
+- `ui/Button` : la maquette (`BoutonConsole`) a h 32, 13 px, rayon 7,2, sans bordure ; le produit a h 28,8, 12,6 px, rayon 9, avec bordure.
+- `ui/Select` : le déclencheur a h 28,8, rayon 9, bordure `rgb(145,134,114)`, 12,6 px, graisse 400 ; la maquette a h 32, rayon 7,2, bordure `--border`, 13 px, graisse 500 et une icône de 12,6 px au trait 2. Dans la liste, les éléments n'ont pas de coche et le fond sélectionné diffère.
+- `ui/Dialog` : le produit est centré, d'environ 345 px ; la maquette mesure 560 px, est ancrée en haut et a un en-tête bordé.
+- `DataTable` : un anneau et une ombre au lieu d'une bordure.
+- `console/StatusBadge` : bordé et de taille différente ; la pastille de la maquette a h 22, px-2, 12 px, sans bordure.
+- **Traits lucide** de 1,5 (bureau) et 1,75 (téléphone) au lieu de 2.
+- `PageDeConsole` : 21,6 px de la tête au contenu au lieu de 18 (+3,6 px).
+- `EtatDeLecture` / `LectureIndisponible` : icône `cloud-off` au lieu de `circle-alert` et du bouton « Réessayer » à `rotate-cw`.
+- `PageReservee` : le titre diffère et le bouton « Ouvrir les rapports » manque.
+- **Zone identique** (AC-F4) : elle couvre la tête de page seule et exclut la coque, qui appartient à un autre agent. Pour vérifier qu'elle détecte bien les écarts, un relevé de Paiements a été comparé à la référence de Reversements : 7,79 % au bureau et 6,55 % au téléphone.
+
+**Critères AC-F après la passe** : AC-F5 est coché : les douze écrans sont relevés sur les trois appareils, avec leur rideau. AC-F2 et AC-F3 restent ouverts : écarts de brique, et le panneau au téléphone n'est pas un écran à part. AC-F4 reste ouvert : téléphone a-1, a-2 et a-4 à 8,17 % ; dialogues à 70–97 %.
+
+Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3044/` (`a-<écran>-<appareil>/rideau.html`).

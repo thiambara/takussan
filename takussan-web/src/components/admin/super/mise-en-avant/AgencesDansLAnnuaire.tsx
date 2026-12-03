@@ -125,7 +125,7 @@ export function AgencesDansLAnnuaire() {
       cell: (p) => (
         <span className="block min-w-0 leading-tight">
           <span className="block truncate">{origine(p)}</span>
-          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+          <span className="mt-0.5 block truncate text-[0.75rem] text-muted-foreground">
             {p.cancelled_at
               ? p.origin === 'purchased'
                 ? t('liberee', { date: fmt.jourMois(p.cancelled_at), count: p.refunded_credits ?? 0 })
@@ -171,7 +171,7 @@ export function AgencesDansLAnnuaire() {
               </PuceDeFiltre>
             ))}
           </div>
-          {telephone ? null : <span className="ml-auto max-w-[28.75rem] text-right text-xs text-muted-foreground">{t('intro')}</span>}
+          {telephone ? null : <span className="ml-auto max-w-[28.75rem] text-right text-[0.75rem] text-muted-foreground">{t('intro')}</span>}
         </div>
 
         <EtatDeLecture
@@ -288,16 +288,16 @@ function OffrirUnePlace({ ouvert, surChangementOuvert }: { readonly ouvert: bool
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[0.875rem] font-semibold">{agence.name}</span>
-              {portefeuille.data ? <span className="block text-xs text-muted-foreground">{t('solde', { count: portefeuille.data.data.balance, credits: fmt.nombre(portefeuille.data.data.balance) })}</span> : null}
+              {portefeuille.data ? <span className="block text-[0.75rem] text-muted-foreground">{t('solde', { count: portefeuille.data.data.balance, credits: fmt.nombre(portefeuille.data.data.balance) })}</span> : null}
             </span>
-            <button type="button" onClick={() => setAgence(null)} className="rounded-sm text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
+            <button type="button" onClick={() => setAgence(null)} className="rounded-sm text-[0.75rem] font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
               {t('changer')}
             </button>
           </div>
         ) : (
           <>
             <Input id="place-agence" profil="recherche" placeholder={t('agenceExemple')} value={saisie} onChange={(e) => setSaisie(e.target.value)} data-testid="offrir-place-recherche" />
-            {agences.isSuccess && agences.data.data.length === 0 ? <p className="text-xs text-muted-foreground">{t('aucuneAgence')}</p> : null}
+            {agences.isSuccess && agences.data.data.length === 0 ? <p className="text-[0.75rem] text-muted-foreground">{t('aucuneAgence')}</p> : null}
             {(agences.data?.data ?? []).length > 0 ? (
               <ul className="flex flex-wrap gap-2" aria-label={t('resultats')}>
                 {(agences.data?.data ?? []).map((a) => (

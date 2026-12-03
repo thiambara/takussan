@@ -59,7 +59,7 @@ export function Abonnements() {
             aria-current={actif ? 'page' : undefined}
             data-onglet={id}
             className={cn(
-              'relative inline-flex flex-none items-center gap-1.5 rounded-sm pb-3 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring',
+              'relative inline-flex flex-none items-center gap-1.5 rounded-sm pb-3 text-onglet font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring',
               actif
                 ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary'
                 : 'text-muted-foreground hover:text-foreground',

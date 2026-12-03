@@ -118,7 +118,7 @@ export function ReportingShell({ initialTab }: { readonly initialTab?: string } 
           ))}
         </SelectContent>
       </Select>
-      <label className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-sm max-md:hidden">
+      <label className="inline-flex h-[2rem] items-center gap-2 rounded-md border border-border bg-card px-2.5 text-ui max-md:hidden">
         <Switch checked={comparer} onCheckedChange={setComparer} />
         {t('month.compare', { mois: moisPrecedent })}
       </label>
@@ -157,7 +157,7 @@ export function ReportingShell({ initialTab }: { readonly initialTab?: string } 
             className="sticky top-0 z-10 w-full justify-start overflow-x-auto bg-background group-data-horizontal/tabs:h-auto md:static md:w-fit md:bg-transparent"
           >
             {TABS.map((entry) => (
-              <TabsTrigger key={entry} value={entry} className="flex-none">
+              <TabsTrigger key={entry} value={entry} className="flex-none text-onglet">
                 {t(`tabs.${entry}`)}
               </TabsTrigger>
             ))}

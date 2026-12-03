@@ -93,7 +93,7 @@ export function PlansDeLaPlateforme({ telephone }: { readonly telephone: boolean
           ) : null}
         </EtatDeLecture>
         {query.data && plans.length > 0 && !panneauOuvert ? (
-          <p className="text-xs text-muted-foreground" data-testid="plans-note">
+          <p className="text-[0.75rem] text-muted-foreground" data-testid="plans-note">
             {telephone ? t('plans.noteTelephone') : t('plans.note')}
           </p>
         ) : null}
@@ -140,17 +140,17 @@ function TableDesPlans({ plans, etroite, selection, ouvrir }: TableDesPlansProps
     id: 'prix',
     header: t('colonnes.prix'),
     align: 'end',
-    className: 'w-[7.5rem] whitespace-nowrap tabular-nums',
+    className: 'w-[7.375rem] whitespace-nowrap tabular-nums',
     cell: (p) => <span className={cn(Number(p.monthly_price_xof) === 0 && 'text-muted-foreground')}>{prixLu(p.monthly_price_xof, fmt, t('gratuit'))}</span>,
   };
   const commission: DataTableColumn<Plan> = {
     id: 'commission',
     header: t('colonnes.commission'),
     align: 'end',
-    className: 'w-[6.5rem] whitespace-nowrap tabular-nums',
+    className: 'w-[6.25rem] whitespace-nowrap tabular-nums',
     cell: (p) => commissionLue(p.platform_fee_pct, fmt),
   };
-  const agences: DataTableColumn<Plan> = { id: 'agences', header: t('colonnes.agences'), kind: 'nombre', className: 'w-[5.5rem]', valeur: (p) => p.agencies_count };
+  const agences: DataTableColumn<Plan> = { id: 'agences', header: t('colonnes.agences'), kind: 'nombre', className: 'w-[5rem]', valeur: (p) => p.agencies_count };
 
   const colonnes: DataTableColumn<Plan>[] = etroite
     ? [plan, prix, commission, agences]
@@ -161,16 +161,16 @@ function TableDesPlans({ plans, etroite, selection, ouvrir }: TableDesPlansProps
         {
           id: 'essai',
           header: t('colonnes.essai'),
-          className: 'w-[6.5rem] truncate',
+          className: 'w-[6rem] truncate',
           cell: (p) => (p.trial_days > 0 ? t('essaiJours', { count: p.trial_days }) : <span className="text-muted-foreground">{t('sansEssai')}</span>),
         },
-        { id: 'quotas', header: t('colonnes.quotas'), className: 'w-[9.5rem] truncate tabular-nums', cell: (p) => quotasLus(p.limits, fmt, t('sansLimite')) },
+        { id: 'quotas', header: t('colonnes.quotas'), className: 'w-[9.375rem] truncate tabular-nums', cell: (p) => quotasLus(p.limits, fmt, t('sansLimite')) },
         agences,
-        { id: 'revenu', header: t('colonnes.revenu'), kind: 'montant', className: 'w-[8.5rem] font-semibold', valeur: (p) => p.monthly_revenue, devise: () => 'XOF' },
+        { id: 'revenu', header: t('colonnes.revenu'), kind: 'montant', className: 'w-[8.25rem] font-semibold', valeur: (p) => p.monthly_revenue, devise: () => 'XOF' },
         {
           id: 'actif',
           header: t('colonnes.actif'),
-          className: 'w-[4.5rem]',
+          className: 'w-[4rem]',
           cell: (p) => <StatusBadge label={p.is_active ? t('oui') : t('non')} tone={p.is_active ? 'success' : 'neutral'} />,
         },
         {
@@ -202,7 +202,7 @@ function TableDesPlans({ plans, etroite, selection, ouvrir }: TableDesPlansProps
       // La largeur de la maquette (900, ou les quatre colonnes du panneau ouvert) : la table défile dans son cadre, la colonne du nom ne s'écrase pas.
       className={cn(
         etroite ? '[&_table]:min-w-[27rem]' : '[&_table]:min-w-[56.25rem]',
-        '[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_td:first-child]:pl-4 [&_th:first-child]:pl-4',
+        '[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4',
       )}
       data-testid="plans-table"
     />

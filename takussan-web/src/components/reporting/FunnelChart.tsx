@@ -103,13 +103,13 @@ export function FunnelChart() {
                   <span className="text-sm font-medium">{STAGES_NOMMEES.has(row.stage) ? t(`funnel.stages.${row.stage}`) : row.stage}</span>
                   <span className="relative h-7 rounded-md bg-muted/60">
                     <span
-                      className="absolute inset-y-0 left-0 flex min-w-8 items-center justify-end rounded-md bg-primary pr-2 text-xs font-semibold text-primary-foreground tabular-nums"
+                      className="absolute inset-y-0 left-0 flex min-w-8 items-center justify-end rounded-md bg-primary pr-2 text-[0.75rem] font-semibold text-primary-foreground tabular-nums"
                       style={{ width: `${premier > 0 ? (row.count / premier) * 100 : 0}%` }}
                     >
                       {fmt.nombre(row.count)}
                     </span>
                   </span>
-                  <span className="text-xs text-muted-foreground tabular-nums md:text-right">
+                  <span className="text-[0.75rem] text-muted-foreground tabular-nums md:text-right">
                     {i === 0
                       ? t('funnel.start')
                       : row.rate_from_previous === null || row.rate_from_previous === undefined

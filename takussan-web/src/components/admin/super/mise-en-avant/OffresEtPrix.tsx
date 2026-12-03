@@ -126,7 +126,7 @@ export function OffresEtPrix() {
               data-testid="offres-table"
             />
           </div>
-          <p className="text-xs text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
+          <p className="text-[0.75rem] text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
         </EtatDeLecture>
       </div>
 

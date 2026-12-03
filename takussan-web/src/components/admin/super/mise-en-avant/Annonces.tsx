@@ -203,7 +203,7 @@ export function Annonces() {
               ) : (
                 <TableDesAnnonces lignes={lignes} maintenant={maintenant} annuler={setAAnnuler} />
               )}
-              <p className="text-xs text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
+              <p className="text-[0.75rem] text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
               <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={(p) => remplacer({ page: p })} />
             </>
           ) : null}
@@ -264,17 +264,17 @@ function TableDesAnnonces({
         </Link>
       ),
     },
-    { id: 'agence', header: t('colonnes.agence'), className: 'w-[9.5rem] truncate', cell: l.agence },
-    { id: 'offre', header: t('colonnes.offre'), className: 'w-[10.5rem] truncate', cell: l.offre },
+    { id: 'agence', header: t('colonnes.agence'), className: 'w-[10rem] truncate', cell: l.agence },
+    { id: 'offre', header: t('colonnes.offre'), className: 'w-[11.875rem] truncate', cell: l.offre },
     {
       id: 'statut',
       header: t('colonnes.statut'),
-      className: 'w-[14.5rem]',
+      className: 'w-[11.25rem]',
       cell: (b) =>
         b.status === 'paused' ? (
           <span className="flex min-w-0 items-center gap-1.5" data-testid={`mise-en-avant-pause-${b.id}`}>
             <StatusBadge label={t('statuts.paused')} tone="neutral" />
-            <span className="truncate text-xs text-muted-foreground">{t('causePause')}</span>
+            <span className="truncate text-[0.75rem] text-muted-foreground">{t('causePause')}</span>
           </span>
         ) : (
           <StatusBadge label={t(`statuts.${b.status}`)} tone={TON[b.status]} />
@@ -407,7 +407,7 @@ function AnnulerLaMiseEnAvant({ boost, surFermer }: { readonly boost: BoostDeLaC
           <label className="block space-y-1.5">
             <span className="text-[0.8125rem] font-medium">{t('motif')}</span>
             <Textarea profil="texte-long" rows={2} placeholder={t('motifExemple')} value={motif} onChange={(e) => setMotif(e.target.value)} data-testid="annuler-motif" />
-            <span className="block text-xs text-muted-foreground">{t('motifAide')}</span>
+            <span className="block text-[0.75rem] text-muted-foreground">{t('motifAide')}</span>
           </label>
         </div>
       }

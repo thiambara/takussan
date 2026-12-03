@@ -24,39 +24,48 @@
   },
   {
    "e": 3,
-   "nom": "Agences dans l’annuaire"
+   "nom": "Agences dans l’annuaire",
+   "sansBureau": null
   },
   {
    "e": 4,
-   "nom": "Offrir une place dans l’annuaire"
+   "nom": "Offrir une place dans l’annuaire",
+   "sansBureau": null
   },
   {
    "e": 5,
-   "nom": "Retirer une place achetée (prorata)"
+   "nom": "Retirer une place achetée (prorata)",
+   "sansBureau": null
   },
   {
    "e": 6,
-   "nom": "Offres et prix"
+   "nom": "Offres et prix",
+   "sansBureau": null
   },
   {
    "e": 7,
-   "nom": "Retirer une offre de la vente"
+   "nom": "Retirer une offre de la vente",
+   "sansBureau": null
   },
   {
    "e": 8,
-   "nom": "Mesure (jours à zéro gardés)"
+   "nom": "Mesure (jours à zéro gardés)",
+   "sansBureau": null
   },
   {
    "e": 9,
-   "nom": "Aucune annonce mise en avant"
+   "nom": "Aucune annonce mise en avant",
+   "sansBureau": null
   },
   {
    "e": 10,
-   "nom": "Erreur de lecture"
+   "nom": "Erreur de lecture",
+   "sansBureau": null
   },
   {
    "e": 11,
-   "nom": "Niveau Support : réservé"
+   "nom": "Niveau Support : réservé",
+   "sansBureau": null
   }
  ]
 }

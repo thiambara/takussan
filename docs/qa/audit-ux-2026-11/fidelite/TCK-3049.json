@@ -206,7 +206,24 @@
    }
   }
  ],
- "zones": [],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
+  },
+  {
+   "appareil": "mobile",
+   "nom": "en-tête du téléphone",
+   "x": 0,
+   "y": 4,
+   "w": 390,
+   "h": 52
+  }
+ ],
  "alias": {
   "Rechercher une agence": "Rechercher une agence",
   "Ex. : 20, ou −10 pour débiter": "Ex. : 20, ou -10 pour débiter",

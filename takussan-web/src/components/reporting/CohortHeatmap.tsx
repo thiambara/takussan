@@ -45,7 +45,7 @@ export function CohortHeatmap() {
       >
         <Card>
           <CardContent className="overflow-x-auto p-0">
-            <table className="w-full text-xs">
+            <table className="w-full text-[0.75rem]">
               <thead className="border-b border-border/60 bg-muted/30 text-[0.6875rem] tracking-wide text-muted-foreground uppercase">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">{t('cohort')}</th>

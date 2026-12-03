@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 
 /** Les classes de la table de la console (en-têtes en petites capitales, lignes de 40 px), celles de Reversements. */
 export const CLASSES_DE_TABLE =
-  '[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th_button]:font-semibold! [&_th_button]:tracking-[0.05em]! [&_th_button]:uppercase! [&_td:first-child]:pl-4 [&_th:first-child]:pl-4';
+  '[&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 [&_th_button]:font-semibold! [&_th_button]:tracking-[0.05em]! [&_th_button]:uppercase! [&_td:first-child]:pl-4 [&_th:first-child]:pl-4';
 
 /** Une tuile de chiffre, en lecture : libellé, valeur, détail ; `alerte` pose le point d'avertissement. */
 export function Chiffre({
@@ -32,14 +32,14 @@ export function Chiffre({
 }) {
   return (
     <div data-testid={testid} className="min-w-0 rounded-xl border border-border bg-card px-3 py-2.5 md:px-4 md:py-3">
-      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-muted-foreground">
+      <p className="flex items-center gap-1.5 truncate text-[0.75rem] leading-normal text-muted-foreground md:font-medium">
         {alerte ? <span className="size-1.5 flex-none rounded-full bg-warning" aria-hidden="true" /> : null}
         {libelle}
       </p>
-      <p className="mt-0.5 truncate font-display text-[1.125rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums md:mt-1 md:text-[1.375rem]">
+      <p className="mt-0.5 truncate font-display text-[1.125rem] font-semibold leading-normal tabular-nums md:mt-1 md:text-[1.375rem] md:leading-tight md:tracking-titre">
         {valeur}
       </p>
-      {detail ? <p className="mt-0.5 truncate text-xs tabular-nums text-muted-foreground">{detail}</p> : null}
+      {detail ? <p className="truncate text-[0.75rem] leading-normal md:mt-0.5 tabular-nums text-muted-foreground">{detail}</p> : null}
     </div>
   );
 }

@@ -114,7 +114,7 @@ export function BandeauDuMois({ mois, comparer }: { readonly mois: MonthReport; 
           variation={<Variation valeur={vRevenu} texte={pct(vRevenu)} />}
           precedent={precedent(montant(avant.revenue.total))}
         >
-          <dl className="mt-2.5 space-y-0.5 text-[0.75rem]">
+          <dl className="mt-2.5 space-y-0.5 text-ui lg:text-[0.75rem]">
             {ventilation.map(([libelle, valeur]) => (
               <div key={libelle} className="flex items-baseline gap-2">
                 <dt className="min-w-0 flex-1 truncate text-muted-foreground">{libelle}</dt>
@@ -158,9 +158,9 @@ export function BandeauDuMois({ mois, comparer }: { readonly mois: MonthReport; 
           ] as const
         ).map(([libelle, valeur, dessous]) => (
           <div key={libelle} className="min-w-0 rounded-xl border border-border bg-card px-3 py-2.5">
-            <p className="truncate text-xs text-muted-foreground">{libelle}</p>
-            <p className="mt-0.5 truncate font-display text-lg font-semibold tabular-nums">{valeur}</p>
-            <p className="truncate text-xs text-muted-foreground tabular-nums">{dessous || ' '}</p>
+            <p className="truncate text-[0.75rem] text-muted-foreground">{libelle}</p>
+            <p className="mt-0.5 truncate font-display text-[1.125rem] font-semibold tabular-nums">{valeur}</p>
+            <p className="truncate text-[0.75rem] text-muted-foreground tabular-nums">{dessous || ' '}</p>
           </div>
         ))}
       </div>

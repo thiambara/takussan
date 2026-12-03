@@ -170,7 +170,24 @@
    }
   }
  ],
- "zones": [],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
+  },
+  {
+   "appareil": "mobile",
+   "nom": "en-tête du téléphone",
+   "x": 0,
+   "y": 4,
+   "w": 390,
+   "h": 52
+  }
+ ],
  "alias": {
   "Nouveau plan": "Nouveau plan…",
   "Commission sur les flux": "Commission sur les paiements",

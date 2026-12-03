@@ -115,14 +115,15 @@ function ChiffreFiltre({
         actif ? 'border-primary ring-2 ring-primary/12' : 'border-border',
       )}
     >
-      <span className="flex items-center gap-1.5 truncate text-xs font-medium text-muted-foreground">
+      {/* Maquette : libellé et détail à 12 px à toute largeur (interligne hérité, 18 px), libellé en 500 au bureau seulement. */}
+      <span className="flex items-center gap-1.5 truncate text-[0.75rem] leading-normal text-muted-foreground md:font-medium">
         {ton ? <span className={cn('size-1.5 flex-none rounded-full', ton === 'danger' ? 'bg-destructive' : 'bg-warning')} aria-hidden="true" /> : null}
         {libelle}
       </span>
-      <span className="mt-0.5 block truncate font-display text-[1.125rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums md:mt-1 md:text-[1.375rem]">
+      <span className="mt-0.5 block truncate font-display text-[1.125rem] font-semibold leading-normal tabular-nums md:mt-1 md:text-[1.375rem] md:leading-tight md:tracking-titre">
         {valeur}
       </span>
-      <span className="mt-0.5 block truncate text-xs tabular-nums text-muted-foreground">{detail}</span>
+      <span className="block truncate text-[0.75rem] leading-normal tabular-nums text-muted-foreground md:mt-0.5">{detail}</span>
     </button>
   );
 }
@@ -238,8 +239,8 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
 
   const nombreDeLignes = compteDe(data?.meta.totals, data?.meta.total ?? 0);
   const barre = (
-    <div className="hidden items-center gap-3 md:flex" data-testid="paiements-barre">
-      <span className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
+    <div className="hidden items-center gap-3 md:-mb-2 md:flex" data-testid="paiements-barre">
+      <span className="flex min-w-0 flex-1 items-center gap-2 text-ui text-muted-foreground">
         {motif ? (
           <>
             <button
@@ -279,7 +280,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
               </SelectItem>
             );
           })}
-          <p className="mt-1 border-t border-border px-2 py-2 text-xs leading-snug text-muted-foreground">{t('fournisseur.aide')}</p>
+          <p className="mt-1 border-t border-border px-2 py-2 text-[0.75rem] leading-snug text-muted-foreground">{t('fournisseur.aide')}</p>
         </SelectContent>
       </Select>
     </div>
@@ -343,7 +344,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
           <span className="flex items-center gap-1.5">
             {libelleFournisseur(r.provider)}
             {r.reason === 'failed' ? (
-              <span className="inline-flex h-[1.375rem] flex-none items-center rounded-full bg-destructive/10 px-2 text-xs font-medium text-destructive">
+              <span className="inline-flex h-[1.375rem] flex-none items-center rounded-full bg-destructive/10 px-2 text-[0.75rem] font-medium text-destructive">
                 {t('echec')}
               </span>
             ) : null}
@@ -382,7 +383,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
       <TableCell colSpan={6} className="px-3 text-right text-[0.8125rem] text-muted-foreground">
         {t('total', { count: nombreDeLignes })}
       </TableCell>
-      <TableCell className="px-3 text-right text-sm font-semibold whitespace-nowrap tabular-nums" data-testid="paiements-total">
+      <TableCell className="px-3 text-right text-onglet font-semibold whitespace-nowrap tabular-nums" data-testid="paiements-total">
         {total}
       </TableCell>
       <TableCell />
@@ -421,7 +422,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
 
   return (
     <div className="space-y-5" data-testid="paiements-a-suivre">
-      {telephone && aJourA ? <p className="text-[0.8125rem] text-muted-foreground">{t('tel.aJour', { jours, heure: aJourA })}</p> : null}
+      {telephone && aJourA ? <p className="-mb-3 text-ui text-muted-foreground">{t('tel.aJour', { jours, heure: aJourA })}</p> : null}
       {resumeEtat.chargement ? (
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3" aria-hidden="true" data-testid="paiements-chiffres-squelette">
           {Array.from({ length: 4 }, (_, i) => (
@@ -457,7 +458,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
               density="compact"
               pied={pied}
               // Maquette : lignes de 40 px, en-tête de 36 px, colonnes à largeur fixe ; « Bien · locataire » tronque.
-              className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_td:first-child]:pl-4 [&_th:first-child]:pl-4"
+              className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.25rem] [&_thead]:bg-transparent [&_th]:text-[0.6875rem] [&_th]:font-semibold [&_th]:tracking-[0.05em] [&_th]:uppercase [&_th]:leading-normal [&_tbody_td]:text-ui [&_td]:leading-normal [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4"
               data-testid="paiements-table"
             />
             {telephone ? (
@@ -472,6 +473,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
                       <LigneDeListe
                         href={ficheDe(r) ?? undefined}
                         className="min-h-16"
+                        chevron={ficheDe(r) !== null}
                         titre={r.agency?.name ?? VALEUR_ABSENTE}
                         detail={sousLigne(r)}
                         fin={<MontantDeLigne>{fmt.montantCourt(r.amount, r.currency)}</MontantDeLigne>}
@@ -481,7 +483,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
                 </ul>
               </div>
             ) : null}
-            <p className="text-xs text-muted-foreground">{telephone ? t('tel.note') : t('note')}</p>
+            <p className="text-[0.75rem] text-muted-foreground">{telephone ? t('tel.note') : t('note')}</p>
             <Pagination page={data.meta.current_page} lastPage={data.meta.last_page} onChange={(next) => remplacer({ page: next })} />
           </div>
         ) : null}
