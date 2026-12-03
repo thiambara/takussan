@@ -15403,7 +15403,8 @@
       "privacyRequests": {
         "metaTitle": "Rights requests — Takussan Console",
         "title": "Rights requests",
-        "subtitle": "The register of access, rectification, objection, erasure and portability requests, tracked until their deadline."
+        "subtitle": "Access, rectification, objection, erasure, portability: each request tracked until it is answered, within the legal {jours}-day deadline.",
+        "subtitleSansDelai": "Access, rectification, objection, erasure, portability: each request tracked until it is answered, within the legal deadline."
       },
       "payments": {
         "title": "Payments",
@@ -17786,20 +17787,16 @@
     },
     "privacyRequests": {
       "tableCaption": "Rights requests register, by deadline",
-      "error": "The rights requests register could not be loaded.",
-      "empty_title": "No rights request",
-      "empty_description": "Requests made from the app are recorded here automatically; those received otherwise are entered by hand.",
+      "empty_description": "Requests made in the app (export, erasure) are recorded here automatically; those received by email, post or phone are recorded by hand.",
       "emptyFiltered_title": "No request for these filters",
       "emptyFiltered_description": "Remove a filter to see the other requests.",
-      "overdue": "Overdue",
-      "overdueSummary": "{count, plural, =1 {1 request is past its deadline} other {# requests are past their deadline}}",
       "filters": {
         "anyStatus": "All statuses",
         "anyType": "All types",
         "statusAria": "Filter by status",
         "typeAria": "Filter by request type",
-        "overdueOnly": "Overdue only",
-        "showOverdue": "Show overdue requests"
+        "urgentes": "Due within {jours} days",
+        "retirerUrgentes": "Remove the deadline filter"
       },
       "columns": {
         "due": "Deadline",
@@ -17807,7 +17804,7 @@
         "requester": "Requester",
         "received": "Received",
         "status": "Status",
-        "proof": "Proof of response",
+        "proof": "Proof",
         "actions": "Actions"
       },
       "type": {
@@ -17832,22 +17829,19 @@
         "withdrawn": "Withdrawn"
       },
       "export": {
-        "label": "Export the register",
+        "label": "Export the register (CSV)",
         "error": "The register export failed"
       },
       "create": {
         "open": "Record a request",
         "title": "Record a received request",
-        "description": "For a request received by email, post, phone or in person. The deadline is computed from the date of receipt.",
-        "submit": "Record the request",
+        "description": "For a request received outside the app. The deadline is calculated from the date of receipt.",
+        "submit": "Record",
         "success": "Request recorded",
-        "error": "The request could not be recorded"
+        "error": "The request could not be recorded",
+        "submitAvecEcheance": "Record · due {date}"
       },
       "update": {
-        "open": "Update",
-        "openAria": "Update the request from {name}",
-        "title": "Request from {name}",
-        "description": "“{type}” request. Moving it to “Answered” dates the response.",
         "success": "Request updated",
         "error": "The request could not be updated"
       },
@@ -17856,21 +17850,139 @@
         "channel": "Received by",
         "requesterName": "Requester name",
         "requesterContact": "Requester contact",
-        "requesterContactHint": "Email, phone or address: whatever is needed to reply.",
         "receivedAt": "Received on",
-        "userId": "Account ID (optional)",
         "status": "Status",
         "responseSummary": "Response summary",
-        "proof": "Proof of response",
-        "proofHint": "PDF or image (JPG, PNG, WebP, HEIC).",
         "proofReplace": "A proof is already on file ({name}): a new file replaces it.",
         "proofTooLarge": "File too large ({max} MB max): {files}"
       },
       "placeholders": {
         "requesterName": "e.g. Fatou Ndiaye",
         "requesterContact": "e.g. fatou@example.com or 77 123 45 67",
-        "userId": "e.g. 1042",
         "responseSummary": "e.g. Data exported and sent by email on 3 November."
+      },
+      "vide": {
+        "ouvertes": "No open rights request",
+        "retard": "No overdue request",
+        "repondues": "No answered request",
+        "toutes": "No rights request"
+      },
+      "onglets": {
+        "aria": "Register views",
+        "ouvertes": "Open",
+        "retard": "Overdue",
+        "repondues": "Answered",
+        "toutes": "All"
+      },
+      "urgences": {
+        "retard": "{n, plural, =1 {1 overdue request} other {# overdue requests}}",
+        "proches": "{n, plural, =1 {1 due within {jours} days} other {# due within {jours} days}}",
+        "voir": "See urgent requests"
+      },
+      "tri": "Nearest deadline first",
+      "ligne": "{type} · {nom}",
+      "recueLe": "received {date}",
+      "ouvrirAria": "Open the {type} request from {nom}",
+      "echeance": {
+        "dans": "in {jours} d",
+        "retard": "{jours} d overdue",
+        "aujourdhui": "today",
+        "reponduLe": "Answered {date}"
+      },
+      "compte": {
+        "libelle": "Account concerned",
+        "aide": "Search by name, phone or email; optional if the person has no account.",
+        "placeholder": "E.g. Awa Ndiaye or 77 123 45 67",
+        "resultats": "Accounts found",
+        "aucun": "No matching account.",
+        "retirer": "Remove {nom}",
+        "sansCompte": "no linked account",
+        "rattacher": "Link an account",
+        "confirmer": "Link",
+        "rattache": "Account linked to the request"
+      },
+      "canalPhrase": {
+        "in_app": "from the app",
+        "email": "by email",
+        "postal": "by post",
+        "phone": "by phone",
+        "in_person": "in person"
+      },
+      "panneau": {
+        "titre": "{type} · {nom}",
+        "echeance": "Due {quand} · {date}",
+        "recue": "received {date} {canal}",
+        "demandeur": "The requester",
+        "ouvrirFiche": "Open their profile",
+        "demande": "What is requested"
+      },
+      "explication": {
+        "access": "Receive a copy of the data Takussan holds about the person.",
+        "rectification": "Correct inaccurate or incomplete data.",
+        "opposition": "Object to the processing of their data.",
+        "erasure": "Erase their account and personal data.",
+        "portability": "Receive their data in a reusable format."
+      },
+      "reponse": {
+        "titre": "What answers the request",
+        "ouvrirFiche": "Open their profile",
+        "export": {
+          "titre": "1 · Prepare what is sent to them",
+          "nom": "Export of their data",
+          "contenu": "Profile, leases, payments, messages: a ZIP file sent to their verified address.",
+          "preparer": "Prepare the export of their data",
+          "secondFacteur": "You may be asked for your second factor.",
+          "prepare": "Export being prepared",
+          "erreur": "The export could not be prepared",
+          "prepareLe": "Export prepared on {date}",
+          "valableJusquau": "Link valid until {date}.",
+          "sansCompte": "Link the person's account first.",
+          "statut": {
+            "queued": "Queued.",
+            "processing": "Being prepared.",
+            "ready": "Ready and sent.",
+            "failed": "Failed: prepare a new one.",
+            "expired": "Link expired."
+          }
+        },
+        "effacement": {
+          "planifie": "Erasure scheduled on {date}",
+          "annulable": "The person can still cancel it until {date} at {heure}; the erasure then runs on its own.",
+          "execute": "Erasure carried out.",
+          "voir": "See the scheduled erasure",
+          "sansPlanification": "No scheduled erasure is linked to this request: it is started from the profile.",
+          "depasse": "{planifie} is past the {echeance} deadline",
+          "depasseConseil": "Tell them before {echeance} that the erasure is scheduled: answering within the deadline is enough, the erasure follows. Attach the proof of that answer here.",
+          "aucunBail": "No open lease",
+          "baux": "{n, plural, =1 {1 open lease} other {# open leases}}",
+          "aucunPaiement": "No pending payment",
+          "paiements": "{n, plural, =1 {1 pending payment} other {# pending payments}}",
+          "pieces": "Accounting records kept under legal obligation will be anonymised, not erased."
+        },
+        "fiche": {
+          "rectification": "The correction is made on their profile.",
+          "opposition": "The objection is handled on their profile (preferences, consents)."
+        }
+      },
+      "preuve": {
+        "titre": "Keep the proof of the answer",
+        "titreNumerote": "2 · Keep the proof of the answer",
+        "joindre": "Attach the proof",
+        "aide": "PDF or image, {max} MB at most.",
+        "reponduDate": "“Answered” dates the answer and closes the request.",
+        "reponduePar": {
+          "export": "Will become “Answered” on its own when the export is ready.",
+          "effacement": "Will become “Answered” on its own at erasure."
+        },
+        "marquerRepondue": "Mark answered",
+        "reponduLe": "Answered on {date}.",
+        "sansResume": "No summary of the answer."
+      },
+      "journal": {
+        "titre": "Request log",
+        "chargement": "Loading the log…",
+        "indisponible": "Log temporarily unavailable.",
+        "vide": "Nothing recorded yet."
       }
     },
     "payments": {

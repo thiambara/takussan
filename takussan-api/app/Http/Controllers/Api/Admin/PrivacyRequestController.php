@@ -126,6 +126,15 @@ class PrivacyRequestController extends Controller
             abort_code(422, 'privacy.request_linked_pending');
         }
 
+        // TCK-3089 — « Rattacher un compte » : seulement une demande qui n'en a pas ; jamais un changement de compte.
+        $userId = $request->has('user_id') ? (int) $request->validated('user_id') : null;
+        if ($userId !== null && $privacyRequest->user_id !== null && (int) $privacyRequest->user_id !== $userId) {
+            abort_code(422, 'privacy.request_already_linked');
+        }
+        if ($userId !== null) {
+            $privacyRequest->user_id = $userId;
+        }
+
         $privacyRequest->fill($request->safe()->only(['response_summary']));
         $privacyRequest->handled_by = $request->user()->id;
         if ($status !== null) {

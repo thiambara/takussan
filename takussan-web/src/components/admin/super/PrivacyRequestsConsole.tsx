@@ -1,56 +1,46 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, Download, FileCheck2, Inbox, Loader2, Plus } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Download, Loader2, Plus, Scale, X } from 'lucide-react';
 
-import { DataState, StatusBadge, type StatusTone } from '@/components/console';
+import { Geste, PageDeConsole } from '@/components/admin/super/briques';
+import { useQui } from '@/components/admin/super/utilisateurs/useQui';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
-import { FilterBar } from '@/components/console/FilterBar';
 import { Pagination } from '@/components/console/Pagination';
+import { StatusBadge } from '@/components/console/StatusBadge';
 import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
+import { Dialog } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { useMatchesMaxWidth, useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { pageDeLUrl, requeteAvec, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import type { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import {
   exportPrivacyRequests,
   fetchPrivacyRequests,
   privacyRequestKeys,
-  updatePrivacyRequest,
   type PrivacyRequestFilters,
 } from '@/lib/queries/privacy-requests';
-import type { PaginatedResponse } from '@/types/api';
+import { cn } from '@/lib/utils';
 import {
   PRIVACY_REQUEST_STATUSES,
   PRIVACY_REQUEST_TYPES,
   type PrivacyRequest,
-  type PrivacyRequestStatus,
-  type PrivacyRequestType,
+  type PrivacyRequestsResponse,
 } from '@/types/privacy-request';
-import { Champ, decritPar, erreurDe } from './PrivacyRequestChamps';
+
+import { CLASSE_DU_TON, ECHEANCE_PROCHE_JOURS, STATUTS_OUVERTS, tonDEcheance } from './droits/echeance';
+import { PanneauDeDemande, phraseDEcheance, tailleLisible, TON_DU_STATUT } from './droits/PanneauDeDemande';
 
 /**
  * TCK-1198 (P104.03) — le formulaire de création porte le seul `DatePicker` de l'écran, donc
@@ -62,81 +52,69 @@ const CreatePrivacyRequestForm = dynamic(() =>
   import('./CreatePrivacyRequestForm').then((m) => m.CreatePrivacyRequestForm),
 );
 
-/**
- * TCK-601 (G) — « Demandes de droits » : le registre des demandes d'accès, de rectification,
- * d'opposition, d'effacement et de portabilité, suivi jusqu'à son échéance.
- *
- * Direction UX du ticket : une vue de suivi SOBRE, lue d'abord par échéance (`sort=due_at`, la
- * plus proche en tête) ; une demande en retard se voit immédiatement — dans sa ligne, et par le
- * compte en tête de page, qui vient de l'API (`filter[overdue]=1`) et non de la page affichée ;
- * l'export du registre est un geste secondaire (`outline`).
- */
-
-const ANY = '__any__';
 const PER_PAGE = 25;
-/** Les formats que l'API accepte pour la preuve (mêmes `mimes` que les pièces, ADR-0044). */
-const PROOF_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,image/jpeg,image/png,image/webp,image/heic';
-/** TCK-2150 (P222.06) — `UpdatePrivacyRequestRequest::PROOF_MAX_KB` (10240 Ko). La preuve part telle quelle. */
-const PROOF_MAX_MB = 10;
-const PROOF_MAX_BYTES = PROOF_MAX_MB * 1024 * 1024;
+const VUES = ['ouvertes', 'retard', 'repondues', 'toutes'] as const;
+type Vue = (typeof VUES)[number];
+const TOUS = '__tous__';
+const JOUR_MOIS = { day: 'numeric', month: 'short' } as const;
 
-const STATUS_TONE: Record<PrivacyRequestStatus, StatusTone> = {
-  received: 'info',
-  in_progress: 'attention',
-  answered: 'success',
-  rejected: 'neutral',
-  withdrawn: 'neutral',
-};
-
-/** La taille d'un fichier dans la locale active (`Intl`, unité courte) — jamais d'unité écrite en dur. */
-function tailleLisible(octets: number, fmt: ReturnType<typeof useFormatteurs>): string {
-  if (octets < 1024 * 1024) {
-    return fmt.nombre(Math.max(1, Math.round(octets / 1024)), {
-      style: 'unit', unit: 'kilobyte', unitDisplay: 'short', maximumFractionDigits: 0,
-    });
-  }
-  return fmt.nombre(octets / (1024 * 1024), {
-    style: 'unit', unit: 'megabyte', unitDisplay: 'short', maximumFractionDigits: 1,
-  });
-}
-
+/**
+ * TCK-601 (G) puis TCK-3089 (audit 09 § 8, chantier G ; décision 6a) — **« Demandes de droits » : une file à
+ * échéance**. Une demande n'atteint jamais son échéance légale sans qu'on l'ait vue venir :
+ *
+ *  · la file se lit par **jours restants** (`days_left` de l'API, LA règle d'échéance) — « dans 4 j » ocre sous
+ *    7 jours, « en retard de 2 j » rouge —, triée de la plus proche à la plus lointaine ;
+ *  · un bandeau des urgences (`meta.counts`) mène à « Voir les urgentes » (`?echeance=7`, `filter[due_within]=7`), la
+ *    même liste que la file « À traiter » de l'accueil et la pastille de la colonne (`PrivacyRequestsQueue`) ;
+ *  · onglets Ouvertes · En retard · Répondues · Toutes, et le type ; le statut se choisit dans « Toutes » ;
+ *  · une ligne ouvre le **panneau de traitement par type** ({@link PanneauDeDemande}).
+ *
+ * Page `super_admin` : la garde serveur rend « Réservé » à tout autre niveau avant toute lecture ; les gestes
+ * (enregistrer, exporter le registre) passent en plus par `<Geste>`. Au téléphone : la file en lignes, sans saisie.
+ */
 export function PrivacyRequestsConsole() {
   const t = useTranslations('superAdmin.privacyRequests');
-  const tFiltres = useTranslations('console.filterBar');
+  const tPage = useTranslations('superAdmin.pages.privacyRequests');
   const fmt = useFormatteurs();
+  const qui = useQui();
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
   const garde = useGardeDoubleFacteur();
+  const { params, remplacer } = useVueDansLUrl();
+  const telephone = useMatchesMaxWidth(767);
+  const large = useMatchesMedia('(width >= 80rem)');
 
-  const [status, setStatus] = useState<PrivacyRequestStatus | ''>('');
-  const [type, setType] = useState<PrivacyRequestType | ''>('');
-  const [overdue, setOverdue] = useState(false);
-  const [page, setPage] = useState(1);
-  const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<PrivacyRequest | null>(null);
+  const urgentes = params.get('echeance') === String(ECHEANCE_PROCHE_JOURS);
+  const vue: Vue = urgentes ? 'ouvertes' : (valeurBornee(params, 'vue', VUES) ?? 'ouvertes');
+  const type = valeurBornee(params, 'type', PRIVACY_REQUEST_TYPES);
+  const statut = vue === 'toutes' ? valeurBornee(params, 'statut', PRIVACY_REQUEST_STATUSES) : null;
+  const page = pageDeLUrl(params);
 
   const filters: PrivacyRequestFilters = {
-    status: status || undefined,
-    type: type || undefined,
-    overdue: overdue || undefined,
+    status: vue === 'ouvertes' ? STATUTS_OUVERTS : vue === 'repondues' ? 'answered' : (statut ?? undefined),
+    overdue: vue === 'retard' || undefined,
+    dueWithin: urgentes ? ECHEANCE_PROCHE_JOURS : undefined,
+    type: type ?? undefined,
     page,
     perPage: PER_PAGE,
   };
 
-  const query = useQuery<PaginatedResponse<PrivacyRequest>, ApiError>({
+  const lecture = useQuery<PrivacyRequestsResponse, ApiError>({
     queryKey: privacyRequestKeys.list(filters),
     queryFn: () => fetchPrivacyRequests(filters),
     staleTime: 10_000,
   });
+  const meta = lecture.data?.meta;
+  const comptes = meta?.counts;
+  const lignes = lecture.data?.data ?? [];
 
-  // Le compte des demandes en retard, TOUS filtres confondus : il ne dépend pas de la page
-  // affichée. `per_page=1` — seul `meta.total` est lu.
-  const retards = useQuery<PaginatedResponse<PrivacyRequest>, ApiError>({
-    queryKey: privacyRequestKeys.list({ overdue: true, perPage: 1 }),
-    queryFn: () => fetchPrivacyRequests({ overdue: true, perPage: 1 }),
-    staleTime: 10_000,
-  });
-  const nombreEnRetard = retards.data?.meta.total ?? 0;
+  // La demande ouverte au panneau : la ligne de la page si elle y est, sinon la dernière que l'API a rendue (elle
+  // peut quitter l'onglet après « Marquer répondue » sans que le panneau se ferme).
+  const [retenue, setRetenue] = useState<PrivacyRequest | null>(null);
+  const ouverte = retenue ? (lignes.find((l) => l.id === retenue.id) ?? retenue) : null;
+  const etroite = ouverte !== null && large;
+
+  const [creating, setCreating] = useState(false);
 
   const exportMutation = useMutation<{ blob: Blob; fileName: string }, ApiError>({
     mutationFn: () => avecGardeDoubleFacteur(() => exportPrivacyRequests(), garde),
@@ -155,350 +133,283 @@ export function PrivacyRequestsConsole() {
     },
   });
 
-  const filtresPoses = status !== '' || type !== '' || overdue;
-  const reinitialiser = () => {
-    setStatus('');
-    setType('');
-    setOverdue(false);
-    setPage(1);
+  // Au téléphone, aucune écriture n'est RENDUE (ni enregistrer, ni exporter, ni panneau).
+  const actions = telephone ? undefined : (
+    <Geste geste={GESTE_SUPER_ADMIN}>
+      <Button type="button" variant="outline" size="sm" disabled={exportMutation.isPending} onClick={() => exportMutation.mutate()}>
+        {exportMutation.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
+        {t('export.label')}
+      </Button>
+      <Button type="button" size="sm" onClick={() => setCreating(true)}>
+        <Plus className="size-4" aria-hidden="true" />
+        {t('create.open')}
+      </Button>
+    </Geste>
+  );
+
+  // Les vues du registre, en jetons au-dessus de la table (maquette `console-f09-droits` a) : chacune une URL.
+  const jetons = (
+    <nav aria-label={t('onglets.aria')} data-testid="droits-onglets" className="flex flex-wrap items-center gap-2">
+      {(
+        [
+          ['ouvertes', t('onglets.ouvertes'), comptes?.open],
+          ['retard', t('onglets.retard'), comptes?.overdue],
+          ['repondues', t('onglets.repondues'), undefined],
+          ['toutes', t('onglets.toutes'), undefined],
+        ] as const
+      ).map(([id, libelle, compte]) => {
+        const actif = id === vue && !urgentes;
+        return (
+          <Link
+            key={id}
+            href={requeteAvec(params, { vue: id === 'ouvertes' ? null : id, echeance: null, statut: null, page: null })}
+            aria-current={actif ? 'page' : undefined}
+            data-onglet={id}
+            className={cn(
+              'inline-flex h-8 flex-none items-center rounded-full border px-3 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring',
+              actif ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground hover:bg-muted',
+            )}
+          >
+            {libelle}
+            {compte ? <span data-testid={`droits-compte-${id}`} className="tabular-nums">{`\u00a0·\u00a0${fmt.nombre(compte)}`}</span> : null}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  const proches = comptes ? Math.max(0, comptes.urgent_7 - comptes.overdue) : 0;
+  const bandeau = comptes && comptes.urgent_7 > 0 ? (
+    <div
+      role="status"
+      data-testid="droits-urgences"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-destructive/30 bg-destructive/[0.04] px-4 py-3 text-sm"
+    >
+      <AlertTriangle className="size-4 flex-none text-destructive" aria-hidden="true" />
+      <span className="min-w-0 flex-1 font-medium">
+        {[
+          comptes.overdue > 0 ? t('urgences.retard', { n: comptes.overdue }) : null,
+          proches > 0 ? t('urgences.proches', { n: proches, jours: ECHEANCE_PROCHE_JOURS }) : null,
+        ].filter(Boolean).join(' · ')}
+      </span>
+      {!urgentes && !telephone ? (
+        <Link href={requeteAvec(params, { echeance: String(ECHEANCE_PROCHE_JOURS), vue: null, statut: null, page: null })} className="font-medium text-primary underline-offset-4 hover:underline">
+          {t('urgences.voir')}
+        </Link>
+      ) : null}
+    </div>
+  ) : null;
+
+  const typeOptions = [{ value: TOUS, label: t('filters.anyType') }, ...PRIVACY_REQUEST_TYPES.map((v) => ({ value: v, label: t(`type.${v}`) }))];
+  const statutOptions = [{ value: TOUS, label: t('filters.anyStatus') }, ...PRIVACY_REQUEST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))];
+
+  const barre = telephone ? null : (
+    <div className="flex flex-wrap items-center gap-2" data-testid="droits-filtres">
+      {jetons}
+      {urgentes ? (
+        <span className="inline-flex h-8 items-center gap-1 rounded-full border border-primary/40 bg-primary/[0.06] pr-1 pl-3 text-sm font-medium text-primary">
+          {t('filters.urgentes', { jours: ECHEANCE_PROCHE_JOURS })}
+          <Link
+            href={requeteAvec(params, { echeance: null, page: null })}
+            aria-label={t('filters.retirerUrgentes')}
+            className="inline-flex size-6 items-center justify-center rounded-full hover:bg-primary/10"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </Link>
+        </span>
+      ) : null}
+      <Select value={type ?? TOUS} onValueChange={(v) => remplacer({ type: !v || v === TOUS ? null : v, page: null })} items={typeOptions}>
+        <SelectTrigger className="w-44 data-[size=default]:h-8" aria-label={t('filters.typeAria')}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {typeOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      {vue === 'toutes' ? (
+        <Select value={statut ?? TOUS} onValueChange={(v) => remplacer({ statut: !v || v === TOUS ? null : v, page: null })} items={statutOptions}>
+          <SelectTrigger className="w-44 data-[size=default]:h-8" aria-label={t('filters.statusAria')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {statutOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      ) : null}
+      <span className="ml-auto text-xs text-muted-foreground">{t('tri')}</span>
+    </div>
+  );
+
+  const echeance = (d: PrivacyRequest) => {
+    const ton = tonDEcheance(d);
+    if (ton === 'close') {
+      return <span className="text-muted-foreground">—</span>;
+    }
+    return (
+      <span className="flex flex-col">
+        <span className={cn('font-semibold tabular-nums', CLASSE_DU_TON[ton])} data-ton={ton}>{phraseDEcheance(t, d.days_left ?? 0)}</span>
+        <span className="text-xs tabular-nums text-muted-foreground">{fmt.date(d.due_at, JOUR_MOIS)}</span>
+      </span>
+    );
   };
 
-  const statusOptions = [
-    { value: ANY, label: t('filters.anyStatus') },
-    ...PRIVACY_REQUEST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
-  ];
-  const typeOptions = [
-    { value: ANY, label: t('filters.anyType') },
-    ...PRIVACY_REQUEST_TYPES.map((v) => ({ value: v, label: t(`type.${v}`) })),
-  ];
+  const ouvrir = (d: PrivacyRequest) => setRetenue(d);
 
-  const columns: DataTableColumn<PrivacyRequest>[] = [
-    {
-      id: 'due',
-      header: t('columns.due'),
-      className: 'whitespace-nowrap tabular-nums',
-      cell: (r) => (
-        <div className="flex flex-col items-start gap-1">
-          <span className={r.is_overdue ? 'font-medium text-destructive' : 'text-foreground'}>
-            {fmt.date(r.due_at)}
-          </span>
-          {r.is_overdue ? <StatusBadge tone="danger" label={t('overdue')} /> : null}
-        </div>
-      ),
-    },
-    {
-      id: 'type',
-      header: t('columns.type'),
-      className: 'font-medium text-foreground',
-      cell: (r) => t(`type.${r.type}`),
-    },
+  const colonnes: DataTableColumn<PrivacyRequest>[] = [
+    { id: 'due', header: t('columns.due'), className: cn('whitespace-nowrap', etroite ? 'w-[30%]' : 'w-[13%]'), cell: (d) => echeance(d) },
+    { id: 'type', header: t('columns.type'), className: cn('font-medium text-foreground', etroite ? 'w-[30%]' : 'w-[13%]'), cell: (d) => t(`type.${d.type}`) },
     {
       id: 'requester',
       header: t('columns.requester'),
-      cell: (r) => (
-        <>
-          <span className="text-foreground">{r.requester_name}</span>
-          {r.requester_contact ? (
-            <p className="text-xs break-all text-muted-foreground">{r.requester_contact}</p>
-          ) : null}
-        </>
-      ),
-    },
-    {
-      id: 'received',
-      header: t('columns.received'),
-      className: 'whitespace-nowrap tabular-nums text-muted-foreground',
-      cell: (r) => (
-        <>
-          {fmt.date(r.received_at)}
-          <p className="text-xs">{t(`channel.${r.channel}`)}</p>
-        </>
-      ),
-    },
-    {
-      id: 'status',
-      header: t('columns.status'),
-      cell: (r) => (
-        <StatusBadge tone={STATUS_TONE[r.status]} label={t(`status.${r.status}`)} className="whitespace-nowrap" />
-      ),
-    },
-    {
-      id: 'proof',
-      header: t('columns.proof'),
-      className: 'text-muted-foreground',
-      cell: (r) => (r.proof ? (
-        <span className="inline-flex items-center gap-1.5 text-foreground">
-          <FileCheck2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="break-all">{r.proof.file_name}</span>
-          <span className="text-xs whitespace-nowrap text-muted-foreground">{tailleLisible(r.proof.size, fmt)}</span>
+      className: etroite ? 'w-[40%]' : 'w-[23%]',
+      cell: (d) => (
+        <span className="block min-w-0">
+          <button
+            type="button"
+            className="text-left font-medium text-primary underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+            onClick={(e) => { e.stopPropagation(); ouvrir(d); }}
+            aria-label={t('ouvrirAria', { type: t(`type.${d.type}`), nom: d.requester_name })}
+          >
+            {d.requester_name}
+          </button>
+          {etroite ? null : (
+            <span className="block truncate text-xs text-muted-foreground">
+              {[d.requester_contact, d.user ? qui(d.user.who, 'liste') : null].filter(Boolean).join(' · ')}
+            </span>
+          )}
         </span>
-      ) : '—'),
-    },
-    {
-      id: 'actions',
-      header: t('columns.actions'),
-      headerSrOnly: true,
-      align: 'end',
-      cell: (r) => (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => setEditing(r)}
-          aria-label={t('update.openAria', { name: r.requester_name })}
-        >
-          {t('update.open')}
-        </Button>
       ),
     },
+    ...(etroite
+      ? []
+      : ([
+          {
+            id: 'received',
+            header: t('columns.received'),
+            className: 'w-[17%] max-w-0 text-muted-foreground',
+            cell: (d) => (
+              <span className="block truncate">
+                <span className="tabular-nums">{fmt.date(d.received_at, JOUR_MOIS)}</span> · {t(`channel.${d.channel}`)}
+              </span>
+            ),
+          },
+          {
+            id: 'status',
+            header: t('columns.status'),
+            className: 'w-[16%]',
+            cell: (d) => (
+              <StatusBadge
+                tone={TON_DU_STATUT[d.status]}
+                label={d.status === 'answered' && d.answered_at ? t('echeance.reponduLe', { date: fmt.date(d.answered_at, JOUR_MOIS) }) : t(`status.${d.status}`)}
+                className="whitespace-nowrap"
+              />
+            ),
+          },
+          {
+            id: 'proof',
+            header: t('columns.proof'),
+            className: 'w-[13%] text-muted-foreground',
+            cell: (d) => (d.proof ? (
+              <span className="block min-w-0 truncate text-foreground">
+                {d.proof.file_name}
+                <span className="sr-only"> · {tailleLisible(d.proof.size, fmt)}</span>
+              </span>
+            ) : '—'),
+          },
+          {
+            id: 'ouvrir',
+            header: t('columns.actions'),
+            headerSrOnly: true,
+            align: 'end',
+            className: 'w-[5%]',
+            cell: () => <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden="true" />,
+          },
+        ] satisfies DataTableColumn<PrivacyRequest>[])),
   ];
 
+  const filtresPoses = type !== null || statut !== null || urgentes;
+  const vide = (
+    <EmptyState
+      icon={<Scale className="size-8" aria-hidden="true" />}
+      title={filtresPoses ? t('emptyFiltered_title') : t(`vide.${vue}`)}
+      description={filtresPoses ? t('emptyFiltered_description') : t('empty_description')}
+    />
+  );
+
+  const entete = {
+    title: tPage('title'),
+    description: meta?.deadline_days ? tPage('subtitle', { jours: meta.deadline_days }) : tPage('subtitleSansDelai'),
+    actions,
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button type="button" onClick={() => setCreating(true)}>
-          <Plus className="size-4" aria-hidden="true" />
-          {t('create.open')}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={exportMutation.isPending}
-          onClick={() => exportMutation.mutate()}
-        >
-          {exportMutation.isPending
-            ? <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            : <Download className="size-4" aria-hidden="true" />}
-          {t('export.label')}
-        </Button>
-      </div>
-
-      {nombreEnRetard > 0 ? (
-        <div
-          role="status"
-          data-testid="privacy-overdue-summary"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm"
-        >
-          <span className="inline-flex items-center gap-2 font-medium text-destructive">
-            <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-            {t('overdueSummary', { count: nombreEnRetard })}
-          </span>
-          {!overdue ? (
-            <Button type="button" size="sm" variant="ghost" onClick={() => { setOverdue(true); setPage(1); }}>
-              {t('filters.showOverdue')}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-
-      <FilterBar
-        controlsClassName="sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-3"
-        resultCount={query.data ? tFiltres('results', { count: query.data.meta.total }) : undefined}
-        onReset={reinitialiser}
-        resetLabel={tFiltres('reset')}
-        resetDisabled={!filtresPoses}
-      >
-        <Select
-          value={status || ANY}
-          onValueChange={(next) => {
-            setStatus(!next || next === ANY ? '' : (next as PrivacyRequestStatus));
-            setPage(1);
-          }}
-          items={statusOptions}
-        >
-          <SelectTrigger className="w-full" aria-label={t('filters.statusAria')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {statusOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select
-          value={type || ANY}
-          onValueChange={(next) => {
-            setType(!next || next === ANY ? '' : (next as PrivacyRequestType));
-            setPage(1);
-          }}
-          items={typeOptions}
-        >
-          <SelectTrigger className="w-full" aria-label={t('filters.typeAria')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {typeOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Button
-          type="button"
-          variant={overdue ? 'secondary' : 'outline'}
-          className="h-10 justify-start"
-          aria-pressed={overdue}
-          onClick={() => { setOverdue((v) => !v); setPage(1); }}
-        >
-          <AlertTriangle className="size-4" aria-hidden="true" />
-          {t('filters.overdueOnly')}
-        </Button>
-      </FilterBar>
-
-      <DataState
-        loading={query.isLoading}
-        error={query.isError ? messageErreur(query.error, t('error')) : null}
-        isEmpty={!query.data || query.data.data.length === 0}
-        skeletonRows={6}
-        skeletonRowClassName="h-12"
-        emptyState={(
-          <EmptyState
-            icon={<Inbox className="size-8" aria-hidden="true" />}
-            title={filtresPoses ? t('emptyFiltered_title') : t('empty_title')}
-            description={filtresPoses ? t('emptyFiltered_description') : t('empty_description')}
+    <>
+    <PageDeConsole
+      {...entete}
+      lecture={{
+        chargement: lecture.isPending,
+        erreur: lecture.error,
+        onRetry: () => void lecture.refetch(),
+        vide: lignes.length === 0,
+        etatVide: (
+          <div className="space-y-4">
+            {bandeau}
+            {barre}
+            {vide}
+          </div>
+        ),
+        quoi: 'liste',
+      }}
+    >
+      <div className={cn('space-y-4', etroite && 'mr-[calc(30rem-1.5rem)]')} data-testid="droits-file">
+        {bandeau}
+        {barre}
+        {telephone ? (
+          <div className="-mx-4 border-y border-border bg-card" data-testid="droits-telephone">
+            <p className="px-4 pt-3 pb-1 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t('tri')}</p>
+            <ul>
+              {lignes.map((d) => {
+                const ton = tonDEcheance(d);
+                return (
+                  <li key={d.id} className={cn('flex min-h-16 flex-col justify-center border-t border-border px-4 py-2', ton === 'close' && 'opacity-60')}>
+                    <span className="truncate text-[0.9375rem] font-semibold">{t('ligne', { type: t(`type.${d.type}`), nom: d.requester_name })}</span>
+                    <span className="mt-0.5 truncate text-sm">
+                      {ton === 'close' ? (
+                        <span className="text-muted-foreground">
+                          {d.status === 'answered' && d.answered_at ? t('echeance.reponduLe', { date: fmt.date(d.answered_at, JOUR_MOIS) }) : t(`status.${d.status}`)}
+                        </span>
+                      ) : (
+                        <span className={cn('font-semibold', CLASSE_DU_TON[ton])}>{phraseDEcheance(t, d.days_left ?? 0)}</span>
+                      )}
+                      <span className="text-muted-foreground"> · {t('recueLe', { date: fmt.date(d.received_at, JOUR_MOIS) })}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : (
+          <DataTable
+            caption={t('tableCaption')}
+            columns={colonnes}
+            rows={lignes}
+            rowKey={(d) => d.id}
+            rowProps={(d) => ({
+              'data-testid': `privacy-request-${d.id}`,
+              'data-active': ouverte?.id === d.id || undefined,
+              onClick: () => ouvrir(d),
+              className: cn('cursor-pointer', ouverte?.id === d.id && 'bg-primary/[0.05]', tonDEcheance(d) === 'close' && 'text-muted-foreground'),
+            })}
           />
         )}
-      >
-        <DataTable
-          caption={t('tableCaption')}
-          columns={columns}
-          rows={query.data?.data ?? []}
-          rowKey={(r) => r.id}
-          rowProps={(r) => ({ 'data-testid': `privacy-request-${r.id}` })}
-        />
-      </DataState>
+        {meta && meta.last_page > 1 ? <Pagination page={meta.current_page} lastPage={meta.last_page} onChange={(p) => remplacer({ page: p })} /> : null}
+      </div>
+    </PageDeConsole>
 
-      {query.data ? (
-        <Pagination page={query.data.meta.current_page} lastPage={query.data.meta.last_page} onChange={setPage} />
-      ) : null}
-
+      {telephone ? null : <PanneauDeDemande demande={ouverte} onFermer={() => setRetenue(null)} onMiseAJour={setRetenue} />}
       <Dialog open={creating} onOpenChange={setCreating}>
-        {creating ? <CreatePrivacyRequestForm onDone={() => setCreating(false)} /> : null}
+        {creating ? <CreatePrivacyRequestForm onDone={() => setCreating(false)} deadlineDays={meta?.deadline_days ?? null} /> : null}
       </Dialog>
-      <Dialog open={editing !== null} onOpenChange={(open) => { if (!open) setEditing(null); }}>
-        {editing ? (
-          <UpdatePrivacyRequestForm key={editing.id} request={editing} onDone={() => setEditing(null)} />
-        ) : null}
-      </Dialog>
-    </div>
-  );
-}
-
-function UpdatePrivacyRequestForm({
-  request,
-  onDone,
-}: {
-  readonly request: PrivacyRequest;
-  readonly onDone: () => void;
-}) {
-  const t = useTranslations('superAdmin.privacyRequests');
-  const tCommon = useTranslations('common');
-  const messageErreur = useMessageErreurApi();
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const garde = useGardeDoubleFacteur();
-
-  const [status, setStatus] = useState<PrivacyRequestStatus>(request.status);
-  const [summary, setSummary] = useState(request.response_summary ?? '');
-  const [proof, setProof] = useState<File | null>(null);
-  const [proofTooLarge, setProofTooLarge] = useState<string | null>(null);
-
-  const mutation = useMutation<PrivacyRequest, ApiError>({
-    mutationFn: () => avecGardeDoubleFacteur(() => updatePrivacyRequest(request.id, {
-      ...(status !== request.status ? { status } : {}),
-      ...(summary !== (request.response_summary ?? '') ? { response_summary: summary } : {}),
-      proof,
-    }), garde),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: privacyRequestKeys.all });
-      toast.add({ title: t('update.success'), type: 'success' });
-      onDone();
-    },
-  });
-  const erreur = mutation.error;
-  const erreurPreuve = proofTooLarge
-    ? t('fields.proofTooLarge', { max: PROOF_MAX_MB, files: proofTooLarge })
-    : erreurDe(erreur, 'proof');
-  const inchange = status === request.status && summary === (request.response_summary ?? '') && proof === null;
-
-  const statusOptions = PRIVACY_REQUEST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }));
-
-  function soumettre(e: FormEvent) {
-    e.preventDefault();
-    if (inchange) return;
-    mutation.mutate();
-  }
-
-  return (
-    <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-      <form onSubmit={soumettre} className="grid gap-4" noValidate>
-        <DialogHeader>
-          <DialogTitle>{t('update.title', { name: request.requester_name })}</DialogTitle>
-          <DialogDescription className="text-pretty">
-            {t('update.description', { type: t(`type.${request.type}`) })}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="grid gap-1">
-          <span id="pr-status-label" className="text-sm font-medium">{t('fields.status')}</span>
-          <Select value={status} onValueChange={(v) => v && setStatus(v as PrivacyRequestStatus)} items={statusOptions}>
-            <SelectTrigger className="w-full" aria-labelledby="pr-status-label">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {statusOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          {erreurDe(erreur, 'status') ? <p className="text-xs text-destructive">{erreurDe(erreur, 'status')}</p> : null}
-        </div>
-
-        <Champ id="pr-summary" label={t('fields.responseSummary')} error={erreurDe(erreur, 'response_summary')}>
-          <Textarea
-            profil="texte-long"
-            placeholder={t('placeholders.responseSummary')}
-            id="pr-summary"
-            value={summary}
-            onChange={(e) => setSummary(e.target.value)}
-            rows={4}
-            aria-invalid={!!erreurDe(erreur, 'response_summary')}
-            aria-describedby={decritPar('pr-summary', false, erreurDe(erreur, 'response_summary'))}
-          />
-        </Champ>
-
-        <Champ
-          id="pr-proof"
-          label={t('fields.proof')}
-          hint={request.proof ? t('fields.proofReplace', { name: request.proof.file_name }) : t('fields.proofHint')}
-          error={erreurPreuve}
-        >
-          <Input
-            id="pr-proof"
-            type="file"
-            accept={PROOF_ACCEPT}
-            onChange={(e) => {
-              const chosen = e.target.files?.[0] ?? null;
-              // Refusée au choix plutôt qu'en 422 après l'envoi (TCK-2150).
-              if (chosen && chosen.size > PROOF_MAX_BYTES) {
-                setProofTooLarge(chosen.name);
-                setProof(null);
-                e.target.value = '';
-                return;
-              }
-              setProofTooLarge(null);
-              setProof(chosen);
-            }}
-            aria-invalid={!!erreurPreuve}
-            aria-describedby={decritPar('pr-proof', true, erreurPreuve)}
-          />
-        </Champ>
-
-        {erreur && !erreur.validationErrors ? (
-          <p role="alert" className="text-sm text-destructive">{messageErreur(erreur, t('update.error'))}</p>
-        ) : null}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onDone}>{tCommon('actions.cancel')}</Button>
-          <Button type="submit" disabled={mutation.isPending || inchange}>
-            {mutation.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-            {tCommon('actions.save')}
-          </Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
+    </>
   );
 }

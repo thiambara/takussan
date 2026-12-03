@@ -700,6 +700,8 @@ return [
     'privacy' => [
         'request_closed' => 'This request is closed: record a new one.',
         'request_linked_pending' => 'This request is still being processed by the application, which will answer it: it cannot be closed by hand.',
+        // TCK-3089 — « Rattacher un compte » : une demande ne change pas de compte une fois rattachée.
+        'request_already_linked' => 'This request is already linked to an account.',
     ],
     // TCK-3081 — lier un export à une demande de droits.
     'privacy_request' => [

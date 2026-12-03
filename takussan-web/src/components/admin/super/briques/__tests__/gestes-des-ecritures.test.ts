@@ -23,7 +23,6 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
   'src/components/admin/super/ai/AiRolesPanel.tsx': '/super-admin/ai',
   'src/components/admin/super/ai/AiUsagesPanel.tsx': '/super-admin/ai',
   'src/components/admin/super/announcements.tsx': '/super-admin/announcements',
-  'src/components/admin/super/CreatePrivacyRequestForm.tsx': '/super-admin/privacy-requests',
   'src/components/admin/super/feature-flags.tsx': '/super-admin/feature-flags',
   'src/components/admin/super/FileDePropositions.tsx': '/super-admin/tags/proposals',
   'src/components/admin/super/integrations.tsx': '/super-admin/integrations',
@@ -31,7 +30,6 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
   'src/components/admin/super/notification-templates.tsx': '/super-admin/templates',
   'src/components/admin/super/PhotosDeQuartiers.tsx': '/super-admin/geo',
   'src/components/admin/super/platform-settings.tsx': '/super-admin/settings',
-  'src/components/admin/super/PrivacyRequestsConsole.tsx': '/super-admin/privacy-requests',
   'src/components/admin/super/SuperAdminPropertiesTable.tsx': '/super-admin/properties',
   'src/components/admin/super/TextesDuLieu.tsx': '/super-admin/geo',
   'src/components/boost/admin/AdminAgencySpotlights.tsx': '/super-admin/boosts/agences',
@@ -42,7 +40,8 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
 };
 
 /** Le cliquet : ce nombre ne monte pas. Il descend quand une exception passe par la brique. */
-const PLAFOND = 22; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
+const PLAFOND = 20; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
+// TCK-3089 — `PrivacyRequestsConsole.tsx` et `CreatePrivacyRequestForm.tsx` retirés (22 → 20) : leurs gestes passent par `<Geste>` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
 // TCK-3088 — `super-admins/page.tsx` et `InviteSuperAdminModal.tsx` retirés : la page des opérateurs (`operateurs/`) juge ses gestes (`useAutorisation`, `usePeutAgir`).
 // TCK-3077 — `CrossTenantAuditTable.tsx` remplacé par `journal/JournalDAudit.tsx`, qui juge l'export par `<Geste>`.
 // TCK-3042 — `payments.tsx` retiré : le rejeu d'une notification (`paiements/NotificationsDesFournisseurs.tsx`) passe par `<Geste>`.

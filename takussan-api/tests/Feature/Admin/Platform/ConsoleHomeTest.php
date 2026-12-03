@@ -206,6 +206,29 @@ class ConsoleHomeTest extends TestCase
         $this->assertFalse($files['failed_jobs']['unavailable']);
     }
 
+    /**
+     * TCK-3089 (AC2, décision 6a) — la file des demandes de droits compte celles qui échoient sous 7 jours OU sont en
+     * retard, par le scope `dueWithin(7)` : le nombre affiché est celui que `filter[due_within]=7` liste en cliquant.
+     */
+    public function test_la_file_des_demandes_de_droits_compte_l_echeance_sous_sept_jours(): void
+    {
+        config(['privacy.rights_request_deadline_days' => 30]);
+        foreach ([26, 32, 18] as $recueIlYA) { // J+4, en retard de 2 j, J+12
+            PrivacyRequest::query()->create(['type' => 'access', 'channel' => 'email', 'requester_name' => 'X', 'received_at' => now()->subDays($recueIlYA)]);
+        }
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+
+        $file = collect($this->getJson('/api/admin/console/home')->assertOk()->json('data.queues'))->firstWhere('key', 'privacy_requests');
+        $liste = $this->getJson('/api/admin/privacy-requests?filter[due_within]=7')->assertOk();
+
+        $this->assertSame(2, $file['count']);
+        $this->assertSame('deadline', $file['urgency']);
+        $this->assertSame(2, $liste->json('meta.total'));
+        $this->assertSame(2, $liste->json('meta.counts.urgent_7'));
+        // La plus ancienne et l'échéance la plus proche viennent du même ensemble : pas de la demande à J+12.
+        $this->assertSame(now()->subDays(32)->toIso8601String(), $file['oldest_at']);
+    }
+
     /** Hors console : aucun accès. */
     public function test_un_compte_sans_profil_plateforme_est_refuse(): void
     {

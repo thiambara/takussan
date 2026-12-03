@@ -15403,7 +15403,8 @@
       "privacyRequests": {
         "metaTitle": "Demandes de droits — Console Takussan",
         "title": "Demandes de droits",
-        "subtitle": "Le registre des demandes d'accès, de rectification, d'opposition, d'effacement et de portabilité, suivies jusqu'à leur échéance."
+        "subtitle": "Accès, rectification, opposition, effacement, portabilité : chaque demande suivie jusqu'à sa réponse, dans le délai légal de {jours} jours.",
+        "subtitleSansDelai": "Accès, rectification, opposition, effacement, portabilité : chaque demande suivie jusqu'à sa réponse, dans le délai légal."
       },
       "payments": {
         "title": "Paiements",
@@ -17786,28 +17787,24 @@
     },
     "privacyRequests": {
       "tableCaption": "Registre des demandes de droits, par échéance",
-      "error": "Impossible de charger le registre des demandes de droits.",
-      "empty_title": "Aucune demande de droits",
-      "empty_description": "Les demandes faites depuis l'application s'inscrivent ici d'elles-mêmes ; celles reçues autrement s'enregistrent à la main.",
+      "empty_description": "Les demandes faites depuis l'application (export, effacement) s'inscrivent ici d'elles-mêmes ; celles reçues par courriel, courrier ou téléphone s'enregistrent à la main.",
       "emptyFiltered_title": "Aucune demande pour ces filtres",
       "emptyFiltered_description": "Retirez un filtre pour voir les autres demandes.",
-      "overdue": "En retard",
-      "overdueSummary": "{count, plural, =1 {1 demande a dépassé son échéance} other {# demandes ont dépassé leur échéance}}",
       "filters": {
         "anyStatus": "Tous les statuts",
         "anyType": "Tous les types",
         "statusAria": "Filtrer par statut",
         "typeAria": "Filtrer par type de demande",
-        "overdueOnly": "En retard seulement",
-        "showOverdue": "Voir les demandes en retard"
+        "urgentes": "Échéance sous {jours} jours",
+        "retirerUrgentes": "Retirer le filtre d'échéance"
       },
       "columns": {
         "due": "Échéance",
         "type": "Type",
         "requester": "Demandeur",
-        "received": "Reçue le",
+        "received": "Reçue",
         "status": "Statut",
-        "proof": "Preuve de réponse",
+        "proof": "Preuve",
         "actions": "Actions"
       },
       "type": {
@@ -17832,22 +17829,19 @@
         "withdrawn": "Retirée"
       },
       "export": {
-        "label": "Exporter le registre",
+        "label": "Exporter le registre (CSV)",
         "error": "L'export du registre a échoué"
       },
       "create": {
         "open": "Enregistrer une demande",
         "title": "Enregistrer une demande reçue",
-        "description": "Pour une demande arrivée par courriel, courrier, téléphone ou en personne. L'échéance est calculée à partir de la date de réception.",
-        "submit": "Enregistrer la demande",
+        "description": "Pour une demande arrivée hors de l'application. L'échéance se calcule depuis la date de réception.",
+        "submit": "Enregistrer",
         "success": "Demande enregistrée",
-        "error": "La demande n'a pas pu être enregistrée"
+        "error": "La demande n'a pas pu être enregistrée",
+        "submitAvecEcheance": "Enregistrer · échéance le {date}"
       },
       "update": {
-        "open": "Mettre à jour",
-        "openAria": "Mettre à jour la demande de {name}",
-        "title": "Demande de {name}",
-        "description": "Demande de type « {type} ». Passer au statut « Répondue » date la réponse.",
         "success": "Demande mise à jour",
         "error": "La demande n'a pas pu être mise à jour"
       },
@@ -17856,21 +17850,139 @@
         "channel": "Reçue par",
         "requesterName": "Nom du demandeur",
         "requesterContact": "Contact du demandeur",
-        "requesterContactHint": "Courriel, téléphone ou adresse : de quoi lui répondre.",
         "receivedAt": "Reçue le",
-        "userId": "Identifiant du compte (facultatif)",
         "status": "Statut",
         "responseSummary": "Résumé de la réponse",
-        "proof": "Preuve de réponse",
-        "proofHint": "PDF ou image (JPG, PNG, WebP, HEIC).",
         "proofReplace": "Une preuve est déjà déposée ({name}) : un nouveau fichier la remplace.",
         "proofTooLarge": "Fichier trop lourd ({max} Mo au plus) : {files}"
       },
       "placeholders": {
         "requesterName": "Ex. : Fatou Ndiaye",
         "requesterContact": "Ex. : fatou@exemple.sn ou 77 123 45 67",
-        "userId": "Ex. : 1042",
         "responseSummary": "Ex. : Données exportées et envoyées par courriel le 3 novembre."
+      },
+      "vide": {
+        "ouvertes": "Aucune demande de droits ouverte",
+        "retard": "Aucune demande en retard",
+        "repondues": "Aucune demande répondue",
+        "toutes": "Aucune demande de droits"
+      },
+      "onglets": {
+        "aria": "Vues du registre",
+        "ouvertes": "Ouvertes",
+        "retard": "En retard",
+        "repondues": "Répondues",
+        "toutes": "Toutes"
+      },
+      "urgences": {
+        "retard": "{n, plural, =1 {1 demande en retard} other {# demandes en retard}}",
+        "proches": "{n, plural, =1 {1 à échéance sous {jours} jours} other {# à échéance sous {jours} jours}}",
+        "voir": "Voir les urgentes"
+      },
+      "tri": "Échéance la plus proche d'abord",
+      "ligne": "{type} · {nom}",
+      "recueLe": "reçue le {date}",
+      "ouvrirAria": "Ouvrir la demande « {type} » de {nom}",
+      "echeance": {
+        "dans": "dans {jours} j",
+        "retard": "en retard de {jours} j",
+        "aujourdhui": "aujourd'hui",
+        "reponduLe": "Répondue le {date}"
+      },
+      "compte": {
+        "libelle": "Compte concerné",
+        "aide": "Cherchez par nom, téléphone ou e-mail ; facultatif si la personne n'a pas de compte.",
+        "placeholder": "Ex. : Awa Ndiaye ou 77 123 45 67",
+        "resultats": "Comptes trouvés",
+        "aucun": "Aucun compte ne correspond.",
+        "retirer": "Retirer {nom}",
+        "sansCompte": "sans compte rattaché",
+        "rattacher": "Rattacher un compte",
+        "confirmer": "Rattacher",
+        "rattache": "Compte rattaché à la demande"
+      },
+      "canalPhrase": {
+        "in_app": "depuis l'application",
+        "email": "par courriel",
+        "postal": "par courrier",
+        "phone": "par téléphone",
+        "in_person": "en personne"
+      },
+      "panneau": {
+        "titre": "{type} · {nom}",
+        "echeance": "Échéance {quand} · {date}",
+        "recue": "reçue le {date} {canal}",
+        "demandeur": "Le demandeur",
+        "ouvrirFiche": "Ouvrir sa fiche",
+        "demande": "Ce qui est demandé"
+      },
+      "explication": {
+        "access": "Recevoir une copie des données que Takussan garde sur la personne.",
+        "rectification": "Corriger des données inexactes ou incomplètes.",
+        "opposition": "S'opposer à un traitement de ses données.",
+        "erasure": "Effacer son compte et ses données personnelles.",
+        "portability": "Recevoir ses données dans un format réutilisable."
+      },
+      "reponse": {
+        "titre": "Ce qui répond à la demande",
+        "ouvrirFiche": "Ouvrir sa fiche",
+        "export": {
+          "titre": "1 · Préparer ce qu'on lui transmet",
+          "nom": "Export de ses données",
+          "contenu": "Profil, baux, paiements, messages : un fichier ZIP envoyé à son adresse vérifiée.",
+          "preparer": "Préparer l'export de ses données",
+          "secondFacteur": "Le second facteur peut vous être demandé.",
+          "prepare": "Export en préparation",
+          "erreur": "L'export n'a pas pu être préparé",
+          "prepareLe": "Export préparé le {date}",
+          "valableJusquau": "Lien valable jusqu'au {date}.",
+          "sansCompte": "Rattachez d'abord le compte de la personne.",
+          "statut": {
+            "queued": "En file d'attente.",
+            "processing": "En préparation.",
+            "ready": "Prêt et envoyé.",
+            "failed": "En échec : préparez-en un nouveau.",
+            "expired": "Lien expiré."
+          }
+        },
+        "effacement": {
+          "planifie": "Effacement planifié le {date}",
+          "annulable": "La personne peut encore l'annuler jusqu'au {date} à {heure} ; l'effacement se fait ensuite seul.",
+          "execute": "Effacement exécuté.",
+          "voir": "Voir l'effacement planifié",
+          "sansPlanification": "Aucun effacement planifié n'est lié à cette demande : il se lance depuis la fiche.",
+          "depasse": "Le {planifie} dépasse l'échéance du {echeance}",
+          "depasseConseil": "Répondez-lui avant le {echeance} que l'effacement est planifié : la réponse dans le délai suffit, l'effacement suit. La preuve de cette réponse se joint ici.",
+          "aucunBail": "Aucun bail ouvert",
+          "baux": "{n, plural, =1 {1 bail ouvert} other {# baux ouverts}}",
+          "aucunPaiement": "Aucun paiement en attente",
+          "paiements": "{n, plural, =1 {1 paiement en attente} other {# paiements en attente}}",
+          "pieces": "Les pièces comptables gardées par obligation légale seront anonymisées, pas effacées."
+        },
+        "fiche": {
+          "rectification": "La correction se fait sur sa fiche.",
+          "opposition": "L'opposition se règle sur sa fiche (préférences, consentements)."
+        }
+      },
+      "preuve": {
+        "titre": "Garder la preuve de la réponse",
+        "titreNumerote": "2 · Garder la preuve de la réponse",
+        "joindre": "Joindre la preuve",
+        "aide": "PDF ou image, {max} Mo au plus.",
+        "reponduDate": "« Répondue » date la réponse et ferme la demande.",
+        "reponduePar": {
+          "export": "Passera « Répondue » d'elle-même quand l'export sera prêt.",
+          "effacement": "Passera « Répondue » d'elle-même à l'effacement."
+        },
+        "marquerRepondue": "Marquer répondue",
+        "reponduLe": "Répondue le {date}.",
+        "sansResume": "Aucun résumé de la réponse."
+      },
+      "journal": {
+        "titre": "Journal de la demande",
+        "chargement": "Chargement du journal…",
+        "indisponible": "Journal momentanément indisponible.",
+        "vide": "Rien n'est encore inscrit."
       }
     },
     "payments": {

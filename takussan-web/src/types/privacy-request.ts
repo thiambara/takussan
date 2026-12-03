@@ -54,6 +54,41 @@ export interface PrivacyRequest {
   readonly is_overdue: boolean;
   readonly proof: { readonly file_name: string; readonly size: number } | null;
   readonly created_at: string;
+  // TCK-3081 (lu par TCK-3089) — les jours civils (Dakar) jusqu'à l'échéance, signés : LA seule règle d'échéance du
+  // front (jamais recalculée depuis `due_at`) ; la personne reconnue, qui traite, et ce qui répond à la demande.
+  readonly days_left?: number | null;
+  readonly user?: {
+    readonly id: number;
+    readonly name: string | null;
+    readonly who: ReadonlyArray<{ readonly kind: string; readonly agency?: { readonly id: number; readonly name: string | null } | null; readonly level?: string | null }>;
+  } | null;
+  readonly handler?: { readonly id: number; readonly name: string } | null;
+  readonly data_export?: {
+    readonly id: number;
+    readonly status: string | null;
+    readonly created_at: string | null;
+    readonly expires_at: string | null;
+  } | null;
+  readonly erasure?: {
+    readonly scheduled_for: string | null;
+    readonly cancellable_until: string | null;
+    readonly obligations: { readonly open_leases: number; readonly pending_payments: number };
+  } | null;
+}
+
+/** TCK-3081 — les compteurs du registre (le scope `dueWithin` côté API) et le délai légal configuré. */
+export interface PrivacyRequestsMeta {
+  readonly total: number;
+  readonly per_page: number;
+  readonly current_page: number;
+  readonly last_page: number;
+  readonly counts?: { readonly open: number; readonly urgent_7: number; readonly overdue: number };
+  readonly deadline_days?: number;
+}
+
+export interface PrivacyRequestsResponse {
+  readonly data: PrivacyRequest[];
+  readonly meta: PrivacyRequestsMeta;
 }
 
 export interface CreatePrivacyRequestPayload {
@@ -71,4 +106,6 @@ export interface UpdatePrivacyRequestPayload {
   readonly response_summary?: string;
   /** PDF, JPG, PNG, WebP ou HEIC — envoyé en multipart. */
   readonly proof?: File | null;
+  /** TCK-3089 — « Rattacher un compte » : seulement sur une demande qui n'en a pas. */
+  readonly user_id?: number;
 }

@@ -1,0 +1,171 @@
+{
+ "ticket": "TCK-3089",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f09-droits",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "La file à échéance",
+   "route": "/super-admin/privacy-requests",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-droits/a-0-telephone.json",
+    "bureau-1440": "references/console-f09-droits/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f09-droits/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-droits",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Panneau · Effacement (Aminata Ba)",
+   "route": "/super-admin/privacy-requests",
+   "persona": "console-super-admin (ligne Aminata Ba cliquée)",
+   "references": {
+    "telephone": "references/console-f09-droits/a-1-telephone.json",
+    "bureau-1440": "references/console-f09-droits/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f09-droits/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-droits",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Panneau · Accès (Mamadou Kane)",
+   "route": "/super-admin/privacy-requests",
+   "persona": "console-super-admin (ligne Mamadou Kane cliquée)",
+   "references": {
+    "telephone": "references/console-f09-droits/a-2-telephone.json",
+    "bureau-1440": "references/console-f09-droits/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f09-droits/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-droits",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Dialogue « Enregistrer une demande reçue »",
+   "route": "/super-admin/privacy-requests",
+   "persona": "console-super-admin (« Enregistrer une demande » cliqué)",
+   "references": {
+    "telephone": "references/console-f09-droits/a-3-telephone.json",
+    "bureau-1440": "references/console-f09-droits/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f09-droits/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-droits",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Registre vide",
+   "route": "/super-admin/privacy-requests?vue=toutes",
+   "persona": "console-super-admin (base sans demande)",
+   "references": {
+    "telephone": "references/console-f09-droits/a-4-telephone.json",
+    "bureau-1440": "references/console-f09-droits/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f09-droits/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-droits",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Niveau Support : réservé",
+   "route": "/super-admin/privacy-requests",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f09-droits/a-5-telephone.json",
+    "bureau-1440": "references/console-f09-droits/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f09-droits/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-droits",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Niveau Lecture : réservé",
+   "route": "/super-admin/privacy-requests",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f09-droits/a-6-telephone.json",
+    "bureau-1440": "references/console-f09-droits/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f09-droits/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/privacy-requests",
+  "persona": "console-console-super-admin ; console-support ; console-viewer",
+  "etat": "Base de dev, jeu de la maquette posé par un script hors dépôt (tinker) : Coumba Diouf (rectification, en retard de 2 j), Aminata Ba (effacement depuis l'application, dans 4 j, effacement planifié après l'échéance), Mamadou Kane (accès, dans 9 j, compte rattaché), Lamine Gaye (portabilité, répondue, preuve reponse-gaye.pdf). Relevé du 2026-12-03.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "ligne de demande",
+   "produit": "[data-testid^=privacy-request-]",
+   "maquette": "tbody tr"
+  },
+  {
+   "nom": "ligne de demande (téléphone)",
+   "produit": "[data-testid=droits-telephone] li",
+   "maquette": "li"
+  }
+ ],
+ "zones": [],
+ "alias": {},
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-1-*",
+   "element": "« Ce qui est demandé » (texte libre)",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Aucune colonne de description dans `privacy_requests` : le panneau dit ce que le type demande (`explication.<type>`), le dialogue n'a pas de champ libre."
+  },
+  {
+   "ecran": "a-1-*, a-2-*",
+   "element": "journal de la demande",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "Lu par `admin/privacy-requests/{id}/activity` et dit par `PhraseDAction`, la phrase commune du journal de la console."
+  },
+  {
+   "ecran": "a-1-*, a-2-*",
+   "element": "largeur du panneau",
+   "propriete": "boîte",
+   "exception": "technique",
+   "motif": "`PanneauDroit` commun : 480 px au lieu de 460."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "bandeau « à échéance dans 4 jours » et sa phrase de détail",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Le bandeau se lit de `meta.counts` (open, urgent_7, overdue) : « sous 7 jours », sans nommer les demandes."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "« Prendre la demande »",
+   "propriete": "remplacé",
+   "exception": "technique",
+   "motif": "Le statut se choisit dans la section preuve ; aucune assignation d'opérateur dans l'API."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "jetons Ouvertes / En retard / Répondues / Toutes",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "« Répondues » ajouté (filter[status]=answered) ; le statut se choisit dans « Toutes »."
+  }
+ ]
+}

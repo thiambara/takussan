@@ -700,6 +700,8 @@ return [
     'privacy' => [
         'request_closed' => 'Laaj bii tëju na : bindal beneen.',
         'request_linked_pending' => 'Cette demande suit son cours dans l\'application, qui la répondra : elle ne se clôt pas à la main.',
+        // TCK-3089 — « Rattacher un compte » : une demande ne change pas de compte une fois rattachée.
+        'request_already_linked' => 'Cette demande est déjà rattachée à un compte.',
     ],
     // TCK-3081 — lier un export à une demande de droits.
     'privacy_request' => [

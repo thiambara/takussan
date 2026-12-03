@@ -13,6 +13,7 @@ import {
   fetchTableauDuRadarDeLaCoque,
   fetchSanteDeLaCoque,
 } from '@/lib/queries/super-admin-coque';
+import { compteDeFile, optionsAccueilConsole, type AccueilConsole } from '@/lib/queries/accueil-console-cles'; // TCK-3089
 import {
   QUEUE_REFETCH_INTERVAL_MS,
   QUEUE_STALE_TIME_MS,
@@ -50,6 +51,19 @@ function requeteDuCompte(entree: EntreeDeConsole, decide: boolean) {
       select: (r: unknown) => aSuivreDuResume(r as Awaited<ReturnType<typeof fetchResumeDesPaiements>>),
       refetchInterval: QUEUE_REFETCH_INTERVAL_MS,
       staleTime: QUEUE_STALE_TIME_MS,
+    };
+  }
+  // TCK-3089 (décision 6a) — « Demandes de droits » : le compte de la file `privacy_requests` de l'accueil (échéance
+  // sous 7 jours ou dépassée, `PrivacyRequestsQueue`), du MÊME cache que l'accueil (`optionsAccueilConsole`). La file
+  // n'est mesurée que pour le `super_admin` : sans lui, aucune requête.
+  if (entree.id === 'droits') {
+    if (!decide) return null;
+    return {
+      queryKey: optionsAccueilConsole.queryKey as readonly unknown[],
+      queryFn: optionsAccueilConsole.queryFn as () => Promise<unknown>,
+      select: (a: unknown) => compteDeFile(a as AccueilConsole, 'privacy_requests'),
+      refetchInterval: optionsAccueilConsole.refetchInterval,
+      staleTime: optionsAccueilConsole.staleTime,
     };
   }
   if (ENTREES_DU_RADAR.has(entree.id)) {

@@ -36,7 +36,8 @@ import { lienPermis } from './liens';
  * la console (`conversation_reports` : la page des signalements n'existe pas encore côté front) est rendue sans lien.
  */
 const FILES: Record<CleDeFile, { readonly icone: LucideIcon; readonly href: string | null }> = {
-  privacy_requests: { icone: Scale, href: '/super-admin/privacy-requests' },
+  // TCK-3089 — la file compte les échéances sous 7 jours (ou dépassées) : le lien mène à exactement celles-là.
+  privacy_requests: { icone: Scale, href: '/super-admin/privacy-requests?echeance=7' },
   kyc: { icone: IdCard, href: '/super-admin/kyc' },
   payments_failed: { icone: CreditCard, href: '/super-admin/payments' },
   webhooks_unmatched: { icone: Webhook, href: '/super-admin/payments' },

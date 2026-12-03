@@ -14816,7 +14816,8 @@
       "privacyRequests": {
         "metaTitle": "Laaj ci sañ-sañ — Konsol Takussan",
         "title": "Laaj ci sañ-sañ",
-        "subtitle": "Téereb laaj yi ngir xool, defar, bañ, far walla jël sa xibaar, ñu topp leen ba seen àpp."
+        "subtitle": "Accès, rectification, opposition, effacement, portabilité : chaque demande suivie jusqu'à sa réponse, dans le délai légal de {jours} jours.",
+        "subtitleSansDelai": "Accès, rectification, opposition, effacement, portabilité : chaque demande suivie jusqu'à sa réponse, dans le délai légal."
       },
       "payments": {
         "title": "Paiements",
@@ -17199,28 +17200,24 @@
     },
     "privacyRequests": {
       "tableCaption": "Téereb laaj ci sañ-sañ yi, ci seen àpp",
-      "error": "Mënuñu yeb téereb laaj ci sañ-sañ yi.",
-      "empty_title": "Amul benn laaj ci sañ-sañ",
-      "empty_description": "Laaj yi ñu def ci app bi dañuy bindu fii ci seen bopp ; yi ñu jot ci yeneen yoon, dañu leen di bind ak loxo.",
+      "empty_description": "Les demandes faites depuis l'application (export, effacement) s'inscrivent ici d'elles-mêmes ; celles reçues par courriel, courrier ou téléphone s'enregistrent à la main.",
       "emptyFiltered_title": "Amul benn laaj ci tànneef yii",
       "emptyFiltered_description": "Dindil benn tànneef ngir gis yeneen laaj yi.",
-      "overdue": "Mu yàgg",
-      "overdueSummary": "{count, plural, =1 {1 laaj weesu na àppam} other {# laaj weesu nañu seen àpp}}",
       "filters": {
         "anyStatus": "Statut yépp",
         "anyType": "Type yépp",
         "statusAria": "Filtrer ci statut bi",
         "typeAria": "Filtrer ci type laaj bi",
-        "overdueOnly": "Yi yàgg rekk",
-        "showOverdue": "Wone laaj yi yàgg"
+        "urgentes": "Échéance sous {jours} jours",
+        "retirerUrgentes": "Retirer le filtre d'échéance"
       },
       "columns": {
         "due": "Àpp",
         "type": "Type",
         "requester": "Ki laaj",
-        "received": "Jot nañu ko",
+        "received": "Reçue",
         "status": "Statut",
-        "proof": "Firndeg tontu",
+        "proof": "Preuve",
         "actions": "Jëf"
       },
       "type": {
@@ -17245,22 +17242,19 @@
         "withdrawn": "Dindi nañu ko"
       },
       "export": {
-        "label": "Génne téere bi",
+        "label": "Exporter le registre (CSV)",
         "error": "Export bu téere bi antuwul"
       },
       "create": {
         "open": "Bind benn laaj",
         "title": "Bind benn laaj bu ñu jot",
-        "description": "Ngir laaj bu ñëw ci email, bataaxal, telefon walla ci kanam. Àpp bi dañu koy waññ ci bésu jot bi.",
-        "submit": "Bind laaj bi",
+        "description": "Pour une demande arrivée hors de l'application. L'échéance se calcule depuis la date de réception.",
+        "submit": "Enregistrer",
         "success": "Bind nañu laaj bi",
-        "error": "Mënuñu bind laaj bi"
+        "error": "Mënuñu bind laaj bi",
+        "submitAvecEcheance": "Enregistrer · échéance le {date}"
       },
       "update": {
-        "open": "Yeesal",
-        "openAria": "Yeesal laaju {name}",
-        "title": "Laaju {name}",
-        "description": "Laaj bu type « {type} ». Def ko « Tontu nañu » dina bind bésu tontu bi.",
         "success": "Yeesal nañu laaj bi",
         "error": "Mënuñu yeesal laaj bi"
       },
@@ -17269,21 +17263,139 @@
         "channel": "Jot nañu ko ci",
         "requesterName": "Turu ki laaj",
         "requesterContact": "Ni ñuy jokkoo ak ki laaj",
-        "requesterContactHint": "Email, telefon walla adrees : lu ñu mën a tontoo.",
         "receivedAt": "Bésu jot bi",
-        "userId": "Nimero kont bi (du war)",
         "status": "Statut",
         "responseSummary": "Tënk tontu bi",
-        "proof": "Firndeg tontu",
-        "proofHint": "PDF walla nataal (JPG, PNG, WebP, HEIC).",
         "proofReplace": "Am na firnde bu ñu fi denc ba noppi ({name}) : fichier bu bees dina ko wuutu.",
         "proofTooLarge": "Fichier trop lourd ({max} Mo au plus) : {files}"
       },
       "placeholders": {
         "requesterName": "Ex. : Fatou Ndiaye",
         "requesterContact": "Ex. : fatou@exemple.sn ou 77 123 45 67",
-        "userId": "Ex. : 1042",
         "responseSummary": "Ex. : Données exportées et envoyées par courriel le 3 novembre."
+      },
+      "vide": {
+        "ouvertes": "Aucune demande de droits ouverte",
+        "retard": "Aucune demande en retard",
+        "repondues": "Aucune demande répondue",
+        "toutes": "Aucune demande de droits"
+      },
+      "onglets": {
+        "aria": "Vues du registre",
+        "ouvertes": "Ouvertes",
+        "retard": "En retard",
+        "repondues": "Répondues",
+        "toutes": "Toutes"
+      },
+      "urgences": {
+        "retard": "{n, plural, =1 {1 demande en retard} other {# demandes en retard}}",
+        "proches": "{n, plural, =1 {1 à échéance sous {jours} jours} other {# à échéance sous {jours} jours}}",
+        "voir": "Voir les urgentes"
+      },
+      "tri": "Échéance la plus proche d'abord",
+      "ligne": "{type} · {nom}",
+      "recueLe": "reçue le {date}",
+      "ouvrirAria": "Ouvrir la demande « {type} » de {nom}",
+      "echeance": {
+        "dans": "dans {jours} j",
+        "retard": "en retard de {jours} j",
+        "aujourdhui": "aujourd'hui",
+        "reponduLe": "Répondue le {date}"
+      },
+      "compte": {
+        "libelle": "Compte concerné",
+        "aide": "Cherchez par nom, téléphone ou e-mail ; facultatif si la personne n'a pas de compte.",
+        "placeholder": "Ex. : Awa Ndiaye ou 77 123 45 67",
+        "resultats": "Comptes trouvés",
+        "aucun": "Aucun compte ne correspond.",
+        "retirer": "Retirer {nom}",
+        "sansCompte": "sans compte rattaché",
+        "rattacher": "Rattacher un compte",
+        "confirmer": "Rattacher",
+        "rattache": "Compte rattaché à la demande"
+      },
+      "canalPhrase": {
+        "in_app": "depuis l'application",
+        "email": "par courriel",
+        "postal": "par courrier",
+        "phone": "par téléphone",
+        "in_person": "en personne"
+      },
+      "panneau": {
+        "titre": "{type} · {nom}",
+        "echeance": "Échéance {quand} · {date}",
+        "recue": "reçue le {date} {canal}",
+        "demandeur": "Le demandeur",
+        "ouvrirFiche": "Ouvrir sa fiche",
+        "demande": "Ce qui est demandé"
+      },
+      "explication": {
+        "access": "Recevoir une copie des données que Takussan garde sur la personne.",
+        "rectification": "Corriger des données inexactes ou incomplètes.",
+        "opposition": "S'opposer à un traitement de ses données.",
+        "erasure": "Effacer son compte et ses données personnelles.",
+        "portability": "Recevoir ses données dans un format réutilisable."
+      },
+      "reponse": {
+        "titre": "Ce qui répond à la demande",
+        "ouvrirFiche": "Ouvrir sa fiche",
+        "export": {
+          "titre": "1 · Préparer ce qu'on lui transmet",
+          "nom": "Export de ses données",
+          "contenu": "Profil, baux, paiements, messages : un fichier ZIP envoyé à son adresse vérifiée.",
+          "preparer": "Préparer l'export de ses données",
+          "secondFacteur": "Le second facteur peut vous être demandé.",
+          "prepare": "Export en préparation",
+          "erreur": "L'export n'a pas pu être préparé",
+          "prepareLe": "Export préparé le {date}",
+          "valableJusquau": "Lien valable jusqu'au {date}.",
+          "sansCompte": "Rattachez d'abord le compte de la personne.",
+          "statut": {
+            "queued": "En file d'attente.",
+            "processing": "En préparation.",
+            "ready": "Prêt et envoyé.",
+            "failed": "En échec : préparez-en un nouveau.",
+            "expired": "Lien expiré."
+          }
+        },
+        "effacement": {
+          "planifie": "Effacement planifié le {date}",
+          "annulable": "La personne peut encore l'annuler jusqu'au {date} à {heure} ; l'effacement se fait ensuite seul.",
+          "execute": "Effacement exécuté.",
+          "voir": "Voir l'effacement planifié",
+          "sansPlanification": "Aucun effacement planifié n'est lié à cette demande : il se lance depuis la fiche.",
+          "depasse": "Le {planifie} dépasse l'échéance du {echeance}",
+          "depasseConseil": "Répondez-lui avant le {echeance} que l'effacement est planifié : la réponse dans le délai suffit, l'effacement suit. La preuve de cette réponse se joint ici.",
+          "aucunBail": "Aucun bail ouvert",
+          "baux": "{n, plural, =1 {1 bail ouvert} other {# baux ouverts}}",
+          "aucunPaiement": "Aucun paiement en attente",
+          "paiements": "{n, plural, =1 {1 paiement en attente} other {# paiements en attente}}",
+          "pieces": "Les pièces comptables gardées par obligation légale seront anonymisées, pas effacées."
+        },
+        "fiche": {
+          "rectification": "La correction se fait sur sa fiche.",
+          "opposition": "L'opposition se règle sur sa fiche (préférences, consentements)."
+        }
+      },
+      "preuve": {
+        "titre": "Garder la preuve de la réponse",
+        "titreNumerote": "2 · Garder la preuve de la réponse",
+        "joindre": "Joindre la preuve",
+        "aide": "PDF ou image, {max} Mo au plus.",
+        "reponduDate": "« Répondue » date la réponse et ferme la demande.",
+        "reponduePar": {
+          "export": "Passera « Répondue » d'elle-même quand l'export sera prêt.",
+          "effacement": "Passera « Répondue » d'elle-même à l'effacement."
+        },
+        "marquerRepondue": "Marquer répondue",
+        "reponduLe": "Répondue le {date}.",
+        "sansResume": "Aucun résumé de la réponse."
+      },
+      "journal": {
+        "titre": "Journal de la demande",
+        "chargement": "Chargement du journal…",
+        "indisponible": "Journal momentanément indisponible.",
+        "vide": "Rien n'est encore inscrit."
       }
     },
     "payments": {

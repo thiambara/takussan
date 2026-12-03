@@ -61,30 +61,30 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/privacy-r
 
 ## Delta à produire
 
-- [ ] API : file `privacy_requests` de l'accueil et pastille de la colonne sur `dueWithin(7)` ; test.
-- [ ] Page refaite : bandeau, onglets, table à jours restants, panneau par type, journal, dialogue d'enregistrement avec recherche de compte, « Préparer l'export » lié à la demande.
-- [ ] Références gelées de `console-f09-droits` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] API : file `privacy_requests` de l'accueil et pastille de la colonne sur `dueWithin(7)` ; test.
+- [x] Page refaite : bandeau, onglets, table à jours restants, panneau par type, journal, dialogue d'enregistrement avec recherche de compte, « Préparer l'export » lié à la demande.
+- [x] Références gelées de `console-f09-droits` a=a et entrée dans `references/retenues.json`.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Échéances : `days_left` 4 → « dans 4 j » ocre ; -2 → « en retard de 2 j » rouge ; 12 → « dans 12 j » sans couleur ; triées de la plus proche à la plus lointaine.
-- [ ] AC2 — **Accueil** : avec une demande à J+4, une en retard et une à J+12, la file `privacy_requests` vaut **2**, et `/super-admin/privacy-requests?echeance=7` en liste exactement 2 ; la pastille de la colonne vaut 2. Ablation : compter toutes les demandes ouvertes → rouge.
-- [ ] AC3 — Panneau « Accès » d'une demande liée à un compte : « Préparer l'export de ses données » envoie `POST admin/users/<id>/data-exports` avec `privacy_request_id` (un appel ; preuve de double facteur si demandée) ; ensuite le panneau montre l'export préparé. Demande sans compte : le geste n'est pas rendu, « Rattacher un compte » l'est.
-- [ ] AC4 — Panneau « Effacement » : la date planifiée, les obligations et, si la date dépasse l'échéance, la phrase d'alerte.
-- [ ] AC5 — « Enregistrer une demande reçue » : aucun champ numérique d'identifiant ; choisir « Awa Ndiaye » dans la recherche envoie `user_id` de cette personne ; l'échéance annoncée est la date de réception plus `meta.deadline_days` (jamais un « 30 » écrit dans le front).
-- [ ] AC6 — `support` et `viewer` par URL : « Réservé », ni « Enregistrer une demande » ni « Exporter le registre », zéro appel à `admin/privacy-requests*` (page serveur et navigateur). Ablation : retirer la garde serveur → rouge.
-- [ ] AC8 — Non-régression (inventaire de l'audit) : export du registre sous preuve de double facteur ; filtres statut et type ; « En retard » ; preuve PDF ou image ≤ 10 Mo jointe et lisible ; « Répondue » date la réponse ; état vide explicatif ; entrées créées par l'application (Portabilité, Effacement, Retirée) listées.
-- [ ] AC7 — À 390 : aucun bouton d'écriture ; la file se lit en lignes.
+- [x] AC1 — Échéances : `days_left` 4 → « dans 4 j » ocre ; -2 → « en retard de 2 j » rouge ; 12 → « dans 12 j » sans couleur ; triées de la plus proche à la plus lointaine.
+- [x] AC2 — **Accueil** : avec une demande à J+4, une en retard et une à J+12, la file `privacy_requests` vaut **2**, et `/super-admin/privacy-requests?echeance=7` en liste exactement 2 ; la pastille de la colonne vaut 2. Ablation : compter toutes les demandes ouvertes → rouge.
+- [x] AC3 — Panneau « Accès » d'une demande liée à un compte : « Préparer l'export de ses données » envoie `POST admin/users/<id>/data-exports` avec `privacy_request_id` (un appel ; preuve de double facteur si demandée) ; ensuite le panneau montre l'export préparé. Demande sans compte : le geste n'est pas rendu, « Rattacher un compte » l'est.
+- [x] AC4 — Panneau « Effacement » : la date planifiée, les obligations et, si la date dépasse l'échéance, la phrase d'alerte.
+- [x] AC5 — « Enregistrer une demande reçue » : aucun champ numérique d'identifiant ; choisir « Awa Ndiaye » dans la recherche envoie `user_id` de cette personne ; l'échéance annoncée est la date de réception plus `meta.deadline_days` (jamais un « 30 » écrit dans le front).
+- [x] AC6 — `support` et `viewer` par URL : « Réservé », ni « Enregistrer une demande » ni « Exporter le registre », zéro appel à `admin/privacy-requests*` (page serveur et navigateur). Ablation : retirer la garde serveur → rouge.
+- [x] AC8 — Non-régression (inventaire de l'audit) : export du registre sous preuve de double facteur ; filtres statut et type ; « En retard » ; preuve PDF ou image ≤ 10 Mo jointe et lisible ; « Répondue » date la réponse ; état vide explicatif ; entrées créées par l'application (Portabilité, Effacement, Retirée) listées.
+- [x] AC7 — À 390 : aucun bouton d'écriture ; la file se lit en lignes.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3089.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, état « Réservé »), alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3089.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, état « Réservé »), alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, panneau ouvert, la table garde Échéance, Type, Demandeur sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, panneau ouvert, la table garde Échéance, Type, Demandeur sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -94,3 +94,12 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/privacy-r
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- API : `PrivacyRequestsQueue` compte, date et échéance sur `dueWithin(7)` (ablation « toutes les ouvertes » → rouge, md5 rétabli) ; **delta** : `PATCH admin/privacy-requests/{id}` accepte `user_id` (« Rattacher un compte »), refusé 422 `privacy.request_already_linked` si déjà rattachée.
+- Front : `PrivacyRequestsConsole` refaite (jetons Ouvertes · En retard · Répondues · Toutes, `?echeance=7`, bandeau sur `meta.counts`, table à jours restants, téléphone en lignes), `droits/PanneauDeDemande` (accès, effacement, fiche, preuve, journal), `droits/RechercheDeCompte`, dialogue sans identifiant numérique, échéance = réception + `meta.deadline_days`. Pastille de la colonne lue du cache de l'accueil ; « À traiter » → `?echeance=7`.
+- Tests : `droits/__tests__/droits.test.tsx` (19) remplace `__tests__/PrivacyRequestsConsole.test.tsx` ; ablations AC6 (garde serveur retirée → 2 rouges) et AC3 (export rendu sans compte → rouge), md5 rétablis. Cliquet `gestes-des-ecritures` 22 → 20.
+- Écarts : pas de « Ce qui est demandé » libre (aucune colonne) ; journal par `PhraseDAction` ; panneau 480 px ; bandeau « sous 7 jours » ; pas de « Prendre la demande » (statut dans la preuve). Fiche : `fidelite/TCK-3089.json`.
+- AC-F2 à F5 : références gelées, comparaison écran par écran à faire en PR (non relevée ici).
+

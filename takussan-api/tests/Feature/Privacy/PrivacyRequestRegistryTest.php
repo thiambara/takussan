@@ -281,6 +281,21 @@ class PrivacyRequestRegistryTest extends ApiTestCase
         $this->assertSame(0, DataExport::query()->count());
     }
 
+    /** TCK-3089 — « Rattacher un compte » : une demande sans compte se rattache ; une demande rattachée n'en change pas. */
+    public function test_une_demande_sans_compte_se_rattache_et_n_en_change_plus(): void
+    {
+        $awa = User::factory()->create(['first_name' => 'Awa', 'last_name' => 'Ndiaye']);
+        $demande = $this->demande(now());
+        $this->apiActingAsRole('super_admin');
+
+        $this->apiPatch("/api/admin/privacy-requests/{$demande->id}", ['user_id' => $awa->id])
+            ->assertOk()->assertJsonPath('data.user.id', $awa->id)->assertJsonPath('data.user.name', 'Awa Ndiaye');
+
+        $this->apiPatch("/api/admin/privacy-requests/{$demande->id}", ['user_id' => User::factory()->create()->id])
+            ->assertStatus(422)->assertJsonPath('code', 'privacy.request_already_linked');
+        $this->assertSame($awa->id, $demande->fresh()->user_id);
+    }
+
     /** @param  array<string, mixed>  $attributs */
     private function demande(CarbonInterface $recueLe, array $attributs = []): PrivacyRequest
     {
