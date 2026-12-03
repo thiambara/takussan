@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/feedback';
 import { PuceDeFiltre } from '@/components/ui/puce-de-filtre';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { StatusBadge, type StatusTone } from '@/components/console';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { optionsDeLaSante } from '@/lib/queries/super-admin-sante';
 import { cn } from '@/lib/utils';
@@ -46,11 +47,11 @@ export function trierEchecsDAbord(tasks: readonly ScheduledTask[], nom: (t: Sche
  * TCK-383 — le ton d'une issue de passage. Un statut inconnu (ligne écrite avant que le vocabulaire existe) garde sa
  * valeur BRUTE : la remplacer par « — » effacerait l'information au lieu de l'avouer.
  */
-const TONS_DES_PASSAGES: Record<string, string> = {
-  finished: 'bg-success/12 text-success',
-  failed: 'bg-destructive/10 text-destructive',
-  running: 'bg-primary/10 text-primary',
-  skipped: 'bg-foreground/[0.07] text-foreground/60',
+const TONS_DES_PASSAGES: Record<string, StatusTone> = {
+  finished: 'success',
+  failed: 'danger',
+  running: 'info',
+  skipped: 'neutral',
 };
 const SIGNES: Record<string, string> = { finished: '✓', failed: '✗', running: '…', skipped: '–' };
 
@@ -127,14 +128,17 @@ export function ScheduledTaskTable() {
       {x.recent_runs.slice(0, 7).map((p, i) => {
         const statut = tStatut.has(`status.${p.status}`) ? tStatut(`status.${p.status}`) : p.status;
         return (
-          <span
-            key={i}
-            title={`${quand(p.started_at)} · ${statut}`}
-            data-statut={p.status}
-            className={cn('inline-flex size-[1.125rem] items-center justify-center rounded-[0.25rem] text-[0.6875rem] font-bold', TONS_DES_PASSAGES[p.status] ?? 'bg-foreground/[0.07] text-foreground/60')}
-          >
-            <span aria-hidden="true">{SIGNES[p.status] ?? '?'}</span>
-            <span className="sr-only">{statut}</span>
+          <span key={i} title={`${quand(p.started_at)} · ${statut}`} data-statut={p.status}>
+            <StatusBadge
+              tone={TONS_DES_PASSAGES[p.status] ?? 'neutral'}
+              className="size-[1.125rem] min-w-0 justify-center rounded-[0.25rem] border-transparent p-0 text-[0.6875rem] font-bold"
+              label={
+                <>
+                  <span aria-hidden="true">{SIGNES[p.status] ?? '?'}</span>
+                  <span className="sr-only">{statut}</span>
+                </>
+              }
+            />
           </span>
         );
       })}
@@ -257,10 +261,10 @@ export function ScheduledTaskTable() {
                             </td>
                             <td className="truncate px-3 text-muted-foreground">{x.domain ? t(`domaines.${x.domain}`) : '—'}</td>
                             <td className="px-3 text-foreground">{cadence(x)}</td>
-                            <td className={cn('truncate px-3 tabular-nums', x.state === 'failed' ? 'text-destructive' : 'text-foreground')}>
+                            <td data-etat={x.state} className="truncate px-3 text-foreground tabular-nums data-[etat=failed]:text-destructive">
                               {x.state === 'failed' ? t('derniereEchec', { quand: quand(x.last_run_at) }) : quand(x.last_run_at)}
                             </td>
-                            <td data-testid="prochaine" className={cn('truncate px-3 tabular-nums', x.state === 'late' ? 'text-warning' : 'text-foreground')}>
+                            <td data-testid="prochaine" data-etat={x.state} className="truncate px-3 text-foreground tabular-nums data-[etat=late]:text-warning">
                               {prochaine(x)}
                             </td>
                             <td className="px-3 pr-4">{etat(x)}</td>

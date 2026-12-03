@@ -116,7 +116,7 @@ class RadarAdvertiserResource extends BaseResource
                     'confirmed_at' => $this->iso($this->resource->consent_confirmed_at),
                     'claim_expires_at' => $this->resource->claim_link_issued_at === null
                         ? null
-                        : static::instantOnWire(app(ClaimLinks::class)->expiresAt($this->resource->claim_link_issued_at)),
+                        : $this->iso(app(ClaimLinks::class)->expiresAt($this->resource->claim_link_issued_at)),
                     'consented_count' => (int) $this->resource->getAttribute('consented_open_count'),
                 ],
             ),

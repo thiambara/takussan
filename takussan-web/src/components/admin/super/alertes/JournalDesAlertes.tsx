@@ -346,7 +346,7 @@ function TableDesAlertes({ alertes, onOuvrir }: { readonly alertes: readonly Ale
       columns={colonnes}
       rows={alertes}
       rowKey={(a) => a.id}
-      rowProps={(a) => ({ 'data-testid': `alerte-${a.id}`, 'data-etat': a.state, className: cn(a.state === 'to_see' && 'bg-warning/5') })}
+      rowProps={(a) => ({ 'data-testid': `alerte-${a.id}`, 'data-etat': a.state, className: 'data-[etat=to_see]:bg-warning/5' })}
       data-testid="journal-des-alertes"
     />
   );
