@@ -114,6 +114,30 @@ const REGISTRE: Readonly<Record<string, string>> = {
   // la messagerie. La purge d'IntegrationService (subDays(30) pour tous) a disparu avec ce ticket.
   'superAdmin.integrations.webhooks.retention':
     'takussan-api/config/webhooks.php:12-14 — `retention_days` payment 90, sms et whatsapp 30, appliqués par PruneWebhookLogs.php:32 (`webhooks:prune`, routes/console.php:154, chaque jour)',
+  // TCK-3039 — le seuil d'alerte des tâches en échec : 20 échecs sur la dernière heure.
+  'superAdmin.alerts.phrases.ops_failed_jobs_spike':
+    'takussan-api/app/Console/Commands/EvaluateOperationalAlerts.php:28 — FAILED_JOBS_SPIKE_THRESHOLD = 20, fenêtre `subHour()` (:34)',
+  // TCK-3083 — le jeton « Essai qui finit sous 7 j » : la fenêtre de l'attention de la liste.
+  'superAdmin.pages.agencies.jetons.trialEnding':
+    'takussan-api/app/Services/Agency/AgencyAttention.php:20 — TRIAL_ENDING_DAYS = 7, appliqué par AgencyModerationController::essaiQuiFinit (:265)',
+  'superAdmin.pages.agencies.vide.titreTrialEnding':
+    'takussan-api/app/Services/Agency/AgencyAttention.php:20 — TRIAL_ENDING_DAYS = 7',
+  // TCK-3085 — la file KYC : des mesures (attente, échéance) et la fenêtre « Expirent sous 30 j ».
+  'superAdmin.pages.kyc.attendDepuisHeures':
+    'takussan-web/src/components/admin/super/kyc-queue.tsx:91 — `attente()` mesure `waiting_since` (une durée écoulée, pas une promesse)',
+  'superAdmin.pages.kyc.expireDans':
+    'takussan-web/src/components/admin/super/kyc-queue.tsx:100 — `joursAvant()` mesure `expires_at` (une durée restante, pas une promesse)',
+  'superAdmin.pages.kyc.pieceExpireLe':
+    'takussan-web/src/components/admin/super/kyc-queue.tsx:100 — `joursAvant()` mesure `expires_at`',
+  'superAdmin.pages.kyc.expirentLien':
+    'takussan-api/app/Services/Kyc/AgencyKycState.php:26 — EXPIRING_DAYS = 30 ; front : lib/queries/file-kyc.ts:19 JOURS_D_ECHEANCE, `filter[expiring_within]`',
+  'superAdmin.pages.kyc.onglets.expirent':
+    'takussan-api/app/Services/Kyc/AgencyKycState.php:26 — EXPIRING_DAYS = 30',
+  'superAdmin.pages.kyc.rappelTropTot':
+    'takussan-api/app/Services/Kyc/KycExpiryService.php:80 — MANUAL_REMINDER_COOLDOWN_HOURS = 24, refus `kyc.remind_too_soon` (:103)',
+  // TCK-3086 — la relance d'une demande de passage, au plus une par 24 h.
+  'superAdmin.pages.upgradeRequests.erreurs.remindTooSoon':
+    'takussan-api/app/Http/Controllers/Api/Admin/AgencyUpgradeRequestController.php:278 — `subHours(24)`, refus `agency_upgrade.remind_too_soon`',
   // TCK-3042 — `superAdmin.payments.list.empty_description` retiré : la fenêtre des paiements s'écrit `{jours}`,
   // le nombre vient de l'URL (`filter[days]`), plus du dictionnaire.
   // TCK-2504 — la quittance d'une échéance réglée, lue par le lien porteur : `effectiveExpiry`
