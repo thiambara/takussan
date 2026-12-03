@@ -56,28 +56,28 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/agencies/
 
 ## Delta à produire
 
-- [ ] Page refaite en `PageDeConsole` : jetons, recherche, table triable, action contextuelle, téléphone en liste.
-- [ ] `AgencyModerationCard.tsx` retiré ; `agency-moderation.ts` réduit à `suspend`/`reinstate` (ou déplacé vers la fiche).
-- [ ] Références gelées de `console-f09-agences` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] Page refaite en `PageDeConsole` : jetons, recherche, table triable, action contextuelle, téléphone en liste.
+- [x] `AgencyModerationCard.tsx` retiré ; `agency-moderation.ts` réduit à `suspend`/`reinstate` (ou déplacé vers la fiche).
+- [x] Références gelées de `console-f09-agences` a=a et entrée dans `references/retenues.json`.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `super_admin` : une agence au KYC soumis porte « Examiner le KYC » vers `/super-admin/kyc?dossier=<id>` ; une agence vérifiée porte « Ouvrir » ; **aucun** texte « Vérifier », « Dévérifier », « Suspendre » dans la page (assertion sur le DOM entier). Ablation : réintroduire la carte → rouge.
-- [ ] AC2 — **Le geste avant le lien** : `viewer` ne voit ni « Nouvelle agence », ni « Examiner le KYC », ni les jetons « Passages en cours » et « KYC à examiner », et une agence au dossier soumis se lit « Non vérifié » ; `support` idem ; `super_admin` les voit tous. Ablation : retirer `<Geste>` de « Nouvelle agence » → le cas `viewer` rougit.
-- [ ] AC3 — Le jeton « KYC à examiner » envoie `filter[kyc]=to_review`, son compte est `meta.counts.kyc_to_review`, et l'URL porte `?kyc=to_review` ; recharger la page garde le filtre ; ouvrir une fiche puis « ← Agences » rend recherche, tri **et** page.
-- [ ] AC4 — La colonne KYC dit « Expire dans 12 j » (ocre) pour une agence `expiring` et « Vérifié jusqu'au 12 mars 2027 » pour une vérifiée ; le revenu se lit « 138 494 202 F ».
-- [ ] AC5 — Lecture en échec (500) : état gris « Liste momentanément indisponible » + « Réessayer » ; 403 : « Réservé » ; vide après filtre : « Aucune agence ne correspond à ce filtre aujourd'hui. » + « Voir toutes les agences ».
-- [ ] AC6 — Non-régression : l'assistant « Nouvelle agence » crée une agence (corps du `POST` inchangé) ; `?status=active&is_verified=1` venu de l'accueil filtre la table.
+- [x] AC1 — `super_admin` : une agence au KYC soumis porte « Examiner le KYC » vers `/super-admin/kyc?dossier=<id>` ; une agence vérifiée porte « Ouvrir » ; **aucun** texte « Vérifier », « Dévérifier », « Suspendre » dans la page (assertion sur le DOM entier). Ablation : réintroduire la carte → rouge.
+- [x] AC2 — **Le geste avant le lien** : `viewer` ne voit ni « Nouvelle agence », ni « Examiner le KYC », ni les jetons « Passages en cours » et « KYC à examiner », et une agence au dossier soumis se lit « Non vérifié » ; `support` idem ; `super_admin` les voit tous. Ablation : retirer `<Geste>` de « Nouvelle agence » → le cas `viewer` rougit.
+- [x] AC3 — Le jeton « KYC à examiner » envoie `filter[kyc]=to_review`, son compte est `meta.counts.kyc_to_review`, et l'URL porte `?kyc=to_review` ; recharger la page garde le filtre ; ouvrir une fiche puis « ← Agences » rend recherche, tri **et** page.
+- [x] AC4 — La colonne KYC dit « Expire dans 12 j » (ocre) pour une agence `expiring` et « Vérifié jusqu'au 12 mars 2027 » pour une vérifiée ; le revenu se lit « 138 494 202 F ».
+- [x] AC5 — Lecture en échec (500) : état gris « Liste momentanément indisponible » + « Réessayer » ; 403 : « Réservé » ; vide après filtre : « Aucune agence ne correspond à ce filtre aujourd'hui. » + « Voir toutes les agences ».
+- [x] AC6 — Non-régression : l'assistant « Nouvelle agence » crée une agence (corps du `POST` inchangé) ; `?status=active&is_verified=1` venu de l'accueil filtre la table.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3083.json` : les cinq écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3083.json` : les cinq écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9, ADR-0107), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, les neuf colonnes tiennent sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0` (la table se replie en lignes sous `md`).
+- [x] AC-F6 — À 1280, les neuf colonnes tiennent sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0` (la table se replie en lignes sous `md`).
 
 ## Hors périmètre
 
@@ -90,3 +90,13 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/agencies/
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **Page** : `agencies/page.tsx` serveur (`garderPageDeConsole`, `<title>` « Agences · Console Takussan ») → `components/admin/super/agences/ListeDesAgences.tsx` : `PageDeConsole`, jetons (`PuceDeFiltre`, comptes de `meta.counts`), recherche/statut/vérification/dates, `DataTable` triable (nom, biens, membres, revenu, activité ; défaut `attention`), une action par ligne, liste de 64 px au téléphone, `EtatDeLecture` (« Liste momentanément indisponible » : variante `liste` ajoutée à la brique). Tout l'état dans l'URL (`q`, `sort`, `page`, `kyc`, `upgrade`, `trial_ending`, dates), `FILTRES_LISTE_AGENCES` étendu par bornes-prédicats : le retour de la fiche rend la liste entière.
+- **Le geste avant la requête** : un paramètre d'URL réservé (`kyc=to_review|missing` sans `platform.kyc.view`, `upgrade` hors `super_admin`, tri inconnu) n'est jamais envoyé (l'API rendrait 422).
+- **Retirés** : `AgencyModerationCard.tsx` et son test, clés `superAdmin.agencyCard`, `superAdmin.agencies`, `pages.agencies.sorts`. `agency-moderation.ts` était déjà réduit à `suspend`/`reinstate` (TCK-3080). Ni la page ni le dialogue ne figuraient au cliquet de TCK-3037.
+- **Tests** : `agencies/__tests__/page.test.tsx` (17, remplace `page`, `status-seed`, `filtres-dans-l-url.tck-1742`) ; `requetes-du-front.json` régénéré (`fields` + 5 clés), `RequetesDuFrontTest` vert. **Ablations** (rouges, md5 restauré) : `<Geste>` de « Nouvelle agence » → viewer et support rouges ; bornage par niveau de l'URL → 1 rouge ; jetons réservés montrés à tous → 2 rouges ; carte réintroduite → AC1 rouge.
+- **Écarts (le code fait foi)** : « Examiner le KYC » jugé par le geste de `/super-admin/kyc` dans l'inventaire (sentinelle `super_admin`, pas `platform.kyc.view`) et exige `dossier_id`. « Pro · 3 % », la ville en filtre, l'infobulle du motif de suspension : non servis par la liste. « Toutes » ne porte le total que sans jeton enfoncé. `fields[agencies]` reste inerte (liste écrite à la main). « Exporter » hors périmètre.
+- **Fidélité** : fiche `TCK-3083.json` (écarts motivés), entrée `retenues.json` (`bureau1280`), références `console-f09-agences` a gelées (15 relevés : 5 écrans × téléphone, 1440, 1280). Débord 0 à 360, 768, 1024, 1280, 1440. AC-F2/F4/F5 (comparaison chiffrée) non faits : à la session.
+

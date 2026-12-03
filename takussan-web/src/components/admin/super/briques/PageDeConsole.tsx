@@ -25,7 +25,8 @@ export interface EtatDeLectureProps {
   readonly vide?: boolean;
   readonly etatVide?: ReactNode;
   /** Ce qu'une panne dit : `lecture` (défaut) ou `compte` (une tuile, un compteur). */
-  readonly quoi?: 'lecture' | 'compte';
+  // TCK-3083 — `liste` : une table (« Liste momentanément indisponible »).
+  readonly quoi?: 'lecture' | 'compte' | 'liste';
   readonly lignesDeSquelette?: number;
   readonly classeDeLigne?: string;
   readonly children: ReactNode;

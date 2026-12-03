@@ -16,6 +16,32 @@ export type AdminAgency = {
   members_count: number;
   last_activity_at: string | null;
   created_at: string | null;
+  // TCK-3083 — les clés de TCK-3080, servies par la seule liste (`AgencyModerationController::index`) : optionnelles,
+  // la fiche et les sélecteurs d'agence ne les lisent pas.
+  /** Complet au geste `platform.kyc.view` ; réduit en dessous (`state` ∈ verified|expiring|not_verified, sans `dossier_id`). */
+  kyc?: AdminAgencyKyc;
+  plan?: AdminAgencyPlan | null;
+  /** `super_admin` seul : clé ABSENTE sinon. */
+  pending_upgrade?: { id: number; submitted_at: string | null } | null;
+  /** Chaîne décimale (principe 3). */
+  revenue_30d?: string | null;
+  city?: string | null;
+};
+
+// TCK-3083 — l'état KYC d'une agence dans la liste (TCK-3080, `AgencyKycState`).
+export type AdminAgencyKycState = 'missing' | 'pending' | 'submitted' | 'verified' | 'rejected' | 'expiring' | 'not_verified';
+export type AdminAgencyKyc = {
+  state: AdminAgencyKycState;
+  expires_at: string | null;
+  /** Forme complète seulement. */
+  dossier_id?: number | null;
+  submitted_at?: string | null;
+};
+export type AdminAgencyPlan = {
+  code: string | null;
+  label: string | null;
+  status: 'trialing' | 'active' | 'past_due' | 'suspended' | null;
+  trial_ends_at: string | null;
 };
 
 export type AdminAgenciesResponse = {
@@ -25,6 +51,14 @@ export type AdminAgenciesResponse = {
     current_page: number;
     last_page: number;
     per_page: number;
+    // TCK-3083 — les comptes des jetons (TCK-3080) ; `kyc_to_review` absent sans `platform.kyc.view`, `upgrade_pending` hors `super_admin`.
+    counts?: {
+      kyc_to_review?: number;
+      kyc_expiring?: number;
+      upgrade_pending?: number;
+      suspended?: number;
+      trial_ending?: number;
+    };
   };
 };
 

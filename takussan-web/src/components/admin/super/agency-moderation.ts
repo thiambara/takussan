@@ -2,8 +2,9 @@ import type { GesteDeConsole } from '@/lib/navigation/inventaire-console';
 import type { AgencyModerationAction } from '@/lib/queries/super-admin';
 
 /**
- * TCK-600 (ADR-0048 §6) — les transitions qu'une agence peut prendre depuis la console, partagées
- * par la carte de la liste et la fiche : une agence suspendue n'a qu'une sortie, `reinstate`.
+ * TCK-600 (ADR-0048 §6) — les transitions qu'une agence peut prendre depuis la console : une agence
+ * suspendue n'a qu'une sortie, `reinstate`. TCK-3083 — la fiche seule les porte : la liste n'a plus
+ * de carte ni de geste de modération (décision 1a).
  *
  * TCK-3080 — la vérification n'a qu'une porte, la décision KYC (audit 09, décision 1a) : `verify` et
  * `unverify` ne sont plus proposés (routes retirées de l'API). Retirer la vérification hors échéance

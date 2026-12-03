@@ -11,7 +11,8 @@ interface LectureIndisponibleProps {
    * Ce qui n'a pas pu être lu : `lecture` (une liste, un bloc — défaut), `compte` (un compteur, une tuile), ou
    * `introuvable` (un 404 : l'objet n'existe pas, ou plus — sans « Réessayer », qui n'y changerait rien).
    */
-  readonly quoi?: 'lecture' | 'compte' | 'introuvable';
+  // TCK-3083 — `liste` : « Liste momentanément indisponible » (une table de la console).
+  readonly quoi?: 'lecture' | 'compte' | 'introuvable' | 'liste';
   /** Relance la lecture. Ignoré pour `introuvable`. */
   readonly onRetry?: () => void;
   readonly className?: string;

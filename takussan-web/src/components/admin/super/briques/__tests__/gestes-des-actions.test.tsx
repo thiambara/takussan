@@ -10,7 +10,8 @@ import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abili
 import type { AdminModerationItem } from '@/types/super-admin';
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
-import SuperAdminAgenciesPage from '@/app/(super-admin)/super-admin/agencies/page';
+// TCK-3083 — la page est serveur (garde, `<title>`) : le test monte sa liste client.
+import { ListeDesAgences as SuperAdminAgenciesPage } from '@/components/admin/super/agences/ListeDesAgences';
 import SuperAdminModerationPage from '@/app/(super-admin)/super-admin/moderation/page';
 
 /**

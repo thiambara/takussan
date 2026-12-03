@@ -94,6 +94,14 @@ export {
 } from '@/lib/queries/super-admin-coque';
 
 
+// TCK-3083 — les tris qu'accepte `AgencyModerationController::index` (TCK-3080) ; tout autre rend 422.
+export const TRIS_DES_AGENCES = [
+  'attention',
+  'created_at', '-created_at', 'name', '-name', 'members_count', '-members_count', 'properties_count', '-properties_count',
+  'revenue_30d', '-revenue_30d', 'last_activity_at', '-last_activity_at',
+] as const;
+export type TriDesAgences = (typeof TRIS_DES_AGENCES)[number];
+
 export async function fetchAdminAgencies(params: {
   status?: string;
   /**
@@ -104,14 +112,20 @@ export async function fetchAdminAgencies(params: {
   search?: string;
   createdFrom?: string;
   createdTo?: string;
-  sort?: 'created_at' | '-created_at' | 'name' | '-name' | 'members_count' | '-members_count' | 'properties_count' | '-properties_count';
+  // TCK-3083 — les tris de TCK-3080 (`attention`, revenu, activité) ; le défaut reste `-created_at` pour les autres appelants.
+  sort?: TriDesAgences;
+  // TCK-3083 — les filtres d'attention de TCK-3080 (jetons de la liste) : `kyc`, `upgrade`, `trial_ending`.
+  kyc?: 'to_review' | 'expiring' | 'missing';
+  upgrade?: 'pending';
+  trialEnding?: number;
   page?: number;
   perPage?: number;
 } = {}): Promise<AdminAgenciesResponse> {
   return appelBff<AdminAgenciesResponse>('/api/super-admin/agencies', {
     params: {
       // P100.05 (TCK-1186) — `fields` inerte : `Admin\AgencyModerationController::index` est une liste écrite à la main.
-      fields: { agencies: 'id,name,slug,status,is_verified,verified_at,primary_admin_id,license_number,email,phone,logo_url,properties_count,members_count,last_activity_at,created_at' },
+      // TCK-3083 — avec les clés de TCK-3080 (`kyc`, `plan`, `pending_upgrade`, `revenue_30d`, `city`), pour qu'il dise ce que la liste lit.
+      fields: { agencies: 'id,name,slug,status,is_verified,verified_at,primary_admin_id,license_number,email,phone,logo_url,properties_count,members_count,last_activity_at,created_at,kyc,plan,pending_upgrade,revenue_30d,city' },
       filter: {
         status: params.status,
         // TCK-390 — `'0'` et `'1'`, pas le booléen : `buildQueryString` écrirait `false`.
@@ -119,6 +133,10 @@ export async function fetchAdminAgencies(params: {
         search: params.search,
         created_from: params.createdFrom,
         created_to: params.createdTo,
+        // TCK-3083 — les jetons de la liste.
+        kyc: params.kyc,
+        upgrade: params.upgrade,
+        trial_ending: params.trialEnding === undefined ? undefined : String(params.trialEnding),
       },
       sort: params.sort ?? '-created_at',
       // `0` n'est pas une page : l'ancien `if (params.page)` ne l'envoyait pas.

@@ -5,13 +5,40 @@
  * main ne mène qu'à une vue de la liste, jamais ailleurs.
  */
 
-export type BornesDeListe = Readonly<Record<string, readonly string[]>>;
+import { TRIS_DES_AGENCES } from '@/lib/queries/super-admin';
 
-/** Les filtres de `/super-admin/agencies` que porte l'URL. */
+/**
+ * Une borne : la liste des valeurs admises, ou (TCK-3083) un prédicat pour une valeur libre mais bornée — une
+ * recherche, une date, une page —, que l'énumération ne peut pas dire.
+ */
+export type BorneDeListe = readonly string[] | ((valeur: string) => boolean);
+export type BornesDeListe = Readonly<Record<string, BorneDeListe>>;
+
+// TCK-3083 — les bornes des valeurs libres de la liste des agences.
+const RECHERCHE = (v: string) => v.length > 0 && v.length <= 100;
+const DATE = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+const PAGE = (v: string) => /^[1-9]\d{0,4}$/.test(v);
+
+/**
+ * Les filtres de `/super-admin/agencies` que porte l'URL. TCK-3083 — la liste entière y vit (jetons, recherche,
+ * dates, tri, page) : le retour du détail la rend telle qu'elle a été quittée.
+ */
 export const FILTRES_LISTE_AGENCES: BornesDeListe = {
   status: ['active', 'inactive', 'suspended'],
   is_verified: ['1', '0'],
+  kyc: ['to_review', 'expiring', 'missing'],
+  upgrade: ['pending'],
+  trial_ending: ['7'],
+  q: RECHERCHE,
+  created_from: DATE,
+  created_to: DATE,
+  sort: TRIS_DES_AGENCES,
+  page: PAGE,
 };
+
+function admise(borne: BorneDeListe, valeur: string): boolean {
+  return typeof borne === 'function' ? borne(valeur) : borne.includes(valeur);
+}
 
 /** Les filtres de `/super-admin/agency-upgrade-requests` que porte l'URL. */
 export const FILTRES_LISTE_DEMANDES_DE_PASSAGE: BornesDeListe = {
@@ -22,9 +49,9 @@ export const FILTRES_LISTE_DEMANDES_DE_PASSAGE: BornesDeListe = {
 export function requeteBornee(brut: string | null | undefined, bornes: BornesDeListe): string {
   const source = new URLSearchParams(brut ?? '');
   const sortie = new URLSearchParams();
-  for (const [cle, valeurs] of Object.entries(bornes)) {
+  for (const [cle, borne] of Object.entries(bornes)) {
     const v = source.get(cle);
-    if (v !== null && valeurs.includes(v)) sortie.set(cle, v);
+    if (v !== null && admise(borne, v)) sortie.set(cle, v);
   }
   return sortie.toString();
 }

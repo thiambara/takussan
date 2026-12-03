@@ -13696,11 +13696,7 @@
       },
       "searchPlaceholder": "Ex. : Immobilière Teranga"
     },
-    "agencies": {
-      "empty_title": "Amul ajaas bu ñu wara wone",
-      "empty_description": "Amul ajaas bu ànd ak tànneef yi. Yaatalal seet gi.",
-      "error": "Njuumte ci yeb ajaas yi."
-    },
+    "agencies": {},
     "enums": {
       "empty_title": "Amul benn enum liggéey bu ñu man a soppi",
       "empty_description": "Limu njëg yi ci liggéey bi dinañu feeñ fii bu ñu ko yeglee.",
@@ -14164,37 +14160,12 @@
       "suspended": "Ñu bañ ko ba ëllëg"
     },
     "agencyCard": {
-      "verified": "Ñu seetlu ko",
-      "email": "Email",
-      "license": "Kayitu liggéey",
-      "members": "Bokk yi",
-      "properties": "Kër yi",
-      "createdAt": "Sos ci",
-      "lastActivity": "Jëf ju mujj",
-      "open": "Ubbi",
       "actions": {
-        "verify": {
-          "title": "Seetlul ajaans bi",
-          "description": "Ajaans bi dina dem ci nekkin « Mu ngi dox » te ñu bind ne ñu seetlu na ko.",
-          "label": "Seetlu"
-        },
-        "suspend": {
-          "title": "Bañ ajaans bi ba ëllëg",
-          "description": "Yëgle yi dañuy génn ci site bi, ekip bi day jàng rekk. Fey yu luwakat yi dañuy wéy ; admin yi dañu leen di yégal, ak sa lay.",
-          "label": "Bañ ko ba ëllëg"
-        },
-        "unverify": {
-          "title": "Dindi seetlu gi",
-          "description": "Ajaans bi dina dellu ci nekkin « Daxul » te dina ñàkk màndargam seetlu gi.",
-          "label": "Dindi seetlu"
-        },
-        "reinstate": {
-          "title": "Neddi taxawal bi",
-          "description": "Ajaans bi dafay dellu dox : yëgle yi dañuy dellu ci site bi, ekip bi man naa bind. Seetlu bi du soppiku ; admin yi dañu leen di yégal.",
-          "label": "Neddi taxawal bi"
-        }
-      },
-      "reasonLabel": "Lay (dañu koy yónne admin yu ajaans bi)"
+        "verify": {},
+        "suspend": {},
+        "unverify": {},
+        "reinstate": {}
+      }
     },
     "agencyDetail": {
       "loadError": "Mënuñu yeb ajaans bii.",
@@ -14473,12 +14444,11 @@
         }
       },
       "agencies": {
-        "title": "Ajaans yi",
-        "subtitle": "Moderasioŋ cross-tenant — seetlu, taxawal, dindi seetlu bi.",
+        "title": "Agences",
+        "subtitle": "Leur KYC, leur plan et leur activité. Ce qui attend une décision se lit dans la colonne KYC et dans les jetons.",
         "statusAria": "Nekkin",
-        "sortAria": "Toftal",
-        "searchPlaceholder": "Seet (tur, slug, email)",
-        "searchAria": "Wut ajaas",
+        "searchPlaceholder": "Nom, ville, NINEA ou RCCM",
+        "searchAria": "Rechercher une agence",
         "createdFromAria": "Sosu la ci",
         "createdToAria": "Sosu ba ci",
         "statuses": {
@@ -14487,19 +14457,80 @@
           "inactive": "Yu doxul",
           "suspended": "Yu ñu taxawal"
         },
-        "sorts": {
-          "createdDesc": "Sos gu bees",
-          "createdAsc": "Sos gu màggat",
-          "nameAsc": "Tur A-Z",
-          "nameDesc": "Tur Z-A",
-          "membersDesc": "Ekip bu réy",
-          "propertiesDesc": "Portfëy bu réy"
-        },
+        "sorts": {},
         "verificationAria": "Seetlu",
         "verifications": {
           "all": "Yu ñu seetlu walla déet",
           "yes": "Yu ñu seetlu",
           "no": "Yu ñu seetlul"
+        },
+        "metaTitle": "Agences · Console Takussan",
+        "reset": "Réinitialiser",
+        "jetonsAria": "Ce qui attend une décision",
+        "jetons": {
+          "all": "Toutes",
+          "kycToReview": "KYC à examiner",
+          "upgradePending": "Passages en cours",
+          "suspended": "Suspendues",
+          "trialEnding": "Essai qui finit sous 7 j"
+        },
+        "caption": "Agences de la plateforme",
+        "colonnes": {
+          "agence": "Agence",
+          "kyc": "KYC",
+          "plan": "Plan",
+          "biens": "Biens",
+          "membres": "Membres",
+          "revenu": "Revenu",
+          "activite": "Activité",
+          "statut": "Statut",
+          "action": "Action"
+        },
+        "tri": {
+          "name": "Trier par nom",
+          "properties": "Trier par nombre de biens",
+          "members": "Trier par nombre de membres",
+          "revenue": "Trier par revenu des 30 derniers jours",
+          "activity": "Trier par dernière activité"
+        },
+        "kyc": {
+          "submitted": "{jours, plural, =0 {Soumis aujourd’hui} one {Soumis il y a # j} other {Soumis il y a # j}}",
+          "verifiedUntil": "Vérifié jusqu’au {date}",
+          "verified": "Vérifié",
+          "expiring": "{jours, plural, =0 {Expire aujourd’hui} one {Expire dans # j} other {Expire dans # j}}",
+          "missing": "À compléter",
+          "rejected": "Rejeté",
+          "notVerified": "Non vérifié"
+        },
+        "plan": {
+          "trial": "Essai · {date}",
+          "trialNoDate": "Essai"
+        },
+        "activite": {
+          "minutes": "il y a {n} min",
+          "hours": "il y a {n} h",
+          "yesterday": "hier",
+          "days": "il y a {n} j"
+        },
+        "actions": {
+          "examiner": "Examiner le KYC",
+          "ouvrir": "Ouvrir"
+        },
+        "pied": {
+          "compte": "{count, plural, =0 {Aucune agence} one {# agence} other {# agences}}",
+          "attention": "triées par ce qui attend une décision, puis par activité",
+          "revenu": "revenu des 30 derniers jours",
+          "lecture": "lecture seule : la fiche s’ouvre en consultation"
+        },
+        "vide": {
+          "titre": "Aucune agence",
+          "titreSuspended": "Aucune agence suspendue",
+          "titreKycToReview": "Aucun KYC à examiner",
+          "titreUpgradePending": "Aucun passage en cours",
+          "titreTrialEnding": "Aucun essai qui finit sous 7 j",
+          "texte": "Aucune agence ne correspond à ce filtre aujourd’hui.",
+          "toutes": "Voir toutes les agences",
+          "sansFiltre": "Aucune agence n’est encore inscrite."
         }
       },
       "superAdmins": {
@@ -17544,7 +17575,8 @@
         "lecture": "Lecture momentanément indisponible",
         "compte": "Compte momentanément indisponible",
         "introuvable": "Cette page n’existe pas, ou plus.",
-        "reessayer": "Réessayer"
+        "reessayer": "Réessayer",
+        "liste": "Liste momentanément indisponible"
       },
       "sousNavigation": {
         "aria": "Pages : {entree}"

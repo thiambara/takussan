@@ -17,9 +17,8 @@ import { ProfileCard } from '@/components/public/index/ProfileCard';
 import type { ProfilPublic } from '@/lib/queries/public-profiles';
 import { avecGestes } from '@/test/habilitations';
 import { withIntl } from '@/test/intl';
-import type { AdminAgency, AdminAgencyDetail } from '@/types/super-admin';
+import type { AdminAgencyDetail } from '@/types/super-admin';
 import { AgencyDetailHeader } from '../agency-detail';
-import { AgencyModerationCard } from '../AgencyModerationCard';
 
 const LOGO = 'https://media.takussan.com/12/logo.png?v=1700000000';
 
@@ -100,8 +99,5 @@ describe('TCK-1814 — le logo d’agence passe par le loader de next/image', ()
     attendLeLoader(container, '64px');
   });
 
-  it('console super-admin : la carte de modération (44 px)', () => {
-    const { container } = rendre(<AgencyModerationCard agency={AGENCE as AdminAgency} />);
-    attendLeLoader(container, '44px');
-  });
+  // TCK-3083 — la carte de modération de la liste des agences est retirée (décision 1a) : la table n'a pas de logo.
 });
