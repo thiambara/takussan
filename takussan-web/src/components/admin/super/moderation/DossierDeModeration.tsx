@@ -584,11 +584,15 @@ function FicheBien({ bien }: { readonly bien: BienDuDossier }) {
 function CarteComparee({ bien, agence, etiquette, communs }: { readonly bien: BienDuDossier; readonly agence: string | null; readonly etiquette: string; readonly communs: readonly string[] }) {
   const f = useFormatteurs();
   const t = useTranslations('superAdmin.moderation.dossier.bien');
+  // Les champs communs aux deux annonces, surlignés. Calculés hors du JSX : un nom de champ écrit dans un
+  // `className={…}` serait lu comme une classe par check:classes-emises.
   const surligne = (champ: string) => (communs.includes(champ) ? '-mx-1 rounded-[3px] bg-warning/15 px-1 font-medium' : '');
+  const surligneDe = { prix: surligne('prix'), surface: surligne('surface'), adresse: surligne('adresse') };
+  const photoCommune = communs.includes('photo');
   const photo = bien.photos.find((p) => p.thumb_url || p.url);
   return (
     <div className="min-w-0 flex-1 overflow-hidden rounded-lg border border-border" data-testid="moderation-annonce-comparee">
-      <div className={cn('relative h-24 bg-muted', communs.includes('photo') && 'ring-2 ring-inset ring-warning/70')}>
+      <div className={cn('relative h-24 bg-muted', photoCommune && 'ring-2 ring-inset ring-warning/70')}>
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- photo de bien servie par l'API : jamais par un loader.
           <img src={photo.thumb_url ?? photo.url ?? ''} alt={t('photoAlt', { n: 1, titre: bien.title ?? '' })} className="size-full object-cover" loading="lazy" />
@@ -599,15 +603,15 @@ function CarteComparee({ bien, agence, etiquette, communs }: { readonly bien: Bi
         <p className="line-clamp-2 text-[0.8125rem] font-semibold">{bien.title}</p>
         <p className="text-muted-foreground">{[agence, bien.reference].filter(Boolean).join(' · ')}</p>
         <p className="tabular-nums">
-          <span className={surligne('prix')}>{bien.price !== null ? f.montantCourt(bien.price) : '—'}</span>
+          <span className={surligneDe.prix}>{bien.price !== null ? f.montantCourt(bien.price) : '—'}</span>
         </p>
         {bien.surface !== null ? (
           <p>
-            <span className={surligne('surface')}>{t('surface', { surface: f.nombre(bien.surface) })}</span>
+            <span className={surligneDe.surface}>{t('surface', { surface: f.nombre(bien.surface) })}</span>
           </p>
         ) : null}
         <p>
-          <span className={surligne('adresse')}>{adresseDuBien(bien) || '—'}</span>
+          <span className={surligneDe.adresse}>{adresseDuBien(bien) || '—'}</span>
         </p>
       </div>
     </div>
