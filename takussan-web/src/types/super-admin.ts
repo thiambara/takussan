@@ -603,10 +603,13 @@ export type NotificationTemplateDetail = {
   placeholders: string[];
   sample_data: Record<string, unknown>;
   is_active: boolean;
+  // TCK-3058 — un gabarit actif existe : « Texte personnalisé » (sinon « Texte par défaut »).
+  customized: boolean;
   templates: Record<NotificationTemplateLocale, { subject: string | null; body: string }>;
 };
 
-export type NotificationTemplatesResponse = { data: NotificationTemplateDetail[] };
+// TCK-3058 — `meta` : la portée de la page, en codes de notification (`editable` sur `total`).
+export type NotificationTemplatesResponse = { data: NotificationTemplateDetail[]; meta: { editable: number; total: number } };
 export type NotificationTemplateResponse = { data: NotificationTemplateDetail };
 export type NotificationTemplatePreviewResponse = {
   data: {

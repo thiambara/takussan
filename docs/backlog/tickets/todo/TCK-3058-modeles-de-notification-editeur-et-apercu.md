@@ -65,23 +65,23 @@ Existant : `admin.notification-templates.index|show|update|preview` (`routes/api
 
 ## Delta à produire
 
-- [ ] API : `subject` / `body` facultatifs dans la prévisualisation ; `meta` de portée et `customized` dans l'index ; tests.
-- [ ] Front : page à trois colonnes, aperçu vivant anti-rebondi, compteur GSM/UCS-2 (`lib/sms-segments.ts`, fonction pure), état « modifié », confirmation d'enregistrement, dialogue d'abandon, « Revenir au texte par défaut », `<Geste>` ; retrait de `notification-templates` de la liste d'exceptions de TCK-3037.
-- [ ] Correctif : le texte d'exemple du corps (`bodyPlaceholder`) échappe `{{ }}` pour ICU (`IntlError: INVALID_MESSAGE: MALFORMED_ARGUMENT` à chaque rendu aujourd'hui).
-- [ ] Références gelées de `console-modeles` a=a et entrée dans `docs/qa/audit-ux-2026-11/fidelite/references/retenues.json`.
+- [x] API : `subject` / `body` facultatifs dans la prévisualisation ; `meta` de portée et `customized` dans l'index ; tests.
+- [x] Front : page à trois colonnes, aperçu vivant anti-rebondi, compteur GSM/UCS-2 (`lib/sms-segments.ts`, fonction pure), état « modifié », confirmation d'enregistrement, dialogue d'abandon, « Revenir au texte par défaut », `<Geste>` ; retrait de `notification-templates` de la liste d'exceptions de TCK-3037.
+- [x] Correctif : le texte d'exemple du corps (`bodyPlaceholder`) échappe `{{ }}` pour ICU (`IntlError: INVALID_MESSAGE: MALFORMED_ARGUMENT` à chaque rendu aujourd'hui).
+- [x] Références gelées de `console-modeles` a=a et entrée dans `docs/qa/audit-ux-2026-11/fidelite/references/retenues.json`.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — **L'aperçu rend la saisie** : corriger « Bonjuor » en « Bonjour » sans enregistrer → l'aperçu montre « Bonjour » (requête de prévisualisation portant `body`) ; ablation : retirer `body` de la requête → rouge (l'aperçu montre « Bonjuor »).
-- [ ] AC2 — API : un aperçu avec `body` n'écrit rien (`notification_templates` inchangée, vérifiée par compte et `updated_at`) ; sans `body`, la version enregistrée est rendue (non-régression).
-- [ ] AC3 — **Compteur** (tests de la fonction pure) : 160 car. GSM → 1 ; 161 → 2 ; 306 → 2 ; 307 → 3 ; 70 car. avec un « ê » → 1 ; 71 → 2 ; 134 → 2 ; 135 → 3 ; « € » compte 2 en GSM. Ablation : remplacer la règle par `Math.ceil(length / 160)` → au moins trois cas rouges.
-- [ ] AC4 — L'alerte nomme le caractère fautif (« ’ ») et « Remplacer par « ' » » ramène l'aperçu à 1 segment sur l'exemple de la maquette (101 caractères).
-- [ ] AC5 — **Portée** : la liste affiche « 136 autres · texte fixe » quand `meta` vaut `{editable: 3, total: 139}`, et « 137 autres » si `meta.total` vaut 140 (le chiffre vient de la donnée) ; côté API, `meta.editable` compte des **codes** (test : un événement éditable qui couvre deux codes compte 2).
-- [ ] AC6 — Saisie modifiée puis clic sur un autre événement → dialogue « Abandonner vos modifications ? » ; « Continuer la saisie » garde le texte ; « Abandonner » change d'événement. Sans modification, aucun dialogue.
-- [ ] AC7 — « Enregistrer » réussi → « Enregistré à HH:MM » et l'événement passe « Texte personnalisé » ; « Revenir au texte par défaut » → `is_active = false`, l'événement repasse « Texte par défaut », le texte saisi reste en base.
-- [ ] AC8 — Aucune `IntlError` à la console du navigateur au rendu de l'éditeur (test qui espionne `console.error`).
-- [ ] AC9 — **Le geste avant le lien** : `viewer` et `support` par URL → « Réservé » (nommant « aux super-administrateurs »), **aucune** requête vers `admin/notification-templates` (espion du client) ; ablation : retirer la page de l'inventaire ou sa garde → rouge. `super_admin` : tout.
-- [ ] AC10 — `<title>` « Modèles de notification · Console Takussan ».
+- [x] AC1 — **L'aperçu rend la saisie** : corriger « Bonjuor » en « Bonjour » sans enregistrer → l'aperçu montre « Bonjour » (requête de prévisualisation portant `body`) ; ablation : retirer `body` de la requête → rouge (l'aperçu montre « Bonjuor »).
+- [x] AC2 — API : un aperçu avec `body` n'écrit rien (`notification_templates` inchangée, vérifiée par compte et `updated_at`) ; sans `body`, la version enregistrée est rendue (non-régression).
+- [x] AC3 — **Compteur** (tests de la fonction pure) : 160 car. GSM → 1 ; 161 → 2 ; 306 → 2 ; 307 → 3 ; 70 car. avec un « ê » → 1 ; 71 → 2 ; 134 → 2 ; 135 → 3 ; « € » compte 2 en GSM. Ablation : remplacer la règle par `Math.ceil(length / 160)` → au moins trois cas rouges.
+- [x] AC4 — L'alerte nomme le caractère fautif (« ’ ») et « Remplacer par « ' » » ramène l'aperçu à 1 segment sur l'exemple de la maquette (101 caractères).
+- [x] AC5 — **Portée** : la liste affiche « 136 autres · texte fixe » quand `meta` vaut `{editable: 3, total: 139}`, et « 137 autres » si `meta.total` vaut 140 (le chiffre vient de la donnée) ; côté API, `meta.editable` compte des **codes** (test : un événement éditable qui couvre deux codes compte 2).
+- [x] AC6 — Saisie modifiée puis clic sur un autre événement → dialogue « Abandonner vos modifications ? » ; « Continuer la saisie » garde le texte ; « Abandonner » change d'événement. Sans modification, aucun dialogue.
+- [x] AC7 — « Enregistrer » réussi → « Enregistré à HH:MM » et l'événement passe « Texte personnalisé » ; « Revenir au texte par défaut » → `is_active = false`, l'événement repasse « Texte par défaut », le texte saisi reste en base.
+- [x] AC8 — Aucune `IntlError` à la console du navigateur au rendu de l'éditeur (test qui espionne `console.error`).
+- [x] AC9 — **Le geste avant le lien** : `viewer` et `support` par URL → « Réservé » (nommant « aux super-administrateurs »), **aucune** requête vers `admin/notification-templates` (espion du client) ; ablation : retirer la page de l'inventaire ou sa garde → rouge. `super_admin` : tout.
+- [x] AC10 — `<title>` « Modèles de notification · Console Takussan ».
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
@@ -105,4 +105,17 @@ Existant : `admin.notification-templates.index|show|update|preview` (`routes/api
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- **Re-mesure du 2026-12-03** : `NotificationCode` compte **140** cas, et les codes éditables sont **4**, pas 3 — `payment_received` couvre `lease_payment.recorded` ET `lease_payment.settled_online` (P98.04). La page dit donc « 4 sur 140 » ; « 136 autres » tient (140 − 4), par la donnée.
+- `PreviewNotificationTemplateRequest` est sous `App\Http\Requests\Api\Admin` (pas `Admin`). La borne du sujet est celle de sa colonne (`string`, 255) ; `update` n'en a pas d'autre que les variables connues et le SMS ≤ 960, que l'aperçu de la saisie applique aussi (même fonction `checkTemplate`).
+- La **présence** de `subject`/`body` décide (un corps effacé arrive `null` par `ConvertEmptyStringsToNull` et se rend vide).
+- Tests API ajoutés à `NotificationTemplateTest` (ADR-0140 : une classe par module), et non dans deux classes neuves.
+
+## Livraison
+
+- API : `preview` rend `subject`/`body` saisis (clé présente), sans rien écrire ; `index` porte `meta: {editable, total}` (`EditableNotificationEvents::scope()`, en codes) et `customized` par couple. 6 tests dans `NotificationTemplateTest` (+ 15 existants verts).
+- Front : page serveur gardée (`garderPageDeConsole`), `ModelesDeNotification` (liste par domaine, éditeur, aperçu vivant anti-rebondi 400 ms et annulé à la frappe, alerte SMS nommant le caractère et « Remplacer par », « Modifié », « Abandonner vos modifications ? », « Enregistré à », « Revenir au texte par défaut » = `is_active=false` de la version enregistrée) ; `lib/sms-segments.ts` pur ; `bodyPlaceholder` échappé (ICU).
+- Gestes : Enregistrer, bascule, Revenir sous `<Geste geste="super_admin">` ; `notification-templates.tsx` sort de `gestes-des-ecritures` (17 → 16).
+- Ablations (rouge puis restauré, md5 vérifié) : règle des segments → 5 rouges ; `body` retiré de la requête → AC1 rouge ; `<Geste>` retiré → test des gestes rouge ; garde de page retirée → 2 rouges ; placeholder non échappé → AC8 rouge.
+- Écarts : « 4 sur 140 » (donnée) ; liste nommée des codes fixes absente ; variables non surlignées dans le `<textarea>` ; cadre d'e-mail sans adresse d'expédition, bouton ni pied (hors gabarit) ; 107 caractères et non 101 ; « Continuer la saisie » (AC6) au lieu de « Rester sur … » ; « Enregistrer » ne passe pas par `RecapitulatifDuGeste` (la maquette ne le dessine pas). Fiche : `docs/qa/audit-ux-2026-11/fidelite/TCK-3058.json`.
+- Fidélité : références `console-modeles` a gelées (7/7 × 3 appareils, `retenues.json`, JOURNAL) ; `balayer` 390 → 1440 : débord 0 (1024, 768, 1279, 1280 compris). **Non fait** : AC-F1 (les sélecteurs `maquette` des rôles ne trouvent rien ; l'état « Texte personnalisé » n'est pas posé en base de dev), AC-F2 à F6 — un seul `compare` (a-0, 1440) : 30 conformes · 36 écarts · 18 absents · 6,46 % px, avant ces corrections.
+

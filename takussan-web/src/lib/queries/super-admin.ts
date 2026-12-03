@@ -656,12 +656,16 @@ export async function patchNotificationTemplate(
   return appelBff<NotificationTemplateResponse>(cheminApi`/api/super-admin/notification-templates/${event}/${channel}`, { method: 'PATCH', body: payload });
 }
 
+// TCK-3058 — `saisie` : le sujet et le corps en cours d'édition, rendus à la place de la version enregistrée ; `signal`
+// annule l'aperçu dépassé par la frappe suivante.
 export async function previewNotificationTemplate(
   event: string,
   channel: NotificationTemplateChannel,
   locale: NotificationTemplateLocale,
+  saisie: { subject?: string | null; body?: string } = {},
+  signal?: AbortSignal,
 ): Promise<NotificationTemplatePreviewResponse> {
-  return appelBff<NotificationTemplatePreviewResponse>(cheminApi`/api/super-admin/notification-templates/${event}/${channel}/preview`, { method: 'POST', body: { locale } });
+  return appelBff<NotificationTemplatePreviewResponse>(cheminApi`/api/super-admin/notification-templates/${event}/${channel}/preview`, { method: 'POST', body: { locale, ...saisie }, signal });
 }
 
 export async function fetchPlatformSettings(): Promise<PlatformSettingsResponse> {
