@@ -93,7 +93,8 @@ export function FiltresDeModeration({ filtres, aDroite }: { readonly filtres: Fi
   );
 }
 
-function ListeCompacte({
+// TCK-3059 — exportée : le filtre « Motif » de l’onglet Conversations la reprend.
+export function ListeCompacte({
   libelle,
   valeur,
   options,

@@ -23,6 +23,7 @@ import {
   MapPinned,
   Megaphone,
   MessageSquareWarning, // TCK-3052
+  MessagesSquare, // TCK-3059
   Newspaper,
   Package,
   PlugZap,
@@ -103,6 +104,8 @@ export interface OngletDeConsole {
   readonly icone: LucideIcon;
   readonly geste: GesteDeConsole;
   readonly pages?: readonly PageRattachee[];
+  // TCK-3059 — le compte que porte l'onglet (`SousNavigation`), lu SEULEMENT si le niveau porte le geste de l'onglet.
+  readonly compteur?: CompteurDeColonne;
 }
 
 export interface EntreeDeConsole {
@@ -256,6 +259,15 @@ export const FAMILLES_DE_CONSOLE: readonly FamilleDeConsole[] = [
         onglets: [
           { href: '/super-admin/moderation', cleLibelle: 'moderationProperties', icone: Building2, geste: 'platform.moderation.view' },
           { href: '/super-admin/moderation/avis', cleLibelle: 'moderationReviews', icone: MessageSquareWarning, geste: 'platform.moderation.view' },
+          // TCK-3059 (ADR-0142 § 5) — les conversations signalées : `admin/conversation-reports` ne déclare aucun geste,
+          // donc au seul `super_admin` (le `support` ne voit ni l'onglet ni son compte, et l'URL lui rend « Réservé »).
+          {
+            href: '/super-admin/moderation/conversations',
+            cleLibelle: 'moderationConversations',
+            icone: MessagesSquare,
+            geste: SA,
+            compteur: 'conversation-reports-open',
+          },
         ],
       },
       { id: 'biens', href: '/super-admin/properties', cleLibelle: 'properties', icone: Building2, geste: SA },

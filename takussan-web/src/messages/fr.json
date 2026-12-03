@@ -404,7 +404,8 @@
         "alertsTriggered": "Déclenchées",
         "alertsRules": "Règles",
         "moderationProperties": "Biens",
-        "moderationReviews": "Avis"
+        "moderationReviews": "Avis",
+        "moderationConversations": "Conversations"
       },
       "descriptions": {
         "health": "État des dépendances — base, cache, stockage, envois — et files de tâches.",
@@ -14602,6 +14603,132 @@
       "une": {
         "titre": "Une à la fois",
         "bouton": "Une à la fois"
+      },
+      "conversations": {
+        "aria": "Conversations signalées",
+        "dossierAria": "Dossier du fil signalé",
+        "encadre": "Le contenu des messages n’est pas consultable depuis la console. Vous voyez le signalement, ses auteurs et le fil, jamais ce qui s’y est écrit.",
+        "filSignale": "Fil signalé",
+        "sansAgence": "Sans agence",
+        "signalementsSurCeFil": "{n, plural, one {Un signalement sur ce fil} other {# signalements sur ce fil}}",
+        "nSignalements": "{n, plural, one {# signalement} other {# signalements}}",
+        "signalePar": "signalé par {name}",
+        "signaleIlYA": "Signalé il y a {age}",
+        "ilYA": "il y a {age}",
+        "commentaires": "Commentaires des signalants · {n}",
+        "signalantInconnu": "Signalant inconnu",
+        "sansCommentaire": "Sans commentaire.",
+        "quiEstDansLeFil": "Qui est dans le fil",
+        "fiche": "Fiche ↗",
+        "ficheDe": "Fiche de {name}",
+        "ficheDeLaPersonne": "Fiche de {name} ↗",
+        "participants": "{type} · {n, plural, one {# participant} other {# participants}}",
+        "faits": {
+          "fil": "Fil",
+          "agence": "Agence",
+          "bien": "Bien",
+          "bail": "Bail",
+          "dejaSignale": "Déjà signalé"
+        },
+        "aucunAntecedent": "Aucun autre signalement sur ces participants.",
+        "antecedentTraite": "{name} : {n, plural, one {1 autre fil} other {# autres fils}}, le dernier signalé le {date}, traité · {issue}.",
+        "antecedentOuvert": "{name} : {n, plural, one {1 autre fil} other {# autres fils}}, le dernier signalé le {date}, encore à traiter.",
+        "traite": "Traité · {issue}",
+        "traitePar": "Par {name}, le {date}",
+        "traiteParAvecPrecision": "Par {name}, le {date} : « {note} ».",
+        "operateurInconnu": "un opérateur",
+        "aTraiter": "À traiter",
+        "aucuneMesure": "Aucune mesure n’est prise sur le fil lui-même.",
+        "marquer": "Marquer traité…",
+        "passeParLeurPage": "Bloquer un compte, retirer un bien ou prévenir l’agence passe par leur page ; le signalement se marque ensuite traité.",
+        "motifs": {
+          "spam": "Spam",
+          "harassment": "Harcèlement",
+          "fraud": "Fraude",
+          "inappropriate": "Propos inappropriés",
+          "other": "Autre"
+        },
+        "roles": {
+          "service_provider": "Prestataire",
+          "tenant": "Locataire",
+          "owner": "Propriétaire",
+          "agency_admin": "Administrateur d’agence",
+          "agent": "Agent",
+          "client": "Client",
+          "other": "Participant"
+        },
+        "roleDAgence": "{role} · {agence}",
+        "types": {
+          "direct": "Fil direct",
+          "group": "Groupe · {n, plural, one {# participant} other {# participants}}",
+          "booking": "Fil d’une réservation",
+          "lease": "Fil d’un bail",
+          "property": "Fil d’un bien",
+          "support": "Fil d’assistance"
+        },
+        "issues": {
+          "dismissed": {
+            "libelle": "Sans suite",
+            "court": "sans suite",
+            "detail": "Rien à reprocher, ou pas assez pour agir."
+          },
+          "account_blocked": {
+            "libelle": "Traité : compte bloqué",
+            "court": "compte bloqué",
+            "detail": "Par la fiche de {name} ↗"
+          },
+          "property_withdrawn": {
+            "libelle": "Traité : bien retiré",
+            "court": "bien retiré",
+            "detail": "Par le catalogue des biens ↗"
+          },
+          "agency_notified": {
+            "libelle": "Traité : agence prévenue",
+            "court": "agence prévenue",
+            "detail": "Fiche de l’agence ↗"
+          },
+          "inconnue": "traité"
+        },
+        "traiter": {
+          "titre": "Marquer le signalement traité",
+          "resume": "{sujet} · {n, plural, one {# signalement} other {# signalements}} · {type}, {agence}",
+          "ceQuiAEteFait": "Ce qui a été fait",
+          "precision": "Précision (gardée au journal)",
+          "precisionCourte": "Précision",
+          "precisionRequise": "Une précision est requise, sauf pour « Sans suite ».",
+          "passentEnsemble": "{n, plural, one {Le signalement de ce fil passe à « Traité ».} other {Les # signalements de ce fil passent ensemble à « Traité ».}} Le fil n’est ni gelé ni restreint.",
+          "passent": "{n, plural, one {Le signalement de ce fil passe à « Traité ».} other {Les # signalements de ce fil passent à « Traité ».}} Le fil n’est ni gelé ni restreint.",
+          "annuler": "Annuler",
+          "confirmer": "Marquer traité",
+          "echec": "La décision n’a pas pu être enregistrée. Réessayez.",
+          "precisionPlaceholder": "Ce qui a été fait, et pourquoi."
+        },
+        "resultat": "« {sujet} » : marqué traité · {issue}.",
+        "dejaTraite": "Ce fil vient d’être traité par un autre opérateur.",
+        "bascule": {
+          "open": "À traiter",
+          "handled": "Traités"
+        },
+        "filtres": {
+          "motif": "Motif",
+          "tous": "Tous",
+          "agence": "Agence"
+        },
+        "colonnes": {
+          "fil": "Fil signalé",
+          "motif": "Motif",
+          "agence": "Agence",
+          "age": "Signalé"
+        },
+        "filsATraiter": "{n, plural, one {# fil à traiter} other {# fils à traiter}}",
+        "filsTraites": "{n, plural, one {# fil traité} other {# fils traités}}",
+        "voirLesTraites": "{n, plural, one {# fil traité ›} other {# fils traités ›}}",
+        "introuvable": "Ce fil n’est plus dans cette liste.",
+        "vide": {
+          "titre": "Aucun signalement de conversation.",
+          "detail": "Un fil signalé depuis Le Fil arrive ici, avec ses participants, son agence et son bien.",
+          "titreTraites": "Aucun fil traité."
+        }
       }
     },
     "properties": {
@@ -15157,10 +15284,11 @@
       },
       "moderation": {
         "title": "Modération",
-        "subtitle": "Ce que la plateforme doit trancher : biens et avis signalés.",
+        "subtitle": "Ce que la plateforme doit trancher : biens, avis et conversations signalés.",
         "subtitleLecture": "Ce que la plateforme doit trancher : biens et avis. En lecture seule.",
         "metaTitle": "Modération · Console Takussan",
-        "metaTitleAvis": "Avis · Modération · Console Takussan"
+        "metaTitleAvis": "Avis · Modération · Console Takussan",
+        "metaTitleConversations": "Conversations · Modération · Console Takussan"
       },
       "properties": {
         "title": "Biens",

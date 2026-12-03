@@ -404,7 +404,8 @@
         "alertsTriggered": "Triggered",
         "alertsRules": "Rules",
         "moderationProperties": "Properties",
-        "moderationReviews": "Reviews"
+        "moderationReviews": "Reviews",
+        "moderationConversations": "Conversations"
       },
       "descriptions": {
         "health": "Dependencies — database, cache, storage, sending — and task queues.",
@@ -14602,6 +14603,132 @@
       "une": {
         "titre": "One at a time",
         "bouton": "One at a time"
+      },
+      "conversations": {
+        "aria": "Reported conversations",
+        "dossierAria": "Reported thread file",
+        "encadre": "Message content cannot be viewed from the console. You see the report, who made it and the thread, never what was written in it.",
+        "filSignale": "Reported thread",
+        "sansAgence": "No agency",
+        "signalementsSurCeFil": "{n, plural, one {One report on this thread} other {# reports on this thread}}",
+        "nSignalements": "{n, plural, one {# report} other {# reports}}",
+        "signalePar": "reported by {name}",
+        "signaleIlYA": "Reported {age} ago",
+        "ilYA": "{age} ago",
+        "commentaires": "Reporters’ comments · {n}",
+        "signalantInconnu": "Unknown reporter",
+        "sansCommentaire": "No comment.",
+        "quiEstDansLeFil": "Who is in the thread",
+        "fiche": "Profile ↗",
+        "ficheDe": "{name}’s profile",
+        "ficheDeLaPersonne": "{name}’s profile ↗",
+        "participants": "{type} · {n, plural, one {# participant} other {# participants}}",
+        "faits": {
+          "fil": "Thread",
+          "agence": "Agency",
+          "bien": "Property",
+          "bail": "Lease",
+          "dejaSignale": "Reported before"
+        },
+        "aucunAntecedent": "No other reports on these participants.",
+        "antecedentTraite": "{name}: {n, plural, one {1 other thread} other {# other threads}}, the latest reported on {date}, handled · {issue}.",
+        "antecedentOuvert": "{name}: {n, plural, one {1 other thread} other {# other threads}}, the latest reported on {date}, still to handle.",
+        "traite": "Handled · {issue}",
+        "traitePar": "By {name}, on {date}",
+        "traiteParAvecPrecision": "By {name}, on {date}: “{note}”.",
+        "operateurInconnu": "an operator",
+        "aTraiter": "To handle",
+        "aucuneMesure": "No action is taken on the thread itself.",
+        "marquer": "Mark as handled…",
+        "passeParLeurPage": "Blocking an account, withdrawing a property or notifying the agency goes through their page; the report is then marked as handled.",
+        "motifs": {
+          "spam": "Spam",
+          "harassment": "Harassment",
+          "fraud": "Fraud",
+          "inappropriate": "Inappropriate language",
+          "other": "Other"
+        },
+        "roles": {
+          "service_provider": "Service provider",
+          "tenant": "Tenant",
+          "owner": "Owner",
+          "agency_admin": "Agency administrator",
+          "agent": "Agent",
+          "client": "Client",
+          "other": "Participant"
+        },
+        "roleDAgence": "{role} · {agence}",
+        "types": {
+          "direct": "Direct thread",
+          "group": "Group · {n, plural, one {# participant} other {# participants}}",
+          "booking": "Booking thread",
+          "lease": "Lease thread",
+          "property": "Property thread",
+          "support": "Support thread"
+        },
+        "issues": {
+          "dismissed": {
+            "libelle": "No further action",
+            "court": "no further action",
+            "detail": "Nothing to reproach, or not enough to act."
+          },
+          "account_blocked": {
+            "libelle": "Handled: account blocked",
+            "court": "account blocked",
+            "detail": "Through {name}’s profile ↗"
+          },
+          "property_withdrawn": {
+            "libelle": "Handled: property withdrawn",
+            "court": "property withdrawn",
+            "detail": "Through the property catalogue ↗"
+          },
+          "agency_notified": {
+            "libelle": "Handled: agency notified",
+            "court": "agency notified",
+            "detail": "Agency profile ↗"
+          },
+          "inconnue": "handled"
+        },
+        "traiter": {
+          "titre": "Mark the report as handled",
+          "resume": "{sujet} · {n, plural, one {# report} other {# reports}} · {type}, {agence}",
+          "ceQuiAEteFait": "What was done",
+          "precision": "Details (kept in the log)",
+          "precisionCourte": "Details",
+          "precisionRequise": "Details are required, except for “No further action”.",
+          "passentEnsemble": "{n, plural, one {The report on this thread becomes “Handled”.} other {The # reports on this thread become “Handled” together.}} The thread is neither frozen nor restricted.",
+          "passent": "{n, plural, one {The report on this thread becomes “Handled”.} other {The # reports on this thread become “Handled”.}} The thread is neither frozen nor restricted.",
+          "annuler": "Cancel",
+          "confirmer": "Mark as handled",
+          "echec": "The decision could not be saved. Please try again.",
+          "precisionPlaceholder": "What was done, and why."
+        },
+        "resultat": "“{sujet}”: marked as handled · {issue}.",
+        "dejaTraite": "This thread has just been handled by another operator.",
+        "bascule": {
+          "open": "To handle",
+          "handled": "Handled"
+        },
+        "filtres": {
+          "motif": "Reason",
+          "tous": "All",
+          "agence": "Agency"
+        },
+        "colonnes": {
+          "fil": "Reported thread",
+          "motif": "Reason",
+          "agence": "Agency",
+          "age": "Reported"
+        },
+        "filsATraiter": "{n, plural, one {# thread to handle} other {# threads to handle}}",
+        "filsTraites": "{n, plural, one {# handled thread} other {# handled threads}}",
+        "voirLesTraites": "{n, plural, one {# handled thread ›} other {# handled threads ›}}",
+        "introuvable": "This thread is no longer in this list.",
+        "vide": {
+          "titre": "No conversation reports.",
+          "detail": "A thread reported from Le Fil arrives here, with its participants, its agency and its property.",
+          "titreTraites": "No handled threads."
+        }
       }
     },
     "properties": {
@@ -15157,10 +15284,11 @@
       },
       "moderation": {
         "title": "Moderation",
-        "subtitle": "What the platform has to decide: reported properties and reviews.",
+        "subtitle": "What the platform has to decide: reported properties, reviews and conversations.",
         "subtitleLecture": "What the platform has to decide: properties and reviews. Read only.",
         "metaTitle": "Moderation · Takussan Console",
-        "metaTitleAvis": "Reviews · Moderation · Takussan Console"
+        "metaTitleAvis": "Reviews · Moderation · Takussan Console",
+        "metaTitleConversations": "Conversations · Moderation · Takussan Console"
       },
       "properties": {
         "title": "Properties",

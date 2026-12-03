@@ -26,6 +26,8 @@ import { CopierLeLien, DossierDeModeration, type DecisionRendue } from './Dossie
 import { FiltresDeModeration } from './FiltresDeModeration';
 import { libelleDAge, toucheIgnoree } from './libelles';
 import { ListeDeModeration } from './ListeDeModeration';
+import { ONGLET_CONVERSATIONS } from './conversations/libelles'; // TCK-3059
+import { useCompteDeLOnglet } from './conversations/compte-de-l-onglet'; // TCK-3059
 import { BarreDuLot, BilanDuLotPanneau, IssueReussie, type BilanDuLot } from './LotDeModeration';
 
 const ONGLET_BIENS = '/super-admin/moderation';
@@ -49,6 +51,8 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
   const chemin = usePathname();
   const searchParams = useSearchParams();
   const peutDecider = usePeutAgir(GESTE_SUPER_ADMIN);
+  // TCK-3059 — le compte de l'onglet « Conversations » : lu seulement si le niveau porte son geste (inventaire).
+  const filsATraiter = useCompteDeLOnglet(ONGLET_CONVERSATIONS);
 
   const filtres = filtresDepuisUrl(onglet, searchParams ?? new URLSearchParams());
   const cleOuverte = searchParams?.get('dossier') ?? null;
@@ -167,6 +171,8 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
   const pastilles = {
     [ONGLET_BIENS]: pastille(onglet === 'property' ? meta?.total : filtres.agence ? undefined : autre, onglet === 'property'),
     [ONGLET_AVIS]: pastille(onglet === 'review' ? meta?.total : filtres.agence ? undefined : autre, onglet === 'review'),
+    // TCK-3059 — les fils à traiter (`meta.counts.open`), sans pastille à zéro (maquette « Conversations vide »).
+    [ONGLET_CONVERSATIONS]: filsATraiter ? pastille(filsATraiter, false) : null,
   };
 
   const avertir = (testId?: string) => (meta?.overdue ?? 0) > 0 ? (

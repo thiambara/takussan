@@ -33,7 +33,7 @@ import { lienPermis } from './liens';
 
 /**
  * TCK-3038 — chaque file : son icône et sa LISTE FILTRÉE (la page où son compte se retrouve). Une file sans page dans
- * la console (`conversation_reports` : la page des signalements n'existe pas encore côté front) est rendue sans lien.
+ * la console est rendue sans lien (TCK-3059 : `conversation_reports` a désormais la sienne).
  */
 const FILES: Record<CleDeFile, { readonly icone: LucideIcon; readonly href: string | null }> = {
   // TCK-3089 — la file compte les échéances sous 7 jours (ou dépassées) : le lien mène à exactement celles-là.
@@ -44,7 +44,7 @@ const FILES: Record<CleDeFile, { readonly icone: LucideIcon; readonly href: stri
   payouts_to_approve: { icone: Landmark, href: '/super-admin/payouts' },
   upgrade_requests: { icone: BriefcaseBusiness, href: '/super-admin/agency-upgrade-requests?status=pending' },
   moderation: { icone: ShieldAlert, href: '/super-admin/moderation' },
-  conversation_reports: { icone: MessageSquareWarning, href: null },
+  conversation_reports: { icone: MessageSquareWarning, href: '/super-admin/moderation/conversations' }, // TCK-3059
   proposals: { icone: ListTree, href: '/super-admin/tags/proposals' },
   failed_jobs: { icone: ListX, href: '/super-admin/system/jobs' },
   radar_follow_ups: { icone: Radar, href: '/super-admin/radar/advertisers' },
