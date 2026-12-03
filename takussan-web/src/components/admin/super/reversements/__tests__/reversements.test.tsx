@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
+import { FournisseurDEnTete, useDeclarationDEnTete, type DeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
@@ -440,6 +441,36 @@ describe('Reversements — le téléphone (AC8)', () => {
     expect(await screen.findByTestId('reversement-lecture-seule')).toBeInTheDocument();
     await within(panneau()).findByText('Clôturé par Mariama Diallo');
     expect(screen.queryByRole('button', { name: /Approuver|Marquer payé|Annuler ce reversement|Clôturer/ })).not.toBeInTheDocument();
+  });
+
+  it('le détail est un écran à part : la liste quitte l’écran, la barre de la coque reçoit « ← Dakar Immo · oct. », pastille et net en tête (fidélité a-1)', async () => {
+    auTelephone();
+    const user = userEvent.setup();
+    const declarations: DeclarationDEnTete[] = [];
+    function Sonde() {
+      declarations.push(useDeclarationDEnTete());
+      return null;
+    }
+    rendre(
+      <FournisseurDEnTete>
+        <ToastProvider>
+          <Reversements />
+        </ToastProvider>
+        <Sonde />
+      </FournisseurDEnTete>,
+      { compte: compte(13), gestes: SUPER, url: 'etape=a-approuver' },
+    );
+    await user.click(within(await screen.findByTestId('reversements-telephone')).getByText('Dakar Immo'));
+    const tete = await screen.findByTestId('reversement-tete-telephone');
+    expect(within(tete).getByTestId('reversement-statut-pending')).toBeInTheDocument();
+    expect(tete).toHaveTextContent(/6\s420\s000\sF net/u);
+    // Un écran à part : ni la liste dessous, ni le lien « ← Retour » de l'ancien dépli.
+    expect(screen.queryByTestId('reversements-telephone')).toBeNull();
+    expect(screen.queryByText(/← Retour aux reversements/)).toBeNull();
+    expect(screen.queryByRole('link', { name: /À payer/ })).toBeNull();
+    expect(within(panneau()).getByRole('link', { name: /Fiche de l’agence/ })).toHaveAttribute('href', '/super-admin/agencies/3');
+    // La barre est celle de la coque : le détail la déclare (forme, titre, repli vers la liste quittée).
+    await waitFor(() => expect(declarations.at(-1)).toMatchObject({ forme: 'detail', titre: 'Dakar Immo · oct.', repli: '/super-admin/payouts?etape=a-approuver' }));
   });
 });
 

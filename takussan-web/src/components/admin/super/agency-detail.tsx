@@ -36,6 +36,8 @@ import {
 } from '@/components/billing/AdminAgencySubscriptionPanel';
 import type { AdminAgencyDecision, AdminAgencyDetail, AdminAgencyKyc, AdminPropertyRow } from '@/types/super-admin';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ESPACES_DES_LIBELLES_DE_BIEN, libelleDeBien } from '@/lib/biens/libelles-de-bien';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 import { AVEC_MOTIF, GESTE_DE_TRANSITION, transitionsDeModeration } from './agency-moderation';
@@ -140,6 +142,8 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
   const peut = useAutorisation();
   const { level } = usePlatformAbilities();
   const litLesPersonnes = peut('platform.users.view');
+  // Fidélité TCK-3084 — au téléphone, la carte d'identité compacte de la maquette (`TelApercu`), pas l'en-tête du bureau.
+  const telephone = useMatchesMaxWidth(767);
 
   // Les onglets du niveau, dans l'ordre ; Aperçu par défaut pour tous (2a). Un onglet demandé hors du niveau retombe
   // sur Aperçu, sans erreur.
@@ -215,10 +219,14 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
   return (
     <div className="space-y-5">
       <title>{t('metaTitle', { nom: agency.name })}</title>
-      <div className="space-y-3">
-        <BackToAgencies />
-        <AgencyDetailHeader agency={agency} menu={<AgencyModerationActionsMenu agency={agency} />} />
-      </div>
+      {telephone ? (
+        <IdentiteDuTelephone agency={agency} menu={<AgencyModerationActionsMenu agency={agency} />} />
+      ) : (
+        <div className="space-y-3">
+          <BackToAgencies />
+          <AgencyDetailHeader agency={agency} menu={<AgencyModerationActionsMenu agency={agency} />} />
+        </div>
+      )}
       <BandeADecider decisions={agency.pending_decisions ?? []} />
 
       <Tabs
@@ -279,11 +287,15 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
 }
 
 /** Seul écran de profondeur 2 de la console sans chemin de retour (critique du 2026-08-26). */
+/** TCK-1742 (P168.04) — le retour rend la liste quittée : sa requête arrive dans `?liste=`. */
+function useRetourAuxAgences(): string {
+  const searchParams = useSearchParams();
+  return retourALaListe('/super-admin/agencies', searchParams.get('liste'), FILTRES_LISTE_AGENCES);
+}
+
 function BackToAgencies() {
   const t = useTranslations('superAdmin.agencyDetail');
-  // TCK-1742 (P168.04) — le retour rend la liste quittée : sa requête arrive dans `?liste=`.
-  const searchParams = useSearchParams();
-  const href = retourALaListe('/super-admin/agencies', searchParams.get('liste'), FILTRES_LISTE_AGENCES);
+  const href = useRetourAuxAgences();
   return (
     <Link
       href={href}
@@ -417,6 +429,81 @@ export function AgencyDetailHeader({ agency, menu }: { agency: AdminAgencyDetail
         </div>
       </div>
       {/* TCK-600 (ADR-0048) — une agence suspendue l'affiche avec son motif et sa date. */}
+      {agency.suspension ? (
+        <div data-testid="agency-suspension" className="rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3.5 py-2.5 text-sm leading-snug">
+          <p className="font-semibold">{t('suspendueDepuis', { date: fmt.jourMois(agency.suspension.suspended_at) })}</p>
+          {agency.suspension.reason ? <p className="mt-0.5 text-pretty">{t('motif', { motif: agency.suspension.reason })}</p> : null}
+        </div>
+      ) : null}
+    </header>
+  );
+}
+
+/**
+ * Fidélité TCK-3084 (téléphone, maquette `TelApercu`) — la carte d'identité compacte : monogramme de 44 px, le nom,
+ * « Dakar · Pro · 3 % » (ville, plan, commission), les pastilles d'état et de KYC, le menu « ⋯ » ; puis la carte
+ * « Admin » (nom, téléphone, e-mail). Le nom et la flèche de retour sont DÉCLARÉS à la barre de la coque
+ * (`DeclarerEnTete`), pas dessinés ici. Mêmes gardes que l'en-tête du bureau : la carte « Admin » n'existe que si
+ * `primary_admin` est SERVI (`platform.users.view`), et le nom n'est un lien que si la fiche est ouverte au niveau.
+ */
+function IdentiteDuTelephone({ agency, menu }: { readonly agency: AdminAgencyDetail; readonly menu?: React.ReactNode }) {
+  const t = useTranslations('superAdmin.ficheAgence.entete');
+  const tStatus = useTranslations('superAdmin.agencyStatus');
+  const fmt = useFormatteurs();
+  const peut = useAutorisation();
+  const status = agency.status ?? 'inactive';
+  const plan = agency.plan;
+  const commission = plan?.fee_pct_effective ? fmt.pourcentage(Number(plan.fee_pct_effective) / 100, { maximumFractionDigits: 2 }) : null;
+  const lePlan = plan ? (plan.status === 'trialing' ? t('essai') : plan.label ?? plan.code) : t('sansPlan');
+  const ligne = [agency.address?.city, lePlan, plan && plan.status !== 'trialing' ? commission : null].filter(Boolean).join(' · ');
+  const admin = agency.primary_admin;
+  const ficheAdmin = admin ? `/super-admin/users/${admin.id}` : null;
+  const tDetail = useTranslations('superAdmin.agencyDetail');
+  const retour = useRetourAuxAgences();
+
+  return (
+    <header className="space-y-4">
+      {/* La barre du haut est celle de la coque : « ← Dakar Immo », déclarée, comme le ferait une page `/app`. */}
+      <DeclarerEnTete forme="detail" titre={agency.name} repli={retour} />
+      <div className="flex items-start gap-3" data-testid="identite-telephone">
+        <div className="flex size-11 flex-none items-center justify-center overflow-hidden rounded-lg bg-primary/10 text-base font-semibold text-primary">
+          {agency.logo_url ? (
+            <Image src={agency.logo_url} alt="" width={44} height={44} sizes="44px" className="size-full object-cover" />
+          ) : (
+            <span aria-hidden="true">{initiales(agency.name)}</span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-corps" data-testid="ligne-de-l-agence">{ligne}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <StatusBadge tone={STATUS_TONES[status] ?? 'neutral'} label={tStatus(status)} />
+            <PastilleKycDeLaFiche kyc={agency.kyc} />
+          </div>
+        </div>
+        <div className="flex flex-none items-center gap-2">
+          {/* Absent de la maquette, gardé : le profil public est la seule sortie vers la vitrine de l'agence. */}
+          <Link
+            className={cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), 'size-[2rem]')}
+            href={agency.public_url}
+            aria-label={tDetail('publicProfile')}
+          >
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+          </Link>
+          {menu}
+        </div>
+      </div>
+      {admin ? (
+        <div className="rounded-xl border border-border bg-card px-3.5 py-3 text-onglet" data-testid="contact-de-l-admin">
+          <p className="text-muted-foreground">{t('adminCarte')}</p>
+          {ficheAdmin && lienOuvert(peut, ficheAdmin) ? (
+            <Link href={ficheAdmin} className="block font-semibold text-primary hover:underline">{admin.full_name}</Link>
+          ) : (
+            <p className="font-semibold text-foreground">{admin.full_name}</p>
+          )}
+          {admin.phone ? <p className="tabular-nums">{admin.phone}</p> : null}
+          {admin.email ? <p className="truncate">{admin.email}</p> : null}
+        </div>
+      ) : null}
       {agency.suspension ? (
         <div data-testid="agency-suspension" className="rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3.5 py-2.5 text-sm leading-snug">
           <p className="font-semibold">{t('suspendueDepuis', { date: fmt.jourMois(agency.suspension.suspended_at) })}</p>

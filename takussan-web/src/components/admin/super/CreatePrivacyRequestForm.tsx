@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Radio, RadioGroup } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
@@ -116,27 +117,31 @@ export function CreatePrivacyRequestForm({ onDone, deadlineDays }: CreatePrivacy
           <DialogDescription className="text-pretty">{t('create.description')}</DialogDescription>
         </DialogHeader>
 
-        <fieldset className="grid gap-1.5">
-          <legend className="mb-1.5 text-sm font-medium">{t('fields.type')}</legend>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('fields.type')}>
+        <div className="grid gap-1.5">
+          <span id="pr-type-label" className="text-[0.8125rem] font-medium">{t('fields.type')}</span>
+          {/* Fidélité TCK-3089 — le `Radio` de la maquette : un cadre de 36 px bordé, le rond peint, le libellé ; coché,
+              bord primaire et fond primaire à 6 %. Le radio de la partie connectée (flèches, arrêt de tabulation unique). */}
+          <RadioGroup
+            aria-labelledby="pr-type-label"
+            value={type}
+            onValueChange={(v) => setType(v as PrivacyRequestType)}
+            className="flex flex-wrap gap-2"
+          >
             {PRIVACY_REQUEST_TYPES.map((v) => (
-              <button
+              <label
                 key={v}
-                type="button"
-                role="radio"
-                aria-checked={type === v}
-                onClick={() => setType(v)}
                 className={cn(
-                  'inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium transition-colors',
-                  type === v ? 'border-primary bg-primary/[0.08] text-primary' : 'border-border text-encre-douce hover:bg-muted',
+                  'inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 text-ui font-medium',
+                  'has-data-checked:border-primary has-data-checked:bg-primary/[0.06]',
                 )}
               >
+                <Radio value={v} className="size-4" />
                 {t(`type.${v}`)}
-              </button>
+              </label>
             ))}
-          </div>
+          </RadioGroup>
           {erreurDe(erreur, 'type') ? <p className="text-xs text-destructive">{erreurDe(erreur, 'type')}</p> : null}
-        </fieldset>
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-1">

@@ -292,6 +292,24 @@ describe('Demandes de droits — enregistrer une demande reçue', () => {
     expect(corps).toMatchObject({ type: 'access', channel: 'email', requester_name: 'Awa Ndiaye', requester_contact: 'awa@exemple.sn', user_id: 31 });
     expect(corps.received_at).toBe(jourDeLApi());
   });
+
+  it('le type se choisit comme dans la maquette : un groupe de boutons radio à rond peint, pas des puces (fidélité TCK-3089)', async () => {
+    api.sur('POST', '/api/admin/privacy-requests', { data: { ...AWA, id: 9 } }, 201);
+    const user = userEvent.setup();
+    monter();
+    await user.click(await screen.findByRole('button', { name: 'Enregistrer une demande' }));
+    const dialogue = await screen.findByRole('dialog');
+    const groupe = within(dialogue).getByRole('radiogroup', { name: 'Type de demande' });
+    const rectification = within(groupe).getByRole('radio', { name: 'Rectification' });
+    // Le rond de la maquette (`Radio` de f10-pieces) : le radio de la partie connectée, dans un cadre libellé.
+    expect(within(groupe).getAllByRole('radio').every((r) => r.getAttribute('data-slot') === 'radio')).toBe(true);
+    await user.click(rectification);
+    expect(rectification).toHaveAttribute('aria-checked', 'true');
+    await user.type(within(dialogue).getByLabelText('Nom du demandeur'), 'Ousmane Sarr');
+    await user.click(within(dialogue).getByTestId('enregistrer-la-demande'));
+    await waitFor(() => expect(api.appels('/api/admin/privacy-requests').filter((a) => a.methode === 'POST')).toHaveLength(1));
+    expect(api.appels('/api/admin/privacy-requests').find((a) => a.methode === 'POST')!.corps).toMatchObject({ type: 'rectification', requester_name: 'Ousmane Sarr' });
+  });
 });
 
 describe('Demandes de droits — niveau et téléphone', () => {

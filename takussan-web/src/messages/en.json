@@ -20432,7 +20432,14 @@
           "phrase": "To confirm, type {phrase}",
           "annuler": "Cancel",
           "confirmer": "Replay the notification",
-          "enCours": "In progress…"
+          "enCours": "In progress…",
+          "annonce": {
+            "titre": "What {fournisseur} announced",
+            "recu": "Payment received of {montant}",
+            "montant": "Payment of {montant}",
+            "reference": "merchant reference “{reference}”",
+            "sansCorrespondance": "no payment matched it when it arrived"
+          }
         }
       }
     },
@@ -20454,7 +20461,8 @@
         "sansPlan": "No plan",
         "admin": "Admin:",
         "suspendueDepuis": "Suspended since {date}",
-        "motif": "Reason: “{motif}”"
+        "motif": "Reason: “{motif}”",
+        "adminCarte": "Admin"
       },
       "menu": {
         "aria": "More actions",
@@ -21433,7 +21441,8 @@
         "ventilation": "Breakdown",
         "reservations": "Bookings",
         "baux": "Leases",
-        "ventilationLigne": "{count, plural, one {# payment} other {# payments}} · {brut} gross · −{commission} commission"
+        "ventilationLigne": "{count, plural, one {# payment} other {# payments}} · {brut} gross · −{commission} commission",
+        "netEnTete": "{montant} net"
       },
       "chaine": {
         "aria": "Payout chain",

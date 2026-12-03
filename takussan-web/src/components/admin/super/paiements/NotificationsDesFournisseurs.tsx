@@ -269,6 +269,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
       {enCours ? (
         <DialogueDeRejeu
           log={enCours}
+          fournisseur={fournisseur(enCours.provider)}
           source={`${fournisseur(enCours.provider)} · ${recue(enCours)}${enCours.external_id ? ` · ${enCours.external_id}` : ''}`}
           enCours={rejeu.isPending}
           onAnnuler={() => setEnCours(null)}
@@ -279,21 +280,78 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
   );
 }
 
-/** Le dialogue de la maquette : la conséquence, la phrase REJOUER, la mention du second facteur. */
+/** Ce qu'un fournisseur a annoncé, lu dans la vue expurgée : montant et référence marchande, quand ils y sont. */
+interface Annonce {
+  readonly montant: number | null;
+  readonly reussi: boolean;
+  readonly reference: string | null;
+}
+
+const lire = (vue: Record<string, unknown> | undefined, chemin: string): unknown =>
+  chemin.split('.').reduce<unknown>((v, cle) => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>)[cle] : undefined), vue);
+/** Un montant en francs entiers. La passe finale du masquage rend « ••••1234 » pour 9 chiffres ou plus : non fini, tu. */
+const entier = (v: unknown): number | null => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d+(\.\d+)?$/u.test(v) ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+const texte = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : typeof v === 'number' ? String(v) : null);
+
+/**
+ * TCK-3042 (fidélité a-4) — « Ce que Wave a annoncé ». Seuls Wave et Orange Money, dont les montants sont des francs CFA
+ * entiers (`WaveDriver`, `OrangeMoneyDriver` : `amountCents / 100`) ; Lemon Squeezy (autre devise, autre unité) n'en dit
+ * rien. Un corps tronqué, un autre canal, une vue sans montant ni référence : aucun bloc.
+ */
+function annonceDuFournisseur(log: WebhookLog): Annonce | null {
+  if (log.channel !== 'payment' || !log.payload || log.payload.body_truncated) return null;
+  const vue = log.payload;
+  let annonce: Annonce;
+  if (log.provider === 'wave') {
+    const devise = texte(lire(vue, 'data.currency'));
+    annonce = {
+      montant: devise === null || devise === 'XOF' ? entier(lire(vue, 'data.amount')) : null,
+      reussi: lire(vue, 'data.payment_status') === 'succeeded',
+      reference: texte(lire(vue, 'data.client_reference')),
+    };
+  } else if (log.provider === 'orange_money') {
+    const devise = texte(lire(vue, 'currency'));
+    annonce = {
+      montant: devise === null || devise === 'XOF' ? entier(lire(vue, 'amount')) : null,
+      reussi: String(lire(vue, 'status') ?? '').toUpperCase() === 'SUCCESS',
+      reference: texte(lire(vue, 'txnid')),
+    };
+  } else {
+    return null;
+  }
+  return annonce.montant === null && annonce.reference === null ? null : annonce;
+}
+
+/** Le dialogue de la maquette : la conséquence, ce que le fournisseur a annoncé, la phrase REJOUER, le second facteur. */
 function DialogueDeRejeu({
+  log,
+  fournisseur,
   source,
   enCours,
   onAnnuler,
   onConfirmer,
 }: {
   readonly log: WebhookLog;
+  readonly fournisseur: string;
   readonly source: string;
   readonly enCours: boolean;
   readonly onAnnuler: () => void;
   readonly onConfirmer: () => void;
 }) {
   const t = useTranslations('superAdmin.paiements.notifications.dialogue');
+  const fmt = useFormatteurs();
   const [saisie, setSaisie] = useState('');
+  const annonce = annonceDuFournisseur(log);
+  const phrases = annonce
+    ? [
+        annonce.montant !== null ? t(annonce.reussi ? 'annonce.recu' : 'annonce.montant', { montant: fmt.montant(annonce.montant) }) : null,
+        annonce.reference !== null ? t('annonce.reference', { reference: annonce.reference }) : null,
+        log.status === 'processed' && log.matched_count === 0 ? t('annonce.sansCorrespondance') : null,
+      ].filter((p): p is string => p !== null)
+    : [];
   const champ = useId();
   return (
     <Dialog open onOpenChange={(ouvert) => !ouvert && onAnnuler()}>
@@ -303,6 +361,12 @@ function DialogueDeRejeu({
           <DialogDescription className="tabular-nums">{source}</DialogDescription>
         </DialogHeader>
         <p className="text-sm">{t('consequence')}</p>
+        {annonce ? (
+          <div className="rounded-lg bg-muted/60 px-4 py-3 text-ui" data-testid="annonce-du-fournisseur">
+            <p className="font-medium">{t('annonce.titre', { fournisseur })}</p>
+            <p className="mt-0.5 text-muted-foreground tabular-nums">{phrases.join(' · ')}</p>
+          </div>
+        ) : null}
         <div className="space-y-1.5">
           <label htmlFor={champ} className="block text-[0.8125rem] font-medium">
             {t('phrase', { phrase: PHRASE })}

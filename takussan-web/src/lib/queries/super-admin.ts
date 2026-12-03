@@ -718,8 +718,10 @@ export type WebhookLogFilters = {
 };
 
 /** Les seules colonnes que la table lit — jamais `body` ni `headers`, que l'API refuse. */
+// TCK-3042 — `payload` : la vue EXPURGÉE (liste blanche de `WebhookPayloadRedactor`), lue par le dialogue de rejeu
+// (« Ce que Wave a annoncé ») ; jamais le corps reçu.
 const WEBHOOK_LOG_FIELDS =
-  'id,channel,provider,status,event_type,http_status,error_code,external_id,matched_count,attempts,authenticated_at,body_truncated,replayed_at,created_at';
+  'id,channel,provider,status,event_type,payload,http_status,error_code,external_id,matched_count,attempts,authenticated_at,body_truncated,replayed_at,created_at';
 
 export async function fetchWebhookLogs(filters: WebhookLogFilters = {}): Promise<WebhookLogsResponse> {
   const qs = new URLSearchParams();

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { FournisseurDEnTete, useDeclarationDEnTete, type DeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ToastProvider } from '@/components/ui/toast';
 import type { PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
@@ -261,6 +262,60 @@ describe('AC7 — téléphone : la bande et son bouton, aucun geste d’abonneme
     await user.click(screen.getByTestId('menu-de-l-agence'));
     await screen.findByRole('menuitem', { name: /Suspendre/ });
     expect(screen.queryByRole('menuitem', { name: /Changer de plan|Clore/ })).toBeNull();
+  });
+});
+
+describe('Fidélité — téléphone : la carte d’identité compacte de la maquette', () => {
+  const auTelephone = () =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width: 767px'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+
+  it('monogramme, « Dakar · Pro · 3 % », pastilles, puis la carte « Admin » — sans l’en-tête du bureau', async () => {
+    auTelephone();
+    const declarations: DeclarationDEnTete[] = [];
+    function Sonde() {
+      declarations.push(useDeclarationDEnTete());
+      return null;
+    }
+    rendre(
+      <FournisseurDEnTete>
+        <ToastProvider>
+          <AgencyDetailPage agencyId={1} />
+        </ToastProvider>
+        <Sonde />
+      </FournisseurDEnTete>,
+      { compte: { utilisateur: { id: 99, roles: [] } }, gestes: SUPER_ADMIN, url: 'liste=filter%5Bstatus%5D%3Dactive' },
+    );
+    const carte = await screen.findByTestId('identite-telephone');
+    expect(within(carte).getByTestId('ligne-de-l-agence')).toHaveTextContent(/^Dakar · Pro · 3\s?%$/);
+    expect(within(carte).getByText('Active')).toBeInTheDocument();
+    expect(within(carte).getByTestId('kyc-de-la-fiche')).toHaveTextContent('KYC soumis il y a 3 j');
+    expect(within(carte).getByTestId('menu-de-l-agence')).toBeInTheDocument();
+    expect(within(carte).getByRole('link', { name: 'Profil public' })).toHaveAttribute('href', '/agences/dakar-immo');
+    // La barre de la coque porte « ← Dakar Immo » : la page la déclare, et ne dessine ni l'en-tête du bureau ni son retour.
+    await waitFor(() => expect(declarations.at(-1)).toMatchObject({ forme: 'detail', titre: 'Dakar Immo' }));
+    expect(declarations.at(-1)?.repli).toMatch(/^\/super-admin\/agencies/);
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(screen.queryByTestId('plan-de-l-agence')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Retour aux agences/ })).toBeNull();
+
+    const admin = screen.getByTestId('contact-de-l-admin');
+    expect(admin).toHaveTextContent(/^Admin/);
+    expect(within(admin).getByRole('link', { name: 'Moussa Diop' })).toHaveAttribute('href', '/super-admin/users/9');
+    expect(admin).toHaveTextContent('77 214 24 58');
+    expect(admin).toHaveTextContent('contact@dakarimmo.sn');
+  });
+
+  it('viewer au téléphone : aucune carte « Admin » (l’API ne sert pas `primary_admin`)', async () => {
+    auTelephone();
+    api.sur('GET', '/api/admin/agencies/1', { data: AGENCE_VIEWER });
+    monter(VIEWER);
+    await screen.findByTestId('identite-telephone');
+    expect(screen.queryByTestId('contact-de-l-admin')).toBeNull();
   });
 });
 

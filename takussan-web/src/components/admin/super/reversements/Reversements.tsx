@@ -148,11 +148,14 @@ export function Reversements() {
   );
 
   // L'en-tête en objet : la garde `aucun-title-porteur-de-donnee` (TCK-361) lit tout attribut `title` de ce dossier.
-  const entete = { title: tPage('title'), description: tPage('subtitle'), actions };
+  // Fidélité TCK-3044 — au téléphone, le détail ouvert est un écran à part : ni le sous-titre de la page, ni les onglets
+  // d'étape au-dessus (maquette `DetailTelephone`) ; la barre de la coque porte son titre et son retour.
+  const detailAuTelephone = selection !== null && telephone;
+  const entete = { title: tPage('title'), description: detailAuTelephone ? undefined : tPage('subtitle'), actions };
   const lignes = liste.data?.data ?? [];
 
   return (
-    <PageDeConsole {...entete} sousNavigation={onglets}>
+    <PageDeConsole {...entete} sousNavigation={detailAuTelephone ? undefined : onglets}>
       <div className="space-y-4" data-testid="reversements">
         {telephone ? null : (
           <div className="flex flex-wrap items-center justify-end gap-3">
@@ -165,13 +168,16 @@ export function Reversements() {
           </div>
         )}
 
-        {selection !== null && telephone ? (
-          <div data-testid="reversement-detail-telephone">
-            <button type="button" onClick={fermer} className="mb-3 text-[0.8125rem] font-medium text-primary">
-              ← {t('retourALaListe')}
-            </button>
-            <PanneauDuReversement payoutId={selection} lecture surFermer={fermer} />
-          </div>
+        {/* Fidélité TCK-3044 — au téléphone, le détail est un écran à part : la liste n'est pas rendue, et la flèche de
+            retour est celle de la barre de la coque, que le détail déclare (repli : la liste quittée). */}
+        {detailAuTelephone ? (
+          <PanneauDuReversement
+            key={selection}
+            payoutId={selection}
+            lecture
+            retour={`/super-admin/payouts${requeteAvec(params, { reversement: null })}`}
+            surFermer={fermer}
+          />
         ) : (
           <div className={cn(panneauOuvert && 'flex items-start gap-5')}>
             <div className="min-w-0 flex-1 space-y-3">

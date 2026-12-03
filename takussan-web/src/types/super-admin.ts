@@ -1449,6 +1449,8 @@ export type WebhookLog = {
   provider: string;
   status: 'received' | 'processed' | 'rejected' | 'failed' | string;
   event_type?: string | null;
+  /** TCK-3042 — la vue expurgée du corps reçu (liste blanche par fournisseur, ADR-0051 §4), jamais le corps. */
+  payload?: Record<string, unknown>;
   http_status?: number | null;
   error_code?: string | null;
   external_id?: string | null;

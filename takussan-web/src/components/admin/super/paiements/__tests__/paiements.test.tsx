@@ -98,9 +98,12 @@ function journal(overrides: Partial<WebhookLog>): WebhookLog {
   };
 }
 const JOURNAL = [
-  journal({ id: 11, status: 'failed', http_status: 500, error_code: 'exception', replayable: true }),
+  journal({ id: 11, status: 'failed', http_status: 500, error_code: 'exception', replayable: true, payload: { body_bytes: 70000, body_truncated: true } }),
   journal({ id: 12, status: 'rejected', http_status: 401, error_code: 'webhook.signature_invalid', replayable: false }),
-  journal({ id: 13, status: 'processed', matched_count: 0, external_id: 'T_8F2K4QWZ', replayable: true }),
+  journal({
+    id: 13, status: 'processed', matched_count: 0, external_id: 'T_8F2K4QWZ', replayable: true,
+    payload: { body_bytes: 412, type: 'checkout.session.completed', data: { id: 'cos-1', amount: '180000', currency: 'XOF', payment_status: 'succeeded', client_reference: 'SEJ-ALM-1123' } },
+  }),
 ];
 
 function page(lignes: PaymentSupervisionRow[]) {
@@ -277,6 +280,23 @@ describe('Paiements — les notifications des fournisseurs', () => {
     await user.click(confirmer);
     expect((await screen.findByTestId('webhook-replay-outcome')).textContent).toBe('Webhook rejoué : Traité.');
     expect(api.appels('/api/admin/webhook-logs/13/replay')).toHaveLength(1);
+  });
+
+  it('le dialogue de rejeu dit ce que le fournisseur a annoncé — montant, référence marchande, sans correspondance — lu dans la vue expurgée (fidélité TCK-3042, a-4)', async () => {
+    const user = userEvent.setup();
+    monter('onglet=notifications');
+    await user.click(within(await screen.findByTestId('webhook-log-13')).getByRole('button', { name: /Rejouer/ }));
+    const annonce = within(await screen.findByRole('dialog')).getByTestId('annonce-du-fournisseur');
+    expect(annonce).toHaveTextContent('Ce que Wave a annoncé');
+    expect(annonce.textContent).toMatch(/Paiement reçu de 180\s000\sF\sCFA · référence marchande « SEJ-ALM-1123 » · aucun paiement ne lui correspondait à la réception/u);
+    expect(api.appels('/api/admin/webhook-logs').at(-1)!.requete.get('fields[integration_webhook_logs]')).toContain('payload');
+  });
+
+  it('une notification dont le corps a été tronqué n\'annonce rien : pas de bloc vide', async () => {
+    const user = userEvent.setup();
+    monter('onglet=notifications');
+    await user.click(within(await screen.findByTestId('webhook-log-11')).getByRole('button', { name: /Rejouer/ }));
+    expect(within(await screen.findByRole('dialog')).queryByTestId('annonce-du-fournisseur')).toBeNull();
   });
 
   it('sans le geste `super_admin`, aucun bouton « Rejouer » (garde du geste)', async () => {

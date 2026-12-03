@@ -20432,7 +20432,14 @@
           "phrase": "Pour confirmer, tapez {phrase}",
           "annuler": "Annuler",
           "confirmer": "Rejouer la notification",
-          "enCours": "En cours…"
+          "enCours": "En cours…",
+          "annonce": {
+            "titre": "Ce que {fournisseur} a annoncé",
+            "recu": "Paiement reçu de {montant}",
+            "montant": "Paiement de {montant}",
+            "reference": "référence marchande « {reference} »",
+            "sansCorrespondance": "aucun paiement ne lui correspondait à la réception"
+          }
         }
       }
     },
@@ -20454,7 +20461,8 @@
         "sansPlan": "Sans plan",
         "admin": "Admin :",
         "suspendueDepuis": "Suspendue depuis le {date}",
-        "motif": "Motif : « {motif} »"
+        "motif": "Motif : « {motif} »",
+        "adminCarte": "Admin"
       },
       "menu": {
         "aria": "Plus de gestes",
@@ -21433,7 +21441,8 @@
         "ventilation": "Ventilation",
         "reservations": "Réservations",
         "baux": "Baux",
-        "ventilationLigne": "{count, plural, one {# paiement} other {# paiements}} · {brut} brut · −{commission} de commission"
+        "ventilationLigne": "{count, plural, one {# paiement} other {# paiements}} · {brut} brut · −{commission} de commission",
+        "netEnTete": "{montant} net"
       },
       "chaine": {
         "aria": "Chaîne du reversement",

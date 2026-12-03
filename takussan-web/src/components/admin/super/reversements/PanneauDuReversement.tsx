@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Check, ChevronRight, Info, XIcon } from 'lucide-react';
 
 import { EtatDeLecture, Geste, RecapitulatifDuGeste, SecondFacteur } from '@/components/admin/super/briques';
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
@@ -42,15 +43,17 @@ import { moisDuReversement, TON_DU_STATUT } from './etapes';
 
 interface PanneauDuReversementProps {
   readonly payoutId: number;
-  /** Au téléphone : le détail en lecture, sans geste. */
+  /** Au téléphone : le détail en lecture, sans geste, en écran à part. */
   readonly lecture?: boolean;
+  /** Au téléphone : la liste quittée, repli de la flèche que la barre de la coque porte. */
+  readonly retour?: string;
   readonly surFermer: () => void;
   readonly className?: string;
 }
 
 type GesteOuvert = 'approuver' | 'payer' | 'annuler' | null;
 
-export function PanneauDuReversement({ payoutId, lecture = false, surFermer, className }: PanneauDuReversementProps) {
+export function PanneauDuReversement({ payoutId, lecture = false, retour, surFermer, className }: PanneauDuReversementProps) {
   const t = useTranslations('superAdmin.reversements.panneau');
   const query = useQuery({
     queryKey: ['super-admin', 'payouts', 'detail', payoutId],
@@ -75,6 +78,8 @@ export function PanneauDuReversement({ payoutId, lecture = false, surFermer, cla
   }, [lecture, surFermer]);
 
   const payout = query.data?.data;
+
+  if (lecture) return <EcranDuReversement payoutId={payoutId} payout={payout} query={query} titre={titre} retour={retour ?? '/super-admin/payouts'} className={className} />;
 
   return (
     <aside
@@ -139,6 +144,71 @@ export function PanneauDuReversement({ payoutId, lecture = false, surFermer, cla
         ) : null}
       </EtatDeLecture>
     </aside>
+  );
+}
+
+/**
+ * Fidélité TCK-3044 (a-1, a-2, a-4 au téléphone) — le détail est un ÉCRAN À PART (maquette `DetailTelephone`) : la liste
+ * n'est plus rendue dessous (`Reversements`), et la barre du haut porte la flèche de retour et « Dakar Immo · oct. ».
+ * Cette barre est celle de la COQUE : l'écran la DÉCLARE (`DeclarerEnTete`, forme `detail`, repli vers la liste quittée),
+ * comme une page `/app` ; il ne la dessine pas. Puis la pastille de l'étape et le net, la chaîne, les chiffres, les
+ * paiements, le lien vers la fiche de l'agence, la phrase de lecture. Aucun geste (AC8).
+ */
+function EcranDuReversement({
+  payoutId,
+  payout,
+  query,
+  titre,
+  retour,
+  className,
+}: {
+  readonly payoutId: number;
+  readonly payout: PlatformPayout | undefined;
+  readonly query: { readonly isPending: boolean; readonly error: unknown; readonly refetch: () => unknown };
+  readonly titre: RefObject<HTMLHeadingElement | null>;
+  readonly retour: string;
+  readonly className?: string;
+}) {
+  const t = useTranslations('superAdmin.reversements');
+  const fmt = useFormatteurs();
+  const titreCourt = payout
+    ? t('titreDuReversement', {
+        agence: nomDeLAgence(payout, t('agenceSansNom')),
+        mois: fmt.date(payout.period_end, { dateStyle: undefined, month: 'short' }),
+      })
+    : t('panneau.chargement');
+  return (
+    <section aria-labelledby={`reversement-${payoutId}-titre`} data-testid="panneau-reversement" className={cn('min-w-0 space-y-5', className)}>
+      <DeclarerEnTete forme="detail" titre={titreCourt} repli={retour} />
+      {/* Le nom de l'écran pour les lecteurs d'écran ; la barre de la coque le montre. */}
+      <h2 ref={titre} id={`reversement-${payoutId}-titre`} tabIndex={-1} className="sr-only">
+        {titreCourt}
+      </h2>
+      <EtatDeLecture chargement={query.isPending} erreur={query.error} onRetry={() => void query.refetch()} lignesDeSquelette={4}>
+        {payout ? (
+          <div className="space-y-5">
+            <div className="flex items-center gap-2" data-testid="reversement-tete-telephone">
+              <PastilleDEtape payout={payout} />
+              <span className="text-onglet font-semibold tabular-nums">
+                {t('panneau.netEnTete', { montant: fmt.montantCourt(Number(payout.net_amount), payout.currency) })}
+              </span>
+            </div>
+            <Corps payout={payout} />
+            {payout.agency ? (
+              <Link
+                href={`/super-admin/agencies/${payout.agency.id}`}
+                className="inline-flex items-center gap-1 rounded-sm text-ui font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+              >
+                {t('panneau.ficheDeLAgence')} <ChevronRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            ) : null}
+            <p className="text-ui text-muted-foreground" data-testid="reversement-lecture-seule">
+              {t('panneau.lectureSeule')}
+            </p>
+          </div>
+        ) : null}
+      </EtatDeLecture>
+    </section>
   );
 }
 
