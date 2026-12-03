@@ -15204,46 +15204,7 @@
         }
       },
       "superAdmins": {
-        "title": "Super-admins",
-        "subtitle": "Peer cooptation: invite a new super-admin with mandatory 2FA enrollment.",
-        "invite": "Invite a super-admin",
-        "loading": "Loading…",
-        "loadError": "Could not load the list:",
-        "unknownError": "Unknown error",
-        "activeSection": "Active ({count})",
-        "noActive": "No active super-admin.",
-        "pendingSection": "Pending invitations ({count})",
-        "noPending": "No pending invitation.",
-        "invitedOn": "Invited on {date}",
-        "invitedBadge": "Invited",
-        "badgePending2fa": "2FA pending",
-        "badgeActive": "Active",
-        "badgeActiveNo2fa": "Active (2FA off)",
-        "expiresOn": "Expires on {date}",
-        "expiredOn": "Expired on {date}",
-        "expiredBadge": "Expired",
-        "lastLoginOn": "Last sign-in on {date}",
-        "neverLoggedIn": "Never signed in",
-        "resend": "Resend",
-        "resending": "Resending…",
-        "cancel": "Cancel invitation",
-        "cancelling": "Cancelling…",
-        "resendSuccess": "Invitation resent to {email}.",
-        "resendError": "Resending failed:",
-        "cancelSuccess": "Invitation cancelled for {email}.",
-        "cancelError": "Cancelling failed:",
-        "confirmCancelTitle": "Cancel this invitation?",
-        "confirmCancelBody": "The link sent to {email} will stop working immediately. You can always invite this person again later.",
-        "confirmCancelKeep": "Keep it",
-        "confirmCancelConfirm": "Cancel invitation",
-        "invitationActions": "Actions on the invitation for {email}",
-        "revokeOperator": {
-          "label": "Remove",
-          "title": "Remove {email} from operators",
-          "description": "Their console access is revoked, their sessions are closed (impersonation included) and the other super admins are alerted. Their user account stays intact.",
-          "reasonLabel": "Reason (logged, sent to peers)",
-          "success": "{email} is no longer an operator."
-        }
+        "revokeOperator": {}
       },
       "upgradeRequests": {
         "title": "Agency upgrades",
@@ -17458,22 +17419,7 @@
         "testRefused": "Test refused: {raison}"
       }
     },
-    "inviteModal": {
-      "title": "Coopt a super-admin",
-      "description": "The recipient will get an activation email. 2FA enrollment is mandatory before the role is granted.",
-      "email": "Email",
-      "emailPlaceholder": "moussa@takussan.app",
-      "firstName": "First name",
-      "lastName": "Last name",
-      "cancel": "Cancel",
-      "sending": "Sending…",
-      "submit": "Send the invitation",
-      "toastTitle": "Invitation sent",
-      "toastDescription": "An invitation was sent to {email}.",
-      "sendError": "Could not send the invitation.",
-      "firstNamePlaceholder": "e.g. Awa",
-      "lastNamePlaceholder": "e.g. Diop"
-    },
+    "inviteModal": {},
     "reviewModal": {
       "approveTitle": "Approve the request",
       "rejectTitle": "Reject the request",
@@ -19647,6 +19593,131 @@
           "passerEn": "Move to {plan}",
           "verbe": "Change plan"
         }
+      }
+    },
+    "operateurs": {
+      "metaTitle": "Operators · Takussan Console",
+      "titre": "Operators",
+      "sousTitre": "The people who hold the keys to the console, at what level, and with what protection.",
+      "boutonInviter": "Invite an operator",
+      "invitations": {
+        "titre": "{count, plural, one {Pending invitation (#)} other {Pending invitations (#)}}",
+        "vide": "No pending invitation.",
+        "inviteeLe": "invited on {date}",
+        "inviteeParLe": "invited by {nom} on {date}",
+        "expireLe": "expires on {date}",
+        "expireeLe": "expired on {date}",
+        "expiree": "Expired",
+        "relancer": "Resend",
+        "relance": "Resending…",
+        "annuler": "Cancel invitation",
+        "actions": "Actions on the invitation for {email}",
+        "relanceOk": "Invitation resent to {email}.",
+        "relanceEchec": "Resending failed.",
+        "annuleeOk": "Invitation cancelled for {email}.",
+        "annulationEchec": "Cancellation failed.",
+        "confirmer": {
+          "titre": "Cancel this invitation?",
+          "texte": "The link sent to {email} will stop working immediately. You can always invite this person again later.",
+          "garder": "Keep",
+          "annuler": "Cancel invitation",
+          "enCours": "Cancelling…"
+        }
+      },
+      "table": {
+        "caption": "Console operators",
+        "colonnes": {
+          "operateur": "Operator",
+          "niveau": "Level",
+          "deuxF": "Two-factor authentication",
+          "coopte": "Co-opted by",
+          "connexion": "Last sign-in",
+          "gestes": "Actions"
+        },
+        "vous": "(you)",
+        "deuxFActive": "Active",
+        "deuxFAConfigurer": "To set up",
+        "coopte": "{nom} · {date}",
+        "jamais": "Never",
+        "aucun": "No active operator."
+      },
+      "telephone": {
+        "compte": "{count, plural, one {# operator} other {# operators}}",
+        "deuxFActive": "two-factor authentication active",
+        "deuxFAConfigurer": "two-factor authentication to set up"
+      },
+      "pied": {
+        "compte": "{count, plural, one {# operator} other {# operators}} · {supers, plural, =0 {no super admin} one {# super admin} other {# super admins}}.",
+        "sansDeuxF": "{count, plural, one {{noms} has not set up two-factor authentication: the console will ask at the next sign-in.} other {{noms} have not set up two-factor authentication: the console will ask at their next sign-in.}}"
+      },
+      "niveaux": {
+        "titre": "What each level can do"
+      },
+      "menu": {
+        "aria": "Actions on {nom}",
+        "titreSoi": "Your own account",
+        "changer": "Change level…",
+        "changerAide": "Up or down, without removal or a new invitation.",
+        "retirer": "Remove…",
+        "retirerAide": "Their console access is revoked; their account stays intact.",
+        "maDeuxF": "My two-factor authentication",
+        "maDeuxFAide": "Change device, regenerate backup codes.",
+        "soiNi": "No removal and no level change",
+        "soiNiAide": "You do not remove yourself: another super administrator does it, and the console always keeps at least one super admin."
+      },
+      "retirer": {
+        "titre": "Remove {nom} from operators",
+        "texte": "Their console access is revoked, their sessions are closed (consultations included) and the other super admins are alerted. Their user account stays intact.",
+        "motif": "Reason (logged, sent to peers)",
+        "verbe": "Remove",
+        "succes": "{nom} is no longer an operator."
+      },
+      "niveau": {
+        "titre": "Change the level of {nom}",
+        "aujourdhui": "Today: {niveau} · co-opted by {coopteur} on {date}",
+        "aujourdhuiSansCoopteur": "Today: {niveau}",
+        "nouveau": "New level",
+        "actuel": "{niveau} (current)",
+        "libelle": "Level",
+        "quand": "from their next page; their sessions and two-factor authentication remain valid.",
+        "aucunRetrait": "No removal, no new invitation: they keep their access during the change. The change, its reason and its author go to the log.",
+        "choisir": "Choose the new level: its effect reads here.",
+        "consultation": "If they have a consultation in progress, it will be closed.",
+        "effet": {
+          "super_admin": "Super admin: they will decide money, moderation, KYC and platform settings, and co-opt other operators.",
+          "support": "Support: they will help people (search, unblock, reset, read moderation, run the Radar), without deciding money or moderation.",
+          "viewer": "Read-only: they will read the console, reports, health and agencies, without changing anything."
+        },
+        "motif": "Reason (kept in the log)",
+        "motifAide": "At least five characters.",
+        "motifPlaceholder": "E.g. December on-call, they run the console alone from the 20th to the 31st.",
+        "verbe": "Switch to {niveau}",
+        "verbeSansChoix": "Change level",
+        "succes": "{nom} is now {niveau}.",
+        "erreurs": {
+          "last_super_admin": "The console must keep at least one super administrator.",
+          "operator_level_unchanged": "This operator already has this level.",
+          "operator_self_level": "You cannot change your own level.",
+          "operator_not_found": "This operator is no longer active."
+        }
+      },
+      "invitation": {
+        "titre": "Invite an operator",
+        "texte": "The person receives a link valid for 7 days, then sets up two-factor authentication.",
+        "email": "Email",
+        "emailPlaceholder": "oumar.diallo@takussan.sn",
+        "prenom": "First name",
+        "prenomPlaceholder": "E.g. Awa",
+        "nom": "Last name",
+        "nomPlaceholder": "E.g. Diop",
+        "niveau": "Level",
+        "parDefaut": "default",
+        "annuler": "Cancel",
+        "envoyer": "Send invitation",
+        "envoi": "Sending…",
+        "toastTitre": "Invitation sent",
+        "toastTexte": "An invitation was sent to {email}.",
+        "echec": "Unable to send the invitation."
       }
     }
   },

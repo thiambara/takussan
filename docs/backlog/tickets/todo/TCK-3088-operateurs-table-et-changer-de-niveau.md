@@ -57,29 +57,29 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/super-adm
 
 ## Delta à produire
 
-- [ ] Page refaite : invitations en file, table, menu « ⋯ », encart des niveaux, vocabulaire « opérateur » ; dialogue d'invitation renommé ; dialogue « Changer le niveau » sur `RecapitulatifDuGeste`.
-- [ ] `generateMetadata` ou titre de page.
-- [ ] Références gelées de `console-f09-operateurs` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] Page refaite : invitations en file, table, menu « ⋯ », encart des niveaux, vocabulaire « opérateur » ; dialogue d'invitation renommé ; dialogue « Changer le niveau » sur `RecapitulatifDuGeste`.
+- [x] `generateMetadata` ou titre de page.
+- [x] Références gelées de `console-f09-operateurs` a=a et entrée dans `references/retenues.json`.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Sur la ligne `is_self: true` : ni « Retirer… » ni « Changer le niveau… » (DOM du menu) ; sur une autre ligne, les deux. Ablation : ignorer `is_self` → rouge.
-- [ ] AC2 — « Changer le niveau » de Pape Ndiaye (Support) : le récapitulatif nomme le niveau actuel et le coopteur **avant** tout appel ; « Passer en Super-admin » envoie **un** `POST …/level` avec `{level: "super_admin", reason}` et **aucun** appel à `…/revoke` ni `…/invite` (compte du double) ; sur 403 step-up, preuve puis rejeu unique.
-- [ ] AC3 — Le refus `platform.last_super_admin` se lit traduit dans le dialogue, qui reste ouvert ; aucun `message` brut d'API.
-- [ ] AC4 — La colonne « Coopté par » lit « Mariama Diallo · 14 sept. » ; un opérateur à double authentification non configurée lit « à configurer » et le pied le nomme.
-- [ ] AC5 — Le titre, le bouton et le dialogue d'invitation disent « opérateur » ; « super-admin » n'apparaît que comme **nom d'un niveau**.
-- [ ] AC6 — À 390, aucune action d'écriture n'est rendue ; `support` **et** `viewer` par URL : « Réservé », sans « Inviter un opérateur », zéro appel à `admin/super-admins`. Ablation : retirer la garde de page → rouge.
-- [ ] AC7 — Non-régression (inventaire de l'audit) : « Lecture » choisi par défaut à l'invitation ; invitation, relance d'invitation et retrait passent par la preuve de double facteur ; retrait avec motif et « RETIRER » ; « Annuler l'invitation » confirmée ; invitation expirée visible et relançable.
+- [x] AC1 — Sur la ligne `is_self: true` : ni « Retirer… » ni « Changer le niveau… » (DOM du menu) ; sur une autre ligne, les deux. Ablation : ignorer `is_self` → rouge.
+- [x] AC2 — « Changer le niveau » de Pape Ndiaye (Support) : le récapitulatif nomme le niveau actuel et le coopteur **avant** tout appel ; « Passer en Super-admin » envoie **un** `POST …/level` avec `{level: "super_admin", reason}` et **aucun** appel à `…/revoke` ni `…/invite` (compte du double) ; sur 403 step-up, preuve puis rejeu unique.
+- [x] AC3 — Le refus `platform.last_super_admin` se lit traduit dans le dialogue, qui reste ouvert ; aucun `message` brut d'API.
+- [x] AC4 — La colonne « Coopté par » lit « Mariama Diallo · 14 sept. » ; un opérateur à double authentification non configurée lit « à configurer » et le pied le nomme.
+- [x] AC5 — Le titre, le bouton et le dialogue d'invitation disent « opérateur » ; « super-admin » n'apparaît que comme **nom d'un niveau**.
+- [x] AC6 — À 390, aucune action d'écriture n'est rendue ; `support` **et** `viewer` par URL : « Réservé », sans « Inviter un opérateur », zéro appel à `admin/super-admins`. Ablation : retirer la garde de page → rouge.
+- [x] AC7 — Non-régression (inventaire de l'audit) : « Lecture » choisi par défaut à l'invitation ; invitation, relance d'invitation et retrait passent par la preuve de double facteur ; retrait avec motif et « RETIRER » ; « Annuler l'invitation » confirmée ; invitation expirée visible et relançable.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3088.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, état « Réservé » de TCK-3037), alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3088.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, état « Réservé » de TCK-3037), alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, la table garde ses six colonnes ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, la table garde ses six colonnes ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -89,3 +89,12 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/super-adm
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- Page serveur (`generateMetadata` « Opérateurs · Console Takussan », `garderPageDeConsole`) → `components/admin/super/operateurs/` : `PageDesOperateurs` (invitations en file, table de six colonnes, menu « ⋯ », pied, encart des niveaux, téléphone en lecture seule), `InviterUnOperateur` (ex-`InviteSuperAdminModal`, « Lecture » par défaut), `ChangerLeNiveau` (`RecapitulatifDuGeste`, un seul `POST …/level`, refus codés traduits dans le dialogue). Brique : props `sousTitre` et `apres` (TCK-3088).
+- Gestes : inviter, relancer, annuler, changer le niveau = sentinelle `super_admin` (routes sans geste) ; retirer = `platform.operators.manage`. **Écart au ticket** : la page reste gardée par la sentinelle de l'inventaire, pas par `platform.operators.manage` (le code fait foi). Les deux fichiers quittent le cliquet de `gestes-des-ecritures` (plafond 24 → 22).
+- Tests : `operateurs/__tests__/operateurs.test.tsx` (20, harnais `rendre`/`doublerLApi`) absorbe les quatre fichiers d'avant (supprimés). Ablations rouges puis restaurées (md5) : `is_self` ignoré (AC1), garde de page retirée (AC6 support et viewer), écriture au téléphone (AC6), refus non traduit (AC3).
+- « valable 7 jours » adossé à `InvitationService::DEFAULT_TTL_DAYS` (`promesses-de-delai`).
+- Fidélité : 21 références gelées (`console-f09-operateurs`, a), fiche `fidelite/TCK-3088.json` (écarts acceptés : niveau et auteur de l'invitation non servis, chevron de niveau, « Relancer » la 2FA hors périmètre, connexion en date, « Fondatrice », prénom/nom, largeur 560). Relevés : écran 0 à 1440 46 conformes · 55 écarts · 26 absents · 6,6 % (base de dev sans invitation ni coopteur : décalage vertical de 74 px), Réservé support 1440 37/9/0 · 1,35 %, Lecture 1280 29/9/7 · 1,5 %, téléphone Lecture 0,58 %. Balayage 360 → 1440 : débord 0 partout (AC-F6). AC-F2/F4/F5 : à juger par la session sur une base qui porte une invitation.
+

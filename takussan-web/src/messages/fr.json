@@ -15204,46 +15204,7 @@
         }
       },
       "superAdmins": {
-        "title": "Super-admins",
-        "subtitle": "Cooptation entre pairs : invitez un nouveau super-admin avec activation 2FA obligatoire.",
-        "invite": "Inviter un super-admin",
-        "loading": "Chargement…",
-        "loadError": "Impossible de charger la liste :",
-        "unknownError": "Erreur inconnue",
-        "activeSection": "Actifs ({count})",
-        "noActive": "Aucun super-admin actif.",
-        "pendingSection": "Invitations en attente ({count})",
-        "noPending": "Aucune invitation en attente.",
-        "invitedOn": "Invité le {date}",
-        "invitedBadge": "Invité",
-        "badgePending2fa": "En attente 2FA",
-        "badgeActive": "Actif",
-        "badgeActiveNo2fa": "Actif (2FA off)",
-        "expiresOn": "Expire le {date}",
-        "expiredOn": "Expirée le {date}",
-        "expiredBadge": "Expirée",
-        "lastLoginOn": "Dernière connexion le {date}",
-        "neverLoggedIn": "Jamais connecté",
-        "resend": "Relancer",
-        "resending": "Relance…",
-        "cancel": "Annuler l'invitation",
-        "cancelling": "Annulation…",
-        "resendSuccess": "Invitation relancée pour {email}.",
-        "resendError": "La relance a échoué :",
-        "cancelSuccess": "Invitation annulée pour {email}.",
-        "cancelError": "L'annulation a échoué :",
-        "confirmCancelTitle": "Annuler cette invitation ?",
-        "confirmCancelBody": "Le lien envoyé à {email} cessera immédiatement de fonctionner. Vous pourrez toujours réinviter cette personne plus tard.",
-        "confirmCancelKeep": "Conserver",
-        "confirmCancelConfirm": "Annuler l'invitation",
-        "invitationActions": "Actions sur l'invitation de {email}",
-        "revokeOperator": {
-          "label": "Retirer",
-          "title": "Retirer {email} des opérateurs",
-          "description": "Son accès à la console est révoqué, ses sessions sont fermées (impersonation comprise) et les autres super-admins sont alertés. Son compte utilisateur reste intact.",
-          "reasonLabel": "Motif (journalisé, transmis aux pairs)",
-          "success": "{email} n’est plus opérateur."
-        }
+        "revokeOperator": {}
       },
       "upgradeRequests": {
         "title": "Passages en agence",
@@ -17458,22 +17419,7 @@
         "testRefused": "Test refusé : {raison}"
       }
     },
-    "inviteModal": {
-      "title": "Coopter un super-admin",
-      "description": "Le destinataire recevra un email d’activation. La configuration 2FA sera obligatoire avant l’attribution du rôle.",
-      "email": "Email",
-      "emailPlaceholder": "moussa@takussan.app",
-      "firstName": "Prénom",
-      "lastName": "Nom",
-      "cancel": "Annuler",
-      "sending": "Envoi…",
-      "submit": "Envoyer l’invitation",
-      "toastTitle": "Invitation envoyée",
-      "toastDescription": "Une invitation a été adressée à {email}.",
-      "sendError": "Impossible d’envoyer l’invitation.",
-      "firstNamePlaceholder": "Ex. : Awa",
-      "lastNamePlaceholder": "Ex. : Diop"
-    },
+    "inviteModal": {},
     "reviewModal": {
       "approveTitle": "Approuver la demande",
       "rejectTitle": "Rejeter la demande",
@@ -19647,6 +19593,131 @@
           "passerEn": "Passer en {plan}",
           "verbe": "Changer de plan"
         }
+      }
+    },
+    "operateurs": {
+      "metaTitle": "Opérateurs · Console Takussan",
+      "titre": "Opérateurs",
+      "sousTitre": "Les personnes qui ont les clés de la console, à quel niveau, et avec quelle protection.",
+      "boutonInviter": "Inviter un opérateur",
+      "invitations": {
+        "titre": "{count, plural, one {Invitation en attente (#)} other {Invitations en attente (#)}}",
+        "vide": "Aucune invitation en attente.",
+        "inviteeLe": "invitée le {date}",
+        "inviteeParLe": "invitée par {nom} le {date}",
+        "expireLe": "expire le {date}",
+        "expireeLe": "expirée le {date}",
+        "expiree": "Expirée",
+        "relancer": "Relancer",
+        "relance": "Relance…",
+        "annuler": "Annuler l’invitation",
+        "actions": "Actions sur l’invitation de {email}",
+        "relanceOk": "Invitation relancée pour {email}.",
+        "relanceEchec": "La relance a échoué.",
+        "annuleeOk": "Invitation annulée pour {email}.",
+        "annulationEchec": "L’annulation a échoué.",
+        "confirmer": {
+          "titre": "Annuler cette invitation ?",
+          "texte": "Le lien envoyé à {email} cessera immédiatement de fonctionner. Vous pourrez toujours réinviter cette personne plus tard.",
+          "garder": "Conserver",
+          "annuler": "Annuler l’invitation",
+          "enCours": "Annulation…"
+        }
+      },
+      "table": {
+        "caption": "Les opérateurs de la console",
+        "colonnes": {
+          "operateur": "Opérateur",
+          "niveau": "Niveau",
+          "deuxF": "Double authentification",
+          "coopte": "Coopté par",
+          "connexion": "Connexion",
+          "gestes": "Gestes"
+        },
+        "vous": "(vous)",
+        "deuxFActive": "Active",
+        "deuxFAConfigurer": "À configurer",
+        "coopte": "{nom} · {date}",
+        "jamais": "Jamais",
+        "aucun": "Aucun opérateur actif."
+      },
+      "telephone": {
+        "compte": "{count, plural, one {# opérateur} other {# opérateurs}}",
+        "deuxFActive": "double authentification active",
+        "deuxFAConfigurer": "double authentification à configurer"
+      },
+      "pied": {
+        "compte": "{count, plural, one {# opérateur} other {# opérateurs}} · {supers, plural, =0 {aucun super-admin} one {# super-admin} other {# super-admins}}.",
+        "sansDeuxF": "{count, plural, one {{noms} n’a pas configuré sa double authentification : la console la lui demandera à sa prochaine connexion.} other {{noms} n’ont pas configuré leur double authentification : la console la leur demandera à leur prochaine connexion.}}"
+      },
+      "niveaux": {
+        "titre": "Ce que chaque niveau peut faire"
+      },
+      "menu": {
+        "aria": "Gestes sur {nom}",
+        "titreSoi": "Votre propre compte",
+        "changer": "Changer le niveau…",
+        "changerAide": "Monter ou descendre, sans retrait ni nouvelle invitation.",
+        "retirer": "Retirer…",
+        "retirerAide": "Son accès à la console est révoqué ; son compte reste intact.",
+        "maDeuxF": "Ma double authentification",
+        "maDeuxFAide": "Changer d’appareil, régénérer les codes de secours.",
+        "soiNi": "Ni retrait ni changement de niveau",
+        "soiNiAide": "On ne se retire pas soi-même : un autre super-administrateur le fait, et la console garde toujours au moins un super-admin."
+      },
+      "retirer": {
+        "titre": "Retirer {nom} des opérateurs",
+        "texte": "Son accès à la console est révoqué, ses sessions sont fermées (consultations comprises) et les autres super-admins sont alertés. Son compte utilisateur reste intact.",
+        "motif": "Motif (journalisé, transmis aux pairs)",
+        "verbe": "Retirer",
+        "succes": "{nom} n’est plus opérateur."
+      },
+      "niveau": {
+        "titre": "Changer le niveau de {nom}",
+        "aujourdhui": "Aujourd’hui : {niveau} · coopté par {coopteur} le {date}",
+        "aujourdhuiSansCoopteur": "Aujourd’hui : {niveau}",
+        "nouveau": "Nouveau niveau",
+        "actuel": "{niveau} (actuel)",
+        "libelle": "Niveau",
+        "quand": "dès sa prochaine page ; ses sessions et sa double authentification restent valables.",
+        "aucunRetrait": "Aucun retrait, aucune nouvelle invitation : il garde son accès pendant le changement. Le changement, son motif et son auteur vont au journal.",
+        "choisir": "Choisissez le nouveau niveau : son effet se lit ici.",
+        "consultation": "S’il a une consultation en cours, elle sera fermée.",
+        "effet": {
+          "super_admin": "Super-admin : il pourra décider l’argent, la modération, les KYC et les réglages de la plateforme, et coopter d’autres opérateurs.",
+          "support": "Support : il aidera les personnes (chercher, débloquer, réinitialiser, lire la modération, faire tourner le Radar), sans décider l’argent ni la modération.",
+          "viewer": "Lecture : il lira la console, les rapports, la santé et les agences, sans rien toucher."
+        },
+        "motif": "Motif (gardé au journal)",
+        "motifAide": "Cinq caractères au moins.",
+        "motifPlaceholder": "Ex. : astreinte de décembre, il tient seul la console du 20 au 31.",
+        "verbe": "Passer en {niveau}",
+        "verbeSansChoix": "Changer le niveau",
+        "succes": "{nom} est désormais {niveau}.",
+        "erreurs": {
+          "last_super_admin": "La console doit garder au moins un super-administrateur.",
+          "operator_level_unchanged": "Cet opérateur a déjà ce niveau.",
+          "operator_self_level": "Vous ne pouvez pas changer votre propre niveau.",
+          "operator_not_found": "Cet opérateur n’est plus actif."
+        }
+      },
+      "invitation": {
+        "titre": "Inviter un opérateur",
+        "texte": "La personne reçoit un lien valable 7 jours, puis configure sa double authentification.",
+        "email": "E-mail",
+        "emailPlaceholder": "oumar.diallo@takussan.sn",
+        "prenom": "Prénom",
+        "prenomPlaceholder": "Ex. : Awa",
+        "nom": "Nom",
+        "nomPlaceholder": "Ex. : Diop",
+        "niveau": "Niveau",
+        "parDefaut": "par défaut",
+        "annuler": "Annuler",
+        "envoyer": "Envoyer l’invitation",
+        "envoi": "Envoi…",
+        "toastTitre": "Invitation envoyée",
+        "toastTexte": "Une invitation a été adressée à {email}.",
+        "echec": "Impossible d’envoyer l’invitation."
       }
     }
   },

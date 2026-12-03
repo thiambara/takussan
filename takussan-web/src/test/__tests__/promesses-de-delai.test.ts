@@ -160,6 +160,9 @@ const REGISTRE: Readonly<Record<string, string>> = {
   // TCK-3087 — le jeton « Verrouillés » : le verrou de connexion court LOCK_MINUTES, puis se lève seul.
   'superAdmin.personnes.liste.compte.verrouillees':
     'takussan-api/app/Services/Auth/LoginLock.php:38 — LOCK_MINUTES = 15, appliqué par LoginLock::lockedUntil',
+  // TCK-3088 — « Inviter un opérateur » : le lien de cooptation vaut 7 jours, à l'envoi comme à la relance.
+  'superAdmin.operateurs.invitation.texte':
+    'takussan-api/app/Services/Invitation/InvitationService.php:140 — DEFAULT_TTL_DAYS = 7, posé par send() (:259) et resend() (:650), que SuperAdminCooptationService appelle',
   'privacy.dataExports.throttled':
     'takussan-api/app/Http/Controllers/Api/Me/DataExportController.php:32 — une demande par subDay() ; la date affichée est `available_at` rendu par l\'API',
   'superAdmin.moderation.staleWarning':
@@ -258,6 +261,7 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'maintenance.intervention.resolution.body': 7,
   'superAdmin.integrations.webhooks.retention': [90, 30],
   'superAdmin.personnes.consulter.effet': 15, // TCK-3087
+  'superAdmin.operateurs.invitation.texte': 7, // TCK-3088
   'superAdmin.personnes.liste.compte.verrouillees': 15, // TCK-3087
   'bookings.tunnel.identity.codeSentTo': 5,
   'auth.porte.code.valable': 5,

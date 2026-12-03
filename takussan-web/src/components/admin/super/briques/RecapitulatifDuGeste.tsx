@@ -94,6 +94,11 @@ export interface RecapitulatifDuGesteProps<R = unknown> {
   readonly choix?: ReactNode;
   /** Le verbe reste inactif tant que le récapitulatif n'est pas lisible (aucun plan choisi, aperçu en cours). */
   readonly confirmerInactif?: boolean;
+  // TCK-3088 — « Changer le niveau » : l'état d'aujourd'hui sous le titre, et le motif SOUS le récapitulatif.
+  /** Une ligne sous le titre (« Aujourd'hui : Support · coopté par … »). */
+  readonly sousTitre?: ReactNode;
+  /** Rendu SOUS le récapitulatif et le second facteur (le champ du motif), au-dessus de l'erreur. */
+  readonly apres?: ReactNode;
 }
 
 /** Les verbes que la brique refuse : un récapitulatif n'est pas un « OK ». */
@@ -123,6 +128,8 @@ export function RecapitulatifDuGeste<R = unknown>({
   largeur = 560,
   choix, // TCK-3084
   confirmerInactif = false, // TCK-3084
+  sousTitre, // TCK-3088
+  apres, // TCK-3088
 }: RecapitulatifDuGesteProps<R>) {
   if (process.env.NODE_ENV !== 'production' && estVerbeGenerique(libelleConfirmer)) {
     throw new Error(`RecapitulatifDuGeste : « ${libelleConfirmer} » n'est pas le verbe d'un geste (TCK-3070).`);
@@ -186,9 +193,17 @@ export function RecapitulatifDuGeste<R = unknown>({
         >
           <div className="mx-auto mt-2 h-1 w-8 flex-none rounded-full bg-border md:hidden" aria-hidden="true" />
           <div className="flex flex-none items-start gap-2 pl-4 pr-1 pt-1 md:border-b md:border-border md:py-3.5 md:pl-5 md:pr-2">
-            <DialogPrimitive.Title className="min-w-0 flex-1 py-2.5 text-titre-court font-semibold leading-snug md:py-0">
-              {titre}
-            </DialogPrimitive.Title>
+            {/* TCK-3088 — la ligne sous le titre, hors du nom accessible du dialogue */}
+            {sousTitre ? (
+              <div className="min-w-0 flex-1 py-2.5 md:py-0">
+                <DialogPrimitive.Title className="text-titre-court font-semibold leading-snug">{titre}</DialogPrimitive.Title>
+                <p className="mt-0.5 text-ui text-muted-foreground" data-testid="recapitulatif-sous-titre">{sousTitre}</p>
+              </div>
+            ) : (
+              <DialogPrimitive.Title className="min-w-0 flex-1 py-2.5 text-titre-court font-semibold leading-snug md:py-0">
+                {titre}
+              </DialogPrimitive.Title>
+            )}
             <DialogPrimitive.Close
               disabled={envoi}
               render={<Button variant="ghost" size="icon" className="size-11 flex-none md:size-9" />}
@@ -238,6 +253,8 @@ export function RecapitulatifDuGeste<R = unknown>({
                 />
               </div>
             ) : null}
+
+            {apres ?? null /* TCK-3088 */}
 
             {erreur ? (
               <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">

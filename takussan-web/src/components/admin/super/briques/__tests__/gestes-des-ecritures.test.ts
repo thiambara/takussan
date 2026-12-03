@@ -17,8 +17,6 @@ import { GESTE_SUPER_ADMIN, gesteDeLaRoute } from '@/lib/navigation/inventaire-c
 
 /** Exception → la page qui la monte. Jugé : cette page n'est ouverte qu'au `super_admin`. */
 const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
-  'src/app/(super-admin)/super-admin/super-admins/page.tsx': '/super-admin/super-admins',
-  'src/components/super-admin/InviteSuperAdminModal.tsx': '/super-admin/super-admins',
   'src/components/admin/super/ai/AiChainDialog.tsx': '/super-admin/ai',
   'src/components/admin/super/ai/AiModelsPanel.tsx': '/super-admin/ai',
   'src/components/admin/super/ai/AiProvidersPanel.tsx': '/super-admin/ai',
@@ -44,7 +42,8 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
 };
 
 /** Le cliquet : ce nombre ne monte pas. Il descend quand une exception passe par la brique. */
-const PLAFOND = 24; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
+const PLAFOND = 22; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
+// TCK-3088 — `super-admins/page.tsx` et `InviteSuperAdminModal.tsx` retirés : la page des opérateurs (`operateurs/`) juge ses gestes (`useAutorisation`, `usePeutAgir`).
 // TCK-3077 — `CrossTenantAuditTable.tsx` remplacé par `journal/JournalDAudit.tsx`, qui juge l'export par `<Geste>`.
 // TCK-3042 — `payments.tsx` retiré : le rejeu d'une notification (`paiements/NotificationsDesFournisseurs.tsx`) passe par `<Geste>`.
 // TCK-3072 — `failed-jobs.tsx` retiré : ses gestes passent par `RecapitulatifDuGeste` et le geste du `super_admin` (`usePeutAgir`).

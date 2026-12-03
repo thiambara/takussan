@@ -1081,6 +1081,10 @@ export interface SuperAdminEntry {
   force_2fa_at_first_login: boolean;
   last_login_at: string | null;
   created_at: string | null;
+  // TCK-3088 — servis par TCK-3081 : depuis quand, coopté par qui, et la ligne de l'appelant.
+  granted_at?: string | null;
+  granted_by?: { id: number; name: string | null } | null;
+  is_self?: boolean;
 }
 
 export interface SuperAdminPendingInvitation {
@@ -1143,6 +1147,12 @@ export async function resendSuperAdminInvitation(
  */
 export async function revokePlatformOperator(userId: number, reason: string): Promise<unknown> {
   return appelBff<unknown>(cheminApi`/api/super-admin/super-admins/${userId}/revoke`, { method: 'POST', body: { reason } });
+}
+
+// TCK-3088 — « Changer le niveau » (TCK-3081, ADR-0047 amendé) : UN appel, sans retrait ni nouvelle invitation.
+/** Change le niveau d'un opérateur actif, en place. Motif requis (5 à 500 caractères), step-up. */
+export async function changePlatformOperatorLevel(userId: number, level: PlatformLevel, reason: string): Promise<unknown> {
+  return appelBff<unknown>(cheminApi`/api/super-admin/super-admins/${userId}/level`, { method: 'POST', body: { level, reason } });
 }
 
 /** TCK-367 — annulation d'une invitation de cooptation. */
