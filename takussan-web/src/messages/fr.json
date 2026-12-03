@@ -18362,6 +18362,17 @@
         "periode": "Reversements · {mois}",
         "vide": "Aucune action de l’équipe pour l’instant."
       }
+    },
+    "recapitulatifDuGeste": {
+      "surtitre": "Ce qui va se passer",
+      "secondFacteur": "Un second facteur peut vous être demandé.",
+      "renoncer": "Annuler",
+      "fermer": "Fermer",
+      "enCours": "En cours…",
+      "phraseARetaper": "Pour confirmer, tapez",
+      "echec": "Le geste n’a pas abouti. Réessayez dans un instant.",
+      "avant": "avant",
+      "apres": "après"
     }
   },
   "adminSettings": {

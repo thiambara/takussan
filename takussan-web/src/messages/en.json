@@ -18362,6 +18362,17 @@
         "periode": "Payouts · {mois}",
         "vide": "No team action yet."
       }
+    },
+    "recapitulatifDuGeste": {
+      "surtitre": "What will happen",
+      "secondFacteur": "You may be asked for a second factor.",
+      "renoncer": "Cancel",
+      "fermer": "Close",
+      "enCours": "In progress…",
+      "phraseARetaper": "To confirm, type",
+      "echec": "The action did not go through. Try again in a moment.",
+      "avant": "before",
+      "apres": "after"
     }
   },
   "adminSettings": {

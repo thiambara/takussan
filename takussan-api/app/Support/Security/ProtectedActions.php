@@ -6,13 +6,16 @@ use App\Http\Controllers\Api\Admin\AdminAgencySpotlightController;
 use App\Http\Controllers\Api\Admin\AdminBoostController;
 use App\Http\Controllers\Api\Admin\AdminBoostProductController;
 use App\Http\Controllers\Api\Admin\AdminCreditWalletController;
+use App\Http\Controllers\Api\Admin\AgencySubscriptionController; // TCK-3070
 use App\Http\Controllers\Api\Admin\AiEvaluationController;
 use App\Http\Controllers\Api\Admin\AiModelController;
 use App\Http\Controllers\Api\Admin\AiProviderController;
 use App\Http\Controllers\Api\Admin\AiRoleController;
 use App\Http\Controllers\Api\Admin\AiUsageController;
+use App\Http\Controllers\Api\Admin\FailedJobController; // TCK-3070
 use App\Http\Controllers\Api\Admin\FeatureFlagController;
 use App\Http\Controllers\Api\Admin\IntegrationController as AdminIntegrationController;
+use App\Http\Controllers\Api\Admin\MaintenanceController; // TCK-3070
 use App\Http\Controllers\Api\Admin\PlanController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
 use App\Http\Controllers\Api\Admin\PlatformSettingController;
@@ -346,6 +349,21 @@ final class ProtectedActions
         PlanController::class.'@store',
         PlanController::class.'@update',
         PlanController::class.'@destroy',
+        // TCK-3070 — le geste qui touche toute la plateforme (audit 13, décision 6a) : la console le récapitule, l'API
+        // exige le TOTP récent. Avant, ces routes partaient sur la seule 2FA de session.
+        // Fermer ou rouvrir la plateforme à tous.
+        MaintenanceController::class.'@store',
+        MaintenanceController::class.'@destroy',
+        // Rejouer une tâche peut appliquer deux fois un geste d'argent ; tout rejouer, jusqu'à 500 d'un coup.
+        FailedJobController::class.'@retry',
+        FailedJobController::class.'@retryAll',
+        // Effacer la trace d'un échec.
+        FailedJobController::class.'@destroy',
+        // Relevé de TCK-3045 — changer le plan, la commission ou les quotas d'une agence, ou clore son abonnement.
+        AgencySubscriptionController::class.'@store',
+        AgencySubscriptionController::class.'@cancel',
+        AgencySubscriptionController::class.'@updateOverrides',
+        // TCK-3070 — fin.
 
         // Codes de secours : une session volée ne les lit plus sans le TOTP.
         TwoFactorController::class.'@recoveryCodes',

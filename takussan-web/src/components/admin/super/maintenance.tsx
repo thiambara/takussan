@@ -16,6 +16,8 @@ import type { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { avecGardeDoubleFacteur, codeDoubleFacteur } from '@/lib/double-facteur';
 
 /** TCK-292 — la donnée porte la CLÉ, le rendu la résout (`superAdmin.maintenance.modes.*`). */
 const MODES: MaintenanceMode[] = ['banner', 'read_only', 'down'];
@@ -28,6 +30,9 @@ export function MaintenanceScheduler({ status }: { status: MaintenanceStatus }) 
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const queryClient = useQueryClient();
+  // TCK-3070 — programmer et annuler passent sous step-up (`ProtectedActions::STEP_UP`) : un refus ouvre la boîte de
+  // code, puis le geste est rejoué. TCK-3074 y ajoute le récapitulatif de l'effet.
+  const garde = useGardeDoubleFacteur();
   const [startsAt, setStartsAt] = useState('');
   const [endsAt, setEndsAt] = useState('');
   // P230.04 — `starts_at` `after_or_equal:now` (TCK-218) : le début part de l'instant présent, la
@@ -45,23 +50,24 @@ export function MaintenanceScheduler({ status }: { status: MaintenanceStatus }) 
   const [error, setError] = useState<string | null>(null);
 
   const schedule = useMutation({
-    mutationFn: () => scheduleMaintenance({
+    mutationFn: () => avecGardeDoubleFacteur(() => scheduleMaintenance({
       starts_at: new Date(startsAt).toISOString(),
       ends_at: new Date(endsAt).toISOString(),
       mode,
       severity,
       messages: { fr, en, wo },
       banner_lead_minutes: 30,
-    }),
+    }), garde),
     onSuccess: () => {
       setError(null);
       queryClient.invalidateQueries({ queryKey: ['super-admin', 'maintenance'] });
       queryClient.invalidateQueries({ queryKey: ['maintenance-status'] });
     },
-    onError: (err: ApiError) => setError(messageErreur(err)),
+    // TCK-3070 — une preuve annulée n'est pas un échec à afficher : l'opérateur a renoncé.
+    onError: (err: ApiError) => setError(codeDoubleFacteur(err) === null ? messageErreur(err) : null),
   });
   const cancel = useMutation({
-    mutationFn: cancelMaintenance,
+    mutationFn: () => avecGardeDoubleFacteur(() => cancelMaintenance(), garde),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['super-admin', 'maintenance'] });
       queryClient.invalidateQueries({ queryKey: ['maintenance-status'] });
@@ -96,7 +102,7 @@ export function MaintenanceScheduler({ status }: { status: MaintenanceStatus }) 
           </Button>
         ) : null}
         {/* P228.04 (TCK-2216) — une annulation refusée se dit sous son bouton ; `error` reste à la programmation. */}
-        {cancel.isError ? (
+        {cancel.isError && codeDoubleFacteur(cancel.error) === null ? (
           <p role="alert" className="mt-3 text-sm text-destructive">{messageErreur(cancel.error)}</p>
         ) : null}
       </section>

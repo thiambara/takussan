@@ -19,3 +19,5 @@ export { SousNavigation } from './SousNavigation';
 export { PageReservee } from './PageReservee';
 export { LectureIndisponible } from './LectureIndisponible';
 export { PastilleDeNiveau } from './PastilleDeNiveau';
+// TCK-3070 — le récapitulatif du geste qui touche toute la plateforme (décision 6a), puis second facteur.
+export { AvantApres, RecapitulatifDuGeste, SecondFacteur, type ChangementDuGeste, type RecapitulatifDuGesteProps } from './RecapitulatifDuGeste';

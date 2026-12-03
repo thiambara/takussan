@@ -25,6 +25,8 @@ import { ConfirmActionDialog } from '@/components/admin/super/ConfirmActionDialo
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import type { AgencySubscription } from '@/types/super-admin';
+import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { avecGardeDoubleFacteur, codeDoubleFacteur } from '@/lib/double-facteur';
 
 export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number }) {
   const t = useTranslations('billing.agencySubscription');
@@ -32,6 +34,9 @@ export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number })
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
   const queryClient = useQueryClient();
+  // TCK-3070 (relevé de TCK-3045) — assigner, clore et modifier les dérogations passent sous step-up : un refus ouvre
+  // la boîte de code, puis le geste est rejoué. Le récapitulatif de l'effet vient avec TCK-3084.
+  const garde = useGardeDoubleFacteur();
   const [planId, setPlanId] = useState('');
   const [fee, setFee] = useState('');
   const [maxListings, setMaxListings] = useState('');
@@ -50,29 +55,30 @@ export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number })
   const assignMutation = useMutation({
     mutationFn: () => {
       const quota = enValeur(maxListings);
-      return assignAdminAgencySubscription(agencyId, {
+      return avecGardeDoubleFacteur(() => assignAdminAgencySubscription(agencyId, {
         plan_id: Number(planId),
         overrides: {
           platform_fee_pct: enValeur(fee, false) ?? undefined,
           limits: quota === null ? undefined : { max_active_listings: quota },
         },
-      });
+      }), garde);
     },
     onSuccess: async () => {
       toast.add({ title: t('toast.assigned'), type: 'success' });
       await queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agencyId, 'subscription'] });
     },
-    onError: (error) => toast.add({ title: t('toast.assignFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
+    // TCK-3070 — une preuve annulée n'est pas un échec à annoncer.
+    onError: (error) => codeDoubleFacteur(error) === null && toast.add({ title: t('toast.assignFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
   });
 
   const cancelMutation = useMutation({
-    mutationFn: (reason: string) => cancelAdminAgencySubscription(agencyId, reason),
+    mutationFn: (reason: string) => avecGardeDoubleFacteur(() => cancelAdminAgencySubscription(agencyId, reason), garde),
     onSuccess: async () => {
       setClosing(false);
       toast.add({ title: t('toast.closed'), type: 'success' });
       await queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agencyId, 'subscription'] });
     },
-    onError: (error) => toast.add({ title: t('toast.closeFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
+    onError: (error) => codeDoubleFacteur(error) === null && toast.add({ title: t('toast.closeFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
   });
 
   if (subscriptionQuery.isLoading || (peutEcrire && plansQuery.isLoading)) return <Skeleton className="h-72 rounded-xl" />;
@@ -141,7 +147,7 @@ export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number })
         destructive
         pending={cancelMutation.isPending}
         reason={{ label: t('closeDialog.reason'), maxLength: 500 }}
-        error={cancelMutation.error}
+        error={codeDoubleFacteur(cancelMutation.error) === null ? cancelMutation.error : null}
         onConfirm={(reason) => cancelMutation.mutate(reason)}
       />
     </div>
@@ -183,6 +189,7 @@ function OverridesCard({ agencyId, subscription }: { readonly agencyId: number; 
   const messageErreur = useMessageErreurApi();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const garde = useGardeDoubleFacteur(); // TCK-3070
   const idTitre = useId();
   const idChamp = useId();
   const [fee, setFee] = useState(enChamp(subscription.platform_fee_pct_override));
@@ -193,19 +200,19 @@ function OverridesCard({ agencyId, subscription }: { readonly agencyId: number; 
   });
 
   const mutation = useMutation({
-    mutationFn: () => updateAdminAgencySubscriptionOverrides(agencyId, {
+    mutationFn: () => avecGardeDoubleFacteur(() => updateAdminAgencySubscriptionOverrides(agencyId, {
       platform_fee_pct: enValeur(fee, false),
       limits: {
         max_active_listings: enValeur(limits.max_active_listings),
         max_agents: enValeur(limits.max_agents),
         max_branches: enValeur(limits.max_branches),
       },
-    }),
+    }), garde),
     onSuccess: async () => {
       toast.add({ title: t('toast.overridesSaved'), type: 'success' });
       await queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agencyId, 'subscription'] });
     },
-    onError: (error) => toast.add({ title: t('toast.overridesFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
+    onError: (error) => codeDoubleFacteur(error) === null && toast.add({ title: t('toast.overridesFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
   });
 
   return (

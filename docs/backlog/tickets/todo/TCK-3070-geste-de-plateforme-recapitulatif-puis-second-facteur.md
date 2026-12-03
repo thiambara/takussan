@@ -76,21 +76,21 @@ Avant qu'un geste ne ferme la plateforme, ne coupe une IA, ne rejoue une tâche 
 
 ## Delta à produire
 
-- [ ] API : cinq actions ajoutées à `STEP_UP` avec leur motif ; test.
-- [ ] **Les écrans actuels suivent, dans ce même ticket** : relevé du 2026-12-03, ni `maintenance.tsx` ni `failed-jobs.tsx` n'appellent `avecGardeDoubleFacteur` — sans changement, le step-up ajouté casserait « Programmer », « Annuler la fenêtre », « Rejouer », « Rejouer tout » et « Supprimer » jusqu'à TCK-3072 et TCK-3074. Les cinq appels existants passent dans `avecGardeDoubleFacteur` (preuve puis rejeu), sans autre changement d'écran.
-- [ ] `RecapitulatifDuGeste` (dialogue au bureau, feuille au téléphone), `AvantApres`, mention du second facteur ; export par `briques/index.ts`.
-- [ ] **Garde à cliquet** `briques/__tests__/gestes-de-plateforme.test.ts` : chaque fichier de la table ci-dessus importe `RecapitulatifDuGeste`, **ou** figure sur une liste « en attente » qui nomme son ticket ; la liste ne peut que rétrécir (un ajout rougit). À la livraison de ce ticket, les six lignes y sont ; chaque ticket de la table retire la sienne.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`, TCK-3010).
+- [x] API : cinq actions ajoutées à `STEP_UP` avec leur motif ; test.
+- [x] **Les écrans actuels suivent, dans ce même ticket** : relevé du 2026-12-03, ni `maintenance.tsx` ni `failed-jobs.tsx` n'appellent `avecGardeDoubleFacteur` — sans changement, le step-up ajouté casserait « Programmer », « Annuler la fenêtre », « Rejouer », « Rejouer tout » et « Supprimer » jusqu'à TCK-3072 et TCK-3074. Les cinq appels existants passent dans `avecGardeDoubleFacteur` (preuve puis rejeu), sans autre changement d'écran.
+- [x] `RecapitulatifDuGeste` (dialogue au bureau, feuille au téléphone), `AvantApres`, mention du second facteur ; export par `briques/index.ts`.
+- [x] **Garde à cliquet** `briques/__tests__/gestes-de-plateforme.test.ts` : chaque fichier de la table ci-dessus importe `RecapitulatifDuGeste`, **ou** figure sur une liste « en attente » qui nomme son ticket ; la liste ne peut que rétrécir (un ajout rougit). À la livraison de ce ticket, les six lignes y sont ; chaque ticket de la table retire la sienne.
+- [x] Tests (harnais `rendre` / `doublerLApi()`, TCK-3010).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — **API** : sur un jeton 2FA sans step-up récent, `POST admin/maintenance`, `DELETE admin/maintenance`, `POST admin/jobs/failed/{id}/retry`, `POST admin/jobs/failed/retry-all` et `DELETE admin/jobs/failed/{id}` rendent 403 `two_factor_step_up_required` **sans rien écrire** (aucune `MaintenanceWindow`, la ligne de `failed_jobs` toujours là) ; après `POST auth/two-factor/step-up`, ils passent. **Ablation** : retirer une des cinq entrées de `STEP_UP` → son cas rougit (écrit dans la PR).
-- [ ] AC1b — **Les écrans actuels ne cassent pas** : sur `maintenance.tsx` et `failed-jobs.tsx` tels qu'ils sont, chacun des cinq gestes, rejeté une première fois en 403 `two_factor_step_up_required` par le double d'API, ouvre la boîte de code puis réussit au rejeu (cinq tests). Ablation : retirer l'enrobage d'un geste → son test rougit.
-- [ ] AC2 — La brique, ouverte sur un `effet` connu : la phrase est dans le dialogue **avant** tout appel ; un clic sur le verbe appelle la mutation une fois ; sur 403 step-up, la boîte de code s'ouvre, la preuve faite, la mutation est rejouée **une** fois (deux appels au total, compte du double d'API) ; preuve annulée → aucun troisième appel, le dialogue reste ouvert avec son récapitulatif.
-- [ ] AC3 — Une erreur 422 rend son message traduit **dans** le dialogue ; le dialogue ne se ferme pas ; aucun `message` brut d'API dans le DOM.
-- [ ] AC4 — Avec `phraseARetaper="REJOUER"` : bouton inactif tant que la saisie diffère (« rejouer », « REJOUER  ») ; sans la prop, aucun champ de saisie. Un composant de la table qui passerait `phraseARetaper` à un geste unitaire est refusé par la garde (liste blanche : tout rejouer, supprimer).
-- [ ] AC5 — À 390, le récapitulatif s'ouvre en feuille du bas ; le bouton du verbe mesure au moins 44 px de haut et reste visible sans défilement avec un `effet` de trois lignes.
-- [ ] AC6 — La garde à cliquet est verte sur l'arbre livré ; retirer l'import de `RecapitulatifDuGeste` d'un fichier déjà branché la fait rougir ; ajouter une entrée « en attente » la fait rougir (ablations écrites dans la PR).
+- [x] AC1 — **API** : sur un jeton 2FA sans step-up récent, `POST admin/maintenance`, `DELETE admin/maintenance`, `POST admin/jobs/failed/{id}/retry`, `POST admin/jobs/failed/retry-all` et `DELETE admin/jobs/failed/{id}` rendent 403 `two_factor_step_up_required` **sans rien écrire** (aucune `MaintenanceWindow`, la ligne de `failed_jobs` toujours là) ; après `POST auth/two-factor/step-up`, ils passent. **Ablation** : retirer une des cinq entrées de `STEP_UP` → son cas rougit (écrit dans la PR).
+- [x] AC1b — **Les écrans actuels ne cassent pas** : sur `maintenance.tsx` et `failed-jobs.tsx` tels qu'ils sont, chacun des cinq gestes, rejeté une première fois en 403 `two_factor_step_up_required` par le double d'API, ouvre la boîte de code puis réussit au rejeu (cinq tests). Ablation : retirer l'enrobage d'un geste → son test rougit.
+- [x] AC2 — La brique, ouverte sur un `effet` connu : la phrase est dans le dialogue **avant** tout appel ; un clic sur le verbe appelle la mutation une fois ; sur 403 step-up, la boîte de code s'ouvre, la preuve faite, la mutation est rejouée **une** fois (deux appels au total, compte du double d'API) ; preuve annulée → aucun troisième appel, le dialogue reste ouvert avec son récapitulatif.
+- [x] AC3 — Une erreur 422 rend son message traduit **dans** le dialogue ; le dialogue ne se ferme pas ; aucun `message` brut d'API dans le DOM.
+- [x] AC4 — Avec `phraseARetaper="REJOUER"` : bouton inactif tant que la saisie diffère (« rejouer », « REJOUER  ») ; sans la prop, aucun champ de saisie. Un composant de la table qui passerait `phraseARetaper` à un geste unitaire est refusé par la garde (liste blanche : tout rejouer, supprimer).
+- [x] AC5 — À 390, le récapitulatif s'ouvre en feuille du bas ; le bouton du verbe mesure au moins 44 px de haut et reste visible sans défilement avec un `effet` de trois lignes.
+- [x] AC6 — La garde à cliquet est verte sur l'arbre livré ; retirer l'import de `RecapitulatifDuGeste` d'un fichier déjà branché la fait rougir ; ajouter une entrée « en attente » la fait rougir (ablations écrites dans la PR).
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) — pour le dialogue seul (la page autour relève de son ticket) :
 
@@ -112,3 +112,13 @@ Avant qu'un geste ne ferme la plateforme, ne coupe une IA, ne rejoue une tâche 
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **API** : `ProtectedActions::STEP_UP` + `MaintenanceController@store|destroy`, `FailedJobController@retry|retryAll|destroy` et (relevé de TCK-3045) `AgencySubscriptionController@store|cancel|updateOverrides`, chacun motivé ; aucune liste d'exemption ne les portait (`/api/admin/*` hors du registre). `PlatformWideGestureStepUpTest` (8 gestes × refus sans écriture / passage après `auth/two-factor/step-up`, jeton à 2FA de session vieille d'une heure) + `ProtectedActionsCoverageTest::test_les_gestes_de_toute_la_plateforme_exigent_le_step_up`. Ablations : retirer `retryAll` ou `updateOverrides` de `STEP_UP` → leur cas rougit.
+- **Écrans actuels (AC1b)** : `maintenance.tsx` (2), `failed-jobs.tsx` (3) et `billing/AdminAgencySubscriptionPanel.tsx` (3) appellent `avecGardeDoubleFacteur` ; une preuve annulée n'affiche plus d'échec. Tests `*.double-facteur.test.tsx` avec la vraie `GardeDoubleFacteur` ; ablation geste par geste : 8/8 rougissent.
+- **Brique** `briques/RecapitulatifDuGeste.tsx` (+ `AvantApres`, `SecondFacteur`, exportés par `briques/index.ts`) : un seul dialogue Base UI, feuille du bas sous `md` (pied hors défilement, boutons 48 px), dialogue 520/540/560 au bureau ; `surConfirmer` asynchrone dans la garde, `surSucces`, `surErreur` (→ `true` : traitée par l'appelant, pour le 409 de TCK-3072), `repliDErreur`. Verbe générique refusé (lève hors production). Ablations : garde retirée, filtre de preuve annulée, fermeture pendant l'envoi, phrase rognée → chacune rougit.
+- **Garde à cliquet** `briques/__tests__/gestes-de-plateforme.test.ts` : 9 écrans « en attente » (les 8 de la table + `AdminAgencySubscriptionPanel` → TCK-3084) ; juge pur éprouvé par cas synthétiques permanents (import retiré, entrée ajoutée, entrée périmée, phrase sur un geste unitaire).
+- **Mesuré au navigateur** (hôte local temporaire, retiré) : à 390 × 844 le verbe fait 48 px, bas à 832, `scrollWidth − innerWidth = 0` ; à 1280 largeur 560/540 comme la maquette, 0 débordement.
+- **Écarts** : exception de la maquette appliquée (« peut vous être demandé ») ; fiche de fidélité TCK-3070.json et gel de `console-f13-ia`/`console-f13-maintenance` non faits (AC-F1–F6 non cochés : aucun écran du produit ne monte encore la brique, `retenues.json` est en cours d'édition par un autre ticket) ; deux dialogues superposés (récapitulatif + boîte de code) non éprouvés au navigateur, seulement en jsdom — même patron que `super-admins/page.tsx`.
+

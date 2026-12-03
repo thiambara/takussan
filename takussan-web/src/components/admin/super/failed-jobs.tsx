@@ -33,6 +33,8 @@ import {
 } from '@/lib/queries/super-admin';
 import type { FailedJob } from '@/types/super-admin';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
+import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
+import { avecGardeDoubleFacteur, codeDoubleFacteur } from '@/lib/double-facteur';
 
 const PER_PAGE = 20;
 
@@ -83,6 +85,9 @@ export function FailedJobsConsole() {
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const queryClient = useQueryClient();
+  // TCK-3070 — rejouer, tout rejouer et supprimer passent sous step-up (`ProtectedActions::STEP_UP`) : un refus ouvre
+  // la boîte de code, puis le geste est rejoué. TCK-3072 y ajoute le récapitulatif de l'effet.
+  const garde = useGardeDoubleFacteur();
 
   const [page, setPage] = useState(1);
   const [detailId, setDetailId] = useState<number | null>(null);
@@ -111,13 +116,15 @@ export function FailedJobsConsole() {
    * boucle — le geste suivant redevient délibéré. Même forme que `AgencyModerationCard`.
    */
   const echec = (repli: string) => (err: unknown) => {
+    // TCK-3070 — une preuve annulée n'est pas un échec : le dialogue reste ouvert, rien ne s'affiche.
+    if (codeDoubleFacteur(err) !== null) return;
     setPending(null);
     setActionError(messageErreur(err, repli));
   };
 
   const retry = useMutation({
     mutationFn: ({ id, force }: { id: number; force: boolean }) =>
-      force ? retryFailedJob(id, { force: true }) : retryFailedJob(id),
+      avecGardeDoubleFacteur(() => (force ? retryFailedJob(id, { force: true }) : retryFailedJob(id)), garde),
     onSuccess: () => {
       setPending(null);
       setActionError(null);
@@ -134,7 +141,7 @@ export function FailedJobsConsole() {
     },
   });
   const retryAll = useMutation({
-    mutationFn: retryAllFailedJobs,
+    mutationFn: () => avecGardeDoubleFacteur(() => retryAllFailedJobs(), garde),
     onSuccess: () => {
       setPending(null);
       setActionError(null);
@@ -146,7 +153,7 @@ export function FailedJobsConsole() {
     onError: echec(t('retryAllError')),
   });
   const remove = useMutation({
-    mutationFn: deleteFailedJob,
+    mutationFn: (id: number) => avecGardeDoubleFacteur(() => deleteFailedJob(id), garde),
     onSuccess: () => {
       setPending(null);
       setActionError(null);
