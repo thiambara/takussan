@@ -15,6 +15,7 @@ export const TAILLES_DE_TEXTE = {
   pastille: 10,
   legende: 11,
   ui: 13,
+  onglet: 14,
   corps: 15,
   action: 16,
   'titre-court': 17,

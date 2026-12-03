@@ -118,7 +118,7 @@ export function SousNavigation({ onglets, pastilles, aria, className }: SousNavi
             data-onglet={href}
             aria-current={estActif ? 'page' : undefined}
             className={cn(
-              'relative inline-flex h-11 flex-none items-center gap-1.5 rounded-sm text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring lg:h-auto lg:pb-3',
+              'relative inline-flex h-11 flex-none items-center gap-1.5 rounded-sm text-onglet font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring lg:h-auto lg:pb-3',
               estActif
                 ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary'
                 : 'text-muted-foreground hover:text-foreground',

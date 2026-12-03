@@ -1239,6 +1239,7 @@
   --text-pastille: 0.625rem; /* 10 — chiffre d'une pastille de compte */
   --text-legende: 0.6875rem; /* 11 — légende, libellé d'onglet du bas */
   --text-ui: 0.8125rem; /* 13 — méta, détail de ligne, fil d'Ariane, libellé de chiffre clé */
+  --text-onglet: 0.875rem; /* 14 — libellé d'un onglet de page de la console (`SousNavigation`, TCK-3037) */
   --text-corps: 0.9375rem; /* 15 — titre de ligne et de carte, bouton d'action principale */
   --text-action: 1rem; /* 16 — action principale des écrans d'entrée (`text-base` : 14,4 au bureau) */
   --text-titre-court: 1.0625rem; /* 17 — titre d'en-tête de détail, de feuille, de panneau */
