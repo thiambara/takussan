@@ -1,62 +1,60 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { PlatformAbilities } from '@/lib/platform-abilities';
-import { avecGestes, SUPER_ADMIN } from '@/test/habilitations';
-import { withIntl } from '@/test/intl';
+import { doublerLApi } from '@/test/api-simulee';
+import { SUPER_ADMIN } from '@/test/habilitations';
+import { rendre } from '@/test/rendu';
 import { SuperAdminSidebar } from '../SuperAdminSidebar';
+import { servirLesFiles, SUPPORT } from './niveaux-de-console';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/super-admin/settings' }));
-vi.mock('@/lib/queries/super-admin', () => ({
-  fetchAdminAgencyUpgradePendingCount: vi.fn().mockResolvedValue(0),
-  fetchAdminKycQueue: vi.fn().mockResolvedValue({ data: [], meta: { total: 0 } }),
-  fetchFailedJobs: vi.fn().mockResolvedValue({ data: [], meta: { total: 0 } }),
-  fetchModerationQueue: vi.fn().mockResolvedValue({ data: [], meta: { total: 0 } }),
-}));
 
-/** Les gestes d'un `support` (`PlatformAbility::forLevel`), comme dans `SuperAdminSidebar.niveaux.test`. */
-const SUPPORT: PlatformAbilities = {
-  level: 'support',
-  abilities: [
-    'platform.console.access', 'platform.reports.view', 'platform.health.view', 'platform.agencies.view',
-    'platform.users.view', 'platform.users.support', 'platform.users.block', 'platform.moderation.view',
-    'platform.search.global',
-  ],
-};
+const api = doublerLApi();
 
-function monter(value: PlatformAbilities) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(withIntl(
-    <QueryClientProvider client={queryClient}>{avecGestes(<SuperAdminSidebar />, value)}</QueryClientProvider>,
-  ));
+function colonne(gestes = SUPER_ADMIN) {
+  servirLesFiles(api);
+  rendre(<SuperAdminSidebar />, { gestes });
   return within(screen.getByRole('navigation'));
 }
 
 /**
- * TCK-651 (ADR-0065) — l'éditeur brut de la table `settings` (`/super-admin/settings/global`,
- * TCK-648) a disparu : la portée `global` s'écrit au catalogue, à « Paramètres », et seulement là.
- * Aucune entrée du menu ne mène plus à l'ancienne page, pour aucun niveau d'opérateur.
+ * TCK-651 (ADR-0065) puis TCK-3035 (ADR-0142 § 4) — « Paramètres » a trois onglets : Plateforme (le catalogue, seul
+ * lieu de la portée `global`), Fonctions activables, Intégrations. L'éditeur brut `/super-admin/settings/global`
+ * (TCK-648) a disparu : aucun lien n'y mène, pour aucun niveau.
  */
-describe('SuperAdminSidebar — paramètres (TCK-651)', () => {
+describe('SuperAdminSidebar — Paramètres', () => {
   it.each([['super_admin', SUPER_ADMIN], ['support', SUPPORT]] as const)(
     'un %s ne trouve aucun lien vers l’éditeur brut supprimé',
-    (_niveau, gestes) => {
-      const nav = monter(gestes);
-
+    async (_niveau, gestes) => {
+      const nav = colonne(gestes);
       const cibles = nav.queryAllByRole('link').map((lien) => lien.getAttribute('href'));
       expect(cibles.length).toBeGreaterThan(0);
       expect(cibles).not.toContain('/super-admin/settings/global');
       expect(nav.queryByRole('link', { name: 'Paramètres globaux' })).not.toBeInTheDocument();
+      await api.auRepos();
     },
   );
 
-  it('un super_admin trouve « Paramètres », la page du catalogue, sans enfant', () => {
-    const nav = monter(SUPER_ADMIN);
+  it('un super_admin trouve « Paramètres » et ses trois onglets, « Plateforme » courant sur /settings', async () => {
+    const nav = colonne();
 
     const parametres = nav.getByRole('link', { name: 'Paramètres' });
     expect(parametres).toHaveAttribute('href', '/super-admin/settings');
-    expect(parametres).toHaveAttribute('aria-current', 'page');
-    expect(within(parametres.parentElement as HTMLElement).getAllByRole('link')).toHaveLength(1);
+    const bloc = within(parametres.parentElement as HTMLElement);
+    expect(bloc.getAllByRole('link').slice(1).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Plateforme', '/super-admin/settings'],
+      ['Fonctions activables', '/super-admin/feature-flags'],
+      ['Intégrations', '/super-admin/integrations'],
+    ]);
+    // La page courante est portée par l'onglet, pas par l'entrée (deux liens vers le même `href`).
+    expect(bloc.getByRole('link', { name: 'Plateforme' })).toHaveAttribute('aria-current', 'page');
+    expect(parametres).not.toHaveAttribute('aria-current');
+    expect(parametres.className).toContain('bg-sidebar-primary');
+    await api.auRepos();
+  });
+
+  it('un support ne voit pas « Paramètres » : `admin/settings` ne déclare aucun geste', async () => {
+    expect(colonne(SUPPORT).queryByRole('link', { name: 'Paramètres' })).not.toBeInTheDocument();
+    await api.auRepos();
   });
 });

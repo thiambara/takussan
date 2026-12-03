@@ -79,21 +79,21 @@ Les gestes ci-dessus sont ceux des routes d'API que chaque page lit (relevé de 
 
 ## Delta à produire
 
-- [ ] Le module d'inventaire (familles, entrées, onglets, pages, gestes, compteurs) et ses fonctions de lecture : par niveau (`can`), entrée et famille d'une route, geste d'une route, onglets d'une entrée.
-- [ ] `SuperAdminSidebar` réécrit sur l'inventaire ; `NAV_GROUPS` et `navigationPour` retirés (ou réduits à une projection de l'inventaire, sans liste propre).
-- [ ] `system/page.tsx` remplacé par une redirection serveur vers `/super-admin/system/health` (chaîne de requête conservée).
-- [ ] **Garde de recensement** (test) : parcourt les `page.tsx` sous `src/app/(super-admin)/super-admin/` et l'inventaire ; rougit si une page n'est rangée nulle part, si une entrée ou un onglet n'a pas de geste, si une route de l'inventaire ne correspond à aucune page, ou si une page de redirection rend autre chose qu'une redirection.
-- [ ] Les quatre tests de colonne réécrits sur l'inventaire (`SuperAdminSidebar.test.tsx`, `.niveaux`, `.parametres`, `.propositions`) — remplacer, ne pas empiler (ADR-0140) ; harnais `rendre` / `doublerLApi()` (TCK-3010).
-- [ ] Clés i18n des familles et des libellés renommés.
+- [x] Le module d'inventaire (familles, entrées, onglets, pages, gestes, compteurs) et ses fonctions de lecture : par niveau (`can`), entrée et famille d'une route, geste d'une route, onglets d'une entrée.
+- [x] `SuperAdminSidebar` réécrit sur l'inventaire ; `NAV_GROUPS` et `navigationPour` retirés (ou réduits à une projection de l'inventaire, sans liste propre).
+- [x] `system/page.tsx` remplacé par une redirection serveur vers `/super-admin/system/health` (chaîne de requête conservée).
+- [x] **Garde de recensement** (test) : parcourt les `page.tsx` sous `src/app/(super-admin)/super-admin/` et l'inventaire ; rougit si une page n'est rangée nulle part, si une entrée ou un onglet n'a pas de geste, si une route de l'inventaire ne correspond à aucune page, ou si une page de redirection rend autre chose qu'une redirection.
+- [x] Les quatre tests de colonne réécrits sur l'inventaire (`SuperAdminSidebar.test.tsx`, `.niveaux`, `.parametres`, `.propositions`) — remplacer, ne pas empiler (ADR-0140) ; harnais `rendre` / `doublerLApi()` (TCK-3010).
+- [x] Clés i18n des familles et des libellés renommés.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — **Recensement** : la garde est verte sur l'arbre livré ; ajouter un `page.tsx` vide sous `super-admin/exemple/` la fait rougir en nommant la route ; retirer le geste d'une entrée la fait rougir (ablation, les deux, écrites dans la PR).
-- [ ] AC2 — Rendue pour `viewer`, la colonne montre exactement les familles Accueil, Comptes, Plateforme et les entrées Accueil, Rapports, Agences, Santé (État, Planificateur) ; pour `support`, en plus Utilisateurs, Modération et les cinq entrées du Radar ; pour `super_admin`, toutes. Chaque `href` rendu pour un niveau a un geste que ce niveau porte (assertion dérivée de l'inventaire, pas d'un nombre écrit à la main).
-- [ ] AC3 — Pour `viewer`, aucune requête de compteur réservé ne part (KYC, passages, tâches en échec) : vérifié par `doublerLApi()` après `await api.auRepos()`. Ablation : rendre une pastille sans son geste → rouge.
-- [ ] AC4 — `GET /super-admin/system?x=1` répond par une redirection vers `/super-admin/system/health?x=1` ; aucune page n'affiche plus l'index des quatre liens.
-- [ ] AC5 — « Alertes » est absente de la colonne de `viewer` et de `support`.
-- [ ] AC6 — À 1440 et à 390, relevé avant/après de `/super-admin/agencies` en `super_admin` : seuls les titres de groupe, leur ordre et le rang des entrées diffèrent.
+- [x] AC1 — **Recensement** : la garde est verte sur l'arbre livré ; ajouter un `page.tsx` vide sous `super-admin/exemple/` la fait rougir en nommant la route ; retirer le geste d'une entrée la fait rougir (ablation, les deux, écrites dans la PR).
+- [x] AC2 — Rendue pour `viewer`, la colonne montre exactement les familles Accueil, Comptes, Plateforme et les entrées Accueil, Rapports, Agences, Santé (État, Planificateur) ; pour `support`, en plus Utilisateurs, Modération et les cinq entrées du Radar ; pour `super_admin`, toutes. Chaque `href` rendu pour un niveau a un geste que ce niveau porte (assertion dérivée de l'inventaire, pas d'un nombre écrit à la main).
+- [x] AC3 — Pour `viewer`, aucune requête de compteur réservé ne part (KYC, passages, tâches en échec) : vérifié par `doublerLApi()` après `await api.auRepos()`. Ablation : rendre une pastille sans son geste → rouge.
+- [x] AC4 — `GET /super-admin/system?x=1` répond par une redirection vers `/super-admin/system/health?x=1` ; aucune page n'affiche plus l'index des quatre liens.
+- [x] AC5 — « Alertes » est absente de la colonne de `viewer` et de `support`.
+- [x] AC6 — À 1440 et à 390, relevé avant/après de `/super-admin/agencies` en `super_admin` : seuls les titres de groupe, leur ordre et le rang des entrées diffèrent.
 
 ## Hors périmètre
 
@@ -104,4 +104,34 @@ Les gestes ci-dessus sont ceux des routes d'API que chaque page lit (relevé de 
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- **Re-mesure des gestes sur les routes** (règle du ticket : la route l'emporte) : `GET admin/kyc`, `GET admin/settings` et
+  `GET admin/super-admins` ne déclarent **aucun** `platform-can` → KYC, Paramètres (et son onglet Plateforme) et
+  Opérateurs portent `'super_admin'`, pas `platform.kyc.view` / `platform.settings.manage` / `platform.operators.manage`
+  (ces gestes ne gardent que des requêtes secondaires : réglages de recherche, révocation). Visibilité inchangée pour
+  les trois niveaux.
+- **Radar à quatre entrées** (audit 12, décision 2a ; ADR-0142 § 4 amendé, consigne de la session) : Annonces ·
+  Annonceurs · **Collecte** (onglets Sites `/radar/collecte` · Cibles `/radar/targets` + fiches · Révisions de l'IA
+  `/radar/targets/revisions`) · Observatoire — et non les cinq entrées du tableau.
+- **État actif** : résolu par motif dans l'inventaire (`routeDeConsole`, segment statique avant `[id]`), plus par
+  préfixe (`isActiveHref`) : « Annonces » du Radar s'allumait sinon sur tout le Radar, et Référentiels restait éteinte
+  sur `/geo`. `aria-current` est porté par l'onglet courant, pas par l'entrée à onglets (même `href`).
+- **Pastille « Tâches en échec »** : la colonne n'en avait pas (seules KYC, Passages, Modération) ; non ajoutée
+  (compteurs neufs : TCK-3038/3039). Les pastilles ne sont montées que pour les entrées filtrées.
+- `superAdmin.pages.system.*` (fr/en/wo) retirés avec l'index ; `console-home.test.tsx` perd son bloc sur l'index.
+
+## Livraison
+
+- `src/lib/navigation/inventaire-console.ts` : `FAMILLES_DE_CONSOLE`, `REDIRECTIONS_DE_CONSOLE`, types exportés
+  (`GesteDeConsole`, `EntreeDeConsole`, `OngletDeConsole`…), fonctions pures `consolePour(peut)`, `autorisationDepuis(can)`,
+  `ongletsDe`, `routeDeConsole`, `gesteDeLaRoute`, `pagesDeLInventaire`, `ecartsDuRecensement`.
+- `SuperAdminSidebar` rendue sur l'inventaire (`NAV_GROUPS`, `navigationPour` retirés) ; `system/page.tsx` → `redirect`.
+- Tests : garde `inventaire-console.test.ts` (13) ; colonne réécrite sur `rendre`/`doublerLApi` (4 fichiers, +
+  `niveaux-de-console.ts`) ; `SuperAdminShell.a11y` adapté. 64 verts sur les 8 fichiers touchés ou voisins ; ESLint, `tsc`, `check:i18n` (hors maquettes
+  locales), `check-i18n-namespaces` verts.
+- Ablations (rouges puis restaurées, md5 vérifié) : `super-admin/exemple/page.tsx` vide → « page non rangée :
+  /super-admin/exemple » ; geste retiré de « Agences » → « entrée sans geste valide : agences » ; pastilles montées pour
+  toutes les entrées → `viewer` et `support` rouges (requêtes KYC, passages).
+- AC4 mesuré au navigateur : `/super-admin/system?x=1&y=a&y=b` → `/super-admin/system/health?x=1&y=a&y=b`.
+- AC6 (1440, 390, `super_admin`) : titres et ordre des groupes, rang des entrées, libellés renommés du ticket — **et les
+  icônes**, reprises de la maquette retenue (`chrome-console.tsx`) pour que la coque de TCK-3036 n'ait rien à changer.
+

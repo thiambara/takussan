@@ -3,42 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Activity,
-  ArrowLeft,
-  BarChart3,
-  Bell,
-  Building2,
-  Coins,
-  FileLock,
-  CalendarClock,
-  ClipboardCheck,
-  CreditCard,
-  Cpu,
-  FlaskConical,
-  Gauge,
-  Home,
-  LayoutDashboard,
-  ListChecks,
-  ListTree,
-  ListX,
-  MapPinned,
-  Megaphone,
-  PlugZap,
-  Radar,
-  Rocket,
-  Send,
-  Settings2,
-  ShieldAlert,
-  ShieldCheck,
-  Siren,
-  SlidersHorizontal,
-  Tags,
-  Users,
-  Wallet,
-  Wrench,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/brand/Logo';
@@ -46,179 +11,25 @@ import {
   queueCountQueryOptions,
   type SuperAdminQueueKey,
 } from '@/lib/queries/super-admin-queues';
-import { SUPER_ADMIN_EXACT_ROOTS, isActiveHref } from '@/lib/navigation/active-path';
-import type { PlatformAbility } from '@/lib/platform-abilities';
+import {
+  autorisationDepuis,
+  consolePour,
+  routeDeConsole,
+  type EntreeDeConsole,
+} from '@/lib/navigation/inventaire-console';
 import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
 
 /**
- * TCK-377 — La règle était écrite ici pour la troisième fois. Elle vit maintenant dans
- * `@/lib/navigation/active-path`, avec les deux autres shells.
+ * TCK-3035 (ADR-0142) — la colonne n'a plus de liste à elle : elle rend l'inventaire de la console
+ * (`@/lib/navigation/inventaire-console`), filtré par les gestes de l'opérateur. Ses titres de groupe sont les six
+ * familles ; les onglets d'une entrée (Rapports, Mise en avant, Référentiels, Collecte, Santé, Paramètres) sont
+ * rendus en enfants indentés tant que la coque de TCK-3036 n'est pas là.
  *
- * ⚠ Ce shell garde la forme PRÉFIXE (`isActiveHref`) et non le plus-long-préfixe adopté par
- * `AppSidebar` / `AdminSidebar` : ses entrées ont des `children` rendus SOUS leur parent, et
- * éteindre le parent quand un enfant est actif couperait le fil visuel. La différence est un
- * choix de rendu, pas un oubli.
+ * L'entrée ALLUMÉE est celle qui sert la route courante, résolue par motif dans l'inventaire (`routeDeConsole`) —
+ * plus par préfixe d'`href` (TCK-377) : « Annonces » du Radar (`/super-admin/radar`) s'allumerait sinon sur toutes
+ * les pages du Radar, et « Référentiels » resterait éteinte sur `/geo` et `/enums`. Le parent reste allumé sous son
+ * onglet actif : le fil visuel voulu par TCK-377.
  */
-const isActivePath = (pathname: string | null, href: string) =>
-  isActiveHref(pathname, href, SUPER_ADMIN_EXACT_ROOTS);
-
-interface NavItem {
-  href: string;
-  /** CLÉ sous `nav.superAdmin.items`, pas le libellé : `NAV_GROUPS` est une constante de module. */
-  labelKey: string;
-  icon: LucideIcon;
-  children?: NavItem[];
-  /**
-   * When set, the sidebar fetches the matching badge value via react-query.
-   *
-   * TCK-268 a écrit ce mécanisme générique et l'a laissé avec UN seul cas — le badge d'upgrade
-   * était donc la seule entrée du menu à porter un compte, alors que trois autres files
-   * existaient. TCK-360 le branche sur les quatre : les clés, leurs `queryFn` et leur cadence
-   * vivent dans `@/lib/queries/super-admin-queues`, partagées avec la section « files » de
-   * l'accueil pour que les deux affichent LE MÊME nombre, du même cache.
-   */
-  badgeKey?: SuperAdminQueueKey;
-  /**
-   * TCK-600 (ADR-0047) — le geste que la page exige : celui que déclarent les routes d'API qu'elle
-   * lit. Sans geste, l'entrée reste au `super_admin` — le refus par défaut de l'API.
-   */
-  ability?: PlatformAbility;
-}
-
-interface NavGroup {
-  /** CLÉ sous `nav.superAdmin.groups`. */
-  labelKey: string;
-  items: NavItem[];
-}
-
-/**
- * ⚠ EXPORTÉ pour les tests, et uniquement pour eux.
- *
- * Le test de parcours clavier comptait les liens **en dur** (« 25 ») ; TCK-365 a ajouté une
- * entrée « jobs échoués » et le test est devenu rouge sur un ajout parfaitement légitime, dans un
- * fichier qui n'avait rien à voir. *Un test qui fige un nombre au lieu de le dériver ne garde pas
- * ce nombre : il garde la date à laquelle on l'a écrit.* Le test dérive désormais son compte
- * d'ici.
- */
-export const NAV_GROUPS: NavGroup[] = [
-  {
-    labelKey: 'overview',
-    items: [
-      { href: '/super-admin', labelKey: 'console', icon: LayoutDashboard, ability: 'platform.console.access' },
-      { href: '/super-admin/reports', labelKey: 'reports', icon: BarChart3, ability: 'platform.reports.view' },
-      // TCK-3025 (ADR-0141 § 6) — les Core Web Vitals des visiteurs, au geste de leur route (`admin/web-vitals`).
-      { href: '/super-admin/web-vitals', labelKey: 'webVitals', icon: Gauge, ability: 'platform.reports.view' },
-    ],
-  },
-  {
-    labelKey: 'operations',
-    items: [
-      { href: '/super-admin/agencies', labelKey: 'agencies', icon: Building2, ability: 'platform.agencies.view' },
-      {
-        href: '/super-admin/agency-upgrade-requests',
-        labelKey: 'upgradeRequests',
-        icon: ClipboardCheck,
-        badgeKey: 'upgrade-requests-pending',
-      },
-      { href: '/super-admin/users', labelKey: 'users', icon: Users, ability: 'platform.users.view' },
-      { href: '/super-admin/super-admins', labelKey: 'superAdmins', icon: ShieldCheck, ability: 'platform.operators.manage' },
-      { href: '/super-admin/properties', labelKey: 'properties', icon: Home },
-      { href: '/super-admin/kyc', labelKey: 'kyc', icon: ShieldCheck, badgeKey: 'kyc-pending', ability: 'platform.kyc.view' },
-      {
-        href: '/super-admin/moderation',
-        labelKey: 'moderation',
-        icon: ShieldAlert,
-        badgeKey: 'moderation-pending',
-        ability: 'platform.moderation.view',
-      },
-      // TCK-2386 (ADR-0077) — le Radar : support et au-dessus (geste `platform.radar.operate`).
-      { href: '/super-admin/radar', labelKey: 'radar', icon: Radar, ability: 'platform.radar.operate' },
-    ],
-  },
-  {
-    labelKey: 'revenue',
-    items: [
-      { href: '/super-admin/plans', labelKey: 'plans', icon: CreditCard },
-      { href: '/super-admin/payouts', labelKey: 'payouts', icon: Send },
-      // TCK-602 — l'argent qui n'arrive pas : échecs, retards, webhooks non appariés ou rejouables.
-      { href: '/super-admin/payments', labelKey: 'payments', icon: Wallet },
-      // TCK-633 lot F (ADR-0061) — portefeuilles de crédits, et la mise en avant (boosts, catalogue,
-      // statistiques). Sans geste déclaré : `super_admin` seul, comme les routes.
-      { href: '/super-admin/credits', labelKey: 'credits', icon: Coins },
-      { href: '/super-admin/boosts', labelKey: 'boosts', icon: Rocket },
-    ],
-  },
-  {
-    labelKey: 'content',
-    items: [
-      // TCK-633 (AC5) — les deux files de propositions. Sans geste : `super_admin` seul, comme les
-      // routes `admin/geo` et `admin/tags` qu'elles lisent (middleware `super-admin`). Les
-      // équipements proposés sont un ENFANT des tags : l'état actif est préfixe (`isActiveHref`),
-      // et le parent reste allumé sous son enfant — le fil visuel voulu plus haut.
-      {
-        href: '/super-admin/tags',
-        labelKey: 'tags',
-        icon: Tags,
-        children: [{ href: '/super-admin/tags/proposals', labelKey: 'tagProposals', icon: ListChecks }],
-      },
-      { href: '/super-admin/geo', labelKey: 'geoProposals', icon: MapPinned },
-      { href: '/super-admin/enums', labelKey: 'enums', icon: ListTree },
-      { href: '/super-admin/templates', labelKey: 'templates', icon: Bell },
-      { href: '/super-admin/announcements', labelKey: 'announcements', icon: Megaphone },
-    ],
-  },
-  {
-    labelKey: 'platform',
-    items: [
-      {
-        href: '/super-admin/settings',
-        labelKey: 'settings',
-        icon: SlidersHorizontal,
-        ability: 'platform.settings.manage',
-        // TCK-651 (ADR-0065) — l'éditeur brut de la table (`/super-admin/settings/global`, TCK-648)
-        // a disparu : la portée `global` s'écrit ici, au catalogue, et seulement ici.
-      },
-      { href: '/super-admin/integrations', labelKey: 'integrations', icon: PlugZap },
-      // TCK-2385 (ADR-0076 §12) — la console IA, au `super_admin` (geste `platform.ai.view`).
-      { href: '/super-admin/ai', labelKey: 'ai', icon: Cpu, ability: 'platform.ai.view' },
-      { href: '/super-admin/feature-flags', labelKey: 'featureFlags', icon: FlaskConical },
-      { href: '/super-admin/alerts', labelKey: 'alerts', icon: Siren },
-      { href: '/super-admin/audit', labelKey: 'audit', icon: Activity },
-      // TCK-601 — le registre des demandes de droits, à côté de l'audit : les deux sont la
-      // conformité de la plateforme.
-      { href: '/super-admin/privacy-requests', labelKey: 'privacyRequests', icon: FileLock },
-      {
-        href: '/super-admin/system',
-        labelKey: 'system',
-        icon: Settings2,
-        ability: 'platform.health.view',
-        children: [
-          { href: '/super-admin/system/health', labelKey: 'health', icon: Activity, ability: 'platform.health.view' },
-          // TCK-365 — les jobs échoués vivaient au bas de `/system/health`, sans entrée de menu :
-          // on n'y arrivait qu'en sachant déjà que la page existait.
-          { href: '/super-admin/system/jobs', labelKey: 'failedJobs', icon: ListX },
-          { href: '/super-admin/system/maintenance', labelKey: 'maintenance', icon: Wrench },
-          { href: '/super-admin/system/scheduler', labelKey: 'scheduler', icon: CalendarClock, ability: 'platform.health.view' },
-        ],
-      },
-    ],
-  },
-];
-
-/**
- * TCK-600 — la navigation de l'opérateur : ses seules entrées, enfants compris ; un groupe vidé
- * disparaît avec son titre.
- */
-export function navigationPour(can: (ability?: PlatformAbility) => boolean): NavGroup[] {
-  const garder = (items: NavItem[]): NavItem[] =>
-    items
-      .filter((item) => can(item.ability))
-      .map((item) => (item.children ? { ...item, children: garder(item.children) } : item));
-
-  return NAV_GROUPS.map((group) => ({ ...group, items: garder(group.items) })).filter(
-    (group) => group.items.length > 0,
-  );
-}
 
 interface SuperAdminSidebarProps {
   className?: string;
@@ -283,9 +94,11 @@ export function SuperAdminSidebar({ className, onNavigate }: SuperAdminSidebarPr
   const pathname = usePathname();
   const t = useTranslations('nav.superAdmin');
   const tCommon = useTranslations('common');
-  const tGroups = useTranslations('nav.superAdmin.groups');
+  const tFamilles = useTranslations('nav.superAdmin.familles');
   const { can } = usePlatformAbilities();
-  const groups = navigationPour(can);
+  // Les seules entrées du niveau : une entrée filtrée n'est pas montée, donc sa pastille ne lance aucune requête.
+  const familles = consolePour(autorisationDepuis(can));
+  const route = routeDeConsole(pathname);
 
   return (
     <aside
@@ -311,8 +124,8 @@ export function SuperAdminSidebar({ className, onNavigate }: SuperAdminSidebarPr
         aria-label={t('ariaNav')}
         className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 pb-5 pt-1 [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
-        {groups.map((group) => (
-          <div key={group.labelKey} className="space-y-1">
+        {familles.map((famille) => (
+          <div key={famille.id} className="space-y-1">
             {/*
               TCK-359 — le libellé de groupe doit tenir 4,5:1 sur le fond de la barre ; `stone-500`
               (3,65:1) échouait. L'opacité de 70 % n'est pas un réglage d'œil : elle est mesurée,
@@ -320,13 +133,15 @@ export function SuperAdminSidebar({ className, onNavigate }: SuperAdminSidebarPr
               Ne pas la redescendre sans y refaire la mesure.
             */}
             <p className="px-3 pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/70">
-              {tGroups(group.labelKey)}
+              {tFamilles(famille.cleLibelle)}
             </p>
-            {group.items.map((item) => (
+            {famille.entrees.map((entree) => (
               <SuperAdminNavItem
-                key={item.href}
-                item={item}
+                key={entree.id}
+                entree={entree}
                 pathname={pathname}
+                active={route?.entree.id === entree.id}
+                ongletActif={route?.entree.id === entree.id ? (route.onglet?.href ?? null) : null}
                 onNavigate={onNavigate}
               />
             ))}
@@ -348,25 +163,29 @@ export function SuperAdminSidebar({ className, onNavigate }: SuperAdminSidebarPr
 }
 
 function SuperAdminNavItem({
-  item,
+  entree,
   pathname,
+  active,
+  ongletActif,
   onNavigate,
 }: {
-  item: NavItem;
+  entree: EntreeDeConsole;
   pathname: string | null;
+  active: boolean;
+  ongletActif: string | null;
   onNavigate?: () => void;
 }) {
-  const active = isActivePath(pathname, item.href);
-  const current = pathname === item.href;
-  const Icon = item.icon;
-  const badge = useNavBadge(item.badgeKey);
+  // Une entrée à onglets porte la page courante sur l'onglet, pas sur elle (deux liens vers le même `href`).
+  const current = !entree.onglets?.length && pathname === entree.href;
+  const Icon = entree.icone;
+  const badge = useNavBadge(entree.compteur);
   const t = useTranslations('nav.superAdmin');
   const tItems = useTranslations('nav.superAdmin.items');
 
   return (
     <div className="space-y-1">
       <Link
-        href={item.href}
+        href={entree.href}
         onClick={onNavigate}
         aria-current={current ? 'page' : undefined}
         className={cn(
@@ -388,7 +207,7 @@ function SuperAdminNavItem({
         )}
       >
         <Icon className="size-4 shrink-0" aria-hidden="true" />
-        <span className="flex-1 truncate">{tItems(item.labelKey)}</span>
+        <span className="flex-1 truncate">{tItems(entree.cleLibelle)}</span>
         {badge && badge > 0 ? (
           <span
             aria-label={t('pendingBadge', { count: badge })}
@@ -398,11 +217,11 @@ function SuperAdminNavItem({
           </span>
         ) : null}
       </Link>
-      {item.children?.length ? (
+      {entree.onglets?.length ? (
         <div className="ml-5 space-y-1 border-l border-sidebar-border pl-2">
-          {item.children.map((child) => {
-            const childActive = isActivePath(pathname, child.href);
-            const ChildIcon = child.icon;
+          {entree.onglets.map((child) => {
+            const childActive = ongletActif === child.href;
+            const ChildIcon = child.icone;
 
             return (
               <Link
@@ -422,7 +241,7 @@ function SuperAdminNavItem({
                 )}
               >
                 <ChildIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{tItems(child.labelKey)}</span>
+                <span className="truncate">{tItems(child.cleLibelle)}</span>
               </Link>
             );
           })}

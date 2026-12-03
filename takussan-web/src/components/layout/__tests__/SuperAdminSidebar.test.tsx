@@ -1,90 +1,71 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
-import {
-  fetchAdminAgencyUpgradePendingCount,
-  fetchAdminKycQueue,
-  fetchFailedJobs,
-  fetchModerationQueue,
-} from '@/lib/queries/super-admin-coque';
+import { doublerLApi } from '@/test/api-simulee';
+import { SUPER_ADMIN } from '@/test/habilitations';
+import { rendre } from '@/test/rendu';
 import { SuperAdminSidebar } from '../SuperAdminSidebar';
-import { withIntl } from '@/test/intl';
-import { avecGestes } from '@/test/habilitations';
+import { FILES, servirLesFiles, SUPPORT, VIEWER } from './niveaux-de-console';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/super-admin' }));
 
-// TCK-1202 — les lecteurs des files vivent dans le module de la coque.
-vi.mock('@/lib/queries/super-admin-coque', () => ({
-  fetchAdminAgencyUpgradePendingCount: vi.fn(),
-  fetchAdminKycQueue: vi.fn(),
-  fetchFailedJobs: vi.fn(),
-  fetchModerationQueue: vi.fn(),
-}));
+const api = doublerLApi();
 
-const paginated = (total: number) => ({ data: [], meta: { total, current_page: 1, last_page: 1, per_page: 1 } });
+/** TCK-360 puis TCK-3035 — les pastilles de file de la colonne, portées par l'inventaire (`compteur`). */
+describe('SuperAdminSidebar — pastilles de file', () => {
+  it('porte un compte sur KYC, Passages en agence et Modération, lu dans les files de la coque', async () => {
+    servirLesFiles(api, { kyc: 5, moderation: 9, passages: 2, echecs: 0 });
+    rendre(<SuperAdminSidebar />, { gestes: SUPER_ADMIN });
 
-function renderSidebar(node: ReactNode) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(withIntl(<QueryClientProvider client={queryClient}>{avecGestes(node)}</QueryClientProvider>));
-}
+    const nav = within(screen.getByRole('navigation'));
+    expect(await nav.findByLabelText('5 en attente')).toBeInTheDocument();
+    expect(nav.getByRole('link', { name: /KYC/ })).toContainElement(nav.getByLabelText('5 en attente'));
+    expect(await nav.findByLabelText('9 en attente')).toBeInTheDocument();
+    expect(nav.getByRole('link', { name: /Passages en agence/ })).toContainElement(await nav.findByLabelText('2 en attente'));
 
-describe('SuperAdminSidebar — badges de file (TCK-360)', () => {
-  beforeEach(() => {
-    // Les compteurs d'appels s'accumulent d'un test à l'autre : `mockResolvedValue` ne les remet
-    // pas à zéro, et une assertion `toHaveBeenCalledTimes` compterait le test précédent.
-    vi.clearAllMocks();
-    vi.mocked(fetchAdminKycQueue).mockResolvedValue(paginated(5) as never);
-    vi.mocked(fetchModerationQueue).mockResolvedValue(paginated(9) as never);
-    vi.mocked(fetchFailedJobs).mockResolvedValue(paginated(0) as never);
-    vi.mocked(fetchAdminAgencyUpgradePendingCount).mockResolvedValue(2);
-  });
-
-  it('porte un compte sur KYC et sur Modération, pas seulement sur les demandes d’upgrade (AC3)', async () => {
-    renderSidebar(<SuperAdminSidebar />);
-
-    // TCK-268 avait écrit `badgeKey` générique et l'avait laissé avec un seul cas.
-    expect(await screen.findByLabelText('5 en attente')).toBeInTheDocument();
-    expect(await screen.findByLabelText('9 en attente')).toBeInTheDocument();
-    expect(await screen.findByLabelText('2 en attente')).toBeInTheDocument();
-
-    expect(fetchAdminKycQueue).toHaveBeenCalledWith({ perPage: 1 });
-    expect(fetchModerationQueue).toHaveBeenCalledWith({ perPage: 1 });
+    await api.auRepos();
+    // Une requête par file, et seulement pour les entrées qui en portent une : `enabled` retient les autres.
+    expect(api.appels(FILES.kyc)).toHaveLength(1);
+    expect(api.appels(FILES.kyc)[0]!.requete.get('per_page')).toBe('1');
+    expect(api.appels(FILES.passages)).toHaveLength(1);
+    expect(api.appels(FILES.moderation)).toHaveLength(1);
+    expect(api.appels().map((a) => a.chemin).sort()).toEqual([FILES.passages, FILES.kyc, FILES.moderation].sort());
   });
 
   /**
-   * TCK-365 / D7 — AC1 : « la console des jobs échoués est atteignable depuis la barre latérale ».
-   *
-   * ⚠ Cet AC n'était gardé par AUCUN test. Ablation mesurée par la revue : la ligne
-   * `{ href: '/super-admin/system/jobs', … }` retirée de `NAV_GROUPS`, `npx vitest run
-   * src/components/layout` restait VERT — 15/15, deux passes. L'AC phare du ticket se défaisait
-   * par la suppression d'une ligne, en silence.
-   *
-   * Le test exige deux choses, et la seconde compte autant que la première : un lien vers la
-   * bonne destination, et un LIBELLÉ. `withIntl` monte le vrai `fr.json` — un `labelKey` mal
-   * orthographié rendrait la clé brute (`nav.superAdmin.items.…`) sans rien casser, exactement
-   * comme en production.
+   * AC3 — un `viewer` ne voit ni KYC, ni Passages, ni Tâches en échec : aucune de leurs requêtes ne part. Une
+   * pastille montée pour une entrée filtrée lancerait la requête quand même — et l'API la refuserait.
    */
-  it('mène aux jobs échoués sans qu’il faille déplier quoi que ce soit (AC1, TCK-365)', async () => {
-    renderSidebar(<SuperAdminSidebar />);
+  it('un viewer ne lance aucune requête de file réservée', async () => {
+    servirLesFiles(api);
+    rendre(<SuperAdminSidebar />, { gestes: VIEWER });
 
-    const lien = screen
-      .getAllByRole('link')
-      .find((a) => a.getAttribute('href') === '/super-admin/system/jobs');
-
-    expect(lien, 'aucun lien vers /super-admin/system/jobs dans la barre latérale').toBeDefined();
-    expect(lien).toHaveTextContent('Jobs échoués');
-    expect(lien?.textContent ?? '').not.toMatch(/nav\.|superAdmin\./);
+    await api.auRepos();
+    expect(api.appels()).toEqual([]);
   });
 
-  it('ne demande aucun compte pour les entrées de menu qui ne sont pas des files', async () => {
-    renderSidebar(<SuperAdminSidebar />);
+  it('un support ne lance que la file de la modération, la seule que son niveau ouvre', async () => {
+    servirLesFiles(api);
+    rendre(<SuperAdminSidebar />, { gestes: SUPPORT });
 
-    await screen.findByLabelText('5 en attente');
-    // Une entrée sans `badgeKey` monte le même hook : c'est `enabled` qui doit la retenir, sinon
-    // vingt-quatre entrées de menu déclencheraient vingt-quatre requêtes.
-    expect(fetchAdminKycQueue).toHaveBeenCalledTimes(1);
-    expect(fetchAdminAgencyUpgradePendingCount).toHaveBeenCalledTimes(1);
+    await api.auRepos();
+    expect(api.appels().map((a) => a.chemin)).toEqual([FILES.moderation]);
+  });
+
+  /**
+   * TCK-365 — les tâches en échec sont atteignables depuis la colonne, sans rien déplier : un onglet de Santé.
+   * Le libellé est lu dans le vrai dictionnaire : une clé mal écrite se rendrait brute.
+   */
+  it('mène aux tâches en échec, sous Santé', async () => {
+    servirLesFiles(api);
+    rendre(<SuperAdminSidebar />, { gestes: SUPER_ADMIN });
+
+    const lien = within(screen.getByRole('navigation'))
+      .getAllByRole('link')
+      .find((a) => a.getAttribute('href') === '/super-admin/system/jobs');
+    expect(lien, 'aucun lien vers /super-admin/system/jobs').toBeDefined();
+    expect(lien).toHaveTextContent('Tâches en échec');
+    expect(screen.getByRole('link', { name: 'Santé' }).parentElement).toContainElement(lien!);
+    await api.auRepos();
   });
 });

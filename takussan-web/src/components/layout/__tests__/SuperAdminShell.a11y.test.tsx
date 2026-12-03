@@ -18,7 +18,8 @@ import { withIntl } from '@/test/intl';
 import { SUPER_ADMIN, avecGestes } from '@/test/habilitations';
 import type { User } from '@/types/user';
 import { SUPER_ADMIN_MAIN_ID, SuperAdminShell } from '../SuperAdminShell';
-import { NAV_GROUPS, SuperAdminSidebar } from '../SuperAdminSidebar';
+import { SuperAdminSidebar } from '../SuperAdminSidebar';
+import { autorisationDepuis, consolePour } from '@/lib/navigation/inventaire-console';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -167,7 +168,8 @@ describe('SuperAdminSidebar — focus clavier (TCK-359)', () => {
     renderSidebar();
 
     const entree = screen.getByRole('link', { name: 'Agences' });
-    const sousEntree = screen.getByRole('link', { name: 'Santé' });
+    // TCK-3035 — « État » : l'onglet de Santé.
+    const sousEntree = screen.getByRole('link', { name: 'État' });
     const retour = screen.getByRole('link', { name: "Retour à l'espace perso" });
 
     for (const lien of [entree, sousEntree, retour]) {
@@ -185,10 +187,11 @@ describe('SuperAdminSidebar — focus clavier (TCK-359)', () => {
     // (« 25 ») est devenue rouge quand TCK-365 a ajouté l'entrée « jobs échoués », c'est-à-dire
     // sur un ajout légitime que ce test n'a aucune raison de refuser. Ce qu'il garde est que
     // CHAQUE entrée déclarée est rendue en lien, et qu'aucune n'est piégée hors du parcours.
+    // TCK-3035 — l'inventaire de la console, vu par un `super_admin` (`can()` sans geste : vrai).
     const attendu =
-      NAV_GROUPS.reduce(
-        (n, groupe) =>
-          n + groupe.items.reduce((m, item) => m + 1 + (item.children?.length ?? 0), 0),
+      consolePour(autorisationDepuis(() => true)).reduce(
+        (n, famille) =>
+          n + famille.entrees.reduce((m, entree) => m + 1 + (entree.onglets?.length ?? 0), 0),
         0,
       ) +
       1 + // + le lien « retour à l'espace perso »
@@ -211,7 +214,7 @@ describe('SuperAdminSidebar — focus clavier (TCK-359)', () => {
   it('n’affiche plus les libellés de groupe en couleur brute, et garde ≥ 4,5:1', () => {
     const { container } = renderSidebar();
 
-    const libelle = screen.getByText('Opérations');
+    const libelle = screen.getByText('Comptes');
     expect(libelle.className).not.toContain('text-stone-500');
     expect(libelle.className).toContain('text-sidebar-foreground/70');
     expect(container.innerHTML).not.toMatch(/text-stone-\d/);
@@ -248,7 +251,8 @@ describe('SuperAdminSidebar — l’anneau de focus sur l’entrée ACTIVE (TCK-
     renderSidebar();
 
     const entree = screen.getByRole('link', { name: 'Agences' });
-    const sousEntree = screen.getByRole('link', { name: 'Santé' });
+    // TCK-3035 — « État » : l'onglet de Santé.
+    const sousEntree = screen.getByRole('link', { name: 'État' });
     const retour = screen.getByRole('link', { name: "Retour à l'espace perso" });
 
     for (const lien of [entree, sousEntree, retour]) {
