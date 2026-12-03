@@ -67,7 +67,9 @@ class ConsoleHomeQueuesTest extends TestCase
 
         $m = $this->mesurer(PrivacyRequestsQueue::class);
 
-        $this->assertSame(2, $m->count);
+        // TCK-3089 (décision 6a) : seules les demandes OUVERTES à échéance sous 7 jours comptent — celle reçue il y a
+        // 26 jours (échéance dans 4) ; celle d'il y a 2 jours (échéance dans 28) attend, la répondue sort.
+        $this->assertSame(1, $m->count);
         $this->assertSame(QueueMeasure::DEADLINE, $m->urgency);
         $this->assertSame('2026-11-07T14:00:00+00:00', $m->oldestAt);
         $this->assertNotNull($m->dueAt);

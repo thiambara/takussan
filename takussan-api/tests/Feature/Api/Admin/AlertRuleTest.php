@@ -152,6 +152,7 @@ class AlertRuleTest extends TestCase
             'two_factor_disabled' => 'securite',
             'super_admin_invited' => 'securite',
             'super_admin_operator_revoked' => 'securite',
+            'super_admin_operator_level_changed' => 'securite', // TCK-3088 — changer le niveau d'un opérateur
             'super_admin_setting_updated' => 'securite',
             'super_admin_feature_flag_updated' => 'securite',
             'super_admin_integration_updated' => 'securite',
@@ -166,6 +167,7 @@ class AlertRuleTest extends TestCase
             'webhook_processing_failed' => 'exploitation',
             'radar_source_listing_gone' => 'radar',
             'radar_withdrawal_proposed' => 'radar',
+            'privacy_request_due_soon' => 'securite', // TCK-3089 — une demande de droits à échéance proche
         ], collect(AlertableEvents::keys())->mapWithKeys(fn (string $e): array => [$e => AlertableEvents::family($e)])->all());
         $this->assertSame(
             ['ops_failed_jobs_spike', 'ops_queue_stalled', 'ops_health_degraded'],

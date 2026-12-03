@@ -74,7 +74,9 @@ class PrivacyRequest extends AbstractModel implements HasMedia
 
     protected static array $requestSortable = ['id', 'due_at', 'received_at', 'answered_at', 'created_at'];
 
-    protected static array $requestLoadable = ['user', 'handler', 'dataExport', 'accountDeletionRequest'];
+    // TCK-3089 — `dataExport` et `accountDeletionRequest` ne s'ouvrent pas par `include=` : le contrôleur les charge
+    // toujours (liste, fiche, mise à jour), et la ressource les lit directement.
+    protected static array $requestLoadable = ['user', 'handler'];
 
     protected static array $queryFields = [
         'id',

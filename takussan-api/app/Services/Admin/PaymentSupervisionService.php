@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Http\Resources\Bases\BaseResource;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentProvider;
 use App\Models\IntegrationWebhookLog;
@@ -215,7 +216,7 @@ class PaymentSupervisionService
                 'refund_due' => $this->metric($this->dueDepositRefunds($from, $now)),
                 'unmatched' => [
                     'count' => (int) ($unmatched->n ?? 0),
-                    'latest_at' => $unmatched->latest_at !== null ? CarbonImmutable::parse($unmatched->latest_at)->toIso8601String() : null,
+                    'latest_at' => $unmatched->latest_at !== null ? BaseResource::instantOnWire(CarbonImmutable::parse($unmatched->latest_at)) : null,
                 ],
             ];
         }
@@ -235,7 +236,7 @@ class PaymentSupervisionService
         return [
             'count' => (int) $rows->sum('n'),
             'amount' => $rows->mapWithKeys(fn (object $r): array => [(string) ($r->currency ?? '') => (string) $r->amount])->all(),
-            'oldest_at' => $oldest !== null ? CarbonImmutable::parse($oldest)->toIso8601String() : null,
+            'oldest_at' => $oldest !== null ? BaseResource::instantOnWire(CarbonImmutable::parse($oldest)) : null,
         ];
     }
 

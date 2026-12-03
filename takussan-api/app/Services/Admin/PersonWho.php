@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
 use App\Models\Lease;
 use App\Models\Profiles\AgencyAdminProfile;
@@ -125,6 +126,6 @@ class PersonWho
 
     public static function lockedSince(): string
     {
-        return now()->subMinutes(LoginLock::LOCK_MINUTES)->toIso8601String();
+        return (string) BaseResource::instantOnWire(now()->subMinutes(LoginLock::LOCK_MINUTES));
     }
 }
