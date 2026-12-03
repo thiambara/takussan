@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
+import { initialesDe, nomCompletDe } from '@/lib/identite';
 import { GESTE_SUPER_ADMIN, gesteDeLaRoute } from '@/lib/navigation/inventaire-console';
 import {
   fetchAdminAgencyUpgradeRequest,
@@ -71,7 +72,7 @@ function masque(valeur: string): string {
 }
 
 function nomDe(p: { first_name: string | null; last_name: string | null } | null | undefined): string {
-  return [p?.first_name, p?.last_name].filter(Boolean).join(' ');
+  return nomCompletDe(p) ?? '';
 }
 
 export function DemandeDePassage({ id }: { readonly id: number }) {
@@ -392,7 +393,7 @@ function Demandeur({ demande, nom }: { readonly demande: AdminAgencyUpgradeReque
   const geste = gesteDeLaRoute('/super-admin/users/1');
   const peutOuvrir = usePeutAgir(geste ?? GESTE_SUPER_ADMIN) && geste !== null;
   const s = demande.submitter;
-  const initiales = [s?.first_name, s?.last_name].map((x) => x?.trim()[0] ?? '').join('').toUpperCase();
+  const initiales = initialesDe({ first_name: s?.first_name, last_name: s?.last_name }) ?? '';
   return (
     <Bloc
       titre={t('titre')}

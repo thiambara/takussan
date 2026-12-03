@@ -153,6 +153,9 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
 
   const quand = age(file, t, maintenant);
   const verbe = file.key === 'moderation' && lecture ? t('files.moderation.verbeLecture') : t(`files.${file.key}.verbe`);
+  // Le plein pour une échéance ou un versement à approuver, le contour sinon — hors du `className` : la garde des
+  // classes émises lit ses chaînes comme des classes.
+  const varianteDuBouton = file.urgency === 'deadline' || file.key === 'payouts_to_approve' ? 'default' : 'outline';
   return (
     <li className={cn('relative flex min-h-[56px] items-center gap-3 px-4 md:min-h-[48px]', className)} data-file={file.key} data-urgence={file.urgency}>
       <Icone file={file} />
@@ -181,7 +184,7 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
           <Link
             href={href}
             className={cn(
-              buttonVariants({ variant: file.urgency === 'deadline' || file.key === 'payouts_to_approve' ? 'default' : 'outline', size: 'sm' }),
+              buttonVariants({ variant: varianteDuBouton, size: 'sm' }),
               'h-[2rem] w-[104px] flex-none rounded-md max-md:hidden',
             )}
           >

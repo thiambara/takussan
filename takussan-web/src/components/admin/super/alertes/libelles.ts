@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { jourDeLApi } from '@/lib/jour-de-l-api';
 import { gesteDeLaRoute } from '@/lib/navigation/inventaire-console';
 import type { AlerteDeclenchee, EnvoiDAlerte, FamilleDAlerte } from '@/lib/queries/alertes';
 
@@ -51,10 +52,12 @@ export function useQuand() {
   return (iso: string | null | undefined, maintenant: Date = new Date()) => {
     if (!iso) return '—';
     const instant = new Date(iso);
+    if (Number.isNaN(instant.getTime())) return '—';
     const minutes = Math.floor((maintenant.getTime() - instant.getTime()) / 60_000);
     if (minutes >= 0 && minutes < 1) return t('justNow');
     if (minutes >= 0 && minutes < 60) return t('minutesAgo', { n: minutes });
-    const jour = (d: Date) => d.toLocaleDateString('fr-CA', { timeZone: 'Africa/Dakar' });
+    // Le jour civil de Dakar (UTC+0, sans heure d'été), `AAAA-MM-JJ` : une clé de comparaison, jamais un affichage.
+    const jour = (d: Date) => jourDeLApi(d);
     if (jour(instant) === jour(maintenant)) return heure(instant);
     const hier = new Date(maintenant.getTime() - 86_400_000);
     if (jour(instant) === jour(hier)) return t('yesterdayAt', { heure: heure(instant) });

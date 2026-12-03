@@ -86,7 +86,7 @@ export function RailDeConsole({ familles, familleActive, familleVue, comptes, sa
                   <span
                     data-slot="point-de-sante"
                     data-etat="degradee"
-                    className="absolute top-[0.4375rem] right-[0.5625rem] size-[0.4375rem] rounded-full bg-destructive ring-2 ring-muted"
+                    className="absolute top-[0.4375rem] right-[0.5625rem] size-[0.4375rem] rounded-full bg-destructive text-background ring-2 ring-muted"
                   >
                     <span className="sr-only">{tCoque('santeDegradee')}</span>
                   </span>

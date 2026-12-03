@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { PuceDeFiltre } from '@/components/ui/puce-de-filtre';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -30,6 +31,8 @@ import { NomTechnique, Pastille } from './sante/pieces';
 
 /** La phrase à retaper pour une purge. Non traduite, comme les phrases de `AgencyModerationCard`. */
 const DELETE_PHRASE = 'SUPPRIMER';
+/** La valeur du filtre « Toutes les files » : la liste de Base UI ne prend pas la chaîne vide pour une option. */
+const TOUTES_LES_FILES = '__toutes__';
 /** Idem pour le rejeu en lot. */
 const RETRY_ALL_PHRASE = 'REJOUER';
 
@@ -221,24 +224,28 @@ export function FailedJobsConsole() {
       {enTete}
       {!telephone ? (
         <>
-          <label className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
-            {t('filtreFile')}
-            <select
-              value={file ?? ''}
-              onChange={(e) => {
-                setFile(e.target.value || null);
-                setPage(1);
-              }}
-              className="h-9 rounded-md border border-border bg-card px-2 text-[0.8125rem] text-foreground"
-            >
-              <option value="">{t('toutesLesFiles')}</option>
+          <Select
+            value={file ?? TOUTES_LES_FILES}
+            onValueChange={(v) => {
+              if (v === null) return;
+              setFile(v === TOUTES_LES_FILES ? null : v);
+              setPage(1);
+            }}
+            items={[{ value: TOUTES_LES_FILES, label: t('toutesLesFiles') }, ...files.map((f) => ({ value: f, label: lib.file(f) }))]}
+          >
+            <SelectTrigger size="sm" aria-label={t('filtreFile')} className="bg-card">
+              <span className="text-muted-foreground">{t('filtreFile')}</span>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={TOUTES_LES_FILES}>{t('toutesLesFiles')}</SelectItem>
               {files.map((f) => (
-                <option key={f} value={f}>
+                <SelectItem key={f} value={f}>
                   {lib.file(f)}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-          </label>
+            </SelectContent>
+          </Select>
           {peutRejouer ? (
             <Button type="button" variant="outline" size="sm" disabled={sures === 0} onClick={() => setGeste({ kind: 'retry-all' })}>
               <RotateCw className="size-3.5" aria-hidden="true" />

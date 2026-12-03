@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAutorisation } from '@/components/admin/super/briques';
 import { useToast } from '@/components/ui/toast';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
@@ -48,6 +49,9 @@ export function UserLifecycleActions({
   const toast = useToast();
   const garde = useGardeDoubleFacteur();
   const queryClient = useQueryClient();
+  // TCK-3037 — le dialogue juge lui-même son geste : un appelant qui l'ouvre sur une action que l'opérateur ne porte
+  // pas n'ouvre rien (le menu « ⋯ » filtre déjà, par `gestesDuCycleDeVie`).
+  const peut = useAutorisation();
 
   const mutation = useMutation({
     // TCK-1203 — bloquer, réactiver, effacer exigent un step-up : la garde, puis le rejeu.
@@ -67,7 +71,7 @@ export function UserLifecycleActions({
     },
   });
 
-  if (action === null) return null;
+  if (action === null || !peut(GESTES[action].ability)) return null;
   return (
     <ConfirmActionDialog
       open

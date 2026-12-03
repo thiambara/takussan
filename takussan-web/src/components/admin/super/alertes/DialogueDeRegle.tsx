@@ -238,10 +238,9 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
                         onRetirer={() => setEmails((l) => l.filter((x) => x !== adresse))}
                       />
                     ))}
-                    <input
+                    <Input
+                      profil="courriel"
                       id="alerte-emails"
-                      type="email"
-                      inputMode="email"
                       autoComplete="off"
                       value={saisie}
                       onChange={(e) => setSaisie(e.target.value)}
@@ -250,7 +249,7 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
                       placeholder={emails.length === 0 ? EXEMPLE_EMAIL : t('dialog.addEmail')}
                       aria-invalid={emailsInvalides || undefined}
                       aria-describedby="alerte-emails-aide"
-                      className="h-7 min-w-40 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground"
+                      className="-my-1.5 w-auto min-w-40 flex-1 rounded-none border-0 bg-transparent px-1 text-sm focus-visible:ring-0 aria-invalid:ring-0"
                     />
                   </div>
                   <p id="alerte-emails-aide" className={cn('text-xs', emailsInvalides ? 'text-destructive' : 'text-muted-foreground')}>

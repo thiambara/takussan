@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import { ConfirmActionDialog } from '@/components/admin/super/ConfirmActionDialog';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
+import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -282,14 +283,15 @@ export function ReglesDesAlertes() {
         vide: regles.length === 0,
         classeDeLigne: 'h-13',
         etatVide: (
-          <div className="flex flex-col items-center rounded-xl border border-border bg-card px-6 py-16 text-center" data-testid="aucune-regle">
-            <span className="inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <Bell className="size-6" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <p className="mt-4 text-base font-semibold">{t('rules.emptyTitle')}</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">{telephone ? t('phone.createOnComputer') : t('rules.emptyDescription')}</p>
-            {nouvelle ? <div className="mt-5">{nouvelle}</div> : null}
-          </div>
+          <EmptyState
+            variant="nue"
+            data-testid="aucune-regle"
+            className="rounded-xl border border-border bg-card py-16"
+            icon={<Bell className="size-6" strokeWidth={1.75} aria-hidden="true" />}
+            title={t('rules.emptyTitle')}
+            description={telephone ? t('phone.createOnComputer') : t('rules.emptyDescription')}
+            action={nouvelle}
+          />
         ),
       }}
     >

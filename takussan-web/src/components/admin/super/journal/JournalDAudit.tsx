@@ -40,6 +40,7 @@ import {
   type PageDuJournalDAudit,
 } from '@/lib/queries/super-admin';
 import { fetchGlobalSearch } from '@/lib/queries/super-admin-coque';
+import { nomAffichable } from '@/lib/identite';
 import { cn } from '@/lib/utils';
 
 /**
@@ -128,7 +129,7 @@ function FiltreAuteur({ valeur, onChange }: { readonly valeur: Choix | null; rea
   });
   const operateurs: OptionDeListe[] = (equipe.data?.super_admins ?? []).map((o) => ({
     value: String(o.id),
-    label: [o.first_name, o.last_name].filter(Boolean).join(' ') || o.email,
+    label: nomAffichable(o),
     indice: t('equipe'),
   }));
   const idsEquipe = new Set(operateurs.map((o) => o.value));

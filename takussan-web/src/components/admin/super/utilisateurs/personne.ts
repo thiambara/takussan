@@ -1,4 +1,5 @@
 import type { AdminUserDetail } from '@/types/super-admin';
+import { nomCompletDe } from '@/lib/identite';
 
 /**
  * TCK-3087 (audit 09, chantier D ; décisions 4a et 7a) — ce que la liste et la fiche d'une personne lisent de l'API
@@ -120,7 +121,7 @@ export function quiDeLaFiche(fiche: FicheDePersonne): EntreeQui[] {
 
 /** Le nom affiché d'une personne : son nom, à défaut son e-mail, à défaut son numéro (TCK-632). */
 export function nomDeLaPersonne(p: { first_name?: string | null; last_name?: string | null; full_name?: string | null; email?: string | null; phone?: string | null }): string {
-  return (p.full_name || [p.first_name, p.last_name].filter(Boolean).join(' ').trim() || p.email || p.phone || '').trim();
+  return (p.full_name || nomCompletDe(p) || p.email || p.phone || '').trim();
 }
 
 export function initialesDe(nom: string): string {

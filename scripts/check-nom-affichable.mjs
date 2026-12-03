@@ -50,13 +50,9 @@ export const EXCEPTIONS = {
   // Le nom proposé par défaut à un hôte qui s'inscrit : vide est la bonne valeur sans nom.
   'takussan-web/src/components/onboarding/HostIndividualWizard.tsx': { max: 1, motif: 'valeur initiale d’un champ de saisie' },
   // Console de la plateforme : hors de l'angle 220, qui relevait les écrans d'agence.
-  'takussan-web/src/app/(super-admin)/super-admin/agency-upgrade-requests/page.tsx': { max: 1, motif: 'console plateforme, hors angle 220' },
-  'takussan-web/src/app/(super-admin)/super-admin/agency-upgrade-requests/[id]/page.tsx': {
-    max: 1,
-    motif: 'console plateforme, hors angle 220',
-  },
+  // TCK-3086, TCK-3087 — les pages des passages et des personnes ne composent plus de nom (refonte de la console) :
+  // leurs trois exceptions sont parties, et les composants qui les remplacent passent par `identite.ts`.
   'takussan-web/src/app/(super-admin)/super-admin/super-admins/page.tsx': { max: 1, motif: 'console plateforme, hors angle 220' },
-  'takussan-web/src/app/(super-admin)/super-admin/users/page.tsx': { max: 1, motif: 'console plateforme, hors angle 220' },
 };
 
 const OBJET = String.raw`[\w$\]\[?.]*?\??\.`;

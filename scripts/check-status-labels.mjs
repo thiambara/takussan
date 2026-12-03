@@ -72,7 +72,8 @@ const LIBELLES = {
   AgencyStatus: [{ chemin: 'superAdmin.agencyStatus', lu: 'components/admin/super/agency-detail.tsx' }],
   AgencySubscriptionStatus: [{ chemin: 'billing.subscription.status', lu: 'components/billing/SubscriptionSummary.tsx' }],
   AgencyUpgradeRequestStatus: [
-    { chemin: 'superAdmin.pages.upgradeRequests.status', lu: 'app/(super-admin)/super-admin/agency-upgrade-requests/page.tsx' },
+    // TCK-3086 — la file des passages lit `statut` (« À décider », « Approuvée »…) : la page ne rend plus que la file.
+    { chemin: 'superAdmin.pages.upgradeRequests.statut', lu: 'components/admin/super/passages/FileDesPassages.tsx' },
     { chemin: 'agency.upgrade.status.headings', lu: 'components/agency/UpgradeRequestStatus.tsx' },
     { chemin: 'agency.upgrade.status.badges', lu: 'components/agency/UpgradeRequestStatus.tsx' },
   ],
@@ -93,7 +94,8 @@ const LIBELLES = {
   InventoryStatus: [{ chemin: 'inventory.status', lu: 'components/inventory/InventoryBadges.tsx' }],
   InvoiceStatus: [{ chemin: 'payments.invoiceStatus', lu: 'components/admin/reconciliation/PayableStatusBadge.tsx' }],
   // TCK-2799 — `dashboard.agencyQueues.kycStatus` est parti avec le bloc de files de l'ancienne vue d'agence.
-  KycDossierStatus: [{ chemin: 'kyc.status', lu: 'app/(super-admin)/super-admin/kyc/page.tsx' }],
+  // TCK-3085 — la page KYC ne rend plus que `FileKyc` ; le libellé du statut d'un dossier vit dans `KycStatusBadge`.
+  KycDossierStatus: [{ chemin: 'kyc.status', lu: 'components/kyc/kyc-components.tsx' }],
   LeaseStatus: [{ chemin: 'lease.status', lu: 'components/leases/LeasesList.tsx' }],
   MaintenanceStatus: [
     { chemin: 'maintenance.status', lu: 'components/maintenance/MaintenanceStatusBadge.tsx' },

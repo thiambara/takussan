@@ -289,6 +289,24 @@ describe('Tâches en échec — téléphone (AC6)', () => {
 });
 
 describe('Tâches en échec — vide et panne (AC8)', () => {
+  it('le filtre « File » : une file part en `filter[queue]`, « Toutes » le retire', async () => {
+    servir();
+    const user = userEvent.setup();
+    monter();
+    await screen.findByTestId('type-lease_late_fees');
+    const derniere = () => api.appels(GROUPES).at(-1)?.requete.get('filter[queue]') ?? null;
+    expect(derniere()).toBeNull();
+    await user.click(screen.getByRole('combobox', { name: 'File' }));
+    await user.click(await screen.findByRole('option', { name: 'Paiements' }));
+    await waitFor(() => expect(derniere()).toBe('payments'));
+    await user.click(screen.getByRole('combobox', { name: 'File' }));
+    await user.click(await screen.findByRole('option', { name: 'Toutes' }));
+    // Retour à la lecture sans filtre, déjà en cache : aucune requête ne part avec une file, sentinelle comprise.
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'File' })).toHaveTextContent('Toutes'));
+    await api.auRepos();
+    expect(api.appels(GROUPES).map((a) => a.requete.get('filter[queue]'))).toEqual([null, 'payments']);
+  });
+
   it('aucune : « Aucune tâche en échec. »', async () => {
     servir([]);
     monter();

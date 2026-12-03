@@ -89,7 +89,10 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   // téléphone, la flèche unique (`BoutonFlecheDeRetour`).
   'src/components/auth/RetourDEntree.tsx': 'hors-app',
   'src/components/home/Navbar.tsx': 'hors-app',
-  'src/app/(super-admin)/super-admin/agency-upgrade-requests/[id]/page.tsx': 'hors-app',
+  // TCK-3086, TCK-3087 — « ← Passages en agence », « ← Retour aux utilisateurs » : la console `/super-admin` (la page
+  // `agency-upgrade-requests/[id]` ne rend plus que `DemandeDePassage`, qui porte la flèche).
+  'src/components/admin/super/passages/DemandeDePassage.tsx': 'hors-app',
+  'src/components/admin/super/user-detail.tsx': 'hors-app',
   'src/components/admin/super/agency-detail.tsx': 'hors-app',
   // TCK-3085 — pièce précédente / suivante de la visionneuse KYC plein écran : un carrousel, pas un retour.
   'src/components/admin/super/kyc/PiecesDuDossier.tsx': 'carrousel',

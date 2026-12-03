@@ -9,6 +9,7 @@ import { Building2, CornerDownLeft, FileText, Search, Users, X, type LucideIcon 
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { correspond, pagesDeLaPalette } from '@/lib/navigation/coque-de-console';
@@ -248,19 +249,19 @@ function ContenuDeLaPalette({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border pr-1 pl-4 md:h-[3.25rem] md:gap-3 md:pr-4">
         <Search className="size-5 shrink-0 text-muted-foreground md:size-[1.125rem]" strokeWidth={1.75} aria-hidden="true" />
-        <input
+        <Input
+          profil="recherche"
           ref={champ}
           {...proprietesDuChamp}
           aria-label={t('champ')}
           placeholder={t('placeholder')}
           value={saisie}
           maxLength={100}
-          autoComplete="off"
           onChange={(event) => {
             setSaisie(event.target.value);
             setCleActive(null);
           }}
-          className="h-full min-w-0 flex-1 bg-transparent text-[1rem] text-foreground outline-none placeholder:text-muted-foreground md:text-[0.9375rem]"
+          className="min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-[1rem] text-foreground focus-visible:ring-0 md:text-[0.9375rem] [&::-webkit-search-cancel-button]:hidden"
         />
         <DialogClose aria-label={tCommun('close')} className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-full md:hidden', FOCUS_RING)}>
           <X className="size-5" aria-hidden="true" />
