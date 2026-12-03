@@ -669,6 +669,8 @@ return [
         'already_exists' => 'A payout already exists for this period.',
         'items_changed' => 'A line of this payout is no longer paid since the period was closed: cancel it, then close the period again.',
         'status_transition_invalid' => 'This platform payout status change is not allowed.',
+        // TCK-3043 — la clôture confirmée sur un aperçu dont le plan a changé (409).
+        'preview_stale' => 'The amounts or lines of this close have changed since the preview: review it again before closing.',
     ],
     'privacy' => [
         'request_closed' => 'This request is closed: record a new one.',

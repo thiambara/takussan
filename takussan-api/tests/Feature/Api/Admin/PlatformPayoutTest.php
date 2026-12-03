@@ -6,23 +6,29 @@ use App\Models\Agency;
 use App\Models\AgencySubscription;
 use App\Models\Booking;
 use App\Models\BookingPayment;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\AgencySubscriptionStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PlatformPayoutStatus;
+use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Plan;
 use App\Models\PlatformPayout;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\EncaissementsPlateforme;
+use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
 
 class PlatformPayoutTest extends TestCase
 {
     use EncaissementsPlateforme;
+    use OperateursPlateforme;
     use RefreshDatabase;
 
     public function test_close_period_aggregates_paid_payments_and_freezes_fee(): void
@@ -194,6 +200,224 @@ class PlatformPayoutTest extends TestCase
         $ids = collect($response->json('data'))->pluck('id')->all();
         $this->assertContains($mine->id, $ids);
         $this->assertNotContains($other->id, $ids);
+    }
+
+    /**
+     * TCK-3043 (AC1) — l'aperçu et la clôture sont UN calcul : mêmes agences, comptes, brut,
+     * commission et net ; et l'aperçu seul n'écrit rien (ni reversement, ni rattachement, ni journal).
+     */
+    public function test_l_apercu_de_cloture_annonce_ce_que_la_cloture_cree_sans_rien_ecrire(): void
+    {
+        $this->actingAsRole('super_admin');
+        $a = Agency::factory()->create(['name' => 'Agence Alpha']);
+        $b = Agency::factory()->create(['name' => 'Agence Bêta']);
+        $this->subscribe($a, feePct: 5);
+        $this->subscribe($b, feePct: 3);
+        $this->bookingPayment($a, amount: 100_000, paidAt: '2026-05-10 10:00:00');
+        $this->leasePayment($a, amount: 50_000, paidAt: '2026-05-12 10:00:00');
+        $this->bookingPayment($b, amount: 33_333, paidAt: '2026-05-20 10:00:00');
+        $frozen = Agency::factory()->create(['status' => AgencyStatus::Suspended]);
+        $this->bookingPayment($frozen, amount: 10_000, paidAt: '2026-05-20 10:00:00');
+        $activities = Activity::query()->count();
+
+        $preview = $this->postJson('/api/admin/payouts/close-period/preview', ['period_end' => '2026-05-31'])->assertOk();
+
+        $this->assertSame(0, PlatformPayout::query()->count());
+        $this->assertSame(0, BookingPayment::query()->whereNotNull('platform_payout_id')->count());
+        $this->assertSame(0, LeasePayment::query()->whereNotNull('platform_payout_id')->count());
+        $this->assertSame($activities, Activity::query()->count());
+        $this->assertSame(64, strlen((string) $preview->json('fingerprint')));
+        $this->assertSame([['agency_id' => $frozen->id, 'agency' => ['id' => $frozen->id, 'name' => $frozen->name], 'reason' => 'agency_not_active']], $preview->json('excluded'));
+        $this->assertSame([[
+            'currency' => 'XOF', 'payments_count' => 3, 'gross' => '183333.00', 'fee' => '8500.00', 'net' => '174833.00',
+        ]], $preview->json('totals'));
+
+        $close = $this->postJson('/api/admin/payouts/close-period', [
+            'period_end' => '2026-05-31',
+            'expected_fingerprint' => $preview->json('fingerprint'),
+        ])->assertCreated();
+
+        $annonce = collect($preview->json('would_create'))->map(fn (array $p) => [
+            $p['agency']['id'], $p['agency']['name'], $p['payments_count'], $p['gross'], $p['fee'], $p['net'], $p['period_start'], $p['period_end'],
+        ])->sortBy(0)->values()->all();
+        $cree = PlatformPayout::query()->orderBy('agency_id')->with('agency')->get()->map(fn (PlatformPayout $p) => [
+            $p->agency_id, $p->agency->name,
+            BookingPayment::query()->where('platform_payout_id', $p->id)->count() + LeasePayment::query()->where('platform_payout_id', $p->id)->count(),
+            (string) $p->gross_amount, (string) $p->platform_fee_amount, (string) $p->net_amount,
+            $p->period_start->toDateString(), $p->period_end->toDateString(),
+        ])->sortBy(0)->values()->all();
+        $this->assertSame($annonce, $cree);
+        $this->assertSame([
+            [$a->id, 'Agence Alpha', 2, '150000.00', '7500.00', '142500.00', '2026-05-10', '2026-05-31'],
+            [$b->id, 'Agence Bêta', 1, '33333.00', '1000.00', '32333.00', '2026-05-20', '2026-05-31'],
+        ], $cree);
+        $this->assertSame('Agence Alpha', collect($close->json('data'))->firstWhere('agency_id', $a->id)['agency']['name']);
+    }
+
+    /** TCK-3043 (AC2) — un paiement éligible arrivé entre l'aperçu et la clôture : 409, rien d'écrit. */
+    public function test_une_cloture_sur_un_apercu_perime_est_refusee_sans_rien_ecrire(): void
+    {
+        $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create();
+        $this->subscribe($agency, feePct: 5);
+        $this->bookingPayment($agency, amount: 100_000, paidAt: '2026-05-10 10:00:00');
+
+        $fingerprint = $this->postJson('/api/admin/payouts/close-period/preview', ['period_end' => '2026-05-31'])->assertOk()->json('fingerprint');
+        $this->assertSame($fingerprint, $this->postJson('/api/admin/payouts/close-period/preview', ['period_end' => '2026-05-31'])->json('fingerprint'));
+
+        $this->bookingPayment($agency, amount: 20_000, paidAt: '2026-05-11 10:00:00');
+
+        $this->postJson('/api/admin/payouts/close-period', ['period_end' => '2026-05-31', 'expected_fingerprint' => $fingerprint])
+            ->assertStatus(409)->assertJsonPath('code', 'platform_payout.preview_stale');
+        $this->postJson('/api/admin/payouts/close-period', ['agency_id' => $agency->id, 'period_end' => '2026-05-31', 'expected_fingerprint' => $fingerprint])
+            ->assertStatus(409);
+        $this->assertSame(0, PlatformPayout::query()->count());
+        $this->assertSame(0, BookingPayment::query()->whereNotNull('platform_payout_id')->count());
+
+        // Sans empreinte : le comportement d'avant.
+        $this->postJson('/api/admin/payouts/close-period', ['period_end' => '2026-05-31'])->assertCreated();
+        $this->assertSame('120000.00', (string) PlatformPayout::query()->sole()->gross_amount);
+    }
+
+    /**
+     * TCK-3043 (AC3) — `actionable_by_me` reflète les quatre yeux des gestes, sans les décider :
+     * Mariama clôture, Ibrahima approuve.
+     */
+    public function test_ce_qui_attend_mon_geste_suit_la_regle_des_quatre_yeux(): void
+    {
+        $ibrahima = $this->actingAsRole('super_admin');
+        $mariama = $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create(['is_verified' => true]);
+        $payout = PlatformPayout::factory()->create([
+            'agency_id' => $agency->id, 'closed_by_id' => $mariama->id, 'net_amount' => 95_000, 'currency' => 'XOF',
+        ]);
+        PlatformPayout::factory()->paid()->create(['agency_id' => Agency::factory()->create()->id, 'net_amount' => 10_000, 'currency' => 'XOF']);
+
+        $this->getJson('/api/admin/payouts/summary')->assertOk()
+            ->assertJsonPath('data.actionable_by_me', ['to_approve' => 0, 'to_pay' => 0])
+            ->assertJsonPath('data.stages.to_approve', ['count' => 1, 'net_total' => [['currency' => 'XOF', 'net' => '95000.00']]])
+            ->assertJsonPath('data.stages.paid.count', 1)
+            ->assertJsonPath('data.stages.cancelled', ['count' => 0, 'net_total' => []]);
+        $this->postJson("/api/admin/payouts/{$payout->id}/approve")->assertForbidden()->assertJsonPath('code', 'segregation.approve');
+
+        $this->actingAs($ibrahima);
+        $this->getJson('/api/admin/payouts/summary')->assertJsonPath('data.actionable_by_me', ['to_approve' => 1, 'to_pay' => 0]);
+        $this->postJson("/api/admin/payouts/{$payout->id}/approve")->assertOk();
+        $this->getJson('/api/admin/payouts/summary')
+            ->assertJsonPath('data.actionable_by_me', ['to_approve' => 0, 'to_pay' => 0])
+            ->assertJsonPath('data.stages.to_pay.count', 1);
+        $this->postJson("/api/admin/payouts/{$payout->id}/mark-paid", ['processed_at' => '2026-06-01T10:00:00Z', 'payment_reference' => 'VIR-1'])
+            ->assertForbidden()->assertJsonPath('code', 'segregation.pay');
+
+        $this->actingAs($mariama);
+        $this->getJson('/api/admin/payouts/summary')->assertJsonPath('data.actionable_by_me', ['to_approve' => 0, 'to_pay' => 1]);
+
+        // Le bénéficiaire, membre de l'agence, ne voit rien à faire — et le geste le refuse.
+        $member = $this->actingAsRole('super_admin');
+        AgencyAdminProfile::factory()->create(['user_id' => $member->id, 'agency_id' => $agency->id]);
+        $this->getJson('/api/admin/payouts/summary')->assertJsonPath('data.actionable_by_me', ['to_approve' => 0, 'to_pay' => 0]);
+        $this->postJson("/api/admin/payouts/{$payout->id}/mark-paid", ['processed_at' => '2026-06-01T10:00:00Z', 'payment_reference' => 'VIR-1'])
+            ->assertForbidden();
+    }
+
+    /** TCK-3043 (AC4) — la liste nomme l'agence et les mains, en un nombre de requêtes constant. */
+    public function test_la_liste_nomme_l_agence_et_les_mains_sans_requete_par_ligne(): void
+    {
+        $viewer = $this->actingAsRole('super_admin');
+        $make = function (int $n): void {
+            for ($i = 0; $i < $n; $i++) {
+                $closer = User::factory()->create(['first_name' => 'Mariama', 'last_name' => "Diop{$i}"]);
+                $approver = User::factory()->create();
+                PlatformPayout::factory()->create([
+                    'agency_id' => Agency::factory()->create()->id,
+                    'closed_by_id' => $closer->id,
+                    'approved_by' => $approver->id,
+                    'paid_by_id' => $approver->id,
+                ]);
+            }
+        };
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->getJson('/api/admin/payouts?per_page=50')->assertOk();
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $n;
+        };
+
+        $make(3);
+        $trois = $count();
+        $make(27);
+        $trente = $count();
+
+        $this->assertSame($trois, $trente, 'Le nombre de requêtes croît avec le nombre de lignes.');
+        $this->actingAs($viewer);
+        $row = $this->getJson('/api/admin/payouts?per_page=50')->assertOk()->json('data.0');
+        $payout = PlatformPayout::query()->with(['agency', 'closer'])->findOrFail($row['id']);
+        $this->assertSame(['id' => $payout->agency_id, 'name' => $payout->agency->name], $row['agency']);
+        $this->assertSame(['id' => $payout->closed_by_id, 'name' => $payout->closer->nameWithoutContact()], $row['closed_by']);
+        $this->assertStringStartsWith('Mariama Diop', $row['closed_by']['name']);
+        $this->assertNotNull($row['approver']);
+        $this->assertNotNull($row['paid_by']);
+    }
+
+    /** TCK-3043 (AC5) — `show` rend les lignes du reversement ; la ventilation ne change pas. */
+    public function test_le_detail_liste_les_paiements_du_reversement(): void
+    {
+        $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create();
+        $this->subscribe($agency, feePct: 5);
+        $this->bookingPayment($agency, amount: 100_000, paidAt: '2026-05-03 10:00:00');
+        $this->bookingPayment($agency, amount: 40_000, paidAt: '2026-05-01 10:00:00');
+        $lease = $this->leasePayment($agency, amount: 50_000, paidAt: '2026-05-02 10:00:00');
+        $this->leasePayment($agency, amount: 20_000, paidAt: '2026-05-04 10:00:00');
+        $this->postJson('/api/admin/payouts/close-period', ['agency_id' => $agency->id, 'period_end' => '2026-05-31'])->assertCreated();
+        $payout = PlatformPayout::query()->sole();
+
+        $data = $this->getJson("/api/admin/payouts/{$payout->id}")->assertOk()->json('data');
+
+        $this->assertSame(4, $data['payments_count']);
+        $this->assertCount(4, $data['payments']);
+        $this->assertSame(['2026-05-01', '2026-05-02', '2026-05-03', '2026-05-04'], array_map(fn (array $p) => substr($p['paid_at'], 0, 10), $data['payments']));
+        $ligne = $data['payments'][1];
+        $this->assertSame(['lease_payment', $lease->id, $lease->reference_number], [$ligne['type'], $ligne['id'], $ligne['reference_number']]);
+        $this->assertSame(['50000.00', '2500.00', '47500.00', 'XOF', false], [$ligne['gross'], $ligne['fee'], $ligne['net'], $ligne['currency'], $ligne['late_fee_only']]);
+        $this->assertSame($lease->lease->property->title, $ligne['property']['title']);
+        foreach ($data['payments'] as $p) {
+            $this->assertNotEmpty($p['reference_number']);
+            $this->assertNotEmpty($p['property']['title']);
+        }
+        $nets = array_sum(array_map(fn (array $p) => (float) $p['net'], $data['payments']));
+        $this->assertSame((float) $payout->net_amount, $nets);
+        $this->assertEquals(['booking' => ['count' => 2, 'gross' => 140000.0, 'fees' => 7000.0], 'lease' => ['count' => 2, 'gross' => 70000.0, 'fees' => 3500.0]], $data['breakdown']);
+    }
+
+    /** TCK-3043 — la même ressource sert l'agence : ni le nom des opérateurs ni les lignes n'y sortent. */
+    public function test_l_espace_de_l_agence_ne_lit_ni_les_noms_des_operateurs_ni_les_lignes(): void
+    {
+        $agency = Agency::factory()->create();
+        $closer = User::factory()->create();
+        $payout = PlatformPayout::factory()->create(['agency_id' => $agency->id, 'closed_by_id' => $closer->id]);
+        $this->actingAsRole('agency_admin', ['agency' => $agency]);
+
+        foreach ([$this->getJson('/api/me/payouts')->assertOk()->json('data.0'), $this->getJson("/api/me/payouts/{$payout->id}")->assertOk()->json('data')] as $row) {
+            foreach (['agency', 'closed_by', 'approver', 'paid_by', 'payments', 'payments_count'] as $key) {
+                $this->assertArrayNotHasKey($key, $row);
+            }
+        }
+    }
+
+    /** TCK-3043 (AC6) — `viewer` et `support` n'entrent ni dans le résumé, ni dans l'aperçu, ni dans la liste. */
+    public function test_viewer_et_support_ne_lisent_pas_les_reversements(): void
+    {
+        foreach ([PlatformProfileLevel::Viewer, PlatformProfileLevel::Support] as $level) {
+            $this->agirEnOperateur($level);
+            $this->getJson('/api/admin/payouts/summary')->assertForbidden();
+            $this->postJson('/api/admin/payouts/close-period/preview', ['period_end' => '2026-05-31'])->assertForbidden();
+            $this->getJson('/api/admin/payouts')->assertForbidden();
+        }
+        $this->assertSame(0, PlatformPayout::query()->count());
     }
 
     private function subscribe(Agency $agency, float $feePct = 0): AgencySubscription

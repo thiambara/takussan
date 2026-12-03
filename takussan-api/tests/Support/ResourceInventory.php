@@ -8,6 +8,7 @@ use App\Http\Resources\AgentProfileResource;
 use App\Http\Resources\Api\Admin\AdminPlaceTextResource;
 use App\Http\Resources\Api\Admin\AgencyDetailResource;
 use App\Http\Resources\Api\Admin\AgencyProvisioningResource;
+use App\Http\Resources\Api\Admin\AgencySubscriptionRowResource;
 use App\Http\Resources\Api\Admin\ModerationItemResource;
 use App\Http\Resources\Api\Admin\RadarAdvertiserRankingResource;
 use App\Http\Resources\Api\Admin\UserDetailResource;
@@ -34,6 +35,7 @@ use App\Http\Resources\PublicInvitationPreviewResource;
 use App\Http\Resources\ServiceProviderAgencyCollaborationResource;
 use App\Http\Resources\ServiceProviderDirectoryResource;
 use App\Models\Agency;
+use App\Models\AgencySubscription;
 use App\Models\BookingPayment;
 use App\Models\Invitation;
 use App\Models\Lease;
@@ -97,6 +99,7 @@ final class ResourceInventory
      */
     public const MODELES_EXPLICITES = [
         AdminPlaceTextResource::class => ['modeles' => [PlaceText::class], 'raison' => 'TCK-3027 — un texte de lieu vu par la console (relecteur, version lue) : le préfixe `Admin` casse la convention.'],
+        AgencySubscriptionRowResource::class => ['modeles' => [AgencySubscription::class], 'raison' => 'TCK-3045 — un abonnement vu comme une ligne de la liste transverse de la console : le suffixe `Row` dit la vue, pas le modèle.'],
         CreditWalletResource::class => ['modeles' => [Agency::class], 'raison' => 'TCK-633 lot F — un espace vu par son portefeuille de crédits : le nom dit la vue, pas le modèle.'],
         AgencyDetailResource::class => [
             'modeles' => [Agency::class],

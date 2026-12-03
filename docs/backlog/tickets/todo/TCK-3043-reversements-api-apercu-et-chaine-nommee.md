@@ -43,20 +43,20 @@ Avant de clôturer, le super-admin voit **ce qui sera clôturé** (agences, paie
 
 ## Delta à produire
 
-- [ ] Ressource et `index` : noms, `with()`.
-- [ ] `show` : `payments` bornés.
-- [ ] `summary` et la règle « actionable » partagée avec les gestes.
-- [ ] Planification pure + `preview` + `expected_fingerprint` sur `closePeriod`.
-- [ ] Tests (`PlatformPayoutTest` ou la classe du module, ADR-0140 : une classe par module).
+- [x] Ressource et `index` : noms, `with()`.
+- [x] `show` : `payments` bornés.
+- [x] `summary` et la règle « actionable » partagée avec les gestes.
+- [x] Planification pure + `preview` + `expected_fingerprint` sur `closePeriod`.
+- [x] Tests (`PlatformPayoutTest` ou la classe du module, ADR-0140 : une classe par module).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `preview` puis `closePeriod` sur les mêmes données : `would_create` et les reversements créés ont les mêmes agences, comptes, brut, commission et net. Après `preview` seul : `platform_payouts` et `platform_payout_id` des paiements inchangés (assertion en base). Ablation : faire écrire la planification → rouge.
-- [ ] AC2 — Un paiement éligible ajouté entre `preview` et `closePeriod` avec `expected_fingerprint` → 409 `payouts.preview_stale`, zéro reversement créé ; sans `expected_fingerprint`, comportement d'aujourd'hui.
-- [ ] AC3 — Mariama clôture, Ibrahima approuve : pour Mariama `actionable_by_me.to_approve` = 0 et `to_pay` = 1 ; pour Ibrahima `to_approve` = 0 et `to_pay` = 0 ; `approve` par Mariama → refus (non-régression).
-- [ ] AC4 — `index` rend `agency.name` et `closed_by.name` ; le nombre de requêtes ne croît pas avec le nombre de lignes (30 lignes = 3 lignes ± constante).
-- [ ] AC5 — `show` d'un reversement de 4 paiements rend 4 `payments` avec `reference_number` et `property.title` ; `breakdown` inchangé.
-- [ ] AC6 — `support` et `viewer` : 403 sur `summary`, `preview`, `index`.
+- [x] AC1 — `preview` puis `closePeriod` sur les mêmes données : `would_create` et les reversements créés ont les mêmes agences, comptes, brut, commission et net. Après `preview` seul : `platform_payouts` et `platform_payout_id` des paiements inchangés (assertion en base). Ablation : faire écrire la planification → rouge.
+- [x] AC2 — Un paiement éligible ajouté entre `preview` et `closePeriod` avec `expected_fingerprint` → 409 `payouts.preview_stale`, zéro reversement créé ; sans `expected_fingerprint`, comportement d'aujourd'hui.
+- [x] AC3 — Mariama clôture, Ibrahima approuve : pour Mariama `actionable_by_me.to_approve` = 0 et `to_pay` = 1 ; pour Ibrahima `to_approve` = 0 et `to_pay` = 0 ; `approve` par Mariama → refus (non-régression).
+- [x] AC4 — `index` rend `agency.name` et `closed_by.name` ; le nombre de requêtes ne croît pas avec le nombre de lignes (30 lignes = 3 lignes ± constante).
+- [x] AC5 — `show` d'un reversement de 4 paiements rend 4 `payments` avec `reference_number` et `property.title` ; `breakdown` inchangé.
+- [x] AC6 — `support` et `viewer` : 403 sur `summary`, `preview`, `index`.
 
 ## Hors périmètre
 
@@ -67,3 +67,12 @@ Avant de clôturer, le super-admin voit **ce qui sera clôturé** (agences, paie
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- `PlatformPayoutService` : `planForAgency()` (pur, verrou en option) que `closeForAgency()` écrit et `planClose()` lit ; empreinte sha256 (ids triés, montants, écartées) ; `closePeriod(…, $expectedFingerprint)` refuse **avant** la première transaction. `mayHold()` : la règle des quatre yeux côté acteur (geste précédent + bénéficiaire), appelée par `approve`/`markPaid` (en levant) et `summary()` (en comptant). `payments()` : lignes bornées, pénalité payée seule comprise (`late_fee_only: true`).
+- Routes `POST payouts/close-period/preview`, `GET payouts/summary` (littérales avant `{payout}`, super_admin seul, hors ProtectedActions). Noms par `whenLoaded` : chargés par la seule console — `/api/me/payouts`, qui emploie la même ressource, ne lit ni noms d'opérateurs ni lignes (test).
+- Tests : 7 dans `PlatformPayoutTest` (AC1-6 + non-fuite vers l'agence) ; ablations rouges : aperçu qui écrit, empreinte non vérifiée, règle du clôtureur, règle du bénéficiaire, `with()` retiré, chargement par ligne, nom servi à l'agence.
+- **Écarts assumés** : code d'erreur **`platform_payout.preview_stale`** (groupe existant de la chaîne), pas `payouts.preview_stale`. `net_total` est une **liste** `[{currency, net}]` (vide si l'étape est vide), pas un scalaire. Les lignes portent aussi `gross` et `late_fee_only` ; le net d'une ligne = (payé − rendu + pénalité encaissée avec) − commission arrondie ligne à ligne : leur somme retombe sur le net figé. Pagination par défaut : 20 dans le code (pas 30), inchangée. `excluded[]` garde `agency_id` et `reason`, gagne `agency` — trois assertions `assertSame` d'anciens tests projetées sur `{agency_id, reason}`.
+- Hors de ce ticket : `DateInventoryByValueTest` rougit sur `AgencySubscriptionRowResource` et `PlanResource::0` (TCK-3045) ; mes deux clés y sont inscrites.
+

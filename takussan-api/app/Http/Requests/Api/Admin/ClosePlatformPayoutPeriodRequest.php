@@ -17,6 +17,8 @@ class ClosePlatformPayoutPeriodRequest extends BaseFormRequest
         return [
             'agency_id' => ['nullable', 'integer', 'exists:agencies,id'],
             'period_end' => ['required', 'date', new JourIso],
+            // TCK-3043 — l'empreinte de l'aperçu lu : la clôture refuse (409) un plan qui a changé.
+            'expected_fingerprint' => ['nullable', 'string', 'size:64'],
         ];
     }
 }

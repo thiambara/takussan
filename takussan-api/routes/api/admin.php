@@ -316,6 +316,10 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     // {payout} bindings to avoid the slug being interpreted as an id.
     Route::get('payouts', [PlatformPayoutController::class, 'index'])->name('admin.payouts.index');
     Route::post('payouts/close-period', [PlatformPayoutController::class, 'closePeriod'])->name('admin.payouts.close-period');
+    // TCK-3043 — l'aperçu « à blanc » de la clôture (une lecture, hors ProtectedActions) et les
+    // comptes par étape : littéraux, avant `{payout}`.
+    Route::post('payouts/close-period/preview', [PlatformPayoutController::class, 'previewClose'])->name('admin.payouts.close-period.preview');
+    Route::get('payouts/summary', [PlatformPayoutController::class, 'summary'])->name('admin.payouts.summary');
     Route::get('payouts/{payout}', [PlatformPayoutController::class, 'show'])->name('admin.payouts.show');
     Route::post('payouts/{payout}/approve', [PlatformPayoutController::class, 'approve'])->name('admin.payouts.approve');
     Route::post('payouts/{payout}/mark-paid', [PlatformPayoutController::class, 'markPaid'])->name('admin.payouts.mark-paid');

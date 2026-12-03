@@ -669,6 +669,8 @@ return [
         'already_exists' => 'Un reversement existe déjà pour cette période.',
         'items_changed' => 'Une ligne de ce reversement n\'est plus payée depuis la clôture : annulez-le, puis clôturez à nouveau la période.',
         'status_transition_invalid' => 'Ce changement de statut du reversement plateforme n\'est pas autorisé.',
+        // TCK-3043 — la clôture confirmée sur un aperçu dont le plan a changé (409).
+        'preview_stale' => 'Les montants ou les lignes de cette clôture ont changé depuis l\'aperçu : relisez-le avant de clôturer.',
     ],
     'privacy' => [
         'request_closed' => 'Cette demande est close : enregistrez-en une nouvelle.',

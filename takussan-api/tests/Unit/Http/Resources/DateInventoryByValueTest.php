@@ -57,9 +57,17 @@ class DateInventoryByValueTest extends TestCase
     private const CLES_JAMAIS_ATTEINTES = [
         'App\Http\Resources\AgencyUpgradeRequestResource::shared_identifiers' => '`when(super-admin)` — des listes '
             .'`{id, name}` d\'agences (TCK-601), jamais une date. Le parcours ne lit pas en super-admin.',
+        'App\Http\Resources\Api\Admin\PlanResource::0' => '`mergeWhen()` des agrégats d\'impact (TCK-3045), posés par '
+            .'`PlanController` seul : des comptes et une chaîne décimale, jamais une date. Le sujet nu n\'a pas d\'agrégats.',
         'App\Http\Resources\Api\Admin\PlatformPayoutResource::breakdown' => '`when()` sur un `additional()` que seul '
             .'`PlatformPayoutController::presenter()` pose (TCK-1205) : `PlatformPayoutService::breakdown()`, '
             .'`{booking, lease}` × `{count, gross, fees}` — un ENTIER et deux montants, jamais une date.',
+        // TCK-3043
+        'App\Http\Resources\Api\Admin\PlatformPayoutResource::payments' => '`when()` sur un `additional()` que seul '
+            .'`PlatformPayoutController::presenter()` pose : `PlatformPayoutService::payments()`, dont la seule date, '
+            .'`paid_at`, sort par `BaseResource::instantOnWire()` (ADR-0018) ; le reste, des chaînes et des montants.',
+        'App\Http\Resources\Api\Admin\PlatformPayoutResource::payments_count' => '`when()` sur un `additional()` que seul '
+            .'`PlatformPayoutController::presenter()` pose : un ENTIER, jamais une date.',
         'App\Http\Resources\Api\Admin\RadarAdvertiserResource::counts' => '`when()` sur des `withCount` aliasés (`reviewed_count`, '
             .'`contacted_count`, `consented_count`) que seul `RadarAdvertiserController::index` pose (TCK-2388) : trois '
             .'ENTIERS, jamais une date. Le sujet du parcours vient d\'une factory, pas de cette requête.',
