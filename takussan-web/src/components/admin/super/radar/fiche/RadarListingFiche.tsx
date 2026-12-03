@@ -231,6 +231,17 @@ function Meta({ detail }: { readonly detail: RadarListingDetail }) {
   return <>{t('listing.fiche.meta', { id: detail.id, site: t(`sites.${detail.source_site}`), age: age(detail.created_at) })}</>;
 }
 
+/** TCK-3066 — « Expat-Dakar · il y a 3 j », à côté de la pastille, au téléphone seul (doublon visuel de {@link Meta}). */
+function MetaCourte({ detail }: { readonly detail: RadarListingDetail }) {
+  const t = useTranslations('superAdmin.pages.radar');
+  const age = useAge();
+  return (
+    <span className="text-detail font-normal text-muted-foreground md:hidden" aria-hidden="true">
+      {`${t(`sites.${detail.source_site}`)} · ${age(detail.created_at)}`}
+    </span>
+  );
+}
+
 /**
  * TCK-2387 (ADR-0077), TCK-3066 — la fiche d'une annonce du Radar : la source et ce qu'on en a lu, côte à côte, pour
  * relire, corriger, puis valider, marquer en doublon ou écarter. Geste `platform.radar.operate`, jugé AVANT le
@@ -257,13 +268,16 @@ export function RadarListingFiche({ id }: RadarListingFicheProps) {
     <PageDeConsole
       bandeau={<Retour vue={vue} titre={detail ? detail.extracted?.title?.value || t('title', { id }) : undefined} />}
       title={(
-        <span className="flex flex-wrap items-center gap-3">
+        <span className="flex flex-wrap items-center gap-3 max-md:gap-2">
           {/* ADR-0142 (amendement) — au téléphone, la barre de la coque porte déjà ce titre : il reste le nom du titre de page. */}
           <span className={cn(detail && 'max-md:sr-only')}>{detail?.extracted?.title?.value || t('title', { id })}</span>
           {detail ? <StatusBadge tone={STAGE_TONE[detail.stage]} label={tRadar(`stages.${detail.stage}`)} /> : null}
+          {/* TCK-3066 — au téléphone (maquette `FicheTelephone`), « site · âge » suit la pastille, en tête de la fiche ;
+              la ligne complète (« n° · site · saisie … ») reste aux lecteurs d'écran. */}
+          {detail ? <MetaCourte detail={detail} /> : null}
         </span>
       )}
-      description={detail ? <Meta detail={detail} /> : undefined}
+      description={detail ? <span className="max-md:sr-only"><Meta detail={detail} /></span> : undefined}
       lecture={{
         chargement: fiche.isPending,
         erreur: fiche.error,

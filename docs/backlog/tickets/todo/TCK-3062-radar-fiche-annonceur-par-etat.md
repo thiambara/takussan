@@ -171,3 +171,18 @@ Zones > 0,5 % : console-f12-fiche-annonceur a-0 telephone : en-tête du téléph
 - Rapports : `takussan-web/.fidelite/STRUCT-B/TCK-3062/` (non versionné).
 
 **En-tête de détail de la coque (ADR-0142, amendement)** : « ← » et le nom de l'annonceur montent dans la barre, onglets effacés, nom de page en `max-md:sr-only`. Reste : le contenu intérieur du téléphone (carte Verdict de l'IA, réponse en citation, « Annonce couverte »).
+
+**Contenu intérieur du téléphone (passe STRUCT-C du 2026-12-03)** — maquette `ReponseTelephone`. Tout en `max-md:` (bureau inchangé : `git diff` ne retire ni ne modifie aucune classe hors `max-md:`, sauf l'extraction du chevron en constante, identique). `ReponseVerdict` : sous `md`, blocs aplatis (`contents`) et réordonnés — carte de la réponse (date en tête, citation en 17 px `text-titre-court`, fond `warning/5`), puis carte « Verdict de l'IA » (titre visible au téléphone seul, pastille, confiance en 13 px dessous, contrôles en 14 px) ; le reste (transcription, captures, confirmation) après. `SuiviMessage` sans cadre, « Réponse de l'annonceur » aux lecteurs d'écran, en-tête du message et relance après le geste. `ListeAnnonces` en lignes sans cadre (libellé 12 px, titre 15 px, méta 13 px) ; replis Identité / Historique à chevron bas, à droite.
+
+| écran · appareil | conformes | écarts | absents (total) | % pixels |
+|---|---|---|---|---|
+| fiche-annonceur a-0 · telephone | 4 | 10 | 19 | 40.23 % |
+| fiche-annonceur a-2 · telephone | 4 | 4 | 38 | 20.13 % |
+| fiche-annonceur a-3 · telephone | 4 | 4 | 36 | 17.28 % |
+| fiche-annonceur a-4 · telephone | 4 | 4 | 26 | 28.02 % |
+| fiche-annonceur a-5 · telephone | 4 | 4 | 31 | 29.35 % |
+
+- Le % de pixels de a-0 MONTE (30,6 → 40,2) alors que l'ordre et la forme des cartes rejoignent la maquette : la prise de Moussa Diop a expiré en dev, « Personne ne traite… / Prendre en charge » et le bandeau « réponse non tranchée » (absents de la maquette) décalent tout de ~300 px ; la donnée diffère (numéro illisible, clauses 0, pas « 4 sur 4 »).
+- Restent (non fermés) : la prise en charge en ligne sous l'état (`BandeauPriseEnCharge` vit dans `PageHeader`, brique) ; « Annonceur n sur N » en tête au lieu d'être dans cette ligne ; contrôles du verdict sans pastille ✓ (un contrôle peut être négatif) ; le second « Poser l'issue » de `SuiviMessage` (geste, reste visible) ; bandeau « réponse non tranchée » gardé (information).
+- Gestes : `FicheParEtat.tck-3062.test.tsx` « Téléphone — chaque geste du bureau reste atteignable » vert. AC-F2/F3/F4 restent non cochés (écarts ci-dessus).
+- Rapports : `takussan-web/.fidelite/STRUCT-C/TCK-3062/` (non versionné).

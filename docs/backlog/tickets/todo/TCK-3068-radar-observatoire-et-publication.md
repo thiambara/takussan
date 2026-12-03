@@ -157,3 +157,16 @@ Zones > 0,5 % : aucune.
 - Rapports : `takussan-web/.fidelite/STRUCT-B/TCK-3068/` (non versionné).
 
 **En-tête de détail de la coque (ADR-0142, amendement)** : « ← » et « Publier pour … » montent dans la barre de la publication, onglets effacés. Reste : le corps de `CartePublication` et la liste de `CompteACreer` au téléphone.
+
+**Contenu intérieur du téléphone (passe STRUCT-C du 2026-12-03)** — maquette `PublicationTelephone`. `CompteACreer` : sous `md`, libellés aux lecteurs d'écran, valeurs en une ligne 14 px séparées par « · » (pseudo-élément) ; la note sur le numéro non vérifié reste visible (information de sûreté). `CartePublication` : sans trait sous l'en-tête, état (« Prête » / « N points à faire ») sous le titre en 14 px, points TENUS de la liste de contrôle masqués au téléphone (sans geste par construction : seuls les points à faire portent un remède) ; corps aligné sous le titre.
+
+| écran · appareil | conformes | écarts | absents (total) | % pixels |
+|---|---|---|---|---|
+| publication a-0 · telephone (« Publier 1 annonce » actif) | 4 | 5 | 20 | 29.38 % |
+| publication a-3 · telephone | 0 | 7 | 20 | 5.68 % |
+
+- État semé (script d'annulation écrit et éprouvé d'abord, `scratchpad/structc/seed-pub/`) : copie AJOUTÉE de l'annonce 20 rattachée à Fann, liée au message 11 de l'accord valide 5, quatre photos en réserve ; prise de l'annonceur 14 pour `super@takussan.sn` (colonnes d'avant sauvegardées). Défait après relevé, vérifié : annonce et lien absents, colonnes de prise et `updated_at` rendus.
+- Avant la passe, même état : 4 conformes · 5 écarts · 18,94 % ; le % monte parce que la carte de prise en charge (« Vous traitez… / Rendre », geste, absente de la maquette) décale tout de ~100 px, et que la carte bloquée garde ses remèdes (« Déposer des photos », « Corriger sur la fiche › » : gestes).
+- Restent : la carte n'est pas résumée en deux lignes (remèdes et réserve de photos à boutons de retrait = gestes) ; titre « Ce qui sera créé au nom de … » au lieu de « Ce qui sera créé ».
+- Gestes : `RadarPublication.tck-3068.test.tsx` « Téléphone — chaque geste du bureau reste atteignable » vert. AC-F2/F3 restent non cochés.
+- Rapports : `takussan-web/.fidelite/STRUCT-C/TCK-3068/` (non versionné).

@@ -34,7 +34,9 @@ interface PointDeControle {
 function Point({ point }: { readonly point: PointDeControle }) {
   return (
     <li
-      className={cn('flex items-start gap-2.5 rounded-md px-2 py-1.5 text-sm', !point.tenu && 'bg-warning/[0.08]')}
+      // TCK-3068 — au téléphone (maquette `PublicationTelephone`), la carte ne dit que ce qui reste à faire : un point tenu
+      // (sans geste, par construction) se résume dans l'état de la carte (« Prête »).
+      className={cn('flex items-start gap-2.5 rounded-md px-2 py-1.5 text-sm', !point.tenu && 'bg-warning/[0.08]', point.tenu && 'max-md:hidden')}
       data-testid={`radar-publication-point-${point.cle}`}
       data-tenu={point.tenu ? 'oui' : 'non'}
     >
@@ -145,7 +147,7 @@ export function CartePublication({
       data-testid={`radar-publication-carte-${annonce.id}`}
     >
       {/* TCK-3068 — au téléphone, la carte se resserre (12 px de retrait, maquette `PublicationTelephone`). */}
-      <div className="flex flex-wrap items-start gap-3 border-b border-border p-4 max-md:p-3">
+      <div className="flex flex-wrap items-start gap-3 border-b border-border p-4 max-md:gap-y-1 max-md:border-b-0 max-md:p-3">
         <input
           id={idCase}
           type="checkbox"
@@ -183,14 +185,15 @@ export function CartePublication({
           </p>
         </div>
         <span
-          className={cn('flex-none text-detail font-medium', aFaire === 0 ? 'text-success' : 'text-warning')}
+          // TCK-3068 — au téléphone, l'état passe sous le titre, en 14 px (« Prête · 4 photos » de la maquette).
+          className={cn('flex-none text-detail font-medium max-md:order-last max-md:basis-full max-md:pl-7 max-md:text-onglet max-md:font-normal', aFaire === 0 ? 'text-success' : 'text-warning')}
           data-testid={`radar-publication-etat-${annonce.id}`}
         >
           {aFaire === 0 ? tControle('ready') : tControle('toDo', { count: aFaire })}
         </span>
       </div>
 
-      <div className="grid gap-4 p-4 max-md:gap-3 max-md:p-3 md:grid-cols-2">
+      <div className="grid gap-4 p-4 max-md:gap-3 max-md:p-3 max-md:pt-0 max-md:pl-10 md:grid-cols-2">
         <div className="space-y-1">
           <ul className="space-y-1" aria-label={tControle('aria', { id: annonce.id })} data-testid={`radar-publication-controles-${annonce.id}`}>
             {points.map((point) => <Point key={point.cle} point={point} />)}

@@ -493,7 +493,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
       <div className="space-y-2">
         <details className={REPLI} data-testid="radar-annonceur-repli-identite">
           <summary className={RESUME}>
-            <ChevronRight className="size-4 flex-none text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
+            <ChevronRight className={CHEVRON} aria-hidden="true" />
             <span className="font-semibold text-foreground">{t('identity.heading')}</span>
             <span className="truncate text-muted-foreground">{tFiche2('identity', { nature, signals: annonceur.nature_signals.length })}</span>
           </summary>
@@ -502,7 +502,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
         {envoyes.length + (annonceur.claim_reminders?.length ?? 0) > 0 ? (
           <details className={REPLI} data-testid="radar-annonceur-repli-historique">
             <summary className={RESUME}>
-              <ChevronRight className="size-4 flex-none text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
+              <ChevronRight className={CHEVRON} aria-hidden="true" />
               <span className="font-semibold text-foreground">{tFiche2('history', { count: envoyes.length + (annonceur.claim_reminders?.length ?? 0) })}</span>
               {dernierEnvoi ? (
                 <span className="truncate text-muted-foreground">{tFiche2('historyResume', { count: envoyes.length + (annonceur.claim_reminders?.length ?? 0), date: fmt.date(dernierEnvoi) })}</span>
@@ -533,6 +533,8 @@ const AU_TELEPHONE_SANS_CADRE = 'max-md:rounded-none max-md:border-0 max-md:bg-t
 
 /** TCK-3062 — Identité et Historique repliés (maquette : une ligne de 44 px, chevron, titre et résumé). */
 const REPLI = 'group rounded-xl border border-border bg-card';
+/** TCK-3062 — au téléphone, le chevron passe à droite et pointe vers le bas (maquette : « Historique (2) ⌄ »). */
+const CHEVRON = 'size-4 flex-none text-muted-foreground transition-transform group-open:rotate-90 max-md:order-last max-md:ml-auto max-md:rotate-90 max-md:group-open:-rotate-90';
 const RESUME = 'flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden';
 
 /**

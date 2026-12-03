@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { StatusBadge, type StatusTone } from '@/components/console';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { cn } from '@/lib/utils';
 import type { RadarConsent, RadarVerdictClassification } from '@/types/radar';
 import { DISCORDANCES_RADAR } from '../codes-radar';
 import { discordancesDe, lectureDesClauses } from './reponses';
@@ -15,6 +16,9 @@ interface ReponseVerdictProps {
   /** Le texte du message auquel elle répond : il dit combien de clauses se cherchent. */
   readonly message: string;
 }
+
+/** TCK-3062 — au téléphone, ce qui suit les deux cartes (réponse, verdict) vient après elles, à 12 px. */
+const APRES = 'max-md:order-3 max-md:mt-3';
 
 const TON: Record<RadarVerdictClassification, StatusTone> = {
   consent: 'success',
@@ -60,9 +64,14 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
     return raison ? t('reply.failed', { reason: motif(raison) }) : t('reply.failedNoReason');
   };
 
+  // TCK-3062 — au téléphone (maquette `ReponseTelephone`), la réponse se lit en citation dans sa carte (la date en tête), puis
+  // le verdict de l'IA dans la sienne. Le même DOM qu'au bureau : sous `md`, les blocs s'aplatissent (`contents`) et se
+  // réordonnent ; chaque carte est faite de ses tranches (haut, bas), sans écart entre elles.
+  const citation = Boolean(verdict?.reply_text);
+
   return (
-    <article className="space-y-3 rounded-xl border bg-card p-4" data-testid="radar-reponse" data-verification={reponse.verification_status}>
-      <p className="text-detail text-muted-foreground">
+    <article className="space-y-3 rounded-xl border bg-card p-4 max-md:flex max-md:flex-col max-md:space-y-0 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0" data-testid="radar-reponse" data-verification={reponse.verification_status}>
+      <p className={cn('text-detail text-muted-foreground', citation && 'max-md:rounded-t-xl max-md:border max-md:border-b-0 max-md:border-warning/30 max-md:bg-warning/5 max-md:px-4 max-md:pt-4')}>
         {t(recue ? 'reply.receivedAt' : 'reply.depositedAt', { date: fmt.dateTime(reponse.created_at) })}
       </p>
 
@@ -78,12 +87,13 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
       ) : null}
 
       {verdict ? (
-        <section aria-label={t('reply.verdict.heading')} className="space-y-2" data-testid="radar-verdict">
-          <div className="flex flex-wrap items-center gap-2">
+        <section aria-label={t('reply.verdict.heading')} className="space-y-2 max-md:contents max-md:space-y-0" data-testid="radar-verdict">
+          <div className="flex flex-wrap items-center gap-2 max-md:order-2 max-md:mt-3 max-md:gap-y-0.5 max-md:rounded-t-xl max-md:border max-md:border-b-0 max-md:bg-card max-md:px-4 max-md:pt-4">
+            <span className="text-onglet font-semibold text-foreground md:hidden" aria-hidden="true">{t('reply.verdict.heading')}</span>
             <StatusBadge tone={TON[verdict.classification]} label={t(`reply.verdict.classifications.${verdict.classification}`)} />
-            <span className="text-detail lg:text-ui text-muted-foreground">{t('reply.verdict.confidence', { level: t(`reply.verdict.levels.${verdict.confidence}`) })}</span>
+            <span className="text-detail lg:text-ui text-muted-foreground max-md:basis-full max-md:text-ui">{t('reply.verdict.confidence', { level: t(`reply.verdict.levels.${verdict.confidence}`) })}</span>
           </div>
-          <ul className="space-y-1 text-sm text-foreground">
+          <ul className="space-y-1 text-sm text-foreground max-md:order-2 max-md:rounded-b-xl max-md:border max-md:border-t-0 max-md:bg-card max-md:px-4 max-md:pt-2 max-md:pb-4 max-md:text-onglet">
             <li data-testid="radar-verdict-numero">
               {verdict.number_matches === true
                 ? t('reply.verdict.numberMatches')
@@ -106,16 +116,16 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
             </li>
             {verdict.counterpart_name ? <li>{t('reply.verdict.counterpart', { name: verdict.counterpart_name })}</li> : null}
           </ul>
-          <div className="space-y-0.5">
-            <p className="text-detail font-medium text-muted-foreground">{t('reply.verdict.replyText')}</p>
+          <div className="space-y-0.5 max-md:contents max-md:space-y-0">
+            <p className="text-detail font-medium text-muted-foreground max-md:sr-only">{t('reply.verdict.replyText')}</p>
             {verdict.reply_text ? (
-              <q className="block rounded-md bg-muted px-3 py-2 text-sm break-words text-foreground" data-testid="radar-verdict-reponse">{verdict.reply_text}</q>
+              <q className="block rounded-md bg-muted px-3 py-2 text-sm break-words text-foreground max-md:order-1 max-md:rounded-none max-md:rounded-b-xl max-md:border max-md:border-t-0 max-md:border-warning/30 max-md:bg-warning/5 max-md:px-4 max-md:pt-2 max-md:pb-4 max-md:text-titre-court max-md:leading-snug" data-testid="radar-verdict-reponse">{verdict.reply_text}</q>
             ) : (
-              <p className="text-sm text-muted-foreground">{t('reply.verdict.noReplyText')}</p>
+              <p className="text-sm text-muted-foreground max-md:order-3 max-md:mt-3">{t('reply.verdict.noReplyText')}</p>
             )}
           </div>
           {ecarts.length > 0 ? (
-            <div className="rounded-lg border border-warning/60 bg-warning/5 p-3" data-testid="radar-verdict-ecarts">
+            <div className="rounded-lg border border-warning/60 bg-warning/5 p-3 max-md:order-3 max-md:mt-3" data-testid="radar-verdict-ecarts">
               <p className="text-detail font-medium text-foreground">{t('reply.verdict.discordances')}</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground">
                 {ecarts.map((code) => (
@@ -128,7 +138,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
       ) : null}
 
       {recue ? (
-        <div className="space-y-0.5">
+        <div className={cn('space-y-0.5', APRES)}>
           <p className="text-detail font-medium text-muted-foreground">{t('reply.receivedText')}</p>
           {reponse.transcript ? (
             <pre className="rounded-md bg-muted p-3 font-sans text-sm break-words whitespace-pre-wrap text-foreground" data-testid="radar-reponse-texte">{reponse.transcript}</pre>
@@ -137,7 +147,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
           )}
         </div>
       ) : (
-        <details className="text-sm">
+        <details className={cn('text-sm', APRES)}>
           <summary className="cursor-pointer rounded-sm text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
             {t('reply.verdict.transcript')}
           </summary>
@@ -150,7 +160,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
       )}
 
       {recue ? null : reponse.captures.length > 0 ? (
-        <div className="space-y-1">
+        <div className={cn('space-y-1', APRES)}>
           <p className="text-detail font-medium text-muted-foreground">{t('reply.captures')}</p>
           <ul className="flex flex-wrap gap-2">
             {reponse.captures.map((capture, i) => (
@@ -171,11 +181,11 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
           </ul>
         </div>
       ) : (
-        <ImageIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+        <ImageIcon className={cn('size-4 text-muted-foreground', APRES)} aria-hidden="true" />
       )}
 
       {reponse.confirmed_at !== null ? (
-        <p className="text-sm text-foreground" data-testid="radar-reponse-confirmee">
+        <p className={cn('text-sm text-foreground', APRES)} data-testid="radar-reponse-confirmee">
           {t('reply.verdict.confirmed', {
             name: reponse.confirmed_by?.name ?? '—',
             date: fmt.dateTime(reponse.confirmed_at),
@@ -184,7 +194,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
         </p>
       ) : null}
       {reponse.revoked_at !== null ? (
-        <p className="text-sm text-destructive">{t('reply.verdict.revoked', { date: fmt.dateTime(reponse.revoked_at) })}</p>
+        <p className={cn('text-sm text-destructive', APRES)}>{t('reply.verdict.revoked', { date: fmt.dateTime(reponse.revoked_at) })}</p>
       ) : null}
     </article>
   );

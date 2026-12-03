@@ -172,3 +172,19 @@ Zones > 0,5 % : aucune.
 - Rapports : `takussan-web/.fidelite/STRUCT-B/TCK-3066/` (non versionné).
 
 **En-tête de détail de la coque (ADR-0142, amendement)** : « ← » et le titre montent dans la barre, onglets effacés, titre de page en `max-md:sr-only` ; a-0 téléphone : 1 conforme · 13 écarts · 19,22 % (avant : 0 conforme). Reste : le contenu intérieur (pastille et ligne « site · âge » en tête, comme la maquette).
+
+**Contenu intérieur du téléphone (passe STRUCT-C du 2026-12-03)** — maquette `FicheTelephone`. Pastille d'étape puis « site · âge » (`MetaCourte`, `md:hidden`, `aria-hidden`) en tête, sur une ligne ; la ligne complète « n° · site · saisie … » reste aux lecteurs d'écran (`max-md:sr-only`) ; la suite (Source, alerte des ressemblances, Le bien, barre des gestes) était déjà dans l'ordre de la maquette.
+
+| écran · appareil | conformes | écarts | absents (total) | % pixels |
+|---|---|---|---|---|
+| fiche-annonce a-0 · telephone | 1 | 13 | 33 | 20.61 % |
+| fiche-annonce a-3 · telephone | 1 | 5 | 36 | 22 % |
+| fiche-annonce a-4 · telephone | 1 | 4 | 34 | 43.22 % |
+| fiche-annonce a-5 · telephone | 1 | 13 | 33 | 20.61 % |
+| annonce semée à photos · telephone | 1 | 13 | 33 | 25.38 % |
+
+- Restent : ~33 px de vide au-dessus de la pastille — le conteneur du `bandeau` et l'espacement de `PageDeConsole` (brique, signalé) ; le titre de l'annonce n'est pas répété dans le corps (la maquette l'écrit sous la pastille et met « Mermoz · n° 1042 » dans la barre ; la barre du produit porte le titre) ; « Le bien » en champs éditables, non fusionnés.
+- Bureau, « Le bien » (751 au lieu de 490) : **écart accepté** — « Période du loyer » et « Description » servent le geste « Enregistrer » (corrections envoyées par `PATCH` à `UpdateRadarListingRequest`, `rent_period`, `description`) avant « Valider », qui publie ces valeurs.
+- Bureau, « Source » mesuré sur une annonce à photos (copie AJOUTÉE de la n° 23 avec quatre photos, `scratchpad/structc/seed/`, défaite après relevé, vérifiée absente) : 489 px au lieu de 312 — plus haut que la maquette : photos en trois colonnes de grande taille, titres « Texte de l'annonce » / « Photos de l'annonce » que la maquette n'a pas ; la maquette met quatre vignettes sur une ligne et une ligne « 4 photos · … ». **Non corrigé** (consigne : bureau inchangé) — écart ouvert. Au téléphone, les quatre photos sont bien sur quatre colonnes.
+- Gestes : test « Téléphone — chaque geste du bureau reste atteignable » vert. AC-F2/F3 restent non cochés.
+- Rapports : `takussan-web/.fidelite/STRUCT-C/TCK-3066/` (non versionné).
