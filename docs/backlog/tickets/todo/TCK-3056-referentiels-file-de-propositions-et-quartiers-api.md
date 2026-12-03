@@ -45,18 +45,18 @@ Le super-admin sait **qu'une proposition attend** (un compte dans la colonne et 
 
 ## Delta à produire
 
-- [ ] `Admin\ReferentialProposalController` + service d'union ; `Admin\TagCatalogController@index` (ou extension de `TagModerationAdminController`) ; extension de l'index et `show` des quartiers ; règles `mergeable`/`deletable` extraites de `TagModeration` ; ressources ; tests.
+- [x] `Admin\ReferentialProposalController` + service d'union ; `Admin\TagCatalogController@index` (ou extension de `TagModerationAdminController`) ; extension de l'index et `show` des quartiers ; règles `mergeable`/`deletable` extraites de `TagModeration` ; ressources ; tests.
 - [ ] Le compte partagé branché sur l'accueil (TCK-3038) et la colonne.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Jeu : 3 équipements proposés (5, 2, 9 jours) et 2 quartiers proposés (1, 12 jours) → la file rend 5 lignes dans l'ordre 12, 9, 5, 2, 1 jours, `meta.counts = {amenity: 3, neighborhood: 2, total: 5}` ; `filter[kind]=neighborhood` rend 2 lignes. Avec 25 propositions, la page 2 commence à la 21ᵉ plus ancienne de l'union.
-- [ ] AC2 — Une proposition saisie par l'annonce « Studio Mermoz » rend cette annonce dans `sources` (titre, référence, agence) ; un quartier proposé rend `location`.
-- [ ] AC3 — `mergeable` : faux pour « Climatisation » (catalogue), faux pour une étiquette CRM, vrai pour « Clim » (proposé, hors catalogue) ; l'appel de fusion confirme chacun. Ablation : rendre `mergeable = true` en dur → le test de concordance rougit.
-- [ ] AC4 — `filter[kind]=label` ne rend que les étiquettes CRM ; `filter[kind]=amenity` aucune.
-- [ ] AC5 — Quartiers : `filter[text]=none` exclut un quartier à texte FR publié ; `meta.summary.without_text` compte la ville entière, pas la page.
-- [ ] AC6 — Fiche : `latest_properties` a 5 entrées au plus, les plus récentes ; `public_path` vaut `/places/dakar/mermoz` sur le jeu.
-- [ ] AC7 — `support` et `viewer` : 403 sur `admin/referentials/proposals`, `admin/tags`, `admin/geo/neighborhoods/{id}`.
+- [x] AC1 — Jeu : 3 équipements proposés (5, 2, 9 jours) et 2 quartiers proposés (1, 12 jours) → la file rend 5 lignes dans l'ordre 12, 9, 5, 2, 1 jours, `meta.counts = {amenity: 3, neighborhood: 2, total: 5}` ; `filter[kind]=neighborhood` rend 2 lignes. Avec 25 propositions, la page 2 commence à la 21ᵉ plus ancienne de l'union.
+- [x] AC2 — Une proposition saisie par l'annonce « Studio Mermoz » rend cette annonce dans `sources` (titre, référence, agence) ; un quartier proposé rend `location`.
+- [x] AC3 — `mergeable` : faux pour « Climatisation » (catalogue), faux pour une étiquette CRM, vrai pour « Clim » (proposé, hors catalogue) ; l'appel de fusion confirme chacun. Ablation : rendre `mergeable = true` en dur → le test de concordance rougit.
+- [x] AC4 — `filter[kind]=label` ne rend que les étiquettes CRM ; `filter[kind]=amenity` aucune.
+- [x] AC5 — Quartiers : `filter[text]=none` exclut un quartier à texte FR publié ; `meta.summary.without_text` compte la ville entière, pas la page.
+- [x] AC6 — Fiche : `latest_properties` a 5 entrées au plus, les plus récentes ; `public_path` vaut `/places/dakar/mermoz` sur le jeu.
+- [x] AC7 — `support` et `viewer` : 403 sur `admin/referentials/proposals`, `admin/tags`, `admin/geo/neighborhoods/{id}`.
 
 ## Tests attendus
 
@@ -70,4 +70,25 @@ Le super-admin sait **qu'une proposition attend** (un compte dans la colonne et 
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+Re-mesuré le 2026-12-03, ce qui différait du contrat :
+
+- `admin.tags.proposals` ne filtre aucun statut : il rend tous les `amenity`, et c'est le front qui passe `filter[status]=pending`. La file unique, elle, ne lit que les propositions `pending` (ni refus, ni fusionnés, ni étiquette CRM).
+- Les routes `admin/tags` et `admin/geo` vivent dans `routes/api/tags.php` et `routes/api/geo.php`, pas dans `admin.php` : les ajouts y sont faits. La file unique a son propre fichier, `routes/api/admin-referentials.php`. `admin.php` n'est pas touché.
+- `TagType` a quatre cas. `filter[kind]=amenity` prend `amenity` et `feature` (l'ancien nom, converti par `tags:sync-catalog`) ; `label` prend `crm` et `label` (encore admis à la création par `StoreTagRequest`). Chaque type tombe dans un seul genre. En base de dev : 35 `amenity` et 5 `crm`.
+- « Sans texte » (`filter[text]=none`, `summary.without_text`) veut dire aucun texte **FR**, ni brouillon ni publié : c'est l'état `none` de `text.fr`. Un brouillon FR n'est donc pas compté « sans texte ».
+- Photo : la provenance `upload` devient `uploaded`, et `wikimedia` devient `commons`.
+- `GeoNeighborhoodAdminIndexTest` n'existait pas : il a été créé.
+- TCK-3038 est encore en `todo` : `ReferentialProposals::compter()` est la méthode publique qu'il lira, et rien n'est branché sur l'accueil. La pastille de la colonne est du front (TCK-3057).
+
+## Livraison
+
+- **File unique** : `GET /api/admin/referentials/proposals`. Elle passe par `App\Services\Referentials\ReferentialProposals`, qui fait une union SQL triée `created_at, kind, id`, 20 par page. Chaque ligne rend `sources` (3 au plus, celles de l'auteur d'abord), `similar` et `location`. `meta.counts` vient de `compter()`, la méthode publique que TCK-3038 lira, et ne suit pas `filter[kind]`.
+- **Équipements et étiquettes** : `GET /api/admin/tags` (`TagCatalogAdminController`), avec `filter[kind|status|search]`. `mergeable` vient de `TagModeration::refusDeFusion()`, la règle que `fusionner()` appelle désormais. `deletable` vient de `TagModeration::supprimable()`, que `TagController::destroy` appelle (409 inchangé).
+- **Quartiers** : l'index rend en plus `photo`, `text{fr,en}`, `filter[photo|text]=none` (ajoutés aux filtres déclarés, pas à leur place) et `meta.summary` pour la ville entière (`EtatEditorialDesQuartiers`). La nouvelle fiche `GET admin/geo/neighborhoods/{id}` rend `latest_properties` (5) et `public_path` (par `SlugPublicDeLieu`). `prochesApprouves` a été extrait dans `QuartiersProches`, que lisent l'index et la file.
+- **Contrats** : tout est additif ; aucune page du front n'est touchée.
+- **Tests (verts)** : `ReferentialProposalsTest` (7), `AdminTagCatalogTest` (5, concordance de `mergeable` et `deletable` avec la fusion et la suppression réelles), `GeoNeighborhoodAdminIndexTest` (3), `GeoNeighborhoodAdminShowTest` (2). `tests/Feature/Tags`, `tests/Feature/Geo` et `PlatformRoutesDefaultDenyTest` : 248 verts.
+- **Ablations** :
+  - `mergeable => true` en dur : la concordance rougit.
+  - Garde `super-admin` et `authorize()` retirées toutes les deux : AC7 rougit. Une seule ne suffit pas : les deux gardes se doublent.
+  - `sansTexte()` vidé : AC5 rougit.
+- Hors du ticket et rouges sur l'arbre partagé : `ControllerInstantFormTest` (`AnnouncementController`) et `DateInventoryByValueTest` (`PlatformPayoutResource`), deux fichiers d'autres tickets.
