@@ -122,6 +122,9 @@ class ImpersonationReadSweepTest extends TestCase
         // TCK-3027 — les textes d'un lieu (`admin/places/{type}/{id}/texts/{locale}`) : console super-admin,
         // même motif ; la route porte aussi `{id}`, déjà non rempli.
         'type', 'locale',
+        // TCK-3081 — l'activité d'une demande de droits (`admin/privacy-requests/{privacyRequest}/activity`) : console
+        // super-admin, même motif.
+        'privacyRequest',
     ];
 
     private User $cible;
