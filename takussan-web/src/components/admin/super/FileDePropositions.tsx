@@ -19,6 +19,7 @@ import {
   type GesteDeModeration,
   type Proposition,
 } from '@/lib/queries/super-admin-propositions';
+import { SousNavigation } from '@/components/admin/super/briques/SousNavigation';
 
 /** La longueur maximale d'un nom, celle des règles de l'API (`GeoRenameRequest`, `TagRenameRequest`). */
 const NOM_MAX: Record<GenreDePropositions, number> = { geo: 120, tags: 100 };
@@ -69,6 +70,7 @@ export function FileDePropositions({ genre }: { readonly genre: GenreDePropositi
       <PageHeader
         title={t(genre === 'geo' ? 'geoTitle' : 'tagsTitle')}
         description={t(genre === 'geo' ? 'geoDescription' : 'tagsDescription')}
+        dessous={<SousNavigation />}
       />
 
       {issue ? (

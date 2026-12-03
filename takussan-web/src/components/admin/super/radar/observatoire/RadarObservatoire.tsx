@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { PageHeader } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { RadarNav } from '../RadarNav';
+import { NavigationDuRadar } from '../NavigationDuRadar';
 import { ClassementAnnonceurs } from './ClassementAnnonceurs';
 import { MarcheRadar } from './MarcheRadar';
 
@@ -22,10 +22,10 @@ const estOnglet = (v: unknown): v is Onglet => (ONGLETS as readonly unknown[]).i
  */
 export function RadarObservatoire() {
   const t = useTranslations('superAdmin.pages.radar.observatory');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const [onglet, setOnglet] = useState<Onglet>('advertisers');
 
-  if (!can('platform.radar.operate')) {
+  if (!peut('platform.radar.operate')) {
     return (
       <div className="space-y-6">
         <PageHeader title={t('title')} description={t('subtitle')} />
@@ -36,7 +36,7 @@ export function RadarObservatoire() {
 
   return (
     <div className="space-y-6">
-      <RadarNav />
+      <NavigationDuRadar />
       <PageHeader title={t('title')} description={t('subtitle')} />
       <Tabs value={onglet} onValueChange={(v) => { if (estOnglet(v)) setOnglet(v); }}>
         <TabsList aria-label={t('tabsAria')}>

@@ -17,6 +17,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { PageHeader } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SousNavigation } from '@/components/admin/super/briques/SousNavigation';
 
 export default function SuperAdminIntegrationsPage() {
   const t = useTranslations('superAdmin.pages.integrations');
@@ -49,6 +50,7 @@ export default function SuperAdminIntegrationsPage() {
       <PageHeader
         title={t('title')}
         description={t('subtitle')}
+        dessous={<SousNavigation />}
       />
 
       {criticalDown.length > 0 ? (

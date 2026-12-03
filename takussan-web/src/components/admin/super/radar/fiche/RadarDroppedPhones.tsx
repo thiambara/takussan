@@ -14,6 +14,7 @@ import type { RadarListingDetail, RadarListingDetailResponse } from '@/types/rad
 import { ErreurDialogue } from './DialoguesFiche';
 import { peutChangerAnnonceur } from './gestes';
 import type { CorrectionsFiche } from './useCorrectionsFiche';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 
 interface RadarDroppedPhonesProps {
   readonly detail: RadarListingDetail;
@@ -55,6 +56,8 @@ export function RadarDroppedPhones({ detail, corrections }: RadarDroppedPhonesPr
   const retenus = detail.extracted?.phones ?? [];
   const ecartes = (detail.extracted?.phones_dropped ?? []).filter((phone) => !retenus.includes(phone));
   const permis = peutChangerAnnonceur(detail.stage);
+  // TCK-3037 — `PATCH listings/{listing}` : `platform.radar.operate` ; sans lui, le bouton n'existe pas.
+  const autorise = usePeutAgir('platform.radar.operate');
   const courant = detail.advertiser?.phone ?? null;
 
   const confirmer = async () => {
@@ -68,7 +71,7 @@ export function RadarDroppedPhones({ detail, corrections }: RadarDroppedPhonesPr
       <span className="font-mono text-foreground">{phone}</span>
       {phone === courant ? (
         <span className="text-xs font-medium text-muted-foreground">{t('currentAdvertiser')}</span>
-      ) : (
+      ) : !autorise ? null : (
         <Button
           type="button"
           size="sm"

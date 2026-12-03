@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { ArrowLeft, Archive, Inbox, Pause, Pencil, Pin, PinOff, Play } from 'lucide-react';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { DataState, PageHeader, StatusBadge } from '@/components/console';
 import { Pagination } from '@/components/console/Pagination';
 import { EmptyState, ErrorState } from '@/components/feedback';
@@ -25,7 +25,7 @@ import {
 } from '@/lib/queries/radar';
 import type { PaginatedResponse } from '@/types/api';
 import type { RadarTarget, RadarTargetChanges, RadarTargetListingRow, RadarTargetResponse } from '@/types/radar';
-import { RadarNav } from '../RadarNav';
+import { NavigationDuRadar } from '../NavigationDuRadar';
 import { CarteAnnonceTrouvee } from './CarteAnnonceTrouvee';
 import { morceauxDuResume, SEPARATEUR_DU_RESUME } from './criteres';
 import { CHEMIN_DES_REVISIONS } from './EncartDemande';
@@ -165,12 +165,12 @@ export function RadarCibleFiche({ id }: { readonly id: number }) {
   const tTypes = useTranslations('property.types');
   const tSites = useTranslations('superAdmin.pages.radar.sites');
   const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const messageErreur = useMessageErreurApi();
   const fmt = useFormatteurs();
   const [page, setPage] = useState(1);
-  const lit = can('platform.radar.operate');
-  const ecrit = can('platform.radar.publish');
+  const lit = peut('platform.radar.operate');
+  const ecrit = peut('platform.radar.publish');
 
   const fiche = useQuery<RadarTargetResponse, ApiError>({
     queryKey: radarKeys.target(id),
@@ -207,7 +207,7 @@ export function RadarCibleFiche({ id }: { readonly id: number }) {
   if (fiche.isLoading) {
     return (
       <div className="space-y-6" aria-busy="true">
-        <RadarNav />
+        <NavigationDuRadar />
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-24 w-full" />
       </div>
@@ -217,7 +217,7 @@ export function RadarCibleFiche({ id }: { readonly id: number }) {
   if (fiche.isError || !fiche.data) {
     return (
       <div className="space-y-6">
-        <RadarNav />
+        <NavigationDuRadar />
         {retour}
         {fiche.error?.status === 404 ? (
           <ErrorState message={t('notFound')} />
@@ -237,7 +237,7 @@ export function RadarCibleFiche({ id }: { readonly id: number }) {
 
   return (
     <div className="space-y-6">
-      <RadarNav />
+      <NavigationDuRadar />
       {retour}
       <PageHeader
         eyebrow={t(`origin.${cible.origin}`)}

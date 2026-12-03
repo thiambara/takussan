@@ -230,11 +230,13 @@ class KycWorkflowService
             ]);
 
             if ($locked->subject instanceof Agency) {
+                // TCK-3080 (audit 09, décision 1a) — la décision KYC est la SEULE porte de la vérification, et
+                // elle ne lève pas une suspension : `reinstate` reste la seule sortie de `suspended`, avec motif
+                // (ADR-0048 §6). Une agence suspendue est vérifiée mais reste suspendue ; les autres passent `active`.
                 $locked->subject->update([
-                    'status' => AgencyStatus::Active,
                     'is_verified' => true,
                     'verified_at' => now(),
-                ]);
+                ] + ($locked->subject->status === AgencyStatus::Suspended ? [] : ['status' => AgencyStatus::Active]));
             }
 
             activity('KYC')

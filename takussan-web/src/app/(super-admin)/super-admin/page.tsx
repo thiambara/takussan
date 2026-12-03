@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/console';
 import { AmorceLectures } from '@/components/providers/AmorceLectures';
 import { lireAccueilConsole } from '@/lib/queries/accueil-console';
 import { getOperatorToken } from '@/lib/session';
+import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('superAdmin.pages.home');
@@ -26,6 +27,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * affichage. Une lecture en échec reste au navigateur.
  */
 export default async function SuperAdminDashboardPage() {
+  // TCK-3037 (ADR-0142 § 2) — avant toute lecture : sans le geste de la page, « Réservé » et rien de lu.
+  const reservee = await garderPageDeConsole('/super-admin');
+  if (reservee) return reservee;
   const t = await getTranslations('superAdmin.pages.home');
   const token = await getOperatorToken();
   const lectures = token ? await lireAccueilConsole(token) : [];

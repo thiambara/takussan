@@ -10,7 +10,7 @@ import type { AdminAgency } from '@/types/super-admin';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 import { AVEC_MOTIF, GESTE_DE_TRANSITION, transitionsDeModeration } from './agency-moderation';
-import { usePlatformAbilities } from './PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { StatusBadge, type StatusTone } from '@/components/console';
 import type { AgencyStatus } from '@/types/agency';
 import { versLeDetail } from './retour-de-liste';
@@ -46,24 +46,11 @@ type ActionMeta = { title: string; description: string; phrase: string; label: s
  */
 function actionMeta(t: (key: string) => string): Record<Action, ActionMeta> {
   return {
-    verify: {
-      title: t('actions.verify.title'),
-      description: t('actions.verify.description'),
-      phrase: 'VERIFIER',
-      label: t('actions.verify.label'),
-    },
     suspend: {
       title: t('actions.suspend.title'),
       description: t('actions.suspend.description'),
       phrase: 'SUSPENDRE',
       label: t('actions.suspend.label'),
-      destructive: true,
-    },
-    unverify: {
-      title: t('actions.unverify.title'),
-      description: t('actions.unverify.description'),
-      phrase: 'DEVERIFIER',
-      label: t('actions.unverify.label'),
       destructive: true,
     },
     reinstate: {
@@ -75,11 +62,9 @@ function actionMeta(t: (key: string) => string): Record<Action, ActionMeta> {
   };
 }
 
-/** Le rendu de chaque bouton : `suspend` est le seul geste rouge, `unverify` le seul en retrait. */
+/** Le rendu de chaque bouton : `suspend` est le seul geste rouge (TCK-3080 : plus de `verify` ni d'`unverify`). */
 const VARIANTES: Record<Action, 'default' | 'destructive' | 'outline'> = {
-  verify: 'default',
   suspend: 'destructive',
-  unverify: 'outline',
   reinstate: 'default',
 };
 
@@ -91,7 +76,7 @@ export function AgencyModerationCard({ agency, requeteListe = '' }: AgencyModera
   const [pending, setPending] = useState<Action | null>(null);
   const queryClient = useQueryClient();
 
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
 
   const mutation = useMutation({
     mutationFn: ({ action, reason }: { action: Action; reason: string }) =>
@@ -110,7 +95,7 @@ export function AgencyModerationCard({ agency, requeteListe = '' }: AgencyModera
   const metas = actionMeta(t);
   const meta = pending ? metas[pending] : null;
   // Seules les transitions qui changent quelque chose, et que le niveau de l'opérateur permet.
-  const transitions = transitionsDeModeration(agency).filter((action) => can(GESTE_DE_TRANSITION[action]));
+  const transitions = transitionsDeModeration(agency).filter((action) => peut(GESTE_DE_TRANSITION[action]));
 
   return (
     <article

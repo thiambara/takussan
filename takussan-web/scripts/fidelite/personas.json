@@ -60,6 +60,12 @@
     "personas-orientation-awa": {
       "email": "orientation-awa@personas.takussan.test"
     },
+    "console-support-sans-preuve": {
+      "email": "support@audit.takussan.sn"
+    },
+    "console-support": {
+      "email": "support@audit.takussan.sn"
+    },
     "personas-orientation-sans-prenom": {
       "email": "orientation-sans-prenom@personas.takussan.test"
     },

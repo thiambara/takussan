@@ -52,6 +52,7 @@ class RienPourUnCompteNonJoignableTest extends TestCase
         Notifications\ActivityLogExportReadyNotification::class,
         Notifications\AgencyAdminActivationNotification::class,
         Notifications\AgencyUpgradeApprovedNotification::class,
+        Notifications\AgencyUpgradeKycReminderNotification::class,
         Notifications\AgencyUpgradeRejectedNotification::class,
         Notifications\AgencyUpgradeRequestSubmittedNotification::class,
         Notifications\AgentTenantInventoryReminderNotification::class,

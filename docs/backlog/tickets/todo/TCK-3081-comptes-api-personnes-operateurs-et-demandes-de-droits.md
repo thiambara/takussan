@@ -87,24 +87,24 @@ Relevé : la colonne « Rôles » est vide pour un client, un locataire et un op
 
 ## Delta à produire
 
-- [ ] **ADR-0047 amendé** (premier commit) et index des ADR.
-- [ ] Liste des personnes : `who`, états, recherche par bail, `viewed_by_me`, `meta.counts`.
-- [ ] Fiche : `profiles.agency_admin`, noms d'agence, `attachments`, `can_impersonate`, `operator`, activité `side` (le `reason` des gestes de dépannage existe déjà).
-- [ ] Changer de niveau : route, service, `STEP_UP`, activité alertable, notification des pairs, fermeture des impersonations, `granted_by` à l'index.
-- [ ] Demandes de droits : champs résolus, `due_within`, `meta.counts`, journal de la demande, scope partagé.
-- [ ] Alerte : commande planifiée, événement au catalogue avec famille et liste blanche, fichier d'action de déploiement. **Tranché à la rédaction** : aucune règle « journal seul » n'est possible (relevé : `AlertRuleRequest` exige `channels` `min:1`) ; sans la règle posée au déploiement, l'alerte à 3 jours n'écrit rien — la file de l'accueil à 7 jours (TCK-3089) reste la garde.
-- [ ] Libellés `superAdmin.alerts.events.privacy_request_due_soon` et `…super_admin_operator_level_changed` (`fr`/`en`/`wo`, `wo` = le français tel quel) ajoutés par ce ticket, pour que le journal des alertes et le choix d'une règle les nomment.
+- [x] **ADR-0047 amendé** (premier commit) et index des ADR.
+- [x] Liste des personnes : `who`, états, recherche par bail, `viewed_by_me`, `meta.counts`.
+- [x] Fiche : `profiles.agency_admin`, noms d'agence, `attachments`, `can_impersonate`, `operator`, activité `side` (le `reason` des gestes de dépannage existe déjà).
+- [x] Changer de niveau : route, service, `STEP_UP`, activité alertable, notification des pairs, fermeture des impersonations, `granted_by` à l'index.
+- [x] Demandes de droits : champs résolus, `due_within`, `meta.counts`, journal de la demande, scope partagé.
+- [x] Alerte : commande planifiée, événement au catalogue avec famille et liste blanche, fichier d'action de déploiement. **Tranché à la rédaction** : aucune règle « journal seul » n'est possible (relevé : `AlertRuleRequest` exige `channels` `min:1`) ; sans la règle posée au déploiement, l'alerte à 3 jours n'écrit rien — la file de l'accueil à 7 jours (TCK-3089) reste la garde.
+- [x] Libellés `superAdmin.alerts.events.privacy_request_due_soon` et `…super_admin_operator_level_changed` (`fr`/`en`/`wo`, `wo` = le français tel quel) ajoutés par ce ticket, pour que le journal des alertes et le choix d'une règle les nomment.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `who` : un locataire de Dakar Immo rend `[{kind: "tenant", agency: {name: "Dakar Immo"}}]`, un opérateur `[{kind: "operator", level: "support"}]`, un client sans rattachement `[{kind: "customer"}]` ; une page de 20 lignes coûte un nombre de requêtes **constant** (compté, indépendant du nombre de lignes).
-- [ ] AC2 — `filter[search]=B-2024-031` rend la locataire de ce bail ; `filter[state]=locked` rend une personne verrouillée et pas une personne dont le verrou est échu.
-- [ ] AC3 — Fiche d'un admin d'agence : `profiles.agency_admin[0].agency_name` = « Dakar Immo ». `can_impersonate` : `false` + `target_operator` sur un opérateur, `target_self` sur soi, `target_inactive` sur un bloqué, `true` sur une locataire active ; **la même fonction** refuse `start` (test croisé). `support` ne reçoit ni `can_impersonate` ni `attachments.privacy_requests`. Ablation : servir les clés sans geste → rouge.
-- [ ] AC4 — `activity?filter[side]=team` d'une personne débloquée par Pape Ndiaye rend « Pape Ndiaye » et le motif ; `side=self` ne contient aucune consultation de fiche par un opérateur.
-- [ ] AC5 — **Changer de niveau** : `support` → `super_admin` passe (même `PlatformProfile`, `granted_by_id` inchangé, aucun jeton supprimé, activité avec `from`/`to`/`reason`) ; sans step-up récent → 403 `two_factor_step_up_required` sans rien écrire ; soi → 422 ; même niveau → 422 ; dernier `super_admin` vers `support` → 422 ; appel par `support` → 403. **Ablation, une par garde** (écrites dans la PR). Deux descentes concurrentes des deux derniers `super_admin` : une seule passe (verrou).
-- [ ] AC6 — Un `super_admin` descendu en `support` avec une impersonation ouverte : la session est close (`end_reason = operator_level_changed`), sa cible prévenue ; sa requête suivante sur `POST admin/users/{id}/erase` rend 403.
-- [ ] AC7 — Registre : `filter[due_within]=7` rend une demande à J+4 et une demande en retard, pas une à J+12 ; `days_left` vaut 4, -2, 12 ; une demande d'effacement rend `erasure.scheduled_for` et ses obligations.
-- [ ] AC8 — Alerte : avec une règle active sur `privacy_request_due_soon`, une demande à J+3 écrit **un** déclenchement au premier passage et **aucun** au second ; son `detail` ne contient ni `requester_name` ni `requester_contact` (assertion sur le JSON) ; `viewer` et `support` ne le voient ni dans l'index ni dans `summary` des alertes. Ablation : préfixer l'événement `ops_` → le test de portée rougit.
+- [x] AC1 — `who` : un locataire de Dakar Immo rend `[{kind: "tenant", agency: {name: "Dakar Immo"}}]`, un opérateur `[{kind: "operator", level: "support"}]`, un client sans rattachement `[{kind: "customer"}]` ; une page de 20 lignes coûte un nombre de requêtes **constant** (compté, indépendant du nombre de lignes).
+- [x] AC2 — `filter[search]=B-2024-031` rend la locataire de ce bail ; `filter[state]=locked` rend une personne verrouillée et pas une personne dont le verrou est échu.
+- [x] AC3 — Fiche d'un admin d'agence : `profiles.agency_admin[0].agency_name` = « Dakar Immo ». `can_impersonate` : `false` + `target_operator` sur un opérateur, `target_self` sur soi, `target_inactive` sur un bloqué, `true` sur une locataire active ; **la même fonction** refuse `start` (test croisé). `support` ne reçoit ni `can_impersonate` ni `attachments.privacy_requests`. Ablation : servir les clés sans geste → rouge.
+- [x] AC4 — `activity?filter[side]=team` d'une personne débloquée par Pape Ndiaye rend « Pape Ndiaye » et le motif ; `side=self` ne contient aucune consultation de fiche par un opérateur.
+- [x] AC5 — **Changer de niveau** : `support` → `super_admin` passe (même `PlatformProfile`, `granted_by_id` inchangé, aucun jeton supprimé, activité avec `from`/`to`/`reason`) ; sans step-up récent → 403 `two_factor_step_up_required` sans rien écrire ; soi → 422 ; même niveau → 422 ; dernier `super_admin` vers `support` → 422 ; appel par `support` → 403. **Ablation, une par garde** (écrites dans la PR). Deux descentes concurrentes des deux derniers `super_admin` : une seule passe (verrou).
+- [x] AC6 — Un `super_admin` descendu en `support` avec une impersonation ouverte : la session est close (`end_reason = operator_level_changed`), sa cible prévenue ; sa requête suivante sur `POST admin/users/{id}/erase` rend 403.
+- [x] AC7 — Registre : `filter[due_within]=7` rend une demande à J+4 et une demande en retard, pas une à J+12 ; `days_left` vaut 4, -2, 12 ; une demande d'effacement rend `erasure.scheduled_for` et ses obligations.
+- [x] AC8 — Alerte : avec une règle active sur `privacy_request_due_soon`, une demande à J+3 écrit **un** déclenchement au premier passage et **aucun** au second ; son `detail` ne contient ni `requester_name` ni `requester_contact` (assertion sur le JSON) ; `viewer` et `support` ne le voient ni dans l'index ni dans `summary` des alertes. Ablation : préfixer l'événement `ops_` → le test de portée rougit.
 - [ ] AC9 — L'ADR-0047 amendé existe dans l'arbre **avant** le premier commit qui touche `SuperAdminCooptationService` (ordre vérifié dans l'historique de la PR).
 
 ## Hors périmètre
@@ -116,3 +116,14 @@ Relevé : la colonne « Rôles » est vide pour un client, un locataire et un op
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **ADR-0047 amendé** (§ « Amendement du 2026-12-03 », index `docs/adr/README.md`) — **à commiter en premier** (AC9 : l'ordre se tient au commit, non coché ici).
+- §3 : `POST admin/super-admins/{user}/level` (`changeLevel`, `STEP_UP`, `super_admin` seul), même verrou et même ordre de gardes que le retrait ; `end_reason` élargi à 32 (migration, `down()` qui replie `operator_level_changed` sur `operator_revoked`) ; avis `platform_operator.level_changed` (`from`/`to` en `PARAM_ROLE`, d'où `support`/`viewer` dans `invitations.roles` et `profile.roles`) ; index : `granted_at`, `granted_by`, `is_self`.
+- §1/§2 : `PersonWho` (qui, par lot : compte de requêtes identique à 2 et 20 lignes), `filter[state]` + `meta.counts`, recherche par référence de bail, `viewed_by_me` (+ `meta.total_users`), fiche (`profiles.agency_admin`, `agency_name` des rôles, `attachments`, `operator`, `can_impersonate` par `ImpersonationService::refusal()`), `activity?filter[side]=self|team` au contrat de TCK-3077 (`App\Services\Audit\ActivityLabels`, écrit ici, minimal).
+- §4/§5 : `PrivacyRequest::scopeDueWithin` / `daysLeft`, champs résolus, `meta.counts`/`deadline_days`, `GET privacy-requests/{id}/activity`, export lié par `privacy_request_id` ; `privacy:flag-due-soon` (08:00 Dakar), `privacy_request_due_soon` au catalogue (`securite`, détail `type`, `due_at`), libellé du sujet sans donnée du demandeur ; action de déploiement `2026-12-03-regle-d-alerte-…`.
+- Tests : `ChangePlatformOperatorLevelTest`, `PersonnesDeLaConsoleTest`, `PrivacyRequestDueSoonAlertTest`, `PrivacyRequestRegistryTest` (+4), `PlanificationTest`, `DateInventoryByValueTest` (2 clés `when(super_admin)`).
+- **Ablations (toutes rouges, md5 restauré)** : soi, même niveau, dernier `super_admin`, acteur retiré sous verrou, cible non opératrice, `STEP_UP`, route sans geste (`support` → `auth.super_admin_required`), fermeture des impersonations ; clés `super_admin` servies à `support` ; garde `target_inactive` (fiche et `start` ensemble) ; `who` par ligne (compte de requêtes) ; recherche par bail ; verrou échu ; `side=self` ; tri de `viewed_by_me` ; préfixe `ops_` (portée), idempotence, nom du demandeur dans l'activité ; borne de `due_within`.
+- Écarts : `filter[state]=locked` ne lit que le verrou du mot de passe (`metadata.locked_at`) — celui du numéro vit en cache, hors SQL (la colonne `locked_until` le compte, elle) ; `cancellable_until` = `scheduled_for` (l'effacement s'annule jusqu'à son exécution).
+

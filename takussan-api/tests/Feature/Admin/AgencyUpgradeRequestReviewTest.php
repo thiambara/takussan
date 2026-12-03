@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Events\AgencyUpgradeApproved;
 use App\Models\Agency;
+use App\Models\AgencySubscription;
 use App\Models\AgencyUpgradeRequest;
 use App\Models\Enums\AgencyKind;
 use App\Models\Enums\AgencyStatus;
@@ -13,6 +14,7 @@ use App\Models\KycDossier;
 use App\Models\PlatformPayout;
 use App\Models\User;
 use App\Notifications\AgencyUpgradeApprovedNotification;
+use App\Notifications\AgencyUpgradeKycReminderNotification;
 use App\Notifications\AgencyUpgradeRejectedNotification;
 use App\Services\Kyc\KycWorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,6 +80,80 @@ class AgencyUpgradeRequestReviewTest extends TestCase
         // Distinct agencies → no per-tenant scoping.
         $agencyIds = collect($response->json('data'))->pluck('agency_id')->unique();
         $this->assertCount(3, $agencyIds);
+    }
+
+    /**
+     * TCK-3080 (AC8) — la file nomme le demandeur (jamais un identifiant seul) et dit l'état KYC de l'agence ; une
+     * demande tranchée n'attend plus (`waiting_days: null`) ; `filter[kyc_state]` filtre, une valeur inconnue → 422.
+     */
+    public function test_la_file_des_passages_est_nommee_et_decidable(): void
+    {
+        $this->asSuperAdmin();
+        $awa = User::factory()->create(['first_name' => 'Awa', 'last_name' => 'Ndiaye']);
+        $sansKyc = $this->pendingRequest(submitter: $awa, kycVerified: false);
+        $sansKyc->forceFill(['submitted_at' => now()->subDays(4)])->save();
+        $tranchee = AgencyUpgradeRequest::factory()->approved()->create();
+
+        $reponse = $this->getJson('/api/admin/agency-upgrade-requests?per_page=50')->assertOk()
+            ->assertJsonPath('meta.counts', ['pending' => 1, 'decided' => 1]);
+        $lignes = collect($reponse->json('data'))->keyBy('id');
+        $this->assertSame('Awa Ndiaye', $lignes[$sansKyc->id]['submitter']['name']);
+        $this->assertSame('missing', $lignes[$sansKyc->id]['kyc_state']);
+        $this->assertSame(4, $lignes[$sansKyc->id]['waiting_days']);
+        $this->assertSame($sansKyc->agency_id, $lignes[$sansKyc->id]['agency']['id']);
+        $this->assertNull($lignes[$tranchee->id]['waiting_days']);
+
+        $this->assertSame([$sansKyc->id], array_column($this->getJson('/api/admin/agency-upgrade-requests?filter[kyc_state]=missing&filter[status]=pending')->json('data'), 'id'));
+        $this->getJson('/api/admin/agency-upgrade-requests?filter[kyc_state]=unguard')->assertStatus(422);
+    }
+
+    /**
+     * TCK-3080 (AC8) — `show.offer` est l'offre que l'approbation pose (même résolution) : approuver, puis comparer au
+     * plan de l'abonnement créé. Le demandeur s'y lit avec son téléphone.
+     */
+    public function test_l_offre_affichee_est_celle_que_l_approbation_pose(): void
+    {
+        $this->asSuperAdmin();
+        $demandeur = User::factory()->create(['phone' => '+221770001122']);
+        $demande = $this->pendingRequest(submitter: $demandeur);
+
+        $offre = $this->getJson("/api/admin/agency-upgrade-requests/{$demande->id}")->assertOk()
+            ->assertJsonPath('data.submitter.phone', '+221770001122')
+            ->assertJsonPath('data.offer.currency', 'XOF')
+            ->assertJsonPath('data.offer.starts', 'on_approval')
+            ->assertJsonPath('data.last_kyc_reminder_at', null)
+            ->json('data.offer');
+
+        $this->postJson("/api/admin/agency-upgrade-requests/{$demande->id}/approve", ['comment' => 'Statuts vérifiés.'])->assertOk();
+        $abonnement = AgencySubscription::query()->where('agency_id', $demande->agency_id)->whereNull('ended_at')->sole();
+        $this->assertSame((string) $abonnement->plan->monthly_price_xof, $offre['monthly_amount']);
+        $this->assertSame($abonnement->plan->code, $offre['plan']['code']);
+    }
+
+    /**
+     * TCK-3080 (AC8) — « Relancer pour le KYC » : notifie le demandeur, journalise, rend la date ; refusé sur un KYC
+     * vérifié, sur une demande tranchée, et sous 24 h de la précédente.
+     */
+    public function test_relancer_pour_le_kyc(): void
+    {
+        Notification::fake();
+        $operateur = $this->asSuperAdmin();
+        $demandeur = User::factory()->create();
+        $demande = $this->pendingRequest(submitter: $demandeur, kycVerified: false);
+
+        $this->postJson("/api/admin/agency-upgrade-requests/{$demande->id}/remind-kyc")->assertOk()
+            ->assertJsonPath('data.last_kyc_reminder_at', now()->utc()->format(DATE_ATOM));
+        Notification::assertSentTo($demandeur, AgencyUpgradeKycReminderNotification::class);
+        $this->assertSame($operateur->id, (int) Activity::query()->where('event', 'super_admin_upgrade_kyc_reminded')->sole()->causer_id);
+
+        $this->travel(2)->hours();
+        $this->postJson("/api/admin/agency-upgrade-requests/{$demande->id}/remind-kyc")->assertStatus(422)->assertJsonPath('code', 'agency_upgrade.remind_too_soon');
+
+        $verifiee = $this->pendingRequest();
+        $this->postJson("/api/admin/agency-upgrade-requests/{$verifiee->id}/remind-kyc")->assertStatus(422)->assertJsonPath('code', 'agency_upgrade.kyc_already_verified');
+        $tranchee = AgencyUpgradeRequest::factory()->rejected()->create();
+        $this->postJson("/api/admin/agency-upgrade-requests/{$tranchee->id}/remind-kyc")->assertStatus(422)->assertJsonPath('code', 'agency_upgrade.not_pending');
+        Notification::assertSentToTimes($demandeur, AgencyUpgradeKycReminderNotification::class, 1);
     }
 
     public function test_super_admin_can_view_request_detail_with_counts(): void

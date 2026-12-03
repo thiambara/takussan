@@ -13,14 +13,12 @@ import {
   BadgeCheck,
   Ban,
   Building2,
-  CheckCircle2,
   Clock,
   CreditCard,
   ExternalLink,
   Home,
   RotateCcw,
   ShieldCheck,
-  ShieldOff,
   Users,
 } from 'lucide-react';
 import { StatCard, StatusBadge, type StatusTone } from '@/components/console';
@@ -53,7 +51,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { ESPACES_DES_LIBELLES_DE_BIEN, libelleDeBien } from '@/lib/biens/libelles-de-bien';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 import { AVEC_MOTIF, GESTE_DE_TRANSITION, transitionsDeModeration } from './agency-moderation';
-import { usePlatformAbilities } from './PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { FILTRES_LISTE_AGENCES, retourALaListe } from './retour-de-liste';
 import { DUREE_URL_SIGNEE_KYC_MS, rafraichirAvantExpiration } from '@/lib/url-signee';
 
@@ -88,24 +86,11 @@ type ActionMeta = { title: string; description: string; phrase: string; label: s
  */
 function actionMeta(t: (key: string) => string): Record<Action, ActionMeta> {
   return {
-    verify: {
-      title: t('actions.verify.title'),
-      description: t('actions.verify.description'),
-      phrase: 'VERIFIER',
-      label: t('actions.verify.label'),
-    },
     suspend: {
       title: t('actions.suspend.title'),
       description: t('actions.suspend.description'),
       phrase: 'SUSPENDRE',
       label: t('actions.suspend.label'),
-      destructive: true,
-    },
-    unverify: {
-      title: t('actions.unverify.title'),
-      description: t('actions.unverify.description'),
-      phrase: 'DEVERIFIER',
-      label: t('actions.unverify.label'),
       destructive: true,
     },
     reinstate: {
@@ -119,9 +104,7 @@ function actionMeta(t: (key: string) => string): Record<Action, ActionMeta> {
 
 /** L'icône et le rendu de chaque transition : `suspend` est le seul geste rouge. */
 const BOUTONS: Record<Action, { icon: typeof Ban; variant: 'default' | 'destructive' | 'outline' }> = {
-  verify: { icon: CheckCircle2, variant: 'default' },
   suspend: { icon: Ban, variant: 'destructive' },
-  unverify: { icon: ShieldOff, variant: 'outline' },
   reinstate: { icon: RotateCcw, variant: 'default' },
 };
 
@@ -395,7 +378,7 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
   const t = useTranslations('superAdmin.agencyDetail');
   const [pending, setPending] = useState<Action | null>(null);
   const queryClient = useQueryClient();
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const mutation = useMutation({
     mutationFn: ({ action, reason }: { action: Action; reason: string }) =>
       postAgencyAction(agency.id, action, reason || undefined),
@@ -410,7 +393,7 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
   const metas = actionMeta(t);
   const meta = pending ? metas[pending] : null;
   // Mêmes règles que `AgencyModerationCard` (`transitionsDeModeration`), filtrées par niveau.
-  const transitions = transitionsDeModeration(agency).filter((action) => can(GESTE_DE_TRANSITION[action]));
+  const transitions = transitionsDeModeration(agency).filter((action) => peut(GESTE_DE_TRANSITION[action]));
   if (transitions.length === 0) return null;
 
   return (

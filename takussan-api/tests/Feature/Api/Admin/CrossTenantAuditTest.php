@@ -3,8 +3,6 @@
 namespace Tests\Feature\Api\Admin;
 
 use App\Models\Agency;
-use App\Models\Enums\KycDossierStatus;
-use App\Models\KycDossier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
@@ -24,20 +22,12 @@ class CrossTenantAuditTest extends TestCase
         $agencyA = Agency::factory()->create();
         $agencyB = Agency::factory()->create();
 
-        foreach ([$agencyA, $agencyB] as $agency) {
-            KycDossier::create([
-                'subject_type' => Agency::class,
-                'subject_id' => $agency->id,
-                'status' => KycDossierStatus::Verified,
-            ]);
-        }
+        // Two log entries from different tenants, by suspending each agency (TCK-3080 : `verify` is
+        // gone — the KYC decision is the only verification door).
+        $this->postJson("/api/admin/agencies/{$agencyA->id}/suspend", ['reason' => 'Enquête en cours, agence A.'])->assertOk();
+        $this->postJson("/api/admin/agencies/{$agencyB->id}/suspend", ['reason' => 'Enquête en cours, agence B.'])->assertOk();
 
-        // Trigger two log entries from different tenants by issuing the
-        // verify endpoint twice — drives the activity logger naturally.
-        $this->postJson("/api/admin/agencies/{$agencyA->id}/verify")->assertOk();
-        $this->postJson("/api/admin/agencies/{$agencyB->id}/verify")->assertOk();
-
-        $response = $this->getJson('/api/admin/audit?filter[event]=super_admin_agency_verified&sort=-created_at')
+        $response = $this->getJson('/api/admin/audit?filter[event]=super_admin_agency_suspended&sort=-created_at')
             ->assertOk()
             ->assertJsonStructure(['data' => [['id', 'event', 'subject_id']], 'meta' => ['total']]);
 

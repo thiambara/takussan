@@ -7,8 +7,11 @@ use App\Models\AccountDeletionRequest;
 use App\Models\Activity;
 use App\Models\DataExport;
 use App\Models\Enums\DataExportStatus;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Lease;
 use App\Models\PrivacyRequest;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -188,5 +191,102 @@ class PrivacyRequestRegistryTest extends ApiTestCase
         ])->assertCreated()->json('data.id');
 
         $this->assertSame('2026-11-10 16:00:00', PrivacyRequest::query()->findOrFail($id)->getRawOriginal('received_at'));
+    }
+
+    /** TCK-3081 (AC7) — `days_left` signé, `filter[due_within]` (retards compris), compteurs et délai. */
+    public function test_l_echeance_se_lit_en_jours_et_due_within_rend_les_proches_et_les_retards(): void
+    {
+        $this->travelTo('2026-12-03 10:00:00');
+        $this->apiActingAsRole('super_admin');
+        $proche = $this->demande(now()->subDays(26)); // échéance J+4
+        $retard = $this->demande(now()->subDays(32)); // J-2
+        $loin = $this->demande(now()->subDays(18));   // J+12
+        $close = $this->demande(now()->subDays(29), ['status' => 'answered']);
+
+        $tout = collect($this->apiGet('/api/admin/privacy-requests')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame(4, $tout[$proche->id]['days_left']);
+        $this->assertSame(-2, $tout[$retard->id]['days_left']);
+        $this->assertSame(12, $tout[$loin->id]['days_left']);
+
+        $reponse = $this->apiGet('/api/admin/privacy-requests?filter[due_within]=7')->assertOk();
+        $this->assertEqualsCanonicalizing([$proche->id, $retard->id], array_column($reponse->json('data'), 'id'));
+        $this->assertNotContains($close->id, array_column($reponse->json('data'), 'id'));
+        $reponse->assertJsonPath('meta.counts', ['open' => 3, 'urgent_7' => 2, 'overdue' => 1])
+            ->assertJsonPath('meta.deadline_days', 30);
+    }
+
+    /** TCK-3081 (AC7) — une demande d'effacement rend son échéance d'exécution et les obligations qui la retiennent. */
+    public function test_une_demande_d_effacement_rend_son_execution_et_ses_obligations(): void
+    {
+        Notification::fake();
+        $bail = Lease::factory()->create(['status' => LeaseStatus::Active]);
+        $bailleur = User::query()->findOrFail($bail->landlord_id);
+        $effacement = AccountDeletionRequest::factory()->create(['user_id' => $bailleur->id]);
+        $this->apiActingAsRole('super_admin');
+
+        $ligne = collect($this->apiGet('/api/admin/privacy-requests')->assertOk()->json('data'))->sole();
+
+        $this->assertSame('erasure', $ligne['type']);
+        $this->assertNotNull($ligne['erasure']['scheduled_for']);
+        $this->assertSame($ligne['erasure']['scheduled_for'], $ligne['erasure']['cancellable_until']);
+        $this->assertSame(1, $ligne['erasure']['obligations']['open_leases']);
+        $this->assertSame($bailleur->id, $ligne['user']['id']);
+        $this->assertNotEmpty($ligne['user']['who']);
+        $this->assertTrue($effacement->is(AccountDeletionRequest::query()->sole()));
+
+        // La réponse d'une mise à jour sert la même ligne : les obligations sont lues, jamais supposées nulles.
+        $this->apiPatch("/api/admin/privacy-requests/{$ligne['id']}", ['response_summary' => 'Bail en cours signalé.'])
+            ->assertOk()
+            ->assertJsonPath('data.erasure.obligations.open_leases', 1)
+            ->assertJsonPath('data.user.id', $bailleur->id);
+    }
+
+    /** TCK-3081 — l'export préparé depuis une demande s'y relie, et la répond quand il est prêt. */
+    public function test_l_export_prepare_depuis_une_demande_s_y_relie_et_la_repond(): void
+    {
+        Queue::fake([ProcessDataExport::class]);
+        $user = User::factory()->create();
+        $demande = $this->demande(now(), ['user_id' => $user->id, 'type' => 'access']);
+        $this->apiActingAsRole('super_admin');
+
+        $this->apiPost("/api/admin/users/{$user->id}/data-exports", ['reason' => 'legal_request', 'privacy_request_id' => $demande->id])
+            ->assertStatus(202);
+
+        $export = DataExport::query()->sole();
+        $this->assertSame($export->id, $demande->fresh()->data_export_id);
+        $this->assertSame(1, PrivacyRequest::query()->count());
+        $export->update(['status' => DataExportStatus::Ready]);
+        $this->assertSame('answered', $demande->fresh()->status->value);
+
+        $journal = $this->apiGet("/api/admin/privacy-requests/{$demande->id}/activity")->assertOk()->json('data');
+        $this->assertContains('super_admin_data_export_requested', array_column($journal, 'event'));
+        $this->assertSame('privacy_request', collect($journal)->firstWhere('subject.type', 'privacy_request')['subject']['type']);
+        $this->assertStringNotContainsString((string) $demande->requester_name, json_encode(array_column($journal, 'subject')));
+    }
+
+    /** TCK-3081 — une demande close, d'un autre compte ou d'un autre type ne reçoit pas l'export. */
+    public function test_une_demande_non_liable_refuse_l_export_sans_rien_creer(): void
+    {
+        Queue::fake([ProcessDataExport::class]);
+        $user = User::factory()->create();
+        $autre = $this->demande(now(), ['user_id' => User::factory()->create()->id, 'type' => 'access']);
+        $close = $this->demande(now(), ['user_id' => $user->id, 'type' => 'access', 'status' => 'answered']);
+        $rectif = $this->demande(now(), ['user_id' => $user->id, 'type' => 'rectification']);
+        $this->apiActingAsRole('super_admin');
+
+        foreach ([$autre, $close, $rectif] as $demande) {
+            $this->apiPost("/api/admin/users/{$user->id}/data-exports", ['reason' => 'legal_request', 'privacy_request_id' => $demande->id])
+                ->assertStatus(422)->assertJsonPath('code', 'privacy_request.not_linkable');
+        }
+        $this->assertSame(0, DataExport::query()->count());
+    }
+
+    /** @param  array<string, mixed>  $attributs */
+    private function demande(CarbonInterface $recueLe, array $attributs = []): PrivacyRequest
+    {
+        return PrivacyRequest::query()->create($attributs + [
+            'type' => 'access', 'channel' => 'email', 'received_at' => $recueLe,
+            'requester_name' => 'Awa Témoin', 'requester_contact' => 'awa@example.test',
+        ]);
     }
 }

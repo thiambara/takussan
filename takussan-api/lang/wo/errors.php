@@ -70,6 +70,10 @@ return [
         'plan_unavailable' => 'Le plan du passage en pro est introuvable ou retiré : réactivez-le avant d\'approuver.',
         // TCK-2730 — l'abonnement ouvert porte une commission ou des quotas négociés : le passage les clôturerait sans les reporter.
         'subscription_has_overrides' => 'L\'abonnement en cours de cette agence porte des dérogations (commission ou quotas) : retirez-les avant d\'approuver son passage en agence professionnelle.',
+        // TCK-3080 — « Relancer pour le KYC » d'une demande de passage.
+        'kyc_already_verified' => 'Le dossier KYC de cette agence est déjà vérifié : il n\'y a rien à relancer.',
+        'not_pending' => 'Cette demande de passage est déjà tranchée.',
+        'remind_too_soon' => 'Une relance a déjà été envoyée il y a moins de 24 heures.',
     ],
     'agent_absence' => [
         'overlaps' => 'Ñàkk bu jëm ci moom dafa am ba noppi walla mu ngi dox ci diir boobu.',
@@ -416,6 +420,9 @@ return [
         'locked' => 'Dossier KYC bu ñu dëggal, dañu koy tëj.',
         'not_transitionable' => 'Dossier KYC bu ñu yónni rekk lañu mën a saytu.',
         'unknown_document_type' => 'Xeetu kayitu KYC bii xamuñu ko.',
+        // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.
+        'remind_too_soon' => 'L\'agence a déjà été prévenue il y a moins de 24 heures.',
+        'remind_without_expiry' => 'Ce dossier n\'a pas d\'échéance : il n\'y a rien à rappeler.',
     ],
     'lead' => [
         'already_converted' => 'Laaj bii def nañu ko fiche kiliyaan ba noppi.',
@@ -666,7 +673,11 @@ return [
     'platform' => [
         'ability_missing' => 'Sa daraja operatëer mayu la nga def lii.',
         'last_super_admin' => 'Mënuñu dindi super-administratëer bu mujj bi.',
+        // TCK-3081 — changer le niveau d'un opérateur (ADR-0047, amendement du 2026-12-03).
+        'operator_level_unchanged' => 'Cet opérateur a déjà ce niveau.',
         'operator_not_found' => 'Kont bii du operatëer bu dox.',
+        // TCK-3081 — jamais son propre niveau.
+        'operator_self_level' => 'Vous ne pouvez pas changer votre propre niveau.',
         'operator_self_revoke' => 'Mënuloo dindi sa bopp.',
         'revoke_operator_first' => 'Kont bii ab operatëer la : dindi ko ci operatëer yi njëkk.',
         'target_is_operator' => 'Super-administratëer rekk mën a def dara ci kontu operatëer.',
@@ -683,6 +694,10 @@ return [
     'privacy' => [
         'request_closed' => 'Laaj bii tëju na : bindal beneen.',
         'request_linked_pending' => 'Cette demande suit son cours dans l\'application, qui la répondra : elle ne se clôt pas à la main.',
+    ],
+    // TCK-3081 — lier un export à une demande de droits.
+    'privacy_request' => [
+        'not_linkable' => 'Cette demande ne peut pas recevoir cet export : elle doit être ouverte, du même compte, d\'accès ou de portabilité.',
     ],
     'profile' => [
         'not_accessible' => 'Profil bii, sañuloo ko jëfandikoo.',

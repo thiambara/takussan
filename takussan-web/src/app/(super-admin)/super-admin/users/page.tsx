@@ -24,7 +24,7 @@ import {
 import { ImpersonationStartDialog } from '@/components/admin/super/ImpersonationStartDialog';
 import { Pagination } from '@/components/console/Pagination';
 import { useDemarrerImpersonation } from '@/hooks/useImpersonation';
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { ApiError } from '@/lib/api';
 import { appelBff } from '@/lib/bff';
 import type { User, UserRole, UserStatus } from '@/types/user';
@@ -209,7 +209,7 @@ export default function SuperAdminUsersPage() {
   const page = Number.parseInt(searchParams?.get('page') ?? '1', 10) || 1;
   const [target, setTarget] = useState<SuperAdminUser | null>(null);
   const impersonate = useDemarrerImpersonation();
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const roleOptions = ROLE_OPTIONS.map((opt) => ({ value: opt.value, label: tPage(opt.labelKey) }));
   const statusOptions = STATUS_OPTIONS.map((opt) => ({ value: opt.value, label: tPage(opt.labelKey) }));
   const emailOptions = EMAIL_OPTIONS.map((opt) => ({ value: opt.value, label: tPage(opt.labelKey) }));
@@ -362,7 +362,7 @@ export default function SuperAdminUsersPage() {
             {tPage('open')}
           </Link>
           {/* TCK-600 (ADR-0047) — l'impersonation est un geste du seul `super_admin`. */}
-          {can('platform.users.impersonate') ? (
+          {peut('platform.users.impersonate') ? (
             <Button
               size="sm"
               variant="outline"

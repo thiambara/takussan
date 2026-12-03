@@ -12,7 +12,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { postUserLifecycleAction, type UserLifecycleAction } from '@/lib/queries/super-admin';
 import type { PlatformAbility } from '@/lib/platform-abilities';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
-import { usePlatformAbilities } from './PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 
 /** La phrase à retaper (jeton technique, comparé à la frappe), le geste exigé, le rendu. */
 const GESTES: Record<UserLifecycleAction, { phrase: string; ability: PlatformAbility; icon: typeof Ban; destructive: boolean }> = {
@@ -32,7 +32,7 @@ export function UserLifecycleActions({ userId, status }: { userId: number; statu
   const toast = useToast();
   const garde = useGardeDoubleFacteur();
   const queryClient = useQueryClient();
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const [pending, setPending] = useState<UserLifecycleAction | null>(null);
 
   const mutation = useMutation({
@@ -55,7 +55,7 @@ export function UserLifecycleActions({ userId, status }: { userId: number; statu
 
   if (status === 'deleted') return null;
   const actions = ([status === 'blocked' ? 'reactivate' : 'block', 'erase'] as const).filter((action) =>
-    can(GESTES[action].ability),
+    peut(GESTES[action].ability),
   );
   if (actions.length === 0) return null;
 

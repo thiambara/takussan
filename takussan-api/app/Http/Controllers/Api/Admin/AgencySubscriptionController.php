@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Admin\AssignAgencySubscriptionRequest;
+use App\Http\Requests\Api\Admin\CancelAgencySubscriptionRequest;
 use App\Http\Requests\Api\Admin\IndexAgencySubscriptionRequest;
+use App\Http\Requests\Api\Admin\PreviewAgencySubscriptionRequest;
 use App\Http\Requests\Api\Admin\UpdateAgencySubscriptionOverridesRequest;
 use App\Http\Resources\Api\Admin\AgencySubscriptionResource;
 use App\Http\Resources\Api\Admin\AgencySubscriptionRowResource;
@@ -89,6 +91,14 @@ class AgencySubscriptionController extends Controller
         ]);
     }
 
+    /** TCK-3080 — ce que l'attribution du plan ferait (quotas, commission, dépassements), sans rien écrire. */
+    public function preview(PreviewAgencySubscriptionRequest $request, Agency $agency): JsonResponse
+    {
+        $plan = Plan::query()->findOrFail((int) $request->validated('plan_id'));
+
+        return $this->json(['data' => $this->subscriptions->preview($agency, $plan)]);
+    }
+
     public function store(AssignAgencySubscriptionRequest $request, Agency $agency): JsonResponse
     {
         $plan = Plan::query()->findOrFail($request->integer('plan_id'));
@@ -110,9 +120,10 @@ class AgencySubscriptionController extends Controller
         ]);
     }
 
-    public function cancel(Request $request, Agency $agency): JsonResponse
+    /** TCK-3080 — clôture motivée : `reason` (5 à 500 caractères) exigé, journalisé. */
+    public function cancel(CancelAgencySubscriptionRequest $request, Agency $agency): JsonResponse
     {
-        $subscription = $this->subscriptions->cancel($agency, $request->user());
+        $subscription = $this->subscriptions->cancel($agency, $request->user(), (string) $request->validated('reason'));
 
         return $this->json([
             'data' => $subscription ? (new AgencySubscriptionResource($subscription))->resolve($request) : null,

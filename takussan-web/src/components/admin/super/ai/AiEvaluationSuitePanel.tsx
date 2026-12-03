@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { FlaskConical } from 'lucide-react';
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
@@ -42,7 +42,7 @@ export function AiEvaluationSuitePanel() {
   const montant = useMontantIa();
   const garde = useGardeDoubleFacteur();
   const queryClient = useQueryClient();
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const [confirmer, setConfirmer] = useState(false);
 
   const query = useQuery({
@@ -86,7 +86,7 @@ export function AiEvaluationSuitePanel() {
           <h2 id="ai-suite-titre" className="text-base font-semibold">{t('title')}</h2>
           <p className="max-w-prose text-sm text-muted-foreground">{t('description')}</p>
         </div>
-        {can('platform.ai.manage') ? (
+        {peut('platform.ai.manage') ? (
           <Button type="button" disabled={enCours || query.isLoading} onClick={() => { lancer.reset(); setConfirmer(true); }} data-testid="ai-suite-lancer">
             <FlaskConical className="size-4" aria-hidden="true" />
             {enCours ? t('running') : t('run')}

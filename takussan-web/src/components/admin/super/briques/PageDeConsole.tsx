@@ -1,0 +1,132 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
+
+import { PageHeader, type PageHeaderProps } from '@/components/console/PageHeader';
+import { Skeleton } from '@/components/ui/skeleton';
+import { routeDeConsole } from '@/lib/navigation/inventaire-console';
+import { natureDeLErreurDeConsole } from '@/lib/nature-de-l-erreur';
+import { cn } from '@/lib/utils';
+
+import { ReserveeDeLaPage } from './GardeDePageDeConsole';
+import { LectureIndisponible } from './LectureIndisponible';
+import { PageReservee } from './PageReservee';
+import { SousNavigation } from './SousNavigation';
+
+/** L'état d'une lecture, tel qu'une requête TanStack le donne (`isPending`, `error`, `refetch`). */
+export interface EtatDeLectureProps {
+  readonly chargement: boolean;
+  /** L'erreur BRUTE (`query.error`) : c'est elle qui sépare « Réservé » d'« indisponible ». `null` sinon. */
+  readonly erreur?: unknown;
+  /** Relance la lecture (« Réessayer »). */
+  readonly onRetry?: () => void;
+  /** `true` quand la lecture a réussi et n'a rien rendu : `etatVide` est montré à la place des enfants. */
+  readonly vide?: boolean;
+  readonly etatVide?: ReactNode;
+  /** Ce qu'une panne dit : `lecture` (défaut) ou `compte` (une tuile, un compteur). */
+  readonly quoi?: 'lecture' | 'compte';
+  readonly lignesDeSquelette?: number;
+  readonly classeDeLigne?: string;
+  readonly children: ReactNode;
+  readonly className?: string;
+}
+
+/**
+ * TCK-3037 (ADR-0142 § 2) — le `DataState` de la console : chargement → erreur → vide → contenu, dans cet ordre
+ * (cf. `DataState`), mais avec les deux issues d'erreur que la console exige :
+ *
+ *  · un **refus de niveau** (403 `auth.super_admin_required`, `platform.ability_missing` — le geste a été retiré
+ *    entre la garde et la lecture) rend l'état « Réservé » de la page courante ;
+ *  · **toute autre erreur** rend « momentanément indisponible » et « Réessayer », en gris ; un 404, sans reprise.
+ *
+ * Jamais `text-destructive`, jamais le `message` de l'API. Le `DataState` de `/app` reste ce qu'il est : ses
+ * appelants n'ont pas à changer.
+ */
+export function EtatDeLecture({
+  chargement,
+  erreur = null,
+  onRetry,
+  vide = false,
+  etatVide,
+  quoi = 'lecture',
+  lignesDeSquelette = 5,
+  classeDeLigne = 'h-12',
+  children,
+  className,
+}: EtatDeLectureProps) {
+  const chemin = usePathname();
+  if (chargement) {
+    return (
+      <div className={cn('space-y-2', className)} data-testid="etat-de-lecture-chargement">
+        {Array.from({ length: lignesDeSquelette }).map((_, i) => (
+          <Skeleton key={i} className={classeDeLigne} aria-hidden="true" />
+        ))}
+      </div>
+    );
+  }
+  if (erreur !== null && erreur !== undefined) {
+    const nature = natureDeLErreurDeConsole(erreur);
+    if (nature === 'reservee') {
+      const page = routeDeConsole(chemin);
+      return page ? <ReserveeDeLaPage page={page} /> : <PageReservee nomDeLaPage="" niveauRequis="super_admin" niveau={null} />;
+    }
+    return <LectureIndisponible className={className} quoi={nature === 'introuvable' ? 'introuvable' : quoi} onRetry={onRetry} />;
+  }
+  if (vide && etatVide) return <>{etatVide}</>;
+  return <>{children}</>;
+}
+
+interface PageDeConsoleProps
+  extends Pick<PageHeaderProps, 'title' | 'description' | 'eyebrow' | 'actions' | 'fil' | 'bandeau'> {
+  /**
+   * Les onglets de page sous l'en-tête : `true` pour ceux de l'entrée courante (`<SousNavigation />`), un nœud pour
+   * une rangée réglée (`<SousNavigation onglets={…} pastilles={…} />`). Absent : aucun.
+   */
+  readonly sousNavigation?: boolean | ReactNode;
+  /** La lecture principale de la page. Un refus de niveau y remplace la page ENTIÈRE (en-tête compris) par « Réservé ». */
+  readonly lecture?: Omit<EtatDeLectureProps, 'children' | 'className'>;
+  readonly children: ReactNode;
+  readonly className?: string;
+}
+
+/**
+ * TCK-3037 (ADR-0142 § 2) — **le gabarit d'une page de la console**, pour les pages que les familles 9 à 13 refont :
+ * l'en-tête (`PageHeader`), la `SousNavigation` facultative, puis le contenu derrière {@link EtatDeLecture}.
+ *
+ * La garde de page (coque et serveur) a déjà écarté l'opérateur sans le geste de la page ; `PageDeConsole` ne
+ * couvre que ce qui arrive APRÈS : un geste retiré en cours de route (403 → « Réservé »), une panne (gris,
+ * « Réessayer »).
+ *
+ * ```tsx
+ * const lecture = useQuery(…);
+ * <PageDeConsole title={t('title')} sousNavigation lecture={{ chargement: lecture.isPending, erreur: lecture.error, onRetry: () => lecture.refetch() }}>
+ *   <Table … />
+ * </PageDeConsole>
+ * ```
+ */
+export function PageDeConsole({
+  title,
+  description,
+  eyebrow,
+  actions,
+  fil,
+  bandeau,
+  sousNavigation,
+  lecture,
+  children,
+  className,
+}: PageDeConsoleProps) {
+  const chemin = usePathname();
+  const page = routeDeConsole(chemin);
+  if (lecture?.erreur && natureDeLErreurDeConsole(lecture.erreur) === 'reservee' && page) {
+    return <ReserveeDeLaPage page={page} />;
+  }
+  const dessous = sousNavigation === true ? <SousNavigation /> : sousNavigation || undefined;
+  return (
+    <div className={cn('space-y-6', className)}>
+      <PageHeader title={title} description={description} eyebrow={eyebrow} actions={actions} fil={fil} bandeau={bandeau} dessous={dessous} />
+      {lecture ? <EtatDeLecture {...lecture}>{children}</EtatDeLecture> : children}
+    </div>
+  );
+}

@@ -153,6 +153,8 @@ class PlanificationTest extends TestCase
         ['web-vitals:prune', '35 4 * * *', self::DAKAR, true],
         // TCK-3034 — le journal des alertes, 180 jours.
         ["model:prune --model='App\\Models\\AlertTrigger'", '40 4 * * *', self::DAKAR, true],
+        // TCK-3081 — l'alerte à 3 jours de l'échéance d'une demande de droits.
+        ['privacy:flag-due-soon', '0 8 * * *', self::DAKAR, true],
     ];
 
     public function test_le_planificateur_rend_exactement_la_table(): void

@@ -9,6 +9,7 @@ import { LienEvitement } from '@/components/shared/LienEvitement';
 import { SuperAdminTopbar } from './SuperAdminTopbar';
 import { SuperAdminSidebar } from './SuperAdminSidebar';
 import { PlatformAbilitiesProvider } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { GardeDePageDeConsole } from '@/components/admin/super/briques/GardeDePageDeConsole';
 import type { PlatformAbilities } from '@/lib/platform-abilities';
 
 interface SuperAdminShellProps {
@@ -99,7 +100,11 @@ export function SuperAdminShell({ user, abilities, children }: SuperAdminShellPr
               le layout racine, ils précédaient cette coque `h-dvh` et le document débordait de
               leur hauteur (mesuré sur /admin : 716 px pour 640 à 320 de large). */}
           <BandeauxDuSite emplacement="page" />
-          <div className="px-4 py-6 md:px-6 md:py-8">{children}</div>
+          {/* TCK-3037 (ADR-0142 § 2) — la garde de page, AVANT de monter la page : sans le geste de sa route, « Réservé »
+              à sa place, dans la coque, et aucune de ses requêtes ne part. */}
+          <div className="px-4 py-6 md:px-6 md:py-8">
+            <GardeDePageDeConsole>{children}</GardeDePageDeConsole>
+          </div>
         </main>
       </div>
     </div>

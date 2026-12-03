@@ -282,4 +282,65 @@ class SuperAdminCooptationTest extends TestCase
 
         $this->postJson('/api/auth/super-admin/2fa/enroll')->assertStatus(403);
     }
+
+    /** TCK-3040 — une cooptation acceptée au niveau donné (`null` : invitation d'avant les niveaux). */
+    private function cooptationAcceptee(User $candidate, ?string $level): void
+    {
+        $peer = User::factory()->create();
+        $this->materializeRoleProfile($peer, 'super_admin');
+        Invitation::factory()->create([
+            'email' => $candidate->email,
+            'invited_by' => $peer->id,
+            'invited_user_id' => $candidate->id,
+            'agency_id' => null,
+            'invitable_type' => null,
+            'invitable_id' => null,
+            'role' => 'super_admin',
+            'status' => InvitationStatus::Accepted->value,
+            'accepted_at' => now(),
+            'metadata' => array_filter(['requires_2fa' => true, 'level' => $level]),
+        ]);
+    }
+
+    /** TCK-3040 (ADR-0142) — l'activation nomme le niveau qu'elle ouvre, celui de l'invitation acceptée. */
+    public function test_enroll_rend_le_niveau_de_la_cooptation_acceptee(): void
+    {
+        $candidate = User::factory()->create(['force_2fa_at_first_login' => true]);
+        $this->cooptationAcceptee($candidate, 'support');
+        $this->actingAs($candidate);
+
+        $this->postJson('/api/auth/super-admin/2fa/enroll')
+            ->assertOk()
+            ->assertJsonPath('data.level', 'support');
+    }
+
+    public function test_enroll_rend_super_admin_pour_une_invitation_sans_niveau(): void
+    {
+        $candidate = User::factory()->create(['force_2fa_at_first_login' => true]);
+        $this->cooptationAcceptee($candidate, null);
+        $this->actingAs($candidate);
+
+        $this->postJson('/api/auth/super-admin/2fa/enroll')->assertOk()->assertJsonPath('data.level', 'super_admin');
+    }
+
+    public function test_enroll_sans_cooptation_n_annonce_aucun_niveau(): void
+    {
+        $this->actingAs(User::factory()->create(['force_2fa_at_first_login' => true]));
+
+        $this->postJson('/api/auth/super-admin/2fa/enroll')->assertOk()->assertJsonPath('data.level', null);
+    }
+
+    public function test_confirm_rend_le_niveau_octroye(): void
+    {
+        Notification::fake();
+        $candidate = User::factory()->create(['force_2fa_at_first_login' => true]);
+        $this->cooptationAcceptee($candidate, 'viewer');
+        $secret = app(TwoFactorService::class)->generateSecret();
+        $candidate->forceFill(['two_factor_secret' => $secret, 'two_factor_enabled' => false])->save();
+        $this->actingAs($candidate->fresh());
+
+        $this->postJson('/api/auth/super-admin/2fa/confirm', ['code' => (new Google2FA)->getCurrentOtp($secret)])
+            ->assertOk()
+            ->assertJsonPath('data.level', 'viewer');
+    }
 }

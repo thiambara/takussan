@@ -280,6 +280,8 @@ enum NotificationCode: string
     case PropertyUnpublishedContactErased = 'property.unpublished_contact_erased';
     /** Aux autres `super_admin` : un opérateur a été retiré (ADR-0047). */
     case PlatformOperatorRevoked = 'platform_operator.revoked';
+    /** TCK-3081 — aux autres `super_admin` : le niveau d'un opérateur a changé (ADR-0047, amendement du 2026-12-03). */
+    case PlatformOperatorLevelChanged = 'platform_operator.level_changed';
 
     // ─── Radar (TCK-2432) ───────────────────────────────────────────────────────────────
     /** Au titulaire d'un bien publié par le Radar : sa dernière annonce source a disparu — le bien est-il toujours disponible ? */
@@ -419,7 +421,7 @@ enum NotificationCode: string
             self::InvitationRenewalRequested => NotificationType::System,
             self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated,
             self::AccountBlocked, self::AccountReactivated, self::PropertyUnpublishedContactErased,
-            self::PlatformOperatorRevoked, self::AgencyMemberDeletionRequested => NotificationType::System,
+            self::PlatformOperatorRevoked, self::PlatformOperatorLevelChanged, self::AgencyMemberDeletionRequested => NotificationType::System,
             self::ProspectMatchDigest => NotificationType::System,
             self::PropertyCalendarConflict, self::PropertyCalendarFeedFailing => NotificationType::System,
             self::LeaseSignatureRequested, self::LeaseSignedByParty,
@@ -527,6 +529,7 @@ enum NotificationCode: string
             self::ImpersonationEnded, self::AgencySuspended, self::AgencyReinstated,
             self::AccountBlocked, self::AccountReactivated, self::PropertyUnpublishedContactErased,
             self::PlatformOperatorRevoked => null,
+            self::PlatformOperatorLevelChanged => null,
             // TCK-2164 — un portefeuille à passer avant l'effacement : non désactivable.
             self::AgencyMemberDeletionRequested => null,
             // TCK-2432 — une question de produit, pas un avis de sécurité : elle suit les préférences du titulaire.
@@ -682,6 +685,8 @@ enum NotificationCode: string
                 'contact_leads' => self::PARAM_COUNT, 'url' => self::PARAM_URL,
             ],
             self::PlatformOperatorRevoked => ['operator' => self::PARAM_TEXT, 'reason' => self::PARAM_TEXT],
+            // TCK-3081 — `from` et `to` sont des codes de niveau (`support`, `super_admin`), rendus comme un rôle.
+            self::PlatformOperatorLevelChanged => ['operator' => self::PARAM_TEXT, 'from' => self::PARAM_ROLE, 'to' => self::PARAM_ROLE, 'reason' => self::PARAM_TEXT],
             self::PropertySourceListingGone => ['property' => self::PARAM_TEXT],
             // TCK-2704
             self::BoostEnded, self::PropertyProposed => ['property' => self::PARAM_TEXT],

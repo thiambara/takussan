@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { Button } from '@/components/ui/button';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { RadarClaim } from '@/types/radar';
@@ -32,6 +33,8 @@ interface BandeauPriseEnChargeProps {
 export function BandeauPriseEnCharge({ claim, prendreFerme, rendreFerme, enPrise, enRestitution, texteLibre, onPrendre, onRendre }: BandeauPriseEnChargeProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser.claim');
   const fmt = useFormatteurs();
+  // TCK-3037 (ADR-0142 § 2) — prendre et rendre (`advertisers/{advertiser}/claim`) : `platform.radar.operate`.
+  const permis = usePeutAgir('platform.radar.operate');
 
   return (
     <section
@@ -47,7 +50,7 @@ export function BandeauPriseEnCharge({ claim, prendreFerme, rendreFerme, enPrise
             ? t('mine', { until: fmt.dateTime(claim.until) })
             : t('other', { name: claim.by.name, until: fmt.dateTime(claim.until) })}
       </p>
-      {claim === null ? (
+      {!permis ? null : claim === null ? (
         <Button type="button" size="sm" disabled={prendreFerme || enPrise} onClick={onPrendre}>
           {enPrise ? t('taking') : t('take')}
         </Button>

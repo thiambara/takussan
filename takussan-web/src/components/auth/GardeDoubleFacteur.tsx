@@ -96,8 +96,11 @@ interface PreuveRecenteProps {
   readonly onAnnuler: () => void;
 }
 
-/** La saisie du code récent — partagée avec l'entrée de la console (TCK-1203). */
-export function PreuveRecente({ onValide, onAnnuler }: PreuveRecenteProps) {
+/**
+ * L'envoi du code récent (`POST /api/auth/two-factor/step-up`) et ses issues — partagé par la boîte de la garde et
+ * l'entrée de la console (TCK-1203 ; TCK-3040 : l'entrée a sa propre présentation, la même logique).
+ */
+export function useEnvoiDePreuveRecente(onValide: () => void) {
   const t = useTranslations('auth.twoFactorGate');
   const { token, logout } = useAuth();
   const [code, setCode] = useState('');
@@ -128,6 +131,14 @@ export function PreuveRecente({ onValide, onAnnuler }: PreuveRecenteProps) {
       setEnvoi(false);
     }
   }
+
+  return { code, setCode, envoi, erreur, valider };
+}
+
+/** La saisie du code récent, dans la boîte de la garde. */
+export function PreuveRecente({ onValide, onAnnuler }: PreuveRecenteProps) {
+  const t = useTranslations('auth.twoFactorGate');
+  const { code, setCode, envoi, erreur, valider } = useEnvoiDePreuveRecente(onValide);
 
   return (
     <form onSubmit={valider} className="space-y-4">

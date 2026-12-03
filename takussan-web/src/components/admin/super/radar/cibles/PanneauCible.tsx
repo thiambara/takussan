@@ -39,6 +39,7 @@ import {
   type BrouillonCriteres,
 } from './criteres';
 import { useMessageRefusCible } from './useMessageRefusCible';
+import { Geste } from '@/components/admin/super/briques/Geste';
 
 /**
  * L'ordre des types : celui des filtres de la recherche publique (`FilterSidebar`, TCK-633), qui met en tête ce que
@@ -145,7 +146,16 @@ interface PanneauCibleProps {
  * Une cible de la demande dont on modifie les CRITÈRES devient épinglée (l'API le fait) : le panneau le dit avant.
  * Seuls le nom et les critères qui ont changé partent (`PATCH`).
  */
-export function PanneauCible({ open, onOpenChange, cible, onEnregistree }: PanneauCibleProps) {
+/** TCK-3037 (ADR-0142 § 2) — `targets` (POST/PATCH) : `platform.radar.publish`. Sans le geste, rien n'est rendu. */
+export function PanneauCible(props: PanneauCibleProps) {
+  return (
+    <Geste geste="platform.radar.publish">
+      <PanneauCibleAutorise {...props} />
+    </Geste>
+  );
+}
+
+function PanneauCibleAutorise({ open, onOpenChange, cible, onEnregistree }: PanneauCibleProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full max-w-md border-l border-border sm:max-w-xl" data-testid="radar-cible-panneau">

@@ -29,4 +29,14 @@ describe('fetchPlatformAbilities — refus de second facteur', () => {
     apiRequestMock.mockRejectedValue(new ApiError(403, { code: 'auth.super_admin_required' }));
     expect(await fetchPlatformAbilities('jeton')).toBeNull();
   });
+
+  it('TCK-3040 — 403 avec le niveau de l’appelant → le code et le niveau', async () => {
+    apiRequestMock.mockRejectedValue(new ApiError(403, { code: 'two_factor_step_up_required', level: 'support' }));
+    expect(await fetchPlatformAbilities('jeton')).toEqual({ doubleFacteur: 'two_factor_step_up_required', niveau: 'support' });
+  });
+
+  it('TCK-3040 — un niveau inconnu n’est pas deviné', async () => {
+    apiRequestMock.mockRejectedValue(new ApiError(403, { code: 'two_factor_step_up_required', level: 'admin' }));
+    expect(await fetchPlatformAbilities('jeton')).toEqual({ doubleFacteur: 'two_factor_step_up_required' });
+  });
 });

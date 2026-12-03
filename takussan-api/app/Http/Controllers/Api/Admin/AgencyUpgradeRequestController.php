@@ -6,13 +6,26 @@ use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Admin\ApproveAgencyUpgradeRequest;
 use App\Http\Requests\Admin\RejectAgencyUpgradeRequest;
 use App\Http\Resources\AgencyUpgradeRequestResource;
+use App\Models\Agency;
 use App\Models\AgencyUpgradeRequest;
 use App\Models\Enums\AgencyUpgradeRequestStatus;
+use App\Models\Enums\KycDossierStatus;
+use App\Models\KycDossier;
+use App\Notifications\AgencyUpgradeKycReminderNotification;
 use App\Services\Agency\AgencyUpgradeReviewService;
+use App\Services\Billing\UpgradeOffer;
+use App\Services\Kyc\AgencyKycState;
 use App\Services\Media\PrivateMediaAccess;
 use App\Services\Privacy\PersonalDataAccessLogger;
+use App\Support\Http\ParametreUnique;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\QueryBuilder\QueryBuilder;
 
 /**
  * TCK-268 — super-admin console for the agency `individual → standard`
@@ -37,12 +50,80 @@ class AgencyUpgradeRequestController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        // `filter[submitted_from]` / `filter[submitted_to]` : filtres du modèle (TCK-1282).
-        $paginator = AgencyUpgradeRequest::buildQuery(null, $request)
-            ->defaultSort('-submitted_at')
-            ->paginate($this->tailleDePage($request, 20));
+        // TCK-3080 — `filter[kyc_state]` (liste blanche, lue ici avant tout accès au modèle) : l'état KYC de l'agence,
+        // dans l'énumération de la liste des agences ({@see AgencyKycState}).
+        $etatKyc = ParametreUnique::chaine($request, 'filter.kyc_state');
+        if ($etatKyc !== null && $etatKyc !== '' && ! in_array($etatKyc, AgencyKycState::STATES, true)) {
+            throw ValidationException::withMessages(['filter.kyc_state' => __('validation.in', ['attribute' => 'filter.kyc_state'])]);
+        }
+        $filtres = $request->query('filter');
+        if (is_array($filtres) && array_key_exists('kyc_state', $filtres)) {
+            unset($filtres['kyc_state']);
+            $request->query->set('filter', $filtres);
+        }
 
-        return $this->paginated($paginator, AgencyUpgradeRequestResource::collection($paginator)->toArray($request));
+        // `filter[submitted_from]` / `filter[submitted_to]` : filtres du modèle (TCK-1282).
+        // TCK-3080 — le demandeur et l'agence chargés (fini « User #50 »), et le dossier KYC de l'agence.
+        $query = AgencyUpgradeRequest::buildQuery(null, $request)
+            ->with(['submitter:id,first_name,last_name', 'agency:id,name', 'agency.kycDossier', 'agency.addresses'])
+            ->defaultSort('-submitted_at');
+        if ($etatKyc !== null && $etatKyc !== '') {
+            $this->filtrerParEtatKyc($query, $etatKyc);
+        }
+        $paginator = $query->paginate($this->tailleDePage($request, 20));
+
+        $lignes = $paginator->getCollection()
+            ->map(fn (AgencyUpgradeRequest $demande): array => AgencyUpgradeRequestResource::make($demande)->resolve($request) + $this->ligne($demande))
+            ->values()->all();
+
+        $enCours = AgencyUpgradeRequest::query()->pending()->count();
+
+        return $this->paginated($paginator, $lignes, [
+            'counts' => ['pending' => $enCours, 'decided' => AgencyUpgradeRequest::query()->count() - $enCours],
+        ]);
+    }
+
+    /**
+     * TCK-3080 — par ligne : le demandeur NOMMÉ (et la ville de l'agence : un compte ne porte pas de ville),
+     * l'agence, l'état KYC et le délai d'attente — `null` pour une demande tranchée.
+     *
+     * @return array<string, mixed>
+     */
+    private function ligne(AgencyUpgradeRequest $demande): array
+    {
+        $agence = $demande->agency;
+        $dossier = $agence?->kycDossier;
+
+        return [
+            'submitter' => $demande->submitter ? [
+                'id' => (int) $demande->submitter->id,
+                'name' => $demande->submitter->full_name,
+                'city' => $agence?->addresses->sortBy('id')->first()?->city,
+            ] : null,
+            'agency' => $agence ? ['id' => (int) $agence->id, 'name' => $agence->name] : null,
+            'kyc_state' => AgencyKycState::state($dossier?->status, $dossier?->expires_at),
+            'waiting_days' => $demande->status === AgencyUpgradeRequestStatus::Pending && $demande->submitted_at !== null
+                ? (int) $demande->submitted_at->copy()->startOfDay()->diffInDays(now()->startOfDay())
+                : null,
+        ];
+    }
+
+    /** @param  Builder<AgencyUpgradeRequest>|QueryBuilder  $query */
+    private function filtrerParEtatKyc(mixed $query, string $etat): void
+    {
+        $dossier = fn () => KycDossier::query()
+            ->where('kyc_dossiers.subject_type', Agency::class)
+            ->whereColumn('kyc_dossiers.subject_id', 'agency_upgrade_requests.agency_id');
+        $limite = now()->addDays(AgencyKycState::EXPIRING_DAYS);
+
+        match ($etat) {
+            'missing' => $query->whereNotExists($dossier()->toBase()),
+            'pending', 'submitted', 'rejected' => $query->whereExists($dossier()->where('kyc_dossiers.status', $etat)->toBase()),
+            'verified' => $query->whereExists($dossier()->where('kyc_dossiers.status', KycDossierStatus::Verified->value)
+                ->where(fn ($q) => $q->whereNull('kyc_dossiers.expires_at')->orWhere('kyc_dossiers.expires_at', '>', $limite))->toBase()),
+            'expiring' => $query->whereExists($dossier()->where('kyc_dossiers.status', KycDossierStatus::Verified->value)
+                ->whereNotNull('kyc_dossiers.expires_at')->where('kyc_dossiers.expires_at', '<=', $limite)->toBase()),
+        };
     }
 
     /**
@@ -59,7 +140,7 @@ class AgencyUpgradeRequestController extends Controller
         ]);
     }
 
-    public function show(Request $request, AgencyUpgradeRequest $upgradeRequest, PersonalDataAccessLogger $accessLog): JsonResponse
+    public function show(Request $request, AgencyUpgradeRequest $upgradeRequest, PersonalDataAccessLogger $accessLog, UpgradeOffer $offer): JsonResponse
     {
         $upgradeRequest->load(['agency.kycDossier', 'submitter', 'reviewer', 'documents']);
 
@@ -94,7 +175,18 @@ class AgencyUpgradeRequestController extends Controller
                         'first_name' => $upgradeRequest->submitter->first_name,
                         'last_name' => $upgradeRequest->submitter->last_name,
                         'email' => $upgradeRequest->submitter->email,
+                        // TCK-3080 — joindre le demandeur (lecture journalisée ci-dessus, `SURFACE_AGENCY_UPGRADE_REQUEST`).
+                        'phone' => $upgradeRequest->submitter->phone,
                     ] : null,
+                    // TCK-3080 — l'offre que l'approbation posera, par la MÊME résolution ({@see UpgradeOffer::plan()}) ;
+                    // `null` si le plan est indisponible (l'approbation refuserait `agency_upgrade.plan_unavailable`).
+                    'offer' => ($plan = $offer->plan()) ? [
+                        'plan' => ['code' => $plan->code, 'label' => $plan->label],
+                        'monthly_amount' => (string) $plan->monthly_price_xof,
+                        'currency' => 'XOF',
+                        'starts' => 'on_approval',
+                    ] : null,
+                    'last_kyc_reminder_at' => $this->instant($this->derniereRelanceKyc($upgradeRequest)),
                     'reviewer' => $upgradeRequest->reviewer ? [
                         'id' => $upgradeRequest->reviewer->id,
                         'first_name' => $upgradeRequest->reviewer->first_name,
@@ -156,6 +248,51 @@ class AgencyUpgradeRequestController extends Controller
             ['data' => AgencyUpgradeRequestResource::make($rejected)->resolve($request)],
             200,
         );
+    }
+
+    /**
+     * TCK-3080 (audit 09, chantier F) — « Relancer pour le KYC » : le demandeur d'une demande EN COURS est invité à
+     * compléter son dossier KYC (notification {@see AgencyUpgradeKycReminderNotification}). Refusé si la demande est
+     * tranchée, si le KYC est déjà vérifié, ou sous 24 h de la précédente relance. Journalisé
+     * `super_admin_upgrade_kyc_reminded` ; la dernière relance se relit de ce journal (pas de colonne).
+     */
+    public function remindKyc(Request $request, AgencyUpgradeRequest $upgradeRequest): JsonResponse
+    {
+        $relance = DB::transaction(function () use ($request, $upgradeRequest): AgencyUpgradeRequest {
+            $demande = AgencyUpgradeRequest::query()->whereKey($upgradeRequest->getKey())->lockForUpdate()->firstOrFail();
+            abort_code_if($demande->status !== AgencyUpgradeRequestStatus::Pending, 422, 'agency_upgrade.not_pending');
+            abort_code_if(
+                $demande->agency?->kycDossier?->status === KycDossierStatus::Verified,
+                422,
+                'agency_upgrade.kyc_already_verified',
+            );
+            $derniere = $this->derniereRelanceKyc($demande);
+            abort_code_if($derniere !== null && $derniere->gt(now()->subHours(24)), 422, 'agency_upgrade.remind_too_soon');
+
+            activity('AgencyUpgrade')
+                ->causedBy($request->user())
+                ->performedOn($demande)
+                ->withProperties(['agency_id' => $demande->agency_id])
+                ->event('super_admin_upgrade_kyc_reminded')
+                ->log('super_admin_upgrade_kyc_reminded');
+
+            return $demande;
+        });
+
+        $relance->submitter?->notify(new AgencyUpgradeKycReminderNotification($relance));
+
+        return $this->json(['data' => ['last_kyc_reminder_at' => $this->instant($this->derniereRelanceKyc($relance))]]);
+    }
+
+    private function derniereRelanceKyc(AgencyUpgradeRequest $demande): ?Carbon
+    {
+        $instant = Activity::query()
+            ->where('subject_type', $demande->getMorphClass())
+            ->where('subject_id', $demande->getKey())
+            ->where('event', 'super_admin_upgrade_kyc_reminded')
+            ->max('created_at');
+
+        return $instant === null ? null : Carbon::parse($instant);
     }
 
     /**

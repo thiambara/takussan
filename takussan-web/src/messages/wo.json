@@ -9274,6 +9274,7 @@
         "property_archived_bulk": "Biens archivés en lot",
         "property_visibility_bulk": "Visibilité de biens modifiée en lot",
         "property_report_resolved": "Signalement d'un bien traité",
+        "property_duplicate_resolved": "Soupçon de doublon d'un bien traité",
         "property_unpublished_on_account_erasure": "Bien retiré à la suppression d'un compte",
         "lease_created": "Bail créé",
         "lease_renewed": "Bail renouvelé",
@@ -9342,6 +9343,10 @@
         "super_admin_subscription_assigned": "Abonnement attribué par Takussan",
         "super_admin_subscription_cancelled": "Abonnement résilié par Takussan",
         "super_admin_subscription_overrides_updated": "Conditions d'abonnement ajustées par Takussan",
+        "super_admin_kyc_reminded": "Agence prévenue de l’échéance de son KYC",
+        "super_admin_upgrade_kyc_reminded": "Demandeur relancé pour son dossier KYC",
+        "super_admin_agency_verified": "Agence vérifiée (ancien geste)",
+        "super_admin_agency_unverified": "Vérification de l’agence retirée (ancien geste)",
         "contacted": "Client contacté",
         "responsible_agent_changed": "Agent responsable changé",
         "owner_transferred": "Bien confié à un autre bailleur",
@@ -9392,8 +9397,7 @@
         "agency_spotlight_purchased": "Mise en avant de l’agence achetée",
         "agency_spotlight_offer_yielded": "Mise en avant offerte cédée à un achat",
         "duplicate_refunded": "Doublon remboursé",
-        "leases": "Baux brouillons transmis à un autre agent",
-        "property_duplicate_resolved": "Soupçon de doublon d'un bien traité"
+        "leases": "Baux brouillons transmis à un autre agent"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -13551,13 +13555,6 @@
     "boosts": {
       "title": "Yokk gis-gis",
       "subtitle": "Yokk gis-gisu kër yi, jaay yi ak natt bérab yi.",
-      "tabs": {
-        "label": "Xët yu yokk gis-gis",
-        "boosts": "Yokk gis-gis",
-        "catalogue": "Jaay yi",
-        "stats": "Natt",
-        "agencies": "Agences mises en avant"
-      },
       "statusFilter": "Tànn ci anam",
       "statuses": {
         "all": "Yépp",
@@ -16112,12 +16109,7 @@
           "maxPagesPlaceholder": "Ex. : 5"
         },
         "nav": {
-          "aria": "Espaces du Radar",
-          "listings": "Annonces",
-          "advertisers": "Annonceurs",
-          "crawl": "Collecte",
-          "observatory": "Observatoire",
-          "targets": "Cibles"
+          "aria": "Espaces du Radar"
         },
         "targets": {
           "metaTitle": "Cibles — Radar",
@@ -16461,6 +16453,8 @@
         "two_factor_disabled": "Ñaari kontroolu dugg yi fey nañu leen",
         "super_admin_invited": "Operatëer woo nañu ko",
         "super_admin_operator_revoked": "Operatëer dindi nañu ko",
+        "super_admin_operator_level_changed": "Niveau d'opérateur changé",
+        "privacy_request_due_soon": "Demande de droits à 3 jours de l'échéance",
         "super_admin_setting_updated": "Paramètru platform bi soppi nañu ko",
         "super_admin_feature_flag_updated": "Drapeau soppi nañu ko",
         "super_admin_integration_updated": "Intégrasiyoŋ soppi nañu ko",
@@ -16521,10 +16515,10 @@
       "minCharsError": "Li tax war na am lu gëna tuuti {min} araf."
     },
     "onboarding": {
-      "title": "Ubbi super-admin",
-      "titleWithName": "Ubbi super-admin, {name}",
-      "subtitle": "Aada ñaari kayit (2FA) war na laata ngay dugg ci konsol super-admin bi.",
-      "successBody": "Wàllu super-admin bi ñu ngi ko boole ci sa kont."
+      "title": "Activation de votre accès à la console",
+      "titleWithLevel": "Activation de votre accès {level} à la console",
+      "subtitle": "La double authentification est obligatoire dans la console.",
+      "successBody": "Votre accès à la console est activé."
     },
     "maintenance": {
       "currentState": "Nekkin bi fi mu ne",
@@ -17353,6 +17347,34 @@
         "intro": "Une ou deux phrases qui présentent le lieu.",
         "body": "## Les annonces du quartier\n\nUn paragraphe…"
       }
+    },
+    "briques": {
+      "reservee": {
+        "titre": {
+          "super_admin": "Cette page est réservée aux super-administrateurs.",
+          "support": "Cette page est réservée aux niveaux Support et Super-admin.",
+          "viewer": "Cette page est réservée aux opérateurs de la console."
+        },
+        "votreNiveau": "Votre niveau :",
+        "sansNiveau": "aucun",
+        "retour": "Retour à l’accueil"
+      },
+      "indisponible": {
+        "lecture": "Lecture momentanément indisponible",
+        "compte": "Compte momentanément indisponible",
+        "introuvable": "Cette page n’existe pas, ou plus.",
+        "reessayer": "Réessayer"
+      },
+      "sousNavigation": {
+        "aria": "Pages : {entree}"
+      }
+    },
+    "entree": {
+      "consoleBadge": "Console",
+      "enteringAs": "Vous entrez dans la console en tant que",
+      "codeHint": "Saisissez le code à 6 chiffres de votre application d’authentification.",
+      "enter": "Entrer dans la console",
+      "signedInAs": "Connecté en tant que {name}"
     }
   },
   "adminSettings": {
@@ -17828,6 +17850,8 @@
       "owner": "Boroom kër bu luy",
       "agency_admin": "Njiitu ajaas",
       "super_admin": "Njiit bu mag",
+      "support": "Opérateur de support",
+      "viewer": "Opérateur en lecture seule",
       "service_provider": "Ku joxe liggéey"
     },
     "switcher": {
@@ -18933,6 +18957,12 @@
       "listingsOverride": "Dig kër yu dox override",
       "assign": "Jox",
       "close": "Tëj",
+      "closeDialog": {
+        "title": "Clore l’abonnement",
+        "description": "L’abonnement en cours est clos aujourd’hui : l’agence n’a plus de plan tant qu’aucun autre ne lui est attribué. Le motif est journalisé.",
+        "reason": "Motif de la clôture",
+        "confirm": "Clore l’abonnement"
+      },
       "toast": {
         "assigned": "Abonaman bi soppi nañu ko",
         "assignFailed": "Mënunu ko jox",
@@ -20913,6 +20943,10 @@
         "revoked": {
           "title": "Operatëer bi dindi nañu ko : {operator}",
           "body": "Dindi nañu {operator} ci konsol platform bi. Lu ko waral : {reason}."
+        },
+        "level_changed": {
+          "title": "Niveau d'opérateur changé : {operator}",
+          "body": "Le niveau de {operator} à la console plateforme passe de {from} à {to}. Motif : {reason}."
         }
       },
       "payout": {

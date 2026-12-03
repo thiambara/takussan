@@ -13,6 +13,7 @@ import { fetchRadarActivationReminder, markRadarActivationReminderSent, radarKey
 import { cn } from '@/lib/utils';
 import { RADAR_MESSAGE_LOCALES, type RadarActivationReminderResponse, type RadarMessageLocale } from '@/types/radar';
 import { useLibelleCodePublication, useMessageEchecAnnonceur } from './useMessageEchecAnnonceur';
+import { Geste } from '@/components/admin/super/briques/Geste';
 
 /** Le code de l'intervalle minimal : l'aperçu porte la date où la prochaine relance devient possible. */
 const TROP_TOT = 'radar.activation.too_soon';
@@ -32,7 +33,16 @@ interface RelanceActivationProps {
  * ce qui bloque ; sans blocage, il ouvre WhatsApp, puis l'opérateur marque la relance envoyée — l'API rejuge tout sous
  * verrou et journalise les chiffres cités.
  */
-export function RelanceActivation({ advertiserId, mienne, desactive }: RelanceActivationProps) {
+/** TCK-3037 (ADR-0142 § 2) — `advertisers/{advertiser}/activation-reminder` : `platform.radar.operate`. Sans le geste, rien n'est rendu. */
+export function RelanceActivation(props: RelanceActivationProps) {
+  return (
+    <Geste geste="platform.radar.operate">
+      <RelanceActivationAutorise {...props} />
+    </Geste>
+  );
+}
+
+function RelanceActivationAutorise({ advertiserId, mienne, desactive }: RelanceActivationProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser.activation');
   const fmt = useFormatteurs();
   const libelle = useLibelleCodePublication();

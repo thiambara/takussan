@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { PageHeader, StatusBadge } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -146,9 +146,9 @@ export function RadarListingFiche({ id }: RadarListingFicheProps) {
   const t = useTranslations('superAdmin.pages.radar.listing');
   const tRadar = useTranslations('superAdmin.pages.radar');
   const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const messageErreur = useMessageErreurApi();
-  const autorise = can('platform.radar.operate');
+  const autorise = peut('platform.radar.operate');
 
   const fiche = useQuery<RadarListingDetailResponse, ApiError>({
     queryKey: radarKeys.detail(id),

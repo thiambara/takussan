@@ -10,6 +10,7 @@
 import { apiRequest } from './api';
 import { cheminApi } from '@/lib/chemin-api';
 import { codeApercu } from '@/lib/otp-preview';
+import type { PlatformLevel } from '@/lib/platform-abilities';
 
 export type TwoFactorEnableResponse = {
   secret: string;
@@ -157,11 +158,15 @@ export async function revokeSession(token: string, sessionId: number): Promise<v
 
 export type SuperAdminTwoFactorEnrollResponse = TwoFactorEnableResponse & {
   recovery_codes: string[];
+  /** TCK-3040 — le niveau que cette activation ouvre (invitation acceptée) ; `null` sans cooptation. */
+  level?: PlatformLevel | null;
 };
 
 export type SuperAdminTwoFactorConfirmResponse = {
   enabled: true;
   role_attached: true;
+  /** TCK-3040 — le niveau octroyé. */
+  level?: PlatformLevel | null;
 };
 
 export async function superAdminTwoFactorEnroll(

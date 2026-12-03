@@ -12,9 +12,11 @@ use App\Models\Enums\PlatformAbility;
 use App\Models\FeatureFlag;
 use App\Models\Integration;
 use App\Models\PlatformPayout;
+use App\Models\PrivacyRequest;
 use App\Models\RadarListing;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Audit\PrivacyRequestLabel;
 use BackedEnum;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -55,6 +57,8 @@ class AlertTriggerService
         FeatureFlag::class => 'feature_flag',
         Integration::class => 'integration',
         DataExport::class => 'data_export',
+        // TCK-3081 — l'alerte à 3 jours de l'échéance d'une demande de droits.
+        PrivacyRequest::class => 'privacy_request',
     ];
 
     /** @return list<string> les familles que ce niveau lit */
@@ -252,6 +256,8 @@ class AlertTriggerService
             $model instanceof RadarListing => trim(($text($model->source_site) ?? '').' #'.$model->id),
             $model instanceof Setting, $model instanceof FeatureFlag => $text($model->key),
             $model instanceof Integration => $text($model->provider),
+            // TCK-3081 — le type et la date de réception, jamais le nom ni le contact du demandeur.
+            $model instanceof PrivacyRequest => PrivacyRequestLabel::of($model),
             default => null,
         };
     }

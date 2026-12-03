@@ -66,9 +66,8 @@ import type { AdminAgencyDetail } from '@/types/super-admin';
 
 import { AgencyModerationActionsMenu } from '../agency-detail';
 
-// `inactive` + vérifiée : le seul état où le bandeau propose ses TROIS transitions (une agence
-// active et vérifiée n'offre plus « Vérifier », revue design du 2026-09-16) — et ce test doit
-// mesurer les trois variantes de bouton.
+// TCK-3080 — le bandeau ne propose plus que « Suspendre » ou « Lever la suspension » (plus de « Vérifier » ni de
+// « Dévérifier » : la vérification n'a qu'une porte, le KYC).
 const AGENCE = {
   id: 5,
   name: 'Dakar Immo',
@@ -246,9 +245,16 @@ describe('bandeau « Actions de modération » — encre héritée sur fond repe
       .toEqual([]);
   });
 
-  it('AC1/AC3 — le bandeau RENDU ne porte aucun couple hérité sous le seuil AA', () => {
+  // TCK-3080 — la vérification n'a qu'une porte, le KYC (décision 1a) : le bandeau n'offre plus « Vérifier » ni
+  // « Dévérifier ». Il porte « Suspendre » (agence non suspendue) ou « Lever la suspension » (suspendue) : chacun
+  // est rendu et passé au détecteur. Le bouton `outline` de TCK-471 a disparu avec `unverify` ; le détecteur reste
+  // éprouvé sur le motif reconstruit (AC3 ci-dessus).
+  it.each([
+    ['inactive', 'destructive', 'Suspendre'],
+    ['suspended', 'default', 'Lever la suspension'],
+  ] as const)('AC1/AC3 — bandeau RENDU (%s) : aucun couple hérité sous le seuil AA', (status, variante, libelle) => {
     const inconnus: string[] = [];
-    const { container } = enveloppe(<AgencyModerationActionsMenu agency={AGENCE} />);
+    const { container } = enveloppe(<AgencyModerationActionsMenu agency={{ ...AGENCE, status } as AdminAgencyDetail} />);
     const section = container.querySelector('section')!;
 
     const couples = couplesEncreHeritee(section, inconnus);
@@ -257,41 +263,19 @@ describe('bandeau « Actions de modération » — encre héritée sur fond repe
       .map((c) => `${c.balise} · ${c.provenance} : ${c.encre} sur ${c.fond} = ${fmt(c.ratio)}`);
     expect(fautifs, 'un descendant repeint son fond et hérite une encre illisible').toEqual([]);
 
-    // Une garde qui n'a plus rien à mesurer rend le même vert qu'une garde satisfaite : le bouton
-    // `outline` DOIT être passé au détecteur, sans quoi le vert ci-dessus ne dit rien.
-    // TCK-2686 — le fond du contour est le jeton `fond-contour` (`bg-background` hors portée `/app`).
-    const deverifier = Array.from(section.querySelectorAll('button'))
-      .find((b) => /bg-fond-contour/.test(b.className));
-    expect(deverifier, "le bouton `outline` n'est plus dans le bandeau : le détecteur mesure du vide")
-      .toBeDefined();
-    // Et c'est bien CELUI que TCK-471 a trouvé invisible — pas un autre `outline` qui aurait pris
-    // sa place. Le libellé vient de `fr.json` (accent corrigé le 2026-09-16).
-    expect(deverifier!.textContent).toContain('Dévérifier');
-    expect(couples.some((c) => c.balise === 'button'), 'aucun bouton apparié').toBe(true);
-
-    // `--destructive` est un trou DÉCLARÉ, pas un oubli : il doit rester le seul.
-    expect(inconnus.join(' | ')).toMatch(/^$|destructive/);
-  });
-
-  it('AC1/AC2 — la portée sombre est bien posée, et les trois boutons sont là', () => {
-    const { container } = enveloppe(<AgencyModerationActionsMenu agency={AGENCE} />);
-    const section = container.querySelector('section')!;
-
-    // La forme retenue : une SURFACE sombre, pas un couple de propriétés retournées.
+    // La portée sombre est bien posée (une SURFACE sombre, pas un couple de propriétés retournées).
     expect(section.classList.contains(CLASSE_SOMBRE)).toBe(true);
     expect(estSousPorteeSombre(section)).toBe(true);
-    // …et surtout : le couple qui retournait les propriétés sans retourner les jetons a disparu.
     expect(section.className).not.toMatch(/\bbg-foreground\b/);
     expect(section.className).not.toMatch(/\btext-background\b/);
 
     const boutons = Array.from(section.querySelectorAll('button'));
-    expect(boutons).toHaveLength(3);
-    // AC2 : les trois sont mesurés, pas seulement celui qui était en cause. Les deux voisins
-    // gardent leur variante — un correctif qui les aurait dégradés se verrait ici et dans le
-    // relevé navigateur de l'en-tête.
+    expect(boutons.map((b) => b.textContent?.trim())).toEqual([libelle]);
     expect(boutons.map((b) => (/bg-primary/.test(b.className) && 'default')
       || (/bg-destructive/.test(b.className) && 'destructive')
-      || (/bg-fond-contour/.test(b.className) && 'outline')
-      || 'inconnue')).toEqual(['default', 'destructive', 'outline']);
+      || 'inconnue')).toEqual([variante]);
+
+    // `--destructive` est un trou DÉCLARÉ, pas un oubli : il doit rester le seul.
+    expect(inconnus.join(' | ')).toMatch(/^$|destructive/);
   });
 });

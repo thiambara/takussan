@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import fr from '@/messages/fr.json';
@@ -149,5 +152,56 @@ describe('TCK-3035 — lecture de l’inventaire', () => {
   it('chaque page de l’inventaire sauf la publication du Radar hérite du geste de son entrée ou de son onglet', () => {
     const differentes = pagesDeLInventaire().filter((p) => p.geste !== (p.onglet ?? p.entree).geste).map((p) => p.motif);
     expect(differentes).toEqual(['/super-admin/radar/advertisers/[id]/publish']);
+  });
+});
+
+/* ───────────── TCK-3037 — toute page serveur appelle la garde de page, avant toute lecture ───────────── */
+
+const DOSSIER_DE_LA_CONSOLE = join(process.cwd(), 'src', 'app', '(super-admin)', 'super-admin');
+
+/** Le source du `page.tsx` qui sert `motif` (`/super-admin/agencies/[id]`). */
+function sourceDeLaPage(motif: string): string {
+  const reste = motif.replace(/^\/super-admin\/?/, '');
+  return readFileSync(join(DOSSIER_DE_LA_CONSOLE, ...(reste ? reste.split('/') : []), 'page.tsx'), 'utf8');
+}
+
+const estCliente = (source: string) => /^\s*['"]use client['"]/.test(source);
+
+/**
+ * `true` quand la PREMIÈRE instruction de la page par défaut est la garde, avec SON motif, et que son résultat est
+ * rendu tel quel : `const reservee = await garderPageDeConsole('<motif>'); if (reservee) return reservee;`. Rien ne
+ * peut donc lire avant elle (ADR-0142 § 2 : « avant toute lecture »).
+ */
+function pageServeurGardee(source: string, motif: string): boolean {
+  const echappe = motif.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const forme = new RegExp(
+    `export default async function \\w*\\([^)]*\\)[^{]*\\{\\s*(?:\\/\\/[^\\n]*\\n\\s*)*` +
+      `const (\\w+) = await garderPageDeConsole\\('${echappe}'\\);\\s*if \\(\\1\\) return \\1;`,
+  );
+  return forme.test(source);
+}
+
+describe('TCK-3037 — recensement : chaque page serveur de la console appelle la garde de page', () => {
+  const redirections = new Set(REDIRECTIONS_DE_CONSOLE.map((r) => r.motif));
+  const serveur = ROUTES_DE_LA_CONSOLE.filter((m) => !redirections.has(m) && !estCliente(sourceDeLaPage(m)));
+
+  it('lit bien des pages serveur (la garde ne juge pas une liste vide)', () => {
+    expect(serveur.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('chaque page serveur appelle garderPageDeConsole avec son motif, en première instruction', () => {
+    expect(serveur.filter((m) => !pageServeurGardee(sourceDeLaPage(m), m))).toEqual([]);
+  });
+
+  // La garde de la garde.
+  it('rougit sur une page qui lit avant la garde, qui l’oublie, ou qui passe le motif d’une autre', () => {
+    const gardee = `export default async function Page() {\n  // motif\n  const reservee = await garderPageDeConsole('/super-admin/tags');\n  if (reservee) return reservee;\n  const x = await lire();\n}`;
+    expect(pageServeurGardee(gardee, '/super-admin/tags')).toBe(true);
+    expect(pageServeurGardee(gardee, '/super-admin/plans')).toBe(false);
+    const lueAvant = `export default async function Page() {\n  const x = await lire();\n  const reservee = await garderPageDeConsole('/super-admin/tags');\n  if (reservee) return reservee;\n}`;
+    expect(pageServeurGardee(lueAvant, '/super-admin/tags')).toBe(false);
+    expect(pageServeurGardee('export default async function Page() {\n  return null;\n}', '/super-admin/tags')).toBe(false);
+    const ignoree = `export default async function Page() {\n  const reservee = await garderPageDeConsole('/super-admin/tags');\n  void reservee;\n}`;
+    expect(pageServeurGardee(ignoree, '/super-admin/tags')).toBe(false);
   });
 });

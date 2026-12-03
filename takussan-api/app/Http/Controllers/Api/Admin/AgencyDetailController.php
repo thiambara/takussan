@@ -8,14 +8,27 @@ use App\Http\Resources\PropertyResource;
 use App\Models\Agency;
 use App\Models\BookingPayment;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\BoostStatus;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PlatformAbility;
+use App\Models\Enums\PlatformPayoutStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\LeasePayment;
+use App\Models\PlatformPayout;
 use App\Models\Property;
+use App\Models\PropertyBoost;
 use App\Models\User;
+use App\Services\Agency\AgencyAttention;
+use App\Services\Audit\ActivityLabels;
+use App\Services\Billing\QuotaResolver;
+use App\Services\Credits\CreditLedger;
+use App\Services\Dashboard\AgencyRevenue;
 use App\Services\Dashboard\CollectedPayments;
+use App\Services\Kyc\AgencyKycState;
+use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Support\Http\ParametreUnique;
+use App\Support\Masking;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,13 +42,83 @@ class AgencyDetailController extends Controller
     {
         // TCK-600 (ADR-0047) — l'administrateur principal est une personne : un `viewer` lit
         // l'agence, pas ses membres.
-        $agency->load(self::readsPeople($request) ? ['primaryAdmin', 'addresses'] : ['addresses']);
+        $agency->load(self::readsPeople($request) ? ['primaryAdmin', 'addresses', 'kycDossier'] : ['addresses', 'kycDossier']);
+
+        // TCK-3080 — `primary_admin.phone` est une lecture neuve d'une donnée personnelle : elle se journalise.
+        // ⚠ `relationLoaded` d'abord : lire `primaryAdmin` le chargerait, et la ressource le servirait au `viewer`.
+        if (self::readsPeople($request) && $agency->relationLoaded('primaryAdmin') && $agency->primaryAdmin !== null) {
+            app(PersonalDataAccessLogger::class)->record(
+                $request->user(), $agency->primaryAdmin, PersonalDataAccessLogger::SURFACE_USER_DETAIL, (int) $agency->id,
+            );
+        }
 
         return $this->json([
             'data' => (new AgencyDetailResource($agency))->resolve($request) + [
                 'suspension' => $this->suspension($agency),
-            ],
+            ] + $this->attention($request, $agency),
         ]);
+    }
+
+    /**
+     * TCK-3080 (audit 09, chantier B) — ce que la fiche dit d'un coup d'œil : `kyc` (même forme que la liste, complète
+     * au seul `platform.kyc.view`), `plan` (plus la commission effective et la fin de période), `pending_decisions`
+     * FILTRÉES par geste (jamais un élément refusé), `legal` (NINEA masqué ; en clair au seul `super_admin`, clé
+     * absente sinon).
+     *
+     * @return array<string, mixed>
+     */
+    private function attention(Request $request, Agency $agency): array
+    {
+        $user = $request->user();
+        $litKyc = $user instanceof User && $user->hasPlatformAbility(PlatformAbility::KycView);
+        $superAdmin = $user instanceof User && $user->isSuperAdmin();
+        $dossier = $agency->kycDossier;
+
+        $abonnement = AgencyAttention::currentSubscriptions([(int) $agency->id])->get($agency->id);
+        $plan = AgencyAttention::plan($abonnement);
+        if ($plan !== null) {
+            $plan += [
+                'fee_pct_effective' => number_format(app(QuotaResolver::class)->effectivePlatformFeePct($abonnement), 2, '.', ''),
+                'current_period_end' => $this->instant($abonnement->current_period_end),
+            ];
+        }
+
+        $decisions = [];
+        if ($litKyc && $dossier !== null) {
+            $etat = AgencyKycState::state($dossier->status, $dossier->expires_at);
+            $cible = ['type' => 'kyc_dossier', 'id' => (int) $dossier->id];
+            if ($etat === 'submitted') {
+                $decisions[] = ['kind' => 'kyc_submitted', 'since' => $this->instant($dossier->submitted_at), 'target' => $cible];
+            } elseif ($etat === 'expiring') {
+                $decisions[] = ['kind' => 'kyc_expiring', 'due_at' => $this->instant($dossier->expires_at), 'target' => $cible];
+            }
+        }
+        if ($superAdmin && ($passage = AgencyAttention::pendingUpgrades([(int) $agency->id])->get($agency->id)) !== null) {
+            $decisions[] = [
+                'kind' => 'upgrade_pending',
+                'since' => $this->instant($passage->submitted_at),
+                'target' => ['type' => 'agency_upgrade_request', 'id' => (int) $passage->id],
+            ];
+        }
+
+        $ninea = is_string($agency->ninea) && $agency->ninea !== '' ? $agency->ninea : null;
+        $legal = [
+            'legal_name' => $agency->legal_name,
+            'ninea_masked' => $ninea === null ? null : Masking::tail($ninea),
+            'rccm' => $agency->rccm,
+        ];
+        if ($superAdmin) {
+            $legal['ninea'] = $ninea;
+        }
+
+        return [
+            'kyc' => $litKyc
+                ? AgencyKycState::full($dossier?->id, $dossier?->status, $dossier?->submitted_at, $dossier?->expires_at)
+                : AgencyKycState::reduced((bool) $agency->is_verified, $dossier?->expires_at),
+            'plan' => $plan,
+            'pending_decisions' => $decisions,
+            'legal' => $legal,
+        ];
     }
 
     /**
@@ -77,25 +160,6 @@ class AgencyDetailController extends Controller
 
         $properties = Property::query()->where('agency_id', $agencyId);
 
-        $leaseNet = CollectedPayments::LEASE_NET_SQL;
-        $leases = CollectedPayments::leaseIncome($this->leasePaymentsOf($agencyId))
-            ->where('lease_payments.paid_at', '>=', $since)
-            ->toBase()
-            ->selectRaw("COUNT(*) AS n, COALESCE(SUM({$leaseNet}), 0) AS total")
-            ->first();
-
-        // P206.02 (ADR-0057, amendement du 2026-10-24) — la pénalité réglée, datée par son règlement.
-        $lateFees = (float) CollectedPayments::lateFeeIncome($this->leasePaymentsOf($agencyId))
-            ->where('lease_payments.late_fee_paid_at', '>=', $since)
-            ->sum(DB::raw(CollectedPayments::LATE_FEE_NET_SQL));
-
-        $bookingNet = CollectedPayments::BOOKING_NET_SQL;
-        $bookings = CollectedPayments::bookingIncome($this->bookingPaymentsOf($agencyId))
-            ->where('booking_payments.paid_at', '>=', $since)
-            ->toBase()
-            ->selectRaw("COUNT(*) AS n, COALESCE(SUM({$bookingNet}), 0) AS total")
-            ->first();
-
         // Le dernier paiement reste « tout paiement reçu », quel qu'en soit le type.
         $lastPaidAt = collect([
             $this->leasePaymentsOf($agencyId)->where('lease_payments.status', PaymentStatus::Paid->value)
@@ -121,8 +185,10 @@ class AgencyDetailController extends Controller
                 'properties_in_moderation' => (clone $properties)
                     ->where('status', PropertyStatus::PendingReview->value)
                     ->count(),
-                'transactions_30d' => (int) ($leases->n ?? 0) + (int) ($bookings->n ?? 0),
-                'revenue_30d' => round((float) ($leases->total ?? 0) + (float) ($bookings->total ?? 0) + $lateFees, 2),
+                'transactions_30d' => $this->transactionsDepuis($agencyId, $since),
+                // TCK-3080 — la MÊME fonction que la colonne `revenue_30d` de la liste des agences ({@see AgencyRevenue}) :
+                // loyers, réservations et pénalités réglées (P206.02), une seule définition.
+                'revenue_30d' => round((float) AgencyRevenue::last30DaysOf($agencyId), 2),
                 // TCK-1116 (P94.01) — `MAX(paid_at)` sort de PostgreSQL sans fuseau (`2026-10-18 21:54:01`),
                 // que le front lirait dans le fuseau du navigateur : un instant ADR-0018.
                 'last_platform_payment_at' => $lastPaidAt?->utc()->format(DATE_ATOM),
@@ -130,6 +196,146 @@ class AgencyDetailController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Le nombre d'encaissements (loyers de type revenu et réservations hors caution) depuis `$since` : la tuile
+     * « Transactions 30 j » et, TCK-3080, `money.payments_30d.count`.
+     */
+    private function transactionsDepuis(int $agencyId, DateTimeInterface $since): int
+    {
+        $loyers = CollectedPayments::leaseIncome($this->leasePaymentsOf($agencyId))
+            ->where('lease_payments.paid_at', '>=', $since)
+            ->count();
+        $reservations = CollectedPayments::bookingIncome($this->bookingPaymentsOf($agencyId))
+            ->where('booking_payments.paid_at', '>=', $since)
+            ->count();
+
+        return $loyers + $reservations;
+    }
+
+    /**
+     * TCK-3080 (audit 09, chantier B) — l'argent d'une agence, d'un coup d'œil (`super_admin`, refus par défaut de la
+     * console). Chaque valeur est lue de sa source existante : l'encaissé des 30 jours ({@see AgencyRevenue}, la
+     * fonction de la tuile), les reversements plateforme (`PlatformPayout` : en attente = non payés ni annulés ni en
+     * échec, montant net ; dernier versement = `processed_at` du dernier payé), le solde de crédits
+     * ({@see CreditLedger::balance()}) et les mises en avant actives (`PropertyBoost`).
+     */
+    public function money(Agency $agency): JsonResponse
+    {
+        $agencyId = (int) $agency->id;
+        $since = now()->subDays(30);
+
+        $enAttente = PlatformPayout::query()
+            ->where('agency_id', $agencyId)
+            ->whereIn('status', [PlatformPayoutStatus::Pending->value, PlatformPayoutStatus::Approved->value, PlatformPayoutStatus::Processing->value])
+            ->sum('net_amount');
+        $dernierVersement = PlatformPayout::query()->where('agency_id', $agencyId)->paid()->max('processed_at');
+
+        return $this->json([
+            'data' => [
+                'payments_30d' => [
+                    'count' => $this->transactionsDepuis($agencyId, $since),
+                    'amount' => AgencyRevenue::last30DaysOf($agencyId),
+                ],
+                'payouts' => [
+                    'pending_amount' => AgencyRevenue::decimal($enAttente),
+                    'last_paid_at' => $this->instant($dernierVersement ? Carbon::parse($dernierVersement) : null),
+                ],
+                'credits_balance' => app(CreditLedger::class)->balance($agency),
+                'active_boosts' => PropertyBoost::query()->where('agency_id', $agencyId)->where('status', BoostStatus::Active->value)->count(),
+            ],
+        ]);
+    }
+
+    /**
+     * TCK-3080 (audit 09, chantier B) — la frise de l'agence, du journal d'activité (`activity_log.agency_id`),
+     * chronologique et paginée. LISTE BLANCHE d'événements, et de `detail` par événement : un motif de suspension se
+     * lit, aucune donnée personnelle d'un membre n'y figure. Non-fuite (ADR-0047 § 1) : `causer` est ABSENT hors
+     * `super_admin` ; sans `platform.kyc.view`, seuls « KYC vérifié » et « KYC expiré » restent du KYC ; les
+     * passages en agence (page réservée au `super_admin`) ne se lisent qu'à son niveau.
+     */
+    public function history(Request $request, Agency $agency): JsonResponse
+    {
+        $user = $request->user();
+        $superAdmin = $user instanceof User && $user->isSuperAdmin();
+        $litKyc = $user instanceof User && $user->hasPlatformAbility(PlatformAbility::KycView);
+
+        $evenements = array_keys(array_filter(
+            self::HISTORY_EVENTS,
+            fn (string $porte): bool => match ($porte) {
+                'all' => true,
+                'kyc' => $litKyc,
+                'super_admin' => $superAdmin,
+            },
+        ));
+
+        $page = Activity::query()
+            ->where('agency_id', $agency->id)
+            ->whereIn('event', $evenements)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->paginate($this->tailleDePage($request, 20));
+
+        $noms = $superAdmin ? collect(app(ActivityLabels::class)->resolve($page->getCollection()))->keyBy('id') : collect();
+
+        $lignes = $page->getCollection()->map(function (Activity $log) use ($superAdmin, $noms): array {
+            $ligne = [
+                'event' => $log->event,
+                'at' => $this->instant($log->created_at),
+            ];
+            if ($superAdmin) {
+                $ligne['causer'] = $noms->get($log->id)['causer'] ?? null;
+            }
+            $proprietes = $log->properties?->all() ?? [];
+            $ligne['detail'] = array_intersect_key($proprietes, array_flip(self::HISTORY_DETAIL[$log->event] ?? []));
+
+            return $ligne;
+        })->values()->all();
+
+        return $this->paginated($page, $lignes);
+    }
+
+    /**
+     * Les événements de la frise et le geste qui les ouvre : `all` (tout niveau qui lit l'agence), `kyc`
+     * (`platform.kyc.view`), `super_admin`.
+     *
+     * @var array<string, 'all'|'kyc'|'super_admin'>
+     */
+    private const HISTORY_EVENTS = [
+        // Inscription.
+        'agency_self_opened' => 'all',
+        'super_admin_agency_provisioned' => 'all',
+        // KYC.
+        'kyc_submitted' => 'kyc',
+        'kyc_verified' => 'all',
+        'kyc_rejected' => 'kyc',
+        'kyc_expired' => 'all',
+        'super_admin_kyc_reminded' => 'kyc',
+        // Passages en agence.
+        'agency_upgrade_requested' => 'super_admin',
+        'agency_upgrade_approved' => 'super_admin',
+        'agency_upgrade_rejected' => 'super_admin',
+        'agency_upgrade_revoked' => 'super_admin',
+        'super_admin_upgrade_kyc_reminded' => 'super_admin',
+        // Suspensions et levées ; vérifications passées (TCK-3080 : leurs routes sont retirées, l'histoire reste).
+        'super_admin_agency_suspended' => 'all',
+        'super_admin_agency_reinstated' => 'all',
+        'super_admin_agency_verified' => 'all',
+        'super_admin_agency_unverified' => 'all',
+        // Plans et clôtures.
+        'super_admin_subscription_assigned' => 'all',
+        'agency_upgrade_subscription_assigned' => 'all',
+        'super_admin_subscription_cancelled' => 'all',
+    ];
+
+    /** Les clés de `properties` qu'un événement laisse lire, et elles seules. @var array<string, list<string>> */
+    private const HISTORY_DETAIL = [
+        'super_admin_agency_suspended' => ['reason'],
+        'super_admin_agency_reinstated' => ['reason'],
+        'super_admin_subscription_cancelled' => ['reason'],
+        'super_admin_subscription_assigned' => ['plan_id'],
+        'kyc_expired' => ['expires_at'],
+    ];
 
     /** Les échéances des baux non supprimés de l'agence (les échéances supprimées sont écartées par Eloquent). */
     private function leasePaymentsOf(int $agencyId): Builder
@@ -186,6 +392,8 @@ class AgencyDetailController extends Controller
                 'status' => $user->status?->value,
                 'roles' => $user->profileTypes()->all(),
                 'last_login_at' => $this->instant($user->last_login_at),
+                // TCK-3080 — le second facteur, d'un coup d'œil (la fiche le montre par membre).
+                'two_factor_enabled' => (bool) $user->two_factor_enabled,
             ])->values()->all(),
             'meta' => $this->paginationMeta($users),
         ]);

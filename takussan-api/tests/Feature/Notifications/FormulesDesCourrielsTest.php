@@ -8,6 +8,7 @@ use App\Models\ReportExport;
 use App\Models\ThresholdAlert;
 use App\Models\User;
 use App\Notifications\AgencyUpgradeApprovedNotification;
+use App\Notifications\AgencyUpgradeKycReminderNotification;
 use App\Notifications\AgencyUpgradeRejectedNotification;
 use App\Notifications\AgencyUpgradeRequestSubmittedNotification;
 use App\Notifications\ReportExportReadyNotification;
@@ -57,6 +58,7 @@ class FormulesDesCourrielsTest extends TestCase
             'SuperAdminAcceptedBroadcast' => (new SuperAdminAcceptedBroadcast($destinataire))->toMail($destinataire),
             'AgencyUpgradeApprovedNotification' => (new AgencyUpgradeApprovedNotification($demande))->toMail($destinataire),
             'AgencyUpgradeRejectedNotification' => (new AgencyUpgradeRejectedNotification($demande))->toMail($destinataire),
+            'AgencyUpgradeKycReminderNotification' => (new AgencyUpgradeKycReminderNotification($demande))->toMail($destinataire),
             'AgencyUpgradeRequestSubmittedNotification' => (new AgencyUpgradeRequestSubmittedNotification($demande, $destinataire))->toMail($destinataire),
             'ReportExportReadyNotification' => (new ReportExportReadyNotification($export))->toMail($destinataire),
             'ThresholdAlertTriggered' => (new ThresholdAlertTriggered($alerte, 5))->toMail($destinataire),

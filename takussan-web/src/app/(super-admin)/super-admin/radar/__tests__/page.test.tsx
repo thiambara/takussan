@@ -9,6 +9,10 @@ import { withIntl } from '@/test/intl';
 import type { RadarDashboard, RadarListingRow } from '@/types/radar';
 import SuperAdminRadarPage from '../page';
 
+// TCK-3037 — la garde de page serveur juge les gestes de l'opérateur ; ce fichier éprouve la page derrière elle.
+vi.mock('@/lib/navigation/garde-de-page-de-console-server', () => ({ garderPageDeConsole: async () => null }));
+
+
 vi.mock('@/lib/queries/radar', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/radar')>()),
   fetchRadarDashboard: vi.fn(),
@@ -66,11 +70,11 @@ const VIEWER: PlatformAbilities = {
   abilities: ['platform.console.access', 'platform.reports.view', 'platform.health.view', 'platform.agencies.view'],
 };
 
-function renderPage(gestes: PlatformAbilities = SUPPORT) {
+async function renderPage(gestes: PlatformAbilities = SUPPORT) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(withIntl(
     <QueryClientProvider client={queryClient}>
-      {avecGestes(<SuperAdminRadarPage />, gestes)}
+      {avecGestes(await SuperAdminRadarPage(), gestes)}
     </QueryClientProvider>,
   ));
 }
@@ -91,7 +95,7 @@ beforeEach(() => {
 
 describe('/super-admin/radar (TCK-2386)', () => {
   it('rend les compteurs de travail et le coût IA du jour rapporté au plafond', async () => {
-    renderPage();
+    await renderPage();
     expect(await screen.findByRole('button', { name: /À relire\s*7/ })).toBeInTheDocument();
     expect(within(screen.getByTestId('radar-counter-pending')).getByText('1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Échouées\s*5/ })).toBeInTheDocument();
@@ -104,7 +108,7 @@ describe('/super-admin/radar (TCK-2386)', () => {
   });
 
   it('un compteur à filtre exact pose le filtre d’étape', async () => {
-    renderPage();
+    await renderPage();
     await screen.findByTestId('radar-listing-1');
 
     const echouees = screen.getByRole('button', { name: /Échouées\s*5/ });
@@ -121,7 +125,7 @@ describe('/super-admin/radar (TCK-2386)', () => {
   });
 
   it('le titre de chaque annonce ouvre sa fiche, titre extrait ou non (TCK-2387)', async () => {
-    renderPage();
+    await renderPage();
     const premiere = await screen.findByTestId('radar-listing-1');
     expect(within(premiere).getByRole('link', { name: 'Appartement F3 meublé' })).toHaveAttribute('href', '/super-admin/radar/1');
 
@@ -130,7 +134,7 @@ describe('/super-admin/radar (TCK-2386)', () => {
   });
 
   it('rend la liste : étape, site, titre, prix, quartier, date', async () => {
-    renderPage();
+    await renderPage();
     const premiere = await screen.findByTestId('radar-listing-1');
     expect(within(premiere).getByText('Appartement F3 meublé')).toBeInTheDocument();
     expect(within(premiere).getByText('CoinAfrique')).toBeInTheDocument();
@@ -141,7 +145,7 @@ describe('/super-admin/radar (TCK-2386)', () => {
   });
 
   it('lit les motifs : échec d’une URL → texte ou captures, attente, extraction en cours, code inconnu brut', async () => {
-    renderPage();
+    await renderPage();
 
     const echec = await screen.findByTestId('radar-listing-2');
     expect(within(echec).getByText('Le site a répondu par une erreur.')).toBeInTheDocument();
@@ -156,7 +160,7 @@ describe('/super-admin/radar (TCK-2386)', () => {
   });
 
   it('filtre par étape côté serveur', async () => {
-    renderPage();
+    await renderPage();
     await screen.findByTestId('radar-listing-1');
     expect(fetchRadarListings).toHaveBeenLastCalledWith({ stage: undefined, page: 1, perPage: 25 });
 
@@ -167,7 +171,7 @@ describe('/super-admin/radar (TCK-2386)', () => {
   });
 
   it('ouvre la saisie rapide depuis l’en-tête', async () => {
-    renderPage();
+    await renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Saisir des annonces' }));
     expect(await screen.findByRole('dialog', { name: 'Saisie rapide' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'URL' })).toBeInTheDocument();
@@ -179,12 +183,12 @@ describe('/super-admin/radar (TCK-2386)', () => {
     vi.mocked(fetchRadarListings).mockResolvedValue(listeDe([
       ligne({ id: 8, source_site: 'site_futur' as RadarListingRow['source_site'] }),
     ]));
-    renderPage();
+    await renderPage();
     expect(within(await screen.findByTestId('radar-listing-8')).getByText('site_futur')).toBeInTheDocument();
   });
 
   it('un viewer qui tape l’URL lit un seul refus, sans bouton de saisie ni appel', async () => {
-    renderPage(VIEWER);
+    await renderPage(VIEWER);
     expect(await screen.findByText('Le Radar est réservé aux opérateurs support et super-admin.')).toBeInTheDocument();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Saisir des annonces' })).not.toBeInTheDocument();
@@ -195,7 +199,7 @@ describe('/super-admin/radar (TCK-2386)', () => {
 
 describe('/super-admin/radar — le lien « Annonceurs » (TCK-2388)', () => {
   it('mène aux files d’annonceurs, sans pastille tant qu’aucune relance n’est due', async () => {
-    renderPage();
+    await renderPage();
     await screen.findByTestId('radar-listing-1');
     expect(screen.getByRole('link', { name: /Annonceurs/ })).toHaveAttribute('href', '/super-admin/radar/advertisers');
     expect(screen.queryByTestId('radar-relances-dues')).not.toBeInTheDocument();
@@ -203,14 +207,14 @@ describe('/super-admin/radar — le lien « Annonceurs » (TCK-2388)', () => {
 
   it('porte le nombre de relances dues en pastille quand il n’est pas nul', async () => {
     vi.mocked(fetchRadarDashboard).mockResolvedValue({ data: { ...DASHBOARD, follow_ups_due: 3 } });
-    renderPage();
+    await renderPage();
     const pastille = await screen.findByTestId('radar-relances-dues');
     expect(pastille).toHaveTextContent('3');
     expect(screen.getByRole('link', { name: /Annonceurs.*3 relances dues/ })).toBeInTheDocument();
   });
 
   it('un viewer ne voit pas le lien et ne déclenche aucune lecture', async () => {
-    renderPage(VIEWER);
+    await renderPage(VIEWER);
     expect(screen.queryByRole('link', { name: /Annonceurs/ })).not.toBeInTheDocument();
     expect(fetchRadarDashboard).not.toHaveBeenCalled();
   });
@@ -226,7 +230,7 @@ describe('/super-admin/radar — relecture tant qu’une extraction tourne (TCK-
       data: { ...DASHBOARD, stages: { ...DASHBOARD.stages, captured: 1 }, pending_extraction: 0 },
     });
     vi.mocked(fetchRadarListings).mockResolvedValue(listeDe([ligne({ id: 4, stage: 'captured', stage_reason: null })]));
-    renderPage();
+    await renderPage();
     await screen.findByTestId('radar-listing-4');
     expect(fetchRadarListings).toHaveBeenCalledTimes(1);
     expect(fetchRadarDashboard).toHaveBeenCalledTimes(1);
@@ -255,7 +259,7 @@ describe('/super-admin/radar — relecture tant qu’une extraction tourne (TCK-
       data: { ...DASHBOARD, stages: { ...DASHBOARD.stages, captured: 1 }, pending_extraction: 1 },
     });
     vi.mocked(fetchRadarListings).mockResolvedValue(listeDe([ligne({ id: 7, stage: 'captured', stage_reason: motif })]));
-    renderPage();
+    await renderPage();
     await screen.findByTestId('radar-listing-7');
     expect(fetchRadarListings).toHaveBeenCalledTimes(1);
 
@@ -281,7 +285,7 @@ describe('/super-admin/radar — relecture tant qu’une extraction tourne (TCK-
       ligne({ id: 3, stage: 'captured', stage_reason: 'ai.budget' }),
       ligne({ id: 6, stage: 'captured', stage_reason: 'ai.kill_switch' }),
     ]));
-    renderPage();
+    await renderPage();
     await screen.findByTestId('radar-listing-3');
 
     vi.advanceTimersByTime(30_000);

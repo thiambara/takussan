@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { History, Power, RefreshCw, TriangleAlert, UserRoundCheck } from 'lucide-react';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { StatusBadge } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
@@ -49,15 +49,15 @@ export function EncartDemande() {
   const t = useTranslations('superAdmin.pages.radar.targets.demand');
   const tRaisons = useTranslations('superAdmin.pages.radar.reasons');
   const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const queryClient = useQueryClient();
   const messageErreur = useMessageErreurApi();
   // TCK-3008 — un refus d'écriture qui dit ce qui bloque la demande se lit par sa table ; sinon le message de l'API.
   const tBlocages = useTranslations('superAdmin.pages.radar.targets.demand.blocked');
   const messageDuRefus = useMessageErreurApi({ tables: [{ t: tBlocages, codes: BLOCAGES_DEMANDE_RADAR }] });
   const fmt = useFormatteurs();
-  const lit = can('platform.radar.operate');
-  const ecrit = can('platform.radar.publish');
+  const lit = peut('platform.radar.operate');
+  const ecrit = peut('platform.radar.publish');
   const [attente, setAttente] = useState<Attente | null>(null);
 
   const reglage = useQuery<RadarDemandSettingResponse, ApiError>({

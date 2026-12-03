@@ -72,6 +72,7 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         'api/admin/notification-templates/{event}/{channel}' => '{event} : sans liaison de modèle',
         // TCK-3027 — les textes d'un lieu (console super-admin).
         'api/admin/places/{type}/{id}/texts/{locale}' => '{type} : sans liaison de modèle',
+        'api/admin/privacy-requests/{privacyRequest}/activity' => '{privacyRequest} : PrivacyRequest sans fabrique', // TCK-3081
         'api/admin/radar/targets/{target}' => '{target} : RadarTarget sans fabrique',
         'api/admin/radar/targets/{target}/listings' => '{target} : RadarTarget sans fabrique',
         'api/admin/webhook-logs/{webhookLog}' => '{webhookLog} : IntegrationWebhookLog sans fabrique',

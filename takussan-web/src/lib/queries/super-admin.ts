@@ -229,11 +229,14 @@ export async function updateAdminAgencySubscriptionOverrides(
   return appelBff<AgencySubscriptionResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription/overrides`, { method: 'PATCH', body: payload });
 }
 
-export async function cancelAdminAgencySubscription(agencyId: number): Promise<AgencySubscriptionResponse> {
-  return appelBff<AgencySubscriptionResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription/cancel`, { method: 'POST' });
+// TCK-3080 — la clôture d'un abonnement est motivée : `reason` (5 à 500 caractères) est exigé par l'API et journalisé.
+export async function cancelAdminAgencySubscription(agencyId: number, reason: string): Promise<AgencySubscriptionResponse> {
+  return appelBff<AgencySubscriptionResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription/cancel`, { method: 'POST', body: { reason } });
 }
 
-export type AgencyModerationAction = 'verify' | 'suspend' | 'unverify' | 'reinstate';
+// TCK-3080 — la vérification n'a qu'une porte, la décision KYC (décision 1a) : `verify` et `unverify` ne sont plus des
+// transitions de modération (routes retirées de l'API).
+export type AgencyModerationAction = 'suspend' | 'reinstate';
 
 /**
  * TCK-600 (ADR-0048) — `suspend` et `reinstate` exigent un motif (422 sans) : il part dans le

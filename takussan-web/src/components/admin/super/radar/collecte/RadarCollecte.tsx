@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Play, Radar, TriangleAlert } from 'lucide-react';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { DataState, PageHeader, StatusBadge, type StatusTone } from '@/components/console';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { lireNombre } from '@/lib/clavier';
@@ -45,7 +45,7 @@ import {
   type RadarCrawlSourcesResponse,
   type RadarCrawlStatus,
 } from '@/types/radar';
-import { RadarNav } from '../RadarNav';
+import { NavigationDuRadar } from '../NavigationDuRadar';
 import { ARRETS_COLLECTE_RADAR, ERREURS_COLLECTE_RADAR, MOTIFS_RADAR } from '../codes-radar';
 
 const TON_STATUT: Record<RadarCrawlStatus, StatusTone> = {
@@ -397,12 +397,12 @@ export function RadarCollecte() {
   const tRadar = useTranslations('superAdmin.pages.radar');
   const tStatut = useTranslations('superAdmin.pages.radar.crawl.status');
   const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const messageErreur = useMessageErreurApi();
   const fmt = useFormatteurs();
   const [page, setPage] = useState(1);
-  const lit = can('platform.radar.operate');
-  const regle = can('platform.radar.publish');
+  const lit = peut('platform.radar.operate');
+  const regle = peut('platform.radar.publish');
 
   const sources = useQuery<RadarCrawlSourcesResponse, ApiError>({
     queryKey: radarKeys.crawlSources(),
@@ -474,7 +474,7 @@ export function RadarCollecte() {
 
   return (
     <div className="space-y-6">
-      <RadarNav />
+      <NavigationDuRadar />
       <PageHeader title={t('title')} description={regle ? t('offNote') : t('readOnly')} />
 
       <section aria-labelledby="radar-collecte-sites" className="space-y-3">

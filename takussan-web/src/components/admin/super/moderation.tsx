@@ -50,6 +50,8 @@ import type { Locale } from '@/i18n/config';
 import type { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { Geste, usePeutAgir } from '@/components/admin/super/briques/Geste';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 
 const ALL = '__all__';
 
@@ -192,9 +194,12 @@ export function ModerationQueueTable({
   const t = useTranslations('superAdmin.moderation');
   const locale = useLocale() as Locale;
   const allChecked = items.length > 0 && items.every((item) => checkedIds.has(item.id));
+  // TCK-3037 (ADR-0142 § 2, ADR-0047 § 1) — décider (`moderation/decide-batch`, sans geste) est au `super_admin` :
+  // le `support` lit la file, sans case à cocher qui ne mènerait à aucune décision.
+  const decide = usePeutAgir(GESTE_SUPER_ADMIN);
 
   const columns: DataTableColumn<AdminModerationItem>[] = [
-    {
+    ...(decide ? [{
       id: 'select',
       header: (
         <input
@@ -205,7 +210,7 @@ export function ModerationQueueTable({
           onChange={(e) => onToggleChecked(items.map((item) => item.id), e.target.checked)}
         />
       ),
-      cell: (item) => (
+      cell: (item: AdminModerationItem) => (
         <input
           type="checkbox"
           className="size-4 rounded border-input"
@@ -214,7 +219,7 @@ export function ModerationQueueTable({
           onChange={(e) => onToggleChecked([item.id], e.target.checked)}
         />
       ),
-    },
+    }] : []),
     {
       id: 'subject',
       header: t('colSubject'),
@@ -428,6 +433,7 @@ export function ModerationDecisionPanel({
   const [code, setCode] = useState<ModerationReasonCode | ''>('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const peutDecider = usePeutAgir(GESTE_SUPER_ADMIN);
 
   const mutation = useMutation({
     mutationFn: ({ decision }: { decision: ModerationDecision }) => {
@@ -471,6 +477,9 @@ export function ModerationDecisionPanel({
   const heldClaim = item.claim && claimActive(item.claim) ? item.claim : null;
   const mine = heldClaim !== null && heldClaim.by.id === user?.id;
   const heldByOther = heldClaim !== null && !mine;
+  // TCK-3037 — prendre en charge et décider (`moderation/{id}/claim|decide`, sans geste) : `super_admin` seul.
+  // Le `support` lit l'élément ; aucun bouton qui le mènerait à un refus.
+  const decide = peutDecider;
 
   return (
     <aside className="rounded-xl bg-card p-5 ring-1 ring-border" data-testid="moderation-decision-panel">
@@ -532,7 +541,7 @@ export function ModerationDecisionPanel({
         ) : (
           <span className="text-muted-foreground">{t('unclaimed')}</span>
         )}
-        {heldByOther ? null : (
+        {heldByOther || !decide ? null : (
           <Button
             type="button"
             size="sm"
@@ -545,12 +554,15 @@ export function ModerationDecisionPanel({
         )}
       </div>
 
-      <div className="mt-4 space-y-2">
-        <ReasonFields idPrefix={`decision-${item.id}`} code={code} onCode={setCode} text={reason} onText={setReason} />
-      </div>
+      {decide ? (
+        <div className="mt-4 space-y-2">
+          <ReasonFields idPrefix={`decision-${item.id}`} code={code} onCode={setCode} text={reason} onText={setReason} />
+        </div>
+      ) : null}
 
       {error ? <ErrorState className="mt-3" message={error} /> : null}
 
+      {decide ? (
       <div className="mt-4 grid grid-cols-2 gap-2">
         {item.decisions.map((decision) => {
           const Icon = DECISION_ICONS[decision];
@@ -568,7 +580,8 @@ export function ModerationDecisionPanel({
           );
         })}
       </div>
-      {item.decisions.some((decision) => hidesListing(item.source_type, decision)) ? (
+      ) : null}
+      {decide && item.decisions.some((decision) => hidesListing(item.source_type, decision)) ? (
         <p className="mt-2 text-xs text-muted-foreground">{t('hideListingHint')}</p>
       ) : null}
     </aside>
@@ -580,7 +593,20 @@ export function ModerationDecisionPanel({
  * éléments cochés (au plus 50). Seules les décisions valides pour TOUS les cochés sont offertes ;
  * l'API tranche chaque élément dans sa transaction et rend un résultat par élément.
  */
-export function ModerationBatchBar({
+export function ModerationBatchBar(props: {
+  items: AdminModerationItem[];
+  onDone: (results: ModerationBatchResult[]) => void;
+  onClear: () => void;
+}) {
+  // TCK-3037 — `moderation/decide-batch` ne déclare aucun geste : la barre n'existe que pour le `super_admin`.
+  return (
+    <Geste geste={GESTE_SUPER_ADMIN}>
+      <BarreDeTraitementParLot {...props} />
+    </Geste>
+  );
+}
+
+function BarreDeTraitementParLot({
   items,
   onDone,
   onClear,

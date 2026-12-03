@@ -36,6 +36,8 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         'admin.agencies.health',
         'admin.agencies.properties',
         'admin.agencies.subscription.show',
+        // TCK-3080 — la frise de l'agence (causer et KYC filtrés par niveau).
+        'admin.agencies.history',
         'admin.health',
         'admin.scheduler',
         'admin.system.metrics',

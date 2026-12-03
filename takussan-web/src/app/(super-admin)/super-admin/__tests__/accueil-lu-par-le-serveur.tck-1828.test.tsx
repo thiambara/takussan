@@ -52,6 +52,8 @@ const AUDIT = {
 const page = (total: number) => ({ data: [], meta: { total, current_page: 1, last_page: 1, per_page: 1 } });
 
 function reponseDe(chemin: string): unknown {
+  // TCK-3037 — la garde de page serveur lit les gestes de l'opérateur avant la page (l'accueil est ouvert à tous).
+  if (chemin === '/api/admin/me/abilities') return { data: { level: 'viewer', abilities: ['platform.console.access'] } };
   if (chemin.startsWith('/api/admin/kyc?')) return page(3);
   if (chemin.startsWith('/api/admin/moderation?')) return page(5);
   if (chemin === '/api/admin/agency-upgrade-requests/pending-count') return { count: 2 };

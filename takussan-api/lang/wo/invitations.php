@@ -14,6 +14,9 @@ return [
         'agency_admin' => 'jiitalkat agence',
         'service_provider' => 'jaaykat liggéey',
         'super_admin' => 'super-administrateur',
+        // TCK-3081 — les niveaux d'opérateur, rendus par `PARAM_ROLE` (changement de niveau).
+        'support' => 'opérateur de support',
+        'viewer' => 'opérateur en lecture seule',
         // P155.01 (TCK-1437) — rôles d'`AgentInvitationService::ALLOWED_ROLES`.
         'agent_senior' => 'agent senior',
         'agent_manager' => 'agent manager',

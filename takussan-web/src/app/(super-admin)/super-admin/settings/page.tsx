@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WarningBanner } from '@/components/ui/warning-banner';
+import { SousNavigation } from '@/components/admin/super/briques/SousNavigation';
 
 export default function SuperAdminSettingsPage() {
   const t = useTranslations('superAdmin.pages.settings');
@@ -35,6 +36,7 @@ export default function SuperAdminSettingsPage() {
       <PageHeader
         title={t('title')}
         description={t('subtitle')}
+        dessous={<SousNavigation />}
       />
 
       <WarningBanner icon={<AlertTriangle className="size-4" aria-hidden="true" />}>

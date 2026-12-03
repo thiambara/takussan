@@ -24,6 +24,7 @@ import type {
 import { champDeLaFiche, estConflitDEtape, focaliserChamp, peutFermer, peutValider } from './gestes';
 import { estRapprochementFort } from './RadarMatchesPanel';
 import type { CorrectionsFiche } from './useCorrectionsFiche';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 
 const cleDeRapprochement = (match: RadarMatch) => `${match.kind}:${match.id}`;
 
@@ -76,8 +77,10 @@ export function useGestesFiche(detail: RadarListingDetail, corrections: Correcti
     },
   });
 
+  // TCK-3037 — relire, doublon, écarter : `platform.radar.operate` (`listings/{listing}/review|duplicate|discard`).
+  const autorise = usePeutAgir('platform.radar.operate');
   const permis = (geste: Geste['type']): boolean =>
-    geste === 'review' ? peutValider(detail.stage) : peutFermer(detail.stage);
+    autorise && (geste === 'review' ? peutValider(detail.stage) : peutFermer(detail.stage));
 
   /** Un rapprochement fort que l'opérateur n'avait pas sous les yeux, relu juste avant d'écrire. */
   const apparaitUnRapprochement = async (vus: ReadonlySet<string>): Promise<boolean> => {

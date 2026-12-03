@@ -63,8 +63,8 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         ->middleware($geste(PlatformAbility::ConsoleAccess))
         ->name('admin.me.abilities');
 
-    // Agency moderation — list / verify / suspend / unverify (mapped onto
-    // AgencyStatus active/suspended/inactive — no `verified_at` column).
+    // Agency moderation — list / suspend / reinstate (TCK-3080 : plus de verify / unverify,
+    // la vérification d'une agence n'a qu'une porte, la décision KYC).
     Route::prefix('agencies')->group(function () use ($geste) {
         Route::middleware($geste(PlatformAbility::AgenciesView))->group(function () {
             Route::get('/', [AgencyModerationController::class, 'index'])
@@ -77,7 +77,13 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
                 ->name('admin.agencies.properties');
             Route::get('{agency}/subscription', [AgencySubscriptionController::class, 'show'])
                 ->name('admin.agencies.subscription.show');
+            // TCK-3080 — la frise de l'agence (causer et KYC filtrés par niveau dans le contrôleur).
+            Route::get('{agency}/history', [AgencyDetailController::class, 'history'])
+                ->name('admin.agencies.history');
         });
+        // TCK-3080 — l'argent de l'agence : `super_admin` seul (refus par défaut, aucun geste déclaré).
+        Route::get('{agency}/money', [AgencyDetailController::class, 'money'])
+            ->name('admin.agencies.money');
         // Les membres d'une agence sont des données personnelles : `support`, pas `viewer`.
         Route::get('{agency}/team', [AgencyDetailController::class, 'team'])
             ->middleware($geste(PlatformAbility::UsersView))
@@ -91,17 +97,18 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
             ->name('admin.agencies.subscription.store');
         Route::post('{agency}/subscription/cancel', [AgencySubscriptionController::class, 'cancel'])
             ->name('admin.agencies.subscription.cancel');
+        // TCK-3080 — ce que l'attribution d'un plan ferait, sans rien écrire (`super_admin`, refus par défaut).
+        Route::get('{agency}/subscription/preview', [AgencySubscriptionController::class, 'preview'])
+            ->name('admin.agencies.subscription.preview');
         // TCK-2222 (P214.01) — modifier les dérogations sans changer de plan ni clore l'abonnement.
         Route::patch('{agency}/subscription/overrides', [AgencySubscriptionController::class, 'updateOverrides'])
             ->name('admin.agencies.subscription.overrides');
-        Route::post('{agency}/verify', [AgencyModerationController::class, 'verify'])
-            ->name('admin.agencies.verify');
+        // TCK-3080 — `verify` retirée : la vérification n'a qu'une porte, la décision KYC (`admin/kyc/{dossier}/verify`).
         Route::post('{agency}/suspend', [AgencyModerationController::class, 'suspend'])
             ->name('admin.agencies.suspend');
         Route::post('{agency}/reinstate', [AgencyModerationController::class, 'reinstate'])
             ->name('admin.agencies.reinstate');
-        Route::post('{agency}/unverify', [AgencyModerationController::class, 'unverify'])
-            ->name('admin.agencies.unverify');
+        // TCK-3080 — `unverify` retirée : retirer la vérification hors échéance passe par `suspend` (motif, ADR-0048).
     });
 
     // TCK-268 — Agency upgrade request review console (cross-tenant).
@@ -117,6 +124,9 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         ->name('admin.agency-upgrade-requests.approve');
     Route::post('agency-upgrade-requests/{upgradeRequest}/reject', [AgencyUpgradeRequestController::class, 'reject'])
         ->name('admin.agency-upgrade-requests.reject');
+    // TCK-3080 — « Relancer pour le KYC » (`super_admin`, refus par défaut ; hors `STEP_UP` : prévenir n'engage ni argent ni accès).
+    Route::post('agency-upgrade-requests/{upgradeRequest}/remind-kyc', [AgencyUpgradeRequestController::class, 'remindKyc'])
+        ->name('admin.agency-upgrade-requests.remind-kyc');
 
     // TCK-264 — Peer-to-peer super-admin cooptation. Listing surfaces
     // both active super-admins and pending invitations so the UI can
@@ -139,6 +149,10 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     // se révoquait). Step-up : `ProtectedActions::STEP_UP`.
     Route::post('super-admins/{user}/revoke', [SuperAdminInvitationController::class, 'revokeOperator'])
         ->name('admin.superAdmins.revoke');
+    // TCK-3081 (ADR-0047, amendement du 2026-12-03) — changer le niveau d'un opérateur actif, sans geste
+    // déclaré (`super_admin` seul). Step-up : `ProtectedActions::STEP_UP`.
+    Route::post('super-admins/{user}/level', [SuperAdminInvitationController::class, 'changeLevel'])
+        ->name('admin.superAdmins.level');
 
     // TCK-600 (S19) — recherche globale de la console, par la base (`support` et au-dessus).
     Route::get('search', GlobalSearchController::class)
@@ -220,6 +234,8 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::post('privacy-requests', [PrivacyRequestController::class, 'store'])->name('admin.privacy-requests.store');
     Route::get('privacy-requests/export', [PrivacyRequestController::class, 'export'])->name('admin.privacy-requests.export');
     Route::patch('privacy-requests/{privacyRequest}', [PrivacyRequestController::class, 'update'])->name('admin.privacy-requests.update');
+    // TCK-3081 — le journal d'une demande (enregistrée, prise, export préparé, répondue), au seul `super_admin`.
+    Route::get('privacy-requests/{privacyRequest}/activity', [PrivacyRequestController::class, 'activity'])->name('admin.privacy-requests.activity');
 
     // TCK-600 — `support` LIT la file ; décider reste au `super_admin` (TCK-597 possède la file).
     Route::get('moderation', [ModerationQueueController::class, 'index'])
@@ -246,6 +262,8 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::get('kyc/{dossier}', [KycController::class, 'show'])->name('admin.kyc.show');
     Route::post('kyc/{dossier}/verify', [KycController::class, 'verify'])->name('admin.kyc.verify');
     Route::post('kyc/{dossier}/reject', [KycController::class, 'reject'])->name('admin.kyc.reject');
+    // TCK-3080 — « Prévenir l'agence » d'une échéance KYC (`super_admin`, refus par défaut ; hors `STEP_UP` : prévenir n'engage ni argent ni accès).
+    Route::post('kyc/{dossier}/remind', [KycController::class, 'remind'])->name('admin.kyc.remind');
 
     Route::get('enums', [BusinessEnumController::class, 'index'])->name('admin.enums.index');
     Route::get('enums/{key}', [BusinessEnumController::class, 'show'])->name('admin.enums.show');

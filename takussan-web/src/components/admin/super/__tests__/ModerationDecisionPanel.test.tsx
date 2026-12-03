@@ -11,6 +11,9 @@ import {
 import type { AdminModerationItem } from '@/types/super-admin';
 import { ModerationBatchBar, ModerationDecisionPanel, ModerationQueueTable } from '../moderation';
 import { withIntl } from '@/test/intl';
+// TCK-3037 — les actions de ces écrans se jugent par le geste de l'opérateur : un `super_admin` les porte toutes.
+import { PlatformAbilitiesProvider } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { SUPER_ADMIN } from '@/test/habilitations';
 
 vi.mock('@/lib/queries/super-admin', () => ({
   postModerationDecision: vi.fn(),
@@ -54,7 +57,7 @@ function wrap(ui: React.ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return withIntl(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  return withIntl(<QueryClientProvider client={queryClient}><PlatformAbilitiesProvider value={SUPER_ADMIN}>{ui}</PlatformAbilitiesProvider></QueryClientProvider>);
 }
 
 async function choisirMotif(user: ReturnType<typeof userEvent.setup>, scope: HTMLElement, motif: string) {

@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { SubscriptionSummary } from './SubscriptionSummary';
+import { ConfirmActionDialog } from '@/components/admin/super/ConfirmActionDialog';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { AgencySubscription } from '@/types/super-admin';
 
@@ -33,6 +34,8 @@ export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number })
   const [planId, setPlanId] = useState('');
   const [fee, setFee] = useState('');
   const [maxListings, setMaxListings] = useState('');
+  // TCK-3080 — « Clôturer » ouvre une confirmation avec un motif, envoyé en `reason` (exigé par l'API).
+  const [closing, setClosing] = useState(false);
   const subscriptionQuery = useQuery({
     queryKey: ['super-admin', 'agency', agencyId, 'subscription'],
     queryFn: () => fetchAdminAgencySubscription(agencyId),
@@ -58,8 +61,9 @@ export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number })
   });
 
   const cancelMutation = useMutation({
-    mutationFn: () => cancelAdminAgencySubscription(agencyId),
+    mutationFn: (reason: string) => cancelAdminAgencySubscription(agencyId, reason),
     onSuccess: async () => {
+      setClosing(false);
       toast.add({ title: t('toast.closed'), type: 'success' });
       await queryClient.invalidateQueries({ queryKey: ['super-admin', 'agency', agencyId, 'subscription'] });
     },
@@ -100,7 +104,7 @@ export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number })
                 <Save className="mr-2 size-4" aria-hidden="true" />
                 {t('assign')}
               </Button>
-              <Button type="button" variant="destructive" disabled={!subscriptionQuery.data?.data || cancelMutation.isPending} onClick={() => cancelMutation.mutate()}>
+              <Button type="button" variant="destructive" disabled={!subscriptionQuery.data?.data || cancelMutation.isPending} onClick={() => setClosing(true)}>
                 <XCircle className="mr-2 size-4" aria-hidden="true" />
                 {t('close')}
               </Button>
@@ -108,6 +112,22 @@ export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number })
           </CardContent>
         </Card>
       </div>
+      <ConfirmActionDialog
+        open={closing}
+        onOpenChange={(open) => {
+          if (!open) cancelMutation.reset();
+          setClosing(open);
+        }}
+        title={t('closeDialog.title')}
+        description={t('closeDialog.description')}
+        confirmPhrase="CLORE"
+        confirmLabel={t('closeDialog.confirm')}
+        destructive
+        pending={cancelMutation.isPending}
+        reason={{ label: t('closeDialog.reason'), maxLength: 500 }}
+        error={cancelMutation.error}
+        onConfirm={(reason) => cancelMutation.mutate(reason)}
+      />
     </div>
   );
 }

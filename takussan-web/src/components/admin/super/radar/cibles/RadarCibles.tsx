@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Crosshair, Pin, Plus } from 'lucide-react';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { DataState, PageHeader, StatusBadge } from '@/components/console';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { FilterBar } from '@/components/console/FilterBar';
@@ -26,7 +26,7 @@ import {
   type RadarTargetOrigin,
   type RadarTargetStatus,
 } from '@/types/radar';
-import { RadarNav } from '../RadarNav';
+import { NavigationDuRadar } from '../NavigationDuRadar';
 import { morceauxDuResume, SEPARATEUR_DU_RESUME } from './criteres';
 import { EncartDemande } from './EncartDemande';
 import { PanneauCible } from './PanneauCible';
@@ -53,11 +53,11 @@ export function RadarCibles() {
   const tSites = useTranslations('superAdmin.pages.radar.sites');
   const tFiltres = useTranslations('console.filterBar');
   const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const messageErreur = useMessageErreurApi();
   const fmt = useFormatteurs();
-  const lit = can('platform.radar.operate');
-  const ecrit = can('platform.radar.publish');
+  const lit = peut('platform.radar.operate');
+  const ecrit = peut('platform.radar.publish');
 
   const [statut, setStatut] = useState<RadarTargetStatus | ''>('');
   const [origine, setOrigine] = useState<RadarTargetOrigin | ''>('');
@@ -144,7 +144,7 @@ export function RadarCibles() {
 
   return (
     <div className="space-y-6">
-      <RadarNav />
+      <NavigationDuRadar />
       <PageHeader
         title={t('title')}
         description={ecrit ? t('subtitle') : t('readOnly')}

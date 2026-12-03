@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { HealthDashboard } from '@/components/admin/super/system-health';
 import { PageHeader } from '@/components/console';
+import { SousNavigation } from '@/components/admin/super/briques/SousNavigation';
 
 export default function SuperAdminHealthPage() {
   const t = useTranslations('superAdmin.pages.systemHealth');
@@ -12,6 +13,7 @@ export default function SuperAdminHealthPage() {
       <PageHeader
         title={t('title')}
         description={t('subtitle')}
+        dessous={<SousNavigation />}
       />
       <HealthDashboard />
     </div>

@@ -10537,6 +10537,7 @@
         "property_archived_bulk": "Biens archivés en lot",
         "property_visibility_bulk": "Visibilité de biens modifiée en lot",
         "property_report_resolved": "Signalement d'un bien traité",
+        "property_duplicate_resolved": "Soupçon de doublon d'un bien traité",
         "property_unpublished_on_account_erasure": "Bien retiré à la suppression d'un compte",
         "lease_created": "Bail créé",
         "lease_renewed": "Bail renouvelé",
@@ -10605,6 +10606,10 @@
         "super_admin_subscription_assigned": "Abonnement attribué par Takussan",
         "super_admin_subscription_cancelled": "Abonnement résilié par Takussan",
         "super_admin_subscription_overrides_updated": "Conditions d'abonnement ajustées par Takussan",
+        "super_admin_kyc_reminded": "Agence prévenue de l’échéance de son KYC",
+        "super_admin_upgrade_kyc_reminded": "Demandeur relancé pour son dossier KYC",
+        "super_admin_agency_verified": "Agence vérifiée (ancien geste)",
+        "super_admin_agency_unverified": "Vérification de l’agence retirée (ancien geste)",
         "contacted": "Client contacté",
         "responsible_agent_changed": "Agent responsable changé",
         "owner_transferred": "Bien confié à un autre bailleur",
@@ -10655,8 +10660,7 @@
         "agency_spotlight_purchased": "Mise en avant de l’agence achetée",
         "agency_spotlight_offer_yielded": "Mise en avant offerte cédée à un achat",
         "duplicate_refunded": "Doublon remboursé",
-        "leases": "Baux brouillons transmis à un autre agent",
-        "property_duplicate_resolved": "Soupçon de doublon d'un bien traité"
+        "leases": "Baux brouillons transmis à un autre agent"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",
@@ -14138,13 +14142,6 @@
     "boosts": {
       "title": "Mise en avant",
       "subtitle": "Boosts du parc, catalogue des offres et mesure des emplacements.",
-      "tabs": {
-        "label": "Écrans de la mise en avant",
-        "boosts": "Boosts",
-        "catalogue": "Catalogue",
-        "stats": "Statistiques",
-        "agencies": "Agences mises en avant"
-      },
       "statusFilter": "Filtrer par statut",
       "statuses": {
         "all": "Tous",
@@ -16699,12 +16696,7 @@
           "maxPagesPlaceholder": "Ex. : 5"
         },
         "nav": {
-          "aria": "Espaces du Radar",
-          "listings": "Annonces",
-          "advertisers": "Annonceurs",
-          "crawl": "Collecte",
-          "observatory": "Observatoire",
-          "targets": "Cibles"
+          "aria": "Espaces du Radar"
         },
         "targets": {
           "metaTitle": "Cibles — Radar",
@@ -17048,6 +17040,8 @@
         "two_factor_disabled": "Double authentification désactivée",
         "super_admin_invited": "Opérateur invité",
         "super_admin_operator_revoked": "Opérateur retiré",
+        "super_admin_operator_level_changed": "Niveau d'opérateur changé",
+        "privacy_request_due_soon": "Demande de droits à 3 jours de l'échéance",
         "super_admin_setting_updated": "Paramètre plateforme modifié",
         "super_admin_feature_flag_updated": "Drapeau de fonctionnalité modifié",
         "super_admin_integration_updated": "Intégration modifiée",
@@ -17108,10 +17102,10 @@
       "minCharsError": "Le motif doit faire au moins {min} caractères."
     },
     "onboarding": {
-      "title": "Activation super-admin",
-      "titleWithName": "Activation super-admin, {name}",
-      "subtitle": "La double authentification est obligatoire avant d’accéder à la console super-admin.",
-      "successBody": "Le rôle super-admin vient d’être attaché à votre compte."
+      "title": "Activation de votre accès à la console",
+      "titleWithLevel": "Activation de votre accès {level} à la console",
+      "subtitle": "La double authentification est obligatoire dans la console.",
+      "successBody": "Votre accès à la console est activé."
     },
     "maintenance": {
       "currentState": "État courant",
@@ -17940,6 +17934,34 @@
         "intro": "Une ou deux phrases qui présentent le lieu.",
         "body": "## Les annonces du quartier\n\nUn paragraphe…"
       }
+    },
+    "briques": {
+      "reservee": {
+        "titre": {
+          "super_admin": "Cette page est réservée aux super-administrateurs.",
+          "support": "Cette page est réservée aux niveaux Support et Super-admin.",
+          "viewer": "Cette page est réservée aux opérateurs de la console."
+        },
+        "votreNiveau": "Votre niveau :",
+        "sansNiveau": "aucun",
+        "retour": "Retour à l’accueil"
+      },
+      "indisponible": {
+        "lecture": "Lecture momentanément indisponible",
+        "compte": "Compte momentanément indisponible",
+        "introuvable": "Cette page n’existe pas, ou plus.",
+        "reessayer": "Réessayer"
+      },
+      "sousNavigation": {
+        "aria": "Pages : {entree}"
+      }
+    },
+    "entree": {
+      "consoleBadge": "Console",
+      "enteringAs": "Vous entrez dans la console en tant que",
+      "codeHint": "Saisissez le code à 6 chiffres de votre application d’authentification.",
+      "enter": "Entrer dans la console",
+      "signedInAs": "Connecté en tant que {name}"
     }
   },
   "adminSettings": {
@@ -18415,6 +18437,8 @@
       "owner": "Propriétaire bailleur",
       "agency_admin": "Admin agence",
       "super_admin": "Super administrateur",
+      "support": "Opérateur de support",
+      "viewer": "Opérateur en lecture seule",
       "service_provider": "Prestataire"
     },
     "switcher": {
@@ -18933,6 +18957,12 @@
       "listingsOverride": "Quota biens actifs override",
       "assign": "Assigner",
       "close": "Clôturer",
+      "closeDialog": {
+        "title": "Clore l’abonnement",
+        "description": "L’abonnement en cours est clos aujourd’hui : l’agence n’a plus de plan tant qu’aucun autre ne lui est attribué. Le motif est journalisé.",
+        "reason": "Motif de la clôture",
+        "confirm": "Clore l’abonnement"
+      },
       "toast": {
         "assigned": "Abonnement mis à jour",
         "assignFailed": "Assignation impossible",
@@ -20913,6 +20943,10 @@
         "revoked": {
           "title": "Opérateur retiré : {operator}",
           "body": "L'accès de {operator} à la console plateforme a été retiré. Motif : {reason}."
+        },
+        "level_changed": {
+          "title": "Niveau d'opérateur changé : {operator}",
+          "body": "Le niveau de {operator} à la console plateforme passe de {from} à {to}. Motif : {reason}."
         }
       },
       "payout": {

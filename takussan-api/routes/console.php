@@ -334,3 +334,8 @@ Schedule::command('web-vitals:prune')->dailyAt('04:35')->timezone('Africa/Dakar'
 // TCK-3034 (ADR-0142 § 7) — le journal des alertes se garde 180 jours (`AlertTrigger::prunable()`, envois compris par
 // la clé étrangère). Idempotente : une suppression par date, qu'une seconde exécution trouve vide.
 Schedule::command('model:prune', ['--model' => [AlertTrigger::class]])->dailyAt('04:40')->timezone('Africa/Dakar')->withoutOverlapping();
+
+// TCK-3081 (audit 09, décision 6a) — une demande de droits ouverte à 3 jours de son échéance écrit UNE fois
+// `privacy_request_due_soon` (alertable). Idempotente : une demande déjà signalée (activité existante pour ce sujet et
+// cet événement) n'est jamais resignalée, quel que soit le nombre de passages.
+Schedule::command('privacy:flag-due-soon')->dailyAt('08:00')->timezone('Africa/Dakar')->withoutOverlapping();

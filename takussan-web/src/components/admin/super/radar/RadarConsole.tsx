@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { PageHeader } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { RadarIntakeSheet } from './RadarIntakeSheet';
-import { RadarNav } from './RadarNav';
+import { NavigationDuRadar } from './NavigationDuRadar';
 import { RadarWorkList } from './RadarWorkList';
 
 /**
@@ -19,11 +19,11 @@ import { RadarWorkList } from './RadarWorkList';
  */
 export function RadarConsole() {
   const t = useTranslations('superAdmin.pages.radar');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const [saisie, setSaisie] = useState(false);
 
   // Un viewer qui tape l'URL : un seul refus, aucun appel (l'API rendrait deux 403).
-  if (!can('platform.radar.operate')) {
+  if (!peut('platform.radar.operate')) {
     return (
       <div className="space-y-6">
         <PageHeader title={t('title')} description={t('subtitle')} />
@@ -34,7 +34,7 @@ export function RadarConsole() {
 
   return (
     <div className="space-y-6">
-      <RadarNav />
+      <NavigationDuRadar />
       <PageHeader
         title={t('title')}
         description={t('subtitle')}

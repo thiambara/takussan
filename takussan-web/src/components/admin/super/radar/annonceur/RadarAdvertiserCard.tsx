@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { PageHeader } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { buttonVariants } from '@/components/ui/button';
@@ -83,7 +83,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
   const fmt = useFormatteurs();
   const queryClient = useQueryClient();
   const messageEchec = useMessageEchecAnnonceur();
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const cle = radarKeys.advertiser(annonceur.id);
 
   const [selection, setSelection] = useState<ReadonlySet<number>>(new Set());
@@ -178,7 +178,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
 
   const stoppe = annonceur.do_not_contact_at !== null;
   // TCK-2389 — « Publier pour lui » : le geste du `super_admin`, offert dès qu'une annonce est couverte par un accord valide.
-  const publiable = can('platform.radar.publish') && !stoppe && annonceur.listings.some((a) => a.covered_by_consent);
+  const publiable = peut('platform.radar.publish') && !stoppe && annonceur.listings.some((a) => a.covered_by_consent);
   const mienne = annonceur.claim?.mine === true;
   const enCours = prise.isPending || restitution.isPending || preparation.isPending || retouche.isPending || envoi.isPending
     || envoiApi.isPending || reponse.isPending || issue.isPending;
@@ -277,7 +277,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
       ) : null}
 
       {/* TCK-2413 — le compte rattaché est supprimé : le `super_admin` le délie, la réclamation reprend. */}
-      {annonceur.account?.releasable && can('platform.radar.publish') ? (
+      {annonceur.account?.releasable && peut('platform.radar.publish') ? (
         <DelierCompte annonceurId={annonceur.id} parReclamation={annonceur.account.claimed} onDelie={() => { setDelie(true); return relire(); }} />
       ) : null}
       {delie ? (
@@ -394,9 +394,9 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
 export function RadarAdvertiserCard({ id }: RadarAdvertiserCardProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser');
   const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const messageErreur = useMessageErreurApi();
-  const autorise = can('platform.radar.operate');
+  const autorise = peut('platform.radar.operate');
   const queryClient = useQueryClient();
   /**
    * TCK-2426 — l'ouverture de la fenêtre de relecture à 30 s ({@link RADAR_REPLY_WINDOW_MS}) : l'arrivée sur la fiche, le

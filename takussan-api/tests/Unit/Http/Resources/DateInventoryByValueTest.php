@@ -83,6 +83,12 @@ class DateInventoryByValueTest extends TestCase
             .'`RadarTargetFunnel::attach()` sous `include=funnel` seulement : quatre ENTIERS (`found`, `reviewed`, `contacted`, '
             .'`published`), jamais une date. Le sujet du parcours vient d\'une factory.',
         // TCK-2958 — sur demande (`avecGestes`) : la page du show et la relecture d'une carte du fil.
+        // TCK-3081 — `when()` sur l'attribut que `UserDetailController::show` ne pose que pour le `super_admin` : un
+        // booléen et un code de refus (`target_self`…), jamais une date.
+        'App\Http\Resources\Api\Admin\UserDetailResource::can_impersonate' => '`when(super_admin)` — un booléen, '
+            .'jamais une date (TCK-3081).',
+        'App\Http\Resources\Api\Admin\UserDetailResource::impersonation_refusal' => '`when(super_admin)` — un code '
+            .'de refus ou null, jamais une date (TCK-3081).',
         'App\Http\Resources\BookingResource::abilities' => '`when()` sur un lecteur passé par `avecGestes()` (TCK-2958) : '
             .'`confirm`, `reject`, `cancel`, trois booléens, jamais une date.',
         // TCK-2879

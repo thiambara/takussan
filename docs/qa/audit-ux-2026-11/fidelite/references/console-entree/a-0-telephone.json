@@ -1,0 +1,58 @@
+{
+ "meta": {
+  "outil": "takussan-web/scripts/fidelite",
+  "version": 1,
+  "date": "2026-12-03T02:42:14.925Z",
+  "duree_ms": 17061,
+  "commit": "548946cea7cc",
+  "base": "http://localhost:3001",
+  "via": "cadre",
+  "gel": {
+   "date": "2026-12-03",
+   "revue": "2026-11-11 — « je valide tout »"
+  }
+ },
+ "source": {
+  "type": "maquette",
+  "page": "console-entree",
+  "approche": "a",
+  "ecran": 0,
+  "nom": "Confirmez que c’est bien vous"
+ },
+ "appareil": "telephone",
+ "W": 390,
+ "H": 844,
+ "DPR": 2,
+ "rem": 16,
+ "spacingPx": 4,
+ "densite": 1,
+ "noeuds": [
+  {"id":0,"type":"boite","dans":[],"cle":"TAKUSSAN Takussan CONSOLE Confirmez que c’est bien vous Vous entrez dans la cons","tag":"div","r":{"x":0,"y":0,"w":390,"h":844},"slot":null,"fid":null,"fond":[252,249,243,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[0,0,0,0],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"id":1,"type":"boite","dans":[0],"cle":"","tag":"div","r":{"x":0,"y":0,"w":390,"h":4},"slot":null,"fid":null,"fond":[168,83,50,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[0,0,0,0],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"type":"icone","cle":"svg","r":{"x":16,"y":16,"w":34,"h":24},"dans":[0],"couleur":[31,24,18,1],"trait":"1px","texteParent":"TAKUSSAN Takussan"},
+  {"type":"texte","cle":"Takussan","tag":"span","r":{"x":58,"y":20,"w":115.9,"h":28},"dans":[0],"police":"bricolageExt","taille":18,"graisse":600,"interligne":28,"espacement":2.5,"couleur":[31,24,18,1],"casse":"uppercase","chiffres":"normal"},
+  {"type":"texte","cle":"Takussan","tag":"span","r":{"x":15,"y":15,"w":1,"h":1},"dans":[0],"police":"dmSansExt","taille":16,"graisse":400,"interligne":24,"espacement":0,"couleur":[31,24,18,1],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"Console","tag":"span","r":{"x":181.9,"y":23,"w":69.8,"h":18},"dans":[0,6],"police":"dmSansExt","taille":10,"graisse":600,"interligne":10,"espacement":1.2,"couleur":[168,83,50,1],"casse":"uppercase","chiffres":"normal"},
+  {"id":6,"type":"boite","dans":[0],"cle":"CONSOLE","tag":"span","r":{"x":181.9,"y":23,"w":69.8,"h":18},"slot":null,"fid":null,"fond":null,"bords":[1,1,1,1],"couleurBord":[169,83,49,0.35],"rayon":[4,4,4,4],"ombre":null,"marges":[0,6,0,6],"ecart":0},
+  {"type":"texte","cle":"Confirmez que c’est bien vous","tag":"h1","r":{"x":20,"y":84,"w":350,"h":59.8},"dans":[0],"police":"bricolageExt","taille":26,"graisse":600,"interligne":29.9,"espacement":-0.6,"couleur":[31,24,18,1],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"Vous entrez dans la console en tant que","tag":"p","r":{"x":20,"y":151.8,"w":350,"h":22.5},"dans":[0],"police":"dmSansExt","taille":15,"graisse":400,"interligne":22.5,"espacement":0,"couleur":[31,24,18,0.85],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"Support","tag":"span","r":{"x":303.5,"y":153,"w":59.1,"h":20},"dans":[0,10],"police":"dmSansExt","taille":11,"graisse":600,"interligne":11,"espacement":0,"couleur":[93,110,79,1],"casse":"none","chiffres":"normal"},
+  {"id":10,"type":"boite","dans":[0],"cle":"Support","tag":"span","r":{"x":303.5,"y":153,"w":59.1,"h":20},"slot":null,"fid":null,"fond":[94,107,81,0.15],"bords":[0,0,0,0],"couleurBord":null,"rayon":[33554400,33554400,33554400,33554400],"ombre":null,"marges":[0,8,0,8],"ecart":0},
+  {"type":"texte","cle":"Saisissez le code à 6 chiffres de votre application d’authentification. Il vous ","tag":"p","r":{"x":20,"y":182.3,"w":350,"h":63},"dans":[0],"police":"dmSansExt","taille":14,"graisse":400,"interligne":21,"espacement":0,"couleur":[110,101,90,1],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"4","tag":"span","r":{"x":20,"y":269.3,"w":50.3,"h":56},"dans":[0,13],"police":"dmSansExt","taille":24,"graisse":600,"interligne":36,"espacement":0,"couleur":[31,24,18,1],"casse":"none","chiffres":"tabular-nums"},
+  {"id":13,"type":"boite","dans":[0],"cle":"4","tag":"span","r":{"x":20,"y":269.3,"w":50.3,"h":56},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[1,1,1,1],"couleurBord":[235,229,213,1],"rayon":[10,10,10,10],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"type":"texte","cle":"1","tag":"span","r":{"x":78.3,"y":269.3,"w":50.3,"h":56},"dans":[0,15],"police":"dmSansExt","taille":24,"graisse":600,"interligne":36,"espacement":0,"couleur":[31,24,18,1],"casse":"none","chiffres":"tabular-nums"},
+  {"id":15,"type":"boite","dans":[0],"cle":"1","tag":"span","r":{"x":78.3,"y":269.3,"w":50.3,"h":56},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[1,1,1,1],"couleurBord":[235,229,213,1],"rayon":[10,10,10,10],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"type":"texte","cle":"8","tag":"span","r":{"x":136.7,"y":269.3,"w":50.3,"h":56},"dans":[0,17],"police":"dmSansExt","taille":24,"graisse":600,"interligne":36,"espacement":0,"couleur":[31,24,18,1],"casse":"none","chiffres":"tabular-nums"},
+  {"id":17,"type":"boite","dans":[0],"cle":"8","tag":"span","r":{"x":136.7,"y":269.3,"w":50.3,"h":56},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[1,1,1,1],"couleurBord":[235,229,213,1],"rayon":[10,10,10,10],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"id":18,"type":"boite","dans":[0],"cle":"","tag":"span","r":{"x":203,"y":269.3,"w":50.3,"h":56},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[1,1,1,1],"couleurBord":[168,83,50,1],"rayon":[10,10,10,10],"ombre":"rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.540443 0.0913644 0.0798483 / 0.15) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px","marges":[0,0,0,0],"ecart":0},
+  {"id":19,"type":"boite","dans":[18,0],"cle":"","tag":"span","r":{"x":227.7,"y":285.3,"w":1,"h":24},"slot":null,"fid":null,"fond":[31,24,18,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[0,0,0,0],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"id":20,"type":"boite","dans":[0],"cle":"","tag":"span","r":{"x":261.3,"y":269.3,"w":50.3,"h":56},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[1,1,1,1],"couleurBord":[235,229,213,1],"rayon":[10,10,10,10],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"id":21,"type":"boite","dans":[0],"cle":"","tag":"span","r":{"x":319.7,"y":269.3,"w":50.3,"h":56},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[1,1,1,1],"couleurBord":[235,229,213,1],"rayon":[10,10,10,10],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"type":"texte","cle":"Entrer dans la console","tag":"span","r":{"x":20,"y":349.3,"w":350,"h":44},"dans":[0,23],"police":"dmSansExt","taille":15,"graisse":500,"interligne":22.5,"espacement":0,"couleur":[252,249,243,1],"casse":"none","chiffres":"normal"},
+  {"id":23,"type":"boite","dans":[0],"cle":"Entrer dans la console","tag":"span","r":{"x":20,"y":349.3,"w":350,"h":44},"slot":null,"fid":null,"fond":[168,83,50,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[8,8,8,8],"ombre":null,"marges":[0,16,0,16],"ecart":6},
+  {"type":"texte","cle":"Utiliser un code de récupération","tag":"span","r":{"x":20,"y":409.3,"w":212.6,"h":21},"dans":[0],"police":"dmSansExt","taille":14,"graisse":500,"interligne":21,"espacement":0,"couleur":[168,83,50,1],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"Annuler","tag":"span","r":{"x":320.3,"y":409.3,"w":49.7,"h":21},"dans":[0],"police":"dmSansExt","taille":14,"graisse":400,"interligne":21,"espacement":0,"couleur":[31,24,17,0.75],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"Connecté en tant que Pape Ndiaye","tag":"p","r":{"x":20,"y":462.3,"w":350,"h":19.5},"dans":[0],"police":"dmSansExt","taille":13,"graisse":400,"interligne":19.5,"espacement":0,"couleur":[110,101,90,1],"casse":"none","chiffres":"normal"}
+ ]
+}

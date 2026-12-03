@@ -25,6 +25,8 @@ import {
   type AdminAgencyUpgradeRequestRow,
 } from '@/lib/queries/super-admin';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { Geste } from '@/components/admin/super/briques/Geste';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 
 /**
  * TCK-268 — Decision modal for the agency upgrade review console.
@@ -211,20 +213,23 @@ export function ReviewActionsModal({
             <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
               {t('cancel')}
             </Button>
-            <Button
-              type="submit"
-              disabled={submitDisabled}
-              variant={isApprove ? 'default' : 'destructive'}
-            >
-              {mutation.isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                  <span>{t('sending')}</span>
-                </>
-              ) : (
-                <span>{isApprove ? t('confirmApprove') : t('confirmReject')}</span>
-              )}
-            </Button>
+            {/* TCK-3037 (ADR-0142 § 2) — approuver ou refuser (sans geste déclaré) : `super_admin` seul. */}
+            <Geste geste={GESTE_SUPER_ADMIN}>
+              <Button
+                type="submit"
+                disabled={submitDisabled}
+                variant={isApprove ? 'default' : 'destructive'}
+              >
+                {mutation.isPending ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    <span>{t('sending')}</span>
+                  </>
+                ) : (
+                  <span>{isApprove ? t('confirmApprove') : t('confirmReject')}</span>
+                )}
+              </Button>
+            </Geste>
           </DialogFooter>
         </form>
       </DialogContent>

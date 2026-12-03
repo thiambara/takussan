@@ -88,30 +88,41 @@ Chaque ligne gagne, **par sous-requêtes agrégées, sans N+1** :
 
 ## Delta à produire
 
-- [ ] 1a : routes `verify` / `unverify` retirées ; garde de suspension dans `KycWorkflowService::verify`.
-- [ ] Liste des agences : clés, filtres, tris, `meta.counts`.
-- [ ] Fiche : `kyc`, `plan`, `pending_decisions`, `legal`, `primary_admin.phone` ; `history` ; `money` ; équipe enrichie.
-- [ ] Abonnement : `reason` à la clôture ; `subscription/preview`.
-- [ ] KYC : filtre d'échéance, comptes, champs de ligne, `remind`.
-- [ ] Passages : index nommé, `kyc_state`, `waiting_days`, `offer`, `remind-kyc` et sa notification (`fr`/`en`/`wo`, `wo` = le français tel quel).
-- [ ] Événements neufs (`super_admin_kyc_reminded`, `super_admin_upgrade_kyc_reminded`) : hors du catalogue alertable (**tranché à la rédaction** : relancer n'est pas un incident) ; leurs libellés de journal (`fr`/`en`/`wo`) ajoutés là où le front traduit les événements.
-- [ ] **Les écrans actuels suivent, dans ce même ticket** (patron de TCK-3070) : sans changement, le retrait de `verify`/`unverify` et le `reason` obligatoire de `cancel` casseraient les cartes, la fiche et `AdminAgencySubscriptionPanel` jusqu'à TCK-3083/3084. Donc : `agency-moderation.ts` ne propose plus `verify` ni `unverify` (cartes et bande de la fiche), et « Clore l'abonnement » ouvre une confirmation avec un champ motif envoyé en `reason` — sans autre changement d'écran.
+- [x] 1a : routes `verify` / `unverify` retirées ; garde de suspension dans `KycWorkflowService::verify`.
+- [x] Liste des agences : clés, filtres, tris, `meta.counts`.
+- [x] Fiche : `kyc`, `plan`, `pending_decisions`, `legal`, `primary_admin.phone` ; `history` ; `money` ; équipe enrichie.
+- [x] Abonnement : `reason` à la clôture ; `subscription/preview`.
+- [x] KYC : filtre d'échéance, comptes, champs de ligne, `remind`.
+- [x] Passages : index nommé, `kyc_state`, `waiting_days`, `offer`, `remind-kyc` et sa notification (`fr`/`en`/`wo`, `wo` = le français tel quel).
+- [x] Événements neufs (`super_admin_kyc_reminded`, `super_admin_upgrade_kyc_reminded`) : hors du catalogue alertable (**tranché à la rédaction** : relancer n'est pas un incident) ; leurs libellés de journal (`fr`/`en`/`wo`) ajoutés là où le front traduit les événements.
+- [x] **Les écrans actuels suivent, dans ce même ticket** (patron de TCK-3070) : sans changement, le retrait de `verify`/`unverify` et le `reason` obligatoire de `cancel` casseraient les cartes, la fiche et `AdminAgencySubscriptionPanel` jusqu'à TCK-3083/3084. Donc : `agency-moderation.ts` ne propose plus `verify` ni `unverify` (cartes et bande de la fiche), et « Clore l'abonnement » ouvre une confirmation avec un champ motif envoyé en `reason` — sans autre changement d'écran.
 
 **Second facteur — tranché à la rédaction** : `KycController@verify|reject|remind` et `AgencyUpgradeRequestController@approve|reject|remindKyc` **n'entrent pas** dans `ProtectedActions::STEP_UP`. Chacun touche **un** objet, et le KYC est le geste urgent du téléphone (décision 2 de la famille 08) ; leur protection est le récapitulatif de l'effet (TCK-3085, TCK-3086) et la 2FA de session exigée sur `/api/admin` (TCK-589). Le récapitulatif-puis-second-facteur de TCK-3070 vaut pour les gestes de toute la plateforme et pour l'abonnement (déjà au `STEP_UP` par TCK-3070). Les deux routes de relance sont déclarées là où `ProtectedActionsCoverageTest` recense les actions mutantes de `/api/admin/*` (**re-mesurer** la liste d'exemption et son format), avec le motif « prévenir n'engage ni argent ni accès ».
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `POST admin/agencies/{id}/verify` et `/unverify` rendent 404 (route absente). Une agence **suspendue** dont le KYC soumis est vérifié reste `suspended` avec `is_verified = true` ; une agence `inactive` passe `active`. Ablation : retirer la garde → le premier cas rougit.
-- [ ] AC2 — Liste, par niveau : `viewer` reçoit `kyc`, `plan`, `revenue_30d`, **pas** `pending_upgrade` ni `meta.counts.upgrade_pending` (clés absentes) ; `filter[upgrade]=pending` → 422 pour `viewer` et `support`. Ablation : retirer le filtrage par geste → rouge.
-- [ ] AC3 — `filter[kyc]=to_review` rend exactement les agences au dossier `submitted` ; `sort=attention` place une agence au KYC soumis avant une agence à passage en cours, avant une agence en essai qui finit, avant les autres ; deux pages successives ne répètent aucune agence.
-- [ ] AC4 — Fiche : `viewer` ne reçoit ni `primary_admin` ni `legal.ninea` ni `money` (403 sur `money`) ; `pending_decisions` est vide pour lui même quand un KYC est soumis ; `super_admin` reçoit `{kind: "kyc_submitted"}` et `{kind: "upgrade_pending"}` sur un jeu connu.
-- [ ] AC5 — `history` d'une agence suspendue puis rétablie rend, dans l'ordre, l'inscription, `kyc_verified`, `super_admin_agency_suspended` (avec son motif), `super_admin_agency_reinstated`, avec les **noms** des auteurs ; aucune ligne d'un événement hors liste blanche.
-- [ ] AC6 — `cancel` sans `reason` → 422 ; avec, l'activité porte le motif. `preview` vers un plan à 40 biens pour une agence à 52 biens publiés rend `over_quota.properties = 12` et n'écrit rien (aucune ligne d'`agency_subscriptions` créée ni close).
-- [ ] AC7 — KYC : `filter[expiring_within]=30` rend un dossier vérifié expirant dans 12 j et pas un dossier expirant dans 45 j ; `remind` notifie les admins actifs, ne modifie pas `metadata.expiry_reminders` (le rappel automatique J-7 part toujours au passage suivant), et un second appel dans l'heure rend 422.
-- [ ] AC8 — Passages : l'index rend `submitter.name` (jamais d'identifiant seul) et `kyc_state` ; une demande approuvée a `waiting_days: null` ; `show.offer.monthly_amount` est égal au prix du plan que l'approbation pose (test croisé : approuver, puis comparer à l'abonnement créé). `remind-kyc` sur un KYC vérifié → 422.
-- [ ] AC9 — `viewer` et `support` reçoivent 403 sur `remind`, `remind-kyc`, `preview`, `money` (`PlatformRoutesDefaultDenyTest` à jour).
-- [ ] AC10 — **Non-fuite du KYC et de l'historique** : `viewer` et `support` reçoivent `kyc` réduit (`{state, expires_at}`, ni `dossier_id` ni `submitted_at`) sur une agence au dossier soumis, qui se lit `not_verified` ; `filter[kyc]=to_review` → 422 ; `history` sans `causer` et sans `kyc_rejected`. Ablation : servir `kyc` complet ou `causer` à tous → rouge.
-- [ ] AC11 — **Les écrans actuels ne cassent pas** : sur l'arbre de ce ticket, la carte et la fiche d'une agence non vérifiée ne proposent ni « Vérifier » ni « Dévérifier », et « Clore l'abonnement » envoie `reason` (tests front sur les composants actuels). Ablation : remettre `verify` dans `agency-moderation.ts` → rouge.
+- [x] AC1 — `POST admin/agencies/{id}/verify` et `/unverify` rendent 404 (route absente). Une agence **suspendue** dont le KYC soumis est vérifié reste `suspended` avec `is_verified = true` ; une agence `inactive` passe `active`. Ablation : retirer la garde → le premier cas rougit.
+- [x] AC2 — Liste, par niveau : `viewer` reçoit `kyc`, `plan`, `revenue_30d`, **pas** `pending_upgrade` ni `meta.counts.upgrade_pending` (clés absentes) ; `filter[upgrade]=pending` → 422 pour `viewer` et `support`. Ablation : retirer le filtrage par geste → rouge.
+- [x] AC3 — `filter[kyc]=to_review` rend exactement les agences au dossier `submitted` ; `sort=attention` place une agence au KYC soumis avant une agence à passage en cours, avant une agence en essai qui finit, avant les autres ; deux pages successives ne répètent aucune agence.
+- [x] AC4 — Fiche : `viewer` ne reçoit ni `primary_admin` ni `legal.ninea` ni `money` (403 sur `money`) ; `pending_decisions` est vide pour lui même quand un KYC est soumis ; `super_admin` reçoit `{kind: "kyc_submitted"}` et `{kind: "upgrade_pending"}` sur un jeu connu.
+- [x] AC5 — `history` d'une agence suspendue puis rétablie rend, dans l'ordre, l'inscription, `kyc_verified`, `super_admin_agency_suspended` (avec son motif), `super_admin_agency_reinstated`, avec les **noms** des auteurs ; aucune ligne d'un événement hors liste blanche.
+- [x] AC6 — `cancel` sans `reason` → 422 ; avec, l'activité porte le motif. `preview` vers un plan à 40 biens pour une agence à 52 biens publiés rend `over_quota.properties = 12` et n'écrit rien (aucune ligne d'`agency_subscriptions` créée ni close).
+- [x] AC7 — KYC : `filter[expiring_within]=30` rend un dossier vérifié expirant dans 12 j et pas un dossier expirant dans 45 j ; `remind` notifie les admins actifs, ne modifie pas `metadata.expiry_reminders` (le rappel automatique J-7 part toujours au passage suivant), et un second appel dans l'heure rend 422.
+- [x] AC8 — Passages : l'index rend `submitter.name` (jamais d'identifiant seul) et `kyc_state` ; une demande approuvée a `waiting_days: null` ; `show.offer.monthly_amount` est égal au prix du plan que l'approbation pose (test croisé : approuver, puis comparer à l'abonnement créé). `remind-kyc` sur un KYC vérifié → 422.
+- [x] AC9 — `viewer` et `support` reçoivent 403 sur `remind`, `remind-kyc`, `preview`, `money` (`PlatformRoutesDefaultDenyTest` à jour).
+- [x] AC10 — **Non-fuite du KYC et de l'historique** : `viewer` et `support` reçoivent `kyc` réduit (`{state, expires_at}`, ni `dossier_id` ni `submitted_at`) sur une agence au dossier soumis, qui se lit `not_verified` ; `filter[kyc]=to_review` → 422 ; `history` sans `causer` et sans `kyc_rejected`. Ablation : servir `kyc` complet ou `causer` à tous → rouge.
+- [x] AC11 — **Les écrans actuels ne cassent pas** : sur l'arbre de ce ticket, la carte et la fiche d'une agence non vérifiée ne proposent ni « Vérifier » ni « Dévérifier », et « Clore l'abonnement » envoie `reason` (tests front sur les composants actuels). Ablation : remettre `verify` dans `agency-moderation.ts` → rouge.
+
+## Livraison
+
+- 1a : routes `verify`/`unverify` retirées (404) ; `KycWorkflowService::verify` ne lève pas une suspension. Front : cartes et bande de la fiche ne proposent plus que `suspend`/`reinstate` ; « Clôturer » ouvre `ConfirmActionDialog` avec motif (`billing.agencySubscription.closeDialog.*`).
+- Liste : `kyc` complet (kyc.view) ou réduit (`AgencyKycState`), `plan`, `revenue_30d` (`AgencyRevenue`, partagé avec la tuile), `city`, `pending_upgrade` (super_admin) ; filtres `kyc`/`upgrade`/`plan`/`trial_ending` en liste blanche ; tris `attention`, `revenue_30d`, `last_activity_at` ; `meta.counts` par niveau.
+- Fiche : `kyc`, `plan`, `pending_decisions`, `legal`, `primary_admin.phone` ; `GET history` (liste blanche d'événements et de détails, `causer` au super_admin) ; `GET money` ; `team[].two_factor_enabled`.
+- Abonnement : `reason` exigé à la clôture et journalisé ; `GET subscription/preview` (sans écriture).
+- KYC : `filter[expiring_within]`, `meta.counts`, `waiting_since`/`documents_count`/`documents_required`, `POST remind` (24 h, `metadata.manual_reminders`, `super_admin_kyc_reminded`).
+- Passages : index nommé (`submitter`, `agency`, `kyc_state`, `waiting_days`, `filter[kyc_state]`, `meta.counts`), `show.offer` par `UpgradeOffer::plan()`, `submitter.phone`, `last_kyc_reminder_at` ; `POST remind-kyc` + `AgencyUpgradeKycReminderNotification`.
+- Écarts : le tri `attention` ne range KYC/passage qu'aux niveaux qui les lisent (non-fuite) ; les événements de passage de la frise sont réservés au super_admin ; `remind` refuse un dossier sans échéance (`kyc.remind_without_expiry`) ; les routes `remind*` n'ont pas d'entrée ProtectedActions (couverture structurelle de `/api/admin`) ; libellés `super_admin_agency_(un)verified` ajoutés pour l'historique existant.
+- Ablations (rouges, restaurées, md5 vérifié) : garde de suspension, `pending_upgrade`/`kyc` complet/filtre upgrade pour tous, `causer`/événements KYC pour tous, `legal.ninea`/`pending_decisions` sans geste, délais de relance KYC et passage, `expiry_reminders` touché, `verify` remis côté front.
 
 ## Hors périmètre
 

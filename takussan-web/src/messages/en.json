@@ -10537,6 +10537,7 @@
         "property_archived_bulk": "Properties archived in bulk",
         "property_visibility_bulk": "Property visibility changed in bulk",
         "property_report_resolved": "Property report resolved",
+        "property_duplicate_resolved": "Property duplicate suspicion resolved",
         "property_unpublished_on_account_erasure": "Property unpublished on account deletion",
         "lease_created": "Lease created",
         "lease_renewed": "Lease renewed",
@@ -10605,6 +10606,10 @@
         "super_admin_subscription_assigned": "Subscription assigned by Takussan",
         "super_admin_subscription_cancelled": "Subscription cancelled by Takussan",
         "super_admin_subscription_overrides_updated": "Subscription terms adjusted by Takussan",
+        "super_admin_kyc_reminded": "Agency notified of its KYC expiry",
+        "super_admin_upgrade_kyc_reminded": "Applicant reminded about their KYC dossier",
+        "super_admin_agency_verified": "Agency verified (former action)",
+        "super_admin_agency_unverified": "Agency verification removed (former action)",
         "contacted": "Customer contacted",
         "responsible_agent_changed": "Responsible agent changed",
         "owner_transferred": "Property transferred to another landlord",
@@ -10655,8 +10660,7 @@
         "agency_spotlight_purchased": "Agency spotlight purchased",
         "agency_spotlight_offer_yielded": "Offered spotlight yielded to a purchase",
         "duplicate_refunded": "Duplicate payment refunded",
-        "leases": "Draft leases handed over to another agent",
-        "property_duplicate_resolved": "Property duplicate suspicion resolved"
+        "leases": "Draft leases handed over to another agent"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",
@@ -14138,13 +14142,6 @@
     "boosts": {
       "title": "Promotion",
       "subtitle": "Platform boosts, the offer catalogue and slot measurement.",
-      "tabs": {
-        "label": "Promotion screens",
-        "boosts": "Boosts",
-        "catalogue": "Catalogue",
-        "stats": "Statistics",
-        "agencies": "Featured agencies"
-      },
       "statusFilter": "Filter by status",
       "statuses": {
         "all": "All",
@@ -16699,12 +16696,7 @@
           "maxPagesPlaceholder": "e.g. 5"
         },
         "nav": {
-          "aria": "Radar sections",
-          "listings": "Listings",
-          "advertisers": "Advertisers",
-          "crawl": "Collection",
-          "observatory": "Observatory",
-          "targets": "Targets"
+          "aria": "Radar sections"
         },
         "targets": {
           "metaTitle": "Targets — Radar",
@@ -17048,6 +17040,8 @@
         "two_factor_disabled": "Two-factor authentication disabled",
         "super_admin_invited": "Operator invited",
         "super_admin_operator_revoked": "Operator revoked",
+        "super_admin_operator_level_changed": "Operator level changed",
+        "privacy_request_due_soon": "Rights request 3 days from its deadline",
         "super_admin_setting_updated": "Platform setting changed",
         "super_admin_feature_flag_updated": "Feature flag changed",
         "super_admin_integration_updated": "Integration changed",
@@ -17108,10 +17102,10 @@
       "minCharsError": "The reason must be at least {min} characters long."
     },
     "onboarding": {
-      "title": "Super-admin activation",
-      "titleWithName": "Super-admin activation, {name}",
-      "subtitle": "Two-factor authentication is mandatory before reaching the super-admin console.",
-      "successBody": "The super-admin role has just been attached to your account."
+      "title": "Activating your console access",
+      "titleWithLevel": "Activating your {level} access to the console",
+      "subtitle": "Two-factor authentication is required in the console.",
+      "successBody": "Your console access is now active."
     },
     "maintenance": {
       "currentState": "Current state",
@@ -17940,6 +17934,34 @@
         "intro": "One or two sentences introducing the place.",
         "body": "## Listings in the neighbourhood\n\nA paragraph…"
       }
+    },
+    "briques": {
+      "reservee": {
+        "titre": {
+          "super_admin": "This page is reserved for super administrators.",
+          "support": "This page is reserved for the Support and Super admin levels.",
+          "viewer": "This page is reserved for console operators."
+        },
+        "votreNiveau": "Your level:",
+        "sansNiveau": "none",
+        "retour": "Back to home"
+      },
+      "indisponible": {
+        "lecture": "Temporarily unavailable",
+        "compte": "Account temporarily unavailable",
+        "introuvable": "This page does not exist, or no longer exists.",
+        "reessayer": "Try again"
+      },
+      "sousNavigation": {
+        "aria": "Pages: {entree}"
+      }
+    },
+    "entree": {
+      "consoleBadge": "Console",
+      "enteringAs": "You are entering the console as",
+      "codeHint": "Enter the 6-digit code from your authenticator app.",
+      "enter": "Enter the console",
+      "signedInAs": "Signed in as {name}"
     }
   },
   "adminSettings": {
@@ -18415,6 +18437,8 @@
       "owner": "Landlord",
       "agency_admin": "Agency admin",
       "super_admin": "Super administrator",
+      "support": "Support operator",
+      "viewer": "Read-only operator",
       "service_provider": "Service provider"
     },
     "switcher": {
@@ -18933,6 +18957,12 @@
       "listingsOverride": "Active listings quota override",
       "assign": "Assign",
       "close": "Close",
+      "closeDialog": {
+        "title": "Close the subscription",
+        "description": "The current subscription ends today: the agency has no plan until another one is assigned. The reason is logged.",
+        "reason": "Reason for closing",
+        "confirm": "Close the subscription"
+      },
       "toast": {
         "assigned": "Subscription updated",
         "assignFailed": "Assignment failed",
@@ -20913,6 +20943,10 @@
         "revoked": {
           "title": "Operator removed: {operator}",
           "body": "The platform console access of {operator} has been removed. Reason: {reason}."
+        },
+        "level_changed": {
+          "title": "Operator level changed: {operator}",
+          "body": "The platform console level of {operator} changes from {from} to {to}. Reason: {reason}."
         }
       },
       "payout": {

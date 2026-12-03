@@ -11,6 +11,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { PageHeader } from '@/components/console';
 import { EmptyState, ErrorState } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SousNavigation } from '@/components/admin/super/briques/SousNavigation';
 
 export default function SuperAdminFeatureFlagsPage() {
   const t = useTranslations('superAdmin.pages.featureFlags');
@@ -28,6 +29,7 @@ export default function SuperAdminFeatureFlagsPage() {
       <PageHeader
         title={t('title')}
         description={t('subtitle')}
+        dessous={<SousNavigation />}
       />
 
       {query.isLoading ? (

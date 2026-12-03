@@ -40,7 +40,7 @@ import { lireTable } from '@/lib/table-de-statut';
 import type { UserStatus } from '@/types/user';
 import { ErreurDeLecture } from '@/components/feedback';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { usePlatformAbilities } from './PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { UserLifecycleActions } from './UserLifecycleActions';
 
 const STATUS_TONES: Record<UserStatus, StatusTone> = {
@@ -252,16 +252,16 @@ export function UserSupportActionsMenu({ userId, locked }: { userId: number; loc
       setDataExportOpen(false);
     },
   });
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   // TCK-600 (ADR-0047) — gestes de support au niveau `support` ; l'export RGPD reste au
   // `super_admin` (sa route ne déclare aucun geste).
   // P83.04 (TCK-1775) — « Débloquer » n'est offert qu'à un compte verrouillé : sans cela, la console
   // l'apprenait par un 409 après la saisie d'un motif.
-  const actions = can('platform.users.support')
+  const actions = peut('platform.users.support')
     ? supportActions(t).filter((item) => item.action !== 'unlock' || locked)
     : [];
   const meta = actions.find((item) => item.action === pendingAction) ?? null;
-  if (actions.length === 0 && !can()) return null;
+  if (actions.length === 0 && !peut('super_admin')) return null;
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -280,7 +280,7 @@ export function UserSupportActionsMenu({ userId, locked }: { userId: number; loc
           </Button>
         );
       })}
-      {can() ? (
+      {peut('super_admin') ? (
         <Button type="button" variant="outline" size="sm" onClick={() => setDataExportOpen(true)}>
           <FileArchive className="size-4" aria-hidden="true" />
           {t('gdprExport')}
@@ -422,7 +422,7 @@ export function UserSessionsTable({
   const [sessionToRevoke, setSessionToRevoke] = useState<AdminUserSession | null>(null);
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
 
   return (
     <Card>
@@ -438,7 +438,7 @@ export function UserSessionsTable({
               <p className="font-medium text-foreground">{session.name}</p>
               <div className="flex items-center gap-2">
                 <KeyRound className="size-4 text-primary" aria-hidden="true" />
-                {can('platform.users.support') ? (
+                {peut('platform.users.support') ? (
                   <Button type="button" size="sm" variant="outline" onClick={() => setSessionToRevoke(session)}>
                     {t('revoke')}
                   </Button>

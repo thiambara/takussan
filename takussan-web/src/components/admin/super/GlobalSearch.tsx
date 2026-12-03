@@ -11,7 +11,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { fetchGlobalSearch, type GlobalSearchHit } from '@/lib/queries/super-admin-coque';
 import { cn } from '@/lib/utils';
-import { usePlatformAbilities } from './PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 
 /**
  * Le minimum de l'API (`GlobalSearchRequest` : `q` 3..100), seuil du texte libre : en dessous,
@@ -35,8 +35,8 @@ function parType(hits: GlobalSearchHit[]): Array<[string, GlobalSearchHit[]]> {
  */
 export function GlobalSearch() {
   const t = useTranslations('superAdmin.globalSearch');
-  const { can } = usePlatformAbilities();
-  const permis = can('platform.search.global');
+  const peut = useAutorisation();
+  const permis = peut('platform.search.global');
   const [open, setOpen] = useState(false);
 
   useEffect(() => {

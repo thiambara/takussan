@@ -13,6 +13,7 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { PageHeader } from '@/components/console';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WarningBanner } from '@/components/ui/warning-banner';
+import { SousNavigation } from '@/components/admin/super/briques/SousNavigation';
 
 export default function SuperAdminEnumsPage() {
   const t = useTranslations('superAdmin.enums');
@@ -40,6 +41,7 @@ export default function SuperAdminEnumsPage() {
       <PageHeader
         title={tPage('title')}
         description={tPage('readOnlySubtitle')}
+        dessous={<SousNavigation />}
       />
 
       <WarningBanner>

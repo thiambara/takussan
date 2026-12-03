@@ -6,8 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { UsersRound } from 'lucide-react';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
-import { RadarNav } from '../RadarNav';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
+import { NavigationDuRadar } from '../NavigationDuRadar';
 import { PageHeader, StatusBadge } from '@/components/console';
 import { DataState } from '@/components/console/DataState';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
@@ -170,11 +170,11 @@ function FileAnnonceurs({ file, recherche }: { readonly file: RadarAdvertiserQue
  */
 export function RadarAdvertiserList() {
   const t = useTranslations('superAdmin.pages.radar.advertisers');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const [file, setFile] = useState<RadarAdvertiserQueue>('to_contact');
   const [recherche, setRecherche] = useState('');
 
-  if (!can('platform.radar.operate')) {
+  if (!peut('platform.radar.operate')) {
     return (
       <div className="space-y-6">
         <PageHeader title={t('title')} description={t('subtitle')} />
@@ -185,7 +185,7 @@ export function RadarAdvertiserList() {
 
   return (
     <div className="space-y-6">
-      <RadarNav />
+      <NavigationDuRadar />
       <PageHeader title={t('title')} description={t('subtitle')} />
       <Tabs value={file} onValueChange={(valeur) => { if (estFile(valeur)) setFile(valeur); }}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

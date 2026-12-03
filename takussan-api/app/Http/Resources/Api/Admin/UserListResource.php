@@ -5,6 +5,7 @@ namespace App\Http\Resources\Api\Admin;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
+use App\Services\Auth\LoginLock;
 use Illuminate\Http\Request;
 
 class UserListResource extends BaseResource
@@ -24,6 +25,10 @@ class UserListResource extends BaseResource
             'last_login_at' => $this->iso($this->last_login_at),
             'created_at' => $this->iso($this->created_at),
             'roles' => collect($this->admin_role_rows ?? [])->values()->all(),
+            // TCK-3081 — qui (codes traduits par le front), le verrou qui court, le téléphone vérifié.
+            'who' => $this->admin_who ?? [],
+            'locked_until' => $this->iso(app(LoginLock::class)->lockedUntil($this->resource)),
+            'phone_verified_at' => $this->iso($this->phone_verified_at),
             'agencies' => $this->profileAgencies(),
         ];
     }

@@ -25,6 +25,7 @@ import {
 } from '@/types/radar';
 import { CAPTURES_ACCEPT, refusCaptures, type RefusCaptures } from './captures';
 import { ERREURS_SAISIE_RADAR } from './codes-radar';
+import { Geste } from '@/components/admin/super/briques/Geste';
 
 type Onglet = 'urls' | 'text' | 'captures';
 
@@ -66,7 +67,16 @@ function rangUrlRefusee(erreur: ApiError): number | undefined {
  *
  * Les listes du tableau de bord sont invalidées après chaque envoi réussi.
  */
-export function RadarIntakeSheet({ open, onOpenChange }: RadarIntakeSheetProps) {
+/** TCK-3037 (ADR-0142 § 2) — `POST radar/listings` : `platform.radar.operate`. Sans le geste, rien n'est rendu. */
+export function RadarIntakeSheet(props: RadarIntakeSheetProps) {
+  return (
+    <Geste geste="platform.radar.operate">
+      <RadarIntakeSheetAutorise {...props} />
+    </Geste>
+  );
+}
+
+function RadarIntakeSheetAutorise({ open, onOpenChange }: RadarIntakeSheetProps) {
   const t = useTranslations('superAdmin.pages.radar');
   const tErreurs = useTranslations('superAdmin.pages.radar.intake.errors');
   const messageErreur = useMessageErreurApi({ tables: [{ t: tErreurs, codes: ERREURS_SAISIE_RADAR }], validation: true });

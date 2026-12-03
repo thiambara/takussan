@@ -262,6 +262,8 @@ final class NotificationClassification
         'account.blocked' => [self::S, false],
         'account.reactivated' => [self::S, false],
         'platform_operator.revoked' => [self::S, false],
+        // TCK-3081 — le niveau d'un opérateur a changé.
+        'platform_operator.level_changed' => [self::S, false],
         // TCK-2704 — une demande de passage en agence professionnelle, à examiner.
         'agency.upgrade_requested' => [self::S, true],
 

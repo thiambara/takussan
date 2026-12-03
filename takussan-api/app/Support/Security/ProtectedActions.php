@@ -294,6 +294,8 @@ final class ProtectedActions
         SuperAdminInvitationController::class.'@revoke',
         // TCK-600 (ADR-0047) — retirer un opérateur actif.
         SuperAdminInvitationController::class.'@revokeOperator',
+        // TCK-3081 — changer le niveau d'un opérateur : donner ou reprendre les clés de la console.
+        SuperAdminInvitationController::class.'@changeLevel',
         UserImpersonationController::class.'@start',
         // TCK-600 — cycle de vie d'un compte depuis la console.
         UserLifecycleController::class.'@block',

@@ -37,6 +37,8 @@ class AlertableEvents
             // Opérateurs (ADR-0047).
             'super_admin_invited',
             'super_admin_operator_revoked',
+            // TCK-3081 — le niveau d'un opérateur a changé (ADR-0047, amendement du 2026-12-03).
+            'super_admin_operator_level_changed',
             // Configuration.
             'super_admin_setting_updated',
             'super_admin_feature_flag_updated',
@@ -58,6 +60,9 @@ class AlertableEvents
             'radar_source_listing_gone',
             // TCK-2432 — le titulaire n'a pas dit, dans le délai, si le bien est toujours disponible : retrait PROPOSÉ (`RadarAvailabilityCheck`).
             'radar_withdrawal_proposed',
+            // TCK-3081 — une demande de droits ouverte à 3 jours (ou moins) de son échéance (`privacy:flag-due-soon`).
+            // Sans préfixe `ops_` : famille `securite`, lue par le seul `super_admin`.
+            'privacy_request_due_soon',
         ];
     }
 
@@ -138,10 +143,14 @@ class AlertableEvents
             'super_admin_sessions_revoked' => ['revoked_count', 'revoked_token_id'],
             'super_admin_data_export_requested' => ['target_user_id'],
             'super_admin_invited', 'super_admin_operator_revoked' => ['level'],
+            // TCK-3081 — jamais le motif.
+            'super_admin_operator_level_changed' => ['from', 'to'],
             'super_admin_setting_updated', 'super_admin_feature_flag_updated' => ['key'],
             'super_admin_integration_updated' => ['credential_fields_changed', 'is_active_changed'],
             'radar_source_listing_gone' => ['property_id', 'radar_listing_id', 'source_site', 'property_public', 'other_sources_online'],
             'radar_withdrawal_proposed' => ['property_id', 'radar_listing_id', 'answer_days'],
+            // TCK-3081 — jamais le nom ni le contact du demandeur.
+            'privacy_request_due_soon' => ['type', 'due_at'],
             default => [],
         };
     }

@@ -12,6 +12,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { radarKeys, unmergeRadarListing } from '@/lib/queries/radar';
 import type { RadarListingDetail, RadarListingDetailResponse, RadarProvenance } from '@/types/radar';
 import { useMessageEchecFiche } from './useMessageEchecFiche';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 
 /**
  * Le panneau ne dit quelque chose que s'il y a plus d'une provenance, ou si la collecte a relevé la présence de
@@ -35,6 +36,7 @@ export function PanneauProvenances({ detail }: { readonly detail: RadarListingDe
   const fmt = useFormatteurs();
   const messageEchec = useMessageEchecFiche();
   const queryClient = useQueryClient();
+  const peutSeparer = usePeutAgir('platform.radar.operate');
   const separer = useMutation<RadarListingDetailResponse, ApiError, number>({
     mutationFn: (id) => unmergeRadarListing(id),
     onSuccess: () => {
@@ -79,7 +81,8 @@ export function PanneauProvenances({ detail }: { readonly detail: RadarListingDe
                     <ExternalLink className="size-3.5" aria-hidden="true" />
                   </a>
                 ) : null}
-                {p.merged_at && !p.is_root ? (
+                {/* TCK-3037 — `listings/{listing}/unmerge` : `platform.radar.operate`. */}
+                {p.merged_at && !p.is_root && peutSeparer ? (
                   <Button
                     type="button"
                     size="sm"

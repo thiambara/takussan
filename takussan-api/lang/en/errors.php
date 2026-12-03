@@ -70,6 +70,10 @@ return [
         'plan_unavailable' => 'The pro upgrade plan is missing or retired: reactivate it before approving.',
         // TCK-2730 — the open subscription carries a negotiated fee or quotas: the upgrade would close it without carrying them over.
         'subscription_has_overrides' => 'This agency\'s current subscription carries overrides (fee or quotas): remove them before approving its switch to a professional agency.',
+        // TCK-3080 — « Relancer pour le KYC » d'une demande de passage.
+        'kyc_already_verified' => 'This agency\'s KYC dossier is already verified: there is nothing to follow up.',
+        'not_pending' => 'This upgrade request has already been decided.',
+        'remind_too_soon' => 'A reminder was already sent less than 24 hours ago.',
     ],
     'agent_absence' => [
         'overlaps' => 'An absence of this member is already scheduled or ongoing over this period.',
@@ -416,6 +420,9 @@ return [
         'locked' => 'A verified KYC file is locked.',
         'not_transitionable' => 'Only a submitted KYC file can be reviewed.',
         'unknown_document_type' => 'Unknown KYC document type.',
+        // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.
+        'remind_too_soon' => 'The agency was already notified less than 24 hours ago.',
+        'remind_without_expiry' => 'This dossier has no expiry date: there is nothing to remind.',
     ],
     'lead' => [
         'already_converted' => 'This request has already been converted into a customer record.',
@@ -666,7 +673,11 @@ return [
     'platform' => [
         'ability_missing' => 'Your operator level does not allow this action.',
         'last_super_admin' => 'The last active super administrator cannot be removed.',
+        // TCK-3081 — changer le niveau d'un opérateur (ADR-0047, amendement du 2026-12-03).
+        'operator_level_unchanged' => 'This operator already has this level.',
         'operator_not_found' => 'This account is not an active operator.',
+        // TCK-3081 — jamais son propre niveau.
+        'operator_self_level' => 'You cannot change your own level.',
         'operator_self_revoke' => 'You cannot remove your own access.',
         'revoke_operator_first' => 'This account belongs to a platform operator: revoke the operator first.',
         'target_is_operator' => 'Only a super administrator can act on an operator\'s account.',
@@ -683,6 +694,10 @@ return [
     'privacy' => [
         'request_closed' => 'This request is closed: record a new one.',
         'request_linked_pending' => 'This request is still being processed by the application, which will answer it: it cannot be closed by hand.',
+    ],
+    // TCK-3081 — lier un export à une demande de droits.
+    'privacy_request' => [
+        'not_linkable' => 'This request cannot receive this export: it must be open, for the same account, and an access or portability request.',
     ],
     'profile' => [
         'not_accessible' => 'This profile is not accessible to you.',

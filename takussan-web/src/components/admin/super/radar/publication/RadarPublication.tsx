@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { PageHeader } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
@@ -315,9 +315,9 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
 export function RadarPublication({ id }: RadarPublicationProps) {
   const t = useTranslations('superAdmin.pages.radar.publication');
   const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const messageErreur = useMessageErreurApi();
-  const autorise = can('platform.radar.publish');
+  const autorise = peut('platform.radar.publish');
 
   const apercu = useQuery<RadarPublicationPreviewResponse, ApiError>({
     queryKey: radarKeys.publication(id),

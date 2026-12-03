@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Archive, ArrowLeft, Ban, GitMerge, History, Pencil, Plus, Undo2 } from 'lucide-react';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { DataState, PageHeader, StatusBadge } from '@/components/console';
 import { Pagination } from '@/components/console/Pagination';
 import { EmptyState, ErrorState } from '@/components/feedback';
@@ -25,7 +25,7 @@ import type {
   RadarTargetRevisionResponse,
 } from '@/types/radar';
 import { ECARTS_DEMANDE_RADAR, MOTIFS_REVISION_RADAR, REFUS_REVISION_RADAR } from '../codes-radar';
-import { RadarNav } from '../RadarNav';
+import { NavigationDuRadar } from '../NavigationDuRadar';
 import { morceauxDuResume, SEPARATEUR_DU_RESUME } from './criteres';
 import { useMessageRefusCible } from './useMessageRefusCible';
 
@@ -264,12 +264,12 @@ export function RevisionsDemande() {
   const t = useTranslations('superAdmin.pages.radar.targets.revisions');
   const tRadar = useTranslations('superAdmin.pages.radar');
   const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const queryClient = useQueryClient();
   const messageErreur = useMessageErreurApi();
   const messageRefus = useMessageRefusRevision();
-  const lit = can('platform.radar.operate');
-  const ecrit = can('platform.radar.publish');
+  const lit = peut('platform.radar.operate');
+  const ecrit = peut('platform.radar.publish');
   const [page, setPage] = useState(1);
   const [aDefaire, setADefaire] = useState<RadarTargetRevision | null>(null);
 
@@ -321,7 +321,7 @@ export function RevisionsDemande() {
 
   return (
     <div className="space-y-6">
-      <RadarNav />
+      <NavigationDuRadar />
       {retour}
       <PageHeader title={t('title')} description={ecrit ? t('subtitle') : t('readOnly')} />
 

@@ -32,15 +32,34 @@ export const PLATFORM_ABILITIES = [
 
 export type PlatformAbility = (typeof PLATFORM_ABILITIES)[number];
 
-export type PlatformLevel = 'super_admin' | 'support' | 'viewer';
+/** Les niveaux d'opérateur, du plus bas au plus haut — valeurs de `App\Models\Enums\PlatformProfileLevel` (parité gardée). */
+export const PLATFORM_LEVELS = ['viewer', 'support', 'super_admin'] as const;
+
+export type PlatformLevel = (typeof PLATFORM_LEVELS)[number];
 
 export type PlatformAbilities = {
   level: PlatformLevel | null;
   abilities: PlatformAbility[];
+  /**
+   * TCK-3037 (ADR-0142 § 2) — le plus bas niveau qui porte chaque geste, dérivé par l'API de la matrice
+   * (`PlatformAbility::minimumLevel()`) : l'état « Réservé » nomme le niveau requis sans la recopier. Facultatif
+   * pour les doublures de test ; absent, « Réservé » nomme le `super_admin`.
+   */
+  minimum_levels?: Partial<Record<PlatformAbility, PlatformLevel>>;
 };
 
-/** TCK-1203 — l'entrée de la console refusée faute de second facteur, sur le compte ou sur ce jeton. */
-export type RefusDoubleFacteur = { readonly doubleFacteur: CodeDoubleFacteur };
+/**
+ * TCK-1203 — l'entrée de la console refusée faute de second facteur, sur le compte ou sur ce jeton.
+ * TCK-3040 (ADR-0142) — avec le niveau de l'APPELANT, que l'API joint au refus (`level`) : l'écran l'annonce. Absent
+ * (API plus ancienne, profil absent ou valeur inconnue), l'écran ne nomme aucun niveau.
+ */
+export type RefusDoubleFacteur = { readonly doubleFacteur: CodeDoubleFacteur; readonly niveau?: PlatformLevel };
+
+/** TCK-3040 — le niveau joint à un refus de l'API, s'il en est un connu ; jamais deviné. */
+export function niveauDuRefus(donnees: unknown): PlatformLevel | undefined {
+  const level = donnees && typeof donnees === 'object' ? (donnees as { level?: unknown }).level : undefined;
+  return (PLATFORM_LEVELS as readonly unknown[]).includes(level) ? (level as PlatformLevel) : undefined;
+}
 
 /**
  * Les gestes de l'opérateur, lus avec SON jeton (jamais celui d'une session d'impersonation).
@@ -59,7 +78,9 @@ export async function fetchPlatformAbilities(
   } catch (err) {
     if (err instanceof ApiError && err.status === 403) {
       const code = codeDoubleFacteur(err);
-      return code ? { doubleFacteur: code } : null;
+      if (!code) return null;
+      const niveau = niveauDuRefus(err.data);
+      return niveau ? { doubleFacteur: code, niveau } : { doubleFacteur: code };
     }
     throw err;
   }

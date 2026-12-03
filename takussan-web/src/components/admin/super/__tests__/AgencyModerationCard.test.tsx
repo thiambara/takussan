@@ -51,16 +51,16 @@ describe('AgencyModerationCard', () => {
     expect(screen.getByText('08 mai 2026')).toBeInTheDocument();
   });
 
-  // Revue design 2026-09-16 : la carte ne propose que les transitions qui changent quelque chose.
-  // `unverify` passe aussi l'agence à `inactive` (API) : c'est la seule voie vers ce statut.
+  // TCK-3080 — la vérification n'a qu'une porte, le KYC (décision 1a) : ni « Vérifier » ni « Dévérifier », quel que
+  // soit l'état. Retirer la vérification hors échéance passe par « Suspendre ».
   it.each([
-    ['active', true, ['Suspendre', 'Dévérifier']],
-    ['active', false, ['Vérifier', 'Suspendre', 'Dévérifier']],
+    ['active', true, ['Suspendre']],
+    ['active', false, ['Suspendre']],
     // TCK-600 (ADR-0048 §6) — une agence suspendue n'a qu'une sortie, avec motif.
     ['suspended', false, ['Lever la suspension']],
     ['suspended', true, ['Lever la suspension']],
-    ['inactive', false, ['Vérifier', 'Suspendre']],
-    ['inactive', true, ['Vérifier', 'Suspendre', 'Dévérifier']],
+    ['inactive', false, ['Suspendre']],
+    ['inactive', true, ['Suspendre']],
   ] as const)('statut %s, vérifiée %s → actions %j', (status, isVerified, attendues) => {
     renderCard({
       id: 13,
