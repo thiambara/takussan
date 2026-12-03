@@ -8,7 +8,6 @@ import {
   fetchFailedJob,
   fetchFailedJobs,
   retryAllFailedJobs,
-  retryFailedJob,
 } from '@/lib/queries/super-admin';
 import { ApiError } from '@/lib/api';
 import type { FailedJob, FailedJobsResponse } from '@/types/super-admin';
@@ -101,7 +100,7 @@ describe('<FailedJobsConsole> (TCK-365)', () => {
     await user.click(screen.getByRole('button', { name: /Rejouer tout/i }));
 
     // Le compte annoncé est celui de la FILE ENTIÈRE (`meta.total`), pas celui de la page.
-    expect(await screen.findByText(/37 jobs échoués seront remis en file/)).toBeInTheDocument();
+    expect(await screen.findByText(/37 tâches en échec repartiront d'un seul coup/)).toBeInTheDocument();
     expect(retryAllFailedJobs).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: /^Annuler$/ }));
@@ -134,7 +133,7 @@ describe('<FailedJobsConsole> (TCK-365)', () => {
     await screen.findByTestId('failed-job-1');
     await user.click(screen.getByRole('button', { name: /Supprimer/i }));
 
-    expect(await screen.findByText(/1 job échoué \(#1\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 tâche en échec \(#1\)/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Annuler$/ }));
     expect(deleteFailedJob).not.toHaveBeenCalled();
   });
@@ -219,34 +218,9 @@ describe('<FailedJobsConsole> (TCK-365)', () => {
     await waitFor(() => expect(deleteFailedJob).toHaveBeenCalledTimes(1));
     // Sans `message` côté serveur, c'est le repli MÉTIER de l'appelant qui parle — pas la clé i18n.
     const bandeau = await screen.findByTestId('failed-jobs-action-error');
-    expect(bandeau).toHaveTextContent('La suppression de ce job a échoué.');
+    expect(bandeau).toHaveTextContent('La suppression de cette tâche a échoué.');
     expect(screen.queryByTestId('confirm-action-submit')).not.toBeInTheDocument();
   });
-
-  it('annonce l’échec d’un rejeu unitaire, qui ne passe par aucun dialogue', async () => {
-    vi.mocked(fetchFailedJobs).mockResolvedValue(page([job()], { total: 1 }));
-    // 404 : le job est parti entre l'affichage et le clic — et c'est un statut SANS code d'erreur
-    // catalogué, donc celui qui fait parler le repli MÉTIER plutôt que le libellé générique.
-    vi.mocked(retryFailedJob).mockRejectedValue(new ApiError(404, {}));
-    const user = userEvent.setup();
-    renderConsole();
-
-    await screen.findByTestId('failed-job-1');
-    await user.click(screen.getByRole('button', { name: /^Rejouer$/ }));
-
-    await waitFor(() => expect(retryFailedJob).toHaveBeenCalledTimes(1));
-    expect(await screen.findByTestId('failed-jobs-action-error'))
-      .toHaveTextContent('Le rejeu de ce job a échoué.');
-  });
-
-  it('rejoue un job unique sans confirmation — le rejeu ne détruit rien', async () => {
-    vi.mocked(fetchFailedJobs).mockResolvedValue(page([job()], { total: 1 }));
-    vi.mocked(retryFailedJob).mockResolvedValue({ data: { retried: true } });
-    const user = userEvent.setup();
-    renderConsole();
-
-    await screen.findByTestId('failed-job-1');
-    await user.click(screen.getByRole('button', { name: /^Rejouer$/ }));
-    await waitFor(() => expect(vi.mocked(retryFailedJob).mock.calls[0]?.[0]).toBe(1));
-  });
+  // TCK-3073 — « Rejouer » d'une tâche passe désormais par un dialogue : ses deux cas (échec annoncé, rejeu après
+  // confirmation et jamais avant) vivent dans `failed-jobs.tck-3073.test.tsx`, contre la doublure de l'API.
 });

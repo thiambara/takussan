@@ -23,6 +23,8 @@ import { StatCard, StatusBadge } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { fetchPlatformHealth } from '@/lib/queries/super-admin';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { GESTE_SUPER_ADMIN, gesteDeLaRoute } from '@/lib/navigation/inventaire-console';
+import { usePeutAgir } from './briques/Geste';
 import type { HealthcheckStatus, HealthLevel } from '@/types/super-admin';
 
 /**
@@ -78,6 +80,9 @@ const CHECKS: Array<{ key: CheckKey; icon: typeof Database }> = [
   { key: 'ai_providers', icon: Sparkles },
 ];
 
+/** TCK-3073 — la page des tâches en échec, que la tuile « Tâches en échec sur 24 h » ouvre. */
+const PAGE_DES_ECHECS = '/super-admin/system/jobs';
+
 const TONE: Record<HealthLevel, 'success' | 'attention' | 'danger'> = {
   ok: 'success',
   degraded: 'attention',
@@ -95,6 +100,10 @@ export function HealthDashboard() {
   });
   const queue = health.data?.data.queue;
   const echecs = queue?.failed_24h ?? 0;
+  // TCK-3073 — le geste avant le lien (décision 2a) : le nombre se lit à tous les niveaux, le LIEN vers les tâches en
+  // échec n'est rendu qu'à qui porte le geste de cette page (`super_admin`, lu dans l'inventaire). Sans lui, un
+  // `viewer` ou un `support` cliquait sur un chiffre qui menait à « Réservé ».
+  const peutOuvrirLesEchecs = usePeutAgir(gesteDeLaRoute(PAGE_DES_ECHECS) ?? GESTE_SUPER_ADMIN);
 
   if (health.isError && !health.data) {
     return (
@@ -148,7 +157,7 @@ export function HealthDashboard() {
           loading={health.isLoading}
           // Le rouge signale un échec, pas la présence de la tuile : zéro échec reste neutre.
           tone={echecs > 0 ? 'danger' : 'default'}
-          href="/super-admin/system/jobs"
+          href={peutOuvrirLesEchecs ? PAGE_DES_ECHECS : undefined}
         />
       </section>
     </div>

@@ -401,6 +401,11 @@
         "integrations": "Integrations",
         "ai": "Artificial intelligence",
         "audit": "Audit log"
+      },
+      "descriptions": {
+        "health": "Dependencies — database, cache, storage, sending — and task queues.",
+        "maintenance": "Close the platform to users, with a message and a time window.",
+        "settings": "Currencies, formats, fees and technical limits of the platform."
       }
     },
     "notifications": {
@@ -14576,13 +14581,11 @@
       "rolloutPlaceholder": "e.g. 50"
     },
     "scheduler": {
-      "empty_title": "No run captured",
-      "empty_description": "Scheduled tasks will show up here after their first run.",
-      "title": "Scheduled tasks",
-      "subtitle": "Latest runs observed by the Laravel scheduler.",
+      "empty_title": "No scheduled task is declared.",
+      "empty_description": "This is an empty state, not an outage.",
       "colTask": "Task",
       "colLastRun": "Last run",
-      "colAvgDuration": "Average duration",
+      "colAvgDuration": "Average duration over 7 days",
       "tableCaption": "Scheduled tasks and last run",
       "colStatus": "Status",
       "statusUnknown": "Unknown",
@@ -14592,12 +14595,18 @@
         "skipped": "Skipped",
         "running": "Running"
       },
-      "durationMs": "{ms} ms"
+      "durationMs": "{ms} ms",
+      "filtre": {
+        "libelle": "Filter scheduled tasks",
+        "toutes": "All",
+        "enEchec": "Failed ({count})"
+      },
+      "aucuneEnEchec": "No failed scheduled task."
     },
     "failedJobs": {
-      "empty_title": "No failed job",
-      "empty_description": "The queue is running without errors.",
-      "statTotal": "Failed jobs",
+      "empty_title": "No failed task.",
+      "empty_description": "The queues are running without errors.",
+      "statTotal": "Failed tasks",
       "retryAll": "Retry all",
       "retry": "Retry",
       "detail": "Details",
@@ -14605,26 +14614,29 @@
       "colPayload": "Payload",
       "colFailedAt": "Failed at",
       "colActions": "Actions",
-      "tableCaption": "Failed jobs in the processing queue",
-      "loadError": "Could not load the failed jobs.",
-      "detailTitle": "Failed job details",
+      "tableCaption": "Failed tasks",
+      "detailTitle": "Failed task details",
       "detailSubtitle": "Full payload and exception, as the queue recorded them.",
-      "detailError": "Could not load the job details.",
+      "detailError": "Could not load the task details.",
       "detailConnection": "Connection",
       "detailUuid": "UUID",
       "detailException": "Exception",
-      "confirmRetryAllTitle": "Retry every failed job",
-      "confirmRetryAllDescription": "{count, plural, one {# failed job will be queued again at once.} other {# failed jobs will be queued again at once.}} Past 500, the API refuses the batch.",
-      "confirmDeleteTitle": "Delete a failed job",
-      "confirmDeleteDescription": "{count} failed job (#{id}) will be purged for good, with its payload and its trace.",
-      "retryError": "Retrying this job failed.",
-      "retryAllError": "The bulk retry failed. No job was queued again.",
-      "deleteError": "Deleting this job failed."
+      "confirmRetryAllTitle": "Retry every failed task",
+      "confirmRetryAllDescription": "{count, plural, one {# failed task will be queued again at once.} other {# failed tasks will be queued again at once.}} Past 500, the API refuses the batch.",
+      "confirmDeleteTitle": "Delete a failed task",
+      "confirmDeleteDescription": "{count} failed task (#{id}) will be purged for good, with its payload and its trace.",
+      "retryError": "Retrying this task failed.",
+      "retryAllError": "The bulk retry failed. No task was queued again.",
+      "deleteError": "Deleting this task failed.",
+      "confirmRetryTitle": "Retry this task?",
+      "confirmRetryDescription": "It will be sent again right away to the {queue} queue.",
+      "confirmRetryUnsafe": "This task is not safe to retry: it applies once (money, sending).",
+      "retryAnyway": "Retry anyway"
     },
     "systemHealth": {
       "queuePending": "Pending",
       "queueProcessing": "Processing",
-      "queueFailed24h": "Failures 24h",
+      "queueFailed24h": "Failed tasks over 24 h",
       "checks": {
         "db": "Database",
         "cache": "Cache",
@@ -14633,8 +14645,8 @@
         "sms": "SMS",
         "media_storage": "Media",
         "search": "Search",
-        "queue": "Job queues",
-        "workers": "Workers",
+        "queue": "Task queues",
+        "workers": "Background processing",
         "whatsapp": "WhatsApp",
         "scheduler": "Scheduler",
         "proxies": "Trusted proxies",
@@ -14876,16 +14888,19 @@
         "subtitle": "Growth, MRR/ARR, agency retention cohorts and conversion funnel. Super-admin read-only."
       },
       "systemHealth": {
-        "title": "Healthcheck",
-        "subtitle": "Dependencies, queues and job failures with automatic refresh."
+        "title": "Health",
+        "subtitle": "Dependencies — database, cache, storage, sending — and task queues.",
+        "metaTitle": "Health · Takussan Console"
       },
       "failedJobs": {
-        "title": "Failed jobs",
-        "subtitle": "Queue workers: what failed, the full trace, and the retry."
+        "title": "Health",
+        "subtitle": "What failed, the full trace, and the retry.",
+        "metaTitle": "Failed tasks · Takussan Console"
       },
       "scheduler": {
-        "title": "Scheduler",
-        "subtitle": "Scheduled tasks and last known runs."
+        "title": "Health",
+        "subtitle": "Scheduled tasks and latest runs.",
+        "metaTitle": "Scheduler · Takussan Console"
       },
       "alerts": {
         "title": "Sensitive alerts",

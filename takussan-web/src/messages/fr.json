@@ -401,6 +401,11 @@
         "integrations": "Intégrations",
         "ai": "Intelligence artificielle",
         "audit": "Journal d'audit"
+      },
+      "descriptions": {
+        "health": "État des dépendances — base, cache, stockage, envois — et files de tâches.",
+        "maintenance": "Fermer la plateforme aux utilisateurs, avec un message et une fenêtre.",
+        "settings": "Devises, formats, frais et limites techniques de la plateforme."
       }
     },
     "notifications": {
@@ -14576,55 +14581,62 @@
       "rolloutPlaceholder": "Ex. : 50"
     },
     "scheduler": {
-      "empty_title": "Aucun run capturé",
-      "empty_description": "Les tâches planifiées apparaîtront ici après leur première exécution.",
-      "title": "Tâches planifiées",
-      "subtitle": "Dernières exécutions observées par le scheduler Laravel.",
+      "empty_title": "Aucune tâche planifiée n’est déclarée.",
+      "empty_description": "C’est un état vide, pas une panne.",
       "colTask": "Tâche",
-      "colLastRun": "Dernier run",
-      "colAvgDuration": "Durée moyenne",
+      "colLastRun": "Dernière exécution",
+      "colAvgDuration": "Durée moyenne sur 7 jours",
       "tableCaption": "Tâches planifiées et dernière exécution",
       "colStatus": "Statut",
       "statusUnknown": "Inconnu",
       "status": {
         "finished": "Terminée",
-        "failed": "En échec",
-        "skipped": "Écartée",
+        "failed": "Échouée",
+        "skipped": "Ignorée",
         "running": "En cours"
       },
-      "durationMs": "{ms} ms"
+      "durationMs": "{ms} ms",
+      "filtre": {
+        "libelle": "Filtrer les tâches planifiées",
+        "toutes": "Toutes",
+        "enEchec": "En échec ({count})"
+      },
+      "aucuneEnEchec": "Aucune tâche planifiée en échec."
     },
     "failedJobs": {
-      "empty_title": "Aucun job échoué",
-      "empty_description": "La file de jobs tourne sans erreur.",
-      "statTotal": "Jobs en échec",
+      "empty_title": "Aucune tâche en échec.",
+      "empty_description": "Les files tournent sans erreur.",
+      "statTotal": "Tâches en échec",
       "retryAll": "Rejouer tout",
       "retry": "Rejouer",
       "detail": "Détail",
-      "colQueue": "Queue",
+      "colQueue": "File",
       "colPayload": "Payload",
       "colFailedAt": "Échec",
       "colActions": "Actions",
-      "tableCaption": "Jobs en échec de la file de traitement",
-      "loadError": "Erreur de chargement des jobs échoués.",
-      "detailTitle": "Détail du job échoué",
+      "tableCaption": "Tâches en échec",
+      "detailTitle": "Détail de la tâche en échec",
       "detailSubtitle": "Payload et exception complets, tels que la file les a enregistrés.",
-      "detailError": "Erreur de chargement du détail du job.",
+      "detailError": "Erreur de chargement du détail de la tâche.",
       "detailConnection": "Connexion",
       "detailUuid": "UUID",
       "detailException": "Exception",
-      "confirmRetryAllTitle": "Rejouer tous les jobs échoués",
-      "confirmRetryAllDescription": "{count, plural, one {# job échoué sera remis en file d'un seul coup.} other {# jobs échoués seront remis en file d'un seul coup.}} Au-delà de 500, l'API refuse le lot.",
-      "confirmDeleteTitle": "Supprimer un job échoué",
-      "confirmDeleteDescription": "{count} job échoué (#{id}) sera purgé définitivement, avec son payload et sa trace.",
-      "retryError": "Le rejeu de ce job a échoué.",
-      "retryAllError": "Le rejeu du lot a échoué. Aucun job n'a été remis en file.",
-      "deleteError": "La suppression de ce job a échoué."
+      "confirmRetryAllTitle": "Rejouer toutes les tâches en échec",
+      "confirmRetryAllDescription": "{count, plural, one {# tâche en échec repartira d'un seul coup.} other {# tâches en échec repartiront d'un seul coup.}} Au-delà de 500, l'API refuse le lot.",
+      "confirmDeleteTitle": "Supprimer une tâche en échec",
+      "confirmDeleteDescription": "{count} tâche en échec (#{id}) sera purgée définitivement, avec son payload et sa trace.",
+      "retryError": "Le rejeu de cette tâche a échoué.",
+      "retryAllError": "Le rejeu du lot a échoué. Aucune tâche n'a été remise en file.",
+      "deleteError": "La suppression de cette tâche a échoué.",
+      "confirmRetryTitle": "Rejouer cette tâche ?",
+      "confirmRetryDescription": "Elle repartira tout de suite dans la file {queue}.",
+      "confirmRetryUnsafe": "Cette tâche n’est pas sûre à rejouer : elle s’applique une fois (argent, envoi).",
+      "retryAnyway": "Rejouer quand même"
     },
     "systemHealth": {
       "queuePending": "En attente",
       "queueProcessing": "En cours",
-      "queueFailed24h": "Échecs 24h",
+      "queueFailed24h": "Tâches en échec sur 24 h",
       "checks": {
         "db": "Base de données",
         "cache": "Cache",
@@ -14633,8 +14645,8 @@
         "sms": "SMS",
         "media_storage": "Médias",
         "search": "Recherche",
-        "queue": "Files de jobs",
-        "workers": "Workers",
+        "queue": "Files de tâches",
+        "workers": "Traitement en arrière-plan",
         "whatsapp": "WhatsApp",
         "scheduler": "Planificateur",
         "proxies": "Mandataires de confiance",
@@ -14876,16 +14888,19 @@
         "subtitle": "Croissance, MRR/ARR, cohortes de rétention agences et funnel de conversion. Lecture seule super-admin."
       },
       "systemHealth": {
-        "title": "Healthcheck",
-        "subtitle": "Dépendances, queues et échecs jobs avec rafraîchissement automatique."
+        "title": "Santé",
+        "subtitle": "État des dépendances — base, cache, stockage, envois — et files de tâches.",
+        "metaTitle": "Santé · Console Takussan"
       },
       "failedJobs": {
-        "title": "Jobs échoués",
-        "subtitle": "File de traitement : ce qui a échoué, la trace complète, et le rejeu."
+        "title": "Santé",
+        "subtitle": "Ce qui a échoué, la trace complète, et le rejeu.",
+        "metaTitle": "Tâches en échec · Console Takussan"
       },
       "scheduler": {
-        "title": "Scheduler",
-        "subtitle": "Tâches planifiées et dernières exécutions connues."
+        "title": "Santé",
+        "subtitle": "Tâches planifiées et dernières exécutions.",
+        "metaTitle": "Planificateur · Console Takussan"
       },
       "alerts": {
         "title": "Alertes sensibles",

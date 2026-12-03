@@ -50,21 +50,21 @@ Pas de maquette propre (correctifs) ; les libellés et l'ordre suivent `?p=conso
 
 ## Delta à produire
 
-- [ ] `system-health.tsx` : libellé et `<Geste>` sur le lien.
-- [ ] `failed-jobs.tsx` : chiffre après lecture ; « Rejouer » confirmé.
-- [ ] `scheduler.tsx` : ordre des colonnes, tri, bascule « En échec », état d'erreur, téléphone.
+- [x] `system-health.tsx` : libellé et `<Geste>` sur le lien.
+- [x] `failed-jobs.tsx` : chiffre après lecture ; « Rejouer » confirmé.
+- [x] `scheduler.tsx` : ordre des colonnes, tri, bascule « En échec », état d'erreur, téléphone.
 - [ ] Titres, sous-titres, `generateMetadata` des trois pages ; descriptions de « Aller à ».
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `viewer` et `support` sur `/super-admin/system/health` : « Tâches en échec sur 24 h » et son nombre sont rendus, **aucun** lien vers `/system/jobs` (`querySelector('a[href*="/system/jobs"]') === null`) ; `super_admin` : le lien est là. **Ablation** : retirer `<Geste>` → le cas `viewer` rougit.
-- [ ] AC2 — Lecture des tâches en échec en attente puis en 500 : aucun « 0 » n'est rendu à aucun instant (assertion avant et après la réponse doublée).
-- [ ] AC3 — « Rejouer » d'une tâche : premier clic → dialogue, **aucun** appel `POST …/retry` ; confirmer → un appel. Ablation : court-circuiter le dialogue → rouge. Double d'API qui rend 409 `failed_job.replay_unsafe` : la phrase « pas sûre à rejouer » s'affiche dans le dialogue, « Rejouer quand même » envoie un second appel portant `force: true` — et aucun autre appel ne part seul.
-- [ ] AC4 — Planificateur sur un jeu de 5 tâches (2 « Terminée », 1 « Échouée », 1 « En cours », 1 statut inconnu `paused`) : la première ligne est l'échouée, `paused` s'affiche brut ; « En échec (1) » ne garde qu'elle.
-- [ ] AC5 — Planificateur en 500 : « Lecture momentanément indisponible » et « Réessayer » ; le texte « Aucune tâche » est absent ; avec `data: []` (200) : l'état vide, et pas l'erreur.
-- [ ] AC6 — À 390, la pastille d'état de chaque ligne du planificateur est dans le viewport sans défilement horizontal (`getBoundingClientRect().right ≤ 390`).
-- [ ] AC7 — `document.title` vaut les trois titres ci-dessus.
+- [x] AC1 — `viewer` et `support` sur `/super-admin/system/health` : « Tâches en échec sur 24 h » et son nombre sont rendus, **aucun** lien vers `/system/jobs` (`querySelector('a[href*="/system/jobs"]') === null`) ; `super_admin` : le lien est là. **Ablation** : retirer `<Geste>` → le cas `viewer` rougit.
+- [x] AC2 — Lecture des tâches en échec en attente puis en 500 : aucun « 0 » n'est rendu à aucun instant (assertion avant et après la réponse doublée).
+- [x] AC3 — « Rejouer » d'une tâche : premier clic → dialogue, **aucun** appel `POST …/retry` ; confirmer → un appel. Ablation : court-circuiter le dialogue → rouge. Double d'API qui rend 409 `failed_job.replay_unsafe` : la phrase « pas sûre à rejouer » s'affiche dans le dialogue, « Rejouer quand même » envoie un second appel portant `force: true` — et aucun autre appel ne part seul.
+- [x] AC4 — Planificateur sur un jeu de 5 tâches (2 « Terminée », 1 « Échouée », 1 « En cours », 1 statut inconnu `paused`) : la première ligne est l'échouée, `paused` s'affiche brut ; « En échec (1) » ne garde qu'elle.
+- [x] AC5 — Planificateur en 500 : « Lecture momentanément indisponible » et « Réessayer » ; le texte « Aucune tâche » est absent ; avec `data: []` (200) : l'état vide, et pas l'erreur.
+- [x] AC6 — À 390, la pastille d'état de chaque ligne du planificateur est dans le viewport sans défilement horizontal (`getBoundingClientRect().right ≤ 390`).
+- [x] AC7 — `document.title` vaut les trois titres ci-dessus.
 
 **Fidélité** : sans objet (correctifs sans maquette propre) ; la fidélité de la page est portée par TCK-3072.
 
@@ -76,3 +76,13 @@ Pas de maquette propre (correctifs) ; les libellés et l'ordre suivent `?p=conso
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **État** : tuile « Tâches en échec sur 24 h », nombre à tous les niveaux, lien seulement si `usePeutAgir(geste de /system/jobs dans l'inventaire)` (`super_admin`). « Files de jobs » → « Files de tâches », « Workers » → « Traitement en arrière-plan » (noms de la maquette).
+- **Tâches en échec** : compteur rendu après lecture (squelette avant, absent en erreur) ; `DataState` → `EtatDeLecture` (Réservé / gris). « Rejouer » ouvre `ConfirmActionDialog` **sans phrase** (`confirmPhrase` devient facultative : les gestes unitaires n'en ont pas, TCK-3070) ; 409 `failed_job.replay_unsafe` → phrase « pas sûre », « Rejouer quand même » → `retryFailedJob(id, { force: true })` (corps `{force:true}`, aucun corps sinon). Vocabulaire « job » → « tâche ».
+- **Planificateur** : Tâche · Statut · Dernière exécution · Durée moyenne sur 7 jours (fenêtre re-mesurée : `ScheduledTaskInspector::FENETRE_MOYENNE_JOURS`) ; tri échecs d'abord ; puces « Toutes · En échec (N) » (`PuceDeFiltre`) ; `carteMobile` au téléphone ; erreur → `LectureIndisponible`, vide → « Aucune tâche planifiée n'est déclarée. » ; statuts « Échouée », « Ignorée ».
+- **Pages** : serveur, `garderPageDeConsole` en première instruction (garde de recensement de TCK-3037), `generateMetadata`, `PageDeConsole` H1 « Santé » + `SousNavigation`.
+- **« Aller à »** : l'inventaire n'a pas de champ de description et la palette de TCK-3036 n'en lit pas encore : les trois phrases sont posées dans `nav.superAdmin.descriptions.{health,maintenance,settings}` (clés de `cleLibelle`), **pas encore rendues** : la palette de TCK-3036 (`PaletteDeConsole.tsx`) donne la famille en sous-ligne d'une page ; la case du delta reste ouverte pour cette seule partie.
+- **Preuves** : `failed-jobs.tck-3073.test.tsx` (AC2, AC3), `system-health.geste.tck-3073.test.tsx` (AC1), `ScheduledTaskTable.test.tsx` réécrit sur `doublerLApi` (AC4, AC5), `system/__tests__/titres.tck-3073.test.tsx` (AC7). Ablations rouges : `href` sans geste (AC1), compteur `?? 0` (AC2), dialogue court-circuité (AC3), tri retiré (AC4), erreur ignorée (AC5). Chrome 390 : 74 pastilles, `right` max 357, `scrollWidth` 390 (AC6) ; `document.title` relevé « Santé · … », « Planificateur · … » (AC7), viewer et support : 0 lien vers `/system/jobs`.
+- **Écarts** : l'État garde son `ErrorState` (refait par TCK-3072) ; les deux tests « rejeu sans dialogue » de `FailedJobsConsole.test.tsx` sont remplacés par ceux du nouveau fichier.

@@ -775,8 +775,13 @@ export async function fetchFailedJob(id: number): Promise<FailedJobDetailRespons
   return appelBff<FailedJobDetailResponse>(cheminApi`/api/super-admin/jobs/failed/${id}`);
 }
 
-export async function retryFailedJob(id: number): Promise<{ data: { retried: boolean } }> {
-  return appelBff<{ data: { retried: boolean } }>(cheminApi`/api/super-admin/jobs/failed/${id}/retry`, { method: 'POST' });
+// TCK-3073 — `force` : « Rejouer quand même » après un refus 409 `failed_job.replay_unsafe` (code introduit par
+// TCK-3071). Sans lui, aucun corps : l'appel d'avant, à l'octet près.
+export async function retryFailedJob(id: number, options: { force?: boolean } = {}): Promise<{ data: { retried: boolean } }> {
+  return appelBff<{ data: { retried: boolean } }>(cheminApi`/api/super-admin/jobs/failed/${id}/retry`, {
+    method: 'POST',
+    ...(options.force ? { body: { force: true } } : {}),
+  });
 }
 
 export async function deleteFailedJob(id: number): Promise<{ data: { deleted: boolean } }> {

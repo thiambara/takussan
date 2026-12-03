@@ -32,8 +32,12 @@ interface ConfirmActionDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
-  /** Phrase the user must re-type to enable the confirm button (double confirmation). */
-  confirmPhrase: string;
+  /**
+   * Phrase the user must re-type to enable the confirm button (double confirmation).
+   * TCK-3073 — facultative : un geste unitaire (rejouer UNE tâche) se confirme sans phrase ; la phrase reste aux
+   * gestes de masse irréversibles (« Rejouer tout », « Supprimer »), cf. TCK-3070.
+   */
+  confirmPhrase?: string;
   confirmLabel: string;
   destructive?: boolean;
   pending?: boolean;
@@ -73,7 +77,7 @@ export function ConfirmActionDialog({
   const [motif, setMotif] = useState('');
   const inputId = useId();
   const reasonId = useId();
-  const enabled = typed.trim() === confirmPhrase && (!reason || motif.trim().length > 0);
+  const enabled = (confirmPhrase === undefined || typed.trim() === confirmPhrase) && (!reason || motif.trim().length > 0);
 
   return (
     <Dialog
@@ -107,6 +111,8 @@ export function ConfirmActionDialog({
             />
           </div>
         ) : null}
+        {/* TCK-3073 — sans phrase, aucun champ à retaper. */}
+        {confirmPhrase !== undefined ? (
         <div className="space-y-2">
           {/* Le libellé est RELIÉ au champ (il ne l'était pas), et le champ est la primitive du DS :
               l'`<input>` nu n'avait ni fond de jeton ni anneau de focus visible. */}
@@ -122,6 +128,7 @@ export function ConfirmActionDialog({
             data-testid="confirm-action-input"
           />
         </div>
+        ) : null}
         {error ? (
           <div role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
             <p>{messageErreur(error)}</p>

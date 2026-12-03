@@ -8,9 +8,13 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { CircleCheckBig, FileSearch, Play, RotateCcw, Trash2 } from 'lucide-react';
 
 import { DataState, StatCard } from '@/components/console';
+import { ApiError } from '@/lib/api';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { Pagination } from '@/components/console/Pagination';
 import { EmptyState, ErrorState } from '@/components/feedback';
+// TCK-3073 — par son fichier, pas par l'index des briques : ce composant n'est monté que par une page du `super_admin`
+// (exception de `gestes-des-ecritures.test.ts`), il ne juge aucun geste.
+import { EtatDeLecture } from './briques/PageDeConsole';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -48,7 +52,18 @@ const DELETE_PHRASE = 'SUPPRIMER';
 /** Idem pour le rejeu en lot. */
 const RETRY_ALL_PHRASE = 'REJOUER';
 
-type PendingAction = { kind: 'retry-all' } | { kind: 'delete'; job: FailedJob };
+/**
+ * TCK-3073 — `retry` : « Rejouer » d'UNE tâche passe par un dialogue (décision 6a de l'audit 13 : « Rejouer » toujours
+ * confirmé). `unsafe` : l'API a refusé le rejeu (409 `failed_job.replay_unsafe`, TCK-3071) ; le dialogue le dit et
+ * propose « Rejouer quand même », qui renvoie avec `force: true`. TCK-3072 remplace ce dialogue par le récapitulatif.
+ */
+type PendingAction =
+  | { kind: 'retry-all' }
+  | { kind: 'delete'; job: FailedJob }
+  | { kind: 'retry'; job: FailedJob; unsafe: boolean };
+
+/** Le refus que TCK-3071 introduit : la tâche s'applique une fois (argent, envoi). */
+const REPLAY_UNSAFE = 'failed_job.replay_unsafe';
 
 /**
  * La console des jobs échoués (TCK-365).
@@ -101,12 +116,22 @@ export function FailedJobsConsole() {
   };
 
   const retry = useMutation({
-    mutationFn: retryFailedJob,
+    mutationFn: ({ id, force }: { id: number; force: boolean }) =>
+      force ? retryFailedJob(id, { force: true }) : retryFailedJob(id),
     onSuccess: () => {
+      setPending(null);
       setActionError(null);
       return invalidate();
     },
-    onError: echec(t('retryError')),
+    // TCK-3073 — le refus « pas sûre à rejouer » garde le dialogue OUVERT : c'est lui qui pose la question suivante.
+    // Rien ne part seul : seul « Rejouer quand même » renvoie, avec `force`.
+    onError: (err, { force }) => {
+      if (!force && err instanceof ApiError && err.status === 409 && err.codeMetier === REPLAY_UNSAFE) {
+        setPending((p) => (p?.kind === 'retry' ? { ...p, unsafe: true } : p));
+        return;
+      }
+      echec(t('retryError'))(err);
+    },
   });
   const retryAll = useMutation({
     mutationFn: retryAllFailedJobs,
@@ -132,7 +157,10 @@ export function FailedJobsConsole() {
 
   const rows = jobs.data?.data ?? [];
   const meta = jobs.data?.meta;
+  // TCK-3073 — `total` n'est LU qu'une fois la lecture réussie : avant, c'est un squelette ; en échec, rien. Le
+  // `?? 0` d'avant rendait « 0 » pendant la lecture, et derrière une lecture refusée.
   const total = meta?.total ?? 0;
+  const lu = jobs.data !== undefined;
   const lastPage = meta?.last_page ?? 1;
 
   const columns: DataTableColumn<FailedJob>[] = [
@@ -167,7 +195,7 @@ export function FailedJobsConsole() {
             variant="outline"
             size="sm"
             disabled={retry.isPending}
-            onClick={() => retry.mutate(job.id)}
+            onClick={() => setPending({ kind: 'retry', job, unsafe: false })}
           >
             <Play className="size-4" aria-hidden="true" />
             {t('retry')}
@@ -189,12 +217,19 @@ export function FailedJobsConsole() {
   return (
     <div className="space-y-6">
       <section className="grid gap-3 sm:grid-cols-2">
-        <StatCard label={t('statTotal')} value={total} tone={total > 0 ? 'danger' : 'default'} />
+        {jobs.isError && !lu ? <div /> : (
+          <StatCard
+            label={t('statTotal')}
+            value={lu ? fmt.nombre(total) : null}
+            loading={!lu}
+            tone={lu && total > 0 ? 'danger' : 'default'}
+          />
+        )}
         <div className="flex items-end justify-end">
           <Button
             type="button"
             variant="outline"
-            disabled={total === 0 || retryAll.isPending}
+            disabled={!lu || total === 0 || retryAll.isPending}
             onClick={() => setPending({ kind: 'retry-all' })}
           >
             <RotateCcw className="size-4" aria-hidden="true" />
@@ -212,13 +247,14 @@ export function FailedJobsConsole() {
         />
       ) : null}
 
-      <DataState
-        loading={jobs.isLoading}
-        error={jobs.isError ? t('loadError') : null}
+      {/* TCK-3073 — un refus de niveau rend « Réservé », une panne l'état gris et « Réessayer » (TCK-3037). Une
+          relecture en échec n'efface pas une liste déjà lue. */}
+      <EtatDeLecture
+        chargement={jobs.isPending}
+        erreur={lu ? null : jobs.error}
         onRetry={() => void jobs.refetch()}
-        retryLabel={tCommon('actions.retry')}
-        skeletonRows={5}
-        skeletonRowClassName="h-10"
+        lignesDeSquelette={5}
+        classeDeLigne="h-10"
       >
         <div className="space-y-4">
           <DataTable
@@ -238,11 +274,26 @@ export function FailedJobsConsole() {
           />
           <Pagination page={page} lastPage={lastPage} onChange={setPage} />
         </div>
-      </DataState>
+      </EtatDeLecture>
 
       <FailedJobDetailDialog id={detailId} onClose={() => setDetailId(null)} />
 
-      {pending ? (
+      {pending?.kind === 'retry' ? (
+        <ConfirmActionDialog
+          // TCK-3073 — une autre clé quand l'API refuse : le dialogue repart propre sur la seconde question.
+          key={pending.unsafe ? 'unsafe' : 'safe'}
+          open
+          onOpenChange={(open) => !open && setPending(null)}
+          title={t('confirmRetryTitle')}
+          description={
+            pending.unsafe ? t('confirmRetryUnsafe') : t('confirmRetryDescription', { queue: pending.job.queue })
+          }
+          confirmLabel={pending.unsafe ? t('retryAnyway') : t('retry')}
+          destructive={pending.unsafe}
+          pending={retry.isPending}
+          onConfirm={() => retry.mutate({ id: pending.job.id, force: pending.unsafe })}
+        />
+      ) : pending ? (
         <ConfirmActionDialog
           open
           onOpenChange={(open) => !open && setPending(null)}

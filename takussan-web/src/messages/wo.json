@@ -391,6 +391,11 @@
         "integrations": "Boole yi",
         "ai": "Intelligence artificielle",
         "audit": "Toppatoo"
+      },
+      "descriptions": {
+        "health": "État des dépendances — base, cache, stockage, envois — et files de tâches.",
+        "maintenance": "Fermer la plateforme aux utilisateurs, avec un message et une fenêtre.",
+        "settings": "Devises, formats, frais et limites techniques de la plateforme."
       }
     },
     "notifications": {
@@ -13989,55 +13994,62 @@
       "rolloutPlaceholder": "Ex. : 50"
     },
     "scheduler": {
-      "empty_title": "Amul benn dox bu ñu jàpp",
-      "empty_description": "Liggéey yu ñu tëral dinañu feeñ fii ginnaaw seen njëkk dox.",
-      "title": "Liggéey yu ñu tëral",
-      "subtitle": "Dox yu mujj yi scheduler Laravel bi gis.",
+      "empty_title": "Aucune tâche planifiée n’est déclarée.",
+      "empty_description": "C’est un état vide, pas une panne.",
       "colTask": "Liggéey",
-      "colLastRun": "Dox bu mujj",
-      "colAvgDuration": "Diir bu digg",
+      "colLastRun": "Dernière exécution",
+      "colAvgDuration": "Durée moyenne sur 7 jours",
       "tableCaption": "Liggéey yu planifiye ak dooru mujj gi",
       "colStatus": "Naka mu deme",
       "statusUnknown": "Xamuñu",
       "status": {
         "finished": "Jeexna",
-        "failed": "Antuwul",
-        "skipped": "Génnewoon",
+        "failed": "Échouée",
+        "skipped": "Ignorée",
         "running": "Muy dox"
       },
-      "durationMs": "{ms} ms"
+      "durationMs": "{ms} ms",
+      "filtre": {
+        "libelle": "Filtrer les tâches planifiées",
+        "toutes": "Toutes",
+        "enEchec": "En échec ({count})"
+      },
+      "aucuneEnEchec": "Aucune tâche planifiée en échec."
     },
     "failedJobs": {
-      "empty_title": "Amul benn job bu ñàkk",
-      "empty_description": "Fiiru jobs yi dafay dox te amul njumte.",
-      "statTotal": "Jobs yu ñàkk",
+      "empty_title": "Aucune tâche en échec.",
+      "empty_description": "Les files tournent sans erreur.",
+      "statTotal": "Tâches en échec",
       "retryAll": "Dellu jëfe lépp",
       "retry": "Dellu jëfe",
       "detail": "Xibaar yu mat",
-      "colQueue": "Fiir",
+      "colQueue": "File",
       "colPayload": "Payload",
       "colFailedAt": "Ñàkk",
       "colActions": "Jëf yi",
-      "tableCaption": "Jobs yu ñàkk ci fiiru liggéey bi",
-      "loadError": "Njumte ci yeb jobs yu ñàkk yi.",
-      "detailTitle": "Xibaaru job bi ñàkk",
+      "tableCaption": "Tâches en échec",
+      "detailTitle": "Détail de la tâche en échec",
       "detailSubtitle": "Payload ak exception bu mat, ni ko fiir bi bindee.",
-      "detailError": "Njumte ci yeb xibaaru job bi.",
+      "detailError": "Erreur de chargement du détail de la tâche.",
       "detailConnection": "Konesioŋ",
       "detailUuid": "UUID",
       "detailException": "Exception",
-      "confirmRetryAllTitle": "Dellu jëfe jobs yépp yu ñàkk",
-      "confirmRetryAllDescription": "{count} job(s) yu ñàkk dinañu dellu ci fiir bi benn yoon. Su weesoo 500, API bi dina ko bañ.",
-      "confirmDeleteTitle": "Far benn job bu ñàkk",
-      "confirmDeleteDescription": "{count} job bu ñàkk (#{id}) dinañu ko far ba fàww, ak payload bi ak tarawu bi.",
-      "retryError": "Dellu def liggéey bii antuwul.",
-      "retryAllError": "Dellu def lépp antuwul. Amul benn liggéey bu ñu dellu def.",
-      "deleteError": "Faral liggéey bii antuwul."
+      "confirmRetryAllTitle": "Rejouer toutes les tâches en échec",
+      "confirmRetryAllDescription": "{count, plural, one {# tâche en échec repartira d'un seul coup.} other {# tâches en échec repartiront d'un seul coup.}} Au-delà de 500, l'API refuse le lot.",
+      "confirmDeleteTitle": "Supprimer une tâche en échec",
+      "confirmDeleteDescription": "{count} tâche en échec (#{id}) sera purgée définitivement, avec son payload et sa trace.",
+      "retryError": "Le rejeu de cette tâche a échoué.",
+      "retryAllError": "Le rejeu du lot a échoué. Aucune tâche n'a été remise en file.",
+      "deleteError": "La suppression de cette tâche a échoué.",
+      "confirmRetryTitle": "Rejouer cette tâche ?",
+      "confirmRetryDescription": "Elle repartira tout de suite dans la file {queue}.",
+      "confirmRetryUnsafe": "Cette tâche n’est pas sûre à rejouer : elle s’applique une fois (argent, envoi).",
+      "retryAnyway": "Rejouer quand même"
     },
     "systemHealth": {
       "queuePending": "Ci xaar",
       "queueProcessing": "Mu ngi dox",
-      "queueFailed24h": "Njuumte 24 waxtu",
+      "queueFailed24h": "Tâches en échec sur 24 h",
       "checks": {
         "db": "Bank bu dóom yi",
         "cache": "Cache",
@@ -14046,8 +14058,8 @@
         "sms": "SMS",
         "media_storage": "Médiya yi",
         "search": "Seet",
-        "queue": "Toggu liggéey yi",
-        "workers": "Workers",
+        "queue": "Files de tâches",
+        "workers": "Traitement en arrière-plan",
         "whatsapp": "WhatsApp",
         "scheduler": "Planificateur",
         "proxies": "Mandataires de confiance",
@@ -14289,16 +14301,19 @@
         "subtitle": "Yokkute, MRR/ARR, kohortu téye ajaans ak funnel konwersioŋ. Super-admin day jàng rekk."
       },
       "systemHealth": {
-        "title": "Healthcheck",
-        "subtitle": "Tegtal yi, liiñ yi ak liggéey yu antuwul, ak yeesal bu boppam."
+        "title": "Santé",
+        "subtitle": "État des dépendances — base, cache, stockage, envois — et files de tâches.",
+        "metaTitle": "Santé · Console Takussan"
       },
       "failedJobs": {
-        "title": "Jobs yi ñàkk",
-        "subtitle": "Fiiru liggéey: lu ñàkk, tarawu bi mat, ak dellu ko jëfe."
+        "title": "Santé",
+        "subtitle": "Ce qui a échoué, la trace complète, et le rejeu.",
+        "metaTitle": "Tâches en échec · Console Takussan"
       },
       "scheduler": {
-        "title": "Scheduler",
-        "subtitle": "Liggéey yu ñu tëral ak dox yu mujj yi ñu xam."
+        "title": "Santé",
+        "subtitle": "Tâches planifiées et dernières exécutions.",
+        "metaTitle": "Planificateur · Console Takussan"
       },
       "alerts": {
         "title": "Yégle yu am solo",
