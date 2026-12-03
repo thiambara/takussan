@@ -42,7 +42,8 @@ describe('pluriels ICU (TCK-752)', () => {
     ['en', 'documents.library.count', '1 document', '2 documents'],
     // TCK-2799 — à la place de `dashboard.agencyKpis.rentedHint`, retirée avec l'ancienne vue d'agence.
     ['fr', 'superAdmin.properties.table.confirm.unpublishTitle', 'Dépublier 1 bien', 'Dépublier 2 biens'],
-    ['fr', 'superAdmin.pages.upgradeRequests.plannedAgents', ' · 1 agent prévu', ' · 2 agents prévus'],
+    // TCK-3086 — à la place de `superAdmin.pages.upgradeRequests.plannedAgents`, retirée avec l'ancienne file.
+    ['fr', 'superAdmin.pages.upgradeRequests.pied.compte', '1 demande', '2 demandes'],
     ['en', 'serviceProviders.multiAgency.subtitle', 'You now collaborate with 1 agency.', 'You now collaborate with 2 agencies.'],
     ['fr', 'superAdmin.pages.radar.listing.matches.seeMore', 'Voir l’autre', 'Voir les 2 autres'],
     ['en', 'superAdmin.pages.radar.listing.matches.seeMore', 'Show the other one', 'Show the other 2'],

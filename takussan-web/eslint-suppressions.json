@@ -9,16 +9,6 @@
       "count": 1
     }
   },
-  "src/app/(super-admin)/super-admin/agency-upgrade-requests/[id]/page.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    }
-  },
-  "src/app/(super-admin)/super-admin/kyc/page.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    }
-  },
   "src/app/(super-admin)/super-admin/moderation/page.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1

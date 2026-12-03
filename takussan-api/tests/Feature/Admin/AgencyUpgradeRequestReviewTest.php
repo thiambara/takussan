@@ -416,6 +416,35 @@ class AgencyUpgradeRequestReviewTest extends TestCase
     }
 
     /**
+     * TCK-3086 — la file mène au dossier KYC soumis et le date ; la demande dit qui a vérifié le KYC, et quand. Lus sur
+     * le dossier déjà chargé ; sans dossier, `null`.
+     */
+    public function test_la_file_et_la_demande_disent_le_dossier_kyc(): void
+    {
+        $this->asSuperAdmin();
+        $cheikh = User::factory()->create(['first_name' => 'Cheikh', 'last_name' => 'Ba']);
+        $verifiee = $this->pendingRequest();
+        KycDossier::query()->where('subject_id', $verifiee->agency_id)->update([
+            'reviewed_by' => $cheikh->id, 'reviewed_at' => '2026-11-21 10:00:00', 'submitted_at' => '2026-11-20 09:00:00',
+        ]);
+        $sansDossier = $this->pendingRequest(kycVerified: false);
+        $dossier = KycDossier::query()->where('subject_id', $verifiee->agency_id)->firstOrFail();
+
+        $lignes = collect($this->getJson('/api/admin/agency-upgrade-requests')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame($dossier->id, $lignes[$verifiee->id]['kyc_dossier_id']);
+        $this->assertSame('2026-11-20T09:00:00+00:00', $lignes[$verifiee->id]['kyc_submitted_at']);
+        $this->assertNull($lignes[$sansDossier->id]['kyc_dossier_id']);
+        $this->assertNull($lignes[$sansDossier->id]['kyc_submitted_at']);
+
+        $this->getJson("/api/admin/agency-upgrade-requests/{$verifiee->id}")->assertOk()
+            ->assertJsonPath('data.agency.kyc_reviewed_at', '2026-11-21T10:00:00+00:00')
+            ->assertJsonPath('data.agency.kyc_reviewer_name', 'Cheikh Ba');
+        $this->getJson("/api/admin/agency-upgrade-requests/{$sansDossier->id}")->assertOk()
+            ->assertJsonPath('data.agency.kyc_reviewed_at', null)
+            ->assertJsonPath('data.agency.kyc_reviewer_name', null);
+    }
+
+    /**
      * TCK-1003 (P49.02) — de bout en bout : sans KYC, la demande est refusée et l'agence, restée
      * `individual`, garde ses reversements approuvables ; avec un dossier vérifié par le parcours
      * réel, la bascule passe et le reversement de la plateforme s'approuve encore.

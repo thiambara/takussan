@@ -105,6 +105,10 @@ class AgencyUpgradeRequestController extends Controller
             'waiting_days' => $demande->status === AgencyUpgradeRequestStatus::Pending && $demande->submitted_at !== null
                 ? (int) $demande->submitted_at->copy()->startOfDay()->diffInDays(now()->startOfDay())
                 : null,
+            // TCK-3086 — « Voir le KYC soumis » mène au dossier (`/kyc?dossier=<id>`) et la colonne KYC le date
+            // (« Soumis il y a 2 j ») : lus sur le dossier déjà chargé, sans requête de plus.
+            'kyc_dossier_id' => $dossier?->id,
+            'kyc_submitted_at' => $this->instant($dossier?->submitted_at),
         ];
     }
 
@@ -142,7 +146,8 @@ class AgencyUpgradeRequestController extends Controller
 
     public function show(Request $request, AgencyUpgradeRequest $upgradeRequest, PersonalDataAccessLogger $accessLog, UpgradeOffer $offer): JsonResponse
     {
-        $upgradeRequest->load(['agency.kycDossier', 'submitter', 'reviewer', 'documents']);
+        // TCK-3086 — le vérificateur du KYC (« KYC vérifié le 21 nov. par Cheikh Ba »), nommé seulement.
+        $upgradeRequest->load(['agency.kycDossier.reviewer:id,first_name,last_name', 'submitter', 'reviewer', 'documents']);
 
         // TCK-601 (ADR-0044 §4) — le détail rend le NINEA et le RIB professionnel EN CLAIR.
         $accessLog->record($request->user(), $upgradeRequest, PersonalDataAccessLogger::SURFACE_AGENCY_UPGRADE_REQUEST);
@@ -168,6 +173,9 @@ class AgencyUpgradeRequestController extends Controller
                         'status' => $agency->status?->value,
                         // TCK-1003 — l'approbation exige un dossier KYC vérifié : la revue le dit.
                         'kyc_status' => $agency->kycDossier?->status?->value,
+                        // TCK-3086 — la condition « KYC vérifié le … par … » de la colonne de décision.
+                        'kyc_reviewed_at' => $this->instant($agency->kycDossier?->reviewed_at),
+                        'kyc_reviewer_name' => $agency->kycDossier?->reviewer?->full_name,
                         'created_at' => $this->instant($agency->created_at),
                     ] : null,
                     'submitter' => $upgradeRequest->submitter ? [

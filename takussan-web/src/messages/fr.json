@@ -15289,99 +15289,198 @@
         }
       },
       "upgradeRequests": {
-        "title": "Demandes d'upgrade",
-        "subtitle": "Revue des demandes <code>individual → standard</code>. Triées de la plus récente à la plus ancienne.",
-        "filtersTitle": "Filtres",
-        "totalRequests": "{total} demandes",
-        "statusLabel": "Statut",
-        "submittedFrom": "Soumise depuis",
-        "submittedTo": "Soumise jusqu'à",
-        "listTitle": "Demandes",
-        "loadError": "Impossible de charger les demandes pour le moment.",
-        "empty": "Aucune demande ne correspond aux filtres.",
-        "review": "Examiner",
-        "agencyFallback": "Agence #{id}",
-        "agencyRef": "#{id}",
-        "plannedAgents": " · {count, plural, one {# agent prévu} other {# agents prévus}}",
-        "userFallback": "User #{id}",
-        "columns": {
-          "agency": "Agence",
-          "submittedBy": "Soumis par",
-          "date": "Date",
-          "status": "Statut",
-          "delay": "Délai"
+        "title": "Passages en agence",
+        "subtitle": "Les personnes qui demandent à devenir une agence. On décide quand le KYC est vérifié ; l’approbation ouvre l’abonnement.",
+        "columns": {},
+        "filters": {},
+        "status": {},
+        "delay": {},
+        "pagination": {},
+        "metaTitle": "Passages en agence · Console Takussan",
+        "onglets": {
+          "aria": "Passages en agence : files",
+          "aDecider": "À décider",
+          "decidees": "Décidées"
         },
-        "filters": {
-          "all": "Tous",
-          "pending": "En attente",
+        "filtres": {
+          "decision": "Décision",
+          "toutes": "Toutes",
           "approved": "Approuvées",
           "rejected": "Rejetées",
-          "revoked": "Révoquées"
+          "revoked": "Révoquées",
+          "soumiseDepuis": "Soumise depuis le",
+          "soumiseJusqua": "Soumise jusqu’au",
+          "reinitialiser": "Réinitialiser"
         },
-        "status": {
-          "pending": "En attente",
+        "colonnes": {
+          "demandeur": "Demandeur",
+          "raison": "Raison sociale",
+          "kyc": "KYC",
+          "agents": "Agents",
+          "attend": "Attend depuis",
+          "soumise": "Soumise le",
+          "decision": "Décision",
+          "action": "Action"
+        },
+        "kyc": {
+          "verified": "Vérifié",
+          "expiring": "Vérifié, échéance proche",
+          "submitted": "{jours, plural, =0 {Soumis aujourd’hui} other {Soumis il y a # j}}",
+          "submittedSansDate": "Soumis",
+          "missing": "À compléter",
+          "pending": "À compléter",
+          "rejected": "Rejeté"
+        },
+        "attend": "{jours, plural, =0 {aujourd’hui} other {# j}}",
+        "actions": {
+          "examiner": "Examiner",
+          "relancer": "Relancer pour le KYC",
+          "voirKyc": "Voir le KYC soumis",
+          "ouvrir": "Ouvrir"
+        },
+        "statut": {
+          "pending": "À décider",
           "approved": "Approuvée",
           "rejected": "Rejetée",
           "revoked": "Révoquée"
         },
-        "delay": {
-          "today": "Aujourd'hui",
-          "oneDay": "1 jour",
-          "days": "{count, plural, one {# jour} other {# jours}}"
+        "decideeLe": "{statut} le {date}",
+        "caption": "Passages en agence",
+        "pied": {
+          "compte": "{count, plural, =0 {Aucune demande} one {# demande} other {# demandes}}",
+          "aDecider": "Plus ancienne d’abord. Une demande dont le KYC n’est pas vérifié ne peut pas être approuvée : la ligne propose le geste qui débloque.",
+          "decidees": "Décision la plus récente d’abord."
         },
-        "pagination": {
-          "previous": "Précédent",
-          "next": "Suivant",
-          "position": "Page {page} / {lastPage}"
+        "vide": {
+          "titre": "Aucun passage à décider",
+          "derniere": "La dernière demande a été {decision, select, approved {approuvée} rejected {rejetée} other {révoquée}} le {date} ({agence}).",
+          "voirDecidees": "Voir les demandes décidées",
+          "titreDecidees": "Aucune demande décidée",
+          "titreFiltre": "Aucune demande sur cette période",
+          "texteFiltre": "Retirez une date pour élargir la recherche."
         },
-        "tableCaption": "Demandes d'upgrade d'agence"
+        "relance": {
+          "toast": "Relance envoyée",
+          "toastTexte": "{nom} reçoit le message par e-mail et dans son espace."
+        },
+        "erreurs": {
+          "remindTooSoon": "Une relance a déjà été envoyée il y a moins de 24 heures : réessayez demain.",
+          "kycAlreadyVerified": "Le KYC de cette agence est déjà vérifié : il n’y a rien à relancer.",
+          "notPending": "Cette demande a déjà été tranchée."
+        },
+        "demande": {
+          "metaTitle": "Demande de passage · Console Takussan",
+          "metaTitleNomme": "Demande de {nom} · Console Takussan",
+          "retour": "Passages en agence",
+          "retourAria": "Retour aux passages en agence",
+          "invalidId": "Identifiant de demande invalide.",
+          "sousTitre": "Demandé par {nom}",
+          "attendDepuis": "attend depuis {duree}",
+          "soumiseLe": "soumise le {date}",
+          "kycEtat": {
+            "verified": "KYC vérifié",
+            "expiring": "KYC vérifié, échéance proche",
+            "submitted": "KYC soumis",
+            "rejected": "KYC rejeté",
+            "missing": "KYC à compléter"
+          },
+          "demandeur": {
+            "titre": "Demandeur",
+            "ouvrirFiche": "Ouvrir sa fiche",
+            "telephone": "Téléphone",
+            "email": "E-mail"
+          },
+          "societe": {
+            "titre": "Identité de la société",
+            "raison": "Raison sociale",
+            "adresse": "Adresse fiscale",
+            "rccm": "RCCM",
+            "ninea": "NINEA",
+            "rib": "RIB",
+            "agents": "Agents prévus",
+            "afficher": "afficher",
+            "masquer": "masquer",
+            "afficherAria": "Afficher le {champ} en clair",
+            "masquerAria": "Masquer le {champ}"
+          },
+          "statuts": {
+            "titre": "{count, plural, =0 {Statuts de la société} one {Statuts de la société · # pièce} other {Statuts de la société · # pièces}}",
+            "aucun": "Aucun document attaché."
+          },
+          "historique": {
+            "titre": "Historique de l’agence",
+            "type": "Type actuel",
+            "creee": "Créée le",
+            "biens": "Biens publiés",
+            "autres": "Autres demandes",
+            "ouvrir": "Ouvrir la fiche agence",
+            "kinds": {
+              "individual": "Compte individuel",
+              "standard": "Agence"
+            }
+          },
+          "decision": {
+            "titre": "Décision",
+            "conditionsAria": "Conditions de la décision",
+            "rempli": "rempli",
+            "manquant": "manquant",
+            "kycVerifiePar": "KYC vérifié le {date} par {nom}",
+            "kycVerifieLe": "KYC vérifié le {date}",
+            "kycVerifie": "KYC vérifié",
+            "kycSoumis": "KYC soumis : il reste à l’instruire",
+            "kycRejete": "KYC rejeté : un nouveau dossier est attendu",
+            "kycACompleter": "KYC à compléter : le dossier de l’agence n’est pas vérifié",
+            "identifiantsOk": "Aucun identifiant partagé avec une autre agence",
+            "identifiantsPartages": "NINEA ou RIB déjà porté par une autre agence",
+            "statutsFournis": "{count, plural, one {Statuts fournis} other {Statuts fournis · # pièces}}",
+            "statutsAbsents": "Aucune pièce des statuts",
+            "offreTitre": "L’approbation ouvre l’abonnement {plan}",
+            "offreTexte": "{montant} par mois · dès aujourd’hui · {nom} devient admin de {agence}{agents, plural, =0 {.} one { et peut inviter son agent.} other { et peut inviter ses # agents.}}",
+            "offreCourte": "{montant} par mois, dès aujourd’hui.",
+            "offreIndisponible": "Le plan du passage est indisponible : l’approbation sera refusée.",
+            "raisonKyc": "On ne peut pas approuver tant que le KYC n’est pas vérifié. Relancez {nom} : ce message lui sera envoyé.",
+            "raisonCourte": "KYC non vérifié : l’approbation attend.",
+            "raisonOffre": "On ne peut pas approuver : le plan du passage est indisponible.",
+            "apercu": "Votre demande de passage en agence professionnelle est en attente : pour que nous puissions l’approuver, votre dossier KYC doit être complet et vérifié. Déposez les pièces manquantes depuis votre espace KYC.",
+            "apercuAria": "Le message que recevra {nom}",
+            "relancer": "Relancer pour le KYC",
+            "relanceEnvoi": "Envoi…",
+            "derniereRelance": "Dernière relance : {quand} · demande reçue {recue}.",
+            "relanceAucune": "aucune",
+            "relanceAujourdhui": "aujourd’hui",
+            "relanceLe": "le {date}",
+            "recue": "{jours, plural, =0 {aujourd’hui} other {il y a # j}}",
+            "approuver": "Approuver",
+            "rejeter": "Rejeter…",
+            "rejeterCourt": "Rejeter",
+            "decideeLe": "Décidée le",
+            "par": "Par",
+            "commentaire": "Commentaire"
+          },
+          "dialogue": {
+            "approuverTitre": "Approuver la demande de {nom} ?",
+            "rejeterTitre": "Rejeter la demande de {nom} ?",
+            "sousTitre": "{agence} · {ville}",
+            "rejeterNote": "{nom} recevra ce motif et pourra déposer une nouvelle demande. Son compte reste tel quel.",
+            "motifsTitre": "Motifs fréquents",
+            "motifs": {
+              "illisible": "Pièce illisible",
+              "rccm": "RCCM au nom d’une autre société",
+              "statuts": "Statuts non signés",
+              "activite": "Activité hors immobilier"
+            },
+            "approuver": "Approuver",
+            "rejeter": "Rejeter la demande"
+          }
+        }
       },
       "upgradeRequestDetail": {
-        "invalidId": "Identifiant de demande invalide.",
-        "loadError": "Impossible de charger cette demande pour le moment.",
-        "requestNumber": "Demande #{id}",
-        "submittedOn": "Soumise le {date}",
-        "back": "Retour aux demandes",
-        "recap": {
-          "title": "Récap demande",
-          "legalName": "Raison sociale",
-          "fiscalAddress": "Adresse fiscale",
-          "rc": "RC",
-          "ninea": "NINEA",
-          "ribPro": "RIB pro",
-          "plannedAgents": "Agents prévus",
-          "legalDocs": "Statuts juridiques ({count})",
-          "noDocument": "Aucun document attaché."
-        },
+        "recap": {},
         "history": {
-          "title": "Historique agence",
-          "currentKind": "Type actuel",
-          "createdOn": "Créée le",
-          "publishedProperties": "Biens publiés",
-          "otherRequests": "Autres demandes",
-          "openAgency": "Ouvrir la fiche agence",
-          "kinds": {
-            "individual": "Compte individuel",
-            "standard": "Agence standard"
-          }
+          "kinds": {}
         },
-        "decision": {
-          "title": "Décision",
-          "approve": "Approuver",
-          "reject": "Rejeter",
-          "decidedOn": "Décidée le",
-          "by": "Par",
-          "comment": "Commentaire",
-          "userFallback": "User #{id}",
-          "kycNotVerified": "Le dossier KYC de l'agence n'est pas vérifié : la demande ne peut pas être approuvée tant qu'il ne l'est pas. Sans lui, la plateforme ne pourrait plus reverser à l'agence une fois passée en professionnelle.",
-          "openKyc": "Ouvrir l'agence et son dossier KYC"
-        },
-        "status": {
-          "pending": "En attente",
-          "approved": "Approuvée",
-          "rejected": "Rejetée",
-          "revoked": "Révoquée"
-        }
+        "decision": {},
+        "status": {}
       },
       "privacyRequests": {
         "metaTitle": "Demandes de droits — Console Takussan",

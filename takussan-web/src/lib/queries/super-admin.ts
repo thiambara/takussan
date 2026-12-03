@@ -1077,7 +1077,13 @@ export async function revokeSuperAdminInvitation(
 // TCK-1270 (P146.05) — déclaré une seule fois, dans `types/agency-upgrade.ts`.
 export type { AgencyUpgradeRequestStatus } from '@/types/agency-upgrade';
 
-export interface AdminAgencyUpgradeRequestRow {
+// TCK-3086 — la file des passages (TCK-3080 § 6) : le demandeur NOMMÉ, l'agence, l'état KYC et l'attente, lus par
+// ligne sans seconde lecture ; le détail, ses propres formes (`submitter` et `agency` y sont plus riches).
+/** L'état KYC de l'agence, dans l'énumération de la liste des agences (`AgencyKycState`). */
+export type EtatKycDuPassage = 'missing' | 'pending' | 'submitted' | 'verified' | 'rejected' | 'expiring';
+
+/** TCK-3086 — la demande telle que la ressource la rend (réponse d'`approve` et de `reject`). */
+export interface AdminAgencyUpgradeRequestBase {
   id: number;
   agency_id: number;
   submitted_by: number;
@@ -1094,30 +1100,53 @@ export interface AdminAgencyUpgradeRequestRow {
   review_comment: string | null;
   created_at: string | null;
   updated_at: string | null;
-  agency?: {
-    id: number;
-    name: string | null;
-    slug: string | null;
-    kind: string | null;
-    status: string | null;
-    /** TCK-1003 — état du dossier KYC de l'agence (détail seulement) ; `null` sans dossier. */
-    kyc_status?: string | null;
-    created_at: string | null;
-  } | null;
-  submitter?: {
-    id: number;
-    first_name: string | null;
-    last_name: string | null;
-    email: string | null;
-  } | null;
 }
 
-export interface AdminAgencyUpgradeRequestDetail extends AdminAgencyUpgradeRequestRow {
+export interface AdminAgencyUpgradeRequestRow extends AdminAgencyUpgradeRequestBase {
+  submitter: { id: number; name: string; city: string | null } | null;
+  agency: { id: number; name: string | null } | null;
+  kyc_state: EtatKycDuPassage;
+  /** `null` pour une demande tranchée : elle n'attend plus. */
+  waiting_days: number | null;
+  /** TCK-3086 — le dossier KYC de l'agence (« Voir le KYC soumis » → `/super-admin/kyc?dossier=<id>`). */
+  kyc_dossier_id: number | null;
+  kyc_submitted_at: string | null;
+}
+
+export interface AdminAgencyUpgradeRequestDetail extends AdminAgencyUpgradeRequestBase {
   /**
    * TCK-601 — les autres agences qui portent le même NINEA / RIB pro (super-admin seulement ;
    * absent sinon). Un signal pour la revue, jamais un refus.
    */
   shared_identifiers?: SharedLegalIdentifiers;
+  agency: {
+    id: number;
+    name: string | null;
+    slug: string | null;
+    kind: string | null;
+    status: string | null;
+    /** TCK-1003 — état du dossier KYC de l'agence ; `null` sans dossier. */
+    kyc_status: string | null;
+    /** TCK-3086 — « KYC vérifié le … par … ». */
+    kyc_reviewed_at?: string | null;
+    kyc_reviewer_name?: string | null;
+    created_at: string | null;
+  } | null;
+  submitter: {
+    id: number;
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
+  /** TCK-3080 — l'offre que l'approbation pose ; `null` si le plan est indisponible (l'approbation serait refusée). */
+  offer: {
+    plan: { code: string; label: string | null };
+    monthly_amount: string;
+    currency: string;
+    starts: 'on_approval';
+  } | null;
+  last_kyc_reminder_at: string | null;
   reviewer: {
     id: number;
     first_name: string | null;
@@ -1143,14 +1172,22 @@ export interface AdminAgencyUpgradeRequestListResponse {
     current_page: number;
     last_page: number;
     per_page: number;
+    /** TCK-3080 — les comptes des deux onglets, quel que soit le filtre. */
+    counts?: { pending: number; decided: number };
   };
 }
 
+/** TCK-3086 — « Décidées » : toutes les issues d'une demande tranchée. */
+export const STATUTS_DECIDES: readonly AgencyUpgradeRequestStatus[] = ['approved', 'rejected', 'revoked'];
+
 export async function fetchAdminAgencyUpgradeRequests(
   params: {
-    status?: AgencyUpgradeRequestStatus | 'all';
+    // TCK-3086 — `decided` : les trois issues (`filter[status]=approved,rejected,revoked`).
+    status?: AgencyUpgradeRequestStatus | 'decided' | 'all';
     submittedFrom?: string;
     submittedTo?: string;
+    // TCK-3086 — « plus ancienne d'abord » pour la file à décider ; défaut inchangé.
+    sort?: 'submitted_at' | '-submitted_at' | '-reviewed_at';
     page?: number;
     perPage?: number;
   } = {},
@@ -1161,8 +1198,9 @@ export async function fetchAdminAgencyUpgradeRequests(
     'id,agency_id,submitted_by,company_legal_name,planned_agents_count,status,submitted_at,reviewed_at,review_comment',
   );
   qs.set('include', 'agency,submitter');
-  qs.set('sort', '-submitted_at');
-  if (params.status && params.status !== 'all') qs.set('filter[status]', params.status);
+  qs.set('sort', params.sort ?? '-submitted_at');
+  if (params.status === 'decided') qs.set('filter[status]', STATUTS_DECIDES.join(','));
+  else if (params.status && params.status !== 'all') qs.set('filter[status]', params.status);
   if (params.submittedFrom) qs.set('filter[submitted_from]', params.submittedFrom);
   if (params.submittedTo) qs.set('filter[submitted_to]', params.submittedTo);
   if (params.page) qs.set('page', String(params.page));
@@ -1181,16 +1219,22 @@ export async function fetchAdminAgencyUpgradeRequest(
 export async function approveAdminAgencyUpgradeRequest(
   requestId: number,
   comment: string | null,
-): Promise<AdminAgencyUpgradeRequestRow> {
-  const json = await appelBff<{ data: AdminAgencyUpgradeRequestRow }>(cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}/approve`, { method: 'POST', body: { comment: comment ?? '' } });
+): Promise<AdminAgencyUpgradeRequestBase> {
+  const json = await appelBff<{ data: AdminAgencyUpgradeRequestBase }>(cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}/approve`, { method: 'POST', body: { comment: comment ?? '' } });
+  return json.data;
+}
+
+/** TCK-3086 — « Relancer pour le KYC » (TCK-3080) : rend l'instant de la relance. */
+export async function remindKycAdminAgencyUpgradeRequest(requestId: number): Promise<{ last_kyc_reminder_at: string | null }> {
+  const json = await appelBff<{ data: { last_kyc_reminder_at: string | null } }>(cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}/remind-kyc`, { method: 'POST' });
   return json.data;
 }
 
 export async function rejectAdminAgencyUpgradeRequest(
   requestId: number,
   comment: string,
-): Promise<AdminAgencyUpgradeRequestRow> {
-  const json = await appelBff<{ data: AdminAgencyUpgradeRequestRow }>(cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}/reject`, { method: 'POST', body: { comment } });
+): Promise<AdminAgencyUpgradeRequestBase> {
+  const json = await appelBff<{ data: AdminAgencyUpgradeRequestBase }>(cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}/reject`, { method: 'POST', body: { comment } });
   return json.data;
 }
 

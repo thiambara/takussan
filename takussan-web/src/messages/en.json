@@ -15289,99 +15289,198 @@
         }
       },
       "upgradeRequests": {
-        "title": "Upgrade requests",
-        "subtitle": "Review of <code>individual → standard</code> requests. Sorted from newest to oldest.",
-        "filtersTitle": "Filters",
-        "totalRequests": "{total} requests",
-        "statusLabel": "Status",
-        "submittedFrom": "Submitted from",
-        "submittedTo": "Submitted up to",
-        "listTitle": "Requests",
-        "loadError": "Could not load the requests right now.",
-        "empty": "No request matches the filters.",
-        "review": "Review",
-        "agencyFallback": "Agency #{id}",
-        "agencyRef": "#{id}",
-        "plannedAgents": " · {count, plural, one {# planned agent} other {# planned agents}}",
-        "userFallback": "User #{id}",
-        "columns": {
-          "agency": "Agency",
-          "submittedBy": "Submitted by",
-          "date": "Date",
-          "status": "Status",
-          "delay": "Waiting"
+        "title": "Agency upgrades",
+        "subtitle": "People asking to become an agency. We decide once the KYC is verified; approval opens the subscription.",
+        "columns": {},
+        "filters": {},
+        "status": {},
+        "delay": {},
+        "pagination": {},
+        "metaTitle": "Agency upgrades · Takussan Console",
+        "onglets": {
+          "aria": "Agency upgrades: queues",
+          "aDecider": "To decide",
+          "decidees": "Decided"
         },
-        "filters": {
-          "all": "All",
-          "pending": "Pending",
+        "filtres": {
+          "decision": "Decision",
+          "toutes": "All",
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "revoked": "Revoked",
+          "soumiseDepuis": "Submitted from",
+          "soumiseJusqua": "Submitted until",
+          "reinitialiser": "Reset"
+        },
+        "colonnes": {
+          "demandeur": "Applicant",
+          "raison": "Company name",
+          "kyc": "KYC",
+          "agents": "Agents",
+          "attend": "Waiting for",
+          "soumise": "Submitted on",
+          "decision": "Decision",
+          "action": "Action"
+        },
+        "kyc": {
+          "verified": "Verified",
+          "expiring": "Verified, expiring soon",
+          "submitted": "{jours, plural, =0 {Submitted today} other {Submitted # d ago}}",
+          "submittedSansDate": "Submitted",
+          "missing": "To complete",
+          "pending": "To complete",
+          "rejected": "Rejected"
+        },
+        "attend": "{jours, plural, =0 {today} other {# d}}",
+        "actions": {
+          "examiner": "Review",
+          "relancer": "Remind about KYC",
+          "voirKyc": "See submitted KYC",
+          "ouvrir": "Open"
+        },
+        "statut": {
+          "pending": "To decide",
           "approved": "Approved",
           "rejected": "Rejected",
           "revoked": "Revoked"
         },
-        "status": {
-          "pending": "Pending",
-          "approved": "Approved",
-          "rejected": "Rejected",
-          "revoked": "Revoked"
+        "decideeLe": "{statut} on {date}",
+        "caption": "Agency upgrades",
+        "pied": {
+          "compte": "{count, plural, =0 {No request} one {# request} other {# requests}}",
+          "aDecider": "Oldest first. A request whose KYC is not verified cannot be approved: the row offers the step that unblocks it.",
+          "decidees": "Most recent decision first."
         },
-        "delay": {
-          "today": "Today",
-          "oneDay": "1 day",
-          "days": "{count, plural, one {# day} other {# days}}"
+        "vide": {
+          "titre": "No upgrade to decide",
+          "derniere": "The last request was {decision, select, approved {approved} rejected {rejected} other {revoked}} on {date} ({agence}).",
+          "voirDecidees": "See decided requests",
+          "titreDecidees": "No decided request",
+          "titreFiltre": "No request in this period",
+          "texteFiltre": "Remove a date to widen the search."
         },
-        "pagination": {
-          "previous": "Previous",
-          "next": "Next",
-          "position": "Page {page} / {lastPage}"
+        "relance": {
+          "toast": "Reminder sent",
+          "toastTexte": "{nom} receives the message by email and in their space."
         },
-        "tableCaption": "Agency upgrade requests"
+        "erreurs": {
+          "remindTooSoon": "A reminder was already sent less than 24 hours ago: try again tomorrow.",
+          "kycAlreadyVerified": "This agency’s KYC is already verified: there is nothing to remind.",
+          "notPending": "This request has already been decided."
+        },
+        "demande": {
+          "metaTitle": "Upgrade request · Takussan Console",
+          "metaTitleNomme": "Request from {nom} · Takussan Console",
+          "retour": "Agency upgrades",
+          "retourAria": "Back to agency upgrades",
+          "invalidId": "Invalid request identifier.",
+          "sousTitre": "Requested by {nom}",
+          "attendDepuis": "waiting for {duree}",
+          "soumiseLe": "submitted on {date}",
+          "kycEtat": {
+            "verified": "KYC verified",
+            "expiring": "KYC verified, expiring soon",
+            "submitted": "KYC submitted",
+            "rejected": "KYC rejected",
+            "missing": "KYC to complete"
+          },
+          "demandeur": {
+            "titre": "Applicant",
+            "ouvrirFiche": "Open their profile",
+            "telephone": "Phone",
+            "email": "Email"
+          },
+          "societe": {
+            "titre": "Company identity",
+            "raison": "Company name",
+            "adresse": "Tax address",
+            "rccm": "RCCM",
+            "ninea": "NINEA",
+            "rib": "Bank details",
+            "agents": "Planned agents",
+            "afficher": "show",
+            "masquer": "hide",
+            "afficherAria": "Show the {champ} in full",
+            "masquerAria": "Hide the {champ}"
+          },
+          "statuts": {
+            "titre": "{count, plural, =0 {Articles of association} one {Articles of association · # document} other {Articles of association · # documents}}",
+            "aucun": "No document attached."
+          },
+          "historique": {
+            "titre": "Agency history",
+            "type": "Current type",
+            "creee": "Created on",
+            "biens": "Published properties",
+            "autres": "Other requests",
+            "ouvrir": "Open the agency",
+            "kinds": {
+              "individual": "Individual account",
+              "standard": "Agency"
+            }
+          },
+          "decision": {
+            "titre": "Decision",
+            "conditionsAria": "Decision conditions",
+            "rempli": "met",
+            "manquant": "missing",
+            "kycVerifiePar": "KYC verified on {date} by {nom}",
+            "kycVerifieLe": "KYC verified on {date}",
+            "kycVerifie": "KYC verified",
+            "kycSoumis": "KYC submitted: still to be reviewed",
+            "kycRejete": "KYC rejected: a new file is expected",
+            "kycACompleter": "KYC to complete: the agency’s file is not verified",
+            "identifiantsOk": "No identifier shared with another agency",
+            "identifiantsPartages": "NINEA or bank details already held by another agency",
+            "statutsFournis": "{count, plural, one {Articles provided} other {Articles provided · # documents}}",
+            "statutsAbsents": "No articles of association",
+            "offreTitre": "Approval opens the {plan} subscription",
+            "offreTexte": "{montant} per month · starting today · {nom} becomes admin of {agence}{agents, plural, =0 {.} one { and can invite their agent.} other { and can invite their # agents.}}",
+            "offreCourte": "{montant} per month, starting today.",
+            "offreIndisponible": "The upgrade plan is unavailable: approval will be refused.",
+            "raisonKyc": "You cannot approve until the KYC is verified. Remind {nom}: they will receive this message.",
+            "raisonCourte": "KYC not verified: approval is on hold.",
+            "raisonOffre": "You cannot approve: the upgrade plan is unavailable.",
+            "apercu": "Your request to become a professional agency is pending: for us to approve it, your KYC file must be complete and verified. Upload the missing documents from your KYC space.",
+            "apercuAria": "The message {nom} will receive",
+            "relancer": "Remind about KYC",
+            "relanceEnvoi": "Sending…",
+            "derniereRelance": "Last reminder: {quand} · request received {recue}.",
+            "relanceAucune": "none",
+            "relanceAujourdhui": "today",
+            "relanceLe": "on {date}",
+            "recue": "{jours, plural, =0 {today} other {# d ago}}",
+            "approuver": "Approve",
+            "rejeter": "Reject…",
+            "rejeterCourt": "Reject",
+            "decideeLe": "Decided on",
+            "par": "By",
+            "commentaire": "Comment"
+          },
+          "dialogue": {
+            "approuverTitre": "Approve the request from {nom}?",
+            "rejeterTitre": "Reject the request from {nom}?",
+            "sousTitre": "{agence} · {ville}",
+            "rejeterNote": "{nom} will receive this reason and can submit a new request. Their account stays as it is.",
+            "motifsTitre": "Common reasons",
+            "motifs": {
+              "illisible": "Unreadable document",
+              "rccm": "RCCM in another company’s name",
+              "statuts": "Unsigned articles",
+              "activite": "Activity outside real estate"
+            },
+            "approuver": "Approve",
+            "rejeter": "Reject the request"
+          }
+        }
       },
       "upgradeRequestDetail": {
-        "invalidId": "Invalid request identifier.",
-        "loadError": "Could not load this request right now.",
-        "requestNumber": "Request #{id}",
-        "submittedOn": "Submitted on {date}",
-        "back": "Back to requests",
-        "recap": {
-          "title": "Request summary",
-          "legalName": "Legal name",
-          "fiscalAddress": "Tax address",
-          "rc": "RC",
-          "ninea": "NINEA",
-          "ribPro": "Business bank details",
-          "plannedAgents": "Planned agents",
-          "legalDocs": "Articles of association ({count})",
-          "noDocument": "No document attached."
-        },
+        "recap": {},
         "history": {
-          "title": "Agency history",
-          "currentKind": "Current kind",
-          "createdOn": "Created on",
-          "publishedProperties": "Published properties",
-          "otherRequests": "Other requests",
-          "openAgency": "Open the agency record",
-          "kinds": {
-            "individual": "Individual account",
-            "standard": "Standard agency"
-          }
+          "kinds": {}
         },
-        "decision": {
-          "title": "Decision",
-          "approve": "Approve",
-          "reject": "Reject",
-          "decidedOn": "Decided on",
-          "by": "By",
-          "comment": "Comment",
-          "userFallback": "User #{id}",
-          "kycNotVerified": "The agency KYC dossier is not verified: the request cannot be approved until it is. Without it, the platform could no longer pay the agency out once it becomes professional.",
-          "openKyc": "Open the agency and its KYC dossier"
-        },
-        "status": {
-          "pending": "Pending",
-          "approved": "Approved",
-          "rejected": "Rejected",
-          "revoked": "Revoked"
-        }
+        "decision": {},
+        "status": {}
       },
       "privacyRequests": {
         "metaTitle": "Rights requests — Takussan Console",

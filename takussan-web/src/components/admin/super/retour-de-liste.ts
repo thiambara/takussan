@@ -42,7 +42,8 @@ function admise(borne: BorneDeListe, valeur: string): boolean {
 
 /** Les filtres de `/super-admin/agency-upgrade-requests` que porte l'URL. */
 export const FILTRES_LISTE_DEMANDES_DE_PASSAGE: BornesDeListe = {
-  status: ['pending', 'approved', 'rejected', 'revoked'],
+  // TCK-3086 — `decided` : l'onglet « Décidées » (les trois issues) ; sans statut, « À décider ».
+  status: ['pending', 'decided', 'approved', 'rejected', 'revoked'],
 };
 
 /** La requête réduite aux clés et valeurs de `bornes`, sans `?` (vide s'il n'en reste rien). */

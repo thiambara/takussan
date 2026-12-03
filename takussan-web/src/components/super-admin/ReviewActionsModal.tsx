@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -22,7 +22,7 @@ import { ApiError } from '@/lib/api';
 import {
   approveAdminAgencyUpgradeRequest,
   rejectAdminAgencyUpgradeRequest,
-  type AdminAgencyUpgradeRequestRow,
+  type AdminAgencyUpgradeRequestBase,
 } from '@/lib/queries/super-admin';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { Geste } from '@/components/admin/super/briques/Geste';
@@ -80,7 +80,18 @@ export interface ReviewActionsModalProps {
   readonly mode: ReviewMode;
   readonly requestId: number;
   readonly onOpenChange: (open: boolean) => void;
-  readonly onDecided?: (decision: ReviewMode, request: AdminAgencyUpgradeRequestRow) => void;
+  readonly onDecided?: (decision: ReviewMode, request: AdminAgencyUpgradeRequestBase) => void;
+  /**
+   * TCK-3086 — la page des passages nomme la demande et dit la conséquence : le titre (« Rejeter la demande de
+   * Fatou Sow ? »), la ligne sous le titre (la conséquence de l'approbation, ou l'agence), une note sous le champ, les
+   * motifs fréquents en jetons (un clic remplit le motif) et le verbe de confirmation. Absents : les libellés d'avant.
+   */
+  readonly titre?: string;
+  readonly description?: ReactNode;
+  readonly note?: ReactNode;
+  readonly motifs?: readonly string[];
+  readonly libelleConfirmer?: string;
+  readonly libelleMotifs?: string;
 }
 
 export function ReviewActionsModal({
@@ -89,6 +100,12 @@ export function ReviewActionsModal({
   requestId,
   onOpenChange,
   onDecided,
+  titre,
+  description,
+  note,
+  motifs,
+  libelleConfirmer,
+  libelleMotifs,
 }: ReviewActionsModalProps) {
   const t = useTranslations('superAdmin.reviewModal');
   const tDerogations = useTranslations('billing.agencySubscription.overrides');
@@ -163,14 +180,35 @@ export function ReviewActionsModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Icon className={`size-5 ${accent}`} aria-hidden="true" />
-            <span>{isApprove ? t('approveTitle') : t('rejectTitle')}</span>
+            <span>{titre ?? (isApprove ? t('approveTitle') : t('rejectTitle'))}</span>
           </DialogTitle>
           <DialogDescription>
-            {isApprove ? t('approveDescription') : t('rejectDescription')}
+            {description ?? (isApprove ? t('approveDescription') : t('rejectDescription'))}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* TCK-3086 — les motifs fréquents : un jeton remplit le motif, qui reste modifiable. */}
+          {!isApprove && motifs && motifs.length > 0 ? (
+            <div className="space-y-1.5" data-testid="motifs-frequents">
+              {libelleMotifs ? <p className="text-sm font-medium text-foreground">{libelleMotifs}</p> : null}
+              <div className="flex flex-wrap gap-1.5">
+                {motifs.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={comment === m}
+                    onClick={() => setComment(m)}
+                    className={`inline-flex h-7 items-center rounded-full border px-3 text-xs font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring max-md:h-9 max-md:text-sm ${
+                      comment === m ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground/85 hover:bg-muted'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <div className="space-y-1.5">
             <Label htmlFor="review-comment">
               {isApprove ? t('commentLabel') : t('reasonLabel')}
@@ -187,15 +225,15 @@ export function ReviewActionsModal({
               onChange={(e) => setComment(e.target.value)}
               placeholder={isApprove ? t('commentPlaceholder') : t('reasonPlaceholder')}
             />
-            {!isApprove ? (
-              <p className="text-xs text-muted-foreground">
-                {t('charCount', { count: String(trimmedLength) })}{' '}
-                {trimmedLength < REJECT_MIN_CHARS
-                  ? t('charMinimum', { min: String(REJECT_MIN_CHARS) })
-                  : null}
-              </p>
-            ) : null}
+            {/* TCK-3086 — le compteur « n / 2000 » vaut aussi pour le commentaire facultatif de l'approbation. */}
+            <p className="text-xs text-muted-foreground">
+              {t('charCount', { count: String(trimmedLength) })}{' '}
+              {!isApprove && trimmedLength < REJECT_MIN_CHARS
+                ? t('charMinimum', { min: String(REJECT_MIN_CHARS) })
+                : null}
+            </p>
           </div>
+          {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}
 
           {error ? <ErrorState message={error} /> : null}
           {derogations.length > 0 ? (
@@ -226,7 +264,7 @@ export function ReviewActionsModal({
                     <span>{t('sending')}</span>
                   </>
                 ) : (
-                  <span>{isApprove ? t('confirmApprove') : t('confirmReject')}</span>
+                  <span>{libelleConfirmer ?? (isApprove ? t('confirmApprove') : t('confirmReject'))}</span>
                 )}
               </Button>
             </Geste>

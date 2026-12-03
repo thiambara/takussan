@@ -55,29 +55,29 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/agency-up
 
 ## Delta à produire
 
-- [ ] File refaite (onglets, colonnes, actions contextuelles) ; demande refaite en deux colonnes avec barre de décision collante ; « Relancer pour le KYC » ; jetons de motif ; téléphone.
-- [ ] `generateMetadata` des deux pages.
-- [ ] Références gelées de `console-f09-passages` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] File refaite (onglets, colonnes, actions contextuelles) ; demande refaite en deux colonnes avec barre de décision collante ; « Relancer pour le KYC » ; jetons de motif ; téléphone.
+- [x] `generateMetadata` des deux pages.
+- [x] Références gelées de `console-f09-passages` a=a et entrée dans `references/retenues.json`.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — La file nomme chaque demandeur (« Aminata Ndiaye ») — aucun « User # » dans le DOM ; une demande au KYC « À compléter » porte « Relancer pour le KYC », une au KYC vérifié « Examiner ». Ablation : lire `submitted_by` seul → rouge.
-- [ ] AC2 — Demande au KYC vérifié : la colonne de décision dit « 25 000 F CFA par mois » (valeur d'`offer` du double d'API) **avant** tout clic ; « Approuver » ouvre la confirmation qui répète la phrase ; un `POST approve` part une fois.
-- [ ] AC3 — Demande au KYC à compléter : « Approuver » est désactivé et sa raison est lue par `getByText` ; « Relancer pour le KYC » appelle `remind-kyc` une fois puis affiche « Dernière relance : aujourd'hui » ; un refus `…remind_too_soon` se lit traduit.
-- [ ] AC4 — L'onglet par défaut envoie `filter[status]=pending` ; « Attend depuis » d'une demande tranchée est vide (`waiting_days: null`), pas « 21 jours ».
-- [ ] AC5 — `support` et `viewer` par URL sur la liste et sur une demande : « Réservé », zéro appel à `admin/agency-upgrade-requests*`. Ablation : retirer la garde de page → rouge.
-- [ ] AC7 — Non-régression (inventaire de l'audit) : `?status=pending` venu de l'accueil ; filtres de dates ; retour de la demande avec la requête de la liste (TCK-1744) ; avis d'identifiants partagés ; « Aucun document attaché. » ; historique de l'agence et « Ouvrir la fiche agence » ; commentaire « n / 2000 » ; pastille de la colonne invalidée après décision ; décision tranchée lue (statut, date, par, commentaire).
-- [ ] AC6 — À 390, la barre « Rejeter / Approuver » est visible sans défilement sur la demande ; la décision n'est plus « à plus de trois écrans ».
+- [x] AC1 — La file nomme chaque demandeur (« Aminata Ndiaye ») — aucun « User # » dans le DOM ; une demande au KYC « À compléter » porte « Relancer pour le KYC », une au KYC vérifié « Examiner ». Ablation : lire `submitted_by` seul → rouge.
+- [x] AC2 — Demande au KYC vérifié : la colonne de décision dit « 25 000 F CFA par mois » (valeur d'`offer` du double d'API) **avant** tout clic ; « Approuver » ouvre la confirmation qui répète la phrase ; un `POST approve` part une fois.
+- [x] AC3 — Demande au KYC à compléter : « Approuver » est désactivé et sa raison est lue par `getByText` ; « Relancer pour le KYC » appelle `remind-kyc` une fois puis affiche « Dernière relance : aujourd'hui » ; un refus `…remind_too_soon` se lit traduit.
+- [x] AC4 — L'onglet par défaut envoie `filter[status]=pending` ; « Attend depuis » d'une demande tranchée est vide (`waiting_days: null`), pas « 21 jours ».
+- [x] AC5 — `support` et `viewer` par URL sur la liste et sur une demande : « Réservé », zéro appel à `admin/agency-upgrade-requests*`. Ablation : retirer la garde de page → rouge.
+- [x] AC7 — Non-régression (inventaire de l'audit) : `?status=pending` venu de l'accueil ; filtres de dates ; retour de la demande avec la requête de la liste (TCK-1744) ; avis d'identifiants partagés ; « Aucun document attaché. » ; historique de l'agence et « Ouvrir la fiche agence » ; commentaire « n / 2000 » ; pastille de la colonne invalidée après décision ; décision tranchée lue (statut, date, par, commentaire).
+- [x] AC6 — À 390, la barre « Rejeter / Approuver » est visible sans défilement sur la demande ; la décision n'est plus « à plus de trois écrans ».
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3086.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, barre de décision de TCK-3085), alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3086.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, barre de décision de TCK-3085), alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, la visionneuse des statuts et la colonne de décision tiennent côte à côte ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, la visionneuse des statuts et la colonne de décision tiennent côte à côte ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -86,3 +86,12 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/agency-up
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **Fait** : file (`components/admin/super/passages/FileDesPassages.tsx`) à deux onglets dans l'URL (`?status=` vide/`pending` → « À décider », `decided` ou une issue → « Décidées »), action de ligne tirée de `kyc_state` seul, « Relancer pour le KYC » d'un geste ; demande en page (`DemandeDePassage.tsx`) à colonne de décision collante dès `xl`, `BarreDeDecision` (TCK-3085) sous `xl` ; pages serveur (garde + `generateMetadata`) ; `ReviewActionsModal` gagne titre, conséquence, note, motifs en jetons et compteur « n / 2000 » à l'approbation.
+- **API (bloc `// TCK-3086`, additif, sans requête de plus en liste)** : `kyc_dossier_id`, `kyc_submitted_at` par ligne ; `agency.kyc_reviewed_at`, `agency.kyc_reviewer_name` au détail. Test `test_la_file_et_la_demande_disent_le_dossier_kyc`.
+- **Preuves** : `__tests__/file.test.tsx` (12), `[id]/__tests__/demande.test.tsx` (9), `__tests__/garde.test.tsx` (3, vraie garde). Ablations : garde de la file et de la demande retirées → rouge ; nom lu sur `submitted_by` → rouge (AC1) ; « Approuver » sans condition KYC → rouge (AC3). Sans débordement à 1280, 1024, 768, 390.
+- **Écarts assumés** : `<title>` « Demande de <nom> » posé au client (React 19) une fois la demande lue, le serveur rend « Demande de passage » (le nom exige la lecture journalisée) ; « Ouvrir sa fiche » et la ville du demandeur : la ville n'est pas servie par `show` ; l'aperçu de relance est le texte réel de la notification ; formulations neutres (« Relancez <nom> », genre inconnu) ; « Dernière relance » sous « Relancer ». `ReviewActionsModal` n'était déjà plus dans la liste d'exceptions de la garde à cliquet (il juge son geste par `<Geste>`).
+- **Fidélité** : références gelées (21) ; fiche `fidelite/TCK-3086.json`. Relevés 1280 sur la base de dev (une seule demande, KYC absent) : a-0 30·18·26·3,16 % ; a-2 35·27·30·9,17 % ; a-5 24·7·10·1,65 % ; a-6 18·7·10·1,63 % — écarts dominés par les données ; écrans 1, 3, 4 non relevables sans données. AC-F2, F3, F5 non prouvés.
+
