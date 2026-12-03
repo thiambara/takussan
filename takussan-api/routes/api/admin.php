@@ -30,6 +30,8 @@ use App\Http\Controllers\Api\Admin\PlatformAbilityController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
 use App\Http\Controllers\Api\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\Admin\PrivacyRequestController;
+use App\Http\Controllers\Api\Admin\PropertyCatalogController; // TCK-3053
+use App\Http\Controllers\Api\Admin\PropertyWithdrawController; // TCK-3053
 use App\Http\Controllers\Api\Admin\ReportingController;
 use App\Http\Controllers\Api\Admin\SchedulerController;
 use App\Http\Controllers\Api\Admin\SuperAdminInvitationController;
@@ -266,6 +268,12 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::post('moderation/{id}/decide', [ModerationQueueController::class, 'decide'])
         ->where('id', '.+')
         ->name('admin.moderation.decide');
+
+    // TCK-3053 — le catalogue des biens de la console, au seul `super_admin` (aucun geste) ; `bulk-archive` AVANT `{property}`.
+    Route::get('properties', [PropertyCatalogController::class, 'index'])->name('admin.properties.index');
+    Route::post('properties/bulk-archive', [PropertyCatalogController::class, 'bulkArchive'])->name('admin.properties.bulk-archive');
+    Route::get('properties/{property}', [PropertyCatalogController::class, 'show'])->name('admin.properties.show');
+    Route::post('properties/{property}/withdraw', PropertyWithdrawController::class)->name('admin.properties.withdraw');
 
     Route::get('kyc', [KycController::class, 'index'])->name('admin.kyc.index');
     Route::get('kyc/{dossier}', [KycController::class, 'show'])->name('admin.kyc.show');

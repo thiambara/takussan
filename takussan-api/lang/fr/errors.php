@@ -555,6 +555,8 @@ return [
         'claimed_by_other' => 'Un autre modérateur traite cet élément.',
         'decision_invalid_for_type' => 'Cette décision n\'est pas possible pour ce type d\'élément.',
         'platform_hold' => 'Cette annonce a été retirée par la plateforme : seule la plateforme peut la remettre en ligne.',
+        // TCK-3053 — « Retirer du site… » sur un bien déjà verrouillé.
+        'platform_hold_exists' => 'Cette annonce est déjà retirée par la plateforme : son verrou se lève par la file de modération.',
     ],
     'onboarding' => [
         'agent_not_owner' => 'Vous n\'avez pas accès à ce profil agent.',

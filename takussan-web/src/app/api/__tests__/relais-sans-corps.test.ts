@@ -32,7 +32,8 @@ type Handler = (request: NextRequest, ctx: { params: Promise<{ path: string[] }>
 
 const relais: Array<{ nom: string; handler: Handler; url: string; methode: string; cookie: string; path: string[] }> = [
   { nom: 'super-admin', handler: superAdmin.DELETE as Handler, url: '/api/super-admin/alert-rules/4', methode: 'DELETE', cookie: 'auth_token=1|abc', path: ['alert-rules', '4'] },
-  { nom: 'super-admin-properties', handler: superAdminProperties.DELETE as Handler, url: '/api/super-admin-properties/12', methode: 'DELETE', cookie: 'auth_token=1|abc', path: ['12'] },
+  // TCK-3053 — plus de DELETE sur ce relais (la suppression sans motif quitte la console) : la lecture, sans corps.
+  { nom: 'super-admin-properties', handler: superAdminProperties.GET as Handler, url: '/api/super-admin-properties/12', methode: 'GET', cookie: 'auth_token=1|abc', path: ['12'] },
   { nom: 'admin-users', handler: adminUsers.DELETE as Handler, url: '/api/admin-users/7', methode: 'DELETE', cookie: 'auth_token=1|abc', path: ['7'] },
   { nom: 'announcements', handler: announcements.POST as Handler, url: '/api/announcements/3/dismiss', methode: 'POST', cookie: 'auth_token=1|abc', path: ['3', 'dismiss'] },
   { nom: 'impersonation/proxy', handler: impersonationProxy.DELETE as Handler, url: '/api/impersonation/proxy/properties/12', methode: 'DELETE', cookie: 'impersonation_token=imp|xyz', path: ['properties', '12'] },

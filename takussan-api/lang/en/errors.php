@@ -555,6 +555,8 @@ return [
         'claimed_by_other' => 'Another moderator is handling this item.',
         'decision_invalid_for_type' => 'This decision is not available for this type of item.',
         'platform_hold' => 'This listing was taken down by the platform: only the platform can put it back online.',
+        // TCK-3053 — « Retirer du site… » sur un bien déjà verrouillé.
+        'platform_hold_exists' => 'This listing has already been taken down by the platform: its lock is lifted through the moderation queue.',
     ],
     'onboarding' => [
         'agent_not_owner' => 'You don\'t have access to this agent profile.',

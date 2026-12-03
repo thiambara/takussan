@@ -7,11 +7,13 @@ use App\Domain\Notifications\NotificationTarget;
 use App\Models\DuplicateSuspicion;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
+use App\Models\ModerationClaim; // TCK-3053
 use App\Models\Property;
 use App\Models\PropertyReport;
 use App\Models\User;
 use App\Notifications\PropertyApprovedNotification;
 use App\Notifications\PropertyRejectedNotification;
+use App\Services\Admin\UnifiedModerationService; // TCK-3053
 use App\Services\Model\NotificationService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -257,6 +259,59 @@ class PropertyModerationService
         if ($decision === 'hide') {
             $this->notifyOutcome($property, $closedReports, 'hide', $reasonCode, $reason);
         }
+
+        return $property;
+    }
+
+    /**
+     * TCK-3053 (décision 3a) — « Retirer du site… » depuis le catalogue de la console : le MÊME retrait que `hide` /
+     * `remove` de la modération, sans élément de file. Verrou plateforme par {@see hold()}, suppression douce pour
+     * `remove`, fermeture de TOUTES les sources ouvertes du bien ({@see closeOpenSources()}, TCK-3050) et de leurs
+     * prises, journal, puis la notification de l'agence par {@see notifyOutcome()}. Un bien déjà verrouillé : 409
+     * `moderation.platform_hold_exists`, jugé sous le verrou de la ligne.
+     */
+    public function withdraw(Property $property, User $admin, string $decision, string $reasonCode, ?string $reason): Property
+    {
+        abort_code_unless(in_array($decision, ['hide', 'remove'], true), 422, 'moderation.decision_invalid_for_type');
+        $motif = $reason !== null && $reason !== '' ? $reason : $reasonCode;
+
+        /** @var Collection<int, PropertyReport> $closed */
+        [$property, $closed] = DB::transaction(function () use ($property, $admin, $decision, $reason, $reasonCode, $motif) {
+            $locked = Property::query()->whereKey($property->getKey())->lockForUpdate()->firstOrFail();
+            abort_code_if($locked->isUnderPlatformHold(), 409, 'moderation.platform_hold_exists');
+
+            $this->hold($locked, $admin, $motif, $reasonCode);
+            if ($decision === 'remove') {
+                $locked->delete();
+            }
+
+            [$reports, $suspicions] = $this->closeOpenSources($locked, $admin, $decision, $reasonCode);
+
+            // Les prises de la file sur ce bien tombent avec ses sources, comme après une décision de la file.
+            ModerationClaim::query()->whereIn('item_key', [
+                UnifiedModerationService::dossierKey('property', $locked->id),
+                'property:'.$locked->id,
+                ...$reports->map(fn (PropertyReport $r) => 'property_report:'.$r->id)->all(),
+                ...$suspicions->map(fn (DuplicateSuspicion $d) => 'suspected_duplicate:'.$d->id)->all(),
+            ])->delete();
+
+            activity('Property')
+                ->performedOn($locked)
+                ->causedBy($admin)
+                ->withProperties([
+                    'decision' => $decision,
+                    'reason' => $reason,
+                    'reason_code' => $reasonCode,
+                    'closed_report_ids' => $reports->pluck('id')->all(),
+                    'closed_suspicion_ids' => $suspicions->pluck('id')->all(),
+                ])
+                ->event('property.withdrawn')
+                ->log('property.withdrawn');
+
+            return [$locked, $reports];
+        });
+
+        $this->notifyOutcome($property, $closed, $decision, $reasonCode, $reason);
 
         return $property;
     }

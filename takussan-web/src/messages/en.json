@@ -14732,54 +14732,18 @@
       }
     },
     "properties": {
-      "empty_title": "No property to show",
-      "empty_description": "No property matches the current filters. Widen the search.",
-      "error": "The properties could not be loaded.",
       "filters": {
         "searchLabel": "Search for a property",
-        "searchPlaceholder": "Search (title, reference, description)",
+        "searchPlaceholder": "Title, reference or description",
         "agency": "Agency",
         "allAgencies": "All agencies",
         "status": "Status",
-        "allStatuses": "All statuses",
+        "allStatuses": "All",
         "type": "Type",
-        "allTypes": "All types",
-        "visibility": "Publication",
-        "allVisibilities": "Any visibility"
+        "allTypes": "All"
       },
       "table": {
-        "selectedCount": "{count, plural, one {# property selected} other {# properties selected}}.",
-        "unpublish": "Unpublish",
-        "archive": "Archive",
-        "publish": "Publish",
-        "selectAll": "Select all",
-        "colProperty": "Property",
-        "colAgency": "Agency",
-        "colCity": "City",
-        "colType": "Type",
-        "colPrice": "Price",
-        "colStatus": "Status",
-        "colPublication": "Publication",
-        "colUpdated": "Updated",
-        "colActions": "Actions",
-        "selectRowAria": "Select {title}",
-        "rowActionsAria": "Actions for {title}",
-        "sortByAria": "Sort by {label}",
-        "viewPublic": "View public listing",
-        "openBackOffice": "Open in the back-office",
-        "totalCount": "{count, plural, one {# property} other {# properties}} in total · across all agencies.",
-        "confirm": {
-          "archiveTitle": "Archive {count, plural, one {# property} other {# properties}}",
-          "deleteTitle": "Delete {count, plural, one {# property} other {# properties}}",
-          "unpublishTitle": "Unpublish {count, plural, one {# property} other {# properties}}",
-          "archiveDescription": "Archived properties leave the active portfolio. This action is audited.",
-          "deleteDescription": "Deletion takes the property off the lists and the site. This action cannot be undone.",
-          "unpublishDescription": "Unpublished properties go back to draft and are no longer publicly visible.",
-          "archiveLabel": "Confirm the archiving",
-          "deleteLabel": "Confirm the deletion",
-          "unpublishLabel": "Confirm the unpublishing"
-        },
-        "tableCaption": "Platform properties, across every agency"
+        "confirm": {}
       }
     },
     "templates": {
@@ -15291,8 +15255,9 @@
         "metaTitleConversations": "Conversations · Moderation · Takussan Console"
       },
       "properties": {
-        "title": "Properties",
-        "subtitle": "Cross-tenant catalogue — filter, sort and act on properties from every agency."
+        "title": "Listings",
+        "subtitle": "Every listing of every agency: find them, see their trust, take them down for good.",
+        "metaTitle": "Listings · Takussan console"
       },
       "kyc": {
         "title": "KYC",
@@ -20554,6 +20519,143 @@
         "toastTitre": "Invitation sent",
         "toastTexte": "An invitation was sent to {email}.",
         "echec": "Unable to send the invitation."
+      }
+    },
+    "biens": {
+      "compte": "{count, plural, one {# listing} other {# listings}}",
+      "confiance": {
+        "hold": "Platform lock",
+        "reported": "{count, plural, one {# report} other {# reports}}",
+        "duplicate": "Suspected duplicate",
+        "pending_review": "To review"
+      },
+      "filtres": {
+        "confiance": "Trust",
+        "toutes": "All",
+        "effacer": "Clear filters",
+        "publication": "Publication",
+        "publies": "Live on the site",
+        "confiances": {
+          "hold": "Platform lock",
+          "reported": "Reported",
+          "duplicate": "Suspected duplicate",
+          "pending_review": "To review"
+        }
+      },
+      "table": {
+        "legende": "Listings of every agency",
+        "toutCocher": "Select every listing on the page",
+        "cocher": "Select “{titre}”",
+        "ouvrir": "Open the sheet of “{titre}”",
+        "bien": "Listing",
+        "agence": "Agency",
+        "ville": "City",
+        "type": "Type",
+        "prix": "Price",
+        "statut": "Status",
+        "confiance": "Trust",
+        "publieLe": "Published",
+        "misAJour": "Updated",
+        "trierPar": "Sort by {colonne}",
+        "pagination": "{debut}–{fin} of {total}"
+      },
+      "vide": {
+        "titre": "No listing on the platform.",
+        "titreFiltre": "No listing matches these filters.",
+        "detailFiltre": "Broaden the search or remove a filter."
+      },
+      "lot": {
+        "selection": "{count, plural, one {# listing selected} other {# listings selected}}",
+        "toutDeselectionner": "Deselect all",
+        "archiver": "Archive…",
+        "archives": "{count, plural, =0 {No listing archived.} one {# listing archived.} other {# listings archived.}}",
+        "refus": "{count, plural, one {# listing was not archived:} other {# listings were not archived:}}",
+        "codes": {
+          "property": {
+            "already_archived": "already archived",
+            "not_found": "not found",
+            "forbidden": "not allowed"
+          },
+          "autre": "refused"
+        }
+      },
+      "fiche": {
+        "aria": "Listing sheet",
+        "titre": "Listing sheet",
+        "fermer": "Close the sheet",
+        "sansPhoto": "No photo",
+        "retireeDepuis": "taken down since {date}",
+        "publieeDepuis": "published since {date}",
+        "horsLigne": "offline",
+        "verrouTitre": "Platform lock",
+        "verrou": "Hidden on {date} by {nom}: “{motif}”.",
+        "verrouSansAuteur": "Hidden on {date}: “{motif}”.",
+        "verrouAgence": "The agency {agence} cannot put it back online.",
+        "verrouFile": "The lock is lifted from the moderation queue: that is where the decision is reviewed.",
+        "confiance": "Trust",
+        "ouvrirLeDossier": "Open the moderation case",
+        "historique": "History",
+        "historiqueVide": "No event in the log.",
+        "voirSurLeSite": "View on the site",
+        "retirer": "Take down…",
+        "archiver": "Archive…"
+      },
+      "historique": {
+        "par": "{evenement} by {nom}",
+        "anonyme": "{evenement} (anonymous)",
+        "avecMotif": "{texte}: “{motif}”",
+        "evenements": {
+          "created": "Created",
+          "updated": "Edited",
+          "published": "Published",
+          "unpublished": "Unpublished",
+          "archived": "Archived",
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "hidden": "Hidden",
+          "removed": "Removed",
+          "report_received": "Report received",
+          "report_dismissed": "Report dismissed",
+          "duplicate_dismissed": "Duplicate dismissed"
+        }
+      },
+      "retrait": {
+        "titre": "Take down “{titre}”?",
+        "issue": "Outcome",
+        "issues": {
+          "hide": "Hide the listing",
+          "remove": "Remove the listing"
+        },
+        "motif": "Reason",
+        "precision": "Details (optional)",
+        "precisionExigee": "Details (required)",
+        "precisionAide": "What motivates the takedown, in one sentence.",
+        "precisionJournal": "Kept in the log; the agency receives the reason, not the details.",
+        "verrou": "The listing leaves the site and <strong>is locked</strong>: the agency can no longer put it back online, only the platform can.",
+        "agencePrevenue": "The agency {agence} will be notified.",
+        "agencePrevenueSansNom": "The agency will be notified.",
+        "file": "Open reports and suspicions on this listing are closed.",
+        "annuler": "Cancel",
+        "confirmerMasquer": "Take down and lock",
+        "confirmerSupprimer": "Remove and lock",
+        "annonceMasque": "“{titre}” is taken down and locked.",
+        "annonceSupprime": "“{titre}” is removed."
+      },
+      "archivage": {
+        "titre": "{count, plural, one {Archive # listing?} other {Archive # listings?}}",
+        "motif": "Reason",
+        "motifs": {
+          "sold_elsewhere": "Sold or rented outside the platform",
+          "agency_request": "Agency request",
+          "abandoned": "Listing abandoned long ago",
+          "other": "Other reason"
+        },
+        "precision": "Details (optional)",
+        "precisionExigee": "Details (required)",
+        "precisionAide": "Kept in each listing’s log.",
+        "sansVerrou": "Archiving is not taking down: without a lock, the agency can reopen the listing. The reason is kept in each listing’s log.",
+        "annuler": "Cancel",
+        "confirmer": "{count, plural, one {Archive the listing} other {Archive the # listings}}"
       }
     }
   },

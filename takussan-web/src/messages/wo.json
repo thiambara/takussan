@@ -14145,9 +14145,6 @@
       }
     },
     "properties": {
-      "empty_title": "Amul kër bu ñu wara wone",
-      "empty_description": "Amul kër bu ànd ak tànneef yi. Yaatalal seet gi.",
-      "error": "Njuumte ci yeb kër yi.",
       "filters": {
         "searchLabel": "Seet ab kër",
         "searchPlaceholder": "Seet (bopp, référence, leeral)",
@@ -14156,43 +14153,10 @@
         "status": "Nekkin",
         "allStatuses": "Nekkin yépp",
         "type": "Xeet",
-        "allTypes": "Xeet yépp",
-        "visibility": "Génne",
-        "allVisibilities": "Génne yépp"
+        "allTypes": "Xeet yépp"
       },
       "table": {
-        "selectedCount": "{count, plural, one {# kër ñu tànn} other {# kër ñu tànn}}.",
-        "unpublish": "Dindi ci génn",
-        "archive": "Denc ko",
-        "publish": "Génne ko",
-        "selectAll": "Tànn lépp",
-        "colProperty": "Kër",
-        "colAgency": "Ajaans",
-        "colCity": "Dëkk",
-        "colType": "Xeet",
-        "colPrice": "Njëg",
-        "colStatus": "Nekkin",
-        "colPublication": "Génne",
-        "colUpdated": "Ñu ko yeesal",
-        "colActions": "Aksioŋ yi",
-        "selectRowAria": "Tànn {title}",
-        "rowActionsAria": "Aksioŋ yu {title}",
-        "sortByAria": "Tegtal ci {label}",
-        "viewPublic": "Xool kayit bu ñépp gis",
-        "openBackOffice": "Ubbi ko ci back-office bi",
-        "totalCount": "{count, plural, one {# kër} other {# kër}} lëmboo lépp · ajaans yépp boole.",
-        "confirm": {
-          "archiveTitle": "Denc {count, plural, one {# kër} other {# kër}}",
-          "deleteTitle": "Far {count, plural, one {# kër} other {# kër}}",
-          "unpublishTitle": "Dindi {count, plural, one {# kër} other {# kër}} ci génn",
-          "archiveDescription": "Kër yi ñu denc dañuy génn ci mbootaay bi dox. Jëf bii ñu ngi ko bind ci téereb teraanga bi.",
-          "deleteDescription": "Kër gi dañu koy far, te du feeñati ci limu yi ak ci sit bi. Jëf bii mënatul dellu.",
-          "unpublishDescription": "Kër yi ñu dindi ci génn dañuy dellu ci brouillon te ñépp du leen gis.",
-          "archiveLabel": "Dëgglal denc gi",
-          "deleteLabel": "Dëgglal far gi",
-          "unpublishLabel": "Dëgglal dindi gi"
-        },
-        "tableCaption": "Njaay yu plateform bi, agence yépp"
+        "confirm": {}
       }
     },
     "templates": {
@@ -14704,8 +14668,9 @@
         "metaTitleConversations": "Conversations · Modération · Console Takussan"
       },
       "properties": {
-        "title": "Kër yi",
-        "subtitle": "Katalogu cross-tenant — tànn, toftal te jëf ci kër yu ajaans yépp."
+        "title": "Biens",
+        "subtitle": "Tous les biens de toutes les agences : les retrouver, voir leur confiance, les retirer pour de bon.",
+        "metaTitle": "Biens · Console Takussan"
       },
       "kyc": {
         "title": "KYC",
@@ -19967,6 +19932,143 @@
         "toastTitre": "Invitation envoyée",
         "toastTexte": "Une invitation a été adressée à {email}.",
         "echec": "Impossible d’envoyer l’invitation."
+      }
+    },
+    "biens": {
+      "compte": "{count, plural, one {# bien} other {# biens}}",
+      "confiance": {
+        "hold": "Verrou plateforme",
+        "reported": "{count, plural, one {# signalement} other {# signalements}}",
+        "duplicate": "Doublon soupçonné",
+        "pending_review": "À valider"
+      },
+      "filtres": {
+        "confiance": "Confiance",
+        "toutes": "Toutes",
+        "effacer": "Effacer les filtres",
+        "publication": "Publication",
+        "publies": "Publiés sur le site",
+        "confiances": {
+          "hold": "Verrou plateforme",
+          "reported": "Signalé",
+          "duplicate": "Doublon soupçonné",
+          "pending_review": "À valider"
+        }
+      },
+      "table": {
+        "legende": "Biens de toutes les agences",
+        "toutCocher": "Sélectionner tous les biens de la page",
+        "cocher": "Sélectionner « {titre} »",
+        "ouvrir": "Ouvrir la fiche de « {titre} »",
+        "bien": "Bien",
+        "agence": "Agence",
+        "ville": "Ville",
+        "type": "Type",
+        "prix": "Prix",
+        "statut": "Statut",
+        "confiance": "Confiance",
+        "publieLe": "Publié le",
+        "misAJour": "Mis à jour",
+        "trierPar": "Trier par {colonne}",
+        "pagination": "{debut}–{fin} sur {total}"
+      },
+      "vide": {
+        "titre": "Aucun bien sur la plateforme.",
+        "titreFiltre": "Aucun bien ne correspond à ces filtres.",
+        "detailFiltre": "Élargissez la recherche ou retirez un filtre."
+      },
+      "lot": {
+        "selection": "{count, plural, one {# bien sélectionné} other {# biens sélectionnés}}",
+        "toutDeselectionner": "Tout désélectionner",
+        "archiver": "Archiver…",
+        "archives": "{count, plural, =0 {Aucun bien archivé.} one {# bien archivé.} other {# biens archivés.}}",
+        "refus": "{count, plural, one {# bien n’a pas été archivé :} other {# biens n’ont pas été archivés :}}",
+        "codes": {
+          "property": {
+            "already_archived": "déjà archivé",
+            "not_found": "introuvable",
+            "forbidden": "non autorisé"
+          },
+          "autre": "refusé"
+        }
+      },
+      "fiche": {
+        "aria": "Fiche du bien",
+        "titre": "Fiche du bien",
+        "fermer": "Fermer la fiche",
+        "sansPhoto": "Aucune photo",
+        "retireeDepuis": "retirée depuis le {date}",
+        "publieeDepuis": "publiée depuis le {date}",
+        "horsLigne": "hors ligne",
+        "verrouTitre": "Verrou plateforme",
+        "verrou": "Masquée le {date} par {nom} : « {motif} ».",
+        "verrouSansAuteur": "Masquée le {date} : « {motif} ».",
+        "verrouAgence": "L’agence {agence} ne peut pas la remettre en ligne.",
+        "verrouFile": "Le verrou se lève depuis la file de modération : c’est là que la décision se revoit.",
+        "confiance": "Confiance",
+        "ouvrirLeDossier": "Ouvrir le dossier de modération",
+        "historique": "Historique",
+        "historiqueVide": "Aucun événement au journal.",
+        "voirSurLeSite": "Voir sur le site",
+        "retirer": "Retirer du site…",
+        "archiver": "Archiver…"
+      },
+      "historique": {
+        "par": "{evenement} par {nom}",
+        "anonyme": "{evenement} (anonyme)",
+        "avecMotif": "{texte} : « {motif} »",
+        "evenements": {
+          "created": "Créée",
+          "updated": "Modifiée",
+          "published": "Publiée",
+          "unpublished": "Dépubliée",
+          "archived": "Archivée",
+          "approved": "Validée",
+          "rejected": "Refusée",
+          "hidden": "Masquée",
+          "removed": "Supprimée",
+          "report_received": "Signalement reçu",
+          "report_dismissed": "Signalement classé",
+          "duplicate_dismissed": "Doublon écarté"
+        }
+      },
+      "retrait": {
+        "titre": "Retirer du site « {titre} » ?",
+        "issue": "Issue",
+        "issues": {
+          "hide": "Masquer l’annonce",
+          "remove": "Supprimer l’annonce"
+        },
+        "motif": "Motif",
+        "precision": "Précision (facultative)",
+        "precisionExigee": "Précision (obligatoire)",
+        "precisionAide": "Ce qui motive le retrait, en une phrase.",
+        "precisionJournal": "Gardée au journal ; l’agence en reçoit le motif, pas la précision.",
+        "verrou": "L’annonce quitte le site et <strong>se verrouille</strong> : l’agence ne peut plus la remettre en ligne, seule la plateforme le peut.",
+        "agencePrevenue": "L’agence {agence} sera prévenue.",
+        "agencePrevenueSansNom": "L’agence sera prévenue.",
+        "file": "Les signalements et soupçons ouverts sur ce bien sont refermés.",
+        "annuler": "Annuler",
+        "confirmerMasquer": "Retirer et verrouiller",
+        "confirmerSupprimer": "Supprimer et verrouiller",
+        "annonceMasque": "« {titre} » est retirée du site et verrouillée.",
+        "annonceSupprime": "« {titre} » est supprimée."
+      },
+      "archivage": {
+        "titre": "{count, plural, one {Archiver # bien ?} other {Archiver # biens ?}}",
+        "motif": "Motif",
+        "motifs": {
+          "sold_elsewhere": "Bien vendu ou loué hors plateforme",
+          "agency_request": "Demande de l’agence",
+          "abandoned": "Annonce abandonnée de longue date",
+          "other": "Autre motif"
+        },
+        "precision": "Précision (facultative)",
+        "precisionExigee": "Précision (obligatoire)",
+        "precisionAide": "Gardée au journal de chaque bien.",
+        "sansVerrou": "Archiver n’est pas retirer : sans verrou, l’agence peut rouvrir le bien. Le motif est gardé au journal de chaque bien.",
+        "annuler": "Annuler",
+        "confirmer": "{count, plural, one {Archiver le bien} other {Archiver les # biens}}"
       }
     }
   },

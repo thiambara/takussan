@@ -555,6 +555,8 @@ return [
         'claimed_by_other' => 'Beneen modérateur moo ngi ci lii.',
         'decision_invalid_for_type' => 'Dogal bii mënul am ci xeetu lii.',
         'platform_hold' => 'Platform bi moo far yégle bii : platform bi rekk mën koo delloo ci internet.',
+        // TCK-3053 — « Retirer du site… » sur un bien déjà verrouillé.
+        'platform_hold_exists' => 'Cette annonce est déjà retirée par la plateforme : son verrou se lève par la file de modération.',
     ],
     'onboarding' => [
         'agent_not_owner' => 'Amul nga sañ-sañ ci profil agent bii.',

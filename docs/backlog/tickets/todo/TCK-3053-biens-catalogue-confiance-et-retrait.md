@@ -76,19 +76,19 @@ Le super-admin retrouve n'importe quel bien de n'importe quelle agence, voit d'u
 
 ## Critères d'acceptation
 
-- [ ] AC1 — **Viewer** et **support** : `GET /api/admin/properties` → 403 ; la page rend « Réservé », **aucune** requête vers `/api/properties` ni `/api/admin/properties` (espion), jamais « Aucun bien à afficher ». Ablation : rebrancher le relais sur `/api/properties` → rouge (le test voit la requête partir).
-- [ ] AC2 — `filter[trust]=hold` ne rend que les biens à `platform_hold_at` non nul ; `trust.open_reports` vaut 2 pour un bien à deux signalements ouverts ; l'index d'une page de 20 fait un nombre de requêtes borné (test de comptage, indépendant de 20).
-- [ ] AC3 — `withdraw` `hide` : bien `rejected` + `private` + verrou posé, signalements et soupçons ouverts fermés, notification de l'agence envoyée (`Notification::fake()`), journal avec le motif ; l'agence tente `publish` → 422 `moderation.platform_hold`. Ablation : remplacer l'appel du verrou par `unpublish` → rouge.
-- [ ] AC4 — `withdraw` sur un bien déjà verrouillé → 409 `moderation.platform_hold_exists` ; `reason_code = other` sans `reason` → 422 ; `support` → 403.
-- [ ] AC5 — Front : le menu d'une ligne et la fiche n'offrent ni « Dépublier », ni « Publier », ni « Supprimer » seul, ni lien vers `/app` (assertion sur le DOM) ; « Retirer du site… » ouvre le dialogue à motif.
-- [ ] AC6 — Bien verrouillé : la fiche affiche la phrase du verrou (date, qui, motif traduit) et **pas** « Retirer du site… ».
-- [ ] AC7 — Lot : « Archiver les 3 biens » exige un motif ; un bien refusé est dit sous la table, les deux autres restent archivés.
-- [ ] AC8 — `filter[public]=1` (tuile « Biens publiés ») est lu et reflété dans le filtre « Publication » (non-régression TCK-2087).
-- [ ] AC9 — `<title>` « Biens · Console Takussan ».
+- [x] AC1 — **Viewer** et **support** : `GET /api/admin/properties` → 403 ; la page rend « Réservé », **aucune** requête vers `/api/properties` ni `/api/admin/properties` (espion), jamais « Aucun bien à afficher ». Ablation : rebrancher le relais sur `/api/properties` → rouge (le test voit la requête partir).
+- [x] AC2 — `filter[trust]=hold` ne rend que les biens à `platform_hold_at` non nul ; `trust.open_reports` vaut 2 pour un bien à deux signalements ouverts ; l'index d'une page de 20 fait un nombre de requêtes borné (test de comptage, indépendant de 20).
+- [x] AC3 — `withdraw` `hide` : bien `rejected` + `private` + verrou posé, signalements et soupçons ouverts fermés, notification de l'agence envoyée (`Notification::fake()`), journal avec le motif ; l'agence tente `publish` → 422 `moderation.platform_hold`. Ablation : remplacer l'appel du verrou par `unpublish` → rouge.
+- [x] AC4 — `withdraw` sur un bien déjà verrouillé → 409 `moderation.platform_hold_exists` ; `reason_code = other` sans `reason` → 422 ; `support` → 403.
+- [x] AC5 — Front : le menu d'une ligne et la fiche n'offrent ni « Dépublier », ni « Publier », ni « Supprimer » seul, ni lien vers `/app` (assertion sur le DOM) ; « Retirer du site… » ouvre le dialogue à motif.
+- [x] AC6 — Bien verrouillé : la fiche affiche la phrase du verrou (date, qui, motif traduit) et **pas** « Retirer du site… ».
+- [x] AC7 — Lot : « Archiver les 3 biens » exige un motif ; un bien refusé est dit sous la table, les deux autres restent archivés.
+- [x] AC8 — `filter[public]=1` (tuile « Biens publiés ») est lu et reflété dans le filtre « Publication » (non-régression TCK-2087).
+- [x] AC9 — `<title>` « Biens · Console Takussan ».
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3053.json` : les huit écrans de l'approche a, persona (`super_admin` ; `support` pour « Réservé ») et route, état reproduit, rôles des composants de données (table, fiche, dialogue), zones identiques (coque), alias.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3053.json` : les huit écrans de l'approche a, persona (`super_admin` ; `support` pour « Réservé ») et route, état reproduit, rôles des composants de données (table, fiche, dialogue), zones identiques (coque), alias.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
@@ -108,3 +108,12 @@ API : `AdminPropertyCatalogTest` (accès par niveau, filtres, confiance, comptag
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- API : `GET /api/admin/properties` (+ `trust`, filtre `filter[trust]`, sous-requêtes de compte : 2 requêtes quel que soit le nombre de lignes), `GET /{id}` (fiche : photos, verrou, historique, `moderation_key`, `public_slug`), `POST /{id}/withdraw` (`PropertyModerationService::withdraw` : verrou, fermeture des sources et des prises, journal `property.withdrawn`, agence prévenue ; 409 `moderation.platform_hold_exists`), `POST /bulk-archive` (résultat par bien). `super_admin` seul ; `updated_at` triable.
+- Front : relais `super-admin-properties` → `/api/admin/properties` ; `components/admin/super/biens/` (catalogue, fiche, `RetraitDuSiteDialog`, `ArchivageDialog`, pastilles par `StatusBadge`) ; page serveur gardée (`garderPageDeConsole`), titre « Biens · Console Takussan » ; filtres « Publication » et « Confiance » ; `SuperAdminPropertiesTable` et les fonctions mortes de `lib/queries/super-admin.ts` retirées, cliquet des gestes 15 → 14.
+- Tests : `AdminPropertyCatalogTest`, `AdminPropertyWithdrawTest`, `AdminPropertyBulkArchiveTest` ; `properties-console.test.tsx`, `properties-reserve.test.tsx` (reprend `biens-publies.tck-2087`).
+- Ablations (rouge constaté, md5 restauré) : verrou → dépublication (AC3), sous-requête de compte (AC2), garde de page client et serveur (AC1), relais rebranché sur `/api/properties` (AC1), « Retirer du site… » sur un bien verrouillé (AC6), motif du lot (AC7), motif du retrait (AC5).
+- Écarts : « Lever le verrou… » remplacé par une phrase (déverrouillage à la file, ADR-0043 § 4) ; pas de retrait en lot (geste par bien) ; motifs d'archivage composés dans le texte libre `reason` ; motif « abandonnée de longue date » (garde des délais promis) ; contrôle « Visibilité » remplacé par « Publication » (maquette) ; l'historique compose le journal existant et les signalements reçus.
+- Fidélité : fiche `TCK-3053.json` écrite ; gel `console-biens` et AC-F2…F6 laissés à la session. ⚠ Le `next dev` du port 3001 sert un relais `super-admin-properties` périmé (réponse de `/api/properties`, sans `trust` : la page casse) alors que le fichier et `/api/admin/properties` sont justes — redémarrer `next dev` avant les captures.

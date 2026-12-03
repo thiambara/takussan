@@ -1,7 +1,6 @@
 import { ApiError } from '@/lib/api';
 import type { PlatformLevel } from '@/lib/platform-abilities';
 import type { ActiviteNommee } from '@/lib/audit-events';
-import type { BulkFailure } from '@/types/agent-crm';
 import type { AgencyUpgradeRequestStatus } from '@/types/agency-upgrade';
 import type {
   AdminAgenciesResponse,
@@ -407,7 +406,8 @@ export async function deleteAdminUserSession(
 }
 
 /**
- * TCK-132 — sparse fields for the super-admin property table. Driven by
+ * TCK-132 — sparse fields for the super-admin property list of an agency (TCK-3053 : le catalogue a les siens,
+ * `CATALOGUE_FIELDS`). Driven by
  * `fields[properties]=...` so the API only ships columns the UI renders.
  * Computed attributes (e.g. `main_photo_url`, `location`, `*_label`) are not
  * real DB columns and must NOT appear here — spatie rejects them with HTTP
@@ -420,8 +420,8 @@ export async function deleteAdminUserSession(
  * l'équivalent `user_id` : `fields[properties]=id,title&include=owner` rend
  * `owner: null`, `id,user_id,title` rend l'objet. La FK n'est pas décorative.
  *
- * TCK-336 — cette liste et les clés que `SuperAdminPropertiesTable` / `agency-detail`
- * lisent réellement sont comparées par
+ * TCK-336 — cette liste et les clés que `agency-detail` (le seul lecteur depuis TCK-3053)
+ * lit réellement sont comparées par
  * `queries/__tests__/property-fields.coverage.test.ts`. Deux points MESURÉS le 2026-08-21,
  * contre ce que TCK-336 affirmait :
  *   · ce tableau n'a AUCUNE vignette — ni `<img>`, ni `next/image`, ni `main_photo_url`
@@ -448,58 +448,9 @@ export const ADMIN_PROPERTY_FIELDS = [
   'created_at',
 ] as const;
 
-export interface FetchAdminPropertiesParams {
-  readonly search?: string;
-  readonly status?: string;
-  readonly type?: string;
-  readonly visibility?: string;
-  /** P167.07 (TCK-2087) — « publiés » au sens du catalogue : `filter[public]=1` (TCK-2036). */
-  readonly public?: boolean;
-  readonly agencyId?: number;
-  readonly sort?: string;
-  readonly page?: number;
-  readonly perPage?: number;
-}
-
-export async function fetchAdminProperties(
-  params: FetchAdminPropertiesParams = {},
-): Promise<AdminPropertiesResponse> {
-  const qs = new URLSearchParams();
-  qs.set('fields[properties]', ADMIN_PROPERTY_FIELDS.join(','));
-  qs.set('include', 'address,agency');
-  if (params.search) qs.set('filter[search]', params.search);
-  if (params.status) qs.set('filter[status]', params.status);
-  if (params.type) qs.set('filter[type]', params.type);
-  if (params.visibility) qs.set('filter[visibility]', params.visibility);
-  if (params.public) qs.set('filter[public]', '1');
-  if (typeof params.agencyId === 'number') qs.set('filter[agency_id]', String(params.agencyId));
-  qs.set('sort', params.sort ?? '-created_at');
-  qs.set('page', String(params.page ?? 1));
-  qs.set('per_page', String(params.perPage ?? 20));
-
-  return appelBff<AdminPropertiesResponse>(cheminApi`/api/super-admin-properties?${qs.toString()}`);
-}
-
-export async function postPropertyAction(
-  propertyId: number,
-  action: 'publish' | 'unpublish',
-): Promise<unknown> {
-  return appelBff<unknown>(cheminApi`/api/super-admin-properties/${propertyId}/${action}`, { method: 'POST' });
-}
-
-/** TCK-952 — `failed` est la liste des refus `{ id, reason }` de `PropertyBulkArchiveService`. */
-type ArchivageEnMasse = { archived: number; failed: BulkFailure[]; archived_ids: number[] };
-
-export async function archiveProperties(
-  propertyIds: number[],
-  reason?: string,
-): Promise<ArchivageEnMasse> {
-  return appelBff<ArchivageEnMasse>('/api/super-admin-properties/bulk-archive', { method: 'POST', body: { property_ids: propertyIds, reason } });
-}
-
-export async function deleteProperty(propertyId: number): Promise<unknown> {
-  return appelBff<unknown>(cheminApi`/api/super-admin-properties/${propertyId}`, { method: 'DELETE' });
-}
+// TCK-3053 — la lecture du catalogue, la publication, l'archivage en lot et la suppression du bien
+// ont quitté ce module : `lib/queries/catalogue-des-biens.ts` (`/api/admin/properties`). Ni « Publier »,
+// ni « Dépublier », ni « Supprimer » seul ne restent dans la console (décision 3a).
 
 export interface AuditLogFilterParams {
   event?: string;
