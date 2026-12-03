@@ -127,5 +127,10 @@ Le 12 px reçoit un jeton nommé, `text-detail`, à côté de `text-legende` 11 
 fidélité de `/app` et n'appellent pas de variante propre à la console. Les encres douces (TCK-658) restent
 opaques.
 
+**L'en-tête de détail au téléphone.** Les maquettes d'une fiche ou d'un dossier au téléphone (`EcranConsole
+sansOnglets`, `EnTeteConsole retour`) montent « ← » et le nom de l'objet dans la barre de la coque et effacent les
+onglets. La console reprend pour cela le mécanisme de `/app` (`DeclarerEnTete`, TCK-2617) — son fournisseur monte
+dans `SuperAdminShell` — mais n'en lit que `forme: 'detail'`, `titre` et `repli` : une page déclare, la coque rend.
+
 **Conséquence.** Les pages ne surchargent plus une brique au cas par cas (`h-[2rem] px-3 text-ui` sur un
 `Button`) : ces surcharges sont retirées quand le jeton les rend inutiles.

@@ -1,5 +1,6 @@
 'use client';
 
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -366,20 +367,26 @@ export function RadarPublication({ id }: RadarPublicationProps) {
 
   // Maquette : le retour porte le nom de l'annonceur (« ← Ibrahima Fall ») ; sans nom, « Retour à la fiche de l'annonceur ».
   const retour = (
+    <>
+    {/* ADR-0142 (amendement du 2026-12-03) — au téléphone, « ← » et « Publier pour … » montent dans la barre de la coque. */}
+    <DeclarerEnTete forme="detail" titre={nom ? t('title', { name: nom }) : t('titleUnnamed', { id })} repli={`/super-admin/radar/advertisers/${id}`} />
     <Link
       href={`/super-admin/radar/advertisers/${id}`}
-      className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-md:hidden"
       data-testid="radar-publication-retour"
+      data-repris-par-la-coque=""
     >
       <ArrowLeft className="size-4" aria-hidden="true" />
       {nom ?? t('back')}
     </Link>
+    </>
   );
 
   return (
     <div className="space-y-6 max-md:space-y-3">
       {retour}
-      <PageHeader title={nom ? t('title', { name: nom }) : t('titleUnnamed', { id })} description={t('intro')} />
+      {/* ADR-0142 (amendement) — au téléphone, la barre de la coque porte déjà ce titre. */}
+      <PageHeader title={<span className="max-md:sr-only">{nom ? t('title', { name: nom }) : t('titleUnnamed', { id })}</span>} description={t('intro')} />
       {apercu.isError || fiche.isError ? (
         <ErrorState
           message={`${t('loadError')} ${messageErreur(apercu.isError ? apercu.error : fiche.error)}`}

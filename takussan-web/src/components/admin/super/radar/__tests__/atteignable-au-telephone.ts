@@ -26,6 +26,9 @@ export function gestesMasquesAuTelephone(racine: Element): string[] {
   // Un champ de fichier se cache par construction : son geste est le bouton qui l'ouvre, compté lui-même.
   return [...racine.querySelectorAll<HTMLElement>('button, a[href], input:not([type="file"]):not([type="hidden"]), select, textarea')]
     .map((geste) => {
+      // ADR-0142 (amendement du 2026-12-03) — le retour d'une fiche monte dans la barre de la coque au téléphone
+      // (`DeclarerEnTete forme="detail"`, prouvé par `SuperAdminShell.coque.test.tsx`) : le lien de la page s'y efface.
+      if (geste.hasAttribute('data-repris-par-la-coque')) return null;
       const masque = masqueAuTelephone(geste, racine);
       return masque ? `« ${geste.getAttribute('aria-label') ?? geste.textContent?.trim() ?? geste.tagName} » — ${masque}` : null;
     })

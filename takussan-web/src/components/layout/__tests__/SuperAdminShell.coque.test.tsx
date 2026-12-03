@@ -18,6 +18,7 @@ import { SUPER_ADMIN } from '@/test/habilitations';
 import { rendre } from '@/test/rendu';
 import type { User } from '@/types/user';
 import { SuperAdminShell } from '../SuperAdminShell';
+import { DeclarerEnTete } from '../en-tete-de-la-coque';
 
 let chemin = '/super-admin';
 vi.mock('next/navigation', async () => ({
@@ -364,5 +365,42 @@ describe('AC6 — la session d’impersonation se dit sur toute page de la conso
     await api.auRepos();
     expect(document.querySelector('[data-slot="bandeau-d-impersonation"]')).toBeNull();
     expect(api.appels('/api/impersonation/current')).toEqual([]);
+  });
+});
+
+describe('ADR-0142 (amendement du 2026-12-03) — une page de détail se déclare : « ← » et son nom au téléphone, sans onglets', () => {
+  it('forme="detail" : la flèche de retour vers le repli, le titre déclaré, ni pastille « Console » ni onglets', async () => {
+    chemin = '/super-admin/radar/advertisers/9';
+    servirLaCoque(api);
+    const { container } = rendre(
+      <SuperAdminShell user={operateur} abilities={SUPER_ADMIN}>
+        <DeclarerEnTete forme="detail" titre="Moussa Diop" repli="/super-admin/radar/advertisers?queue=replied" />
+        <p>fiche</p>
+      </SuperAdminShell>,
+      { compte: { utilisateur: operateur as never }, gestes: SUPER_ADMIN },
+    );
+    const entete = container.querySelector('[data-slot="en-tete-de-la-console"]') as HTMLElement;
+    await waitFor(() => expect(entete).toHaveAttribute('data-forme', 'detail'));
+    expect(entete).toHaveTextContent(/^Moussa Diop/);
+    expect(within(entete).getByRole('link', { name: 'Retour' })).toHaveAttribute('href', '/super-admin/radar/advertisers?queue=replied');
+    expect(within(entete).queryByText('Console')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Navigation de la console' })).toBeNull();
+    expect(container.querySelector('[data-barre-onglets]')).toBeNull();
+  });
+
+  it('le titre que PageHeader déclare de lui-même (sans forme) ne change rien : titre de l’entrée, onglets', () => {
+    chemin = '/super-admin/kyc';
+    servirLaCoque(api);
+    const { container } = rendre(
+      <SuperAdminShell user={operateur} abilities={SUPER_ADMIN}>
+        <DeclarerEnTete priorite="en-tete-de-page" titre="Un titre de page" />
+        <p>liste</p>
+      </SuperAdminShell>,
+      { compte: { utilisateur: operateur as never }, gestes: SUPER_ADMIN },
+    );
+    const entete = container.querySelector('[data-slot="en-tete-de-la-console"]') as HTMLElement;
+    expect(entete).not.toHaveAttribute('data-forme');
+    expect(entete).toHaveTextContent(/^KYC/);
+    expect(onglets()).toBeInTheDocument();
   });
 });

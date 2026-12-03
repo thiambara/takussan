@@ -473,7 +473,8 @@
             "super_admin": "Pages, files, agences, personnes, biens"
           }
         },
-        "annoncesEnDiffusion": "{count, plural, one {# annonce en diffusion} other {# annonces en diffusion}}"
+        "annoncesEnDiffusion": "{count, plural, one {# annonce en diffusion} other {# annonces en diffusion}}",
+        "retour": "Retour"
       },
       "descriptions": {
         "health": "État des dépendances — base, cache, stockage, envois — et files de tâches.",

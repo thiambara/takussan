@@ -402,7 +402,8 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
   return (
     <div className={cn('space-y-5 max-md:space-y-3', barreBasse && 'max-md:pb-24')} data-testid="radar-annonceur">
       <PageHeader
-        title={annonceur.display_name || t('unnamed')}
+        // ADR-0142 (amendement) — au téléphone, la barre de la coque porte déjà ce nom.
+        title={<span className="max-md:sr-only">{annonceur.display_name || t('unnamed')}</span>}
         description={<>{nature} · <span className="tabular-nums">{numero}</span></>}
         actions={(
           <BandeauPriseEnCharge
@@ -599,7 +600,7 @@ function FicheDeLAnnonceur({ id, vue }: RadarAdvertiserCardProps) {
   return (
     <div className="space-y-4">
       {annonceur ? (
-        <LigneDuHaut id={id} vue={vue} fileDeLEtat={annonceur.state.queue} />
+        <LigneDuHaut id={id} vue={vue} fileDeLEtat={annonceur.state.queue} titre={annonceur.display_name || t('unnamed')} />
       ) : (
         <Link
           href={CHEMIN_DES_FILES}

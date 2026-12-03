@@ -170,3 +170,5 @@ Zones > 0,5 % : aucune.
 - Hauteurs des panneaux au bureau — **non fermées, cause : contenu** (à trancher) : « Le bien » 751 au lieu de 490 — deux champs que la maquette n'a pas (« Période du loyer », que la maquette écrit dans le prix ; « Description », 5 lignes) et un nombre impair de champs courts (« Équipements » remonté dans la grille : aucune rangée gagnée, défait) ; « Source » 173 au lieu de 312 — la n° 23 n'a ni photo ni capture, la maquette en montre quatre (non mesuré sur une annonce à photos).
 - Non fait, de la coque (signalé) : en-tête de détail absent (« ← » et « Mermoz · n° 1042 » dans la barre, sans onglets) — même écart que TCK-3062.
 - Rapports : `takussan-web/.fidelite/STRUCT-B/TCK-3066/` (non versionné).
+
+**En-tête de détail de la coque (ADR-0142, amendement)** : « ← » et le titre montent dans la barre, onglets effacés, titre de page en `max-md:sr-only` ; a-0 téléphone : 1 conforme · 13 écarts · 19,22 % (avant : 0 conforme). Reste : le contenu intérieur (pastille et ligne « site · âge » en tête, comme la maquette).

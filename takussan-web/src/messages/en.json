@@ -483,7 +483,8 @@
             "super_admin": "Pages, queues, agencies, people, properties"
           }
         },
-        "annoncesEnDiffusion": "{count, plural, one {# live announcement} other {# live announcements}}"
+        "annoncesEnDiffusion": "{count, plural, one {# live announcement} other {# live announcements}}",
+        "retour": "Back"
       },
       "descriptions": {
         "health": "Dependencies — database, cache, storage, sending — and task queues.",

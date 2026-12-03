@@ -1,5 +1,6 @@
 'use client';
 
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -8,6 +9,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
 import { PageDeConsole } from '@/components/admin/super/briques/PageDeConsole';
+import { cn } from '@/lib/utils';
 import { StatusBadge } from '@/components/console';
 import type { ApiError } from '@/lib/api';
 import { fetchRadarDashboard, fetchRadarListing, fetchRadarMatches, RADAR_POLL_MS, radarKeys } from '@/lib/queries/radar';
@@ -194,7 +196,7 @@ function FicheChargee({ detail, vue }: { readonly detail: RadarListingDetail; re
  * TCK-3066 — « ← À relire (4) » : le retour à la file d'où l'on vient (`?from=`, posé par la liste, TCK-3065), son
  * compte lu dans le tableau du Radar DÉJÀ en cache (la liste l'a lu) — aucune requête de plus pour un compte.
  */
-function Retour({ vue }: { readonly vue: VueDesAnnonces }) {
+function Retour({ vue, titre }: { readonly vue: VueDesAnnonces; readonly titre?: string }) {
   const t = useTranslations('superAdmin.pages.radar');
   const tableau = useQuery<RadarDashboardResponse, ApiError>({
     queryKey: radarKeys.dashboard(),
@@ -206,14 +208,19 @@ function Retour({ vue }: { readonly vue: VueDesAnnonces }) {
     ? undefined
     : vue.filtre === SOURCES_DISPARUES ? tableau?.source_gone_online : tableau?.stages[vue.filtre];
   return (
+    <>
+    {/* ADR-0142 (amendement du 2026-12-03) — au téléphone, « ← » et le titre montent dans la barre de la coque. */}
+    {titre ? <DeclarerEnTete forme="detail" titre={titre} repli={hrefDesAnnonces(vue)} /> : null}
     <Link
       href={hrefDesAnnonces(vue)}
-      className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className={cn('inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', titre && 'max-md:hidden')}
       data-testid="radar-fiche-retour"
+      data-repris-par-la-coque={titre ? '' : undefined}
     >
       <ArrowLeft className="size-4" aria-hidden="true" />
       {compte === undefined ? t('listing.fiche.retour', { vue: nom }) : t('listing.fiche.retourCompte', { vue: nom, count: compte })}
     </Link>
+    </>
   );
 }
 
@@ -248,10 +255,11 @@ export function RadarListingFiche({ id }: RadarListingFicheProps) {
 
   return (
     <PageDeConsole
-      bandeau={<Retour vue={vue} />}
+      bandeau={<Retour vue={vue} titre={detail ? detail.extracted?.title?.value || t('title', { id }) : undefined} />}
       title={(
         <span className="flex flex-wrap items-center gap-3">
-          <span>{detail?.extracted?.title?.value || t('title', { id })}</span>
+          {/* ADR-0142 (amendement) — au téléphone, la barre de la coque porte déjà ce titre : il reste le nom du titre de page. */}
+          <span className={cn(detail && 'max-md:sr-only')}>{detail?.extracted?.title?.value || t('title', { id })}</span>
           {detail ? <StatusBadge tone={STAGE_TONE[detail.stage]} label={tRadar(`stages.${detail.stage}`)} /> : null}
         </span>
       )}

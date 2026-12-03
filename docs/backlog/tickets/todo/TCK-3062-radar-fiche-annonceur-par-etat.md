@@ -169,3 +169,5 @@ Zones > 0,5 % : console-f12-fiche-annonceur a-0 telephone : en-tête du téléph
 - Non fait, de la coque (signalé) : **la coque de la console ne sait pas rendre un en-tête de détail** — `EnTeteDeConsole` ne prend qu'un `titre`, `DeclarerEnTete` ne fait rien sous `/super-admin` (seul `/app`, `EnTeteMobile`, le sait). « ← » et le nom ne montent pas dans la barre, les onglets restent : ~90 px de décalage, barre basse 64 px plus haut, « absents de la maquette » (onglets, titre de coque).
 - Les huit écrans du téléphone de la maquette sont le même (`ReponseTelephone`) : a-2 à a-5 comparent un autre état. Écrans 1 et 6 non relevés (motifs ci-dessus).
 - Rapports : `takussan-web/.fidelite/STRUCT-B/TCK-3062/` (non versionné).
+
+**En-tête de détail de la coque (ADR-0142, amendement)** : « ← » et le nom de l'annonceur montent dans la barre, onglets effacés, nom de page en `max-md:sr-only`. Reste : le contenu intérieur du téléphone (carte Verdict de l'IA, réponse en citation, « Annonce couverte »).

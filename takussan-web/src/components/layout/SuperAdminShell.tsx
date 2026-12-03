@@ -13,6 +13,7 @@ import type { PlatformAbilities } from '@/lib/platform-abilities';
 import { entreeDeLaRoute, familleDeLaRoute, ongletsDuTelephone } from '@/lib/navigation/coque-de-console';
 import { consolePour, routeDeConsole, type IdDeFamille } from '@/lib/navigation/inventaire-console';
 import { cn } from '@/lib/utils';
+import { FournisseurDEnTete, useDeclarationDEnTete } from './en-tete-de-la-coque';
 import { useRaccourciDeLaPalette } from './usePaletteDeCommandes';
 import { useSurApple } from './useSurApple';
 import { BandeauDImpersonationDeConsole } from './console/BandeauDImpersonationDeConsole';
@@ -59,7 +60,11 @@ export const SUPER_ADMIN_MAIN_ID = 'super-admin-main';
 export function SuperAdminShell({ user, abilities, children }: SuperAdminShellProps) {
   return (
     <PlatformAbilitiesProvider value={abilities}>
-      <CoqueDeLaConsole user={user}>{children}</CoqueDeLaConsole>
+      {/* Ce qu'une page DÉCLARE à l'en-tête du téléphone (le mécanisme de `/app`, TCK-2617) : la console n'en lit
+          que le détail (flèche de retour, titre, sans onglets), cf. `CoqueDeLaConsole`. */}
+      <FournisseurDEnTete>
+        <CoqueDeLaConsole user={user}>{children}</CoqueDeLaConsole>
+      </FournisseurDEnTete>
     </PlatformAbilitiesProvider>
   );
 }
@@ -125,7 +130,14 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
   const cle = route?.entree.cleLibelle ?? null;
   const titreLong = cle ? t(`items.${cle}`) : tCoque('titreParDefaut');
   const titre = cle && t.has(`itemsCourts.${cle}`) ? t(`itemsCourts.${cle}`) : titreLong;
-  const titresDeLaBarre = titre === titreLong ? [titre] : [titre, titreLong];
+  // ADR-0142 (amendement du 2026-12-03) — une page de DÉTAIL (une fiche, un dossier) se déclare par `DeclarerEnTete
+  // forme="detail"` : au téléphone, la barre porte « ← » et le nom de l'objet, les onglets s'effacent (maquettes
+  // `EcranConsole sansOnglets entete={<EnTeteConsole retour>}`). La console ne lit QUE cette forme : le titre que
+  // `PageHeader` déclare de lui-même (sans forme) ne change rien ici.
+  const declaration = useDeclarationDEnTete();
+  const detail = declaration.forme === 'detail';
+  const titreDeLaBarre = detail && declaration.titre ? declaration.titre : titre;
+  const titresDeLaBarre = [...new Set([titreDeLaBarre, titre, titreLong])];
   const raccourci = surApple ? tPalette('raccourciMac') : tPalette('raccourciAutre');
 
   return (
@@ -137,13 +149,18 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
       // quelques briques (bouton, sélecteur, table, pastille, puce, libellé, titres de calque) : `globals.css`,
       // bloc `portee-de-la-console`.
       data-portee-console=""
-      data-barre-onglets=""
+      data-barre-onglets={detail ? undefined : ''}
     >
       <div className="h-[0.25rem] shrink-0 bg-primary" aria-hidden="true" />
       {/* TCK-359 — PREMIER élément focalisable du document. */}
       <LienEvitement cible={SUPER_ADMIN_MAIN_ID} />
       <BandeauDImpersonationDeConsole />
-      <EnTeteDeConsole titre={titre} onAllerA={ouvrirPalette} onPlus={() => setMenuOuvert(true)} />
+      <EnTeteDeConsole
+        titre={titreDeLaBarre}
+        retour={detail ? { repli: declaration.repli ?? route?.entree.href ?? '/super-admin' } : null}
+        onAllerA={ouvrirPalette}
+        onPlus={() => setMenuOuvert(true)}
+      />
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="hidden md:flex md:h-full">
           <RailDeConsole
@@ -209,16 +226,18 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
           </div>
         </main>
       </div>
-      <OngletsDeConsole
-        onglets={ongletsDuTelephone(level, peut)}
-        entreeActive={entreeActive}
-        comptes={comptes}
-        sante={sante}
-        menuOuvert={menuOuvert}
-        rechercheOuverte={paletteOuverte}
-        onRecherche={ouvrirPalette}
-        onMenu={() => setMenuOuvert(true)}
-      />
+      {detail ? null : (
+        <OngletsDeConsole
+          onglets={ongletsDuTelephone(level, peut)}
+          entreeActive={entreeActive}
+          comptes={comptes}
+          sante={sante}
+          menuOuvert={menuOuvert}
+          rechercheOuverte={paletteOuverte}
+          onRecherche={ouvrirPalette}
+          onMenu={() => setMenuOuvert(true)}
+        />
+      )}
       <MenuDeConsole
         user={user}
         ouvert={menuOuvert}

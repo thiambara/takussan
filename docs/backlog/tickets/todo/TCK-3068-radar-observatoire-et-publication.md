@@ -155,3 +155,5 @@ Zones > 0,5 % : aucune.
 - Non fait, de la page : le corps de `CartePublication` (liste de contrôle, réserve de photos) et la liste de `CompteACreer` restent ceux du bureau empilés ; la maquette les résume en deux lignes (« Ce qui sera créé », « Photos : 0 · à compléter »).
 - Non fait, de la coque (signalé) : en-tête de détail absent — même écart que TCK-3062.
 - Rapports : `takussan-web/.fidelite/STRUCT-B/TCK-3068/` (non versionné).
+
+**En-tête de détail de la coque (ADR-0142, amendement)** : « ← » et « Publier pour … » montent dans la barre de la publication, onglets effacés. Reste : le corps de `CartePublication` et la liste de `CompteACreer` au téléphone.

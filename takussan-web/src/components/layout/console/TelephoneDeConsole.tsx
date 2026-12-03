@@ -7,6 +7,7 @@ import { ChevronDown, Menu, MoreHorizontal, Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { PastilleDeNiveau } from '@/components/admin/super/briques/PastilleDeNiveau';
+import { LienFlecheDeRetour } from '@/components/navigation-publique/FlecheDeRetour';
 import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
 import { SheetClose, SheetOverlay, SheetPortal, Sheet, SheetTitle } from '@/components/ui/sheet';
 import { useVerrouDeDefilement } from '@/hooks/useVerrouDeDefilement';
@@ -37,22 +38,30 @@ const CIBLE = 'inline-flex size-11 shrink-0 items-center justify-center rounded-
 
 interface EnTeteProps {
   readonly titre: string;
+  /**
+   * Un DÉTAIL déclaré par la page (`DeclarerEnTete forme="detail"`, maquettes `EnTeteConsole retour`) : la flèche
+   * de retour à gauche du titre, sans la pastille « Console ». `repli` : où mène la flèche quand rien du site ne
+   * précède la page (sinon, l'historique).
+   */
+  readonly retour?: { readonly repli: string } | null;
   readonly onAllerA: () => void;
   readonly onPlus: () => void;
   readonly refAllerA?: RefObject<HTMLButtonElement | null>;
 }
 
 /** T1 — l'en-tête du téléphone. Le titre est le `<h1>` de la coque ; celui de la page reste dans le contenu. */
-export function EnTeteDeConsole({ titre, onAllerA, onPlus, refAllerA }: EnTeteProps) {
+export function EnTeteDeConsole({ titre, retour, onAllerA, onPlus, refAllerA }: EnTeteProps) {
   const t = useTranslations('nav.superAdmin.coque');
   return (
     <header
       data-slot="en-tete-de-la-console"
-      className="flex h-14 shrink-0 items-center gap-1 border-b border-border/70 bg-background pr-1 pl-4 md:hidden"
+      data-forme={retour ? 'detail' : undefined}
+      className={cn('flex h-14 shrink-0 items-center gap-1 border-b border-border/70 bg-background pr-1 md:hidden', retour ? 'pl-1' : 'pl-4')}
     >
+      {retour ? <LienFlecheDeRetour repli={retour.repli} libelle={t('retour')} /> : null}
       <span className="flex min-w-0 flex-1 items-center gap-2">
         <span className="min-w-0 truncate font-display text-[1.25rem] font-semibold tracking-[-0.02em]">{titre}</span>
-        <PastilleConsole />
+        {retour ? null : <PastilleConsole />}
       </span>
       <button ref={refAllerA} type="button" onClick={onAllerA} aria-label={t('allerANom')} className={cn(CIBLE, FOCUS_RING)}>
         <Search className="size-5" strokeWidth={1.75} aria-hidden="true" />

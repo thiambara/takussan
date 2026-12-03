@@ -1,5 +1,6 @@
 'use client';
 
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -24,8 +25,10 @@ const T = 'superAdmin.pages.radar.advertiser.fiche';
  * La file est celle de l'adresse (`?queue=`, posée par la liste, TCK-3061), sinon celle où l'API range l'annonceur
  * (`state.queue`). Sans file, ni lecture ni position : « ← Annonceurs ».
  */
-export function LigneDuHaut({ id, vue, fileDeLEtat }: {
+export function LigneDuHaut({ id, vue, fileDeLEtat, titre }: {
   readonly id: number;
+  /** ADR-0142 (amendement du 2026-12-03) — au téléphone, la barre de la coque porte « ← » et ce nom (maquette `console-f12-fiche-annonceur`). */
+  readonly titre?: string;
   readonly vue: VueDesFiles | undefined;
   readonly fileDeLEtat: RadarAdvertiserDetail['state']['queue'];
 }) {
@@ -50,9 +53,11 @@ export function LigneDuHaut({ id, vue, fileDeLEtat }: {
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground" data-testid="radar-annonceur-ligne-du-haut">
+      {titre ? <DeclarerEnTete forme="detail" titre={titre} repli={file ? hrefDesFiles({ file, recherche, page }) : CHEMIN_DES_FILES} /> : null}
       <Link
         href={file ? hrefDesFiles({ file, recherche, page }) : CHEMIN_DES_FILES}
-        className={lien}
+        className={cn(lien, titre && 'max-md:hidden')}
+        data-repris-par-la-coque={titre ? '' : undefined}
         aria-label={file ? t('backAria', { file: tFiles(file) }) : undefined}
         data-testid="radar-annonceur-retour"
       >
