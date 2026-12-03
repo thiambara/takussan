@@ -174,7 +174,8 @@ final class BoostLifecycle
      */
     private function tranchesOf(PropertyBoost $boost): array
     {
-        $tranches = $boost->tranches()->get(['price_credits', 'duration_days']);
+        // TCK-3048 — la liste de la console charge les tranches de sa page d'un coup : pas une requête par ligne.
+        $tranches = $boost->relationLoaded('tranches') ? $boost->tranches : $boost->tranches()->get(['price_credits', 'duration_days']);
         if ($tranches->isEmpty()) {
             return [[$boost->price_credits, $boost->duration_days]];
         }

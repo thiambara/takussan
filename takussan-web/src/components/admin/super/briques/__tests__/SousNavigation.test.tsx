@@ -50,10 +50,11 @@ describe('SousNavigation — les onglets de l’entrée courante, filtrés par g
   it('Mise en avant (ex-BoostsNav) : ses quatre onglets, dans l’ordre', () => {
     chemin = '/super-admin/boosts/stats';
     expect(onglets(SUPER)).toEqual([
-      { libelle: 'Boosts', href: '/super-admin/boosts', courant: false },
-      { libelle: 'Catalogue', href: '/super-admin/boosts/catalogue', courant: false },
-      { libelle: 'Statistiques', href: '/super-admin/boosts/stats', courant: true },
-      { libelle: 'Agences mises en avant', href: '/super-admin/boosts/agences', courant: false },
+      // TCK-3048 — l'ordre et les libellés de la refonte.
+      { libelle: 'Annonces', href: '/super-admin/boosts', courant: false },
+      { libelle: 'Agences dans l’annuaire', href: '/super-admin/boosts/agences', courant: false },
+      { libelle: 'Offres et prix', href: '/super-admin/boosts/catalogue', courant: false },
+      { libelle: 'Mesure', href: '/super-admin/boosts/stats', courant: true },
     ]);
   });
 

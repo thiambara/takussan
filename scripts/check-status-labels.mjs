@@ -86,7 +86,8 @@ const LIBELLES = {
   BookingStatus: [{ chemin: 'bookings.status', lu: 'components/crm/CustomerLinkedRecords.tsx' }],
   // TCK-2876 — l'historique de la fiche d'une offre (la contre-offre de l'agence).
   CounterOfferStatus: [{ chemin: 'bookings.fiche.contreOffre.statut', lu: 'components/bookings/detail/contre-offre.tsx' }],
-  BoostStatus: [{ chemin: 'superAdmin.boosts.statuses', lu: 'components/boost/admin/AdminBoosts.tsx' }],
+  // TCK-3048 — la refonte de « Mise en avant » : la table des annonces lit `statuts`.
+  BoostStatus: [{ chemin: 'superAdmin.miseEnAvant.annonces.statuts', lu: 'components/admin/super/mise-en-avant/Annonces.tsx' }],
   CollaborationStatus: [{ chemin: 'serviceProviders.multiAgency.status', lu: 'components/onboarding/ServiceProviderMultiAgencyWelcome.tsx' }],
   CommissionEntryStatus: [{ chemin: 'commissions.status', lu: 'components/commissions/pieces.tsx' }],
   CustomerStatus: [{ chemin: 'crm.customerStatus', lu: 'components/customer-form/CustomerForm.tsx' }],

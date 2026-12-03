@@ -41,13 +41,13 @@
       "fraud": "Fraud or scam",
       "spam": "Spam",
       "misleading": "Misleading content",
+      "inappropriate": "Inappropriate content",
       "offensive": "Abusive language",
       "personal_data": "Personal data",
       "duplicate": "Duplicate",
       "conflict_of_interest": "Conflict of interest",
       "off_topic": "Off topic",
-      "other": "Other reason",
-      "inappropriate": "Inappropriate content"
+      "other": "Other reason"
     },
     "noteVocale": {
       "enregistrer": "Record a voice message",
@@ -371,10 +371,10 @@
         "plans": "Subscriptions",
         "credits": "Credits",
         "boosts": "Promotion",
-        "boostsList": "Boosts",
-        "boostsCatalogue": "Catalogue",
-        "boostsStats": "Statistics",
-        "boostsAgencies": "Featured agencies",
+        "boostsList": "Listings",
+        "boostsCatalogue": "Offers and prices",
+        "boostsStats": "Measurement",
+        "boostsAgencies": "Agencies in the directory",
         "moderation": "Moderation",
         "properties": "Properties",
         "referentiels": "Reference data",
@@ -412,11 +412,6 @@
         "aiProviders": "Providers and models",
         "aiCosts": "Costs"
       },
-      "descriptions": {
-        "health": "Dependencies — database, cache, storage, sending — and task queues.",
-        "maintenance": "Close the platform to users, with a message and a time window.",
-        "settings": "Currencies, formats, fees and technical limits of the platform."
-      },
       "coque": {
         "familles": "Console families",
         "titreParDefaut": "Console",
@@ -430,6 +425,7 @@
         "nomAvecCompte": "{libelle}, {compte}",
         "santeOk": "All systems working",
         "santeDegradee": "Service degraded",
+        "reponsesALire": "{count, plural, one {# reply to read} other {# replies to read}}",
         "pagesDeLaFamille": "Pages of the {famille} family",
         "compte": {
           "menuDe": "Account menu for {nom}",
@@ -484,8 +480,12 @@
             "super_admin": "Pages, queues, agencies, people, properties"
           }
         },
-        "reponsesALire": "{count, plural, one {# reply to read} other {# replies to read}}",
         "annoncesEnDiffusion": "{count, plural, one {# live announcement} other {# live announcements}}"
+      },
+      "descriptions": {
+        "health": "Dependencies — database, cache, storage, sending — and task queues.",
+        "maintenance": "Close the platform to users, with a message and a time window.",
+        "settings": "Currencies, formats, fees and technical limits of the platform."
       }
     },
     "notifications": {
@@ -14227,144 +14227,405 @@
     }
   },
   "superAdmin": {
-    "boosts": {
-      "title": "Promotion",
-      "subtitle": "Platform boosts, the offer catalogue and slot measurement.",
-      "statusFilter": "Filter by status",
-      "statuses": {
-        "all": "All",
-        "active": "Active",
-        "paused": "Paused",
-        "ended": "Ended",
-        "cancelled": "Cancelled",
-        "refunded": "Refunded"
+    "miseEnAvant": {
+      "lienCredits": "Credits",
+      "offres": {
+        "nom": {
+          "featured": "Featured",
+          "badge": "Badge",
+          "bump": "Bump"
+        },
+        "badge": {
+          "urgent": "Urgent badge",
+          "price_drop": "Price drop badge"
+        }
       },
-      "kinds": {
-        "bump": "Bump",
-        "featured": "Featured",
-        "badge": "Badge"
+      "annonces": {
+        "offrir": "Offer a Featured spot…",
+        "chiffres": {
+          "aria": "Listing promotions",
+          "actives": "Active",
+          "activesDetail": "Featured, badges and bumps running",
+          "enPause": "Paused",
+          "enPauseDetail": "The property is no longer published",
+          "credits": "Credits spent this month",
+          "creditsDetail": "See Offers and prices"
+        },
+        "recherche": "Search a property or an agency…",
+        "statut": {
+          "libelle": "Status",
+          "live": "Active and paused",
+          "active": "Active",
+          "paused": "Paused",
+          "ended": "Ended",
+          "cancelled": "Cancelled",
+          "refunded": "Refunded",
+          "tous": "All"
+        },
+        "offre": {
+          "libelle": "Offer",
+          "toutes": "All",
+          "featured": "Featured",
+          "badge": "Badge",
+          "bump": "Bump"
+        },
+        "compte": "{count, plural, one {# listing} other {# listings}} · page {page} of {pages}",
+        "vide": {
+          "titre": "No listing is promoted right now.",
+          "texte": "No Featured spot, badge or bump under “Active and paused”. Ended ones are under the “Status” filter.",
+          "filtre": "No promotion for this filter.",
+          "recherche": "No promotion for “{recherche}”."
+        },
+        "note": "“Paused”: the property is no longer published; its days stop and resume when it is republished.",
+        "noteTelephone": "Offering, cancelling and changing a price are done from a computer.",
+        "bienSansTitre": "Untitled property",
+        "agenceSansNom": "Unnamed agency",
+        "offreDuree": "{offre} {jours} d",
+        "reste": "{jours} d",
+        "resteMoinsDUnJour": "< 1 d",
+        "offerte": "offered",
+        "credits": "{count, plural, one {# credit} other {# credits}}",
+        "colonnes": {
+          "bien": "Property",
+          "agence": "Agency",
+          "offre": "Offer",
+          "statut": "Status",
+          "reste": "Left",
+          "paye": "Paid",
+          "actions": "Actions"
+        },
+        "statuts": {
+          "active": "Active",
+          "paused": "Paused",
+          "ended": "Ended",
+          "cancelled": "Cancelled",
+          "refunded": "Refunded"
+        },
+        "causePause": "the property is no longer published",
+        "annuler": "Cancel…",
+        "caption": "Listing promotions",
+        "enPauseCourt": "paused",
+        "resteCourt": "{reste} left"
       },
-      "variants": {
-        "urgent": "Urgent",
-        "price_drop": "Price drop"
+      "annuler": {
+        "titre": "{kind, select, featured {Cancel the Featured spot of {bien}?} badge {Cancel the badge of {bien}?} other {Cancel the bump of {bien}?}}",
+        "payee": "paid {count, plural, one {# credit} other {# credits}}",
+        "effet": "{kind, select, featured {The listing leaves the Featured slots right away.} badge {The listing loses its badge right away.} other {The bump stops right away.}}",
+        "confirmer": "Confirm the cancellation",
+        "renoncer": "{kind, select, featured {Keep the Featured spot} badge {Keep the badge} other {Keep the bump}}",
+        "echec": "The cancellation did not go through.",
+        "rembourser": "Refund the full days left",
+        "rendus": "{jours, plural, one {# day} other {# days}} of {duree}: {count, plural, one {# credit refunded} other {# credits refunded}} to {agence}.",
+        "rienARendre": "{jours, plural, one {# full day left} other {# full days left}}: no credit to refund.",
+        "motif": "Reason (required)",
+        "motifExemple": "Property rented, listing to remove",
+        "motifAide": "At least 5 characters."
       },
-      "caption": "Platform boosts",
-      "colProperty": "Listing",
-      "colAgency": "Workspace",
-      "colKind": "Kind",
-      "colStatus": "Status",
-      "colEnd": "Ends",
-      "colPrice": "Price",
-      "colActions": "Actions",
-      "offered": "offered",
-      "empty": "No boost for this filter.",
-      "loadError": "Could not load promotions.",
-      "retry": "Retry",
-      "cancel": {
-        "open": "Cancel",
-        "title": "Cancel this boost",
-        "refund": "Refund the remaining full days",
-        "reason": "Cancellation reason",
-        "back": "Back",
-        "submit": "Confirm cancellation",
-        "failed": "The cancellation could not be saved.",
-        "reasonPlaceholder": "e.g. The agency withdrew the property"
+      "offrir": {
+        "titre": "Offer a Featured spot",
+        "offerte": "Offered: no credit is taken from the agency.",
+        "bien": "Property",
+        "bienExemple": "Property title or reference",
+        "bienAide": "At least 3 characters; pick the property from the results.",
+        "correspondent": "{count, plural, =0 {No property matches.} one {# property matches.} other {# properties match.}}",
+        "resultats": "Properties found",
+        "duree": "Duration",
+        "jours": "{count, plural, one {# day} other {# days}}",
+        "motif": "Reason (required)",
+        "motifExemple": "Goodwill gesture after a payment incident",
+        "motifAide": "Logged with your name.",
+        "effet": "“{bien}” is Featured for {count, plural, one {# day} other {# days}}, offered.",
+        "effetSansDuree": "Choose how long “{bien}” is Featured.",
+        "effetSansBien": "Pick the property from the results: a Featured spot is never offered to a typed-in number.",
+        "solde": "{agence} balance: {count, plural, one {{credits} credit} other {{credits} credits}}.",
+        "confirmer": "Offer {count, plural, one {# day} other {# days}} of Featured to {bien}",
+        "confirmerSansBien": "Offer the Featured spot",
+        "renoncer": "Cancel",
+        "echec": "The Featured spot could not be offered.",
+        "reference": "ref. {reference}",
+        "changer": "Change"
       },
-      "offer": {
-        "title": "Offer a Featured promotion",
-        "property": "Listing number",
-        "product": "Featured duration",
-        "days": "{count, plural, one {# day} other {# days}}",
-        "reason": "Reason",
-        "submit": "Offer",
-        "done": "Featured promotion offered.",
-        "failed": "The Featured promotion could not be offered.",
-        "propertyPlaceholder": "e.g. 1042",
-        "reasonPlaceholder": "e.g. Compensation after a display outage"
-      },
-      "catalogue": {
+      "offresEtPrix": {
+        "nouvelle": "New offer…",
+        "instantanee": "Instant",
+        "jours": "{count, plural, one {# day} other {# days}}",
+        "credits": "{count, plural, one {# credit} other {# credits}}",
+        "colonnes": {
+          "offre": "Offer",
+          "duree": "Duration",
+          "prix": "Price",
+          "vendues": "Sold this month",
+          "creditsMois": "Credits this month",
+          "enVente": "On sale",
+          "actions": "Actions"
+        },
+        "enVenteDe": "On sale: {offre}",
+        "oui": "Yes",
+        "non": "No",
+        "changerLePrix": "Change the price…",
+        "totalDuMois": "Total this month",
         "caption": "Promotion offers",
-        "colKind": "Offer",
-        "colDuration": "Duration",
-        "colPrice": "Price (credits)",
-        "colActive": "Active",
-        "days": "{count, plural, =0 {instant} one {# day} other {# days}}",
-        "save": "Save",
-        "saved": "Offer saved.",
-        "failed": "The offer could not be saved.",
-        "createTitle": "New offer",
-        "kind": "Kind",
-        "variant": "Variant",
-        "duration": "Duration (days)",
-        "price": "Price (credits)",
-        "create": "Create offer",
-        "pricePlaceholder": "e.g. 20",
-        "durationPlaceholder": "e.g. 7"
+        "note": "Changing a price or taking an offer off sale opens a confirmation that states the effect, then the second factor.",
+        "noteTelephone": "An offer’s price and sale are changed from a computer.",
+        "sousTitre": "{prix, plural, one {# credit} other {# credits}} · {count, plural, one {# sold this month} other {# sold this month}}",
+        "echec": "The change was not saved.",
+        "retirer": {
+          "titre": "Take {offre} off sale?",
+          "effet": "No agency will be able to buy it any more. Running promotions keep it until they end. You can put it back on sale.",
+          "confirmer": "Take off sale",
+          "renoncer": "Keep on sale"
+        },
+        "remettre": {
+          "titre": "Put {offre} back on sale?",
+          "effet": "Every agency will be able to buy it again, at the displayed price.",
+          "confirmer": "Put back on sale",
+          "renoncer": "Leave off sale"
+        },
+        "prix": {
+          "titre": "Change the price of {offre}?",
+          "nouveau": "New price, in credits",
+          "effet": "The price goes from {avant, plural, one {# credit} other {# credits}} to {apres, plural, one {# credit} other {# credits}} for every agency, from now on. Promotions already bought keep their price.",
+          "effetSansPrix": "Enter a price different from the current one.",
+          "confirmer": "Change the price",
+          "renoncer": "Keep the price"
+        },
+        "nouvelleOffre": {
+          "titre": "New offer",
+          "offre": "Offer",
+          "variante": "Badge",
+          "duree": "Duration (days)",
+          "dureeExemple": "15",
+          "prix": "Price (credits)",
+          "prixExemple": "35",
+          "effet": "{kind, select, bump {“{offre}” will be on sale at {prix, plural, one {# credit} other {# credits}} for every agency.} other {“{offre}” for {count, plural, one {# day} other {# days}} will be on sale at {prix, plural, one {# credit} other {# credits}} for every agency.}}",
+          "effetIncomplet": "Choose the offer, its duration and its price.",
+          "confirmer": "Create the offer",
+          "echec": "The offer was not created."
+        }
       },
-      "stats": {
-        "from": "From",
-        "to": "To",
-        "apply": "Show",
-        "impressions": "Impressions",
-        "clicks": "Clicks",
-        "ctr": "Click-through rate",
-        "caption": "Slot measurement per day",
-        "colDate": "Day",
-        "empty": "No data for this period.",
-        "loadError": "Could not load statistics.",
-        "spotlights": {
-          "title": "Agency featuring",
-          "hint": "Spots created over the period, and credits spent or returned for them.",
-          "purchased": "Spots purchased",
-          "offered": "Spots offered",
-          "creditsSpent": "Credits spent",
-          "creditsRefunded": "Credits refunded"
+      "mesure": {
+        "periode": "From {du} to {au}",
+        "raccourci": "{count, plural, one {# day} other {# days}}",
+        "du": "From",
+        "au": "To",
+        "aide": "92 days at most · today counts until {heure}",
+        "chiffres": {
+          "aria": "Figures for the period",
+          "impressions": "Impressions",
+          "impressionsDetail": "Featured spots and badges seen",
+          "clics": "Clicks",
+          "clicsDetail": "To the property page",
+          "taux": "Click-through rate",
+          "tauxDetail": "Clicks ÷ impressions",
+          "credits": "Credits spent",
+          "creditsDetail": "{annonces} on listings · {annuaire} on the directory"
+        },
+        "courbe": "Impressions per day",
+        "courbeAria": "Impressions per day over the period",
+        "joursAZero": "{count, plural, one {One day without impressions: {jours}.} other {# days without impressions: {jours}.}}",
+        "colonnes": {
+          "jour": "Day",
+          "impressions": "Impressions",
+          "clics": "Clicks",
+          "taux": "Rate"
+        },
+        "enCours": "· in progress",
+        "sansImpression": "no impressions",
+        "caption": "Impressions and clicks per day",
+        "note": "{count, plural, one {The last day} other {The last # days}}; a day without impressions stays as a zero row, it does not disappear.",
+        "places": {
+          "titre": "Directory spots",
+          "achetees": "Bought",
+          "offertes": "Offered",
+          "creditsDepenses": "Credits spent",
+          "creditsRendus": "Credits refunded"
+        }
+      },
+      "annuaire": {
+        "offrir": "Offer a spot…",
+        "filtre": "Period",
+        "filtres": {
+          "current": "Running",
+          "upcoming": "Upcoming",
+          "past": "Ended",
+          "toutes": "All"
+        },
+        "intro": "A promoted agency goes to the top of its city’s directory. One per city at a time; the rest of the list keeps its order.",
+        "periodeDe": "{du} – {au}",
+        "toutLAnnuaire": "Whole directory",
+        "agenceSansNom": "Unnamed agency",
+        "origine": {
+          "acheteePar": "Bought — {count, plural, one {# credit} other {# credits}} by {nom}",
+          "achetee": "Bought — {count, plural, one {# credit} other {# credits}}",
+          "offertePar": "Offered by {nom}",
+          "offerte": "Offered"
+        },
+        "colonnes": {
+          "agence": "Agency",
+          "ville": "City",
+          "periode": "Period (inclusive)",
+          "etat": "State",
+          "origine": "Origin and reason",
+          "actions": "Actions"
+        },
+        "etat": {
+          "current": "Running",
+          "upcoming": "Upcoming",
+          "past": "Ended",
+          "cancelled": "Released"
+        },
+        "liberee": "Released on {date}, {count, plural, one {# credit refunded} other {# credits refunded}}",
+        "libereeSansCredit": "Released on {date}",
+        "retirer": "Remove…",
+        "caption": "Agencies promoted in the directory",
+        "vide": {
+          "toutes": "No promoted agency",
+          "current": "No agency promoted right now",
+          "upcoming": "No upcoming promotion",
+          "past": "No ended promotion"
+        },
+        "noteTelephone": "Offering and removing a spot are done from a computer.",
+        "offrirPlace": {
+          "titre": "Offer a directory spot",
+          "offerte": "Offered: no credit is taken from the agency.",
+          "agence": "Agency",
+          "agenceExemple": "Agency name",
+          "aucuneAgence": "No active agency matches.",
+          "resultats": "Agencies found",
+          "changer": "Change",
+          "solde": "{count, plural, one {{credits} credit} other {{credits} credits}}",
+          "ville": "City",
+          "toutLAnnuaire": "Whole directory",
+          "toutLAnnuaireMinuscule": "the whole directory",
+          "annuaireDe": "the {ville} directory",
+          "aucuneVille": "No city",
+          "du": "From",
+          "au": "To (inclusive)",
+          "motif": "Reason (required)",
+          "motifExemple": "Agency launch",
+          "effet": "{agence} will be at the top of {ville} from {du} to {au} inclusive.",
+          "effetIncomplet": "Choose the agency, the city and the period.",
+          "confirmer": "Offer the spot to {agence}",
+          "confirmerSansAgence": "Offer the spot",
+          "echec": "The spot could not be offered."
+        },
+        "retirerPlace": {
+          "titre": "Remove the promotion of {agence}?",
+          "effetAchetee": "Bought spot: the full days left are refunded pro rata, {count, plural, =0 {no credit to refund} one {# credit refunded} other {# credits refunded}} to {agence}.",
+          "effetOfferte": "Offered spot: nothing is refunded; the {ville} directory returns to its order.",
+          "confirmer": "Remove the spot",
+          "confirmerEtRendre": "Remove and refund {count, plural, one {# credit} other {# credits}}",
+          "renoncer": "Keep the spot",
+          "echec": "The removal did not go through."
         }
       }
     },
     "credits": {
-      "title": "Workspace credits",
-      "subtitle": "Balances, lots, and justified, logged adjustments.",
-      "search": "Search a workspace",
-      "searchSubmit": "Search",
-      "caption": "Credit wallets",
-      "colAgency": "Workspace",
-      "colBalance": "Balance",
-      "colNextExpiry": "Next expiry",
-      "open": "Open",
-      "empty": "No workspace has credits yet.",
-      "loadError": "Could not load wallets.",
-      "retry": "Retry",
-      "detail": {
-        "back": "All wallets",
-        "balance": "Balance: {count, plural, =0 {no credits} one {# credit} other {# credits}}",
-        "adjustTitle": "Adjust the balance",
-        "adjustHelp": "A positive amount credits the workspace (offered lot, welcome-offer validity); a negative amount debits it. The reason is logged.",
-        "amount": "Amount (credits)",
-        "reason": "Reason",
-        "adjustSubmit": "Save adjustment",
-        "adjustDone": "Adjustment saved.",
-        "adjustFailed": "The adjustment could not be saved.",
-        "lotsTitle": "Lots",
-        "lotsCaption": "Workspace credit lots",
-        "lotsEmpty": "No lot.",
-        "colOrigin": "Origin",
-        "colRemaining": "Remaining / initial",
-        "colExpires": "Expiry",
-        "noExpiry": "No expiry",
-        "movementsTitle": "Log",
-        "movementsCaption": "Workspace credit movements",
-        "movementsEmpty": "No movement.",
-        "colDate": "Date",
-        "colType": "Operation",
-        "colAmount": "Credits",
-        "colReason": "Reason",
-        "amountPlaceholder": "e.g. 50 or -20",
-        "reasonPlaceholder": "e.g. Credits granted after a double charge"
+      "title": "Credits",
+      "subtitle": "Credits offered to agencies for promotion.",
+      "lienMiseEnAvant": "Promotion",
+      "credits": "{count, plural, one {# credit} other {# credits}}",
+      "chiffres": {
+        "enCirculation": "In circulation",
+        "chezAgences": "{count, plural, =0 {at no agency} one {at # agency} other {at # agencies}}",
+        "expirentLe": "Expire on {date}",
+        "dans": "{count, plural, =0 {today} one {in # day} other {in # days}}",
+        "aucuneEcheance": "Next expiry",
+        "aucuneEcheanceValeur": "None",
+        "aucuneEcheanceDetail": "No credits expire",
+        "agencesAvecSolde": "Agencies with a balance",
+        "agencesAvecSoldeDetail": "The others have no credits left"
       },
-      "searchPlaceholder": "e.g. Teranga Realty"
+      "recherche": "Search for an agency",
+      "recherchePlaceholder": "E.g. Dakar Immo",
+      "rechercher": "Search",
+      "tri": {
+        "name": "Sorted by name",
+        "-balance": "Sorted by balance, largest first",
+        "next_expiry": "Sorted by expiry, soonest first"
+      },
+      "caption": "Agency credit wallets",
+      "colonnes": {
+        "agence": "Agency",
+        "solde": "Balance",
+        "expiration": "Next expiry",
+        "mouvement": "Last movement",
+        "ouvrir": "Open the wallet",
+        "trierAgence": "Sort by agency name",
+        "trierSolde": "Sort by balance, largest first",
+        "trierExpiration": "Sort by next expiry"
+      },
+      "mouvement": "{date} · {operation} · {credits}",
+      "vide": "No agency has credits yet.",
+      "videDetail": "Credits come with the welcome offer, or are offered from an agency’s wallet, with a reason.",
+      "videRecherche": "No agency matches “{q}”.",
+      "noteTelephone": "Adjustments are made from a computer.",
+      "portefeuille": {
+        "fil": "Credits",
+        "solde": "Balance: <fort>{count, plural, one {# credit} other {# credits}}</fort>",
+        "expirentLe": "expire on {date}",
+        "fiche": "Agency profile",
+        "miseEnAvant": "Its promotion",
+        "soldeTel": "Balance",
+        "lotActifTel": "Active batch: {restant} / {initial} · expires on {date}",
+        "lotsActifs": "Active batches",
+        "lotsActifsCaption": "Active credit batches of the agency",
+        "aucunLotActif": "No active batch: the agency has no credits left.",
+        "historique": "Batch history",
+        "historiqueResume": "{consommes, plural, =0 {none used up} one {# used up} other {# used up}}, {expires, plural, =0 {none expired} one {# expired} other {# expired}}",
+        "perdus": "{count, plural, one {# credit lost} other {# credits lost}}",
+        "perdusLe": "{count, plural, one {# credit lost} other {# credits lost}} on {date}",
+        "historiqueCaption": "Used-up or expired credit batches of the agency",
+        "colOrigine": "Origin",
+        "colMotif": "Reason",
+        "colRestant": "Remaining",
+        "colEtat": "Status",
+        "colFin": "End",
+        "sansExpiration": "No expiry",
+        "etat": {
+          "active": "Active",
+          "consumed": "Used up",
+          "expired": "Expired"
+        },
+        "journal": "Log",
+        "journalCaption": "Credit movements of the agency",
+        "journalVide": "No movements.",
+        "pageSur": "Page {page} of {total}",
+        "colDate": "Date",
+        "colOperation": "Operation",
+        "colDetail": "Detail",
+        "colCredits": "Credits",
+        "colSolde": "Balance",
+        "detailExpiration": "“{origin}” batch",
+        "detailPlace": "Directory placement",
+        "detailPlaceVille": "Directory placement · {ville}",
+        "noteTelephone": "Batch history and adjustments: from a computer."
+      },
+      "ajuster": {
+        "titre": "Adjust the balance",
+        "montant": "Amount in credits",
+        "montantPlaceholder": "E.g. 20, or -10 to debit",
+        "montantAide": "Positive to credit, negative to debit.",
+        "montantInvalide": "A whole number, positive or negative, other than zero.",
+        "motif": "Reason (required)",
+        "motifPlaceholder": "E.g. credits offered after a double charge",
+        "motifAide": "At least 5 characters. Logged with your name.",
+        "soldeApres": "Balance after",
+        "negatif": "The balance cannot go negative: {count, plural, one {# credit} other {# credits}} at most.",
+        "crediter": "Credit {count, plural, one {# credit} other {# credits}} to {agence}",
+        "debiter": "Debit {count, plural, one {# credit} other {# credits}} from {agence}",
+        "neutre": "Credit or debit {agence}",
+        "reussi": "Adjustment saved.",
+        "reussiCredit": "{count, plural, one {# credit added} other {# credits added}} · balance {solde}",
+        "reussiDebit": "{count, plural, one {# credit removed} other {# credits removed}} · balance {solde}",
+        "recapCrediter": "Credit {count, plural, one {# credit} other {# credits}} to {agence}?",
+        "recapDebiter": "Debit {count, plural, one {# credit} other {# credits}} from {agence}?",
+        "recapEffet": "<fort>{agence}’s balance goes from {avant} to {apres}.</fort> Reason: “{motif}”. The movement is logged with your name.",
+        "recapVerbeCrediter": "Credit {count, plural, one {# credit} other {# credits}}",
+        "recapVerbeDebiter": "Debit {count, plural, one {# credit} other {# credits}}",
+        "echec": "The adjustment could not be saved."
+      }
     },
-    "agencies": {},
     "enums": {
       "empty_title": "No editable business enum",
       "empty_description": "Business value lists will show up here as soon as one is declared.",
@@ -14378,25 +14639,6 @@
       "tableCaption": "Values of the {name} enum"
     },
     "moderation": {
-      "age": {
-        "minutes": "{minutes} min",
-        "heures": "{hours} h",
-        "jours": "{days} d",
-        "minutesLong": "{minutes, plural, one {# minute} other {# minutes}}",
-        "heuresLong": "{hours, plural, one {# hour} other {# hours}}",
-        "joursLong": "{days, plural, one {# day} other {# days}}"
-      },
-      "types": {},
-      "statuses": {},
-      "sorts": {},
-      "decisions": {
-        "approve": "Approve",
-        "hide": "Hide",
-        "reject": "Reject",
-        "remove": "Delete"
-      },
-      "sources": {},
-      "duplicateSignal": {},
       "decisionsByType": {
         "property": {
           "approve": "Approve",
@@ -14417,15 +14659,11 @@
           "reject": "Dismiss: not a duplicate"
         }
       },
-      "batchSelected": "{count, plural, one {# item selected} other {# items selected}}",
-      "batchClear": "Clear selection",
-      "batchNoCommonDecision": "No decision is common to the selected items.",
-      "batchResult": "{ok} processed, {failed} failed.",
-      "batchErrors": {
-        "already_decided": "Already decided: not applied",
-        "claimed_by_other": "Claimed by another moderator: not applied",
-        "concurrent_decision": "Another moderator was acting on the same listing: not applied",
-        "other": "Refused: not applied"
+      "decisions": {
+        "approve": "Approve",
+        "hide": "Hide",
+        "reject": "Reject",
+        "remove": "Delete"
       },
       "decisionsCourtes": {
         "approve": "Approve",
@@ -14436,6 +14674,24 @@
           "property_report": "Dismiss",
           "suspected_duplicate": "Not a duplicate"
         }
+      },
+      "batchSelected": "{count, plural, one {# item selected} other {# items selected}}",
+      "batchClear": "Clear selection",
+      "batchNoCommonDecision": "No decision is common to the selected items.",
+      "batchResult": "{ok} processed, {failed} failed.",
+      "batchErrors": {
+        "already_decided": "Already decided: not applied",
+        "claimed_by_other": "Claimed by another moderator: not applied",
+        "concurrent_decision": "Another moderator was acting on the same listing: not applied",
+        "other": "Refused: not applied"
+      },
+      "age": {
+        "minutes": "{minutes} min",
+        "heures": "{hours} h",
+        "jours": "{days} d",
+        "minutesLong": "{minutes, plural, one {# minute} other {# minutes}}",
+        "heuresLong": "{hours, plural, one {# hour} other {# hours}}",
+        "joursLong": "{days, plural, one {# day} other {# days}}"
       },
       "natures": {
         "duplicate": "Duplicate ×{n}",
@@ -14750,19 +15006,12 @@
         "allStatuses": "All",
         "type": "Type",
         "allTypes": "All"
-      },
-      "table": {
-        "confirm": {}
       }
     },
     "templates": {
       "empty_title": "No editable template",
       "empty_description": "Notification templates will show up here as soon as an event is opened to editing.",
       "eventsNav": "Events",
-      "subject": "Subject",
-      "body": "Body",
-      "subjectPlaceholder": "e.g. Your booking is confirmed",
-      "bodyPlaceholder": "e.g. Hello '{{ user.first_name }}', your booking is confirmed.",
       "evenement": "Event",
       "defaut": "Default text",
       "personnalise": "Custom text",
@@ -14782,7 +15031,11 @@
       "autres": "{count, plural, one {# other} other {# others}} · fixed text",
       "autresExplication": "Their text changes with a deployment. An event is opened to editing case by case.",
       "cleTechnique": "Key: {cle}",
+      "subject": "Subject",
+      "body": "Body",
       "smsBody": "SMS text",
+      "subjectPlaceholder": "e.g. Your booking is confirmed",
+      "bodyPlaceholder": "e.g. Hello '{{ user.first_name }}', your booking is confirmed.",
       "variables": "Variables · a click inserts them at the cursor",
       "inserer": "Insert {variable}",
       "wolofEnPause": "Wolof: on hold, the message goes out in French as long as no Wolof text is written.",
@@ -14817,7 +15070,6 @@
       "remplacerPar": "Replace with “{par}”: {segments, plural, one {# segment} other {# segments}}",
       "remplacerTous": "Replace the extended characters: {segments, plural, one {# segment} other {# segments}}"
     },
-    "users": {},
     "audit": {
       "empty_title": "No audit entry",
       "empty_description": "No action matches these filters. Widen the period.",
@@ -14849,17 +15101,9 @@
       }
     },
     "announcements": {
-      "severities": {
-        "info": "Info",
-        "success": "Success",
-        "warning": "Warning",
-        "critical": "Critical"
-      },
-      "tableCaption": "Platform announcements",
-      "states": {},
-      "roleLabels": {},
       "nouvelle": "New announcement",
       "noteBrouillon": "A new announcement starts as a draft; nothing is shown before “Schedule” or “Publish now…”.",
+      "tableCaption": "Platform announcements",
       "colonnes": {
         "titre": "Title",
         "etat": "Status",
@@ -14874,6 +15118,12 @@
         "live": "Live",
         "ended": "Ended",
         "stopped": "Stopped"
+      },
+      "severities": {
+        "info": "Info",
+        "success": "Success",
+        "warning": "Warning",
+        "critical": "Critical"
       },
       "publics": {
         "tous": "Everyone",
@@ -15097,30 +15347,6 @@
       "queueOldestSeconds": "Longest wait (s)"
     },
     "integrations": {
-      "webhooks": {
-        "retention": "Log kept 90 days for payments, 30 days for messaging."
-      },
-      "test": {
-        "latence": "Connected in {ms} ms",
-        "motifs": {
-          "missing_required_credentials": "Failed: a required credential is missing.",
-          "integration_inactive": "Failed: this account is disabled.",
-          "autre": "Failed: the connection did not go through."
-        }
-      },
-      "categories": {
-        "payments": "Payments",
-        "messaging": "Messaging",
-        "email": "Email",
-        "storage": "Storage",
-        "other": "Other"
-      },
-      "statuses": {
-        "healthy": "Healthy",
-        "failed": "Failing",
-        "disabled": "Disabled",
-        "jamais": "Never tested"
-      },
       "enTete": {
         "titre": "Agency payment accounts",
         "enEchec": "{count, plural, one {⚠ # failing} other {⚠ # failing}}"
@@ -15158,6 +15384,19 @@
         "sandbox": "test",
         "inconnu": "environment not set"
       },
+      "statuses": {
+        "healthy": "Healthy",
+        "failed": "Failing",
+        "disabled": "Disabled",
+        "jamais": "Never tested"
+      },
+      "categories": {
+        "payments": "Payments",
+        "messaging": "Messaging",
+        "email": "Email",
+        "storage": "Storage",
+        "other": "Other"
+      },
       "fournisseursPlateforme": {
         "libelle": "Platform providers:",
         "sms": "SMS",
@@ -15182,6 +15421,14 @@
         "tester": "Test the connection",
         "remplacer": "Replace credentials…",
         "voirAgence": "View agency {agence}"
+      },
+      "test": {
+        "latence": "Connected in {ms} ms",
+        "motifs": {
+          "missing_required_credentials": "Failed: a required credential is missing.",
+          "integration_inactive": "Failed: this account is disabled.",
+          "autre": "Failed: the connection did not go through."
+        }
       },
       "notifications": {
         "titre": "Notifications received",
@@ -15215,6 +15462,9 @@
         "detail": "An agency connects Wave or Orange Money from its own settings; the account appears here as soon as it is saved.",
         "filtre": "No account matches these filters."
       },
+      "webhooks": {
+        "retention": "Log kept 90 days for payments, 30 days for messaging."
+      },
       "agenceNumero": "Agency no. {id}"
     },
     "metrics": {
@@ -15247,18 +15497,21 @@
       "pending": "In progress…",
       "reasonPlaceholder": "Describe what prompts this action…"
     },
+    "recapitulatifDuGeste": {
+      "surtitre": "What will happen",
+      "secondFacteur": "You may be asked for a second factor.",
+      "renoncer": "Cancel",
+      "fermer": "Close",
+      "enCours": "In progress…",
+      "phraseARetaper": "To confirm, type",
+      "echec": "The action did not go through. Try again in a moment.",
+      "avant": "before",
+      "apres": "after"
+    },
     "agencyStatus": {
       "active": "Active",
       "inactive": "Inactive",
       "suspended": "Suspended"
-    },
-    "agencyCard": {
-      "actions": {
-        "verify": {},
-        "suspend": {},
-        "unverify": {},
-        "reinstate": {}
-      }
     },
     "agencyDetail": {
       "loadError": "Unable to load this agency.",
@@ -15352,6 +15605,17 @@
         "title": "Audit log",
         "subtitle": "Who did what, to what, and when, across the whole console."
       },
+      "boosts": {
+        "title": "Promotion",
+        "subtitle": "What agencies buy on top of their subscription: the price, the gestures offered, and whether it works.",
+        "metaTitle": "Promotion · Takussan console",
+        "metaTitleOnglet": "{onglet} · Promotion · Takussan console",
+        "onglets": {
+          "annuaire": "Agencies in the directory",
+          "offres": "Offers and prices",
+          "mesure": "Measurement"
+        }
+      },
       "payouts": {
         "title": "Payouts",
         "subtitle": "The money that goes to agencies: close a period, have someone else approve, pay.",
@@ -15389,13 +15653,12 @@
         "subtitleReadOnly": "What went off, and who is notified. Read-only.",
         "metaTitle": "Alerts · Takussan Console"
       },
-      "enums": {},
       "featureFlags": {
         "title": "Settings",
         "subtitle": "Platform-wide rules, features opened step by step, and agencies’ payment accounts.",
+        "metaTitle": "Switchable features · Takussan console",
         "emptyTitle": "No switchable feature.",
-        "emptyDescription": "When the technical team declares a feature to open step by step, it appears here, closed to everyone.",
-        "metaTitle": "Switchable features · Takussan console"
+        "emptyDescription": "When the technical team declares a feature to open step by step, it appears here, closed to everyone."
       },
       "integrations": {
         "title": "Settings",
@@ -15413,7 +15676,6 @@
         "portee": "{editable} of {total} can be edited here; the others follow the default text.",
         "metaTitle": "Notification templates · Takussan Console"
       },
-      "tags": {},
       "maintenance": {
         "title": "Maintenance",
         "subtitle": "Close all or part of Takussan during maintenance, warning visitors and agencies.",
@@ -15433,27 +15695,9 @@
         "metaTitle": "Listings · Takussan console"
       },
       "kyc": {
+        "metaTitle": "KYC · Takussan Console",
         "title": "KYC",
         "subtitle": "Agencies' identity files. An agency is verified when its KYC is, and only then.",
-        "tableCaption": "Agency KYC files",
-        "columns": {},
-        "agencyFallback": "Deleted agency (#{id})",
-        "agencyUnknown": "Agency #{id}",
-        "subjectFallback": "{type} #{id}",
-        "dossierRef": "File #{id}",
-        "selectRow": "Choose a file in the queue to review it.",
-        "documentMissing": "Missing",
-        "previousReason": "Previous reason: {reason}",
-        "reasonLabel": "Reason (at least {min} characters)",
-        "reasonPlaceholder": "What the agency must fix to be accepted.",
-        "reasonRequired": "A rejection needs a reason of at least {min} characters.",
-        "verify": "Verify",
-        "notReviewable": "Only a submitted file can be reviewed.",
-        "decisionFailed": "The decision could not be saved.",
-        "incompleteDossier": "A required document is missing from this file. The queue has been refreshed.",
-        "emptyTitle": "Nothing to review",
-        "emptyDescription": "No submitted file is waiting for a decision.",
-        "metaTitle": "KYC · Takussan Console",
         "ongletsAria": "KYC queues",
         "onglets": {
           "aInstruire": "To review",
@@ -15461,9 +15705,14 @@
           "aCompleter": "Incomplete",
           "decides": "Decided"
         },
+        "tableCaption": "Agency KYC files",
         "ordreAncien": "Oldest first",
         "ordreEcheance": "Nearest expiry first",
         "ordreRecent": "Most recent decision first",
+        "agencyFallback": "Deleted agency (#{id})",
+        "agencyUnknown": "Agency #{id}",
+        "subjectFallback": "{type} #{id}",
+        "dossierRef": "File #{id}",
         "piecesCompte": "{n}/{total} documents",
         "attendDepuisHeures": "waiting for {n, plural, =0 {less than an hour} other {# h}}",
         "attendDepuisJours": "waiting for {n} d",
@@ -15473,6 +15722,7 @@
         "rejeteLe": "Rejected on {date}",
         "soumisLe": "submitted on {date}",
         "nineaDejaPorte": "NINEA already used by {agence}",
+        "selectRow": "Choose a file in the queue to review it.",
         "ouvrirLaFiche": "Open the agency",
         "retourALaFile": "Back to the queue",
         "identifiantDejaPorte": "{identifiant} already used by {agences}",
@@ -15480,6 +15730,7 @@
         "voirLAgence": "See {agence}",
         "piecesTitre": "Documents · {n} of {total}",
         "touchezPourAgrandir": "tap to enlarge",
+        "documentMissing": "Missing",
         "sansEcheance": "No expiry",
         "expireLe": "expires on {date}",
         "ouvrirLaPiece": "Enlarge the document: {piece}",
@@ -15491,10 +15742,13 @@
         "position": "{n} / {total}",
         "piecePrecedente": "Previous document",
         "pieceSuivante": "Next document",
+        "previousReason": "Previous reason: {reason}",
+        "notReviewable": "Only a submitted file can be reviewed.",
         "dossierComplet": "Complete file: {n, plural, one {# document} other {# documents}} of {total}.",
         "dossierIncomplet": "Incomplete file: {n, plural, one {# document} other {# documents}} of {total}.",
         "rejeterEllipse": "Reject…",
         "verifierEllipse": "Verify…",
+        "verify": "Verify",
         "annuler": "Cancel",
         "verifierTitre": "Verify {nom}?",
         "consequence": "<b>{nom} will become verified</b>: it will be able to publish and receive payouts.",
@@ -15509,8 +15763,13 @@
           "nineaIncoherent": "Inconsistent NINEA"
         },
         "motifPrecedent": "Previous reason",
+        "reasonLabel": "Reason (at least {min} characters)",
+        "reasonPlaceholder": "What the agency must fix to be accepted.",
+        "reasonRequired": "A rejection needs a reason of at least {min} characters.",
         "rejetAide": "The agency will receive this reason by email and in its space; it can submit again.",
         "envoyerLeRejet": "Send the rejection",
+        "decisionFailed": "The decision could not be saved.",
+        "incompleteDossier": "A required document is missing from this file. The queue has been refreshed.",
         "decideAilleurs": "This file has just been decided: {statut}.",
         "decideAilleursA": "This file was just decided at {heure}: {statut}.",
         "decideAilleursAide": "The queue has been refreshed; your decision was not sent.",
@@ -15526,6 +15785,8 @@
         "agencePrevenue": "Agency notified",
         "rappelTropTot": "The agency was already notified less than 24 hours ago.",
         "rappelEchoue": "The reminder could not be sent.",
+        "emptyTitle": "Nothing to review",
+        "emptyDescription": "No submitted file is waiting for a decision.",
         "videOnglet": "No file in this queue.",
         "expirentLien": "{n, plural, one {# file expires} other {# files expire}} within 30 days",
         "formatPdf": "PDF",
@@ -15547,10 +15808,6 @@
           "tenant": "Tenant",
           "service_provider": "Service provider"
         },
-        "statuses": {},
-        "emailFilter": {},
-        "twoFactorFilter": {},
-        "columns": {},
         "impersonateConfirmPhrase": "VIEW",
         "impersonateRefusal": {
           "targetSelf": "You cannot view your own account through impersonation.",
@@ -15560,7 +15817,6 @@
       },
       "agencies": {
         "title": "Agencies",
-        "subtitle": "Their KYC, their plan and their activity. What awaits a decision shows in the KYC column and in the chips.",
         "statusAria": "Status",
         "searchPlaceholder": "Name, city, NINEA or RCCM",
         "searchAria": "Search an agency",
@@ -15572,7 +15828,6 @@
           "inactive": "Inactive",
           "suspended": "Suspended"
         },
-        "sorts": {},
         "verificationAria": "Verification",
         "verifications": {
           "all": "Verified or not",
@@ -15580,6 +15835,7 @@
           "no": "Not verified"
         },
         "metaTitle": "Agencies · Takussan Console",
+        "subtitle": "Their KYC, their plan and their activity. What awaits a decision shows in the KYC column and in the chips.",
         "reset": "Reset",
         "jetonsAria": "What awaits a decision",
         "jetons": {
@@ -15648,18 +15904,10 @@
           "sansFiltre": "No agency has signed up yet."
         }
       },
-      "superAdmins": {
-        "revokeOperator": {}
-      },
       "upgradeRequests": {
+        "metaTitle": "Agency upgrades · Takussan Console",
         "title": "Agency upgrades",
         "subtitle": "People asking to become an agency. We decide once the KYC is verified; approval opens the subscription.",
-        "columns": {},
-        "filters": {},
-        "status": {},
-        "delay": {},
-        "pagination": {},
-        "metaTitle": "Agency upgrades · Takussan Console",
         "onglets": {
           "aria": "Agency upgrades: queues",
           "aDecider": "To decide",
@@ -15837,14 +16085,6 @@
           }
         }
       },
-      "upgradeRequestDetail": {
-        "recap": {},
-        "history": {
-          "kinds": {}
-        },
-        "decision": {},
-        "status": {}
-      },
       "privacyRequests": {
         "metaTitle": "Rights requests — Takussan Console",
         "title": "Rights requests",
@@ -15859,7 +16099,6 @@
       "ai": {
         "title": "Artificial intelligence",
         "subtitle": "What runs, on which model, and what it costs today.",
-        "tabs": {},
         "evaluationStatus": {
           "queued": "Queued",
           "running": "Running",
@@ -15940,10 +16179,7 @@
           "budgetDefaultHint": "Default: {default} — leave empty to follow the default.",
           "budgetNoDefaultHint": "No default ceiling — leave empty to set none.",
           "budgetEquivalent": "≈ {xof}",
-          "budgetInvalid": "Enter an amount in dollars, in digits: 0.50 for example.",
-          "copilote": {
-            "fil": {}
-          }
+          "budgetInvalid": "Enter an amount in dollars, in digits: 0.50 for example."
         },
         "providers": {
           "caption": "Allowed providers",
@@ -16987,13 +17223,14 @@
           "back": "Back to Radar",
           "tabsAria": "Advertiser queues",
           "tabs": {
-            "to_contact": "To contact",
-            "awaiting": "Awaiting",
-            "follow_up": "To follow up",
-            "left_to_operator": "To take over",
             "replied": "Replies to read",
-            "consented": "Consent received"
+            "to_contact": "To contact",
+            "follow_up": "To follow up",
+            "consented": "Consent received",
+            "left_to_operator": "To take over",
+            "awaiting": "Awaiting"
           },
+          "tabCount": "{count, plural, one {# advertiser} other {# advertisers}}",
           "search": {
             "label": "Search for an advertiser",
             "placeholder": "Name or number"
@@ -17002,9 +17239,9 @@
             "name": "Advertiser",
             "counts": "Listings",
             "due": "Follow-up due",
+            "dueSince": "Follow-up due since",
             "claim": "Handled by",
             "purge": "Purge date",
-            "dueSince": "Follow-up due since",
             "sent": "Message of",
             "rank": "Rank",
             "reply": "Reply",
@@ -17017,50 +17254,6 @@
             "link": "Link valid until",
             "listings": "Listings"
           },
-          "unnamed": "Unnamed advertiser",
-          "noPhone": "Unknown number",
-          "doNotContact": "Do not contact",
-          "claimedBy": "Handled by {name}",
-          "claimedByMe": "Handled by you",
-          "proposeNoAnswer": "Suggest “no answer”",
-          "empty": {
-            "to_contact": {
-              "title": "Nobody to contact",
-              "description": "Advertisers with a reviewed listing not yet contacted appear here."
-            },
-            "awaiting": {
-              "title": "No message awaiting",
-              "description": "A sent message waits here until its follow-up date."
-            },
-            "follow_up": {
-              "title": "Nothing to follow up",
-              "description": "Messages left unanswered past their due date appear here."
-            },
-            "search": {
-              "title": "No advertiser found",
-              "description": "Try another name, or the number written as you have it."
-            },
-            "left_to_operator": {
-              "title": "Nothing to take over",
-              "description": "A claimed listing that automatic publishing could not put online appears here."
-            },
-            "replied": {
-              "title": "No reply to read",
-              "description": "A reply received on WhatsApp or uploaded appears here until its outcome is set."
-            },
-            "consented": {
-              "title": "No consent awaiting",
-              "description": "An advertiser whose consent is confirmed waits here to claim their listings."
-            }
-          },
-          "countLine": "{label}: <n>{count}</n>",
-          "counts": {
-            "reviewed": "To contact",
-            "contacted": "Contacted",
-            "consented": "Consent"
-          },
-          "purgeHint": "First listing left, if nobody publishes it",
-          "tabCount": "{count, plural, one {# advertiser} other {# advertisers}}",
           "captions": {
             "replied": "Advertisers whose reply is waiting to be read",
             "to_contact": "Advertisers to contact",
@@ -17077,9 +17270,15 @@
             "left_to_operator": "A claimed listing that automatic publishing did not put online. It is erased at its purge date if nobody publishes it.",
             "awaiting": "A sent message waits for its reply until its follow-up date."
           },
+          "unnamed": "Unnamed advertiser",
+          "noPhone": "Unknown number",
+          "doNotContact": "Do not contact",
+          "claimedBy": "Handled by {name}",
+          "claimedByMe": "Handled by you",
           "claimedByShort": "by {name}",
           "claimedByMeShort": "by you",
           "claimedByNobody": "Nobody",
+          "proposeNoAnswer": "Suggest “no answer”",
           "today": "today",
           "rank": "follow-up {n}",
           "reviewedCount": "{count, plural, =0 {None reviewed} one {# reviewed} other {# reviewed}}",
@@ -17121,7 +17320,44 @@
               "screenshot": "Screenshots uploaded {quand}",
               "otp": "Code received {quand}"
             }
-          }
+          },
+          "empty": {
+            "replied": {
+              "title": "No reply to read",
+              "description": "A reply received on WhatsApp or uploaded appears here until its outcome is set."
+            },
+            "to_contact": {
+              "title": "Nobody to contact",
+              "description": "Advertisers with a reviewed listing not yet contacted appear here."
+            },
+            "follow_up": {
+              "title": "Nothing to follow up",
+              "description": "Messages left unanswered past their due date appear here."
+            },
+            "consented": {
+              "title": "No consent awaiting",
+              "description": "An advertiser whose consent is confirmed waits here to claim their listings."
+            },
+            "left_to_operator": {
+              "title": "Nothing to take over",
+              "description": "A claimed listing that automatic publishing could not put online appears here."
+            },
+            "awaiting": {
+              "title": "No message awaiting",
+              "description": "A sent message waits here until its follow-up date."
+            },
+            "search": {
+              "title": "No advertiser found",
+              "description": "Try another name, or the number written as you have it."
+            }
+          },
+          "countLine": "{label}: <n>{count}</n>",
+          "counts": {
+            "reviewed": "To contact",
+            "contacted": "Contacted",
+            "consented": "Consent"
+          },
+          "purgeHint": "First listing left, if nobody publishes it"
         },
         "advertisersLink": "Advertisers",
         "followUpsDue": "{count, plural, =0 {No follow-up due} one {# follow-up due} other {# follow-ups due}}",
@@ -18030,15 +18266,21 @@
       },
       "webVitals": {
         "metaTitle": "Site speed · Takussan Console"
+      },
+      "credits": {
+        "title": "Credits",
+        "metaTitle": "Credits · Takussan console",
+        "metaTitlePortefeuille": "{agence} · Credits · Takussan console",
+        "metaTitlePortefeuilleSansNom": "Wallet · Credits · Takussan console"
       }
     },
     "featureFlags": {
-      "colActions": "Actions",
-      "tableCaption": "Switchable platform features",
       "intro": "Features opened step by step: to no one, to some agencies or roles, to a share of accounts, then to everyone. “For you” only changes your session.",
+      "tableCaption": "Switchable platform features",
       "colFonction": "Feature",
       "colOuverteA": "Open to",
       "colPourVous": "For you",
+      "colActions": "Actions",
       "regler": "Adjust…",
       "essayer": "Try it for me",
       "vousEssayez": "{minutes, plural, one {You are trying it (# min left)} other {You are trying it (# min left)}}",
@@ -18131,12 +18373,6 @@
       }
     },
     "alerts": {
-      "editRule": "Edit rule",
-      "newRule": "New rule",
-      "test": "Test",
-      "testSent": "Test sent",
-      "deleteTitle": "Delete alert rule",
-      "deleteDescription": "Future occurrences of this event will no longer trigger an alert.",
       "events": {
         "super_admin_impersonation_started": "Impersonation started",
         "super_admin_impersonation_stopped": "Impersonation ended",
@@ -18313,6 +18549,12 @@
         "editOnComputer": "Rules are edited from a computer.",
         "createOnComputer": "Rules are created from a computer."
       },
+      "newRule": "New rule",
+      "editRule": "Edit rule",
+      "test": "Test",
+      "testSent": "Test sent",
+      "deleteTitle": "Delete alert rule",
+      "deleteDescription": "Future occurrences of this event will no longer trigger an alert.",
       "rules": {
         "activeAria": "Rule active: {evenement}",
         "editAria": "Edit rule: {evenement}",
@@ -18344,7 +18586,6 @@
         "testRefused": "Test refused: {raison}"
       }
     },
-    "inviteModal": {},
     "reviewModal": {
       "approveTitle": "Approve the request",
       "rejectTitle": "Reject the request",
@@ -18374,20 +18615,13 @@
       "successBody": "Your console access is now active."
     },
     "maintenance": {
+      "programmer": "Schedule maintenance",
+      "depuisLeBureau": "Maintenance is scheduled from a desktop.",
       "modes": {
         "banner": "Banner",
         "read_only": "Read-only",
         "down": "Offline"
       },
-      "severities": {},
-      "defaultMessages": {
-        "fr": "Maintenance planifiée. Certaines actions peuvent être indisponibles.",
-        "en": "Scheduled maintenance. Some actions may be unavailable."
-      },
-      "messagePlaceholderFr": "Ex. : Takussan sera indisponible le 12 décembre de 2 h à 4 h pour une mise à jour.",
-      "messagePlaceholderEn": "E.g.: Takussan will be unavailable on 12 December from 2 to 4 a.m. for an update.",
-      "programmer": "Schedule maintenance",
-      "depuisLeBureau": "Maintenance is scheduled from a desktop.",
       "phrases": {
         "banner": "Everything works; a message is shown at the top of every page.",
         "read_only": "Browsing only; no writes — no payments, no publishing, no messages.",
@@ -18503,7 +18737,13 @@
       "apercuVisiteurs": {
         "titre": "What visitors will see",
         "fermer": "Close"
-      }
+      },
+      "defaultMessages": {
+        "fr": "Maintenance planifiée. Certaines actions peuvent être indisponibles.",
+        "en": "Scheduled maintenance. Some actions may be unavailable."
+      },
+      "messagePlaceholderFr": "Ex. : Takussan sera indisponible le 12 décembre de 2 h à 4 h pour une mise à jour.",
+      "messagePlaceholderEn": "E.g.: Takussan will be unavailable on 12 December from 2 to 4 a.m. for an update."
     },
     "platformSettings": {
       "saved": "Settings saved.",
@@ -18752,19 +18992,6 @@
       }
     },
     "userDetail": {
-      "support": {
-        "forcePasswordReset": {},
-        "unlock": {},
-        "reset2fa": {},
-        "revokeSessions": {}
-      },
-      "export": {
-        "reasons": {}
-      },
-      "profiles": {},
-      "sessions": {},
-      "activity": {},
-      "supportDialog": {},
       "lifecycle": {
         "block": {
           "label": "Block",
@@ -18786,15 +19013,6 @@
         "toastErasureScheduled": "Erasure scheduled for {date}."
       }
     },
-    "queues": {
-      "items": {
-        "kyc-pending": {},
-        "upgrade-requests-pending": {},
-        "moderation-pending": {},
-        "failed-jobs": {}
-      }
-    },
-    "recentActivity": {},
     "operatorLevels": {
       "legend": "Level",
       "viewer": {
@@ -19030,14 +19248,7 @@
       }
     },
     "payments": {
-      "providers": {},
-      "summary": {},
-      "list": {
-        "reasons": {},
-        "types": {}
-      },
       "journal": {
-        "channels": {},
         "statuses": {
           "received": "Received",
           "processed": "Processed",
@@ -19046,66 +19257,6 @@
         },
         "replayOutcome": "Webhook replayed: {status}.",
         "replayError": "The replay failed."
-      }
-    },
-    "propositions": {},
-    "miseEnAvantAgences": {
-      "intro": "One agency at the top of a city’s directory for a period, offered by Takussan. Only one per city at a time; the list keeps its order and the agency stays at its rank.",
-      "whenFilter": "Filter by period",
-      "when": {
-        "all": "All",
-        "current": "Running",
-        "upcoming": "Upcoming",
-        "past": "Ended"
-      },
-      "caption": "Agencies featured in the directory",
-      "colAgency": "Agency",
-      "colCity": "City",
-      "colPeriod": "Period",
-      "colState": "Status",
-      "colNote": "Reason",
-      "colActions": "Actions",
-      "period": "from {from} to {to}",
-      "empty": "No featured agency for this period.",
-      "loadError": "Could not load the featured agencies.",
-      "retry": "Try again",
-      "form": {
-        "title": "Offer a featured spot",
-        "agency": "Agency",
-        "agencyPlaceholder": "Agency name",
-        "search": "Search",
-        "agencyResults": "Agencies found",
-        "searching": "Searching…",
-        "noAgency": "No active agency with that name.",
-        "pickAgency": "Search for and pick the agency to feature.",
-        "summary": "Selected agency: {agency}",
-        "city": "City",
-        "anyCity": "Whole directory (no city)",
-        "noCity": "No city with that name.",
-        "from": "From",
-        "to": "To (inclusive)",
-        "reason": "Reason (at least 5 characters)",
-        "submit": "Offer",
-        "done": "Featured spot offered.",
-        "failed": "The featured spot could not be offered.",
-        "reasonPlaceholder": "e.g. Goodwill gesture after a payment incident"
-      },
-      "revoke": {
-        "open": "Remove",
-        "title": "Remove this featured spot?",
-        "body": "The agency leaves the directory showcase right away. It stays in the list, at its rank.",
-        "back": "Cancel",
-        "submit": "Remove",
-        "failed": "The featured spot could not be removed.",
-        "bodyPurchased": "This spot was purchased: it is released and the agency is refunded pro rata for the remaining days."
-      },
-      "colOrigin": "Origin",
-      "released": "Released on {date}",
-      "refunded": "{count, plural, =0 {No credit returned} one {# credit returned} other {# credits returned}}",
-      "origin": {
-        "offered": "Offered",
-        "purchased": "Purchased — {count, plural, one {# credit} other {# credits}}",
-        "by": "by {name}"
       }
     },
     "photosDeQuartier": {
@@ -19167,35 +19318,10 @@
     },
     "webVitals": {
       "explication": "Each value is the 75th percentile: three visits out of four do as well or better. Good: display within 2.5 s, responsiveness within 200 ms, stability under 0.1; slow: beyond 4 s, 500 ms or 0.25.",
+      "indicatifNote": "Indicative: fewer than {seuil} measurements over the period, the value may move a lot. The number of measurements is in the tooltip of each cell. “—”: no measurement yet.",
       "fenetre": "Period",
       "jours": "{jours} days",
       "legende": "Site speed by page type, 75th percentile over {jours} days",
-      "appareil": {
-        "mobile": "Phone",
-        "desktop": "Desktop"
-      },
-      "note": {
-        "good": "Good",
-        "needs-improvement": "Needs improvement",
-        "poor": "Slow"
-      },
-      "millisecondes": "{valeur} ms",
-      "secondes": "{valeur} s",
-      "echantillons": "{nombre, plural, one {# measurement} other {# measurements}}",
-      "gabarit": {
-        "home": "Home",
-        "list": "Property list",
-        "property": "Property page",
-        "place": "Place page",
-        "guide": "Guide",
-        "index": "Price index",
-        "agency": "Agency page",
-        "agent": "Agent page",
-        "other": "Other pages"
-      },
-      "vide_titre": "No measurements yet.",
-      "vide_description": "Measurements come from real visits to the public site; the first ones appear after a few visits. They are kept for 90 days.",
-      "indicatifNote": "Indicative: fewer than {seuil} measurements over the period, the value may move a lot. The number of measurements is in the tooltip of each cell. “—”: no measurement yet.",
       "colTypeDePage": "Page type",
       "metrique": {
         "LCP": {
@@ -19214,6 +19340,18 @@
           "infobulle": "CLS: how much the page moves while it is being read."
         }
       },
+      "appareil": {
+        "mobile": "Phone",
+        "desktop": "Desktop"
+      },
+      "note": {
+        "good": "Good",
+        "needs-improvement": "Needs improvement",
+        "poor": "Slow"
+      },
+      "millisecondes": "{valeur} ms",
+      "secondes": "{valeur} s",
+      "echantillons": "{nombre, plural, one {# measurement} other {# measurements}}",
       "indicatifInfobulle": "{nombre, plural, one {# measurement} other {# measurements}} · indicative: fewer than {seuil}",
       "sansMesure": "No measurement yet",
       "auTelephone": "on phones",
@@ -19233,7 +19371,20 @@
         "page": "{page} ({valeur})",
         "pageIndicative": "{page} ({valeur}, indicative)",
         "periode": "Over the last {jours} days · {nombre, plural, one {# page view measured} other {# page views measured}}"
-      }
+      },
+      "gabarit": {
+        "home": "Home",
+        "list": "Property list",
+        "property": "Property page",
+        "place": "Place page",
+        "guide": "Guide",
+        "index": "Price index",
+        "agency": "Agency page",
+        "agent": "Agent page",
+        "other": "Other pages"
+      },
+      "vide_titre": "No measurements yet.",
+      "vide_description": "Measurements come from real visits to the public site; the first ones appear after a few visits. They are kept for 90 days."
     },
     "textesDeLieu": {
       "title": "Texts for {name}",
@@ -19494,17 +19645,6 @@
         "periode": "Payouts · {mois}",
         "vide": "No team action yet."
       }
-    },
-    "recapitulatifDuGeste": {
-      "surtitre": "What will happen",
-      "secondFacteur": "You may be asked for a second factor.",
-      "renoncer": "Cancel",
-      "fermer": "Close",
-      "enCours": "In progress…",
-      "phraseARetaper": "To confirm, type",
-      "echec": "The action did not go through. Try again in a moment.",
-      "avant": "before",
-      "apres": "after"
     },
     "journal": {
       "presets": {
@@ -19791,149 +19931,6 @@
         "radar_listing_source_added": "Source added to a Radar listing"
       }
     },
-    "paiements": {
-      "aJourA": "updated at {heure}",
-      "fenetre": {
-        "7": "Last 7 days",
-        "30": "Last 30 days",
-        "aria": "Period"
-      },
-      "onglets": {
-        "aria": "Payment views",
-        "aSuivre": "To follow up",
-        "notifications": "Provider notifications"
-      },
-      "age": {
-        "minutes": "{n} min",
-        "heures": "{n} h",
-        "jours": "{n} d"
-      },
-      "chiffres": {
-        "aria": "Filter by reason",
-        "late": "Overdue",
-        "failed": "Failed",
-        "refund_due": "Refunds due",
-        "unmatched": "Unmatched",
-        "aucunRetard": "No overdue instalment",
-        "aucunEchec": "No failure",
-        "aucuneRestitution": "No deposit to return",
-        "toutesRattachees": "All notifications matched",
-        "plusAncien": "{montant} · oldest: {age}",
-        "recuA": "received at {heure} · see the tab",
-        "voirLOnglet": "See the tab"
-      },
-      "barre": {
-        "tout": "Everything to follow up",
-        "toutDetail": "{count, plural, =0 {no payment} one {# payment, sorted by delay then amount} other {# payments, sorted by delay then amount}}",
-        "retirer": "Remove the “{motif}” filter",
-        "detail": {
-          "late": "{count, plural, =0 {no overdue instalment} one {# overdue instalment, sorted by delay then amount} other {# overdue instalments, sorted by delay then amount}}",
-          "failed": "{count, plural, =0 {no failed payment} one {# failed payment} other {# failed payments}}",
-          "refund_due": "{count, plural, =0 {no deposit to return} one {# deposit to return, counted apart from the total} other {# deposits to return, counted apart from the total}}"
-        }
-      },
-      "fournisseur": {
-        "libelle": "Provider",
-        "tous": "All",
-        "none": "No provider",
-        "noneMinuscule": "no provider",
-        "wave": "Wave",
-        "orange_money": "Orange Money",
-        "lemon_squeezy": "Card (Lemon Squeezy)",
-        "aide": "“No provider”: the instalment has not yet been paid by any payment method."
-      },
-      "colonnes": {
-        "agence": "Agency",
-        "bien": "Property · tenant",
-        "type": "Type",
-        "echeance": "Due date",
-        "retard": "Delay",
-        "fournisseur": "Provider",
-        "montant": "Amount",
-        "ouvrir": "Open",
-        "ouvrirLaFiche": "Open the page of {agence}"
-      },
-      "types": {
-        "lease_payment": "Rent",
-        "booking_payment": "Booking",
-        "refund": "Deposit"
-      },
-      "retard": "{jours} d",
-      "echec": "failed",
-      "total": "{count, plural, =0 {Total} one {Total of the row} other {Total of the # rows}}",
-      "caption": "Payments to follow up over the last {jours} days",
-      "note": "Each row opens the agency page. Chasing the tenant stays with the agency: the platform calls the agency.",
-      "vide": {
-        "tout": "Nothing overdue or failed over the last {jours} days.",
-        "toutTexte": "No deposit to return, no provider notification without a payment.",
-        "late": "No overdue payment over the last {jours} days",
-        "failed": "No failed payment over the last {jours} days",
-        "refund_due": "No refund due over the last {jours} days",
-        "fournisseur": "Nothing to follow up with {fournisseur} over the last {jours} days",
-        "revenir": "See everything to follow up"
-      },
-      "tel": {
-        "aJour": "Last {jours} days · updated at {heure}",
-        "aSuivre": "{count, plural, =0 {Nothing to follow up} one {# to follow up} other {# to follow up}}",
-        "retard": "{type} · {jours} d overdue · {fournisseur}",
-        "echec": "{type} · {fournisseur} failure at {quand}",
-        "note": "Each row opens the agency page. Provider notifications are read from a computer."
-      },
-      "notifications": {
-        "vuesAria": "Filter notifications",
-        "vues": {
-          "non_appariees": "Unmatched",
-          "rejetees": "Rejected",
-          "toutes": "All"
-        },
-        "conservation": "Wave and Orange Money <terme>notifications</terme>, kept 90 days, numbers masked.",
-        "webhook": "Webhook: the call Wave or Orange Money sends to Takussan for each payment.",
-        "autresCanaux": "Channel",
-        "canaux": {
-          "payment": "Payments",
-          "sms": "SMS",
-          "whatsapp": "WhatsApp"
-        },
-        "caption": "Notifications received from payment providers",
-        "colonnes": {
-          "recue": "Received",
-          "fournisseur": "Provider",
-          "etat": "Status",
-          "detail": "Detail",
-          "identifiant": "Provider ID",
-          "action": "Action"
-        },
-        "etats": {
-          "non_appariee": "Unmatched",
-          "processed": "Processed",
-          "rejected": "Rejected",
-          "failed": "Failed",
-          "received": "Received"
-        },
-        "detail": {
-          "nonApparie": "Processed, no matching payment",
-          "rattachee": "{count, plural, =0 {Processed} one {Processed, # payment matched} other {Processed, # payments matched}}",
-          "rejetee": "Refused at verification",
-          "echec": "Processing error",
-          "recue": "Received, not yet processed",
-          "code": "Returned code: {code}"
-        },
-        "rejouer": "Replay…",
-        "vide": {
-          "non_appariees": "No unmatched notification",
-          "rejetees": "No rejected notification",
-          "toutes": "No notification received"
-        },
-        "dialogue": {
-          "titre": "Replay this notification?",
-          "consequence": "The notification will be processed a second time. If a payment now matches it, it will be linked. A payment already settled is never settled twice.",
-          "phrase": "To confirm, type {phrase}",
-          "annuler": "Cancel",
-          "confirmer": "Replay the notification",
-          "enCours": "In progress…"
-        }
-      }
-    },
     "personnes": {
       "qui": {
         "operator": "Operator · {niveau}",
@@ -20163,6 +20160,452 @@
           "export": "Export of their data",
           "demandeLe": "requested on {date}",
           "effacement": "Erasure scheduled on {date}"
+        }
+      }
+    },
+    "operateurs": {
+      "metaTitle": "Operators · Takussan Console",
+      "titre": "Operators",
+      "sousTitre": "The people who hold the keys to the console, at what level, and with what protection.",
+      "boutonInviter": "Invite an operator",
+      "invitations": {
+        "titre": "{count, plural, one {Pending invitation (#)} other {Pending invitations (#)}}",
+        "vide": "No pending invitation.",
+        "inviteeLe": "invited on {date}",
+        "inviteeParLe": "invited by {nom} on {date}",
+        "expireLe": "expires on {date}",
+        "expireeLe": "expired on {date}",
+        "expiree": "Expired",
+        "relancer": "Resend",
+        "relance": "Resending…",
+        "annuler": "Cancel invitation",
+        "actions": "Actions on the invitation for {email}",
+        "relanceOk": "Invitation resent to {email}.",
+        "relanceEchec": "Resending failed.",
+        "annuleeOk": "Invitation cancelled for {email}.",
+        "annulationEchec": "Cancellation failed.",
+        "confirmer": {
+          "titre": "Cancel this invitation?",
+          "texte": "The link sent to {email} will stop working immediately. You can always invite this person again later.",
+          "garder": "Keep",
+          "annuler": "Cancel invitation",
+          "enCours": "Cancelling…"
+        }
+      },
+      "table": {
+        "caption": "Console operators",
+        "colonnes": {
+          "operateur": "Operator",
+          "niveau": "Level",
+          "deuxF": "Two-factor authentication",
+          "coopte": "Co-opted by",
+          "connexion": "Last sign-in",
+          "gestes": "Actions"
+        },
+        "vous": "(you)",
+        "deuxFActive": "Active",
+        "deuxFAConfigurer": "To set up",
+        "coopte": "{nom} · {date}",
+        "jamais": "Never",
+        "aucun": "No active operator."
+      },
+      "telephone": {
+        "compte": "{count, plural, one {# operator} other {# operators}}",
+        "deuxFActive": "two-factor authentication active",
+        "deuxFAConfigurer": "two-factor authentication to set up"
+      },
+      "pied": {
+        "compte": "{count, plural, one {# operator} other {# operators}} · {supers, plural, =0 {no super admin} one {# super admin} other {# super admins}}.",
+        "sansDeuxF": "{count, plural, one {{noms} has not set up two-factor authentication: the console will ask at the next sign-in.} other {{noms} have not set up two-factor authentication: the console will ask at their next sign-in.}}"
+      },
+      "niveaux": {
+        "titre": "What each level can do"
+      },
+      "menu": {
+        "aria": "Actions on {nom}",
+        "titreSoi": "Your own account",
+        "changer": "Change level…",
+        "changerAide": "Up or down, without removal or a new invitation.",
+        "retirer": "Remove…",
+        "retirerAide": "Their console access is revoked; their account stays intact.",
+        "maDeuxF": "My two-factor authentication",
+        "maDeuxFAide": "Change device, regenerate backup codes.",
+        "soiNi": "No removal and no level change",
+        "soiNiAide": "You do not remove yourself: another super administrator does it, and the console always keeps at least one super admin."
+      },
+      "retirer": {
+        "titre": "Remove {nom} from operators",
+        "texte": "Their console access is revoked, their sessions are closed (consultations included) and the other super admins are alerted. Their user account stays intact.",
+        "motif": "Reason (logged, sent to peers)",
+        "verbe": "Remove",
+        "succes": "{nom} is no longer an operator."
+      },
+      "niveau": {
+        "titre": "Change the level of {nom}",
+        "aujourdhui": "Today: {niveau} · co-opted by {coopteur} on {date}",
+        "aujourdhuiSansCoopteur": "Today: {niveau}",
+        "nouveau": "New level",
+        "actuel": "{niveau} (current)",
+        "libelle": "Level",
+        "quand": "from their next page; their sessions and two-factor authentication remain valid.",
+        "aucunRetrait": "No removal, no new invitation: they keep their access during the change. The change, its reason and its author go to the log.",
+        "choisir": "Choose the new level: its effect reads here.",
+        "consultation": "If they have a consultation in progress, it will be closed.",
+        "effet": {
+          "super_admin": "Super admin: they will decide money, moderation, KYC and platform settings, and co-opt other operators.",
+          "support": "Support: they will help people (search, unblock, reset, read moderation, run the Radar), without deciding money or moderation.",
+          "viewer": "Read-only: they will read the console, reports, health and agencies, without changing anything."
+        },
+        "motif": "Reason (kept in the log)",
+        "motifAide": "At least five characters.",
+        "motifPlaceholder": "E.g. December on-call, they run the console alone from the 20th to the 31st.",
+        "verbe": "Switch to {niveau}",
+        "verbeSansChoix": "Change level",
+        "succes": "{nom} is now {niveau}.",
+        "erreurs": {
+          "last_super_admin": "The console must keep at least one super administrator.",
+          "operator_level_unchanged": "This operator already has this level.",
+          "operator_self_level": "You cannot change your own level.",
+          "operator_not_found": "This operator is no longer active."
+        }
+      },
+      "invitation": {
+        "titre": "Invite an operator",
+        "texte": "The person receives a link valid for 7 days, then sets up two-factor authentication.",
+        "email": "Email",
+        "emailPlaceholder": "oumar.diallo@takussan.sn",
+        "prenom": "First name",
+        "prenomPlaceholder": "E.g. Awa",
+        "nom": "Last name",
+        "nomPlaceholder": "E.g. Diop",
+        "niveau": "Level",
+        "parDefaut": "default",
+        "annuler": "Cancel",
+        "envoyer": "Send invitation",
+        "envoi": "Sending…",
+        "toastTitre": "Invitation sent",
+        "toastTexte": "An invitation was sent to {email}.",
+        "echec": "Unable to send the invitation."
+      }
+    },
+    "paiements": {
+      "aJourA": "updated at {heure}",
+      "fenetre": {
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "aria": "Period"
+      },
+      "onglets": {
+        "aria": "Payment views",
+        "aSuivre": "To follow up",
+        "notifications": "Provider notifications"
+      },
+      "age": {
+        "minutes": "{n} min",
+        "heures": "{n} h",
+        "jours": "{n} d"
+      },
+      "chiffres": {
+        "aria": "Filter by reason",
+        "late": "Overdue",
+        "failed": "Failed",
+        "refund_due": "Refunds due",
+        "unmatched": "Unmatched",
+        "aucunRetard": "No overdue instalment",
+        "aucunEchec": "No failure",
+        "aucuneRestitution": "No deposit to return",
+        "toutesRattachees": "All notifications matched",
+        "plusAncien": "{montant} · oldest: {age}",
+        "recuA": "received at {heure} · see the tab",
+        "voirLOnglet": "See the tab"
+      },
+      "barre": {
+        "tout": "Everything to follow up",
+        "toutDetail": "{count, plural, =0 {no payment} one {# payment, sorted by delay then amount} other {# payments, sorted by delay then amount}}",
+        "retirer": "Remove the “{motif}” filter",
+        "detail": {
+          "late": "{count, plural, =0 {no overdue instalment} one {# overdue instalment, sorted by delay then amount} other {# overdue instalments, sorted by delay then amount}}",
+          "failed": "{count, plural, =0 {no failed payment} one {# failed payment} other {# failed payments}}",
+          "refund_due": "{count, plural, =0 {no deposit to return} one {# deposit to return, counted apart from the total} other {# deposits to return, counted apart from the total}}"
+        }
+      },
+      "fournisseur": {
+        "libelle": "Provider",
+        "tous": "All",
+        "none": "No provider",
+        "noneMinuscule": "no provider",
+        "wave": "Wave",
+        "orange_money": "Orange Money",
+        "lemon_squeezy": "Card (Lemon Squeezy)",
+        "aide": "“No provider”: the instalment has not yet been paid by any payment method."
+      },
+      "colonnes": {
+        "agence": "Agency",
+        "bien": "Property · tenant",
+        "type": "Type",
+        "echeance": "Due date",
+        "retard": "Delay",
+        "fournisseur": "Provider",
+        "montant": "Amount",
+        "ouvrir": "Open",
+        "ouvrirLaFiche": "Open the page of {agence}"
+      },
+      "types": {
+        "lease_payment": "Rent",
+        "booking_payment": "Booking",
+        "refund": "Deposit"
+      },
+      "retard": "{jours} d",
+      "echec": "failed",
+      "total": "{count, plural, =0 {Total} one {Total of the row} other {Total of the # rows}}",
+      "caption": "Payments to follow up over the last {jours} days",
+      "note": "Each row opens the agency page. Chasing the tenant stays with the agency: the platform calls the agency.",
+      "vide": {
+        "tout": "Nothing overdue or failed over the last {jours} days.",
+        "toutTexte": "No deposit to return, no provider notification without a payment.",
+        "late": "No overdue payment over the last {jours} days",
+        "failed": "No failed payment over the last {jours} days",
+        "refund_due": "No refund due over the last {jours} days",
+        "fournisseur": "Nothing to follow up with {fournisseur} over the last {jours} days",
+        "revenir": "See everything to follow up"
+      },
+      "tel": {
+        "aJour": "Last {jours} days · updated at {heure}",
+        "aSuivre": "{count, plural, =0 {Nothing to follow up} one {# to follow up} other {# to follow up}}",
+        "retard": "{type} · {jours} d overdue · {fournisseur}",
+        "echec": "{type} · {fournisseur} failure at {quand}",
+        "note": "Each row opens the agency page. Provider notifications are read from a computer."
+      },
+      "notifications": {
+        "vuesAria": "Filter notifications",
+        "vues": {
+          "non_appariees": "Unmatched",
+          "rejetees": "Rejected",
+          "toutes": "All"
+        },
+        "conservation": "Wave and Orange Money <terme>notifications</terme>, kept 90 days, numbers masked.",
+        "webhook": "Webhook: the call Wave or Orange Money sends to Takussan for each payment.",
+        "autresCanaux": "Channel",
+        "canaux": {
+          "payment": "Payments",
+          "sms": "SMS",
+          "whatsapp": "WhatsApp"
+        },
+        "caption": "Notifications received from payment providers",
+        "colonnes": {
+          "recue": "Received",
+          "fournisseur": "Provider",
+          "etat": "Status",
+          "detail": "Detail",
+          "identifiant": "Provider ID",
+          "action": "Action"
+        },
+        "etats": {
+          "non_appariee": "Unmatched",
+          "processed": "Processed",
+          "rejected": "Rejected",
+          "failed": "Failed",
+          "received": "Received"
+        },
+        "detail": {
+          "nonApparie": "Processed, no matching payment",
+          "rattachee": "{count, plural, =0 {Processed} one {Processed, # payment matched} other {Processed, # payments matched}}",
+          "rejetee": "Refused at verification",
+          "echec": "Processing error",
+          "recue": "Received, not yet processed",
+          "code": "Returned code: {code}"
+        },
+        "rejouer": "Replay…",
+        "vide": {
+          "non_appariees": "No unmatched notification",
+          "rejetees": "No rejected notification",
+          "toutes": "No notification received"
+        },
+        "dialogue": {
+          "titre": "Replay this notification?",
+          "consequence": "The notification will be processed a second time. If a payment now matches it, it will be linked. A payment already settled is never settled twice.",
+          "phrase": "To confirm, type {phrase}",
+          "annuler": "Cancel",
+          "confirmer": "Replay the notification",
+          "enCours": "In progress…"
+        }
+      }
+    },
+    "ficheAgence": {
+      "metaTitle": "{nom} · Takussan console",
+      "onglets": {
+        "apercu": "Overview",
+        "kyc": "KYC",
+        "abonnement": "Subscription",
+        "equipe": "Team",
+        "biens": "Properties",
+        "argent": "Money",
+        "historique": "History"
+      },
+      "entete": {
+        "essai": "Trial",
+        "essaiJusquAu": "Trial · ends on {date}",
+        "renouvellement": "renews on {date}",
+        "sansPlan": "No plan",
+        "admin": "Admin:",
+        "suspendueDepuis": "Suspended since {date}",
+        "motif": "Reason: “{motif}”"
+      },
+      "menu": {
+        "aria": "More actions",
+        "suspend": "Suspend…",
+        "suspendAide": "Its listings leave the site; a reason is required.",
+        "reinstate": "Lift the suspension…",
+        "reinstateAide": "Its properties go back online; a reason is required.",
+        "changerPlan": "Change plan…",
+        "clore": "Close the subscription…",
+        "cloreAide": "Reason and the phrase “CLORE”."
+      },
+      "aDecider": {
+        "etiquette": "To decide",
+        "kycSoumis": "{jours, plural, =0 {KYC waiting since today} one {KYC waiting for # day} other {KYC waiting for # days}}",
+        "kycExpire": "{jours, plural, =0 {KYC expires today} one {KYC expires in # day} other {KYC expires in # days}}",
+        "passage": "{jours, plural, =0 {Agency upgrade requested today} other {Agency upgrade requested # d ago}}",
+        "examiner": "Review",
+        "voirDossier": "See the file",
+        "ouvrirDemande": "Open the request"
+      },
+      "kyc": {
+        "examiner": "Review in the KYC queue",
+        "aucunDossier": "No KYC file for this agency.",
+        "pastille": {
+          "soumis": "{jours, plural, =0 {KYC submitted today} other {KYC submitted # d ago}}",
+          "verifieJusquAu": "KYC verified until {date}",
+          "verifie": "KYC verified",
+          "expire": "{jours, plural, =0 {KYC: expires today} other {KYC: expires in # d}}",
+          "aCompleter": "KYC to complete",
+          "rejete": "KYC rejected",
+          "nonVerifie": "KYC not verified"
+        }
+      },
+      "apercu": {
+        "biensActifs": "Active properties",
+        "enModeration": "In moderation",
+        "transactions30j": "Transactions · 30 d",
+        "revenu30j": "Revenue · 30 d",
+        "dernierPaiement": "Last payment",
+        "plaintesOuvertes": "Open complaints",
+        "derniersEvenements": "Latest events",
+        "toutLHistorique": "Full history",
+        "aucunEvenement": "No event yet."
+      },
+      "identite": {
+        "titre": "Identity",
+        "raisonSociale": "Legal name",
+        "rccm": "RCCM",
+        "ninea": "NINEA",
+        "afficher": "show",
+        "inscrite": "Registered on"
+      },
+      "evenements": {
+        "parAuteur": "{evenement} by {auteur}",
+        "motif": "Reason: “{motif}”",
+        "echeance": "Due: {date}",
+        "types": {
+          "agency_self_opened": "Agency opened from the website",
+          "super_admin_agency_provisioned": "Agency created",
+          "kyc_submitted": "KYC submitted",
+          "kyc_verified": "KYC verified",
+          "kyc_rejected": "KYC rejected",
+          "kyc_expired": "KYC expired",
+          "super_admin_kyc_reminded": "KYC reminder sent",
+          "agency_upgrade_requested": "Agency upgrade requested",
+          "agency_upgrade_approved": "Agency upgrade approved",
+          "agency_upgrade_rejected": "Agency upgrade rejected",
+          "agency_upgrade_revoked": "Agency upgrade revoked",
+          "super_admin_upgrade_kyc_reminded": "Upgrade KYC reminder sent",
+          "super_admin_agency_suspended": "Agency suspended",
+          "super_admin_agency_reinstated": "Suspension lifted",
+          "super_admin_agency_verified": "Agency marked as verified",
+          "super_admin_agency_unverified": "Verification withdrawn",
+          "super_admin_subscription_assigned": "Plan assigned",
+          "agency_upgrade_subscription_assigned": "Plan assigned with the agency upgrade",
+          "super_admin_subscription_cancelled": "Subscription closed",
+          "autre": "Event"
+        }
+      },
+      "equipe": {
+        "compte": "{total, plural, one {# member} other {# members}} · {affiches, plural, one {# shown} other {# shown}}",
+        "voirTous": "{total, plural, one {See the member in Users} other {See all # in Users}}",
+        "vide": "No member attached.",
+        "colonnes": {
+          "nom": "Name",
+          "role": "Role",
+          "connexion": "Last sign-in",
+          "deuxFacteurs": "Two-factor authentication"
+        },
+        "roles": {
+          "agency_admin": "Admin",
+          "agent": "Agent",
+          "owner": "Owner"
+        },
+        "jamais": "Never",
+        "active": "On",
+        "nonConfiguree": "Not set up",
+        "aucunAgent": "No agent yet",
+        "aucunAgentAide": "{admin} invites the team from their workspace; sent invitations will show here.",
+        "aide": "A name opens the person’s page, where the support actions are."
+      },
+      "argent": {
+        "paiements30j": "{count, plural, =0 {Collected · 30 d} one {Collected · 30 d · # payment} other {Collected · 30 d · # payments}}",
+        "reversementsEnAttente": "Pending payouts",
+        "dernierReversement": "Last payout",
+        "credits": "Credit balance",
+        "misesEnAvant": "{count, plural, =0 {No active boost.} one {# active boost.} other {# active boosts.}}",
+        "liens": {
+          "paiements": "Payments",
+          "reversements": "Payouts",
+          "credits": "Credits",
+          "integrations": "Integrations"
+        }
+      },
+      "historique": {
+        "vide": "No event yet.",
+        "page": "Page {page} of {pages}",
+        "precedente": "Previous",
+        "suivante": "Next"
+      },
+      "abonnement": {
+        "boutons": {
+          "derogations": "Edit overrides…",
+          "plan": "Change plan…",
+          "clore": "Close the subscription…"
+        },
+        "clore": {
+          "titre": "Close the subscription of {agence}?",
+          "description": "The current subscription is closed today; the agency has no plan until another one is assigned.",
+          "ceQuiSePasse": "What happens on closing",
+          "arret": "The {plan} plan stops today; no renewal on {date}.",
+          "arretSansDate": "The {plan} plan stops today.",
+          "continuent": "Ongoing leases, rents and payouts continue.",
+          "motif": "Reason (kept in the log)",
+          "verbe": "Close the subscription"
+        },
+        "plan": {
+          "titre": "Change the plan of {agence}",
+          "aujourdhui": "Today: {plan} · {prix} per month · {commission} commission",
+          "aucunPlan": "Today: no current plan.",
+          "nouveauPlan": "New plan",
+          "actuel": "{plan} (current)",
+          "choisir": "Choose the new plan: what changes shows here, before anything is sent.",
+          "lecture": "Reading what changes…",
+          "apercuIndisponible": "What changes cannot be read right now: nothing will be sent.",
+          "effet": "From today, {agence} moves to {plan}.",
+          "commission": "Commission",
+          "quota": "Quota",
+          "prix": "Price",
+          "prixParMois": "{prix} per month",
+          "illimite": "Unlimited",
+          "biens": "{count, plural, one {# property} other {# properties}}",
+          "depassementBiens": "{count, plural, one {# published property exceeds the {plan} plan quota.} other {# published properties exceed the {plan} plan quota.}}",
+          "depassementAgents": "{count, plural, one {# agent exceeds the {plan} plan quota.} other {# agents exceed the {plan} plan quota.}}",
+          "passerEn": "Move to {plan}",
+          "verbe": "Change plan"
         }
       }
     },
@@ -20586,309 +21029,6 @@
         "alert_triggers_prune": "Alert triggers purge"
       }
     },
-    "ficheAgence": {
-      "metaTitle": "{nom} · Takussan console",
-      "onglets": {
-        "apercu": "Overview",
-        "kyc": "KYC",
-        "abonnement": "Subscription",
-        "equipe": "Team",
-        "biens": "Properties",
-        "argent": "Money",
-        "historique": "History"
-      },
-      "entete": {
-        "essai": "Trial",
-        "essaiJusquAu": "Trial · ends on {date}",
-        "renouvellement": "renews on {date}",
-        "sansPlan": "No plan",
-        "admin": "Admin:",
-        "suspendueDepuis": "Suspended since {date}",
-        "motif": "Reason: “{motif}”"
-      },
-      "menu": {
-        "aria": "More actions",
-        "suspend": "Suspend…",
-        "suspendAide": "Its listings leave the site; a reason is required.",
-        "reinstate": "Lift the suspension…",
-        "reinstateAide": "Its properties go back online; a reason is required.",
-        "changerPlan": "Change plan…",
-        "clore": "Close the subscription…",
-        "cloreAide": "Reason and the phrase “CLORE”."
-      },
-      "aDecider": {
-        "etiquette": "To decide",
-        "kycSoumis": "{jours, plural, =0 {KYC waiting since today} one {KYC waiting for # day} other {KYC waiting for # days}}",
-        "kycExpire": "{jours, plural, =0 {KYC expires today} one {KYC expires in # day} other {KYC expires in # days}}",
-        "passage": "{jours, plural, =0 {Agency upgrade requested today} other {Agency upgrade requested # d ago}}",
-        "examiner": "Review",
-        "voirDossier": "See the file",
-        "ouvrirDemande": "Open the request"
-      },
-      "kyc": {
-        "examiner": "Review in the KYC queue",
-        "aucunDossier": "No KYC file for this agency.",
-        "pastille": {
-          "soumis": "{jours, plural, =0 {KYC submitted today} other {KYC submitted # d ago}}",
-          "verifieJusquAu": "KYC verified until {date}",
-          "verifie": "KYC verified",
-          "expire": "{jours, plural, =0 {KYC: expires today} other {KYC: expires in # d}}",
-          "aCompleter": "KYC to complete",
-          "rejete": "KYC rejected",
-          "nonVerifie": "KYC not verified"
-        }
-      },
-      "apercu": {
-        "biensActifs": "Active properties",
-        "enModeration": "In moderation",
-        "transactions30j": "Transactions · 30 d",
-        "revenu30j": "Revenue · 30 d",
-        "dernierPaiement": "Last payment",
-        "plaintesOuvertes": "Open complaints",
-        "derniersEvenements": "Latest events",
-        "toutLHistorique": "Full history",
-        "aucunEvenement": "No event yet."
-      },
-      "identite": {
-        "titre": "Identity",
-        "raisonSociale": "Legal name",
-        "rccm": "RCCM",
-        "ninea": "NINEA",
-        "afficher": "show",
-        "inscrite": "Registered on"
-      },
-      "evenements": {
-        "parAuteur": "{evenement} by {auteur}",
-        "motif": "Reason: “{motif}”",
-        "echeance": "Due: {date}",
-        "types": {
-          "agency_self_opened": "Agency opened from the website",
-          "super_admin_agency_provisioned": "Agency created",
-          "kyc_submitted": "KYC submitted",
-          "kyc_verified": "KYC verified",
-          "kyc_rejected": "KYC rejected",
-          "kyc_expired": "KYC expired",
-          "super_admin_kyc_reminded": "KYC reminder sent",
-          "agency_upgrade_requested": "Agency upgrade requested",
-          "agency_upgrade_approved": "Agency upgrade approved",
-          "agency_upgrade_rejected": "Agency upgrade rejected",
-          "agency_upgrade_revoked": "Agency upgrade revoked",
-          "super_admin_upgrade_kyc_reminded": "Upgrade KYC reminder sent",
-          "super_admin_agency_suspended": "Agency suspended",
-          "super_admin_agency_reinstated": "Suspension lifted",
-          "super_admin_agency_verified": "Agency marked as verified",
-          "super_admin_agency_unverified": "Verification withdrawn",
-          "super_admin_subscription_assigned": "Plan assigned",
-          "agency_upgrade_subscription_assigned": "Plan assigned with the agency upgrade",
-          "super_admin_subscription_cancelled": "Subscription closed",
-          "autre": "Event"
-        }
-      },
-      "equipe": {
-        "compte": "{total, plural, one {# member} other {# members}} · {affiches, plural, one {# shown} other {# shown}}",
-        "voirTous": "{total, plural, one {See the member in Users} other {See all # in Users}}",
-        "vide": "No member attached.",
-        "colonnes": {
-          "nom": "Name",
-          "role": "Role",
-          "connexion": "Last sign-in",
-          "deuxFacteurs": "Two-factor authentication"
-        },
-        "roles": {
-          "agency_admin": "Admin",
-          "agent": "Agent",
-          "owner": "Owner"
-        },
-        "jamais": "Never",
-        "active": "On",
-        "nonConfiguree": "Not set up",
-        "aucunAgent": "No agent yet",
-        "aucunAgentAide": "{admin} invites the team from their workspace; sent invitations will show here.",
-        "aide": "A name opens the person’s page, where the support actions are."
-      },
-      "argent": {
-        "paiements30j": "{count, plural, =0 {Collected · 30 d} one {Collected · 30 d · # payment} other {Collected · 30 d · # payments}}",
-        "reversementsEnAttente": "Pending payouts",
-        "dernierReversement": "Last payout",
-        "credits": "Credit balance",
-        "misesEnAvant": "{count, plural, =0 {No active boost.} one {# active boost.} other {# active boosts.}}",
-        "liens": {
-          "paiements": "Payments",
-          "reversements": "Payouts",
-          "credits": "Credits",
-          "integrations": "Integrations"
-        }
-      },
-      "historique": {
-        "vide": "No event yet.",
-        "page": "Page {page} of {pages}",
-        "precedente": "Previous",
-        "suivante": "Next"
-      },
-      "abonnement": {
-        "boutons": {
-          "derogations": "Edit overrides…",
-          "plan": "Change plan…",
-          "clore": "Close the subscription…"
-        },
-        "clore": {
-          "titre": "Close the subscription of {agence}?",
-          "description": "The current subscription is closed today; the agency has no plan until another one is assigned.",
-          "ceQuiSePasse": "What happens on closing",
-          "arret": "The {plan} plan stops today; no renewal on {date}.",
-          "arretSansDate": "The {plan} plan stops today.",
-          "continuent": "Ongoing leases, rents and payouts continue.",
-          "motif": "Reason (kept in the log)",
-          "verbe": "Close the subscription"
-        },
-        "plan": {
-          "titre": "Change the plan of {agence}",
-          "aujourdhui": "Today: {plan} · {prix} per month · {commission} commission",
-          "aucunPlan": "Today: no current plan.",
-          "nouveauPlan": "New plan",
-          "actuel": "{plan} (current)",
-          "choisir": "Choose the new plan: what changes shows here, before anything is sent.",
-          "lecture": "Reading what changes…",
-          "apercuIndisponible": "What changes cannot be read right now: nothing will be sent.",
-          "effet": "From today, {agence} moves to {plan}.",
-          "commission": "Commission",
-          "quota": "Quota",
-          "prix": "Price",
-          "prixParMois": "{prix} per month",
-          "illimite": "Unlimited",
-          "biens": "{count, plural, one {# property} other {# properties}}",
-          "depassementBiens": "{count, plural, one {# published property exceeds the {plan} plan quota.} other {# published properties exceed the {plan} plan quota.}}",
-          "depassementAgents": "{count, plural, one {# agent exceeds the {plan} plan quota.} other {# agents exceed the {plan} plan quota.}}",
-          "passerEn": "Move to {plan}",
-          "verbe": "Change plan"
-        }
-      }
-    },
-    "operateurs": {
-      "metaTitle": "Operators · Takussan Console",
-      "titre": "Operators",
-      "sousTitre": "The people who hold the keys to the console, at what level, and with what protection.",
-      "boutonInviter": "Invite an operator",
-      "invitations": {
-        "titre": "{count, plural, one {Pending invitation (#)} other {Pending invitations (#)}}",
-        "vide": "No pending invitation.",
-        "inviteeLe": "invited on {date}",
-        "inviteeParLe": "invited by {nom} on {date}",
-        "expireLe": "expires on {date}",
-        "expireeLe": "expired on {date}",
-        "expiree": "Expired",
-        "relancer": "Resend",
-        "relance": "Resending…",
-        "annuler": "Cancel invitation",
-        "actions": "Actions on the invitation for {email}",
-        "relanceOk": "Invitation resent to {email}.",
-        "relanceEchec": "Resending failed.",
-        "annuleeOk": "Invitation cancelled for {email}.",
-        "annulationEchec": "Cancellation failed.",
-        "confirmer": {
-          "titre": "Cancel this invitation?",
-          "texte": "The link sent to {email} will stop working immediately. You can always invite this person again later.",
-          "garder": "Keep",
-          "annuler": "Cancel invitation",
-          "enCours": "Cancelling…"
-        }
-      },
-      "table": {
-        "caption": "Console operators",
-        "colonnes": {
-          "operateur": "Operator",
-          "niveau": "Level",
-          "deuxF": "Two-factor authentication",
-          "coopte": "Co-opted by",
-          "connexion": "Last sign-in",
-          "gestes": "Actions"
-        },
-        "vous": "(you)",
-        "deuxFActive": "Active",
-        "deuxFAConfigurer": "To set up",
-        "coopte": "{nom} · {date}",
-        "jamais": "Never",
-        "aucun": "No active operator."
-      },
-      "telephone": {
-        "compte": "{count, plural, one {# operator} other {# operators}}",
-        "deuxFActive": "two-factor authentication active",
-        "deuxFAConfigurer": "two-factor authentication to set up"
-      },
-      "pied": {
-        "compte": "{count, plural, one {# operator} other {# operators}} · {supers, plural, =0 {no super admin} one {# super admin} other {# super admins}}.",
-        "sansDeuxF": "{count, plural, one {{noms} has not set up two-factor authentication: the console will ask at the next sign-in.} other {{noms} have not set up two-factor authentication: the console will ask at their next sign-in.}}"
-      },
-      "niveaux": {
-        "titre": "What each level can do"
-      },
-      "menu": {
-        "aria": "Actions on {nom}",
-        "titreSoi": "Your own account",
-        "changer": "Change level…",
-        "changerAide": "Up or down, without removal or a new invitation.",
-        "retirer": "Remove…",
-        "retirerAide": "Their console access is revoked; their account stays intact.",
-        "maDeuxF": "My two-factor authentication",
-        "maDeuxFAide": "Change device, regenerate backup codes.",
-        "soiNi": "No removal and no level change",
-        "soiNiAide": "You do not remove yourself: another super administrator does it, and the console always keeps at least one super admin."
-      },
-      "retirer": {
-        "titre": "Remove {nom} from operators",
-        "texte": "Their console access is revoked, their sessions are closed (consultations included) and the other super admins are alerted. Their user account stays intact.",
-        "motif": "Reason (logged, sent to peers)",
-        "verbe": "Remove",
-        "succes": "{nom} is no longer an operator."
-      },
-      "niveau": {
-        "titre": "Change the level of {nom}",
-        "aujourdhui": "Today: {niveau} · co-opted by {coopteur} on {date}",
-        "aujourdhuiSansCoopteur": "Today: {niveau}",
-        "nouveau": "New level",
-        "actuel": "{niveau} (current)",
-        "libelle": "Level",
-        "quand": "from their next page; their sessions and two-factor authentication remain valid.",
-        "aucunRetrait": "No removal, no new invitation: they keep their access during the change. The change, its reason and its author go to the log.",
-        "choisir": "Choose the new level: its effect reads here.",
-        "consultation": "If they have a consultation in progress, it will be closed.",
-        "effet": {
-          "super_admin": "Super admin: they will decide money, moderation, KYC and platform settings, and co-opt other operators.",
-          "support": "Support: they will help people (search, unblock, reset, read moderation, run the Radar), without deciding money or moderation.",
-          "viewer": "Read-only: they will read the console, reports, health and agencies, without changing anything."
-        },
-        "motif": "Reason (kept in the log)",
-        "motifAide": "At least five characters.",
-        "motifPlaceholder": "E.g. December on-call, they run the console alone from the 20th to the 31st.",
-        "verbe": "Switch to {niveau}",
-        "verbeSansChoix": "Change level",
-        "succes": "{nom} is now {niveau}.",
-        "erreurs": {
-          "last_super_admin": "The console must keep at least one super administrator.",
-          "operator_level_unchanged": "This operator already has this level.",
-          "operator_self_level": "You cannot change your own level.",
-          "operator_not_found": "This operator is no longer active."
-        }
-      },
-      "invitation": {
-        "titre": "Invite an operator",
-        "texte": "The person receives a link valid for 7 days, then sets up two-factor authentication.",
-        "email": "Email",
-        "emailPlaceholder": "oumar.diallo@takussan.sn",
-        "prenom": "First name",
-        "prenomPlaceholder": "E.g. Awa",
-        "nom": "Last name",
-        "nomPlaceholder": "E.g. Diop",
-        "niveau": "Level",
-        "parDefaut": "default",
-        "annuler": "Cancel",
-        "envoyer": "Send invitation",
-        "envoi": "Sending…",
-        "toastTitre": "Invitation sent",
-        "toastTexte": "An invitation was sent to {email}.",
-        "echec": "Unable to send the invitation."
-      }
-    },
     "biens": {
       "compte": "{count, plural, one {# listing} other {# listings}}",
       "confiance": {
@@ -21024,6 +21164,176 @@
         "sansVerrou": "Archiving is not taking down: without a lock, the agency can reopen the listing. The reason is kept in each listing’s log.",
         "annuler": "Cancel",
         "confirmer": "{count, plural, one {Archive the listing} other {Archive the # listings}}"
+      }
+    },
+    "abonnements": {
+      "onglets": {
+        "aria": "Subscription views",
+        "agences": "Agency subscriptions",
+        "plans": "Plans"
+      },
+      "nouveauPlan": "New plan…",
+      "agences": {
+        "chiffres": {
+          "aria": "Filter by status",
+          "actives": "Active",
+          "activesDetail": "subscriptions up to date",
+          "essais": "Trials running",
+          "essaisDetail": "nothing paid yet",
+          "impayes": "Unpaid",
+          "impayesDetail": "due date passed, unpaid"
+        },
+        "recherche": "Search an agency",
+        "rechercheExemple": "e.g. Dakar Immo",
+        "tousLesEtats": "All statuses",
+        "caption": "Agency subscriptions",
+        "colonnes": {
+          "agence": "Agency",
+          "plan": "Plan",
+          "depuis": "Since",
+          "echeance": "Next due date",
+          "etat": "Status",
+          "parMois": "Per month",
+          "ouvrir": "Open the agency page"
+        },
+        "etat": {
+          "active": "Active",
+          "trialing": "Trial, ends {date}",
+          "trialingSansDate": "Trial",
+          "past_due": "Unpaid",
+          "suspended": "Suspended",
+          "gratuit": "Free"
+        },
+        "echeance": {
+          "essai": "Trial ends {date}",
+          "due": "Due {date}"
+        },
+        "agenceSansNom": "Unnamed agency",
+        "planSansNom": "Unnamed plan",
+        "note": "A subscription opens from the agency page.",
+        "vide": {
+          "tous": "No agency is subscribed.",
+          "filtre": "No subscription with this status.",
+          "recherche": "No agency matches “{recherche}”."
+        },
+        "noteTelephone": "Plans are edited from a computer."
+      },
+      "plans": {
+        "caption": "Platform plans",
+        "colonnes": {
+          "plan": "Plan",
+          "prix": "Price per month",
+          "commission": "Commission",
+          "essai": "Trial",
+          "quotas": "Quotas",
+          "agences": "Agencies",
+          "revenu": "Revenue per month",
+          "actif": "Active",
+          "ouvrir": "Open the plan"
+        },
+        "gratuit": "Free",
+        "sansEssai": "No trial",
+        "essaiJours": "{count, plural, one {# day} other {# days}}",
+        "sansLimite": "∞",
+        "oui": "Yes",
+        "non": "No",
+        "note": "Quotas: active listings · agents · agencies; ∞: no limit. The commission is taken on every payment collected by the plan’s agencies: a plan is edited in its panel, with the impact shown before you confirm.",
+        "vide": {
+          "titre": "No plans.",
+          "texte": "Without a plan, no agency can subscribe. Create the first one: price, commission, trial and quotas."
+        },
+        "telephone": {
+          "parMois": "{montant} / month",
+          "agences": "{count, plural, =0 {no agency} one {# agency} other {# agencies}}",
+          "detail": "{commission} · {essai} · {agences} · quotas {quotas}"
+        },
+        "noteTelephone": "Plans are edited from a computer, where the impact of a change is shown before you confirm."
+      },
+      "panneau": {
+        "titre": "{nom} plan",
+        "titreNouveau": "New plan",
+        "fermer": "Close the panel",
+        "sousTitre": "{agences} · {prix} per month",
+        "modifie": "edited",
+        "champs": {
+          "nom": "Name",
+          "nomExemple": "e.g. Standard",
+          "code": "Code",
+          "codeExemple": "e.g. standard",
+          "codeAide": "Used by reports: it does not change.",
+          "codeAideNouveau": "Letters, digits and dashes; it will not change later.",
+          "prix": "Price per month",
+          "prixExemple": "e.g. 25,000",
+          "commission": "Commission on payments",
+          "commissionExemple": "e.g. 3",
+          "etait": "Was {valeur}.",
+          "essai": "Trial",
+          "sansEssai": "No trial",
+          "avecEssai": "Trial of … days",
+          "essaiJours": "Trial length, in days",
+          "essaiExemple": "e.g. 30",
+          "quotas": "Quotas",
+          "quotasAide": "Left empty: no limit.",
+          "annonces": "Active listings",
+          "annoncesExemple": "e.g. 100",
+          "agents": "Agents",
+          "agentsExemple": "e.g. 15",
+          "agences": "Agencies",
+          "agencesExemple": "e.g. 3",
+          "description": "Description",
+          "descriptionExemple": "e.g. For growing agencies",
+          "actif": "Active",
+          "actifAide": "offered to new agencies",
+          "ordre": "Order",
+          "ordreExemple": "e.g. 1",
+          "ordreAide": "Position of the plan in the list.",
+          "illisible": "Unreadable number."
+        },
+        "impact": "{count, plural, =0 {No agency uses this plan.} one {Applies to the plan’s agency, on payments collected after saving.} other {Applies to the plan’s # agencies, on payments collected after saving.}}",
+        "negociees": "{count, plural, one {# has a negotiated commission: unaffected.} other {# have a negotiated commission: unaffected.}}",
+        "enregistrer": "Save…",
+        "creer": "Create the plan…",
+        "annuler": "Cancel",
+        "supprimer": "Delete the plan",
+        "supprimerBloque": "{count, plural, one {# agency uses it} other {# agencies use it}}"
+      },
+      "recap": {
+        "champs": {
+          "label": "Name",
+          "description": "Description",
+          "prix": "Price per month",
+          "commission": "Commission on payments",
+          "essai": "Trial",
+          "quotas": "Quotas",
+          "actif": "Active",
+          "ordre": "Order"
+        },
+        "vide": "empty",
+        "enregistrer": {
+          "titre": "Save the {nom} plan?",
+          "sousTitre": "{count, plural, =0 {No agency uses this plan.} one {Applies to # agency.} other {Applies to # agencies.}}",
+          "effetCommission": "{count, plural, =0 {No agency has this plan: the {apres} commission will apply to the next ones.} one {The plan’s agency will pay {apres} instead of {avant} on every payment collected after saving.} other {The plan’s # agencies will pay {apres} instead of {avant} on every payment collected after saving.}}",
+          "effetCommissionNegociees": "{count, plural, one {The plan’s agency has a negotiated commission: it does not change. The plan’s commission goes from {avant} to {apres} for the next ones.} other {The plan’s # agencies have a negotiated commission: it does not change. The plan’s commission goes from {avant} to {apres} for the next ones.}}",
+          "effet": "{count, plural, =0 {The plan changes; no agency uses it.} one {The plan changes for the agency that uses it.} other {The plan changes for the # agencies that use it.}}",
+          "verbe": "Save the plan",
+          "renoncer": "Back to the panel",
+          "succes": "{nom} plan saved"
+        },
+        "creer": {
+          "titre": "Create the {nom} plan?",
+          "effet": "{actif, select, oui {The plan will be offered to new agencies: {prix} per month, {commission} commission. No agency uses it yet.} other {The plan will be created inactive: no agency can choose it until it is active.}}",
+          "verbe": "Create the plan",
+          "renoncer": "Back to the panel",
+          "succes": "{nom} plan created"
+        },
+        "supprimer": {
+          "titre": "Delete the {nom} plan?",
+          "effet": "The plan leaves the catalogue. No agency uses it today.",
+          "verbe": "Delete the plan",
+          "renoncer": "Keep the plan",
+          "succes": "{nom} plan deleted",
+          "enUsage": "Agencies have had this plan: it stays in their history and cannot be deleted. Make it inactive instead."
+        }
       }
     },
     "reversements": {
@@ -21198,176 +21508,6 @@
           "mixed_currencies": "mixed currencies"
         },
         "irreversible": "A closing cannot be undone: each payout is then cancelled one by one, with a reason. Someone else will have to approve."
-      }
-    },
-    "abonnements": {
-      "onglets": {
-        "aria": "Subscription views",
-        "agences": "Agency subscriptions",
-        "plans": "Plans"
-      },
-      "nouveauPlan": "New plan…",
-      "agences": {
-        "chiffres": {
-          "aria": "Filter by status",
-          "actives": "Active",
-          "activesDetail": "subscriptions up to date",
-          "essais": "Trials running",
-          "essaisDetail": "nothing paid yet",
-          "impayes": "Unpaid",
-          "impayesDetail": "due date passed, unpaid"
-        },
-        "recherche": "Search an agency",
-        "rechercheExemple": "e.g. Dakar Immo",
-        "tousLesEtats": "All statuses",
-        "caption": "Agency subscriptions",
-        "colonnes": {
-          "agence": "Agency",
-          "plan": "Plan",
-          "depuis": "Since",
-          "echeance": "Next due date",
-          "etat": "Status",
-          "parMois": "Per month",
-          "ouvrir": "Open the agency page"
-        },
-        "etat": {
-          "active": "Active",
-          "trialing": "Trial, ends {date}",
-          "trialingSansDate": "Trial",
-          "past_due": "Unpaid",
-          "suspended": "Suspended",
-          "gratuit": "Free"
-        },
-        "echeance": {
-          "essai": "Trial ends {date}",
-          "due": "Due {date}"
-        },
-        "agenceSansNom": "Unnamed agency",
-        "planSansNom": "Unnamed plan",
-        "note": "A subscription opens from the agency page.",
-        "vide": {
-          "tous": "No agency is subscribed.",
-          "filtre": "No subscription with this status.",
-          "recherche": "No agency matches “{recherche}”."
-        },
-        "noteTelephone": "Plans are edited from a computer."
-      },
-      "plans": {
-        "caption": "Platform plans",
-        "colonnes": {
-          "plan": "Plan",
-          "prix": "Price per month",
-          "commission": "Commission",
-          "essai": "Trial",
-          "quotas": "Quotas",
-          "agences": "Agencies",
-          "revenu": "Revenue per month",
-          "actif": "Active",
-          "ouvrir": "Open the plan"
-        },
-        "gratuit": "Free",
-        "sansEssai": "No trial",
-        "essaiJours": "{count, plural, one {# day} other {# days}}",
-        "sansLimite": "∞",
-        "oui": "Yes",
-        "non": "No",
-        "note": "Quotas: active listings · agents · agencies; ∞: no limit. The commission is taken on every payment collected by the plan’s agencies: a plan is edited in its panel, with the impact shown before you confirm.",
-        "vide": {
-          "titre": "No plans.",
-          "texte": "Without a plan, no agency can subscribe. Create the first one: price, commission, trial and quotas."
-        },
-        "telephone": {
-          "parMois": "{montant} / month",
-          "agences": "{count, plural, =0 {no agency} one {# agency} other {# agencies}}",
-          "detail": "{commission} · {essai} · {agences} · quotas {quotas}"
-        },
-        "noteTelephone": "Plans are edited from a computer, where the impact of a change is shown before you confirm."
-      },
-      "panneau": {
-        "titre": "{nom} plan",
-        "titreNouveau": "New plan",
-        "fermer": "Close the panel",
-        "sousTitre": "{agences} · {prix} per month",
-        "modifie": "edited",
-        "champs": {
-          "nom": "Name",
-          "nomExemple": "e.g. Standard",
-          "code": "Code",
-          "codeExemple": "e.g. standard",
-          "codeAide": "Used by reports: it does not change.",
-          "codeAideNouveau": "Letters, digits and dashes; it will not change later.",
-          "prix": "Price per month",
-          "prixExemple": "e.g. 25,000",
-          "commission": "Commission on payments",
-          "commissionExemple": "e.g. 3",
-          "etait": "Was {valeur}.",
-          "essai": "Trial",
-          "sansEssai": "No trial",
-          "avecEssai": "Trial of … days",
-          "essaiJours": "Trial length, in days",
-          "essaiExemple": "e.g. 30",
-          "quotas": "Quotas",
-          "quotasAide": "Left empty: no limit.",
-          "annonces": "Active listings",
-          "annoncesExemple": "e.g. 100",
-          "agents": "Agents",
-          "agentsExemple": "e.g. 15",
-          "agences": "Agencies",
-          "agencesExemple": "e.g. 3",
-          "description": "Description",
-          "descriptionExemple": "e.g. For growing agencies",
-          "actif": "Active",
-          "actifAide": "offered to new agencies",
-          "ordre": "Order",
-          "ordreExemple": "e.g. 1",
-          "ordreAide": "Position of the plan in the list.",
-          "illisible": "Unreadable number."
-        },
-        "impact": "{count, plural, =0 {No agency uses this plan.} one {Applies to the plan’s agency, on payments collected after saving.} other {Applies to the plan’s # agencies, on payments collected after saving.}}",
-        "negociees": "{count, plural, one {# has a negotiated commission: unaffected.} other {# have a negotiated commission: unaffected.}}",
-        "enregistrer": "Save…",
-        "creer": "Create the plan…",
-        "annuler": "Cancel",
-        "supprimer": "Delete the plan",
-        "supprimerBloque": "{count, plural, one {# agency uses it} other {# agencies use it}}"
-      },
-      "recap": {
-        "champs": {
-          "label": "Name",
-          "description": "Description",
-          "prix": "Price per month",
-          "commission": "Commission on payments",
-          "essai": "Trial",
-          "quotas": "Quotas",
-          "actif": "Active",
-          "ordre": "Order"
-        },
-        "vide": "empty",
-        "enregistrer": {
-          "titre": "Save the {nom} plan?",
-          "sousTitre": "{count, plural, =0 {No agency uses this plan.} one {Applies to # agency.} other {Applies to # agencies.}}",
-          "effetCommission": "{count, plural, =0 {No agency has this plan: the {apres} commission will apply to the next ones.} one {The plan’s agency will pay {apres} instead of {avant} on every payment collected after saving.} other {The plan’s # agencies will pay {apres} instead of {avant} on every payment collected after saving.}}",
-          "effetCommissionNegociees": "{count, plural, one {The plan’s agency has a negotiated commission: it does not change. The plan’s commission goes from {avant} to {apres} for the next ones.} other {The plan’s # agencies have a negotiated commission: it does not change. The plan’s commission goes from {avant} to {apres} for the next ones.}}",
-          "effet": "{count, plural, =0 {The plan changes; no agency uses it.} one {The plan changes for the agency that uses it.} other {The plan changes for the # agencies that use it.}}",
-          "verbe": "Save the plan",
-          "renoncer": "Back to the panel",
-          "succes": "{nom} plan saved"
-        },
-        "creer": {
-          "titre": "Create the {nom} plan?",
-          "effet": "{actif, select, oui {The plan will be offered to new agencies: {prix} per month, {commission} commission. No agency uses it yet.} other {The plan will be created inactive: no agency can choose it until it is active.}}",
-          "verbe": "Create the plan",
-          "renoncer": "Back to the panel",
-          "succes": "{nom} plan created"
-        },
-        "supprimer": {
-          "titre": "Delete the {nom} plan?",
-          "effet": "The plan leaves the catalogue. No agency uses it today.",
-          "verbe": "Delete the plan",
-          "renoncer": "Keep the plan",
-          "succes": "{nom} plan deleted",
-          "enUsage": "Agencies have had this plan: it stays in their history and cannot be deleted. Make it inactive instead."
-        }
       }
     },
     "referentiels": {
@@ -21818,13 +21958,6 @@
       },
       "delete": "Delete"
     }
-  },
-  "adminTags": {
-    "types": {},
-    "columns": {},
-    "actions": {},
-    "create": {},
-    "form": {}
   },
   "calendar": {
     "day": {
@@ -22721,11 +22854,6 @@
       "exempleCommission": "e.g. 5",
       "exempleQuota": "e.g. 50",
       "readOnly": "View only: subscription changes are made by super administrators."
-    },
-    "plans": {
-      "toast": {},
-      "fields": {},
-      "exemples": {}
     },
     "platformPayouts": {
       "status": {

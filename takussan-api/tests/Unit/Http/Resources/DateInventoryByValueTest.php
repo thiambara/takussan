@@ -184,10 +184,17 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\ConversationResource::unread_count' => "`whenHas('unread_count')` — un compteur ENTIER "
             .'(`(int)`), jamais une date. Il vient du seul `withCount` de `ConversationController::index` '
             .'(TCK-579) ; le sujet vient d\'une factory, pas de cette requête.',
+        // TCK-3049 — la console des crédits seule (`AdminCreditWalletController::show`).
+        'App\Http\Resources\Credits\CreditLotResource::expired_credits' => "`whenHas('expired_credits')` — un compte ENTIER "
+            .'de crédits (`(int)`), jamais une date. Il ne vient que du `selectRaw` de `AdminCreditWalletController::show` ; '
+            .'le sujet vient d\'une factory, pas de cette requête.',
         // TCK-2924
         'App\Http\Resources\Credits\CreditLotResource::state' => "`whenHas('state')` — `spent` ou `expired`, une "
             .'chaîne de `CreditLot::stateSql()` (TCK-2924), jamais une date. Elle ne vient que du `addSelect` de '
             .'`CreditLotController::index` ; le sujet vient d\'une factory, pas de cette requête.',
+        // TCK-3049 — la console des crédits seule (`AdminCreditWalletController::show`).
+        'App\Http\Resources\Credits\CreditMovementResource::balance_after' => "`whenHas('balance_after')` — un solde ENTIER "
+            .'(`(int)`), jamais une date. Il ne vient que de la fenêtre SQL de `AdminCreditWalletController::show`.',
         'App\Http\Resources\CustomerResource::bookings_count' => "`when()` sur l'attribut `bookings_count` (TCK-2589, `include=bookingsCount`) — "
             .'un compteur ENTIER, jamais une date. Même raison que `tasks_count`.',
         'App\Http\Resources\CustomerResource::leases_count' => "`when()` sur l'attribut `leases_count` (TCK-2589, `include=leasesCount`) — "

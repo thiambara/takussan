@@ -1,18 +1,21 @@
-'use client';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
-import { useTranslations } from 'next-intl';
+import { Annonces } from '@/components/admin/super/mise-en-avant/Annonces';
+import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-server';
 
-import { PageHeader } from '@/components/console';
-import { AdminBoosts } from '@/components/boost/admin/AdminBoosts';
-import { SousNavigation } from '@/components/admin/super/briques/SousNavigation';
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('superAdmin.pages.boosts');
+  return { title: t('metaTitle') };
+}
 
-/** TCK-633 lot F (ADR-0061 §5) — les boosts du parc. */
-export default function SuperAdminBoostsPage() {
-  const t = useTranslations('superAdmin.boosts');
-  return (
-    <div className="space-y-6">
-      <PageHeader title={t('title')} description={t('subtitle')} dessous={<SousNavigation />} />
-      <AdminBoosts />
-    </div>
-  );
+/**
+ * TCK-3048 (audit 10, chantier F) — « Annonces » : les mises en avant d'annonces du parc — offrir une Vedette, annuler, le reste et le prix. Réservée au `super_admin` (`routes/api/admin-credits.php` ne déclare aucun
+ * geste) : la garde serveur rend « Réservé » avant toute lecture, sans formulaire d'offre.
+ */
+export default async function SuperAdminBoostsAnnoncesPage() {
+  // TCK-3037 (ADR-0142 § 2) — avant toute lecture : sans le geste de la page, « Réservé » et rien de lu.
+  const reservee = await garderPageDeConsole('/super-admin/boosts');
+  if (reservee) return reservee;
+  return <Annonces />;
 }

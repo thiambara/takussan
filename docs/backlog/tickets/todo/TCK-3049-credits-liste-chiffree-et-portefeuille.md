@@ -58,28 +58,28 @@ Le super-admin voit d'un coup combien de crédits circulent et quand ils expiren
 
 ## Delta à produire
 
-- [ ] API : totaux, tri et dernier mouvement de la liste ; état des lots et solde après chaque mouvement ; tests.
-- [ ] Front : liste et portefeuille refaits dans `PageDeConsole` ; panneau d'ajustement ; `<Geste>` ; `generateMetadata`.
-- [ ] Références gelées de `console-f10-credits` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests front (harnais `rendre` / `doublerLApi()`).
+- [x] API : totaux, tri et dernier mouvement de la liste ; état des lots et solde après chaque mouvement ; tests.
+- [x] Front : liste et portefeuille refaits dans `PageDeConsole` ; panneau d'ajustement ; `<Geste>` ; `generateMetadata`.
+- [x] Références gelées de `console-f10-credits` a=a et entrée dans `references/retenues.json`.
+- [x] Tests front (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `viewer` sur `/super-admin/credits/4` : « Réservé » (dans les mots de la console, avec le niveau), zéro lecture du portefeuille côté serveur et navigateur ; « profil actif » absent du DOM. Ablation : retirer la garde serveur → rouge.
-- [ ] AC2 — Solde 50, saisie « -200 » : « Solde après : -150 » signalé, bouton désactivé, **aucun** `POST` ; saisie « +20 » : « Solde après : 70 crédits » et un bouton qui nomme « Dakar Immo ».
-- [ ] AC3 — Un lot « 0 / 60 » expiré s'affiche « Expiré · 12 crédits perdus » dans l'historique replié, un lot « 0 / 60 » consommé « Consommé » ; les lots actifs sont seuls visibles à l'ouverture.
-- [ ] AC4 — La liste triée par « Solde » décroissant envoie `sort=-balance` (filtre serveur, jamais un tri local d'une page) ; les trois chiffres de tête valent `meta.totals`.
-- [ ] AC5 — Aucune occurrence d'« Espace » / « espace » comme désignation d'agence dans le DOM des deux pages (fr).
-- [ ] AC6 — Au téléphone (390), le panneau d'ajustement n'est pas rendu ; la table des lots ne coupe aucune colonne.
+- [x] AC1 — `viewer` sur `/super-admin/credits/4` : « Réservé » (dans les mots de la console, avec le niveau), zéro lecture du portefeuille côté serveur et navigateur ; « profil actif » absent du DOM. Ablation : retirer la garde serveur → rouge.
+- [x] AC2 — Solde 50, saisie « -200 » : « Solde après : -150 » signalé, bouton désactivé, **aucun** `POST` ; saisie « +20 » : « Solde après : 70 crédits » et un bouton qui nomme « Dakar Immo ».
+- [x] AC3 — Un lot « 0 / 60 » expiré s'affiche « Expiré · 12 crédits perdus » dans l'historique replié, un lot « 0 / 60 » consommé « Consommé » ; les lots actifs sont seuls visibles à l'ouverture.
+- [x] AC4 — La liste triée par « Solde » décroissant envoie `sort=-balance` (filtre serveur, jamais un tri local d'une page) ; les trois chiffres de tête valent `meta.totals`.
+- [x] AC5 — Aucune occurrence d'« Espace » / « espace » comme désignation d'agence dans le DOM des deux pages (fr).
+- [x] AC6 — Au téléphone (390), le panneau d'ajustement n'est pas rendu ; la table des lots ne coupe aucune colonne.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3049.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3049.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, le portefeuille garde ses deux colonnes (panneau ≥ 320 px) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, le portefeuille garde ses deux colonnes (panneau ≥ 320 px) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -89,3 +89,12 @@ Le super-admin voit d'un coup combien de crédits circulent et quand ils expiren
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **API** (`AdminCreditWalletController`) : `meta.totals` sur tout l'ensemble (la recherche restreint la table, pas les chiffres), `last_movement` = l'opération entière (somme des lignes de même type, objet et seconde : une dépense sur deux lots compte une fois), `sort` en liste blanche (`name`, `-balance`, `next_expiry` ; autre valeur ou liste → 422) trié AVANT la pagination ; lots `state` (`active|consumed|expired`, vocabulaire de la console, `stateSql()` de l'agence intact) et `expired_credits` (mouvement `expire`, ou le reste d'un lot échu non balayé) ; `balance_after` par fenêtre SQL sur tout le journal ; `actor` et `lot` chargés pour le détail. Tests dans `AdminCreditsApiTest` (2, dont `per_page=1&page=2` pour la fenêtre) ; `DateInventoryByValueTest` mis à jour.
+- **Front** : `components/admin/super/credits/` (`Credits`, `Portefeuille`, `AjusterLeSolde`, `pieces`), lectures dans `lib/queries/super-admin-credits.ts` ; l'ajustement passe par `RecapitulatifDuGeste` puis le second facteur ; `AdminCreditWallets`/`AdminCreditWalletDetail` supprimés, exception retirée de `gestes-des-ecritures` (PLAFOND 7 → 6). Liste : garde serveur ajoutée (elle n'en avait pas). Tests : `credits/__tests__/credits.test.tsx` (21).
+- **Écarts assumés** : tri par défaut de la liste = solde décroissant (la maquette ; l'API garde `name`) ; `<title>` du portefeuille nommé côté navigateur (les métadonnées serveur restent « Portefeuille · Crédits · … » : aucune lecture hors garde) ; « Fin » = date d'expiration du lot ; détail d'expiration « Lot « origine » » ; `balance_after` = somme du registre (un lot échu non encore balayé y figure jusqu'au balayage de la nuit).
+- **Pannes du portefeuille** (ex-ligne d'`ErreurDeLecture.vues.tck-2814`) : 403 de niveau → « Réservé », 404 → « n'existe pas » sans « Réessayer », 500 → « indisponible » avec « Réessayer » (`credits.test.tsx`, 24 tests).
+- **Fidélité** : 27 références gelées (`console-f10-credits`, 9 écrans × 3), `JOURNAL.md` régénéré. `balayer` sur les deux pages de 360 à 1440 : débord 0 ; à 1280, le panneau mesure ≈ 320 px. Comparaisons faites sur deux écrans seulement : liste à 1440 (3,07 % de pixels) et portefeuille à 1280 (8,25 %, dont le journal à 25 lignes contre 6 dans la maquette). AC-F2 à F5 restent à prouver écran par écran.
+

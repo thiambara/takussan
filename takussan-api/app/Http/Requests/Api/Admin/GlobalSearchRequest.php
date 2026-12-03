@@ -24,6 +24,10 @@ class GlobalSearchRequest extends BaseFormRequest
      */
     public function rules(): array
     {
-        return ['q' => ['required', 'string', 'min:'.AdminGlobalSearchService::FREE_TEXT_MIN, 'max:100']];
+        return [
+            'q' => ['required', 'string', 'min:'.AdminGlobalSearchService::FREE_TEXT_MIN, 'max:100'],
+            // TCK-3048 — « Offrir une Vedette » : des biens seulement.
+            'type' => ['sometimes', 'nullable', 'string', 'in:property'],
+        ];
     }
 }

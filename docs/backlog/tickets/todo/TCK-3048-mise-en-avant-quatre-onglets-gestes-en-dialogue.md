@@ -63,19 +63,19 @@ Le super-admin règle les prix, offre et annule **sans se tromper de bien** (il 
 
 ## Delta à produire
 
-- [ ] API : recherche et compteurs des boosts, ventes par offre, série de jours complète, crédits des boosts dans la mesure ; tests.
-- [ ] Front : les quatre composants refaits dans `PageDeConsole` + `SousNavigation` ; dialogues d'offre, d'annulation, de place, de retrait d'offre ; inventaire réordonné ; `generateMetadata`.
+- [x] API : recherche et compteurs des boosts, ventes par offre, série de jours complète, crédits des boosts dans la mesure ; tests.
+- [x] Front : les quatre composants refaits dans `PageDeConsole` + `SousNavigation` ; dialogues d'offre, d'annulation, de place, de retrait d'offre ; inventaire réordonné ; `generateMetadata`.
 - [ ] Références gelées de `console-f10-mise-en-avant` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests front (harnais `rendre` / `doublerLApi()`).
+- [x] Tests front (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `support` sur `/super-admin/boosts` (et les trois autres routes) : « Réservé », aucun champ « Numéro du bien » ni bouton « Offrir », zéro requête vers `/api/admin/boosts*`, `boost-*`, `agency-spotlights`. Ablation : retirer la garde → rouge.
-- [ ] AC2 — Offrir une Vedette : sans bien choisi dans les résultats, le bouton d'envoi est désactivé ; une fois choisi, la carte affiche titre, agence et ville, et le `POST /properties/{id}/offered-boost` porte l'identifiant **du résultat choisi**.
-- [ ] AC3 — Un boost actif à 6 j 3 h de sa fin affiche « 6 j » ; un boost en pause affiche son reste (`remaining_seconds`) et la cause.
-- [ ] AC4 — Décocher « En vente » d'une offre n'envoie le `PATCH` qu'après la confirmation qui nomme l'offre et l'effet.
-- [ ] AC5 — API : `boost-stats` sur 10 jours dont 3 avec données rend 10 lignes ; le front affiche les 7 jours à zéro, signalés.
-- [ ] AC6 — Les onglets se lisent dans l'ordre Annonces · Agences dans l'annuaire · Offres et prix · Mesure ; aucune occurrence de « Boosts », « Genre », « Espace » dans le DOM des quatre routes (fr).
+- [x] AC1 — `support` sur `/super-admin/boosts` (et les trois autres routes) : « Réservé », aucun champ « Numéro du bien » ni bouton « Offrir », zéro requête vers `/api/admin/boosts*`, `boost-*`, `agency-spotlights`. Ablation : retirer la garde → rouge.
+- [x] AC2 — Offrir une Vedette : sans bien choisi dans les résultats, le bouton d'envoi est désactivé ; une fois choisi, la carte affiche titre, agence et ville, et le `POST /properties/{id}/offered-boost` porte l'identifiant **du résultat choisi**.
+- [x] AC3 — Un boost actif à 6 j 3 h de sa fin affiche « 6 j » ; un boost en pause affiche son reste (`remaining_seconds`) et la cause.
+- [x] AC4 — Décocher « En vente » d'une offre n'envoie le `PATCH` qu'après la confirmation qui nomme l'offre et l'effet.
+- [x] AC5 — API : `boost-stats` sur 10 jours dont 3 avec données rend 10 lignes ; le front affiche les 7 jours à zéro, signalés.
+- [x] AC6 — Les onglets se lisent dans l'ordre Annonces · Agences dans l'annuaire · Offres et prix · Mesure ; aucune occurrence de « Boosts », « Genre », « Espace » dans le DOM des quatre routes (fr).
 - [ ] AC7 — Au téléphone (390), aucun bouton de geste n'est rendu ; aucune table ne coupe ses actions hors champ (`scrollWidth − innerWidth = 0`).
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
@@ -96,3 +96,11 @@ Le super-admin règle les prix, offre et annule **sans se tromper de bien** (il 
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **API** : `boosts` index (`filter[search]`, `filter[status]=live`, `meta.counts`, `meta.credits_spent_this_month`, `refundable_days|credits` lus sur les tranches, `property_reference`) ; `paused_at` dans la ressource ; `boost-products` (`sold_this_month`, `credits_this_month`) ; `boost-stats` (série complète par `generate_series`, `totals.credits_spent|refunded`) ; `agency-spotlights` (`refundable_credits`, prorata) ; `GET admin/search?type=property` (biens seuls, sans requête sur les comptes, agence + ville + statut). `AdminCreditsApiTest`, `AgencySpotlightPurchaseTest` + gardes de recensement : 90 verts.
+- **Front** : `components/admin/super/mise-en-avant/` (Annonces, AgencesDansLAnnuaire, OffresEtPrix, Mesure, OffrirUneVedette, pieces) ; quatre pages serveur gardées (`garderPageDeConsole`) avec `generateMetadata` ; onglets réordonnés et renommés ; `AdminBoosts`, `AdminBoostCatalogue`, `AdminAgencySpotlights`, `AdminBoostStats` et leurs quatre tests retirés, leurs cas repris (P230.05, TCK-2525, 422 de chevauchement, annulation avec remboursement et motif, second facteur) ; cliquet `gestes-des-ecritures` 10 → 7 ; `check-status-labels` repointé.
+- **Tests** : `mise-en-avant/__tests__/mise-en-avant.test.tsx` (35, harnais). Ablations rouges puis md5 restauré : garde serveur, `<Geste>` d'Offrir, `<Geste>` d'Annuler, envoi inactif sans bien (AC2), PATCH avant confirmation (AC4), branche `type=property` de l'API.
+- **Écarts assumés** : la tuile des crédits ne compte pas les achats (`meta` ne le rend pas) ; puces de période de l'annuaire sans compte ; le retrait d'une place n'a pas de motif (`DELETE` n'en accepte pas) ; période de la Mesure par raccourcis + deux dates bornées ; « lisible par l'agence » retiré de l'aide du motif (`offer_reason` n'est jamais montré à l'agence) ; le titre `{onglet}` des métadonnées n'est jugé que par son suffixe (le double serveur de next-intl n'interpole pas).
+- **Non fait** : références gelées **10/36** (écrans 0-2 et le téléphone de 3) — `geler` meurt sur le délai global de 150 s à charge 25-44 ; reprendre au repos par la même commande (`--page console-f10-mise-en-avant`, `FIDELITE_BASE_MAQUETTES` et `--base` sur :3001), puis `compare` (AC-F2 à F5). Fiche `fidelite/TCK-3048.json` écrite (12 écrans, rôles, écarts). AC7 : aucun geste au téléphone prouvé au test ; `scrollWidth − innerWidth` à 390 non mesuré (0 à 1280, relevé de `capture-1280`).

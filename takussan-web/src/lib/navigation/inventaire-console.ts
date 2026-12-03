@@ -234,11 +234,12 @@ export const FAMILLES_DE_CONSOLE: readonly FamilleDeConsole[] = [
         cleLibelle: 'boosts',
         icone: Rocket,
         geste: SA,
+        // TCK-3048 — l'ordre et les libellés de la maquette : Annonces · Agences dans l'annuaire · Offres et prix · Mesure.
         onglets: [
           { href: '/super-admin/boosts', cleLibelle: 'boostsList', icone: Rocket, geste: SA },
+          { href: '/super-admin/boosts/agences', cleLibelle: 'boostsAgencies', icone: Building2, geste: SA },
           { href: '/super-admin/boosts/catalogue', cleLibelle: 'boostsCatalogue', icone: Package, geste: SA },
           { href: '/super-admin/boosts/stats', cleLibelle: 'boostsStats', icone: BarChart3, geste: SA },
-          { href: '/super-admin/boosts/agences', cleLibelle: 'boostsAgencies', icone: Building2, geste: SA },
         ],
       },
     ],
