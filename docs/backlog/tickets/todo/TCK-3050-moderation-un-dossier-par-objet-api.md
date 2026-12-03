@@ -75,25 +75,25 @@ Le modérateur tranche **en voyant ce qu'il juge** — le texte et la note d'un 
 
 ## Delta à produire
 
-- [ ] `UnifiedModerationService` : regroupement par sujet (une requête pour la page, pas une par dossier), tri `oldest`/`flagged`/`-oldest`, `meta.overdue`, codes au lieu de textes, `reporter` corrigé, objet jugé hydraté.
-- [ ] `PropertyModerationService` : `hide`/`remove` ferment aussi les soupçons ouverts du bien ; journal (`closed_suspicion_ids`).
-- [ ] Prise en charge par clé de dossier.
-- [ ] Ressource de dossier ; documentation de la route ; `docs/models-spec.md` si une colonne change (aucune prévue).
+- [x] `UnifiedModerationService` : regroupement par sujet (une requête pour la page, pas une par dossier), tri `oldest`/`flagged`/`-oldest`, `meta.overdue`, codes au lieu de textes, `reporter` corrigé, objet jugé hydraté.
+- [x] `PropertyModerationService` : `hide`/`remove` ferment aussi les soupçons ouverts du bien ; journal (`closed_suspicion_ids`).
+- [x] Prise en charge par clé de dossier.
+- [x] Ressource de dossier (sous forme de présentateur `ModerationDossierPresenter`, cf. Livraison) ; documentation de la route ; `docs/models-spec.md` si une colonne change (aucune prévue).
 - [ ] Le compte de l'accueil (TCK-3038) lit le même calcul.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Un bien avec 4 soupçons ouverts → **un** dossier `subject:property:<id>`, `counts.duplicates = 4`, 4 entrées dans `duplicates` (chacune avec l'original : titre, photos, prix, agence) ; `meta.counts.property` compte 1 pour lui. Ablation : revenir à une ligne par source → rouge.
-- [ ] AC2 — `hide` sur l'un des soupçons → les 4 soupçons **et** les signalements ouverts du bien sont fermés (`resolved_at` posé, même `resolved_by_id`), `closed` les liste ; le dossier quitte la file. Ablation : retirer la fermeture des soupçons de `hide` → rouge.
-- [ ] AC3 — `reject` sur un soupçon (« pas un doublon ») ne ferme que lui ; les 3 autres restent ouverts.
-- [ ] AC4 — Avis 83 (titre « Moyen », note 3, texte connu) : le dossier rend `review.rating = 3`, `review.title = "Moyen"`, `review.content` = le texte, la cible avec son libellé, l'auteur **sans clé `email`** ; un avis signalé par une agence rend ce signalant dans `review.reports`, et aucun `reporter` n'est l'auteur. Test de non-fuite : aucune valeur de la réponse sérialisée ne contient un `@` d'e-mail d'utilisateur du jeu.
-- [ ] AC5 — Aucune chaîne « Bien en attente de validation » ni « Avis en attente de validation » dans la réponse ni dans `UnifiedModerationService` (test sur la réponse ; recherche dans le source) ; `reason_code` vaut `pending_review`, le code du signalement ou le signal.
-- [ ] AC6 — Tri par défaut : sur un jeu de trois dossiers (9 j, 2 j, 20 j), l'ordre est 20 j, 9 j, 2 j ; `sort=flagged` met un dossier signalé de 1 j avant un bien à valider de 20 j.
-- [ ] AC7 — `meta.overdue` compte les dossiers de **toute** la file filtrée de plus de 7 jours : 25 dossiers anciens sur 2 pages de 20 → `overdue = 25`.
-- [ ] AC8 — Prise de dossier par A ; B (`super_admin`) décide une de ses sources → 409 `moderation.claimed_by_other`. Ablation : ne vérifier que la clé de source → rouge.
-- [ ] AC9 — `support` : index 200 avec dossiers ; `claim`, `decide`, `decide-batch` 403 (sur clé de source **et** de dossier). Ablation : déclarer `platform.moderation.view` sur `decide` → rouge.
-- [ ] AC10 — `admin.moderation.index` rend exactement la forme d'aujourd'hui (test d'instantané de clés) ; `filter[source]=duplicate` ne rend que des dossiers portant un soupçon ; `sort=suspicious` met un avis suspect de 1 j avant un avis de 20 j.
-- [ ] AC11 — Non-régression : la suite existante de la file (`ModerationQueue*Test`, `UnifiedModeration*Test` — re-mesurer les noms) passe, adaptée à la forme dossier sans retirer un cas.
+- [x] AC1 — Un bien avec 4 soupçons ouverts → **un** dossier `subject:property:<id>`, `counts.duplicates = 4`, 4 entrées dans `duplicates` (chacune avec l'original : titre, photos, prix, agence) ; `meta.counts.property` compte 1 pour lui. Ablation : revenir à une ligne par source → rouge.
+- [x] AC2 — `hide` sur l'un des soupçons → les 4 soupçons **et** les signalements ouverts du bien sont fermés (`resolved_at` posé, même `resolved_by_id`), `closed` les liste ; le dossier quitte la file. Ablation : retirer la fermeture des soupçons de `hide` → rouge.
+- [x] AC3 — `reject` sur un soupçon (« pas un doublon ») ne ferme que lui ; les 3 autres restent ouverts.
+- [x] AC4 — Avis 83 (titre « Moyen », note 3, texte connu) : le dossier rend `review.rating = 3`, `review.title = "Moyen"`, `review.content` = le texte, la cible avec son libellé, l'auteur **sans clé `email`** ; un avis signalé par une agence rend ce signalant dans `review.reports`, et aucun `reporter` n'est l'auteur. Test de non-fuite : aucune valeur de la réponse sérialisée ne contient un `@` d'e-mail d'utilisateur du jeu.
+- [x] AC5 — Aucune chaîne « Bien en attente de validation » ni « Avis en attente de validation » dans la réponse ni dans `UnifiedModerationService` (test sur la réponse ; recherche dans le source) ; `reason_code` vaut `pending_review`, le code du signalement ou le signal.
+- [x] AC6 — Tri par défaut : sur un jeu de trois dossiers (9 j, 2 j, 20 j), l'ordre est 20 j, 9 j, 2 j ; `sort=flagged` met un dossier signalé de 1 j avant un bien à valider de 20 j.
+- [x] AC7 — `meta.overdue` compte les dossiers de **toute** la file filtrée de plus de 7 jours : 25 dossiers anciens sur 2 pages de 20 → `overdue = 25`.
+- [x] AC8 — Prise de dossier par A ; B (`super_admin`) décide une de ses sources → 409 `moderation.claimed_by_other`. Ablation : ne vérifier que la clé de source → rouge.
+- [x] AC9 — `support` : index 200 avec dossiers ; `claim`, `decide`, `decide-batch` 403 (sur clé de source **et** de dossier). Ablation : déclarer `platform.moderation.view` sur `decide` → rouge.
+- [x] AC10 — `admin.moderation.index` rend exactement la forme d'aujourd'hui (test d'instantané de clés) ; `filter[source]=duplicate` ne rend que des dossiers portant un soupçon ; `sort=suspicious` met un avis suspect de 1 j avant un avis de 20 j.
+- [x] AC11 — Non-régression : la suite existante de la file (`ModerationQueue*Test`, `UnifiedModeration*Test` — re-mesurer les noms) passe, adaptée à la forme dossier sans retirer un cas.
 
 ## Tests attendus
 
@@ -109,3 +109,15 @@ Le modérateur tranche **en voyant ce qu'il juge** — le texte et la note d'un 
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- `GET /api/admin/moderation/dossiers` (`admin.moderation.dossiers`, geste `platform.moderation.view`) : regroupement SQL par objet sur l'union des sources (`UnifiedModerationService::paginateDossiers`/`dossierMeta`), hydratation par lots dans `App\Services\Admin\ModerationDossierPresenter` (forme prête pour le fil, pas de classe `Resource` : même patron que les services de la console, hors inventaire des ressources). `IndexModerationDossiersRequest`.
+- Décision = objet : `hide`/`remove` ferment signalements ET soupçons (`closeOpenSources`, journal `closed_suspicion_ids`, nouvel événement `property.duplicate_resolved`) ; `reject` d'un soupçon ne ferme que la paire ; `decide` rend `closed` (sources ouvertes avant − après) et `dossier`. Les signalants des signalements fermés par un `hide` de doublon sont désormais notifiés.
+- Prise par clé `subject:<type>:<id>` (claim/release) ; `decide` refuse 409 si la source OU son dossier est tenu par un autre ; la prise du dossier tombe avec sa dernière source.
+- Codes : `unionQuery()` n'écrit plus de texte (`pending_review`, `pending`/`reported`) ; la route `admin.moderation.index` garde ses clés, mais son `reason` vaut désormais ce code là où il valait les deux phrases — la page en service l'affiche brut jusqu'à TCK-3052 (écart assumé). Son `reporter` (avec `email`) est inchangé : forme d'avant, retrait hors périmètre.
+- Écarts : `meta.counts` compte par onglet **sans** le filtre `type` (sinon l'autre onglet vaut 0) ; `filter[source]` ne porte que sur les biens, `filter[status]` que sur les avis ; `sources[].created_at` = entrée dans la file (`submitted_at` pour un bien à valider) ; signalant d'avis à motif libre → `reason_code: other` + `details` ; `by_kind = agency` si le signalant est du personnel de l'agence de l'avis ; `eligibility.context_label` = titre du bien de la preuve ; `suspicious.signals` ∈ `burst|new_account|shared_ip`.
+- Lot : un `hide` sur les soupçons frères d'un même bien rend chaque élément `ok` (les suivants avec `closed_by`), au lieu de 409 `already_decided`.
+- Noms du code retenus : `public_slug` = `properties.slug` (bien en ligne seulement), `signal` = valeur stockée (`photo`, `address`), `sources[].decisions` ajouté (comme l'ancienne forme). Libellé d'audit `property_duplicate_resolved` ajouté en fr/en/wo.
+- TCK-3038 (todo) : `UnifiedModerationService::countDossiers()` est exposée, non branchée.
+- Tests : 5 classes neuves (18 cas, photos réelles : 6 sur 7, vignettes, original public ; requêtes constantes 2 → 10 dossiers avec photos) + les 23 classes qui citent la file ou ses services — 158 verts. Ablations (md5 vérifiés) : regroupement par source → AC1 rouge ; fermeture des soupçons retirée → AC2 rouge ; clé de source seule → AC8 rouge ; geste `ModerationView` sur `decide` → AC9 rouge ; `full_name ?: email` → non-fuite rouge.

@@ -221,6 +221,10 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::get('moderation', [ModerationQueueController::class, 'index'])
         ->middleware($geste(PlatformAbility::ModerationView))
         ->name('admin.moderation.index');
+    // TCK-3050 — la file en dossiers (un par objet jugé), même geste ; AVANT `moderation/{id}/…`.
+    Route::get('moderation/dossiers', [ModerationQueueController::class, 'dossiers'])
+        ->middleware($geste(PlatformAbility::ModerationView))
+        ->name('admin.moderation.dossiers');
     // TCK-597 — déclarée AVANT `moderation/{id}/…` : `{id}` accepte tout (`.+`).
     Route::post('moderation/decide-batch', [ModerationQueueController::class, 'decideBatch'])
         ->name('admin.moderation.decide-batch');

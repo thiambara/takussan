@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Admin\DecideBatchModerationQueueRequest;
 use App\Http\Requests\Api\Admin\DecideModerationQueueRequest;
+use App\Http\Requests\Api\Admin\IndexModerationDossiersRequest;
 use App\Http\Requests\Api\Admin\IndexModerationQueueRequest;
 use App\Http\Resources\Api\Admin\ModerationItemResource;
 use App\Services\Admin\UnifiedModerationService;
@@ -32,6 +33,26 @@ class ModerationQueueController extends Controller
             ModerationItemResource::collection($paginator)->toArray($request),
             ['counts' => $this->service->countsByType($filters)],
         );
+    }
+
+    /**
+     * TCK-3050 — `GET /api/admin/moderation/dossiers` : un DOSSIER par objet jugé (un bien et toutes
+     * ses sources ouvertes, ou un avis), avec ce qu'il faut voir pour trancher. Plus ancien d'abord
+     * par défaut. `meta.counts` compte des dossiers par onglet, `meta.overdue` ceux de la file
+     * filtrée de plus de 7 jours, `meta.last_decision` la dernière décision du journal.
+     */
+    public function dossiers(IndexModerationDossiersRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $filters = $data['filter'] ?? [];
+
+        $paginator = $this->service->paginateDossiers(
+            $filters,
+            (string) ($data['sort'] ?? 'oldest'),
+            (int) ($data['per_page'] ?? 20),
+        );
+
+        return $this->paginated($paginator, $paginator->getCollection()->all(), $this->service->dossierMeta($filters));
     }
 
     public function decide(DecideModerationQueueRequest $request, string $id): JsonResponse
@@ -72,7 +93,8 @@ class ModerationQueueController extends Controller
 
         return $this->json(['data' => [
             'id' => $id,
-            'by' => ['id' => $claim->claimed_by_id, 'name' => $claim->claimedBy?->full_name ?: $claim->claimedBy?->email],
+            // TCK-3050 — le nom sans coordonnée (`support` lit la file).
+            'by' => ['id' => $claim->claimed_by_id, 'name' => $claim->claimedBy?->nameWithoutContact()],
             'claimed_at' => $this->instant($claim->claimed_at),
             'expires_at' => $this->instant($claim->expires_at),
         ]]);

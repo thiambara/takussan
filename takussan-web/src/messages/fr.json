@@ -10655,7 +10655,8 @@
         "agency_spotlight_purchased": "Mise en avant de l’agence achetée",
         "agency_spotlight_offer_yielded": "Mise en avant offerte cédée à un achat",
         "duplicate_refunded": "Doublon remboursé",
-        "leases": "Baux brouillons transmis à un autre agent"
+        "leases": "Baux brouillons transmis à un autre agent",
+        "property_duplicate_resolved": "Soupçon de doublon d'un bien traité"
       },
       "subjectWithId": "{label} n° {id}",
       "otherAction": "Autre action",

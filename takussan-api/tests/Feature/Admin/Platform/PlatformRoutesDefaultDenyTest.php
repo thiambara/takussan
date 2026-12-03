@@ -66,6 +66,7 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         'admin.users.block',
         'admin.users.reactivate',
         'admin.moderation.index',
+        'admin.moderation.dossiers', // TCK-3050 — la file en dossiers.
         // Sous-partie 8 — recherche globale (`platform.search.global`).
         'admin.search',
         // TCK-2386 (ADR-0077) — le Radar (`platform.radar.operate`).

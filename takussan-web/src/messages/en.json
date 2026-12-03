@@ -10655,7 +10655,8 @@
         "agency_spotlight_purchased": "Agency spotlight purchased",
         "agency_spotlight_offer_yielded": "Offered spotlight yielded to a purchase",
         "duplicate_refunded": "Duplicate payment refunded",
-        "leases": "Draft leases handed over to another agent"
+        "leases": "Draft leases handed over to another agent",
+        "property_duplicate_resolved": "Property duplicate suspicion resolved"
       },
       "subjectWithId": "{label} #{id}",
       "otherAction": "Other action",

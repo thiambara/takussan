@@ -180,22 +180,13 @@ class PropertyModerationService
                     $property->delete();
                 }
 
-                $reports = PropertyReport::query()
-                    ->where('property_id', $property->id)
-                    ->open()
-                    ->lockForUpdate()
-                    ->get();
+                // TCK-3050 — une décision vaut pour l'OBJET : les soupçons de doublon du bien
+                // tombent avec ses signalements.
+                [$reports, $suspicions] = $this->closeOpenSources($property, $admin, $decision, $reasonCode);
             } else {
                 $reports = PropertyReport::query()->whereKey($report->getKey())->lockForUpdate()->get();
-            }
-
-            foreach ($reports as $open) {
-                $open->update([
-                    'resolved_at' => now(),
-                    'decision' => $decision,
-                    'resolved_by_id' => $admin->id,
-                    'reason_code' => $reasonCode,
-                ]);
+                $suspicions = collect();
+                $this->closeReports($reports, $admin, $decision, $reasonCode);
             }
 
             activity('Property')
@@ -204,6 +195,7 @@ class PropertyModerationService
                 ->withProperties([
                     'property_report_id' => $report->id,
                     'closed_report_ids' => $reports->pluck('id')->all(),
+                    'closed_suspicion_ids' => $suspicions->pluck('id')->all(),
                     'decision' => $decision,
                     'reason' => $reason,
                     'reason_code' => $reasonCode,
@@ -228,28 +220,88 @@ class PropertyModerationService
     {
         $motif = $reason !== null && $reason !== '' ? $reason : $reasonCode;
 
-        $property = DB::transaction(function () use ($suspicion, $admin, $decision, $reasonCode, $motif) {
+        /** @var Collection<int, PropertyReport> $closedReports */
+        [$property, $closedReports] = DB::transaction(function () use ($suspicion, $admin, $decision, $reason, $reasonCode, $motif) {
             $property = Property::withTrashed()->whereKey($suspicion->property_id)->lockForUpdate()->firstOrFail();
 
             if ($decision === 'hide') {
                 $this->hold($property, $admin, $motif, $reasonCode);
+
+                // TCK-3050 — masquer le bien ferme TOUTES ses sources ouvertes : les autres soupçons
+                // et les signalements. « Pas un doublon » (`reject`) ne ferme que la paire décidée :
+                // un autre original peut être un vrai doublon.
+                [$reports, $suspicions] = $this->closeOpenSources($property, $admin, $decision, $reasonCode);
+            } else {
+                $reports = collect();
+                $suspicions = DuplicateSuspicion::query()->whereKey($suspicion->getKey())->lockForUpdate()->get();
+                $this->closeSuspicions($suspicions, $admin, $decision, $reasonCode);
             }
 
-            $suspicion->update([
+            activity('Property')
+                ->performedOn($property)
+                ->causedBy($admin)
+                ->withProperties([
+                    'duplicate_suspicion_id' => $suspicion->id,
+                    'closed_report_ids' => $reports->pluck('id')->all(),
+                    'closed_suspicion_ids' => $suspicions->pluck('id')->all(),
+                    'decision' => $decision,
+                    'reason' => $reason,
+                    'reason_code' => $reasonCode,
+                ])
+                ->event('property.duplicate_resolved')
+                ->log('property.duplicate_resolved');
+
+            return [$property, $reports];
+        });
+
+        if ($decision === 'hide') {
+            $this->notifyOutcome($property, $closedReports, 'hide', $reasonCode, $reason);
+        }
+
+        return $property;
+    }
+
+    /**
+     * TCK-3050 — ferme, sous verrou et dans l'ordre d'ADR-0043 § 7 (le bien est déjà verrouillé par
+     * l'appelant ; puis les signalements, puis les soupçons), toutes les sources ouvertes du bien.
+     *
+     * @return array{0: Collection<int, PropertyReport>, 1: Collection<int, DuplicateSuspicion>}
+     */
+    private function closeOpenSources(Property $property, User $admin, string $decision, ?string $reasonCode): array
+    {
+        $reports = PropertyReport::query()->where('property_id', $property->id)->open()->lockForUpdate()->get();
+        $suspicions = DuplicateSuspicion::query()->where('property_id', $property->id)->whereNull('resolved_at')->lockForUpdate()->get();
+
+        $this->closeReports($reports, $admin, $decision, $reasonCode);
+        $this->closeSuspicions($suspicions, $admin, $decision, $reasonCode);
+
+        return [$reports, $suspicions];
+    }
+
+    /** @param  Collection<int, PropertyReport>  $reports */
+    private function closeReports(Collection $reports, User $admin, string $decision, ?string $reasonCode): void
+    {
+        foreach ($reports as $open) {
+            $open->update([
+                'resolved_at' => now(),
+                'decision' => $decision,
+                'resolved_by_id' => $admin->id,
+                'reason_code' => $reasonCode,
+            ]);
+        }
+    }
+
+    /** @param  Collection<int, DuplicateSuspicion>  $suspicions */
+    private function closeSuspicions(Collection $suspicions, User $admin, string $decision, ?string $reasonCode): void
+    {
+        foreach ($suspicions as $open) {
+            $open->update([
                 'decision' => $decision,
                 'resolved_by_id' => $admin->id,
                 'reason_code' => $reasonCode,
                 'resolved_at' => now(),
             ]);
-
-            return $property;
-        });
-
-        if ($decision === 'hide') {
-            $this->notifyOutcome($property, collect(), 'hide', $reasonCode, $reason);
         }
-
-        return $property;
     }
 
     /** Masquer sous verrou plateforme : rejeté, privé, dépublié, verrouillé (ADR-0043 §4). */
