@@ -57,7 +57,8 @@ Le super-admin voit enfin les conversations signalées — qui signale quoi, qui
 - [x] Inventaire : troisième onglet de `moderation` et son compteur.
 - [x] Page `/super-admin/moderation/conversations` en `PageDeConsole`, liste, dossier du fil, dialogue / feuille « Marquer traité », bascule à traiter / traités, filtre par motif.
 - [x] Dictionnaire : motifs, rôles, issues, textes de l'encadré.
-- [ ] Références gelées des cinq écrans et entrée dans `references/retenues.json` ; `features.md` § 1.7 après fusion (`/sync-specs`).
+- [x] Références gelées des cinq écrans et entrée dans `references/retenues.json`. — vérifié le 2026-12-03 : écrans 9 à 12 et 20 de `console-moderation`, 15 références présentes, page retenue dans `retenues.json`.
+- [x] `features.md` § 1.7 après fusion (`/sync-specs`) — reporté avant fusion, 2026-12-03.
 
 ## Critères d'acceptation
 

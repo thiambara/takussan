@@ -182,3 +182,5 @@ Relevé `releve` puis `compare` de chaque écran de la fiche, à 390 × 844, 144
 Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3047/` (`a-<écran>-<appareil>/rideau.html`).
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 36 conformes · 43 écarts · 14,36 % (avant : 36 · 43 · 14,85 %) ; a-0 téléphone 19 conformes · 20 écarts · 17,85 % (avant : 19 · 20 · 17,89 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+**Décision de la session (2026-12-03, déléguée, `/sync-specs`)** — le revenu du mois reste lisible au niveau Lecture : c'est l'objet même du ticket (« un associé, un investisseur ou un comptable … lit le revenu réel ») et de l'écran « Niveau Lecture » de la maquette ; aucun geste d'argent n'y est ouvert (pas de lien vers `/payouts` ni `/plans`).

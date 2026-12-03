@@ -75,7 +75,7 @@ Un signalement de conversation ne part plus dans le vide : le super-admin voit *
 - [x] **Amendement d'ADR d'abord** (CLAUDE.md : la décision structurelle s'écrit avant le code) : ADR-0114 § 2 (ou ADR-0142 § 5) daté du jour, « un signalement a un état et une issue déclarée ; aucune sanction neuve sur le fil » ; renvoi depuis l'autre ADR.
 - [x] Migration, modèle (`ConversationReport` : colonnes, `handledBy`, portée `open()`), `docs/models-spec.md` (`ConversationReport`).
 - [x] Contrôleur de lecture par fil, ressource de fil, contrôleur de décision + `HandleConversationReportsRequest`, journal.
-- [ ] `docs/features.md` § 1.7 mis à jour par `/sync-specs` après fusion (le « traitement dans la console n'est pas livré » devient faux).
+- [x] `docs/features.md` § 1.7 mis à jour par `/sync-specs` après fusion (le « traitement dans la console n'est pas livré » devient faux) — reporté avant fusion, 2026-12-03.
 
 ## Critères d'acceptation
 

@@ -256,7 +256,7 @@ export const FAMILLES_DE_CONSOLE: readonly FamilleDeConsole[] = [
         icone: ShieldAlert,
         geste: 'platform.moderation.view',
         compteur: 'moderation-pending',
-        // TCK-3052 — deux onglets, deux routes (un onglet = une route) ; « Conversations » arrive avec TCK-3059.
+        // TCK-3052, TCK-3059 — trois onglets, trois routes (un onglet = une route) : Biens, Avis, Conversations.
         onglets: [
           { href: '/super-admin/moderation', cleLibelle: 'moderationProperties', icone: Building2, geste: 'platform.moderation.view' },
           { href: '/super-admin/moderation/avis', cleLibelle: 'moderationReviews', icone: MessageSquareWarning, geste: 'platform.moderation.view' },

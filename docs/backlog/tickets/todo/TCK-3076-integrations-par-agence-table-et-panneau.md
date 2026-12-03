@@ -76,7 +76,7 @@ meta: { total, failing }
 
 - [x] API : `agency`, `environment`, `last_payment_at`, `masked_credentials` par schéma, filtres, `meta` ; test.
 - [x] `integrations.tsx` refait : table, filtres adressables, panneau (identifiants, test, notifications), ligne des fournisseurs de la plateforme, signe ⚠ de l'onglet.
-- [ ] Références de `console-f13-parametres` a=a : celles gelées par TCK-3075 ; si TCK-3075 n’est pas fusionné, ce ticket gèle la page et TCK-3075 les reprend.
+- [x] Références de `console-f13-parametres` a=a : celles gelées par TCK-3075 ; si TCK-3075 n’est pas fusionné, ce ticket gèle la page et TCK-3075 les reprend.
 - [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
@@ -153,3 +153,5 @@ Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDE
 **Critères :** AC-F1 coché (la fiche). AC-F5 coché (le tableau). AC-F6 coché : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe ; à 1280, le panneau ouvert laisse lisibles Agence, Fournisseur et État. AC-F2/F3 ouverts : les écarts de brique, et l'écran 8 n'est pas relevé. AC-F4 ouvert : colonne 0,53 %, tête de page 6,7 % (le sous-titre diffère).
 
 **Après la portée de la console (ADR-0142, amendement)** : a-5 bureau 1440 73 conformes · 45 écarts · 5,14 % (avant : 71 · 47 · 5,21 %) ; a-5 téléphone 31 conformes · 13 écarts · 16,57 % (avant : 31 · 13 · 14,85 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+**Décision de la session (2026-12-03, déléguée, `/sync-specs`)** — le « dernier paiement » promis par la colonne d'une intégration n'existe pas dans l'API : la table lit `last_used_at` (dernier usage des identifiants), qui répond à la même question (« l'intégration sert-elle ? ») sans nouvelle lecture des paiements. Le ticket est amendé en ce sens.

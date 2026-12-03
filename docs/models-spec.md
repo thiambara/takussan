@@ -4770,9 +4770,9 @@ en liste blanche (ni nom, ni contact, ni résumé). Preuve de réponse : média 
 
 **Index :** `(status, due_at)` (`privacy_requests_status_due_idx`), `user_id` (`privacy_requests_user_idx`)
 
-**Relations :** `user()`, `handler()` → belongsTo User
+**Relations :** `user()`, `handler()` → belongsTo User ; `dataExport()` → belongsTo DataExport, `accountDeletionRequest()` → belongsTo AccountDeletionRequest (TCK-3081 — chargées par le contrôleur, jamais par `include=`)
 
-**Scopes :** `overdue()` — statut ouvert (`received`, `in_progress`) et `due_at` passé
+**Scopes :** `overdue()` — statut ouvert (`received`, `in_progress`) et `due_at` passé ; `dueWithin(int $days)` (TCK-3081) — ouvertes dont l'échéance tombe dans N jours civils à l'heure de Dakar ou est dépassée, le seul calcul de l'échéance proche (`filter[due_within]` borné à 1-30, l'alerte `privacy_request_due_soon` à 3 jours par `privacy:flag-due-soon`, la file de l'accueil)
 
 ---
 
@@ -4889,7 +4889,7 @@ et notifie la cible (`impersonation.ended`) une seule fois.
 | started_at | timestamp | | | |
 | expires_at | timestamp | | | `started_at + 15 min` |
 | ended_at | timestamp | ✓ | null | Fermeture ; `null` = session non fermée |
-| end_reason | string(20) / `ImpersonationEndReason` | ✓ | null | `stopped` / `expired` / `operator_revoked` / `target_blocked` |
+| end_reason | string(32) / `ImpersonationEndReason` | ✓ | null | `stopped` / `expired` / `operator_revoked` / `operator_level_changed` (TCK-3081 : l'opérateur descendu de niveau n'a plus le geste ; colonne élargie de 20 à 32 le 2026-12-03) / `target_blocked` |
 | created_at / updated_at | timestamp | | | |
 
 **Contraintes d'unicité :** `personal_access_token_id` (`imp_sessions_token_uniq`)
@@ -6039,6 +6039,10 @@ exact), `channel` (`RadarOutreachChannel`), `provider_message_id`, `provider_sta
 brouillon ; au plus `radar.claim.reminder_max` (2) par message d'accord, à `radar.claim.reminder_after_days` (7) jours
 d'écart. Hors de `radar_outreaches` : elle n'attend aucune réponse et n'entre dans aucune file. Ni nom ni numéro dans
 le texte : la purge n'a rien à y effacer.
+Clés étrangères : `radar_advertiser_id` et `radar_outreach_id` en `restrictOnDelete` (la trace d'un envoi ne disparaît
+pas avec son annonceur), `sent_by_id` en `nullOnDelete`. Index `radar_claim_reminders_advertiser_idx (radar_advertiser_id,
+sent_at)`, `radar_claim_reminders_outreach_idx (radar_outreach_id)`, `radar_claim_reminders_sent_by_idx (sent_by_id)`.
+`channel` vaut `whatsapp_manual` par défaut.
 
 ### 111. RadarConsent 🆕
 
@@ -6955,7 +6959,7 @@ Index : `(user_id, document)`.
 | **CommissionOrigin** (relevé 2026-10-14) | negotiator, collaborator | [CommissionEntry.origin](#85-commissionentry-) (TCK-595, ADR-0049 §3) |
 | **ContactLeadChannel** (relevé 2026-10-14) | form, whatsapp, call | [PropertyContactLead.channel](#67-propertycontactlead-) (TCK-590) |
 | **ModerationReasonCode** (relevé 2026-10-14) | fraud, spam, misleading, offensive, personal_data, duplicate, conflict_of_interest, off_topic, other | Pas de cast : code du motif d'une décision de modération (`reason_code`, validé par `DecideModerationQueueRequest`, `ModerateReviewRequest`), traduit par le front ; texte libre exigé pour `other` seulement (TCK-597, ADR-0043 §7) |
-| **ImpersonationEndReason** (relevé 2026-10-14) | stopped, expired, operator_revoked, target_blocked | [ImpersonationSession.end_reason](#83-impersonationsession-) (TCK-600, ADR-0055 §4) |
+| **ImpersonationEndReason** (relevé 2026-10-14, TCK-3081) | stopped, expired, operator_revoked, operator_level_changed, target_blocked | [ImpersonationSession.end_reason](#83-impersonationsession-) (TCK-600, ADR-0055 §4) |
 | **PlatformAbility** (relevé 2026-10-14) | gestes de la console plateforme, `platform.<domaine>.<verbe>` — distincts de `Capability`, sans agence ; la liste se lit dans le fichier | Pas de cast : middleware `platform-can:<valeur>` (`EnsurePlatformAbility`), `User::hasPlatformAbility()` (TCK-600, ADR-0047) |
 | **PrivacyRequestType** (relevé 2026-10-14) | access, rectification, opposition, erasure, portability | [PrivacyRequest.type](#79-privacyrequest-) (TCK-601, ADR-0044 §4) |
 | **PrivacyRequestChannel** (relevé 2026-10-14) | in_app, email, postal, phone, in_person | [PrivacyRequest.channel](#79-privacyrequest-) (TCK-601, ADR-0044 §4) |
