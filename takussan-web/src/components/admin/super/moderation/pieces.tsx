@@ -4,30 +4,32 @@ import { Hand, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
 import { cn } from '@/lib/utils';
 
 import type { TonDeNature } from './libelles';
 
 /** TCK-3052 — les petites pièces de la file de modération (maquette `console-moderation`, `f11-pieces`). */
 
-const TONS: Record<TonDeNature, string> = {
-  neutre: 'bg-foreground/[0.07] text-muted-foreground',
-  primaire: 'bg-primary/12 text-primary-deep',
-  alerte: 'bg-warning/12 text-warning',
-  danger: 'bg-destructive/10 text-destructive',
+/**
+ * Le ton de chaque pastille, traduit vers les tons sémantiques de `StatusBadge` — le seul endroit où la
+ * couleur d'une pastille de la console se décide (check-status-badge-unique).
+ */
+const TONS: Record<TonDeNature, StatusTone> = {
+  neutre: 'neutral',
+  primaire: 'primary',
+  alerte: 'attention',
+  danger: 'danger',
+  succes: 'success',
 };
 
 export function Pastille({ ton = 'neutre', children, className }: { readonly ton?: TonDeNature; readonly children: ReactNode; readonly className?: string }) {
   return (
-    <span
-      className={cn(
-        'inline-flex h-5 flex-none items-center gap-1 whitespace-nowrap rounded-full px-2 text-[0.6875rem] font-semibold leading-none',
-        TONS[ton],
-        className,
-      )}
-    >
-      {children}
-    </span>
+    <StatusBadge
+      tone={TONS[ton]}
+      label={children}
+      className={cn('h-5 flex-none whitespace-nowrap rounded-full px-2 py-0 text-[0.6875rem] font-semibold leading-none', className)}
+    />
   );
 }
 

@@ -136,7 +136,7 @@ function BarreDuLotDuSuperAdmin({ dossiers, code, onCode, onToutDeselectionner, 
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {besoinDUnMotif ? (
             <Select value={code} onValueChange={(v) => onCode((v as ModerationReasonCode | null) ?? '')} items={options}>
-              <SelectTrigger size="sm" className="h-8 min-w-40 border-background/25 bg-transparent text-background" aria-label={t('dossier.motif.libelle')}>
+              <SelectTrigger size="sm" className="min-w-40 border-background/25 bg-transparent text-background" aria-label={t('dossier.motif.libelle')}>
                 <span className="mr-1">{t('dossier.motif.libelle')} :</span>
                 <SelectValue placeholder={t('dossier.motif.placeholder')} />
               </SelectTrigger>

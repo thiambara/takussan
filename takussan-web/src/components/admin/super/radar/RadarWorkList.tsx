@@ -209,7 +209,7 @@ function ListeCompacte({
 }) {
   return (
     <Select value={valeur} onValueChange={(v) => onChange((v as string | null) ?? TOUS)} items={options}>
-      <SelectTrigger size="sm" className="h-[2rem] flex-none gap-1.5 bg-card px-2.5 text-[0.8125rem]" aria-label={libelle} data-testid={testId}>
+      <SelectTrigger size="sm" className="flex-none gap-1.5 bg-card px-2.5 text-[0.8125rem]" aria-label={libelle} data-testid={testId}>
         <span className="text-muted-foreground">{libelle}</span>
         <SelectValue className="font-medium" />
       </SelectTrigger>
@@ -341,7 +341,8 @@ function Motif({ ligne }: { readonly ligne: RadarListingRow }) {
   }
   if (ligne.stage_reason === null || (ligne.stage !== 'captured' && ligne.stage !== 'extraction_failed')) return null;
   return (
-    <span className={cn('truncate', ligne.stage === 'extraction_failed' ? 'text-destructive' : 'text-foreground/80')}>
+    // L'étape se colore par `STAGE_TONE` (la pastille de la ligne, ou le compteur choisi) : le motif ne la redécide pas.
+    <span className="truncate text-foreground/80">
       · {ligne.stage === 'captured' ? tRadar('pending', { reason: motif(ligne.stage_reason) }) : motif(ligne.stage_reason)}
       {ligne.stage === 'extraction_failed' && suggereTexteOuCaptures(ligne.stage_reason) ? ` ${tRadar('tryTextOrCaptures')}` : null}
     </span>

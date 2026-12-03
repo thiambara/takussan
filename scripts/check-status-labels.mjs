@@ -109,7 +109,8 @@ const LIBELLES = {
   PayoutStatus: [{ chemin: 'payments.payoutStatus', lu: 'components/admin/reconciliation/PayableStatusBadge.tsx' }],
   PlatformPayoutStatus: [{ chemin: 'billing.platformPayouts.status', lu: 'components/admin/reconciliation/PayableStatusBadge.tsx' }],
   PrivacyRequestStatus: [{ chemin: 'superAdmin.privacyRequests.status', lu: 'components/admin/super/PrivacyRequestsConsole.tsx' }],
-  PropertyStatus: [{ chemin: 'property.status', lu: 'components/admin/super/SuperAdminPropertiesTable.tsx' }],
+  // 2026-12-03 — TCK-3053 : SuperAdminPropertiesTable.tsx est remplacé par components/admin/super/biens/ ; la pastille de statut y lit l'espace.
+  PropertyStatus: [{ chemin: 'property.status', lu: 'components/admin/super/biens/pieces.tsx' }],
   RadarCrawlStatus: [{ chemin: 'superAdmin.pages.radar.crawl.status', lu: 'components/admin/super/radar/collecte/RadarCollecte.tsx' }],
   // TCK-2469 — la console des cibles : la liste et la fiche lisent l'état sous le même espace.
   RadarTargetStatus: [
@@ -153,7 +154,8 @@ const LISTES = [
   },
   {
     nom: 'UnifiedModerationService::DECISIONS',
-    lu: 'components/admin/super/moderation.tsx',
+    // 2026-12-03 — TCK-3052 : moderation.tsx est remplacé par components/admin/super/moderation/ ; le libellé de décision s'y lit dans libelles.ts.
+    lu: 'components/admin/super/moderation/libelles.ts',
     lecteur: 'decisionsByType.${',
     cles: ([type, decision]) => [`superAdmin.moderation.decisionsByType.${type}.${decision}`],
   },

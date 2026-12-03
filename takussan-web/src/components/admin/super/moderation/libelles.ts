@@ -23,7 +23,8 @@ export function libelleDAge(minutes: number | null, t: Traducteur, forme: 'court
 /** Un dossier qui attend depuis plus de sept jours : son âge s'écrit en `warning` (même seuil que `meta.overdue`). */
 export const enRetard = (minutes: number | null) => (minutes ?? 0) > 7 * MINUTES_PAR_JOUR;
 
-export type TonDeNature = 'alerte' | 'danger' | 'primaire' | 'neutre';
+/** `succes` : un fil traité (« Traité · … ») — ton de la pastille, jamais d'une nature de dossier. */
+export type TonDeNature = 'alerte' | 'danger' | 'primaire' | 'neutre' | 'succes';
 
 export const TON_DE_LA_NATURE: Record<NatureDuDossier, TonDeNature> = {
   duplicate: 'alerte',

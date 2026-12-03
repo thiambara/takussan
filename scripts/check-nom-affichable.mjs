@@ -52,7 +52,7 @@ export const EXCEPTIONS = {
   // Console de la plateforme : hors de l'angle 220, qui relevait les écrans d'agence.
   // TCK-3086, TCK-3087 — les pages des passages et des personnes ne composent plus de nom (refonte de la console) :
   // leurs trois exceptions sont parties, et les composants qui les remplacent passent par `identite.ts`.
-  'takussan-web/src/app/(super-admin)/super-admin/super-admins/page.tsx': { max: 1, motif: 'console plateforme, hors angle 220' },
+  // 2026-12-03 — TCK-3088 : la page des opérateurs ne fait plus que monter PageDesOperateurs et ne compose plus de nom ; son exception est partie.
 };
 
 const OBJET = String.raw`[\w$\]\[?.]*?\??\.`;

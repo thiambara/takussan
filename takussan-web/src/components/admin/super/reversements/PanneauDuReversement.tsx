@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Check, ChevronRight, Info, XIcon } from 'lucide-react';
 
 import { EtatDeLecture, Geste, RecapitulatifDuGeste, SecondFacteur } from '@/components/admin/super/briques';
-import { StatusBadge } from '@/components/console/StatusBadge';
+import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
@@ -170,7 +170,12 @@ function quand(iso: string | null | undefined, fmt: Formatteurs): string {
   return `${fmt.jourMois(iso)}, ${fmt.heure(iso)}`;
 }
 
-type Pas = { readonly cle: string; readonly titre: ReactNode; readonly detail: ReactNode; readonly etat: 'fait' | 'courant' | 'a-venir' };
+type EtatDuPas = 'fait' | 'courant' | 'a-venir';
+
+/** Le rond d'une étape de la chaîne : sa couleur se décide par les tons de `StatusBadge` (check-status-badge-unique). */
+const TON_DU_PAS: Record<EtatDuPas, StatusTone> = { fait: 'success', courant: 'primary', 'a-venir': 'neutral' };
+
+type Pas = { readonly cle: string; readonly titre: ReactNode; readonly detail: ReactNode; readonly etat: EtatDuPas };
 
 function useChaine(payout: PlatformPayout): Pas[] {
   const t = useTranslations('superAdmin.reversements.chaine');
@@ -226,14 +231,12 @@ function Chaine({ payout }: { readonly payout: PlatformPayout }) {
           {i < pas.length - 1 ? (
             <span className="absolute top-[1.375rem] left-[0.5625rem] h-[calc(100%-1.125rem)] w-px bg-border" aria-hidden="true" />
           ) : null}
-          <span
-            className={cn(
-              'relative z-[1] mt-0.5 inline-flex size-[1.1875rem] flex-none items-center justify-center rounded-full border',
-              p.etat === 'fait' ? 'border-success bg-success text-success-foreground' : p.etat === 'courant' ? 'border-primary bg-card' : 'border-border bg-card',
-            )}
-            aria-hidden="true"
-          >
-            {p.etat === 'fait' ? <Check className="size-3" strokeWidth={3} /> : p.etat === 'courant' ? <span className="size-[0.4375rem] rounded-full bg-primary" /> : null}
+          <span className="relative z-[1] mt-0.5 flex-none" aria-hidden="true">
+            <StatusBadge
+              tone={TON_DU_PAS[p.etat]}
+              label={p.etat === 'fait' ? <Check className="size-3" strokeWidth={3} /> : p.etat === 'courant' ? <span className="size-[0.4375rem] rounded-full bg-current" /> : null}
+              className="size-[1.1875rem] rounded-full p-0"
+            />
           </span>
           <span className="min-w-0">
             <span className={cn('block text-[0.8125rem] font-semibold', p.etat === 'a-venir' && 'text-muted-foreground')}>{p.titre}</span>
@@ -417,7 +420,6 @@ function GesteDeLEtape({ payout }: { readonly payout: PlatformPayout }) {
               placeholder={t('referenceExemple')}
               value={reference}
               onChange={(e) => setReference(e.target.value)}
-              className="h-9"
             />
           </label>
           <div className="space-y-1">

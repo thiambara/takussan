@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -207,18 +208,23 @@ export function ListeDesEvenements({
   return (
     <>
       {/* Téléphone et tablette : l'événement se choisit dans une liste déroulante (l'écran téléphone de la maquette). */}
-      <label className="block text-sm font-medium lg:hidden">
-        <span className="mb-1 block">{t('evenement')}</span>
-        <select
-          className="h-11 w-full rounded-lg border border-border bg-card px-3 text-base"
+      <div className="block text-sm font-medium lg:hidden">
+        <span className="mb-1 block" aria-hidden="true">{t('evenement')}</span>
+        <Select
           value={selection.event}
-          onChange={(e) => onSelect(e.target.value)}
+          onValueChange={(v) => { if (typeof v === 'string') onSelect(v); }}
+          items={evenements.map((e) => ({ value: e.event, label: e.name }))}
         >
-          {evenements.map((e) => (
-            <option key={e.event} value={e.event}>{e.name}</option>
-          ))}
-        </select>
-      </label>
+          <SelectTrigger className="w-full bg-card" aria-label={t('evenement')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {evenements.map((e) => (
+              <SelectItem key={e.event} value={e.event}>{e.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       <nav aria-label={t('eventsNav')} className="hidden overflow-hidden rounded-xl border border-border bg-card lg:block">
         {domaines.map((domaine) => (
           <div key={domaine}>

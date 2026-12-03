@@ -301,7 +301,7 @@ export function FileDesConversations() {
                         </span>
                         <span>
                           {fil.status === 'handled' ? (
-                            <Pastille ton="primaire" className="bg-success/12 text-success">
+                            <Pastille ton="succes">
                               {t('traite', { issue: libelleDeLIssue(t, fil.handled?.outcome ?? null) })}
                             </Pastille>
                           ) : (

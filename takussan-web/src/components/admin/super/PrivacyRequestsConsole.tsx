@@ -183,7 +183,7 @@ export function PrivacyRequestsConsole() {
     <div
       role="status"
       data-testid="droits-urgences"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-destructive/30 bg-destructive/[0.04] px-4 py-3 text-sm"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-destructive/30 bg-destructive/4 px-4 py-3 text-sm"
     >
       <AlertTriangle className="size-4 flex-none text-destructive" aria-hidden="true" />
       <span className="min-w-0 flex-1 font-medium">

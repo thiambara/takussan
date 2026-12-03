@@ -109,7 +109,7 @@ export function ListeCompacte({
 }) {
   return (
     <Select value={valeur} onValueChange={(v) => onChange((v as string | null) ?? TOUS)} items={options}>
-      <SelectTrigger size="sm" className="h-8 flex-none gap-1 bg-card" aria-label={libelle}>
+      <SelectTrigger size="sm" className="flex-none gap-1 bg-card" aria-label={libelle}>
         {sansLibelleVisible ? null : <span className="text-muted-foreground">{libelle} :</span>}
         <SelectValue />
       </SelectTrigger>
