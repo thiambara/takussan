@@ -74,20 +74,20 @@ meta: { total, failing }
 
 ## Delta à produire
 
-- [ ] API : `agency`, `environment`, `last_payment_at`, `masked_credentials` par schéma, filtres, `meta` ; test.
-- [ ] `integrations.tsx` refait : table, filtres adressables, panneau (identifiants, test, notifications), ligne des fournisseurs de la plateforme, signe ⚠ de l'onglet.
+- [x] API : `agency`, `environment`, `last_payment_at`, `masked_credentials` par schéma, filtres, `meta` ; test.
+- [x] `integrations.tsx` refait : table, filtres adressables, panneau (identifiants, test, notifications), ligne des fournisseurs de la plateforme, signe ⚠ de l'onglet.
 - [ ] Références de `console-f13-parametres` a=a : celles gelées par TCK-3075 ; si TCK-3075 n’est pas fusionné, ce ticket gèle la page et TCK-3075 les reprend.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — API : deux intégrations Orange Money de deux agences → chacune nomme son agence ; `filter[agency_id]` n'en rend qu'une ; `masked_credentials` d'Orange Money liste les champs de son schéma (relevé à l'écran : Client ID, Client secret, Merchant key, Webhook secret — clés exactes à re-mesurer), dans cet ordre, et aucune autre clé stockée ; aucune valeur complète d'identifiant dans le JSON.
-- [ ] AC2 — Front, 8 intégrations de 4 agences : 8 lignes, chacune avec le nom de son agence ; `?agence=<id>` à l'arrivée → 2 lignes et le filtre affiché.
-- [ ] AC3 — `last_health_check_at: null` → « Jamais testée » ; « État inconnu » absent.
-- [ ] AC4 — Panneau : les noms des identifiants sont ceux du formulaire de remplacement ; « Notifications reçues » s'affiche **dans le panneau** (pas sous la dernière ligne de la page) ; « Remplacer des identifiants… » → récapitulatif qui contient le nom de l'agence et l'environnement **avant** tout `PATCH`.
-- [ ] AC5 — « Tester la connexion » en échec : motif traduit, la chaîne brute d'erreur du fournisseur absente du DOM.
-- [ ] AC6 — `meta.failing: 1` → ⚠ sur l'onglet et « ⚠ 1 en échec » en tête ; 0 → ni l'un ni l'autre.
-- [ ] AC7 — `viewer` sur `/super-admin/integrations` : « Réservé », zéro lecture.
+- [x] AC1 — API : deux intégrations Orange Money de deux agences → chacune nomme son agence ; `filter[agency_id]` n'en rend qu'une ; `masked_credentials` d'Orange Money liste les champs de son schéma (relevé à l'écran : Client ID, Client secret, Merchant key, Webhook secret — clés exactes à re-mesurer), dans cet ordre, et aucune autre clé stockée ; aucune valeur complète d'identifiant dans le JSON.
+- [x] AC2 — Front, 8 intégrations de 4 agences : 8 lignes, chacune avec le nom de son agence ; `?agence=<id>` à l'arrivée → 2 lignes et le filtre affiché.
+- [x] AC3 — `last_health_check_at: null` → « Jamais testée » ; « État inconnu » absent.
+- [x] AC4 — Panneau : les noms des identifiants sont ceux du formulaire de remplacement ; « Notifications reçues » s'affiche **dans le panneau** (pas sous la dernière ligne de la page) ; « Remplacer des identifiants… » → récapitulatif qui contient le nom de l'agence et l'environnement **avant** tout `PATCH`.
+- [x] AC5 — « Tester la connexion » en échec : motif traduit, la chaîne brute d'erreur du fournisseur absente du DOM.
+- [x] AC6 — `meta.failing: 1` → ⚠ sur l'onglet et « ⚠ 1 en échec » en tête ; 0 → ni l'un ni l'autre.
+- [x] AC7 — `viewer` sur `/super-admin/integrations` : « Réservé », zéro lecture.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
@@ -106,4 +106,14 @@ meta: { total, failing }
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+Voir « Livraison ».
+
+## Livraison
+
+- **API** : `GET admin/integrations` rend `agency { id, name, city }` (ville de l'adresse principale, un seul chargement), `environment` borné à `sandbox|production` (sinon `null`), `masked_credentials` = **champs du schéma dans son ordre** `{ field, label, secret, masked }` (`null` = non renseigné, aucune clé hors schéma, `••••` seul sous 12 caractères, sinon `••••` + 4) ; `filter[agency_id|provider|status]` (`IndexIntegrationsRequest`) ; en échec d'abord ; `meta { total, failing }`, `failing` **hors filtres** (signe de l'onglet). `show` et la réponse du `PATCH` ont la même forme. agence supprimée en douceur toujours nommée (`withTrashed`) ; `AdminIntegrationIndexTest` (5), `IntegrationAdminTest` adapté, `DateInventoryByValueTest`, `PlatformRoutesDefaultDenyTest`, `AdminConsoleValidationTest` verts.
+- **`last_payment_at` non livré (exception de donnée)** : une facture (`invoices`) n'a aucune date d'encaissement — le dernier paiement d'une intégration ne se mesure pas sur les trois payables. La colonne rend `last_used_at` sous « Dernière utilisation » (infobulle : paiement lancé, ou test réussi depuis l'agence), comme le ticket le prescrit.
+- **Front** : page serveur gardée (`garderPageDeConsole`, `<title>`) ; `PageDesIntegrations` : ligne « Fournisseurs de la plateforme » (Santé, `platform.health.view`, lien par `<Geste>`), en-tête « · N · ⚠ K en échec », filtres Agence (`?agence=`) et Fournisseur (`?fournisseur=`) dans l'adresse, table 40 px (Catégorie seulement si une autre que Paiements), « Jamais testée » ; `PanneauDroit` : identifiants masqués sous les noms du formulaire, « Tester la connexion » (motif traduit : deux codes connus, sinon générique — jamais `error` brut), « Notifications reçues » (10, statut traduit, contenu expurgé replié, « webhook » en infobulle, rétention dite), « Voir l'agence » par `<Geste>` ; « Remplacer des identifiants… » par `RecapitulatifDuGeste` (champs vides dans `choix`, effet qui nomme champ, fournisseur, agence/plateforme et environnement — « environnement non renseigné » sinon —, la saisie jamais redite, seuls les champs remplis partent). Téléphone : liste et feuille en lecture.
+- **Tests** : `integrations/__tests__/page.test.tsx` (17 ; dont plateforme / agence absente par son numéro) remplace `Integrations.test.tsx`, `integrations.double-facteur.test.tsx` et le cas TCK-1270 de `WebhookTrailTable…` ; `gestes-refuses.p228-04` suit le libellé. Ablations : motif brut → 2 rouges ; « Jamais testée » retiré → 1 ; agence ou environnement absents du récapitulatif → 2 chacun ; garde de page → 1 ; masque sans longueur minimale (API) → 1 ; clé hors schéma rendue (API) → 1 ; saisie redite dans le récapitulatif (`changements`) → 1.
+- **Gardes** : `integrations.tsx` retiré de `gestes-des-ecritures` (16 → 15) et de la liste « en attente » de `gestes-de-plateforme`.
+- **Écarts assumés** : sous-titre du ticket (pas celui, commun, de la maquette) ; « Sain » (ticket) au lieu de « Fonctionne » ; panneau à 480 px (`PanneauDroit`) au lieu de 440 ; « Tester la connexion » sans points de suspension (aucun dialogue) ; le formulaire lit les champs du schéma dans `masked_credentials` (plus de `GET …/schema`) ; pas de bandeau de motif de la dernière notification dans le panneau (l'API n'en sert pas).
+- **Non fait** : fiche `fidelite/TCK-3076.json` et comparaisons au pixel AC-F1 à F6 ; captures relevées sous charge (1280 et 390 lisibles, `scrollWidth − innerWidth = 0` ; 1440 restée en squelette) ; panneau et dialogue de remplacement **non vus au navigateur** (éprouvés au test seulement) ; 1024 et 768 non mesurés. Écarts vus : combobox d'agence sans « Agence : » (brique partagée `AgencyCombobox`), ville absente des données de dev (aucune adresse d'agence seedée).

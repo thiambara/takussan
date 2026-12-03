@@ -14419,37 +14419,124 @@
     },
     "integrations": {
       "webhooks": {
-        "empty_title": "Amul webhook bu yees",
-        "empty_description": "Woote yi ñu jot ci jottalikat bi dinañu feeñ fii.",
-        "title": "Webhook yu {label}",
-        "retention": "Mbind mi day des 90 fan ngir fey yi, 30 fan ngir bataaxal yi.",
-        "closeAria": "Tëj webhook yi",
-        "colEvent": "Xew-xew",
-        "colStatus": "Nekkin",
-        "colPayload": "Payload",
-        "colReceived": "Jot",
-        "tableCaption": "Journal webhook yi jot ngir {label}"
+        "retention": "Journal conservé 90 jours pour les paiements, 30 jours pour la messagerie."
       },
-      "edit": "Soppi",
-      "webhooksAction": "Webhook yi",
-      "test": "Seetlu ko",
-      "testFailure": "Antuwul",
-      "editIntegration": "Soppi {label}",
-      "editGeneric": "Soppi ab boole",
-      "maskedHint": "Njëg yi fi nekk dañuy des ci nëbb. Duggal rekk barab yi nga bëgg a wuutal.",
+      "test": {
+        "latence": "Connexion établie en {ms} ms",
+        "motifs": {
+          "missing_required_credentials": "Échec : un identifiant obligatoire n’est pas renseigné.",
+          "integration_inactive": "Échec : ce compte est désactivé.",
+          "autre": "Échec : la connexion n’a pas abouti."
+        }
+      },
       "categories": {
-        "payments": "Fey",
-        "messaging": "Bataaxal",
-        "email": "Email",
-        "storage": "Denc",
-        "other": "Yeneen"
+        "payments": "Paiements",
+        "messaging": "Messagerie",
+        "email": "E-mail",
+        "storage": "Stockage",
+        "other": "Autres"
       },
       "statuses": {
-        "healthy": "Mi ngi dox",
-        "failed": "Dafa lajj",
-        "disabled": "Dañu ko fay",
-        "unknown": "Xamuñu"
-      }
+        "healthy": "Sain",
+        "failed": "En échec",
+        "disabled": "Désactivée",
+        "jamais": "Jamais testée"
+      },
+      "enTete": {
+        "titre": "Comptes de paiement des agences",
+        "enEchec": "{count, plural, one {⚠ # en échec} other {⚠ # en échec}}"
+      },
+      "telephone": {
+        "compte": "{count, plural, one {# compte de paiement} other {# comptes de paiement}}",
+        "auBureau": "Le test et le remplacement des identifiants se font depuis le bureau."
+      },
+      "filtres": {
+        "agence": "Agence",
+        "toutes": "Toutes",
+        "fournisseur": "Fournisseur",
+        "tous": "Tous"
+      },
+      "colonnes": {
+        "agence": "Agence",
+        "fournisseur": "Fournisseur",
+        "categorie": "Catégorie",
+        "environnement": "Environnement",
+        "etat": "État",
+        "derniereUtilisation": "Dernière utilisation",
+        "derniereUtilisationAide": "La dernière fois que ce compte a servi : un paiement lancé, ou un test réussi depuis l’agence.",
+        "controle": "Contrôlé"
+      },
+      "tableCaption": "Comptes de paiement des agences",
+      "ouvrir": "Ouvrir {fournisseur} · {agence}",
+      "plateforme": "Plateforme",
+      "environnements": {
+        "production": "Production",
+        "sandbox": "Test",
+        "inconnu": "Non renseigné"
+      },
+      "environnementsPhrase": {
+        "production": "production",
+        "sandbox": "test",
+        "inconnu": "environnement non renseigné"
+      },
+      "fournisseursPlateforme": {
+        "libelle": "Fournisseurs de la plateforme :",
+        "sms": "SMS",
+        "whatsapp": "WhatsApp",
+        "mail": "E-mail",
+        "ai_providers": "IA",
+        "lemon_squeezy_webhook": "Abonnements",
+        "etats": {
+          "ok": "en service",
+          "degraded": "dégradé",
+          "failed": "en panne"
+        },
+        "voirSante": "Voir Santé"
+      },
+      "panneau": {
+        "titre": "{fournisseur} · {agence}",
+        "controle": "Contrôlé {quand}",
+        "jamaisControle": "jamais contrôlée",
+        "identifiants": "Identifiants",
+        "identifiantsAide": "Les mêmes noms que le formulaire de remplacement ; une valeur n’est jamais affichée en entier.",
+        "nonRenseigne": "Non renseigné",
+        "tester": "Tester la connexion",
+        "remplacer": "Remplacer des identifiants…",
+        "voirAgence": "Voir l’agence {agence}"
+      },
+      "notifications": {
+        "titre": "Notifications reçues",
+        "dernieres": " · les 10 dernières",
+        "terme": "Notification : l’appel (webhook) que le fournisseur envoie à Takussan à chaque paiement.",
+        "vide": "Aucune notification reçue de ce fournisseur.",
+        "erreur": "Les notifications n’ont pas pu être lues.",
+        "contenu": "Contenu reçu, expurgé",
+        "evenements": {
+          "paid": "Paiement confirmé",
+          "pending": "Paiement en attente",
+          "failed": "Paiement refusé",
+          "refunded": "Remboursement confirmé",
+          "ignored": "Notification sans effet",
+          "autre": "Notification"
+        }
+      },
+      "remplacer": {
+        "titre": "Remplacer des identifiants de {fournisseur} · {agence} ?",
+        "actuel": "Actuel : {valeur}",
+        "maskedHint": "Les valeurs existantes restent masquées. Remplissez uniquement les champs à remplacer.",
+        "effet": "{count, plural, one {Remplacer l’identifiant {champs}} other {Remplacer les identifiants {champs}}} du compte {fournisseur} {proprietaire} ({environnement}). Les paiements en cours utiliseront le nouvel identifiant dès l’enregistrement.",
+        "effetVide": "Remplissez au moins un champ : rien ne part tant qu’aucun identifiant n’est saisi.",
+        "deLAgence": "de {agence}",
+        "deLaPlateforme": "de la plateforme",
+        "verbe": "Remplacer",
+        "repli": "Les identifiants n’ont pas été remplacés."
+      },
+      "vide": {
+        "titre": "Aucune agence n’a encore relié de compte de paiement.",
+        "detail": "Une agence relie Wave ou Orange Money depuis ses propres paramètres ; le compte apparaît ici dès qu’il est enregistré.",
+        "filtre": "Aucun compte ne correspond à ces filtres."
+      },
+      "agenceNumero": "Agence n° {id}"
     },
     "metrics": {
       "error": "Mënuñu yeb KPI yu platform bi.",
@@ -14634,9 +14721,9 @@
         "metaTitle": "Fonctions activables · Console Takussan"
       },
       "integrations": {
-        "title": "Boole ak jumtukaay yu biti",
-        "subtitle": "Tegtal jottalikat yu fey, yu bataaxal ak yu email te feeñalul kumpa yi.",
-        "criticalDown": "{count} boole fey bu am solo bu doxul."
+        "title": "Paramètres",
+        "subtitle": "Les comptes de paiement des agences, leur état et ce que le fournisseur leur a envoyé.",
+        "metaTitle": "Intégrations · Console Takussan"
       },
       "settings": {
         "title": "Paramètres",

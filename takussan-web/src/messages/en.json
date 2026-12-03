@@ -15006,24 +15006,16 @@
     },
     "integrations": {
       "webhooks": {
-        "empty_title": "No recent webhook",
-        "empty_description": "Calls received from this provider will show up here.",
-        "title": "Webhooks {label}",
-        "retention": "Log kept 90 days for payments, 30 days for messaging.",
-        "closeAria": "Close the webhooks",
-        "colEvent": "Event",
-        "colStatus": "Status",
-        "colPayload": "Payload",
-        "colReceived": "Received",
-        "tableCaption": "Webhook log received for {label}"
+        "retention": "Log kept 90 days for payments, 30 days for messaging."
       },
-      "edit": "Edit",
-      "webhooksAction": "Webhooks",
-      "test": "Test",
-      "testFailure": "Failed",
-      "editIntegration": "Edit {label}",
-      "editGeneric": "Edit an integration",
-      "maskedHint": "Existing values stay masked. Fill in only the fields you want to replace.",
+      "test": {
+        "latence": "Connected in {ms} ms",
+        "motifs": {
+          "missing_required_credentials": "Failed: a required credential is missing.",
+          "integration_inactive": "Failed: this account is disabled.",
+          "autre": "Failed: the connection did not go through."
+        }
+      },
       "categories": {
         "payments": "Payments",
         "messaging": "Messaging",
@@ -15035,8 +15027,103 @@
         "healthy": "Healthy",
         "failed": "Failing",
         "disabled": "Disabled",
-        "unknown": "Unknown"
-      }
+        "jamais": "Never tested"
+      },
+      "enTete": {
+        "titre": "Agency payment accounts",
+        "enEchec": "{count, plural, one {⚠ # failing} other {⚠ # failing}}"
+      },
+      "telephone": {
+        "compte": "{count, plural, one {# payment account} other {# payment accounts}}",
+        "auBureau": "Testing and replacing credentials is done from a desktop."
+      },
+      "filtres": {
+        "agence": "Agency",
+        "toutes": "All",
+        "fournisseur": "Provider",
+        "tous": "All"
+      },
+      "colonnes": {
+        "agence": "Agency",
+        "fournisseur": "Provider",
+        "categorie": "Category",
+        "environnement": "Environment",
+        "etat": "Status",
+        "derniereUtilisation": "Last used",
+        "derniereUtilisationAide": "The last time this account was used: a payment started, or a successful test from the agency.",
+        "controle": "Checked"
+      },
+      "tableCaption": "Agency payment accounts",
+      "ouvrir": "Open {fournisseur} · {agence}",
+      "plateforme": "Platform",
+      "environnements": {
+        "production": "Production",
+        "sandbox": "Test",
+        "inconnu": "Not set"
+      },
+      "environnementsPhrase": {
+        "production": "production",
+        "sandbox": "test",
+        "inconnu": "environment not set"
+      },
+      "fournisseursPlateforme": {
+        "libelle": "Platform providers:",
+        "sms": "SMS",
+        "whatsapp": "WhatsApp",
+        "mail": "Email",
+        "ai_providers": "AI",
+        "lemon_squeezy_webhook": "Subscriptions",
+        "etats": {
+          "ok": "up",
+          "degraded": "degraded",
+          "failed": "down"
+        },
+        "voirSante": "View Health"
+      },
+      "panneau": {
+        "titre": "{fournisseur} · {agence}",
+        "controle": "Checked {quand}",
+        "jamaisControle": "never checked",
+        "identifiants": "Credentials",
+        "identifiantsAide": "The same names as the replacement form; a value is never shown in full.",
+        "nonRenseigne": "Not set",
+        "tester": "Test the connection",
+        "remplacer": "Replace credentials…",
+        "voirAgence": "View agency {agence}"
+      },
+      "notifications": {
+        "titre": "Notifications received",
+        "dernieres": " · the last 10",
+        "terme": "Notification: the call (webhook) the provider sends to Takussan for each payment.",
+        "vide": "No notification received from this provider.",
+        "erreur": "Notifications could not be read.",
+        "contenu": "Content received, redacted",
+        "evenements": {
+          "paid": "Payment confirmed",
+          "pending": "Payment pending",
+          "failed": "Payment declined",
+          "refunded": "Refund confirmed",
+          "ignored": "Notification without effect",
+          "autre": "Notification"
+        }
+      },
+      "remplacer": {
+        "titre": "Replace credentials of {fournisseur} · {agence}?",
+        "actuel": "Current: {valeur}",
+        "maskedHint": "Existing values stay masked. Fill in only the fields to replace.",
+        "effet": "{count, plural, one {Replace the credential {champs}} other {Replace the credentials {champs}}} of the {fournisseur} account {proprietaire} ({environnement}). Payments in progress will use the new credential as soon as it is saved.",
+        "effetVide": "Fill in at least one field: nothing is sent until a credential is entered.",
+        "deLAgence": "of {agence}",
+        "deLaPlateforme": "of the platform",
+        "verbe": "Replace",
+        "repli": "The credentials were not replaced."
+      },
+      "vide": {
+        "titre": "No agency has connected a payment account yet.",
+        "detail": "An agency connects Wave or Orange Money from its own settings; the account appears here as soon as it is saved.",
+        "filtre": "No account matches these filters."
+      },
+      "agenceNumero": "Agency no. {id}"
     },
     "metrics": {
       "error": "The platform KPIs could not be loaded.",
@@ -15221,9 +15308,9 @@
         "metaTitle": "Switchable features · Takussan console"
       },
       "integrations": {
-        "title": "Third-party integrations",
-        "subtitle": "Configure payment, messaging and email providers without exposing secrets.",
-        "criticalDown": "{count, plural, one {# critical payment integration down.} other {# critical payment integrations down.}}"
+        "title": "Settings",
+        "subtitle": "Agencies’ payment accounts, their status and what the provider sent them.",
+        "metaTitle": "Integrations · Takussan console"
       },
       "settings": {
         "title": "Settings",

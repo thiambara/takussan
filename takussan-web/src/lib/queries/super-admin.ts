@@ -26,6 +26,7 @@ import type {
   PlatformSettingsResponse,
   PlatformSettingValue,
   AdminIntegrationsResponse,
+  AdminIntegrationsFilters, // TCK-3076
   AdminIntegrationResponse,
   AdminIntegrationSchemaResponse,
   IntegrationTestResponse,
@@ -629,8 +630,15 @@ export async function patchPlatformSettings(
   return appelBff<PlatformSettingsResponse>('/api/super-admin/settings', { method: 'PATCH', body: payload });
 }
 
-export async function fetchAdminIntegrations(): Promise<AdminIntegrationsResponse> {
-  return appelBff<AdminIntegrationsResponse>('/api/super-admin/integrations');
+// TCK-3076 — filtrée par agence et fournisseur côté serveur (`filter[agency_id]`, `filter[provider]`).
+export async function fetchAdminIntegrations(filtres: AdminIntegrationsFilters = {}): Promise<AdminIntegrationsResponse> {
+  const filter = {
+    ...(filtres.agencyId ? { agency_id: filtres.agencyId } : {}),
+    ...(filtres.provider ? { provider: filtres.provider } : {}),
+  };
+  return appelBff<AdminIntegrationsResponse>('/api/super-admin/integrations', {
+    params: Object.keys(filter).length > 0 ? { filter } : undefined,
+  });
 }
 
 export async function fetchAdminIntegrationSchema(id: number): Promise<AdminIntegrationSchemaResponse> {

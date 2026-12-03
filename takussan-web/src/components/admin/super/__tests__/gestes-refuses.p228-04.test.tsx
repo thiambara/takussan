@@ -112,7 +112,8 @@ describe('console plateforme — les gestes refusés se disent (P228.04)', () =>
     vi.mocked(testAdminIntegration).mockRejectedValue(refus());
     rendre(<IntegrationTestButton integrationId={3} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Tester' }));
+    // TCK-3076 — « Tester la connexion », dans le panneau de l'intégration.
+    await userEvent.click(screen.getByRole('button', { name: 'Tester la connexion' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE_API);
   });

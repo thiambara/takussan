@@ -665,11 +665,21 @@ export type AdminIntegration = {
   agency_id: number | null;
   is_active: boolean;
   status: IntegrationStatus | string;
+  // TCK-3076 — l'agence nommée (nulle : une intégration de la plateforme), l'environnement borné (`metadata.environment`).
+  agency: { id: number; name: string; city: string | null } | null;
+  environment: 'sandbox' | 'production' | null;
   last_used_at: string | null;
   last_health_check_at: string | null;
   metadata: Record<string, unknown>;
-  masked_credentials: Record<string, string>;
+  // TCK-3076 — les identifiants sous les champs du schéma, dans son ordre ; `masked: null` = non renseigné.
+  masked_credentials: IntegrationMaskedCredential[];
 };
+
+// TCK-3076 — un identifiant masqué : jamais la valeur entière (`••••` et, au-delà de douze caractères, les quatre derniers).
+export type IntegrationMaskedCredential = { field: string; label: string; secret: boolean; masked: string | null };
+
+// TCK-3076 — les filtres de `GET admin/integrations`.
+export type AdminIntegrationsFilters = { agencyId?: number | null; provider?: string | null };
 
 export type IntegrationSchemaField = {
   name: string;
@@ -686,7 +696,8 @@ export type IntegrationSchema = {
   fields: IntegrationSchemaField[];
 };
 
-export type AdminIntegrationsResponse = { data: AdminIntegration[] };
+// TCK-3076 — `meta.failing` compte les échecs de toute la plateforme, filtres ignorés (le signe ⚠ de l'onglet).
+export type AdminIntegrationsResponse = { data: AdminIntegration[]; meta: { total: number; failing: number } };
 export type AdminIntegrationResponse = { data: AdminIntegration };
 export type AdminIntegrationSchemaResponse = { data: IntegrationSchema };
 export type IntegrationTestResponse = { data: { success: boolean; latency_ms: number; error: string | null } };
