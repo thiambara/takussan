@@ -408,6 +408,8 @@ Les cibles, la demande et leurs révisions (ADR-0087 §5, §6) sont plus bas, en
 137. [PlaceText](#137-placetext-) 🆕 (TCK-3026, ADR-0141)
 138. [MarketIndexSnapshot](#138-marketindexsnapshot-) 🆕 (TCK-3031, ADR-0141)
 139. [WebVitalSample](#139-webvitalsample-) 🆕 (TCK-3025, ADR-0141)
+140. [AlertTrigger](#140-alerttrigger-) 🆕 (TCK-3034, ADR-0142)
+141. [AlertDelivery](#141-alertdelivery-) 🆕 (TCK-3034, ADR-0142)
 
 #### 133. Commitment 🆕
 
@@ -632,6 +634,62 @@ compte, ni adresse IP, ni agent utilisateur complet, ni URL complète — le gab
 `CONNECTIONS`, `LOCALES`), 422 hors liste. Le 75ᵉ centile est **continu** (`percentile_cont`). La part gardée est
 `WEB_VITALS_SAMPLE_RATE` (défaut 1). Une mesure est rattachée à la page d'arrivée de la visite ; celles des
 navigations suivantes ne sont pas envoyées. Purge quotidienne (`web-vitals:prune`, 04:35 Dakar).
+
+---
+
+### 140. AlertTrigger 🆕
+
+**Table :** `alert_triggers` (TCK-3034, [ADR-0142](adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 7)
+**Description :** Un déclenchement d'alerte : l'événement du catalogue (`AlertableEvents`) qui a trouvé au moins
+une règle active, gardé **avant** tout envoi. Il se lit dans l'onglet « Déclenchées » de la console, filtré par
+niveau d'opérateur (`AlertTriggerService` : exploitation pour tous, Radar dès le `support`, argent et sécurité des
+comptes au `super_admin`). Il s'acquitte (« Vu par … à … ») et, pour une alerte d'état (santé, file à l'arrêt,
+rafale d'échecs), se **résout seul** quand l'état revient. Purgé après 180 jours (`model:prune`, 04:40 Dakar).
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| event | string(80) | | | Événement du catalogue |
+| activity_id | FK activity_log | oui | null | L'entrée du journal d'audit qui l'a causé (`nullOnDelete`) |
+| subject_type / subject_id | string / bigint | oui | null | L'objet visé (morph) |
+| detail | jsonb | oui | null | Le résumé lisible (montants, période, signature d'état) — jamais de secret |
+| triggered_at | timestamp | | | |
+| acknowledged_at | timestamp | oui | null | |
+| acknowledged_by_id | FK users | oui | null | Qui l'a vu (`nullOnDelete`) |
+| resolved_at | timestamp | oui | null | |
+| resolution | string(20) | oui | null | `auto` (l'état est revenu) ou `superseded` (la signature d'état a changé) |
+| created_at / updated_at | timestamp | | auto | |
+
+**Index :** `alert_triggers_state_idx (resolved_at, acknowledged_at, triggered_at)`, `alert_triggers_event_resolved_idx (event, resolved_at)`.
+
+**Relations :** `deliveries()` → hasMany AlertDelivery ; `acknowledgedBy()` → belongsTo User.
+
+---
+
+### 141. AlertDelivery 🆕
+
+**Table :** `alert_deliveries` (TCK-3034)
+**Description :** Un envoi d'un déclenchement : une ligne par règle, canal et destinataire, écrite **avant** l'envoi.
+`SendAdminAlert` les livre une à une ; une ligne envoyée ne repart jamais. Le destinataire n'est gardé que par
+un libellé affichable et une empreinte (`recipient_hash`), jamais l'URL d'un webhook en clair.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| alert_trigger_id | FK alert_triggers | | | `cascadeOnDelete` |
+| alert_rule_id | FK alert_rules | oui | null | `nullOnDelete` |
+| channel | string(20) | | | `email`, `slack`, `discord` |
+| recipient_label | string | | | Libellé affichable (adresse e-mail, ou « Slack #… ») |
+| recipient_hash | string(64) | | | Empreinte du destinataire |
+| status | string(20) | | `pending` | `pending`, `sent`, `failed` |
+| attempts | unsignedSmallInteger | | 0 | |
+| error_code | string(40) | oui | null | Code d'échec de l'envoi |
+| sent_at | timestamp | oui | null | |
+| created_at / updated_at | timestamp | | auto | |
+
+**Index :** unique `alert_deliveries_unique_target (alert_trigger_id, alert_rule_id, channel, recipient_hash)`.
+
+**Relations :** `trigger()` → belongsTo AlertTrigger ; `rule()` → belongsTo AlertRule.
 
 ---
 
@@ -3844,7 +3902,7 @@ est défini en code (`app/Domain/Alerts/AlertableEvents`) ; cette table ne porte
 | channels_json | jsonb | | | Canaux de diffusion — casté `array`, **NOT NULL sans DEFAULT**. ⚠ La raison écrite ici était « règle MySQL : pas de `DEFAULT` sur `JSON` » : elle est **périmée**, PostgreSQL accepte un `DEFAULT` sur `jsonb`. La colonne reste telle qu'elle est en base ; c'est la justification qui tombe, pas le schéma |
 | recipients_json | jsonb | | | Destinataires — casté `array`, mêmes contraintes |
 | is_active | boolean | | true | Règle active |
-| last_triggered_at | timestamp | oui | null | Dernier déclenchement |
+| last_triggered_at | timestamp | oui | null | Dernier **envoi réussi** (TCK-3034). Le dernier déclenchement se lit dans [`alert_triggers`](#140-alerttrigger-), rendu `last_fired_at` par la liste des règles |
 | failure_count | unsignedInteger | | 0 | Compteur d'échecs de diffusion |
 | updated_by_id | FK users | oui | null | Dernier opérateur ayant modifié la règle (`nullOnDelete`) |
 | created_at | datetime | | auto | |

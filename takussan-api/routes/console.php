@@ -26,6 +26,7 @@ use App\Jobs\SendLeasePaymentReminders;
 use App\Jobs\SendPropertyVisitReminders;
 use App\Jobs\SendSavedSearchAlerts;
 use App\Jobs\SyncPropertyCalendarFeedsJob;
+use App\Models\AlertTrigger;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -329,3 +330,7 @@ Schedule::command('owners:weekly-digest')->weeklyOn(1, '09:00')->timezone('Afric
 // TCK-3025 (ADR-0141 § 6) — les mesures de Core Web Vitals des visiteurs se gardent 90 jours. Idempotente : une
 // suppression par date, par lots, qu'une seconde exécution trouve vide.
 Schedule::command('web-vitals:prune')->dailyAt('04:35')->timezone('Africa/Dakar')->withoutOverlapping();
+
+// TCK-3034 (ADR-0142 § 7) — le journal des alertes se garde 180 jours (`AlertTrigger::prunable()`, envois compris par
+// la clé étrangère). Idempotente : une suppression par date, qu'une seconde exécution trouve vide.
+Schedule::command('model:prune', ['--model' => [AlertTrigger::class]])->dailyAt('04:40')->timezone('Africa/Dakar')->withoutOverlapping();

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AlertTrigger;
 use App\Services\Admin\HealthcheckService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -80,6 +81,17 @@ class EvaluateOperationalAlerts extends Command
         if ($active && $was !== $now) {
             activity('Ops')->event($event)->withProperties($properties)->log($event);
             $this->line($event);
+        }
+
+        // TCK-3034 (ADR-0142 § 7) — la SORTIE de l'état : son déclenchement ouvert se résout seul. Sans regarder
+        // l'état gardé en cache, qui peut avoir été vidé entre deux passages ; un passage sans rien d'ouvert
+        // n'écrit rien. Un changement de signature pendant l'état clôt l'ancien en `superseded` à l'ouverture
+        // du nouveau (`AlertRuleService::journal()`).
+        if (! $active) {
+            AlertTrigger::query()
+                ->where('event', $event)
+                ->whereNull('resolved_at')
+                ->update(['resolved_at' => now(), 'resolution' => AlertTrigger::RESOLUTION_AUTO, 'updated_at' => now()]);
         }
     }
 }

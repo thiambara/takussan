@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Admin\AgencyOnboardingController;
 use App\Http\Controllers\Api\Admin\AgencySubscriptionController;
 use App\Http\Controllers\Api\Admin\AgencyUpgradeRequestController;
 use App\Http\Controllers\Api\Admin\AlertRuleController;
+use App\Http\Controllers\Api\Admin\AlertTriggerController;
 use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\BusinessEnumController;
 use App\Http\Controllers\Api\Admin\ConversationReportController;
@@ -283,6 +284,15 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::patch('alert-rules/{alertRule}', [AlertRuleController::class, 'update'])->name('admin.alert-rules.update');
     Route::delete('alert-rules/{alertRule}', [AlertRuleController::class, 'destroy'])->name('admin.alert-rules.destroy');
     Route::post('alert-rules/{alertRule}/test', [AlertRuleController::class, 'test'])->name('admin.alert-rules.test');
+
+    // TCK-3034 (ADR-0142 § 7) — le journal des alertes. Lu à tout niveau, réduit par famille dans
+    // `AlertTriggerService` ; acquitter reste au `super_admin` (aucun geste déclaré). Littéraux d'abord.
+    Route::middleware($geste(PlatformAbility::HealthView))->group(function () {
+        Route::get('alert-triggers/summary', [AlertTriggerController::class, 'summary'])->name('admin.alert-triggers.summary');
+        Route::get('alert-triggers', [AlertTriggerController::class, 'index'])->name('admin.alert-triggers.index');
+    });
+    Route::post('alert-triggers/acknowledge-all', [AlertTriggerController::class, 'acknowledgeAll'])->name('admin.alert-triggers.acknowledge-all');
+    Route::post('alert-triggers/{alertTrigger}/acknowledge', [AlertTriggerController::class, 'acknowledge'])->name('admin.alert-triggers.acknowledge');
 
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('admin.announcements.index');
     Route::post('announcements', [AnnouncementController::class, 'store'])->name('admin.announcements.store');

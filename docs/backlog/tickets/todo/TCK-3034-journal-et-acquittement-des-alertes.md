@@ -72,26 +72,26 @@ La maquette montre à « Lecture » les cinq lignes, impersonation comprise : l'
 
 ## Delta à produire
 
-- [ ] Migrations, modèles, factories, `Prunable`, planification de `model:prune` pour `AlertTrigger` si elle n'est pas déjà générique.
-- [ ] `AlertableEvents::family()`, `isState()`, `detailKeys()`.
-- [ ] `AlertRuleService::dispatchForActivity()` : déclenchement + lignes d'envoi ; `SendAdminAlert` par ligne, idempotent.
-- [ ] `EvaluateOperationalAlerts::transition()` : sortie d'état et `superseded`.
-- [ ] `AlertTriggerController`, `AlertTriggerService` (portée par niveau en un seul endroit), `AlertTriggerResource`, routes ; `last_fired_at`, `last_failure`, `catalogue_families` sur l'index des règles.
-- [ ] `docs/models-spec.md` : rien dans ce ticket (règle du dépôt) — les deux tables entrent par `/sync-specs` après la fusion.
-- [ ] Tests : `AlertTriggerJournalTest`, `AlertTriggerScopeTest`, `AlertTriggerAcknowledgeTest`, `OperationalAlertResolutionTest`, `SendAdminAlertDeliveriesTest`, `AlertRuleTest` (complété : `is_active`).
+- [x] Migrations, modèles, factories, `Prunable`, planification de `model:prune` pour `AlertTrigger` si elle n'est pas déjà générique.
+- [x] `AlertableEvents::family()`, `isState()`, `detailKeys()`.
+- [x] `AlertRuleService::dispatchForActivity()` : déclenchement + lignes d'envoi ; `SendAdminAlert` par ligne, idempotent.
+- [x] `EvaluateOperationalAlerts::transition()` : sortie d'état et `superseded`.
+- [x] `AlertTriggerController`, `AlertTriggerService` (portée par niveau en un seul endroit), `AlertTriggerResource`, routes ; `last_fired_at`, `last_failure`, `catalogue_families` sur l'index des règles.
+- [x] `docs/models-spec.md` : rien dans ce ticket (règle du dépôt) — les deux tables entrent par `/sync-specs` après la fusion.
+- [x] Tests : `AlertTriggerJournalTest`, `AlertTriggerScopeTest`, `AlertTriggerAcknowledgeTest`, `OperationalAlertResolutionTest`, `SendAdminAlertDeliveriesTest`, `AlertRuleTest` (complété : `is_active`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Une activité `super_admin_agency_suspended` avec deux règles actives (e-mail vers deux adresses ; Slack) écrit **un** déclenchement et **trois** lignes d'envoi ; sans règle active, elle n'en écrit aucun ; « Tester » n'en écrit aucun.
-- [ ] AC2 — Slack répond 404, l'e-mail part : après le job, la ligne e-mail est `sent`, la ligne Slack `failed` avec `error_code = http_404` ; à la tentative suivante, **aucun second e-mail** ne part (`Mail::assertSentCount`) et seul Slack est retenté. Ablation : livrer toutes les lignes à chaque tentative → rouge.
-- [ ] AC3 — `alerts:evaluate` avec 25 échecs sur l'heure ouvre un déclenchement `ops_failed_jobs_spike` ; repassé avec 3 échecs, ce déclenchement passe `resolved_at` non nul, `resolution = auto`, `state = resolved`. Ablation : retirer la branche de sortie de `transition()` → rouge. Un `ops_critical_job_failed` reste `to_see` quel que soit l'état.
-- [ ] AC4 — Santé `degraded` (SMS) puis `degraded` (SMS + e-mail) : le premier déclenchement est `superseded`, un second est ouvert ; cache vidé avec la condition toujours vraie : un seul déclenchement ouvert pour l'événement.
-- [ ] AC5 — **Non-fuite** (une assertion par niveau) : avec un déclenchement de chaque famille, `viewer` reçoit l'exploitation seule (`meta.total` = 1, `summary.to_see` = 1), `support` exploitation + radar, `super_admin` tout ; `viewer` avec `filter[event]=super_admin_impersonation_started` reçoit `meta.total` = 0 ; `viewer` et `support` qui acquittent reçoivent 403, `super_admin` 200. Ablation : retirer la portée du service → rouge pour `viewer` et `support`.
-- [ ] AC6 — **Pas de secret** : une règle Discord dont l'URL est `https://discord.com/api/webhooks/123/SECRET` ; ni l'index, ni `summary`, ni l'index des règles **hors du champ `recipients` réservé au super-admin**, ni le journal applicatif d'un envoi en échec ne contiennent `SECRET` (assertion sur le JSON sérialisé et sur `Log::spy`) ; `recipient_label` vaut `discord.com`. Ablation : écrire l'URL dans `recipient_label` → rouge.
-- [ ] AC7 — `detail` d'un déclenchement d'impersonation ne contient pas le motif présent dans `activity.properties`, et `actor.name` / `subject.label` y nomment l'opérateur et la personne ; celui d'une rafale contient `failed_jobs_1h` et `threshold`, avec `actor: null`.
-- [ ] AC8 — Acquitter deux fois garde le premier `acknowledged_by` et le premier instant ; `acknowledge-all` avec `filter[family]=exploitation` n'acquitte que cette famille ; chaque acquittement écrit une activité `super_admin_alert_acknowledged`, qui ne déclenche aucune alerte.
-- [ ] AC9 — `PATCH /api/admin/alert-rules/{id}` avec `{is_active: false}` désactive la règle, et une activité de son événement n'écrit plus de déclenchement pour elle ; un `PATCH` sans `is_active` garde l'état.
-- [ ] AC10 — `php artisan migrate:rollback --step=2` puis `migrate` passent sur PostgreSQL ; un déclenchement de 181 jours est purgé par `model:prune`, un de 179 jours reste.
+- [x] AC1 — Une activité `super_admin_agency_suspended` avec deux règles actives (e-mail vers deux adresses ; Slack) écrit **un** déclenchement et **trois** lignes d'envoi ; sans règle active, elle n'en écrit aucun ; « Tester » n'en écrit aucun.
+- [x] AC2 — Slack répond 404, l'e-mail part : après le job, la ligne e-mail est `sent`, la ligne Slack `failed` avec `error_code = http_404` ; à la tentative suivante, **aucun second e-mail** ne part (`Mail::assertSentCount`) et seul Slack est retenté. Ablation : livrer toutes les lignes à chaque tentative → rouge.
+- [x] AC3 — `alerts:evaluate` avec 25 échecs sur l'heure ouvre un déclenchement `ops_failed_jobs_spike` ; repassé avec 3 échecs, ce déclenchement passe `resolved_at` non nul, `resolution = auto`, `state = resolved`. Ablation : retirer la branche de sortie de `transition()` → rouge. Un `ops_critical_job_failed` reste `to_see` quel que soit l'état.
+- [x] AC4 — Santé `degraded` (SMS) puis `degraded` (SMS + e-mail) : le premier déclenchement est `superseded`, un second est ouvert ; cache vidé avec la condition toujours vraie : un seul déclenchement ouvert pour l'événement.
+- [x] AC5 — **Non-fuite** (une assertion par niveau) : avec un déclenchement de chaque famille, `viewer` reçoit l'exploitation seule (`meta.total` = 1, `summary.to_see` = 1), `support` exploitation + radar, `super_admin` tout ; `viewer` avec `filter[event]=super_admin_impersonation_started` reçoit `meta.total` = 0 ; `viewer` et `support` qui acquittent reçoivent 403, `super_admin` 200. Ablation : retirer la portée du service → rouge pour `viewer` et `support`.
+- [x] AC6 — **Pas de secret** : une règle Discord dont l'URL est `https://discord.com/api/webhooks/123/SECRET` ; ni l'index, ni `summary`, ni l'index des règles **hors du champ `recipients` réservé au super-admin**, ni le journal applicatif d'un envoi en échec ne contiennent `SECRET` (assertion sur le JSON sérialisé et sur `Log::spy`) ; `recipient_label` vaut `discord.com`. Ablation : écrire l'URL dans `recipient_label` → rouge.
+- [x] AC7 — `detail` d'un déclenchement d'impersonation ne contient pas le motif présent dans `activity.properties`, et `actor.name` / `subject.label` y nomment l'opérateur et la personne ; celui d'une rafale contient `failed_jobs_1h` et `threshold`, avec `actor: null`.
+- [x] AC8 — Acquitter deux fois garde le premier `acknowledged_by` et le premier instant ; `acknowledge-all` avec `filter[family]=exploitation` n'acquitte que cette famille ; chaque acquittement écrit une activité `super_admin_alert_acknowledged`, qui ne déclenche aucune alerte.
+- [x] AC9 — `PATCH /api/admin/alert-rules/{id}` avec `{is_active: false}` désactive la règle, et une activité de son événement n'écrit plus de déclenchement pour elle ; un `PATCH` sans `is_active` garde l'état.
+- [x] AC10 — `php artisan migrate:rollback --step=2` puis `migrate` passent sur PostgreSQL ; un déclenchement de 181 jours est purgé par `model:prune`, un de 179 jours reste.
 
 ## Hors périmètre
 
@@ -102,4 +102,36 @@ La maquette montre à « Lecture » les cinq lignes, impersonation comprise : l'
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- Re-mesure du contrat (2026-12-03) : tout était exact. Deux écarts au code : les reversements
+  `approved` / `marked_paid` / `cancelled` ne portent que `agency_id` dans leurs propriétés — le montant
+  (`net_amount`, décimal tel qu'en base), la devise et la période se lisent donc sur le reversement ; et
+  `Mail::fake()` n'enregistre pas `Mail::raw()` (méthode vide) : AC2 compte les messages du transport `array`.
+- `SendAdminAlert` garde un job par règle ; l'identifiant du déclenchement est un 4ᵉ argument optionnel. Sans
+  lui (« Tester », journal qui n'a pas pu s'écrire), les destinataires se calculent depuis la règle sans rien
+  écrire. Un e-mail part désormais par adresse (une ligne par adresse, AC1).
+- Le job lève après tout tenté une `AlertDeliveryFailed` sans donnée : une `ConnectionException` recopie l'URL
+  du webhook, qui finirait dans `failed_jobs.exception`. Un destinataire retiré de la règle entre deux essais
+  passe `failed` / `recipient_removed`, sans relance.
+- Le journal s'écrit dans son propre point de sauvegarde (`DB::transaction` imbriquée) : l'écouteur tourne dans
+  la transaction de l'appelant, et une erreur SQL nue y abandonnerait le geste métier.
+- `superseded` se pose à l'ouverture d'un déclenchement d'état ; la sortie (`auto`) ne lit pas l'état en cache.
+- `MassPrunable` (variante de `Prunable`) : les envois partent par la clé étrangère `cascadeOnDelete`.
+- Une famille inconnue retombe en `securite` (la plus fermée) : un événement neuf mal rangé est caché, jamais
+  montré.
+
+## Livraison
+
+- ⚠ `scripts/check-models-spec.mjs` rougit (Repo CI) sur `AlertTrigger` et `AlertDelivery` : `docs/models-spec.md`
+  n'est pas touché (règle du ticket), il faut `/sync-specs` avant la fusion. §59 dit `last_triggered_at` =
+  « dernier déclenchement » ; le code garde « dernier envoi réussi » (ticket), le nouveau `last_fired_at` porte l'autre sens.
+- Fait : deux tables, modèles, factories, purge à 180 jours (`model:prune`, 04:40 Dakar, `PlanificationTest`) ;
+  `family/isState/detailKeys` ; envoi ligne par ligne idempotent ; résolution `auto` / `superseded` ; index,
+  `summary`, `acknowledge`, `acknowledge-all` ; `last_fired_at`, `last_failure`, `catalogue_families`.
+- Choix : filtres faits à la main dans le service (famille et état ne sont pas des colonnes) ; fenêtre de 30 jours
+  par défaut aussi pour `summary` et `acknowledge-all` ; `acknowledge-all` lit `filter` dans la query ou le corps
+  (exception déclarée dans `QueryNeverFeedsAWriteTest`) et écrit UNE activité d'audit par lot.
+- Tests verts : les six classes du ticket, les alertes voisines (livraison, évaluation, santé, jobs critiques,
+  catalogue, webhooks, Radar, 2FA) et les recensements (`PlatformRoutesDefaultDeny`, `NamespaceAccessGuard`,
+  `Planification`, `QueryNeverFeedsAWrite`, `ValeursEnListe*`, `ImpersonationReadSweep`, `SchedulerRunStatus`).
+- Ablations (rouge constaté, md5 restauré) : AC2, AC3, AC5, AC6, AC7, point de sauvegarde, table des familles.
+- AC10 : rollback des deux migrations par `--path` (les deux dernières, lot 16 de la base de dev), puis `migrate`.

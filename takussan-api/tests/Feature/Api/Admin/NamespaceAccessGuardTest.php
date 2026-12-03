@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\AgencyUpgradeRequest;
 use App\Models\AiModel;
 use App\Models\AlertRule;
+use App\Models\AlertTrigger;
 use App\Models\Announcement;
 use App\Models\BoostProduct;
 use App\Models\Enums\BoostKind;
@@ -71,6 +72,8 @@ class NamespaceAccessGuardTest extends TestCase
             'is_active' => true,
         ]);
         $user = User::factory()->create();
+        // TCK-3034 — le journal des alertes.
+        $alertTrigger = AlertTrigger::factory()->create();
         $integration = Integration::factory()->create();
         $dossier = KycDossier::create([
             'subject_type' => Agency::class,
@@ -171,6 +174,7 @@ class NamespaceAccessGuardTest extends TestCase
                     '{outreach}' => (string) $outreach->id,
                     '{agency}' => (string) $agency->id,
                     '{alertRule}' => (string) $alertRule->id,
+                    '{alertTrigger}' => (string) $alertTrigger->id,
                     '{integration}' => (string) $integration->id,
                     '{user}' => (string) $user->id,
                     '{dossier}' => (string) $dossier->id,

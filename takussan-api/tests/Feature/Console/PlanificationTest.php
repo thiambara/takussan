@@ -151,6 +151,8 @@ class PlanificationTest extends TestCase
         ['pont:effacer-numeros', '55 3 * * *', self::DAKAR, true],
         ['owners:weekly-digest', '0 9 * * 1', self::DAKAR, true],
         ['web-vitals:prune', '35 4 * * *', self::DAKAR, true],
+        // TCK-3034 — le journal des alertes, 180 jours.
+        ["model:prune --model='App\\Models\\AlertTrigger'", '40 4 * * *', self::DAKAR, true],
     ];
 
     public function test_le_planificateur_rend_exactement_la_table(): void

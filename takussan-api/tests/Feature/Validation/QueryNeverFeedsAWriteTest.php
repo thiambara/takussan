@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Validation;
 
+use App\Http\Requests\Api\Admin\AcknowledgeAllAlertTriggerRequest;
 use App\Http\Requests\Api\UnsubscribePublicSearchAlertRequest;
 use App\Http\Requests\BaseFormRequest;
 use App\Http\Requests\Invitation\PurgeExpiredInvitationsRequest;
@@ -58,6 +59,8 @@ class QueryNeverFeedsAWriteTest extends ApiTestCase
         PurgeExpiredInvitationsRequest::class => ['filter'],
         // RFC 8058 : le jeton est dans l'URI de `List-Unsubscribe`, POSTée telle quelle (TCK-599).
         UnsubscribePublicSearchAlertRequest::class => ['token'],
+        // TCK-3034 — « Tout marquer vu » prend les filtres de l'index, `?filter[family]=…` compris.
+        AcknowledgeAllAlertTriggerRequest::class => ['filter'],
     ];
 
     private const INJECTE = 'injecte-par-la-query';

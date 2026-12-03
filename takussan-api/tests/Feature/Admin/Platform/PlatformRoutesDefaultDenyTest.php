@@ -46,6 +46,9 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         'admin.reports.export',
         // TCK-3025 (ADR-0141 § 6) — les Core Web Vitals des visiteurs (`platform.reports.view`).
         'admin.web-vitals.index',
+        // TCK-3034 (ADR-0142 § 7) — le journal des alertes (`platform.health.view`), réduit par famille dans le service.
+        'admin.alert-triggers.index',
+        'admin.alert-triggers.summary',
     ];
 
     private const SUPPORT_EN_PLUS = [
