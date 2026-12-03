@@ -41,5 +41,6 @@ Revue du porteur qui précède le gel : **2026-11-11** — « je valide tout » 
 | app-reservations | a | 12 | — | 12/12 | 12/12 | 12/12 | 2026-11-11 | oui |
 | app-visites | a | 8 | — | 8/8 | 8/8 | 8/8 | 2026-11-11 | oui |
 | console-entree | a | 3 | — | 3/3 | 3/3 | sans objet | 2026-12-03 | oui |
+| console-alertes | a | 11 | — | 11/11 | 11/11 | sans objet | 2026-12-03 | oui |
 
-**Total** : 34/34 pages complètes · 207 écrans recensés · 207 références téléphone · 204 bureau 1440 · 189 bureau 1280.
+**Total** : 35/35 pages complètes · 218 écrans recensés · 218 références téléphone · 215 bureau 1440 · 189 bureau 1280.

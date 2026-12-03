@@ -121,8 +121,9 @@ describe('TCK-3035 — lecture de l’inventaire', () => {
     expect(gesteDeLaRoute('/super-admin/radar/advertisers/7/publish')).toBe('platform.radar.publish');
     expect(gesteDeLaRoute('/super-admin/system/jobs')).toBe(GESTE_SUPER_ADMIN);
     expect(gesteDeLaRoute('/super-admin/system/scheduler')).toBe('platform.health.view');
-    // « Alertes » reste au super_admin jusqu'à TCK-3039.
-    expect(gesteDeLaRoute('/super-admin/alerts')).toBe(GESTE_SUPER_ADMIN);
+    // TCK-3039 — « Déclenchées » au geste du journal, « Règles » au super_admin.
+    expect(gesteDeLaRoute('/super-admin/alerts')).toBe('platform.health.view');
+    expect(gesteDeLaRoute('/super-admin/alerts/rules')).toBe(GESTE_SUPER_ADMIN);
   });
 
   it('la sentinelle se juge par `can()` sans argument, jamais comme un geste porté', () => {

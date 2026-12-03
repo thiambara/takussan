@@ -55,21 +55,21 @@ L'opérateur d'astreinte ouvre « Alertes » — au téléphone le soir comme au
 
 ## Delta à produire
 
-- [ ] La page à deux onglets ; le journal ; le panneau d'une alerte ; les règles enrichies ; l'interrupteur ; le dialogue par canal ; le téléphone.
-- [ ] Inventaire : geste d'« Alertes » ; compteur « à voir » de la colonne.
-- [ ] `alerts.tsx` retiré de la liste d'exceptions de la garde à cliquet de TCK-3037.
+- [x] La page à deux onglets ; le journal ; le panneau d'une alerte ; les règles enrichies ; l'interrupteur ; le dialogue par canal ; le téléphone.
+- [x] Inventaire : geste d'« Alertes » ; compteur « à voir » de la colonne.
+- [x] `alerts.tsx` retiré de la liste d'exceptions de la garde à cliquet de TCK-3037.
 - [ ] Références gelées de `console-alertes` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`) ; remplacer `Alerts.test.tsx`, ne pas empiler.
+- [x] Tests (harnais `rendre` / `doublerLApi()`) ; remplacer `Alerts.test.tsx`, ne pas empiler.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `viewer` ouvre `/super-admin/alerts` : onglet « Déclenchées » seul, « En lecture seule. », aucun « Marquer vu », aucune requête vers `alert-rules` (`await api.auRepos()`) ; il voit dans la colonne « Alertes » avec le compte de `summary`. Ablation : rendre l'onglet « Règles » sans `<Geste>` → la requête part et le test rougit.
-- [ ] AC2 — `super_admin` : « Marquer vu » sur une ligne « À voir » envoie `POST …/acknowledge`, la ligne passe « Vu », le compteur de la colonne baisse de 1 sans rechargement.
-- [ ] AC3 — Une alerte d'état résolue s'affiche « Réglée à HH:MM » et sort du filtre « À voir ».
-- [ ] AC4 — L'interrupteur d'une règle active envoie `PATCH {is_active: false}` et la ligne prend « Désactivée » ; « Modifier » puis « Enregistrer » sur une règle désactivée n'envoie pas `is_active`.
-- [ ] AC5 — Dialogue : cocher Slack fait paraître « Adresse du webhook Slack » seul ; une adresse e-mail invalide devient un jeton en erreur et bloque « Enregistrer » ; l'envoi range l'URL Slack et l'URL Discord dans `recipients.webhooks` et les adresses dans `recipients.emails`.
-- [ ] AC6 — À 390, la carte d'une alerte « À voir » a « Marquer vu » et le lien vers l'objet en cibles ≥ 44 px ; l'onglet « Règles » n'a ni « Nouvelle règle », ni crayon, ni corbeille.
-- [ ] AC7 — Aucune URL de webhook dans le DOM de l'onglet « Déclenchées » ni du panneau d'une alerte (jeu contenant une URL Discord à secret).
+- [x] AC1 — `viewer` ouvre `/super-admin/alerts` : onglet « Déclenchées » seul, « En lecture seule. », aucun « Marquer vu », aucune requête vers `alert-rules` (`await api.auRepos()`) ; il voit dans la colonne « Alertes » avec le compte de `summary`. Ablation : rendre l'onglet « Règles » sans `<Geste>` → la requête part et le test rougit.
+- [x] AC2 — `super_admin` : « Marquer vu » sur une ligne « À voir » envoie `POST …/acknowledge`, la ligne passe « Vu », le compteur de la colonne baisse de 1 sans rechargement.
+- [x] AC3 — Une alerte d'état résolue s'affiche « Réglée à HH:MM » et sort du filtre « À voir ».
+- [x] AC4 — L'interrupteur d'une règle active envoie `PATCH {is_active: false}` et la ligne prend « Désactivée » ; « Modifier » puis « Enregistrer » sur une règle désactivée n'envoie pas `is_active`.
+- [x] AC5 — Dialogue : cocher Slack fait paraître « Adresse du webhook Slack » seul ; une adresse e-mail invalide devient un jeton en erreur et bloque « Enregistrer » ; l'envoi range l'URL Slack et l'URL Discord dans `recipients.webhooks` et les adresses dans `recipients.emails`.
+- [x] AC6 — À 390, la carte d'une alerte « À voir » a « Marquer vu » et le lien vers l'objet en cibles ≥ 44 px ; l'onglet « Règles » n'a ni « Nouvelle règle », ni crayon, ni corbeille.
+- [x] AC7 — Aucune URL de webhook dans le DOM de l'onglet « Déclenchées » ni du panneau d'une alerte (jeu contenant une URL Discord à secret).
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
@@ -88,3 +88,12 @@ L'opérateur d'astreinte ouvre « Alertes » — au téléphone le soir comme au
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **Deux onglets = deux routes** (ADR-0142 § 4, `SousNavigation`) : `/super-admin/alerts` (« Déclenchées », geste `platform.health.view`) et `/super-admin/alerts/rules` (« Règles », `super_admin`), gardées par `garderPageDeConsole`. L'inventaire passe « Alertes » à `platform.health.view` avec ces deux onglets et le compteur `alerts-to-see` (`CompteurDeColonne`, `super-admin-queues.ts`) : la colonne et la page lisent `summary` sous **la même clé** `['super-admin','alert-triggers','summary','to-see']`, que « Marquer vu » invalide (préfixe `alert-triggers`).
+- Composants neufs `components/admin/super/alertes/` (journal + panneau `PanneauDroit` + cartes au téléphone ; règles + interrupteur + infobulle `last_failure` ; dialogue par canal) ; lectures `lib/queries/alertes.ts`. `alerts.tsx` et `Alerts.test.tsx` retirés ; exception retirée de la garde à cliquet (`PLAFOND` 29 → 28).
+- Les règles ne sont lues qu'au `super_admin` (`enabled`), y compris le compte de l'onglet et « N règles veillent ». Puces de famille : jugées par le geste qui fait lire la famille (exploitation `health.view`, Radar `radar.operate`, argent et sécurité `super_admin`) — l'API ne dit pas lesquelles elle rend.
+- Tests : `alertes/__tests__/alertes.test.tsx` (20, harnais `rendre`/`doublerLApi`), + `inventaire-console`, `gestes-des-ecritures`, `gestes-refuses.p228-04` (cas d'alerte déplacés). **Ablations** : lecture des règles sans `enabled` → AC1 rouge ; « Marquer vu » sans `<Geste>` → AC1 rouge ; restaurés (md5).
+- **Écarts assumés** : au `viewer`/`support`, aucune rangée d'onglets (la brique n'en rend pas d'un seul onglet) ; « Envoyer un test » seulement en modification (l'API ne teste qu'une règle enregistrée, mise en file : « Test envoyé » compte les destinataires enregistrés, « Test refusé » = refus de l'API) ; « Active » du dialogue seulement à la création ; panneau 480 px (`PanneauDroit`) au lieu de 440 ; aucune « cause la plus fréquente » (liste blanche de `detail`). Le détail et le lien vers l'objet sont composés côté front depuis `detail`, `subject`, `actor` ; une URL de webhook n'est jamais affichée hors du champ d'édition (canal nommé), les URL non affichables (2ᵉ d'un canal, autre hôte) sont renvoyées telles quelles.
+- **Fidélité** : références `console-alertes` a gelées, `retenues.json`, fiche `TCK-3039.json` (rôles, alias, écarts) ; à 1280, `debordementX` = 0 sur les deux routes (AC-F6 partiel : 1024 et 768 non mesurés) ; comparaisons AC-F2 à F5 non faites — la coque (TCK-3036) est en cours dans l'arbre ; zones à déclarer après elle.

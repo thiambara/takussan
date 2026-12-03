@@ -390,7 +390,9 @@
         "featureFlags": "Feature flags",
         "integrations": "Boole yi",
         "ai": "Intelligence artificielle",
-        "audit": "Toppatoo"
+        "audit": "Toppatoo",
+        "alertsTriggered": "Déclenchées",
+        "alertsRules": "Règles"
       },
       "descriptions": {
         "health": "État des dépendances — base, cache, stockage, envois — et files de tâches.",
@@ -14316,9 +14318,10 @@
         "metaTitle": "Planificateur · Console Takussan"
       },
       "alerts": {
-        "title": "Yégle yu am solo",
-        "subtitle": "Yónnee yégle yu asenkron ngir jëf yu am solo yu platform bi.",
-        "newRule": "Sart bu bees"
+        "title": "Alertes",
+        "subtitle": "Ce qui a sonné, et qui est prévenu.",
+        "subtitleReadOnly": "Ce qui a sonné, et qui est prévenu. En lecture seule.",
+        "metaTitle": "Alertes · Console Takussan"
       },
       "enums": {
         "title": "Enum yu liggéey",
@@ -16441,22 +16444,12 @@
       "rolloutPlaceholder": "Ex. : 25"
     },
     "alerts": {
-      "colEvent": "Xew-xew",
-      "colChannels": "Yoon yi",
-      "colFailures": "Njuumte yi",
-      "colActions": "Aksioŋ yi",
-      "edit": "Soppi",
-      "editRule": "Soppi sart bi",
-      "newRule": "Sart bu bees",
-      "emails": "Email yi",
-      "webhooks": "Webhook yi",
-      "test": "Seetlu ko",
-      "testSent": "Seetlu bi dem na",
-      "tableCaption": "Reeglu alert yu plateform bi",
-      "emptyTitle": "Amul benn pénc bu artu",
-      "emptyDescription": "Sàkkal benn pénc ngir ñu yégal la ci email walla webhook bu jëf bu am solo amee ci platform bi.",
-      "deleteTitle": "Far pénc bu artu bi",
-      "deleteDescription": "Bu xew-xew bii amaatee, du yónnee benn artu.",
+      "editRule": "Modifier la règle",
+      "newRule": "Nouvelle règle",
+      "test": "Tester",
+      "testSent": "Test envoyé",
+      "deleteTitle": "Supprimer la règle d’alerte",
+      "deleteDescription": "Les prochaines occurrences de cet événement ne déclencheront plus d’alerte.",
       "events": {
         "super_admin_impersonation_started": "Impersonation tàmbali na",
         "super_admin_impersonation_stopped": "Impersonation jeex na",
@@ -16482,10 +16475,10 @@
         "super_admin_payout_marked_paid": "Delloo xaalis fey nañu ko",
         "super_admin_payout_cancelled": "Delloo xaalis neenal nañu ko",
         "super_admin_payout_period_closed": "Jamonoy delloo xaalis tëj nañu ko",
-        "ops_failed_jobs_spike": "Liggéey yu bari yu yàqu",
-        "ops_queue_stalled": "Toggu liggéey taxaw na",
+        "ops_failed_jobs_spike": "Rafale d’échecs de tâches",
+        "ops_queue_stalled": "File de tâches à l’arrêt",
         "ops_health_degraded": "Wérgi platform bi wàññiku na",
-        "ops_critical_job_failed": "Échec d’un job d’argent ou de bail",
+        "ops_critical_job_failed": "Échec d’une tâche d’argent ou de bail",
         "radar_source_listing_gone": "Annonce source d’un bien disparue",
         "radar_withdrawal_proposed": "Retrait proposé : le titulaire n’a pas répondu",
         "webhook_processing_failed": "Échec du traitement d’un webhook authentifié"
@@ -16493,7 +16486,175 @@
       "channels": {
         "email": "Imeel",
         "slack": "Slack",
-        "discord": "Discord"
+        "discord": "Discord",
+        "webhook": "Webhook"
+      },
+      "phrases": {
+        "super_admin_impersonation_started": "Un opérateur ouvre le compte d’une personne pour l’assister.",
+        "super_admin_impersonation_stopped": "Une session d’impersonation se termine, quelle qu’en soit la cause.",
+        "super_admin_agency_suspended": "Une agence vient d’être suspendue.",
+        "super_admin_agency_reinstated": "Une agence suspendue est rétablie.",
+        "super_admin_user_blocked": "Un compte vient d’être bloqué.",
+        "super_admin_user_reactivated": "Un compte bloqué est réactivé.",
+        "super_admin_user_erasure_requested": "L’effacement d’un compte est programmé.",
+        "super_admin_password_reset_forced": "Un opérateur force la réinitialisation d’un mot de passe.",
+        "super_admin_2fa_reset": "Un opérateur réinitialise la double authentification d’un compte.",
+        "super_admin_sessions_revoked": "Un opérateur ferme les sessions d’un compte.",
+        "super_admin_account_unlocked": "Un compte verrouillé après trop d’essais est déverrouillé.",
+        "super_admin_data_export_requested": "Un export des données d’une personne est demandé.",
+        "two_factor_disabled": "Une personne désactive sa double authentification.",
+        "super_admin_invited": "Un nouvel opérateur est invité dans la console.",
+        "super_admin_operator_revoked": "Un opérateur perd l’accès à la console.",
+        "super_admin_operator_level_changed": "Le niveau d’un opérateur change.",
+        "privacy_request_due_soon": "Une demande de droits ouverte arrive à 3 jours de son échéance.",
+        "super_admin_setting_updated": "Un paramètre de la plateforme est modifié.",
+        "super_admin_feature_flag_updated": "Une fonction activable est modifiée.",
+        "super_admin_integration_updated": "Une intégration (paiement, messagerie…) est modifiée.",
+        "super_admin_payout_approved": "Un reversement à une agence vient d’être approuvé.",
+        "super_admin_payout_marked_paid": "Un reversement est marqué payé.",
+        "super_admin_payout_cancelled": "Un reversement est annulé.",
+        "super_admin_payout_period_closed": "Une période de reversement est clôturée.",
+        "ops_failed_jobs_spike": "20 échecs de tâches ou plus en une heure.",
+        "ops_queue_stalled": "La file de tâches n’avance plus, ou aucun travailleur ne tourne.",
+        "ops_health_degraded": "Un des services de la plateforme ne répond plus normalement.",
+        "ops_critical_job_failed": "Une tâche d’argent ou de bail a échoué.",
+        "webhook_processing_failed": "Un fournisseur nous a appelés, signature reconnue, mais le traitement a échoué.",
+        "radar_source_listing_gone": "L’annonce source d’un bien publié a disparu de son site.",
+        "radar_withdrawal_proposed": "Le titulaire n’a pas dit à temps si le bien est disponible : le retrait est proposé."
+      },
+      "tabs": {
+        "aria": "Pages : Alertes",
+        "toSeeCount": "{count, plural, one {# alerte à voir} other {# alertes à voir}}",
+        "rulesCount": "{count, plural, one {# règle} other {# règles}}"
+      },
+      "families": {
+        "exploitation": "Exploitation",
+        "argent": "Argent",
+        "securite": "Sécurité des comptes",
+        "radar": "Radar"
+      },
+      "when": {
+        "justNow": "à l’instant",
+        "minutesAgo": "il y a {n} min",
+        "hoursAgo": "il y a {n} h",
+        "daysAgo": "il y a {n} j",
+        "yesterdayAt": "hier {heure}",
+        "never": "jamais"
+      },
+      "detail": {
+        "failedJobs": "{n} échecs sur l’heure",
+        "failedJobsUnknown": "Échecs de tâches au-dessus du seuil",
+        "queueStalled": "Plus ancienne tâche en attente depuis {n} min",
+        "queueStalledUnknown": "Aucune tâche traitée",
+        "healthFailing": "En panne : {services}",
+        "healthDegraded": "Un service ne répond plus normalement",
+        "criticalJob": "Tâche {job}",
+        "criticalJobUnknown": "Une tâche d’argent ou de bail a échoué",
+        "actorOnSubject": "{auteur} → {sujet}"
+      },
+      "links": {
+        "jobs": "Voir les tâches",
+        "health": "Voir la santé",
+        "agency": "Voir l’agence",
+        "user": "Voir la personne",
+        "payouts": "Voir les reversements",
+        "radarListing": "Voir l’annonce",
+        "privacyRequests": "Voir les demandes"
+      },
+      "failure": {
+        "notFound": "l’adresse du webhook {canal} est introuvable",
+        "unauthorized": "le webhook {canal} refuse l’accès",
+        "httpRefused": "le webhook {canal} a refusé l’envoi (code {statut})",
+        "timeout": "le webhook {canal} ne répond pas",
+        "connectionFailed": "l’adresse du webhook {canal} est injoignable",
+        "smtpRefused": "le serveur de courrier a refusé l’envoi",
+        "recipientRemoved": "le destinataire a été retiré de la règle",
+        "unknown": "l’envoi par {canal} a échoué"
+      },
+      "state": {
+        "toSee": "À voir",
+        "seen": "Vu",
+        "seenBy": "Vu par {nom} à {heure}",
+        "seenAt": "Vu à {heure}",
+        "resolvedAt": "Réglée à {heure}"
+      },
+      "markSeen": "Marquer vu",
+      "markAllSeen": "Tout marquer vu",
+      "panel": {
+        "deliveries": "Prévenus",
+        "noDeliveries": "Personne n’a été prévenu : aucune règle active ne vise cet événement.",
+        "pending": "Envoi en cours",
+        "sent": "Envoyé",
+        "refused": "Refusé",
+        "history": "Historique",
+        "resolved": "Réglée d’elle-même",
+        "seenBy": "Vu par {nom}",
+        "sentTo": "{count, plural, =0 {Envoyée à personne} one {Envoyée à # destinataire} other {Envoyée à # destinataires}}"
+      },
+      "notifiedList": "Prévenus : {liste}",
+      "notifiedMore": "{premier} + {n}",
+      "cols": {
+        "when": "Quand",
+        "event": "Événement",
+        "detail": "Détail",
+        "notified": "Prévenus",
+        "state": "État",
+        "actions": "Actions",
+        "channels": "Canaux",
+        "active": "Active",
+        "lastTime": "Dernière fois",
+        "failures": "Échecs d’envoi"
+      },
+      "journalCaption": "Alertes déclenchées ces 30 derniers jours",
+      "rulesCaption": "Règles d’alerte de la plateforme",
+      "empty": {
+        "title": "Aucune alerte n’a sonné ces 30 derniers jours.",
+        "rulesWatching": "{count, plural, =0 {Aucune règle ne veille : créez-en une dans « Règles ».} one {# règle veille. Vous serez prévenu ici et sur son canal.} other {# règles veillent. Vous serez prévenu ici et sur leurs canaux.}}",
+        "filtered": "Aucune alerte pour ce filtre."
+      },
+      "filtersAria": "Filtrer les alertes",
+      "filters": {
+        "toSee": "À voir",
+        "all": "Toutes",
+        "since": "30 derniers jours"
+      },
+      "phone": {
+        "toSee": "À voir · {n}",
+        "seen": "Vues · {n}",
+        "lastTime": "dernière fois {quand}",
+        "neverFired": "jamais déclenchée",
+        "editOnComputer": "Les règles se modifient depuis un ordinateur.",
+        "createOnComputer": "Les règles se créent depuis un ordinateur."
+      },
+      "rules": {
+        "activeAria": "Règle active : {evenement}",
+        "editAria": "Modifier la règle : {evenement}",
+        "inactive": "Désactivée",
+        "active": "Active",
+        "emptyTitle": "Aucune règle.",
+        "emptyDescription": "Créez-en une pour être prévenu par e-mail, Slack ou Discord.",
+        "failureExplained": "{count, plural, one {# envoi refusé} other {# envois refusés}}, le dernier le {date} : {raison}. Vérifiez le destinataire dans « Modifier »."
+      },
+      "dialog": {
+        "event": "Événement",
+        "channels": "Canaux",
+        "emails": "Adresses e-mail",
+        "addEmail": "Ajouter une adresse…",
+        "removeEmail": "Retirer {adresse}",
+        "emailsHelp": "Chaque adresse est vérifiée à la saisie.",
+        "invalidEmail": "Une adresse n’est pas valide : corrigez-la ou retirez-la.",
+        "webhook": {
+          "slack": "Adresse du webhook Slack",
+          "discord": "Adresse du webhook Discord"
+        },
+        "webhookHost": {
+          "slack": "Ce n’est pas une adresse de webhook Slack (hooks.slack.com).",
+          "discord": "Ce n’est pas une adresse de webhook Discord (discord.com)."
+        },
+        "active": "Active",
+        "sendTest": "Envoyer un test à ces destinataires",
+        "testSent": "{count, plural, one {Test envoyé à # destinataire.} other {Test envoyé à # destinataires.}}",
+        "testRefused": "Test refusé : {raison}"
       }
     },
     "inviteModal": {

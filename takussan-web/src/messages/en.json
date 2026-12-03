@@ -400,7 +400,9 @@
         "featureFlags": "Feature toggles",
         "integrations": "Integrations",
         "ai": "Artificial intelligence",
-        "audit": "Audit log"
+        "audit": "Audit log",
+        "alertsTriggered": "Triggered",
+        "alertsRules": "Rules"
       },
       "descriptions": {
         "health": "Dependencies — database, cache, storage, sending — and task queues.",
@@ -14903,9 +14905,10 @@
         "metaTitle": "Scheduler · Takussan Console"
       },
       "alerts": {
-        "title": "Sensitive alerts",
-        "subtitle": "Send asynchronous alerts for critical platform actions.",
-        "newRule": "New rule"
+        "title": "Alerts",
+        "subtitle": "What went off, and who is notified.",
+        "subtitleReadOnly": "What went off, and who is notified. Read-only.",
+        "metaTitle": "Alerts · Takussan Console"
       },
       "enums": {
         "title": "Business enums",
@@ -17028,21 +17031,11 @@
       "rolloutPlaceholder": "e.g. 25"
     },
     "alerts": {
-      "colEvent": "Event",
-      "colChannels": "Channels",
-      "colFailures": "Failures",
-      "colActions": "Actions",
-      "edit": "Edit",
-      "editRule": "Edit the rule",
+      "editRule": "Edit rule",
       "newRule": "New rule",
-      "emails": "Emails",
-      "webhooks": "Webhooks",
       "test": "Test",
       "testSent": "Test sent",
-      "tableCaption": "Platform alert rules",
-      "emptyTitle": "No alert rules",
-      "emptyDescription": "Create a rule to be notified by email or webhook when a critical action happens on the platform.",
-      "deleteTitle": "Delete the alert rule",
+      "deleteTitle": "Delete alert rule",
       "deleteDescription": "Future occurrences of this event will no longer trigger an alert.",
       "events": {
         "super_admin_impersonation_started": "Impersonation started",
@@ -17080,7 +17073,175 @@
       "channels": {
         "email": "Email",
         "slack": "Slack",
-        "discord": "Discord"
+        "discord": "Discord",
+        "webhook": "Webhook"
+      },
+      "phrases": {
+        "super_admin_impersonation_started": "An operator opens a person’s account to assist them.",
+        "super_admin_impersonation_stopped": "An impersonation session ends, whatever the cause.",
+        "super_admin_agency_suspended": "An agency has just been suspended.",
+        "super_admin_agency_reinstated": "A suspended agency is reinstated.",
+        "super_admin_user_blocked": "An account has just been blocked.",
+        "super_admin_user_reactivated": "A blocked account is reactivated.",
+        "super_admin_user_erasure_requested": "An account erasure is scheduled.",
+        "super_admin_password_reset_forced": "An operator forces a password reset.",
+        "super_admin_2fa_reset": "An operator resets an account’s two-factor authentication.",
+        "super_admin_sessions_revoked": "An operator closes an account’s sessions.",
+        "super_admin_account_unlocked": "An account locked after too many attempts is unlocked.",
+        "super_admin_data_export_requested": "An export of a person’s data is requested.",
+        "two_factor_disabled": "Someone turns off their two-factor authentication.",
+        "super_admin_invited": "A new operator is invited to the console.",
+        "super_admin_operator_revoked": "An operator loses access to the console.",
+        "super_admin_operator_level_changed": "An operator’s level changes.",
+        "privacy_request_due_soon": "An open data-rights request is 3 days from its deadline.",
+        "super_admin_setting_updated": "A platform setting is changed.",
+        "super_admin_feature_flag_updated": "A feature flag is changed.",
+        "super_admin_integration_updated": "An integration (payments, messaging…) is changed.",
+        "super_admin_payout_approved": "A payout to an agency has just been approved.",
+        "super_admin_payout_marked_paid": "A payout is marked as paid.",
+        "super_admin_payout_cancelled": "A payout is cancelled.",
+        "super_admin_payout_period_closed": "A payout period is closed.",
+        "ops_failed_jobs_spike": "20 or more failed jobs within an hour.",
+        "ops_queue_stalled": "The job queue is no longer moving, or no worker is running.",
+        "ops_health_degraded": "One of the platform’s services is no longer responding normally.",
+        "ops_critical_job_failed": "A money or lease job has failed.",
+        "webhook_processing_failed": "A provider called us with a valid signature, but processing failed.",
+        "radar_source_listing_gone": "The source listing of a published property has disappeared from its site.",
+        "radar_withdrawal_proposed": "The owner did not confirm availability in time: withdrawal is proposed."
+      },
+      "tabs": {
+        "aria": "Pages: Alerts",
+        "toSeeCount": "{count, plural, one {# alert to review} other {# alerts to review}}",
+        "rulesCount": "{count, plural, one {# rule} other {# rules}}"
+      },
+      "families": {
+        "exploitation": "Operations",
+        "argent": "Money",
+        "securite": "Account security",
+        "radar": "Radar"
+      },
+      "when": {
+        "justNow": "just now",
+        "minutesAgo": "{n} min ago",
+        "hoursAgo": "{n} h ago",
+        "daysAgo": "{n} d ago",
+        "yesterdayAt": "yesterday {heure}",
+        "never": "never"
+      },
+      "detail": {
+        "failedJobs": "{n} failures in the last hour",
+        "failedJobsUnknown": "Job failures above the threshold",
+        "queueStalled": "Oldest job waiting for {n} min",
+        "queueStalledUnknown": "No job processed",
+        "healthFailing": "Down: {services}",
+        "healthDegraded": "A service is not responding normally",
+        "criticalJob": "Job {job}",
+        "criticalJobUnknown": "A money or lease job failed",
+        "actorOnSubject": "{auteur} → {sujet}"
+      },
+      "links": {
+        "jobs": "View jobs",
+        "health": "View health",
+        "agency": "View agency",
+        "user": "View person",
+        "payouts": "View payouts",
+        "radarListing": "View listing",
+        "privacyRequests": "View requests"
+      },
+      "failure": {
+        "notFound": "the {canal} webhook address cannot be found",
+        "unauthorized": "the {canal} webhook denies access",
+        "httpRefused": "the {canal} webhook refused the delivery (code {statut})",
+        "timeout": "the {canal} webhook is not responding",
+        "connectionFailed": "the {canal} webhook address is unreachable",
+        "smtpRefused": "the mail server refused the delivery",
+        "recipientRemoved": "the recipient was removed from the rule",
+        "unknown": "delivery via {canal} failed"
+      },
+      "state": {
+        "toSee": "To review",
+        "seen": "Seen",
+        "seenBy": "Seen by {nom} at {heure}",
+        "seenAt": "Seen at {heure}",
+        "resolvedAt": "Resolved at {heure}"
+      },
+      "markSeen": "Mark as seen",
+      "markAllSeen": "Mark all as seen",
+      "panel": {
+        "deliveries": "Notified",
+        "noDeliveries": "Nobody was notified: no active rule targets this event.",
+        "pending": "Sending",
+        "sent": "Sent",
+        "refused": "Refused",
+        "history": "History",
+        "resolved": "Resolved on its own",
+        "seenBy": "Seen by {nom}",
+        "sentTo": "{count, plural, =0 {Sent to nobody} one {Sent to # recipient} other {Sent to # recipients}}"
+      },
+      "notifiedList": "Notified: {liste}",
+      "notifiedMore": "{premier} + {n}",
+      "cols": {
+        "when": "When",
+        "event": "Event",
+        "detail": "Detail",
+        "notified": "Notified",
+        "state": "Status",
+        "actions": "Actions",
+        "channels": "Channels",
+        "active": "Active",
+        "lastTime": "Last time",
+        "failures": "Delivery failures"
+      },
+      "journalCaption": "Alerts triggered over the last 30 days",
+      "rulesCaption": "Platform alert rules",
+      "empty": {
+        "title": "No alert went off in the last 30 days.",
+        "rulesWatching": "{count, plural, =0 {No rule is watching: create one under “Rules”.} one {# rule is watching. You will be notified here and on its channel.} other {# rules are watching. You will be notified here and on their channels.}}",
+        "filtered": "No alert for this filter."
+      },
+      "filtersAria": "Filter alerts",
+      "filters": {
+        "toSee": "To review",
+        "all": "All",
+        "since": "Last 30 days"
+      },
+      "phone": {
+        "toSee": "To review · {n}",
+        "seen": "Seen · {n}",
+        "lastTime": "last time {quand}",
+        "neverFired": "never triggered",
+        "editOnComputer": "Rules are edited from a computer.",
+        "createOnComputer": "Rules are created from a computer."
+      },
+      "rules": {
+        "activeAria": "Rule active: {evenement}",
+        "editAria": "Edit rule: {evenement}",
+        "inactive": "Disabled",
+        "active": "Active",
+        "emptyTitle": "No rules.",
+        "emptyDescription": "Create one to be notified by email, Slack or Discord.",
+        "failureExplained": "{count, plural, one {# delivery refused} other {# deliveries refused}}, the last on {date}: {raison}. Check the recipient under “Edit”."
+      },
+      "dialog": {
+        "event": "Event",
+        "channels": "Channels",
+        "emails": "Email addresses",
+        "addEmail": "Add an address…",
+        "removeEmail": "Remove {adresse}",
+        "emailsHelp": "Each address is checked as you type.",
+        "invalidEmail": "An address is invalid: fix or remove it.",
+        "webhook": {
+          "slack": "Slack webhook address",
+          "discord": "Discord webhook address"
+        },
+        "webhookHost": {
+          "slack": "This is not a Slack webhook address (hooks.slack.com).",
+          "discord": "This is not a Discord webhook address (discord.com)."
+        },
+        "active": "Active",
+        "sendTest": "Send a test to these recipients",
+        "testSent": "{count, plural, one {Test sent to # recipient.} other {Test sent to # recipients.}}",
+        "testRefused": "Test refused: {raison}"
       }
     },
     "inviteModal": {

@@ -4,6 +4,8 @@ import {
   fetchFailedJobs,
   fetchModerationQueue,
 } from '@/lib/queries/super-admin-coque';
+// TCK-3039 — le compte « à voir » des alertes, pastille de l'entrée « Alertes » de la colonne.
+import { clesDesAlertes, fetchCompteDAlertesAVoir } from '@/lib/queries/alertes';
 
 /**
  * TCK-360 — LES quatre files d'attente de la console super-admin, et le seul endroit où leur
@@ -98,8 +100,17 @@ export const SUPER_ADMIN_QUEUE_ORDER: readonly SuperAdminQueueKey[] = [
   'failed-jobs',
 ];
 
-export function queueCountQueryOptions(queue: SuperAdminQueueKey) {
-  const definition = SUPER_ADMIN_QUEUES[queue];
+// TCK-3039 (ADR-0142 § 7) — un compteur de la colonne qui n'est pas une file de l'accueil : les alertes « à voir »
+// (`GET admin/alert-triggers/summary`, à la portée du niveau). Sa clé est SOUS `['super-admin', 'alert-triggers']`,
+// que « Marquer vu » invalide : la pastille baisse sans rechargement. La page « Alertes » lit la MÊME clé.
+export type CompteurDeColonne = SuperAdminQueueKey | 'alerts-to-see';
+
+const COMPTEURS_HORS_FILES: Record<Exclude<CompteurDeColonne, SuperAdminQueueKey>, Omit<QueueDefinition, 'href'>> = {
+  'alerts-to-see': { queryKey: clesDesAlertes.aVoir, queryFn: fetchCompteDAlertesAVoir },
+};
+
+export function queueCountQueryOptions(queue: CompteurDeColonne) {
+  const definition = queue === 'alerts-to-see' ? COMPTEURS_HORS_FILES[queue] : SUPER_ADMIN_QUEUES[queue];
 
   return {
     queryKey: definition.queryKey,

@@ -1,8 +1,9 @@
 /**
- * P228.04 (TCK-2216) — six gestes de la console plateforme disent leur refus dans un
+ * P228.04 (TCK-2216) — quatre gestes de la console plateforme disent leur refus dans un
  * `role="alert"`, par `useMessageErreurApi()` (ADR-0019), comme les dialogues voisins des mêmes
- * fichiers : la suppression et le test d'une règle d'alerte, la désactivation d'une annonce, la
- * bascule de session d'un drapeau, le test d'une intégration et l'annulation d'une maintenance.
+ * fichiers : la désactivation d'une annonce, la bascule de session d'un drapeau, le test d'une intégration et
+ * l'annulation d'une maintenance. (TCK-3039 : la suppression et le test d'une règle d'alerte sont éprouvés par
+ * `alertes/__tests__/alertes.test.tsx`, avec la page qui les porte.)
  * Avant, chaque `useMutation` n'avait qu'un `onSuccess`, et l'écran ne lisait pas son erreur.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,16 +16,13 @@ import { ApiError } from '@/lib/api';
 import {
   cancelMaintenance,
   deactivateAdminAnnouncement,
-  deleteAlertRule,
   fetchAdminAgencies,
   fetchAdminAnnouncements,
   overrideAdminFeatureFlag,
   testAdminIntegration,
-  testAlertRule,
 } from '@/lib/queries/super-admin';
-import type { AdminFeatureFlag, AlertRule, Announcement } from '@/types/super-admin';
+import type { AdminFeatureFlag, Announcement } from '@/types/super-admin';
 import { withIntl } from '@/test/intl';
-import { AlertRuleTable, AlertTestButton } from '../alerts';
 import { AnnouncementsConsole } from '../announcements';
 import { SessionOverrideToggle } from '../feature-flags';
 import { IntegrationTestButton } from '../integrations';
@@ -57,16 +55,6 @@ function rendre(node: React.ReactNode) {
   render(withIntl(<QueryClientProvider client={client}>{node}</QueryClientProvider>));
 }
 
-const regle: AlertRule = {
-  id: 1,
-  event: 'super_admin_setting_updated',
-  channels: ['email'],
-  recipients: { emails: ['ops@example.test'] },
-  is_active: true,
-  last_triggered_at: null,
-  failure_count: 0,
-};
-
 const annonce: Announcement = {
   id: 7,
   title: { fr: 'Maintenance samedi', en: 'Maintenance on Saturday', wo: 'Maintenance samedi' },
@@ -93,27 +81,6 @@ const drapeau: AdminFeatureFlag = {
 describe('console plateforme — les gestes refusés se disent (P228.04)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it('suppression d’une règle d’alerte : le refus se dit dans la modale', async () => {
-    vi.mocked(deleteAlertRule).mockRejectedValue(refus());
-    const user = userEvent.setup();
-    rendre(<AlertRuleTable rules={[regle]} catalogue={[regle.event]} />);
-
-    await user.click(screen.getByRole('button', { name: 'Supprimer' }));
-    await user.type(screen.getByTestId('confirm-action-input'), 'SUPPRIMER');
-    await user.click(screen.getByTestId('confirm-action-submit'));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE_API);
-  });
-
-  it('test d’une règle d’alerte', async () => {
-    vi.mocked(testAlertRule).mockRejectedValue(refus());
-    rendre(<AlertTestButton ruleId={1} />);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Tester' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE_API);
   });
 
   it('désactivation d’une annonce', async () => {

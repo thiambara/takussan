@@ -45,7 +45,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 import { PLATFORM_ABILITIES, type PlatformAbility } from '@/lib/platform-abilities';
-import type { SuperAdminQueueKey } from '@/lib/queries/super-admin-queues';
+import type { CompteurDeColonne } from '@/lib/queries/super-admin-queues'; // TCK-3039
 
 /**
  * TCK-3035 (ADR-0142 §§ 1, 2, 4) — **l'inventaire de la console**, et la seule liste de ses pages.
@@ -112,8 +112,8 @@ export interface EntreeDeConsole {
   readonly cleLibelle: string;
   readonly icone: LucideIcon;
   readonly geste: GesteDeConsole;
-  /** La file dont la pastille porte le compte (`@/lib/queries/super-admin-queues`). */
-  readonly compteur?: SuperAdminQueueKey;
+  /** La file dont la pastille porte le compte (`@/lib/queries/super-admin-queues`) — ou les alertes « à voir » (TCK-3039). */
+  readonly compteur?: CompteurDeColonne;
   /** Les pages de l'entrée hors de son `href` (sans onglets). */
   readonly pages?: readonly PageRattachee[];
   /** Les onglets ; le premier porte le `href` et le geste de l'entrée. */
@@ -143,9 +143,20 @@ export const FAMILLES_DE_CONSOLE: readonly FamilleDeConsole[] = [
     icone: House,
     entrees: [
       { id: 'accueil', href: '/super-admin', cleLibelle: 'home', icone: House, geste: 'platform.console.access' },
-      // Les règles qu'affiche la page aujourd'hui sont réservées : TCK-3039 passera l'entrée à `platform.health.view`
-      // avec le journal des déclenchements (ADR-0142 § 7).
-      { id: 'alertes', href: '/super-admin/alerts', cleLibelle: 'alerts', icone: Bell, geste: SA },
+      // TCK-3039 (ADR-0142 § 7) — « Déclenchées » se lit au geste de `GET admin/alert-triggers` (`platform.health.view`),
+      // réduit par famille par l'API ; « Règles » reste au `super_admin` (`admin/alert-rules`, aucun geste déclaré).
+      {
+        id: 'alertes',
+        href: '/super-admin/alerts',
+        cleLibelle: 'alerts',
+        icone: Bell,
+        geste: 'platform.health.view',
+        compteur: 'alerts-to-see',
+        onglets: [
+          { href: '/super-admin/alerts', cleLibelle: 'alertsTriggered', icone: Bell, geste: 'platform.health.view' },
+          { href: '/super-admin/alerts/rules', cleLibelle: 'alertsRules', icone: SlidersHorizontal, geste: SA },
+        ],
+      },
       {
         id: 'rapports',
         href: '/super-admin/reports',

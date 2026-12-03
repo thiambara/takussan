@@ -24,7 +24,6 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
   'src/components/admin/super/ai/AiProvidersPanel.tsx': '/super-admin/ai',
   'src/components/admin/super/ai/AiRolesPanel.tsx': '/super-admin/ai',
   'src/components/admin/super/ai/AiUsagesPanel.tsx': '/super-admin/ai',
-  'src/components/admin/super/alerts.tsx': '/super-admin/alerts',
   'src/components/admin/super/announcements.tsx': '/super-admin/announcements',
   'src/components/admin/super/CreatePrivacyRequestForm.tsx': '/super-admin/privacy-requests',
   'src/components/admin/super/CrossTenantAuditTable.tsx': '/super-admin/audit',
@@ -49,7 +48,7 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
 };
 
 /** Le cliquet : ce nombre ne monte pas. Il descend quand une exception passe par la brique. */
-const PLAFOND = 29;
+const PLAFOND = 28; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
 
 const RACINE = process.cwd();
 const PERIMETRE = [
