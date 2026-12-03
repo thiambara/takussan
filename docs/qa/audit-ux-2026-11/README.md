@@ -132,6 +132,7 @@ recommandations, sauf là où c'est dit :
 | 4 | Patrimoine et location : biens, baux, états des lieux, paiements, documents, maintenance | [04-patrimoine-et-location.md](04-patrimoine-et-location.md) | audit du 2026-11-10 ; maquettes choisies le 2026-11-10 (les recommandations, retouchées) ; tickets à écrire |
 | 5 | Commercial : CRM, pipeline, prospects, clients, visites, réservations, tâches, agenda | [05-commercial.md](05-commercial.md) | audit du 2026-11-10 ; maquettes choisies le 2026-11-10 (les recommandations, retouchées) ; tickets à écrire |
 | 6 | Agence : équipe, rôles, finances, rapprochement, KYC, modération, intégrations, crédits | [06-agence.md](06-agence.md) | audit du 2026-11-10 ; maquettes choisies le 2026-11-10 (les recommandations, retouchées) ; tickets à écrire |
+| 8 | Console — coque, accueil, alertes, entrée | [08-console-coque-et-accueil.md](08-console-coque-et-accueil.md) | audit du 2026-11-23 ; maquettes choisies le 2026-12-03 (les recommandations : coque c, accueil a, alertes a, entrée a) ; décisions 1a → 12a ; tickets à écrire |
 
 ## Méthode
 
