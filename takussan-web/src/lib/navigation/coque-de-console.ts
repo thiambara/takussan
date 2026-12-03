@@ -28,7 +28,8 @@ export const ONGLET_RECHERCHE = 'recherche' as const;
  */
 export const ONGLETS_DU_TELEPHONE: Record<PlatformLevel, readonly string[]> = {
   super_admin: ['accueil', 'moderation', 'kyc', 'sante'],
-  support: ['accueil', ONGLET_RECHERCHE, 'moderation', 'radar-annonces'],
+  // TCK-3061 (décision 5a de l'audit 12) — l'onglet « Radar » du support est l'entrée « Annonceurs », sur « Réponses à lire ».
+  support: ['accueil', ONGLET_RECHERCHE, 'moderation', 'annonceurs'],
   viewer: ['accueil', 'agences', 'sante'],
 };
 
@@ -36,10 +37,22 @@ export const ONGLETS_DU_TELEPHONE: Record<PlatformLevel, readonly string[]> = {
  * Le libellé d'un onglet quand il n'est pas celui de son entrée (clé sous `nav.superAdmin`) : « Annonces » du Radar
  * se dit « Radar » dans la barre du bas, qui ne montre pas la famille.
  */
-export const LIBELLES_D_ONGLET: Readonly<Record<string, string>> = { 'radar-annonces': 'familles.radar' };
+export const LIBELLES_D_ONGLET: Readonly<Record<string, string>> = { 'radar-annonces': 'familles.radar', annonceurs: 'familles.radar' }; // TCK-3061 — annonceurs
 
 /** L'onglet qui porte le nom de sa famille en porte aussi le symbole (maquette : le radar, pas le journal). */
-export const FAMILLES_D_ONGLET: Readonly<Record<string, IdDeFamille>> = { 'radar-annonces': 'radar' };
+export const FAMILLES_D_ONGLET: Readonly<Record<string, IdDeFamille>> = { 'radar-annonces': 'radar', annonceurs: 'radar' }; // TCK-3061 — annonceurs
+
+// TCK-3061 — l'adresse d'un onglet quand elle n'est pas celle de son entrée : « Radar » ouvre « Réponses à lire » (5a).
+export const DESTINATIONS_D_ONGLET: Readonly<Record<string, string>> = { annonceurs: '/super-admin/radar/advertisers?queue=replied' };
+
+// TCK-3061 — les entrées dont les pages allument un onglet, quand ce n'est pas la seule sienne : « Radar » reste allumé sur
+// les annonces du Radar et leurs fiches (maquettes f12 : `onglet="radar"` sur Annonces, Annonceurs et leurs fiches).
+export const ENTREES_D_ONGLET: Readonly<Record<string, readonly string[]>> = { annonceurs: ['annonceurs', 'radar-annonces'] };
+
+/** L'onglet de l'entrée `id` est-il celui de la page courante (`entreeActive`) ? */
+export function ongletAllume(id: string, entreeActive: string | null): boolean {
+  return entreeActive !== null && (ENTREES_D_ONGLET[id] ?? [id]).includes(entreeActive);
+}
 
 export type OngletDuTelephone =
   | { readonly type: 'entree'; readonly entree: EntreeDeConsole }

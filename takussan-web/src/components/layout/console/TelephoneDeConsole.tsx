@@ -10,7 +10,13 @@ import { PastilleDeNiveau } from '@/components/admin/super/briques/PastilleDeNiv
 import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
 import { SheetClose, SheetOverlay, SheetPortal, Sheet, SheetTitle } from '@/components/ui/sheet';
 import { useVerrouDeDefilement } from '@/hooks/useVerrouDeDefilement';
-import { FAMILLES_D_ONGLET, LIBELLES_D_ONGLET, type OngletDuTelephone } from '@/lib/navigation/coque-de-console';
+import {
+  DESTINATIONS_D_ONGLET, // TCK-3061
+  FAMILLES_D_ONGLET,
+  LIBELLES_D_ONGLET,
+  ongletAllume, // TCK-3061
+  type OngletDuTelephone,
+} from '@/lib/navigation/coque-de-console';
 import { FAMILLES_DE_CONSOLE, type FamilleDeConsole, type IdDeFamille } from '@/lib/navigation/inventaire-console';
 import { libelleDe } from '@/lib/identite';
 import { cn } from '@/lib/utils';
@@ -100,7 +106,7 @@ export function OngletsDeConsole({ onglets, entreeActive, comptes, sante, menuOu
   );
   const rien = menuOuvert || rechercheOuverte;
   // Une page qu'aucun onglet ne porte se range sous « Menu », qui passe en avant (maquette `console-alertes` a-0).
-  const horsDesOnglets = !onglets.some((o) => o.type !== 'recherche' && o.entree.id === entreeActive);
+  const horsDesOnglets = !onglets.some((o) => o.type !== 'recherche' && ongletAllume(o.entree.id, entreeActive)); // TCK-3061
   const menuEnAvant = menuOuvert || (horsDesOnglets && !rechercheOuverte);
   return (
     <nav
@@ -126,7 +132,7 @@ export function OngletsDeConsole({ onglets, entreeActive, comptes, sante, menuOu
             );
           }
           const { entree } = onglet;
-          const actif = entree.id === entreeActive;
+          const actif = ongletAllume(entree.id, entreeActive); // TCK-3061
           const enAvant = actif && !rien;
           const compte = comptes.get(entree.id) ?? 0;
           const libelle = t(LIBELLES_D_ONGLET[entree.id] ?? `items.${entree.cleLibelle}`);
@@ -134,7 +140,7 @@ export function OngletsDeConsole({ onglets, entreeActive, comptes, sante, menuOu
           return (
             <li key={entree.id} className="min-w-0 flex-1 basis-0">
               <Link
-                href={entree.href}
+                href={DESTINATIONS_D_ONGLET[entree.id] ?? entree.href} // TCK-3061
                 aria-current={actif ? 'page' : undefined}
                 aria-label={compte > 0 ? tCoque('nomAvecCompte', { libelle, compte: t('pendingBadge', { count: compte }) }) : undefined}
                 data-onglet={entree.id}

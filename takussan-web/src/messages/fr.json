@@ -477,7 +477,8 @@
             "support": "Pages, files, agences, personnes",
             "super_admin": "Pages, files, agences, personnes, biens"
           }
-        }
+        },
+        "reponsesALire": "{count, plural, one {# réponse à lire} other {# réponses à lire}}"
       }
     },
     "notifications": {
@@ -15791,7 +15792,7 @@
         }
       },
       "radar": {
-        "metaTitle": "Radar",
+        "metaTitle": "Annonces · Console Takussan",
         "title": "Radar",
         "subtitle": "Les annonces repérées ailleurs : à relire, à contacter, puis à publier avec l’accord de l’annonceur.",
         "openIntake": "Saisir des annonces",
@@ -16557,16 +16558,16 @@
         "advertisers": {
           "metaTitle": "Annonceurs du Radar",
           "title": "Annonceurs",
-          "subtitle": "Les files du démarchage : qui contacter, qui attend une réponse, qui relancer.",
+          "subtitle": "Les files du démarchage : qui lire, qui contacter, qui relancer, qui publier.",
           "back": "Retour au Radar",
-          "forbidden": "Le Radar est réservé aux opérateurs support et super-admin.",
-          "loadError": "Les annonceurs n’ont pas pu être chargés.",
-          "tabsAria": "File d’annonceurs",
+          "tabsAria": "Files d’annonceurs",
           "tabs": {
             "to_contact": "À contacter",
             "awaiting": "En attente",
             "follow_up": "À relancer",
-            "left_to_operator": "À reprendre"
+            "left_to_operator": "À reprendre",
+            "replied": "Réponses à lire",
+            "consented": "Accord reçu"
           },
           "search": {
             "label": "Rechercher un annonceur",
@@ -16574,14 +16575,23 @@
           },
           "columns": {
             "name": "Annonceur",
-            "phone": "Numéro",
-            "nature": "Nature",
             "counts": "Annonces",
             "due": "Échéance de relance",
             "claim": "Prise en charge",
-            "purge": "Échéance de purge"
+            "purge": "Échéance de purge",
+            "dueSince": "Relance due depuis",
+            "sent": "Message du",
+            "rank": "Rang",
+            "reply": "Réponse",
+            "verdict": "Verdict de l’IA",
+            "received": "Reçue",
+            "actions": "Gestes",
+            "reviewed": "Annonces relues",
+            "oldest": "Saisie de la plus ancienne",
+            "confirmed": "Accord confirmé",
+            "link": "Lien valable jusqu’au",
+            "listings": "Annonces"
           },
-          "tableCaption": "Les annonceurs de la file",
           "unnamed": "Annonceur sans nom",
           "noPhone": "Numéro inconnu",
           "doNotContact": "Ne pas contacter",
@@ -16608,6 +16618,14 @@
             "left_to_operator": {
               "title": "Rien à reprendre",
               "description": "Une annonce réclamée que la publication automatique n’a pas pu mettre en ligne apparaît ici."
+            },
+            "replied": {
+              "title": "Aucune réponse à lire",
+              "description": "Une réponse reçue par WhatsApp ou déposée apparaît ici jusqu’à ce que son issue soit posée."
+            },
+            "consented": {
+              "title": "Aucun accord en attente",
+              "description": "Un annonceur dont l’accord est confirmé attend ici de réclamer ses annonces."
             }
           },
           "countLine": "{label} : <n>{count}</n>",
@@ -16616,7 +16634,69 @@
             "contacted": "Contactées",
             "consented": "Accord"
           },
-          "purgeHint": "Première annonce laissée, si personne ne la publie"
+          "purgeHint": "Première annonce laissée, si personne ne la publie",
+          "tabCount": "{count, plural, one {# annonceur} other {# annonceurs}}",
+          "captions": {
+            "replied": "Les annonceurs dont une réponse attend d’être lue",
+            "to_contact": "Les annonceurs à contacter",
+            "follow_up": "Les annonceurs à relancer",
+            "consented": "Les annonceurs dont l’accord est reçu",
+            "left_to_operator": "Les annonceurs à reprendre",
+            "awaiting": "Les annonceurs en attente d’une réponse"
+          },
+          "notes": {
+            "replied": "Une réponse reçue par WhatsApp ou déposée reste ici jusqu’à ce que son issue soit posée. La plus ancienne en tête.",
+            "to_contact": "Au moins une annonce relue, aucun message envoyé.",
+            "follow_up": "Le message est resté sans réponse jusqu’à l’échéance. Une relance de plus, puis l’annonceur se classe « sans réponse ».",
+            "consented": "L’annonceur publie lui-même par le lien de son message, valable 30 jours. Sinon, un super-administrateur peut publier pour lui.",
+            "left_to_operator": "Une annonce réclamée que la publication automatique n’a pas mise en ligne. Elle s’efface à son échéance de purge si personne ne la publie.",
+            "awaiting": "Un message envoyé attend sa réponse jusqu’à son échéance de relance."
+          },
+          "claimedByShort": "par {name}",
+          "claimedByMeShort": "par vous",
+          "claimedByNobody": "Personne",
+          "today": "aujourd’hui",
+          "rank": "relance {n}",
+          "reviewedCount": "{count, plural, =0 {Aucune relue} one {# relue} other {# relues}}",
+          "contactedCount": "{count, plural, one {# déjà contactée} other {# déjà contactées}}",
+          "confirmedOn": "le {date}",
+          "claimAwaited": "réclamation attendue",
+          "linkExpired": "lien expiré",
+          "linkNone": "aucun lien émis",
+          "listingsCount": "{count, plural, =0 {Aucune annonce} one {# annonce} other {# annonces}}",
+          "cardDue": "Relance due le {date}",
+          "cardLink": "Lien valable jusqu’au {date}",
+          "cardPurge": "Purge le {date}",
+          "also": "Aussi : {toReview, plural, one {# annonce à relire} other {# annonces à relire}} · {followUps, plural, one {# relance due} other {# relances dues}}",
+          "pasteListing": "Coller une annonce",
+          "actions": {
+            "readAndDecide": "Lire et trancher",
+            "publishForThem": "Publier pour lui ›"
+          },
+          "age": {
+            "min": "il y a {n} min",
+            "h": "il y a {n} h",
+            "hier": "hier",
+            "j": "il y a {n} j"
+          },
+          "reply": {
+            "excerpt": "« {texte} »",
+            "noExcerpt": "Réponse en captures, sans texte lu",
+            "verdictPending": "Verdict en cours",
+            "verdictFailed": "Vérification échouée",
+            "confidence": "confiance {level}",
+            "verdictOfAi": "verdict de l’IA",
+            "quand": {
+              "aujourdhui": "à {heure}",
+              "hier": "hier à {heure}",
+              "le": "le {date} à {heure}"
+            },
+            "canal": {
+              "provider_message": "Reçue par WhatsApp {quand}",
+              "screenshot": "Captures déposées {quand}",
+              "otp": "Code reçu {quand}"
+            }
+          }
         },
         "advertisersLink": "Annonceurs",
         "followUpsDue": "{count, plural, =0 {Aucune relance due} one {# relance due} other {# relances dues}}",
@@ -17304,6 +17384,91 @@
               "notFound": "Cette révision n’existe plus.",
               "generic": "La révision n’a pas pu être défaite."
             }
+          }
+        },
+        "annonces": {
+          "title": "Annonces",
+          "bandeauAria": "Le parcours des annonces",
+          "filtres": {
+            "extracted": "À relire",
+            "reviewed": "À contacter",
+            "contacted": "Contactées",
+            "consented": "Accord reçu",
+            "published": "Publiées",
+            "extraction_failed": "Échouées",
+            "source_gone": "Sources disparues",
+            "captured": "Extraction en attente",
+            "duplicate": "Doublons",
+            "discarded": "Écartées",
+            "refused": "Refusées",
+            "do_not_contact": "Ne pas contacter",
+            "purged": "Purgées",
+            "all": "Toutes les étapes"
+          },
+          "etape": "Étape",
+          "site": "Site",
+          "cible": "Cible",
+          "tous": "Tous",
+          "toutes": "Toutes",
+          "recherche": {
+            "placeholder": "Titre, quartier ou numéro",
+            "label": "Rechercher une annonce par titre, quartier ou numéro"
+          },
+          "tri": {
+            "ancienne": "Plus ancienne d’abord",
+            "recente": "Plus récente d’abord",
+            "disparition": "Disparition la plus récente d’abord"
+          },
+          "triCourt": {
+            "ancienne": "plus ancienne d’abord",
+            "recente": "plus récente d’abord",
+            "disparition": "disparition la plus récente d’abord"
+          },
+          "passage": "Passage n° {id}",
+          "passageRetirer": "Retirer le filtre du passage n° {id}",
+          "colonnes": {
+            "titre": "Titre extrait",
+            "annonceur": "Annonceur",
+            "prix": "Prix",
+            "site": "Site",
+            "saisie": "Saisie",
+            "bien": "Bien publié sur Takussan",
+            "origine": "Annonce d’origine"
+          },
+          "aucunNumero": "Aucun numéro retenu",
+          "annonceurAnnonces": "{count, plural, one {# annonce} other {# annonces}}",
+          "collecte": "Trouvée par la collecte",
+          "age": {
+            "min": "il y a {n} min",
+            "h": "il y a {n} h",
+            "hier": "hier",
+            "j": "il y a {n} j"
+          },
+          "caption": "Annonces du Radar",
+          "captionDisparues": "Sources disparues de biens publiés",
+          "enteteMobile": "{filtre} · {count}",
+          "disparues": {
+            "phrase": "L’annonce d’origine a disparu de son site : le bien est peut-être loué ou vendu, et il est encore en ligne sur Takussan.",
+            "reference": "n° {reference}",
+            "encoreEnLigne": "Encore en ligne",
+            "disparueLe": "disparue le {date}",
+            "verifier": "Vérifier le bien ›",
+            "verifierAria": "Vérifier le bien « {titre} » sur Takussan (nouvel onglet)",
+            "sansTitre": "Bien sans titre",
+            "vide": {
+              "title": "Aucune source disparue",
+              "description": "Aucun bien encore en ligne n’a perdu son annonce d’origine."
+            }
+          },
+          "rechercheVide": {
+            "title": "Aucune annonce trouvée",
+            "description": "Essayez un autre titre, un autre quartier ou un autre numéro."
+          },
+          "cout": {
+            "avecPlafond": "Coût de l’IA aujourd’hui : <montant>{depense}</montant> sur <borne>{plafond}</borne>",
+            "sansPlafond": "Coût de l’IA aujourd’hui : <montant>{depense}</montant>, sans plafond",
+            "infobulle": "{depense} sur {plafond}",
+            "infobulleSansPlafond": "{depense}, sans plafond"
           }
         }
       },

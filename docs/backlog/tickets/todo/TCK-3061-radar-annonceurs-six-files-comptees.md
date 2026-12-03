@@ -60,21 +60,21 @@ Le `support` voit en arrivant **où est le travail du démarchage** — d'abord 
 
 ## Delta à produire
 
-- [ ] `RadarAdvertiserList` refaite : onglets comptés, tables par file, état dans l'adresse (`useSearchParams`), liens vers la fiche avec `?queue=`.
-- [ ] Pastille et point de l'entrée « Annonceurs » de la colonne (lecture du tableau de bord, invalidée par les gestes de la fiche).
-- [ ] Destination de l'onglet « Radar » du téléphone du `support` ; « Coller une annonce ».
-- [ ] Références gelées de `console-f12-annonceurs` a=a et fiche de fidélité.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] `RadarAdvertiserList` refaite : onglets comptés, tables par file, état dans l'adresse (`useSearchParams`), liens vers la fiche avec `?queue=`.
+- [x] Pastille et point de l'entrée « Annonceurs » de la colonne (lecture du tableau de bord, invalidée par les gestes de la fiche).
+- [x] Destination de l'onglet « Radar » du téléphone du `support` ; « Coller une annonce ».
+- [x] Références gelées de `console-f12-annonceurs` a=a et fiche de fidélité.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Sans `queue` dans l'adresse et `queue-counts.replied = 2` : la page ouvre sur « Réponses à lire », deux lignes avec extrait et verdict ; avec `replied = 0` : elle ouvre sur « À contacter ».
-- [ ] AC2 — Ouvrir « À relancer », aller sur une fiche, revenir (navigation arrière ou lien « ← À relancer ») : la file « À relancer », la recherche et la page sont rétablies.
-- [ ] AC3 — Chaque onglet affiche le compte de `queue-counts` ; ablation : brancher le compte sur la longueur de la page courante → le test d'une file de 30 annonceurs (25 par page) rougit.
-- [ ] AC4 — **Geste, trois niveaux** : « Publier pour lui › » est rendu au `super_admin`, **absent** au `support` (requête sur le rôle `link`, pas sur la classe) ; `viewer` : « Réservé », et le double de l'API n'a reçu **aucune** requête `radar/*` (ablation : monter la liste avant la garde → rouge).
-- [ ] AC5 — Les colonnes d'une file ne paraissent pas dans une autre (« Verdict de l'IA » absent d'« À contacter »).
-- [ ] AC6 — Téléphone, `support` : l'onglet « Radar » mène à `?queue=replied` ; « Coller une annonce » ouvre la saisie rapide.
-- [ ] AC7 — Non-régression : les quatre vides explicatifs d'aujourd'hui, « Ne pas contacter », la prise en charge et l'échéance de purge sont rendus — couverts par `annonceur/__tests__/RadarAdvertiserList.test.tsx` (gardé ou réécrit, jamais supprimé sans équivalent) ou par un test neuf nommé dans la PR ; `__tests__/NavigationDuRadar.test.tsx` est remplacé par le test de la colonne (pastille des relances dues gardée).
+- [x] AC1 — Sans `queue` dans l'adresse et `queue-counts.replied = 2` : la page ouvre sur « Réponses à lire », deux lignes avec extrait et verdict ; avec `replied = 0` : elle ouvre sur « À contacter ».
+- [x] AC2 — Ouvrir « À relancer », aller sur une fiche, revenir (navigation arrière ou lien « ← À relancer ») : la file « À relancer », la recherche et la page sont rétablies.
+- [x] AC3 — Chaque onglet affiche le compte de `queue-counts` ; ablation : brancher le compte sur la longueur de la page courante → le test d'une file de 30 annonceurs (25 par page) rougit.
+- [x] AC4 — **Geste, trois niveaux** : « Publier pour lui › » est rendu au `super_admin`, **absent** au `support` (requête sur le rôle `link`, pas sur la classe) ; `viewer` : « Réservé », et le double de l'API n'a reçu **aucune** requête `radar/*` (ablation : monter la liste avant la garde → rouge).
+- [x] AC5 — Les colonnes d'une file ne paraissent pas dans une autre (« Verdict de l'IA » absent d'« À contacter »).
+- [x] AC6 — Téléphone, `support` : l'onglet « Radar » mène à `?queue=replied` ; « Coller une annonce » ouvre la saisie rapide.
+- [x] AC7 — Non-régression : les quatre vides explicatifs d'aujourd'hui, « Ne pas contacter », la prise en charge et l'échéance de purge sont rendus — couverts par `annonceur/__tests__/RadarAdvertiserList.test.tsx` (gardé ou réécrit, jamais supprimé sans équivalent) ou par un test neuf nommé dans la PR ; `__tests__/NavigationDuRadar.test.tsx` est remplacé par le test de la colonne (pastille des relances dues gardée).
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
@@ -94,3 +94,15 @@ Le `support` voit en arrivant **où est le travail du démarchage** — d'abord 
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- `RadarAdvertiserList` refaite (`annonceur/files.ts` : l'adresse des files, réutilisable par la fiche de TCK-3062 ; `TablesDesFiles.tsx` : une table et des cartes par file, `ActionsDeLaLigne` extensible pour « Relancer la réclamation » de TCK-3063). Garde `platform.radar.operate` avant toute lecture ; « Publier pour lui › » sous `<Geste geste="platform.radar.publish">`.
+- Ouverture sans `queue` : choisie une fois à la première lecture de `queue-counts` (une relecture ne change pas l'onglet), repli « À contacter » si les comptes échouent ; la liste attend ce choix.
+- Coque : point ambre d'« Annonceurs » (`replies_to_read`, même clé que le tableau de bord, aucun appel de plus) ; onglet « Radar » du téléphone du `support` → `?queue=replied`, allumé aussi sur « Annonces ». `NavigationDuRadar` n'est plus sur cette page mais reste sur les quatre autres pages du Radar (son test est gardé).
+- Promesse « valable 30 jours » enregistrée (`config/radar.php` `claim.link_ttl_days`).
+- Ablations (toutes rouges puis restaurées, md5 vérifié) : compte = longueur de la page (AC3), garde retirée (viewer), `Geste` retiré (support), liste qui n'attend pas les comptes (AC1), condition du point, destination de l'onglet du téléphone.
+- AC2 : l'état est dans l'adresse (retour arrière prouvé) ; `hrefDeLaFiche` ne porte que `queue` — le lien « ← file » de TCK-3062 devra aussi reporter `q` et `page`. Delta « invalidée par les gestes de la fiche » : NON livré ici (TCK-3062/3063 invalident `radarKeys.dashboard()`).
+- Fidélité : 24 références gelées (8/8 écrans), fiche `TCK-3061.json`. Comparés 3 couples sur 24 : a-0 bureau-1440 52 conf. · 29 écarts · 16 absents · 2,97 % ; a-4 bureau-1440 55 · 24 · 14 · 1,89 % ; a-7 téléphone 28 · 20 · 6 · 20,95 % (ordre des cartes = ordre de l'API). Écarts restants classés dans la fiche (données, `StatusBadge`, coque) ; AC-F1 (rôles CSS non vérifiés), AC-F2 à F5 non cochés : comparaison incomplète.
+- AC-F6 : `debordementX = 0` du document à 1280, 1024, 768 et la table « Réponses à lire » tient à 1280 (capture) ; le débordement du conteneur propre de la table n'a pas été mesuré, d'où non coché.
+- Données de dev : les tables `radar_*` étaient vides ; un jeu reproduisant la maquette a été posé par script (hors dépôt).

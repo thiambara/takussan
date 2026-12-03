@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import type { User } from '@/types/user';
 import { FOCUS_RING, FOCUS_RING_RENTRANT } from '../styles-de-la-barre';
 import { MenuDuCompteDeConsole } from './CompteDeConsole';
-import type { EtatDeSante } from './donnees-de-la-coque';
+import { useReponsesALireDuRadar, type EtatDeSante } from './donnees-de-la-coque'; // TCK-3061 — point des réponses à lire
 
 /**
  * TCK-3036 (ADR-0142 § 1, maquette `console-coque` a=c) — la navigation de bureau de la console, en Lin et à DEUX
@@ -28,8 +28,9 @@ import type { EtatDeSante } from './donnees-de-la-coque';
  * reste atteignable par « Aller à ». La colonne tient donc sous le pli à 900 px pour toute famille (AC1).
  */
 
-/** Les entrées dont la pastille n'est montrée qu'au téléphone (onglet « Radar ») : la colonne la porte sur « Annonceurs ». */
-const COMPTE_AU_TELEPHONE_SEULEMENT: ReadonlySet<string> = new Set(['radar-annonces']);
+/** Les entrées dont la pastille n'est montrée qu'au téléphone. */
+// TCK-3065 — vide : « Annonces » porte désormais dans la colonne son propre compte, « À relire » (`stages.extracted`).
+const COMPTE_AU_TELEPHONE_SEULEMENT: ReadonlySet<string> = new Set<string>([]);
 
 /** Le compte d'une pastille : `99+` au-delà. */
 export function compteAffiche(n: number): string {
@@ -206,6 +207,8 @@ export function ColonneDeConsole({
                         aria-hidden="true"
                       />
                       <span className="min-w-0 flex-1 truncate">{libelle}</span>
+                      {/* TCK-3061 — « Annonceurs » : un point ambre tant qu'une réponse attend d'être lue. */}
+                      {entree.id === 'annonceurs' ? <PointDesReponses /> : null}
                       {entree.id === 'sante' && sante ? (
                         <PointDeSante sante={sante} />
                       ) : compte > 0 ? (
@@ -230,6 +233,18 @@ export function ColonneDeConsole({
       </div>
       {colonne ? <MenuDuCompteDeConsole user={user} ouvert={menuDuCompteOuvert} onOuvertChange={onMenuDuCompte} /> : null}
     </aside>
+  );
+}
+
+// TCK-3061 — le point ambre d'« Annonceurs » (`replies_to_read > 0`), nommé pour le lecteur d'écran.
+function PointDesReponses() {
+  const t = useTranslations('nav.superAdmin.coque');
+  const n = useReponsesALireDuRadar();
+  if (n <= 0) return null;
+  return (
+    <span data-slot="point-des-reponses" className="inline-block size-2 shrink-0 rounded-full bg-warning">
+      <span className="sr-only">{t('reponsesALire', { count: n })}</span>
+    </span>
   );
 }
 

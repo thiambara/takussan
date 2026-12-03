@@ -477,7 +477,8 @@
             "support": "Pages, queues, agencies, people",
             "super_admin": "Pages, queues, agencies, people, properties"
           }
-        }
+        },
+        "reponsesALire": "{count, plural, one {# reply to read} other {# replies to read}}"
       }
     },
     "notifications": {
@@ -15791,7 +15792,7 @@
         }
       },
       "radar": {
-        "metaTitle": "Radar",
+        "metaTitle": "Listings · Takussan Console",
         "title": "Radar",
         "subtitle": "Listings spotted elsewhere: to review, to contact, then to publish with the advertiser’s consent.",
         "openIntake": "Add listings",
@@ -16557,31 +16558,40 @@
         "advertisers": {
           "metaTitle": "Radar advertisers",
           "title": "Advertisers",
-          "subtitle": "The outreach queues: who to contact, who is waiting for a reply, who to follow up.",
+          "subtitle": "The outreach queues: who to read, contact, follow up and publish.",
           "back": "Back to Radar",
-          "forbidden": "Radar is restricted to support and super-admin operators.",
-          "loadError": "The advertisers could not be loaded.",
-          "tabsAria": "Advertiser queue",
+          "tabsAria": "Advertiser queues",
           "tabs": {
             "to_contact": "To contact",
-            "awaiting": "Waiting",
+            "awaiting": "Awaiting",
             "follow_up": "To follow up",
-            "left_to_operator": "To take over"
+            "left_to_operator": "To take over",
+            "replied": "Replies to read",
+            "consented": "Consent received"
           },
           "search": {
-            "label": "Search an advertiser",
+            "label": "Search for an advertiser",
             "placeholder": "Name or number"
           },
           "columns": {
             "name": "Advertiser",
-            "phone": "Number",
-            "nature": "Nature",
             "counts": "Listings",
             "due": "Follow-up due",
-            "claim": "Ownership",
-            "purge": "Purge deadline"
+            "claim": "Handled by",
+            "purge": "Purge date",
+            "dueSince": "Follow-up due since",
+            "sent": "Message of",
+            "rank": "Rank",
+            "reply": "Reply",
+            "verdict": "AI verdict",
+            "received": "Received",
+            "actions": "Actions",
+            "reviewed": "Reviewed listings",
+            "oldest": "Oldest captured",
+            "confirmed": "Consent confirmed",
+            "link": "Link valid until",
+            "listings": "Listings"
           },
-          "tableCaption": "The advertisers in the queue",
           "unnamed": "Unnamed advertiser",
           "noPhone": "Unknown number",
           "doNotContact": "Do not contact",
@@ -16594,8 +16604,8 @@
               "description": "Advertisers with a reviewed listing not yet contacted appear here."
             },
             "awaiting": {
-              "title": "No message waiting",
-              "description": "A sent message waits here until its follow-up date comes."
+              "title": "No message awaiting",
+              "description": "A sent message waits here until its follow-up date."
             },
             "follow_up": {
               "title": "Nothing to follow up",
@@ -16607,16 +16617,86 @@
             },
             "left_to_operator": {
               "title": "Nothing to take over",
-              "description": "A claimed listing that the automatic publication could not put online appears here."
+              "description": "A claimed listing that automatic publishing could not put online appears here."
+            },
+            "replied": {
+              "title": "No reply to read",
+              "description": "A reply received on WhatsApp or uploaded appears here until its outcome is set."
+            },
+            "consented": {
+              "title": "No consent awaiting",
+              "description": "An advertiser whose consent is confirmed waits here to claim their listings."
             }
           },
           "countLine": "{label}: <n>{count}</n>",
           "counts": {
             "reviewed": "To contact",
             "contacted": "Contacted",
-            "consented": "Consented"
+            "consented": "Consent"
           },
-          "purgeHint": "First listing left, unless someone publishes it"
+          "purgeHint": "First listing left, if nobody publishes it",
+          "tabCount": "{count, plural, one {# advertiser} other {# advertisers}}",
+          "captions": {
+            "replied": "Advertisers whose reply is waiting to be read",
+            "to_contact": "Advertisers to contact",
+            "follow_up": "Advertisers to follow up",
+            "consented": "Advertisers whose consent was received",
+            "left_to_operator": "Advertisers to take over",
+            "awaiting": "Advertisers awaiting a reply"
+          },
+          "notes": {
+            "replied": "A reply received on WhatsApp or uploaded stays here until its outcome is set. Oldest first.",
+            "to_contact": "At least one reviewed listing, no message sent.",
+            "follow_up": "The message got no reply by its due date. One more follow-up, then the advertiser is marked “no answer”.",
+            "consented": "The advertiser publishes through the link in their message, valid for 30 days. Otherwise, a super-administrator can publish for them.",
+            "left_to_operator": "A claimed listing that automatic publishing did not put online. It is erased at its purge date if nobody publishes it.",
+            "awaiting": "A sent message waits for its reply until its follow-up date."
+          },
+          "claimedByShort": "by {name}",
+          "claimedByMeShort": "by you",
+          "claimedByNobody": "Nobody",
+          "today": "today",
+          "rank": "follow-up {n}",
+          "reviewedCount": "{count, plural, =0 {None reviewed} one {# reviewed} other {# reviewed}}",
+          "contactedCount": "{count, plural, one {# already contacted} other {# already contacted}}",
+          "confirmedOn": "on {date}",
+          "claimAwaited": "claim awaited",
+          "linkExpired": "link expired",
+          "linkNone": "no link issued",
+          "listingsCount": "{count, plural, =0 {No listing} one {# listing} other {# listings}}",
+          "cardDue": "Follow-up due on {date}",
+          "cardLink": "Link valid until {date}",
+          "cardPurge": "Purged on {date}",
+          "also": "Also: {toReview, plural, one {# listing to review} other {# listings to review}} · {followUps, plural, one {# follow-up due} other {# follow-ups due}}",
+          "pasteListing": "Paste a listing",
+          "actions": {
+            "readAndDecide": "Read and decide",
+            "publishForThem": "Publish for them ›"
+          },
+          "age": {
+            "min": "{n} min ago",
+            "h": "{n} h ago",
+            "hier": "yesterday",
+            "j": "{n} d ago"
+          },
+          "reply": {
+            "excerpt": "“{texte}”",
+            "noExcerpt": "Reply in screenshots, no text read",
+            "verdictPending": "Verdict pending",
+            "verdictFailed": "Check failed",
+            "confidence": "{level} confidence",
+            "verdictOfAi": "AI verdict",
+            "quand": {
+              "aujourdhui": "at {heure}",
+              "hier": "yesterday at {heure}",
+              "le": "on {date} at {heure}"
+            },
+            "canal": {
+              "provider_message": "Received on WhatsApp {quand}",
+              "screenshot": "Screenshots uploaded {quand}",
+              "otp": "Code received {quand}"
+            }
+          }
         },
         "advertisersLink": "Advertisers",
         "followUpsDue": "{count, plural, =0 {No follow-up due} one {# follow-up due} other {# follow-ups due}}",
@@ -17304,6 +17384,91 @@
               "notFound": "This revision no longer exists.",
               "generic": "The revision could not be undone."
             }
+          }
+        },
+        "annonces": {
+          "title": "Listings",
+          "bandeauAria": "Where the listings stand",
+          "filtres": {
+            "extracted": "To review",
+            "reviewed": "To contact",
+            "contacted": "Contacted",
+            "consented": "Consent received",
+            "published": "Published",
+            "extraction_failed": "Failed",
+            "source_gone": "Sources gone",
+            "captured": "Extraction pending",
+            "duplicate": "Duplicates",
+            "discarded": "Discarded",
+            "refused": "Refused",
+            "do_not_contact": "Do not contact",
+            "purged": "Purged",
+            "all": "All stages"
+          },
+          "etape": "Stage",
+          "site": "Site",
+          "cible": "Target",
+          "tous": "All",
+          "toutes": "All",
+          "recherche": {
+            "placeholder": "Title, neighbourhood or number",
+            "label": "Search a listing by title, neighbourhood or number"
+          },
+          "tri": {
+            "ancienne": "Oldest first",
+            "recente": "Newest first",
+            "disparition": "Most recently gone first"
+          },
+          "triCourt": {
+            "ancienne": "oldest first",
+            "recente": "newest first",
+            "disparition": "most recently gone first"
+          },
+          "passage": "Run #{id}",
+          "passageRetirer": "Remove the run #{id} filter",
+          "colonnes": {
+            "titre": "Extracted title",
+            "annonceur": "Advertiser",
+            "prix": "Price",
+            "site": "Site",
+            "saisie": "Captured",
+            "bien": "Property published on Takussan",
+            "origine": "Original listing"
+          },
+          "aucunNumero": "No number kept",
+          "annonceurAnnonces": "{count, plural, one {# listing} other {# listings}}",
+          "collecte": "Found by the crawl",
+          "age": {
+            "min": "{n} min ago",
+            "h": "{n} h ago",
+            "hier": "yesterday",
+            "j": "{n} d ago"
+          },
+          "caption": "Radar listings",
+          "captionDisparues": "Gone sources of published properties",
+          "enteteMobile": "{filtre} · {count}",
+          "disparues": {
+            "phrase": "The original listing has disappeared from its site: the property may be rented or sold, and it is still online on Takussan.",
+            "reference": "#{reference}",
+            "encoreEnLigne": "Still online",
+            "disparueLe": "gone on {date}",
+            "verifier": "Check the property ›",
+            "verifierAria": "Check the property “{titre}” on Takussan (new tab)",
+            "sansTitre": "Untitled property",
+            "vide": {
+              "title": "No gone source",
+              "description": "No property still online has lost its original listing."
+            }
+          },
+          "rechercheVide": {
+            "title": "No listing found",
+            "description": "Try another title, neighbourhood or number."
+          },
+          "cout": {
+            "avecPlafond": "AI cost today: <montant>{depense}</montant> of <borne>{plafond}</borne>",
+            "sansPlafond": "AI cost today: <montant>{depense}</montant>, no cap",
+            "infobulle": "{depense} of {plafond}",
+            "infobulleSansPlafond": "{depense}, no cap"
           }
         }
       },

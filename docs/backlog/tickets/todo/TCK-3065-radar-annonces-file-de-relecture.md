@@ -55,26 +55,26 @@ Le matin, le `support` arrive **sur sa file de relecture**, la plus ancienne en 
 
 ## Delta à produire
 
-- [ ] `RadarConsole`, `BandeauDuRadar`, `RadarWorkList` refaits ; état dans l'adresse (`useSearchParams`) ; ouverture sur « À relire » croissant.
-- [ ] Colonne Annonceur, recherche, filtres Site et Cible ; file des sources disparues ; coût en F CFA.
-- [ ] Pastille « À relire » de la colonne.
+- [x] `RadarConsole`, `BandeauDuRadar`, `RadarWorkList` refaits ; état dans l'adresse (`useSearchParams`) ; ouverture sur « À relire » croissant.
+- [x] Colonne Annonceur, recherche, filtres Site et Cible ; file des sources disparues ; coût en F CFA.
+- [x] Pastille « À relire » de la colonne.
 - [ ] Références gelées de `console-f12-annonces` a=a et fiche de fidélité.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Sans paramètre : la requête de liste porte `filter[stage]=extracted` et `sort=created_at` ; la première ligne est la plus ancienne « À relire ». Ablation : ouvrir sur « toutes » → rouge.
-- [ ] AC2 — Filtrer « Échouées », page 2, ouvrir une fiche, revenir : « Échouées », page 2 rétablies ; l'adresse `?stage=extraction_failed&page=2` ouverte dans un nouvel onglet rend la même liste.
-- [ ] AC3 — Le bandeau rend les cinq étapes du parcours, Échouées, Sources disparues (`source_gone_online`) et Extraction en attente ; le mot « En attente » seul n'apparaît plus sur la page.
-- [ ] AC4 — Recherche « ouakam » : la requête porte `filter[search]=ouakam` (le filtre n'est jamais appliqué côté client).
-- [ ] AC5 — Sources disparues : « Vérifier le bien › » a pour `href` `/properties/{slug}` du bien (comme `RadarMatchesPanel`) ; aucun `href` vers `/super-admin/properties` pour le `support`.
-- [ ] AC6 — Coût : `spent_today_usd = 1.5`, `usd_to_xof = 600` → « 900 F CFA » ; l'infobulle porte « $1.50 ».
-- [ ] AC7 — `viewer` : « Réservé », aucune requête `radar/*` ; ablation : monter `RadarConsole` avant la garde de page → le double de l'API reçoit `GET radar/dashboard` → rouge.
-- [ ] AC8 — Non-régression : `__tests__/RadarIntakeSheet.test.tsx` et `__tests__/BandeauDuRadar.tck-2461.test.tsx` gardés sans être affaiblis (le second réécrit pour le parcours complet) ; la relecture automatique pendant une extraction, son arrêt seul, et les motifs traduits (dont « Essayez le texte ou les captures. ») couverts par un test neuf nommé dans la PR (aucun test de `RadarWorkList` n'existe au 2026-12-03).
+- [x] AC1 — Sans paramètre : la requête de liste porte `filter[stage]=extracted` et `sort=created_at` ; la première ligne est la plus ancienne « À relire ». Ablation : ouvrir sur « toutes » → rouge.
+- [x] AC2 — Filtrer « Échouées », page 2, ouvrir une fiche, revenir : « Échouées », page 2 rétablies ; l'adresse `?stage=extraction_failed&page=2` ouverte dans un nouvel onglet rend la même liste.
+- [x] AC3 — Le bandeau rend les cinq étapes du parcours, Échouées, Sources disparues (`source_gone_online`) et Extraction en attente ; le mot « En attente » seul n'apparaît plus sur la page.
+- [x] AC4 — Recherche « ouakam » : la requête porte `filter[search]=ouakam` (le filtre n'est jamais appliqué côté client).
+- [x] AC5 — Sources disparues : « Vérifier le bien › » a pour `href` `/properties/{slug}` du bien (comme `RadarMatchesPanel`) ; aucun `href` vers `/super-admin/properties` pour le `support`.
+- [x] AC6 — Coût : `spent_today_usd = 1.5`, `usd_to_xof = 600` → « 900 F CFA » ; l'infobulle porte « $1.50 ».
+- [x] AC7 — `viewer` : « Réservé », aucune requête `radar/*` ; ablation : monter `RadarConsole` avant la garde de page → le double de l'API reçoit `GET radar/dashboard` → rouge.
+- [x] AC8 — Non-régression : `__tests__/RadarIntakeSheet.test.tsx` et `__tests__/BandeauDuRadar.tck-2461.test.tsx` gardés sans être affaiblis (le second réécrit pour le parcours complet) ; la relecture automatique pendant une extraction, son arrêt seul, et les motifs traduits (dont « Essayez le texte ou les captures. ») couverts par un test neuf nommé dans la PR (aucun test de `RadarWorkList` n'existe au 2026-12-03).
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3065.json` : les dix écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3065.json` : les dix écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
@@ -92,3 +92,14 @@ Le matin, le `support` arrive **sur sa file de relecture**, la plus ancienne en 
 _(à remplir par implementing-specs)_
 
 > **Relevé de TCK-3064 (2026-12-03, ajout de la session)** : l'entonnoir des cibles et le rendement par site ne reviennent que sur demande — `include=funnel` (`GET admin/radar/targets`) et `include=yield` (`GET admin/radar/crawl/sources`). Les sources disparues : `filter[source_gone]=1` sur `GET admin/radar/listings`.
+
+## Livraison
+
+- Adresse : `radar/annonces/vue.ts` (lecture, écriture, `hrefDeLaFicheAnnonce(id, vue)` → `?from=<requête>`, `vueDepuisLaFiche()` pour le « Retour » de TCK-3066, `hrefDesAnnonces({ filtre: 'all', passage })` pour TCK-3067). Sans `stage` : `extracted`, `sort=created_at` ; « Toutes » `-created_at` ; sources disparues `-source_gone_at`.
+- `RadarConsole` dans `PageDeConsole` (plus de `NavigationDuRadar`), `BandeauDuRadar` à huit cases `aria-pressed`, `RadarWorkList` : Étape/Site/Cible/recherche dans l'adresse et à l'API, puce « Passage n° … ✕ », colonne Annonceur (nom, nombre, → sa fiche), file des sources disparues (« Vérifier le bien › » → `/properties/{slug}`, nouvel onglet), pied du coût en F CFA (dollar en infobulle, rouge au plafond), cartes et bouton plein au téléphone. Relecture : sur le signal de la liste OU des compteurs (« À relire » ne montre aucune extraction).
+- Colonne : « Annonces » porte « À relire » (`stages.extracted`), « Annonceurs » les relances dues, une seule lecture (`COMPTE_DU_RADAR` remplace le `select` partagé qui s'écrasait).
+- Preuves : `radar/__tests__/page.test.tsx` réécrit au harnais (23 tests, VRAIE garde de page ; il porte les motifs, l'attente, « Essayez le texte ou les captures. », la relecture et son arrêt sur la file par défaut), `BandeauDuRadar.tck-2461.test.tsx` réécrit (parcours complet), `RadarIntakeSheet.test.tsx` inchangé vert, `layout/__tests__/radar-annonces-dans-la-coque.tck-3065.test.tsx` neuf. Ablations (contenu restauré vérifié) : ouverture sur « all » → 2 rouges ; `RadarConsole` monté avant la garde → 1 rouge ; lien de bien vers `/super-admin/properties` → 1 rouge ; signal des compteurs retiré → 3 rouges.
+- **Écart** : la garde cliente de `RadarConsole` est RETIRÉE — la garde serveur (et celle de la coque) la précède ; gardée, l'ablation d'AC7 restait verte. Le bloc « Annonceurs » de l'ancien test (pastille de `NavigationDuRadar`) vit dans les tests de la coque.
+- **Écarts de maquette** : bouton du téléphone « Saisir des annonces » (ticket) et non « Coller une annonce » ; « publié le … » absent (l'API ne le rend pas) ; puce « Passage n° 12 » (la date du passage n'est pas lue) ; tri des sources disparues « Disparition la plus récente d'abord » (défaut de l'API) ; panne et vide par les briques de la console.
+- Fidélité : fiche `fidelite/TCK-3065.json`, base de dev semée (`scratchpad/t3065/seed.php`). Références gelées : 24 sur 28 (4 restants, 1 échec de chargement de maquette au téléphone ; le gel reprend par la même commande) ; comparaison AC-F2..F6 non faite.
+

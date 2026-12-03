@@ -165,6 +165,9 @@ const REGISTRE: Readonly<Record<string, string>> = {
     'takussan-api/app/Services/Invitation/InvitationService.php:140 — DEFAULT_TTL_DAYS = 7, posé par send() (:259) et resend() (:650), que SuperAdminCooptationService appelle',
   'privacy.dataExports.throttled':
     'takussan-api/app/Http/Controllers/Api/Me/DataExportController.php:32 — une demande par subDay() ; la date affichée est `available_at` rendu par l\'API',
+  // TCK-3061 — la phrase de la file « Accord reçu » : le lien de réclamation sert `link_ttl_days` jours depuis son émission.
+  'superAdmin.pages.radar.advertisers.notes.consented':
+    'takussan-api/config/radar.php:145 — claim.link_ttl_days = 30, appliqué par ClaimLinks::expiresAt (l\'échéance rendue à la console, `consent.claim_expires_at`)',
   // TCK-3052 — l'avertissement de la file : un compte, pas une promesse ; le seuil est celui de l'API (`meta.overdue`).
   'superAdmin.moderation.retard':
     'takussan-api/app/Services/Admin/UnifiedModerationService.php:40 — OVERDUE_DAYS = 7, appliqué par dossierMeta (`overdue`)',
@@ -269,6 +272,7 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'lienPublic.paiement.quittanceDelai': 30,
   'privacy.dataExports.throttled': 24,
   'superAdmin.moderation.retard': 7, // TCK-3052
+  'superAdmin.pages.radar.advertisers.notes.consented': 30, // TCK-3061
   'search.publicAlert.sentEmailBody': 48,
   'search.publicAlert.codeBody': 5,
   'superAdmin.pages.radar.listing.source.capturesExpire': 30,

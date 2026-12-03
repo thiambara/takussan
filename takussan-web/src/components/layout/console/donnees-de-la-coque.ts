@@ -72,13 +72,20 @@ function requeteDuCompte(entree: EntreeDeConsole, decide: boolean) {
     return {
       queryKey: CLE_TABLEAU_DU_RADAR as readonly unknown[],
       queryFn: fetchTableauDuRadarDeLaCoque as () => Promise<unknown>,
-      select: (r: unknown) => (r as Awaited<ReturnType<typeof fetchTableauDuRadarDeLaCoque>>).data.follow_ups_due,
+      // TCK-3065 — sans `select` : la réponse ENTIÈRE, dont chaque entrée tire SON compte ({@link COMPTE_DU_RADAR}).
       refetchInterval: QUEUE_REFETCH_INTERVAL_MS,
       staleTime: QUEUE_STALE_TIME_MS,
     };
   }
   return null;
 }
+
+// TCK-3065 — le compte de chaque entrée du Radar dans la même réponse : « Annonces » porte « À relire » (`extracted`),
+// « Annonceurs » les relances dues. Une seule requête (même clé) ; un `select` par entrée l'aurait fait écraser.
+const COMPTE_DU_RADAR: Readonly<Partial<Record<string, (r: Awaited<ReturnType<typeof fetchTableauDuRadarDeLaCoque>>) => number | undefined>>> = {
+  annonceurs: (r) => r.data.follow_ups_due,
+  'radar-annonces': (r) => r.data.stages?.extracted,
+};
 
 /**
  * Les comptes des entrées visibles, par `id` d'entrée (absent : pas de compte, ou pas encore lu). Une requête par
@@ -97,10 +104,28 @@ export function useComptesDeLaConsole(familles: readonly FamilleDeConsole[]): Re
   const resultats = useQueries({ queries: [...parCle.values()] });
   const comptes = new Map<string, number>();
   for (const e of entrees) {
-    const valeur = resultats[cles.indexOf(JSON.stringify(requeteDuCompte(e, decide)!.queryKey))]?.data;
+    const brute = resultats[cles.indexOf(JSON.stringify(requeteDuCompte(e, decide)!.queryKey))]?.data;
+    // TCK-3065 — une entrée du Radar tire son compte de la réponse entière.
+    const extraire = COMPTE_DU_RADAR[e.id];
+    const valeur = extraire && brute ? extraire(brute as Parameters<typeof extraire>[0]) : brute;
     if (typeof valeur === 'number') comptes.set(e.id, valeur);
   }
   return comptes;
+}
+
+// TCK-3061 — le point ambre d'« Annonceurs » : des réponses à lire (`replies_to_read`, TCK-3060). La même clé et la même
+// réponse que le compte des relances dues (`select` à part) : aucun appel de plus, et aucun sans le geste du Radar.
+export function useReponsesALireDuRadar(): number {
+  const permis = useAutorisation()('platform.radar.operate');
+  const { data } = useQuery({
+    queryKey: CLE_TABLEAU_DU_RADAR as readonly unknown[],
+    queryFn: fetchTableauDuRadarDeLaCoque as () => Promise<unknown>,
+    select: (r: unknown) => (r as Awaited<ReturnType<typeof fetchTableauDuRadarDeLaCoque>>).data.replies_to_read ?? 0,
+    enabled: permis,
+    refetchInterval: QUEUE_REFETCH_INTERVAL_MS,
+    staleTime: QUEUE_STALE_TIME_MS,
+  });
+  return permis ? (data ?? 0) : 0;
 }
 
 export type EtatDeSante = 'ok' | 'degradee';

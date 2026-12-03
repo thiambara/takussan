@@ -9,8 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * TCK-2388 (ADR-0077) — les files d'annonceurs du Radar : à contacter, en attente, à relancer. L'API rend 403 sans
- * `platform.radar.operate` ; la liste le dit sans rien demander.
+ * TCK-2388 (ADR-0077) → TCK-3061 — les six files d'annonceurs du Radar (« Réponses à lire » en tête), la file, la
+ * recherche et la page dans l'adresse. L'API rend 403 sans `platform.radar.operate` : la garde ci-dessous, puis celle de
+ * la liste, rendent « Réservé » sans rien demander.
  */
 export default async function SuperAdminRadarAdvertisersPage() {
   // TCK-3037 (ADR-0142 § 2) — avant toute lecture : sans le geste de la page, « Réservé » et rien de lu.

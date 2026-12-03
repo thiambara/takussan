@@ -1,0 +1,249 @@
+{
+ "ticket": "TCK-3061",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f12-annonceurs",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Réponses à lire (support)",
+   "route": "/super-admin/radar/advertisers",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-annonceurs/a-0-telephone.json",
+    "bureau-1440": "references/console-f12-annonceurs/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonceurs/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Réponses à lire (super-admin, identique)",
+   "route": "/super-admin/radar/advertisers",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f12-annonceurs/a-1-telephone.json",
+    "bureau-1440": "references/console-f12-annonceurs/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonceurs/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "À relancer",
+   "route": "/super-admin/radar/advertisers?queue=follow_up",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-annonceurs/a-2-telephone.json",
+    "bureau-1440": "references/console-f12-annonceurs/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonceurs/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "À contacter",
+   "route": "/super-admin/radar/advertisers?queue=to_contact",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-annonceurs/a-3-telephone.json",
+    "bureau-1440": "references/console-f12-annonceurs/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonceurs/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Accord reçu (super-admin)",
+   "route": "/super-admin/radar/advertisers?queue=consented",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f12-annonceurs/a-4-telephone.json",
+    "bureau-1440": "references/console-f12-annonceurs/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonceurs/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Accord reçu (support, sans « Publier »)",
+   "route": "/super-admin/radar/advertisers?queue=consented",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-annonceurs/a-5-telephone.json",
+    "bureau-1440": "references/console-f12-annonceurs/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonceurs/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Aucune réponse à lire",
+   "route": "/super-admin/radar/advertisers?queue=replied",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-annonceurs/a-6-telephone.json",
+    "bureau-1440": "references/console-f12-annonceurs/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonceurs/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Téléphone du support (5a)",
+   "route": "/super-admin/radar/advertisers?queue=replied",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-annonceurs/a-7-telephone.json",
+    "bureau-1440": "references/console-f12-annonceurs/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonceurs/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/radar/advertisers (queue=replied|to_contact|follow_up|consented|left_to_operator|awaiting, q, page)",
+  "persona": "console-support (écrans 0, 2, 3, 5, 6, 7) ; console-super-admin (écrans 1, 4)",
+  "etat": "Base de dev préparée par TCK-3061 (les tables radar_* étaient vides ; script et identifiants créés : scratchpad t3061/seed.php, seed-ids.json) : 2 réponses à lire (Moussa Diop, WhatsApp il y a 2 h, verdict Accord élevée, pris en charge par Support Audit ; Aïssatou Sow, captures hier 17:10, Question moyenne), 1 à contacter (Awa Ndiaye, relue il y a 4 j), 5 à relancer (messages de 3 à 17 j), 1 accord reçu (Ibrahima Fall, 2 annonces, lien émis il y a 13 j), 1 en attente (Immobilière Teranga). Écran 6 : file « Réponses à lire » vide (réponses tranchées, ou `--perturber` qui rend `queue-counts.replied = 0` et une liste vide).",
+  "defiler": null,
+  "perturber": null
+ },
+ "zones": [],
+ "alias": {
+  "Pape Ndiaye": "Support Audit",
+  "Duplex 4 chambres · Ouakam": "(titre de l’annonce : non servi par la liste)",
+  "Captures déposées par Pape Ndiaye hier à 17:10": "Captures déposées hier à 17:10",
+  "1 relue (n° 1039)": "1 relue",
+  "1 encore à relire (n° 1042)": "(non servi par la liste)",
+  "relance 1 sur 2": "relance 1",
+  "1 prête sur 2": "2 annonces",
+  "par Pape Ndiaye": "par Support Audit",
+  "PN": "SA",
+  "Mariama Diallo": "Takussan SuperAdmin",
+  "MD": "TS"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-4-*, a-5-*",
+   "element": "« Relancer la réclamation »",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "Le geste n’existe pas dans l’API ; il arrive avec TCK-3063 (amendement d’ADR-0077/0081) — exception du ticket."
+  },
+  {
+   "ecran": "a-0-*, a-1-*, a-7-*",
+   "element": "titre de l’annonce sous l’extrait (« Duplex 4 chambres · Ouakam »), déposant des captures (« par Pape Ndiaye »)",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "`RadarAdvertiserResource::replyColumn` (TCK-3060) ne sert ni l’annonce visée ni l’auteur du dépôt."
+  },
+  {
+   "ecran": "a-3-*",
+   "element": "numéros des annonces relues, « encore à relire »",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "La ligne sert les comptes par étape (`counts`) et `oldest_reviewed_at`, pas les annonces ni les fiches à relire de l’annonceur."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "« relance 1 sur 2 »",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Le nombre de relances permis n’est pas servi à la ligne (`follow_up.rank` seul) : « relance 1 »."
+  },
+  {
+   "ecran": "a-4-*, a-5-*",
+   "element": "« par Pape Ndiaye » sous « Accord confirmé », « 1 prête sur 2 »",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "`consent` sert `confirmed_at`, `claim_expires_at` et `consented_count` ; ni l’auteur de la confirmation ni la préparation (celle-ci est sur la fiche, `publication_readiness`)."
+  },
+  {
+   "ecran": "a-*",
+   "element": "ordre des lignes, noms, numéros, comptes, heures",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Ceux de l’API (exception du ticket) ; « Réponses à lire » met la plus ancienne réponse en tête (`RadarAdvertiserQueues::order`)."
+  },
+  {
+   "ecran": "a-*-bureau-*",
+   "element": "point ambre d’« Annonceurs » dans la colonne",
+   "propriete": "ajout",
+   "exception": "ticket",
+   "motif": "Demandé par le ticket (`replies_to_read > 0`), absent de la maquette de la coque."
+  },
+  {
+   "ecran": "a-7-telephone",
+   "element": "puce « À reprendre » (0)",
+   "propriete": "absent",
+   "exception": "maquette",
+   "motif": "Au téléphone, une file vide n'a pas de puce, sauf ouverte — comme la maquette 5a (cinq puces)."
+  },
+  {
+   "ecran": "a-7-telephone",
+   "element": "puces des files",
+   "propriete": "y (+24 px)",
+   "exception": "coque",
+   "motif": "Marge haute de l'enveloppe de contenu de la coque console au téléphone (TCK-3036), hors de cette page."
+  },
+  {
+   "ecran": "a-*",
+   "element": "pastilles de verdict « Accord », « Question »",
+   "propriete": "bordure, graisse, fond, interligne",
+   "exception": "brique",
+   "motif": "`StatusBadge` partagé (ton success / info) ; la maquette dessine une pastille sans bordure."
+  },
+  {
+   "ecran": "a-*-bureau-*",
+   "element": "colonne de la coque (couleurs des entrées, avatar, retrait du compte)",
+   "propriete": "couleur, position",
+   "exception": "coque",
+   "motif": "Coque TCK-3036, hors de cette page."
+  },
+  {
+   "ecran": "a-*-bureau-*",
+   "element": "icône de recherche (18 px, trait 1,5)",
+   "propriete": "taille, trait",
+   "exception": "brique",
+   "motif": "`DebouncedSearchInput` partagé."
+  },
+  {
+   "ecran": "a-0-*, a-1-*, a-7-*",
+   "element": "« Pris en charge par vous » / « par vous »",
+   "propriete": "ajout",
+   "exception": "donnée",
+   "motif": "La réponse de Moussa Diop est prise en charge par l'opérateur connecté dans le jeu de dev."
+  }
+ ],
+ "etend": "TCK-3036.json",
+ "roles_css": [
+  {
+   "nom": "ligne de file",
+   "produit": "[data-testid^=radar-annonceur-]",
+   "maquette": ".border-b.px-4"
+  },
+  {
+   "nom": "carte du téléphone",
+   "produit": "[data-testid^=radar-carte-]",
+   "maquette": ".rounded-xl.border.bg-card.p-4"
+  }
+ ],
+ "roles": [],
+ "roles_css_note": "Sélecteurs maquette non vérifiés : aucune ligne « rôle » de ligne de file n'est sortie des comparaisons du 2026-12-03 ; à confirmer contre le DOM de la maquette."
+}

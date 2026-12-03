@@ -6,6 +6,7 @@ import type {
   RadarAccountReleaseResponse,
   RadarActivationReminderResponse,
   RadarAdvertiserQueue,
+  RadarAdvertiserQueueCountsResponse, // TCK-3061
   RadarAdvertiserResponse,
   RadarAdvertiserRow,
   RadarClaimResponse,
@@ -26,6 +27,7 @@ import type {
   RadarListingRow,
   RadarMatchesResponse,
   RadarListingStage,
+  RadarSourceSite, // TCK-3065
   RadarOutreachChanges,
   RadarOutreachResponse,
   RadarMessageLocale,
@@ -100,7 +102,22 @@ export interface RadarListingFilters {
   readonly stage?: RadarListingStage;
   readonly page?: number;
   readonly perPage?: number;
+  // TCK-3065 — la recherche, le site, la cible, le passage de la collecte, la file des sources disparues et le tri
+  // (TCK-3064) ; l'annonceur de chaque ligne (`include=advertiser`) n'est demandé que par la liste qui l'affiche.
+  readonly search?: string;
+  readonly sourceSite?: RadarSourceSite;
+  readonly targetId?: number;
+  readonly runId?: number;
+  readonly sourceGone?: boolean;
+  readonly sort?: 'created_at' | '-created_at' | '-source_gone_at';
+  readonly withAdvertiser?: boolean;
 }
+
+// TCK-3065 — les colonnes de la liste des annonces : `radar_advertiser_id` (sans lui, `include=advertiser` se résout à
+// null), `discovered_by_run_id` (« Trouvée par la collecte »), `source_gone_at` (la file des sources disparues).
+export const RADAR_LISTING_LIST_FIELDS = [...RADAR_LISTING_FIELDS, 'radar_advertiser_id', 'discovered_by_run_id', 'source_gone_at'] as const;
+// TCK-3065 — l'annonceur d'une ligne : son nom (le numéro, à défaut de nom) ; `listings_count` vient de l'API.
+export const RADAR_LISTING_ADVERTISER_FIELDS = ['id', 'display_name', 'phone'] as const;
 
 /** TCK-2469 — les filtres de la liste des cibles (`filter[status]`, `filter[origin]`). */
 export interface RadarTargetFilters {
@@ -123,6 +140,8 @@ export const radarKeys = {
   advertiser: (id: number) => [...radarKeys.advertisers(), id] as const,
   advertiserLists: () => [...radarKeys.advertisers(), 'list'] as const,
   advertiserList: (filters: RadarAdvertiserFilters) => [...radarKeys.advertiserLists(), filters] as const,
+  // TCK-3061 — sous `advertisers()` : un geste de la fiche (qui invalide `radarKeys.all`) relit les comptes des files.
+  advertiserQueueCounts: () => [...radarKeys.advertisers(), 'queue-counts'] as const,
   publication: (advertiserId: number) => [...radarKeys.all, 'publication', advertiserId] as const,
   crawlSources: () => [...radarKeys.all, 'crawl', 'sources'] as const,
   crawlRuns: (page: number) => [...radarKeys.all, 'crawl', 'runs', page] as const,
@@ -135,6 +154,8 @@ export const radarKeys = {
   // TCK-2470 — sous `targets()` : invalider les cibles relit aussi l'historique de leurs révisions.
   targetRevisions: (page: number) => [...radarKeys.targets(), 'revisions', page] as const,
   demand: () => [...radarKeys.all, 'demand'] as const,
+  // TCK-3065 — les noms des cibles, pour le filtre « Cible » de la liste des annonces.
+  targetNames: () => [...radarKeys.targets(), 'names'] as const,
 };
 
 export async function fetchRadarDashboard(): Promise<RadarDashboardResponse> {
@@ -146,9 +167,20 @@ export async function fetchRadarListings(
   filters: RadarListingFilters = {},
 ): Promise<PaginatedResponse<RadarListingRow>> {
   const qs = buildQueryString({
-    fields: { radar_listings: RADAR_LISTING_FIELDS },
-    filter: { stage: filters.stage },
-    sort: '-created_at',
+    // TCK-3065 — filtres, tri et annonceur de la liste des annonces (le tri par défaut reste le plus récent d'abord).
+    fields: filters.withAdvertiser
+      ? { radar_listings: RADAR_LISTING_LIST_FIELDS, radar_advertisers: RADAR_LISTING_ADVERTISER_FIELDS }
+      : { radar_listings: RADAR_LISTING_FIELDS },
+    filter: {
+      stage: filters.stage,
+      search: filters.search || undefined,
+      source_site: filters.sourceSite,
+      target_id: filters.targetId,
+      discovered_by_run_id: filters.runId,
+      source_gone: filters.sourceGone ? 1 : undefined,
+    },
+    include: filters.withAdvertiser ? 'advertiser' : undefined,
+    sort: filters.sort ?? '-created_at',
     page: filters.page ?? 1,
     per_page: filters.perPage ?? 25,
   });
@@ -308,6 +340,11 @@ export async function fetchRadarAdvertisers(filters: RadarAdvertiserFilters): Pr
     per_page: filters.perPage ?? 25,
   });
   return appelBff<PaginatedResponse<RadarAdvertiserRow>>(cheminApi`/api/super-admin/radar/advertisers${requete(qs)}`);
+}
+
+// TCK-3061 — le compte de chaque file d'annonceurs (TCK-3060) : les onglets de la liste, et la file d'ouverture.
+export async function fetchRadarAdvertiserQueueCounts(): Promise<RadarAdvertiserQueueCountsResponse> {
+  return appelBff<RadarAdvertiserQueueCountsResponse>('/api/super-admin/radar/advertisers/queue-counts');
 }
 
 /**
@@ -527,6 +564,12 @@ export async function fetchRadarTargets(filters: RadarTargetFilters = {}): Promi
     per_page: filters.perPage ?? 25,
   });
   return appelBff<PaginatedResponse<RadarTarget>>(cheminApi`/api/super-admin/radar/targets${requete(qs)}`);
+}
+
+// TCK-3065 — les noms des cibles (le filtre « Cible » des annonces) : deux colonnes, une page de 100.
+export async function fetchRadarTargetNames(): Promise<PaginatedResponse<Pick<RadarTarget, 'id' | 'name'>>> {
+  const qs = buildQueryString({ fields: { radar_targets: ['id', 'name'] }, page: 1, per_page: 100 });
+  return appelBff<PaginatedResponse<Pick<RadarTarget, 'id' | 'name'>>>(cheminApi`/api/super-admin/radar/targets${requete(qs)}`);
 }
 
 export async function fetchRadarTarget(id: number): Promise<RadarTargetResponse> {
