@@ -98,3 +98,34 @@ de colonne), trois défauts de structure qu'aucune retouche visuelle ne corrige 
 - Référence de fidélité : maquettes de la visionneuse, familles 8 à 13 (locales, non versionnées —
   `docs/qa/audit-ux-2026-11/README.md` § Maquettes).
 - Tickets : vague de la refonte de la console (voir `docs/plans/2026-12-03-refonte-console.md`).
+
+## Amendement du 2026-12-03 — la console a sa portée de jetons
+
+**Source** : la passe de fidélité des familles 8 à 13 (blocs « Fidélité (passe du 2026-12-03) » des tickets
+TCK-3036 à TCK-3089). Chaque famille y bute sur les **mêmes** écarts, qui ne viennent d'aucune page : ils
+viennent des primitives partagées avec `/app`, dont les maquettes de la console écrivent d'autres valeurs.
+
+| Brique | Produit (densité ×0,9 de `/app`) | Maquettes de la console |
+|---|---|---|
+| `Button` `sm` / `default`, déclencheur de `Select` | 28,8 à 32,4 px, rayon 9, texte 12,6 | 32 px, rayon 7,2, texte 13 (500 pour le `Select`, chevron au trait 2) |
+| `DataTable` | corps 12,6 ; en-têtes 10,8 / 500 | corps 13 ; en-têtes 11 / 600, capitales, interlettrage 0,05 em |
+| `console/StatusBadge` | 10,8 px, 21,6 de haut, bordé | 12 px, 22 de haut, `px-2`, sans bordure |
+| `PuceDeFiltre` `sm` | 28,8 px | 30 px |
+| `PageDeConsole` | 21,6 px de la tête au contenu ; en-tête de page rendu au téléphone | 18 px ; au téléphone, la barre du haut porte le titre |
+| texte de 12 px | aucun jeton : 202 `text-[0.75rem]` écrits par la branche | — |
+
+**Décision.** § 3 est précisé : la console **partage les primitives** de `/app`, mais pas toutes leurs
+valeurs. Sa coque pose, en plus de `data-portee-app`, un marqueur **`data-portee-console`** ; sous lui, les
+jetons que ces primitives lisent prennent les valeurs des maquettes de la console — par le même mécanisme
+que `/app` (ADR-0107 : un jeton par propriété, redéfini sur `:root:has([data-portee-…])`, jamais une classe
+`portee-console:h-8` par appelant). Une primitive qui écrit aujourd'hui sa taille en dur passe par un jeton
+dont la valeur hors portée est exactement l'ancienne : **`/app` et le site public ne changent pas d'un pixel**.
+Le 12 px reçoit un jeton nommé, `text-detail`, à côté de `text-legende` 11 et `text-ui` 13.
+
+**Ce qui reste partagé tel quel, écart accepté** : le voile, la position et la largeur de `ui/Dialog`
+(`bg-scrim/10 backdrop-blur-xs`, centré) et la bordure transparente de 1 px de `Button`. Ils tiennent la
+fidélité de `/app` et n'appellent pas de variante propre à la console. Les encres douces (TCK-658) restent
+opaques.
+
+**Conséquence.** Les pages ne surchargent plus une brique au cas par cas (`h-[2rem] px-3 text-ui` sur un
+`Button`) : ces surcharges sont retirées quand le jeton les rend inutiles.
