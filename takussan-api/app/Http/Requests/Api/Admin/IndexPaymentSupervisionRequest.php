@@ -27,7 +27,8 @@ class IndexPaymentSupervisionRequest extends BaseFormRequest
         return [
             'filter' => ['sometimes', 'array'],
             // TCK-3042 — un motif, ou une liste (`failed,late` : « tout ce qui est à suivre », sans les restitutions).
-            'filter.status' => ['sometimes', 'nullable', 'string', 'max:60', function (string $attribute, mixed $value, \Closure $fail): void {
+            // `bail` : un tableau (`filter[status][]=…`) s'arrête à `string` (422), la fermeture ne le convertit jamais (500).
+            'filter.status' => ['bail', 'sometimes', 'nullable', 'string', 'max:60', function (string $attribute, mixed $value, \Closure $fail): void {
                 $allowed = [PaymentSupervisionService::STATUS_FAILED, PaymentSupervisionService::STATUS_LATE, PaymentSupervisionService::STATUS_REFUND_DUE];
                 foreach (explode(',', (string) $value) as $status) {
                     if (! in_array(trim($status), $allowed, true)) {
