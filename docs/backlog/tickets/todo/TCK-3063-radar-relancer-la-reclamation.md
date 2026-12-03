@@ -54,16 +54,16 @@ Un accord confirmé est l'actif le plus cher du Radar : si l'annonceur ne récla
 ## Delta à produire
 
 - [x] Amendement d'ADR (0077 § 4, 0081) et ligne de l'index `docs/adr/README.md` : [ADR-0143](../../../adr/0143-le-radar-relance-une-reclamation-par-un-texte-fixe-qui-renvoie-le-meme-lien.md), accepté le 2026-12-03 par délégation du porteur.
-- [ ] Gabarit `reclamation.v1` (fr, en) ; route, service, verrous, journal ; config des deux bornes.
-- [ ] Geste sur la file et la fiche ; historique de la fiche.
-- [ ] Tests : `RadarClaimReminderTest` (chaque refus, limite, échéance, lien inchangé), front (bouton, phrases).
+- [x] Gabarit `reclamation.v1` (fr, en) ; route, service, verrous, journal ; config des deux bornes.
+- [x] Geste sur la file et la fiche ; historique de la fiche.
+- [x] Tests : `RadarClaimReminderTest` (chaque refus, limite, échéance, lien inchangé), front (bouton, phrases).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Accord confirmé il y a 10 jours, pris en charge : « Relancer la réclamation » → le texte envoyé contient **le même jeton de lien** que le message d'accord et la date d'échéance ; `ClaimLinks::expiresAt()` rend la même date avant et après.
-- [ ] AC2 — Refus : lien expiré (410 → `radar.claim_reminder.expired`), 3ᵉ relance (`limit_reached`), relance 3 jours après la précédente (`too_soon`), réponse API non tranchée (`reply_pending`), STOP (refus), non pris en charge (`not_claimed_by_you`). Ablation : retirer le verrou de la réponse non tranchée → rouge.
-- [ ] AC3 — `viewer` : 403 ; `support` et `super_admin` : permis.
-- [ ] AC4 — Le message apparaît dans l'historique de la fiche avec son texte exact et sa version `reclamation.v1`.
+- [x] AC1 — Accord confirmé il y a 10 jours, pris en charge : « Relancer la réclamation » → le texte envoyé contient **le même jeton de lien** que le message d'accord et la date d'échéance ; `ClaimLinks::expiresAt()` rend la même date avant et après.
+- [x] AC2 — Refus : lien expiré (410 → `radar.claim_reminder.expired`), 3ᵉ relance (`limit_reached`), relance 3 jours après la précédente (`too_soon`), réponse API non tranchée (`reply_pending`), STOP (refus), non pris en charge (`not_claimed_by_you`). Ablation : retirer le verrou de la réponse non tranchée → rouge.
+- [x] AC3 — `viewer` : 403 ; `support` et `super_admin` : permis.
+- [x] AC4 — Le message apparaît dans l'historique de la fiche avec son texte exact et sa version `reclamation.v1`.
 - [ ] AC5 — Fidélité : les écrans « Accord reçu (support, …) » et « Accord confirmé, vu par le support » n'ont plus l'exception « Relancer la réclamation » ; zéro écart non expliqué à 390 × 844 et 1440 × 900 contre les références gelées de TCK-3061 et TCK-3062.
 
 ## Hors périmètre
@@ -74,3 +74,13 @@ Un accord confirmé est l'actif le plus cher du Radar : si l'annonceur ne récla
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- API : `GET|POST /api/admin/radar/advertisers/{id}/claim-reminder` (`platform.radar.operate`), `RadarClaimReminders` (aperçu, envoi sous le verrou de l'annonceur, texte recomposé par le serveur), table voisine `radar_claim_reminders` (et non une ligne de `radar_outreaches` : elle entrerait dans les files, le verrou de réponse et la purge des brouillons), texte fixe `resources/radar/clauses/reclamation.v1.{fr,en}.md` composé par `ConsentMessageComposer::claimReminder()` (lien + échéance, sans nom). « L'accord » = le dernier message porteur d'un accord valide (la définition de `claimLinkIssuedAt()`) : même jeton, même langue, même échéance ; les relances se comptent sur lui, la première n'attend pas. `radar.claim.reminder_max`/`reminder_after_days` ; `radar_whatsapp.templates['reclamation.v1']` vide ; `radar:whatsapp-template fr --clauses=reclamation.v1` imprime le corps. Verrou d'ADR-0081 : `RadarOutreachWorkflow::replyPending()` exposé, une seule règle.
+- Liste `consented` : `claim_reminders: { sent, max, last_sent_at, next_possible_at }` (sous-requêtes, pas de N+1) ; fiche : `claim_reminders[]` (texte exact, version, canal, auteur).
+- Front : `RelanceReclamation` (récapitulatif : texte mot pour mot, « Ouvrir WhatsApp », « J'ai envoyé » ; l'API seulement si le gabarit est approuvé), prochain geste du `support`, bouton du bloc « Accord confirmé » au `super_admin`, geste de la ligne d'« Accord reçu » (prend l'annonceur en charge puis ouvre), phrases « relancée le … · prochaine possible le … » / « épuisées » lues à l'API, relance distincte dans l'historique ; libellé du journal `radar_claim_reminder_sent`.
+- Tests : `RadarClaimReminderTest` (18 : AC1, un cas par refus + révoqué + rien à réclamer, AC3 × 3 niveaux, AC4, file, canal API refusé puis envoyé, texte mot pour mot) ; `RelanceReclamation.test.tsx` (9). Gardes API vertes (DefaultDeny + matrice `support`, NamespaceAccessGuard, ProtectedActionsCoverage, DateInventoryByValue — `claim_reminders` inscrite —, ValeursEnListeParcoursDesRoutes, LangGroupParity).
+- Ablations rouges puis restaurées (md5) : verrou de la réponse non tranchée, échéance, limite, écart, prise en charge, STOP, groupe de route (`RadarPublish` → AC3 rouge), texte mot pour mot (`claimReminder()` muté), famille d'audit (`AuditFamiliesTest`) ; prochain geste `remind_claim` (front). Événement `radar_claim_reminder_sent` rangé dans `AuditFamilies` (famille radar). File : la phrase des relances sous l'échéance, geste fermé à la limite.
+- Écarts : deux codes de plus que le ticket, `radar.claim_reminder.revoked` (accord retiré, numéro purgé) et `.nothing_to_claim` ; un STOP rend `radar.advertiser.do_not_contact` (422) ; `next_possible_at` vaut `null` à la limite ou quand la date tomberait à l'échéance du lien. Écriture défaite APRÈS un envoi API accepté : pas de repli « marqué ambigu » comme `RadarWhatsappOutreach` (le canal API est fermé tant que le gabarit n'est pas approuvé). `docs/models-spec.md` complété (imposé par `check-models-spec`). Une réponse non-STOP à une relance s'attache au message d'accord déjà clos (`RadarWhatsappInbox::record()`), donc hors du verrou d'ADR-0081. AC5 non coché : aucune capture ni relevé de fidélité, les exceptions TCK-3061/3062 ne sont pas levées.
+

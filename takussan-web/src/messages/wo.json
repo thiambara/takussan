@@ -16049,6 +16049,15 @@
               "code131056": "Trop de messages à ce destinataire en peu de temps",
               "code131048": "Envois limités sur le numéro du Radar, peut-être après des signalements",
               "code130472": "Retenu par une expérience de Meta"
+            },
+            "claimReminder": {
+              "badge": "Relance de réclamation",
+              "version": "Version",
+              "channels": {
+                "manual": "WhatsApp, à la main",
+                "api": "API WhatsApp",
+                "ambiguous": "API WhatsApp, envoi non confirmé"
+              }
             }
           },
           "errors": {
@@ -16082,7 +16091,14 @@
             "whatsappMessageMismatch": "Le modèle Meta ne redonnerait pas exactement le texte enregistré : préparez un nouveau message.",
             "whatsappSummaryTooLong": "Le résumé est trop long pour un envoi par l’API : raccourcissez-le.",
             "whatsappSendFailed": "Meta a refusé l’envoi : rien n’est enregistré, le message reste préparé.",
-            "accountNotDeleted": "Le compte de cet annonceur n’est pas supprimé : seul un compte supprimé se délie."
+            "accountNotDeleted": "Le compte de cet annonceur n’est pas supprimé : seul un compte supprimé se délie.",
+            "claimReminderRevoked": "Un accord de cet annonceur est retiré, ou son numéro est effacé : aucune relance ne lui est envoyée.",
+            "claimReminderNothing": "Cet annonceur n’a pas d’accord confirmé avec une annonce qui attend sa publication : il n’y a rien à réclamer.",
+            "claimReminderExpired": "Le lien de réclamation a expiré : une relance ne le prolonge pas, il faut un nouvel accord.",
+            "claimReminderReplyPending": "Une réponse de cet annonceur attend d’être tranchée : rien ne lui est envoyé avant.",
+            "claimReminderLimit": "Les relances de réclamation sont épuisées : un super-administrateur peut publier pour lui.",
+            "claimReminderTooSoon": "La dernière relance de réclamation est trop récente : la prochaine sera possible plus tard.",
+            "claimReminderNotClaimed": "Prenez d’abord cet annonceur en charge : la relance part sous votre nom."
           },
           "reply": {
             "heading": "Réponse de l’annonceur",
@@ -16304,6 +16320,31 @@
             "identity": "{nature} · {signals, plural, =0 {aucun indice relevé} one {# indice relevé} other {# indices relevés}}",
             "history": "Historique ({count})",
             "historyResume": "{count, plural, one {# message envoyé} other {# messages envoyés}} · dernier le {date}"
+          },
+          "claimReminder": {
+            "action": "Relancer la réclamation",
+            "hint": "« Relancer la réclamation » renvoie le lien par WhatsApp, avec un rappel de l’échéance. Aucun message à préparer.",
+            "title": "Relancer la réclamation de {name} ?",
+            "unnamed": "cet annonceur",
+            "effect": "Le lien de réclamation de son accord lui est renvoyé tel quel, valable jusqu’au {date}. Il n’est pas renouvelé, et l’échéance ne bouge pas.",
+            "effectNoDate": "Le lien de réclamation de son accord lui est renvoyé tel quel. Il n’est pas renouvelé.",
+            "text": "Le message, mot pour mot",
+            "whatsapp": "Ouvrir WhatsApp",
+            "whatsappHint": "WhatsApp s’ouvre avec le texte ; revenez dire « J’ai envoyé ».",
+            "markSent": "J’ai envoyé",
+            "sendApi": "Envoyer par l’API",
+            "channel": "Canal",
+            "channels": {
+              "manual": "Depuis le téléphone du Radar",
+              "api": "Par l’API WhatsApp du Radar"
+            },
+            "blocking": "Rien ne peut partir pour l’instant :",
+            "loading": "Lecture de la relance…",
+            "loadError": "La relance n’a pas pu être lue.",
+            "sent": "Réclamation relancée le {date} · prochaine possible le {next}",
+            "sentNoNext": "Réclamation relancée le {date}",
+            "exhausted": "Les relances de réclamation sont épuisées : un super-administrateur peut publier pour lui.",
+            "claimFirst": "Prenez l’annonceur en charge pour relancer."
           }
         },
         "advertisers": {
@@ -18971,7 +19012,8 @@
         "super_admin_user_erasure_requested": "Effacement de compte demandé",
         "super_admin_user_reactivated": "Compte réactivé",
         "super_admin_webhook_replayed": "Webhook rejoué",
-        "audit_exported": "Journal d’audit exporté"
+        "audit_exported": "Journal d’audit exporté",
+        "radar_claim_reminder_sent": "Relance de réclamation Radar envoyée"
       }
     },
     "paiements": {

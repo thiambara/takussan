@@ -5,6 +5,8 @@ import type { PaginatedResponse } from '@/types/api';
 import type {
   RadarAccountReleaseResponse,
   RadarActivationReminderResponse,
+  RadarClaimReminderChannel, // TCK-3063
+  RadarClaimReminderResponse, // TCK-3063
   RadarAdvertiserQueue,
   RadarAdvertiserQueueCountsResponse, // TCK-3061
   RadarAdvertiserResponse,
@@ -150,6 +152,7 @@ export const radarKeys = {
   crawlSources: () => [...radarKeys.all, 'crawl', 'sources'] as const,
   crawlRuns: (page: number) => [...radarKeys.all, 'crawl', 'runs', page] as const,
   activation: (advertiserId: number, locale: RadarMessageLocale) => [...radarKeys.advertiser(advertiserId), 'activation', locale] as const,
+  claimReminder: (advertiserId: number) => [...radarKeys.advertiser(advertiserId), 'claim-reminder'] as const, // TCK-3063
   targets: () => [...radarKeys.all, 'target'] as const,
   targetLists: () => [...radarKeys.targets(), 'list'] as const,
   targetList: (filters: RadarTargetFilters) => [...radarKeys.targetLists(), filters] as const,
@@ -557,6 +560,19 @@ export async function markRadarActivationReminderSent(
   locale: RadarMessageLocale,
 ): Promise<RadarActivationReminderResponse> {
   return appelBff<RadarActivationReminderResponse>(cheminApi`/api/super-admin/radar/advertisers/${advertiserId}/activation-reminder/sent`, { method: 'POST', body: { locale } });
+}
+
+// ─── TCK-3063 (ADR-0143) — « Relancer la réclamation » ─────────────────────────────────────────
+// Geste `platform.radar.operate` : relancer n'est pas publier. L'envoi exige la prise en charge.
+
+/** L'aperçu : blocages, relances envoyées et prochaine possible ; sans blocage, le texte fixe et son lien `wa.me`. */
+export async function fetchRadarClaimReminder(advertiserId: number): Promise<RadarClaimReminderResponse> {
+  return appelBff<RadarClaimReminderResponse>(cheminApi`/api/super-admin/radar/advertisers/${advertiserId}/claim-reminder`);
+}
+
+/** La relance est envoyée (« J'ai envoyé », ou par l'API) : l'API rejuge tout sous verrou et recompose le texte elle-même. */
+export async function sendRadarClaimReminder(advertiserId: number, channel: RadarClaimReminderChannel): Promise<RadarClaimReminderResponse> {
+  return appelBff<RadarClaimReminderResponse>(cheminApi`/api/super-admin/radar/advertisers/${advertiserId}/claim-reminder`, { method: 'POST', body: { channel } });
 }
 
 // ─── Les cibles (TCK-2469, routes de TCK-2468) ───────────────────────────────────────────────

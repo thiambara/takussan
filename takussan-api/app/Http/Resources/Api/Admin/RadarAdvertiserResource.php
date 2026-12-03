@@ -6,15 +6,18 @@ use App\Http\Resources\Bases\BaseResource;
 use App\Models\Enums\RadarListingStage;
 use App\Models\GeoNeighborhood;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarClaimReminder;
 use App\Services\Radar\AdvertiserAccountRelease;
 use App\Services\Radar\ClaimLinks;
 use App\Services\Radar\RadarAdvertiserState;
+use App\Services\Radar\RadarClaimReminders;
 use App\Services\Radar\RadarConsentCoverage;
 use App\Services\Radar\RadarFollowUps;
 use App\Services\Radar\RadarPublisher;
 use App\Services\Radar\RadarReviewFields;
 use App\Services\Radar\Whatsapp\RadarWhatsappInbox;
 use App\Services\Radar\Whatsapp\RadarWhatsappNumber;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 /**
@@ -120,6 +123,15 @@ class RadarAdvertiserResource extends BaseResource
                     'consented_count' => (int) $this->resource->getAttribute('consented_open_count'),
                 ],
             ),
+            // TCK-3063 (ADR-0143) — les relances de réclamation de l'accord dont le lien court : dans « Accord reçu » seule.
+            'claim_reminders' => $this->when(
+                array_key_exists('claim_reminders_sent', $this->resource->getAttributes()),
+                fn () => app(RadarClaimReminders::class)->summary(
+                    (int) $this->resource->getAttribute('claim_reminders_sent'),
+                    $this->resource->claim_reminders_last_at === null ? null : CarbonImmutable::parse($this->resource->claim_reminders_last_at),
+                    $this->resource->claim_link_issued_at === null ? null : CarbonImmutable::parse($this->resource->claim_link_issued_at),
+                ),
+            ),
         ];
     }
 
@@ -205,6 +217,26 @@ class RadarAdvertiserResource extends BaseResource
                         'propose_no_answer' => $followUps->proposesNoAnswer($outreach),
                     ] : null)
                     ->resolve($request))
+                ->all(),
+            // TCK-3063 (ADR-0143 §6) — les relances de réclamation envoyées, la plus récente d'abord : un type d'envoi distinct
+            // des messages, avec son texte exact et sa version, pour l'historique de la fiche.
+            'claim_reminders' => RadarClaimReminder::query()
+                ->where('radar_advertiser_id', $this->resource->getKey())
+                ->with('sender:id,first_name,last_name,username')
+                ->orderByDesc('sent_at')
+                ->orderByDesc('id')
+                ->get()
+                ->map(fn (RadarClaimReminder $reminder): array => [
+                    'id' => $reminder->id,
+                    'outreach_id' => $reminder->radar_outreach_id,
+                    'version' => $reminder->version,
+                    'locale' => $reminder->locale,
+                    'message' => $reminder->message,
+                    'channel' => $this->enumValue($reminder->channel),
+                    'provider_status' => $reminder->provider_status,
+                    'sent_at' => $this->iso($reminder->sent_at),
+                    'sent_by' => $reminder->sender === null ? null : ['id' => $reminder->sender->id, 'name' => $reminder->sender->nameWithoutContact()],
+                ])
                 ->all(),
             'account' => $this->accountPart(),
             // TCK-3060 (décision 7a) — où il en est, depuis quand, le prochain geste (`publish` au seul niveau qui publie).

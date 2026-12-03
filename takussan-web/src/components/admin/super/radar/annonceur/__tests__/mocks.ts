@@ -1,4 +1,5 @@
 import type {
+  RadarClaimReminderPreview, // TCK-3063
   RadarActivationReminder,
   RadarAdvertiserDetail,
   RadarAdvertiserListing,
@@ -204,3 +205,18 @@ export const SANS_RELANCE: RadarActivationReminder = {
   wa_me: null,
   version: 'activation.v1',
 };
+
+/** TCK-3063 — l'aperçu de la relance de réclamation, tel que `RadarClaimReminders::preview()` le rend : rien de bloqué. */
+export function apercuRelance(partiel: Partial<RadarClaimReminderPreview> = {}): RadarClaimReminderPreview {
+  return {
+    version: 'reclamation.v1',
+    locale: 'fr',
+    blocking: [],
+    claim_expires_at: '2026-12-20T08:00:00+00:00',
+    reminders: { sent: 0, max: 2, last_sent_at: null, next_possible_at: null },
+    text: 'Takussan — Bonjour, vous avez accepté que nous publiions votre ou vos annonces sur Takussan.\n\nPour les vérifier et les gérer vous-même, ouvrez votre lien personnel : https://front.test/fr/claim/7.1.abc\n\nCe lien est valable jusqu\'au 20 décembre 2026.\n\nRépondez *STOP* pour ne plus être contacté.',
+    wa_me: 'https://wa.me/221771234567?text=Takussan',
+    api_channel_available: false,
+    ...partiel,
+  };
+}

@@ -1,11 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Link2, Quote } from 'lucide-react';
 
+import { Geste, useAutorisation } from '@/components/admin/super/briques/Geste';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { fetchRadarClaimReminder, radarKeys } from '@/lib/queries/radar';
 import type { RadarAdvertiserDetail, RadarConsent } from '@/types/radar';
+import { PhraseDesRelances, RelanceReclamation } from './RelanceReclamation';
 
 const T = 'superAdmin.pages.radar.advertiser.fiche.accord';
 const JOUR_MS = 86_400_000;
@@ -21,11 +25,15 @@ function accordConfirme(annonceur: RadarAdvertiserDetail): RadarConsent | null {
  * réclamation (`state.claim_expires_at`, calculée par l'API — `ClaimLinks::expiresAt()` —, jamais un délai écrit ici)
  * et la préparation résumée de la publication (`publication_readiness`, aux deux niveaux, sans rien du compte à créer).
  *
- * « Relancer la réclamation » (TCK-3063, ADR-0143) viendra ici, sous la phrase du `support` : la place est gardée, le
- * geste n'existe pas encore dans l'API.
+ * TCK-3063 (ADR-0143) — « Relancer la réclamation » : au `super_admin`, le bouton est ici (son prochain geste est
+ * « Publier pour lui ») ; au `support`, il est le prochain geste de la tête, et ce bloc dit ce qu'il fait. Sous la
+ * phrase, où en sont les relances de l'accord (lues à l'API, jamais recomptées ici).
  */
-export function AccordConfirme({ annonceur }: { readonly annonceur: RadarAdvertiserDetail }) {
+export function AccordConfirme({ annonceur, mienne = false, desactive = false }: { readonly annonceur: RadarAdvertiserDetail; readonly mienne?: boolean; readonly desactive?: boolean }) {
   const t = useTranslations(T);
+  const tRelance = useTranslations('superAdmin.pages.radar.advertiser.claimReminder');
+  const peut = useAutorisation();
+  const publie = peut('platform.radar.publish');
   const fmt = useFormatteurs();
   // Lu une fois à l'affichage : « N jours » ne dépend pas de la seconde.
   const [maintenant] = useState(() => Date.now());
@@ -64,15 +72,33 @@ export function AccordConfirme({ annonceur }: { readonly annonceur: RadarAdverti
         </p>
       </div>
       <p className="text-sm text-foreground/80" data-testid="radar-annonceur-accord-support">{t('support')}</p>
-      {/* TCK-3063 — « Relancer la réclamation » se posera ici. */}
-      {preparation.total > 0 ? (
-        <p className="border-t pt-3 text-xs text-muted-foreground" data-testid="radar-annonceur-preparation">
-          {[
-            t('ready', { ready: preparation.ready, total: preparation.total }),
-            ...enAttente.map((a) => t('waiting', { id: a.id, missing: a.missing.map((m) => t(`missing.${m}`)).join(', ') })),
-          ].join(' · ')}
-        </p>
-      ) : null}
+      {/* TCK-3063 — les relances de l'accord : la phrase, lue à l'API (`platform.radar.operate`). */}
+      <Geste geste="platform.radar.operate">
+        <SuiviDesRelances advertiserId={annonceur.id} />
+      </Geste>
+      <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+        {publie ? (
+          <RelanceReclamation advertiserId={annonceur.id} nom={annonceur.display_name} depuis="fiche" mienne={mienne} desactive={desactive} variant="outline" />
+        ) : (
+          <Geste geste="platform.radar.operate">
+            <p className="text-xs text-muted-foreground" data-testid="radar-annonceur-relance-explication">{tRelance('hint')}</p>
+          </Geste>
+        )}
+        {preparation.total > 0 ? (
+          <p className="text-xs text-muted-foreground sm:ml-auto" data-testid="radar-annonceur-preparation">
+            {[
+              t('ready', { ready: preparation.ready, total: preparation.total }),
+              ...enAttente.map((a) => t('waiting', { id: a.id, missing: a.missing.map((m) => t(`missing.${m}`)).join(', ') })),
+            ].join(' · ')}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
+}
+
+/** TCK-3063 — « Réclamation relancée le … · prochaine possible le … », ou « épuisées » : l'aperçu de l'API, la même clé que le dialogue. */
+function SuiviDesRelances({ advertiserId }: { readonly advertiserId: number }) {
+  const apercu = useQuery({ queryKey: radarKeys.claimReminder(advertiserId), queryFn: () => fetchRadarClaimReminder(advertiserId) });
+  return <PhraseDesRelances resume={apercu.data?.data.reminders} className="text-sm" />;
 }

@@ -16636,6 +16636,15 @@
               "code131056": "Too many messages to this recipient in a short time",
               "code131048": "Sending restricted on the Radar number, possibly after spam reports",
               "code130472": "Held back by a Meta experiment"
+            },
+            "claimReminder": {
+              "badge": "Claim reminder",
+              "version": "Version",
+              "channels": {
+                "manual": "WhatsApp, by hand",
+                "api": "WhatsApp API",
+                "ambiguous": "WhatsApp API, sending not confirmed"
+              }
             }
           },
           "errors": {
@@ -16669,7 +16678,14 @@
             "whatsappMessageMismatch": "The Meta template would not render the exact saved text: prepare a new message.",
             "whatsappSummaryTooLong": "The summary is too long to send through the API: shorten it.",
             "whatsappSendFailed": "Meta refused to send it: nothing was recorded, the message is still prepared.",
-            "accountNotDeleted": "This advertiser’s account is not deleted: only a deleted account can be unlinked."
+            "accountNotDeleted": "This advertiser’s account is not deleted: only a deleted account can be unlinked.",
+            "claimReminderRevoked": "A consent of this advertiser was withdrawn, or their number was erased: no reminder is sent to them.",
+            "claimReminderNothing": "This advertiser has no confirmed consent with a listing awaiting publication: there is nothing to claim.",
+            "claimReminderExpired": "The claim link has expired: a reminder does not extend it, a new consent is needed.",
+            "claimReminderReplyPending": "A reply from this advertiser is waiting to be decided: nothing is sent to them before that.",
+            "claimReminderLimit": "Claim reminders are used up: a super administrator can publish for them.",
+            "claimReminderTooSoon": "The last claim reminder is too recent: the next one will be possible later.",
+            "claimReminderNotClaimed": "Take charge of this advertiser first: the reminder is sent under your name."
           },
           "reply": {
             "heading": "Advertiser's reply",
@@ -16891,6 +16907,31 @@
             "identity": "{nature} · {signals, plural, =0 {no clue found} one {# clue found} other {# clues found}}",
             "history": "History ({count})",
             "historyResume": "{count, plural, one {# message sent} other {# messages sent}} · last on {date}"
+          },
+          "claimReminder": {
+            "action": "Remind to claim",
+            "hint": "“Remind to claim” sends the link again by WhatsApp, with a reminder of its expiry. No message to prepare.",
+            "title": "Remind {name} to claim?",
+            "unnamed": "this advertiser",
+            "effect": "The claim link of their consent is sent again as is, valid until {date}. It is not renewed, and the expiry does not move.",
+            "effectNoDate": "The claim link of their consent is sent again as is. It is not renewed.",
+            "text": "The message, word for word",
+            "whatsapp": "Open WhatsApp",
+            "whatsappHint": "WhatsApp opens with the text; come back to say “I sent it”.",
+            "markSent": "I sent it",
+            "sendApi": "Send through the API",
+            "channel": "Channel",
+            "channels": {
+              "manual": "From the Radar phone",
+              "api": "Through the Radar WhatsApp API"
+            },
+            "blocking": "Nothing can be sent for now:",
+            "loading": "Reading the reminder…",
+            "loadError": "The reminder could not be read.",
+            "sent": "Claim reminded on {date} · next possible on {next}",
+            "sentNoNext": "Claim reminded on {date}",
+            "exhausted": "Claim reminders are used up: a super administrator can publish for them.",
+            "claimFirst": "Take charge of the advertiser to remind them."
           }
         },
         "advertisers": {
@@ -19558,7 +19599,8 @@
         "super_admin_user_erasure_requested": "Account erasure requested",
         "super_admin_user_reactivated": "Account reactivated",
         "super_admin_webhook_replayed": "Webhook replayed",
-        "audit_exported": "Audit log exported"
+        "audit_exported": "Audit log exported",
+        "radar_claim_reminder_sent": "Radar claim reminder sent"
       }
     },
     "paiements": {

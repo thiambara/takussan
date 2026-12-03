@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Quote } from 'lucide-react';
 
-import { Geste } from '@/components/admin/super/briques/Geste';
+import { Geste, useAutorisation } from '@/components/admin/super/briques/Geste';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import type { RadarAdvertiserQueue, RadarAdvertiserRow, RadarVerdictClassification } from '@/types/radar';
 
 import { hrefDeLaFiche as hrefSansVue, vueDesFiles } from './files';
+import { PhraseDesRelances, RelanceReclamation } from './RelanceReclamation'; // TCK-3063
 
 /**
  * TCK-3062 — le lien d'une ligne vers la fiche porte la vue de la liste (`q`, `page`) en plus de la file : la fiche y
@@ -29,7 +30,7 @@ function useHrefDeLaFiche() {
  * TCK-3061 (audit 12, décisions 1a, 3a ; maquette `console-f12-annonceurs` a) — UNE TABLE PAR FILE, chacune avec ses
  * colonnes (« Verdict de l'IA » n'existe que dans « Réponses à lire »), et au téléphone une carte par annonceur.
  *
- * Les gestes de ligne passent par {@link ActionsDeLaLigne} : c'est là que TCK-3063 posera « Relancer la réclamation ».
+ * Les gestes de ligne passent par {@link ActionsDeLaLigne} : « Relancer la réclamation » y est posé (TCK-3063).
  */
 
 const T = 'superAdmin.pages.radar.advertisers';
@@ -168,7 +169,7 @@ function Extrait({ ligne }: { readonly ligne: RadarAdvertiserRow }) {
 
 /**
  * Les gestes d'une ligne, par file. « Publier pour lui › » d'« Accord reçu » au seul `super_admin` (`<Geste>` : absent,
- * ni grisé, au `support`). TCK-3063 ajoutera ici « Relancer la réclamation ».
+ * ni grisé, au `support`). TCK-3063 — « Relancer la réclamation » aux deux niveaux (`platform.radar.operate`).
  */
 export function ActionsDeLaLigne({ ligne, file, plein }: { readonly ligne: RadarAdvertiserRow; readonly file: RadarAdvertiserQueue; readonly plein?: boolean }) {
   const t = useTranslations(T);
@@ -185,12 +186,24 @@ export function ActionsDeLaLigne({ ligne, file, plein }: { readonly ligne: Radar
   }
   if (file === 'consented') {
     return (
-      <Geste geste="platform.radar.publish">
-        <Link href={`/super-admin/radar/advertisers/${ligne.id}/publish`} className={cn(buttonVariants({ size: 'sm' }), taille, 'whitespace-nowrap')}>
-          {t('actions.publishForThem')}
-          <span className="sr-only">{` — ${ligne.display_name || t('unnamed')}`}</span>
-        </Link>
-      </Geste>
+      <span className={cn('flex gap-2', plein ? 'flex-col' : 'items-center justify-end')}>
+        {/* TCK-3063 (ADR-0143) — « Relancer la réclamation » : le geste prend l'annonceur en charge avant d'ouvrir. */}
+        <RelanceReclamation
+          advertiserId={ligne.id}
+          nom={ligne.display_name || t('unnamed')}
+          depuis="ligne"
+          variant="outline"
+          size="sm"
+          className={cn(taille, 'whitespace-nowrap')}
+          desactive={(ligne.claim_reminders?.sent ?? 0) >= (ligne.claim_reminders?.max ?? Infinity)}
+        />
+        <Geste geste="platform.radar.publish">
+          <Link href={`/super-admin/radar/advertisers/${ligne.id}/publish`} className={cn(buttonVariants({ size: 'sm' }), taille, 'whitespace-nowrap')}>
+            {t('actions.publishForThem')}
+            <span className="sr-only">{` — ${ligne.display_name || t('unnamed')}`}</span>
+          </Link>
+        </Geste>
+      </span>
     );
   }
   return null;
@@ -201,6 +214,7 @@ function useColonnes(file: RadarAdvertiserQueue): DataTableColumn<RadarAdvertise
   const fmt = useFormatteurs();
   const age = useAge();
   const canal = useCanal();
+  const publie = useAutorisation()('platform.radar.publish'); // TCK-3063
 
   const qui: DataTableColumn<RadarAdvertiserRow> = { id: 'name', header: t('columns.name'), className: 'truncate', cell: (r) => <Qui ligne={r} file={file} /> };
   const prise: DataTableColumn<RadarAdvertiserRow> = {
@@ -323,6 +337,8 @@ function useColonnes(file: RadarAdvertiserQueue): DataTableColumn<RadarAdvertise
               <span className="block leading-tight">
                 <span className={cn('block tabular-nums', expire && 'font-medium text-warning')}>{fin ? fmt.jourMois(fin) : VALEUR_ABSENTE}</span>
                 <span className="block text-legende text-muted-foreground">{t(!fin ? 'linkNone' : expire ? 'linkExpired' : 'claimAwaited')}</span>
+                {/* TCK-3063 — « relancée le … · prochaine possible le … », ou « épuisées » : lu à l'API. */}
+                <PhraseDesRelances resume={r.claim_reminders} className="text-legende" />
               </span>
             );
           },
@@ -333,7 +349,8 @@ function useColonnes(file: RadarAdvertiserQueue): DataTableColumn<RadarAdvertise
           className: 'w-[6.875rem] text-foreground/80',
           cell: (r) => t('listingsCount', { count: r.consent?.consented_count ?? 0 }),
         },
-        { id: 'actions', header: t('columns.actions'), headerSrOnly: true, align: 'end', className: 'w-[10.625rem]', cell: (r) => <ActionsDeLaLigne ligne={r} file={file} /> },
+        // TCK-3063 — deux gestes au `super_admin` (relancer, publier) : la colonne de la maquette, 290 au lieu de 170.
+        { id: 'actions', header: t('columns.actions'), headerSrOnly: true, align: 'end', className: publie ? 'w-[18.125rem]' : 'w-[10.625rem]', cell: (r) => <ActionsDeLaLigne ligne={r} file={file} /> },
       ];
     case 'left_to_operator':
       return [

@@ -226,14 +226,21 @@ final class RadarOutreachWorkflow
      */
     private function refuseIfReplyPending(RadarAdvertiser $advertiser): void
     {
-        $pending = RadarConsent::query()
+        abort_code_if($this->replyPending($advertiser), 409, 'radar.outreach.reply_pending');
+    }
+
+    /**
+     * La règle du verrou d'ADR-0081, sans rien lever : une réponse reçue par l'API et non tranchée. TCK-3063 — la relance de
+     * réclamation ({@see RadarClaimReminders}) la lit ici, une seule définition.
+     */
+    public function replyPending(RadarAdvertiser $advertiser): bool
+    {
+        return RadarConsent::query()
             ->where('radar_advertiser_id', $advertiser->id)
             ->where('proof', RadarConsentProof::ProviderMessage->value)
             ->whereNull('confirmed_at')
             ->whereIn('radar_outreach_id', RadarOutreach::query()->where('radar_advertiser_id', $advertiser->id)->whereNull('outcome')->select('id'))
             ->exists();
-
-        abort_code_if($pending, 409, 'radar.outreach.reply_pending');
     }
 
     /**

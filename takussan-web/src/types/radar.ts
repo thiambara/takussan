@@ -592,6 +592,48 @@ export interface RadarAdvertiserDetail {
   // TCK-3062 — l'état calculé (TCK-3060, `RadarAdvertiserState`) et la préparation résumée de la publication.
   readonly state: RadarAdvertiserState;
   readonly publication_readiness: RadarPublicationReadiness;
+  /** TCK-3063 — les relances de réclamation envoyées, la plus récente d'abord : un type d'envoi distinct des messages. */
+  readonly claim_reminders?: readonly RadarClaimReminderSent[];
+}
+
+// TCK-3063 (ADR-0143) — « Relancer la réclamation » : le texte fixe `reclamation.v1` qui renvoie le lien de l'accord.
+/** Les relances d'un accord : `next_possible_at` vaut `null` avant la première, à la limite, ou après l'échéance du lien. */
+export interface RadarClaimReminderSummary {
+  readonly sent: number;
+  readonly max: number;
+  readonly last_sent_at: string | null;
+  readonly next_possible_at: string | null;
+}
+
+/** `GET advertisers/{id}/claim-reminder` (`RadarClaimReminders::preview`) : sans blocage seulement, le texte et `wa.me`. */
+export interface RadarClaimReminderPreview {
+  readonly version: string;
+  readonly locale: RadarMessageLocale | null;
+  readonly blocking: readonly string[];
+  readonly claim_expires_at: string | null;
+  readonly reminders: RadarClaimReminderSummary;
+  readonly text: string | null;
+  readonly wa_me: string | null;
+  readonly api_channel_available: boolean;
+}
+
+export interface RadarClaimReminderResponse {
+  readonly data: RadarClaimReminderPreview;
+}
+
+export type RadarClaimReminderChannel = 'manual' | 'api';
+
+/** Une relance envoyée, dans l'historique de la fiche. */
+export interface RadarClaimReminderSent {
+  readonly id: number;
+  readonly outreach_id: number;
+  readonly version: string;
+  readonly locale: RadarMessageLocale;
+  readonly message: string;
+  readonly channel: 'whatsapp_manual' | 'whatsapp_cloud';
+  readonly provider_status: string | null;
+  readonly sent_at: string;
+  readonly sent_by: { readonly id: number; readonly name: string } | null;
 }
 
 // TCK-3062 — `RadarAdvertiserState::of()` : une règle ordonnée, la première qui s'applique l'emporte.
@@ -720,6 +762,8 @@ export interface RadarAdvertiserRow {
   readonly reply?: RadarAdvertiserRowReply | null;
   readonly oldest_reviewed_at?: string | null;
   readonly consent?: RadarAdvertiserRowConsent;
+  /** TCK-3063 — dans « Accord reçu » seule : les relances de réclamation de l'accord dont le lien court. */
+  readonly claim_reminders?: RadarClaimReminderSummary;
 }
 
 /** Le corps d'une issue (`POST outreaches/{id}/outcome`) : le motif n'est exigé que pour confirmer un accord discordant. */

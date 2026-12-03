@@ -1083,6 +1083,16 @@ return [
             'under_mandate' => 'This advertiser\'s properties are published under mandate: they have no account to activate.',
             'just_sent' => 'This reminder was just marked as sent: a second marking would not count as another reminder.',
         ],
+        // TCK-3063 (ADR-0143) — "Remind to claim".
+        'claim_reminder' => [
+            'revoked' => 'A consent of this advertiser was withdrawn, or their number was erased: no reminder is sent to them.',
+            'nothing_to_claim' => 'This advertiser has no confirmed consent with a listing awaiting publication: there is nothing to claim.',
+            'expired' => 'The claim link has expired: a reminder does not extend it, a new consent is needed.',
+            'reply_pending' => 'A reply from this advertiser is waiting to be decided: nothing is sent to them before that.',
+            'limit_reached' => 'Claim reminders are used up: a super administrator can publish for them.',
+            'too_soon' => 'The last claim reminder is too recent: the next one will be possible later.',
+            'not_claimed_by_you' => 'Take charge of this advertiser first: the reminder is sent under your name.',
+        ],
         'mandate' => [
             'disabled' => 'Publication under mandate is switched off (ADR-0079 proposed): nothing is published under mandate.',
             'space_missing' => 'No mandate space is designated, or it is suspended: designate one in the platform settings.',

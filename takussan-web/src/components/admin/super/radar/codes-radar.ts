@@ -197,6 +197,14 @@ export const ERREURS_ANNONCEUR_RADAR: Record<string, string> = {
   'radar.listing.stage_conflict': 'listingStageConflict',
   // TCK-2413 — délier le compte supprimé : le compte rattaché ne l'est pas (un STOP rend `do_not_contact`, déjà nommé).
   'radar.advertiser.account_not_deleted': 'accountNotDeleted',
+  // TCK-3063 (ADR-0143) — « Relancer la réclamation » : un refus par verrou.
+  'radar.claim_reminder.revoked': 'claimReminderRevoked',
+  'radar.claim_reminder.nothing_to_claim': 'claimReminderNothing',
+  'radar.claim_reminder.expired': 'claimReminderExpired',
+  'radar.claim_reminder.reply_pending': 'claimReminderReplyPending',
+  'radar.claim_reminder.limit_reached': 'claimReminderLimit',
+  'radar.claim_reminder.too_soon': 'claimReminderTooSoon',
+  'radar.claim_reminder.not_claimed_by_you': 'claimReminderNotClaimed',
 };
 
 /**

@@ -8,6 +8,7 @@ use App\Models\Enums\RadarListingStage;
 use App\Models\RadarAdvertiser;
 use App\Services\Radar\AdvertiserClaim;
 use App\Services\Radar\RadarAdvertiserQueues;
+use App\Services\Radar\RadarClaimReminders;
 use App\Services\Radar\RadarFollowUps;
 use App\Support\Http\ParametreUnique;
 use Illuminate\Database\Eloquent\Builder;
@@ -90,6 +91,8 @@ class RadarAdvertiserController extends Controller
             ], 'created_at'),
             RadarAdvertiserQueues::CONSENTED => $query
                 ->addSelect(['claim_link_issued_at' => $queues->claimLinkIssuedAt(), 'consent_confirmed_at' => $queues->latestConfirmedAt()])
+                // TCK-3063 — les relances de réclamation de l'accord dont le lien court (`claim_reminders` de la ressource).
+                ->addSelect(RadarClaimReminders::listColumns())
                 ->withCount([
                     'listings as consented_open_count' => fn ($q) => $q->where('stage', RadarListingStage::Consented->value)->whereNull('stage_reason'),
                 ]),

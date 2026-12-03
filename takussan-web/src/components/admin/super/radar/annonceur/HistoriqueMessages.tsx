@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { StatusBadge } from '@/components/console';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import type { RadarOutreach } from '@/types/radar';
+import type { RadarClaimReminderSent, RadarOutreach } from '@/types/radar';
 import { CanalMessage } from './CanalMessage';
 import { ReponseVerdict } from './ReponseVerdict';
 import { reponsesRecentesDabord } from './reponses';
@@ -15,6 +15,8 @@ interface HistoriqueMessagesProps {
   readonly messages: readonly RadarOutreach[];
   /** TCK-3062 — replié sous « Historique (n) » dans la fiche : le titre est celui du repli. */
   readonly sansTitre?: boolean;
+  /** TCK-3063 — les relances de réclamation envoyées : un type d'envoi distinct, rangé par date avec les messages. */
+  readonly relances?: readonly RadarClaimReminderSent[];
 }
 
 /**
@@ -22,19 +24,56 @@ interface HistoriqueMessagesProps {
  * annonces couvertes, statut et issue ; le texte exact, enregistré à l'envoi, se replie. Un message encore préparé
  * n'est pas ici : il a son aperçu.
  */
-export function HistoriqueMessages({ messages, sansTitre = false }: HistoriqueMessagesProps) {
+export function HistoriqueMessages({ messages, sansTitre = false, relances = [] }: HistoriqueMessagesProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser.history');
   const fmt = useFormatteurs();
+  // TCK-3063 — une relance s'insère à sa date, sans déranger l'ordre des messages rendu par l'API : avant le
+  // premier message plus ancien qu'elle.
+  const dateDuMessage = (m: RadarOutreach) => m.sent_at ?? m.created_at;
+  const aPlacer = [...relances].sort((a, b) => (a.sent_at < b.sent_at ? 1 : a.sent_at > b.sent_at ? -1 : 0));
+  const lignes: { cle: string; message: RadarOutreach | null; relance: RadarClaimReminderSent | null }[] = [];
+  for (const message of messages) {
+    while (aPlacer.length > 0 && aPlacer[0].sent_at > dateDuMessage(message)) {
+      const relance = aPlacer.shift()!;
+      lignes.push({ cle: `r-${relance.id}`, message: null, relance });
+    }
+    lignes.push({ cle: `m-${message.id}`, message, relance: null });
+  }
+  for (const relance of aPlacer) lignes.push({ cle: `r-${relance.id}`, message: null, relance });
 
   return (
     <section aria-label={t('heading')} className="space-y-3" data-testid="radar-annonceur-historique">
       {sansTitre ? null : <h2 className="font-display text-base font-semibold text-foreground">{t('heading')}</h2>}
-      {messages.length === 0 ? (
+      {lignes.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('none')}</p>
       ) : (
         <ul className="space-y-3">
-          {messages.map((message) => (
-            <li key={message.id} className="space-y-2 rounded-xl border bg-card p-4" data-testid="radar-annonceur-historique-ligne">
+          {lignes.map(({ cle, message, relance }) => (relance !== null ? (
+            <li key={cle} className="space-y-2 rounded-xl border bg-card p-4" data-testid="radar-annonceur-historique-relance">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone="neutral" label={t('claimReminder.badge')} />
+              </div>
+              <dl className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[max-content_1fr]">
+                <dt className="text-muted-foreground">{t('date')}</dt>
+                <dd className="text-foreground">{t('sentAt', { date: fmt.dateTime(relance.sent_at) })}</dd>
+                <dt className="text-muted-foreground">{t('author')}</dt>
+                <dd className="text-foreground">{relance.sent_by?.name ?? t('unknownAuthor')}</dd>
+                <dt className="text-muted-foreground">{t('locale')}</dt>
+                <dd className="text-foreground uppercase">{relance.locale}</dd>
+                <dt className="text-muted-foreground">{t('channel')}</dt>
+                <dd className="text-foreground">{t(`claimReminder.channels.${relance.channel === 'whatsapp_cloud' ? (relance.provider_status === 'ambiguous' ? 'ambiguous' : 'api') : 'manual'}`)}</dd>
+                <dt className="text-muted-foreground">{t('claimReminder.version')}</dt>
+                <dd className="text-foreground">{relance.version}</dd>
+              </dl>
+              <details className="text-sm">
+                <summary className="cursor-pointer rounded-sm text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                  {t('text')}
+                </summary>
+                <pre className="mt-2 rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap text-foreground" data-testid="radar-annonceur-historique-relance-texte">{relance.message}</pre>
+              </details>
+            </li>
+          ) : message === null ? null : (
+            <li key={cle} className="space-y-2 rounded-xl border bg-card p-4" data-testid="radar-annonceur-historique-ligne">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge
                   tone={message.status === 'closed' ? 'success' : 'info'}
@@ -90,7 +129,7 @@ export function HistoriqueMessages({ messages, sansTitre = false }: HistoriqueMe
                 </details>
               ) : null}
             </li>
-          ))}
+          )))}
         </ul>
       )}
     </section>

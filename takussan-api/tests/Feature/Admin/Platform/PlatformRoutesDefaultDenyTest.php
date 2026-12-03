@@ -117,6 +117,9 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         // TCK-2394 — la relance d'activation (lire, marquer envoyée) : du démarchage.
         'admin.radar.advertisers.activation-reminder',
         'admin.radar.advertisers.activation-reminder.sent',
+        // TCK-3063 (ADR-0143) — « Relancer la réclamation » (lire, envoyer) : relancer n'est pas publier.
+        'admin.radar.advertisers.claim-reminder',
+        'admin.radar.advertisers.claim-reminder.store',
         // TCK-2468 (ADR-0087) — lire les cibles et leurs annonces (`platform.radar.operate`) ; les écrire reste au `super_admin`.
         'admin.radar.targets.index',
         'admin.radar.targets.show',

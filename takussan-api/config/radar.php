@@ -144,6 +144,11 @@ return [
     'claim' => [
         'link_ttl_days' => 30,
         'demand_min_searches' => 50,
+        // TCK-3063 (ADR-0143 §4) — « Relancer la réclamation » : au plus `reminder_max` relances par message d'accord, à
+        // `reminder_after_days` jours d'écart au moins (la première n'attend pas). Le lien n'est pas renouvelé. Lu par
+        // `App\Services\Radar\RadarClaimReminders`, et nulle part ailleurs.
+        'reminder_max' => 2,
+        'reminder_after_days' => 7,
     ],
 
     // TCK-2392 (ADR-0077 §10) — la collecte automatique. ÉTEINTE par défaut : chaque site a sa ligne dans

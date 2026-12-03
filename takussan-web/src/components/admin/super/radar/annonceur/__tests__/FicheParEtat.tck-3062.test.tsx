@@ -18,7 +18,7 @@ import type { RadarAdvertiserDetail } from '@/types/radar';
 
 import { RadarAdvertiserCard } from '../RadarAdvertiserCard';
 import { vueDesFiles } from '../files';
-import { annonce, annonceur, messageEnvoye, reponse, SANS_RELANCE } from './mocks';
+import { annonce, annonceur, apercuRelance, messageEnvoye, reponse, SANS_RELANCE } from './mocks';
 
 const SUPER: PlatformAbilities = { level: 'super_admin', abilities: [...PLATFORM_ABILITIES] };
 const SUPPORT: PlatformAbilities = { level: 'support', abilities: ['platform.console.access', 'platform.radar.operate'] };
@@ -38,6 +38,7 @@ beforeEach(() => {
   api
     .sur('GET', FICHE, () => ({ data: serveur }))
     .sur('GET', '/api/admin/radar/advertisers/7/activation-reminder', { data: SANS_RELANCE })
+    .sur('GET', '/api/admin/radar/advertisers/7/claim-reminder', { data: apercuRelance() }) // TCK-3063
     .sur('GET', LISTE, (appel: AppelSimule) => {
       const ids = files[appel.requete.get('filter[queue]') ?? ''] ?? [];
       const parPage = Number(appel.requete.get('per_page'));

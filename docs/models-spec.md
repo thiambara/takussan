@@ -6032,6 +6032,14 @@ NOT NULL` (TCK-2395). Unique partiel `radar_outreaches_provider_callback_unique 
 provider_callback_token IS NOT NULL` (TCK-2436). Index partiel `radar_outreaches_awaiting_idx (sent_at) WHERE outcome IS NULL AND sent_at IS NOT NULL` :
 la file « à relancer ».
 
+**Table voisine — `radar_claim_reminders` (`App\Models\RadarClaimReminder`, TCK-3063, [ADR-0143](adr/0143-le-radar-relance-une-reclamation-par-un-texte-fixe-qui-renvoie-le-meme-lien.md)).**
+Une relance de réclamation envoyée : `radar_advertiser_id`, `radar_outreach_id` (le message d'accord dont le lien est
+renvoyé, sans renouvellement), `version` (`reclamation.v1`), `locale` (celle du message d'accord), `message` (le texte
+exact), `channel` (`RadarOutreachChannel`), `provider_message_id`, `provider_status`, `sent_at`, `sent_by_id`. Pas de
+brouillon ; au plus `radar.claim.reminder_max` (2) par message d'accord, à `radar.claim.reminder_after_days` (7) jours
+d'écart. Hors de `radar_outreaches` : elle n'attend aucune réponse et n'entre dans aucune file. Ni nom ni numéro dans
+le texte : la purge n'a rien à y effacer.
+
 ### 111. RadarConsent 🆕
 
 **Table :** `radar_consents` (migration `2026_10_28_100300`, TCK-2388 ; `2026_10_29_200000`, TCK-2391 ;

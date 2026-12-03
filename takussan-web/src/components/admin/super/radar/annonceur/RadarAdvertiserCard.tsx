@@ -55,6 +55,7 @@ import { ListeAnnonces } from './ListeAnnonces';
 import { PanneauIdentite } from './PanneauIdentite';
 import { PreparationMessage } from './PreparationMessage';
 import { RelanceActivation } from './RelanceActivation';
+import { RelanceReclamation } from './RelanceReclamation'; // TCK-3063
 import {
   attendUneReponseParLApi,
   langueDeRelance,
@@ -299,7 +300,20 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
       </Button>
     );
   }
-  // `remind_claim` (le `support` sur un accord) : TCK-3063 posera « Relancer la réclamation » ici.
+  // TCK-3063 — `remind_claim` (le `support` sur un accord) : « Relancer la réclamation », fermé sans la prise.
+  if (prochainGeste === null && etat.next_action === 'remind_claim') {
+    prochainGeste = (
+      <RelanceReclamation
+        advertiserId={annonceur.id}
+        nom={annonceur.display_name}
+        depuis="fiche"
+        mienne={mienne}
+        desactive={stoppe || enCours}
+        className={ACTION_TETE}
+        testId="radar-annonceur-prochain-geste"
+      />
+    );
+  }
 
   // TCK-2389 → TCK-3062 — « Publier pour lui › » : le geste du `super_admin` (`<Geste>`, TCK-3037 : absent, pas grisé),
   // offert dès qu'une annonce est couverte par un accord valide ; en plein quand c'est le prochain geste de l'état.
@@ -378,10 +392,11 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
     ? [<p key="stop" className="text-sm text-foreground/80">{tFiche2('aFaire.stopBody')}</p>, ...apercus, suivis]
     : suiviDAbord
       ? [suivis, nouveauMessage, ...apercus]
-      : [etat.key === 'consented' ? <AccordConfirme key="accord" annonceur={annonceur} /> : null, nouveauMessage, ...apercus, suivis];
+      : [etat.key === 'consented' ? <AccordConfirme key="accord" annonceur={annonceur} mienne={mienne} desactive={stoppe || enCours} /> : null, nouveauMessage, ...apercus, suivis];
   const aFaireVide = contenuAFaire.every((c) => c === null);
 
-  const envoyesDates = envoyes.map((m) => m.sent_at).filter((d): d is string => d !== null).sort();
+  // TCK-3063 — une relance de réclamation compte comme un envoi de l'historique.
+  const envoyesDates = [...envoyes.map((m) => m.sent_at), ...(annonceur.claim_reminders ?? []).map((r) => r.sent_at)].filter((d): d is string => d !== null).sort();
   const dernierEnvoi = envoyesDates.at(-1) ?? null;
 
   return (
@@ -480,16 +495,16 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
           </summary>
           <div className="px-4 pb-4"><PanneauIdentite annonceur={annonceur} sansTitre /></div>
         </details>
-        {envoyes.length > 0 ? (
+        {envoyes.length + (annonceur.claim_reminders?.length ?? 0) > 0 ? (
           <details className={REPLI} data-testid="radar-annonceur-repli-historique">
             <summary className={RESUME}>
               <ChevronRight className="size-4 flex-none text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
-              <span className="font-semibold text-foreground">{tFiche2('history', { count: envoyes.length })}</span>
+              <span className="font-semibold text-foreground">{tFiche2('history', { count: envoyes.length + (annonceur.claim_reminders?.length ?? 0) })}</span>
               {dernierEnvoi ? (
-                <span className="truncate text-muted-foreground">{tFiche2('historyResume', { count: envoyes.length, date: fmt.date(dernierEnvoi) })}</span>
+                <span className="truncate text-muted-foreground">{tFiche2('historyResume', { count: envoyes.length + (annonceur.claim_reminders?.length ?? 0), date: fmt.date(dernierEnvoi) })}</span>
               ) : null}
             </summary>
-            <div className="px-4 pb-4"><HistoriqueMessages messages={envoyes} sansTitre /></div>
+            <div className="px-4 pb-4"><HistoriqueMessages messages={envoyes} relances={annonceur.claim_reminders} sansTitre /></div>
           </details>
         ) : null}
       </div>

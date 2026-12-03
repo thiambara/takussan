@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Admin\RadarActivationReminderController;
 use App\Http\Controllers\Api\Admin\RadarAdvertiserAccountController;
 use App\Http\Controllers\Api\Admin\RadarAdvertiserController;
+use App\Http\Controllers\Api\Admin\RadarClaimReminderController; // TCK-3063
 use App\Http\Controllers\Api\Admin\RadarCrawlController;
 use App\Http\Controllers\Api\Admin\RadarDashboardController;
 use App\Http\Controllers\Api\Admin\RadarDemandController;
@@ -143,6 +144,18 @@ Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbilit
     ->group(function () {
         Route::get('advertisers/{advertiser}/activation-reminder', [RadarActivationReminderController::class, 'show'])->name('admin.radar.advertisers.activation-reminder');
         Route::post('advertisers/{advertiser}/activation-reminder/sent', [RadarActivationReminderController::class, 'sent'])->name('admin.radar.advertisers.activation-reminder.sent');
+    });
+
+/*
+| TCK-3063 (ADR-0143) — « Relancer la réclamation » : le texte fixe `reclamation.v1` qui renvoie le lien du message d'accord,
+| sans le renouveler. `platform.radar.operate`, du `support` au `super_admin` : relancer n'est pas publier (ADR-0047).
+| L'envoi exige la prise en charge.
+*/
+Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbility::RadarOperate->value])
+    ->prefix('admin/radar')
+    ->group(function () {
+        Route::get('advertisers/{advertiser}/claim-reminder', [RadarClaimReminderController::class, 'show'])->name('admin.radar.advertisers.claim-reminder');
+        Route::post('advertisers/{advertiser}/claim-reminder', [RadarClaimReminderController::class, 'store'])->name('admin.radar.advertisers.claim-reminder.store');
     });
 
 /*

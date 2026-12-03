@@ -71,6 +71,11 @@ class DateInventoryByValueTest extends TestCase
             .'`paid_at`, sort par `BaseResource::instantOnWire()` (ADR-0018) ; le reste, des chaînes et des montants.',
         'App\Http\Resources\Api\Admin\PlatformPayoutResource::payments_count' => '`when()` sur un `additional()` que seul '
             .'`PlatformPayoutController::presenter()` pose : un ENTIER, jamais une date.',
+        // TCK-3063
+        'App\Http\Resources\Api\Admin\RadarAdvertiserResource::claim_reminders' => '`when()` sur les sous-requêtes '
+            .'`claim_reminders_sent`/`claim_reminders_last_at` que seul `RadarAdvertiserController::index` pose dans « Accord reçu » '
+            .'(et l\'historique de `asCard()`, que le parcours ne résout pas) : `{sent, max, last_sent_at, next_possible_at}`, dont '
+            .'les dates sortent par `BaseResource::instantOnWire()` (ADR-0018) ; épinglées par `RadarClaimReminderTest`.',
         'App\Http\Resources\Api\Admin\RadarAdvertiserResource::counts' => '`when()` sur des `withCount` aliasés (`reviewed_count`, '
             .'`contacted_count`, `consented_count`) que seul `RadarAdvertiserController::index` pose (TCK-2388) : trois '
             .'ENTIERS, jamais une date. Le sujet du parcours vient d\'une factory, pas de cette requête.',
