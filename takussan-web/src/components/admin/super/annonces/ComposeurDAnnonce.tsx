@@ -181,23 +181,25 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
   const pied = (
     <Geste geste={GESTE_SUPER_ADMIN}>
       {brouillon ? (
-        <>
+        // Au téléphone, « Publier maintenant… » d'abord, pleine largeur, et les deux autres dessous (maquette « Nouvelle
+        // annonce », téléphone) : trois boutons sur une ligne de 390 px se coupaient (passe de fidélité du 2026-12-03).
+        <div className="flex w-full flex-wrap items-center justify-end gap-2">
           <Button
             type="button"
             variant="ghost"
-            className="text-encre-douce xl:mr-auto xl:px-0"
+            className="text-encre-douce max-md:flex-1 xl:mr-auto xl:px-0"
             disabled={occupe}
             onClick={() => enregistrer(toPayload({ ...form, isActive: false }))}
           >
             {tc('enregistrerBrouillon')}
           </Button>
-          <Button type="button" variant="outline" disabled={occupe || !aVenir} onClick={() => preparer('programmer')}>
+          <Button type="button" variant="outline" className="max-md:flex-1" disabled={occupe || !aVenir} onClick={() => preparer('programmer')}>
             {tc('programmer')}
           </Button>
-          <Button type="button" disabled={occupe || aVenir || form.titleFr.trim() === ''} onClick={() => preparer('publier')}>
+          <Button type="button" className="max-md:order-first max-md:w-full" disabled={occupe || aVenir || form.titleFr.trim() === ''} onClick={() => preparer('publier')}>
             {tc('publier')}
           </Button>
-        </>
+        </div>
       ) : (
         <>
           {enDiffusion && annonceId ? (
@@ -313,10 +315,10 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
                   <legend className="mb-1.5 text-ui font-medium">{tc('wolof')}</legend>
                   <Input profil="phrase" aria-label={tc('titreWo')} placeholder={tc('titreFrAide')} value={form.titleWo} onChange={(e) => changer({ titleWo: e.target.value })} />
                   <Textarea profil="texte-long" rows={2} aria-label={tc('texteWo')} placeholder={tc('texteFrAide')} value={form.bodyWo} onChange={(e) => changer({ bodyWo: e.target.value })} />
-                  <p className="text-legende text-muted-foreground">{tc('wolofAide')}</p>
+                  <p className="text-[0.75rem] text-muted-foreground">{tc('wolofAide')}</p>
                 </fieldset>
               ) : (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-legende text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-[0.75rem] text-muted-foreground">
                   <span className="font-medium text-encre-douce">{tc('wolof')}</span>
                   <span className="min-w-0 flex-1">{tc('wolofAide')}</span>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setWolofOuvert(true)}>
@@ -353,7 +355,7 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div className="min-w-0">
-                <Label htmlFor="annonce-agences" className="mb-1.5">{tc('agences')}</Label>
+                <Label htmlFor="annonce-agences" className="mb-1.5 text-ui">{tc('agences')}</Label>
                 <CibleDesAgences agencyIds={form.agencyIds} surChangement={(agencyIds) => changer({ agencyIds })} agences={agences} />
               </div>
               <Champ
@@ -388,7 +390,7 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
               )}
             </p>
             {form.audiences.map((a) => (
-              <p key={a} className="mt-0.5 text-legende text-muted-foreground">{tc(`${a}Aide`)}</p>
+              <p key={a} className="mt-0.5 text-[0.75rem] text-muted-foreground">{tc(`${a}Aide`)}</p>
             ))}
           </Bloc>
 
@@ -463,12 +465,12 @@ function Apercu({ form }: { readonly form: FormState }) {
     <section
       aria-label={tc('blocs.apercu')}
       data-testid="apercu-de-l-annonce"
-      className="sticky -bottom-5 -mx-5 -mb-5 border-t border-border bg-muted px-5 pt-2.5 pb-3 max-xl:-mx-4 max-xl:-bottom-8 max-xl:-mb-8"
+      className="-mx-5 md:sticky md:-bottom-5 -mb-5 border-t border-border bg-muted px-5 pt-2.5 pb-3 max-xl:-mx-4 max-xl:-bottom-8 max-xl:-mb-8"
     >
       <SousTitre>{tc('blocs.apercu')}</SousTitre>
       {titre ? (
         <div className="flex gap-3">
-          <div className="min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-background" data-testid="apercu-bureau">
+          <div className="min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-background max-md:hidden" data-testid="apercu-bureau">
             <p className="border-b border-border bg-muted/50 px-2 py-1 text-[0.625rem] text-muted-foreground">{tc('apercuBureau')}</p>
             <div className="p-2">
               <BandeauDAnnonce apercu severity={form.severity} title={form.titleFr} body={form.bodyFr} />
@@ -478,7 +480,7 @@ function Apercu({ form }: { readonly form: FormState }) {
               </div>
             </div>
           </div>
-          <div className="w-[8.25rem] flex-none overflow-hidden rounded-[1.125rem] border border-border bg-background p-1.5" data-testid="apercu-telephone">
+          <div className="w-[8.25rem] flex-none overflow-hidden rounded-[1.125rem] max-md:w-full border border-border bg-background p-1.5" data-testid="apercu-telephone">
             <p className="pb-1 text-center text-[0.5625rem] text-muted-foreground">{tc('apercuTelephone')}</p>
             <BandeauDAnnonce apercu compact severity={form.severity} title={form.titleFr} body="" />
             <div className="mt-1.5 space-y-1" aria-hidden="true">
@@ -495,7 +497,7 @@ function Apercu({ form }: { readonly form: FormState }) {
 }
 
 function SousTitre({ children }: { readonly children: ReactNode }) {
-  return <p className="mb-1.5 text-legende font-semibold tracking-[0.06em] text-muted-foreground uppercase">{children}</p>;
+  return <p className="mb-1.5 text-[0.75rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{children}</p>;
 }
 
 function Bloc({ titre, children }: { readonly titre: string; readonly children: ReactNode }) {
@@ -532,10 +534,10 @@ function Champ({
 }) {
   return (
     <div className="min-w-0">
-      <Label htmlFor={id} className="mb-1.5">{libelle}</Label>
+      <Label htmlFor={id} className="mb-1.5 text-ui">{libelle}</Label>
       {children}
       <Manquant id={id} visible={manquant} />
-      {aide ? <div className="mt-1 text-legende text-muted-foreground">{aide}</div> : null}
+      {aide ? <div className="mt-1 text-[0.75rem] text-muted-foreground">{aide}</div> : null}
     </div>
   );
 }

@@ -101,7 +101,7 @@ export function QuartiersDuReferentiel() {
           </div>
           <div className="relative w-full sm:w-60">
             <label htmlFor={idRecherche} className="sr-only">{t('recherche')}</label>
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 stroke-2 text-muted-foreground" aria-hidden="true" />
             <Input id={idRecherche} profil="recherche" placeholder={t('recherche')} className="pl-8" value={saisie} onChange={(e) => setSaisie(e.target.value)} />
             {/* Plusieurs champs dans le formulaire : sans bouton d'envoi, Entrée n'envoie rien (soumission implicite). */}
             <button type="submit" className="sr-only">{t('chercher')}</button>
@@ -126,7 +126,7 @@ export function QuartiersDuReferentiel() {
             </SelectContent>
           </Select>
           {resume ? (
-            <p className="text-xs text-muted-foreground sm:ml-auto" data-testid="resume-quartiers">
+            <p className="text-[0.75rem] text-muted-foreground sm:ml-auto" data-testid="resume-quartiers">
               {nomDeVille
                 ? t('resumeVille', { count: resume.neighborhoods, ville: nomDeVille, sansTexte: resume.without_text })
                 : t('resume', { count: resume.neighborhoods, sansTexte: resume.without_text })}
@@ -202,9 +202,9 @@ function TableDesQuartiers({
         ))}
       </ul>
       <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block" data-component="table-quartiers">
-        <table className="min-w-full text-sm">
+        <table className="min-w-full text-ui">
           <caption className="sr-only">{t('caption')}</caption>
-          <thead className="border-b border-border text-left text-xs text-muted-foreground">
+          <thead className="border-b border-border text-left text-[0.75rem] text-muted-foreground">
             <tr>
               <th scope="col" className="h-10 px-4 font-medium">{t('colonnes.quartier')}</th>
               <th scope="col" className={cn('h-10 px-4 font-medium', etroite && 'xl:hidden')}>{t('colonnes.ville')}</th>

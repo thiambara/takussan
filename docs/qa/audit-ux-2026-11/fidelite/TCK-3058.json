@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3058",
  "coque": false,
+ "etend": "TCK-3036.json",
  "ecrans": [
   {
    "page": "console-modeles",
@@ -111,27 +112,43 @@
  "roles": [
   {
    "nom": "événement de la liste",
-   "produit": "nav[aria-label] button",
-   "maquette": "div.relative.mx-1\\.5"
+   "maquette": {
+    "boiteDe": "Paiement reçu",
+    "min": 30
+   },
+   "produit": {
+    "boiteDe": "Paiement reçu",
+    "min": 30
+   }
   },
   {
+   "appareil": "desktop",
    "nom": "éditeur",
-   "produit": "section[aria-labelledby=titre-du-modele]",
-   "maquette": "div.flex-1.flex-col"
+   "maquette": {
+    "boiteDe": "Corps",
+    "min": 300
+   },
+   "produit": {
+    "boiteDe": "Corps",
+    "min": 300
+   },
+   "contenu": false
   },
   {
+   "appareil": "desktop",
    "nom": "aperçu",
-   "produit": "[data-testid=apercu]",
-   "maquette": "div.w-\\[34\\%\\]"
+   "maquette": {
+    "boiteDe": "Tel qu’il arrivera dans la boîte",
+    "min": 150
+   },
+   "produit": {
+    "boiteDe": "Tel qu’il arrivera dans la boîte",
+    "min": 150
+   },
+   "contenu": false
   }
  ],
- "zones": [
-  {
-   "nom": "coque",
-   "selecteur": "aside, header",
-   "seuil": 0.005
-  }
- ],
+ "zones": [],
  "alias": {
   "Rester sur « Réservation confirmée »": "Continuer la saisie"
  },

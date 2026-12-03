@@ -51,7 +51,7 @@ export function PrisPar({ nom }: { readonly nom: string }) {
   const t = useTranslations('superAdmin.moderation.liste');
   return (
     <span className="inline-flex h-5 flex-none items-center gap-1 rounded-full bg-accent/15 px-1.5 text-[0.6875rem] font-medium text-accent">
-      <Hand className="size-3" aria-hidden="true" />
+      <Hand className="size-3 stroke-2" aria-hidden="true" />
       {t('prisPar', { name: nom.split(' ')[0] })}
     </span>
   );

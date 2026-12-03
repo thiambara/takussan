@@ -92,7 +92,7 @@ Le super-admin retrouve n'importe quel bien de n'importe quelle agence, voit d'u
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, table et fiche ouverte côte à côte sans défilement horizontal du document (la table défile dans sa boîte au besoin) ; sous 1280, la fiche en panneau superposé ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Tests attendus
@@ -117,3 +117,51 @@ _(à remplir par implementing-specs)_
 - Ablations (rouge constaté, md5 restauré) : verrou → dépublication (AC3), sous-requête de compte (AC2), garde de page client et serveur (AC1), relais rebranché sur `/api/properties` (AC1), « Retirer du site… » sur un bien verrouillé (AC6), motif du lot (AC7), motif du retrait (AC5).
 - Écarts : « Lever le verrou… » remplacé par une phrase (déverrouillage à la file, ADR-0043 § 4) ; pas de retrait en lot (geste par bien) ; motifs d'archivage composés dans le texte libre `reason` ; motif « abandonnée de longue date » (garde des délais promis) ; contrôle « Visibilité » remplacé par « Publication » (maquette) ; l'historique compose le journal existant et les signalements reçus.
 - Fidélité : fiche `TCK-3053.json` écrite ; gel `console-biens` et AC-F2…F6 laissés à la session. ⚠ Le `next dev` du port 3001 sert un relais `super-admin-properties` périmé (réponse de `/api/properties`, sans `trust` : la page casse) alors que le fichier et `/api/admin/properties` sont justes — redémarrer `next dev` avant les captures.
+
+### Fidélité (passe du 2026-12-03)
+
+Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BASE_MAQUETTES=http://localhost:3001`. La table donne le dernier relevé de chaque écran ; les écrans touchés par une correction ont été rejoués après elle. Les rapports sont dans `takussan-web/.fidelite/TCK-3053/`, avec le rideau de chaque écran dans son `cote-a-cote.png`.
+
+| écran | appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels | zones de coque (%) |
+|---|---|---|---|---|---|---|---|
+| a-0 | 390 | 30 | 20 | 15 | 13 | 21,14 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-0 | 1440 | 60 | 58 | 23 | 26 | 9,91 | rail 0,09, colonne 0,44 |
+| a-0 | 1280 | 60 | 56 | 23 | 25 | 9,51 | rail 0,09, colonne 0,44 |
+| a-1 | 390 | 0 | 10 | 4 | 58 | 27,34 | en-tête du téléphone 7,44 |
+| a-1 | 1440 | 60 | 43 | 13 | 85 | 12,56 | rail 0,09, colonne 0,44 |
+| a-2 | 390 | 0 | 10 | 4 | 91 | 40,18 | en-tête du téléphone 35,79 |
+| a-2 | 1440 | 60 | 58 | 13 | 102 | 76,68 | rail 97,82, colonne 98,19 |
+| a-4 | 1440 | 60 | 57 | 25 | 27 | 81,19 | rail 97,82, colonne 98,19 |
+| a-5 | 390 | 30 | 13 | 5 | 17 | 7,13 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-5 | 1440 | 60 | 30 | 5 | 10 | 1,67 | rail 0,09, colonne 0,44 |
+| a-6 | 390 | 30 | 12 | 23 | 16 | 18,61 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-6 | 1440 | 60 | 27 | 6 | 13 | 8,59 | rail 0,09, colonne 0,44 |
+| a-7 | 390 | 32 | 4 | 0 | 5 | 0,55 | en-tête du téléphone 0,01, barre d'onglets 0 |
+| a-7 | 1440 | 43 | 11 | 3 | 7 | 1,84 | rail 0,27, colonne 3,54 |
+
+**Corrections de cette passe**
+
+- `biens/*.tsx` (`CatalogueDesBiens`, `FicheDuBien`, `ArchivageDialog`, `RetraitDuSiteDialog`, `pieces`) :
+  - `text-xs` devient `text-[0.75rem]` et `text-sm` devient `text-ui` ;
+  - `stroke-2` sur Archive, ArrowUpRight, Lock et SearchX.
+- Les écrans a-0, a-1 et a-2 ont été rejoués après ces corrections.
+- Références `console-biens` gelées pendant cette passe, sous verrou : 24 images, plus `gel.json`, `retenues.json` et JOURNAL.
+
+**Écarts acceptés**
+
+- Voile et bordure du dialogue : `bg-scrim/10 backdrop-blur-xs` au lieu de `bg-foreground/30`, et le liseré transparent de 1 px de `Button`, viennent des primitives partagées avec `/app` (ADR-0142 § 3). Écart accepté. C'est ce qui met les zones de coque à environ 98 % sous un dialogue.
+- Encre douce (`text-encre-douce`, TCK-658) : écart accepté d'avance, non corrigé.
+- Écarts de brique, signalés et non corrigés : `DataTable` compacte (corps 12,6, en-têtes 10,8, TCK-3037) ; `StatusBadge` (pastille 10,8/500 contre 11/600) ; `Button` `size=sm` (texte 12,6, rayon 9 contre 7,2) ; `Label` 12,6 ; chevrons des `Select` à 1,5 ; titre de `PanneauDroit` à 17 px contre 16. Au téléphone : `PageDeConsole` affiche un h1 absent de la maquette, et l'en-tête de détail de la coque (retour) s'en écarte de 5 à 10 % sur la zone.
+- Pictogrammes : la portée `/app` passe les icônes Lucide à un trait de 1,5 dès md. Les icônes de la page sont forcées en `stroke-2`, selon le précédent ba4468bc6.
+- Données : l'essentiel des absents vient de la base de dev (autres lignes, autres volumes que la maquette), non d'un élément manquant dans le code.
+- Données de dev : aucun bien « signalé » (`filter[trust]=reported`) ni « en attente » (`hold`). a-1 est relevé sur la fiche du premier bien de la liste ; a-3 n'est pas relevé.
+- a-2 (dialogue « Retirer du site ») : 76 % de pixels, dus au voile du dialogue, qui est un écart accepté.
+- a-4 au téléphone (sélection de trois biens puis Archiver) : la perturbation ne trouve pas les cases à cocher au téléphone, où les lignes sont des cartes. Seul 1440 est relevé.
+- Fiche au téléphone (a-1) : l'en-tête de détail de la coque s'écarte de 7,4 %, un écart de brique.
+
+**AC-F**
+
+- AC-F2 et AC-F3 : non cochés. a-3 n'a pas été relevé, et les écarts sont expliqués ci-dessus mais ne sont pas à zéro.
+- AC-F4 : non coché, à cause du dialogue (voile accepté) et de l'en-tête de détail au téléphone. Ailleurs, le rail est à 0,09 et la colonne à 0,44.
+- AC-F5 : coché.
+- AC-F6 : non coché. `balayer` donne un débord de 0 à 768, 1024 et 1280 avec la table seule, mais la fiche ouverte à 1280 n'a pas été balayée.

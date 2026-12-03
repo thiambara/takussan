@@ -44,11 +44,11 @@ export function PastillesDeConfiance({ trust, max }: { readonly trust: Confiance
         <StatusBadge
           key={s}
           tone={TON_DE_CONFIANCE[s]}
-          icon={s === 'hold' ? <Lock className="size-3" aria-hidden="true" /> : undefined}
+          icon={s === 'hold' ? <Lock className="size-3 stroke-2" aria-hidden="true" /> : undefined}
           label={s === 'reported' ? t('reported', { count: trust.open_reports }) : t(s)}
         />
       ))}
-      {montres.length < signaux.length ? <span className="text-xs text-muted-foreground">+{signaux.length - montres.length}</span> : null}
+      {montres.length < signaux.length ? <span className="text-[0.75rem] text-muted-foreground">+{signaux.length - montres.length}</span> : null}
     </span>
   );
 }

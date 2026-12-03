@@ -259,7 +259,7 @@ export function FileDesConversations() {
         >
           <div className="md:flex md:min-h-0 md:overflow-clip md:rounded-xl md:border md:border-border md:bg-card max-md:-mx-4">
             <div className="@container flex min-w-0 flex-1 flex-col" data-testid="conversations-liste">
-              <div className="flex h-10 flex-none items-center gap-3 border-b border-border px-4 text-xs font-medium text-muted-foreground max-md:hidden">
+              <div className="flex h-10 flex-none items-center gap-3 border-b border-border px-4 text-[0.75rem] font-medium text-muted-foreground max-md:hidden">
                 <div className={GRILLE} aria-hidden="true">
                   <span className="col-span-2 md:col-span-1">{t('colonnes.fil')}</span>
                   <span>{t('colonnes.motif')}</span>
@@ -280,7 +280,7 @@ export function FileDesConversations() {
                       data-testid={`fil-${fil.conversation.id}`}
                       data-choisi={estChoisi || undefined}
                       className={cn(
-                        'relative flex items-center gap-3 px-4 text-sm',
+                        'relative flex items-center gap-3 px-4 text-ui',
                         'md:h-10 md:border-b md:border-border',
                         'max-md:h-[5.5rem] max-md:rounded-xl max-md:border max-md:border-border max-md:bg-card',
                         estChoisi && 'md:bg-primary/[0.07] md:font-semibold md:before:absolute md:before:inset-y-0 md:before:left-0 md:before:w-[3px] md:before:bg-primary',
@@ -325,7 +325,7 @@ export function FileDesConversations() {
                   );
                 })}
               </ul>
-              <div className="flex h-10 flex-none items-center gap-2 px-4 text-xs text-muted-foreground">
+              <div className="flex h-10 flex-none items-center gap-2 px-4 text-[0.75rem] text-muted-foreground">
                 <span className="flex-1 tabular-nums" data-testid="conversations-pagination">{titreDeLaListe}</span>
                 {debut && (traites ?? 0) > 0 ? (
                   <button type="button" className="font-medium text-primary hover:underline md:hidden" onClick={() => poser('filter[status]', 'handled')}>
@@ -339,7 +339,7 @@ export function FileDesConversations() {
                   disabled={(meta?.current_page ?? 1) <= 1}
                   onClick={() => changerDePage((meta?.current_page ?? 1) - 1)}
                 >
-                  <ChevronLeft className="size-4" aria-hidden="true" />
+                  <ChevronLeft className="size-4 stroke-2" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -348,7 +348,7 @@ export function FileDesConversations() {
                   disabled={(meta?.current_page ?? 1) >= (meta?.last_page ?? 1)}
                   onClick={() => changerDePage((meta?.current_page ?? 1) + 1)}
                 >
-                  <ChevronRight className="size-4" aria-hidden="true" />
+                  <ChevronRight className="size-4 stroke-2" aria-hidden="true" />
                 </button>
               </div>
             </div>

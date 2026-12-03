@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3052",
  "coque": false,
+ "etend": "TCK-3036.json",
  "ecrans": [
   {
    "page": "console-moderation",
@@ -8,7 +9,7 @@
    "ecran": 0,
    "nom": "Biens · dossier d’un doublon (×4)",
    "route": "/super-admin/moderation",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-0-telephone.json",
     "bureau-1440": "references/console-moderation/a-0-bureau-1440.json",
@@ -22,7 +23,7 @@
    "ecran": 1,
    "nom": "Dossier doublon (téléphone plein écran)",
    "route": "/super-admin/moderation?dossier=<clé d’un doublon>",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-1-telephone.json",
     "bureau-1440": "references/console-moderation/a-1-bureau-1440.json",
@@ -36,7 +37,7 @@
    "ecran": 2,
    "nom": "Dossier d’un bien signalé 3 fois",
    "route": "/super-admin/moderation?filter[source]=report",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-2-telephone.json",
     "bureau-1440": "references/console-moderation/a-2-bureau-1440.json",
@@ -50,7 +51,7 @@
    "ecran": 3,
    "nom": "Dossier d’un bien à valider",
    "route": "/super-admin/moderation?filter[source]=pending_review",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-3-telephone.json",
     "bureau-1440": "references/console-moderation/a-3-bureau-1440.json",
@@ -64,7 +65,7 @@
    "ecran": 4,
    "nom": "Motif « Autre motif » · feuille du bas au téléphone",
    "route": "/super-admin/moderation?dossier=<clé d’un doublon>",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-4-telephone.json",
     "bureau-1440": "references/console-moderation/a-4-bureau-1440.json",
@@ -78,7 +79,7 @@
    "ecran": 5,
    "nom": "Avis · dossier d’un avis signalé",
    "route": "/super-admin/moderation/avis?filter[status]=flagged",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-5-telephone.json",
     "bureau-1440": "references/console-moderation/a-5-bureau-1440.json",
@@ -92,7 +93,7 @@
    "ecran": 6,
    "nom": "Avis · la file au téléphone",
    "route": "/super-admin/moderation/avis",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-6-telephone.json",
     "bureau-1440": "references/console-moderation/a-6-bureau-1440.json",
@@ -106,7 +107,7 @@
    "ecran": 7,
    "nom": "Avis suspect",
    "route": "/super-admin/moderation/avis?sort=suspicious",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-7-telephone.json",
     "bureau-1440": "references/console-moderation/a-7-bureau-1440.json",
@@ -120,7 +121,7 @@
    "ecran": 8,
    "nom": "Mode « une à la fois » (téléphone)",
    "route": "/super-admin/moderation/avis?dossier=<clé>&une=1",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-8-telephone.json",
     "bureau-1440": "references/console-moderation/a-8-bureau-1440.json",
@@ -134,7 +135,7 @@
    "ecran": 13,
    "nom": "Élément pris par un autre",
    "route": "/super-admin/moderation?dossier=<clé d’un dossier pris>",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-13-telephone.json",
     "bureau-1440": "references/console-moderation/a-13-bureau-1440.json",
@@ -148,7 +149,7 @@
    "ecran": 14,
    "nom": "Lot : 3 cochés, « 2 traités, 1 en échec »",
    "route": "/super-admin/moderation",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-14-telephone.json",
     "bureau-1440": "references/console-moderation/a-14-bureau-1440.json",
@@ -162,7 +163,7 @@
    "ecran": 15,
    "nom": "File vide",
    "route": "/super-admin/moderation?filter[agency_id]=<agence sans dossier>",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-15-telephone.json",
     "bureau-1440": "references/console-moderation/a-15-bureau-1440.json",
@@ -176,7 +177,7 @@
    "ecran": 16,
    "nom": "Chargement",
    "route": "/super-admin/moderation",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-16-telephone.json",
     "bureau-1440": "references/console-moderation/a-16-bureau-1440.json",
@@ -190,7 +191,7 @@
    "ecran": 17,
    "nom": "Erreur de lecture",
    "route": "/super-admin/moderation",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-17-telephone.json",
     "bureau-1440": "references/console-moderation/a-17-bureau-1440.json",
@@ -246,35 +247,7 @@
   "persona": "super-admin ; console-support (écrans 18, 19) ; console-viewer (écran 21)",
   "etat": "Base de dev : 406 dossiers de biens (doublons des seeders surtout), 112 avis en attente ; les noms et les âges diffèrent de la maquette. Les écrans 9 à 12 et 20 (Conversations) relèvent de TCK-3059 et ne sont pas suivis ici."
  },
- "roles": [
-  {
-   "nom": "ligne de la file",
-   "produit": "[data-testid^=dossier-]",
-   "maquette": ".maquette-defile > div"
-  },
-  {
-   "nom": "dossier",
-   "produit": "[data-testid=moderation-dossier]",
-   "maquette": "aside.flex-col"
-  },
-  {
-   "nom": "barre d’action",
-   "produit": "[data-testid=moderation-pied]",
-   "maquette": "aside.flex-col > div:last-child"
-  }
- ],
- "zones": [
-  {
-   "nom": "coque",
-   "produit": "[data-slot=coque-console]",
-   "maquette": "[data-slot=coque-console]"
-  },
-  {
-   "nom": "onglets",
-   "produit": "[data-testid=sous-navigation]",
-   "maquette": "nav[aria-label]"
-  }
- ],
+ "zones": [],
  "alias": {
   "Doublon soupçonné ×4": "Doublon ×<n>",
   "Biens 410": "Biens <total>"
@@ -310,5 +283,6 @@
    "exception": "donnee",
    "motif": "`decide-batch` rend `code: moderation.claimed_by_other` sans le nom : « Pris en charge par un autre modérateur »."
   }
- ]
+ ],
+ "roles": []
 }

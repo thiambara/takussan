@@ -77,7 +77,7 @@ export function EnumList({
             aria-current={actif ? 'true' : undefined}
             onClick={() => onSelect(item.key)}
             className={cn(
-              'flex h-10 w-full items-center gap-2 border-b border-border px-3 text-left text-sm outline-none last:border-b-0 hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring',
+              'flex h-10 w-full items-center gap-2 border-b border-border px-3 text-left text-ui outline-none last:border-b-0 hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring',
               actif && 'bg-primary/[0.07] font-semibold',
             )}
           >
@@ -99,9 +99,9 @@ export function EnumValueTable({ item }: { readonly item: BusinessEnum }) {
 
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card" data-component="table-valeurs">
-      <table className="min-w-full text-sm">
+      <table className="min-w-full text-corps md:text-ui">
         <caption className="sr-only">{libelles.nom(item)} — {libelles.description(item)}</caption>
-        <thead className="border-b border-border text-left text-xs text-muted-foreground">
+        <thead className="border-b border-border text-left text-[0.75rem] text-muted-foreground">
           <tr>
             <th scope="col" className="h-10 px-4 font-medium">{t('valeur')}</th>
             <th scope="col" className="h-10 w-32 px-4 text-right font-medium">{t('annonces')}</th>
@@ -178,7 +178,7 @@ export function ValeursMetier() {
           </div>
           <div className="min-w-0 flex-1 space-y-2">
             <EnumValueTable item={selected} />
-            <p className="text-xs text-muted-foreground">{t('codeNotice')}</p>
+            <p className="text-[0.75rem] text-muted-foreground">{t('codeNotice')}</p>
           </div>
         </div>
       ) : null}

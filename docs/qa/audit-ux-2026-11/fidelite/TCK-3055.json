@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3055",
  "coque": false,
+ "etend": "TCK-3036.json",
  "produit": {
   "route": "/super-admin/announcements",
   "persona": "console-super-admin ; console-support (écran 8)",
@@ -138,24 +139,55 @@
  ],
  "roles": [
   {
-   "nom": "ligne d’annonce",
-   "produit": "[data-testid=table-des-annonces] tbody tr",
-   "maquette": ".h-\\[40px\\].border-b"
+   "appareil": "desktop",
+   "nom": "table des annonces",
+   "maquette": {
+    "boiteDe": "Période",
+    "min": 120
+   },
+   "produit": {
+    "boiteDe": "Période",
+    "min": 120
+   },
+   "contenu": false
   },
   {
+   "appareil": "desktop",
    "nom": "tiroir du composeur",
-   "produit": "[data-testid=composeur-d-annonce]",
-   "maquette": ".w-\\[560px\\]"
+   "maquette": {
+    "boiteDe": "Sévérité",
+    "min": 600
+   },
+   "produit": {
+    "boiteDe": "Sévérité",
+    "min": 600
+   },
+   "contenu": false
   },
   {
+   "appareil": "desktop",
+   "nom": "bloc « Sévérité »",
+   "maquette": {
+    "boiteDe": "Sévérité",
+    "min": 40
+   },
+   "produit": {
+    "boiteDe": "Sévérité",
+    "min": 40
+   }
+  },
+  {
+   "appareil": "desktop",
    "nom": "aperçu du bandeau",
-   "produit": "[data-testid=apercu-de-l-annonce]",
-   "maquette": "section.flex-none.bg-muted\\/30"
-  },
-  {
-   "nom": "confirmation",
-   "produit": "[data-testid=confirmation-de-publication]",
-   "maquette": ".rounded-xl.shadow-2xl"
+   "maquette": {
+    "boiteDe": "Aperçu · tel qu’il s’affichera",
+    "min": 80
+   },
+   "produit": {
+    "boiteDe": "Aperçu · tel qu’il s’affichera",
+    "min": 80
+   },
+   "contenu": false
   }
  ],
  "zones": [],

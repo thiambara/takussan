@@ -106,7 +106,7 @@ export function ArchivageDialog({ ouvert, surChangementOuvert, biens, surTermine
               rows={2}
             />
           </div>
-          <p className="text-xs leading-snug text-muted-foreground">{t('sansVerrou')}</p>
+          <p className="text-[0.75rem] leading-snug text-muted-foreground">{t('sansVerrou')}</p>
           {erreur ? (
             <p role="alert" className="text-[0.8125rem] text-foreground">
               {erreur}

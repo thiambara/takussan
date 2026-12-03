@@ -50,7 +50,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
 
   return (
     <div className="flex min-w-0 flex-1 flex-col" data-testid="moderation-liste">
-      <div className="flex h-10 flex-none items-center gap-3 border-b border-border px-4 text-xs font-medium text-muted-foreground max-md:hidden">
+      <div className="flex h-10 flex-none items-center gap-3 border-b border-border px-4 text-[0.75rem] font-medium text-muted-foreground max-md:hidden">
         {cases ? (
           <input
             type="checkbox"
@@ -82,7 +82,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
               data-testid={`dossier-${d.key}`}
               data-choisi={estChoisi || undefined}
               className={cn(
-                'relative flex items-center gap-3 px-4 text-sm',
+                'relative flex items-center gap-3 px-4 text-ui',
                 'md:h-10 md:border-b md:border-border',
                 'max-md:h-[5.5rem] max-md:rounded-xl max-md:border max-md:border-border max-md:bg-card',
                 estChoisi && 'md:bg-primary/[0.07] md:font-semibold md:before:absolute md:before:inset-y-0 md:before:left-0 md:before:w-[3px] md:before:bg-primary',
@@ -127,7 +127,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
           );
         })}
       </ul>
-      <div className="flex h-10 flex-none items-center gap-2 px-4 text-xs text-muted-foreground">
+      <div className="flex h-10 flex-none items-center gap-2 px-4 text-[0.75rem] text-muted-foreground">
         <span className="flex-1 tabular-nums" data-testid="moderation-pagination">{t('liste.pagination', { debut, fin, total })}</span>
         <button
           type="button"
@@ -136,7 +136,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
         >
-          <ChevronLeft className="size-4" aria-hidden="true" />
+          <ChevronLeft className="size-4 stroke-2" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -145,7 +145,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
           disabled={page >= dernierePage}
           onClick={() => onPage(page + 1)}
         >
-          <ChevronRight className="size-4" aria-hidden="true" />
+          <ChevronRight className="size-4 stroke-2" aria-hidden="true" />
         </button>
       </div>
     </div>

@@ -96,7 +96,7 @@ Dans la page, **prise en charge, motif, décisions, cases à cocher, lot et racc
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, liste et dossier côte à côte, le dossier garde 480 px et la liste au moins 520 px ; sous 1280 (et jusqu'à 768), le dossier s'ouvre en panneau superposé à droite ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Tests attendus
@@ -121,3 +121,64 @@ _(à remplir par implementing-specs)_
 - **Écart AC-F6** : à 1280 px, la coque (TCK-3036) laisse 942 px utiles. Le dossier garde ses 480 px, la liste n'en a que 460 au lieu de 520, sans débordement.
 - **Écarts de données** (`TCK-3052.json`) : l'API (TCK-3050) ne sert ni l'historique du signalement, ni le KYC ou « Ce qui manque », ni les autres avis du compte. Quand le lot échoue, le message dit « un autre modérateur » sans son nom. La pastille de la colonne compte encore les sources (index TCK-3038).
 - **Fidélité** : références gelées (`references/console-moderation`). Une seule comparaison a été faite, a-0 à 1440 : 29 conformes, 37 écarts, 40 absents, 15,41 % de pixels différents. Ces écarts viennent surtout de la donnée de dev, de l'onglet Conversations (TCK-3059) et de l'état « pris par vous » de la maquette. AC-F2 à F5 ne sont pas tenus.
+
+### Fidélité (passe du 2026-12-03)
+
+Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BASE_MAQUETTES=http://localhost:3001`. La table donne le dernier relevé de chaque écran ; les écrans touchés par une correction ont été rejoués après elle. Les rapports sont dans `takussan-web/.fidelite/TCK-3052/`, avec le rideau de chaque écran dans son `cote-a-cote.png`.
+
+| écran | appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels | zones de coque (%) |
+|---|---|---|---|---|---|---|---|
+| a-0 | 390 | 29 | 12 | 7 | 11 | 15,24 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-0 | 1440 | 58 | 46 | 21 | 17 | 15,85 | rail 0,09, colonne 0,44 |
+| a-0 | 1280 | 58 | 46 | 20 | 17 | 17,28 | rail 0,09, colonne 0,44 |
+| a-1 | 390 | 0 | 7 | 15 | 33 | 26,59 | en-tête du téléphone 5,79 |
+| a-1 | 1440 | 58 | 46 | 21 | 17 | 15,85 | rail 0,09, colonne 0,44 |
+| a-3 | 390 | 0 | 9 | 12 | 30 | 23,22 | en-tête du téléphone 6,67 |
+| a-3 | 1440 | 58 | 36 | 26 | 27 | 13,43 | rail 0,09, colonne 0,44 |
+| a-4 | 1440 | 58 | 38 | 30 | 26 | 16,23 | rail 0,09, colonne 0,44 |
+| a-6 | 390 | 29 | 34 | 4 | 12 | 13,53 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-6 | 1440 | 58 | 87 | 22 | 20 | 10,41 | rail 0,09, colonne 0,44 |
+| a-7 | 390 | 0 | 12 | 21 | 44 | 17,43 | en-tête du téléphone 6,41 |
+| a-7 | 1440 | 58 | 87 | 24 | 20 | 12,12 | rail 0,09, colonne 0,44 |
+| a-8 | 390 | 0 | 20 | 5 | 57 | 13,3 | en-tête du téléphone 6,92 |
+| a-15 | 390 | 29 | 9 | 1 | 13 | 4,6 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-15 | 1440 | 58 | 28 | 6 | 9 | 1,33 | rail 0,09, colonne 0,44 |
+| a-16 | 390 | 29 | 8 | 0 | 15 | 47,86 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-16 | 1440 | 58 | 26 | 6 | 12 | 20,55 | rail 0,09, colonne 0,44 |
+| a-17 | 390 | 29 | 11 | 1 | 12 | 17,66 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-17 | 1440 | 58 | 29 | 7 | 9 | 14,46 | rail 0,09, colonne 0,44 |
+| a-18 | 1440 | 47 | 23 | 77 | 22 | 14,66 | rail 0,27, colonne 0,49 |
+| a-19 | 390 | 0 | 14 | 14 | 36 | 12,69 | en-tête du téléphone 6,55 |
+| a-19 | 1440 | 47 | 19 | 35 | 158 | 17,95 | rail 0,27, colonne 0,49 |
+| a-21 | 390 | 23 | 7 | 1 | 8 | 4,26 | en-tête du téléphone 0,01, barre d'onglets 0,34 |
+| a-21 | 1440 | 32 | 21 | 3 | 8 | 2,13 | rail 4,69, colonne 3,57 |
+
+**Corrections de cette passe**
+
+- `moderation/*.tsx` (`FiltresDeModeration`, `FileDeModeration`, `ListeDeModeration`, `DossierDeModeration`, `LotDeModeration`, `pieces`) :
+  - `text-xs` devient `text-[0.75rem]` (12 px de la maquette) ;
+  - `text-sm` devient `text-ui` (13 px) ;
+  - `stroke-2` sur les icônes Lucide de la page.
+- Les écrans a-0, a-1 et a-6 ont été rejoués après ces corrections.
+
+**Écarts acceptés**
+
+- Voile et bordure du dialogue : `bg-scrim/10 backdrop-blur-xs` au lieu de `bg-foreground/30`, et le liseré transparent de 1 px de `Button`, viennent des primitives partagées avec `/app` (ADR-0142 § 3). Écart accepté. C'est ce qui met les zones de coque à environ 98 % sous un dialogue.
+- Encre douce (`text-encre-douce`, TCK-658) : écart accepté d'avance, non corrigé.
+- Écarts de brique, signalés et non corrigés : `DataTable` compacte (corps 12,6, en-têtes 10,8, TCK-3037) ; `StatusBadge` (pastille 10,8/500 contre 11/600) ; `Button` `size=sm` (texte 12,6, rayon 9 contre 7,2) ; `Label` 12,6 ; chevrons des `Select` à 1,5 ; titre de `PanneauDroit` à 17 px contre 16. Au téléphone : `PageDeConsole` affiche un h1 absent de la maquette, et l'en-tête de détail de la coque (retour) s'en écarte de 5 à 10 % sur la zone.
+- Pictogrammes : la portée `/app` passe les icônes Lucide à un trait de 1,5 dès md. Les icônes de la page sont forcées en `stroke-2`, selon le précédent ba4468bc6.
+- Données : l'essentiel des absents vient de la base de dev (autres lignes, autres volumes que la maquette), non d'un élément manquant dans le code.
+- Données de dev : aucun dossier de source « signalement » (a-2) et aucun avis signalé (a-5), si bien que la perturbation ne trouve pas de ligne. Ces écrans ne sont pas relevés.
+- a-13 (dossier pris par un autre modérateur) et a-14 (lot « 2 traités, 1 en échec ») ne sont pas atteignables sans écrire en base ; ils sont couverts par les tests.
+- a-4 au téléphone (masquer avec « Autre motif ») : la perturbation n'a pas trouvé le bouton dans la feuille. Seul 1440 est relevé.
+- a-18 au téléphone (support) : la page charge encore après 45 s, ce qui fait refuser le relevé.
+- La pastille de source « Bien à valider » est absente : le produit nomme la source dans le dossier. Le dossier montre en plus « Prendre en charge », « Libre : personne ne l'a pris en charge » et « Voir dans le catalogue », que la maquette n'a pas.
+- a-16 et a-17 (états de chargement et d'erreur) : 20 % et 14 % de pixels, à cause du squelette et de la boîte d'erreur.
+- a-21 (lecteur) : le rail est à 4,69 % et la colonne à 3,57 %, parce que la coque du lecteur n'est pas celle de la maquette (donnée de rôle).
+
+**AC-F**
+
+- AC-F2 et AC-F3 : non cochés. Des écrans n'ont pas pu être relevés (a-2, a-5, a-13, a-14, a-18 au téléphone), et les écarts ne sont pas à zéro.
+- AC-F4 : non coché. Le rail (0,09) et la colonne (0,44) tiennent, sauf pour le lecteur (a-21) et l'en-tête de détail au téléphone (5,8 à 6,9 %).
+- AC-F5 : coché, pour les écrans relevés.
+- AC-F6 : non coché. `balayer` donne un débord de 0 à 768, 1024 et 1280, mais la liste n'a que 460 px à 1280 au lieu de 520 (écart déjà noté).

@@ -209,7 +209,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                 type="button"
                 onClick={() => setGenre(g)}
                 variant={actif ? 'secondary' : 'outline'}
-                className={cn('h-8 gap-1.5 rounded-full px-3', actif && 'ring-1 ring-foreground/20')}
+                className={cn('h-8 gap-1.5 rounded-full px-3 text-ui', actif && 'ring-1 ring-foreground/20')}
               >
                 {t(`genres.${g}`)}
                 <span className="tabular-nums opacity-70">{comptes[g]}</span>
@@ -217,8 +217,8 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
             );
           })}
         </div>
-        <div className="relative w-full sm:ml-3 sm:w-60">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <div className="relative w-full sm:ml-3 sm:w-[15rem]">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 stroke-2 text-muted-foreground" aria-hidden="true" />
           <Input
             profil="recherche"
             aria-label={t('searchLabel')}
@@ -239,16 +239,16 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
       </div>
 
       {genre === 'label' ? (
-        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-          <Info className="mt-px size-3.5 flex-none" aria-hidden="true" />
+        <p className="flex items-start gap-1.5 text-[0.75rem] text-muted-foreground">
+          <Info className="mt-px size-3.5 flex-none stroke-2" aria-hidden="true" />
           {t('etiquettesAide')}
         </p>
       ) : null}
 
       <div className="overflow-x-auto rounded-xl border border-border bg-card" data-component="table-equipements">
-        <table className="min-w-full text-sm">
+        <table className="min-w-full text-ui">
           <caption className="sr-only">{t(`genres.${genre}`)}</caption>
-          <thead className="border-b border-border text-left text-xs text-muted-foreground">
+          <thead className="border-b border-border text-left text-[0.75rem] text-muted-foreground">
             <tr>
               <th scope="col" className="h-10 px-4 font-medium">{t(genre === 'amenity' ? 'columns.amenity' : 'columns.label')}</th>
               {genre === 'amenity' ? (
@@ -323,13 +323,13 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                           </div>
                         ) : (
                           <div className="flex justify-end gap-1 whitespace-nowrap">
-                            <Button type="button" variant="ghost" size="sm" aria-label={t('actions.rename', { name: tag.name })} onClick={() => beginEdit(tag)} disabled={isPending}>
-                              <Pencil aria-hidden="true" />
+                            <Button type="button" variant="ghost" size="sm" className="text-[0.75rem]" aria-label={t('actions.rename', { name: tag.name })} onClick={() => beginEdit(tag)} disabled={isPending}>
+                              <Pencil className="stroke-2" aria-hidden="true" />
                               <span className="max-md:sr-only">{t('actions.renameShort')}</span>
                             </Button>
                             {tag.mergeable ? (
-                              <Button type="button" variant="ghost" size="sm" aria-label={t('actions.merge', { name: tag.name })} onClick={() => setFusion(tag)} disabled={isPending}>
-                                <GitMerge aria-hidden="true" />
+                              <Button type="button" variant="ghost" size="sm" className="text-[0.75rem]" aria-label={t('actions.merge', { name: tag.name })} onClick={() => setFusion(tag)} disabled={isPending}>
+                                <GitMerge className="stroke-2" aria-hidden="true" />
                                 <span className="max-md:sr-only">{t('actions.mergeShort')}</span>
                               </Button>
                             ) : null}
@@ -338,12 +338,12 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="text-destructive"
+                                className="text-[0.75rem] text-destructive"
                                 aria-label={t('actions.delete', { name: tag.name })}
                                 onClick={() => demanderSuppression(tag)}
                                 disabled={isPending}
                               >
-                                <Trash2 aria-hidden="true" />
+                                <Trash2 className="stroke-2" aria-hidden="true" />
                                 {genre === 'label' ? <span className="max-md:sr-only">{t('actions.deleteShort')}</span> : null}
                               </Button>
                             ) : null}
@@ -400,7 +400,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                 if (tag) setFusion(tag);
               }}
             >
-              <GitMerge aria-hidden="true" />
+              <GitMerge className="stroke-2" aria-hidden="true" />
               {t('actions.mergeShort')}
             </Button>
           </DialogFooter>

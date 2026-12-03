@@ -177,7 +177,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
 
   const avertir = (testId?: string) => (meta?.overdue ?? 0) > 0 ? (
     <span className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-warning md:text-xs" data-testid={testId}>
-      <TriangleAlert className="size-3.5 flex-none" aria-hidden="true" />
+      <TriangleAlert className="size-3.5 flex-none stroke-2" aria-hidden="true" />
       {t('retard', { count: meta?.overdue ?? 0 })}
     </span>
   ) : null;
@@ -188,7 +188,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
   const minutesDepuis = derniere?.at ? Math.max(0, Math.round((file.dataUpdatedAt - new Date(derniere.at).getTime()) / 60_000)) : null;
   const etatVide = (
     <EmptyState
-      icon={<ShieldCheck className="size-8 text-success" aria-hidden="true" />}
+      icon={<ShieldCheck className="size-8 text-success stroke-2" aria-hidden="true" />}
       title={t('vide.titre')}
       description={
         derniere?.by && minutesDepuis !== null
@@ -225,8 +225,8 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
     />
   ) : cleOuverte !== null ? (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center" data-testid="moderation-introuvable">
-      <p className="text-sm text-muted-foreground">{t('dossier.introuvable')}</p>
-      <button type="button" onClick={fermer} className="inline-flex h-11 items-center text-sm font-medium text-primary hover:underline">
+      <p className="text-ui text-muted-foreground">{t('dossier.introuvable')}</p>
+      <button type="button" onClick={fermer} className="inline-flex h-11 items-center text-ui font-medium text-primary hover:underline">
         {t('dossier.retourALaFile')}
       </button>
     </div>
@@ -243,7 +243,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
       <div className="space-y-2.5 md:hidden">
         {peutDecider ? null : (
           <p className="flex items-center gap-2 rounded-lg bg-muted/70 px-3 py-2 text-[0.8125rem] text-foreground">
-            <Info className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
+            <Info className="size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
             {t('lectureSeule')}
           </p>
         )}
@@ -256,7 +256,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
                 onClick={() => ouvrir(dossiers[0].key, true)}
                 className="inline-flex h-9 flex-none items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[0.8125rem] font-medium"
               >
-                <Layers className="size-3.5" aria-hidden="true" />
+                <Layers className="size-3.5 stroke-2" aria-hidden="true" />
                 {t('une.bouton')}
               </button>
             ) : null}
@@ -289,7 +289,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
 
       {rendue ? (
         <p role="status" className="flex items-center gap-2 text-[0.8125rem] text-foreground" data-testid="moderation-rendue">
-          <CircleCheckBig className="size-4 flex-none text-success" aria-hidden="true" />
+          <CircleCheckBig className="size-4 flex-none text-success stroke-2" aria-hidden="true" />
           <span>
             {t('resultat.annonce', { titre: rendue.titre })} <IssueReussie decision={rendue.decision} fermes={rendue.fermes} />
           </span>

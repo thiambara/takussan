@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3059",
  "coque": false,
+ "etend": "TCK-3036.json",
  "ecrans": [
   {
    "page": "console-moderation",
@@ -8,7 +9,7 @@
    "ecran": 9,
    "nom": "Conversations · liste par fil + dossier",
    "route": "/super-admin/moderation/conversations",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-9-telephone.json",
     "bureau-1440": "references/console-moderation/a-9-bureau-1440.json",
@@ -22,7 +23,7 @@
    "ecran": 10,
    "nom": "Dossier d’un fil signalé",
    "route": "/super-admin/moderation/conversations?fil=<id du fil à deux signalements>",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-10-telephone.json",
     "bureau-1440": "references/console-moderation/a-10-bureau-1440.json",
@@ -36,7 +37,7 @@
    "ecran": 11,
    "nom": "Marquer traité (décision motivée)",
    "route": "/super-admin/moderation/conversations?fil=<id> puis « Marquer traité… », « Traité : compte bloqué »",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-11-telephone.json",
     "bureau-1440": "references/console-moderation/a-11-bureau-1440.json",
@@ -50,7 +51,7 @@
    "ecran": 12,
    "nom": "Conversations · un fil traité (qui, quand, motif)",
    "route": "/super-admin/moderation/conversations?filter[status]=handled",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-12-telephone.json",
     "bureau-1440": "references/console-moderation/a-12-bureau-1440.json",
@@ -64,7 +65,7 @@
    "ecran": 20,
    "nom": "Conversations vide",
    "route": "/super-admin/moderation/conversations (aucun signalement)",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-20-telephone.json",
     "bureau-1440": "references/console-moderation/a-20-bureau-1440.json",
@@ -78,45 +79,7 @@
   "persona": "super-admin (console-super-admin)",
   "etat": "Base de dev : aucun signalement de conversation à l’origine (écran 20 capturé ainsi), puis trois fils signalés posés par un script de dev (un à deux signalements, un à un, un traité « sans suite » par la décision de l’API). Noms, biens et agences sont ceux de la base, pas ceux de la maquette."
  },
- "roles": [
-  {
-   "nom": "ligne de la file",
-   "produit": "[data-testid^=fil-]",
-   "maquette": ".maquette-defile > div"
-  },
-  {
-   "nom": "dossier",
-   "produit": "[data-testid=conversations-dossier]",
-   "maquette": "aside.flex-col"
-  },
-  {
-   "nom": "encadré du contenu",
-   "produit": "[data-testid=conversations-encadre]",
-   "maquette": "aside.flex-col div.border-accent\\/25"
-  },
-  {
-   "nom": "barre d’action",
-   "produit": "[data-testid=conversations-pied]",
-   "maquette": "aside.flex-col > div:last-child"
-  },
-  {
-   "nom": "dialogue « Marquer traité »",
-   "produit": "[data-testid=conversations-traiter]",
-   "maquette": "[role=dialog]"
-  }
- ],
- "zones": [
-  {
-   "nom": "coque",
-   "produit": "[data-slot=coque-console]",
-   "maquette": "[data-slot=coque-console]"
-  },
-  {
-   "nom": "onglets",
-   "produit": "[data-testid=sous-navigation]",
-   "maquette": "nav[aria-label]"
-  }
- ],
+ "zones": [],
  "alias": {
   "Biens 410": "Biens <total>",
   "Avis 112": "Avis <total>",
@@ -168,5 +131,6 @@
    "exception": "donnee",
    "motif": "La liste « à traiter » ne lit pas le dernier fil traité : « N fil(s) traité(s) › » bascule sur les traités."
   }
- ]
+ ],
+ "roles": []
 }

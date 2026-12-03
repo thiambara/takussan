@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { CloudOff, Copy, Megaphone, Pause, Pencil, Play, Plus } from 'lucide-react';
+import { CloudOff, Copy, Megaphone, Pause, Pencil, Play, Plus, RotateCw } from 'lucide-react';
 
 import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import { PointDeSeverite } from '@/components/announcements/GlobalAnnouncementBanner';
@@ -124,7 +124,7 @@ export function AnnouncementsConsole() {
   const nouvelle = erreur === null ? (
     <Geste geste={GESTE_SUPER_ADMIN}>
       <Button type="button" onClick={() => ouvrir({ mode: 'nouvelle' })}>
-        <Plus className="size-4" aria-hidden="true" />
+        <Plus className="size-4 stroke-2" aria-hidden="true" />
         {t('nouvelle')}
       </Button>
     </Geste>
@@ -146,7 +146,7 @@ export function AnnouncementsConsole() {
           <span className="inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <Megaphone className="size-6" strokeWidth={1.75} aria-hidden="true" />
           </span>
-          <p className="mt-4 text-base font-semibold">{t('vide.titre')}</p>
+          <p className="mt-4 text-action font-semibold">{t('vide.titre')}</p>
           <p className="mt-1 max-w-md text-ui text-muted-foreground">{t('vide.detail')}</p>
           {nouvelle ? <div className="mt-5">{nouvelle}</div> : null}
         </div>
@@ -222,29 +222,29 @@ function ActionsDeLAnnonce({
   return (
     <Geste geste={GESTE_SUPER_ADMIN}>
       <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap text-legende font-medium text-encre-douce">
-        <Button type="button" variant="ghost" size="sm" onClick={surModifier} aria-label={t('modifierLigne', { title: titre })}>
-          <Pencil className="size-3.5" aria-hidden="true" />
+        <Button type="button" variant="ghost" size="sm" className="text-[0.75rem]" onClick={surModifier} aria-label={t('modifierLigne', { title: titre })}>
+          <Pencil className="size-3.5 stroke-2" aria-hidden="true" />
           {t('modifier')}
         </Button>
         <Button type="button" variant="ghost" size="icon-sm" onClick={surDupliquer} aria-label={t('dupliquerLigne', { title: titre })} title={t('dupliquer')}>
-          <Copy className="size-3.5" aria-hidden="true" />
+          <Copy className="size-3.5 stroke-2" aria-hidden="true" />
         </Button>
         {annonce.state === 'live' || annonce.state === 'scheduled' ? (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="text-destructive hover:text-destructive"
+            className="text-[0.75rem] text-destructive hover:text-destructive"
             disabled={arret.isPending}
             onClick={() => arret.mutate()}
             aria-label={t('arreterLigne', { title: titre })}
           >
-            <Pause className="size-3.5" aria-hidden="true" />
+            <Pause className="size-3.5 stroke-2" aria-hidden="true" />
             {t('arreter')}
           </Button>
         ) : annonce.state === 'stopped' ? (
-          <Button type="button" variant="ghost" size="sm" disabled={relance.isPending} onClick={() => relance.mutate()} aria-label={t('relancerLigne', { title: titre })}>
-            <Play className="size-3.5" aria-hidden="true" />
+          <Button type="button" variant="ghost" size="sm" className="text-[0.75rem]" disabled={relance.isPending} onClick={() => relance.mutate()} aria-label={t('relancerLigne', { title: titre })}>
+            <Play className="size-3.5 stroke-2" aria-hidden="true" />
             {t('relancer')}
           </Button>
         ) : null}
@@ -287,6 +287,7 @@ function PanneDesAnnonces({ surReessayer }: { readonly surReessayer: () => void 
       <p className="mt-3 max-w-md text-[0.9375rem] font-semibold">{t('titre')}</p>
       <p className="mt-1 max-w-md text-ui text-muted-foreground">{t('detail')}</p>
       <Button type="button" variant="outline" className="mt-4" onClick={surReessayer}>
+        <RotateCw className="size-3.5 stroke-2" aria-hidden="true" />
         {t('reessayer')}
       </Button>
     </div>

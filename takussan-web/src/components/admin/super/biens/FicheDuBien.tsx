@@ -40,7 +40,7 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
 
   const entete = (
     <div className="flex h-12 flex-none items-center gap-2 border-b border-border pl-5 pr-2">
-      <p className="min-w-0 flex-1 truncate text-sm font-semibold">{t('titre')}</p>
+      <p className="min-w-0 flex-1 truncate text-ui font-semibold">{t('titre')}</p>
       <Button size="icon-sm" variant="ghost" onClick={onFermer} aria-label={t('fermer')} className="max-md:size-11">
         <X className="size-4" aria-hidden="true" />
       </Button>
@@ -85,16 +85,16 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
             ))}
           </div>
         ) : (
-          <div className="flex h-24 items-center justify-center rounded-lg bg-muted text-xs text-muted-foreground">{t('sansPhoto')}</div>
+          <div className="flex h-24 items-center justify-center rounded-lg bg-muted text-[0.75rem] text-muted-foreground">{t('sansPhoto')}</div>
         )}
         <div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[0.75rem] text-muted-foreground">
             {[fiche.reference_number, fiche.type ? (tTypes.has(fiche.type) ? tTypes(fiche.type) : fiche.type) : null, fiche.agency?.name].filter(Boolean).join(' · ')}
           </p>
           <h2 className="mt-0.5 font-display text-lg font-semibold leading-snug tracking-[-0.01em]">{fiche.title}</h2>
           <p className="mt-1 font-display text-base font-semibold tabular-nums">
             {fmt.montant(fiche.price, fiche.currency)}
-            {fiche.contract_type === 'rent' && fiche.rent_period ? <span className="text-sm font-medium text-muted-foreground"> /{tPeriodes(fiche.rent_period)}</span> : null}
+            {fiche.contract_type === 'rent' && fiche.rent_period ? <span className="text-ui font-medium text-muted-foreground"> /{tPeriodes(fiche.rent_period)}</span> : null}
           </p>
           <p className="text-[0.8125rem] text-muted-foreground">
             {[
@@ -113,7 +113,7 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
         {verrou ? (
           <div className="rounded-lg border border-destructive/20 bg-destructive/[0.06] px-3 py-2.5 text-[0.8125rem]" data-testid="fiche-verrou">
             <p className="flex items-center gap-2 font-semibold text-destructive">
-              <Lock className="size-4" aria-hidden="true" />
+              <Lock className="size-4 stroke-2" aria-hidden="true" />
               {t('verrouTitre')}
             </p>
             <p className="mt-1 text-encre-douce">
@@ -125,7 +125,7 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
           </div>
         ) : (
           <div>
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">{t('confiance')}</h3>
+            <h3 className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-muted-foreground">{t('confiance')}</h3>
             <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
               <PastillesDeConfiance trust={fiche.trust} />
               {fiche.moderation_key ? (
@@ -139,7 +139,7 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
                   className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
                 >
                   {t('ouvrirLeDossier')}
-                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  <ArrowUpRight className="size-3.5 stroke-2" aria-hidden="true" />
                 </a>
               ) : null}
             </div>
@@ -147,7 +147,7 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
         )}
 
         <div>
-          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">{t('historique')}</h3>
+          <h3 className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-muted-foreground">{t('historique')}</h3>
           {fiche.history.length === 0 ? (
             <p className="text-[0.8125rem] text-muted-foreground">{t('historiqueVide')}</p>
           ) : (
@@ -170,7 +170,7 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
             className="inline-flex min-h-11 items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline md:min-h-0"
           >
             {t('voirSurLeSite')}
-            <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            <ArrowUpRight className="size-3.5 stroke-2" aria-hidden="true" />
           </a>
         ) : null}
       </div>
@@ -178,16 +178,16 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
       <Geste geste={GESTE_SUPER_ADMIN}>
         <div className="flex-none space-y-2 border-t border-border px-5 py-3">
           {verrou ? (
-            <p className="text-xs leading-snug text-muted-foreground">{t('verrouFile')}</p>
+            <p className="text-[0.75rem] leading-snug text-muted-foreground">{t('verrouFile')}</p>
           ) : (
             <div className="flex gap-2">
               <Button variant="destructive" className="flex-1 max-md:h-12" onClick={() => onRetirer(fiche)}>
-                <Lock className="size-4" aria-hidden="true" />
+                <Lock className="size-4 stroke-2" aria-hidden="true" />
                 {t('retirer')}
               </Button>
               {fiche.status !== 'archived' ? (
                 <Button variant="outline" className="flex-1 max-md:h-12" onClick={() => onArchiver(fiche)}>
-                  <Archive className="size-4" aria-hidden="true" />
+                  <Archive className="size-4 stroke-2" aria-hidden="true" />
                   {t('archiver')}
                 </Button>
               ) : null}

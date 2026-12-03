@@ -136,7 +136,7 @@ export function ModelesDeNotification() {
         <ChargementDesModeles />
       ) : detail && selection ? (
         <div
-          className="grid items-start gap-4 lg:grid-cols-[13.5rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)_minmax(22.25rem,34%)]"
+          className="grid items-start gap-4 lg:grid-cols-[13.5rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)_minmax(18.75rem,34%)]"
           data-testid="modeles-de-notification"
         >
           <ListeDesEvenements
@@ -228,7 +228,7 @@ export function ListeDesEvenements({
       <nav aria-label={t('eventsNav')} className="hidden overflow-hidden rounded-xl border border-border bg-card lg:block">
         {domaines.map((domaine) => (
           <div key={domaine}>
-            <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">{domaine}</p>
+            <p className="px-3 pb-1 pt-3 text-legende font-semibold uppercase tracking-[0.06em] text-muted-foreground">{domaine}</p>
             {evenements.filter((e) => e.domain === domaine).map((e) => {
               const actif = e.event === selection.event;
               return (
@@ -239,8 +239,8 @@ export function ListeDesEvenements({
                   onClick={() => onSelect(e.event)}
                   className={cn('mx-1.5 block w-[calc(100%-var(--spacing)*3)] rounded-md px-2.5 py-2 text-left hover:bg-muted', actif && 'bg-primary/[0.08] hover:bg-primary/[0.08]')}
                 >
-                  <span className={cn('block text-sm', actif ? 'font-semibold' : 'font-medium')}>{e.name}</span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                  <span className={cn('block text-ui', actif ? 'font-semibold' : 'font-medium')}>{e.name}</span>
+                  <span className="mt-0.5 block text-legende text-muted-foreground">
                     {actif && modifie ? (
                       <span className="font-semibold text-warning">{t('modifie')}</span>
                     ) : (
@@ -256,11 +256,11 @@ export function ListeDesEvenements({
         ))}
         {autres !== null ? (
           <div className="mt-2 border-t border-border px-3 py-3" data-testid="modeles-fixes">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Lock className="size-3.5" aria-hidden="true" />
+            <p className="flex items-center gap-1.5 text-[0.75rem] font-medium text-muted-foreground">
+              <Lock className="size-3.5 stroke-2" aria-hidden="true" />
               {t('autres', { count: autres })}
             </p>
-            <p className="mt-2 text-xs leading-snug text-muted-foreground">{t('autresExplication')}</p>
+            <p className="mt-2 text-legende leading-snug text-muted-foreground">{t('autresExplication')}</p>
           </div>
         ) : null}
       </nav>
@@ -284,7 +284,7 @@ function Bascule<T extends string>({
   readonly className?: string;
 }) {
   return (
-    <div role="group" aria-label={libelle} className={cn('inline-flex rounded-md bg-muted p-0.5 text-xs font-medium', className)}>
+    <div role="group" aria-label={libelle} className={cn('inline-flex rounded-md bg-muted p-0.5 text-[0.75rem] font-medium', className)}>
       {options.map((o) => (
         <button
           key={o.valeur}
@@ -409,7 +409,7 @@ export function Editeur({
     <>
       <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="titre-du-modele">
         <div className="flex min-h-12 flex-none flex-wrap items-center gap-3 border-b border-border px-4 py-2">
-          <h2 id="titre-du-modele" className="min-w-0 flex-1 text-base font-semibold" title={t('cleTechnique', { cle: detail.event })}>
+          <h2 id="titre-du-modele" className="min-w-0 flex-1 text-corps font-semibold" title={t('cleTechnique', { cle: detail.event })}>
             {detail.name}
           </h2>
           {modifie ? (
@@ -427,7 +427,7 @@ export function Editeur({
               valeur: c,
               libelle: (
                 <>
-                  {c === 'sms' ? <MessageSquareText className="size-3.5" aria-hidden="true" /> : <Mail className="size-3.5" aria-hidden="true" />}
+                  {c === 'sms' ? <MessageSquareText className="size-3.5 stroke-2" aria-hidden="true" /> : <Mail className="size-3.5 stroke-2" aria-hidden="true" />}
                   {t(`canaux.${c}`)}
                 </>
               ),
@@ -445,7 +445,7 @@ export function Editeur({
         <div className="space-y-4 px-4 py-4">
           {email ? (
             <label className="block text-sm font-medium">
-              <span className="mb-1.5 block">{t('subject')}</span>
+              <span className="mb-1.5 block text-ui">{t('subject')}</span>
               <Input
                 ref={champSujet}
                 profil="phrase"
@@ -457,7 +457,7 @@ export function Editeur({
             </label>
           ) : null}
           <label className="block text-sm font-medium">
-            <span className="mb-1.5 block">{email ? t('body') : t('smsBody')}</span>
+            <span className="mb-1.5 block text-ui">{email ? t('body') : t('smsBody')}</span>
             <Textarea
               ref={champCorps}
               profil="texte-long"
@@ -479,7 +479,7 @@ export function Editeur({
           ) : null}
 
           <div>
-            <p className="mb-1.5 text-xs text-muted-foreground">{t('variables')}</p>
+            <p className="mb-1.5 text-[0.75rem] text-muted-foreground">{t('variables')}</p>
             <div className="flex flex-wrap gap-1.5">
               {detail.placeholders.map((v) => (
                 <button
@@ -488,7 +488,7 @@ export function Editeur({
                   aria-label={t('inserer', { variable: v })}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => inserer(v)}
-                  className="inline-flex h-6 items-center rounded-md border border-border bg-muted/50 px-1.5 font-mono text-xs text-encre-douce hover:bg-muted"
+                  className="inline-flex h-6 items-center rounded-md border border-border bg-muted/50 px-1.5 font-mono text-legende text-encre-douce hover:bg-muted"
                 >
                   {`{{ ${v} }}`}
                 </button>
@@ -504,8 +504,8 @@ export function Editeur({
               </label>
             </Geste>
           ) : null}
-          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-            <Info className="mt-px size-3.5 flex-none" aria-hidden="true" />
+          <p className="flex items-start gap-1.5 text-[0.75rem] text-muted-foreground">
+            <Info className="mt-px size-3.5 flex-none stroke-2" aria-hidden="true" />
             {t('wolofEnPause')}
           </p>
           {erreur ? <p role="alert" className="text-sm text-destructive">{erreur}</p> : null}
@@ -517,15 +517,15 @@ export function Editeur({
             {detail.customized && !modifie ? (
               <Geste geste={GESTE_SUPER_ADMIN}>
                 <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => setRevenir(true)}>
-                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  <RotateCcw className="size-3.5 stroke-2" aria-hidden="true" />
                   {t('revenir')}
                 </Button>
               </Geste>
             ) : null}
           </span>
           {enregistreA && !modifie ? (
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-success" role="status">
-              <CircleCheckBig className="size-4" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-ui font-medium text-success" role="status">
+              <CircleCheckBig className="size-4 stroke-2" aria-hidden="true" />
               {t('enregistreA', { heure: heure(enregistreA) })}
             </span>
           ) : null}
@@ -573,8 +573,8 @@ function AlerteSms({ mesure, rendu, onRemplacer }: { readonly mesure: MesureSms;
   else cause = t('smsEtenduPlusieurs', { liste: fautifs.map((c) => `« ${c} »`).join(', ') });
 
   return (
-    <div className="flex items-start gap-2 rounded-lg bg-warning/[0.08] px-3 py-2.5 text-sm leading-snug" data-testid="alerte-sms">
-      <TriangleAlert className="mt-0.5 size-4 flex-none text-warning" aria-hidden="true" />
+    <div className="flex items-start gap-2 rounded-lg bg-warning/[0.08] px-3 py-2.5 text-ui leading-snug" data-testid="alerte-sms">
+      <TriangleAlert className="mt-0.5 size-4 flex-none text-warning stroke-2" aria-hidden="true" />
       <span className="flex-1">
         <strong className="font-semibold">{t('smsMesure', { caracteres: mesure.caracteres, segments: mesure.segments })}.</strong> {cause}
         {apres && apres.segments < mesure.segments ? (
@@ -608,21 +608,21 @@ function Apercu({
   return (
     <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-muted/30 lg:col-start-2 xl:col-start-3 xl:row-start-1" aria-labelledby="titre-de-l-apercu" data-testid="apercu">
       <div className="flex min-h-12 flex-none items-center gap-2 border-b border-border bg-card px-4 py-2">
-        <h2 id="titre-de-l-apercu" className="flex-none text-sm font-semibold">{t('apercu')}</h2>
-        <span className="truncate text-xs text-muted-foreground">{t('apercuExemple')}</span>
+        <h2 id="titre-de-l-apercu" className="flex-none text-onglet font-semibold">{t('apercu')}</h2>
+        <span className="truncate text-[0.75rem] text-muted-foreground">{t('apercuExemple')}</span>
       </div>
       <div className="p-4">
-        <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">{channel === 'sms' ? t('apercuSms') : t('apercuEmail')}</p>
+        <p className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{channel === 'sms' ? t('apercuSms') : t('apercuEmail')}</p>
         {indisponible ? (
           <p className="text-sm text-muted-foreground">{t('apercuIndisponible')}</p>
         ) : !rendu ? (
           <Skeleton className="h-48 rounded-lg" aria-hidden="true" />
         ) : channel === 'sms' ? (
           <div className="mx-auto w-full max-w-[16.25rem] rounded-[1.75rem] border border-border bg-card p-3 shadow-sm">
-            <p className="pb-2 text-center text-xs text-muted-foreground">{t('smsEntete')}</p>
-            <div className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-muted px-3 py-2 text-sm leading-snug" data-testid="apercu-corps">{rendu.body}</div>
+            <p className="pb-2 text-center text-legende text-muted-foreground">{t('smsEntete')}</p>
+            <div className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-muted px-3 py-2 text-ui leading-snug" data-testid="apercu-corps">{rendu.body}</div>
             {mesure ? (
-              <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs">
+              <div className="mt-3 grid grid-cols-2 gap-2 text-center text-legende">
                 <span className={cn('rounded-md py-1.5', mesure.segments > 1 ? 'bg-warning/12 font-semibold text-warning' : 'bg-muted text-muted-foreground')} data-testid="apercu-segments">
                   {t('smsMesure', { caracteres: mesure.caracteres, segments: mesure.segments })}
                 </span>
@@ -631,19 +631,19 @@ function Apercu({
             ) : null}
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-border bg-card text-sm">
-            <div className="space-y-0.5 border-b border-border bg-muted/40 px-4 py-2.5 text-xs">
+          <div className="overflow-hidden rounded-lg border border-border bg-card text-ui">
+            <div className="space-y-0.5 border-b border-border bg-muted/40 px-4 py-2.5 text-[0.75rem]">
               <p><span className="text-muted-foreground">{t('de')}</span> <span className="font-medium">{t('expediteur')}</span></p>
               {destinataire ? <p><span className="text-muted-foreground">{t('a')}</span> {destinataire}</p> : null}
-              <p className="pt-1 text-sm font-semibold" data-testid="apercu-sujet">{rendu.subject}</p>
+              <p className="pt-1 text-onglet font-semibold" data-testid="apercu-sujet">{rendu.subject}</p>
             </div>
             <div className="space-y-3 px-4 py-4 leading-relaxed">
-              <p className="font-display text-sm font-semibold tracking-[0.14em] text-primary">{t('marque')}</p>
+              <p className="font-display text-corps font-semibold tracking-[0.14em] text-primary">{t('marque')}</p>
               <p className="whitespace-pre-wrap" data-testid="apercu-corps">{rendu.body}</p>
             </div>
           </div>
         )}
-        <p className="mt-3 text-xs text-muted-foreground">{t('apercuSuit')}</p>
+        <p className="mt-3 text-[0.75rem] text-muted-foreground">{t('apercuSuit')}</p>
       </div>
     </section>
   );
@@ -653,7 +653,7 @@ function Apercu({
 
 function ChargementDesModeles() {
   return (
-    <div className="grid gap-4 lg:grid-cols-[13.5rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)_minmax(22.25rem,34%)]" aria-hidden="true" data-testid="modeles-chargement">
+    <div className="grid gap-4 lg:grid-cols-[13.5rem_minmax(0,1fr)] xl:grid-cols-[13.5rem_minmax(0,1fr)_minmax(18.75rem,34%)]" aria-hidden="true" data-testid="modeles-chargement">
       <div className="space-y-4 rounded-xl border border-border bg-card p-3">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="space-y-1.5">

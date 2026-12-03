@@ -164,9 +164,9 @@ function BarreDuLotDuSuperAdmin({ dossiers, code, onCode, onToutDeselectionner, 
           ))}
         </span>
       )}
-      {communes.some(tropGrand) ? <span className="w-full text-xs">{t('lot.trop', { max: LOT_MAXIMUM })}</span> : null}
+      {communes.some(tropGrand) ? <span className="w-full text-[0.75rem]">{t('lot.trop', { max: LOT_MAXIMUM })}</span> : null}
       {erreur ? (
-        <span role="alert" className="w-full text-xs">
+        <span role="alert" className="w-full text-[0.75rem]">
           {erreur}
         </span>
       ) : null}
@@ -183,15 +183,15 @@ export function BilanDuLotPanneau({ bilan, onRevenir }: { readonly bilan: BilanD
   return (
     <div className="flex h-full flex-col bg-card" data-testid="moderation-bilan">
       <div className="flex-none border-b border-border px-5 pb-3 pt-3.5">
-        <p className="text-xs text-muted-foreground">{t('lot.sousTitre', { max: LOT_MAXIMUM })}</p>
+        <p className="text-[0.75rem] text-muted-foreground">{t('lot.sousTitre', { max: LOT_MAXIMUM })}</p>
         <h2 className="mt-1 font-display text-lg font-semibold">{t('lot.resultatTitre', { decision: bilan.libelle, count: bilan.issues.length })}</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-[0.75rem] text-muted-foreground">
           {bilan.code ? t('lot.motifCommun', { motif: tMotifs(bilan.code), heure: bilan.a }) : t('lot.applique', { heure: bilan.a })}
         </p>
       </div>
       <div className="space-y-3 px-5 py-4">
         <div role="status" className="flex items-center gap-2 rounded-lg bg-warning/[0.08] px-3 py-2.5 text-[0.8125rem]">
-          {echecs > 0 ? <TriangleAlert className="size-4 flex-none text-warning" aria-hidden="true" /> : <CircleCheckBig className="size-4 flex-none text-success" aria-hidden="true" />}
+          {echecs > 0 ? <TriangleAlert className="size-4 flex-none text-warning stroke-2" aria-hidden="true" /> : <CircleCheckBig className="size-4 flex-none text-success stroke-2" aria-hidden="true" />}
           <span>
             <strong className="font-semibold">{t('batchResult', { ok, failed: echecs })}</strong> {t('lot.silence')}
           </span>
@@ -206,7 +206,7 @@ export function BilanDuLotPanneau({ bilan, onRevenir }: { readonly bilan: BilanD
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{issue.titre}</span>
-                <span className={issue.ok ? 'block text-xs text-muted-foreground' : 'block text-xs text-warning'}>
+                <span className={issue.ok ? 'block text-[0.75rem] text-muted-foreground' : 'block text-[0.75rem] text-warning'}>
                   {issue.ok ? <IssueReussie decision={issue.decision} fermes={issue.fermes} /> : t(`batchErrors.${cleDEchec(issue.code)}`)}
                 </span>
               </span>

@@ -89,8 +89,8 @@ Existant : `admin.notification-templates.index|show|update|preview` (`routes/api
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques (coque) ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280 les trois colonnes tiennent (l'aperçu garde au moins 320 px) ; sous 1280, l'aperçu passe sous l'éditeur ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F6 — À 1280 les trois colonnes tiennent (l'aperçu garde au moins 320 px) ; sous 1280, l'aperçu passe sous l'éditeur ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Tests attendus
 
@@ -119,3 +119,54 @@ Existant : `admin.notification-templates.index|show|update|preview` (`routes/api
 - Écarts : « 4 sur 140 » (donnée) ; liste nommée des codes fixes absente ; variables non surlignées dans le `<textarea>` ; cadre d'e-mail sans adresse d'expédition, bouton ni pied (hors gabarit) ; 107 caractères et non 101 ; « Continuer la saisie » (AC6) au lieu de « Rester sur … » ; « Enregistrer » ne passe pas par `RecapitulatifDuGeste` (la maquette ne le dessine pas). Fiche : `docs/qa/audit-ux-2026-11/fidelite/TCK-3058.json`.
 - Fidélité : références `console-modeles` a gelées (7/7 × 3 appareils, `retenues.json`, JOURNAL) ; `balayer` 390 → 1440 : débord 0 (1024, 768, 1279, 1280 compris). **Non fait** : AC-F1 (les sélecteurs `maquette` des rôles ne trouvent rien ; l'état « Texte personnalisé » n'est pas posé en base de dev), AC-F2 à F6 — un seul `compare` (a-0, 1440) : 30 conformes · 36 écarts · 18 absents · 6,46 % px, avant ces corrections.
 
+
+### Fidélité (passe du 2026-12-03)
+
+Relevés `releve` + `compare` contre les références gelées, `FIDELITE_BASE_MAQUETTES=http://localhost:3001`. Les écrans touchés par les corrections ont été rejoués après coup ; la table donne le dernier relevé. Les rapports sont dans `takussan-web/.fidelite/TCK-3058/`. Le rideau de chaque écran est son `cote-a-cote.png`. Les écrans a-1 à a-3, a-5 et a-6 ont été relevés après la correction typographique mais avant la dernière correction (grille, `stroke-2`). a-0 et a-4 ont été rejoués après.
+
+| écran | appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels | zones de coque (%) |
+|---|---|---|---|---|---|---|---|
+| a-0 | 390 | 27 | 12 | 9 | 18 | 16,33 | en-tête du téléphone 5,45, barre d'onglets 0,43 |
+| a-0 | 1440 | 86 | 31 | 19 | 7 | 6,11 | rail 0,09, colonne 0,44 |
+| a-0 | 1280 | 85 | 32 | 19 | 7 | 6,78 | rail 0,09, colonne 0,44 |
+| a-1 | 390 | 27 | 14 | 2 | 20 | 27,1 | en-tête du téléphone 5,45, barre d'onglets 0,43 |
+| a-1 | 1440 | 80 | 31 | 20 | 9 | 7,11 | rail 0,09, colonne 0,55 |
+| a-1 | 1280 | 73 | 38 | 20 | 9 | 8,8 | rail 0,09, colonne 0,55 |
+| a-2 | 390 | 27 | 12 | 9 | 18 | 17,04 | en-tête du téléphone 5,45, barre d'onglets 0,43 |
+| a-2 | 1440 | 83 | 37 | 16 | 6 | 7 | rail 0,09, colonne 0,55 |
+| a-2 | 1280 | 70 | 50 | 16 | 6 | 8,66 | rail 0,09, colonne 0,55 |
+| a-3 | 390 | 27 | 12 | 9 | 26 | 78,6 | en-tête du téléphone 98,01, barre d'onglets 98,06 |
+| a-3 | 1440 | 83 | 42 | 17 | 9 | 97,75 | rail 97,82, colonne 98,02 |
+| a-3 | 1280 | 70 | 55 | 17 | 9 | 97,66 | rail 97,82, colonne 98,02 |
+| a-4 | 390 | 27 | 12 | 9 | 18 | 16,33 | en-tête du téléphone 5,45, barre d'onglets 0,43 |
+| a-4 | 1440 | 86 | 32 | 19 | 7 | 6,19 | rail 0,09, colonne 0,44 |
+| a-4 | 1280 | 85 | 33 | 19 | 7 | 6,86 | rail 0,09, colonne 0,44 |
+| a-5 | 390 | 27 | 6 | 15 | 12 | 11,68 | en-tête du téléphone 5,45, barre d'onglets 0,43 |
+| a-5 | 1440 | 60 | 13 | 2 | 13 | 9,13 | rail 0,09, colonne 0,44 |
+| a-5 | 1280 | 60 | 13 | 2 | 13 | 8,58 | rail 0,09, colonne 0,44 |
+| a-6 | 390 | 32 | 4 | 0 | 6 | 0,55 | en-tête du téléphone 0,01, barre d'onglets 0 |
+| a-6 | 1440 | 43 | 11 | 3 | 10 | 1,89 | rail 0,27, colonne 3,54 |
+| a-6 | 1280 | 43 | 11 | 3 | 10 | 2,13 | rail 0,27, colonne 3,54 |
+
+**Corrections de cette passe**
+
+- `notification-templates.tsx` : typographie ramenée aux tailles de la maquette (`text-legende`, `text-ui`, `text-onglet`, `text-corps`, `text-[0.75rem]` pour les 12 px) ; `stroke-2` sur sept icônes ; grille à trois colonnes `minmax(18.75rem,34%)`. À 1280, l'aperçu mesure 320,4 px, comme la maquette ; il mesurait 356 avant.
+- Après correction, a-0 à 1440 passe de 60·57·19·7 à 86·31·19·7.
+
+**Écarts acceptés**
+
+- Voile et bordure du dialogue : `bg-scrim/10 backdrop-blur-xs` contre `bg-foreground/30`, et le liseré transparent de 1 px de `Button` viennent des primitives partagées avec `/app` (ADR-0142 § 3). Écart accepté. Il explique les zones de coque à ~98 % sous un dialogue.
+- Encre douce (`text-encre-douce`, TCK-658) : écart accepté d'avance, non corrigé.
+- Écarts de brique, signalés et non corrigés : `DataTable` compacte (corps 12,6, en-têtes 10,8, TCK-3037) ; `StatusBadge` (forme de pastille, 10,8/500 contre 11/600) ; `Button` `size=sm` (texte 12,6, rayon 9 contre 7,2) ; `Label` 12,6 ; titre de `PanneauDroit` 17 px contre 16. Au téléphone : `PageDeConsole` affiche un h1 que la maquette n'a pas ; l'en-tête de détail de la coque (retour) diffère de la maquette, de 5 à 7 % sur la zone.
+- Pictogrammes : la portée `/app` passe les icônes Lucide à un trait de 1,5 dès md. La page force `stroke-2` sur ses icônes, ce qui suit le précédent ba4468bc6. Les chevrons des `Select` restent à 1,5 (écart de brique).
+- Données : les absents viennent pour l'essentiel de la base de dev, qui n'a ni les mêmes lignes ni les mêmes volumes que la maquette. Ce ne sont pas des éléments manquants dans le code.
+- Au téléphone, l'en-tête de la coque reprend le titre long de la navigation (« Modèles de notific… ») au lieu de « Modèles » : 5,45 % sur la zone, écart de brique.
+- Au téléphone encore, la page n'est pas conçue (ticket : « lisible, non conçu ») : pas de barre Enregistrer collante, pas de carte d'éditeur repliée.
+- a-6 (support) : la colonne de la coque est à 3,54 % parce que la maquette affiche « Modération 99+ ». C'est un écart de donnée de la coque.
+
+**AC-F**
+
+- AC-F2 et AC-F3 restent non cochés : les écarts et absents restants sont expliqués ci-dessus (briques, données, téléphone non conçu), mais ils ne sont pas à zéro.
+- AC-F4 reste non coché : rail ≤ 0,09 et colonne ≤ 0,55 ; la colonne dépasse 0,5 de 0,05 sur trois écrans ; en-tête du téléphone à 5,45 (brique).
+- AC-F5 : coché. La table ci-dessus et les rideaux font la preuve, à reprendre dans la PR.
+- AC-F6 : vérifié. À 1280, l'aperçu fait 320,4 px. `balayer` à 768, 1024 et 1280 donne un débord de 0. À 1279, il n'y a plus que deux colonnes, et l'aperçu passe sous la liste.

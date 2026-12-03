@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3057",
  "coque": false,
+ "etend": "TCK-3036.json",
  "ecrans": [
   {
    "page": "console-referentiels",
@@ -164,60 +165,8 @@
   "defiler": null,
   "perturber": null
  },
- "roles": [
-  {
-   "nom": "table des équipements",
-   "produit": "[data-component=table-equipements]",
-   "maquette": "table"
-  },
-  {
-   "nom": "dialogue de fusion",
-   "produit": "[data-component=dialogue-fusion]",
-   "maquette": "[role=dialog]"
-  },
-  {
-   "nom": "dialogue de suppression",
-   "produit": "[data-component=dialogue-supprimer]",
-   "maquette": "[role=dialog]"
-  },
-  {
-   "nom": "table des quartiers",
-   "produit": "[data-component=table-quartiers]",
-   "maquette": "table"
-  },
-  {
-   "nom": "fiche du quartier",
-   "produit": "aside[aria-label^='Fiche de']",
-   "maquette": "aside"
-  },
-  {
-   "nom": "file des propositions",
-   "produit": "[data-component=file-propositions]",
-   "maquette": "ul"
-  },
-  {
-   "nom": "listes métier",
-   "produit": "[data-component=listes-metier]",
-   "maquette": "nav"
-  },
-  {
-   "nom": "table des valeurs",
-   "produit": "[data-component=table-valeurs]",
-   "maquette": "table"
-  }
- ],
- "zones": [
-  {
-   "nom": "coque",
-   "selecteur": "aside, header",
-   "seuil": 0.005
-  },
-  {
-   "nom": "en-tête et onglets",
-   "selecteur": "main nav[aria-label]",
-   "seuil": 0.005
-  }
- ],
+ "roles": [],
+ "zones": [],
  "alias": {
   "Nouveau tag": "Nouvel équipement",
   "Étiquette": "Étiquettes des agences"

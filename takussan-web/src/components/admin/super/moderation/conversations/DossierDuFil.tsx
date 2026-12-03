@@ -38,11 +38,11 @@ export function EncadreDuContenu({ compact = false }: { readonly compact?: boole
     <p
       className={cn(
         'flex items-start gap-2 rounded-lg border border-accent/25 bg-accent/[0.06] px-3 text-accent',
-        compact ? 'py-2 text-xs' : 'py-2.5 text-[0.8125rem]',
+        compact ? 'py-2 text-[0.75rem]' : 'py-2.5 text-[0.8125rem]',
       )}
       data-testid="conversations-encadre"
     >
-      <EyeOff className="mt-0.5 size-4 flex-none" aria-hidden="true" />
+      <EyeOff className="mt-0.5 size-4 flex-none stroke-2" aria-hidden="true" />
       <span className="leading-snug text-encre-douce">{t('encadre')}</span>
     </p>
   );
@@ -102,31 +102,31 @@ export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFe
             className="inline-flex size-11 items-center justify-center rounded-md hover:bg-muted"
             aria-label={tAge('dossier.retourALaFile')}
           >
-            <ChevronLeft className="size-5" aria-hidden="true" />
+            <ChevronLeft className="size-5 stroke-2" aria-hidden="true" />
           </button>
           <p className="min-w-0 flex-1 truncate text-base font-semibold">{t('filSignale')}</p>
         </div>
-        <div className="flex items-center justify-between border-t border-border/70 px-4 py-1 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between border-t border-border/70 px-4 py-1 text-[0.75rem] text-muted-foreground">
           <button type="button" disabled={!onPrecedent} onClick={onPrecedent} className="inline-flex h-9 items-center gap-1 disabled:opacity-40">
-            <ChevronLeft className="size-4" aria-hidden="true" />
+            <ChevronLeft className="size-4 stroke-2" aria-hidden="true" />
             {tAge('dossier.precedent')}
           </button>
           <span className="tabular-nums">{tAge('dossier.position', { n: position.n, total: position.total })}</span>
           <button type="button" disabled={!onSuivant} onClick={onSuivant} className="inline-flex h-9 items-center gap-1 disabled:opacity-40">
             {tAge('dossier.suivant')}
-            <ChevronRight className="size-4" aria-hidden="true" />
+            <ChevronRight className="size-4 stroke-2" aria-hidden="true" />
           </button>
         </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="border-b border-border px-5 pb-3 pt-3.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-[0.75rem] text-muted-foreground">
             <Pastille ton={tonDuMotif(motif)}>{libelleDuMotif(t, motif)}</Pastille>
             <span>{t('signalementsSurCeFil', { n: fil.reports_count })}</span>
           </div>
           <h2 className="mt-1 font-display text-lg font-semibold leading-snug tracking-[-0.01em]">{sujetDuFil(t, fil)}</h2>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-muted-foreground">
             <span>{[type, agence?.name ?? t('sansAgence')].join(' · ')}</span>
             <span aria-hidden="true">·</span>
             <span>{t('signaleIlYA', { age: age(fil.latest_at) })}</span>
@@ -137,7 +137,7 @@ export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFe
           {fil.handled ? (
             <div className="rounded-lg border border-success/25 bg-success/[0.06] px-3 py-2.5 text-[0.8125rem]" data-testid="conversations-traite">
               <p className="flex items-center gap-2 font-semibold text-success">
-                <CircleCheckBig className="size-4" aria-hidden="true" />
+                <CircleCheckBig className="size-4 stroke-2" aria-hidden="true" />
                 {t('traite', { issue: libelleDeLIssue(t, fil.handled.outcome) })}
               </p>
               <p className="mt-1 text-encre-douce">
@@ -153,7 +153,7 @@ export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFe
           <EncadreDuContenu />
 
           <section>
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+            <h3 className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
               {t('commentaires', { n: fil.reports_count })}
             </h3>
             <ul className="divide-y divide-border rounded-lg border border-border" data-testid="conversations-signalements">
@@ -177,14 +177,14 @@ export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFe
           </section>
 
           <section>
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('quiEstDansLeFil')}</h3>
+            <h3 className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('quiEstDansLeFil')}</h3>
             <ul className="divide-y divide-border rounded-lg border border-border" data-testid="conversations-participants">
               {fil.participants.map((p) => (
                 <li key={p.id} className="flex min-h-10 items-center gap-2.5 px-3 text-[0.8125rem]">
-                  <UserRound className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
+                  <UserRound className="size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
                   <span className="font-medium">{p.name}</span>
                   <span className="min-w-0 truncate text-muted-foreground">{libelleDuRole(t, p)}</span>
-                  <span className="ml-auto flex-none text-xs">
+                  <span className="ml-auto flex-none text-[0.75rem]">
                     {lien(`/super-admin/users/${p.id}`, <span aria-label={t('ficheDe', { name: p.name })}>{t('fiche')}</span>, `fiche-${p.id}`)}
                   </span>
                 </li>
@@ -236,7 +236,7 @@ export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFe
             </div>
             <div className="flex gap-2">
               <Button type="button" className="min-w-0 flex-1 max-md:h-12" onClick={onMarquer}>
-                <CheckCheck className="size-4" aria-hidden="true" />
+                <CheckCheck className="size-4 stroke-2" aria-hidden="true" />
                 {t('marquer')}
               </Button>
               {visee && lienOuvert(peut, `/super-admin/users/${visee.id}`) ? (

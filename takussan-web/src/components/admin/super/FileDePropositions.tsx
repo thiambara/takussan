@@ -125,7 +125,7 @@ export function FileDePropositions() {
               );
             })}
           </div>
-          <p className="text-xs text-muted-foreground sm:ml-auto">{t('aide')}</p>
+          <p className="text-[0.75rem] text-muted-foreground sm:ml-auto">{t('aide')}</p>
         </div>
 
         {issue ? (
@@ -241,16 +241,16 @@ function LigneDeProposition({
       <Vignette p={p} />
       <div className="min-w-0 flex-1 basis-64">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-[0.9375rem] font-semibold md:text-sm">{t('mot', { name: p.name })}</span>
+          <span className="text-[0.9375rem] font-semibold md:text-onglet">{t('mot', { name: p.name })}</span>
           <StatusBadge tone="neutral" label={p.kind === 'neighborhood' ? t('genreQuartier', { ville: p.city?.name ?? '' }) : t('genreEquipement')} />
-          <span className="text-xs text-muted-foreground">{t('annonces', { count: p.properties_count })}</span>
+          <span className="text-[0.75rem] text-muted-foreground">{t('annonces', { count: p.properties_count })}</span>
         </p>
         {proche ? (
           <p className="mt-1">
             <StatusBadge tone="attention" label={t('proche', { names: p.similar.map((s) => s.name).join(', ') })} />
           </p>
         ) : null}
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+        <p className="mt-0.5 truncate text-[0.75rem] text-muted-foreground">
           {p.proposed_by ? t('par', { name: p.proposed_by.name }) : t('parInconnu')}
           {source?.agency ? ` (${source.agency.name})` : null}
           {source ? (
@@ -270,17 +270,17 @@ function LigneDeProposition({
       </div>
       <Geste geste={GESTE_SUPER_ADMIN}>
         <div className="flex flex-none flex-wrap items-center gap-1">
-          <Button type="button" size="sm" variant={proche ? 'outline' : 'default'} disabled={occupe} onClick={() => void executer({ type: 'approve' })}>
-            <Check aria-hidden="true" />
+          <Button type="button" size="sm" className="text-[0.75rem]" variant={proche ? 'outline' : 'default'} disabled={occupe} onClick={() => void executer({ type: 'approve' })}>
+            <Check className="stroke-2" aria-hidden="true" />
             {t('approve')}
           </Button>
-          <Button type="button" size="sm" variant={proche ? 'default' : 'outline'} disabled={occupe} aria-expanded={mode === 'merge'} onClick={() => setMode('merge')}>
+          <Button type="button" size="sm" className="text-[0.75rem]" variant={proche ? 'default' : 'outline'} disabled={occupe} aria-expanded={mode === 'merge'} onClick={() => setMode('merge')}>
             {t('merge')}
           </Button>
-          <Button type="button" size="sm" variant="ghost" disabled={occupe} aria-expanded={mode === 'rename'} onClick={() => setMode('rename')}>
+          <Button type="button" size="sm" variant="ghost" className="text-[0.75rem]" disabled={occupe} aria-expanded={mode === 'rename'} onClick={() => setMode('rename')}>
             {t('rename')}
           </Button>
-          <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={occupe} onClick={() => void executer({ type: 'reject' })}>
+          <Button type="button" size="sm" variant="ghost" className="text-[0.75rem] text-destructive" disabled={occupe} onClick={() => void executer({ type: 'reject' })}>
             {t('reject')}
           </Button>
         </div>

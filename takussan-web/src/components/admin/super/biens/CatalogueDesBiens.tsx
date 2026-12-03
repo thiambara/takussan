@@ -97,7 +97,7 @@ export function CatalogueDesBiens() {
   const prix = (b: Pick<BienDuCatalogue, 'price' | 'currency' | 'contract_type' | 'rent_period'>) => (
     <>
       {fmt.montant(b.price, b.currency)}
-      {b.contract_type === 'rent' && b.rent_period ? <span className="ml-0.5 text-xs font-medium text-muted-foreground">/{tPeriodes(b.rent_period)}</span> : null}
+      {b.contract_type === 'rent' && b.rent_period ? <span className="ml-0.5 text-[0.75rem] font-medium text-muted-foreground">/{tPeriodes(b.rent_period)}</span> : null}
     </>
   );
 
@@ -202,7 +202,7 @@ export function CatalogueDesBiens() {
   const etatVide = (
     <EmptyState
       data-testid="catalogue-vide"
-      icon={<SearchX className="size-8" aria-hidden="true" />}
+      icon={<SearchX className="size-8 stroke-2" aria-hidden="true" />}
       title={filtresPoses ? t('vide.titreFiltre') : t('vide.titre')}
       description={filtresPoses ? t('vide.detailFiltre') : undefined}
       action={
@@ -247,7 +247,7 @@ export function CatalogueDesBiens() {
               className="ml-auto"
               onClick={() => setArchivage(cochesDeLaPage.map((b) => ({ id: b.id, title: b.title, agence: b.agency?.name ?? null })))}
             >
-              <Archive className="size-3.5" aria-hidden="true" />
+              <Archive className="size-3.5 stroke-2" aria-hidden="true" />
               {t('lot.archiver', { count: cochesDeLaPage.length })}
             </Button>
           </div>
@@ -300,7 +300,7 @@ export function CatalogueDesBiens() {
                 </div>
               ) : null}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground tabular-nums">
+                <p className="text-[0.75rem] text-muted-foreground tabular-nums">
                   {meta ? t('table.pagination', { debut, fin: debut + biens.length - 1, total: meta.total }) : null}
                 </p>
                 <Pagination page={page} lastPage={meta?.last_page ?? 1} onChange={changerDePage} />

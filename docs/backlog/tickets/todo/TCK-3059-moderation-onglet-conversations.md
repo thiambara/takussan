@@ -75,7 +75,7 @@ Le super-admin voit enfin les conversations signalées — qui signale quoi, qui
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — Mêmes largeurs intermédiaires que TCK-3052 (1280 côte à côte ; panneau superposé sous 1280 ; `scrollWidth − innerWidth = 0` à 1024 et 768).
 
 ## Tests attendus
@@ -100,3 +100,45 @@ _(à remplir par implementing-specs)_
 - **Fidélité** : les références sont celles déjà gelées (écrans 9 à 12 et 20, `retenues.json` déjà présent). Seule l'a-9 a été comparée : 29 conformes, 41 écarts, 29 absents, 5,97 % de pixels différents à 1440 ; 13 conformes, 11 écarts, 14 absents, 13,11 % au téléphone. Les écarts viennent surtout de la donnée de dev. Aucun débordement à 768, 1024 ni 1280. AC-F2 à F5 ne sont pas tenus.
 - **Écarts** (`TCK-3059.json`) : « Fiche de l'agence ↗ » remplace « Message à … » (exception du ticket). « Bloquer X ↗ » devient « Fiche de X ↗ ». L'API ne sert ni la date d'ouverture du fil, ni la date de décision des antécédents, ni de rôle genré. Le texte vide suit la maquette (« Aucun signalement de conversation. »), pas le ticket.
 
+### Fidélité (passe du 2026-12-03)
+
+Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BASE_MAQUETTES=http://localhost:3001`. La table donne le dernier relevé de chaque écran ; les écrans touchés par une correction ont été rejoués après elle. Les rapports sont dans `takussan-web/.fidelite/TCK-3059/`, avec le rideau de chaque écran dans son `cote-a-cote.png`.
+
+| écran | appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels | zones de coque (%) |
+|---|---|---|---|---|---|---|---|
+| a-9 | 390 | 29 | 13 | 0 | 9 | 13,14 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-9 | 1440 | 58 | 48 | 14 | 12 | 6,12 | rail 0,09, colonne 0,44 |
+| a-9 | 1280 | 58 | 47 | 14 | 10 | 6,21 | rail 0,09, colonne 0,44 |
+| a-10 | 390 | 1 | 28 | 4 | 31 | 18,3 | en-tête du téléphone 6,68 |
+| a-10 | 1440 | 58 | 55 | 7 | 11 | 6,02 | rail 0,09, colonne 0,44 |
+| a-11 | 390 | 0 | 40 | 5 | 35 | 25,63 | en-tête du téléphone 6,55 |
+| a-11 | 1440 | 59 | 69 | 7 | 14 | 17,23 | rail 0,09, colonne 0,44 |
+| a-12 | 390 | 29 | 9 | 4 | 9 | 12,56 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-12 | 1440 | 58 | 46 | 9 | 12 | 4,71 | rail 0,09, colonne 0,44 |
+| a-20 | 390 | 29 | 11 | 0 | 7 | 7,29 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-20 | 1440 | 58 | 26 | 5 | 7 | 1,86 | rail 0,09, colonne 0,44 |
+
+**Corrections de cette passe**
+
+- `moderation/conversations/DossierDuFil.tsx`, `FileDesConversations.tsx` et `MarquerTraite.tsx` :
+  - les tailles de 12 px passent en `text-[0.75rem]`, au lieu de `text-xs`, qui donnait 10,8 ;
+  - les lignes de la file passent en `text-ui`, au lieu de `text-sm` (12,6) ;
+  - `stroke-2` sur CheckCheck, les chevrons, EyeOff, UserRound et Info.
+
+**Écarts acceptés**
+
+- Voile et bordure du dialogue : `bg-scrim/10 backdrop-blur-xs` au lieu de `bg-foreground/30`, et le liseré transparent de 1 px de `Button`, viennent des primitives partagées avec `/app` (ADR-0142 § 3). Écart accepté. C'est ce qui met les zones de coque à environ 98 % sous un dialogue.
+- Encre douce (`text-encre-douce`, TCK-658) : écart accepté d'avance, non corrigé.
+- Écarts de brique, signalés et non corrigés : `DataTable` compacte (corps 12,6, en-têtes 10,8, TCK-3037) ; `StatusBadge` (pastille 10,8/500 contre 11/600) ; `Button` `size=sm` (texte 12,6, rayon 9 contre 7,2) ; `Label` 12,6 ; chevrons des `Select` à 1,5 ; titre de `PanneauDroit` à 17 px contre 16. Au téléphone : `PageDeConsole` affiche un h1 absent de la maquette, et l'en-tête de détail de la coque (retour) s'en écarte de 5 à 10 % sur la zone.
+- Pictogrammes : la portée `/app` passe les icônes Lucide à un trait de 1,5 dès md. Les icônes de la page sont forcées en `stroke-2`, selon le précédent ba4468bc6.
+- Données : l'essentiel des absents vient de la base de dev (autres lignes, autres volumes que la maquette), non d'un élément manquant dans le code.
+- a-10 et a-11 au téléphone : l'en-tête de détail de la coque s'écarte de 6,7 %, ce qui est un écart de brique. Le dossier montré est celui d'un fil de groupe de la base de dev (« Groupe · 3 participants »), pas le fil direct de la maquette ; c'est une différence de données.
+- Filtre « Motif » : la maquette affiche une étiquette suivie de « Tous », le produit un `Select` « Motif : ». La pastille du motif fait 21,6 px de haut contre 20.
+- « Bloquer… » (`lucide-ban`) n'apparaît pas pour le fil de dev relevé.
+
+**AC-F**
+
+- AC-F2 et AC-F3 : non cochés, à cause des écarts expliqués ci-dessus.
+- AC-F4 : non coché. Rail et colonne sont à 0,09 et 0,44 ; l'en-tête de détail au téléphone est à 6,7 % (brique).
+- AC-F5 : coché.
+- AC-F6 : il était déjà coché. `balayer` le confirme : débord 0 à 768, 1024 et 1280.

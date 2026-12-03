@@ -119,7 +119,7 @@ export function RetraitDuSiteDialog({ ouvert, surChangementOuvert, bien, surReti
               rows={2}
               placeholder={t('precisionAide')}
             />
-            <p className="mt-1 text-xs text-muted-foreground">{t('precisionJournal')}</p>
+            <p className="mt-1 text-[0.75rem] text-muted-foreground">{t('precisionJournal')}</p>
           </div>
           <p className="flex gap-2.5 rounded-lg bg-muted/60 p-3 text-[0.8125rem] leading-snug">
             <Lock className="mt-0.5 size-4 flex-none text-encre-douce" strokeWidth={1.75} aria-hidden="true" />

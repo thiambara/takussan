@@ -83,7 +83,7 @@ Le super-admin publie un bandeau au bon public, au bon moment, **en le voyant** 
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table garde ses colonnes sans défilement horizontal du document, le tiroir ouvert la recouvre ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Tests attendus
@@ -107,3 +107,63 @@ _(à remplir par implementing-specs)_
 - Tests : `announcements/__tests__/announcements-console.test.tsx` (18), `announcements-reserve.test.tsx` (3), `annonces/__tests__/formulaire.test.ts` (8), `apercu.test.tsx` (1). Absorbés et retirés : `AnnouncementsConsole.test.tsx`, `AdminPayoutsClient.pagination.tck-1751.test.tsx` (ne gardait plus que les annonces), le cas « annonce » de `gestes-refuses.p228-04`. `announcements.tsx` sort des exceptions de `gestes-des-ecritures` (14 → 13).
 - Ablations rouges puis restaurées (md5) : `emptyForm` en diffusion (+ brouillon forcé retiré), garde de page, panne rendue en vide, composeur à côté d'une panne, clé du point hors du préfixe invalidé.
 - Écarts assumés : EN reste requis (deux champs) ; fin effaçable ; aperçu à fond plein (composant réel) ; « Programmer » actif seulement pour un début à venir ; pastilles « proposé » absentes ; Prestataires et Super-admins ajoutés. Le point de la colonne n'est pas une clé `compteur` de l'inventaire (elle rend un chiffre) mais un point, comme « Annonceurs ».
+
+### Fidélité (passe du 2026-12-03)
+
+Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BASE_MAQUETTES=http://localhost:3001`. La table donne le dernier relevé de chaque écran ; les écrans touchés par une correction ont été rejoués après elle. Les rapports sont dans `takussan-web/.fidelite/TCK-3055/`, avec le rideau de chaque écran dans son `cote-a-cote.png`.
+
+| écran | appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels | zones de coque (%) |
+|---|---|---|---|---|---|---|---|
+| a-0 | 390 | 29 | 10 | 6 | 23 | 15,54 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-0 | 1440 | 58 | 51 | 8 | 26 | 3,97 | rail 0,09, colonne 0,44 |
+| a-0 | 1280 | 57 | 51 | 8 | 27 | 3,95 | rail 0,09, colonne 0,44 |
+| a-1 | 390 | 29 | 10 | 6 | 73 | 23,55 | en-tête du téléphone 17,08, barre d'onglets 29,05 |
+| a-1 | 1440 | 63 | 137 | 17 | 34 | 8,61 | rail 0,09, colonne 0,44 |
+| a-1 | 1280 | 63 | 136 | 17 | 35 | 9,1 | rail 0,09, colonne 0,44 |
+| a-2 | 390 | 0 | 14 | 4 | 85 | 24,05 | en-tête du téléphone 17,41 |
+| a-2 | 1440 | 79 | 133 | 14 | 34 | 12,69 | rail 0,09, colonne 0,44 |
+| a-2 | 1280 | 64 | 147 | 14 | 35 | 13,7 | rail 0,09, colonne 0,44 |
+| a-3 | 390 | 0 | 14 | 4 | 105 | 47,2 | en-tête du téléphone 99,73 |
+| a-3 | 1440 | 58 | 64 | 5 | 84 | 88,5 | rail 97,91, colonne 98,13 |
+| a-3 | 1280 | 58 | 63 | 5 | 85 | 87,57 | rail 97,82, colonne 98,13 |
+| a-4 | 390 | 29 | 12 | 4 | 69 | 23,5 | en-tête du téléphone 17,19, barre d'onglets 35,26 |
+| a-4 | 1440 | 79 | 134 | 12 | 32 | 12,08 | rail 0,09, colonne 0,44 |
+| a-4 | 1280 | 79 | 133 | 12 | 33 | 13 | rail 0,09, colonne 0,44 |
+| a-5 | 390 | 29 | 4 | 12 | 12 | 35,28 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-5 | 1440 | 57 | 15 | 7 | 16 | 14,35 | rail 0,09, colonne 0,42 |
+| a-5 | 1280 | 57 | 15 | 7 | 16 | 13,86 | rail 0,09, colonne 0,42 |
+| a-6 | 390 | 29 | 9 | 1 | 9 | 12,34 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-6 | 1440 | 58 | 22 | 4 | 11 | 0,92 | rail 0,09, colonne 0,42 |
+| a-6 | 1280 | 59 | 21 | 4 | 11 | 0,83 | rail 0,09, colonne 0,42 |
+| a-7 | 390 | 29 | 8 | 5 | 8 | 9,13 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-7 | 1440 | 57 | 21 | 7 | 11 | 1,26 | rail 0,09, colonne 0,42 |
+| a-7 | 1280 | 57 | 20 | 8 | 11 | 1,38 | rail 0,09, colonne 0,42 |
+| a-8 | 390 | 29 | 5 | 2 | 7 | 0,55 | en-tête du téléphone 0,01, barre d'onglets 0 |
+| a-8 | 1440 | 42 | 11 | 4 | 12 | 1,85 | rail 0,27, colonne 3,54 |
+| a-8 | 1280 | 42 | 11 | 4 | 12 | 2,09 | rail 0,27, colonne 3,54 |
+
+**Corrections de cette passe**
+
+- `announcements.tsx` : les boutons Modifier, Arrêter et Relancer passent en `text-[0.75rem]`. `stroke-2` est appliqué aux icônes. Le titre de l'état vide passe en `text-action`. L'état d'erreur gagne l'icône `RotateCw` sur « Réessayer » ; elle était absente.
+- `annonces/ComposeurDAnnonce.tsx` : les sous-titres et les aides passent en `text-[0.75rem]`, les `Label` en `text-ui`.
+  - **Défaut réel corrigé** : à 390 px, les trois boutons du pied de brouillon étaient coupés. « Publier maintenant… » occupe maintenant toute la largeur, et « Enregistrer le brouillon » et « Programmer » se partagent la ligne du dessous.
+  - L'aperçu n'est collant qu'à partir de md.
+
+**Écarts acceptés**
+
+- Voile et bordure du dialogue : `bg-scrim/10 backdrop-blur-xs` au lieu de `bg-foreground/30`, et le liseré transparent de 1 px de `Button`, viennent des primitives partagées avec `/app` (ADR-0142 § 3). Écart accepté. C'est ce qui met les zones de coque à environ 98 % sous un dialogue.
+- Encre douce (`text-encre-douce`, TCK-658) : écart accepté d'avance, non corrigé.
+- Écarts de brique, signalés et non corrigés : `DataTable` compacte (corps 12,6, en-têtes 10,8, TCK-3037) ; `StatusBadge` (pastille 10,8/500 contre 11/600) ; `Button` `size=sm` (texte 12,6, rayon 9 contre 7,2) ; `Label` 12,6 ; chevrons des `Select` à 1,5 ; titre de `PanneauDroit` à 17 px contre 16. Au téléphone : `PageDeConsole` affiche un h1 absent de la maquette, et l'en-tête de détail de la coque (retour) s'en écarte de 5 à 10 % sur la zone.
+- Pictogrammes : la portée `/app` passe les icônes Lucide à un trait de 1,5 dès md. Les icônes de la page sont forcées en `stroke-2`, selon le précédent ba4468bc6.
+- Données : l'essentiel des absents vient de la base de dev (autres lignes, autres volumes que la maquette), non d'un élément manquant dans le code.
+- Sévérité : la maquette montre une pastille de texte (« Alerte », « Info »). Le produit montre un point de couleur.
+- Au téléphone, la liste place « Nouvelle annonce » en haut, alors que la maquette la met dans une barre en bas.
+- Le composeur au téléphone reprend le formulaire complet, alors que la maquette propose un composeur court. L'en-tête de la feuille se décale de 17 %.
+- « Réessayer » mesure 44 px de haut (`Button` tactile, brique).
+
+**AC-F**
+
+- AC-F2 et AC-F3 : non cochés. Les écarts restants sont expliqués ci-dessus, mais ils ne sont pas à zéro.
+- AC-F4 : non coché. Hors dialogue, à 1440 et 1280, les zones ne dépassent pas 0,44. En revanche, sur la feuille du composeur au téléphone, l'en-tête monte à 17 % et la barre d'onglets à 35 %, parce que la feuille recouvre la coque.
+- AC-F5 : coché, la table ci-dessus en fait la preuve.
+- AC-F6 : il était déjà coché. `balayer` le confirme : débord 0 à 768, 1024 et 1280.
