@@ -125,6 +125,14 @@ class UnifiedModerationService
         ];
     }
 
+    /** TCK-3038 — le signalement le plus ancien de la file (le « plus ancien » de la file `moderation` de l'accueil). */
+    public function oldestDossierAt(): ?string
+    {
+        $oldest = $this->dossierQuery([], byType: false)->reorder()->min('oldest_at');
+
+        return $oldest === null ? null : (string) $oldest;
+    }
+
     /**
      * Les dossiers de la file : l'union des sources, groupée par objet jugé, puis filtrée.
      * `filter[source]` ne porte que sur les biens, `filter[status]` que sur les avis : chacun est le

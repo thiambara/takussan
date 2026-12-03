@@ -5,9 +5,13 @@ namespace App\Services\Audit;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
 use App\Models\DataExport;
+use App\Models\FeatureFlag;
 use App\Models\Lease;
+use App\Models\MaintenanceWindow;
+use App\Models\PlatformPayout;
 use App\Models\PrivacyRequest;
 use App\Models\Property;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Support\Audit\PropertyRedactor;
@@ -33,6 +37,12 @@ class ActivityLabels
         Lease::class => 'lease',
         PrivacyRequest::class => 'privacy_request',
         DataExport::class => 'data_export',
+        // TCK-3038 — les objets des « Dernières actions de l'équipe » de l'accueil (la période, le réglage, le drapeau,
+        // la fenêtre de maintenance). Le libellé est une DONNÉE que le front met en mots (principe 5).
+        PlatformPayout::class => 'payout_period',
+        Setting::class => 'platform_setting',
+        FeatureFlag::class => 'feature_flag',
+        MaintenanceWindow::class => 'maintenance_window',
     ];
 
     /**
@@ -108,6 +118,10 @@ class ActivityLabels
             $model instanceof Lease => $model->reference_number,
             // Jamais le nom ni le contact du demandeur : le type et la date de réception, que le front traduit.
             $model instanceof PrivacyRequest => PrivacyRequestLabel::of($model),
+            // TCK-3038 — le mois de la période (« 2026-10 »), le front écrit « Reversements · octobre 2026 ».
+            $model instanceof PlatformPayout => $model->period_start?->format('Y-m'),
+            $model instanceof Setting, $model instanceof FeatureFlag => $model->key,
+            $model instanceof MaintenanceWindow => BaseResource::instantOnWire($model->starts_at),
             default => null,
         };
     }

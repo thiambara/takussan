@@ -86,6 +86,14 @@ class ConversationReportThreads
         return $this->counts()['open'];
     }
 
+    /** TCK-3038 — le signalement ouvert le plus ancien, tous fils confondus (le « plus ancien » de la file). */
+    public function oldestOpenAt(): ?string
+    {
+        $oldest = DB::query()->fromSub($this->aggregate(null, null), 't')->min('t.oldest_open_at');
+
+        return $oldest === null ? null : (string) $oldest;
+    }
+
     /** Un fil, sous la forme de la lecture (la réponse de la décision). */
     public function presentOne(int $conversationId): array
     {

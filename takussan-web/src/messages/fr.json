@@ -14896,10 +14896,7 @@
         "loadError": "Erreur de chargement."
       },
       "home": {
-        "metaTitle": "Console Takussan",
-        "title": "Console Takussan",
-        "subtitle": "Vue plateforme — agences, utilisateurs, modération et revenu.",
-        "metricsTitle": "État de la plateforme"
+        "metaTitle": "Accueil · Console Takussan"
       },
       "agencyDetail": {
         "metaTitle": "Détail agence"
@@ -17736,42 +17733,14 @@
       }
     },
     "queues": {
-      "title": "Files d'attente",
-      "subtitle": "Ce qui attend une décision. Chaque ligne mène à la vue où on la traite.",
-      "empty": "Rien en attente",
-      "countError": "Compte indisponible",
       "items": {
-        "kyc-pending": {
-          "label": "Dossiers KYC",
-          "description": "Vérifications d'identité d'agence soumises, en attente d'examen.",
-          "unit": "{count, plural, one {dossier à examiner} other {dossiers à examiner}}"
-        },
-        "upgrade-requests-pending": {
-          "label": "Demandes d'upgrade",
-          "description": "Passages en compte agence soumis par des propriétaires.",
-          "unit": "{count, plural, one {demande à traiter} other {demandes à traiter}}"
-        },
-        "moderation-pending": {
-          "label": "Modération",
-          "description": "Biens et avis signalés, toutes agences confondues.",
-          "unit": "{count, plural, one {signalement à trancher} other {signalements à trancher}}"
-        },
-        "failed-jobs": {
-          "label": "Jobs échoués",
-          "description": "Tâches de file qui ont échoué et n'ont pas été rejouées.",
-          "unit": "{count, plural, one {job à rejouer} other {jobs à rejouer}}"
-        }
+        "kyc-pending": {},
+        "upgrade-requests-pending": {},
+        "moderation-pending": {},
+        "failed-jobs": {}
       }
     },
-    "recentActivity": {
-      "title": "Activité récente",
-      "seeAll": "Tout l'audit",
-      "error": "Impossible de charger l'activité récente.",
-      "emptyTitle": "Aucune activité enregistrée",
-      "emptyDescription": "Les actions cross-agences apparaîtront ici dès leur journalisation.",
-      "unknownEvent": "Événement sans libellé",
-      "systemCauser": "Système"
-    },
+    "recentActivity": {},
     "operatorLevels": {
       "legend": "Niveau",
       "viewer": {
@@ -18243,6 +18212,156 @@
       "codeHint": "Saisissez le code à 6 chiffres de votre application d’authentification.",
       "enter": "Entrer dans la console",
       "signedInAs": "Connecté en tant que {name}"
+    },
+    "accueil": {
+      "salut": "Bonjour {prenom}",
+      "salutSansNom": "Bonjour",
+      "aJour": "à jour à {heure}",
+      "miseAJour": "mise à jour…",
+      "sante": {
+        "verification": "Vérification de la santé de la plateforme…",
+        "ok": "Tout fonctionne",
+        "services": "{count, plural, one {# service} other {# services}}",
+        "derniereVerification": "dernière vérification à {heure}",
+        "degrade": "{service} dégradé",
+        "enPanne": "{service} en panne",
+        "plusieurs": "{count} services en difficulté",
+        "depuis": "{etat} depuis {heure}",
+        "detail": "{ok} services sur {total} fonctionnent",
+        "lien": "Santé"
+      },
+      "alertes": {
+        "aVoir": "{count, plural, one {# alerte à voir} other {# alertes à voir}}",
+        "lien": "Alertes"
+      },
+      "maintenance": {
+        "programmee": "Maintenance programmée le {jour} de {debut} à {fin}",
+        "enCours": "Maintenance en cours jusqu’à {fin}"
+      },
+      "aTraiter": {
+        "titre": "À traiter",
+        "sousTitre": "{count, plural, one {# file} other {# files}}, de la plus urgente à la moins urgente",
+        "rienEnAttente": "Rien en attente : {files}",
+        "videTitre": "Rien à traiter. Tout fonctionne.",
+        "videDetail": "Les nouvelles files apparaîtront ici.",
+        "autres": "+ {count} autres",
+        "indisponible": "Compte momentanément indisponible",
+        "reessayer": "Réessayer",
+        "echeanceDans": "Échéance légale dans {jours} j",
+        "echeanceAujourdhui": "Échéance légale aujourd’hui",
+        "echeanceDepassee": "Échéance légale dépassée",
+        "plusAncien": "Plus ancien : {duree}",
+        "minutes": "{n} min",
+        "heures": "{n} h",
+        "jours": "{n} j",
+        "files": {
+          "privacy_requests": {
+            "nom": "Demandes de droits",
+            "contenu": "{count, plural, one {# demande ouverte} other {# demandes ouvertes}}",
+            "verbe": "Ouvrir"
+          },
+          "kyc": {
+            "nom": "KYC",
+            "contenu": "{count, plural, one {# dossier déposé} other {# dossiers déposés}}",
+            "verbe": "Examiner"
+          },
+          "payments_failed": {
+            "nom": "Paiements en échec",
+            "contenu": "{count, plural, one {# paiement} other {# paiements}} · {montant}",
+            "verbe": "Voir"
+          },
+          "webhooks_unmatched": {
+            "nom": "Webhooks non appariés",
+            "contenu": "{count, plural, one {# webhook de paiement sans paiement} other {# webhooks de paiement sans paiement}}",
+            "verbe": "Voir"
+          },
+          "payouts_to_approve": {
+            "nom": "Reversements",
+            "contenu": "{periode} clos · {agences, plural, one {# agence} other {# agences}} · {montant}",
+            "verbe": "Approuver"
+          },
+          "upgrade_requests": {
+            "nom": "Passages en agence",
+            "contenu": "{count, plural, one {# demande en attente} other {# demandes en attente}}",
+            "verbe": "Examiner"
+          },
+          "moderation": {
+            "nom": "Modération",
+            "contenu": "{biens, plural, one {# bien} other {# biens}} · {avis} avis",
+            "verbe": "Ouvrir",
+            "contenuLecture": "{count} à lire · décision réservée aux super-administrateurs",
+            "verbeLecture": "Lire"
+          },
+          "conversation_reports": {
+            "nom": "Signalements de conversation",
+            "contenu": "{count, plural, one {# conversation signalée} other {# conversations signalées}}",
+            "verbe": "Ouvrir"
+          },
+          "proposals": {
+            "nom": "Propositions",
+            "contenu": "{quartiers, plural, one {# quartier} other {# quartiers}} · {equipements, plural, one {# équipement} other {# équipements}}",
+            "verbe": "Trier"
+          },
+          "failed_jobs": {
+            "nom": "Tâches en échec",
+            "contenu": "{count, plural, one {# tâche} other {# tâches}}",
+            "verbe": "Voir"
+          },
+          "radar_follow_ups": {
+            "nom": "Relances Radar dues",
+            "contenu": "{count, plural, one {# annonceur à relancer} other {# annonceurs à relancer}}",
+            "verbe": "Relancer"
+          }
+        }
+      },
+      "ceMois": {
+        "titre": "Ce mois · {mois}",
+        "titreCourt": "Ce mois",
+        "rapports": "Rapports",
+        "variation": "{variation} sur {mois}",
+        "depuisUnMois": "{variation} en un mois",
+        "abonnements": "{count, plural, one {# abonnement payant} other {# abonnements payants}}",
+        "taux": "Taux de prélèvement {taux}",
+        "agences": "{verifiees, plural, one {# vérifiée} other {# vérifiées}} · {suspendues, plural, one {# suspendue} other {# suspendues}} · {essai} en essai",
+        "telephone": "{encaisse} encaissés · {agences, plural, one {# agence} other {# agences}}",
+        "mrrInfobulle": "MRR — revenu mensuel récurrent",
+        "chiffres": {
+          "collected": "Encaissé",
+          "mrr": "Revenu mensuel des abonnements",
+          "platform_fees": "Frais plateforme",
+          "agencies": "Agences",
+          "properties_published": "Biens publiés",
+          "users": "Utilisateurs"
+        }
+      },
+      "rapports": {
+        "titre": "Rapports",
+        "tous": "Tous les rapports",
+        "croissance": {
+          "titre": "Croissance",
+          "detail": "Agences, biens et utilisateurs, mois par mois"
+        },
+        "revenu": {
+          "titre": "Revenu des abonnements",
+          "detail": "Revenu mensuel récurrent et abonnements payants"
+        },
+        "cohortes": {
+          "titre": "Cohortes",
+          "detail": "Ce que deviennent les agences arrivées chaque mois"
+        },
+        "volume": {
+          "titre": "Volume d’affaires",
+          "detail": "Loyers et réservations encaissés, frais plateforme"
+        }
+      },
+      "equipe": {
+        "titre": "Dernières actions de l’équipe",
+        "journal": "Tout le journal",
+        "systeme": "Système",
+        "objetSupprime": "objet supprimé",
+        "periode": "Reversements · {mois}",
+        "vide": "Aucune action de l’équipe pour l’instant."
+      }
     }
   },
   "adminSettings": {

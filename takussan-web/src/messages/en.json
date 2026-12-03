@@ -14896,10 +14896,7 @@
         "loadError": "Loading failed."
       },
       "home": {
-        "metaTitle": "Takussan Console",
-        "title": "Takussan Console",
-        "subtitle": "Platform view — agencies, users, moderation and revenue.",
-        "metricsTitle": "Platform state"
+        "metaTitle": "Home · Takussan Console"
       },
       "agencyDetail": {
         "metaTitle": "Agency details"
@@ -17736,42 +17733,14 @@
       }
     },
     "queues": {
-      "title": "Queues",
-      "subtitle": "What is waiting for a decision. Each row opens the view where it gets handled.",
-      "empty": "Nothing pending",
-      "countError": "Count unavailable",
       "items": {
-        "kyc-pending": {
-          "label": "KYC files",
-          "description": "Submitted agency identity checks, awaiting review.",
-          "unit": "{count, plural, one {file to review} other {files to review}}"
-        },
-        "upgrade-requests-pending": {
-          "label": "Upgrade requests",
-          "description": "Agency-account upgrades submitted by owners.",
-          "unit": "{count, plural, one {request to handle} other {requests to handle}}"
-        },
-        "moderation-pending": {
-          "label": "Moderation",
-          "description": "Reported properties and reviews, across every agency.",
-          "unit": "{count, plural, one {report to settle} other {reports to settle}}"
-        },
-        "failed-jobs": {
-          "label": "Failed jobs",
-          "description": "Queue jobs that failed and have not been retried.",
-          "unit": "{count, plural, one {job to retry} other {jobs to retry}}"
-        }
+        "kyc-pending": {},
+        "upgrade-requests-pending": {},
+        "moderation-pending": {},
+        "failed-jobs": {}
       }
     },
-    "recentActivity": {
-      "title": "Recent activity",
-      "seeAll": "Full audit log",
-      "error": "Recent activity could not be loaded.",
-      "emptyTitle": "No activity recorded",
-      "emptyDescription": "Cross-agency actions will show up here as soon as they are logged.",
-      "unknownEvent": "Unlabelled event",
-      "systemCauser": "System"
-    },
+    "recentActivity": {},
     "operatorLevels": {
       "legend": "Level",
       "viewer": {
@@ -18243,6 +18212,156 @@
       "codeHint": "Enter the 6-digit code from your authenticator app.",
       "enter": "Enter the console",
       "signedInAs": "Signed in as {name}"
+    },
+    "accueil": {
+      "salut": "Hello {prenom}",
+      "salutSansNom": "Hello",
+      "aJour": "updated at {heure}",
+      "miseAJour": "updating…",
+      "sante": {
+        "verification": "Checking platform health…",
+        "ok": "All systems operational",
+        "services": "{count, plural, one {# service} other {# services}}",
+        "derniereVerification": "last checked at {heure}",
+        "degrade": "{service} degraded",
+        "enPanne": "{service} down",
+        "plusieurs": "{count} services in trouble",
+        "depuis": "{etat} since {heure}",
+        "detail": "{ok} of {total} services operational",
+        "lien": "Health"
+      },
+      "alertes": {
+        "aVoir": "{count, plural, one {# alert to review} other {# alerts to review}}",
+        "lien": "Alerts"
+      },
+      "maintenance": {
+        "programmee": "Maintenance scheduled on {jour} from {debut} to {fin}",
+        "enCours": "Maintenance in progress until {fin}"
+      },
+      "aTraiter": {
+        "titre": "To do",
+        "sousTitre": "{count, plural, one {# queue} other {# queues}}, most urgent first",
+        "rienEnAttente": "Nothing waiting: {files}",
+        "videTitre": "Nothing to do. All systems operational.",
+        "videDetail": "New queues will show up here.",
+        "autres": "+ {count} more",
+        "indisponible": "Count temporarily unavailable",
+        "reessayer": "Retry",
+        "echeanceDans": "Legal deadline in {jours} d",
+        "echeanceAujourdhui": "Legal deadline today",
+        "echeanceDepassee": "Legal deadline passed",
+        "plusAncien": "Oldest: {duree}",
+        "minutes": "{n} min",
+        "heures": "{n} h",
+        "jours": "{n} d",
+        "files": {
+          "privacy_requests": {
+            "nom": "Data rights requests",
+            "contenu": "{count, plural, one {# open request} other {# open requests}}",
+            "verbe": "Open"
+          },
+          "kyc": {
+            "nom": "KYC",
+            "contenu": "{count, plural, one {# file submitted} other {# files submitted}}",
+            "verbe": "Review"
+          },
+          "payments_failed": {
+            "nom": "Failed payments",
+            "contenu": "{count, plural, one {# payment} other {# payments}} · {montant}",
+            "verbe": "View"
+          },
+          "webhooks_unmatched": {
+            "nom": "Unmatched webhooks",
+            "contenu": "{count, plural, one {# payment webhook without a payment} other {# payment webhooks without a payment}}",
+            "verbe": "View"
+          },
+          "payouts_to_approve": {
+            "nom": "Payouts",
+            "contenu": "{periode} closed · {agences, plural, one {# agency} other {# agencies}} · {montant}",
+            "verbe": "Approve"
+          },
+          "upgrade_requests": {
+            "nom": "Agency upgrades",
+            "contenu": "{count, plural, one {# pending request} other {# pending requests}}",
+            "verbe": "Review"
+          },
+          "moderation": {
+            "nom": "Moderation",
+            "contenu": "{biens, plural, one {# property} other {# properties}} · {avis} reviews",
+            "verbe": "Open",
+            "contenuLecture": "{count} to read · decision reserved to super-admins",
+            "verbeLecture": "Read"
+          },
+          "conversation_reports": {
+            "nom": "Conversation reports",
+            "contenu": "{count, plural, one {# reported conversation} other {# reported conversations}}",
+            "verbe": "Open"
+          },
+          "proposals": {
+            "nom": "Proposals",
+            "contenu": "{quartiers, plural, one {# neighbourhood} other {# neighbourhoods}} · {equipements, plural, one {# amenity} other {# amenities}}",
+            "verbe": "Sort"
+          },
+          "failed_jobs": {
+            "nom": "Failed tasks",
+            "contenu": "{count, plural, one {# task} other {# tasks}}",
+            "verbe": "View"
+          },
+          "radar_follow_ups": {
+            "nom": "Radar follow-ups due",
+            "contenu": "{count, plural, one {# advertiser to follow up} other {# advertisers to follow up}}",
+            "verbe": "Follow up"
+          }
+        }
+      },
+      "ceMois": {
+        "titre": "This month · {mois}",
+        "titreCourt": "This month",
+        "rapports": "Reports",
+        "variation": "{variation} vs {mois}",
+        "depuisUnMois": "{variation} in a month",
+        "abonnements": "{count, plural, one {# paying subscription} other {# paying subscriptions}}",
+        "taux": "Fee rate {taux}",
+        "agences": "{verifiees} verified · {suspendues} suspended · {essai} on trial",
+        "telephone": "{encaisse} collected · {agences, plural, one {# agency} other {# agencies}}",
+        "mrrInfobulle": "MRR — monthly recurring revenue",
+        "chiffres": {
+          "collected": "Collected",
+          "mrr": "Monthly subscription revenue",
+          "platform_fees": "Platform fees",
+          "agencies": "Agencies",
+          "properties_published": "Published properties",
+          "users": "Users"
+        }
+      },
+      "rapports": {
+        "titre": "Reports",
+        "tous": "All reports",
+        "croissance": {
+          "titre": "Growth",
+          "detail": "Agencies, properties and users, month by month"
+        },
+        "revenu": {
+          "titre": "Subscription revenue",
+          "detail": "Monthly recurring revenue and paying subscriptions"
+        },
+        "cohortes": {
+          "titre": "Cohorts",
+          "detail": "What becomes of the agencies that joined each month"
+        },
+        "volume": {
+          "titre": "Business volume",
+          "detail": "Rent and bookings collected, platform fees"
+        }
+      },
+      "equipe": {
+        "titre": "Latest team actions",
+        "journal": "Full audit log",
+        "systeme": "System",
+        "objetSupprime": "deleted item",
+        "periode": "Payouts · {mois}",
+        "vide": "No team action yet."
+      }
     }
   },
   "adminSettings": {

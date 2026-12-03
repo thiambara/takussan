@@ -31,6 +31,8 @@ class PlatformRoutesDefaultDenyTest extends TestCase
     /** La matrice d'ADR-0047, route par route. */
     private const VIEWER = [
         'admin.me.abilities',
+        // TCK-3038 — l'accueil de la console (`platform.console.access`), sections omises par geste dans le service.
+        'admin.console.home',
         'admin.agencies.index',
         'admin.agencies.show',
         'admin.agencies.health',
@@ -45,6 +47,8 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         'admin.reports.revenue',
         'admin.reports.cohorts',
         'admin.reports.funnel',
+        // TCK-3047 — le rapport du mois (`platform.reports.view`).
+        'admin.reports.month',
         'admin.reports.export',
         // TCK-3025 (ADR-0141 § 6) — les Core Web Vitals des visiteurs (`platform.reports.view`).
         'admin.web-vitals.index',

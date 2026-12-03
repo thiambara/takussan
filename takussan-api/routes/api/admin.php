@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Admin\AlertRuleController;
 use App\Http\Controllers\Api\Admin\AlertTriggerController;
 use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\BusinessEnumController;
+use App\Http\Controllers\Api\Admin\ConsoleHomeController; // TCK-3038
 use App\Http\Controllers\Api\Admin\ConversationReportController;
 use App\Http\Controllers\Api\Admin\CrossTenantAuditController;
 use App\Http\Controllers\Api\Admin\DataExportController;
@@ -62,6 +63,10 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::get('me/abilities', PlatformAbilityController::class)
         ->middleware($geste(PlatformAbility::ConsoleAccess))
         ->name('admin.me.abilities');
+    // TCK-3038 — l'accueil de la console en un appel ; chaque section omise sans son geste (ConsoleHomeService).
+    Route::get('console/home', ConsoleHomeController::class)
+        ->middleware($geste(PlatformAbility::ConsoleAccess))
+        ->name('admin.console.home');
 
     // Agency moderation — list / suspend / reinstate (TCK-3080 : plus de verify / unverify,
     // la vérification d'une agence n'a qu'une porte, la décision KYC).
@@ -337,6 +342,8 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         Route::get('reports/revenue', [ReportingController::class, 'revenue'])->name('admin.reports.revenue');
         Route::get('reports/cohorts', [ReportingController::class, 'cohorts'])->name('admin.reports.cohorts');
         Route::get('reports/funnel', [ReportingController::class, 'funnel'])->name('admin.reports.funnel');
+        // TCK-3047 — le rapport du mois (revenu ventilé, encaissé, agences, biens), avant `{report}/export`.
+        Route::get('reports/month', [ReportingController::class, 'month'])->name('admin.reports.month');
         Route::get('reports/{report}/export', [ReportingController::class, 'export'])->name('admin.reports.export');
         // TCK-3025 (ADR-0141 § 6) — le 75ᵉ centile des Core Web Vitals des visiteurs, par gabarit.
         Route::get('web-vitals', [AdminWebVitalController::class, 'index'])->name('admin.web-vitals.index');

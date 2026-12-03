@@ -14309,10 +14309,7 @@
         "loadError": "Njuumte ci yeb bi."
       },
       "home": {
-        "metaTitle": "Konsol Takussan",
-        "title": "Konsol Takussan",
-        "subtitle": "Xool platform bi — ajaans yi, jëfandikukat yi, moderasioŋ ak ndëwlu.",
-        "metricsTitle": "Doxinu platform bi"
+        "metaTitle": "Accueil · Console Takussan"
       },
       "agencyDetail": {
         "metaTitle": "Leeralu ajaans bi"
@@ -17149,42 +17146,14 @@
       }
     },
     "queues": {
-      "title": "Ronu xaar yi",
-      "subtitle": "Li di xaar ndogal. Rëdd bu nekk day yóbbu ci xët bi ñu koy def.",
-      "empty": "Dara du xaar",
-      "countError": "Limu bi amul",
       "items": {
-        "kyc-pending": {
-          "label": "Dosye KYC yi",
-          "description": "Seetlu bopp bu ajaans yi yónnee, di xaar seetlu.",
-          "unit": "{count, plural, other {dosye yu war a seetlu}}"
-        },
-        "upgrade-requests-pending": {
-          "label": "Ñaan yu upgrade",
-          "description": "Ñaan yu boroom kër yi ngir jàll ci kont ajaans.",
-          "unit": "{count, plural, other {ñaan yu war a jëfe}}"
-        },
-        "moderation-pending": {
-          "label": "Moderasioŋ",
-          "description": "Kër ak xalaat yu ñu jiiñ, ci ajaans yépp.",
-          "unit": "{count, plural, other {jiiñ yu war a àtte}}"
-        },
-        "failed-jobs": {
-          "label": "Liggéey yu naxee",
-          "description": "Liggéey yu ron bi naxee te ñu koy fàttewaat.",
-          "unit": "{count, plural, other {liggéey yu war a fàttewaat}}"
-        }
+        "kyc-pending": {},
+        "upgrade-requests-pending": {},
+        "moderation-pending": {},
+        "failed-jobs": {}
       }
     },
-    "recentActivity": {
-      "title": "Jëf yu mujj yi",
-      "seeAll": "Odit bi bépp",
-      "error": "Mënuñu yeb jëf yu mujj yi.",
-      "emptyTitle": "Amul benn jëf bu ñu bind",
-      "emptyDescription": "Jëf yu ajaans yépp dinañu feeñ fii su ñu leen bindee.",
-      "unknownEvent": "Jëf bu amul tur",
-      "systemCauser": "Sistem"
-    },
+    "recentActivity": {},
     "operatorLevels": {
       "legend": "Tolluwaay",
       "viewer": {
@@ -17656,6 +17625,156 @@
       "codeHint": "Saisissez le code à 6 chiffres de votre application d’authentification.",
       "enter": "Entrer dans la console",
       "signedInAs": "Connecté en tant que {name}"
+    },
+    "accueil": {
+      "salut": "Bonjour {prenom}",
+      "salutSansNom": "Bonjour",
+      "aJour": "à jour à {heure}",
+      "miseAJour": "mise à jour…",
+      "sante": {
+        "verification": "Vérification de la santé de la plateforme…",
+        "ok": "Tout fonctionne",
+        "services": "{count, plural, one {# service} other {# services}}",
+        "derniereVerification": "dernière vérification à {heure}",
+        "degrade": "{service} dégradé",
+        "enPanne": "{service} en panne",
+        "plusieurs": "{count} services en difficulté",
+        "depuis": "{etat} depuis {heure}",
+        "detail": "{ok} services sur {total} fonctionnent",
+        "lien": "Santé"
+      },
+      "alertes": {
+        "aVoir": "{count, plural, one {# alerte à voir} other {# alertes à voir}}",
+        "lien": "Alertes"
+      },
+      "maintenance": {
+        "programmee": "Maintenance programmée le {jour} de {debut} à {fin}",
+        "enCours": "Maintenance en cours jusqu’à {fin}"
+      },
+      "aTraiter": {
+        "titre": "À traiter",
+        "sousTitre": "{count, plural, one {# file} other {# files}}, de la plus urgente à la moins urgente",
+        "rienEnAttente": "Rien en attente : {files}",
+        "videTitre": "Rien à traiter. Tout fonctionne.",
+        "videDetail": "Les nouvelles files apparaîtront ici.",
+        "autres": "+ {count} autres",
+        "indisponible": "Compte momentanément indisponible",
+        "reessayer": "Réessayer",
+        "echeanceDans": "Échéance légale dans {jours} j",
+        "echeanceAujourdhui": "Échéance légale aujourd’hui",
+        "echeanceDepassee": "Échéance légale dépassée",
+        "plusAncien": "Plus ancien : {duree}",
+        "minutes": "{n} min",
+        "heures": "{n} h",
+        "jours": "{n} j",
+        "files": {
+          "privacy_requests": {
+            "nom": "Demandes de droits",
+            "contenu": "{count, plural, one {# demande ouverte} other {# demandes ouvertes}}",
+            "verbe": "Ouvrir"
+          },
+          "kyc": {
+            "nom": "KYC",
+            "contenu": "{count, plural, one {# dossier déposé} other {# dossiers déposés}}",
+            "verbe": "Examiner"
+          },
+          "payments_failed": {
+            "nom": "Paiements en échec",
+            "contenu": "{count, plural, one {# paiement} other {# paiements}} · {montant}",
+            "verbe": "Voir"
+          },
+          "webhooks_unmatched": {
+            "nom": "Webhooks non appariés",
+            "contenu": "{count, plural, one {# webhook de paiement sans paiement} other {# webhooks de paiement sans paiement}}",
+            "verbe": "Voir"
+          },
+          "payouts_to_approve": {
+            "nom": "Reversements",
+            "contenu": "{periode} clos · {agences, plural, one {# agence} other {# agences}} · {montant}",
+            "verbe": "Approuver"
+          },
+          "upgrade_requests": {
+            "nom": "Passages en agence",
+            "contenu": "{count, plural, one {# demande en attente} other {# demandes en attente}}",
+            "verbe": "Examiner"
+          },
+          "moderation": {
+            "nom": "Modération",
+            "contenu": "{biens, plural, one {# bien} other {# biens}} · {avis} avis",
+            "verbe": "Ouvrir",
+            "contenuLecture": "{count} à lire · décision réservée aux super-administrateurs",
+            "verbeLecture": "Lire"
+          },
+          "conversation_reports": {
+            "nom": "Signalements de conversation",
+            "contenu": "{count, plural, one {# conversation signalée} other {# conversations signalées}}",
+            "verbe": "Ouvrir"
+          },
+          "proposals": {
+            "nom": "Propositions",
+            "contenu": "{quartiers, plural, one {# quartier} other {# quartiers}} · {equipements, plural, one {# équipement} other {# équipements}}",
+            "verbe": "Trier"
+          },
+          "failed_jobs": {
+            "nom": "Tâches en échec",
+            "contenu": "{count, plural, one {# tâche} other {# tâches}}",
+            "verbe": "Voir"
+          },
+          "radar_follow_ups": {
+            "nom": "Relances Radar dues",
+            "contenu": "{count, plural, one {# annonceur à relancer} other {# annonceurs à relancer}}",
+            "verbe": "Relancer"
+          }
+        }
+      },
+      "ceMois": {
+        "titre": "Ce mois · {mois}",
+        "titreCourt": "Ce mois",
+        "rapports": "Rapports",
+        "variation": "{variation} sur {mois}",
+        "depuisUnMois": "{variation} en un mois",
+        "abonnements": "{count, plural, one {# abonnement payant} other {# abonnements payants}}",
+        "taux": "Taux de prélèvement {taux}",
+        "agences": "{verifiees, plural, one {# vérifiée} other {# vérifiées}} · {suspendues, plural, one {# suspendue} other {# suspendues}} · {essai} en essai",
+        "telephone": "{encaisse} encaissés · {agences, plural, one {# agence} other {# agences}}",
+        "mrrInfobulle": "MRR — revenu mensuel récurrent",
+        "chiffres": {
+          "collected": "Encaissé",
+          "mrr": "Revenu mensuel des abonnements",
+          "platform_fees": "Frais plateforme",
+          "agencies": "Agences",
+          "properties_published": "Biens publiés",
+          "users": "Utilisateurs"
+        }
+      },
+      "rapports": {
+        "titre": "Rapports",
+        "tous": "Tous les rapports",
+        "croissance": {
+          "titre": "Croissance",
+          "detail": "Agences, biens et utilisateurs, mois par mois"
+        },
+        "revenu": {
+          "titre": "Revenu des abonnements",
+          "detail": "Revenu mensuel récurrent et abonnements payants"
+        },
+        "cohortes": {
+          "titre": "Cohortes",
+          "detail": "Ce que deviennent les agences arrivées chaque mois"
+        },
+        "volume": {
+          "titre": "Volume d’affaires",
+          "detail": "Loyers et réservations encaissés, frais plateforme"
+        }
+      },
+      "equipe": {
+        "titre": "Dernières actions de l’équipe",
+        "journal": "Tout le journal",
+        "systeme": "Système",
+        "objetSupprime": "objet supprimé",
+        "periode": "Reversements · {mois}",
+        "vide": "Aucune action de l’équipe pour l’instant."
+      }
     }
   },
   "adminSettings": {

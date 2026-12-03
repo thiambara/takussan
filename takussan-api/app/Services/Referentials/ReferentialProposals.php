@@ -40,6 +40,14 @@ final class ReferentialProposals
         return ['amenity' => $amenity, 'neighborhood' => $neighborhood, 'total' => $amenity + $neighborhood];
     }
 
+    /** TCK-3038 — la proposition en attente la plus ancienne (le « plus ancien » de la file `proposals`). */
+    public function plusAncienne(): ?string
+    {
+        $dates = array_filter([$this->equipements()->min('tags.created_at'), $this->quartiers()->min('geo_neighborhoods.created_at')]);
+
+        return $dates === [] ? null : (string) min($dates);
+    }
+
     /**
      * @param  list<string>  $kinds
      * @return LengthAwarePaginator<int, array<string, mixed>>

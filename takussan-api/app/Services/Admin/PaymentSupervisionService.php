@@ -124,6 +124,45 @@ class PaymentSupervisionService
         return $summary;
     }
 
+    /**
+     * TCK-3038 — la file « Paiements en échec » de l'accueil de la console : le nombre, le plus ancien et le montant
+     * des paiements en échec de la fenêtre, par LA définition de la liste ({@see self::list()}, `status=failed`).
+     *
+     * @return array{count: int, oldest_at: ?string, amount: ?string}
+     */
+    public function failedQueue(CarbonInterface $from, CarbonInterface $to): array
+    {
+        $union = $this->failedLeasePayments($from, $to)->unionAll($this->failedBookingPayments($from, $to));
+        $row = DB::query()->fromSub($union, 'p')
+            ->selectRaw('COUNT(*) AS n, MIN(p.event_at) AS oldest_at, SUM(p.amount) AS amount')
+            ->first();
+
+        return [
+            'count' => (int) ($row->n ?? 0),
+            'oldest_at' => $row->oldest_at ?? null,
+            'amount' => $row->amount !== null ? (string) $row->amount : null,
+        ];
+    }
+
+    /**
+     * TCK-3038 — la file « Webhooks non appariés » de l'accueil : la règle du résumé ({@see self::summary()}).
+     *
+     * @return array{count: int, oldest_at: ?string}
+     */
+    public function unmatchedWebhooksQueue(CarbonInterface $from): array
+    {
+        $row = IntegrationWebhookLog::query()
+            ->where('channel', IntegrationWebhookLog::CHANNEL_PAYMENT)
+            ->where('status', IntegrationWebhookLog::STATUS_PROCESSED)
+            ->where('matched_count', 0)
+            ->where('created_at', '>=', $from)
+            ->toBase()
+            ->selectRaw('COUNT(*) AS n, MIN(created_at) AS oldest_at')
+            ->first();
+
+        return ['count' => (int) ($row->n ?? 0), 'oldest_at' => $row->oldest_at ?? null];
+    }
+
     private function failedLeasePayments(CarbonInterface $from, CarbonInterface $to): Builder
     {
         $failedAt = "NULLIF(lp.metadata->'gateway'->>'last_failed_at', '')::timestamptz";

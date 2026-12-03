@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin\Platform;
 
+use App\Console\Commands\EvaluateOperationalAlerts;
 use App\Jobs\SendAdminAlert;
 use App\Models\AlertRule;
 use App\Services\Admin\HealthcheckService;
@@ -66,6 +67,25 @@ class HealthAlertRealertTest extends TestCase
             return str_contains($job->alert['message'], 'mail (degraded)')
                 && str_contains($job->alert['message'], 'database (failed)');
         });
+    }
+
+    /**
+     * TCK-3038 — l'instant d'entrée dans l'état (« dégradé depuis 13:50 ») : posé à l'entrée, gardé quand l'ensemble
+     * des sondes change pendant l'état, effacé à la sortie.
+     */
+    public function test_l_instant_d_entree_dans_l_etat_est_garde_puis_efface(): void
+    {
+        $cle = EvaluateOperationalAlerts::sinceKey('ops_health_degraded');
+        $this->travelTo('2026-12-03 13:50:00');
+        $this->sante('degraded', ['sms' => 'degraded']);
+        $this->assertSame('2026-12-03T13:50:00+00:00', Cache::get($cle));
+
+        $this->travelTo('2026-12-03 14:20:00');
+        $this->sante('failed', ['sms' => 'degraded', 'mail' => 'failed']);
+        $this->assertSame('2026-12-03T13:50:00+00:00', Cache::get($cle));
+
+        $this->sante('ok', []);
+        $this->assertNull(Cache::get($cle));
     }
 
     /**

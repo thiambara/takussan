@@ -100,29 +100,29 @@ Aujourd'hui l'accueil lit quatre comptes de file (`per_page=1`), `GET /api/admin
 
 ## Delta à produire
 
-- [ ] API : route, contrôleur, service, files, extension de `SystemMetricsService`, lecture de l'instantané de santé ; tests.
+- [x] API : route, contrôleur, service, files, extension de `SystemMetricsService`, lecture de l'instantané de santé ; tests.
 - [ ] Front : la page refaite ; `ConsoleQueues`, `SystemMetricsGrid`, `ConsoleRecentActivity` remplacés ; compteurs neufs de la colonne depuis le même cache.
-- [ ] Références gelées de `console-accueil` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests front (harnais `rendre` / `doublerLApi()`).
+- [x] Références gelées de `console-accueil` a=a et entrée dans `references/retenues.json`.
+- [x] Tests front (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — **API, par niveau** : `viewer` reçoit `health`, `alerts`, `maintenance`, `month`, (`alerts` réduit à l'exploitation, portée de TCK-3034), et **ni** `queues` **ni** `team_actions` (clés absentes : aucune file ne relève de ses gestes) ; `support` reçoit `moderation` et `radar_follow_ups` seulement dans `queues`, pas `team_actions` ; `super_admin` tout. Ablation : rendre une file sans tester son geste → rouge.
-- [ ] AC2 — Tri : une demande de droits à échéance dans 4 j passe avant un KYC de 3 j, qui passe avant un passage en agence d'1 j, qui passe avant 8 propositions.
-- [ ] AC3 — `team_actions[0]` vaut `{causer: {name: "Pape Ndiaye"}, event: "super_admin_account_unlocked", subject: {label: "Awa Ndiaye"}}` sur un jeu connu ; le front affiche le nom, jamais « User # ».
-- [ ] AC4 — Front `viewer` : aucune ligne « À traiter », la carte « Rapports » à sa place, aucun lien vers `/users`, `/properties`, `/payouts`, `/settings`, `/plans` dans la page (assertion par inventaire) ; « Utilisateurs » de « Ce mois » mène à `/reports`.
-- [ ] AC5 — Front `support` : « Modération » dit « à lire » et son verbe est « Lire » ; aucun bouton de décision ; aucun « Tout le journal ».
-- [ ] AC6 — Santé `degraded` (SMS) : bandeau `destructive` « SMS dégradé depuis HH:MM » en tête ; santé `ok` et zéro alerte : « Tout fonctionne · 15 services » sans ligne d'alerte.
+- [x] AC1 — **API, par niveau** : `viewer` reçoit `health`, `alerts`, `maintenance`, `month`, (`alerts` réduit à l'exploitation, portée de TCK-3034), et **ni** `queues` **ni** `team_actions` (clés absentes : aucune file ne relève de ses gestes) ; `support` reçoit `moderation` et `radar_follow_ups` seulement dans `queues`, pas `team_actions` ; `super_admin` tout. Ablation : rendre une file sans tester son geste → rouge.
+- [x] AC2 — Tri : une demande de droits à échéance dans 4 j passe avant un KYC de 3 j, qui passe avant un passage en agence d'1 j, qui passe avant 8 propositions.
+- [x] AC3 — `team_actions[0]` vaut `{causer: {name: "Pape Ndiaye"}, event: "super_admin_account_unlocked", subject: {label: "Awa Ndiaye"}}` sur un jeu connu ; le front affiche le nom, jamais « User # ».
+- [x] AC4 — Front `viewer` : aucune ligne « À traiter », la carte « Rapports » à sa place, aucun lien vers `/users`, `/properties`, `/payouts`, `/settings`, `/plans` dans la page (assertion par inventaire) ; « Utilisateurs » de « Ce mois » mène à `/reports`.
+- [x] AC5 — Front `support` : « Modération » dit « à lire » et son verbe est « Lire » ; aucun bouton de décision ; aucun « Tout le journal ».
+- [x] AC6 — Santé `degraded` (SMS) : bandeau `destructive` « SMS dégradé depuis HH:MM » en tête ; santé `ok` et zéro alerte : « Tout fonctionne · 15 services » sans ligne d'alerte.
 - [ ] AC7 — Une seule requête de données pour la page (l'endpoint), plus les compteurs de la coque servis du même cache ; à 390, l'accueil d'un `super_admin` tient en moins de 1 200 px de haut avec les données de démo (aujourd'hui 2 405).
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3038.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, bandeau), alias.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3038.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, bandeau), alias.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, « À traiter » et « Ce mois » restent côte à côte ; sous 1280, « Ce mois » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, « À traiter » et « Ce mois » restent côte à côte ; sous 1280, « Ce mois » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -133,3 +133,13 @@ Aujourd'hui l'accueil lit quatre comptes de file (`per_page=1`), `GET /api/admin
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- API : `GET /api/admin/console/home` (`ConsoleHomeController`, `ConsoleHomeService`, 11 files sous `Services/Admin/ConsoleHome/Queues`), une seule boucle filtre les files par geste ; file en échec → `unavailable`, jamais 500. `ConsoleHomeTest` (10) + `ConsoleHomeQueuesTest` (12) + `HealthAlertRealertTest` (instant d'entrée en dégradé). Ablations : geste de file retiré → viewer/support rouges ; `team_actions` forcé → 2 rouges (md5 restaurés).
+- Front : `accueil/{AccueilDeConsole,BandeauSante,ATraiter,CeMois,ActionsDeLEquipe,liens}` ; `ConsoleQueues`, `SystemMetricsGrid`, `ConsoleRecentActivity` et leurs tests retirés (absorbés par `__tests__/accueil.test.tsx`, 9 cas). Ablations : `lienPermis` sans geste → AC4/AC5 rouges ; lecture du support forcée → AC5 rouge.
+- Écarts au texte du ticket (le code fait foi) : `SystemMetricsService` n'existe pas → `PlatformMetricsSnapshotter::month()` ; contrat de file + `detail` et `unavailable` ; reversements en donnée (`2026-10`), libellé composé au front ; signalements de conversation sans lien (aucune page front) ; « Comptes signalés » hors périmètre ; les écrans de décision n'invalident pas la clé (staleTime 5 s, rafraîchi à 60 s) ; événements de l'équipe libellés par `admin.audit.events`.
+- AC7 : une requête de données (mesurée en test) ; à 390 l'accueil super-admin finit à ~900 px. NON fait : les compteurs de la coque servis du même cache — `compteDeFile()` est exporté pour TCK-3036, qui possède la coque.
+- AC-F6 mesuré (Chrome à soi) : côte à côte à 1280, dessous à 1279/1024/768, `scrollWidth − innerWidth = 0` partout. Références gelées (21 relevés), fiche écrite.
+- AC-F2 à F5 NON prouvés : les personas de `fidelite.mjs releve` s'arrêtent au second facteur de la console (`super-admin` absente, `console-support` sur « Confirmez que c'est bien vous ») ; la comparaison reste à faire avec un jeton d'opérateur.
+

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Resources\Bases\BaseResource;
 use App\Models\AlertTrigger;
 use App\Services\Admin\HealthcheckService;
 use Illuminate\Console\Command;
@@ -67,6 +68,16 @@ class EvaluateOperationalAlerts extends Command
     }
 
     /**
+     * TCK-3038 — l'instant d'ENTRÉE dans l'état (« SMS dégradé depuis 13:50 » de l'accueil de la console). Posé au
+     * premier passage actif seulement (`add` : un changement de signature pendant l'état, TCK-769, ne le remet pas à
+     * zéro), effacé à la sortie. Il date l'état d'ensemble, pas une sonde.
+     */
+    public static function sinceKey(string $event): string
+    {
+        return "alerts:ops-since:{$event}";
+    }
+
+    /**
      * `$signature` décrit l'état actif : tant qu'il ne change pas, la condition qui dure se tait ;
      * qu'il change, et elle alerte de nouveau. Sans signature, seul le passage à « oui » alerte.
      *
@@ -77,6 +88,12 @@ class EvaluateOperationalAlerts extends Command
         $was = Cache::get(self::stateKey($event), false);
         $now = $active ? ($signature ?? true) : false;
         Cache::forever(self::stateKey($event), $now);
+        // TCK-3038 — l'instant d'entrée dans l'état, gardé tant qu'il dure.
+        if ($active) {
+            Cache::add(self::sinceKey($event), BaseResource::instantOnWire(now()));
+        } else {
+            Cache::forget(self::sinceKey($event));
+        }
 
         if ($active && $was !== $now) {
             activity('Ops')->event($event)->withProperties($properties)->log($event);

@@ -178,6 +178,20 @@
   {
    "page": "console-alertes",
    "approche": "a"
+  },
+  {
+   "page": "console-f09-agences",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-accueil",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-coque",
+   "approche": "c"
   }
  ]
 }
