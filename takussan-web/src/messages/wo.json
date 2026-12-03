@@ -14513,8 +14513,9 @@
         "loadError": "Mënuñu yeb tag yi :"
       },
       "maintenance": {
-        "title": "Mood maintenance",
-        "subtitle": "Tëralal ab palanteer, xamal jëfandikukat yi te dencal kontarol bi ci konsol bi."
+        "title": "Maintenance",
+        "subtitle": "Fermer tout ou partie de Takussan pendant une intervention, en prévenant les visiteurs et les agences.",
+        "metaTitle": "Maintenance · Console Takussan"
       },
       "moderation": {
         "title": "Moderasioŋ",
@@ -17154,39 +17155,136 @@
       "successBody": "Votre accès à la console est activé."
     },
     "maintenance": {
-      "currentState": "Nekkin bi fi mu ne",
-      "active": "Defar bi mu ngi dox",
-      "scheduled": "Defar bi ñu ko tëral",
-      "windowRange": "Li dale ci {start} ba {end}",
-      "modeValue": "Anam : {mode}",
-      "noWindow": "Amul benn jamono bu ñu tëral.",
-      "cancelWindow": "Bàyyi jamono ji",
-      "scheduleWindow": "Tëral ab jamono",
-      "start": "Ndoorte",
-      "end": "Mujj",
-      "mode": "Anam",
-      "severity": "Tàng-tànge",
-      "messageFr": "Bataaxal FR",
-      "messageEn": "Bataaxal EN",
-      "messageWo": "Bataaxal WO",
-      "schedule": "Tëral ko",
       "modes": {
-        "banner": "Yégle ci kaw",
-        "read_only": "Jàng rekk",
-        "down": "Tëju"
+        "banner": "Bandeau",
+        "read_only": "Lecture seule",
+        "down": "Hors ligne"
       },
-      "severities": {
-        "info": "Xibaar",
-        "scheduled": "Ñu ko tëral",
-        "interruption": "Taxaw"
-      },
+      "severities": {},
       "defaultMessages": {
         "fr": "Maintenance planifiée. Certaines actions peuvent être indisponibles.",
         "en": "Scheduled maintenance. Some actions may be unavailable."
       },
       "messagePlaceholderFr": "Ex. : Takussan sera indisponible le 12 décembre de 2 h à 4 h pour une mise à jour.",
       "messagePlaceholderEn": "Ex. : Takussan will be unavailable on 12 December from 2 to 4 a.m. for an update.",
-      "messagePlaceholderWo": "La même annonce, traduite en wolof"
+      "programmer": "Programmer une maintenance",
+      "depuisLeBureau": "Programmer une maintenance se fait depuis le bureau.",
+      "phrases": {
+        "banner": "Tout fonctionne ; un message s’affiche en haut de chaque page.",
+        "read_only": "On consulte ; aucune écriture — ni paiement, ni publication, ni message.",
+        "down": "Le site et l’application sont fermés ; la console reste ouverte."
+      },
+      "duree": {
+        "minutes": "{n} min",
+        "heures": "{h} h",
+        "heuresMinutes": "{h} h {m}"
+      },
+      "quand": {
+        "memeJour": "{jour} de {debut} à {fin}",
+        "plusieursJours": "du {debut} au {fin}",
+        "fleche": "{debut} → {fin}"
+      },
+      "carte": {
+        "aucune": "Aucune maintenance en cours ni programmée",
+        "normal": "Le site et l’application fonctionnent normalement.",
+        "derniere": "Dernière maintenance : {date}, {mode}, {duree}.",
+        "programmee": "Programmée",
+        "enCours": "En cours",
+        "titreProgrammee": "{mode} · {quand}",
+        "titreEnCours": "{mode} · depuis {debut}, fin prévue {fin}",
+        "bandeauDes": "Bandeau dès {heure}",
+        "par": "programmée par {nom} le {date}",
+        "effetEnCours": {
+          "banner": "Tout fonctionne ; un bandeau s’affiche en haut de chaque page",
+          "read_only": "On consulte ; aucune écriture n’est possible, la console reste ouverte",
+          "down": "Le site et l’application sont fermés ; la console reste ouverte"
+        },
+        "ilReste": "il reste {duree}",
+        "voir": "Voir ce que verront les visiteurs",
+        "annuler": "Annuler la maintenance…",
+        "terminer": "Terminer maintenant…"
+      },
+      "historique": {
+        "titre": "Historique",
+        "aide": "Les maintenances passées et annulées, la plus récente d’abord.",
+        "quand": "Quand",
+        "mode": "Mode",
+        "par": "Par qui",
+        "issue": "Issue",
+        "vide": "Aucune maintenance passée.",
+        "inconnu": "—",
+        "issues": {
+          "completed": "Terminée",
+          "cancelled": "Annulée par {nom}",
+          "cancelledSansNom": "Annulée",
+          "cancelled_before_start": "Annulée avant le début"
+        }
+      },
+      "assistant": {
+        "etapes": {
+          "quand": "Quand",
+          "mode": "Ce qui s’arrête",
+          "message": "Le message"
+        },
+        "etapeCourante": "Étape {n} sur 3",
+        "debut": "Début",
+        "fin": "Fin",
+        "duree": "Durée : {duree}",
+        "finAvantDebut": "La fin doit suivre le début.",
+        "prevenir": "Prévenir à l’avance",
+        "delais": {
+          "15": "15 min avant",
+          "30": "30 min avant",
+          "60": "1 h avant",
+          "120": "2 h avant",
+          "1440": "1 jour avant"
+        },
+        "prevenirAide": "Le bandeau s’affichera dès {heure} sur le site, l’application et l’espace des agences.",
+        "console": "Dans les trois modes, la console reste ouverte et les tâches planifiées continuent.",
+        "messageFr": "Message en français",
+        "messageEn": "Message en anglais",
+        "wolofEnPause": "Le wolof est en pause : les visiteurs en wolof verront le message français.",
+        "apercu": "Aperçu, pour le mode {mode}",
+        "apercuBandeauDes": "Dès {heure} · bandeau sur une fiche de bien",
+        "apercuBandeauPendant": "De {debut} à {fin} · bandeau sur une fiche de bien",
+        "apercuFermeture": "De {debut} à {fin} · page de fermeture",
+        "fermetureTitre": "Takussan est fermé pour une intervention.",
+        "fermetureRetour": "Retour prévu à {heure}.",
+        "annuler": "Annuler",
+        "retour": "Retour",
+        "continuer": "Continuer",
+        "verifier": "Vérifier et programmer…"
+      },
+      "recapitulatif": {
+        "titre": "Programmer cette maintenance ?",
+        "effet": {
+          "down": "Takussan sera fermé à tous les visiteurs et à toutes les agences {quand} ; un bandeau les préviendra dès {bandeau}. La console reste ouverte.",
+          "read_only": "Takussan passera en lecture seule pour tous les visiteurs et toutes les agences {quand} : on consulte, aucune écriture — ni paiement, ni publication, ni message. Un bandeau les préviendra dès {bandeau}. La console reste ouverte.",
+          "banner": "Un bandeau s’affichera sur tout Takussan dès {bandeau}, pour une intervention {quand} ; tout continue de fonctionner. La console reste ouverte."
+        },
+        "taches": "Les tâches planifiées continuent.",
+        "remplace": "La maintenance déjà programmée ({quand}) sera remplacée.",
+        "verbe": {
+          "down": "Fermer Takussan {quand}",
+          "read_only": "Passer en lecture seule {quand}",
+          "banner": "Afficher le bandeau {quand}"
+        }
+      },
+      "annulation": {
+        "titre": "Annuler la maintenance de {jour} ?",
+        "effet": "La maintenance de {jour} à {heure} n’aura pas lieu : le bandeau disparaîtra et Takussan fonctionnera normalement.",
+        "verbe": "Annuler la maintenance",
+        "garder": "Garder la maintenance"
+      },
+      "terminaison": {
+        "titre": "Terminer la maintenance maintenant ?",
+        "effet": "Takussan rouvre tout de suite à tous les visiteurs et à toutes les agences ; le bandeau disparaît.",
+        "verbe": "Terminer maintenant"
+      },
+      "apercuVisiteurs": {
+        "titre": "Ce que verront les visiteurs",
+        "fermer": "Fermer"
+      }
     },
     "platformSettings": {
       "restartWarning": "Soppi bu nekk mën na laaj ñu dellu tàmbali liiñ bi walla setal kaas bi.",

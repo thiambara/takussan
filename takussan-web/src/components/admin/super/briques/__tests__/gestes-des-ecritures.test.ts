@@ -26,7 +26,6 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
   'src/components/admin/super/feature-flags.tsx': '/super-admin/feature-flags',
   'src/components/admin/super/FileDePropositions.tsx': '/super-admin/tags/proposals',
   'src/components/admin/super/integrations.tsx': '/super-admin/integrations',
-  'src/components/admin/super/maintenance.tsx': '/super-admin/system/maintenance',
   'src/components/admin/super/notification-templates.tsx': '/super-admin/templates',
   'src/components/admin/super/PhotosDeQuartiers.tsx': '/super-admin/geo',
   'src/components/admin/super/platform-settings.tsx': '/super-admin/settings',
@@ -40,9 +39,10 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
 };
 
 /** Le cliquet : ce nombre ne monte pas. Il descend quand une exception passe par la brique. */
-const PLAFOND = 20; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
+const PLAFOND = 19; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
 // TCK-3089 — `PrivacyRequestsConsole.tsx` et `CreatePrivacyRequestForm.tsx` retirés (22 → 20) : leurs gestes passent par `<Geste>` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
 // TCK-3088 — `super-admins/page.tsx` et `InviteSuperAdminModal.tsx` retirés : la page des opérateurs (`operateurs/`) juge ses gestes (`useAutorisation`, `usePeutAgir`).
+// TCK-3074 — `maintenance.tsx` retiré (20 → 19) : ses gestes passent par `RecapitulatifDuGeste` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
 // TCK-3077 — `CrossTenantAuditTable.tsx` remplacé par `journal/JournalDAudit.tsx`, qui juge l'export par `<Geste>`.
 // TCK-3042 — `payments.tsx` retiré : le rejeu d'une notification (`paiements/NotificationsDesFournisseurs.tsx`) passe par `<Geste>`.
 // TCK-3072 — `failed-jobs.tsx` retiré : ses gestes passent par `RecapitulatifDuGeste` et le geste du `super_admin` (`usePeutAgir`).

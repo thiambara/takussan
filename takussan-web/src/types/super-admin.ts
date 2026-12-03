@@ -734,6 +734,35 @@ export type MaintenanceStatus = {
 
 export type MaintenanceStatusResponse = { data: MaintenanceStatus };
 
+// TCK-3074 — ce que la console seule lit en plus (`GET admin/maintenance`) : la fenêtre courante et son auteur,
+// l'histoire. Le statut public (`MaintenanceStatus`) ne nomme personne.
+export type MaintenanceAuteur = { id: number; name: string };
+export type MaintenanceCourante = {
+  id: number;
+  state: 'scheduled' | 'active';
+  starts_at: string;
+  ends_at: string;
+  mode: MaintenanceMode;
+  severity: MaintenanceSeverity;
+  banner_lead_minutes: number;
+  banner_from: string;
+  messages: { fr: string; en: string | null };
+  created_by: MaintenanceAuteur | null;
+  created_at: string | null;
+};
+export type MaintenancePassee = {
+  id: number;
+  starts_at: string;
+  ends_at: string;
+  mode: MaintenanceMode;
+  created_by: MaintenanceAuteur | null;
+  outcome: 'completed' | 'cancelled' | 'cancelled_before_start';
+  cancelled_by: MaintenanceAuteur | null;
+  cancelled_at: string | null;
+};
+export type MaintenanceDeLaConsole = MaintenanceStatus & { current: MaintenanceCourante | null; history: MaintenancePassee[] };
+export type MaintenanceDeLaConsoleResponse = { data: MaintenanceDeLaConsole };
+
 export type AdminFeatureFlag = {
   key: string;
   client_visible: boolean;

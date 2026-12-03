@@ -35,6 +35,7 @@ import type {
   WebhookLog,
   WebhookLogsResponse,
   MaintenanceStatusResponse,
+  MaintenanceDeLaConsoleResponse, // TCK-3074
   MaintenanceMode,
   MaintenanceSeverity,
   AdminFeatureFlagsResponse,
@@ -752,8 +753,9 @@ export async function replayWebhookLog(id: number): Promise<{ data: WebhookLog }
   return appelBff<{ data: WebhookLog }>(cheminApi`/api/super-admin/webhook-logs/${id}/replay`, { method: 'POST' });
 }
 
-export async function fetchMaintenance(): Promise<MaintenanceStatusResponse> {
-  return appelBff<MaintenanceStatusResponse>('/api/super-admin/maintenance');
+// TCK-3074 — la console lit la fenêtre courante avec son auteur, et l'histoire.
+export async function fetchMaintenance(): Promise<MaintenanceDeLaConsoleResponse> {
+  return appelBff<MaintenanceDeLaConsoleResponse>('/api/super-admin/maintenance');
 }
 
 export async function scheduleMaintenance(payload: {

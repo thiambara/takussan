@@ -76,24 +76,24 @@ data: { …status() actuel…,
 
 ## Delta à produire
 
-- [ ] API : `current` et `history` dans `GET admin/maintenance` ; test.
-- [ ] `maintenance.tsx` refait : carte d'état, historique, dialogue en trois temps, aperçu par mode, récapitulatifs, téléphone.
-- [ ] Références de `console-f13-maintenance` a=a : celles gelées par TCK-3070.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] API : `current` et `history` dans `GET admin/maintenance` ; test.
+- [x] `maintenance.tsx` refait : carte d'état, historique, dialogue en trois temps, aperçu par mode, récapitulatifs, téléphone.
+- [x] Références de `console-f13-maintenance` a=a : celles gelées par TCK-3070.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — API : trois fenêtres (terminée, annulée en cours, remplacée avant le début) → `history` dans l'ordre, issues `completed`, `cancelled`, `cancelled_before_start`, auteurs nommés ; `current.created_by.name` = l'auteur de la fenêtre programmée.
-- [ ] AC2 — Programmer « Hors ligne », jeudi 22:00 → 23:00, prévenir 30 min : le récapitulatif contient « fermé à tous les visiteurs et à toutes les agences », « 22:00 », « 23:00 », « 21:30 », « La console reste ouverte » **avant** tout `POST` ; le verbe n'est pas « Confirmer » ; le `POST` porte `mode: down`, `severity: interruption`, `banner_lead_minutes: 30` et aucun `messages.wo`.
-- [ ] AC3 — Annuler : au bureau comme à 390, premier clic → récapitulatif, **aucun** `DELETE` ; confirmer → un `DELETE`. Ablation : court-circuiter le récapitulatif → rouge.
-- [ ] AC4 — À 390 : « Programmer une maintenance » absent du DOM ; « Annuler la maintenance » présent quand une fenêtre existe.
-- [ ] AC5 — `viewer` sur `/super-admin/system/maintenance` : « Réservé », zéro lecture de `admin/maintenance` (double d'API au repos).
-- [ ] AC6 — Les trois phrases de mode sont rendues à l'étape 2 ; l'aperçu change avec le mode (bandeau pour `banner` et `read_only`, page de fermeture pour `down`).
-- [ ] AC7 — Lecture en 500 : état gris et « Réessayer », jamais « Aucune maintenance ».
+- [x] AC1 — API : trois fenêtres (terminée, annulée en cours, remplacée avant le début) → `history` dans l'ordre, issues `completed`, `cancelled`, `cancelled_before_start`, auteurs nommés ; `current.created_by.name` = l'auteur de la fenêtre programmée.
+- [x] AC2 — Programmer « Hors ligne », jeudi 22:00 → 23:00, prévenir 30 min : le récapitulatif contient « fermé à tous les visiteurs et à toutes les agences », « 22:00 », « 23:00 », « 21:30 », « La console reste ouverte » **avant** tout `POST` ; le verbe n'est pas « Confirmer » ; le `POST` porte `mode: down`, `severity: interruption`, `banner_lead_minutes: 30` et aucun `messages.wo`.
+- [x] AC3 — Annuler : au bureau comme à 390, premier clic → récapitulatif, **aucun** `DELETE` ; confirmer → un `DELETE`. Ablation : court-circuiter le récapitulatif → rouge.
+- [x] AC4 — À 390 : « Programmer une maintenance » absent du DOM ; « Annuler la maintenance » présent quand une fenêtre existe.
+- [x] AC5 — `viewer` sur `/super-admin/system/maintenance` : « Réservé », zéro lecture de `admin/maintenance` (double d'API au repos).
+- [x] AC6 — Les trois phrases de mode sont rendues à l'étape 2 ; l'aperçu change avec le mode (bandeau pour `banner` et `read_only`, page de fermeture pour `down`).
+- [x] AC7 — Lecture en 500 : état gris et « Réessayer », jamais « Aucune maintenance ».
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3074.json` (modèle de TCK-2684) : les onze écrans de `console-f13-maintenance` a=a cités plus haut, persona (`super_admin`, `viewer`, `support`) et route, état reproduit, rôles des composants, zones identiques (coque), alias ; références de la page **gelées par TCK-3070** (le gel est par page) : les reprendre, ne pas regeler ; si elles manquent, les geler ici.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3074.json` (modèle de TCK-2684) : les onze écrans de `console-f13-maintenance` a=a cités plus haut, persona (`super_admin`, `viewer`, `support`) et route, état reproduit, rôles des composants, zones identiques (coque), alias ; références de la page **gelées par TCK-3070** (le gel est par page) : les reprendre, ne pas regeler ; si elles manquent, les geler ici.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques (coque) ≤ 0,5 % de pixels différents.
@@ -109,3 +109,12 @@ data: { …status() actuel…,
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **API** : `MaintenanceService::consoleView()` — `current` (état, `banner_from`, `messages` fr/en, auteur, `created_at`) et `history` (10 dernières, issue `completed` · `cancelled` · `cancelled_before_start`, auteurs par `nameWithoutContact()`), lus par `GET admin/maintenance` seul, hors cache ; le statut public reste `status()`. `MaintenanceHistoryTest` (5 tests) ; ablation : `consoleView()` ajouté au statut public → rouge.
+- **Front** : `maintenance.tsx` refait (`MaintenanceConsole` : `PageDeConsole`, carte d'état, historique table/liste, assistant en trois temps, aperçu par mode, « Voir ce que verront les visiteurs », récapitulatifs par `RecapitulatifDuGeste`) ; page serveur gardée par `garderPageDeConsole`, `<title>` « Maintenance · Console Takussan ». `severity` dérivée du mode ; plus de champ wolof, aucun `messages.wo` envoyé.
+- **Tests** : `maintenance.test.tsx` (22, harnais) remplace `MaintenanceScheduler.test.tsx`, `maintenance.double-facteur.test.tsx` et le cas maintenance de `gestes-refuses.p228-04` ; `MaintenanceScheduler.bornes.p230-04` porté au harnais. Ablations : récapitulatif court-circuité à l'annulation (AC3) et à la programmation (AC2) → rouge ; garde de page retirée → rouge.
+- **Gardes** : `maintenance.tsx` sorti d'`EN_ATTENTE` (`gestes-de-plateforme`) et de `gestes-des-ecritures` (plafond 20 → 19).
+- **Fidélité** : 33 références `console-f13-maintenance` a gelées ici (absentes jusque-là), `JOURNAL.md` régénéré ; fiche `TCK-3074.json`. Écran 0 comparé : 1440 — 59 conformes · 27 écarts · 15 absents · 2,41 % (coque et densité ×0,9) ; 390 — 31 · 8 · 3 · 8,51 % (H1 de `PageDeConsole` au téléphone). `balayer` 360/768/1024/1280 : débord 0. Écrans 1, 2, 7 non reproduits sur l'API de dev partagée (une fenêtre active la fermerait aux autres agents), 3 à 8 non relevés : AC-F2 à F5 restent à la PR.
+- **Écarts assumés (ticket contre maquette)** : carte en cours en `warning` ; « Programmer une maintenance » gardé au bureau quand une fenêtre existe (le récapitulatif dit qu'elle sera remplacée) ; verbe d'AC2 au lieu de « Programmer ». `severity: info` n'est plus émise par la console ; `MaintenanceBanner` ne lit que `interruption` (teinte).

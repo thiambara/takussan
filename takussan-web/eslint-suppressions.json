@@ -131,11 +131,6 @@
       "count": 2
     }
   },
-  "src/components/admin/super/maintenance.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 4
-    }
-  },
   "src/components/admin/super/notification-templates.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1

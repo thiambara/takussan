@@ -14,7 +14,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api';
 import {
-  cancelMaintenance,
   deactivateAdminAnnouncement,
   fetchAdminAgencies,
   fetchAdminAnnouncements,
@@ -26,7 +25,6 @@ import { withIntl } from '@/test/intl';
 import { AnnouncementsConsole } from '../announcements';
 import { SessionOverrideToggle } from '../feature-flags';
 import { IntegrationTestButton } from '../integrations';
-import { MaintenanceScheduler } from '../maintenance';
 
 vi.mock('@/lib/queries/super-admin', () => ({
   cancelMaintenance: vi.fn(),
@@ -117,30 +115,5 @@ describe('console plateforme — les gestes refusés se disent (P228.04)', () =>
 
     expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE_API);
   });
-
-  it('annulation d’une maintenance', async () => {
-    vi.mocked(cancelMaintenance).mockRejectedValue(refus());
-    rendre(
-      <MaintenanceScheduler
-        status={{
-          active: false,
-          show_banner: false,
-          window: {
-            id: 2,
-            starts_at: '2026-11-01T08:00:00.000Z',
-            ends_at: '2026-11-01T10:00:00.000Z',
-            mode: 'banner',
-            severity: 'scheduled',
-            messages: { fr: 'Maintenance prévue' },
-            banner_lead_minutes: 30,
-          },
-          generated_at: '2026-10-24T10:00:00.000Z',
-        }}
-      />,
-    );
-
-    await userEvent.click(screen.getByRole('button', { name: 'Annuler la fenêtre' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE_API);
-  });
+  // TCK-3074 — l'annulation d'une maintenance se lit DANS son récapitulatif : `maintenance.test.tsx` (P228.04).
 });

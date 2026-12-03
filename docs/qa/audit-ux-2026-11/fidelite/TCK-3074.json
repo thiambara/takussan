@@ -1,0 +1,285 @@
+{
+ "ticket": "TCK-3074",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 0,
+   "id": "aucune",
+   "nom": "Aucune maintenance",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-0-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 1,
+   "id": "programmee",
+   "nom": "Maintenance programmée",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-1-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 2,
+   "id": "active",
+   "nom": "Maintenance en cours",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-2-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 3,
+   "id": "quand",
+   "nom": "Programmer · 1. Quand",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-3-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 4,
+   "id": "mode",
+   "nom": "Programmer · 2. Ce qui s’arrête",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-4-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 5,
+   "id": "message",
+   "nom": "Programmer · 3. Le message et son aperçu",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-5-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 6,
+   "id": "recapitulatif",
+   "nom": "Récapitulatif de l’effet, puis second facteur",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-6-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 7,
+   "id": "annuler",
+   "nom": "Annuler la maintenance · récapitulatif (téléphone : confirmé)",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-7-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 8,
+   "id": "panne",
+   "nom": "Lecture en échec",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-8-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 9,
+   "id": "reservee-lecture",
+   "nom": "Niveau Lecture : réservé",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-9-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-9-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-9-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 10,
+   "id": "reservee-support",
+   "nom": "Niveau Support : réservé",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f13-maintenance/a-10-telephone.json",
+    "bureau-1440": "references/console-f13-maintenance/a-10-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-10-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/system/maintenance",
+  "persona": "console-super-admin ; console-viewer (écran 9) et console-support (écran 10) — jetons à preuve du second facteur",
+  "etat": "Base de dev : trois fenêtres PASSÉES posées par tinker (terminée, terminée, annulée avant le début) pour l’historique ; aucune fenêtre courante (écran 0). Écrans 1, 2, 7 (une fenêtre programmée ou en cours) NON reproduits sur l’API de dev partagée — une fenêtre `down`/`read_only` active, ou un bandeau imminent, fermerait l’API et les captures des autres agents ; couverts par `maintenance.test.tsx` (carte d’état, « Terminer maintenant… », AC3) ; écran 8 : lecture de `admin/maintenance` bloquée (`--bloquer`). Écrans 3 à 6 : un clic sur « Programmer une maintenance », puis la saisie (étapes 2 et 3, récapitulatif : `maintenance.test.tsx`)."
+ },
+ "zones": [
+  {
+   "nom": "coque",
+   "produit": "[data-slot=coque-console]",
+   "maquette": "[data-slot=coque-console]"
+  }
+ ],
+ "alias": {
+  "Fermer Takussan jeudi de 22:00 à 23:00": "Programmer",
+  "Garder la maintenance": "Garder"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "noms, dates et historique",
+   "propriete": "texte",
+   "exception": "donnee",
+   "motif": "Ceux de l’API (`current`, `history`), pas ceux de la maquette."
+  },
+  {
+   "ecran": "a-4-*",
+   "element": "phrase du mode « Lecture seule »",
+   "propriete": "texte",
+   "exception": "donnee",
+   "motif": "« aucune écriture — ni paiement, ni publication, ni message » : `shouldBlock()` bloque TOUTE écriture (exception du ticket)."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "carte « En cours » et sa pastille",
+   "propriete": "couleur",
+   "exception": "ticket",
+   "motif": "Le ticket écrit la carte en cours en `warning` (StatusBadge `attention`) ; la maquette la peint en rouge discret."
+  },
+  {
+   "ecran": "a-1-*, a-2-*",
+   "element": "bouton « Programmer une maintenance » de l’en-tête",
+   "propriete": "présent",
+   "exception": "ticket",
+   "motif": "La maquette le retire quand une fenêtre existe ; le ticket le garde au bureau et fait dire au récapitulatif que la fenêtre sera remplacée (`schedule()` remplace)."
+  },
+  {
+   "ecran": "a-6-*",
+   "element": "verbe du récapitulatif et puces",
+   "propriete": "texte",
+   "exception": "ticket",
+   "motif": "AC2 : la phrase d’effet du ticket (« fermé à tous les visiteurs et à toutes les agences … La console reste ouverte. ») et le verbe « Fermer Takussan jeudi de 22:00 à 23:00 », pas « Programmer » ; « Retour » rouvre l’étape 3."
+  },
+  {
+   "ecran": "a-3-*, a-4-*, a-5-*, a-6-*",
+   "element": "voile du dialogue",
+   "propriete": "flou",
+   "exception": "technique",
+   "motif": "`DialogOverlay` du dépôt (flou) ; la maquette dessine un voile plein."
+  },
+  {
+   "ecran": "a-8-*",
+   "element": "texte de la panne",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "`LectureIndisponible` (TCK-3037) : « Lecture momentanément indisponible » et « Réessayer », la brique commune."
+  },
+  {
+   "ecran": "a-0-*, a-1-*, a-2-*",
+   "element": "H1 et sous-titre au téléphone",
+   "propriete": "présent",
+   "exception": "technique",
+   "motif": "`PageDeConsole` rend l’en-tête à toute largeur, comme les autres pages de la console ; la maquette ne le dessine pas au téléphone."
+  },
+  {
+   "ecran": "a-7-*",
+   "element": "titre et phrase du récapitulatif d’annulation",
+   "propriete": "texte",
+   "exception": "donnee",
+   "motif": "« Annuler la maintenance de jeudi 26 nov. ? » et « La maintenance de jeudi 26 nov. à 22:00 n’aura pas lieu : le bandeau disparaîtra et Takussan fonctionnera normalement. » : vrais pour les trois modes et toute heure ; la maquette (« la fermeture », « jeudi soir ») ne vaut que pour Hors ligne en soirée."
+  },
+  {
+   "ecran": "a-*-bureau-*",
+   "element": "tailles de texte du contenu",
+   "propriete": "taille de police",
+   "exception": "technique",
+   "motif": "Densité ×0,9 du bureau (ADR-0107) : 16 → 14,4, 13 → 12,6 — les jetons de la console, comme ses pages voisines."
+  }
+ ],
+ "etend": "TCK-3036.json",
+ "roles_css": [
+  {
+   "nom": "carte d’état",
+   "produit": "[data-testid=carte-etat]",
+   "maquette": "section"
+  },
+  {
+   "nom": "ligne d’historique",
+   "produit": "[data-testid=historique] tbody tr",
+   "maquette": "tbody tr"
+  },
+  {
+   "nom": "assistant en trois temps",
+   "produit": "[data-testid=assistant-maintenance]",
+   "maquette": "[role=dialog]"
+  },
+  {
+   "nom": "récapitulatif",
+   "produit": "[data-testid=recapitulatif-du-geste]",
+   "maquette": "[role=dialog]"
+  }
+ ],
+ "roles": []
+}

@@ -33,7 +33,7 @@ const ECRANS_DES_GESTES: Readonly<Record<string, Ticket>> = {
 
 /** Ce qui n'est pas encore branché. Chaque ticket de la table RETIRE sa ligne en branchant son écran. */
 const EN_ATTENTE: readonly string[] = [
-  'src/components/admin/super/maintenance.tsx',
+  // TCK-3074 — `maintenance.tsx` branché : programmer et annuler passent par le récapitulatif.
   // TCK-3072 — `failed-jobs.tsx` branché : rejouer, tout rejouer et supprimer passent par le récapitulatif.
   'src/components/admin/super/platform-settings.tsx',
   'src/components/admin/super/feature-flags.tsx',

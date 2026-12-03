@@ -15100,8 +15100,9 @@
         "loadError": "Could not load the tags:"
       },
       "maintenance": {
-        "title": "Maintenance mode",
-        "subtitle": "Schedule a window, warn users and keep control from the console."
+        "title": "Maintenance",
+        "subtitle": "Close all or part of Takussan during maintenance, warning visitors and agencies.",
+        "metaTitle": "Maintenance · Takussan Console"
       },
       "moderation": {
         "title": "Moderation",
@@ -17741,39 +17742,136 @@
       "successBody": "Your console access is now active."
     },
     "maintenance": {
-      "currentState": "Current state",
-      "active": "Maintenance in progress",
-      "scheduled": "Maintenance scheduled",
-      "windowRange": "From {start} to {end}",
-      "modeValue": "Mode: {mode}",
-      "noWindow": "No window scheduled.",
-      "cancelWindow": "Cancel the window",
-      "scheduleWindow": "Schedule a window",
-      "start": "Start",
-      "end": "End",
-      "mode": "Mode",
-      "severity": "Severity",
-      "messageFr": "Message FR",
-      "messageEn": "Message EN",
-      "messageWo": "Message WO",
-      "schedule": "Schedule",
       "modes": {
         "banner": "Banner",
         "read_only": "Read-only",
         "down": "Offline"
       },
-      "severities": {
-        "info": "Info",
-        "scheduled": "Scheduled",
-        "interruption": "Interruption"
-      },
+      "severities": {},
       "defaultMessages": {
         "fr": "Maintenance planifiée. Certaines actions peuvent être indisponibles.",
         "en": "Scheduled maintenance. Some actions may be unavailable."
       },
-      "messagePlaceholderFr": "e.g. Takussan sera indisponible le 12 décembre de 2 h à 4 h pour une mise à jour.",
-      "messagePlaceholderEn": "e.g. Takussan will be unavailable on 12 December from 2 to 4 a.m. for an update.",
-      "messagePlaceholderWo": "The same notice, translated into Wolof"
+      "messagePlaceholderFr": "Ex. : Takussan sera indisponible le 12 décembre de 2 h à 4 h pour une mise à jour.",
+      "messagePlaceholderEn": "E.g.: Takussan will be unavailable on 12 December from 2 to 4 a.m. for an update.",
+      "programmer": "Schedule maintenance",
+      "depuisLeBureau": "Maintenance is scheduled from a desktop.",
+      "phrases": {
+        "banner": "Everything works; a message is shown at the top of every page.",
+        "read_only": "Browsing only; no writes — no payments, no publishing, no messages.",
+        "down": "The site and the app are closed; the console stays open."
+      },
+      "duree": {
+        "minutes": "{n} min",
+        "heures": "{h} h",
+        "heuresMinutes": "{h} h {m}"
+      },
+      "quand": {
+        "memeJour": "{jour} from {debut} to {fin}",
+        "plusieursJours": "from {debut} to {fin}",
+        "fleche": "{debut} → {fin}"
+      },
+      "carte": {
+        "aucune": "No maintenance in progress or scheduled",
+        "normal": "The site and the app are running normally.",
+        "derniere": "Last maintenance: {date}, {mode}, {duree}.",
+        "programmee": "Scheduled",
+        "enCours": "In progress",
+        "titreProgrammee": "{mode} · {quand}",
+        "titreEnCours": "{mode} · since {debut}, ends at {fin}",
+        "bandeauDes": "Banner from {heure}",
+        "par": "scheduled by {nom} on {date}",
+        "effetEnCours": {
+          "banner": "Everything works; a banner is shown at the top of every page",
+          "read_only": "Browsing only; no writes are possible, the console stays open",
+          "down": "The site and the app are closed; the console stays open"
+        },
+        "ilReste": "{duree} left",
+        "voir": "See what visitors will see",
+        "annuler": "Cancel the maintenance…",
+        "terminer": "End now…"
+      },
+      "historique": {
+        "titre": "History",
+        "aide": "Past and cancelled maintenance, most recent first.",
+        "quand": "When",
+        "mode": "Mode",
+        "par": "By",
+        "issue": "Outcome",
+        "vide": "No past maintenance.",
+        "inconnu": "—",
+        "issues": {
+          "completed": "Completed",
+          "cancelled": "Cancelled by {nom}",
+          "cancelledSansNom": "Cancelled",
+          "cancelled_before_start": "Cancelled before start"
+        }
+      },
+      "assistant": {
+        "etapes": {
+          "quand": "When",
+          "mode": "What stops",
+          "message": "The message"
+        },
+        "etapeCourante": "Step {n} of 3",
+        "debut": "Start",
+        "fin": "End",
+        "duree": "Duration: {duree}",
+        "finAvantDebut": "The end must come after the start.",
+        "prevenir": "Warn in advance",
+        "delais": {
+          "15": "15 min before",
+          "30": "30 min before",
+          "60": "1 h before",
+          "120": "2 h before",
+          "1440": "1 day before"
+        },
+        "prevenirAide": "The banner will show from {heure} on the site, the app and the agencies’ workspace.",
+        "console": "In all three modes, the console stays open and scheduled tasks keep running.",
+        "messageFr": "Message in French",
+        "messageEn": "Message in English",
+        "wolofEnPause": "Wolof is on hold: Wolof visitors will see the French message.",
+        "apercu": "Preview, for the {mode} mode",
+        "apercuBandeauDes": "From {heure} · banner on a listing",
+        "apercuBandeauPendant": "From {debut} to {fin} · banner on a listing",
+        "apercuFermeture": "From {debut} to {fin} · closure page",
+        "fermetureTitre": "Takussan is closed for maintenance.",
+        "fermetureRetour": "Back at {heure}.",
+        "annuler": "Cancel",
+        "retour": "Back",
+        "continuer": "Continue",
+        "verifier": "Review and schedule…"
+      },
+      "recapitulatif": {
+        "titre": "Schedule this maintenance?",
+        "effet": {
+          "down": "Takussan will be closed to all visitors and all agencies {quand}; a banner will warn them from {bandeau}. The console stays open.",
+          "read_only": "Takussan will be read-only for all visitors and all agencies {quand}: browsing only, no writes — no payments, no publishing, no messages. A banner will warn them from {bandeau}. The console stays open.",
+          "banner": "A banner will show across Takussan from {bandeau}, for maintenance {quand}; everything keeps working. The console stays open."
+        },
+        "taches": "Scheduled tasks keep running.",
+        "remplace": "The maintenance already scheduled ({quand}) will be replaced.",
+        "verbe": {
+          "down": "Close Takussan {quand}",
+          "read_only": "Go read-only {quand}",
+          "banner": "Show the banner {quand}"
+        }
+      },
+      "annulation": {
+        "titre": "Cancel {jour}’s maintenance?",
+        "effet": "The maintenance on {jour} at {heure} will not happen: the banner will disappear and Takussan will run normally.",
+        "verbe": "Cancel the maintenance",
+        "garder": "Keep the maintenance"
+      },
+      "terminaison": {
+        "titre": "End the maintenance now?",
+        "effet": "Takussan reopens right away to all visitors and all agencies; the banner disappears.",
+        "verbe": "End now"
+      },
+      "apercuVisiteurs": {
+        "titre": "What visitors will see",
+        "fermer": "Close"
+      }
     },
     "platformSettings": {
       "restartWarning": "A change may require a queue restart or a cache flush.",
