@@ -1,16 +1,19 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchAdminAiProviders, testAdminAiProvider } from '@/lib/queries/super-admin';
-import { withIntl } from '@/test/intl';
+import { SUPER_ADMIN } from '@/test/habilitations';
+import { rendre } from '@/test/rendu';
 import { AiProvidersPanel } from '../AiProvidersPanel';
 
-vi.mock('@/lib/queries/super-admin', () => ({ fetchAdminAiProviders: vi.fn(), testAdminAiProvider: vi.fn() }));
+vi.mock('@/lib/queries/super-admin', () => ({
+  fetchAdminAiProviders: vi.fn(),
+  testAdminAiProvider: vi.fn(),
+  fetchAdminAiRoles: vi.fn().mockResolvedValue({ data: { roles: [], providers: [] } }),
+}));
 
 function renderPanel() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(withIntl(<QueryClientProvider client={queryClient}><AiProvidersPanel /></QueryClientProvider>));
+  rendre(<AiProvidersPanel />, { compte: { utilisateur: { id: 1, roles: ['super_admin'] } }, gestes: SUPER_ADMIN });
 }
 
 describe('fournisseurs IA (TCK-2385)', () => {

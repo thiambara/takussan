@@ -376,7 +376,20 @@ export const FAMILLES_DE_CONSOLE: readonly FamilleDeConsole[] = [
         ],
       },
       // TCK-2385 (ADR-0076 § 12) — `admin-ai.php`, groupe `AiView`.
-      { id: 'ia', href: '/super-admin/ai', cleLibelle: 'ai', icone: Sparkles, geste: 'platform.ai.view' },
+      // TCK-3078 — quatre onglets adressables (Rôles · Usages · Fournisseurs et modèles · Coûts), tous lus sous `platform.ai.view`.
+      {
+        id: 'ia',
+        href: '/super-admin/ai/roles',
+        cleLibelle: 'ai',
+        icone: Sparkles,
+        geste: 'platform.ai.view',
+        onglets: [
+          { href: '/super-admin/ai/roles', cleLibelle: 'aiRoles', icone: Sparkles, geste: 'platform.ai.view' },
+          { href: '/super-admin/ai/usages', cleLibelle: 'aiUsages', icone: ListChecks, geste: 'platform.ai.view' },
+          { href: '/super-admin/ai/providers', cleLibelle: 'aiProviders', icone: PlugZap, geste: 'platform.ai.view' },
+          { href: '/super-admin/ai/costs', cleLibelle: 'aiCosts', icone: Coins, geste: 'platform.ai.view' },
+        ],
+      },
       { id: 'journal', href: '/super-admin/audit', cleLibelle: 'audit', icone: ScrollText, geste: SA },
     ],
   },
@@ -390,6 +403,8 @@ export const FAMILLES_DE_CONSOLE: readonly FamilleDeConsole[] = [
 export const REDIRECTIONS_DE_CONSOLE: readonly RedirectionDeConsole[] = [
   // L'index de quatre liens de « Système » : Santé est désormais l'entrée (ADR-0142 § 4).
   { motif: '/super-admin/system', vers: '/super-admin/system/health' },
+  // TCK-3078 — l'IA en quatre onglets adressables : `/super-admin/ai` renvoie vers Rôles, requête conservée.
+  { motif: '/super-admin/ai', vers: '/super-admin/ai/roles' },
 ];
 
 /* ─────────────────────────────────────────── Lecture ─────────────────────────────────────────── */

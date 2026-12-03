@@ -9,6 +9,7 @@ import wo from '@/messages/wo.json';
 import { PLATFORM_ABILITIES, type PlatformAbilities, type PlatformAbility } from '@/lib/platform-abilities';
 import { MOTIFS_DE_ROUTE } from '@/test/routes-publiques';
 import RedirectionDeSysteme from '@/app/(super-admin)/super-admin/system/page';
+import RedirectionDeLIa from '@/app/(super-admin)/super-admin/ai/page'; // TCK-3078
 
 import {
   FAMILLES_DE_CONSOLE,
@@ -73,6 +74,7 @@ describe('TCK-3035 — garde de recensement de la console (ADR-0142 « Applicati
   it('chaque page de redirection ne rend qu’une redirection, requête conservée', async () => {
     const pagesDeRedirection: Record<string, (p: { searchParams: Promise<Record<string, string | string[]>> }) => Promise<unknown>> = {
       '/super-admin/system': RedirectionDeSysteme,
+      '/super-admin/ai': RedirectionDeLIa, // TCK-3078
     };
     expect(Object.keys(pagesDeRedirection).sort()).toEqual(REDIRECTIONS_DE_CONSOLE.map((r) => r.motif).sort());
 

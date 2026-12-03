@@ -406,7 +406,11 @@
         "alertsRules": "Rules",
         "moderationProperties": "Properties",
         "moderationReviews": "Reviews",
-        "moderationConversations": "Conversations"
+        "moderationConversations": "Conversations",
+        "aiRoles": "Roles",
+        "aiUsages": "Usages",
+        "aiProviders": "Providers and models",
+        "aiCosts": "Costs"
       },
       "descriptions": {
         "health": "Dependencies — database, cache, storage, sending — and task queues.",
@@ -15855,12 +15859,7 @@
       "ai": {
         "title": "Artificial intelligence",
         "subtitle": "What runs, on which model, and what it costs today.",
-        "tabs": {
-          "roles": "Roles",
-          "usages": "Usages",
-          "providers": "Providers",
-          "dashboard": "Costs"
-        },
+        "tabs": {},
         "evaluationStatus": {
           "queued": "Queued",
           "running": "Running",
@@ -15885,15 +15884,6 @@
           "providerUnknown": "This provider is no longer declared."
         },
         "roles": {
-          "caption": "Model roles and their failover order",
-          "role": "Role",
-          "chain": "Chain (failover order)",
-          "source": "Source",
-          "sourceDatabase": "Set here",
-          "sourceConfig": "Default configuration",
-          "edit": "Edit",
-          "reset": "Back to configuration",
-          "resetFailed": "Going back to the configuration failed.",
           "names": {
             "extraction": "Extraction",
             "redaction": "Writing",
@@ -15901,8 +15891,7 @@
             "vision": "Vision",
             "embedding": "Semantic representation",
             "transcription": "Voice note transcription"
-          },
-          "emptyChain": "No model"
+          }
         },
         "chain": {
           "title": "Chain of the “{role}” role",
@@ -15943,37 +15932,17 @@
           "overrideReasonPlaceholder": "e.g. The reference model is unavailable at the provider"
         },
         "usages": {
-          "caption": "Declared usages",
-          "key": "Usage",
-          "model": "Model called",
-          "forced": "forced",
-          "budget": "Spent / today’s ceiling",
-          "noBudget": "no ceiling",
-          "state": "State",
-          "enabled": "Active",
-          "disabled": "Cut off",
-          "disable": "Cut off",
-          "enable": "Restore",
-          "settings": "Settings",
           "forcedModel": "Forced model",
           "noForcedModel": "The role’s",
           "dailyBudget": "Daily ceiling (USD)",
           "save": "Save",
           "cancel": "Cancel",
-          "updateFailed": "The setting was not saved.",
           "budgetDefaultHint": "Default: {default} — leave empty to follow the default.",
           "budgetNoDefaultHint": "No default ceiling — leave empty to set none.",
-          "providersLoadError": "The available models could not be loaded: {message}",
           "budgetEquivalent": "≈ {xof}",
           "budgetInvalid": "Enter an amount in dollars, in digits: 0.50 for example.",
           "copilote": {
-            "fil": {
-              "resume": "Copilot · summary",
-              "question": "Copilot · Ask the thread",
-              "brouillon": "Copilot · draft",
-              "promesses": "Copilot · promises",
-              "transcription": "Copilot · transcription"
-            }
+            "fil": {}
           }
         },
         "providers": {
@@ -16049,8 +16018,6 @@
         "dashboard": {
           "from": "From",
           "to": "To",
-          "today": "Today: {spent} spent out of {budget}",
-          "todayNoBudget": "Today: {spent} spent, no global ceiling",
           "caption": "Calls per day and usage",
           "date": "Day",
           "usage": "Usage",
@@ -16071,7 +16038,6 @@
           "baselineModel": "Evaluated model",
           "baselineDate": "Measured on"
         },
-        "amount": "{usd} (≈ {xof})",
         "suite": {
           "title": "Full evaluation",
           "description": "Replays every case set against the real models and compares each score with its baseline. It no longer runs at night: start it after changing a model or a prompt. It never rewrites a baseline.",
@@ -21579,6 +21545,193 @@
         "inactive": "Inactive",
         "liste": "List",
         "codeNotice": "These lists live in the code: adding a value requires a deployment."
+      }
+    },
+    "ia": {
+      "titres": {
+        "roles": "Artificial intelligence · Takussan Console",
+        "usages": "Usages · Artificial intelligence · Takussan Console",
+        "providers": "Providers and models · Artificial intelligence · Takussan Console",
+        "costs": "Costs · Artificial intelligence · Takussan Console"
+      },
+      "bandeau": {
+        "aria": "AI today",
+        "aujourdhui": "Today",
+        "depensesSur": "spent of {plafond}",
+        "depensesSansPlafond": "spent, no global ceiling",
+        "infobulle": "{depense} · ceiling {plafond}",
+        "indisponible": "Today’s spend is temporarily unavailable",
+        "incoherences": "{count, plural, one {# active usage on a provider without a key} other {# active usages on a provider without a key}}",
+        "incoherencePhrase": "{role} → {fournisseur}: “{usage}” fails on every call.",
+        "choisirUnAutreModele": "Choose another model",
+        "coupes": "Usages switched off",
+        "coupesPhrase": "{count, plural, one {off until you restore it} other {off until you restore them}}",
+        "aucuneCoupe": "no usage switched off"
+      },
+      "onglets": {
+        "aria": "Artificial intelligence sections",
+        "alerte": "{count, plural, one {# active usage fails for lack of a ready provider} other {# active usages fail for lack of a ready provider}}"
+      },
+      "roles": {
+        "aide": "A role is a job the AI does for Takussan; every usage goes through a role, and every role through a model.",
+        "legende": "Model roles",
+        "colonnes": {
+          "role": "Role",
+          "fournisseur": "Provider",
+          "modele": "Model",
+          "etat": "Status",
+          "actions": "Actions"
+        },
+        "sourceConfig": "Default configuration",
+        "sourceConsole": "Set here",
+        "repli": "{count, plural, one {+ # fallback model} other {+ # fallback models}}",
+        "aucunModele": "No model",
+        "etatPret": "Ready",
+        "etatSansCle": "Provider without a key",
+        "etatAucun": "No model",
+        "modifier": "Edit",
+        "choisirUnAutreModele": "Choose another model…",
+        "reinitialiser": "Reset…",
+        "recapReinitialiser": {
+          "titre": "Reset “{role}”?",
+          "effet": "{role} will return to the default configuration: the chain set here is erased, and the configured one applies to the next calls of all its usages.",
+          "chaine": "Chain",
+          "parDefaut": "default configuration",
+          "verbe": "Reset",
+          "echec": "Returning to the configuration failed."
+        }
+      },
+      "evaluation": {
+        "lancer": "Full evaluation…",
+        "derniere": "Last full evaluation:",
+        "lectureImpossible": "The last full evaluation could not be read: {detail}"
+      },
+      "usages": {
+        "legende": "Declared usages, by domain",
+        "colonnes": {
+          "usage": "Usage",
+          "role": "Role",
+          "aujourdhui": "Today / ceiling",
+          "etat": "Status",
+          "actions": "Actions"
+        },
+        "domaines": {
+          "radar": "Radar",
+          "fil": "Thread copilot",
+          "search": "Search",
+          "places": "Place pages",
+          "socle": "Core",
+          "autres": "Other"
+        },
+        "etatActif": "Active",
+        "etatCoupe": "Off",
+        "etatEchoue": "Failing: no key",
+        "echoueTelephone": "Failing: provider without a key",
+        "sansPlafond": "no ceiling",
+        "force": "forced model: {modele}",
+        "couper": "Switch off…",
+        "retablir": "Restore",
+        "reglages": "Settings",
+        "echec": "The setting was not saved.",
+        "fournisseursIllisibles": "Available models could not be loaded: {message}",
+        "aide": "A usage that reaches its ceiling switches itself off until midnight. “Switch off…” stops it until you restore it.",
+        "auBureau": "Switching a usage off is done from a desktop.",
+        "recapCouper": {
+          "titre": "Switch off “{usage}”?",
+          "effetGenerique": "“{usage}” will no longer be called until you restore it.",
+          "aujourdhui": "Today: {depense} spent of {plafond}.",
+          "aujourdhuiSansPlafond": "Today: {depense} spent, no ceiling.",
+          "verbe": "Switch off",
+          "renoncer": "Keep the usage active"
+        }
+      },
+      "fournisseurs": {
+        "cle": "Key",
+        "rolesServis": "Roles served",
+        "aucunRole": "none",
+        "aide": "Withdrawing a model that serves a role first requires choosing its replacement in the role’s chain; the summary names the roles affected."
+      },
+      "modeles": {
+        "retirer": "Withdraw…",
+        "recapRetirer": {
+          "titre": "Withdraw {model}?",
+          "effet": "{model} will no longer be offered in role chains or as a forced model; no role uses it today.",
+          "effetEmploye": "{model} will no longer be offered; the roles that use it ({roles}) must change first: the API refuses the withdrawal while it is in a chain.",
+          "verbe": "Withdraw"
+        }
+      },
+      "couts": {
+        "legende": "Spend per day",
+        "jour": "Day",
+        "appels": "Calls",
+        "partDuPlafond": "Share of ceiling",
+        "depense": "Spent",
+        "total": "{count, plural, one {Period total · # call} other {Period total · # calls}}",
+        "taux": "Dollar amounts are in the tooltip; $1 ≈ {taux} F CFA."
+      },
+      "usage": {
+        "socle": {
+          "test_connexion": {
+            "libelle": "Provider connection test",
+            "effetCoupure": "“Test the connection” will be refused for every provider."
+          }
+        },
+        "radar": {
+          "extraction": {
+            "libelle": "Radar listing extraction",
+            "effetCoupure": "The Radar will no longer extract captured listings. Captures stay pending."
+          },
+          "message_accord": {
+            "libelle": "Consent request message",
+            "effetCoupure": "The Radar will no longer write the greeting and summary of consent messages to advertisers."
+          },
+          "verification_accord": {
+            "libelle": "Reading consent replies",
+            "effetCoupure": "The Radar will no longer suggest a verdict on advertisers’ replies: they must be checked by hand."
+          },
+          "embedding": {
+            "libelle": "Radar listing matching",
+            "effetCoupure": "The Radar will no longer compute listing representations: duplicate matching loses this signal."
+          },
+          "cibles": {
+            "libelle": "Targets drawn from demand",
+            "effetCoupure": "Targets drawn from unmet demand will no longer be refreshed at night."
+          }
+        },
+        "search": {
+          "variantes": {
+            "libelle": "Search spelling variants",
+            "effetCoupure": "Search spelling variants will no longer be refreshed every week; existing ones stay."
+          }
+        },
+        "fil": {
+          "resume": {
+            "libelle": "Conversation summary",
+            "effetCoupure": "“What you missed” will no longer be offered in the Thread."
+          },
+          "question": {
+            "libelle": "Ask the thread",
+            "effetCoupure": "“Ask the thread” will no longer answer agency staff."
+          },
+          "brouillon": {
+            "libelle": "Reply draft",
+            "effetCoupure": "The copilot will no longer suggest reply drafts."
+          },
+          "promesses": {
+            "libelle": "Promises found in the Thread",
+            "effetCoupure": "Promises made in conversations will no longer be suggested as commitments."
+          },
+          "transcription": {
+            "libelle": "Voice note transcription",
+            "effetCoupure": "Voice notes in the Thread will no longer be transcribed."
+          }
+        },
+        "places": {
+          "texte": {
+            "libelle": "Place text draft",
+            "effetCoupure": "No new place text draft will be written; published texts stay."
+          }
+        }
       }
     }
   },

@@ -396,7 +396,11 @@
         "alertsRules": "Règles",
         "moderationProperties": "Biens",
         "moderationReviews": "Avis",
-        "moderationConversations": "Conversations"
+        "moderationConversations": "Conversations",
+        "aiRoles": "Rôles",
+        "aiUsages": "Usages",
+        "aiProviders": "Fournisseurs et modèles",
+        "aiCosts": "Coûts"
       },
       "descriptions": {
         "health": "État des dépendances — base, cache, stockage, envois — et files de tâches.",
@@ -15268,12 +15272,7 @@
       "ai": {
         "title": "Intelligence artificielle",
         "subtitle": "Ce qui tourne, sur quel modèle, et ce que ça coûte aujourd’hui.",
-        "tabs": {
-          "roles": "Rôles",
-          "usages": "Usages",
-          "providers": "Fournisseurs",
-          "dashboard": "Coûts"
-        },
+        "tabs": {},
         "evaluationStatus": {
           "queued": "En attente",
           "running": "En cours",
@@ -15298,15 +15297,6 @@
           "providerUnknown": "Ce fournisseur n’est plus déclaré."
         },
         "roles": {
-          "caption": "Rôles de modèle et leur ordre de bascule",
-          "role": "Rôle",
-          "chain": "Chaîne (ordre de bascule)",
-          "source": "Source",
-          "sourceDatabase": "Réglé ici",
-          "sourceConfig": "Configuration par défaut",
-          "edit": "Modifier",
-          "reset": "Revenir à la configuration",
-          "resetFailed": "Le retour à la configuration a échoué.",
           "names": {
             "extraction": "Extraction",
             "redaction": "Rédaction",
@@ -15314,15 +15304,14 @@
             "vision": "Vision",
             "embedding": "Représentation sémantique",
             "transcription": "Transcription des notes vocales"
-          },
-          "emptyChain": "Aucun modèle"
+          }
         },
         "chain": {
           "title": "Chaîne du rôle « {role} »",
           "link": "Maillon {position}",
           "provider": "Fournisseur",
           "model": "Modèle",
-          "maxTokens": "Plafond de tokens",
+          "maxTokens": "Plafond de jetons",
           "up": "Monter le maillon {position}",
           "down": "Descendre le maillon {position}",
           "remove": "Retirer",
@@ -15356,37 +15345,17 @@
           "overrideReasonPlaceholder": "Ex. : le modèle de référence est indisponible chez le fournisseur"
         },
         "usages": {
-          "caption": "Usages déclarés",
-          "key": "Usage",
-          "model": "Modèle appelé",
-          "forced": "forcé",
-          "budget": "Dépensé / plafond du jour",
-          "noBudget": "sans plafond",
-          "state": "État",
-          "enabled": "Actif",
-          "disabled": "Coupé",
-          "disable": "Couper",
-          "enable": "Rétablir",
-          "settings": "Réglages",
           "forcedModel": "Modèle forcé",
           "noForcedModel": "Celui du rôle",
           "dailyBudget": "Plafond journalier (USD)",
           "save": "Enregistrer",
           "cancel": "Annuler",
-          "updateFailed": "Le réglage n’a pas été enregistré.",
           "budgetDefaultHint": "Défaut : {default} — laisser vide pour suivre le défaut.",
           "budgetNoDefaultHint": "Aucun plafond par défaut — laisser vide pour ne pas en fixer.",
-          "providersLoadError": "Les modèles disponibles n’ont pas pu être chargés : {message}",
           "budgetEquivalent": "≈ {xof}",
           "budgetInvalid": "Saisissez un montant en dollars, en chiffres : 0,50 par exemple.",
           "copilote": {
-            "fil": {
-              "resume": "Copilote · résumé",
-              "question": "Copilote · Demander au fil",
-              "brouillon": "Copilote · brouillon",
-              "promesses": "Copilote · promesses",
-              "transcription": "Copilote · transcription"
-            }
+            "fil": {}
           }
         },
         "providers": {
@@ -15414,7 +15383,7 @@
         },
         "models": {
           "title": "Modèles",
-          "description": "Les modèles affectables de chaque fournisseur déclaré, et leurs tarifs en dollars par million de tokens. Une correction vaut pour les appels suivants, jamais pour les appels passés. Une ligne réglée ici masque le tarif de la configuration, jusqu’à ce qu’on y revienne.",
+          "description": "Les modèles affectables de chaque fournisseur déclaré, et leurs tarifs en dollars par million de jetons. Une correction vaut pour les appels suivants, jamais pour les appels passés. Une ligne réglée ici masque le tarif de la configuration, jusqu’à ce qu’on y revienne.",
           "caption": "Modèles de {provider}",
           "model": "Modèle",
           "origin": "Origine",
@@ -15443,12 +15412,12 @@
           "identifier": "Identifiant du modèle",
           "identifierHint": "L’identifiant exact du fournisseur, caractère pour caractère : le modèle est appelé sous ce nom. Évaluez-le avant de l’affecter.",
           "prices": {
-            "input": "Entrée ($/M tokens)",
-            "output": "Sortie ($/M tokens)",
-            "cache_read": "Lecture en cache ($/M tokens)",
-            "cache_write": "Écriture en cache ($/M tokens)"
+            "input": "Entrée ($/M jetons)",
+            "output": "Sortie ($/M jetons)",
+            "cache_read": "Lecture en cache ($/M jetons)",
+            "cache_write": "Écriture en cache ($/M jetons)"
           },
-          "pricesHint": "Les quatre tarifs sont exigés. Un tarif à 0 veut dire « gratuit au token », et non « inconnu » : les appels de ce modèle coûteront 0 au budget.",
+          "pricesHint": "Les quatre tarifs sont exigés. Un tarif à 0 veut dire « gratuit au jeton », et non « inconnu » : les appels de ce modèle coûteront 0 au budget.",
           "save": "Enregistrer",
           "cancel": "Annuler",
           "updateFailed": "Le modèle n’a pas été enregistré.",
@@ -15462,8 +15431,6 @@
         "dashboard": {
           "from": "Du",
           "to": "Au",
-          "today": "Aujourd’hui : {spent} dépensés sur {budget}",
-          "todayNoBudget": "Aujourd’hui : {spent} dépensés, sans plafond global",
           "caption": "Appels par jour et par usage",
           "date": "Jour",
           "usage": "Usage",
@@ -15484,7 +15451,6 @@
           "baselineModel": "Modèle évalué",
           "baselineDate": "Mesuré le"
         },
-        "amount": "{usd} (≈ {xof})",
         "suite": {
           "title": "Évaluation complète",
           "description": "Rejoue tous les jeux de cas contre les vrais modèles et compare chaque score à sa référence. Elle ne tourne plus la nuit : lancez-la après un changement de modèle ou de consigne. Elle ne réécrit aucune référence.",
@@ -20992,6 +20958,193 @@
         "inactive": "Inactive",
         "liste": "Liste",
         "codeNotice": "Ces listes vivent dans le code : en ajouter une valeur demande un déploiement."
+      }
+    },
+    "ia": {
+      "titres": {
+        "roles": "Intelligence artificielle · Console Takussan",
+        "usages": "Usages · Intelligence artificielle · Console Takussan",
+        "providers": "Fournisseurs et modèles · Intelligence artificielle · Console Takussan",
+        "costs": "Coûts · Intelligence artificielle · Console Takussan"
+      },
+      "bandeau": {
+        "aria": "L’IA aujourd’hui",
+        "aujourdhui": "Aujourd’hui",
+        "depensesSur": "dépensés sur {plafond}",
+        "depensesSansPlafond": "dépensés, sans plafond global",
+        "infobulle": "{depense} · plafond {plafond}",
+        "indisponible": "Dépense du jour momentanément indisponible",
+        "incoherences": "{count, plural, one {# usage actif sur un fournisseur sans clé} other {# usages actifs sur un fournisseur sans clé}}",
+        "incoherencePhrase": "{role} → {fournisseur} : « {usage} » échoue à chaque appel.",
+        "choisirUnAutreModele": "Choisir un autre modèle",
+        "coupes": "Usages coupés",
+        "coupesPhrase": "{count, plural, one {coupé jusqu’à ce que vous le rétablissiez} other {coupés jusqu’à ce que vous les rétablissiez}}",
+        "aucuneCoupe": "aucun usage coupé"
+      },
+      "onglets": {
+        "aria": "Sections de l’intelligence artificielle",
+        "alerte": "{count, plural, one {# usage actif échoue faute de fournisseur prêt} other {# usages actifs échouent faute de fournisseur prêt}}"
+      },
+      "roles": {
+        "aide": "Un rôle est un travail que l’IA fait pour Takussan ; chaque usage passe par un rôle, et chaque rôle par un modèle.",
+        "legende": "Rôles de modèle",
+        "colonnes": {
+          "role": "Rôle",
+          "fournisseur": "Fournisseur",
+          "modele": "Modèle",
+          "etat": "État",
+          "actions": "Actions"
+        },
+        "sourceConfig": "Configuration par défaut",
+        "sourceConsole": "Réglé ici",
+        "repli": "{count, plural, one {+ # modèle de repli} other {+ # modèles de repli}}",
+        "aucunModele": "Aucun modèle",
+        "etatPret": "Prêt",
+        "etatSansCle": "Fournisseur sans clé",
+        "etatAucun": "Aucun modèle",
+        "modifier": "Modifier",
+        "choisirUnAutreModele": "Choisir un autre modèle…",
+        "reinitialiser": "Réinitialiser…",
+        "recapReinitialiser": {
+          "titre": "Réinitialiser « {role} » ?",
+          "effet": "{role} reviendra à la configuration par défaut : la chaîne réglée ici s’efface, et celle de la configuration s’applique aux appels suivants de tous ses usages.",
+          "chaine": "Chaîne",
+          "parDefaut": "configuration par défaut",
+          "verbe": "Réinitialiser",
+          "echec": "Le retour à la configuration a échoué."
+        }
+      },
+      "evaluation": {
+        "lancer": "Évaluation complète…",
+        "derniere": "Dernière évaluation complète :",
+        "lectureImpossible": "La dernière évaluation complète n’a pas pu être lue : {detail}"
+      },
+      "usages": {
+        "legende": "Usages déclarés, par domaine",
+        "colonnes": {
+          "usage": "Usage",
+          "role": "Rôle",
+          "aujourdhui": "Aujourd’hui / plafond",
+          "etat": "État",
+          "actions": "Actions"
+        },
+        "domaines": {
+          "radar": "Radar",
+          "fil": "Copilote du Fil",
+          "search": "Recherche",
+          "places": "Pages des lieux",
+          "socle": "Socle",
+          "autres": "Autres"
+        },
+        "etatActif": "Actif",
+        "etatCoupe": "Coupé",
+        "etatEchoue": "Échoue : sans clé",
+        "echoueTelephone": "Échoue : fournisseur sans clé",
+        "sansPlafond": "sans plafond",
+        "force": "modèle forcé : {modele}",
+        "couper": "Couper…",
+        "retablir": "Rétablir",
+        "reglages": "Réglages",
+        "echec": "Le réglage n’a pas été enregistré.",
+        "fournisseursIllisibles": "Les modèles disponibles n’ont pas pu être chargés : {message}",
+        "aide": "Un usage atteint son plafond : il se coupe seul jusqu’à minuit. « Couper… » l’arrête jusqu’à ce que vous le rétablissiez.",
+        "auBureau": "Couper un usage se fait depuis le bureau.",
+        "recapCouper": {
+          "titre": "Couper « {usage} » ?",
+          "effetGenerique": "« {usage} » ne sera plus appelé jusqu’à ce que vous le rétablissiez.",
+          "aujourdhui": "Aujourd’hui : {depense} dépensés sur {plafond}.",
+          "aujourdhuiSansPlafond": "Aujourd’hui : {depense} dépensés, sans plafond.",
+          "verbe": "Couper",
+          "renoncer": "Garder l’usage actif"
+        }
+      },
+      "fournisseurs": {
+        "cle": "Clé",
+        "rolesServis": "Rôles servis",
+        "aucunRole": "aucun",
+        "aide": "Retirer un modèle qui sert un rôle demande d’abord de lui choisir un remplaçant dans la chaîne du rôle ; le récapitulatif nomme les rôles touchés."
+      },
+      "modeles": {
+        "retirer": "Retirer…",
+        "recapRetirer": {
+          "titre": "Retirer {model} ?",
+          "effet": "{model} ne sera plus proposé dans les chaînes des rôles ni comme modèle forcé ; aucun rôle ne l’emploie aujourd’hui.",
+          "effetEmploye": "{model} ne sera plus proposé ; les rôles qui l’emploient ({roles}) devront d’abord en changer : l’API refuse le retrait tant qu’il figure dans une chaîne.",
+          "verbe": "Retirer"
+        }
+      },
+      "couts": {
+        "legende": "Dépense par jour",
+        "jour": "Jour",
+        "appels": "Appels",
+        "partDuPlafond": "Part du plafond",
+        "depense": "Dépensé",
+        "total": "{count, plural, one {Total de la période · # appel} other {Total de la période · # appels}}",
+        "taux": "Les montants en dollars sont en infobulle ; 1 $ ≈ {taux} F CFA."
+      },
+      "usage": {
+        "socle": {
+          "test_connexion": {
+            "libelle": "Test de connexion d’un fournisseur",
+            "effetCoupure": "« Tester la connexion » sera refusé pour tous les fournisseurs."
+          }
+        },
+        "radar": {
+          "extraction": {
+            "libelle": "Extraction des annonces du Radar",
+            "effetCoupure": "Le Radar n’extraira plus les annonces saisies. Les saisies restent en attente."
+          },
+          "message_accord": {
+            "libelle": "Message de demande d’accord",
+            "effetCoupure": "Le Radar ne rédigera plus la salutation ni le résumé des messages d’accord aux annonceurs."
+          },
+          "verification_accord": {
+            "libelle": "Lecture des réponses d’accord",
+            "effetCoupure": "Le Radar ne proposera plus de verdict sur les réponses des annonceurs : elles restent à vérifier à la main."
+          },
+          "embedding": {
+            "libelle": "Rapprochement des annonces du Radar",
+            "effetCoupure": "Le Radar ne calculera plus la représentation des annonces : le rapprochement des doublons perd ce signal."
+          },
+          "cibles": {
+            "libelle": "Cibles tirées de la demande",
+            "effetCoupure": "Les cibles tirées de la demande sans résultat ne seront plus mises à jour la nuit."
+          }
+        },
+        "search": {
+          "variantes": {
+            "libelle": "Variantes d’écriture de la recherche",
+            "effetCoupure": "Les variantes d’écriture de la recherche ne seront plus tenues à jour chaque semaine ; celles en place restent."
+          }
+        },
+        "fil": {
+          "resume": {
+            "libelle": "Résumé d’une conversation",
+            "effetCoupure": "« Ce que vous avez manqué » ne sera plus proposé dans le Fil."
+          },
+          "question": {
+            "libelle": "Demander au fil",
+            "effetCoupure": "« Demander au fil » ne répondra plus au personnel des agences."
+          },
+          "brouillon": {
+            "libelle": "Brouillon d’une réponse",
+            "effetCoupure": "Le copilote ne proposera plus de brouillon de réponse."
+          },
+          "promesses": {
+            "libelle": "Promesses relevées dans le Fil",
+            "effetCoupure": "Les promesses faites dans les conversations ne seront plus proposées comme engagements."
+          },
+          "transcription": {
+            "libelle": "Transcription des notes vocales",
+            "effetCoupure": "Les notes vocales du Fil ne seront plus transcrites."
+          }
+        },
+        "places": {
+          "texte": {
+            "libelle": "Brouillon du texte d’un lieu",
+            "effetCoupure": "Aucun nouveau brouillon de texte de lieu ne sera rédigé ; les textes publiés restent."
+          }
+        }
       }
     }
   },

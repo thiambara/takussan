@@ -37,9 +37,7 @@ const EN_ATTENTE: readonly string[] = [
   // TCK-3072 — `failed-jobs.tsx` branché : rejouer, tout rejouer et supprimer passent par le récapitulatif.
   // TCK-3075 — `platform-settings.tsx` et `feature-flags.tsx` branchés : enregistrer les réglages et régler une fonction passent par le récapitulatif.
   // TCK-3076 — `integrations.tsx` branché : « Remplacer des identifiants… » passe par le récapitulatif.
-  'src/components/admin/super/ai/AiUsagesPanel.tsx',
-  'src/components/admin/super/ai/AiModelsPanel.tsx',
-  'src/components/admin/super/ai/AiRolesPanel.tsx',
+  // TCK-3078 — `AiUsagesPanel.tsx`, `AiModelsPanel.tsx` et `AiRolesPanel.tsx` branchés : couper un usage, retirer un modèle et réinitialiser une chaîne passent par le récapitulatif.
   // TCK-3084 — `AdminAgencySubscriptionPanel` branché (« Changer de plan » par `RecapitulatifDuGeste`) : ligne retirée.
 ];
 

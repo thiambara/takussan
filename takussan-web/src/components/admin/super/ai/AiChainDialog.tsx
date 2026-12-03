@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,7 @@ import { fetchAdminAiEvaluation, postAdminAiEvaluation, putAdminAiRole } from '@
 import type { AiEvaluationStatus, AiModelLink, AiProvider, AiRoleRow } from '@/types/super-admin';
 import { lireNombre } from '@/lib/clavier';
 import { ERREURS_APPEL_IA } from './codes-erreur-appel';
-import { useMontantIa } from './useMontantIa';
+import { libelleMontantIa } from './pieces';
 
 type Props = {
   open: boolean;
@@ -56,9 +57,10 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   const tRoles = useTranslations('superAdmin.pages.ai.roles');
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
-  const montant = useMontantIa();
   const garde = useGardeDoubleFacteur();
   const queryClient = useQueryClient();
+  // TCK-3078 — évaluer et appliquer sont des écritures (`platform.ai.manage`) : sans le geste, ni l'un ni l'autre.
+  const peutRegler = usePeutAgir('platform.ai.manage');
   const [chain, setChain] = useState<AiModelLink[]>(row.chain);
   const [runId, setRunId] = useState<number | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
@@ -224,7 +226,9 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
         <section className="space-y-2 rounded-xl border border-border p-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium">{t('comparison')}</h3>
-            <Button size="sm" variant="outline" disabled={evaluate.isPending || enCours || chain.length === 0} onClick={() => evaluate.mutate()}>{t('evaluate')}</Button>
+            {peutRegler ? (
+              <Button size="sm" variant="outline" disabled={evaluate.isPending || enCours || chain.length === 0} onClick={() => evaluate.mutate()}>{t('evaluate')}</Button>
+            ) : null}
           </div>
           {run ? <StatusBadge label={tAi(`evaluationStatus.${run.status}`)} tone={TON_PAR_STATUT[run.status]} /> : null}
           {run ? <p className="text-xs text-muted-foreground">{t('evaluatedCandidate', { model: `${run.candidate?.provider} · ${run.candidate?.model}` })}</p> : null}
@@ -268,7 +272,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
                     <tr className="text-muted-foreground">
                       <th scope="row" className="text-left font-normal">{t('evaluationCost')}</th>
                       <td className="text-right">—</td>
-                      <td className="text-right tabular-nums">{montant(report.cost_usd, run?.usd_to_xof)}</td>
+                      <td className="text-right tabular-nums">{libelleMontantIa(report.cost_usd, run?.usd_to_xof)}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -287,7 +291,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
         {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t('cancel')}</Button>
-          <Button disabled={!canSave} onClick={() => save.mutate()}>{t('save')}</Button>
+          {peutRegler ? <Button disabled={!canSave} onClick={() => save.mutate()}>{t('save')}</Button> : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>
