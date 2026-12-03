@@ -12,6 +12,8 @@ import type {
   AdminAgencyMoneyResponse,
   AdminSubscriptionPreviewResponse,
   KycDossierResponse,
+  AdminSubscriptionStatus, // TCK-3046
+  AdminSubscriptionsResponse, // TCK-3046
   PlanPayload,
   PlanResponse,
   PlansResponse,
@@ -261,6 +263,21 @@ export async function updateAdminPlan(planId: number, payload: PlanPayload): Pro
 export async function deleteAdminPlan(planId: number): Promise<unknown> {
   return appelBff<unknown>(cheminApi`/api/super-admin/plans/${planId}`, { method: 'DELETE' });
 }
+
+// TCK-3046 — la liste transverse des abonnements (TCK-3045) : filtres et tri en liste blanche côté API, 25 par page.
+export async function fetchAdminSubscriptions(filtres: {
+  readonly status?: AdminSubscriptionStatus | null;
+  readonly search?: string;
+  readonly page?: number;
+}): Promise<AdminSubscriptionsResponse> {
+  const qs = new URLSearchParams();
+  if (filtres.status) qs.set('filter[status]', filtres.status);
+  if (filtres.search?.trim()) qs.set('filter[search]', filtres.search.trim());
+  qs.set('sort', 'status');
+  if (filtres.page && filtres.page > 1) qs.set('page', String(filtres.page));
+  return appelBff<AdminSubscriptionsResponse>(cheminApi`/api/super-admin/subscriptions?${qs.toString()}`);
+}
+// fin TCK-3046
 
 export async function fetchAdminAgencySubscription(agencyId: number): Promise<AgencySubscriptionResponse> {
   const qs = new URLSearchParams();

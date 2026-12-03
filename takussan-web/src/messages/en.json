@@ -15269,8 +15269,9 @@
         "metaTitle": "Payouts · Takussan console"
       },
       "plans": {
-        "title": "Platform plans",
-        "subtitle": "SaaS catalogue, commissions and agency quotas."
+        "title": "Subscriptions",
+        "subtitle": "Who pays for what, and the plans the platform offers.",
+        "metaTitle": "Subscriptions · Takussan console"
       },
       "reports": {
         "title": "Reports",
@@ -21015,6 +21016,176 @@
         },
         "irreversible": "A closing cannot be undone: each payout is then cancelled one by one, with a reason. Someone else will have to approve."
       }
+    },
+    "abonnements": {
+      "onglets": {
+        "aria": "Subscription views",
+        "agences": "Agency subscriptions",
+        "plans": "Plans"
+      },
+      "nouveauPlan": "New plan…",
+      "agences": {
+        "chiffres": {
+          "aria": "Filter by status",
+          "actives": "Active",
+          "activesDetail": "subscriptions up to date",
+          "essais": "Trials running",
+          "essaisDetail": "nothing paid yet",
+          "impayes": "Unpaid",
+          "impayesDetail": "due date passed, unpaid"
+        },
+        "recherche": "Search an agency",
+        "rechercheExemple": "e.g. Dakar Immo",
+        "tousLesEtats": "All statuses",
+        "caption": "Agency subscriptions",
+        "colonnes": {
+          "agence": "Agency",
+          "plan": "Plan",
+          "depuis": "Since",
+          "echeance": "Next due date",
+          "etat": "Status",
+          "parMois": "Per month",
+          "ouvrir": "Open the agency page"
+        },
+        "etat": {
+          "active": "Active",
+          "trialing": "Trial, ends {date}",
+          "trialingSansDate": "Trial",
+          "past_due": "Unpaid",
+          "suspended": "Suspended",
+          "gratuit": "Free"
+        },
+        "echeance": {
+          "essai": "Trial ends {date}",
+          "due": "Due {date}"
+        },
+        "agenceSansNom": "Unnamed agency",
+        "planSansNom": "Unnamed plan",
+        "note": "A subscription opens from the agency page.",
+        "vide": {
+          "tous": "No agency is subscribed.",
+          "filtre": "No subscription with this status.",
+          "recherche": "No agency matches “{recherche}”."
+        },
+        "noteTelephone": "Plans are edited from a computer."
+      },
+      "plans": {
+        "caption": "Platform plans",
+        "colonnes": {
+          "plan": "Plan",
+          "prix": "Price per month",
+          "commission": "Commission",
+          "essai": "Trial",
+          "quotas": "Quotas",
+          "agences": "Agencies",
+          "revenu": "Revenue per month",
+          "actif": "Active",
+          "ouvrir": "Open the plan"
+        },
+        "gratuit": "Free",
+        "sansEssai": "No trial",
+        "essaiJours": "{count, plural, one {# day} other {# days}}",
+        "sansLimite": "∞",
+        "oui": "Yes",
+        "non": "No",
+        "note": "Quotas: active listings · agents · agencies; ∞: no limit. The commission is taken on every payment collected by the plan’s agencies: a plan is edited in its panel, with the impact shown before you confirm.",
+        "vide": {
+          "titre": "No plans.",
+          "texte": "Without a plan, no agency can subscribe. Create the first one: price, commission, trial and quotas."
+        },
+        "telephone": {
+          "parMois": "{montant} / month",
+          "agences": "{count, plural, =0 {no agency} one {# agency} other {# agencies}}",
+          "detail": "{commission} · {essai} · {agences} · quotas {quotas}"
+        },
+        "noteTelephone": "Plans are edited from a computer, where the impact of a change is shown before you confirm."
+      },
+      "panneau": {
+        "titre": "{nom} plan",
+        "titreNouveau": "New plan",
+        "fermer": "Close the panel",
+        "sousTitre": "{agences} · {prix} per month",
+        "modifie": "edited",
+        "champs": {
+          "nom": "Name",
+          "nomExemple": "e.g. Standard",
+          "code": "Code",
+          "codeExemple": "e.g. standard",
+          "codeAide": "Used by reports: it does not change.",
+          "codeAideNouveau": "Letters, digits and dashes; it will not change later.",
+          "prix": "Price per month",
+          "prixExemple": "e.g. 25,000",
+          "commission": "Commission on payments",
+          "commissionExemple": "e.g. 3",
+          "etait": "Was {valeur}.",
+          "essai": "Trial",
+          "sansEssai": "No trial",
+          "avecEssai": "Trial of … days",
+          "essaiJours": "Trial length, in days",
+          "essaiExemple": "e.g. 30",
+          "quotas": "Quotas",
+          "quotasAide": "Left empty: no limit.",
+          "annonces": "Active listings",
+          "annoncesExemple": "e.g. 100",
+          "agents": "Agents",
+          "agentsExemple": "e.g. 15",
+          "agences": "Agencies",
+          "agencesExemple": "e.g. 3",
+          "description": "Description",
+          "descriptionExemple": "e.g. For growing agencies",
+          "actif": "Active",
+          "actifAide": "offered to new agencies",
+          "ordre": "Order",
+          "ordreExemple": "e.g. 1",
+          "ordreAide": "Position of the plan in the list.",
+          "illisible": "Unreadable number."
+        },
+        "impact": "{count, plural, =0 {No agency uses this plan.} one {Applies to the plan’s agency, on payments collected after saving.} other {Applies to the plan’s # agencies, on payments collected after saving.}}",
+        "negociees": "{count, plural, one {# has a negotiated commission: unaffected.} other {# have a negotiated commission: unaffected.}}",
+        "enregistrer": "Save…",
+        "creer": "Create the plan…",
+        "annuler": "Cancel",
+        "supprimer": "Delete the plan",
+        "supprimerBloque": "{count, plural, one {# agency uses it} other {# agencies use it}}"
+      },
+      "recap": {
+        "champs": {
+          "label": "Name",
+          "description": "Description",
+          "prix": "Price per month",
+          "commission": "Commission on payments",
+          "essai": "Trial",
+          "quotas": "Quotas",
+          "actif": "Active",
+          "ordre": "Order"
+        },
+        "vide": "empty",
+        "enregistrer": {
+          "titre": "Save the {nom} plan?",
+          "sousTitre": "{count, plural, =0 {No agency uses this plan.} one {Applies to # agency.} other {Applies to # agencies.}}",
+          "effetCommission": "{count, plural, =0 {No agency has this plan: the {apres} commission will apply to the next ones.} one {The plan’s agency will pay {apres} instead of {avant} on every payment collected after saving.} other {The plan’s # agencies will pay {apres} instead of {avant} on every payment collected after saving.}}",
+          "effetCommissionNegociees": "{count, plural, one {The plan’s agency has a negotiated commission: it does not change. The plan’s commission goes from {avant} to {apres} for the next ones.} other {The plan’s # agencies have a negotiated commission: it does not change. The plan’s commission goes from {avant} to {apres} for the next ones.}}",
+          "effet": "{count, plural, =0 {The plan changes; no agency uses it.} one {The plan changes for the agency that uses it.} other {The plan changes for the # agencies that use it.}}",
+          "verbe": "Save the plan",
+          "renoncer": "Back to the panel",
+          "succes": "{nom} plan saved"
+        },
+        "creer": {
+          "titre": "Create the {nom} plan?",
+          "effet": "{actif, select, oui {The plan will be offered to new agencies: {prix} per month, {commission} commission. No agency uses it yet.} other {The plan will be created inactive: no agency can choose it until it is active.}}",
+          "verbe": "Create the plan",
+          "renoncer": "Back to the panel",
+          "succes": "{nom} plan created"
+        },
+        "supprimer": {
+          "titre": "Delete the {nom} plan?",
+          "effet": "The plan leaves the catalogue. No agency uses it today.",
+          "verbe": "Delete the plan",
+          "renoncer": "Keep the plan",
+          "succes": "{nom} plan deleted",
+          "enUsage": "Agencies have had this plan: it stays in their history and cannot be deleted. Make it inactive instead."
+        }
+      }
     }
   },
   "adminSettings": {
@@ -22039,34 +22210,9 @@
       "readOnly": "View only: subscription changes are made by super administrators."
     },
     "plans": {
-      "newPlan": "New plan",
-      "codePlaceholder": "code",
-      "labelPlaceholder": "label",
-      "pricePlaceholder": "price XOF",
-      "feePlaceholder": "fee %",
-      "create": "Create",
-      "save": "Save",
-      "delete": "Delete",
-      "toast": {
-        "created": "Plan created",
-        "createFailed": "Creation failed",
-        "updated": "Plan updated",
-        "updateFailed": "Update failed",
-        "deleted": "Plan deleted",
-        "deleteFailed": "Deletion failed"
-      },
-      "fields": {
-        "code": "Plan code",
-        "label": "Plan name",
-        "price": "Monthly price (XOF)",
-        "fee": "Platform fee (%)"
-      },
-      "exemples": {
-        "code": "e.g. pro",
-        "label": "e.g. Agency Pro",
-        "price": "e.g. 25,000",
-        "fee": "e.g. 5"
-      }
+      "toast": {},
+      "fields": {},
+      "exemples": {}
     },
     "platformPayouts": {
       "status": {

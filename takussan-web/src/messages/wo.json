@@ -14682,8 +14682,9 @@
         "metaTitle": "Reversements · Console Takussan"
       },
       "plans": {
-        "title": "Plaan yu platform bi",
-        "subtitle": "Katalogu SaaS, komisiyoŋ ak kotaa ajaans yi."
+        "title": "Abonnements",
+        "subtitle": "Qui paie quoi, et les plans que la plateforme propose.",
+        "metaTitle": "Abonnements · Console Takussan"
       },
       "reports": {
         "title": "Rapports",
@@ -20428,6 +20429,176 @@
         },
         "irreversible": "Une clôture ne s’efface pas : chaque reversement s’annule ensuite un par un, avec un motif. Une autre personne devra approuver."
       }
+    },
+    "abonnements": {
+      "onglets": {
+        "aria": "Vues des abonnements",
+        "agences": "Abonnements des agences",
+        "plans": "Plans"
+      },
+      "nouveauPlan": "Nouveau plan…",
+      "agences": {
+        "chiffres": {
+          "aria": "Filtrer par état",
+          "actives": "Actives",
+          "activesDetail": "abonnements à jour",
+          "essais": "Essais en cours",
+          "essaisDetail": "rien de payé encore",
+          "impayes": "Impayés",
+          "impayesDetail": "échéance passée, non payée"
+        },
+        "recherche": "Rechercher une agence",
+        "rechercheExemple": "Ex. : Dakar Immo",
+        "tousLesEtats": "Tous les états",
+        "caption": "Abonnements des agences",
+        "colonnes": {
+          "agence": "Agence",
+          "plan": "Plan",
+          "depuis": "Depuis",
+          "echeance": "Prochaine échéance",
+          "etat": "État",
+          "parMois": "Par mois",
+          "ouvrir": "Ouvrir la fiche de l’agence"
+        },
+        "etat": {
+          "active": "Actif",
+          "trialing": "Essai, fin le {date}",
+          "trialingSansDate": "Essai",
+          "past_due": "Impayé",
+          "suspended": "Suspendu",
+          "gratuit": "Gratuit"
+        },
+        "echeance": {
+          "essai": "Fin d’essai le {date}",
+          "due": "Due le {date}"
+        },
+        "agenceSansNom": "Agence sans nom",
+        "planSansNom": "Plan sans nom",
+        "note": "Un abonnement s’ouvre dans la fiche de l’agence.",
+        "vide": {
+          "tous": "Aucune agence n’est abonnée.",
+          "filtre": "Aucun abonnement dans cet état.",
+          "recherche": "Aucune agence ne correspond à « {recherche} »."
+        },
+        "noteTelephone": "Les plans se modifient depuis un ordinateur."
+      },
+      "plans": {
+        "caption": "Plans de la plateforme",
+        "colonnes": {
+          "plan": "Plan",
+          "prix": "Prix par mois",
+          "commission": "Commission",
+          "essai": "Essai",
+          "quotas": "Quotas",
+          "agences": "Agences",
+          "revenu": "Revenu par mois",
+          "actif": "Actif",
+          "ouvrir": "Ouvrir le plan"
+        },
+        "gratuit": "Gratuit",
+        "sansEssai": "Sans essai",
+        "essaiJours": "{count, plural, one {# jour} other {# jours}}",
+        "sansLimite": "∞",
+        "oui": "Oui",
+        "non": "Non",
+        "note": "Quotas : annonces actives · agents · agences ; ∞ : sans limite. La commission est prélevée sur chaque paiement encaissé par les agences du plan : un plan se modifie dans son panneau, l’impact affiché avant de confirmer.",
+        "vide": {
+          "titre": "Aucun plan.",
+          "texte": "Sans plan, aucune agence ne peut s’abonner. Créez le premier : prix, commission, essai et quotas."
+        },
+        "telephone": {
+          "parMois": "{montant} / mois",
+          "agences": "{count, plural, =0 {aucune agence} one {# agence} other {# agences}}",
+          "detail": "{commission} · {essai} · {agences} · quotas {quotas}"
+        },
+        "noteTelephone": "Les plans se modifient depuis un ordinateur : l’impact d’un changement s’y lit avant de confirmer."
+      },
+      "panneau": {
+        "titre": "Plan {nom}",
+        "titreNouveau": "Nouveau plan",
+        "fermer": "Fermer le panneau",
+        "sousTitre": "{agences} · {prix} par mois",
+        "modifie": "modifié",
+        "champs": {
+          "nom": "Nom",
+          "nomExemple": "Ex. : Standard",
+          "code": "Code",
+          "codeExemple": "Ex. : standard",
+          "codeAide": "Repère des rapports : il ne change pas.",
+          "codeAideNouveau": "Lettres, chiffres et tirets ; il ne changera plus.",
+          "prix": "Prix par mois",
+          "prixExemple": "Ex. : 25 000",
+          "commission": "Commission sur les paiements",
+          "commissionExemple": "Ex. : 3",
+          "etait": "Était {valeur}.",
+          "essai": "Essai",
+          "sansEssai": "Sans essai",
+          "avecEssai": "Essai de … jours",
+          "essaiJours": "Durée de l’essai, en jours",
+          "essaiExemple": "Ex. : 30",
+          "quotas": "Quotas",
+          "quotasAide": "Laissé vide : sans limite.",
+          "annonces": "Annonces actives",
+          "annoncesExemple": "Ex. : 100",
+          "agents": "Agents",
+          "agentsExemple": "Ex. : 15",
+          "agences": "Agences",
+          "agencesExemple": "Ex. : 3",
+          "description": "Description",
+          "descriptionExemple": "Ex. : Pour les agences qui grandissent",
+          "actif": "Actif",
+          "actifAide": "proposé aux nouvelles agences",
+          "ordre": "Ordre",
+          "ordreExemple": "Ex. : 1",
+          "ordreAide": "Position du plan dans la liste.",
+          "illisible": "Nombre illisible."
+        },
+        "impact": "{count, plural, =0 {Aucune agence n’utilise ce plan.} one {S’applique à l’agence du plan, sur les paiements encaissés après l’enregistrement.} other {S’applique aux # agences du plan, sur les paiements encaissés après l’enregistrement.}}",
+        "negociees": "{count, plural, one {# a une commission négociée : non touchée.} other {# ont une commission négociée : non touchées.}}",
+        "enregistrer": "Enregistrer…",
+        "creer": "Créer le plan…",
+        "annuler": "Annuler",
+        "supprimer": "Supprimer le plan",
+        "supprimerBloque": "{count, plural, one {# agence l’utilise} other {# agences l’utilisent}}"
+      },
+      "recap": {
+        "champs": {
+          "label": "Nom",
+          "description": "Description",
+          "prix": "Prix par mois",
+          "commission": "Commission sur les paiements",
+          "essai": "Essai",
+          "quotas": "Quotas",
+          "actif": "Actif",
+          "ordre": "Ordre"
+        },
+        "vide": "vide",
+        "enregistrer": {
+          "titre": "Enregistrer le plan {nom} ?",
+          "sousTitre": "{count, plural, =0 {Aucune agence n’utilise ce plan.} one {S’applique à # agence.} other {S’applique à # agences.}}",
+          "effetCommission": "{count, plural, =0 {Aucune agence n’a ce plan : la commission de {apres} vaudra pour les prochaines.} one {L’agence du plan paiera {apres} au lieu de {avant} sur chaque paiement encaissé après l’enregistrement.} other {Les # agences du plan paieront {apres} au lieu de {avant} sur chaque paiement encaissé après l’enregistrement.}}",
+          "effetCommissionNegociees": "{count, plural, one {L’agence du plan a une commission négociée : elle ne change pas. La commission du plan passe de {avant} à {apres} pour les prochaines.} other {Les # agences du plan ont une commission négociée : elle ne change pas. La commission du plan passe de {avant} à {apres} pour les prochaines.}}",
+          "effet": "{count, plural, =0 {Le plan change ; aucune agence ne l’utilise.} one {Le plan change pour l’agence qui l’utilise.} other {Le plan change pour les # agences qui l’utilisent.}}",
+          "verbe": "Enregistrer le plan",
+          "renoncer": "Revenir au panneau",
+          "succes": "Plan {nom} enregistré"
+        },
+        "creer": {
+          "titre": "Créer le plan {nom} ?",
+          "effet": "{actif, select, oui {Le plan sera proposé aux nouvelles agences : {prix} par mois, commission de {commission}. Aucune agence ne l’utilise encore.} other {Le plan sera créé inactif : aucune agence ne pourra le choisir tant qu’il ne sera pas actif.}}",
+          "verbe": "Créer le plan",
+          "renoncer": "Revenir au panneau",
+          "succes": "Plan {nom} créé"
+        },
+        "supprimer": {
+          "titre": "Supprimer le plan {nom} ?",
+          "effet": "Le plan quitte le catalogue. Aucune agence ne l’utilise aujourd’hui.",
+          "verbe": "Supprimer le plan",
+          "renoncer": "Garder le plan",
+          "succes": "Plan {nom} supprimé",
+          "enUsage": "Des agences ont eu ce plan : il reste dans leur historique et ne peut pas être supprimé. Rendez-le inactif à la place."
+        }
+      }
     }
   },
   "adminSettings": {
@@ -22039,34 +22210,9 @@
       "readOnly": "Consultation seule : les changements d’abonnement reviennent aux super-administrateurs."
     },
     "plans": {
-      "newPlan": "Plaan bu bees",
-      "codePlaceholder": "code",
-      "labelPlaceholder": "tur",
-      "pricePlaceholder": "njëg XOF",
-      "feePlaceholder": "komisiyoŋ %",
-      "create": "Sos",
-      "save": "Denc",
-      "delete": "Suufeel",
-      "toast": {
-        "created": "Plaan bi sos nañu ko",
-        "createFailed": "Mënunu ko sos",
-        "updated": "Plaan bi soppi nañu ko",
-        "updateFailed": "Mënunu ko soppi",
-        "deleted": "Plaan bi suufeel nañu ko",
-        "deleteFailed": "Mënunu ko suufeel"
-      },
-      "fields": {
-        "code": "Kodu plan bi",
-        "label": "Turu plan bi",
-        "price": "Njëg ci weer wi (XOF)",
-        "fee": "Komisiyoŋu platfoorm bi (%)"
-      },
-      "exemples": {
-        "code": "Ex. : pro",
-        "label": "Ex. : Agence Pro",
-        "price": "Ex. : 25 000",
-        "fee": "Ex. : 5"
-      }
+      "toast": {},
+      "fields": {},
+      "exemples": {}
     },
     "platformPayouts": {
       "status": {

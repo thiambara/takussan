@@ -247,6 +247,13 @@ export type Plan = {
   limits: Record<string, number>;
   is_active: boolean;
   sort_order: number;
+  // TCK-3046 — l'impact d'une modification, posé par `PlanController` (TCK-3045) : absent d'un plan inclus ailleurs.
+  agencies_count?: number;
+  trialing_count?: number;
+  past_due_count?: number;
+  fee_override_count?: number;
+  /** Chaîne décimale (`numeric(14,2)`), XOF. */
+  monthly_revenue?: string;
   created_at: string | null;
   updated_at: string | null;
 };
@@ -261,7 +268,8 @@ export type PlanPayload = {
   monthly_price_xof?: number;
   platform_fee_pct?: number;
   trial_days?: number;
-  limits?: Record<string, number>;
+  /** TCK-3046 — au `PATCH`, une clé à `null` retire la borne (l'API fusionne clé par clé). */
+  limits?: Record<string, number | null>;
   is_active?: boolean;
   sort_order?: number;
 };
@@ -285,6 +293,27 @@ export type AgencySubscription = {
 };
 
 export type AgencySubscriptionResponse = { data: AgencySubscription | null };
+
+// TCK-3046 — une ligne de la liste transverse des abonnements (`GET admin/subscriptions`, TCK-3045).
+export type AdminSubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'suspended';
+export type AdminSubscriptionRow = {
+  id: number;
+  agency: { id: number; name: string | null };
+  plan: { id: number; code: string | null; label: string | null };
+  status: AdminSubscriptionStatus;
+  started_at: string | null;
+  trial_ends_at: string | null;
+  current_period_end: string | null;
+  /** Chaîne décimale : le prix du plan. */
+  monthly_amount: string;
+  currency: string;
+  fee_pct_effective: number;
+};
+export type AdminSubscriptionsResponse = {
+  data: AdminSubscriptionRow[];
+  meta: { current_page: number; last_page: number; per_page: number; total: number; counts: Record<AdminSubscriptionStatus, number> };
+};
+// fin TCK-3046
 
 export type AdminAgencyHealth = {
   active_properties: number;

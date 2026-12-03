@@ -56,22 +56,22 @@ Relevé du 2026-12-03 (à re-mesurer) : `components/billing/AdminPlansClient.tsx
 
 ## Delta à produire
 
-- [ ] Page refaite : onglets, liste des abonnements, table des plans, panneau, dialogues ; `<Geste>` ; `generateMetadata`.
-- [ ] Références gelées de `console-f10-abonnements` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests front (harnais `rendre` / `doublerLApi()`).
+- [x] Page refaite : onglets, liste des abonnements, table des plans, panneau, dialogues ; `<Geste>` ; `generateMetadata`.
+- [x] Références gelées de `console-f10-abonnements` a=a et entrée dans `references/retenues.json`.
+- [x] Tests front (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `viewer` sur `/super-admin/plans` : « Réservé », aucun champ ni bouton « Nouveau plan » / « Créer », zéro lecture de plans (serveur et navigateur). Ablation : retirer la garde serveur → rouge.
-- [ ] AC2 — Commission de Pro 3 → 4 : le `PATCH` ne part qu'après « Enregistrer… » puis confirmation ; le dialogue montre « 3 % → 4 % » et l'impact ; le `PATCH` ne contient pas `code`.
-- [ ] AC3 — Plan avec `agencies_count` 2 : « Supprimer » désactivé avec « 2 agences l'utilisent » ; plan à 0 agence : confirmation, puis `DELETE`.
-- [ ] AC4 — « Nouveau plan » : le corps du `POST` contient les quotas saisis ; sans saisie, `limits` est absent (pas 10 · 3 · 1 inventés). Ablation : remettre les quotas en dur → rouge.
-- [ ] AC5 — Chaque champ du panneau a un libellé visible associé (`getByLabelText`) ; le prix s'affiche « 50 000 F » dans la table.
-- [ ] AC6 — Au téléphone, aucun champ éditable de plan n'est rendu.
+- [x] AC1 — `viewer` sur `/super-admin/plans` : « Réservé », aucun champ ni bouton « Nouveau plan » / « Créer », zéro lecture de plans (serveur et navigateur). Ablation : retirer la garde serveur → rouge.
+- [x] AC2 — Commission de Pro 3 → 4 : le `PATCH` ne part qu'après « Enregistrer… » puis confirmation ; le dialogue montre « 3 % → 4 % » et l'impact ; le `PATCH` ne contient pas `code`.
+- [x] AC3 — Plan avec `agencies_count` 2 : « Supprimer » désactivé avec « 2 agences l'utilisent » ; plan à 0 agence : confirmation, puis `DELETE`.
+- [x] AC4 — « Nouveau plan » : le corps du `POST` contient les quotas saisis ; sans saisie, `limits` est absent (pas 10 · 3 · 1 inventés). Ablation : remettre les quotas en dur → rouge.
+- [x] AC5 — Chaque champ du panneau a un libellé visible associé (`getByLabelText`) ; le prix s'affiche « 50 000 F » dans la table.
+- [x] AC6 — Au téléphone, aucun champ éditable de plan n'est rendu.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3046.json` : les huit écrans retenus de l'approche a (l'écran « bientôt » exclu, motif ci-dessus), persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3046.json` : les huit écrans retenus de l'approche a (l'écran « bientôt » exclu, motif ci-dessus), persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
@@ -86,3 +86,13 @@ Relevé du 2026-12-03 (à re-mesurer) : `components/billing/AdminPlansClient.tsx
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- `components/admin/super/abonnements/` : `Abonnements` (`PageDeConsole`, onglets `?onglet=`, « Nouveau plan… » sous `<Geste>`, bureau seul), `AbonnementsDesAgences` (chiffres Actives · Essais · Impayés lus sur `meta.counts` et filtrants, recherche `filter[search]`, table triée par urgence, état gratuit/essai « fin le … »/impayé/suspendu, chevron vers la fiche, téléphone en lignes), `PlansDeLaPlateforme` (table lisible « 50 000 F », « Gratuit », « 3 % », quotas « 100 · ∞ · 3 » ; panneau ouvert : Plan, Prix, Commission, Agences), `PanneauDuPlan` (champs libellés, code en lecture seule, impact + commissions négociées, `RecapitulatifDuGeste` avant / après puis second facteur pour enregistrer, créer, supprimer). Page : `generateMetadata`, garde serveur.
+- Contrat : `PATCH` = ce qui change seul, jamais `code`, une borne vidée part à `null` (fusion clé par clé de l'API) ; `POST` sans `limits` quand aucun quota n'est tapé ; prix ou commission vide = manquant (jamais 0 F) ; 409 `plan.in_use` (abonnements terminés, que `agencies_count` ne compte pas) dit et traduit.
+- Supprimés : `billing/AdminPlansClient.tsx` et son test (cas TCK-3045 repris) ; clés `billing.plans.*` retirées. `AdminPlansClient` n'était PAS dans la liste du cliquet (`components/billing` hors périmètre) : `PLAFOND` inchangé, fichier non touché.
+- Tests : `abonnements/__tests__/abonnements.test.tsx` (25, harnais). Ablations (rouge puis md5 restauré) : garde serveur, quotas en dur (2 rouges), `<Geste>` de « Nouveau plan… », panneau sans le geste, téléphone, `PATCH` avant confirmation, `code` au `PATCH`. Puis, panneau monté seul : `<Geste>` d'« Enregistrer… / Créer… » (2), de « Supprimer » (1), du vide (1) ; « Supprimer » actif malgré des agences (1), `DELETE` et `POST` avant confirmation (1 et 2), phrase « toutes négociées » (1).
+- Écarts : pas de chiffre « Revenu par mois » ni de pied de total sur les abonnements (l'API n'en rend pas, 25/page) ; « Actif » en pastille Oui / Non ; panneau à côté de la table (pas superposé) ; échec d'un geste dit DANS le récapitulatif (brique), pas en toast. Fiche `fidelite/TCK-3046.json` (8 écrans, écran « bientôt » exclu), entrée `retenues.json`.
+- Fidélité : **27 références gelées** (`geler`, 9 écrans × 3 appareils, l'écran « bientôt » a-4 compris mais hors fiche ; JOURNAL régénéré). Relevé comparé a-1 à 1440 : 31 conformes · 31 écarts · 28 absents · 2,47 % (écart principal : onglets à 12,6 px, comme Paiements). Sous `xl`, le panneau prend la ligne ; tables à largeur minimale (860 / 900), balayage 360-1280 sans débord. Capture produit à 1280, panneau ouvert : Plan, Prix, Commission, Agences, `scrollWidth − innerWidth = 0`. AC-F2 à F5 (relevés comparés écran par écran) et AC-F6 à 360/768/1024 restent ouverts.
+
