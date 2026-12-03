@@ -69,30 +69,30 @@ Dans la page, **prise en charge, motif, décisions, cases à cocher, lot et racc
 
 ## Delta à produire
 
-- [ ] Inventaire : onglets de l'entrée `moderation` (deux routes, gestes ci-dessus), redirection `?filter[type]=review`.
-- [ ] Page en `PageDeConsole` + `SousNavigation` ; `ModerationList`, `ModerationDossier` (bien, doublon, signalement, avis), `ModerationBatchBar` refaite, clavier ; version téléphone (cartes, dossier plein écran, feuille du motif, « une à la fois »).
-- [ ] Dictionnaire : codes de source, signaux de doublon, rôles de colonne, états ; retrait de « cross-tenant » / « items ».
-- [ ] `<Geste>` sur prise en charge, motif, décisions, cases, lot, raccourcis ; retrait de `moderation.tsx` de la liste d'exceptions de la garde à cliquet (TCK-3037) s'il y figure encore.
+- [x] Inventaire : onglets de l'entrée `moderation` (deux routes, gestes ci-dessus), redirection `?filter[type]=review`.
+- [x] Page en `PageDeConsole` + `SousNavigation` ; `ModerationList`, `ModerationDossier` (bien, doublon, signalement, avis), `ModerationBatchBar` refaite, clavier ; version téléphone (cartes, dossier plein écran, feuille du motif, « une à la fois »).
+- [x] Dictionnaire : codes de source, signaux de doublon, rôles de colonne, états ; retrait de « cross-tenant » / « items ».
+- [x] `<Geste>` sur prise en charge, motif, décisions, cases, lot, raccourcis ; retrait de `moderation.tsx` de la liste d'exceptions de la garde à cliquet (TCK-3037) s'il y figure encore.
 - [ ] Références gelées de `console-moderation` a=a (écrans de ce ticket) et entrée dans `references/retenues.json`.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Un dossier « Doublon ×4 » s'affiche en **une** ligne ; son dossier montre l'original et la copie côte à côte (deux jeux de photos) et « 1 sur 4 » ; « Masquer l'annonce » → la ligne disparaît et le résultat dit « 4 soupçons fermés ».
-- [ ] AC2 — Avis signalé : le dossier affiche la note (★), le titre **et le texte** (`review.content`), la cible, « Auteur : Khady Ba » **sans e-mail** (assertion : aucun `@` dans le dossier) et la liste des signalements.
-- [ ] AC3 — **Support** (`level: support`) : liste et dossier rendus ; **aucun** élément de rôle `button` nommé « Prendre en charge », « Approuver… », « Masquer… », « Supprimer… », « Classer… », aucune case à cocher, aucun champ « Motif » ; « Lecture seule — les décisions reviennent aux super-administrateurs. » et « Copier le lien » présents ; les touches `A`/`M`/`C` n'émettent aucune requête. Ablation : retirer le `<Geste>` des décisions → rouge.
-- [ ] AC4 — Filtres : « Source : Doublon » envoie `filter[source]=duplicate` ; « Signalés d'abord » envoie `sort=flagged` ; sur l'onglet Avis, « Suspects d'abord » envoie `sort=suspicious` ; tous vivent dans l'URL.
-- [ ] AC5 — **Viewer** par URL (`/super-admin/moderation`, `/super-admin/moderation/avis`) : « Réservé », aucune requête vers `admin/moderation`, **aucun** « Total 0 · Biens 0 · Avis 0 ». Ablation : retirer la garde de page → rouge.
-- [ ] AC6 — `/super-admin/moderation?filter[type]=review&filter[agency_id]=3` mène à `/super-admin/moderation/avis?filter[agency_id]=3`.
-- [ ] AC7 — Tri par défaut « Le plus ancien d'abord » (requête `sort=oldest`) ; l'avertissement affiche `meta.overdue` (« 25 éléments attendent… » quand la page n'en montre que 20).
-- [ ] AC8 — Clavier : ↓ sélectionne le dossier suivant ; `M` sans motif ne décide rien et met le focus sur « Motif » ; `M` avec motif décide ; une source sans « approuver » ignore `A` ; focus dans la précision → aucune décision.
-- [ ] AC9 — Élément pris par un autre : décisions désactivées et « Pris par … » ; un 409 `moderation.claimed_by_other` à la décision affiche le message traduit, jamais le message brut.
-- [ ] AC10 — **Téléphone** 390 × 844 : la première carte est visible sans défiler (au-dessus de 400 px) ; toucher une carte ouvre le dossier plein écran ; la barre d'action reste visible au défilement du dossier ; le motif s'ouvre en feuille du bas.
-- [ ] AC11 — Bureau 1440 : le geste de décision est visible sans défilement horizontal de la liste (aujourd'hui « Traiter » est hors vue, x = 1 098).
-- [ ] AC12 — Non-régression : filtres dans l'URL, « Réinitialiser », lot (« 2 traités, 1 en échec »), invalidation du compteur de colonne et de la file de l'accueil après une décision (tests existants adaptés, aucun cas retiré).
+- [x] AC1 — Un dossier « Doublon ×4 » s'affiche en **une** ligne ; son dossier montre l'original et la copie côte à côte (deux jeux de photos) et « 1 sur 4 » ; « Masquer l'annonce » → la ligne disparaît et le résultat dit « 4 soupçons fermés ».
+- [x] AC2 — Avis signalé : le dossier affiche la note (★), le titre **et le texte** (`review.content`), la cible, « Auteur : Khady Ba » **sans e-mail** (assertion : aucun `@` dans le dossier) et la liste des signalements.
+- [x] AC3 — **Support** (`level: support`) : liste et dossier rendus ; **aucun** élément de rôle `button` nommé « Prendre en charge », « Approuver… », « Masquer… », « Supprimer… », « Classer… », aucune case à cocher, aucun champ « Motif » ; « Lecture seule — les décisions reviennent aux super-administrateurs. » et « Copier le lien » présents ; les touches `A`/`M`/`C` n'émettent aucune requête. Ablation : retirer le `<Geste>` des décisions → rouge.
+- [x] AC4 — Filtres : « Source : Doublon » envoie `filter[source]=duplicate` ; « Signalés d'abord » envoie `sort=flagged` ; sur l'onglet Avis, « Suspects d'abord » envoie `sort=suspicious` ; tous vivent dans l'URL.
+- [x] AC5 — **Viewer** par URL (`/super-admin/moderation`, `/super-admin/moderation/avis`) : « Réservé », aucune requête vers `admin/moderation`, **aucun** « Total 0 · Biens 0 · Avis 0 ». Ablation : retirer la garde de page → rouge.
+- [x] AC6 — `/super-admin/moderation?filter[type]=review&filter[agency_id]=3` mène à `/super-admin/moderation/avis?filter[agency_id]=3`.
+- [x] AC7 — Tri par défaut « Le plus ancien d'abord » (requête `sort=oldest`) ; l'avertissement affiche `meta.overdue` (« 25 éléments attendent… » quand la page n'en montre que 20).
+- [x] AC8 — Clavier : ↓ sélectionne le dossier suivant ; `M` sans motif ne décide rien et met le focus sur « Motif » ; `M` avec motif décide ; une source sans « approuver » ignore `A` ; focus dans la précision → aucune décision.
+- [x] AC9 — Élément pris par un autre : décisions désactivées et « Pris par … » ; un 409 `moderation.claimed_by_other` à la décision affiche le message traduit, jamais le message brut.
+- [x] AC10 — **Téléphone** 390 × 844 : la première carte est visible sans défiler (au-dessus de 400 px) ; toucher une carte ouvre le dossier plein écran ; la barre d'action reste visible au défilement du dossier ; le motif s'ouvre en feuille du bas.
+- [x] AC11 — Bureau 1440 : le geste de décision est visible sans défilement horizontal de la liste (aujourd'hui « Traiter » est hors vue, x = 1 098).
+- [x] AC12 — Non-régression : filtres dans l'URL, « Réinitialiser », lot (« 2 traités, 1 en échec »), invalidation du compteur de colonne et de la file de l'accueil après une décision (tests existants adaptés, aucun cas retiré).
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3052.json` : les dix-sept écrans de l'approche a listés ci-dessus, persona (`super_admin`, `support`, `viewer`) et route, état reproduit, rôles des composants de données (liste, dossier, barre d'action, feuille), zones identiques (coque, barre d'onglets du téléphone), alias.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3052.json` : les dix-sept écrans de l'approche a listés ci-dessus, persona (`super_admin`, `support`, `viewer`) et route, état reproduit, rôles des composants de données (liste, dossier, barre d'action, feuille), zones identiques (coque, barre d'onglets du téléphone), alias.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
@@ -111,3 +111,13 @@ Front (harnais `rendre` / `doublerLApi()`) : `moderation-dossier.test.tsx` (bien
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **Fait** : il y a deux routes, `/super-admin/moderation` (Biens) et `/super-admin/moderation/avis` (Avis), dans l'inventaire et gardées par `garderPageDeConsole`. `?filter[type]=review` redirige vers Avis en gardant les filtres. `FileDeModeration` affiche la liste de 40 px groupée par objet. Dès `xl`, le dossier de 480 px est collant, sa barre d'action reste visible. De 768 à 1279 px, il s'ouvre en panneau superposé ; au téléphone, en plein écran, avec le motif en feuille du bas et « Une à la fois ». Il y a quatre dossiers (bien, doublon côte à côte, signalement, avis), la prise en charge, le lot avec un résultat par élément et le clavier ↑ ↓ A M C. Changer de dossier passe par `history.replaceState`, sans relire le serveur. `moderation.tsx` et ses trois tests sont supprimés, et `superAdmin.moderation.*` est réécrit (« cross-tenant » et « items » retirés).
+- **Tests** : 39 cas de harnais dans `moderation-dossier.test.tsx` et `moderation-niveaux.test.tsx`. Ils reprennent les cas de `ModerationDecisionPanel`, `ModerationFilters` (63ᵉ agence, « Réinitialiser ») et `ModerationStats`. Le cas support de `gestes-des-actions` y est déplacé. `navigation-url.ts` suit désormais l'historique natif, comme Next.
+- **Ablations** (md5 restaurés) : décisions sans `usePeutAgir` → AC3 rouge. Porte du clavier retirée → « A, M, C ne font rien » rouge. Garde de page retirée → AC5 rouge.
+- **Navigateur** (port 9579) : au téléphone 390, la première carte fait 88 px et apparaît sous 400 px. À 1024 et 768, `scrollWidth − innerWidth = 0`. ↓ change de dossier en moins de 0,8 s.
+- **Écart AC-F6** : à 1280 px, la coque (TCK-3036) laisse 942 px utiles. Le dossier garde ses 480 px, la liste n'en a que 460 au lieu de 520, sans débordement.
+- **Écarts de données** (`TCK-3052.json`) : l'API (TCK-3050) ne sert ni l'historique du signalement, ni le KYC ou « Ce qui manque », ni les autres avis du compte. Quand le lot échoue, le message dit « un autre modérateur » sans son nom. La pastille de la colonne compte encore les sources (index TCK-3038).
+- **Fidélité** : références gelées (`references/console-moderation`). Une seule comparaison a été faite, a-0 à 1440 : 29 conformes, 37 écarts, 40 absents, 15,41 % de pixels différents. Ces écarts viennent surtout de la donnée de dev, de l'onglet Conversations (TCK-3059) et de l'état « pris par vous » de la maquette. AC-F2 à F5 ne sont pas tenus.

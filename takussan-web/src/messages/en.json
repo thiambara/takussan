@@ -402,7 +402,9 @@
         "ai": "Artificial intelligence",
         "audit": "Audit log",
         "alertsTriggered": "Triggered",
-        "alertsRules": "Rules"
+        "alertsRules": "Rules",
+        "moderationProperties": "Properties",
+        "moderationReviews": "Reviews"
       },
       "descriptions": {
         "health": "Dependencies — database, cache, storage, sending — and task queues.",
@@ -14365,85 +14367,25 @@
       "tableCaption": "Values of the {name} enum"
     },
     "moderation": {
-      "empty_title": "No moderation item",
-      "empty_description": "Nothing matches the current filters — the queue is clear.",
-      "error": "The moderation queue could not be loaded.",
-      "typesAria": "Moderation types",
-      "status": "Status",
-      "agency": "Agency",
-      "allAgencies": "All agencies",
-      "age": "Age",
-      "colSubject": "Subject",
-      "colType": "Type",
-      "colAgency": "Agency",
-      "colReporter": "Reporter",
-      "colReason": "Reason",
-      "colAge": "Age",
-      "colAction": "Action",
-      "subjectUnavailable": "Subject unavailable",
-      "statusFlagged": "Flagged",
-      "statusPending": "Pending",
-      "noAgency": "No agency",
-      "anonymous": "Anonymous",
-      "process": "Handle",
-      "selectRow": "Select a row to display the available decisions.",
-      "decisionTitle": "Decision",
-      "decisionReason": "Decision reason",
-      "decisionReasonPlaceholder": "Reason visible in the audit log",
-      "statTotal": "Total",
-      "statProperties": "Properties",
-      "statReviews": "Reviews",
-      "staleWarning": "{count, plural, one {# item} other {# items}} on this page have been waiting for more than 7 days.",
-      "ageOneDay": "1 day",
-      "ageDays": "{days} days",
-      "types": {
-        "all": "All",
-        "property": "Properties",
-        "review": "Reviews"
+      "age": {
+        "minutes": "{minutes} min",
+        "heures": "{hours} h",
+        "jours": "{days} d",
+        "minutesLong": "{minutes, plural, one {# minute} other {# minutes}}",
+        "heuresLong": "{hours, plural, one {# hour} other {# hours}}",
+        "joursLong": "{days, plural, one {# day} other {# days}}"
       },
-      "statuses": {
-        "all": "All statuses",
-        "pending": "Pending",
-        "flagged": "Flagged"
-      },
-      "sorts": {
-        "newest": "Newest first",
-        "oldest": "Oldest first"
-      },
+      "types": {},
+      "statuses": {},
+      "sorts": {},
       "decisions": {
         "approve": "Approve",
         "hide": "Hide",
         "reject": "Reject",
         "remove": "Delete"
       },
-      "tableCaption": "Cross-tenant moderation queue",
-      "selectAll": "Select every item on the page",
-      "selectItem": "Select “{subject}”",
-      "sources": {
-        "property": "Listing to approve",
-        "property_report": "Listing report",
-        "review": "Review",
-        "suspected_duplicate": "Suspected duplicate"
-      },
-      "suspicious": "Suspicious review",
-      "suspiciousHint": "Suspicious review: burst of reviews, recent account or address shared with another author. It is only a hint.",
-      "colClaim": "Claimed",
-      "claimedBy": "Claimed by {name} · {time}",
-      "claimedByYou": "You claimed it",
-      "unclaimed": "Free",
-      "claim": "Claim",
-      "release": "Release",
-      "ageLabel": "In the queue for {age}",
-      "ageMinutes": "{minutes} min",
-      "ageHours": "{hours} h",
-      "duplicateSignal": {
-        "photo": "Same photo as another listing (distance {distance})",
-        "address": "Same address, area and price as another listing"
-      },
-      "duplicateOf": "Original listing: “{title}” ({agency})",
-      "reasonCode": "Reason",
-      "reasonCodePlaceholder": "Choose a reason",
-      "decisionReasonRequired": "Describe the reason (required for “Other reason”)",
+      "sources": {},
+      "duplicateSignal": {},
       "decisionsByType": {
         "property": {
           "approve": "Approve",
@@ -14464,20 +14406,201 @@
           "reject": "Dismiss: not a duplicate"
         }
       },
-      "hideListingHint": "Hiding the listing takes it off the site and locks it: the agency can no longer put it back online, only the platform can.",
-      "batchTitle": "Batch processing",
       "batchSelected": "{count, plural, one {# item selected} other {# items selected}}",
       "batchClear": "Clear selection",
       "batchNoCommonDecision": "No decision is common to the selected items.",
-      "batchDecision": "Decision",
-      "batchDecisionPlaceholder": "Choose a decision",
-      "batchApply": "Apply to {count, plural, one {# item} other {# items}}",
       "batchResult": "{ok} processed, {failed} failed.",
       "batchErrors": {
-        "already_decided": "already decided",
-        "claimed_by_other": "claimed by another moderator",
-        "concurrent_decision": "another moderator was acting on the same listing",
-        "other": "refused"
+        "already_decided": "Already decided: not applied",
+        "claimed_by_other": "Claimed by another moderator: not applied",
+        "concurrent_decision": "Another moderator was acting on the same listing: not applied",
+        "other": "Refused: not applied"
+      },
+      "decisionsCourtes": {
+        "approve": "Approve",
+        "hide": "Hide",
+        "remove": "Delete",
+        "reject": {
+          "property": "Refuse",
+          "property_report": "Dismiss",
+          "suspected_duplicate": "Not a duplicate"
+        }
+      },
+      "natures": {
+        "duplicate": "Duplicate ×{n}",
+        "report": "Reported ×{n}",
+        "pending_review": "To approve",
+        "review_suspicious": "Suspicious review",
+        "review_flagged": "Reported",
+        "review_pending": "Pending"
+      },
+      "retard": "{count, plural, one {# item has been waiting} other {# items have been waiting}} for more than 7 days",
+      "lectureSeule": "Read only — decisions belong to super administrators.",
+      "copierLeLien": "Copy link",
+      "lienCopie": "Link copied",
+      "filtres": {
+        "source": "Source",
+        "sources": {
+          "toutes": "All",
+          "pending_review": "To approve",
+          "report": "Reported",
+          "duplicate": "Duplicate"
+        },
+        "etat": "Status",
+        "etats": {
+          "tous": "All",
+          "pending": "Pending",
+          "flagged": "Reported"
+        },
+        "agence": "Agency",
+        "signalesDAbord": "Reported first",
+        "suspectsDAbord": "Suspicious first",
+        "tri": "Sort",
+        "tris": {
+          "oldest": "Oldest first",
+          "newest": "Newest first"
+        }
+      },
+      "liste": {
+        "aria": "Moderation queue",
+        "colonnes": {
+          "property": {
+            "sujet": "Property",
+            "source": "Source",
+            "tiers": "Agency",
+            "age": "Waiting"
+          },
+          "review": {
+            "sujet": "Review",
+            "source": "Status",
+            "tiers": "Target · author",
+            "age": "Waiting"
+          }
+        },
+        "toutCocher": "Select every case on the page",
+        "cocher": "Select “{sujet}”",
+        "prisPar": "Claimed by {name}",
+        "sansTitre": "Subject unavailable",
+        "sansAgence": "No agency",
+        "pagination": "{debut}–{fin} of {total}",
+        "pagePrecedente": "Previous page",
+        "pageSuivante": "Next page"
+      },
+      "dossier": {
+        "aria": "Case",
+        "detectionAutomatique": "Automatic detection",
+        "signalementDAnnonce": "Listing report",
+        "depuis": "In the queue for {age}",
+        "retourALaFile": "Back to the queue",
+        "precedent": "Previous",
+        "suivant": "Next",
+        "position": "{n} of {total}",
+        "introuvable": "This case is no longer on this page of the queue: it may already have been decided.",
+        "verrou": "Hiding the listing removes it from the site and locks it: only the platform can put it back online.",
+        "aideClavier": "↑ ↓ next item{a, select, oui { · A approve} other {}}{m, select, oui { · M hide} other {}}{c, select, oui { · C dismiss} other {}}",
+        "annuler": "Cancel",
+        "prise": {
+          "libre": "Free: nobody has claimed it.",
+          "prendre": "Claim",
+          "vous": "You claimed it at {heure}.",
+          "rendre": "Release",
+          "autre": "Claimed by {name} · {heure}. Only their decisions are accepted while the claim runs."
+        },
+        "motif": {
+          "libelle": "Reason",
+          "placeholder": "Choose a reason",
+          "ajouterPrecision": "+ Add a detail",
+          "precision": "Detail",
+          "precisionObligatoire": "Detail · required for “Other reason”",
+          "precisionPlaceholder": "Say in one sentence what justifies the decision (kept in the log).",
+          "precisionManquante": "Write the detail to be able to decide."
+        },
+        "bien": {
+          "sansPhoto": "No photo.",
+          "photoAlt": "Photo {n} of “{titre}”",
+          "voirSurLeSite": "View on the site",
+          "voirDansLeCatalogue": "View in the catalogue",
+          "surface": "{surface} m²"
+        },
+        "doublon": {
+          "signal": "{signal, select, photo {Same photo as another listing} address {Same address, area and price as another listing} other {Very close to another listing}}",
+          "original": "Original",
+          "copie": "Suspected copy",
+          "originalIndisponible": "The original listing can no longer be read.",
+          "pairePrecedente": "Previous pair",
+          "paireSuivante": "Next pair",
+          "paire": "{n} of {total}",
+          "reunis": "{count, plural, one {# suspicion on this property} other {# suspicions on this property, gathered in one case}}",
+          "masquerFerme": "Hiding the listing applies to this property and closes {count, plural, one {the suspicion} other {all # suspicions}} at once; “Not a duplicate” only dismisses the pair shown."
+        },
+        "signalement": {
+          "signalePar": "{count, plural, one {Reported by # person} other {Reported by # people}}",
+          "anonyme": "Anonymous",
+          "sansPrecision": "No detail."
+        },
+        "avis": {
+          "surUnSujet": "{type, select, property {Review of a property} agency {Review of an agency} agent {Review of an agent} service_provider {Review of a provider} other {Review}}",
+          "auteurDe": "Author: {name}",
+          "auteurInconnu": "Deleted account",
+          "note": "{note} out of 5",
+          "suspect": "Suspicious review:",
+          "signaux": {
+            "burst": "burst of reviews on the same subject",
+            "new_account": "recent account",
+            "shared_ip": "address shared with another author"
+          },
+          "indice": "It is only a hint.",
+          "sur": "On",
+          "cibles": {
+            "property": "Property",
+            "agency": "Agency",
+            "agent": "Agent",
+            "service_provider": "Provider"
+          },
+          "auteur": "Author",
+          "eligibilite": "Eligibility",
+          "preuve": "{type, select, lease {Lease} booking {Booking} property_visit {Visit} visit {Visit} maintenance_request {Work order} intervention {Work order} other {Proof}}",
+          "sansPreuve": "No proof of eligibility",
+          "signalements": "Reports received",
+          "anonyme": "Anonymous",
+          "parLAgence": "the agency"
+        }
+      },
+      "erreurs": {
+        "claimed_by_other": "Another moderator has claimed this case: only their decisions are accepted.",
+        "already_decided": "This case has already been decided.",
+        "concurrent_decision": "Another moderator was acting on the same listing. Try again.",
+        "decision_invalid_for_type": "This decision does not apply to this case."
+      },
+      "lot": {
+        "titre": "Batch processing",
+        "trop": "{max, plural, one {At most # item per batch.} other {At most # items per batch.}}",
+        "sousTitre": "{max, plural, one {Batch processing · # item at most} other {Batch processing · # items at most}}",
+        "resultatTitre": "{decision} · {count, plural, one {# item} other {# items}}",
+        "motifCommun": "Common reason: {motif} · applied at {heure}",
+        "applique": "Applied at {heure}",
+        "silence": "Nothing was applied silently.",
+        "revenir": "Back to the queue"
+      },
+      "resultat": {
+        "annonce": "“{titre}”:",
+        "decision": {
+          "approve": "Approved",
+          "hide": "Hidden",
+          "reject": "Dismissed",
+          "remove": "Deleted"
+        },
+        "soupcons": "{count, plural, one {# suspicion closed} other {# suspicions closed}}",
+        "signalements": "{count, plural, one {# report closed} other {# reports closed}}"
+      },
+      "vide": {
+        "titre": "Nothing to decide.",
+        "derniere": "Last decision: {name}, {age} ago.",
+        "sansDerniere": "New reports will arrive here."
+      },
+      "une": {
+        "titre": "One at a time",
+        "bouton": "One at a time"
       }
     },
     "properties": {
@@ -14981,7 +15104,10 @@
       },
       "moderation": {
         "title": "Moderation",
-        "subtitle": "Cross-tenant platform queue for pending or reported properties and reviews."
+        "subtitle": "What the platform has to decide: reported properties and reviews.",
+        "subtitleLecture": "What the platform has to decide: properties and reviews. Read only.",
+        "metaTitle": "Moderation · Takussan Console",
+        "metaTitleAvis": "Reviews · Moderation · Takussan Console"
       },
       "properties": {
         "title": "Properties",

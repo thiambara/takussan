@@ -402,7 +402,9 @@
         "ai": "Intelligence artificielle",
         "audit": "Journal d'audit",
         "alertsTriggered": "Déclenchées",
-        "alertsRules": "Règles"
+        "alertsRules": "Règles",
+        "moderationProperties": "Biens",
+        "moderationReviews": "Avis"
       },
       "descriptions": {
         "health": "État des dépendances — base, cache, stockage, envois — et files de tâches.",
@@ -14365,85 +14367,25 @@
       "tableCaption": "Valeurs de l'enum {name}"
     },
     "moderation": {
-      "empty_title": "Aucun item de modération",
-      "empty_description": "Rien ne correspond aux filtres courants — la file est à jour.",
-      "error": "Erreur de chargement de la file de modération.",
-      "typesAria": "Types de modération",
-      "status": "Statut",
-      "agency": "Agence",
-      "allAgencies": "Toutes agences",
-      "age": "Ancienneté",
-      "colSubject": "Sujet",
-      "colType": "Type",
-      "colAgency": "Agence",
-      "colReporter": "Rapporteur",
-      "colReason": "Raison",
-      "colAge": "Âge",
-      "colAction": "Action",
-      "subjectUnavailable": "Sujet indisponible",
-      "statusFlagged": "Signalé",
-      "statusPending": "En attente",
-      "noAgency": "Sans agence",
-      "anonymous": "Anonyme",
-      "process": "Traiter",
-      "selectRow": "Sélectionnez une ligne pour afficher les décisions disponibles.",
-      "decisionTitle": "Décision",
-      "decisionReason": "Raison de décision",
-      "decisionReasonPlaceholder": "Motif visible dans l'audit",
-      "statTotal": "Total",
-      "statProperties": "Biens",
-      "statReviews": "Avis",
-      "staleWarning": "{count, plural, one {# item} other {# items}} de cette page attendent depuis plus de 7 jours.",
-      "ageOneDay": "1 jour",
-      "ageDays": "{days} jours",
-      "types": {
-        "all": "Tous",
-        "property": "Biens",
-        "review": "Avis"
+      "age": {
+        "minutes": "{minutes} min",
+        "heures": "{hours} h",
+        "jours": "{days} j",
+        "minutesLong": "{minutes, plural, one {# minute} other {# minutes}}",
+        "heuresLong": "{hours, plural, one {# heure} other {# heures}}",
+        "joursLong": "{days, plural, one {# jour} other {# jours}}"
       },
-      "statuses": {
-        "all": "Tous statuts",
-        "pending": "En attente",
-        "flagged": "Signalés"
-      },
-      "sorts": {
-        "newest": "Plus récents",
-        "oldest": "Plus anciens"
-      },
+      "types": {},
+      "statuses": {},
+      "sorts": {},
       "decisions": {
         "approve": "Approuver",
         "hide": "Masquer",
         "reject": "Rejeter",
         "remove": "Supprimer"
       },
-      "tableCaption": "File de modération cross-tenant",
-      "selectAll": "Sélectionner tous les éléments de la page",
-      "selectItem": "Sélectionner « {subject} »",
-      "sources": {
-        "property": "Bien à valider",
-        "property_report": "Signalement d'annonce",
-        "review": "Avis",
-        "suspected_duplicate": "Doublon soupçonné"
-      },
-      "suspicious": "Avis suspect",
-      "suspiciousHint": "Avis suspect : rafale d'avis, compte récent ou adresse partagée avec un autre auteur. Ce n'est qu'un indice.",
-      "colClaim": "Prise en charge",
-      "claimedBy": "Pris par {name} · {time}",
-      "claimedByYou": "Vous l'avez pris en charge",
-      "unclaimed": "Libre",
-      "claim": "Prendre en charge",
-      "release": "Rendre",
-      "ageLabel": "Dans la file depuis {age}",
-      "ageMinutes": "{minutes} min",
-      "ageHours": "{hours} h",
-      "duplicateSignal": {
-        "photo": "Même photo qu'une autre annonce (écart {distance})",
-        "address": "Même adresse, surface et prix qu'une autre annonce"
-      },
-      "duplicateOf": "Annonce d'origine : « {title} » ({agency})",
-      "reasonCode": "Motif",
-      "reasonCodePlaceholder": "Choisir un motif",
-      "decisionReasonRequired": "Précisez le motif (obligatoire pour « Autre motif »)",
+      "sources": {},
+      "duplicateSignal": {},
       "decisionsByType": {
         "property": {
           "approve": "Approuver",
@@ -14464,20 +14406,201 @@
           "reject": "Classer : pas un doublon"
         }
       },
-      "hideListingHint": "Masquer l'annonce la retire du site et la verrouille : l'agence ne peut plus la remettre en ligne, seule la plateforme le peut.",
-      "batchTitle": "Traitement en lot",
       "batchSelected": "{count, plural, one {# élément sélectionné} other {# éléments sélectionnés}}",
       "batchClear": "Tout désélectionner",
       "batchNoCommonDecision": "Aucune décision n'est commune aux éléments sélectionnés.",
-      "batchDecision": "Décision",
-      "batchDecisionPlaceholder": "Choisir une décision",
-      "batchApply": "Appliquer à {count, plural, one {# élément} other {# éléments}}",
       "batchResult": "{ok, plural, one {# traité} other {# traités}}, {failed} en échec.",
       "batchErrors": {
-        "already_decided": "déjà tranché",
-        "claimed_by_other": "pris en charge par un autre modérateur",
-        "concurrent_decision": "un autre modérateur agissait sur la même annonce",
-        "other": "refusé"
+        "already_decided": "Déjà tranché : non appliqué",
+        "claimed_by_other": "Pris en charge par un autre modérateur : non appliqué",
+        "concurrent_decision": "Un autre modérateur agissait sur la même annonce : non appliqué",
+        "other": "Refusé : non appliqué"
+      },
+      "decisionsCourtes": {
+        "approve": "Approuver",
+        "hide": "Masquer",
+        "remove": "Supprimer",
+        "reject": {
+          "property": "Refuser",
+          "property_report": "Classer",
+          "suspected_duplicate": "Pas un doublon"
+        }
+      },
+      "natures": {
+        "duplicate": "Doublon ×{n}",
+        "report": "Signalé ×{n}",
+        "pending_review": "Bien à valider",
+        "review_suspicious": "Avis suspect",
+        "review_flagged": "Signalé",
+        "review_pending": "En attente"
+      },
+      "retard": "{count, plural, one {# élément attend} other {# éléments attendent}} depuis plus de 7 jours",
+      "lectureSeule": "Lecture seule — les décisions reviennent aux super-administrateurs.",
+      "copierLeLien": "Copier le lien",
+      "lienCopie": "Lien copié",
+      "filtres": {
+        "source": "Source",
+        "sources": {
+          "toutes": "Toutes",
+          "pending_review": "Bien à valider",
+          "report": "Signalé",
+          "duplicate": "Doublon"
+        },
+        "etat": "État",
+        "etats": {
+          "tous": "Tous",
+          "pending": "En attente",
+          "flagged": "Signalé"
+        },
+        "agence": "Agence",
+        "signalesDAbord": "Signalés d’abord",
+        "suspectsDAbord": "Suspects d’abord",
+        "tri": "Tri",
+        "tris": {
+          "oldest": "Le plus ancien d’abord",
+          "newest": "Le plus récent d’abord"
+        }
+      },
+      "liste": {
+        "aria": "File de modération",
+        "colonnes": {
+          "property": {
+            "sujet": "Bien",
+            "source": "Source",
+            "tiers": "Agence",
+            "age": "Attend"
+          },
+          "review": {
+            "sujet": "Avis",
+            "source": "État",
+            "tiers": "Cible · auteur",
+            "age": "Attend"
+          }
+        },
+        "toutCocher": "Sélectionner tous les dossiers de la page",
+        "cocher": "Sélectionner « {sujet} »",
+        "prisPar": "Pris par {name}",
+        "sansTitre": "Sujet indisponible",
+        "sansAgence": "Sans agence",
+        "pagination": "{debut}–{fin} sur {total}",
+        "pagePrecedente": "Page précédente",
+        "pageSuivante": "Page suivante"
+      },
+      "dossier": {
+        "aria": "Dossier",
+        "detectionAutomatique": "Détection automatique",
+        "signalementDAnnonce": "Signalement d’annonce",
+        "depuis": "Dans la file depuis {age}",
+        "retourALaFile": "Retour à la file",
+        "precedent": "Précédent",
+        "suivant": "Suivant",
+        "position": "{n} sur {total}",
+        "introuvable": "Ce dossier n’est plus dans cette page de la file : il a peut-être déjà été tranché.",
+        "verrou": "Masquer l’annonce la retire du site et la verrouille : seule la plateforme peut la remettre en ligne.",
+        "aideClavier": "↑ ↓ élément suivant{a, select, oui { · A approuver} other {}}{m, select, oui { · M masquer} other {}}{c, select, oui { · C classer} other {}}",
+        "annuler": "Annuler",
+        "prise": {
+          "libre": "Libre : personne ne l’a pris en charge.",
+          "prendre": "Prendre en charge",
+          "vous": "Vous l’avez pris en charge à {heure}.",
+          "rendre": "Rendre",
+          "autre": "Pris par {name} · {heure}. Ses décisions seules sont acceptées tant que la prise court."
+        },
+        "motif": {
+          "libelle": "Motif",
+          "placeholder": "Choisir un motif",
+          "ajouterPrecision": "+ Ajouter une précision",
+          "precision": "Précision",
+          "precisionObligatoire": "Précision · obligatoire pour « Autre motif »",
+          "precisionPlaceholder": "Dites en une phrase ce qui justifie la décision (gardée au journal).",
+          "precisionManquante": "Écrivez la précision pour pouvoir décider."
+        },
+        "bien": {
+          "sansPhoto": "Aucune photo.",
+          "photoAlt": "Photo {n} de « {titre} »",
+          "voirSurLeSite": "Voir sur le site",
+          "voirDansLeCatalogue": "Voir dans le catalogue",
+          "surface": "{surface} m²"
+        },
+        "doublon": {
+          "signal": "{signal, select, photo {Même photo qu’une autre annonce} address {Même adresse, surface et prix qu’une autre annonce} other {Annonce très proche d’une autre}}",
+          "original": "Original",
+          "copie": "Copie soupçonnée",
+          "originalIndisponible": "L’annonce d’origine n’est plus lisible.",
+          "pairePrecedente": "Paire précédente",
+          "paireSuivante": "Paire suivante",
+          "paire": "{n} sur {total}",
+          "reunis": "{count, plural, one {# soupçon sur ce bien} other {# soupçons sur ce bien, réunis en un dossier}}",
+          "masquerFerme": "Masquer l’annonce s’applique à ce bien et ferme {count, plural, one {le soupçon} other {les # soupçons}} d’un coup ; « Pas un doublon » ne classe que la paire affichée."
+        },
+        "signalement": {
+          "signalePar": "{count, plural, one {Signalé par # personne} other {Signalé par # personnes}}",
+          "anonyme": "Anonyme",
+          "sansPrecision": "Sans précision."
+        },
+        "avis": {
+          "surUnSujet": "{type, select, property {Avis sur un bien} agency {Avis sur une agence} agent {Avis sur un agent} service_provider {Avis sur un prestataire} other {Avis}}",
+          "auteurDe": "Auteur : {name}",
+          "auteurInconnu": "Compte supprimé",
+          "note": "{note} sur 5",
+          "suspect": "Avis suspect :",
+          "signaux": {
+            "burst": "rafale d’avis sur le même sujet",
+            "new_account": "compte récent",
+            "shared_ip": "adresse partagée avec un autre auteur"
+          },
+          "indice": "Ce n’est qu’un indice.",
+          "sur": "Sur",
+          "cibles": {
+            "property": "Bien",
+            "agency": "Agence",
+            "agent": "Agent",
+            "service_provider": "Prestataire"
+          },
+          "auteur": "Auteur",
+          "eligibilite": "Éligibilité",
+          "preuve": "{type, select, lease {Bail} booking {Réservation} property_visit {Visite} visit {Visite} maintenance_request {Intervention} intervention {Intervention} other {Preuve}}",
+          "sansPreuve": "Aucune preuve d’éligibilité",
+          "signalements": "Signalements reçus",
+          "anonyme": "Anonyme",
+          "parLAgence": "l’agence"
+        }
+      },
+      "erreurs": {
+        "claimed_by_other": "Ce dossier est pris en charge par un autre modérateur : ses décisions seules sont acceptées.",
+        "already_decided": "Ce dossier a déjà été tranché.",
+        "concurrent_decision": "Un autre modérateur agissait sur la même annonce. Réessayez.",
+        "decision_invalid_for_type": "Cette décision ne s’applique pas à ce dossier."
+      },
+      "lot": {
+        "titre": "Traitement en lot",
+        "trop": "{max, plural, one {Au plus # élément par lot.} other {Au plus # éléments par lot.}}",
+        "sousTitre": "{max, plural, one {Traitement en lot · # élément au plus} other {Traitement en lot · # éléments au plus}}",
+        "resultatTitre": "{decision} · {count, plural, one {# élément} other {# éléments}}",
+        "motifCommun": "Motif commun : {motif} · appliqué à {heure}",
+        "applique": "Appliqué à {heure}",
+        "silence": "Rien n’a été appliqué en silence.",
+        "revenir": "Revenir à la file"
+      },
+      "resultat": {
+        "annonce": "« {titre} » :",
+        "decision": {
+          "approve": "Approuvé",
+          "hide": "Masqué",
+          "reject": "Classé",
+          "remove": "Supprimé"
+        },
+        "soupcons": "{count, plural, one {# soupçon fermé} other {# soupçons fermés}}",
+        "signalements": "{count, plural, one {# signalement fermé} other {# signalements fermés}}"
+      },
+      "vide": {
+        "titre": "Rien à trancher.",
+        "derniere": "Dernière décision : {name}, il y a {age}.",
+        "sansDerniere": "Les nouveaux signalements arriveront ici."
+      },
+      "une": {
+        "titre": "Une à la fois",
+        "bouton": "Une à la fois"
       }
     },
     "properties": {
@@ -14981,7 +15104,10 @@
       },
       "moderation": {
         "title": "Modération",
-        "subtitle": "File plateforme cross-tenant pour les biens et avis en attente ou signalés."
+        "subtitle": "Ce que la plateforme doit trancher : biens et avis signalés.",
+        "subtitleLecture": "Ce que la plateforme doit trancher : biens et avis. En lecture seule.",
+        "metaTitle": "Modération · Console Takussan",
+        "metaTitleAvis": "Avis · Modération · Console Takussan"
       },
       "properties": {
         "title": "Biens",

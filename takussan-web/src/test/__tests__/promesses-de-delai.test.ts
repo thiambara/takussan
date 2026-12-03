@@ -165,8 +165,9 @@ const REGISTRE: Readonly<Record<string, string>> = {
     'takussan-api/app/Services/Invitation/InvitationService.php:140 — DEFAULT_TTL_DAYS = 7, posé par send() (:259) et resend() (:650), que SuperAdminCooptationService appelle',
   'privacy.dataExports.throttled':
     'takussan-api/app/Http/Controllers/Api/Me/DataExportController.php:32 — une demande par subDay() ; la date affichée est `available_at` rendu par l\'API',
-  'superAdmin.moderation.staleWarning':
-    'takussan-web/src/components/admin/super/moderation.tsx:389 — compte calculé (> 7 jours), pas une promesse',
+  // TCK-3052 — l'avertissement de la file : un compte, pas une promesse ; le seuil est celui de l'API (`meta.overdue`).
+  'superAdmin.moderation.retard':
+    'takussan-api/app/Services/Admin/UnifiedModerationService.php:40 — OVERDUE_DAYS = 7, appliqué par dossierMeta (`overdue`)',
   // TCK-599 — l'alerte sans compte : le lien de confirmation vaut 48 h (refusé au-delà par
   // `confirmByToken`, la demande effacée par la purge horaire), le code WhatsApp 5 minutes.
   'search.publicAlert.sentEmailBody':
@@ -267,7 +268,7 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'auth.porte.code.valable': 5,
   'lienPublic.paiement.quittanceDelai': 30,
   'privacy.dataExports.throttled': 24,
-  'superAdmin.moderation.staleWarning': 7,
+  'superAdmin.moderation.retard': 7, // TCK-3052
   'search.publicAlert.sentEmailBody': 48,
   'search.publicAlert.codeBody': 5,
   'superAdmin.pages.radar.listing.source.capturesExpire': 30,

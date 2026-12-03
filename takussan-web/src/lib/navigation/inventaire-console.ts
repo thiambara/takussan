@@ -22,6 +22,7 @@ import {
   MailOpen,
   MapPinned,
   Megaphone,
+  MessageSquareWarning, // TCK-3052
   Newspaper,
   Package,
   PlugZap,
@@ -251,6 +252,11 @@ export const FAMILLES_DE_CONSOLE: readonly FamilleDeConsole[] = [
         icone: ShieldAlert,
         geste: 'platform.moderation.view',
         compteur: 'moderation-pending',
+        // TCK-3052 — deux onglets, deux routes (un onglet = une route) ; « Conversations » arrive avec TCK-3059.
+        onglets: [
+          { href: '/super-admin/moderation', cleLibelle: 'moderationProperties', icone: Building2, geste: 'platform.moderation.view' },
+          { href: '/super-admin/moderation/avis', cleLibelle: 'moderationReviews', icone: MessageSquareWarning, geste: 'platform.moderation.view' },
+        ],
       },
       { id: 'biens', href: '/super-admin/properties', cleLibelle: 'properties', icone: Building2, geste: SA },
       {
