@@ -6,19 +6,21 @@ import type { RadarAdvertiserDetail } from '@/types/radar';
 
 interface PanneauIdentiteProps {
   readonly annonceur: RadarAdvertiserDetail;
+  /** TCK-3062 — replié sous « Identité » dans la fiche : le titre est celui du repli. */
+  readonly sansTitre?: boolean;
 }
 
 /**
  * TCK-2388 — qui est l'annonceur : le nom et le numéro que les annonces ont portés, la nature présumée
  * (libellés de la fiche annonce, réemployés) et les indices qui la fondent, chacun avec le passage cité.
  */
-export function PanneauIdentite({ annonceur }: PanneauIdentiteProps) {
+export function PanneauIdentite({ annonceur, sansTitre = false }: PanneauIdentiteProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser');
   const tFiche = useTranslations('superAdmin.pages.radar.listing');
 
   return (
     <section aria-label={t('identity.heading')} className="space-y-3 rounded-xl border bg-card p-4" data-testid="radar-annonceur-identite">
-      <h2 className="font-display text-base font-semibold text-foreground">{t('identity.heading')}</h2>
+      {sansTitre ? null : <h2 className="font-display text-base font-semibold text-foreground">{t('identity.heading')}</h2>}
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
         <dt className="text-muted-foreground">{t('identity.name')}</dt>
         <dd className="text-foreground">{annonceur.display_name || t('unnamed')}</dd>

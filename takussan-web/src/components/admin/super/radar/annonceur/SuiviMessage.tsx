@@ -25,6 +25,9 @@ interface SuiviMessageProps {
   readonly onIssue: (demande: RadarOutcomeRequest) => Promise<unknown>;
   readonly onRelancer: () => void;
   readonly onSansReponse: () => void;
+  /** TCK-3062 — « Poser l'issue » de la tête d'état ouvre LE dialogue de ce message (un seul dialogue, pas deux). */
+  readonly issueDemandee?: boolean;
+  readonly onIssueFermee?: () => void;
 }
 
 /**
@@ -46,11 +49,18 @@ export function SuiviMessage({
   onIssue,
   onRelancer,
   onSansReponse,
+  issueDemandee = false,
+  onIssueFermee,
 }: SuiviMessageProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser');
   const tHistorique = useTranslations('superAdmin.pages.radar.advertiser.history');
   const fmt = useFormatteurs();
-  const [dialogue, setDialogue] = useState(false);
+  const [dialogueLocal, setDialogueLocal] = useState(false);
+  const dialogue = dialogueLocal || (issueDemandee && !desactive);
+  const setDialogue = (ouvert: boolean) => {
+    setDialogueLocal(ouvert);
+    if (!ouvert) onIssueFermee?.();
+  };
   // Lu une fois à l'affichage : « due depuis » ou « prévue le » ne dépend pas de la seconde.
   const [maintenant] = useState(() => Date.now());
 

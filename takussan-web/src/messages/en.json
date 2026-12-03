@@ -16476,7 +16476,7 @@
             "apiConfirm": "Yes, send it",
             "apiSent": "Message sent through the WhatsApp API: Meta accepted it.",
             "apiAmbiguous": "Meta did not confirm the send: the message may have gone out. It counts as sent so the advertiser is never written to twice. Do not send it again by hand.",
-            "replyPending": "The advertiser replied on WhatsApp, and the reply has not been settled. Read it below, under “Messages sent, waiting for an outcome”, and record its outcome: until then, nothing can be prepared for or sent to them, whatever the listing.",
+            "replyPending": "The advertiser replied on WhatsApp, and the reply has not been settled. Read it under “To do” and record its outcome: until then, nothing can be prepared for or sent to them, whatever the listing.",
             "demandSentence": "This message tells the advertiser that people are looking for a property like theirs on Takussan.",
             "demandReason": "Searched for: {targets}",
             "apiDemandManualOnly": "This message mentions the demand: it is sent manually through WhatsApp until the Meta v4 template is approved.",
@@ -16632,7 +16632,8 @@
             "receivedText": "Text received",
             "noText": "This reply has no text (voice note, image): it cannot be read here. Listen to it or view it in WhatsApp, on the Radar number, then record its outcome.",
             "failedReceived": "Verification failed: {reason}. Read the received text yourself.",
-            "failedReceivedNoReason": "Verification failed. Read the received text yourself."
+            "failedReceivedNoReason": "Verification failed. Read the received text yourself.",
+            "choose": "Choose screenshots"
           },
           "outcome": {
             "open": "Record the outcome",
@@ -16733,6 +16734,60 @@
             "sent": "Reminder recorded.",
             "loadError": "Unable to load the activation reminder.",
             "retry": "Retry"
+          },
+          "fiche": {
+            "backAria": "Back to the “{file}” queue",
+            "all": "Advertisers",
+            "position": "Advertiser {n} of {total}",
+            "next": "Next advertiser",
+            "nextAria": "Open the next advertiser in the queue",
+            "etat": {
+              "reply_to_read": "Replied on {date} · reply to decide",
+              "follow_up_due": "Follow-up due since {date} · {contacted, plural, =0 {no listing contacted} one {# listing contacted} other {# listings contacted}} · no reply",
+              "awaiting": "Message sent on {date} · waiting for a reply",
+              "consented": "Consent confirmed on {date} · claim expected by {until}",
+              "consentedNoLink": "Consent confirmed on {date} · no claim link issued",
+              "left_to_operator": "A listing needs to be picked up: automatic publication left it",
+              "to_contact": "{reviewed, plural, =0 {No listing reviewed} one {# listing reviewed} other {# listings reviewed}}, {sent, select, yes {to contact} other {no message sent}}",
+              "idle": "Nothing in progress for this advertiser"
+            },
+            "actions": {
+              "decide_reply": "Set the outcome",
+              "follow_up": "Prepare the follow-up",
+              "no_answer": "Close as no answer",
+              "publish": "Publish for them"
+            },
+            "aFaire": {
+              "reply_to_read": "To do · decide the reply",
+              "follow_up_due": "To do · follow up",
+              "to_contact": "To do · new message",
+              "consentedSuper": "To do · publish, if the advertiser does not",
+              "consentedSupport": "To do · track the claim",
+              "awaiting": "Waiting for the reply",
+              "left_to_operator": "To do · pick up the listing left behind",
+              "idle": "To do",
+              "do_not_contact": "Nothing to do",
+              "stopBody": "No message can be prepared for them, and their listings are not published. Their request is kept as proof in the history.",
+              "rien": "Nothing to prepare for now."
+            },
+            "accord": {
+              "confirmedBy": "Consent confirmed on {date} by {name}",
+              "confirmed": "Consent confirmed on {date}",
+              "link": "Claim link valid until {date} · {days, plural, =0 {last day} one {# day} other {# days}}",
+              "linkExpired": "Claim link expired on {date}",
+              "noLink": "No claim link issued",
+              "support": "The advertiser publishes through their link; otherwise, a super administrator can publish for them.",
+              "ready": "{ready, plural, =0 {No listing ready} one {# listing ready} other {# listings ready}} out of {total}",
+              "waiting": "no. {id} needs {missing}",
+              "missing": {
+                "photos": "photos",
+                "fields": "details",
+                "neighborhood": "its neighbourhood"
+              }
+            },
+            "identity": "{nature} · {signals, plural, =0 {no clue found} one {# clue found} other {# clues found}}",
+            "history": "History ({count})",
+            "historyResume": "{count, plural, one {# message sent} other {# messages sent}} · last on {date}"
           }
         },
         "advertisers": {

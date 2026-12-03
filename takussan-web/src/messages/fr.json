@@ -16476,7 +16476,7 @@
             "apiConfirm": "Oui, l’envoyer",
             "apiSent": "Message envoyé par l’API WhatsApp : Meta l’a accepté.",
             "apiAmbiguous": "Meta n’a pas confirmé l’envoi : le message a pu partir. Il est compté comme envoyé pour ne jamais écrire deux fois à l’annonceur. Ne le renvoyez pas à la main.",
-            "replyPending": "L’annonceur a répondu par WhatsApp, et sa réponse n’est pas tranchée. Lisez-la plus bas, dans « Messages envoyés, en attente d’une issue », et posez son issue : d’ici là, rien ne se prépare ni ne part vers lui, quelle que soit l’annonce.",
+            "replyPending": "L’annonceur a répondu par WhatsApp, et sa réponse n’est pas tranchée. Lisez-la dans « À faire » et posez son issue : d’ici là, rien ne se prépare ni ne part vers lui, quelle que soit l’annonce.",
             "demandSentence": "Ce message dit à l’annonceur que des personnes recherchent un bien comme le sien sur Takussan.",
             "demandReason": "Recherché : {targets}",
             "apiDemandManualOnly": "Ce message cite la demande : il part par WhatsApp à la main tant que le gabarit Meta v4 n’est pas approuvé.",
@@ -16632,7 +16632,8 @@
             "receivedText": "Texte reçu",
             "noText": "Cette réponse n’a pas de texte (message vocal, image) : elle n’est pas lisible ici. Écoutez-la ou regardez-la dans WhatsApp, sur le numéro du Radar, puis posez son issue.",
             "failedReceived": "La vérification a échoué : {reason}. Lisez le texte reçu vous-même.",
-            "failedReceivedNoReason": "La vérification a échoué. Lisez le texte reçu vous-même."
+            "failedReceivedNoReason": "La vérification a échoué. Lisez le texte reçu vous-même.",
+            "choose": "Choisir des captures"
           },
           "outcome": {
             "open": "Saisir l’issue",
@@ -16733,6 +16734,60 @@
             "sent": "Relance enregistrée.",
             "loadError": "Impossible de charger la relance d’activation.",
             "retry": "Réessayer"
+          },
+          "fiche": {
+            "backAria": "Retour à la file « {file} »",
+            "all": "Annonceurs",
+            "position": "Annonceur {n} sur {total}",
+            "next": "Annonceur suivant",
+            "nextAria": "Ouvrir l’annonceur suivant de la file",
+            "etat": {
+              "reply_to_read": "A répondu le {date} · réponse à trancher",
+              "follow_up_due": "Relance due depuis le {date} · {contacted, plural, =0 {aucune annonce contactée} one {# annonce contactée} other {# annonces contactées}} · aucune réponse",
+              "awaiting": "Message envoyé le {date} · en attente d’une réponse",
+              "consented": "Accord confirmé le {date} · réclamation attendue jusqu’au {until}",
+              "consentedNoLink": "Accord confirmé le {date} · aucun lien de réclamation émis",
+              "left_to_operator": "Une annonce est à reprendre : la publication automatique l’a laissée",
+              "to_contact": "{reviewed, plural, =0 {Aucune annonce relue} one {# annonce relue} other {# annonces relues}}, {sent, select, yes {à contacter} other {aucun message envoyé}}",
+              "idle": "Rien en cours pour cet annonceur"
+            },
+            "actions": {
+              "decide_reply": "Poser l’issue",
+              "follow_up": "Préparer la relance",
+              "no_answer": "Classer sans réponse",
+              "publish": "Publier pour lui"
+            },
+            "aFaire": {
+              "reply_to_read": "À faire · trancher la réponse",
+              "follow_up_due": "À faire · relancer",
+              "to_contact": "À faire · nouveau message",
+              "consentedSuper": "À faire · publier, si l’annonceur ne le fait pas",
+              "consentedSupport": "À faire · suivre la réclamation",
+              "awaiting": "En attente de la réponse",
+              "left_to_operator": "À faire · reprendre l’annonce laissée",
+              "idle": "À faire",
+              "do_not_contact": "Rien à faire",
+              "stopBody": "Aucun message ne peut lui être préparé, et ses annonces ne se publient pas. Sa demande est gardée comme preuve dans l’historique.",
+              "rien": "Rien à préparer pour l’instant."
+            },
+            "accord": {
+              "confirmedBy": "Accord confirmé le {date} par {name}",
+              "confirmed": "Accord confirmé le {date}",
+              "link": "Lien de réclamation valable jusqu’au {date} · {days, plural, =0 {dernier jour} one {# jour} other {# jours}}",
+              "linkExpired": "Lien de réclamation expiré le {date}",
+              "noLink": "Aucun lien de réclamation émis",
+              "support": "L’annonceur publie lui-même par son lien ; sinon, un super-administrateur peut publier pour lui.",
+              "ready": "{ready, plural, =0 {Aucune annonce prête} one {# annonce prête} other {# annonces prêtes}} sur {total}",
+              "waiting": "la n° {id} attend {missing}",
+              "missing": {
+                "photos": "des photos",
+                "fields": "des informations",
+                "neighborhood": "son quartier"
+              }
+            },
+            "identity": "{nature} · {signals, plural, =0 {aucun indice relevé} one {# indice relevé} other {# indices relevés}}",
+            "history": "Historique ({count})",
+            "historyResume": "{count, plural, one {# message envoyé} other {# messages envoyés}} · dernier le {date}"
           }
         },
         "advertisers": {

@@ -7,6 +7,9 @@ import { RADAR_ADVERTISER_QUEUES, type RadarAdvertiserQueue } from '@/types/rada
  */
 export const CHEMIN_DES_FILES = '/super-admin/radar/advertisers';
 
+/** TCK-3062 — la taille d'une page de file : la liste et la place de la fiche (« Annonceur n sur N ») la partagent. */
+export const PAR_PAGE_DES_FILES = 25;
+
 /** La file de repli quand rien n'est lu : « À contacter » (la file d'avant « Réponses à lire »). */
 export const FILE_DE_REPLI: RadarAdvertiserQueue = 'to_contact';
 
@@ -47,9 +50,12 @@ export function hrefDesFiles(vue: Parameters<typeof requeteDesFiles>[0]): string
   return `${CHEMIN_DES_FILES}${requeteDesFiles(vue)}`;
 }
 
-/** La fiche d'un annonceur ouverte depuis une file : elle sait d'où l'on vient (`?queue=`, TCK-3062). */
-export function hrefDeLaFiche(id: number, file: RadarAdvertiserQueue): string {
-  return `${CHEMIN_DES_FILES}/${id}?queue=${file}`;
+/**
+ * La fiche d'un annonceur ouverte depuis une file : elle sait d'où l'on vient (`?queue=`). TCK-3062 — et sous quelle
+ * recherche, à quelle page (`q`, `page`) : son « ← <file> » ramène à la même vue, « Annonceur n sur N › » y cherche sa place.
+ */
+export function hrefDeLaFiche(id: number, file: RadarAdvertiserQueue, vue: { readonly recherche?: string; readonly page?: number } = {}): string {
+  return `${CHEMIN_DES_FILES}/${id}${requeteDesFiles({ file, recherche: vue.recherche, page: vue.page })}`;
 }
 
 /**

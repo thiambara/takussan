@@ -13,6 +13,8 @@ import { reponsesRecentesDabord } from './reponses';
 interface HistoriqueMessagesProps {
   /** Du plus récent au plus ancien, tels que l'API les rend. */
   readonly messages: readonly RadarOutreach[];
+  /** TCK-3062 — replié sous « Historique (n) » dans la fiche : le titre est celui du repli. */
+  readonly sansTitre?: boolean;
 }
 
 /**
@@ -20,13 +22,13 @@ interface HistoriqueMessagesProps {
  * annonces couvertes, statut et issue ; le texte exact, enregistré à l'envoi, se replie. Un message encore préparé
  * n'est pas ici : il a son aperçu.
  */
-export function HistoriqueMessages({ messages }: HistoriqueMessagesProps) {
+export function HistoriqueMessages({ messages, sansTitre = false }: HistoriqueMessagesProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser.history');
   const fmt = useFormatteurs();
 
   return (
     <section aria-label={t('heading')} className="space-y-3" data-testid="radar-annonceur-historique">
-      <h2 className="font-display text-base font-semibold text-foreground">{t('heading')}</h2>
+      {sansTitre ? null : <h2 className="font-display text-base font-semibold text-foreground">{t('heading')}</h2>}
       {messages.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('none')}</p>
       ) : (

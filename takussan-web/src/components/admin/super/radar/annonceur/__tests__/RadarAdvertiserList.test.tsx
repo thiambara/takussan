@@ -126,7 +126,8 @@ describe('AC1 — la file d’ouverture', () => {
 });
 
 describe('AC2 — la file, la recherche et la page vivent dans l’adresse', () => {
-  it('au retour d’une fiche, « À relancer », la recherche et la page sont rétablies ; la ligne mène à la fiche avec `?queue=`', async () => {
+  // TCK-3062 — la ligne porte aussi `q` et `page` : le « ← À relancer » de la fiche ramène à cette vue-ci.
+  it('au retour d’une fiche, « À relancer », la recherche et la page sont rétablies ; la ligne mène à la fiche avec `?queue=&q=&page=`', async () => {
     totaux.follow_up = 60;
     parFile.follow_up = [ligne(8, { follow_up: { outreach_id: 3, sent_at: ilYa(400), due_at: ilYa(48), rank: 0, propose_no_answer: false } })];
     monter(SUPPORT, 'queue=follow_up&q=77%20598&page=2');
@@ -138,7 +139,7 @@ describe('AC2 — la file, la recherche et la page vivent dans l’adresse', () 
     expect(lue.get('page')).toBe('2');
     expect(lue.get('per_page')).toBe('25');
     expect(lue.get('fields[radar_advertisers]')).toBe('id,phone,display_name,nature,do_not_contact_at');
-    expect(within(rangee).getByRole('link', { name: 'Moussa Immo' })).toHaveAttribute('href', '/super-admin/radar/advertisers/8?queue=follow_up');
+    expect(within(rangee).getByRole('link', { name: 'Moussa Immo' })).toHaveAttribute('href', '/super-admin/radar/advertisers/8?queue=follow_up&q=77+598&page=2');
     expect(screen.getByRole('searchbox', { name: 'Rechercher un annonceur' })).toHaveValue('77 598');
     expect(screen.getByRole('link', { name: /À relancer/ })).toHaveAttribute('aria-current', 'page');
   });

@@ -142,6 +142,9 @@ export const radarKeys = {
   advertiserList: (filters: RadarAdvertiserFilters) => [...radarKeys.advertiserLists(), filters] as const,
   // TCK-3061 — sous `advertisers()` : un geste de la fiche (qui invalide `radarKeys.all`) relit les comptes des files.
   advertiserQueueCounts: () => [...radarKeys.advertisers(), 'queue-counts'] as const,
+  // TCK-3062 — la place d'un annonceur dans la file d'où l'on vient : sous `advertiserLists()`, un geste la relit.
+  advertiserPosition: (id: number, queue: string, search: string, page: number) =>
+    [...radarKeys.advertiserLists(), 'position', id, queue, search, page] as const,
   publication: (advertiserId: number) => [...radarKeys.all, 'publication', advertiserId] as const,
   crawlSources: () => [...radarKeys.all, 'crawl', 'sources'] as const,
   crawlRuns: (page: number) => [...radarKeys.all, 'crawl', 'runs', page] as const,
@@ -340,6 +343,21 @@ export async function fetchRadarAdvertisers(filters: RadarAdvertiserFilters): Pr
     per_page: filters.perPage ?? 25,
   });
   return appelBff<PaginatedResponse<RadarAdvertiserRow>>(cheminApi`/api/super-admin/radar/advertisers${requete(qs)}`);
+}
+
+// TCK-3062 — les seuls identifiants d'une file, sous la même recherche et le même tri que la liste : la place d'un
+// annonceur dans sa file (« Annonceur 2 sur 5 › »), sans route de plus. `perPage` : celui de la liste, pour que `?page=` dise vrai.
+export async function fetchRadarAdvertiserQueueIds(
+  filters: { readonly queue: RadarAdvertiserQueue; readonly search?: string; readonly page: number; readonly perPage: number },
+): Promise<PaginatedResponse<{ readonly id: number }>> {
+  const search = filters.search?.trim();
+  const qs = buildQueryString({
+    fields: { radar_advertisers: ['id'] },
+    filter: { queue: filters.queue, search: search || undefined },
+    page: filters.page,
+    per_page: filters.perPage,
+  });
+  return appelBff<PaginatedResponse<{ readonly id: number }>>(cheminApi`/api/super-admin/radar/advertisers${requete(qs)}`);
 }
 
 // TCK-3061 — le compte de chaque file d'annonceurs (TCK-3060) : les onglets de la liste, et la file d'ouverture.

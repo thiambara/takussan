@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Quote } from 'lucide-react';
 
@@ -13,7 +14,16 @@ import { formaterTelephone } from '@/lib/phone';
 import { cn } from '@/lib/utils';
 import type { RadarAdvertiserQueue, RadarAdvertiserRow, RadarVerdictClassification } from '@/types/radar';
 
-import { hrefDeLaFiche } from './files';
+import { hrefDeLaFiche as hrefSansVue, vueDesFiles } from './files';
+
+/**
+ * TCK-3062 — le lien d'une ligne vers la fiche porte la vue de la liste (`q`, `page`) en plus de la file : la fiche y
+ * revient par « ← <file> » et y cherche sa place pour « Annonceur n sur N › ».
+ */
+function useHrefDeLaFiche() {
+  const vue = vueDesFiles(useSearchParams());
+  return (id: number, file: RadarAdvertiserQueue) => hrefSansVue(id, file, vue);
+}
 
 /**
  * TCK-3061 (audit 12, décisions 1a, 3a ; maquette `console-f12-annonceurs` a) — UNE TABLE PAR FILE, chacune avec ses
@@ -57,6 +67,7 @@ function joursEcoules(iso: string, maintenant = new Date()): number {
 function Qui({ ligne, file }: { readonly ligne: RadarAdvertiserRow; readonly file: RadarAdvertiserQueue }) {
   const t = useTranslations(T);
   const tFiche = useTranslations('superAdmin.pages.radar.listing');
+  const hrefDeLaFiche = useHrefDeLaFiche();
   return (
     <span className="block min-w-0 leading-tight">
       <span className="flex min-w-0 items-center gap-2">
@@ -161,6 +172,7 @@ function Extrait({ ligne }: { readonly ligne: RadarAdvertiserRow }) {
  */
 export function ActionsDeLaLigne({ ligne, file, plein }: { readonly ligne: RadarAdvertiserRow; readonly file: RadarAdvertiserQueue; readonly plein?: boolean }) {
   const t = useTranslations(T);
+  const hrefDeLaFiche = useHrefDeLaFiche();
   // Au bureau, le petit bouton de la maquette (28 px, 13 px) ; au téléphone, 44 px pleine largeur.
   const taille = plein ? 'h-11 w-full text-[0.9375rem]' : 'h-[1.75rem] px-[0.625rem] text-[0.75rem]';
   if (file === 'replied') {
@@ -379,6 +391,7 @@ export function CartesDeLaFile({ file, lignes }: { readonly file: RadarAdvertise
   const fmt = useFormatteurs();
   const age = useAge();
   const canal = useCanal();
+  const hrefDeLaFiche = useHrefDeLaFiche();
   return (
     <ul aria-label={t(`captions.${file}`)} className="space-y-3 md:hidden" data-testid={`cartes-${file}`}>
       {lignes.map((r) => (

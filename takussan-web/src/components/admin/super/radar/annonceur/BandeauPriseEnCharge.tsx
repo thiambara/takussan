@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { Button } from '@/components/ui/button';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { cn } from '@/lib/utils';
 import type { RadarClaim } from '@/types/radar';
 
 interface BandeauPriseEnChargeProps {
@@ -19,6 +20,8 @@ interface BandeauPriseEnChargeProps {
   readonly texteLibre?: string;
   readonly onPrendre: () => void;
   readonly onRendre: () => void;
+  /** TCK-3062 — la fiche le pose dans sa tête, à droite du nom : sans cadre de carte. */
+  readonly className?: string;
 }
 
 /**
@@ -30,7 +33,7 @@ interface BandeauPriseEnChargeProps {
  * « jusqu'à HH:MM » — un lecteur d'écran l'annoncerait toutes les quelques minutes à qui écrit. Les refus
  * (prise perdue, prise d'un autre) s'annoncent par l'alerte de la fiche.
  */
-export function BandeauPriseEnCharge({ claim, prendreFerme, rendreFerme, enPrise, enRestitution, texteLibre, onPrendre, onRendre }: BandeauPriseEnChargeProps) {
+export function BandeauPriseEnCharge({ claim, prendreFerme, rendreFerme, enPrise, enRestitution, texteLibre, onPrendre, onRendre, className }: BandeauPriseEnChargeProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser.claim');
   const fmt = useFormatteurs();
   // TCK-3037 (ADR-0142 § 2) — prendre et rendre (`advertisers/{advertiser}/claim`) : `platform.radar.operate`.
@@ -39,7 +42,7 @@ export function BandeauPriseEnCharge({ claim, prendreFerme, rendreFerme, enPrise
   return (
     <section
       aria-label={t('heading')}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm"
+      className={cn('flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm', className)}
       data-testid="radar-annonceur-prise"
       data-etat={claim === null ? 'libre' : claim.mine ? 'moi' : 'autre'}
     >

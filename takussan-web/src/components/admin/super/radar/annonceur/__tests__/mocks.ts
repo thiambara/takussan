@@ -98,6 +98,9 @@ export function annonceur(partiel: Partial<RadarAdvertiserDetail> = {}): RadarAd
     outreaches: [],
     account: null,
     whatsapp_api_available: false,
+    // TCK-3062 — sans file (`queue: null`) : la fiche ne lit pas sa position, aucun appel de plus dans ces tests.
+    state: { key: 'to_contact', since: null, next_action: 'prepare_message', queue: null },
+    publication_readiness: { ready: 0, total: 0, listings: [] },
     ...partiel,
   };
 }

@@ -577,6 +577,42 @@ export interface RadarAdvertiserDetail {
   readonly account: RadarAdvertiserAccount | null;
   /** TCK-2395 — l'envoi par l'API du numéro du Radar est configuré : le bouton « Envoyer par l'API » s'offre (TCK-2426). */
   readonly whatsapp_api_available: boolean;
+  // TCK-3062 — l'état calculé (TCK-3060, `RadarAdvertiserState`) et la préparation résumée de la publication.
+  readonly state: RadarAdvertiserState;
+  readonly publication_readiness: RadarPublicationReadiness;
+}
+
+// TCK-3062 — `RadarAdvertiserState::of()` : une règle ordonnée, la première qui s'applique l'emporte.
+export type RadarAdvertiserStateKey =
+  | 'do_not_contact'
+  | 'reply_to_read'
+  | 'consented'
+  | 'follow_up_due'
+  | 'awaiting'
+  | 'left_to_operator'
+  | 'to_contact'
+  | 'idle';
+
+// TCK-3062 — `publish` n'est rendu qu'au niveau qui porte `platform.radar.publish` ; `remind_claim` attend TCK-3063.
+export type RadarAdvertiserNextAction = 'decide_reply' | 'follow_up' | 'prepare_message' | 'remind_claim' | 'publish';
+
+// TCK-3062 — `queue` : la file où la liste range l'annonceur (« ← <file> » sans `?queue=`).
+export interface RadarAdvertiserState {
+  readonly key: RadarAdvertiserStateKey;
+  readonly since: string | null;
+  readonly next_action: RadarAdvertiserNextAction | null;
+  readonly queue: RadarAdvertiserQueue | null;
+  /** Sur un accord reçu seulement : l'échéance du lien de réclamation (`ClaimLinks::expiresAt`), `null` sans lien émis. */
+  readonly claim_expires_at?: string | null;
+}
+
+// TCK-3062 — `RadarPublisher::readiness()` : les annonces couvertes, prêtes ou non, sans rien du compte à créer.
+export type RadarReadinessMissing = 'photos' | 'fields' | 'neighborhood';
+
+export interface RadarPublicationReadiness {
+  readonly ready: number;
+  readonly total: number;
+  readonly listings: readonly { readonly id: number; readonly ready: boolean; readonly missing: readonly RadarReadinessMissing[] }[];
 }
 
 export interface RadarAdvertiserResponse {

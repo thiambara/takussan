@@ -35,10 +35,10 @@ import {
 } from '@/types/radar';
 
 import { RadarIntakeSheet } from '../RadarIntakeSheet';
-import { CHEMIN_DES_FILES, FILE_DE_REPLI, fileDOuverture, requeteDesFiles, vueDesFiles } from './files';
+import { CHEMIN_DES_FILES, FILE_DE_REPLI, fileDOuverture, PAR_PAGE_DES_FILES, requeteDesFiles, vueDesFiles } from './files';
 import { CartesDeLaFile, TableDeLaFile } from './TablesDesFiles';
 
-const PER_PAGE = 25;
+const PER_PAGE = PAR_PAGE_DES_FILES;
 
 /**
  * TCK-3061 (audit 12, chantier A, décisions 1a, 3a, 5a ; maquette `console-f12-annonceurs` a) — les files du

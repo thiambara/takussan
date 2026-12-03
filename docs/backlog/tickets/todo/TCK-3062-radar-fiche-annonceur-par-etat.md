@@ -61,21 +61,21 @@ En ouvrant un annonceur, le `support` lit **où il en est** et trouve **le proch
 
 ## Delta à produire
 
-- [ ] `RadarAdvertiserCard` réordonnée en tête d'état + « À faire » + colonnes ; panneaux existants réemployés (pas réécrits) ; sections vides retirées.
-- [ ] « ← <file> » et « Annonceur n sur N › » (adresse, lecture de la file).
-- [ ] Préparation résumée sur l'accord ; champ de fichiers stylé.
-- [ ] Références gelées de `console-f12-fiche-annonceur` a=a et fiche de fidélité.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] `RadarAdvertiserCard` réordonnée en tête d'état + « À faire » + colonnes ; panneaux existants réemployés (pas réécrits) ; sections vides retirées.
+- [x] « ← <file> » et « Annonceur n sur N › » (adresse, lecture de la file).
+- [x] Préparation résumée sur l'accord ; champ de fichiers stylé.
+- [x] Références gelées de `console-f12-fiche-annonceur` a=a et fiche de fidélité.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Pour chacun des quatre états (`reply_to_read`, `follow_up_due`, `to_contact`, `consented`), le bouton du prochain geste est le premier bouton d'action après la prise en charge dans l'ordre du document, et le bloc « À faire » précède « Annonces » et « Identité ».
-- [ ] AC2 — Arrivé par `?queue=follow_up` sur le 2ᵉ de 5 : « Annonceur 2 sur 5 › » mène au 3ᵉ, avec `?queue=follow_up` ; « ← À relancer » rétablit la file.
-- [ ] AC3 — **Accord, par niveau** : `super_admin` : « Publier pour lui › » rendu ; `support` : absent (ablation : retirer le `<Geste>` → le test du `support` rougit) et la phrase « … un super-administrateur peut publier pour lui » rendue ; les deux lisent « 1 annonce prête sur 2 ».
-- [ ] AC4 — Annonceur neuf sans message : aucune section « Messages envoyés » ni « … en attente d'une issue » dans le DOM.
-- [ ] AC5 — Réponse non tranchée : « Préparer le message » et « J'ai envoyé » ne sont pas offerts ; le bandeau est rendu (test existant gardé).
-- [ ] AC6 — `viewer` : « Réservé », aucune requête `radar/*` ; ablation : monter la fiche avant la garde de page (serveur et client, TCK-3037) → le double reçoit `GET radar/advertisers/{id}` → rouge.
-- [ ] AC7 — Non-régression conformité, **chaque point couvert par un test nommé dans la PR** — existant (`annonceur/__tests__/RadarAdvertiserCard.test.tsx`, `RadarReplyAndVerdict.test.tsx`, `RadarEnvoiApi.tck-2426.test.tsx`, `RadarEtatDeRemise.tck-2437.test.tsx`, `RadarMotifEchecRemise.tck-2444.test.tsx`, `ApercuMessageDemande.tck-2471.test.tsx`, `RelanceActivation.test.tsx`), gardé sans être affaibli, **ou neuf** s'il n'existe pas : prise en charge exclusive (fiche d'un autre opérateur : rien ne se prépare) ; motif obligatoire quand le verdict ne va pas dans le sens d'un accord ; « Accord » refusé sans réponse déposée ; STOP en double confirmation ; brouillon bloqué ; envoi ambigu compté comme envoyé.
+- [x] AC1 — Pour chacun des quatre états (`reply_to_read`, `follow_up_due`, `to_contact`, `consented`), le bouton du prochain geste est le premier bouton d'action après la prise en charge dans l'ordre du document, et le bloc « À faire » précède « Annonces » et « Identité ».
+- [x] AC2 — Arrivé par `?queue=follow_up` sur le 2ᵉ de 5 : « Annonceur 2 sur 5 › » mène au 3ᵉ, avec `?queue=follow_up` ; « ← À relancer » rétablit la file.
+- [x] AC3 — **Accord, par niveau** : `super_admin` : « Publier pour lui › » rendu ; `support` : absent (ablation : retirer le `<Geste>` → le test du `support` rougit) et la phrase « … un super-administrateur peut publier pour lui » rendue ; les deux lisent « 1 annonce prête sur 2 ».
+- [x] AC4 — Annonceur neuf sans message : aucune section « Messages envoyés » ni « … en attente d'une issue » dans le DOM.
+- [x] AC5 — Réponse non tranchée : « Préparer le message » et « J'ai envoyé » ne sont pas offerts ; le bandeau est rendu (test existant gardé).
+- [x] AC6 — `viewer` : « Réservé », aucune requête `radar/*` ; ablation : monter la fiche avant la garde de page (serveur et client, TCK-3037) → le double reçoit `GET radar/advertisers/{id}` → rouge.
+- [x] AC7 — Non-régression conformité, **chaque point couvert par un test nommé dans la PR** — existant (`annonceur/__tests__/RadarAdvertiserCard.test.tsx`, `RadarReplyAndVerdict.test.tsx`, `RadarEnvoiApi.tck-2426.test.tsx`, `RadarEtatDeRemise.tck-2437.test.tsx`, `RadarMotifEchecRemise.tck-2444.test.tsx`, `ApercuMessageDemande.tck-2471.test.tsx`, `RelanceActivation.test.tsx`), gardé sans être affaibli, **ou neuf** s'il n'existe pas : prise en charge exclusive (fiche d'un autre opérateur : rien ne se prépare) ; motif obligatoire quand le verdict ne va pas dans le sens d'un accord ; « Accord » refusé sans réponse déposée ; STOP en double confirmation ; brouillon bloqué ; envoi ambigu compté comme envoyé.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
@@ -84,7 +84,7 @@ En ouvrant un annonceur, le `support` lit **où il en est** et trouve **le proch
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, « À faire » et « Annonces » restent côte à côte ; sous 1280, « Annonces » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, « À faire » et « Annonces » restent côte à côte ; sous 1280, « Annonces » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -95,3 +95,14 @@ En ouvrant un annonceur, le `support` lit **où il en est** et trouve **le proch
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- Fiche réordonnée (`RadarAdvertiserCard`) : ligne du haut (`TeteDEtat.LigneDuHaut`), tête (nom, nature · numéro formaté, prise), phrase d'état + prochain geste (`state.next_action` → « Poser l'issue » ouvre LE dialogue du message, « Préparer la relance » / « Classer sans réponse », « Publier pour lui › » sous `<Geste>` seul), « À faire » par état avant « Annonces » (côte à côte dès `xl`), Identité / Historique repliés (`<details>`), sections vides retirées ; `AccordConfirme` (accord, lien, phrase du support, « 1 annonce prête sur 2 · la n° … attend des photos ») ; place de TCK-3063 gardée. Téléphone : le même bouton en barre basse.
+- Restes de 3061 : la liste passe `q` et `page` (`hrefDeLaFiche`), la page serveur relit `searchParams` (prop `vue`) ; `position.ts` cherche la place page par page (`fields[radar_advertisers]=id`, même `per_page` partagé : `PAR_PAGE_DES_FILES`). Pastille : `relire()` invalidait déjà `radarKeys.all` (la clé de la coque y est) — prouvé par test.
+- Champ de fichiers traduit (« Choisir des captures »), « Déposer la réponse » en second plan ; `message.replyPending` ne cite plus la section supprimée.
+- Tests : `FicheParEtat.tck-3062.test.tsx` (19, harnais), `[id]/__tests__/page.test.tsx` (+2) ; AC7 = existants gardés : prise d'un autre (`RadarAdvertiserCard.test` « prise par un autre » + neuf « Poser l'issue fermé »), motif (`RadarReplyAndVerdict` 258, 285), accord sans réponse (361), STOP double (375), brouillon bloqué (`RadarAdvertiserCard.test` 445, 462), envoi ambigu (`RadarEtatDeRemise` 87, 129). Assertions changées : STOP → « Préparer le message » absent (était grisé) ; viewer → « Réservé » ; lien de la liste avec `q`/`page`.
+- Ablations rouges puis restaurées (md5) : `<Geste>` neutralisé (support), garde client retirée (viewer : lectures), garde serveur retirée, invalidation restreinte à la fiche (pastille), fermeture de « Poser l'issue » (prise d'un autre), fermeture de la relance (réponse non tranchée), page suivante non lue (position).
+- Fidélité : 24 références gelées (8 écrans × 3), fiche `TCK-3062.json`. Mesuré a-0 bureau-1440 : 40 conformes · 21 écarts · 31 absents · 12,75 % ; a-0 téléphone : 0 · 12 · 31 · 29,07 % (la maquette dessine un écran sans coque). AC-F1 à F5 non cochés : 2 couples sur 24, écran STOP non reproduit (aucun annonceur STOP dans le jeu de dev). AC-F6 : `debordementX = 0` à 1024, 768, 1280 (côte à côte à 1280, capture).
+- Écarts : prise en charge par `BandeauPriseEnCharge` (phrases existantes) ; prochain geste fermé sans prise (l'API exige la prise pour préparer) ; « Relancer la réclamation » absent (TCK-3063).
+
