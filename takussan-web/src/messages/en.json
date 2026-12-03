@@ -15123,10 +15123,11 @@
         "lockedNotice": "Technical enums such as payments, roles and internal statuses stay locked in the code."
       },
       "featureFlags": {
-        "title": "Feature flags",
-        "subtitle": "Control global, per-segment and per-session override rollouts.",
-        "emptyTitle": "No flag in service",
-        "emptyDescription": "A flag only appears here together with the code that reads it. It will join the catalogue with the feature it controls."
+        "title": "Settings",
+        "subtitle": "Platform-wide rules, features opened step by step, and agencies’ payment accounts.",
+        "emptyTitle": "No switchable feature.",
+        "emptyDescription": "When the technical team declares a feature to open step by step, it appears here, closed to everyone.",
+        "metaTitle": "Switchable features · Takussan console"
       },
       "integrations": {
         "title": "Third-party integrations",
@@ -15134,9 +15135,9 @@
         "criticalDown": "{count, plural, one {# critical payment integration down.} other {# critical payment integrations down.}}"
       },
       "settings": {
-        "title": "Platform settings",
-        "subtitle": "Set the currencies and the operator session length. Only settings that some code reads are listed here.",
-        "sensitiveNotice": "Settings marked as sensitive may require a queue restart or an application cache flush."
+        "title": "Settings",
+        "subtitle": "Platform-wide rules, features opened step by step, and agencies’ payment accounts.",
+        "metaTitle": "Settings · Takussan console"
       },
       "templates": {
         "title": "Notification templates",
@@ -17529,24 +17530,102 @@
       }
     },
     "featureFlags": {
-      "colFlag": "Flag",
-      "colState": "State",
-      "colSegments": "Segments",
       "colActions": "Actions",
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "global": "Global",
-      "configure": "Configure",
-      "configureFlag": "Configure {label}",
-      "configureGeneric": "Configure a flag",
-      "enabledGlobally": "Enabled globally",
-      "disabledGlobally": "Disabled globally",
-      "targetRoles": "Targeted roles",
-      "rollout": "Rollout %",
-      "test": "Test",
-      "testing": "You are testing",
-      "tableCaption": "Platform feature flags",
-      "rolloutPlaceholder": "e.g. 25"
+      "tableCaption": "Switchable platform features",
+      "intro": "Features opened step by step: to no one, to some agencies or roles, to a share of accounts, then to everyone. “For you” only changes your session.",
+      "colFonction": "Feature",
+      "colOuverteA": "Open to",
+      "colPourVous": "For you",
+      "regler": "Adjust…",
+      "essayer": "Try it for me",
+      "vousEssayez": "{minutes, plural, one {You are trying it (# min left)} other {You are trying it (# min left)}}",
+      "vousEssayezSansDuree": "You are trying it",
+      "arreter": "Stop",
+      "coupeePourVous": "Off for you",
+      "globale": "Whole platform at once",
+      "telephone": "Features are adjusted from a desktop.",
+      "ouverteA": "Open to:",
+      "portee": {
+        "personne": "No one",
+        "tous": "Everyone",
+        "comptesDe": "accounts of {agences}",
+        "agenceSansNom": "agency #{id}",
+        "part": "{part}% of accounts",
+        "partAutres": "{part}% of other accounts"
+      },
+      "roles": {
+        "super_admin": {
+          "case": "Console operator",
+          "groupe": "console operators"
+        },
+        "agency_admin": {
+          "case": "Agency administrator",
+          "groupe": "agency administrators"
+        },
+        "agent": {
+          "case": "Agent",
+          "groupe": "agents"
+        },
+        "owner": {
+          "case": "Owner",
+          "groupe": "owners"
+        },
+        "service_provider": {
+          "case": "Service provider",
+          "groupe": "service providers"
+        },
+        "customer": {
+          "case": "Customer (any account)",
+          "groupe": "all customer accounts"
+        },
+        "tenant": {
+          "case": "Tenant",
+          "groupe": "tenants"
+        }
+      },
+      "flags": {
+        "media_watermark": {
+          "label": "Watermark on photos",
+          "phrase": "Published photos carry the agency’s logo."
+        },
+        "host_auto_space": {
+          "label": "Space created on publishing",
+          "phrase": "“Publish” creates a private host’s space without asking."
+        },
+        "radar_mandate": {
+          "label": "Publishing under Radar mandate",
+          "phrase": "A property found by the Radar is published under a Takussan mandate."
+        }
+      },
+      "dialogue": {
+        "titre": "Adjust “{label}”",
+        "ouverte": "Open",
+        "ouverteAide": "Off, the feature is open to no one, whatever the settings below.",
+        "roles": "Roles",
+        "agences": "Agencies",
+        "ajouterAgence": "Add an agency…",
+        "retirerAgence": "Remove {nom}",
+        "agencesAide": "A chosen agency opens the feature to all its accounts, on top of roles and share.",
+        "part": "Share of accounts",
+        "partAide": "Drawn from all accounts, stable for each.",
+        "resume": "In short:",
+        "globaleAide": "This feature is read for the whole platform at once: it opens to everyone or to no one.",
+        "verifier": "Review and save…",
+        "annuler": "Cancel"
+      },
+      "recap": {
+        "titreTous": "Open “{label}” to all agencies?",
+        "titrePersonne": "Close “{label}” to everyone?",
+        "titre": "Adjust “{label}”?",
+        "effetTous": "Every account of every agency will have access as soon as you save.",
+        "effetPersonne": "No one will have access any more, except operators trying it for their session.",
+        "effet": "It will be open, each segment on its own: {portee}.",
+        "ligne": "Open to",
+        "verbeTous": "Open to everyone",
+        "verbePersonne": "Close to everyone",
+        "verbe": "Save the setting",
+        "renoncer": "Back"
+      }
     },
     "alerts": {
       "editRule": "Edit rule",
@@ -17924,12 +18003,9 @@
       }
     },
     "platformSettings": {
-      "restartWarning": "A change may require a queue restart or a cache flush.",
-      "reset": "Reset",
       "saved": "Settings saved.",
       "updatedBy": "Updated by {name}",
       "updatedByOn": "Updated by {name} on {date}",
-      "defaultValue": "Default value",
       "errors": {
         "xofRequired": "XOF must remain among the supported currencies.",
         "integerList": "Enter at least one whole number of days, separated by commas."
@@ -17957,7 +18033,8 @@
         "platform": {
           "session_max_minutes": {
             "label": "Maximum operator session length",
-            "description": "In minutes, from 15 to 1440. Applies to sign-ins opened after saving."
+            "description": "In minutes, from 15 to 1440. Applies to sign-ins opened after saving.",
+            "effect": "Applies to sessions opened after saving."
           }
         },
         "credits": {
@@ -17991,7 +18068,8 @@
         "invoice": {
           "reminder_offsets_days": {
             "label": "Unpaid invoice reminders",
-            "description": "In days after the due date, from 1 to 365, ten reminders at most. An agency with its own setting keeps it."
+            "description": "In days after the due date, from 1 to 365, ten reminders at most. An agency with its own setting keeps it.",
+            "effect": "Reminders will go out at {valeur} for every agency without its own setting."
           }
         },
         "lease": {
@@ -18009,7 +18087,8 @@
           },
           "late_fee_percent": {
             "label": "Late fee for a new lease",
-            "description": "As a percentage of the amount still due, from 0 to 50. Prefilled when a lease is created, and editable. 0: no late fee. An agency with its own setting keeps it."
+            "description": "As a percentage of the amount still due, from 0 to 50. Prefilled when a lease is created, and editable. 0: no late fee. An agency with its own setting keeps it.",
+            "effect": "Applies to the next due dates of every agency without its own setting. Fees already applied do not change."
           },
           "late_fee_grace_days": {
             "label": "Grace period before the late fee",
@@ -18093,7 +18172,30 @@
       "disabled": "Off",
       "integerListPlaceholder": "3, 7, 15",
       "integerPlaceholder": "e.g. 30",
-      "decimalPlaceholder": "e.g. 12.5"
+      "decimalPlaceholder": "e.g. 12.5",
+      "sommaire": "Categories",
+      "sommaireAria": "Settings outline",
+      "sommaireModifs": "{n, plural, one {# change} other {# changes}}",
+      "parDefaut": "Default: {valeur}",
+      "revenirAuDefaut": "Back to default",
+      "modifieAvant": "Changed, not saved · before: {valeur}",
+      "redemarrage": "Requires a queue restart or a cache flush.",
+      "barre": {
+        "modifications": "{n, plural, one {# change} other {# changes}}",
+        "annuler": "Cancel",
+        "verifier": "Review and save…"
+      },
+      "recap": {
+        "titre": "{n, plural, one {Save # change?} other {Save # changes?}}",
+        "effet": "{n, plural, one {It applies to the whole platform.} other {They apply to the whole platform.}}",
+        "verbe": "{n, plural, one {Save # change} other {Save # changes}}",
+        "renoncer": "Back"
+      },
+      "valeurs": {
+        "aucunPlafond": "No cap",
+        "vide": "—"
+      },
+      "telephone": "Settings are changed from a desktop."
     },
     "agencyOnboarding": {
       "toastCreatedTitle": "Agency created",

@@ -102,7 +102,8 @@ describe('console plateforme — les gestes refusés se disent (P228.04)', () =>
     vi.mocked(overrideAdminFeatureFlag).mockRejectedValue(refus());
     rendre(<SessionOverrideToggle flag={drapeau} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Tester' }));
+    // TCK-3075 — « Pour vous » : « Essayer pour moi ».
+    await userEvent.click(screen.getByRole('button', { name: 'Essayer pour moi' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGE_API);
   });

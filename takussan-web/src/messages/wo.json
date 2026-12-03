@@ -14536,10 +14536,11 @@
         "lockedNotice": "Enum yu teknik ni fey yi, wàll yi ak nekkin yu biir dañu tëju ci kod bi."
       },
       "featureFlags": {
-        "title": "Feature flags",
-        "subtitle": "Kontarole génne yu mag yi, yu segment ak override sesioŋ.",
-        "emptyTitle": "Amul benn drapeau buy dox",
-        "emptyDescription": "Drapeau dafay feeñ fii ak kood bi koy jàng rekk. Dina dugg ci katalog bi ak fonksiyoŋ bi mu yilif."
+        "title": "Paramètres",
+        "subtitle": "Les règles de toute la plateforme, les fonctions qu’on ouvre peu à peu, et les comptes de paiement des agences.",
+        "emptyTitle": "Aucune fonction activable.",
+        "emptyDescription": "Quand l’équipe technique déclare une fonction à ouvrir peu à peu, elle apparaît ici, fermée à tout le monde.",
+        "metaTitle": "Fonctions activables · Console Takussan"
       },
       "integrations": {
         "title": "Boole ak jumtukaay yu biti",
@@ -14547,9 +14548,9 @@
         "criticalDown": "{count} boole fey bu am solo bu doxul."
       },
       "settings": {
-        "title": "Tegtal yu platform bi",
-        "subtitle": "Tànnal xaalis yi ak diirub sesiyoŋu operatëer yi. Paramètre yi am kood buy jàng rekk ñoo fi nekk.",
-        "sensitiveNotice": "Tegtal yi ñu màrke ni yu am solo man nañu laaj ñu tàmbalaat liiñ bi walla ñu fanq cache app bi."
+        "title": "Paramètres",
+        "subtitle": "Les règles de toute la plateforme, les fonctions qu’on ouvre peu à peu, et les comptes de paiement des agences.",
+        "metaTitle": "Paramètres · Console Takussan"
       },
       "templates": {
         "title": "Modèles de notification",
@@ -16942,24 +16943,102 @@
       }
     },
     "featureFlags": {
-      "colFlag": "Flag",
-      "colState": "Nekkin",
-      "colSegments": "Segment yi",
-      "colActions": "Aksioŋ yi",
-      "enabled": "Ubbeeku",
-      "disabled": "Tëju",
-      "global": "Ci lépp",
-      "configure": "Defar",
-      "configureFlag": "Defar {label}",
-      "configureGeneric": "Defar benn flag",
-      "enabledGlobally": "Ubbeeku ci lépp",
-      "disabledGlobally": "Tëju ci lépp",
-      "targetRoles": "Wàll yi ñu jubal",
-      "rollout": "Rollout %",
-      "test": "Seetlu ko",
-      "testing": "Yaa ngi ko seetlu",
-      "tableCaption": "Feature flag yu plateform bi",
-      "rolloutPlaceholder": "Ex. : 25"
+      "colActions": "Actions",
+      "tableCaption": "Fonctions activables de la plateforme",
+      "intro": "Des fonctions qu’on ouvre peu à peu : à personne, à quelques agences ou rôles, à une part des comptes, puis à tout le monde. « Pour vous » ne change que votre session.",
+      "colFonction": "Fonction",
+      "colOuverteA": "Ouverte à",
+      "colPourVous": "Pour vous",
+      "regler": "Régler…",
+      "essayer": "Essayer pour moi",
+      "vousEssayez": "{minutes, plural, one {Vous l’essayez (encore # min)} other {Vous l’essayez (encore # min)}}",
+      "vousEssayezSansDuree": "Vous l’essayez",
+      "arreter": "Arrêter",
+      "coupeePourVous": "Coupée pour vous",
+      "globale": "Toute la plateforme à la fois",
+      "telephone": "Les fonctions se règlent depuis le bureau.",
+      "ouverteA": "Ouverte à :",
+      "portee": {
+        "personne": "Personne",
+        "tous": "Tout le monde",
+        "comptesDe": "les comptes de {agences}",
+        "agenceSansNom": "l’agence n° {id}",
+        "part": "{part} % des comptes",
+        "partAutres": "{part} % des autres comptes"
+      },
+      "roles": {
+        "super_admin": {
+          "case": "Opérateur de la console",
+          "groupe": "les opérateurs de la console"
+        },
+        "agency_admin": {
+          "case": "Administrateur d’agence",
+          "groupe": "les administrateurs d’agence"
+        },
+        "agent": {
+          "case": "Agent",
+          "groupe": "les agents"
+        },
+        "owner": {
+          "case": "Propriétaire",
+          "groupe": "les propriétaires"
+        },
+        "service_provider": {
+          "case": "Prestataire",
+          "groupe": "les prestataires"
+        },
+        "customer": {
+          "case": "Client (tout compte)",
+          "groupe": "tous les comptes clients"
+        },
+        "tenant": {
+          "case": "Locataire",
+          "groupe": "les locataires"
+        }
+      },
+      "flags": {
+        "media_watermark": {
+          "label": "Filigrane sur les photos",
+          "phrase": "Les photos publiées portent le logo de l’agence."
+        },
+        "host_auto_space": {
+          "label": "Espace créé à la publication",
+          "phrase": "« Publier » crée l’espace d’un particulier sans lui poser de question."
+        },
+        "radar_mandate": {
+          "label": "Publication sous mandat du Radar",
+          "phrase": "Un bien repéré par le Radar se publie sous mandat Takussan."
+        }
+      },
+      "dialogue": {
+        "titre": "Régler « {label} »",
+        "ouverte": "Ouverte",
+        "ouverteAide": "Éteinte, la fonction n’est ouverte à personne, quels que soient les réglages ci-dessous.",
+        "roles": "Rôles",
+        "agences": "Agences",
+        "ajouterAgence": "Ajouter une agence…",
+        "retirerAgence": "Retirer {nom}",
+        "agencesAide": "Une agence choisie ouvre la fonction à tous ses comptes, en plus des rôles et de la part.",
+        "part": "Part des comptes",
+        "partAide": "Tirée parmi tous les comptes, stable pour chacun.",
+        "resume": "En résumé :",
+        "globaleAide": "Cette fonction se lit pour toute la plateforme à la fois : elle s’ouvre à tout le monde ou à personne.",
+        "verifier": "Vérifier et enregistrer…",
+        "annuler": "Annuler"
+      },
+      "recap": {
+        "titreTous": "Ouvrir « {label} » à toutes les agences ?",
+        "titrePersonne": "Fermer « {label} » à tout le monde ?",
+        "titre": "Régler « {label} » ?",
+        "effetTous": "Tous les comptes de toutes les agences y auront accès dès l’enregistrement.",
+        "effetPersonne": "Plus personne n’y aura accès, sauf les opérateurs qui l’essaient pour leur session.",
+        "effet": "Elle sera ouverte, chaque segment à lui seul : {portee}.",
+        "ligne": "Ouverte à",
+        "verbeTous": "Ouvrir à tout le monde",
+        "verbePersonne": "Fermer à tout le monde",
+        "verbe": "Enregistrer le réglage",
+        "renoncer": "Retour"
+      }
     },
     "alerts": {
       "editRule": "Modifier la règle",
@@ -17337,12 +17416,9 @@
       }
     },
     "platformSettings": {
-      "restartWarning": "Soppi bu nekk mën na laaj ñu dellu tàmbali liiñ bi walla setal kaas bi.",
-      "reset": "Delloo ko ci ndoorte",
       "saved": "Tegtal yi denc nañu.",
       "updatedBy": "{name} moo ko soppi",
       "updatedByOn": "{name} moo ko soppi ci {date}",
-      "defaultValue": "Njëg bu ndoorte",
       "errors": {
         "xofRequired": "XOF war na des ci xaalis yi ñu nangu.",
         "integerList": "Bindal benn limu fan bu mat lu mu néew néew, ñu xàjjale leen ak ay koma."
@@ -17370,7 +17446,8 @@
         "platform": {
           "session_max_minutes": {
             "label": "Diirub sesiyoŋu operatëer bi gëna yàgg",
-            "description": "Ci simili, li dale ci 15 ba 1440. Dafay dal ci duggu yi ñu ubbi ginnaaw bi ñu ko denc."
+            "description": "Ci simili, li dale ci 15 ba 1440. Dafay dal ci duggu yi ñu ubbi ginnaaw bi ñu ko denc.",
+            "effect": "S’applique aux connexions ouvertes après l’enregistrement."
           }
         },
         "credits": {
@@ -17404,7 +17481,8 @@
         "invoice": {
           "reminder_offsets_days": {
             "label": "Fàttali fakteer yu ñu feyul",
-            "description": "Ci fan yu topp bisu fey bi, 1 ba 365, fukki fàttali lu ëpp. Ajaans bu am tànneefam dina ko denc."
+            "description": "Ci fan yu topp bisu fey bi, 1 ba 365, fukki fàttali lu ëpp. Ajaans bu am tànneefam dina ko denc.",
+            "effect": "Les relances partiront à {valeur} pour toutes les agences qui n’ont pas leur propre réglage."
           }
         },
         "lease": {
@@ -17422,7 +17500,8 @@
           },
           "late_fee_percent": {
             "label": "Pénalité de retard d’un bail neuf",
-            "description": "En pourcentage du restant dû, de 0 à 50. Préremplie à la création d’un bail, modifiable. 0 : pas de pénalité. Une agence qui a son propre réglage garde le sien."
+            "description": "En pourcentage du restant dû, de 0 à 50. Préremplie à la création d’un bail, modifiable. 0 : pas de pénalité. Une agence qui a son propre réglage garde le sien.",
+            "effect": "S’applique aux prochaines échéances de toutes les agences sans réglage propre. Les frais déjà appliqués ne changent pas."
           },
           "late_fee_grace_days": {
             "label": "Délai de grâce avant pénalité",
@@ -17506,7 +17585,30 @@
       "disabled": "Doxul",
       "integerListPlaceholder": "3, 7, 15",
       "integerPlaceholder": "Ex. : 30",
-      "decimalPlaceholder": "Ex. : 12,5"
+      "decimalPlaceholder": "Ex. : 12,5",
+      "sommaire": "Catégories",
+      "sommaireAria": "Sommaire des réglages",
+      "sommaireModifs": "{n, plural, one {# modification} other {# modifications}}",
+      "parDefaut": "Par défaut : {valeur}",
+      "revenirAuDefaut": "Revenir au défaut",
+      "modifieAvant": "Modifié, non enregistré · avant : {valeur}",
+      "redemarrage": "Exige un redémarrage de la file ou un vidage du cache.",
+      "barre": {
+        "modifications": "{n, plural, one {# modification} other {# modifications}}",
+        "annuler": "Annuler",
+        "verifier": "Vérifier et enregistrer…"
+      },
+      "recap": {
+        "titre": "{n, plural, one {Enregistrer # modification ?} other {Enregistrer # modifications ?}}",
+        "effet": "{n, plural, one {Elle s’applique à toute la plateforme.} other {Elles s’appliquent à toute la plateforme.}}",
+        "verbe": "{n, plural, one {Enregistrer # modification} other {Enregistrer # modifications}}",
+        "renoncer": "Retour"
+      },
+      "valeurs": {
+        "aucunPlafond": "Aucun plafond",
+        "vide": "—"
+      },
+      "telephone": "Les réglages se modifient depuis le bureau."
     },
     "agencyOnboarding": {
       "toastCreatedTitle": "Ajaans bi sos na",

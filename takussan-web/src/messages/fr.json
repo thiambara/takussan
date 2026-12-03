@@ -15123,10 +15123,11 @@
         "lockedNotice": "Les enums techniques comme paiements, rôles et statuts internes restent verrouillés dans le code."
       },
       "featureFlags": {
-        "title": "Feature flags",
-        "subtitle": "Contrôlez les rollouts globaux, par segment et par override de session.",
-        "emptyTitle": "Aucun drapeau en service",
-        "emptyDescription": "Un drapeau n’apparaît ici qu’avec le code qui le lit. Il s’ajoutera au catalogue en même temps que la fonctionnalité qu’il commande."
+        "title": "Paramètres",
+        "subtitle": "Les règles de toute la plateforme, les fonctions qu’on ouvre peu à peu, et les comptes de paiement des agences.",
+        "emptyTitle": "Aucune fonction activable.",
+        "emptyDescription": "Quand l’équipe technique déclare une fonction à ouvrir peu à peu, elle apparaît ici, fermée à tout le monde.",
+        "metaTitle": "Fonctions activables · Console Takussan"
       },
       "integrations": {
         "title": "Intégrations tierces",
@@ -15134,9 +15135,9 @@
         "criticalDown": "{count, plural, one {# intégration paiement critique en panne.} other {# intégrations paiement critiques en panne.}}"
       },
       "settings": {
-        "title": "Paramètres plateforme",
-        "subtitle": "Réglez les devises et la durée des sessions opérateur. Seuls les paramètres qu’un code lit figurent ici.",
-        "sensitiveNotice": "Les paramètres marqués comme sensibles peuvent nécessiter un redémarrage de queue ou un vidage de cache applicatif."
+        "title": "Paramètres",
+        "subtitle": "Les règles de toute la plateforme, les fonctions qu’on ouvre peu à peu, et les comptes de paiement des agences.",
+        "metaTitle": "Paramètres · Console Takussan"
       },
       "templates": {
         "title": "Modèles de notification",
@@ -17529,24 +17530,102 @@
       }
     },
     "featureFlags": {
-      "colFlag": "Flag",
-      "colState": "État",
-      "colSegments": "Segments",
       "colActions": "Actions",
-      "enabled": "Activé",
-      "disabled": "Désactivé",
-      "global": "Global",
-      "configure": "Configurer",
-      "configureFlag": "Configurer {label}",
-      "configureGeneric": "Configurer un flag",
-      "enabledGlobally": "Activé globalement",
-      "disabledGlobally": "Désactivé globalement",
-      "targetRoles": "Rôles ciblés",
-      "rollout": "Rollout %",
-      "test": "Tester",
-      "testing": "Vous testez",
-      "tableCaption": "Feature flags de la plateforme",
-      "rolloutPlaceholder": "Ex. : 25"
+      "tableCaption": "Fonctions activables de la plateforme",
+      "intro": "Des fonctions qu’on ouvre peu à peu : à personne, à quelques agences ou rôles, à une part des comptes, puis à tout le monde. « Pour vous » ne change que votre session.",
+      "colFonction": "Fonction",
+      "colOuverteA": "Ouverte à",
+      "colPourVous": "Pour vous",
+      "regler": "Régler…",
+      "essayer": "Essayer pour moi",
+      "vousEssayez": "{minutes, plural, one {Vous l’essayez (encore # min)} other {Vous l’essayez (encore # min)}}",
+      "vousEssayezSansDuree": "Vous l’essayez",
+      "arreter": "Arrêter",
+      "coupeePourVous": "Coupée pour vous",
+      "globale": "Toute la plateforme à la fois",
+      "telephone": "Les fonctions se règlent depuis le bureau.",
+      "ouverteA": "Ouverte à :",
+      "portee": {
+        "personne": "Personne",
+        "tous": "Tout le monde",
+        "comptesDe": "les comptes de {agences}",
+        "agenceSansNom": "l’agence n° {id}",
+        "part": "{part} % des comptes",
+        "partAutres": "{part} % des autres comptes"
+      },
+      "roles": {
+        "super_admin": {
+          "case": "Opérateur de la console",
+          "groupe": "les opérateurs de la console"
+        },
+        "agency_admin": {
+          "case": "Administrateur d’agence",
+          "groupe": "les administrateurs d’agence"
+        },
+        "agent": {
+          "case": "Agent",
+          "groupe": "les agents"
+        },
+        "owner": {
+          "case": "Propriétaire",
+          "groupe": "les propriétaires"
+        },
+        "service_provider": {
+          "case": "Prestataire",
+          "groupe": "les prestataires"
+        },
+        "customer": {
+          "case": "Client (tout compte)",
+          "groupe": "tous les comptes clients"
+        },
+        "tenant": {
+          "case": "Locataire",
+          "groupe": "les locataires"
+        }
+      },
+      "flags": {
+        "media_watermark": {
+          "label": "Filigrane sur les photos",
+          "phrase": "Les photos publiées portent le logo de l’agence."
+        },
+        "host_auto_space": {
+          "label": "Espace créé à la publication",
+          "phrase": "« Publier » crée l’espace d’un particulier sans lui poser de question."
+        },
+        "radar_mandate": {
+          "label": "Publication sous mandat du Radar",
+          "phrase": "Un bien repéré par le Radar se publie sous mandat Takussan."
+        }
+      },
+      "dialogue": {
+        "titre": "Régler « {label} »",
+        "ouverte": "Ouverte",
+        "ouverteAide": "Éteinte, la fonction n’est ouverte à personne, quels que soient les réglages ci-dessous.",
+        "roles": "Rôles",
+        "agences": "Agences",
+        "ajouterAgence": "Ajouter une agence…",
+        "retirerAgence": "Retirer {nom}",
+        "agencesAide": "Une agence choisie ouvre la fonction à tous ses comptes, en plus des rôles et de la part.",
+        "part": "Part des comptes",
+        "partAide": "Tirée parmi tous les comptes, stable pour chacun.",
+        "resume": "En résumé :",
+        "globaleAide": "Cette fonction se lit pour toute la plateforme à la fois : elle s’ouvre à tout le monde ou à personne.",
+        "verifier": "Vérifier et enregistrer…",
+        "annuler": "Annuler"
+      },
+      "recap": {
+        "titreTous": "Ouvrir « {label} » à toutes les agences ?",
+        "titrePersonne": "Fermer « {label} » à tout le monde ?",
+        "titre": "Régler « {label} » ?",
+        "effetTous": "Tous les comptes de toutes les agences y auront accès dès l’enregistrement.",
+        "effetPersonne": "Plus personne n’y aura accès, sauf les opérateurs qui l’essaient pour leur session.",
+        "effet": "Elle sera ouverte, chaque segment à lui seul : {portee}.",
+        "ligne": "Ouverte à",
+        "verbeTous": "Ouvrir à tout le monde",
+        "verbePersonne": "Fermer à tout le monde",
+        "verbe": "Enregistrer le réglage",
+        "renoncer": "Retour"
+      }
     },
     "alerts": {
       "editRule": "Modifier la règle",
@@ -17924,12 +18003,9 @@
       }
     },
     "platformSettings": {
-      "restartWarning": "Une modification peut nécessiter un redémarrage de queue ou un vidage de cache.",
-      "reset": "Réinitialiser",
       "saved": "Paramètres enregistrés.",
       "updatedBy": "Modifié par {name}",
       "updatedByOn": "Modifié par {name} le {date}",
-      "defaultValue": "Valeur par défaut",
       "errors": {
         "xofRequired": "XOF doit rester dans les devises supportées.",
         "integerList": "Saisissez au moins un nombre entier de jours, séparés par des virgules."
@@ -17957,7 +18033,8 @@
         "platform": {
           "session_max_minutes": {
             "label": "Durée maximale d’une session opérateur",
-            "description": "En minutes, de 15 à 1440. S’applique aux connexions ouvertes après l’enregistrement."
+            "description": "En minutes, de 15 à 1440. S’applique aux connexions ouvertes après l’enregistrement.",
+            "effect": "S’applique aux connexions ouvertes après l’enregistrement."
           }
         },
         "credits": {
@@ -17991,7 +18068,8 @@
         "invoice": {
           "reminder_offsets_days": {
             "label": "Relances de facture impayée",
-            "description": "En jours après l’échéance, de 1 à 365, dix relances au plus. Une agence qui a son propre réglage garde le sien."
+            "description": "En jours après l’échéance, de 1 à 365, dix relances au plus. Une agence qui a son propre réglage garde le sien.",
+            "effect": "Les relances partiront à {valeur} pour toutes les agences qui n’ont pas leur propre réglage."
           }
         },
         "lease": {
@@ -18009,7 +18087,8 @@
           },
           "late_fee_percent": {
             "label": "Pénalité de retard d’un bail neuf",
-            "description": "En pourcentage du restant dû, de 0 à 50. Préremplie à la création d’un bail, modifiable. 0 : pas de pénalité. Une agence qui a son propre réglage garde le sien."
+            "description": "En pourcentage du restant dû, de 0 à 50. Préremplie à la création d’un bail, modifiable. 0 : pas de pénalité. Une agence qui a son propre réglage garde le sien.",
+            "effect": "S’applique aux prochaines échéances de toutes les agences sans réglage propre. Les frais déjà appliqués ne changent pas."
           },
           "late_fee_grace_days": {
             "label": "Délai de grâce avant pénalité",
@@ -18093,7 +18172,30 @@
       "disabled": "Désactivé",
       "integerListPlaceholder": "3, 7, 15",
       "integerPlaceholder": "Ex. : 30",
-      "decimalPlaceholder": "Ex. : 12,5"
+      "decimalPlaceholder": "Ex. : 12,5",
+      "sommaire": "Catégories",
+      "sommaireAria": "Sommaire des réglages",
+      "sommaireModifs": "{n, plural, one {# modification} other {# modifications}}",
+      "parDefaut": "Par défaut : {valeur}",
+      "revenirAuDefaut": "Revenir au défaut",
+      "modifieAvant": "Modifié, non enregistré · avant : {valeur}",
+      "redemarrage": "Exige un redémarrage de la file ou un vidage du cache.",
+      "barre": {
+        "modifications": "{n, plural, one {# modification} other {# modifications}}",
+        "annuler": "Annuler",
+        "verifier": "Vérifier et enregistrer…"
+      },
+      "recap": {
+        "titre": "{n, plural, one {Enregistrer # modification ?} other {Enregistrer # modifications ?}}",
+        "effet": "{n, plural, one {Elle s’applique à toute la plateforme.} other {Elles s’appliquent à toute la plateforme.}}",
+        "verbe": "{n, plural, one {Enregistrer # modification} other {Enregistrer # modifications}}",
+        "renoncer": "Retour"
+      },
+      "valeurs": {
+        "aucunPlafond": "Aucun plafond",
+        "vide": "—"
+      },
+      "telephone": "Les réglages se modifient depuis le bureau."
     },
     "agencyOnboarding": {
       "toastCreatedTitle": "Agence créée",

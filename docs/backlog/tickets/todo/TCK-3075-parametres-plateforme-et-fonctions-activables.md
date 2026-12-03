@@ -70,28 +70,28 @@ et `meta.profile_types: [..]` (la liste fermée des rôles ciblables, `profileTy
 
 ## Delta à produire
 
-- [ ] API : `override`, `override_expires_at`, `segments.agencies`, `meta.profile_types` ; test.
-- [ ] `platform-settings.tsx` refait : sommaire, barre unique, défaut et « Revenir au défaut », récapitulatif, garde de sortie.
-- [ ] `feature-flags.tsx` refait : phrases, « Ouverte à », « Pour vous », dialogue à cases et jetons, résumé, récapitulatif.
-- [ ] Clés de traduction des fonctions (libellé et phrase) et des rôles.
-- [ ] Références gelées des écrans cités de `console-f13-parametres` a=a et entrée dans `references/retenues.json` (le gel est par page : **ce ticket gèle `console-f13-parametres`** pour lui et pour TCK-3076).
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] API : `override`, `override_expires_at`, `segments.agencies`, `meta.profile_types` ; test.
+- [x] `platform-settings.tsx` refait : sommaire, barre unique, défaut et « Revenir au défaut », récapitulatif, garde de sortie.
+- [x] `feature-flags.tsx` refait : phrases, « Ouverte à », « Pour vous », dialogue à cases et jetons, résumé, récapitulatif.
+- [x] Clés de traduction des fonctions (libellé et phrase) et des rôles.
+- [x] Références gelées des écrans cités de `console-f13-parametres` a=a et entrée dans `references/retenues.json` (le gel est par page : **ce ticket gèle `console-f13-parametres`** pour lui et pour TCK-3076).
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Modifier « Frais de retard » (Location) et « Durée d'une session » (Limites techniques) : la barre dit « 2 modifications », le sommaire porte « 1 » sur deux catégories ; « Vérifier et enregistrer… » → deux lignes « avant → après » ; confirmer → **un seul** `PATCH admin/settings` contenant **ces deux clés seulement**.
-- [ ] AC2 — Une clé modifiée affiche « par défaut : <valeur> » ; « Revenir au défaut » met le brouillon à `default_value` (et compte une modification si la valeur enregistrée diffère).
-- [ ] AC3 — Avec une modification non enregistrée, cliquer une entrée de la colonne ouvre une confirmation ; « Rester » ne navigue pas.
-- [ ] AC4 — **Portée** : pour `{roles: [agent], agency_ids: [Dakar Immo], rollout_percentage: 30}`, la phrase nomme les trois segments séparément et **ne contient pas** « 30 % des agents » ; un test croise la phrase avec `evaluate()` sur trois comptes (un agent hors Dakar Immo, un compte de Dakar Immo non agent, un compte hors des deux dans le seau) — tous servis. Ablation : une phrase qui écrirait l'intersection rougit.
-- [ ] AC5 — « Pour vous » : fonction ouverte à tous, `override: null` → « Essayer pour moi » n'est **pas** rendu comme « Vous l'essayez » (le défaut de l'audit) ; `override: true` → « Vous l'essayez » et « Arrêter », qui envoie `enabled: false`.
-- [ ] AC6 — Dialogue « Régler » : cocher « Administrateur d'agence » et « Agent », ajouter une agence, glisser à 30 % → le `PATCH` porte `roles: [agency_admin, agent]`, `agency_ids: [id]`, `rollout_percentage: 30` ; une agence déjà ciblée s'affiche en jeton **nommé** et part dans le `PATCH`.
-- [ ] AC7 — Ouvrir une fonction à tous : récapitulatif « … à toutes les agences » avant tout `PATCH`.
-- [ ] AC8 — À 390 : aucun champ de saisie, ni barre, ni « Régler… », ni « Essayer pour moi » dans le DOM.
-- [ ] AC9 — `viewer` sur `/super-admin/settings` et `/super-admin/feature-flags` : « Réservé », zéro lecture.
+- [x] AC1 — Modifier « Frais de retard » (Location) et « Durée d'une session » (Limites techniques) : la barre dit « 2 modifications », le sommaire porte « 1 » sur deux catégories ; « Vérifier et enregistrer… » → deux lignes « avant → après » ; confirmer → **un seul** `PATCH admin/settings` contenant **ces deux clés seulement**.
+- [x] AC2 — Une clé modifiée affiche « par défaut : <valeur> » ; « Revenir au défaut » met le brouillon à `default_value` (et compte une modification si la valeur enregistrée diffère).
+- [x] AC3 — Avec une modification non enregistrée, cliquer une entrée de la colonne ouvre une confirmation ; « Rester » ne navigue pas.
+- [x] AC4 — **Portée** : pour `{roles: [agent], agency_ids: [Dakar Immo], rollout_percentage: 30}`, la phrase nomme les trois segments séparément et **ne contient pas** « 30 % des agents » ; un test croise la phrase avec `evaluate()` sur trois comptes (un agent hors Dakar Immo, un compte de Dakar Immo non agent, un compte hors des deux dans le seau) — tous servis. Ablation : une phrase qui écrirait l'intersection rougit.
+- [x] AC5 — « Pour vous » : fonction ouverte à tous, `override: null` → « Essayer pour moi » n'est **pas** rendu comme « Vous l'essayez » (le défaut de l'audit) ; `override: true` → « Vous l'essayez » et « Arrêter », qui envoie `enabled: false`.
+- [x] AC6 — Dialogue « Régler » : cocher « Administrateur d'agence » et « Agent », ajouter une agence, glisser à 30 % → le `PATCH` porte `roles: [agency_admin, agent]`, `agency_ids: [id]`, `rollout_percentage: 30` ; une agence déjà ciblée s'affiche en jeton **nommé** et part dans le `PATCH`.
+- [x] AC7 — Ouvrir une fonction à tous : récapitulatif « … à toutes les agences » avant tout `PATCH`.
+- [x] AC8 — À 390 : aucun champ de saisie, ni barre, ni « Régler… », ni « Essayer pour moi » dans le DOM.
+- [x] AC9 — `viewer` sur `/super-admin/settings` et `/super-admin/feature-flags` : « Réservé », zéro lecture.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3075.json` (modèle de TCK-2684) : les huit écrans de `console-f13-parametres` a=a cités plus haut, persona (`super_admin`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (coque, `SousNavigation`), alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3075.json` (modèle de TCK-2684) : les huit écrans de `console-f13-parametres` a=a cités plus haut, persona (`super_admin`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (coque, `SousNavigation`), alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
@@ -107,3 +107,13 @@ et `meta.profile_types: [..]` (la liste fermée des rôles ciblables, `profileTy
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **API** : `GET admin/feature-flags` rend `override`, `override_expires_at` (échéance sous sa propre clé de cache), `segments` de forme fixe avec `agencies` nommées (un seul `whereIn`), `global_only` (`Flag::readWithoutUser()`) et `meta.profile_types` (`FeatureFlagEvaluator::PROFILE_TYPES`). `FeatureFlagIndexTest` (8 cas) et `DateInventoryByValueTest` verts.
+- **Portée** : `portee-des-fonctions.ts` (fonction pure) ; `takussan-api/tests/fixtures/portee-des-fonctions.json` est lu par `FeatureFlagIndexTest` (contre `evaluate()`) ET par `portee-des-fonctions.test.ts`. Ablation : lecture en « et » → 2 rouges.
+- **Front** : pages serveur (`garderPageDeConsole`, `generateMetadata`) ; `PageDesParametres` (sommaire, barre unique, défaut, récapitulatif, garde de sortie par `useGardeDeSortie` réemployée) ; `PageDesFonctionsActivables` (phrases, « Pour vous », « Régler » à cases, jetons et curseur, récapitulatif). `AgencyCombobox` gagne `surChoix`.
+- **Tests** : `settings/__tests__/parametres.test.tsx` (13) et `feature-flags/__tests__/page.test.tsx` (12) remplacent 5 fichiers. Ablations : « Pour vous » sur `enabled_for_me` → 2 rouges ; envoi du brouillon entier → 4 rouges ; garde de page retirée → 1 rouge par page.
+- **Gel** : `console-f13-parametres` a=a, 11 écrans × 3 appareils (pour ce ticket et TCK-3076) ; fiche `fidelite/TCK-3075.json`.
+- **Écarts assumés** : `media_watermark` et `radar_mandate` sont lues sans compte, donc ni ciblage ni « Essayer pour moi » (un segment les fermerait pour tous) ; l'aide « Sans agence choisie, la fonction vaut pour toutes » de la maquette est fausse contre `evaluate()`, remplacée ; bornes dans la phrase de chaque clé (l'API n'en sert pas) ; phrase d'effet propre à trois clés, la phrase de la clé ailleurs.
+- **Non fait** : comparaisons au pixel AC-F2 à F5 (captures 1440, 1280 et 390 relevées, `scrollWidth − innerWidth = 0` ; 1024 et 768 non mesurés).

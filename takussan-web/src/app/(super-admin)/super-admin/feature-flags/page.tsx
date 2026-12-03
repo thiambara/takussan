@@ -1,56 +1,21 @@
-'use client';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
-import { useQuery } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
-import { Flag } from 'lucide-react';
-import { FeatureFlagTable } from '@/components/admin/super/feature-flags';
-import { fetchAdminFeatureFlags } from '@/lib/queries/super-admin';
-import type { AdminFeatureFlagsResponse } from '@/types/super-admin';
-import type { ApiError } from '@/lib/api';
-import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { PageHeader } from '@/components/console';
-import { EmptyState, ErrorState } from '@/components/feedback';
-import { Skeleton } from '@/components/ui/skeleton';
-import { SousNavigation } from '@/components/admin/super/briques/SousNavigation';
+import { PageDesFonctionsActivables } from '@/components/admin/super/feature-flags';
+import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-server';
 
-export default function SuperAdminFeatureFlagsPage() {
-  const t = useTranslations('superAdmin.pages.featureFlags');
-  const tShared = useTranslations('superAdmin.pages.shared');
-  const tCommon = useTranslations('common');
-  const messageErreur = useMessageErreurApi();
-  const query = useQuery<AdminFeatureFlagsResponse, ApiError>({
-    queryKey: ['super-admin', 'feature-flags'],
-    queryFn: fetchAdminFeatureFlags,
-    staleTime: 30_000,
-  });
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('superAdmin.pages.featureFlags');
+  return { title: t('metaTitle') };
+}
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t('title')}
-        description={t('subtitle')}
-        dessous={<SousNavigation />}
-      />
-
-      {query.isLoading ? (
-        <Skeleton className="h-64 rounded-xl" />
-      ) : query.isError ? (
-        <ErrorState
-          message={`${tShared('loadError')} ${messageErreur(query.error)}`}
-          onRetry={() => void query.refetch()}
-          retryLabel={tCommon('actions.retry')}
-        />
-      ) : (query.data?.data ?? []).length === 0 ? (
-        // TCK-600 — le catalogue est vide tant qu'aucun code ne lit de drapeau : l'écran le dit
-        // au lieu d'une table sans ligne.
-        <EmptyState
-          icon={<Flag className="size-8" aria-hidden="true" />}
-          title={t('emptyTitle')}
-          description={t('emptyDescription')}
-        />
-      ) : (
-        <FeatureFlagTable flags={query.data?.data ?? []} />
-      )}
-    </div>
-  );
+/**
+ * TCK-3075 (audit 13 § 8, décision 10a) — Paramètres › Fonctions activables : une phrase par fonction, « Ouverte à »
+ * en clair, « Pour vous » séparé de l'état général. Réservée au `super_admin`.
+ */
+export default async function SuperAdminFeatureFlagsPage() {
+  // TCK-3037 (ADR-0142 § 2) — avant toute lecture : sans le geste de la page, « Réservé » et rien de lu.
+  const reservee = await garderPageDeConsole('/super-admin/feature-flags');
+  if (reservee) return reservee;
+  return <PageDesFonctionsActivables />;
 }

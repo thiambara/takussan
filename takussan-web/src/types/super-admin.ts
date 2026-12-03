@@ -769,18 +769,26 @@ export type MaintenanceDeLaConsoleResponse = { data: MaintenanceDeLaConsole };
 export type AdminFeatureFlag = {
   key: string;
   client_visible: boolean;
+  // TCK-3075 — lue sans compte : s'ouvre à tout le monde ou à personne, ni ciblage ni « Essayer pour moi ».
+  global_only?: boolean;
   enabled: boolean;
   segments: {
     roles?: string[];
     agency_ids?: number[];
     rollout_percentage?: number;
+    // TCK-3075 — les noms des agences ciblées (une agence disparue n'y figure pas).
+    agencies?: { id: number; name: string }[];
   };
   updated_at: string | null;
   /** P98.10 — l'état évalué pour l'opérateur, bascule de session comprise. */
   enabled_for_me?: boolean;
+  // TCK-3075 — la bascule de session de l'opérateur (`null` sans bascule) et son échéance : « Pour vous » part d'elle.
+  override?: boolean | null;
+  override_expires_at?: string | null;
 };
 
-export type AdminFeatureFlagsResponse = { data: AdminFeatureFlag[] };
+// TCK-3075 — `meta.profile_types` : les rôles qu'un segment peut cibler.
+export type AdminFeatureFlagsResponse = { data: AdminFeatureFlag[]; meta?: { profile_types: string[] } };
 export type FeatureFlagsMeResponse = { data: Record<string, boolean> };
 
 /** TCK-600 — servie par clé : le libellé de l'événement se traduit (`superAdmin.alerts.events`). */

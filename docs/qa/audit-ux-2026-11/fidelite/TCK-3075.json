@@ -1,0 +1,219 @@
+{
+ "ticket": "TCK-3075",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Plateforme · sommaire, 2 modifications, barre d’enregistrement",
+   "route": "/super-admin/settings",
+   "persona": "super-admin (deux clés modifiées : « Pénalité de retard d’un bail neuf » et « Relances de facture impayée »)",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-0-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Plateforme · récapitulatif avant → après",
+   "route": "/super-admin/settings",
+   "persona": "super-admin (deux modifications, « Vérifier et enregistrer… » cliqué, jamais confirmé)",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-1-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Fonctions activables · en phrases",
+   "route": "/super-admin/feature-flags",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-2-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Fonctions activables · « Régler… » (rôles, agences, part, résumé)",
+   "route": "/super-admin/feature-flags",
+   "persona": "super-admin (« Régler… » de `host_auto_space`, une case, une agence, 30 %)",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-3-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Fonctions activables · ouvrir à tout le monde, récapitulatif",
+   "route": "/super-admin/feature-flags",
+   "persona": "super-admin (« Régler… » de `media_watermark`, « Ouverte » cochée, « Vérifier et enregistrer… », jamais confirmé)",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-4-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Fonctions activables · aucune",
+   "route": "/super-admin/feature-flags",
+   "persona": "super-admin (catalogue vide : doublure `--perturber`)",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-7-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 9,
+   "nom": "Lecture en échec",
+   "route": "/super-admin/settings",
+   "persona": "super-admin (lecture refusée : `--bloquer */api/super-admin/settings*`)",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-9-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-9-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-9-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 10,
+   "nom": "Niveau Lecture : réservé (les trois onglets)",
+   "route": "/super-admin/settings · /super-admin/feature-flags",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-10-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-10-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-10-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/settings · /super-admin/feature-flags",
+  "persona": "console-super-admin ; console-viewer (écran 10)",
+  "etat": "Base de dev du 2026-12-03 : 27 réglages, tous à leur valeur par défaut et sans auteur ; trois fonctions (`media_watermark` et `radar_mandate` éteintes et lues sans compte, `host_auto_space` ouverte à tous). Aucun geste confirmé contre l’API de dev.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "entrée du sommaire",
+   "produit": "[data-testid^=sommaire-] a, [data-testid=sommaire-des-reglages] a",
+   "maquette": "nav[aria-label=\"Sommaire des réglages\"] > span"
+  },
+  {
+   "nom": "ligne de réglage",
+   "produit": "[data-testid^=reglage-]",
+   "maquette": ".grid-cols-\\[1fr_240px\\]"
+  },
+  {
+   "nom": "barre d’enregistrement",
+   "produit": "[data-testid=barre-d-enregistrement]",
+   "maquette": ".sticky.bottom-0"
+  },
+  {
+   "nom": "ligne de fonction",
+   "produit": "tbody tr",
+   "maquette": "tbody tr"
+  },
+  {
+   "nom": "ligne de fonction (téléphone)",
+   "produit": "[data-testid^=fonction-]",
+   "maquette": ".min-h-\\[64px\\]"
+  }
+ ],
+ "zones": [
+  "coque",
+  "SousNavigation (TCK-3037)",
+  "état « Réservé » (TCK-3037)"
+ ],
+ "alias": {
+  "Mandat du Radar": "Publication sous mandat du Radar",
+  "media.watermark": "media_watermark",
+  "owners.agency_created_space": "host_auto_space",
+  "radar.mandate": "radar_mandate",
+  "Espace créé pour un propriétaire": "Espace créé à la publication",
+  "Frais de retard": "Pénalité de retard d’un bail neuf",
+  "Relances d’un loyer impayé": "Relances de facture impayée"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-2..4-*",
+   "element": "« Ouverte à : 30 % des agents · Dakar Immo, Thiès Properties »",
+   "propriete": "texte",
+   "exception": "donnée (tranché à la rédaction)",
+   "motif": "`evaluate()` cumule les segments en « ou » et la part porte sur tous les comptes : « Les agents · Les comptes de Dakar Immo et Thiès Properties · 30 % des autres comptes »."
+  },
+  {
+   "ecran": "a-3-*",
+   "element": "« Sans agence choisie, la fonction vaut pour toutes. »",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Faux contre `evaluate()` : une agence choisie OUVRE la fonction à ses comptes, en plus des rôles et de la part ; l’aide le dit."
+  },
+  {
+   "ecran": "a-2..4-*",
+   "element": "« Essayer pour moi » et segments de « Filigrane sur les photos »",
+   "propriete": "remplacé",
+   "exception": "donnée",
+   "motif": "`media_watermark` et `radar_mandate` sont lues sans compte (`Flag::readWithoutUser()`) : un segment les ferme pour tous et la bascule de session n’y change rien. « Pour vous » dit « Toute la plateforme à la fois », « Régler » ne propose que l’interrupteur."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "pastille « Active » de « Pour vous »",
+   "propriete": "remplacé",
+   "exception": "ticket",
+   "motif": "AC5 : « Vous l’essayez (encore N min) · Arrêter » selon `override`, jamais selon `enabled_for_me`."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "bornes sous le champ (« 0 à 10 % »)",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "L’API ne sert pas de bornes ; elles sont dans la phrase traduite de chaque clé (« En minutes, de 15 à 1440 »)."
+  },
+  {
+   "ecran": "a-1-*",
+   "element": "« 5 agences sur 7 » dans l’effet",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "Le nombre d’agences sans réglage propre n’est pas servi ; la phrase d’effet de la clé le dit sans compte."
+  },
+  {
+   "ecran": "a-*",
+   "element": "réglages et fonctions de la maquette",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Ceux de l’API."
+  }
+ ]
+}

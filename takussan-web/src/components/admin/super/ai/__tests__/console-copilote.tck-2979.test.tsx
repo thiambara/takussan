@@ -8,7 +8,7 @@ import { withIntl } from '@/test/intl';
 import type { AiUsageRow, PlatformSetting } from '@/types/super-admin';
 import { AiRolesPanel } from '../AiRolesPanel';
 import { AiUsagesPanel } from '../AiUsagesPanel';
-import { SettingsSection } from '../../platform-settings';
+import { SettingField } from '../../platform-settings'; // TCK-3075 — la section a laissé place à la page, le champ reste
 
 vi.mock('@/lib/queries/super-admin', () => ({
   fetchAdminAiUsages: vi.fn(),
@@ -61,7 +61,7 @@ describe('console IA du copilote (TCK-2979)', () => {
       key: 'ai.daily_budget_per_agency_usd', category: 'ai', type: 'decimal', value: '1.5', default_value: null, options: null,
       nullable: true, public: false, requires_restart: false, updated_at: null, updated_by: null,
     };
-    rendre(<SettingsSection title="IA" settings={[plafond]} />);
+    rendre(<SettingField setting={plafond} value={plafond.value} onChange={() => {}} />);
 
     expect(await screen.findByText(/≈ 900\s*F\s*CFA/)).toBeInTheDocument();
   });

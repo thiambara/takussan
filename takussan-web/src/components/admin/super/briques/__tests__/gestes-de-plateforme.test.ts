@@ -35,8 +35,7 @@ const ECRANS_DES_GESTES: Readonly<Record<string, Ticket>> = {
 const EN_ATTENTE: readonly string[] = [
   // TCK-3074 — `maintenance.tsx` branché : programmer et annuler passent par le récapitulatif.
   // TCK-3072 — `failed-jobs.tsx` branché : rejouer, tout rejouer et supprimer passent par le récapitulatif.
-  'src/components/admin/super/platform-settings.tsx',
-  'src/components/admin/super/feature-flags.tsx',
+  // TCK-3075 — `platform-settings.tsx` et `feature-flags.tsx` branchés : enregistrer les réglages et régler une fonction passent par le récapitulatif.
   'src/components/admin/super/integrations.tsx',
   'src/components/admin/super/ai/AiUsagesPanel.tsx',
   'src/components/admin/super/ai/AiModelsPanel.tsx',

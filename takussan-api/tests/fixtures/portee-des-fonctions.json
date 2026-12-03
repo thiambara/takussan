@@ -1,0 +1,41 @@
+{
+  "_lisez-moi": "TCK-3075 — la portée d'une fonction activable, lue par l'API (`FeatureFlagEvaluator::evaluate()`, `tests/Feature/Api/Admin/FeatureFlagIndexTest.php`) et par la console (`porteeDeLaFonction`, `takussan-web/src/components/admin/super/__tests__/portee-des-fonctions.test.ts`). Chaque compte dit s'il est servi : la console le déduit de la phrase qu'elle écrit, l'API de son évaluation. Une phrase qui lirait les segments en « et » rougit côté console. `agences` et `agences_du_compte` sont des alias (A, B) ; `dans_le_seau` : le compte tombe dans la part (`bucket() < rollout_percentage`).",
+  "cas": [
+    {
+      "nom": "AC4 — un rôle, une agence, 30 % : trois segments en « ou »",
+      "enabled": true,
+      "segments": { "roles": ["agent"], "agences": ["A"], "rollout_percentage": 30 },
+      "comptes": [
+        { "nom": "un agent hors de A", "roles": ["agent"], "agences_du_compte": ["B"], "dans_le_seau": false, "servi": true },
+        { "nom": "un propriétaire de A, pas agent", "roles": ["owner"], "agences_du_compte": ["A"], "dans_le_seau": false, "servi": true },
+        { "nom": "un compte hors des deux, dans le seau", "roles": [], "agences_du_compte": [], "dans_le_seau": true, "servi": true },
+        { "nom": "un compte hors des deux, hors du seau", "roles": [], "agences_du_compte": [], "dans_le_seau": false, "servi": false }
+      ]
+    },
+    {
+      "nom": "ouverte sans segment : tout le monde",
+      "enabled": true,
+      "segments": { "roles": [], "agences": [], "rollout_percentage": 0 },
+      "comptes": [
+        { "nom": "un compte sans profil, hors du seau", "roles": [], "agences_du_compte": [], "dans_le_seau": false, "servi": true }
+      ]
+    },
+    {
+      "nom": "éteinte : personne, quels que soient les segments",
+      "enabled": false,
+      "segments": { "roles": ["agent"], "agences": [], "rollout_percentage": 100 },
+      "comptes": [
+        { "nom": "un agent dans le seau", "roles": ["agent"], "agences_du_compte": ["A"], "dans_le_seau": true, "servi": false }
+      ]
+    },
+    {
+      "nom": "deux rôles seuls : les autres ne sont pas servis",
+      "enabled": true,
+      "segments": { "roles": ["agency_admin", "agent"], "agences": [], "rollout_percentage": 0 },
+      "comptes": [
+        { "nom": "un administrateur d'agence", "roles": ["agency_admin"], "agences_du_compte": ["A"], "dans_le_seau": false, "servi": true },
+        { "nom": "un propriétaire", "roles": ["owner"], "agences_du_compte": ["A"], "dans_le_seau": false, "servi": false }
+      ]
+    }
+  ]
+}

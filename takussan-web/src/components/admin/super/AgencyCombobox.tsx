@@ -29,6 +29,8 @@ interface AgencyComboboxProps {
   readonly className?: string;
   /** Placeholder du champ. Vaut le libellé « toutes agences » quand rien n'est choisi. */
   readonly placeholder?: string;
+  // TCK-3075 — un sélecteur qui AJOUTE (les jetons d'agences de « Régler » une fonction) : l'agence choisie, nom compris.
+  readonly surChoix?: (agence: { readonly id: number; readonly name: string }) => void;
 }
 
 /**
@@ -67,6 +69,7 @@ export function AgencyCombobox({
   label,
   className,
   placeholder,
+  surChoix, // TCK-3075
 }: AgencyComboboxProps) {
   const t = useTranslations('console.agencyCombobox');
   const [open, setOpen] = useState(false);
@@ -164,6 +167,7 @@ export function AgencyCombobox({
       onValueChange={(next) => {
         setLabelled(next);
         onChange(next?.value ?? '');
+        if (next && surChoix) surChoix({ id: Number(next.value), name: next.label }); // TCK-3075
         setQuery('');
       }}
     >

@@ -3,12 +3,22 @@
 namespace App\Services\Features;
 
 use App\Domain\Features\Flag;
+use App\Models\Concerns\HasProfiles;
 use App\Models\FeatureFlag;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
 class FeatureFlagEvaluator
 {
+    /**
+     * TCK-3075 — la liste FERMÉE des rôles qu'un segment `roles` peut cibler : les types que
+     * {@see HasProfiles::profileTypes()} peut émettre, dans son ordre (ce qu'on EST, puis ce
+     * qu'on FAIT). La console les propose en cases (`meta.profile_types`) au lieu d'une saisie libre ;
+     * `FeatureFlagIndexTest` la confronte à `profileTypes()`.
+     */
+    public const PROFILE_TYPES = ['super_admin', 'agency_admin', 'agent', 'owner', 'service_provider', 'customer', 'tenant'];
+
     public function isEnabled(string $key, ?User $user = null): bool
     {
         $catalogue = Flag::tryFrom($key);
@@ -112,7 +122,31 @@ class FeatureFlagEvaluator
     public function setOverride(User $user, string $key, bool $enabled): void
     {
         abort_code_unless(Flag::tryFrom($key), 404, 'feature_flag.unknown');
-        Cache::put($this->overrideKey($user, $key), $enabled, now()->addHour());
+        $expiresAt = now()->addHour();
+        Cache::put($this->overrideKey($user, $key), $enabled, $expiresAt);
+        // TCK-3075 — l'échéance, sous sa propre clé : la valeur de la bascule reste un booléen, lu tel quel par
+        // `isEnabled()`, et la console dit « encore 45 min ».
+        Cache::put($this->overrideExpiryKey($user, $key), $expiresAt->toIso8601String(), $expiresAt);
+    }
+
+    /**
+     * TCK-3075 — la bascule de session de l'opérateur sur une fonction, telle qu'elle est posée : `enabled` vaut
+     * `null` sans bascule, et `expires_at` est l'échéance (une heure après la pose), `null` si elle n'est pas connue.
+     *
+     * @return array{enabled: ?bool, expires_at: ?CarbonImmutable}
+     */
+    public function override(User $user, string $key): array
+    {
+        $enabled = Cache::get($this->overrideKey($user, $key));
+        if ($enabled === null) {
+            return ['enabled' => null, 'expires_at' => null];
+        }
+        $expiresAt = Cache::get($this->overrideExpiryKey($user, $key));
+
+        return [
+            'enabled' => (bool) $enabled,
+            'expires_at' => is_string($expiresAt) ? CarbonImmutable::parse($expiresAt) : null,
+        ];
     }
 
     public function bucket(string $key, int $userId): int
@@ -123,5 +157,10 @@ class FeatureFlagEvaluator
     private function overrideKey(User $user, string $key): string
     {
         return "feature_flag_override:{$user->id}:{$key}";
+    }
+
+    private function overrideExpiryKey(User $user, string $key): string
+    {
+        return "feature_flag_override_expires:{$user->id}:{$key}";
     }
 }
