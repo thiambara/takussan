@@ -101,6 +101,8 @@ Avant qu'un geste ne ferme la plateforme, ne coupe une IA, ne rejoue une tâche 
 - [ ] AC-F5 — Preuve dans la PR : par écran et par appareil, `conformes · écarts · absents · % pixels`, chemin du rideau.
 - [ ] AC-F6 — À 360 et à 1280, le dialogue tient sans défilement horizontal (`scrollWidth − innerWidth = 0`) ; au bureau sa largeur est celle de la maquette, au téléphone la feuille prend toute la largeur.
 
+- **Relevé de TCK-3045 (2026-12-03, ajout de la session)** : `AgencySubscriptionController@store`, `@cancel` et `@updateOverrides` changent aussi le prix ou la commission d'une agence et ne sont **pas** sous second facteur. Les mettre dans `ProtectedActions::STEP_UP` avec les gestes de ce ticket (récapitulatif de l'effet compris côté front), test d'ablation à l'appui.
+
 ## Hors périmètre
 
 - Brancher chaque geste : les tickets de la table (3072, 3074, 3075, 3076, 3078) ; les familles 9 à 12 l'emploient pour leurs propres gestes qui touchent toute la plateforme (abonnements, reversements), sans la redécrire.
