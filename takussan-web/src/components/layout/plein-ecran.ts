@@ -41,6 +41,16 @@ export function estDansLaConsole(pathname: string | null | undefined): boolean {
 }
 
 /**
+ * TCK-3036 (ADR-0142 § 8, décision 10 de l'audit 08) — `/super-admin` et ses pages : la console des OPÉRATEURS. Le
+ * bouton flottant « Messagerie » n'y est pas monté non plus. ⚠ `estDansLaConsole` désigne `/app` (son nom date d'avant
+ * la console des opérateurs) ; il n'est pas renommé ici, ses autres lecteurs (`porteLaBarreDOnglets`, `CorpsDuWidget`)
+ * parlent bien de `/app`.
+ */
+export function estDansLaConsoleDesOperateurs(pathname: string | null | undefined): boolean {
+  return pathname != null && (pathname === '/super-admin' || pathname.startsWith('/super-admin/'));
+}
+
+/**
  * TCK-2481 — les routes où la coque porte la barre d'onglets mobile : `/app` et ses pages, hors plein
  * écran. Lue par `AppShell` (la barre) et par `CorpsDuWidget` (le bouton flottant « Messagerie »,
  * qui ne se rend plus là où la barre porte déjà la messagerie). Une règle, deux lecteurs — comme

@@ -144,7 +144,9 @@ describe('AC1, AC2 — la face navigateur : la coque ne monte pas la page', () =
     api
       .sur('GET', '/api/admin/moderation', { data: [], meta: { total: 0 } })
       .sur('GET', '/api/announcements/active', { data: [] })
-      .sur('GET', '/api/maintenance/status', { data: { active: false } });
+      .sur('GET', '/api/maintenance/status', { data: { active: false } })
+      // TCK-3036 — la coque lit aussi la santé, les comptes de sa colonne et les profils du compte.
+      .parDefaut({ data: [], meta: { total: 0 } });
 
     rendre(
       <SuperAdminShell user={operateur} abilities={SUPPORT}>

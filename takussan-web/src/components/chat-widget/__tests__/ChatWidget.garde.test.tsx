@@ -39,7 +39,8 @@ describe('<ChatWidget> garde', () => {
   });
 
   // TCK-2619 — AVANT le cas connecté : l'usine du module ne compte qu'un premier chargement.
-  it.each(['/app', '/app/leases', '/app/messages'])('ne charge pas le corps sous la console (%s), même connecté', async (route) => {
+  // TCK-3036 (décision 10 de l'audit 08) — ni sous la console des opérateurs, `/super-admin`.
+  it.each(['/app', '/app/leases', '/app/messages', '/super-admin', '/super-admin/kyc'])('ne charge pas le corps sous la console (%s), même connecté', async (route) => {
     useAuthMock.mockReturnValue({ user: { id: 1 } });
     chemin.valeur = route;
     const { container } = render(<ChatWidget />);

@@ -138,10 +138,8 @@ describe('TCK-452 — une variante `dark:` ne vit que sous une portée (AC3)', (
 describe('TCK-452 — les surfaces sombres réelles rendent toujours leurs couleurs (AC1bis)', () => {
   it('les porteurs vivants sont dérivés, et la surface du bloc `.dark` diffère du clair', () => {
     const porteurs = porteesSombres().map((p) => p.fichier);
+    // TCK-3036 — la coque de la console n'en est plus (décision 1a de l'audit 08 : Lin, plus de surface sombre).
     expect(porteurs).toEqual(expect.arrayContaining([
-      'components/layout/SuperAdminSidebar.tsx',
-      'components/layout/SuperAdminTopbar.tsx',
-      'components/layout/SuperAdminShell.tsx',
       'components/admin/super/agency-detail.tsx',
       'components/ui/toast.tsx',
     ]));

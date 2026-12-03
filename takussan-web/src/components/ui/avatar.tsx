@@ -19,12 +19,14 @@ function Avatar({
 }: AvatarPrimitive.Root.Props & {
   size?: TailleAvatar
 }) {
+  // TCK-3036 — plus de `dark:after:mix-blend-lighten` : aucune portée `.dark` ne monte plus d'avatar (la coque de la
+  // console, qui l'y mettait par `UserMenu`, est claire) ; la variante ne s'appliquait plus jamais (garde TCK-452).
   return (
     <AvatarPrimitive.Root
       data-slot="avatar"
       data-size={size}
       className={cn(
-        "group/avatar relative flex size-8 shrink-0 overflow-hidden rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
+        "group/avatar relative flex size-8 shrink-0 overflow-hidden rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6",
         "data-[size=28]:size-avatar-28 data-[size=32]:size-avatar-32 data-[size=36]:size-avatar-36 data-[size=40]:size-avatar-40 data-[size=44]:size-avatar-44 data-[size=48]:size-avatar-48",
         className
       )}

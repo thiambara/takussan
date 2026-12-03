@@ -408,6 +408,74 @@
         "health": "État des dépendances — base, cache, stockage, envois — et files de tâches.",
         "maintenance": "Fermer la plateforme aux utilisateurs, avec un message et une fenêtre.",
         "settings": "Devises, formats, frais et limites techniques de la plateforme."
+      },
+      "coque": {
+        "familles": "Familles de la console",
+        "titreParDefaut": "Console",
+        "allerA": "Aller à…",
+        "allerANom": "Aller à",
+        "plusDActions": "Plus d’actions",
+        "onglets": "Navigation de la console",
+        "menu": "Menu",
+        "recherche": "Recherche",
+        "fermer": "Fermer",
+        "nomAvecCompte": "{libelle}, {compte}",
+        "santeOk": "Tout fonctionne",
+        "santeDegradee": "Service dégradé",
+        "pagesDeLaFamille": "Pages de la famille {famille}",
+        "compte": {
+          "menuDe": "Menu du compte de {nom}",
+          "langue": "Langue",
+          "doubleAuthentification": "Ma double authentification",
+          "ouvrirEspace": "Ouvrir mon espace Takussan",
+          "ouvrirEspaceNomme": "Ouvrir mon espace Takussan · {espace}",
+          "typesDEspace": {
+            "agency_admin": "Agence",
+            "owner": "Propriétaire",
+            "agent": "Agent",
+            "service_provider": "Prestataire"
+          }
+        },
+        "impersonation": {
+          "bureau": "Vous consultez le compte de <strong>{cible}</strong> en lecture seule · fin à {fin}",
+          "telephone": "Compte de <strong>{cible}</strong> · lecture seule · fin à {fin}",
+          "ouvrirSonEspace": "Ouvrir son espace",
+          "quitter": "Quitter",
+          "sortie": "Sortie…",
+          "cibleInconnue": "l’utilisateur n° {id}",
+          "finInconnue": "l’échéance"
+        },
+        "palette": {
+          "titre": "Aller à",
+          "description": "Les pages, les files à traiter et les données que votre niveau peut ouvrir. Flèches pour choisir, Entrée pour ouvrir.",
+          "champ": "Aller à",
+          "placeholder": "Aller à…",
+          "echap": "Échap",
+          "groupes": {
+            "pages": "Pages",
+            "aTraiter": "À traiter",
+            "agences": "Agences",
+            "personnes": "Personnes",
+            "biens": "Biens"
+          },
+          "fileEnAttente": "{libelle} · {count, plural, one {# en attente} other {# en attente}}",
+          "etatsDAgence": {
+            "verifiee": "vérifiée",
+            "nonVerifiee": "non vérifiée",
+            "suspendue": "suspendue",
+            "inactive": "inactive"
+          },
+          "minimum": "Au moins 3 caractères pour chercher dans les données.",
+          "aucun": "Aucun résultat pour « {q} ».",
+          "resultats": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
+          "piedChoisir": "pour choisir",
+          "piedOuvrir": "pour ouvrir",
+          "cherche": {
+            "viewer": "Pages, files, agences",
+            "support": "Pages, files, agences, personnes",
+            "super_admin": "Pages, files, agences, personnes, biens"
+          }
+        }
       }
     },
     "notifications": {

@@ -7,7 +7,12 @@ import type {
   KycDossiersResponse,
   ModerationItemStatus,
   ModerationItemType,
+  PlatformHealthResponse,
 } from '@/types/super-admin';
+import type { RadarDashboardResponse } from '@/types/radar';
+// TCK-3036 — la lecture des espaces du compte, sans `hooks/useProfiles` (qui tire l'espace `profile` dans la console).
+import { CLE_PROFILS } from '@/lib/cache-d-espace';
+import type { MyProfilesResponse } from '@/types/profile';
 
 /**
  * Ce que la COQUE de la console super-admin lit sur chaque écran — TCK-1202 (P104.05), méthode de
@@ -135,4 +140,66 @@ export function requeteJobsEchoues(params: { page?: number; perPage?: number } =
 export async function fetchAdminAgencyUpgradePendingCount(): Promise<number> {
   const json = await appelBff<{ count: number }>('/api/super-admin/agency-upgrade-requests/pending-count');
   return json.count;
+}
+
+/* ───────────────────────── TCK-3036 — la coque de la console (rail, colonne, onglets, « Aller à ») ───────────────────────── */
+
+/**
+ * TCK-3036 — les espaces du compte (« Ouvrir mon espace Takussan · … »), sous la clé de `useMyProfiles` : la même
+ * lecture, le même cache, sans importer `hooks/useProfiles` — dont la bascule lit `profile.switcher`, un espace de
+ * messages que la console n'a pas à servir.
+ */
+export const CLE_ESPACES_DU_COMPTE = CLE_PROFILS;
+export function fetchEspacesDuCompte(): Promise<MyProfilesResponse> {
+  return appelBff<MyProfilesResponse>('/api/me/profiles');
+}
+
+/**
+ * TCK-3036 — la santé, pour le POINT de la coque (rail « Plateforme », entrée « Santé », onglet « Santé ») : la même
+ * clé que la page Santé (`HealthDashboard`), donc une seule requête quand les deux sont montées. L'API sert un
+ * instantané en cache 60 s (`HealthcheckService::SNAPSHOT_KEY`) : aucune sonde n'est relancée par appel.
+ * `fetchPlatformHealth` de `super-admin.ts` reste celui de la page : l'importer ici ferait entrer ce module entier
+ * dans la coque (TCK-1202).
+ */
+export const CLE_SANTE_DE_LA_PLATEFORME = ['super-admin', 'health'] as const;
+
+export async function fetchSanteDeLaCoque(): Promise<PlatformHealthResponse> {
+  return appelBff<PlatformHealthResponse>('/api/super-admin/health');
+}
+
+/**
+ * TCK-3036 — les relances Radar dues (pastille d'« Annonceurs » et de l'onglet « Radar »), lues comme
+ * `NavigationDuRadar` les lit : même clé (`radarKeys.dashboard()`), même route. `lib/queries/radar.ts` n'est pas
+ * importé pour la même raison que ci-dessus.
+ */
+export const CLE_TABLEAU_DU_RADAR = ['super-admin', 'radar', 'dashboard'] as const;
+
+export async function fetchTableauDuRadarDeLaCoque(): Promise<RadarDashboardResponse> {
+  return appelBff<RadarDashboardResponse>('/api/super-admin/radar/dashboard');
+}
+
+/** TCK-3036 — une agence trouvée par « Aller à » : nom, ville et état, jamais le slug. */
+export type AgenceDeLaPalette = {
+  id: number;
+  name: string;
+  city?: string | null;
+  status: 'active' | 'inactive' | 'suspended' | null;
+  is_verified: boolean;
+};
+
+/**
+ * TCK-3036 — les agences de « Aller à » (`GET /api/admin/agencies`, geste `platform.agencies.view`) : la seule
+ * source d'agences de la palette, à tout niveau — la recherche globale rend le slug en sous-ligne, et une agence ne
+ * s'y montre jamais par son slug. Cinq au plus.
+ */
+export async function fetchAgencesDeLaPalette(q: string, signal?: AbortSignal): Promise<{ data: AgenceDeLaPalette[] }> {
+  return appelBff<{ data: AgenceDeLaPalette[] }>('/api/super-admin/agencies', {
+    signal,
+    params: {
+      fields: { agencies: 'id,name,city,status,is_verified' },
+      filter: { search: q },
+      sort: 'name',
+      per_page: 5,
+    },
+  });
 }

@@ -408,6 +408,74 @@
         "health": "Dependencies — database, cache, storage, sending — and task queues.",
         "maintenance": "Close the platform to users, with a message and a time window.",
         "settings": "Currencies, formats, fees and technical limits of the platform."
+      },
+      "coque": {
+        "familles": "Console families",
+        "titreParDefaut": "Console",
+        "allerA": "Go to…",
+        "allerANom": "Go to",
+        "plusDActions": "More actions",
+        "onglets": "Console navigation",
+        "menu": "Menu",
+        "recherche": "Search",
+        "fermer": "Close",
+        "nomAvecCompte": "{libelle}, {compte}",
+        "santeOk": "All systems working",
+        "santeDegradee": "Service degraded",
+        "pagesDeLaFamille": "Pages of the {famille} family",
+        "compte": {
+          "menuDe": "Account menu for {nom}",
+          "langue": "Language",
+          "doubleAuthentification": "My two-factor authentication",
+          "ouvrirEspace": "Open my Takussan space",
+          "ouvrirEspaceNomme": "Open my Takussan space · {espace}",
+          "typesDEspace": {
+            "agency_admin": "Agency",
+            "owner": "Owner",
+            "agent": "Agent",
+            "service_provider": "Service provider"
+          }
+        },
+        "impersonation": {
+          "bureau": "You are viewing <strong>{cible}</strong>’s account read-only · ends at {fin}",
+          "telephone": "<strong>{cible}</strong>’s account · read-only · ends at {fin}",
+          "ouvrirSonEspace": "Open their space",
+          "quitter": "Leave",
+          "sortie": "Leaving…",
+          "cibleInconnue": "user #{id}",
+          "finInconnue": "the deadline"
+        },
+        "palette": {
+          "titre": "Go to",
+          "description": "Pages, queues to process and data your level can open. Arrows to choose, Enter to open.",
+          "champ": "Go to",
+          "placeholder": "Go to…",
+          "echap": "Esc",
+          "groupes": {
+            "pages": "Pages",
+            "aTraiter": "To process",
+            "agences": "Agencies",
+            "personnes": "People",
+            "biens": "Properties"
+          },
+          "fileEnAttente": "{libelle} · {count, plural, one {# pending} other {# pending}}",
+          "etatsDAgence": {
+            "verifiee": "verified",
+            "nonVerifiee": "not verified",
+            "suspendue": "suspended",
+            "inactive": "inactive"
+          },
+          "minimum": "At least 3 characters to search the data.",
+          "aucun": "No results for “{q}”.",
+          "resultats": "{count, plural, =0 {No results} one {# result} other {# results}}",
+          "piedChoisir": "to choose",
+          "piedOuvrir": "to open",
+          "cherche": {
+            "viewer": "Pages, queues, agencies",
+            "support": "Pages, queues, agencies, people",
+            "super_admin": "Pages, queues, agencies, people, properties"
+          }
+        }
       }
     },
     "notifications": {

@@ -59,8 +59,9 @@ describe('TCK-487 — `--primary` tient son seuil sur tout fond connu', () => {
     const sousPortee = fichiersSousPorteeSombre();
     const fichiers = FICHIERS.filter((f) => sousPortee.has(nommer(f)));
     expect(fichiers.length, 'aucun fichier sous portée sombre : la dérivation a cassé').toBeGreaterThan(5);
-    // Le badge « console » est LE site sombre de ce ticket : s'il n'est plus mesuré, rien ne l'est.
-    expect(fichiers.map(nommer)).toContain('components/layout/SuperAdminTopbar.tsx');
+    // TCK-3036 — la coque de la console a quitté la surface sombre (décision 1a) : le témoin est le toast, qui
+    // garde la sienne. S'il n'est plus mesuré, rien ne l'est.
+    expect(fichiers.map(nommer)).toContain('components/ui/toast.tsx');
     const { sous } = echecs(fichiers, JETONS_SOMBRE, true);
     expect(sous, 'couple(s) `primary` sous le seuil sous une portée `.dark`').toEqual([]);
   });

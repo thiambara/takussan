@@ -88,36 +88,36 @@ Aucun nouvel endpoint.
 
 ## Delta à produire
 
-- [ ] Coque bureau : liseré, rail, colonne (tête, « Aller à », famille, pages, pied), zone de contenu `background`, portée `data-portee-app`.
-- [ ] Coque téléphone : en-tête, onglets par niveau, Menu en feuille, « Aller à » plein écran.
-- [ ] « Aller à » : moteur extrait de `PaletteDeCommandes`, sources de la console (pages, files, données), `⌘ K` / `Ctrl K` ; `GlobalSearch` retiré.
-- [ ] Menu du compte de la console (langue, double authentification, espace, déconnexion) ; `UserMenu` n'est plus monté par la console.
-- [ ] Bandeau d'impersonation dans la console.
-- [ ] `ChatWidget` effacé sous `/super-admin`.
-- [ ] Références gelées de `console-coque` a=c (aucune n'existe au 2026-12-03) et entrée dans `references/retenues.json`.
-- [ ] Tests réécrits (remplacer, ne pas empiler) : `SuperAdminShell.a11y.test.tsx`, le test de contraste de la colonne, `ChatWidget.test.tsx`, `sombre-local.tck-452.test.ts` ; neufs : onglets par niveau, Menu, palette par niveau, bandeau d'impersonation.
-- [ ] `docs/design-guidelines.md` : les cotes de la coque de la console ; `takussan-web/CLAUDE.md` § Responsive : la phrase « La barre de `/super-admin` (`w-64`) est à re-mesurer » remplacée par la mesure (rail 56 + colonne 224 → largeur utile à 1440).
+- [x] Coque bureau : liseré, rail, colonne (tête, « Aller à », famille, pages, pied), zone de contenu `background`, portée `data-portee-app`.
+- [x] Coque téléphone : en-tête, onglets par niveau, Menu en feuille, « Aller à » plein écran.
+- [x] « Aller à » : moteur extrait de `PaletteDeCommandes`, sources de la console (pages, files, données), `⌘ K` / `Ctrl K` ; `GlobalSearch` retiré.
+- [x] Menu du compte de la console (langue, double authentification, espace, déconnexion) ; `UserMenu` n'est plus monté par la console.
+- [x] Bandeau d'impersonation dans la console.
+- [x] `ChatWidget` effacé sous `/super-admin`.
+- [x] Références gelées de `console-coque` a=c (aucune n'existe au 2026-12-03) et entrée dans `references/retenues.json`.
+- [x] Tests réécrits (remplacer, ne pas empiler) : `SuperAdminShell.a11y.test.tsx`, le test de contraste de la colonne, `ChatWidget.test.tsx`, `sombre-local.tck-452.test.ts` ; neufs : onglets par niveau, Menu, palette par niveau, bandeau d'impersonation.
+- [x] `docs/design-guidelines.md` : les cotes de la coque de la console ; `takussan-web/CLAUDE.md` § Responsive : la phrase « La barre de `/super-admin` (`w-64`) est à re-mesurer » remplacée par la mesure (rail 56 + colonne 224 → largeur utile à 1440).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — À 1440, `super_admin` sur `/super-admin/kyc` : le rail montre six familles, « Comptes » active ; la colonne titre « Comptes » et liste ses six pages, « KYC » active ; aucune ligne de la colonne n'est sous le pli à 900 px de haut (`nav.scrollHeight ≤ clientHeight`).
-- [ ] AC2 — `viewer` : rail Accueil · Comptes · Plateforme ; onglets du téléphone Accueil · Agences · Santé · Menu ; `support` : Accueil · Recherche · Modération · Radar · Menu ; aucun lien rendu vers une route dont le geste manque (assertion dérivée de l'inventaire).
-- [ ] AC3 — Santé dégradée (double de `GET /api/admin/health`) : point `destructive` sur le rail « Plateforme », l'entrée « Santé » et l'onglet « Santé » du téléphone ; santé bonne : aucun point rouge.
-- [ ] AC4 — « Aller à » avec « dakar » : `viewer` obtient « Pages » et « Agences », aucune requête de recherche globale (`/api/super-admin/search`, relais de `GET /api/admin/search`) après `await api.auRepos()` ; `support` obtient aussi « Personnes » ; `super_admin` aussi « À traiter » et « Biens » ; aucune sous-ligne d'agence n'est un slug. Ablation : interroger la recherche sans le geste → rouge.
-- [ ] AC5 — Menu du compte d'un `support` sans espace : pas de « Ouvrir mon espace Takussan » ; d'un `super_admin` qui a une agence : « Ouvrir mon espace Takussan · Dakar Immo » ; ni « Administration », ni « Retour à l'espace perso », ni « Mon profil » dans la console.
-- [ ] AC6 — Session d'impersonation ouverte (double de `/api/impersonation/current`) : le bandeau paraît sur toute page de la console, au bureau et au téléphone ; « Quitter » appelle l'arrêt et le bandeau disparaît.
-- [ ] AC7 — Aucun bouton « Messagerie » ni lien vers `/app/messages` sous `/super-admin` (390 et 1440).
-- [ ] AC8 — À 390, les cibles « Aller à », « Plus d'actions » et chaque onglet mesurent ≥ 44 px ; « Aller à » a un nom accessible ; le lien d'évitement est le premier focalisable.
+- [x] AC1 — À 1440, `super_admin` sur `/super-admin/kyc` : le rail montre six familles, « Comptes » active ; la colonne titre « Comptes » et liste ses six pages, « KYC » active ; aucune ligne de la colonne n'est sous le pli à 900 px de haut (`nav.scrollHeight ≤ clientHeight`).
+- [x] AC2 — `viewer` : rail Accueil · Comptes · Plateforme ; onglets du téléphone Accueil · Agences · Santé · Menu ; `support` : Accueil · Recherche · Modération · Radar · Menu ; aucun lien rendu vers une route dont le geste manque (assertion dérivée de l'inventaire).
+- [x] AC3 — Santé dégradée (double de `GET /api/admin/health`) : point `destructive` sur le rail « Plateforme », l'entrée « Santé » et l'onglet « Santé » du téléphone ; santé bonne : aucun point rouge.
+- [x] AC4 — « Aller à » avec « dakar » : `viewer` obtient « Pages » et « Agences », aucune requête de recherche globale (`/api/super-admin/search`, relais de `GET /api/admin/search`) après `await api.auRepos()` ; `support` obtient aussi « Personnes » ; `super_admin` aussi « À traiter » et « Biens » ; aucune sous-ligne d'agence n'est un slug. Ablation : interroger la recherche sans le geste → rouge.
+- [x] AC5 — Menu du compte d'un `support` sans espace : pas de « Ouvrir mon espace Takussan » ; d'un `super_admin` qui a une agence : « Ouvrir mon espace Takussan · Dakar Immo » ; ni « Administration », ni « Retour à l'espace perso », ni « Mon profil » dans la console.
+- [x] AC6 — Session d'impersonation ouverte (double de `/api/impersonation/current`) : le bandeau paraît sur toute page de la console, au bureau et au téléphone ; « Quitter » appelle l'arrêt et le bandeau disparaît.
+- [x] AC7 — Aucun bouton « Messagerie » ni lien vers `/app/messages` sous `/super-admin` (390 et 1440).
+- [x] AC8 — À 390, les cibles « Aller à », « Plus d'actions » et chaque onglet mesurent ≥ 44 px ; « Aller à » a un nom accessible ; le lien d'évitement est le premier focalisable.
 - [ ] AC9 — Relevé avant/après de `/super-admin/agencies` (page non touchée) à 1440 et 390 : le document ne défile pas horizontalement, aucun élément ne se chevauche ; l'écart se borne à la coque et à la densité ×0,9 du contenu.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — **Fiche de fidélité** `docs/qa/audit-ux-2026-11/fidelite/TCK-3036.json` (modèle de TCK-2684) : chaque écran de `console-coque` a=c cité plus haut, référence gelée datée, persona (`super_admin`, `support`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (rail, colonne, en-tête du téléphone, barre d'onglets), alias de libellés.
+- [x] AC-F1 — **Fiche de fidélité** `docs/qa/audit-ux-2026-11/fidelite/TCK-3036.json` (modèle de TCK-2684) : chaque écran de `console-coque` a=c cité plus haut, référence gelée datée, persona (`super_admin`, `support`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (rail, colonne, en-tête du téléphone, barre d'onglets), alias de libellés.
 - [ ] AC-F2 — **Zéro écart non expliqué** à 390 × 844 et 1440 × 900 (densité ×0,9) contre la référence gelée, hors exceptions ci-dessus, ou chaque écart au tableau « écarts acceptés » de la PR avec son motif.
 - [ ] AC-F3 — **Rien ne manque** : aucun libellé ni icône de la maquette absent sans alias ou motif écrit ; aucun élément de la coque absent de la maquette sans motif.
 - [ ] AC-F4 — **Zones identiques** : rail, colonne, en-tête et barre d'onglets à ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — **Preuve dans la PR** : par écran et par appareil, `conformes · écarts · absents · % pixels`, et le chemin du rideau ; la session valide sur le rideau (délégation du porteur du 2026-12-03).
-- [ ] AC-F6 — **Largeurs intermédiaires** (ADR-0106 § 4) : à 1280, la zone de contenu garde au moins 1 000 px ; à 1024 et à 768, le document ne défile pas horizontalement (`scrollWidth − innerWidth = 0`) ; **entre `md` et `lg` (768 à 1023 px) : le rail seul**, la colonne de la famille s'ouvre en panneau superposé (clic sur une famille, `Échap` la ferme) sans repousser le contenu ; **sous `md`**, la coque du téléphone. Tranché le 2026-12-03 par la session (délégation du porteur) : la console est un outil de bureau, une tablette garde le rail qui dit où l'on est.
+- [x] AC-F6 — **Largeurs intermédiaires** (ADR-0106 § 4) : à 1280, la zone de contenu garde au moins 1 000 px ; à 1024 et à 768, le document ne défile pas horizontalement (`scrollWidth − innerWidth = 0`) ; **entre `md` et `lg` (768 à 1023 px) : le rail seul**, la colonne de la famille s'ouvre en panneau superposé (clic sur une famille, `Échap` la ferme) sans repousser le contenu ; **sous `md`**, la coque du téléphone. Tranché le 2026-12-03 par la session (délégation du porteur) : la console est un outil de bureau, une tablette garde le rail qui dit où l'on est.
 
 ## Hors périmètre
 
@@ -128,3 +128,13 @@ Aucun nouvel endpoint.
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- Coque refaite (`SuperAdminShell` + `components/layout/console/*`) : liseré, rail 56 px, colonne 224 px dès `lg`, panneau superposé de `md` à `lg` (`Échap`), en-tête + onglets par niveau + Menu en feuille au téléphone, `data-portee-app`, plus de surface sombre ; `SuperAdminSidebar`, `SuperAdminTopbar`, `GlobalSearch` supprimés.
+- « Aller à » : moteur extrait de `PaletteDeCommandes` (`useListeDeLaPalette`), sources pages / À traiter / agences / personnes / biens filtrées par geste ; ⌘ K / Ctrl K.
+- Tests : `SuperAdminShell.coque.test.tsx` (23, AC1-AC6, AC-F6), `SuperAdminShell.a11y.test.tsx` (8, AC8), gardes réécrites (sombre-local, portées sombres, encre-primary, encre-sans-alpha, skeleton ×2, flèche de retour, garde de page, ChatWidget.garde). Ablations : recherche globale sans geste → rouge ; santé sans geste → rouge ; ChatWidget sous `/super-admin` → rouge.
+- Écarts au ticket (le code gagne) : les agences de « Aller à » viennent de `GET /api/admin/agencies` à tout niveau (la recherche globale rend le slug) ; « Plus d'actions » ouvre le Menu ; aucun compteur de tâches en échec (le point de santé le porte) ; une donnée de la recherche dont la page est refusée au niveau n'est pas proposée (les biens, pour `support`).
+- Fidélité : références `console-coque` c gelées (18), `retenues.json`, fiche `TCK-3036.json` (zones rail / colonne / en-tête / onglets). À 1440 la largeur utile est 1101 px ; à 1280, `main` = 1000 px ; 1024 et 768 sans débord.
+- Non fait : AC9 (relevé AVANT de `/super-admin/agencies`, l'arbre partagé ne l'a plus) et AC-F2 à AC-F5 (comparaison par zone et rideau : le contenu des écrans appartient à TCK-3038/3082, en cours).
+

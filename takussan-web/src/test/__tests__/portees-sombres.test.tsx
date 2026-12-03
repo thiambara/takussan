@@ -132,9 +132,15 @@ describe('portées `.dark` — la tolérance de TCK-371 est conditionnelle et ga
     // ramasse le cas qu'aucun raisonnement sur l'arbre DOM n'aurait trouvé.
     expect(portees.length).toBeGreaterThanOrEqual(3);
     const parFichier = new Map(portees.map((p) => [p.fichier, p]));
-    const portail = parFichier.get('components/layout/SuperAdminShell.tsx');
-    expect(portail, 'la portée posée sur un `<SheetContent>` de PORTAIL a disparu du relevé').toBeDefined();
-    expect(portail!.balises).toContain('SheetContent');
+    // TCK-3036 — la portée de PORTAIL réelle (le tiroir sombre de `SuperAdminShell`) a disparu avec la surface sombre de
+    // la console : la capacité est désormais éprouvée sur le banc (un `<SheetContent>` de portail, ci-dessous), et les
+    // porteurs réels restants (toast, fiche d'agence) sur le relevé.
+    expect(parFichier.has('components/ui/toast.tsx')).toBe(true);
+    expect(parFichier.has('components/admin/super/agency-detail.tsx')).toBe(true);
+    const racine = mkdtempSync(join(tmpdir(), 'portees-portail-'));
+    const fichier = join(racine, 'Portail.tsx');
+    writeFileSync(fichier, 'export function C() { return (<Sheet><SheetContent className="dark bg-sidebar p-0"><p /></SheetContent></Sheet>); }\n');
+    expect(balisesSousLaClasse(fichier, CLASSE_SOMBRE), 'la portée posée sur un `<SheetContent>` de PORTAIL n’est plus vue').toContain('SheetContent');
   });
 
   it("AC3 — aucune portée n'est posée par du DOM impératif, seul angle mort restant", () => {

@@ -89,7 +89,6 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   // téléphone, la flèche unique (`BoutonFlecheDeRetour`).
   'src/components/auth/RetourDEntree.tsx': 'hors-app',
   'src/components/home/Navbar.tsx': 'hors-app',
-  'src/components/layout/SuperAdminSidebar.tsx': 'hors-app',
   'src/app/(super-admin)/super-admin/agency-upgrade-requests/[id]/page.tsx': 'hors-app',
   'src/components/admin/super/agency-detail.tsx': 'hors-app',
   'src/components/admin/super/radar/annonceur/RadarAdvertiserCard.tsx': 'hors-app',
