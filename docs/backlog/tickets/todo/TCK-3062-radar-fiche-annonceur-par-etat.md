@@ -79,11 +79,11 @@ En ouvrant un annonceur, le `support` lit **où il en est** et trouve **le proch
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3062.json` : les huit écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3062.json` : les huit écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, « À faire » et « Annonces » restent côte à côte ; sous 1280, « Annonces » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -106,3 +106,47 @@ _(à remplir par implementing-specs)_
 - Fidélité : 24 références gelées (8 écrans × 3), fiche `TCK-3062.json`. Mesuré a-0 bureau-1440 : 40 conformes · 21 écarts · 31 absents · 12,75 % ; a-0 téléphone : 0 · 12 · 31 · 29,07 % (la maquette dessine un écran sans coque). AC-F1 à F5 non cochés : 2 couples sur 24, écran STOP non reproduit (aucun annonceur STOP dans le jeu de dev). AC-F6 : `debordementX = 0` à 1024, 768, 1280 (côte à côte à 1280, capture).
 - Écarts : prise en charge par `BandeauPriseEnCharge` (phrases existantes) ; prochain geste fermé sans prise (l'API exige la prise pour préparer) ; « Relancer la réclamation » absent (TCK-3063).
 
+### Fidélité (passe du 2026-12-03)
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| fiche-annonceur a-0 · telephone | 0 | 12 | 31 | 29.85 % |
+| fiche-annonceur a-0 · bureau-1440 | 53 | 29 | 40 | 12.93 % |
+| fiche-annonceur a-0 · bureau-1280 | 53 | 29 | 40 | 13.02 % |
+| fiche-annonceur a-2 · telephone | 0 | 7 | 46 | 19.61 % |
+| fiche-annonceur a-2 · bureau-1440 | 53 | 28 | 37 | 5.33 % |
+| fiche-annonceur a-2 · bureau-1280 | 53 | 28 | 37 | 5.72 % |
+| fiche-annonceur a-3 · telephone | 0 | 7 | 46 | 16.92 % |
+| fiche-annonceur a-3 · bureau-1440 | 53 | 33 | 39 | 7.34 % |
+| fiche-annonceur a-3 · bureau-1280 | 53 | 33 | 39 | 7.93 % |
+| fiche-annonceur a-4 · telephone | 0 | 7 | 36 | 18.23 % |
+| fiche-annonceur a-4 · bureau-1440 | 54 | 28 | 35 | 6.06 % |
+| fiche-annonceur a-4 · bureau-1280 | 54 | 28 | 34 | 6.5 % |
+| fiche-annonceur a-5 · telephone | 0 | 7 | 46 | 19.57 % |
+| fiche-annonceur a-5 · bureau-1440 | 57 | 31 | 41 | 5.38 % |
+| fiche-annonceur a-5 · bureau-1280 | 57 | 31 | 39 | 5.73 % |
+| fiche-annonceur a-6 · telephone | 0 | 7 | 42 | 23.05 % |
+| fiche-annonceur a-6 · bureau-1440 | 52 | 19 | 29 | 3.69 % |
+| fiche-annonceur a-6 · bureau-1280 | 52 | 19 | 29 | 3.84 % |
+| fiche-annonceur a-7 · telephone | 0 | 12 | 31 | 29.85 % |
+| fiche-annonceur a-7 · bureau-1440 | 53 | 29 | 40 | 12.93 % |
+| fiche-annonceur a-7 · bureau-1280 | 53 | 29 | 40 | 13.02 % |
+
+Zones > 0,5 % : console-f12-fiche-annonceur a-0 telephone : en-tête du téléphone 6.4 %; console-f12-fiche-annonceur a-2 telephone : en-tête du téléphone 6.4 %; console-f12-fiche-annonceur a-3 telephone : en-tête du téléphone 6.4 %; console-f12-fiche-annonceur a-4 telephone : en-tête du téléphone 6.4 %; console-f12-fiche-annonceur a-5 bureau-1280 : colonne 0.55 %; console-f12-fiche-annonceur a-5 bureau-1440 : colonne 0.55 %; console-f12-fiche-annonceur a-5 telephone : en-tête du téléphone 6.4 %; console-f12-fiche-annonceur a-6 telephone : en-tête du téléphone 6.4 %; console-f12-fiche-annonceur a-7 telephone : en-tête du téléphone 6.4 %.
+
+- Corrections : titre « À faire » en `text-onglet` (14 px) ; balayage `text-xs` → 12 px (cf. TCK-3061) ; verdict de l'IA (confiance, vérifié par…, clauses manquantes) en 13 px au bureau.
+- Écran 6 (STOP) : relevé sur un annonceur semé puis défait (`do_not_contact_at`, un message `stop`) ; aucune donnée existante touchée.
+- Non relevé : écran 1 (dialogue « Poser l'issue ») — la prise en charge de Moussa Diop a expiré en dev, le geste est désactivé ; le dialogue est prouvé par `FicheParEtat.tck-3062.test.tsx`.
+
+Écarts acceptés :
+
+- Écarts de brique (signalés, passe des briques à part — non corrigés ici) : `StatusBadge` (bord 1 px, rayon, 21,6 px de haut au lieu de 20, 10,8 px/500 au lieu de 11 px/600) ; `Button` sm (28,8 px de haut au lieu de 32, rayon 9) ; `DataTable` (cellules : padding qui rétrécit les textes, boîtes d'en-tête 40 px) ; `PuceDeFiltre` à la densité ×0,9 ; `PageDeConsole` (`space-y-6`, titre et sous-titre en 417 px au lieu de 848, en-tête du téléphone).
+- Écarts de coque : trait des icônes lucide (`globals.css` : 1,75 au téléphone, 1,5 dès md, au lieu de 2) ; libellé « Radar » de la colonne ; barre d'onglets du téléphone du super-admin.
+- Voile des dialogues et bord transparent de `Button` : primitives partagées avec `/app` (ADR-0142 § 3) — d'où les écrans de dialogue à 65-89 % de pixels (le voile couvre la page).
+- Encre douce (TCK-658) : textes en `rgb(… / 0.8, 0.75, 0.6)` au lieu d'une encre pleine.
+- Données : la base de dev n'est pas celle de la maquette (noms, dates, comptes, longueurs de texte) — écarts de largeur et de contenu.
+- Résidu de densité : des textes de 13 px restent à 12,6 (`text-sm` ×0,9) et quelques-uns lisent 12 là où la maquette écrit 11 ou 13 ; non repris un par un.
+- Téléphone : 0 conforme — la maquette dessine une fiche dédiée au téléphone, le produit empile la mise en page du bureau sous la coque. Écart structurel, NON accepté. Zone « en-tête du téléphone » 6,4 % : `PageDeConsole` (brique). `BandeauPriseEnCharge` : « Personne ne traite cet annonceur » (donnée expirée).
+
+- AC-F1 coché (8 écrans, rôles, motif écrit pour l'écran 1). AC-F5 coché. AC-F6 déjà coché. AC-F2/F3 non cochés (téléphone structurel, briques). AC-F4 non coché (en-tête du téléphone 6,4 %, colonne 0,55 %).
+- Rapports : `takussan-web/.fidelite/TCK-3062/` (non versionné).

@@ -29,7 +29,8 @@
     "bureau-1280": "references/console-f12-fiche-annonceur/a-1-bureau-1280.json"
    },
    "gele_le": "2026-12-03",
-   "etat": "dialogue ouvert par « Poser l’issue »"
+   "etat": "dialogue ouvert par « Poser l’issue »",
+   "non_releve": "2026-12-03 : la prise en charge de Moussa Diop (semée par TCK-3061 pour 6 h) a expiré ; « Poser l’issue » est désactivé sans prise en charge, et la reprendre modifierait une donnée existante. Éprouvé par `FicheParEtat.tck-3062.test.tsx`."
   },
   {
    "page": "console-f12-fiche-annonceur",
@@ -100,7 +101,7 @@
     "bureau-1280": "references/console-f12-fiche-annonceur/a-6-bureau-1280.json"
    },
    "gele_le": "2026-12-03",
-   "etat": "aucun annonceur STOP dans le jeu de dev du 2026-12-03 : à semer"
+   "etat": "semé le temps du relevé (passe du 2026-12-03) : « Cheikh Ba », do_not_contact_at il y a 21 j, une annonce contactée, un message clos en « stop » — script et annulation : scratchpad f12/stop/seed.php, undo.php (identifiants écrits par le script, défaits aussitôt après le relevé)"
   },
   {
    "page": "console-f12-fiche-annonceur",
@@ -180,17 +181,19 @@
    "motif": "La fiche garde la coque du téléphone (en-tête et onglets de TCK-3036) ; le prochain geste passe en barre basse au-dessus des onglets."
   }
  ],
- "roles_css": [
-  {
-   "nom": "tête d'état",
-   "produit": "[data-testid=radar-annonceur-etat]",
-   "maquette": ".mt-4.flex.items-center.gap-3.rounded-xl"
-  },
+ "roles": [
   {
    "nom": "bloc « À faire »",
-   "produit": "[data-testid=radar-annonceur-a-faire]",
-   "maquette": ".rounded-xl.border.border-border.bg-card"
+   "appareil": "desktop",
+   "produit": {
+    "boiteDe": "À faire ·",
+    "min": 60
+   },
+   "maquette": {
+    "boiteDe": "À faire ·",
+    "min": 60
+   }
   }
  ],
- "roles": []
+ "roles_note": "Passe du 2026-12-03 : `roles_css` n’était lu par aucune commande ; le bloc « À faire » se désigne par la plus petite section de ≥ 60 px qui contient « À faire · ». La tête d’état n’a pas de libellé commun aux écrans (elle porte l’état lui-même) : jugée par ses ancres."
 }

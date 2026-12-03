@@ -76,8 +76,8 @@ Le `super_admin` règle **un seul mécanisme sur une seule page** — quels site
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3067.json` : les neuf écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, tête d'état), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table des passages tient sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -100,3 +100,53 @@ _(à remplir par implementing-specs)_
 - **Écart assumé (AC2)** : le support n'a plus de dépli. Portée et découverte se lisent dans la ligne du site ; les URL de départ ne se lisent plus (tck-2438 AC5 réécrit en absence de champ).
 - **Fidélité** : références `console-f12-collecte` gelées (27), fiche `fidelite/TCK-3067.json`. AC-F6 mesuré : table des passages 940/940 à 1280, débord 0 à 768/1024/1280. Relevé a-1 (support) : 1440 → 32 conformes · 63 écarts · 27 absents · 6,08 % ; téléphone → 12 · 16 · 19 · 9,51 % (données de dev). AC-F2 à F5 restent à la PR : les autres écrans, sous une charge de 26/8, n'ont pas été relevés.
 - **Écarts à la maquette** : sous-titre `crawl.subtitle` (ticket), pas de filtre « Site » des passages, ni montant du budget d'IA, ni « Désépingler », ni lien externe du site ; fréquence en champ 60–10 080.
+
+### Fidélité (passe du 2026-12-03)
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| collecte a-0 · telephone | 6 | 15 | 39 | 10.47 % |
+| collecte a-0 · bureau-1440 | 36 | 60 | 68 | 7.84 % |
+| collecte a-0 · bureau-1280 | 36 | 60 | 68 | 8.17 % |
+| collecte a-1 · telephone | 12 | 14 | 22 | 9.53 % |
+| collecte a-1 · bureau-1440 | 32 | 52 | 38 | 6.3 % |
+| collecte a-1 · bureau-1280 | 32 | 52 | 38 | 6.59 % |
+| collecte a-2 · telephone | 6 | 4 | 45 | 12.23 % |
+| collecte a-2 · bureau-1440 | 31 | 46 | 44 | 4.66 % |
+| collecte a-2 · bureau-1280 | 31 | 46 | 44 | 4.95 % |
+| collecte a-3 · telephone | 6 | 4 | 51 | 11.09 % |
+| collecte a-3 · bureau-1440 | 29 | 23 | 30 | 19.53 % |
+| collecte a-3 · bureau-1280 | 29 | 23 | 30 | 17.01 % |
+| collecte a-4 · telephone | 5 | 5 | 112 | 15.41 % |
+| collecte a-4 · bureau-1440 | 31 | 63 | 112 | 69.06 % |
+| collecte a-4 · bureau-1280 | 31 | 63 | 112 | 65.2 % |
+| collecte a-5 · telephone | 6 | 4 | 35 | 8.28 % |
+| collecte a-5 · bureau-1440 | 30 | 21 | 15 | 3.07 % |
+| collecte a-5 · bureau-1280 | 30 | 21 | 15 | 3.34 % |
+| collecte a-6 · telephone | 6 | 16 | 39 | 10.05 % |
+| collecte a-6 · bureau-1440 | 32 | 55 | 74 | 7.37 % |
+| collecte a-6 · bureau-1280 | 32 | 55 | 74 | 7.85 % |
+| collecte a-7 · telephone | 6 | 4 | 42 | 13.57 % |
+| collecte a-7 · bureau-1440 | 31 | 52 | 52 | 6.49 % |
+| collecte a-7 · bureau-1280 | 31 | 52 | 52 | 6.98 % |
+| collecte a-8 · telephone | 12 | 14 | 22 | 9.53 % |
+| collecte a-8 · bureau-1440 | 32 | 52 | 38 | 6.3 % |
+| collecte a-8 · bureau-1280 | 32 | 52 | 38 | 6.59 % |
+
+Zones > 0,5 % : aucune.
+
+- Corrections : balayage `text-xs` → 12 px ; en-têtes de la table des passages en 12 px ; compte des annonces neuves d'un site en 13 px au bureau.
+- Non relevé : écran 0 avec son menu ⋯ — `expat_dakar` et `coinafrique` sont éteints en dev, le menu n'est pas rendu (le relevé de l'écran 0 est pris sans le menu).
+
+Écarts acceptés :
+
+- Écarts de brique (signalés, passe des briques à part — non corrigés ici) : `StatusBadge` (bord 1 px, rayon, 21,6 px de haut au lieu de 20, 10,8 px/500 au lieu de 11 px/600) ; `Button` sm (28,8 px de haut au lieu de 32, rayon 9) ; `DataTable` (cellules : padding qui rétrécit les textes, boîtes d'en-tête 40 px) ; `PuceDeFiltre` à la densité ×0,9 ; `PageDeConsole` (`space-y-6`, titre et sous-titre en 417 px au lieu de 848, en-tête du téléphone).
+- Écarts de coque : trait des icônes lucide (`globals.css` : 1,75 au téléphone, 1,5 dès md, au lieu de 2) ; libellé « Radar » de la colonne ; barre d'onglets du téléphone du super-admin.
+- Voile des dialogues et bord transparent de `Button` : primitives partagées avec `/app` (ADR-0142 § 3) — d'où les écrans de dialogue à 65-89 % de pixels (le voile couvre la page).
+- Encre douce (TCK-658) : textes en `rgb(… / 0.8, 0.75, 0.6)` au lieu d'une encre pleine.
+- Données : la base de dev n'est pas celle de la maquette (noms, dates, comptes, longueurs de texte) — écarts de largeur et de contenu.
+- Résidu de densité : des textes de 13 px restent à 12,6 (`text-sm` ×0,9) et quelques-uns lisent 12 là où la maquette écrit 11 ou 13 ; non repris un par un.
+- a-4 (dialogue « Nouvelle cible ») à 65-69 % : voile ADR-0142 § 3. a-3 à 17-20 % : panneau de réglage du site (donnée éteinte).
+
+- AC-F1 et AC-F6 déjà cochés. AC-F4 coché : aucune zone > 0,5 %. AC-F5 coché. AC-F2/F3 non cochés (briques, données).
+- Rapports : `takussan-web/.fidelite/TCK-3067/` (non versionné).

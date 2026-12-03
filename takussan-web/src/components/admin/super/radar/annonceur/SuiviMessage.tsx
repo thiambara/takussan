@@ -80,9 +80,9 @@ export function SuiviMessage({
             {message.sent_at !== null ? t('awaiting.sentAt', { date: fmt.dateTime(message.sent_at) }) : null}
           </p>
           {/* TCK-2426 — par où il est parti : une réponse par l'API n'arrive que sur un message envoyé par l'API. */}
-          <p className="text-xs text-muted-foreground"><CanalMessage message={message} avecExplication /></p>
+          <p className="text-[0.75rem] text-muted-foreground"><CanalMessage message={message} avecExplication /></p>
         </div>
-        <span className="text-xs text-muted-foreground uppercase">{message.locale}</span>
+        <span className="text-[0.75rem] text-muted-foreground uppercase">{message.locale}</span>
       </header>
 
       {message.outcome !== null ? (
@@ -98,7 +98,7 @@ export function SuiviMessage({
         <h3 className="text-sm font-semibold text-foreground">{t('reply.heading')}</h3>
         {reponses.length === 0 ? <p className="text-sm text-muted-foreground">{t('reply.none')}</p> : null}
         {reponses.map((reponse) => <ReponseVerdict key={reponse.id} reponse={reponse} message={message.message} />)}
-        {enAttente ? <p className="text-xs text-muted-foreground">{t('reply.waitVerdict')}</p> : null}
+        {enAttente ? <p className="text-[0.75rem] text-muted-foreground">{t('reply.waitVerdict')}</p> : null}
         <DeposerReponse onDeposer={onDeposer} desactive={desactive || enAttente} enCours={depotEnCours} />
       </section>
 
@@ -118,7 +118,7 @@ export function SuiviMessage({
           ) : null}
           {proposeSansReponse ? (
             <>
-              <p className="text-xs text-muted-foreground">{t('followUp.noAnswerHint')}</p>
+              <p className="text-[0.75rem] text-muted-foreground">{t('followUp.noAnswerHint')}</p>
               <Button type="button" disabled={desactive || sansReponseEnCours} onClick={onSansReponse}>
                 {sansReponseEnCours ? t('followUp.noAnswering') : t('followUp.noAnswer')}
               </Button>

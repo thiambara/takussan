@@ -111,7 +111,7 @@ export function PartParNature() {
                     <div className="h-2 overflow-hidden rounded-full bg-muted/50" aria-hidden="true">
                       <div className={`h-full rounded-full ${TONS[n]}`} style={{ width: `${Math.round(part * 1000) / 10}%` }} />
                     </div>
-                    <p className="text-xs tabular-nums text-muted-foreground">
+                    <p className="text-[0.75rem] tabular-nums text-muted-foreground">
                       {t('counts', { advertisers: annonceurs, listings: historique.listings[n] ?? 0 })}
                     </p>
                   </li>

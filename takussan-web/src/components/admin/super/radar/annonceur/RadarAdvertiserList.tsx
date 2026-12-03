@@ -113,7 +113,7 @@ function FilesDesAnnonceurs() {
             data-file={q}
             className={cn(
               // Maquette : 14 px, compte de 18 px en 11 px — en `rem` arbitraire, que la densité ×0,9 du bureau ne réduit pas.
-              'relative inline-flex h-10 flex-none items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring md:h-11 md:rounded-sm md:border-0 md:px-0 lg:h-auto lg:pb-3 lg:text-[0.875rem]',
+              'relative inline-flex h-10 flex-none items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring md:h-11 md:rounded-sm md:border-0 md:px-0 lg:h-auto lg:pb-3 lg:text-[0.875rem] lg:leading-normal',
               // Au téléphone, des puces (la file active en encre pleine) ; une file vide n'y paraît pas, sauf ouverte.
               actif
                 ? 'border-foreground bg-foreground text-background md:bg-transparent md:text-foreground md:after:absolute md:after:inset-x-0 md:after:-bottom-px md:after:h-0.5 md:after:bg-primary'
@@ -221,7 +221,7 @@ function FilesDesAnnonceurs() {
       {/* 5a — la saisie rapide d'une annonce, en bouton plein au bas de l'écran du téléphone (hors de la lecture : là
           aussi quand la file est vide). */}
       <div className="fixed inset-x-0 bottom-[var(--barre-onglets-hauteur)] z-20 border-t border-border bg-card px-4 py-3 md:hidden">
-        <Button type="button" variant="outline" className="h-11 w-full text-[0.9375rem]" onClick={() => setSaisie(true)}>
+        <Button type="button" variant="outline" className="h-11 w-full rounded-md px-4 text-[0.9375rem]" onClick={() => setSaisie(true)}>
           <ClipboardPaste className="size-4" aria-hidden="true" />
           {t('pasteListing')}
         </Button>

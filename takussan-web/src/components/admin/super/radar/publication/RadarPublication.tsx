@@ -288,9 +288,9 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
         <Button type="button" disabled={gestesFermes || fermee || cochees.length === 0 || tropDePhotos} onClick={() => { setErreurPublication(null); setConfirmation('compte'); }}>
           {t('publish', { count: cochees.length })}
         </Button>
-        {cochees.length === 0 && !cochageFerme ? <p className="text-xs text-muted-foreground">{t('nothingChecked')}</p> : null}
+        {cochees.length === 0 && !cochageFerme ? <p className="text-[0.75rem] text-muted-foreground">{t('nothingChecked')}</p> : null}
         {tropDePhotos ? (
-          <p className="text-xs text-destructive" data-testid="radar-publication-plafond">
+          <p className="text-[0.75rem] text-destructive" data-testid="radar-publication-plafond">
             {t('overPhotoLimit', { count: resume.photos, max: apercu.max_photos })}
           </p>
         ) : null}

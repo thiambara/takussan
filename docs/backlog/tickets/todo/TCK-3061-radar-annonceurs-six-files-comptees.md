@@ -78,12 +78,12 @@ Le `support` voit en arrivant **où est le travail du démarchage** — d'abord 
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3061.json` : les huit écrans cités, persona (`support`, `super_admin`) et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3061.json` : les huit écrans cités, persona (`support`, `super_admin`) et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, la table « Réponses à lire » tient sans défilement horizontal (l'extrait se tronque) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F6 — À 1280, la table « Réponses à lire » tient sans défilement horizontal (l'extrait se tronque) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -106,3 +106,50 @@ _(à remplir par implementing-specs)_
 - Fidélité : 24 références gelées (8/8 écrans), fiche `TCK-3061.json`. Comparés 3 couples sur 24 : a-0 bureau-1440 52 conf. · 29 écarts · 16 absents · 2,97 % ; a-4 bureau-1440 55 · 24 · 14 · 1,89 % ; a-7 téléphone 28 · 20 · 6 · 20,95 % (ordre des cartes = ordre de l'API). Écarts restants classés dans la fiche (données, `StatusBadge`, coque) ; AC-F1 (rôles CSS non vérifiés), AC-F2 à F5 non cochés : comparaison incomplète.
 - AC-F6 : `debordementX = 0` du document à 1280, 1024, 768 et la table « Réponses à lire » tient à 1280 (capture) ; le débordement du conteneur propre de la table n'a pas été mesuré, d'où non coché.
 - Données de dev : les tables `radar_*` étaient vides ; un jeu reproduisant la maquette a été posé par script (hors dépôt).
+
+### Fidélité (passe du 2026-12-03)
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| annonceurs a-0 · telephone | 30 | 19 | 4 | 18.12 % |
+| annonceurs a-0 · bureau-1440 | 60 | 33 | 15 | 2.89 % |
+| annonceurs a-0 · bureau-1280 | 60 | 33 | 15 | 3.08 % |
+| annonceurs a-1 · telephone | 13 | 32 | 16 | 18.8 % |
+| annonceurs a-1 · bureau-1440 | 64 | 33 | 15 | 2.9 % |
+| annonceurs a-1 · bureau-1280 | 64 | 33 | 15 | 3.1 % |
+| annonceurs a-2 · telephone | 30 | 9 | 14 | 18.47 % |
+| annonceurs a-2 · bureau-1440 | 60 | 24 | 10 | 3.02 % |
+| annonceurs a-2 · bureau-1280 | 60 | 24 | 10 | 3.2 % |
+| annonceurs a-3 · telephone | 30 | 9 | 14 | 17.1 % |
+| annonceurs a-3 · bureau-1440 | 60 | 24 | 11 | 1.24 % |
+| annonceurs a-3 · bureau-1280 | 60 | 24 | 11 | 1.32 % |
+| annonceurs a-4 · telephone | 13 | 22 | 29 | 16.01 % |
+| annonceurs a-4 · bureau-1440 | 64 | 31 | 15 | 1.85 % |
+| annonceurs a-4 · bureau-1280 | 64 | 31 | 15 | 1.97 % |
+| annonceurs a-5 · telephone | 30 | 9 | 15 | 16.59 % |
+| annonceurs a-5 · bureau-1440 | 60 | 29 | 14 | 1.64 % |
+| annonceurs a-5 · bureau-1280 | 60 | 29 | 14 | 1.77 % |
+| annonceurs a-6 · telephone | 30 | 8 | 17 | 16.3 % |
+| annonceurs a-6 · bureau-1440 | 60 | 12 | 10 | 0.85 % |
+| annonceurs a-6 · bureau-1280 | 60 | 12 | 10 | 0.91 % |
+| annonceurs a-7 · telephone | 30 | 19 | 4 | 18.12 % |
+| annonceurs a-7 · bureau-1440 | 60 | 33 | 15 | 2.89 % |
+| annonceurs a-7 · bureau-1280 | 60 | 33 | 15 | 3.08 % |
+
+Zones > 0,5 % : console-f12-annonceurs a-1 bureau-1280 : colonne 0.55 %; console-f12-annonceurs a-1 bureau-1440 : colonne 0.55 %; console-f12-annonceurs a-1 telephone : barre d'onglets 8.93 %; console-f12-annonceurs a-4 bureau-1280 : colonne 0.55 %; console-f12-annonceurs a-4 bureau-1440 : colonne 0.55 %; console-f12-annonceurs a-4 telephone : barre d'onglets 8.93 %.
+
+- Corrections : 171 `text-xs` → `text-[0.75rem]` dans 47 fichiers du Radar (la maquette écrit 12 px, rendus 10,8 à la densité ×0,9 ; inchangé au téléphone) ; onglets des files `lg:leading-normal` ; bouton « Coller » du téléphone rayon 8 et padding 16 ; en-têtes de table en 12 px.
+- Fiche : `roles_css` remplacé par `roles` (première ligne de la file, bureau) que `comparer.mjs` lit ; le téléphone n'a pas de rôle (cartes).
+
+Écarts acceptés :
+
+- Écarts de brique (signalés, passe des briques à part — non corrigés ici) : `StatusBadge` (bord 1 px, rayon, 21,6 px de haut au lieu de 20, 10,8 px/500 au lieu de 11 px/600) ; `Button` sm (28,8 px de haut au lieu de 32, rayon 9) ; `DataTable` (cellules : padding qui rétrécit les textes, boîtes d'en-tête 40 px) ; `PuceDeFiltre` à la densité ×0,9 ; `PageDeConsole` (`space-y-6`, titre et sous-titre en 417 px au lieu de 848, en-tête du téléphone).
+- Écarts de coque : trait des icônes lucide (`globals.css` : 1,75 au téléphone, 1,5 dès md, au lieu de 2) ; libellé « Radar » de la colonne ; barre d'onglets du téléphone du super-admin.
+- Voile des dialogues et bord transparent de `Button` : primitives partagées avec `/app` (ADR-0142 § 3) — d'où les écrans de dialogue à 65-89 % de pixels (le voile couvre la page).
+- Encre douce (TCK-658) : textes en `rgb(… / 0.8, 0.75, 0.6)` au lieu d'une encre pleine.
+- Données : la base de dev n'est pas celle de la maquette (noms, dates, comptes, longueurs de texte) — écarts de largeur et de contenu.
+- Résidu de densité : des textes de 13 px restent à 12,6 (`text-sm` ×0,9) et quelques-uns lisent 12 là où la maquette écrit 11 ou 13 ; non repris un par un.
+- `DebouncedSearchInput` : icône 18 px au lieu de 15 (brique). `EmptyState` : 16 → 14,4 px (brique). Zone « colonne » 0,55 % sur a-1 et a-4 bureau (persona) et « barre d'onglets » 8,93 % au téléphone : coque.
+
+- AC-F1 coché (rôles lus, 8/8 écrans). AC-F5 coché (tableau ci-dessus). AC-F6 coché : table 940/940 à 1280 ; document 0 à 1024 et 768 (`balayer`) — à 1024 seule la barre des files défile dans son propre conteneur (722/686). AC-F2/F3 non cochés : écarts de brique, de coque et résidu de densité ; absents non tous motivés. AC-F4 non coché : zones de coque > 0,5 %.
+- Rapports : `takussan-web/.fidelite/TCK-3061/` (non versionné).

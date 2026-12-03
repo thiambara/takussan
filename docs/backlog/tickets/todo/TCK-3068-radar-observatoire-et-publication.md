@@ -71,9 +71,9 @@ Que **chaque piste mène à un geste** — un compte à voir, une fiche à ouvri
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3068.json` : les neuf écrans cités (cinq de l'observatoire, quatre de la publication), persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, le classement tient sans défilement horizontal (quartiers et prix tronqués) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F6 — À 1280, le classement tient sans défilement horizontal (quartiers et prix tronqués) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -94,3 +94,49 @@ _(à remplir par implementing-specs)_
 - Hérités modifiés au minimum : contrat (`fields`, `gone_sources`), testid `radar-publication-controles-<id>`, deux tests de refus interne remplacés par ceux de la garde.
 - Écarts : tableau `ecarts_acceptes` de `fidelite/TCK-3068.json` (filtre « Depuis » du classement sans API, `FilterBar`, tableaux empilés, date d’accord absente de l’aperçu).
 
+### Fidélité (passe du 2026-12-03)
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| observatoire a-0 · telephone | 6 | 14 | 44 | 14.68 % |
+| observatoire a-0 · bureau-1440 | 30 | 31 | 77 | 7.29 % |
+| observatoire a-0 · bureau-1280 | 30 | 31 | 77 | 7.87 % |
+| observatoire a-1 · telephone | 6 | 8 | 35 | 10.15 % |
+| observatoire a-1 · bureau-1440 | 32 | 16 | 45 | 9.05 % |
+| observatoire a-1 · bureau-1280 | 32 | 16 | 45 | 9.1 % |
+| observatoire a-2 · telephone | 6 | 8 | 35 | 10.15 % |
+| observatoire a-2 · bureau-1440 | 32 | 20 | 32 | 3.88 % |
+| observatoire a-2 · bureau-1280 | 32 | 20 | 32 | 4.16 % |
+| observatoire a-3 · telephone | 11 | 12 | 33 | 14.14 % |
+| observatoire a-3 · bureau-1440 | 28 | 31 | 77 | 7.28 % |
+| observatoire a-3 · bureau-1280 | 28 | 31 | 77 | 7.86 % |
+| observatoire a-4 · telephone | 11 | 12 | 33 | 14.14 % |
+| observatoire a-4 · bureau-1440 | 28 | 31 | 77 | 7.28 % |
+| observatoire a-4 · bureau-1280 | 28 | 31 | 77 | 7.86 % |
+| publication a-0 · telephone | 0 | 6 | 35 | 13.14 % |
+| publication a-0 · bureau-1440 | 34 | 62 | 42 | 14.34 % |
+| publication a-0 · bureau-1280 | 34 | 62 | 42 | 14.32 % |
+| publication a-1 · telephone | 0 | 6 | 35 | 13.14 % |
+| publication a-1 · bureau-1440 | 34 | 64 | 37 | 88.75 % |
+| publication a-1 · bureau-1280 | 34 | 64 | 37 | 87.6 % |
+| publication a-3 · telephone | 0 | 7 | 20 | 5.68 % |
+| publication a-3 · bureau-1440 | 26 | 9 | 10 | 1.21 % |
+| publication a-3 · bureau-1280 | 26 | 9 | 10 | 1.33 % |
+
+Zones > 0,5 % : aucune.
+
+- Corrections : `CompteACreer` sur deux colonnes au bureau (compte, nom, téléphone | espace), titre 14 px, numéro formaté (`formaterTelephone`, test mis à jour) ; balayage `text-xs` → 12 px ; classement : en-têtes 12 px, quartiers et prix 13 px, sites et « dont N publiée » 11 px au bureau.
+- Non relevé : publication écran 1 (confirmation) — aucune annonce prête en dev, « Publier » désactivé ; écran 2 non relevé par conception. Données de publication posées par la session (annonceur 14, annonce 20), défaites par elle.
+
+Écarts acceptés :
+
+- Écarts de brique (signalés, passe des briques à part — non corrigés ici) : `StatusBadge` (bord 1 px, rayon, 21,6 px de haut au lieu de 20, 10,8 px/500 au lieu de 11 px/600) ; `Button` sm (28,8 px de haut au lieu de 32, rayon 9) ; `DataTable` (cellules : padding qui rétrécit les textes, boîtes d'en-tête 40 px) ; `PuceDeFiltre` à la densité ×0,9 ; `PageDeConsole` (`space-y-6`, titre et sous-titre en 417 px au lieu de 848, en-tête du téléphone).
+- Écarts de coque : trait des icônes lucide (`globals.css` : 1,75 au téléphone, 1,5 dès md, au lieu de 2) ; libellé « Radar » de la colonne ; barre d'onglets du téléphone du super-admin.
+- Voile des dialogues et bord transparent de `Button` : primitives partagées avec `/app` (ADR-0142 § 3) — d'où les écrans de dialogue à 65-89 % de pixels (le voile couvre la page).
+- Encre douce (TCK-658) : textes en `rgb(… / 0.8, 0.75, 0.6)` au lieu d'une encre pleine.
+- Données : la base de dev n'est pas celle de la maquette (noms, dates, comptes, longueurs de texte) — écarts de largeur et de contenu.
+- Résidu de densité : des textes de 13 px restent à 12,6 (`text-sm` ×0,9) et quelques-uns lisent 12 là où la maquette écrit 11 ou 13 ; non repris un par un.
+- Publication au téléphone : 0 conforme (maquette dédiée, structurel, NON accepté).
+
+- AC-F1 déjà coché. AC-F4 coché : aucune zone > 0,5 %. AC-F5 coché. AC-F6 coché : classement 940/940 à 1280 ; document 0 à 1024 et 768. AC-F2/F3 non cochés (briques, téléphone de la publication).
+- Rapports : `takussan-web/.fidelite/TCK-3068/` (non versionné).

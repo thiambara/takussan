@@ -126,7 +126,7 @@ function Verdict({ ligne, enLigne }: { readonly ligne: RadarAdvertiserRow; reado
     return (
       <span className="flex items-center gap-2">
         <StatusBadge tone={TON_DU_VERDICT[verdict.decision]} label={tVerdict(`classifications.${verdict.decision}`)} />
-        <span className="flex-1 text-xs text-muted-foreground">
+        <span className="flex-1 text-[0.75rem] text-muted-foreground">
           {t('reply.verdictOfAi')}
           {verdict.confidence ? ` · ${t('reply.confidence', { level: tVerdict(`levels.${verdict.confidence}`) })}` : null}
         </span>
@@ -427,7 +427,7 @@ export function CartesDeLaFile({ file, lignes }: { readonly file: RadarAdvertise
                 {file === 'replied' ? null : <span className="tabular-nums"> · {r.phone ? formaterTelephone(r.phone) : t('noPhone')}</span>}
               </p>
             </div>
-            {file === 'replied' ? <span className="text-xs text-muted-foreground">{age(r.reply?.received_at)}</span> : null}
+            {file === 'replied' ? <span className="text-[0.75rem] text-muted-foreground">{age(r.reply?.received_at)}</span> : null}
           </div>
           {r.do_not_contact_at !== null ? <StatusBadge tone="danger" label={t('doNotContact')} className="mt-2" /> : null}
           {file === 'replied' ? (
@@ -436,7 +436,7 @@ export function CartesDeLaFile({ file, lignes }: { readonly file: RadarAdvertise
                 <Quote className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
                 <p className="text-[0.9375rem] leading-snug">{r.reply?.excerpt ?? t('reply.noExcerpt')}</p>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">{canal(r)}</p>
+              <p className="mt-2 text-[0.75rem] text-muted-foreground">{canal(r)}</p>
               <div className="mt-3">
                 <Verdict ligne={r} enLigne />
               </div>
@@ -459,7 +459,7 @@ export function CartesDeLaFile({ file, lignes }: { readonly file: RadarAdvertise
             </p>
           )}
           {r.claim ? (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-[0.75rem] text-muted-foreground">
               <PriseEnCharge ligne={r} />
             </p>
           ) : null}

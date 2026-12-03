@@ -83,7 +83,7 @@ describe('RadarPublication — la vérification (TCK-2389)', () => {
     expect(within(compte).getByRole('heading', { name: 'Ce qui sera créé au nom de Moussa Immo' })).toBeInTheDocument();
     expect(within(compte).getByText('Un compte sans mot de passe, créé pour l’occasion')).toBeInTheDocument();
     expect(within(compte).getByText('Moussa Immo', { selector: 'dd' })).toBeInTheDocument();
-    expect(within(compte).getByText('+221771234567')).toBeInTheDocument();
+    expect(within(compte).getByText('+221 77 123 45 67')).toBeInTheDocument(); // passe de fidélité du 2026-12-03 : le numéro formaté, comme la maquette
     expect(within(compte).getByText('Espace de Moussa')).toBeInTheDocument();
   });
 

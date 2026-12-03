@@ -30,7 +30,7 @@ export function DejaPubliees({ advertiserId, biens, stoppe, messageRefuse, sousM
     <div className="space-y-4" data-testid="radar-publication-deja">
       <section aria-label={t('heading')} className="space-y-3 rounded-xl border bg-card p-4">
         <h2 className="font-display text-base font-semibold text-foreground">{t('heading')}</h2>
-        <p className="text-xs text-muted-foreground">{t('hint')}</p>
+        <p className="text-[0.75rem] text-muted-foreground">{t('hint')}</p>
         <LiensPublics biens={biens} />
       </section>
       {stoppe ? (

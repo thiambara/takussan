@@ -53,7 +53,7 @@ export function EtatDeLaCollecte() {
 /** La pastille d'un onglet : un compte sobre, lu aussi par un lecteur d'écran. */
 function Compte({ n, libelle }: { readonly n: number; readonly libelle: string }) {
   return (
-    <span className="rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground tabular-nums">
+    <span className="rounded-full bg-muted px-1.5 text-[0.75rem] font-medium text-muted-foreground tabular-nums">
       <span aria-hidden="true">{n}</span>
       <span className="sr-only">{libelle}</span>
     </span>

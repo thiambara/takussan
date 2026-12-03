@@ -61,7 +61,7 @@ function NoteDeLaDemande({ cible }: { readonly cible: RadarTarget }) {
 function Chiffre({ libelle, valeur, testId }: { readonly libelle: string; readonly valeur: string; readonly testId?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{libelle}</dt>
+      <dt className="text-[0.75rem] text-muted-foreground">{libelle}</dt>
       <dd className="text-sm font-medium text-foreground tabular-nums" data-testid={testId}>{valeur}</dd>
     </div>
   );
@@ -78,7 +78,7 @@ function EntonnoirDeLaCible({ entonnoir }: { readonly entonnoir: RadarTargetFunn
       {MARCHES.map((cle, i) => (
         <div key={cle} className={`flex items-center gap-3 px-4 py-3 ${i % 2 === 1 ? 'border-l border-border' : ''} ${i >= 2 ? 'max-lg:border-t' : ''} ${i > 0 ? 'lg:border-l' : ''}`}>
           <div>
-            <dt className="text-xs text-muted-foreground">{t(cle)}</dt>
+            <dt className="text-[0.75rem] text-muted-foreground">{t(cle)}</dt>
             <dd className="font-display text-[1.375rem] leading-tight font-semibold tabular-nums" data-testid={`radar-cible-entonnoir-${cle}`}>
               {fmt.nombre(entonnoir[cle])}
             </dd>
@@ -282,7 +282,7 @@ export function RadarCibleFiche({ id }: { readonly id: number }) {
 
           <section aria-labelledby="radar-cible-annonces" className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="radar-cible-annonces" className="flex-1 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+              <h2 id="radar-cible-annonces" className="flex-1 text-[0.75rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                 {t('listings.heading')}
               </h2>
               {cible.matches_count > 0 ? (

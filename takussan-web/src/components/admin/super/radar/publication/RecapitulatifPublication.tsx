@@ -43,7 +43,7 @@ export function LiensPublics({ biens }: LiensPublicsProps) {
             <ExternalLink className="size-3.5" aria-hidden="true" />
             {bien.title || t('untitled', { id: bien.id })}
           </a>
-          <span className="break-all text-xs text-muted-foreground">{bien.public_url}</span>
+          <span className="break-all text-[0.75rem] text-muted-foreground">{bien.public_url}</span>
         </li>
       ))}
     </ul>
@@ -82,7 +82,7 @@ export function SecondMessage({ advertiserId, sousMandat = false }: { readonly a
     <section id="radar-publication-message" aria-label={t('message.heading')} className="scroll-mt-20 space-y-3 rounded-xl border bg-card p-4" data-testid="radar-publication-message">
       <h2 className="font-display text-base font-semibold text-foreground">{t('message.heading')}</h2>
       {/* TCK-2421 — `mandat.v2` porte le lien de la reprise ; `mandat.v1`, composé quand ce lien ne s'ouvrirait pas, n'en porte aucun. */}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[0.75rem] text-muted-foreground">
         {!sousMandat ? t('message.hint') : texte?.version === 'mandat.v2' ? t('message.hintMandateTakeBack') : t('message.hintMandate')}
       </p>
 
@@ -126,8 +126,8 @@ export function SecondMessage({ advertiserId, sousMandat = false }: { readonly a
               {copie === 'ok' ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
               {t('message.copy')}
             </Button>
-            {copie === 'ok' ? <p role="status" className="text-xs text-muted-foreground">{t('message.copied')}</p> : null}
-            {copie === 'ko' ? <p role="alert" className="text-xs text-destructive">{t('message.copyFailed')}</p> : null}
+            {copie === 'ok' ? <p role="status" className="text-[0.75rem] text-muted-foreground">{t('message.copied')}</p> : null}
+            {copie === 'ko' ? <p role="alert" className="text-[0.75rem] text-destructive">{t('message.copyFailed')}</p> : null}
           </div>
         </>
       ) : (

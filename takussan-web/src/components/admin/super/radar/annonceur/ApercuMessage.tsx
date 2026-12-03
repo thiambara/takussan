@@ -106,14 +106,14 @@ export function ApercuMessage({
   return (
     <article aria-label={t('heading')} className="space-y-3 rounded-xl border bg-card p-4" data-testid="radar-annonceur-apercu">
       <h2 className="font-display text-base font-semibold text-foreground">{t('heading')}</h2>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[0.75rem] text-muted-foreground">
         {t('listings', { ids: message.listing_ids.map((id) => t('number', { id })).join(', ') })}
       </p>
 
       {!partiesEcrites ? (
         <div role="status" className="rounded-lg border border-warning/60 bg-warning/5 p-3 text-sm text-foreground" data-testid="radar-annonceur-ia-absente">
           <p>{t('aiMissing')}</p>
-          {erreurIa !== null ? <p className="mt-1 text-xs text-muted-foreground">{t('aiReason', { reason: motifIa(erreurIa) })}</p> : null}
+          {erreurIa !== null ? <p className="mt-1 text-[0.75rem] text-muted-foreground">{t('aiReason', { reason: motifIa(erreurIa) })}</p> : null}
         </div>
       ) : null}
 
@@ -138,7 +138,7 @@ export function ApercuMessage({
           const salut = segment.kind === 'salutation';
           return (
             <div key={i} className="space-y-1 rounded-md border-2 border-dashed border-primary/40 p-2" data-kind={segment.kind}>
-              <Label htmlFor={salut ? idSalutation : idResume} className="text-xs font-medium text-foreground">
+              <Label htmlFor={salut ? idSalutation : idResume} className="text-[0.75rem] font-medium text-foreground">
                 {salut ? t('salutation') : t('resume')}
               </Label>
               <Textarea
@@ -156,19 +156,19 @@ export function ApercuMessage({
       </div>
       {message.demand_targets.length > 0 ? (
         // TCK-2471 — la phrase de la demande est dans le texte figé ; la console dit pourquoi elle y est.
-        <div role="note" className="rounded-md border border-accent/40 bg-accent/5 px-3 py-2 text-xs text-foreground" data-testid="radar-message-demande">
+        <div role="note" className="rounded-md border border-accent/40 bg-accent/5 px-3 py-2 text-[0.75rem] text-foreground" data-testid="radar-message-demande">
           <p>{t('demandSentence')}</p>
           <p className="mt-1 text-muted-foreground">{t('demandReason', { targets: message.demand_targets.join(', ') })}</p>
         </div>
       ) : null}
-      {!retouchable ? <p className="text-xs text-muted-foreground">{t('legacy')}</p> : null}
+      {!retouchable ? <p className="text-[0.75rem] text-muted-foreground">{t('legacy')}</p> : null}
 
       {retouchable ? (
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" size="sm" disabled={desactive || enRetouche || !modifie || vide} onClick={enregistrer}>
             {enRetouche ? t('saving') : t('save')}
           </Button>
-          {modifie ? <p className="text-xs text-muted-foreground">{t('unsaved')}</p> : null}
+          {modifie ? <p className="text-[0.75rem] text-muted-foreground">{t('unsaved')}</p> : null}
         </div>
       ) : null}
 
@@ -207,15 +207,15 @@ export function ApercuMessage({
         </Button>
       </div>
       {apiRefuseeIci ? (
-        <p className="text-xs text-muted-foreground" data-testid="radar-message-api-indisponible">
+        <p className="text-[0.75rem] text-muted-foreground" data-testid="radar-message-api-indisponible">
           {message.cites_demand ? t('apiDemandManualOnly') : t('apiTemplateManualOnly')}
         </p>
       ) : null}
-      {!partiesEcrites ? <p className="text-xs text-muted-foreground">{t('partsEmpty')}</p> : null}
+      {!partiesEcrites ? <p className="text-[0.75rem] text-muted-foreground">{t('partsEmpty')}</p> : null}
       {message.send_blocked !== null ? (
-        <p className="text-xs text-destructive" data-testid="radar-message-bloque">{t('blocked', { reason: motifIa(message.send_blocked) })}</p>
+        <p className="text-[0.75rem] text-destructive" data-testid="radar-message-bloque">{t('blocked', { reason: motifIa(message.send_blocked) })}</p>
       ) : null}
-      {message.wa_me_url !== null && !reponseEnAttente ? <p className="text-xs text-muted-foreground">{t('whatsappHint')}</p> : null}
+      {message.wa_me_url !== null && !reponseEnAttente ? <p className="text-[0.75rem] text-muted-foreground">{t('whatsappHint')}</p> : null}
 
       <Dialog open={confirmation !== null} onOpenChange={(ouvert) => { if (!enEnvoi && !ouvert) setConfirmation(null); }}>
         <DialogContent className="sm:max-w-md">

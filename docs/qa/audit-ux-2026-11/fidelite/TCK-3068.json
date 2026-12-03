@@ -105,7 +105,8 @@
     "bureau-1440": "references/console-f12-publication/a-1-bureau-1440.json",
     "bureau-1280": "references/console-f12-publication/a-1-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "non_releve": "2026-12-03 : aucune annonce de l’annonceur 14 n’est prête sur la base de dev (2 et 3 points à faire) ; « Publier » reste désactivé et la confirmation ne s’ouvre pas sans modifier une donnée existante. Éprouvé par `ConfirmerPublication` et le test de la publication."
   },
   {
    "page": "console-f12-publication",

@@ -29,11 +29,13 @@
   },
   {
    "e": 4,
-   "nom": "Extraction échouée (n° 1055)"
+   "nom": "Extraction échouée (n° 1055)",
+   "sansBureau": null
   },
   {
    "e": 5,
-   "nom": "Téléphone (lisible)"
+   "nom": "Téléphone (lisible)",
+   "sansBureau": null
   }
  ]
 }

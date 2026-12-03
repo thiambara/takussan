@@ -64,18 +64,61 @@
     "bureau-1280": "references/console-f12-fiche-annonce/a-3-bureau-1280.json"
    },
    "gele_le": "2026-12-03"
-  }
- ],
- "non_geles": [
-  {
-   "ecran": 4,
-   "nom": "Extraction échouée (n° 1055)",
-   "motif": "la maquette ne finit pas de charger au gel (deux essais, délai de 150 s dépassé au relevé téléphone)"
   },
   {
+   "page": "console-f12-fiche-annonce",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Extraction échouée (n° 1055)",
+   "route": "/super-admin/radar/27",
+   "persona": "console-support (saisie par URL dont l’extraction a échoué : robots.txt)",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonce/a-4-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonce/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonce/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-fiche-annonce",
+   "approche": "a",
    "ecran": 5,
    "nom": "Téléphone (lisible)",
-   "motif": "non atteint : le gel s'arrête sur l'écran 4"
+   "route": "/super-admin/radar/23",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonce/a-5-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonce/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonce/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
   }
- ]
+ ],
+ "roles": [
+  {
+   "nom": "panneau « Le bien »",
+   "appareil": "desktop",
+   "produit": {
+    "boiteDe": "Le bien",
+    "min": 100
+   },
+   "maquette": {
+    "boiteDe": "Le bien",
+    "min": 100
+   }
+  },
+  {
+   "nom": "panneau « Source »",
+   "appareil": "desktop",
+   "produit": {
+    "boiteDe": "Voir l’annonce d’origine",
+    "min": 60
+   },
+   "maquette": {
+    "boiteDe": "Voir l’annonce d’origine",
+    "min": 60
+   }
+  }
+ ],
+ "roles_note": "Passe du 2026-12-03 : les deux panneaux de la fiche, désignés par un libellé commun à tous les écrans."
 }

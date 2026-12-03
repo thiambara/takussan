@@ -81,7 +81,7 @@ export function PanneauSource({ detail, passage, className }: PanneauSourceProps
 
       {captures.length > 0 ? (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">{t('capturesHint')} {t('capturesExpire')}</p>
+          <p className="text-[0.75rem] text-muted-foreground">{t('capturesHint')} {t('capturesExpire')}</p>
           <ul className="grid gap-3 sm:grid-cols-2" aria-label={t('captures')}>
             {captures.map((capture, i) => (
               <li key={capture.id}>

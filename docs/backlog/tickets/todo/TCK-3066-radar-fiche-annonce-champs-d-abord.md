@@ -83,12 +83,12 @@ Le geste le plus répété du Radar — relire ce que l'IA a lu — se fait **au
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3066.json` : les six écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3066.json` : les six écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, les deux colonnes (source et champs) restent côte à côte et la barre tient sur une ligne ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F6 — À 1280, les deux colonnes (source et champs) restent côte à côte et la barre tient sur une ligne ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -108,3 +108,44 @@ _(à remplir par implementing-specs)_
 - AC1 mesuré à 1440 × 900 (n° 23) : « Titre » 186-265 px, barre à 845 px.
 - Écarts assumés : clé `of_property_id` (le contrat de l'API), pas `duplicate_of_property_id` ; « Réservé » nomme l'entrée (« Annonces »), pas « Annonce n° 1 » ; borne des captures en Mpx (`radar.captures`), « 24 Mo » n'existe pas.
 - Non fait : écrans 4 et 5 non gelés (la maquette « échouée » ne finit pas de charger au gel, deux essais) ; comparaison au pixel (AC-F2 à F5) et balayage 1024/768 (AC-F6).
+
+### Fidélité (passe du 2026-12-03)
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| fiche-annonce a-0 · telephone | 0 | 14 | 39 | 27.83 % |
+| fiche-annonce a-0 · bureau-1440 | 27 | 80 | 34 | 7.35 % |
+| fiche-annonce a-0 · bureau-1280 | 27 | 80 | 34 | 7.25 % |
+| fiche-annonce a-1 · telephone | 0 | 13 | 38 | 31.31 % |
+| fiche-annonce a-1 · bureau-1440 | 27 | 32 | 83 | 19.56 % |
+| fiche-annonce a-1 · bureau-1280 | 27 | 28 | 51 | 19.21 % |
+| fiche-annonce a-2 · telephone | 0 | 14 | 42 | 38.59 % |
+| fiche-annonce a-2 · bureau-1440 | 27 | 82 | 44 | 85.17 % |
+| fiche-annonce a-2 · bureau-1280 | 27 | 82 | 44 | 83.53 % |
+| fiche-annonce a-3 · telephone | 0 | 6 | 41 | 30.98 % |
+| fiche-annonce a-3 · bureau-1440 | 27 | 51 | 49 | 6.62 % |
+| fiche-annonce a-3 · bureau-1280 | 27 | 51 | 49 | 6.51 % |
+| fiche-annonce a-4 · telephone | 0 | 5 | 44 | 46.15 % |
+| fiche-annonce a-4 · bureau-1440 | 27 | 26 | 9 | 3.46 % |
+| fiche-annonce a-4 · bureau-1280 | 27 | 26 | 9 | 3.74 % |
+| fiche-annonce a-5 · telephone | 0 | 14 | 39 | 27.83 % |
+| fiche-annonce a-5 · bureau-1440 | 27 | 80 | 34 | 7.35 % |
+| fiche-annonce a-5 · bureau-1280 | 27 | 80 | 34 | 7.25 % |
+
+Zones > 0,5 % : aucune.
+
+- Fiche : écrans 4 (extraction échouée, `/super-admin/radar/27`) et 5 (téléphone, `/super-admin/radar/23`) ajoutés et gelés sous verrou ; rôles « Le bien » et « Source » (bureau).
+- Corrections : balayage `text-xs` → 12 px ; « Passage cité », proposition de l'IA, aides des champs et signaux de doublon en 11 px au bureau.
+
+Écarts acceptés :
+
+- Écarts de brique (signalés, passe des briques à part — non corrigés ici) : `StatusBadge` (bord 1 px, rayon, 21,6 px de haut au lieu de 20, 10,8 px/500 au lieu de 11 px/600) ; `Button` sm (28,8 px de haut au lieu de 32, rayon 9) ; `DataTable` (cellules : padding qui rétrécit les textes, boîtes d'en-tête 40 px) ; `PuceDeFiltre` à la densité ×0,9 ; `PageDeConsole` (`space-y-6`, titre et sous-titre en 417 px au lieu de 848, en-tête du téléphone).
+- Écarts de coque : trait des icônes lucide (`globals.css` : 1,75 au téléphone, 1,5 dès md, au lieu de 2) ; libellé « Radar » de la colonne ; barre d'onglets du téléphone du super-admin.
+- Voile des dialogues et bord transparent de `Button` : primitives partagées avec `/app` (ADR-0142 § 3) — d'où les écrans de dialogue à 65-89 % de pixels (le voile couvre la page).
+- Encre douce (TCK-658) : textes en `rgb(… / 0.8, 0.75, 0.6)` au lieu d'une encre pleine.
+- Données : la base de dev n'est pas celle de la maquette (noms, dates, comptes, longueurs de texte) — écarts de largeur et de contenu.
+- Résidu de densité : des textes de 13 px restent à 12,6 (`text-sm` ×0,9) et quelques-uns lisent 12 là où la maquette écrit 11 ou 13 ; non repris un par un.
+- Téléphone : 0 conforme — maquette dédiée, le produit empile la mise en page du bureau. Écart structurel, NON accepté. Hauteurs des panneaux (Le bien 734 au lieu de 490, Source 173 au lieu de 312) : NON acceptées. a-2 (dialogue) à 84 % : voile ADR-0142 § 3.
+
+- AC-F1 coché (6 écrans, rôles). AC-F4 coché : aucune zone > 0,5 %. AC-F5 coché. AC-F6 coché : à 1280 Source (x 309) et Le bien (x 712) côte à côte, barre des gestes sur une ligne ; document 0 à 1024 et 768. AC-F2/F3 non cochés (téléphone et panneaux).
+- Rapports : `takussan-web/.fidelite/TCK-3066/` (non versionné).

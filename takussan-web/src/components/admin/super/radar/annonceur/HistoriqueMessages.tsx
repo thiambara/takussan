@@ -53,7 +53,7 @@ export function HistoriqueMessages({ messages, sansTitre = false, relances = [] 
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge tone="neutral" label={t('claimReminder.badge')} />
               </div>
-              <dl className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[max-content_1fr]">
+              <dl className="grid gap-x-6 gap-y-1 text-[0.75rem] sm:grid-cols-[max-content_1fr]">
                 <dt className="text-muted-foreground">{t('date')}</dt>
                 <dd className="text-foreground">{t('sentAt', { date: fmt.dateTime(relance.sent_at) })}</dd>
                 <dt className="text-muted-foreground">{t('author')}</dt>
@@ -83,7 +83,7 @@ export function HistoriqueMessages({ messages, sansTitre = false, relances = [] 
                   {message.outcome === null ? t('noOutcome') : t(`outcomes.${message.outcome}`)}
                 </span>
               </div>
-              <dl className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[max-content_1fr]">
+              <dl className="grid gap-x-6 gap-y-1 text-[0.75rem] sm:grid-cols-[max-content_1fr]">
                 <dt className="text-muted-foreground">{t('date')}</dt>
                 <dd className="text-foreground">
                   {message.sent_at === null ? fmt.dateTime(message.created_at) : t('sentAt', { date: fmt.dateTime(message.sent_at) })}

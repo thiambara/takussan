@@ -232,18 +232,19 @@
   }
  ],
  "etend": "TCK-3036.json",
- "roles_css": [
+ "roles": [
   {
-   "nom": "ligne de file",
-   "produit": "[data-testid^=radar-annonceur-]",
-   "maquette": ".border-b.px-4"
-  },
-  {
-   "nom": "carte du téléphone",
-   "produit": "[data-testid^=radar-carte-]",
-   "maquette": ".rounded-xl.border.bg-card.p-4"
+   "nom": "première ligne de la file (table)",
+   "appareil": "desktop",
+   "produit": {
+    "boiteDe": "+221",
+    "min": 40
+   },
+   "maquette": {
+    "boiteDe": "+221",
+    "min": 40
+   }
   }
  ],
- "roles": [],
- "roles_css_note": "Sélecteurs maquette non vérifiés : aucune ligne « rôle » de ligne de file n'est sortie des comparaisons du 2026-12-03 ; à confirmer contre le DOM de la maquette."
+ "roles_note": "Passe du 2026-12-03 : `roles_css` n’était lu par aucune commande (comparer.mjs ne lit que `roles`). La ligne se désigne par la plus petite boîte de ≥ 40 px qui contient le premier numéro « +221 » — la première ligne de chaque file, des deux côtés. Au téléphone, la maquette n’écrit pas le numéro sur la carte : aucun rôle, la carte se juge par ses ancres."
 }

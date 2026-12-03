@@ -195,14 +195,14 @@ export function EncartDemande() {
       {!ecrit ? (
         <div className="space-y-2 border-t border-border px-4 py-3">
           {blocages}
-          <p className="text-xs text-muted-foreground">{t('readOnly')}</p>
+          <p className="text-[0.75rem] text-muted-foreground">{t('readOnly')}</p>
         </div>
       ) : null}
 
       {ecrit && deplie ? (
         <div id={idDetail} className="space-y-4 border-t border-border px-4 py-4 md:pl-11" data-testid="radar-demande-detail">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <p className="text-xs text-muted-foreground" data-testid="radar-demande-operateur">
+            <p className="text-[0.75rem] text-muted-foreground" data-testid="radar-demande-operateur">
               <Operateur demande={demande} />
             </p>
             <div className="flex flex-wrap items-center gap-2" data-testid="radar-demande-gestes">
@@ -253,7 +253,7 @@ export function EncartDemande() {
 
           {blocages}
           {!demande.enabled || sansOperateur ? (
-            <p id={idAide} className="flex items-start gap-2 text-xs text-pretty text-encre-douce" data-testid="radar-demande-aide">
+            <p id={idAide} className="flex items-start gap-2 text-[0.75rem] text-pretty text-encre-douce" data-testid="radar-demande-aide">
               <TriangleAlert className="mt-px size-3.5 flex-none text-warning" aria-hidden="true" />
               {sansOperateur ? t('takeOverHint') : t('enableHint')}
             </p>
@@ -261,20 +261,20 @@ export function EncartDemande() {
 
           <dl className="grid gap-3 border-t border-border pt-3 text-sm sm:grid-cols-2">
             <div className="min-w-0 space-y-0.5">
-              <dt className="text-xs text-muted-foreground">{t('lastRun')}</dt>
+              <dt className="text-[0.75rem] text-muted-foreground">{t('lastRun')}</dt>
               <dd className="text-foreground" data-testid="radar-demande-dernier-passage">
                 {demande.last_run_at ? (
                   <>
                     <span className="tabular-nums">{fmt.dateTime(demande.last_run_at)}</span>
                     {demande.last_run_outcome ? (
-                      <span className="block text-xs text-pretty text-muted-foreground">{issue(demande.last_run_outcome)}</span>
+                      <span className="block text-[0.75rem] text-pretty text-muted-foreground">{issue(demande.last_run_outcome)}</span>
                     ) : null}
                   </>
                 ) : t('never')}
               </dd>
             </div>
             <div className="min-w-0 space-y-0.5">
-              <dt className="text-xs text-muted-foreground">{t('lastRevision')}</dt>
+              <dt className="text-[0.75rem] text-muted-foreground">{t('lastRevision')}</dt>
               <dd className="text-foreground tabular-nums">
                 {demande.last_revision_at ? fmt.dateTime(demande.last_revision_at) : t('never')}
               </dd>
@@ -285,7 +285,7 @@ export function EncartDemande() {
 
       <div aria-live="polite" className="empty:hidden">
         {passageEnCours ? (
-          <p className="px-4 pb-3 text-xs text-muted-foreground" data-testid="radar-demande-lance">{t('refreshQueued')}</p>
+          <p className="px-4 pb-3 text-[0.75rem] text-muted-foreground" data-testid="radar-demande-lance">{t('refreshQueued')}</p>
         ) : null}
       </div>
       {erreur ? (

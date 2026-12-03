@@ -179,7 +179,7 @@ export function DialogueDoublon({ open, onOpenChange, listingId, titre, matches,
           }}
         >
           <fieldset className="space-y-2">
-            <legend className="mb-1 text-xs font-medium text-muted-foreground">{t('dialogs.duplicate.matches')}</legend>
+            <legend className="mb-1 text-[0.75rem] font-medium text-muted-foreground">{t('dialogs.duplicate.matches')}</legend>
             {matches.map((m) => (
               <Radio
                 key={cleDe(m)}
@@ -212,7 +212,7 @@ export function DialogueDoublon({ open, onOpenChange, listingId, titre, matches,
                 }}
               />
               {!recherche.actif ? (
-                saisie.trim() !== '' ? <p className="text-xs text-muted-foreground">{tRecherche('short')}</p> : null
+                saisie.trim() !== '' ? <p className="text-[0.75rem] text-muted-foreground">{tRecherche('short')}</p> : null
               ) : recherche.trouves.length > 0 ? (
                 <fieldset className="space-y-1.5" aria-busy={recherche.enCours}>
                   <legend className="sr-only">{tRecherche('results')}</legend>
@@ -223,14 +223,14 @@ export function DialogueDoublon({ open, onOpenChange, listingId, titre, matches,
                   ))}
                 </fieldset>
               ) : (
-                <p className="text-xs text-muted-foreground" role="status">
+                <p className="text-[0.75rem] text-muted-foreground" role="status">
                   {recherche.enCours ? tRecherche('searching') : tRecherche('none')}
                 </p>
               )}
             </div>
           ) : null}
 
-          <p className="text-xs text-muted-foreground">{tRecherche('next')}</p>
+          <p className="text-[0.75rem] text-muted-foreground">{tRecherche('next')}</p>
           <ErreurDialogue erreur={erreur} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('dialogs.cancel')}</Button>

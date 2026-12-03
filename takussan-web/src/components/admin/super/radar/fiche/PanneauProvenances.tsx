@@ -50,7 +50,7 @@ export function PanneauProvenances({ detail }: { readonly detail: RadarListingDe
   return (
     <section aria-labelledby="radar-provenances-titre" className="space-y-2" data-testid="radar-provenances">
       <h3 id="radar-provenances-titre" className="text-sm font-semibold text-foreground">{t('heading')}</h3>
-      {provenances.length > 1 ? <p className="text-xs text-muted-foreground">{t('intro')}</p> : null}
+      {provenances.length > 1 ? <p className="text-[0.75rem] text-muted-foreground">{t('intro')}</p> : null}
       <ul className="space-y-2">
         {provenances.map((p) => {
           const courante = p.listing_id === detail.id;
@@ -60,9 +60,9 @@ export function PanneauProvenances({ detail }: { readonly detail: RadarListingDe
                 <span className="font-medium text-foreground">{tRadar(`sites.${p.source_site}`)}</span>
                 <StatusBadge tone={p.is_root ? 'info' : 'neutral'} label={p.is_root ? t('root') : t('duplicate')} />
                 {p.merged_at ? <StatusBadge tone="attention" label={t('automatic')} /> : null}
-                {courante ? <span className="text-xs text-muted-foreground">{t('current')}</span> : null}
+                {courante ? <span className="text-[0.75rem] text-muted-foreground">{t('current')}</span> : null}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[0.75rem] text-muted-foreground">
                 {[
                   p.crawled ? t('crawled') : null,
                   p.first_seen_at && p.last_seen_at

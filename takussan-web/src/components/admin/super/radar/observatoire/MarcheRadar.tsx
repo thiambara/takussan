@@ -71,11 +71,11 @@ function ChiffreCle({ libelle, valeur, detail, vide, alerte = false, action, tes
   const t = useTranslations('superAdmin.pages.radar.observatory.market.keyFigures');
   return (
     <div className={cn('min-w-0 rounded-xl border border-border bg-card p-4', alerte && !vide && 'border-warning/35')} data-testid={testid}>
-      <p className="text-xs text-muted-foreground">{libelle}</p>
+      <p className="text-[0.75rem] text-muted-foreground">{libelle}</p>
       <p className={cn('mt-0.5 truncate font-display text-[1.375rem] leading-tight font-semibold text-foreground', vide && 'text-muted-foreground')}>
         {vide ? VALEUR_ABSENTE : valeur}
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">{vide ? t('none') : detail}</p>
+      <p className="mt-1 text-[0.75rem] text-muted-foreground">{vide ? t('none') : detail}</p>
       {!vide && action ? <div className="mt-2">{action}</div> : null}
     </div>
   );
@@ -275,7 +275,7 @@ export function MarcheRadar() {
               action={(sourcesDisparues ?? 0) > 0 ? (
                 <Link
                   href={HREF_DES_SOURCES_DISPARUES}
-                  className="rounded-sm text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="rounded-sm text-[0.75rem] font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {t('keyFigures.goneLink')}
                 </Link>

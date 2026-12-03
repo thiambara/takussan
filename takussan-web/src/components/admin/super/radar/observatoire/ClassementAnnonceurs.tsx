@@ -57,17 +57,17 @@ function PisteAProposer({ ligne }: { readonly ligne: RadarRankingRow }) {
   const lien = usePeutAgir(GESTE_SUPER_ADMIN) && typeof ligne.user_id === 'number';
   return (
     <span className="mt-1 block leading-tight">
-      <span className="block text-xs font-medium text-foreground">{t('proposeUpgrade')}</span>
+      <span className="block text-[0.75rem] font-medium text-foreground">{t('proposeUpgrade')}</span>
       {lien ? (
         <Link
           href={`/super-admin/users/${ligne.user_id}`}
-          className="rounded-sm text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="rounded-sm text-[0.75rem] font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           data-testid={`radar-classement-compte-${ligne.id}`}
         >
           {t('seeAccount')}
         </Link>
       ) : (
-        <span className="block text-xs text-muted-foreground">{t('leadForSales')}</span>
+        <span className="block text-[0.75rem] text-muted-foreground">{t('leadForSales')}</span>
       )}
     </span>
   );
@@ -131,7 +131,7 @@ export function ClassementAnnonceurs() {
       cell: (r) => (
         <span className="block leading-tight">
           <span className="block font-semibold">{fmt.nombre(r.listings_count)}</span>
-          <span className="block text-xs text-muted-foreground">{t('publishedOf', { count: r.published_count })}</span>
+          <span className="block text-[0.75rem] lg:text-legende text-muted-foreground">{t('publishedOf', { count: r.published_count })}</span>
         </span>
       ),
     },
@@ -148,11 +148,11 @@ export function ClassementAnnonceurs() {
         const sites = r.sites.length === 0 ? VALEUR_ABSENTE : r.sites.map((s) => tSites(s)).join(' · ');
         return (
           <span className="block leading-tight">
-            <span className="block truncate text-sm" title={quartiers}>
+            <span className="block truncate text-sm lg:text-ui" title={quartiers}>
               {quartiers}
               {reste > 0 ? <span className="text-muted-foreground"> {t('moreNeighborhoods', { count: reste })}</span> : null}
             </span>
-            <span className="block truncate text-xs text-muted-foreground">{sites}</span>
+            <span className="block truncate text-[0.75rem] lg:text-legende text-muted-foreground">{sites}</span>
           </span>
         );
       },
@@ -165,7 +165,7 @@ export function ClassementAnnonceurs() {
         const gammes = Object.entries(r.price_ranges);
         if (gammes.length === 0) return VALEUR_ABSENTE;
         return (
-          <ul className="space-y-0.5 text-xs">
+          <ul className="space-y-0.5 text-[0.75rem] lg:text-ui">
             {gammes.map(([contrat, g]) => (
               <li key={contrat} className="truncate">
                 <span className="text-muted-foreground">{contrat === 'rent' || contrat === 'sale' ? tContrats(contrat) : t('unknownContract')} </span>
@@ -240,6 +240,8 @@ export function ClassementAnnonceurs() {
         )}
       >
         <DataTable
+          // Passe de fidélité du 2026-12-03 : la maquette écrit ses en-têtes en 12 px, hors de la densité ×0,9 (comme les files d'annonceurs).
+          className="[&_thead_th]:text-[0.75rem]"
           caption={t('tableCaption')}
           columns={colonnes}
           rows={lignes}

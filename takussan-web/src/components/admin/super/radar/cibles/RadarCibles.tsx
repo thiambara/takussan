@@ -129,7 +129,7 @@ export function RadarCibles() {
           <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-label={t('pinned')} data-testid={`radar-cible-epinglee-${cible.id}`} />
         ) : null}
       </span>
-      <span className="mt-0.5 block text-xs text-pretty text-muted-foreground">{resume(cible)}</span>
+      <span className="mt-0.5 block text-[0.75rem] text-pretty text-muted-foreground">{resume(cible)}</span>
       {origineEtSites(cible)}
     </span>
   );
@@ -238,6 +238,8 @@ export function RadarCibles() {
           )}
         >
           <DataTable
+            // Passe de fidélité du 2026-12-03 : la maquette écrit ses en-têtes en 12 px, hors de la densité ×0,9 (comme les files d'annonceurs).
+            className="[&_thead_th]:text-[0.75rem]"
             caption={t('tableCaption')}
             columns={columns}
             rows={liste.data?.data ?? []}
@@ -247,7 +249,7 @@ export function RadarCibles() {
               <div className="space-y-2" data-testid={`radar-cible-carte-${cible.id}`}>
                 {nomEtResume(cible)}
                 {etat(cible)}
-                <p className="text-xs text-muted-foreground tabular-nums" data-testid={`radar-cible-entonnoir-${cible.id}`}>
+                <p className="text-[0.75rem] text-muted-foreground tabular-nums" data-testid={`radar-cible-entonnoir-${cible.id}`}>
                   {MARCHES.map((cle) => `${tC(`funnel.${cle}`)} ${cible.funnel ? fmt.nombre(cible.funnel[cle]) : VALEUR_ABSENTE}`).join(' · ')}
                 </p>
               </div>

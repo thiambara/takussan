@@ -52,7 +52,7 @@ export function PanneauNature({ detail, corrections, desactive, surPassage }: Pa
       </ChampFiche>
 
       <div className="space-y-1.5">
-        <p className="text-xs font-medium text-muted-foreground">{t('nature.signals')}</p>
+        <p className="text-[0.75rem] font-medium text-muted-foreground">{t('nature.signals')}</p>
         {signaux.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('nature.noSignals')}</p>
         ) : (
@@ -70,7 +70,7 @@ export function PanneauNature({ detail, corrections, desactive, surPassage }: Pa
                   onClick={() => surPassage(s.evidence, 'focus')}
                 >
                   <span className="font-medium text-foreground">{s.signal}</span>
-                  {s.evidence ? <q className="mt-0.5 block text-xs text-muted-foreground">{s.evidence}</q> : null}
+                  {s.evidence ? <q className="mt-0.5 block text-[0.75rem] text-muted-foreground">{s.evidence}</q> : null}
                 </button>
               </li>
             ))}

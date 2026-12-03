@@ -468,7 +468,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:items-start">
         <section aria-labelledby={`a-faire-${annonceur.id}`} className="rounded-xl border border-border bg-card" data-testid="radar-annonceur-a-faire">
           <div className="flex min-h-11 items-center border-b border-border px-4">
-            <h2 id={`a-faire-${annonceur.id}`} className="text-sm font-semibold text-foreground">{tFiche2(`aFaire.${titreAFaire}`)}</h2>
+            <h2 id={`a-faire-${annonceur.id}`} className="text-onglet font-semibold text-foreground">{tFiche2(`aFaire.${titreAFaire}`)}</h2>
           </div>
           <div className="space-y-4 p-4">
             {aFaireVide ? <p className="text-sm text-muted-foreground">{tFiche2('aFaire.rien')}</p> : contenuAFaire}

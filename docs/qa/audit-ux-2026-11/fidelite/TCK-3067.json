@@ -21,7 +21,8 @@
     "bureau-1440": "references/console-f12-collecte/a-0-bureau-1440.json",
     "bureau-1280": "references/console-f12-collecte/a-0-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "non_releve": "2026-12-03, en partie : Expat-Dakar et CoinAfrique sont éteints sur la base de dev (`radar_crawl_sources.enabled = false`, l’état semé par TCK-3067 n’y est plus) ; le dépli se relève, le menu « ⋯ » (rendu pour un site allumé seulement) non — le rallumer modifierait une donnée existante."
   },
   {
    "page": "console-f12-collecte",

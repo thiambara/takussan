@@ -95,13 +95,13 @@ export function ChampFiche({
           <Label htmlFor={id}>{libelle}</Label>
         )}
         {etat.corrige ? (
-          <span className="text-xs font-medium text-info">{t('confidence.corrected')}</span>
+          <span className="text-[0.75rem] font-medium text-info">{t('confidence.corrected')}</span>
         ) : null}
         {etat.niveau === 'discret' ? (
-          <span className="text-xs text-muted-foreground">{t('confidence.medium')}</span>
+          <span className="text-[0.75rem] text-muted-foreground">{t('confidence.medium')}</span>
         ) : null}
         {luSurLaPage ? (
-          <span className="text-xs text-muted-foreground" data-testid={`champ-${nom}-lu-sur-la-page`}>{t('confidence.readOnPage')}</span>
+          <span className="text-[0.75rem] text-muted-foreground" data-testid={`champ-${nom}-lu-sur-la-page`}>{t('confidence.readOnPage')}</span>
         ) : null}
       </div>
       {children({ id, decritPar })}
@@ -109,7 +109,7 @@ export function ChampFiche({
         {etat.niveau === 'alerte' ? (
           <ul className="space-y-0.5" aria-label={t('confidence.warning')}>
             {(etat.drapeaux.length > 0 ? etat.drapeaux : [null]).map((drapeau) => (
-              <li key={drapeau ?? 'low'} className="flex items-start gap-1.5 text-xs font-medium text-warning">
+              <li key={drapeau ?? 'low'} className="flex items-start gap-1.5 text-[0.75rem] font-medium text-warning">
                 <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
                 {drapeau === null ? t('confidence.low') : estDrapeauConnu(drapeau) ? t(`confidence.flags.${drapeau}`) : drapeau}
               </li>
@@ -117,13 +117,13 @@ export function ChampFiche({
           </ul>
         ) : null}
         {proposition ? (
-          <p className="text-xs text-muted-foreground" data-testid={`champ-${nom}-proposition-ia`}>
+          <p className="text-[0.75rem] lg:text-legende text-muted-foreground" data-testid={`champ-${nom}-proposition-ia`}>
             {t('confidence.modelProposed', { value: proposition })}
           </p>
         ) : null}
-        {aide ? <p className="text-xs text-muted-foreground">{aide}</p> : null}
+        {aide ? <p className="text-[0.75rem] lg:text-legende text-muted-foreground">{aide}</p> : null}
         {passageSousChamp ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[0.75rem] lg:text-legende text-muted-foreground">
             <span className="font-medium">{t('source.cited')} </span>
             <q>{passage}</q>
           </p>
