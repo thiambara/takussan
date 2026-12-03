@@ -18011,8 +18011,7 @@
         }
       },
       "webVitals": {
-        "title": "Public site speed",
-        "subtitle": "What real visitors experience, page by page: the 75th percentile of Core Web Vitals."
+        "metaTitle": "Site speed · Takussan Console"
       }
     },
     "featureFlags": {
@@ -19149,24 +19148,22 @@
       "textsToggle": "Texts"
     },
     "webVitals": {
-      "explication": "Three visitors out of four had a better experience than the value shown. Google thresholds: LCP good up to 2.5 s, INP up to 200 ms, CLS up to 0.10.",
+      "explication": "Each value is the 75th percentile: three visits out of four do as well or better. Good: display within 2.5 s, responsiveness within 200 ms, stability under 0.1; slow: beyond 4 s, 500 ms or 0.25.",
       "fenetre": "Period",
       "jours": "{jours} days",
-      "legende": "Core Web Vitals by page template, 75th percentile over {jours} days",
-      "colGabarit": "Template",
-      "colonne": "{metrique} · {appareil}",
+      "legende": "Site speed by page type, 75th percentile over {jours} days",
       "appareil": {
-        "mobile": "phone",
-        "desktop": "desktop"
+        "mobile": "Phone",
+        "desktop": "Desktop"
       },
       "note": {
         "good": "Good",
         "needs-improvement": "Needs improvement",
-        "poor": "Poor"
+        "poor": "Slow"
       },
       "millisecondes": "{valeur} ms",
       "secondes": "{valeur} s",
-      "echantillons": "{nombre, plural, one {# sample} other {# samples}}",
+      "echantillons": "{nombre, plural, one {# measurement} other {# measurements}}",
       "gabarit": {
         "home": "Home",
         "list": "Property list",
@@ -19178,9 +19175,47 @@
         "agent": "Agent page",
         "other": "Other pages"
       },
-      "vide_titre": "No measurements yet",
-      "vide_description": "Measurements come from visitors of the public site; they are kept for 90 days.",
-      "erreur": "The measurements could not be loaded."
+      "vide_titre": "No measurements yet.",
+      "vide_description": "Measurements come from real visits to the public site; the first ones appear after a few visits. They are kept for 90 days.",
+      "indicatifNote": "Indicative: fewer than {seuil} measurements over the period, the value may move a lot. The number of measurements is in the tooltip of each cell. “—”: no measurement yet.",
+      "colTypeDePage": "Page type",
+      "metrique": {
+        "LCP": {
+          "nom": "Main content display",
+          "court": "Display",
+          "infobulle": "LCP: the time to display the largest visible element."
+        },
+        "INP": {
+          "nom": "Responsiveness",
+          "court": "Responsiveness",
+          "infobulle": "INP: the delay between a gesture (tap, click) and the page's response."
+        },
+        "CLS": {
+          "nom": "Layout stability",
+          "court": "Stability",
+          "infobulle": "CLS: how much the page moves while it is being read."
+        }
+      },
+      "indicatifInfobulle": "{nombre, plural, one {# measurement} other {# measurements}} · indicative: fewer than {seuil}",
+      "sansMesure": "No measurement yet",
+      "auTelephone": "on phones",
+      "bureau": {
+        "bon": "On desktop: {valeur}, all good",
+        "aAmeliorer": "On desktop: {valeur}, needs improvement",
+        "lent": "On desktop: {valeur}, slow",
+        "vide": "On desktop: no measurement yet"
+      },
+      "verdict": {
+        "lentsTelephone": "On phones, {nombre, plural, one {# page type is slow} other {# page types are slow}}: {liste}.",
+        "lentsBureau": "On desktop, {nombre, plural, one {# page type is slow} other {# page types are slow}}: {liste}.",
+        "bonTelephone": "On phones, all good.",
+        "bonBureau": "On desktop, all good.",
+        "toutBon": "All good, on phones and on desktop.",
+        "aucune": "No measurement over the last {jours} days.",
+        "page": "{page} ({valeur})",
+        "pageIndicative": "{page} ({valeur}, indicative)",
+        "periode": "Over the last {jours} days · {nombre, plural, one {# page view measured} other {# page views measured}}"
+      }
     },
     "textesDeLieu": {
       "title": "Texts for {name}",

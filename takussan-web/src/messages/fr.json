@@ -18011,8 +18011,7 @@
         }
       },
       "webVitals": {
-        "title": "Vitesse du site public",
-        "subtitle": "Ce que vivent les vrais visiteurs, page par page : le 75ᵉ centile des Core Web Vitals."
+        "metaTitle": "Vitesse du site · Console Takussan"
       }
     },
     "featureFlags": {
@@ -19149,20 +19148,18 @@
       "textsToggle": "Textes"
     },
     "webVitals": {
-      "explication": "Trois visiteurs sur quatre ont vécu mieux que la valeur affichée. Seuils de Google : LCP bon jusqu'à 2,5 s, INP jusqu'à 200 ms, CLS jusqu'à 0,10.",
+      "explication": "Chaque valeur est le 75ᵉ centile : trois visites sur quatre font aussi bien ou mieux. Bon : affichage en 2,5 s au plus, réactivité en 200 ms, stabilité sous 0,1 ; lent : au-delà de 4 s, 500 ms ou 0,25.",
       "fenetre": "Période",
       "jours": "{jours} jours",
-      "legende": "Core Web Vitals par gabarit de page, 75ᵉ centile sur {jours} jours",
-      "colGabarit": "Gabarit",
-      "colonne": "{metrique} · {appareil}",
+      "legende": "Vitesse du site par type de page, 75ᵉ centile sur {jours} jours",
       "appareil": {
-        "mobile": "téléphone",
-        "desktop": "bureau"
+        "mobile": "Téléphone",
+        "desktop": "Bureau"
       },
       "note": {
         "good": "Bon",
         "needs-improvement": "À améliorer",
-        "poor": "Mauvais"
+        "poor": "Lent"
       },
       "millisecondes": "{valeur} ms",
       "secondes": "{valeur} s",
@@ -19178,9 +19175,47 @@
         "agent": "Fiche d'agent",
         "other": "Autres pages"
       },
-      "vide_titre": "Aucune mesure pour l'instant",
-      "vide_description": "Les mesures arrivent des visiteurs du site public ; elles se gardent 90 jours.",
-      "erreur": "Les mesures n'ont pas pu être chargées."
+      "vide_titre": "Pas encore de mesures.",
+      "vide_description": "Les mesures viennent des visites réelles du site public ; les premières apparaissent après quelques visites. Elles se gardent 90 jours.",
+      "indicatifNote": "Indicatif : moins de {seuil} mesures sur la période, la valeur peut beaucoup bouger. Le nombre de mesures est en infobulle sur chaque case. « — » : pas encore de mesure.",
+      "colTypeDePage": "Type de page",
+      "metrique": {
+        "LCP": {
+          "nom": "Affichage du contenu principal",
+          "court": "Affichage",
+          "infobulle": "LCP : le temps d’affichage du plus grand élément visible."
+        },
+        "INP": {
+          "nom": "Réactivité",
+          "court": "Réactivité",
+          "infobulle": "INP : le délai entre un geste (toucher, clic) et la réponse de la page."
+        },
+        "CLS": {
+          "nom": "Stabilité de la mise en page",
+          "court": "Stabilité",
+          "infobulle": "CLS : ce que la page bouge pendant qu’on la lit."
+        }
+      },
+      "indicatifInfobulle": "{nombre, plural, one {# mesure} other {# mesures}} · indicatif : moins de {seuil}",
+      "sansMesure": "Pas encore de mesure",
+      "auTelephone": "au téléphone",
+      "bureau": {
+        "bon": "Au bureau : {valeur}, tout est bon",
+        "aAmeliorer": "Au bureau : {valeur}, à améliorer",
+        "lent": "Au bureau : {valeur}, lent",
+        "vide": "Au bureau : pas encore de mesure"
+      },
+      "verdict": {
+        "lentsTelephone": "Au téléphone, {nombre, plural, one {# type de page est lent} other {# types de pages sont lents}} : {liste}.",
+        "lentsBureau": "Au bureau, {nombre, plural, one {# type de page est lent} other {# types de pages sont lents}} : {liste}.",
+        "bonTelephone": "Au téléphone, tout est bon.",
+        "bonBureau": "Au bureau, tout est bon.",
+        "toutBon": "Tout est bon, au téléphone comme au bureau.",
+        "aucune": "Aucune mesure sur les {jours} derniers jours.",
+        "page": "{page} ({valeur})",
+        "pageIndicative": "{page} ({valeur}, indicatif)",
+        "periode": "Sur les {jours} derniers jours · {nombre, plural, one {# page vue mesurée} other {# pages vues mesurées}}"
+      }
     },
     "textesDeLieu": {
       "title": "Textes de {name}",

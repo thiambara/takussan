@@ -55,19 +55,19 @@ Le `viewer` (associé, investisseur), le `support` et le `super_admin` savent **
 
 ## Delta à produire
 
-- [ ] `SignauxWebDesVisiteurs.tsx` refait : verdict, en-têtes groupés, téléphone d'abord, indicatif, sigles, état d'erreur, téléphone en cartes.
-- [ ] Constante du seuil indicatif ; fonction pure du verdict.
+- [x] `SignauxWebDesVisiteurs.tsx` refait : verdict, en-têtes groupés, téléphone d'abord, indicatif, sigles, état d'erreur, téléphone en cartes.
+- [x] Constante du seuil indicatif ; fonction pure du verdict.
 - [ ] Références gelées de `console-f13-vitesse` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Jeu de la maquette (Page de lieu LCP téléphone 5,5 s « lent » sur 318 mesures ; Guide 4,9 s « lent » sur 2) : le verdict nomme « Page de lieu (5,5 s) » et « Guide (4,9 s, indicatif) » pour le téléphone, et « Au bureau, tout est bon. ».
-- [ ] AC2 — Seuil : une case à 49 mesures porte ⁱ, à 50 non. Ablation : une règle « indicatif sous 5 » rougit le cas 49.
-- [ ] AC3 — L'ordre des colonnes est LCP-téléphone, LCP-bureau, INP-téléphone, INP-bureau, CLS-téléphone, CLS-bureau ; les en-têtes disent « Affichage », « Réactivité », « Stabilité ».
-- [ ] AC4 — Lecture en 500 : « Lecture momentanément indisponible » et « Réessayer » ; l'état vide « Pas encore de mesures » absent ; avec `data: []` (200), l'état vide et pas l'erreur.
-- [ ] AC5 — `viewer` et `support` : la page entière, sans « Réservé » ; l'onglet « Activité » visible aussi (même geste).
-- [ ] AC6 — À 390, aucune case n'est hors de l'écran (`scrollWidth − innerWidth = 0`) et le verdict précède toute valeur.
+- [x] AC1 — Jeu de la maquette (Page de lieu LCP téléphone 5,5 s « lent » sur 318 mesures ; Guide 4,9 s « lent » sur 2) : le verdict nomme « Page de lieu (5,5 s) » et « Guide (4,9 s, indicatif) » pour le téléphone, et « Au bureau, tout est bon. ».
+- [x] AC2 — Seuil : une case à 49 mesures porte ⁱ, à 50 non. Ablation : une règle « indicatif sous 5 » rougit le cas 49.
+- [x] AC3 — L'ordre des colonnes est LCP-téléphone, LCP-bureau, INP-téléphone, INP-bureau, CLS-téléphone, CLS-bureau ; les en-têtes disent « Affichage », « Réactivité », « Stabilité ».
+- [x] AC4 — Lecture en 500 : « Lecture momentanément indisponible » et « Réessayer » ; l'état vide « Pas encore de mesures » absent ; avec `data: []` (200), l'état vide et pas l'erreur.
+- [x] AC5 — `viewer` et `support` : la page entière, sans « Réservé » ; l'onglet « Activité » visible aussi (même geste).
+- [x] AC6 — À 390, aucune case n'est hors de l'écran (`scrollWidth − innerWidth = 0`) et le verdict précède toute valeur.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
@@ -86,3 +86,12 @@ Le `viewer` (associé, investisseur), le `support` et le `super_admin` savent **
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **Front** : `VitesseDuSite` (`SignauxWebDesVisiteurs.tsx`) dans `PageDeConsole` — en-tête de Rapports (titre, sous-titre « à jour à » = heure de la lecture, pastille de niveau), `SousNavigation` de l'inventaire, bascule 7 · 28 jours en action ; verdict en phrase, table native aux en-têtes groupés (`scope="colgroup"`, sigle en petit, infobulle), téléphone d'abord ; case indicative atténuée + ⁱ, nombre de mesures en infobulle et en `sr-only` ; au téléphone une carte par type de page, le bureau dans un `<details>`. Calcul pur dans `vitesse-du-site.ts` (`SEUIL_INDICATIF = 50`, `lignesDeVitesse`, `verdictDeVitesse`). Lecture serveur amorcée ajoutée (`super-admin-web-vitals-server.ts` + `AmorceLectures` : elle n'existait pas), `<title>` « Vitesse du site · Console Takussan ».
+- **Verdict** : la case citée est la première « lente » dans l'ordre LCP → INP → CLS, une case solide l'emportant sur une indicative ; une page dont toutes les cases lentes sont indicatives est dite « (indicatif) ». Une fenêtre sans aucune mesure dit « Aucune mesure sur les 7 derniers jours. », jamais « Tout est bon ». Au téléphone, le nombre de mesures s'écrit sous le nom de chaque mesure (pas de survol).
+- **Tests** : `SignauxWebDesVisiteurs.test.tsx` réécrit au harnais (14 cas, absorbe ceux de TCK-3025), `web-vitals/__tests__/page.test.tsx` (titre, garde, amorce). **Ablations** : seuil 5 → AC2 rouge (2 cas) ; `erreur: null` → AC4 rouge ; garde de page retirée → « Réservé, rien de lu » rouge. md5 restaurés.
+- **Mesuré** (capture, base de dev) : 390 et 1280 `scrollWidth − innerWidth = 0`, le verdict précède la première carte.
+- **Écarts assumés** : adresse inchangée `/super-admin/web-vitals` (pas de redirection : l'onglet EST cette route) ; onglet « Rapports » et non « Activité » (hérité de TCK-3047) ; « pages vues mesurées » (somme des LCP) au lieu de « visites » ; « sous 24 h » retiré de l'état vide (aucun mécanisme, garde TCK-575), la conservation de 90 jours dite à la place ; pastilles sans ✓/✗ (maquette) ; « Lent » remplace « Mauvais ».
+- **Fidélité non soldée** : fiche `TCK-3079.json` ; références `console-f13-vitesse` gelées en partie sous charge (load 20 à 38 sur 8 cœurs : 7/15, écrans 0 et 1 complets, 2 à 1440 ; deux relevés de maquette expirés) — reste à relancer `geler --page console-f13-vitesse` machine au repos ; AC-F1 non coché tant que les 15 ne sont pas gelées ; AC-F2 à F5 non mesurés, AC-F6 à 360/768/1024 non mesurés.

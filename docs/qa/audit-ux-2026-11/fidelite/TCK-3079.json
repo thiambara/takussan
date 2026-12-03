@@ -1,0 +1,184 @@
+{
+ "ticket": "TCK-3079",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f13-vitesse",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Vitesse du site (super-admin)",
+   "route": "/super-admin/web-vitals",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-vitesse/a-0-telephone.json",
+    "bureau-1440": "references/console-f13-vitesse/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f13-vitesse/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-vitesse",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Niveau Lecture (Khady Sy) : la même page",
+   "route": "/super-admin/web-vitals",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f13-vitesse/a-1-telephone.json",
+    "bureau-1440": "references/console-f13-vitesse/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f13-vitesse/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-vitesse",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Chargement",
+   "route": "/super-admin/web-vitals",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-vitesse/a-2-telephone.json",
+    "bureau-1440": "references/console-f13-vitesse/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f13-vitesse/a-2-bureau-1280.json"
+   }
+  },
+  {
+   "page": "console-f13-vitesse",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Lecture en échec, avec « Réessayer »",
+   "route": "/super-admin/web-vitals",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-vitesse/a-3-telephone.json",
+    "bureau-1440": "references/console-f13-vitesse/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f13-vitesse/a-3-bureau-1280.json"
+   }
+  },
+  {
+   "page": "console-f13-vitesse",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Pas encore de mesures",
+   "route": "/super-admin/web-vitals",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-vitesse/a-4-telephone.json",
+    "bureau-1440": "references/console-f13-vitesse/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f13-vitesse/a-4-bureau-1280.json"
+   }
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/web-vitals",
+  "persona": "console-super-admin ; console-viewer (écran 1)",
+  "etat": "Base de dev telle quelle (mesures `web_vital_samples` de la base, fenêtre 28 jours). Écran 2 : relevé `--sans-attente-donnees`. Écran 3 : `--bloquer '*/api/super-admin/web-vitals*'` (la lecture du navigateur en échec ; la lecture serveur amorcée doit l'être aussi : jeton de persona sans données côté serveur, ou base sans réponse). Écran 4 : base sans mesure sur 28 jours. Le téléphone des écrans 2 et 4 est, dans la maquette, l'écran 0.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "verdict en phrase",
+   "produit": {
+    "boiteDe": "Au téléphone,",
+    "min": 40
+   },
+   "maquette": {
+    "boiteDe": "Au téléphone,",
+    "min": 40
+   }
+  },
+  {
+   "nom": "table groupée par mesure",
+   "produit": {
+    "boiteDe": "Type de page",
+    "min": 200
+   },
+   "maquette": {
+    "boiteDe": "Type de page",
+    "min": 200
+   },
+   "contenu": false
+  },
+  {
+   "nom": "explication sous la table",
+   "produit": {
+    "boiteDe": "75ᵉ centile",
+    "min": 20
+   },
+   "maquette": {
+    "boiteDe": "75ᵉ centile",
+    "min": 20
+   }
+  }
+ ],
+ "zones": [
+  {
+   "nom": "coque de la console",
+   "note": "TCK-3036 — rail, colonne, barre du haut"
+  },
+  {
+   "nom": "en-tête de Rapports et SousNavigation",
+   "note": "TCK-3047 / TCK-3037 — titre « Rapports », sous-titre « à jour à », onglets"
+  }
+ ],
+ "alias": {
+  "Activité": "Rapports",
+  "Momentanément indisponible": "Lecture momentanément indisponible",
+  "6 922 visites mesurées": "<n> pages vues mesurées"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "adresse /super-admin/reports/web-vitals",
+   "propriete": "route",
+   "exception": "contrainte",
+   "motif": "Exception du ticket : l'adresse existe (TCK-3025) et figure à l'inventaire ; l'onglet est cette route."
+  },
+  {
+   "ecran": "a-*",
+   "element": "valeurs, notes et comptes de mesures",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Exception du ticket : ceux de l'API (base de dev)."
+  },
+  {
+   "ecran": "a-*",
+   "element": "onglet « Activité »",
+   "propriete": "texte",
+   "exception": "hérité de TCK-3047",
+   "motif": "La SousNavigation lit l'inventaire : l'onglet s'appelle « Rapports » (renommer l'onglet renommait la page dans la palette, la barre du téléphone et « Réservé »)."
+  },
+  {
+   "ecran": "a-0-*, a-1-*",
+   "element": "« visites mesurées »",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "L'API ne compte pas les visites : la somme des mesures d'affichage (LCP, une par page vue) s'appelle « pages vues mesurées »."
+  },
+  {
+   "ecran": "a-4-*",
+   "element": "« sous 24 h »",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "Aucun mécanisme ne tient ce délai (garde `promesses-de-delai`, TCK-575) ; la conservation de 90 jours, tenue par la purge, est dite à la place."
+  },
+  {
+   "ecran": "a-3-*",
+   "element": "détail « elles continuent d'être collectées »",
+   "propriete": "absent",
+   "exception": "technique",
+   "motif": "`LectureIndisponible` (TCK-3037) : une seule phrase et « Réessayer », la même pour toute la console."
+  },
+  {
+   "ecran": "a-0-telephone, a-1-telephone",
+   "element": "bascule 7 · 28 jours et « à jour à »",
+   "propriete": "position",
+   "exception": "technique",
+   "motif": "Au téléphone, la bascule reste dans l'en-tête de `PageDeConsole` (actions) et l'heure dans le sous-titre, comme au bureau."
+  }
+ ]
+}
