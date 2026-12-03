@@ -1,0 +1,71 @@
+{
+ "page": "console-f10-reversements",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "À approuver (octobre clos hier)",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Panneau, vu par Ibrahima Fall (il peut approuver)",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Panneau, vu par Mariama Diallo (elle a clôturé)",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "À payer (après l’approbation d’Ibrahima Fall)",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Annuler un reversement",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Clôturer : fin de période et agences",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Clôturer : aperçu avant de créer",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Payés (septembre, référence et auteurs)",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Rien à approuver",
+   "sansBureau": null
+  },
+  {
+   "e": 9,
+   "nom": "Chargement",
+   "sansBureau": null
+  },
+  {
+   "e": 10,
+   "nom": "Erreur de lecture",
+   "sansBureau": null
+  },
+  {
+   "e": 11,
+   "nom": "Niveau Lecture : réservé",
+   "sansBureau": null
+  }
+ ]
+}

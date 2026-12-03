@@ -59,6 +59,8 @@ import type {
   PlatformPayoutsResponse,
   PlatformPayoutResponse,
   PlatformPayoutClosePeriodResponse,
+  PlatformPayoutClosePreview, // TCK-3044
+  PlatformPayoutsSummaryResponse, // TCK-3044
   GrowthResponse,
   RevenueResponse,
   CohortsResponse,
@@ -887,9 +889,24 @@ export async function fetchAdminPlatformPayout(payoutId: number): Promise<Platfo
 export async function closeAdminPlatformPayoutPeriod(payload: {
   agency_id?: number | null;
   period_end: string;
+  // TCK-3044 — l'empreinte de l'aperçu lu : un plan qui a changé depuis rend 409 `platform_payout.preview_stale`.
+  expected_fingerprint?: string;
 }): Promise<PlatformPayoutClosePeriodResponse> {
   return appelBff<PlatformPayoutClosePeriodResponse>('/api/super-admin/payouts/close-period', { method: 'POST', body: payload });
 }
+
+// TCK-3044 — l'aperçu de la clôture (une LECTURE en POST : rien n'est écrit) et les comptes par étape (TCK-3043).
+export async function previewAdminPlatformPayoutClose(payload: {
+  agency_id?: number | null;
+  period_end: string;
+}): Promise<PlatformPayoutClosePreview> {
+  return appelBff<PlatformPayoutClosePreview>('/api/super-admin/payouts/close-period/preview', { method: 'POST', body: payload });
+}
+
+export async function fetchAdminPlatformPayoutsSummary(): Promise<PlatformPayoutsSummaryResponse> {
+  return appelBff<PlatformPayoutsSummaryResponse>('/api/super-admin/payouts/summary');
+}
+// fin TCK-3044
 
 export async function approveAdminPlatformPayout(payoutId: number): Promise<PlatformPayoutResponse> {
   return appelBff<PlatformPayoutResponse>(cheminApi`/api/super-admin/payouts/${payoutId}/approve`, { method: 'POST' });

@@ -58,24 +58,24 @@ Relevé du 2026-12-03 (à re-mesurer) : `AdminPayoutsClient.tsx` (sans branche d
 
 ## Delta à produire
 
-- [ ] Page refaite dans `PageDeConsole` : onglets d'étape, table, panneau latéral, dialogue de clôture en deux temps, dialogue d'annulation ; `<Geste>` ; `generateMetadata`.
-- [ ] Références gelées de `console-f10-reversements` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests front (harnais `rendre` / `doublerLApi()`), dont la face serveur de la garde.
+- [x] Page refaite dans `PageDeConsole` : onglets d'étape, table, panneau latéral, dialogue de clôture en deux temps, dialogue d'annulation ; `<Geste>` ; `generateMetadata`.
+- [x] Références gelées de `console-f10-reversements` a=a et entrée dans `references/retenues.json`.
+- [x] Tests front (harnais `rendre` / `doublerLApi()`), dont la face serveur de la garde.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `viewer` et `support` sur `/super-admin/payouts` : « Réservé », **aucun** bouton « Clôturer », zéro lecture de reversements (lecteur serveur doublé, zéro appel ; navigateur au repos). Ablation : retirer la garde serveur → la lecture part, rouge.
-- [ ] AC2 — Lecture en 500 : « momentanément indisponible » et « Réessayer » ; le texte « Aucun reversement » est absent du DOM.
-- [ ] AC3 — Mariama (a clôturé octobre) ouvre le panneau de Dakar Immo : pas de bouton « Approuver », la phrase « Par une autre personne que Mariama Diallo » ; Ibrahima voit « Approuver ». Après son approbation, Ibrahima ne voit pas « Marquer payé ».
-- [ ] AC4 — La clôture n'envoie `POST close-period` qu'après l'écran d'aperçu, avec `expected_fingerprint` ; un 409 `platform_payout.preview_stale` rend l'aperçu recalculé, pas un toast d'erreur. Le bouton dit le nombre de reversements et le net en F CFA.
-- [ ] AC5 — Aucune occurrence de « Agence # », « Breakdown », « payouts », « com. » dans le DOM de la page, du panneau et des dialogues (fr).
+- [x] AC1 — `viewer` et `support` sur `/super-admin/payouts` : « Réservé », **aucun** bouton « Clôturer », zéro lecture de reversements (lecteur serveur doublé, zéro appel ; navigateur au repos). Ablation : retirer la garde serveur → la lecture part, rouge.
+- [x] AC2 — Lecture en 500 : « momentanément indisponible » et « Réessayer » ; le texte « Aucun reversement » est absent du DOM.
+- [x] AC3 — Mariama (a clôturé octobre) ouvre le panneau de Dakar Immo : pas de bouton « Approuver », la phrase « Par une autre personne que Mariama Diallo » ; Ibrahima voit « Approuver ». Après son approbation, Ibrahima ne voit pas « Marquer payé ».
+- [x] AC4 — La clôture n'envoie `POST close-period` qu'après l'écran d'aperçu, avec `expected_fingerprint` ; un 409 `platform_payout.preview_stale` rend l'aperçu recalculé, pas un toast d'erreur. Le bouton dit le nombre de reversements et le net en F CFA.
+- [x] AC5 — Aucune occurrence de « Agence # », « Breakdown », « payouts », « com. » dans le DOM de la page, du panneau et des dialogues (fr).
 - [ ] AC6 — Le panneau s'ouvre visible sans défilement, focus dedans ; `Échap` le ferme et rend le focus à la ligne.
-- [ ] AC7 — L'onglet par défaut est « À payer » quand `actionable_by_me` = `{to_approve: 0, to_pay: 2}`.
-- [ ] AC8 — Au téléphone (390), aucun bouton de geste de reversement n'est rendu.
+- [x] AC7 — L'onglet par défaut est « À payer » quand `actionable_by_me` = `{to_approve: 0, to_pay: 2}`.
+- [x] AC8 — Au téléphone (390), aucun bouton de geste de reversement n'est rendu.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3044.json` : les douze écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3044.json` : les douze écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
@@ -91,3 +91,11 @@ Relevé du 2026-12-03 (à re-mesurer) : `AdminPayoutsClient.tsx` (sans branche d
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- `components/admin/super/reversements/` : `Reversements` (`PageDeConsole`, cinq onglets d'étape comptés par `payouts/summary`, onglet par défaut = premier qui attend MON geste, la liste attend le résumé ; table `DataTable` à colonnes `montant`, étroite panneau ouvert ; filtre agence ; 30/page ; téléphone en lignes), `PanneauDuReversement` (360, chaîne nommée, chiffres, paiements « N premiers sur M », ventilation, « Remboursé depuis » ; un geste par étape sous `<Geste>` + `RecapitulatifDuGeste` ; quatre yeux : bouton non rendu, phrase), `ClotureDePeriode` (étape 1 dialogue, étape 2 récapitulatif sur l'aperçu, `expected_fingerprint`, 409 → aperçu recalculé). Page : `generateMetadata`, garde serveur.
+- Supprimés : `billing/AdminPayoutsClient`, `PayoutCloseDialog`, `PayoutDetailPanel` et leurs 4 tests dédiés ; leurs cas sont repris dans `reversements/__tests__/reversements.test.tsx` (20 tests, harnais). `PayoutTable`/`AgencyPayoutsClient` intouchés (console d'agence inchangée : relevé avant/après sans objet).
+- Ablations (rouge puis md5 restauré) : garde serveur, quatre yeux clôture et approbation, téléphone (bouton de tête, panneau en lecture), `<Geste>` d'« Approuver », empreinte, 409 périmé, attente du résumé (AC7).
+- Écarts : la liste de l'API ne rend pas le nombre de paiements → colonne « Paiements » absente (dans le panneau) ; « Ibrahima Fall peut le faire » → « une autre personne » (l'API ne dit pas qui) ; « Une agence » (l'API n'en prend qu'une) ; dialogue d'aperçu à 600 (brique) ; approuver/marquer payé ouvrent le récapitulatif (brief). AC5 éprouvé sur la page, le panneau et le dialogue d'annulation. Les trois composants supprimés n'étaient pas dans la liste d'exceptions du cliquet (hors de son périmètre) : `PLAFOND` inchangé.
+- Fidélité : fiche `TCK-3044.json` (12 écrans, écarts acceptés), entrée `retenues.json`, **36 références gelées** (`geler`, JOURNAL régénéré). Relevés produit sur la base de dev, qui n'a aucun reversement : seuls « Rien à approuver » (a-8 : 1440 29·23·11·1,58 % ; tél. 14·15·16·7,63 %, la maquette téléphone montre la liste pleine) et « Réservé » (a-11 : 1440 16·14·10·2,24 % ; tél. 14·5·8·3,14 %) ; écart principal : onglets à 12,6 px (texte `sm` × densité), comme Paiements. Les écrans à données, AC6 au navigateur et AC-F2 à F6 restent ouverts (il faut des reversements en base de dev).

@@ -15260,8 +15260,9 @@
         "subtitle": "Qui a fait quoi, sur quoi, et quand, dans toute la console."
       },
       "payouts": {
-        "title": "Reversements plateforme",
-        "subtitle": "Clôture des périodes, approbation et marquage des virements vers les agences."
+        "title": "Reversements",
+        "subtitle": "L’argent qui part vers les agences : clôturer une période, faire approuver par une autre personne, payer.",
+        "metaTitle": "Reversements · Console Takussan"
       },
       "plans": {
         "title": "Plans plateforme",
@@ -20792,6 +20793,180 @@
         "sansVerrou": "Archiver n’est pas retirer : sans verrou, l’agence peut rouvrir le bien. Le motif est gardé au journal de chaque bien.",
         "annuler": "Annuler",
         "confirmer": "{count, plural, one {Archiver le bien} other {Archiver les # biens}}"
+      }
+    },
+    "reversements": {
+      "titreDuReversement": "{agence} · {mois}",
+      "agenceSansNom": "Agence sans nom",
+      "cloturer": "Clôturer une période…",
+      "filtreAgence": "Filtrer par agence",
+      "retourALaListe": "Retour aux reversements",
+      "note": "Cliquez une ligne pour voir la chaîne, les paiements et le geste de l’étape.",
+      "noteTelephone": "Clôturer, approuver et marquer payé se font depuis un ordinateur.",
+      "caption": "Reversements vers les agences",
+      "rembourseDepuis": "Remboursé depuis",
+      "totalNet": "Total net",
+      "onglets": {
+        "aria": "Étapes des reversements",
+        "a-approuver": "À approuver",
+        "a-payer": "À payer",
+        "payes": "Payés",
+        "annules": "Annulés",
+        "tous": "Tous"
+      },
+      "vide": {
+        "a-approuver": "Aucun reversement à approuver.",
+        "a-payer": "Aucun reversement à payer.",
+        "payes": "Aucun reversement payé.",
+        "annules": "Aucun reversement annulé.",
+        "tous": "Aucun reversement pour le moment.",
+        "agence": "Aucun reversement de cette agence à cette étape.",
+        "prochaineCloture": "La prochaine clôture se fait avec « Clôturer une période… »."
+      },
+      "colonnes": {
+        "agence": "Agence",
+        "periode": "Période",
+        "brut": "Brut",
+        "commission": "Commission",
+        "net": "Net",
+        "cloturePar": "Clôturé par",
+        "approuvePar": "Approuvé par",
+        "reference": "Référence du virement",
+        "payePar": "Payé par",
+        "payeLe": "Payé le",
+        "motif": "Motif",
+        "statut": "Étape",
+        "ouvrir": "Ouvrir"
+      },
+      "total": {
+        "a-approuver": "Total net à approuver",
+        "a-payer": "Total net à payer",
+        "payes": "Total net payé",
+        "annules": "Total net annulé",
+        "tous": "Total net"
+      },
+      "statut": {
+        "pending": "À approuver",
+        "approved": "À payer",
+        "processing": "En cours",
+        "paid": "Payé",
+        "failed": "Échec",
+        "cancelled": "Annulé"
+      },
+      "panneau": {
+        "chargement": "Chargement…",
+        "fermer": "Fermer le panneau",
+        "ficheDeLAgence": "Fiche de l’agence",
+        "lectureSeule": "En lecture au téléphone : approuver et marquer payé se font depuis un ordinateur.",
+        "chiffres": {
+          "brut": "Brut",
+          "commission": "Commission",
+          "net": "Net"
+        },
+        "rembourseDepuis": "{count, plural, one {Une ligne a été remboursée depuis le versement : {references}.} other {# lignes ont été remboursées depuis le versement : {references}.}} Aucun montant n’est retenu automatiquement.",
+        "paiements": "{count, plural, =0 {Aucun paiement} one {Le paiement} other {Les # paiements}}",
+        "paiementsPremiers": "Les {n} premiers sur {total}",
+        "loyers": "{count, plural, one {# loyer} other {# loyers}}",
+        "sejours": "{count, plural, one {# séjour} other {# séjours}}",
+        "bienSansNom": "Bien sans titre",
+        "penaliteSeule": "pénalité de retard seule",
+        "ventilation": "Ventilation",
+        "reservations": "Réservations",
+        "baux": "Baux",
+        "ventilationLigne": "{count, plural, one {# paiement} other {# paiements}} · {brut} brut · −{commission} de commission"
+      },
+      "chaine": {
+        "aria": "Chaîne du reversement",
+        "cloture": "Clôturé",
+        "cloturePar": "Clôturé par {nom}",
+        "clotureDetail": "{quand} · brut calculé par le serveur",
+        "annule": "Annulé",
+        "motif": "Motif : « {motif} »",
+        "approuve": "Approuvé",
+        "approuvePar": "Approuvé par {nom}",
+        "approbation": "Approbation",
+        "autreQue": "{elide, select, oui {Par une autre personne qu’{nom}} other {Par une autre personne que {nom}}}",
+        "autreSansNom": "Par une autre personne",
+        "payePar": "Payé par {nom}",
+        "paye": "Payé",
+        "payeDetail": "{quand} · {reference}",
+        "paiement": "Paiement",
+        "paiementApres": "Après l’approbation, avec la référence du virement"
+      },
+      "gestes": {
+        "agenceSansNom": "Agence sans nom",
+        "annulerLien": "Annuler ce reversement…",
+        "vousAvezCloture": "Vous avez clôturé cette période : une autre personne doit approuver.",
+        "approuverBouton": "Approuver le reversement de {net}",
+        "vousAvezApprouve": "Vous avez approuvé ce reversement : une autre personne marque le paiement.",
+        "aApprouveVousPouvez": "{nom} a approuvé : une autre personne marque le paiement. Vous pouvez le faire.",
+        "approuveVousPouvez": "Approuvé : une autre personne que l’approbateur marque le paiement. Vous pouvez le faire.",
+        "reference": "Référence du virement (obligatoire)",
+        "dateDuVirement": "Date du virement",
+        "payerBouton": "Marquer payé : {net}",
+        "sousTitre": "{mois} · {net} net · {count, plural, one {# paiement} other {# paiements}}",
+        "approuver": {
+          "titre": "Approuver le reversement de {agence} ?",
+          "effet": "{net} net partiront vers {agence}. Une autre personne que vous marquera le paiement, avec la référence du virement.",
+          "verbe": "Approuver le reversement",
+          "succes": "Reversement de {agence} approuvé"
+        },
+        "payer": {
+          "titre": "Marquer payé le reversement de {agence} ?",
+          "effet": "Le virement de {net} à {agence} est enregistré comme payé le {date}, référence {reference}. L’agence le voit dans ses reversements.",
+          "verbe": "Marquer payé",
+          "succes": "Reversement de {agence} marqué payé"
+        },
+        "annuler": {
+          "titre": "Annuler le reversement de {agence} ?",
+          "effet": "{count, plural, one {Le paiement redevient éligible} other {Les # paiements redeviennent éligibles}} à la prochaine clôture. Un reversement annulé reste dans l’historique avec son motif ; il ne se supprime jamais.",
+          "motif": "Motif de l’annulation (obligatoire)",
+          "motifAide": "3 caractères au moins. Lu par l’autre super-administrateur et par l’agence.",
+          "verbe": "Annuler le reversement",
+          "renoncer": "Garder le reversement",
+          "succes": "Reversement de {agence} annulé",
+          "motifExemple": "Loyer de la Villa Almadies remboursé au locataire"
+        },
+        "referenceExemple": "WAVE-BUS-7790"
+      },
+      "cloture": {
+        "titre": "Clôturer une période",
+        "etape1": "Étape 1 sur 2 · ce qui sera clôturé",
+        "finDePeriode": "Fin de période",
+        "finDePeriodeAide": "Tous les paiements encaissés jusqu’au {date} inclus et pas encore reversés.",
+        "agences": "Agences",
+        "toutes": "Toutes les agences actives",
+        "une": "Une agence",
+        "agenceAria": "Agence à clôturer",
+        "agencePlaceholder": "Choisir une agence",
+        "agencesAide": "Une agence suspendue ou une période déjà clôturée est écartée ; l’aperçu les nomme.",
+        "rienEcrit": "Rien n’est encore écrit : l’étape suivante montre les reversements avant de les créer.",
+        "annuler": "Annuler",
+        "voir": "Voir ce qui sera clôturé",
+        "titreApercu": "Clôturer la période jusqu’au {date}",
+        "etape2": "Étape 2 sur 2 · aperçu, rien n’est encore écrit",
+        "perime": "Les paiements ont changé depuis l’aperçu : voici l’aperçu recalculé. Relisez-le avant de clôturer.",
+        "verbe": "Clôturer et créer {count, plural, one {# reversement} other {# reversements}} · {net}",
+        "verbeRien": "Rien à clôturer",
+        "retour": "Retour",
+        "aucunCree": "Aucun reversement créé",
+        "crees": "{count, plural, one {# reversement créé} other {# reversements créés}}",
+        "rien": "Aucun paiement à reverser jusqu’à cette date.",
+        "resume": "{agences, plural, one {# agence} other {# agences}} · {paiements, plural, one {# paiement} other {# paiements}} · {net} net",
+        "resumeBrut": "Brut {brut} · commission de la plateforme {commission}",
+        "tableau": "Reversements qui seront créés",
+        "colAgence": "Agence",
+        "colPaiements": "Paiements",
+        "colNet": "Net",
+        "agenceSansNom": "Agence sans nom",
+        "ecartees": "{count, plural, one {# agence écartée} other {# agences écartées}}",
+        "ecartee": "{agence} : {motif}",
+        "motifs": {
+          "agency_not_active": "agence suspendue ou non active ; ses paiements restent en attente jusqu’à sa réactivation",
+          "already_closed": "période déjà clôturée",
+          "mixed_currencies": "devises mélangées"
+        },
+        "irreversible": "Une clôture ne s’efface pas : chaque reversement s’annule ensuite un par un, avec un motif. Une autre personne devra approuver."
       }
     }
   },

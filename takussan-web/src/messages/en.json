@@ -15260,8 +15260,9 @@
         "subtitle": "Who did what, to what, and when, across the whole console."
       },
       "payouts": {
-        "title": "Platform payouts",
-        "subtitle": "Period closing, approval and marking of transfers to agencies."
+        "title": "Payouts",
+        "subtitle": "The money that goes to agencies: close a period, have someone else approve, pay.",
+        "metaTitle": "Payouts · Takussan console"
       },
       "plans": {
         "title": "Platform plans",
@@ -20792,6 +20793,180 @@
         "sansVerrou": "Archiving is not taking down: without a lock, the agency can reopen the listing. The reason is kept in each listing’s log.",
         "annuler": "Cancel",
         "confirmer": "{count, plural, one {Archive the listing} other {Archive the # listings}}"
+      }
+    },
+    "reversements": {
+      "titreDuReversement": "{agence} · {mois}",
+      "agenceSansNom": "Unnamed agency",
+      "cloturer": "Close a period…",
+      "filtreAgence": "Filter by agency",
+      "retourALaListe": "Back to payouts",
+      "note": "Click a row to see the chain, the payments and the step's action.",
+      "noteTelephone": "Closing, approving and marking paid are done from a computer.",
+      "caption": "Payouts to agencies",
+      "rembourseDepuis": "Refunded since",
+      "totalNet": "Net total",
+      "onglets": {
+        "aria": "Payout steps",
+        "a-approuver": "To approve",
+        "a-payer": "To pay",
+        "payes": "Paid",
+        "annules": "Cancelled",
+        "tous": "All"
+      },
+      "vide": {
+        "a-approuver": "No payout to approve.",
+        "a-payer": "No payout to pay.",
+        "payes": "No paid payout.",
+        "annules": "No cancelled payout.",
+        "tous": "No payout yet.",
+        "agence": "No payout for this agency at this step.",
+        "prochaineCloture": "The next closing is done with “Close a period…”."
+      },
+      "colonnes": {
+        "agence": "Agency",
+        "periode": "Period",
+        "brut": "Gross",
+        "commission": "Commission",
+        "net": "Net",
+        "cloturePar": "Closed by",
+        "approuvePar": "Approved by",
+        "reference": "Transfer reference",
+        "payePar": "Paid by",
+        "payeLe": "Paid on",
+        "motif": "Reason",
+        "statut": "Step",
+        "ouvrir": "Open"
+      },
+      "total": {
+        "a-approuver": "Net total to approve",
+        "a-payer": "Net total to pay",
+        "payes": "Net total paid",
+        "annules": "Net total cancelled",
+        "tous": "Net total"
+      },
+      "statut": {
+        "pending": "To approve",
+        "approved": "To pay",
+        "processing": "In progress",
+        "paid": "Paid",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "panneau": {
+        "chargement": "Loading…",
+        "fermer": "Close the panel",
+        "ficheDeLAgence": "Agency page",
+        "lectureSeule": "Read-only on a phone: approving and marking paid are done from a computer.",
+        "chiffres": {
+          "brut": "Gross",
+          "commission": "Commission",
+          "net": "Net"
+        },
+        "rembourseDepuis": "{count, plural, one {One line has been refunded since the payout: {references}.} other {# lines have been refunded since the payout: {references}.}} No amount is withheld automatically.",
+        "paiements": "{count, plural, =0 {No payment} one {The payment} other {The # payments}}",
+        "paiementsPremiers": "The first {n} of {total}",
+        "loyers": "{count, plural, one {# rent} other {# rents}}",
+        "sejours": "{count, plural, one {# stay} other {# stays}}",
+        "bienSansNom": "Untitled property",
+        "penaliteSeule": "late fee only",
+        "ventilation": "Breakdown",
+        "reservations": "Bookings",
+        "baux": "Leases",
+        "ventilationLigne": "{count, plural, one {# payment} other {# payments}} · {brut} gross · −{commission} commission"
+      },
+      "chaine": {
+        "aria": "Payout chain",
+        "cloture": "Closed",
+        "cloturePar": "Closed by {nom}",
+        "clotureDetail": "{quand} · gross computed by the server",
+        "annule": "Cancelled",
+        "motif": "Reason: “{motif}”",
+        "approuve": "Approved",
+        "approuvePar": "Approved by {nom}",
+        "approbation": "Approval",
+        "autreQue": "{elide, select, oui {By someone other than {nom}} other {By someone other than {nom}}}",
+        "autreSansNom": "By someone else",
+        "payePar": "Paid by {nom}",
+        "paye": "Paid",
+        "payeDetail": "{quand} · {reference}",
+        "paiement": "Payment",
+        "paiementApres": "After approval, with the transfer reference"
+      },
+      "gestes": {
+        "agenceSansNom": "Unnamed agency",
+        "annulerLien": "Cancel this payout…",
+        "vousAvezCloture": "You closed this period: someone else must approve.",
+        "approuverBouton": "Approve the {net} payout",
+        "vousAvezApprouve": "You approved this payout: someone else marks the payment.",
+        "aApprouveVousPouvez": "{nom} approved: someone else marks the payment. You can do it.",
+        "approuveVousPouvez": "Approved: someone other than the approver marks the payment. You can do it.",
+        "reference": "Transfer reference (required)",
+        "dateDuVirement": "Transfer date",
+        "payerBouton": "Mark paid: {net}",
+        "sousTitre": "{mois} · {net} net · {count, plural, one {# payment} other {# payments}}",
+        "approuver": {
+          "titre": "Approve {agence}'s payout?",
+          "effet": "{net} net will go to {agence}. Someone other than you will mark the payment, with the transfer reference.",
+          "verbe": "Approve the payout",
+          "succes": "{agence}'s payout approved"
+        },
+        "payer": {
+          "titre": "Mark {agence}'s payout as paid?",
+          "effet": "The {net} transfer to {agence} is recorded as paid on {date}, reference {reference}. The agency sees it in its payouts.",
+          "verbe": "Mark paid",
+          "succes": "{agence}'s payout marked paid"
+        },
+        "annuler": {
+          "titre": "Cancel {agence}'s payout?",
+          "effet": "{count, plural, one {The payment becomes eligible} other {The # payments become eligible}} for the next closing. A cancelled payout stays in the history with its reason; it is never deleted.",
+          "motif": "Cancellation reason (required)",
+          "motifAide": "At least 3 characters. Read by the other super-administrator and by the agency.",
+          "verbe": "Cancel the payout",
+          "renoncer": "Keep the payout",
+          "succes": "{agence}'s payout cancelled",
+          "motifExemple": "Villa Almadies rent refunded to the tenant"
+        },
+        "referenceExemple": "WAVE-BUS-7790"
+      },
+      "cloture": {
+        "titre": "Close a period",
+        "etape1": "Step 1 of 2 · what will be closed",
+        "finDePeriode": "Period end",
+        "finDePeriodeAide": "All payments collected up to {date} inclusive and not yet paid out.",
+        "agences": "Agencies",
+        "toutes": "All active agencies",
+        "une": "One agency",
+        "agenceAria": "Agency to close",
+        "agencePlaceholder": "Choose an agency",
+        "agencesAide": "A suspended agency or an already closed period is left out; the preview names them.",
+        "rienEcrit": "Nothing is written yet: the next step shows the payouts before creating them.",
+        "annuler": "Cancel",
+        "voir": "See what will be closed",
+        "titreApercu": "Close the period up to {date}",
+        "etape2": "Step 2 of 2 · preview, nothing written yet",
+        "perime": "The payments changed since the preview: here is the recomputed preview. Read it again before closing.",
+        "verbe": "Close and create {count, plural, one {# payout} other {# payouts}} · {net}",
+        "verbeRien": "Nothing to close",
+        "retour": "Back",
+        "aucunCree": "No payout created",
+        "crees": "{count, plural, one {# payout created} other {# payouts created}}",
+        "rien": "No payment to pay out up to this date.",
+        "resume": "{agences, plural, one {# agency} other {# agencies}} · {paiements, plural, one {# payment} other {# payments}} · {net} net",
+        "resumeBrut": "Gross {brut} · platform commission {commission}",
+        "tableau": "Payouts that will be created",
+        "colAgence": "Agency",
+        "colPaiements": "Payments",
+        "colNet": "Net",
+        "agenceSansNom": "Unnamed agency",
+        "ecartees": "{count, plural, one {# agency left out} other {# agencies left out}}",
+        "ecartee": "{agence}: {motif}",
+        "motifs": {
+          "agency_not_active": "agency suspended or inactive; its payments stay pending until it is reactivated",
+          "already_closed": "period already closed",
+          "mixed_currencies": "mixed currencies"
+        },
+        "irreversible": "A closing cannot be undone: each payout is then cancelled one by one, with a reason. Someone else will have to approve."
       }
     }
   },

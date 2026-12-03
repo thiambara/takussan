@@ -1232,9 +1232,65 @@ export type PlatformPayout = {
   breakdown?: { booking: PlatformPayoutBreakdownGroup; lease: PlatformPayoutBreakdownGroup } | null;
   /** TCK-2320 (P39.07) — les lignes remboursées depuis le versement : un signal, sans montant. */
   refunded_since_paid?: PlatformPayoutRefundedLine[];
+  // TCK-3044 — l'agence et les trois mains NOMMÉES, les lignes du reversement (contrat de TCK-3043, console seule).
+  agency?: { id: number; name: string | null } | null;
+  closed_by?: PlatformPayoutPerson | null;
+  approver?: PlatformPayoutPerson | null;
+  paid_by?: PlatformPayoutPerson | null;
+  payments?: PlatformPayoutPaymentLine[];
+  payments_count?: number;
+  // fin TCK-3044
   created_at: string | null;
   updated_at: string | null;
 };
+
+// TCK-3044 — le contrat de TCK-3043 lu par la console des reversements : montants en chaîne décimale, jamais recalculés.
+export type PlatformPayoutPerson = { id: number; name: string | null };
+
+export type PlatformPayoutPaymentLine = {
+  type: 'booking_payment' | 'lease_payment';
+  id: number;
+  reference_number: string | null;
+  property: { id: number; title: string | null } | null;
+  paid_at: string | null;
+  /** Une pénalité de retard payée seule, que ce reversement a prise. */
+  late_fee_only: boolean;
+  gross: string;
+  fee: string;
+  net: string;
+  currency: string;
+};
+
+/** Les étapes comptées par `GET admin/payouts/summary`. */
+export type PlatformPayoutStage = 'to_approve' | 'to_pay' | 'paid' | 'cancelled';
+
+export type PlatformPayoutNetTotal = { currency: string; net: string };
+
+export type PlatformPayoutsSummaryResponse = {
+  data: {
+    stages: Record<PlatformPayoutStage, { count: number; net_total: PlatformPayoutNetTotal[] }>;
+    /** Ce qui attend le geste de l'opérateur (règle des quatre yeux de l'API). */
+    actionable_by_me: { to_approve: number; to_pay: number };
+  };
+};
+
+/** `POST admin/payouts/close-period/preview` : ce que la clôture créerait, rien d'écrit. Sans enveloppe `data`. */
+export type PlatformPayoutClosePreview = {
+  would_create: {
+    agency: { id: number; name: string | null };
+    period_start: string;
+    period_end: string;
+    payments_count: number;
+    gross: string;
+    fee: string;
+    net: string;
+    currency: string;
+  }[];
+  excluded: PlatformPayoutExclusion[];
+  totals: { currency: string; payments_count: number; gross: string; fee: string; net: string }[];
+  fingerprint: string;
+};
+// fin TCK-3044
 
 export type PlatformPayoutRefundedLine = {
   payment_type: 'lease_payment' | 'booking_payment';
@@ -1257,6 +1313,8 @@ export type PlatformPayoutResponse = { data: PlatformPayout };
 /** TCK-594 — une agence écartée de la clôture, et pourquoi : un code, le libellé est au front. */
 export type PlatformPayoutExclusion = {
   agency_id: number;
+  // TCK-3044 — l'agence écartée NOMMÉE (TCK-3043).
+  agency?: { id: number; name: string | null };
   reason: 'agency_not_active' | 'already_closed' | 'mixed_currencies';
 };
 
