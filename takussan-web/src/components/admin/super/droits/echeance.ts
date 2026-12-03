@@ -14,12 +14,12 @@ export const STATUTS_OUVERTS: readonly PrivacyRequestStatus[] = ['received', 'in
 
 export type TonDEcheance = 'retard' | 'proche' | 'lointaine' | 'close';
 
-export function estOuverte(d: Pick<PrivacyRequest, 'status'>): boolean {
+export function demandeOuverte(d: Pick<PrivacyRequest, 'status'>): boolean {
   return STATUTS_OUVERTS.includes(d.status);
 }
 
 export function tonDEcheance(d: Pick<PrivacyRequest, 'status' | 'days_left'>): TonDEcheance {
-  if (!estOuverte(d) || d.days_left === null || d.days_left === undefined) return 'close';
+  if (!demandeOuverte(d) || d.days_left === null || d.days_left === undefined) return 'close';
   if (d.days_left < 0) return 'retard';
   return d.days_left <= ECHEANCE_PROCHE_JOURS ? 'proche' : 'lointaine';
 }

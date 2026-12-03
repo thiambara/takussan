@@ -35,7 +35,7 @@ import {
 import { cn } from '@/lib/utils';
 import { PRIVACY_REQUEST_STATUSES, type PrivacyRequest, type PrivacyRequestStatus } from '@/types/privacy-request';
 
-import { CLASSE_DU_TON, estOuverte, tonDEcheance } from './echeance';
+import { CLASSE_DU_TON, demandeOuverte, tonDEcheance } from './echeance';
 import { RechercheDeCompte } from './RechercheDeCompte';
 
 /** Les formats que l'API accepte pour la preuve (mêmes `mimes` que les pièces, ADR-0044). */
@@ -154,7 +154,7 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const ouverte = estOuverte(demande);
+  const ouverte = demandeOuverte(demande);
   const fiche = demande.user ? lienPermis(`/super-admin/users/${demande.user.id}`, peut) : null;
 
   const [rattacher, setRattacher] = useState(false);
@@ -466,7 +466,7 @@ function CeQuiRepond({ demande, ecrit, fiche, exporter, messageErreur, fmt }: Ce
       );
     }
     // Deux instants rendus par l'API, comparés tels quels : aucune échéance n'est recalculée ici.
-    const depasse = estOuverte(demande) && new Date(ef.scheduled_for).getTime() > new Date(demande.due_at).getTime();
+    const depasse = demandeOuverte(demande) && new Date(ef.scheduled_for).getTime() > new Date(demande.due_at).getTime();
     const o = ef.obligations;
     return (
       <section data-testid="reponse-effacement" className="space-y-4">
