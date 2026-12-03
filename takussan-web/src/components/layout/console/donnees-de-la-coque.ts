@@ -14,7 +14,7 @@ import {
   fetchSanteDeLaCoque,
 } from '@/lib/queries/super-admin-coque';
 import { compteDeFile, optionsAccueilConsole, type AccueilConsole, type CleDeFile } from '@/lib/queries/accueil-console-cles'; // TCK-3089, TCK-3057
-import { fetchAnnoncesEnDiffusion } from '@/lib/queries/super-admin'; // TCK-3055
+import { fetchAnnoncesEnDiffusion } from '@/lib/queries/annonces-en-diffusion'; // TCK-3055 — hors de super-admin.ts (TCK-1202)
 import {
   QUEUE_REFETCH_INTERVAL_MS,
   QUEUE_STALE_TIME_MS,
