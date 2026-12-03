@@ -3,7 +3,7 @@ id: TCK-3045
 title: "API des abonnements : la liste des abonnements des agences, agences et revenu par plan, impact d'une modification, plans sous second facteur, code de plan figé"
 status: todo
 phase: P1
-family: api
+family: back
 estimate: M
 wave: 102
 created: 2026-12-03

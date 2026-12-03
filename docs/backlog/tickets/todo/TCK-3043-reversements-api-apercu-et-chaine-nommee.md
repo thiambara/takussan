@@ -3,7 +3,7 @@ id: TCK-3043
 title: "API des reversements : aperçu « à blanc » de la clôture, agence et auteurs nommés, paiements du reversement listés, comptes par étape et « ce qui attend mon geste »"
 status: todo
 phase: P1
-family: api
+family: back
 estimate: M
 wave: 102
 created: 2026-12-03

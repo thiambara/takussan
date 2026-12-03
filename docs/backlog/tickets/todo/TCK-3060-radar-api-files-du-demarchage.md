@@ -3,7 +3,7 @@ id: TCK-3060
 title: "Radar, API du démarchage : files « Réponses à lire » et « Accord reçu », compte par file, état calculé de l'annonceur, échéance du lien de réclamation, préparation de la publication résumée, files du Radar sur l'accueil"
 status: todo
 phase: P1
-family: api
+family: back
 estimate: M
 wave: 102
 created: 2026-12-03

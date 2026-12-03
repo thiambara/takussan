@@ -3,7 +3,7 @@ id: TCK-3080
 title: "API des comptes (1/2) : la vérification n'a qu'une porte, le KYC — agences lisibles d'un coup d'œil (KYC, plan, passage, revenu), fiche d'agence (à décider, historique, argent), file KYC à échéance, passages nommés et décidables, relances, clôture d'abonnement motivée"
 status: todo
 phase: P1
-family: api
+family: back
 estimate: L
 wave: 102
 created: 2026-12-03

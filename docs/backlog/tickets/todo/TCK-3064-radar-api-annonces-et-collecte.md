@@ -3,7 +3,7 @@ id: TCK-3064
 title: "Radar, API des annonces et de la collecte : recherche, filtres Cible et passage, annonceur sur la ligne, file des sources disparues, entonnoir par cible, synthèse de la collecte sur 7 jours, cibles actives par site"
 status: todo
 phase: P1
-family: api
+family: back
 estimate: M
 wave: 102
 created: 2026-12-03

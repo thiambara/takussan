@@ -3,7 +3,7 @@ id: TCK-3081
 title: "API des comptes (2/2) : la personne reconnue d'un coup d'œil (qui, verrou, vérifications), sa fiche de dépannage (profil d'admin, rattachements, activité séparée, consultation possible ou non), « Changer de niveau » d'un opérateur (ADR-0047 amendé d'abord), demandes de droits à échéance reliées à ce qui y répond, et l'alerte à 3 jours"
 status: todo
 phase: P1
-family: api
+family: back
 estimate: L
 wave: 102
 created: 2026-12-03

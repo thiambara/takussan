@@ -3,7 +3,7 @@ id: TCK-3071
 title: "Santé, l'API : « depuis » par service, relance des sondes, détail par file, message brut au seul super-admin ; catalogue des tâches (nom, domaine, sûreté du rejeu), échecs groupés ; planificateur qui voit le retard"
 status: todo
 phase: P1
-family: api
+family: back
 estimate: L
 wave: 102
 created: 2026-12-03
