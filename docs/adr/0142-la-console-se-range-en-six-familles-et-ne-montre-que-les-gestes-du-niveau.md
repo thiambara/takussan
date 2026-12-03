@@ -57,7 +57,8 @@ de colonne), trois défauts de structure qu'aucune retouche visuelle ne corrige 
    - **Référentiels** à quatre onglets (Équipements et tags · Quartiers · Propositions · Valeurs
      métier), dans Confiance — `geo` et `enums` quittent la plateforme ;
    - **Modération** à trois onglets (Biens · Avis · Conversations) ;
-   - **Radar** devient une famille, ses pages inchangées dedans.
+   - **Radar** devient une famille à **quatre** entrées (Annonces · Annonceurs · Collecte · Observatoire) ;
+     Cibles et Révisions de l'IA sont des onglets de Collecte ([audit 12](../qa/audit-ux-2026-11/12-console-radar.md), décision 2a).
 5. **Les signalements de conversation ont un écran** : l'onglet « Conversations » de la modération,
    au `super_admin` seul, qui montre le signalement (qui, quand, motif, conversation visée,
    participants) **sans le contenu des messages** ; ADR-0114 § 2 est précisé en ce sens.
