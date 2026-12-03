@@ -41,15 +41,15 @@ Relevé du 2026-12-03 (à re-mesurer) : trois règles coexistent — « 1 570 00
 
 ## Delta à produire
 
-- [ ] `DataTable` : `kind?: 'montant' | 'nombre'` sur une colonne (ou un helper `colonneMontant(...)`) qui pose alignement, `tabular-nums` et format ; le nom exact se décide au code.
-- [ ] Les colonnes d'argent de `payments.tsx` passent sur `kind: 'montant'` (les autres pages de la famille le font dans leur ticket).
-- [ ] Test de `DataTable` (harnais `rendre`).
+- [x] `DataTable` : `kind?: 'montant' | 'nombre'` sur une colonne (ou un helper `colonneMontant(...)`) qui pose alignement, `tabular-nums` et format ; le nom exact se décide au code.
+- [x] Les colonnes d'argent de `payments.tsx` passent sur `kind: 'montant'` (les autres pages de la famille le font dans leur ticket).
+- [x] Test de `DataTable` (harnais `rendre`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Une colonne `kind: 'montant'` rend « 1 570 000 F » pour `1570000` en XOF (`fr`), porte `tabular-nums` et `text-right` sur la cellule et l'en-tête ; une valeur `null` rend « — ».
-- [ ] AC2 — Une ligne en EUR rend son symbole, pas « F ».
-- [ ] AC3 — Une colonne `align: 'end'` sans `kind` (colonne d'actions) ne reçoit ni `tabular-nums` ni format (test qui rougit si l'opt-in devient défaut).
+- [x] AC1 — Une colonne `kind: 'montant'` rend « 1 570 000 F » pour `1570000` en XOF (`fr`), porte `tabular-nums` et `text-right` sur la cellule et l'en-tête ; une valeur `null` rend « — ».
+- [x] AC2 — Une ligne en EUR rend son symbole, pas « F ».
+- [x] AC3 — Une colonne `align: 'end'` sans `kind` (colonne d'actions) ne reçoit ni `tabular-nums` ni format (test qui rougit si l'opt-in devient défaut).
 - [ ] AC4 — `grep` : aucun `toLocaleString`/`Intl.NumberFormat` neuf sous `components/admin/super/`, `components/billing/Admin*`, `components/boost/admin/`, `components/reporting/` dans le diff de ce ticket ni des tickets qu'il bloque (relu en revue).
 
 ## Hors périmètre
@@ -60,3 +60,14 @@ Relevé du 2026-12-03 (à re-mesurer) : trois règles coexistent — « 1 570 00
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- `DataTable` : la colonne devient une union — libre (`cell`, inchangée) ou **chiffrée** (`kind: 'montant' | 'nombre'`, `valeur`, `devise?`). La table pose `text-right tabular-nums whitespace-nowrap` sur `<th>` et `<td>` et formate par `montantCourt` / `nombre` de `useFormatteurs` ; `null`, `undefined`, `''` ou illisible → « — » (un vrai `0` → « 0 F »). La chaîne décimale de l'API est lue comme un nombre.
+- Le formateur vit dans un composant interne monté seulement pour une colonne chiffrée : la table ne lit toujours pas la locale, les tests qui la rendent sans provider restent verts.
+- `payments.tsx` : la colonne Montant passe sur `kind: 'montant'` (« F » au lieu de « F CFA », « — » au lieu d'un vide) ; les trois comptes du tableau par fournisseur sur `kind: 'nombre'`.
+- Preuves : `DataTable.colonnes-chiffrees.tck-3041.test.tsx` (6 cas, AC1-AC3, EUR, chaîne décimale, nombre) ; `components/console/__tests__` + `PaymentsConsole.test.tsx` + `gestes-des-ecritures.test.ts` verts (221 tests) ; ESLint propre ; `tsc` sans erreur liée (les 48 consommateurs compilent ; deux erreurs `GesteDeConsole` dans `agency-detail.tsx` / `AgencyModerationCard.tsx` viennent d'un autre ticket en cours).
+- Ablations : opt-in rendu défaut pour `align: 'end'` → AC3 rouge ; garde du `null` retirée → 2 rouges (« 0 F » inventé). Fichier restauré, md5 vérifié.
+- AC4 : aucun `toLocaleString`/`Intl.NumberFormat` ajouté par ce diff ; reste à relire en revue des tickets bloqués.
+- Écart : la capture de `/super-admin/payments` (port 9501) a été prise avant la fin du chargement (squelettes) ; le rendu est prouvé par les tests, pas par la capture.
+

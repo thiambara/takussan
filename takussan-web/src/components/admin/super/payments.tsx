@@ -101,9 +101,9 @@ function PaymentSummarySection() {
   const rows = Object.entries(summary.data?.data?.[window] ?? {}).map(([provider, counts]) => ({ provider, ...counts }));
   const columns: DataTableColumn<{ provider: string } & PaymentProviderCounts>[] = [
     { id: 'provider', header: t('summary.colProvider'), className: 'font-medium text-foreground', cell: (row) => providerLabel(row.provider) },
-    { id: 'failed', header: t('summary.colFailed'), align: 'end', cell: (row) => row.failed },
-    { id: 'late', header: t('summary.colLate'), align: 'end', cell: (row) => row.late },
-    { id: 'unmatched', header: t('summary.colUnmatched'), align: 'end', cell: (row) => row.unmatched },
+    { id: 'failed', header: t('summary.colFailed'), kind: 'nombre', valeur: (row) => row.failed },
+    { id: 'late', header: t('summary.colLate'), kind: 'nombre', valeur: (row) => row.late },
+    { id: 'unmatched', header: t('summary.colUnmatched'), kind: 'nombre', valeur: (row) => row.unmatched },
   ];
 
   return (
@@ -169,8 +169,10 @@ function PaymentListSection() {
     {
       id: 'amount',
       header: t('list.colAmount'),
-      align: 'end',
-      cell: (row) => (row.amount === null ? '' : fmt.montant(row.amount, row.currency ?? undefined)),
+      // TCK-3041 — la règle des montants de la console : « 1 570 000 F », chasse fixe, « — » si absent.
+      kind: 'montant',
+      valeur: (row) => row.amount,
+      devise: (row) => row.currency,
     },
     {
       id: 'at',

@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 
 /**
@@ -27,12 +28,11 @@ interface DataTableSort {
   readonly onChange: (next: string) => void;
 }
 
-interface DataTableColumn<Row> {
+interface DataTableColumnCommune {
   /** Identifiant de colonne, unique dans la table. Sert de clé React. */
   readonly id: string;
   /** L'en-tête affiché. Déjà traduit — cf. le docblock d'`EmptyState`. */
   readonly header: ReactNode;
-  readonly cell: (row: Row) => ReactNode;
   /** `end` aligne à droite : c'est la colonne d'actions. */
   readonly align?: 'start' | 'end';
   /** Cache l'en-tête visuellement en le laissant aux lecteurs d'écran (colonne d'actions). */
@@ -55,6 +55,71 @@ interface DataTableColumn<Row> {
    */
   readonly className?: string;
 }
+
+/** La colonne libre : `cell` rend ce qu'elle veut. C'est la forme de toutes les colonnes d'avant TCK-3041. */
+interface DataTableColumnLibre<Row> extends DataTableColumnCommune {
+  readonly kind?: undefined;
+  readonly cell: (row: Row) => ReactNode;
+}
+
+/**
+ * TCK-3041 (ADR-0142, audit 10 § H, décision 7a) — une colonne CHIFFRÉE : la table pose elle-même
+ * l'alignement à droite, la chasse fixe (`tabular-nums`, sur l'en-tête ET la cellule) et le format.
+ *
+ * - `montant` : la forme de `/app`, `montantCourt` (« 1 570 000 F ») dans la devise de la ligne ;
+ *   une autre devise que le franc CFA garde son symbole (TCK-738). « F CFA » en toutes lettres
+ *   n'appartient qu'aux confirmations de geste, jamais à une table.
+ * - `nombre` : comptes, crédits, impressions — séparateur de milliers de la langue, sans suffixe
+ *   (les crédits ne sont pas des montants, ADR-0061).
+ *
+ * Une valeur absente (`null`, `undefined`, chaîne vide ou illisible) rend « — », jamais « 0 F ».
+ * L'ajout est OPT-IN : une colonne `align: 'end'` sans `kind` (la colonne d'actions) n'en reçoit rien.
+ */
+interface DataTableColumnChiffree<Row> extends DataTableColumnCommune {
+  readonly kind: 'montant' | 'nombre';
+  /** La valeur brute : nombre, ou chaîne décimale telle que l'API l'émet (principe 3). */
+  readonly valeur: (row: Row) => number | string | null | undefined;
+  /** `montant` seulement — la devise de la ligne ; XOF par défaut. */
+  readonly devise?: (row: Row) => string | null | undefined;
+  readonly cell?: undefined;
+}
+
+type DataTableColumn<Row> = DataTableColumnLibre<Row> | DataTableColumnChiffree<Row>;
+
+/** `null` / `undefined` / `''` / illisible → absent. `Number(null)` vaudrait 0, et inventerait « 0 F ». */
+function valeurNumerique(brute: number | string | null | undefined): number | null {
+  if (brute === null || brute === undefined) return null;
+  if (typeof brute === 'string' && brute.trim() === '') return null;
+  const n = typeof brute === 'number' ? brute : Number(brute);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Le format vit dans un composant à part, monté seulement pour une colonne chiffrée : `useFormatteurs`
+ * lit la locale next-intl, et la table, elle, ne la demande pas (cf. « Ce qu'elle ne fait pas »).
+ */
+function CelluleChiffree({
+  kind,
+  valeur,
+  devise,
+}: {
+  readonly kind: 'montant' | 'nombre';
+  readonly valeur: number | string | null | undefined;
+  readonly devise: string | null | undefined;
+}) {
+  const fmt = useFormatteurs();
+  const n = valeurNumerique(valeur);
+  if (n === null) return <>{VALEUR_ABSENTE}</>;
+  return <>{kind === 'montant' ? fmt.montantCourt(n, devise ?? undefined) : fmt.nombre(n)}</>;
+}
+
+function contenuDeCellule<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
+  if (column.kind === undefined) return column.cell(row);
+  return <CelluleChiffree kind={column.kind} valeur={column.valeur(row)} devise={column.devise?.(row)} />;
+}
+
+/** Les classes d'une colonne chiffrée, sur l'en-tête comme sur les cellules. */
+const CHIFFREE = 'text-right tabular-nums whitespace-nowrap';
 
 interface DataTableProps<Row> {
   /**
@@ -191,10 +256,11 @@ export function DataTable<Row>({
                     cellPaddingCorps,
                     'align-top whitespace-normal',
                     column.align === 'end' && 'text-right',
+                    column.kind !== undefined && CHIFFREE,
                     column.className,
                   )}
                 >
-                  {column.cell(row)}
+                  {contenuDeCellule(column, row)}
                 </TableCell>
               ))}
             </TableRow>
@@ -274,6 +340,7 @@ function DataTableHeaderCell<Row>({
         // TCK-2688 — l'en-tête de la maquette : casse normale, graisse 500, sans interlettrage.
         'portee-app:font-medium portee-app:normal-case portee-app:tracking-normal',
         column.align === 'end' && 'text-right',
+        column.kind !== undefined && CHIFFREE,
         column.className,
       )}
     >
