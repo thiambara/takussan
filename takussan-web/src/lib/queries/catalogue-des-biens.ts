@@ -178,7 +178,7 @@ export const cleDuCatalogue = (f: FiltresDuCatalogue) => [...CLE_DU_CATALOGUE, '
 export const cleDeLaFiche = (id: number) => [...CLE_DU_CATALOGUE, 'fiche', id] as const;
 
 export async function fetchCatalogueDesBiens(f: FiltresDuCatalogue): Promise<CatalogueDesBiens> {
-  return appelBff<CatalogueDesBiens>(`/api/super-admin-properties?${requeteDuCatalogue(f).toString()}`);
+  return appelBff<CatalogueDesBiens>(cheminApi`/api/super-admin-properties?${requeteDuCatalogue(f).toString()}`);
 }
 
 export async function fetchFicheDuBien(id: number): Promise<{ data: FicheDuBien }> {

@@ -24,11 +24,9 @@ vi.mock('@/lib/api', async (original) => ({
   apiRequest,
 }));
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-  useSearchParams: () => ({ get: () => null, toString: () => '' }),
-  usePathname: () => '/',
-}));
+// TCK-3085 — `FileKyc` ouvre un dossier par `?dossier=` : la doublure fait suivre `useSearchParams` au routeur.
+vi.mock('next/navigation', async () => (await import('@/test/navigation-url')).moduleNavigation);
+const { navigationDeTest } = await import('@/test/navigation-url');
 
 const { DUREE_URL_SIGNEE_KYC_MS, DUREE_URL_SIGNEE_MEDIA_MS } = await import('@/lib/url-signee');
 const { useDocuments, useDocumentVersions } = await import('@/lib/queries/documents');
@@ -36,7 +34,9 @@ const { useMaintenanceRequest } = await import('@/lib/queries/maintenance');
 const { VerificationDeLAgence } = await import('@/components/kyc/VerificationDeLAgence');
 // TCK-3084 — l'onglet KYC de la fiche d'agence vit dans `OngletKyc`, monté après la lecture de la fiche.
 const { OngletKyc } = await import('@/components/admin/super/agences/fiche/OngletsDeLaFiche');
-const { default: SuperAdminKycPage } = await import('@/app/(super-admin)/super-admin/kyc/page');
+// TCK-3085 — la page de la file KYC est un composant serveur gardé (`garderPageDeConsole`) : la file vit dans `FileKyc`.
+const { FileKyc } = await import('@/components/admin/super/kyc/FileKyc');
+const { cleFileKyc } = await import('@/lib/queries/file-kyc');
 
 function nouveauClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -131,9 +131,14 @@ describe('KYC — `signed_url` signé pour 15 min', () => {
         reviewed_by: null,
         rejection_reason: null,
         metadata: {},
+        // Une image : l'aperçu de la console la rend en `<img src>` (par le relais du front), le lien se lit dans le DOM.
         documents: [
           { id: 1, file_name: 'rccm.pdf', mime_type: 'application/pdf', size: 10, document_type: 'rccm', signed_url: signedUrl, expires_at: '2026-08-27T10:00:00+00:00' },
+          { id: 2, file_name: 'cni.jpg', mime_type: 'image/jpeg', size: 10, document_type: 'director_id', signed_url: signedUrl, expires_at: '2026-08-27T10:00:00+00:00' },
         ],
+        documents_count: 2,
+        documents_required: 3,
+        waiting_since: '2026-08-20T09:00:00+00:00',
         created_at: '2026-08-19T09:00:00+00:00',
         updated_at: '2026-08-20T09:00:00+00:00',
       };
@@ -152,16 +157,15 @@ describe('KYC — `signed_url` signé pour 15 min', () => {
 
     function monterFile() {
       const client = nouveauClient();
-      render(withIntl(<QueryClientProvider client={client}><SuperAdminKycPage /></QueryClientProvider>));
+      render(withIntl(<QueryClientProvider client={client}>{avecGestes(<FileKyc />)}</QueryClientProvider>));
       return client;
     }
 
     it('la file se rafraîchit avant l’échéance des liens', async () => {
       servir(() => 'https://x.test/1?signature=a');
       const client = monterFile();
-      await screen.findByText('Dakar Immo Sarl');
-      const cle = client.getQueryCache().findAll({ queryKey: ['super-admin', 'kyc', 'queue'] })[0]!.queryKey;
-      for (const options of optionsObservees(client, cle)) {
+      await screen.findAllByText('Dakar Immo Sarl');
+      for (const options of optionsObservees(client, cleFileKyc('a-instruire', 1))) {
         expect(typeof options.refetchInterval).toBe('number');
         expect(options.refetchInterval as number).toBeLessThan(DUREE_URL_SIGNEE_KYC_MS);
       }
@@ -170,14 +174,16 @@ describe('KYC — `signed_url` signé pour 15 min', () => {
     it('le panneau du dossier sélectionné suit le rafraîchissement, pas l’instantané du clic', async () => {
       let lien = 'https://x.test/1?signature=ancienne';
       servir(() => lien);
+      navigationDeTest.reinitialiser();
       const client = monterFile();
-      await userEvent.click(await screen.findByRole('button', { name: 'Instruire' }));
-      const panneau = () => screen.getByRole('link', { name: 'Ouvrir' });
-      await waitFor(() => expect(panneau()).toHaveAttribute('href', 'https://x.test/1?signature=ancienne'));
+      await userEvent.click((await screen.findAllByTestId('kyc-dossier-41'))[0]!);
+      // Le panneau du dossier ouvert le lit DANS la page relue (`dansLaPage`), pas dans un instantané pris au clic.
+      const apercu = () => screen.getAllByTestId('apercu-director_id')[0]!;
+      await waitFor(() => expect(apercu().getAttribute('src')).toContain('signature=ancienne'));
 
       lien = 'https://x.test/1?signature=neuve';
-      await client.refetchQueries({ queryKey: ['super-admin', 'kyc', 'queue'] });
-      await waitFor(() => expect(panneau()).toHaveAttribute('href', 'https://x.test/1?signature=neuve'));
+      await client.refetchQueries({ queryKey: cleFileKyc('a-instruire', 1) });
+      await waitFor(() => expect(apercu().getAttribute('src')).toContain('signature=neuve'));
     });
   });
 });

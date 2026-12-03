@@ -82,10 +82,8 @@ export function fetchFileKyc(onglet: OngletKyc, page = 1): Promise<FileKycRespon
  * lui-même ; chaque lecture est journalisée comme une consultation (`PersonalDataAccessLogger`).
  */
 export function fetchDossierKyc(id: number): Promise<{ data: DossierKyc }> {
-  const qs = new URLSearchParams();
-  qs.set('fields[kyc_dossiers]', KYC_DOSSIER_FIELDS);
-  qs.set('include', 'subject');
-  return appelBff<{ data: DossierKyc }>(cheminApi`/api/super-admin/kyc/${id}?${qs.toString()}`);
+  // P60.03 — un `show` rend la ressource entière et charge `subject` de lui-même : ni `fields`, ni `include`.
+  return appelBff<{ data: DossierKyc }>(cheminApi`/api/super-admin/kyc/${id}`);
 }
 
 /** « Prévenir l'agence » (TCK-3080) : 422 `kyc.remind_too_soon` sous 24 h du précédent. */
