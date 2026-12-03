@@ -66,27 +66,27 @@ Sans objet (API). Les écrans qui lisent ce contrat : `?p=console-f12-annonceurs
 
 ## Delta à produire
 
-- [ ] Définitions `replied` et `consented` (un seul endroit) ; exclusivité dans `awaiting` / `follow_up`.
-- [ ] `GET advertisers/queue-counts` ; `replies_to_read`, `consented_awaiting_claim` au tableau de bord.
-- [ ] Colonnes par file dans la ressource de la liste.
-- [ ] `state` et `publication_readiness` sur la fiche ; règle des blocages partagée avec `publication-preview`.
-- [ ] Files `radar_replies` et `radar_to_review` de l'accueil.
-- [ ] `docs/glossaire.md` ; `docs/models-spec.md` par `/sync-specs` après fusion.
-- [ ] Tests : `RadarAdvertiserQueuesTest` (chaque file sur un jeu connu, exclusivité), `RadarAdvertiserQueueCountsTest`, `RadarAdvertiserStateTest` (une ligne par état, par niveau), `RadarPublicationReadinessTest`, extension de `ConsoleHomeTest`.
+- [x] Définitions `replied` et `consented` (un seul endroit) ; exclusivité dans `awaiting` / `follow_up`.
+- [x] `GET advertisers/queue-counts` ; `replies_to_read`, `consented_awaiting_claim` au tableau de bord.
+- [x] Colonnes par file dans la ressource de la liste.
+- [x] `state` et `publication_readiness` sur la fiche ; règle des blocages partagée avec `publication-preview`.
+- [x] Files `radar_replies` et `radar_to_review` de l'accueil.
+- [x] `docs/glossaire.md` (cinq termes, écrits directement — `/grill-with-docs` est interactif) ; `docs/models-spec.md` par `/sync-specs` après fusion.
+- [x] Tests : `RadarAdvertiserQueuesTest` (chaque file sur un jeu connu, exclusivité), `RadarAdvertiserQueueCountsTest`, `RadarAdvertiserStateTest` (une ligne par état, par niveau), `RadarPublicationReadinessTest`, extension de `ConsoleHomeTest`.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — **La réponse se voit** : un annonceur dont le message envoyé il y a 1 jour a reçu par l'API « Oui c'est d'accord » (non tranchée) est dans `replied`, **pas** dans `awaiting` ; `queue-counts.replied` = 1 ; `replies_to_read` = 1 ; l'accueil d'un `support` a `radar_replies` (count 1). Ablation : retirer la clause `replied` du filtre → les quatre assertions rougissent.
-- [ ] AC2 — **Exclusivité** : le même annonceur, réponse tranchée (issue posée « Question »), sort de `replied` ; un annonceur sans réponse dont l'échéance est passée reste dans `follow_up` (valeur inchangée).
-- [ ] AC2b — **Un seul chiffre** : un annonceur dont l'échéance de relance est passée **et** qui a une réponse non tranchée est dans `replied`, pas dans `follow_up` ; `follow_ups_due`, `queue-counts.follow_up`, le `count` de `radar_follow_ups` à l'accueil et le `total` de `GET advertisers?filter[queue]=follow_up` sont égaux (0 sur ce jeu). Ablation : laisser `follow_ups_due` sur l'ancienne définition → rouge.
-- [ ] AC3 — Une réponse **déposée à la main** (captures, non confirmée, message sans issue) met l'annonceur dans `replied` ; elle ne déclenche **pas** le 409 `radar.outreach.reply_pending` (verrou d'ADR-0081 inchangé, test existant vert).
-- [ ] AC4 — **Accord reçu** : accord confirmé le J, annonces `consented` sans `stage_reason` → `consented`, `claim_expires_at` = J + 30 j (lu de `ClaimLinks`) ; une annonce `consented` **avec** `stage_reason` → `left_to_operator`, pas `consented` ; un STOP → aucune des deux.
-- [ ] AC5 — **Comptes justes** : pour chaque file, `queue-counts.<file>` = `total` de `GET advertisers?filter[queue]=<file>` sur un jeu de 6 annonceurs (un par file).
-- [ ] AC6 — **État par niveau** : sur un accord confirmé, `state.next_action` vaut `publish` au `super_admin` et `remind_claim` au `support` ; ablation : ne pas tester le geste → le test du `support` rougit.
-- [ ] AC7 — **Préparation sans fuite** : au `support`, `publication_readiness` rend `{ready: 1, total: 2, listings: [{…, missing: ['photos']}]}` et la réponse ne contient ni le nom, ni le numéro, ni l'espace du compte à créer (assertion sur les clés) ; les blocages rendus égalent ceux de `publication-preview` sur le même jeu (une seule règle).
-- [ ] AC7b — Accueil : un accord dont le lien expire dans 5 jours donne `radar_claims_expiring` (urgence `deadline`) au `super_admin` ; la clé est **absente** des `queues` du `support` (ablation : ne pas tester `platform.radar.publish` → rouge) ; un lien à 20 jours ne la donne pas.
-- [ ] AC8 — `viewer` : `queue-counts`, la liste et la fiche rendent 403 avec le code de `EnsurePlatformAbility` (relevé le 2026-12-03 : `platform.ability_missing` ; **re-mesurer**, `AuthRefusal` est en cours de modification sur la branche).
-- [ ] AC9 — Aucun N+1 : la liste de 25 annonceurs de `replied` s'exécute en un nombre de requêtes constant (assertion sur le compteur de requêtes).
+- [x] AC1 — **La réponse se voit** : un annonceur dont le message envoyé il y a 1 jour a reçu par l'API « Oui c'est d'accord » (non tranchée) est dans `replied`, **pas** dans `awaiting` ; `queue-counts.replied` = 1 ; `replies_to_read` = 1 ; l'accueil d'un `support` a `radar_replies` (count 1). Ablation : retirer la clause `replied` du filtre → les quatre assertions rougissent.
+- [x] AC2 — **Exclusivité** : le même annonceur, réponse tranchée (issue posée « Question »), sort de `replied` ; un annonceur sans réponse dont l'échéance est passée reste dans `follow_up` (valeur inchangée).
+- [x] AC2b — **Un seul chiffre** : un annonceur dont l'échéance de relance est passée **et** qui a une réponse non tranchée est dans `replied`, pas dans `follow_up` ; `follow_ups_due`, `queue-counts.follow_up`, le `count` de `radar_follow_ups` à l'accueil et le `total` de `GET advertisers?filter[queue]=follow_up` sont égaux (0 sur ce jeu). Ablation : laisser `follow_ups_due` sur l'ancienne définition → rouge.
+- [x] AC3 — Une réponse **déposée à la main** (captures, non confirmée, message sans issue) met l'annonceur dans `replied` ; elle ne déclenche **pas** le 409 `radar.outreach.reply_pending` (verrou d'ADR-0081 inchangé, test existant vert).
+- [x] AC4 — **Accord reçu** : accord confirmé le J, annonces `consented` sans `stage_reason` → `consented`, `claim_expires_at` = J + 30 j (lu de `ClaimLinks`) ; une annonce `consented` **avec** `stage_reason` → `left_to_operator`, pas `consented` ; un STOP → aucune des deux.
+- [x] AC5 — **Comptes justes** : pour chaque file, `queue-counts.<file>` = `total` de `GET advertisers?filter[queue]=<file>` sur un jeu de 6 annonceurs (un par file).
+- [x] AC6 — **État par niveau** : sur un accord confirmé, `state.next_action` vaut `publish` au `super_admin` et `remind_claim` au `support` ; ablation : ne pas tester le geste → le test du `support` rougit.
+- [x] AC7 — **Préparation sans fuite** : au `support`, `publication_readiness` rend `{ready: 1, total: 2, listings: [{…, missing: ['photos']}]}` et la réponse ne contient ni le nom, ni le numéro, ni l'espace du compte à créer (assertion sur les clés) ; les blocages rendus égalent ceux de `publication-preview` sur le même jeu (une seule règle).
+- [x] AC7b — Accueil : un accord dont le lien expire dans 5 jours donne `radar_claims_expiring` (urgence `deadline`) au `super_admin` ; la clé est **absente** des `queues` du `support` (ablation : ne pas tester `platform.radar.publish` → rouge) ; un lien à 20 jours ne la donne pas.
+- [x] AC8 — `viewer` : `queue-counts`, la liste et la fiche rendent 403 avec le code de `EnsurePlatformAbility` (relevé le 2026-12-03 : `platform.ability_missing` ; **re-mesurer**, `AuthRefusal` est en cours de modification sur la branche).
+- [x] AC9 — Aucun N+1 : la liste de 25 annonceurs de `replied` s'exécute en un nombre de requêtes constant (assertion sur le compteur de requêtes).
 
 ## Hors périmètre
 
@@ -97,3 +97,12 @@ Sans objet (API). Les écrans qui lisent ce contrat : `?p=console-f12-annonceurs
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- Définition unique : `RadarAdvertiserQueues` (`apply()`, `order()`, `counts()`, `contains()`) ; « réponse à lire » = `RadarFollowUps::pendingReplies()` (STOP exclu) ; `due()`/`awaiting()` en excluent les annonceurs qui ont répondu — liste, `queue-counts`, tableau de bord, accueil et fiche lisent tout par là. `constrainOpen()`/`open()` et le verrou d'ADR-0081 inchangés.
+- `GET advertisers/queue-counts` (avant `{advertiser}`) ; `replies_to_read`, `consented_awaiting_claim` ; colonnes `reply`, `oldest_reviewed_at`, `consent` chacune dans sa file ; `state` (`RadarAdvertiserState`) et `publication_readiness` (`RadarPublisher::readiness()`, blocages extraits en `listingBlocking()` que `previewOf()` emploie) sur la fiche ; files d'accueil `radar_replies`, `radar_to_review`, `radar_claims_expiring` (publish).
+- Tests : `RadarAdvertiserQueuesTest` (10, comptes compris), `RadarAdvertiserStateTest` (9, préparation et accueil compris) — une classe par module (ADR-0140) au lieu des cinq noms du delta ; `ConsoleHomeTest`, `PlatformRoutesDefaultDenyTest` complétés. Ablations rouges : clause `replied` (AC1), ancienne `due()` (AC2b), geste `publish` non testé (AC6), file des liens sous `operate` (AC7b), compte à créer ajouté à la préparation (AC7).
+- Écarts assumés : l'échéance du lien court depuis la **composition** du message (`created_at`, `ClaimLinks`), pas la confirmation — AC4 l'éprouve avec un message composé avant l'accord ; lien retenu = dernier message porteur d'un accord valide. Clé existante `propose_no_answer` gardée (le front la lit) ; `follow_up` reste rendu sur toutes les files (`awaiting` le montre). `ai_verdict.decision` vient de `classification`. Une réponse arrivée sur un message déjà tranché « Question » n'entre pas dans `replied` (définition du ticket). `radar_claims_expiring` compte aussi un lien déjà expiré.
+- Front minimal pour ne pas casser l'accueil : trois clés dans `CleDeFile`, `ATraiter.FILES` et `superAdmin.accueil.aTraiter.files` (fr/en/wo).
+

@@ -36,7 +36,11 @@ export type CleDeFile =
   | 'conversation_reports'
   | 'proposals'
   | 'failed_jobs'
-  | 'radar_follow_ups';
+  | 'radar_follow_ups'
+  // TCK-3060 — les réponses à lire, les annonces à relire, les liens de réclamation qui expirent (super-admin seul).
+  | 'radar_replies'
+  | 'radar_to_review'
+  | 'radar_claims_expiring';
 
 export interface FileDeLAccueil {
   readonly key: CleDeFile;

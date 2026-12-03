@@ -18,7 +18,10 @@ use App\Services\Admin\ConsoleHome\Queues\PayoutsToApproveQueue;
 use App\Services\Admin\ConsoleHome\Queues\PrivacyRequestsQueue;
 use App\Services\Admin\ConsoleHome\Queues\ProposalsQueue;
 use App\Services\Admin\ConsoleHome\Queues\QueueMeasure;
+use App\Services\Admin\ConsoleHome\Queues\RadarClaimsExpiringQueue;
 use App\Services\Admin\ConsoleHome\Queues\RadarFollowUpsQueue;
+use App\Services\Admin\ConsoleHome\Queues\RadarRepliesQueue;
+use App\Services\Admin\ConsoleHome\Queues\RadarToReviewQueue;
 use App\Services\Admin\ConsoleHome\Queues\UpgradeRequestsQueue;
 use App\Services\Admin\ConsoleHome\Queues\WebhooksUnmatchedQueue;
 use App\Services\Admin\HealthcheckService;
@@ -57,6 +60,10 @@ class ConsoleHomeService
         ProposalsQueue::class,
         FailedJobsQueue::class,
         RadarFollowUpsQueue::class,
+        // TCK-3060 — les réponses à lire, les annonces à relire ; et, au seul niveau qui publie, les liens qui expirent.
+        RadarRepliesQueue::class,
+        RadarToReviewQueue::class,
+        RadarClaimsExpiringQueue::class,
     ];
 
     /** @param  list<ConsoleQueue>|null  $queues  (tests) les files à mesurer ; par défaut {@see self::QUEUES} */

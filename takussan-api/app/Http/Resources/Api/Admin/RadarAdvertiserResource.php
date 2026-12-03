@@ -7,9 +7,13 @@ use App\Models\Enums\RadarListingStage;
 use App\Models\GeoNeighborhood;
 use App\Models\RadarAdvertiser;
 use App\Services\Radar\AdvertiserAccountRelease;
+use App\Services\Radar\ClaimLinks;
+use App\Services\Radar\RadarAdvertiserState;
 use App\Services\Radar\RadarConsentCoverage;
 use App\Services\Radar\RadarFollowUps;
+use App\Services\Radar\RadarPublisher;
 use App\Services\Radar\RadarReviewFields;
+use App\Services\Radar\Whatsapp\RadarWhatsappInbox;
 use App\Services\Radar\Whatsapp\RadarWhatsappNumber;
 use Illuminate\Http\Request;
 
@@ -100,6 +104,54 @@ class RadarAdvertiserResource extends BaseResource
                     'propose_no_answer' => $followUps->proposesNoAnswer($open),
                 ];
             }),
+            // TCK-3060 — chaque colonne de file n'est rendue que dans sa file (le contrôleur ne la charge que là).
+            'reply' => $this->whenLoaded('consents', fn () => $this->replyColumn()),
+            'oldest_reviewed_at' => $this->when(
+                array_key_exists('oldest_reviewed_at', $this->resource->getAttributes()),
+                fn () => $this->iso($this->resource->oldest_reviewed_at),
+            ),
+            'consent' => $this->when(
+                array_key_exists('claim_link_issued_at', $this->resource->getAttributes()),
+                fn () => [
+                    'confirmed_at' => $this->iso($this->resource->consent_confirmed_at),
+                    'claim_expires_at' => $this->resource->claim_link_issued_at === null
+                        ? null
+                        : static::instantOnWire(app(ClaimLinks::class)->expiresAt($this->resource->claim_link_issued_at)),
+                    'consented_count' => (int) $this->resource->getAttribute('consented_open_count'),
+                ],
+            ),
+        ];
+    }
+
+    /** Le nombre de caractères de l'extrait d'une réponse à lire. */
+    public const REPLY_EXCERPT_MAX = 140;
+
+    /**
+     * TCK-3060 — la réponse à lire la plus récente (la relation est contrainte aux réponses à lire par le contrôleur) :
+     * l'extrait du texte reçu ou de la transcription, `null` pour des captures sans transcription — et pour une réponse
+     * purgée, dont `RadarPurger` a vidé la transcription et le verdict.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function replyColumn(): ?array
+    {
+        $reply = $this->consents->sortByDesc(fn ($c) => [$c->created_at, $c->id])->first();
+        if ($reply === null) {
+            return null;
+        }
+        $verdict = is_array($reply->ai_verdict) ? $reply->ai_verdict : null;
+        $text = RadarWhatsappInbox::replyText($reply->transcript) ?? ($verdict['reply_text'] ?? null) ?? $reply->transcript;
+
+        return [
+            'excerpt' => $text === null || trim((string) $text) === '' ? null : mb_substr(trim((string) $text), 0, self::REPLY_EXCERPT_MAX),
+            'proof' => $this->enumValue($reply->proof),
+            'received_at' => $this->iso($reply->created_at),
+            // Le verdict porte `classification` : la console le lit sous `decision`.
+            'ai_verdict' => $verdict === null ? null : [
+                'decision' => $verdict['classification'] ?? null,
+                'confidence' => $verdict['confidence'] ?? null,
+            ],
+            'verification_status' => $this->enumValue($reply->verification_status),
         ];
     }
 
@@ -155,6 +207,10 @@ class RadarAdvertiserResource extends BaseResource
                     ->resolve($request))
                 ->all(),
             'account' => $this->accountPart(),
+            // TCK-3060 (décision 7a) — où il en est, depuis quand, le prochain geste (`publish` au seul niveau qui publie).
+            'state' => app(RadarAdvertiserState::class)->of($this->resource, $request->user()),
+            // TCK-3060 — la préparation résumée de la publication, sans rien du compte à créer : lisible au `support`.
+            'publication_readiness' => app(RadarPublisher::class)->readiness($this->resource),
         ];
     }
 

@@ -18315,6 +18315,21 @@
             "nom": "Radar follow-ups due",
             "contenu": "{count, plural, one {# advertiser to follow up} other {# advertisers to follow up}}",
             "verbe": "Follow up"
+          },
+          "radar_replies": {
+            "nom": "Radar replies to read",
+            "contenu": "{count, plural, one {# advertiser replied} other {# advertisers replied}}",
+            "verbe": "Read"
+          },
+          "radar_to_review": {
+            "nom": "Radar listings to review",
+            "contenu": "{count, plural, one {# listing to review} other {# listings to review}}",
+            "verbe": "Review"
+          },
+          "radar_claims_expiring": {
+            "nom": "Claim links expiring",
+            "contenu": "{count, plural, one {# consent whose link expires soon} other {# consents whose link expires soon}}",
+            "verbe": "View"
           }
         }
       },

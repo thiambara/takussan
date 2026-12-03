@@ -18315,6 +18315,21 @@
             "nom": "Relances Radar dues",
             "contenu": "{count, plural, one {# annonceur à relancer} other {# annonceurs à relancer}}",
             "verbe": "Relancer"
+          },
+          "radar_replies": {
+            "nom": "Réponses Radar à lire",
+            "contenu": "{count, plural, one {# annonceur a répondu} other {# annonceurs ont répondu}}",
+            "verbe": "Lire"
+          },
+          "radar_to_review": {
+            "nom": "Annonces Radar à relire",
+            "contenu": "{count, plural, one {# annonce à relire} other {# annonces à relire}}",
+            "verbe": "Relire"
+          },
+          "radar_claims_expiring": {
+            "nom": "Liens de réclamation qui expirent",
+            "contenu": "{count, plural, one {# accord dont le lien expire bientôt} other {# accords dont le lien expire bientôt}}",
+            "verbe": "Voir"
           }
         }
       },

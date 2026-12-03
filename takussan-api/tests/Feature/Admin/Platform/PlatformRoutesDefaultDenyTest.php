@@ -90,6 +90,7 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         // TCK-2388 — la fiche annonceur, ses files et la prise en charge.
         'admin.radar.advertisers.index',
         'admin.radar.advertisers.show',
+        'admin.radar.advertisers.queue-counts', // TCK-3060 — le compte par file.
         'admin.radar.advertisers.claim',
         'admin.radar.advertisers.release',
         'admin.radar.advertisers.outreaches.store',

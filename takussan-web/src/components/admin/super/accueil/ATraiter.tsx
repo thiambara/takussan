@@ -47,6 +47,10 @@ const FILES: Record<CleDeFile, { readonly icone: LucideIcon; readonly href: stri
   proposals: { icone: ListTree, href: '/super-admin/tags/proposals' },
   failed_jobs: { icone: ListX, href: '/super-admin/system/jobs' },
   radar_follow_ups: { icone: Radar, href: '/super-admin/radar/advertisers' },
+  // TCK-3060 — les files du Radar de l'accueil (les onglets `replied` / `consented` arrivent avec TCK-3061).
+  radar_replies: { icone: Radar, href: '/super-admin/radar/advertisers' },
+  radar_to_review: { icone: Radar, href: '/super-admin/radar' },
+  radar_claims_expiring: { icone: Radar, href: '/super-admin/radar/advertisers' },
 };
 
 /** Au téléphone, les quatre premières files ; « + N autres » ouvre le reste. */

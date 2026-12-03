@@ -67,7 +67,8 @@ class ConsoleHomeTest extends TestCase
 
         $data = $this->getJson('/api/admin/console/home')->assertOk()->json('data');
 
-        $this->assertEqualsCanonicalizing(['moderation', 'radar_follow_ups'], array_column($data['queues'], 'key'));
+        // TCK-3060 — les réponses à lire et les annonces à relire (`platform.radar.operate`) ; pas les liens qui expirent.
+        $this->assertEqualsCanonicalizing(['moderation', 'radar_follow_ups', 'radar_replies', 'radar_to_review'], array_column($data['queues'], 'key'));
         $this->assertSame('low', collect($data['queues'])->firstWhere('key', 'moderation')['urgency']);
         $this->assertArrayNotHasKey('team_actions', $data);
     }
@@ -82,7 +83,9 @@ class ConsoleHomeTest extends TestCase
 
         $this->assertEqualsCanonicalizing(
             ['privacy_requests', 'kyc', 'payments_failed', 'webhooks_unmatched', 'payouts_to_approve', 'upgrade_requests',
-                'moderation', 'conversation_reports', 'proposals', 'failed_jobs', 'radar_follow_ups'],
+                'moderation', 'conversation_reports', 'proposals', 'failed_jobs', 'radar_follow_ups',
+                // TCK-3060
+                'radar_replies', 'radar_to_review', 'radar_claims_expiring'],
             array_column($data['queues'], 'key'),
         );
         $this->assertArrayHasKey('team_actions', $data);
