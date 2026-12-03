@@ -14545,11 +14545,7 @@
       "subjectPlaceholder": "Ex. : Votre visite est confirmée",
       "bodyPlaceholder": "Ex. : Bonjour {{ first_name }}, votre visite du {{ date }} est confirmée."
     },
-    "users": {
-      "empty_title": "Aucun utilisateur trouvé",
-      "empty_description": "Modifiez la recherche ou le filtre de rôle pour élargir la liste.",
-      "error": "Erreur de chargement des utilisateurs."
-    },
+    "users": {},
     "audit": {
       "empty_title": "Aucune entrée d'audit",
       "empty_description": "Aucune action ne correspond à ces filtres. Élargissez la période.",
@@ -14902,7 +14898,7 @@
         "metaTitle": "Détail agence"
       },
       "userDetail": {
-        "metaTitle": "Détail utilisateur"
+        "metaTitle": "Utilisateur · Console Takussan"
       },
       "announcements": {
         "title": "Annonces in-app",
@@ -15093,25 +15089,9 @@
       },
       "users": {
         "title": "Utilisateurs",
-        "subtitle": "Recherche cross-tenant et impersonation pour le support.",
-        "searchPlaceholder": "Nom, email, ID, téléphone",
-        "searchAria": "Rechercher un utilisateur",
         "roleAria": "Rôle",
         "agencyAria": "Agence",
         "statusAria": "Statut",
-        "emailAria": "Email vérifié",
-        "twoFactorAria": "2FA",
-        "emailVerified": "vérifié",
-        "emailUnverified": "non vérifié",
-        "twoFactorOn": "activée",
-        "twoFactorOff": "inactive",
-        "securityEmail": "Email : {value}",
-        "securityTwoFactor": "2FA : {value}",
-        "open": "Ouvrir",
-        "impersonate": "Impersonifier",
-        "impersonateTitle": "Impersonifier {name}",
-        "impersonateDescription": "Vous verrez Takussan exactement comme cette personne, en lecture seule, pendant 15 minutes au plus. Aucune modification n'est possible ; la session, son motif et sa durée sont journalisés, et la personne en sera informée à la fin.",
-        "impersonateConfirmLabel": "Ouvrir la session de lecture",
         "roles": {
           "all": "Tous rôles",
           "super_admin": "Super-admin",
@@ -15122,35 +15102,10 @@
           "tenant": "Locataire",
           "service_provider": "Prestataire"
         },
-        "statuses": {
-          "all": "Tous statuts",
-          "active": "Actif",
-          "blocked": "Bloqué",
-          "inactive": "Inactif"
-        },
-        "emailFilter": {
-          "all": "Email : tous",
-          "verified": "Email vérifié",
-          "unverified": "Email non vérifié"
-        },
-        "twoFactorFilter": {
-          "all": "2FA : tous",
-          "on": "2FA activée",
-          "off": "2FA inactive"
-        },
-        "tableCaption": "Utilisateurs de la plateforme, toutes agences confondues",
-        "columns": {
-          "user": "Utilisateur",
-          "roles": "Rôles",
-          "agencies": "Agences",
-          "status": "Statut",
-          "security": "Sécurité",
-          "lastLogin": "Dernière connexion",
-          "actions": "Actions"
-        },
-        "impersonateReasonLabel": "Motif",
-        "impersonateReasonPlaceholder": "Ex. : ticket de support n° 4821, l'utilisateur ne voit pas son bail.",
-        "impersonateReasonHint": "Au moins {min} caractères. Le motif est conservé et communiqué à la personne.",
+        "statuses": {},
+        "emailFilter": {},
+        "twoFactorFilter": {},
+        "columns": {},
         "impersonateConfirmPhrase": "CONSULTER",
         "impersonateRefusal": {
           "targetSelf": "Vous ne pouvez pas vous consulter vous-même en impersonation.",
@@ -17806,74 +17761,19 @@
       }
     },
     "userDetail": {
-      "loadError": "Impossible de charger cet utilisateur.",
-      "crossTenant": "Utilisateur cross-tenant",
-      "roleTeam": "· agence {id}",
-      "mfaActive": "MFA active",
-      "lockedUntil": "Verrouillé jusqu’à {time}",
-      "force2faReconfigure": "Double facteur à reconfigurer",
-      "toastActionDone": "Action support exécutée",
-      "toastExportRequested": "Export RGPD demandé",
-      "toastSessionRevoked": "Session révoquée",
-      "gdprExport": "Export RGPD",
       "support": {
-        "forcePasswordReset": {
-          "label": "Forcer reset password",
-          "description": "Envoie un email de reset et révoque tous les tokens de l’utilisateur."
-        },
-        "unlock": {
-          "label": "Débloquer le compte",
-          "description": "Efface le verrouillage support stocké sur le compte."
-        },
-        "reset2fa": {
-          "label": "Réinitialiser 2FA",
-          "description": "Désactive la 2FA et force une reconfiguration au prochain login."
-        },
-        "revokeSessions": {
-          "label": "Révoquer sessions",
-          "description": "Révoque les sessions actives de l’utilisateur cible."
-        }
+        "forcePasswordReset": {},
+        "unlock": {},
+        "reset2fa": {},
+        "revokeSessions": {}
       },
       "export": {
-        "title": "Demander un export RGPD",
-        "description": "La demande est auditée et l'archive sera notifiée à l'utilisateur cible.",
-        "pending": "Demande…",
-        "submit": "Demander",
-        "reasons": {
-          "support": "Support",
-          "legal_request": "Réquisition",
-          "user_inquiry": "Demande utilisateur",
-          "other": "Autre"
-        }
+        "reasons": {}
       },
-      "profiles": {
-        "title": "Profils & agences",
-        "empty": "Aucun profil agence.",
-        "agencyFallback": "Agence {id}",
-        "agencyLink": "Agence",
-        "serviceProvider": "Prestataire"
-      },
-      "sessions": {
-        "title": "Sessions actives",
-        "empty": "Aucune session active.",
-        "revoke": "Révoquer",
-        "lastActivity": "Dernière activité : {date}",
-        "expiry": "Expiration : {date}",
-        "revokeTitle": "Révoquer {name}",
-        "revokeDescription": "Révoque uniquement ce token Sanctum."
-      },
-      "activity": {
-        "title": "Activité",
-        "viewInAudit": "Voir dans l’audit",
-        "empty": "Aucune activité récente.",
-        "fallbackLabel": "Activité",
-        "viaImpersonation": "Via impersonation par {name}"
-      },
-      "supportDialog": {
-        "reasonLabel": "Raison support",
-        "reasonPlaceholder": "Décrivez la raison auditée",
-        "pending": "Exécution…"
-      },
+      "profiles": {},
+      "sessions": {},
+      "activity": {},
+      "supportDialog": {},
       "lifecycle": {
         "block": {
           "label": "Bloquer",
@@ -18901,6 +18801,238 @@
           "annuler": "Annuler",
           "confirmer": "Rejouer la notification",
           "enCours": "En cours…"
+        }
+      }
+    },
+    "personnes": {
+      "qui": {
+        "operator": "Opérateur · {niveau}",
+        "agency_admin": "Admin de {agence}",
+        "agent": "Agent · {agence}",
+        "owner": "Bailleur · {agence}",
+        "tenant": "Locataire chez {agence}",
+        "service_provider": "Prestataire",
+        "customer": "Cliente · aucune agence",
+        "agenceSansNom": "une agence",
+        "niveauInconnu": "niveau inconnu",
+        "plus": "{premiere} · +{n}"
+      },
+      "etat": {
+        "active": "Active",
+        "bloquee": "Bloquée",
+        "verrouillee": "Verrouillée jusqu’à {heure}",
+        "inactive": "Inactive",
+        "effacee": "Effacée"
+      },
+      "securite": {
+        "emailOk": "E-mail vérifié",
+        "emailKo": "E-mail non vérifié",
+        "telOk": "Téléphone vérifié",
+        "telKo": "Téléphone non vérifié",
+        "deuxFOk": "Double authentification active",
+        "deuxFKo": "Sans double authentification"
+      },
+      "liste": {
+        "metaTitle": "Utilisateurs · Console Takussan",
+        "sousTitre": "Retrouver une personne et reconnaître son état : verrouillée, bloquée, sans double authentification.",
+        "recherche": "Nom, téléphone, e-mail ou référence de bail",
+        "rechercheAria": "Rechercher une personne par nom, téléphone, e-mail ou référence de bail",
+        "jetonsAria": "États",
+        "jetons": {
+          "locked": "Verrouillés",
+          "blocked": "Bloqués",
+          "no_2fa": "Sans double authentification",
+          "phone_unverified": "Téléphone non vérifié"
+        },
+        "dansLAdresse": "Recherche et filtres sont dans l’adresse.",
+        "filtres": {
+          "bouton": "Filtres",
+          "statutTous": "Tous les statuts",
+          "statut": {
+            "active": "Actives",
+            "blocked": "Bloquées",
+            "inactive": "Inactives"
+          },
+          "emailAria": "E-mail vérifié",
+          "emailTous": "E-mail : tous",
+          "emailOui": "E-mail vérifié",
+          "emailNon": "E-mail non vérifié",
+          "deuxFAria": "Double authentification",
+          "deuxFTous": "Double authentification : tous",
+          "deuxFOui": "Double authentification active",
+          "deuxFNon": "Sans double authentification"
+        },
+        "reinitialiser": "Réinitialiser",
+        "compte": {
+          "recentes": "{count, plural, =0 {Aucune personne récemment consultée} one {# personne récemment consultée} other {# personnes récemment consultées}} · cherchez pour en trouver d’autres parmi {total, number}",
+          "verrouillees": "{count, plural, =0 {Aucune personne verrouillée} one {# personne verrouillée} other {# personnes verrouillées}} · le verrou se lève seul après 15 min",
+          "pour": "{count, plural, =0 {Aucune personne} one {# personne} other {# personnes}} pour « {recherche} »",
+          "tous": "{count, plural, =0 {Aucune personne} one {# personne} other {# personnes}}"
+        },
+        "caption": "Personnes de la plateforme, toutes agences confondues",
+        "colonnes": {
+          "personne": "Personne",
+          "qui": "Qui",
+          "etat": "État",
+          "securite": "Sécurité",
+          "connexion": "Connexion",
+          "ouvrir": "Ouvrir la fiche"
+        },
+        "ouvrir": "Ouvrir",
+        "jamais": "jamais",
+        "pied": "Les gestes (débloquer, réinitialiser, consulter en tant que…) sont sur la fiche de la personne.",
+        "vide": {
+          "titreRecherche": "Aucune personne pour « {recherche} »",
+          "texteRecherche": "Vérifiez le numéro, ou cherchez par nom, par e-mail ou par référence de bail (B-2024-031).",
+          "titre": "Aucune personne dans cet état",
+          "texte": "Retirez un filtre pour élargir la liste.",
+          "titreRecentes": "Aucune personne consultée récemment",
+          "texteRecentes": "Cherchez par nom, téléphone, e-mail ou référence de bail."
+        }
+      },
+      "consulter": {
+        "titre": "{elision, select, oui {Consulter en tant qu’{nom} ?} other {Consulter en tant que {nom} ?}}",
+        "effetTitre": "Ce qui va se passer",
+        "effet": "Vous voyez son espace tel qu’elle le voit, <strong>en lecture seule</strong>, pendant 15 minutes.",
+        "bandeau": "Un bandeau reste affiché ; « Quitter » vous ramène à cette fiche.",
+        "journal": "La consultation, son motif et sa durée s’inscrivent au journal et dans « Ce que l’équipe a fait ».",
+        "motif": "Motif ({min} caractères au moins)",
+        "motifExemple": "Ticket 4833 : elle ne voit pas sa quittance d’octobre.",
+        "secondFacteur": "Un second facteur vous sera demandé avant de commencer.",
+        "commencer": "Commencer la consultation"
+      },
+      "fiche": {
+        "metaTitle": "{nom} · Console Takussan",
+        "retour": "Retour aux utilisateurs",
+        "operateur": "Opérateur",
+        "reconfigurer2fa": "Doit reconfigurer sa double authentification",
+        "telVerifie": "téléphone vérifié",
+        "telNonVerifie": "téléphone non vérifié",
+        "emailVerifie": "e-mail vérifié",
+        "emailNonVerifie": "e-mail non vérifié",
+        "deuxF": "double authentification",
+        "deuxFActive": "active",
+        "deuxFInactive": "inactive",
+        "inscrite": "inscrite le {date}",
+        "vue": "vue le {date}",
+        "jamaisVue": "jamais connectée",
+        "avisOperateur": "{niveau} — son niveau et sa double authentification se gèrent dans Opérateurs, par un super-administrateur.",
+        "avisOperateurLien": "Ouvrir Opérateurs",
+        "menu": {
+          "titre": "Plus de gestes",
+          "aria": "Plus de gestes sur {nom}",
+          "impersonate": "{elision, select, oui {Consulter en tant qu’{nom}…} other {Consulter en tant que {nom}…}}",
+          "export": "Exporter ses données…",
+          "block": "Bloquer…",
+          "reactivate": "Réactiver…",
+          "erase": "Effacer le compte…",
+          "aide": {
+            "impersonate": "Lecture seule, motif et second facteur ; inscrit au journal.",
+            "export": "Fichier envoyé à son adresse vérifiée.",
+            "block": "Motif obligatoire ; la personne ne peut plus se connecter.",
+            "reactivate": "Motif obligatoire ; la personne peut de nouveau se connecter.",
+            "erase": "Planifié au terme du délai de grâce ; refusé si une obligation reste ouverte."
+          }
+        },
+        "depannage": {
+          "titre": "Dépannage",
+          "verrou": "Verrouillée jusqu’à {heure} ; le verrou se lève seul, ou maintenant avec « Débloquer ».",
+          "telephone": "Téléphone non vérifié : le code de connexion part par e-mail.",
+          "pied": "Gestes réversibles : chacun demande un motif court (numéro de ticket accepté) et s’inscrit dans « Ce que l’équipe a fait ».",
+          "toast": "C’est fait. Le geste s’inscrit dans « Ce que l’équipe a fait ».",
+          "unlock": {
+            "label": "Débloquer",
+            "description": "Lève le verrou de connexion maintenant, sans attendre son échéance."
+          },
+          "forcePasswordReset": {
+            "label": "Renvoyer l’accès",
+            "description": "Envoie à son adresse e-mail un lien pour choisir un nouveau mot de passe, et ferme ses sessions ouvertes."
+          },
+          "reset2fa": {
+            "label": "Réinitialiser la double authentification",
+            "description": "Désactive sa double authentification : elle devra la reconfigurer à sa prochaine connexion."
+          },
+          "revokeSessions": {
+            "label": "Fermer toutes les sessions",
+            "description": "Ferme toutes ses sessions ouvertes : elle devra se reconnecter."
+          }
+        },
+        "motif": {
+          "libelle": "Motif",
+          "exemple": "ticket 4833",
+          "aide": "{min} caractères au moins ; un numéro de ticket suffit. Le motif s’inscrit au journal.",
+          "envoi": "Envoi…"
+        },
+        "export": {
+          "titre": "Exporter ses données",
+          "description": "L’archive est préparée puis envoyée à son adresse vérifiée ; la demande s’inscrit au journal.",
+          "motifAria": "Motif de l’export",
+          "motifs": {
+            "support": "Support",
+            "legal_request": "Demande légale",
+            "user_inquiry": "Demande de la personne",
+            "other": "Autre"
+          },
+          "envoyer": "Demander l’export",
+          "envoi": "Demande…",
+          "toast": "Export demandé."
+        },
+        "sessions": {
+          "titre": "Sessions ouvertes ({count})",
+          "titreSansCompte": "Sessions ouvertes",
+          "aucune": "Aucune session ouverte.",
+          "appareils": {
+            "auth_token": "Navigateur ou application",
+            "impersonation": "Consultation par l’équipe"
+          },
+          "utilisee": "utilisée le {date}",
+          "jamaisUtilisee": "jamais utilisée",
+          "plusRecente": "la plus récente",
+          "fermer": "Fermer",
+          "fermerAria": "Fermer la session {appareil}",
+          "fermerTitre": "Fermer la session « {appareil} »",
+          "fermerDescription": "Ferme cette session seulement : elle devra s’y reconnecter.",
+          "toast": "Session fermée."
+        },
+        "activite": {
+          "self": "Ce qu’elle a fait",
+          "team": "Ce que l’équipe a fait",
+          "voirDansLAudit": "Voir dans l’audit",
+          "videSelf": "Aucune activité récente.",
+          "videTeam": "L’équipe n’a rien fait sur ce compte récemment.",
+          "evenementInconnu": "Activité",
+          "equipe": "L’équipe",
+          "operateurInconnu": "un opérateur",
+          "viaImpersonation": "via l’impersonation de {nom}",
+          "verbes": {
+            "super_admin_2fa_reset": "{auteur} a réinitialisé sa double authentification",
+            "super_admin_account_unlocked": "{auteur} a débloqué son compte",
+            "super_admin_password_reset_forced": "{auteur} lui a renvoyé l’accès",
+            "super_admin_sessions_revoked": "{auteur} a fermé ses sessions",
+            "personal_data_viewed": "{auteur} a consulté sa fiche",
+            "super_admin_impersonation_started": "{auteur} a consulté son compte en lecture seule",
+            "user_data_export_requested": "{auteur} a demandé l’export de ses données"
+          }
+        },
+        "rattachements": {
+          "titre": "Rattachements",
+          "aucun": "Aucun rattachement",
+          "aucunTexte": "Ni bail, ni agence, ni demande en cours.",
+          "agenceSansNom": "une agence",
+          "admin": "{agence} · Admin",
+          "agent": "{agence} · Agent",
+          "owner": "{agence} · Bailleur",
+          "locataire": "{agence} · Locataire",
+          "prestataire": "Prestataire",
+          "depuis": "depuis le {date}",
+          "licence": "carte professionnelle {numero}",
+          "bail": "Bail {reference}",
+          "demande": "Demande de droits · {type}",
+          "demandeSansType": "type inconnu",
+          "echeance": "échéance le {date}",
+          "export": "Export de ses données",
+          "demandeLe": "demandé le {date}",
+          "effacement": "Effacement planifié le {date}"
         }
       }
     }

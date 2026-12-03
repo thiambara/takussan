@@ -39,7 +39,6 @@ import { LeaseSchedule } from '@/components/leases/LeaseSchedule';
 import { VersionsDuDocument } from '@/components/documents/fiche/VersionsDuDocument';
 import { FilDuClient } from '@/components/customer-dashboard/fiche/FilDuClient';
 import { PropertyModerationDetail } from '@/components/admin/PropertyModerationDetail';
-import { UserDetailPage } from '@/components/admin/super/user-detail';
 import { AdminCreditWalletDetail } from '@/components/boost/admin/AdminCreditWalletDetail';
 
 const BAIL = { id: 4, currency: 'XOF', abilities: {} } as unknown as LeaseWithRelations;
@@ -126,7 +125,7 @@ const LIGNES: readonly Ligne[] = [
     cible: /\/api\/properties\/moderation\/12(\?|$)/,
     rendre: () => <PropertyModerationDetail property={{ id: 12, title: 'Studio Mermoz' } as never} onModerated={() => {}} />,
   },
-  { vue: 'UserDetailPage (super-admin)', cible: /\/api\/super-admin\/users\/21(\?|$)/, rendre: () => <UserDetailPage userId={21} /> },
+  // TCK-3087 — la fiche de personne dit ses pannes par `EtatDeLecture` (« Réservé », « introuvable ») : utilisateurs/__tests__/fiche.test.tsx.
   { vue: 'AdminCreditWalletDetail', cible: /\/api\/super-admin\/credit-wallets\/3(\?|$)/, rendre: () => <AdminCreditWalletDetail agencyId={3} /> },
 ];
 

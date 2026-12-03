@@ -69,31 +69,31 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/users/pag
 
 ## Delta à produire
 
-- [ ] Liste refaite (recherche en tête, jetons, table d'état, arrivée « récemment consultées ») ; `ImpersonationStartDialog` retiré de la liste.
-- [ ] Fiche refaite (en-tête d'état, « Dépannage », menu « ⋯ », consultation sur la fiche, sessions, activité à deux onglets, rattachements) ; `UserProfilesSection` lit `agency_admin`.
-- [ ] `generateMetadata` (fiche) au nom de la personne.
-- [ ] Références gelées de `console-f09-utilisateurs` et `console-f09-utilisateur` a=a et entrées dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] Liste refaite (recherche en tête, jetons, table d'état, arrivée « récemment consultées ») ; `ImpersonationStartDialog` retiré de la liste.
+- [x] Fiche refaite (en-tête d'état, « Dépannage », menu « ⋯ », consultation sur la fiche, sessions, activité à deux onglets, rattachements) ; `UserProfilesSection` lit `agency_admin`.
+- [x] `generateMetadata` (fiche) au nom de la personne.
+- [x] Références gelées de `console-f09-utilisateurs` et `console-f09-utilisateur` a=a et entrées dans `references/retenues.json`.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Liste : la recherche « 77 412 » envoie `filter[search]=77 412` et l'URL le porte ; « B-2024-031 » trouve la locataire ; la colonne « Qui » lit « Locataire chez Dakar Immo », « Opérateur · Support » — jamais `agency_admin` ni « — » pour une personne rattachée.
-- [ ] AC2 — **4a** : aucun « Impersonifier » ni « Consulter en tant que » dans la liste (DOM entier, `super_admin`). Fiche `super_admin` : « Consulter en tant que » présent pour `can_impersonate: true`, **absent** pour `false` (opérateur, soi, bloqué) ; le dialogue envoie le motif et passe par la preuve de double facteur. Ablation : ignorer `can_impersonate` → rouge.
-- [ ] AC3 — **7a** : `support` sur une personne verrouillée lit « Débloquer », « Renvoyer l'accès », « Réinitialiser la double authentification », « Fermer toutes les sessions » hors du menu, et dans « ⋯ » **seulement** « Bloquer… » ; `super_admin` lit en plus, dans « ⋯ », « Exporter ses données… » et « Effacer le compte… » — jamais hors du menu.
-- [ ] AC4 — Admin d'agence : « Admin de Dakar Immo » dans l'en-tête et un rattachement vers la fiche de Dakar Immo ; jamais « Aucun profil agence » ni « agence 1 ».
-- [ ] AC5 — « Ce que l'équipe a fait » montre « Pape Ndiaye a réinitialisé sa double authentification · ticket 4821 » ; « Ce qu'elle a fait » ne contient aucune consultation de fiche.
-- [ ] AC6 — `support` : aucun lien vers `/super-admin/audit`, `/super-admin/privacy-requests` ; `viewer` sur `/super-admin/users/2` : « Réservé », zéro appel à `admin/users/2*`.
-- [ ] AC7 — Un geste de dépannage n'est envoyé qu'avec un motif d'au moins 3 caractères (« ticket 4833 » suffit), envoyé en `reason` ; bouton inactif en dessous.
-- [ ] AC8 — Non-régression (inventaire de l'audit) : filtres rôle, agence, statut, e-mail vérifié, 2FA dans l'URL ; « Débloquer » absent d'un compte non verrouillé ; bloquer, réactiver, effacer gardent phrase, motif et preuve de double facteur ; un effacement refusé liste ses obligations ; « via l'impersonation de … » se lit dans l'activité ; une session se ferme seule, confirmée.
+- [x] AC1 — Liste : la recherche « 77 412 » envoie `filter[search]=77 412` et l'URL le porte ; « B-2024-031 » trouve la locataire ; la colonne « Qui » lit « Locataire chez Dakar Immo », « Opérateur · Support » — jamais `agency_admin` ni « — » pour une personne rattachée.
+- [x] AC2 — **4a** : aucun « Impersonifier » ni « Consulter en tant que » dans la liste (DOM entier, `super_admin`). Fiche `super_admin` : « Consulter en tant que » présent pour `can_impersonate: true`, **absent** pour `false` (opérateur, soi, bloqué) ; le dialogue envoie le motif et passe par la preuve de double facteur. Ablation : ignorer `can_impersonate` → rouge.
+- [x] AC3 — **7a** : `support` sur une personne verrouillée lit « Débloquer », « Renvoyer l'accès », « Réinitialiser la double authentification », « Fermer toutes les sessions » hors du menu, et dans « ⋯ » **seulement** « Bloquer… » ; `super_admin` lit en plus, dans « ⋯ », « Exporter ses données… » et « Effacer le compte… » — jamais hors du menu.
+- [x] AC4 — Admin d'agence : « Admin de Dakar Immo » dans l'en-tête et un rattachement vers la fiche de Dakar Immo ; jamais « Aucun profil agence » ni « agence 1 ».
+- [x] AC5 — « Ce que l'équipe a fait » montre « Pape Ndiaye a réinitialisé sa double authentification · ticket 4821 » ; « Ce qu'elle a fait » ne contient aucune consultation de fiche.
+- [x] AC6 — `support` : aucun lien vers `/super-admin/audit`, `/super-admin/privacy-requests` ; `viewer` sur `/super-admin/users/2` : « Réservé », zéro appel à `admin/users/2*`.
+- [x] AC7 — Un geste de dépannage n'est envoyé qu'avec un motif d'au moins 3 caractères (« ticket 4833 » suffit), envoyé en `reason` ; bouton inactif en dessous.
+- [x] AC8 — Non-régression (inventaire de l'audit) : filtres rôle, agence, statut, e-mail vérifié, 2FA dans l'URL ; « Débloquer » absent d'un compte non verrouillé ; bloquer, réactiver, effacer gardent phrase, motif et preuve de double facteur ; un effacement refusé liste ses obligations ; « via l'impersonation de … » se lit dans l'activité ; une session se ferme seule, confirmée.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3087.json` : les onze écrans des deux pages (approche a), persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3087.json` : les onze écrans des deux pages (approche a), persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, la table garde ses six colonnes et la fiche ses deux colonnes (dépannage et activité · sessions et rattachements) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, la table garde ses six colonnes et la fiche ses deux colonnes (dépannage et activité · sessions et rattachements) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -103,3 +103,14 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/users/pag
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- Liste : `components/admin/super/utilisateurs/ListeDesUtilisateurs.tsx` (recherche, 4 jetons d'état + « Filtres », table à 6 colonnes, arrivée `viewed_by_me` avec comptes lus à part) ; plus aucune impersonation (4a).
+- Fiche : `user-detail.tsx` refaite (en-tête d'état, « Débloquer », « Dépannage », menu « ⋯ » DropdownMenu / FeuilleDuBas, sessions, activité self/team, rattachements avec `agency_admin` et baux) ; `UserLifecycleActions` devient l'hôte du dialogue ; « Consulter en tant que … » lit `can_impersonate` tel quel.
+- Tests : `utilisateurs/__tests__/{liste,fiche,garde}.test.tsx` (39) remplacent 7 fichiers absorbés (ADR-0140). Ablations rouges (9) : `can_impersonate` ignoré, liens audit/registre au support, export au support, filtre du cycle de vie, « Dépannage », « Débloquer » et « Fermer » sans `users.support`, motif minimum 0, garde de page retirée.
+- **Écart au ticket — `generateMetadata`** : la page serveur garde un titre statique (« Utilisateur · Console Takussan ») ; le nom se pose côté client par `<title>` après la lecture. Lire la fiche dans `generateMetadata` tracerait une consultation de plus et lirait avant la garde (AC6).
+- Écarts de données (fiche de fidélité) : pas de début de verrou, pas de lieu de session, pas de genre ; jetons « Opérateurs »/« Agence » remplacés par les jetons d'état du ticket.
+- Références `console-f09-utilisateurs` (4 écrans) et `console-f09-utilisateur` (7) gelées ; AC-F6 relevé (CDP, 2026-12-03, fiche rendue : h1 au nom) : `scrollWidth − innerWidth = 0` à 390, 768, 1024, 1280, feuille « ⋯ » au téléphone, six colonnes et fiche en deux colonnes à 1280 ; AC-F2 à F5 restent au relevé de la PR.
+- `<title>` : la liste et la fiche l'imposent par effet (`document.title`) — relevé au navigateur : le `<title>` client seul perdait contre celui des métadonnées (un `layout.tsx` aurait ouvert une frontière i18n, `check-i18n-namespaces`).
+

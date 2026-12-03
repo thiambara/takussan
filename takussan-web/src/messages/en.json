@@ -14545,11 +14545,7 @@
       "subjectPlaceholder": "e.g. Your visit is confirmed",
       "bodyPlaceholder": "e.g. Hello {{ first_name }}, your visit on {{ date }} is confirmed."
     },
-    "users": {
-      "empty_title": "No user found",
-      "empty_description": "Change the search or the role filter to widen the list.",
-      "error": "The users could not be loaded."
-    },
+    "users": {},
     "audit": {
       "empty_title": "No audit entry",
       "empty_description": "No action matches these filters. Widen the period.",
@@ -14902,7 +14898,7 @@
         "metaTitle": "Agency details"
       },
       "userDetail": {
-        "metaTitle": "User details"
+        "metaTitle": "User · Takussan Console"
       },
       "announcements": {
         "title": "In-app announcements",
@@ -15093,25 +15089,9 @@
       },
       "users": {
         "title": "Users",
-        "subtitle": "Cross-tenant search and impersonation for support.",
-        "searchPlaceholder": "Name, email, ID, phone",
-        "searchAria": "Search for a user",
         "roleAria": "Role",
         "agencyAria": "Agency",
         "statusAria": "Status",
-        "emailAria": "Email verified",
-        "twoFactorAria": "2FA",
-        "emailVerified": "verified",
-        "emailUnverified": "not verified",
-        "twoFactorOn": "on",
-        "twoFactorOff": "off",
-        "securityEmail": "Email: {value}",
-        "securityTwoFactor": "2FA: {value}",
-        "open": "Open",
-        "impersonate": "Impersonate",
-        "impersonateTitle": "Impersonate {name}",
-        "impersonateDescription": "You will see Takussan exactly as this person does, read-only, for 15 minutes at most. No change is possible; the session, its reason and its duration are logged, and the person will be informed when it ends.",
-        "impersonateConfirmLabel": "Open the read-only session",
         "roles": {
           "all": "All roles",
           "super_admin": "Super-admin",
@@ -15122,35 +15102,10 @@
           "tenant": "Tenant",
           "service_provider": "Service provider"
         },
-        "statuses": {
-          "all": "All statuses",
-          "active": "Active",
-          "blocked": "Blocked",
-          "inactive": "Inactive"
-        },
-        "emailFilter": {
-          "all": "Email: all",
-          "verified": "Email verified",
-          "unverified": "Email not verified"
-        },
-        "twoFactorFilter": {
-          "all": "2FA: all",
-          "on": "2FA enabled",
-          "off": "2FA disabled"
-        },
-        "tableCaption": "Platform users, across every agency",
-        "columns": {
-          "user": "User",
-          "roles": "Roles",
-          "agencies": "Agencies",
-          "status": "Status",
-          "security": "Security",
-          "lastLogin": "Last sign-in",
-          "actions": "Actions"
-        },
-        "impersonateReasonLabel": "Reason",
-        "impersonateReasonPlaceholder": "E.g. support ticket #4821, the user cannot see their lease.",
-        "impersonateReasonHint": "At least {min} characters. The reason is kept and shared with the person.",
+        "statuses": {},
+        "emailFilter": {},
+        "twoFactorFilter": {},
+        "columns": {},
         "impersonateConfirmPhrase": "VIEW",
         "impersonateRefusal": {
           "targetSelf": "You cannot view your own account through impersonation.",
@@ -17806,74 +17761,19 @@
       }
     },
     "userDetail": {
-      "loadError": "Unable to load this user.",
-      "crossTenant": "Cross-tenant user",
-      "roleTeam": "· agency {id}",
-      "mfaActive": "MFA active",
-      "lockedUntil": "Locked until {time}",
-      "force2faReconfigure": "Two-factor to reconfigure",
-      "toastActionDone": "Support action executed",
-      "toastExportRequested": "GDPR export requested",
-      "toastSessionRevoked": "Session revoked",
-      "gdprExport": "GDPR export",
       "support": {
-        "forcePasswordReset": {
-          "label": "Force password reset",
-          "description": "Sends a reset email and revokes all the user's tokens."
-        },
-        "unlock": {
-          "label": "Unlock the account",
-          "description": "Clears the support lock stored on the account."
-        },
-        "reset2fa": {
-          "label": "Reset 2FA",
-          "description": "Disables 2FA and forces a reconfiguration at the next login."
-        },
-        "revokeSessions": {
-          "label": "Revoke sessions",
-          "description": "Revokes the active sessions of the target user."
-        }
+        "forcePasswordReset": {},
+        "unlock": {},
+        "reset2fa": {},
+        "revokeSessions": {}
       },
       "export": {
-        "title": "Request a GDPR export",
-        "description": "The request is audited and the archive will be notified to the target user.",
-        "pending": "Requesting…",
-        "submit": "Request",
-        "reasons": {
-          "support": "Support",
-          "legal_request": "Legal request",
-          "user_inquiry": "User inquiry",
-          "other": "Other"
-        }
+        "reasons": {}
       },
-      "profiles": {
-        "title": "Profiles & agencies",
-        "empty": "No agency profile.",
-        "agencyFallback": "Agency {id}",
-        "agencyLink": "Agency",
-        "serviceProvider": "Service provider"
-      },
-      "sessions": {
-        "title": "Active sessions",
-        "empty": "No active session.",
-        "revoke": "Revoke",
-        "lastActivity": "Last activity: {date}",
-        "expiry": "Expiry: {date}",
-        "revokeTitle": "Revoke {name}",
-        "revokeDescription": "Revokes only this Sanctum token."
-      },
-      "activity": {
-        "title": "Activity",
-        "viewInAudit": "View in the audit log",
-        "empty": "No recent activity.",
-        "fallbackLabel": "Activity",
-        "viaImpersonation": "Via impersonation by {name}"
-      },
-      "supportDialog": {
-        "reasonLabel": "Support reason",
-        "reasonPlaceholder": "Describe the audited reason",
-        "pending": "Executing…"
-      },
+      "profiles": {},
+      "sessions": {},
+      "activity": {},
+      "supportDialog": {},
       "lifecycle": {
         "block": {
           "label": "Block",
@@ -18901,6 +18801,238 @@
           "annuler": "Cancel",
           "confirmer": "Replay the notification",
           "enCours": "In progress…"
+        }
+      }
+    },
+    "personnes": {
+      "qui": {
+        "operator": "Operator · {niveau}",
+        "agency_admin": "Admin of {agence}",
+        "agent": "Agent · {agence}",
+        "owner": "Landlord · {agence}",
+        "tenant": "Tenant at {agence}",
+        "service_provider": "Service provider",
+        "customer": "Customer · no agency",
+        "agenceSansNom": "an agency",
+        "niveauInconnu": "unknown level",
+        "plus": "{premiere} · +{n}"
+      },
+      "etat": {
+        "active": "Active",
+        "bloquee": "Blocked",
+        "verrouillee": "Locked until {heure}",
+        "inactive": "Inactive",
+        "effacee": "Erased"
+      },
+      "securite": {
+        "emailOk": "Email verified",
+        "emailKo": "Email not verified",
+        "telOk": "Phone verified",
+        "telKo": "Phone not verified",
+        "deuxFOk": "Two-step verification on",
+        "deuxFKo": "No two-step verification"
+      },
+      "liste": {
+        "metaTitle": "Users · Takussan Console",
+        "sousTitre": "Find a person and see their state at a glance: locked, blocked, without two-step verification.",
+        "recherche": "Name, phone, email or lease reference",
+        "rechercheAria": "Search a person by name, phone, email or lease reference",
+        "jetonsAria": "States",
+        "jetons": {
+          "locked": "Locked",
+          "blocked": "Blocked",
+          "no_2fa": "No two-step verification",
+          "phone_unverified": "Phone not verified"
+        },
+        "dansLAdresse": "Search and filters live in the address.",
+        "filtres": {
+          "bouton": "Filters",
+          "statutTous": "All statuses",
+          "statut": {
+            "active": "Active",
+            "blocked": "Blocked",
+            "inactive": "Inactive"
+          },
+          "emailAria": "Email verified",
+          "emailTous": "Email: all",
+          "emailOui": "Email verified",
+          "emailNon": "Email not verified",
+          "deuxFAria": "Two-step verification",
+          "deuxFTous": "Two-step verification: all",
+          "deuxFOui": "Two-step verification on",
+          "deuxFNon": "No two-step verification"
+        },
+        "reinitialiser": "Reset",
+        "compte": {
+          "recentes": "{count, plural, =0 {No recently viewed person} one {# recently viewed person} other {# recently viewed people}} · search to find others among {total, number}",
+          "verrouillees": "{count, plural, =0 {No locked person} one {# locked person} other {# locked people}} · the lock lifts by itself after 15 min",
+          "pour": "{count, plural, =0 {No person} one {# person} other {# people}} for “{recherche}”",
+          "tous": "{count, plural, =0 {No person} one {# person} other {# people}}"
+        },
+        "caption": "People on the platform, all agencies",
+        "colonnes": {
+          "personne": "Person",
+          "qui": "Who",
+          "etat": "State",
+          "securite": "Security",
+          "connexion": "Sign-in",
+          "ouvrir": "Open the record"
+        },
+        "ouvrir": "Open",
+        "jamais": "never",
+        "pied": "Actions (unlock, reset, view as…) are on the person’s record.",
+        "vide": {
+          "titreRecherche": "No person for “{recherche}”",
+          "texteRecherche": "Check the number, or search by name, email or lease reference (B-2024-031).",
+          "titre": "No person in this state",
+          "texte": "Remove a filter to widen the list.",
+          "titreRecentes": "No recently viewed person",
+          "texteRecentes": "Search by name, phone, email or lease reference."
+        }
+      },
+      "consulter": {
+        "titre": "{elision, select, oui {View as {nom}?} other {View as {nom}?}}",
+        "effetTitre": "What will happen",
+        "effet": "You see their space as they see it, <strong>read-only</strong>, for 15 minutes.",
+        "bandeau": "A banner stays visible; “Exit” brings you back to this record.",
+        "journal": "The session, its reason and its duration are logged and shown in “What the team did”.",
+        "motif": "Reason (at least {min} characters)",
+        "motifExemple": "Ticket 4833: she cannot see her October receipt.",
+        "secondFacteur": "You will be asked for a second factor before starting.",
+        "commencer": "Start viewing"
+      },
+      "fiche": {
+        "metaTitle": "{nom} · Takussan Console",
+        "retour": "Back to users",
+        "operateur": "Operator",
+        "reconfigurer2fa": "Must set up two-step verification again",
+        "telVerifie": "phone verified",
+        "telNonVerifie": "phone not verified",
+        "emailVerifie": "email verified",
+        "emailNonVerifie": "email not verified",
+        "deuxF": "two-step verification",
+        "deuxFActive": "on",
+        "deuxFInactive": "off",
+        "inscrite": "joined on {date}",
+        "vue": "seen on {date}",
+        "jamaisVue": "never signed in",
+        "avisOperateur": "{niveau} — their level and two-step verification are managed in Operators, by a super-administrator.",
+        "avisOperateurLien": "Open Operators",
+        "menu": {
+          "titre": "More actions",
+          "aria": "More actions on {nom}",
+          "impersonate": "{elision, select, oui {View as {nom}…} other {View as {nom}…}}",
+          "export": "Export their data…",
+          "block": "Block…",
+          "reactivate": "Reactivate…",
+          "erase": "Erase the account…",
+          "aide": {
+            "impersonate": "Read-only, reason and second factor; logged.",
+            "export": "File sent to their verified address.",
+            "block": "Reason required; the person can no longer sign in.",
+            "reactivate": "Reason required; the person can sign in again.",
+            "erase": "Scheduled at the end of the grace period; refused while an obligation is open."
+          }
+        },
+        "depannage": {
+          "titre": "Troubleshooting",
+          "verrou": "Locked until {heure}; the lock lifts by itself, or now with “Unlock”.",
+          "telephone": "Phone not verified: the sign-in code goes by email.",
+          "pied": "Reversible actions: each asks for a short reason (a ticket number is fine) and is shown in “What the team did”.",
+          "toast": "Done. The action is shown in “What the team did”.",
+          "unlock": {
+            "label": "Unlock",
+            "description": "Lifts the sign-in lock now, without waiting for it to expire."
+          },
+          "forcePasswordReset": {
+            "label": "Resend access",
+            "description": "Sends their email address a link to choose a new password, and closes their open sessions."
+          },
+          "reset2fa": {
+            "label": "Reset two-step verification",
+            "description": "Turns off their two-step verification: they will set it up again at their next sign-in."
+          },
+          "revokeSessions": {
+            "label": "Close all sessions",
+            "description": "Closes all their open sessions: they will need to sign in again."
+          }
+        },
+        "motif": {
+          "libelle": "Reason",
+          "exemple": "ticket 4833",
+          "aide": "At least {min} characters; a ticket number is enough. The reason is logged.",
+          "envoi": "Sending…"
+        },
+        "export": {
+          "titre": "Export their data",
+          "description": "The archive is prepared then sent to their verified address; the request is logged.",
+          "motifAria": "Reason for the export",
+          "motifs": {
+            "support": "Support",
+            "legal_request": "Legal request",
+            "user_inquiry": "Request from the person",
+            "other": "Other"
+          },
+          "envoyer": "Request the export",
+          "envoi": "Requesting…",
+          "toast": "Export requested."
+        },
+        "sessions": {
+          "titre": "Open sessions ({count})",
+          "titreSansCompte": "Open sessions",
+          "aucune": "No open session.",
+          "appareils": {
+            "auth_token": "Browser or app",
+            "impersonation": "Viewed by the team"
+          },
+          "utilisee": "used on {date}",
+          "jamaisUtilisee": "never used",
+          "plusRecente": "most recent",
+          "fermer": "Close",
+          "fermerAria": "Close the session {appareil}",
+          "fermerTitre": "Close the session “{appareil}”",
+          "fermerDescription": "Closes this session only: they will need to sign in again there.",
+          "toast": "Session closed."
+        },
+        "activite": {
+          "self": "What they did",
+          "team": "What the team did",
+          "voirDansLAudit": "View in the audit log",
+          "videSelf": "No recent activity.",
+          "videTeam": "The team has done nothing on this account recently.",
+          "evenementInconnu": "Activity",
+          "equipe": "The team",
+          "operateurInconnu": "an operator",
+          "viaImpersonation": "via impersonation by {nom}",
+          "verbes": {
+            "super_admin_2fa_reset": "{auteur} reset their two-step verification",
+            "super_admin_account_unlocked": "{auteur} unlocked their account",
+            "super_admin_password_reset_forced": "{auteur} resent their access",
+            "super_admin_sessions_revoked": "{auteur} closed their sessions",
+            "personal_data_viewed": "{auteur} viewed their record",
+            "super_admin_impersonation_started": "{auteur} viewed their account read-only",
+            "user_data_export_requested": "{auteur} requested an export of their data"
+          }
+        },
+        "rattachements": {
+          "titre": "Attachments",
+          "aucun": "No attachment",
+          "aucunTexte": "No lease, no agency, no pending request.",
+          "agenceSansNom": "an agency",
+          "admin": "{agence} · Admin",
+          "agent": "{agence} · Agent",
+          "owner": "{agence} · Landlord",
+          "locataire": "{agence} · Tenant",
+          "prestataire": "Service provider",
+          "depuis": "since {date}",
+          "licence": "professional card {numero}",
+          "bail": "Lease {reference}",
+          "demande": "Rights request · {type}",
+          "demandeSansType": "unknown type",
+          "echeance": "due on {date}",
+          "export": "Export of their data",
+          "demandeLe": "requested on {date}",
+          "effacement": "Erasure scheduled on {date}"
         }
       }
     }

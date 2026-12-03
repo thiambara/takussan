@@ -6,6 +6,8 @@ import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-s
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('superAdmin.pages.userDetail');
+  // TCK-3087 — le nom de la personne n'est connu qu'à la lecture (cliente, journalisée : lire ici tracerait une
+  // consultation de plus, et lirait avant la garde) : la fiche pose alors « <nom> · Console Takussan » (`<title>`).
   return { title: t('metaTitle') };
 }
 

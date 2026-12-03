@@ -145,8 +145,12 @@ const REGISTRE: Readonly<Record<string, string>> = {
   // d'origine expire avant (`ttl_days_after_due` = 60 après l'échéance), il tombe plus tôt.
   'lienPublic.paiement.quittanceDelai':
     'takussan-api/config/payments.php:31 — `pay_link.receipt_days` = 30, appliqué par LeasePaymentLinkService::effectiveExpiry (:136)',
-  'superAdmin.pages.users.impersonateDescription':
+  // TCK-3087 — « Consulter en tant que … », sur la fiche : la session dure 15 minutes, sans prolongation.
+  'superAdmin.personnes.consulter.effet':
     'takussan-api/app/Models/ImpersonationSession.php — TTL_MINUTES = 15, non prolongeable (ADR-0055, TCK-600)',
+  // TCK-3087 — le jeton « Verrouillés » : le verrou de connexion court LOCK_MINUTES, puis se lève seul.
+  'superAdmin.personnes.liste.compte.verrouillees':
+    'takussan-api/app/Services/Auth/LoginLock.php:38 — LOCK_MINUTES = 15, appliqué par LoginLock::lockedUntil',
   'privacy.dataExports.throttled':
     'takussan-api/app/Http/Controllers/Api/Me/DataExportController.php:32 — une demande par subDay() ; la date affichée est `available_at` rendu par l\'API',
   'superAdmin.moderation.staleWarning':
@@ -244,7 +248,8 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'lease.liste.vide.en_attenteTexte': 7,
   'maintenance.intervention.resolution.body': 7,
   'superAdmin.integrations.webhooks.retention': [90, 30],
-  'superAdmin.pages.users.impersonateDescription': 15,
+  'superAdmin.personnes.consulter.effet': 15, // TCK-3087
+  'superAdmin.personnes.liste.compte.verrouillees': 15, // TCK-3087
   'bookings.tunnel.identity.codeSentTo': 5,
   'auth.porte.code.valable': 5,
   'lienPublic.paiement.quittanceDelai': 30,
