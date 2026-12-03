@@ -25,6 +25,7 @@ import { ImpersonationStartDialog } from '@/components/admin/super/Impersonation
 import { Pagination } from '@/components/console/Pagination';
 import { useDemarrerImpersonation } from '@/hooks/useImpersonation';
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
+import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 import { appelBff } from '@/lib/bff';
 import type { User, UserRole, UserStatus } from '@/types/user';
@@ -41,6 +42,8 @@ type SuperAdminUser = Pick<User, 'id' | 'first_name' | 'last_name' | 'email' | '
   last_login_at?: string | null;
   roles?: Array<UserRole | { name: UserRole | string; team_id?: number | null }>;
   agencies?: Array<{ id: number; name: string; slug: string }>;
+  /** TCK-3081 — « qui est cette personne ? » : un opérateur de la plateforme y porte `kind: 'operator'` et son niveau. */
+  who?: Array<{ kind: string; level?: string | null }>;
 };
 
 type UsersResponse = {
@@ -173,6 +176,19 @@ function getUserRoleLabels(user: SuperAdminUser): string[] {
   return (user.roles ?? []).map((role) => (typeof role === 'string' ? role : role.name));
 }
 
+/**
+ * TCK-3082 (ADR-0142 § 2) — « Impersonifier » se filtre aussi par l'OBJET, sur ce que la ligne dit : l'API refuse
+ * l'opérateur connecté (`target_self`), un opérateur de la plateforme (`target_operator` : rôle `super_admin`, ou
+ * `who` d'opérateur) et un compte non `active` (`target_inactive`) — `ImpersonationService::refusal`. Le filtre
+ * s'ajoute au refus de l'API, jamais à sa place ; le refus restant se lit traduit dans le dialogue.
+ */
+function estImpersonnable(user: SuperAdminUser, moi: number | undefined): boolean {
+  if (moi !== undefined && user.id === moi) return false;
+  if (getUserRoleLabels(user).includes('super_admin')) return false;
+  if ((user.who ?? []).some((entree) => entree.kind === 'operator')) return false;
+  return user.status === 'active';
+}
+
 function getInitials(name: string): string {
   return name
     .split(/\s+/)
@@ -210,6 +226,7 @@ export default function SuperAdminUsersPage() {
   const [target, setTarget] = useState<SuperAdminUser | null>(null);
   const impersonate = useDemarrerImpersonation();
   const peut = useAutorisation();
+  const moi = useAuth().user?.id; // TCK-3082
   const roleOptions = ROLE_OPTIONS.map((opt) => ({ value: opt.value, label: tPage(opt.labelKey) }));
   const statusOptions = STATUS_OPTIONS.map((opt) => ({ value: opt.value, label: tPage(opt.labelKey) }));
   const emailOptions = EMAIL_OPTIONS.map((opt) => ({ value: opt.value, label: tPage(opt.labelKey) }));
@@ -362,7 +379,8 @@ export default function SuperAdminUsersPage() {
             {tPage('open')}
           </Link>
           {/* TCK-600 (ADR-0047) — l'impersonation est un geste du seul `super_admin`. */}
-          {peut('platform.users.impersonate') ? (
+          {/* TCK-3082 — et seulement sur une ligne que l'API accepterait (cf. `estImpersonnable`). */}
+          {peut('platform.users.impersonate') && estImpersonnable(u, moi) ? (
             <Button
               size="sm"
               variant="outline"

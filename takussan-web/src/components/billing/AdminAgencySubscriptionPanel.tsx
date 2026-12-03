@@ -23,6 +23,7 @@ import { useToast } from '@/components/ui/toast';
 import { SubscriptionSummary } from './SubscriptionSummary';
 import { ConfirmActionDialog } from '@/components/admin/super/ConfirmActionDialog';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import type { AgencySubscription } from '@/types/super-admin';
 
 export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number }) {
@@ -40,7 +41,11 @@ export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number })
     queryKey: ['super-admin', 'agency', agencyId, 'subscription'],
     queryFn: () => fetchAdminAgencySubscription(agencyId),
   });
-  const plansQuery = useQuery({ queryKey: ['super-admin', 'plans'], queryFn: fetchAdminPlans });
+  // TCK-3082 (ADR-0142 § 2) — écrire l'abonnement et lire les plans : `super_admin` seul (`admin/plans` et les
+  // trois routes d'écriture ne déclarent aucun geste). Sans lui, le panneau est un résumé en lecture, et
+  // `admin/plans` n'est pas lu : la requête ne part pas, elle n'est pas seulement masquée.
+  const peutEcrire = usePeutAgir('super_admin');
+  const plansQuery = useQuery({ queryKey: ['super-admin', 'plans'], queryFn: fetchAdminPlans, enabled: peutEcrire });
 
   const assignMutation = useMutation({
     mutationFn: () => {
@@ -70,9 +75,20 @@ export function AdminAgencySubscriptionPanel({ agencyId }: { agencyId: number })
     onError: (error) => toast.add({ title: t('toast.closeFailed'), description: messageErreur(error, tBilling('retryLater')), type: 'error' }),
   });
 
-  if (subscriptionQuery.isLoading || plansQuery.isLoading) return <Skeleton className="h-72 rounded-xl" />;
+  if (subscriptionQuery.isLoading || (peutEcrire && plansQuery.isLoading)) return <Skeleton className="h-72 rounded-xl" />;
 
   const subscription = subscriptionQuery.data?.data ?? null;
+
+  // TCK-3082 — la consultation seule : plan, statut, période, commission, quotas, dérogations, et la phrase qui dit
+  // à qui reviennent les changements ; ni « Modifier les dérogations », ni « Changer de plan », ni « Clore ».
+  if (!peutEcrire) {
+    return (
+      <div className="space-y-3">
+        <SubscriptionSummary subscription={subscription} showOverrides />
+        <p className="text-pretty text-sm text-muted-foreground">{t('readOnly')}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_420px]">

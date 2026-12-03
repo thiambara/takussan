@@ -15034,7 +15034,12 @@
         "impersonateReasonLabel": "Reason",
         "impersonateReasonPlaceholder": "E.g. support ticket #4821, the user cannot see their lease.",
         "impersonateReasonHint": "At least {min} characters. The reason is kept and shared with the person.",
-        "impersonateConfirmPhrase": "VIEW"
+        "impersonateConfirmPhrase": "VIEW",
+        "impersonateRefusal": {
+          "targetSelf": "You cannot view your own account through impersonation.",
+          "targetOperator": "A platform operator cannot be viewed through impersonation.",
+          "targetInactive": "This account is not active: it cannot be viewed through impersonation."
+        }
       },
       "agencies": {
         "title": "Agencies",
@@ -18982,7 +18987,8 @@
         "save": "Save overrides"
       },
       "exempleCommission": "e.g. 5",
-      "exempleQuota": "e.g. 50"
+      "exempleQuota": "e.g. 50",
+      "readOnly": "View only: subscription changes are made by super administrators."
     },
     "plans": {
       "newPlan": "New plan",

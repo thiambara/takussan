@@ -20,6 +20,16 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 /** Le motif minimal que l'API accepte (`StartImpersonationRequest`). */
 export const MOTIF_MINIMUM = 10;
 
+/**
+ * TCK-3082 — les refus de la cible (`ImpersonationService::refusal`), dits par le front
+ * (`superAdmin.pages.users.impersonateRefusal.*`), jamais par le `message` de l'API.
+ */
+export const REFUS_D_IMPERSONATION: Readonly<Record<string, string>> = {
+  'impersonation.target_self': 'targetSelf',
+  'impersonation.target_operator': 'targetOperator',
+  'impersonation.target_inactive': 'targetInactive',
+};
+
 interface ImpersonationStartDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -46,7 +56,8 @@ export function ImpersonationStartDialog({
   const t = useTranslations('superAdmin.pages.users');
   const tConfirm = useTranslations('superAdmin.confirmDialog');
   const tCommon = useTranslations('common');
-  const messageErreur = useMessageErreurApi();
+  const tRefus = useTranslations('superAdmin.pages.users.impersonateRefusal');
+  const messageErreur = useMessageErreurApi({ tables: [{ t: tRefus, codes: REFUS_D_IMPERSONATION }] }); // TCK-3082
   const [reason, setReason] = useState('');
   const [typed, setTyped] = useState('');
   const reasonId = useId();

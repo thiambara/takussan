@@ -14447,7 +14447,12 @@
         "impersonateReasonLabel": "Li ko waral",
         "impersonateReasonPlaceholder": "Ml. : ticket support 4821, jëfandikukat bi gisul bail bi.",
         "impersonateReasonHint": "Lu mu néew {min} araf. Li ko waral dañu koy denc te yégal ko nit ki.",
-        "impersonateConfirmPhrase": "XOOL"
+        "impersonateConfirmPhrase": "XOOL",
+        "impersonateRefusal": {
+          "targetSelf": "Vous ne pouvez pas vous consulter vous-même en impersonation.",
+          "targetOperator": "Un opérateur de la plateforme ne peut pas être consulté en impersonation.",
+          "targetInactive": "Ce compte n’est pas actif : il ne peut pas être consulté en impersonation."
+        }
       },
       "agencies": {
         "title": "Ajaans yi",
@@ -18982,7 +18987,8 @@
         "save": "Enregistrer les dérogations"
       },
       "exempleCommission": "Ex. : 5",
-      "exempleQuota": "Ex. : 50"
+      "exempleQuota": "Ex. : 50",
+      "readOnly": "Consultation seule : les changements d’abonnement reviennent aux super-administrateurs."
     },
     "plans": {
       "newPlan": "Plaan bu bees",

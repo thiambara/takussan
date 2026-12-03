@@ -15034,7 +15034,12 @@
         "impersonateReasonLabel": "Motif",
         "impersonateReasonPlaceholder": "Ex. : ticket de support n° 4821, l'utilisateur ne voit pas son bail.",
         "impersonateReasonHint": "Au moins {min} caractères. Le motif est conservé et communiqué à la personne.",
-        "impersonateConfirmPhrase": "CONSULTER"
+        "impersonateConfirmPhrase": "CONSULTER",
+        "impersonateRefusal": {
+          "targetSelf": "Vous ne pouvez pas vous consulter vous-même en impersonation.",
+          "targetOperator": "Un opérateur de la plateforme ne peut pas être consulté en impersonation.",
+          "targetInactive": "Ce compte n’est pas actif : il ne peut pas être consulté en impersonation."
+        }
       },
       "agencies": {
         "title": "Agences",
@@ -18982,7 +18987,8 @@
         "save": "Enregistrer les dérogations"
       },
       "exempleCommission": "Ex. : 5",
-      "exempleQuota": "Ex. : 50"
+      "exempleQuota": "Ex. : 50",
+      "readOnly": "Consultation seule : les changements d’abonnement reviennent aux super-administrateurs."
     },
     "plans": {
       "newPlan": "Nouveau plan",

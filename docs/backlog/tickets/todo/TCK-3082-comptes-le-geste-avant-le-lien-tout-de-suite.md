@@ -51,18 +51,18 @@ Pas de maquette propre (correctifs) ; les libellés suivent `?p=console-f09-agen
 
 ## Delta à produire
 
-- [ ] `agency-detail.tsx` : onglets et requêtes filtrés par geste, onglet par défaut lisible, erreur d'équipe lue.
-- [ ] `AdminAgencySubscriptionPanel.tsx` : mode lecture sans `admin/plans` pour qui n'est pas `super_admin`.
-- [ ] `users/page.tsx` : « Impersonifier » filtré par objet.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`, TCK-3010).
+- [x] `agency-detail.tsx` : onglets et requêtes filtrés par geste, onglet par défaut lisible, erreur d'équipe lue.
+- [x] `AdminAgencySubscriptionPanel.tsx` : mode lecture sans `admin/plans` pour qui n'est pas `super_admin`.
+- [x] `users/page.tsx` : « Impersonifier » filtré par objet.
+- [x] Tests (harnais `rendre` / `doublerLApi()`, TCK-3010).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `viewer` sur `/super-admin/agencies/1` : onglets « Abonnement », « Biens », « Transactions » seulement ; **zéro** appel à `…/kyc` et `…/team` (`await api.auRepos()`). Ablation : retirer le filtre → le compte d'appels rougit.
-- [ ] AC2 — `viewer`, `?tab=team` : onglet par défaut rendu, jamais « Aucun membre rattaché. ». `support`, équipe en 500 : état gris « momentanément indisponible » et « Réessayer » ; équipe vide réussie : « Aucun membre rattaché. ».
-- [ ] AC3 — `viewer` sur l'onglet Abonnement : le résumé se rend (pas de squelette après résolution de `subscription`), aucun appel à `admin/plans`, aucun des trois boutons d'écriture. `super_admin` : les trois boutons, comme avant.
-- [ ] AC4 — `super_admin` sur `/super-admin/users` : aucune ligne « Impersonifier » sur sa propre ligne, sur une ligne `super_admin`, sur un compte `blocked` ; présente sur une locataire active.
-- [ ] AC5 — Le refus `impersonation.target_operator` (double d'API) se lit traduit dans le dialogue, sans `message` brut ni « Réessayer ».
+- [x] AC1 — `viewer` sur `/super-admin/agencies/1` : onglets « Abonnement », « Biens », « Transactions » seulement ; **zéro** appel à `…/kyc` et `…/team` (`await api.auRepos()`). Ablation : retirer le filtre → le compte d'appels rougit.
+- [x] AC2 — `viewer`, `?tab=team` : onglet par défaut rendu, jamais « Aucun membre rattaché. ». `support`, équipe en 500 : état gris « momentanément indisponible » et « Réessayer » ; équipe vide réussie : « Aucun membre rattaché. ».
+- [x] AC3 — `viewer` sur l'onglet Abonnement : le résumé se rend (pas de squelette après résolution de `subscription`), aucun appel à `admin/plans`, aucun des trois boutons d'écriture. `super_admin` : les trois boutons, comme avant.
+- [x] AC4 — `super_admin` sur `/super-admin/users` : aucune ligne « Impersonifier » sur sa propre ligne, sur une ligne `super_admin`, sur un compte `blocked` ; présente sur une locataire active.
+- [x] AC5 — Le refus `impersonation.target_operator` (double d'API) se lit traduit dans le dialogue, sans `message` brut ni « Réessayer ».
 
 **Fidélité** : sans objet (correctifs sans écran propre ; la fiche est gelée par TCK-3084).
 
@@ -75,3 +75,12 @@ Pas de maquette propre (correctifs) ; les libellés suivent `?p=console-f09-agen
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **Fiche d'agence** (`agency-detail.tsx`) : chaque onglet porte le geste de SA route ; non rendu et requête non émise (`enabled`) sans lui. Défaut = premier lisible ; `?tab=` refusé → défaut. Équipe derrière `EtatDeLecture` (403 « Réservé », panne grise « Réessayer », vide seulement sur succès). « Voir tout » filtré par le geste de la page visée (`/users` : `platform.users.view` ; `/properties` : `super_admin`).
+- **Abonnement** : hors `super_admin`, résumé + « Consultation seule… », `admin/plans` non lu, aucun des trois gestes d'écriture (la confirmation de « Clore » existait déjà, TCK-3080).
+- **Utilisateurs** : « Impersonifier » masqué sur soi, `super_admin`, `who` d'opérateur, non `active`. Le dialogue traduit `impersonation.target_{self,operator,inactive}` par le front (`superAdmin.pages.users.impersonateRefusal.*`).
+- **Preuves** : `agency-detail.geste.tck-3082.test.tsx` (9), `impersonation-par-objet.tck-3082.test.tsx` (2), un cas viewer dans `agency-detail.apercus.tck-2007`. Ablations rouges puis md5 restauré : filtre des onglets, `enabled` des requêtes, `enabled` des plans + mode lecture, erreur d'équipe, « Voir tout », chacune des quatre règles d'objet (une par une), table de refus du dialogue.
+- **Écarts au ticket (le code fait foi)** : KYC jugé sur la sentinelle `super_admin`, pas sur `platform.kyc.view` (`agencies/{id}/kyc` ne déclare aucun geste). La ligne porte maintenant `who` (TCK-3081) : un opérateur `support`/`viewer` est masqué aussi, en lisant la ligne et sans rien deviner. Les numéros de ligne cités par le ticket avaient bougé.
+- Deux tests du panneau (TCK-2222, TCK-3080) rendus sous `avecGestes` (super_admin) : hors fournisseur, tout est refusé.

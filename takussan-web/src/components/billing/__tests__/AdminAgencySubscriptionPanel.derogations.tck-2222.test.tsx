@@ -9,6 +9,7 @@ import {
   fetchAdminPlans,
   updateAdminAgencySubscriptionOverrides,
 } from '@/lib/queries/super-admin';
+import { avecGestes } from '@/test/habilitations';
 import { withIntl } from '@/test/intl';
 import type { AgencySubscription } from '@/types/super-admin';
 
@@ -48,7 +49,8 @@ function rendre() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(withIntl(
     <QueryClientProvider client={queryClient}>
-      <AdminAgencySubscriptionPanel agencyId={3} />
+      {/* TCK-3082 — écrire l'abonnement est un geste du seul super_admin. */}
+      {avecGestes(<AdminAgencySubscriptionPanel agencyId={3} />)}
     </QueryClientProvider>,
   ));
 }

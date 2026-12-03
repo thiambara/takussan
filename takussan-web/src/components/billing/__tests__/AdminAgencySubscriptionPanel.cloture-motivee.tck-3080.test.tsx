@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { cancelAdminAgencySubscription, fetchAdminAgencySubscription, fetchAdminPlans } from '@/lib/queries/super-admin';
+import { avecGestes } from '@/test/habilitations';
 import { withIntl } from '@/test/intl';
 import type { AgencySubscription } from '@/types/super-admin';
 
@@ -52,7 +53,8 @@ describe('AdminAgencySubscriptionPanel — clôture motivée (TCK-3080)', () => 
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(withIntl(
       <QueryClientProvider client={queryClient}>
-        <AdminAgencySubscriptionPanel agencyId={3} />
+        {/* TCK-3082 — écrire l'abonnement est un geste du seul super_admin. */}
+      {avecGestes(<AdminAgencySubscriptionPanel agencyId={3} />)}
       </QueryClientProvider>,
     ));
     const u = userEvent.setup();

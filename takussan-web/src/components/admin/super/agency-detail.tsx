@@ -52,6 +52,8 @@ import { ESPACES_DES_LIBELLES_DE_BIEN, libelleDeBien } from '@/lib/biens/libelle
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 import { AVEC_MOTIF, GESTE_DE_TRANSITION, transitionsDeModeration } from './agency-moderation';
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
+import { EtatDeLecture } from '@/components/admin/super/briques/PageDeConsole';
+import type { GesteDeConsole } from '@/lib/navigation/inventaire-console';
 import { FILTRES_LISTE_AGENCES, retourALaListe } from './retour-de-liste';
 import { DUREE_URL_SIGNEE_KYC_MS, rafraichirAvantExpiration } from '@/lib/url-signee';
 
@@ -68,13 +70,20 @@ function isAgencyTab(value: string | null | undefined): value is Tab {
   return !!value && (AGENCY_DETAIL_TABS as readonly string[]).includes(value);
 }
 
-/** La donnée porte la CLÉ, le rendu la résout (`superAdmin.agencyDetail.tabs.*`). */
-const TABS: { id: Tab; icon: typeof Users }[] = [
-  { id: 'kyc', icon: ShieldCheck },
-  { id: 'subscription', icon: CreditCard },
-  { id: 'team', icon: Users },
-  { id: 'properties', icon: Home },
-  { id: 'transactions', icon: CreditCard },
+/**
+ * La donnée porte la CLÉ, le rendu la résout (`superAdmin.agencyDetail.tabs.*`).
+ *
+ * TCK-3082 (ADR-0142 § 2) — **le geste avant le lien** : chaque onglet porte le geste de la route d'API qu'il lit.
+ * Un onglet que le niveau ne lit pas n'est PAS rendu, et sa requête ne part pas. `admin/agencies/{id}/kyc` ne
+ * déclare aucun geste (refus par défaut) : la sentinelle `super_admin`, pas `platform.kyc.view` ; `…/team` exige
+ * `platform.users.view` (des données personnelles : `support`, pas `viewer`) ; le reste, `platform.agencies.view`.
+ */
+const TABS: { id: Tab; icon: typeof Users; geste: GesteDeConsole }[] = [
+  { id: 'kyc', icon: ShieldCheck, geste: 'super_admin' },
+  { id: 'subscription', icon: CreditCard, geste: 'platform.agencies.view' },
+  { id: 'team', icon: Users, geste: 'platform.users.view' },
+  { id: 'properties', icon: Home, geste: 'platform.agencies.view' },
+  { id: 'transactions', icon: CreditCard, geste: 'platform.agencies.view' },
 ];
 
 type ActionMeta = { title: string; description: string; phrase: string; label: string; destructive?: boolean };
@@ -126,7 +135,13 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const demande = searchParams.get('tab');
-  const activeTab: Tab = isAgencyTab(demande) ? demande : 'kyc';
+  // TCK-3082 — les onglets du niveau, dans l'ordre ; le défaut est le premier lisible (`super_admin` : KYC ;
+  // `support` et `viewer` : Abonnement). Un `?tab=` hors du niveau retombe sur lui, sans erreur.
+  const peut = useAutorisation();
+  const onglets = TABS.filter((entry) => peut(entry.geste));
+  const lisible = (tab: Tab) => onglets.some((entry) => entry.id === tab);
+  const parDefaut: Tab = onglets[0]?.id ?? 'kyc';
+  const activeTab: Tab = isAgencyTab(demande) && lisible(demande) ? demande : parDefaut;
   const setActiveTab = (next: Tab) => {
     const params = new URLSearchParams(searchParams.toString());
     if (next === 'kyc') {
@@ -150,6 +165,7 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
       {
         queryKey: ['super-admin', 'agency', agencyId, 'team'],
         queryFn: () => fetchAdminAgencyTeam(agencyId),
+        enabled: lisible('team'), // TCK-3082 — non-fuite : la requête d'un onglet refusé ne part pas.
       },
       {
         queryKey: ['super-admin', 'agency', agencyId, 'properties'],
@@ -158,6 +174,7 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
       {
         queryKey: ['super-admin', 'agency', agencyId, 'kyc'],
         queryFn: () => fetchAdminAgencyKyc(agencyId),
+        enabled: lisible('kyc'), // TCK-3082
         // TCK-1024 — les pièces portent un `signed_url` de 15 min.
         ...rafraichirAvantExpiration(DUREE_URL_SIGNEE_KYC_MS),
       },
@@ -208,7 +225,7 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
           variant="line"
           className="w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-2 group-data-horizontal/tabs:h-auto sm:w-fit"
         >
-          {TABS.map((entry) => {
+          {onglets.map((entry) => {
             const Icon = entry.icon;
             return (
               <TabsTrigger key={entry.id} value={entry.id} className="flex-none">
@@ -239,6 +256,8 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
               total={teamQuery.data?.meta?.total}
               agencyId={agencyId}
               loading={teamQuery.isLoading}
+              erreur={teamQuery.error}
+              onRetry={() => void teamQuery.refetch()}
             />
           ) : null}
         </TabsContent>
@@ -501,8 +520,20 @@ export function AgencyHealthStrip({ health, loading }: { health?: AdminAgencyHea
  * (`meta.total`) et un lien vers la liste entière de la console, filtrée sur l'agence. L'aperçu
  * reste court (10 membres, 8 biens) : sans total ni lien, 8 biens se lisaient comme le portefeuille.
  */
-function EnTeteDApercu({ titre, total, href }: { readonly titre: string; readonly total?: number; readonly href: string }) {
+function EnTeteDApercu({
+  titre,
+  total,
+  href,
+  geste,
+}: {
+  readonly titre: string;
+  readonly total?: number;
+  readonly href: string;
+  /** TCK-3082 — le geste de la page visée (inventaire TCK-3035) : sans lui, « Voir tout » n'est pas rendu. */
+  readonly geste: GesteDeConsole;
+}) {
   const t = useTranslations('superAdmin.agencyDetail');
+  const peut = useAutorisation();
   return (
     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
       <CardTitle>
@@ -511,9 +542,11 @@ function EnTeteDApercu({ titre, total, href }: { readonly titre: string; readonl
           <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">{total}</span>
         ) : null}
       </CardTitle>
-      <Link href={href} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-        {t('seeAll')}
-      </Link>
+      {peut(geste) ? (
+        <Link href={href} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+          {t('seeAll')}
+        </Link>
+      ) : null}
     </CardHeader>
   );
 }
@@ -523,11 +556,19 @@ export function AgencyTeamTab({
   total,
   agencyId,
   loading,
+  erreur = null,
+  onRetry,
 }: {
   members: AdminAgencyTeamMember[];
   total?: number;
   agencyId: number;
   loading: boolean;
+  /**
+   * TCK-3082 — l'erreur BRUTE de la lecture : un 403 rend « Réservé », une panne « momentanément indisponible ·
+   * Réessayer » (`EtatDeLecture`, TCK-3037). « Aucun membre rattaché. » ne se dit que d'une liste RÉUSSIE et vide.
+   */
+  erreur?: unknown;
+  onRetry?: () => void;
 }) {
   const t = useTranslations('superAdmin.agencyDetail.team');
   return (
@@ -536,23 +577,32 @@ export function AgencyTeamTab({
         titre={t('title')}
         total={total}
         href={`/super-admin/users?${new URLSearchParams({ agency: String(agencyId) }).toString()}`}
+        geste="platform.users.view"
       />
       <CardContent className="space-y-3">
-        {loading ? <Skeleton className="h-24" /> : null}
-        {!loading && members.length === 0 ? <p className="text-sm text-muted-foreground">{t('empty')}</p> : null}
-        {members.map((member) => (
-          <div key={member.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
-            <div className="min-w-0">
-              <p className="truncate font-medium text-foreground">{member.full_name || member.email}</p>
-              <p className="truncate text-sm text-muted-foreground">{member.email}</p>
+        <EtatDeLecture
+          chargement={loading}
+          erreur={erreur}
+          onRetry={onRetry}
+          lignesDeSquelette={1}
+          classeDeLigne="h-24"
+          vide={members.length === 0}
+          etatVide={<p className="text-sm text-muted-foreground">{t('empty')}</p>}
+        >
+          {members.map((member) => (
+            <div key={member.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
+              <div className="min-w-0">
+                <p className="truncate font-medium text-foreground">{member.full_name || member.email}</p>
+                <p className="truncate text-sm text-muted-foreground">{member.email}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {member.roles.map((role) => (
+                  <Badge key={role} variant="secondary">{role}</Badge>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {member.roles.map((role) => (
-                <Badge key={role} variant="secondary">{role}</Badge>
-              ))}
-            </div>
-          </div>
-        ))}
+          ))}
+        </EtatDeLecture>
       </CardContent>
     </Card>
   );
@@ -579,6 +629,7 @@ export function AgencyPropertiesTab({
         titre={t('title')}
         total={total}
         href={`/super-admin/properties?${new URLSearchParams({ 'filter[agency_id]': String(agencyId) }).toString()}`}
+        geste="super_admin"
       />
       <CardContent className="space-y-3">
         {loading ? <Skeleton className="h-24" /> : null}
