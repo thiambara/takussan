@@ -10,6 +10,7 @@ import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 
 import { annonceur, prise } from '../../annonceur/__tests__/mocks';
+import { gestesMasquesAuTelephone } from '../../__tests__/atteignable-au-telephone'; // TCK-3068
 import { RadarPublication } from '../RadarPublication';
 import { annonce, apercu, messagePublie, publiee } from './mocks';
 
@@ -163,5 +164,19 @@ describe('TCK-3068 — « Réservé » sans lecture de l’aperçu (AC6)', () =>
         .map((page) => page.motif);
       expect(avecRetour).toEqual(abilities === SUPPORT ? ['/super-admin/radar/advertisers/[id]/publish'] : []);
     }
+  });
+});
+
+// TCK-3068 — la publication du téléphone (maquette `PublicationTelephone`) se recompose sans retirer un geste du bureau.
+describe('Téléphone — chaque geste du bureau reste atteignable sous `md`', () => {
+  it('« Publier 1 annonce » en barre basse pleine largeur, cocher, remèdes, prise en charge : aucun geste masqué à 390 px', async () => {
+    servir();
+    rendre(<RadarPublication id={7} />, { gestes: SUPER });
+    const page = await screen.findByTestId('radar-publication');
+    const publier = screen.getByRole('button', { name: 'Publier 1 annonce' });
+    expect(publier).toHaveClass('max-md:w-full');
+    expect(page.querySelectorAll('button, a[href], input').length).toBeGreaterThan(3);
+    expect(gestesMasquesAuTelephone(document.body)).toEqual([]);
+    await api.auRepos();
   });
 });

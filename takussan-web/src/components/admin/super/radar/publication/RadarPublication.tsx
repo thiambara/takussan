@@ -219,7 +219,9 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
   };
 
   return (
-    <div className="space-y-6" data-testid="radar-publication">
+    // TCK-3068 — au téléphone (maquette `PublicationTelephone`) : cartes serrées à 12 px, et la place de la barre « Publier »
+    // posée en bas de l'écran.
+    <div className="space-y-6 max-md:space-y-3 max-md:pb-32" data-testid="radar-publication">
 
       {apercu.blocking.length > 0 ? (
         <div role="alert" className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive" data-testid="radar-publication-blocage">
@@ -280,12 +282,14 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
         )}
       </section>
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-background py-3">
-        <p className="min-w-0 flex-1 text-sm text-muted-foreground" data-testid="radar-publication-barre">
+      {/* TCK-3068 — au téléphone, la barre « Publier » est celle du bas de l'écran, au-dessus des onglets de la coque : le
+          bouton y prend la largeur (le résumé reste aux lecteurs d'écran ; les avertissements restent visibles). */}
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-background py-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[var(--barre-onglets-hauteur)] max-md:gap-2 max-md:bg-card max-md:px-4">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground max-md:sr-only" data-testid="radar-publication-barre">
           {t('checkedSummary', { count: cochees.length })}
           {restantes > 0 ? ` · ${t('waitingSummary', { count: restantes })}` : ''}
         </p>
-        <Button type="button" disabled={gestesFermes || fermee || cochees.length === 0 || tropDePhotos} onClick={() => { setErreurPublication(null); setConfirmation('compte'); }}>
+        <Button type="button" className="max-md:h-11 max-md:w-full" disabled={gestesFermes || fermee || cochees.length === 0 || tropDePhotos} onClick={() => { setErreurPublication(null); setConfirmation('compte'); }}>
           {t('publish', { count: cochees.length })}
         </Button>
         {cochees.length === 0 && !cochageFerme ? <p className="text-detail text-muted-foreground">{t('nothingChecked')}</p> : null}
@@ -373,7 +377,7 @@ export function RadarPublication({ id }: RadarPublicationProps) {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-3">
       {retour}
       <PageHeader title={nom ? t('title', { name: nom }) : t('titleUnnamed', { id })} description={t('intro')} />
       {apercu.isError || fiche.isError ? (

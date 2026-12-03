@@ -400,7 +400,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
   const dernierEnvoi = envoyesDates.at(-1) ?? null;
 
   return (
-    <div className={cn('space-y-5', barreBasse && 'max-md:pb-24')} data-testid="radar-annonceur">
+    <div className={cn('space-y-5 max-md:space-y-3', barreBasse && 'max-md:pb-24')} data-testid="radar-annonceur">
       <PageHeader
         title={annonceur.display_name || t('unnamed')}
         description={<>{nature} · <span className="tabular-nums">{numero}</span></>}
@@ -424,7 +424,8 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
           {t('doNotContact', { date: fmt.date(annonceur.do_not_contact_at) })}
         </p>
       ) : (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3" data-testid="radar-annonceur-etat" data-etat={etat.key}>
+        // TCK-3062 — au téléphone, la tête d'état est une ligne (point et phrase), sans cadre : maquette `ReponseTelephone`.
+        <div className={cn('flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3', AU_TELEPHONE_SANS_CADRE, 'max-md:px-0 max-md:py-0')} data-testid="radar-annonceur-etat" data-etat={etat.key}>
           <PointDEtat etat={etat.key} />
           <p className="min-w-0 flex-1 text-sm text-foreground">{phrase(annonceur)}</p>
           {prochainGeste ? <div className={ACTION_TETE_BOITE}>{prochainGeste}</div> : null}
@@ -466,11 +467,13 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
 
       {/* TCK-3062 — « À faire » et « Annonces » côte à côte dès 1280 (`xl`), « Annonces » dessous en deçà. */}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:items-start">
-        <section aria-labelledby={`a-faire-${annonceur.id}`} className="rounded-xl border border-border bg-card" data-testid="radar-annonceur-a-faire">
-          <div className="flex min-h-11 items-center border-b border-border px-4">
+        {/* TCK-3062 — au téléphone, « À faire » n'a plus de cadre ni de barre de titre (le titre reste aux lecteurs d'écran) :
+            ses cartes (réponse, verdict, message) s'empilent directement, maquette `ReponseTelephone`. */}
+        <section aria-labelledby={`a-faire-${annonceur.id}`} className={cn('rounded-xl border border-border bg-card', AU_TELEPHONE_SANS_CADRE)} data-testid="radar-annonceur-a-faire">
+          <div className="flex min-h-11 items-center border-b border-border px-4 max-md:sr-only">
             <h2 id={`a-faire-${annonceur.id}`} className="text-onglet font-semibold text-foreground">{tFiche2(`aFaire.${titreAFaire}`)}</h2>
           </div>
-          <div className="space-y-4 p-4">
+          <div className="space-y-4 p-4 max-md:space-y-3 max-md:p-0">
             {aFaireVide ? <p className="text-sm text-muted-foreground">{tFiche2('aFaire.rien')}</p> : contenuAFaire}
           </div>
         </section>
@@ -523,6 +526,9 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
     </div>
   );
 }
+
+/** TCK-3062 — un panneau du bureau qui, au téléphone, perd son cadre : son contenu se pose sur le fond de la page. */
+const AU_TELEPHONE_SANS_CADRE = 'max-md:rounded-none max-md:border-0 max-md:bg-transparent';
 
 /** TCK-3062 — Identité et Historique repliés (maquette : une ligne de 44 px, chevron, titre et résumé). */
 const REPLI = 'group rounded-xl border border-border bg-card';

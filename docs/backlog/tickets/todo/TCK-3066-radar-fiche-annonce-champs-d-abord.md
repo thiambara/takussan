@@ -151,3 +151,22 @@ Zones > 0,5 % : aucune.
 - Rapports : `takussan-web/.fidelite/TCK-3066/` (non versionné).
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 27 conformes · 80 écarts · 7,48 % (avant : 27 · 80 · 7,35 %) ; a-0 téléphone 0 conformes · 14 écarts · 27,95 % (avant : 0 · 14 · 27,83 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+**Téléphone (passe structurelle du 2026-12-03)** — maquette `FicheTelephone`. **Écart structurel NON fermé.** Fait : recomposition des conteneurs seulement (cadres, retraits, titres de bande, barre basse) ; tous les ajouts sont des classes `max-md:` — bureau inchangé par construction (`git diff -U0`). « Source » en carte compacte (libellé de 12 px, texte sans fond, photos sur quatre colonnes), « Le bien » sans bande de titre (gardé aux lecteurs d'écran) ; la barre Valider / Doublon / Écarter (et « Enregistrer ») reste en bas.
+
+| écran · appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels |
+|---|---|---|---|---|---|
+| fiche-annonce a-0 · telephone | 0 | 14 | 6 | 37 | 27.19 % |
+| fiche-annonce a-1 · telephone | 0 | 13 | 7 | 32 | 33.14 % |
+| fiche-annonce a-2 · telephone | 0 | 14 | 6 | 40 | 38.59 % |
+| fiche-annonce a-3 · telephone | 0 | 6 | 14 | 32 | 29.93 % |
+| fiche-annonce a-4 · telephone | 0 | 5 | 15 | 30 | 50.44 % |
+| fiche-annonce a-5 · telephone | 0 | 14 | 6 | 37 | 27.19 % |
+| fiche-annonce a-0 · bureau-1440 | 27 | 80 | 34 (total) | — | 7.48 % |
+| fiche-annonce a-0 · bureau-1280 | 27 | 80 | 34 (total) | — | 7.33 % |
+
+- Gestes au téléphone : test « Téléphone — chaque geste du bureau reste atteignable » de `RadarListingFiche.reseau.test.tsx` (à relire, extraction échouée ; ablation `max-md:hidden` sur le contenu de « Le bien » → rouge, restauré) ; au navigateur à 390 px, 0 geste sans boîte (n° 23 : 45 gestes, n° 27 : 6).
+- Non fait, de la page : pastille d'étape et « site · âge » AU-DESSUS du titre (ils sont dans `PageHeader`, partagé) ; « Le bien » en champs lus fusionnés (« Type · contrat », « Chambres · salles de bain »).
+- Hauteurs des panneaux au bureau — **non fermées, cause : contenu** (à trancher) : « Le bien » 751 au lieu de 490 — deux champs que la maquette n'a pas (« Période du loyer », que la maquette écrit dans le prix ; « Description », 5 lignes) et un nombre impair de champs courts (« Équipements » remonté dans la grille : aucune rangée gagnée, défait) ; « Source » 173 au lieu de 312 — la n° 23 n'a ni photo ni capture, la maquette en montre quatre (non mesuré sur une annonce à photos).
+- Non fait, de la coque (signalé) : en-tête de détail absent (« ← » et « Mermoz · n° 1042 » dans la barre, sans onglets) — même écart que TCK-3062.
+- Rapports : `takussan-web/.fidelite/STRUCT-B/TCK-3066/` (non versionné).

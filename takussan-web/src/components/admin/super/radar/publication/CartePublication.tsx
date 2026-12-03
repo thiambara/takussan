@@ -144,7 +144,8 @@ export function CartePublication({
       className={cn('rounded-xl border bg-card', cochee ? 'border-primary/40' : 'border-border', bloquee && 'bg-muted/40')}
       data-testid={`radar-publication-carte-${annonce.id}`}
     >
-      <div className="flex flex-wrap items-start gap-3 border-b border-border p-4">
+      {/* TCK-3068 — au téléphone, la carte se resserre (12 px de retrait, maquette `PublicationTelephone`). */}
+      <div className="flex flex-wrap items-start gap-3 border-b border-border p-4 max-md:p-3">
         <input
           id={idCase}
           type="checkbox"
@@ -189,7 +190,7 @@ export function CartePublication({
         </span>
       </div>
 
-      <div className="grid gap-4 p-4 md:grid-cols-2">
+      <div className="grid gap-4 p-4 max-md:gap-3 max-md:p-3 md:grid-cols-2">
         <div className="space-y-1">
           <ul className="space-y-1" aria-label={tControle('aria', { id: annonce.id })} data-testid={`radar-publication-controles-${annonce.id}`}>
             {points.map((point) => <Point key={point.cle} point={point} />)}

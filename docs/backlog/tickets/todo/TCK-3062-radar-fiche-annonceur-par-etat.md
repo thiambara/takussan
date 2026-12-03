@@ -152,3 +152,20 @@ Zones > 0,5 % : console-f12-fiche-annonceur a-0 telephone : en-tête du téléph
 - Rapports : `takussan-web/.fidelite/TCK-3062/` (non versionné).
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 53 conformes · 29 écarts · 13 % (avant : 53 · 29 · 12,93 %) ; a-0 téléphone 0 conformes · 12 écarts · 29,85 % (avant : 0 · 12 · 29,85 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+**Téléphone (passe structurelle du 2026-12-03)** — maquette `ReponseTelephone`. **Écart structurel NON fermé.** Fait : recomposition des conteneurs seulement (cadres, retraits, titres de bande, barre basse) ; tous les ajouts sont des classes `max-md:` — bureau inchangé par construction (`git diff -U0`). Tête d'état en ligne sans cadre, « À faire » sans cadre ni bande de titre (titre gardé aux lecteurs d'écran), prochain geste en barre basse.
+
+| écran · appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels |
+|---|---|---|---|---|---|
+| fiche-annonceur a-0 · telephone | 0 | 12 | 8 | 24 | 31.61 % |
+| fiche-annonceur a-2 · telephone | 0 | 7 | 13 | 35 | 20.4 % |
+| fiche-annonceur a-3 · telephone | 0 | 7 | 13 | 35 | 17.36 % |
+| fiche-annonceur a-4 · telephone | 0 | 7 | 13 | 26 | 27.95 % |
+| fiche-annonceur a-5 · telephone | 0 | 7 | 13 | 35 | 29.1 % |
+| fiche-annonceur a-7 · telephone | 0 | 12 | 8 | 24 | 31.61 % |
+
+- Gestes au téléphone : test « Téléphone — chaque geste du bureau reste atteignable » de `FicheParEtat.tck-3062.test.tsx` (5 états × niveaux ; ablation `max-md:hidden` sur « À faire » → 4 rouges, restauré au md5) ; au navigateur à 390 px, 0 geste sans boîte (annonceurs 6, 8, 14).
+- Non fait, de la page : la carte « Verdict de l'IA » et ses trois contrôles, la réponse en citation de 17 px, « Annonce couverte » en carte, « Historique » à chevron bas — leur contenu vit dans `SuiviMessage`, `ReponseVerdict`, `ListeAnnonces`, `HistoriqueMessages`, non recomposés. La prise en charge (« Vous le traitez jusqu'à… ») n'est pas une ligne sous l'état : `BandeauPriseEnCharge` reste dans l'en-tête de page. a-0 n'est pas reproduit (prise de Moussa Diop expirée ; un annonceur neuf avec prise vivante n'a pas été semé).
+- Non fait, de la coque (signalé) : **la coque de la console ne sait pas rendre un en-tête de détail** — `EnTeteDeConsole` ne prend qu'un `titre`, `DeclarerEnTete` ne fait rien sous `/super-admin` (seul `/app`, `EnTeteMobile`, le sait). « ← » et le nom ne montent pas dans la barre, les onglets restent : ~90 px de décalage, barre basse 64 px plus haut, « absents de la maquette » (onglets, titre de coque).
+- Les huit écrans du téléphone de la maquette sont le même (`ReponseTelephone`) : a-2 à a-5 comparent un autre état. Écrans 1 et 6 non relevés (motifs ci-dessus).
+- Rapports : `takussan-web/.fidelite/STRUCT-B/TCK-3062/` (non versionné).

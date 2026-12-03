@@ -13,6 +13,7 @@ import { doublerLApi } from '@/test/api-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
 import { rendre } from '@/test/rendu';
 import type { RadarListingDetail } from '@/types/radar';
+import { gestesMasquesAuTelephone } from '../../__tests__/atteignable-au-telephone'; // TCK-3066
 import { RadarListingFiche } from '../RadarListingFiche';
 import { fiche } from './support';
 
@@ -104,6 +105,21 @@ describe('la fiche à la couture du réseau (TCK-3066)', () => {
 
     await waitFor(() => expect(navigationDeTest.push).toHaveBeenCalledWith('/super-admin/radar/99', undefined));
     expect(api.appels('/api/admin/radar/listings/42/duplicate')[0]!.corps).toEqual({ of_property_id: 7 });
+    await api.auRepos();
+  });
+});
+
+// TCK-3066 — la fiche du téléphone (maquette `FicheTelephone`) se recompose sans retirer un geste du bureau.
+describe('Téléphone — chaque geste du bureau reste atteignable sous `md`', () => {
+  it.each([
+    ['à relire', fiche({ photo_urls: ['https://exemple.sn/1.jpg'], source_url: 'https://exemple.sn/annonce' })],
+    ['extraction échouée', ECHOUEE],
+  ] as const)('%s : aucun geste masqué à 390 px (Valider, Doublon, Écarter, Enregistrer, champs, source)', async (_nom, detail) => {
+    monter(detail);
+    const racine = await screen.findByTestId('radar-fiche');
+    const page = racine.closest('main') ?? document.body;
+    expect(racine.querySelectorAll('button, a[href]').length).toBeGreaterThan(0);
+    expect(gestesMasquesAuTelephone(page)).toEqual([]);
     await api.auRepos();
   });
 });

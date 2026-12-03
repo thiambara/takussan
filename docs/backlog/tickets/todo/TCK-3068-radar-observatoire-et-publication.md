@@ -142,3 +142,16 @@ Zones > 0,5 % : aucune.
 - Rapports : `takussan-web/.fidelite/TCK-3068/` (non versionné).
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 30 conformes · 31 écarts · 7,57 % (avant : 30 · 31 · 7,29 %) ; a-0 téléphone 6 conformes · 14 écarts · 14,97 % (avant : 6 · 14 · 14,68 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+**Publication au téléphone (passe structurelle du 2026-12-03)** — maquette `PublicationTelephone`. **Écart structurel NON fermé.** Fait : recomposition des conteneurs seulement (cadres, retraits, titres de bande, barre basse) ; tous les ajouts sont des classes `max-md:` — bureau inchangé par construction (`git diff -U0`). Cartes serrées à 12 px, « Ce qui sera créé » en 14 px, barre « Publier » en bas de l'écran (bouton pleine largeur de 44 px au-dessus des onglets ; le résumé reste aux lecteurs d'écran).
+
+| écran · appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels |
+|---|---|---|---|---|---|
+| publication a-0 · telephone | 0 | 8 | 2 | 32 | 18.8 % |
+| publication a-3 · telephone | 0 | 7 | 2 | 18 | 5.68 % |
+
+- a-0 n'est pas comparable au 13,14 % d'avant : l'état semé ici n'a PAS de prise en charge (« Prendre en charge » à l'écran) — quatre photos AJOUTÉES à la réserve de l'annonce 20, rien d'existant modifié ; annulation écrite et éprouvée d'abord, jouée après le relevé (0 photo, scratchpad `structb/seed/`). L'annonce 20 reste « à compléter » (quartier manquant).
+- Gestes au téléphone : test « Téléphone — chaque geste du bureau reste atteignable » de `RadarPublication.tck-3068.test.tsx` (ablation `max-md:hidden` sur la barre → rouge, restauré au md5) ; au navigateur à 390 px, 0 geste sans boîte (15 gestes).
+- Non fait, de la page : le corps de `CartePublication` (liste de contrôle, réserve de photos) et la liste de `CompteACreer` restent ceux du bureau empilés ; la maquette les résume en deux lignes (« Ce qui sera créé », « Photos : 0 · à compléter »).
+- Non fait, de la coque (signalé) : en-tête de détail absent — même écart que TCK-3062.
+- Rapports : `takussan-web/.fidelite/STRUCT-B/TCK-3068/` (non versionné).

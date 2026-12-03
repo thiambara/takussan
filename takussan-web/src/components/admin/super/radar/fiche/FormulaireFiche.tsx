@@ -144,7 +144,7 @@ export function FormulaireFiche({ detail, corrections, surPassage, id: idFormula
 
       {/* TCK-3066 — la grille de la maquette : Titre, puis les champs courts deux par deux ; la description en dernier.
           Chaque champ porte déjà son retrait (`p-3`, le cadre d'alerte) : la section ne l'ajoute pas une seconde fois. */}
-      <SectionDeFiche titre={t('sections.listing')} id={`${idFormulaire}-bien`}>
+      <SectionDeFiche titre={t('sections.listing')} id={`${idFormulaire}-bien`} titreAuTelephone={false}>
       <fieldset className="-m-3" disabled={!editable}>
         <legend className="sr-only">{t('sections.listing')}</legend>
         {texte('title')}

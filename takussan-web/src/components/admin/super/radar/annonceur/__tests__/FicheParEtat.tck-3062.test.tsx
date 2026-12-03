@@ -16,6 +16,7 @@ import { doublerLApi, type AppelSimule } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
 import type { RadarAdvertiserDetail } from '@/types/radar';
 
+import { gestesMasquesAuTelephone } from '../../__tests__/atteignable-au-telephone'; // TCK-3062
 import { RadarAdvertiserCard } from '../RadarAdvertiserCard';
 import { vueDesFiles } from '../files';
 import { annonce, annonceur, apercuRelance, messageEnvoye, reponse, SANS_RELANCE } from './mocks';
@@ -261,5 +262,24 @@ describe('Le champ de fichiers du dépôt', () => {
     expect(screen.getByText('Choisir des captures')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Déposer la réponse' })).not.toHaveClass('bg-primary');
     expect(screen.getByRole('button', { name: 'Saisir l’issue' })).toHaveClass('bg-primary');
+  });
+});
+
+// TCK-3062 — la fiche du téléphone (maquette `ReponseTelephone`) se recompose sans retirer un geste du bureau.
+describe('Téléphone — chaque geste du bureau reste atteignable sous `md`', () => {
+  it.each([
+    ['reply_to_read', SUPPORT],
+    ['follow_up_due', SUPPORT],
+    ['to_contact', SUPPORT],
+    ['consented', SUPPORT],
+    ['consented', SUPER],
+  ] as const)('%s (%s) : aucun geste masqué à 390 px, et le prochain geste en barre basse', async (etat, gestes) => {
+    files[ETATS[etat]().state.queue!] = [7];
+    await monter(ETATS[etat](), gestes);
+    const fiche = screen.getByTestId('radar-annonceur');
+    expect(fiche.querySelectorAll('button, a[href]').length).toBeGreaterThan(0);
+    expect(gestesMasquesAuTelephone(fiche)).toEqual([]);
+    // La tête d'état perd son cadre au téléphone, jamais son geste.
+    expect(screen.getByTestId('radar-annonceur-etat')).toHaveClass('max-md:border-0');
   });
 });

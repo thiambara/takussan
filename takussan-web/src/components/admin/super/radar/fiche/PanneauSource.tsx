@@ -61,11 +61,13 @@ export function PanneauSource({ detail, passage, className }: PanneauSourceProps
   return (
     <section
       aria-label={t('heading')}
-      className={cn('space-y-4 rounded-xl border bg-card p-4', className)}
+      // TCK-3066 — au téléphone, la source est une carte compacte (maquette `FicheTelephone`) : « Source » en libellé de
+      // 12 px, le texte posé sans fond, les photos sur quatre colonnes.
+      className={cn('space-y-4 rounded-xl border bg-card p-4 max-md:space-y-2 max-md:p-3', className)}
       data-testid="radar-source"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-base font-semibold text-foreground">{t('heading')}</h2>
+        <h2 className="font-display text-base font-semibold text-foreground max-md:font-sans max-md:text-detail max-md:text-muted-foreground">{t('heading')}</h2>
         {estUrlWeb(detail.source_url) ? (
           <a
             href={detail.source_url}
@@ -100,10 +102,10 @@ export function PanneauSource({ detail, passage, className }: PanneauSourceProps
         </div>
       ) : texte ? (
         <div className="space-y-1.5">
-          <h3 className="text-sm font-medium text-foreground">{t('rawText')}</h3>
+          <h3 className="text-sm font-medium text-foreground max-md:sr-only">{t('rawText')}</h3>
           <pre
             ref={defilement}
-            className="relative max-h-[60vh] overflow-y-auto rounded-lg bg-muted/40 p-3 font-sans text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground"
+            className="relative max-h-[60vh] overflow-y-auto rounded-lg bg-muted/40 p-3 font-sans text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground max-md:rounded-none max-md:bg-transparent max-md:p-0"
             data-testid="radar-source-text"
           >
             {position && texte !== null ? (
@@ -123,8 +125,8 @@ export function PanneauSource({ detail, passage, className }: PanneauSourceProps
 
       {photos.length > 0 ? (
         <div className="space-y-1.5">
-          <h3 className="text-sm font-medium text-foreground">{t('photos')}</h3>
-          <ul className="grid grid-cols-3 gap-2">
+          <h3 className="text-sm font-medium text-foreground max-md:sr-only">{t('photos')}</h3>
+          <ul className="grid grid-cols-3 gap-2 max-md:grid-cols-4 max-md:gap-1.5">
             {photos.map((url, i) => (
               <li key={url}>
                 <a href={url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="block rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
