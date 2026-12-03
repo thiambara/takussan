@@ -16,7 +16,7 @@ vi.mock('@/lib/queries/radar', async (importOriginal) => ({
   patchRadarListing: vi.fn(),
 }));
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/super-admin/radar/1' }));
 
 vi.mock('@/lib/queries/referentiel-public', () => ({
   useVillesDuReferentiel: () => ({ data: { data: [{ id: 1, region_id: 1, name: 'Dakar', slug: 'dakar', latitude: null, longitude: null }] }, isLoading: false }),

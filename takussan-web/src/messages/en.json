@@ -16232,7 +16232,8 @@
             "reviewIncompleteFields": "Fields to complete: {fields}.",
             "gestureFailed": "The action failed.",
             "newMatches": "New matches appeared: check them, then validate again.",
-            "mergeNotAutomatic": "This listing was not merged automatically: only an automatic merge can be split here."
+            "mergeNotAutomatic": "This listing was not merged automatically: only an automatic merge can be split here.",
+            "notFailed": "This listing’s extraction has not failed: a source is only added to a failed extraction."
           },
           "matches": {
             "heading": "Matches",
@@ -16289,13 +16290,8 @@
               "description": "The listing is the same as an already collected listing or a catalogue property. It is closed, the link set.",
               "matches": "Among the matches",
               "manual": "Another listing or property",
-              "manualKind": "Target type",
-              "kindListing": "Radar listing",
-              "kindProperty": "Catalogue property",
-              "manualId": "Identifier",
               "confirm": "Mark as duplicate",
-              "alreadyDuplicate": "already a duplicate",
-              "manualIdPlaceholder": "e.g. 1042"
+              "alreadyDuplicate": "already a duplicate"
             },
             "discard": {
               "title": "Discard the listing",
@@ -16345,6 +16341,59 @@
             "bathrooms": "e.g. 2",
             "surface_m2": "e.g. 85.5",
             "amenities": "e.g. air conditioning, parking, security"
+          },
+          "fiche": {
+            "retour": "{vue}",
+            "retourCompte": "{vue} ({count})",
+            "meta": "No. {id} · {site} · captured {age}",
+            "closed": {
+              "duplicateListing": "Duplicate of listing no. {id}",
+              "duplicateProperty": "Duplicate of property no. {id}",
+              "autoMerged": "Merged automatically into listing no. {id}",
+              "discarded": "Discarded: {motif}",
+              "by": "marked by {name} on {date}",
+              "on": "on {date}",
+              "end": "This listing is no longer to be corrected.",
+              "open": "Open no. {id} ›",
+              "reviewedBy": "Validated by {name} on {date}"
+            },
+            "failed": {
+              "title": "Extraction failed: {motif}",
+              "hint": "Paste the listing text, or drop screenshots of the page: the AI will read them instead.",
+              "pasteText": "Paste the text",
+              "dropCaptures": "Drop screenshots",
+              "retry": "Retry the extraction",
+              "discard": "Discard the listing",
+              "placeholder": "The fields (property, place, advertiser) will appear here once the text or screenshots have been read.",
+              "extracting": "The AI is reading the source: the fields will appear here once it is done.",
+              "sent": "The source was added: the extraction is restarted.",
+              "retried": "The extraction is restarted.",
+              "capturesLabel": "Screenshots of the listing page",
+              "pasteDialog": {
+                "title": "Paste the listing text",
+                "description": "The text replaces the page the server could not read; the AI will read it on this same listing.",
+                "label": "Listing text",
+                "placeholder": "Paste the full listing text here, phone number included.",
+                "confirm": "Read this text"
+              }
+            },
+            "matchesSummary": {
+              "count": "{count, plural, one {# strong similarity} other {# strong similarities}}",
+              "hint": "· check before validating",
+              "show": "Show",
+              "hide": "Collapse"
+            },
+            "duplicateSearch": {
+              "question": "Which listing, or which property, is “{title}” a duplicate of?",
+              "label": "Title or number (listing no. 1039, property PR-…)",
+              "listing": "Listing no. {id} · {title}",
+              "property": "Property · {title} ({reference})",
+              "none": "No listing or property found.",
+              "short": "Type at least 2 characters.",
+              "searching": "Searching…",
+              "results": "Search results",
+              "next": "This listing closes read-only; the next one to review opens."
+            }
           }
         },
         "advertiser": {

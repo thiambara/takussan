@@ -15645,7 +15645,8 @@
             "reviewIncompleteFields": "Champs à compléter : {fields}.",
             "gestureFailed": "Le geste a échoué.",
             "newMatches": "De nouveaux rapprochements sont apparus : vérifiez-les, puis validez de nouveau.",
-            "mergeNotAutomatic": "Cette annonce n’a pas été fusionnée automatiquement : seule une fusion automatique se sépare ici."
+            "mergeNotAutomatic": "Cette annonce n’a pas été fusionnée automatiquement : seule une fusion automatique se sépare ici.",
+            "notFailed": "L’extraction de cette annonce n’a pas échoué : une source ne s’ajoute qu’à une extraction en échec."
           },
           "matches": {
             "heading": "Rapprochements",
@@ -15654,9 +15655,9 @@
             "loadError": "Les rapprochements n’ont pas pu être calculés.",
             "photosProgress": "Empreintes des photos : {done} / {total}",
             "strength": {
-              "high": "Forte",
-              "medium": "Moyenne",
-              "low": "Faible"
+              "high": "forte",
+              "medium": "moyenne",
+              "low": "faible"
             },
             "strengthLabel": "Ressemblance {strength}",
             "signals": {
@@ -15702,13 +15703,8 @@
               "description": "L’annonce est la même qu’une annonce déjà collectée ou qu’un bien du catalogue. Elle est fermée, le lien posé.",
               "matches": "Parmi les rapprochements",
               "manual": "Une autre annonce ou un autre bien",
-              "manualKind": "Type de la cible",
-              "kindListing": "Annonce du Radar",
-              "kindProperty": "Bien du catalogue",
-              "manualId": "Identifiant",
               "confirm": "Marquer comme doublon",
-              "alreadyDuplicate": "déjà un doublon",
-              "manualIdPlaceholder": "Ex. : 1042"
+              "alreadyDuplicate": "déjà un doublon"
             },
             "discard": {
               "title": "Écarter l’annonce",
@@ -15758,6 +15754,59 @@
             "bathrooms": "Ex. : 2",
             "surface_m2": "Ex. : 85,5",
             "amenities": "Ex. : climatisation, parking, gardiennage"
+          },
+          "fiche": {
+            "retour": "{vue}",
+            "retourCompte": "{vue} ({count})",
+            "meta": "n° {id} · {site} · saisie {age}",
+            "closed": {
+              "duplicateListing": "Doublon de l’annonce n° {id}",
+              "duplicateProperty": "Doublon du bien n° {id}",
+              "autoMerged": "Fusionnée automatiquement avec l’annonce n° {id}",
+              "discarded": "Écartée : {motif}",
+              "by": "marquée par {name} le {date}",
+              "on": "le {date}",
+              "end": "Cette fiche n’est plus à corriger.",
+              "open": "Ouvrir la n° {id} ›",
+              "reviewedBy": "Validée par {name} le {date}"
+            },
+            "failed": {
+              "title": "L’extraction a échoué : {motif}",
+              "hint": "Collez le texte de l’annonce, ou déposez des captures de la page : l’IA les lira à la place.",
+              "pasteText": "Coller le texte",
+              "dropCaptures": "Déposer des captures",
+              "retry": "Relancer l’extraction",
+              "discard": "Écarter l’annonce",
+              "placeholder": "Les champs (le bien, le lieu, l’annonceur) apparaîtront ici dès que le texte ou les captures auront été lus.",
+              "extracting": "L’IA lit la source : les champs apparaîtront ici dès qu’elle aura fini.",
+              "sent": "La source est ajoutée : l’extraction est relancée.",
+              "retried": "L’extraction est relancée.",
+              "capturesLabel": "Captures de la page de l’annonce",
+              "pasteDialog": {
+                "title": "Coller le texte de l’annonce",
+                "description": "Le texte remplace la page que le serveur n’a pas pu lire ; l’IA le lira sur cette même fiche.",
+                "label": "Texte de l’annonce",
+                "placeholder": "Collez ici le texte complet de l’annonce, numéro compris.",
+                "confirm": "Lire ce texte"
+              }
+            },
+            "matchesSummary": {
+              "count": "{count, plural, one {# ressemblance forte} other {# ressemblances fortes}}",
+              "hint": "· vérifiez avant de valider",
+              "show": "Voir",
+              "hide": "Replier"
+            },
+            "duplicateSearch": {
+              "question": "De quelle annonce, ou de quel bien, « {title} » est-il le doublon ?",
+              "label": "Titre ou numéro (annonce n° 1039, bien PR-…)",
+              "listing": "Annonce n° {id} · {title}",
+              "property": "Bien · {title} ({reference})",
+              "none": "Aucune annonce ni aucun bien trouvé.",
+              "short": "Tapez au moins 2 caractères.",
+              "searching": "Recherche…",
+              "results": "Résultats de la recherche",
+              "next": "La fiche se ferme en lecture ; l’annonce suivante à relire s’ouvre."
+            }
           }
         },
         "advertiser": {

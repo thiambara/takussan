@@ -74,6 +74,10 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\Api\Admin\RadarAdvertiserResource::counts' => '`when()` sur des `withCount` aliasés (`reviewed_count`, '
             .'`contacted_count`, `consented_count`) que seul `RadarAdvertiserController::index` pose (TCK-2388) : trois '
             .'ENTIERS, jamais une date. Le sujet du parcours vient d\'une factory, pas de cette requête.',
+        // TCK-3066
+        'App\Http\Resources\Api\Admin\RadarListingResource::closed' => '`when()` sur la clôture que seul '
+            .'`RadarListingResource::withClosure()` pose (fiche seule : `show`, gestes, `source`) : `{event, by: {id, name}, at}`, '
+            .'dont la seule date, `at`, sort par `BaseResource::iso()` (ADR-0018) ; épinglée par `RadarListingClosedByTest`.',
         // TCK-3064
         'App\Http\Resources\Api\Admin\RadarListingResource::property' => '`whenLoaded()` sur la relation posée par '
             .'`RadarListingResource::preparePage()` sous `filter[source_gone]=1` seulement : `{id, title, reference_number, slug, '

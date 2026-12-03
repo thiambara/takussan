@@ -150,6 +150,8 @@ export const ERREURS_FICHE_RADAR: Record<string, string> = {
   'radar.advertiser.phone_unknown': 'advertiserPhoneUnknown',
   // TCK-2392 — « Séparer » sur un doublon posé à la main.
   'radar.merge.not_automatic': 'mergeNotAutomatic',
+  // TCK-3066 — une source ajoutée à une annonce qui n'est plus (ou pas) en échec d'extraction.
+  'radar.listing.not_failed': 'notFailed',
 };
 
 /**

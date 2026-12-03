@@ -5,7 +5,7 @@ import { fetchRadarMatches, unmergeRadarListing } from '@/lib/queries/radar';
 import type { RadarProvenance } from '@/types/radar';
 import { fiche, rendreFiche, reponseMatches } from './support';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/super-admin/radar/1' }));
 vi.mock('@/lib/queries/radar', async (importOriginal) => (await import('./mocks')).mockRadarQueries(await importOriginal<object>()));
 vi.mock('@/lib/queries/referentiel-public', async () => (await import('./mocks')).mockReferentiel());
 

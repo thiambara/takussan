@@ -80,6 +80,7 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         'admin.radar.listings.store',
         'admin.radar.listings.index',
         'admin.radar.listings.show',
+        'admin.radar.listings.source', // TCK-3066 — la source ajoutée à une extraction échouée.
         // TCK-2387 — la relecture d'une fiche.
         'admin.radar.listings.update',
         'admin.radar.listings.review',

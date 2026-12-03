@@ -72,6 +72,18 @@ class RadarListingSearchTest extends TestCase
         $this->assertNotContains($autre->id, $this->ids('filter[search]=775989475'));
     }
 
+    /** TCK-3066 — le doublon se cherche par le numéro de l'annonce : « 1039 », « n° 1039 », sans rien d'autre. */
+    public function test_la_recherche_lit_le_numero_de_l_annonce(): void
+    {
+        $this->agirEnOperateur(PlatformProfileLevel::Support);
+        $visee = $this->annonce(['title' => ['value' => 'Villa à Ngor']]);
+        $this->annonce(['title' => ['value' => 'Studio à Yoff']]);
+
+        $this->assertSame([$visee->id], $this->ids('filter[search]='.$visee->id));
+        $this->assertSame([$visee->id], $this->ids('filter[search]='.rawurlencode("n° {$visee->id}")));
+        $this->assertSame([], $this->ids('filter[search]='.rawurlencode("{$visee->id} bis")));
+    }
+
     /** Non-fuite : une annonce purgée n'a plus de numéro, et ne se retrouve pas par celui de son annonceur. */
     public function test_une_annonce_purgee_ne_se_retrouve_pas_par_le_numero(): void
     {

@@ -34,6 +34,8 @@ Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbilit
         Route::post('listings', [RadarListingController::class, 'store'])->name('admin.radar.listings.store');
         Route::get('listings', [RadarListingController::class, 'index'])->name('admin.radar.listings.index');
         Route::get('listings/{listing}', [RadarListingController::class, 'show'])->name('admin.radar.listings.show');
+        // TCK-3066 — la source ajoutée à une annonce en échec d'extraction (texte ou captures), sur la même fiche.
+        Route::post('listings/{listing}/source', [RadarListingController::class, 'source'])->name('admin.radar.listings.source');
         // TCK-2387 — la relecture : corriger, valider, et les rapprochements (calculés à l'ouverture).
         Route::patch('listings/{listing}', [RadarListingReviewController::class, 'update'])->name('admin.radar.listings.update');
         Route::post('listings/{listing}/review', [RadarListingReviewController::class, 'review'])->name('admin.radar.listings.review');

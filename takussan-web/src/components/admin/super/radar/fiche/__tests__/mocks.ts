@@ -15,6 +15,10 @@ export function mockRadarQueries<T extends object>(original: T) {
     setRadarListingAdvertiser: vi.fn(),
     fetchNextRadarListingId: vi.fn(),
     unmergeRadarListing: vi.fn(),
+    // TCK-3066 — la source ajoutée à une extraction échouée, la recherche du doublon.
+    addRadarListingSource: vi.fn(),
+    fetchRadarListings: vi.fn(),
+    postRadarListings: vi.fn(),
   };
 }
 

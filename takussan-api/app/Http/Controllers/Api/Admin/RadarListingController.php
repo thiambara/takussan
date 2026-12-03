@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Api\Admin\AddRadarListingSourceRequest;
 use App\Http\Requests\Api\Admin\StoreRadarListingRequest;
 use App\Http\Resources\Api\Admin\RadarListingResource;
 use App\Models\Enums\RadarSourceSite;
@@ -56,6 +57,18 @@ class RadarListingController extends Controller
 
     public function show(RadarListing $listing): JsonResponse
     {
-        return $this->json(['data' => (new RadarListingResource($listing->load(['advertiser', 'media'])))->withNeighborhoodLink()->withProvenances()]);
+        // TCK-3066 — `closed` : qui a clos la fiche, et quand (le bandeau d'une fiche close).
+        return $this->json(['data' => (new RadarListingResource($listing->load(['advertiser', 'media'])))->withNeighborhoodLink()->withProvenances()->withClosure()]);
+    }
+
+    /**
+     * TCK-3066 — `POST listings/{listing}/source` : un texte ou des captures ajoutés à une annonce `extraction_failed`,
+     * l'extraction relancée sur la même fiche. 409 `radar.listing.not_failed` à toute autre étape.
+     */
+    public function source(AddRadarListingSourceRequest $request, RadarListing $listing, RadarListingIntake $intake): JsonResponse
+    {
+        $updated = $intake->addSource($listing, $request->text(), $request->captures(), $request->user());
+
+        return $this->json(['data' => (new RadarListingResource($updated->load(['advertiser', 'media'])))->withNeighborhoodLink()->withProvenances()->withClosure()]);
     }
 }

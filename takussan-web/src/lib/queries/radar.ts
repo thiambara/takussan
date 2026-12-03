@@ -24,6 +24,7 @@ import type {
   RadarDuplicateTarget,
   RadarListingChanges,
   RadarListingDetailResponse,
+  RadarListingSource,
   RadarListingRow,
   RadarMatchesResponse,
   RadarListingStage,
@@ -250,6 +251,20 @@ export function markRadarListingDuplicate(id: number, target: RadarDuplicateTarg
 
 export function discardRadarListing(id: number, reason: RadarDiscardReason): Promise<RadarListingDetailResponse> {
   return envoyer(cheminApi`/api/super-admin/radar/listings/${id}/discard`, 'POST', { reason });
+}
+
+// TCK-3066 — la source ajoutée à une annonce `extraction_failed` : le texte en JSON, les captures en multipart
+// (`captures[]`, comme la saisie). Rend la fiche, repartie en extraction (ou `do_not_contact` sur un STOP).
+export function addRadarListingSource(id: number, source: RadarListingSource): Promise<RadarListingDetailResponse> {
+  let body: FormData | object;
+  if (source.kind === 'captures') {
+    const form = new FormData();
+    for (const file of source.files) form.append('captures[]', file);
+    body = form;
+  } else {
+    body = { text: source.text };
+  }
+  return appelBff<RadarListingDetailResponse>(cheminApi`/api/super-admin/radar/listings/${id}/source`, { method: 'POST', body });
 }
 
 /** AC6 : rattacher l'annonce à un numéro qu'elle a lu (retenu ou écarté). */

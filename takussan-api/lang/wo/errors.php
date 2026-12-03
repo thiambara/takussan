@@ -946,6 +946,8 @@ return [
             'nothing_to_update' => 'Aucun champ à corriger : envoyez au moins un champ de la fiche.',
             'stage_conflict' => 'Cette annonce n\'est plus à cette étape : le geste n\'est pas permis.',
             'no_source_photos' => 'Cette annonce n\'a aucune photo à récupérer à la source : déposez-en à la main.',
+            // TCK-3066 — `POST listings/{listing}/source` hors de `extraction_failed`.
+            'not_failed' => 'L\'extraction de cette annonce n\'a pas échoué : une source ne s\'ajoute qu\'à une extraction en échec.',
         ],
         'duplicate' => [
             'self' => 'Une annonce ne peut pas être le doublon d\'elle-même.',

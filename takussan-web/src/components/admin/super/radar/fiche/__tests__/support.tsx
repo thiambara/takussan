@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import type { PlatformAbilities } from '@/lib/platform-abilities';
 import { avecGestes } from '@/test/habilitations';
 import { withIntl, type LocaleDeTest } from '@/test/intl';
 import type { RadarExtracted, RadarListingDetail, RadarMatch, RadarMatchesResponse } from '@/types/radar';
@@ -109,14 +110,14 @@ export function reponseMatches(matches: RadarMatch[], photos: RadarMatchesRespon
 }
 
 /** Un serveur d'essai : `fetchRadarListing` rend toujours l'état courant, que les réponses des gestes mettent à jour. */
-export async function rendreFiche(detail: RadarListingDetail, locale: LocaleDeTest = 'fr') {
+export async function rendreFiche(detail: RadarListingDetail, locale: LocaleDeTest = 'fr', gestes?: PlatformAbilities) {
   const { fetchRadarListing } = await import('@/lib/queries/radar');
   const serveur = { courant: detail };
   vi.mocked(fetchRadarListing).mockImplementation(async () => ({ data: serveur.courant }));
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(withIntl(
     <QueryClientProvider client={queryClient}>
-      {avecGestes(<RadarListingFiche id={detail.id} />)}
+      {avecGestes(<RadarListingFiche id={detail.id} />, gestes)}
     </QueryClientProvider>,
     locale,
   ));

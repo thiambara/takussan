@@ -5,7 +5,7 @@ import { ANNONCE, BIEN_PRIVE, BIEN_PUBLIC, fiche, rendreFiche, reponseMatches } 
 import type { RadarMatch } from '@/types/radar';
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/super-admin/radar/1' }));
 vi.mock('@/lib/queries/radar', async (importOriginal) => (await import('./mocks')).mockRadarQueries(await importOriginal<object>()));
 vi.mock('@/lib/queries/referentiel-public', async () => (await import('./mocks')).mockReferentiel());
 
@@ -45,7 +45,8 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
     await rendreFiche(fiche());
 
     const alerte = await screen.findByRole('alert');
-    expect(alerte).toHaveTextContent('Cette annonce ressemble à 1 bien ou annonce déjà connu');
+    // TCK-3066 — l'alerte résume : « 1 ressemblance forte · vérifiez avant de valider ».
+    expect(alerte).toHaveTextContent('1 ressemblance forte · vérifiez avant de valider');
 
     const carte = screen.getByTestId('radar-match-property-7');
     expect(within(carte).getByRole('img')).toHaveAttribute('src', 'https://cdn.test/bien-7.jpg');
@@ -54,7 +55,7 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
     expect(within(carte).getByText('photo identique')).toBeInTheDocument();
     expect(within(carte).getByText('Villa aux Almadies')).toBeInTheDocument();
     expect(carte.textContent).toMatch(/450\s000\s*F\s*CFA/);
-    expect(within(carte).getByText(/Ressemblance Forte/)).toBeInTheDocument();
+    expect(within(carte).getByText(/Ressemblance forte/)).toBeInTheDocument();
     const lien = within(carte).getByRole('link', { name: /fiche publique/ });
     expect(lien.getAttribute('href')).toMatch(/\/properties\/villa-aux-almadies$/);
     expect(lien).toHaveAttribute('target', '_blank');
@@ -145,7 +146,7 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
       vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches(MEME_TELEPHONE));
       const { user } = await rendreFiche(fiche());
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('Cette annonce ressemble à 16 biens ou annonces déjà connus');
+      expect(await screen.findByRole('alert')).toHaveTextContent('16 ressemblances fortes · vérifiez avant de valider');
       const cartes = () => screen.getAllByTestId(/^radar-match-listing-/);
       expect(cartes()).toHaveLength(5);
       expect(cartes().map((c) => c.dataset.testid)).toEqual([100, 101, 102, 103, 104].map((id) => `radar-match-listing-${id}`));
@@ -159,6 +160,24 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
       expect(repliee).toHaveAttribute('aria-expanded', 'true');
       await user.click(repliee);
       expect(cartes()).toHaveLength(5);
+    });
+
+    it('TCK-3066 : « Voir » déplie la liste DANS l\'alerte, la section du bas s\'efface ; « Replier » la rend', async () => {
+      vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches(MEME_TELEPHONE));
+      const { user } = await rendreFiche(fiche());
+
+      const alerte = await screen.findByTestId('radar-matches-alerte');
+      expect(screen.getByRole('heading', { name: /Rapprochements\s*\(16\)/ })).toBeInTheDocument();
+      expect(within(alerte).queryAllByTestId(/^radar-match-listing-/)).toHaveLength(0);
+
+      await user.click(within(alerte).getByRole('button', { name: 'Voir' }));
+      expect(within(alerte).getAllByTestId(/^radar-match-listing-/)).toHaveLength(5);
+      expect(screen.getAllByTestId(/^radar-match-listing-/)).toHaveLength(5);
+      expect(screen.queryByRole('heading', { name: /Rapprochements/ })).toBeNull();
+
+      await user.click(within(alerte).getByRole('button', { name: 'Replier' }));
+      expect(within(alerte).queryAllByTestId(/^radar-match-listing-/)).toHaveLength(0);
+      expect(screen.getByRole('heading', { name: /Rapprochements\s*\(16\)/ })).toBeInTheDocument();
     });
 
     it('cinq rapprochements ou moins : pas de bascule', async () => {

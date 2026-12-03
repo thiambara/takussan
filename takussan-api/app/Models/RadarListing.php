@@ -122,10 +122,15 @@ class RadarListing extends AbstractModel implements HasMedia
                 }
                 $e164 = RadarPhone::canonical($text);
                 $motif = '%'.addcslashes(CaseInsensitive::fold($text), '\\%_').'%';
+                // TCK-3066 — le numéro de l'annonce (« 1039 », « n° 1039 ») : le doublon se cherche par lui.
+                $numero = preg_match('/^(?:n\s*[°o]\.?\s*)?(\d{1,9})$/iu', $text, $lu) === 1 ? (int) $lu[1] : null;
 
-                $query->where(function (Builder $inner) use ($e164, $motif): void {
+                $query->where(function (Builder $inner) use ($e164, $motif, $numero): void {
                     $inner->whereRaw(CaseInsensitive::sqlCheminJson('radar_listings.extracted', 'title', 'value').' like ?', [$motif])
                         ->orWhereRaw(CaseInsensitive::sqlCheminJson('radar_listings.extracted', 'neighborhood', 'value').' like ?', [$motif]);
+                    if ($numero !== null) {
+                        $inner->orWhere('radar_listings.id', $numero);
+                    }
                     if ($e164 !== null) {
                         $inner->orWhere(fn (Builder $phone) => $phone
                             ->where('radar_listings.stage', '!=', RadarListingStage::Purged->value)

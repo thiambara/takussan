@@ -4,7 +4,7 @@ import { fetchRadarMatches } from '@/lib/queries/radar';
 import { EXTRACTED, fiche, rendreFiche, reponseMatches } from './support';
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/super-admin/radar/1' }));
 vi.mock('@/lib/queries/radar', async (importOriginal) => (await import('./mocks')).mockRadarQueries(await importOriginal<object>()));
 vi.mock('@/lib/queries/referentiel-public', async () => (await import('./mocks')).mockReferentiel());
 

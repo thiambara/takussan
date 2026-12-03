@@ -3,10 +3,12 @@
 namespace App\Http\Resources\Api\Admin;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Models\Activity;
 use App\Models\GeoNeighborhood;
 use App\Models\Property;
 use App\Models\RadarListing;
 use App\Models\RadarListingSnapshot;
+use App\Models\User;
 use App\Services\Media\PrivateMediaAccess;
 use App\Services\Radar\Observatory\RadarAdvertiserRanking;
 use App\Services\Radar\Observatory\RadarGoneSources;
@@ -98,6 +100,51 @@ class RadarListingResource extends BaseResource
         return $this;
     }
 
+    /** `false` : non demandé (la liste). TCK-3066. */
+    private array|false|null $closure = false;
+
+    /** TCK-3066 — l'étape qui ferme la fiche → les événements du journal qui l'y ont menée. */
+    private const CLOSING_EVENTS = [
+        'duplicate' => ['radar_listing_marked_duplicate', 'radar_listing_auto_merged'],
+        'discarded' => ['radar_listing_discarded'],
+        'reviewed' => ['radar_listing_reviewed'],
+    ];
+
+    /**
+     * TCK-3066 (audit 12, chantier D) — `closed` : la clôture de la fiche, pour son bandeau. `null` hors d'une étape qui
+     * la ferme (`duplicate`, `discarded`, `reviewed`) ; sinon `{event, by: {id, name} | null, at}`, lu du DERNIER événement
+     * de clôture de l'annonce au journal (`RadarListingReview`, `RadarAutoMerge`) — l'étape d'abord : une fusion séparée
+     * garde son vieil événement de doublon. Sans événement (fiche antérieure au journal, ligne posée à la main), ou fusion
+     * automatique (sans auteur), `by` est `null` ; sans événement, `event` et `at` aussi. Fiche seule : une requête.
+     */
+    public function withClosure(): static
+    {
+        $stage = $this->enumValue($this->resource->stage);
+        $events = self::CLOSING_EVENTS[$stage] ?? null;
+        if ($events === null) {
+            $this->closure = null;
+
+            return $this;
+        }
+
+        $activity = Activity::query()
+            ->where('subject_type', $this->resource->getMorphClass())
+            ->where('subject_id', $this->resource->getKey())
+            ->whereIn('event', $events)
+            ->with('causer')
+            ->latest('id')
+            ->first();
+        $causer = $activity?->causer;
+
+        $this->closure = [
+            'event' => $activity?->event,
+            'by' => $causer instanceof User ? ['id' => $causer->id, 'name' => $causer->nameWithoutContact()] : null,
+            'at' => $this->iso($activity?->created_at),
+        ];
+
+        return $this;
+    }
+
     /**
      * TCK-3064 — ce qu'une page de la liste rend en plus, en requêtes groupées (nombre constant quel que soit la page) :
      * `advertiser.listings_count` quand l'annonceur est chargé (le volume du classement,
@@ -176,6 +223,8 @@ class RadarListingResource extends BaseResource
             'updated_at' => $this->whenHas('updated_at', fn () => $this->iso($this->updated_at)),
             'neighborhood_link' => $this->when($this->neighborhoodLink !== false, fn () => $this->neighborhoodLink),
             'provenances' => $this->when($this->provenances !== false, fn () => $this->provenances),
+            // TCK-3066 — la clôture de la fiche (étape, auteur, instant), {@see self::withClosure()}.
+            'closed' => $this->when($this->closure !== false, fn () => $this->closure),
             'merged_at' => $this->whenHas('merged_at', fn () => $this->iso($this->merged_at)),
             'discovered_by_run_id' => $this->whenHas('discovered_by_run_id'),
             'advertiser' => $this->whenLoaded('advertiser', fn () => $this->advertiser === null ? null : [

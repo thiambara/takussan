@@ -946,6 +946,8 @@ return [
             'nothing_to_update' => 'Nothing to update: send at least one field of the listing.',
             'stage_conflict' => 'This listing is no longer at that stage: the action is not allowed.',
             'no_source_photos' => 'This listing has no photo to collect from its source: upload some by hand.',
+            // TCK-3066 — `POST listings/{listing}/source` hors de `extraction_failed`.
+            'not_failed' => 'This listing\'s extraction has not failed: a source is only added to a failed extraction.',
         ],
         'duplicate' => [
             'self' => 'A listing cannot be a duplicate of itself.',

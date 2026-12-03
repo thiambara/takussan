@@ -1,9 +1,9 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ExternalLink, TriangleAlert } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, TriangleAlert } from 'lucide-react';
 
 import { StatusBadge, type StatusTone } from '@/components/console';
 import { LienLocalise } from '@/components/shared/LienLocalise';
@@ -12,16 +12,6 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { RadarMatch, RadarMatches, RadarMatchSignal, RadarMatchStrength } from '@/types/radar';
 
 const TON: Record<RadarMatchStrength, StatusTone> = { high: 'danger', medium: 'attention', low: 'neutral' };
-
-interface RadarMatchesPanelProps {
-  readonly matches: RadarMatches | undefined;
-  readonly chargement: boolean;
-  readonly erreur: boolean;
-  /** « Doublon de celui-ci » : ouvre le dialogue de doublon prérempli avec ce rapprochement. */
-  readonly onDoublon: (match: RadarMatch) => void;
-  /** Le geste « doublon » n'est pas permis (étape, geste en cours). */
-  readonly desactive: boolean;
-}
 
 /** Un rapprochement de force `medium` ou plus : celui qui mérite qu'on s'arrête avant de valider. */
 export const estRapprochementFort = (match: RadarMatch): boolean => match.strength === 'high' || match.strength === 'medium';
@@ -37,80 +27,116 @@ export const estDoublonDejaFerme = (match: RadarMatch): boolean =>
   match.kind === 'listing' && match.target.stage === 'duplicate';
 
 /**
- * TCK-2387 (ADR-0077 §6) — les rapprochements de la fiche : les biens et annonces qu'elle ressemble déjà.
- *
- * Impossible à manquer : dès qu'un rapprochement est de force `medium` ou plus, un avertissement
- * (`role="alert"`) ouvre la fiche, au-dessus des champs. Pour chacun : la vignette, le titre, le prix et
- * le quartier, les signaux en libellés, la force, le lien, et le geste « doublon de celui-ci ». Aucun
- * rapprochement : une ligne discrète, pas un écran vide. Pendant le calcul des empreintes de photo, le
+ * TCK-3066 (audit 12, chantier D) — l'alerte résumée qui ouvre la colonne droite : « ⚠ 2 ressemblances fortes ·
+ * vérifiez avant de valider · Voir ». Elle compte TOUS les rapprochements de force `medium` ou plus (repliés ou non) ;
+ * « Voir » déplie la liste DANS l'alerte (la section du bas s'efface alors), « Replier » la rend à sa place. Rien sous
+ * le seuil : aucune alerte.
+ */
+export function AlerteRapprochements({ matches, deplie, onBascule, children }: {
+  readonly matches: RadarMatches | undefined;
+  readonly deplie: boolean;
+  readonly onBascule: () => void;
+  readonly children?: ReactNode;
+}) {
+  const t = useTranslations('superAdmin.pages.radar.listing.fiche.matchesSummary');
+  const idListe = useId();
+  const forts = (matches?.matches ?? []).filter(estRapprochementFort).length;
+  if (forts === 0) return null;
+  return (
+    <div className="rounded-xl border border-warning/30 bg-warning/[0.07]" data-testid="radar-matches-alerte">
+      <div role="alert" className="flex min-h-11 items-center gap-2 px-4 py-2 text-sm">
+        <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
+        <span className="flex-1">
+          <strong className="font-semibold">{t('count', { count: forts })}</strong>{' '}
+          <span className="text-foreground/75">{t('hint')}</span>
+        </span>
+        <button
+          type="button"
+          aria-expanded={deplie}
+          aria-controls={deplie ? idListe : undefined}
+          onClick={onBascule}
+          className="inline-flex items-center gap-1 rounded-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {deplie ? t('hide') : t('show')}
+          {deplie ? <ChevronUp className="size-3.5" aria-hidden="true" /> : <ChevronDown className="size-3.5" aria-hidden="true" />}
+        </button>
+      </div>
+      {deplie ? <div id={idListe} className="px-3 pb-3">{children}</div> : null}
+    </div>
+  );
+}
+
+interface RadarMatchesPanelProps {
+  readonly matches: RadarMatches | undefined;
+  readonly chargement: boolean;
+  readonly erreur: boolean;
+  /** « Doublon de celui-ci » : ouvre le dialogue de doublon prérempli avec ce rapprochement. */
+  readonly onDoublon: (match: RadarMatch) => void;
+  /** Le geste « doublon » n'est pas permis maintenant (geste en cours, étape). */
+  readonly desactive: boolean;
+  /** TCK-3066 — fiche close : aucun « Doublon de celui-ci » dans le DOM. */
+  readonly sansGeste?: boolean;
+}
+
+/**
+ * TCK-2387 (ADR-0077 §6), TCK-3066 — la liste des rapprochements de la fiche : les biens et annonces qu'elle ressemble
+ * déjà. Pour chacun : la vignette, le titre, le prix et le quartier, les signaux en libellés, la force, le lien, et le
+ * geste « doublon de celui-ci ». Aucun rapprochement : une ligne discrète. Pendant le calcul des empreintes de photo, le
  * compteur dit où il en est — le signal photo peut manquer tant qu'il n'est pas fini.
  *
- * Les {@link RAPPROCHEMENTS_VISIBLES} plus forts (la liste arrive triée) s'affichent, le reste se déplie : l'alerte,
- * elle, compte TOUS les rapprochements forts.
+ * Les {@link RAPPROCHEMENTS_VISIBLES} plus forts (la liste arrive triée) s'affichent, le reste se déplie. L'alerte, elle,
+ * vit à part ({@link AlerteRapprochements}), en tête de la colonne.
  */
-export function RadarMatchesPanel({ matches, chargement, erreur, onDoublon, desactive }: RadarMatchesPanelProps) {
+export function RadarMatchesPanel({ matches, chargement, erreur, onDoublon, desactive, sansGeste = false }: RadarMatchesPanelProps) {
   const t = useTranslations('superAdmin.pages.radar.listing.matches');
   const liste = matches?.matches ?? [];
   const [toutes, setToutes] = useState(false);
   const idListe = useId();
   const reste = Math.max(0, liste.length - RAPPROCHEMENTS_VISIBLES);
   const visibles = toutes ? liste : liste.slice(0, RAPPROCHEMENTS_VISIBLES);
-  const forts = liste.filter(estRapprochementFort).length;
   const photos = matches?.photos;
 
   return (
-    <section aria-label={t('heading')} className="space-y-3" data-testid="radar-matches">
-      {forts > 0 ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-lg border border-warning bg-warning/10 px-3 py-2.5 text-sm font-medium text-warning"
-        >
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          {t('alert', { count: forts })}
-        </div>
+    <div className="space-y-2" data-testid="radar-matches">
+      {photos?.status === 'pending' ? (
+        <p className="text-xs text-muted-foreground" data-testid="radar-photos-progress">
+          {t('photosProgress', { done: photos.done, total: photos.total })}
+        </p>
       ) : null}
-
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-foreground">{t('heading')}</h3>
-        {photos?.status === 'pending' ? (
-          <p className="text-xs text-muted-foreground" data-testid="radar-photos-progress">
-            {t('photosProgress', { done: photos.done, total: photos.total })}
-          </p>
-        ) : null}
-        {erreur ? (
-          <p className="text-sm text-muted-foreground">{t('loadError')}</p>
-        ) : chargement ? null : liste.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('none')}</p>
-        ) : (
-          <>
-            <ul id={idListe} className="space-y-2">
-              {visibles.map((match) => (
-                <CarteRapprochement key={`${match.kind}:${match.id}`} match={match} onDoublon={onDoublon} desactive={desactive} />
-              ))}
-            </ul>
-            {reste > 0 ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-expanded={toutes}
-                aria-controls={idListe}
-                onClick={() => setToutes((ouvert) => !ouvert)}
-              >
-                {toutes ? t('seeLess') : t('seeMore', { count: reste })}
-              </Button>
-            ) : null}
-          </>
-        )}
-      </div>
-    </section>
+      {erreur ? (
+        <p className="text-sm text-muted-foreground">{t('loadError')}</p>
+      ) : chargement ? null : liste.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t('none')}</p>
+      ) : (
+        <>
+          <ul id={idListe} className="space-y-2" aria-label={t('heading')}>
+            {visibles.map((match) => (
+              <CarteRapprochement key={`${match.kind}:${match.id}`} match={match} onDoublon={onDoublon} desactive={desactive} sansGeste={sansGeste} />
+            ))}
+          </ul>
+          {reste > 0 ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={toutes}
+              aria-controls={idListe}
+              onClick={() => setToutes((ouvert) => !ouvert)}
+            >
+              {toutes ? t('seeLess') : t('seeMore', { count: reste })}
+            </Button>
+          ) : null}
+        </>
+      )}
+    </div>
   );
 }
 
-function CarteRapprochement({ match, onDoublon, desactive }: {
+function CarteRapprochement({ match, onDoublon, desactive, sansGeste }: {
   readonly match: RadarMatch;
   readonly onDoublon: (match: RadarMatch) => void;
   readonly desactive: boolean;
+  readonly sansGeste: boolean;
 }) {
   const t = useTranslations('superAdmin.pages.radar.listing.matches');
   const tStatut = useTranslations('property.status');
@@ -173,9 +199,11 @@ function CarteRapprochement({ match, onDoublon, desactive }: {
     </Link>
   );
 
+  // TCK-3066 — la carte de la maquette : vignette 84 × 64, nature et force, titre, détails et signaux ; le lien et le
+  // geste à droite (empilés sous le contenu au téléphone).
   return (
-    <li className="flex gap-3 rounded-lg border bg-card p-3" data-testid={`radar-match-${match.kind}-${match.id}`}>
-      <div className="size-16 shrink-0 overflow-hidden rounded-md border bg-muted">
+    <li className="flex flex-wrap gap-3 rounded-lg border bg-card p-3 sm:flex-nowrap" data-testid={`radar-match-${match.kind}-${match.id}`}>
+      <div className="h-16 w-21 shrink-0 overflow-hidden rounded-md bg-muted">
         {target.thumbnail_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- vignette d'un bien (conversion publique), d'une capture signée ou d'une photo de site tiers (ADR-0077, décision 10a) : jamais par un loader.
           <img
@@ -187,26 +215,29 @@ function CarteRapprochement({ match, onDoublon, desactive }: {
           />
         ) : null}
       </div>
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-medium text-foreground">{titre}</span>
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <span>
+            {t(`kinds.${match.kind}`)}
+            {statut ? ` · ${statut}` : ''}
+            {bien && !bien.is_public ? ` · ${t('notPublic')}` : ''}
+          </span>
           <StatusBadge tone={TON[match.strength]} label={t('strengthLabel', { strength: t(`strength.${match.strength}`) })} />
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {t(`kinds.${match.kind}`)}
-          {statut ? ` · ${statut}` : ''}
-          {bien && !bien.is_public ? ` · ${t('notPublic')}` : ''}
         </p>
-        {details ? <p className="text-sm text-foreground">{details}</p> : null}
-        <ul className="flex flex-wrap gap-1.5" aria-label={t('heading')}>
+        <p className="truncate text-sm font-semibold text-foreground">{titre}</p>
+        {details ? <p className="truncate text-xs text-muted-foreground">{details}</p> : null}
+        <ul className="flex flex-wrap gap-1 pt-0.5" aria-label={t('heading')}>
           {match.signals.map((signal) => (
-            <li key={signal.signal} className="rounded-full bg-muted px-2 py-0.5 text-xs text-foreground">
+            <li key={signal.signal} className="rounded bg-muted px-1.5 py-px text-xs text-foreground/75">
               {libelleSignal(signal)}
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap items-center gap-3">
-          {lien}
+        {dejaDoublon && !sansGeste ? <p id={indice} className="text-xs text-muted-foreground">{t('duplicateClosedHint')}</p> : null}
+      </div>
+      <div className="flex w-full flex-row items-center justify-between gap-2 sm:w-auto sm:flex-none sm:flex-col sm:items-end">
+        {lien}
+        {sansGeste ? null : (
           <Button
             type="button"
             size="sm"
@@ -217,8 +248,7 @@ function CarteRapprochement({ match, onDoublon, desactive }: {
           >
             {t('duplicateOfThis')}
           </Button>
-        </div>
-        {dejaDoublon ? <p id={indice} className="text-xs text-muted-foreground">{t('duplicateClosedHint')}</p> : null}
+        )}
       </div>
     </li>
   );

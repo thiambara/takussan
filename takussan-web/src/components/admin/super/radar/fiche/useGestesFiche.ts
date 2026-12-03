@@ -25,6 +25,7 @@ import { champDeLaFiche, estConflitDEtape, focaliserChamp, peutFermer, peutValid
 import { estRapprochementFort } from './RadarMatchesPanel';
 import type { CorrectionsFiche } from './useCorrectionsFiche';
 import { usePeutAgir } from '@/components/admin/super/briques/Geste';
+import { hrefDeLaFicheAnnonce, hrefDesAnnonces, type VueDesAnnonces } from '../annonces/vue';
 
 const cleDeRapprochement = (match: RadarMatch) => `${match.kind}:${match.id}`;
 
@@ -53,7 +54,7 @@ export function champsManquants(erreur: unknown): string[] {
  * force moyenne ou plus qu'il n'avait pas sous les yeux, la validation s'arrête — l'alerte est à l'écran —
  * et un second geste valide. Un GET de plus par validation vaut mieux qu'un doublon validé en aveugle.
  */
-export function useGestesFiche(detail: RadarListingDetail, corrections: CorrectionsFiche) {
+export function useGestesFiche(detail: RadarListingDetail, corrections: CorrectionsFiche, vue: Partial<VueDesAnnonces> = {}) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const [manquants, setManquants] = useState<string[]>([]);
@@ -126,7 +127,8 @@ export function useGestesFiche(detail: RadarListingDetail, corrections: Correcti
       }
 
       const suivante = await fetchNextRadarListingId(detail.id).catch(() => null);
-      router.push(suivante === null ? '/super-admin/radar' : `/super-admin/radar/${suivante}`);
+      // TCK-3066 — la suivante garde la file d'où l'on vient (`?from=`) ; à défaut, retour à cette file.
+      router.push(suivante === null ? hrefDesAnnonces(vue) : hrefDeLaFicheAnnonce(suivante, vue));
       return true;
     } finally {
       enVol.current = false;

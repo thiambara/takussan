@@ -257,7 +257,19 @@ export interface RadarListingDetail extends RadarListingRow {
   readonly merged_at?: string | null;
   /** TCK-2392 — le passage de collecte qui a trouvé l'annonce ; `null` pour une saisie d'opérateur. */
   readonly discovered_by_run_id?: number | null;
+  // TCK-3066 — la clôture de la fiche (`duplicate`, `discarded`, `reviewed`), `null` sinon : son bandeau.
+  readonly closed?: RadarListingClosure | null;
 }
+
+// TCK-3066 — `RadarListingResource::withClosure()` : le dernier événement de clôture au journal ; sans lui, tout `null`.
+export interface RadarListingClosure {
+  readonly event: 'radar_listing_marked_duplicate' | 'radar_listing_auto_merged' | 'radar_listing_discarded' | 'radar_listing_reviewed' | null;
+  readonly by: { readonly id: number; readonly name: string } | null;
+  readonly at: string | null;
+}
+
+// TCK-3066 — `POST listings/{id}/source` : un texte collé OU des captures, sur une annonce `extraction_failed`.
+export type RadarListingSource = { readonly kind: 'text'; readonly text: string } | { readonly kind: 'captures'; readonly files: readonly File[] };
 
 export interface RadarListingDetailResponse {
   readonly data: RadarListingDetail;

@@ -65,21 +65,21 @@ Le geste le plus répété du Radar — relire ce que l'IA a lu — se fait **au
 
 ## Delta à produire
 
-- [ ] API : `POST listings/{listing}/source`, `closed` sur la fiche ; tests `RadarListingSourceTest` (refus hors `extraction_failed`, STOP, relance, `viewer` 403), `RadarListingClosedByTest`.
-- [ ] `RadarListingFiche` réordonnée ; `RadarMatchesPanel` résumé et dépliable ; `BarreDesGestes` d'une ligne ; états close et échouée ; `DialoguesFiche` avec recherche.
+- [x] API : `POST listings/{listing}/source`, `closed` sur la fiche ; tests `RadarListingSourceTest` (refus hors `extraction_failed`, STOP, relance, `viewer` 403), `RadarListingClosedByTest`.
+- [x] `RadarListingFiche` réordonnée ; `RadarMatchesPanel` résumé et dépliable ; `BarreDesGestes` d'une ligne ; états close et échouée ; `DialoguesFiche` avec recherche.
 - [ ] Références gelées de `console-f12-fiche-annonce` a=a et fiche de fidélité.
 - [ ] Tests front (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Fiche à relire avec 2 rapprochements : dans l'ordre du document, l'alerte résumée précède « Le bien », qui précède la section des rapprochements ; à 1440 × 900, le champ « Titre » est visible sans défilement.
-- [ ] AC2 — Fiche `duplicate` : aucun bouton Valider, Doublon, Écarter, ni « Doublon de celui-ci » dans le DOM ; le bandeau nomme l'annonce visée et la lie.
-- [ ] AC3 — Fiche `extraction_failed` saisie par texte : « Coller le texte » envoie `POST listings/{id}/source` avec le texte, l'annonce garde son numéro et passe en extraction ; « Relancer l'extraction » n'est pas rendu. Sur une saisie URL, il l'est et poste l'URL.
-- [ ] AC4 — API : `POST …/source` sur une annonce `extracted` → 409 `radar.listing.not_failed` (ablation : retirer la garde → rouge).
-- [ ] AC5 — Doublon par recherche : taper « PR-00123 » propose le bien de cette référence ; le choisir appelle `duplicate` avec `duplicate_of_property_id` ; la suivante à relire s'ouvre.
-- [ ] AC6 — **Geste, trois niveaux** : `support` et `super_admin` ont les mêmes gestes (Valider, Doublon, Écarter, « Coller le texte ») ; `viewer` : « Réservé » (« Annonce n° 1 »), aucune requête `radar/*` (ablation : monter la fiche avant la garde serveur de TCK-3037 → le double reçoit `GET radar/listings/{id}` → rouge) ; `POST …/source` rend 403 au `viewer`.
-- [ ] AC6b — Fiche close par un doublon posé par Pape Ndiaye : le bandeau dit « marquée par Pape Ndiaye le … » ; sans événement au journal, la phrase sans auteur (aucun « undefined », aucun « User # »).
-- [ ] AC7 — Non-régression : `fiche/__tests__/RadarListingFiche.test.tsx`, `RadarListingFiche.tck-2466`, `RadarReviewActions.test.tsx`, `RadarMatchesPanel.test.tsx`, `RadarDroppedPhones.test.tsx` (confirmation de « En faire l'annonceur »), `PanneauProvenances.test.tsx`, `RadarFicheEn.test.tsx` gardés sans être affaiblis ; ce qu'ils ne couvrent pas parmi « la suivante s'ouvre après un geste », raccourcis `⌘/Ctrl + Entrée`, `D`, `E`, messages d'erreur précis, couvert par un test neuf nommé dans la PR.
+- [x] AC1 — Fiche à relire avec 2 rapprochements : dans l'ordre du document, l'alerte résumée précède « Le bien », qui précède la section des rapprochements ; à 1440 × 900, le champ « Titre » est visible sans défilement.
+- [x] AC2 — Fiche `duplicate` : aucun bouton Valider, Doublon, Écarter, ni « Doublon de celui-ci » dans le DOM ; le bandeau nomme l'annonce visée et la lie.
+- [x] AC3 — Fiche `extraction_failed` saisie par texte : « Coller le texte » envoie `POST listings/{id}/source` avec le texte, l'annonce garde son numéro et passe en extraction ; « Relancer l'extraction » n'est pas rendu. Sur une saisie URL, il l'est et poste l'URL.
+- [x] AC4 — API : `POST …/source` sur une annonce `extracted` → 409 `radar.listing.not_failed` (ablation : retirer la garde → rouge).
+- [x] AC5 — Doublon par recherche : taper « PR-00123 » propose le bien de cette référence ; le choisir appelle `duplicate` avec `duplicate_of_property_id` ; la suivante à relire s'ouvre.
+- [x] AC6 — **Geste, trois niveaux** : `support` et `super_admin` ont les mêmes gestes (Valider, Doublon, Écarter, « Coller le texte ») ; `viewer` : « Réservé » (« Annonce n° 1 »), aucune requête `radar/*` (ablation : monter la fiche avant la garde serveur de TCK-3037 → le double reçoit `GET radar/listings/{id}` → rouge) ; `POST …/source` rend 403 au `viewer`.
+- [x] AC6b — Fiche close par un doublon posé par Pape Ndiaye : le bandeau dit « marquée par Pape Ndiaye le … » ; sans événement au journal, la phrase sans auteur (aucun « undefined », aucun « User # »).
+- [x] AC7 — Non-régression : `fiche/__tests__/RadarListingFiche.test.tsx`, `RadarListingFiche.tck-2466`, `RadarReviewActions.test.tsx`, `RadarMatchesPanel.test.tsx`, `RadarDroppedPhones.test.tsx` (confirmation de « En faire l'annonceur »), `PanneauProvenances.test.tsx`, `RadarFicheEn.test.tsx` gardés sans être affaiblis ; ce qu'ils ne couvrent pas parmi « la suivante s'ouvre après un geste », raccourcis `⌘/Ctrl + Entrée`, `D`, `E`, messages d'erreur précis, couvert par un test neuf nommé dans la PR.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
@@ -98,3 +98,13 @@ Le geste le plus répété du Radar — relire ce que l'IA a lu — se fait **au
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- API : `POST admin/radar/listings/{listing}/source` (texte ou captures, même annonce, `captured` puis extraction ; STOP → `do_not_contact` + purge ; 409 `radar.listing.not_failed` hors échec), `closed` {événement, auteur, date} lu du journal sur la fiche, `filter[search]` qui lit aussi le numéro de l'annonce. Tests `RadarListingSourceTest` (6), `RadarListingClosedByTest` (5), `RadarListingSearchTest` ; recensements à jour.
+- Front : colonnes 5/7, source collante, alerte résumée dépliable, sections en cartes (Titre puis champs deux à deux, description en dernier), barre collante d'une ligne hors du formulaire, bandeaux « close » et « échouée » (coller, captures, relance d'une URL, écarter ; relecture tant que `captured`), doublon par recherche (annonces du Radar + biens via la recherche globale), retour « ← À relire (4) » à la vue d'où l'on vient (`?from=`), la suivante garde cette vue. La fiche ne se garde plus elle-même : la garde de page suffit.
+- Preuves par ablation (md5 restauré) : garde `not_failed` (AC4), bascule `source_kind`, garde serveur de la page (viewer → requête radar), barre et « Doublon de celui-ci » sur fiche close, `?from=` de la suivante, relance réservée à l'URL, envoi à la MÊME annonce.
+- Harnais : `RadarListingFiche.reseau.test.tsx` (POST `source` en JSON et en `captures[]`, « PR-00123 » → `/api/admin/search` → `duplicate {of_property_id}` → suivante ; aucune recherche globale sous 3 caractères, que l'API refuse) et le test de page `[id]` (vraie garde) ; ablations rouges. `BandeauxDeFiche.test.tsx` reste sur le `support.tsx` mocké des tests de la fiche.
+- AC1 mesuré à 1440 × 900 (n° 23) : « Titre » 186-265 px, barre à 845 px.
+- Écarts assumés : clé `of_property_id` (le contrat de l'API), pas `duplicate_of_property_id` ; « Réservé » nomme l'entrée (« Annonces »), pas « Annonce n° 1 » ; borne des captures en Mpx (`radar.captures`), « 24 Mo » n'existe pas.
+- Non fait : écrans 4 et 5 non gelés (la maquette « échouée » ne finit pas de charger au gel, deux essais) ; comparaison au pixel (AC-F2 à F5) et balayage 1024/768 (AC-F6).

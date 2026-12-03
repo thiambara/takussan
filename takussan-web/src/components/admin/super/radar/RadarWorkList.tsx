@@ -173,8 +173,8 @@ export function useAnnoncesDuRadar(): AnnoncesDuRadar {
   return { vue, changer, liste, tableau };
 }
 
-/** L'âge d'un instant, à la minute : « il y a 2 h », « hier », « il y a 4 j ». */
-function useAge() {
+/** L'âge d'un instant, à la minute : « il y a 2 h », « hier », « il y a 4 j ». TCK-3066 : la tête de la fiche le relit. */
+export function useAge() {
   const t = useTranslations(`${T}.age`);
   return (iso: string | null | undefined): string => {
     if (!iso) return VALEUR_ABSENTE;

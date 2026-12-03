@@ -4,21 +4,32 @@ import { ApiError } from '@/lib/api';
 import {
   discardRadarListing,
   fetchNextRadarListingId,
+  fetchRadarListings,
   fetchRadarMatches,
   markRadarListingDuplicate,
   patchRadarListing,
   reviewRadarListing,
 } from '@/lib/queries/radar';
+import { fetchGlobalSearch } from '@/lib/queries/super-admin-coque';
 import { ANNONCE, BIEN_PRIVE, BIEN_PUBLIC, fiche, rendreFiche, reponseMatches } from './support';
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/super-admin/radar/1' }));
 vi.mock('@/lib/queries/radar', async (importOriginal) => (await import('./mocks')).mockRadarQueries(await importOriginal<object>()));
+vi.mock('@/lib/queries/super-admin-coque', async (importOriginal) => ({ ...(await importOriginal<object>()), fetchGlobalSearch: vi.fn() }));
 vi.mock('@/lib/queries/referentiel-public', async () => (await import('./mocks')).mockReferentiel());
 
 Element.prototype.scrollIntoView = vi.fn();
 
 const TITRE_DOUBLON = 'Marquer comme doublon';
+
+/** TCK-3066 — une page de la liste du Radar, réduite à ce que la recherche du doublon lit. */
+function listeRadar(lignes: { id: number; title: string }[]): Awaited<ReturnType<typeof fetchRadarListings>> {
+  return {
+    data: lignes.map(({ id, title }) => ({ id, stage: 'extracted', extracted: { title: { value: title } } })),
+    meta: { total: lignes.length, per_page: 6, current_page: 1, last_page: 1 },
+  } as unknown as Awaited<ReturnType<typeof fetchRadarListings>>;
+}
 
 beforeEach(() => {
   vi.mocked(Element.prototype.scrollIntoView).mockClear();
@@ -29,6 +40,8 @@ beforeEach(() => {
   vi.mocked(markRadarListingDuplicate).mockReset().mockResolvedValue({ data: fiche({ stage: 'duplicate' }) });
   vi.mocked(discardRadarListing).mockReset().mockResolvedValue({ data: fiche({ stage: 'discarded' }) });
   vi.mocked(fetchNextRadarListingId).mockReset().mockResolvedValue(99);
+  vi.mocked(fetchRadarListings).mockReset().mockResolvedValue(listeRadar([]));
+  vi.mocked(fetchGlobalSearch).mockReset().mockResolvedValue({ data: [] } as never);
 });
 
 const CTRL_ENTREE = '{Control>}{Enter}{/Control}';
@@ -156,27 +169,40 @@ describe('les trois gestes de la fiche (TCK-2387)', () => {
   });
 
   describe('doublon', () => {
-    it('saisie manuelle : une annonce envoie `{of_listing_id}`, un bien `{of_property_id}`, jamais les deux', async () => {
+    // TCK-3066 — plus d'identifiant à saisir : la cible se cherche par titre ou numéro.
+    it('recherche d\'une annonce par son numéro : `{of_listing_id}` part seul, puis la suivante s\'ouvre', async () => {
+      vi.mocked(fetchRadarListings).mockResolvedValue(listeRadar([{ id: 17, title: 'Villa Ngor' }, { id: 42, title: 'elle-même' }]));
       const { user } = await rendreFiche(fiche());
       await user.keyboard('d');
       const dialogue = await screen.findByRole('dialog');
+      expect(dialogue).toHaveTextContent('« Appartement F3 » est-il le doublon');
 
       await user.click(within(dialogue).getByRole('radio', { name: 'Une autre annonce ou un autre bien' }));
-      await user.type(within(dialogue).getByLabelText('Identifiant'), '17');
+      await user.type(within(dialogue).getByRole('searchbox'), '17');
+      const trouvee = await within(dialogue).findByRole('radio', { name: 'Annonce n° 17 · Villa Ngor' });
+      // L'annonce elle-même n'est jamais proposée.
+      expect(within(dialogue).queryByRole('radio', { name: /Annonce n° 42/ })).toBeNull();
+      expect(vi.mocked(fetchRadarListings).mock.calls.at(-1)?.[0]).toMatchObject({ search: '17' });
+      await user.click(trouvee);
       await user.click(within(dialogue).getByRole('button', { name: TITRE_DOUBLON }));
 
       await waitFor(() => expect(push).toHaveBeenCalledWith('/super-admin/radar/99'));
       expect(markRadarListingDuplicate).toHaveBeenCalledWith(42, { of_listing_id: 17 });
     });
 
-    it('saisie manuelle d\'un bien du catalogue', async () => {
+    it('recherche d\'un bien du catalogue par sa référence : `{of_property_id}`', async () => {
+      vi.mocked(fetchGlobalSearch).mockResolvedValue({ data: [
+        { type: 'property', id: 7, label: 'Villa aux Almadies', sublabel: 'PR-00123', agency: null, url: '/x' },
+        { type: 'user', id: 8, label: 'Un compte', sublabel: null, agency: null, url: '/y' },
+      ] } as never);
       const { user } = await rendreFiche(fiche());
       await user.keyboard('d');
       const dialogue = await screen.findByRole('dialog');
 
       await user.click(within(dialogue).getByRole('radio', { name: 'Une autre annonce ou un autre bien' }));
-      await user.click(within(dialogue).getByRole('radio', { name: 'Bien du catalogue' }));
-      await user.type(within(dialogue).getByLabelText('Identifiant'), '7');
+      await user.type(within(dialogue).getByRole('searchbox'), 'PR-00123');
+      await user.click(await within(dialogue).findByRole('radio', { name: 'Bien · Villa aux Almadies (PR-00123)' }));
+      expect(within(dialogue).queryByRole('radio', { name: /Un compte/ })).toBeNull();
       await user.click(within(dialogue).getByRole('button', { name: TITRE_DOUBLON }));
 
       await waitFor(() => expect(markRadarListingDuplicate).toHaveBeenCalledTimes(1));
@@ -203,8 +229,10 @@ describe('les trois gestes de la fiche (TCK-2387)', () => {
       const { user } = await rendreFiche(fiche());
       await user.keyboard('d');
       const dialogue = await screen.findByRole('dialog');
+      vi.mocked(fetchRadarListings).mockResolvedValue(listeRadar([{ id: 17, title: 'Villa Ngor' }]));
       await user.click(within(dialogue).getByRole('radio', { name: 'Une autre annonce ou un autre bien' }));
-      await user.type(within(dialogue).getByLabelText('Identifiant'), '17');
+      await user.type(within(dialogue).getByRole('searchbox'), '17');
+      await user.click(await within(dialogue).findByRole('radio', { name: 'Annonce n° 17 · Villa Ngor' }));
       await user.click(within(dialogue).getByRole('button', { name: TITRE_DOUBLON }));
 
       expect(await within(dialogue).findByText(/déjà un doublon, ou pointe déjà vers celle-ci/)).toBeInTheDocument();
