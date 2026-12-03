@@ -46,7 +46,8 @@
       "duplicate": "Duplicate",
       "conflict_of_interest": "Conflict of interest",
       "off_topic": "Off topic",
-      "other": "Other reason"
+      "other": "Other reason",
+      "inappropriate": "Inappropriate content"
     },
     "noteVocale": {
       "enregistrer": "Record a voice message",

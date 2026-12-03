@@ -202,10 +202,11 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
 function PhraseDHistorique({ ligne }: { readonly ligne: LigneDHistorique }) {
   const t = useTranslations('superAdmin.biens.historique');
   const tMotifs = useTranslations('common.moderationReasons');
-  const tSignalements = useTranslations('propertyReport.reasons');
   const evenement = t.has(`evenements.${ligne.event}`) ? t(`evenements.${ligne.event}`) : ligne.event;
   const qui = ligne.causer ? t('par', { evenement, nom: ligne.causer.name }) : ligne.event === 'report_received' ? t('anonyme', { evenement }) : evenement;
   const code = ligne.reason_code ?? null;
-  const motif = code === null ? null : ligne.event === 'report_received' ? (tSignalements.has(code) ? tSignalements(code) : null) : tMotifs.has(code) ? tMotifs(code) : null;
+  // TCK-3053 — un signalement reçu et une décision lisent la même table de motifs que la modération (`common.moderationReasons`) :
+  // `propertyReport` n'est pas servi à la console.
+  const motif = code !== null && tMotifs.has(code) ? tMotifs(code) : null;
   return <span>{motif ? t('avecMotif', { texte: qui, motif }) : qui}</span>;
 }

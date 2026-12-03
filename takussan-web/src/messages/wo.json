@@ -46,7 +46,8 @@
       "duplicate": "Ñaari yoon",
       "conflict_of_interest": "Njariñ boo xam ne dafa am",
       "off_topic": "Bokkul ci",
-      "other": "Leneen"
+      "other": "Leneen",
+      "inappropriate": "Contenu inapproprié"
     },
     "noteVocale": {
       "enregistrer": "Enregistrer un message vocal",

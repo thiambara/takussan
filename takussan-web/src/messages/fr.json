@@ -46,7 +46,8 @@
       "duplicate": "Doublon",
       "conflict_of_interest": "Conflit d'intérêts",
       "off_topic": "Hors sujet",
-      "other": "Autre motif"
+      "other": "Autre motif",
+      "inappropriate": "Contenu inapproprié"
     },
     "noteVocale": {
       "enregistrer": "Enregistrer un message vocal",
