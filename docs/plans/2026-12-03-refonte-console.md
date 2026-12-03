@@ -59,3 +59,11 @@ Familles : 09 comptes et agences · 10 argent (avec l'audit détaillé de Rappor
 - La file « Comptes signalés » du `support` : aucune source dans l'API.
 
 ## Journal
+
+- **2026-12-03** — Vague 101 (socle) : TCK-3034 (journal et acquittement des alertes), TCK-3035 (inventaire),
+  TCK-3037 (briques : « Réservé », gestes, sous-navigation, pastille de niveau), TCK-3040 (entrée) commités sur
+  `feat/console-vague-101`. Familles 9 à 13 auditées, maquettées et tranchées par délégation (« Retenu (délégué,
+  2026-12-03) » dans chaque audit) ; tickets TCK-3041 → TCK-3089 écrits ; ADR-0143 (relance de réclamation du Radar)
+  et amendements d'ADR-0005, 0047, 0077, 0081, 0114. Tickets d'API de la vague 102 commités : 3041, 3043, 3045,
+  3050, 3051, 3054, 3056, 3064, 3080, 3081. TCK-3037, 3040, 3080 et 3081 partagent un commit : ils réécrivent les
+  mêmes fichiers (routes d'admin, traductions, fiche d'agence) et ne compilent pas séparément.
