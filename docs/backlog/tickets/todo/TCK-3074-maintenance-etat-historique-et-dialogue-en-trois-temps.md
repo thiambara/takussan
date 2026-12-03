@@ -97,8 +97,8 @@ data: { …status() actuel…,
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques (coque) ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 360 et 1280, le dialogue en trois temps et la carte d'état tiennent sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F6 — À 360 et 1280, le dialogue en trois temps et la carte d'état tiennent sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -118,3 +118,61 @@ _(à remplir par implementing-specs)_
 - **Gardes** : `maintenance.tsx` sorti d'`EN_ATTENTE` (`gestes-de-plateforme`) et de `gestes-des-ecritures` (plafond 20 → 19).
 - **Fidélité** : 33 références `console-f13-maintenance` a gelées ici (absentes jusque-là), `JOURNAL.md` régénéré ; fiche `TCK-3074.json`. Écran 0 comparé : 1440 — 59 conformes · 27 écarts · 15 absents · 2,41 % (coque et densité ×0,9) ; 390 — 31 · 8 · 3 · 8,51 % (H1 de `PageDeConsole` au téléphone). `balayer` 360/768/1024/1280 : débord 0. Écrans 1, 2, 7 non reproduits sur l'API de dev partagée (une fenêtre active la fermerait aux autres agents), 3 à 8 non relevés : AC-F2 à F5 restent à la PR.
 - **Écarts assumés (ticket contre maquette)** : carte en cours en `warning` ; « Programmer une maintenance » gardé au bureau quand une fenêtre existe (le récapitulatif dit qu'elle sera remplacée) ; verbe d'AC2 au lieu de « Programmer ». `severity: info` n'est plus émise par la console ; `MaintenanceBanner` ne lit que `interruption` (teinte).
+
+### Fidélité (passe du 2026-12-03)
+
+Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDELITE_BASE_MAQUETTES=http://localhost:3001` ; rapports dans `takussan-web/.fidelite/TCK-3074/` (`cote-a-cote.png`, `rapport.json` par écran × appareil).
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
+|---|---|---|---|---|---|
+| a-0 Aucune maintenance | telephone | 31 | 8 | 0 + 3 | 8.44 % |
+| a-0 Aucune maintenance | bureau-1440 | 60 | 27 | 8 + 5 | 2.43 % |
+| a-0 Aucune maintenance | bureau-1280 | 60 | 27 | 8 + 5 | 2.55 % |
+| a-1 Maintenance programmée | telephone | — | — | — | non relevé : une fenêtre programmée/active couperait l'API partagée par les deux autres agents : non posée |
+| a-1 Maintenance programmée | bureau-1440 | — | — | — | non relevé : une fenêtre programmée/active couperait l'API partagée par les deux autres agents : non posée |
+| a-1 Maintenance programmée | bureau-1280 | — | — | — | non relevé : une fenêtre programmée/active couperait l'API partagée par les deux autres agents : non posée |
+| a-2 Maintenance en cours | telephone | — | — | — | non relevé : idem : une maintenance en cours couperait l'API partagée |
+| a-2 Maintenance en cours | bureau-1440 | — | — | — | non relevé : idem : une maintenance en cours couperait l'API partagée |
+| a-2 Maintenance en cours | bureau-1280 | — | — | — | non relevé : idem : une maintenance en cours couperait l'API partagée |
+| a-3 Programmer · 1. Quand | telephone | 31 | 8 | 0 + 3 | 8.44 % |
+| a-3 Programmer · 1. Quand | bureau-1440 | 60 | 41 | 10 + 10 | 83.89 % |
+| a-3 Programmer · 1. Quand | bureau-1280 | 60 | 41 | 10 + 10 | 81.98 % |
+| a-4 Programmer · 2. Ce qui s’arrête | telephone | 31 | 8 | 0 + 3 | 8.44 % |
+| a-4 Programmer · 2. Ce qui s’arrête | bureau-1440 | 60 | 41 | 8 + 9 | 80.98 % |
+| a-4 Programmer · 2. Ce qui s’arrête | bureau-1280 | 60 | 41 | 8 + 9 | 78.7 % |
+| a-5 Programmer · 3. Le message et son aperçu | telephone | 31 | 8 | 0 + 3 | 8.44 % |
+| a-5 Programmer · 3. Le message et son aperçu | bureau-1440 | 60 | 42 | 8 + 8 | 77.46 % |
+| a-5 Programmer · 3. Le message et son aperçu | bureau-1280 | 60 | 42 | 8 + 8 | 74.75 % |
+| a-6 Récapitulatif de l’effet, puis second facteur | telephone | 31 | 8 | 0 + 3 | 8.44 % |
+| a-6 Récapitulatif de l’effet, puis second facteur | bureau-1440 | 62 | 30 | 11 + 10 | 87.04 % |
+| a-6 Récapitulatif de l’effet, puis second facteur | bureau-1280 | 62 | 30 | 11 + 10 | 85.6 % |
+| a-7 Annuler la maintenance · récapitulatif (téléphone : confirmé) | telephone | — | — | — | non relevé : annuler suppose une fenêtre posée (a-1) : non posée |
+| a-7 Annuler la maintenance · récapitulatif (téléphone : confirmé) | bureau-1440 | — | — | — | non relevé : annuler suppose une fenêtre posée (a-1) : non posée |
+| a-7 Annuler la maintenance · récapitulatif (téléphone : confirmé) | bureau-1280 | — | — | — | non relevé : annuler suppose une fenêtre posée (a-1) : non posée |
+| a-8 Lecture en échec | telephone | 31 | 7 | 1 + 4 | 17.65 % |
+| a-8 Lecture en échec | bureau-1440 | 59 | 17 | 3 + 6 | 13.92 % |
+| a-8 Lecture en échec | bureau-1280 | 59 | 17 | 3 + 6 | 13.41 % |
+| a-9 Niveau Lecture : réservé | telephone | 27 | 5 | 0 + 6 | 0.55 % |
+| a-9 Niveau Lecture : réservé | bureau-1440 | 35 | 11 | 1 + 7 | 1.34 % |
+| a-9 Niveau Lecture : réservé | bureau-1280 | 35 | 11 | 1 + 7 | 1.51 % |
+| a-10 Niveau Support : réservé | telephone | 32 | 4 | 0 + 5 | 0.55 % |
+| a-10 Niveau Support : réservé | bureau-1440 | 45 | 9 | 1 + 7 | 1.35 % |
+| a-10 Niveau Support : réservé | bureau-1280 | 45 | 9 | 1 + 7 | 1.52 % |
+
+**Corrigé dans cette passe :**
+
+- Le sélecteur de date ne bloque plus le relevé : le perturbateur ouvre `#maintenance-start`, clique `[data-day="AAAA-MM-JJ"] button`, pose l'heure par le setter natif de `#maintenance-start-time` (événements `input`/`change`) et referme — l'aperçu rend « 10 décembre 2026 à 22:00 ». Les écrans 3 à 6 sont relevés au bureau.
+- Typographie : « Aucune maintenance » en `text-action`, titre de l'historique en `text-corps`, table de l'historique en `text-ui`, titres des modes en `text-onglet` (`maintenance.tsx`).
+
+**Écarts acceptés :**
+
+- Au téléphone, pas de « Programmer » (décision 5a du ticket) : les écrans 3 à 6 du téléphone montrent la page « aucune » au produit.
+- Écart de brique : `ui/DateTimePicker` formate « 10 décembre 2026 à 22:00 » au lieu de « jeudi 26 nov. 2026 · 22:00 » ; `ui/Label` (12,6/12,6 au lieu de 13/19,5) ; `DialogTitle` en `font-heading`.
+- Taille de 12 px sans jeton : laissée en `text-xs` (« Le wolof est en pause », aperçu) — à trancher par la passe des briques.
+- Voile des dialogues et des feuilles (≈ 80 % de pixels sur les écrans à dialogue, rail et colonne ≈ 98 %) et bordure transparente de `Button` : primitives partagées avec `/app`, écart accepté ([ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 3).
+- Écart de brique (passe des briques à part, non corrigé ici) : `Button` sm (28,8 px au lieu de 32, rayon 9 au lieu de 7,2), `Select`, `DataTable` (en-têtes graisse 700, 28,8 px, non capitales 11 px ; lignes 36 au lieu de 40), `StatusBadge` et pastilles (10,8 px), `PuceDeFiltre` (28,8 au lieu de 30) à la densité ×0,9 ; trait des icônes (1,5 au lieu de 2) ; `PageDeConsole` (`space-y-6`, fil d'Ariane, H1 du téléphone).
+- Écart de coque : zone « colonne » à 0,52–0,55 % (> 0,5 %) — ordre avatar/nom au pied, icône du rail `settings` au lieu de `sliders-horizontal`, boîte active ; `SousNavigation` au téléphone (14 px au lieu de 15, 44 px au lieu de 48). D'où AC-F4 non coché.
+- Encre translucide : aucune corrigée ici (TCK-658, accepté d'avance).
+- Données : la base de dev n'est pas le jeu de la maquette (noms, comptes, dates) — les écarts de texte qui en viennent sont des absents « des deux côtés », pas des défauts.
+
+**Critères :** AC-F5 coché (le tableau). AC-F6 coché : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe ; le dialogue en trois temps tient à 1280 ; il n'existe pas à 360 (décision 5a). AC-F2/F3 ouverts : les écarts de brique, et les écrans 1, 2 et 7 ne sont pas relevés. AC-F4 ouvert : colonne 0,53 %.

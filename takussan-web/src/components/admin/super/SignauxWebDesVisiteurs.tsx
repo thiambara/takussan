@@ -127,10 +127,10 @@ function Verdict({ lignes, fenetre }: { readonly lignes: readonly LigneDeVitesse
     >
       <Icone className={cn('mt-0.5 size-5 flex-none', lent ? 'text-warning' : muette ? 'text-muted-foreground' : 'text-success')} strokeWidth={1.75} aria-hidden="true" />
       <div className="min-w-0">
-        <p className="text-base leading-snug font-semibold text-foreground">
+        <p className="text-action leading-normal font-semibold text-foreground">
           {lent ? `${phrase('mobile')} ${phrase('desktop')}` : muette ? t('aucune', { jours: fenetre }) : t('toutBon')}
         </p>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+        <p className="mt-0.5 text-ui text-muted-foreground">
           {t('periode', { jours: fenetre, nombre: pagesVuesMesurees(lignes) })}
         </p>
       </div>

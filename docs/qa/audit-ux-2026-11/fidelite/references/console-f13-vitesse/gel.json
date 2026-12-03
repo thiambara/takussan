@@ -24,11 +24,13 @@
   },
   {
    "e": 3,
-   "nom": "Lecture en échec, avec « Réessayer »"
+   "nom": "Lecture en échec, avec « Réessayer »",
+   "sansBureau": null
   },
   {
    "e": 4,
-   "nom": "Pas encore de mesures"
+   "nom": "Pas encore de mesures",
+   "sansBureau": null
   }
  ]
 }

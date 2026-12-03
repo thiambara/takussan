@@ -6,6 +6,8 @@ import { RotateCw } from 'lucide-react';
 import { useState } from 'react';
 
 import { usePeutAgir } from '@/components/admin/super/briques/Geste';
+import { PastilleDeNiveau } from '@/components/admin/super/briques/PastilleDeNiveau';
+import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
 import { SousNavigation } from '@/components/admin/super/briques/SousNavigation';
 import { Button } from '@/components/ui/button';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -21,6 +23,20 @@ const ONGLET_DU_PLANIFICATEUR = '/super-admin/system/scheduler';
 
 /** Le téléphone de la console : sous `md` (`JournalDesAlertes`, même requête). */
 export const REQUETE_TELEPHONE = '(width < 48rem)';
+
+/**
+ * TCK-3072 (passe de fidélité) — le sous-titre de Santé, suivi de la pastille du niveau quand l'opérateur n'est pas
+ * `super_admin` (« Lecture », « Support ») : la maquette la pose là, comme « Vitesse du site ».
+ */
+export function SousTitreDeLaSante({ texte }: { readonly texte: string }) {
+  const { level } = usePlatformAbilities();
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      {texte}
+      {level && level !== 'super_admin' ? <PastilleDeNiveau niveau={level} /> : null}
+    </span>
+  );
+}
 
 /**
  * TCK-3072 — les onglets de Santé (État · Tâches en échec · Planificateur), lus dans l'inventaire par `SousNavigation`

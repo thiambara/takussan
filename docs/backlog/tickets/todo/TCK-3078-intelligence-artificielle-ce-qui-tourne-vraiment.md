@@ -83,7 +83,7 @@ Aujourd'hui : `ai/page.tsx` (33 lignes) monte quatre onglets internes (`Tabs def
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, les trois cases du bandeau restent sur une ligne ; à 1024 et 768, `scrollWidth − innerWidth = 0` ; à 360, le bandeau passe en pile sans texte coupé.
 
 ## Hors périmètre
@@ -105,3 +105,46 @@ _(à remplir par implementing-specs)_
 - Ablations (md5 restaurés) : « Couper » court-circuité → rouge ; `<Geste platform.ai.view>` au lieu de `manage` → rouge ; garde `garderPageDeConsole` sautée sur `usages/page.tsx` → AC6 rouge (viewer, support) ; colonne d'actions des rôles gardée au téléphone → test « au téléphone : lecture seule » rouge.
 - Fidélité : références `console-f13-ia` a=a absentes → gelées ici (21 relevés) ; fiche `TCK-3078.json`. Relevé a-0 bureau 1440 (après les largeurs de colonnes) : 49 conformes · 49 écarts · 46 absents · 5,64 % ; zones : barre latérale 0,53 %, onglets 11,11 % (taille de police de la brique `SousNavigation`, 12,6 px contre 14). `balayer` 360/768/1024/1280 : débord 0 partout, aucune coupe (AC-F6). AC-F2 à F5 non prouvés : un seul écran relevé, à 150 s le relevé sous charge.
 - Écarts assumés : montants en « F CFA » par `equivalentXofIa` (ADR-0086) ; Réinitialiser ne peut nommer la chaîne par défaut (l'API ne la rend pas) ; au téléphone le bandeau passe sous les onglets collants ; source et repli ajoutés à la colonne Modèle ; Santé ne voit pas l'incohérence.
+
+### Fidélité (passe du 2026-12-03)
+
+Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDELITE_BASE_MAQUETTES=http://localhost:3001` ; rapports dans `takussan-web/.fidelite/TCK-3078/` (`cote-a-cote.png`, `rapport.json` par écran × appareil).
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
+|---|---|---|---|---|---|
+| a-0 Rôles · bandeau du jour, la ligne en incohérence | telephone | 34 | 12 | 14 + 19 | 12.01 % |
+| a-0 Rôles · bandeau du jour, la ligne en incohérence | bureau-1440 | 88 | 45 | 13 + 33 | 5.59 % |
+| a-0 Rôles · bandeau du jour, la ligne en incohérence | bureau-1280 | 89 | 44 | 13 + 33 | 5.72 % |
+| a-1 Usages · groupés par domaine | telephone | 36 | 19 | 9 + 14 | 12.16 % |
+| a-1 Usages · groupés par domaine | bureau-1440 | 88 | 71 | 11 + 42 | 10.71 % |
+| a-1 Usages · groupés par domaine | bureau-1280 | 89 | 70 | 11 + 42 | 10.46 % |
+| a-2 Couper un usage · récapitulatif | telephone | 36 | 19 | 9 + 14 | 12.16 % |
+| a-2 Couper un usage · récapitulatif | bureau-1440 | 89 | 76 | 11 + 46 | 85.74 % |
+| a-2 Couper un usage · récapitulatif | bureau-1280 | 90 | 75 | 11 + 46 | 84.48 % |
+| a-3 Fournisseurs et modèles | telephone | 34 | 16 | 14 + 21 | 11.87 % |
+| a-3 Fournisseurs et modèles | bureau-1440 | 88 | 32 | 6 + 56 | 5.88 % |
+| a-3 Fournisseurs et modèles | bureau-1280 | 89 | 31 | 6 + 47 | 5.61 % |
+| a-4 Coûts · par jour | telephone | 34 | 11 | 15 + 15 | 11.39 % |
+| a-4 Coûts · par jour | bureau-1440 | 88 | 21 | 11 + 23 | 3.77 % |
+| a-4 Coûts · par jour | bureau-1280 | 89 | 20 | 11 + 23 | 3.82 % |
+| a-5 Lecture en échec | telephone | 34 | 9 | 2 + 18 | 13.6 % |
+| a-5 Lecture en échec | bureau-1440 | 78 | 26 | 4 + 19 | 10.33 % |
+| a-5 Lecture en échec | bureau-1280 | 78 | 26 | 4 + 19 | 10.17 % |
+| a-6 Niveau Lecture : réservé | telephone | 29 | 7 | 2 + 10 | 0.74 % |
+| a-6 Niveau Lecture : réservé | bureau-1440 | 44 | 14 | 2 + 12 | 1.35 % |
+| a-6 Niveau Lecture : réservé | bureau-1280 | 44 | 14 | 2 + 12 | 1.52 % |
+
+**Corrigé dans cette passe :**
+
+
+**Écarts acceptés :**
+
+- Au téléphone, « Couper… » n'existe pas (lecture seule) : l'écran 2 du téléphone montre la liste des usages.
+- Zone « onglets de l’IA » à 6,5 % en 1440 et 15 à 17 % sur l'écran 5 : écart de `SousNavigation` (brique) plus la largeur du message d'échec.
+- Voile des dialogues et des feuilles (≈ 80 % de pixels sur les écrans à dialogue, rail et colonne ≈ 98 %) et bordure transparente de `Button` : primitives partagées avec `/app`, écart accepté ([ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 3).
+- Écart de brique (passe des briques à part, non corrigé ici) : `Button` sm (28,8 px au lieu de 32, rayon 9 au lieu de 7,2), `Select`, `DataTable` (en-têtes graisse 700, 28,8 px, non capitales 11 px ; lignes 36 au lieu de 40), `StatusBadge` et pastilles (10,8 px), `PuceDeFiltre` (28,8 au lieu de 30) à la densité ×0,9 ; trait des icônes (1,5 au lieu de 2) ; `PageDeConsole` (`space-y-6`, fil d'Ariane, H1 du téléphone).
+- Écart de coque : zone « colonne » à 0,52–0,55 % (> 0,5 %) — ordre avatar/nom au pied, icône du rail `settings` au lieu de `sliders-horizontal`, boîte active ; `SousNavigation` au téléphone (14 px au lieu de 15, 44 px au lieu de 48). D'où AC-F4 non coché.
+- Encre translucide : aucune corrigée ici (TCK-658, accepté d'avance).
+- Données : la base de dev n'est pas le jeu de la maquette (noms, comptes, dates) — les écarts de texte qui en viennent sont des absents « des deux côtés », pas des défauts.
+
+**Critères :** AC-F5 coché (le tableau). AC-F6 déjà coché, confirmé : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe. AC-F2/F3 ouverts : les écarts de brique. AC-F4 ouvert : colonne 0,53 %.

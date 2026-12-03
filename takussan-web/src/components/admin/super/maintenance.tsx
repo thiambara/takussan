@@ -225,7 +225,7 @@ function CarteDEtat({
           <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-base font-semibold">{t('carte.aucune')}</p>
+          <p className="text-action leading-normal font-semibold">{t('carte.aucune')}</p>
           <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">
             {t('carte.normal')}
             {derniere ? (
@@ -323,7 +323,7 @@ function Historique({ historique }: { readonly historique: readonly MaintenanceP
   return (
     <section aria-labelledby="historique-maintenance">
       <div className="mb-3">
-        <h2 id="historique-maintenance" className="text-base font-semibold">
+        <h2 id="historique-maintenance" className="text-corps leading-normal font-semibold">
           {t('titre')}
         </h2>
         <p className="text-[0.8125rem] text-muted-foreground">{t('aide')}</p>
@@ -332,7 +332,7 @@ function Historique({ historique }: { readonly historique: readonly MaintenanceP
         <p className="rounded-xl border border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">{t('vide')}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full min-w-[45rem] text-left text-sm" data-testid="historique">
+          <table className="w-full min-w-[45rem] text-left text-ui" data-testid="historique">
             <thead className="border-b border-border text-[0.6875rem] uppercase tracking-[0.06em] text-muted-foreground">
               <tr className="h-10">
                 <th scope="col" className="w-[13.75rem] px-4 font-semibold">{t('quand')}</th>
@@ -506,7 +506,7 @@ function Assistant({
                       {choisi ? <span className="size-2 rounded-full bg-primary" /> : null}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{tM(`modes.${m}`)}</span>
+                      <span className="block text-onglet font-semibold">{tM(`modes.${m}`)}</span>
                       <span className="block text-[0.8125rem] text-muted-foreground" data-testid={`phrase-${m}`}>
                         {tM(`phrases.${m}`)}
                       </span>

@@ -95,7 +95,7 @@ et `meta.profile_types: [..]` (la liste fermée des rôles ciblables, `profileTy
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, sommaire et sections côte à côte, la barre collante ne masque aucun champ (marge basse) ; à 1024 et 768, `scrollWidth − innerWidth = 0` ; à 360, aucune valeur coupée.
 
 ## Hors périmètre
@@ -117,3 +117,50 @@ _(à remplir par implementing-specs)_
 - **Gel** : `console-f13-parametres` a=a, 11 écrans × 3 appareils (pour ce ticket et TCK-3076) ; fiche `fidelite/TCK-3075.json`.
 - **Écarts assumés** : `media_watermark` et `radar_mandate` sont lues sans compte, donc ni ciblage ni « Essayer pour moi » (un segment les fermerait pour tous) ; l'aide « Sans agence choisie, la fonction vaut pour toutes » de la maquette est fausse contre `evaluate()`, remplacée ; bornes dans la phrase de chaque clé (l'API n'en sert pas) ; phrase d'effet propre à trois clés, la phrase de la clé ailleurs.
 - **Non fait** : comparaisons au pixel AC-F2 à F5 (captures 1440, 1280 et 390 relevées, `scrollWidth − innerWidth = 0` ; 1024 et 768 non mesurés).
+
+### Fidélité (passe du 2026-12-03)
+
+Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDELITE_BASE_MAQUETTES=http://localhost:3001` ; rapports dans `takussan-web/.fidelite/TCK-3075/` (`cote-a-cote.png`, `rapport.json` par écran × appareil).
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
+|---|---|---|---|---|---|
+| a-0 Plateforme · sommaire, 2 modifications, barre d’enregistrement | telephone | 31 | 13 | 6 + 10 | 10.44 % |
+| a-0 Plateforme · sommaire, 2 modifications, barre d’enregistrement | bureau-1440 | 61 | 27 | 16 + 28 | 6.7 % |
+| a-0 Plateforme · sommaire, 2 modifications, barre d’enregistrement | bureau-1280 | 61 | 27 | 15 + 27 | 7 % |
+| a-1 Plateforme · récapitulatif avant → après | telephone | 31 | 13 | 6 + 10 | 10.44 % |
+| a-1 Plateforme · récapitulatif avant → après | bureau-1440 | 61 | 34 | 18 + 38 | 81.74 % |
+| a-1 Plateforme · récapitulatif avant → après | bureau-1280 | 61 | 34 | 17 + 37 | 79.74 % |
+| a-2 Fonctions activables · en phrases | telephone | 31 | 17 | 0 + 5 | 7.96 % |
+| a-2 Fonctions activables · en phrases | bureau-1440 | 61 | 29 | 17 + 12 | 2.92 % |
+| a-2 Fonctions activables · en phrases | bureau-1280 | 61 | 29 | 17 + 12 | 3.13 % |
+| a-3 Fonctions activables · « Régler… » (rôles, agences, part, résumé) | telephone | 31 | 17 | 0 + 5 | 7.96 % |
+| a-3 Fonctions activables · « Régler… » (rôles, agences, part, résumé) | bureau-1440 | 61 | 47 | 21 + 25 | 78.98 % |
+| a-3 Fonctions activables · « Régler… » (rôles, agences, part, résumé) | bureau-1280 | 61 | 47 | 21 + 25 | 76.57 % |
+| a-4 Fonctions activables · ouvrir à tout le monde, récapitulatif | telephone | 31 | 17 | 0 + 5 | 7.96 % |
+| a-4 Fonctions activables · ouvrir à tout le monde, récapitulatif | bureau-1440 | 62 | 37 | 18 + 19 | 87.62 % |
+| a-4 Fonctions activables · ouvrir à tout le monde, récapitulatif | bureau-1280 | 62 | 37 | 18 + 19 | 86.25 % |
+| a-7 Fonctions activables · aucune | telephone | — | — | — | non relevé : aucune fonction activable : le catalogue est défini en code, jamais vide en dev |
+| a-7 Fonctions activables · aucune | bureau-1440 | — | — | — | non relevé : aucune fonction activable : le catalogue est défini en code, jamais vide en dev |
+| a-7 Fonctions activables · aucune | bureau-1280 | — | — | — | non relevé : aucune fonction activable : le catalogue est défini en code, jamais vide en dev |
+| a-9 Lecture en échec | telephone | 31 | 10 | 1 + 4 | 17.03 % |
+| a-9 Lecture en échec | bureau-1440 | 61 | 15 | 3 + 6 | 13.75 % |
+| a-9 Lecture en échec | bureau-1280 | 61 | 15 | 3 + 6 | 13.22 % |
+| a-10 Niveau Lecture : réservé (les trois onglets) | telephone | 26 | 5 | 1 + 7 | 0.67 % |
+| a-10 Niveau Lecture : réservé (les trois onglets) | bureau-1440 | 34 | 11 | 2 + 7 | 1.33 % |
+| a-10 Niveau Lecture : réservé (les trois onglets) | bureau-1280 | 34 | 11 | 2 + 7 | 1.5 % |
+
+**Corrigé dans cette passe :**
+
+
+**Écarts acceptés :**
+
+- Écart de brique : en-têtes de `DataTable` (« Fonction », « Ouverte à », « Pour vous » : 10,8 px graisse 500 non capitales au lieu de 11 px 600 capitales) ; boutons sm « Essayer pour moi » et « Régler… » (13 px au lieu de 12, 28,8 de haut).
+- Au téléphone, paramètres et fonctions en lecture seule : ni barre d'enregistrement ni « Régler… » — les écrans 0, 1, 3 et 4 du téléphone montrent la page en lecture.
+- Valeurs posées par le perturbateur (pénalité 3 %, relances 3, 7, 15, 30 ; portée : un rôle, Dakar Immo, 30 %) et non enregistrées : aucune écriture en base.
+- Voile des dialogues et des feuilles (≈ 80 % de pixels sur les écrans à dialogue, rail et colonne ≈ 98 %) et bordure transparente de `Button` : primitives partagées avec `/app`, écart accepté ([ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 3).
+- Écart de brique (passe des briques à part, non corrigé ici) : `Button` sm (28,8 px au lieu de 32, rayon 9 au lieu de 7,2), `Select`, `DataTable` (en-têtes graisse 700, 28,8 px, non capitales 11 px ; lignes 36 au lieu de 40), `StatusBadge` et pastilles (10,8 px), `PuceDeFiltre` (28,8 au lieu de 30) à la densité ×0,9 ; trait des icônes (1,5 au lieu de 2) ; `PageDeConsole` (`space-y-6`, fil d'Ariane, H1 du téléphone).
+- Écart de coque : zone « colonne » à 0,52–0,55 % (> 0,5 %) — ordre avatar/nom au pied, icône du rail `settings` au lieu de `sliders-horizontal`, boîte active ; `SousNavigation` au téléphone (14 px au lieu de 15, 44 px au lieu de 48). D'où AC-F4 non coché.
+- Encre translucide : aucune corrigée ici (TCK-658, accepté d'avance).
+- Données : la base de dev n'est pas le jeu de la maquette (noms, comptes, dates) — les écarts de texte qui en viennent sont des absents « des deux côtés », pas des défauts.
+
+**Critères :** AC-F5 coché (le tableau). AC-F6 ouvert : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe, mais le relevé ne prouve pas que la barre collante laisse le dernier champ visible à 1280. AC-F2/F3 ouverts : les écarts de brique. AC-F4 ouvert : colonne 0,53 %, onglets 4,1 % sur l'écran 10.

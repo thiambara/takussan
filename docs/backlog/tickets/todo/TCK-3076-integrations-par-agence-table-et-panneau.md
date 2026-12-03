@@ -91,12 +91,12 @@ meta: { total, failing }
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3076.json` (modèle de TCK-2684) : écrans « Intégrations · table par agence », « Intégrations · panneau d'Orange Money · Dakar Immo », « Intégrations · aucune » de `console-f13-parametres` a=a, persona `super_admin`, route, état reproduit, rôles des composants, zones identiques (coque, `SousNavigation`), alias ; références de la page gelées par TCK-3075 (le gel est par page), ou par ce ticket s’il passe le premier.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3076.json` (modèle de TCK-2684) : écrans « Intégrations · table par agence », « Intégrations · panneau d'Orange Money · Dakar Immo », « Intégrations · aucune » de `console-f13-parametres` a=a, persona `super_admin`, route, état reproduit, rôles des composants, zones identiques (coque, `SousNavigation`), alias ; références de la page gelées par TCK-3075 (le gel est par page), ou par ce ticket s’il passe le premier.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, le panneau ouvert laisse lisibles Agence, Fournisseur et État ; à 1024 et 768, `scrollWidth − innerWidth = 0` ; à 360, agence et état visibles sans défilement de côté.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F6 — À 1280, le panneau ouvert laisse lisibles Agence, Fournisseur et État ; à 1024 et 768, `scrollWidth − innerWidth = 0` ; à 360, agence et état visibles sans défilement de côté.
 
 ## Hors périmètre
 
@@ -117,3 +117,37 @@ Voir « Livraison ».
 - **Gardes** : `integrations.tsx` retiré de `gestes-des-ecritures` (16 → 15) et de la liste « en attente » de `gestes-de-plateforme`.
 - **Écarts assumés** : sous-titre du ticket (pas celui, commun, de la maquette) ; « Sain » (ticket) au lieu de « Fonctionne » ; panneau à 480 px (`PanneauDroit`) au lieu de 440 ; « Tester la connexion » sans points de suspension (aucun dialogue) ; le formulaire lit les champs du schéma dans `masked_credentials` (plus de `GET …/schema`) ; pas de bandeau de motif de la dernière notification dans le panneau (l'API n'en sert pas).
 - **Non fait** : fiche `fidelite/TCK-3076.json` et comparaisons au pixel AC-F1 à F6 ; captures relevées sous charge (1280 et 390 lisibles, `scrollWidth − innerWidth = 0` ; 1440 restée en squelette) ; panneau et dialogue de remplacement **non vus au navigateur** (éprouvés au test seulement) ; 1024 et 768 non mesurés. Écarts vus : combobox d'agence sans « Agence : » (brique partagée `AgencyCombobox`), ville absente des données de dev (aucune adresse d'agence seedée).
+
+### Fidélité (passe du 2026-12-03)
+
+Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDELITE_BASE_MAQUETTES=http://localhost:3001` ; rapports dans `takussan-web/.fidelite/TCK-3076/` (`cote-a-cote.png`, `rapport.json` par écran × appareil).
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
+|---|---|---|---|---|---|
+| a-5 Intégrations · table par agence | telephone | 31 | 13 | 10 + 4 | 14.85 % |
+| a-5 Intégrations · table par agence | bureau-1440 | 71 | 47 | 41 + 7 | 5.21 % |
+| a-5 Intégrations · table par agence | bureau-1280 | 71 | 47 | 41 + 7 | 5.55 % |
+| a-6 Intégrations · panneau d’Orange Money · Dakar Immo | telephone | 31 | 13 | 10 + 20 | 46.37 % |
+| a-6 Intégrations · panneau d’Orange Money · Dakar Immo | bureau-1440 | 68 | 53 | 47 + 19 | 10.97 % |
+| a-6 Intégrations · panneau d’Orange Money · Dakar Immo | bureau-1280 | 65 | 56 | 47 + 19 | 12.02 % |
+| a-8 Intégrations · aucune | telephone | — | — | — | non relevé : aucune intégration : il faudrait supprimer les comptes de paiement de la base de dev (interdit) |
+| a-8 Intégrations · aucune | bureau-1440 | — | — | — | non relevé : aucune intégration : il faudrait supprimer les comptes de paiement de la base de dev (interdit) |
+| a-8 Intégrations · aucune | bureau-1280 | — | — | — | non relevé : aucune intégration : il faudrait supprimer les comptes de paiement de la base de dev (interdit) |
+
+**Corrigé dans cette passe :**
+
+- Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3076.json` écrite : écrans 5, 6 et 8 de `console-f13-parametres`, route `/super-admin/integrations`, alias « Fonctionne » → « Sain » et « Dernier paiement » → « Dernière utilisation », zones de tête et d'onglets.
+- « Tester la connexion » quitte le corps du panneau pour son pied, à côté de « Remplacer des identifiants… », comme la maquette (`integrations.tsx`, `IntegrationTestButton` prend une `className`).
+
+**Écarts acceptés :**
+
+- Colonnes « Dernière utilisation » et « Sain », sous-titre, bandeau de motif d'échec : données de dev (aucun compte en échec, aucune notification reçue).
+- `PanneauDroit` de 480 px et `AgencyCombobox` (largeur, hauteur 44, filtres repliés sur deux lignes à 1280) : écart de brique.
+- Au téléphone, le détail est une `FeuilleDuBas` (voile sur l'en-tête, 97 %).
+- Voile des dialogues et des feuilles (≈ 80 % de pixels sur les écrans à dialogue, rail et colonne ≈ 98 %) et bordure transparente de `Button` : primitives partagées avec `/app`, écart accepté ([ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 3).
+- Écart de brique (passe des briques à part, non corrigé ici) : `Button` sm (28,8 px au lieu de 32, rayon 9 au lieu de 7,2), `Select`, `DataTable` (en-têtes graisse 700, 28,8 px, non capitales 11 px ; lignes 36 au lieu de 40), `StatusBadge` et pastilles (10,8 px), `PuceDeFiltre` (28,8 au lieu de 30) à la densité ×0,9 ; trait des icônes (1,5 au lieu de 2) ; `PageDeConsole` (`space-y-6`, fil d'Ariane, H1 du téléphone).
+- Écart de coque : zone « colonne » à 0,52–0,55 % (> 0,5 %) — ordre avatar/nom au pied, icône du rail `settings` au lieu de `sliders-horizontal`, boîte active ; `SousNavigation` au téléphone (14 px au lieu de 15, 44 px au lieu de 48). D'où AC-F4 non coché.
+- Encre translucide : aucune corrigée ici (TCK-658, accepté d'avance).
+- Données : la base de dev n'est pas le jeu de la maquette (noms, comptes, dates) — les écarts de texte qui en viennent sont des absents « des deux côtés », pas des défauts.
+
+**Critères :** AC-F1 coché (la fiche). AC-F5 coché (le tableau). AC-F6 coché : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe ; à 1280, le panneau ouvert laisse lisibles Agence, Fournisseur et État. AC-F2/F3 ouverts : les écarts de brique, et l'écran 8 n'est pas relevé. AC-F4 ouvert : colonne 0,53 %, tête de page 6,7 % (le sous-titre diffère).

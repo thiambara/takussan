@@ -85,11 +85,11 @@ Lit (aucune route neuve ici, toutes de TCK-3071) :
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3072.json` (modèle de TCK-2684) : les quatorze écrans de `console-f13-sante` a=a cités plus haut, persona (`super_admin`, `viewer`) et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket** et entrée dans `references/retenues.json`.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3072.json` (modèle de TCK-2684) : les quatorze écrans de `console-f13-sante` a=a cités plus haut, persona (`super_admin`, `viewer`) et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket** et entrée dans `references/retenues.json`.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9, [ADR-0107](../../../adr/0107-la-densite-du-bureau-est-un-jeu-de-jetons.md)), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques (coque, `SousNavigation`) ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 360, aucune pastille d'état ni bouton coupé (`scrollWidth − innerWidth = 0`) ; à 1280, le panneau de détail des tâches s'ouvre sans masquer la colonne « Rejeu » ; à 1024 et 768, pas de défilement horizontal du document.
 
 ## Hors périmètre
@@ -105,6 +105,75 @@ Lit (aucune route neuve ici, toutes de TCK-3071) :
 - Écart AC2 : le point de santé de la colonne reste celui de TCK-3036 (vert / rouge) ; ni « éteint » ni ambre — la nuance se lit dans la page. AC2 non coché pour ce seul point.
 - Écart : un type déplié liste ses `latest_ids` (« Échec n° … ») sans heure par échec — l'API des groupes n'en rend pas ; le détail se lit à l'ouverture. Le rejeu reste unitaire, la masse compte les groupes non filtrés (`retry-all` ignore la file).
 - Fidélité : fiche `TCK-3072.json`, références `console-f13-sante` gelées, entrée dans `retenues.json` ; captures 1440/1280/390 sans débord. Comparaison écran par écran (AC-F2 à F6) non faite.
+
+### Fidélité (passe du 2026-12-03)
+
+Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDELITE_BASE_MAQUETTES=http://localhost:3001` ; rapports dans `takussan-web/.fidelite/TCK-3072/` (`cote-a-cote.png`, `rapport.json` par écran × appareil).
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
+|---|---|---|---|---|---|
+| a-0 État — SMS dégradé depuis 13:50 | telephone | 30 | 13 | 12 + 10 | 26.18 % |
+| a-0 État — SMS dégradé depuis 13:50 | bureau-1440 | 66 | 57 | 19 + 13 | 5.31 % |
+| a-0 État — SMS dégradé depuis 13:50 | bureau-1280 | 66 | 58 | 18 + 10 | 5.61 % |
+| a-1 État — tout fonctionne | telephone | 29 | 11 | 12 + 14 | 17.79 % |
+| a-1 État — tout fonctionne | bureau-1440 | 65 | 52 | 14 + 20 | 4.34 % |
+| a-1 État — tout fonctionne | bureau-1280 | 65 | 52 | 14 + 20 | 4.73 % |
+| a-2 État — niveau Lecture | telephone | 22 | 12 | 8 + 11 | 30.65 % |
+| a-2 État — niveau Lecture | bureau-1440 | 46 | 49 | 10 + 9 | 4.84 % |
+| a-2 État — niveau Lecture | bureau-1280 | 46 | 49 | 10 + 9 | 5.07 % |
+| a-3 État — chargement | telephone | — | — | — | non relevé : chargement non tenu : la lecture répond avant la capture, le relevé montrerait la page chargée |
+| a-3 État — chargement | bureau-1440 | — | — | — | non relevé : chargement non tenu : la lecture répond avant la capture, le relevé montrerait la page chargée |
+| a-3 État — chargement | bureau-1280 | — | — | — | non relevé : chargement non tenu : la lecture répond avant la capture, le relevé montrerait la page chargée |
+| a-4 État — lecture en échec | telephone | 29 | 11 | 3 + 4 | 19.54 % |
+| a-4 État — lecture en échec | bureau-1440 | 63 | 17 | 4 + 5 | 13.89 % |
+| a-4 État — lecture en échec | bureau-1280 | 63 | 17 | 4 + 5 | 13.39 % |
+| a-5 Tâches en échec — par type | telephone | 30 | 14 | 2 + 7 | 8.72 % |
+| a-5 Tâches en échec — par type | bureau-1440 | 60 | 30 | 10 + 15 | 3.83 % |
+| a-5 Tâches en échec — par type | bureau-1280 | 60 | 30 | 10 + 15 | 4.18 % |
+| a-6 Tâches en échec — détail ouvert | telephone | 30 | 18 | 6 + 17 | 22.89 % |
+| a-6 Tâches en échec — détail ouvert | bureau-1440 | 60 | 42 | 8 + 22 | 9.91 % |
+| a-6 Tâches en échec — détail ouvert | bureau-1280 | 60 | 42 | 8 + 22 | 11.04 % |
+| a-7 Rejouer une tâche sûre | telephone | 30 | 21 | 2 + 22 | 56.31 % |
+| a-7 Rejouer une tâche sûre | bureau-1440 | 61 | 35 | 10 + 38 | 88.55 % |
+| a-7 Rejouer une tâche sûre | bureau-1280 | 61 | 35 | 10 + 38 | 87.44 % |
+| a-8 Rejouer quand même une tâche non sûre | telephone | — | — | — | non relevé : au téléphone, une tâche non sûre ne se rejoue pas (décision du ticket) : pas de « Rejouer quand même » |
+| a-8 Rejouer quand même une tâche non sûre | bureau-1440 | 61 | 34 | 11 + 38 | 86.97 % |
+| a-8 Rejouer quand même une tâche non sûre | bureau-1280 | 61 | 34 | 11 + 38 | 85.97 % |
+| a-9 Rejouer les tâches sûres (masse) | telephone | — | — | — | non relevé : au téléphone, pas de rejeu en masse (décision du ticket) |
+| a-9 Rejouer les tâches sûres (masse) | bureau-1440 | 60 | 32 | 10 + 22 | 87.22 % |
+| a-9 Rejouer les tâches sûres (masse) | bureau-1280 | 60 | 32 | 10 + 22 | 85.87 % |
+| a-10 Aucune tâche en échec | telephone | 29 | 11 | 0 + 5 | 4.3 % |
+| a-10 Aucune tâche en échec | bureau-1440 | 60 | 17 | 5 + 9 | 0.81 % |
+| a-10 Aucune tâche en échec | bureau-1280 | 60 | 17 | 5 + 9 | 0.87 % |
+| a-11 Planificateur — à regarder | telephone | 30 | 15 | 4 + 31 | 13.19 % |
+| a-11 Planificateur — à regarder | bureau-1440 | 59 | 41 | 12 + 69 | 7.59 % |
+| a-11 Planificateur — à regarder | bureau-1280 | 59 | 41 | 12 + 69 | 8.09 % |
+| a-12 Planificateur — niveau Lecture | telephone | 22 | 14 | 4 + 33 | 11.65 % |
+| a-12 Planificateur — niveau Lecture | bureau-1440 | 39 | 61 | 22 + 43 | 7.87 % |
+| a-12 Planificateur — niveau Lecture | bureau-1280 | 39 | 61 | 22 + 43 | 8.37 % |
+| a-13 Planificateur — aucune tâche | telephone | — | — | — | non relevé : aucune tâche planifiée : le catalogue est défini en code, la liste n'est jamais vide en dev |
+| a-13 Planificateur — aucune tâche | bureau-1440 | — | — | — | non relevé : aucune tâche planifiée : le catalogue est défini en code, la liste n'est jamais vide en dev |
+| a-13 Planificateur — aucune tâche | bureau-1280 | — | — | — | non relevé : aucune tâche planifiée : le catalogue est défini en code, la liste n'est jamais vide en dev |
+
+**Corrigé dans cette passe :**
+
+- Sous-titre : la pastille du niveau (« Lecture », « Support ») suit le texte hors `super_admin`, comme la maquette (écrans 2 et 12) — `SousTitreDeLaSante` (`sante/EnTeteDeLaSante.tsx`), posé sur les trois pages ; test `sante/__tests__/SousTitreDeLaSante.test.tsx`, `titres.tck-3073` mis à jour.
+- Titres de section du téléphone : interligne 18 px (`leading-normal`) au lieu de 16 (`system-health.tsx`).
+
+**Écarts acceptés :**
+
+- Bascule « Par type / Une par une » des tâches en échec : présente au produit, absente de la maquette (ajout de livraison) — absents de la maquette.
+- À 1280, le panneau de détail recouvre la colonne « Rejeu » (« Non sûre à rejouer : s’appliqu… » coupé) au lieu de la laisser lisible : défaut de mise en page du panneau, non corrigé ici — AC-F6 reste ouvert.
+- « Rejouer… » du panneau : bouton plein au produit, contour à la maquette.
+- Écrans 5 à 9 relevés sur trois échecs posés pour la passe (`ExpireEndedLeasesJob` ×2 sûrs, `ApplyLateFeesJob` non sûr), retirés ensuite ; jeu de la maquette différent (noms, files).
+- Taille de 12 px sans jeton : laissée en `text-xs` (titres de section du téléphone) — à trancher par la passe des briques.
+- Voile des dialogues et des feuilles (≈ 80 % de pixels sur les écrans à dialogue, rail et colonne ≈ 98 %) et bordure transparente de `Button` : primitives partagées avec `/app`, écart accepté ([ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 3).
+- Écart de brique (passe des briques à part, non corrigé ici) : `Button` sm (28,8 px au lieu de 32, rayon 9 au lieu de 7,2), `Select`, `DataTable` (en-têtes graisse 700, 28,8 px, non capitales 11 px ; lignes 36 au lieu de 40), `StatusBadge` et pastilles (10,8 px), `PuceDeFiltre` (28,8 au lieu de 30) à la densité ×0,9 ; trait des icônes (1,5 au lieu de 2) ; `PageDeConsole` (`space-y-6`, fil d'Ariane, H1 du téléphone).
+- Écart de coque : zone « colonne » à 0,52–0,55 % (> 0,5 %) — ordre avatar/nom au pied, icône du rail `settings` au lieu de `sliders-horizontal`, boîte active ; `SousNavigation` au téléphone (14 px au lieu de 15, 44 px au lieu de 48). D'où AC-F4 non coché.
+- Encre translucide : aucune corrigée ici (TCK-658, accepté d'avance).
+- Données : la base de dev n'est pas le jeu de la maquette (noms, comptes, dates) — les écarts de texte qui en viennent sont des absents « des deux côtés », pas des défauts.
+
+**Critères :** AC-F1 (fiche complète, 14 écrans) et AC-F5 (le tableau ci-dessus) cochés. AC-F2/F3 ouverts : les écarts de brique et de coque restent à leur passe. AC-F4 ouvert : colonne 0,52–0,55 %, onglets 1,2 à 16 % quand un panneau ou la bascule décale la zone. AC-F6 ouvert : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe, mais le panneau masque « Rejeu » à 1280.
 
 ## Notes d'implémentation
 

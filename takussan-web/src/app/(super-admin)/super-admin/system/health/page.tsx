@@ -5,7 +5,7 @@ import { HealthDashboard } from '@/components/admin/super/system-health';
 import { PageDeConsole } from '@/components/admin/super/briques/PageDeConsole';
 import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-server';
 // TCK-3072 — l'en-tête de Santé : l'heure de lecture, « Relancer les sondes », les onglets et leurs pastilles.
-import { ActionsDeLaSante, OngletsDeLaSante } from '@/components/admin/super/sante/EnTeteDeLaSante';
+import { ActionsDeLaSante, OngletsDeLaSante, SousTitreDeLaSante } from '@/components/admin/super/sante/EnTeteDeLaSante';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('superAdmin.pages.systemHealth');
@@ -25,7 +25,7 @@ export default async function SuperAdminHealthPage() {
   const tSante = await getTranslations('superAdmin.sante');
 
   return (
-    <PageDeConsole title={t('title')} description={tSante('sousTitre')} actions={<ActionsDeLaSante />} sousNavigation={<OngletsDeLaSante />}>
+    <PageDeConsole title={t('title')} description={<SousTitreDeLaSante texte={tSante('sousTitre')} />} actions={<ActionsDeLaSante />} sousNavigation={<OngletsDeLaSante />}>
       <HealthDashboard />
     </PageDeConsole>
   );

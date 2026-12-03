@@ -120,7 +120,16 @@
   "persona": "console-super-admin (écrans 0 à 5) ; console-support (6) ; console-viewer (7)",
   "etat": "Base de dev semée (journal d’activité réel, ~11 600 entrées). Écrans 1 et 2 : clic sur une entrée de réglage / d’une consultation ; 3 : puce « Gestes sensibles » ; 4 : un filtre sans résultat ; 5 : API refusée. Les écrans 1 à 7 sont couverts par JournalDAudit.test.tsx ; seul l’écran 0 a été relevé au navigateur (390, 1280, 1440)."
  },
- "zones": [],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
+  }
+ ],
  "alias": {
   "Frais de retard": "Pénalité de retard d’un bail neuf",
   "Période : 30 derniers jours": "Période : Toute la période",

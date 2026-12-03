@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3079",
  "coque": false,
+ "etend": "TCK-3036.json",
  "ecrans": [
   {
    "page": "console-f13-vitesse",
@@ -100,27 +101,24 @@
     "min": 200
    },
    "contenu": false
-  },
-  {
-   "nom": "explication sous la table",
-   "produit": {
-    "boiteDe": "75ᵉ centile",
-    "min": 20
-   },
-   "maquette": {
-    "boiteDe": "75ᵉ centile",
-    "min": 20
-   }
   }
  ],
  "zones": [
   {
-   "nom": "coque de la console",
-   "note": "TCK-3036 — rail, colonne, barre du haut"
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
   },
   {
-   "nom": "en-tête de Rapports et SousNavigation",
-   "note": "TCK-3047 / TCK-3037 — titre « Rapports », sous-titre « à jour à », onglets"
+   "appareil": "desktop",
+   "nom": "onglets (SousNavigation, TCK-3037)",
+   "x": 300,
+   "y": 96,
+   "w": 700,
+   "h": 37
   }
  ],
  "alias": {

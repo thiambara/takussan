@@ -457,7 +457,6 @@ function PanneauDIntegration({
         </dl>
         <p className="mt-1 text-xs text-muted-foreground">{t('panneau.identifiantsAide')}</p>
       </div>
-      {!telephone && peutAgir ? <IntegrationTestButton integrationId={integration.id} /> : null}
       <NotificationsRecues integrationId={integration.id} />
       {integration.agency && gesteDeLAgence ? (
         <Geste geste={gesteDeLAgence}>
@@ -490,10 +489,14 @@ function PanneauDIntegration({
         titre={titre}
         pied={
           integration && peutAgir ? (
-            <Button type="button" variant="outline" className="flex-1" onClick={() => setRemplacer(true)}>
-              <Replace className="size-3.5" aria-hidden="true" />
-              {t('panneau.remplacer')}
-            </Button>
+            // Passe de fidélité (TCK-3076) : les deux gestes au pied du panneau, comme la maquette.
+            <>
+              <IntegrationTestButton integrationId={integration.id} className="flex-1" />
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setRemplacer(true)}>
+                <Replace className="size-3.5" aria-hidden="true" />
+                {t('panneau.remplacer')}
+              </Button>
+            </>
           ) : undefined
         }
       >
@@ -507,7 +510,7 @@ function PanneauDIntegration({
 }
 
 /** « Tester la connexion » : un appel sous step-up, sans récapitulatif (il n'écrit rien chez l'agence). */
-export function IntegrationTestButton({ integrationId }: { readonly integrationId: number }) {
+export function IntegrationTestButton({ integrationId, className }: { readonly integrationId: number; readonly className?: string }) {
   const t = useTranslations('superAdmin.integrations');
   const messageErreur = useMessageErreurApi();
   const garde = useGardeDoubleFacteur();
@@ -529,8 +532,8 @@ export function IntegrationTestButton({ integrationId }: { readonly integrationI
   });
 
   return (
-    <div className="space-y-1.5">
-      <Button type="button" variant="outline" onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+    <div className={cn('space-y-1.5', className)}>
+      <Button type="button" variant="outline" className="w-full" onClick={() => mutation.mutate()} disabled={mutation.isPending}>
         <PlugZap className="size-3.5" aria-hidden="true" />
         {t('panneau.tester')}
       </Button>

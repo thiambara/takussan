@@ -1,0 +1,99 @@
+{
+ "ticket": "TCK-3076",
+ "coque": false,
+ "etend": "TCK-3036.json",
+ "ecrans": [
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 5,
+   "id": "table",
+   "nom": "Intégrations · table par agence",
+   "route": "/super-admin/integrations",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-5-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 6,
+   "id": "panneau",
+   "nom": "Intégrations · panneau d’Orange Money · Dakar Immo",
+   "route": "/super-admin/integrations",
+   "persona": "console-super-admin (clic sur la ligne Orange Money de Dakar Immo : `--perturber`)",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-6-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "ecran": 8,
+   "id": "aucune",
+   "nom": "Intégrations · aucune",
+   "route": "/super-admin/integrations",
+   "persona": "console-super-admin (aucune intégration : voir `produit.etat`)",
+   "references": {
+    "telephone": "references/console-f13-parametres/a-8-telephone.json",
+    "bureau-1440": "references/console-f13-parametres/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-f13-parametres/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/integrations",
+  "persona": "console-super-admin",
+  "etat": "Base de dev du 2026-12-03, telle quelle. Écran 6 : un clic sur la ligne Orange Money de Dakar Immo (`--perturber`, aucun geste). Écrans « Lecture en échec » (9) et « Niveau Lecture » (10) : relevés par TCK-3075 sur Plateforme — mêmes briques `LectureIndisponible` et « Réservé » (TCK-3037), l’onglet actif seul diffère. Références : celles de `console-f13-parametres` gelées par TCK-3075 (le gel est par page).",
+  "defiler": null,
+  "perturber": "écran 6 : clic sur la première ligne dont le texte contient « Orange Money » et « Dakar Immo »"
+ },
+ "roles": [
+  {
+   "nom": "ligne des fournisseurs de la plateforme",
+   "produit": { "boiteDe": "Fournisseurs de la plateforme", "min": 30 },
+   "maquette": { "boiteDe": "Fournisseurs de la plateforme", "min": 30 }
+  },
+  {
+   "appareil": "desktop",
+   "nom": "table des intégrations",
+   "produit": { "boiteDe": "Environnement", "min": 120 },
+   "maquette": { "boiteDe": "Environnement", "min": 120 },
+   "contenu": false
+  },
+  {
+   "appareil": "desktop",
+   "nom": "panneau d’une intégration",
+   "produit": { "boiteDe": "Notifications reçues", "min": 600 },
+   "maquette": { "boiteDe": "Notifications reçues", "min": 600 },
+   "contenu": false
+  }
+ ],
+ "zones": [
+  { "appareil": "desktop", "nom": "tête de page (titre et sous-titre)", "x": 300, "y": 20, "w": 560, "h": 64 },
+  { "appareil": "desktop", "nom": "onglets (SousNavigation, TCK-3037)", "x": 300, "y": 96, "w": 700, "h": 37 }
+ ],
+ "alias": {
+  "Fonctionne": "Sain",
+  "Dernier paiement": "Dernière utilisation"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  { "ecran": "a-*", "element": "agences, fournisseurs, dates, environnements", "propriete": "texte", "exception": "donnée", "motif": "Ceux de l’API (base de dev), pas ceux de la maquette (exception du ticket)." },
+  { "ecran": "a-5-*", "element": "colonne « Dernier paiement »", "propriete": "texte", "exception": "donnée", "motif": "« Dernière utilisation » : une facture n’a pas de date d’encaissement, `last_payment_at` ne se mesure pas (contrat du ticket, § Livraison)." },
+  { "ecran": "a-5-*", "element": "état « Fonctionne »", "propriete": "texte", "exception": "ticket", "motif": "« Sain » : le vocabulaire du ticket (Direction UX)." },
+  { "ecran": "a-5-*", "element": "sous-titre de la page", "propriete": "texte", "exception": "ticket", "motif": "Le sous-titre du ticket (« Les comptes de paiement des agences, leur état et ce que le fournisseur leur a envoyé. »), pas celui commun à Paramètres." },
+  { "ecran": "a-6-*", "element": "largeur du panneau", "propriete": "largeur", "exception": "brique", "motif": "`PanneauDroit` partagé : 480 px au lieu de 440." },
+  { "ecran": "a-6-*", "element": "bandeau du motif de la dernière notification", "propriete": "absent", "exception": "donnée", "motif": "L’API ne sert pas de motif de la dernière notification." },
+  { "ecran": "a-5-*", "element": "filtre « Agence : Toutes »", "propriete": "texte", "exception": "brique", "motif": "`AgencyCombobox` partagé, sans préfixe « Agence : »." }
+ ]
+}

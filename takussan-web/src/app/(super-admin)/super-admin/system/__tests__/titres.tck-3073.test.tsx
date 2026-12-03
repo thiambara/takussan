@@ -29,10 +29,12 @@ describe('Santé — titres des trois onglets (TCK-3073, AC7)', () => {
     ['Planificateur', planificateur],
   ])('%s : H1 « Santé », sous-titre commun, actions et onglets de Santé', async (_, page) => {
     const rendu = (await page.default()) as {
-      props: { title: string; description: string; actions: { type: { name: string } }; sousNavigation: { type: { name: string } } };
+      props: { title: string; description: { type: { name: string }; props: { texte: string } }; actions: { type: { name: string } }; sousNavigation: { type: { name: string } } };
     };
     expect(rendu.props.title).toBe('Santé');
-    expect(rendu.props.description).toBe('Ce qui fonctionne, ce qui ne fonctionne pas, et depuis quand.');
+    // Passe de fidélité (TCK-3072) : le sous-titre porte la pastille du niveau hors `super_admin` (« Lecture »).
+    expect(rendu.props.description.type.name).toBe('SousTitreDeLaSante');
+    expect(rendu.props.description.props.texte).toBe('Ce qui fonctionne, ce qui ne fonctionne pas, et depuis quand.');
     expect(rendu.props.actions.type.name).toBe('ActionsDeLaSante');
     expect(rendu.props.sousNavigation.type.name).toBe('OngletsDeLaSante');
   });

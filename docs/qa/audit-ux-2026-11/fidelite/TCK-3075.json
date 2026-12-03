@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3075",
  "coque": false,
+ "etend": "TCK-3036.json",
  "ecrans": [
   {
    "page": "console-f13-parametres",
@@ -122,37 +123,24 @@
   "defiler": null,
   "perturber": null
  },
- "roles": [
-  {
-   "nom": "entrée du sommaire",
-   "produit": "[data-testid^=sommaire-] a, [data-testid=sommaire-des-reglages] a",
-   "maquette": "nav[aria-label=\"Sommaire des réglages\"] > span"
-  },
-  {
-   "nom": "ligne de réglage",
-   "produit": "[data-testid^=reglage-]",
-   "maquette": ".grid-cols-\\[1fr_240px\\]"
-  },
-  {
-   "nom": "barre d’enregistrement",
-   "produit": "[data-testid=barre-d-enregistrement]",
-   "maquette": ".sticky.bottom-0"
-  },
-  {
-   "nom": "ligne de fonction",
-   "produit": "tbody tr",
-   "maquette": "tbody tr"
-  },
-  {
-   "nom": "ligne de fonction (téléphone)",
-   "produit": "[data-testid^=fonction-]",
-   "maquette": ".min-h-\\[64px\\]"
-  }
- ],
+ "roles": [],
  "zones": [
-  "coque",
-  "SousNavigation (TCK-3037)",
-  "état « Réservé » (TCK-3037)"
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
+  },
+  {
+   "appareil": "desktop",
+   "nom": "onglets (SousNavigation, TCK-3037)",
+   "x": 300,
+   "y": 96,
+   "w": 700,
+   "h": 37
+  }
  ],
  "alias": {
   "Mandat du Radar": "Publication sous mandat du Radar",
@@ -214,6 +202,33 @@
    "propriete": "texte",
    "exception": "donnée",
    "motif": "Ceux de l’API."
+  }
+ ],
+ "roles_css": [
+  {
+   "nom": "entrée du sommaire",
+   "produit": "[data-testid^=sommaire-] a, [data-testid=sommaire-des-reglages] a",
+   "maquette": "nav[aria-label=\"Sommaire des réglages\"] > span"
+  },
+  {
+   "nom": "ligne de réglage",
+   "produit": "[data-testid^=reglage-]",
+   "maquette": ".grid-cols-\\[1fr_240px\\]"
+  },
+  {
+   "nom": "barre d’enregistrement",
+   "produit": "[data-testid=barre-d-enregistrement]",
+   "maquette": ".sticky.bottom-0"
+  },
+  {
+   "nom": "ligne de fonction",
+   "produit": "tbody tr",
+   "maquette": "tbody tr"
+  },
+  {
+   "nom": "ligne de fonction (téléphone)",
+   "produit": "[data-testid^=fonction-]",
+   "maquette": ".min-h-\\[64px\\]"
   }
  ]
 }

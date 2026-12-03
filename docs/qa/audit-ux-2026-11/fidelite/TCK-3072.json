@@ -220,14 +220,20 @@
   },
   "zones": [
     {
-      "nom": "coque",
-      "produit": "[data-slot=coque-console]",
-      "maquette": "[data-slot=coque-console]"
+      "appareil": "desktop",
+      "nom": "tête de page (titre et sous-titre)",
+      "x": 300,
+      "y": 20,
+      "w": 560,
+      "h": 64
     },
     {
-      "nom": "onglets",
-      "produit": "[data-testid=sous-navigation]",
-      "maquette": "nav[aria-label]"
+      "appareil": "desktop",
+      "nom": "onglets (SousNavigation, TCK-3037)",
+      "x": 300,
+      "y": 96,
+      "w": 700,
+      "h": 37
     }
   ],
   "alias": {

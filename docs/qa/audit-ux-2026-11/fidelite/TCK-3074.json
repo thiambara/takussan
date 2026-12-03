@@ -175,9 +175,12 @@
  },
  "zones": [
   {
-   "nom": "coque",
-   "produit": "[data-slot=coque-console]",
-   "maquette": "[data-slot=coque-console]"
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
   }
  ],
  "alias": {

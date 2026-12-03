@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3078",
  "coque": true,
+ "etend": "TCK-3036.json",
  "produit": {
   "route": "/super-admin/ai/{roles,usages,providers,costs}",
   "persona": "console-super-admin ; console-viewer (écran 6)",
@@ -158,8 +159,11 @@
  "zones": [
   {
    "appareil": "desktop",
-   "nom": "coque · barre latérale",
-   "role": "coque · barre latérale"
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
   },
   {
    "appareil": "desktop",

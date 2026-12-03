@@ -71,12 +71,12 @@ Le `viewer` (associé, investisseur), le `support` et le `super_admin` savent **
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3079.json` (modèle de TCK-2684) : les cinq écrans de `console-f13-vitesse` a=a cités plus haut, persona (`super_admin`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (coque, en-tête de Rapports et `SousNavigation`), alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3079.json` (modèle de TCK-2684) : les cinq écrans de `console-f13-vitesse` a=a cités plus haut, persona (`super_admin`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (coque, en-tête de Rapports et `SousNavigation`), alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, la table tient sans défilement horizontal ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F6 — À 1280, la table tient sans défilement horizontal ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -95,3 +95,43 @@ _(à remplir par implementing-specs)_
 - **Mesuré** (capture, base de dev) : 390 et 1280 `scrollWidth − innerWidth = 0`, le verdict précède la première carte.
 - **Écarts assumés** : adresse inchangée `/super-admin/web-vitals` (pas de redirection : l'onglet EST cette route) ; onglet « Rapports » et non « Activité » (hérité de TCK-3047) ; « pages vues mesurées » (somme des LCP) au lieu de « visites » ; « sous 24 h » retiré de l'état vide (aucun mécanisme, garde TCK-575), la conservation de 90 jours dite à la place ; pastilles sans ✓/✗ (maquette) ; « Lent » remplace « Mauvais ».
 - **Fidélité non soldée** : fiche `TCK-3079.json` ; références `console-f13-vitesse` gelées en partie sous charge (load 20 à 38 sur 8 cœurs : 7/15, écrans 0 et 1 complets, 2 à 1440 ; deux relevés de maquette expirés) — reste à relancer `geler --page console-f13-vitesse` machine au repos ; AC-F1 non coché tant que les 15 ne sont pas gelées ; AC-F2 à F5 non mesurés, AC-F6 à 360/768/1024 non mesurés.
+
+### Fidélité (passe du 2026-12-03)
+
+Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDELITE_BASE_MAQUETTES=http://localhost:3001` ; rapports dans `takussan-web/.fidelite/TCK-3079/` (`cote-a-cote.png`, `rapport.json` par écran × appareil).
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
+|---|---|---|---|---|---|
+| a-0 Vitesse du site (super-admin) | telephone | 33 | 25 | 16 + 11 | 21.59 % |
+| a-0 Vitesse du site (super-admin) | bureau-1440 | 58 | 83 | 23 + 26 | 6.43 % |
+| a-0 Vitesse du site (super-admin) | bureau-1280 | 58 | 83 | 23 + 26 | 7.8 % |
+| a-1 Niveau Lecture (Khady Sy) : la même page | telephone | 25 | 24 | 17 + 13 | 23.75 % |
+| a-1 Niveau Lecture (Khady Sy) : la même page | bureau-1440 | 45 | 86 | 23 + 26 | 6.41 % |
+| a-1 Niveau Lecture (Khady Sy) : la même page | bureau-1280 | 44 | 87 | 23 + 26 | 7.8 % |
+| a-2 Chargement | telephone | — | — | — | non relevé : chargement non tenu : la lecture est amorcée côté serveur, le relevé montre la page chargée (vérifié : 307 nœuds, mêmes que a-0) |
+| a-2 Chargement | bureau-1440 | — | — | — | non relevé : chargement non tenu : la lecture est amorcée côté serveur, le relevé montre la page chargée (vérifié : 307 nœuds, mêmes que a-0) |
+| a-2 Chargement | bureau-1280 | — | — | — | non relevé : chargement non tenu : la lecture est amorcée côté serveur, le relevé montre la page chargée (vérifié : 307 nœuds, mêmes que a-0) |
+| a-3 Lecture en échec, avec « Réessayer » | telephone | — | — | — | non relevé : échec non reproduit : la lecture est amorcée côté serveur, `--bloquer` ne la coupe pas (relevé identique à a-0) |
+| a-3 Lecture en échec, avec « Réessayer » | bureau-1440 | — | — | — | non relevé : échec non reproduit : la lecture est amorcée côté serveur, `--bloquer` ne la coupe pas (relevé identique à a-0) |
+| a-3 Lecture en échec, avec « Réessayer » | bureau-1280 | — | — | — | non relevé : échec non reproduit : la lecture est amorcée côté serveur, `--bloquer` ne la coupe pas (relevé identique à a-0) |
+| a-4 Pas encore de mesures | telephone | — | — | — | non relevé : pas de mesures : la base de dev en porte, les retirer est interdit |
+| a-4 Pas encore de mesures | bureau-1440 | — | — | — | non relevé : pas de mesures : la base de dev en porte, les retirer est interdit |
+| a-4 Pas encore de mesures | bureau-1280 | — | — | — | non relevé : pas de mesures : la base de dev en porte, les retirer est interdit |
+
+**Corrigé dans cette passe :**
+
+- Verdict en `text-action leading-normal` (au lieu de `text-base leading-snug`), ligne de période en `text-ui` (`SignauxWebDesVisiteurs.tsx`).
+- Huit références `console-f13-vitesse` manquantes gelées sous le verrou (a-2 téléphone et 1280, a-3 et a-4 sur les trois appareils) : 15/15. `gel.json` et `JOURNAL.md` sont à jour.
+
+**Écarts acceptés :**
+
+- Le rôle « explication sous la table » est retiré de la fiche : il visait la mauvaise boîte.
+- Le texte sr-only « Pas encore de mesure » apparaît comme absent de la maquette.
+- La zone d'onglets est à 3,5 % : écart de `SousNavigation` (la brique).
+- Voile des dialogues et des feuilles (≈ 80 % de pixels sur les écrans à dialogue, rail et colonne ≈ 98 %) et bordure transparente de `Button` : primitives partagées avec `/app`, écart accepté ([ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 3).
+- Écart de brique (passe des briques à part, non corrigé ici) : `Button` sm (28,8 px au lieu de 32, rayon 9 au lieu de 7,2), `Select`, `DataTable` (en-têtes graisse 700, 28,8 px, non capitales 11 px ; lignes 36 au lieu de 40), `StatusBadge` et pastilles (10,8 px), `PuceDeFiltre` (28,8 au lieu de 30) à la densité ×0,9 ; trait des icônes (1,5 au lieu de 2) ; `PageDeConsole` (`space-y-6`, fil d'Ariane, H1 du téléphone).
+- Écart de coque : zone « colonne » à 0,52–0,55 % (> 0,5 %) — ordre avatar/nom au pied, icône du rail `settings` au lieu de `sliders-horizontal`, boîte active ; `SousNavigation` au téléphone (14 px au lieu de 15, 44 px au lieu de 48). D'où AC-F4 non coché.
+- Encre translucide : aucune corrigée ici (TCK-658, accepté d'avance).
+- Données : la base de dev n'est pas le jeu de la maquette (noms, comptes, dates) — les écarts de texte qui en viennent sont des absents « des deux côtés », pas des défauts.
+
+**Critères :** AC-F1 est coché : la fiche existe et les références sont complètes. AC-F5 est coché : c'est le tableau. AC-F6 est coché : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe ; à 1280, la table tient sans défilement. AC-F2 et AC-F3 restent ouverts, à cause des écarts de brique et des écrans 2, 3 et 4 non reproduits. AC-F4 reste ouvert : onglets 3,5 %.
