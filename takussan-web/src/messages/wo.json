@@ -20020,6 +20020,20 @@
           "depassementAgents": "{count, plural, one {# agent dépasse le quota du plan {plan}.} other {# agents dépassent le quota du plan {plan}.}}",
           "passerEn": "Passer en {plan}",
           "verbe": "Changer de plan"
+        },
+        "resume": {
+          "titre": "Abonnement",
+          "derogations": "Dérogations",
+          "plan": "Plan",
+          "prix": "Prix",
+          "prixValeur": "{prix} par mois",
+          "commission": "Commission",
+          "commissionValeur": "{commission} des loyers encaissés",
+          "quota": "Quota",
+          "quotaValeur": "{count, plural, one {# bien publié} other {# biens publiés}}",
+          "illimite": "Illimité",
+          "renouvellement": "Renouvellement",
+          "depuis": "Depuis"
         }
       }
     },

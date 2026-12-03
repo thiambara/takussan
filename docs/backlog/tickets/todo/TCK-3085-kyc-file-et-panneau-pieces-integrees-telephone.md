@@ -78,7 +78,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/kyc/page.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents ; la barre de décision est une zone identique à celle de TCK-3086.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, table et panneau côte à côte (panneau à sa largeur de maquette) ; sous `xl`, le panneau passe en écran ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -99,3 +99,58 @@ _(à remplir par implementing-specs)_
 - Mesures (Chrome à soi) : `scrollWidth − innerWidth = 0` à 390, 768, 1024, 1280 (liste, dossier, échéance) ; références `console-f09-kyc` a gelées (33 relevés) ; fiche `fidelite/TCK-3085.json` écrite mais pas encore jouée par `compare` (AC-F1 laissé ouvert). AC3 : au navigateur jusqu'au récapitulatif (390, sans débord) ; la confirmation et l'absence de `window.open` sont prouvées en jsdom.
 - Écarts assumés : pas de nom du décideur ni du déposant (non servis), pas de « Prochaine échéance » au récapitulatif (calculée à la vérification), récapitulatif et motif dépliés dans la barre collante plutôt qu'en feuille du bas, vignette de PDF = icône. AC-F1 à F5 (comparaison au pixel) non mesurés. Le dossier décidé ailleurs est épinglé par la page (la file relue ne l'a plus) ; `?dossier=` ne retombe jamais sur un autre dossier (squelette, puis « introuvable »). Un PDF du côte à côte se recharge quand la file renouvelle ses liens signés (toutes les 7,5 min).
 
+### Fidélité (passe du 2026-12-03)
+
+Dernier relevé, après la dernière modification, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9).
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| console-f09-kyc a-0 · telephone | 29 | 11 | 4 | 5.85 % |
+| console-f09-kyc a-0 · bureau-1440 | 62 | 34 | 32 | 23.07 % |
+| console-f09-kyc a-0 · bureau-1280 | 62 | 34 | 32 | 19.47 % |
+| console-f09-kyc a-1 · telephone | 0 | 11 | 50 | 22.09 % |
+| console-f09-kyc a-1 · bureau-1440 | 62 | 34 | 32 | 23.07 % |
+| console-f09-kyc a-1 · bureau-1280 | 62 | 34 | 32 | 19.47 % |
+| console-f09-kyc a-2 · telephone | 0 | 3 | 51 | 40.82 % |
+| console-f09-kyc a-2 · bureau-1440 | 62 | 34 | 39 | 85.04 % |
+| console-f09-kyc a-2 · bureau-1280 | 62 | 34 | 39 | 81.44 % |
+| console-f09-kyc a-3 · telephone | 0 | 15 | 48 | 76.32 % |
+| console-f09-kyc a-3 · bureau-1440 | 62 | 34 | 33 | 22.73 % |
+| console-f09-kyc a-3 · bureau-1280 | 63 | 33 | 33 | 19.54 % |
+| console-f09-kyc a-4 · telephone | 0 | 24 | 49 | 62 % |
+| console-f09-kyc a-4 · bureau-1440 | 62 | 43 | 33 | 15.75 % |
+| console-f09-kyc a-4 · bureau-1280 | 62 | 43 | 33 | 14.12 % |
+| console-f09-kyc a-5 · telephone | 29 | 10 | 4 | 5.37 % |
+| console-f09-kyc a-5 · bureau-1440 | 63 | 32 | 31 | 10.85 % |
+| console-f09-kyc a-5 · bureau-1280 | 63 | 32 | 29 | 10.43 % |
+| console-f09-kyc a-8 · telephone | 29 | 8 | 7 | 9.43 % |
+| console-f09-kyc a-8 · bureau-1440 | 61 | 20 | 42 | 9.72 % |
+| console-f09-kyc a-8 · bureau-1280 | 61 | 20 | 42 | 9.06 % |
+| console-f09-kyc a-9 · telephone | 32 | 4 | 5 | 0.55 % |
+| console-f09-kyc a-9 · bureau-1440 | 49 | 9 | 7 | 1.33 % |
+| console-f09-kyc a-9 · bureau-1280 | 49 | 9 | 7 | 1.49 % |
+| console-f09-kyc a-10 · telephone | 26 | 5 | 7 | 0.58 % |
+| console-f09-kyc a-10 · bureau-1440 | 37 | 9 | 7 | 1.32 % |
+| console-f09-kyc a-10 · bureau-1280 | 37 | 9 | 7 | 1.48 % |
+
+**Corrections de cette passe** : monogramme de l'agence (40 px) en tête du dossier au bureau, titre du dossier sans `font-display`.
+
+**Écarts acceptés ou restants** :
+- données de dev : deux dossiers soumis (Dakar Immo, Thiès), pièces en PDF — vignette = icône (déjà assumé ci-dessus), pas d'alerte NINEA en double ;
+- au téléphone, l'écran du dossier garde l'en-tête de page « KYC » au-dessus de la barre « ← Dakar Immo » (écart de brique `PageDeConsole`) — zone « barre du haut » à 5 à 7 % sur a-1 et a-2, 99,9 % sur a-3 et a-4 ;
+- écran 2 (visionneuse agrandie) : le rail, la colonne et la tête sont couverts par la visionneuse — zones à 99 % attendues ;
+- écrans 6 (décidé ailleurs, 422) et 7 (file vide) non relevés : non reproductibles sans modifier des dossiers existants.
+
+**Écarts de brique signalés** (même écart sur toutes les pages de la famille ; non corrigés ici — coque et briques sont à la passe de la famille 8) :
+- `PageDeConsole` : `space-y-6` (21,6 px) entre l'en-tête et le contenu, contre `pt-5` (18 px) des maquettes ; au téléphone, l'en-tête de page (titre, sous-titre, actions) est rendu alors que les maquettes téléphone n'ont que la barre du haut.
+- `Button` `sm` / `default` dans la console : 28,8 px, rayon 9 px, filet, 12,6 px, contre `BoutonConsole` (32 px, rayon 7,2 px, 13 px). Les pages de la famille le surchargent au cas par cas (`h-[2rem] px-3 text-ui`) là où cette passe l'a touché.
+- `PuceDeFiltre` taille `sm` : 28,8 px contre 30 px.
+- `DataTable` : cellules en `text-sm` (12,6 px) contre 13 px ; en-têtes 10,8 px, graisse 500, sans capitales ni interlettrage, contre 11 px, 600, capitales, 0,05 em (déjà motivé par TCK-2688 pour la casse).
+- `StatusBadge` : 10,8 px et 21,6 px de haut contre la pastille de 12 px et 22 px.
+- Icônes lucide : trait 1,5 partout contre 2 dans les maquettes.
+- `Dialog` / `RecapitulatifDuGeste` : boîte centrée verticalement sur un voile flouté, contre la boîte posée à 64 px du haut sur un voile sans flou — d'où 79 à 91 % de pixels différents sur tout écran de dialogue (la boîte elle-même se compare par ses ancres).
+- Barre d'onglets du téléphone (coque) : entrées et onglet actif différents de la maquette de la page (« Menu » actif au lieu de l'entrée de la famille).
+
+Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-3085/<page>/a-<écran>-<appareil>/` (non versionné).
+
+AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.

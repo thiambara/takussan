@@ -288,7 +288,7 @@ export function ListeDesAgences() {
       header: t('colonnes.agence'),
       sortKey: 'name',
       sortLabel: t('tri.name'),
-      className: 'w-[19%] truncate',
+      className: 'w-[18%] truncate',
       cell: (a) => (
         <Link
           href={versLeDetail(`/super-admin/agencies/${a.id}`, requeteListe)}
@@ -299,8 +299,8 @@ export function ListeDesAgences() {
         </Link>
       ),
     },
-    { id: 'kyc', header: t('colonnes.kyc'), className: 'w-[17%]', cell: (a) => <PastilleKyc kyc={a.kyc} fmt={fmt} maintenant={maintenant} /> },
-    { id: 'plan', header: t('colonnes.plan'), className: 'w-[11%] truncate', cell: (a) => plan(a) },
+    { id: 'kyc', header: t('colonnes.kyc'), className: 'w-[16%]', cell: (a) => <PastilleKyc kyc={a.kyc} fmt={fmt} maintenant={maintenant} /> },
+    { id: 'plan', header: t('colonnes.plan'), className: 'w-[12%] truncate', cell: (a) => plan(a) },
     {
       id: 'biens', header: t('colonnes.biens'), kind: 'nombre', valeur: (a) => a.properties_count,
       sortKey: 'properties_count', sortLabel: t('tri.properties'), className: 'w-[6%]',
@@ -311,14 +311,14 @@ export function ListeDesAgences() {
     },
     {
       id: 'revenu', header: t('colonnes.revenu'), kind: 'montant', valeur: (a) => a.revenue_30d,
-      sortKey: 'revenue_30d', sortLabel: t('tri.revenue'), className: 'w-[11%]',
+      sortKey: 'revenue_30d', sortLabel: t('tri.revenue'), className: 'w-[10%]',
     },
     {
       id: 'activite', header: t('colonnes.activite'), sortKey: 'last_activity_at', sortLabel: t('tri.activity'),
       className: 'w-[9%] truncate text-muted-foreground', cell: (a) => activite(a.last_activity_at),
     },
     {
-      id: 'statut', header: t('colonnes.statut'), className: 'w-[8%]',
+      id: 'statut', header: t('colonnes.statut'), className: 'w-[9%]',
       cell: (a) => (
         <StatusBadge
           tone={a.status === 'active' ? 'success' : a.status === 'suspended' ? 'danger' : 'neutral'}
@@ -327,7 +327,7 @@ export function ListeDesAgences() {
       ),
     },
     {
-      id: 'action', header: t('colonnes.action'), headerSrOnly: true, align: 'end', className: 'w-[11%]',
+      id: 'action', header: t('colonnes.action'), headerSrOnly: true, align: 'end', className: 'w-[12%]',
       cell: (a) => {
         const action = actionDeLaLigne(a, peut, requeteListe);
         return (
@@ -391,82 +391,86 @@ export function ListeDesAgences() {
       // « Nouvelle agence » : `<Geste geste="super_admin">` dans le dialogue (TCK-3037).
       actions={<AgencyOnboardingDialog />}
     >
-      <div className="space-y-4" data-testid="liste-des-agences">
-        <RangeeDePuces aria-label={t('jetonsAria')} className="-mx-4 items-center px-4 md:mx-0 md:flex-wrap md:px-0">
-          {jetons.map((j) => (
-            <PuceDeFiltre
-              key={j.id}
-              taille="sm"
-              active={jeton === j.id}
-              compte={j.compte}
-              onClick={() => remplacer(parametresDuJeton(j.id, vue))}
-              data-jeton={j.id}
-            >
-              {j.id !== 'all' ? (
-                <span
-                  className={cn('size-1.5 rounded-full', j.id === 'suspended' ? 'bg-destructive' : 'bg-warning')}
-                  aria-hidden="true"
-                />
-              ) : null}
-              {t(`jetons.${j.id}`)}
-            </PuceDeFiltre>
-          ))}
-        </RangeeDePuces>
+      <div className="space-y-3 md:space-y-4" data-testid="liste-des-agences">
+        {/* Maquette : les jetons et la barre de filtres à 12 px l'un de l'autre (`space-y-3`), la rangée sans marge au bureau. */}
+        <div className="md:space-y-3">
+          <RangeeDePuces aria-label={t('jetonsAria')} className="-mx-4 items-center px-4 pb-1 pt-3 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:py-0">
+            {jetons.map((j) => (
+              <PuceDeFiltre
+                key={j.id}
+                // Maquette : 36 px et 14 px au téléphone (« TelAgences »), la taille `sm` (32 px, 13 px) au bureau.
+                className="md:h-8 md:px-3 md:text-ui"
+                active={jeton === j.id}
+                compte={j.compte}
+                onClick={() => remplacer(parametresDuJeton(j.id, vue))}
+                data-jeton={j.id}
+              >
+                {j.id !== 'all' ? (
+                  <span
+                    className={cn('size-1.5 rounded-full', j.id === 'suspended' ? 'bg-destructive' : 'bg-warning')}
+                    aria-hidden="true"
+                  />
+                ) : null}
+                {t(`jetons.${j.id}`)}
+              </PuceDeFiltre>
+            ))}
+          </RangeeDePuces>
 
-        <div className="hidden flex-wrap items-center gap-2 md:flex" data-testid="filtres-des-agences">
-          <DebouncedSearchInput
-            value={vue.q}
-            onCommit={(next) => remplacer({ q: next || null, page: null })}
-            placeholder={t('searchPlaceholder')}
-            aria-label={t('searchAria')}
-            busy={lecture.isFetching}
-            className="w-[calc(var(--spacing)*75)]"
-          />
-          <Select
-            value={vue.status ?? ALL}
-            onValueChange={(next) => remplacer({ status: !next || next === ALL ? null : String(next), page: null })}
-            items={statutOptions}
-          >
-            <SelectTrigger aria-label={t('statusAria')} className="w-auto min-w-[calc(var(--spacing)*32)]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {statutOptions.map((o) => (
-                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={vue.isVerified ?? ALL}
-            onValueChange={(next) => remplacer({ is_verified: !next || next === ALL ? null : String(next), page: null })}
-            items={verifOptions}
-          >
-            <SelectTrigger aria-label={t('verificationAria')} className="w-auto min-w-[calc(var(--spacing)*36)]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {verifOptions.map((o) => (
-                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <DatePicker
-            value={vue.createdFrom}
-            onValueChange={(value) => remplacer({ created_from: value || null, page: null })}
-            aria-label={t('createdFromAria')}
-            placeholder={t('createdFromAria')}
-            buttonClassName="w-[calc(var(--spacing)*38)]"
-          />
-          <DatePicker
-            value={vue.createdTo}
-            onValueChange={(value) => remplacer({ created_to: value || null, page: null })}
-            aria-label={t('createdToAria')}
-            placeholder={t('createdToAria')}
-            buttonClassName="w-[calc(var(--spacing)*38)]"
-          />
-          <Button type="button" variant="ghost" size="sm" onClick={reinitialiser} disabled={!filtresPoses}>
-            {t('reset')}
-          </Button>
+          <div className="hidden flex-wrap items-center gap-2 md:flex" data-testid="filtres-des-agences">
+            <DebouncedSearchInput
+              value={vue.q}
+              onCommit={(next) => remplacer({ q: next || null, page: null })}
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchAria')}
+              busy={lecture.isFetching}
+              className="w-[calc(var(--spacing)*83.5)]"
+            />
+            <Select
+              value={vue.status ?? ALL}
+              onValueChange={(next) => remplacer({ status: !next || next === ALL ? null : String(next), page: null })}
+              items={statutOptions}
+            >
+              <SelectTrigger aria-label={t('statusAria')} className="w-auto min-w-[calc(var(--spacing)*32)]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {statutOptions.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={vue.isVerified ?? ALL}
+              onValueChange={(next) => remplacer({ is_verified: !next || next === ALL ? null : String(next), page: null })}
+              items={verifOptions}
+            >
+              <SelectTrigger aria-label={t('verificationAria')} className="w-auto min-w-[calc(var(--spacing)*36)]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {verifOptions.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <DatePicker
+              value={vue.createdFrom}
+              onValueChange={(value) => remplacer({ created_from: value || null, page: null })}
+              aria-label={t('createdFromAria')}
+              placeholder={t('createdFromAria')}
+              buttonClassName="w-[calc(var(--spacing)*38)]"
+            />
+            <DatePicker
+              value={vue.createdTo}
+              onValueChange={(value) => remplacer({ created_to: value || null, page: null })}
+              aria-label={t('createdToAria')}
+              placeholder={t('createdToAria')}
+              buttonClassName="w-[calc(var(--spacing)*38)]"
+            />
+            <Button type="button" variant="ghost" size="sm" onClick={reinitialiser} disabled={!filtresPoses}>
+              {t('reset')}
+            </Button>
+          </div>
         </div>
 
         <EtatDeLecture
@@ -496,12 +500,12 @@ export function ListeDesAgences() {
                 className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.25rem]"
                 data-testid="table-des-agences"
               />
-              <ul aria-label={t('caption')} className="overflow-hidden rounded-xl bg-card ring-1 ring-border md:hidden" data-testid="agences-telephone">
+              <ul aria-label={t('caption')} className="-mx-4 border-t border-border bg-card md:hidden" data-testid="agences-telephone">
                 {data.data.map((a) => (
                   <li key={a.id}>
                     <LigneDeListe
                       href={versLeDetail(`/super-admin/agencies/${a.id}`, requeteListe)}
-                      className={cn('min-h-16', a.status === 'suspended' && 'opacity-70')}
+                      className={cn('min-h-16 py-2', a.status === 'suspended' && 'opacity-70')}
                       debut={<Building2 className="size-5 flex-none text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />}
                       titre={
                         <span className="flex items-baseline gap-2">
@@ -523,7 +527,7 @@ export function ListeDesAgences() {
                   </li>
                 ))}
               </ul>
-              {pied ? <p className="text-ui text-muted-foreground" data-testid="pied-des-agences">{pied}</p> : null}
+              {pied ? <p className="hidden text-ui text-muted-foreground md:block" data-testid="pied-des-agences">{pied}</p> : null}
               <Pagination page={data.meta.current_page} lastPage={data.meta.last_page} onChange={(next) => remplacer({ page: next })} />
             </div>
           ) : null}

@@ -92,7 +92,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/users/pag
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table garde ses six colonnes et la fiche ses deux colonnes (dépannage et activité · sessions et rattachements) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -114,3 +114,64 @@ _(à remplir par implementing-specs)_
 - Références `console-f09-utilisateurs` (4 écrans) et `console-f09-utilisateur` (7) gelées ; AC-F6 relevé (CDP, 2026-12-03, fiche rendue : h1 au nom) : `scrollWidth − innerWidth = 0` à 390, 768, 1024, 1280, feuille « ⋯ » au téléphone, six colonnes et fiche en deux colonnes à 1280 ; AC-F2 à F5 restent au relevé de la PR.
 - `<title>` : la liste et la fiche l'imposent par effet (`document.title`) — relevé au navigateur : le `<title>` client seul perdait contre celui des métadonnées (un `layout.tsx` aurait ouvert une frontière i18n, `check-i18n-namespaces`).
 
+### Fidélité (passe du 2026-12-03)
+
+Dernier relevé, après la dernière modification, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9).
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| console-f09-utilisateur a-0 · telephone | 0 | 12 | 40 | 15.48 % |
+| console-f09-utilisateur a-0 · bureau-1440 | 25 | 20 | 29 | 4.51 % |
+| console-f09-utilisateur a-0 · bureau-1280 | 25 | 20 | 29 | 4.9 % |
+| console-f09-utilisateur a-1 · telephone | 0 | 12 | 44 | 82.41 % |
+| console-f09-utilisateur a-1 · bureau-1440 | 25 | 22 | 29 | 5.48 % |
+| console-f09-utilisateur a-1 · bureau-1280 | 25 | 22 | 29 | 5.93 % |
+| console-f09-utilisateur a-2 · telephone | 0 | 12 | 55 | 57.65 % |
+| console-f09-utilisateur a-2 · bureau-1440 | 31 | 29 | 33 | 5.7 % |
+| console-f09-utilisateur a-2 · bureau-1280 | 31 | 29 | 33 | 6.18 % |
+| console-f09-utilisateur a-3 · telephone | 0 | 12 | 55 | 57.65 % |
+| console-f09-utilisateur a-3 · bureau-1440 | 31 | 25 | 47 | 79.01 % |
+| console-f09-utilisateur a-3 · bureau-1280 | 31 | 25 | 47 | 76.64 % |
+| console-f09-utilisateur a-4 · telephone | 0 | 13 | 43 | 15.52 % |
+| console-f09-utilisateur a-4 · bureau-1440 | 31 | 25 | 25 | 3.25 % |
+| console-f09-utilisateur a-4 · bureau-1280 | 31 | 25 | 25 | 3.52 % |
+| console-f09-utilisateur a-5 · telephone | 0 | 10 | 50 | 18.57 % |
+| console-f09-utilisateur a-5 · bureau-1440 | 31 | 23 | 45 | 6.97 % |
+| console-f09-utilisateur a-5 · bureau-1280 | 31 | 23 | 45 | 7.88 % |
+| console-f09-utilisateur a-6 · telephone | 0 | 12 | 40 | 15.48 % |
+| console-f09-utilisateur a-6 · bureau-1440 | 25 | 25 | 18 | 3.24 % |
+| console-f09-utilisateur a-6 · bureau-1280 | 25 | 25 | 18 | 3.51 % |
+| console-f09-utilisateurs a-0 · telephone | 8 | 7 | 14 | 6.44 % |
+| console-f09-utilisateurs a-0 · bureau-1440 | 26 | 7 | 35 | 2.93 % |
+| console-f09-utilisateurs a-0 · bureau-1280 | 26 | 7 | 35 | 3.07 % |
+| console-f09-utilisateurs a-1 · telephone | 4 | 7 | 29 | 7.64 % |
+| console-f09-utilisateurs a-1 · bureau-1440 | 32 | 11 | 38 | 2.79 % |
+| console-f09-utilisateurs a-1 · bureau-1280 | 32 | 11 | 38 | 2.98 % |
+| console-f09-utilisateurs a-2 · telephone | 4 | 7 | 32 | 10.3 % |
+| console-f09-utilisateurs a-2 · bureau-1440 | 38 | 50 | 51 | 4.07 % |
+| console-f09-utilisateurs a-2 · bureau-1280 | 38 | 50 | 51 | 4.3 % |
+| console-f09-utilisateurs a-3 · telephone | 4 | 7 | 26 | 6.92 % |
+| console-f09-utilisateurs a-3 · bureau-1440 | 15 | 18 | 31 | 3.5 % |
+| console-f09-utilisateurs a-3 · bureau-1280 | 15 | 18 | 31 | 3.77 % |
+
+**Corrections de cette passe** : retour de la fiche à 13 px ; recherche de la liste à 44 px ; rangée de puces sans `py-2.5` au bureau.
+
+**Écarts acceptés ou restants** :
+- libellé du retour « Retour aux utilisateurs » (maquette : « Utilisateurs ») ; pas de raccourci « / » affiché dans la recherche ;
+- données de dev : Awa sans verrou ni invitation, sessions et rattachements différents ;
+- dialogues (écran 3 de la fiche) : voile et boîte — écart de brique `Dialog` ;
+- aucune zone à contenu identique déclarée dans la fiche — AC-F4 sans mesure.
+
+**Écarts de brique signalés** (même écart sur toutes les pages de la famille ; non corrigés ici — coque et briques sont à la passe de la famille 8) :
+- `PageDeConsole` : `space-y-6` (21,6 px) entre l'en-tête et le contenu, contre `pt-5` (18 px) des maquettes ; au téléphone, l'en-tête de page (titre, sous-titre, actions) est rendu alors que les maquettes téléphone n'ont que la barre du haut.
+- `Button` `sm` / `default` dans la console : 28,8 px, rayon 9 px, filet, 12,6 px, contre `BoutonConsole` (32 px, rayon 7,2 px, 13 px). Les pages de la famille le surchargent au cas par cas (`h-[2rem] px-3 text-ui`) là où cette passe l'a touché.
+- `PuceDeFiltre` taille `sm` : 28,8 px contre 30 px.
+- `DataTable` : cellules en `text-sm` (12,6 px) contre 13 px ; en-têtes 10,8 px, graisse 500, sans capitales ni interlettrage, contre 11 px, 600, capitales, 0,05 em (déjà motivé par TCK-2688 pour la casse).
+- `StatusBadge` : 10,8 px et 21,6 px de haut contre la pastille de 12 px et 22 px.
+- Icônes lucide : trait 1,5 partout contre 2 dans les maquettes.
+- `Dialog` / `RecapitulatifDuGeste` : boîte centrée verticalement sur un voile flouté, contre la boîte posée à 64 px du haut sur un voile sans flou — d'où 79 à 91 % de pixels différents sur tout écran de dialogue (la boîte elle-même se compare par ses ancres).
+- Barre d'onglets du téléphone (coque) : entrées et onglet actif différents de la maquette de la page (« Menu » actif au lieu de l'entrée de la famille).
+
+Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-3087/<page>/a-<écran>-<appareil>/` (non versionné).
+
+AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.

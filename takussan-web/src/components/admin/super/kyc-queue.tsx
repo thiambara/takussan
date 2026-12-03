@@ -22,6 +22,7 @@ import { fetchAdminAgencyDetail, postKycReview } from '@/lib/queries/super-admin
 import { fetchDossierKyc, JOURS_D_ECHEANCE, postRappelKyc, type DossierKyc, type OngletKyc } from '@/lib/queries/file-kyc';
 import type { KycDossierStatus } from '@/types/super-admin';
 import { cn } from '@/lib/utils';
+import { initiales } from '@/lib/fiche-publique';
 
 /**
  * TCK-3085 (audit 09 § 4, décisions 1a et 3b) — la file KYC et sa décision : la liste des dossiers (à gauche au
@@ -593,8 +594,12 @@ export function KycDecisionPanel({
       ) : null}
 
       <div className={cn('flex items-center gap-3 border-b border-border px-5 py-3.5', onRetour && 'max-xl:border-b-0 max-xl:px-4 max-xl:pb-0')}>
+        {/* Maquette : le monogramme de l'agence, 40 px, au bureau. */}
+        <span aria-hidden="true" className="hidden size-[2.5rem] flex-none items-center justify-center rounded-lg bg-primary/10 text-onglet font-semibold text-primary-deep xl:inline-flex">
+          {initiales(sujet.libelle)}
+        </span>
         <div className="min-w-0 flex-1">
-          <h2 className={cn('truncate font-display text-[1.0625rem] font-semibold', onRetour && 'max-xl:hidden')} data-testid={sujet.repli ? REPLI_SUJET_TESTID : undefined}>
+          <h2 className={cn('truncate text-[1.0625rem] font-semibold', onRetour && 'max-xl:hidden')} data-testid={sujet.repli ? REPLI_SUJET_TESTID : undefined}>
             {sujet.libelle}
           </h2>
           <p className="truncate text-[0.8125rem] text-muted-foreground max-xl:text-[0.9375rem] max-xl:text-foreground">

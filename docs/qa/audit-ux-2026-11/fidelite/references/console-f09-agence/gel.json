@@ -29,23 +29,28 @@
   },
   {
    "e": 4,
-   "nom": "Dialogue « Clore l’abonnement »"
+   "nom": "Dialogue « Clore l’abonnement »",
+   "sansBureau": null
   },
   {
    "e": 5,
-   "nom": "Agence suspendue · menu « ⋯ »"
+   "nom": "Agence suspendue · menu « ⋯ »",
+   "sansBureau": null
   },
   {
    "e": 6,
-   "nom": "Niveau Lecture · Abonnement en consultation"
+   "nom": "Niveau Lecture · Abonnement en consultation",
+   "sansBureau": null
   },
   {
    "e": 7,
-   "nom": "Niveau Support · Équipe"
+   "nom": "Niveau Support · Équipe",
+   "sansBureau": null
   },
   {
    "e": 8,
-   "nom": "Équipe sans agent"
+   "nom": "Équipe sans agent",
+   "sansBureau": null
   }
  ]
 }

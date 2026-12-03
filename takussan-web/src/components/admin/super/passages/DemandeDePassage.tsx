@@ -243,7 +243,7 @@ function Demande({ demande, nom }: { readonly demande: AdminAgencyUpgradeRequest
       <Conditions items={conditions} />
       {kycOk ? (
         offre ? (
-          <div className="rounded-lg bg-primary/[0.06] px-3.5 py-3 text-sm leading-snug" data-testid="consequence-de-l-approbation">
+          <div className="rounded-lg bg-primary/[0.06] px-3.5 py-3 text-ui leading-snug" data-testid="consequence-de-l-approbation">
             <p className="font-semibold text-foreground">{t('decision.offreTitre', { plan: offre.plan.label || offre.plan.code })}</p>
             <p className="mt-0.5 text-encre-douce">{phraseOffre}</p>
           </div>
@@ -254,24 +254,15 @@ function Demande({ demande, nom }: { readonly demande: AdminAgencyUpgradeRequest
         )
       ) : (
         <div className="space-y-2">
-          <p id={idRaison} className="text-sm leading-snug text-muted-foreground" data-testid="raison-du-blocage">
+          <p id={idRaison} className="text-ui leading-snug text-muted-foreground" data-testid="raison-du-blocage">
             {raisonDuBlocage}
           </p>
           <blockquote
-            className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm leading-snug text-foreground"
+            className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-ui leading-snug text-foreground"
             aria-label={t('decision.apercuAria', { nom })}
           >
             « {t('decision.apercu')} »
           </blockquote>
-          <Geste geste={GESTE_SUPER_ADMIN}>
-            <Button className="w-full max-md:h-11" onClick={() => relance.mutate()} disabled={relance.isPending}>
-              <Send className="size-3.5" aria-hidden="true" />
-              {relance.isPending ? t('decision.relanceEnvoi') : t('decision.relancer')}
-            </Button>
-          </Geste>
-          <p className="text-xs text-muted-foreground" data-testid="derniere-relance">
-            {t('decision.derniereRelance', { quand: quandRelance, recue })}
-          </p>
         </div>
       )}
     </div>
@@ -311,9 +302,25 @@ function Demande({ demande, nom }: { readonly demande: AdminAgencyUpgradeRequest
             {t('decision.titre')}
           </h2>
           <div className="px-4 py-4">{resume}</div>
+          {/* Maquette : le pied de la colonne porte la relance, puis les deux verbes, puis la dernière relance. */}
           {enCours ? (
-            <div className="hidden gap-2 border-t border-border px-4 py-3 xl:flex" data-testid="verbes-de-la-colonne">
-              {verbes(true)}
+            <div className={cn('space-y-2 border-t border-border px-4 py-3', kycOk && 'hidden xl:block')}>
+              {!kycOk ? (
+                <Geste geste={GESTE_SUPER_ADMIN}>
+                  <Button className="w-full max-md:h-11" onClick={() => relance.mutate()} disabled={relance.isPending}>
+                    <Send className="size-3.5" aria-hidden="true" />
+                    {relance.isPending ? t('decision.relanceEnvoi') : t('decision.relancer')}
+                  </Button>
+                </Geste>
+              ) : null}
+              <div className="hidden gap-2 xl:flex" data-testid="verbes-de-la-colonne">
+                {verbes(true)}
+              </div>
+              {!kycOk ? (
+                <p className="text-xs text-muted-foreground" data-testid="derniere-relance">
+                  {t('decision.derniereRelance', { quand: quandRelance, recue })}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </aside>

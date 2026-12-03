@@ -75,8 +75,8 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/agencies/
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3083.json` : les cinq écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9, ADR-0107), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, les neuf colonnes tiennent sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0` (la table se replie en lignes sous `md`).
 
 ## Hors périmètre
@@ -100,3 +100,46 @@ _(à remplir par implementing-specs)_
 - **Écarts (le code fait foi)** : « Examiner le KYC » jugé par le geste de `/super-admin/kyc` dans l'inventaire (sentinelle `super_admin`, pas `platform.kyc.view`) et exige `dossier_id`. « Pro · 3 % », la ville en filtre, l'infobulle du motif de suspension : non servis par la liste. « Toutes » ne porte le total que sans jeton enfoncé. `fields[agencies]` reste inerte (liste écrite à la main). « Exporter » hors périmètre.
 - **Fidélité** : fiche `TCK-3083.json` (écarts motivés), entrée `retenues.json` (`bureau1280`), références `console-f09-agences` a gelées (15 relevés : 5 écrans × téléphone, 1440, 1280). Débord 0 à 360, 768, 1024, 1280, 1440. AC-F2/F4/F5 (comparaison chiffrée) non faits : à la session.
 
+### Fidélité (passe du 2026-12-03)
+
+Dernier relevé, après la dernière modification, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9).
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| console-f09-agences a-0 · telephone | 2 | 17 | 24 | 15.68 % |
+| console-f09-agences a-0 · bureau-1440 | 32 | 41 | 64 | 4.84 % |
+| console-f09-agences a-0 · bureau-1280 | 32 | 41 | 64 | 4.09 % |
+| console-f09-agences a-1 · telephone | 8 | 8 | 28 | 9.39 % |
+| console-f09-agences a-1 · bureau-1440 | 20 | 35 | 70 | 4.41 % |
+| console-f09-agences a-1 · bureau-1280 | 20 | 35 | 70 | 3.5 % |
+| console-f09-agences a-2 · telephone | 2 | 11 | 36 | 12.88 % |
+| console-f09-agences a-2 · bureau-1440 | 32 | 21 | 26 | 2.06 % |
+| console-f09-agences a-2 · bureau-1280 | 32 | 21 | 26 | 2.4 % |
+| console-f09-agences a-3 · telephone | 2 | 17 | 24 | 15.71 % |
+| console-f09-agences a-3 · bureau-1440 | 32 | 17 | 57 | 7.29 % |
+| console-f09-agences a-3 · bureau-1280 | 32 | 17 | 57 | 6 % |
+| console-f09-agences a-4 · telephone | 2 | 11 | 37 | 11.61 % |
+| console-f09-agences a-4 · bureau-1440 | 32 | 20 | 33 | 1.82 % |
+| console-f09-agences a-4 · bureau-1280 | 32 | 20 | 33 | 2.01 % |
+
+**Corrections de cette passe** : bouton « Nouvelle agence » (icône `Plus` 14 px) ; rangée de puces au téléphone (pleine largeur, `pt-3`) et au bureau (30 px de haut, 13 px, sans `py-2.5`) ; recherche à la largeur de maquette ; largeurs de colonnes de la maquette ; liste téléphone pleine largeur à filet haut, lignes de 64 px ; pied de liste caché au téléphone.
+
+**Écarts acceptés ou restants** :
+- données de dev : quatre agences, aucune suspendue (écran 2 = filtre « Suspendues » vide, pas la liste de maquette), revenus et compteurs différents — d'où la plupart des « absents » ;
+- écran 3 relevé sans attente des données (squelette), écran 4 avec `--bloquer */api/super-admin/agencies?*` (état d'erreur rendu, vérifié à l'image) ;
+- « Exporter », filtres ville et plan, format du revenu : déjà motivés dans la fiche `TCK-3083.json` ;
+- encre douce des métadonnées (TCK-658).
+
+**Écarts de brique signalés** (même écart sur toutes les pages de la famille ; non corrigés ici — coque et briques sont à la passe de la famille 8) :
+- `PageDeConsole` : `space-y-6` (21,6 px) entre l'en-tête et le contenu, contre `pt-5` (18 px) des maquettes ; au téléphone, l'en-tête de page (titre, sous-titre, actions) est rendu alors que les maquettes téléphone n'ont que la barre du haut.
+- `Button` `sm` / `default` dans la console : 28,8 px, rayon 9 px, filet, 12,6 px, contre `BoutonConsole` (32 px, rayon 7,2 px, 13 px). Les pages de la famille le surchargent au cas par cas (`h-[2rem] px-3 text-ui`) là où cette passe l'a touché.
+- `PuceDeFiltre` taille `sm` : 28,8 px contre 30 px.
+- `DataTable` : cellules en `text-sm` (12,6 px) contre 13 px ; en-têtes 10,8 px, graisse 500, sans capitales ni interlettrage, contre 11 px, 600, capitales, 0,05 em (déjà motivé par TCK-2688 pour la casse).
+- `StatusBadge` : 10,8 px et 21,6 px de haut contre la pastille de 12 px et 22 px.
+- Icônes lucide : trait 1,5 partout contre 2 dans les maquettes.
+- `Dialog` / `RecapitulatifDuGeste` : boîte centrée verticalement sur un voile flouté, contre la boîte posée à 64 px du haut sur un voile sans flou — d'où 79 à 91 % de pixels différents sur tout écran de dialogue (la boîte elle-même se compare par ses ancres).
+- Barre d'onglets du téléphone (coque) : entrées et onglet actif différents de la maquette de la page (« Menu » actif au lieu de l'entrée de la famille).
+
+Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-3083/<page>/a-<écran>-<appareil>/` (non versionné).
+
+AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 coché : les zones déclarées (tête de page, barre du haut) restent ≤ 0,5 % sur tous les écrans. AC-F5 : le tableau ci-dessus.

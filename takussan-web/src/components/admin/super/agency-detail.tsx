@@ -205,7 +205,12 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
 
   const agency = detail.data.data;
   const compte = (n: number | undefined) =>
-    typeof n === 'number' ? <span className="ml-1 tabular-nums text-muted-foreground">{n}</span> : null;
+    // Maquette (`Onglets`) : une pastille de 18 px, primaire sur l'onglet actif.
+    typeof n === 'number' ? (
+      <span className="ml-0.5 inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-foreground/7 px-1.5 text-legende font-semibold leading-none tabular-nums text-encre-douce group-data-active/onglet:bg-primary group-data-active/onglet:text-primary-foreground">
+        {n}
+      </span>
+    ) : null;
 
   return (
     <div className="space-y-5">
@@ -229,7 +234,7 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
           className="w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-2 group-data-horizontal/tabs:h-auto sm:w-fit"
         >
           {onglets.map((o) => (
-            <TabsTrigger key={o.id} value={o.id} className="flex-none">
+            <TabsTrigger key={o.id} value={o.id} className="group/onglet flex-none text-onglet">
               {t(`onglets.${o.id}`)}
               {o.id === 'equipe' ? compte(equipe.data?.meta?.total) : null}
               {o.id === 'biens' ? compte(biens.data?.meta?.total) : null}
@@ -282,9 +287,9 @@ function BackToAgencies() {
   return (
     <Link
       href={href}
-      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-ui font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <ArrowLeft className="size-4" aria-hidden="true" />
+      <ArrowLeft className="size-3.5" aria-hidden="true" />
       {t('backToList')}
     </Link>
   );
@@ -378,11 +383,11 @@ export function AgencyDetailHeader({ agency, menu }: { agency: AdminAgencyDetail
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <h1 className="text-balance font-display text-2xl font-semibold tracking-[-0.02em] text-foreground">{agency.name}</h1>
-            {ville ? <span className="text-muted-foreground">· {ville}</span> : null}
+            {ville ? <span className="text-corps text-muted-foreground">· {ville}</span> : null}
             <StatusBadge tone={STATUS_TONES[status] ?? 'neutral'} label={tStatus(status)} />
             <PastilleKycDeLaFiche kyc={agency.kyc} />
           </div>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ui text-muted-foreground">
             <span className="font-medium text-foreground" data-testid="plan-de-l-agence">{lignePlan}</span>
             {/* Non-fuite : la ligne de contact n'existe que si `primary_admin` est SERVI (`platform.users.view`). */}
             {admin ? (
@@ -403,9 +408,10 @@ export function AgencyDetailHeader({ agency, menu }: { agency: AdminAgencyDetail
           </p>
         </div>
         <div className="flex flex-none items-center gap-2">
-          <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href={agency.public_url}>
+          {/* Maquette (`BoutonConsole`) : 32 px, `px-3`, 13 px. */}
+          <Link className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-[2rem] px-3 text-ui')} href={agency.public_url}>
             {tDetail('publicProfile')}
-            <ExternalLink className="size-4" aria-hidden="true" />
+            <ExternalLink className="size-3.5" aria-hidden="true" />
           </Link>
           {menu}
         </div>
@@ -454,14 +460,14 @@ function BandeADecider({ decisions }: { readonly decisions: readonly AdminAgency
             key={`${d.kind}-${d.target.id}`}
             className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-warning/35 bg-warning/[0.09] py-2.5 pl-4 pr-2.5"
           >
-            <span className="inline-flex h-6 flex-none items-center rounded-full bg-warning px-2 text-xs font-semibold uppercase tracking-[0.05em] text-foreground">
+            <span className="inline-flex h-[1.375rem] flex-none items-center rounded-full bg-warning px-2 text-legende font-semibold uppercase tracking-[0.05em] text-foreground">
               {t('etiquette')}
             </span>
             <p className="min-w-0 flex-1 font-semibold leading-snug">{phrase}</p>
             {lienOuvert(peut, href) ? (
-              <Link href={href} className={cn(buttonVariants({ size: 'sm' }), 'flex-none')}>
+              <Link href={href} className={cn(buttonVariants({ size: 'sm' }), 'h-[2rem] flex-none px-3 text-ui')}>
                 {verbe}
-                <ArrowRight className="size-4" aria-hidden="true" />
+                <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             ) : null}
           </div>
@@ -505,7 +511,7 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={tMenu('aria')}
-          className={cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }))}
+          className={cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), 'size-[2rem]')}
           data-testid="menu-de-l-agence"
         >
           <MoreHorizontal className="size-4" aria-hidden="true" />

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Building2, Check, UserPlus } from 'lucide-react';
+import { ArrowRight, Building2, Check, Plus } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Dialog,
@@ -153,7 +153,7 @@ function AssistantDeCreation() {
   return (
     <>
       <Button type="button" onClick={() => setOpen(true)}>
-        <UserPlus className="mr-2 size-4" aria-hidden="true" />
+        <Plus className="size-3.5" aria-hidden="true" />
         {t('newAgency')}
       </Button>
       <Dialog

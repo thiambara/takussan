@@ -76,7 +76,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/agency-up
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la visionneuse des statuts et la colonne de décision tiennent côte à côte ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -95,3 +95,41 @@ _(à remplir par implementing-specs)_
 - **Écarts assumés** : `<title>` « Demande de <nom> » posé au client (React 19) une fois la demande lue, le serveur rend « Demande de passage » (le nom exige la lecture journalisée) ; « Ouvrir sa fiche » et la ville du demandeur : la ville n'est pas servie par `show` ; l'aperçu de relance est le texte réel de la notification ; formulations neutres (« Relancez <nom> », genre inconnu) ; « Dernière relance » sous « Relancer ». `ReviewActionsModal` n'était déjà plus dans la liste d'exceptions de la garde à cliquet (il juge son geste par `<Geste>`).
 - **Fidélité** : références gelées (21) ; fiche `fidelite/TCK-3086.json`. Relevés 1280 sur la base de dev (une seule demande, KYC absent) : a-0 30·18·26·3,16 % ; a-2 35·27·30·9,17 % ; a-5 24·7·10·1,65 % ; a-6 18·7·10·1,63 % — écarts dominés par les données ; écrans 1, 3, 4 non relevables sans données. AC-F2, F3, F5 non prouvés.
 
+### Fidélité (passe du 2026-12-03)
+
+Dernier relevé, après la dernière modification, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9).
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| console-f09-passages a-0 · telephone | 0 | 2 | 48 | 16.58 % |
+| console-f09-passages a-0 · bureau-1440 | 31 | 17 | 26 | 2.54 % |
+| console-f09-passages a-0 · bureau-1280 | 31 | 17 | 26 | 2.7 % |
+| console-f09-passages a-2 · telephone | 0 | 10 | 52 | 24.17 % |
+| console-f09-passages a-2 · bureau-1440 | 35 | 27 | 30 | 10.37 % |
+| console-f09-passages a-2 · bureau-1280 | 35 | 27 | 30 | 9.82 % |
+| console-f09-passages a-5 · telephone | 17 | 2 | 8 | 0.55 % |
+| console-f09-passages a-5 · bureau-1440 | 24 | 7 | 10 | 1.37 % |
+| console-f09-passages a-5 · bureau-1280 | 24 | 7 | 10 | 1.54 % |
+| console-f09-passages a-6 · telephone | 14 | 3 | 10 | 0.58 % |
+| console-f09-passages a-6 · bureau-1440 | 18 | 7 | 10 | 1.36 % |
+| console-f09-passages a-6 · bureau-1280 | 18 | 7 | 10 | 1.53 % |
+
+**Corrections de cette passe** : relance et « dernière relance » descendues au pied de la colonne de décision ; pied vide masqué quand le KYC est valide.
+
+**Écarts acceptés ou restants** :
+- écrans 1, 3 et 4 non relevés (déjà déclarés dans la fiche) ; une seule demande en base de dev, KYC absent ;
+- aucune zone à contenu identique déclarée dans la fiche — AC-F4 sans mesure.
+
+**Écarts de brique signalés** (même écart sur toutes les pages de la famille ; non corrigés ici — coque et briques sont à la passe de la famille 8) :
+- `PageDeConsole` : `space-y-6` (21,6 px) entre l'en-tête et le contenu, contre `pt-5` (18 px) des maquettes ; au téléphone, l'en-tête de page (titre, sous-titre, actions) est rendu alors que les maquettes téléphone n'ont que la barre du haut.
+- `Button` `sm` / `default` dans la console : 28,8 px, rayon 9 px, filet, 12,6 px, contre `BoutonConsole` (32 px, rayon 7,2 px, 13 px). Les pages de la famille le surchargent au cas par cas (`h-[2rem] px-3 text-ui`) là où cette passe l'a touché.
+- `PuceDeFiltre` taille `sm` : 28,8 px contre 30 px.
+- `DataTable` : cellules en `text-sm` (12,6 px) contre 13 px ; en-têtes 10,8 px, graisse 500, sans capitales ni interlettrage, contre 11 px, 600, capitales, 0,05 em (déjà motivé par TCK-2688 pour la casse).
+- `StatusBadge` : 10,8 px et 21,6 px de haut contre la pastille de 12 px et 22 px.
+- Icônes lucide : trait 1,5 partout contre 2 dans les maquettes.
+- `Dialog` / `RecapitulatifDuGeste` : boîte centrée verticalement sur un voile flouté, contre la boîte posée à 64 px du haut sur un voile sans flou — d'où 79 à 91 % de pixels différents sur tout écran de dialogue (la boîte elle-même se compare par ses ancres).
+- Barre d'onglets du téléphone (coque) : entrées et onglet actif différents de la maquette de la page (« Menu » actif au lieu de l'entrée de la famille).
+
+Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-3086/<page>/a-<écran>-<appareil>/` (non versionné).
+
+AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.

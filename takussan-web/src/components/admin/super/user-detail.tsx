@@ -201,7 +201,7 @@ function EnTeteDEtat({ fiche }: { readonly fiche: FicheDePersonne }) {
     <header className="space-y-3">
       <Link
         href="/super-admin/users"
-        className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-ui font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" />
         {t('retour')}

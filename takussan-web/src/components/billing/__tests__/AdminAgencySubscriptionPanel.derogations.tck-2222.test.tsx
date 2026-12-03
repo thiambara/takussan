@@ -142,3 +142,40 @@ describe('SubscriptionSummary — dérogations actives', () => {
     expect(screen.queryByText('Dérogations actives')).toBeNull();
   });
 });
+
+/**
+ * Passe de fidélité du 2026-12-03 (TCK-3084, maquette `console-f09-agence` a, « Abonnement ») — la console lit
+ * l'abonnement en deux boîtes : « Abonnement » (six lignes) et « Dérogations ».
+ */
+describe('AdminAgencySubscriptionPanel — les boîtes « Abonnement » et « Dérogations »', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchAdminPlans).mockResolvedValue({ data: [] } as unknown as Awaited<ReturnType<typeof fetchAdminPlans>>);
+  });
+
+  it('un essai : plan et statut, renouvellement à la fin d’essai, dérogations listées', async () => {
+    vi.mocked(fetchAdminAgencySubscription).mockResolvedValue({
+      data: { ...abonnement, plan: { id: 2, code: 'pro', label: 'Pro', monthly_price_xof: 25000 } as AgencySubscription['plan'], created_at: '2026-10-01T10:00:00+00:00' },
+    });
+    rendre();
+
+    const resume = await screen.findByTestId('resume-de-l-abonnement');
+    expect(within(resume).getByRole('heading', { name: 'Abonnement' })).toBeInTheDocument();
+    expect(within(resume).getByText(/^Pro · Période d.essai$/)).toBeInTheDocument();
+    expect(within(resume).getByText('50 biens publiés')).toBeInTheDocument();
+    expect(within(resume).getByText(/^1\s%\sdes loyers encaissés$/)).toBeInTheDocument();
+    expect(within(resume).getByText(/^3 nov\./)).toBeInTheDocument(); // fin d'essai, pas fin de période
+    expect(within(resume).getByText(/^1 oct\./)).toBeInTheDocument(); // création de l'abonnement
+    const liste = within(resume).getByRole('list', { name: 'Dérogations actives' });
+    expect(within(liste).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('un abonnement clos : aucun renouvellement', async () => {
+    vi.mocked(fetchAdminAgencySubscription).mockResolvedValue({ data: { ...abonnement, status: 'ended', platform_fee_pct_override: null, limits_override: {} } });
+    rendre();
+
+    const resume = await screen.findByTestId('resume-de-l-abonnement');
+    expect(within(resume).getByText('Renouvellement').nextSibling).toHaveTextContent('—');
+    expect(within(resume).getByText('Aucune dérogation : les valeurs du plan s’appliquent.')).toBeInTheDocument();
+  });
+});

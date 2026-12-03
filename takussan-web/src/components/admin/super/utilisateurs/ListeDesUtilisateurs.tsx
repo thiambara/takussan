@@ -286,11 +286,11 @@ export function ListeDesUtilisateurs() {
           placeholder={t('recherche')}
           aria-label={t('rechercheAria')}
           busy={lecture.isFetching}
-          className="[&_input]:h-11 [&_input]:rounded-xl [&_input]:text-[0.9375rem] max-md:[&_input]:h-12 max-md:[&_input]:text-base"
+          className="[&_input]:h-[2.75rem] [&_input]:rounded-xl [&_input]:text-[0.9375rem] max-md:[&_input]:h-12 max-md:[&_input]:text-base"
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <RangeeDePuces aria-label={t('jetonsAria')} className="-mx-4 min-w-0 flex-1 items-center px-4 md:mx-0 md:flex-wrap md:px-0">
+          <RangeeDePuces aria-label={t('jetonsAria')} className="-mx-4 min-w-0 flex-1 items-center px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:py-0">
             {ETATS_DE_LA_LISTE.map((etat) => (
               <PuceDeFiltre
                 key={etat}

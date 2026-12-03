@@ -20607,6 +20607,20 @@
           "depassementAgents": "{count, plural, one {# agent exceeds the {plan} plan quota.} other {# agents exceed the {plan} plan quota.}}",
           "passerEn": "Move to {plan}",
           "verbe": "Change plan"
+        },
+        "resume": {
+          "titre": "Subscription",
+          "derogations": "Overrides",
+          "plan": "Plan",
+          "prix": "Price",
+          "prixValeur": "{prix} per month",
+          "commission": "Commission",
+          "commissionValeur": "{commission} of collected rent",
+          "quota": "Quota",
+          "quotaValeur": "{count, plural, one {# published property} other {# published properties}}",
+          "illimite": "Unlimited",
+          "renouvellement": "Renewal",
+          "depuis": "Since"
         }
       }
     },

@@ -164,7 +164,24 @@
   "defiler": null,
   "perturber": null
  },
- "zones": [],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 500,
+   "h": 40
+  },
+  {
+   "appareil": "mobile",
+   "nom": "coque · barre du haut (titre de la page)",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 56
+  }
+ ],
  "alias": {
   "Mbour · soumis il y a 3 j par Mamadou Thiaw, gérant · essai jusqu’au 30 nov.": "<ville> · soumis le <date> · Dossier #<id>",
   "Pièce du dirigeant · CNI": "Pièce dirigeant",

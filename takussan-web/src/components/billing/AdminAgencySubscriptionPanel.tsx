@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { SlidersHorizontal } from 'lucide-react';
@@ -14,6 +14,7 @@ import {
   updateAdminAgencySubscriptionOverrides,
 } from '@/lib/queries/super-admin';
 import { lireNombre } from '@/lib/clavier';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -76,28 +77,34 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
 
   const subscription = subscriptionQuery.data?.data ?? null;
 
+  const gestes = !peutEcrire ? (
+    <p className="border-t border-border px-4 py-2.5 text-pretty text-xs text-muted-foreground">{t('readOnly')}</p>
+  ) : gestesRendus ? (
+    <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3 max-md:hidden" data-testid="gestes-abonnement">
+      {subscription ? (
+        <Button type="button" variant="outline" size="sm" className={BOUTON_DE_CONSOLE} onClick={() => setOuvert('derogations')}>
+          {tFiche('boutons.derogations')}
+        </Button>
+      ) : null}
+      <Button type="button" variant="outline" size="sm" className={BOUTON_DE_CONSOLE} onClick={() => setOuvert('plan')}>
+        {tFiche('boutons.plan')}
+      </Button>
+      {subscription ? (
+        <Button type="button" variant="ghost" size="sm" className={cn(BOUTON_DE_CONSOLE, 'ml-auto text-destructive')} onClick={() => setOuvert('clore')}>
+          {tFiche('boutons.clore')}
+        </Button>
+      ) : null}
+    </div>
+  ) : null;
+
   return (
     <div className="space-y-3">
-      <SubscriptionSummary subscription={subscription} showOverrides />
-      {!peutEcrire ? (
-        <p className="text-pretty text-sm text-muted-foreground">{t('readOnly')}</p>
-      ) : gestesRendus ? (
-        <div className="flex flex-wrap items-center gap-2 max-md:hidden" data-testid="gestes-abonnement">
-          {subscription ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => setOuvert('derogations')}>
-              {tFiche('boutons.derogations')}
-            </Button>
-          ) : null}
-          <Button type="button" variant="outline" size="sm" onClick={() => setOuvert('plan')}>
-            {tFiche('boutons.plan')}
-          </Button>
-          {subscription ? (
-            <Button type="button" variant="ghost" size="sm" className="ml-auto text-destructive" onClick={() => setOuvert('clore')}>
-              {tFiche('boutons.clore')}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      {subscription ? <ResumeDeLAbonnement subscription={subscription} gestes={gestes} /> : (
+        <>
+          <SubscriptionSummary subscription={null} />
+          {gestes}
+        </>
+      )}
       {gestesRendus ? (
         <>
           {subscription ? (
@@ -130,6 +137,77 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
           />
         </>
       ) : null}
+    </div>
+  );
+}
+
+/** Maquette (`BoutonConsole`) : 32 px, `px-3`, 13 px. */
+const BOUTON_DE_CONSOLE = 'h-[2rem] px-3 text-ui';
+
+/**
+ * Passe de fidélité (2026-12-03, maquette `console-f09-agence` a, écran « Abonnement ») — la boîte « Abonnement » en
+ * deux colonnes (plan, prix, commission, quota, renouvellement, depuis) avec ses gestes en pied, et la boîte
+ * « Dérogations » à côté. Les valeurs sont celles que `…/subscription` sert ; `SubscriptionSummary` reste l'écran de
+ * facturation de l'agence.
+ */
+function ResumeDeLAbonnement({ subscription, gestes }: { readonly subscription: AgencySubscription; readonly gestes: ReactNode }) {
+  const t = useTranslations('superAdmin.ficheAgence.abonnement.resume');
+  const tSub = useTranslations('billing.subscription');
+  const fmt = useFormatteurs();
+  const pourcent = usePourcent();
+  const quota = subscription.effective_limits?.max_active_listings;
+  const statut = subscription.status !== 'active' && tSub.has(`status.${subscription.status}`) ? tSub(`status.${subscription.status}`) : null;
+  const plan = subscription.plan?.label ?? `#${subscription.plan_id}`;
+  const lignes: [string, string][] = [
+    [t('plan'), statut ? `${plan} · ${statut}` : plan],
+    [t('prix'), subscription.plan ? t('prixValeur', { prix: fmt.montant(subscription.plan.monthly_price_xof) }) : '—'],
+    [t('commission'), t('commissionValeur', { commission: pourcent(subscription.effective_platform_fee_pct) })],
+    [t('quota'), quota === null || quota === undefined ? t('illimite') : t('quotaValeur', { count: quota })],
+    // Un abonnement clos ne se renouvelle pas ; un essai se renouvelle à sa fin d'essai.
+    [t('renouvellement'), subscription.status === 'ended' ? '—' : fmt.date(subscription.status === 'trialing' && subscription.trial_ends_at ? subscription.trial_ends_at : subscription.current_period_end)],
+    // « Depuis » : l'attribution du plan (création de l'abonnement), à défaut le début de la période.
+    [t('depuis'), fmt.date(subscription.created_at ?? subscription.current_period_start)],
+  ];
+  const limites = subscription.limits_override ?? {};
+  const libelles = { max_active_listings: tSub('activeListings'), max_agents: tSub('agents'), max_branches: tSub('branches') };
+  const derogations: { label: string; value: string }[] = [];
+  if (subscription.platform_fee_pct_override !== null) derogations.push({ label: tSub('platformFee'), value: `${subscription.platform_fee_pct_override}%` });
+  for (const [cle, label] of Object.entries(libelles)) {
+    const valeur = limites[cle];
+    if (valeur !== undefined && valeur !== null) derogations.push({ label, value: String(valeur) });
+  }
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21.25rem]" data-testid="resume-de-l-abonnement">
+      <section className="min-w-0 rounded-xl border border-border bg-card">
+        <div className="flex h-[3rem] items-center border-b border-border px-4">
+          <h2 className="min-w-0 flex-1 truncate text-corps font-semibold">{t('titre')}</h2>
+        </div>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 px-4 py-4 text-ui sm:grid-cols-2">
+          {lignes.map(([libelle, valeur]) => (
+            <div key={libelle}>
+              <dt className="text-xs text-muted-foreground">{libelle}</dt>
+              <dd className="mt-0.5 font-medium tabular-nums">{valeur}</dd>
+            </div>
+          ))}
+        </dl>
+        {gestes}
+      </section>
+      <section className="min-w-0 rounded-xl border border-border bg-card">
+        <div className="flex h-[3rem] items-center border-b border-border px-4">
+          <h2 className="min-w-0 flex-1 truncate text-corps font-semibold">{t('derogations')}</h2>
+        </div>
+        <div className="space-y-2.5 px-4 py-3 text-ui">
+          {derogations.length === 0 ? (
+            <p className="text-muted-foreground">{tSub('overrides.none')}</p>
+          ) : (
+            <ul aria-label={tSub('overrides.title')} className="space-y-1 font-medium tabular-nums">
+              {derogations.map((d) => (
+                <li key={d.label}>{tSub('overrides.item', { label: d.label, value: d.value })}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

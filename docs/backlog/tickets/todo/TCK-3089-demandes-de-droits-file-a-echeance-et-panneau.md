@@ -83,7 +83,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/privacy-r
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, panneau ouvert, la table garde Échéance, Type, Demandeur sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -103,3 +103,48 @@ _(à remplir par implementing-specs)_
 - Écarts : pas de « Ce qui est demandé » libre (aucune colonne) ; journal par `PhraseDAction` ; panneau 480 px ; bandeau « sous 7 jours » ; pas de « Prendre la demande » (statut dans la preuve). Fiche : `fidelite/TCK-3089.json`.
 - AC-F2 à F5 : références gelées, comparaison écran par écran à faire en PR (non relevée ici).
 
+### Fidélité (passe du 2026-12-03)
+
+Dernier relevé, après la dernière modification, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9).
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| console-f09-droits a-0 · telephone | 14 | 2 | 10 | 12.83 % |
+| console-f09-droits a-0 · bureau-1440 | 31 | 34 | 28 | 4.2 % |
+| console-f09-droits a-0 · bureau-1280 | 31 | 34 | 28 | 4.57 % |
+| console-f09-droits a-1 · telephone | 14 | 2 | 10 | 12.83 % |
+| console-f09-droits a-1 · bureau-1440 | 31 | 27 | 48 | 9.26 % |
+| console-f09-droits a-1 · bureau-1280 | 31 | 27 | 48 | 10.01 % |
+| console-f09-droits a-2 · telephone | 14 | 2 | 10 | 12.83 % |
+| console-f09-droits a-2 · bureau-1440 | 31 | 31 | 42 | 9.34 % |
+| console-f09-droits a-2 · bureau-1280 | 31 | 31 | 42 | 10.05 % |
+| console-f09-droits a-3 · telephone | 14 | 2 | 10 | 12.83 % |
+| console-f09-droits a-3 · bureau-1440 | 31 | 50 | 40 | 81.35 % |
+| console-f09-droits a-3 · bureau-1280 | 31 | 50 | 40 | 79.15 % |
+| console-f09-droits a-5 · telephone | 17 | 2 | 7 | 0.55 % |
+| console-f09-droits a-5 · bureau-1440 | 24 | 7 | 9 | 1.37 % |
+| console-f09-droits a-5 · bureau-1280 | 24 | 7 | 9 | 1.54 % |
+| console-f09-droits a-6 · telephone | 14 | 3 | 9 | 0.58 % |
+| console-f09-droits a-6 · bureau-1440 | 18 | 7 | 9 | 1.36 % |
+| console-f09-droits a-6 · bureau-1280 | 18 | 7 | 9 | 1.53 % |
+
+**Corrections de cette passe** : aucune correction de page dans cette passe.
+
+**Écarts acceptés ou restants** :
+- écran 3 (« Enregistrer une demande reçue ») relevé à l'état initial : la maquette montre le type choisi, un compte trouvé et le texte saisi ; le produit présente le type en puces et une rangée « Nom du demandeur / Contact » en plus — écart de page non résolu, plus le voile de `Dialog` (94 %) ;
+- écran 4 (registre vide) non relevé : quatre demandes en base, aucune suppression permise ;
+- tête de page à 1,19 % à 1280 sur les écrans à panneau ouvert.
+
+**Écarts de brique signalés** (même écart sur toutes les pages de la famille ; non corrigés ici — coque et briques sont à la passe de la famille 8) :
+- `PageDeConsole` : `space-y-6` (21,6 px) entre l'en-tête et le contenu, contre `pt-5` (18 px) des maquettes ; au téléphone, l'en-tête de page (titre, sous-titre, actions) est rendu alors que les maquettes téléphone n'ont que la barre du haut.
+- `Button` `sm` / `default` dans la console : 28,8 px, rayon 9 px, filet, 12,6 px, contre `BoutonConsole` (32 px, rayon 7,2 px, 13 px). Les pages de la famille le surchargent au cas par cas (`h-[2rem] px-3 text-ui`) là où cette passe l'a touché.
+- `PuceDeFiltre` taille `sm` : 28,8 px contre 30 px.
+- `DataTable` : cellules en `text-sm` (12,6 px) contre 13 px ; en-têtes 10,8 px, graisse 500, sans capitales ni interlettrage, contre 11 px, 600, capitales, 0,05 em (déjà motivé par TCK-2688 pour la casse).
+- `StatusBadge` : 10,8 px et 21,6 px de haut contre la pastille de 12 px et 22 px.
+- Icônes lucide : trait 1,5 partout contre 2 dans les maquettes.
+- `Dialog` / `RecapitulatifDuGeste` : boîte centrée verticalement sur un voile flouté, contre la boîte posée à 64 px du haut sur un voile sans flou — d'où 79 à 91 % de pixels différents sur tout écran de dialogue (la boîte elle-même se compare par ses ancres).
+- Barre d'onglets du téléphone (coque) : entrées et onglet actif différents de la maquette de la page (« Menu » actif au lieu de l'entrée de la famille).
+
+Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-3089/<page>/a-<écran>-<appareil>/` (non versionné).
+
+AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.

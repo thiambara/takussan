@@ -44,8 +44,8 @@ export function lienOuvert(peut: Autorisation, href: string): boolean {
 function Boite({ titre, action, children, className }: { readonly titre: ReactNode; readonly action?: ReactNode; readonly children: ReactNode; readonly className?: string }) {
   return (
     <section className={cn('min-w-0 rounded-xl border border-border bg-card', className)}>
-      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{titre}</h2>
+      <div className="flex h-[3rem] items-center gap-2 border-b border-border px-4">
+        <h2 className="min-w-0 flex-1 truncate text-corps font-semibold">{titre}</h2>
         {action}
       </div>
       {children}
@@ -60,7 +60,7 @@ function Chiffre({ libelle, valeur, chargement }: { readonly libelle: string; re
       {chargement ? (
         <Skeleton className="mt-1.5 h-6 w-20" />
       ) : (
-        <p className="mt-1 truncate font-display text-xl font-semibold leading-tight tracking-[-0.02em] tabular-nums">{valeur}</p>
+        <p className="mt-1 truncate font-display text-affiche-22 font-semibold leading-tight tracking-titre tabular-nums">{valeur}</p>
       )}
     </div>
   );
@@ -105,7 +105,7 @@ export function OngletApercu({
         <Boite
           titre={t('derniersEvenements')}
           action={
-            <button type="button" onClick={versHistorique} className="text-sm font-medium text-primary hover:underline">
+            <button type="button" onClick={versHistorique} className="text-ui font-medium text-primary hover:underline">
               {t('toutLHistorique')}
             </button>
           }
@@ -149,7 +149,7 @@ function Identite({ agency }: { readonly agency: AdminAgencyDetail }) {
         <span className="inline-flex flex-wrap items-center gap-x-2">
           <span>{enClair && ninea ? ninea : legal.ninea_masked}</span>
           {ninea && !enClair ? (
-            <button type="button" className="text-sm font-medium text-primary hover:underline" onClick={() => setEnClair(true)}>
+            <button type="button" className="text-ui font-medium text-primary hover:underline" onClick={() => setEnClair(true)}>
               {t('afficher')}
             </button>
           ) : null}
@@ -162,10 +162,10 @@ function Identite({ agency }: { readonly agency: AdminAgencyDetail }) {
   ];
   return (
     <Boite titre={t('titre')}>
-      <dl className="space-y-2 px-4 py-3 text-sm">
+      <dl className="space-y-2 px-4 py-3 text-ui">
         {lignes.map(([l, v]) => (
           <div key={l} className="flex gap-3">
-            <dt className="w-28 flex-none text-muted-foreground">{l}</dt>
+            <dt className="w-[6.5rem] flex-none text-muted-foreground">{l}</dt>
             <dd className="min-w-0 flex-1 break-words tabular-nums">{v}</dd>
           </div>
         ))}
@@ -186,8 +186,8 @@ function LigneDEvenement({ evenement }: { readonly evenement: AdminAgencyHistory
       ? t('echeance', { date: fmt.date(evenement.detail.expires_at) })
       : null;
   return (
-    <li className="flex gap-4 px-4 py-2.5 text-sm">
-      <span className="w-16 flex-none tabular-nums text-muted-foreground">{fmt.jourMois(evenement.at)}</span>
+    <li className="flex gap-4 px-4 py-2.5 text-ui">
+      <span className="w-[3.5rem] flex-none tabular-nums text-muted-foreground">{fmt.jourMois(evenement.at)}</span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{auteur ? t('parAuteur', { evenement: libelle, auteur }) : libelle}</span>
         {detail ? <span className="block text-pretty text-muted-foreground">{detail}</span> : null}
@@ -287,19 +287,20 @@ export function OngletEquipe({
           </div>
         ) : null}
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full min-w-[40rem] text-sm">
+          {/* Maquette (`Table`) : en-têtes de 11 px en capitales sur 36 px, lignes de 40 px, 13 px. */}
+          <table className="w-full min-w-[40rem] text-ui [&_td]:px-3 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:px-3 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
             <thead>
-              <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th scope="col" className="w-[30%] px-4 py-2.5 font-medium">{t('colonnes.nom')}</th>
-                <th scope="col" className="w-[18%] px-4 py-2.5 font-medium">{t('colonnes.role')}</th>
-                <th scope="col" className="w-[22%] px-4 py-2.5 font-medium">{t('colonnes.connexion')}</th>
-                <th scope="col" className="w-[30%] px-4 py-2.5 font-medium">{t('colonnes.deuxFacteurs')}</th>
+              <tr className="h-[2.25rem] border-b border-border text-left text-legende font-semibold tracking-[0.05em] text-muted-foreground uppercase">
+                <th scope="col" className="w-[30%] font-semibold">{t('colonnes.nom')}</th>
+                <th scope="col" className="w-[18%] font-semibold">{t('colonnes.role')}</th>
+                <th scope="col" className="w-[22%] font-semibold">{t('colonnes.connexion')}</th>
+                <th scope="col" className="w-[30%] font-semibold">{t('colonnes.deuxFacteurs')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {membres.map((m) => (
-                <tr key={m.id}>
-                  <td className="px-4 py-2.5">
+                <tr key={m.id} className="h-[2.5rem]">
+                  <td className="py-1.5">
                     {fiches ? (
                       <Link href={`/super-admin/users/${m.id}`} className="font-medium text-primary hover:underline">
                         {m.full_name || m.email}
@@ -308,9 +309,9 @@ export function OngletEquipe({
                       <span className="font-medium">{m.full_name || m.email}</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5">{role(m)}</td>
-                  <td className="px-4 py-2.5 tabular-nums text-muted-foreground">{m.last_login_at ? fmt.jourMois(m.last_login_at) : t('jamais')}</td>
-                  <td className="px-4 py-2.5">
+                  <td className="py-1.5">{role(m)}</td>
+                  <td className="py-1.5 tabular-nums text-muted-foreground">{m.last_login_at ? fmt.jourMois(m.last_login_at) : t('jamais')}</td>
+                  <td className="py-1.5">
                     {m.two_factor_enabled ? (
                       <span className="inline-flex items-center gap-1 text-success">
                         <Check className="size-3.5" aria-hidden="true" />

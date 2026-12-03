@@ -78,7 +78,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/super-adm
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table garde ses six colonnes ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -98,3 +98,50 @@ _(à remplir par implementing-specs)_
 - « valable 7 jours » adossé à `InvitationService::DEFAULT_TTL_DAYS` (`promesses-de-delai`).
 - Fidélité : 21 références gelées (`console-f09-operateurs`, a), fiche `fidelite/TCK-3088.json` (écarts acceptés : niveau et auteur de l'invitation non servis, chevron de niveau, « Relancer » la 2FA hors périmètre, connexion en date, « Fondatrice », prénom/nom, largeur 560). Relevés : écran 0 à 1440 46 conformes · 55 écarts · 26 absents · 6,6 % (base de dev sans invitation ni coopteur : décalage vertical de 74 px), Réservé support 1440 37/9/0 · 1,35 %, Lecture 1280 29/9/7 · 1,5 %, téléphone Lecture 0,58 %. Balayage 360 → 1440 : débord 0 partout (AC-F6). AC-F2/F4/F5 : à juger par la session sur une base qui porte une invitation.
 
+### Fidélité (passe du 2026-12-03)
+
+Dernier relevé, après la dernière modification, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9).
+
+| écran · appareil | conformes | écarts | absents | % pixels |
+|---|---|---|---|---|
+| console-f09-operateurs a-0 · telephone | 14 | 15 | 8 | 10.44 % |
+| console-f09-operateurs a-0 · bureau-1440 | 31 | 44 | 29 | 6.53 % |
+| console-f09-operateurs a-0 · bureau-1280 | 31 | 44 | 29 | 7.01 % |
+| console-f09-operateurs a-1 · telephone | 14 | 15 | 8 | 10.44 % |
+| console-f09-operateurs a-1 · bureau-1440 | 31 | 55 | 37 | 88.19 % |
+| console-f09-operateurs a-1 · bureau-1280 | 31 | 55 | 37 | 87.18 % |
+| console-f09-operateurs a-2 · telephone | 14 | 15 | 8 | 10.44 % |
+| console-f09-operateurs a-2 · bureau-1440 | 30 | 58 | 40 | 80.4 % |
+| console-f09-operateurs a-2 · bureau-1280 | 30 | 58 | 40 | 78.39 % |
+| console-f09-operateurs a-3 · telephone | 14 | 15 | 8 | 10.44 % |
+| console-f09-operateurs a-3 · bureau-1440 | 31 | 48 | 30 | 8.4 % |
+| console-f09-operateurs a-3 · bureau-1280 | 31 | 48 | 30 | 9.03 % |
+| console-f09-operateurs a-4 · telephone | 14 | 15 | 8 | 10.44 % |
+| console-f09-operateurs a-4 · bureau-1440 | 31 | 45 | 23 | 4.99 % |
+| console-f09-operateurs a-4 · bureau-1280 | 31 | 45 | 23 | 5.32 % |
+| console-f09-operateurs a-5 · telephone | 17 | 2 | 8 | 0.55 % |
+| console-f09-operateurs a-5 · bureau-1440 | 24 | 7 | 10 | 1.35 % |
+| console-f09-operateurs a-5 · bureau-1280 | 24 | 7 | 10 | 1.52 % |
+| console-f09-operateurs a-6 · telephone | 14 | 3 | 10 | 0.58 % |
+| console-f09-operateurs a-6 · bureau-1440 | 18 | 7 | 10 | 1.34 % |
+| console-f09-operateurs a-6 · bureau-1280 | 18 | 7 | 10 | 1.51 % |
+
+**Corrections de cette passe** : aucune correction de page dans cette passe.
+
+**Écarts acceptés ou restants** :
+- écarts déjà acceptés plus haut (niveau et auteur de l'invitation non servis, chevron, « Relancer », connexion en date…) ;
+- écrans de dialogue (changer de niveau) : voile — écart de brique `Dialog`, zone de tête à 96 %.
+
+**Écarts de brique signalés** (même écart sur toutes les pages de la famille ; non corrigés ici — coque et briques sont à la passe de la famille 8) :
+- `PageDeConsole` : `space-y-6` (21,6 px) entre l'en-tête et le contenu, contre `pt-5` (18 px) des maquettes ; au téléphone, l'en-tête de page (titre, sous-titre, actions) est rendu alors que les maquettes téléphone n'ont que la barre du haut.
+- `Button` `sm` / `default` dans la console : 28,8 px, rayon 9 px, filet, 12,6 px, contre `BoutonConsole` (32 px, rayon 7,2 px, 13 px). Les pages de la famille le surchargent au cas par cas (`h-[2rem] px-3 text-ui`) là où cette passe l'a touché.
+- `PuceDeFiltre` taille `sm` : 28,8 px contre 30 px.
+- `DataTable` : cellules en `text-sm` (12,6 px) contre 13 px ; en-têtes 10,8 px, graisse 500, sans capitales ni interlettrage, contre 11 px, 600, capitales, 0,05 em (déjà motivé par TCK-2688 pour la casse).
+- `StatusBadge` : 10,8 px et 21,6 px de haut contre la pastille de 12 px et 22 px.
+- Icônes lucide : trait 1,5 partout contre 2 dans les maquettes.
+- `Dialog` / `RecapitulatifDuGeste` : boîte centrée verticalement sur un voile flouté, contre la boîte posée à 64 px du haut sur un voile sans flou — d'où 79 à 91 % de pixels différents sur tout écran de dialogue (la boîte elle-même se compare par ses ancres).
+- Barre d'onglets du téléphone (coque) : entrées et onglet actif différents de la maquette de la page (« Menu » actif au lieu de l'entrée de la famille).
+
+Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-3088/<page>/a-<écran>-<appareil>/` (non versionné).
+
+AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.
