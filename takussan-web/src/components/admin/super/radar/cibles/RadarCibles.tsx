@@ -6,15 +6,15 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Crosshair, Pin, Plus } from 'lucide-react';
 
-import { useAutorisation } from '@/components/admin/super/briques/Geste';
-import { DataState, PageHeader, StatusBadge } from '@/components/console';
+import { EtatDeLecture } from '@/components/admin/super/briques';
+import { Geste, usePeutAgir } from '@/components/admin/super/briques/Geste';
+import { StatusBadge } from '@/components/console';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { FilterBar } from '@/components/console/FilterBar';
 import { Pagination } from '@/components/console/Pagination';
-import { EmptyState, ErrorState } from '@/components/feedback';
+import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { ApiError } from '@/lib/api';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
 import { fetchRadarTargets, radarKeys, type RadarTargetFilters } from '@/lib/queries/radar';
@@ -22,11 +22,13 @@ import type { PaginatedResponse } from '@/types/api';
 import {
   RADAR_TARGET_ORIGINS,
   RADAR_TARGET_STATUSES,
+  type RadarCrawlSource,
   type RadarTarget,
   type RadarTargetOrigin,
   type RadarTargetStatus,
 } from '@/types/radar';
-import { NavigationDuRadar } from '../NavigationDuRadar';
+import { useSourcesDeLaCollecte } from '../collecte/lectures';
+import { PageDeLaCollecte } from '../collecte/TeteDeLaCollecte';
 import { morceauxDuResume, SEPARATEUR_DU_RESUME } from './criteres';
 import { EncartDemande } from './EncartDemande';
 import { PanneauCible } from './PanneauCible';
@@ -35,29 +37,37 @@ import { TON_DE_LA_CIBLE } from './tons';
 const ANY = '__any__';
 const PER_PAGE = 25;
 
+/** Les quatre marches de l'entonnoir d'une cible (`include=funnel`, TCK-3064), dans l'ordre. */
+const MARCHES = ['found', 'reviewed', 'contacted', 'published'] as const;
+
 /**
- * TCK-2469 (ADR-0087 §5) — les cibles du Radar : ce que la collecte cherche, et ce que chaque recherche rapporte. Une
- * ligne par cible — nom, résumé des critères, origine, état, épinglage, annonces trouvées, dernière trouvaille —, filtrée
- * côté serveur par état et par origine.
+ * Les sites ALLUMÉS qui lisent une cible : son critère `sites` (vide = tous) croisé avec les sites allumés de
+ * `crawl/sources` — la règle même d'`active_targets_reading` (TCK-3064), lue de l'autre côté.
+ */
+export function sitesQuiLisent(cible: RadarTarget, sources: readonly RadarCrawlSource[]): RadarCrawlSource[] {
+  const voulus = cible.criteria.sites;
+  return sources.filter((s) => s.enabled && (voulus.length === 0 || voulus.includes(s.site)));
+}
+
+/**
+ * TCK-2469 (ADR-0087 §5) — les cibles du Radar : ce que la collecte cherche, et ce que chaque recherche rapporte.
+ * TCK-3067 (audit 12, chantier E) — l'onglet « Cibles » de Collecte, sous la tête commune : la demande repliée en une
+ * ligne ({@link EncartDemande}), les filtres (état, origine, côté serveur), puis une ligne par cible — nom, résumé,
+ * origine (« Posée par l'équipe » / « Tirée de la demande », jamais « Opérateur »), sites allumés qui la lisent —, son
+ * état et son **entonnoir** Trouvées · Relues · Contactées · Publiées.
  *
- * Lecture `platform.radar.operate` (support et au-dessus) ; créer : `platform.radar.publish` (`super_admin`). Le support
- * voit tout, sans aucun bouton d'écriture.
- *
- * TCK-2470 — l'encart « Demande » ({@link EncartDemande}) se pose sous l'en-tête : le réglage des cibles tirées de la
- * demande est global, et mène à l'historique de leurs révisions.
+ * ⚠ Aucune garde ICI : la garde de page écarte l'opérateur sans `platform.radar.operate` avant le montage. Créer :
+ * `platform.radar.publish` (`super_admin`), sous `<Geste>`. Le support voit tout, sans aucun bouton d'écriture.
  */
 export function RadarCibles() {
   const t = useTranslations('superAdmin.pages.radar.targets');
-  const tRadar = useTranslations('superAdmin.pages.radar');
+  const tC = useTranslations('superAdmin.pages.radar.collecte.targets');
   const tTypes = useTranslations('property.types');
   const tSites = useTranslations('superAdmin.pages.radar.sites');
   const tFiltres = useTranslations('console.filterBar');
-  const tCommon = useTranslations('common');
-  const peut = useAutorisation();
-  const messageErreur = useMessageErreurApi();
   const fmt = useFormatteurs();
-  const lit = peut('platform.radar.operate');
-  const ecrit = peut('platform.radar.publish');
+  const ecrit = usePeutAgir('platform.radar.publish');
+  const sources = useSourcesDeLaCollecte();
 
   const [statut, setStatut] = useState<RadarTargetStatus | ''>('');
   const [origine, setOrigine] = useState<RadarTargetOrigin | ''>('');
@@ -68,18 +78,8 @@ export function RadarCibles() {
   const liste = useQuery<PaginatedResponse<RadarTarget>, ApiError>({
     queryKey: radarKeys.targetList(filtres),
     queryFn: () => fetchRadarTargets(filtres),
-    enabled: lit,
     staleTime: 10_000,
   });
-
-  if (!lit) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title={t('title')} description={t('subtitle')} />
-        <ErrorState message={tRadar('forbidden')} />
-      </div>
-    );
-  }
 
   const resume = (cible: RadarTarget) => morceauxDuResume(cible.criteria, { t, tTypes, tSites, fmt }).join(SEPARATEUR_DU_RESUME);
   const filtre = Boolean(statut || origine);
@@ -98,153 +98,172 @@ export function RadarCibles() {
     ...RADAR_TARGET_ORIGINS.map((o) => ({ value: o, label: t(`origin.${o}`) })),
   ];
 
+  const lecteurs = (cible: RadarTarget) => {
+    if (!sources.data) return null;
+    const sites = sitesQuiLisent(cible, sources.data.data);
+    return sites.length === 0 ? tC('readByNone') : tC('readBy', { sites: sites.map((s) => tSites(s.site)).join(', ') });
+  };
+
+  const origineEtSites = (cible: RadarTarget) => {
+    const morceaux = [t(`origin.${cible.origin}`)];
+    if (cible.origin === 'demand' && cible.demand_count !== null) morceaux.push(tC('searches', { count: cible.demand_count }));
+    const lus = lecteurs(cible);
+    if (lus) morceaux.push(lus);
+    return (
+      <span className="mt-0.5 block text-[0.6875rem] text-foreground/70" data-testid={`radar-cible-origine-${cible.id}`}>
+        {morceaux.join(' · ')}
+      </span>
+    );
+  };
+
   const nomEtResume = (cible: RadarTarget) => (
-    <>
+    <span className="block min-w-0 leading-tight">
       <span className="flex items-center gap-1.5">
         <Link
           href={`/super-admin/radar/targets/${cible.id}`}
-          className="rounded-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="truncate rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {cible.name}
         </Link>
         {cible.pinned ? (
-          <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-label={t('pinned')} data-testid={`radar-cible-epinglee-${cible.id}`} />
+          <Pin className="size-3.5 shrink-0 text-foreground/60" aria-label={t('pinned')} data-testid={`radar-cible-epinglee-${cible.id}`} />
         ) : null}
       </span>
-      <p className="text-xs text-pretty text-muted-foreground">{resume(cible)}</p>
-    </>
-  );
-
-  const badges = (cible: RadarTarget) => (
-    <span className="flex flex-wrap items-center gap-1.5">
-      <StatusBadge tone={TON_DE_LA_CIBLE[cible.status]} label={t(`status.${cible.status}`)} className="whitespace-nowrap" />
-      <span className="text-xs whitespace-nowrap text-muted-foreground">{t(`origin.${cible.origin}`)}</span>
+      <span className="mt-0.5 block text-xs text-pretty text-muted-foreground">{resume(cible)}</span>
+      {origineEtSites(cible)}
     </span>
   );
+
+  const etat = (cible: RadarTarget) => (
+    <StatusBadge tone={TON_DE_LA_CIBLE[cible.status]} label={t(`status.${cible.status}`)} className="whitespace-nowrap" />
+  );
+
+  const marche = (cible: RadarTarget, cle: (typeof MARCHES)[number]) => {
+    const n = cible.funnel?.[cle];
+    if (n === undefined) return VALEUR_ABSENTE;
+    return (
+      <span className={n === 0 ? 'text-foreground/35' : cle === 'published' ? 'font-semibold text-success' : undefined}>{fmt.nombre(n)}</span>
+    );
+  };
 
   const derniere = (cible: RadarTarget) => (cible.last_matched_at ? fmt.dateTime(cible.last_matched_at) : VALEUR_ABSENTE);
 
   const columns: DataTableColumn<RadarTarget>[] = [
     { id: 'name', header: t('columns.name'), className: 'min-w-64', cell: nomEtResume },
-    { id: 'status', header: t('columns.status'), cell: badges },
-    {
-      id: 'matches',
-      header: t('columns.matches'),
+    { id: 'status', header: t('columns.status'), cell: etat },
+    ...MARCHES.map((cle): DataTableColumn<RadarTarget> => ({
+      id: cle,
+      header: tC(`funnel.${cle}`),
       align: 'end',
       className: 'whitespace-nowrap tabular-nums',
-      cell: (cible) => fmt.nombre(cible.matches_count),
-    },
+      cell: (cible) => marche(cible, cle),
+    })),
     {
       id: 'last',
       header: t('columns.lastMatch'),
+      align: 'end',
       className: 'whitespace-nowrap tabular-nums text-muted-foreground',
       cell: derniere,
     },
   ];
 
+  const nouvelle = (variante: 'default' | 'outline') => (
+    <Geste geste="platform.radar.publish">
+      <Button type="button" variant={variante} onClick={() => setCreation(true)} data-testid={variante === 'default' ? 'radar-cibles-creer' : undefined}>
+        <Plus className="size-4" aria-hidden="true" />
+        {t('create')}
+      </Button>
+    </Geste>
+  );
+
   return (
-    <div className="space-y-6">
-      <NavigationDuRadar />
-      <PageHeader
-        title={t('title')}
-        description={ecrit ? t('subtitle') : t('readOnly')}
-        actions={ecrit ? (
-          <Button type="button" onClick={() => setCreation(true)} data-testid="radar-cibles-creer">
-            <Plus className="size-4" aria-hidden="true" />
-            {t('create')}
-          </Button>
-        ) : undefined}
-      />
+    <PageDeLaCollecte onglet="targets" actions={nouvelle('default')}>
+      <div className="space-y-4">
+        <EncartDemande />
 
-      <EncartDemande />
-
-      <FilterBar
-        controlsClassName="sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-3"
-        resultCount={liste.data ? tFiltres('results', { count: liste.data.meta.total }) : undefined}
-        onReset={reinitialiser}
-        resetLabel={tFiltres('reset')}
-        resetDisabled={!filtre}
-      >
-        <Select
-          value={statut || ANY}
-          onValueChange={(suivant) => {
-            setStatut(!suivant || suivant === ANY ? '' : (suivant as RadarTargetStatus));
-            setPage(1);
-          }}
-          items={optionsStatut}
+        <FilterBar
+          controlsClassName="sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-3"
+          resultCount={liste.data ? tFiltres('results', { count: liste.data.meta.total }) : undefined}
+          onReset={reinitialiser}
+          resetLabel={tFiltres('reset')}
+          resetDisabled={!filtre}
         >
-          <SelectTrigger className="w-full" aria-label={t('filters.statusAria')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {optionsStatut.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select
-          value={origine || ANY}
-          onValueChange={(suivant) => {
-            setOrigine(!suivant || suivant === ANY ? '' : (suivant as RadarTargetOrigin));
-            setPage(1);
-          }}
-          items={optionsOrigine}
-        >
-          <SelectTrigger className="w-full" aria-label={t('filters.originAria')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {optionsOrigine.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </FilterBar>
+          <Select
+            value={statut || ANY}
+            onValueChange={(suivant) => {
+              setStatut(!suivant || suivant === ANY ? '' : (suivant as RadarTargetStatus));
+              setPage(1);
+            }}
+            items={optionsStatut}
+          >
+            <SelectTrigger className="w-full" aria-label={t('filters.statusAria')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {optionsStatut.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select
+            value={origine || ANY}
+            onValueChange={(suivant) => {
+              setOrigine(!suivant || suivant === ANY ? '' : (suivant as RadarTargetOrigin));
+              setPage(1);
+            }}
+            items={optionsOrigine}
+          >
+            <SelectTrigger className="w-full" aria-label={t('filters.originAria')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {optionsOrigine.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </FilterBar>
 
-      <DataState
-        loading={liste.isLoading}
-        error={liste.isError ? messageErreur(liste.error, t('loadError')) : null}
-        onRetry={() => void liste.refetch()}
-        retryLabel={tCommon('actions.retry')}
-        isEmpty={!liste.data || liste.data.data.length === 0}
-        skeletonRows={5}
-        skeletonRowClassName="h-14"
-        emptyState={(
-          <EmptyState
-            icon={<Crosshair className="size-8" aria-hidden="true" />}
-            title={filtre ? t('emptyFiltered.title') : t('empty.title')}
-            description={filtre ? t('emptyFiltered.description') : ecrit ? t('empty.description') : t('empty.descriptionReadOnly')}
-            action={!filtre && ecrit ? (
-              <Button type="button" variant="outline" onClick={() => setCreation(true)}>
-                <Plus className="size-4" aria-hidden="true" />
-                {t('create')}
-              </Button>
-            ) : undefined}
-          />
-        )}
-      >
-        <DataTable
-          caption={t('tableCaption')}
-          columns={columns}
-          rows={liste.data?.data ?? []}
-          rowKey={(cible) => cible.id}
-          rowProps={(cible) => ({ 'data-testid': `radar-cible-${cible.id}` })}
-          carteMobile={(cible) => (
-            <div className="space-y-2" data-testid={`radar-cible-carte-${cible.id}`}>
-              {nomEtResume(cible)}
-              {badges(cible)}
-              <p className="text-xs text-muted-foreground tabular-nums">
-                {t('mobileMatches', { count: cible.matches_count, last: derniere(cible) })}
-              </p>
-            </div>
+        <EtatDeLecture
+          chargement={liste.isPending}
+          erreur={liste.error}
+          onRetry={() => void liste.refetch()}
+          quoi="liste"
+          vide={liste.isSuccess && liste.data.data.length === 0}
+          lignesDeSquelette={5}
+          classeDeLigne="h-14"
+          etatVide={(
+            <EmptyState
+              icon={<Crosshair className="size-8" aria-hidden="true" />}
+              title={filtre ? t('emptyFiltered.title') : t('empty.title')}
+              description={filtre ? t('emptyFiltered.description') : ecrit ? t('empty.description') : t('empty.descriptionReadOnly')}
+              action={!filtre ? nouvelle('outline') : undefined}
+            />
           )}
-        />
-      </DataState>
+        >
+          <DataTable
+            caption={t('tableCaption')}
+            columns={columns}
+            rows={liste.data?.data ?? []}
+            rowKey={(cible) => cible.id}
+            rowProps={(cible) => ({ 'data-testid': `radar-cible-${cible.id}` })}
+            carteMobile={(cible) => (
+              <div className="space-y-2" data-testid={`radar-cible-carte-${cible.id}`}>
+                {nomEtResume(cible)}
+                {etat(cible)}
+                <p className="text-xs text-muted-foreground tabular-nums" data-testid={`radar-cible-entonnoir-${cible.id}`}>
+                  {MARCHES.map((cle) => `${tC(`funnel.${cle}`)} ${cible.funnel ? fmt.nombre(cible.funnel[cle]) : VALEUR_ABSENTE}`).join(' · ')}
+                </p>
+              </div>
+            )}
+          />
+        </EtatDeLecture>
 
-      {liste.data ? (
-        <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={setPage} />
-      ) : null}
+        {liste.data ? (
+          <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={setPage} />
+        ) : null}
 
-      {ecrit ? (
-        // Créée, la cible rejoint la liste (relue) : on peut en poser une autre sans quitter l'écran.
-        <PanneauCible open={creation} onOpenChange={setCreation} />
-      ) : null}
-    </div>
+        <Geste geste="platform.radar.publish">
+          {/* Créée, la cible rejoint la liste (relue) : on peut en poser une autre sans quitter l'écran. */}
+          <PanneauCible open={creation} onOpenChange={setCreation} />
+        </Geste>
+      </div>
+    </PageDeLaCollecte>
   );
 }

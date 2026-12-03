@@ -16894,7 +16894,8 @@
             "unavailable": "Ce site ne propose pas de sitemap : il se lit par ses listes."
           },
           "frequencyPlaceholder": "Ex. : 60",
-          "maxPagesPlaceholder": "Ex. : 5"
+          "maxPagesPlaceholder": "Ex. : 5",
+          "unchanged": "Aucune modification"
         },
         "nav": {
           "aria": "Espaces du Radar"
@@ -16931,8 +16932,8 @@
             "retired": "Retirée"
           },
           "origin": {
-            "operator": "Opérateur",
-            "demand": "Demande"
+            "operator": "Posée par l’équipe",
+            "demand": "Tirée de la demande"
           },
           "empty": {
             "title": "Aucune cible pour l’instant",
@@ -17111,7 +17112,12 @@
               "operatorMissing": "Sans opérateur : rien n’est parti.",
               "invalidOutput": "La réponse de l’IA était illisible : aucune cible n’a changé.",
               "other": "Le passage n’a pas abouti : aucune cible n’a changé."
-            }
+            },
+            "expand": "Déplier la demande",
+            "collapse": "Replier la demande",
+            "lastRunInline": "dernier passage {date}",
+            "neverRun": "aucun passage",
+            "historyShort": "Historique"
           },
           "revisions": {
             "metaTitle": "Révisions de la demande — Radar",
@@ -17265,6 +17271,79 @@
             "sansPlafond": "Coût de l’IA aujourd’hui : <montant>{depense}</montant>, sans plafond",
             "infobulle": "{depense} sur {plafond}",
             "infobulleSansPlafond": "{depense}, sans plafond"
+          }
+        },
+        "collecte": {
+          "title": "Collecte",
+          "readOnly": {
+            "sites": "Seul le super-administrateur allume un site, règle sa fréquence ou lance un passage.",
+            "targets": "Seul le super-administrateur crée, règle ou retire une cible.",
+            "revisions": "Seul le super-administrateur défait une révision."
+          },
+          "state": {
+            "sites": "{on, plural, one {# site allumé} other {# sites allumés}} sur {total}",
+            "targets": "{count, plural, one {# cible} other {# cibles}} dont {active, plural, one {# active} other {# actives}}",
+            "demandOn": "demande allumée",
+            "demandOff": "demande éteinte"
+          },
+          "tabs": {
+            "aria": "Collecte : sites, cibles et révisions de l’IA",
+            "sitesCount": "{count, plural, one {# site} other {# sites}}",
+            "targetsCount": "{count, plural, one {# cible} other {# cibles}}",
+            "revisionsCount": "{count, plural, one {# révision} other {# révisions}}"
+          },
+          "summary": {
+            "heading": "Les {days} derniers jours",
+            "runs": "Passages",
+            "cards": "Cartes lues",
+            "new": "Annonces neuves",
+            "published": "Publiées"
+          },
+          "sites": {
+            "listLabel": "Les sites lus d’office",
+            "everyHours": "{count, plural, one {toutes les heures} other {toutes les # h}}",
+            "everyMinutes": "{count, plural, one {toutes les # min} other {toutes les # min}}",
+            "scope": "Portée {value}",
+            "pages": "{count, plural, one {# page} other {# pages}}",
+            "nobody": "Personne ne le fait tourner",
+            "operatorSince": "Au nom de {name} depuis le {date}",
+            "noRun": "Aucun passage",
+            "newLast7": "neuves · 7 j",
+            "expand": "Régler {site}",
+            "collapse": "Replier les réglages de {site}",
+            "menu": "Plus d’actions sur {site}",
+            "runNow": "Lancer un passage maintenant",
+            "runNowHint": "En votre nom, sur le budget d’IA du jour.",
+            "disableSite": "Éteindre le site",
+            "noActiveTarget": "<strong>Portée ciblée sans cible active</strong> : ce site n’apportera aucune annonce neuve. Aucune cible active ne le lit.",
+            "postTarget": "Poser une cible"
+          },
+          "runs": {
+            "heading": "Passages",
+            "when": "Quand",
+            "issue": "Issue",
+            "newLink": "{count, plural, one {# annonce nouvelle de ce passage} other {# annonces nouvelles de ce passage}}",
+            "help": {
+              "cards": "Les annonces vues sur les pages de liste lues par le passage.",
+              "skipped": "Annonces lues qui ne répondent à aucune cible active.",
+              "snapshots": "Les pages d’annonce ouvertes et gardées en instantané.",
+              "footer": "« Nouvelles » mène aux annonces créées par le passage. « Cartes » : les annonces vues sur les pages de liste. « Hors cible » : lues, mais ne répondant à aucune cible active. « Instantanés » : les pages d’annonce ouvertes et gardées."
+            }
+          },
+          "targets": {
+            "readBy": "lue par {sites}",
+            "readByOn": "lue par {sites} (allumé)",
+            "readByNone": "lue par aucun site allumé",
+            "searches": "{count, plural, one {# recherche} other {# recherches}} à l’origine",
+            "funnel": {
+              "found": "Trouvées",
+              "reviewed": "Relues",
+              "contacted": "Contactées",
+              "published": "Publiées"
+            },
+            "createdOn": "le {date}",
+            "pinnedNote": "l’IA n’y touche pas tant qu’elle est épinglée",
+            "seeAll": "{count, plural, one {Voir la # annonce dans Annonces} other {Voir les # annonces dans Annonces}}"
           }
         }
       },

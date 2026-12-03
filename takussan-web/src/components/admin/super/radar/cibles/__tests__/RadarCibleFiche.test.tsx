@@ -27,6 +27,18 @@ vi.mock('@/lib/queries/radar', async (importOriginal) => ({
   fetchRadarTargetListings: vi.fn(),
   updateRadarTarget: vi.fn(),
   retireRadarTarget: vi.fn(),
+  // TCK-3067 — la tête de Collecte (état, onglets) et « lue par ».
+  fetchRadarCrawlSources: vi.fn(async () => ({
+    data: [
+      { id: 1, site: 'expat_dakar', enabled: true, frequency_minutes: 360, max_pages: 5, enabled_at: null, operator: null, start_urls: null, default_start_url: null, start_hosts: [] },
+      { id: 2, site: 'coinafrique', enabled: false, frequency_minutes: 720, max_pages: 3, enabled_at: null, operator: null, start_urls: null, default_start_url: null, start_hosts: [] },
+    ],
+  })),
+  fetchRadarTargetCount: vi.fn(async () => 1),
+  fetchRadarTargetRevisions: vi.fn(async () => ({ data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0, from: null, to: null } })),
+  fetchRadarDemand: vi.fn(async () => ({
+    data: { enabled: false, operator: null, enabled_at: null, blocked_reason: 'radar.demand.disabled', last_run_at: null, last_run_outcome: null, last_revision_at: null, max_demand: 12 },
+  })),
 }));
 
 vi.mock('@/lib/queries/referentiel-public', () => ({
@@ -94,10 +106,31 @@ describe('La page d\'une cible (TCK-2469)', () => {
   it('en-tête : nom, état, résumé des critères et ce qu\'elle a rapporté', async () => {
     rendre();
 
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('F3 Almadies');
+    // TCK-3067 — la tête de Collecte se rend d'abord (« Collecte ») : on attend le nom de la cible.
+    expect(await screen.findByRole('heading', { level: 1, name: /F3 Almadies/u })).toHaveTextContent('F3 Almadies');
     expect(screen.getByTestId('radar-cible-statut')).toHaveTextContent('Active');
     expect(screen.getByTestId('radar-cible-resume')).toHaveTextContent('Appartement · location · 2-3 ch.');
     expect(screen.getByTestId('radar-cible-trouvees')).toHaveTextContent('30');
+  });
+
+  it('TCK-3067 — l\'entonnoir en grand, l\'origine sans « Opérateur », les sites allumés qui la lisent, et le fil vers Collecte · Cibles', async () => {
+    vi.mocked(fetchRadarTarget).mockResolvedValue({ data: { ...CIBLE, funnel: { found: 23, reviewed: 18, contacted: 9, published: 2 } } });
+    rendre();
+
+    const entonnoir = await screen.findByTestId('radar-cible-entonnoir');
+    expect(within(entonnoir).getByTestId('radar-cible-entonnoir-found')).toHaveTextContent('23');
+    expect(within(entonnoir).getByTestId('radar-cible-entonnoir-reviewed')).toHaveTextContent('18');
+    expect(within(entonnoir).getByTestId('radar-cible-entonnoir-contacted')).toHaveTextContent('9');
+    expect(within(entonnoir).getByTestId('radar-cible-entonnoir-published')).toHaveTextContent('2');
+    const origine = await screen.findByTestId('radar-cible-origine');
+    await waitFor(() => expect(origine).toHaveTextContent('lue par Expat-Dakar (allumé)'));
+    expect(origine).toHaveTextContent('Posée par l’équipe');
+    expect(origine).not.toHaveTextContent('Opérateur');
+    expect(origine).not.toHaveTextContent('CoinAfrique');
+    expect(screen.getByTestId('radar-cible-voir-annonces')).toHaveAttribute('href', '/super-admin/radar?stage=all&target=12');
+    // AC6 — la fiche allume l'onglet « Cibles » de Collecte.
+    const onglets = screen.getByTestId('sous-navigation');
+    expect(within(onglets).getByRole('link', { current: 'page' })).toHaveAttribute('href', '/super-admin/radar/targets');
   });
 
   it('AC2 — ses annonces, paginées, chacune menant à la fiche annonce existante', async () => {

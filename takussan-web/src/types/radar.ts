@@ -981,6 +981,43 @@ export interface RadarCrawlSource {
   readonly sitemap_available?: boolean;
   /** Le plafond d'annonces neuves d'un passage (`radar.crawl.max_new_per_run`), dit par l'API ; absent d'une réponse antérieure. */
   readonly max_new_per_run?: number;
+  // TCK-3067 — le rendement du site, sous `include=yield` (TCK-3064) ; absent sans lui.
+  /** Le dernier passage du site (le plus récemment mis en file), ou null s'il n'en a eu aucun. */
+  readonly last_run?: RadarCrawlLastRun | null;
+  /** Les annonces neuves trouvées par ses passages des 7 derniers jours (la somme de `crawl/summary`). */
+  readonly new_last_7_days?: number;
+  /** Les cibles actives qui le lisent (`RadarTargetMatcher::activeFor`) : 0 sur une portée ciblée = aucune annonce neuve. */
+  readonly active_targets_reading?: number;
+}
+
+// TCK-3067 — le dernier passage d'un site (`RadarCrawlYield::lastRuns`).
+export interface RadarCrawlLastRun {
+  readonly id: number;
+  readonly started_at: string | null;
+  readonly status: RadarCrawlStatus;
+  readonly stop_reason: string | null;
+}
+
+// TCK-3067 — les sommes d'une période de collecte (`GET crawl/summary?days=N`, `RadarCrawlYield::summary`).
+export interface RadarCrawlTotals {
+  readonly runs: number;
+  readonly runs_failed: number;
+  readonly pages: number;
+  readonly cards: number;
+  readonly new: number;
+  readonly known: number;
+  readonly out_of_scope: number;
+  readonly published_from_new: number;
+}
+
+export interface RadarCrawlSummary extends RadarCrawlTotals {
+  readonly days: number;
+  readonly since: string;
+  readonly sites: readonly (RadarCrawlTotals & { readonly site: string })[];
+}
+
+export interface RadarCrawlSummaryResponse {
+  readonly data: RadarCrawlSummary;
 }
 
 export interface RadarCrawlSourcesResponse {
@@ -1132,6 +1169,16 @@ export interface RadarTarget {
   readonly last_matched_at: string | null;
   readonly created_at: string;
   readonly updated_at?: string;
+  // TCK-3067 — l'entonnoir, sous `include=funnel` (TCK-3064) : trouvées → relues ou au-delà → contactées → publiées.
+  readonly funnel?: RadarTargetFunnel;
+}
+
+// TCK-3067 — `RadarTargetFunnel::of()`.
+export interface RadarTargetFunnel {
+  readonly found: number;
+  readonly reviewed: number;
+  readonly contacted: number;
+  readonly published: number;
 }
 
 export interface RadarTargetResponse {

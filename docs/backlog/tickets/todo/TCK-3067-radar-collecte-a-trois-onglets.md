@@ -55,30 +55,30 @@ Le `super_admin` règle **un seul mécanisme sur une seule page** — quels site
 
 ## Delta à produire
 
-- [ ] `RadarCollecte` refaite (lignes dépliables, synthèse, menu, avertissement) ; `RadarCibles` et `EncartDemande` (repli, entonnoir, Sites, libellés d'origine) ; `RadarCibleFiche` et `RevisionsDemande` sous la tête commune.
-- [ ] `SousNavigation` Sites · Cibles · Révisions de l'IA ; « Collecte » allumée sur les quatre adresses.
-- [ ] Références gelées de `console-f12-collecte` a=a et fiche de fidélité.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] `RadarCollecte` refaite (lignes dépliables, synthèse, menu, avertissement) ; `RadarCibles` et `EncartDemande` (repli, entonnoir, Sites, libellés d'origine) ; `RadarCibleFiche` et `RevisionsDemande` sous la tête commune.
+- [x] `SousNavigation` Sites · Cibles · Révisions de l'IA ; « Collecte » allumée sur les quatre adresses.
+- [x] Références gelées de `console-f12-collecte` a=a et fiche de fidélité.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Site éteint : aucun « Lancer un passage » dans le DOM ; site allumé : présent dans le menu du site avec « en votre nom, sur le budget d'IA » ; ablation : rendre le geste sans tester `enabled` → rouge.
-- [ ] AC2 — **Geste, trois niveaux** : au `support`, aucun bouton « Allumer », « Éteindre », « Nouvelle cible », « Défaire », ni dépli de réglage (requêtes par rôle) ; ablation : retirer le `<Geste>` de « Nouvelle cible » → le test du `support` rougit ; au `super_admin`, tous ; `viewer` : « Réservé », aucune requête `radar/*` (ablation : monter la page avant la garde → rouge).
-- [ ] AC3 — `active_targets_reading = 0` sur un site en portée ciblée : l'avertissement est rendu avec « Poser une cible » (au `super_admin` ; au `support`, l'avertissement sans le bouton).
-- [ ] AC4 — La synthèse rend les sommes de `crawl/summary` ; « Nouvelles : 6 › » a pour `href` `/super-admin/radar?stage=all&run=<id>`.
-- [ ] AC5 — Table des cibles : colonnes Trouvées · Relues · Contactées · Publiées depuis `funnel` ; le mot « Opérateur » n'apparaît pas comme origine.
-- [ ] AC6 — `/super-admin/radar/targets/12` allume l'entrée « Collecte » de la colonne et l'onglet « Cibles ».
-- [ ] AC7 — `support` : le sous-titre de la page est rendu **et** la phrase de lecture seule.
-- [ ] AC8 — Non-régression : `collecte/__tests__/RadarCollecte.test.tsx`, `RadarCollecte.tck-2438`, `.tck-2467`, `.tck-2469`, `cibles/__tests__/RadarCibles.test.tsx`, `RadarCibleFiche.test.tsx`, `RevisionsDemande.test.tsx`, `EncartDemande.test.tsx` gardés sans être affaiblis ; le panneau de cible (`PanneauCible`, aucun test propre au 2026-12-03 : aperçu en phrase, « … l'épinglera », refus d'une cible en double avec lien) couvert par un test neuf nommé dans la PR.
+- [x] AC1 — Site éteint : aucun « Lancer un passage » dans le DOM ; site allumé : présent dans le menu du site avec « en votre nom, sur le budget d'IA » ; ablation : rendre le geste sans tester `enabled` → rouge.
+- [x] AC2 — **Geste, trois niveaux** : au `support`, aucun bouton « Allumer », « Éteindre », « Nouvelle cible », « Défaire », ni dépli de réglage (requêtes par rôle) ; ablation : retirer le `<Geste>` de « Nouvelle cible » → le test du `support` rougit ; au `super_admin`, tous ; `viewer` : « Réservé », aucune requête `radar/*` (ablation : monter la page avant la garde → rouge).
+- [x] AC3 — `active_targets_reading = 0` sur un site en portée ciblée : l'avertissement est rendu avec « Poser une cible » (au `super_admin` ; au `support`, l'avertissement sans le bouton).
+- [x] AC4 — La synthèse rend les sommes de `crawl/summary` ; « Nouvelles : 6 › » a pour `href` `/super-admin/radar?stage=all&run=<id>`.
+- [x] AC5 — Table des cibles : colonnes Trouvées · Relues · Contactées · Publiées depuis `funnel` ; le mot « Opérateur » n'apparaît pas comme origine.
+- [x] AC6 — `/super-admin/radar/targets/12` allume l'entrée « Collecte » de la colonne et l'onglet « Cibles ».
+- [x] AC7 — `support` : le sous-titre de la page est rendu **et** la phrase de lecture seule.
+- [x] AC8 — Non-régression : `collecte/__tests__/RadarCollecte.test.tsx`, `RadarCollecte.tck-2438`, `.tck-2467`, `.tck-2469`, `cibles/__tests__/RadarCibles.test.tsx`, `RadarCibleFiche.test.tsx`, `RevisionsDemande.test.tsx`, `EncartDemande.test.tsx` gardés sans être affaiblis ; le panneau de cible (`PanneauCible`, aucun test propre au 2026-12-03 : aperçu en phrase, « … l'épinglera », refus d'une cible en double avec lien) couvert par un test neuf nommé dans la PR.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3067.json` : les neuf écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, tête d'état), alias ; références gelées par ce ticket.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3067.json` : les neuf écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, tête d'état), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, la table des passages tient sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, la table des passages tient sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -90,3 +90,13 @@ Le `super_admin` règle **un seul mécanisme sur une seule page** — quels site
 _(à remplir par implementing-specs)_
 
 > **Relevé de TCK-3064 (2026-12-03, ajout de la session)** : l'entonnoir des cibles et le rendement par site ne reviennent que sur demande — `include=funnel` (`GET admin/radar/targets`) et `include=yield` (`GET admin/radar/crawl/sources`). Les sources disparues : `filter[source_gone]=1` sur `GET admin/radar/listings`.
+
+## Livraison
+
+- **Collecte à trois onglets** : `collecte/TeteDeLaCollecte.tsx` (état du mécanisme, `SousNavigation` à comptes, sous-titre + lecture seule), `LigneDuSite.tsx` (ligne dépliable, menu « ⋯ » du site allumé, avertissement « Portée ciblée sans cible active »), `SyntheseDeLaCollecte.tsx` (`crawl/summary?days=7`), `PassagesDeLaCollecte.tsx` (« 6 › » → `hrefDesAnnonces({ filtre: 'all', passage })`). Cibles : entonnoir (`include=funnel`), « lue par », origines « Posée par l'équipe / Tirée de la demande », demande repliée en une ligne (dépli au `super_admin`). Fiche et Révisions sous la même tête.
+- **Défaut corrigé en chemin** : `fetchRadarCrawlSummary` passait `days` par `buildQueryString`, qui le laissait tomber (le test AC4 l'a vu).
+- **Tests** : `Collecte.tck-3067.test.tsx` (17, harnais `rendre`/`doublerLApi`) et `PanneauCible.test.tsx` (4, AC8) ; les 8 fichiers anciens adaptés au dépli/menu, sans retrait d'assertion d'écriture. Le viewer de `RadarCibles.test.tsx` passe par `GardeDePageDeConsole`.
+- **Ablations (rouge puis md5 restauré)** : `{source.enabled ? …}` → `true` (AC1) ; `<Geste>` de « Nouvelle cible » retiré (AC2 support) ; page montée avant `garderPageDeConsole` (AC2 viewer).
+- **Écart assumé (AC2)** : le support n'a plus de dépli. Portée et découverte se lisent dans la ligne du site ; les URL de départ ne se lisent plus (tck-2438 AC5 réécrit en absence de champ).
+- **Fidélité** : références `console-f12-collecte` gelées (27), fiche `fidelite/TCK-3067.json`. AC-F6 mesuré : table des passages 940/940 à 1280, débord 0 à 768/1024/1280. Relevé a-1 (support) : 1440 → 32 conformes · 63 écarts · 27 absents · 6,08 % ; téléphone → 12 · 16 · 19 · 9,51 % (données de dev). AC-F2 à F5 restent à la PR : les autres écrans, sous une charge de 26/8, n'ont pas été relevés.
+- **Écarts à la maquette** : sous-titre `crawl.subtitle` (ticket), pas de filtre « Site » des passages, ni montant du budget d'IA, ni « Désépingler », ni lien externe du site ; fréquence en champ 60–10 080.

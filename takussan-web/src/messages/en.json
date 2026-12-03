@@ -17481,7 +17481,8 @@
             "unavailable": "This site offers no sitemap: it is read through its lists."
           },
           "frequencyPlaceholder": "e.g. 60",
-          "maxPagesPlaceholder": "e.g. 5"
+          "maxPagesPlaceholder": "e.g. 5",
+          "unchanged": "No change"
         },
         "nav": {
           "aria": "Radar sections"
@@ -17518,8 +17519,8 @@
             "retired": "Retired"
           },
           "origin": {
-            "operator": "Operator",
-            "demand": "Demand"
+            "operator": "Set by the team",
+            "demand": "Drawn from demand"
           },
           "empty": {
             "title": "No target yet",
@@ -17698,7 +17699,12 @@
               "operatorMissing": "No operator: nothing ran.",
               "invalidOutput": "The AI’s answer was unreadable: no target changed.",
               "other": "The pass did not complete: no target changed."
-            }
+            },
+            "expand": "Expand the demand",
+            "collapse": "Collapse the demand",
+            "lastRunInline": "last pass {date}",
+            "neverRun": "no pass",
+            "historyShort": "History"
           },
           "revisions": {
             "metaTitle": "Demand revisions — Radar",
@@ -17852,6 +17858,79 @@
             "sansPlafond": "AI cost today: <montant>{depense}</montant>, no cap",
             "infobulle": "{depense} of {plafond}",
             "infobulleSansPlafond": "{depense}, no cap"
+          }
+        },
+        "collecte": {
+          "title": "Collection",
+          "readOnly": {
+            "sites": "Only the super administrator switches a site on, sets its frequency or starts a pass.",
+            "targets": "Only the super administrator creates, adjusts or retires a target.",
+            "revisions": "Only the super administrator undoes a revision."
+          },
+          "state": {
+            "sites": "{on, plural, one {# site on} other {# sites on}} out of {total}",
+            "targets": "{count, plural, one {# target} other {# targets}}, {active} active",
+            "demandOn": "demand on",
+            "demandOff": "demand off"
+          },
+          "tabs": {
+            "aria": "Collection: sites, targets and AI revisions",
+            "sitesCount": "{count, plural, one {# site} other {# sites}}",
+            "targetsCount": "{count, plural, one {# target} other {# targets}}",
+            "revisionsCount": "{count, plural, one {# revision} other {# revisions}}"
+          },
+          "summary": {
+            "heading": "The last {days} days",
+            "runs": "Passes",
+            "cards": "Cards read",
+            "new": "New listings",
+            "published": "Published"
+          },
+          "sites": {
+            "listLabel": "The sites read automatically",
+            "everyHours": "{count, plural, one {every hour} other {every # h}}",
+            "everyMinutes": "{count, plural, one {every # min} other {every # min}}",
+            "scope": "Scope: {value}",
+            "pages": "{count, plural, one {# page} other {# pages}}",
+            "nobody": "Nobody runs it",
+            "operatorSince": "On behalf of {name} since {date}",
+            "noRun": "No pass",
+            "newLast7": "new · 7 d",
+            "expand": "Adjust {site}",
+            "collapse": "Collapse the settings of {site}",
+            "menu": "More actions on {site}",
+            "runNow": "Start a pass now",
+            "runNowHint": "On your behalf, on today’s AI budget.",
+            "disableSite": "Switch the site off",
+            "noActiveTarget": "<strong>Targeted scope without an active target</strong>: this site will bring no new listing. No active target reads it.",
+            "postTarget": "Set a target"
+          },
+          "runs": {
+            "heading": "Passes",
+            "when": "When",
+            "issue": "Outcome",
+            "newLink": "{count, plural, one {# new listing from this pass} other {# new listings from this pass}}",
+            "help": {
+              "cards": "The listings seen on the list pages the pass read.",
+              "skipped": "Listings read that match no active target.",
+              "snapshots": "The listing pages opened and kept as snapshots.",
+              "footer": "“New” leads to the listings the pass created. “Cards”: the listings seen on list pages. “Off target”: read, but matching no active target. “Snapshots”: the listing pages opened and kept."
+            }
+          },
+          "targets": {
+            "readBy": "read by {sites}",
+            "readByOn": "read by {sites} (on)",
+            "readByNone": "read by no site that is on",
+            "searches": "{count, plural, one {# search} other {# searches}} behind it",
+            "funnel": {
+              "found": "Found",
+              "reviewed": "Reviewed",
+              "contacted": "Contacted",
+              "published": "Published"
+            },
+            "createdOn": "on {date}",
+            "pinnedNote": "the AI leaves it alone while it is pinned",
+            "seeAll": "{count, plural, one {See the # listing in Listings} other {See the # listings in Listings}}"
           }
         }
       },

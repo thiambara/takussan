@@ -17,6 +17,7 @@ import type {
   RadarCrawlSourceChanges,
   RadarCrawlSourceResponse,
   RadarCrawlSourcesResponse,
+  RadarCrawlSummaryResponse, // TCK-3067
   RadarConsent,
   RadarOutcomeRequest,
   RadarDashboardResponse,
@@ -151,6 +152,7 @@ export const radarKeys = {
   publication: (advertiserId: number) => [...radarKeys.all, 'publication', advertiserId] as const,
   crawlSources: () => [...radarKeys.all, 'crawl', 'sources'] as const,
   crawlRuns: (page: number) => [...radarKeys.all, 'crawl', 'runs', page] as const,
+  crawlSummary: (days: number) => [...radarKeys.all, 'crawl', 'summary', days] as const, // TCK-3067
   activation: (advertiserId: number, locale: RadarMessageLocale) => [...radarKeys.advertiser(advertiserId), 'activation', locale] as const,
   claimReminder: (advertiserId: number) => [...radarKeys.advertiser(advertiserId), 'claim-reminder'] as const, // TCK-3063
   targets: () => [...radarKeys.all, 'target'] as const,
@@ -163,6 +165,8 @@ export const radarKeys = {
   demand: () => [...radarKeys.all, 'demand'] as const,
   // TCK-3065 — les noms des cibles, pour le filtre « Cible » de la liste des annonces.
   targetNames: () => [...radarKeys.targets(), 'names'] as const,
+  // TCK-3067 — le compte des cibles (toutes, ou d'un état) de la tête de Collecte : sous `targets()`, créer ou retirer le relit.
+  targetCount: (status: RadarTargetStatus | 'all') => [...radarKeys.targets(), 'count', status] as const,
 };
 
 export async function fetchRadarDashboard(): Promise<RadarDashboardResponse> {
@@ -507,9 +511,17 @@ export const RADAR_CRAWL_RUN_FIELDS = [
 export async function fetchRadarCrawlSources(): Promise<RadarCrawlSourcesResponse> {
   const qs = buildQueryString({
     fields: { radar_crawl_sources: RADAR_CRAWL_SOURCE_FIELDS, users: ['id', 'first_name', 'last_name', 'username'] },
-    include: 'operator',
+    // TCK-3067 — `yield` : dernier passage, neuves sur 7 jours, cibles actives qui le lisent (TCK-3064).
+    include: 'operator,yield',
   });
   return appelBff<RadarCrawlSourcesResponse>(cheminApi`/api/super-admin/radar/crawl/sources${requete(qs)}`);
+}
+
+// TCK-3067 — ce que la collecte a rapporté sur `days` jours, au total et par site (`RadarCrawlYield::summary`).
+export async function fetchRadarCrawlSummary(days = 7): Promise<RadarCrawlSummaryResponse> {
+  // `days` n'est pas un paramètre spatie : `buildQueryString` le laisserait tomber.
+  const qs = new URLSearchParams({ days: String(days) }).toString();
+  return appelBff<RadarCrawlSummaryResponse>(cheminApi`/api/super-admin/radar/crawl/summary${requete(qs)}`);
 }
 
 /** `sort=-created_at` : le dernier passage en tête. */
@@ -608,6 +620,7 @@ export async function fetchRadarTargets(filters: RadarTargetFilters = {}): Promi
   const qs = buildQueryString({
     fields: { radar_targets: RADAR_TARGET_FIELDS },
     filter: { status: filters.status, origin: filters.origin },
+    include: 'funnel', // TCK-3067 — l'entonnoir de chaque cible (TCK-3064)
     sort: '-created_at',
     page: filters.page ?? 1,
     per_page: filters.perPage ?? 25,
@@ -623,7 +636,15 @@ export async function fetchRadarTargetNames(): Promise<PaginatedResponse<Pick<Ra
 
 export async function fetchRadarTarget(id: number): Promise<RadarTargetResponse> {
   // P60.03 — un `show` rend la ressource entière : aucun `fields[...]` (l'API l'ignorerait).
-  return appelBff<RadarTargetResponse>(cheminApi`/api/super-admin/radar/targets/${id}`);
+  // TCK-3067 — `include=funnel` : l'entonnoir de la fiche (TCK-3064).
+  return appelBff<RadarTargetResponse>(cheminApi`/api/super-admin/radar/targets/${id}?include=funnel`);
+}
+
+// TCK-3067 — combien de cibles (toutes, ou d'un état) : une page d'une ligne, `meta.total` seul est lu.
+export async function fetchRadarTargetCount(status?: RadarTargetStatus): Promise<number> {
+  const qs = buildQueryString({ fields: { radar_targets: ['id'] }, filter: { status }, page: 1, per_page: 1 });
+  const reponse = await appelBff<PaginatedResponse<Pick<RadarTarget, 'id'>>>(cheminApi`/api/super-admin/radar/targets${requete(qs)}`);
+  return reponse.meta.total;
 }
 
 /** Les annonces rattachées à une cible, les plus récentes d'abord. */

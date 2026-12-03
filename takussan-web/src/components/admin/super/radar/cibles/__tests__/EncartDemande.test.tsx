@@ -43,6 +43,12 @@ const ALLUMEE: RadarDemandSetting = {
 
 const reponse = (data: RadarDemandSetting) => ({ data });
 
+/** TCK-3067 — la demande est repliée en une ligne : le `super_admin` la déplie sur son détail et ses gestes. */
+async function deplier(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByTestId('radar-demande-deplier'));
+  return screen.getByTestId('radar-demande');
+}
+
 function rendre(gestes?: PlatformAbilities) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(withIntl(<QueryClientProvider client={queryClient}>{avecGestes(<EncartDemande />, gestes)}</QueryClientProvider>));
@@ -61,7 +67,7 @@ describe('L\'encart « Demande » (TCK-2470)', () => {
     vi.mocked(setRadarDemandEnabled).mockResolvedValue(reponse({ ...ALLUMEE, last_run_at: null, last_run_outcome: null, last_revision_at: null }));
     const user = rendre();
 
-    const encart = await screen.findByTestId('radar-demande');
+    const encart = await deplier(user);
     expect(within(encart).getByTestId('radar-demande-etat')).toHaveTextContent('Éteinte');
     expect(within(encart).getByTestId('radar-demande-operateur')).toHaveTextContent('Aucun opérateur');
     expect(within(encart).getByTestId('radar-demande-bloquee')).toHaveTextContent(/aucun passage ne part/u);
@@ -82,9 +88,9 @@ describe('L\'encart « Demande » (TCK-2470)', () => {
   });
 
   it('allumée : opérateur, dernier passage et son issue, dernière révision et le chemin vers l\'historique', async () => {
-    rendre();
+    const user = rendre();
 
-    const encart = await screen.findByTestId('radar-demande');
+    const encart = await deplier(user);
     expect(within(encart).getByTestId('radar-demande-etat')).toHaveTextContent('Allumée');
     expect(within(encart).getByTestId('radar-demande-operateur')).toHaveTextContent('Au nom de Awa N.');
     expect(within(encart).getByTestId('radar-demande-dernier-passage')).toHaveTextContent('Les cibles ont été revues par l’IA.');
@@ -105,8 +111,13 @@ describe('L\'encart « Demande » (TCK-2470)', () => {
     ['radar.demand.code_inconnu', 'Le passage n’a pas abouti'],
   ])('l\'issue « %s » se lit par son libellé, jamais par son code', async (code, libelle) => {
     vi.mocked(fetchRadarDemand).mockResolvedValue(reponse({ ...ALLUMEE, last_run_outcome: code }));
-    rendre();
+    const user = rendre();
+    // TCK-3067 — la ligne repliée dit déjà l'issue, par son libellé.
+    const ligne = await screen.findByTestId('radar-demande-ligne');
+    expect(ligne).toHaveTextContent(libelle);
+    expect(ligne).not.toHaveTextContent(code);
 
+    await deplier(user);
     const passage = await screen.findByTestId('radar-demande-dernier-passage');
     expect(passage).toHaveTextContent(libelle);
     expect(passage).not.toHaveTextContent(code);
@@ -116,6 +127,7 @@ describe('L\'encart « Demande » (TCK-2470)', () => {
     vi.mocked(refreshRadarDemand).mockResolvedValue(reponse(ALLUMEE));
     const user = rendre();
 
+    await deplier(user);
     await user.click(await screen.findByTestId('radar-demande-rafraichir'));
     expect(refreshRadarDemand).toHaveBeenCalledTimes(1);
     expect(await screen.findByTestId('radar-demande-lance')).toHaveTextContent('Passage lancé');
@@ -127,6 +139,7 @@ describe('L\'encart « Demande » (TCK-2470)', () => {
     vi.mocked(refreshRadarDemand).mockRejectedValue(new ApiError(409, { message: 'x', code: 'radar.demand.operator_missing' }));
     const user = rendre();
 
+    await deplier(user);
     await user.click(await screen.findByTestId('radar-demande-rafraichir'));
     const erreur = await screen.findByTestId('radar-demande-erreur');
     expect(erreur).toHaveTextContent(/son opérateur n’a plus accès au Radar/u);
@@ -139,7 +152,7 @@ describe('L\'encart « Demande » (TCK-2470)', () => {
     vi.mocked(setRadarDemandEnabled).mockResolvedValue(reponse(ALLUMEE));
     const user = rendre();
 
-    const encart = await screen.findByTestId('radar-demande');
+    const encart = await deplier(user);
     expect(within(encart).getByTestId('radar-demande-bloquee')).toHaveTextContent(/aucun passage ne part tant qu’un super-administrateur ne la reprend pas/u);
     expect(within(encart).queryByTestId('radar-demande-rafraichir')).not.toBeInTheDocument();
     const reprendre = within(encart).getByTestId('radar-demande-reprendre');
@@ -148,6 +161,22 @@ describe('L\'encart « Demande » (TCK-2470)', () => {
     await user.click(reprendre);
     expect(setRadarDemandEnabled).toHaveBeenCalledWith(true, expect.anything());
     await waitFor(() => expect(within(encart).queryByTestId('radar-demande-bloquee')).not.toBeInTheDocument());
+  });
+
+  it('TCK-3067 — repliée par défaut en une ligne : état, dernier passage, issue, « Historique » ; ni détail ni geste avant le dépli', async () => {
+    const user = rendre();
+
+    const ligne = await screen.findByTestId('radar-demande-ligne');
+    expect(ligne).toHaveTextContent('Cibles tirées de la demande : Allumée · dernier passage');
+    expect(ligne).toHaveTextContent('« Les cibles ont été revues par l’IA. »');
+    expect(screen.getByTestId('radar-demande-historique')).toHaveTextContent('Historique ›');
+    expect(screen.queryByTestId('radar-demande-detail')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('radar-demande-gestes')).not.toBeInTheDocument();
+    expect(screen.getByTestId('radar-demande-deplier')).toHaveAttribute('aria-expanded', 'false');
+
+    await deplier(user);
+    expect(screen.getByTestId('radar-demande-deplier')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('radar-demande-gestes')).toBeInTheDocument();
   });
 
   it('le support lit l\'état et le dernier passage, sans aucun geste', async () => {
@@ -160,5 +189,8 @@ describe('L\'encart « Demande » (TCK-2470)', () => {
     expect(within(encart).queryByTestId('radar-demande-gestes')).not.toBeInTheDocument();
     expect(within(encart).queryAllByRole('button')).toHaveLength(0);
     expect(within(encart).queryByTestId('radar-demande-aide')).not.toBeInTheDocument();
+    // TCK-3067 — aucun dépli au support : la ligne seule, et ce qui bloque sous elle.
+    expect(within(encart).queryByTestId('radar-demande-deplier')).not.toBeInTheDocument();
+    expect(within(encart).queryByTestId('radar-demande-detail')).not.toBeInTheDocument();
   });
 });

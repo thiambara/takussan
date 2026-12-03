@@ -17,6 +17,21 @@ vi.mock('@/lib/queries/radar', async (importOriginal) => ({
   fetchRadarCrawlRuns: vi.fn(),
   patchRadarCrawlSource: vi.fn(),
   startRadarCrawlRun: vi.fn(),
+  // TCK-3067 — la tête de Collecte et la synthèse lisent aussi la demande, les comptes de cibles et des révisions.
+  fetchRadarCrawlSummary: vi.fn(async () => ({
+    data: { days: 7, since: '2026-11-27T00:00:00Z', runs: 0, runs_failed: 0, pages: 0, cards: 0, new: 0, known: 0, out_of_scope: 0, published_from_new: 0, sites: [] },
+  })),
+  fetchRadarTargetCount: vi.fn(async () => 0),
+  fetchRadarTargetRevisions: vi.fn(async () => ({ data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0, from: null, to: null } })),
+  fetchRadarDemand: vi.fn(async () => ({
+    data: { enabled: false, operator: null, enabled_at: null, blocked_reason: 'radar.demand.disabled', last_run_at: null, last_run_outcome: null, last_revision_at: null, max_demand: 12 },
+  })),
+}));
+
+// TCK-3067 — la tête de Collecte lit l'adresse (onglets de l'inventaire).
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  usePathname: () => '/super-admin/radar/collecte',
 }));
 
 const SUPPORT: PlatformAbilities = { level: 'support', abilities: ['platform.console.access', 'platform.radar.operate'] };
@@ -32,6 +47,11 @@ const PASSAGE: RadarCrawlRun = {
   finished_at: '2026-11-04T08:00:01Z', pages_read: 0, cards_seen: 0, listings_created: 0, listings_known: 0,
   snapshots_opened: 0, cards_skipped: 17, reached_end: true, stop_reason: 'radar.crawl.end', created_at: '2026-11-04T08:00:00Z',
 };
+
+/** TCK-3067 — les réglages d'un site se déplient sous sa ligne, au super-administrateur. */
+async function deplier(user: ReturnType<typeof userEvent.setup>, site: string) {
+  await user.click(await screen.findByTestId(`radar-collecte-deplier-${site}`));
+}
 
 function rendre(gestes?: PlatformAbilities) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -53,6 +73,7 @@ describe('La portée d\'une source (TCK-2469)', () => {
     vi.mocked(patchRadarCrawlSource).mockResolvedValue({ data: { ...SOURCE, scope: 'all' } });
     const user = rendre();
 
+    await deplier(user, 'coinafrique');
     const portee = await screen.findByTestId('radar-collecte-portee-coinafrique');
     expect(within(portee).getByTestId('radar-collecte-portee-coinafrique-targeted')).toHaveAttribute('aria-pressed', 'true');
     expect(portee).toHaveTextContent('seules les annonces neuves qui peuvent correspondre à une cible active sont saisies');
@@ -65,12 +86,14 @@ describe('La portée d\'une source (TCK-2469)', () => {
     await waitFor(() => expect(patchRadarCrawlSource).toHaveBeenCalledWith('coinafrique', { scope: 'all' }));
   });
 
-  it('le support lit la portée et sa conséquence, sans pouvoir la changer', async () => {
+  // TCK-3067 (AC2) — au support, aucun dépli de réglage : la portée se lit dans la ligne du site, sans contrôle.
+  it('le support lit la portée dans la ligne du site, sans pouvoir la changer ni déplier les réglages', async () => {
     rendre(SUPPORT);
 
-    const portee = await screen.findByTestId('radar-collecte-portee-coinafrique');
-    expect(portee).toHaveTextContent('Portée : Ciblée');
-    expect(within(portee).queryByRole('button')).toBeNull();
+    expect(await screen.findByTestId('radar-collecte-details-coinafrique')).toHaveTextContent('Portée ciblée');
+    expect(screen.queryByTestId('radar-collecte-portee-coinafrique')).toBeNull();
+    expect(screen.queryByTestId('radar-collecte-deplier-coinafrique')).toBeNull();
+    expect(within(screen.getByTestId('radar-collecte-source-coinafrique')).queryByRole('button')).toBeNull();
   });
 
   it('un passage d\'une source ciblée compte les cartes laissées, et va au bout de sa lecture', async () => {
