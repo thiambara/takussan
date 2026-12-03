@@ -51,24 +51,24 @@ Que **chaque piste mène à un geste** — un compte à voir, une fiche à ouvri
 
 ## Delta à produire
 
-- [ ] `RadarObservatoire`, `ClassementAnnonceurs`, `MarcheRadar` : état dans l'adresse, lien de compte, chiffres-clés, renvoi des sources disparues.
-- [ ] `RadarPublication`, `CartePublication` : liste de contrôle et remèdes ; récapitulatif.
-- [ ] Références gelées de `console-f12-observatoire` et `console-f12-publication` a=a et fiche de fidélité.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] `RadarObservatoire`, `ClassementAnnonceurs`, `MarcheRadar` : état dans l'adresse, lien de compte, chiffres-clés, renvoi des sources disparues.
+- [x] `RadarPublication`, `CartePublication` : liste de contrôle et remèdes ; récapitulatif.
+- [x] Références gelées de `console-f12-observatoire` et `console-f12-publication` a=a et fiche de fidélité.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `?tab=market&type=apartment` ouvert dans un nouvel onglet rend l'onglet Marché filtré ; changer de filtre met l'adresse à jour.
-- [ ] AC2 — Un annonceur du classement avec `user_id = 42` et piste « compte » : au `super_admin`, un lien `/super-admin/users/42` « Voir le compte › » ; au `support`, aucun lien vers `/super-admin/users` dans la ligne (ablation : retirer le `<Geste>` → rouge).
-- [ ] AC3 — Marché : le tableau « Sources disparues de biens publiés » n'est plus rendu ; le renvoi a pour `href` `/super-admin/radar?stage=source_gone` et pour compte `source_gone_online`.
-- [ ] AC4 — Publication, une annonce sans photo et une complète : la première porte « ⚠ photos 0/1 » en `warning` (aucune classe `destructive`) avec « Récupérer les photos de la source » et « Déposer des photos » ; la seconde « ✓ » partout ; « Publier 1 annonce » ne coche que la prête.
-- [ ] AC5 — « Corriger sur la fiche › » mène à `/super-admin/radar/{id}` de l'annonce.
-- [ ] AC6 — `support` sur `/radar/advertisers/4/publish` : « Réservé » avec le retour à la fiche ; aucune requête `publication-preview`.
-- [ ] AC7 — Non-régression : `publication/__tests__/RadarPublication.test.tsx`, `RadarPublication.mandat.test.tsx`, `PhotosReserve.test.tsx`, `observatoire/__tests__/RadarObservatoire.test.tsx` gardés sans être affaiblis ; ce qu'ils ne couvrent pas parmi confirmation, récapitulatif, « déjà en ligne », mandat derrière le drapeau, prise en charge exigée, filtres du Marché, couvert par un test neuf nommé dans la PR.
+- [x] AC1 — `?tab=market&type=apartment` ouvert dans un nouvel onglet rend l'onglet Marché filtré ; changer de filtre met l'adresse à jour.
+- [x] AC2 — Un annonceur du classement avec `user_id = 42` et piste « compte » : au `super_admin`, un lien `/super-admin/users/42` « Voir le compte › » ; au `support`, aucun lien vers `/super-admin/users` dans la ligne (ablation : retirer le `<Geste>` → rouge).
+- [x] AC3 — Marché : le tableau « Sources disparues de biens publiés » n'est plus rendu ; le renvoi a pour `href` `/super-admin/radar?stage=source_gone` et pour compte `source_gone_online`.
+- [x] AC4 — Publication, une annonce sans photo et une complète : la première porte « ⚠ photos 0/1 » en `warning` (aucune classe `destructive`) avec « Récupérer les photos de la source » et « Déposer des photos » ; la seconde « ✓ » partout ; « Publier 1 annonce » ne coche que la prête.
+- [x] AC5 — « Corriger sur la fiche › » mène à `/super-admin/radar/{id}` de l'annonce.
+- [x] AC6 — `support` sur `/radar/advertisers/4/publish` : « Réservé » avec le retour à la fiche ; aucune requête `publication-preview`.
+- [x] AC7 — Non-régression : `publication/__tests__/RadarPublication.test.tsx`, `RadarPublication.mandat.test.tsx`, `PhotosReserve.test.tsx`, `observatoire/__tests__/RadarObservatoire.test.tsx` gardés sans être affaiblis ; ce qu'ils ne couvrent pas parmi confirmation, récapitulatif, « déjà en ligne », mandat derrière le drapeau, prise en charge exigée, filtres du Marché, couvert par un test neuf nommé dans la PR.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3068.json` : les neuf écrans cités (cinq de l'observatoire, quatre de la publication), persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3068.json` : les neuf écrans cités (cinq de l'observatoire, quatre de la publication), persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
@@ -84,3 +84,13 @@ Que **chaque piste mène à un geste** — un compte à voir, une fiche à ouvri
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **Observatoire** (`PageDeConsole`, garde interne retirée : la garde de page rend « Réservé » avant montage) : `?tab=` et filtres (`q`, `nature`, `page`, `since`, `type`, `contract`, `site`) par `useVueDansLUrl` ; nom → fiche ; « Voir le compte › » gardé par la sentinelle `super_admin` (le `support`, qui porte `platform.users.view`, a la mention) ; `user_id` demandé, le numéro ne l’est plus ; quartiers « premier et N autres » tronqués.
+- **Marché** : quatre chiffres-clés (manque, médiane au m² du groupe le plus fourni — pas de médiane de médianes —, `median_days_online`, `source_gone_online` du tableau de bord), renvoi `/super-admin/radar?stage=source_gone` ; `gone_sources` ni demandée ni rendue ; vide « Les chiffres se remplissent… » ; les comptes d’avant en une ligne.
+- **Publication** : liste de contrôle par annonce (champs, quartier, photos, tout autre code), ambre, remèdes (gestes de la réserve déplacés dans le point — `ActionsDeLaReserve` —, « Corriger sur la fiche › ») ; « 1 prête sur 2 », barre du bas collante ; récapitulatif « Voir le compte › » et « Reste à faire ». « Réservé » : `PageReservee` reçoit un `retour` ; la garde de la coque le calcule (`ficheDeRetour`) — seule la page « Publier pour lui » en change, au seul `support` (test d’inventaire).
+- Tests neufs : `RadarObservatoire.tck-3068.test.tsx` (10), `RadarPublication.tck-3068.test.tsx` (7). Ablations rouges : lien hors geste (AC2), garde de coque ouverte (AC6, la requête part), point en rouge (AC4), retour sans geste (viewer).
+- Hérités modifiés au minimum : contrat (`fields`, `gone_sources`), testid `radar-publication-controles-<id>`, deux tests de refus interne remplacés par ceux de la garde.
+- Écarts : tableau `ecarts_acceptes` de `fidelite/TCK-3068.json` (filtre « Depuis » du classement sans API, `FilterBar`, tableaux empilés, date d’accord absente de l’aperçu).
+

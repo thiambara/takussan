@@ -17163,7 +17163,7 @@
         "observatory": {
           "metaTitle": "Radar observatory",
           "title": "Observatory",
-          "subtitle": "Who weighs on the market, what a square metre is worth, how long a property stays online, and where Takussan lacks listings.",
+          "subtitle": "What collection says about the market: who publishes the most, and where Takussan lacks listings.",
           "back": "Back to the Radar",
           "forbidden": "The Radar is reserved for support and super-admin operators.",
           "tabsAria": "Observatory view",
@@ -17180,7 +17180,8 @@
               "neighborhoods": "Neighbourhoods",
               "prices": "Asking prices",
               "sites": "Sites",
-              "pipeline": "Sales pipeline"
+              "pipeline": "Sales pipeline",
+              "neighborhoodsSites": "Neighbourhoods · sites"
             },
             "tableCaption": "Radar advertisers, by number of listings",
             "unnamed": "Unnamed advertiser",
@@ -17211,7 +17212,10 @@
             "empty": {
               "title": "No ranked advertiser",
               "description": "Advertisers appear here as soon as one of their listings is collected."
-            }
+            },
+            "seeAccount": "View the account ›",
+            "leadForSales": "Lead noted for the sales team",
+            "publishedOf": "{count, plural, one {# published} other {# published}}"
           },
           "market": {
             "loadError": "The market could not be loaded.",
@@ -17279,7 +17283,9 @@
             "goneSources": {
               "title": "Gone sources of published properties",
               "description": "The original listing of a published property has been absent from the list read by the collection, {runs, plural, one {in the last run} other {# runs in a row}}: it may have been removed (property rented or sold), or moved. If a site’s list exceeds its collection page cap (5 by default), raise that cap in the Collection tab: it is limited to 20 pages, and beyond that no disappearance is ever recorded on that site. A listing that was purged, or whose advertiser said STOP, is no longer tracked: its disappearance is no longer recorded.",
-              "empty": "No gone source"
+              "empty": "No gone source",
+              "moved": ": these are properties to check, not figures. They are now a queue in Listings.",
+              "link": "{count, plural, one {# property to check} other {# properties to check}}"
             },
             "natureHistory": {
               "title": "Share by type over time",
@@ -17295,6 +17301,27 @@
               "disabledHint": "It stays off until the legal opinion: comparing consecutive days could reveal the type of an advertiser who asked not to be contacted again.",
               "disabledSince": "Counting is off: no more days are added.",
               "zeroAdvertisers": "Days counted, no advertiser"
+            },
+            "emptyAction": "Turn on a site in Collection: each run adds a market reading.",
+            "keyFigures": {
+              "none": "No reading yet",
+              "gap": "Where listings are most lacking",
+              "gapDetail": "{radar, plural, one {# online elsewhere} other {# online elsewhere}}, {catalog} on Takussan",
+              "price": "Median per m²",
+              "priceOf": "Median per m², {neighborhood}",
+              "listings": "{count, plural, one {# listing} other {# listings}}",
+              "duration": "Median time online",
+              "durationDetail": "before disappearing from the source",
+              "gone": "Vanished sources",
+              "goneValue": "{count, plural, =0 {No property} one {# property} other {# properties}}",
+              "goneDetail": "still online on Takussan",
+              "goneLink": "Check in Listings ›"
+            },
+            "counts": {
+              "listings": "{count, plural, one {# listing tracked} other {# listings tracked}}",
+              "online": "{count, plural, one {# online} other {# online}}",
+              "gone": "{count, plural, one {# vanished} other {# vanished}}",
+              "inCatalog": "{count, plural, one {# already in the catalogue} other {# already in the catalogue}}"
             }
           }
         },
@@ -17326,7 +17353,7 @@
             "noteExisting": "No account is created: the properties join the space already opened for this advertiser."
           },
           "listings": {
-            "heading": "Listings covered by an agreement",
+            "heading": "Listings covered by the agreement",
             "none": "No listing is covered by a valid agreement: there is nothing to publish.",
             "select": "Publish listing no. {id}",
             "untitled": "Untitled listing",
@@ -17344,6 +17371,20 @@
               "noPhotoNoSource": "This listing has no photo at the source: upload some by hand.",
               "photosPending": "The photos of this listing are still being prepared: wait for them to finish, or restart the collection.",
               "missingField": "This listing is incomplete: the type, the contract, the price and a neighbourhood from the reference list are required."
+            },
+            "ready": "{ready, plural, one {# ready} other {# ready}} out of {count}",
+            "checklist": {
+              "aria": "Checklist for listing no. {id}",
+              "fields": "Required fields: type, contract, price",
+              "fieldsMissing": "Required fields to complete",
+              "neighborhood": "Neighbourhood linked ({name})",
+              "neighborhoodMissing": "Neighbourhood to link to the reference list",
+              "photos": "{count, plural, one {# photo, in order} other {# photos, in order}}",
+              "photosNone": "Photos: {count} · at least one",
+              "photosPending": "Photos being prepared: {done} of {total}",
+              "ready": "Ready",
+              "toDo": "{count, plural, one {# item to do} other {# items to do}}",
+              "fix": "Fix on the listing page ›"
             }
           },
           "photos": {
@@ -17401,7 +17442,16 @@
               "hintMandate": "A fixed text: it carries the public links and the STOP line, without an activation link. Send it as is.",
               "hintMandateTakeBack": "A fixed text: it carries the public links, the link through which the advertiser takes their listings back into their own space with an SMS code, and the STOP line. Send it as is."
             },
-            "mandatePublished": "Published under mandate in the “{space}” space: no account was created."
+            "mandatePublished": "Published under mandate in the “{space}” space: no account was created.",
+            "seeAccount": "View the account ›",
+            "remaining": {
+              "heading": "Still to do",
+              "listing": "{title} (no. {id}) is not published yet.",
+              "complete": "Complete ›",
+              "completeAria": "Complete listing no. {id}",
+              "notify": "Let the advertiser know their property is online.",
+              "prepare": "Prepare the message"
+            }
           },
           "alreadyPublished": {
             "heading": "Already online for this advertiser",
@@ -17449,7 +17499,9 @@
             "blocking": "Publishing under mandate is not possible:",
             "cta": "{count, plural, =0 {Publish under mandate} one {Publish # listing under mandate} other {Publish # listings under mandate}}",
             "takenBack": "Taken back by the advertiser into their own space on {date}: the publication under mandate is closed."
-          }
+          },
+          "checkedSummary": "{count, plural, =0 {No listing checked} one {# listing checked} other {# listings checked}}",
+          "waitingSummary": "{count, plural, one {# listing awaits its items to do and stays covered by the agreement} other {# listings await their items to do and stay covered by the agreement}}"
         },
         "crawlLink": "Collection",
         "crawl": {
@@ -19291,7 +19343,8 @@
         },
         "votreNiveau": "Your level:",
         "sansNiveau": "none",
-        "retour": "Back to home"
+        "retour": "Back to home",
+        "retourFiche": "Back to the record"
       },
       "indisponible": {
         "lecture": "Temporarily unavailable",

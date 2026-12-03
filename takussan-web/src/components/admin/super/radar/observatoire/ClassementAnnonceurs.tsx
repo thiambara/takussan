@@ -1,22 +1,23 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Trophy } from 'lucide-react';
 
-import { StatusBadge } from '@/components/console';
-import { DataState } from '@/components/console/DataState';
+import { EtatDeLecture } from '@/components/admin/super/briques';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
+import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { DebouncedSearchInput } from '@/components/console/DebouncedSearchInput';
 import { FilterBar } from '@/components/console/FilterBar';
 import { Pagination } from '@/components/console/Pagination';
 import { EmptyState } from '@/components/feedback';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { pageDeLUrl, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
 import type { ApiError } from '@/lib/api';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { fetchRadarRanking, radarObservatoireKeys } from '@/lib/queries/radar-observatoire';
 import type { PaginatedResponse } from '@/types/api';
 import { RADAR_ADVERTISER_NATURES, type RadarAdvertiserNature } from '@/types/radar';
@@ -25,7 +26,7 @@ import type { RadarPipelineStage, RadarRankingFilters, RadarRankingRow } from '@
 const PER_PAGE = 25;
 const ANY = 'any';
 
-const TON_PISTE: Record<RadarPipelineStage, 'neutral' | 'info' | 'attention' | 'success' | 'danger'> = {
+const TON_PISTE: Record<RadarPipelineStage, StatusTone> = {
   prospect: 'neutral',
   contacted: 'info',
   account: 'info',
@@ -34,29 +35,62 @@ const TON_PISTE: Record<RadarPipelineStage, 'neutral' | 'info' | 'attention' | '
   do_not_contact: 'danger',
 };
 
+// TCK-3068 — la nature sous le nom (maquette : agence en marque, intermédiaire en accent, le reste neutre).
+const TON_NATURE: Record<RadarAdvertiserNature, StatusTone> = {
+  agency: 'primary',
+  probable_intermediary: 'info',
+  probable_owner: 'neutral',
+  unknown: 'neutral',
+};
+
 /** Un compte existe, la nature dit « agence » ou « intermédiaire », et aucune demande : la piste à proposer. */
 const aProposer = (r: RadarRankingRow) =>
   r.pipeline === 'account' && (r.nature === 'agency' || r.nature === 'probable_intermediary');
 
-const estNature = (v: unknown): v is RadarAdvertiserNature => (RADAR_ADVERTISER_NATURES as readonly unknown[]).includes(v);
+/**
+ * TCK-3068 — la piste « À proposer : passage en agence » mène à un geste : « Voir le compte › » au `super_admin`, la
+ * mention seule à tout autre niveau. **Tranché à la rédaction** : le lien suit la maquette (sentinelle `super_admin`),
+ * bien que le `support` porte `platform.users.view` (ADR-0047) ; l'élargir est une décision du porteur.
+ */
+function PisteAProposer({ ligne }: { readonly ligne: RadarRankingRow }) {
+  const t = useTranslations('superAdmin.pages.radar.observatory.ranking');
+  const lien = usePeutAgir(GESTE_SUPER_ADMIN) && typeof ligne.user_id === 'number';
+  return (
+    <span className="mt-1 block leading-tight">
+      <span className="block text-xs font-medium text-foreground">{t('proposeUpgrade')}</span>
+      {lien ? (
+        <Link
+          href={`/super-admin/users/${ligne.user_id}`}
+          className="rounded-sm text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          data-testid={`radar-classement-compte-${ligne.id}`}
+        >
+          {t('seeAccount')}
+        </Link>
+      ) : (
+        <span className="block text-xs text-muted-foreground">{t('leadForSales')}</span>
+      )}
+    </span>
+  );
+}
 
 /**
  * TCK-2393 — le classement des annonceurs : par volume d'annonces vivantes, avec leurs quartiers, leurs gammes de prix, leurs
  * sites, leur nature présumée et la piste commerciale jusqu'à la demande de passage en agence. Tri et filtres par l'API.
+ * TCK-3068 — recherche, nature et page dans l'adresse (`?q=…&nature=…&page=…`) ; le nom mène à la fiche de l'annonceur ;
+ * quartiers et prix tronqués : la table tient à 1280 sans défilement horizontal.
  */
 export function ClassementAnnonceurs() {
   const t = useTranslations('superAdmin.pages.radar.observatory.ranking');
   const tNature = useTranslations('superAdmin.pages.radar.listing.options.natures');
   const tSites = useTranslations('superAdmin.pages.radar.sites');
   const tContrats = useTranslations('superAdmin.pages.radar.listing.options.contracts');
-  const tCommon = useTranslations('common');
   const fmt = useFormatteurs();
-  const messageErreur = useMessageErreurApi();
-  const [nature, setNature] = useState<RadarAdvertiserNature | ''>('');
-  const [recherche, setRecherche] = useState('');
-  const [page, setPage] = useState(1);
+  const { params, remplacer } = useVueDansLUrl();
+  const nature = valeurBornee(params, 'nature', RADAR_ADVERTISER_NATURES);
+  const recherche = params.get('q')?.trim() ?? '';
+  const page = pageDeLUrl(params);
 
-  const filters: RadarRankingFilters = { nature: nature || undefined, search: recherche || undefined, page, perPage: PER_PAGE };
+  const filters: RadarRankingFilters = { nature: nature ?? undefined, search: recherche || undefined, page, perPage: PER_PAGE };
   const liste = useQuery<PaginatedResponse<RadarRankingRow>, ApiError>({
     queryKey: radarObservatoireKeys.ranking(filters),
     queryFn: () => fetchRadarRanking(filters),
@@ -70,29 +104,24 @@ export function ClassementAnnonceurs() {
     {
       id: 'rank',
       header: t('columns.rank'),
-      className: 'w-12 tabular-nums text-muted-foreground',
+      className: 'w-10 font-display text-[0.9375rem] font-semibold tabular-nums text-foreground/60',
       cell: (r) => rangDe(lignes.indexOf(r)),
     },
     {
       id: 'name',
       header: t('columns.name'),
-      className: 'min-w-44',
+      className: 'min-w-40',
       cell: (r) => (
-        <>
+        <span className="block leading-tight">
           <Link
             href={`/super-admin/radar/advertisers/${r.id}`}
-            className="rounded-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="block truncate rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             {r.display_name || t('unnamed')}
           </Link>
-          <p className="font-mono text-xs text-muted-foreground">{r.phone ?? t('noPhone')}</p>
-        </>
+          {r.nature ? <StatusBadge className="mt-0.5" tone={TON_NATURE[r.nature]} label={tNature(r.nature)} /> : null}
+        </span>
       ),
-    },
-    {
-      id: 'nature',
-      header: t('columns.nature'),
-      cell: (r) => (r.nature ? tNature(r.nature) : VALEUR_ABSENTE),
     },
     {
       id: 'listings',
@@ -100,23 +129,30 @@ export function ClassementAnnonceurs() {
       align: 'end',
       className: 'whitespace-nowrap tabular-nums',
       cell: (r) => (
-        <>
-          <span className="font-medium">{fmt.nombre(r.listings_count)}</span>
-          {r.published_count > 0 ? <p className="text-xs text-muted-foreground">{t('published', { count: r.published_count })}</p> : null}
-        </>
+        <span className="block leading-tight">
+          <span className="block font-semibold">{fmt.nombre(r.listings_count)}</span>
+          <span className="block text-xs text-muted-foreground">{t('publishedOf', { count: r.published_count })}</span>
+        </span>
       ),
     },
     {
       id: 'neighborhoods',
-      header: t('columns.neighborhoods'),
-      className: 'min-w-40',
+      header: t('columns.neighborhoodsSites'),
+      className: 'w-44 max-w-44',
       cell: (r) => {
-        if (r.top_neighborhoods.length === 0) return VALEUR_ABSENTE;
-        const reste = r.neighborhoods_count - r.top_neighborhoods.length;
+        // Maquette : deux quartiers au plus en toutes lettres ; au-delà, le premier et « et N autres » (la ligne tient à 1280).
+        const noms = r.top_neighborhoods.map((n) => n.name ?? t('unknownNeighborhood'));
+        const montres = r.neighborhoods_count > 2 ? noms.slice(0, 1) : noms;
+        const reste = r.neighborhoods_count - montres.length;
+        const quartiers = montres.length === 0 ? VALEUR_ABSENTE : montres.join(', ');
+        const sites = r.sites.length === 0 ? VALEUR_ABSENTE : r.sites.map((s) => tSites(s)).join(' · ');
         return (
-          <span className="text-sm">
-            {r.top_neighborhoods.map((n) => n.name ?? t('unknownNeighborhood')).join(', ')}
-            {reste > 0 ? <span className="text-muted-foreground"> {t('moreNeighborhoods', { count: reste })}</span> : null}
+          <span className="block leading-tight">
+            <span className="block truncate text-sm" title={quartiers}>
+              {quartiers}
+              {reste > 0 ? <span className="text-muted-foreground"> {t('moreNeighborhoods', { count: reste })}</span> : null}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">{sites}</span>
           </span>
         );
       },
@@ -124,14 +160,14 @@ export function ClassementAnnonceurs() {
     {
       id: 'prices',
       header: t('columns.prices'),
-      className: 'whitespace-nowrap tabular-nums',
+      className: 'w-48 max-w-48 tabular-nums',
       cell: (r) => {
         const gammes = Object.entries(r.price_ranges);
         if (gammes.length === 0) return VALEUR_ABSENTE;
         return (
           <ul className="space-y-0.5 text-xs">
             {gammes.map(([contrat, g]) => (
-              <li key={contrat}>
+              <li key={contrat} className="truncate">
                 <span className="text-muted-foreground">{contrat === 'rent' || contrat === 'sale' ? tContrats(contrat) : t('unknownContract')} </span>
                 {g && g.min === g.max ? fmt.montant(g.min, 'XOF') : t('range', { min: fmt.montant(g?.min, 'XOF'), max: fmt.montant(g?.max, 'XOF') })}
               </li>
@@ -141,17 +177,13 @@ export function ClassementAnnonceurs() {
       },
     },
     {
-      id: 'sites',
-      header: t('columns.sites'),
-      cell: (r) => (r.sites.length === 0 ? VALEUR_ABSENTE : r.sites.map((s) => tSites(s)).join(', ')),
-    },
-    {
       id: 'pipeline',
       header: t('columns.pipeline'),
+      className: 'w-52',
       cell: (r) => (
         <>
           <StatusBadge tone={TON_PISTE[r.pipeline]} label={t(`pipeline.${r.pipeline}`)} />
-          {aProposer(r) ? <p className="mt-1 text-xs text-primary">{t('proposeUpgrade')}</p> : null}
+          {aProposer(r) ? <PisteAProposer ligne={r} /> : null}
         </>
       ),
     },
@@ -167,19 +199,19 @@ export function ClassementAnnonceurs() {
       <FilterBar
         controlsClassName="sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2"
         resultCount={liste.data ? t('results', { count: liste.data.meta.total }) : undefined}
-        onReset={() => { setNature(''); setRecherche(''); setPage(1); }}
+        onReset={() => remplacer({ q: null, nature: null, page: null })}
         resetLabel={t('filters.reset')}
-        resetDisabled={nature === '' && recherche === ''}
+        resetDisabled={nature === null && recherche === ''}
       >
         <DebouncedSearchInput
           value={recherche}
-          onCommit={(v) => { setRecherche(v); setPage(1); }}
+          onCommit={(v) => remplacer({ q: v.trim() || null, page: null })}
           placeholder={t('filters.searchPlaceholder')}
           aria-label={t('filters.searchLabel')}
         />
         <Select
-          value={nature || ANY}
-          onValueChange={(v) => { setNature(estNature(v) ? v : ''); setPage(1); }}
+          value={nature ?? ANY}
+          onValueChange={(v) => remplacer({ nature: v === ANY ? null : String(v), page: null })}
           items={natureOptions}
         >
           <SelectTrigger className="w-full" aria-label={t('filters.natureAria')}>
@@ -190,14 +222,15 @@ export function ClassementAnnonceurs() {
           </SelectContent>
         </Select>
       </FilterBar>
-      <DataState
-        loading={liste.isLoading}
-        error={liste.isError ? messageErreur(liste.error, t('loadError')) : null}
+      <EtatDeLecture
+        chargement={liste.isPending}
+        erreur={liste.error}
         onRetry={() => void liste.refetch()}
-        retryLabel={tCommon('actions.retry')}
-        isEmpty={lignes.length === 0}
-        skeletonRows={6}
-        emptyState={(
+        quoi="liste"
+        lignesDeSquelette={6}
+        classeDeLigne="h-14"
+        vide={lignes.length === 0}
+        etatVide={(
           <EmptyState
             icon={<Trophy className="size-8" aria-hidden="true" />}
             title={t('empty.title')}
@@ -213,8 +246,10 @@ export function ClassementAnnonceurs() {
           rowKey={(r) => r.id}
           rowProps={(r) => ({ 'data-testid': `radar-classement-${r.id}` })}
         />
-      </DataState>
-      {liste.data ? <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={setPage} /> : null}
+      </EtatDeLecture>
+      {liste.data ? (
+        <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={(n) => remplacer({ page: n })} />
+      ) : null}
     </div>
   );
 }

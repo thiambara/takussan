@@ -15,6 +15,9 @@ interface PageReserveeProps {
   readonly niveauRequis: PlatformLevel;
   /** Le niveau de l'opérateur ; `null` quand aucun n'a pu être lu. */
   readonly niveau: PlatformLevel | null;
+  // TCK-3068 — le retour vers la page d'où l'on vient (la fiche de l'annonceur pour « Publier pour lui »), à la place
+  // de « Retour à l'accueil ». Absent : l'accueil, comme avant.
+  readonly retour?: { readonly href: string; readonly libelle: string };
   readonly className?: string;
 }
 
@@ -30,7 +33,7 @@ interface PageReserveeProps {
  * Sans `'use client'` : la garde serveur (`garderPageDeConsole`), la garde de la coque (`GardeDePageDeConsole`) et
  * `PageDeConsole` (un 403 de niveau tardif) rendent la même.
  */
-export function PageReservee({ nomDeLaPage, niveauRequis, niveau, className }: PageReserveeProps) {
+export function PageReservee({ nomDeLaPage, niveauRequis, niveau, retour, className }: PageReserveeProps) {
   const t = useTranslations('superAdmin.briques.reservee');
   return (
     <section
@@ -54,9 +57,9 @@ export function PageReservee({ nomDeLaPage, niveauRequis, niveau, className }: P
       <p className="mt-2 flex items-center gap-1.5 text-[0.875rem] leading-normal text-muted-foreground">
         {t('votreNiveau')} {niveau ? <PastilleDeNiveau niveau={niveau} /> : <span>{t('sansNiveau')}</span>}
       </p>
-      <Link href="/super-admin" // Maquette : 32 px de haut et 13 px aux deux densités, marges et rayon sur l'échelle (12/8 px, ×0,9 au bureau).
+      <Link href={retour?.href ?? '/super-admin'} // Maquette : 32 px de haut et 13 px aux deux densités, marges et rayon sur l'échelle (12/8 px, ×0,9 au bureau).
         className={cn(buttonVariants({ variant: 'default' }), 'mt-6 h-[2rem] gap-1.5 rounded-[calc(var(--spacing)*2)] px-3 text-ui')}>
-        {t('retour')}
+        {retour?.libelle ?? t('retour')}
       </Link>
     </section>
   );

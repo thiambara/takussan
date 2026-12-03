@@ -16576,7 +16576,7 @@
         "observatory": {
           "metaTitle": "Observatoire du Radar",
           "title": "Observatoire",
-          "subtitle": "Qui pèse sur le marché, ce que vaut le mètre carré, combien de temps un bien reste en ligne, et où Takussan manque d’annonces.",
+          "subtitle": "Ce que la collecte dit du marché : qui publie le plus, et où Takussan manque de biens.",
           "back": "Retour au Radar",
           "forbidden": "Le Radar est réservé aux opérateurs support et super-admin.",
           "tabsAria": "Vue de l’observatoire",
@@ -16593,7 +16593,8 @@
               "neighborhoods": "Quartiers",
               "prices": "Prix affichés",
               "sites": "Sites",
-              "pipeline": "Piste commerciale"
+              "pipeline": "Piste commerciale",
+              "neighborhoodsSites": "Quartiers · sites"
             },
             "tableCaption": "Les annonceurs du Radar, par volume d’annonces",
             "unnamed": "Annonceur sans nom",
@@ -16624,7 +16625,10 @@
             "empty": {
               "title": "Aucun annonceur classé",
               "description": "Les annonceurs apparaissent ici dès qu’une de leurs annonces est relevée."
-            }
+            },
+            "seeAccount": "Voir le compte ›",
+            "leadForSales": "Piste relevée pour l’équipe commerciale",
+            "publishedOf": "dont {count, plural, one {# publiée} other {# publiées}}"
           },
           "market": {
             "loadError": "Le marché n’a pas pu être chargé.",
@@ -16692,7 +16696,9 @@
             "goneSources": {
               "title": "Sources disparues de biens publiés",
               "description": "L’annonce d’origine d’un bien publié est absente de la liste lue par la collecte, {runs, plural, one {au dernier passage} other {# passages de suite}} : elle a peut-être été retirée (bien loué ou vendu), ou déplacée. Si la liste d’un site dépasse le plafond de pages de sa collecte (5 par défaut), montez ce plafond dans l’onglet Collecte : il est borné à 20 pages, et au-delà aucune disparition n’est constatée sur ce site. Une annonce purgée, ou dont l’annonceur a dit STOP, n’est plus suivie : sa disparition n’est plus constatée.",
-              "empty": "Aucune source disparue"
+              "empty": "Aucune source disparue",
+              "moved": ": ce sont des biens à vérifier, pas des chiffres. Ils sont désormais une file des Annonces.",
+              "link": "{count, plural, one {# bien à vérifier} other {# biens à vérifier}}"
             },
             "natureHistory": {
               "title": "Part par nature dans la durée",
@@ -16708,6 +16714,27 @@
               "disabledHint": "Il reste éteint jusqu’à l’avis juridique : comparer des jours consécutifs pourrait révéler la nature d’un annonceur qui a demandé à ne plus être contacté.",
               "disabledSince": "Le comptage est éteint : plus aucun jour ne s’ajoute.",
               "zeroAdvertisers": "Jours comptés, aucun annonceur"
+            },
+            "emptyAction": "Allumez un site dans Collecte : chaque passage ajoute un relevé du marché.",
+            "keyFigures": {
+              "none": "Pas encore de relevé",
+              "gap": "Où il manque le plus",
+              "gapDetail": "{radar, plural, one {# en ligne ailleurs} other {# en ligne ailleurs}}, {catalog} sur Takussan",
+              "price": "Médiane au m²",
+              "priceOf": "Médiane au m², {neighborhood}",
+              "listings": "{count, plural, one {# annonce} other {# annonces}}",
+              "duration": "Durée médiane en ligne",
+              "durationDetail": "avant de disparaître de la source",
+              "gone": "Sources disparues",
+              "goneValue": "{count, plural, =0 {Aucun bien} one {# bien} other {# biens}}",
+              "goneDetail": "encore en ligne sur Takussan",
+              "goneLink": "Vérifier dans Annonces ›"
+            },
+            "counts": {
+              "listings": "{count, plural, one {# annonce suivie} other {# annonces suivies}}",
+              "online": "{count, plural, one {# en ligne} other {# en ligne}}",
+              "gone": "{count, plural, one {# disparue} other {# disparues}}",
+              "inCatalog": "{count, plural, one {# déjà au catalogue} other {# déjà au catalogue}}"
             }
           }
         },
@@ -16739,7 +16766,7 @@
             "noteExisting": "Aucun compte n’est créé : les biens rejoignent l’espace déjà ouvert pour cet annonceur."
           },
           "listings": {
-            "heading": "Annonces couvertes par un accord",
+            "heading": "Annonces couvertes par l’accord",
             "none": "Aucune annonce n’est couverte par un accord valide : il n’y a rien à publier.",
             "select": "Publier l’annonce n° {id}",
             "untitled": "Annonce sans titre",
@@ -16757,6 +16784,20 @@
               "noPhotoNoSource": "Cette annonce n’a aucune photo à la source : déposez-en à la main.",
               "photosPending": "Les photos de cette annonce sont encore en préparation : attendez la fin, ou relancez la lecture.",
               "missingField": "Cette annonce est incomplète : le type, le contrat, le prix et un quartier du référentiel sont requis."
+            },
+            "ready": "{ready, plural, one {# prête} other {# prêtes}} sur {count}",
+            "checklist": {
+              "aria": "Liste de contrôle de l’annonce n° {id}",
+              "fields": "Champs requis : type, contrat, prix",
+              "fieldsMissing": "Champs requis à compléter",
+              "neighborhood": "Quartier rattaché ({name})",
+              "neighborhoodMissing": "Quartier à rattacher au référentiel",
+              "photos": "{count, plural, one {# photo, dans l’ordre} other {# photos, dans l’ordre}}",
+              "photosNone": "Photos : {count} · une au moins",
+              "photosPending": "Photos en préparation : {done} sur {total}",
+              "ready": "Prête",
+              "toDo": "{count, plural, one {# point à faire} other {# points à faire}}",
+              "fix": "Corriger sur la fiche ›"
             }
           },
           "photos": {
@@ -16814,7 +16855,16 @@
               "hintMandate": "Un texte fixe : il porte les liens publics et la ligne STOP, sans lien d’activation. Envoyez-le tel quel.",
               "hintMandateTakeBack": "Un texte fixe : il porte les liens publics, le lien par lequel l’annonceur reprend ses annonces dans son propre espace avec un code SMS, et la ligne STOP. Envoyez-le tel quel."
             },
-            "mandatePublished": "Publié sous mandat dans l’espace « {space} » : aucun compte n’a été créé."
+            "mandatePublished": "Publié sous mandat dans l’espace « {space} » : aucun compte n’a été créé.",
+            "seeAccount": "Voir le compte ›",
+            "remaining": {
+              "heading": "Reste à faire",
+              "listing": "{title} (n° {id}) n’est pas encore publiée.",
+              "complete": "Compléter ›",
+              "completeAria": "Compléter l’annonce n° {id}",
+              "notify": "Prévenir l’annonceur que son bien est en ligne.",
+              "prepare": "Préparer le message"
+            }
           },
           "alreadyPublished": {
             "heading": "Déjà en ligne pour cet annonceur",
@@ -16862,7 +16912,9 @@
             "blocking": "La publication sous mandat est impossible :",
             "cta": "{count, plural, =0 {Publier sous mandat} one {Publier # annonce sous mandat} other {Publier # annonces sous mandat}}",
             "takenBack": "Repris par l’annonceur dans son propre espace le {date} : la publication sous mandat est close."
-          }
+          },
+          "checkedSummary": "{count, plural, =0 {Aucune annonce cochée} one {# annonce cochée} other {# annonces cochées}}",
+          "waitingSummary": "{count, plural, one {# annonce attend ses points à faire et reste couverte par l’accord} other {# annonces attendent leurs points à faire et restent couvertes par l’accord}}"
         },
         "crawlLink": "Collecte",
         "crawl": {
@@ -18704,7 +18756,8 @@
         },
         "votreNiveau": "Votre niveau :",
         "sansNiveau": "aucun",
-        "retour": "Retour à l’accueil"
+        "retour": "Retour à l’accueil",
+        "retourFiche": "Retour à la fiche"
       },
       "indisponible": {
         "lecture": "Lecture momentanément indisponible",
