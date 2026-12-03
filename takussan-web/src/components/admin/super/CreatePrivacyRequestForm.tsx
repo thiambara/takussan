@@ -128,7 +128,7 @@ export function CreatePrivacyRequestForm({ onDone, deadlineDays }: CreatePrivacy
                 onClick={() => setType(v)}
                 className={cn(
                   'inline-flex h-8 items-center rounded-full border px-3 text-sm font-medium transition-colors',
-                  type === v ? 'border-primary bg-primary/[0.08] text-primary' : 'border-border text-foreground/80 hover:bg-muted',
+                  type === v ? 'border-primary bg-primary/[0.08] text-primary' : 'border-border text-encre-douce hover:bg-muted',
                 )}
               >
                 {t(`type.${v}`)}

@@ -28,6 +28,6 @@ export function tonDEcheance(d: Pick<PrivacyRequest, 'status' | 'days_left'>): T
 export const CLASSE_DU_TON: Readonly<Record<TonDEcheance, string>> = {
   retard: 'text-destructive',
   proche: 'text-warning',
-  lointaine: 'text-foreground/80',
+  lointaine: 'text-encre-douce',
   close: 'text-muted-foreground',
 };

@@ -470,8 +470,9 @@ function ChampsDuMotif({
             maxLength={1000}
             disabled={desactive}
             aria-invalid={manquante || undefined}
+            aria-describedby={manquante ? `${idPrecision}-erreur` : undefined}
           />
-          {manquante ? <p className="text-[0.6875rem] text-destructive">{t('precisionManquante')}</p> : null}
+          {manquante ? <p id={`${idPrecision}-erreur`} role="alert" className="text-[0.6875rem] text-destructive">{t('precisionManquante')}</p> : null}
         </div>
       ) : (
         <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={onOuvrir} disabled={desactive}>

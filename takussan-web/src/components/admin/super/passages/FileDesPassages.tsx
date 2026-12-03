@@ -193,7 +193,7 @@ export function FileDesPassages() {
     return (
       <Link
         href={action.href}
-        className={cn(classe, action.genre === 'ouvrir' ? 'text-foreground/75' : 'text-primary')}
+        className={cn(classe, action.genre === 'ouvrir' ? 'text-encre-douce' : 'text-primary')}
         data-action={action.genre}
       >
         {t(`actions.${action.genre}`)}

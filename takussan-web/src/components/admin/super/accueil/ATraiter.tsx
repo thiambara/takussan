@@ -141,10 +141,10 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
       <li className={cn('flex min-h-[56px] items-center gap-3 px-4 text-muted-foreground md:min-h-[48px]', className)} data-file={file.key} data-etat="indisponible">
         <Icone file={file} />
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-medium text-foreground/70">{nom}</span>
+          <span className="block text-[14px] font-medium text-encre-douce">{nom}</span>
           <span className="block text-[12px]">{t('indisponible')}</span>
         </span>
-        <button type="button" onClick={onRetry} className="inline-flex flex-none items-center gap-1.5 text-[13px] font-medium text-foreground/75 hover:text-foreground">
+        <button type="button" onClick={onRetry} className="inline-flex flex-none items-center gap-1.5 text-[13px] font-medium text-encre-douce hover:text-foreground">
           <RotateCw className="size-3.5" aria-hidden="true" />
           {t('reessayer')}
         </button>

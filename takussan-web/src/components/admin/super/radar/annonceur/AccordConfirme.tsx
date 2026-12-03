@@ -71,7 +71,7 @@ export function AccordConfirme({ annonceur, mienne = false, desactive = false }:
               : t('link', { date: fmt.date(echeance), days: jours ?? 0 })}
         </p>
       </div>
-      <p className="text-sm text-foreground/80" data-testid="radar-annonceur-accord-support">{t('support')}</p>
+      <p className="text-sm text-encre-douce" data-testid="radar-annonceur-accord-support">{t('support')}</p>
       {/* TCK-3063 — les relances de l'accord : la phrase, lue à l'API (`platform.radar.operate`). */}
       <Geste geste="platform.radar.operate">
         <SuiviDesRelances advertiserId={annonceur.id} />

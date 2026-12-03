@@ -87,12 +87,12 @@ export function Conditions({ items, className }: { readonly items: readonly { re
               <span className="sr-only">{t('rempli')}</span>
             </span>
           ) : (
-            <span className="mt-0.5 inline-flex size-[1.125rem] flex-none items-center justify-center rounded-full bg-foreground/[0.08] text-foreground/60">
+            <span className="mt-0.5 inline-flex size-[1.125rem] flex-none items-center justify-center rounded-full bg-foreground/[0.08] text-muted-foreground">
               <X className="size-3" strokeWidth={2.5} aria-hidden="true" />
               <span className="sr-only">{t('manquant')}</span>
             </span>
           )}
-          <span className={cn('min-w-0 flex-1 leading-snug', !c.ok && 'text-foreground/80')}>{c.texte}</span>
+          <span className={cn('min-w-0 flex-1 leading-snug', !c.ok && 'text-encre-douce')}>{c.texte}</span>
         </li>
       ))}
     </ul>

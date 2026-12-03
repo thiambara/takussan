@@ -50,7 +50,7 @@ function Case({ valeur, compte, ton, filtre, onBasculer }: CaseProps) {
       <span
         className={cn(
           'font-display text-[1.0625rem] leading-tight font-semibold tabular-nums md:text-[1.125rem]',
-          compte === 0 ? 'text-foreground/35' : ton === 'danger' ? 'text-destructive' : ton === 'alerte' ? 'text-warning' : 'text-foreground',
+          compte === 0 ? 'text-muted-foreground' : ton === 'danger' ? 'text-destructive' : ton === 'alerte' ? 'text-warning' : 'text-foreground',
         )}
       >
         {compte}
@@ -97,7 +97,7 @@ export function BandeauDuRadar({ compteurs, chargement, filtre, onFiltre }: Band
     >
       {PARCOURS.map((etape, i) => (
         <span key={etape} className="flex flex-none items-center gap-1">
-          {i > 0 ? <ChevronRight className="hidden size-3.5 flex-none text-foreground/30 md:block" aria-hidden="true" /> : null}
+          {i > 0 ? <ChevronRight className="hidden size-3.5 flex-none text-muted-foreground md:block" aria-hidden="true" /> : null}
           <Case valeur={etape} compte={compteurs?.stages[etape] ?? 0} filtre={filtre} onBasculer={basculer} />
         </span>
       ))}

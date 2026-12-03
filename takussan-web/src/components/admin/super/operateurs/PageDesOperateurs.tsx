@@ -76,7 +76,7 @@ function Initiales({ nom, taille }: { readonly nom: string; readonly taille: 'ta
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex flex-none items-center justify-center rounded-full bg-secondary font-semibold text-foreground/80',
+        'inline-flex flex-none items-center justify-center rounded-full bg-secondary font-semibold text-encre-douce',
         taille === 'table' ? 'size-[1.625rem] text-[0.5625rem]' : 'size-9 text-[0.8125rem]',
       )}
     >
@@ -259,7 +259,7 @@ function LigneDInvitation({
             {relancer.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             {relancer.isPending ? t('relance') : t('relancer')}
           </Button>
-          <Button type="button" variant="ghost" size="sm" className="text-foreground/70" disabled={occupe} onClick={() => setConfirmer(true)}>
+          <Button type="button" variant="ghost" size="sm" className="text-encre-douce" disabled={occupe} onClick={() => setConfirmer(true)}>
             {t('annuler')}
           </Button>
         </span>
@@ -492,7 +492,7 @@ function CeQueChaqueNiveau() {
         {[...NIVEAUX].reverse().map((n) => (
           <div key={n} className="px-4 py-3">
             <PastilleDeNiveau niveau={n} />
-            <p className="mt-2 text-ui leading-snug text-foreground/85">{tNiveaux(`${n}.hint`)}</p>
+            <p className="mt-2 text-ui leading-snug text-encre-douce">{tNiveaux(`${n}.hint`)}</p>
           </div>
         ))}
       </div>

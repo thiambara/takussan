@@ -83,7 +83,7 @@ function EntonnoirDeLaCible({ entonnoir }: { readonly entonnoir: RadarTargetFunn
               {fmt.nombre(entonnoir[cle])}
             </dd>
           </div>
-          {i < MARCHES.length - 1 ? <ArrowRight className="ml-auto size-4 text-foreground/25 max-lg:hidden" aria-hidden="true" /> : null}
+          {i < MARCHES.length - 1 ? <ArrowRight className="ml-auto size-4 text-muted-foreground max-lg:hidden" aria-hidden="true" /> : null}
         </div>
       ))}
     </dl>
@@ -244,7 +244,7 @@ export function RadarCibleFiche({ id }: { readonly id: number }) {
       ) : t('title')}
       description={cible ? (
         <>
-          <span className="block text-foreground/80" data-testid="radar-cible-resume">{resume.join(SEPARATEUR_DU_RESUME) || VALEUR_ABSENTE}</span>
+          <span className="block text-encre-douce" data-testid="radar-cible-resume">{resume.join(SEPARATEUR_DU_RESUME) || VALEUR_ABSENTE}</span>
           <span className="mt-0.5 block text-ui" data-testid="radar-cible-origine">{origine.join(' · ')}</span>
         </>
       ) : null}

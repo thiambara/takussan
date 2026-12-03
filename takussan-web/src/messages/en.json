@@ -19991,7 +19991,7 @@
         },
         "reinitialiser": "Reset",
         "compte": {
-          "recentes": "{count, plural, =0 {No recently viewed person} one {# recently viewed person} other {# recently viewed people}} · search to find others among {total, number}",
+          "recentes": "{count, plural, =0 {No recently viewed person} one {# recently viewed person} other {# recently viewed people}} · search to find others among {total}",
           "verrouillees": "{count, plural, =0 {No locked person} one {# locked person} other {# locked people}} · the lock lifts by itself after 15 min",
           "pour": "{count, plural, =0 {No person} one {# person} other {# people}} for “{recherche}”",
           "tous": "{count, plural, =0 {No person} one {# person} other {# people}}"

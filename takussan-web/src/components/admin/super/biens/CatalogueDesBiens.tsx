@@ -151,9 +151,9 @@ export function CatalogueDesBiens() {
         </button>
       ),
     },
-    { id: 'agence', header: t('table.agence'), className: 'max-w-32 truncate text-foreground/80', cell: (b) => b.agency?.name ?? '—' },
-    { id: 'ville', header: t('table.ville'), className: 'whitespace-nowrap text-foreground/80', cell: (b) => b.location.city ?? '—' },
-    { id: 'type', header: t('table.type'), className: 'whitespace-nowrap text-foreground/80', cell: (b) => libelleDeType(b.type) },
+    { id: 'agence', header: t('table.agence'), className: 'max-w-32 truncate text-encre-douce', cell: (b) => b.agency?.name ?? '—' },
+    { id: 'ville', header: t('table.ville'), className: 'whitespace-nowrap text-encre-douce', cell: (b) => b.location.city ?? '—' },
+    { id: 'type', header: t('table.type'), className: 'whitespace-nowrap text-encre-douce', cell: (b) => libelleDeType(b.type) },
     {
       id: 'prix',
       header: t('table.prix'),

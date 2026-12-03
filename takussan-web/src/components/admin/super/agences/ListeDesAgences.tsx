@@ -335,7 +335,7 @@ export function ListeDesAgences() {
             href={action.href}
             className={cn(
               'inline-flex items-center gap-1 rounded-sm font-medium whitespace-nowrap outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring',
-              action.examiner ? 'text-primary' : 'text-foreground/75',
+              action.examiner ? 'text-primary' : 'text-encre-douce',
             )}
           >
             {action.examiner ? t('actions.examiner') : t('actions.ouvrir')}
@@ -488,7 +488,7 @@ export function ListeDesAgences() {
                 rowKey={(a) => a.id}
                 rowProps={(a) => ({
                   'data-testid': `agence-${a.id}`,
-                  className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', a.status === 'suspended' && 'text-foreground/60'),
+                  className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', a.status === 'suspended' && 'text-muted-foreground'),
                 })}
                 sort={{ value: tri, onChange: (next) => remplacer({ sort: next, page: null }) }}
                 density="compact"

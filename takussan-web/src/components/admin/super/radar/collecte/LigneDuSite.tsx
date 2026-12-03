@@ -105,7 +105,7 @@ function Segment<T extends string>({
 }) {
   return (
     <div role="group" aria-labelledby={idLegende} className="space-y-1">
-      <span id={idLegende} className="block text-xs font-medium text-foreground/80">{legende}</span>
+      <span id={idLegende} className="block text-xs font-medium text-encre-douce">{legende}</span>
       <div className="inline-flex gap-0.5 rounded-md bg-muted p-0.5">
         {valeurs.map((valeur) => {
           const estActif = valeur === actif;
@@ -364,7 +364,7 @@ export function LigneDuSite({ source, idNoteOperateur }: { readonly source: Rada
           ) : null}
         </span>
         <span className="w-20 flex-none text-right leading-tight" data-testid={`radar-collecte-neuves-${source.site}`}>
-          <span className={cn('block font-semibold tabular-nums', !neuves && 'text-foreground/40')}>
+          <span className={cn('block font-semibold tabular-nums', !neuves && 'text-muted-foreground')}>
             {neuves === undefined ? VALEUR_ABSENTE : fmt.nombre(neuves)}
           </span>
           <span className="block text-[0.6875rem] text-muted-foreground">{t('newLast7')}</span>

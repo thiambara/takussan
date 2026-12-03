@@ -92,7 +92,7 @@ export function AnnouncementsConsole() {
     {
       id: 'public',
       header: t('colonnes.public'),
-      className: 'w-[12.5rem] text-foreground/80',
+      className: 'w-[12.5rem] text-encre-douce',
       cell: (a) => {
         const resume = resumeDuPublic(a.segment);
         return <span className="block max-w-[12.5rem] truncate" title={resume}>{resume}</span>;
@@ -158,7 +158,7 @@ export function AnnouncementsConsole() {
             rows={annonces}
             rowKey={(a) => a.id}
             density="compact"
-            rowProps={(a) => ({ 'data-etat': a.state ?? undefined, className: a.state === 'stopped' ? 'text-foreground/65' : undefined })}
+            rowProps={(a) => ({ 'data-etat': a.state ?? undefined, className: a.state === 'stopped' ? 'text-encre-douce' : undefined })}
             carteMobile={(a) => (
               <div className="rounded-xl border border-border bg-card p-3.5">
                 <div className="flex items-center gap-2">
@@ -221,7 +221,7 @@ function ActionsDeLAnnonce({
 
   return (
     <Geste geste={GESTE_SUPER_ADMIN}>
-      <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap text-legende font-medium text-foreground/75">
+      <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap text-legende font-medium text-encre-douce">
         <Button type="button" variant="ghost" size="sm" onClick={surModifier} aria-label={t('modifierLigne', { title: titre })}>
           <Pencil className="size-3.5" aria-hidden="true" />
           {t('modifier')}

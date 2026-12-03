@@ -120,7 +120,7 @@ function EchecsDEnvoi({ regle }: { readonly regle: RegleDAlerte }) {
 
 function PastilleDesactivee() {
   const t = useTranslations('superAdmin.alerts');
-  return <span className="flex-none rounded-full bg-foreground/10 px-2 py-0.5 text-[0.6875rem] font-medium text-foreground/70">{t('rules.inactive')}</span>;
+  return <span className="flex-none rounded-full bg-foreground/10 px-2 py-0.5 text-[0.6875rem] font-medium text-encre-douce">{t('rules.inactive')}</span>;
 }
 
 function Canaux({ regle }: { readonly regle: RegleDAlerte }) {
@@ -128,7 +128,7 @@ function Canaux({ regle }: { readonly regle: RegleDAlerte }) {
   return (
     <span className="flex flex-wrap gap-1">
       {regle.channels.map((c) => (
-        <span key={c} className="inline-flex h-5.5 items-center gap-1 rounded-md bg-muted px-1.5 text-xs text-foreground/80">
+        <span key={c} className="inline-flex h-5.5 items-center gap-1 rounded-md bg-muted px-1.5 text-xs text-encre-douce">
           {c === 'email' ? <Mail className="size-3" aria-hidden="true" /> : <span className="text-[0.6875rem] font-bold" aria-hidden="true">#</span>}
           {canal(c)}
         </span>
@@ -155,7 +155,7 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
       id: 'evenement',
       header: t('cols.event'),
       cell: (r) => (
-        <span className={cn('block', !r.is_active && 'text-foreground/55')}>
+        <span className={cn('block', !r.is_active && 'text-muted-foreground')}>
           <span className="flex items-center gap-2">
             <span className="truncate font-semibold">{libelle(r.event)}</span>
             {r.is_active ? null : <PastilleDesactivee />}
@@ -224,7 +224,7 @@ function ListeDesReglesTelephone({ regles }: { readonly regles: readonly RegleDA
                 {r.last_fired_at ? t('phone.lastTime', { quand: depuis(r.last_fired_at) }) : t('phone.neverFired')}
               </span>
             </span>
-            <span className={cn('flex-none rounded-full px-2 py-0.5 text-xs font-medium', r.is_active ? 'bg-success/12 text-success' : 'bg-foreground/10 text-foreground/70')}>
+            <span className={cn('flex-none rounded-full px-2 py-0.5 text-xs font-medium', r.is_active ? 'bg-success/12 text-success' : 'bg-foreground/10 text-encre-douce')}>
               {r.is_active ? t('rules.active') : t('rules.inactive')}
             </span>
           </li>

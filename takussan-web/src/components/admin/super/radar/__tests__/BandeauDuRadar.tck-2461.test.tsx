@@ -55,8 +55,8 @@ describe('Le bandeau du Radar (TCK-2461, TCK-3065)', () => {
   it('l’échec en rouge, la source disparue en ambre ; un compte nul s’efface', () => {
     monter('all', compteurs({ source_gone_online: 0 }));
     expect(within(screen.getByTestId('radar-counter-extraction_failed')).getByText('3')).toHaveClass('text-destructive');
-    expect(within(screen.getByTestId('radar-counter-source_gone')).getByText('0')).toHaveClass('text-foreground/35');
-    expect(within(screen.getByTestId('radar-counter-consented')).getByText('0')).toHaveClass('text-foreground/35');
+    expect(within(screen.getByTestId('radar-counter-source_gone')).getByText('0')).toHaveClass('text-muted-foreground');
+    expect(within(screen.getByTestId('radar-counter-consented')).getByText('0')).toHaveClass('text-muted-foreground');
   });
 
   it('une source disparue s’allume en ambre', () => {

@@ -284,7 +284,7 @@ export function FileDesConversations() {
                         'md:h-10 md:border-b md:border-border',
                         'max-md:h-[5.5rem] max-md:rounded-xl max-md:border max-md:border-border max-md:bg-card',
                         estChoisi && 'md:bg-primary/[0.07] md:font-semibold md:before:absolute md:before:inset-y-0 md:before:left-0 md:before:w-[3px] md:before:bg-primary',
-                        fil.status === 'handled' && 'text-foreground/55 max-md:opacity-65',
+                        fil.status === 'handled' && 'text-muted-foreground max-md:opacity-65',
                       )}
                     >
                       <button

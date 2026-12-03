@@ -111,8 +111,8 @@ export function BandeauDAnnonce({
       <div className={cn('flex items-start', compact ? 'gap-1.5' : 'gap-3', !apercu && 'mx-auto max-w-7xl')}>
         <Icon className={cn('mt-0.5 shrink-0', compact ? 'size-3.5' : 'size-5')} aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className={cn('font-display font-semibold', compact ? 'text-[0.6875rem] leading-snug' : 'text-sm')}>{title}</p>
-          {body ? <p className={cn('mt-0.5 opacity-90', compact ? 'text-[0.6875rem]' : 'text-sm')}>{body}</p> : null}
+          <p className={cn('font-display font-semibold', compact ? 'text-legende leading-snug' : 'text-sm')}>{title}</p>
+          {body ? <p className={cn('mt-0.5 opacity-90', compact ? 'text-legende' : 'text-sm')}>{body}</p> : null}
           {/* P228.05 (TCK-2218) — une fermeture refusée laissait le bandeau en place sans un mot. La couleur
               est celle du bandeau : un rouge sur ces fonds pleins ne se lirait pas. */}
           {erreur ? (

@@ -48,7 +48,7 @@ export function AlerteRapprochements({ matches, deplie, onBascule, children }: {
         <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
         <span className="flex-1">
           <strong className="font-semibold">{t('count', { count: forts })}</strong>{' '}
-          <span className="text-foreground/75">{t('hint')}</span>
+          <span className="text-encre-douce">{t('hint')}</span>
         </span>
         <button
           type="button"
@@ -228,7 +228,7 @@ function CarteRapprochement({ match, onDoublon, desactive, sansGeste }: {
         {details ? <p className="truncate text-xs text-muted-foreground">{details}</p> : null}
         <ul className="flex flex-wrap gap-1 pt-0.5" aria-label={t('heading')}>
           {match.signals.map((signal) => (
-            <li key={signal.signal} className="rounded bg-muted px-1.5 py-px text-xs text-foreground/75">
+            <li key={signal.signal} className="rounded bg-muted px-1.5 py-px text-xs text-encre-douce">
               {libelleSignal(signal)}
             </li>
           ))}

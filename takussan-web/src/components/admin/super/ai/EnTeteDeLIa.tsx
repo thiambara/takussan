@@ -117,7 +117,7 @@ export function BandeauDuJour() {
       <TriangleAlert className="mt-0.5 size-4 flex-none text-warning" strokeWidth={1.75} aria-hidden="true" />
       <div className="min-w-0">
         <p className="text-[0.875rem] font-semibold">{t('incoherences', { count: incoherences.length })}</p>
-        <p className="mt-0.5 text-[0.8125rem] text-foreground/75">
+        <p className="mt-0.5 text-[0.8125rem] text-encre-douce">
           {t('incoherencePhrase', { role: tRoles(premiere.role), fournisseur: premiere.fournisseur, usage: libelle(premiere.usage.key) })}
         </p>
         <Link

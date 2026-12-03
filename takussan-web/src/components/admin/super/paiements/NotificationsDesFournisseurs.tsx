@@ -150,7 +150,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
               'inline-flex h-[1.375rem] items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap',
               e.ton === 'alerte' && 'bg-warning/12 text-warning',
               e.ton === 'danger' && 'bg-destructive/10 text-destructive',
-              e.ton === 'neutre' && 'bg-foreground/[0.07] text-foreground/75',
+              e.ton === 'neutre' && 'bg-foreground/[0.07] text-encre-douce',
             )}
           >
             {e.ton !== 'neutre' ? <span className={cn('size-1.5 rounded-full', e.ton === 'alerte' ? 'bg-warning' : 'bg-destructive')} aria-hidden="true" /> : null}

@@ -197,7 +197,7 @@ export function ListeDesUtilisateurs() {
 
   const phraseDuCompte = (): string | null => {
     if (!data) return null;
-    if (arrivee) return t('compte.recentes', { count: total, total: data.meta?.total_users ?? total });
+    if (arrivee) return t('compte.recentes', { count: total, total: fmt.nombre(data.meta?.total_users ?? total) });
     if (vue.etat === 'locked') return t('compte.verrouillees', { count: total });
     if (vue.search) return t('compte.pour', { count: total, recherche: vue.search });
     return t('compte.tous', { count: total });
@@ -237,7 +237,7 @@ export function ListeDesUtilisateurs() {
       cell: (p) => (
         <Link
           href={`/super-admin/users/${p.id}`}
-          className="inline-flex items-center gap-1 rounded-sm font-medium whitespace-nowrap text-foreground/75 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+          className="inline-flex items-center gap-1 rounded-sm font-medium whitespace-nowrap text-encre-douce outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
         >
           {t('ouvrir')}
           <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -388,7 +388,7 @@ export function ListeDesUtilisateurs() {
                 rowKey={(p) => p.id}
                 rowProps={(p) => ({
                   'data-testid': `super-admin-user-${p.id}`,
-                  className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', p.status === 'blocked' && 'text-foreground/70'),
+                  className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', p.status === 'blocked' && 'text-encre-douce'),
                 })}
                 density="compact"
                 // Maquette : lignes de 40 px, en-tête de 36 px, six colonnes à largeur fixe (tiennent à 1280).
@@ -404,7 +404,7 @@ export function ListeDesUtilisateurs() {
                         href={`/super-admin/users/${p.id}`}
                         className="min-h-[4.5rem]"
                         debut={
-                          <span aria-hidden="true" className="inline-flex size-10 flex-none items-center justify-center rounded-full bg-secondary text-[0.875rem] font-semibold text-foreground/80">
+                          <span aria-hidden="true" className="inline-flex size-10 flex-none items-center justify-center rounded-full bg-secondary text-[0.875rem] font-semibold text-encre-douce">
                             {initialesDe(nom)}
                           </span>
                         }

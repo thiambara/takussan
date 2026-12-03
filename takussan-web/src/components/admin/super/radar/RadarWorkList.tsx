@@ -342,7 +342,7 @@ function Motif({ ligne }: { readonly ligne: RadarListingRow }) {
   if (ligne.stage_reason === null || (ligne.stage !== 'captured' && ligne.stage !== 'extraction_failed')) return null;
   return (
     // L'étape se colore par `STAGE_TONE` (la pastille de la ligne, ou le compteur choisi) : le motif ne la redécide pas.
-    <span className="truncate text-foreground/80">
+    <span className="truncate text-encre-douce">
       · {ligne.stage === 'captured' ? tRadar('pending', { reason: motif(ligne.stage_reason) }) : motif(ligne.stage_reason)}
       {ligne.stage === 'extraction_failed' && suggereTexteOuCaptures(ligne.stage_reason) ? ` ${tRadar('tryTextOrCaptures')}` : null}
     </span>
@@ -435,7 +435,7 @@ function TableDesAnnonces({ lignes, vue }: { readonly lignes: readonly RadarList
               className={cn(
                 'border-b border-border last:border-b-0 [&>td:first-child]:pl-4 [&>td:last-child]:pr-4 [&>td+td]:pl-3',
                 avecEtape ? 'h-[3rem]' : 'h-[2.5rem]',
-                (l.stage === 'duplicate' || l.stage === 'published') && 'text-foreground/70',
+                (l.stage === 'duplicate' || l.stage === 'published') && 'text-encre-douce',
               )}
             >
               <td className="min-w-0 align-middle leading-tight">
@@ -478,7 +478,7 @@ function CartesDesAnnonces({ lignes, vue }: { readonly lignes: readonly RadarLis
           <p className="mt-0.5 flex min-w-0 items-center gap-1 text-ui text-muted-foreground">
             <Quartier ligne={l} />
             <span>·</span>
-            <span className="text-foreground/80"><Prix ligne={l} /></span>
+            <span className="text-encre-douce"><Prix ligne={l} /></span>
           </p>
           <p className="mt-1 truncate text-[0.75rem] text-muted-foreground">
             {libelleDuSite(l.source_site)} · {l.advertiser ? (l.advertiser.display_name || formaterTelephone(l.advertiser.phone ?? '')) : t('aucunNumero').toLowerCase()}
@@ -524,7 +524,7 @@ function TableDesSourcesDisparues({ lignes }: { readonly lignes: readonly RadarL
                   </span>
                 </td>
                 <td className="truncate align-middle"><Annonceur ligne={l} /></td>
-                <td className="truncate align-middle text-foreground/80">
+                <td className="truncate align-middle text-encre-douce">
                   {libelleDuSite(l.source_site)}
                   {l.source_gone_at ? ` · ${t('disparues.disparueLe', { date: fmt.jourMois(l.source_gone_at) })}` : null}
                 </td>
@@ -559,7 +559,7 @@ function PiedDuCout({ tableau }: { readonly tableau: RadarDashboardResponse['dat
   const budget = ai.daily_budget_usd;
   const plafondAtteint = budget !== null && comparerMontantsIa(depense, budget) >= 0;
   const enXof = (usd: string) => equivalentXofIa(usd, ai.usd_to_xof) ?? formaterMontantIa(usd);
-  const classeDuMontant = cn('tabular-nums', plafondAtteint ? 'font-medium text-destructive' : 'text-foreground/80');
+  const classeDuMontant = cn('tabular-nums', plafondAtteint ? 'font-medium text-destructive' : 'text-encre-douce');
   const valeurs = {
     depense: enXof(depense),
     plafond: budget !== null ? enXof(budget) : '',

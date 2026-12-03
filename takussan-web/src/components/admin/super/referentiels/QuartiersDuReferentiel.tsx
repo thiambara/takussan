@@ -239,7 +239,7 @@ function TableDesQuartiers({
                       {q.name}
                     </button>
                   </td>
-                  <td className={cn('h-10 whitespace-nowrap px-4 text-foreground/80', etroite && 'xl:hidden')}>{q.city.name}</td>
+                  <td className={cn('h-10 whitespace-nowrap px-4 text-encre-douce', etroite && 'xl:hidden')}>{q.city.name}</td>
                   <td className="h-10 px-4 text-right tabular-nums">{q.addresses_count}</td>
                   <td className="h-10 whitespace-nowrap px-4">
                     <StatusBadge tone={TON_PHOTO[q.photo]} label={t(`photo.${q.photo}`)} data-testid={`photo-${q.id}`} />

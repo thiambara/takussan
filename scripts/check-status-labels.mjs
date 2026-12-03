@@ -112,7 +112,11 @@ const LIBELLES = {
   PrivacyRequestStatus: [{ chemin: 'superAdmin.privacyRequests.status', lu: 'components/admin/super/PrivacyRequestsConsole.tsx' }],
   // 2026-12-03 — TCK-3053 : SuperAdminPropertiesTable.tsx est remplacé par components/admin/super/biens/ ; la pastille de statut y lit l'espace.
   PropertyStatus: [{ chemin: 'property.status', lu: 'components/admin/super/biens/pieces.tsx' }],
-  RadarCrawlStatus: [{ chemin: 'superAdmin.pages.radar.crawl.status', lu: 'components/admin/super/radar/collecte/RadarCollecte.tsx' }],
+  // TCK-3067 — la collecte refaite lit l'état d'un passage dans sa table des passages et sur la ligne du site.
+  RadarCrawlStatus: [
+    { chemin: 'superAdmin.pages.radar.crawl.status', lu: 'components/admin/super/radar/collecte/PassagesDeLaCollecte.tsx' },
+    { chemin: 'superAdmin.pages.radar.crawl.status', lu: 'components/admin/super/radar/collecte/LigneDuSite.tsx' },
+  ],
   // TCK-2469 — la console des cibles : la liste et la fiche lisent l'état sous le même espace.
   RadarTargetStatus: [
     { chemin: 'superAdmin.pages.radar.targets.status', lu: 'components/admin/super/radar/cibles/RadarCibles.tsx' },

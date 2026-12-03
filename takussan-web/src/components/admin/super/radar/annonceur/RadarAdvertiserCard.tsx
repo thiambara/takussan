@@ -389,7 +389,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
     : stoppe ? 'do_not_contact' : etat.key === 'do_not_contact' ? 'do_not_contact' : etat.key;
   const suiviDAbord = etat.key === 'reply_to_read' || etat.key === 'follow_up_due' || etat.key === 'awaiting';
   const contenuAFaire = stoppe
-    ? [<p key="stop" className="text-sm text-foreground/80">{tFiche2('aFaire.stopBody')}</p>, ...apercus, suivis]
+    ? [<p key="stop" className="text-sm text-encre-douce">{tFiche2('aFaire.stopBody')}</p>, ...apercus, suivis]
     : suiviDAbord
       ? [suivis, nouveauMessage, ...apercus]
       : [etat.key === 'consented' ? <AccordConfirme key="accord" annonceur={annonceur} mienne={mienne} desactive={stoppe || enCours} /> : null, nouveauMessage, ...apercus, suivis];
@@ -420,7 +420,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
 
       {stoppe ? (
         <p role="alert" className="flex items-center gap-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-sm text-foreground" data-testid="radar-annonceur-stop">
-          <Lock className="size-4 flex-none text-foreground/60" aria-hidden="true" />
+          <Lock className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
           {t('doNotContact', { date: fmt.date(annonceur.do_not_contact_at) })}
         </p>
       ) : (

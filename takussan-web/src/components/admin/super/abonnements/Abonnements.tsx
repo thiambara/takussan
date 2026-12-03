@@ -71,7 +71,7 @@ export function Abonnements() {
                 data-testid="abonnements-compte-plans"
                 className={cn(
                   'inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums leading-none',
-                  actif ? 'bg-primary text-primary-foreground' : 'bg-foreground/[0.07] text-foreground/70',
+                  actif ? 'bg-primary text-primary-foreground' : 'bg-foreground/[0.07] text-encre-douce',
                 )}
               >
                 {fmt.nombre(comptePlans)}

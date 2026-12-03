@@ -40,7 +40,7 @@ export function Etoiles({ note, taille = 'size-3.5' }: { readonly note: number |
   return (
     <span className="inline-flex flex-none items-center gap-px" role="img" aria-label={t('note', { note: n })}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} className={cn(taille, i <= n ? 'fill-primary text-primary' : 'text-foreground/20')} strokeWidth={1.5} aria-hidden="true" />
+        <Star key={i} className={cn(taille, i <= n ? 'fill-primary text-primary' : 'text-muted-foreground')} strokeWidth={1.5} aria-hidden="true" />
       ))}
     </span>
   );

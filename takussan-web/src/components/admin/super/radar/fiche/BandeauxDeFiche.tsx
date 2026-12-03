@@ -128,7 +128,7 @@ export function BandeauEchouee({ detail, onEcarter }: { readonly detail: RadarLi
         <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
         <span>
           <strong className="font-semibold">{t('title', { motif: motif(detail.stage_reason, locale) })}</strong>
-          <span className="mt-0.5 block text-foreground/75">{t('hint')}</span>
+          <span className="mt-0.5 block text-encre-douce">{t('hint')}</span>
         </span>
       </p>
       <Geste geste={GESTE}>

@@ -235,7 +235,7 @@ function Avis({ ton = 'alerte', titre, children, testid }: { readonly ton?: 'ale
       <Icone className={cn('mt-0.5 size-4 flex-none', ton === 'alerte' ? 'text-warning' : 'text-muted-foreground')} strokeWidth={1.9} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{titre}</p>
-        {children ? <div className="mt-0.5 text-foreground/85">{children}</div> : null}
+        {children ? <div className="mt-0.5 text-encre-douce">{children}</div> : null}
       </div>
     </div>
   );
@@ -500,7 +500,7 @@ export function KycDecisionPanel({
                     }}
                     className={cn(
                       'inline-flex h-7 max-w-full items-center truncate rounded-full border px-3 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring max-md:h-9 max-md:text-sm',
-                      reason === texte ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground/85 hover:bg-muted',
+                      reason === texte ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-encre-douce hover:bg-muted',
                     )}
                     title={i >= MOTIFS_FREQUENTS.length ? t('motifPrecedent') : undefined}
                   >

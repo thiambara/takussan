@@ -242,7 +242,7 @@ function useColonnes(file: RadarAdvertiserQueue): DataTableColumn<RadarAdvertise
   const messageDu: DataTableColumn<RadarAdvertiserRow> = {
     id: 'sent',
     header: t('columns.sent'),
-    className: 'w-[7.5rem] tabular-nums text-foreground/80',
+    className: 'w-[7.5rem] tabular-nums text-encre-douce',
     cell: (r) => (r.follow_up?.sent_at ? fmt.jourMois(r.follow_up.sent_at) : VALEUR_ABSENTE),
   };
   const annonces: DataTableColumn<RadarAdvertiserRow> = { id: 'counts', header: t('columns.counts'), className: 'w-[10rem]', cell: (r) => <ComptesDesAnnonces ligne={r} /> };
@@ -288,7 +288,7 @@ function useColonnes(file: RadarAdvertiserQueue): DataTableColumn<RadarAdvertise
         {
           id: 'rank',
           header: t('columns.rank'),
-          className: 'w-[6rem] text-foreground/80',
+          className: 'w-[6rem] text-encre-douce',
           cell: (r) => (r.follow_up ? t('rank', { n: r.follow_up.rank + 1 }) : VALEUR_ABSENTE),
         },
         prise,
@@ -312,7 +312,7 @@ function useColonnes(file: RadarAdvertiserQueue): DataTableColumn<RadarAdvertise
         {
           id: 'oldest',
           header: t('columns.oldest'),
-          className: 'w-[12.5rem] text-foreground/80',
+          className: 'w-[12.5rem] text-encre-douce',
           cell: (r) => age(r.oldest_reviewed_at),
         },
         prise,
@@ -346,7 +346,7 @@ function useColonnes(file: RadarAdvertiserQueue): DataTableColumn<RadarAdvertise
         {
           id: 'listings',
           header: t('columns.listings'),
-          className: 'w-[6.875rem] text-foreground/80',
+          className: 'w-[6.875rem] text-encre-douce',
           cell: (r) => t('listingsCount', { count: r.consent?.consented_count ?? 0 }),
         },
         // TCK-3063 — deux gestes au `super_admin` (relancer, publier) : la colonne de la maquette, 290 au lieu de 170.
@@ -442,7 +442,7 @@ export function CartesDeLaFile({ file, lignes }: { readonly file: RadarAdvertise
               </div>
             </>
           ) : (
-            <p className="mt-2 text-sm text-foreground/80" data-testid={`radar-carte-detail-${r.id}`}>
+            <p className="mt-2 text-sm text-encre-douce" data-testid={`radar-carte-detail-${r.id}`}>
               {file === 'follow_up' || file === 'awaiting'
                 ? r.follow_up?.due_at
                   ? t('cardDue', { date: fmt.jourMois(r.follow_up.due_at) })

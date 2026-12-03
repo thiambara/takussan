@@ -60,12 +60,12 @@ export function LigneDuHaut({ id, vue, fileDeLEtat }: {
         {file ? tFiles(file) : t('all')}
       </Link>
       {libelle === null ? null : suivant ? (
-        <Link href={suivant} className={cn(lien, 'ml-auto font-medium text-foreground/80')} aria-label={`${libelle} — ${t('nextAria')}`} data-testid="radar-annonceur-suivant">
+        <Link href={suivant} className={cn(lien, 'ml-auto font-medium text-encre-douce')} aria-label={`${libelle} — ${t('nextAria')}`} data-testid="radar-annonceur-suivant">
           {libelle}
           <ChevronRight className="size-4" aria-hidden="true" />
         </Link>
       ) : (
-        <span className="ml-auto font-medium text-foreground/80" data-testid="radar-annonceur-position">{libelle}</span>
+        <span className="ml-auto font-medium text-encre-douce" data-testid="radar-annonceur-position">{libelle}</span>
       )}
     </div>
   );

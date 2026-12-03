@@ -468,11 +468,12 @@ export function Editeur({
               className={email ? 'min-h-72' : 'min-h-36'}
               value={courant.body}
               aria-invalid={erreurDApercu ? true : undefined}
+              aria-describedby={erreurDApercu ? 'modele-corps-erreur' : undefined}
               onFocus={() => { dernierChamp.current = 'body'; }}
               onChange={(e) => ecrire('body', e.target.value)}
             />
           </label>
-          {erreurDApercu ? <p role="alert" className="text-sm text-destructive">{erreurDApercu}</p> : null}
+          {erreurDApercu ? <p id="modele-corps-erreur" role="alert" className="text-sm text-destructive">{erreurDApercu}</p> : null}
           {mesure && mesure.segments > 1 ? (
             <AlerteSms mesure={mesure} rendu={rendu?.body ?? courant.body} onRemplacer={() => ecrire('body', Array.from(courant.body, (c) => equivalentGsm(c) ?? c).join(''))} />
           ) : null}
@@ -487,7 +488,7 @@ export function Editeur({
                   aria-label={t('inserer', { variable: v })}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => inserer(v)}
-                  className="inline-flex h-6 items-center rounded-md border border-border bg-muted/50 px-1.5 font-mono text-xs text-foreground/80 hover:bg-muted"
+                  className="inline-flex h-6 items-center rounded-md border border-border bg-muted/50 px-1.5 font-mono text-xs text-encre-douce hover:bg-muted"
                 >
                   {`{{ ${v} }}`}
                 </button>

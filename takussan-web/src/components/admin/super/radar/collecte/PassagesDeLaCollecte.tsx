@@ -56,7 +56,7 @@ export function PassagesDeLaCollecte() {
   });
 
   const nombre = (n: number | undefined, attenue = false) => (
-    <span className={(n ?? 0) === 0 && attenue ? 'text-foreground/40' : undefined}>{fmt.nombre(n ?? 0)}</span>
+    <span className={(n ?? 0) === 0 && attenue ? 'text-muted-foreground' : undefined}>{fmt.nombre(n ?? 0)}</span>
   );
 
   const columns: DataTableColumn<RadarCrawlRun>[] = [
@@ -111,20 +111,20 @@ export function PassagesDeLaCollecte() {
           nombre(0, true)
         ),
     },
-    { id: 'known', header: t('columns.known'), align: 'end', className: 'tabular-nums text-foreground/80', cell: (r) => nombre(r.listings_known) },
+    { id: 'known', header: t('columns.known'), align: 'end', className: 'tabular-nums text-encre-douce', cell: (r) => nombre(r.listings_known) },
     // TCK-2469 — les cartes qu'une source ciblée a laissées, aucune cible ne pouvant les retenir.
     {
       id: 'skipped',
       header: <abbr title={tC('help.skipped')} className="no-underline">{t('columns.skipped')}</abbr>,
       align: 'end',
-      className: 'tabular-nums text-foreground/80',
+      className: 'tabular-nums text-encre-douce',
       cell: (r) => nombre(r.cards_skipped),
     },
     {
       id: 'snapshots',
       header: <abbr title={tC('help.snapshots')} className="no-underline">{t('columns.snapshots')}</abbr>,
       align: 'end',
-      className: 'tabular-nums text-foreground/80',
+      className: 'tabular-nums text-encre-douce',
       cell: (r) => nombre(r.snapshots_opened),
     },
   ];

@@ -308,7 +308,7 @@ function TableDesAnnonces({
       cell: (b) =>
         VIVANTS.has(b.status) ? (
           <Geste geste={GESTE_SUPER_ADMIN}>
-            <Button size="sm" variant="ghost" className="text-foreground/75" onClick={() => annuler(b)} data-testid={`mise-en-avant-annuler-${b.id}`}>
+            <Button size="sm" variant="ghost" className="text-encre-douce" onClick={() => annuler(b)} data-testid={`mise-en-avant-annuler-${b.id}`}>
               {t('annuler')}
             </Button>
           </Geste>

@@ -270,10 +270,11 @@ export function DialogueDeRegle({ regle, catalogue, familles, open, onOpenChange
                       onChange={(e) => setWebhooks((w) => ({ ...w, [c]: e.target.value }))}
                       placeholder={EXEMPLE_WEBHOOK[c]}
                       aria-invalid={webhookInvalide(c) || undefined}
+                      aria-describedby={webhookInvalide(c) ? `alerte-webhook-${c}-erreur` : undefined}
                       className="bg-card"
                     />
                     {webhookInvalide(c) ? (
-                      <p className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+                      <p id={`alerte-webhook-${c}-erreur`} role="alert" className="flex items-center gap-1.5 text-xs font-medium text-destructive">
                         <CircleAlert className="size-3.5" aria-hidden="true" />
                         {t(`dialog.webhookHost.${c}`)}
                       </p>

@@ -207,7 +207,7 @@ function EnTeteDEtat({ fiche }: { readonly fiche: FicheDePersonne }) {
         {t('retour')}
       </Link>
       <div className="flex flex-wrap items-start gap-4">
-        <span aria-hidden="true" className="inline-flex size-[3.25rem] flex-none items-center justify-center rounded-full bg-secondary text-[1.125rem] font-semibold text-foreground/80 max-md:hidden">
+        <span aria-hidden="true" className="inline-flex size-[3.25rem] flex-none items-center justify-center rounded-full bg-secondary text-[1.125rem] font-semibold text-encre-douce max-md:hidden">
           {initialesDe(nom)}
         </span>
         <div className="min-w-0 flex-1">
@@ -261,7 +261,7 @@ function EnTeteDEtat({ fiche }: { readonly fiche: FicheDePersonne }) {
       {fiche.operator ? (
         <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/50 px-3.5 py-2.5 text-[0.8125rem] leading-snug" data-testid="avis-operateur">
           <Info className="mt-0.5 size-4 flex-none text-muted-foreground" strokeWidth={1.9} aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-foreground/85">
+          <p className="min-w-0 flex-1 text-encre-douce">
             {t('avisOperateur', { niveau: qui([{ kind: 'operator', level: fiche.operator.level }], 'fiche') })}{' '}
             {operateurs ? (
               <Link href={operateurs} className="font-medium text-primary hover:underline">
@@ -444,9 +444,9 @@ function Depannage({ fiche }: { readonly fiche: FicheDePersonne }) {
       </h2>
       <div className="space-y-3 px-4 py-3.5">
         {fiche.locked_until ? (
-          <p className="text-[0.8125rem] text-foreground/85">{t('depannage.verrou', { heure: fmt.heure(fiche.locked_until) })}</p>
+          <p className="text-[0.8125rem] text-encre-douce">{t('depannage.verrou', { heure: fmt.heure(fiche.locked_until) })}</p>
         ) : null}
-        {telephoneNonVerifie ? <p className="text-[0.8125rem] text-foreground/85">{t('depannage.telephone')}</p> : null}
+        {telephoneNonVerifie ? <p className="text-[0.8125rem] text-encre-douce">{t('depannage.telephone')}</p> : null}
         {gestes.length ? (
           <div className="flex flex-wrap gap-2 max-md:flex-col">
             {gestes.map((g) => {

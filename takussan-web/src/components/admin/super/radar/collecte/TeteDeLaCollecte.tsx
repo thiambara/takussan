@@ -111,7 +111,7 @@ export function PageDeLaCollecte({ onglet, titre, description, actions, fil, lec
     <span data-testid="radar-collecte-sous-titre">
       {tCrawl('subtitle')}
       {regle ? null : (
-        <span className="text-foreground/70" data-testid="radar-collecte-lecture-seule">
+        <span className="text-encre-douce" data-testid="radar-collecte-lecture-seule">
           {' · '}
           {t(`readOnly.${onglet}`)}
         </span>

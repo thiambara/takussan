@@ -77,7 +77,7 @@ export function OffresEtPrix() {
       className: 'w-[8.75rem]',
       cell: (p) =>
         gestes ? (
-          <Button size="sm" variant="ghost" className="text-foreground/75" onClick={() => setChangement({ type: 'prix', offre: p })} data-testid={`offre-prix-${p.id}`}>
+          <Button size="sm" variant="ghost" className="text-encre-douce" onClick={() => setChangement({ type: 'prix', offre: p })} data-testid={`offre-prix-${p.id}`}>
             {t('changerLePrix')}
           </Button>
         ) : null,

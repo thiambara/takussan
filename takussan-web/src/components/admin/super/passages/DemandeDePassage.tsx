@@ -245,7 +245,7 @@ function Demande({ demande, nom }: { readonly demande: AdminAgencyUpgradeRequest
         offre ? (
           <div className="rounded-lg bg-primary/[0.06] px-3.5 py-3 text-sm leading-snug" data-testid="consequence-de-l-approbation">
             <p className="font-semibold text-foreground">{t('decision.offreTitre', { plan: offre.plan.label || offre.plan.code })}</p>
-            <p className="mt-0.5 text-foreground/80">{phraseOffre}</p>
+            <p className="mt-0.5 text-encre-douce">{phraseOffre}</p>
           </div>
         ) : (
           <p className="rounded-lg bg-muted px-3.5 py-3 text-sm leading-snug text-foreground" data-testid="offre-indisponible">
@@ -407,7 +407,7 @@ function Demandeur({ demande, nom }: { readonly demande: AdminAgencyUpgradeReque
       }
     >
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="inline-flex size-10 flex-none items-center justify-center rounded-full bg-secondary text-sm font-semibold text-foreground/80">
+        <span aria-hidden="true" className="inline-flex size-10 flex-none items-center justify-center rounded-full bg-secondary text-sm font-semibold text-encre-douce">
           {initiales || '·'}
         </span>
         <div className="min-w-0 flex-1 text-sm">

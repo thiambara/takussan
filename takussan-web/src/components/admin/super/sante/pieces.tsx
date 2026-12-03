@@ -30,7 +30,7 @@ export function Pastille({
       data-ton={ton}
       className={cn(
         'inline-flex h-[1.375rem] flex-none items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap',
-        ton === 'neutre' && 'bg-foreground/[0.07] text-foreground/75',
+        ton === 'neutre' && 'bg-foreground/[0.07] text-encre-douce',
         ton === 'succes' && 'bg-success/12 text-success',
         ton === 'alerte' && 'bg-warning/12 text-warning',
         ton === 'danger' && 'bg-destructive/10 text-destructive',
@@ -97,7 +97,7 @@ export function NomTechnique({
   readonly 'data-testid'?: string;
 }) {
   return (
-    <span className={cn('block truncate font-mono text-[0.6875rem] leading-tight text-muted-foreground/80', className)} {...reste}>
+    <span className={cn('block truncate font-mono text-[0.6875rem] leading-tight text-muted-foreground', className)} {...reste}>
       {children}
     </span>
   );

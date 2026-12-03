@@ -97,10 +97,19 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   // TCK-3085 — pièce précédente / suivante de la visionneuse KYC plein écran : un carrousel, pas un retour.
   'src/components/admin/super/kyc/PiecesDuDossier.tsx': 'carrousel',
   'src/components/admin/super/radar/annonceur/RadarAdvertiserCard.tsx': 'hors-app',
-  'src/components/admin/super/radar/cibles/RadarCibleFiche.tsx': 'hors-app',
   'src/components/admin/super/radar/cibles/RevisionsDemande.tsx': 'hors-app',
   'src/components/admin/super/radar/fiche/RadarListingFiche.tsx': 'hors-app',
   'src/components/admin/super/radar/publication/RadarPublication.tsx': 'hors-app',
+  // TCK-3052, TCK-3051 — la modération de la console : « ‹ » de retour à la file au téléphone et élément précédent du
+  // dossier (hors de la coque), pages de la file (pagination).
+  'src/components/admin/super/moderation/DossierDeModeration.tsx': 'hors-app',
+  'src/components/admin/super/moderation/conversations/DossierDuFil.tsx': 'hors-app',
+  'src/components/admin/super/moderation/ListeDeModeration.tsx': 'pagination',
+  'src/components/admin/super/moderation/conversations/FileDesConversations.tsx': 'pagination',
+  // TCK-3075 — « Revenir à la valeur par défaut » d'un paramètre (Undo2) : défaire une saisie, pas un retour.
+  'src/components/admin/super/platform-settings.tsx': 'annuler',
+  // TCK-3062 — « ← Annonceurs » de la tête d'état de la fiche annonceur : la console, hors de la coque.
+  'src/components/admin/super/radar/annonceur/TeteDEtat.tsx': 'hors-app',
 };
 
 /**

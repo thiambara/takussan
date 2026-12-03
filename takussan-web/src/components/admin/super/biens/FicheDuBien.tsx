@@ -116,7 +116,7 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
               <Lock className="size-4" aria-hidden="true" />
               {t('verrouTitre')}
             </p>
-            <p className="mt-1 text-foreground/85">
+            <p className="mt-1 text-encre-douce">
               {verrou.by
                 ? t('verrou', { date: verrou.at ? fmt.jourMois(verrou.at) : '—', nom: verrou.by.name, motif: motifDuVerrou })
                 : t('verrouSansAuteur', { date: verrou.at ? fmt.jourMois(verrou.at) : '—', motif: motifDuVerrou })}{' '}

@@ -21,23 +21,23 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
 };
 
 /** Le cliquet : ce nombre ne monte pas. Il descend quand une exception passe par la brique. */
-const PLAFOND = 1; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
-// TCK-3089 — `PrivacyRequestsConsole.tsx` et `CreatePrivacyRequestForm.tsx` retirés (22 → 20) : leurs gestes passent par `<Geste>` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
-// TCK-3088 — `super-admins/page.tsx` et `InviteSuperAdminModal.tsx` retirés : la page des opérateurs (`operateurs/`) juge ses gestes (`useAutorisation`, `usePeutAgir`).
-// TCK-3074 — `maintenance.tsx` retiré (20 → 19) : ses gestes passent par `RecapitulatifDuGeste` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
-// TCK-3058 — `notification-templates.tsx` retiré (19 → 18) : « Enregistrer », la bascule et « Revenir au texte par défaut » passent par `<Geste geste={GESTE_SUPER_ADMIN}>`.
-// TCK-3075 — `platform-settings.tsx` et `feature-flags.tsx` retirés (18 → 16) : leurs gestes passent par `RecapitulatifDuGeste` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
-// TCK-3053 — `SuperAdminPropertiesTable.tsx` retiré (16 → 15) : le catalogue des biens (`biens/`) juge ses gestes par `<Geste>`.
-// TCK-3076 — `integrations.tsx` retiré (15 → 14) : tester et remplacer passent par `usePeutAgir(GESTE_SUPER_ADMIN)` et `RecapitulatifDuGeste`.
-// TCK-3055 — `announcements.tsx` retiré (14 → 13) : « Nouvelle annonce », Modifier, Dupliquer, Arrêter, Relancer et le composeur passent par `<Geste geste={GESTE_SUPER_ADMIN}>` ; publier et programmer par `RecapitulatifDuGeste`.
-// TCK-3057 — `FileDePropositions.tsx`, `PhotosDeQuartiers.tsx` et `TextesDuLieu.tsx` retirés (13 → 10) : leurs écritures passent par `<Geste geste={GESTE_SUPER_ADMIN}>`.
-// TCK-3078 — les cinq panneaux de `ai/` retirés (10 → 5) : Couper, Retirer et Réinitialiser par `RecapitulatifDuGeste`, chaque geste sous `<Geste geste="platform.ai.manage">`.
-// TCK-3048 — `AdminBoosts.tsx`, `AdminBoostCatalogue.tsx` et `AdminAgencySpotlights.tsx` retirés (5 → 2) : « Mise en avant » (`mise-en-avant/`) juge ses gestes par `<Geste geste={GESTE_SUPER_ADMIN}>` et `RecapitulatifDuGeste`.
-// TCK-3049 — `AdminCreditWalletDetail.tsx` retiré (2 → 1) : le portefeuille (`credits/`) ajuste par `RecapitulatifDuGeste` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
+const PLAFOND = 1; // TCK-3078 — 6 → 1. TCK-3049 — 7 → 6. TCK-3048 — 10 → 7. TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
+// TCK-3057 — `FileDePropositions.tsx`, `PhotosDeQuartiers.tsx` et `TextesDuLieu.tsx` retirés (−3) : leurs écritures passent par `<Geste geste={GESTE_SUPER_ADMIN}>`.
+// TCK-3053 — `SuperAdminPropertiesTable.tsx` retiré : le catalogue des biens (`biens/`) juge ses gestes par `<Geste>`.
 // TCK-3077 — `CrossTenantAuditTable.tsx` remplacé par `journal/JournalDAudit.tsx`, qui juge l'export par `<Geste>`.
 // TCK-3042 — `payments.tsx` retiré : le rejeu d'une notification (`paiements/NotificationsDesFournisseurs.tsx`) passe par `<Geste>`.
 // TCK-3072 — `failed-jobs.tsx` retiré : ses gestes passent par `RecapitulatifDuGeste` et le geste du `super_admin` (`usePeutAgir`).
 // TCK-3085 — `kyc-queue.tsx` retiré : la file KYC juge ses trois gestes (`verify`, `reject`, `remind`) par `<Geste>`.
+// TCK-3089 — `PrivacyRequestsConsole.tsx` et `CreatePrivacyRequestForm.tsx` retirés (22 → 20) : leurs gestes passent par `<Geste>` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
+// TCK-3088 — `super-admins/page.tsx` et `InviteSuperAdminModal.tsx` retirés : la page des opérateurs (`operateurs/`) juge ses gestes (`useAutorisation`, `usePeutAgir`).
+// TCK-3074 — `maintenance.tsx` retiré (20 → 19) : ses gestes passent par `RecapitulatifDuGeste` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
+// TCK-3075 — `platform-settings.tsx` et `feature-flags.tsx` retirés (19 → 17) : leurs gestes passent par `RecapitulatifDuGeste` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
+// TCK-3058 — `notification-templates.tsx` retiré (17 → 16) : « Enregistrer », la bascule et « Revenir au texte par défaut » passent par `<Geste geste={GESTE_SUPER_ADMIN}>`.
+// TCK-3076 — `integrations.tsx` retiré (16 → 15) : tester et remplacer passent par `usePeutAgir(GESTE_SUPER_ADMIN)` et `RecapitulatifDuGeste`.
+// TCK-3055 — `announcements.tsx` retiré (14 → 13) : « Nouvelle annonce », Modifier, Dupliquer, Arrêter, Relancer et le composeur passent par `<Geste geste={GESTE_SUPER_ADMIN}>` ; publier et programmer par `RecapitulatifDuGeste`.
+// TCK-3049 — `AdminCreditWalletDetail.tsx` retiré : le portefeuille (`credits/`) ajuste par `RecapitulatifDuGeste` et `usePeutAgir(GESTE_SUPER_ADMIN)`.
+// TCK-3048 — `AdminBoosts.tsx`, `AdminBoostCatalogue.tsx` et `AdminAgencySpotlights.tsx` retirés (10 → 7) : « Mise en avant » (`mise-en-avant/`) juge ses gestes par `<Geste geste={GESTE_SUPER_ADMIN}>` et `RecapitulatifDuGeste`.
+// TCK-3078 — `AiChainDialog.tsx`, `AiModelsPanel.tsx`, `AiProvidersPanel.tsx`, `AiRolesPanel.tsx` et `AiUsagesPanel.tsx` retirés (6 → 1) : les gestes de l'IA passent par `<Geste geste="platform.ai.manage">` / `usePeutAgir`, et couper, retirer, réinitialiser par `RecapitulatifDuGeste`.
 
 const RACINE = process.cwd();
 const PERIMETRE = [

@@ -322,7 +322,7 @@ function TableDesAlertes({ alertes, onOuvrir }: { readonly alertes: readonly Ale
         </button>
       ),
     },
-    { id: 'detail', header: t('cols.detail'), className: 'max-w-0 truncate text-foreground/80', cell: (a) => detail(a) },
+    { id: 'detail', header: t('cols.detail'), className: 'max-w-0 truncate text-encre-douce', cell: (a) => detail(a) },
     { id: 'prevenus', header: t('cols.notified'), className: 'w-44 max-w-44 truncate text-muted-foreground', cell: (a) => prevenus(a).join(', ') || '—' },
     { id: 'etat', header: t('cols.state'), className: 'w-28', cell: (a) => <EtatDAlerte alerte={a} /> },
     {

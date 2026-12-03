@@ -185,7 +185,7 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
           <Button
             type="button"
             variant="ghost"
-            className="text-foreground/80 xl:mr-auto xl:px-0"
+            className="text-encre-douce xl:mr-auto xl:px-0"
             disabled={occupe}
             onClick={() => enregistrer(toPayload({ ...form, isActive: false }))}
           >
@@ -317,7 +317,7 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
                 </fieldset>
               ) : (
                 <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-legende text-muted-foreground">
-                  <span className="font-medium text-foreground/80">{tc('wolof')}</span>
+                  <span className="font-medium text-encre-douce">{tc('wolof')}</span>
                   <span className="min-w-0 flex-1">{tc('wolofAide')}</span>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setWolofOuvert(true)}>
                     {tc('wolofOuvrir')}
@@ -561,7 +561,7 @@ function Puce({
         'inline-flex h-[1.875rem] items-center gap-1.5 rounded-full border px-3 text-ui font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
         actif
           ? sombre ? 'border-foreground bg-foreground text-background' : 'border-primary bg-primary/[0.08] text-primary-deep'
-          : 'border-border bg-card text-foreground/80 hover:bg-muted',
+          : 'border-border bg-card text-encre-douce hover:bg-muted',
       )}
     >
       {children}

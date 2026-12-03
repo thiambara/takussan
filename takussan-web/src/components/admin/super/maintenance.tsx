@@ -264,7 +264,7 @@ function CarteDEtat({
               ? t('carte.titreEnCours', { mode, debut: d.heure(courante.starts_at), fin: d.heure(courante.ends_at) })
               : t('carte.titreProgrammee', { mode, quand: d.fleche(courante.starts_at, courante.ends_at) })}
           </p>
-          <p className="mt-1 text-[0.8125rem] text-foreground/75">
+          <p className="mt-1 text-[0.8125rem] text-encre-douce">
             {active ? (
               <>
                 {t(`carte.effetEnCours.${courante.mode}`)}
@@ -669,7 +669,7 @@ function RecapitulatifProgrammer({
       effet={
         <div className="space-y-2" data-testid="effet-programmer">
           <p>{t(`recapitulatif.effet.${brouillon.mode}`, { quand: d.quand(debut, fin), bandeau: d.heure(bandeau) })}</p>
-          <p className="text-[0.8125rem] text-foreground/80">{t('recapitulatif.taches')}</p>
+          <p className="text-[0.8125rem] text-encre-douce">{t('recapitulatif.taches')}</p>
           {existante ? (
             <p className="text-[0.8125rem] font-medium" data-testid="fenetre-remplacee">
               {t('recapitulatif.remplace', { quand: d.quand(existante.starts_at, existante.ends_at) })}

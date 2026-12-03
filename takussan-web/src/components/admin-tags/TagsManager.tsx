@@ -304,7 +304,7 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                     </td>
                     {genre === 'amenity' ? (
                       <>
-                        <td className="whitespace-nowrap px-4 py-2 text-foreground/80">{t(`types.${tag.type}`)}</td>
+                        <td className="whitespace-nowrap px-4 py-2 text-encre-douce">{t(`types.${tag.type}`)}</td>
                         <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums">{tag.properties_count}</td>
                       </>
                     ) : (

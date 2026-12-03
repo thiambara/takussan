@@ -43,7 +43,7 @@ export function EncadreDuContenu({ compact = false }: { readonly compact?: boole
       data-testid="conversations-encadre"
     >
       <EyeOff className="mt-0.5 size-4 flex-none" aria-hidden="true" />
-      <span className="leading-snug text-foreground/85">{t('encadre')}</span>
+      <span className="leading-snug text-encre-douce">{t('encadre')}</span>
     </p>
   );
 }
@@ -140,7 +140,7 @@ export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFe
                 <CircleCheckBig className="size-4" aria-hidden="true" />
                 {t('traite', { issue: libelleDeLIssue(t, fil.handled.outcome) })}
               </p>
-              <p className="mt-1 text-foreground/85">
+              <p className="mt-1 text-encre-douce">
                 {t(fil.handled.note ? 'traiteParAvecPrecision' : 'traitePar', {
                   name: fil.handled.by?.name ?? t('operateurInconnu'),
                   date: f.jourMois(fil.handled.at, new Date(lueA)),
@@ -167,7 +167,7 @@ export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFe
                     </span>
                   </p>
                   {r.comment ? (
-                    <p className="mt-1 text-foreground/85">« {r.comment} »</p>
+                    <p className="mt-1 text-encre-douce">« {r.comment} »</p>
                   ) : (
                     <p className="mt-1 text-muted-foreground">{t('sansCommentaire')}</p>
                   )}

@@ -247,13 +247,13 @@ export function EncartDemande() {
             </div>
           </div>
 
-          <p className="max-w-prose text-sm text-pretty text-foreground/80">
+          <p className="max-w-prose text-sm text-pretty text-encre-douce">
             {t('intro', { max: demande.max_demand })}
           </p>
 
           {blocages}
           {!demande.enabled || sansOperateur ? (
-            <p id={idAide} className="flex items-start gap-2 text-xs text-pretty text-foreground/75" data-testid="radar-demande-aide">
+            <p id={idAide} className="flex items-start gap-2 text-xs text-pretty text-encre-douce" data-testid="radar-demande-aide">
               <TriangleAlert className="mt-px size-3.5 flex-none text-warning" aria-hidden="true" />
               {sansOperateur ? t('takeOverHint') : t('enableHint')}
             </p>

@@ -200,7 +200,7 @@ export function ReviewActionsModal({
                     aria-pressed={comment === m}
                     onClick={() => setComment(m)}
                     className={`inline-flex h-7 items-center rounded-full border px-3 text-xs font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring max-md:h-9 max-md:text-sm ${
-                      comment === m ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground/85 hover:bg-muted'
+                      comment === m ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-encre-douce hover:bg-muted'
                     }`}
                   >
                     {m}

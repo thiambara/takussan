@@ -19404,7 +19404,7 @@
         },
         "reinitialiser": "Réinitialiser",
         "compte": {
-          "recentes": "{count, plural, =0 {Aucune personne récemment consultée} one {# personne récemment consultée} other {# personnes récemment consultées}} · cherchez pour en trouver d’autres parmi {total, number}",
+          "recentes": "{count, plural, =0 {Aucune personne récemment consultée} one {# personne récemment consultée} other {# personnes récemment consultées}} · cherchez pour en trouver d’autres parmi {total}",
           "verrouillees": "{count, plural, =0 {Aucune personne verrouillée} one {# personne verrouillée} other {# personnes verrouillées}} · le verrou se lève seul après 15 min",
           "pour": "{count, plural, =0 {Aucune personne} one {# personne} other {# personnes}} pour « {recherche} »",
           "tous": "{count, plural, =0 {Aucune personne} one {# personne} other {# personnes}}"

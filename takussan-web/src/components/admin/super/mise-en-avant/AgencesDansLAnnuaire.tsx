@@ -145,7 +145,7 @@ export function AgencesDansLAnnuaire() {
         const e = etatDe(p, maintenant);
         return e === 'past' || e === 'cancelled' ? null : (
           <Geste geste={GESTE_SUPER_ADMIN}>
-            <Button size="sm" variant="ghost" className="text-foreground/75" onClick={() => setARetirer(p)} data-testid={`annuaire-retirer-${p.id}`}>
+            <Button size="sm" variant="ghost" className="text-encre-douce" onClick={() => setARetirer(p)} data-testid={`annuaire-retirer-${p.id}`}>
               {t('retirer')}
             </Button>
           </Geste>

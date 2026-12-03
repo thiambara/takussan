@@ -104,7 +104,7 @@ export function ClassementAnnonceurs() {
     {
       id: 'rank',
       header: t('columns.rank'),
-      className: 'w-10 font-display text-[0.9375rem] font-semibold tabular-nums text-foreground/60',
+      className: 'w-10 font-display text-[0.9375rem] font-semibold tabular-nums text-muted-foreground',
       cell: (r) => rangDe(lignes.indexOf(r)),
     },
     {

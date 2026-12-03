@@ -110,7 +110,7 @@ export function RadarCibles() {
     const lus = lecteurs(cible);
     if (lus) morceaux.push(lus);
     return (
-      <span className="mt-0.5 block text-[0.6875rem] text-foreground/70" data-testid={`radar-cible-origine-${cible.id}`}>
+      <span className="mt-0.5 block text-[0.6875rem] text-encre-douce" data-testid={`radar-cible-origine-${cible.id}`}>
         {morceaux.join(' · ')}
       </span>
     );
@@ -126,7 +126,7 @@ export function RadarCibles() {
           {cible.name}
         </Link>
         {cible.pinned ? (
-          <Pin className="size-3.5 shrink-0 text-foreground/60" aria-label={t('pinned')} data-testid={`radar-cible-epinglee-${cible.id}`} />
+          <Pin className="size-3.5 shrink-0 text-muted-foreground" aria-label={t('pinned')} data-testid={`radar-cible-epinglee-${cible.id}`} />
         ) : null}
       </span>
       <span className="mt-0.5 block text-xs text-pretty text-muted-foreground">{resume(cible)}</span>
@@ -142,7 +142,7 @@ export function RadarCibles() {
     const n = cible.funnel?.[cle];
     if (n === undefined) return VALEUR_ABSENTE;
     return (
-      <span className={n === 0 ? 'text-foreground/35' : cle === 'published' ? 'font-semibold text-success' : undefined}>{fmt.nombre(n)}</span>
+      <span className={n === 0 ? 'text-muted-foreground' : cle === 'published' ? 'font-semibold text-success' : undefined}>{fmt.nombre(n)}</span>
     );
   };
 

@@ -164,7 +164,7 @@ export function ValeursMetier() {
           </div>
           <div className="lg:hidden">
             <Select value={selected.key} onValueChange={(v) => setSelectedKey(v ?? null)} items={options}>
-              <SelectTrigger className="h-11 w-full" aria-label={t('liste')}>
+              <SelectTrigger className="w-full" aria-label={t('liste')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

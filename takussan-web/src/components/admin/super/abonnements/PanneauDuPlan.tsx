@@ -401,7 +401,7 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
               <Users className="mt-0.5 size-4 flex-none text-warning" strokeWidth={1.75} aria-hidden="true" />
               {t('impact', { count: agences })}
             </p>
-            {negociees > 0 ? <p className="mt-1 text-foreground/80">{t('negociees', { count: negociees })}</p> : null}
+            {negociees > 0 ? <p className="mt-1 text-encre-douce">{t('negociees', { count: negociees })}</p> : null}
           </div>
         ) : null}
       </div>

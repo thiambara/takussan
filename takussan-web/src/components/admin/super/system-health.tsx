@@ -227,7 +227,7 @@ function Verdict({
           <p className={cn('font-semibold text-foreground', telephone ? 'text-[1.0625rem]' : 'text-base')}>
             {t('toutFonctionne', { count: sondes.length })}
           </p>
-          <p className="mt-0.5 text-[0.8125rem] text-foreground/75">
+          <p className="mt-0.5 text-[0.8125rem] text-encre-douce">
             {echecs > 0 ? t('tachesEnEchec', { count: echecs }) : t('aucuneTache')}
           </p>
         </div>
@@ -262,11 +262,11 @@ function Verdict({
           {depuis ? (
             <>
               , {t('depuis', { heure: fmt.heure(depuis) })}
-              {duree ? <span className="font-normal text-foreground/70"> ({duree})</span> : null}
+              {duree ? <span className="font-normal text-encre-douce"> ({duree})</span> : null}
             </>
           ) : null}
         </p>
-        <p className="mt-0.5 text-[0.8125rem] text-foreground/75">
+        <p className="mt-0.5 text-[0.8125rem] text-encre-douce">
           {t('fonctionnent', { ok: sondes.length - fautes.length, total: sondes.length })}
         </p>
       </div>
@@ -353,7 +353,7 @@ function LigneARegarder({
         ) : null}
         {lien}
       </div>
-      {motif ? <p className="ml-5 text-[0.8125rem] leading-snug text-foreground/80">{motif}</p> : null}
+      {motif ? <p className="ml-5 text-[0.8125rem] leading-snug text-encre-douce">{motif}</p> : null}
       {sous}
     </div>
   );

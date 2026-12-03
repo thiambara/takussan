@@ -201,7 +201,7 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
                   data-testid={`sommaire-${categorie}`}
                   className={cn(
                     'flex h-8 items-center gap-2 rounded-md px-2.5 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring',
-                    compte > 0 ? 'bg-primary/10 font-medium text-foreground' : 'text-foreground/80',
+                    compte > 0 ? 'bg-primary/10 font-medium text-foreground' : 'text-encre-douce',
                   )}
                 >
                   <span className="min-w-0 flex-1 truncate">{t(`categories.${categorie}`)}</span>
