@@ -98,7 +98,7 @@ final class AuditFamilies
         'moderation' => [
             'conversation_reports_handled', 'document_verification_reset', 'property.approved',
             'property.archived_bulk', 'property.duplicate_resolved', 'property.duplicated', 'property.rejected',
-            'property.report_resolved', 'property.resubmitted', 'property.unpublished_on_account_erasure',
+            'property.report_resolved', 'property.resubmitted', 'property.unpublished_on_account_erasure', 'property.withdrawn', // TCK-3053
             'property.visibility_bulk', 'review.moderated', 'super_admin_moderation_decision',
             'super_admin_tag_created', 'super_admin_tag_disabled', 'super_admin_tag_updated', 'tag.attached',
             'tag.detached',
@@ -108,7 +108,9 @@ final class AuditFamilies
             'radar_availability_answered', 'radar_claim_declined', 'radar_claim_reminder_sent', // TCK-3063
             'radar_claimed', 'radar_consent_reply_deposited',
             'radar_consent_reply_received', 'radar_crawl_source_updated', 'radar_demand_refreshed',
-            'radar_demand_updated', 'radar_listing_auto_merged', 'radar_listing_photos', 'radar_listing_unmerged',
+            'radar_demand_updated', 'radar_listing_auto_merged', 'radar_listing_photos',
+            'radar_listing_source_added', // TCK-3066
+            'radar_listing_unmerged',
             'radar_mandate_taken_back', 'radar_orphan_absorbed', 'radar_outreach_outcome', 'radar_published',
             'radar_purged', 'radar_source_listing_gone', 'radar_stop_received', 'radar_target_created',
             'radar_target_retired', 'radar_target_revision_reverted', 'radar_target_updated', 'radar_terms_accepted',
