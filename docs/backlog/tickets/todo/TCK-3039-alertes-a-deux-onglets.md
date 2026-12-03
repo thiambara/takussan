@@ -1,0 +1,90 @@
+---
+id: TCK-3039
+title: "Alertes de la console : deux onglets « Déclenchées · Règles », dialogue par canal, « Marquer vu » au téléphone, lecture par niveau"
+status: todo
+phase: P1
+family: front
+estimate: M
+wave: 101
+created: 2026-12-03
+updated: 2026-12-03
+depends_on: [TCK-3034, TCK-3036, TCK-3037]
+blocks: []
+spec_refs:
+  features:
+    - "docs/features.md#29-administration--configuration"
+  models:
+    - "docs/models-spec.md#59-alertrule-"
+tags: [front, console, super-admin, alertes, mobile, fidelite, audit-ux, decision-2026-12-03]
+---
+
+## Objectif utilisateur
+
+L'opérateur d'astreinte ouvre « Alertes » — au téléphone le soir comme au bureau — et voit ce qui a sonné, sur quoi, qui a été prévenu, si c'est vu ou réglé, et le super-admin règle à côté qui est prévenu de quoi, par quel canal, sans deviner quel champ sert quel canal ([ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 7).
+
+## Contrat de données
+
+- `GET /api/admin/alert-triggers` (`filter[state]`, `filter[family]`, `filter[since]`, `include=deliveries,acknowledgedBy`, paginé), `GET /api/admin/alert-triggers/summary`, `POST …/{id}/acknowledge`, `POST …/acknowledge-all` — TCK-3034. La **portée par niveau** est celle de l'API (exploitation pour tous, Radar pour `support` et au-dessus, Argent et Sécurité au `super_admin`) : le front n'en recopie rien, il affiche ce qu'il reçoit.
+- `GET /api/admin/alert-rules` (`last_fired_at`, `last_failure`, `catalogue_families`), `POST`, `PATCH` (dont `is_active`), `DELETE`, `POST …/{id}/test` — existants, enrichis par TCK-3034 ; `super_admin` seul.
+- `recipients` d'une règle garde sa forme (`{emails: [], webhooks: []}`) : le dialogue par canal range les URL de webhook par hôte à l'envoi (Slack → `hooks.slack.com`, Discord → `discord.com`), règle que `SendAdminAlert::channelForUrl()` applique déjà.
+
+## Direction UX / Artistique
+
+- Maquette de référence : `/fr/playground/maquettes?p=console-alertes&a=a` — écrans « Déclenchées », « Une alerte ouverte », « Règles (une désactivée, deux échecs d'envoi) », « Nouvelle règle (au téléphone : sans édition) », « Test envoyé », « Test refusé », « Rien n'a sonné », « Aucune règle », « Chargement », « Niveau Lecture », « Niveau Support » ; dans la coque `?p=console-coque&a=c` — **référence de fidélité, non versionnée**, cf. [README de l'audit, § Maquettes](../../../qa/audit-ux-2026-11/README.md#maquettes).
+- Titre « Alertes », sous-titre « Ce qui a sonné, et qui est prévenu. » (« … En lecture seule. » pour `viewer` et `support`), `<title>` « Alertes · Console Takussan » ; « Tout marquer vu » (`super_admin`).
+- **Déclenchées** (onglet avec compte « à voir ») : puces « À voir · Toutes » puis familles « Exploitation · Argent · Sécurité des comptes · Radar » (seulement celles que le niveau reçoit), « 30 derniers jours » ; table à lignes de 52 px : Quand · Événement (libellé + famille) · Détail · Prévenus · État (« À voir » en `warning`, « Vu » avec infobulle « Vu par Mariama Diallo à 14:05 », « Réglée à 14:20 ») · lien vers l'objet (« Voir les tâches › », « Voir la santé › », « Voir l'agence › » — seulement si la page est ouverte au niveau) · « Marquer vu » (`super_admin`). Une alerte ouverte en panneau droit (bureau) ou en page (téléphone) avec les envois un par un (canal, destinataire, envoyé / refusé et pourquoi).
+- **Règles** (`super_admin`) : Événement (libellé, famille, pastille « Désactivée ») · Canaux · Prévenus (« ops@takussan.sn + 1 ») · **Active** (interrupteur) · Dernière fois (« il y a 3 h » / « jamais ») · Échecs d'envoi (rouge, infobulle tirée de `last_failure` : « 2 envois refusés le 8 nov. : l'adresse du webhook Discord est introuvable. Vérifiez-la, puis réactivez la règle. ») · Tester · Modifier · Supprimer (double confirmation « SUPPRIMER » gardée).
+- **Dialogue** « Nouvelle règle » / « Modifier la règle » (560 px) : l'événement dans une liste **groupée par famille** avec sa phrase d'explication ; un **bloc par canal coché** — E-mail → « Adresses e-mail » en jetons validés ; Slack → « Adresse du webhook Slack » ; Discord → « Adresse du webhook Discord » ; « Envoyer un test à ces destinataires » (états « Test envoyé », « Test refusé » avec la raison).
+- **Téléphone** : « Déclenchées » seul, en cartes (« ⚠ Rafale d'échecs de tâches · il y a 12 min · 47 échecs sur l'heure · Prévenus : ops, #astreinte · [Voir les tâches] [Marquer vu] ») ; « Règles » lisibles, sans édition.
+- Libellés d'événements : la phrase de la rafale suit le code (« 20 échecs ou plus en une heure », `FAILED_JOBS_SPIKE_THRESHOLD`), pas la maquette (« en 10 minutes »). La clé technique n'est plus affichée sous le libellé. `fr`/`en`/`wo` (`wo` = le texte français tel quel), vouvoiement.
+
+**Ses propres exceptions** :
+
+| Valeur de la maquette | Retenu | Motif |
+|---|---|---|
+| « Niveau Lecture » voit l'impersonation, le reversement, l'agence suspendue | il voit l'**exploitation** seule ; `support` + Radar | donnée : l'API ne les rend pas à ce niveau (ADR-0047 § 1, décision de TCK-3034) ; hors des trois exceptions d'ADR-0106 § 2, validé par le porteur sur le rideau |
+| Détail de l'impersonation : « motif « ticket de support n° 4821 » » | sans le motif (« Mariama Diallo → Awa Ndiaye ») | donnée : l'API ne rend pas le motif dans le journal (TCK-3034) |
+| « 20 échecs en 10 minutes » | « 20 échecs ou plus en une heure » | donnée (le seuil du code) |
+
+## Contraintes strictes (métier)
+
+- **Le geste avant le lien** : l'inventaire (TCK-3035) passe « Alertes » de `'super_admin'` à `platform.health.view` **dans ce ticket** ; l'onglet « Règles », « Nouvelle règle », « Tester », « Modifier », « Supprimer », l'interrupteur, « Marquer vu » et « Tout marquer vu » passent par `<Geste>` (`'super_admin'`) ; `viewer` et `support` ne déclenchent **aucune** requête vers `alert-rules`.
+- Le compteur « à voir » de la colonne (entrée « Alertes ») et la ligne du bandeau de l'accueil lisent `summary` **du même cache**, invalidé par un acquittement.
+- **Jamais d'URL de webhook** affichée hors du dialogue d'édition du `super_admin` ; la table et le journal montrent l'hôte ou le nom du canal.
+- **Pas de régression** (`alerts.tsx`, TCK-600, TCK-1242, TCK-2216) : catalogue fermé fourni par l'API (pas de saisie libre), « Enregistrer » désactivé sans canal, erreur de l'API sous le formulaire, création active, modification sans `is_active` (sauf par l'interrupteur), « Tester » → « Test envoyé » ou l'erreur, suppression confirmée par « SUPPRIMER », états squelette / erreur avec « Réessayer » / vide.
+
+## Delta à produire
+
+- [ ] La page à deux onglets ; le journal ; le panneau d'une alerte ; les règles enrichies ; l'interrupteur ; le dialogue par canal ; le téléphone.
+- [ ] Inventaire : geste d'« Alertes » ; compteur « à voir » de la colonne.
+- [ ] `alerts.tsx` retiré de la liste d'exceptions de la garde à cliquet de TCK-3037.
+- [ ] Références gelées de `console-alertes` a=a et entrée dans `references/retenues.json`.
+- [ ] Tests (harnais `rendre` / `doublerLApi()`) ; remplacer `Alerts.test.tsx`, ne pas empiler.
+
+## Critères d'acceptation
+
+- [ ] AC1 — `viewer` ouvre `/super-admin/alerts` : onglet « Déclenchées » seul, « En lecture seule. », aucun « Marquer vu », aucune requête vers `alert-rules` (`await api.auRepos()`) ; il voit dans la colonne « Alertes » avec le compte de `summary`. Ablation : rendre l'onglet « Règles » sans `<Geste>` → la requête part et le test rougit.
+- [ ] AC2 — `super_admin` : « Marquer vu » sur une ligne « À voir » envoie `POST …/acknowledge`, la ligne passe « Vu », le compteur de la colonne baisse de 1 sans rechargement.
+- [ ] AC3 — Une alerte d'état résolue s'affiche « Réglée à HH:MM » et sort du filtre « À voir ».
+- [ ] AC4 — L'interrupteur d'une règle active envoie `PATCH {is_active: false}` et la ligne prend « Désactivée » ; « Modifier » puis « Enregistrer » sur une règle désactivée n'envoie pas `is_active`.
+- [ ] AC5 — Dialogue : cocher Slack fait paraître « Adresse du webhook Slack » seul ; une adresse e-mail invalide devient un jeton en erreur et bloque « Enregistrer » ; l'envoi range l'URL Slack et l'URL Discord dans `recipients.webhooks` et les adresses dans `recipients.emails`.
+- [ ] AC6 — À 390, la carte d'une alerte « À voir » a « Marquer vu » et le lien vers l'objet en cibles ≥ 44 px ; l'onglet « Règles » n'a ni « Nouvelle règle », ni crayon, ni corbeille.
+- [ ] AC7 — Aucune URL de webhook dans le DOM de l'onglet « Déclenchées » ni du panneau d'une alerte (jeu contenant une URL Discord à secret).
+
+**Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
+
+- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3039.json` : les onze écrans de l'approche a, persona et route, état reproduit, rôles, zones identiques (coque, en-tête de page, onglets, puces), alias.
+- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [ ] AC-F6 — À 1280, la table tient sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0` et la table défile dans son conteneur.
+
+## Hors périmètre
+
+- Le journal sur l'accueil seul (approche B) et les règles en matrice (approche C).
+- La notification push d'une alerte (FB1, en attente du porteur).
+
+## Notes d'implémentation
+
+_(à remplir par implementing-specs)_

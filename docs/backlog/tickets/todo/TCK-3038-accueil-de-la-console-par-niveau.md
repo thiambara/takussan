@@ -1,0 +1,134 @@
+---
+id: TCK-3038
+title: "Accueil de la console par niveau : bandeau santé et alertes, « À traiter » trié par urgence et filtré par geste, « Ce mois », actions de l'équipe nommées — et l'endpoint qui les sert"
+status: todo
+phase: P1
+family: full
+estimate: L
+wave: 101
+created: 2026-12-03
+updated: 2026-12-03
+depends_on: [TCK-3034, TCK-3036, TCK-3037]
+blocks: []
+spec_refs:
+  features:
+    - "docs/features.md#29-administration--configuration"
+  models:
+    - "docs/models-spec.md#59-alertrule-"
+    - "docs/models-spec.md#51-platformprofile-"
+tags: [front, back, console, super-admin, accueil, fidelite, audit-ux, decision-2026-12-03]
+---
+
+## Objectif utilisateur
+
+En cinq secondes, l'opérateur sait si la plateforme va bien, ce qui attend **son** geste du plus urgent au moins urgent, et comment va le mois — sans qu'aucune ligne, aucun chiffre ni aucun lien ne mène à un refus ([ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 6).
+
+## Contrat de données
+
+**Re-mesurer chaque affirmation de ce paragraphe avant d'implémenter** (relevé du 2026-12-03, par lecture).
+
+Aujourd'hui l'accueil lit quatre comptes de file (`per_page=1`), `GET /api/admin/system/metrics` (`platform.reports.view`) et `GET /api/admin/audit` (`super_admin` seul), sans filtrer par geste (`ConsoleQueues.tsx:51`) ; « User #3 » vient du front (`ConsoleRecentActivity.tsx:97-102`, `causer_type.split('\\').pop()`) alors que l'index de l'audit accepte `include=causer`.
+
+**API à créer (prescriptif)** — un seul appel, chaque section **omise** (jamais refusée) quand le niveau n'en porte pas le geste :
+
+- Route `GET /api/admin/console/home` sous `platform-can:platform.console.access` ; `App\Http\Controllers\Api\Admin\ConsoleHomeController` ; `App\Services\Admin\ConsoleHome\ConsoleHomeService` ; une classe par file sous `App\Services\Admin\ConsoleHome\Queues\` (interface commune : geste, compte, plus ancien, échéance, montant, urgence).
+- Réponse :
+
+```
+{ data: {
+  generated_at,
+  health:      { status: ok|degraded|failed, services_total, failing: [{probe, status}], since|null, checked_at }   // platform.health.view
+  alerts:      { to_see, latest: {id, event, family, triggered_at} | null }                          // portée de TCK-3034
+  maintenance: { starts_at, ends_at, mode } | null
+  queues:      [ { key, count, oldest_at|null, due_at|null, amount|null, urgency: deadline|high|normal|low } ]
+  month:       { period: "YYYY-MM", figures: [ { key, value, previous|null } ] }                    // platform.reports.view
+  team_actions:[ { causer: {id, name} | null, event, subject: {type, id, label} | null, at } ]      // super_admin seul
+} }
+```
+
+- **Santé** : `HealthcheckService::snapshot()` (déjà en cache 60 s, `SNAPSHOT_KEY`). `since` (« SMS dégradé **depuis 13:50** ») n'existe nulle part : `EvaluateOperationalAlerts::transition()` écrit l'instant d'entrée dans l'état (`alerts:ops-since:ops_health_degraded`, effacé à la sortie) ; `null` s'il est inconnu, et le front écrit alors « SMS dégradé » sans heure.
+- **Files, leur geste et leur source** (une file absente du niveau n'est pas dans `queues` ; une file vide y est, `count: 0`, que le front replie) :
+
+| `key` | Geste | Source (existe ?) | Urgence |
+|---|---|---|---|
+| `privacy_requests` | `super_admin` | `PrivacyRequest` ouvertes, `due_at` (existe) | `deadline` si échéance ≤ 7 j |
+| `kyc` | `platform.kyc.view` | file KYC `submitted` (existe, mêmes filtres que la page) | `high` si le plus ancien > 48 h |
+| `payments_failed` | `super_admin` | `PaymentSupervisionService::summary()` (existe : `payments/summary`) — compte, plus ancien, montant | `high` |
+| `webhooks_unmatched` | `super_admin` | même résumé (existe) | `normal` |
+| `payouts_to_approve` | `super_admin` | `PlatformPayout` de période close non approuvés (existe ; statut à re-mesurer) — compte, montant | `normal` |
+| `upgrade_requests` | `super_admin` | `pending-count` (existe) + plus ancienne | `normal` |
+| `moderation` | `platform.moderation.view` | `UnifiedModerationService` (existe) — compte, plus ancien, ventilation biens / avis | `normal` (`low` pour `support`, qui lit) |
+| `conversation_reports` | `super_admin` | `GET admin/conversation-reports` (existe, TCK-2859) — ouverts | `normal` |
+| `proposals` | `super_admin` | quartiers et équipements proposés (existent, `geo`, `tags/proposals`) | `low` |
+| `failed_jobs` | `super_admin` | `failed_jobs` (existe) | `high` si > 0 sur l'heure |
+| `radar_follow_ups` | `platform.radar.operate` | relances dues (le compteur de `RadarNav`, existe) | `high` si dues aujourd'hui |
+
+- **Tri** : côté API, une seule règle, testée : `deadline` > `high` > `normal` > `low`, puis la plus ancienne d'abord. « Comptes signalés » (maquette, niveau Support) **n'a aucune source** dans l'API : hors périmètre.
+- **Ce mois** : mois civil courant à l'heure de Dakar, tous les chiffres sur cette **même** période, `previous` = le mois précédent à la même date ; `SystemMetricsService` (existe) étendu, pas de seconde source. Montants décimaux en chaîne (principe 3). Chiffres : encaissé, revenu mensuel des abonnements, frais plateforme (+ taux), agences (vérifiées, suspendues, en essai), biens publiés, utilisateurs.
+- **Actions de l'équipe** : les 5 dernières activités causées par un opérateur, `causer.name` et `subject.label` résolus côté API (l'agence, la personne, la période), jamais une classe PHP.
+- Tests : `ConsoleHomeTest` (une section par geste, présente ou omise, par niveau ; tri), `ConsoleHomeQueuesTest` (chaque file sur un jeu connu).
+
+**Front** : la page lit cet endpoint (lecture serveur amorcée, TCK-1828 ; reprise par le navigateur ; rafraîchie à 60 s) ; la colonne de TCK-3036 y prend les compteurs neufs (paiements, reversements, droits, référentiels) **du même cache**.
+
+## Direction UX / Artistique
+
+- Maquette de référence : `/fr/playground/maquettes?p=console-accueil&a=a` — écrans « Super-admin », « Chargement », « Tout est vide », « Une lecture en échec (pas un refus) », « Lecture : santé, Ce mois, Rapports », « Support : Radar, comptes signalés, modération à lire », « Incident : SMS dégradé » ; dans la coque de `?p=console-coque&a=c` — **référence de fidélité, non versionnée**, cf. [README de l'audit, § Maquettes](../../../qa/audit-ux-2026-11/README.md#maquettes).
+- Salut « Bonjour <prénom> », date, « à jour à HH:MM », pastille du niveau (`<title>` « Accueil · Console Takussan »).
+- **Bandeau** pleine largeur : « Tout fonctionne · 15 services › Santé » ou, en incident, « SMS dégradé depuis 13:50 · 2 alertes à voir › Santé › Alertes » en `destructive/7` ; « N alertes à voir · <dernière> › Alertes » ; maintenance programmée en ligne d'information. Le lien « Alertes » n'existe que si la page est ouverte au niveau.
+- **« À traiter »** (2/3) : lignes de 48 px — icône teintée par l'urgence, file en gras, compte, contenu en sous-ligne, âge ou échéance à droite (`destructive` pour une échéance), **verbe** à droite (Ouvrir, Examiner, Voir, Approuver, Trier, Lire, Relancer) ; les files vides repliées en une ligne « Rien en attente : … » ; le `support` lit « Modération · 2 023 à lire · décision réservée aux super-administrateurs » avec « Lire ». Le `viewer` n'a pas cette carte : à sa place, « Rapports » (quatre lignes vers `/reports`).
+- **« Ce mois · <mois> »** (1/3) : six chiffres, variation en `success` quand elle monte, chacun cliquable **vers une page ouverte au niveau** (sinon vers Rapports) ; « Rapports › ». En liste au bureau, sous « À traiter » sous 1280.
+- **« Dernières actions de l'équipe »** : 5 lignes « **Pape Ndiaye** a débloqué le compte de **Awa Ndiaye** · 13:40 », « Tout le journal › ».
+- Une lecture en échec : gris, « Compte momentanément indisponible · Réessayer » (TCK-3037).
+- **Téléphone** : bandeau en deux lignes, « À traiter » en lignes de 56 px sans verbe (chevron), « + N autres », « Ce mois » en une ligne vers Rapports.
+- Vocabulaire : « tâches » (pas « jobs »), « taux de prélèvement » (pas « take rate »), « revenu mensuel des abonnements » (MRR en infobulle seulement). `fr`/`en`/`wo` (`wo` = le texte français tel quel), vouvoiement.
+
+**Ses propres exceptions** :
+
+| Valeur de la maquette | Retenu | Motif |
+|---|---|---|
+| « Dernières actions de l'équipe » montrée au `support` | `super_admin` seul | donnée : l'API ne la rend pas à ce niveau — c'est le journal d'audit, réservé (ADR-0047 § 1) ; hors des trois exceptions d'ADR-0106 § 2, validé par le porteur sur le rideau |
+| File « Comptes signalés » du `support` | absente | aucune source dans l'API (donnée) |
+| Chiffres et montants de la maquette | ceux de l'API | donnée |
+
+## Contraintes strictes (métier)
+
+- **Rien ne mène à un refus** : une file, un chiffre, un lien du bandeau n'est rendu que si son geste est porté ; le front ne le déduit pas seul — il rend ce que l'API a rendu, et chaque `href` passe par l'inventaire (TCK-3035).
+- **Non-fuite** : l'API **omet** la section (clé absente), elle ne rend ni `null` ni 0 à un niveau qui n'en porte pas le geste.
+- Le nombre d'une file est celui qu'on trouve en cliquant (mêmes filtres que la page de destination, règle de `super-admin-queues.ts`).
+- **Pas de régression** : l'ordre « ce qui attend avant les chiffres » (TCK-360) ; chaque file mène à sa liste **filtrée** ; lecture serveur amorcée (TCK-1828) ; invalidation des comptes par les écrans de décision ; grille sans défilement horizontal de 768 à 1440 (TCK-505).
+
+## Delta à produire
+
+- [ ] API : route, contrôleur, service, files, extension de `SystemMetricsService`, lecture de l'instantané de santé ; tests.
+- [ ] Front : la page refaite ; `ConsoleQueues`, `SystemMetricsGrid`, `ConsoleRecentActivity` remplacés ; compteurs neufs de la colonne depuis le même cache.
+- [ ] Références gelées de `console-accueil` a=a et entrée dans `references/retenues.json`.
+- [ ] Tests front (harnais `rendre` / `doublerLApi()`).
+
+## Critères d'acceptation
+
+- [ ] AC1 — **API, par niveau** : `viewer` reçoit `health`, `alerts`, `maintenance`, `month`, (`alerts` réduit à l'exploitation, portée de TCK-3034), et **ni** `queues` **ni** `team_actions` (clés absentes : aucune file ne relève de ses gestes) ; `support` reçoit `moderation` et `radar_follow_ups` seulement dans `queues`, pas `team_actions` ; `super_admin` tout. Ablation : rendre une file sans tester son geste → rouge.
+- [ ] AC2 — Tri : une demande de droits à échéance dans 4 j passe avant un KYC de 3 j, qui passe avant un passage en agence d'1 j, qui passe avant 8 propositions.
+- [ ] AC3 — `team_actions[0]` vaut `{causer: {name: "Pape Ndiaye"}, event: "super_admin_account_unlocked", subject: {label: "Awa Ndiaye"}}` sur un jeu connu ; le front affiche le nom, jamais « User # ».
+- [ ] AC4 — Front `viewer` : aucune ligne « À traiter », la carte « Rapports » à sa place, aucun lien vers `/users`, `/properties`, `/payouts`, `/settings`, `/plans` dans la page (assertion par inventaire) ; « Utilisateurs » de « Ce mois » mène à `/reports`.
+- [ ] AC5 — Front `support` : « Modération » dit « à lire » et son verbe est « Lire » ; aucun bouton de décision ; aucun « Tout le journal ».
+- [ ] AC6 — Santé `degraded` (SMS) : bandeau `destructive` « SMS dégradé depuis HH:MM » en tête ; santé `ok` et zéro alerte : « Tout fonctionne · 15 services » sans ligne d'alerte.
+- [ ] AC7 — Une seule requête de données pour la page (l'endpoint), plus les compteurs de la coque servis du même cache ; à 390, l'accueil d'un `super_admin` tient en moins de 1 200 px de haut avec les données de démo (aujourd'hui 2 405).
+
+**Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
+
+- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3038.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, bandeau), alias.
+- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [ ] AC-F6 — À 1280, « À traiter » et « Ce mois » restent côte à côte ; sous 1280, « Ce mois » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+
+## Hors périmètre
+
+- Le résumé du matin par e-mail ou WhatsApp (ambition de l'audit).
+- « Comptes signalés » : demande une source à concevoir.
+- Les accueils distincts par niveau (approche C, fondue dans A par filtrage).
+
+## Notes d'implémentation
+
+_(à remplir par implementing-specs)_

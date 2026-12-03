@@ -4,6 +4,7 @@
 - **Date** : 2026-11-15
 - **Tickets** : TCK-2859 (API), TCK-2860 (écrans)
 - **S'appuie sur** : [ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md) (accès aux fils de contexte), [ADR-0047](0047-niveaux-d-operateur-plateforme.md) (routes de console sans geste : `super_admin`), la règle de joignabilité de `MessagingReach` (TCK-565), la règle « une directe ne se quitte pas » (TCK-861)
+- **Précisé par** : [ADR-0142](0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 5 (2026-12-03) — l’écran de console existe : l’onglet « Conversations » de la modération, au `super_admin` seul, sans le contenu des messages
 
 ## Contexte
 
