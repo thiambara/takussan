@@ -12,6 +12,7 @@ import { StatusBadge, type StatusTone } from '@/components/console';
 import { KycEcheance } from '@/components/kyc/KycEcheance';
 import { BoutonFlecheDeRetour } from '@/components/navigation-publique/FlecheDeRetour';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
@@ -459,7 +460,7 @@ export function KycDecisionPanel({
         message={
           <div data-testid="kyc-recapitulatif" className="space-y-1">
             <p className="font-semibold xl:hidden">{t('verifierTitre', { nom: sujet.libelle })}</p>
-            {consequence === null ? <span className="block h-4 w-64 max-w-full animate-pulse rounded bg-muted" aria-hidden="true" /> : <p>{consequence}</p>}
+            {consequence === null ? <Skeleton className="h-4 w-64 max-w-full rounded" aria-hidden="true" /> : <p>{consequence}</p>}
             {premierPartage ? <p className="text-warning">⚠ {t('rappelPartage', { agence: premierPartage })}</p> : null}
             {erreur}
           </div>

@@ -4,6 +4,7 @@ import { ChevronRight, Info, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { Skeleton } from '@/components/ui/skeleton';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { AccueilConsole } from '@/lib/queries/accueil-console-cles';
 import { cn } from '@/lib/utils';
@@ -52,7 +53,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
   if (chargement || !accueil) {
     return (
       <section className="flex min-h-[44px] items-center gap-3 rounded-xl border border-border bg-card px-4" data-testid="bandeau-sante">
-        <span className="size-2 flex-none animate-pulse rounded-full bg-muted-foreground/50" aria-hidden="true" />
+        <Skeleton className="size-2 flex-none rounded-full" aria-hidden="true" />
         <span className="flex-1 text-[14px] text-muted-foreground">{t('sante.verification')}</span>
       </section>
     );
