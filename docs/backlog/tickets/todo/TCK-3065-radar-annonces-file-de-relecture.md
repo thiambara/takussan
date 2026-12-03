@@ -58,7 +58,7 @@ Le matin, le `support` arrive **sur sa file de relecture**, la plus ancienne en 
 - [x] `RadarConsole`, `BandeauDuRadar`, `RadarWorkList` refaits ; état dans l'adresse (`useSearchParams`) ; ouverture sur « À relire » croissant.
 - [x] Colonne Annonceur, recherche, filtres Site et Cible ; file des sources disparues ; coût en F CFA.
 - [x] Pastille « À relire » de la colonne.
-- [ ] Références gelées de `console-f12-annonces` a=a et fiche de fidélité.
+- [x] Références gelées de `console-f12-annonces` a=a et fiche de fidélité.
 - [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation

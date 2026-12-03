@@ -58,7 +58,7 @@ L'opérateur d'astreinte ouvre « Alertes » — au téléphone le soir comme au
 - [x] La page à deux onglets ; le journal ; le panneau d'une alerte ; les règles enrichies ; l'interrupteur ; le dialogue par canal ; le téléphone.
 - [x] Inventaire : geste d'« Alertes » ; compteur « à voir » de la colonne.
 - [x] `alerts.tsx` retiré de la liste d'exceptions de la garde à cliquet de TCK-3037.
-- [ ] Références gelées de `console-alertes` a=a et entrée dans `references/retenues.json`.
+- [x] Références gelées de `console-alertes` a=a et entrée dans `references/retenues.json`.
 - [x] Tests (harnais `rendre` / `doublerLApi()`) ; remplacer `Alerts.test.tsx`, ne pas empiler.
 
 ## Critères d'acceptation

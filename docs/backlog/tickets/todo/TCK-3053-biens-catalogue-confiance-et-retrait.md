@@ -70,9 +70,9 @@ Le super-admin retrouve n'importe quel bien de n'importe quelle agence, voit d'u
 
 ## Delta à produire
 
-- [ ] API : `Admin\PropertyCatalogController` (index, show), `Admin\PropertyWithdrawController`, archivage en lot ; service du verrou partagé avec la modération ; ressources ; tests.
-- [ ] Front : relais vers `/api/admin/properties` ; table refaite avec « Confiance » ; filtre ; fiche latérale ; dialogue « Retirer du site… » (`RetraitDuSiteDialog`, **propriété de ce ticket** ; il réutilise les motifs codés de `lib/moderation-reasons.ts`, pas les composants de TCK-3052) ; lot d'archivage motivé ; `<Geste>` ; retrait de `SuperAdminPropertiesTable` de la liste d'exceptions de TCK-3037.
-- [ ] Références gelées de `console-biens` a=a et entrée dans `references/retenues.json`.
+- [x] API : `Admin\PropertyCatalogController` (index, show), `Admin\PropertyWithdrawController`, archivage en lot ; service du verrou partagé avec la modération ; ressources ; tests. — vérifié le 2026-12-03 : routes `admin.properties.{index,show,bulk-archive,withdraw}` (`routes/api/admin.php:273-276`) ; `PropertyWithdrawController` → `PropertyModerationService::withdraw()` → `hold()` privé, le même que `hide`/`remove` de la modération (l. 179, 230, 283) ; `PropertyCatalogResource`, `PropertySheetResource` ; `AdminPropertyCatalogTest`, `AdminPropertyWithdrawTest`, `AdminPropertyBulkArchiveTest` : 15 verts.
+- [x] Front : relais vers `/api/admin/properties` ; table refaite avec « Confiance » ; filtre ; fiche latérale ; dialogue « Retirer du site… » (`RetraitDuSiteDialog`, **propriété de ce ticket** ; il réutilise les motifs codés de `lib/moderation-reasons.ts`, pas les composants de TCK-3052) ; lot d'archivage motivé ; `<Geste>` ; retrait de `SuperAdminPropertiesTable` de la liste d'exceptions de TCK-3037. — vérifié le 2026-12-03 : relais `super-admin-properties/[[...path]]/route.ts:20` → `/admin/properties` (plus aucune lecture de `/api/properties` par la console) ; `biens/CatalogueDesBiens` (colonne « Confiance », `<Geste>` l. 108, 123, 235), filtre « Confiance » dans `SuperAdminPropertiesFilters.tsx`, `FicheDuBien`, `RetraitDuSiteDialog` (importe `lib/moderation-reasons`), `ArchivageDialog` (motif requis) ; `SuperAdminPropertiesTable.tsx` supprimé et sorti de `gestes-des-ecritures.test.ts` (l. 26) ; `properties-console`, `properties-reserve`, `gestes-des-ecritures` : 18 verts.
+- [x] Références gelées de `console-biens` a=a et entrée dans `references/retenues.json`.
 
 ## Critères d'acceptation
 

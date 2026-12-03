@@ -364,6 +364,20 @@ describe('Reversements — le panneau et les quatre yeux (AC3, AC5, AC6)', () =>
     await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     expect(document.activeElement).toHaveAttribute('data-reversement-ligne', '100');
   });
+
+  // AC6, première moitié — « visible sans défilement ». jsdom ne met rien en page : on tient le CONTRAT de mise en page
+  // qui le garantit (panneau collant en haut, borné à la hauteur de l'écran, à côté de la table et non dessous). La
+  // mesure au navigateur reste à prendre sur une base qui porte un reversement.
+  it('AC6 — le panneau ouvert est collant, borné à la hauteur de l’écran, à côté de la table', async () => {
+    const user = userEvent.setup();
+    monter();
+    await user.click(await screen.findByRole('button', { name: 'Dakar Immo' }));
+    const p = panneau();
+    expect(p).toHaveClass('sticky', 'top-4', 'self-start', 'max-h-[calc(100dvh-8rem)]');
+    const rangee = p.parentElement!;
+    expect(rangee).toHaveClass('flex', 'items-start');
+    expect(rangee).toContainElement(screen.getByTestId('reversements-table'));
+  });
 });
 
 describe('Reversements — la clôture en deux temps (AC4)', () => {

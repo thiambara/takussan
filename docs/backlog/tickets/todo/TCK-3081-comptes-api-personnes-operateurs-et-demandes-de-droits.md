@@ -105,7 +105,7 @@ Relevé : la colonne « Rôles » est vide pour un client, un locataire et un op
 - [x] AC6 — Un `super_admin` descendu en `support` avec une impersonation ouverte : la session est close (`end_reason = operator_level_changed`), sa cible prévenue ; sa requête suivante sur `POST admin/users/{id}/erase` rend 403.
 - [x] AC7 — Registre : `filter[due_within]=7` rend une demande à J+4 et une demande en retard, pas une à J+12 ; `days_left` vaut 4, -2, 12 ; une demande d'effacement rend `erasure.scheduled_for` et ses obligations.
 - [x] AC8 — Alerte : avec une règle active sur `privacy_request_due_soon`, une demande à J+3 écrit **un** déclenchement au premier passage et **aucun** au second ; son `detail` ne contient ni `requester_name` ni `requester_contact` (assertion sur le JSON) ; `viewer` et `support` ne le voient ni dans l'index ni dans `summary` des alertes. Ablation : préfixer l'événement `ops_` → le test de portée rougit.
-- [ ] AC9 — L'ADR-0047 amendé existe dans l'arbre **avant** le premier commit qui touche `SuperAdminCooptationService` (ordre vérifié dans l'historique de la PR).
+- [x] AC9 — L'ADR-0047 amendé existe dans l'arbre **avant** le premier commit qui touche `SuperAdminCooptationService` (ordre vérifié dans l'historique de la PR). — vérifié le 2026-12-03 : l'amendement est 2e460edc5 (`docs/adr/0047-…` et `README.md` seuls) ; le seul commit de `origin/dev..HEAD` qui touche `SuperAdminCooptationService.php` est 5929f256e ; `git merge-base --is-ancestor 2e460edc5 5929f256e` → vrai.
 
 ## Hors périmètre
 

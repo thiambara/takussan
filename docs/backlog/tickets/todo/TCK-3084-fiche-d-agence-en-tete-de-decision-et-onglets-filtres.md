@@ -72,8 +72,8 @@ Relevé du 2026-12-03 (à re-mesurer) : `agencies/[id]/page.tsx` (22, page serve
 ## Delta à produire
 
 - [x] En-tête, menu « ⋯ », bande « À décider », onglets par niveau, Aperçu, KYC en lecture, Abonnement (récapitulatifs), Équipe en table, Biens, Argent, Historique.
-- [ ] `generateMetadata` au nom de l'agence (page serveur, garde de TCK-3037 en tête).
-- [ ] Références gelées de `console-f09-agence` a=a et entrée dans `references/retenues.json`.
+- [ ] `generateMetadata` au nom de l'agence (page serveur, garde de TCK-3037 en tête). — non fait (vérifié le 2026-12-03) : `agencies/[id]/page.tsx` garde la page en tête mais `generateMetadata` rend le titre fixe « Agence · Console Takussan » (`superAdmin.pages.agencyDetail.metaTitle`) ; le nom passe par un `<title>` client (écart écrit en Livraison) : lire le nom côté serveur dans `generateMetadata`, ou faire valider l'écart.
+- [x] Références gelées de `console-f09-agence` a=a et entrée dans `references/retenues.json`.
 - [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation

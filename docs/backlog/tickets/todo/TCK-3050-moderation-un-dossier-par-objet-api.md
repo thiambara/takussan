@@ -79,7 +79,7 @@ Le modérateur tranche **en voyant ce qu'il juge** — le texte et la note d'un 
 - [x] `PropertyModerationService` : `hide`/`remove` ferment aussi les soupçons ouverts du bien ; journal (`closed_suspicion_ids`).
 - [x] Prise en charge par clé de dossier.
 - [x] Ressource de dossier (sous forme de présentateur `ModerationDossierPresenter`, cf. Livraison) ; documentation de la route ; `docs/models-spec.md` si une colonne change (aucune prévue).
-- [ ] Le compte de l'accueil (TCK-3038) lit le même calcul.
+- [x] Le compte de l'accueil (TCK-3038) lit le même calcul. — vérifié le 2026-12-03 : `ConsoleHome/Queues/ModerationQueue.php` appelle `UnifiedModerationService::countDossiers()`, la méthode même de `meta.counts` de la file (`UnifiedModerationService.php:98`) ; `ConsoleHomeQueuesTest::test_moderation_ventilee_et_lue_par_le_support` vert (23/23 avec `ConsoleHomeTest`).
 
 ## Critères d'acceptation
 

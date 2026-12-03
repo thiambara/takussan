@@ -65,7 +65,7 @@ Le super-admin règle les prix, offre et annule **sans se tromper de bien** (il 
 
 - [x] API : recherche et compteurs des boosts, ventes par offre, série de jours complète, crédits des boosts dans la mesure ; tests.
 - [x] Front : les quatre composants refaits dans `PageDeConsole` + `SousNavigation` ; dialogues d'offre, d'annulation, de place, de retrait d'offre ; inventaire réordonné ; `generateMetadata`.
-- [ ] Références gelées de `console-f10-mise-en-avant` a=a et entrée dans `references/retenues.json`.
+- [x] Références gelées de `console-f10-mise-en-avant` a=a et entrée dans `references/retenues.json`.
 - [x] Tests front (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
@@ -76,7 +76,7 @@ Le super-admin règle les prix, offre et annule **sans se tromper de bien** (il 
 - [x] AC4 — Décocher « En vente » d'une offre n'envoie le `PATCH` qu'après la confirmation qui nomme l'offre et l'effet.
 - [x] AC5 — API : `boost-stats` sur 10 jours dont 3 avec données rend 10 lignes ; le front affiche les 7 jours à zéro, signalés.
 - [x] AC6 — Les onglets se lisent dans l'ordre Annonces · Agences dans l'annuaire · Offres et prix · Mesure ; aucune occurrence de « Boosts », « Genre », « Espace » dans le DOM des quatre routes (fr).
-- [ ] AC7 — Au téléphone (390), aucun bouton de geste n'est rendu ; aucune table ne coupe ses actions hors champ (`scrollWidth − innerWidth = 0`).
+- [x] AC7 — Au téléphone (390), aucun bouton de geste n'est rendu ; aucune table ne coupe ses actions hors champ (`scrollWidth − innerWidth = 0`). — vérifié le 2026-12-03 : relevé à 390 × 844 (`fidelite releve --persona console-super-admin --device mobile --perturber`) des quatre routes `/super-admin/boosts`, `/agences`, `/catalogue`, `/stats` : `scrollWidth − innerWidth = 0` et `main` sans débord sur les quatre ; boutons rendus = filtres et pagination seulement (« Actives », « En pause », « Précédent », « Suivant » ; « En cours »… ; aucun sur `catalogue` et `stats`) ; la table des offres (747 px, `catalogue`) est dans deux boîtes `overflow-x: auto` emboîtées (358 → 640 → 730 px de contenu), donc atteignable sans couper le document, et sa colonne « Actions » est vide au téléphone ; seul autre débord, l'onglet « Mesure » dans la barre d'onglets `overflow-x: auto`. À noter : la colonne « Actions » vide et le double défilement restent rendus au téléphone.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 

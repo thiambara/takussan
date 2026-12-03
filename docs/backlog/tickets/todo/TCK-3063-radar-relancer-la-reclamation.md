@@ -64,7 +64,7 @@ Un accord confirmé est l'actif le plus cher du Radar : si l'annonceur ne récla
 - [x] AC2 — Refus : lien expiré (410 → `radar.claim_reminder.expired`), 3ᵉ relance (`limit_reached`), relance 3 jours après la précédente (`too_soon`), réponse API non tranchée (`reply_pending`), STOP (refus), non pris en charge (`not_claimed_by_you`). Ablation : retirer le verrou de la réponse non tranchée → rouge.
 - [x] AC3 — `viewer` : 403 ; `support` et `super_admin` : permis.
 - [x] AC4 — Le message apparaît dans l'historique de la fiche avec son texte exact et sa version `reclamation.v1`.
-- [ ] AC5 — Fidélité : les écrans « Accord reçu (support, …) » et « Accord confirmé, vu par le support » n'ont plus l'exception « Relancer la réclamation » ; zéro écart non expliqué à 390 × 844 et 1440 × 900 contre les références gelées de TCK-3061 et TCK-3062.
+- [ ] AC5 — Fidélité : les écrans « Accord reçu (support, …) » et « Accord confirmé, vu par le support » n'ont plus l'exception « Relancer la réclamation » ; zéro écart non expliqué à 390 × 844 et 1440 × 900 contre les références gelées de TCK-3061 et TCK-3062. — non fait (vérifié le 2026-12-03) : l'exception « Relancer la réclamation » (écrans a-4, a-5) est toujours dans `fidelite/TCK-3061.json` (`ecarts_acceptes`) et `fidelite/TCK-3062.json` (`exceptions`) ; aucun relevé des deux écrans depuis le geste : la retirer des deux fiches, relever a-4/a-5 à 390 et 1440, comparer.
 
 ## Hors périmètre
 

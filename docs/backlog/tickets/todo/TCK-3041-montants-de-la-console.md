@@ -50,7 +50,7 @@ Relevé du 2026-12-03 (à re-mesurer) : trois règles coexistent — « 1 570 00
 - [x] AC1 — Une colonne `kind: 'montant'` rend « 1 570 000 F » pour `1570000` en XOF (`fr`), porte `tabular-nums` et `text-right` sur la cellule et l'en-tête ; une valeur `null` rend « — ».
 - [x] AC2 — Une ligne en EUR rend son symbole, pas « F ».
 - [x] AC3 — Une colonne `align: 'end'` sans `kind` (colonne d'actions) ne reçoit ni `tabular-nums` ni format (test qui rougit si l'opt-in devient défaut).
-- [ ] AC4 — `grep` : aucun `toLocaleString`/`Intl.NumberFormat` neuf sous `components/admin/super/`, `components/billing/Admin*`, `components/boost/admin/`, `components/reporting/` dans le diff de ce ticket ni des tickets qu'il bloque (relu en revue).
+- [x] AC4 — `grep` : aucun `toLocaleString`/`Intl.NumberFormat` neuf sous `components/admin/super/`, `components/billing/Admin*`, `components/boost/admin/`, `components/reporting/` dans le diff de ce ticket ni des tickets qu'il bloque (relu en revue). — vérifié le 2026-12-03 : `git diff origin/dev...HEAD -U0` sur les quatre chemins (et sur tout `takussan-web/src`, arbre de travail compris) : 0 ligne ajoutée `toLocaleString`/`Intl.NumberFormat` ; témoin positif `^+.*Intl\.` = 3 lignes, le motif mord.
 
 ## Hors périmètre
 

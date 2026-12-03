@@ -101,7 +101,7 @@ Aujourd'hui l'accueil lit quatre comptes de file (`per_page=1`), `GET /api/admin
 ## Delta à produire
 
 - [x] API : route, contrôleur, service, files, extension de `SystemMetricsService`, lecture de l'instantané de santé ; tests.
-- [ ] Front : la page refaite ; `ConsoleQueues`, `SystemMetricsGrid`, `ConsoleRecentActivity` remplacés ; compteurs neufs de la colonne depuis le même cache.
+- [ ] Front : la page refaite ; `ConsoleQueues`, `SystemMetricsGrid`, `ConsoleRecentActivity` remplacés ; compteurs neufs de la colonne depuis le même cache. — non fait : page refaite (`page.tsx` → `AccueilDeConsole`, une lecture `console/home`) et les trois composants supprimés du diff (vérifié le 2026-12-03) ; « Droits » et « Référentiels » lisent le cache de l'accueil (`donnees-de-la-coque.ts:62-71`), « Paiements » lit `CLE_RESUME_DES_PAIEMENTS` (choix écrit de TCK-3042) ; **« Reversements » n'a aucun compteur** (`inventaire-console.ts:221`, pas de `compteur`, aucune décision écrite qui l'écarte) : brancher `compteDeFile(…, 'payouts_to_approve')` ou écrire l'écart.
 - [x] Références gelées de `console-accueil` a=a et entrée dans `references/retenues.json`.
 - [x] Tests front (harnais `rendre` / `doublerLApi()`).
 
@@ -113,7 +113,7 @@ Aujourd'hui l'accueil lit quatre comptes de file (`per_page=1`), `GET /api/admin
 - [x] AC4 — Front `viewer` : aucune ligne « À traiter », la carte « Rapports » à sa place, aucun lien vers `/users`, `/properties`, `/payouts`, `/settings`, `/plans` dans la page (assertion par inventaire) ; « Utilisateurs » de « Ce mois » mène à `/reports`.
 - [x] AC5 — Front `support` : « Modération » dit « à lire » et son verbe est « Lire » ; aucun bouton de décision ; aucun « Tout le journal ».
 - [x] AC6 — Santé `degraded` (SMS) : bandeau `destructive` « SMS dégradé depuis HH:MM » en tête ; santé `ok` et zéro alerte : « Tout fonctionne · 15 services » sans ligne d'alerte.
-- [ ] AC7 — Une seule requête de données pour la page (l'endpoint), plus les compteurs de la coque servis du même cache ; à 390, l'accueil d'un `super_admin` tient en moins de 1 200 px de haut avec les données de démo (aujourd'hui 2 405).
+- [ ] AC7 — Une seule requête de données pour la page (l'endpoint), plus les compteurs de la coque servis du même cache ; à 390, l'accueil d'un `super_admin` tient en moins de 1 200 px de haut avec les données de démo (aujourd'hui 2 405). — non fait : hauteur tenue (relevé `fidelite releve --url /super-admin --persona console-super-admin --device mobile` du 2026-12-03 : `main` 720 px sans débord, contenu 670 px, document 844 px) et la page ne lit que `GET /api/super-admin/console/home` ; mais des quatre compteurs neufs que la coque devait prendre au même cache (TCK-3036:29, § Front l. 72), seuls « Droits » et « Référentiels » le font : « Paiements » lit `payments/summary` (choix écrit de TCK-3042) et **« Reversements » n'a aucun compteur** (`inventaire-console.ts:221`) — même manque que la case Front ; les compteurs existants (KYC, passages, modération, Radar) restent sur `super-admin-queues.ts` comme TCK-3036 le prévoit.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 

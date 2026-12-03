@@ -69,7 +69,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `AdminPayoutsClient.tsx` (sans branche d
 - [x] AC3 — Mariama (a clôturé octobre) ouvre le panneau de Dakar Immo : pas de bouton « Approuver », la phrase « Par une autre personne que Mariama Diallo » ; Ibrahima voit « Approuver ». Après son approbation, Ibrahima ne voit pas « Marquer payé ».
 - [x] AC4 — La clôture n'envoie `POST close-period` qu'après l'écran d'aperçu, avec `expected_fingerprint` ; un 409 `platform_payout.preview_stale` rend l'aperçu recalculé, pas un toast d'erreur. Le bouton dit le nombre de reversements et le net en F CFA.
 - [x] AC5 — Aucune occurrence de « Agence # », « Breakdown », « payouts », « com. » dans le DOM de la page, du panneau et des dialogues (fr).
-- [ ] AC6 — Le panneau s'ouvre visible sans défilement, focus dedans ; `Échap` le ferme et rend le focus à la ligne.
+- [x] AC6 — Le panneau s'ouvre visible sans défilement, focus dedans ; `Échap` le ferme et rend le focus à la ligne. — vérifié le 2026-12-03 : `reversements/__tests__/reversements.test.tsx` « AC6 — le focus entre dans le panneau ; `Échap` … » (focus dedans, Échap, focus rendu à `data-reversement-ligne`) et « AC6 — le panneau ouvert est collant, borné à la hauteur de l’écran, à côté de la table » (`sticky top-4 self-start max-h-[calc(100dvh-8rem)]`, `PanneauDuReversement.tsx:92`, dans la rangée `flex items-start` de la table ; ablation de `sticky` → rouge, md5 restauré). ⚠ visibilité tenue par contrat de mise en page, pas mesurée au navigateur : la base de dev n'a aucun reversement.
 - [x] AC7 — L'onglet par défaut est « À payer » quand `actionable_by_me` = `{to_approve: 0, to_pay: 2}`.
 - [x] AC8 — Au téléphone (390), aucun bouton de geste de reversement n'est rendu.
 

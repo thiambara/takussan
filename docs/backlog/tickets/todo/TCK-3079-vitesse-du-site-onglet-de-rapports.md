@@ -57,7 +57,7 @@ Le `viewer` (associé, investisseur), le `support` et le `super_admin` savent **
 
 - [x] `SignauxWebDesVisiteurs.tsx` refait : verdict, en-têtes groupés, téléphone d'abord, indicatif, sigles, état d'erreur, téléphone en cartes.
 - [x] Constante du seuil indicatif ; fonction pure du verdict.
-- [ ] Références gelées de `console-f13-vitesse` a=a et entrée dans `references/retenues.json`.
+- [x] Références gelées de `console-f13-vitesse` a=a et entrée dans `references/retenues.json`.
 - [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation

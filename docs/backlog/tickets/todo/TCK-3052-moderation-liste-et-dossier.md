@@ -73,7 +73,7 @@ Dans la page, **prise en charge, motif, décisions, cases à cocher, lot et racc
 - [x] Page en `PageDeConsole` + `SousNavigation` ; `ModerationList`, `ModerationDossier` (bien, doublon, signalement, avis), `ModerationBatchBar` refaite, clavier ; version téléphone (cartes, dossier plein écran, feuille du motif, « une à la fois »).
 - [x] Dictionnaire : codes de source, signaux de doublon, rôles de colonne, états ; retrait de « cross-tenant » / « items ».
 - [x] `<Geste>` sur prise en charge, motif, décisions, cases, lot, raccourcis ; retrait de `moderation.tsx` de la liste d'exceptions de la garde à cliquet (TCK-3037) s'il y figure encore.
-- [ ] Références gelées de `console-moderation` a=a (écrans de ce ticket) et entrée dans `references/retenues.json`.
+- [x] Références gelées de `console-moderation` a=a (écrans de ce ticket) et entrée dans `references/retenues.json`.
 
 ## Critères d'acceptation
 

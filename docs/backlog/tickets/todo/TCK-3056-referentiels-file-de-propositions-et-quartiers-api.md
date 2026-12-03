@@ -46,7 +46,7 @@ Le super-admin sait **qu'une proposition attend** (un compte dans la colonne et 
 ## Delta à produire
 
 - [x] `Admin\ReferentialProposalController` + service d'union ; `Admin\TagCatalogController@index` (ou extension de `TagModerationAdminController`) ; extension de l'index et `show` des quartiers ; règles `mergeable`/`deletable` extraites de `TagModeration` ; ressources ; tests.
-- [ ] Le compte partagé branché sur l'accueil (TCK-3038) et la colonne.
+- [x] Le compte partagé branché sur l'accueil (TCK-3038) et la colonne. — vérifié le 2026-12-03 : `ConsoleHome/Queues/ProposalsQueue.php` appelle `ReferentialProposals::compter()`, comme `meta.counts` de `ReferentialProposalController.php:26` ; la colonne lit la file `proposals` du cache de l'accueil (`donnees-de-la-coque.ts`, `COMPTE_DE_L_ACCUEIL.referentiels`) et la page aussi (`PageDesReferentiels.tsx:23`) ; `ConsoleHomeQueuesTest::test_propositions_quartiers_et_equipements` vert.
 
 ## Critères d'acceptation
 
