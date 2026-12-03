@@ -148,7 +148,7 @@ describe('AC5 — la fiche : aucun geste d’agence, « Retirer du site… » ou
     await screen.findByTestId('catalogue-bien-12');
     const laFiche = await ouvrirLaFiche(user, 'Appartement F3 à Mermoz');
     expect(within(laFiche).getByText('Appartement F3 à Mermoz', { selector: 'h2' })).toBeInTheDocument();
-    expect(within(laFiche).getByText('Signalement reçu (anonyme) : « Arnaque / fraude »')).toBeInTheDocument();
+    expect(within(laFiche).getByText('Signalement reçu (anonyme) : « Fraude ou arnaque »')).toBeInTheDocument();
     expect(within(laFiche).getByText('Publiée par Awa Ndiaye')).toBeInTheDocument();
     expect(within(laFiche).getByRole('link', { name: /Ouvrir le dossier de modération/ })).toHaveAttribute(
       'href',
