@@ -18385,7 +18385,7 @@
         "derniereVerification": "last checked at {heure}",
         "degrade": "{service} degraded",
         "enPanne": "{service} down",
-        "plusieurs": "{count} services in trouble",
+        "plusieurs": "{count, plural, one {# service in trouble} other {# services in trouble}}",
         "depuis": "{etat} since {heure}",
         "detail": "{ok} of {total} services operational",
         "lien": "Health"
@@ -18404,7 +18404,7 @@
         "rienEnAttente": "Nothing waiting: {files}",
         "videTitre": "Nothing to do. All systems operational.",
         "videDetail": "New queues will show up here.",
-        "autres": "+ {count} more",
+        "autres": "{count, plural, one {+ # more} other {+ # more}}",
         "indisponible": "Count temporarily unavailable",
         "reessayer": "Retry",
         "echeanceDans": "Legal deadline in {jours} d",
@@ -18449,7 +18449,7 @@
             "nom": "Moderation",
             "contenu": "{biens, plural, one {# property} other {# properties}} · {avis} reviews",
             "verbe": "Open",
-            "contenuLecture": "{count} to read · decision reserved to super-admins",
+            "contenuLecture": "{count, plural, one {# to read} other {# to read}} · decision reserved to super-admins",
             "verbeLecture": "Read"
           },
           "conversation_reports": {

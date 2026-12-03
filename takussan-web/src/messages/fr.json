@@ -18385,7 +18385,7 @@
         "derniereVerification": "dernière vérification à {heure}",
         "degrade": "{service} dégradé",
         "enPanne": "{service} en panne",
-        "plusieurs": "{count} services en difficulté",
+        "plusieurs": "{count, plural, one {# service en difficulté} other {# services en difficulté}}",
         "depuis": "{etat} depuis {heure}",
         "detail": "{ok} services sur {total} fonctionnent",
         "lien": "Santé"
@@ -18404,7 +18404,7 @@
         "rienEnAttente": "Rien en attente : {files}",
         "videTitre": "Rien à traiter. Tout fonctionne.",
         "videDetail": "Les nouvelles files apparaîtront ici.",
-        "autres": "+ {count} autres",
+        "autres": "{count, plural, one {+ # autre} other {+ # autres}}",
         "indisponible": "Compte momentanément indisponible",
         "reessayer": "Réessayer",
         "echeanceDans": "Échéance légale dans {jours} j",
@@ -18449,7 +18449,7 @@
             "nom": "Modération",
             "contenu": "{biens, plural, one {# bien} other {# biens}} · {avis} avis",
             "verbe": "Ouvrir",
-            "contenuLecture": "{count} à lire · décision réservée aux super-administrateurs",
+            "contenuLecture": "{count, plural, one {# à lire} other {# à lire}} · décision réservée aux super-administrateurs",
             "verbeLecture": "Lire"
           },
           "conversation_reports": {

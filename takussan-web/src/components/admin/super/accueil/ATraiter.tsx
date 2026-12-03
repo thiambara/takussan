@@ -87,7 +87,7 @@ function contenu(file: FileDeLAccueil, t: T, f: Formatteurs, lecture: boolean): 
     }
     case 'moderation':
       return lecture
-        ? t('files.moderation.contenuLecture', { count: f.nombre(count) })
+        ? t('files.moderation.contenuLecture', { count })
         : t('files.moderation.contenu', { biens: nombre('properties'), avis: f.nombre(nombre('reviews')) });
     case 'proposals':
       return t('files.proposals.contenu', { quartiers: nombre('neighborhoods'), equipements: nombre('amenities') });
@@ -111,7 +111,7 @@ function Icone({ file }: { readonly file: FileDeLAccueil }) {
               : 'bg-muted text-muted-foreground',
       )}
     >
-      <I className="size-4" strokeWidth={1.75} aria-hidden="true" />
+      <I className="size-[1rem]" strokeWidth={1.75} aria-hidden="true" />
     </span>
   );
 }
@@ -178,13 +178,13 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
             href={href}
             className={cn(
               buttonVariants({ variant: file.urgency === 'deadline' || file.key === 'payouts_to_approve' ? 'default' : 'outline', size: 'sm' }),
-              'w-[104px] flex-none max-md:hidden',
+              'h-[2rem] w-[104px] flex-none rounded-md max-md:hidden',
             )}
           >
             {verbe}
           </Link>
           <Link href={href} className="absolute inset-0 md:hidden" aria-label={`${nom} — ${verbe}`} />
-          <ChevronRight className="size-4 flex-none text-muted-foreground md:hidden" aria-hidden="true" />
+          <ChevronRight className="size-4 flex-none text-muted-foreground md:hidden stroke-2" aria-hidden="true" />
         </>
       ) : (
         <span className="w-[104px] flex-none max-md:hidden" aria-hidden="true" />
@@ -218,8 +218,13 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
   const cachees = Math.max(0, actives.length - VISIBLES_AU_TELEPHONE);
 
   return (
-    <section className="rounded-xl border border-border bg-card max-md:-mx-4 max-md:rounded-none max-md:border-x-0" aria-labelledby="accueil-a-traiter" data-testid="a-traiter">
-      <div className="flex h-[48px] items-center gap-2 border-b border-border px-4">
+    <section
+      // Au téléphone (maquette a-0) : le titre est posé sur le fond de la page, les lignes seules sur la carte.
+      className="rounded-xl border border-border bg-card max-md:-mx-4 max-md:rounded-none max-md:border-x-0 max-md:border-t-0 max-md:bg-transparent"
+      aria-labelledby="accueil-a-traiter"
+      data-testid="a-traiter"
+    >
+      <div className="flex h-[48px] items-center gap-2 border-b border-border px-4 max-md:h-[34px]">
         <h2 id="accueil-a-traiter" className="min-w-0 flex-1 truncate text-[15px] font-semibold max-md:font-display max-md:text-[17px]">
           {t('titre')}
           {!chargement && actives.length > 0 ? (
@@ -250,7 +255,7 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
         </div>
       ) : (
         <>
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border max-md:bg-card">
             {actives.map((file, i) => (
               <Ligne
                 key={file.key}
@@ -267,15 +272,16 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
             <button
               type="button"
               onClick={() => setToutes(true)}
-              className="flex min-h-[48px] w-full items-center border-t border-border px-4 text-[14px] font-medium text-primary md:hidden"
+              className="flex min-h-[48px] w-full items-center border-t border-border bg-card px-4 text-[14px] font-medium text-primary md:hidden"
             >
               {t('autres', { count: cachees })}
-              <ChevronRight className="ml-0.5 size-4" aria-hidden="true" />
+              <ChevronRight className="ml-0.5 size-4 stroke-2" aria-hidden="true" />
             </button>
           ) : null}
           {vides.length > 0 ? (
-            <p className="flex min-h-[40px] items-center gap-2 border-t border-border px-4 text-[12px] text-muted-foreground" data-testid="files-vides">
-              <CircleCheckBig className="size-3.5 flex-none text-success" aria-hidden="true" />
+            // Au téléphone, les files vides ne se nomment pas (maquette a-0, a-5) : seules les files qui attendent comptent.
+            <p className="flex min-h-[40px] items-center gap-2 border-t border-border px-4 text-[12px] text-muted-foreground max-md:hidden" data-testid="files-vides">
+              <CircleCheckBig className="size-3.5 flex-none stroke-2 text-success" aria-hidden="true" />
               {t('rienEnAttente', { files: vides.map((file) => t(`files.${file.key}.nom`)).join(' · ') })}
             </p>
           ) : null}
