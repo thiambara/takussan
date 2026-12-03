@@ -72,23 +72,23 @@ Un signalement de conversation ne part plus dans le vide : le super-admin voit *
 
 ## Delta à produire
 
-- [ ] **Amendement d'ADR d'abord** (CLAUDE.md : la décision structurelle s'écrit avant le code) : ADR-0114 § 2 (ou ADR-0142 § 5) daté du jour, « un signalement a un état et une issue déclarée ; aucune sanction neuve sur le fil » ; renvoi depuis l'autre ADR.
-- [ ] Migration, modèle (`ConversationReport` : colonnes, `handledBy`, portée `open()`), `docs/models-spec.md` (`ConversationReport`).
-- [ ] Contrôleur de lecture par fil, ressource de fil, contrôleur de décision + `HandleConversationReportsRequest`, journal.
+- [x] **Amendement d'ADR d'abord** (CLAUDE.md : la décision structurelle s'écrit avant le code) : ADR-0114 § 2 (ou ADR-0142 § 5) daté du jour, « un signalement a un état et une issue déclarée ; aucune sanction neuve sur le fil » ; renvoi depuis l'autre ADR.
+- [x] Migration, modèle (`ConversationReport` : colonnes, `handledBy`, portée `open()`), `docs/models-spec.md` (`ConversationReport`).
+- [x] Contrôleur de lecture par fil, ressource de fil, contrôleur de décision + `HandleConversationReportsRequest`, journal.
 - [ ] `docs/features.md` § 1.7 mis à jour par `/sync-specs` après fusion (le « traitement dans la console n'est pas livré » devient faux).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Deux signalements (Aïssatou Ba, puis un second participant) sur un fil direct → **une** ligne de fil, `reports_count = 2`, `participants` à 2 entrées avec `role` codé, `conversation.agency.name` et `conversation.property.title` renseignés ; `meta.counts.open` = 1.
-- [ ] AC2 — **Non-fuite du contenu** : un fil dont un message et `last_message_preview` contiennent la sentinelle `ZZ-CONTENU-SECRET` et dont `subject` vaut `ZZ-SUJET` → aucune réponse (lecture, décision) ni ligne d'`activity_log` ne contient l'une ou l'autre. Ablation : ajouter `last_message_preview` à la ressource → rouge.
-- [ ] AC3 — **Non-fuite des coordonnées** : aucune valeur de la réponse ne contient l'e-mail ni le téléphone d'un utilisateur du jeu.
-- [ ] AC4 — `handle` avec `outcome = dismissed` → les deux signalements portent `handled_at`, `outcome`, `handled_by_id` ; le fil passe dans `filter[status]=handled` avec `handled.by.name`. Un second `handle` → 409 `conversation_report.already_handled`.
-- [ ] AC5 — `outcome = account_blocked` sans `note` → 422 ; avec `note` → 200, et **aucun** compte n'a changé d'état (la décision ne bloque rien) ; aucun message ni notification envoyé (`Notification::fake()` vide).
-- [ ] AC6 — Un troisième participant signale le fil traité → le fil redevient `open`, ses deux anciens signalements gardent leur issue.
-- [ ] AC7 — `prior` : l'agent visé a un autre fil signalé il y a 20 jours, traité « sans suite » → une entrée avec `outcome = dismissed` ; un fil de plus de 90 jours n'apparaît pas.
-- [ ] AC8 — `filter[reason]=harassment` ne rend que les fils portant au moins un signalement de ce motif ; tri par défaut : le plus ancien signalement ouvert d'abord.
-- [ ] AC9 — `support` et `viewer` : 403 sur la lecture et sur `handle`. Ablation : déclarer un geste `platform.*` sur la route → rouge.
-- [ ] AC10 — Le `down()` de la migration s'exécute et rend la table d'avant.
+- [x] AC1 — Deux signalements (Aïssatou Ba, puis un second participant) sur un fil direct → **une** ligne de fil, `reports_count = 2`, `participants` à 2 entrées avec `role` codé, `conversation.agency.name` et `conversation.property.title` renseignés ; `meta.counts.open` = 1.
+- [x] AC2 — **Non-fuite du contenu** : un fil dont un message et `last_message_preview` contiennent la sentinelle `ZZ-CONTENU-SECRET` et dont `subject` vaut `ZZ-SUJET` → aucune réponse (lecture, décision) ni ligne d'`activity_log` ne contient l'une ou l'autre. Ablation : ajouter `last_message_preview` à la ressource → rouge.
+- [x] AC3 — **Non-fuite des coordonnées** : aucune valeur de la réponse ne contient l'e-mail ni le téléphone d'un utilisateur du jeu.
+- [x] AC4 — `handle` avec `outcome = dismissed` → les deux signalements portent `handled_at`, `outcome`, `handled_by_id` ; le fil passe dans `filter[status]=handled` avec `handled.by.name`. Un second `handle` → 409 `conversation_report.already_handled`.
+- [x] AC5 — `outcome = account_blocked` sans `note` → 422 ; avec `note` → 200, et **aucun** compte n'a changé d'état (la décision ne bloque rien) ; aucun message ni notification envoyé (`Notification::fake()` vide).
+- [x] AC6 — Un troisième participant signale le fil traité → le fil redevient `open`, ses deux anciens signalements gardent leur issue.
+- [x] AC7 — `prior` : l'agent visé a un autre fil signalé il y a 20 jours, traité « sans suite » → une entrée avec `outcome = dismissed` ; un fil de plus de 90 jours n'apparaît pas.
+- [x] AC8 — `filter[reason]=harassment` ne rend que les fils portant au moins un signalement de ce motif ; tri par défaut : le plus ancien signalement ouvert d'abord.
+- [x] AC9 — `support` et `viewer` : 403 sur la lecture et sur `handle`. Ablation : déclarer un geste `platform.*` sur la route → rouge.
+- [x] AC10 — Le `down()` de la migration s'exécute et rend la table d'avant.
 
 ## Tests attendus
 
@@ -103,4 +103,18 @@ Un signalement de conversation ne part plus dans le vide : le super-admin voit *
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- Re-mesuré : aucun appelant front de `GET admin/conversation-reports` (hors maquettes) ; le test existant s'appelle `tests/Feature/Messaging/ConversationReportTest.php` et la route de signalement est `POST conversations/{id}/reports` (pas `/report`). Son test de lecture est adapté à la forme par fil, les quatre tests d'écriture sont inchangés.
+- `meta.counts` n'est filtré par rien : c'est le compte de l'accueil, `ConversationReportThreads::openCount()` (TCK-3038 n'est pas livré : il le lira).
+- `handled` n'est rendu que pour un fil **traité** ; un fil rouvert montre l'issue passée sur chaque signalement (`reports[].outcome`, ajouté à la forme).
+- `prior` : une personne n'a d'antécédent que dans un fil où elle est **visée** (participante, non signalante) ; au plus 5 fils par ligne, l'issue `null` tant que l'autre fil est à traiter.
+- `role` : assigné de l'intervention → `service_provider`, titulaire du bail → `tenant`, bailleur (`BailleurDuBien`) → `owner`, personnel actif de l'agence du fil, sinon d'une autre (`agency_name` rendu) → `agency_admin`/`agent`, profil prestataire, client (`customers`) de l'agence du fil → `client`, profil propriétaire de l'agence → `owner`, sinon `other` (`ConversationParticipantRoles`). Les participants comptés incluent ceux qui ont quitté le fil.
+- « Agence prévenue » reste déclarée : la console n'a pas de canal d'écriture à une agence.
+
+## Livraison
+
+- ADR-0114 § 2 amendé (2026-12-03), renvoi depuis ADR-0142 § 5 ; `docs/models-spec.md` § 127 mis à jour (précédent : TCK-3034).
+- Migration `2026_12_03_430500` (up / down / up rejoués sur la base de dev par `--path`, table d'avant constatée : AC10).
+- `ConversationReportThreads` (lecture par fil, comptes, antécédents, `openCount()`), `ConversationParticipantRoles`, contrôleur `index` réécrit + `handle` (verrou `FOR UPDATE` par `id`, 409, journal `conversation_reports_handled` sans texte), deux FormRequest, route `admin.conversation-reports.handle` (`withTrashed`), code `conversation_report.already_handled` en fr/en/wo.
+- Tests : `ConversationReportThreadsTest`, `ConversationReportHandleTest`, `ConversationReportNoLeakTest`, `ConversationReportAccessTest` (trait `Tests\Support\FilsSignales`) ; `ConversationReportTest`, `NamespaceAccessGuardTest` (fil lié avant la garde), `PlatformRoutesDefaultDenyTest`, `DateInventoryByValueTest`, `LangGroupParityTest`, `PerPageBorneTest`, `ProtectedActionsCoverageTest` verts.
+- Ablations (md5 restauré) : `last_message_preview` rendu → AC2 rouge ; e-mail au lieu du nom → AC3 rouge ; geste `platform.moderation.view` sur la lecture → AC9 rouge.
+- Écart : la course « deux décisions simultanées » est tenue par le verrou des lignes ouvertes, sans test de course à deux processus. Le libellé front de l'événement du journal est laissé à TCK-3059.

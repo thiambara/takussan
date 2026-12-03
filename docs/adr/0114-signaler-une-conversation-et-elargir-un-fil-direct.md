@@ -4,7 +4,7 @@
 - **Date** : 2026-11-15
 - **Tickets** : TCK-2859 (API), TCK-2860 (écrans)
 - **S'appuie sur** : [ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md) (accès aux fils de contexte), [ADR-0047](0047-niveaux-d-operateur-plateforme.md) (routes de console sans geste : `super_admin`), la règle de joignabilité de `MessagingReach` (TCK-565), la règle « une directe ne se quitte pas » (TCK-861)
-- **Précisé par** : [ADR-0142](0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 5 (2026-12-03) — l’écran de console existe : l’onglet « Conversations » de la modération, au `super_admin` seul, sans le contenu des messages
+- **Précisé par** : [ADR-0142](0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 5 (2026-12-03) — l’écran de console existe : l’onglet « Conversations » de la modération, au `super_admin` seul, sans le contenu des messages ; **amendé le 2026-12-03** (§ 2, TCK-3051) — états, décision par fil, aucune sanction neuve
 
 ## Contexte
 
@@ -39,6 +39,13 @@ Table `conversation_reports` : `conversation_id`, `reporter_id`, `reason` (code)
 - **Un seul signalement par auteur et par fil** : index unique `(conversation_id, reporter_id)` ; le second rend **409 `conversation.already_reported`**. L'écriture se fait par `insertOrIgnore` (une violation d'unicité abandonnerait la transaction PostgreSQL).
 - **Qui lit** : le **super-admin seul**, par `GET /api/admin/conversation-reports` (route de la console sans geste déclaré, donc réservée au `super_admin`, ADR-0047). La liste rend le signalement, l'auteur et l'identifiant du fil, **jamais le contenu des messages**. L'administrateur de l'agence du fil n'en lit rien dans ce premier usage : à rouvrir si le porteur le décide.
 - **Ce qu'il gèle** : rien. Le fil reste ouvert, aucun participant n'est prévenu, aucune notification ne part. Le traitement (écran de console, décisions) est hors périmètre.
+
+> **Amendement du 2026-12-03 (TCK-3051, [ADR-0142](0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 5, audit 11 décision 2 ajustée) — un signalement a un état et une issue déclarée ; aucune sanction neuve sur le fil.**
+>
+> - **État** : `handled_at`, `handled_by_id`, `outcome`, `outcome_note` sur la ligne. Un **fil** est « à traiter » s'il porte au moins un signalement sans `handled_at`, « traité » sinon ; un signalement neuf d'un autre participant le rouvre, les anciens gardent leur issue.
+> - **La lecture se fait par fil** (`GET /api/admin/conversation-reports`) : signalements regroupés, participants (nom sans coordonnées, rôle codé), agence, bien et bail du fil, antécédents des personnes visées sur 90 jours. **Ni messages, ni `last_message_preview`, ni `subject`** (titre écrit par un participant).
+> - **La décision vaut pour le fil** (`POST /api/admin/conversation-reports/conversations/{conversation}/handle`, `super_admin` seul) : elle ferme tous ses signalements ouverts d'une même issue — `dismissed`, `account_blocked`, `property_withdrawn`, `agency_notified`, motif requis hors `dismissed` — et se journalise sans aucun texte de message. Une seconde décision rend 409 `conversation_report.already_handled`.
+> - **L'issue est déclarée, jamais exécutée** : bloquer un compte, retirer un bien, prévenir une agence passent par leurs propres gestes. Aucune sanction neuve sur le fil (geler, restreindre, fermer) : c'est une politique produit que le porteur n'a pas tranchée.
 
 ### 3. Ajouter quelqu'un à un fil direct crée un groupe neuf, sans l'historique
 

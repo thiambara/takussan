@@ -203,6 +203,10 @@ return [
         'spotlight_too_far' => 'La mise en avant se réserve au plus :days jours à l’avance.',
         'spotlight_key_reused' => 'Cette demande d’achat a déjà servi pour une autre ville : rouvrez le formulaire.',
     ],
+    // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'conversation_report' => [
+        'already_handled' => 'Les signalements de ce fil ont déjà été traités.',
+    ],
     'conversation' => [
         // TCK-2859 (ADR-0114 § 2) — un seul signalement par auteur et par fil.
         'already_reported' => 'Vous avez déjà signalé cette conversation.',

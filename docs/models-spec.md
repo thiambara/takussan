@@ -6653,12 +6653,22 @@ Unique `(booking_id, piece)`, index `document_id`. La liste est FIXE PAR NATURE,
 | reporter_id | FK users | | | L'auteur du signalement, participant du fil (`cascadeOnDelete`) |
 | reason | string(32) | | | Motif codé : `spam`, `harassment`, `fraud`, `inappropriate`, `other` |
 | comment | string(500) | oui | null | Commentaire facultatif |
+| handled_at | timestamp | oui | null | TCK-3051 — quand le fil a été traité ; nul : à traiter |
+| handled_by_id | FK users | oui | null | TCK-3051 — l'opérateur qui a traité (`nullOnDelete`) |
+| outcome | string(32) | oui | null | TCK-3051 — issue **déclarée** (`ConversationReport::OUTCOMES`) : `dismissed`, `account_blocked`, `property_withdrawn`, `agency_notified` ; n'exécute rien |
+| outcome_note | string(1000) | oui | null | TCK-3051 — motif de l'opérateur, requis hors `dismissed` |
 
-Index : `reporter_id`, `created_at`. Unique `(conversation_id, reporter_id)` : une seule fois par auteur (409 `conversation.already_reported`). Le
+Index : `reporter_id`, `created_at`, `(handled_at, created_at)` (TCK-3051). Unique `(conversation_id, reporter_id)` : une seule fois par auteur (409 `conversation.already_reported`). Le
 signalement ne gèle rien ; seul le super-admin le lit (`GET /api/admin/conversation-reports`), sans le contenu des
 messages.
 
-**Relations :** `conversation()` → belongsTo Conversation ; `reporter()` → belongsTo User.
+**Relations :** `conversation()` → belongsTo Conversation ; `reporter()` → belongsTo User ; `handledBy()` → belongsTo User
+(TCK-3051). **Portée :** `open()` — sans `handled_at`.
+
+**États (TCK-3051, ADR-0114 § 2 amendé le 2026-12-03)** : un **fil** est « à traiter » s'il porte au moins un signalement
+ouvert, « traité » sinon ; un signalement neuf le rouvre, les anciens gardent leur issue. La console lit par fil
+(`GET /api/admin/conversation-reports`) et décide par fil (`POST …/conversations/{conversation}/handle`, 409
+`conversation_report.already_handled`) ; aucune sanction sur le fil, jamais le contenu des messages.
 
 ### 128. ExportFile 🆕
 

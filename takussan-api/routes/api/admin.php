@@ -210,6 +210,10 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
 
     // TCK-2859 (ADR-0114 § 2) — les signalements de conversation, au seul `super_admin` (aucun geste).
     Route::get('conversation-reports', [ConversationReportController::class, 'index'])->name('admin.conversation-reports.index');
+    // TCK-3051 — la décision sur un fil signalé (issue déclarée, rien d'exécuté), au seul `super_admin` (aucun geste).
+    Route::post('conversation-reports/conversations/{conversation}/handle', [ConversationReportController::class, 'handle'])
+        ->withTrashed()
+        ->name('admin.conversation-reports.handle');
 
     // TCK-601 (G, ADR-0044 §4) — registre des demandes de droits. `export` avant `{privacyRequest}`.
     Route::get('privacy-requests', [PrivacyRequestController::class, 'index'])->name('admin.privacy-requests.index');

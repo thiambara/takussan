@@ -203,6 +203,10 @@ return [
         'spotlight_too_far' => 'A spotlight can be booked at most :days days ahead.',
         'spotlight_key_reused' => 'This purchase request was already used for another city: reopen the form.',
     ],
+    // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'conversation_report' => [
+        'already_handled' => 'This conversation\'s reports have already been handled.',
+    ],
     'conversation' => [
         // TCK-2859 (ADR-0114 § 2) — un seul signalement par auteur et par fil.
         'already_reported' => 'You have already reported this conversation.',

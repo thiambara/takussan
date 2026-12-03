@@ -62,6 +62,8 @@ de colonne), trois défauts de structure qu'aucune retouche visuelle ne corrige 
 5. **Les signalements de conversation ont un écran** : l'onglet « Conversations » de la modération,
    au `super_admin` seul, qui montre le signalement (qui, quand, motif, conversation visée,
    participants) **sans le contenu des messages** ; ADR-0114 § 2 est précisé en ce sens.
+   Amendé le 2026-12-03 (TCK-3051) : le signalement a un état (« à traiter » → « traité ») et une
+   issue **déclarée**, décidée par fil, sans sanction neuve — [ADR-0114 § 2](0114-signaler-une-conversation-et-elargir-un-fil-direct.md), amendement.
 6. **L'accueil est « ce qui brûle, ce qui attend, comment ça va »** : un bandeau santé et alertes,
    une liste « À traiter » triée de la plus urgente à la moins urgente et filtrée par le niveau, et
    « Ce mois » à droite. Une seule page, qui s'adapte au niveau.
