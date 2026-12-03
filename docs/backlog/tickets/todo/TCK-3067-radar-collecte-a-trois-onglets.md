@@ -88,3 +88,5 @@ Le `super_admin` règle **un seul mécanisme sur une seule page** — quels site
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+> **Relevé de TCK-3064 (2026-12-03, ajout de la session)** : l'entonnoir des cibles et le rendement par site ne reviennent que sur demande — `include=funnel` (`GET admin/radar/targets`) et `include=yield` (`GET admin/radar/crawl/sources`). Les sources disparues : `filter[source_gone]=1` sur `GET admin/radar/listings`.
