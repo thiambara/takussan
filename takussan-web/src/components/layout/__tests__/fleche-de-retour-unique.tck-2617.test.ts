@@ -91,6 +91,8 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   'src/components/home/Navbar.tsx': 'hors-app',
   'src/app/(super-admin)/super-admin/agency-upgrade-requests/[id]/page.tsx': 'hors-app',
   'src/components/admin/super/agency-detail.tsx': 'hors-app',
+  // TCK-3085 — pièce précédente / suivante de la visionneuse KYC plein écran : un carrousel, pas un retour.
+  'src/components/admin/super/kyc/PiecesDuDossier.tsx': 'carrousel',
   'src/components/admin/super/radar/annonceur/RadarAdvertiserCard.tsx': 'hors-app',
   'src/components/admin/super/radar/cibles/RadarCibleFiche.tsx': 'hors-app',
   'src/components/admin/super/radar/cibles/RevisionsDemande.tsx': 'hors-app',

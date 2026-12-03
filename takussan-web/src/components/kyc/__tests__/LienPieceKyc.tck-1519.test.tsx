@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { withIntl } from '@/test/intl';
-import { KycDecisionPanel } from '@/components/admin/super/kyc-queue';
 import { VerificationDeLAgence } from '../VerificationDeLAgence';
 import { lienPieceKyc } from '@/lib/lien-piece-kyc';
 import type { KycDocument, KycDossier } from '@/types/super-admin';
@@ -76,10 +75,6 @@ describe('les liens de pièce KYC visent le relais du front', () => {
     expect(await screen.findByRole('link', { name: 'Voir la pièce : RCCM' })).toHaveAttribute('href', RELAIS);
   });
 
-  it('file du super-admin', () => {
-    monter(<KycDecisionPanel dossier={dossier()} onDone={() => {}} />);
-    const liens = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.includes('/kyc/documents/'));
-    expect(liens.length).toBeGreaterThan(0);
-    for (const lien of liens) expect(lien).toHaveAttribute('href', RELAIS);
-  });
+  // TCK-3085 — la file du super-admin lit ses pièces DANS la console (vignettes, côte à côte, visionneuse) : le relais
+  // y est gardé par `super-admin/kyc/__tests__/page.test.tsx` (« côte à côte … par le relais du front »).
 });

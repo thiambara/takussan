@@ -52,9 +52,15 @@ export interface PdfViewerProps {
   readonly filename?: string | null;
   readonly className?: string;
   readonly height?: number;
+  /**
+   * TCK-3085 — la pièce se lit DANS la console (visionneuse KYC) : aucun lien n'ouvre un nouvel onglet. Le
+   * téléchargement garde son attribut `download`, le repli « Ouvrir » (navigateur sans lecteur PDF intégré, téléphone)
+   * ouvre la pièce dans l'onglet courant. Défaut : le comportement d'avant.
+   */
+  readonly enLigne?: boolean;
 }
 
-export function PdfViewer({ url, filename, className, height = 480 }: PdfViewerProps) {
+export function PdfViewer({ url, filename, className, height = 480, enLigne = false }: PdfViewerProps) {
   // Le hook se place AVANT la sortie anticipée (React Compiler, ADR-0015).
   const t = useTranslations('files.pdfViewer');
 
@@ -85,7 +91,7 @@ export function PdfViewer({ url, filename, className, height = 480 }: PdfViewerP
         <a
           href={url}
           download={safeName}
-          target="_blank"
+          target={enLigne ? undefined : '_blank'}
           rel="noopener noreferrer"
           className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
         >
@@ -104,7 +110,7 @@ export function PdfViewer({ url, filename, className, height = 480 }: PdfViewerP
           <p>{t('unavailable')}</p>
           <a
             href={url}
-            target="_blank"
+            target={enLigne ? undefined : '_blank'}
             rel="noopener noreferrer"
             className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
           >

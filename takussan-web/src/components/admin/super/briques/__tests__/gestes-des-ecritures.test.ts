@@ -31,7 +31,6 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
   'src/components/admin/super/feature-flags.tsx': '/super-admin/feature-flags',
   'src/components/admin/super/FileDePropositions.tsx': '/super-admin/tags/proposals',
   'src/components/admin/super/integrations.tsx': '/super-admin/integrations',
-  'src/components/admin/super/kyc-queue.tsx': '/super-admin/kyc',
   'src/components/admin/super/maintenance.tsx': '/super-admin/system/maintenance',
   'src/components/admin/super/notification-templates.tsx': '/super-admin/templates',
   'src/components/admin/super/payments.tsx': '/super-admin/payments',
@@ -48,7 +47,8 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
 };
 
 /** Le cliquet : ce nombre ne monte pas. Il descend quand une exception passe par la brique. */
-const PLAFOND = 28; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
+const PLAFOND = 27; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
+// TCK-3085 — `kyc-queue.tsx` retiré : la file KYC juge ses trois gestes (`verify`, `reject`, `remind`) par `<Geste>`.
 
 const RACINE = process.cwd();
 const PERIMETRE = [

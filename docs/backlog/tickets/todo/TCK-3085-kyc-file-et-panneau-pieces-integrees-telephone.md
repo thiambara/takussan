@@ -56,21 +56,21 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/kyc/page.
 
 ## Delta à produire
 
-- [ ] Page refaite : onglets de file, table, panneau, pièces en vignettes, visionneuse (une et deux pièces), barre de décision collante (composant partagé avec TCK-3086 : `components/admin/super/briques/BarreDeDecision.tsx`, exporté par `briques/index.ts`), récapitulatif de « Vérifier », motif déplié et jetons, « Prévenir l'agence ».
-- [ ] Téléphone : liste → dossier → visionneuse plein écran → barre.
-- [ ] Références gelées de `console-f09-kyc` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] Page refaite : onglets de file, table, panneau, pièces en vignettes, visionneuse (une et deux pièces), barre de décision collante (composant partagé avec TCK-3086 : `components/admin/super/briques/BarreDeDecision.tsx`, exporté par `briques/index.ts`), récapitulatif de « Vérifier », motif déplié et jetons, « Prévenir l'agence ».
+- [x] Téléphone : liste → dossier → visionneuse plein écran → barre.
+- [x] Références gelées de `console-f09-kyc` a=a et entrée dans `references/retenues.json`.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — « Vérifier » : le récapitulatif nommant l'agence s'affiche **avant** tout appel ; un clic sur le verbe appelle `verify` **une** fois ; agence suspendue : la phrase dit « sa suspension reste en place ». Ablation : appeler `verify` au premier clic → rouge.
-- [ ] AC2 — « Rejeter » : le champ de motif n'existe pas dans le DOM avant le choix ; un jeton « Pièce illisible » préremplit le champ ; envoi refusé sous 5 caractères ; changer de dossier vide le motif.
-- [ ] AC3 — À 390 × 844 : depuis la liste, ouvrir un dossier, ouvrir une pièce en plein écran, revenir, « Vérifier », confirmer — **sans** défilement horizontal (`scrollWidth − innerWidth = 0` à chaque étape) ni `window.open` ; la barre « Rejeter / Vérifier » est visible sans défilement sur l'écran du dossier.
-- [ ] AC4 — Bureau : la visionneuse côte à côte affiche deux pièces (RCCM et pièce du dirigeant) dans le panneau ; aucune pièce ne s'ouvre dans un nouvel onglet.
-- [ ] AC5 — « Attend depuis 3 j » est en ocre (au-delà de 48 h), « attend depuis 5 h » ne l'est pas ; l'onglet « Expirent sous 30 j » envoie `filter[expiring_within]=30` et « Prévenir l'agence » appelle `remind` une fois, puis affiche « Agence prévenue ».
-- [ ] AC6 — Décision concurrente (409/422 de décision prise ailleurs) : bandeau d'information non rouge, file rafraîchie ; panne (500) : état gris avec « Réessayer » ; `support` **et** `viewer` par URL : « Réservé », ni tuiles à 0 ni « Réessayer », zéro appel à `admin/kyc` (serveur et navigateur). Ablation : retirer la garde → rouge.
-- [ ] AC8 — Non-régression (inventaire de l'audit) : statut et page dans l'URL ; compte « À instruire » identique à celui de l'accueil et de la colonne ; repli « Agence supprimée (#id) » ; « Seul un dossier soumis peut être instruit. » sur un dossier non soumis ; pièce manquante dite « Manquante » ; liens signés rafraîchis avant expiration.
-- [ ] AC7 — `/super-admin/kyc?dossier=<id>` ouvre ce dossier (panneau au bureau, écran au téléphone), même hors de la première page de la file.
+- [x] AC1 — « Vérifier » : le récapitulatif nommant l'agence s'affiche **avant** tout appel ; un clic sur le verbe appelle `verify` **une** fois ; agence suspendue : la phrase dit « sa suspension reste en place ». Ablation : appeler `verify` au premier clic → rouge.
+- [x] AC2 — « Rejeter » : le champ de motif n'existe pas dans le DOM avant le choix ; un jeton « Pièce illisible » préremplit le champ ; envoi refusé sous 5 caractères ; changer de dossier vide le motif.
+- [x] AC3 — À 390 × 844 : depuis la liste, ouvrir un dossier, ouvrir une pièce en plein écran, revenir, « Vérifier », confirmer — **sans** défilement horizontal (`scrollWidth − innerWidth = 0` à chaque étape) ni `window.open` ; la barre « Rejeter / Vérifier » est visible sans défilement sur l'écran du dossier.
+- [x] AC4 — Bureau : la visionneuse côte à côte affiche deux pièces (RCCM et pièce du dirigeant) dans le panneau ; aucune pièce ne s'ouvre dans un nouvel onglet.
+- [x] AC5 — « Attend depuis 3 j » est en ocre (au-delà de 48 h), « attend depuis 5 h » ne l'est pas ; l'onglet « Expirent sous 30 j » envoie `filter[expiring_within]=30` et « Prévenir l'agence » appelle `remind` une fois, puis affiche « Agence prévenue ».
+- [x] AC6 — Décision concurrente (409/422 de décision prise ailleurs) : bandeau d'information non rouge, file rafraîchie ; panne (500) : état gris avec « Réessayer » ; `support` **et** `viewer` par URL : « Réservé », ni tuiles à 0 ni « Réessayer », zéro appel à `admin/kyc` (serveur et navigateur). Ablation : retirer la garde → rouge.
+- [x] AC8 — Non-régression (inventaire de l'audit) : statut et page dans l'URL ; compte « À instruire » identique à celui de l'accueil et de la colonne ; repli « Agence supprimée (#id) » ; « Seul un dossier soumis peut être instruit. » sur un dossier non soumis ; pièce manquante dite « Manquante » ; liens signés rafraîchis avant expiration.
+- [x] AC7 — `/super-admin/kyc?dossier=<id>` ouvre ce dossier (panneau au bureau, écran au téléphone), même hors de la première page de la file.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) — **bureau et téléphone pour tous les écrans** (geste urgent) :
 
@@ -79,7 +79,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/kyc/page.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents ; la barre de décision est une zone identique à celle de TCK-3086.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, table et panneau côte à côte (panneau à sa largeur de maquette) ; sous `xl`, le panneau passe en écran ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, table et panneau côte à côte (panneau à sa largeur de maquette) ; sous `xl`, le panneau passe en écran ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -89,3 +89,13 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/kyc/page.
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- Page serveur gardée (`garderPageDeConsole('/super-admin/kyc')`, `<title>` « KYC · Console Takussan ») → `components/admin/super/kyc/FileKyc.tsx` : onglets `?file=` (comptes : « À instruire » = `queueCountQueryOptions('kyc-pending')`, les autres `meta.counts`), `?page=`, `?dossier=<id>` (hors page : `GET admin/kyc/{id}`). Lectures : `lib/queries/file-kyc.ts`.
+- `kyc-queue.tsx` refait : liste (« 3/3 pièces · attend depuis 3 j », ocre > 48 h), panneau (agence → fiche, avis d'identifiant partagé, échéance, rappels), barre de décision `briques/BarreDeDecision.tsx` (repos / confirmer / déplier, partagée avec TCK-3086) ; `verify`, `reject`, `remind` sous `<Geste>` (sentinelle `super_admin` : `admin/kyc/*` ne déclare aucun geste — le ticket disait `platform.kyc.view`, le code fait foi). Cliquet des écritures : 28 → 27.
+- Pièces : `kyc/PiecesDuDossier.tsx` (vignettes, côte à côte RCCM + dirigeant au bureau, visionneuse plein écran « 1 / 3 ») ; `PdfViewer` gagne `enLigne` (aucun `target="_blank"`).
+- Tests : `kyc/__tests__/page.test.tsx` (36, harnais `rendre`/`doublerLApi`) absorbe `KycEcheance.tck-601.test.tsx` (supprimé) et le cas « file du super-admin » de `LienPieceKyc.tck-1519`. Ablations rouges puis restaurées (md5) : `verify` au premier clic, garde serveur, `key` du motif, relais des pièces, `<Geste>` des verbes et de « Prévenir », épingle du dossier décidé ailleurs, repli sur le premier dossier.
+- Mesures (Chrome à soi) : `scrollWidth − innerWidth = 0` à 390, 768, 1024, 1280 (liste, dossier, échéance) ; références `console-f09-kyc` a gelées (33 relevés) ; fiche `fidelite/TCK-3085.json` écrite mais pas encore jouée par `compare` (AC-F1 laissé ouvert). AC3 : au navigateur jusqu'au récapitulatif (390, sans débord) ; la confirmation et l'absence de `window.open` sont prouvées en jsdom.
+- Écarts assumés : pas de nom du décideur ni du déposant (non servis), pas de « Prochaine échéance » au récapitulatif (calculée à la vérification), récapitulatif et motif dépliés dans la barre collante plutôt qu'en feuille du bas, vignette de PDF = icône. AC-F1 à F5 (comparaison au pixel) non mesurés. Le dossier décidé ailleurs est épinglé par la page (la file relue ne l'a plus) ; `?dossier=` ne retombe jamais sur un autre dossier (squelette, puis « introuvable »). Un PDF du côte à côte se recharge quand la file renouvelle ses liens signés (toutes les 7,5 min).
+
