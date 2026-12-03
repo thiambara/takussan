@@ -251,7 +251,7 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
     );
 
   const champ = (cle: string) => `${id}-${cle}`;
-  const erreur = (lu: Lu) => (lu === ILLISIBLE ? <p className="mt-1 text-[0.75rem] text-destructive">{t('champs.illisible')}</p> : null);
+  const erreur = (lu: Lu) => (lu === ILLISIBLE ? <p className="mt-1 text-detail text-destructive">{t('champs.illisible')}</p> : null);
 
   return (
     <aside
@@ -368,7 +368,7 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
               </Champ>
             ))}
           </div>
-          <p className="text-[0.75rem] text-muted-foreground">{t('champs.quotasAide')}</p>
+          <p className="text-detail text-muted-foreground">{t('champs.quotasAide')}</p>
         </fieldset>
 
         <Champ id={champ('description')} libelle={t('champs.description')}>
@@ -548,12 +548,12 @@ function Champ({
 }) {
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className={cn('mb-1 block', discret ? 'text-[0.75rem] text-muted-foreground' : 'text-[0.8125rem] font-medium')}>
+      <label htmlFor={id} className={cn('mb-1 block', discret ? 'text-detail text-muted-foreground' : 'text-[0.8125rem] font-medium')}>
         {libelle}
         {suffixe ? <span className="font-normal text-muted-foreground"> ({suffixe})</span> : null}
       </label>
       {children}
-      {aide ? <p className="mt-1 text-[0.75rem] text-muted-foreground">{aide}</p> : null}
+      {aide ? <p className="mt-1 text-detail text-muted-foreground">{aide}</p> : null}
     </div>
   );
 }

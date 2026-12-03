@@ -328,7 +328,7 @@ export function AvantApres({
 export function SecondFacteur({ className }: { readonly className?: string }) {
   const t = useTranslations('superAdmin.recapitulatifDuGeste');
   return (
-    <p className={cn('flex items-center gap-1.5 text-[0.75rem] text-muted-foreground', className)}>
+    <p className={cn('flex items-center gap-1.5 text-detail text-muted-foreground', className)}>
       <KeyRound className="size-3.5 flex-none" strokeWidth={1.75} aria-hidden="true" />
       {t('secondFacteur')}
     </p>

@@ -85,10 +85,10 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
             ))}
           </div>
         ) : (
-          <div className="flex h-24 items-center justify-center rounded-lg bg-muted text-[0.75rem] text-muted-foreground">{t('sansPhoto')}</div>
+          <div className="flex h-24 items-center justify-center rounded-lg bg-muted text-detail text-muted-foreground">{t('sansPhoto')}</div>
         )}
         <div>
-          <p className="text-[0.75rem] text-muted-foreground">
+          <p className="text-detail text-muted-foreground">
             {[fiche.reference_number, fiche.type ? (tTypes.has(fiche.type) ? tTypes(fiche.type) : fiche.type) : null, fiche.agency?.name].filter(Boolean).join(' · ')}
           </p>
           <h2 className="mt-0.5 font-display text-lg font-semibold leading-snug tracking-[-0.01em]">{fiche.title}</h2>
@@ -125,7 +125,7 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
           </div>
         ) : (
           <div>
-            <h3 className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-muted-foreground">{t('confiance')}</h3>
+            <h3 className="mb-1.5 text-detail font-semibold uppercase tracking-[0.04em] text-muted-foreground">{t('confiance')}</h3>
             <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
               <PastillesDeConfiance trust={fiche.trust} />
               {fiche.moderation_key ? (
@@ -147,7 +147,7 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
         )}
 
         <div>
-          <h3 className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-muted-foreground">{t('historique')}</h3>
+          <h3 className="mb-1.5 text-detail font-semibold uppercase tracking-[0.04em] text-muted-foreground">{t('historique')}</h3>
           {fiche.history.length === 0 ? (
             <p className="text-[0.8125rem] text-muted-foreground">{t('historiqueVide')}</p>
           ) : (
@@ -178,7 +178,7 @@ export function FicheDuBien({ id, onFermer, onRetirer, onArchiver }: FicheDuBien
       <Geste geste={GESTE_SUPER_ADMIN}>
         <div className="flex-none space-y-2 border-t border-border px-5 py-3">
           {verrou ? (
-            <p className="text-[0.75rem] leading-snug text-muted-foreground">{t('verrouFile')}</p>
+            <p className="text-detail leading-snug text-muted-foreground">{t('verrouFile')}</p>
           ) : (
             <div className="flex gap-2">
               <Button variant="destructive" className="flex-1 max-md:h-12" onClick={() => onRetirer(fiche)}>

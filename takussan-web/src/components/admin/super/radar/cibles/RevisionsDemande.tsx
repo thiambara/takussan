@@ -137,11 +137,11 @@ function LigneOperation({ revision, operation }: LigneProps) {
           ) : null}
           {fusionnees.length > 0 ? <span>{' '}{t('mergedFrom', { names: fusionnees.join(', ') })}</span> : null}
         </p>
-        {resume ? <p className="text-[0.75rem] text-pretty text-muted-foreground">{resume}</p> : null}
+        {resume ? <p className="text-detail text-pretty text-muted-foreground">{resume}</p> : null}
         {operation.reason && MOTIFS_REVISION_RADAR[operation.reason] ? (
-          <p className="text-[0.75rem] text-pretty text-muted-foreground">{t(`codeReasons.${MOTIFS_REVISION_RADAR[operation.reason]}`)}</p>
+          <p className="text-detail text-pretty text-muted-foreground">{t(`codeReasons.${MOTIFS_REVISION_RADAR[operation.reason]}`)}</p>
         ) : operation.reason ? (
-          <p className="text-[0.75rem] text-pretty text-muted-foreground italic">{t('reason', { reason: operation.reason })}</p>
+          <p className="text-detail text-pretty text-muted-foreground italic">{t('reason', { reason: operation.reason })}</p>
         ) : null}
       </div>
     </li>
@@ -165,7 +165,7 @@ function LigneEcartee({ revision, ecartee }: { readonly revision: RadarTargetRev
         {cible ? <>{' '}{cible}</> : null}
         <span className="text-muted-foreground">{' — '}{t(`discardReasons.${cle}`, { max })}</span>
       </p>
-      {ecartee.reason ? <p className="text-[0.75rem] text-pretty text-muted-foreground italic">{t('reason', { reason: ecartee.reason })}</p> : null}
+      {ecartee.reason ? <p className="text-detail text-pretty text-muted-foreground italic">{t('reason', { reason: ecartee.reason })}</p> : null}
     </li>
   );
 }
@@ -197,7 +197,7 @@ function CarteRevision({ revision, ecrit, onDefaire }: CarteProps) {
               data-testid={`radar-revision-${revision.id}-etat`}
             />
           </div>
-          <p className="text-[0.75rem] text-muted-foreground tabular-nums">
+          <p className="text-detail text-muted-foreground tabular-nums">
             {fmt.dateTime(revision.created_at)}
             {' · '}
             {t('signals', { count: revision.signals_count })}
@@ -218,7 +218,7 @@ function CarteRevision({ revision, ecrit, onDefaire }: CarteProps) {
       </div>
 
       {defaite && revision.reverted_at ? (
-        <p className="text-[0.75rem] text-muted-foreground" data-testid={`radar-revision-${revision.id}-defaite`}>
+        <p className="text-detail text-muted-foreground" data-testid={`radar-revision-${revision.id}-defaite`}>
           {revision.reverted_by
             ? t('revertedBy', { date: fmt.dateTime(revision.reverted_at), name: revision.reverted_by.name })
             : t('revertedAt', { date: fmt.dateTime(revision.reverted_at) })}

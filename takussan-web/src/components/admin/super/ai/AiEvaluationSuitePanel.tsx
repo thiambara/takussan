@@ -129,13 +129,13 @@ export function DerniereEvaluationComplete() {
   ];
 
   if (query.isLoading) return null;
-  if (query.isError) return <p role="status" className="text-[0.75rem] text-muted-foreground">{tIa('lectureImpossible', { detail: messageErreur(query.error) })}</p>;
-  if (run === null) return <p className="text-[0.75rem] text-muted-foreground">{t('never')}</p>;
+  if (query.isError) return <p role="status" className="text-detail text-muted-foreground">{tIa('lectureImpossible', { detail: messageErreur(query.error) })}</p>;
+  if (run === null) return <p className="text-detail text-muted-foreground">{t('never')}</p>;
 
   const enEchec = run.status === 'failed';
   return (
     <section aria-label={t('title')} className="space-y-3" data-testid="derniere-evaluation-complete">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.75rem] text-muted-foreground" aria-live="polite">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-detail text-muted-foreground" aria-live="polite">
         <span>{tIa('derniere')}</span>
         <StatusBadge tone={TON_PAR_STATUT[run.status]} label={t(`status.${run.status}`)} />
         {run.created_at ? <span>{t('startedAt', { date: format.dateTime(new Date(run.created_at), { dateStyle: 'medium', timeStyle: 'short' }) })}</span> : null}

@@ -110,11 +110,11 @@ export function AjusterLeSolde({ agence, solde }: { readonly agence: { readonly 
               aria-describedby="ajustement-montant-aide"
             />
             {negatif || refusDuServeur !== null ? (
-              <p id="ajustement-montant-aide" role="alert" className="text-[0.75rem] text-destructive" data-testid="ajustement-negatif">
+              <p id="ajustement-montant-aide" role="alert" className="text-detail text-destructive" data-testid="ajustement-negatif">
                 {t('negatif', { count: plafond })}
               </p>
             ) : (
-              <p id="ajustement-montant-aide" className="text-[0.75rem] text-muted-foreground">
+              <p id="ajustement-montant-aide" className="text-detail text-muted-foreground">
                 {saisieIllisible ? t('montantInvalide') : t('montantAide')}
               </p>
             )}
@@ -132,7 +132,7 @@ export function AjusterLeSolde({ agence, solde }: { readonly agence: { readonly 
               }}
               aria-describedby="ajustement-motif-aide"
             />
-            <p id="ajustement-motif-aide" className="text-[0.75rem] text-muted-foreground">{t('motifAide')}</p>
+            <p id="ajustement-motif-aide" className="text-detail text-muted-foreground">{t('motifAide')}</p>
           </div>
           <div
             className={cn('flex items-center gap-2 rounded-lg px-3 py-2.5 text-[0.8125rem] tabular-nums', negatif ? 'bg-destructive/[0.07]' : 'bg-muted/70')}

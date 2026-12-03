@@ -37,7 +37,7 @@
  * {@link JETONS_SOMBRE}, dont l'en-tête porte le détail et l'angle mort qui a produit l'erreur.
  */
 
-import { DENSITE_DE_L_APP, PRIMITIVES_DE_L_APP, TAILLES_DE_TEXTE } from '@/lib/jetons-de-l-app';
+import { DENSITE_DE_L_APP, PORTEE_DE_LA_CONSOLE, PRIMITIVES_DE_L_APP, TAILLES_DE_TEXTE } from '@/lib/jetons-de-l-app';
 
 /** Seuil WCAG 1.4.11 — indicateur non textuel (anneau de focus, bordure porteuse de sens). */
 export const SEUIL_NON_TEXTUEL = 3;
@@ -393,6 +393,8 @@ const NON_COULEURS: Readonly<Record<string, ReadonlySet<string>>> = {
     'encre-discrete',
     // TCK-2687 — la police du repli de l'avatar (`text-avatar-28`…) : des tailles.
     ...PRIMITIVES_DE_L_APP.text,
+    // ADR-0142 (amendement du 2026-12-03) — les tailles de la portée de la console (`text-pastille-statut`…).
+    ...PORTEE_DE_LA_CONSOLE.text,
   ]),
   bg: new Set([
     'auto', 'cover', 'contain', 'none', 'fixed', 'local', 'scroll', 'clip-text', 'clip-border',

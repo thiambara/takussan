@@ -198,8 +198,11 @@ export function StatusBadge({
       data-testid={dataTestId}
       // TCK-2687 — 24 px sous la portée `/app` (`h-6`, 21,6 au bureau), 22 ailleurs (`h-auto` :
       // 16 de texte, `py-0.5`, le bord transparent).
+      // ADR-0142 (amendement du 2026-12-03) — hauteur, texte et bord par les jetons du bloc
+      // `portee-de-la-console` : hors portée `h-auto`, `text-xs` et le bord de 1 px de `Badge` ; sous
+      // `/app`, `h-6` ; sous la console, 22 px, 12 px, sans bord (sa maquette) — ronds d'étape compris.
       className={cn(
-        'h-auto gap-1 border-transparent py-0.5 portee-app:h-6',
+        'h-pastille-statut gap-1 border-(length:--epaisseur-pastille-statut) border-transparent py-0.5 text-pastille-statut',
         TONE_CLASSES[tone],
         TONE_CLASSES_APP[tone],
         className,

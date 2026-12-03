@@ -256,7 +256,7 @@ export function ListeDesEvenements({
         ))}
         {autres !== null ? (
           <div className="mt-2 border-t border-border px-3 py-3" data-testid="modeles-fixes">
-            <p className="flex items-center gap-1.5 text-[0.75rem] font-medium text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-detail font-medium text-muted-foreground">
               <Lock className="size-3.5 stroke-2" aria-hidden="true" />
               {t('autres', { count: autres })}
             </p>
@@ -284,7 +284,7 @@ function Bascule<T extends string>({
   readonly className?: string;
 }) {
   return (
-    <div role="group" aria-label={libelle} className={cn('inline-flex rounded-md bg-muted p-0.5 text-[0.75rem] font-medium', className)}>
+    <div role="group" aria-label={libelle} className={cn('inline-flex rounded-md bg-muted p-0.5 text-detail font-medium', className)}>
       {options.map((o) => (
         <button
           key={o.valeur}
@@ -479,7 +479,7 @@ export function Editeur({
           ) : null}
 
           <div>
-            <p className="mb-1.5 text-[0.75rem] text-muted-foreground">{t('variables')}</p>
+            <p className="mb-1.5 text-detail text-muted-foreground">{t('variables')}</p>
             <div className="flex flex-wrap gap-1.5">
               {detail.placeholders.map((v) => (
                 <button
@@ -504,7 +504,7 @@ export function Editeur({
               </label>
             </Geste>
           ) : null}
-          <p className="flex items-start gap-1.5 text-[0.75rem] text-muted-foreground">
+          <p className="flex items-start gap-1.5 text-detail text-muted-foreground">
             <Info className="mt-px size-3.5 flex-none stroke-2" aria-hidden="true" />
             {t('wolofEnPause')}
           </p>
@@ -609,10 +609,10 @@ function Apercu({
     <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-muted/30 lg:col-start-2 xl:col-start-3 xl:row-start-1" aria-labelledby="titre-de-l-apercu" data-testid="apercu">
       <div className="flex min-h-12 flex-none items-center gap-2 border-b border-border bg-card px-4 py-2">
         <h2 id="titre-de-l-apercu" className="flex-none text-onglet font-semibold">{t('apercu')}</h2>
-        <span className="truncate text-[0.75rem] text-muted-foreground">{t('apercuExemple')}</span>
+        <span className="truncate text-detail text-muted-foreground">{t('apercuExemple')}</span>
       </div>
       <div className="p-4">
-        <p className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{channel === 'sms' ? t('apercuSms') : t('apercuEmail')}</p>
+        <p className="mb-1.5 text-detail font-semibold uppercase tracking-[0.06em] text-muted-foreground">{channel === 'sms' ? t('apercuSms') : t('apercuEmail')}</p>
         {indisponible ? (
           <p className="text-sm text-muted-foreground">{t('apercuIndisponible')}</p>
         ) : !rendu ? (
@@ -632,7 +632,7 @@ function Apercu({
           </div>
         ) : (
           <div className="overflow-hidden rounded-lg border border-border bg-card text-ui">
-            <div className="space-y-0.5 border-b border-border bg-muted/40 px-4 py-2.5 text-[0.75rem]">
+            <div className="space-y-0.5 border-b border-border bg-muted/40 px-4 py-2.5 text-detail">
               <p><span className="text-muted-foreground">{t('de')}</span> <span className="font-medium">{t('expediteur')}</span></p>
               {destinataire ? <p><span className="text-muted-foreground">{t('a')}</span> {destinataire}</p> : null}
               <p className="pt-1 text-onglet font-semibold" data-testid="apercu-sujet">{rendu.subject}</p>
@@ -643,7 +643,7 @@ function Apercu({
             </div>
           </div>
         )}
-        <p className="mt-3 text-[0.75rem] text-muted-foreground">{t('apercuSuit')}</p>
+        <p className="mt-3 text-detail text-muted-foreground">{t('apercuSuit')}</p>
       </div>
     </section>
   );

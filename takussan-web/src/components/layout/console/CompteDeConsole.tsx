@@ -96,7 +96,7 @@ export function LignesDuCompte({ taille, fermer }: LignesDuCompteProps) {
         <span id={idLangue} className="min-w-0 flex-1">
           {t('langue')}
         </span>
-        <div role="group" aria-labelledby={idLangue} className={cn('inline-flex shrink-0 rounded-md bg-muted p-0.5 font-medium', pouce ? 'text-ui' : 'text-[0.75rem]')}>
+        <div role="group" aria-labelledby={idLangue} className={cn('inline-flex shrink-0 rounded-md bg-muted p-0.5 font-medium', pouce ? 'text-ui' : 'text-detail')}>
           {LOCALES.map((code) => (
             <button
               key={code}
@@ -158,7 +158,7 @@ export function NiveauDeLOperateur({ className }: { readonly className?: string 
   return (
     <div className={cn('rounded-lg bg-muted/60 p-3', className)} data-slot="niveau-de-l-operateur">
       <PastilleDeNiveau niveau={level} />
-      <p className="mt-1.5 text-[0.75rem] leading-[1.45] text-encre-douce">{t(`${level}.hint`)}</p>
+      <p className="mt-1.5 text-detail leading-[1.45] text-encre-douce">{t(`${level}.hint`)}</p>
     </div>
   );
 }
@@ -185,7 +185,7 @@ export function MenuDuCompteDeConsole({ user, ouvert, onOuvertChange }: MenuDuCo
         className={cn('flex h-[3.75rem] w-full shrink-0 items-center gap-2.5 border-t border-border px-3 text-left hover:bg-muted/40', FOCUS_RING_RENTRANT)}
         data-slot="pied-de-la-colonne"
       >
-        <AvatarDeLOperateur user={user} className="size-[2rem] text-[0.75rem]" />
+        <AvatarDeLOperateur user={user} className="size-[2rem] text-detail" />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-ui font-semibold text-foreground">{libelle}</span>
           {level ? <PastilleDeNiveau niveau={level} className="mt-1" /> : null}

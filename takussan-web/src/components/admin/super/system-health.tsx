@@ -476,7 +476,7 @@ function ARegarder({
     if (lignes.length === 0) return null;
     return (
       <section>
-        <p className="mb-1.5 text-xs leading-normal font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t('titre')}</p>
+        <p className="mb-1.5 text-detail leading-normal font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t('titre')}</p>
         <div data-testid="a-regarder" className="divide-y divide-border rounded-xl border border-border bg-card">
           {lignes}
         </div>
@@ -515,7 +515,7 @@ function FilesDeTaches({ sante, superAdmin, telephone }: { readonly sante: Platf
   if (telephone) {
     return (
       <section>
-        <p className="mb-1.5 text-xs leading-normal font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t('titre')}</p>
+        <p className="mb-1.5 text-detail leading-normal font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t('titre')}</p>
         <div className="grid grid-cols-2 gap-2">
           {files.map((f) => (
             <div key={f.name} data-testid={`file-${f.name}`} className="rounded-xl border border-border bg-card px-3 py-2.5">

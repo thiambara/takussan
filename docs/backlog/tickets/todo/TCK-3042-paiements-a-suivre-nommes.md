@@ -181,3 +181,5 @@ Relevé `releve` puis `compare` de chaque écran de la fiche, à 390 × 844, 144
 **Critères AC-F après la passe** : AC-F2 et AC-F3 restent ouverts : des écarts de brique sont signalés mais pas résorbés, et a-4 n'a pas le bloc « Ce que Wave a annoncé ». AC-F4 reste ouvert : zone à 97 % sur a-4 au bureau (voile du dialogue). AC-F5 reste ouvert : a-6 n'est pas relevé.
 
 Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3042/` (`a-<écran>-<appareil>/rideau.html`).
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 45 conformes · 44 écarts · 6,36 % (avant : 35 · 54 · 7,19 %) ; a-0 téléphone 17 conformes · 14 écarts · 10,51 % (avant : 17 · 14 · 11 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

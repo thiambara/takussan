@@ -228,7 +228,8 @@ export function DataTable<Row>({
       )}
       data-testid={carteMobile ? undefined : dataTestId}
     >
-      <Table>
+      {/* ADR-0142 (amendement du 2026-12-03) — `text-tableau` : le `text-sm` de `Table` hors de la console, 13 px sous elle. */}
+      <Table className="text-tableau">
         <TableCaption className="sr-only">{caption}</TableCaption>
         <TableHeader
           className={cn(
@@ -342,9 +343,11 @@ function DataTableHeaderCell<Row>({
       aria-sort={sortable ? (descending ? 'descending' : ascending ? 'ascending' : 'none') : undefined}
       className={cn(
         padding,
-        'h-auto text-xs font-semibold uppercase tracking-wide text-muted-foreground',
-        // TCK-2688 — l'en-tête de la maquette : casse normale, graisse 500, sans interlettrage.
-        'portee-app:font-medium portee-app:normal-case portee-app:tracking-normal',
+        // Taille, graisse, casse et interlettrage par les jetons du bloc `portee-de-la-console` (ADR-0142,
+        // amendement du 2026-12-03) : hors portée `text-xs`, 600, capitales, `tracking-wide` (les classes
+        // d'avant) ; sous `/app`, la casse normale, 500, sans interlettrage de sa maquette (TCK-2688) ; sous
+        // la console, 11 px, 600, capitales, 0,05 em.
+        'h-auto text-entete-tableau font-entete-tableau casse-entete-tableau tracking-entete-tableau text-muted-foreground',
         column.align === 'end' && 'text-right',
         column.kind !== undefined && CHIFFREE,
         column.className,
@@ -365,7 +368,7 @@ function DataTableHeaderCell<Row>({
           //            `bg-muted/60` sur `--card` (#f7f4ec, le fond RÉEL de cet en-tête) 4,82:1
           //   sombre — `--card` #2a2018 4,83:1 · `--background` #1f1812 5,31:1
           //            `bg-muted/60` sur `--card` (#34281f) 4,32:1
-          className="-mx-1 -my-1 inline-flex items-center gap-1 rounded-sm px-1 py-1 uppercase transition-colors portee-app:normal-case hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="-mx-1 -my-1 inline-flex items-center gap-1 rounded-sm px-1 py-1 casse-entete-tableau transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           aria-label={column.sortLabel}
         >
           {column.header}

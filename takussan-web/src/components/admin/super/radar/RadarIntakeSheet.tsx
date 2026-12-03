@@ -203,7 +203,7 @@ function RadarIntakeSheetAutorise({ open, onOpenChange }: RadarIntakeSheetProps)
                   aria-describedby="radar-intake-urls-hint"
                   autoComplete="off"
                 />
-                <p id="radar-intake-urls-hint" className="text-[0.75rem] text-muted-foreground">{t('intake.urlsHint')}</p>
+                <p id="radar-intake-urls-hint" className="text-detail text-muted-foreground">{t('intake.urlsHint')}</p>
               </TabsContent>
 
               <TabsContent value="text" className="space-y-4 pt-3">
@@ -220,7 +220,7 @@ function RadarIntakeSheetAutorise({ open, onOpenChange }: RadarIntakeSheetProps)
                     className="min-h-40"
                     aria-describedby="radar-intake-text-hint"
                   />
-                  <p id="radar-intake-text-hint" className="text-[0.75rem] text-muted-foreground">{t('intake.textHint')}</p>
+                  <p id="radar-intake-text-hint" className="text-detail text-muted-foreground">{t('intake.textHint')}</p>
                 </div>
                 {choixDuSite}
               </TabsContent>
@@ -241,7 +241,7 @@ function RadarIntakeSheetAutorise({ open, onOpenChange }: RadarIntakeSheetProps)
                       setRefusLocal(null);
                     }}
                   />
-                  <p id="radar-intake-captures-hint" className="text-[0.75rem] text-muted-foreground">
+                  <p id="radar-intake-captures-hint" className="text-detail text-muted-foreground">
                     {t('intake.capturesHint')} {t('intake.capturesSelected', { count: captures.length })}
                   </p>
                 </div>
@@ -256,7 +256,7 @@ function RadarIntakeSheetAutorise({ open, onOpenChange }: RadarIntakeSheetProps)
             <div role="status" aria-label={t('intake.resultsTitle')}>
             {dernier ? (
               <section className="space-y-2 rounded-xl border border-border bg-muted/40 p-3">
-                <h3 className="text-[0.75rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">{t('intake.resultsTitle')}</h3>
+                <h3 className="text-detail font-medium uppercase tracking-[0.12em] text-muted-foreground">{t('intake.resultsTitle')}</h3>
                 <ul className="space-y-1.5 text-sm">
                   {dernier.rows.map((row, index) => (
                     <li key={`${row.id}-${index}`} className="flex items-start gap-2">
@@ -272,7 +272,7 @@ function RadarIntakeSheetAutorise({ open, onOpenChange }: RadarIntakeSheetProps)
                             : row.existing ? t('intake.existing', { id: row.id }) : t('intake.created', { id: row.id })}
                         </span>
                         {dernier.urls?.[index] ? (
-                          <span className="block truncate text-[0.75rem] text-muted-foreground">{dernier.urls[index]}</span>
+                          <span className="block truncate text-detail text-muted-foreground">{dernier.urls[index]}</span>
                         ) : null}
                       </span>
                     </li>

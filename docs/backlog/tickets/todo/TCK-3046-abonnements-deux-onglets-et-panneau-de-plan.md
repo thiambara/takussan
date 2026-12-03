@@ -168,3 +168,5 @@ Relevé `releve` puis `compare` de chaque écran de la fiche, à 390 × 844, 144
 **Critères AC-F après la passe** : AC-F2 et AC-F3 restent ouverts (écarts de brique). AC-F4 reste ouvert : a-3 à 70–74 %, a-2 à 3,2 % à 1280. AC-F5 reste ouvert : a-5 n'est pas relevé.
 
 Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3046/` (`a-<écran>-<appareil>/rideau.html`).
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 35 conformes · 31 écarts · 4,02 % (avant : 33 · 33 · 4,51 %) ; a-0 téléphone 16 conformes · 13 écarts · 9,06 % (avant : 16 · 13 · 9,61 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

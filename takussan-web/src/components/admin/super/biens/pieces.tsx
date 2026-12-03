@@ -48,7 +48,7 @@ export function PastillesDeConfiance({ trust, max }: { readonly trust: Confiance
           label={s === 'reported' ? t('reported', { count: trust.open_reports }) : t(s)}
         />
       ))}
-      {montres.length < signaux.length ? <span className="text-[0.75rem] text-muted-foreground">+{signaux.length - montres.length}</span> : null}
+      {montres.length < signaux.length ? <span className="text-detail text-muted-foreground">+{signaux.length - montres.length}</span> : null}
     </span>
   );
 }

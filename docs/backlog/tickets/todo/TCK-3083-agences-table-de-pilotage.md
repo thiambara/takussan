@@ -143,3 +143,5 @@ Dernier relevé, après la dernière modification, contre les références gelé
 Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-3083/<page>/a-<écran>-<appareil>/` (non versionné).
 
 AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 coché : les zones déclarées (tête de page, barre du haut) restent ≤ 0,5 % sur tous les écrans. AC-F5 : le tableau ci-dessus.
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 36 conformes · 37 écarts · 3,65 % (avant : 32 · 41 · 4,84 %) ; a-0 téléphone 2 conformes · 17 écarts · 14 % (avant : 2 · 17 · 15,68 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

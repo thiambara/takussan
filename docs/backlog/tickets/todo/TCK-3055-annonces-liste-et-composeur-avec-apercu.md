@@ -167,3 +167,5 @@ Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BA
 - AC-F4 : non coché. Hors dialogue, à 1440 et 1280, les zones ne dépassent pas 0,44. En revanche, sur la feuille du composeur au téléphone, l'en-tête monte à 17 % et la barre d'onglets à 35 %, parce que la feuille recouvre la coque.
 - AC-F5 : coché, la table ci-dessus en fait la preuve.
 - AC-F6 : il était déjà coché. `balayer` le confirme : débord 0 à 768, 1024 et 1280.
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 58 conformes · 51 écarts · 3,73 % (avant : 58 · 51 · 3,97 %) ; a-0 téléphone 29 conformes · 10 écarts · 15,98 % (avant : 29 · 10 · 15,54 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

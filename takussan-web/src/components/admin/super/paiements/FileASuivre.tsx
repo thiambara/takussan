@@ -116,14 +116,14 @@ function ChiffreFiltre({
       )}
     >
       {/* Maquette : libellé et détail à 12 px à toute largeur (interligne hérité, 18 px), libellé en 500 au bureau seulement. */}
-      <span className="flex items-center gap-1.5 truncate text-[0.75rem] leading-normal text-muted-foreground md:font-medium">
+      <span className="flex items-center gap-1.5 truncate text-detail leading-normal text-muted-foreground md:font-medium">
         {ton ? <span className={cn('size-1.5 flex-none rounded-full', ton === 'danger' ? 'bg-destructive' : 'bg-warning')} aria-hidden="true" /> : null}
         {libelle}
       </span>
       <span className="mt-0.5 block truncate font-display text-[1.125rem] font-semibold leading-normal tabular-nums md:mt-1 md:text-[1.375rem] md:leading-tight md:tracking-titre">
         {valeur}
       </span>
-      <span className="block truncate text-[0.75rem] leading-normal tabular-nums text-muted-foreground md:mt-0.5">{detail}</span>
+      <span className="block truncate text-detail leading-normal tabular-nums text-muted-foreground md:mt-0.5">{detail}</span>
     </button>
   );
 }
@@ -266,7 +266,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
         onValueChange={(v) => remplacer({ fournisseur: !v || v === TOUS ? null : String(v), page: null })}
         items={[TOUS, ...FOURNISSEURS].map((p) => ({ value: p, label: p === TOUS ? t('fournisseur.tous') : libelleFournisseur(p) }))}
       >
-        <SelectTrigger aria-label={t('fournisseur.libelle')} className="data-[size=default]:h-8" data-testid="paiements-fournisseur">
+        <SelectTrigger aria-label={t('fournisseur.libelle')} className="max-md:data-[size=default]:h-8" data-testid="paiements-fournisseur">
           <span className="text-muted-foreground">{t('fournisseur.libelle')} :</span>
           <SelectValue className="font-medium" />
         </SelectTrigger>
@@ -280,7 +280,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
               </SelectItem>
             );
           })}
-          <p className="mt-1 border-t border-border px-2 py-2 text-[0.75rem] leading-snug text-muted-foreground">{t('fournisseur.aide')}</p>
+          <p className="mt-1 border-t border-border px-2 py-2 text-detail leading-snug text-muted-foreground">{t('fournisseur.aide')}</p>
         </SelectContent>
       </Select>
     </div>
@@ -344,7 +344,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
           <span className="flex items-center gap-1.5">
             {libelleFournisseur(r.provider)}
             {r.reason === 'failed' ? (
-              <span className="inline-flex h-[1.375rem] flex-none items-center rounded-full bg-destructive/10 px-2 text-[0.75rem] font-medium text-destructive">
+              <span className="inline-flex h-[1.375rem] flex-none items-center rounded-full bg-destructive/10 px-2 text-detail font-medium text-destructive">
                 {t('echec')}
               </span>
             ) : null}
@@ -483,7 +483,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
                 </ul>
               </div>
             ) : null}
-            <p className="text-[0.75rem] text-muted-foreground">{telephone ? t('tel.note') : t('note')}</p>
+            <p className="text-detail text-muted-foreground">{telephone ? t('tel.note') : t('note')}</p>
             <Pagination page={data.meta.current_page} lastPage={data.meta.last_page} onChange={(next) => remplacer({ page: next })} />
           </div>
         ) : null}

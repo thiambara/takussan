@@ -54,7 +54,7 @@ export function AccordConfirme({ annonceur, mienne = false, desactive = false }:
               <span>« {texte} »</span>
             </p>
           ) : null}
-          <p className="mt-1 text-[0.75rem] text-muted-foreground sm:pl-6">
+          <p className="mt-1 text-detail text-muted-foreground sm:pl-6">
             {accord.confirmed_by
               ? t('confirmedBy', { date: fmt.date(accord.confirmed_at), name: accord.confirmed_by.name })
               : t('confirmed', { date: fmt.date(accord.confirmed_at) })}
@@ -81,11 +81,11 @@ export function AccordConfirme({ annonceur, mienne = false, desactive = false }:
           <RelanceReclamation advertiserId={annonceur.id} nom={annonceur.display_name} depuis="fiche" mienne={mienne} desactive={desactive} variant="outline" />
         ) : (
           <Geste geste="platform.radar.operate">
-            <p className="text-[0.75rem] text-muted-foreground" data-testid="radar-annonceur-relance-explication">{tRelance('hint')}</p>
+            <p className="text-detail text-muted-foreground" data-testid="radar-annonceur-relance-explication">{tRelance('hint')}</p>
           </Geste>
         )}
         {preparation.total > 0 ? (
-          <p className="text-[0.75rem] text-muted-foreground sm:ml-auto" data-testid="radar-annonceur-preparation">
+          <p className="text-detail text-muted-foreground sm:ml-auto" data-testid="radar-annonceur-preparation">
             {[
               t('ready', { ready: preparation.ready, total: preparation.total }),
               ...enAttente.map((a) => t('waiting', { id: a.id, missing: a.missing.map((m) => t(`missing.${m}`)).join(', ') })),

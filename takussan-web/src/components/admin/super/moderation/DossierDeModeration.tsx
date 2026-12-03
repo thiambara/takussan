@@ -232,7 +232,7 @@ export function DossierDeModeration({
           </button>
           <p className="min-w-0 flex-1 truncate text-base font-semibold">{titreDuTelephone ?? libelleDeNature(dossier, t)}</p>
         </div>
-        <div className="flex items-center justify-between border-t border-border/70 px-4 py-1 text-[0.75rem] text-muted-foreground">
+        <div className="flex items-center justify-between border-t border-border/70 px-4 py-1 text-detail text-muted-foreground">
           <button type="button" disabled={!onPrecedent} onClick={onPrecedent} className="inline-flex h-9 items-center gap-1 disabled:opacity-40">
             <ChevronLeft className="size-4 stroke-2" aria-hidden="true" />
             {t('dossier.precedent')}
@@ -247,9 +247,9 @@ export function DossierDeModeration({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="border-b border-border px-5 pb-3 pt-3.5">
-          <div className="flex flex-wrap items-center gap-2 text-[0.75rem] text-muted-foreground">{surtitre}</div>
+          <div className="flex flex-wrap items-center gap-2 text-detail text-muted-foreground">{surtitre}</div>
           <h2 className="mt-1 font-display text-lg font-semibold leading-snug tracking-[-0.01em]">{titre}</h2>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-muted-foreground">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-detail text-muted-foreground">
             {dossier.type === 'review' ? (
               <span>{t('dossier.avis.auteurDe', { name: dossier.review?.author?.name ?? t('dossier.avis.auteurInconnu') })}</span>
             ) : (
@@ -321,7 +321,7 @@ export function DossierDeModeration({
                 : null}
             </div>
             {decisions.includes('hide') && dossier.type === 'property' ? (
-              <p className="flex items-start gap-1.5 text-[0.75rem] leading-snug text-muted-foreground max-md:hidden">
+              <p className="flex items-start gap-1.5 text-detail leading-snug text-muted-foreground max-md:hidden">
                 <Lock className="mt-px size-3.5 flex-none" aria-hidden="true" />
                 {t('dossier.verrou')}
               </p>
@@ -457,7 +457,7 @@ function ChampsDuMotif({
       </Select>
       {ouverte || requise || precision !== '' ? (
         <div className="space-y-1">
-          <label htmlFor={idPrecision} className="block text-[0.75rem] font-medium">
+          <label htmlFor={idPrecision} className="block text-detail font-medium">
             {requise ? t('precisionObligatoire') : t('precision')}
           </label>
           <Textarea
@@ -475,7 +475,7 @@ function ChampsDuMotif({
           {manquante ? <p id={`${idPrecision}-erreur`} role="alert" className="text-[0.6875rem] text-destructive">{t('precisionManquante')}</p> : null}
         </div>
       ) : (
-        <button type="button" className="text-[0.75rem] font-medium text-primary hover:underline" onClick={onOuvrir} disabled={desactive}>
+        <button type="button" className="text-detail font-medium text-primary hover:underline" onClick={onOuvrir} disabled={desactive}>
           {t('ajouterPrecision')}
         </button>
       )}
@@ -599,7 +599,7 @@ function CarteComparee({ bien, agence, etiquette, communs }: { readonly bien: Bi
         ) : null}
         <span className="absolute left-1.5 top-1.5 rounded bg-card/95 px-1.5 py-0.5 text-[0.6875rem] font-semibold">{etiquette}</span>
       </div>
-      <div className="space-y-0.5 p-2.5 text-[0.75rem] leading-snug">
+      <div className="space-y-0.5 p-2.5 text-detail leading-snug">
         <p className="line-clamp-2 text-[0.8125rem] font-semibold">{bien.title}</p>
         <p className="text-muted-foreground">{[agence, bien.reference].filter(Boolean).join(' · ')}</p>
         <p className="tabular-nums">
@@ -635,7 +635,7 @@ function CorpsDoublon({ dossier, paire, onPaire }: { readonly dossier: Dossier; 
         {courant.matched ? (
           <CarteComparee bien={courant.matched} agence={courant.matched_agency?.name ?? null} etiquette={t('original')} communs={communs} />
         ) : (
-          <p className="min-w-0 flex-1 rounded-lg border border-border p-3 text-[0.75rem] text-muted-foreground">{t('originalIndisponible')}</p>
+          <p className="min-w-0 flex-1 rounded-lg border border-border p-3 text-detail text-muted-foreground">{t('originalIndisponible')}</p>
         )}
         <CarteComparee bien={bien} agence={dossier.agency?.name ?? null} etiquette={t('copie')} communs={communs} />
       </div>
@@ -670,14 +670,14 @@ function CorpsSignalement({ dossier }: { readonly dossier: Dossier }) {
     <>
       {dossier.property ? <FicheBien bien={dossier.property} /> : null}
       <div>
-        <h3 className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('signalePar', { count: signalements.length })}</h3>
+        <h3 className="mb-1.5 text-detail font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('signalePar', { count: signalements.length })}</h3>
         <ul className="divide-y divide-border rounded-lg border border-border" data-testid="moderation-signalements">
           {signalements.map((s) => (
             <li key={s.queue_id} className="px-3 py-2 text-[0.8125rem]">
               <p className="flex flex-wrap items-center gap-x-2">
                 <span className="font-medium">{s.reporter?.name ?? t('anonyme')}</span>
                 <span className="text-muted-foreground">· {f.jourMois(s.created_at)}</span>
-                {s.reason_code ? <span className="ml-auto text-[0.75rem] text-muted-foreground">{motifLu(tMotifs, s.reason_code)}</span> : null}
+                {s.reason_code ? <span className="ml-auto text-detail text-muted-foreground">{motifLu(tMotifs, s.reason_code)}</span> : null}
               </p>
               <p className="mt-0.5 text-foreground">{s.details ? `« ${s.details} »` : <span className="text-muted-foreground">{t('sansPrecision')}</span>}</p>
             </li>
@@ -739,7 +739,7 @@ function CorpsAvis({ dossier }: { readonly dossier: Dossier }) {
       </dl>
       {avis.reports.length > 0 ? (
         <div>
-          <h3 className="mb-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('signalements')}</h3>
+          <h3 className="mb-1.5 text-detail font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('signalements')}</h3>
           <ul className="space-y-2" data-testid="moderation-signalements">
             {avis.reports.map((r, i) => (
               <li key={i} className="rounded-lg border border-border px-3 py-2 text-[0.8125rem]">
@@ -747,7 +747,7 @@ function CorpsAvis({ dossier }: { readonly dossier: Dossier }) {
                   <span className="font-medium">{r.by?.name ?? t('anonyme')}</span>
                   {r.by_kind === 'agency' ? <span className="text-muted-foreground">({t('parLAgence')})</span> : null}
                   <span className="text-muted-foreground">· {f.jourMois(r.at)}</span>
-                  <span className="ml-auto text-[0.75rem] text-muted-foreground">{motifLu(tMotifs, r.reason_code)}</span>
+                  <span className="ml-auto text-detail text-muted-foreground">{motifLu(tMotifs, r.reason_code)}</span>
                 </p>
                 {r.details ? <p className="mt-0.5 text-foreground">« {r.details} »</p> : null}
               </li>

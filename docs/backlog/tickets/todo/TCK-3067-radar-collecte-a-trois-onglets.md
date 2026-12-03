@@ -150,3 +150,5 @@ Zones > 0,5 % : aucune.
 
 - AC-F1 et AC-F6 déjà cochés. AC-F4 coché : aucune zone > 0,5 %. AC-F5 coché. AC-F2/F3 non cochés (briques, données).
 - Rapports : `takussan-web/.fidelite/TCK-3067/` (non versionné).
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 32 conformes · 57 écarts · 8,18 % (avant : 36 · 60 · 7,84 %) ; a-0 téléphone 6 conformes · 16 écarts · 10,01 % (avant : 6 · 15 · 10,47 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. L'état diffère de la passe : la ligne CoinAfrique n'était pas dépliée cette fois, donc la comparaison n'est pas à état égal. Les en-têtes de la table des passages sont désormais en capitales 600 (la brique), alors que cette maquette les dessine en casse normale 500 : c'est un écart propre à cette page.

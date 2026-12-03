@@ -105,7 +105,7 @@ function Segment<T extends string>({
 }) {
   return (
     <div role="group" aria-labelledby={idLegende} className="space-y-1">
-      <span id={idLegende} className="block text-[0.75rem] font-medium text-encre-douce">{legende}</span>
+      <span id={idLegende} className="block text-detail font-medium text-encre-douce">{legende}</span>
       <div className="inline-flex gap-0.5 rounded-md bg-muted p-0.5">
         {valeurs.map((valeur) => {
           const estActif = valeur === actif;
@@ -177,7 +177,7 @@ function ReglagesDuSite({
             testId={(v) => `radar-collecte-portee-${source.site}-${v}`}
             onChoisir={(scope) => onRegler({ scope })}
           />
-          <p className="pb-1.5 text-[0.75rem] text-muted-foreground">{t(`scope.consequence.${portee}`)}</p>
+          <p className="pb-1.5 text-detail text-muted-foreground">{t(`scope.consequence.${portee}`)}</p>
         </div>
       </div>
       {decouverte ? (
@@ -192,7 +192,7 @@ function ReglagesDuSite({
             testId={(v) => `radar-collecte-decouverte-${source.site}-${v}`}
             onChoisir={(discovery) => onRegler({ discovery })}
           />
-          <p className="text-[0.75rem] text-muted-foreground">
+          <p className="text-detail text-muted-foreground">
             {sitemap ? t(`discovery.consequence.${decouverte}`, { max: source.max_new_per_run ?? RADAR_CRAWL_MAX_NEW_PER_RUN }) : t('discovery.unavailable')}
           </p>
         </div>
@@ -209,7 +209,7 @@ function ReglagesDuSite({
           onChange={(event) => setFrequence(event.target.value)}
           aria-describedby={`${id}-frequence-aide`}
         />
-        <p id={`${id}-frequence-aide`} className="text-[0.75rem] text-muted-foreground">
+        <p id={`${id}-frequence-aide`} className="text-detail text-muted-foreground">
           {t('frequencyHint', { min: RADAR_CRAWL_FREQUENCY_MIN, max: RADAR_CRAWL_FREQUENCY_MAX })}
         </p>
       </div>
@@ -225,7 +225,7 @@ function ReglagesDuSite({
           onChange={(event) => setPages(event.target.value)}
           aria-describedby={`${id}-pages-aide`}
         />
-        <p id={`${id}-pages-aide`} className="text-[0.75rem] text-muted-foreground">{t('maxPagesHint', { max: RADAR_CRAWL_MAX_PAGES_LIMIT })}</p>
+        <p id={`${id}-pages-aide`} className="text-detail text-muted-foreground">{t('maxPagesHint', { max: RADAR_CRAWL_MAX_PAGES_LIMIT })}</p>
       </div>
       <div className="max-lg:hidden" aria-hidden="true" />
       <div className="space-y-1 lg:col-span-2">
@@ -238,10 +238,10 @@ function ReglagesDuSite({
           value={urls}
           onChange={(event) => setUrls(event.target.value)}
           aria-describedby={`${id}-urls-aide`}
-          className="font-mono text-[0.75rem] md:text-[0.75rem]"
+          className="font-mono text-detail md:text-detail"
           data-testid={`radar-collecte-urls-${source.site}`}
         />
-        <p id={`${id}-urls-aide`} className="text-[0.75rem] text-muted-foreground">
+        <p id={`${id}-urls-aide`} className="text-detail text-muted-foreground">
           {t('startUrlsHint', {
             hosts: source.start_hosts.join(', '),
             max: RADAR_CRAWL_MAX_START_URLS,
@@ -250,7 +250,7 @@ function ReglagesDuSite({
         </p>
       </div>
       <div className="flex items-end justify-end gap-2">
-        {modifie ? null : <span className="pb-2 text-[0.75rem] text-muted-foreground">{t('unchanged')}</span>}
+        {modifie ? null : <span className="pb-2 text-detail text-muted-foreground">{t('unchanged')}</span>}
         <Button type="submit" variant="outline" size="sm" disabled={occupe}>{t('save')}</Button>
       </div>
     </form>
@@ -350,14 +350,14 @@ export function LigneDuSite({ source, idNoteOperateur }: { readonly source: Rada
                   : tCrawl('operator', { name: source.operator.name })
                 : tCrawl('noOperator')}
           </span>
-          <span className="block truncate text-[0.75rem] text-muted-foreground" data-testid={`radar-collecte-details-${source.site}`}>
+          <span className="block truncate text-detail text-muted-foreground" data-testid={`radar-collecte-details-${source.site}`}>
             {details.join(' · ')}
           </span>
         </span>
         <span className="w-[9.375rem] flex-none leading-tight" data-testid={`radar-collecte-dernier-${source.site}`}>
           <span className="block tabular-nums">{dernier?.started_at ? `${fmt.jourMois(dernier.started_at)} ${fmt.heure(dernier.started_at)}` : t('noRun')}</span>
           {dernier ? (
-            <span className={cn('block truncate text-[0.75rem]', TON_DU_PASSAGE[dernier.status] === 'danger' ? 'text-destructive' : 'text-muted-foreground')}>
+            <span className={cn('block truncate text-detail', TON_DU_PASSAGE[dernier.status] === 'danger' ? 'text-destructive' : 'text-muted-foreground')}>
               {/* L'issue du passage ; un échec dit son motif. */}
               {dernier.status === 'failed' && dernier.stop_reason ? arret(dernier.stop_reason) : tCrawl(`status.${dernier.status}`)}
             </span>
@@ -397,7 +397,7 @@ export function LigneDuSite({ source, idNoteOperateur }: { readonly source: Rada
                       <Play className="size-3.5" aria-hidden="true" />
                       {t('runNow')}
                     </span>
-                    <span className="pl-5 text-[0.75rem] text-muted-foreground">{t('runNowHint')}</span>
+                    <span className="pl-5 text-detail text-muted-foreground">{t('runNowHint')}</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => regler.mutate({ enabled: false })}

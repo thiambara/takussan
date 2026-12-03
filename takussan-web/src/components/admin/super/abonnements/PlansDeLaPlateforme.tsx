@@ -93,7 +93,7 @@ export function PlansDeLaPlateforme({ telephone }: { readonly telephone: boolean
           ) : null}
         </EtatDeLecture>
         {query.data && plans.length > 0 && !panneauOuvert ? (
-          <p className="text-[0.75rem] text-muted-foreground" data-testid="plans-note">
+          <p className="text-detail text-muted-foreground" data-testid="plans-note">
             {telephone ? t('plans.noteTelephone') : t('plans.note')}
           </p>
         ) : null}

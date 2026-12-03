@@ -70,7 +70,7 @@ function EtatDAlerte({ alerte }: { readonly alerte: AlerteDeclenchee }) {
   const { heure } = useFormatteurs();
   if (alerte.state === 'resolved') {
     return (
-      <span className="inline-flex h-[1.375rem] items-center gap-1 rounded-full bg-success/12 px-2 text-[0.75rem] font-medium whitespace-nowrap text-success">
+      <span className="inline-flex h-[1.375rem] items-center gap-1 rounded-full bg-success/12 px-2 text-detail font-medium whitespace-nowrap text-success">
         <Check className="size-3 stroke-2" aria-hidden="true" />
         {t('resolvedAt', { heure: heure(alerte.resolved_at) })}
       </span>
@@ -84,7 +84,7 @@ function EtatDAlerte({ alerte }: { readonly alerte: AlerteDeclenchee }) {
       <Tooltip>
         <TooltipTrigger
           render={<button type="button" />}
-          className="inline-flex h-[1.375rem] items-center gap-1 rounded-full bg-muted px-2 text-[0.75rem] text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          className="inline-flex h-[1.375rem] items-center gap-1 rounded-full bg-muted px-2 text-detail text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
         >
           <Check className="size-3 stroke-2" aria-hidden="true" />
           {t('seen')}
@@ -95,7 +95,7 @@ function EtatDAlerte({ alerte }: { readonly alerte: AlerteDeclenchee }) {
     );
   }
   return (
-    <span className="inline-flex h-[1.375rem] items-center gap-1 rounded-full bg-warning/15 px-2 text-[0.75rem] font-semibold whitespace-nowrap text-warning">
+    <span className="inline-flex h-[1.375rem] items-center gap-1 rounded-full bg-warning/15 px-2 text-detail font-semibold whitespace-nowrap text-warning">
       <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />
       {t('toSee')}
     </span>

@@ -170,3 +170,5 @@ Relevés `releve` + `compare` contre les références gelées, `FIDELITE_BASE_MA
 - AC-F4 reste non coché : rail ≤ 0,09 et colonne ≤ 0,55 ; la colonne dépasse 0,5 de 0,05 sur trois écrans ; en-tête du téléphone à 5,45 (brique).
 - AC-F5 : coché. La table ci-dessus et les rideaux font la preuve, à reprendre dans la PR.
 - AC-F6 : vérifié. À 1280, l'aperçu fait 320,4 px. `balayer` à 768, 1024 et 1280 donne un débord de 0. À 1279, il n'y a plus que deux colonnes, et l'aperçu passe sous la liste.
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 76 conformes · 41 écarts · 5,92 % (avant : 86 · 31 · 6,11 %) ; a-0 téléphone 30 conformes · 10 écarts · 15,59 % (avant : 27 · 12 · 16,33 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Au bureau, la tête de la page est à sa place (le contenu commence à 97,5 px, comme la maquette, grâce aux 18 px de `PageDeConsole`). Les dix écarts de plus sont des décalages de 2,4 à 4,8 px dans le panneau de l'éditeur : les 21,6 px d'avant les compensaient.

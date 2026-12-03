@@ -132,7 +132,7 @@ export function ChangerLeNiveau({
         aria-describedby={`${idMotif}-aide`}
         data-testid="motif-du-niveau"
       />
-      <p id={`${idMotif}-aide`} className="text-[0.75rem] text-muted-foreground">
+      <p id={`${idMotif}-aide`} className="text-detail text-muted-foreground">
         {t('motifAide')}
       </p>
       {refus ? (

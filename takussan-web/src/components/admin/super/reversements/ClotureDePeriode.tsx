@@ -85,7 +85,7 @@ export function ClotureDePeriode({ ouvert, surFermer, agenceParDefaut = '', surC
             <div className="space-y-1">
               <span className="block text-[0.8125rem] font-medium">{t('finDePeriode')}</span>
               <DatePicker value={finDePeriode} onValueChange={setFinDePeriode} aria-label={t('finDePeriode')} buttonClassName="h-10" />
-              <p className="text-[0.75rem] text-muted-foreground">{t('finDePeriodeAide', { date: fmt.jourMois(finDePeriode) })}</p>
+              <p className="text-detail text-muted-foreground">{t('finDePeriodeAide', { date: fmt.jourMois(finDePeriode) })}</p>
             </div>
             <div className="space-y-2">
               <span className="block text-[0.8125rem] font-medium" id="cloture-agences">{t('agences')}</span>
@@ -107,9 +107,9 @@ export function ClotureDePeriode({ ouvert, surFermer, agenceParDefaut = '', surC
               {portee === 'une' ? (
                 <AgencyCombobox value={agence} onChange={setAgence} label={t('agenceAria')} placeholder={t('agencePlaceholder')} />
               ) : null}
-              <p className="text-[0.75rem] text-muted-foreground">{t('agencesAide')}</p>
+              <p className="text-detail text-muted-foreground">{t('agencesAide')}</p>
             </div>
-            <p className="text-[0.75rem] text-muted-foreground">{t('rienEcrit')}</p>
+            <p className="text-detail text-muted-foreground">{t('rienEcrit')}</p>
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={fermerTout}>
@@ -237,7 +237,7 @@ function Apercu({ plan }: { readonly plan: PlatformPayoutClosePreview }) {
           </div>
         </div>
       ) : null}
-      <p className="text-[0.75rem] text-muted-foreground">{t('irreversible')}</p>
+      <p className="text-detail text-muted-foreground">{t('irreversible')}</p>
     </div>
   );
 }

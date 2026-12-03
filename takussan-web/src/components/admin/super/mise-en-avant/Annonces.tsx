@@ -139,7 +139,7 @@ export function Annonces() {
               onValueChange={(v) => remplacer({ statut: !v || v === 'live' ? null : String(v), page: null })}
               items={STATUTS.map((s) => ({ value: s, label: t(`statut.${s}`) }))}
             >
-              <SelectTrigger aria-label={t('statut.libelle')} className="data-[size=default]:h-8" data-testid="mise-en-avant-statut">
+              <SelectTrigger aria-label={t('statut.libelle')} className="max-md:data-[size=default]:h-8" data-testid="mise-en-avant-statut">
                 <span className="text-muted-foreground">{t('statut.libelle')} :</span>
                 <SelectValue className="font-medium" />
               </SelectTrigger>
@@ -156,7 +156,7 @@ export function Annonces() {
               onValueChange={(v) => remplacer({ offre: !v || v === 'toutes' ? null : String(v), page: null })}
               items={OFFRES.map((o) => ({ value: o, label: t(`offre.${o}`) }))}
             >
-              <SelectTrigger aria-label={t('offre.libelle')} className="data-[size=default]:h-8" data-testid="mise-en-avant-offre">
+              <SelectTrigger aria-label={t('offre.libelle')} className="max-md:data-[size=default]:h-8" data-testid="mise-en-avant-offre">
                 <span className="text-muted-foreground">{t('offre.libelle')} :</span>
                 <SelectValue className="font-medium" />
               </SelectTrigger>
@@ -203,7 +203,7 @@ export function Annonces() {
               ) : (
                 <TableDesAnnonces lignes={lignes} maintenant={maintenant} annuler={setAAnnuler} />
               )}
-              <p className="text-[0.75rem] text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
+              <p className="text-detail text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
               <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={(p) => remplacer({ page: p })} />
             </>
           ) : null}
@@ -274,7 +274,7 @@ function TableDesAnnonces({
         b.status === 'paused' ? (
           <span className="flex min-w-0 items-center gap-1.5" data-testid={`mise-en-avant-pause-${b.id}`}>
             <StatusBadge label={t('statuts.paused')} tone="neutral" />
-            <span className="truncate text-[0.75rem] text-muted-foreground">{t('causePause')}</span>
+            <span className="truncate text-detail text-muted-foreground">{t('causePause')}</span>
           </span>
         ) : (
           <StatusBadge label={t(`statuts.${b.status}`)} tone={TON[b.status]} />
@@ -407,7 +407,7 @@ function AnnulerLaMiseEnAvant({ boost, surFermer }: { readonly boost: BoostDeLaC
           <label className="block space-y-1.5">
             <span className="text-[0.8125rem] font-medium">{t('motif')}</span>
             <Textarea profil="texte-long" rows={2} placeholder={t('motifExemple')} value={motif} onChange={(e) => setMotif(e.target.value)} data-testid="annuler-motif" />
-            <span className="block text-[0.75rem] text-muted-foreground">{t('motifAide')}</span>
+            <span className="block text-detail text-muted-foreground">{t('motifAide')}</span>
           </label>
         </div>
       }

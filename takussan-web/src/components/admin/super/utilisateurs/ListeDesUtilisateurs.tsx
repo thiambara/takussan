@@ -314,7 +314,7 @@ export function ListeDesUtilisateurs() {
               {t('filtres.bouton')}
             </PuceDeFiltre>
           </RangeeDePuces>
-          <span className="text-[0.75rem] text-muted-foreground max-md:hidden">{t('dansLAdresse')}</span>
+          <span className="text-detail text-muted-foreground max-md:hidden">{t('dansLAdresse')}</span>
         </div>
 
         {filtresOuverts ? (
@@ -422,7 +422,7 @@ export function ListeDesUtilisateurs() {
                   );
                 })}
               </ul>
-              <p className="text-[0.75rem] text-muted-foreground" data-testid="pied-des-utilisateurs">{t('pied')}</p>
+              <p className="text-detail text-muted-foreground" data-testid="pied-des-utilisateurs">{t('pied')}</p>
               {data.meta?.last_page && data.meta.last_page > 1 ? (
                 <Pagination page={data.meta.current_page ?? vue.page} lastPage={data.meta.last_page} onChange={(next) => remplacer({ page: next })} />
               ) : null}

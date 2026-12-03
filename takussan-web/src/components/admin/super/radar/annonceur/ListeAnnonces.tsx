@@ -55,22 +55,22 @@ export function ListeAnnonces({ annonces, messages, selection, onBascule, desact
                 />
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="text-sm font-medium text-foreground">{annonce.title || t('untitled')}</p>
-                  <p className="text-[0.75rem] text-muted-foreground">
+                  <p className="text-detail text-muted-foreground">
                     {[
                       annonce.price === null ? null : fmt.montant(annonce.price, 'XOF'),
                       annonce.neighborhood,
                     ].filter(Boolean).join(' · ')}
                   </p>
-                  {raison !== null ? <p className="text-[0.75rem] text-muted-foreground">{t(`why.${raison}`)}</p> : null}
+                  {raison !== null ? <p className="text-detail text-muted-foreground">{t(`why.${raison}`)}</p> : null}
                   {/* TCK-2413 — réclamée, laissée par la publication automatique : la raison, pour la reprendre, et quand elle
                       s'efface si personne ne la publie (ADR-0077 §9). Un code inconnu prend le repli, le code reste au survol. */}
                   {annonce.stage === 'consented' && annonce.stage_reason ? (
                     <>
-                      <p className="text-[0.75rem] font-medium text-foreground" title={annonce.stage_reason} data-testid={`radar-annonce-laissee-${annonce.id}`}>
+                      <p className="text-detail font-medium text-foreground" title={annonce.stage_reason} data-testid={`radar-annonce-laissee-${annonce.id}`}>
                         {tRadar(`reasons.${MOTIFS_RADAR[annonce.stage_reason] ?? MOTIF_LAISSEE_REPLI}`)}
                       </p>
                       {annonce.purge_at ? (
-                        <p className="text-[0.75rem] text-muted-foreground" data-testid={`radar-annonce-purge-${annonce.id}`}>
+                        <p className="text-detail text-muted-foreground" data-testid={`radar-annonce-purge-${annonce.id}`}>
                           {t('purgeOn', { date: fmt.date(annonce.purge_at) })}
                         </p>
                       ) : null}
@@ -90,7 +90,7 @@ export function ListeAnnonces({ annonces, messages, selection, onBascule, desact
           })}
         </ul>
       )}
-      {pleine ? <p className="text-[0.75rem] text-muted-foreground">{t('limit', { max: RADAR_OUTREACH_MAX_LISTINGS })}</p> : null}
+      {pleine ? <p className="text-detail text-muted-foreground">{t('limit', { max: RADAR_OUTREACH_MAX_LISTINGS })}</p> : null}
     </section>
   );
 }

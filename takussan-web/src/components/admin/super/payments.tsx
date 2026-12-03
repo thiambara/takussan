@@ -61,7 +61,7 @@ export function PaymentsConsole() {
   const actions = (
     <>
       {resume.dataUpdatedAt ? (
-        <span className="text-[0.75rem] tabular-nums text-muted-foreground max-md:hidden" data-testid="paiements-a-jour">
+        <span className="text-detail tabular-nums text-muted-foreground max-md:hidden" data-testid="paiements-a-jour">
           {t('aJourA', { heure: fmt.heure(resume.dataUpdatedAt) })}
         </span>
       ) : null}
@@ -70,7 +70,7 @@ export function PaymentsConsole() {
         onValueChange={(v) => remplacer({ jours: v === '7' ? '7' : null, page: null })}
         items={fenetres}
       >
-        <SelectTrigger aria-label={t('fenetre.aria')} className="data-[size=default]:h-8 max-md:hidden">
+        <SelectTrigger aria-label={t('fenetre.aria')} className="max-md:hidden">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

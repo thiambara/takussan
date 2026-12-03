@@ -279,7 +279,7 @@ function FiltresDesAnnonces({ annonces, total }: { readonly annonces: AnnoncesDu
           <X className="size-3.5 text-muted-foreground" aria-hidden="true" />
         </button>
       ) : null}
-      <span className="ml-auto flex flex-none items-center gap-3 text-[0.75rem] text-muted-foreground">
+      <span className="ml-auto flex flex-none items-center gap-3 text-detail text-muted-foreground">
         {total !== undefined ? <span className="tabular-nums" data-testid="radar-resultats">{tBarre('results', { count: total })}</span> : null}
         <span className="inline-flex items-center gap-1" data-testid="radar-tri">
           <ArrowDownUp className="size-3.5" aria-hidden="true" />
@@ -407,7 +407,7 @@ function Site({ ligne }: { readonly ligne: RadarListingRow }) {
 
 /* ──────────────────────────────────────────── Tables ──────────────────────────────────────────── */
 
-const TH = 'h-[2.5rem] px-0 text-left align-middle text-[0.75rem] font-medium text-muted-foreground';
+const TH = 'h-[2.5rem] px-0 text-left align-middle text-detail font-medium text-muted-foreground';
 
 function TableDesAnnonces({ lignes, vue }: { readonly lignes: readonly RadarListingRow[]; readonly vue: VueDesAnnonces }) {
   const t = useTranslations(T);
@@ -470,7 +470,7 @@ function CartesDesAnnonces({ lignes, vue }: { readonly lignes: readonly RadarLis
         <li key={l.id} className="rounded-xl border border-border bg-card p-3.5">
           <div className="flex items-center gap-2">
             <StatusBadge tone={STAGE_TONE[l.stage]} label={tRadar(`stages.${l.stage}`)} />
-            <span className="ml-auto text-[0.75rem] text-muted-foreground">{age(l.created_at)}</span>
+            <span className="ml-auto text-detail text-muted-foreground">{age(l.created_at)}</span>
           </div>
           <p className="mt-1.5 text-corps leading-snug font-semibold">
             <Titre ligne={l} vue={vue} />
@@ -480,7 +480,7 @@ function CartesDesAnnonces({ lignes, vue }: { readonly lignes: readonly RadarLis
             <span>·</span>
             <span className="text-encre-douce"><Prix ligne={l} /></span>
           </p>
-          <p className="mt-1 truncate text-[0.75rem] text-muted-foreground">
+          <p className="mt-1 truncate text-detail text-muted-foreground">
             {libelleDuSite(l.source_site)} · {l.advertiser ? (l.advertiser.display_name || formaterTelephone(l.advertiser.phone ?? '')) : t('aucunNumero').toLowerCase()}
           </p>
         </li>
@@ -566,7 +566,7 @@ function PiedDuCout({ tableau }: { readonly tableau: RadarDashboardResponse['dat
   };
   return (
     <p
-      className="text-[0.75rem] text-muted-foreground"
+      className="text-detail text-muted-foreground"
       data-testid="radar-cout"
       title={budget !== null
         ? t('infobulle', { depense: formaterMontantIa(depense), plafond: formaterMontantIa(budget) })

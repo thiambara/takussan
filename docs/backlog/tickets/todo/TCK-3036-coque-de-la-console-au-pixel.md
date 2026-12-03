@@ -183,3 +183,5 @@ Corrigés dans cette passe : libellé de la colonne à sa largeur et pastille po
 - c-8 : la base de dev est déjà en incident, la référence c-8 est comparée au relevé c-0.
 
 AC-F2/F3 restent ouverts : la zone de la coque sous un dialogue (voile de `components/ui`) n'est pas à ≤ 0,5 % et attend la brique. Rapports : `takussan-web/.fidelite/TCK-3036/`.
+
+**Après la portée de la console (ADR-0142, amendement)** : c-0 bureau 1440 58 conformes · 49 écarts · 15,87 % (avant : 56 · 57 · 16,43 %) ; c-0 téléphone 30 conformes · 18 écarts · 7,54 % (avant : 30 · 18 · 7,53 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Au bureau, l'état du jour diffère de la maquette (une alerte « E-mail dégradé » ouvre l'accueil) : le % de pixels n'est pas comparable à l'avant.

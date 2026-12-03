@@ -140,3 +140,5 @@ Prouvé, conforme nœud à nœud : boîte de l'effet (502 px, bord, fond `muted/
 - Page derrière le dialogue : voile flouté de `components/ui/dialog`.
 
 AC-F1 (fiche propre, gel ia/maintenance), AC-F2, AC-F5 et AC-F6 restent ouverts : un seul écran relevé au bureau, sans téléphone. Rapports : `takussan-web/.fidelite/TCK-3070/`.
+
+**Après la portée de la console (ADR-0142, amendement)** : a-4 bureau 1440 47 conformes · 29 écarts · 89,04 % (avant : 48 · 34 · 87,62 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Aucun écran téléphone n'est relevé pour cet écran : la passe n'avait gelé que le bureau.

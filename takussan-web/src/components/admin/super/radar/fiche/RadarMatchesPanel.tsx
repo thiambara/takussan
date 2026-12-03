@@ -99,7 +99,7 @@ export function RadarMatchesPanel({ matches, chargement, erreur, onDoublon, desa
   return (
     <div className="space-y-2" data-testid="radar-matches">
       {photos?.status === 'pending' ? (
-        <p className="text-[0.75rem] text-muted-foreground" data-testid="radar-photos-progress">
+        <p className="text-detail text-muted-foreground" data-testid="radar-photos-progress">
           {t('photosProgress', { done: photos.done, total: photos.total })}
         </p>
       ) : null}
@@ -216,7 +216,7 @@ function CarteRapprochement({ match, onDoublon, desactive, sansGeste }: {
         ) : null}
       </div>
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-detail text-muted-foreground">
           <span>
             {t(`kinds.${match.kind}`)}
             {statut ? ` · ${statut}` : ''}
@@ -225,15 +225,15 @@ function CarteRapprochement({ match, onDoublon, desactive, sansGeste }: {
           <StatusBadge tone={TON[match.strength]} label={t('strengthLabel', { strength: t(`strength.${match.strength}`) })} />
         </p>
         <p className="truncate text-sm font-semibold text-foreground">{titre}</p>
-        {details ? <p className="truncate text-[0.75rem] text-muted-foreground">{details}</p> : null}
+        {details ? <p className="truncate text-detail text-muted-foreground">{details}</p> : null}
         <ul className="flex flex-wrap gap-1 pt-0.5" aria-label={t('heading')}>
           {match.signals.map((signal) => (
-            <li key={signal.signal} className="rounded bg-muted px-1.5 py-px text-[0.75rem] lg:text-legende text-encre-douce">
+            <li key={signal.signal} className="rounded bg-muted px-1.5 py-px text-detail lg:text-legende text-encre-douce">
               {libelleSignal(signal)}
             </li>
           ))}
         </ul>
-        {dejaDoublon && !sansGeste ? <p id={indice} className="text-[0.75rem] text-muted-foreground">{t('duplicateClosedHint')}</p> : null}
+        {dejaDoublon && !sansGeste ? <p id={indice} className="text-detail text-muted-foreground">{t('duplicateClosedHint')}</p> : null}
       </div>
       <div className="flex w-full flex-row items-center justify-between gap-2 sm:w-auto sm:flex-none sm:flex-col sm:items-end">
         {lien}

@@ -65,7 +65,7 @@ export function ActionsDeLaReserve({ annonce, desactive, onDeposer, onRecuperer 
           {t('upload')}
         </Button>
       </div>
-      <p className="text-[0.75rem] text-muted-foreground">
+      <p className="text-detail text-muted-foreground">
         {pleine ? t('full', { max: RADAR_RESERVE_PHOTOS_MAX }) : t('hint', { max: RADAR_PHOTOS_PAR_ENVOI_MAX })}
       </p>
     </div>
@@ -107,11 +107,11 @@ export function PhotosReserve({ annonce, desactive, onRetirer, onDeposer, onRecu
   return (
     <div className="space-y-2" data-testid={`radar-publication-photos-${annonce.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-[0.75rem] font-medium text-foreground">
+        <h4 className="text-detail font-medium text-foreground">
           {t('heading', { taken: photos.length, max: RADAR_RESERVE_PHOTOS_MAX })}
         </h4>
         {preparation.status !== 'none' ? (
-          <p role="status" className="text-[0.75rem] text-muted-foreground" data-testid={`radar-publication-preparation-${annonce.id}`}>
+          <p role="status" className="text-detail text-muted-foreground" data-testid={`radar-publication-preparation-${annonce.id}`}>
             {enPreparation
               ? t('preparing', { done: preparation.done, total: preparation.total })
               : t('prepared', { done: preparation.done, total: preparation.total })}
@@ -120,7 +120,7 @@ export function PhotosReserve({ annonce, desactive, onRetirer, onDeposer, onRecu
       </div>
 
       {photos.length === 0 ? (
-        <p className="text-[0.75rem] text-muted-foreground">{preparation.total > 0 ? t('none') : t('noneNoSource')}</p>
+        <p className="text-detail text-muted-foreground">{preparation.total > 0 ? t('none') : t('noneNoSource')}</p>
       ) : (
         <ul className="flex flex-wrap gap-2" aria-label={t('list', { id: annonce.id })}>
           {photos.map((photo, rang) => (

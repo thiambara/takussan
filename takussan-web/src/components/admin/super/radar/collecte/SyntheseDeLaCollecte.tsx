@@ -30,7 +30,7 @@ export function SyntheseDeLaCollecte() {
 
   return (
     <section aria-labelledby="radar-collecte-synthese" className="space-y-2">
-      <h2 id="radar-collecte-synthese" className="text-[0.75rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+      <h2 id="radar-collecte-synthese" className="text-detail font-semibold tracking-[0.06em] text-muted-foreground uppercase">
         {t('heading', { days: JOURS_DE_LA_SYNTHESE })}
       </h2>
       {synthese.isError ? (
@@ -43,7 +43,7 @@ export function SyntheseDeLaCollecte() {
               className={cn('px-4 py-3', i % 2 === 1 && 'border-l border-border', i >= 2 && 'max-lg:border-t', i > 0 && 'lg:border-l')}
               data-testid={`radar-collecte-synthese-${cle}`}
             >
-              <dt className="text-[0.75rem] text-muted-foreground">{t(cle)}</dt>
+              <dt className="text-detail text-muted-foreground">{t(cle)}</dt>
               <dd className="font-display text-[1.375rem] leading-tight font-semibold tabular-nums">
                 {valeur === null ? <Skeleton className="mt-1 h-6 w-12" aria-hidden="true" /> : fmt.nombre(valeur)}
               </dd>

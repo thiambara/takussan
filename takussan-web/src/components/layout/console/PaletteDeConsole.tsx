@@ -344,7 +344,7 @@ function ContenuDeLaPalette({
                       <span className="min-w-0 flex-1 truncate text-corps leading-normal text-foreground md:text-[0.875rem]">
                         {option.groupe === 'pages' || option.groupe === 'aTraiter' ? option.libelle : <Surligne texte={option.libelle} requete={q} />}
                       </span>
-                      {option.sous ? <span className="max-w-[45%] shrink-0 truncate text-[0.75rem] leading-normal text-muted-foreground">{option.sous}</span> : null}
+                      {option.sous ? <span className="max-w-[45%] shrink-0 truncate text-detail leading-normal text-muted-foreground">{option.sous}</span> : null}
                       {active ? (
                         <kbd aria-hidden="true" className="hidden shrink-0 rounded bg-muted px-1.5 font-mono text-legende leading-normal text-muted-foreground md:inline-block">
                           ↵
@@ -360,7 +360,7 @@ function ContenuDeLaPalette({
       </div>
       <p
         data-slot="pied-de-la-palette"
-        className="hidden h-[2.25rem] shrink-0 items-center gap-4 border-t border-border bg-muted/40 px-4 text-[0.75rem] text-muted-foreground md:flex"
+        className="hidden h-[2.25rem] shrink-0 items-center gap-4 border-t border-border bg-muted/40 px-4 text-detail text-muted-foreground md:flex"
       >
         <span>↑ ↓ {t('piedChoisir')}</span>
         <span>↵ {t('piedOuvrir')}</span>

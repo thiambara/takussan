@@ -142,3 +142,5 @@ Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BA
 - AC-F4 : non coché. Rail et colonne sont à 0,09 et 0,44 ; l'en-tête de détail au téléphone est à 6,7 % (brique).
 - AC-F5 : coché.
 - AC-F6 : il était déjà coché. `balayer` le confirme : débord 0 à 768, 1024 et 1280.
+
+**Après la portée de la console (ADR-0142, amendement)** : a-9 bureau 1440 58 conformes · 48 écarts · 5,9 % (avant : 58 · 48 · 6,12 %) ; a-9 téléphone 29 conformes · 13 écarts · 10,75 % (avant : 29 · 13 · 13,14 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

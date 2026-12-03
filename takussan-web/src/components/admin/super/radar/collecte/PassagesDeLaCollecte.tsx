@@ -72,7 +72,7 @@ export function PassagesDeLaCollecte() {
       cell: (r) => (
         <span className="whitespace-nowrap">
           {tSites(r.site)}
-          <span className="block text-[0.75rem] text-muted-foreground">{t(`triggers.${r.trigger}`)}</span>
+          <span className="block text-detail text-muted-foreground">{t(`triggers.${r.trigger}`)}</span>
         </span>
       ),
     },
@@ -83,9 +83,9 @@ export function PassagesDeLaCollecte() {
       cell: (r) => (
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           <StatusBadge tone={TON_DU_PASSAGE[r.status]} label={t(`status.${r.status}`)} className="whitespace-nowrap" />
-          {r.stop_reason ? <span className="text-[0.75rem] text-muted-foreground">{arret(r.stop_reason)}</span> : null}
+          {r.stop_reason ? <span className="text-detail text-muted-foreground">{arret(r.stop_reason)}</span> : null}
           {r.reached_end && r.stop_reason !== 'radar.crawl.end' ? (
-            <span className="text-[0.75rem] text-muted-foreground">{t('reachedEnd')}</span>
+            <span className="text-detail text-muted-foreground">{t('reachedEnd')}</span>
           ) : null}
         </span>
       ),
@@ -131,7 +131,7 @@ export function PassagesDeLaCollecte() {
 
   return (
     <section aria-labelledby="radar-collecte-passages" className="space-y-2">
-      <h2 id="radar-collecte-passages" className="text-[0.75rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+      <h2 id="radar-collecte-passages" className="text-detail font-semibold tracking-[0.06em] text-muted-foreground uppercase">
         {tC('heading')}
       </h2>
       <EtatDeLecture
@@ -146,7 +146,7 @@ export function PassagesDeLaCollecte() {
       >
         <DataTable
           // Passe de fidélité du 2026-12-03 : la maquette écrit ses en-têtes en 12 px, hors de la densité ×0,9 (comme les files d'annonceurs).
-          className="[&_thead_th]:text-[0.75rem]"
+          className="[&_thead_th]:text-detail"
           caption={t('tableCaption')}
           columns={columns}
           rows={passages.data?.data ?? []}
@@ -155,7 +155,7 @@ export function PassagesDeLaCollecte() {
           rowProps={(r) => ({ 'data-testid': `radar-collecte-passage-${r.id}` })}
         />
       </EtatDeLecture>
-      <p className="text-[0.75rem] text-pretty text-muted-foreground" data-testid="radar-collecte-aide-passages">{tC('help.footer')}</p>
+      <p className="text-detail text-pretty text-muted-foreground" data-testid="radar-collecte-aide-passages">{tC('help.footer')}</p>
       {passages.data && passages.data.meta.last_page > 1 ? (
         <Pagination page={passages.data.meta.current_page} lastPage={passages.data.meta.last_page} onChange={setPage} />
       ) : null}

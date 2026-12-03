@@ -217,7 +217,10 @@ describe('Crédits — le portefeuille', () => {
   it('fil « Crédits › Dakar Immo », solde, fiche de l’agence, sa mise en avant ; `<title>` nommé', async () => {
     monterLePortefeuille();
     await screen.findByTestId('portefeuille');
-    expect(screen.getByRole('navigation', { name: "Fil d'Ariane" })).toHaveTextContent('Crédits›Dakar Immo');
+    // ADR-0142 (amendement du 2026-12-03) — le fil de la console : chevron (une icône, sans texte) au lieu de « › ».
+    const fil = screen.getByRole('navigation', { name: "Fil d'Ariane" });
+    expect(fil).toHaveTextContent('CréditsDakar Immo');
+    expect(fil.querySelector('svg.lucide-chevron-right')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Crédits' })).toHaveAttribute('href', '/super-admin/credits');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dakar Immo');
     expect(screen.getByTestId('portefeuille-solde')).toHaveTextContent('Solde : 50 crédits · expirent le 29 déc. · Fiche de l’agence ›');

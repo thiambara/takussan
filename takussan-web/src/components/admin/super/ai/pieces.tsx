@@ -58,5 +58,5 @@ export function useEffetDeCoupure(): (cle: string) => string | null {
 
 /** La clé technique, en petit et en gris, sous le libellé. */
 export function NomTechnique({ children }: { readonly children: string }) {
-  return <code className="block truncate font-mono text-[0.75rem] leading-tight text-muted-foreground">{children}</code>;
+  return <code className="block truncate font-mono text-detail leading-tight text-muted-foreground">{children}</code>;
 }

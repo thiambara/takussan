@@ -137,3 +137,5 @@ _(à remplir par implementing-specs)_
 - a-8 (chargement) non atteignable par l'outil : couvert par les tests.
 
 AC-F4 non coché (zones sous dialogue). AC-F2/F3/F5 restent ouverts. Rapports : `takussan-web/.fidelite/TCK-3039/`.
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 55 conformes · 45 écarts · 4,86 % (avant : 55 · 45 · 4,86 %) ; a-0 téléphone 35 conformes · 19 écarts · 14,27 % (avant : 35 · 19 · 14,19 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

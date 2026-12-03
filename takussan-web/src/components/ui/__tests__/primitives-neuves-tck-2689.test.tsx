@@ -107,7 +107,8 @@ describe('PuceDeFiltre (TCK-2689)', () => {
     );
     const petite = screen.getByRole('button', { name: 'Petite' });
     expect(petite).toHaveAttribute('data-taille', 'sm');
-    expect(classes(petite)).toEqual(expect.arrayContaining(['data-[taille=sm]:h-8', 'data-[taille=sm]:px-3', 'data-[taille=sm]:text-ui']));
+    // ADR-0142 (amendement du 2026-12-03) — `h-puce-petite` vaut `h-8` hors de la console, 30 px sous elle.
+    expect(classes(petite)).toEqual(expect.arrayContaining(['data-[taille=sm]:h-puce-petite', 'data-[taille=sm]:px-3', 'data-[taille=sm]:text-ui']));
   });
 
   it('AC1 — la cible de 44 px : un `before:` centré, de la hauteur d’un contrôle de la portée, sur une puce `relative`', () => {

@@ -139,7 +139,8 @@ function PanneauDroit({
               data-slot="panneau-droit-en-tete"
               className="flex h-14 flex-none items-center gap-2 border-b border-border pr-2 pl-5"
             >
-              <SheetTitle className="min-w-0 flex-1 truncate text-titre-court font-semibold">{titre}</SheetTitle>
+              {/* ADR-0142 (amendement du 2026-12-03) — `text-titre-panneau` : 17 px hors de la console, 16 sous elle. */}
+              <SheetTitle className="min-w-0 flex-1 truncate text-titre-panneau font-semibold">{titre}</SheetTitle>
               <SheetClose
                 data-slot="panneau-droit-fermer"
                 render={<Button variant="ghost" size="icon" className="text-foreground" aria-label={t("close")} />}

@@ -167,7 +167,7 @@ export function MarquerTraite({ fil, onFermer, onTraite, onDejaTraite }: Marquer
                     <Radio value={choix} className="mt-0.5 max-md:mt-0" />
                     <span className={cn(coche && 'font-medium')}>{t(`issues.${choix}.libelle`)}</span>
                   </label>
-                  {sousTexte ? <p className="pl-[1.875rem] text-[0.75rem] text-muted-foreground">{sousTexte}</p> : null}
+                  {sousTexte ? <p className="pl-[1.875rem] text-detail text-muted-foreground">{sousTexte}</p> : null}
                 </div>
               );
             })}
@@ -190,12 +190,12 @@ export function MarquerTraite({ fil, onFermer, onTraite, onDejaTraite }: Marquer
             aria-describedby={requise && precision.trim() === '' ? idAide : undefined}
           />
           {requise && precision.trim() === '' ? (
-            <p id={idAide} className="text-[0.75rem] text-muted-foreground" data-testid="conversations-precision-requise">
+            <p id={idAide} className="text-detail text-muted-foreground" data-testid="conversations-precision-requise">
               {t('traiter.precisionRequise')}
             </p>
           ) : null}
         </div>
-        <p className="flex items-start gap-1.5 text-[0.75rem] leading-snug text-muted-foreground max-md:hidden">
+        <p className="flex items-start gap-1.5 text-detail leading-snug text-muted-foreground max-md:hidden">
           <Info className="mt-px size-3.5 flex-none stroke-2" aria-hidden="true" />
           {t('traiter.passentEnsemble', { n })}
         </p>

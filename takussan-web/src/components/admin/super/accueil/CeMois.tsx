@@ -134,7 +134,7 @@ export function CeMois({ mois, chargement, deuxColonnes, className }: CeMoisProp
             const corps = (
               <>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12px] text-muted-foreground" title={c.key === 'mrr' ? t('mrrInfobulle') : undefined}>
+                  <span className="block truncate text-detail text-muted-foreground" title={c.key === 'mrr' ? t('mrrInfobulle') : undefined}>
                     {tChiffres(c.key)}
                   </span>
                   <span
@@ -143,7 +143,7 @@ export function CeMois({ mois, chargement, deuxColonnes, className }: CeMoisProp
                   >
                     {valeur(c)}
                   </span>
-                  {texte ? <span className={cn('block truncate text-[12px]', hausse ? 'text-success' : 'text-muted-foreground')}>{texte}</span> : null}
+                  {texte ? <span className={cn('block truncate text-detail', hausse ? 'text-success' : 'text-muted-foreground')}>{texte}</span> : null}
                 </span>
                 {href ? (
                   <span className="inline-flex flex-none items-center gap-0.5 text-[11px] text-muted-foreground">
@@ -218,7 +218,7 @@ export function CarteRapports({ href }: { readonly href: string }) {
             <Link href={href} className="flex min-h-[52px] items-center gap-3 px-4 hover:bg-muted/40">
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-medium">{t(`${cle}.titre`)}</span>
-                <span className="block truncate text-[12px] text-muted-foreground">{t(`${cle}.detail`)}</span>
+                <span className="block truncate text-detail text-muted-foreground">{t(`${cle}.detail`)}</span>
               </span>
               <ChevronRight className="size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
             </Link>

@@ -31,7 +31,7 @@ export function PanneauIdentite({ annonceur, sansTitre = false }: PanneauIdentit
       </dl>
 
       <div className="space-y-1.5">
-        <h3 className="text-[0.75rem] font-medium text-muted-foreground">{t('identity.signals')}</h3>
+        <h3 className="text-detail font-medium text-muted-foreground">{t('identity.signals')}</h3>
         {annonceur.nature_signals.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('identity.noSignals')}</p>
         ) : (
@@ -39,7 +39,7 @@ export function PanneauIdentite({ annonceur, sansTitre = false }: PanneauIdentit
             {annonceur.nature_signals.map((s, i) => (
               <li key={`${s.signal}-${i}`} className="rounded-md border bg-background px-3 py-2 text-sm">
                 <span className="font-medium text-foreground">{s.signal}</span>
-                {s.evidence ? <q className="mt-0.5 block text-[0.75rem] text-muted-foreground">{s.evidence}</q> : null}
+                {s.evidence ? <q className="mt-0.5 block text-detail text-muted-foreground">{s.evidence}</q> : null}
               </li>
             ))}
           </ul>

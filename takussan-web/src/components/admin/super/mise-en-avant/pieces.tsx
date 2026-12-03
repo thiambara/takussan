@@ -70,11 +70,11 @@ export function Chiffre({
   );
   const contenu = (
     <>
-      <span className="block truncate text-[0.75rem] leading-normal font-medium text-muted-foreground">{libelle}</span>
+      <span className="block truncate text-detail leading-normal font-medium text-muted-foreground">{libelle}</span>
       <span className="mt-0.5 block truncate font-display text-[1.125rem] font-semibold leading-tight tracking-[-0.02em] tabular-nums md:mt-1 md:text-[1.375rem]">
         {valeur}
       </span>
-      {detail ? <span className="mt-0.5 block truncate text-[0.75rem] leading-normal tabular-nums text-muted-foreground">{detail}</span> : null}
+      {detail ? <span className="mt-0.5 block truncate text-detail leading-normal tabular-nums text-muted-foreground">{detail}</span> : null}
     </>
   );
   return onClick ? (

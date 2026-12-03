@@ -125,7 +125,9 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "font-heading text-base leading-snug font-medium text-balance",
+        // ADR-0142 (amendement du 2026-12-03) — `text-titre-dialogue` et `font-titre-dialogue` valent
+        // `text-base` et 500 hors de la console ; sous elle, 17 px et 600 (sa maquette).
+        "font-heading text-titre-dialogue leading-snug font-titre-dialogue text-balance",
         className
       )}
       {...props}

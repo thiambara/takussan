@@ -64,19 +64,19 @@ export function CarteAnnonceTrouvee({ annonce }: { readonly annonce: RadarTarget
             ) : (
               <>
                 {fmt.montant(prix, 'XOF')}
-                {estPeriode(periode) ? <span className="ml-1 text-[0.75rem] font-normal text-muted-foreground">{t(`periods.${periode}`)}</span> : null}
+                {estPeriode(periode) ? <span className="ml-1 text-detail font-normal text-muted-foreground">{t(`periods.${periode}`)}</span> : null}
               </>
             )}
           </p>
           {quartier ? (
-            <p className="flex min-w-0 items-center gap-1 text-[0.75rem] text-muted-foreground">
+            <p className="flex min-w-0 items-center gap-1 text-detail text-muted-foreground">
               <MapPin className="size-3 shrink-0" aria-hidden="true" />
               <span className="truncate">{quartier}</span>
             </p>
           ) : null}
           <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
             <StatusBadge tone={STAGE_TONE[annonce.stage]} label={t(`stages.${annonce.stage}`)} className="whitespace-nowrap" />
-            <span className="text-[0.75rem] text-muted-foreground">
+            <span className="text-detail text-muted-foreground">
               {estSiteConnu(annonce.source_site) ? t(`sites.${annonce.source_site}`) : annonce.source_site}
             </span>
           </div>

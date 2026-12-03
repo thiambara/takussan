@@ -126,7 +126,7 @@ export function QuartiersDuReferentiel() {
             </SelectContent>
           </Select>
           {resume ? (
-            <p className="text-[0.75rem] text-muted-foreground sm:ml-auto" data-testid="resume-quartiers">
+            <p className="text-detail text-muted-foreground sm:ml-auto" data-testid="resume-quartiers">
               {nomDeVille
                 ? t('resumeVille', { count: resume.neighborhoods, ville: nomDeVille, sansTexte: resume.without_text })
                 : t('resume', { count: resume.neighborhoods, sansTexte: resume.without_text })}
@@ -204,7 +204,7 @@ function TableDesQuartiers({
       <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block" data-component="table-quartiers">
         <table className="min-w-full text-ui">
           <caption className="sr-only">{t('caption')}</caption>
-          <thead className="border-b border-border text-left text-[0.75rem] text-muted-foreground">
+          <thead className="border-b border-border text-left text-detail text-muted-foreground">
             <tr>
               <th scope="col" className="h-10 px-4 font-medium">{t('colonnes.quartier')}</th>
               <th scope="col" className={cn('h-10 px-4 font-medium', etroite && 'xl:hidden')}>{t('colonnes.ville')}</th>

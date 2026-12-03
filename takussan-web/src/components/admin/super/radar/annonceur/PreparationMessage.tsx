@@ -28,7 +28,7 @@ export function PreparationMessage({ nbAnnonces, locale, onLocale, onPreparer, d
     <section aria-label={t('heading')} className="space-y-3 rounded-xl border bg-card p-4" data-testid="radar-annonceur-preparer">
       <h2 className="font-display text-base font-semibold text-foreground">{t('heading')}</h2>
       <fieldset className="space-y-1.5" disabled={desactive}>
-        <legend className="mb-1 text-[0.75rem] font-medium text-muted-foreground">{t('locale')}</legend>
+        <legend className="mb-1 text-detail font-medium text-muted-foreground">{t('locale')}</legend>
         <div className="flex flex-wrap gap-2">
           {RADAR_MESSAGE_LOCALES.map((code) => (
             <label

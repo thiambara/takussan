@@ -14,7 +14,7 @@ export function OngletDesFournisseurs() {
   return (
     <div className="space-y-8 pt-5" data-testid="onglet-fournisseurs">
       <AiProvidersPanel />
-      <p className="text-[0.75rem] text-muted-foreground">{t('aide')}</p>
+      <p className="text-detail text-muted-foreground">{t('aide')}</p>
       <AiModelsPanel />
     </div>
   );

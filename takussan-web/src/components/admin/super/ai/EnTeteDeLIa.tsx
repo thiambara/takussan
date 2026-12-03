@@ -86,7 +86,7 @@ export function BandeauDuJour() {
 
   const caseDuJour = (
     <div className="min-w-0 px-4 py-3 md:px-5 md:py-3.5" data-testid="bandeau-ia-jour">
-      <p className="text-[0.75rem] font-semibold tracking-[0.05em] text-muted-foreground uppercase">{t('aujourdhui')}</p>
+      <p className="text-detail font-semibold tracking-[0.05em] text-muted-foreground uppercase">{t('aujourdhui')}</p>
       {aujourdhui ? (
         <p className="mt-1 text-[0.9375rem]">
           <strong
@@ -133,9 +133,9 @@ export function BandeauDuJour() {
 
   const caseDesCoupes = (
     <div className="min-w-0 px-4 py-3 md:px-5 md:py-3.5" data-testid="bandeau-ia-coupes">
-      <p className="text-[0.75rem] font-semibold tracking-[0.05em] text-muted-foreground uppercase">{t('coupes')}</p>
+      <p className="text-detail font-semibold tracking-[0.05em] text-muted-foreground uppercase">{t('coupes')}</p>
       <p className="mt-1 font-display text-[1.25rem] font-semibold tabular-nums">{coupes ?? '—'}</p>
-      <p className="text-[0.75rem] text-muted-foreground">{coupes ? t('coupesPhrase', { count: coupes }) : t('aucuneCoupe')}</p>
+      <p className="text-detail text-muted-foreground">{coupes ? t('coupesPhrase', { count: coupes }) : t('aucuneCoupe')}</p>
     </div>
   );
 

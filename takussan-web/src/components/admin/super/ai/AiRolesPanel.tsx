@@ -56,7 +56,7 @@ export function AiRolesPanel() {
       cell: (row) => (
         <span className="flex flex-col">
           <span className={cn(enIncoherence.has(row.role) ? 'font-semibold' : 'font-medium')}>{tNoms(row.role)}</span>
-          <span className="text-[0.75rem] text-muted-foreground">{row.source === 'database' ? t('sourceConsole') : t('sourceConfig')}</span>
+          <span className="text-detail text-muted-foreground">{row.source === 'database' ? t('sourceConsole') : t('sourceConfig')}</span>
         </span>
       ),
     },
@@ -75,7 +75,7 @@ export function AiRolesPanel() {
           <span className="flex flex-col">
             <span className="break-all">{row.chain[0].model}</span>
             {row.chain.length > 1 ? (
-              <span className="text-[0.75rem] text-muted-foreground" title={chaineLue(row.chain.slice(1))}>
+              <span className="text-detail text-muted-foreground" title={chaineLue(row.chain.slice(1))}>
                 {t('repli', { count: row.chain.length - 1 })}
               </span>
             ) : null}

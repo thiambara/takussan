@@ -147,7 +147,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
         return (
           <span
             className={cn(
-              'inline-flex h-[1.375rem] items-center gap-1 rounded-full px-2 text-[0.75rem] font-medium whitespace-nowrap',
+              'inline-flex h-[1.375rem] items-center gap-1 rounded-full px-2 text-detail font-medium whitespace-nowrap',
               e.ton === 'alerte' && 'bg-warning/12 text-warning',
               e.ton === 'danger' && 'bg-destructive/10 text-destructive',
               e.ton === 'neutre' && 'bg-foreground/[0.07] text-encre-douce',
@@ -163,7 +163,7 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
     {
       id: 'identifiant',
       header: t('colonnes.identifiant'),
-      className: 'w-[12.5rem] truncate font-mono text-[0.75rem] text-muted-foreground',
+      className: 'w-[12.5rem] truncate font-mono text-detail text-muted-foreground',
       cell: (log) => log.external_id ?? VALEUR_ABSENTE,
     },
     {
@@ -205,14 +205,14 @@ export function NotificationsDesFournisseurs({ nonAppariees }: { readonly nonApp
             </PuceDeFiltre>
           ))}
         </RangeeDePuces>
-        <span className="ml-auto text-[0.75rem] text-muted-foreground">
+        <span className="ml-auto text-detail text-muted-foreground">
           {t.rich('conservation', {
             terme: (morceau) => <Terme infobulle={t('webhook')}>{morceau}</Terme>,
           })}
         </span>
         {/* Exception de TCK-3042 : les autres canaux, repliés, tant que Santé ne lit pas leurs accusés. */}
         <Select value={canal} onValueChange={(v) => remplacer({ canal: v === 'payment' || !v ? null : String(v), page: null })} items={canaux}>
-          <SelectTrigger aria-label={t('autresCanaux')} className="data-[size=default]:h-8" data-testid="paiements-canal">
+          <SelectTrigger aria-label={t('autresCanaux')} className="max-md:data-[size=default]:h-8" data-testid="paiements-canal">
             <span className="text-muted-foreground">{t('autresCanaux')} :</span>
             <SelectValue />
           </SelectTrigger>

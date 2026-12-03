@@ -352,7 +352,7 @@ function MenuDesGestes({ fiche }: { readonly fiche: FicheDePersonne }) {
                 {graves.has(g) && i > 0 && !graves.has(gestes[i - 1]) ? <DropdownMenuSeparator /> : null}
                 <DropdownMenuItem onClick={() => choisir(g)} className="flex-col items-start gap-0.5">
                   <span className={cn('text-[0.8125rem] font-medium', graves.has(g) && 'text-destructive')}>{libelle(g)}</span>
-                  <span className="text-[0.75rem] leading-snug text-muted-foreground">{t(`aide.${g}`)}</span>
+                  <span className="text-detail leading-snug text-muted-foreground">{t(`aide.${g}`)}</span>
                 </DropdownMenuItem>
               </div>
             ))}
@@ -460,7 +460,7 @@ function Depannage({ fiche }: { readonly fiche: FicheDePersonne }) {
             })}
           </div>
         ) : null}
-        <p className="text-[0.75rem] text-muted-foreground">{t('depannage.pied')}</p>
+        <p className="text-detail text-muted-foreground">{t('depannage.pied')}</p>
       </div>
       {action ? <DialogueDeDepannage userId={fiche.id} action={action} onClose={() => setAction(null)} /> : null}
     </section>

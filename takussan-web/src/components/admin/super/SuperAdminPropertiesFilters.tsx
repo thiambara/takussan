@@ -175,7 +175,7 @@ function FilterSelect({
   return (
     <Select value={value} onValueChange={(next) => onChange((next ?? ALL) as string)} items={options}>
       {/* TCK-3053 — « Statut Tous » : le libellé dans le déclencheur, comme la maquette `console-biens`. */}
-      <SelectTrigger aria-label={label} className="w-auto gap-1.5 data-[size=default]:h-10 md:data-[size=default]:h-9">
+      <SelectTrigger aria-label={label} className="w-auto gap-1.5 max-md:data-[size=default]:h-10">
         <span className="text-muted-foreground">{label}</span>
         <SelectValue className="font-medium" />
       </SelectTrigger>

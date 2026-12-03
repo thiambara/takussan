@@ -50,7 +50,7 @@ function Point({ point }: { readonly point: PointDeControle }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className={cn('text-foreground', !point.tenu && 'font-medium')}>{point.libelle}</p>
-        {point.detail ? <p className="mt-0.5 text-[0.75rem] text-muted-foreground">{point.detail}</p> : null}
+        {point.detail ? <p className="mt-0.5 text-detail text-muted-foreground">{point.detail}</p> : null}
         {point.remede ? <div className="mt-1.5">{point.remede}</div> : null}
       </div>
     </li>
@@ -159,14 +159,14 @@ export function CartePublication({
             {annonce.title || t('untitled')}
             {annonce.title_built ? (
               <span
-                className="ml-2 inline-block rounded-full border px-2 py-0.5 align-middle text-[0.75rem] font-normal text-muted-foreground"
+                className="ml-2 inline-block rounded-full border px-2 py-0.5 align-middle text-detail font-normal text-muted-foreground"
                 data-testid={`radar-publication-titre-construit-${annonce.id}`}
               >
                 {t('titleBuilt')}
               </span>
             ) : null}
           </p>
-          {annonce.title_built ? <p className="text-[0.75rem] text-muted-foreground">{t('titleBuiltHint')}</p> : null}
+          {annonce.title_built ? <p className="text-detail text-muted-foreground">{t('titleBuiltHint')}</p> : null}
           <p className="text-sm text-muted-foreground">
             {[annonce.price === null ? null : fmt.montant(annonce.price, 'XOF'), annonce.neighborhood]
               .filter(Boolean)
@@ -182,7 +182,7 @@ export function CartePublication({
           </p>
         </div>
         <span
-          className={cn('flex-none text-[0.75rem] font-medium', aFaire === 0 ? 'text-success' : 'text-warning')}
+          className={cn('flex-none text-detail font-medium', aFaire === 0 ? 'text-success' : 'text-warning')}
           data-testid={`radar-publication-etat-${annonce.id}`}
         >
           {aFaire === 0 ? tControle('ready') : tControle('toDo', { count: aFaire })}
@@ -197,7 +197,7 @@ export function CartePublication({
           {aFaire > 0 ? (
             <Link
               href={`/super-admin/radar/${annonce.id}`}
-              className="ml-8 inline-block rounded-sm pt-1 text-[0.75rem] font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="ml-8 inline-block rounded-sm pt-1 text-detail font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               data-testid={`radar-publication-corriger-${annonce.id}`}
             >
               {tControle('fix')}
@@ -208,7 +208,7 @@ export function CartePublication({
         <div className="min-w-0 space-y-3">
           {rapprochements.length > 0 || doublons.length > 0 ? (
             <div
-              className="flex items-start gap-2 rounded-md border border-warning/60 bg-warning/5 p-2 text-[0.75rem] text-foreground"
+              className="flex items-start gap-2 rounded-md border border-warning/60 bg-warning/5 p-2 text-detail text-foreground"
               data-testid={`radar-publication-alerte-${annonce.id}`}
             >
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />

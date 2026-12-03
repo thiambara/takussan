@@ -75,7 +75,7 @@ export function DeposerReponse({ onDeposer, desactive, enCours }: DeposerReponse
         </label>
         <p className="text-sm text-muted-foreground" aria-live="polite">{t('selected', { count: fichiers.length })}</p>
       </div>
-      <p className="text-[0.75rem] text-muted-foreground">{t('depositHint')}</p>
+      <p className="text-detail text-muted-foreground">{t('depositHint')}</p>
       <div className="flex flex-wrap items-center gap-3">
         {/* TCK-3062 — hiérarchie : « Saisir l'issue » est le geste du message ; déposer une réponse reçue, le second. */}
         <Button type="button" variant="outline" disabled={desactive || enCours || fichiers.length === 0 || refus !== null} onClick={() => void envoyer()}>

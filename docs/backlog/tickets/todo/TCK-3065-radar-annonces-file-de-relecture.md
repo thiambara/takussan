@@ -155,3 +155,5 @@ Zones > 0,5 % : aucune.
 
 - AC-F1 déjà coché. AC-F4 coché : aucune zone > 0,5 %. AC-F5 coché. AC-F6 coché : table 940/940 à 1280 ; document 0 à 1024 et 768 — à 1024 le parcours des annonces défile dans sa section (824/684). AC-F2/F3 non cochés (briques, résidu de densité).
 - Rapports : `takussan-web/.fidelite/TCK-3065/` (non versionné).
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 35 conformes · 43 écarts · 3,05 % (avant : 35 · 43 · 3,18 %) ; a-0 téléphone 13 conformes · 17 écarts · 12,14 % (avant : 13 · 17 · 10,98 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

@@ -7,6 +7,7 @@ import { PageHeader, type PageHeaderProps } from '@/components/console/PageHeade
 import { Skeleton } from '@/components/ui/skeleton';
 import { routeDeConsole } from '@/lib/navigation/inventaire-console';
 import { natureDeLErreurDeConsole } from '@/lib/nature-de-l-erreur';
+import { useTitresDeLaBarreDeConsole } from '@/components/layout/console/titre-de-la-barre';
 import { cn } from '@/lib/utils';
 
 import { ReserveeDeLaPage } from './GardeDePageDeConsole';
@@ -120,13 +121,26 @@ export function PageDeConsole({
 }: PageDeConsoleProps) {
   const chemin = usePathname();
   const page = routeDeConsole(chemin);
+  const titresDeLaBarre = useTitresDeLaBarreDeConsole();
   if (lecture?.erreur && natureDeLErreurDeConsole(lecture.erreur) === 'reservee' && page) {
     return <ReserveeDeLaPage page={page} />;
   }
   const dessous = sousNavigation === true ? <SousNavigation /> : sousNavigation || undefined;
   return (
-    <div className={cn('space-y-6', className)}>
-      <PageHeader title={title} description={description} eyebrow={eyebrow} actions={actions} fil={fil} bandeau={bandeau} dessous={dessous} />
+    // ADR-0142 (amendement du 2026-12-03) — 18 px de la tête au contenu au bureau (`space-y-5`, ×0,9), comme la
+    // maquette ; et, sous `md`, pas de titre que la barre du haut porte déjà (il reste aux lecteurs d'écran).
+    // Les actions de l'en-tête restent toutes : seul le titre se masque.
+    <div className={cn('space-y-5', className)}>
+      <PageHeader
+        title={title}
+        description={description}
+        eyebrow={eyebrow}
+        actions={actions}
+        fil={fil}
+        bandeau={bandeau}
+        dessous={dessous}
+        console={{ titreSousLaBarre: typeof title === 'string' && titresDeLaBarre.includes(title) }}
+      />
       {lecture ? <EtatDeLecture {...lecture}>{children}</EtatDeLecture> : children}
     </div>
   );

@@ -219,7 +219,7 @@ export function PrivacyRequestsConsole() {
         </span>
       ) : null}
       <Select value={type ?? TOUS} onValueChange={(v) => remplacer({ type: !v || v === TOUS ? null : v, page: null })} items={typeOptions}>
-        <SelectTrigger className="w-44 data-[size=default]:h-8" aria-label={t('filters.typeAria')}>
+        <SelectTrigger className="w-44 max-md:data-[size=default]:h-8" aria-label={t('filters.typeAria')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -228,7 +228,7 @@ export function PrivacyRequestsConsole() {
       </Select>
       {vue === 'toutes' ? (
         <Select value={statut ?? TOUS} onValueChange={(v) => remplacer({ statut: !v || v === TOUS ? null : v, page: null })} items={statutOptions}>
-          <SelectTrigger className="w-44 data-[size=default]:h-8" aria-label={t('filters.statusAria')}>
+          <SelectTrigger className="w-44 max-md:data-[size=default]:h-8" aria-label={t('filters.statusAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

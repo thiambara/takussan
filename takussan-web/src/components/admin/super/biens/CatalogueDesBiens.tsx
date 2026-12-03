@@ -97,7 +97,7 @@ export function CatalogueDesBiens() {
   const prix = (b: Pick<BienDuCatalogue, 'price' | 'currency' | 'contract_type' | 'rent_period'>) => (
     <>
       {fmt.montant(b.price, b.currency)}
-      {b.contract_type === 'rent' && b.rent_period ? <span className="ml-0.5 text-[0.75rem] font-medium text-muted-foreground">/{tPeriodes(b.rent_period)}</span> : null}
+      {b.contract_type === 'rent' && b.rent_period ? <span className="ml-0.5 text-detail font-medium text-muted-foreground">/{tPeriodes(b.rent_period)}</span> : null}
     </>
   );
 
@@ -300,7 +300,7 @@ export function CatalogueDesBiens() {
                 </div>
               ) : null}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[0.75rem] text-muted-foreground tabular-nums">
+                <p className="text-detail text-muted-foreground tabular-nums">
                   {meta ? t('table.pagination', { debut, fin: debut + biens.length - 1, total: meta.total }) : null}
                 </p>
                 <Pagination page={page} lastPage={meta?.last_page ?? 1} onChange={changerDePage} />

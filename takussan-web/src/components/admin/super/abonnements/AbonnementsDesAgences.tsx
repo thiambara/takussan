@@ -137,7 +137,7 @@ export function AbonnementsDesAgences({ telephone }: { readonly telephone: boole
         {liste.data ? (
           <>
             {telephone ? <ListeTelephone lignes={lignes} /> : <TableDesAbonnements lignes={lignes} />}
-            <p className="text-[0.75rem] text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
+            <p className="text-detail text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
             <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={(p) => remplacer({ page: p })} />
           </>
         ) : null}
@@ -174,14 +174,14 @@ function ChiffreFiltre({
         actif ? 'border-primary ring-2 ring-primary/12' : 'border-border',
       )}
     >
-      <span className="flex items-center gap-1.5 truncate text-[0.75rem] leading-normal text-muted-foreground md:font-medium">
+      <span className="flex items-center gap-1.5 truncate text-detail leading-normal text-muted-foreground md:font-medium">
         {ton ? <span className={cn('size-1.5 flex-none rounded-full', ton === 'danger' ? 'bg-destructive' : 'bg-warning')} aria-hidden="true" /> : null}
         {libelle}
       </span>
       <span className="mt-0.5 block truncate font-display text-[1.125rem] font-semibold leading-normal tabular-nums md:mt-1 md:text-[1.375rem] md:leading-tight md:tracking-titre">
         {valeur}
       </span>
-      {detail ? <span className="block truncate text-[0.75rem] leading-normal md:mt-0.5 text-muted-foreground">{detail}</span> : null}
+      {detail ? <span className="block truncate text-detail leading-normal md:mt-0.5 text-muted-foreground">{detail}</span> : null}
     </button>
   );
 }

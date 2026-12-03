@@ -31,7 +31,7 @@ export function PhraseDesRelances({ resume, className }: { readonly resume: Rada
     : resume.next_possible_at
       ? t('sent', { date: fmt.date(resume.last_sent_at), next: fmt.date(resume.next_possible_at) })
       : t('sentNoNext', { date: fmt.date(resume.last_sent_at) });
-  return <p className={cn('text-[0.75rem] text-muted-foreground', className)} data-testid="radar-relance-reclamation-phrase">{texte}</p>;
+  return <p className={cn('text-detail text-muted-foreground', className)} data-testid="radar-relance-reclamation-phrase">{texte}</p>;
 }
 
 interface RelanceReclamationProps {
@@ -92,8 +92,8 @@ function RelanceReclamationAutorisee({ advertiserId, nom, depuis, mienne = false
           {t('action')}
           {nom ? <span className="sr-only">{` — ${nom}`}</span> : null}
         </Button>
-        {depuis === 'fiche' && !mienne ? <span className="text-[0.75rem] text-muted-foreground">{t('claimFirst')}</span> : null}
-        {erreur && !ouvert ? <span role="alert" className="text-[0.75rem] text-destructive">{messageEchec(erreur)}</span> : null}
+        {depuis === 'fiche' && !mienne ? <span className="text-detail text-muted-foreground">{t('claimFirst')}</span> : null}
+        {erreur && !ouvert ? <span role="alert" className="text-detail text-destructive">{messageEchec(erreur)}</span> : null}
       </span>
       {ouvert ? (
         <DialogueDeRelance advertiserId={advertiserId} nom={nom} surFermer={() => setOuvert(false)} />
@@ -137,14 +137,14 @@ function DialogueDeRelance({ advertiserId, nom, surFermer }: { readonly advertis
       {pret ? (
         <>
           <div>
-            <p className="mb-1 text-[0.75rem] font-medium text-muted-foreground">{t('text')}</p>
+            <p className="mb-1 text-detail font-medium text-muted-foreground">{t('text')}</p>
             <pre className="max-h-64 overflow-auto rounded-md bg-muted px-3 py-2 font-sans text-sm break-words whitespace-pre-wrap [overflow-wrap:anywhere]" data-testid="radar-relance-reclamation-texte">
               {donnees.text}
             </pre>
           </div>
           {donnees.api_channel_available ? (
             <fieldset className="space-y-1.5">
-              <legend className="mb-1 text-[0.75rem] font-medium text-muted-foreground">{t('channel')}</legend>
+              <legend className="mb-1 text-detail font-medium text-muted-foreground">{t('channel')}</legend>
               {(['manual', 'api'] as const).map((code) => (
                 <label key={code} className="flex cursor-pointer items-center gap-2">
                   <input type="radio" name={`canal-relance-${advertiserId}`} value={code} checked={canal === code} onChange={() => setCanal(code)} className="accent-primary" />
@@ -165,7 +165,7 @@ function DialogueDeRelance({ advertiserId, nom, surFermer }: { readonly advertis
                 <ExternalLink className="size-3.5" aria-hidden="true" />
                 {t('whatsapp')}
               </a>
-              <span className="text-[0.75rem] text-muted-foreground">{t('whatsappHint')}</span>
+              <span className="text-detail text-muted-foreground">{t('whatsappHint')}</span>
             </div>
           ) : null}
         </>

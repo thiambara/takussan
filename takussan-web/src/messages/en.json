@@ -412,6 +412,9 @@
         "aiProviders": "Providers and models",
         "aiCosts": "Costs"
       },
+      "itemsCourts": {
+        "templates": "Templates"
+      },
       "coque": {
         "familles": "Console families",
         "titreParDefaut": "Console",

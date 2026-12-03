@@ -149,3 +149,5 @@ Zones > 0,5 % : aucune.
 
 - AC-F1 coché (6 écrans, rôles). AC-F4 coché : aucune zone > 0,5 %. AC-F5 coché. AC-F6 coché : à 1280 Source (x 309) et Le bien (x 712) côte à côte, barre des gestes sur une ligne ; document 0 à 1024 et 768. AC-F2/F3 non cochés (téléphone et panneaux).
 - Rapports : `takussan-web/.fidelite/TCK-3066/` (non versionné).
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 27 conformes · 80 écarts · 7,48 % (avant : 27 · 80 · 7,35 %) ; a-0 téléphone 0 conformes · 14 écarts · 27,95 % (avant : 0 · 14 · 27,83 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

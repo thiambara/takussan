@@ -389,12 +389,12 @@ function MenuDeLaLigne({ operateur, onChoisir }: { readonly operateur: SuperAdmi
             <DropdownMenuLabel className="text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('titreSoi')}</DropdownMenuLabel>
             <DropdownMenuItem render={<Link href={HREF_DOUBLE_AUTHENTIFICATION} />} className="flex-col items-start gap-0.5">
               <span className="text-[0.8125rem] font-medium">{t('maDeuxF')}</span>
-              <span className="text-[0.75rem] leading-snug text-muted-foreground">{t('maDeuxFAide')}</span>
+              <span className="text-detail leading-snug text-muted-foreground">{t('maDeuxFAide')}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <div className="px-2 py-1.5" data-testid="ni-retrait-ni-changement">
               <p className="text-[0.8125rem] font-medium">{t('soiNi')}</p>
-              <p className="mt-0.5 text-[0.75rem] leading-snug text-muted-foreground">{t('soiNiAide')}</p>
+              <p className="mt-0.5 text-detail leading-snug text-muted-foreground">{t('soiNiAide')}</p>
             </div>
           </>
         ) : (
@@ -403,7 +403,7 @@ function MenuDeLaLigne({ operateur, onChoisir }: { readonly operateur: SuperAdmi
               {g === 'retirer' && i > 0 ? <DropdownMenuSeparator /> : null}
               <DropdownMenuItem onClick={() => onChoisir(g)} className="flex-col items-start gap-0.5">
                 <span className={cn('text-[0.8125rem] font-medium', g === 'retirer' && 'text-destructive')}>{g === 'niveau' ? t('changer') : t('retirer')}</span>
-                <span className="text-[0.75rem] leading-snug text-muted-foreground">{g === 'niveau' ? t('changerAide') : t('retirerAide')}</span>
+                <span className="text-detail leading-snug text-muted-foreground">{g === 'niveau' ? t('changerAide') : t('retirerAide')}</span>
               </DropdownMenuItem>
             </div>
           ))
@@ -456,7 +456,7 @@ function DeuxF({ aConfigurer }: { readonly aConfigurer: boolean }) {
     <span
       data-testid="deux-f"
       className={cn(
-        'inline-flex h-[1.375rem] items-center gap-1.5 rounded-full px-2 text-[0.75rem] font-medium whitespace-nowrap',
+        'inline-flex h-[1.375rem] items-center gap-1.5 rounded-full px-2 text-detail font-medium whitespace-nowrap',
         aConfigurer ? 'bg-warning/12 text-warning' : 'bg-success/12 text-success',
       )}
     >
@@ -473,7 +473,7 @@ function Pied({ operateurs }: { readonly operateurs: readonly SuperAdminEntry[] 
   const sansDeuxF = operateurs.filter(deuxFAConfigurer).map(nomDe);
   const supers = operateurs.filter((o) => o.level === 'super_admin').length;
   return (
-    <p className="text-[0.75rem] text-muted-foreground" data-testid="pied-des-operateurs">
+    <p className="text-detail text-muted-foreground" data-testid="pied-des-operateurs">
       {t('compte', { count: operateurs.length, supers })}
       {sansDeuxF.length > 0 ? ` ${t('sansDeuxF', { count: sansDeuxF.length, noms: sansDeuxF.join(', ') })}` : null}
     </p>
@@ -508,7 +508,7 @@ function VueTelephone({ donnees }: { readonly donnees: SuperAdminCooptationListi
     <div className="-mx-4 space-y-3" data-testid="operateurs-telephone">
       {donnees.pending_invitations.length > 0 ? (
         <div className="px-4">
-          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+          <p className="text-detail font-semibold uppercase tracking-[0.06em] text-muted-foreground">
             {t('invitations.titre', { count: donnees.pending_invitations.length })}
           </p>
           <ul className="mt-1.5 space-y-2">
@@ -529,7 +529,7 @@ function VueTelephone({ donnees }: { readonly donnees: SuperAdminCooptationListi
       ) : (
         <p className="px-4 text-ui text-muted-foreground">{t('invitations.vide')}</p>
       )}
-      <p className="px-4 pt-1 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+      <p className="px-4 pt-1 text-detail font-semibold uppercase tracking-[0.06em] text-muted-foreground">
         {t('telephone.compte', { count: donnees.super_admins.length })}
       </p>
       <ul className="border-t border-border bg-card" aria-label={t('table.caption')}>

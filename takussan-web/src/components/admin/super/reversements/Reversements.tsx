@@ -127,10 +127,10 @@ export function Reversements() {
               </span>
             ) : null}
             {!telephone && net && stage && stage.count > 0 ? (
-              <span className="text-[0.75rem] font-normal tabular-nums text-muted-foreground" data-testid={`reversements-net-${id}`}>{net}</span>
+              <span className="text-detail font-normal tabular-nums text-muted-foreground" data-testid={`reversements-net-${id}`}>{net}</span>
             ) : null}
             {!telephone && id === 'annules' && !agence && stage && stage.count > 0 ? (
-              <span className="text-[0.75rem] font-normal tabular-nums text-muted-foreground">{fmt.nombre(stage.count)}</span>
+              <span className="text-detail font-normal tabular-nums text-muted-foreground">{fmt.nombre(stage.count)}</span>
             ) : null}
           </Link>
         );
@@ -208,7 +208,7 @@ export function Reversements() {
                         total={agence || etape === 'tous' || etape === 'annules' ? null : totalNet(stages?.[COMPTE_DE_L_ETAPE[etape] ?? 'to_approve']?.net_total, fmt)}
                       />
                     )}
-                    {telephone || panneauOuvert ? null : <p className="text-[0.75rem] text-muted-foreground">{t('note')}</p>}
+                    {telephone || panneauOuvert ? null : <p className="text-detail text-muted-foreground">{t('note')}</p>}
                     <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={(p) => remplacer({ page: p })} />
                   </>
                 ) : null}
@@ -299,7 +299,7 @@ function TableDesReversements({ lignes, etape, etroite, selection, ouvrir, total
       agenceCol,
       periode,
       net,
-      { id: 'reference', header: t('colonnes.reference'), className: 'w-[11.25rem] truncate', cell: (r) => <span className="font-mono text-[0.75rem]">{r.payment_reference ?? VALEUR_ABSENTE}</span> },
+      { id: 'reference', header: t('colonnes.reference'), className: 'w-[11.25rem] truncate', cell: (r) => <span className="font-mono text-detail">{r.payment_reference ?? VALEUR_ABSENTE}</span> },
       { id: 'approuvePar', header: t('colonnes.approuvePar'), className: 'w-[8.125rem] truncate text-muted-foreground', cell: (r) => personne(r.approver) },
       { id: 'payePar', header: t('colonnes.payePar'), className: 'w-[8.125rem] truncate text-muted-foreground', cell: (r) => personne(r.paid_by) },
       { id: 'payeLe', header: t('colonnes.payeLe'), className: 'w-[5rem] truncate tabular-nums text-muted-foreground', cell: (r) => fmt.jourMois(r.processed_at) },

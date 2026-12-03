@@ -19,6 +19,7 @@ import { BandeauDImpersonationDeConsole } from './console/BandeauDImpersonationD
 import { useComptesDeLaConsole, useSanteDeLaCoque } from './console/donnees-de-la-coque';
 import { ColonneDeConsole, RailDeConsole } from './console/NavigationDeConsole';
 import { PaletteDeConsole } from './console/PaletteDeConsole';
+import { TitresDeLaBarreDeConsole } from './console/titre-de-la-barre';
 import { EnTeteDeConsole, MenuDeConsole, OngletsDeConsole } from './console/TelephoneDeConsole';
 
 interface SuperAdminShellProps {
@@ -46,7 +47,8 @@ export const SUPER_ADMIN_MAIN_ID = 'super-admin-main';
  *   repousser le contenu ; **téléphone** : en-tête de 56 px, onglets du niveau, Menu en feuille.
  * - **« Aller à »** (`⌘ K` / `Ctrl K`) : la palette de la console, sur le moteur de celle de `/app`.
  * - **Contenu** sur `background` (plus `muted`), qui défile seul, sous la portée de densité de `/app`
- *   (`data-portee-app`, ADR-0107, TCK-2685) ; `data-barre-onglets` relève le toast et le dock au-dessus des onglets.
+ *   (`data-portee-app`, ADR-0107, TCK-2685), et sous la portée de la console (`data-portee-console`, ADR-0142,
+ *   amendement du 2026-12-03) ; `data-barre-onglets` relève le toast et le dock au-dessus des onglets.
  *
  * Plus de surface sombre : la classe `dark` a quitté la coque (décision 1a). Plus de `UserMenu`, de `GlobalSearch`,
  * ni de « Retour à l'espace perso » : le compte est au pied de la colonne et dans le Menu.
@@ -118,7 +120,12 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
 
   // L'ENTRÉE titre l'en-tête du téléphone (« Alertes » sur « Règles ») : ses onglets sont dans la page (maquettes
   // `console-alertes`, `console-f10-rapports`).
-  const titre = route ? t(`items.${route.entree.cleLibelle}`) : tCoque('titreParDefaut');
+  // ADR-0142 (amendement du 2026-12-03) — le libellé COURT de l'entrée quand l'inventaire en a un (« Modèles »,
+  // pas « Modèles de notific… ») : la barre du téléphone n'a la place que d'un mot ou deux.
+  const cle = route?.entree.cleLibelle ?? null;
+  const titreLong = cle ? t(`items.${cle}`) : tCoque('titreParDefaut');
+  const titre = cle && t.has(`itemsCourts.${cle}`) ? t(`itemsCourts.${cle}`) : titreLong;
+  const titresDeLaBarre = titre === titreLong ? [titre] : [titre, titreLong];
   const raccourci = surApple ? tPalette('raccourciMac') : tPalette('raccourciAutre');
 
   return (
@@ -126,6 +133,10 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
       className="relative flex h-dvh flex-col bg-background text-foreground"
       // TCK-3036 — la portée de densité de `/app` (ADR-0107) : jetons, trait d'icône et primitives des 50 pages.
       data-portee-app=""
+      // ADR-0142, amendement du 2026-12-03 — et la portée de la console, qui redéfinit ENSUITE les jetons de
+      // quelques briques (bouton, sélecteur, table, pastille, puce, libellé, titres de calque) : `globals.css`,
+      // bloc `portee-de-la-console`.
+      data-portee-console=""
       data-barre-onglets=""
     >
       <div className="h-[0.25rem] shrink-0 bg-primary" aria-hidden="true" />
@@ -192,7 +203,9 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
           <BandeauxDuSite emplacement="page" />
           {/* TCK-3037 (ADR-0142 § 2) — la garde de page, AVANT de monter la page. */}
           <div className="px-4 py-6 md:px-6 md:py-8 lg:px-8 lg:pt-7">
-            <GardeDePageDeConsole>{children}</GardeDePageDeConsole>
+            <TitresDeLaBarreDeConsole value={titresDeLaBarre}>
+              <GardeDePageDeConsole>{children}</GardeDePageDeConsole>
+            </TitresDeLaBarreDeConsole>
           </div>
         </main>
       </div>

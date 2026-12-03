@@ -412,6 +412,9 @@
         "aiProviders": "Fournisseurs et modèles",
         "aiCosts": "Coûts"
       },
+      "itemsCourts": {
+        "templates": "Modèles"
+      },
       "coque": {
         "familles": "Familles de la console",
         "titreParDefaut": "Console",

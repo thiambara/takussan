@@ -528,7 +528,7 @@ function Assistant({
                   <Textarea profil="texte-long" id="maintenance-en" placeholder={tM('messagePlaceholderEn')} value={brouillon.en} onChange={(e) => maj({ en: e.target.value })} />
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">{t('wolofEnPause')}</p>
+              <p className="text-detail text-muted-foreground">{t('wolofEnPause')}</p>
               <div>
                 <p className="mb-1.5 text-[0.8125rem] font-medium">{t('apercu', { mode: tM(`modes.${brouillon.mode}`) })}</p>
                 <ApercuParMode mode={brouillon.mode} message={brouillon.fr} debut={debutIso} fin={finIso} bandeau={bandeauIso} />
@@ -575,7 +575,7 @@ function ApercuParMode({
   if (mode !== 'down') {
     return (
       <div className="sm:max-w-[50%]">
-        <p className="mb-1 text-xs text-muted-foreground">{t('apercuBandeauPendant', { debut: h(bandeau), fin: h(fin) })}</p>
+        <p className="mb-1 text-detail text-muted-foreground">{t('apercuBandeauPendant', { debut: h(bandeau), fin: h(fin) })}</p>
         <ApercuBandeau message={message} />
       </div>
     );
@@ -583,11 +583,11 @@ function ApercuParMode({
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div>
-        <p className="mb-1 text-xs text-muted-foreground">{t('apercuBandeauDes', { heure: h(bandeau) })}</p>
+        <p className="mb-1 text-detail text-muted-foreground">{t('apercuBandeauDes', { heure: h(bandeau) })}</p>
         <ApercuBandeau message={message} />
       </div>
       <div className="flex flex-col">
-        <p className="mb-1 text-xs text-muted-foreground">{t('apercuFermeture', { debut: h(debut), fin: h(fin) })}</p>
+        <p className="mb-1 text-detail text-muted-foreground">{t('apercuFermeture', { debut: h(debut), fin: h(fin) })}</p>
         <div className="flex-1">
           <ApercuFermeture fin={fin} />
         </div>

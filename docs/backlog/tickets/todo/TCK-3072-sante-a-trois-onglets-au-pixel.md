@@ -175,6 +175,8 @@ Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDE
 
 **Critères :** AC-F1 (fiche complète, 14 écrans) et AC-F5 (le tableau ci-dessus) cochés. AC-F2/F3 ouverts : les écarts de brique et de coque restent à leur passe. AC-F4 ouvert : colonne 0,52–0,55 %, onglets 1,2 à 16 % quand un panneau ou la bascule décale la zone. AC-F6 ouvert : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe, mais le panneau masque « Rejeu » à 1280.
 
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 63 conformes · 61 écarts · 4,93 % (avant : 66 · 57 · 5,31 %) ; a-0 téléphone 30 conformes · 16 écarts · 20,82 % (avant : 30 · 13 · 26,18 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Au bureau, même cause que sur Modèles : la tête est à sa place (97,5 px), et quatre décalages de 2,4 à 4 px dans le contenu ne sont plus compensés par l'ancien espace de 21,6 px.
+
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_

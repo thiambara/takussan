@@ -44,7 +44,7 @@ export function RadarCollecte() {
         <SyntheseDeLaCollecte />
 
         <section aria-labelledby="radar-collecte-sites" className="space-y-2">
-          <h2 id="radar-collecte-sites" className="text-[0.75rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+          <h2 id="radar-collecte-sites" className="text-detail font-semibold tracking-[0.06em] text-muted-foreground uppercase">
             {t('sourcesHeading')}
           </h2>
           <ul className="rounded-xl border border-border bg-card" aria-label={tC('listLabel')}>
@@ -53,7 +53,7 @@ export function RadarCollecte() {
             ))}
           </ul>
           {regle ? (
-            <p id={ID_NOTE_OPERATEUR} className="text-[0.75rem] text-pretty text-muted-foreground" data-testid="radar-collecte-note-operateur">
+            <p id={ID_NOTE_OPERATEUR} className="text-detail text-pretty text-muted-foreground" data-testid="radar-collecte-note-operateur">
               {t('offNote')}
             </p>
           ) : null}

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
@@ -32,6 +33,13 @@ interface PageHeaderProps {
    */
   readonly dessous?: ReactNode;
   readonly className?: string;
+  /**
+   * ADR-0142 (amendement du 2026-12-03) — la forme de la console, posée par `PageDeConsole` seul :
+   * `titreSousLaBarre` masque le titre sous `md` (il reste aux lecteurs d'écran) quand la barre du haut de la
+   * coque le porte déjà ; `fil` prend le fil d'Ariane de sa maquette (lien `primary`, chevron). Absente, rien
+   * ne change : `/app` garde son DOM au nœud près.
+   */
+  readonly console?: { readonly titreSousLaBarre: boolean };
 }
 
 /**
@@ -72,11 +80,17 @@ export function PageHeader({
   bandeau,
   dessous,
   className,
+  console: formeConsole,
 }: PageHeaderProps) {
+  const titreMasque = formeConsole?.titreSousLaBarre === true;
+  // Sans rien d'autre à montrer sous `md`, l'en-tête entier passe hors du flux (`sr-only` : position absolue) —
+  // sa marge ne repousse plus le contenu sous la barre.
+  const enTeteVide = titreMasque && !description && !actions && !eyebrow;
   const enTete = (
     <header
       className={cn(
         'flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between',
+        enTeteVide && 'max-md:sr-only',
         // Sans emplacement neuf, l'en-tête est la racine et prend la classe de l'appelant : le DOM
         // des 103 appelants d'avant TCK-2687 ne change pas d'un nœud.
         !(fil || bandeau || dessous) && className,
@@ -94,7 +108,7 @@ export function PageHeader({
         {/* TCK-2687 — sous la portée `/app` : 600 et −0,02 em (`tracking-titre`), 20 px / 28 au
             téléphone ; `text-2xl` (21,6 px rendu) au bureau. Ailleurs (`/super-admin`), l'en-tête
             d'avant, 700 et −0,025 em. */}
-        <h1 className="font-display text-2xl font-bold tracking-tight text-balance text-foreground portee-app:font-semibold portee-app:tracking-titre portee-app:max-md:text-xl">{title}</h1>
+        <h1 className={cn('font-display text-2xl font-bold tracking-tight text-balance text-foreground portee-app:font-semibold portee-app:tracking-titre portee-app:max-md:text-xl', titreMasque && !enTeteVide && 'max-md:sr-only')}>{title}</h1>
         {description ? (
           <p className="mt-1 text-sm text-pretty text-muted-foreground">{description}</p>
         ) : null}
@@ -109,7 +123,7 @@ export function PageHeader({
     <div className={cn(dessous && ONGLETS_COLLES_AU_TELEPHONE, className)}>
       {/* TCK-2850 — `empty:hidden` : un bandeau qui ne rend rien (étapes toutes faites) ne laisse pas sa marge. */}
       {bandeau ? <div className="mb-5 empty:hidden">{bandeau}</div> : null}
-      {fil ? <FilDAriane {...fil} /> : null}
+      {fil ? <FilDAriane {...fil} forme={formeConsole ? 'console' : undefined} /> : null}
       {enTete}
       {dessous ? <div className={DESSOUS_DE_L_EN_TETE}>{dessous}</div> : null}
     </div>
@@ -161,11 +175,15 @@ export function FilDAriane({
   label,
   etapes,
   className,
+  forme,
 }: {
   readonly label: string;
   readonly etapes: readonly EtapeDuFil[];
   readonly className?: string;
+  /** ADR-0142 (amendement du 2026-12-03) — `console` : lien `primary` en 500, chevron au lieu de « › ». */
+  readonly forme?: 'console';
 }) {
+  const console_ = forme === 'console';
   return (
     <nav aria-label={label} className={cn('mb-2 max-md:hidden', className)}>
       <ol className="flex flex-wrap items-center gap-1.5 text-ui text-muted-foreground">
@@ -173,13 +191,15 @@ export function FilDAriane({
           const derniere = i === etapes.length - 1;
           return (
             <li key={i} className="flex items-center gap-1.5">
-              {i > 0 ? <span aria-hidden="true">›</span> : null}
+              {i > 0 ? (
+                console_ ? <ChevronRight className="size-3.5 stroke-2" aria-hidden="true" /> : <span aria-hidden="true">›</span>
+              ) : null}
               {derniere || !etape.href ? (
                 <span className={derniere ? 'text-encre-douce' : undefined} aria-current={derniere ? 'page' : undefined}>
                   {etape.label}
                 </span>
               ) : (
-                <Link href={etape.href} className="hover:text-foreground hover:underline">
+                <Link href={etape.href} className={console_ ? 'font-medium text-primary hover:underline' : 'hover:text-foreground hover:underline'}>
                   {etape.label}
                 </Link>
               )}

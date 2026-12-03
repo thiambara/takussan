@@ -62,7 +62,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
 
   return (
     <article className="space-y-3 rounded-xl border bg-card p-4" data-testid="radar-reponse" data-verification={reponse.verification_status}>
-      <p className="text-[0.75rem] text-muted-foreground">
+      <p className="text-detail text-muted-foreground">
         {t(recue ? 'reply.receivedAt' : 'reply.depositedAt', { date: fmt.dateTime(reponse.created_at) })}
       </p>
 
@@ -81,7 +81,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
         <section aria-label={t('reply.verdict.heading')} className="space-y-2" data-testid="radar-verdict">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge tone={TON[verdict.classification]} label={t(`reply.verdict.classifications.${verdict.classification}`)} />
-            <span className="text-[0.75rem] lg:text-ui text-muted-foreground">{t('reply.verdict.confidence', { level: t(`reply.verdict.levels.${verdict.confidence}`) })}</span>
+            <span className="text-detail lg:text-ui text-muted-foreground">{t('reply.verdict.confidence', { level: t(`reply.verdict.levels.${verdict.confidence}`) })}</span>
           </div>
           <ul className="space-y-1 text-sm text-foreground">
             <li data-testid="radar-verdict-numero">
@@ -93,7 +93,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
                     : t('reply.verdict.numberMismatchUnknown'))
                   : t('reply.verdict.numberUnreadable')}
               {verdict.number_matches !== null ? (
-                <span className="text-[0.75rem] lg:text-ui text-muted-foreground"> ({t(verdict.number_checked_by === 'code' ? 'reply.verdict.checkedByCode' : 'reply.verdict.checkedByModel')})</span>
+                <span className="text-detail lg:text-ui text-muted-foreground"> ({t(verdict.number_checked_by === 'code' ? 'reply.verdict.checkedByCode' : 'reply.verdict.checkedByModel')})</span>
               ) : null}
             </li>
             <li data-testid="radar-verdict-clauses">
@@ -101,13 +101,13 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
                 ? t('reply.verdict.clauses', { found: clauses.trouvees, total: clauses.total })
                 : t('reply.verdict.clausesIncomplete', { found: clauses?.trouvees ?? 0 })}
               {clauses && clauses.manquantes.length > 0 ? (
-                <span className="text-[0.75rem] lg:text-ui text-muted-foreground"> ({t('reply.verdict.clausesMissing', { missing: clauses.manquantes.join(', ') })})</span>
+                <span className="text-detail lg:text-ui text-muted-foreground"> ({t('reply.verdict.clausesMissing', { missing: clauses.manquantes.join(', ') })})</span>
               ) : null}
             </li>
             {verdict.counterpart_name ? <li>{t('reply.verdict.counterpart', { name: verdict.counterpart_name })}</li> : null}
           </ul>
           <div className="space-y-0.5">
-            <p className="text-[0.75rem] font-medium text-muted-foreground">{t('reply.verdict.replyText')}</p>
+            <p className="text-detail font-medium text-muted-foreground">{t('reply.verdict.replyText')}</p>
             {verdict.reply_text ? (
               <q className="block rounded-md bg-muted px-3 py-2 text-sm break-words text-foreground" data-testid="radar-verdict-reponse">{verdict.reply_text}</q>
             ) : (
@@ -116,7 +116,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
           </div>
           {ecarts.length > 0 ? (
             <div className="rounded-lg border border-warning/60 bg-warning/5 p-3" data-testid="radar-verdict-ecarts">
-              <p className="text-[0.75rem] font-medium text-foreground">{t('reply.verdict.discordances')}</p>
+              <p className="text-detail font-medium text-foreground">{t('reply.verdict.discordances')}</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground">
                 {ecarts.map((code) => (
                   <li key={code}>{DISCORDANCES_RADAR[code] ? tOutcome(`discordances.${DISCORDANCES_RADAR[code]}`) : code}</li>
@@ -129,7 +129,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
 
       {recue ? (
         <div className="space-y-0.5">
-          <p className="text-[0.75rem] font-medium text-muted-foreground">{t('reply.receivedText')}</p>
+          <p className="text-detail font-medium text-muted-foreground">{t('reply.receivedText')}</p>
           {reponse.transcript ? (
             <pre className="rounded-md bg-muted p-3 font-sans text-sm break-words whitespace-pre-wrap text-foreground" data-testid="radar-reponse-texte">{reponse.transcript}</pre>
           ) : (
@@ -151,7 +151,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
 
       {recue ? null : reponse.captures.length > 0 ? (
         <div className="space-y-1">
-          <p className="text-[0.75rem] font-medium text-muted-foreground">{t('reply.captures')}</p>
+          <p className="text-detail font-medium text-muted-foreground">{t('reply.captures')}</p>
           <ul className="flex flex-wrap gap-2">
             {reponse.captures.map((capture, i) => (
               <li key={capture.id}>
@@ -180,7 +180,7 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
             name: reponse.confirmed_by?.name ?? '—',
             date: fmt.dateTime(reponse.confirmed_at),
           })}
-          {reponse.confirmation_reason ? <span className="block text-[0.75rem] text-muted-foreground">{t('reply.verdict.confirmationReason', { reason: reponse.confirmation_reason })}</span> : null}
+          {reponse.confirmation_reason ? <span className="block text-detail text-muted-foreground">{t('reply.verdict.confirmationReason', { reason: reponse.confirmation_reason })}</span> : null}
         </p>
       ) : null}
       {reponse.revoked_at !== null ? (

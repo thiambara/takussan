@@ -50,7 +50,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
 
   return (
     <div className="flex min-w-0 flex-1 flex-col" data-testid="moderation-liste">
-      <div className="flex h-10 flex-none items-center gap-3 border-b border-border px-4 text-[0.75rem] font-medium text-muted-foreground max-md:hidden">
+      <div className="flex h-10 flex-none items-center gap-3 border-b border-border px-4 text-detail font-medium text-muted-foreground max-md:hidden">
         {cases ? (
           <input
             type="checkbox"
@@ -127,7 +127,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
           );
         })}
       </ul>
-      <div className="flex h-10 flex-none items-center gap-2 px-4 text-[0.75rem] text-muted-foreground">
+      <div className="flex h-10 flex-none items-center gap-2 px-4 text-detail text-muted-foreground">
         <span className="flex-1 tabular-nums" data-testid="moderation-pagination">{t('liste.pagination', { debut, fin, total })}</span>
         <button
           type="button"

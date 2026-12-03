@@ -77,6 +77,7 @@ police de 20 px). Une page de `/app` n'écrit **aucune valeur arbitraire** pour 
 |---|---|---|
 | `text-[10px]` | `text-pastille` | chiffre d'une pastille de compte |
 | `text-[11px]` | `text-legende` | légende, libellé d'onglet du bas |
+| `text-[12px]` | `text-detail` | détail, aide, pastille de la console (ADR-0142, amendement du 2026-12-03) |
 | `text-[13px]` | `text-ui` | méta, détail de ligne, fil d'Ariane, libellé de chiffre clé |
 | `text-[14px]` | `text-onglet` | libellé d'un onglet de page de la console (`SousNavigation`) : `text-sm` y rendait 12,6 px |
 | `text-[15px]` | `text-corps` | titre de ligne et de carte, bouton d'action principale |

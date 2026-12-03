@@ -176,3 +176,5 @@ _(à remplir par implementing-specs)_
 - a-1 (chargement) non atteignable par l'outil : le serveur amorce les données ; couvert par les tests.
 
 AC-F4 coché : zones de la coque ≤ 0,5 % sur tous les écrans. AC-F2/F3/F5 restent ouverts (rideau à valider par la session, écart de brique). Rapports : `takussan-web/.fidelite/TCK-3038/`.
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 56 conformes · 53 écarts · 15,87 % (avant : 62 · 54 · 8,63 %) ; a-0 téléphone 30 conformes · 20 écarts · 7,54 % (avant : 30 · 21 · 7,2 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Au bureau, l'état du jour diffère de la maquette : une alerte « E-mail dégradé » ouvre l'accueil, et les données sont celles de décembre. Les 15,87 % et la baisse des conformes (62 → 56) viennent de cet état, pas des briques ; la mesure n'est pas comparable à l'avant.

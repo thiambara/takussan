@@ -32,14 +32,14 @@ export function Chiffre({
 }) {
   return (
     <div data-testid={testid} className="min-w-0 rounded-xl border border-border bg-card px-3 py-2.5 md:px-4 md:py-3">
-      <p className="flex items-center gap-1.5 truncate text-[0.75rem] leading-normal text-muted-foreground md:font-medium">
+      <p className="flex items-center gap-1.5 truncate text-detail leading-normal text-muted-foreground md:font-medium">
         {alerte ? <span className="size-1.5 flex-none rounded-full bg-warning" aria-hidden="true" /> : null}
         {libelle}
       </p>
       <p className="mt-0.5 truncate font-display text-[1.125rem] font-semibold leading-normal tabular-nums md:mt-1 md:text-[1.375rem] md:leading-tight md:tracking-titre">
         {valeur}
       </p>
-      {detail ? <p className="truncate text-[0.75rem] leading-normal md:mt-0.5 tabular-nums text-muted-foreground">{detail}</p> : null}
+      {detail ? <p className="truncate text-detail leading-normal md:mt-0.5 tabular-nums text-muted-foreground">{detail}</p> : null}
     </div>
   );
 }

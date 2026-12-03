@@ -259,7 +259,7 @@ export function FileDesConversations() {
         >
           <div className="md:flex md:min-h-0 md:overflow-clip md:rounded-xl md:border md:border-border md:bg-card max-md:-mx-4">
             <div className="@container flex min-w-0 flex-1 flex-col" data-testid="conversations-liste">
-              <div className="flex h-10 flex-none items-center gap-3 border-b border-border px-4 text-[0.75rem] font-medium text-muted-foreground max-md:hidden">
+              <div className="flex h-10 flex-none items-center gap-3 border-b border-border px-4 text-detail font-medium text-muted-foreground max-md:hidden">
                 <div className={GRILLE} aria-hidden="true">
                   <span className="col-span-2 md:col-span-1">{t('colonnes.fil')}</span>
                   <span>{t('colonnes.motif')}</span>
@@ -325,7 +325,7 @@ export function FileDesConversations() {
                   );
                 })}
               </ul>
-              <div className="flex h-10 flex-none items-center gap-2 px-4 text-[0.75rem] text-muted-foreground">
+              <div className="flex h-10 flex-none items-center gap-2 px-4 text-detail text-muted-foreground">
                 <span className="flex-1 tabular-nums" data-testid="conversations-pagination">{titreDeLaListe}</span>
                 {debut && (traites ?? 0) > 0 ? (
                   <button type="button" className="font-medium text-primary hover:underline md:hidden" onClick={() => poser('filter[status]', 'handled')}>

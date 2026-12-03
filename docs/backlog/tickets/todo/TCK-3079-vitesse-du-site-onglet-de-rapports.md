@@ -135,3 +135,5 @@ Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDE
 - Données : la base de dev n'est pas le jeu de la maquette (noms, comptes, dates) — les écarts de texte qui en viennent sont des absents « des deux côtés », pas des défauts.
 
 **Critères :** AC-F1 est coché : la fiche existe et les références sont complètes. AC-F5 est coché : c'est le tableau. AC-F6 est coché : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe ; à 1280, la table tient sans défilement. AC-F2 et AC-F3 restent ouverts, à cause des écarts de brique et des écrans 2, 3 et 4 non reproduits. AC-F4 reste ouvert : onglets 3,5 %.
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 66 conformes · 75 écarts · 5,33 % (avant : 58 · 83 · 6,43 %) ; a-0 téléphone 33 conformes · 26 écarts · 18,25 % (avant : 33 · 25 · 21,59 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

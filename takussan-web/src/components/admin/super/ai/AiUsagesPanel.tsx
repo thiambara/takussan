@@ -112,7 +112,7 @@ export function AiUsagesPanel() {
     <div className="-mx-4 space-y-0" data-testid="usages-au-telephone">
       {groupes.map((g) => (
         <section key={g.domaine} aria-label={t(`domaines.${g.domaine}`)}>
-          <p className="px-4 pt-4 pb-1.5 text-[0.75rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t(`domaines.${g.domaine}`)}</p>
+          <p className="px-4 pt-4 pb-1.5 text-detail font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t(`domaines.${g.domaine}`)}</p>
           <ul className="divide-y divide-border border-y border-border bg-card">
             {g.usages.map((u) => (
               <li key={u.key} className="flex min-h-14 items-center gap-3 px-4 py-2">
@@ -124,7 +124,7 @@ export function AiUsagesPanel() {
                 </span>
                 <span className="flex-none text-right text-[0.875rem] tabular-nums">
                   <MontantIa usd={u.spent_today_usd} taux={taux} />
-                  <span className="block text-[0.75rem] text-muted-foreground">
+                  <span className="block text-detail text-muted-foreground">
                     / {u.daily_budget_usd === null ? t('sansPlafond') : libelleMontantIa(u.daily_budget_usd, taux)}
                   </span>
                 </span>
@@ -149,7 +149,7 @@ export function AiUsagesPanel() {
       <TableBody>
         {groupes.map((g) => [
           <TableRow key={`domaine-${g.domaine}`} className="h-8 bg-muted/40 hover:bg-muted/40">
-            <TableCell colSpan={5} className="py-0 text-[0.75rem] font-semibold tracking-[0.05em] text-muted-foreground uppercase">
+            <TableCell colSpan={5} className="py-0 text-detail font-semibold tracking-[0.05em] text-muted-foreground uppercase">
               {t(`domaines.${g.domaine}`)}
             </TableCell>
           </TableRow>,
@@ -158,7 +158,7 @@ export function AiUsagesPanel() {
               <TableCell className="max-w-0">{nomDeLUsage(u)}</TableCell>
               <TableCell className="text-muted-foreground">
                 {tRoles(u.role)}
-                {u.forced ? <span className="block text-[0.75rem]">{t('force', { modele: u.forced.model })}</span> : null}
+                {u.forced ? <span className="block text-detail">{t('force', { modele: u.forced.model })}</span> : null}
               </TableCell>
               <TableCell>{depense(u)}</TableCell>
               <TableCell>{etat(u)}</TableCell>
@@ -189,7 +189,7 @@ export function AiUsagesPanel() {
       <EtatDeLecture chargement={usages.isPending && lecteur} erreur={usages.error} onRetry={() => void usages.refetch()} quoi="liste">
         {contenu}
       </EtatDeLecture>
-      {telephone ? null : <p className="text-[0.75rem] text-muted-foreground">{t('aide')}</p>}
+      {telephone ? null : <p className="text-detail text-muted-foreground">{t('aide')}</p>}
 
       {regle ? (
         <ReglagesDeLUsage

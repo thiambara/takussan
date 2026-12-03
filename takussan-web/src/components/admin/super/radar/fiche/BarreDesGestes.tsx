@@ -103,7 +103,7 @@ export function BarreDeFiche({ formulaire, corrections, editable, erreurGeste, a
             </Button>
             {corrections.nombre > 0 ? (
               <>
-                <span className="text-[0.75rem] text-warning">{t('actions.dirty', { count: corrections.nombre })}</span>
+                <span className="text-detail text-warning">{t('actions.dirty', { count: corrections.nombre })}</span>
                 <Button type="button" variant="ghost" size="sm" disabled={corrections.enCours} onClick={corrections.abandonner}>
                   {t('actions.discard')}
                 </Button>

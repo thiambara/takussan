@@ -315,10 +315,10 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
                   <legend className="mb-1.5 text-ui font-medium">{tc('wolof')}</legend>
                   <Input profil="phrase" aria-label={tc('titreWo')} placeholder={tc('titreFrAide')} value={form.titleWo} onChange={(e) => changer({ titleWo: e.target.value })} />
                   <Textarea profil="texte-long" rows={2} aria-label={tc('texteWo')} placeholder={tc('texteFrAide')} value={form.bodyWo} onChange={(e) => changer({ bodyWo: e.target.value })} />
-                  <p className="text-[0.75rem] text-muted-foreground">{tc('wolofAide')}</p>
+                  <p className="text-detail text-muted-foreground">{tc('wolofAide')}</p>
                 </fieldset>
               ) : (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-[0.75rem] text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-detail text-muted-foreground">
                   <span className="font-medium text-encre-douce">{tc('wolof')}</span>
                   <span className="min-w-0 flex-1">{tc('wolofAide')}</span>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setWolofOuvert(true)}>
@@ -390,7 +390,7 @@ export function ComposeurDAnnonce({ ouverture, surFermer }: ComposeurDAnnoncePro
               )}
             </p>
             {form.audiences.map((a) => (
-              <p key={a} className="mt-0.5 text-[0.75rem] text-muted-foreground">{tc(`${a}Aide`)}</p>
+              <p key={a} className="mt-0.5 text-detail text-muted-foreground">{tc(`${a}Aide`)}</p>
             ))}
           </Bloc>
 
@@ -497,7 +497,7 @@ function Apercu({ form }: { readonly form: FormState }) {
 }
 
 function SousTitre({ children }: { readonly children: ReactNode }) {
-  return <p className="mb-1.5 text-[0.75rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{children}</p>;
+  return <p className="mb-1.5 text-detail font-semibold tracking-[0.06em] text-muted-foreground uppercase">{children}</p>;
 }
 
 function Bloc({ titre, children }: { readonly titre: string; readonly children: ReactNode }) {
@@ -537,7 +537,7 @@ function Champ({
       <Label htmlFor={id} className="mb-1.5 text-ui">{libelle}</Label>
       {children}
       <Manquant id={id} visible={manquant} />
-      {aide ? <div className="mt-1 text-[0.75rem] text-muted-foreground">{aide}</div> : null}
+      {aide ? <div className="mt-1 text-detail text-muted-foreground">{aide}</div> : null}
     </div>
   );
 }

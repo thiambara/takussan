@@ -142,7 +142,7 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
         <Icone file={file} />
         <span className="min-w-0 flex-1">
           <span className="block text-[14px] font-medium text-encre-douce">{nom}</span>
-          <span className="block text-[12px]">{t('indisponible')}</span>
+          <span className="block text-detail">{t('indisponible')}</span>
         </span>
         <button type="button" onClick={onRetry} className="inline-flex flex-none items-center gap-1.5 text-[13px] font-medium text-encre-douce hover:text-foreground">
           <RotateCw className="size-3.5" aria-hidden="true" />
@@ -167,14 +167,14 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
             {f.nombre(file.count)}
           </span>
         </span>
-        <span className="block truncate text-[12px] text-muted-foreground max-md:hidden">{contenu(file, t, f, lecture)}</span>
+        <span className="block truncate text-detail text-muted-foreground max-md:hidden">{contenu(file, t, f, lecture)}</span>
         {quand ? (
           <span className={cn('block truncate text-[13px] md:hidden', file.urgency === 'deadline' ? 'text-destructive' : 'text-muted-foreground')}>{quand}</span>
         ) : null}
       </span>
       <span
         className={cn(
-          'w-[164px] flex-none text-right text-[12px] tabular-nums max-md:hidden',
+          'w-[164px] flex-none text-right text-detail tabular-nums max-md:hidden',
           file.urgency === 'deadline' ? 'font-medium text-destructive' : 'text-muted-foreground',
         )}
       >
@@ -186,7 +186,7 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
             href={href}
             className={cn(
               buttonVariants({ variant: varianteDuBouton, size: 'sm' }),
-              'h-[2rem] w-[104px] flex-none rounded-md max-md:hidden',
+              'w-[104px] flex-none max-md:hidden',
             )}
           >
             {verbe}
@@ -291,7 +291,7 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
           ) : null}
           {vides.length > 0 ? (
             // Au téléphone, les files vides ne se nomment pas (maquette a-0, a-5) : seules les files qui attendent comptent.
-            <p className="flex min-h-[40px] items-center gap-2 border-t border-border px-4 text-[12px] text-muted-foreground max-md:hidden" data-testid="files-vides">
+            <p className="flex min-h-[40px] items-center gap-2 border-t border-border px-4 text-detail text-muted-foreground max-md:hidden" data-testid="files-vides">
               <CircleCheckBig className="size-3.5 flex-none stroke-2 text-success" aria-hidden="true" />
               {t('rienEnAttente', { files: vides.map((file) => t(`files.${file.key}.nom`)).join(' · ') })}
             </p>

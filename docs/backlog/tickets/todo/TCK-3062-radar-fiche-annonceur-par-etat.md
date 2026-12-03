@@ -150,3 +150,5 @@ Zones > 0,5 % : console-f12-fiche-annonceur a-0 telephone : en-tête du téléph
 
 - AC-F1 coché (8 écrans, rôles, motif écrit pour l'écran 1). AC-F5 coché. AC-F6 déjà coché. AC-F2/F3 non cochés (téléphone structurel, briques). AC-F4 non coché (en-tête du téléphone 6,4 %, colonne 0,55 %).
 - Rapports : `takussan-web/.fidelite/TCK-3062/` (non versionné).
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 53 conformes · 29 écarts · 13 % (avant : 53 · 29 · 12,93 %) ; a-0 téléphone 0 conformes · 12 écarts · 29,85 % (avant : 0 · 12 · 29,85 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

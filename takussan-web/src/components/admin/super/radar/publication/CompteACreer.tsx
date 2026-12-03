@@ -39,7 +39,7 @@ export function CompteACreer({ nom, compte }: CompteACreerProps) {
           <dd className="text-foreground">{compte.exists ? t('existingSpace') : compte.space_name}</dd>
         </dl>
       </div>
-      <p className="text-[0.75rem] text-muted-foreground">{compte.exists ? t('noteExisting') : t('noteNew')}</p>
+      <p className="text-detail text-muted-foreground">{compte.exists ? t('noteExisting') : t('noteNew')}</p>
     </section>
   );
 }

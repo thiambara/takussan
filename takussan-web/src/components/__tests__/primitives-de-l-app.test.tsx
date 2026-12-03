@@ -155,8 +155,14 @@ describe('TCK-2687 — hors de la portée `/app`, les primitives rendent les cla
       info: 'bg-info/10 text-info',
     };
     render(<StatusBadge tone={tone} label="X" data-testid="p" />);
+    // ADR-0142 (amendement du 2026-12-03) — la hauteur, le texte et le bord passent par des jetons dont la
+    // valeur hors portée est celle d'avant (`h-auto`, `text-xs`, 1 px) : `portee-de-la-console.test.ts` les garde.
     const attendu = ensemble(
-      cn(badgeVariants({ variant: 'outline' }), 'h-auto gap-1 border-transparent py-0.5', TON_AVANT[tone]),
+      cn(
+        badgeVariants({ variant: 'outline' }),
+        'h-pastille-statut gap-1 border-(length:--epaisseur-pastille-statut) border-transparent py-0.5 text-pastille-statut',
+        TON_AVANT[tone],
+      ),
     );
     expect(horsPortee(screen.getByTestId('p'))).toEqual(attendu);
   });

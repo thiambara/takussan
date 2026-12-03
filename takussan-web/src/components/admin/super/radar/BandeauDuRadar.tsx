@@ -44,7 +44,7 @@ function Case({ valeur, compte, ton, filtre, onBasculer }: CaseProps) {
         'md:aria-pressed:after:absolute md:aria-pressed:after:inset-x-2.5 md:aria-pressed:after:bottom-0 md:aria-pressed:after:h-0.5 md:aria-pressed:after:rounded-full md:aria-pressed:after:bg-primary',
       )}
     >
-      <span className="text-[0.75rem] whitespace-nowrap text-muted-foreground group-aria-pressed:font-semibold group-aria-pressed:text-foreground">
+      <span className="text-detail whitespace-nowrap text-muted-foreground group-aria-pressed:font-semibold group-aria-pressed:text-foreground">
         {t(`filtres.${valeur}`)}
       </span>
       <span

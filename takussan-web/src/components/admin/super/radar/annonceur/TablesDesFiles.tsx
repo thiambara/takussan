@@ -126,7 +126,7 @@ function Verdict({ ligne, enLigne }: { readonly ligne: RadarAdvertiserRow; reado
     return (
       <span className="flex items-center gap-2">
         <StatusBadge tone={TON_DU_VERDICT[verdict.decision]} label={tVerdict(`classifications.${verdict.decision}`)} />
-        <span className="flex-1 text-[0.75rem] text-muted-foreground">
+        <span className="flex-1 text-detail text-muted-foreground">
           {t('reply.verdictOfAi')}
           {verdict.confidence ? ` · ${t('reply.confidence', { level: tVerdict(`levels.${verdict.confidence}`) })}` : null}
         </span>
@@ -175,7 +175,7 @@ export function ActionsDeLaLigne({ ligne, file, plein }: { readonly ligne: Radar
   const t = useTranslations(T);
   const hrefDeLaFiche = useHrefDeLaFiche();
   // Au bureau, le petit bouton de la maquette (28 px, 13 px) ; au téléphone, 44 px pleine largeur.
-  const taille = plein ? 'h-11 w-full text-[0.9375rem]' : 'h-[1.75rem] px-[0.625rem] text-[0.75rem]';
+  const taille = plein ? 'h-11 w-full text-[0.9375rem]' : 'h-[1.75rem] px-[0.625rem] text-detail';
   if (file === 'replied') {
     return (
       <Link href={hrefDeLaFiche(ligne.id, file)} className={cn(buttonVariants({ size: 'sm' }), taille, 'whitespace-nowrap')}>
@@ -395,7 +395,7 @@ export function TableDeLaFile({ file, lignes }: { readonly file: RadarAdvertiser
         ),
       })}
       density="compact"
-      className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.5rem] [&_thead_th]:text-[0.75rem]"
+      className="hidden md:block [&_table]:table-fixed [&_thead_tr]:h-[2.5rem] [&_thead_th]:text-detail"
       data-testid={`table-${file}`}
     />
   );
@@ -427,7 +427,7 @@ export function CartesDeLaFile({ file, lignes }: { readonly file: RadarAdvertise
                 {file === 'replied' ? null : <span className="tabular-nums"> · {r.phone ? formaterTelephone(r.phone) : t('noPhone')}</span>}
               </p>
             </div>
-            {file === 'replied' ? <span className="text-[0.75rem] text-muted-foreground">{age(r.reply?.received_at)}</span> : null}
+            {file === 'replied' ? <span className="text-detail text-muted-foreground">{age(r.reply?.received_at)}</span> : null}
           </div>
           {r.do_not_contact_at !== null ? <StatusBadge tone="danger" label={t('doNotContact')} className="mt-2" /> : null}
           {file === 'replied' ? (
@@ -436,7 +436,7 @@ export function CartesDeLaFile({ file, lignes }: { readonly file: RadarAdvertise
                 <Quote className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
                 <p className="text-[0.9375rem] leading-snug">{r.reply?.excerpt ?? t('reply.noExcerpt')}</p>
               </div>
-              <p className="mt-2 text-[0.75rem] text-muted-foreground">{canal(r)}</p>
+              <p className="mt-2 text-detail text-muted-foreground">{canal(r)}</p>
               <div className="mt-3">
                 <Verdict ligne={r} enLigne />
               </div>
@@ -459,7 +459,7 @@ export function CartesDeLaFile({ file, lignes }: { readonly file: RadarAdvertise
             </p>
           )}
           {r.claim ? (
-            <p className="mt-1 text-[0.75rem] text-muted-foreground">
+            <p className="mt-1 text-detail text-muted-foreground">
               <PriseEnCharge ligne={r} />
             </p>
           ) : null}

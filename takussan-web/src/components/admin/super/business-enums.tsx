@@ -101,7 +101,7 @@ export function EnumValueTable({ item }: { readonly item: BusinessEnum }) {
     <div className="overflow-x-auto rounded-xl border border-border bg-card" data-component="table-valeurs">
       <table className="min-w-full text-corps md:text-ui">
         <caption className="sr-only">{libelles.nom(item)} — {libelles.description(item)}</caption>
-        <thead className="border-b border-border text-left text-[0.75rem] text-muted-foreground">
+        <thead className="border-b border-border text-left text-detail text-muted-foreground">
           <tr>
             <th scope="col" className="h-10 px-4 font-medium">{t('valeur')}</th>
             <th scope="col" className="h-10 w-32 px-4 text-right font-medium">{t('annonces')}</th>
@@ -178,7 +178,7 @@ export function ValeursMetier() {
           </div>
           <div className="min-w-0 flex-1 space-y-2">
             <EnumValueTable item={selected} />
-            <p className="text-[0.75rem] text-muted-foreground">{t('codeNotice')}</p>
+            <p className="text-detail text-muted-foreground">{t('codeNotice')}</p>
           </div>
         </div>
       ) : null}

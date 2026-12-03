@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils"
 const buttonVariants = cva(
   // TCK-2712 (7) — `text-bouton` (jeton de `densite-de-l-app`) : `text-sm` partout, sauf au pointeur
   // grossier dès `lg` dans `/app`, où un bouton de 44 px reçoit le texte du téléphone (14 px).
-  "inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-bouton font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:scale-[0.96] motion-reduce:active:not-aria-[haspopup]:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-bouton font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:scale-[0.96] motion-reduce:active:not-aria-[haspopup]:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -61,20 +61,24 @@ const buttonVariants = cva(
       size: {
         // TCK-2686 (amende TCK-2460) — les hauteurs viennent des jetons de l'échelle de densité :
         // `h-controle` vaut `h-10` hors portée, 44 px sous le pouce et `h-9` au bureau dans `/app`.
+        // ADR-0142 (amendement du 2026-12-03) — `h-bouton` et `rounded-bouton` valent `h-controle` et
+        // `rounded-lg` hors de la console ; sous elle, au bureau, 32 px et `rounded-md` (sa maquette).
+        // Le rayon vit dans CHAQUE taille, plus dans la base : un `buttonVariants()` posé sans `cn()`
+        // aurait porté `rounded-lg` ET `rounded-bouton`, et l'ordre de la feuille aurait départagé.
         default:
-          "h-controle gap-1.5 px-3.5 plancher-tactile-10 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+          "h-bouton rounded-bouton gap-1.5 px-3.5 plancher-tactile-10 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-controle-petit gap-petit-bouton-espace plancher-tactile-9 rounded-petit-bouton px-petit-bouton-x text-petit-bouton in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-11 gap-1.5 px-4 plancher-tactile-10 has-data-[icon=inline-end]:pr-3.5 has-data-[icon=inline-start]:pl-3.5",
+        lg: "h-11 rounded-lg gap-1.5 px-4 plancher-tactile-10 has-data-[icon=inline-end]:pr-3.5 has-data-[icon=inline-start]:pl-3.5",
         // TCK-2686 — l'action principale (barre collante, pied de formulaire) : 48 px, px-5, 15 px.
-        xl: "h-controle-action gap-1.5 px-5 text-corps plancher-tactile-10 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
+        xl: "h-controle-action rounded-lg gap-1.5 px-5 text-corps plancher-tactile-10 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
         // L'ordre compte pour `scripts/i18n-scan.mjs` : « controle plancher » se lirait comme une phrase.
-        icon: "plancher-tactile-carre-10 size-controle",
+        icon: "plancher-tactile-carre-10 size-controle rounded-lg",
         "icon-xs":
           "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
         "icon-sm":
           "size-8 plancher-tactile-carre-9 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-11",
+        "icon-lg": "size-11 rounded-lg",
       },
     },
     defaultVariants: {

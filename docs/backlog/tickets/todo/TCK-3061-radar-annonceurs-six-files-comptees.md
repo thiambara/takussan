@@ -153,3 +153,5 @@ Zones > 0,5 % : console-f12-annonceurs a-1 bureau-1280 : colonne 0.55 %; console
 
 - AC-F1 coché (rôles lus, 8/8 écrans). AC-F5 coché (tableau ci-dessus). AC-F6 coché : table 940/940 à 1280 ; document 0 à 1024 et 768 (`balayer`) — à 1024 seule la barre des files défile dans son propre conteneur (722/686). AC-F2/F3 non cochés : écarts de brique, de coque et résidu de densité ; absents non tous motivés. AC-F4 non coché : zones de coque > 0,5 %.
 - Rapports : `takussan-web/.fidelite/TCK-3061/` (non versionné).
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 61 conformes · 32 écarts · 2,6 % (avant : 60 · 33 · 2,89 %) ; a-0 téléphone 30 conformes · 19 écarts · 15,55 % (avant : 30 · 19 · 18,12 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

@@ -222,7 +222,7 @@ function ActionsDeLAnnonce({
   return (
     <Geste geste={GESTE_SUPER_ADMIN}>
       <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap text-legende font-medium text-encre-douce">
-        <Button type="button" variant="ghost" size="sm" className="text-[0.75rem]" onClick={surModifier} aria-label={t('modifierLigne', { title: titre })}>
+        <Button type="button" variant="ghost" size="sm" className="text-detail" onClick={surModifier} aria-label={t('modifierLigne', { title: titre })}>
           <Pencil className="size-3.5 stroke-2" aria-hidden="true" />
           {t('modifier')}
         </Button>
@@ -234,7 +234,7 @@ function ActionsDeLAnnonce({
             type="button"
             variant="ghost"
             size="sm"
-            className="text-[0.75rem] text-destructive hover:text-destructive"
+            className="text-detail text-destructive hover:text-destructive"
             disabled={arret.isPending}
             onClick={() => arret.mutate()}
             aria-label={t('arreterLigne', { title: titre })}
@@ -243,7 +243,7 @@ function ActionsDeLAnnonce({
             {t('arreter')}
           </Button>
         ) : annonce.state === 'stopped' ? (
-          <Button type="button" variant="ghost" size="sm" className="text-[0.75rem]" disabled={relance.isPending} onClick={() => relance.mutate()} aria-label={t('relancerLigne', { title: titre })}>
+          <Button type="button" variant="ghost" size="sm" className="text-detail" disabled={relance.isPending} onClick={() => relance.mutate()} aria-label={t('relancerLigne', { title: titre })}>
             <Play className="size-3.5 stroke-2" aria-hidden="true" />
             {t('relancer')}
           </Button>

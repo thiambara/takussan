@@ -88,7 +88,7 @@ export function FiltresDeModeration({ filtres, aDroite }: { readonly filtres: Fi
       <Button type="button" variant="ghost" size="sm" onClick={() => router.replace('?')} disabled={!poses && !surPageInterieure}>
         {tBarre('reset')}
       </Button>
-      {aDroite ? <div className="ml-auto flex flex-none items-center gap-2 text-[0.75rem]">{aDroite}</div> : null}
+      {aDroite ? <div className="ml-auto flex flex-none items-center gap-2 text-detail">{aDroite}</div> : null}
     </div>
   );
 }

@@ -182,3 +182,5 @@ Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BA
 - AC-F4 : non coché. Le rail (0,09) et la colonne (0,44) tiennent, sauf pour le lecteur (a-21) et l'en-tête de détail au téléphone (5,8 à 6,9 %).
 - AC-F5 : coché, pour les écrans relevés.
 - AC-F6 : non coché. `balayer` donne un débord de 0 à 768, 1024 et 1280, mais la liste n'a que 460 px à 1280 au lieu de 520 (écart déjà noté).
+
+**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 58 conformes · 46 écarts · 15,73 % (avant : 58 · 46 · 15,85 %) ; a-0 téléphone 29 conformes · 12 écarts · 15,22 % (avant : 29 · 12 · 15,24 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.

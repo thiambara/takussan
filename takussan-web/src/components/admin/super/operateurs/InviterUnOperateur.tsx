@@ -113,8 +113,8 @@ export function InviterUnOperateur({ open, onOpenChange, onInvited }: InviterUnO
                 <input type="radio" name="operateur-invite-niveau" value={n} checked={niveau === n} onChange={() => setNiveau(n)} className="mt-0.5 accent-primary" />
                 <span className="min-w-0 flex-1 text-ui font-semibold">
                   {tNiveaux(`${n}.label`)}
-                  {n === 'viewer' ? <span className="ml-2 text-[0.75rem] font-normal text-muted-foreground">{t('parDefaut')}</span> : null}
-                  <span className="mt-0.5 block text-[0.75rem] font-normal leading-snug text-muted-foreground">{tNiveaux(`${n}.hint`)}</span>
+                  {n === 'viewer' ? <span className="ml-2 text-detail font-normal text-muted-foreground">{t('parDefaut')}</span> : null}
+                  <span className="mt-0.5 block text-detail font-normal leading-snug text-muted-foreground">{tNiveaux(`${n}.hint`)}</span>
                 </span>
               </label>
             ))}

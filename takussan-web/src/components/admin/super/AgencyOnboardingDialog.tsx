@@ -193,7 +193,7 @@ function AssistantDeCreation() {
                   onValueChange={(value) => setAgency({ ...agency, currency: value ?? 'XOF' })}
                   items={currencyOptions}
                 >
-                  <SelectTrigger className="data-[size=default]:h-9 w-full" aria-label={t('currencyAria')}>
+                  <SelectTrigger className="w-full max-md:data-[size=default]:h-9" aria-label={t('currencyAria')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
