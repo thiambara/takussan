@@ -1,6 +1,6 @@
 {
   "ticket": "TCK-3036",
-  "coque": true,
+  "coque": false,
   "ecrans": [
     {
       "page": "console-coque",
@@ -103,29 +103,92 @@
     }
   ],
   "produit": {
-    "route": "/super-admin/kyc",
-    "persona": "console-support",
+    "route": "/super-admin (l'accueil : les écrans de la maquette sont tous dessinés sur lui)",
+    "persona": "console-super-admin (c-0, c-3, c-5, c-7, c-8) · console-support (c-1, c-6) · console-viewer (c-2, c-4) — jetons à preuve du second facteur (`personas.json`, `secondFacteur`)",
     "etat": "La coque seule est jugée : le contenu de chaque écran appartient à sa page (accueil TCK-3038, agences TCK-3082…). Écrans 0-2 : chaque niveau sur une page de sa famille ; 3-4 : « Aller à » ouvert, requête « dakar » ; 5-6 : menu du compte ouvert ; 7 : session d’impersonation ouverte ; 8 : santé dégradée (`GET /api/admin/health` ≠ ok).",
     "defiler": null,
     "perturber": null
   },
-  "roles": [],
+  "roles": [
+    {
+      "appareil": "desktop",
+      "nom": "console · rail",
+      "maquette": {
+        "zone": {
+          "y": 4,
+          "h": 896,
+          "tol": 4,
+          "wMin": 50,
+          "wMax": 60
+        }
+      },
+      "produit": {
+        "slot": "rail-de-la-console"
+      }
+    },
+    {
+      "appareil": "desktop",
+      "nom": "console · colonne",
+      "maquette": {
+        "zone": {
+          "y": 4,
+          "h": 896,
+          "tol": 4,
+          "wMin": 220,
+          "wMax": 230
+        }
+      },
+      "produit": {
+        "slot": "colonne-de-la-console"
+      }
+    },
+    {
+      "appareil": "mobile",
+      "nom": "console · en-tête",
+      "maquette": {
+        "zone": {
+          "y": 4,
+          "h": 56,
+          "tol": 4,
+          "wMin": 380
+        }
+      },
+      "produit": {
+        "slot": "en-tete-de-la-console"
+      }
+    },
+    {
+      "appareil": "mobile",
+      "nom": "console · barre d'onglets",
+      "maquette": {
+        "boiteDe": "Menu",
+        "min": 56
+      },
+      "produit": {
+        "slot": "onglets-de-la-console"
+      }
+    }
+  ],
   "zones": [
     {
+      "appareil": "desktop",
       "nom": "rail",
-      "selecteur": "[data-slot=\"rail-de-la-console\"]"
+      "role": "console · rail"
     },
     {
+      "appareil": "desktop",
       "nom": "colonne",
-      "selecteur": "[data-slot=\"colonne-de-la-console\"]"
+      "role": "console · colonne"
     },
     {
-      "nom": "en-tete-telephone",
-      "selecteur": "[data-slot=\"en-tete-de-la-console\"]"
+      "appareil": "mobile",
+      "nom": "en-tête du téléphone",
+      "role": "console · en-tête"
     },
     {
-      "nom": "barre-d-onglets",
-      "selecteur": "[data-slot=\"onglets-de-la-console\"]"
+      "appareil": "mobile",
+      "nom": "barre d'onglets",
+      "role": "console · barre d'onglets"
     }
   ],
   "alias": {
@@ -164,6 +227,36 @@
       "propriete": "absent",
       "exception": "technique",
       "motif": "Le point de santé de « Plateforme » le porte ; aucun compteur léger de `failed_jobs` côté API."
+    },
+    {
+      "ecran": "c-*",
+      "element": "encres des lignes de la colonne, icônes de l’en-tête du téléphone",
+      "propriete": "couleur `foreground/80` → `encre-douce` opaque (rgb 76,70,65)",
+      "exception": "accessibilite",
+      "motif": "Exception du ticket (Direction UX) : aucune encre de texte translucide (TCK-658, garde `encre-sans-alpha`) ; même rendu à ±1/255 sur `card`."
+    },
+    {
+      "ecran": "c-*",
+      "element": "pastilles de file du rail et des onglets (Argent, Radar, KYC « 1 », Radar « 5 »), point de santé rouge de « Plateforme » / « Santé »",
+      "propriete": "pixels de zone (rail ≤ 0,25 %, colonne ≤ 0,41 %, onglets ≤ 0,83 % : sous 0,5 % sauf les onglets du support)",
+      "exception": "donnee",
+      "motif": "Comptes et santé de la base de dev (pilote `log` du courrier : santé `degraded`, point rouge sur « Plateforme ») ; seul le compte de file du support passe 0,5 % dans les onglets."
+    },
+    {
+      "ecran": "c-*-bureau-1440",
+      "element": "compte « Alertes » de la colonne",
+      "propriete": "retrait du texte 190,6 → 197,7",
+      "exception": "technique",
+      "motif": "La maquette mesure la pastille (18 × 18) comme nœud de texte, le produit le chiffre qu’elle centre (même pastille de 18 px au même x 247) ; le texte masqué au lecteur d’écran (`sr-only`) du compte décale ensuite l’appariement des nœuds du pied (« MD », nom), qui sont identiques."
+    },
+    {
+      "ecran": "c-2-*",
+      "element": "pastille « Lecture »",
+      "propriete": "couleur `foreground/75` → `encre-douce`",
+      "exception": "accessibilite",
+      "motif": "Même exception d’encre opaque (corrigée de `muted-foreground` à `encre-douce` par cette passe)."
     }
-  ]
+  ],
+  "_lisez-moi": "Format des sélecteurs : celui de `scripts/fidelite/comparer.mjs` (`choisir`) — `slot` côté produit (data-slot posé par la coque), `zone`/`boiteDe` côté maquette, qui ne porte pas ces slots. `coque: false` : les rôles de coque de `/app` (`roles-coque.json`) ne s'appliquent pas à la console. Les fiches TCK-3038 et TCK-3039 étendent celle-ci (`etend`).",
+  "_passe_08": "Passe de fidélité 08 (2026-12-03) : coque relevée sur `/super-admin` aux trois niveaux, téléphone 390 et bureau 1440 ; 360 et 1280 couverts par l’accueil (relevé 1280) et AC-F6 (balayage). Corrigés : trait 2 de « Plus d’actions » et des chevrons du compte (la portée `/app` ramenait 1,75/1,5), pastille « Lecture » en `encre-douce`, compteur de file réservé à qui la décide (le support lit la modération sans compte), titre de l’en-tête = l’entrée (« Alertes » sur « Règles »), « Menu » en avant hors des onglets, liseré à 4 px fixes (`h-[0.25rem]` : la densité ×0,9 le ramenait à 3,6 et décalait rail et colonne de 0,4 px — rail 2,16 → 0,25 %), haut du contenu à 25,2 px au bureau (`lg:pt-7`), « Aller à » : descriptions de Santé, Maintenance, Paramètres (TCK-3073). Écrans 3 à 8 (palette ouverte, menu du compte, impersonation, incident) : non relevés par l’outil (il ne sait pas ouvrir une palette ni une session d’impersonation sans `--perturber` écrit pour chacun) ; leur rendu est couvert par les tests de la coque (AC4, AC5, AC3)."
 }

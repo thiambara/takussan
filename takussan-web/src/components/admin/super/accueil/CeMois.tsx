@@ -26,6 +26,17 @@ const DESTINATIONS: Record<ChiffreDuMois['key'], string> = {
 
 const RAPPORTS = '/super-admin/reports';
 
+/**
+ * Le nom de la page où mène un chiffre (`nav.superAdmin.items`), écrit à côté du chevron (maquette `console-accueil`
+ * a-0, a-4, a-5). « Agences » et « Utilisateurs » mènent à leur propre page : le chiffre la nomme déjà.
+ */
+const NOM_DE_LA_DESTINATION: Readonly<Record<string, string>> = {
+  '/super-admin/payments': 'payments',
+  '/super-admin/plans': 'plans',
+  '/super-admin/properties': 'properties',
+  [RAPPORTS]: 'reports',
+};
+
 const MONTANTS: ReadonlySet<ChiffreDuMois['key']> = new Set(['collected', 'mrr', 'platform_fees']);
 
 function nombre(v: string | number | null | undefined): number | null {
@@ -89,6 +100,7 @@ interface CeMoisProps {
  */
 export function CeMois({ mois, chargement, deuxColonnes, className }: CeMoisProps) {
   const { t, moisDe, valeur, contexte, destination } = useChiffres();
+  const tPages = useTranslations('nav.superAdmin.items');
   const tChiffres = useTranslations('superAdmin.accueil.ceMois.chiffres');
   const rapports = useLienPermis(RAPPORTS);
 
@@ -101,7 +113,7 @@ export function CeMois({ mois, chargement, deuxColonnes, className }: CeMoisProp
         {rapports ? (
           <Link href={rapports} className="inline-flex flex-none items-center gap-0.5 text-[13px] font-medium text-primary hover:underline">
             {t('rapports')}
-            <ChevronRight className="size-3.5" aria-hidden="true" />
+            <ChevronRight className="size-3.5 stroke-2" aria-hidden="true" />
           </Link>
         ) : null}
       </div>
@@ -133,7 +145,12 @@ export function CeMois({ mois, chargement, deuxColonnes, className }: CeMoisProp
                   </span>
                   {texte ? <span className={cn('block truncate text-[12px]', hausse ? 'text-success' : 'text-muted-foreground')}>{texte}</span> : null}
                 </span>
-                {href ? <ChevronRight className="size-3.5 flex-none text-muted-foreground" aria-hidden="true" /> : null}
+                {href ? (
+                  <span className="inline-flex flex-none items-center gap-0.5 text-[11px] text-muted-foreground">
+                    {NOM_DE_LA_DESTINATION[href] ? <span data-slot="destination">{tPages(NOM_DE_LA_DESTINATION[href])}</span> : null}
+                    <ChevronRight className="size-3.5 flex-none stroke-2" aria-hidden="true" />
+                  </span>
+                ) : null}
               </>
             );
             return (
@@ -172,7 +189,7 @@ export function CeMoisTelephone({ mois, className }: { readonly mois: Mois; read
       {rapports ? (
         <Link href={rapports} className="flex min-h-[52px] items-center gap-2 rounded-xl border border-border bg-card px-4">
           {ligne}
-          <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
+          <ChevronRight className="size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
         </Link>
       ) : (
         <div className="flex min-h-[52px] items-center gap-2 rounded-xl border border-border bg-card px-4">{ligne}</div>
@@ -192,7 +209,7 @@ export function CarteRapports({ href }: { readonly href: string }) {
         </h2>
         <Link href={href} className="inline-flex flex-none items-center gap-0.5 text-[13px] font-medium text-primary hover:underline">
           {t('tous')}
-          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <ChevronRight className="size-3.5 stroke-2" aria-hidden="true" />
         </Link>
       </div>
       <ul className="divide-y divide-border">
@@ -203,7 +220,7 @@ export function CarteRapports({ href }: { readonly href: string }) {
                 <span className="block text-[14px] font-medium">{t(`${cle}.titre`)}</span>
                 <span className="block truncate text-[12px] text-muted-foreground">{t(`${cle}.detail`)}</span>
               </span>
-              <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
+              <ChevronRight className="size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
             </Link>
           </li>
         ))}

@@ -53,7 +53,7 @@ Pas de maquette propre (correctifs) ; les libellés et l'ordre suivent `?p=conso
 - [x] `system-health.tsx` : libellé et `<Geste>` sur le lien.
 - [x] `failed-jobs.tsx` : chiffre après lecture ; « Rejouer » confirmé.
 - [x] `scheduler.tsx` : ordre des colonnes, tri, bascule « En échec », état d'erreur, téléphone.
-- [ ] Titres, sous-titres, `generateMetadata` des trois pages ; descriptions de « Aller à ».
+- [x] Titres, sous-titres, `generateMetadata` des trois pages ; descriptions de « Aller à ».
 - [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
@@ -86,3 +86,4 @@ _(à remplir par implementing-specs)_
 - **« Aller à »** : l'inventaire n'a pas de champ de description et la palette de TCK-3036 n'en lit pas encore : les trois phrases sont posées dans `nav.superAdmin.descriptions.{health,maintenance,settings}` (clés de `cleLibelle`), **pas encore rendues** : la palette de TCK-3036 (`PaletteDeConsole.tsx`) donne la famille en sous-ligne d'une page ; la case du delta reste ouverte pour cette seule partie.
 - **Preuves** : `failed-jobs.tck-3073.test.tsx` (AC2, AC3), `system-health.geste.tck-3073.test.tsx` (AC1), `ScheduledTaskTable.test.tsx` réécrit sur `doublerLApi` (AC4, AC5), `system/__tests__/titres.tck-3073.test.tsx` (AC7). Ablations rouges : `href` sans geste (AC1), compteur `?? 0` (AC2), dialogue court-circuité (AC3), tri retiré (AC4), erreur ignorée (AC5). Chrome 390 : 74 pastilles, `right` max 357, `scrollWidth` 390 (AC6) ; `document.title` relevé « Santé · … », « Planificateur · … » (AC7), viewer et support : 0 lien vers `/system/jobs`.
 - **Écarts** : l'État garde son `ErrorState` (refait par TCK-3072) ; les deux tests « rejeu sans dialogue » de `FailedJobsConsole.test.tsx` sont remplacés par ceux du nouveau fichier.
+- **« Aller à » (passe de fidélité 08)** : `PaletteDeConsole` rend `nav.superAdmin.descriptions.<cleLibelle>` en sous-ligne d'une page qui en a une (Santé, Maintenance, Paramètres), la famille sinon ; test `SuperAdminShell.coque.test.tsx` (« portent leur description en sous-ligne »), rouge avant le branchement.

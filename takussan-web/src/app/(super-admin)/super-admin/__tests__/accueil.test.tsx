@@ -211,6 +211,19 @@ describe('/super-admin — l’accueil de la console par niveau (TCK-3038)', () 
     liensTousPermis(SUPPORT);
   });
 
+  // Passe de fidélité 08 (maquette `console-accueil` a-0, a-5) : un chiffre de « Ce mois » nomme la page où il mène,
+  // sauf « Agences » et « Utilisateurs », qui mènent à la leur.
+  it.each([
+    ['super_admin', SUPER, SUPER_ADMIN, { collected: 'Paiements', mrr: 'Abonnements', platform_fees: 'Paiements', properties_published: 'Biens' }],
+    ['support', SUPPORT, SUPPORT_ACCUEIL, { collected: 'Rapports', mrr: 'Rapports', platform_fees: 'Rapports', properties_published: 'Rapports' }],
+  ] as const)('%s : chaque chiffre de « Ce mois » nomme sa destination', async (_niveau, niveau, donnees, attendus) => {
+    await monter(niveau, donnees);
+    const destinationDe = (cle: string) => document.querySelector(`[data-chiffre="${cle}"] [data-slot="destination"]`)?.textContent ?? null;
+    for (const [cle, libelle] of Object.entries(attendus)) expect(destinationDe(cle)).toBe(libelle);
+    expect(destinationDe('agencies')).toBeNull();
+    expect(destinationDe('users')).toBeNull();
+  });
+
   it('AC6 — santé dégradée (SMS) : bandeau destructive « SMS dégradé depuis HH:MM » en tête', async () => {
     await monter(VIEWER, {
       ...VIEWER_ACCUEIL,
@@ -222,9 +235,12 @@ describe('/super-admin — l’accueil de la console par niveau (TCK-3038)', () 
     expect(bandeau).toHaveAttribute('data-etat', 'incident');
     expect(bandeau).toHaveTextContent('SMS dégradé depuis 13:50 · 2 alertes à voir');
     // Le lien « Alertes » n'existe que si la page est ouverte au niveau (l'inventaire en décide, pas ce test).
-    expect(within(bandeau).queryByRole('link', { name: /Alertes/ })?.getAttribute('href') ?? null).toBe(
-      lienPermis('/super-admin/alerts', peutPour(VIEWER)),
-    );
+    // Deux liens « Alertes » au même endroit : sur la ligne de l'incident au bureau, sur la ligne des alertes au
+    // téléphone (passe de fidélité 08, maquette a-6) ; la feuille de style les départage, pas jsdom.
+    const alertes = within(bandeau).queryAllByRole('link', { name: /Alertes/ }).map((a) => a.getAttribute('href'));
+    const permis = lienPermis('/super-admin/alerts', peutPour(VIEWER));
+    expect(alertes).toEqual(permis === null ? [] : [permis, permis]);
+    expect(within(bandeau).getByTestId('bandeau-alertes').parentElement).toHaveClass('md:hidden');
     expect(within(bandeau).getByRole('link', { name: /Santé/ })).toHaveAttribute('href', '/super-admin/system/health');
   });
 

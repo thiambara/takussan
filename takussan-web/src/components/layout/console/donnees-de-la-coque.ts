@@ -3,7 +3,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
-import type { EntreeDeConsole, FamilleDeConsole } from '@/lib/navigation/inventaire-console';
+import { GESTE_SUPER_ADMIN, type EntreeDeConsole, type FamilleDeConsole } from '@/lib/navigation/inventaire-console';
 import {
   CLE_SANTE_DE_LA_PLATEFORME,
   CLE_TABLEAU_DU_RADAR,
@@ -13,6 +13,7 @@ import {
 import {
   QUEUE_REFETCH_INTERVAL_MS,
   QUEUE_STALE_TIME_MS,
+  SUPER_ADMIN_QUEUES,
   queueCountQueryOptions,
 } from '@/lib/queries/super-admin-queues';
 
@@ -28,9 +29,16 @@ import {
 /** Les entrées dont la pastille ne vient pas d'une file de `super-admin-queues.ts` : les relances Radar dues. */
 const ENTREES_DU_RADAR: ReadonlySet<string> = new Set(['annonceurs', 'radar-annonces']);
 
-/** Les entrées de la console qui portent un compte, et la requête de chacun. */
-function requeteDuCompte(entree: EntreeDeConsole) {
-  if (entree.compteur) return queueCountQueryOptions(entree.compteur);
+/**
+ * Les entrées de la console qui portent un compte, et la requête de chacun. Une FILE (`SUPER_ADMIN_QUEUES`) ne porte
+ * de compte que pour qui la DÉCIDE (aujourd'hui toutes au `super_admin`, comme « À traiter » d'« Aller à ») : le
+ * support lit la modération sans compte (maquette `console-coque` c-1, « Modération en lecture »).
+ */
+function requeteDuCompte(entree: EntreeDeConsole, decide: boolean) {
+  if (entree.compteur) {
+    if (entree.compteur in SUPER_ADMIN_QUEUES && !decide) return null;
+    return queueCountQueryOptions(entree.compteur);
+  }
   if (ENTREES_DU_RADAR.has(entree.id)) {
     // La clé et la réponse ENTIÈRE de `NavigationDuRadar` (un seul appel quand les deux sont montés) ; la coque n'en
     // garde que les relances dues (`select`).
@@ -50,18 +58,19 @@ function requeteDuCompte(entree: EntreeDeConsole) {
  * file, dédoublonnée par sa clé : « Annonces » et « Annonceurs » du Radar lisent la même.
  */
 export function useComptesDeLaConsole(familles: readonly FamilleDeConsole[]): ReadonlyMap<string, number> {
-  const entrees = familles.flatMap((f) => f.entrees).filter((e) => requeteDuCompte(e) !== null);
+  const decide = useAutorisation()(GESTE_SUPER_ADMIN);
+  const entrees = familles.flatMap((f) => f.entrees).filter((e) => requeteDuCompte(e, decide) !== null);
   // Une requête par CLÉ : deux entrées qui lisent la même file n'en lancent qu'une.
   const parCle = new Map<string, NonNullable<ReturnType<typeof requeteDuCompte>>>();
   for (const e of entrees) {
-    const r = requeteDuCompte(e)!;
+    const r = requeteDuCompte(e, decide)!;
     parCle.set(JSON.stringify(r.queryKey), r);
   }
   const cles = [...parCle.keys()];
   const resultats = useQueries({ queries: [...parCle.values()] });
   const comptes = new Map<string, number>();
   for (const e of entrees) {
-    const valeur = resultats[cles.indexOf(JSON.stringify(requeteDuCompte(e)!.queryKey))]?.data;
+    const valeur = resultats[cles.indexOf(JSON.stringify(requeteDuCompte(e, decide)!.queryKey))]?.data;
     if (typeof valeur === 'number') comptes.set(e.id, valeur);
   }
   return comptes;

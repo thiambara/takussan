@@ -8,7 +8,7 @@
       "ecran": 0,
       "nom": "Super-admin",
       "route": "/super-admin",
-      "persona": "super-admin",
+      "persona": "console-super-admin",
       "etat": "base de dev semée",
       "references": {
         "telephone": "references/console-accueil/a-0-telephone.json",
@@ -23,7 +23,7 @@
       "ecran": 1,
       "nom": "Chargement",
       "route": "/super-admin",
-      "persona": "super-admin",
+      "persona": "console-super-admin",
       "etat": "chargement (réseau bloqué sur /console/home)",
       "references": {
         "telephone": "references/console-accueil/a-1-telephone.json",
@@ -38,7 +38,7 @@
       "ecran": 2,
       "nom": "Tout est vide",
       "route": "/super-admin",
-      "persona": "super-admin",
+      "persona": "console-super-admin",
       "etat": "files toutes à 0",
       "references": {
         "telephone": "references/console-accueil/a-2-telephone.json",
@@ -53,7 +53,7 @@
       "ecran": 3,
       "nom": "Une lecture en échec (pas un refus)",
       "route": "/super-admin",
-      "persona": "super-admin",
+      "persona": "console-super-admin",
       "etat": "une file lève (`unavailable`)",
       "references": {
         "telephone": "references/console-accueil/a-3-telephone.json",
@@ -68,7 +68,7 @@
       "ecran": 4,
       "nom": "Lecture : santé, Ce mois, Rapports",
       "route": "/super-admin",
-      "persona": "viewer",
+      "persona": "console-viewer",
       "etat": "viewer",
       "references": {
         "telephone": "references/console-accueil/a-4-telephone.json",
@@ -98,8 +98,8 @@
       "ecran": 6,
       "nom": "Incident : SMS dégradé",
       "route": "/super-admin",
-      "persona": "viewer",
-      "etat": "santé `degraded` sur la sonde sms, `alerts:ops-since:ops_health_degraded` posé",
+      "persona": "console-super-admin",
+      "etat": "santé `degraded` sur une sonde (la base de dev : `mail` au pilote `log`, « E-mail dégradé »), alertes à voir",
       "references": {
         "telephone": "references/console-accueil/a-6-telephone.json",
         "bureau-1440": "references/console-accueil/a-6-bureau-1440.json",
@@ -110,10 +110,70 @@
   ],
   "produit": {
     "route": "/super-admin",
-    "persona": "super-admin ; console-support (écran 5) ; viewer (écrans 4 et 6)",
+    "persona": "console-super-admin (écrans 0-3, 6) ; console-support (5) ; console-viewer (4) — jetons à preuve du second facteur",
     "etat": "Base de dev ; GET /api/admin/console/home rend chaque section selon les gestes (ConsoleHomeService)."
   },
-  "roles": [
+  "zones": [],
+  "alias": {
+    "lundi 23 novembre": "<jour de la mesure>",
+    "à jour à 14:02": "à jour à <heure>",
+    "Bonjour Mariama": "Bonjour <prénom>"
+  },
+  "ancres": [],
+  "ignorer": [],
+  "ecarts_acceptes": [
+    {
+      "ecran": "a-*-*",
+      "element": "chiffres, comptes, noms",
+      "propriete": "texte",
+      "exception": "donnée",
+      "motif": "la base de dev n'est pas le jeu de la maquette"
+    },
+    {
+      "ecran": "a-5-*",
+      "element": "« Comptes signalés »",
+      "propriete": "absent",
+      "exception": "périmètre",
+      "motif": "aucune file de comptes signalés côté API ; hors du ticket"
+    },
+    {
+      "ecran": "a-*-*",
+      "element": "signalements de conversation sans bouton",
+      "propriete": "absent",
+      "exception": "technique",
+      "motif": "aucune page front des signalements dans l'inventaire : jamais un lien vers un refus (ADR-0142 § 6)"
+    },
+    {
+      "ecran": "a-6-*",
+      "element": "file « Santé : SMS dégradé » dans « À traiter »",
+      "propriete": "absent",
+      "exception": "technique",
+      "motif": "Aucune file de santé dans `GET /api/admin/console/home` (`Services/Admin/ConsoleHome/Queues`) : l’incident est porté par le bandeau, en tête, à tout niveau."
+    },
+    {
+      "ecran": "a-6-bureau-*",
+      "element": "détail de l’incident (« Délai d’envoi supérieur à 30 s… »)",
+      "propriete": "texte",
+      "exception": "donnee",
+      "motif": "`health.failing[]` ne porte que la sonde et l’état : la phrase rend le compte « 14 services sur 15 fonctionnent »."
+    },
+    {
+      "ecran": "a-*-*",
+      "element": "dernière alerte « (il y a 12 min) »",
+      "propriete": "texte",
+      "exception": "donnee",
+      "motif": "Le produit date l’alerte à l’heure (« (08:57) »), comme le journal des alertes."
+    },
+    {
+      "ecran": "a-*-bureau-*",
+      "element": "textes de 12,6 / 10,8 px des briques partagées (`Button`, pastille de niveau)",
+      "propriete": "taille de police",
+      "exception": "incoherence",
+      "motif": "La maquette écrit en px fixes ce que les primitives partagées portent en jetons à densité ×0,9 (ADR-0107) ; les composants propres de l’accueil, eux, sont en px de la maquette."
+    }
+  ],
+  "etend": "TCK-3036.json",
+  "roles_css": [
     {
       "nom": "bandeau santé",
       "produit": "[data-testid=bandeau-sante]",
@@ -145,44 +205,31 @@
       "maquette": "li.min-h-\\[42px\\]"
     }
   ],
-  "zones": [
+  "roles": [
     {
-      "nom": "coque",
-      "exception": "hors périmètre : refaite par TCK-3036"
+      "nom": "« À traiter »",
+      "maquette": {
+        "boiteDe": "À traiter",
+        "min": 150
+      },
+      "produit": {
+        "boiteDe": "À traiter",
+        "min": 150
+      },
+      "contenu": false
     },
     {
-      "nom": "bandeau",
-      "selecteur": "[data-testid=bandeau-sante]"
+      "nom": "« Ce mois »",
+      "maquette": {
+        "boiteDe": "Ce mois",
+        "min": 45
+      },
+      "produit": {
+        "boiteDe": "Ce mois",
+        "min": 45
+      },
+      "contenu": false
     }
   ],
-  "alias": {
-    "lundi 23 novembre": "<jour de la mesure>",
-    "à jour à 14:02": "à jour à <heure>",
-    "Bonjour Mariama": "Bonjour <prénom>"
-  },
-  "ancres": [],
-  "ignorer": [],
-  "ecarts_acceptes": [
-    {
-      "ecran": "a-*-*",
-      "element": "chiffres, comptes, noms",
-      "propriete": "texte",
-      "exception": "donnée",
-      "motif": "la base de dev n'est pas le jeu de la maquette"
-    },
-    {
-      "ecran": "a-5-*",
-      "element": "« Comptes signalés »",
-      "propriete": "absent",
-      "exception": "périmètre",
-      "motif": "aucune file de comptes signalés côté API ; hors du ticket"
-    },
-    {
-      "ecran": "a-*-*",
-      "element": "signalements de conversation sans bouton",
-      "propriete": "absent",
-      "exception": "technique",
-      "motif": "aucune page front des signalements dans l'inventaire : jamais un lien vers un refus (ADR-0142 § 6)"
-    }
-  ]
+  "_passe_08": "Passe de fidélité 08 (2026-12-03) : écrans 0, 4, 5, 6 relevés (super_admin, viewer, support ; téléphone 390, bureau 1440 et 1280) ; écrans 1 à 3 (chargement, tout vide, file en échec) non reproduits sur la base de dev partagée sans l’altérer — couverts par `accueil.test.tsx`. L’écran 6 est celui du super-admin (Mariama), non du viewer : la base de dev est en incident (courrier au pilote `log`), c’est donc l’écran 6 qui se compare le mieux à l’accueil réel. Corrigés : date en minuscules, haut de page (téléphone 16 px, bureau 25,2), interligne du titre au téléphone, boutons des files 32 px `rounded-md`, icônes de file 16 px, trait 2 des chevrons, nom de la destination à côté de chaque chiffre de « Ce mois » (« Paiements », « Abonnements », « Biens », « Rapports »), au téléphone : titre « À traiter » sur le fond, files vides et actions de l’équipe non montrées, bandeau en deux lignes (incident teinté, puis alertes sur la carte), lignes cliquables à chevron seul."
 }

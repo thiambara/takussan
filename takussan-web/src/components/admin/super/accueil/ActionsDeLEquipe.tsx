@@ -47,7 +47,7 @@ export function ActionsDeLEquipe({ actions }: { readonly actions: readonly Actio
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card" aria-labelledby="accueil-equipe" data-testid="actions-equipe">
+    <section className="rounded-xl border border-border bg-card max-md:hidden" aria-labelledby="accueil-equipe" data-testid="actions-equipe">
       <div className="flex h-[48px] items-center gap-2 border-b border-border px-4">
         <h2 id="accueil-equipe" className="min-w-0 flex-1 truncate text-[15px] font-semibold">
           {t('titre')}
@@ -55,7 +55,7 @@ export function ActionsDeLEquipe({ actions }: { readonly actions: readonly Actio
         {journal ? (
           <Link href={journal} className="inline-flex flex-none items-center gap-0.5 text-[13px] font-medium text-primary hover:underline">
             {t('journal')}
-            <ChevronRight className="size-3.5" aria-hidden="true" />
+            <ChevronRight className="size-3.5 stroke-2" aria-hidden="true" />
           </Link>
         ) : null}
       </div>

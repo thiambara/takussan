@@ -52,7 +52,7 @@ export function EnTeteDeConsole({ titre, onAllerA, onPlus, refAllerA }: EnTetePr
         <Search className="size-5" strokeWidth={1.75} aria-hidden="true" />
       </button>
       <button type="button" onClick={onPlus} aria-label={t('plusDActions')} aria-haspopup="dialog" className={cn(CIBLE, FOCUS_RING)}>
-        <MoreHorizontal className="size-5" strokeWidth={1.75} aria-hidden="true" />
+        <MoreHorizontal className="size-5 stroke-2" aria-hidden="true" />
       </button>
     </header>
   );
@@ -99,6 +99,9 @@ export function OngletsDeConsole({ onglets, entreeActive, comptes, sante, menuOu
     </>
   );
   const rien = menuOuvert || rechercheOuverte;
+  // Une page qu'aucun onglet ne porte se range sous « Menu », qui passe en avant (maquette `console-alertes` a-0).
+  const horsDesOnglets = !onglets.some((o) => o.type !== 'recherche' && o.entree.id === entreeActive);
+  const menuEnAvant = menuOuvert || (horsDesOnglets && !rechercheOuverte);
   return (
     <nav
       aria-label={tCoque('onglets')}
@@ -149,9 +152,9 @@ export function OngletsDeConsole({ onglets, entreeActive, comptes, sante, menuOu
             aria-haspopup="dialog"
             aria-expanded={menuOuvert}
             data-onglet="menu"
-            className={cn(STYLE_CASE, FOCUS_RING, menuOuvert ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground')}
+            className={cn(STYLE_CASE, FOCUS_RING, menuEnAvant ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground')}
           >
-            {contenu(Menu, tCoque('menu'), menuOuvert, 0, false)}
+            {contenu(Menu, tCoque('menu'), menuEnAvant, 0, false)}
           </button>
         </li>
       </ul>

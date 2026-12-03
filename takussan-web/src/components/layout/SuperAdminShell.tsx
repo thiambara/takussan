@@ -116,7 +116,9 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
     setPanneauOuvert((ouvert) => !(ouvert && famille === familleVue));
   };
 
-  const titre = route ? t(`items.${(route.onglet ?? route.entree).cleLibelle}`) : tCoque('titreParDefaut');
+  // L'ENTRÉE titre l'en-tête du téléphone (« Alertes » sur « Règles ») : ses onglets sont dans la page (maquettes
+  // `console-alertes`, `console-f10-rapports`).
+  const titre = route ? t(`items.${route.entree.cleLibelle}`) : tCoque('titreParDefaut');
   const raccourci = surApple ? tPalette('raccourciMac') : tPalette('raccourciAutre');
 
   return (
@@ -126,7 +128,7 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
       data-portee-app=""
       data-barre-onglets=""
     >
-      <div className="h-1 shrink-0 bg-primary" aria-hidden="true" />
+      <div className="h-[0.25rem] shrink-0 bg-primary" aria-hidden="true" />
       {/* TCK-359 — PREMIER élément focalisable du document. */}
       <LienEvitement cible={SUPER_ADMIN_MAIN_ID} />
       <BandeauDImpersonationDeConsole />
@@ -189,7 +191,7 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
           {/* TCK-572 — les bandeaux du site DANS la zone qui défile, comme `AppShell`. */}
           <BandeauxDuSite emplacement="page" />
           {/* TCK-3037 (ADR-0142 § 2) — la garde de page, AVANT de monter la page. */}
-          <div className="px-4 py-6 md:px-6 md:py-8 lg:px-8">
+          <div className="px-4 py-6 md:px-6 md:py-8 lg:px-8 lg:pt-7">
             <GardeDePageDeConsole>{children}</GardeDePageDeConsole>
           </div>
         </main>

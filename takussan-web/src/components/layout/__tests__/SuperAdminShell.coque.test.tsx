@@ -124,6 +124,24 @@ describe('AC-F6 — entre `md` et `lg`, la colonne en panneau superposé', () =>
   });
 });
 
+// Passe de fidélité 08 (maquette `console-alertes` a-0, a-2 au téléphone) : l'en-tête titre l'ENTRÉE (« Alertes »),
+// jamais l'onglet de la page (« Règles ») ; une page absente des onglets met « Menu » en avant.
+describe('T1/T2 — titre de l’entrée, « Menu » en avant hors des onglets', () => {
+  it('sur un onglet d’entrée (/super-admin/alerts/rules), l’en-tête titre « Alertes » et « Menu » est en avant', () => {
+    chemin = '/super-admin/alerts/rules';
+    const { container } = rendreLaCoque(SUPER_ADMIN);
+    expect(container.querySelector('[data-slot="en-tete-de-la-console"]')).toHaveTextContent(/^Alertes/);
+    expect(container.querySelector('[data-onglet="menu"]')).toHaveClass('font-semibold');
+  });
+
+  it('sur une page des onglets (/super-admin/kyc), « Menu » reste au repos', () => {
+    chemin = '/super-admin/kyc';
+    const { container } = rendreLaCoque(SUPER_ADMIN);
+    expect(container.querySelector('[data-onglet="menu"]')).not.toHaveClass('font-semibold');
+    expect(container.querySelector('[data-onglet="kyc"]')).toHaveClass('font-semibold');
+  });
+});
+
 describe('AC2 — chaque niveau ne voit que ce qu’il peut ouvrir', () => {
   it.each([
     ['viewer', VIEWER, ['Accueil', 'Comptes', 'Plateforme'], ['Accueil', 'Agences', 'Santé', 'Menu']],
@@ -157,6 +175,16 @@ describe('AC2 — chaque niveau ne voit que ce qu’il peut ouvrir', () => {
       return geste !== null && !peut(geste);
     });
     expect(refuses).toEqual([]);
+  });
+
+  // Passe de fidélité 08 (maquette c-1, « Modération en lecture ») : une file que le niveau lit sans la décider ne
+  // porte pas de compte — ni requête, ni pastille. Le Radar, que le support opère, garde le sien.
+  it('support : aucune requête de compte de la modération qu’il lit sans la décider ; le Radar, oui', async () => {
+    rendreLaCoque(SUPPORT);
+    await api.auRepos();
+    const chemins = api.appels().map((a) => a.chemin);
+    expect(chemins).not.toContain('/api/admin/moderation');
+    expect(chemins).toContain('/api/admin/radar/dashboard');
   });
 
   it('viewer : aucune requête de compte de file (KYC, passages, modération), ni du Radar', async () => {
@@ -249,6 +277,20 @@ describe('AC4 — « Aller à » avec « dakar », par niveau', () => {
     await api.auRepos();
     expect(api.appels('/api/admin/search')).toEqual([]);
     expect(api.appels('/api/admin/agencies')).toEqual([]);
+  });
+
+  // TCK-3073 — les phrases de l'ancien index système survivent en sous-ligne de leurs pages.
+  it('Santé, Maintenance et Paramètres portent leur description en sous-ligne, les autres pages leur famille', async () => {
+    rendreLaCoque(SUPER_ADMIN);
+    const utilisateur = userEvent.setup();
+    await utilisateur.click(screen.getAllByRole('button', { name: 'Aller à' })[0]!);
+    await utilisateur.type(await screen.findByRole('combobox', { name: 'Aller à' }), 'plateforme');
+    const options = await screen.findAllByRole('option');
+    const sousLigneDe = (libelle: string) => options.find((o) => o.textContent?.startsWith(libelle))?.textContent?.slice(libelle.length);
+    expect(sousLigneDe('Santé')).toBe('État des dépendances — base, cache, stockage, envois — et files de tâches.');
+    expect(sousLigneDe('Maintenance')).toBe('Fermer la plateforme aux utilisateurs, avec un message et une fenêtre.');
+    expect(sousLigneDe('Paramètres')).toBe('Devises, formats, frais et limites techniques de la plateforme.');
+    expect(options.some((o) => o.textContent?.endsWith('Plateforme'))).toBe(true);
   });
 
   it('⌘ K / Ctrl K ouvre la palette depuis toute page', async () => {

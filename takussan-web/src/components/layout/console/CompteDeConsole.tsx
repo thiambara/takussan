@@ -190,7 +190,7 @@ export function MenuDuCompteDeConsole({ user, ouvert, onOuvertChange }: MenuDuCo
           <span className="block truncate text-ui font-semibold text-foreground">{libelle}</span>
           {level ? <PastilleDeNiveau niveau={level} className="mt-1" /> : null}
         </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <ChevronsUpDown className="size-4 shrink-0 stroke-2 text-muted-foreground" aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent
         side="top"

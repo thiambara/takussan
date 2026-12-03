@@ -10,12 +10,19 @@ import { cn } from '@/lib/utils';
 
 import { useLienPermis } from './liens';
 
+/**
+ * Au bureau, « Santé › » écrit ; au téléphone (maquette a-0, a-6), la LIGNE est le lien : le libellé passe au lecteur
+ * d'écran, un chevron 16 px `muted` reste, et la cible couvre la ligne (`after:inset-0`, la ligne est `relative`).
+ */
 function Lien({ href, children }: { readonly href: string | null; readonly children: string }) {
   if (!href) return null;
   return (
-    <Link href={href} className="inline-flex flex-none items-center gap-0.5 text-[13px] font-medium text-primary hover:underline">
-      {children}
-      <ChevronRight className="size-3.5" aria-hidden="true" />
+    <Link
+      href={href}
+      className="inline-flex flex-none items-center gap-0.5 text-[13px] font-medium text-primary hover:underline max-md:text-muted-foreground max-md:after:absolute max-md:after:inset-0"
+    >
+      <span className="max-md:sr-only">{children}</span>
+      <ChevronRight className="size-3.5 stroke-2 max-md:size-4" aria-hidden="true" />
     </Link>
   );
 }
@@ -69,6 +76,23 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
     </div>
   ) : null;
 
+  const ligneAlertes = (
+    <div className="relative flex min-h-[44px] items-center gap-3 px-4 max-md:min-h-[52px]" data-testid="bandeau-alertes">
+      <TriangleAlert className="size-4 flex-none text-warning" strokeWidth={1.75} aria-hidden="true" />
+      <span className="min-w-0 flex-1 text-[14px] max-md:leading-tight md:truncate">
+        <strong className="font-semibold max-md:block">{t('alertes.aVoir', { count: aVoir })}</strong>
+        {alertes?.latest ? (
+          <span className="text-muted-foreground max-md:block max-md:truncate max-md:text-[13px]">
+            <span className="max-md:hidden"> · </span>
+            {evenement(alertes.latest.event)}
+            {alertes.latest.triggered_at ? ` (${f.heure(alertes.latest.triggered_at)})` : null}
+          </span>
+        ) : null}
+      </span>
+      <Lien href={lienAlertes}>{t('alertes.lien')}</Lien>
+    </div>
+  );
+
   if (sante && sante.status !== 'ok') {
     const enCause = sante.failing;
     const unSeul = enCause.length === 1 ? enCause[0] : null;
@@ -77,19 +101,30 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
       : t('sante.plusieurs', { count: enCause.length });
     const titre = unSeul && sante.since ? t('sante.depuis', { etat, heure: f.heure(sante.since) }) : etat;
     return (
-      <section className="divide-y divide-destructive/20 rounded-xl border border-destructive/35 bg-destructive/[0.07]" data-testid="bandeau-sante" data-etat="incident">
-        <div className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-          <TriangleAlert className="size-[18px] flex-none text-destructive" strokeWidth={1.75} aria-hidden="true" />
+      <section
+        // Au téléphone (maquette a-6), la carte reste neutre : seule la ligne de l'incident porte la teinte.
+        className="divide-y divide-destructive/20 overflow-hidden rounded-xl border border-destructive/35 bg-destructive/[0.07] max-md:divide-border max-md:border-border max-md:bg-card"
+        data-testid="bandeau-sante"
+        data-etat="incident"
+      >
+        <div className="relative flex min-h-[52px] max-md:bg-destructive/[0.07] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
+          <TriangleAlert className="size-[18px] flex-none text-destructive md:size-4" strokeWidth={1.75} aria-hidden="true" />
           <p className="min-w-0 flex-1 text-[14px]">
             <strong className="font-semibold text-destructive">{titre}</strong>
-            {aVoir > 0 ? <span className="text-foreground/80"> · {t('alertes.aVoir', { count: aVoir })}</span> : null}
+            {aVoir > 0 ? <span className="text-foreground/80 max-md:hidden"> · {t('alertes.aVoir', { count: aVoir })}</span> : null}
           </p>
           <span className="flex flex-none items-center gap-3">
             <Lien href={lienSante}>{t('sante.lien')}</Lien>
-            {aVoir > 0 ? <Lien href={lienAlertes}>{t('alertes.lien')}</Lien> : null}
+            {aVoir > 0 ? (
+              <span className="max-md:hidden">
+                <Lien href={lienAlertes}>{t('alertes.lien')}</Lien>
+              </span>
+            ) : null}
           </span>
         </div>
-        <div className="flex min-h-[40px] items-center gap-3 px-4 text-[13px] text-foreground/75">
+        {/* Au téléphone, l'incident tient en une ligne et les alertes gardent la leur, sur la carte (maquette a-6). */}
+        {aVoir > 0 ? <div className="bg-card md:hidden">{ligneAlertes}</div> : null}
+        <div className="flex min-h-[44px] items-center gap-3 px-4 text-[13px] text-foreground/75 max-md:hidden">
           <span className="w-[18px] flex-none max-md:hidden" aria-hidden="true" />
           <span className="min-w-0 flex-1">{t('sante.detail', { ok: sante.services_total - enCause.length, total: sante.services_total })}</span>
         </div>
@@ -101,7 +136,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
   return (
     <section className="divide-y divide-border rounded-xl border border-border bg-card" data-testid="bandeau-sante" data-etat="ok">
       {sante ? (
-        <div className="flex min-h-[44px] items-center gap-3 px-4">
+        <div className="relative flex min-h-[44px] items-center gap-3 px-4">
           <Point ok />
           <span className="min-w-0 flex-1 truncate text-[14px]">
             <strong className="font-semibold">{t('sante.ok')}</strong>
@@ -110,22 +145,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
           <Lien href={lienSante}>{t('sante.lien')}</Lien>
         </div>
       ) : null}
-      {aVoir > 0 ? (
-        <div className="flex min-h-[44px] items-center gap-3 px-4" data-testid="bandeau-alertes">
-          <TriangleAlert className="size-4 flex-none text-warning" strokeWidth={1.75} aria-hidden="true" />
-          <span className="min-w-0 flex-1 text-[14px] max-md:leading-tight md:truncate">
-            <strong className="font-semibold max-md:block">{t('alertes.aVoir', { count: aVoir })}</strong>
-            {alertes?.latest ? (
-              <span className="text-muted-foreground max-md:block max-md:truncate max-md:text-[13px]">
-                <span className="max-md:hidden"> · </span>
-                {evenement(alertes.latest.event)}
-                {alertes.latest.triggered_at ? ` (${f.heure(alertes.latest.triggered_at)})` : null}
-              </span>
-            ) : null}
-          </span>
-          <Lien href={lienAlertes}>{t('alertes.lien')}</Lien>
-        </div>
-      ) : null}
+      {aVoir > 0 ? ligneAlertes : null}
       {ligneMaintenance}
     </section>
   );

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 const TEINTES: Record<PlatformLevel, string> = {
   super_admin: 'bg-primary/12 text-primary-deep',
   support: 'bg-accent/15 text-accent',
-  viewer: 'bg-foreground/[0.07] text-muted-foreground',
+  viewer: 'bg-foreground/[0.07] text-encre-douce',
 };
 
 interface PastilleDeNiveauProps {

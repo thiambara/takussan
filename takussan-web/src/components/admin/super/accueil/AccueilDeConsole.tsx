@@ -41,12 +41,12 @@ export function AccueilDeConsole() {
 
   return (
     <div className="mx-auto max-w-[1280px] space-y-5 md:space-y-6" data-testid="accueil-console">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
-        <h1 className="font-display text-[22px] font-semibold leading-[1.15] tracking-[-0.025em] md:text-[26px]">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-1 max-md:-mt-2 max-md:mb-2">
+        <h1 className="font-display text-[22px] font-semibold leading-normal tracking-[-0.025em] md:text-[26px] md:leading-[1.15]">
           {prenom ? t('salut', { prenom }) : t('salutSansNom')}
         </h1>
-        <p className="flex items-center gap-2 pb-0.5 text-[13px] text-muted-foreground">
-          <span className="first-letter:uppercase">{f.date(maintenant, { dateStyle: undefined, weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        <p className="flex items-center gap-1 pb-0.5 text-[13px] text-muted-foreground md:gap-2">
+          <span>{f.date(maintenant, { dateStyle: undefined, weekday: 'long', day: 'numeric', month: 'long' })}</span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">{accueil ? t('aJour', { heure: f.heure(accueil.generated_at) }) : t('miseAJour')}</span>
           {level ? <PastilleDeNiveau niveau={level} className="max-md:hidden" /> : null}

@@ -121,7 +121,14 @@ function frapperJetons(noms) {
   const invitations = Object.fromEntries(noms.map((n) => [n, INVITATIONS[n]?.email]).filter(([, e]) => e));
   const sortie = execFileSync('php', ['artisan', 'tinker', '--execute', `require '${join(ICI, 'jetons.php')}';`], {
     cwd: api,
-    env: { ...process.env, FIDELITE_COMPTES: JSON.stringify(comptes), FIDELITE_INVITATIONS: JSON.stringify(invitations), FIDELITE_SORTIE: FICHIER_JETONS },
+    env: {
+      ...process.env,
+      FIDELITE_COMPTES: JSON.stringify(comptes),
+      FIDELITE_INVITATIONS: JSON.stringify(invitations),
+      FIDELITE_SORTIE: FICHIER_JETONS,
+      // Console (famille 08) : ces personas reçoivent un jeton qui porte la preuve du second facteur.
+      FIDELITE_SECOND_FACTEUR: JSON.stringify(noms.filter((n) => PERSONAS.comptes[n]?.secondFacteur)),
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: 120_000,
   }).toString();

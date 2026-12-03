@@ -114,6 +114,8 @@ function ContenuDeLaPalette({
   const t = useTranslations('nav.superAdmin.coque.palette');
   const tItems = useTranslations('nav.superAdmin.items');
   const tFamilles = useTranslations('nav.superAdmin.familles');
+  // TCK-3073 — les phrases de l'ancien index système : la sous-ligne de leur page, à la place de la famille.
+  const tDescriptions = useTranslations('nav.superAdmin.descriptions');
   const tTypes = useTranslations('superAdmin.globalSearch.types');
   const tCommun = useTranslations('common.actions');
   const router = useRouter();
@@ -200,7 +202,7 @@ function ContenuDeLaPalette({
       cle: p.cle,
       groupe: 'pages',
       libelle: tItems(p.cleLibelle),
-      sous: tFamilles(p.famille.cleLibelle),
+      sous: tDescriptions.has(p.cleLibelle) ? tDescriptions(p.cleLibelle) : tFamilles(p.famille.cleLibelle),
       icone: p.icone,
       href: p.href,
     }));

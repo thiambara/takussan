@@ -419,7 +419,8 @@ export function JournalDesAlertes() {
         </div>
       ) : (
         <div className="space-y-3">
-          <RangeeDePuces aria-label={t('filtersAria')} className="-mx-4 items-center px-4 md:mx-0 md:flex-wrap md:px-0">
+          {/* Au téléphone, pas de puces (maquette a-0) : la liste se range d’elle-même en « À voir » puis « Vues ». */}
+          <RangeeDePuces aria-label={t('filtersAria')} className="-mx-4 items-center px-4 max-md:hidden md:mx-0 md:flex-wrap md:px-0">
             <PuceDeFiltre active={etat === 'to_see'} compte={aVoir} onClick={() => setEtat('to_see')}>
               {t('filters.toSee')}
             </PuceDeFiltre>
