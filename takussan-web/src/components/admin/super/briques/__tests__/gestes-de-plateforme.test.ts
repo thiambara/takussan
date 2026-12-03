@@ -41,7 +41,7 @@ const EN_ATTENTE: readonly string[] = [
   'src/components/admin/super/ai/AiUsagesPanel.tsx',
   'src/components/admin/super/ai/AiModelsPanel.tsx',
   'src/components/admin/super/ai/AiRolesPanel.tsx',
-  'src/components/billing/AdminAgencySubscriptionPanel.tsx',
+  // TCK-3084 — `AdminAgencySubscriptionPanel` branché (« Changer de plan » par `RecapitulatifDuGeste`) : ligne retirée.
 ];
 
 /** La liste livrée par TCK-3070 : `EN_ATTENTE` n'en sort jamais. Ce plafond ne s'allonge pas. */

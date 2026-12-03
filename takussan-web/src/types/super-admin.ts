@@ -76,6 +76,8 @@ export type AdminAgencyDetail = AdminAgency & {
     id: number;
     full_name: string;
     email: string;
+    // TCK-3084 — servi avec `primary_admin` (`platform.users.view`, lecture journalisée par l'API, TCK-3080).
+    phone?: string | null;
   } | null;
   address: {
     line1: string | null;
@@ -84,7 +86,60 @@ export type AdminAgencyDetail = AdminAgency & {
     region: string | null;
     country: string | null;
   } | null;
+  // TCK-3084 — ce que la fiche dit d'un coup d'œil (TCK-3080, `AgencyDetailController::attention`).
+  plan?: AdminAgencyDetailPlan | null;
+  pending_decisions?: AdminAgencyDecision[];
+  legal?: AdminAgencyLegal;
 };
+
+// TCK-3084 — les formes de la fiche d'agence (TCK-3080).
+export type AdminAgencyDetailPlan = AdminAgencyPlan & {
+  /** Chaîne décimale (« 3.00 »), dérogation comprise. */
+  fee_pct_effective?: string;
+  current_period_end?: string | null;
+};
+/** Une décision qui attend Takussan, déjà FILTRÉE par geste par l'API (jamais un élément refusé). */
+export type AdminAgencyDecision =
+  | { kind: 'kyc_submitted'; since: string | null; target: { type: 'kyc_dossier'; id: number } }
+  | { kind: 'kyc_expiring'; due_at: string | null; target: { type: 'kyc_dossier'; id: number } }
+  | { kind: 'upgrade_pending'; since: string | null; target: { type: 'agency_upgrade_request'; id: number } };
+export type AdminAgencyLegal = {
+  legal_name: string | null;
+  rccm: string | null;
+  ninea_masked: string | null;
+  /** `super_admin` seul : clé ABSENTE sinon. */
+  ninea?: string | null;
+};
+export type AdminAgencyHistoryEvent = {
+  event: string;
+  at: string | null;
+  /** `super_admin` seul : clé ABSENTE sinon. */
+  causer?: { id: number; name: string | null } | null;
+  detail: { reason?: string; plan_id?: number; expires_at?: string };
+};
+export type AdminAgencyHistoryResponse = {
+  data: AdminAgencyHistoryEvent[];
+  meta: { total: number; current_page: number; last_page: number; per_page: number };
+};
+export type AdminAgencyMoney = {
+  payments_30d: { count: number; amount: string | number };
+  payouts: { pending_amount: string | number; last_paid_at: string | null };
+  credits_balance: number;
+  active_boosts: number;
+};
+export type AdminAgencyMoneyResponse = { data: AdminAgencyMoney };
+export type AdminSubscriptionPreviewSide = {
+  plan: { id: number; code: string; label: string } | null;
+  monthly_amount: string | null;
+  fee_pct: string;
+  limits: Record<string, number | null>;
+};
+export type AdminSubscriptionPreview = {
+  from: AdminSubscriptionPreviewSide | null;
+  to: AdminSubscriptionPreviewSide;
+  over_quota: { properties: number; agents: number };
+};
+export type AdminSubscriptionPreviewResponse = { data: AdminSubscriptionPreview };
 
 export type AdminAgencyDetailResponse = { data: AdminAgencyDetail };
 
@@ -251,6 +306,8 @@ export type AdminAgencyTeamMember = {
   status: string | null;
   roles: string[];
   last_login_at: string | null;
+  // TCK-3084 — la colonne « Double authentification » de l'équipe (TCK-3080).
+  two_factor_enabled?: boolean;
 };
 
 export type AdminAgencyTeamResponse = {

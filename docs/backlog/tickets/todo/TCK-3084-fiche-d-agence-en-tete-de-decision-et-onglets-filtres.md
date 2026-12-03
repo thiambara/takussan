@@ -71,22 +71,22 @@ Relevé du 2026-12-03 (à re-mesurer) : `agencies/[id]/page.tsx` (22, page serve
 
 ## Delta à produire
 
-- [ ] En-tête, menu « ⋯ », bande « À décider », onglets par niveau, Aperçu, KYC en lecture, Abonnement (récapitulatifs), Équipe en table, Biens, Argent, Historique.
+- [x] En-tête, menu « ⋯ », bande « À décider », onglets par niveau, Aperçu, KYC en lecture, Abonnement (récapitulatifs), Équipe en table, Biens, Argent, Historique.
 - [ ] `generateMetadata` au nom de l'agence (page serveur, garde de TCK-3037 en tête).
 - [ ] Références gelées de `console-f09-agence` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — **Onglets par niveau** : `viewer` lit exactement « Aperçu · Abonnement · Biens · Historique », arrive sur Aperçu, et **zéro** appel à `…/kyc`, `…/team`, `…/money`, `admin/plans` ; `support` lit « Aperçu · Équipe · Biens · Historique » ; `super_admin` les sept. Ablation : rendre les onglets sans filtre → le cas `viewer` rougit (compte d'appels).
-- [ ] AC2 — **1a** : aucun texte « Vérifier » ni « Dévérifier » dans la fiche, quel que soit le niveau ; l'onglet KYC n'a qu'« Examiner dans la file KYC » ; une agence au KYC soumis montre la bande « Le KYC attend depuis 3 jours » → `/super-admin/kyc?dossier=<id>`.
-- [ ] AC2b — `KycReviewPanel` n'est plus importé hors des tests (recherche dans `src/`) ; s'il n'a plus d'appelant, il est supprimé.
-- [ ] AC3 — `viewer` sur une agence au KYC soumis : pas de bande « À décider » (`pending_decisions` vide), pas de ligne de contact, pas de NINEA.
-- [ ] AC4 — **Changer de plan** Pro → Standard : le récapitulatif montre « 3 % → 5 % », « 100 → 40 biens » et « 12 biens publiés dépassent… » **avant** tout `POST` ; le `POST` part une fois au clic sur « Passer en Standard » ; sur 403 step-up, la boîte de code s'ouvre et le `POST` est rejoué une fois (deux appels au compte du double).
-- [ ] AC5 — **Clore** : bouton inactif tant que « CLORE » n'est pas retapé et que le motif a moins de 5 caractères ; le corps du `POST …/cancel` contient `reason` ; le dialogue ne contient ni « brouillon » ni « repassent ». Ablation : envoyer au premier clic → rouge.
-- [ ] AC6 — Équipe : « Admin » et « Agent » (jamais « agency_admin customer ») ; un nom mène à `/super-admin/users/<id>` pour `support` ; pas de lien pour un niveau sans `/users`.
-- [ ] AC7 — Téléphone (390) : aucun des trois gestes d'abonnement n'est rendu ; la bande « À décider » et son bouton sont visibles sans défilement sous l'en-tête.
-- [ ] AC8 — Non-régression : suspendre (phrase « SUSPENDRE » + motif) depuis « ⋯ » puis lever ; « Modifier les dérogations » sans clore ; `?tab=team` ancien lien ouvre Équipe.
+- [x] AC1 — **Onglets par niveau** : `viewer` lit exactement « Aperçu · Abonnement · Biens · Historique », arrive sur Aperçu, et **zéro** appel à `…/kyc`, `…/team`, `…/money`, `admin/plans` ; `support` lit « Aperçu · Équipe · Biens · Historique » ; `super_admin` les sept. Ablation : rendre les onglets sans filtre → le cas `viewer` rougit (compte d'appels).
+- [x] AC2 — **1a** : aucun texte « Vérifier » ni « Dévérifier » dans la fiche, quel que soit le niveau ; l'onglet KYC n'a qu'« Examiner dans la file KYC » ; une agence au KYC soumis montre la bande « Le KYC attend depuis 3 jours » → `/super-admin/kyc?dossier=<id>`.
+- [x] AC2b — `KycReviewPanel` n'est plus importé hors des tests (recherche dans `src/`) ; s'il n'a plus d'appelant, il est supprimé.
+- [x] AC3 — `viewer` sur une agence au KYC soumis : pas de bande « À décider » (`pending_decisions` vide), pas de ligne de contact, pas de NINEA.
+- [x] AC4 — **Changer de plan** Pro → Standard : le récapitulatif montre « 3 % → 5 % », « 100 → 40 biens » et « 12 biens publiés dépassent… » **avant** tout `POST` ; le `POST` part une fois au clic sur « Passer en Standard » ; sur 403 step-up, la boîte de code s'ouvre et le `POST` est rejoué une fois (deux appels au compte du double).
+- [x] AC5 — **Clore** : bouton inactif tant que « CLORE » n'est pas retapé et que le motif a moins de 5 caractères ; le corps du `POST …/cancel` contient `reason` ; le dialogue ne contient ni « brouillon » ni « repassent ». Ablation : envoyer au premier clic → rouge.
+- [x] AC6 — Équipe : « Admin » et « Agent » (jamais « agency_admin customer ») ; un nom mène à `/super-admin/users/<id>` pour `support` ; pas de lien pour un niveau sans `/users`.
+- [x] AC7 — Téléphone (390) : aucun des trois gestes d'abonnement n'est rendu ; la bande « À décider » et son bouton sont visibles sans défilement sous l'en-tête.
+- [x] AC8 — Non-régression : suspendre (phrase « SUSPENDRE » + motif) depuis « ⋯ » puis lever ; « Modifier les dérogations » sans clore ; `?tab=team` ancien lien ouvre Équipe.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
@@ -108,3 +108,13 @@ Relevé du 2026-12-03 (à re-mesurer) : `agencies/[id]/page.tsx` (22, page serve
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- Fiche réécrite (`agency-detail.tsx`, `agences/fiche/OngletsDeLaFiche.tsx`) : en-tête de décision, menu « ⋯ », bande « À décider », sept onglets filtrés par niveau (`?onglet=`, ancien `?tab=` traduit), Équipe en table, Argent, Historique ; `KycReviewPanel` supprimé (plus d'appelant).
+- Abonnement (`AdminAgencySubscriptionPanel.tsx`) : trois gestes au bureau seulement ; « Changer de plan… » sur `RecapitulatifDuGeste` (slots `choix`, `confirmerInactif`) avec l'aperçu `…/subscription/preview` ; « Clore… » par `ConfirmActionDialog` (`reason.minLength`, `recapitulatif`). Ligne retirée de la liste « en attente » de `gestes-de-plateforme.test.ts`.
+- API : `team` sous `fields[users]` rend `two_factor_enabled` (`AgencyDetailController`), test ajouté.
+- Tests : `agency-detail.fiche.tck-3084.test.tsx` (18), `AdminAgencySubscriptionPanel.double-facteur.test.tsx` (AC4, AC5, dérogations ; absorbe `cloture-motivee.tck-3080` et `agency-detail.suspension`). Ablations rouges puis restaurées (md5) : onglets sans filtre, include `primaryAdmin` toujours, `minLength` ignoré, téléphone ignoré, `confirmerInactif` ignoré, `addSelect` API retiré.
+- Écarts : titre par `<title>` client (patron TCK-3086) et non `generateMetadata` (l'include dépend du niveau) ; santé = six chiffres servis par TCK-3080 (pas les tuiles « baux / impayés » de la maquette) ; auteur d'événement servi au seul super-admin ; pas d'auteur de suspension ; derniers événements = deux dernières pages de l'historique.
+- Fidélité : fiche `TCK-3084.json` et entrée `retenues.json` écrites ; gel partiel (écrans 0 et 1) — le serveur de dev a cessé de compiler pendant le gel (module `moderation/FileDeModeration` d'un autre chantier absent) ; AC-F2…F6 non éprouvés.
+

@@ -49,10 +49,16 @@ vi.mock('@/lib/queries/super-admin', async (importOriginal) => ({
   })),
   fetchAdminAgencyProperties: vi.fn(async () => ({ data: [] })),
   fetchAdminAgencyKyc: vi.fn(async () => ({ data: undefined })),
+  // TCK-3084 — l'Aperçu lit les derniers événements.
+  fetchAdminAgencyRecentHistory: vi.fn(async () => ({ data: [], meta: { total: 0, current_page: 1, last_page: 1, per_page: 5 } })),
 }));
 
 vi.mock('@/components/billing/AdminAgencySubscriptionPanel', () => ({
   AdminAgencySubscriptionPanel: () => <div data-testid="panneau-abonnement" />,
+  // TCK-3084 — le menu « ⋯ » ouvre les deux dialogues d'abonnement.
+  DialogueChangerDePlan: () => null,
+  DialogueClore: () => null,
+  useGestesDAbonnementRendus: () => false,
 }));
 
 function rendre(noeud: React.ReactNode) {

@@ -226,3 +226,18 @@ describe('<RecapitulatifDuGeste> — avant → après', () => {
     expect(within(r).getByText('Biens publiés')).toBeInTheDocument();
   });
 });
+
+// TCK-3084 — « Changer de plan » : le choix se pose au-dessus du récapitulatif, et le verbe attend qu'il soit lu.
+describe('<RecapitulatifDuGeste> — `choix` et `confirmerInactif`', () => {
+  it('rend le choix, et le verbe reste inactif tant que `confirmerInactif`', async () => {
+    const surConfirmer = vi.fn();
+    const { rerender } = rendre(<Hote choix={<p>Choisir un plan</p>} confirmerInactif surConfirmer={surConfirmer} />);
+    expect(within(recap()).getByText('Choisir un plan')).toBeInTheDocument();
+    const verbe = within(recap()).getByRole('button', { name: 'Annuler la maintenance' });
+    expect(verbe).toBeDisabled();
+    await userEvent.setup().click(verbe);
+    expect(surConfirmer).not.toHaveBeenCalled();
+    rerender(<Hote choix={<p>Choisir un plan</p>} confirmerInactif={false} surConfirmer={surConfirmer} />);
+    expect(within(recap()).getByRole('button', { name: 'Annuler la maintenance' })).toBeEnabled();
+  });
+});

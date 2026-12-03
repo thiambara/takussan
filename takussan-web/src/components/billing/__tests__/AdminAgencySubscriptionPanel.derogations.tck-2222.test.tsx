@@ -22,6 +22,7 @@ vi.mock('@/lib/queries/super-admin', () => ({
   assignAdminAgencySubscription: vi.fn(),
   cancelAdminAgencySubscription: vi.fn(),
   updateAdminAgencySubscriptionOverrides: vi.fn(),
+  fetchAdminAgencySubscriptionPreview: vi.fn(), // TCK-3084
 }));
 
 const toastAdd = vi.fn();
@@ -73,6 +74,8 @@ describe('AdminAgencySubscriptionPanel — modifier les dérogations', () => {
     const user = userEvent.setup();
     rendre();
 
+    // TCK-3084 — le formulaire s'ouvre par « Modifier les dérogations… », toujours sans clore ni changer de plan.
+    await user.click(await screen.findByRole('button', { name: 'Modifier les dérogations…' }));
     const carte = await screen.findByRole('region', { name: 'Modifier les dérogations' });
     // ADR-0135 — des champs TEXTE (profils `decimal`, `entier`) : la valeur affichée est une chaîne.
     expect(within(carte).getByLabelText('Commission dérogée (%)')).toHaveValue('1');
@@ -94,6 +97,8 @@ describe('AdminAgencySubscriptionPanel — modifier les dérogations', () => {
     const user = userEvent.setup();
     rendre();
 
+    // TCK-3084 — le formulaire s'ouvre par « Modifier les dérogations… », toujours sans clore ni changer de plan.
+    await user.click(await screen.findByRole('button', { name: 'Modifier les dérogations…' }));
     const carte = await screen.findByRole('region', { name: 'Modifier les dérogations' });
     await user.clear(within(carte).getByLabelText('Commission dérogée (%)'));
     await user.click(within(carte).getByRole('button', { name: 'Enregistrer les dérogations' }));
@@ -108,8 +113,8 @@ describe('AdminAgencySubscriptionPanel — modifier les dérogations', () => {
     vi.mocked(fetchAdminAgencySubscription).mockResolvedValue({ data: null });
     rendre();
 
-    expect(await screen.findByText('Changer de plan')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Modifier les dérogations' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Changer de plan…' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Modifier les dérogations…' })).toBeNull();
   });
 });
 

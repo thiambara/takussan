@@ -14895,7 +14895,7 @@
         "metaTitle": "Home · Takussan Console"
       },
       "agencyDetail": {
-        "metaTitle": "Agency details"
+        "metaTitle": "Agency · Takussan console"
       },
       "userDetail": {
         "metaTitle": "User · Takussan Console"
@@ -19454,6 +19454,184 @@
         "sessions_prune": "Idle sessions purge",
         "activation_links_prune": "Activation links purge",
         "alert_triggers_prune": "Alert triggers purge"
+      }
+    },
+    "ficheAgence": {
+      "metaTitle": "{nom} · Takussan console",
+      "onglets": {
+        "apercu": "Overview",
+        "kyc": "KYC",
+        "abonnement": "Subscription",
+        "equipe": "Team",
+        "biens": "Properties",
+        "argent": "Money",
+        "historique": "History"
+      },
+      "entete": {
+        "essai": "Trial",
+        "essaiJusquAu": "Trial · ends on {date}",
+        "renouvellement": "renews on {date}",
+        "sansPlan": "No plan",
+        "admin": "Admin:",
+        "suspendueDepuis": "Suspended since {date}",
+        "motif": "Reason: “{motif}”"
+      },
+      "menu": {
+        "aria": "More actions",
+        "suspend": "Suspend…",
+        "suspendAide": "Its listings leave the site; a reason is required.",
+        "reinstate": "Lift the suspension…",
+        "reinstateAide": "Its properties go back online; a reason is required.",
+        "changerPlan": "Change plan…",
+        "clore": "Close the subscription…",
+        "cloreAide": "Reason and the phrase “CLORE”."
+      },
+      "aDecider": {
+        "etiquette": "To decide",
+        "kycSoumis": "{jours, plural, =0 {KYC waiting since today} one {KYC waiting for # day} other {KYC waiting for # days}}",
+        "kycExpire": "{jours, plural, =0 {KYC expires today} one {KYC expires in # day} other {KYC expires in # days}}",
+        "passage": "{jours, plural, =0 {Agency upgrade requested today} other {Agency upgrade requested # d ago}}",
+        "examiner": "Review",
+        "voirDossier": "See the file",
+        "ouvrirDemande": "Open the request"
+      },
+      "kyc": {
+        "examiner": "Review in the KYC queue",
+        "aucunDossier": "No KYC file for this agency.",
+        "pastille": {
+          "soumis": "{jours, plural, =0 {KYC submitted today} other {KYC submitted # d ago}}",
+          "verifieJusquAu": "KYC verified until {date}",
+          "verifie": "KYC verified",
+          "expire": "{jours, plural, =0 {KYC: expires today} other {KYC: expires in # d}}",
+          "aCompleter": "KYC to complete",
+          "rejete": "KYC rejected",
+          "nonVerifie": "KYC not verified"
+        }
+      },
+      "apercu": {
+        "biensActifs": "Active properties",
+        "enModeration": "In moderation",
+        "transactions30j": "Transactions · 30 d",
+        "revenu30j": "Revenue · 30 d",
+        "dernierPaiement": "Last payment",
+        "plaintesOuvertes": "Open complaints",
+        "derniersEvenements": "Latest events",
+        "toutLHistorique": "Full history",
+        "aucunEvenement": "No event yet."
+      },
+      "identite": {
+        "titre": "Identity",
+        "raisonSociale": "Legal name",
+        "rccm": "RCCM",
+        "ninea": "NINEA",
+        "afficher": "show",
+        "inscrite": "Registered on"
+      },
+      "evenements": {
+        "parAuteur": "{evenement} by {auteur}",
+        "motif": "Reason: “{motif}”",
+        "echeance": "Due: {date}",
+        "types": {
+          "agency_self_opened": "Agency opened from the website",
+          "super_admin_agency_provisioned": "Agency created",
+          "kyc_submitted": "KYC submitted",
+          "kyc_verified": "KYC verified",
+          "kyc_rejected": "KYC rejected",
+          "kyc_expired": "KYC expired",
+          "super_admin_kyc_reminded": "KYC reminder sent",
+          "agency_upgrade_requested": "Agency upgrade requested",
+          "agency_upgrade_approved": "Agency upgrade approved",
+          "agency_upgrade_rejected": "Agency upgrade rejected",
+          "agency_upgrade_revoked": "Agency upgrade revoked",
+          "super_admin_upgrade_kyc_reminded": "Upgrade KYC reminder sent",
+          "super_admin_agency_suspended": "Agency suspended",
+          "super_admin_agency_reinstated": "Suspension lifted",
+          "super_admin_agency_verified": "Agency marked as verified",
+          "super_admin_agency_unverified": "Verification withdrawn",
+          "super_admin_subscription_assigned": "Plan assigned",
+          "agency_upgrade_subscription_assigned": "Plan assigned with the agency upgrade",
+          "super_admin_subscription_cancelled": "Subscription closed",
+          "autre": "Event"
+        }
+      },
+      "equipe": {
+        "compte": "{total, plural, one {# member} other {# members}} · {affiches, plural, one {# shown} other {# shown}}",
+        "voirTous": "{total, plural, one {See the member in Users} other {See all # in Users}}",
+        "vide": "No member attached.",
+        "colonnes": {
+          "nom": "Name",
+          "role": "Role",
+          "connexion": "Last sign-in",
+          "deuxFacteurs": "Two-factor authentication"
+        },
+        "roles": {
+          "agency_admin": "Admin",
+          "agent": "Agent",
+          "owner": "Owner"
+        },
+        "jamais": "Never",
+        "active": "On",
+        "nonConfiguree": "Not set up",
+        "aucunAgent": "No agent yet",
+        "aucunAgentAide": "{admin} invites the team from their workspace; sent invitations will show here.",
+        "aide": "A name opens the person’s page, where the support actions are."
+      },
+      "argent": {
+        "paiements30j": "{count, plural, =0 {Collected · 30 d} one {Collected · 30 d · # payment} other {Collected · 30 d · # payments}}",
+        "reversementsEnAttente": "Pending payouts",
+        "dernierReversement": "Last payout",
+        "credits": "Credit balance",
+        "misesEnAvant": "{count, plural, =0 {No active boost.} one {# active boost.} other {# active boosts.}}",
+        "liens": {
+          "paiements": "Payments",
+          "reversements": "Payouts",
+          "credits": "Credits",
+          "integrations": "Integrations"
+        }
+      },
+      "historique": {
+        "vide": "No event yet.",
+        "page": "Page {page} of {pages}",
+        "precedente": "Previous",
+        "suivante": "Next"
+      },
+      "abonnement": {
+        "boutons": {
+          "derogations": "Edit overrides…",
+          "plan": "Change plan…",
+          "clore": "Close the subscription…"
+        },
+        "clore": {
+          "titre": "Close the subscription of {agence}?",
+          "description": "The current subscription is closed today; the agency has no plan until another one is assigned.",
+          "ceQuiSePasse": "What happens on closing",
+          "arret": "The {plan} plan stops today; no renewal on {date}.",
+          "arretSansDate": "The {plan} plan stops today.",
+          "continuent": "Ongoing leases, rents and payouts continue.",
+          "motif": "Reason (kept in the log)",
+          "verbe": "Close the subscription"
+        },
+        "plan": {
+          "titre": "Change the plan of {agence}",
+          "aujourdhui": "Today: {plan} · {prix} per month · {commission} commission",
+          "aucunPlan": "Today: no current plan.",
+          "nouveauPlan": "New plan",
+          "actuel": "{plan} (current)",
+          "choisir": "Choose the new plan: what changes shows here, before anything is sent.",
+          "lecture": "Reading what changes…",
+          "apercuIndisponible": "What changes cannot be read right now: nothing will be sent.",
+          "effet": "From today, {agence} moves to {plan}.",
+          "commission": "Commission",
+          "quota": "Quota",
+          "prix": "Price",
+          "prixParMois": "{prix} per month",
+          "illimite": "Unlimited",
+          "biens": "{count, plural, one {# property} other {# properties}}",
+          "depassementBiens": "{count, plural, one {# published property exceeds the {plan} plan quota.} other {# published properties exceed the {plan} plan quota.}}",
+          "depassementAgents": "{count, plural, one {# agent exceeds the {plan} plan quota.} other {# agents exceed the {plan} plan quota.}}",
+          "passerEn": "Move to {plan}",
+          "verbe": "Change plan"
+        }
       }
     }
   },

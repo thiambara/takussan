@@ -196,7 +196,7 @@ describe('les sites de P07.02 tiennent 4,5:1', () => {
  */
 const RESTANTS: Readonly<Record<string, number>> = {
   'app/[locale]/(public)/properties/[slug]/components/PropertyReviewForm.tsx': 1,
-  'components/admin/super/agency-detail.tsx': 1,
+  // TCK-3084 — `agency-detail.tsx` sorti : la bande sombre de modération (`text-foreground/70`) est retirée (décision 1a).
   'components/favorites/FavoritesPopover.tsx': 1,
   'components/legal/TexteJuridique.tsx': 1,
   'components/messages/MessagesPage.tsx': 1,

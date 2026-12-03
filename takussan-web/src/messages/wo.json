@@ -14308,7 +14308,7 @@
         "metaTitle": "Accueil · Console Takussan"
       },
       "agencyDetail": {
-        "metaTitle": "Leeralu ajaans bi"
+        "metaTitle": "Agence · Console Takussan"
       },
       "userDetail": {
         "metaTitle": "Utilisateur · Console Takussan"
@@ -18867,6 +18867,184 @@
         "sessions_prune": "Purge des sessions inactives",
         "activation_links_prune": "Purge des liens d’activation",
         "alert_triggers_prune": "Purge des déclenchements d’alerte"
+      }
+    },
+    "ficheAgence": {
+      "metaTitle": "{nom} · Console Takussan",
+      "onglets": {
+        "apercu": "Aperçu",
+        "kyc": "KYC",
+        "abonnement": "Abonnement",
+        "equipe": "Équipe",
+        "biens": "Biens",
+        "argent": "Argent",
+        "historique": "Historique"
+      },
+      "entete": {
+        "essai": "Essai",
+        "essaiJusquAu": "Essai · finit le {date}",
+        "renouvellement": "renouvellement le {date}",
+        "sansPlan": "Sans plan",
+        "admin": "Admin :",
+        "suspendueDepuis": "Suspendue depuis le {date}",
+        "motif": "Motif : « {motif} »"
+      },
+      "menu": {
+        "aria": "Plus de gestes",
+        "suspend": "Suspendre…",
+        "suspendAide": "Ses annonces quittent le site ; motif demandé.",
+        "reinstate": "Lever la suspension…",
+        "reinstateAide": "Ses biens reviennent en ligne ; motif demandé.",
+        "changerPlan": "Changer de plan…",
+        "clore": "Clore l’abonnement…",
+        "cloreAide": "Motif et phrase « CLORE »."
+      },
+      "aDecider": {
+        "etiquette": "À décider",
+        "kycSoumis": "{jours, plural, =0 {Le KYC attend depuis aujourd’hui} one {Le KYC attend depuis # jour} other {Le KYC attend depuis # jours}}",
+        "kycExpire": "{jours, plural, =0 {Le KYC expire aujourd’hui} one {Le KYC expire dans # jour} other {Le KYC expire dans # jours}}",
+        "passage": "{jours, plural, =0 {Passage en agence demandé aujourd’hui} other {Passage en agence demandé il y a # j}}",
+        "examiner": "Examiner",
+        "voirDossier": "Voir le dossier",
+        "ouvrirDemande": "Ouvrir la demande"
+      },
+      "kyc": {
+        "examiner": "Examiner dans la file KYC",
+        "aucunDossier": "Aucun dossier KYC pour cette agence.",
+        "pastille": {
+          "soumis": "{jours, plural, =0 {KYC soumis aujourd’hui} other {KYC soumis il y a # j}}",
+          "verifieJusquAu": "KYC vérifié jusqu’au {date}",
+          "verifie": "KYC vérifié",
+          "expire": "{jours, plural, =0 {KYC : expire aujourd’hui} other {KYC : expire dans # j}}",
+          "aCompleter": "KYC à compléter",
+          "rejete": "KYC rejeté",
+          "nonVerifie": "KYC non vérifié"
+        }
+      },
+      "apercu": {
+        "biensActifs": "Biens actifs",
+        "enModeration": "En modération",
+        "transactions30j": "Transactions · 30 j",
+        "revenu30j": "Revenu · 30 j",
+        "dernierPaiement": "Dernier paiement",
+        "plaintesOuvertes": "Plaintes ouvertes",
+        "derniersEvenements": "Derniers événements",
+        "toutLHistorique": "Tout l’historique",
+        "aucunEvenement": "Aucun événement pour l’instant."
+      },
+      "identite": {
+        "titre": "Identité",
+        "raisonSociale": "Raison sociale",
+        "rccm": "RCCM",
+        "ninea": "NINEA",
+        "afficher": "afficher",
+        "inscrite": "Inscrite le"
+      },
+      "evenements": {
+        "parAuteur": "{evenement} par {auteur}",
+        "motif": "Motif : « {motif} »",
+        "echeance": "Échéance : {date}",
+        "types": {
+          "agency_self_opened": "Agence ouverte depuis le site",
+          "super_admin_agency_provisioned": "Agence créée",
+          "kyc_submitted": "KYC soumis",
+          "kyc_verified": "KYC vérifié",
+          "kyc_rejected": "KYC rejeté",
+          "kyc_expired": "KYC expiré",
+          "super_admin_kyc_reminded": "Rappel KYC envoyé",
+          "agency_upgrade_requested": "Passage en agence demandé",
+          "agency_upgrade_approved": "Passage en agence accepté",
+          "agency_upgrade_rejected": "Passage en agence refusé",
+          "agency_upgrade_revoked": "Passage en agence révoqué",
+          "super_admin_upgrade_kyc_reminded": "Rappel KYC du passage envoyé",
+          "super_admin_agency_suspended": "Agence suspendue",
+          "super_admin_agency_reinstated": "Suspension levée",
+          "super_admin_agency_verified": "Agence marquée vérifiée",
+          "super_admin_agency_unverified": "Vérification retirée",
+          "super_admin_subscription_assigned": "Plan affecté",
+          "agency_upgrade_subscription_assigned": "Plan affecté au passage en agence",
+          "super_admin_subscription_cancelled": "Abonnement clos",
+          "autre": "Événement"
+        }
+      },
+      "equipe": {
+        "compte": "{total, plural, one {# membre} other {# membres}} · {affiches, plural, one {# affiché} other {# affichés}}",
+        "voirTous": "{total, plural, one {Voir le membre dans Utilisateurs} other {Voir les # dans Utilisateurs}}",
+        "vide": "Aucun membre rattaché.",
+        "colonnes": {
+          "nom": "Nom",
+          "role": "Rôle",
+          "connexion": "Dernière connexion",
+          "deuxFacteurs": "Double authentification"
+        },
+        "roles": {
+          "agency_admin": "Admin",
+          "agent": "Agent",
+          "owner": "Propriétaire"
+        },
+        "jamais": "Jamais",
+        "active": "Active",
+        "nonConfiguree": "Non configurée",
+        "aucunAgent": "Aucun agent pour l’instant",
+        "aucunAgentAide": "{admin} invite son équipe depuis son espace ; les invitations envoyées apparaîtront ici.",
+        "aide": "Un nom ouvre la fiche de la personne, où se trouvent les gestes de dépannage."
+      },
+      "argent": {
+        "paiements30j": "{count, plural, =0 {Encaissé · 30 j} one {Encaissé · 30 j · # paiement} other {Encaissé · 30 j · # paiements}}",
+        "reversementsEnAttente": "Reversements en attente",
+        "dernierReversement": "Dernier reversement",
+        "credits": "Solde de crédits",
+        "misesEnAvant": "{count, plural, =0 {Aucune mise en avant active.} one {# mise en avant active.} other {# mises en avant actives.}}",
+        "liens": {
+          "paiements": "Paiements",
+          "reversements": "Reversements",
+          "credits": "Crédits",
+          "integrations": "Intégrations"
+        }
+      },
+      "historique": {
+        "vide": "Aucun événement pour l’instant.",
+        "page": "Page {page} sur {pages}",
+        "precedente": "Précédente",
+        "suivante": "Suivante"
+      },
+      "abonnement": {
+        "boutons": {
+          "derogations": "Modifier les dérogations…",
+          "plan": "Changer de plan…",
+          "clore": "Clore l’abonnement…"
+        },
+        "clore": {
+          "titre": "Clore l’abonnement de {agence} ?",
+          "description": "L’abonnement en cours est clos aujourd’hui ; l’agence n’a plus de plan tant qu’aucun autre ne lui est attribué.",
+          "ceQuiSePasse": "Ce qui se passe à la clôture",
+          "arret": "Le plan {plan} s’arrête aujourd’hui ; aucun renouvellement le {date}.",
+          "arretSansDate": "Le plan {plan} s’arrête aujourd’hui.",
+          "continuent": "Les baux en cours, les loyers et les reversements continuent.",
+          "motif": "Motif (gardé au journal)",
+          "verbe": "Clore l’abonnement"
+        },
+        "plan": {
+          "titre": "Changer le plan de {agence}",
+          "aujourdhui": "Aujourd’hui : {plan} · {prix} par mois · commission {commission}",
+          "aucunPlan": "Aujourd’hui : aucun plan en cours.",
+          "nouveauPlan": "Nouveau plan",
+          "actuel": "{plan} (actuel)",
+          "choisir": "Choisissez le nouveau plan : ce qui change s’affiche ici, avant tout envoi.",
+          "lecture": "Lecture de ce qui change…",
+          "apercuIndisponible": "Ce qui change est momentanément illisible : rien ne sera envoyé.",
+          "effet": "Dès aujourd’hui, {agence} passe en {plan}.",
+          "commission": "Commission",
+          "quota": "Quota",
+          "prix": "Prix",
+          "prixParMois": "{prix} par mois",
+          "illimite": "Illimité",
+          "biens": "{count, plural, one {# bien} other {# biens}}",
+          "depassementBiens": "{count, plural, one {# bien publié dépasse le quota du plan {plan}.} other {# biens publiés dépassent le quota du plan {plan}.}}",
+          "depassementAgents": "{count, plural, one {# agent dépasse le quota du plan {plan}.} other {# agents dépassent le quota du plan {plan}.}}",
+          "passerEn": "Passer en {plan}",
+          "verbe": "Changer de plan"
+        }
       }
     }
   },

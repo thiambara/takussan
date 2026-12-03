@@ -34,7 +34,8 @@ const { DUREE_URL_SIGNEE_KYC_MS, DUREE_URL_SIGNEE_MEDIA_MS } = await import('@/l
 const { useDocuments, useDocumentVersions } = await import('@/lib/queries/documents');
 const { useMaintenanceRequest } = await import('@/lib/queries/maintenance');
 const { VerificationDeLAgence } = await import('@/components/kyc/VerificationDeLAgence');
-const { AgencyDetailPage } = await import('@/components/admin/super/agency-detail');
+// TCK-3084 — l'onglet KYC de la fiche d'agence vit dans `OngletKyc`, monté après la lecture de la fiche.
+const { OngletKyc } = await import('@/components/admin/super/agences/fiche/OngletsDeLaFiche');
 const { default: SuperAdminKycPage } = await import('@/app/(super-admin)/super-admin/kyc/page');
 
 function nouveauClient() {
@@ -113,7 +114,7 @@ describe('KYC — `signed_url` signé pour 15 min', () => {
   it('l’onglet KYC de la fiche agence du super-admin', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
     const client = nouveauClient();
-    render(withIntl(<QueryClientProvider client={client}>{avecGestes(<AgencyDetailPage agencyId={12} />)}</QueryClientProvider>));
+    render(withIntl(<QueryClientProvider client={client}>{avecGestes(<OngletKyc agencyId={12} />)}</QueryClientProvider>));
     attendRafraichissementAvant(client, ['super-admin', 'agency', 12, 'kyc'], DUREE_URL_SIGNEE_KYC_MS);
   });
 

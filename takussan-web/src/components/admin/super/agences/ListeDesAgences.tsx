@@ -118,13 +118,14 @@ function parametresDuJeton(jeton: Jeton, vue: VueDeLaListe): Record<string, stri
 const JOUR = 86_400_000;
 
 /** Jours entiers entre deux instants (arrondis vers le bas, jamais négatifs). */
-function joursEntre(debut: number, fin: number): number {
+export function joursEntre(debut: number, fin: number): number {
   return Math.max(0, Math.floor((fin - debut) / JOUR));
 }
 
 type Ton = 'neutral' | 'success' | 'attention' | 'danger';
 
-const TON_DU_KYC: Readonly<Record<AdminAgencyKyc['state'], Ton>> = {
+// TCK-3084 — exportées : la fiche d’agence porte la même pastille KYC (un seul ton par état).
+export const TON_DU_KYC: Readonly<Record<AdminAgencyKyc['state'], Ton>> = {
   verified: 'success',
   expiring: 'attention',
   submitted: 'attention',
@@ -134,7 +135,7 @@ const TON_DU_KYC: Readonly<Record<AdminAgencyKyc['state'], Ton>> = {
   not_verified: 'neutral',
 };
 
-const POINT: Readonly<Record<Ton, string>> = {
+export const POINT: Readonly<Record<Ton, string>> = {
   neutral: 'bg-current',
   success: 'bg-success',
   attention: 'bg-warning',

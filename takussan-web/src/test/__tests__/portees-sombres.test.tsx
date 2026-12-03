@@ -136,7 +136,7 @@ describe('portées `.dark` — la tolérance de TCK-371 est conditionnelle et ga
     // la console : la capacité est désormais éprouvée sur le banc (un `<SheetContent>` de portail, ci-dessous), et les
     // porteurs réels restants (toast, fiche d'agence) sur le relevé.
     expect(parFichier.has('components/ui/toast.tsx')).toBe(true);
-    expect(parFichier.has('components/admin/super/agency-detail.tsx')).toBe(true);
+    // TCK-3084 — la fiche d'agence n'en porte plus (bande sombre de modération retirée, décision 1a de l'audit 09).
     const racine = mkdtempSync(join(tmpdir(), 'portees-portail-'));
     const fichier = join(racine, 'Portail.tsx');
     writeFileSync(fichier, 'export function C() { return (<Sheet><SheetContent className="dark bg-sidebar p-0"><p /></SheetContent></Sheet>); }\n');

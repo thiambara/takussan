@@ -94,9 +94,10 @@ describe('TCK-1814 — le logo d’agence passe par le loader de next/image', ()
     expect(getByText('DI')).toBeInTheDocument();
   });
 
-  it('console super-admin : l’en-tête de la fiche d’agence (64 px)', () => {
+  // TCK-3084 — le logo de l'en-tête mesure 52 px (maquette `console-f09-agence`).
+  it('console super-admin : l’en-tête de la fiche d’agence (52 px)', () => {
     const { container } = rendre(<AgencyDetailHeader agency={AGENCE as unknown as AdminAgencyDetail} />);
-    attendLeLoader(container, '64px');
+    attendLeLoader(container, '52px');
   });
 
   // TCK-3083 — la carte de modération de la liste des agences est retirée (décision 1a) : la table n'a pas de logo.

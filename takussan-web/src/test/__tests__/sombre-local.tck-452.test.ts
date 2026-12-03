@@ -116,7 +116,9 @@ describe('TCK-452 — une variante `dark:` ne vit que sous une portée (AC3)', (
     expect(hors, 'variante(s) `dark:` qui ne s’appliquent jamais — aucune portée ne monte ce fichier').toEqual([]);
     // Une garde qui ne voit plus rien rend le même vert qu'une garde satisfaite : le bouton, le
     // champ, la zone de texte, l'avatar et le toast portent les leurs (19 au 2026-11-16).
-    expect(dedans).toBeGreaterThan(15);
+    // TCK-3084 — 11 au 2026-12-03 : le champ et la zone de texte n'en portent plus (leurs variantes ne s'appliquaient
+    // que sous la bande sombre de la fiche d'agence, retirée par la décision 1a de l'audit 09).
+    expect(dedans).toBeGreaterThan(8);
   });
 
   it('auto-épreuve : une variante écrite dans un fichier hors portée est vue, un commentaire ne l’est pas', () => {
@@ -139,8 +141,8 @@ describe('TCK-452 — les surfaces sombres réelles rendent toujours leurs coule
   it('les porteurs vivants sont dérivés, et la surface du bloc `.dark` diffère du clair', () => {
     const porteurs = porteesSombres().map((p) => p.fichier);
     // TCK-3036 — la coque de la console n'en est plus (décision 1a de l'audit 08 : Lin, plus de surface sombre).
+    // TCK-3084 — la fiche d'agence non plus : sa bande sombre de modération est retirée (décision 1a de l'audit 09).
     expect(porteurs).toEqual(expect.arrayContaining([
-      'components/admin/super/agency-detail.tsx',
       'components/ui/toast.tsx',
     ]));
     // La valeur DÉCLARÉE par le bloc, lue dans la feuille — pas la table recopiée.

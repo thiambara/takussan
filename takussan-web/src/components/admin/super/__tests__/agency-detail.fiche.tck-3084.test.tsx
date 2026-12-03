@@ -1,0 +1,329 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ToastProvider } from '@/components/ui/toast';
+import type { PlatformAbilities } from '@/lib/platform-abilities';
+import { doublerLApi } from '@/test/api-simulee';
+import { SUPER_ADMIN } from '@/test/habilitations';
+import { navigationDeTest } from '@/test/navigation-url';
+import { rendre } from '@/test/rendu';
+import { AgencyDetailPage } from '../agency-detail';
+
+/**
+ * TCK-3084 (audit 09, chantier E ; décisions 1a et 2a) — la fiche d'agence, par niveau. Absorbe les cas de TCK-3082
+ * (le geste avant le lien) : un onglet que le niveau ne lit pas n'est ni rendu ni requêté ; Aperçu pour tous et par
+ * défaut ; « Vérifier » et « Dévérifier » ont quitté la fiche ; la bande « À décider » mène à la décision ; la ligne de
+ * contact et le NINEA en clair n'existent que s'ils sont servis ; `?tab=` reste accepté.
+ */
+vi.mock('next/navigation', async () => {
+  const navigation = (await import('@/test/navigation-url')).moduleNavigation;
+  return { ...navigation, usePathname: () => '/super-admin/agencies/1' };
+});
+
+const VIEWER: PlatformAbilities = {
+  level: 'viewer',
+  abilities: ['platform.console.access', 'platform.reports.view', 'platform.health.view', 'platform.agencies.view'],
+};
+const SUPPORT: PlatformAbilities = {
+  level: 'support',
+  abilities: [...VIEWER.abilities, 'platform.users.view', 'platform.users.support', 'platform.users.block', 'platform.moderation.view'],
+};
+
+const IL_Y_A_3_JOURS = new Date(Date.now() - 3 * 86_400_000 - 3_600_000).toISOString();
+
+const AGENCE = {
+  id: 1,
+  name: 'Dakar Immo',
+  slug: 'dakar-immo',
+  status: 'active',
+  is_verified: false,
+  verified_at: null,
+  primary_admin_id: 9,
+  license_number: null,
+  email: null,
+  phone: null,
+  logo_url: null,
+  properties_count: 0,
+  members_count: 0,
+  created_at: '2026-01-15T10:00:00+00:00',
+  last_activity_at: null,
+  website: null,
+  description: null,
+  commission_rate: null,
+  currency: 'XOF',
+  founded_at: null,
+  public_url: '/agences/dakar-immo',
+  primary_admin: { id: 9, full_name: 'Moussa Diop', email: 'contact@dakarimmo.sn', phone: '77 214 24 58' },
+  address: { line1: null, line2: null, city: 'Dakar', region: null, country: null },
+  suspension: null,
+  kyc: { dossier_id: 41, state: 'submitted', submitted_at: IL_Y_A_3_JOURS, expires_at: null },
+  plan: { code: 'pro', label: 'Pro', status: 'active', trial_ends_at: null, fee_pct_effective: '3.00', current_period_end: '2026-12-14T10:00:00+00:00' },
+  pending_decisions: [{ kind: 'kyc_submitted', since: IL_Y_A_3_JOURS, target: { type: 'kyc_dossier', id: 41 } }],
+  legal: { legal_name: 'Dakar Immo SARL', rccm: 'SN-DKR-2017-B-1234', ninea_masked: '•••• 2G3', ninea: '005412872G3' },
+};
+
+/** Ce que l'API sert au `viewer` et au `support` : ni `primary_admin` (viewer), ni décisions, ni NINEA en clair. */
+const AGENCE_VIEWER = {
+  ...AGENCE,
+  primary_admin: null,
+  kyc: { state: 'not_verified', expires_at: null },
+  pending_decisions: [],
+  legal: { legal_name: 'Dakar Immo SARL', rccm: 'SN-DKR-2017-B-1234', ninea_masked: '•••• 2G3' },
+};
+const AGENCE_SUPPORT = { ...AGENCE_VIEWER, primary_admin: AGENCE.primary_admin };
+
+const ABONNEMENT = {
+  id: 11,
+  agency_id: 1,
+  plan_id: 2,
+  status: 'active',
+  trial_ends_at: null,
+  current_period_start: '2026-11-14T10:00:00+00:00',
+  current_period_end: '2026-12-14T10:00:00+00:00',
+  ended_at: null,
+  platform_fee_pct_override: null,
+  limits_override: {},
+  effective_platform_fee_pct: 3,
+  effective_limits: { max_agents: 5, max_active_listings: 100, max_branches: 1 },
+  plan: { id: 2, code: 'pro', label: 'Pro', monthly_price_xof: 25000 },
+  created_at: null,
+  updated_at: null,
+};
+const MEMBRES = [
+  { id: 9, full_name: 'Moussa Diop', email: 'm@d.sn', roles: ['agency_admin', 'customer'], last_login_at: null, two_factor_enabled: true },
+  { id: 5, full_name: 'Awa Ndiaye', email: 'awa@example.test', roles: ['agent'], last_login_at: null, two_factor_enabled: false },
+];
+const DOSSIER = {
+  id: 41, subject_type: 'agency', subject_id: 1, status: 'submitted', submitted_at: IL_Y_A_3_JOURS, reviewed_at: null, reviewed_by: null,
+  rejection_reason: null, metadata: {}, documents: [], created_at: '2026-11-20T09:00:00+00:00', updated_at: null,
+};
+
+const api = doublerLApi();
+api.sur('GET', '/api/admin/agencies/1', { data: AGENCE });
+api.sur('GET', '/api/admin/agencies/1/health', {
+  data: { active_properties: 3, properties_in_moderation: 0, transactions_30d: 2, revenue_30d: 1000, last_platform_payment_at: null, open_complaints: 0 },
+});
+api.sur('GET', '/api/admin/agencies/1/history', {
+  data: [{ event: 'super_admin_agency_provisioned', at: '2026-01-15T10:00:00+00:00', detail: {} }],
+  meta: { total: 1, current_page: 1, last_page: 1, per_page: 5 },
+});
+api.sur('GET', '/api/admin/agencies/1/properties', { data: [], meta: { total: 0 } });
+api.sur('GET', '/api/admin/agencies/1/subscription', { data: ABONNEMENT });
+api.sur('GET', '/api/admin/agencies/1/team', { data: MEMBRES, meta: { total: 2 } });
+api.sur('GET', '/api/admin/agencies/1/kyc', { data: DOSSIER });
+
+const monter = (gestes: PlatformAbilities, url = '') =>
+  rendre(
+    <ToastProvider>
+      <AgencyDetailPage agencyId={1} />
+    </ToastProvider>,
+    { compte: { utilisateur: { id: 99, roles: [] } }, gestes, url },
+  );
+
+/** Le libellé de chaque onglet, sans son compteur. */
+const onglets = () =>
+  within(screen.getByRole('tablist')).getAllByRole('tab').map((onglet) => onglet.textContent?.replace(/\d+/g, '').trim());
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('AC1 — les onglets du niveau, Aperçu par défaut, et zéro appel hors du niveau', () => {
+  it('viewer : Aperçu · Abonnement · Biens · Historique ; ni KYC, ni équipe, ni argent, ni plans, ni administrateur demandé', async () => {
+    api.sur('GET', '/api/admin/agencies/1', { data: AGENCE_VIEWER });
+    monter(VIEWER);
+    await screen.findByRole('tablist');
+    await api.auRepos();
+    expect(onglets()).toEqual(['Aperçu', 'Abonnement', 'Biens', 'Historique']);
+    expect(screen.getByRole('tab', { name: 'Aperçu' })).toHaveAttribute('aria-selected', 'true');
+    for (const refuse of ['kyc', 'team', 'money']) expect(api.appels(`/api/admin/agencies/1/${refuse}`)).toHaveLength(0);
+    expect(api.appels('/api/admin/plans')).toHaveLength(0);
+    // Non-fuite : la personne n'est pas DEMANDÉE au niveau qui ne lit pas les personnes.
+    expect(api.appels('/api/admin/agencies/1')[0].requete.get('include')).not.toMatch(/primaryAdmin/);
+  });
+
+  it('support : Aperçu · Équipe · Biens · Historique', async () => {
+    api.sur('GET', '/api/admin/agencies/1', { data: AGENCE_SUPPORT });
+    monter(SUPPORT);
+    await screen.findByRole('tablist');
+    await api.auRepos();
+    expect(onglets()).toEqual(['Aperçu', 'Équipe', 'Biens', 'Historique']);
+    expect(api.appels('/api/admin/agencies/1/kyc')).toHaveLength(0);
+    expect(api.appels('/api/admin/agencies/1/money')).toHaveLength(0);
+  });
+
+  it('super_admin : les sept onglets, Aperçu par défaut', async () => {
+    monter(SUPER_ADMIN);
+    await screen.findByRole('tablist');
+    await api.auRepos();
+    expect(onglets()).toEqual(['Aperçu', 'KYC', 'Abonnement', 'Équipe', 'Biens', 'Argent', 'Historique']);
+    expect(screen.getByRole('tab', { name: 'Aperçu' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('AC2 — décision 1a : la fiche ne vérifie plus, elle mène à la décision', () => {
+  it('aucun « Vérifier » ni « Dévérifier », quel que soit le niveau et l’onglet KYC compris', async () => {
+    const user = userEvent.setup();
+    monter(SUPER_ADMIN, 'onglet=kyc');
+    expect(await screen.findByRole('link', { name: /Examiner dans la file KYC/ })).toHaveAttribute('href', '/super-admin/kyc?dossier=41');
+    await user.click(screen.getByTestId('menu-de-l-agence'));
+    await screen.findByRole('menuitem', { name: /Suspendre/ });
+    expect(document.body.textContent).not.toMatch(/\bVérifier\b|Dévérifier/);
+    expect(screen.queryByRole('button', { name: /Vérifier|Rejeter/ })).toBeNull();
+  });
+
+  it('KYC soumis : la bande « Le KYC attend depuis 3 jours » mène à la file, sur le dossier', async () => {
+    monter(SUPER_ADMIN);
+    const bande = await screen.findByTestId('bande-a-decider');
+    expect(bande).toHaveTextContent('Le KYC attend depuis 3 jours');
+    expect(within(bande).getByRole('link', { name: /Examiner/ })).toHaveAttribute('href', '/super-admin/kyc?dossier=41');
+  });
+
+  it('l’en-tête dit le KYC, le plan et qui appeler', async () => {
+    monter(SUPER_ADMIN);
+    expect(await screen.findByTestId('kyc-de-la-fiche')).toHaveTextContent('KYC soumis il y a 3 j');
+    expect(screen.getByTestId('plan-de-l-agence')).toHaveTextContent(/^Pro · 3\s?%/);
+    const contact = screen.getByTestId('contact-de-l-admin');
+    expect(contact).toHaveTextContent('Moussa Diop');
+    expect(contact).toHaveTextContent('77 214 24 58');
+    expect(within(contact).getByRole('link', { name: 'Moussa Diop' })).toHaveAttribute('href', '/super-admin/users/9');
+  });
+});
+
+describe('AC3 — viewer : ni bande, ni contact, ni NINEA en clair', () => {
+  it('rien de ce que l’API ne lui sert', async () => {
+    api.sur('GET', '/api/admin/agencies/1', { data: AGENCE_VIEWER });
+    monter(VIEWER);
+    await screen.findByText('Dakar Immo SARL');
+    expect(screen.queryByTestId('bande-a-decider')).toBeNull();
+    expect(screen.queryByTestId('contact-de-l-admin')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'afficher' })).toBeNull();
+    expect(document.body.textContent).not.toContain('005412872G3');
+    expect(screen.getByTestId('kyc-de-la-fiche')).toHaveTextContent('KYC non vérifié');
+  });
+
+  it('super_admin : le NINEA masqué, en clair sur « afficher »', async () => {
+    const user = userEvent.setup();
+    monter(SUPER_ADMIN);
+    expect(await screen.findByText('•••• 2G3')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('005412872G3');
+    await user.click(screen.getByRole('button', { name: 'afficher' }));
+    expect(screen.getByText('005412872G3')).toBeInTheDocument();
+  });
+});
+
+describe('AC6 — l’équipe en table', () => {
+  it('support : « Admin » et « Agent », un nom mène à la fiche de la personne, la double authentification', async () => {
+    api.sur('GET', '/api/admin/agencies/1', { data: AGENCE_SUPPORT });
+    monter(SUPPORT, 'onglet=equipe');
+    const table = await screen.findByRole('table');
+    const lignes = within(table).getAllByRole('row').slice(1);
+    expect(within(lignes[0]).getByRole('cell', { name: 'Admin' })).toBeInTheDocument();
+    expect(within(lignes[1]).getByRole('cell', { name: 'Agent' })).toBeInTheDocument();
+    expect(table.textContent).not.toMatch(/agency_admin|customer/);
+    expect(within(table).getByRole('link', { name: 'Awa Ndiaye' })).toHaveAttribute('href', '/super-admin/users/5');
+    expect(within(lignes[0]).getByText('Active')).toBeInTheDocument();
+    expect(within(lignes[1]).getByText('Non configurée')).toBeInTheDocument();
+    expect(screen.getByText('2 membres · 2 affichés')).toBeInTheDocument();
+  });
+
+  it('équipe sans agent : « Aucun agent pour l’instant » et qui invite', async () => {
+    api.sur('GET', '/api/admin/agencies/1/team', { data: [MEMBRES[0]], meta: { total: 1 } });
+    monter(SUPER_ADMIN, 'onglet=equipe');
+    expect(await screen.findByText('Aucun agent pour l’instant')).toBeInTheDocument();
+    expect(screen.getByText(/^Moussa Diop invite son équipe/)).toBeInTheDocument();
+  });
+
+  it('équipe en panne : « momentanément indisponible », jamais l’équipe vide', async () => {
+    api.refuser('GET', '/api/admin/agencies/1/team', 500, { message: 'Server Error' });
+    api.sur('GET', '/api/admin/agencies/1', { data: AGENCE_SUPPORT });
+    monter(SUPPORT, 'onglet=equipe');
+    expect(await screen.findByTestId('lecture-indisponible')).toBeInTheDocument();
+    expect(screen.queryByText('Aucun membre rattaché.')).toBeNull();
+    expect(screen.queryByText('Server Error')).toBeNull();
+  });
+});
+
+describe('AC7 — téléphone : la bande et son bouton, aucun geste d’abonnement', () => {
+  it('ni dans le menu « ⋯ », ni dans l’onglet Abonnement', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width: 767px'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const user = userEvent.setup();
+    monter(SUPER_ADMIN, 'onglet=abonnement');
+    expect(await screen.findByTestId('bande-a-decider')).toBeInTheDocument();
+    expect(within(screen.getByTestId('bande-a-decider')).getByRole('link', { name: /Examiner/ })).toBeInTheDocument();
+    await screen.findByText('Pro');
+    await api.auRepos();
+    expect(screen.queryByTestId('gestes-abonnement')).toBeNull();
+    await user.click(screen.getByTestId('menu-de-l-agence'));
+    await screen.findByRole('menuitem', { name: /Suspendre/ });
+    expect(screen.queryByRole('menuitem', { name: /Changer de plan|Clore/ })).toBeNull();
+  });
+});
+
+describe('AC8 — non-régression', () => {
+  it('suspendre depuis « ⋯ » : phrase « SUSPENDRE » et motif, rien avant', async () => {
+    api.sur('POST', '/api/admin/agencies/1/suspend', { data: null });
+    const user = userEvent.setup();
+    monter(SUPER_ADMIN);
+    await user.click(await screen.findByTestId('menu-de-l-agence'));
+    await user.click(await screen.findByRole('menuitem', { name: /Suspendre/ }));
+    await user.type(screen.getByTestId('confirm-action-input'), 'SUSPENDRE');
+    expect(screen.getByTestId('confirm-action-submit')).toBeDisabled();
+    await user.type(screen.getByTestId('confirm-action-reason'), 'Plaintes répétées.');
+    expect(api.appels('/api/admin/agencies/1/suspend')).toHaveLength(0);
+    await user.click(screen.getByTestId('confirm-action-submit'));
+    await waitFor(() => expect(api.appels('/api/admin/agencies/1/suspend')).toHaveLength(1));
+    expect(api.appels('/api/admin/agencies/1/suspend')[0].corps).toEqual({ reason: 'Plaintes répétées.' });
+  });
+
+  it('agence suspendue : le bandeau et son motif, et « Lever la suspension… » seul geste de modération', async () => {
+    api.sur('GET', '/api/admin/agencies/1', {
+      data: { ...AGENCE, status: 'suspended', suspension: { reason: 'Annonces en double.', suspended_at: '2026-11-10T09:00:00+00:00' } },
+    });
+    const user = userEvent.setup();
+    monter(SUPER_ADMIN);
+    const bandeau = await screen.findByTestId('agency-suspension');
+    expect(bandeau).toHaveTextContent('Suspendue depuis le 10 nov.');
+    expect(bandeau).toHaveTextContent('Motif : « Annonces en double. »');
+    await user.click(screen.getByTestId('menu-de-l-agence'));
+    await screen.findByRole('menuitem', { name: /Lever la suspension/ });
+    expect(screen.queryByRole('menuitem', { name: /Suspendre/ })).toBeNull();
+  });
+
+  it('`?tab=team` (ancien lien) ouvre Équipe ; `?tab=transactions` retombe sur Aperçu', async () => {
+    monter(SUPER_ADMIN, 'tab=team');
+    await screen.findByRole('tablist');
+    expect(screen.getByRole('tab', { name: /Équipe/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Awa Ndiaye')).toBeInTheDocument();
+  });
+
+  it('`?tab=transactions` retombe sur Aperçu, et changer d’onglet écrit `?onglet=`', async () => {
+    const user = userEvent.setup();
+    monter(SUPER_ADMIN, 'tab=transactions');
+    await screen.findByRole('tablist');
+    expect(screen.getByRole('tab', { name: 'Aperçu' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('tab', { name: 'Historique' }));
+    expect(navigationDeTest.replace).toHaveBeenLastCalledWith('?onglet=historique', undefined);
+  });
+
+  it('viewer, `?onglet=equipe` : retombe sur Aperçu, sans lire l’équipe', async () => {
+    api.sur('GET', '/api/admin/agencies/1', { data: AGENCE_VIEWER });
+    monter(VIEWER, 'onglet=equipe');
+    await screen.findByRole('tablist');
+    await api.auRepos();
+    expect(screen.getByRole('tab', { name: 'Aperçu' })).toHaveAttribute('aria-selected', 'true');
+    expect(api.appels('/api/admin/agencies/1/team')).toHaveLength(0);
+  });
+
+  it('lecture de l’agence en panne : l’état gris de la console, avec le retour', async () => {
+    api.refuser('GET', '/api/admin/agencies/1', 500, { message: 'Server Error' });
+    monter(SUPER_ADMIN);
+    expect(await screen.findByTestId('lecture-indisponible')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Retour aux agences' })).toBeInTheDocument();
+    expect(screen.queryByText('Server Error')).toBeNull();
+  });
+});

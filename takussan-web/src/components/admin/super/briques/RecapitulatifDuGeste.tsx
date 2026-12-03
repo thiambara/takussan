@@ -88,7 +88,12 @@ export interface RecapitulatifDuGesteProps<R = unknown> {
   /** Le libellé de repli d'une erreur sans code connu. */
   readonly repliDErreur?: string;
   /** Largeur au bureau, celle de la maquette du geste (560 par défaut). */
-  readonly largeur?: 520 | 540 | 560;
+  readonly largeur?: 520 | 540 | 560 | 600;
+  // TCK-3084 — un geste qui se CHOISIT avant de se récapituler (« Changer de plan » : le plan visé).
+  /** Le choix rendu AU-DESSUS du récapitulatif (une liste de plans) : l'effet se lit sous lui. */
+  readonly choix?: ReactNode;
+  /** Le verbe reste inactif tant que le récapitulatif n'est pas lisible (aucun plan choisi, aperçu en cours). */
+  readonly confirmerInactif?: boolean;
 }
 
 /** Les verbes que la brique refuse : un récapitulatif n'est pas un « OK ». */
@@ -98,7 +103,7 @@ export function estVerbeGenerique(libelle: string): boolean {
   return VERBES_GENERIQUES.has(libelle.trim().toLocaleLowerCase('fr').replace(/[.!…]+$/u, ''));
 }
 
-const LARGEURS = { 520: 'md:w-[32.5rem]', 540: 'md:w-[33.75rem]', 560: 'md:w-[35rem]' } as const;
+const LARGEURS = { 520: 'md:w-[32.5rem]', 540: 'md:w-[33.75rem]', 560: 'md:w-[35rem]', 600: 'md:w-[37.5rem]' } as const; // 600 : TCK-3084
 
 export function RecapitulatifDuGeste<R = unknown>({
   ouvert,
@@ -116,6 +121,8 @@ export function RecapitulatifDuGeste<R = unknown>({
   surErreur,
   repliDErreur,
   largeur = 560,
+  choix, // TCK-3084
+  confirmerInactif = false, // TCK-3084
 }: RecapitulatifDuGesteProps<R>) {
   if (process.env.NODE_ENV !== 'production' && estVerbeGenerique(libelleConfirmer)) {
     throw new Error(`RecapitulatifDuGeste : « ${libelleConfirmer} » n'est pas le verbe d'un geste (TCK-3070).`);
@@ -141,7 +148,7 @@ export function RecapitulatifDuGeste<R = unknown>({
   };
 
   const confirmer = async () => {
-    if (enCours.current || !phraseOk) return;
+    if (enCours.current || !phraseOk || confirmerInactif) return; // TCK-3084 — confirmerInactif
     enCours.current = true;
     setEnvoi(true);
     setErreur(null);
@@ -192,6 +199,7 @@ export function RecapitulatifDuGeste<R = unknown>({
           </div>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-3 md:space-y-4 md:px-5 md:py-5">
+            {choix ?? null /* TCK-3084 */}
             <div className="space-y-3">
               <div className="rounded-lg border border-border bg-muted/40 px-4 py-3">
                 <p className="text-legende font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('surtitre')}</p>
@@ -254,7 +262,7 @@ export function RecapitulatifDuGeste<R = unknown>({
               data-testid="recapitulatif-confirmer"
               variant={ton === 'destructive' ? 'destructive' : 'default'}
               className="h-12 min-w-0 flex-1 md:h-controle md:flex-none"
-              disabled={!phraseOk || envoi}
+              disabled={!phraseOk || envoi || confirmerInactif /* TCK-3084 */}
               aria-busy={envoi || undefined}
               onClick={() => void confirmer()}
             >

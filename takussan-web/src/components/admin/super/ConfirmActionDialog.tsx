@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   Dialog,
@@ -46,7 +46,10 @@ interface ConfirmActionDialogProps {
    * MOTIF : le bouton reste inactif tant qu'il est vide, et `onConfirm` le reçoit, rogné. Sans
    * cette prop, aucun champ, et `onConfirm` reçoit `''`.
    */
-  reason?: { label: string; maxLength?: number };
+  // TCK-3084 — `minLength` : un motif trop court laisse le bouton inactif (la clôture d'un abonnement en exige 5).
+  reason?: { label: string; maxLength?: number; minLength?: number };
+  /** TCK-3084 — ce qui va se passer, rendu sous la description (« Ce qui se passe à la clôture »). */
+  recapitulatif?: ReactNode;
   /** L'échec de l'API, affiché DANS la modale : la fermer l'aurait fait disparaître sans un mot. */
   error?: unknown;
   onConfirm: (reason: string) => void;
@@ -67,6 +70,7 @@ export function ConfirmActionDialog({
   destructive = false,
   pending = false,
   reason,
+  recapitulatif, // TCK-3084
   error,
   onConfirm,
 }: ConfirmActionDialogProps) {
@@ -77,7 +81,7 @@ export function ConfirmActionDialog({
   const [motif, setMotif] = useState('');
   const inputId = useId();
   const reasonId = useId();
-  const enabled = (confirmPhrase === undefined || typed.trim() === confirmPhrase) && (!reason || motif.trim().length > 0);
+  const enabled = (confirmPhrase === undefined || typed.trim() === confirmPhrase) && (!reason || motif.trim().length >= Math.max(1, reason.minLength ?? 1)); // TCK-3084 — minLength
 
   return (
     <Dialog
@@ -95,6 +99,7 @@ export function ConfirmActionDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {recapitulatif ?? null /* TCK-3084 */}
         {reason ? (
           <div className="space-y-2">
             <label htmlFor={reasonId} className="block text-xs font-semibold text-muted-foreground">

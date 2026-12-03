@@ -159,6 +159,27 @@ class AgencyDetailTest extends TestCase
     }
 
     /**
+     * TCK-3084 — la colonne « Double authentification » de l'équipe : `two_factor_enabled` sort juste MÊME sous le
+     * `fields[users]` du front, qui ne peut pas le nommer (il n'est pas un champ de requête).
+     */
+    public function test_l_equipe_dit_la_double_authentification_sous_fields(): void
+    {
+        $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create();
+        $avec = User::factory()->create(['first_name' => 'Awa', 'two_factor_enabled' => true]);
+        $sans = User::factory()->create(['first_name' => 'Binta', 'two_factor_enabled' => false]);
+        AgentProfile::factory()->create(['agency_id' => $agency->id, 'user_id' => $avec->id]);
+        AgentProfile::factory()->create(['agency_id' => $agency->id, 'user_id' => $sans->id]);
+
+        $lignes = collect($this->getJson("/api/admin/agencies/{$agency->id}/team?fields[users]=id,first_name,last_name,email,status,last_login_at&per_page=10")
+            ->assertOk()
+            ->json('data'))->keyBy('id');
+
+        $this->assertTrue($lignes[$avec->id]['two_factor_enabled']);
+        $this->assertFalse($lignes[$sans->id]['two_factor_enabled']);
+    }
+
+    /**
      * P192.02 (TCK-1876) — l'onglet « Biens » de la fiche d'agence liste aussi les biens en revue
      * et refusés. TCK-351 : l'API n'émet plus `status_label` — le front rend le CODE par
      * `property.status` de next-intl, qui porte `pending_review` et `rejected` ; c'est donc le code

@@ -373,6 +373,10 @@ class AgencyDetailController extends Controller
 
         $users = User::buildQuery($base, $request)
             ->defaultSorts(...[...User::nameSorts(), 'id'])
+            // TCK-3084 — `two_factor_enabled` n'est pas un champ de requête (`User::$queryFields`) : sous un
+            // `fields[users]=…`, il n'était pas lu et la colonne « Double authentification » valait faux pour tous.
+            // Seulement quand une sélection existe : sans `fields`, la ligne entière est lue.
+            ->when($request->has('fields'), fn ($q) => $q->addSelect('users.two_factor_enabled'))
             ->with([
                 'agencyAdminProfiles' => $dansLAgence,
                 'agentProfiles' => $dansLAgence,

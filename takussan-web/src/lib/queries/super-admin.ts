@@ -8,6 +8,10 @@ import type {
   AdminAgencyDetailResponse,
   AdminAgencyHealthResponse,
   AdminAgencyTeamResponse,
+  // TCK-3084 — l'historique, l'argent et l'aperçu d'un changement de plan de la fiche d'agence.
+  AdminAgencyHistoryResponse,
+  AdminAgencyMoneyResponse,
+  AdminSubscriptionPreviewResponse,
   KycDossierResponse,
   PlanPayload,
   PlanResponse,
@@ -147,10 +151,14 @@ export async function fetchAdminAgencies(params: {
   });
 }
 
-export async function fetchAdminAgencyDetail(agencyId: number): Promise<AdminAgencyDetailResponse> {
+export async function fetchAdminAgencyDetail(
+  agencyId: number,
+  // TCK-3084 — non-fuite : l'administrateur principal (une personne) n'est DEMANDÉ qu'au niveau qui lit les personnes.
+  { litLesPersonnes = true }: { readonly litLesPersonnes?: boolean } = {},
+): Promise<AdminAgencyDetailResponse> {
   const qs = new URLSearchParams();
   // P60.03 — pas de `fields[agencies]` : un `show` rend la ressource de détail entière.
-  qs.set('include', 'primaryAdmin,address');
+  qs.set('include', litLesPersonnes ? 'primaryAdmin,address' : 'address');
   return appelBff<AdminAgencyDetailResponse>(cheminApi`/api/super-admin/agencies/${agencyId}?${qs.toString()}`);
 }
 
@@ -167,6 +175,41 @@ export async function fetchAdminAgencyTeam(agencyId: number): Promise<AdminAgenc
   qs.set('fields[users]', 'id,first_name,last_name,email,status,last_login_at');
   qs.set('per_page', '10');
   return appelBff<AdminAgencyTeamResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/team?${qs.toString()}`);
+}
+
+// TCK-3084 — la frise de l'agence (TCK-3080) : chronologique, paginée ; `causer` absent hors `super_admin`.
+export async function fetchAdminAgencyHistory(
+  agencyId: number,
+  { page = 1, perPage = 20 }: { readonly page?: number; readonly perPage?: number } = {},
+): Promise<AdminAgencyHistoryResponse> {
+  const qs = new URLSearchParams({ page: String(page), per_page: String(perPage) });
+  return appelBff<AdminAgencyHistoryResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/history?${qs.toString()}`);
+}
+
+/**
+ * TCK-3084 — les derniers événements de l'agence, du plus récent au plus ancien. La frise de l'API est chronologique
+ * et n'accepte pas de tri : la page 1 porte les PLUS ANCIENS. On lit donc le total, puis les deux dernières pages.
+ */
+export async function fetchAdminAgencyRecentHistory(agencyId: number, n = 5): Promise<AdminAgencyHistoryResponse> {
+  const premiere = await fetchAdminAgencyHistory(agencyId, { page: 1, perPage: n });
+  const derniere = premiere.meta?.last_page ?? 1;
+  if (derniere <= 1) return { ...premiere, data: [...premiere.data].reverse() };
+  const pages = await Promise.all(
+    [derniere - 1, derniere].filter((p) => p > 1).map((page) => fetchAdminAgencyHistory(agencyId, { page, perPage: n })),
+  );
+  const tout = [...(derniere - 1 === 1 ? premiere.data : []), ...pages.flatMap((p) => p.data)];
+  return { ...premiere, data: tout.slice(-n).reverse() };
+}
+
+// TCK-3084 — l'argent de l'agence (TCK-3080) : `super_admin` seul.
+export async function fetchAdminAgencyMoney(agencyId: number): Promise<AdminAgencyMoneyResponse> {
+  return appelBff<AdminAgencyMoneyResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/money`);
+}
+
+// TCK-3084 — ce que l'attribution d'un plan ferait, sans rien écrire (TCK-3080, `super_admin`).
+export async function fetchAdminAgencySubscriptionPreview(agencyId: number, planId: number): Promise<AdminSubscriptionPreviewResponse> {
+  const qs = new URLSearchParams({ plan_id: String(planId) });
+  return appelBff<AdminSubscriptionPreviewResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription/preview?${qs.toString()}`);
 }
 
 export async function fetchAdminAgencyProperties(agencyId: number): Promise<AdminPropertiesResponse> {

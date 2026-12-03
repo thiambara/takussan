@@ -61,38 +61,7 @@ import {
   versHex,
   versRvb,
 } from '@/test/contraste-wcag';
-import { CLASSE_SOMBRE, estSousPorteeSombre } from '@/test/portees-sombres';
-import type { AdminAgencyDetail } from '@/types/super-admin';
-
-import { AgencyModerationActionsMenu } from '../agency-detail';
-
-// TCK-3080 — le bandeau ne propose plus que « Suspendre » ou « Lever la suspension » (plus de « Vérifier » ni de
-// « Dévérifier » : la vérification n'a qu'une porte, le KYC).
-const AGENCE = {
-  id: 5,
-  name: 'Dakar Immo',
-  slug: 'dakar-immo',
-  status: 'inactive',
-  is_verified: true,
-  verified_at: '2026-05-01T10:00:00+00:00',
-  primary_admin_id: 4,
-  license_number: 'LIC-221',
-  email: 'contact@dakar.test',
-  phone: '+221770000000',
-  logo_url: null,
-  properties_count: 18,
-  members_count: 7,
-  created_at: '2026-01-15T10:00:00+00:00',
-  last_activity_at: '2026-05-08T12:00:00+00:00',
-  website: null,
-  description: null,
-  commission_rate: null,
-  currency: 'XOF',
-  founded_at: null,
-  public_url: '/agences/dakar-immo',
-  primary_admin: null,
-  address: null,
-} as unknown as AdminAgencyDetail;
+import { estSousPorteeSombre } from '@/test/portees-sombres';
 
 function enveloppe(enfant: React.ReactNode) {
   const queryClient = new QueryClient({
@@ -245,37 +214,7 @@ describe('bandeau « Actions de modération » — encre héritée sur fond repe
       .toEqual([]);
   });
 
-  // TCK-3080 — la vérification n'a qu'une porte, le KYC (décision 1a) : le bandeau n'offre plus « Vérifier » ni
-  // « Dévérifier ». Il porte « Suspendre » (agence non suspendue) ou « Lever la suspension » (suspendue) : chacun
-  // est rendu et passé au détecteur. Le bouton `outline` de TCK-471 a disparu avec `unverify` ; le détecteur reste
-  // éprouvé sur le motif reconstruit (AC3 ci-dessus).
-  it.each([
-    ['inactive', 'destructive', 'Suspendre'],
-    ['suspended', 'default', 'Lever la suspension'],
-  ] as const)('AC1/AC3 — bandeau RENDU (%s) : aucun couple hérité sous le seuil AA', (status, variante, libelle) => {
-    const inconnus: string[] = [];
-    const { container } = enveloppe(<AgencyModerationActionsMenu agency={{ ...AGENCE, status } as AdminAgencyDetail} />);
-    const section = container.querySelector('section')!;
-
-    const couples = couplesEncreHeritee(section, inconnus);
-    const fautifs = couples
-      .filter((c) => c.ratio < SEUIL_AA_TEXTE)
-      .map((c) => `${c.balise} · ${c.provenance} : ${c.encre} sur ${c.fond} = ${fmt(c.ratio)}`);
-    expect(fautifs, 'un descendant repeint son fond et hérite une encre illisible').toEqual([]);
-
-    // La portée sombre est bien posée (une SURFACE sombre, pas un couple de propriétés retournées).
-    expect(section.classList.contains(CLASSE_SOMBRE)).toBe(true);
-    expect(estSousPorteeSombre(section)).toBe(true);
-    expect(section.className).not.toMatch(/\bbg-foreground\b/);
-    expect(section.className).not.toMatch(/\btext-background\b/);
-
-    const boutons = Array.from(section.querySelectorAll('button'));
-    expect(boutons.map((b) => b.textContent?.trim())).toEqual([libelle]);
-    expect(boutons.map((b) => (/bg-primary/.test(b.className) && 'default')
-      || (/bg-destructive/.test(b.className) && 'destructive')
-      || 'inconnue')).toEqual([variante]);
-
-    // `--destructive` est un trou DÉCLARÉ, pas un oubli : il doit rester le seul.
-    expect(inconnus.join(' | ')).toMatch(/^$|destructive/);
-  });
+  // TCK-3084 — la bande sombre « Actions de modération » a quitté la fiche (décision 1a de l'audit 09 : suspendre et
+  // lever vivent dans le menu « ⋯ », sur la surface claire). Il ne reste aucun bandeau RENDU à mesurer ; le détecteur
+  // reste éprouvé sur le motif reconstruit (AC3 ci-dessus), et `scripts/check-heritage-encre.mjs` garde le dépôt.
 });
