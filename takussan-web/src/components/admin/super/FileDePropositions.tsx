@@ -1,61 +1,93 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ListChecks, MapPinned } from 'lucide-react';
+import { ArrowUpRight, Check, Inbox, MapPin, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { DataState, PageHeader } from '@/components/console';
+import { EtatDeLecture, Geste } from '@/components/admin/super/briques';
+import { PageDesReferentiels } from '@/components/admin/super/referentiels/PageDesReferentiels';
+import { StatusBadge } from '@/components/console/StatusBadge';
 import { Pagination } from '@/components/console/Pagination';
 import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Combobox, type OptionDeListe } from '@/components/ui/combobox';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
+import { CLE_ACCUEIL_CONSOLE } from '@/lib/queries/accueil-console-cles';
+import {
+  cleDeProposition,
+  lienDeLaSource,
+  lireLaFile,
+  referentielsKeys,
+  type GenreDeLaFile,
+  type GenreDeProposition,
+  type PropositionDeLaFile,
+} from '@/lib/queries/referentiels';
 import {
   agirSurProposition,
   ciblesDeFusion,
-  listerPropositions,
   type GenreDePropositions,
   type GesteDeModeration,
-  type Proposition,
 } from '@/lib/queries/super-admin-propositions';
-import { SousNavigation } from '@/components/admin/super/briques/SousNavigation';
+import { cn } from '@/lib/utils';
+
+/** La carte de l'application (celle de la fiche publique d'un bien, Leaflet), chargée à l'ouverture seulement. */
+const CarteDuQuartier = dynamic(
+  () => import('@/app/[locale]/(public)/properties/[slug]/components/PropertyLocationMapInner').then((m) => m.PropertyLocationMapInner),
+  { ssr: false, loading: () => <Skeleton className="h-[350px] w-full rounded-xl" /> },
+);
 
 /** La longueur maximale d'un nom, celle des règles de l'API (`GeoRenameRequest`, `TagRenameRequest`). */
-const NOM_MAX: Record<GenreDePropositions, number> = { geo: 120, tags: 100 };
+const NOM_MAX: Record<GenreDeProposition, number> = { neighborhood: 120, amenity: 100 };
 
-type Agir = (id: number, geste: GesteDeModeration) => Promise<boolean>;
+/** Le genre des routes de décision (`agirSurProposition`, `ciblesDeFusion`). */
+const ROUTE: Record<GenreDeProposition, GenreDePropositions> = { amenity: 'tags', neighborhood: 'geo' };
+
+type Agir = (p: PropositionDeLaFile, geste: GesteDeModeration) => Promise<boolean>;
 
 /**
- * TCK-633 (AC5) — une file de propositions : quartiers (`geo`) ou équipements (`tags`). Chaque
- * ligne s'approuve, se refuse, se renomme ou se fusionne dans une entrée APPROUVÉE ; la file se
- * recharge après chaque geste — une proposition traitée en sort.
+ * TCK-633 (AC5), refait par TCK-3057 (ADR-0142 § 4, décision 12a) — **la file UNIQUE des propositions** des
+ * Référentiels : les équipements et les quartiers que les agences ont saisis hors des listes, dans l'ordre de l'API (la
+ * plus ancienne d'abord, `GET admin/referentials/proposals`, TCK-3056). Par ligne : l'annonce source en lien (le
+ * catalogue de la console filtré sur sa référence), « Proche de : … », la carte pour un quartier ; et les quatre
+ * décisions, sur leurs routes, sous le geste du `super_admin`.
+ *
+ * Une décision invalide la file ET le compte (accueil, colonne, onglet) : les trois baissent ensemble.
  *
  * ⚠ Aucun `useMemo` / `useCallback` : le React Compiler s'en charge (ADR-0015).
  */
-export function FileDePropositions({ genre }: { readonly genre: GenreDePropositions }) {
-  const t = useTranslations('superAdmin.propositions');
+export function FileDePropositions() {
+  const t = useTranslations('superAdmin.referentiels.propositions');
   const queryClient = useQueryClient();
+  const [genre, setGenre] = useState<GenreDeLaFile>('all');
   const [page, setPage] = useState(1);
   const [issue, setIssue] = useState<'done' | 'failed' | null>(null);
 
   const file = useQuery({
-    queryKey: ['super-admin', 'propositions', genre, page],
-    queryFn: () => listerPropositions(genre, page),
+    queryKey: referentielsKeys.propositions(genre, page),
+    queryFn: () => lireLaFile(genre, page),
   });
 
   const geste = useMutation({
-    mutationFn: ({ id, g }: { id: number; g: GesteDeModeration }) => agirSurProposition(genre, id, g),
+    mutationFn: ({ p, g }: { p: PropositionDeLaFile; g: GesteDeModeration }) => agirSurProposition(ROUTE[p.kind], p.id, g),
     onSuccess: () => {
       setIssue('done');
-      return queryClient.invalidateQueries({ queryKey: ['super-admin', 'propositions', genre] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: referentielsKeys.all }),
+        queryClient.invalidateQueries({ queryKey: CLE_ACCUEIL_CONSOLE }),
+      ]);
     },
     onError: () => setIssue('failed'),
   });
 
-  const agir: Agir = (id, g) => {
+  const agir: Agir = (p, g) => {
     setIssue(null);
-    return geste.mutateAsync({ id, g }).then(
+    return geste.mutateAsync({ p, g }).then(
       () => true,
       () => false,
     );
@@ -63,72 +95,128 @@ export function FileDePropositions({ genre }: { readonly genre: GenreDePropositi
 
   const lignes = file.data?.data ?? [];
   const meta = file.data?.meta;
-  const Icone = genre === 'geo' ? MapPinned : ListChecks;
+  const comptes = meta?.counts;
+  const vide = (comptes?.total ?? lignes.length) === 0;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t(genre === 'geo' ? 'geoTitle' : 'tagsTitle')}
-        description={t(genre === 'geo' ? 'geoDescription' : 'tagsDescription')}
-        dessous={<SousNavigation />}
-      />
+    <PageDesReferentiels onglet="proposals">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2" role="tablist" aria-label={t('filtre')}>
+            {(['all', 'amenity', 'neighborhood'] as const).map((g) => {
+              const actif = genre === g;
+              const n = g === 'all' ? comptes?.total : comptes?.[g];
+              return (
+                <Button
+                  key={g}
+                  type="button"
+                  role="tab"
+                  aria-selected={actif}
+                  variant={actif ? 'secondary' : 'outline'}
+                  className={cn('h-8 gap-1.5 rounded-full px-3', actif && 'ring-1 ring-foreground/20')}
+                  onClick={() => {
+                    setGenre(g);
+                    setPage(1);
+                  }}
+                >
+                  {t(`genres.${g}`)}
+                  {n ? <span className="tabular-nums opacity-70">{n}</span> : null}
+                </Button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground sm:ml-auto">{t('aide')}</p>
+        </div>
 
-      {issue ? (
-        <p
-          role={issue === 'failed' ? 'alert' : 'status'}
-          className={issue === 'failed' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}
+        {issue ? (
+          <p role={issue === 'failed' ? 'alert' : 'status'} className={issue === 'failed' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
+            {t(issue)}
+          </p>
+        ) : null}
+
+        <EtatDeLecture
+          chargement={file.isPending}
+          erreur={file.error}
+          onRetry={() => void file.refetch()}
+          quoi="liste"
+          vide={lignes.length === 0}
+          lignesDeSquelette={5}
+          classeDeLigne="h-16"
+          etatVide={
+            <EmptyState
+              data-testid="propositions-vide"
+              icon={<Inbox className="size-6" strokeWidth={1.75} aria-hidden="true" />}
+              title={t(vide ? 'videTitre' : 'videFiltreTitre')}
+              description={t('videDetail')}
+            />
+          }
         >
-          {t(issue)}
-        </p>
-      ) : null}
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card" data-component="file-propositions">
+            {lignes.map((p) => (
+              <LigneDeProposition key={cleDeProposition(p)} proposition={p} occupe={geste.isPending} agir={agir} />
+            ))}
+          </ul>
+        </EtatDeLecture>
 
-      <DataState
-        loading={file.isLoading}
-        error={file.isError ? t('error') : null}
-        onRetry={() => void file.refetch()}
-        retryLabel={t('retry')}
-        isEmpty={lignes.length === 0}
-        skeletonRows={4}
-        skeletonRowClassName="h-16"
-        emptyState={
-          <EmptyState
-            icon={<Icone className="size-8" aria-hidden="true" />}
-            title={t('emptyTitle')}
-            description={t('emptyDescription')}
-          />
-        }
+        {meta && meta.last_page > 1 ? <Pagination page={meta.current_page} lastPage={meta.last_page} onChange={setPage} /> : null}
+      </div>
+    </PageDesReferentiels>
+  );
+}
+
+function Vignette({ p }: { readonly p: PropositionDeLaFile }) {
+  const t = useTranslations('superAdmin.referentiels.propositions');
+  const [ouverte, setOuverte] = useState(false);
+  if (p.kind === 'amenity' || p.location === null) {
+    return (
+      <span className="inline-flex h-11 w-16 flex-none items-center justify-center rounded-md bg-muted text-muted-foreground" aria-hidden="true">
+        {p.kind === 'amenity' ? <Package className="size-4" strokeWidth={1.75} /> : <MapPin className="size-4" strokeWidth={1.75} />}
+      </span>
+    );
+  }
+  const position = p.location;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOuverte(true)}
+        aria-label={t('carte', { name: p.name })}
+        className="relative inline-flex h-11 w-16 flex-none items-center justify-center overflow-hidden rounded-md border border-border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring"
       >
-        <ul className="space-y-3">
-          {lignes.map((p) => (
-            <LigneDeProposition key={p.id} proposition={p} genre={genre} occupe={geste.isPending} agir={agir} />
-          ))}
-        </ul>
-      </DataState>
-
-      {meta ? <Pagination page={meta.current_page} lastPage={meta.last_page} onChange={setPage} /> : null}
-    </div>
+        <span className="absolute inset-0 opacity-60 [background-image:linear-gradient(var(--background)_1px,transparent_1px),linear-gradient(90deg,var(--background)_1px,transparent_1px)] [background-size:12px_12px]" aria-hidden="true" />
+        <MapPin className="relative size-4 fill-primary text-primary-foreground" aria-hidden="true" />
+      </button>
+      <Dialog open={ouverte} onOpenChange={setOuverte}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{t('carteTitre', { name: p.name, ville: p.city?.name ?? '' })}</DialogTitle>
+            <DialogDescription>{t('carteDetail')}</DialogDescription>
+          </DialogHeader>
+          {ouverte ? <CarteDuQuartier latitude={position.lat} longitude={position.lng} /> : null}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
 function LigneDeProposition({
   proposition: p,
-  genre,
   occupe,
   agir,
 }: {
-  readonly proposition: Proposition;
-  readonly genre: GenreDePropositions;
+  readonly proposition: PropositionDeLaFile;
   readonly occupe: boolean;
   readonly agir: Agir;
 }) {
-  const t = useTranslations('superAdmin.propositions');
+  const t = useTranslations('superAdmin.referentiels.propositions');
   const [mode, setMode] = useState<'rename' | 'merge' | null>(null);
   const [nom, setNom] = useState(p.name);
   const [cible, setCible] = useState<OptionDeListe | null>(null);
+  const villeId = p.city?.id ?? null;
 
   const cibles = useQuery({
-    queryKey: ['super-admin', 'propositions', genre, 'cibles', p.villeId],
-    queryFn: () => ciblesDeFusion(genre, p.villeId),
+    queryKey: ['super-admin', 'propositions', ROUTE[p.kind], 'cibles', villeId],
+    queryFn: () => ciblesDeFusion(ROUTE[p.kind], villeId),
     enabled: mode === 'merge',
   });
 
@@ -138,80 +226,114 @@ function LigneDeProposition({
     setCible(null);
   };
   const executer = async (g: GesteDeModeration) => {
-    if (await agir(p.id, g)) fermer();
+    if (await agir(p, g)) fermer();
   };
 
-  const details = [p.lieu, p.auteur ? t('author', { name: p.auteur }) : t('authorUnknown'), t('usage', { count: p.usage })]
-    .filter((x): x is string => x !== null);
-  const idNom = `proposition-${genre}-${p.id}-nom`;
-  const idCible = `proposition-${genre}-${p.id}-cible`;
+  const cle = cleDeProposition(p);
+  const idNom = `proposition-${cle}-nom`;
+  const idCible = `proposition-${cle}-cible`;
+  const source = p.sources[0] ?? null;
+  const lien = source ? lienDeLaSource(source) : null;
+  const proche = p.similar.length > 0;
 
   return (
-    <li className="rounded-xl border border-border bg-card p-4" aria-label={p.name}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-medium text-foreground">{p.name}</p>
-          <p className="text-sm text-muted-foreground">{details.join(' · ')}</p>
-          {p.proches.length > 0 ? (
-            <p className="text-sm text-muted-foreground">{t('similar', { names: p.proches.join(', ') })}</p>
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5" aria-label={p.name} data-testid={`proposition-${cle}`}>
+      <Vignette p={p} />
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-[0.9375rem] font-semibold md:text-sm">{t('mot', { name: p.name })}</span>
+          <StatusBadge tone="neutral" label={p.kind === 'neighborhood' ? t('genreQuartier', { ville: p.city?.name ?? '' }) : t('genreEquipement')} />
+          <span className="text-xs text-muted-foreground">{t('annonces', { count: p.properties_count })}</span>
+        </p>
+        {proche ? (
+          <p className="mt-1">
+            <StatusBadge tone="attention" label={t('proche', { names: p.similar.map((s) => s.name).join(', ') })} />
+          </p>
+        ) : null}
+        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+          {p.proposed_by ? t('par', { name: p.proposed_by.name }) : t('parInconnu')}
+          {source?.agency ? ` (${source.agency.name})` : null}
+          {source ? (
+            <>
+              {` ${t('dans')} `}
+              {lien ? (
+                <Link href={lien} className="text-primary underline-offset-2 hover:underline" data-testid="lien-source">
+                  {t('source', { title: source.title ?? source.reference ?? '' })}
+                  <ArrowUpRight className="ml-0.5 inline size-3" aria-hidden="true" />
+                </Link>
+              ) : (
+                t('source', { title: source.title ?? '' })
+              )}
+            </>
           ) : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" disabled={occupe} onClick={() => void executer({ type: 'approve' })}>
+        </p>
+      </div>
+      <Geste geste={GESTE_SUPER_ADMIN}>
+        <div className="flex flex-none flex-wrap items-center gap-1">
+          <Button type="button" size="sm" variant={proche ? 'outline' : 'default'} disabled={occupe} onClick={() => void executer({ type: 'approve' })}>
+            <Check aria-hidden="true" />
             {t('approve')}
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={occupe} aria-expanded={mode === 'rename'} onClick={() => setMode('rename')}>
-            {t('rename')}
-          </Button>
-          <Button type="button" size="sm" variant="outline" disabled={occupe} aria-expanded={mode === 'merge'} onClick={() => setMode('merge')}>
+          <Button type="button" size="sm" variant={proche ? 'default' : 'outline'} disabled={occupe} aria-expanded={mode === 'merge'} onClick={() => setMode('merge')}>
             {t('merge')}
           </Button>
-          <Button type="button" size="sm" variant="destructive" disabled={occupe} onClick={() => void executer({ type: 'reject' })}>
+          <Button type="button" size="sm" variant="ghost" disabled={occupe} aria-expanded={mode === 'rename'} onClick={() => setMode('rename')}>
+            {t('rename')}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={occupe} onClick={() => void executer({ type: 'reject' })}>
             {t('reject')}
           </Button>
         </div>
-      </div>
 
-      {mode === 'rename' ? (
-        <form
-          className="mt-3 flex flex-wrap items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void executer({ type: 'rename', name: nom.trim() });
-          }}
-        >
-          <div className="min-w-56 flex-1 space-y-1">
-            <label htmlFor={idNom} className="text-xs font-medium text-muted-foreground">{t('newName')}</label>
-            <Input profil={genre === 'geo' ? 'lieu' : 'mots'} enterKeyHint="done" placeholder={genre === 'geo' ? t('newNamePlaceholderGeo') : t('newNamePlaceholderTags')} id={idNom} value={nom} maxLength={NOM_MAX[genre]} onChange={(e) => setNom(e.target.value)} />
-          </div>
-          <Button type="submit" disabled={occupe || nom.trim() === '' || nom.trim() === p.name}>{t('confirm')}</Button>
-          <Button type="button" variant="ghost" onClick={fermer}>{t('cancel')}</Button>
-        </form>
-      ) : null}
+        {mode === 'rename' ? (
+          <form
+            className="flex w-full flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void executer({ type: 'rename', name: nom.trim() });
+            }}
+          >
+            <div className="min-w-56 flex-1 space-y-1">
+              <label htmlFor={idNom} className="text-xs font-medium text-muted-foreground">{t('newName')}</label>
+              <Input
+                profil={p.kind === 'neighborhood' ? 'lieu' : 'mots'}
+                enterKeyHint="done"
+                placeholder={p.kind === 'neighborhood' ? t('newNamePlaceholderGeo') : t('newNamePlaceholderTags')}
+                id={idNom}
+                value={nom}
+                maxLength={NOM_MAX[p.kind]}
+                onChange={(e) => setNom(e.target.value)}
+              />
+            </div>
+            <Button type="submit" disabled={occupe || nom.trim() === '' || nom.trim() === p.name}>{t('confirm')}</Button>
+            <Button type="button" variant="ghost" onClick={fermer}>{t('cancel')}</Button>
+          </form>
+        ) : null}
 
-      {mode === 'merge' ? (
-        <form
-          className="mt-3 flex flex-wrap items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (cible) void executer({ type: 'merge', intoId: Number(cible.value) });
-          }}
-        >
-          <div className="min-w-56 flex-1 space-y-1">
-            <label htmlFor={idCible} className="text-xs font-medium text-muted-foreground">{t('mergeInto')}</label>
-            <Combobox
-              id={idCible}
-              options={cibles.data ?? []}
-              value={cible?.value ?? null}
-              onChange={setCible}
-              chargement={cibles.isLoading}
-              aucunResultat={t('noTarget')}
-            />
-          </div>
-          <Button type="submit" disabled={occupe || cible === null}>{t('confirm')}</Button>
-          <Button type="button" variant="ghost" onClick={fermer}>{t('cancel')}</Button>
-        </form>
-      ) : null}
+        {mode === 'merge' ? (
+          <form
+            className="flex w-full flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (cible) void executer({ type: 'merge', intoId: Number(cible.value) });
+            }}
+          >
+            <div className="min-w-56 flex-1 space-y-1">
+              <label htmlFor={idCible} className="text-xs font-medium text-muted-foreground">{t('mergeInto')}</label>
+              <Combobox
+                id={idCible}
+                options={cibles.data ?? []}
+                value={cible?.value ?? null}
+                onChange={setCible}
+                chargement={cibles.isLoading}
+                aucunResultat={t('noTarget')}
+              />
+            </div>
+            <Button type="submit" disabled={occupe || cible === null}>{t('confirm')}</Button>
+            <Button type="button" variant="ghost" onClick={fermer}>{t('cancel')}</Button>
+          </form>
+        ) : null}
+      </Geste>
     </li>
   );
 }

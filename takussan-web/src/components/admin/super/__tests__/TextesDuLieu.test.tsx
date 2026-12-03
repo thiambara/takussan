@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import type { TexteDeLieu, TexteDuLieuLu } from '@/lib/queries/super-admin-textes-de-lieu';
 import { doublerLApi } from '@/test/api-simulee';
 import { rendre } from '@/test/rendu';
@@ -14,6 +15,10 @@ import { TextesDuLieu } from '../TextesDuLieu';
  */
 const api = doublerLApi();
 const BASE = '/api/admin/places/neighborhood/41/texts';
+
+// TCK-3057 — les écritures sont sous le geste du `super_admin` (`<Geste>`) : le test monte en `super_admin`.
+const SUPER: PlatformAbilities = { level: 'super_admin', abilities: [...PLATFORM_ABILITIES] };
+const SUPPORT: PlatformAbilities = { level: 'support', abilities: ['platform.console.access', 'platform.users.view'] };
 
 const PLACE = { type: 'neighborhood', id: 41, name: 'Mermoz', city: 'Dakar', public_path: '/places/dakar/mermoz' } as const;
 
@@ -36,10 +41,10 @@ function lu(t: TexteDeLieu | null, locale: 'fr' | 'en' = 'fr'): { data: TexteDuL
   return { data: { place: PLACE, locale, text: t } };
 }
 
-function monter(fr: TexteDeLieu | null) {
+function monter(fr: TexteDeLieu | null, gestes: PlatformAbilities = SUPER) {
   api.sur('GET', `${BASE}/fr`, lu(fr));
   api.sur('GET', `${BASE}/en`, lu(null, 'en'));
-  return rendre(<TextesDuLieu type="neighborhood" id={41} nom="Mermoz" />);
+  return rendre(<TextesDuLieu type="neighborhood" id={41} nom="Mermoz" />, { gestes });
 }
 
 describe('<TextesDuLieu /> — TCK-3027', () => {
@@ -158,5 +163,13 @@ describe('<TextesDuLieu /> — TCK-3027', () => {
     expect(within(apercu).getAllByRole('listitem')).toHaveLength(2);
     expect(apercu.querySelector('img')).toBeNull();
     await waitFor(() => expect(within(apercu).getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument());
+  });
+  it('TCK-3057 — sans le geste du super_admin, aucune écriture n’est rendue (le texte se lit)', async () => {
+    monter(texte(), SUPPORT);
+
+    expect(await screen.findByDisplayValue('Rédaction Takussan')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enregistrer le brouillon' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Rédiger un brouillon/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publier' })).not.toBeInTheDocument();
   });
 });

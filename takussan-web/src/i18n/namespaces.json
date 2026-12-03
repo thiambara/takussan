@@ -285,7 +285,6 @@
     ],
     "(super-admin)/super-admin": [
       "admin",
-      "adminTags",
       "auth",
       "billing",
       "console",

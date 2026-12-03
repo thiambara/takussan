@@ -65,23 +65,23 @@ L'onglet « Propositions » et l'entrée « Référentiels » de la colonne port
 
 ## Delta à produire
 
-- [ ] `SousNavigation` à compte ; quatre pages en `PageDeConsole`.
-- [ ] Équipements : table refaite (comptes, drapeaux), sous-filtre Étiquettes, dialogues de fusion et de suppression ; lecture par `GET /api/admin/tags`.
-- [ ] Quartiers : table à colonnes Photo / Texte, résumé, fiche de quartier (reprend `PhotosDeQuartiers` et `TextesDuLieu` dans la fiche).
-- [ ] Propositions : `FileDePropositions` refaite sur la file unique, annonce source, carte du quartier (composant de carte déjà employé par l'application — re-mesurer lequel).
-- [ ] Valeurs métier : libellés du dictionnaire, clé en infobulle.
-- [ ] `<Geste>` ; retrait des quatre composants de la liste d'exceptions de TCK-3037.
-- [ ] Références gelées de `console-referentiels` a=a et entrée dans `references/retenues.json`.
+- [x] `SousNavigation` à compte ; quatre pages en `PageDeConsole`.
+- [x] Équipements : table refaite (comptes, drapeaux), sous-filtre Étiquettes, dialogues de fusion et de suppression ; lecture par `GET /api/admin/tags`.
+- [x] Quartiers : table à colonnes Photo / Texte, résumé, fiche de quartier (reprend `PhotosDeQuartiers` et `TextesDuLieu` dans la fiche).
+- [x] Propositions : `FileDePropositions` refaite sur la file unique, annonce source, carte du quartier (composant de carte déjà employé par l'application — re-mesurer lequel).
+- [x] Valeurs métier : libellés du dictionnaire, clé en infobulle.
+- [x] `<Geste>` ; retrait des quatre composants de la liste d'exceptions de TCK-3037.
+- [x] Références gelées de `console-referentiels` a=a et entrée dans `references/retenues.json`.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — **Support** et **viewer** sur chacune des quatre routes → « Réservé », aucune requête vers les routes listées ci-dessus (espion) ; ni « Nouveau tag », ni crayon, ni corbeille, ni « Erreur de chargement ». Ablation : retirer la garde de page → rouge.
-- [ ] AC2 — Propositions : une ligne d'équipement et une de quartier dans la **même** liste, triées du plus ancien au plus récent ; le lien de l'annonce source mène au catalogue de la console filtré sur sa référence (`/super-admin/properties?filter[search]=<référence>`, route qui existe déjà ; la fiche latérale de TCK-3053 s'y ouvrira quand elle sera livrée) ; l'onglet et l'entrée de colonne affichent `meta.counts.total` ; approuver une proposition fait baisser les deux.
-- [ ] AC3 — Équipements : « Climatisation » (catalogue) n'offre ni « Fusionner » ni « Supprimer » ; « Clim » offre « Fusionner dans… », qui envoie `POST admin/tags/{clim}/merge` vers l'équipement choisi ; le sous-filtre « Étiquette » ne montre que les étiquettes des agences, et la vue par défaut n'en montre aucune.
-- [ ] AC4 — Quartiers : la colonne Texte affiche « Français · brouillon » quand l'API rend `text.fr = draft` ; le clic ouvre la fiche avec « Les 5 dernières annonces » et « Voir la page publique ↗ » (`/places/dakar/mermoz`) ; envoyer une photo depuis la fiche met la colonne Photo à jour.
-- [ ] AC5 — Valeurs métier : la valeur `apartment` s'affiche « Appartement » (dictionnaire), jamais « Apartment » ; la clé `apartment` n'apparaît qu'en infobulle.
-- [ ] AC6 — Non-régression : renommage en ligne, suppression refusée (409) avec son message, création avec icône, recherche, décisions de la file, photos et textes (tests existants de `TagsManager`, `FileDePropositions`, `PhotosDeQuartiers`, `TextesDuLieu` adaptés, aucun cas retiré).
-- [ ] AC7 — `<title>` propre à chaque onglet.
+- [x] AC1 — **Support** et **viewer** sur chacune des quatre routes → « Réservé », aucune requête vers les routes listées ci-dessus (espion) ; ni « Nouveau tag », ni crayon, ni corbeille, ni « Erreur de chargement ». Ablation : retirer la garde de page → rouge.
+- [x] AC2 — Propositions : une ligne d'équipement et une de quartier dans la **même** liste, triées du plus ancien au plus récent ; le lien de l'annonce source mène au catalogue de la console filtré sur sa référence (`/super-admin/properties?filter[search]=<référence>`, route qui existe déjà ; la fiche latérale de TCK-3053 s'y ouvrira quand elle sera livrée) ; l'onglet et l'entrée de colonne affichent `meta.counts.total` ; approuver une proposition fait baisser les deux.
+- [x] AC3 — Équipements : « Climatisation » (catalogue) n'offre ni « Fusionner » ni « Supprimer » ; « Clim » offre « Fusionner dans… », qui envoie `POST admin/tags/{clim}/merge` vers l'équipement choisi ; le sous-filtre « Étiquette » ne montre que les étiquettes des agences, et la vue par défaut n'en montre aucune.
+- [x] AC4 — Quartiers : la colonne Texte affiche « Français · brouillon » quand l'API rend `text.fr = draft` ; le clic ouvre la fiche avec « Les 5 dernières annonces » et « Voir la page publique ↗ » (`/places/dakar/mermoz`) ; envoyer une photo depuis la fiche met la colonne Photo à jour.
+- [x] AC5 — Valeurs métier : la valeur `apartment` s'affiche « Appartement » (dictionnaire), jamais « Apartment » ; la clé `apartment` n'apparaît qu'en infobulle.
+- [x] AC6 — Non-régression : renommage en ligne, suppression refusée (409) avec son message, création avec icône, recherche, décisions de la file, photos et textes (tests existants de `TagsManager`, `FileDePropositions`, `PhotosDeQuartiers`, `TextesDuLieu` adaptés, aucun cas retiré).
+- [x] AC7 — `<title>` propre à chaque onglet.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
@@ -90,7 +90,7 @@ L'onglet « Propositions » et l'entrée « Référentiels » de la colonne port
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, la table des quartiers et la fiche ouverte tiennent côte à côte ; sous 1280, la fiche en panneau superposé ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, la table des quartiers et la fiche ouverte tiennent côte à côte ; sous 1280, la fiche en panneau superposé ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Tests attendus
 
@@ -105,3 +105,15 @@ L'onglet « Propositions » et l'entrée « Référentiels » de la colonne port
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- Quatre pages serveur gardées (`garderPageDeConsole`) dans `PageDesReferentiels` (`PageDeConsole` + `SousNavigation`, pastille de la file `proposals` de l'accueil, aucune à 0) ; titres propres (`superAdmin.referentiels.titres`).
+- Équipements : `TagsManager` refait sur `GET admin/tags` (`fetchAllConsoleTags`), sous-filtre équipements/étiquettes, « Fusionner dans… » si `mergeable`, « Supprimer » si `deletable || mergeable` (utilisé → dialogue « fusionnez-le plutôt »).
+- Quartiers : `QuartiersDuReferentiel` (table Photo/Texte, résumé, filtre « Sans texte ») et fiche (`PhotoDeTete` + `TextesDuLieu` + 5 dernières annonces + page publique), colonne dès `xl`, panneau superposé dessous.
+- Propositions : `FileDePropositions`, file unique `admin/referentials/proposals`, source vers `/super-admin/properties?filter[search]=<réf>`, carte Leaflet de l'application en dialogue.
+- Valeurs métier : libellés des dictionnaires `property.*`, clé en infobulle.
+- `<Geste>` sur toute écriture ; trois exceptions retirées de `gestes-des-ecritures` (PLAFOND 13 → 10).
+- Tests : `referentiels/__tests__/referentiels-{equipements,quartiers,propositions,valeurs,reserve}` remplacent les tests de `TagsManager`, `FileDePropositions`, `PhotosDeQuartiers`, des enums (cas repris, nommés en tête). Ablations : garde de page (×4), `<Geste>` (×4), drapeaux `mergeable`/`deletable` → rouge.
+- Écarts au ticket (le code gagne) : le compte de l'onglet vient de la file `proposals` de l'accueil (même source que la colonne) ; ni colonne « Agence » des étiquettes ni pastille « Fusion proposée » (l'API ne les rend pas) ; l'ordre de la file est celui de l'API.
+- Non fait : fidélité AC-F1 à F5. Références gelées (33) et fiche écrite, mais non éprouvée : un seul relevé (écran 4, 1440) rend 29 conformes · 37 écarts · 65 absents · 9,42 % px, zones `null` (sélecteurs à refaire). Écrans 2, 3, 6 : la base de dev n'a ni équipement fusionnable ni proposition. AC-F6 mesuré : débordement 0 à 1440/1280/1024/768/390.

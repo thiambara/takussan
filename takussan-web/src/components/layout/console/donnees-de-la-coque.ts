@@ -13,7 +13,7 @@ import {
   fetchTableauDuRadarDeLaCoque,
   fetchSanteDeLaCoque,
 } from '@/lib/queries/super-admin-coque';
-import { compteDeFile, optionsAccueilConsole, type AccueilConsole } from '@/lib/queries/accueil-console-cles'; // TCK-3089
+import { compteDeFile, optionsAccueilConsole, type AccueilConsole, type CleDeFile } from '@/lib/queries/accueil-console-cles'; // TCK-3089, TCK-3057
 import { fetchAnnoncesEnDiffusion } from '@/lib/queries/super-admin'; // TCK-3055
 import {
   QUEUE_REFETCH_INTERVAL_MS,
@@ -57,12 +57,14 @@ function requeteDuCompte(entree: EntreeDeConsole, decide: boolean) {
   // TCK-3089 (décision 6a) — « Demandes de droits » : le compte de la file `privacy_requests` de l'accueil (échéance
   // sous 7 jours ou dépassée, `PrivacyRequestsQueue`), du MÊME cache que l'accueil (`optionsAccueilConsole`). La file
   // n'est mesurée que pour le `super_admin` : sans lui, aucune requête.
-  if (entree.id === 'droits') {
+  // TCK-3057 — « Référentiels » : la file `proposals` du même cache. Deux entrées lisent alors la MÊME clé : la requête
+  // ne porte plus de `select` (le dédoublonnage par clé n'en garderait qu'un), chaque entrée tire SON compte de
+  // l'accueil entier ({@link COMPTE_DE_L_ACCUEIL}).
+  if (entree.id in COMPTE_DE_L_ACCUEIL) {
     if (!decide) return null;
     return {
       queryKey: optionsAccueilConsole.queryKey as readonly unknown[],
       queryFn: optionsAccueilConsole.queryFn as () => Promise<unknown>,
-      select: (a: unknown) => compteDeFile(a as AccueilConsole, 'privacy_requests'),
       refetchInterval: optionsAccueilConsole.refetchInterval,
       staleTime: optionsAccueilConsole.staleTime,
     };
@@ -80,6 +82,9 @@ function requeteDuCompte(entree: EntreeDeConsole, decide: boolean) {
   }
   return null;
 }
+
+// TCK-3057 — l'entrée → sa file de l'accueil (`droits` : TCK-3089 ; `referentiels` : TCK-3057).
+const COMPTE_DE_L_ACCUEIL: Readonly<Record<string, CleDeFile>> = { droits: 'privacy_requests', referentiels: 'proposals' };
 
 // TCK-3065 — le compte de chaque entrée du Radar dans la même réponse : « Annonces » porte « À relire » (`extracted`),
 // « Annonceurs » les relances dues. Une seule requête (même clé) ; un `select` par entrée l'aurait fait écraser.
@@ -108,7 +113,8 @@ export function useComptesDeLaConsole(familles: readonly FamilleDeConsole[]): Re
     const brute = resultats[cles.indexOf(JSON.stringify(requeteDuCompte(e, decide)!.queryKey))]?.data;
     // TCK-3065 — une entrée du Radar tire son compte de la réponse entière.
     const extraire = COMPTE_DU_RADAR[e.id];
-    const valeur = extraire && brute ? extraire(brute as Parameters<typeof extraire>[0]) : brute;
+    const file = COMPTE_DE_L_ACCUEIL[e.id]; // TCK-3057
+    const valeur = file && brute ? compteDeFile(brute as AccueilConsole, file) : extraire && brute ? extraire(brute as Parameters<typeof extraire>[0]) : brute;
     if (typeof valeur === 'number') comptes.set(e.id, valeur);
   }
   return comptes;

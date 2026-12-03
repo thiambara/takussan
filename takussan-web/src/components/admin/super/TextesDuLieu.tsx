@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { Geste } from '@/components/admin/super/briques'; // TCK-3057
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { lireMarkdownRestreint, type Enligne } from '@/lib/places/markdown-restreint';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console'; // TCK-3057
 import {
   CORPS_MAX,
   INTRO_MAX,
@@ -44,6 +46,9 @@ interface TextesDuLieuProps {
   readonly type: TypeDeLieu;
   readonly id: number;
   readonly nom: string;
+  // TCK-3057 — dans la fiche de quartier : « Texte de la page », et l'état de chaque langue sur son onglet.
+  readonly titre?: string;
+  readonly etats?: Readonly<Partial<Record<LangueDeTexte, 'none' | 'draft' | 'published'>>>;
 }
 
 /**
@@ -55,19 +60,24 @@ interface TextesDuLieuProps {
  * (l'API le fait, l'écran le dit). « Publier » est indisponible tant que l'éditeur porte des changements non
  * enregistrés : on ne signe que le texte enregistré, celui qui sera servi.
  */
-export function TextesDuLieu({ type, id, nom }: TextesDuLieuProps) {
+export function TextesDuLieu({ type, id, nom, titre, etats }: TextesDuLieuProps) {
   const t = useTranslations('superAdmin.textesDeLieu');
+  const tEtat = useTranslations('superAdmin.referentiels.quartiers.texte'); // TCK-3057
 
   return (
-    <section aria-label={t('title', { name: nom })} className="space-y-3 rounded-lg border border-border p-3">
+    <section aria-label={titre ?? t('title', { name: nom })} className={titre ? 'space-y-3' : 'space-y-3 rounded-lg border border-border p-3'}>
       <div>
-        <h3 className="text-sm font-medium text-foreground">{t('title', { name: nom })}</h3>
-        <p className="text-xs text-muted-foreground">{t('description')}</p>
+        <h3 className={titre ? 'text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground' : 'text-sm font-medium text-foreground'}>
+          {titre ?? t('title', { name: nom })}
+        </h3>
+        {titre ? null : <p className="text-xs text-muted-foreground">{t('description')}</p>}
       </div>
       <Tabs defaultValue="fr">
         <TabsList>
           {LANGUES_DE_TEXTE.map((l) => (
-            <TabsTrigger key={l} value={l}>{t(`locales.${l}`)}</TabsTrigger>
+            <TabsTrigger key={l} value={l}>
+              {etats?.[l] ? tEtat('etat', { langue: t(`locales.${l}`), etat: etats[l] }) : t(`locales.${l}`)}
+            </TabsTrigger>
           ))}
         </TabsList>
         {LANGUES_DE_TEXTE.map((l) => (
@@ -93,7 +103,7 @@ function TexteDUneLangue({ type, id, locale }: { readonly type: TypeDeLieu; read
   return <Editeur key={lu.data.text?.updated_at ?? 'vide'} type={type} id={id} locale={locale} lu={lu.data} issue={issue} setIssue={setIssue} />;
 }
 
-type Geste = 'save' | 'draft' | 'publish' | 'unpublish';
+type GesteDeTexte = 'save' | 'draft' | 'publish' | 'unpublish';
 
 interface Issue {
   readonly ok: boolean;
@@ -137,7 +147,7 @@ function Editeur({
   const publie = texte?.status === 'published';
 
   const geste = useMutation({
-    mutationFn: (g: Geste) => {
+    mutationFn: (g: GesteDeTexte) => {
       switch (g) {
         case 'save':
           return enregistrerTexte(type, id, locale, saisie);
@@ -198,6 +208,8 @@ function Editeur({
 
       {publie && modifie ? <p className="text-sm text-muted-foreground">{t('editPublishedWarning')}</p> : null}
 
+      {/* TCK-3057 — les écritures du texte, sous le geste de leurs routes (`admin-places.php`, super-admin seul). */}
+      <Geste geste={GESTE_SUPER_ADMIN}>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" disabled={occupe || !modifie || !complet} onClick={() => geste.mutate('save')}>
           {t('save')}
@@ -222,6 +234,7 @@ function Editeur({
           </Button>
         ) : null}
       </div>
+      </Geste>
       {texte && !publie && modifie ? <p className="text-xs text-muted-foreground">{t('saveBeforePublish')}</p> : null}
 
       {confirmation === 'publish' ? (

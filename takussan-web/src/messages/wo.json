@@ -14798,12 +14798,7 @@
         "subtitleReadOnly": "Ce qui a sonné, et qui est prévenu. En lecture seule.",
         "metaTitle": "Alertes · Console Takussan"
       },
-      "enums": {
-        "title": "Enum yu liggéey",
-        "readOnlySubtitle": "Consultez les valeurs métier non techniques et leur usage. Elles ne se modifient pas depuis la console.",
-        "codeNotice": "Les valeurs de ces listes vivent dans le code : en ajouter une demande un déploiement.",
-        "lockedNotice": "Enum yu teknik ni fey yi, wàll yi ak nekkin yu biir dañu tëju ci kod bi."
-      },
+      "enums": {},
       "featureFlags": {
         "title": "Paramètres",
         "subtitle": "Les règles de toute la plateforme, les fonctions qu’on ouvre peu à peu, et les comptes de paiement des agences.",
@@ -14827,11 +14822,7 @@
         "portee": "{editable} sur {total} sont modifiables ici ; les autres suivent le texte par défaut.",
         "metaTitle": "Modèles de notification · Console Takussan"
       },
-      "tags": {
-        "title": "Tag ak jumtukaay yi",
-        "subtitle": "Limu mag bi ajaans yépp di jëfandikoo ngir tekki kër yi ak kiliyaan yi.",
-        "loadError": "Mënuñu yeb tag yi :"
-      },
+      "tags": {},
       "maintenance": {
         "title": "Maintenance",
         "subtitle": "Fermer tout ou partie de Takussan pendant une intervention, en prévenant les visiteurs et les agences.",
@@ -18453,33 +18444,7 @@
         "replayError": "Dellu jëfe bi ñàkk na."
       }
     },
-    "propositions": {
-      "geoTitle": "Gox yi ñu digle",
-      "geoDescription": "Gox yi ñu bind ci anons yi te nekkuñu ci référentiel bi. Nangul, soppil tur, booleel walla bañ.",
-      "tagsTitle": "Jumtukaay yi ñu digle",
-      "tagsDescription": "Jumtukaay yi ñu bind ci anons yi te nekkuñu ci katalog bi. Nangul, soppil tur, booleel walla bañ.",
-      "approve": "Nangu",
-      "reject": "Bañ",
-      "rename": "Soppi tur",
-      "merge": "Boole",
-      "newName": "Tur wu bees",
-      "mergeInto": "Boole ak",
-      "confirm": "Dëggal",
-      "cancel": "Neenal",
-      "author": "{name} moo ko digle",
-      "authorUnknown": "Bindkat bi xameesu ko",
-      "similar": "Proche de : {names}",
-      "usage": "{count, plural, =0 {Amul benn anons} =1 {# anons} other {# anons}}",
-      "emptyTitle": "Amul benn ndigal buy xaar",
-      "emptyDescription": "Ndigal yi dinañu feeñ fii bu benn anons am ko.",
-      "error": "Njuumte ci yeb ndigal yi.",
-      "retry": "Jéemaat",
-      "done": "Dogal bi denc nañu ko.",
-      "failed": "Mënuñu denc dogal bi.",
-      "noTarget": "Amul dara bu ànd ci yi ñu nangu.",
-      "newNamePlaceholderGeo": "Ex. : Sacré-Cœur 3",
-      "newNamePlaceholderTags": "Ex. : Vue sur mer"
-    },
+    "propositions": {},
     "miseEnAvantAgences": {
       "intro": "Une agence en tête de l’annuaire d’une ville, pendant une période, offerte par Takussan. Une seule par ville à la fois ; la liste garde son ordre, l’agence y reste à son rang.",
       "whenFilter": "Filtrer par période",
@@ -20763,6 +20728,183 @@
           "enUsage": "Des agences ont eu ce plan : il reste dans leur historique et ne peut pas être supprimé. Rendez-le inactif à la place."
         }
       }
+    },
+    "referentiels": {
+      "titre": "Référentiels",
+      "sousTitre": "Les listes que les agences choisissent et que la recherche filtre.",
+      "titres": {
+        "tags": "Équipements et tags · Référentiels · Console Takussan",
+        "geo": "Quartiers · Référentiels · Console Takussan",
+        "proposals": "Propositions · Référentiels · Console Takussan",
+        "enums": "Valeurs métier · Référentiels · Console Takussan"
+      },
+      "equipements": {
+        "sousFiltre": "Équipements ou étiquettes des agences",
+        "genres": {
+          "amenity": "Équipements",
+          "label": "Étiquettes des agences"
+        },
+        "searchLabel": "Chercher un nom",
+        "searchPlaceholder": "Chercher un nom",
+        "new": "Nouvel équipement",
+        "etiquettesAide": "Les étiquettes appartiennent aux agences (fiches clients) ; elles ne filtrent pas la recherche publique. Vous ne les touchez que pour en retirer une qui n’a pas sa place.",
+        "columns": {
+          "amenity": "Équipement",
+          "label": "Étiquette",
+          "type": "Type",
+          "properties": "Annonces",
+          "clients": "Clients",
+          "actions": "Actions"
+        },
+        "types": {
+          "amenity": "Équipement",
+          "feature": "Équipement",
+          "label": "Étiquette",
+          "crm": "Étiquette d’agence"
+        },
+        "empty_title": "Aucun résultat pour cette recherche",
+        "empty_description": "Effacez la recherche, ou changez de liste.",
+        "deleteConflict": "Des annonces ou des fiches clients le portent encore : il ne peut pas être supprimé.",
+        "actions": {
+          "rename": "Renommer {name}",
+          "renameShort": "Renommer",
+          "renameField": "Nouveau nom de {name}",
+          "merge": "Fusionner {name} dans…",
+          "mergeShort": "Fusionner dans…",
+          "delete": "Supprimer {name}",
+          "deleteShort": "Supprimer"
+        },
+        "supprimer": {
+          "titre": "Supprimer « {name} » ?",
+          "utilise": "{count, plural, =1 {# annonce l’utilise : fusionnez-le plutôt.} other {# annonces l’utilisent : fusionnez-le plutôt.}}",
+          "detail": "Supprimer un équipement utilisé le retirerait de ces annonces sans le remplacer. Un équipement ne se supprime qu’une fois inutilisé."
+        },
+        "fusion": {
+          "titre": "Fusionner « {name} » dans…",
+          "description": "Choisissez l’équipement qui reste : les annonces passent sur lui.",
+          "cible": "Équipement qui reste",
+          "option": "{name} · {count, plural, =0 {aucune annonce} =1 {# annonce} other {# annonces}}",
+          "aucuneCible": "Aucun résultat dans la liste des approuvés.",
+          "effet": "{count, plural, =0 {Aucune annonce ne porte « {source} »} =1 {L’<b>annonce</b> qui porte « {source} » passera à « {cible} » ({total} en tout)} other {Les <b># annonces</b> qui portent « {source} » passeront à « {cible} » ({total} en tout)}}. « {source} » disparaît des listes et de la recherche ; une agence qui le saisit à nouveau tombera sur « {cible} ».",
+          "confirmer": "Fusionner",
+          "echec": "La fusion n’a pas pu être enregistrée."
+        },
+        "form": {
+          "name": "Libellé",
+          "namePlaceholder": "ex : Piscine",
+          "type": "Type",
+          "icon": "Icône",
+          "iconNone": "Icône par défaut",
+          "color": "Couleur"
+        },
+        "create": {
+          "description": "Son adresse dans les liens est tirée du libellé et ne change plus ensuite.",
+          "submitting": "Création…",
+          "submit": "Créer l’équipement"
+        }
+      },
+      "propositions": {
+        "filtre": "Filtrer les propositions",
+        "genres": {
+          "all": "Tout",
+          "amenity": "Équipements",
+          "neighborhood": "Quartiers"
+        },
+        "aide": "Les mots que les agences ont saisis hors des listes",
+        "done": "Décision enregistrée.",
+        "failed": "La décision n’a pas pu être enregistrée.",
+        "videTitre": "Aucune proposition en attente.",
+        "videFiltreTitre": "Aucune proposition de ce genre en attente.",
+        "videDetail": "Les mots saisis hors des listes arriveront ici.",
+        "carte": "Voir « {name} » sur la carte",
+        "carteTitre": "« {name} » · {ville}",
+        "carteDetail": "La position d’une annonce qui le nomme.",
+        "mot": "« {name} »",
+        "genreQuartier": "Quartier · {ville}",
+        "genreEquipement": "Équipement",
+        "annonces": "{count, plural, =0 {aucune annonce} =1 {# annonce} other {# annonces}}",
+        "proche": "Proche de : {names}",
+        "par": "Proposé par {name}",
+        "parInconnu": "Auteur inconnu",
+        "dans": "dans",
+        "source": "« {title} »",
+        "approve": "Approuver",
+        "merge": "Fusionner dans…",
+        "rename": "Renommer",
+        "reject": "Refuser",
+        "newName": "Nouveau nom",
+        "newNamePlaceholderGeo": "Ex. : Sacré-Cœur 3",
+        "newNamePlaceholderTags": "Ex. : Vue sur mer",
+        "mergeInto": "Fusionner dans",
+        "noTarget": "Aucun résultat dans la liste des approuvés.",
+        "confirm": "Valider",
+        "cancel": "Annuler"
+      },
+      "quartiers": {
+        "ville": "Ville",
+        "toutesLesVilles": "Toutes les villes",
+        "aucuneVille": "Aucune ville trouvée.",
+        "recherche": "Chercher un quartier",
+        "filtreTexte": {
+          "label": "Texte",
+          "all": "Texte : tous",
+          "none": "Sans texte"
+        },
+        "resume": "{count, plural, =0 {Aucun quartier} =1 {# quartier} other {# quartiers}} · {sansTexte} sans texte",
+        "resumeVille": "{count, plural, =0 {Aucun quartier} =1 {# quartier} other {# quartiers}} à {ville} · {sansTexte} sans texte",
+        "videTitre": "Aucun quartier approuvé ici",
+        "videDetail": "Changez de ville, de recherche ou de filtre.",
+        "annonces": "{count, plural, =0 {aucune annonce} =1 {# annonce} other {# annonces}}",
+        "ouvrir": "Ouvrir la fiche de {name}",
+        "caption": "Quartiers approuvés",
+        "colonnes": {
+          "quartier": "Quartier",
+          "ville": "Ville",
+          "annonces": "Annonces",
+          "photo": "Photo",
+          "texte": "Texte",
+          "ouvrir": "Ouvrir"
+        },
+        "photo": {
+          "commons": "De Wikimedia",
+          "uploaded": "Envoyée",
+          "uploadedOn": "Envoyée le {date}",
+          "none": "Aucune",
+          "alt": "Photo de tête de {name}",
+          "uploadAnother": "Envoyer une autre",
+          "telephone": {
+            "commons": "Photo : de Wikimedia",
+            "uploaded": "Photo : envoyée",
+            "none": "Photo : aucune"
+          }
+        },
+        "texte": {
+          "etat": "{langue} · {etat, select, published {publié} draft {brouillon} other {aucun}}",
+          "telephone": "Texte : {etat, select, published {publié} draft {brouillon} other {aucun}}"
+        },
+        "fiche": {
+          "aria": "Fiche de {name}",
+          "chargement": "Fiche du quartier",
+          "sousTitre": "{ville} · {count, plural, =0 {aucune annonce} =1 {# annonce} other {# annonces}}",
+          "fermer": "Fermer la fiche",
+          "photo": "Photo de tête",
+          "texte": "Texte de la page",
+          "dernieres": "Les 5 dernières annonces",
+          "aucuneAnnonce": "Aucune annonce dans ce quartier.",
+          "annonce": "{title} · {agence}",
+          "pagePublique": "Voir la page publique",
+          "nouvelOnglet": "(nouvel onglet)"
+        },
+        "chercher": "Chercher"
+      },
+      "valeurs": {
+        "valeur": "Valeur affichée",
+        "annonces": "Annonces",
+        "cle": "Clé technique : {cle}",
+        "inactive": "Inactive",
+        "liste": "Liste",
+        "codeNotice": "Ces listes vivent dans le code : en ajouter une valeur demande un déploiement."
+      }
     }
   },
   "adminSettings": {
@@ -20850,45 +20992,11 @@
     }
   },
   "adminTags": {
-    "empty_title": "Amul benn tag ci seet gii",
-    "empty_description": "Faral seet gi walla sos benn tag ngir tàmbali toftal.",
-    "types": {
-      "all": "Yépp",
-      "amenity": "Komodite yi",
-      "feature": "Karakteristik yi",
-      "label": "Etiket yi",
-      "crm": "CRM"
-    },
-    "deleteConflict": "Tag bii, kër yu bari ñoo koy jëfandikoo. Soppil turam walla génne ko ci kër yi balaa nga koy far.",
-    "filterByType": "Filtrer ci type bi",
-    "searchLabel": "Seet benn tag",
-    "searchPlaceholder": "Seet…",
-    "new": "Tag bu bees",
-    "columns": {
-      "name": "Tur",
-      "slug": "Slug",
-      "type": "Xeet",
-      "color": "Melo",
-      "actions": "Jëf"
-    },
-    "actions": {
-      "rename": "Soppi turu {name}",
-      "edit": "Soppi {name}",
-      "delete": "Far {name}"
-    },
-    "create": {
-      "description": "Slug bi dañu koy defar ci boppam jële ko ci libelle bi, te mënatul soppeeku.",
-      "submitting": "Mu ngi sos…",
-      "submit": "Sos tag bi"
-    },
-    "form": {
-      "name": "Libelle",
-      "namePlaceholder": "misaal : Pisin",
-      "type": "Xeet",
-      "icon": "Ikon (turu Lucide)",
-      "iconNone": "Aucune (celle du slug)",
-      "color": "Melo (hex)"
-    }
+    "types": {},
+    "columns": {},
+    "actions": {},
+    "create": {},
+    "form": {}
   },
   "calendar": {
     "day": {

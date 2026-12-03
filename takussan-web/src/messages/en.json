@@ -15385,12 +15385,7 @@
         "subtitleReadOnly": "What went off, and who is notified. Read-only.",
         "metaTitle": "Alerts · Takussan Console"
       },
-      "enums": {
-        "title": "Business enums",
-        "readOnlySubtitle": "Browse the non-technical business values and their usage. They cannot be changed from the console.",
-        "codeNotice": "The values of these lists live in the code: adding one takes a deployment.",
-        "lockedNotice": "Technical enums such as payments, roles and internal statuses stay locked in the code."
-      },
+      "enums": {},
       "featureFlags": {
         "title": "Settings",
         "subtitle": "Platform-wide rules, features opened step by step, and agencies’ payment accounts.",
@@ -15414,11 +15409,7 @@
         "portee": "{editable} of {total} can be edited here; the others follow the default text.",
         "metaTitle": "Notification templates · Takussan Console"
       },
-      "tags": {
-        "title": "Tags & amenities",
-        "subtitle": "Global reference list used by every agency to qualify properties and customers.",
-        "loadError": "Could not load the tags:"
-      },
+      "tags": {},
       "maintenance": {
         "title": "Maintenance",
         "subtitle": "Close all or part of Takussan during maintenance, warning visitors and agencies.",
@@ -19040,33 +19031,7 @@
         "replayError": "The replay failed."
       }
     },
-    "propositions": {
-      "geoTitle": "Proposed neighbourhoods",
-      "geoDescription": "Neighbourhoods typed in listings and missing from the referential. Approve, rename, merge or reject.",
-      "tagsTitle": "Proposed amenities",
-      "tagsDescription": "Amenities typed in listings and missing from the catalogue. Approve, rename, merge or reject.",
-      "approve": "Approve",
-      "reject": "Reject",
-      "rename": "Rename",
-      "merge": "Merge",
-      "newName": "New name",
-      "mergeInto": "Merge into",
-      "confirm": "Confirm",
-      "cancel": "Cancel",
-      "author": "Proposed by {name}",
-      "authorUnknown": "Unknown author",
-      "similar": "Close to: {names}",
-      "usage": "{count, plural, =0 {No listing} =1 {# listing} other {# listings}}",
-      "emptyTitle": "No pending proposal",
-      "emptyDescription": "Proposals will appear here as soon as a listing contains one.",
-      "error": "Could not load the proposals.",
-      "retry": "Retry",
-      "done": "Decision saved.",
-      "failed": "The decision could not be saved.",
-      "noTarget": "No match among the approved entries.",
-      "newNamePlaceholderGeo": "e.g. Sacré-Cœur 3",
-      "newNamePlaceholderTags": "e.g. Sea view"
-    },
+    "propositions": {},
     "miseEnAvantAgences": {
       "intro": "One agency at the top of a city’s directory for a period, offered by Takussan. Only one per city at a time; the list keeps its order and the agency stays at its rank.",
       "whenFilter": "Filter by period",
@@ -21350,6 +21315,183 @@
           "enUsage": "Agencies have had this plan: it stays in their history and cannot be deleted. Make it inactive instead."
         }
       }
+    },
+    "referentiels": {
+      "titre": "Reference lists",
+      "sousTitre": "The lists agencies choose from and search filters on.",
+      "titres": {
+        "tags": "Amenities and tags · Reference lists · Takussan Console",
+        "geo": "Neighbourhoods · Reference lists · Takussan Console",
+        "proposals": "Proposals · Reference lists · Takussan Console",
+        "enums": "Business values · Reference lists · Takussan Console"
+      },
+      "equipements": {
+        "sousFiltre": "Amenities or agency labels",
+        "genres": {
+          "amenity": "Amenities",
+          "label": "Agency labels"
+        },
+        "searchLabel": "Search a name",
+        "searchPlaceholder": "Search a name",
+        "new": "New amenity",
+        "etiquettesAide": "Labels belong to agencies (client records); they do not filter public search. Only touch one to remove a label that does not belong.",
+        "columns": {
+          "amenity": "Amenity",
+          "label": "Label",
+          "type": "Type",
+          "properties": "Listings",
+          "clients": "Clients",
+          "actions": "Actions"
+        },
+        "types": {
+          "amenity": "Amenity",
+          "feature": "Amenity",
+          "label": "Label",
+          "crm": "Agency label"
+        },
+        "empty_title": "No result for this search",
+        "empty_description": "Clear the search, or switch list.",
+        "deleteConflict": "Listings or client records still carry it: it cannot be deleted.",
+        "actions": {
+          "rename": "Rename {name}",
+          "renameShort": "Rename",
+          "renameField": "New name for {name}",
+          "merge": "Merge {name} into…",
+          "mergeShort": "Merge into…",
+          "delete": "Delete {name}",
+          "deleteShort": "Delete"
+        },
+        "supprimer": {
+          "titre": "Delete “{name}”?",
+          "utilise": "{count, plural, =1 {# listing uses it: merge it instead.} other {# listings use it: merge it instead.}}",
+          "detail": "Deleting an amenity in use would remove it from these listings without replacing it. An amenity can only be deleted once unused."
+        },
+        "fusion": {
+          "titre": "Merge “{name}” into…",
+          "description": "Choose the amenity that stays: listings move onto it.",
+          "cible": "Amenity that stays",
+          "option": "{name} · {count, plural, =0 {no listing} =1 {# listing} other {# listings}}",
+          "aucuneCible": "No result in the approved list.",
+          "effet": "{count, plural, =0 {No listing carries “{source}”} =1 {The <b>listing</b> carrying “{source}” will move to “{cible}” ({total} in all)} other {The <b># listings</b> carrying “{source}” will move to “{cible}” ({total} in all)}}. “{source}” disappears from lists and search; an agency typing it again will land on “{cible}”.",
+          "confirmer": "Merge",
+          "echec": "The merge could not be saved."
+        },
+        "form": {
+          "name": "Label",
+          "namePlaceholder": "e.g. Pool",
+          "type": "Type",
+          "icon": "Icon",
+          "iconNone": "Default icon",
+          "color": "Colour"
+        },
+        "create": {
+          "description": "Its address in links is derived from the label and never changes afterwards.",
+          "submitting": "Creating…",
+          "submit": "Create the amenity"
+        }
+      },
+      "propositions": {
+        "filtre": "Filter proposals",
+        "genres": {
+          "all": "All",
+          "amenity": "Amenities",
+          "neighborhood": "Neighbourhoods"
+        },
+        "aide": "Words agencies typed outside the lists",
+        "done": "Decision saved.",
+        "failed": "The decision could not be saved.",
+        "videTitre": "No pending proposal.",
+        "videFiltreTitre": "No pending proposal of this kind.",
+        "videDetail": "Words typed outside the lists will arrive here.",
+        "carte": "Show “{name}” on the map",
+        "carteTitre": "“{name}” · {ville}",
+        "carteDetail": "The position of a listing that names it.",
+        "mot": "“{name}”",
+        "genreQuartier": "Neighbourhood · {ville}",
+        "genreEquipement": "Amenity",
+        "annonces": "{count, plural, =0 {no listing} =1 {# listing} other {# listings}}",
+        "proche": "Close to: {names}",
+        "par": "Proposed by {name}",
+        "parInconnu": "Unknown author",
+        "dans": "in",
+        "source": "“{title}”",
+        "approve": "Approve",
+        "merge": "Merge into…",
+        "rename": "Rename",
+        "reject": "Reject",
+        "newName": "New name",
+        "newNamePlaceholderGeo": "E.g. Sacré-Cœur 3",
+        "newNamePlaceholderTags": "E.g. Sea view",
+        "mergeInto": "Merge into",
+        "noTarget": "No result in the approved list.",
+        "confirm": "Apply",
+        "cancel": "Cancel"
+      },
+      "quartiers": {
+        "ville": "City",
+        "toutesLesVilles": "All cities",
+        "aucuneVille": "No city found.",
+        "recherche": "Search a neighbourhood",
+        "filtreTexte": {
+          "label": "Text",
+          "all": "Text: all",
+          "none": "Without text"
+        },
+        "resume": "{count, plural, =0 {No neighbourhood} =1 {# neighbourhood} other {# neighbourhoods}} · {sansTexte} without text",
+        "resumeVille": "{count, plural, =0 {No neighbourhood} =1 {# neighbourhood} other {# neighbourhoods}} in {ville} · {sansTexte} without text",
+        "videTitre": "No approved neighbourhood here",
+        "videDetail": "Change city, search or filter.",
+        "annonces": "{count, plural, =0 {no listing} =1 {# listing} other {# listings}}",
+        "ouvrir": "Open {name}",
+        "caption": "Approved neighbourhoods",
+        "colonnes": {
+          "quartier": "Neighbourhood",
+          "ville": "City",
+          "annonces": "Listings",
+          "photo": "Photo",
+          "texte": "Text",
+          "ouvrir": "Open"
+        },
+        "photo": {
+          "commons": "From Wikimedia",
+          "uploaded": "Uploaded",
+          "uploadedOn": "Uploaded on {date}",
+          "none": "None",
+          "alt": "Cover photo of {name}",
+          "uploadAnother": "Upload another",
+          "telephone": {
+            "commons": "Photo: from Wikimedia",
+            "uploaded": "Photo: uploaded",
+            "none": "Photo: none"
+          }
+        },
+        "texte": {
+          "etat": "{langue} · {etat, select, published {published} draft {draft} other {none}}",
+          "telephone": "Text: {etat, select, published {published} draft {draft} other {none}}"
+        },
+        "fiche": {
+          "aria": "{name}",
+          "chargement": "Neighbourhood",
+          "sousTitre": "{ville} · {count, plural, =0 {no listing} =1 {# listing} other {# listings}}",
+          "fermer": "Close",
+          "photo": "Cover photo",
+          "texte": "Page text",
+          "dernieres": "The 5 latest listings",
+          "aucuneAnnonce": "No listing in this neighbourhood.",
+          "annonce": "{title} · {agence}",
+          "pagePublique": "See the public page",
+          "nouvelOnglet": "(new tab)"
+        },
+        "chercher": "Search"
+      },
+      "valeurs": {
+        "valeur": "Displayed value",
+        "annonces": "Listings",
+        "cle": "Technical key: {cle}",
+        "inactive": "Inactive",
+        "liste": "List",
+        "codeNotice": "These lists live in the code: adding a value requires a deployment."
+      }
     }
   },
   "adminSettings": {
@@ -21437,45 +21579,11 @@
     }
   },
   "adminTags": {
-    "empty_title": "No tag for this search",
-    "empty_description": "Clear the search or create a tag to start classifying.",
-    "types": {
-      "all": "All",
-      "amenity": "Amenities",
-      "feature": "Features",
-      "label": "Labels",
-      "crm": "CRM"
-    },
-    "deleteConflict": "This tag is used by one or more properties. Consider renaming it, or removing it from those properties, before deleting it.",
-    "filterByType": "Filter by type",
-    "searchLabel": "Search for a tag",
-    "searchPlaceholder": "Search…",
-    "new": "New tag",
-    "columns": {
-      "name": "Name",
-      "slug": "Slug",
-      "type": "Type",
-      "color": "Color",
-      "actions": "Actions"
-    },
-    "actions": {
-      "rename": "Rename {name}",
-      "edit": "Edit {name}",
-      "delete": "Delete {name}"
-    },
-    "create": {
-      "description": "The slug is generated automatically from the label and can no longer be changed afterwards.",
-      "submitting": "Creating…",
-      "submit": "Create tag"
-    },
-    "form": {
-      "name": "Label",
-      "namePlaceholder": "e.g. Swimming pool",
-      "type": "Type",
-      "icon": "Icon",
-      "iconNone": "None (the slug’s icon)",
-      "color": "Color (hex)"
-    }
+    "types": {},
+    "columns": {},
+    "actions": {},
+    "create": {},
+    "form": {}
   },
   "calendar": {
     "day": {
