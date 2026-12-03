@@ -188,3 +188,5 @@ Zones > 0,5 % : aucune.
 - Bureau, « Source » mesuré sur une annonce à photos (copie AJOUTÉE de la n° 23 avec quatre photos, `scratchpad/structc/seed/`, défaite après relevé, vérifiée absente) : 489 px au lieu de 312 — plus haut que la maquette : photos en trois colonnes de grande taille, titres « Texte de l'annonce » / « Photos de l'annonce » que la maquette n'a pas ; la maquette met quatre vignettes sur une ligne et une ligne « 4 photos · … ». **Non corrigé** (consigne : bureau inchangé) — écart ouvert. Au téléphone, les quatre photos sont bien sur quatre colonnes.
 - Gestes : test « Téléphone — chaque geste du bureau reste atteignable » vert. AC-F2/F3 restent non cochés.
 - Rapports : `takussan-web/.fidelite/STRUCT-C/TCK-3066/` (non versionné).
+
+**Source au bureau (session, 2026-12-03)** : la grille des photos passe à quatre colonnes en 4/3 à toute largeur, comme la maquette (elle était à trois colonnes carrées : 489 px au lieu de 312, mesuré par l'agent sur une copie semée à quatre photos). Non re-mesuré après la correction : la copie semée a été défaite.

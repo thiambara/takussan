@@ -126,7 +126,8 @@ export function PanneauSource({ detail, passage, className }: PanneauSourceProps
       {photos.length > 0 ? (
         <div className="space-y-1.5">
           <h3 className="text-sm font-medium text-foreground max-md:sr-only">{t('photos')}</h3>
-          <ul className="grid grid-cols-3 gap-2 max-md:grid-cols-4 max-md:gap-1.5">
+          {/* TCK-3066 — quatre colonnes en 4/3 à toute largeur, comme la maquette (`console-f12-fiche-annonce`) : la Source tenait 489 px au lieu de 312. */}
+          <ul className="grid grid-cols-4 gap-2 max-md:gap-1.5">
             {photos.map((url, i) => (
               <li key={url}>
                 <a href={url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="block rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
@@ -136,7 +137,7 @@ export function PanneauSource({ detail, passage, className }: PanneauSourceProps
                     alt={t('photoAlt', { n: i + 1 })}
                     referrerPolicy="no-referrer"
                     loading="lazy"
-                    className="aspect-square w-full rounded-md border bg-muted object-cover"
+                    className="aspect-[4/3] w-full rounded-md border bg-muted object-cover"
                   />
                 </a>
               </li>
