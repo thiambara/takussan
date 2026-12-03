@@ -211,7 +211,11 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         Route::get('health', HealthcheckController::class)->name('admin.health');
         Route::get('scheduler', SchedulerController::class)->name('admin.scheduler');
     });
+    // TCK-3071 — relancer les sondes : super_admin seul (aucun geste déclaré), 1 appel / 30 s par opérateur.
+    Route::post('health/refresh', [HealthcheckController::class, 'refresh'])->name('admin.health.refresh');
     Route::get('jobs/failed', [FailedJobController::class, 'index'])->name('admin.jobs.failed.index');
+    // TCK-3071 — les échecs groupés par type ; déclarée AVANT `jobs/failed/{id}`.
+    Route::get('jobs/failed/groups', [FailedJobController::class, 'groups'])->name('admin.jobs.failed.groups');
     Route::get('jobs/failed/{id}', [FailedJobController::class, 'show'])->where('id', '[0-9]{1,18}')->name('admin.jobs.failed.show');
     Route::post('jobs/failed/{id}/retry', [FailedJobController::class, 'retry'])->where('id', '[0-9]{1,18}')->name('admin.jobs.failed.retry');
     Route::post('jobs/failed/retry-all', [FailedJobController::class, 'retryAll'])->name('admin.jobs.failed.retry-all');

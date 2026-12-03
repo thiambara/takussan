@@ -813,14 +813,40 @@ export type HealthReason =
   | 'radar_phone_key_missing'
   | 'ai_provider_host_not_allowed';
 
+// TCK-3071 — le domaine d'une sonde, que la page Santé regroupe (`HealthcheckService::DOMAINS`).
+export type HealthDomain = 'data' | 'delivery' | 'processing' | 'configuration';
+
 export type HealthcheckStatus = {
   status: HealthLevel;
   checked_at?: string;
   latency_ms?: number;
   driver?: string;
   value?: string;
-  reason?: HealthReason;
+  /** TCK-3071 — `null` quand la sonde n'émet pas de motif. */
+  reason?: HealthReason | null;
+  /** TCK-3071 — toujours présent depuis l'API (`data|delivery|processing|configuration`). */
+  domain?: HealthDomain;
+  /** TCK-3071 — l'instant d'entrée dans le statut courant ; `null` quand il est inconnu (premier passage). */
+  since?: string | null;
+  /** TCK-3071 — le message brut d'une sonde en échec : la clé n'existe que pour le `super_admin`. */
   error?: string;
+};
+
+/** TCK-3071 — le détail d'une file d'attente (`queue.queues`), trié par nom. */
+export type HealthQueueDetail = {
+  name: string;
+  status: HealthLevel;
+  pending: number;
+  oldest_at: string | null;
+  oldest_pending_seconds: number;
+};
+
+/** TCK-3071 — le battement d'une file (`workers.queues`), dans l'ordre de `RecordQueueHeartbeat::QUEUES`. */
+export type HealthWorkerDetail = {
+  name: string;
+  status: HealthLevel;
+  last_heartbeat_at: string | null;
+  last_heartbeat_seconds: number | null;
 };
 
 export type PlatformHealth = {
@@ -837,9 +863,12 @@ export type PlatformHealth = {
     processing: number;
     failed_24h: number;
     oldest_pending_seconds?: number;
+    /** TCK-3071 — une liste nommée (et non plus un objet indexé par file). */
+    queues?: HealthQueueDetail[];
   };
   workers?: HealthcheckStatus & {
-    queues?: Record<string, { status: HealthLevel; last_heartbeat_seconds: number | null }>;
+    /** TCK-3071 — une liste nommée (et non plus un objet indexé par file). */
+    queues?: HealthWorkerDetail[];
   };
   /** TCK-2129 — `failed` quand aucune tâche n'a tourné depuis le seuil (`HealthcheckService::scheduler()`). */
   scheduler?: HealthcheckStatus & { last_run_at?: string | null };
@@ -855,6 +884,33 @@ export type PlatformHealth = {
 
 export type PlatformHealthResponse = { data: PlatformHealth };
 
+/**
+ * TCK-3071 — la sûreté du rejeu d'une tâche (`CatalogueDesTaches`) : `safe` (idempotente), `unsafe` (argent, envoi),
+ * `unknown` (hors catalogue). `unsafe` et `unknown` : 409 `failed_job.replay_unsafe` sans `force`, et `retry-all` ne
+ * les emporte jamais.
+ */
+export type JobReplay = 'safe' | 'unsafe' | 'unknown';
+
+/** TCK-3071 — les domaines du catalogue des tâches. */
+export type JobDomain =
+  | 'leases'
+  | 'billing'
+  | 'bookings'
+  | 'radar'
+  | 'compliance'
+  | 'notifications'
+  | 'messaging'
+  | 'search'
+  | 'system';
+
+/** TCK-3071 — une tâche en mots : `type` lu dans `payload.displayName`, `key` à traduire côté front. */
+export type FailedJobKind = {
+  type: string | null;
+  key: string | null;
+  domain: JobDomain | null;
+  replay: JobReplay;
+};
+
 export type FailedJob = {
   id: number;
   uuid: string;
@@ -863,6 +919,26 @@ export type FailedJob = {
   payload: string;
   exception: string;
   failed_at: string;
+  /** TCK-3071 */
+  job: FailedJobKind;
+  /** TCK-3071 — la première ligne de l'exception, sans chemin de fichier. */
+  exception_first_line: string;
+};
+
+/** TCK-3071 — `GET /api/admin/jobs/failed/groups` : les échecs groupés par type, le plus récent d'abord. */
+export type FailedJobGroup = FailedJobKind & {
+  count: number;
+  queues: string[];
+  first_failed_at: string | null;
+  last_failed_at: string | null;
+  exception_first_line: string;
+  /** Les 50 identifiants les plus récents du groupe au plus. */
+  latest_ids: number[];
+};
+
+export type FailedJobGroupsResponse = {
+  data: FailedJobGroup[];
+  meta: { total: number; types: number; oldest_failed_at: string | null };
 };
 
 export type FailedJobsResponse = {
@@ -898,15 +974,55 @@ export type FailedJobDetailResponse = {
  */
 export type ScheduledTaskStatus = 'finished' | 'failed' | 'skipped' | 'running';
 
+/**
+ * TCK-3071 — la cadence lisible d'une expression cron : `minute` (minute de l'heure) pour `hourly`, `at` (« HH:MM »,
+ * fuseau de la tâche) pour `daily|weekly|monthly`, `weekday` ISO (1 = lundi … 7 = dimanche), `day` du mois.
+ */
+export type ScheduledTaskCadence =
+  | { kind: 'every_minutes'; minutes: number }
+  | { kind: 'hourly'; minute: number }
+  | { kind: 'daily'; at: string }
+  | { kind: 'weekly'; at: string; weekday: number }
+  | { kind: 'monthly'; at: string; day: number }
+  | { kind: 'cron' };
+
+/** TCK-3071 — `late` : l'échéance précédente est passée de plus que la grâce sans exécution depuis. */
+export type ScheduledTaskState = 'on_time' | 'late' | 'failed' | 'running' | 'never_run';
+
 export type ScheduledTask = {
   task: string;
   last_run_at: string | null;
   last_status: ScheduledTaskStatus | string | null;
   next_due_at: string | null;
   average_duration_ms: number | null;
+  // TCK-3071 — les champs suivants : `null` pour une tâche qui n'est plus planifiée (ligne d'historique seule).
+  key: string | null;
+  domain: JobDomain | null;
+  expression: string | null;
+  timezone: string | null;
+  /** `false` quand un filtre `when()` la tait (jamais « en retard ») ; `null` hors planification. */
+  enabled: boolean | null;
+  cadence: ScheduledTaskCadence | null;
+  state: ScheduledTaskState;
+  late_since: string | null;
+  /** Les 7 derniers passages au plus, du plus récent. */
+  recent_runs: { status: ScheduledTaskStatus | string; started_at: string; duration_ms: number | null }[];
 };
 
-export type SchedulerResponse = { data: ScheduledTask[] };
+export type SchedulerResponse = {
+  data: ScheduledTask[];
+  // TCK-3071 — `catalogue_stale` : instantané des tâches planifiées absent ou de plus de 30 min.
+  meta: {
+    total: number;
+    on_time: number;
+    late: number;
+    failed: number;
+    never_run: number;
+    running: number;
+    catalogue_at: string | null;
+    catalogue_stale: boolean;
+  };
+};
 
 // TCK-227 — Cross-tenant reporting.
 // TCK-3047 — `7d` : le parcours de location sur sept jours.

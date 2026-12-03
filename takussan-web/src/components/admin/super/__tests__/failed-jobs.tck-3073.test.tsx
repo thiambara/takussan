@@ -27,6 +27,9 @@ const TACHE: FailedJob = {
   payload: '{"displayName":"App\\\\Jobs\\\\ApplyLateFees"}',
   exception: 'RuntimeException: boom',
   failed_at: '2026-12-03T02:00:00.000Z',
+  // TCK-3071 — la tâche en mots.
+  job: { type: 'App\\Jobs\\ApplyLateFees', key: 'lease_late_fees', domain: 'leases', replay: 'unsafe' },
+  exception_first_line: 'RuntimeException: boom',
 };
 
 const page = (lignes: FailedJob[]) => ({

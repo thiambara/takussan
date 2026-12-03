@@ -99,25 +99,25 @@ Sans objet (API). Les écrans qui lisent ce contrat : `?p=console-f13-sante&a=a`
 
 ## Delta à produire
 
-- [ ] `HealthcheckService` : `since` par sonde, `domain`, détail par file exposé ; contrôleur : `error` réservé au `super_admin`.
-- [ ] Route, contrôleur et limite de `POST admin/health/refresh`.
-- [ ] `CatalogueDesTaches` et sa garde.
-- [ ] `FailedJobService` / `FailedJobController` : `job`, `exception_first_line`, `groups`, refus du rejeu `unsafe` sans `force`, `retry-all` qui saute les `unsafe`.
-- [ ] `ScheduledTaskInspector` : événements planifiés, cadence, prochaine, état, retard, 7 derniers passages, `meta`.
-- [ ] Types front (`types/super-admin.ts`) mis à jour, sans changer l'affichage (TCK-3072 le fait).
-- [ ] Tests.
+- [x] `HealthcheckService` : `since` par sonde, `domain`, détail par file exposé ; contrôleur : `error` réservé au `super_admin`.
+- [x] Route, contrôleur et limite de `POST admin/health/refresh`.
+- [x] `CatalogueDesTaches` et sa garde.
+- [x] `FailedJobService` / `FailedJobController` : `job`, `exception_first_line`, `groups`, refus du rejeu `unsafe` sans `force`, `retry-all` qui saute les `unsafe`.
+- [x] `ScheduledTaskInspector` : événements planifiés, cadence, prochaine, état, retard, 7 derniers passages, `meta`.
+- [x] Types front (`types/super-admin.ts`) mis à jour, sans changer l'affichage (TCK-3072 le fait).
+- [x] Tests.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — **Depuis** : `Carbon::setTestNow(13:50)`, la sonde SMS passe à `degraded` → `since = 13:50` ; à 14:02 (toujours dégradée) `since` vaut encore 13:50 ; à 14:20, revenue `ok` → `since = 14:20`. Une régression qui écrirait `now()` à chaque sonde rougit au deuxième temps.
-- [ ] AC2 — **Non-fuite** : une sonde qui lève « SQLSTATE[08006] host db-internal:5432 » rend `error` au `super_admin` ; pour `viewer` et `support`, `assertJsonMissingPath('data.db.error')` et la chaîne `db-internal` n'apparaît nulle part dans la réponse. **Ablation** : retirer le filtrage → rouge.
-- [ ] AC3 — `POST admin/health/refresh` : `super_admin` 200 et `generated_at` neuf ; deuxième appel dans les 30 s → 429 `health.refresh_throttled` ; `viewer` 403 `auth.super_admin_required`.
-- [ ] AC4 — **Catalogue** : ajouter une classe `ShouldQueue` factice sous `app/Jobs`, puis une notification mise en file sous `app/Notifications`, sans entrée → `CatalogueDesTachesTest` rougit ; idem pour un `Schedule::command` ajouté. Une tâche en échec d'une classe hors catalogue : `retry` sans `force` → 409, et `retry-all` ne l'emporte pas.
-- [ ] AC4b — **Source du planificateur** : le test qui appelle `GET admin/scheduler` **par HTTP** rend les tâches jamais exécutées (`never_run`) — preuve que la source n'est pas vide hors d'artisan.
-- [ ] AC5 — **Groupes** : 2 échecs d'`ApplyLateFeesJob` (file `payments`) et 1 de résumé des notifications → deux groupes, le premier `count: 2`, `replay: unsafe`, `exception_first_line` sans chemin de fichier ; `filter[queue]=notifications` → un groupe.
-- [ ] AC6 — **Rejeu non sûr** : `retry` sur un `ApplyLateFeesJob` → 409 `failed_job.replay_unsafe`, la ligne reste dans `failed_jobs` ; avec `force: true` → rejouée, et l'activité journalisée porte `force: true`. `retry-all` sur 2 `unsafe` + 1 `safe` → `{ retried: 1, skipped_unsafe: 2 }`.
-- [ ] AC7 — **Retard** : une tâche `dailyAt('08:00')` dont la dernière exécution date d'hier 08:00, à 14:00 aujourd'hui → `state: late`, `late_since` = aujourd'hui 08:00, `next_due_at` = demain 08:00 ; à 08:04 (dans la grâce) → `on_time`. Une tâche planifiée sans aucune exécution → `never_run`. `meta` compte juste sur ce jeu.
-- [ ] AC8 — Non-régression : `HealthcheckTuilesConcordanceTest` vert ; 15 sondes dans le même ordre ; le statut d'une tâche est celui de sa dernière exécution (une tâche « Échouée » puis « Terminée » rend `on_time`/`completed`).
+- [x] AC1 — **Depuis** : `Carbon::setTestNow(13:50)`, la sonde SMS passe à `degraded` → `since = 13:50` ; à 14:02 (toujours dégradée) `since` vaut encore 13:50 ; à 14:20, revenue `ok` → `since = 14:20`. Une régression qui écrirait `now()` à chaque sonde rougit au deuxième temps.
+- [x] AC2 — **Non-fuite** : une sonde qui lève « SQLSTATE[08006] host db-internal:5432 » rend `error` au `super_admin` ; pour `viewer` et `support`, `assertJsonMissingPath('data.db.error')` et la chaîne `db-internal` n'apparaît nulle part dans la réponse. **Ablation** : retirer le filtrage → rouge.
+- [x] AC3 — `POST admin/health/refresh` : `super_admin` 200 et `generated_at` neuf ; deuxième appel dans les 30 s → 429 `health.refresh_throttled` ; `viewer` 403 `auth.super_admin_required`.
+- [x] AC4 — **Catalogue** : ajouter une classe `ShouldQueue` factice sous `app/Jobs`, puis une notification mise en file sous `app/Notifications`, sans entrée → `CatalogueDesTachesTest` rougit ; idem pour un `Schedule::command` ajouté. Une tâche en échec d'une classe hors catalogue : `retry` sans `force` → 409, et `retry-all` ne l'emporte pas.
+- [x] AC4b — **Source du planificateur** : le test qui appelle `GET admin/scheduler` **par HTTP** rend les tâches jamais exécutées (`never_run`) — preuve que la source n'est pas vide hors d'artisan.
+- [x] AC5 — **Groupes** : 2 échecs d'`ApplyLateFeesJob` (file `payments`) et 1 de résumé des notifications → deux groupes, le premier `count: 2`, `replay: unsafe`, `exception_first_line` sans chemin de fichier ; `filter[queue]=notifications` → un groupe.
+- [x] AC6 — **Rejeu non sûr** : `retry` sur un `ApplyLateFeesJob` → 409 `failed_job.replay_unsafe`, la ligne reste dans `failed_jobs` ; avec `force: true` → rejouée, et l'activité journalisée porte `force: true`. `retry-all` sur 2 `unsafe` + 1 `safe` → `{ retried: 1, skipped_unsafe: 2 }`.
+- [x] AC7 — **Retard** : une tâche `dailyAt('08:00')` dont la dernière exécution date d'hier 08:00, à 14:00 aujourd'hui → `state: late`, `late_since` = aujourd'hui 08:00, `next_due_at` = demain 08:00 ; à 08:04 (dans la grâce) → `on_time`. Une tâche planifiée sans aucune exécution → `never_run`. `meta` compte juste sur ce jeu.
+- [x] AC8 — Non-régression : `HealthcheckTuilesConcordanceTest` vert ; 15 sondes dans le même ordre ; le statut d'une tâche est celui de sa dernière exécution (une tâche « Échouée » puis « Terminée » rend `on_time`/`completed`).
 
 ## Hors périmètre
 
@@ -128,3 +128,15 @@ Sans objet (API). Les écrans qui lisent ce contrat : `?p=console-f13-sante&a=a`
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **Santé** : `since` par sonde sous `health:since:<sonde>` (premier passage `null`, jamais `now()`), `domain` (`HealthcheckService::DOMAINS`), `reason` toujours présent (`null`), `queue.queues`/`workers.queues` en **listes nommées** (`oldest_at`, `last_heartbeat_at`, l'âge en secondes gardé). `error` retiré de la copie rendue pour `viewer`/`support`. `POST admin/health/refresh` (super_admin, 429 `health.refresh_throttled` + `retry_after`).
+- **Une seule source de « depuis »** : l'accueil (TCK-3038) dérive `health.since` du plus ancien `since` des sondes en faute (`HealthcheckService::since()`) ; `EvaluateOperationalAlerts::sinceKey` et sa clé de cache sont retirés (tests ConsoleHome/HealthAlertRealert alignés). Une sonde en faute au `since` inconnu ne compte pas : `null` si aucune n'est datée.
+- **Catalogue** `App\Support\Jobs\CatalogueDesTaches` : 112 classes `ShouldQueue` (dont les tâches planifiées par `Schedule::job`) + 53 commandes planifiées, motif de `replay` en commentaire ; garde `tests/Unit/Architecture/CatalogueDesTachesTest.php` (aussi : aucune entrée morte, clés uniques).
+- **Tâches en échec** : `job`, `exception_first_line`, `GET jobs/failed/groups`, 409 `failed_job.replay_unsafe` sans `force` (journal `force`, `type`, `replay`), `retry-all` → `{retried, skipped_unsafe}`. **Bogue corrigé en chemin** : `queue:retry` recevait l'identifiant numérique alors que le fournisseur `database-uuids` cherche par UUID — le rejeu unitaire ne rejouait rien ; il passe l'UUID (prouvé : la ligne quitte `failed_jobs` pour `jobs`).
+- **Planificateur** : mesuré, le noyau HTTP amorcé rend 0 événement → instantané par `scheduler:snapshot` (toutes les 10 min, ajouté à `PlanificationTest::PLAN`), `meta.catalogue_at`/`catalogue_stale` (> 30 min). États `on_time|late|failed|running|never_run`, grâce max(5 min, 10 %), 7 passages (`started_at` = fin − durée), `enabled: false` (filtre `when()`, `ai:eval --all`) jamais en retard et hors des comptes de `meta`.
+- Tests ajustés à la forme neuve : HealthcheckProbesTest et WorkerHeartbeatOutsideQueueTest ré-indexent `queues` par nom ; `reason` vaut `null` (HealthcheckRadarPhoneKeyTest, AiProviderSelectabilityTest). Front : types, `retryAllFailedJobs` → `{retried, skipped_unsafe}`, fixtures de 4 tests ; aucun affichage changé.
+- **Écarts au contrat** : `cadence` porte `minute` (hourly) et `day` (monthly), `weekday` ISO ; `meta.running` et `enabled` en plus.
+- Preuves : SanteDesSondesTest, TachesEnEchecRejeuTest, PlanificateurEtatDesTachesTest, CatalogueDesTachesTest + gardes de recensement verts. Ablations rouges : filtrage d'`error`, `since` réécrit, refus `unsafe`, `retry-all` sans tri, UUID→id, source = `Schedule` vivant, test « exécutée depuis l'échéance », grâce ; classe `ShouldQueue` / notification / `Schedule::command` factices.
+

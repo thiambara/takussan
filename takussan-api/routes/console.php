@@ -187,6 +187,9 @@ foreach (RecordQueueHeartbeat::QUEUES as $file) {
 Schedule::command('health:probe')->everyMinute()->withoutOverlapping(1);
 // TCK-600 (S16) — alertes d'exploitation, écrites à leur transition seulement.
 Schedule::command('alerts:evaluate')->everyFiveMinutes()->withoutOverlapping(5);
+// TCK-3071 — la liste des tâches planifiées que la console lit (la requête HTTP ne voit pas ce fichier). Idempotente :
+// elle réécrit la même liste.
+Schedule::command('scheduler:snapshot')->everyTenMinutes()->withoutOverlapping(10);
 
 // TCK-250 — Garbage-collect resumable wizard drafts older than 90 days.
 Schedule::command('wizard-drafts:purge')->dailyAt('03:30')->withoutOverlapping();

@@ -2,7 +2,6 @@
 
 namespace App\Services\Admin\ConsoleHome;
 
-use App\Console\Commands\EvaluateOperationalAlerts;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\Activity;
 use App\Models\Enums\PlatformAbility;
@@ -27,7 +26,6 @@ use App\Services\Admin\MaintenanceService;
 use App\Services\Audit\ActivityLabels;
 use App\Services\Reporting\PlatformMetricsSnapshotter;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
@@ -110,7 +108,8 @@ class ConsoleHomeService
                 ->filter(fn (array $probe): bool => $probe['status'] !== 'ok')
                 ->map(fn (array $probe, string $name): array => ['probe' => $name, 'status' => $probe['status']])
                 ->values()->all(),
-            'since' => $status === 'ok' ? null : Cache::get(EvaluateOperationalAlerts::sinceKey('ops_health_degraded')),
+            // TCK-3071 — dérivé de la SEULE source de « depuis » : le plus ancien `since` des sondes en faute.
+            'since' => $status === 'ok' ? null : HealthcheckService::since($snapshot),
             'checked_at' => $snapshot['generated_at'] ?? null,
         ];
     }

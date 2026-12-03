@@ -292,6 +292,8 @@ return [
     ],
     'failed_job' => [
         'bulk_retry_limit' => 'Too many failed jobs to retry at once.',
+        // TCK-3071 — le rejeu d'une tâche non sûre, refusé sans `force`.
+        'replay_unsafe' => 'Replaying this job may apply a money movement or a send a second time: confirm with “Replay anyway”.',
     ],
     'feature_flag' => [
         'unknown' => 'Unknown feature flag.',
@@ -318,6 +320,10 @@ return [
         // TCK-2893
         'attached_to_open_booking' => 'This guarantor is declared on an application or offer still in progress: remove them from the request first.',
         'attached_to_open_lease' => 'This guarantor is attached to a lease awaiting signature or in force: detach them from the lease first.',
+    ],
+    // TCK-3071 — relancer les sondes : une fois toutes les 30 s par opérateur.
+    'health' => [
+        'refresh_throttled' => 'The probes were just refreshed. Try again in :seconds s.',
     ],
     'http' => [
         'bad_gateway' => 'A partner service did not respond correctly.',

@@ -292,6 +292,8 @@ return [
     ],
     'failed_job' => [
         'bulk_retry_limit' => 'Liggéey yu daanu dafa bari lool ngir tàmbaliwaat leen benn yoon.',
+        // TCK-3071 — le rejeu d'une tâche non sûre, refusé sans `force`.
+        'replay_unsafe' => 'Ce rejeu peut appliquer une seconde fois un geste d\'argent ou un envoi : confirmez avec « Rejouer quand même ».',
     ],
     'feature_flag' => [
         'unknown' => 'Fonctionnalité bii xamuñu ko.',
@@ -318,6 +320,10 @@ return [
         // TCK-2893
         'attached_to_open_booking' => 'Ce garant est déclaré sur une candidature ou une offre en cours : retirez-le d\'abord de la demande.',
         'attached_to_open_lease' => 'Garant bii dafa lëkkaloo ak ab bayle buy xaar xaatim walla bu ngi dox : nangeel ko jëlee ci bayle bi njëkk.',
+    ],
+    // TCK-3071 — relancer les sondes : une fois toutes les 30 s par opérateur.
+    'health' => [
+        'refresh_throttled' => 'Les sondes viennent d\'être relancées. Réessayez dans :seconds s.',
     ],
     'http' => [
         'bad_gateway' => 'Benn service bu nu bokk tontuwul ni mu waroon.',

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin\Platform;
 
-use App\Console\Commands\EvaluateOperationalAlerts;
 use App\Models\Agency;
 use App\Models\AgencyUpgradeRequest;
 use App\Models\Enums\KycDossierStatus;
@@ -143,7 +142,10 @@ class ConsoleHomeTest extends TestCase
     public function test_la_sante_degradee_dit_la_sonde_et_depuis_quand(): void
     {
         $this->sante('degraded', ['sms' => 'degraded']);
-        Cache::forever(EvaluateOperationalAlerts::sinceKey('ops_health_degraded'), '2026-12-03T13:50:00+00:00');
+        // TCK-3071 — « depuis » se dérive du `since` des sondes en faute (seule source, `health:since:<sonde>`).
+        $instantane = Cache::get(HealthcheckService::SNAPSHOT_KEY);
+        $instantane['sms']['since'] = '2026-12-03T13:50:00+00:00';
+        Cache::put(HealthcheckService::SNAPSHOT_KEY, $instantane, 600);
         $this->agirEnOperateur(PlatformProfileLevel::Viewer);
 
         $this->getJson('/api/admin/console/home')->assertOk()

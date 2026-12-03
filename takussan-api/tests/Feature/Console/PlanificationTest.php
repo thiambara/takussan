@@ -120,6 +120,8 @@ class PlanificationTest extends TestCase
         ['impersonation:close-expired', '* * * * *', self::UTC, true],
         ['health:probe', '* * * * *', self::UTC, true],
         ['alerts:evaluate', '*/5 * * * *', self::UTC, true],
+        // TCK-3071 — l'instantané des événements planifiés que lit `GET admin/scheduler`.
+        ['scheduler:snapshot', '*/10 * * * *', self::UTC, true],
         ['wizard-drafts:purge', '30 3 * * *', self::UTC, true],
         ['tenant-onboarding:remind', '0 * * * *', self::UTC, true],
         ['sms:pull-mtarget-dlr', '*/5 * * * *', self::UTC, true],

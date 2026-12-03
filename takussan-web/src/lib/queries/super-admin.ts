@@ -807,8 +807,11 @@ export async function deleteFailedJob(id: number): Promise<{ data: { deleted: bo
   return appelBff<{ data: { deleted: boolean } }>(cheminApi`/api/super-admin/jobs/failed/${id}`, { method: 'DELETE' });
 }
 
-export async function retryAllFailedJobs(): Promise<{ data: { queued: number } }> {
-  return appelBff<{ data: { queued: number } }>('/api/super-admin/jobs/failed/retry-all', { method: 'POST' });
+// TCK-3071 — tout rejouer n'emporte que les tâches sûres : `skipped_unsafe` compte celles laissées (`unsafe`, `unknown`).
+export async function retryAllFailedJobs(): Promise<{ data: { retried: number; skipped_unsafe: number } }> {
+  return appelBff<{ data: { retried: number; skipped_unsafe: number } }>('/api/super-admin/jobs/failed/retry-all', {
+    method: 'POST',
+  });
 }
 
 export async function fetchScheduler(): Promise<SchedulerResponse> {

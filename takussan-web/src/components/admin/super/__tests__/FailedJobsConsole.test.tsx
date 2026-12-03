@@ -38,6 +38,9 @@ function job(overrides: Partial<FailedJob> = {}): FailedJob {
     queue: 'default',
     payload: `${FULL_PAYLOAD.slice(0, LIST_TRUNCATION - 3)}...`,
     exception: 'RuntimeException: boom',
+    // TCK-3071 — la tâche en mots.
+    job: { type: 'App\\Jobs\\SendDigest', key: 'notification_digest', domain: 'notifications', replay: 'unsafe' },
+    exception_first_line: 'RuntimeException: boom',
     failed_at: '2026-08-26T10:00:00.000Z',
     ...overrides,
   };
@@ -109,7 +112,7 @@ describe('<FailedJobsConsole> (TCK-365)', () => {
 
   it('exige la phrase de confirmation avant de rejouer tout', async () => {
     vi.mocked(fetchFailedJobs).mockResolvedValue(page([job()], { total: 1 }));
-    vi.mocked(retryAllFailedJobs).mockResolvedValue({ data: { queued: 1 } });
+    vi.mocked(retryAllFailedJobs).mockResolvedValue({ data: { retried: 1, skipped_unsafe: 0 } });
     const user = userEvent.setup();
     renderConsole();
 

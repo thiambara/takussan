@@ -50,7 +50,7 @@ class HealthcheckRadarPhoneKeyTest extends TestCase
         $sonde = $this->sonde('production', 'cle-dediee-radar');
 
         $this->assertSame('ok', $sonde['status']);
-        $this->assertArrayNotHasKey('reason', $sonde);
+        $this->assertNull($sonde['reason']); // TCK-3071 — `reason` toujours présent, `null` sans motif.
         $this->assertStringNotContainsString('cle-dediee-radar', (string) json_encode($sonde));
     }
 

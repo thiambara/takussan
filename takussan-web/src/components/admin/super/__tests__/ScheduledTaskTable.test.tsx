@@ -18,6 +18,16 @@ function tache(overrides: Partial<ScheduledTask> = {}): ScheduledTask {
     last_status: 'finished',
     next_due_at: null,
     average_duration_ms: 120,
+    // TCK-3071 — l'état et la cadence du planificateur.
+    key: null,
+    domain: null,
+    expression: '0 2 * * *',
+    timezone: 'UTC',
+    enabled: true,
+    cadence: { kind: 'daily', at: '02:00' },
+    state: 'on_time',
+    late_since: null,
+    recent_runs: [],
     ...overrides,
   };
 }
