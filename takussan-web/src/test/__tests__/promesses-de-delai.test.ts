@@ -122,6 +122,15 @@ const REGISTRE: Readonly<Record<string, string>> = {
     'takussan-api/app/Services/Agency/AgencyAttention.php:20 — TRIAL_ENDING_DAYS = 7, appliqué par AgencyModerationController::essaiQuiFinit (:265)',
   'superAdmin.pages.agencies.vide.titreTrialEnding':
     'takussan-api/app/Services/Agency/AgencyAttention.php:20 — TRIAL_ENDING_DAYS = 7',
+  // TCK-3072 — Santé : le compte des tâches en échec est celui de la fenêtre de 24 h de la sonde des files.
+  'superAdmin.sante.etat.aRegarder.echecs.etat':
+    'takussan-api/app/Services/Admin/HealthcheckService.php:445 — `failed_24h` compte `failed_jobs` où `failed_at >= now()->subDay()`',
+  'superAdmin.sante.etat.files.echecs24h':
+    'takussan-api/app/Services/Admin/HealthcheckService.php:445 — `failed_24h` compte `failed_jobs` où `failed_at >= now()->subDay()`',
+  'superAdmin.sante.etat.verdict.aucuneTache':
+    'takussan-api/app/Services/Admin/HealthcheckService.php:445 — `failed_24h` compte `failed_jobs` où `failed_at >= now()->subDay()`',
+  'superAdmin.sante.etat.verdict.tachesEnEchec':
+    'takussan-api/app/Services/Admin/HealthcheckService.php:445 — `failed_24h` compte `failed_jobs` où `failed_at >= now()->subDay()`',
   // TCK-3085 — la file KYC : des mesures (attente, échéance) et la fenêtre « Expirent sous 30 j ».
   'superAdmin.pages.kyc.attendDepuisHeures':
     'takussan-web/src/components/admin/super/kyc-queue.tsx:91 — `attente()` mesure `waiting_since` (une durée écoulée, pas une promesse)',

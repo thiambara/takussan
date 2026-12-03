@@ -4,6 +4,8 @@ import { getTranslations } from 'next-intl/server';
 import { FailedJobsConsole } from '@/components/admin/super/failed-jobs';
 import { PageDeConsole } from '@/components/admin/super/briques/PageDeConsole';
 import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-server';
+// TCK-3072 — l'en-tête de Santé : l'heure de lecture, « Relancer les sondes », les onglets et leurs pastilles.
+import { ActionsDeLaSante, OngletsDeLaSante } from '@/components/admin/super/sante/EnTeteDeLaSante';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('superAdmin.pages.failedJobs');
@@ -20,9 +22,10 @@ export default async function SuperAdminFailedJobsPage() {
   const reservee = await garderPageDeConsole('/super-admin/system/jobs');
   if (reservee) return reservee;
   const t = await getTranslations('superAdmin.pages.failedJobs');
+  const tSante = await getTranslations('superAdmin.sante');
 
   return (
-    <PageDeConsole title={t('title')} description={t('subtitle')} sousNavigation>
+    <PageDeConsole title={t('title')} description={tSante('sousTitre')} actions={<ActionsDeLaSante />} sousNavigation={<OngletsDeLaSante />}>
       <FailedJobsConsole />
     </PageDeConsole>
   );

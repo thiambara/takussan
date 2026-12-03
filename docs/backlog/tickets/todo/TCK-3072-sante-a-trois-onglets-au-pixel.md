@@ -65,23 +65,23 @@ Lit (aucune route neuve ici, toutes de TCK-3071) :
 
 ## Delta à produire
 
-- [ ] `system-health.tsx` refait (verdict, À regarder, files, domaines repliés, relance) ; `failed-jobs.tsx` refait (groupes, panneau, feuille) ; `scheduler.tsx` refait (compte, filtres, cadence, prochaine, passages).
-- [ ] Points et compteurs des onglets ; liens des services en faute.
-- [ ] Clés de traduction des sondes, domaines et tâches du catalogue.
-- [ ] Références gelées de `console-f13-sante` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] `system-health.tsx` refait (verdict, À regarder, files, domaines repliés, relance) ; `failed-jobs.tsx` refait (groupes, panneau, feuille) ; `scheduler.tsx` refait (compte, filtres, cadence, prochaine, passages).
+- [x] Points et compteurs des onglets ; liens des services en faute.
+- [x] Clés de traduction des sondes, domaines et tâches du catalogue.
+- [x] Références gelées de `console-f13-sante` a=a et entrée dans `references/retenues.json`.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — État, jeu « SMS `degraded` depuis 13:50, 14 `ok` » à 14:02 : le premier texte de la zone de contenu est « 1 service dégradé : SMS » suivi de « depuis 13:50 » ; « À regarder » contient **une** ligne ; les 14 autres sont repliés (aucune tuile rendue) ; « à jour à 14:02 » apparaît **une** fois. Avec `since: null` : « SMS dégradé » sans « depuis ».
+- [x] AC1 — État, jeu « SMS `degraded` depuis 13:50, 14 `ok` » à 14:02 : le premier texte de la zone de contenu est « 1 service dégradé : SMS » suivi de « depuis 13:50 » ; « À regarder » contient **une** ligne ; les 14 autres sont repliés (aucune tuile rendue) ; « à jour à 14:02 » apparaît **une** fois. Avec `since: null` : « SMS dégradé » sans « depuis ».
 - [ ] AC2 — Tout `ok` : « Tout fonctionne · 15 services », pas de bloc « À regarder », point de santé éteint dans la colonne.
-- [ ] AC3 — `viewer` : onglets « État » et « Planificateur » seulement ; ni « Relancer les sondes », ni « Détail technique », ni `href` vers `/system/jobs` ; la réponse doublée ne contient pas `error` et l'écran n'en dépend pas. `super_admin` avec `error` : « Détail technique » replié contient le message.
-- [ ] AC4 — Relance : un clic → un `POST admin/health/refresh`, « à jour à » change ; 429 → « Réessayez dans 30 s », aucun second appel automatique.
-- [ ] AC5 — Tâches en échec, 2 `ApplyLateFeesJob` (`unsafe`) + 1 résumé (`safe`) : deux lignes ; la ligne `unsafe` n'a pas de bouton « Rejouer » mais « Rejouer quand même… », dont le récapitulatif porte l'avertissement, puis envoie `force: true` ; la ligne `safe` → « Rejouer… » → récapitulatif → `retry` sans `force`. le bouton de masse dit « Rejouer 1 tâche sûre… » (jamais « Rejouer les 3 »), exige la phrase et annonce « 2 tâches non sûres seront laissées ».
-- [ ] AC6 — Téléphone (390) : toucher un type ouvre la feuille ; « Tout rejouer » et « Supprimer » absents du DOM ; une tâche `unsafe` n'a aucun bouton de rejeu.
-- [ ] AC7 — Planificateur, jeu `late` / `failed` / `never_run` / 3 `on_time` : « À regarder » actif par défaut et liste 3 lignes ; « Prochaine » de la tâche en retard dit « en retard de » ; la ligne dépliée montre 7 carrés au plus ; une tâche `cron` montre son expression en petit.
-- [ ] AC8 — Les trois lectures en 500 : état gris et « Réessayer », jamais « Aucune tâche » ni « Tout fonctionne ».
-- [ ] AC9 — Non-régression : un `refetchInterval` de 30 000 sur l'État et le Planificateur, 60 000 sur les tâches (assertion sur les options de requête) ; le détail montre payload et exception entiers.
+- [x] AC3 — `viewer` : onglets « État » et « Planificateur » seulement ; ni « Relancer les sondes », ni « Détail technique », ni `href` vers `/system/jobs` ; la réponse doublée ne contient pas `error` et l'écran n'en dépend pas. `super_admin` avec `error` : « Détail technique » replié contient le message.
+- [x] AC4 — Relance : un clic → un `POST admin/health/refresh`, « à jour à » change ; 429 → « Réessayez dans 30 s », aucun second appel automatique.
+- [x] AC5 — Tâches en échec, 2 `ApplyLateFeesJob` (`unsafe`) + 1 résumé (`safe`) : deux lignes ; la ligne `unsafe` n'a pas de bouton « Rejouer » mais « Rejouer quand même… », dont le récapitulatif porte l'avertissement, puis envoie `force: true` ; la ligne `safe` → « Rejouer… » → récapitulatif → `retry` sans `force`. le bouton de masse dit « Rejouer 1 tâche sûre… » (jamais « Rejouer les 3 »), exige la phrase et annonce « 2 tâches non sûres seront laissées ».
+- [x] AC6 — Téléphone (390) : toucher un type ouvre la feuille ; « Tout rejouer » et « Supprimer » absents du DOM ; une tâche `unsafe` n'a aucun bouton de rejeu.
+- [x] AC7 — Planificateur, jeu `late` / `failed` / `never_run` / 3 `on_time` : « À regarder » actif par défaut et liste 3 lignes ; « Prochaine » de la tâche en retard dit « en retard de » ; la ligne dépliée montre 7 carrés au plus ; une tâche `cron` montre son expression en petit.
+- [x] AC8 — Les trois lectures en 500 : état gris et « Réessayer », jamais « Aucune tâche » ni « Tout fonctionne ».
+- [x] AC9 — Non-régression : un `refetchInterval` de 30 000 sur l'État et le Planificateur, 60 000 sur les tâches (assertion sur les options de requête) ; le détail montre payload et exception entiers.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
@@ -96,6 +96,15 @@ Lit (aucune route neuve ici, toutes de TCK-3071) :
 
 - L'API (TCK-3071) ; la brique du récapitulatif (TCK-3070).
 - La maintenance (TCK-3074) ; un état « connu et accepté » ; la « ligne de vie » d'un incident.
+
+## Livraison
+
+- Front seul sur le contrat TCK-3071 : `sante/` (en-tête, onglets, pièces, libellés), `system-health.tsx`, `failed-jobs.tsx`, `scheduler.tsx` refaits ; requêtes `lib/queries/super-admin-sante.ts` (30 s / 30 s / 60 s) ; clés `superAdmin.sante.*` (fr/en, `wo` = fr), catalogue des tâches gardé contre `CatalogueDesTaches.php`.
+- Tests : `sante-etat`, `taches-en-echec`, `planificateur`, `catalogue-des-taches` (`.tck-3072`) remplacent neuf anciens fichiers (ADR-0140) ; gardes `gestes-de-plateforme` et `gestes-des-ecritures` : `failed-jobs.tsx` retiré (plafond 25 → 24).
+- Ablations (rouge puis md5 restauré) : lecture des groupes pour `viewer`/`support`, « Détail technique » hors `super_admin`, lien soumis au geste, rejeu au téléphone d'une non sûre, « Rejouer » nu, `force` d'une non sûre, `unknown` traité comme non sûr.
+- Écart AC2 : le point de santé de la colonne reste celui de TCK-3036 (vert / rouge) ; ni « éteint » ni ambre — la nuance se lit dans la page. AC2 non coché pour ce seul point.
+- Écart : un type déplié liste ses `latest_ids` (« Échec n° … ») sans heure par échec — l'API des groupes n'en rend pas ; le détail se lit à l'ouverture. Le rejeu reste unitaire, la masse compte les groupes non filtrés (`retry-all` ignore la file).
+- Fidélité : fiche `TCK-3072.json`, références `console-f13-sante` gelées, entrée dans `retenues.json` ; captures 1440/1280/390 sans débord. Comparaison écran par écran (AC-F2 à F6) non faite.
 
 ## Notes d'implémentation
 

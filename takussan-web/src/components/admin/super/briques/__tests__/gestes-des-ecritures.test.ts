@@ -26,7 +26,6 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
   'src/components/admin/super/ai/AiUsagesPanel.tsx': '/super-admin/ai',
   'src/components/admin/super/announcements.tsx': '/super-admin/announcements',
   'src/components/admin/super/CreatePrivacyRequestForm.tsx': '/super-admin/privacy-requests',
-  'src/components/admin/super/failed-jobs.tsx': '/super-admin/system/jobs',
   'src/components/admin/super/feature-flags.tsx': '/super-admin/feature-flags',
   'src/components/admin/super/FileDePropositions.tsx': '/super-admin/tags/proposals',
   'src/components/admin/super/integrations.tsx': '/super-admin/integrations',
@@ -45,9 +44,10 @@ const MONTES_PAR_UNE_PAGE_DU_SUPER_ADMIN: Readonly<Record<string, string>> = {
 };
 
 /** Le cliquet : ce nombre ne monte pas. Il descend quand une exception passe par la brique. */
-const PLAFOND = 25; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
+const PLAFOND = 24; // TCK-3039 — `alerts.tsx` retiré : la page « Alertes » juge ses gestes.
 // TCK-3077 — `CrossTenantAuditTable.tsx` remplacé par `journal/JournalDAudit.tsx`, qui juge l'export par `<Geste>`.
 // TCK-3042 — `payments.tsx` retiré : le rejeu d'une notification (`paiements/NotificationsDesFournisseurs.tsx`) passe par `<Geste>`.
+// TCK-3072 — `failed-jobs.tsx` retiré : ses gestes passent par `RecapitulatifDuGeste` et le geste du `super_admin` (`usePeutAgir`).
 // TCK-3085 — `kyc-queue.tsx` retiré : la file KYC juge ses trois gestes (`verify`, `reject`, `remind`) par `<Geste>`.
 
 const RACINE = process.cwd();

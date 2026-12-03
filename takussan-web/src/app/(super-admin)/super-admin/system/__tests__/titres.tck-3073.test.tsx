@@ -21,14 +21,19 @@ describe('Santé — titres des trois onglets (TCK-3073, AC7)', () => {
     expect((await page.generateMetadata()).title).toBe(titre);
   });
 
+  // TCK-3072 — un seul sous-titre pour les trois onglets (maquette `console-f13-sante`), l'en-tête porte l'heure de
+  // lecture et « Relancer les sondes », et la rangée d'onglets porte ses pastilles (compteur, point).
   it.each([
-    ['État', etat, 'État des dépendances — base, cache, stockage, envois — et files de tâches.'],
-    ['Tâches en échec', echecs, 'Ce qui a échoué, la trace complète, et le rejeu.'],
-    ['Planificateur', planificateur, 'Tâches planifiées et dernières exécutions.'],
-  ])('%s : H1 « Santé » et son sous-titre', async (_, page, sousTitre) => {
-    const rendu = (await page.default()) as { props: { title: string; description: string; sousNavigation: boolean } };
+    ['État', etat],
+    ['Tâches en échec', echecs],
+    ['Planificateur', planificateur],
+  ])('%s : H1 « Santé », sous-titre commun, actions et onglets de Santé', async (_, page) => {
+    const rendu = (await page.default()) as {
+      props: { title: string; description: string; actions: { type: { name: string } }; sousNavigation: { type: { name: string } } };
+    };
     expect(rendu.props.title).toBe('Santé');
-    expect(rendu.props.description).toBe(sousTitre);
-    expect(rendu.props.sousNavigation).toBe(true);
+    expect(rendu.props.description).toBe('Ce qui fonctionne, ce qui ne fonctionne pas, et depuis quand.');
+    expect(rendu.props.actions.type.name).toBe('ActionsDeLaSante');
+    expect(rendu.props.sousNavigation.type.name).toBe('OngletsDeLaSante');
   });
 });
