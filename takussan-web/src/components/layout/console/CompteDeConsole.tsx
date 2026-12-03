@@ -112,7 +112,7 @@ export function LignesDuCompte({ taille, fermer }: LignesDuCompteProps) {
               }}
               className={cn(
                 'rounded-[0.3125rem] text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm disabled:opacity-50',
-                pouce ? 'min-h-8 px-2.5 py-1' : 'px-2 py-0.5',
+                pouce ? 'px-2.5 py-1 leading-normal' : 'px-2 py-0.5',
                 FOCUS_RING,
               )}
             >
@@ -124,7 +124,7 @@ export function LignesDuCompte({ taille, fermer }: LignesDuCompteProps) {
       <Link href={HREF_DOUBLE_AUTHENTIFICATION} onClick={fermer} className={ligne} data-slot="double-authentification">
         <KeyRound className={icone} strokeWidth={1.6} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{t('doubleAuthentification')}</span>
-        {pouce ? <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
+        {pouce ? <ChevronRight className="size-4 shrink-0 stroke-2 text-muted-foreground" aria-hidden="true" /> : null}
       </Link>
       {espace ? (
         <Link href="/app" onClick={fermer} className={ligne} data-slot="ouvrir-mon-espace">

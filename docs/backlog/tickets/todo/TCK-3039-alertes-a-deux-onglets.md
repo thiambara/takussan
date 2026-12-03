@@ -98,3 +98,42 @@ _(à remplir par implementing-specs)_
 - **Écarts assumés** : au `viewer`/`support`, aucune rangée d'onglets (la brique n'en rend pas d'un seul onglet) ; « Envoyer un test » seulement en modification (l'API ne teste qu'une règle enregistrée, mise en file : « Test envoyé » compte les destinataires enregistrés, « Test refusé » = refus de l'API) ; « Active » du dialogue seulement à la création ; panneau 480 px (`PanneauDroit`) au lieu de 440 ; aucune « cause la plus fréquente » (liste blanche de `detail`). Le détail et le lien vers l'objet sont composés côté front depuis `detail`, `subject`, `actor` ; une URL de webhook n'est jamais affichée hors du champ d'édition (canal nommé), les URL non affichables (2ᵉ d'un canal, autre hôte) sont renvoyées telles quelles.
 - **Fidélité** : références `console-alertes` a gelées, `retenues.json`, fiche `TCK-3039.json` (rôles, alias, écarts) ; à 1280, `debordementX` = 0 sur les deux routes (AC-F6 partiel : 1024 et 768 non mesurés) ; comparaisons AC-F2 à F5 non faites — la coque (TCK-3036) est en cours dans l'arbre ; zones à déclarer après elle.
 - **Passe de fidélité 08 (2026-12-03)** : fiche au format de l'outil (`etend` TCK-3036, rôles `boiteDe`, personas `console-*`, écarts motivés). Corrigés : en-tête du téléphone « Alertes » sur les deux onglets, « Menu » en avant, puces de filtre retirées au téléphone (maquette a-0). Rapports : a-0 tél 31·23·7·7, 1440 54·46·22·9 (4,5 %) ; a-2 tél 30·24·0·7, 1440 54·84·20·8 ; a-9 tél 23·17·7·7, 1440 40·32·31·9 ; a-10 tél 27·17·8·5, 1440 50·33·28·9 ; zones de la coque ≤ 0,5 % au bureau. `balayer` 360/390/1440 sur `/alerts` et `/alerts/rules` : débord 0. Restent ouverts AC-F2 à F5 : l'en-tête de page au téléphone (`PageDeConsole`), les pastilles de `SousNavigation` et les tailles des briques partagées à densité ×0,9 (`PuceDeFiltre`, `DataTable`, `Button`) appartiennent à TCK-3037 — motifs dans la fiche ; AC-F6 1024/768 non re-mesuré.
+
+### Fidélité (passe du 2026-12-03)
+
+> **Décision de la session (2026-12-03, déléguée)** — le voile des dialogues (`bg-scrim/10 backdrop-blur-xs` contre
+> `bg-foreground/30` sans flou dans la maquette) et la bordure transparente de 1 px de `Button` viennent des primitives
+> `components/ui` que la console **partage avec `/app`** (ADR-0142 § 3), où elles tiennent la fidélité de ses propres
+> maquettes. Écart **accepté** : il explique les 98 % de la colonne et du rail sous un dialogue ; il ne se corrige pas
+> par une variante propre à la console.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones de la coque |
+|---|---|---|---|---|---|
+| a-0 · téléphone | 35 | 19 | 7 · 7 | 14,19 | en-tête 0,01 · onglets 0,43 |
+| a-0 · 1440 | 55 | 45 | 22 · 9 | 4,86 | rail 0,09 · colonne 0,41 |
+| a-1 (détail) · téléphone | 25 | 20 | 40 · 30 | 16,2 | en-tête 12,45 · onglets 8,34 (feuille ouverte) |
+| a-1 (détail) · 1440 | 55 | 52 | 22 · 15 | 9,37 | rail 0,09 · colonne 0,41 |
+| a-2 · téléphone | 30 | 24 | 0 · 7 | 11,72 | en-tête 0,01 · onglets 0,43 |
+| a-2 · 1440 | 55 | 83 | 20 · 8 | 6,43 | rail 0,09 · colonne 0,41 |
+| a-3 · téléphone | 30 | 24 | 0 · 7 | 11,72 | en-tête 0,01 · onglets 0,43 |
+| a-3 (nouvelle règle) · 1440 | 55 | 102 | 33 · 13 | 82,3 | rail 98 · colonne 98,6 (voile flouté) |
+| a-4 (essai envoyé) · 1440 | 55 | 105 | 31 · 15 | 81,02 | rail 98 · colonne 98,6 (voile flouté) |
+| a-5 (essai refusé) · 1440 | 55 | 105 | 31 · 15 | 80,12 | rail 98 · colonne 98,6 (voile flouté) |
+| a-6 (aucune déclenchée) · téléphone | 30 | 8 | 0 · 6 | 3,4 | en-tête 0,01 · onglets 0,43 |
+| a-6 (aucune déclenchée) · 1440 | 55 | 15 | 0 · 5 | 1,08 | rail 0,09 · colonne 0,41 |
+| a-7 (aucune règle) · téléphone | 30 | 9 | 0 · 6 | 2,95 | en-tête 0,01 · onglets 0,43 |
+| a-7 (aucune règle) · 1440 | 55 | 20 | 0 · 5 | 1,06 | rail 0,09 · colonne 0,41 |
+| a-9 · téléphone | 23 | 17 | 7 · 7 | 9,38 | en-tête 0,01 · onglets 0,34 |
+| a-9 · 1440 | 41 | 31 | 31 · 9 | 4,24 | rail 0,09 · colonne 0,27 |
+| a-10 · téléphone | 28 | 17 | 7 · 5 | 9,36 | en-tête 0,01 · onglets 0 |
+| a-10 · 1440 | 51 | 32 | 28 · 9 | 4,28 | rail 0,17 · colonne 0,28 |
+
+États a-1, a-3 à a-7 reproduits dans la page (clic, listes vidées et réponse de l'essai simulées dans `fetch`) — aucun essai envoyé, aucune donnée écrite. Corrigés dans cette passe : pastilles d'état (« À voir », « Vu », « Résolue ») à 22 px et 12 px fixes comme la maquette, coche trait 2 ; carte d'alerte du téléphone : titre 15 px, ligne 13 px, « Prévenus » `leading-normal`, coche trait 2, boutons « Voir… » et « Marquer vu » à 15 px et de largeur égale (`basis-0`). Tests `alertes.test.tsx` 20/20.
+
+Écarts acceptés (en plus de ceux de la fiche) :
+- Données de la base de dev (événements, prévenus, heures) : une partie des « absents » de chaque côté.
+- Voile des dialogues de `components/ui` (flou) : zones de la coque à 98 % sous le dialogue de règle (a-3 à a-5) et au téléphone sous la feuille de détail (a-1) — écart de brique signalé.
+- Tailles des briques partagées à densité ×0,9 (`DataTable` en-têtes 10,8, `Button` 12,6, `SousNavigation` 14) : TCK-3037.
+- a-8 (chargement) non atteignable par l'outil : couvert par les tests.
+
+AC-F4 non coché (zones sous dialogue). AC-F2/F3/F5 restent ouverts. Rapports : `takussan-web/.fidelite/TCK-3039/`.

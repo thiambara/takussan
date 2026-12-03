@@ -4,7 +4,7 @@ import { useRef, useState, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { Building2, CornerDownLeft, FileText, Search, Users, X, type LucideIcon } from 'lucide-react';
+import { Building2, FileText, Search, Users, X, type LucideIcon } from 'lucide-react';
 
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
@@ -43,6 +43,30 @@ import { focusFinalDeLaPalette, useListeDeLaPalette } from '../useListeDeLaPalet
 
 /** Le minimum de l'API (`GlobalSearchRequest` : `q` 3..100) : en dessous, les données ne sont pas interrogées. */
 const MIN = 3;
+
+/** Un caractère replié (accents, casse) : la recherche de « dakar » trouve « Dakar », « DAKAR », « dâkar ». */
+const replier = (c: string) => c.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * La requête marquée dans le libellé d'une donnée (maquette « Aller à » : `mark` sur `primary/15`), à sa première
+ * occurrence, accents et casse repliés. Aucun repère si la requête n'y figure pas telle quelle (un mot de l'adresse).
+ */
+function Surligne({ texte, requete }: { readonly texte: string; readonly requete: string }) {
+  const aiguille = [...requete.trim()].map(replier).join('');
+  const caracteres = [...texte];
+  const replie = caracteres.map(replier);
+  if (aiguille === '' || replie.some((c) => c.length !== 1)) return <>{texte}</>;
+  const debut = replie.join('').indexOf(aiguille);
+  if (debut < 0) return <>{texte}</>;
+  const fin = debut + [...aiguille].length;
+  return (
+    <>
+      {caracteres.slice(0, debut).join('')}
+      <mark className="rounded-[0.125rem] bg-primary/15 px-px text-inherit">{caracteres.slice(debut, fin).join('')}</mark>
+      {caracteres.slice(fin).join('')}
+    </>
+  );
+}
 
 type Groupe = 'pages' | 'aTraiter' | 'agences' | 'personnes' | 'biens' | string;
 
@@ -264,9 +288,9 @@ function ContenuDeLaPalette({
           className="min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 text-[1rem] text-foreground focus-visible:ring-0 md:text-[0.9375rem] [&::-webkit-search-cancel-button]:hidden"
         />
         <DialogClose aria-label={tCommun('close')} className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-full md:hidden', FOCUS_RING)}>
-          <X className="size-5" aria-hidden="true" />
+          <X className="size-5 stroke-2" aria-hidden="true" />
         </DialogClose>
-        <kbd className="hidden shrink-0 rounded bg-muted px-1.5 font-sans text-legende text-muted-foreground md:inline-block">{t('echap')}</kbd>
+        <kbd className="hidden shrink-0 rounded bg-muted px-1.5 font-mono text-legende leading-normal text-muted-foreground md:inline-block">{t('echap')}</kbd>
       </div>
       <p role="status" className="sr-only">
         {t('resultats', { count: resultats.length })}
@@ -288,7 +312,7 @@ function ContenuDeLaPalette({
                 <div
                   id={`${idListe}-${groupe}`}
                   role="presentation"
-                  className="px-3 pt-3 pb-1 text-legende font-semibold tracking-[0.06em] text-muted-foreground uppercase"
+                  className="px-3 pt-3 pb-1 text-legende leading-normal font-semibold tracking-[0.06em] text-muted-foreground uppercase"
                 >
                   {titreDuGroupe(groupe)}
                 </div>
@@ -317,11 +341,13 @@ function ContenuDeLaPalette({
                       )}
                     >
                       <Icone className="size-[1rem] shrink-0 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
-                      <span className="min-w-0 flex-1 truncate text-corps text-foreground md:text-[0.875rem]">{option.libelle}</span>
-                      {option.sous ? <span className="max-w-[45%] shrink-0 truncate text-[0.75rem] text-muted-foreground">{option.sous}</span> : null}
+                      <span className="min-w-0 flex-1 truncate text-corps leading-normal text-foreground md:text-[0.875rem]">
+                        {option.groupe === 'pages' || option.groupe === 'aTraiter' ? option.libelle : <Surligne texte={option.libelle} requete={q} />}
+                      </span>
+                      {option.sous ? <span className="max-w-[45%] shrink-0 truncate text-[0.75rem] leading-normal text-muted-foreground">{option.sous}</span> : null}
                       {active ? (
-                        <kbd className="hidden shrink-0 rounded bg-muted px-1.5 text-legende text-muted-foreground md:inline-flex">
-                          <CornerDownLeft className="size-3" aria-hidden="true" />
+                        <kbd aria-hidden="true" className="hidden shrink-0 rounded bg-muted px-1.5 font-mono text-legende leading-normal text-muted-foreground md:inline-block">
+                          ↵
                         </kbd>
                       ) : null}
                     </div>

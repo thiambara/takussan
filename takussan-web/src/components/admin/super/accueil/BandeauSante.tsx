@@ -62,6 +62,8 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
   const sante = accueil.health;
   const alertes = accueil.alerts;
   const aVoir = alertes?.to_see ?? 0;
+  // Maquette a-2 (« Tout est vide ») : rien à voir ni à traiter — la ligne dit quand la santé a été vérifiée.
+  const rienEnCours = aVoir === 0 && (accueil.queues ?? []).every((file) => !file.unavailable && file.count === 0);
   const sonde = (cle: string) => (tSondes.has(cle) ? tSondes(cle) : cle);
   const evenement = (cle: string) => (tEvenements.has(cle) ? tEvenements(cle) : cle);
   const maintenance = accueil.maintenance ?? null;
@@ -141,7 +143,11 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
           <Point ok />
           <span className="min-w-0 flex-1 truncate text-[14px]">
             <strong className="font-semibold">{t('sante.ok')}</strong>
-            <span className="text-muted-foreground"> · {t('sante.services', { count: sante.services_total })}</span>
+            <span className="text-muted-foreground">
+              {' · '}
+              {t('sante.services', { count: sante.services_total })}
+              {rienEnCours && sante.checked_at ? ` · ${t('sante.derniereVerification', { heure: f.heure(sante.checked_at) })}` : null}
+            </span>
           </span>
           <Lien href={lienSante}>{t('sante.lien')}</Lien>
         </div>

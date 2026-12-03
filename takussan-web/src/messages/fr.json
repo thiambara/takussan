@@ -19595,7 +19595,8 @@
             "contenu": "{count, plural, one {# accord dont le lien expire bientôt} other {# accords dont le lien expire bientôt}}",
             "verbe": "Voir"
           }
-        }
+        },
+        "videDetailVerifie": "Dernière vérification à {heure}. Les nouvelles files apparaîtront ici."
       },
       "ceMois": {
         "titre": "Ce mois · {mois}",

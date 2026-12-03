@@ -217,7 +217,7 @@ export function MenuDeConsole({ user, ouvert, onOuvertChange, familles, familleA
               {level ? <PastilleDeNiveau niveau={level} className="mt-1.5" /> : null}
             </div>
             <SheetClose aria-label={tCoque('fermer')} className={cn('-mr-1 inline-flex size-11 shrink-0 items-center justify-center rounded-full', FOCUS_RING)}>
-              <X className="size-5" aria-hidden="true" />
+              <X className="size-5 stroke-2" aria-hidden="true" />
             </SheetClose>
           </div>
           <nav aria-label={tCoque('familles')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border px-2 py-2">
@@ -245,7 +245,7 @@ export function MenuDeConsole({ user, ouvert, onOuvertChange, familles, familleA
                     <Icone className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
                     <span className="flex-1">{t(`familles.${famille.cleLibelle}`)}</span>
                     {!deplie && enAttente ? <span aria-hidden="true" className="size-2 rounded-full bg-primary" /> : null}
-                    <ChevronDown className={cn('size-4 text-muted-foreground', !deplie && '-rotate-90')} aria-hidden="true" />
+                    <ChevronDown className={cn('size-4 stroke-2 text-muted-foreground', !deplie && '-rotate-90')} aria-hidden="true" />
                   </button>
                   {deplie ? (
                     <ul id={idListe}>

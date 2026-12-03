@@ -120,7 +120,7 @@ Aujourd'hui l'accueil lit quatre comptes de file (`per_page=1`), `GET /api/admin
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3038.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, bandeau), alias.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, « À traiter » et « Ce mois » restent côte à côte ; sous 1280, « Ce mois » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -143,3 +143,36 @@ _(à remplir par implementing-specs)_
 - AC-F6 mesuré (Chrome à soi) : côte à côte à 1280, dessous à 1279/1024/768, `scrollWidth − innerWidth = 0` partout. Références gelées (21 relevés), fiche écrite.
 - AC-F2 à F5 NON prouvés : les personas de `fidelite.mjs releve` s'arrêtent au second facteur de la console (`super-admin` absente, `console-support` sur « Confirmez que c'est bien vous ») ; la comparaison reste à faire avec un jeton d'opérateur.
 - **Passe de fidélité 08 (2026-12-03)** : relevés avec les jetons d'opérateur (`console-*`, preuve du second facteur), écrans 0, 4, 5, 6 à 390, 1440 et 1280 (a-6 = super-admin : la base de dev est en incident, courrier au pilote `log`). Corrigés : date en minuscules, haut de page, titre 22 px au téléphone, boutons de file 32 px `rounded-md` en px fixes, icônes 16 px, trait 2 des chevrons, nom de la destination à côté de chaque chiffre de « Ce mois » (test rouge avant), téléphone : « À traiter » sur le fond, files vides et actions de l'équipe non montrées, bandeau en deux lignes (incident teinté, alertes sur la carte, test AC6 adapté). Rapports (conformes · écarts · absents produit · absents maquette, % page) : a-0 tél 28·19·11·8 6,97 %, 1440 57·45·24·9 14,9 % ; a-6 tél 34·15·7·7, 1440 62·40·24·9 6,6 % ; a-4 tél 22·12·3·15, 1440 42·47·3·6 ; a-5 tél 26·15·8·5, 1440 51·38·12·5 ; zones de la coque toutes ≤ 0,5 % au bureau. AC-F2 à F5 restent ouverts : écarts de données (file santé et comptes signalés absents de l'API, heure au lieu de « il y a », comptes de la base de dev) motivés dans la fiche, mais le bandeau n'a pas de zone propre et les écrans 1 à 3 ne sont pas relevés.
+
+### Fidélité (passe du 2026-12-03)
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones de la coque |
+|---|---|---|---|---|---|
+| a-0 · téléphone | 30 | 21 | 7 · 12 | 7,2 | ≤ 0,43 |
+| a-0 · 1440 | 62 | 54 | 10 · 19 | 8,63 | ≤ 0,41 |
+| a-0 · 1280 | 62 | 54 | 10 · 19 | 9,26 | ≤ 0,41 |
+| a-2 · téléphone | 27 | 16 | 15 · 8 | 7,35 | ≤ 0,43 |
+| a-2 · 1440 | 60 | 31 | 2 · 6 | 4,27 | ≤ 0,41 |
+| a-2 · 1280 | 60 | 31 | 2 · 6 | 4,51 | ≤ 0,41 |
+| a-3 · téléphone | 29 | 21 | 8 · 14 | 7,33 | ≤ 0,43 |
+| a-3 · 1440 | 62 | 53 | 12 · 20 | 8,38 | ≤ 0,41 |
+| a-3 · 1280 | 62 | 53 | 12 · 20 | 8,99 | ≤ 0,41 |
+| a-4 · téléphone | 21 | 14 | 2 · 15 | 5,89 | ≤ 0,43 |
+| a-4 · 1440 | 47 | 43 | 2 · 6 | 3,83 | ≤ 0,41 |
+| a-4 · 1280 | 47 | 43 | 2 · 6 | 4,01 | ≤ 0,41 |
+| a-5 · téléphone | 26 | 21 | 2 · 7 | 6,83 | ≤ 0,43 |
+| a-5 · 1440 | 56 | 38 | 7 · 8 | 4,77 | ≤ 0,28 |
+| a-5 · 1280 | 56 | 38 | 7 · 8 | 5,06 | ≤ 0,28 |
+| a-6 · téléphone | 39 | 13 | 4 · 11 | 6,19 | ≤ 0,43 |
+| a-6 · 1440 | 70 | 45 | 11 · 19 | 5,62 | ≤ 0,41 |
+| a-6 · 1280 | 70 | 45 | 11 · 19 | 6,13 | ≤ 0,41 |
+
+États reproduits en patchant `console/home` dans la page (perturbateurs : santé ok, files vides, file indisponible) — aucune donnée écrite. Corrigés dans cette passe : « Rien à traiter » porte l'heure de la dernière vérification (clé `superAdmin.accueil.aTraiter.videDetailVerifie`, fr/en/wo), et le bandeau ok la reprend quand rien n'est en cours (clé existante `sante.derniereVerification`, jusqu'ici inutilisée) — test « maquette a-2 » ajouté.
+
+Écarts acceptés (en plus de ceux de la fiche) :
+- Données de la base de dev (comptes, noms, heures).
+- Largeur de « Santé › », « Paiements › » : la maquette mesure le texte et l'icône comme un seul nœud.
+- Bouton primaire : bord transparent de 1 px de la primitive `Button` (`components/ui`) — écart de brique signalé.
+- a-1 (chargement) non atteignable par l'outil : le serveur amorce les données ; couvert par les tests.
+
+AC-F4 coché : zones de la coque ≤ 0,5 % sur tous les écrans. AC-F2/F3/F5 restent ouverts (rideau à valider par la session, écart de brique). Rapports : `takussan-web/.fidelite/TCK-3038/`.

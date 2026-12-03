@@ -206,7 +206,8 @@ export function ColonneDeConsole({
                         strokeWidth={1.6}
                         aria-hidden="true"
                       />
-                      <span className="min-w-0 flex-1 truncate">{libelle}</span>
+                      {/* Le libellé à sa largeur, la pastille ou le point repoussés à droite (`ml-auto`), comme la maquette. */}
+                      <span className="min-w-0 truncate">{libelle}</span>
                       {/* TCK-3061 — « Annonceurs » : un point ambre tant qu'une réponse attend d'être lue. */}
                       {entree.id === 'annonceurs' ? <PointDesReponses /> : null}
                       {/* TCK-3055 — « Annonces » : un point tant qu'une annonce est en diffusion. */}
@@ -244,7 +245,7 @@ function PointDesReponses() {
   const n = useReponsesALireDuRadar();
   if (n <= 0) return null;
   return (
-    <span data-slot="point-des-reponses" className="inline-block size-2 shrink-0 rounded-full bg-warning">
+    <span data-slot="point-des-reponses" className="ml-auto inline-block size-2 shrink-0 rounded-full bg-warning">
       <span className="sr-only">{t('reponsesALire', { count: n })}</span>
     </span>
   );
@@ -256,7 +257,7 @@ function PointDesAnnoncesEnDiffusion() {
   const n = useAnnoncesEnDiffusion();
   if (n <= 0) return null;
   return (
-    <span data-slot="point-des-annonces" className="inline-block size-2 shrink-0 rounded-full bg-success">
+    <span data-slot="point-des-annonces" className="ml-auto inline-block size-2 shrink-0 rounded-full bg-success">
       <span className="sr-only">{t('annoncesEnDiffusion', { count: n })}</span>
     </span>
   );

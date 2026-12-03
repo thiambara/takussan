@@ -122,3 +122,21 @@ _(à remplir par implementing-specs)_
 - **Mesuré au navigateur** (hôte local temporaire, retiré) : à 390 × 844 le verbe fait 48 px, bas à 832, `scrollWidth − innerWidth = 0` ; à 1280 largeur 560/540 comme la maquette, 0 débordement.
 - **Écarts** : exception de la maquette appliquée (« peut vous être demandé ») ; fiche de fidélité TCK-3070.json et gel de `console-f13-ia`/`console-f13-maintenance` non faits (AC-F1–F6 non cochés : aucun écran du produit ne monte encore la brique, `retenues.json` est en cours d'édition par un autre ticket) ; deux dialogues superposés (récapitulatif + boîte de code) non éprouvés au navigateur, seulement en jsdom — même patron que `super-admins/page.tsx`.
 
+### Fidélité (passe du 2026-12-03)
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) |
+|---|---|---|---|---|
+| `console-f13-parametres` a-4 (fonction ouverte à tout le monde, récapitulatif) · 1440 | 48 | 34 | 41 · — | 87,62 (page derrière sous le voile) |
+
+Relevé sur `/super-admin/feature-flags` : « Régler… » sur une fonction fermée, interrupteur ouvert, « Vérifier et enregistrer… » — le récapitulatif s'ouvre, rien n'est confirmé. Le récapitulatif de la maintenance n'a pas pu être atteint par l'outil (sélecteur de date du premier pas).
+
+Prouvé, conforme nœud à nœud : boîte de l'effet (502 px, bord, fond `muted/40`, 12 + 16 px de marge), surtitre « Ce qui va se passer » 11/600 majuscules, ligne « libellé : avant → après » 14 px (libellé 600, avant en encre douce, après 600), clé du second facteur 12 px trait 1,75, pied à filet haut, largeur du dialogue 540 px, bouton primaire terre cuite. Corrigé : flèche de `AvantApres` en trait 2 (maquette). Tests `RecapitulatifDuGeste.test.tsx` 16/16.
+
+Écarts acceptés :
+- « Un second facteur **peut** vous être demandé » : exception de la maquette déjà écrite (le step-up vaut 10 min).
+- La page des fonctions pose une phrase d'effet au-dessus de la ligne avant → après (« Tous les comptes… ») et un libellé « Ouverte à » ; la maquette met le nom de la fonction dans la ligne — contenu de TCK-3075, pas de la brique.
+- « Retour » au lieu d'« Annuler » : `libelleRenoncer` de la page.
+- Boutons 12,6 px rayon 9 (primitive `Button` à densité ×0,9) contre 13 px rayon 7,2 de `BoutonConsole` ; bord transparent de 1 px — écart de brique signalé (`components/ui`).
+- Page derrière le dialogue : voile flouté de `components/ui/dialog`.
+
+AC-F1 (fiche propre, gel ia/maintenance), AC-F2, AC-F5 et AC-F6 restent ouverts : un seul écran relevé au bureau, sans téléphone. Rapports : `takussan-web/.fidelite/TCK-3070/`.

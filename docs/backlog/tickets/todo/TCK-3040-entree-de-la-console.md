@@ -60,7 +60,7 @@ Un opérateur sait où il entre et avec quel niveau avant d'y être : on n'annon
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3040.json` : écrans « Confirmez que c'est bien vous » et « Première activation (Support) », persona, route, état reproduit, alias.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1024 et 768, `scrollWidth − innerWidth = 0`.
@@ -83,3 +83,11 @@ _(à remplir par implementing-specs)_
 - **Fidélité** : références gelées `console-entree` a (6), entrée dans `retenues.json`, persona `console-support-sans-preuve` (jeton de l'outil sans preuve), fiche `TCK-3040.json` (écarts acceptés motivés). Preuve : téléphone 6 conformes · 5 écarts · 6 absents · 11,3 % ; bureau 1440 0 · 12 · 6 · 4,9 % (densité ×0,9). Activation (compte coopté créé à la main en base de dev, aucune persona semée) : téléphone 4 · 3 · 5 · 19,8 % ; bureau 0 · 7 · 9 · 6,9 %. Débord 0 à 390/768/1024/1440 sur les deux écrans.
 - **Non repris** (fiche) : « Utiliser un code de récupération » (le step-up n'accepte que le TOTP), « redemandé dans 12 heures » (faux), la liste en 4 étapes et la colonne QR (le ticket garde l'assistant actuel), « Invitation de … · date » (hors contrat). AC-F2/AC-F5 : chiffres ci-dessus, à porter au tableau de la PR.
 
+### Fidélité (passe du 2026-12-03)
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) |
+|---|---|---|---|---|
+| a-0 · téléphone | 7 | 4 | 1 · 2 | 9,43 |
+| a-0 · 1440 | 0 | 12 | 1 · 2 | 4,4 |
+
+Relevé avec `console-support-sans-preuve`. Tous les écarts sont déjà motivés dans la fiche : y et titre 30 → 28 (densité ×0,9, ADR-0107, tous les nœuds décalés d'où 0 « conforme » au bureau), « Utiliser un code de récupération » (le step-up n'accepte que le TOTP), phrase « 12 heures » non reprise, cases vides au lieu de « 418 », et les deux encres translucides de la maquette (`foreground/85`, `foreground/75`) rendues en encre pleine et encre douce (règle : jamais d'encre translucide). Champ « Code à 6 chiffres » `sr-only` = libellé d'accessibilité. a-1 (activation cooptée) non relevé : aucune persona semée ne porte une invitation acceptée, et en créer une écrirait en base. Aucune correction dans cette passe ; AC-F2 coché (chaque écart a son motif), AC-F5 attend la validation du rideau par la session. Rapports : `takussan-web/.fidelite/TCK-3040/`.

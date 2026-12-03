@@ -218,6 +218,7 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
   const t = useTranslations('superAdmin.accueil.aTraiter');
   const peut = useAutorisation();
   const lecture = !peut(GESTE_SUPER_ADMIN);
+  const f = useFormatteurs();
   const [toutes, setToutes] = useState(false);
   const maintenant = generatedAt ? new Date(generatedAt).getTime() : 0;
 
@@ -259,7 +260,9 @@ export function ATraiter({ files, chargement, generatedAt, onRetry }: ATraiterPr
             <CircleCheckBig className="size-6" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <p className="mt-4 text-[16px] font-semibold">{t('videTitre')}</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">{t('videDetail')}</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            {generatedAt ? t('videDetailVerifie', { heure: f.heure(generatedAt) }) : t('videDetail')}
+          </p>
         </div>
       ) : (
         <>

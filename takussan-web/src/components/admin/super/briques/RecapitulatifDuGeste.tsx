@@ -312,7 +312,7 @@ export function AvantApres({
         <span className="text-muted-foreground" aria-hidden="true">:</span>
         <span className="sr-only">{t('avant')}</span>
         <del className="tabular-nums text-muted-foreground decoration-foreground/30">{avant}</del>
-        <ArrowRight className="size-3.5 flex-none text-muted-foreground" aria-hidden="true" />
+        <ArrowRight className="size-3.5 flex-none stroke-2 text-muted-foreground" aria-hidden="true" />
         <span className="sr-only">{t('apres')}</span>
         <ins className="font-semibold tabular-nums no-underline">{apres}</ins>
       </p>

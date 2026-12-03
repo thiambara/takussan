@@ -70,8 +70,8 @@ function EtatDAlerte({ alerte }: { readonly alerte: AlerteDeclenchee }) {
   const { heure } = useFormatteurs();
   if (alerte.state === 'resolved') {
     return (
-      <span className="inline-flex h-5.5 items-center gap-1 rounded-full bg-success/12 px-2 text-xs font-medium whitespace-nowrap text-success">
-        <Check className="size-3" aria-hidden="true" />
+      <span className="inline-flex h-[1.375rem] items-center gap-1 rounded-full bg-success/12 px-2 text-[0.75rem] font-medium whitespace-nowrap text-success">
+        <Check className="size-3 stroke-2" aria-hidden="true" />
         {t('resolvedAt', { heure: heure(alerte.resolved_at) })}
       </span>
     );
@@ -84,9 +84,9 @@ function EtatDAlerte({ alerte }: { readonly alerte: AlerteDeclenchee }) {
       <Tooltip>
         <TooltipTrigger
           render={<button type="button" />}
-          className="inline-flex h-5.5 items-center gap-1 rounded-full bg-muted px-2 text-xs text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+          className="inline-flex h-[1.375rem] items-center gap-1 rounded-full bg-muted px-2 text-[0.75rem] text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
         >
-          <Check className="size-3" aria-hidden="true" />
+          <Check className="size-3 stroke-2" aria-hidden="true" />
           {t('seen')}
           <span className="sr-only">{` — ${titre}`}</span>
         </TooltipTrigger>
@@ -95,7 +95,7 @@ function EtatDAlerte({ alerte }: { readonly alerte: AlerteDeclenchee }) {
     );
   }
   return (
-    <span className="inline-flex h-5.5 items-center gap-1 rounded-full bg-warning/15 px-2 text-xs font-semibold whitespace-nowrap text-warning">
+    <span className="inline-flex h-[1.375rem] items-center gap-1 rounded-full bg-warning/15 px-2 text-[0.75rem] font-semibold whitespace-nowrap text-warning">
       <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />
       {t('toSee')}
     </span>
@@ -109,12 +109,12 @@ function BoutonMarquerVu({ alerte, tactile }: { readonly alerte: AlerteDeclenche
   if (alerte.state !== 'to_see') return null;
   return (
     <Geste geste={GESTE_ACQUITTER}>
-      <span className={cn('inline-flex flex-col items-end gap-1', tactile && 'flex-1')}>
+      <span className={cn('inline-flex flex-col items-end gap-1', tactile && 'flex-1 basis-0')}>
         <Button
           type="button"
           variant={tactile ? 'default' : 'outline'}
           size={tactile ? 'lg' : 'sm'}
-          className={cn(tactile && 'h-11 w-full')}
+          className={cn(tactile && 'h-11 w-full text-[0.9375rem]')}
           disabled={marquer.isPending}
           onClick={(e) => {
             e.stopPropagation();
@@ -137,7 +137,7 @@ function LienDObjet({ alerte, tactile }: { readonly alerte: AlerteDeclenchee; re
   const lien = useLienDAlerte()(alerte);
   if (!lien) return null;
   return tactile ? (
-    <Link href={lien.href} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 flex-1')}>
+    <Link href={lien.href} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 flex-1 basis-0 text-[0.9375rem]')}>
       {lien.libelle}
     </Link>
   ) : (
@@ -278,15 +278,15 @@ function CarteDAlerte({ alerte, onOuvrir }: { readonly alerte: AlerteDeclenchee;
         {aVoir ? (
           <TriangleAlert className="mt-0.5 size-4 flex-none text-warning" strokeWidth={1.75} aria-hidden="true" />
         ) : (
-          <Check className="mt-0.5 size-4 flex-none text-muted-foreground" aria-hidden="true" />
+          <Check className="mt-0.5 size-4 flex-none stroke-2 text-muted-foreground" aria-hidden="true" />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block text-base leading-snug font-semibold">{libelle(alerte.event)}</span>
-          <span className="mt-0.5 block text-sm text-muted-foreground">
+          <span className="block text-[0.9375rem] leading-snug font-semibold">{libelle(alerte.event)}</span>
+          <span className="mt-0.5 block text-[0.8125rem] text-muted-foreground">
             {quand(alerte.triggered_at)} · {detail(alerte)}
           </span>
           {prevenus.length > 0 ? (
-            <span className="mt-1 block text-xs text-muted-foreground">{t('notifiedList', { liste: prevenus.join(', ') })}</span>
+            <span className="mt-1 block text-xs leading-normal text-muted-foreground">{t('notifiedList', { liste: prevenus.join(', ') })}</span>
           ) : null}
         </span>
       </button>

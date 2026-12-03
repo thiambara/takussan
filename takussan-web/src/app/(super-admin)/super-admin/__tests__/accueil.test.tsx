@@ -163,6 +163,14 @@ describe('/super-admin — l’accueil de la console par niveau (TCK-3038)', () 
     expect(api.appels('/api/admin/console/home')).toHaveLength(2);
   });
 
+  it('maquette a-2 — toutes les files vides : « Rien à traiter », avec l’heure de la dernière vérification', async () => {
+    await monter(SUPER, { ...SUPER_ADMIN, queues: (SUPER_ADMIN.queues ?? []).map((f) => ({ ...f, count: 0, unavailable: false })) });
+
+    expect(screen.getByTestId('a-traiter-vide')).toHaveTextContent('Rien à traiter. Tout fonctionne.');
+    expect(screen.getByTestId('a-traiter-vide')).toHaveTextContent(/Dernière vérification à \d{2}:\d{2}\. Les nouvelles files apparaîtront ici\./);
+    expect(screen.getByTestId('bandeau-sante')).toHaveTextContent('Tout fonctionne · 15 services · dernière vérification à 13:59');
+  });
+
   it('« À traiter » garde l’ordre de l’API, replie les files vides, et chaque file mène à sa liste', async () => {
     await monter(SUPER, SUPER_ADMIN);
 

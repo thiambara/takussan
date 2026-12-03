@@ -239,7 +239,8 @@ describe('AC4 — « Aller à » avec « dakar », par niveau', () => {
     await utilisateur.click(screen.getAllByRole('button', { name: 'Aller à' })[0]!);
     await utilisateur.type(await screen.findByRole('combobox', { name: 'Aller à' }), 'dakar');
     const liste = await screen.findByRole('listbox');
-    await waitFor(() => expect(within(liste).getByText('Dakar Immo')).toBeInTheDocument());
+    // La requête est marquée dans le libellé (`mark`) : le texte de l'option est coupé, son nom accessible ne l'est pas.
+    await waitFor(() => expect(within(liste).getByRole('option', { name: /^Dakar Immo/ })).toBeInTheDocument());
     await api.auRepos();
     return within(screen.getByRole('listbox'))
       .getAllByRole('group')
@@ -266,6 +267,8 @@ describe('AC4 — « Aller à » avec « dakar », par niveau', () => {
     expect(agences).toHaveLength(1);
     expect(agences[0]).toHaveTextContent('Dakar · vérifiée');
     expect(screen.getByRole('listbox')).not.toHaveTextContent('dakar-immo');
+    // La requête, marquée dans le libellé de la donnée (maquette c-3), casse et accents repliés.
+    expect(within(agences[0]!).getByText('Dakar', { selector: 'mark' })).toBeInTheDocument();
   });
 
   it('moins de 3 caractères : le dit, et n’interroge aucune donnée', async () => {
@@ -286,7 +289,9 @@ describe('AC4 — « Aller à » avec « dakar », par niveau', () => {
     await utilisateur.click(screen.getAllByRole('button', { name: 'Aller à' })[0]!);
     await utilisateur.type(await screen.findByRole('combobox', { name: 'Aller à' }), 'plateforme');
     const options = await screen.findAllByRole('option');
-    const sousLigneDe = (libelle: string) => options.find((o) => o.textContent?.startsWith(libelle))?.textContent?.slice(libelle.length);
+    // « ↵ » : la touche de l'option active (maquette), masquée au lecteur d'écran mais présente dans le texte.
+    const sousLigneDe = (libelle: string) =>
+      options.find((o) => o.textContent?.startsWith(libelle))?.textContent?.slice(libelle.length).replace(/↵$/, '');
     expect(sousLigneDe('Santé')).toBe('État des dépendances — base, cache, stockage, envois — et files de tâches.');
     expect(sousLigneDe('Maintenance')).toBe('Fermer la plateforme aux utilisateurs, avec un message et une fenêtre.');
     expect(sousLigneDe('Paramètres')).toBe('Devises, formats, frais et limites techniques de la plateforme.');

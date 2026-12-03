@@ -138,3 +138,48 @@ _(à remplir par implementing-specs)_
 - Fidélité : références `console-coque` c gelées (18), `retenues.json`, fiche `TCK-3036.json` (zones rail / colonne / en-tête / onglets). À 1440 la largeur utile est 1101 px ; à 1280, `main` = 1000 px ; 1024 et 768 sans débord.
 - Non fait : AC9 (relevé AVANT de `/super-admin/agencies`, l'arbre partagé ne l'a plus) et AC-F2 à AC-F5 (comparaison par zone et rideau : le contenu des écrans appartient à TCK-3038/3082, en cours).
 - **Passe de fidélité 08 (2026-12-03)** : jetons d'opérateur à preuve du second facteur (`personas.json` : `console-super-admin`, `console-support`, `console-viewer` ; `jetons.php` pose `two_factor_verified_at`), fiche réécrite au format de l'outil (`coque:false`, rôles `slot`/`zone`). Corrigés : liseré 4 px fixes (la densité ×0,9 le ramenait à 3,6), trait 2 de « Plus d'actions » et du chevron du compte, pastille « Lecture » en `encre-douce`, compte de file réservé à qui la décide (support : plus de requête de la modération — test rouge avant), titre de l'en-tête du téléphone = l'entrée (« Alertes » sur « Règles »), « Menu » en avant hors des onglets (tests T1/T2, rouges avant), haut du contenu à 25,2 px au bureau, descriptions de « Aller à » (TCK-3073). Zones (c-0 · c-1 · c-2) : en-tête 0,01 % ; onglets 0,43 · 0,83 · 0,34 % (0,83 : la pastille « 5 » du Radar de la maquette, compte à 0 sur la base de dev) ; rail 0,25 · 0,25 · 0,09 % ; colonne 0,41 · 0,28 · 0,27 % (AC-F4). Rapports : téléphone 28·17·11·8 / 26·13·8·5 / 22·11·3·14 (conformes · écarts · absents produit · absents maquette), 1440 57·43·24·9 / 51·36·12·5 / 42·46·3·5 ; rideaux sous `$S/fid08/c/console-coque-c-*/rideau.html` du scratchpad de la session. AC-F2/F3 restent ouverts : les écarts restants sont ceux du contenu de l'accueil (TCK-3038) et des écrans 3 à 8 non relevés (motifs dans la fiche, `_passe_08`). AC9 : l'« avant » à 2e460edc5 ne mesurerait plus la coque — `/super-admin/agencies` a été refaite depuis par TCK-3083 (6e9b1b998), la page n'est plus « non touchée » ; l'« après » est mesuré (`fidelite balayer`, `console-super-admin`) à 360, 390, 1440 : débord 0, dépassement 0, coupe 0 ; la non-régression de la coque sur toute page est tenue par `SuperAdminShell.coque.test.tsx` et la garde de page.
+
+### Fidélité (passe du 2026-12-03)
+
+> **Décision de la session (2026-12-03, déléguée)** — le voile des dialogues (`bg-scrim/10 backdrop-blur-xs` contre
+> `bg-foreground/30` sans flou dans la maquette) et la bordure transparente de 1 px de `Button` viennent des primitives
+> `components/ui` que la console **partage avec `/app`** (ADR-0142 § 3), où elles tiennent la fidélité de ses propres
+> maquettes. Écart **accepté** : il explique les 98 % de la colonne et du rail sous un dialogue ; il ne se corrige pas
+> par une variante propre à la console.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones |
+|---|---|---|---|---|---|
+| c-0 · téléphone | 30 | 18 | 8 · 12 | 7,53 | en-tête 0,01 · onglets 0,43 |
+| c-0 · 1440 | 56 | 57 | 11 · 19 | 16,43 | rail 0,09 · colonne 0,41 |
+| c-1 · téléphone | 27 | 17 | 3 · 7 | — | en-tête 0,01 · onglets 0 |
+| c-1 · 1440 | 52 | 39 | 8 · 8 | — | rail 0,17 · colonne 0,28 |
+| c-2 · téléphone | 22 | 11 | 3 · 14 | — | en-tête 0,01 · onglets 0,34 |
+| c-2 · 1440 | 42 | 46 | 3 · 5 | — | rail 0,09 · colonne 0,27 |
+| c-3 (Aller à) · téléphone | 31 | 34 | 11 · 17 | — | en-tête 0,92 · onglets 4,05 (palette plein écran) |
+| c-3 (Aller à) · 1440 | 62 | 72 | 11 · 22 | — | rail 98 · colonne 98,6 (voile flouté) |
+| c-4 · téléphone | 20 | 21 | 6 · 15 | 1,15 | — |
+| c-4 · 1440 | 52 | 48 | 4 · 7 | — | rail 98,6 · colonne 98,85 (voile flouté) |
+| c-5 (compte) · téléphone | 53 | 30 | 9 · 9 | — | onglets 0 |
+| c-5 (compte) · 1440 | 57 | 68 | 13 · 19 | — | colonne 6,72 (menu ouvert sur la colonne) |
+| c-6 · téléphone | 52 | 24 | 3 · 6 | 0,53 | — |
+| c-6 · 1440 | 59 | 44 | 8 · 8 | — | colonne 5,27 (menu ouvert) |
+| c-8 (incident) · téléphone | 39 | 11 | 4 · 11 | 6,19 | en-tête 0,01 · onglets 0,08 |
+| c-8 (incident) · 1440 | 67 | 46 | 11 · 19 | 5,63 | rail 0 · colonne 0,41 |
+
+Corrigés dans cette passe : libellé de la colonne à sa largeur et pastille poussée à droite (`ml-auto`, largeurs d'ancre égales) ; « Aller à » : touche Échap et ↵ en `font-mono text-legende`, interlignes `leading-normal`, terme cherché surligné dans les résultats (`mark`, test rouge avant — ablation faite), X 20 px trait 2 ; trait 2 du X et du chevron de la feuille « Menu » et du chevron du pouce ; boutons de langue du pouce à 27,5 px (`min-h-8` retiré).
+
+Écarts acceptés :
+- Encre douce de la colonne et des icônes de l'en-tête du téléphone (TCK-658).
+- Pied du compte : identique nœud à nœud (« MD » 12/600, nom 13/600, pastille 11/600, chevron trait 2) ; l'écart rapporté vient du texte `sr-only` « 1 en attente » de la pastille, qui décale l'appariement de l'outil. Le motif d'accessibilité reste.
+- `sr-only` « Service dégradé » et « Aller au contenu principal » absents de la maquette (accessibilité).
+- Voile des dialogues : la primitive `components/ui/dialog` pose `bg-scrim/10 backdrop-blur-xs`, la maquette `bg-foreground/30` sans flou ; le rail et la colonne derrière diffèrent à 98 % (c-3, c-4). **Écart de brique signalé** : hors du périmètre de la passe (`components/ui`).
+- « Aller à » : pages qui listent les données trouvées (Utilisateurs, Biens) et toutes les files non vides dans « À traiter » (choix écrit dans le code) ; personnes trouvées par courriel = données.
+- « Ouvrir mon espace Takussan » absent : le super-admin de la base de dev n'a pas d'espace d'agence.
+- Aide des niveaux : textes existants `superAdmin.operatorLevels.*.hint`, plus longs que la maquette.
+- Section Déconnexion : même hauteur, boîte découpée autrement.
+- Téléphone : l'onglet « Accueil » n'est pas en avant sous la palette plein écran (invisible).
+- Ancres « Santé » / « Alertes » appariées au contenu de la page (artefact).
+- c-7 (impersonation) non relevé : ouvrir une session d'impersonation écrirait en base ; prouvé par le code (`BandeauDImpersonationDeConsole` = structure et tailles de la maquette, couleurs déjà acceptées).
+- c-8 : la base de dev est déjà en incident, la référence c-8 est comparée au relevé c-0.
+
+AC-F2/F3 restent ouverts : la zone de la coque sous un dialogue (voile de `components/ui`) n'est pas à ≤ 0,5 % et attend la brique. Rapports : `takussan-web/.fidelite/TCK-3036/`.

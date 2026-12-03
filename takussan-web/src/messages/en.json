@@ -19595,7 +19595,8 @@
             "contenu": "{count, plural, one {# consent whose link expires soon} other {# consents whose link expires soon}}",
             "verbe": "View"
           }
-        }
+        },
+        "videDetailVerifie": "Last checked at {heure}. New queues will show up here."
       },
       "ceMois": {
         "titre": "This month · {mois}",
