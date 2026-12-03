@@ -1,0 +1,96 @@
+---
+id: TCK-3089
+title: "Demandes de droits : une file à échéance en jours restants (ocre sous 7 jours, rouge dépassée), un panneau de traitement par type qui mène au geste qui répond (export, effacement planifié, fiche) et garde la preuve ; la file entre dans « À traiter » de l'accueil à 7 jours (décision 6a)"
+status: todo
+phase: P1
+family: full
+estimate: M
+wave: 102
+created: 2026-12-03
+updated: 2026-12-03
+depends_on: [TCK-3036, TCK-3037, TCK-3038, TCK-3081]
+blocks: []
+spec_refs:
+  features:
+    - "docs/features.md#29-administration--configuration"
+  models:
+    - "docs/models-spec.md#79-privacyrequest-"
+tags: [front, back, console, super-admin, comptes, droits, donnees-personnelles, fidelite, audit-ux, decision-2026-12-03]
+---
+
+## Objectif utilisateur
+
+Une demande d'accès, de rectification, d'opposition, d'effacement ou de portabilité n'atteint **jamais son échéance légale** (30 jours, loi n° 2008-12, [ADR-0044](../../../adr/0044-donnees-personnelles-chiffrement-journal-d-agence-registre-des-droits.md) § 4) sans qu'on l'ait vue venir : le `super_admin` la voit dans « À traiter » de l'accueil **dès 7 jours avant**, reçoit une alerte à 3 jours, et y répond **depuis la demande** — préparer l'export, voir l'effacement planifié, ouvrir la fiche — au lieu de trois pages et d'un identifiant à recopier ([audit 09](../../../qa/audit-ux-2026-11/09-console-comptes-et-agences.md#8-demandes-de-droits--super-adminprivacy-requests), chantier **G** ; décision **6a**).
+
+## Contrat de données
+
+Lit, de **TCK-3081** § 4 : `GET admin/privacy-requests` (`days_left`, `user` avec `who`, `handler`, `response_summary`, `data_export`, `erasure` et ses obligations, `filter[due_within]`, `meta.counts`), `GET admin/privacy-requests/{id}/activity` ; recherche de compte par `GET admin/users?filter[search]=`. Écrit : `POST admin/privacy-requests` (`user_id` issu de la recherche), `PATCH admin/privacy-requests/{id}` (statut, résumé, preuve PDF ou image ≤ 10 Mo), `POST admin/users/{user}/data-exports` avec `privacy_request_id` (TCK-3081 ; step-up existant), `GET admin/privacy-requests/export` (preuve de double facteur, inchangé).
+
+**Accueil et colonne (petit delta d'API, ce ticket)** : la file `privacy_requests` de [TCK-3038](TCK-3038-accueil-de-la-console-par-niveau.md) (`App\Services\Admin\ConsoleHome\Queues\…`) compte par le scope **`PrivacyRequest::scopeDueWithin(7)`** de TCK-3081 (échéance sous 7 jours **ou dépassée**) au lieu de toutes les demandes ouvertes, garde l'urgence `deadline`, et mène à `/super-admin/privacy-requests?echeance=7` — **le nombre est celui qu'on trouve en cliquant**. La pastille « Demandes de droits » de la colonne (TCK-3036) lit ce même compte, du même cache. Test dans la classe de l'accueil (ADR-0140).
+
+Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/privacy-requests/page.tsx` (25, serveur), `components/admin/super/PrivacyRequestsConsole.tsx` (504 : table, `UpdatePrivacyRequestForm`), `CreatePrivacyRequestForm.tsx` (identifiant de compte saisi à la main `:171`), `PrivacyRequestChamps.tsx`, `lib/queries/privacy-requests.ts`.
+
+## Direction UX / Artistique
+
+- Maquette : `/fr/playground/maquettes?p=console-f09-droits&a=a` — écrans « La file à échéance », « Panneau · Effacement (Aminata Ba) », « Panneau · Accès (Mamadou Kane) », « Dialogue « Enregistrer une demande reçue » », « Registre vide », « Niveau Support : réservé », « Niveau Lecture : réservé » — **référence de fidélité, non versionnée**, cf. [README de l'audit, § Maquettes](../../../qa/audit-ux-2026-11/README.md#maquettes).
+- `PageDeConsole` : titre « Demandes de droits », sous-titre « Accès, rectification, opposition, effacement, portabilité : chaque demande suivie jusqu'à sa réponse, dans le délai légal de 30 jours. » ; « Enregistrer une demande » et « Exporter le registre (CSV) ».
+- **Bandeau des urgences** (« 1 demande à échéance dans 4 jours · En retard · 1 » + « Voir les urgentes ») ; onglets « Ouvertes · n » · « Répondues » · « Toutes » ; tri « Échéance la plus proche d'abord ».
+- **Table** : **Échéance en jours restants** (« dans 4 j » en ocre sous 7 jours, « en retard de 2 j » en rouge, date en dessous) · Type · Demandeur (nom, contact, « qui ») · Reçue (date et canal) · Statut · Preuve · chevron.
+- **Panneau latéral par type** : en-tête « Accès · Mamadou Kane » ; « Ce qui est demandé » ; le compte (« Locataire · Saint-Louis Habitat · 77 301 44 09 » → « Ouvrir sa fiche ») ; **« Ce qui répond à la demande »** :
+  - Accès / Portabilité → « 1 · Préparer ce qu'on lui transmet » : « Préparer l'export de ses données » (« Profil, baux, paiements, messages : un fichier ZIP envoyé à son adresse vérifiée, valable 7 jours. ») ou l'export déjà préparé (« Export transmis par courriel le 23 nov. ; lien valable 7 jours. ») ;
+  - Effacement → « Effacement planifié le 6 déc. » (« elle peut encore l'annuler jusqu'au 5 déc., l'effacement se fait ensuite seul »), les obligations (« Aucun bail ouvert », « Aucun paiement en attente », « Pièces comptables gardées 10 ans (obligation légale) : elles seront anonymisées, pas effacées »), l'alerte « Le 6 déc. dépasse l'échéance du 27 nov. » quand c'est le cas, et « Passera « Répondue » d'elle-même à l'effacement. » ;
+  - Rectification / Opposition → « Ouvrir sa fiche » ;
+  - « 2 · Garder la preuve de la réponse » : résumé, « Joindre la preuve » (PDF ou image, 10 Mo au plus), « Marquer répondue… » (« « Répondue » date la réponse et ferme la demande. ») ;
+  - « Journal de la demande » (« Enregistrée par Mariama Diallo (courriel) », « Mariama Diallo a pris la demande », « Export préparé par Mariama Diallo »).
+- **Enregistrer une demande reçue** : « Pour une demande arrivée hors de l'application. L'échéance se calcule depuis la date de réception. » ; type, canal, demandeur, contact, reçue le, **« Compte concerné »** cherché par nom, téléphone ou e-mail (« facultatif si la personne n'a pas de compte ») — **plus d'identifiant numérique** ; « Enregistrer · échéance le 23 déc. ».
+- Vide : « Aucune demande de droits · Les demandes faites depuis l'application (export, effacement) s'inscrivent ici d'elles-mêmes ; celles reçues par courriel, courrier ou téléphone s'enregistrent à la main. ».
+- **Téléphone** (lisible) : la file à échéance en lignes, **sans saisie** (ni enregistrer, ni joindre, ni marquer).
+- `<title>` « Demandes de droits · Console Takussan » (gardé). Vocabulaire : « Exporter ses données » (jamais « Export RGPD »). `fr`/`en`/`wo` (`wo` = le français tel quel), vouvoiement.
+
+**Ses propres exceptions** :
+
+| Valeur de la maquette | Retenu | Motif |
+|---|---|---|
+| Noms, échéances, obligations | ceux de l'API | donnée |
+
+## Contraintes strictes (métier)
+
+- **Le geste avant le lien** : page `'super_admin'` — « Réservé » pour `support` et `viewer`, **sans** « Enregistrer une demande » ni « Exporter le registre » (TCK-3037) ; `PrivacyRequestsConsole.tsx` et `CreatePrivacyRequestForm.tsx` quittent la liste d'exceptions de la garde à cliquet ; « Ouvrir sa fiche » par l'inventaire.
+- **Une seule règle d'échéance** : jours restants, couleur, file de l'accueil et pastille viennent de `days_left` et du scope `dueWithin` — jamais d'un calcul d'échéance côté front (seule l'annonce du dialogue de saisie ajoute `meta.deadline_days` à la date tapée).
+- **Pas de régression** (inventaire de l'audit) : registre complet (canal, échéance calculée, preuve jointe, export du registre sous preuve de double facteur) ; filtres statut, type, « En retard seulement » (devenu l'onglet et le jeton « En retard ») ; alimentation automatique (export → Portabilité, effacement → Effacement, annulation → Retirée) ; « Passer au statut « Répondue » date la réponse. » ; état vide explicatif ; « `<title>` » gardé.
+
+## Delta à produire
+
+- [ ] API : file `privacy_requests` de l'accueil et pastille de la colonne sur `dueWithin(7)` ; test.
+- [ ] Page refaite : bandeau, onglets, table à jours restants, panneau par type, journal, dialogue d'enregistrement avec recherche de compte, « Préparer l'export » lié à la demande.
+- [ ] Références gelées de `console-f09-droits` a=a et entrée dans `references/retenues.json`.
+- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+
+## Critères d'acceptation
+
+- [ ] AC1 — Échéances : `days_left` 4 → « dans 4 j » ocre ; -2 → « en retard de 2 j » rouge ; 12 → « dans 12 j » sans couleur ; triées de la plus proche à la plus lointaine.
+- [ ] AC2 — **Accueil** : avec une demande à J+4, une en retard et une à J+12, la file `privacy_requests` vaut **2**, et `/super-admin/privacy-requests?echeance=7` en liste exactement 2 ; la pastille de la colonne vaut 2. Ablation : compter toutes les demandes ouvertes → rouge.
+- [ ] AC3 — Panneau « Accès » d'une demande liée à un compte : « Préparer l'export de ses données » envoie `POST admin/users/<id>/data-exports` avec `privacy_request_id` (un appel ; preuve de double facteur si demandée) ; ensuite le panneau montre l'export préparé. Demande sans compte : le geste n'est pas rendu, « Rattacher un compte » l'est.
+- [ ] AC4 — Panneau « Effacement » : la date planifiée, les obligations et, si la date dépasse l'échéance, la phrase d'alerte.
+- [ ] AC5 — « Enregistrer une demande reçue » : aucun champ numérique d'identifiant ; choisir « Awa Ndiaye » dans la recherche envoie `user_id` de cette personne ; l'échéance annoncée est la date de réception plus `meta.deadline_days` (jamais un « 30 » écrit dans le front).
+- [ ] AC6 — `support` et `viewer` par URL : « Réservé », ni « Enregistrer une demande » ni « Exporter le registre », zéro appel à `admin/privacy-requests*` (page serveur et navigateur). Ablation : retirer la garde serveur → rouge.
+- [ ] AC8 — Non-régression (inventaire de l'audit) : export du registre sous preuve de double facteur ; filtres statut et type ; « En retard » ; preuve PDF ou image ≤ 10 Mo jointe et lisible ; « Répondue » date la réponse ; état vide explicatif ; entrées créées par l'application (Portabilité, Effacement, Retirée) listées.
+- [ ] AC7 — À 390 : aucun bouton d'écriture ; la file se lit en lignes.
+
+**Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
+
+- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3089.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, état « Réservé »), alias ; références **gelées par ce ticket**.
+- [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [ ] AC-F6 — À 1280, panneau ouvert, la table garde Échéance, Type, Demandeur sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+
+## Hors périmètre
+
+- Le contrat d'API et l'alerte à 3 jours (TCK-3081) ; la règle d'alerte elle-même (action de déploiement de TCK-3081).
+- La demande en pleine page (approche C) ; un échange avec le demandeur depuis la console.
+
+## Notes d'implémentation
+
+_(à remplir par implementing-specs)_

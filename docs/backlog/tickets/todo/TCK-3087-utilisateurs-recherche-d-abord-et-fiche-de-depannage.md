@@ -1,0 +1,105 @@
+---
+id: TCK-3087
+title: "Utilisateurs : la recherche d'abord et une table d'état (qui, verrou, vérifications) ; la fiche de dépannage — en-tête d'état complet, « Dépannage » séparé du menu « ⋯ » des gestes graves, « Consulter en tant que… » sur la fiche seulement, activité en deux onglets, rattachements (décisions 4a et 7a)"
+status: todo
+phase: P1
+family: front
+estimate: L
+wave: 102
+created: 2026-12-03
+updated: 2026-12-03
+depends_on: [TCK-3036, TCK-3037, TCK-3081, TCK-3082]
+blocks: []
+spec_refs:
+  features:
+    - "docs/features.md#29-administration--configuration"
+  models:
+    - "docs/models-spec.md#1-user"
+tags: [front, console, super-admin, comptes, utilisateurs, support, impersonation, fidelite, audit-ux, decision-2026-12-03]
+---
+
+## Objectif utilisateur
+
+Le **support** retrouve une personne à partir de ce qu'elle dit au téléphone (nom, numéro, e-mail, référence de bail), reconnaît son état d'un coup d'œil (verrouillée, bloquée, sans double authentification, numéro non vérifié), puis **résout depuis une seule fiche** : diagnostic dans le premier écran, gestes réversibles à la main, gestes graves éloignés. Le `super_admin` ne consulte « en tant que » qu'après avoir lu la fiche, et seulement si c'est possible ([audit 09](../../../qa/audit-ux-2026-11/09-console-comptes-et-agences.md#5-utilisateurs--super-adminusers), chantier **D** ; décisions **4a** et **7a**).
+
+## Contrat de données
+
+Lit, de **TCK-3081** : `GET admin/users` (`who`, `locked_until`, `phone_verified_at`, `email_verified_at`, `two_factor_enabled`, `filter[search]` par bail, `filter[state]`, `filter[viewed_by_me]=1`, `meta.counts`, `meta.total_users`) ; `GET admin/users/{id}` (`profiles.agency_admin`, noms d'agence, `attachments`, `can_impersonate` / `impersonation_refusal` au `super_admin`, `operator`) ; `…/sessions` ; `…/activity?filter[side]=self|team`. Écrit (inchangés ; les gestes de dépannage exigent déjà `reason`, `SupportActionRequest`) : `force-password-reset`, `unlock`, `reset-2fa`, `revoke-sessions`, `DELETE sessions/{id}` (`platform.users.support`) ; `block` / `reactivate` (`platform.users.block`) ; `erase`, `impersonate`, `data-exports` (`super_admin`) — sous step-up comme aujourd'hui (`ProtectedActions::STEP_UP`, preuve TCK-1203).
+
+Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/users/page.tsx` (539, filtres dans l'URL, « Impersonifier » `:365`, `ImpersonationStartDialog` monté `:509`), `users/[id]/page.tsx` (22, serveur), `components/admin/super/user-detail.tsx` (611 : `UserDetailHeader`, `UserSupportActionsMenu`, `DataExportReasonDialog`, `UserProfilesSection` `:373-376`, `UserSessionsTable`, `UserActivityTimeline`, `SupportReasonDialog`), `UserLifecycleActions.tsx`, `AgencyCombobox.tsx`, `ImpersonationStartDialog.tsx`, `hooks/useImpersonation.ts`.
+
+## Direction UX / Artistique
+
+- Maquettes : `/fr/playground/maquettes?p=console-f09-utilisateurs&a=a` — écrans « Support · recherche par téléphone », « Super-admin · jeton « Verrouillés » », « Super-admin · récemment consultées », « Aucun résultat » ; et `?p=console-f09-utilisateur&a=a` — « Support · Awa verrouillée », « Support · menu « ⋯ » réduit », « Super-admin · menu « ⋯ » ouvert », « Dialogue « Consulter en tant qu'Awa Ndiaye » », « Admin d'agence (Moussa Diop) », « Opérateur visé (Pape Ndiaye) », « Aucune session (Bineta Faye) », bureau et téléphone — **référence de fidélité, non versionnée**, cf. [README de l'audit, § Maquettes](../../../qa/audit-ux-2026-11/README.md#maquettes).
+
+**Liste**
+
+- `PageDeConsole` : titre « Utilisateurs », sous-titre « Retrouver une personne et reconnaître son état : verrouillée, bloquée, sans double authentification. » ; **grand champ** « Nom, téléphone, e-mail ou référence de bail » en tête ; jetons d'état (Verrouillés, Bloqués, Sans double authentification, Téléphone non vérifié) avec leur compte ; filtres existants (rôle, agence, statut) derrière « Filtres » ; tout dans l'URL.
+- Arrivée sans recherche : les **personnes récemment consultées** (`viewed_by_me`), « 6 personnes récemment consultées · cherchez pour en trouver d'autres parmi 18 240 ».
+- Table de 40 px : Personne (nom, téléphone · e-mail) · **Qui** (« Locataire chez Dakar Immo », « Agent · Thiès Properties », « Opérateur · Support », « Cliente · aucune agence ») · **État** (Active ; « Verrouillée jusqu'à 14:30 » ; Bloquée) · **Sécurité** (trois pictogrammes à infobulle : e-mail, téléphone, double authentification) · Connexion · « Ouvrir ». Pied : « Les gestes (débloquer, réinitialiser, consulter en tant que…) sont sur la fiche de la personne. ». **Plus d'impersonation dans la liste** (4a).
+- Aucun résultat : « Aucune personne pour « 77 999 » · Vérifiez le numéro, ou cherchez par nom, par e-mail ou par référence de bail (B-2024-031). ».
+
+**Fiche**
+
+- **En-tête d'état** : « ← Retour aux utilisateurs », nom, pastilles (Active, « Verrouillée jusqu'à 14:30 »), **qui** en clair avec les noms d'agence (admin d'agence compris), téléphone et e-mail **avec leur vérification**, double authentification, « inscrite le … · vue … ». Phrase de diagnostic quand elle s'applique (« Téléphone non vérifié : le code de connexion part par e-mail. »).
+- **« Dépannage »** (contour, visible, `platform.users.support`) : « Débloquer » (si verrouillée), « Renvoyer l'accès » (= `force-password-reset`, **tranché à la rédaction** : le geste existant renommé, son texte dit ce qu'il fait), « Réinitialiser la double authentification », « Fermer toutes les sessions » — chacun avec son **motif court**, déjà exigé par l'API (3 caractères au moins ; « numéro de ticket accepté »), qui s'inscrit dans « Ce que l'équipe a fait ».
+- **Menu « ⋯ »** filtré par niveau : `support` → « Bloquer… » ; `super_admin` → « Consulter en tant que … » (**seulement si `can_impersonate`**), « Exporter ses données… », « Bloquer… » / « Réactiver… », « Effacer le compte… » (séparé, `destructive`) ; sur un **opérateur** : « Exporter ses données… » seul et la phrase « Opérateur · Support — son niveau et sa double authentification se gèrent dans Opérateurs, par un super-administrateur. ».
+- **« Consulter en tant que … »** : `ImpersonationStartDialog` **déplacé sur la fiche** (« Vous voyez son espace tel qu'elle le voit, en lecture seule, pendant 15 minutes. », motif ≥ 10, phrase « CONSULTER », second facteur, « Commencer la consultation ») ; « Quitter » la session ramène à cette fiche (déjà vrai).
+- **Sessions** : appareil, lieu, quand, « Fermer » par session ; « Aucune session ».
+- **Activité en deux onglets** : « Ce qu'elle a fait » (`side=self`) · « Ce que l'équipe a fait » (`side=team`, consultations comprises) ; « Voir dans l'audit » rendu **seulement** si `/audit` est ouvert au niveau.
+- **Rattachements** : baux (→ rien de plus que le libellé pour le `support`), agences (→ fiche d'agence), demandes de droits et exports (`super_admin`, → registre) ; « Aucun rattachement · Ni bail, ni agence, ni demande en cours. ».
+- **Téléphone** (lisible) : en-tête d'état, « Dépannage » en boutons pleine largeur, sessions, activité ; menu « ⋯ » en feuille du bas.
+- `<title>` « Utilisateurs · Console Takussan » et « <nom> · Console Takussan ». Vocabulaire : plus de « cross-tenant », « Impersonifier », « Forcer reset password », « 2FA », « Export RGPD », « Email », « Votre profil actif » (refus d'opérateur : état « Réservé »). `fr`/`en`/`wo` (`wo` = le français tel quel), vouvoiement.
+
+**Ses propres exceptions** :
+
+| Valeur de la maquette | Retenu | Motif |
+|---|---|---|
+| « Verrouillée à 13:41 après 5 codes erronés » | « Verrouillée jusqu'à 14:30 ; le verrou se lève seul, ou maintenant avec « Débloquer ». » | donnée : seule l'heure de fin est servie (`LoginLock::lockedUntil`) |
+| Lieu d'une session (« Dakar ») | absent | donnée : `ip` et `user_agent` sont servis `null` (`UserDetailController::sessions`) ; l'appareil vient du nom du jeton |
+| Rattachement « Demande de droits · Accès » montré au Support (sans lien) | absent pour le Support | donnée : `attachments.privacy_requests` réservé au `super_admin` (TCK-3081 ; le registre lui est réservé) |
+| Noms, baux, dates | ceux de l'API | donnée |
+
+## Contraintes strictes (métier)
+
+- **4a** : « Consulter en tant que » n'existe que sur la fiche, et seulement si `can_impersonate` est vrai — le front **ne recalcule pas** la règle.
+- **Le geste avant le lien**, pour les trois niveaux : `viewer` → « Réservé » sur la liste et la fiche (TCK-3037) ; `support` → aucun geste `super_admin` rendu, aucun lien vers `/audit`, le registre, les exports ; chaque lien par l'inventaire. `user-detail.tsx`, `UserLifecycleActions.tsx`, `users/page.tsx` passent par `usePeutAgir`/`<Geste>` (garde à cliquet de TCK-3037).
+- **Gestes graves** : bloquer, réactiver, effacer gardent motif, phrase (BLOQUER, REACTIVER, EFFACER) et preuve de double facteur (TCK-1203) ; l'effacement refusé liste les obligations ouvertes.
+- **Pas de régression** (inventaire de l'audit) : liste — tous les filtres dans l'URL (recherche différée, rôle, agence à recherche, statut, e-mail vérifié, 2FA), compte de résultats, « Réinitialiser », squelette, erreur, vide, pagination (20) ; fiche — pastilles statut, rôles avec agence, « Verrouillé jusqu'à » (TCK-1775), « Doit reconfigurer sa 2FA », « Débloquer » seulement si verrouillé, export avec motif en liste (support, demande légale, demande de la personne, autre), profils d'agent et de bailleur avec lien vers `?tab=team` de l'agence, prestataire, activité traduite et « via l'impersonation de … », révocation d'une session avec confirmation, toast « effacement planifié le … ». **Retirés par décision** : « Impersonifier » dans la liste.
+
+## Delta à produire
+
+- [ ] Liste refaite (recherche en tête, jetons, table d'état, arrivée « récemment consultées ») ; `ImpersonationStartDialog` retiré de la liste.
+- [ ] Fiche refaite (en-tête d'état, « Dépannage », menu « ⋯ », consultation sur la fiche, sessions, activité à deux onglets, rattachements) ; `UserProfilesSection` lit `agency_admin`.
+- [ ] `generateMetadata` (fiche) au nom de la personne.
+- [ ] Références gelées de `console-f09-utilisateurs` et `console-f09-utilisateur` a=a et entrées dans `references/retenues.json`.
+- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+
+## Critères d'acceptation
+
+- [ ] AC1 — Liste : la recherche « 77 412 » envoie `filter[search]=77 412` et l'URL le porte ; « B-2024-031 » trouve la locataire ; la colonne « Qui » lit « Locataire chez Dakar Immo », « Opérateur · Support » — jamais `agency_admin` ni « — » pour une personne rattachée.
+- [ ] AC2 — **4a** : aucun « Impersonifier » ni « Consulter en tant que » dans la liste (DOM entier, `super_admin`). Fiche `super_admin` : « Consulter en tant que » présent pour `can_impersonate: true`, **absent** pour `false` (opérateur, soi, bloqué) ; le dialogue envoie le motif et passe par la preuve de double facteur. Ablation : ignorer `can_impersonate` → rouge.
+- [ ] AC3 — **7a** : `support` sur une personne verrouillée lit « Débloquer », « Renvoyer l'accès », « Réinitialiser la double authentification », « Fermer toutes les sessions » hors du menu, et dans « ⋯ » **seulement** « Bloquer… » ; `super_admin` lit en plus, dans « ⋯ », « Exporter ses données… » et « Effacer le compte… » — jamais hors du menu.
+- [ ] AC4 — Admin d'agence : « Admin de Dakar Immo » dans l'en-tête et un rattachement vers la fiche de Dakar Immo ; jamais « Aucun profil agence » ni « agence 1 ».
+- [ ] AC5 — « Ce que l'équipe a fait » montre « Pape Ndiaye a réinitialisé sa double authentification · ticket 4821 » ; « Ce qu'elle a fait » ne contient aucune consultation de fiche.
+- [ ] AC6 — `support` : aucun lien vers `/super-admin/audit`, `/super-admin/privacy-requests` ; `viewer` sur `/super-admin/users/2` : « Réservé », zéro appel à `admin/users/2*`.
+- [ ] AC7 — Un geste de dépannage n'est envoyé qu'avec un motif d'au moins 3 caractères (« ticket 4833 » suffit), envoyé en `reason` ; bouton inactif en dessous.
+- [ ] AC8 — Non-régression (inventaire de l'audit) : filtres rôle, agence, statut, e-mail vérifié, 2FA dans l'URL ; « Débloquer » absent d'un compte non verrouillé ; bloquer, réactiver, effacer gardent phrase, motif et preuve de double facteur ; un effacement refusé liste ses obligations ; « via l'impersonation de … » se lit dans l'activité ; une session se ferme seule, confirmée.
+
+**Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
+
+- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3087.json` : les onze écrans des deux pages (approche a), persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
+- [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [ ] AC-F6 — À 1280, la table garde ses six colonnes et la fiche ses deux colonnes (dépannage et activité · sessions et rattachements) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+
+## Hors périmètre
+
+- Les contrats d'API (TCK-3081) ; la gestion d'un opérateur (TCK-3088).
+- La liste et la fiche côte à côte (approche B) ; le parcours par symptôme (approche C, aide future du bloc « Dépannage »).
+
+## Notes d'implémentation
+
+_(à remplir par implementing-specs)_

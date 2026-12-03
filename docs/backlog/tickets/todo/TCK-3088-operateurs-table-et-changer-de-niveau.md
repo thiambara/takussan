@@ -1,0 +1,91 @@
+---
+id: TCK-3088
+title: "Opérateurs : la page dit « opérateur » pour trois niveaux, une table (niveau, double authentification, coopté par, connexion), les invitations en file, « Changer le niveau » comme un geste à part entière (motif, récapitulatif, second facteur), ni retrait ni changement sur sa propre ligne (décision 5a)"
+status: todo
+phase: P1
+family: front
+estimate: S
+wave: 102
+created: 2026-12-03
+updated: 2026-12-03
+depends_on: [TCK-3036, TCK-3037, TCK-3070, TCK-3081]
+blocks: []
+spec_refs:
+  features:
+    - "docs/features.md#29-administration--configuration"
+  models:
+    - "docs/models-spec.md#51-platformprofile-"
+tags: [front, console, super-admin, comptes, operateurs, securite, fidelite, audit-ux, decision-2026-12-03]
+---
+
+## Objectif utilisateur
+
+Le `super_admin` voit **qui a les clés de la console**, à quel niveau, avec quelle protection et qui les lui a données ; il fait d'un `support` un `super_admin` (ou l'inverse) **sans le retirer ni le réinviter**, en disant pourquoi ; il ne peut ni se retirer ni changer son propre niveau ([audit 09](../../../qa/audit-ux-2026-11/09-console-comptes-et-agences.md#7-opérateurs--super-adminsuper-admins), chantier **H** ; décision **5a**, [ADR-0047](../../../adr/0047-niveaux-d-operateur-plateforme.md) amendé par TCK-3081).
+
+## Contrat de données
+
+Lit `GET admin/super-admins` enrichi par **TCK-3081** § 3 (`granted_at`, `granted_by`, `is_self`, plus `level`, `two_factor_enabled`, `force_2fa_at_first_login`, `last_login_at` existants ; invitations en attente). Écrit : `POST admin/super-admins/invite` (inchangé, niveau `viewer` par défaut), `…/invitations/{id}/resend`, `…/invitations/{id}/revoke`, `…/{user}/revoke` (motif, step-up), **`…/{user}/level`** (`{level, reason}`, step-up) — toutes par `avecGardeDoubleFacteur`.
+
+Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/super-admins/page.tsx` (436 : `SuperAdminsCooptationPage`, `RevokeOperatorButton`, `InvitationRow`, `TwoFactorBadge`), `components/super-admin/InviteSuperAdminModal.tsx`. **Re-mesuré** : l'API refuse déjà le retrait de soi (`platform.operator_self_revoke`, `SuperAdminCooptationService.php:253`) — l'audit le croyait ouvert ; ici, seul le bouton disparaît.
+
+## Direction UX / Artistique
+
+- Maquette : `/fr/playground/maquettes?p=console-f09-operateurs&a=a` — écrans « Les opérateurs », « Dialogue « Inviter un opérateur » », « Dialogue « Changer le niveau de Pape Ndiaye » », « Sa propre ligne : ni retrait ni changement », « Aucune invitation en attente », « Niveau Support : réservé », « Niveau Lecture : réservé » — **référence de fidélité, non versionnée**, cf. [README de l'audit, § Maquettes](../../../qa/audit-ux-2026-11/README.md#maquettes).
+- `PageDeConsole` : titre **« Opérateurs »**, sous-titre « Les personnes qui ont les clés de la console, à quel niveau, et avec quelle protection. » ; bouton **« Inviter un opérateur »**.
+- **« Invitation en attente (n) »** au-dessus, comme une file (e-mail, invitée le, expire le / expirée, « Relancer », « Annuler l'invitation ») ; vide : « Aucune invitation en attente. ».
+- **Table de 40 px** : Opérateur (initiales, nom, e-mail) · **Niveau** (pastille) · **Double authentification** (« active » ; « à configurer » en `warning`) · **Coopté par** (« Mariama Diallo · 14 sept. ») · Connexion · « ⋯ » (« Changer le niveau… », « Retirer… ») ; sur **sa propre ligne**, le menu dit « Ma double authentification » et « Ni retrait ni changement de niveau · On ne se retire pas soi-même : un autre super-administrateur le fait, et la console garde toujours au moins un super-admin. ».
+- Pied : « 4 opérateurs · 2 super-admins. Cheikh Ba n'a pas configuré sa double authentification : la console lui demandera à sa prochaine connexion. ».
+- Encart **« Ce que chaque niveau peut faire »** (trois colonnes, les aides `operatorLevels.*.hint`).
+- **Inviter un opérateur** : « La personne reçoit un lien valable 7 jours, puis configure sa double authentification. » ; e-mail, prénom, nom, niveau en trois choix avec aide, **« Lecture » par défaut** ; « Envoyer l'invitation ».
+- **Changer le niveau** : `RecapitulatifDuGeste` de [TCK-3070](TCK-3070-geste-de-plateforme-recapitulatif-puis-second-facteur.md) — « Changer le niveau de Pape Ndiaye », « Aujourd'hui : Support · coopté par Mariama Diallo le 14 sept. », « Nouveau niveau » (le niveau actuel marqué « (actuel) », non choisissable), phrase d'effet par niveau (« Super-admin : il pourra décider l'argent, la modération, les KYC et les réglages de la plateforme, et coopter d'autres opérateurs. »), « dès sa prochaine page ; ses sessions et sa double authentification restent valables. », « Aucun retrait, aucune nouvelle invitation : il garde son accès pendant le changement. Le changement, son motif et son auteur vont au journal. », « Motif (gardé au journal) », verbe « Passer en Super-admin » ; second facteur. Descendre un `super_admin` qui a une consultation ouverte : la phrase le dit (« Sa consultation en cours sera fermée. » — TCK-3081).
+- **Téléphone** (lisible) : invitations puis opérateurs en lignes (nom, niveau, double authentification), **sans geste**.
+- `<title>` « Opérateurs · Console Takussan ». Vocabulaire : plus de « Super-admins » pour la page, « Inviter un super-admin », « rôle », « 2FA ». `fr`/`en`/`wo` (`wo` = le français tel quel), vouvoiement.
+
+**Ses propres exceptions** :
+
+| Valeur de la maquette | Retenu | Motif |
+|---|---|---|
+| « Un second facteur vous sera demandé. » | « Un second facteur peut vous être demandé. » | exception de TCK-3070 (fenêtre de 10 min du step-up), reprise |
+| Noms, dates, comptes | ceux de l'API | donnée |
+
+## Contraintes strictes (métier)
+
+- **Le geste avant le lien** : page réservée (`platform.operators.manage`) — « Réservé » pour `support` et `viewer`, **sans** « Inviter » (TCK-3037) ; `super-admins/page.tsx` et `InviteSuperAdminModal.tsx` quittent la liste d'exceptions de la garde à cliquet.
+- **Ni retrait ni changement de niveau sur sa ligne** (`is_self`) : les deux gestes ne sont pas rendus ; l'API les refuse aussi (TCK-3081, `revokeOperator`).
+- « Changer le niveau » n'est **pas** un retrait suivi d'une invitation : un seul appel à `…/level` ; le refus `platform.last_super_admin` se lit traduit dans le dialogue (« La console doit garder au moins un super-administrateur. »).
+- **Pas de régression** (inventaire de l'audit) : niveau par défaut le moindre (« Lecture ») ; preuve de double facteur à l'invitation et au retrait ; retrait avec motif et phrase « RETIRER » ; « Relancer » sans confirmation ; « Annuler l'invitation » confirmée (« Le lien envoyé à … cessera immédiatement de fonctionner ») ; invitation expirée visible et relançable (TCK-367) ; pastilles de double authentification (« Actif », « En attente 2FA » devenus « active », « à configurer ») ; squelette, erreur avec « Réessayer » (panne seulement), vides par section ; toasts.
+
+## Delta à produire
+
+- [ ] Page refaite : invitations en file, table, menu « ⋯ », encart des niveaux, vocabulaire « opérateur » ; dialogue d'invitation renommé ; dialogue « Changer le niveau » sur `RecapitulatifDuGeste`.
+- [ ] `generateMetadata` ou titre de page.
+- [ ] Références gelées de `console-f09-operateurs` a=a et entrée dans `references/retenues.json`.
+- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+
+## Critères d'acceptation
+
+- [ ] AC1 — Sur la ligne `is_self: true` : ni « Retirer… » ni « Changer le niveau… » (DOM du menu) ; sur une autre ligne, les deux. Ablation : ignorer `is_self` → rouge.
+- [ ] AC2 — « Changer le niveau » de Pape Ndiaye (Support) : le récapitulatif nomme le niveau actuel et le coopteur **avant** tout appel ; « Passer en Super-admin » envoie **un** `POST …/level` avec `{level: "super_admin", reason}` et **aucun** appel à `…/revoke` ni `…/invite` (compte du double) ; sur 403 step-up, preuve puis rejeu unique.
+- [ ] AC3 — Le refus `platform.last_super_admin` se lit traduit dans le dialogue, qui reste ouvert ; aucun `message` brut d'API.
+- [ ] AC4 — La colonne « Coopté par » lit « Mariama Diallo · 14 sept. » ; un opérateur à double authentification non configurée lit « à configurer » et le pied le nomme.
+- [ ] AC5 — Le titre, le bouton et le dialogue d'invitation disent « opérateur » ; « super-admin » n'apparaît que comme **nom d'un niveau**.
+- [ ] AC6 — À 390, aucune action d'écriture n'est rendue ; `support` **et** `viewer` par URL : « Réservé », sans « Inviter un opérateur », zéro appel à `admin/super-admins`. Ablation : retirer la garde de page → rouge.
+- [ ] AC7 — Non-régression (inventaire de l'audit) : « Lecture » choisi par défaut à l'invitation ; invitation, relance d'invitation et retrait passent par la preuve de double facteur ; retrait avec motif et « RETIRER » ; « Annuler l'invitation » confirmée ; invitation expirée visible et relançable.
+
+**Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
+
+- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3088.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, état « Réservé » de TCK-3037), alias ; références **gelées par ce ticket**.
+- [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [ ] AC-F6 — À 1280, la table garde ses six colonnes ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+
+## Hors périmètre
+
+- Le contrat d'API et l'amendement d'ADR-0047 (TCK-3081) ; la première activation d'un coopté (TCK-3040).
+- Les opérateurs rangés par niveau (approche B) ; un geste « exiger la double authentification ».
+
+## Notes d'implémentation
+
+_(à remplir par implementing-specs)_

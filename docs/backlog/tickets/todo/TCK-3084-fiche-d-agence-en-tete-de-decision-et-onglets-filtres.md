@@ -1,0 +1,110 @@
+---
+id: TCK-3084
+title: "Fiche d'agence : en-tête de décision (KYC, plan, contact de l'admin, menu « ⋯ »), bande « À décider », onglets rendus selon le niveau avec Aperçu pour tous, abonnement qui dit son effet avant d'agir, équipe en table, Argent et Historique (décisions 1a et 2a)"
+status: todo
+phase: P1
+family: front
+estimate: L
+wave: 102
+created: 2026-12-03
+updated: 2026-12-03
+depends_on: [TCK-3036, TCK-3037, TCK-3070, TCK-3080, TCK-3082]
+blocks: []
+spec_refs:
+  features:
+    - "docs/features.md#29-administration--configuration"
+  models:
+    - "docs/models-spec.md#2-agency"
+    - "docs/models-spec.md#44-agencysubscription-"
+tags: [front, console, super-admin, comptes, agences, abonnement, fidelite, audit-ux, decision-2026-12-03]
+---
+
+## Objectif utilisateur
+
+Le `super_admin` **comprend une agence avant de décider** : l'en-tête dit son KYC, son plan et qui appeler ; une bande dit ce qui attend Takussan et y mène ; changer son plan ou clore son abonnement dit d'abord ce qui va se passer. Le `support` répond à « qui travaille chez Dakar Immo ? » et ouvre la fiche d'une personne ; le `viewer` lit le plan d'une agence en deux gestes, sans onglet refusé ni écran vide ([audit 09](../../../qa/audit-ux-2026-11/09-console-comptes-et-agences.md#2-fiche-dagence--super-adminagenciesid), chantier **E** ; décisions **1a**, **2a**).
+
+## Contrat de données
+
+Lit, de **TCK-3080** : `GET admin/agencies/{id}` (`kyc`, `plan`, `pending_decisions`, `legal`, `primary_admin` avec `phone` pour `platform.users.view`), `…/health` (inchangé), `…/history`, `…/money` (`super_admin`), `…/team` (enrichi, `platform.users.view`), `…/properties`, `…/subscription`, `…/subscription/preview?plan_id=`, `…/kyc` (`platform.kyc.view`, frise seule). Écrit : `POST …/suspend` et `…/reinstate` (motif, inchangés), `POST …/subscription` (changer de plan), `PATCH …/subscription/overrides`, `POST …/subscription/cancel` (**avec `reason`**, TCK-3080) — ces trois sous second facteur par **TCK-3070** : chaque appel passe par `avecGardeDoubleFacteur` (`lib/double-facteur.ts`).
+
+Relevé du 2026-12-03 (à re-mesurer) : `agencies/[id]/page.tsx` (22, page serveur), `components/admin/super/agency-detail.tsx` (640 : en-tête, `AgencyModerationActionsMenu`, `AgencyHealthStrip`, onglets KYC/Équipe/Biens/Transactions), `components/kyc/kyc-components.tsx` (`KycDossierTimeline`, `KycReviewPanel`), `components/billing/AdminAgencySubscriptionPanel.tsx` (219).
+
+## Direction UX / Artistique
+
+- Maquette : `/fr/playground/maquettes?p=console-f09-agence&a=a` — écrans « Super-admin · Aperçu », « Bande « À décider » (Keur Immo Mbour) », « Abonnement », « Dialogue « Changer de plan » », « Dialogue « Clore l'abonnement » », « Agence suspendue · menu « ⋯ » », « Niveau Lecture · Abonnement en consultation », « Niveau Support · Équipe », « Équipe sans agent », bureau et téléphone — **référence de fidélité, non versionnée**, cf. [README de l'audit, § Maquettes](../../../qa/audit-ux-2026-11/README.md#maquettes).
+- **En-tête** : « ← Retour aux agences » (requête de la liste rendue), logo ou initiales, nom (H1), « Dakar · Pro · 3 % », pastille de statut, pastille KYC (« KYC vérifié jusqu'au 12 mars 2027 », « KYC soumis il y a 3 j », « KYC expiré le … »), « Profil public » ; ligne de contact **si `primary_admin` est servi** : « Admin : Moussa Diop · 77 214 24 58 · contact@dakarimmo.sn » (nom → fiche de la personne si `/users` est ouvert au niveau) ; raison sociale, RCCM, NINEA masqué avec « afficher » au `super_admin` seul. Agence suspendue : bandeau « Suspendue depuis le 10 nov. par Mariama Diallo » et le motif.
+- **Menu « ⋯ »** (`super_admin`) : « Suspendre… » / « Lever la suspension… » (aide : « Ses 37 biens reviennent en ligne ; motif demandé. »), « Changer de plan… », « Clore l'abonnement… » (séparé, `destructive`). **Plus de bande sombre de modération, plus de « Vérifier » ni de « Dévérifier »** (1a).
+- **Bande « À décider »** (une ligne par élément de `pending_decisions`) : « Le KYC attend depuis 3 jours » → « Examiner » (`/kyc?dossier=<id>`) ; « Passage en agence demandé il y a 2 j » → « Ouvrir la demande » ; « Le KYC expire dans 12 jours » → « Voir le dossier ». Absente quand la liste est vide.
+- **Onglets** (`SousNavigation` locale ou onglets de page, `?onglet=` dans l'URL) : `super_admin` = Aperçu · KYC · Abonnement · Équipe (n) · Biens (n) · Argent · Historique ; `support` = Aperçu · Équipe · Biens · Historique ; `viewer` = Aperçu · Abonnement (consultation) · Biens · Historique. Défaut : **Aperçu** pour tous (2a).
+  - **Aperçu** : santé en 6 chiffres (« Biens actifs », « En modération », « Transactions · 30 j », « Revenu · 30 j », « Dernier paiement », « Signalements · 30 j »), « Derniers événements » (5 lignes de `history`) + « Tout l'historique ».
+  - **KYC** (`super_admin`) : la frise du dossier en lecture et **un seul bouton** « Examiner dans la file KYC » ; plus de `KycReviewPanel` ici (une seule forme de décision : TCK-3085).
+  - **Abonnement** : résumé ; au `super_admin`, « Modifier les dérogations… », « Changer de plan… », « Clore l'abonnement… » ; au `viewer`, « Consultation seule : les changements d'abonnement reviennent aux super-administrateurs. »
+  - **Changer de plan** : `RecapitulatifDuGeste` de TCK-3070 — « Aujourd'hui : Pro · 25 000 F CFA par mois · commission 3 % », choix du nouveau plan, `AvantApres` (prix, commission, quotas) lus dans `preview`, phrase d'effet qui dit `over_quota` (« 12 biens publiés dépassent le quota du plan Standard. »), verbe « Passer en Standard ».
+  - **Clore** : `ConfirmActionDialog` (geste sur **un** objet : TCK-3070 réserve `phraseARetaper` aux gestes de masse) avec motif « Motif (gardé au journal) », phrase « CLORE », et le récapitulatif « Ce qui se passe à la clôture » — **les seules phrases que le code tient** (TCK-3080 § 4) : « Le plan Pro s'arrête aujourd'hui ; aucun renouvellement le 14 déc. », « Les baux en cours, les loyers et les reversements continuent. » ; puis second facteur.
+  - **Équipe** (`platform.users.view`) : table Nom (→ fiche, `support` et `super_admin`) · Rôle traduit (« Admin », « Agent ») · Dernière connexion · Double authentification ; « 21 membres · 7 affichés » et « Voir les 21 dans Utilisateurs » ; vide : « Aucun agent pour l'instant · Ndèye Diagne invite son équipe depuis son espace… ».
+  - **Biens** : 8 biens (titre, référence, statut, prix) ; « Voir tout » seulement si `/properties` est ouvert au niveau.
+  - **Argent** (`super_admin`) : les valeurs de `money` ; liens vers Paiements, Reversements, Crédits (`/credits/<agence>`), Intégrations (`/integrations?agence=<id>`, adresse fournie par TCK-3076), chacun par l'inventaire.
+  - **Historique** : la frise de `history`, paginée.
+- **Téléphone** (lisible) : en-tête compact, bande « À décider » et son bouton, onglets en ruban, Aperçu en liste ; **aucune édition d'abonnement** au téléphone (les trois gestes ne sont pas rendus sous `md`).
+- `<title>` « <nom de l'agence> · Console Takussan ». Vocabulaire : plus de « Agence cross-tenant », « 30J », « Portefeuille », « Dévérifier ». `fr`/`en`/`wo` (`wo` = le français tel quel), vouvoiement.
+
+**Ses propres exceptions** :
+
+| Valeur de la maquette | Retenu | Motif |
+|---|---|---|
+| Clore : « Les 118 biens publiés repassent en brouillon : l'agence ne peut plus publier. » | absente | donnée : `AgencySubscriptionService::cancel` ne dépublie rien (TCK-3080 § 4) ; **tranché à la rédaction** : aucune phrase d'effet que le code ne tient pas |
+| Changer de plan : « Ils restent en ligne jusqu'au 14 déc. ; l'agence choisit d'ici là les 40 qu'elle garde… » | « N biens publiés dépassent le quota du plan <plan>. » | donnée : aucun délai de grâce ni choix des biens n'existe ; seul `over_quota` est calculé |
+| Onglet Abonnement absent pour le Support | suivi | la maquette l'écarte ; le plan reste lisible dans l'en-tête (« Dakar · Pro · 3 % ») — **tranché à la rédaction** |
+| Ligne « Admin : Moussa Diop · 77 214 24 58 » montrée à la Lecture (sans lien) | absente pour la Lecture | donnée : `primary_admin` n'est pas servi au `viewer` (ADR-0047 § 1 : un `viewer` ne lit aucune donnée personnelle) |
+| Pastille KYC détaillée pour la Lecture et le Support (« KYC soumis il y a 3 j ») | « KYC vérifié jusqu'au … », « Expire dans 12 j » ou « KYC non vérifié » | donnée : `kyc` réduit sous `platform.kyc.view` (TCK-3080) |
+| Auteur des événements dans « Derniers événements » et « Historique » pour la Lecture et le Support (« Agence créée par Mariama Diallo ») | l'événement sans son auteur | donnée : `causer` réservé au `super_admin` (TCK-3080, même règle que TCK-3038) |
+| Tuile « Signalements · 30 j » | « Plaintes ouvertes » (la tuile actuelle de `health`) | donnée : `health` ne sert pas de compte de signalements sur 30 jours ; **tranché à la rédaction** : pas de lecture neuve pour une tuile |
+| Noms, montants, dates | ceux de l'API | donnée |
+
+## Contraintes strictes (métier)
+
+- **Le geste avant le lien**, pour les trois niveaux : un onglet que le niveau ne lit pas n'est **ni rendu ni requêté** ; aucun bouton d'écriture hors `super_admin` ; chaque lien sortant (fiche d'une personne, file KYC, demande de passage, Utilisateurs, Biens, Argent) passe par l'inventaire. Les gardes de TCK-3082 restent vraies.
+- **Aucun geste d'argent sans dire son effet** : le `POST …/subscription` ne part qu'après le récapitulatif ; le `cancel` qu'après motif, phrase et récapitulatif ; un 403 `two_factor_step_up_required` ouvre la boîte de code puis rejoue **une** fois.
+- **Non-fuite** : le contact de l'admin et le NINEA en clair ne sont rendus que s'ils sont servis ; le front ne les demande pas (`fields`) au niveau qui ne les lit pas.
+- **Pas de régression** (inventaire de l'audit) : « Profil public » ; bandeau de suspension avec motif (ADR-0048) ; suspendre et lever avec phrase et motif (TCK-600) ; santé à 6 chiffres ; `?tab=` partageable (accepté et traduit vers `?onglet=`) ; dérogations modifiables **sans** clore (TCK-2222) ; « Voir tout » de l'équipe vers `/users?agency=…` ; panneaux montés à la demande ; squelettes par onglet ; « Impossible de charger cette agence » devenu l'état gris de `PageDeConsole` avec le retour. **Retirés par décision** : « Vérifier », « Dévérifier », la bande sombre, `KycReviewPanel` dans la fiche, l'onglet « Transactions » (ses chiffres sont dans l'Aperçu).
+- `agency-detail.tsx`, `AdminAgencySubscriptionPanel.tsx` et `kyc-components.tsx` quittent la liste d'exceptions de la garde à cliquet de TCK-3037 si elles y figurent ; `AdminAgencySubscriptionPanel` retire sa ligne « en attente » de la garde de TCK-3070 s'il y en a une.
+
+## Delta à produire
+
+- [ ] En-tête, menu « ⋯ », bande « À décider », onglets par niveau, Aperçu, KYC en lecture, Abonnement (récapitulatifs), Équipe en table, Biens, Argent, Historique.
+- [ ] `generateMetadata` au nom de l'agence (page serveur, garde de TCK-3037 en tête).
+- [ ] Références gelées de `console-f09-agence` a=a et entrée dans `references/retenues.json`.
+- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+
+## Critères d'acceptation
+
+- [ ] AC1 — **Onglets par niveau** : `viewer` lit exactement « Aperçu · Abonnement · Biens · Historique », arrive sur Aperçu, et **zéro** appel à `…/kyc`, `…/team`, `…/money`, `admin/plans` ; `support` lit « Aperçu · Équipe · Biens · Historique » ; `super_admin` les sept. Ablation : rendre les onglets sans filtre → le cas `viewer` rougit (compte d'appels).
+- [ ] AC2 — **1a** : aucun texte « Vérifier » ni « Dévérifier » dans la fiche, quel que soit le niveau ; l'onglet KYC n'a qu'« Examiner dans la file KYC » ; une agence au KYC soumis montre la bande « Le KYC attend depuis 3 jours » → `/super-admin/kyc?dossier=<id>`.
+- [ ] AC2b — `KycReviewPanel` n'est plus importé hors des tests (recherche dans `src/`) ; s'il n'a plus d'appelant, il est supprimé.
+- [ ] AC3 — `viewer` sur une agence au KYC soumis : pas de bande « À décider » (`pending_decisions` vide), pas de ligne de contact, pas de NINEA.
+- [ ] AC4 — **Changer de plan** Pro → Standard : le récapitulatif montre « 3 % → 5 % », « 100 → 40 biens » et « 12 biens publiés dépassent… » **avant** tout `POST` ; le `POST` part une fois au clic sur « Passer en Standard » ; sur 403 step-up, la boîte de code s'ouvre et le `POST` est rejoué une fois (deux appels au compte du double).
+- [ ] AC5 — **Clore** : bouton inactif tant que « CLORE » n'est pas retapé et que le motif a moins de 5 caractères ; le corps du `POST …/cancel` contient `reason` ; le dialogue ne contient ni « brouillon » ni « repassent ». Ablation : envoyer au premier clic → rouge.
+- [ ] AC6 — Équipe : « Admin » et « Agent » (jamais « agency_admin customer ») ; un nom mène à `/super-admin/users/<id>` pour `support` ; pas de lien pour un niveau sans `/users`.
+- [ ] AC7 — Téléphone (390) : aucun des trois gestes d'abonnement n'est rendu ; la bande « À décider » et son bouton sont visibles sans défilement sous l'en-tête.
+- [ ] AC8 — Non-régression : suspendre (phrase « SUSPENDRE » + motif) depuis « ⋯ » puis lever ; « Modifier les dérogations » sans clore ; `?tab=team` ancien lien ouvre Équipe.
+
+**Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
+
+- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3084.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
+- [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [ ] AC-F6 — À 1280, l'en-tête tient sur trois lignes au plus et la table d'équipe garde ses quatre colonnes ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+
+## Hors périmètre
+
+- `?dossier=<id>` est lu par la file KYC de TCK-3085 ; livré avant elle, la bande ouvre la file sans sélection (acceptable, aucun refus).
+
+- Les contrats d'API (TCK-3080) ; le second facteur de l'abonnement (TCK-3070) ; la décision KYC (TCK-3085).
+- Le portefeuille de crédits détaillé (TCK-3049) ; la fiche en colonne de résumé (approche B) ou en une page (approche C).
+- L'onglet « Passage » dans la fiche (approche C des passages, écartée : 3b).
+
+## Notes d'implémentation
+
+_(à remplir par implementing-specs)_
