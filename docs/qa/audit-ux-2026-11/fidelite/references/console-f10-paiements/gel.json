@@ -1,0 +1,56 @@
+{
+ "page": "console-f10-paiements",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "À suivre (tout, 30 jours)",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Liste « Fournisseur » ouverte",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Filtre « Restitutions échues »",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Notifications des fournisseurs (au téléphone : la file)",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Rejouer une notification non appariée",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Chargement",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Rien à suivre (sous « Tout » seulement)",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Erreur de lecture",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Niveau Lecture : réservé",
+   "sansBureau": null
+  }
+ ]
+}

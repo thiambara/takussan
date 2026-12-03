@@ -5,6 +5,9 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useAutorisation } from '@/components/admin/super/briques/Geste';
 import { GESTE_SUPER_ADMIN, type EntreeDeConsole, type FamilleDeConsole } from '@/lib/navigation/inventaire-console';
 import {
+  aSuivreDuResume, // TCK-3042
+  CLE_RESUME_DES_PAIEMENTS, // TCK-3042
+  fetchResumeDesPaiements, // TCK-3042
   CLE_SANTE_DE_LA_PLATEFORME,
   CLE_TABLEAU_DU_RADAR,
   fetchTableauDuRadarDeLaCoque,
@@ -38,6 +41,16 @@ function requeteDuCompte(entree: EntreeDeConsole, decide: boolean) {
   if (entree.compteur) {
     if (entree.compteur in SUPER_ADMIN_QUEUES && !decide) return null;
     return queueCountQueryOptions(entree.compteur);
+  }
+  // TCK-3042 — « Paiements » : le compte « À suivre » des 30 derniers jours, par la clé ENTIÈRE de la page (`select`).
+  if (entree.id === 'paiements') {
+    return {
+      queryKey: CLE_RESUME_DES_PAIEMENTS as readonly unknown[],
+      queryFn: fetchResumeDesPaiements as () => Promise<unknown>,
+      select: (r: unknown) => aSuivreDuResume(r as Awaited<ReturnType<typeof fetchResumeDesPaiements>>),
+      refetchInterval: QUEUE_REFETCH_INTERVAL_MS,
+      staleTime: QUEUE_STALE_TIME_MS,
+    };
   }
   if (ENTREES_DU_RADAR.has(entree.id)) {
     // La clé et la réponse ENTIÈRE de `NavigationDuRadar` (un seul appel quand les deux sont montés) ; la coque n'en

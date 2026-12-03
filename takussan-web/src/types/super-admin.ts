@@ -1207,17 +1207,36 @@ export type PaymentSupervisionRow = {
   agency_id: number | null;
   event_at: string | null;
   due_date: string | null;
+  // TCK-3042 — la ligne nommée : agence, bien, contrepartie (le nom seul), jours de retard (heure de Dakar).
+  agency: { id: number; name: string | null } | null;
+  property: { id: number; title: string | null } | null;
+  counterparty: { name: string } | null;
+  days_late: number | null;
 };
+
+// TCK-3042 — le total de tout l'ensemble filtré, par devise (chaîne décimale).
+export type PaymentSupervisionTotal = { currency: string | null; amount: string; count: number };
 
 export type PaymentSupervisionResponse = {
   data: PaymentSupervisionRow[];
-  meta: { total: number; current_page: number; last_page: number; per_page: number };
+  meta: { total: number; current_page: number; last_page: number; per_page: number; totals?: PaymentSupervisionTotal[] };
 };
 
 export type PaymentProviderCounts = { failed: number; late: number; unmatched: number };
 
+// TCK-3042 — les quatre chiffres-filtres d'une fenêtre : compte, montant par devise, plus ancien / dernier.
+export type PaymentMetric = { count: number; amount: Record<string, string>; oldest_at: string | null };
+export type PaymentWindowTotals = {
+  late: PaymentMetric;
+  failed: PaymentMetric;
+  refund_due: PaymentMetric;
+  unmatched: { count: number; latest_at: string | null };
+};
+export type PaymentWindow = 'last_7_days' | 'last_30_days';
+
 export type PaymentSummaryResponse = {
-  data: Record<'last_7_days' | 'last_30_days', Record<string, PaymentProviderCounts>>;
+  // TCK-3042 — par fournisseur (la clé `none` : « sans fournisseur »), et `totals` par fenêtre.
+  data: Record<PaymentWindow, Record<string, PaymentProviderCounts>> & { totals?: Record<PaymentWindow, PaymentWindowTotals> };
 };
 
 /** TCK-602 (ADR-0051 §4) — une ligne du journal des webhooks entrants, tous canaux. */

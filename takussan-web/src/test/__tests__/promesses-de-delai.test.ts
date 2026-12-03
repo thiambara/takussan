@@ -114,10 +114,8 @@ const REGISTRE: Readonly<Record<string, string>> = {
   // la messagerie. La purge d'IntegrationService (subDays(30) pour tous) a disparu avec ce ticket.
   'superAdmin.integrations.webhooks.retention':
     'takussan-api/config/webhooks.php:12-14 — `retention_days` payment 90, sms et whatsapp 30, appliqués par PruneWebhookLogs.php:32 (`webhooks:prune`, routes/console.php:154, chaque jour)',
-  // TCK-602 — la liste « à suivre » de la console des paiements : sans `filter[from]` (le front n'en
-  // envoie pas), la fenêtre est les 30 derniers jours. Période affichée, tenue par le serveur.
-  'superAdmin.payments.list.empty_description':
-    'takussan-api/app/Http/Controllers/Api/Admin/PaymentSupervisionController.php:24 — fenêtre par défaut `$to->subDays(30)`',
+  // TCK-3042 — `superAdmin.payments.list.empty_description` retiré : la fenêtre des paiements s'écrit `{jours}`,
+  // le nombre vient de l'URL (`filter[days]`), plus du dictionnaire.
   // TCK-2504 — la quittance d'une échéance réglée, lue par le lien porteur : `effectiveExpiry`
   // ramène l'échéance du lien à `paid_at` + `receipt_days`. ⚠ C'est un PLAFOND : si le lien
   // d'origine expire avant (`ttl_days_after_due` = 60 après l'échéance), il tombe plus tôt.

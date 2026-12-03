@@ -14903,8 +14903,9 @@
         "subtitle": "Téereb laaj yi ngir xool, defar, bañ, far walla jël sa xibaar, ñu topp leen ba seen àpp."
       },
       "payments": {
-        "title": "Fey yi",
-        "subtitle": "Xaalis bi agsiwul : fey yu ñàkk walla yu yéex, ak webhook yu jottalikat yi."
+        "title": "Paiements",
+        "subtitle": "L’argent qui n’arrive pas, sur les {jours} derniers jours.",
+        "metaTitle": "Paiements · Console Takussan"
       },
       "ai": {
         "title": "Intelligence artificielle",
@@ -17440,81 +17441,22 @@
       }
     },
     "payments": {
-      "all": "Yépp",
-      "loadError": "Njumte ci yeb fey yi.",
-      "providers": {
-        "wave": "Wave",
-        "orange_money": "Orange Money",
-        "lemon_squeezy": "Kart (Lemon Squeezy)",
-        "unknown": "Jottalikat bu ñu xamul"
-      },
-      "summary": {
-        "title": "Ci jottalikat bu nekk",
-        "windowLabel": "Diir",
-        "last7": "7 fan yii weesu",
-        "last30": "30 fan yii weesu",
-        "caption": "Fey yu ñàkk, yu yéex ak webhook yu ñu mënul jokkale, ci jottalikat bu nekk",
-        "colProvider": "Jottalikat",
-        "colFailed": "Ñàkk",
-        "colLate": "Yéex",
-        "colUnmatched": "Webhook yu ñu mënul jokkale"
-      },
+      "providers": {},
+      "summary": {},
       "list": {
-        "title": "Fey yi war a topp",
-        "reasonLabel": "Lu tax",
-        "providerLabel": "Jottalikat",
-        "caption": "Fey yu ñàkk walla yu yéex ci diir bi",
-        "colReason": "Lu tax",
-        "colType": "Xeet",
-        "colReference": "Référence",
-        "colStatus": "Nekkin",
-        "colProvider": "Jottalikat",
-        "colAmount": "Limu xaalis",
-        "colAt": "Bés",
-        "reasons": {
-          "failed": "Ñàkk",
-          "late": "Yéex",
-          "refund_due": "Restitution échue"
-        },
-        "types": {
-          "lease_payment": "Fey kër",
-          "booking_payment": "Fey reservation"
-        },
-        "empty_title": "Dara warul a topp",
-        "empty_description": "Amul fey bu ñàkk walla bu yéex ci 30 fan yii weesu."
+        "reasons": {},
+        "types": {}
       },
       "journal": {
-        "title": "Journal webhook yi",
-        "retention": "Day des 90 fan ngir fey yi, 30 fan ngir bataaxal yi. Nimero yi ak adres yi dañu leen nëbb.",
-        "channelLabel": "Yoon",
-        "onlyUnmatched": "Yu ñu mënul jokkale rekk",
-        "caption": "Webhook yi jottalikat yi yónne",
-        "colReceived": "Jot",
-        "colSource": "Fu mu jóge",
-        "colStatus": "Nekkin",
-        "colHttp": "HTTP",
-        "colError": "Njumte",
-        "colExternal": "ID jottalikat",
-        "colActions": "Jëf yi",
-        "channels": {
-          "payment": "Fey",
-          "sms": "SMS",
-          "whatsapp": "WhatsApp"
-        },
+        "channels": {},
         "statuses": {
           "received": "Jot",
           "processed": "Jëfe nañu ko",
           "rejected": "Bañ nañu ko",
           "failed": "Ñàkk"
         },
-        "unmatched": "Mënuñu ko jokkale",
-        "replay": "Dellu jëfe",
-        "confirmTitle": "Dellu jëfe webhook bii",
-        "confirmDescription": "Webhook {source} dinañu ko dellu jëfe ni ñu ko jotee, xool signature bi ci kanam. Fey bu ñu feyoon duñu ko fey ñaari yoon.",
         "replayOutcome": "Webhook bi dellu nañu ko jëfe : {status}.",
-        "replayError": "Dellu jëfe bi ñàkk na.",
-        "empty_title": "Amul webhook",
-        "empty_description": "Woote yi ñu jot ci jottalikat yi dinañu feeñ fii."
+        "replayError": "Dellu jëfe bi ñàkk na."
       }
     },
     "propositions": {
@@ -18230,6 +18172,149 @@
         "super_admin_user_reactivated": "Compte réactivé",
         "super_admin_webhook_replayed": "Webhook rejoué",
         "audit_exported": "Journal d’audit exporté"
+      }
+    },
+    "paiements": {
+      "aJourA": "à jour à {heure}",
+      "fenetre": {
+        "7": "7 derniers jours",
+        "30": "30 derniers jours",
+        "aria": "Période"
+      },
+      "onglets": {
+        "aria": "Vues des paiements",
+        "aSuivre": "À suivre",
+        "notifications": "Notifications des fournisseurs"
+      },
+      "age": {
+        "minutes": "{n} min",
+        "heures": "{n} h",
+        "jours": "{n} j"
+      },
+      "chiffres": {
+        "aria": "Filtrer par motif",
+        "late": "En retard",
+        "failed": "En échec",
+        "refund_due": "Restitutions échues",
+        "unmatched": "Non appariés",
+        "aucunRetard": "Aucune échéance dépassée",
+        "aucunEchec": "Aucun échec",
+        "aucuneRestitution": "Aucune caution à rendre",
+        "toutesRattachees": "Toutes les notifications rattachées",
+        "plusAncien": "{montant} · plus ancien : {age}",
+        "recuA": "reçu à {heure} · voir l’onglet",
+        "voirLOnglet": "Voir l’onglet"
+      },
+      "barre": {
+        "tout": "Tout ce qui est à suivre",
+        "toutDetail": "{count, plural, =0 {aucun paiement} one {# paiement, trié par retard puis par montant} other {# paiements, triés par retard puis par montant}}",
+        "retirer": "Retirer le filtre « {motif} »",
+        "detail": {
+          "late": "{count, plural, =0 {aucune échéance en retard} one {# échéance en retard, triée par retard puis par montant} other {# échéances en retard, triées par retard puis par montant}}",
+          "failed": "{count, plural, =0 {aucun paiement en échec} one {# paiement en échec} other {# paiements en échec}}",
+          "refund_due": "{count, plural, =0 {aucune caution à rendre} one {# caution à rendre, comptée à part du total à suivre} other {# cautions à rendre, comptées à part du total à suivre}}"
+        }
+      },
+      "fournisseur": {
+        "libelle": "Fournisseur",
+        "tous": "Tous",
+        "none": "Sans fournisseur",
+        "noneMinuscule": "sans fournisseur",
+        "wave": "Wave",
+        "orange_money": "Orange Money",
+        "lemon_squeezy": "Carte (Lemon Squeezy)",
+        "aide": "« Sans fournisseur » : l’échéance n’a encore été réglée par aucun moyen de paiement."
+      },
+      "colonnes": {
+        "agence": "Agence",
+        "bien": "Bien · locataire",
+        "type": "Type",
+        "echeance": "Échéance",
+        "retard": "Retard",
+        "fournisseur": "Fournisseur",
+        "montant": "Montant",
+        "ouvrir": "Ouvrir",
+        "ouvrirLaFiche": "Ouvrir la fiche de {agence}"
+      },
+      "types": {
+        "lease_payment": "Loyer",
+        "booking_payment": "Réservation",
+        "refund": "Caution"
+      },
+      "retard": "{jours} j",
+      "echec": "échec",
+      "total": "{count, plural, =0 {Total} one {Total de la ligne} other {Total des # lignes}}",
+      "caption": "Paiements à suivre sur les {jours} derniers jours",
+      "note": "Chaque ligne ouvre la fiche de l’agence. La relance du locataire reste à l’agence : la plateforme appelle l’agence.",
+      "vide": {
+        "tout": "Rien en retard ni en échec sur les {jours} derniers jours.",
+        "toutTexte": "Aucune caution à rendre, aucune notification de fournisseur sans paiement.",
+        "late": "Aucun paiement en retard sur les {jours} derniers jours",
+        "failed": "Aucun paiement en échec sur les {jours} derniers jours",
+        "refund_due": "Aucune restitution échue sur les {jours} derniers jours",
+        "fournisseur": "Rien à suivre chez {fournisseur} sur les {jours} derniers jours",
+        "revenir": "Voir tout ce qui est à suivre"
+      },
+      "tel": {
+        "aJour": "{jours} derniers jours · à jour à {heure}",
+        "aSuivre": "{count, plural, =0 {Rien à suivre} one {# à suivre} other {# à suivre}}",
+        "retard": "{type} · en retard de {jours} j · {fournisseur}",
+        "echec": "{type} · échec {fournisseur} à {quand}",
+        "note": "Chaque ligne ouvre la fiche de l’agence. Les notifications des fournisseurs se lisent depuis un ordinateur."
+      },
+      "notifications": {
+        "vuesAria": "Filtrer les notifications",
+        "vues": {
+          "non_appariees": "Non appariées",
+          "rejetees": "Rejetées",
+          "toutes": "Toutes"
+        },
+        "conservation": "Les <terme>notifications</terme> de Wave et Orange Money, conservées 90 jours, numéros masqués.",
+        "webhook": "Webhook : l’appel que Wave ou Orange Money envoie à Takussan à chaque paiement.",
+        "autresCanaux": "Canal",
+        "canaux": {
+          "payment": "Paiements",
+          "sms": "SMS",
+          "whatsapp": "WhatsApp"
+        },
+        "caption": "Notifications reçues des fournisseurs de paiement",
+        "colonnes": {
+          "recue": "Reçue",
+          "fournisseur": "Fournisseur",
+          "etat": "État",
+          "detail": "Détail",
+          "identifiant": "Identifiant du fournisseur",
+          "action": "Action"
+        },
+        "etats": {
+          "non_appariee": "Non appariée",
+          "processed": "Traitée",
+          "rejected": "Rejetée",
+          "failed": "En échec",
+          "received": "Reçue"
+        },
+        "detail": {
+          "nonApparie": "Traitée, aucun paiement correspondant",
+          "rattachee": "{count, plural, =0 {Traitée} one {Traitée, # paiement rattaché} other {Traitée, # paiements rattachés}}",
+          "rejetee": "Refusée à la vérification",
+          "echec": "Erreur au traitement",
+          "recue": "Reçue, pas encore traitée",
+          "code": "Code renvoyé : {code}"
+        },
+        "rejouer": "Rejouer…",
+        "vide": {
+          "non_appariees": "Aucune notification non appariée",
+          "rejetees": "Aucune notification rejetée",
+          "toutes": "Aucune notification reçue"
+        },
+        "dialogue": {
+          "titre": "Rejouer cette notification ?",
+          "consequence": "La notification sera traitée une seconde fois. Si un paiement lui correspond maintenant, il sera rattaché. Un paiement déjà réglé ne l’est pas deux fois.",
+          "phrase": "Pour confirmer, tapez {phrase}",
+          "annuler": "Annuler",
+          "confirmer": "Rejouer la notification",
+          "enCours": "En cours…"
+        }
       }
     }
   },

@@ -15491,7 +15491,8 @@
       },
       "payments": {
         "title": "Payments",
-        "subtitle": "Money that does not arrive: failed or late payments, and provider webhooks."
+        "subtitle": "The money that is not coming in, over the last {jours} days.",
+        "metaTitle": "Payments · Takussan console"
       },
       "ai": {
         "title": "Artificial intelligence",
@@ -18027,81 +18028,22 @@
       }
     },
     "payments": {
-      "all": "All",
-      "loadError": "Could not load payments.",
-      "providers": {
-        "wave": "Wave",
-        "orange_money": "Orange Money",
-        "lemon_squeezy": "Card (Lemon Squeezy)",
-        "unknown": "Unknown provider"
-      },
-      "summary": {
-        "title": "By provider",
-        "windowLabel": "Period",
-        "last7": "Last 7 days",
-        "last30": "Last 30 days",
-        "caption": "Failed and late payments and unmatched webhooks, by provider",
-        "colProvider": "Provider",
-        "colFailed": "Failed",
-        "colLate": "Late",
-        "colUnmatched": "Unmatched webhooks"
-      },
+      "providers": {},
+      "summary": {},
       "list": {
-        "title": "Payments to follow up",
-        "reasonLabel": "Reason",
-        "providerLabel": "Provider",
-        "caption": "Failed or late payments over the period",
-        "colReason": "Reason",
-        "colType": "Type",
-        "colReference": "Reference",
-        "colStatus": "Status",
-        "colProvider": "Provider",
-        "colAmount": "Amount",
-        "colAt": "Date",
-        "reasons": {
-          "failed": "Failed",
-          "late": "Late",
-          "refund_due": "Deposit refund overdue"
-        },
-        "types": {
-          "lease_payment": "Rent instalment",
-          "booking_payment": "Booking payment"
-        },
-        "empty_title": "Nothing to follow up",
-        "empty_description": "No failed or late payment over the last 30 days."
+        "reasons": {},
+        "types": {}
       },
       "journal": {
-        "title": "Webhook log",
-        "retention": "Kept 90 days for payments, 30 days for messaging. Phone numbers and addresses are masked.",
-        "channelLabel": "Channel",
-        "onlyUnmatched": "Unmatched only",
-        "caption": "Webhooks received from providers",
-        "colReceived": "Received",
-        "colSource": "Source",
-        "colStatus": "Status",
-        "colHttp": "HTTP",
-        "colError": "Error",
-        "colExternal": "Provider ID",
-        "colActions": "Actions",
-        "channels": {
-          "payment": "Payment",
-          "sms": "SMS",
-          "whatsapp": "WhatsApp"
-        },
+        "channels": {},
         "statuses": {
           "received": "Received",
           "processed": "Processed",
           "rejected": "Rejected",
           "failed": "Failed"
         },
-        "unmatched": "Unmatched",
-        "replay": "Replay",
-        "confirmTitle": "Replay this webhook",
-        "confirmDescription": "The {source} webhook will be processed again exactly as received, with its signature re-verified. A payment already settled is never settled twice.",
         "replayOutcome": "Webhook replayed: {status}.",
-        "replayError": "The replay failed.",
-        "empty_title": "No webhook",
-        "empty_description": "Calls received from providers will appear here."
+        "replayError": "The replay failed."
       }
     },
     "propositions": {
@@ -18817,6 +18759,149 @@
         "super_admin_user_reactivated": "Account reactivated",
         "super_admin_webhook_replayed": "Webhook replayed",
         "audit_exported": "Audit log exported"
+      }
+    },
+    "paiements": {
+      "aJourA": "updated at {heure}",
+      "fenetre": {
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "aria": "Period"
+      },
+      "onglets": {
+        "aria": "Payment views",
+        "aSuivre": "To follow up",
+        "notifications": "Provider notifications"
+      },
+      "age": {
+        "minutes": "{n} min",
+        "heures": "{n} h",
+        "jours": "{n} d"
+      },
+      "chiffres": {
+        "aria": "Filter by reason",
+        "late": "Overdue",
+        "failed": "Failed",
+        "refund_due": "Refunds due",
+        "unmatched": "Unmatched",
+        "aucunRetard": "No overdue instalment",
+        "aucunEchec": "No failure",
+        "aucuneRestitution": "No deposit to return",
+        "toutesRattachees": "All notifications matched",
+        "plusAncien": "{montant} · oldest: {age}",
+        "recuA": "received at {heure} · see the tab",
+        "voirLOnglet": "See the tab"
+      },
+      "barre": {
+        "tout": "Everything to follow up",
+        "toutDetail": "{count, plural, =0 {no payment} one {# payment, sorted by delay then amount} other {# payments, sorted by delay then amount}}",
+        "retirer": "Remove the “{motif}” filter",
+        "detail": {
+          "late": "{count, plural, =0 {no overdue instalment} one {# overdue instalment, sorted by delay then amount} other {# overdue instalments, sorted by delay then amount}}",
+          "failed": "{count, plural, =0 {no failed payment} one {# failed payment} other {# failed payments}}",
+          "refund_due": "{count, plural, =0 {no deposit to return} one {# deposit to return, counted apart from the total} other {# deposits to return, counted apart from the total}}"
+        }
+      },
+      "fournisseur": {
+        "libelle": "Provider",
+        "tous": "All",
+        "none": "No provider",
+        "noneMinuscule": "no provider",
+        "wave": "Wave",
+        "orange_money": "Orange Money",
+        "lemon_squeezy": "Card (Lemon Squeezy)",
+        "aide": "“No provider”: the instalment has not yet been paid by any payment method."
+      },
+      "colonnes": {
+        "agence": "Agency",
+        "bien": "Property · tenant",
+        "type": "Type",
+        "echeance": "Due date",
+        "retard": "Delay",
+        "fournisseur": "Provider",
+        "montant": "Amount",
+        "ouvrir": "Open",
+        "ouvrirLaFiche": "Open the page of {agence}"
+      },
+      "types": {
+        "lease_payment": "Rent",
+        "booking_payment": "Booking",
+        "refund": "Deposit"
+      },
+      "retard": "{jours} d",
+      "echec": "failed",
+      "total": "{count, plural, =0 {Total} one {Total of the row} other {Total of the # rows}}",
+      "caption": "Payments to follow up over the last {jours} days",
+      "note": "Each row opens the agency page. Chasing the tenant stays with the agency: the platform calls the agency.",
+      "vide": {
+        "tout": "Nothing overdue or failed over the last {jours} days.",
+        "toutTexte": "No deposit to return, no provider notification without a payment.",
+        "late": "No overdue payment over the last {jours} days",
+        "failed": "No failed payment over the last {jours} days",
+        "refund_due": "No refund due over the last {jours} days",
+        "fournisseur": "Nothing to follow up with {fournisseur} over the last {jours} days",
+        "revenir": "See everything to follow up"
+      },
+      "tel": {
+        "aJour": "Last {jours} days · updated at {heure}",
+        "aSuivre": "{count, plural, =0 {Nothing to follow up} one {# to follow up} other {# to follow up}}",
+        "retard": "{type} · {jours} d overdue · {fournisseur}",
+        "echec": "{type} · {fournisseur} failure at {quand}",
+        "note": "Each row opens the agency page. Provider notifications are read from a computer."
+      },
+      "notifications": {
+        "vuesAria": "Filter notifications",
+        "vues": {
+          "non_appariees": "Unmatched",
+          "rejetees": "Rejected",
+          "toutes": "All"
+        },
+        "conservation": "Wave and Orange Money <terme>notifications</terme>, kept 90 days, numbers masked.",
+        "webhook": "Webhook: the call Wave or Orange Money sends to Takussan for each payment.",
+        "autresCanaux": "Channel",
+        "canaux": {
+          "payment": "Payments",
+          "sms": "SMS",
+          "whatsapp": "WhatsApp"
+        },
+        "caption": "Notifications received from payment providers",
+        "colonnes": {
+          "recue": "Received",
+          "fournisseur": "Provider",
+          "etat": "Status",
+          "detail": "Detail",
+          "identifiant": "Provider ID",
+          "action": "Action"
+        },
+        "etats": {
+          "non_appariee": "Unmatched",
+          "processed": "Processed",
+          "rejected": "Rejected",
+          "failed": "Failed",
+          "received": "Received"
+        },
+        "detail": {
+          "nonApparie": "Processed, no matching payment",
+          "rattachee": "{count, plural, =0 {Processed} one {Processed, # payment matched} other {Processed, # payments matched}}",
+          "rejetee": "Refused at verification",
+          "echec": "Processing error",
+          "recue": "Received, not yet processed",
+          "code": "Returned code: {code}"
+        },
+        "rejouer": "Replay…",
+        "vide": {
+          "non_appariees": "No unmatched notification",
+          "rejetees": "No rejected notification",
+          "toutes": "No notification received"
+        },
+        "dialogue": {
+          "titre": "Replay this notification?",
+          "consequence": "The notification will be processed a second time. If a payment now matches it, it will be linked. A payment already settled is never settled twice.",
+          "phrase": "To confirm, type {phrase}",
+          "annuler": "Cancel",
+          "confirmer": "Replay the notification",
+          "enCours": "In progress…"
+        }
       }
     }
   },

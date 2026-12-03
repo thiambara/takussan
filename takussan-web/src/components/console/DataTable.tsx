@@ -8,6 +8,7 @@ import {
   TableBody,
   TableCaption,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -166,6 +167,8 @@ interface DataTableProps<Row> {
   /** Classes du cadre extérieur (marges, `col-span`, …). */
   readonly className?: string;
   readonly 'data-testid'?: string;
+  /** TCK-3042 — une rangée de pied (`<tfoot>`), le total d'une liste : des `<TableRow>`/`<TableCell>` de l'appelant. */
+  readonly pied?: ReactNode;
 }
 
 /**
@@ -206,6 +209,7 @@ export function DataTable<Row>({
   carteMobile,
   className,
   'data-testid': dataTestId,
+  pied,
 }: DataTableProps<Row>) {
   // La densité, en un seul endroit. `py` diffère entre les deux, `px` jamais : une table compacte
   // reste alignée sur les autres colonne par colonne.
@@ -280,6 +284,8 @@ export function DataTable<Row>({
             </TableRow>
           ) : null}
         </TableBody>
+        {/* TCK-3042 — le pied (total), seulement s'il y a des lignes à totaliser. */}
+        {pied && rows.length > 0 ? <TableFooter className="border-t-0 bg-transparent font-normal">{pied}</TableFooter> : null}
       </Table>
     </div>
   );

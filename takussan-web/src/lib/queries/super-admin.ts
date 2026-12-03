@@ -28,7 +28,6 @@ import type {
   IntegrationTestResponse,
   IntegrationWebhooksResponse,
   PaymentSupervisionResponse,
-  PaymentSummaryResponse,
   WebhookLog,
   WebhookLogsResponse,
   MaintenanceStatusResponse,
@@ -657,8 +656,13 @@ export async function fetchIntegrationWebhooks(id: number): Promise<IntegrationW
 // ─── TCK-602 — console « Paiements » et journal des webhooks ───────────────────────────────
 
 export type PaymentSupervisionFilters = {
-  status?: 'failed' | 'late' | 'refund_due';
+  // TCK-3042 — `failed,late` : « tout ce qui est à suivre » (sans les restitutions, comptées à part).
+  status?: 'failed' | 'late' | 'refund_due' | 'failed,late';
+  /** `none` : « sans fournisseur ». */
   provider?: string;
+  // TCK-3042 — la fenêtre des chiffres-filtres (les bornes de `summary`), et le tri de la liste blanche.
+  days?: 7 | 30;
+  sort?: '-days_late' | '-amount' | '-event_at';
   page?: number;
   perPage?: number;
 };
@@ -669,12 +673,13 @@ export async function fetchPaymentSupervision(filters: PaymentSupervisionFilters
   if (filters.page) qs.set('page', String(filters.page));
   if (filters.status) qs.set('filter[status]', filters.status);
   if (filters.provider) qs.set('filter[provider]', filters.provider);
+  if (filters.days) qs.set('filter[days]', String(filters.days)); // TCK-3042
+  if (filters.sort) qs.set('sort', filters.sort); // TCK-3042
   return appelBff<PaymentSupervisionResponse>(cheminApi`/api/super-admin/payments${requete(qs)}`);
 }
 
-export async function fetchPaymentSummary(): Promise<PaymentSummaryResponse> {
-  return appelBff<PaymentSummaryResponse>('/api/super-admin/payments/summary');
-}
+// TCK-3042 — le résumé des paiements est lu par la coque (pastille de la colonne) : `fetchResumeDesPaiements` de
+// `super-admin-coque.ts`, sous `CLE_RESUME_DES_PAIEMENTS`.
 
 export type WebhookLogFilters = {
   channel?: string;

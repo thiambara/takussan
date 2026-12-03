@@ -65,29 +65,29 @@ Aujourd'hui : `GET /api/admin/payments` (`PaymentSupervisionController::index`, 
 
 ## Delta à produire
 
-- [ ] API : champs nommés, `days_late`, tri, `meta.totals`, `summary.totals` et clé `none` ; tests.
-- [ ] Front : `payments.tsx` refait dans `PageDeConsole` (onglets, chiffres-filtres, table, total, onglet des notifications, dialogue de rejeu) ; `<Geste>` ; `generateMetadata`.
-- [ ] Références gelées de `console-f10-paiements` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests front (harnais `rendre` / `doublerLApi()`).
+- [x] API : champs nommés, `days_late`, tri, `meta.totals`, `summary.totals` et clé `none` ; tests.
+- [x] Front : `payments.tsx` refait dans `PageDeConsole` (onglets, chiffres-filtres, table, total, onglet des notifications, dialogue de rejeu) ; `<Geste>` ; `generateMetadata`.
+- [x] Références gelées de `console-f10-paiements` a=a et entrée dans `references/retenues.json`.
+- [x] Tests front (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Jeu connu (9 échéances en retard dont une sans fournisseur, aucune en échec) : à l'ouverture, sans clic, la page affiche 9 lignes, « En retard 9 », le total « 12 640 000 F », et **pas** « Rien à suivre ». Ablation : remettre le défaut « En échec » → rouge.
-- [ ] AC2 — Chaque ligne affiche le nom de l'agence et du bien ; la ligne « LPY-QVISQG » affiche « Sans fournisseur » et est comptée dans « En retard » (9, pas 8).
-- [ ] AC3 — Aucune cellule n'affiche une valeur brute de statut (`late`, `failed`) ; aucun « Agence #… ».
-- [ ] AC4 — Filtre « En échec » sans résultat : la table dit « Aucun paiement en échec sur les 30 derniers jours » — jamais « ni en retard ».
-- [ ] AC5 — `support` sur `/super-admin/payments` : « Réservé », zéro requête vers `/api/admin/payments*` ni `webhook-logs` (`await api.auRepos()`). Ablation : retirer la garde → la lecture part, rouge.
-- [ ] AC6 — Rejeu : le bouton n'existe pas au téléphone ; au bureau, « Rejouer » exige la phrase puis le second facteur (ordre inchangé) ; la garde à cliquet est verte sans `payments.tsx` dans ses exceptions.
-- [ ] AC7 — API : un `viewer` reçoit 403 sur `index`, `summary` (non-régression de `PlatformRoutesDefaultDenyTest`) ; une ligne de réservation a `days_late: null`.
+- [x] AC1 — Jeu connu (9 échéances en retard dont une sans fournisseur, aucune en échec) : à l'ouverture, sans clic, la page affiche 9 lignes, « En retard 9 », le total « 12 640 000 F », et **pas** « Rien à suivre ». Ablation : remettre le défaut « En échec » → rouge.
+- [x] AC2 — Chaque ligne affiche le nom de l'agence et du bien ; la ligne « LPY-QVISQG » affiche « Sans fournisseur » et est comptée dans « En retard » (9, pas 8).
+- [x] AC3 — Aucune cellule n'affiche une valeur brute de statut (`late`, `failed`) ; aucun « Agence #… ».
+- [x] AC4 — Filtre « En échec » sans résultat : la table dit « Aucun paiement en échec sur les 30 derniers jours » — jamais « ni en retard ».
+- [x] AC5 — `support` sur `/super-admin/payments` : « Réservé », zéro requête vers `/api/admin/payments*` ni `webhook-logs` (`await api.auRepos()`). Ablation : retirer la garde → la lecture part, rouge.
+- [x] AC6 — Rejeu : le bouton n'existe pas au téléphone ; au bureau, « Rejouer » exige la phrase puis le second facteur (ordre inchangé) ; la garde à cliquet est verte sans `payments.tsx` dans ses exceptions.
+- [x] AC7 — API : un `viewer` reçoit 403 sur `index`, `summary` (non-régression de `PlatformRoutesDefaultDenyTest`) ; une ligne de réservation a `days_late: null`.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3042.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, en-tête de page), alias ; références **gelées par ce ticket** (`fidelite geler`).
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3042.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, en-tête de page), alias ; références **gelées par ce ticket** (`fidelite geler`).
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280 la table tient sans défilement horizontal (la colonne Bien · locataire tronque) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280 la table tient sans défilement horizontal (la colonne Bien · locataire tronque) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -98,3 +98,12 @@ Aujourd'hui : `GET /api/admin/payments` (`PaymentSupervisionController::index`, 
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **API** (`PaymentSupervisionService`, contrôleur, requête) : `agency`, `property`, `counterparty` (nom seul), `days_late` (date de Dakar liée, `null` sans échéance ou non échue) par jointures externes ; `sort` en liste blanche (`-days_late` NULLS LAST puis montant, départage `type`) ; `meta.totals` ; `filter[status]` en liste (`failed,late`), `filter[provider]=none`, `filter[days]=7|30` (bornes du résumé). `summary` : clé `none`, et `data.totals.last_{7,30}_days` (compte, montant par devise, `oldest_at` ; `unmatched.latest_at`). Tests `PaymentSupervisionTest` (+4), requêtes comptées (2 = 10 lignes), ablation du `whereNotNull` → rouge.
+- **Front** : `payments.tsx` (coque, onglets en URL, fenêtre), `paiements/FileASuivre.tsx`, `paiements/NotificationsDesFournisseurs.tsx` (rejeu sous `<Geste>`, phrase puis second facteur), page serveur gardée + `generateMetadata` ; `DataTable` gagne `pied` ; pastille de la colonne = « À suivre » 30 j, même clé (`CLE_RESUME_DES_PAIEMENTS`, `super-admin-coque.ts`). `payments.tsx` sort de la garde à cliquet. Tests : `paiements/__tests__/paiements.test.tsx` (14, remplace `PaymentsConsole.test.tsx`).
+- **Ablations (rouge puis restauré, md5)** : défaut `failed` (6 rouges), geste de page élargi (2), onglet des notifications au téléphone (1), `<Geste>` retiré (1).
+- **Écarts assumés** : « Tout » = en retard + en échec (les restitutions comptées à part, comme la maquette ; l'appel sans `filter[status]` garde son sens) ; `totals` sous `data.totals` et non dans chaque fenêtre (les fenêtres restent des cartes de fournisseurs) ; filtre Canal gardé, replié (Santé ne lit pas les accusés SMS/WhatsApp) ; pas d'encadré « Ce que Wave a annoncé » (corps jamais lu) ; détails « Wave · » et « · Teranga Résidences » des chiffres absents de l'API. Fiche `fidelite/TCK-3042.json`.
+- **Non fait** : AC-F2 à F5 (relevé comparé écran par écran) — captures de contrôle 1440/1280/390 seulement ; à 1280 la table tient (`scrollWidth − innerWidth = 0`).
+
