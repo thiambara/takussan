@@ -44,16 +44,16 @@ Les deux leviers de revenu de la plateforme (prix d'un plan, commission sur les 
 
 ## Delta à produire
 
-- [ ] `ProtectedActions` ; `UpdatePlanRequest` ; `PlanResource` et ses agrégats ; route, contrôleur et ressource de la liste.
-- [ ] Tests.
+- [x] `ProtectedActions` ; `UpdatePlanRequest` ; `PlanResource` et ses agrégats ; route, contrôleur et ressource de la liste.
+- [x] Tests.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `PATCH /api/admin/plans/{pro}` sans preuve récente de second facteur → refus de second facteur, plan inchangé en base ; avec preuve → 200. Même chose pour `POST` et `DELETE`.
-- [ ] AC2 — `PATCH … {code: "x"}` → 422, `code` inchangé.
-- [ ] AC3 — Jeu connu (Pro : 2 actifs dont 1 avec commission négociée, 1 essai ; Gratuit : 2 actifs) : `agencies_count` 3, `trialing_count` 1, `fee_override_count` 1, `monthly_revenue` « 100000.00 » pour Pro ; égal au MRR du rapport à l'instant.
-- [ ] AC4 — `GET /api/admin/subscriptions?filter[status]=past_due` ne rend que les impayés, agence nommée ; `sort=unguard` → 422 ou ignoré (jamais appelé, mémoire « nom venu de l'URL jamais appelé »).
-- [ ] AC5 — `viewer`, `support` : 403 sur les cinq routes.
+- [x] AC1 — `PATCH /api/admin/plans/{pro}` sans preuve récente de second facteur → refus de second facteur, plan inchangé en base ; avec preuve → 200. Même chose pour `POST` et `DELETE`.
+- [x] AC2 — `PATCH … {code: "x"}` → 422, `code` inchangé.
+- [x] AC3 — Jeu connu (Pro : 2 actifs dont 1 avec commission négociée, 1 essai ; Gratuit : 2 actifs) : `agencies_count` 3, `trialing_count` 1, `fee_override_count` 1, `monthly_revenue` « 100000.00 » pour Pro ; égal au MRR du rapport à l'instant.
+- [x] AC4 — `GET /api/admin/subscriptions?filter[status]=past_due` ne rend que les impayés, agence nommée ; `sort=unguard` → 422 ou ignoré (jamais appelé, mémoire « nom venu de l'URL jamais appelé »).
+- [x] AC5 — `viewer`, `support` : 403 sur les cinq routes.
 
 ## Hors périmètre
 
@@ -64,3 +64,14 @@ Les deux leviers de revenu de la plateforme (prix d'un plan, commission sur les 
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- **Second facteur** : `PlanController@store|update|destroy` dans `ProtectedActions::STEP_UP` (bloc daté TCK-3045). Ablation faite : les trois lignes retirées → `test_les_gestes_sur_un_plan_exigent_une_preuve_recente_du_second_facteur` rouge (200 au lieu de 403), restaurées (md5 identique).
+- **Code figé** : `UpdatePlanRequest` → `code: prohibited` (ablation : rouge). `store` le garde obligatoire.
+- **Impact** : `PlanResource` gagne `agencies_count`, `trialing_count`, `past_due_count`, `fee_override_count` (`withCount`, sous-requêtes) et `monthly_revenue` (chaîne `numeric(14,2)`), posés par `PlanController` seul — absents d'un plan inclus dans un abonnement (testé).
+- **Une seule fonction** : la règle du MRR est extraite dans `PlatformReportingService::revenueQuery()` ; `subscriptionRevenueAt()` (total) et `mrrByPlanAt()` (groupé par plan, une requête) la lisent. **Écart assumé** : le code fait foi sur le ticket — le MRR compte `active` **et** `past_due` hors essai au point et période commencée (ADR-0057 §2), pas les seuls `active`. Test croisé discriminant (impayé, essai au point, période future) ; ablation par une somme naïve des `active` → rouge.
+- **Liste** : `GET /api/admin/subscriptions` (`AgencySubscriptionController@index`, `IndexAgencySubscriptionRequest`, `AgencySubscriptionRowResource`), 25/page, filtres et tri en liste blanche (422 sur `sort=unguard`, `filter[unguard]`, `filter[status]=ended`), recherche `CaseInsensitive` échappée, tri `status` par urgence, agence supprimée lisible. `started_at` = `created_at` (aucune colonne de début). `meta.counts` ignore `filter[status]` (onglets), garde `plan_id`/`search`.
+- **Front a minima** (`AdminPlansClient`) : le code d'une ligne est en lecture seule et ne part plus au `PATCH` ; les trois mutations passent par `avecGardeDoubleFacteur`. Test vitest ajouté.
+- Tests : `BillingPlansTest` (24 verts), `PlatformRevenueMrrTest`, `PlatformReportingTest`, `PlatformMetricsSnapshotTest`, `PlatformRoutesDefaultDenyTest`, `ProtectedActionsCoverageTest`, `AdminConsoleValidationTest`… (121 verts). Pint, ESLint propres ; tsc : 2 erreurs hors ticket (`platform.agencies.suspend`, autre agent).
+- Non traité (hors prescription) : `AgencySubscriptionController@store|cancel|updateOverrides` déplacent aussi la commission et ne sont pas sous step-up.

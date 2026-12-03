@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Admin\AiRoleController;
 use App\Http\Controllers\Api\Admin\AiUsageController;
 use App\Http\Controllers\Api\Admin\FeatureFlagController;
 use App\Http\Controllers\Api\Admin\IntegrationController as AdminIntegrationController;
+use App\Http\Controllers\Api\Admin\PlanController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
 use App\Http\Controllers\Api\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\Admin\PropertyModerationController;
@@ -338,6 +339,11 @@ final class ProtectedActions
         // TCK-2520 (ADR-0092) — offrir ou retirer la vitrine de l'annuaire d'une ville : de la valeur qui bouge.
         AdminAgencySpotlightController::class.'@store',
         AdminAgencySpotlightController::class.'@destroy',
+        // TCK-3045 (audit 10, décision 2a) — le prix et la commission d'un plan : les deux leviers de revenu de la
+        // plateforme. Créer, modifier ou retirer un plan ne se fait plus d'un jeton volé sans le TOTP.
+        PlanController::class.'@store',
+        PlanController::class.'@update',
+        PlanController::class.'@destroy',
 
         // Codes de secours : une session volée ne les lit plus sans le TOTP.
         TwoFactorController::class.'@recoveryCodes',

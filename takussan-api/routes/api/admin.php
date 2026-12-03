@@ -246,6 +246,8 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::post('plans', [PlanController::class, 'store'])->name('admin.plans.store');
     Route::patch('plans/{plan}', [PlanController::class, 'update'])->name('admin.plans.update');
     Route::delete('plans/{plan}', [PlanController::class, 'destroy'])->name('admin.plans.destroy');
+    // TCK-3045 — la liste transverse des abonnements des agences (qui paie quoi), super_admin seul.
+    Route::get('subscriptions', [AgencySubscriptionController::class, 'index'])->name('admin.subscriptions.index');
 
     Route::get('notification-templates', [NotificationTemplateController::class, 'index'])->name('admin.notification-templates.index');
     Route::get('notification-templates/{event}/{channel}', [NotificationTemplateController::class, 'show'])->name('admin.notification-templates.show');

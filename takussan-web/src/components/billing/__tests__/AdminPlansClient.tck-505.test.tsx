@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '@/components/ui/toast';
-import { fetchAdminPlans } from '@/lib/queries/super-admin';
+import { fetchAdminPlans, updateAdminPlan } from '@/lib/queries/super-admin';
 import { withIntl } from '@/test/intl';
 import type { Plan } from '@/types/super-admin';
 
@@ -12,6 +12,7 @@ import { AdminPlansClient } from '../AdminPlansClient';
 vi.mock('@/lib/queries/super-admin', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/super-admin')>()),
   fetchAdminPlans: vi.fn(),
+  updateAdminPlan: vi.fn(),
 }));
 
 const plan: Plan = {
@@ -82,5 +83,30 @@ describe('<AdminPlansClient> — grilles en colonnes dès xl seulement (TCK-505 
       expect(grille.className).not.toMatch(/\b(md|lg):grid-cols-\[/);
       expect(grille.className).toMatch(/\bxl:grid-cols-\[1fr_1fr_160px_140px_auto(_auto)?\]/);
     }
+  });
+});
+
+/**
+ * TCK-3045 (décision 8a) — le code d'un plan est figé à la création : l'API refuse `code` sur un `PATCH`
+ * (422). La ligne le montre en lecture seule et ne l'envoie plus — sans quoi chaque enregistrement échouerait.
+ */
+describe('<AdminPlansClient> — le code d\'un plan existant est figé (TCK-3045)', () => {
+  beforeEach(() => {
+    vi.mocked(fetchAdminPlans).mockResolvedValue({ data: [plan] });
+    vi.mocked(updateAdminPlan).mockResolvedValue({ data: plan });
+  });
+
+  it('montre le code en lecture seule et ne l\'envoie pas à l\'enregistrement', async () => {
+    monte();
+    const code = await screen.findByDisplayValue('starter');
+    expect(code).toHaveAttribute('readonly');
+
+    fireEvent.click(screen.getByRole('button', { name: /enregistrer/i }));
+
+    await waitFor(() => expect(updateAdminPlan).toHaveBeenCalledTimes(1));
+    const [id, corps] = vi.mocked(updateAdminPlan).mock.calls[0];
+    expect(id).toBe(1);
+    expect(corps).not.toHaveProperty('code');
+    expect(corps).toMatchObject({ label: 'Starter', monthly_price_xof: 15000, platform_fee_pct: 5 });
   });
 });

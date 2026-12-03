@@ -12,6 +12,7 @@ use App\Models\Property;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
@@ -446,12 +447,50 @@ class PlatformReportingService
      */
     public function subscriptionRevenueAt(CarbonInterface $atMoment): array
     {
+        $row = $this->revenueQuery($atMoment)->first();
+
+        $mrr = (float) ($row->mrr ?? 0);
+
+        return [
+            'mrr' => round($mrr, 2),
+            'arr' => round($mrr * 12, 2),
+            'active_subscriptions' => (int) ($row->paying_count ?? 0),
+            'mrr_trialing' => round((float) ($row->mrr_trialing ?? 0), 2),
+            'trialing_subscriptions' => (int) ($row->trialing_count ?? 0),
+        ];
+    }
+
+    /**
+     * TCK-3045 — le même revenu récurrent, PLAN PAR PLAN : la même requête que
+     * {@see self::subscriptionRevenueAt()}, groupée par `plan_id`. La somme des plans est le MRR du
+     * rapport au même instant, par construction. Le montant reste la chaîne décimale de la base
+     * (`numeric(14,2)`, jamais un flottant) ; un plan sans abonnement payant est absent.
+     *
+     * @return array<int, string> `plan_id` → MRR du plan (« 100000.00 »)
+     */
+    public function mrrByPlanAt(CarbonInterface $atMoment): array
+    {
+        return $this->revenueQuery($atMoment)
+            ->addSelect('agency_subscriptions.plan_id')
+            ->groupBy('agency_subscriptions.plan_id')
+            ->get()
+            ->mapWithKeys(fn ($row) => [(int) $row->plan_id => (string) $row->mrr])
+            ->all();
+    }
+
+    /**
+     * La RÈGLE du revenu récurrent, écrite une fois (TCK-595, ADR-0057 §2 ; TCK-3045) : abonnements
+     * non clos au point, dont la période a commencé, `trialing`/`active`/`past_due` ; payant = pas
+     * en essai au point. Lue par le rapport (total) et par la liste des plans (par plan).
+     */
+    private function revenueQuery(CarbonInterface $atMoment): QueryBuilder
+    {
         // `COALESCE` : un `trial_ends_at` nul rendrait le prédicat NULL, et `NOT NULL` écarterait
         // l'abonnement des DEUX sommes.
         $trialSql = '(agency_subscriptions.status = ? OR COALESCE(agency_subscriptions.trial_ends_at > ?, FALSE))';
         $trialBindings = [AgencySubscriptionStatus::Trialing->value, $atMoment];
 
-        $row = AgencySubscription::query()
+        return AgencySubscription::query()
             ->join('plans', 'plans.id', '=', 'agency_subscriptions.plan_id')
             ->where(function (Builder $q) use ($atMoment): void {
                 $q->whereNull('agency_subscriptions.ended_at')
@@ -465,23 +504,12 @@ class PlatformReportingService
             ])
             ->selectRaw(
                 "COUNT(*) FILTER (WHERE NOT {$trialSql}) AS paying_count, "
-                ."COALESCE(SUM(plans.monthly_price_xof) FILTER (WHERE NOT {$trialSql}), 0) AS mrr, "
+                ."CAST(COALESCE(SUM(plans.monthly_price_xof) FILTER (WHERE NOT {$trialSql}), 0) AS numeric(14,2)) AS mrr, "
                 ."COUNT(*) FILTER (WHERE {$trialSql}) AS trialing_count, "
                 ."COALESCE(SUM(plans.monthly_price_xof) FILTER (WHERE {$trialSql}), 0) AS mrr_trialing",
                 [...$trialBindings, ...$trialBindings, ...$trialBindings, ...$trialBindings],
             )
-            ->toBase()
-            ->first();
-
-        $mrr = (float) ($row->mrr ?? 0);
-
-        return [
-            'mrr' => round($mrr, 2),
-            'arr' => round($mrr * 12, 2),
-            'active_subscriptions' => (int) ($row->paying_count ?? 0),
-            'mrr_trialing' => round((float) ($row->mrr_trialing ?? 0), 2),
-            'trialing_subscriptions' => (int) ($row->trialing_count ?? 0),
-        ];
+            ->toBase();
     }
 
     private function periodStart(string $period, Carbon $end): Carbon
