@@ -54,23 +54,23 @@ Le super-admin prévient **le bon public** — dont les locataires, qu'aucun rô
 
 ## Delta à produire
 
-- [ ] **Amendement d'ADR d'abord** : la règle de ciblage est écrite dans [ADR-0005](../../../adr/0005-contrat-http-conserve-roles.md) (amendement du 2026-10-23, point 2, cité par `matches()`) ; l'amender, daté du jour, avant le code (OU → restriction, critères de public).
-- [ ] FormRequests (WO facultatif, `audiences`, brouillon par défaut), migration (`stopped_at`, `stopped_by_id`, éventuellement défaut de `is_active`), résolveur (règle réécrite, critères), route d'audience, route de relance, ressource (`state`, `dismissals_count`), journal.
-- [ ] Commande en lecture des annonces dont le public change ; relevé dans les notes.
-- [ ] `docs/models-spec.md` (`Announcement`) ; `docs/features.md` § 2.3 par `/sync-specs` après fusion.
+- [x] **Amendement d'ADR d'abord** : la règle de ciblage est écrite dans [ADR-0005](../../../adr/0005-contrat-http-conserve-roles.md) (amendement du 2026-10-23, point 2, cité par `matches()`) ; l'amender, daté du jour, avant le code (OU → restriction, critères de public).
+- [x] FormRequests (WO facultatif, `audiences`, brouillon par défaut), migration (`stopped_at`, `stopped_by_id`, éventuellement défaut de `is_active`), résolveur (règle réécrite, critères), route d'audience, route de relance, ressource (`state`, `dismissals_count`), journal.
+- [x] Commande en lecture des annonces dont le public change ; relevé dans les notes. *(dev : 0 annonce ; préproduction NON relevée — à jouer avant la promotion)*
+- [x] `docs/models-spec.md` (`Announcement`) ; `docs/features.md` § 2.3 par `/sync-specs` après fusion (à faire).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — `POST admin/announcements` sans `is_active` → `is_active = false`, `state = draft`. Ablation : retirer la règle → rouge.
-- [ ] AC2 — Création sans `title.wo` ni `body.wo` → 201 ; `GET /api/announcements` en `Accept-Language: wo` rend le titre français.
-- [ ] AC3 — `audiences: [tenants]` : un locataire à bail actif voit l'annonce ; un locataire à bail terminé et un agent ne la voient pas.
-- [ ] AC4 — Restriction : `roles: [agent]`, `agency_ids: [Dakar Immo]` → un agent de Teranga ne la voit pas (aujourd'hui il la voit) ; `rollout_percentage: 50` sur un public de 200 → entre 70 et 130 comptes la voient, et **les mêmes** à deux lectures. Ablation : remettre le OU → rouge.
-- [ ] AC4 bis — `rollout_percentage` absent, `0` ou `100` avec `roles: [agent]` → **tous** les agents la voient (la part ne restreint rien) ; ablation : traiter `0` comme « 0 % » → rouge.
-- [ ] AC5 — **Audience = diffusion** : sur 200 comptes variés et cinq segments (vide, rôles, critère, agence, part), `audience.count` égale le nombre de comptes pour lesquels `matches()` est vrai.
-- [ ] AC6 — `deactivate` → `state = stopped`, `stopped_at` posé ; un brouillon jamais publié reste `draft` ; `resume` → `live` (ou `scheduled` si `starts_at` futur) ; une annonce dont `ends_at` est passé → `ended`.
-- [ ] AC7 — `dismissals_count` = nombre de fermetures.
-- [ ] AC8 — `support` et `viewer` : 403 sur toutes les routes `admin/announcements*`, `audience` comprise.
-- [ ] AC9 — Les `down()` des migrations s'exécutent.
+- [x] AC1 — `POST admin/announcements` sans `is_active` → `is_active = false`, `state = draft`. Ablation : retirer la règle → rouge.
+- [x] AC2 — Création sans `title.wo` ni `body.wo` → 201 ; `GET /api/announcements` en `Accept-Language: wo` rend le titre français.
+- [x] AC3 — `audiences: [tenants]` : un locataire à bail actif voit l'annonce ; un locataire à bail terminé et un agent ne la voient pas.
+- [x] AC4 — Restriction : `roles: [agent]`, `agency_ids: [Dakar Immo]` → un agent de Teranga ne la voit pas (aujourd'hui il la voit) ; `rollout_percentage: 50` sur un public de 200 → entre 70 et 130 comptes la voient, et **les mêmes** à deux lectures. Ablation : remettre le OU → rouge.
+- [x] AC4 bis — `rollout_percentage` absent, `0` ou `100` avec `roles: [agent]` → **tous** les agents la voient (la part ne restreint rien) ; ablation : traiter `0` comme « 0 % » → rouge.
+- [x] AC5 — **Audience = diffusion** : sur 200 comptes variés et cinq segments (vide, rôles, critère, agence, part), `audience.count` égale le nombre de comptes pour lesquels `matches()` est vrai.
+- [x] AC6 — `deactivate` → `state = stopped`, `stopped_at` posé ; un brouillon jamais publié reste `draft` ; `resume` → `live` (ou `scheduled` si `starts_at` futur) ; une annonce dont `ends_at` est passé → `ended`.
+- [x] AC7 — `dismissals_count` = nombre de fermetures.
+- [x] AC8 — `support` et `viewer` : 403 sur toutes les routes `admin/announcements*`, `audience` comprise.
+- [x] AC9 — Les `down()` des migrations s'exécutent.
 
 ## Tests attendus
 
@@ -84,4 +84,20 @@ Le super-admin prévient **le bon public** — dont les locataires, qu'aucun rô
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+Re-mesures du 2026-12-03 (ce qui différait du contrat de données) :
+
+- **`roles:[tenant]` atteignait DÉJÀ les locataires** : `activeProfileTypes()` émet `tenant` (bail en cours) et `customer` depuis TCK-492 ; le docblock de `RoleTargeting` (front) est périmé. Le critère `audiences` reste utile : c'est lui que les agences restreignent par le bien du bail (un rôle sans agence demande un profil dans l'agence).
+- `Booking` n'a pas de lien direct au compte : réservation = `bookings.customer_id → customers.user_id` ; visite = `property_visits.visitor_id` **ou** `customer_id → customers.user_id`. Bail = `tenantLeases` (hasManyThrough `customers`), statuts `Lease::ONGOING_STATUSES`. Lignes supprimées en douceur exclues ; l'agence est celle du **bien** (`properties.agency_id`, bien supprimé compris).
+- Défaut de colonne `is_active` **gardé** à `true` (seeders, `JeuSemeTest`, tests qui créent par le modèle) : le brouillon par défaut est la règle de la création HTTP (`Admin\AnnouncementController::store`, `is_active => false` avant le validé : la garde `InstantRecuConvertiTest` veut que le contrôleur lise `validatedAvecInstants()`).
+- Relevé de la commande `announcements:segments-combines` : base de dev, **0 annonce** ; **préproduction non relevée** (pas d'accès depuis l'agent) — à jouer avant la promotion.
+
+## Livraison
+
+- ADR-0005 amendé (2026-12-03) : rôles ∪ critères, agences et part **restreignent** ; drapeaux inchangés (OU). Cas tranchés : rôle d'agence tenu **dans** l'agence cochée ; rôle sans agence = + profil actif dans l'agence.
+- Un prédicat : `AnnouncementAudienceScope::users()` (portée SQL) ; `matches()` = part (`bucket`) puis `whereKey()->exists()` ; `audienceCount()` = la même portée comptée, part tirée par paquets de 1 000. Cache 60 s (empreinte triée du segment + annonce).
+- `POST admin/announcements/audience` → `{count, public_count, exact, computed_at}` ; **écart** : sans `announcement_id`, une part restrictive ne peut pas se tirer (`bucket` lit l'id) → `count = public × %`, `exact: false` (TCK-3055 : passer l'id du brouillon pour la confirmation).
+- `POST admin/announcements/{id}/resume` (409 `announcement.not_stopped` hors arrêt) ; `deactivate` pose `stopped_at/by` et journalise `…_stopped` (remplace `…_deactivated`, aucun lecteur) ; un brouillon « désactivé » reste `draft` ; un `PATCH is_active=true` lève l'arrêt.
+- Ressource : `state` (`Announcement::state()`, `null` si les colonnes manquent aux sparse fieldsets), `stopped_at`, `stopped_by_id`, `dismissals_count` (`include=dismissalsCount`). Repli français **sur le bandeau seul** (la console rend le texte tel qu'enregistré).
+- Front a minima : WO facultatif dans la validation locale du composeur, types ; état local et « Désactiver » inchangés (TCK-3055).
+- Tests : `tests/Feature/Announcements/AnnouncementTargetingRuleTest.php` (AC3-5, oracle PHP `activeProfileTypes()` contre la portée SQL pour chaque rôle, négatifs compris, commande), `AnnouncementLifecycleTest.php` (AC1, 2, 6-8) ; classes existantes vertes sans modification. Ablations rouges puis restaurées (md5) : brouillon, restriction d'agence, part en OU, `0` = 0 %, repli WO, levée de l'arrêt au PATCH, statuts du bail, `revoked_at` du profil plateforme. `clients` compte réservations et visites de tout statut. AC9 : `migrate:rollback --path` puis `migrate --path` sur la base de dev.
+

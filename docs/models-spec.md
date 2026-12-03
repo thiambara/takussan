@@ -3384,13 +3384,15 @@ consignant le refus d'une pièce de profil ; pièces attendues = toutes celles q
 | Colonne | Type | Nullable | Défaut | Description |
 |---------|------|----------|--------|-------------|
 | id | bigint PK | | auto | |
-| title | jsonb | | | Titre par locale (`{fr, en, wo}`) |
-| body | jsonb | | | Corps multilingue |
+| title | jsonb | | | Titre par locale (`{fr, en, wo?}`) — `wo` facultatif (TCK-3054, wolof en pause) ; le bandeau reprend le français pour une langue absente |
+| body | jsonb | | | Corps multilingue, même règle |
 | severity | AnnouncementSeverity enum | | 'info' | info, success, warning, critical |
-| segment | jsonb | | | `{roles?: [...], agency_ids?: [...], rollout_percentage?: int}` — l'absence de segment = tout le monde |
+| segment | jsonb | | | `{roles?: [...], audiences?: [tenants, clients], agency_ids?: [...], rollout_percentage?: int}` — public = rôles ∪ critères (aucun → tout le monde), que les agences et la part progressive **restreignent** ; `null`, `0`, `100` = tout le public choisi ; clé inconnue = personne (TCK-3054, [ADR-0005, amendement du 2026-12-03](adr/0005-contrat-http-conserve-roles.md)) |
 | starts_at | datetime | | | |
 | ends_at | datetime | oui | null | Si null, jusqu'à désactivation explicite |
-| is_active | boolean | | true | |
+| is_active | boolean | | true | La création HTTP sans `is_active` pose `false` (brouillon, TCK-3054) |
+| stopped_at | datetime | oui | null | Arrêt par un super-admin (`deactivate`), effacé par `resume` ou une remise en diffusion (TCK-3054) |
+| stopped_by_id | FK users | oui | null | Qui l'a arrêtée |
 | created_by | FK users | oui | null | Super-admin auteur |
 | created_at / updated_at | datetime | | auto | |
 
@@ -3402,7 +3404,10 @@ consignant le refus d'une pièce de profil ; pièces attendues = toutes celles q
 
 **Relations :**
 - `creator()` → belongsTo User (via `created_by`)
-- `dismissals()` → hasMany AnnouncementDismissal
+- `dismissals()` → hasMany AnnouncementDismissal (`include=dismissalsCount`)
+- `stoppedBy()` → belongsTo User (via `stopped_by_id`)
+
+**État dérivé** (`state()`, TCK-3054) : `stopped` si `stopped_at`, sinon `draft` si `is_active` faux, sinon `scheduled` / `ended` / `live` selon la fenêtre (`AnnouncementState`).
 
 ---
 
@@ -6843,7 +6848,9 @@ Index : `(user_id, document)`.
 | **KycDossierStatus** 🆕 | pending, submitted, verified, rejected | KycDossier.status |
 | **AgencySubscriptionStatus** 🆕 | trialing, active, past_due, suspended, ended | AgencySubscription.status |
 | **PlatformPayoutStatus** 🆕 | pending, approved, processing, paid, failed, cancelled | PlatformPayout.status |
+| **AnnouncementAudience** 🆕 | tenants, clients | Announcement.segment.audiences (TCK-3054) |
 | **AnnouncementSeverity** 🆕 | info, success, warning, critical | Announcement.severity |
+| **AnnouncementState** 🆕 | draft, scheduled, live, ended, stopped | dérivé, `Announcement::state()` (TCK-3054) |
 | **Currency** | XOF, XAF, EUR, USD | Agency, Property, Booking, BookingPayment, Lease, LeasePayment |
 | **PropertyType** | land, house, apartment, villa, studio, room, office, shop, warehouse, factory, farm, hotel, resort, garage, parking, other | Property.type |
 | **ContractType** | sale, rent | Property.contract_type |

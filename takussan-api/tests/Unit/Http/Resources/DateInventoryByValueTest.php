@@ -57,6 +57,9 @@ class DateInventoryByValueTest extends TestCase
     private const CLES_JAMAIS_ATTEINTES = [
         'App\Http\Resources\AgencyUpgradeRequestResource::shared_identifiers' => '`when(super-admin)` — des listes '
             .'`{id, name}` d\'agences (TCK-601), jamais une date. Le parcours ne lit pas en super-admin.',
+        // TCK-3054
+        'App\Http\Resources\AnnouncementResource::dismissals_count' => '`whenCounted()` sur `include=dismissalsCount` '
+            .'(« fermée par N personnes ») : un ENTIER, jamais une date. Le sujet du parcours ne charge pas le compte.',
         'App\Http\Resources\Api\Admin\PlanResource::0' => '`mergeWhen()` des agrégats d\'impact (TCK-3045), posés par '
             .'`PlanController` seul : des comptes et une chaîne décimale, jamais une date. Le sujet nu n\'a pas d\'agrégats.',
         'App\Http\Resources\Api\Admin\PlatformPayoutResource::breakdown' => '`when()` sur un `additional()` que seul '

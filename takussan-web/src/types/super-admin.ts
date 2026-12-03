@@ -683,13 +683,20 @@ export type AnnouncementSeverity = 'info' | 'success' | 'warning' | 'critical';
 export type AnnouncementSegment = {
   roles?: string[];
   agency_ids?: number[];
+  // TCK-3054 (décision 8a) — les critères de public ; les agences et la part RESTREIGNENT (ADR-0005, 2026-12-03).
+  audiences?: AnnouncementAudience[];
   rollout_percentage?: number;
 };
+
+// TCK-3054 — le critère de public (`AnnouncementAudience`, API) et l'état dérivé au serveur.
+export type AnnouncementAudience = 'tenants' | 'clients';
+export type AnnouncementServerState = 'draft' | 'scheduled' | 'live' | 'ended' | 'stopped';
 
 export type AnnouncementLocaleMap = {
   fr: string;
   en: string;
-  wo: string;
+  // TCK-3054 (décision 7a) — facultatif pendant la pause du wolof.
+  wo?: string | null;
 };
 
 export type Announcement = {
@@ -701,6 +708,11 @@ export type Announcement = {
   starts_at: string;
   ends_at: string | null;
   is_active: boolean;
+  // TCK-3054 — l'état dérivé au serveur, l'arrêt, et « fermée par N » (`include=dismissalsCount`).
+  state?: AnnouncementServerState | null;
+  stopped_at?: string | null;
+  stopped_by_id?: number | null;
+  dismissals_count?: number;
   created_by: number | null;
   created_at: string | null;
   updated_at: string | null;

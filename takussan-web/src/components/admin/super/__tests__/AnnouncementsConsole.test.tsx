@@ -252,19 +252,34 @@ describe('console des annonces cross-tenant', () => {
     renderConsole();
 
     await user.click(await screen.findByRole('button', { name: /Éditer.*Maintenance samedi/i }));
-    await user.clear(screen.getByLabelText('Titre WO'));
+    await user.clear(screen.getByLabelText('Titre EN'));
     await user.click(screen.getByRole('button', { name: /Enregistrer les modifications/i }));
 
     // L'API refusait déjà (422 `required_with`), mais le bandeau ne DISAIT PAS lequel des six
     // champs manquait. Rien ne part sur le fil, et le champ fautif est désigné.
     expect(patchAdminAnnouncement).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Titre WO')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Titre EN')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Titre FR')).not.toHaveAttribute('aria-invalid');
     expect(screen.getByRole('alert')).toHaveTextContent('Ce champ est requis.');
 
     // La marque tombe dès que le champ est rempli — sans re-soumettre pour l'apprendre.
-    await user.type(screen.getByLabelText('Titre WO'), 'Maintenance ci dibéer');
+    await user.type(screen.getByLabelText('Titre EN'), 'Maintenance on Sunday');
+    expect(screen.getByLabelText('Titre EN')).not.toHaveAttribute('aria-invalid');
+  });
+
+  // TCK-3054 (décision 7a) — le wolof est facultatif pendant la pause : un WO vide part.
+  it('laisse partir une annonce sans wolof', async () => {
+    vi.mocked(fetchAdminAnnouncements).mockResolvedValue(liste([enDiffusion]));
+    vi.mocked(patchAdminAnnouncement).mockResolvedValue(enDiffusion as never);
+    const user = userEvent.setup();
+    renderConsole();
+
+    await user.click(await screen.findByRole('button', { name: /Éditer.*Maintenance samedi/i }));
+    await user.clear(screen.getByLabelText('Titre WO'));
+    await user.click(screen.getByRole('button', { name: /Enregistrer les modifications/i }));
+
     expect(screen.getByLabelText('Titre WO')).not.toHaveAttribute('aria-invalid');
+    await waitFor(() => expect(patchAdminAnnouncement).toHaveBeenCalled());
   });
 
   it('rend la sévérité TRADUITE dans la table, pas son slug', async () => {

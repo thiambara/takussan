@@ -230,9 +230,10 @@ export function isoToLocalInput(iso: string | null): string {
  * s'en sert pour rendre, `champsDeLocaleVides` pour juger.
  */
 const LOCALE_FIELDS = [
-  { label: 'FR', titleKey: 'titleFr', bodyKey: 'bodyFr' },
-  { label: 'EN', titleKey: 'titleEn', bodyKey: 'bodyEn' },
-  { label: 'WO', titleKey: 'titleWo', bodyKey: 'bodyWo' },
+  { label: 'FR', titleKey: 'titleFr', bodyKey: 'bodyFr', obligatoire: true },
+  { label: 'EN', titleKey: 'titleEn', bodyKey: 'bodyEn', obligatoire: true },
+  // TCK-3054 (décision 7a, wolof en pause) — facultatif : l'API rend le français à sa place.
+  { label: 'WO', titleKey: 'titleWo', bodyKey: 'bodyWo', obligatoire: false },
 ] as const;
 
 /**
@@ -243,7 +244,7 @@ const LOCALE_FIELDS = [
  * le bandeau d'erreur rendait un message global, et l'écran laissait chercher lequel des six.
  */
 function champsDeLocaleVides(form: FormState): string[] {
-  return LOCALE_FIELDS.flatMap(({ titleKey, bodyKey }) => (
+  return LOCALE_FIELDS.filter(({ obligatoire }) => obligatoire).flatMap(({ titleKey, bodyKey }) => (
     [titleKey, bodyKey].filter((cle) => form[cle].trim() === '')
   ));
 }

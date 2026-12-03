@@ -101,6 +101,10 @@ return [
         'role_unknown' => 'Unknown AI role.',
         'usage_unknown' => 'Unknown AI usage.',
     ],
+    // TCK-3054 — la relance d'une annonce.
+    'announcement' => [
+        'not_stopped' => 'Only a stopped announcement can be resumed.',
+    ],
     'auth' => [
         'account_blocked' => 'This account is blocked.',
         'insufficient_privileges' => 'Insufficient privileges.',

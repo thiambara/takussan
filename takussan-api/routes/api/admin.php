@@ -306,8 +306,12 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
 
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('admin.announcements.index');
     Route::post('announcements', [AnnouncementController::class, 'store'])->name('admin.announcements.store');
+    // TCK-3054 — le compte d'audience d'un segment (littéral avant `{announcement}`), et la relance d'une annonce arrêtée.
+    Route::post('announcements/audience', [AnnouncementController::class, 'audience'])->name('admin.announcements.audience');
     Route::patch('announcements/{announcement}', [AnnouncementController::class, 'update'])->name('admin.announcements.update');
     Route::post('announcements/{announcement}/deactivate', [AnnouncementController::class, 'deactivate'])->name('admin.announcements.deactivate');
+    // TCK-3054 — relancer une annonce arrêtée.
+    Route::post('announcements/{announcement}/resume', [AnnouncementController::class, 'resume'])->name('admin.announcements.resume');
 
     // TCK-227 — Cross-tenant reporting (read-only). TCK-600 : tout niveau.
     Route::middleware($geste(PlatformAbility::ReportsView))->group(function () {
