@@ -178,7 +178,7 @@ describe('/super-admin — l’accueil de la console par niveau (TCK-3038)', () 
     await monter(SUPER, SUPER_ADMIN);
 
     const action = screen.getByTestId('action-equipe');
-    expect(action).toHaveTextContent('Pape Ndiaye · Données personnelles consultées · Awa Ndiaye');
+    expect(action).toHaveTextContent('Pape Ndiaye a ouvert la fiche d’Awa Ndiaye'); // TCK-3077 — la phrase du journal (`PhraseDAction`)
     expect(document.body.textContent).not.toMatch(/User #/);
     expect(screen.getByRole('link', { name: /Tout le journal/ })).toHaveAttribute('href', '/super-admin/audit');
     liensTousPermis(SUPER);

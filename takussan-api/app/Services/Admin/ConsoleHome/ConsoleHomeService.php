@@ -204,6 +204,12 @@ class ConsoleHomeService
                 'event' => $line['event'],
                 'subject' => $line['subject'],
                 'at' => $line['at'],
+                // TCK-3077 — ce qu'il faut à `PhraseDAction` pour écrire LA MÊME phrase qu'au journal : l'opérateur
+                // derrière une consultation, la famille, l'avant → après (tiré des propriétés expurgées).
+                'log_name' => $line['log_name'],
+                'family' => $line['family'],
+                'impersonator' => $line['impersonator'],
+                'changes' => $line['changes'],
             ])->values()->all();
     }
 }

@@ -1,4 +1,5 @@
 import { appelBff } from '@/lib/bff';
+import type { ActiviteNommee } from '@/lib/audit-events';
 
 /**
  * TCK-3038 (ADR-0142 § 6) — l'accueil de la console en UNE lecture, `GET /api/admin/console/home` : la clé TanStack,
@@ -71,13 +72,8 @@ export interface ChiffreDuMois {
   readonly trialing?: number;
 }
 
-export interface ActionDeLEquipe {
-  readonly id: number;
-  readonly causer: { readonly id: number; readonly name: string | null } | null;
-  readonly event: string | null;
-  readonly subject: { readonly type: string; readonly id: number; readonly label: string | null } | null;
-  readonly at: string | null;
-}
+// TCK-3077 — la forme du contrat des noms, commune avec le journal d'audit (`impersonator`, `family`, `changes`).
+export type ActionDeLEquipe = ActiviteNommee;
 
 export interface AccueilConsole {
   readonly generated_at: string;

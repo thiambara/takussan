@@ -1,5 +1,6 @@
 import { ApiError } from '@/lib/api';
 import type { PlatformLevel } from '@/lib/platform-abilities';
+import type { ActiviteNommee } from '@/lib/audit-events';
 import type { BulkFailure } from '@/types/agent-crm';
 import type { AgencyUpgradeRequestStatus } from '@/types/agency-upgrade';
 import type {
@@ -469,6 +470,26 @@ export interface AuditLogFilterParams {
    * liste des journaux vit côté API, nommée en constante ; le front ne la recopie pas.
    */
   sensitive?: boolean;
+  // TCK-3077 — la famille (`App\Services\Audit\AuditFamilies`), l'objet par sa clé stable et son id, les actions
+  // faites en consultant le compte d'une personne.
+  family?: string;
+  subjectId?: number;
+  impersonated?: boolean;
+}
+
+/** TCK-3077 — une page du journal d'audit, au contrat des noms (`ActivityLabels`). */
+export interface PageDuJournalDAudit {
+  readonly data: ActiviteNommee[];
+  readonly meta: {
+    readonly total: number;
+    readonly current_page: number;
+    readonly last_page: number;
+    readonly per_page: number;
+    /** Le journal entier, pour « N entrées sur M » quand un filtre est posé. */
+    readonly journal_total?: number;
+    /** La table des familles de l'API : les événements nommés, par famille (« Plus de filtres »). */
+    readonly events_by_family?: Readonly<Record<string, readonly string[]>>;
+  };
 }
 
 /** Les filtres de l'audit plateforme, sérialisés À L'IDENTIQUE pour la liste et pour l'export. */
@@ -477,6 +498,9 @@ function auditFilterQuery(params: AuditLogFilterParams): URLSearchParams {
   if (params.event) qs.set('filter[event]', params.event);
   if (params.causerId) qs.set('filter[causer_id]', String(params.causerId));
   if (params.subjectType) qs.set('filter[subject_type]', params.subjectType);
+  if (params.subjectId) qs.set('filter[subject_id]', String(params.subjectId));
+  if (params.family) qs.set('filter[family]', params.family);
+  if (params.impersonated) qs.set('filter[impersonated]', '1');
   if (params.dateFrom) qs.set('filter[date_from]', params.dateFrom);
   if (params.dateTo) qs.set('filter[date_to]', params.dateTo);
   if (params.sensitive) qs.set('filter[sensitive]', '1');
@@ -486,8 +510,8 @@ function auditFilterQuery(params: AuditLogFilterParams): URLSearchParams {
 export async function fetchAuditLog(params: AuditLogFilterParams & {
   page?: number;
   perPage?: number;
-} = {}): Promise<AuditLogResponse> {
-  return appelBff<AuditLogResponse>(cheminApi`/api/super-admin/audit?${requeteJournalAudit(params).toString()}`);
+} = {}): Promise<PageDuJournalDAudit> {
+  return appelBff<PageDuJournalDAudit>(cheminApi`/api/super-admin/audit?${requeteJournalAudit(params).toString()}`);
 }
 
 /** TCK-1828 — la requête du journal d'audit, lue par le navigateur et par l'accueil serveur. */
@@ -498,7 +522,7 @@ export function requeteJournalAudit(params: AuditLogFilterParams & {
   const qs = auditFilterQuery(params);
   if (params.page) qs.set('page', String(params.page));
   if (params.perPage) qs.set('per_page', String(params.perPage));
-  qs.set('include', 'causer');
+  // TCK-3077 — plus d'`include=causer` : l'API nomme l'auteur et l'objet par lot (`ActivityLabels`).
   return qs;
 }
 

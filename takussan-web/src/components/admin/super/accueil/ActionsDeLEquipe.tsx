@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { ActionDeLEquipe } from '@/lib/queries/accueil-console-cles';
 
+import { PhraseDAction } from '../PhraseDAction';
+
 import { useLienPermis } from './liens';
 
 function initiales(nom: string | null): string {
@@ -21,25 +23,14 @@ function initiales(nom: string | null): string {
 
 /**
  * TCK-3038 — « Dernières actions de l'équipe » (`super_admin` seul : l'API ne rend pas `team_actions` au-dessous).
- * Une ligne simple : l'auteur et l'objet NOMMÉS par l'API (jamais « User # »), l'événement traduit, l'heure. La
- * phrase complète (« a débloqué le compte de… ») est le composant `PhraseDAction` de TCK-3077.
+ * Une ligne : la phrase de l'action (`PhraseDAction`, TCK-3077 — la même qu'au journal d'audit : l'auteur et l'objet
+ * NOMMÉS par l'API, jamais « User # »), l'heure.
  */
 export function ActionsDeLEquipe({ actions }: { readonly actions: readonly ActionDeLEquipe[] }) {
   const t = useTranslations('superAdmin.accueil.equipe');
-  const tEvenements = useTranslations('admin.audit.events');
   const f = useFormatteurs();
   const journal = useLienPermis('/super-admin/audit');
 
-  const evenement = (cle: string | null) => (cle && tEvenements.has(cle) ? tEvenements(cle) : (cle ?? ''));
-  const objet = (a: ActionDeLEquipe): string | null => {
-    if (!a.subject) return null;
-    if (a.subject.label === null) return t('objetSupprime');
-    if (a.subject.type === 'payout_period') {
-      return t('periode', { mois: f.date(`${a.subject.label}-15T12:00:00Z`, { dateStyle: undefined, month: 'long', year: 'numeric' }) });
-    }
-    if (a.subject.type === 'maintenance_window') return f.dateTime(a.subject.label);
-    return a.subject.label;
-  };
   const quand = (instant: string | null) => {
     if (!instant) return '';
     const jour = f.date(instant);
@@ -64,8 +55,6 @@ export function ActionsDeLEquipe({ actions }: { readonly actions: readonly Actio
       ) : (
         <ul className="divide-y divide-border">
           {actions.map((a) => {
-            const auteur = a.causer?.name ?? t('systeme');
-            const cible = objet(a);
             return (
               <li key={a.id} className="flex min-h-[42px] items-center gap-3 px-4 text-[13px]" data-testid="action-equipe">
                 <span
@@ -74,15 +63,8 @@ export function ActionsDeLEquipe({ actions }: { readonly actions: readonly Actio
                 >
                   {initiales(a.causer?.name ?? null) || '⚙'}
                 </span>
-                <span className="min-w-0 flex-1 truncate">
-                  <strong className="font-semibold">{auteur}</strong> · {evenement(a.event)}
-                  {cible ? (
-                    <>
-                      {' · '}
-                      <strong className="font-medium">{cible}</strong>
-                    </>
-                  ) : null}
-                </span>
+                {/* TCK-3077 — la phrase du journal d'audit, mot pour mot : `PhraseDAction`, écrit une fois. */}
+                <PhraseDAction activite={a} className="min-w-0 flex-1 truncate" />
                 <span className="flex-none tabular-nums text-muted-foreground">{quand(a.at)}</span>
               </li>
             );

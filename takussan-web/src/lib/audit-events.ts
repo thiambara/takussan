@@ -44,3 +44,55 @@ export function libelleEvenementAudit(
   if (isKnownAuditEvent(entree.event)) return traduire(entree.event);
   return entree.description || entree.event || null;
 }
+
+/* ───────────────────────── TCK-3077 — le journal d'audit en phrases ───────────────────────── */
+
+/** TCK-3077 — les familles du journal, dans l'ordre des filtres (`App\Services\Audit\AuditFamilies`). */
+export const FAMILLES_DU_JOURNAL = ['accounts', 'money', 'settings', 'account_consultation', 'moderation', 'radar', 'platform'] as const;
+export type FamilleDuJournal = (typeof FAMILLES_DU_JOURNAL)[number];
+
+/** Les clés stables d'objet que l'API rend (`ActivityLabels::SUBJECT_TYPES`), et `other` pour le reste. */
+export type TypeDObjet =
+  | 'user'
+  | 'agency'
+  | 'property'
+  | 'lease'
+  | 'payout_period'
+  | 'platform_setting'
+  | 'feature_flag'
+  | 'maintenance_window'
+  | 'privacy_request'
+  | 'data_export'
+  | 'other';
+
+/**
+ * TCK-3077 — une activité au contrat des noms, commun au journal d'audit (`GET admin/audit`) et aux « Dernières
+ * actions de l'équipe » de l'accueil (`team_actions`) : l'auteur et l'objet NOMMÉS (jamais une classe PHP),
+ * l'opérateur derrière une action faite en consultant un compte, l'avant → après tiré des propriétés expurgées.
+ * L'accueil n'envoie pas `properties` ; il peut ne pas envoyer non plus les champs facultatifs.
+ */
+export interface ActiviteNommee {
+  readonly id: number;
+  readonly event: string | null;
+  readonly log_name?: string | null;
+  readonly family?: string | null;
+  readonly at: string | null;
+  readonly causer: { readonly id: number; readonly name: string | null } | null;
+  readonly subject: { readonly type: string; readonly id: number; readonly label: string | null } | null;
+  readonly impersonator?: { readonly id: number; readonly name: string | null } | null;
+  readonly changes?: readonly { readonly field: string; readonly before: unknown; readonly after: unknown }[];
+  readonly properties?: Record<string, unknown> | null;
+}
+
+/** La clé de traduction d'un événement : les points de l'API (`property.approved`) ne sont pas des clés next-intl. */
+export function cleDEvenement(event: string): string {
+  return event.replace(/\./g, '_');
+}
+
+/**
+ * « de » élidé devant une voyelle (« d’Awa Ndiaye », « d’octobre 2026 ») : la phrase de la maquette, mot pour mot.
+ * Le `h` est laissé de côté : aspiré ou muet, un nom propre ne se devine pas.
+ */
+export function commenceParUneVoyelle(nom: string): boolean {
+  return /^[aeiouâàäéèêëîïôöûùüœ]/i.test(nom.trim());
+}

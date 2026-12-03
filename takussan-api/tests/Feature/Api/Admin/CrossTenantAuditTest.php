@@ -29,9 +29,10 @@ class CrossTenantAuditTest extends TestCase
 
         $response = $this->getJson('/api/admin/audit?filter[event]=super_admin_agency_suspended&sort=-created_at')
             ->assertOk()
-            ->assertJsonStructure(['data' => [['id', 'event', 'subject_id']], 'meta' => ['total']]);
+            ->assertJsonStructure(['data' => [['id', 'event', 'subject' => ['type', 'id', 'label']]], 'meta' => ['total']]);
 
-        $events = collect($response->json('data'))->pluck('subject_id')->all();
+        // TCK-3077 — l'objet au contrat des noms : `subject {type, id, label}`.
+        $events = collect($response->json('data'))->pluck('subject.id')->all();
         $this->assertContains($agencyA->id, $events);
         $this->assertContains($agencyB->id, $events);
     }

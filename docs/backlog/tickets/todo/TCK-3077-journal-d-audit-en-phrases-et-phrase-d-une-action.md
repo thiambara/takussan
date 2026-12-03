@@ -85,27 +85,27 @@ Le front possède le texte (principe 5) : l'API ne rend aucune phrase.
 
 ## Delta à produire
 
-- [ ] API : `ActivityLabels`, `family`, `impersonator`, `changes`, `filter[family]`, `filter[impersonated]`, `subject_type` par clé stable ; tests.
-- [ ] `PhraseDAction` et les gabarits par événement de `lib/audit-events.ts`.
-- [ ] `CrossTenantAuditTable.tsx` remplacé : liste par jour, filtres, panneau, téléphone.
-- [ ] L'accueil : « Dernières actions de l'équipe » rendu par `PhraseDAction` (si TCK-3038 est fusionné : remplacer sa ligne ; sinon TCK-3038 l'importe).
-- [ ] Références gelées de `console-f13-journal` a=a et entrée dans `references/retenues.json`.
-- [ ] Tests (harnais `rendre` / `doublerLApi()`).
+- [x] API : `ActivityLabels`, `family`, `impersonator`, `changes`, `filter[family]`, `filter[impersonated]`, `subject_type` par clé stable ; tests.
+- [x] `PhraseDAction` et les gabarits par événement de `lib/audit-events.ts`.
+- [x] `CrossTenantAuditTable.tsx` remplacé : liste par jour, filtres, panneau, téléphone.
+- [x] L'accueil : « Dernières actions de l'équipe » rendu par `PhraseDAction` (si TCK-3038 est fusionné : remplacer sa ligne ; sinon TCK-3038 l'importe).
+- [x] Références gelées de `console-f13-journal` a=a et entrée dans `references/retenues.json`.
+- [x] Tests (harnais `rendre` / `doublerLApi()`).
 
 ## Critères d'acceptation
 
-- [ ] AC1 — API, jeu connu : l'activité « Pape Ndiaye débloque Awa Ndiaye » rend `causer: {name: "Pape Ndiaye"}`, `subject: {type: "user", label: "Awa Ndiaye"}`, `family: "accounts"` ; une activité écrite pendant une consultation rend `impersonator: {name: <opérateur>}` et `causer` = la personne consultée ; aucune valeur de `causer`/`subject` ne contient `App\\`.
-- [ ] AC2 — Le réglage « frais de retard » passé de 5 à 3 rend `changes: [{field: <clé>, before: 5, after: 3}]` ; un `properties` qui porte un jeton ou un mot de passe n'en laisse rien passer dans `changes` (expurgé). **Ablation** : tirer `changes` des propriétés brutes → rouge.
-- [ ] AC3 — 25 lignes de 6 types d'objets : le nombre de requêtes SQL de l'index ne dépend pas du nombre de lignes (25 et 50 lignes → même compte).
-- [ ] AC4 — Front : les trois phrases de la maquette (déblocage, réglage avant → après, consultation d'un compte) sont rendues mot pour mot sur le jeu correspondant ; « User # » et « App\\ » absents du DOM ; `causer: null` → « Le système ».
-- [ ] AC5 — **Même phrase** : une même activité rendue par `PhraseDAction` dans le journal et dans « Dernières actions de l'équipe » produit le même `textContent` (test commun aux deux pages).
-- [ ] AC6 — Filtres : Famille « Réglages » envoie `filter[family]=settings` ; choisir « Dakar Immo » dans Objet envoie `filter[subject_type]=agency&filter[subject_id]=<id>` ; choisir un compte non opérateur dans Auteur envoie son `filter[causer_id]` ; choisir « Compte débloqué » dans « Plus de filtres » envoie `filter[event]=<clé>` ; aucun champ de saisie libre de clé d'événement ni d'identifiant numérique.
-- [ ] AC7 — `viewer` et `support` sur `/super-admin/audit` : « Réservé » ; ni « Exporter », ni « Gestes sensibles », ni filtre dans le DOM ; zéro lecture de `admin/audit`.
-- [ ] AC8 — Non-régression : « Exporter… » envoie les filtres affichés et dit « N lignes exportées » ; 422 `activity_log.export_too_large` dit en clair « Plus de 25 000 lignes : resserrez les filtres ».
+- [x] AC1 — API, jeu connu : l'activité « Pape Ndiaye débloque Awa Ndiaye » rend `causer: {name: "Pape Ndiaye"}`, `subject: {type: "user", label: "Awa Ndiaye"}`, `family: "accounts"` ; une activité écrite pendant une consultation rend `impersonator: {name: <opérateur>}` et `causer` = la personne consultée ; aucune valeur de `causer`/`subject` ne contient `App\\`.
+- [x] AC2 — Le réglage « frais de retard » passé de 5 à 3 rend `changes: [{field: <clé>, before: 5, after: 3}]` ; un `properties` qui porte un jeton ou un mot de passe n'en laisse rien passer dans `changes` (expurgé). **Ablation** : tirer `changes` des propriétés brutes → rouge.
+- [x] AC3 — 25 lignes de 6 types d'objets : le nombre de requêtes SQL de l'index ne dépend pas du nombre de lignes (25 et 50 lignes → même compte).
+- [x] AC4 — Front : les trois phrases de la maquette (déblocage, réglage avant → après, consultation d'un compte) sont rendues mot pour mot sur le jeu correspondant ; « User # » et « App\\ » absents du DOM ; `causer: null` → « Le système ».
+- [x] AC5 — **Même phrase** : une même activité rendue par `PhraseDAction` dans le journal et dans « Dernières actions de l'équipe » produit le même `textContent` (test commun aux deux pages).
+- [x] AC6 — Filtres : Famille « Réglages » envoie `filter[family]=settings` ; choisir « Dakar Immo » dans Objet envoie `filter[subject_type]=agency&filter[subject_id]=<id>` ; choisir un compte non opérateur dans Auteur envoie son `filter[causer_id]` ; choisir « Compte débloqué » dans « Plus de filtres » envoie `filter[event]=<clé>` ; aucun champ de saisie libre de clé d'événement ni d'identifiant numérique.
+- [x] AC7 — `viewer` et `support` sur `/super-admin/audit` : « Réservé » ; ni « Exporter », ni « Gestes sensibles », ni filtre dans le DOM ; zéro lecture de `admin/audit`.
+- [x] AC8 — Non-régression : « Exporter… » envoie les filtres affichés et dit « N lignes exportées » ; 422 `activity_log.export_too_large` dit en clair « Plus de 25 000 lignes : resserrez les filtres ».
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3077.json` (modèle de TCK-2684) : les huit écrans de `console-f13-journal` a=a cités plus haut, persona (`super_admin`, `support`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (coque), alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3077.json` (modèle de TCK-2684) : les huit écrans de `console-f13-journal` a=a cités plus haut, persona (`super_admin`, `support`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (coque), alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
@@ -121,3 +121,13 @@ Le front possède le texte (principe 5) : l'API ne rend aucune phrase.
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+## Livraison
+
+- API : `ActivityLabels` nomme `causer`/`subject` (bail = titre du bien, chargé d'avance : même nombre de requêtes à 25 et 50 lignes), `impersonator`, `family` (`AuditFamilies`, recensement de chaque `->event(...)` gardé par test), `changes` expurgés par `PropertyRedactor`. Filtres `family`, `impersonated`, `subject_type` par clé stable. Meta : `journal_total`, `events_by_family`. `description` quitte l'index ; l'export CSV est inchangé.
+- Front : `PhraseDAction` (un gabarit par événement sous `superAdmin.journal.actions.*`, repli « <auteur> — <libellé> · <objet> »). `JournalDAudit` remplace `CrossTenantAuditTable` (supprimé avec son test). L'accueil (TCK-3038) rend « Dernières actions de l'équipe » par `PhraseDAction`.
+- Mois du reversement : l'API le rend en donnée (« 2026-10 », comme TCK-3038) ; le front l'écrit (« octobre 2026 »).
+- Écarts assumés : le réglage porte son nom du catalogue (« Pénalité de retard d'un bail neuf », et non « Frais de retard ») ; la période par défaut est « Toute la période » (et non 30 jours) ; le bail se nomme « Bail · <titre du bien> ».
+- Ablations (rouge puis md5 restauré) : `changes` tirés des propriétés brutes (AC2) ; chargement d'avance du bail retiré (AC3) ; `radar_published` retiré du recensement ; filtre SQL `platform` ; garde de page `/super-admin/audit` (AC7).
+- Tests : API `ActivityLabelsTest`, `CrossTenantAuditIndexTest`, `AuditFamiliesTest`, plus les tests existants ajustés (CrossTenantAudit, Export, AgencyAuditScope) ; front `JournalDAudit.test.tsx` (9) et `accueil.test.tsx`.
+- Fidélité : références `console-f13-journal` a=a gelées (8 écrans × 3 appareils), fiche `TCK-3077.json`. AC-F2 à AC-F6 restent ouverts : seul l'écran 0 a été capturé au navigateur, et aucune comparaison nœud à nœud n'a été faite.
