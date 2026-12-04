@@ -172,6 +172,8 @@ export function ModelesDeNotification() {
           ouvert={enAttente !== null}
           nom={detail.name}
           canal={t(`canaux.${detail.channel}`)}
+          codeCanal={detail.channel}
+          vers={enAttente && enAttente.event !== detail.event ? (items.find((i) => i.event === enAttente.event)?.name ?? null) : null}
           onContinuer={() => setEnAttente(null)}
           onAbandonner={() => {
             if (enAttente) appliquer(enAttente);
@@ -681,12 +683,17 @@ function DialogueDAbandon({
   ouvert,
   nom,
   canal,
+  codeCanal,
+  vers,
   onContinuer,
   onAbandonner,
 }: {
   readonly ouvert: boolean;
   readonly nom: string;
   readonly canal: string;
+  readonly codeCanal: NotificationTemplateChannel;
+  /** CONF-3 — l'événement qu'on s'apprête à ouvrir (maquette : « En ouvrant « Paiement reçu »… ») ; `null` pour un autre canal ou une autre langue du même événement. */
+  readonly vers: string | null;
   readonly onContinuer: () => void;
   readonly onAbandonner: () => void;
 }) {
@@ -696,10 +703,10 @@ function DialogueDAbandon({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('abandonTitre')}</DialogTitle>
-          <DialogDescription>{t('abandonCorps', { nom, canal })}</DialogDescription>
+          <DialogDescription>{vers ? t('abandonCorpsVers', { nom, canal: codeCanal, vers }) : t('abandonCorps', { nom, canal })}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onContinuer}>{t('continuer')}</Button>
+          <Button type="button" variant="ghost" onClick={onContinuer}>{t('resterSur', { nom })}</Button>
           <Button type="button" variant="destructive" onClick={onAbandonner}>{t('abandonner')}</Button>
         </DialogFooter>
       </DialogContent>

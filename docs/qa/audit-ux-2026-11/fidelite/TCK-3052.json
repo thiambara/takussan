@@ -106,7 +106,7 @@
    "approche": "a",
    "ecran": 7,
    "nom": "Avis suspect",
-   "route": "/super-admin/moderation/avis?sort=suspicious",
+   "route": "/super-admin/moderation/avis",
    "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-moderation/a-7-telephone.json",

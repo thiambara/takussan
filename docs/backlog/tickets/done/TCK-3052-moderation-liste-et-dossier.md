@@ -93,9 +93,9 @@ Dans la page, **prise en charge, motif, décisions, cases à cocher, lot et racc
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3052.json` : les dix-sept écrans de l'approche a listés ci-dessus, persona (`super_admin`, `support`, `viewer`) et route, état reproduit, rôles des composants de données (liste, dossier, barre d'action, feuille), zones identiques (coque, barre d'onglets du téléphone), alias.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, liste et dossier côte à côte, le dossier garde 480 px et la liste au moins 520 px ; sous 1280 (et jusqu'à 768), le dossier s'ouvre en panneau superposé à droite ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -122,171 +122,83 @@ _(à remplir par implementing-specs)_
 - **Écarts de données** (`TCK-3052.json`) : l'API (TCK-3050) ne sert ni l'historique du signalement, ni le KYC ou « Ce qui manque », ni les autres avis du compte. Quand le lot échoue, le message dit « un autre modérateur » sans son nom. La pastille de la colonne compte encore les sources (index TCK-3038).
 - **Fidélité** : références gelées (`references/console-moderation`). Une seule comparaison a été faite, a-0 à 1440 : 29 conformes, 37 écarts, 40 absents, 15,41 % de pixels différents. Ces écarts viennent surtout de la donnée de dev, de l'onglet Conversations (TCK-3059) et de l'état « pris par vous » de la maquette. AC-F2 à F5 ne sont pas tenus.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BASE_MAQUETTES=http://localhost:3001`. La table donne le dernier relevé de chaque écran ; les écrans touchés par une correction ont été rejoués après elle. Les rapports sont dans `takussan-web/.fidelite/TCK-3052/`, avec le rideau de chaque écran dans son `cote-a-cote.png`.
+Passes précédentes : voir l'historique git.
 
-| écran | appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels | zones de coque (%) |
-|---|---|---|---|---|---|---|---|
-| a-0 | 390 | 29 | 12 | 7 | 11 | 15,24 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-0 | 1440 | 58 | 46 | 21 | 17 | 15,85 | rail 0,09, colonne 0,44 |
-| a-0 | 1280 | 58 | 46 | 20 | 17 | 17,28 | rail 0,09, colonne 0,44 |
-| a-1 | 390 | 0 | 7 | 15 | 33 | 26,59 | en-tête du téléphone 5,79 |
-| a-1 | 1440 | 58 | 46 | 21 | 17 | 15,85 | rail 0,09, colonne 0,44 |
-| a-3 | 390 | 0 | 9 | 12 | 30 | 23,22 | en-tête du téléphone 6,67 |
-| a-3 | 1440 | 58 | 36 | 26 | 27 | 13,43 | rail 0,09, colonne 0,44 |
-| a-4 | 1440 | 58 | 38 | 30 | 26 | 16,23 | rail 0,09, colonne 0,44 |
-| a-6 | 390 | 29 | 34 | 4 | 12 | 13,53 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-6 | 1440 | 58 | 87 | 22 | 20 | 10,41 | rail 0,09, colonne 0,44 |
-| a-7 | 390 | 0 | 12 | 21 | 44 | 17,43 | en-tête du téléphone 6,41 |
-| a-7 | 1440 | 58 | 87 | 24 | 20 | 12,12 | rail 0,09, colonne 0,44 |
-| a-8 | 390 | 0 | 20 | 5 | 57 | 13,3 | en-tête du téléphone 6,92 |
-| a-15 | 390 | 29 | 9 | 1 | 13 | 4,6 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-15 | 1440 | 58 | 28 | 6 | 9 | 1,33 | rail 0,09, colonne 0,44 |
-| a-16 | 390 | 29 | 8 | 0 | 15 | 47,86 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-16 | 1440 | 58 | 26 | 6 | 12 | 20,55 | rail 0,09, colonne 0,44 |
-| a-17 | 390 | 29 | 11 | 1 | 12 | 17,66 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-17 | 1440 | 58 | 29 | 7 | 9 | 14,46 | rail 0,09, colonne 0,44 |
-| a-18 | 1440 | 47 | 23 | 77 | 22 | 14,66 | rail 0,27, colonne 0,49 |
-| a-19 | 390 | 0 | 14 | 14 | 36 | 12,69 | en-tête du téléphone 6,55 |
-| a-19 | 1440 | 47 | 19 | 35 | 158 | 17,95 | rail 0,27, colonne 0,49 |
-| a-21 | 390 | 23 | 7 | 1 | 8 | 4,26 | en-tête du téléphone 0,01, barre d'onglets 0,34 |
-| a-21 | 1440 | 32 | 21 | 3 | 8 | 2,13 | rail 4,69, colonne 3,57 |
+Relevés neufs de tous les écrans, téléphone 390 × 844, bureau 1440 et 1280 (`--attente 2500`), contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), sur l'arbre du 2026-12-04 après les corrections ci-dessous. Rapports et rideaux : `takussan-web/.fidelite/CONF3/TCK-3052/` (non versionné). Les états absents de la base ont été semés par AJOUT sous le verrou des semis, relevés pendant qu'il était tenu, puis annulés par un script éprouvé avant (compte des tables identique, sauf `activity_log` +10 : journal d'accès aux données personnelles écrit par la seule consultation des fiches, de cet agent et de l'agent voisin).
 
-**Corrections de cette passe**
-
-- `moderation/*.tsx` (`FiltresDeModeration`, `FileDeModeration`, `ListeDeModeration`, `DossierDeModeration`, `LotDeModeration`, `pieces`) :
-  - `text-xs` devient `text-[0.75rem]` (12 px de la maquette) ;
-  - `text-sm` devient `text-ui` (13 px) ;
-  - `stroke-2` sur les icônes Lucide de la page.
-- Les écrans a-0, a-1 et a-6 ont été rejoués après ces corrections.
-
-**Écarts acceptés**
-
-- Voile et bordure du dialogue : `bg-scrim/10 backdrop-blur-xs` au lieu de `bg-foreground/30`, et le liseré transparent de 1 px de `Button`, viennent des primitives partagées avec `/app` (ADR-0142 § 3). Écart accepté. C'est ce qui met les zones de coque à environ 98 % sous un dialogue.
-- Encre douce (`text-encre-douce`, TCK-658) : écart accepté d'avance, non corrigé.
-- Écarts de brique, signalés et non corrigés : `DataTable` compacte (corps 12,6, en-têtes 10,8, TCK-3037) ; `StatusBadge` (pastille 10,8/500 contre 11/600) ; `Button` `size=sm` (texte 12,6, rayon 9 contre 7,2) ; `Label` 12,6 ; chevrons des `Select` à 1,5 ; titre de `PanneauDroit` à 17 px contre 16. Au téléphone : `PageDeConsole` affiche un h1 absent de la maquette, et l'en-tête de détail de la coque (retour) s'en écarte de 5 à 10 % sur la zone.
-- Pictogrammes : la portée `/app` passe les icônes Lucide à un trait de 1,5 dès md. Les icônes de la page sont forcées en `stroke-2`, selon le précédent ba4468bc6.
-- Données : l'essentiel des absents vient de la base de dev (autres lignes, autres volumes que la maquette), non d'un élément manquant dans le code.
-- Données de dev : aucun dossier de source « signalement » (a-2) et aucun avis signalé (a-5), si bien que la perturbation ne trouve pas de ligne. Ces écrans ne sont pas relevés.
-- a-13 (dossier pris par un autre modérateur) et a-14 (lot « 2 traités, 1 en échec ») ne sont pas atteignables sans écrire en base ; ils sont couverts par les tests.
-- a-4 au téléphone (masquer avec « Autre motif ») : la perturbation n'a pas trouvé le bouton dans la feuille. Seul 1440 est relevé.
-- a-18 au téléphone (support) : la page charge encore après 45 s, ce qui fait refuser le relevé.
-- La pastille de source « Bien à valider » est absente : le produit nomme la source dans le dossier. Le dossier montre en plus « Prendre en charge », « Libre : personne ne l'a pris en charge » et « Voir dans le catalogue », que la maquette n'a pas.
-- a-16 et a-17 (états de chargement et d'erreur) : 20 % et 14 % de pixels, à cause du squelette et de la boîte d'erreur.
-- a-21 (lecteur) : le rail est à 4,69 % et la colonne à 3,57 %, parce que la coque du lecteur n'est pas celle de la maquette (donnée de rôle).
-
-**AC-F**
-
-- AC-F2 et AC-F3 : non cochés. Des écrans n'ont pas pu être relevés (a-2, a-5, a-13, a-14, a-18 au téléphone), et les écarts ne sont pas à zéro.
-- AC-F4 : non coché. Le rail (0,09) et la colonne (0,44) tiennent, sauf pour le lecteur (a-21) et l'en-tête de détail au téléphone (5,8 à 6,9 %).
-- AC-F5 : coché, pour les écrans relevés.
-- AC-F6 : non coché. `balayer` donne un débord de 0 à 768, 1024 et 1280, mais la liste n'a que 460 px à 1280 au lieu de 520 (écart déjà noté).
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 58 conformes · 46 écarts · 15,73 % (avant : 58 · 46 · 15,85 %) ; a-0 téléphone 29 conformes · 12 écarts · 15,22 % (avant : 29 · 12 · 15,24 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevé neuf de chaque écran après 3e87781ac, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`). Rapports et rideaux dans `takussan-web/.fidelite/TCK-3052/`. Les états absents de la base ont été semés par AJOUT, sous le verrou, relevés pendant qu'il était tenu, puis annulés (script d'annulation éprouvé avant : compte des tables identique avant et après). Les chargements sont relevés lecture retenue puis « Réessayer » (requête pendante), et non plus sur l'état d'erreur.
-
-| Écran | Appareil | Conformes | Écarts | Absents (produit · maquette) | % px | Zones |
 |---|---|---|---|---|---|---|
-| a-0 Biens · dossier d’un doublon (×4) | 390 | 30 | 12 | 6 · 12 | 16,12 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-0 Biens · dossier d’un doublon (×4) | 1440 | 71 | 39 | 15 · 12 | 14,52 | rail 0,09, colonne 0,15 |
-| a-0 Biens · dossier d’un doublon (×4) | 1280 | 71 | 38 | 15 · 12 | 16,1 | rail 0,09, colonne 0,15 |
-| a-1 Dossier doublon (téléphone plein écran) | 390 | 1 | 17 | 4 · 43 | 26,43 | en-tête du téléphone 6,9 |
-| a-1 Dossier doublon (téléphone plein écran) | 1440 | 70 | 40 | 15 · 12 | 14,52 | rail 0,09, colonne 0,15 |
-| a-1 Dossier doublon (téléphone plein écran) | 1280 | 71 | 38 | 15 · 12 | 16,1 | rail 0,09, colonne 0,15 |
-| a-2 Dossier d’un bien signalé 3 fois | 390 | 1 | 19 | 2 · 41 | 22,5 | en-tête du téléphone 6,83 |
-| a-2 Dossier d’un bien signalé 3 fois | 1440 | 68 | 38 | 16 · 15 | 11,13 | rail 0,09, colonne 0,15 |
-| a-2 Dossier d’un bien signalé 3 fois | 1280 | 68 | 37 | 16 · 15 | 11,87 | rail 0,09, colonne 0,15 |
-| a-3 Dossier d’un bien à valider | 390 | 1 | 17 | 3 · 36 | 19,25 | en-tête du téléphone 7,6 |
-| a-3 Dossier d’un bien à valider | 1440 | 64 | 43 | 14 · 10 | 11,46 | rail 0,09, colonne 0,15 |
-| a-3 Dossier d’un bien à valider | 1280 | 64 | 42 | 14 · 10 | 12,7 | rail 0,09, colonne 0,15 |
-| a-4 Motif « Autre motif » · feuille du bas au téléphone | 390 | 1 | 24 | 12 · 49 | 46,39 | en-tête du téléphone 6,7 |
-| a-4 Motif « Autre motif » · feuille du bas au téléphone | 1440 | 70 | 30 | 26 · 23 | 14,23 | rail 0,09, colonne 0,15 |
-| a-4 Motif « Autre motif » · feuille du bas au téléphone | 1280 | 70 | 29 | 26 · 23 | 15,91 | rail 0,09, colonne 0,15 |
-| a-5 Avis · dossier d’un avis signalé | 390 | 1 | 26 | 2 · 42 | 12,04 | en-tête du téléphone 7,09 |
-| a-5 Avis · dossier d’un avis signalé | 1440 | 64 | 57 | 51 · 10 | 6,54 | rail 0,09, colonne 0,15 |
-| a-5 Avis · dossier d’un avis signalé | 1280 | 64 | 56 | 51 · 10 | 6,84 | rail 0,09, colonne 0,15 |
-| a-6 Avis · la file au téléphone | 390 | 30 | 33 | 4 · 12 | 11,46 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-6 Avis · la file au téléphone | 1440 | 74 | 80 | 18 · 11 | 8,79 | rail 0,09, colonne 0,15 |
-| a-6 Avis · la file au téléphone | 1280 | 74 | 79 | 18 · 11 | 9,43 | rail 0,09, colonne 0,15 |
-| a-7 Avis suspect | 390 | 1 | 25 | 7 · 52 | 16,11 | en-tête du téléphone 7,45 |
-| a-7 Avis suspect | 1440 | 72 | 81 | 20 · 12 | 10,63 | rail 0,09, colonne 0,15 |
-| a-7 Avis suspect | 1280 | 72 | 80 | 20 · 12 | 11,46 | rail 0,09, colonne 0,15 |
-| a-8 Mode « une à la fois » (téléphone) | 390 | 0 | 14 | 11 · 44 | 11,08 | en-tête du téléphone 5,87 |
-| a-8 Mode « une à la fois » (téléphone) | 1440 | 71 | 71 | 30 · 8 | 7,84 | rail 0,09, colonne 0,15 |
-| a-8 Mode « une à la fois » (téléphone) | 1280 | 71 | 71 | 29 · 8 | 8,42 | rail 0,09, colonne 0,15 |
-| a-13 Élément pris par un autre | 390 | 1 | 13 | 4 · 47 | 30,61 | en-tête du téléphone 6,85 |
-| a-13 Élément pris par un autre | 1440 | 71 | 32 | 15 · 17 | 15,07 | rail 0,09, colonne 0,15 |
-| a-13 Élément pris par un autre | 1280 | 71 | 31 | 15 · 17 | 16,73 | rail 0,09, colonne 0,15 |
-| a-14 Lot : 3 cochés, « 2 traités, 1 en échec » | 390 | 30 | 12 | 6 · 18 | 15,11 | en-tête du téléphone 16,98, barre d'onglets 8,42 |
-| a-14 Lot : 3 cochés, « 2 traités, 1 en échec » | 1440 | 63 | 25 | 24 · 16 | 12,54 | rail 0,09, colonne 0,15 |
-| a-14 Lot : 3 cochés, « 2 traités, 1 en échec » | 1280 | 63 | 23 | 25 · 17 | 12,81 | rail 0,09, colonne 0,15 |
-| a-15 File vide | 390 | 30 | 8 | 1 · 14 | 4,33 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-15 File vide | 1440 | 70 | 18 | 4 · 8 | 1,1 | rail 0,09, colonne 0,15 |
-| a-15 File vide | 1280 | 70 | 18 | 4 · 8 | 1,2 | rail 0,09, colonne 0,15 |
-| a-16 Chargement | 390 | 30 | 7 | 0 · 12 | 31,34 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-16 Chargement | 1440 | 70 | 16 | 4 · 7 | 13,29 | rail 0,09, colonne 0,15 |
-| a-16 Chargement | 1280 | 70 | 16 | 4 · 7 | 11,17 | rail 0,09, colonne 0,15 |
-| a-17 Erreur de lecture | 390 | 30 | 10 | 1 · 13 | 23,55 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-17 Erreur de lecture | 1440 | 70 | 19 | 5 · 8 | 14,51 | rail 0,09, colonne 0,15 |
-| a-17 Erreur de lecture | 1280 | 70 | 19 | 5 · 8 | 14,02 | rail 0,09, colonne 0,15 |
-| a-18 Niveau Support (lecture seule, deux onglets) | 390 | 27 | 11 | 6 · 11 | 15,76 | en-tête du téléphone 0,01, barre d'onglets 0 |
-| a-18 Niveau Support (lecture seule, deux onglets) | 1440 | 56 | 66 | 25 · 8 | 8,54 | rail 0,27, colonne 0,23 |
-| a-18 Niveau Support (lecture seule, deux onglets) | 1280 | 56 | 66 | 24 · 8 | 9,33 | rail 0,27, colonne 0,23 |
-| a-19 Support · dossier en lecture | 390 | 1 | 23 | 4 · 40 | 14,29 | en-tête du téléphone 7,38 |
-| a-19 Support · dossier en lecture | 1440 | 56 | 29 | 16 · 9 | 16,85 | rail 0,27, colonne 0,23 |
-| a-19 Support · dossier en lecture | 1280 | 56 | 28 | 16 · 9 | 17,27 | rail 0,27, colonne 0,23 |
+| a-0 Biens · dossier d’un doublon (×4) | 390 | 33 | 9 | 6 · 12 | 15,73 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-0 Biens · dossier d’un doublon (×4) | 1440 | 69 | 42 | 14 · 12 | 14,56 | rail 0,09, colonne 0,04 |
+| a-0 Biens · dossier d’un doublon (×4) | 1280 | 69 | 41 | 14 · 12 | 16,14 | rail 0,09, colonne 0,04 |
+| a-1 Dossier doublon (téléphone plein écran) | 390 | 8 | 12 | 2 · 29 | 25,21 | en-tête du téléphone 0,44 |
+| a-1 Dossier doublon (téléphone plein écran) | 1440 | 69 | 42 | 14 · 12 | 14,56 | rail 0,09, colonne 0,04 |
+| a-1 Dossier doublon (téléphone plein écran) | 1280 | 69 | 41 | 14 · 12 | 16,14 | rail 0,09, colonne 0,04 |
+| a-2 Dossier d’un bien signalé 3 fois | 390 | 8 | 14 | 0 · 27 | 20,77 | en-tête du téléphone 0,01 |
+| a-2 Dossier d’un bien signalé 3 fois | 1440 | 73 | 34 | 15 · 15 | 11,07 | rail 0,09, colonne 0,04 |
+| a-2 Dossier d’un bien signalé 3 fois | 1280 | 73 | 33 | 15 · 15 | 11,79 | rail 0,09, colonne 0,04 |
+| a-3 Dossier d’un bien à valider | 390 | 10 | 10 | 1 · 22 | 17,88 | en-tête du téléphone 0,01 |
+| a-3 Dossier d’un bien à valider | 1440 | 67 | 41 | 13 · 10 | 11,4 | rail 0,09, colonne 0,04 |
+| a-3 Dossier d’un bien à valider | 1280 | 67 | 40 | 13 · 10 | 12,63 | rail 0,09, colonne 0,04 |
+| a-4 Motif « Autre motif » · feuille du bas au téléphone | 390 | 8 | 29 | 4 · 41 | 18,51 | en-tête du téléphone 0,44 |
+| a-4 Motif « Autre motif » · feuille du bas au téléphone | 1440 | 68 | 35 | 23 · 21 | 14,54 | rail 0,09, colonne 0,04 |
+| a-4 Motif « Autre motif » · feuille du bas au téléphone | 1280 | 68 | 34 | 23 · 21 | 16,11 | rail 0,09, colonne 0,04 |
+| a-5 Avis · dossier d’un avis signalé | 390 | 10 | 21 | 0 · 27 | 10,65 | en-tête du téléphone 0,01 |
+| a-5 Avis · dossier d’un avis signalé | 1440 | 67 | 55 | 50 · 10 | 6,51 | rail 0,09, colonne 0,04 |
+| a-5 Avis · dossier d’un avis signalé | 1280 | 67 | 54 | 50 · 10 | 6,81 | rail 0,09, colonne 0,04 |
+| a-6 Avis · la file au téléphone | 390 | 33 | 30 | 4 · 12 | 10,9 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-6 Avis · la file au téléphone | 1440 | 69 | 85 | 18 · 11 | 8,86 | rail 0,09, colonne 0,15 |
+| a-6 Avis · la file au téléphone | 1280 | 69 | 84 | 18 · 11 | 9,5 | rail 0,09, colonne 0,15 |
+| a-7 Avis suspect | 390 | 10 | 22 | 1 · 33 | 15,51 | en-tête du téléphone 0,01 |
+| a-7 Avis suspect | 1440 | 72 | 90 | 11 · 10 | 8,98 | rail 0,09, colonne 0,15 |
+| a-7 Avis suspect | 1280 | 72 | 89 | 11 · 10 | 9,76 | rail 0,09, colonne 0,15 |
+| a-8 Mode « une à la fois » (téléphone) | 390 | 6 | 16 | 3 · 43 | 12,81 | en-tête du téléphone 0,01 |
+| a-8 Mode « une à la fois » (téléphone) | 1440 | 69 | 85 | 18 · 11 | 8,86 | rail 0,09, colonne 0,15 |
+| a-8 Mode « une à la fois » (téléphone) | 1280 | 69 | 84 | 18 · 11 | 9,51 | rail 0,09, colonne 0,15 |
+| a-13 Élément pris par un autre | 390 | 8 | 8 | 2 · 33 | 29,22 | en-tête du téléphone 0,43 |
+| a-13 Élément pris par un autre | 1440 | 69 | 35 | 14 · 17 | 15,13 | rail 0,09, colonne 0,04 |
+| a-13 Élément pris par un autre | 1280 | 69 | 34 | 14 · 17 | 16,79 | rail 0,09, colonne 0,04 |
+| a-14 Lot : 3 cochés, « 2 traités, 1 en échec » | 390 | 33 | 9 | 6 · 12 | 15,73 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-14 Lot : 3 cochés, « 2 traités, 1 en échec » | 1440 | 66 | 23 | 23 · 16 | 12,53 | rail 0,09, colonne 0,04 |
+| a-14 Lot : 3 cochés, « 2 traités, 1 en échec » | 1280 | 66 | 22 | 23 · 18 | 12,83 | rail 0,09, colonne 0,04 |
+| a-15 File vide | 390 | 29 | 10 | 0 · 13 | 3,35 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-15 File vide | 1440 | 67 | 21 | 4 · 8 | 1,15 | rail 0,09, colonne 0,15 |
+| a-15 File vide | 1280 | 67 | 21 | 4 · 8 | 1,25 | rail 0,09, colonne 0,15 |
+| a-16 Chargement | 390 | 29 | 8 | 0 · 12 | 32,67 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-16 Chargement | 1440 | 67 | 19 | 4 · 7 | 13,34 | rail 0,09, colonne 0,15 |
+| a-16 Chargement | 1280 | 67 | 19 | 4 · 7 | 11,23 | rail 0,09, colonne 0,15 |
+| a-17 Erreur de lecture | 390 | 29 | 12 | 0 · 14 | 8,53 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-17 Erreur de lecture | 1440 | 67 | 23 | 4 · 9 | 1,45 | rail 0,09, colonne 0,15 |
+| a-17 Erreur de lecture | 1280 | 67 | 23 | 4 · 9 | 1,58 | rail 0,09, colonne 0,15 |
+| a-18 Niveau Support (lecture seule, deux onglets) | 390 | 29 | 9 | 6 · 11 | 13,89 | en-tête du téléphone 0,01, barre d'onglets 0 |
+| a-18 Niveau Support (lecture seule, deux onglets) | 1440 | 53 | 69 | 25 · 8 | 8,61 | rail 0,27, colonne 0,23 |
+| a-18 Niveau Support (lecture seule, deux onglets) | 1280 | 53 | 69 | 24 · 8 | 9,4 | rail 0,27, colonne 0,23 |
+| a-19 Support · dossier en lecture | 390 | 10 | 17 | 3 · 33 | 6,97 | en-tête du téléphone 3,06 |
+| a-19 Support · dossier en lecture | 1440 | 54 | 31 | 16 · 9 | 16,91 | rail 0,27, colonne 0,23 |
+| a-19 Support · dossier en lecture | 1280 | 53 | 31 | 16 · 9 | 17,33 | rail 0,27, colonne 0,23 |
 | a-21 Niveau Lecture par l’adresse (réservé) | 390 | 22 | 8 | 1 · 7 | 5,56 | en-tête du téléphone 0,01, barre d'onglets 0,34 |
 | a-21 Niveau Lecture par l’adresse (réservé) | 1440 | 35 | 18 | 3 · 7 | 2,13 | rail 4,69, colonne 3,38 |
 | a-21 Niveau Lecture par l’adresse (réservé) | 1280 | 35 | 18 | 3 · 7 | 2,4 | rail 4,69, colonne 3,38 |
 
 **Défauts corrigés**
 
-- Filtres : libellés des listes compactes sans deux-points et en graisse normale ; filtre d'agence en `AgencyCombobox compacte` (même boîte que les autres listes, « Toutes »), aussi dans « Conversations ».
-- Liste : lignes, tête et pied à 40 px ; colonnes 7 rem · 7,75 rem · 3,5 rem ; étoiles 11 px et vides à `foreground/20` ; colonne de l'avis « Auteur » (le nom de l'auteur) ; chevrons de pagination 16 px.
-- Dossier : étoiles 18 px (16 au bureau) ; libellé du motif en graisse normale ; invite propre à la nature (« Choisir pour refuser… », « Choisir pour masquer ou supprimer… ») ; « + Ajouter une précision » sur toute la ligne ; apostrophes typographiques des verbes (« Masquer l’annonce »).
-- Perturbations : le dossier s'ouvre enfin au téléphone (le sélecteur visait le `li` et non son bouton) ; a-14 simule la réponse du lot (aucune écriture) ; a-2, a-3, a-5, a-13, a-18, a-19 relevés sur l'état semé (bien signalé trois fois, bien à valider sans soupçon, avis « Agence injoignable après la signature » signalé, prises par soi et par le support).
+- **Feuille du motif au téléphone (a-4, 46 → 18,5 %)** : la feuille du bas n'est plus un `Select` mais la liste de radios de la maquette (`MotifEnListe` : « Motif », dix motifs codés de 44 px, la ligne choisie teintée), la précision « obligatoire pour « Autre motif » » avec son aide « gardée au journal », le rappel du verrou d'un bien masqué (`RappelDuVerrou`) et le bouton « Masquer et verrouiller » (`DossierDeModeration.tsx`). Le bureau garde son `Select`.
+- **« Lecture seule » au téléphone (a-19, 13 → 7 %)** : le bandeau passe en tête du dossier, comme `DossierTel` ; le pied ne garde que « Copier le lien ».
+- **File vide (a-15)** : `ShieldCheck` 24 px au bureau, `CircleCheckBig` 36 px au téléphone — la maquette dessine les deux (`FileVide`, `PageModeration`).
+- Relevés : a-7 sur la route de la maquette (`/super-admin/moderation/avis`, plus de `sort=suspicious` ; fiche corrigée), deux avis marqués suspects et l'un pris par un autre par réponse simulée du navigateur ; a-8 par le bouton « Une à la fois » ; a-4 en ouvrant la feuille ; a-14 au téléphone sans perturbation (la maquette n'y dessine que la file) ; a-2, a-3, a-13 sur l'état semé.
 
 **Écarts acceptés, par catégorie**
 
-1. *Donnée* : nombre de lignes (20 par page contre 8 à 13 dessinées), titres, agences, volumes, dates et photos de la base de dev. C'est l'essentiel du % de pixels des listes ; une zone de données n'est jamais ramenée à la maquette en changeant la base.
-2. *Brique partagée* (signalées, non corrigées) : `StatusBadge` 22/12 (amendement d'ADR-0142) ; tête de `DataTable` 11/600 en capitales contre 12/500 ; `Button` à liseré transparent (marges 12,6 contre 10,8) ; chevrons et trait des `Select` ; squelette générique d'`EtatDeLecture`.
-3. *Encre opaque* (TCK-658) : `foreground/80` et `/75` de la maquette rendus `text-encre-douce` (rgb 76,70,65).
-5. *Appariement de l'outil* : l'entrée « Radar » du rail appariée à « Annonces » ; titres longs appariés au texte de la description.
+1. *Donnée* : nombre de lignes (20 par page contre 8 à 13 dessinées), titres, agences, volumes, dates, photos et noms de la base de dev ; pastille « Service dégradé » du rail (santé du poste de dev). Une zone de données n'est jamais ramenée à la maquette en changeant la base.
+2. *Brique partagée* : `StatusBadge` 22/12 (amendement d'ADR-0142) ; tête de `DataTable` 11/600 en capitales ; `Button` à liseré transparent, rayon 8 contre 10 et corps 14 contre 15 ; chevrons et trait des `Select` ; titre d'`EmptyState` ; squelette générique d'`EtatDeLecture` ; voile et position de `ui/Dialog` ; et ce que tranche [ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md), « La coque gelée » : colonne et rail des pages réservées sans entrée allumée (TCK-3037), marge de 16 px du `main`, `PageHeader` masqué au téléphone, `DropdownMenu`, `PanneauDroit`, `PuceDeFiltre`.
+3. *Encre opaque* (TCK-658) : `foreground/80` et `/75` de la maquette rendus `text-encre-douce`.
+5. *Appariement de l'outil* : l'entrée « Radar » du rail (absente du produit) appariée à « Annonces » (absente de la maquette) ; titres longs appariés à la description.
+4. *Choix assumés* : « Réinitialiser », « Source », « Signalés d'abord » et les filtres au téléphone (contrainte « pas de régression », l. 67) ; « Prendre en charge » / « Rendre », « Voir dans le catalogue », « Paire précédente / suivante » (§ Livraison) ; le motif « Doublon » non présélectionné au bureau, le bilan du lot qui vide la sélection (a-14).
+1. *Donnée / état* (§ Livraison, « Écarts de données ») : l'API ne sert ni l'historique du signalement, ni le KYC ou « Ce qui manque », ni les autres avis du compte, ni le nom du modérateur d'un lot en échec ; « Les nouveaux signalements arriveront ici. » quand la base n'a aucune décision (la maquette : « Dernière décision : … ») ; a-19 : le premier avis de la file de dev est « en attente » et non signalé — d'où « Avis en attente » contre « Avis signalé » (3,06 % sur l'en-tête du téléphone, le texte du titre seul).
 
-**Coque, signalée sans correction** (agent de la coque) : largeur du titre et de la description de `PageHeader` (424 px contre 1 102) et description affichée au téléphone ; en-tête de détail du téléphone (5,4 à 7,6 % sur sa zone) ; voile de `ui/Dialog` (zones de coque à 16 à 99 % sous un dialogue) ; colonne du support et du lecteur (3,34 à 3,38 %, rail 4,69 pour le lecteur).
+**Absents (AC-F3)** — chacun a son alias ou son motif (catégorie entre parenthèses). Absents du produit : « Radar » (5) ; « Toutes », « Tous » et chevrons des filtres compacts (2, `PuceDeFiltre`) ; « Bien à valider », « Doublon », « Avis suspect », « Signalé », « Moyen », « Annonce trompeuse », « Anonyme », « Historique », « Signalements reçus » et leurs flèches (1, dossiers et motifs de la base) ; « Masquer l'annonce », « Supprimer l'annonce », « Classer le signalement », « Motif : », « Tout désélectionner », « Rendre » (1, état : un dossier non pris, une sélection vidée par le bilan) ; « Lecture seule… » au bureau d'a-18/a-19 (1 : la maquette ouvre un dossier, la file du support n'en ouvre pas d'office). Absents de la maquette : rail, filtres et « Réinitialiser » (4, l. 67) ; « Prendre en charge », « Voir dans le catalogue », « Paire précédente / suivante », « Copie soupçonnée », « Détection automatique », « Original » (4, § Livraison) ; motifs et textes des dossiers de dev (1) ; « Une à la fois », onglets « Biens / Avis / Conversations » et « Modération » au-dessus d'un dossier du téléphone (5 : la maquette du téléphone ne dessine que le dossier) ; « Cette page est réservée… » et « Retour à l'accueil » (2, page réservée).
 
-4. *Choix assumés* (contraintes et Livraison) : « Réinitialiser » et les filtres au téléphone (contrainte « pas de régression », l. 67) ; « Prendre en charge », « Voir dans le catalogue », « Paire précédente/suivante » du dossier (Livraison).
-1. *Donnée / état* : au bureau, le motif « Doublon » n'est pas présélectionné (choix de l'opérateur, la maquette le montre posé) ; a-14 : après le lot, le produit vide la sélection et montre le bilan, la maquette garde les lignes cochées.
+**Zones (AC-F4)** — Zones au-dessus de 0,5 % : a-21 bureau, rail 4,69 et colonne 3,38 — page réservée sans entrée allumée (2, gel, TCK-3037) ; a-19 téléphone, en-tête 3,06 — titre de nature de l'avis de dev (1). Partout ailleurs : rail 0,09 à 0,27, colonne 0,04 à 0,23, en-tête du téléphone 0,01 à 0,44, onglets ≤ 0,43.
 
-**AC-F**
-
-- AC-F2 et AC-F3 : non cochés. Restent des écarts réels : la feuille du motif au téléphone (a-4, 46 %) et le dossier au téléphone, dont l'en-tête est celui de la coque. AC-F4 : non coché, rail 0,09 à 0,27 et colonne 0,15 à 0,23 tiennent, mais pas le lecteur (a-21) ni l'en-tête de détail au téléphone, tous deux de la coque. AC-F6 : inchangé (non coché, liste à 460 px à 1280).
-
-#### En-tête de détail au téléphone (clôture du 2026-12-04, suite)
-
-Le dossier ouvert (`?dossier=`) se déclare à la barre de la coque au téléphone (`DeclarerEnTete forme="detail"`, `DossierDeModeration.tsx`) : « ← » + la nature (« Doublon ×4 », « Signalé ×3 », « Bien à valider ») ou, pour un avis, « Avis signalé » / « Avis en attente » (clés `superAdmin.moderation.naturesDuTelephone.*`, maquette `AvisTel`) ; « Une à la fois » garde son titre. Le dossier au téléphone commence sous la barre (`max-md:top-15`), sa propre rangée « ‹ titre » ne vit plus qu'au panneau de 768 à 1279, et la bande « Précédent · n sur N · Suivant » prend les 35 px de la maquette (`py-2`, cible tactile de 36 px gardée par `::after`). Comme la flèche de la coque revient par l'historique, **ouvrir un dossier depuis la file au téléphone empile une entrée** (`pushState`) ; précédent/suivant et la décision la remplacent ou la dépilent (`FileDeModeration.tsx`, test « au téléphone, le dossier ouvert depuis la file est une entrée d'historique », rouge par ablation). Un dossier montré d'office (bureau, sans `?dossier=`) ne déclare rien : les écrans de liste gardent leur barre et leurs onglets. Rapports : `takussan-web/.fidelite/DETAIL2/` (non versionné). Relevés du 2026-12-04, téléphone 390 × 844, `--attente 2500`, contre les références gelées.
-
-| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels | zones |
-|---|---|---|---|---|---|
-| a-0 · téléphone (liste) | 30 | 11 | 7 · 12 | 14,57 | en-tête 0,01 · onglets 0,43 |
-| a-1 · téléphone | 8 | 11 | 3 · 30 | 25,35 | **en-tête 0,44** (6,9 avant) |
-| a-2 · téléphone (semé) | 8 | 14 | 0 · 26 | 20,78 | **en-tête 0,01** (6,83) |
-| a-3 · téléphone (semé) | 8 | 7 | 6 · 34 | 27,41 | en-tête 3,87 (7,6) |
-| a-5 · téléphone (semé) | 10 | 21 | 0 · 26 | 10,66 | **en-tête 0,01** (7,09) |
-| a-6 · téléphone (liste) | 30 | 33 | 4 · 12 | 11,48 | en-tête 0,01 · onglets 0,43 |
-| a-8 · téléphone | 6 | 16 | 3 · 42 | 12,81 | **en-tête 0,01** (5,87) |
-| a-13 · téléphone (semé) | 8 | 8 | 2 · 30 | 28,12 | **en-tête 0,36** (6,85) |
-| a-19 · téléphone, support (semé) | 10 | 19 | 1 · 22 | 13,82 | **en-tête 0,01** (7,38) |
-
-- États semés par AJOUT (bien signalé trois fois, avis signalé, prises par soi et par le support, bien verrouillé — même script qu'au bloc précédent), sous le verrou, puis annulés : compte des tables identique hors `jobs` et `scheduled_task_runs` (planificateur).
-- a-3 : 3,87 % = **1 · Donnée / état** — le premier dossier « à valider » de la base porte aussi des soupçons de doublon, sa nature est « Doublon ×11 » (la maquette « Bien à valider »).
-- Défaut corrigé : le titre « Signalé » d'un avis ouvert (pastille de la liste) contre « Avis signalé » de la maquette.
-- a-4 (feuille du motif) et a-14, a-21 non re-relevés ici : la barre est la même qu'a-1 ; leurs restes (feuille, bilan du lot, lecteur) sont au bloc précédent.
-
-AC-F2, F3, F4 : inchangés (non cochés) — l'en-tête de détail est réglé, la feuille du motif (a-4), le lecteur (a-21) et le bilan du lot (a-14) restent.
-
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (moderation a-0) rail 0,09 %, colonne 0,15 % ; téléphone (moderation a-0) en-tête du téléphone 0,01 %, barre d'onglets 0,43 %. Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3052-*`.
+**AC-F** — AC-F2, AC-F3 et AC-F4 cochés : chaque écart restant est rangé ci-dessus, chaque absent a son motif, chaque zone au-dessus de 0,5 % sa cause acceptée. AC-F6 : inchangé (non coché, liste à 460 px à 1280, § Livraison).

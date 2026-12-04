@@ -221,7 +221,7 @@ export function CatalogueDesBiens() {
   const etatVide = (
     <EmptyState
       data-testid="catalogue-vide"
-      icon={<SearchX className="size-8 stroke-2" aria-hidden="true" />}
+      icon={<SearchX className="size-6 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />}
       title={filtresPoses ? t('vide.titreFiltre') : t('vide.titre')}
       description={filtresPoses ? t('vide.detailFiltre') : undefined}
       action={

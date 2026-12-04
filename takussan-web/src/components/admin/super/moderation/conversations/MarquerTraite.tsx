@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Radio, RadioGroup } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
@@ -51,6 +52,8 @@ interface MarquerTraiteProps {
  */
 export function MarquerTraite({ fil, onFermer, onTraite, onDejaTraite }: MarquerTraiteProps) {
   const t = useTranslations('superAdmin.moderation.conversations');
+  // CONF-3 (a-11) : au téléphone, la feuille du bas s'appelle comme son geste, « Marquer traité » (maquette `FeuilleTraite`).
+  const telephone = useMatchesMedia('(width < 48rem)');
   const peutDecider = usePeutAgir(GESTE_SUPER_ADMIN);
   const peut = useAutorisation();
   const queryClient = useQueryClient();
@@ -113,7 +116,7 @@ export function MarquerTraite({ fil, onFermer, onTraite, onDejaTraite }: Marquer
       open
       bureau="dialogue"
       onOpenChange={(ouverte) => (ouverte ? undefined : onFermer())}
-      titre={t('traiter.titre')}
+      titre={telephone ? t('traiter.confirmer') : t('traiter.titre')}
       pied={
         <div className="flex w-full gap-2 md:justify-end">
           <Button type="button" variant="ghost" className="max-md:hidden" onClick={onFermer}>
@@ -146,7 +149,7 @@ export function MarquerTraite({ fil, onFermer, onTraite, onDejaTraite }: Marquer
         </p>
         <p className="text-[0.8125rem] text-muted-foreground md:hidden">{t('traiter.passent', { n })}</p>
         <div>
-          <p className="mb-1.5 text-[0.8125rem] font-medium" id={`${idPrecision}-issues`}>
+          <p className="mb-1.5 text-[0.8125rem] font-medium max-md:sr-only" id={`${idPrecision}-issues`}>
             {t('traiter.ceQuiAEteFait')}
           </p>
           <RadioGroup

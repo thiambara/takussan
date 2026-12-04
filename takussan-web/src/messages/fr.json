@@ -14791,7 +14791,8 @@
           "precision": "Précision",
           "precisionObligatoire": "Précision · obligatoire pour « Autre motif »",
           "precisionPlaceholder": "Dites en une phrase ce qui justifie la décision (gardée au journal).",
-          "precisionManquante": "Écrivez la précision pour pouvoir décider."
+          "precisionManquante": "Écrivez la précision pour pouvoir décider.",
+          "placeholderRetrait": "Dites en une phrase ce qui justifie le retrait…"
         },
         "bien": {
           "sansPhoto": "Aucune photo.",
@@ -14842,7 +14843,8 @@
           "signalements": "Signalements reçus",
           "anonyme": "Anonyme",
           "parLAgence": "l’agence"
-        }
+        },
+        "masquerEtVerrouiller": "Masquer et verrouiller"
       },
       "erreurs": {
         "claimed_by_other": "Ce dossier est pris en charge par un autre modérateur : ses décisions seules sont acceptées.",
@@ -15060,7 +15062,6 @@
       "abandonTitre": "Abandonner vos modifications ?",
       "abandonCorps": "Le texte de « {nom} » ({canal}) a été modifié et n’est pas enregistré. Ces modifications seront perdues.",
       "abandonner": "Abandonner",
-      "continuer": "Continuer la saisie",
       "apercu": "Aperçu",
       "apercuExemple": "avec les données d’exemple",
       "apercuEmail": "Tel qu’il arrivera dans la boîte",
@@ -15079,7 +15080,9 @@
       "smsEtenduPlusieurs": "Les caractères {liste} font passer le SMS en caractères étendus (70 par segment).",
       "smsPlusieursSegments": "Chaque segment est facturé comme un SMS.",
       "remplacerPar": "Remplacer par « {par} » : {segments, plural, one {# segment} other {# segments}}",
-      "remplacerTous": "Remplacer les caractères étendus : {segments, plural, one {# segment} other {# segments}}"
+      "remplacerTous": "Remplacer les caractères étendus : {segments, plural, one {# segment} other {# segments}}",
+      "resterSur": "Rester sur « {nom} »",
+      "abandonCorpsVers": "{canal, select, sms {Le texte du SMS} other {Le corps de l’e-mail}} « {nom} » a été modifié et n’est pas enregistré. En ouvrant « {vers} », ces modifications seront perdues."
     },
     "audit": {
       "empty_title": "Aucune entrée d'audit",
@@ -21227,7 +21230,7 @@
         "precisionExigee": "Précision (obligatoire)",
         "precisionAide": "Ce qui motive le retrait, en une phrase.",
         "precisionJournal": "Gardée au journal ; l’agence en reçoit le motif, pas la précision.",
-        "verrou": "L’annonce quitte le site et <strong>se verrouille</strong> : l’agence ne peut plus la remettre en ligne, seule la plateforme le peut.",
+        "verrou": "L’annonce quitte le site et se verrouille : <strong>l’agence ne peut plus la remettre en ligne, seule la plateforme le peut.</strong>",
         "agencePrevenue": "L’agence {agence} sera prévenue.",
         "agencePrevenueSansNom": "L’agence sera prévenue.",
         "file": "Les signalements et soupçons ouverts sur ce bien sont refermés.",

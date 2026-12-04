@@ -145,7 +145,7 @@ describe('Modèles de notification — TCK-3058', () => {
     await api.auRepos();
   });
 
-  it('AC6 — une saisie non enregistrée : changer d’événement demande ; « Continuer la saisie » garde, « Abandonner » change', async () => {
+  it('AC6 — une saisie non enregistrée : changer d’événement demande ; « Rester sur … » garde, « Abandonner » change', async () => {
     servir();
     const user = userEvent.setup();
     rendre(<ModelesDeNotification />, { compte: COMPTE, gestes: SUPER_ADMIN });
@@ -161,13 +161,17 @@ describe('Modèles de notification — TCK-3058', () => {
     await user.type(corpsDe(), ' !');
     await user.click(within(nav).getByRole('button', { name: /Paiement reçu/ }));
     const dialogue = await screen.findByRole('dialog', { name: 'Abandonner vos modifications ?' });
-    await user.click(within(dialogue).getByRole('button', { name: 'Continuer la saisie' }));
+    // CONF-3 : la maquette nomme l'événement qu'on garde et celui qu'on ouvrirait.
+    expect(dialogue).toHaveTextContent('En ouvrant « Paiement reçu », ces modifications seront perdues.');
+    await user.click(within(dialogue).getByRole('button', { name: 'Rester sur « Réservation confirmée »' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(corpsDe()).toHaveValue('Bonjuor {{ user.first_name }} !');
 
     // Changer de canal demande aussi.
     await user.click(screen.getByRole('button', { name: 'SMS' }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Continuer la saisie' }));
+    const dialogueDuCanal = await screen.findByRole('dialog');
+    expect(dialogueDuCanal).not.toHaveTextContent('En ouvrant');
+    await user.click(within(dialogueDuCanal).getByRole('button', { name: 'Rester sur « Réservation confirmée »' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     await user.click(within(nav).getByRole('button', { name: /Paiement reçu/ }));

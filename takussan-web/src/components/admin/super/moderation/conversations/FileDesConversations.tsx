@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -114,8 +114,27 @@ export function FileDesConversations() {
   };
   // Changer de fil ne relit rien sur le serveur : l'historique natif (comme TCK-3052).
   const remplacer = (requete: string) => window.history.replaceState(null, '', `${chemin}${requete}`);
-  const ouvrir = (id: number) => remplacer(versUrl((p) => p.set('fil', String(id))));
-  const fermer = () => remplacer(versUrl((p) => p.delete('fil')));
+  // CONF-3 (a-10, a-11) — au téléphone, le fil ouvert DEPUIS LA LISTE est une entrée d'historique, comme le dossier de
+  // TCK-3052 : la flèche de la barre de la coque (`DeclarerEnTete forme="detail"`) et le retour du système rendent la liste.
+  const empile = useRef(false);
+  useEffect(() => {
+    if (nomme === null) empile.current = false;
+  }, [nomme]);
+  const ouvrir = (id: number, empiler = false) => {
+    const requete = versUrl((p) => p.set('fil', String(id)));
+    if (empiler && nomme === null && typeof window !== 'undefined' && window.matchMedia('(width < 48rem)').matches) {
+      empile.current = true;
+      window.history.pushState(null, '', `${chemin}${requete}`);
+    } else remplacer(requete);
+  };
+  const fermer = () => {
+    if (empile.current) {
+      empile.current = false;
+      window.history.back();
+      return;
+    }
+    remplacer(versUrl((p) => p.delete('fil')));
+  };
   const poser = (cle: string, valeur: string | null) =>
     router.replace(
       versUrl((p) => {
@@ -288,7 +307,7 @@ export function FileDesConversations() {
                     >
                       <button
                         type="button"
-                        onClick={() => ouvrir(fil.conversation.id)}
+                        onClick={() => ouvrir(fil.conversation.id, true)}
                         aria-current={estChoisi ? 'true' : undefined}
                         className={cn(GRILLE, 'h-full rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:content-center')}
                       >
@@ -360,6 +379,8 @@ export function FileDesConversations() {
                   'xl:sticky xl:top-0 xl:z-auto xl:flex xl:max-h-dvh xl:w-[30rem] xl:flex-none xl:self-start xl:border-l xl:border-border xl:shadow-none',
                   // De 768 à 1279 : panneau superposé à droite ; au téléphone : plein écran.
                   ecranDuDossier ? 'fixed inset-0 z-50 flex md:left-auto md:w-[30rem] md:border-l md:border-border md:shadow-panneau' : 'hidden',
+                  // Au téléphone, le fil laisse la barre de la coque (liseré et en-tête) : elle porte « ← » et « Fil signalé ».
+                  ecranDuDossier && 'max-md:top-15',
                 )}
               >
                 <DossierDuFil
@@ -370,6 +391,7 @@ export function FileDesConversations() {
                   onPrecedent={indexAffiche > 0 ? () => ouvrir(fils[indexAffiche - 1].conversation.id) : undefined}
                   onSuivant={indexAffiche < fils.length - 1 ? () => ouvrir(fils[indexAffiche + 1].conversation.id) : undefined}
                   onFermer={fermer}
+                  repliDuTelephone={ecranDuDossier ? `${chemin}${versUrl((p) => p.delete('fil'))}` : undefined}
                   onMarquer={() => setAMarquer(affiche)}
                 />
               </aside>

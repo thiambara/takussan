@@ -14791,7 +14791,8 @@
           "precision": "Detail",
           "precisionObligatoire": "Detail · required for “Other reason”",
           "precisionPlaceholder": "Say in one sentence what justifies the decision (kept in the log).",
-          "precisionManquante": "Write the detail to be able to decide."
+          "precisionManquante": "Write the detail to be able to decide.",
+          "placeholderRetrait": "Say in one sentence what justifies the removal…"
         },
         "bien": {
           "sansPhoto": "No photo.",
@@ -14842,7 +14843,8 @@
           "signalements": "Reports received",
           "anonyme": "Anonymous",
           "parLAgence": "the agency"
-        }
+        },
+        "masquerEtVerrouiller": "Hide and lock"
       },
       "erreurs": {
         "claimed_by_other": "Another moderator has claimed this case: only their decisions are accepted.",
@@ -15060,7 +15062,6 @@
       "abandonTitre": "Discard your changes?",
       "abandonCorps": "The text of “{nom}” ({canal}) was edited and is not saved. These changes will be lost.",
       "abandonner": "Discard",
-      "continuer": "Keep editing",
       "apercu": "Preview",
       "apercuExemple": "with sample data",
       "apercuEmail": "As it will reach the inbox",
@@ -15079,7 +15080,9 @@
       "smsEtenduPlusieurs": "The characters {liste} switch the SMS to extended characters (70 per segment).",
       "smsPlusieursSegments": "Each segment is billed as one SMS.",
       "remplacerPar": "Replace with “{par}”: {segments, plural, one {# segment} other {# segments}}",
-      "remplacerTous": "Replace the extended characters: {segments, plural, one {# segment} other {# segments}}"
+      "remplacerTous": "Replace the extended characters: {segments, plural, one {# segment} other {# segments}}",
+      "resterSur": "Stay on “{nom}”",
+      "abandonCorpsVers": "{canal, select, sms {The SMS text} other {The email body}} of “{nom}” has been changed and not saved. Opening “{vers}” will discard these changes."
     },
     "audit": {
       "empty_title": "No audit entry",
@@ -21227,7 +21230,7 @@
         "precisionExigee": "Details (required)",
         "precisionAide": "What motivates the takedown, in one sentence.",
         "precisionJournal": "Kept in the log; the agency receives the reason, not the details.",
-        "verrou": "The listing leaves the site and <strong>is locked</strong>: the agency can no longer put it back online, only the platform can.",
+        "verrou": "The listing leaves the site and is locked: <strong>the agency can no longer put it back online, only the platform can.</strong>",
         "agencePrevenue": "The agency {agence} will be notified.",
         "agencePrevenueSansNom": "The agency will be notified.",
         "file": "Open reports and suspicions on this listing are closed.",
