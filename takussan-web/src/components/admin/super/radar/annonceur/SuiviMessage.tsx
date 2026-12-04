@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { RadarOutcomeRequest, RadarOutreach } from '@/types/radar';
 import { CanalMessage } from './CanalMessage';
@@ -71,12 +72,15 @@ export function SuiviMessage({
   const echeance = suivi?.due_at ?? null;
   const due = echeance !== null && new Date(echeance).getTime() <= maintenant;
   const proposeSansReponse = suivi?.propose_no_answer === true;
+  // TCK-3062 (maquette `AFaireReponse`) — une réponse à lire passe d'abord : l'en-tête du message et la relance la suivent,
+  // à toute largeur ; sans réponse, au téléphone seul (`ReponseTelephone`).
+  const apres = reponses.length > 0;
 
   return (
-    // TCK-3062 — au téléphone (maquette `ReponseTelephone`), le message perd son cadre : la réponse et son verdict viennent
-    // d'abord, en cartes ; l'en-tête du message (envoi, canal) et la relance passent après le geste.
-    <article className="space-y-4 rounded-xl border bg-card p-4 max-md:flex max-md:flex-col max-md:gap-3 max-md:space-y-0 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0" data-testid="radar-suivi-message" data-outreach={message.id}>
-      <header className="flex flex-wrap items-start justify-between gap-2 max-md:order-1">
+    // TCK-3062 — sans cadre (il vit dans « À faire », maquette `AFaireReponse`) ; au téléphone (`ReponseTelephone`), la réponse
+    // et son verdict viennent d'abord, en cartes ; l'en-tête du message (envoi, canal) et la relance passent après le geste.
+    <article className="flex flex-col gap-4 max-md:gap-3" data-testid="radar-suivi-message" data-outreach={message.id}>
+      <header className={cn('flex flex-wrap items-start justify-between gap-2', apres ? 'order-1' : 'max-md:order-1')}>
         <div className="min-w-0 space-y-0.5">
           <p className="text-sm font-medium text-foreground">
             {message.sent_at !== null ? t('awaiting.sentAt', { date: fmt.dateTime(message.sent_at) }) : null}
@@ -97,7 +101,7 @@ export function SuiviMessage({
       ) : null}
 
       <section aria-label={t('reply.heading')} className="space-y-3">
-        <h3 className="text-sm font-semibold text-foreground max-md:sr-only">{t('reply.heading')}</h3>
+        <h3 className={cn('text-sm font-semibold text-foreground', apres ? 'sr-only' : 'max-md:sr-only')}>{t('reply.heading')}</h3>
         {reponses.length === 0 ? <p className="text-sm text-muted-foreground">{t('reply.none')}</p> : null}
         {reponses.map((reponse) => <ReponseVerdict key={reponse.id} reponse={reponse} message={message.message} />)}
         {enAttente ? <p className="text-detail text-muted-foreground">{t('reply.waitVerdict')}</p> : null}
@@ -111,7 +115,7 @@ export function SuiviMessage({
       </div>
 
       {suivi ? (
-        <section aria-label={t('followUp.heading')} className="space-y-2 border-t pt-3 max-md:order-2" data-testid="radar-suivi-relance">
+        <section aria-label={t('followUp.heading')} className={cn('space-y-2 border-t pt-3', apres ? 'order-2' : 'max-md:order-2')} data-testid="radar-suivi-relance">
           <h3 className="text-sm font-semibold text-foreground">{t('followUp.heading')}</h3>
           {echeance !== null ? (
             <p className="text-sm text-foreground">
@@ -133,7 +137,7 @@ export function SuiviMessage({
         </section>
       ) : null}
 
-      <DialogueIssue open={dialogue} onOpenChange={setDialogue} reponse={derniere} onConfirmer={async (demande) => {
+      <DialogueIssue open={dialogue} onOpenChange={setDialogue} reponse={derniere} envoyeLe={message.sent_at} onConfirmer={async (demande) => {
         await onIssue(demande);
         setDialogue(false);
       }} />

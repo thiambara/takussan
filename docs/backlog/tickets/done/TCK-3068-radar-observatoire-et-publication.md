@@ -71,7 +71,7 @@ Que **chaque piste mène à un geste** — un compte à voir, une fiche à ouvri
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3068.json` : les neuf écrans cités (cinq de l'observatoire, quatre de la publication), persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, le classement tient sans défilement horizontal (quartiers et prix tronqués) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -170,3 +170,53 @@ Zones > 0,5 % : aucune.
 - Restent : la carte n'est pas résumée en deux lignes (remèdes et réserve de photos à boutons de retrait = gestes) ; titre « Ce qui sera créé au nom de … » au lieu de « Ce qui sera créé ».
 - Gestes : `RadarPublication.tck-3068.test.tsx` « Téléphone — chaque geste du bureau reste atteignable » vert. AC-F2/F3 restent non cochés.
 - Rapports : `takussan-web/.fidelite/STRUCT-C/TCK-3068/` (non versionné).
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevé frais au téléphone (390 × 844) et à 1440 (densité ×0,9), données de dev, sans semis (aucun bloc présent d’un seul côté n’était un état reproductible par ajout seul) ; mesures dans `TCK-3068.json`.
+
+| Écran | Appareil | Conformes | Écarts | Absents | % pixels |
+|---|---|---|---|---|---|
+| observatoire a-0 | bureau-1440 | 60 | 34 | 78 | 7,55 |
+| observatoire a-0 | telephone | 16 | 21 | 44 | 15,03 |
+| observatoire a-1 | bureau-1440 | 62 | 19 | 46 | 8,89 |
+| observatoire a-1 | telephone | 16 | 15 | 35 | 10,11 |
+| observatoire a-2 | bureau-1440 | 62 | 23 | 33 | 3,87 |
+| observatoire a-2 | telephone | 16 | 15 | 35 | 10,11 |
+| observatoire a-3 | bureau-1440 | 56 | 34 | 78 | 7,56 |
+| observatoire a-3 | telephone | 26 | 14 | 34 | 14,48 |
+| observatoire a-4 | bureau-1440 | 56 | 34 | 78 | 7,56 |
+| observatoire a-4 | telephone | 26 | 14 | 34 | 14,48 |
+| publication a-0 | bureau-1440 | 64 | 64 | 45 | 15,07 |
+| publication a-0 | telephone | 7 | 7 | 20 | 28,56 |
+| publication a-3 | bureau-1440 | 54 | 12 | 11 | 1,21 |
+| publication a-3 | telephone | 0 | 11 | 22 | 5,68 |
+
+Zones — la fiche n’héritait pas des zones de la coque (`zones` en texte libre, non mesurées) ; elle étend désormais `TCK-3036.json`. Relevé frais : rail 0,09-0,17 %, colonne 0,15 % ; **barre d’onglets du téléphone du super-admin 7,17 %** (observatoire a-0 à a-2 ; coque) ; en-tête de la publication au support 9,33 % (« Réservé » générique, catégorie 2). **AC-F4 décoché** (la coche du 2026-12-03 reposait sur des zones non mesurées).
+
+**Accepted gaps, by category**
+
+1. **Data.**
+   - Ranking, counts and prices from the dev dataset ("Location 450 000 F CFA", in place of the mock-up's ranges).
+   - The lead pill "À démarcher / Contacté", where the mock-up has "À proposer : passage en agence".
+2. **Shared component.**
+   - `DataTable` headers in capitals.
+   - `StatusBadge` 22/12.
+   - The super-admin phone tab bar (shell, flagged).
+   - The publish page's "Réservé" state for the support role, which is the generic one from `PageDeConsole` (TCK-3037). The mock-up draws a dedicated card under a detail header ("Publier pour Ibrahima Fall").
+3. **Opaque ink.**
+4. **Accepted choice.** The "accepted gaps" table in `TCK-3068.json`:
+   - the ranking's "Depuis" filter, which has no API;
+   - the stacked tables;
+   - no consent date in the preview.
+
+**Defects fixed**
+- The ranking filters are now one compact line, like the listings list:
+  - search (w-56);
+  - "Nature Toutes ▾";
+  - on the right, "Classés par nombre d'annonces vues ailleurs", the count, and "Réinitialiser" (only when a filter is active).
+- This replaces the two-column `FilterBar` and the "Toutes les natures" select.
+- New keys: `ranking.sortedBy`, `ranking.filters.nature`, `ranking.filters.anyShort`. The `anyNature` key is removed.
+
+**Not explained, so AC-F2/F3 stay unticked**
+- On the phone, the publication (a-0, 28 %) stacks the desktop panels.

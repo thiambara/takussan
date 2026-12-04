@@ -16769,7 +16769,8 @@
               "results": "Search results",
               "next": "This listing closes read-only; the next one to review opens."
             }
-          }
+          },
+          "headerShort": "{quartier} · no. {id}"
         },
         "advertiser": {
           "metaTitle": "Radar advertiser",
@@ -16796,7 +16797,8 @@
             "take": "Take over",
             "taking": "Taking over…",
             "release": "Hand back",
-            "releasing": "Handing back…"
+            "releasing": "Handing back…",
+            "mineShort": "You handle it until {until}"
           },
           "listings": {
             "heading": "Listings",
@@ -16816,7 +16818,8 @@
               "pending": "A sent message is waiting for its answer"
             },
             "number": "#{id}",
-            "purgeOn": "Erased on {date} unless someone publishes it"
+            "purgeOn": "Erased on {date} unless someone publishes it",
+            "headingCount": "Listings ({count})"
           },
           "prepare": {
             "heading": "New message",
@@ -17001,7 +17004,7 @@
             },
             "verdict": {
               "heading": "AI verdict",
-              "confidence": "Confidence: {level}",
+              "confidence": "{level} confidence",
               "levels": {
                 "high": "high",
                 "medium": "medium",
@@ -17031,7 +17034,8 @@
               "confirmed": "Consent confirmed by {name} on {date}",
               "confirmationReason": "Reason: {reason}",
               "revoked": "Consent revoked on {date}",
-              "clausesIncomplete": "Clauses found: {found} — the verdict judges them incomplete"
+              "clausesIncomplete": "Clauses found: {found} — the verdict judges them incomplete",
+              "noDiscordance": "No discrepancy"
             },
             "receivedAt": "Received through the WhatsApp API on {date}",
             "receivedText": "Text received",
@@ -17077,7 +17081,10 @@
               "question": "Question",
               "no_answer": "No answer"
             },
-            "reasonRequiredPlaceholder": "e.g. The advertiser confirmed by phone; the screenshot is blurry"
+            "reasonRequiredPlaceholder": "e.g. The advertiser confirmed by phone; the screenshot is blurry",
+            "titleDated": "Outcome of the message of {date}",
+            "proposed": "suggested from the AI verdict",
+            "confirmOutcome": "Set the outcome “{outcome}”"
           },
           "followUp": {
             "heading": "Follow-up",
@@ -17173,7 +17180,8 @@
               "idle": "To do",
               "do_not_contact": "Nothing to do",
               "stopBody": "No message can be prepared for them, and their listings are not published. Their request is kept as proof in the history.",
-              "rien": "Nothing to prepare for now."
+              "rien": "Nothing to prepare for now.",
+              "replyFootnote": "“Set the outcome”, at the top, suggests the outcome from the AI verdict. Nothing new can be sent until the reply is decided."
             },
             "accord": {
               "confirmedBy": "Consent confirmed on {date} by {name}",
@@ -17411,8 +17419,9 @@
               "searchLabel": "Search an advertiser",
               "searchPlaceholder": "Name or number",
               "natureAria": "Presumed nature",
-              "anyNature": "All natures",
-              "reset": "Reset"
+              "reset": "Reset",
+              "nature": "Nature",
+              "anyShort": "All"
             },
             "loadError": "The ranking could not be loaded.",
             "empty": {
@@ -17421,7 +17430,8 @@
             },
             "seeAccount": "View the account ›",
             "leadForSales": "Lead noted for the sales team",
-            "publishedOf": "{count, plural, one {# published} other {# published}}"
+            "publishedOf": "{count, plural, one {# published} other {# published}}",
+            "sortedBy": "Ranked by listings seen elsewhere"
           },
           "market": {
             "loadError": "The market could not be loaded.",

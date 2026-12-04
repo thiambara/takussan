@@ -7,21 +7,22 @@
    "approche": "a",
    "ecran": 0,
    "nom": "Réponse à lire (Moussa Diop, pris en charge)",
-   "route": "/super-admin/radar/advertisers/6?queue=replied",
+   "route": "/super-admin/radar/advertisers/24?queue=replied",
    "persona": "console-support",
    "references": {
     "telephone": "references/console-f12-fiche-annonceur/a-0-telephone.json",
     "bureau-1440": "references/console-f12-fiche-annonceur/a-0-bureau-1440.json",
     "bureau-1280": "references/console-f12-fiche-annonceur/a-0-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "« Moussa Diop » semé par la clôture (annonceur neuf, ajouté puis défait ; scripts `seed.php`/`undo.php` du relevé CLO-12) : réponse WhatsApp d'il y a 2 h, verdict accord/élevée, prise du support pour 6 h"
   },
   {
    "page": "console-f12-fiche-annonceur",
    "approche": "a",
    "ecran": 1,
    "nom": "Dialogue « Issue du message »",
-   "route": "/super-admin/radar/advertisers/6?queue=replied",
+   "route": "/super-admin/radar/advertisers/24?queue=replied",
    "persona": "console-support",
    "references": {
     "telephone": "references/console-f12-fiche-annonceur/a-1-telephone.json",
@@ -29,8 +30,7 @@
     "bureau-1280": "references/console-f12-fiche-annonceur/a-1-bureau-1280.json"
    },
    "gele_le": "2026-12-03",
-   "etat": "dialogue ouvert par « Poser l’issue »",
-   "non_releve": "2026-12-03 : la prise en charge de Moussa Diop (semée par TCK-3061 pour 6 h) a expiré ; « Poser l’issue » est désactivé sans prise en charge, et la reprendre modifierait une donnée existante. Éprouvé par `FicheParEtat.tck-3062.test.tsx`."
+   "etat": "dialogue ouvert par « Poser l’issue » (perturbateur `poser-issue.js`), sur l'annonceur de l'écran 0"
   },
   {
    "page": "console-f12-fiche-annonceur",
@@ -51,49 +51,52 @@
    "approche": "a",
    "ecran": 3,
    "nom": "À contacter : message et aperçu (Awa Ndiaye)",
-   "route": "/super-admin/radar/advertisers/8?queue=to_contact",
+   "route": "/super-admin/radar/advertisers/29?queue=to_contact",
    "persona": "console-support",
    "references": {
     "telephone": "references/console-f12-fiche-annonceur/a-3-telephone.json",
     "bureau-1440": "references/console-f12-fiche-annonceur/a-3-bureau-1440.json",
     "bureau-1280": "references/console-f12-fiche-annonceur/a-3-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "« Awa Ndiaye » semé par la clôture (annonceur neuf, ajouté puis défait ; scripts `seed.php`/`undo.php` du relevé CLO-12) : prise du support, 3 annonces (relue, à relire, doublon), message préparé ; l'annonce relue cochée par le relevé"
   },
   {
    "page": "console-f12-fiche-annonceur",
    "approche": "a",
    "ecran": 4,
    "nom": "Accord confirmé, vu par le support",
-   "route": "/super-admin/radar/advertisers/14?queue=consented",
+   "route": "/super-admin/radar/advertisers/32?queue=consented",
    "persona": "console-support",
    "references": {
     "telephone": "references/console-f12-fiche-annonceur/a-4-telephone.json",
     "bureau-1440": "references/console-f12-fiche-annonceur/a-4-bureau-1440.json",
     "bureau-1280": "references/console-f12-fiche-annonceur/a-4-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "« Ibrahima Fall » semé par la clôture (annonceur neuf, ajouté puis défait ; scripts `seed.php`/`undo.php` du relevé CLO-12) : 2 annonces en accord, réponse « OK pour moi, publiez. » confirmée, prise du support"
   },
   {
    "page": "console-f12-fiche-annonceur",
    "approche": "a",
    "ecran": 5,
    "nom": "Accord confirmé, vu par le super-admin",
-   "route": "/super-admin/radar/advertisers/14?queue=consented",
+   "route": "/super-admin/radar/advertisers/32?queue=consented",
    "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-f12-fiche-annonceur/a-5-telephone.json",
     "bureau-1440": "references/console-f12-fiche-annonceur/a-5-bureau-1440.json",
     "bureau-1280": "references/console-f12-fiche-annonceur/a-5-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "l'annonceur de l'écran 4, vu par le super-admin"
   },
   {
    "page": "console-f12-fiche-annonceur",
    "approche": "a",
    "ecran": 6,
    "nom": "Ne pas contacter (Cheikh Ba)",
-   "route": "/super-admin/radar/advertisers/<id STOP>",
+   "route": "/super-admin/radar/advertisers/25",
    "persona": "console-support",
    "references": {
     "telephone": "references/console-f12-fiche-annonceur/a-6-telephone.json",
@@ -101,40 +104,217 @@
     "bureau-1280": "references/console-f12-fiche-annonceur/a-6-bureau-1280.json"
    },
    "gele_le": "2026-12-03",
-   "etat": "semé le temps du relevé (passe du 2026-12-03) : « Cheikh Ba », do_not_contact_at il y a 21 j, une annonce contactée, un message clos en « stop » — script et annulation : scratchpad f12/stop/seed.php, undo.php (identifiants écrits par le script, défaits aussitôt après le relevé)"
+   "etat": "« Cheikh Ba » semé par la clôture (annonceur neuf, ajouté puis défait ; scripts `seed.php`/`undo.php` du relevé CLO-12) : STOP il y a 21 j"
   },
   {
    "page": "console-f12-fiche-annonceur",
    "approche": "a",
    "ecran": 7,
    "nom": "Téléphone du support : trancher la réponse",
-   "route": "/super-admin/radar/advertisers/6?queue=replied",
+   "route": "/super-admin/radar/advertisers/24?queue=replied",
    "persona": "console-support",
    "references": {
     "telephone": "references/console-f12-fiche-annonceur/a-7-telephone.json",
     "bureau-1440": "references/console-f12-fiche-annonceur/a-7-bureau-1440.json",
     "bureau-1280": "references/console-f12-fiche-annonceur/a-7-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "l'annonceur de l'écran 0, au téléphone"
   }
  ],
  "etend": "TCK-3036.json",
  "mesures": [
   {
+   "ecran": "a-0-bureau-1280",
+   "conformes": 60,
+   "ecarts": 32,
+   "absents": 27,
+   "pixels": "7,35 %",
+   "le": "2026-12-04"
+  },
+  {
    "ecran": "a-0-bureau-1440",
-   "conformes": 40,
-   "ecarts": 21,
-   "absents": 31,
-   "pixels": "12,75 %",
-   "le": "2026-12-03"
+   "conformes": 60,
+   "ecarts": 32,
+   "absents": 27,
+   "pixels": "7 %",
+   "le": "2026-12-04"
   },
   {
    "ecran": "a-0-telephone",
-   "conformes": 0,
-   "ecarts": 12,
+   "conformes": 5,
+   "ecarts": 15,
+   "absents": 15,
+   "pixels": "16,47 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-1-bureau-1280",
+   "conformes": 60,
+   "ecarts": 40,
+   "absents": 35,
+   "pixels": "83,09 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-1-bureau-1440",
+   "conformes": 60,
+   "ecarts": 40,
+   "absents": 35,
+   "pixels": "84,25 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-1-telephone",
+   "conformes": 5,
+   "ecarts": 15,
+   "absents": 29,
+   "pixels": "44,27 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-2-bureau-1280",
+   "conformes": 55,
+   "ecarts": 26,
+   "absents": 35,
+   "pixels": "5,57 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-2-bureau-1440",
+   "conformes": 55,
+   "ecarts": 26,
+   "absents": 37,
+   "pixels": "5,09 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-2-telephone",
+   "conformes": 4,
+   "ecarts": 4,
+   "absents": 38,
+   "pixels": "16,53 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-3-bureau-1280",
+   "conformes": 58,
+   "ecarts": 30,
+   "absents": 23,
+   "pixels": "16,34 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-3-bureau-1440",
+   "conformes": 58,
+   "ecarts": 30,
+   "absents": 23,
+   "pixels": "17,28 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-3-telephone",
+   "conformes": 4,
+   "ecarts": 4,
    "absents": 31,
-   "pixels": "29,07 %",
-   "le": "2026-12-03"
+   "pixels": "27,98 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-4-bureau-1280",
+   "conformes": 56,
+   "ecarts": 30,
+   "absents": 27,
+   "pixels": "6,43 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-4-bureau-1440",
+   "conformes": 56,
+   "ecarts": 30,
+   "absents": 27,
+   "pixels": "6,04 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-4-telephone",
+   "conformes": 4,
+   "ecarts": 4,
+   "absents": 27,
+   "pixels": "17,35 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-5-bureau-1280",
+   "conformes": 59,
+   "ecarts": 32,
+   "absents": 31,
+   "pixels": "6 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-5-bureau-1440",
+   "conformes": 59,
+   "ecarts": 32,
+   "absents": 31,
+   "pixels": "5,63 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-5-telephone",
+   "conformes": 4,
+   "ecarts": 4,
+   "absents": 30,
+   "pixels": "20,97 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-6-bureau-1280",
+   "conformes": 54,
+   "ecarts": 17,
+   "absents": 27,
+   "pixels": "3,74 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-6-bureau-1440",
+   "conformes": 54,
+   "ecarts": 17,
+   "absents": 27,
+   "pixels": "3,76 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-6-telephone",
+   "conformes": 4,
+   "ecarts": 4,
+   "absents": 41,
+   "pixels": "15,35 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-7-bureau-1280",
+   "conformes": 60,
+   "ecarts": 32,
+   "absents": 27,
+   "pixels": "7,35 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-7-bureau-1440",
+   "conformes": 60,
+   "ecarts": 32,
+   "absents": 27,
+   "pixels": "7 %",
+   "le": "2026-12-04"
+  },
+  {
+   "ecran": "a-7-telephone",
+   "conformes": 5,
+   "ecarts": 15,
+   "absents": 15,
+   "pixels": "16,47 %",
+   "le": "2026-12-04"
   }
  ],
  "exceptions": [
@@ -200,6 +380,62 @@
    "propriete": "absent de la maquette",
    "exception": "maquette",
    "motif": "La maquette ne dessine qu'un écran de téléphone (« trancher la réponse », Moussa Diop) pour tous les états : au `support`, le geste est dans la barre basse, pleine largeur (358 × 44) comme « Poser l'issue » ; au `super_admin`, dans le bloc, « Publier pour lui » tenant la barre basse."
+  },
+  {
+   "ecran": "a-1-*, a-2-telephone … a-6-telephone",
+   "element": "référence du téléphone",
+   "propriete": "tout l’écran",
+   "exception": "appariement",
+   "motif": "Catégorie 5 — la maquette dessine UN téléphone (`ReponseTelephone`, la réponse à lire) pour les huit écrans (`mobile: ReponseTelephone`, f12-fiche-annonceur.tsx:535-542) : comparé à la relance, au STOP ou à l’accord, il ne décrit pas l’état. Seuls a-0 et a-7 au téléphone se jugent."
+  },
+  {
+   "ecran": "a-1-bureau-*",
+   "element": "voile, position du dialogue (centré contre 72 px du haut), en-tête à filet",
+   "propriete": "fond, y, forme",
+   "exception": "brique",
+   "motif": "Catégorie 2 — `Dialog` de `components/ui` : voile et placement de la primitive. Le gros du % de pixels de a-1 (84 %) est ce voile."
+  },
+  {
+   "ecran": "a-1-bureau-*",
+   "element": "phrase « Dites ce que l’annonceur a répondu… »",
+   "propriete": "présent ici seul",
+   "exception": "ticket",
+   "motif": "Catégorie 4 — `DialogDescription` gardée : nom accessible du dialogue (« gestes inchangés », Contraintes strictes)."
+  },
+  {
+   "ecran": "a-0-telephone, a-7-telephone",
+   "element": "texte reçu, captures, dépôt, « Saisir l’issue », relance",
+   "propriete": "présents ici seuls",
+   "exception": "ticket",
+   "motif": "Catégorie 4 — Contraintes : « historique = preuve », gestes inchangés ; Livraison (STRUCT-C) : « le reste (transcription, captures, confirmation) après »."
+  },
+  {
+   "ecran": "a-0-telephone, a-7-telephone",
+   "element": "marge haute du contenu (24 contre 16 px), icônes de recherche et du menu, « barre d’onglets »",
+   "propriete": "y, couleur",
+   "exception": "coque",
+   "motif": "Catégorie 2/3 — coque du téléphone (famille 8), signalé ; `PageHeader` garde `mt-1` sous un titre `sr-only` (brique `components/console`), signalé."
+  },
+  {
+   "ecran": "a-*-bureau-*",
+   "element": "pastille « Accord », « Contactée », « Accord reçu »",
+   "propriete": "hauteur 22/12 contre 20/11",
+   "exception": "brique",
+   "motif": "Catégorie 2 — ADR-0142 (amendement) : la pastille d’état garde une seule taille."
+  },
+  {
+   "ecran": "a-0-*, a-7-*",
+   "element": "case de l’annonce contactée",
+   "propriete": "décochée",
+   "exception": "ticket",
+   "motif": "Catégorie 4 — Livraison : les raisons de non-cochage sont gardées (une annonce déjà contactée n’est pas cochable)."
+  },
+  {
+   "ecran": "a-3-bureau-*",
+   "element": "aperçu du message (segments retouchables en pointillé, clauses dépliées) au lieu de « Salutation · Résumé · Clauses fixes »",
+   "propriete": "forme",
+   "exception": "ticket",
+   "motif": "Catégorie 4 — delta : « panneaux existants réemployés, pas réécrits » (`ApercuMessage`)."
   }
  ],
  "roles": [

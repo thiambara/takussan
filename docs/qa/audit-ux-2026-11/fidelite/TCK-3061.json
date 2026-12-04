@@ -253,5 +253,151 @@
    }
   }
  ],
- "roles_note": "Passe du 2026-12-03 : `roles_css` n’était lu par aucune commande (comparer.mjs ne lit que `roles`). La ligne se désigne par la plus petite boîte de ≥ 40 px qui contient le premier numéro « +221 » — la première ligne de chaque file, des deux côtés. Au téléphone, la maquette n’écrit pas le numéro sur la carte : aucun rôle, la carte se juge par ses ancres."
+ "roles_note": "Passe du 2026-12-03 : `roles_css` n’était lu par aucune commande (comparer.mjs ne lit que `roles`). La ligne se désigne par la plus petite boîte de ≥ 40 px qui contient le premier numéro « +221 » — la première ligne de chaque file, des deux côtés. Au téléphone, la maquette n’écrit pas le numéro sur la carte : aucun rôle, la carte se juge par ses ancres.",
+ "mesures": [
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-0-telephone",
+   "conformes": 30,
+   "ecarts": 19,
+   "absents": 4,
+   "pixels": "15,6 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-0-bureau-1440",
+   "conformes": 62,
+   "ecarts": 31,
+   "absents": 12,
+   "pixels": "2,61 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-1-telephone",
+   "conformes": 13,
+   "ecarts": 32,
+   "absents": 15,
+   "pixels": "16,27 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-1-bureau-1440",
+   "conformes": 66,
+   "ecarts": 31,
+   "absents": 12,
+   "pixels": "2,63 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-2-telephone",
+   "conformes": 30,
+   "ecarts": 9,
+   "absents": 14,
+   "pixels": "18,71 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-2-bureau-1440",
+   "conformes": 61,
+   "ecarts": 22,
+   "absents": 9,
+   "pixels": "2,86 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-3-telephone",
+   "conformes": 30,
+   "ecarts": 9,
+   "absents": 14,
+   "pixels": "17,18 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-3-bureau-1440",
+   "conformes": 61,
+   "ecarts": 23,
+   "absents": 9,
+   "pixels": "1,21 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-4-telephone",
+   "conformes": 13,
+   "ecarts": 22,
+   "absents": 27,
+   "pixels": "15,6 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-4-bureau-1440",
+   "conformes": 66,
+   "ecarts": 28,
+   "absents": 13,
+   "pixels": "1,66 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-5-telephone",
+   "conformes": 30,
+   "ecarts": 9,
+   "absents": 15,
+   "pixels": "16,3 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-5-bureau-1440",
+   "conformes": 62,
+   "ecarts": 26,
+   "absents": 12,
+   "pixels": "1,53 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-7-telephone",
+   "conformes": 30,
+   "ecarts": 19,
+   "absents": 4,
+   "pixels": "15,6 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-7-bureau-1440",
+   "conformes": 62,
+   "ecarts": 31,
+   "absents": 12,
+   "pixels": "2,61 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-6-telephone",
+   "conformes": 30,
+   "ecarts": 8,
+   "absents": 17,
+   "pixels": "16,25 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "ecran": "a-6-bureau-1440",
+   "conformes": 61,
+   "ecarts": 11,
+   "absents": 9,
+   "pixels": "0,92 %",
+   "le": "2026-12-04"
+  }
+ ]
 }

@@ -190,3 +190,44 @@ Zones > 0,5 % : aucune.
 - Rapports : `takussan-web/.fidelite/STRUCT-C/TCK-3066/` (non versionné).
 
 **Source au bureau (session, 2026-12-03)** : la grille des photos passe à quatre colonnes en 4/3 à toute largeur, comme la maquette (elle était à trois colonnes carrées : 489 px au lieu de 312, mesuré par l'agent sur une copie semée à quatre photos). Non re-mesuré après la correction : la copie semée a été défaite.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevé frais au téléphone (390 × 844) et à 1440 (densité ×0,9), données de dev, sans semis (aucun bloc présent d’un seul côté n’était un état reproductible par ajout seul) ; mesures dans `TCK-3066.json`.
+
+| Écran | Appareil | Conformes | Écarts | Absents | % pixels |
+|---|---|---|---|---|---|
+| fiche-annonce a-0 | bureau-1440 | 53 | 84 | 35 | 7,48 |
+| fiche-annonce a-0 | telephone | 4 | 15 | 31 | 20,49 |
+| fiche-annonce a-1 | bureau-1440 | 53 | 36 | 84 | 19,73 |
+| fiche-annonce a-1 | telephone | 4 | 14 | 33 | 29,46 |
+| fiche-annonce a-2 | bureau-1440 | 53 | 86 | 45 | 85,2 |
+| fiche-annonce a-2 | telephone | 4 | 15 | 34 | 38,59 |
+| fiche-annonce a-3 | bureau-1440 | 53 | 55 | 50 | 6,64 |
+| fiche-annonce a-3 | telephone | 4 | 7 | 34 | 21,89 |
+| fiche-annonce a-4 | bureau-1440 | 53 | 30 | 10 | 3,31 |
+| fiche-annonce a-4 | telephone | 4 | 6 | 34 | 43,22 |
+| fiche-annonce a-5 | bureau-1440 | 53 | 84 | 35 | 7,48 |
+| fiche-annonce a-5 | telephone | 4 | 15 | 31 | 20,49 |
+
+Zones — la fiche n’avait aucune zone ; elle étend désormais `TCK-3036.json`. Relevé frais : rail 0,17 %, colonne 0,15 % ; en-tête du téléphone 5,0 à 6,0 % : le titre « Mermoz · n° 23 » contre « Mermoz · n° 1042 » (le numéro, donnée, catégorie 1 — même élément, même forme) ; a-2 : voile du `Dialog` (catégorie 2). AC-F4 reste coché, prouvé hors ces deux catégories.
+
+**Accepted gaps, by category**
+
+1. **Data.** Listing no. 23 of the dev dataset: lorem text with no photos, no "URL pasted on … by …", and no correction in progress, unlike the mock-up's "1 unsaved correction" with Surface marked "To check".
+2. **Shared component.**
+   - `StatusBadge` 22/12.
+   - `Button` sm.
+   - The `Dialog` veil (a-2: 85 %).
+   - Lucide icon stroke.
+   - Colour of the phone header icons (shell).
+3. **Opaque ink.**
+4. **Accepted choice.** The Delivery section records this: "Le bien" is taller because of the "Période du loyer" and "Description" fields, which serve the "Enregistrer" gesture.
+5. **Tool matching.** The phone is compared to a single mock-up (`FicheTelephone`, "À relire") for all six screens (`mobile: FicheTelephone`). For a-1 to a-4 on the phone, the comparison does not describe the state.
+
+**Defects fixed**
+- The "Texte de l'annonce" and "Photos" sub-headings of "Source" are now screen-reader only at every size. The mock-up has no sub-heading.
+- The phone bar now reads "Mermoz · n° 23" (neighbourhood and number, as in the mock-up), not the truncated extracted title. Without a neighbourhood it falls back to the title.
+
+**Not explained, so AC-F2/F3 stay unticked**
+- The phone form is still the desktop one, stacked. The mock-up draws compact read-only fields ("Type · contrat", "Chambres · salles de bain", price with its period). This structural gap was already open and is still open.

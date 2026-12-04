@@ -10,7 +10,6 @@ import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { DebouncedSearchInput } from '@/components/console/DebouncedSearchInput';
-import { FilterBar } from '@/components/console/FilterBar';
 import { Pagination } from '@/components/console/Pagination';
 import { EmptyState } from '@/components/feedback';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -190,38 +189,49 @@ export function ClassementAnnonceurs() {
   ];
 
   const natureOptions = [
-    { value: ANY, label: t('filters.anyNature') },
+    { value: ANY, label: t('filters.anyShort') },
     ...RADAR_ADVERTISER_NATURES.map((n) => ({ value: n, label: tNature(n) })),
   ];
 
   return (
     <div className="space-y-4">
-      <FilterBar
-        controlsClassName="sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2"
-        resultCount={liste.data ? t('results', { count: liste.data.meta.total }) : undefined}
-        onReset={() => remplacer({ q: null, nature: null, page: null })}
-        resetLabel={t('filters.reset')}
-        resetDisabled={nature === null && recherche === ''}
-      >
+      {/* Clôture du 2026-12-04 (maquette `ClassementAnnonceurs`) — une ligne de filtres compacte, comme la liste des annonces :
+          la recherche, « Nature Toutes ▾ », puis à droite le classement, le compte et « Réinitialiser ». */}
+      <div className="flex flex-wrap items-center gap-2" data-testid="radar-observatoire-filtres">
         <DebouncedSearchInput
           value={recherche}
           onCommit={(v) => remplacer({ q: v.trim() || null, page: null })}
           placeholder={t('filters.searchPlaceholder')}
           aria-label={t('filters.searchLabel')}
+          className="w-56 max-md:w-full"
         />
         <Select
           value={nature ?? ANY}
           onValueChange={(v) => remplacer({ nature: v === ANY ? null : String(v), page: null })}
           items={natureOptions}
         >
-          <SelectTrigger className="w-full" aria-label={t('filters.natureAria')}>
-            <SelectValue />
+          <SelectTrigger size="sm" className="flex-none gap-1.5 bg-card px-2.5 text-ui" aria-label={t('filters.natureAria')}>
+            <span className="text-muted-foreground">{t('filters.nature')}</span>
+            <SelectValue className="font-medium" />
           </SelectTrigger>
           <SelectContent>
             {natureOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
           </SelectContent>
         </Select>
-      </FilterBar>
+        <span className="ml-auto flex flex-none flex-wrap items-center gap-3 text-detail text-muted-foreground">
+          <span>{t('sortedBy')}</span>
+          {liste.data ? <span className="tabular-nums">{t('results', { count: liste.data.meta.total })}</span> : null}
+          {nature === null && recherche === '' ? null : (
+            <button
+              type="button"
+              onClick={() => remplacer({ q: null, nature: null, page: null })}
+              className="rounded-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t('filters.reset')}
+            </button>
+          )}
+        </span>
+      </div>
       <EtatDeLecture
         chargement={liste.isPending}
         erreur={liste.error}

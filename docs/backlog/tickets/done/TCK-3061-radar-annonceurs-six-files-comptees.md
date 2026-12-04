@@ -155,3 +155,52 @@ Zones > 0,5 % : console-f12-annonceurs a-1 bureau-1280 : colonne 0.55 %; console
 - Rapports : `takussan-web/.fidelite/TCK-3061/` (non versionné).
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 61 conformes · 32 écarts · 2,6 % (avant : 60 · 33 · 2,89 %) ; a-0 téléphone 30 conformes · 19 écarts · 15,55 % (avant : 30 · 19 · 18,12 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevé frais au téléphone (390 × 844) et à 1440 (densité ×0,9), données de dev, sans semis (aucun bloc présent d’un seul côté n’était un état reproductible par ajout seul) ; mesures dans `TCK-3061.json`.
+
+| Écran | Appareil | Conformes | Écarts | Absents | % pixels |
+|---|---|---|---|---|---|
+| annonceurs a-0 | bureau-1440 | 62 | 31 | 12 | 2,61 |
+| annonceurs a-0 | telephone | 30 | 19 | 4 | 15,6 |
+| annonceurs a-1 | bureau-1440 | 66 | 31 | 12 | 2,63 |
+| annonceurs a-1 | telephone | 13 | 32 | 15 | 16,27 |
+| annonceurs a-2 | bureau-1440 | 61 | 22 | 9 | 2,86 |
+| annonceurs a-2 | telephone | 30 | 9 | 14 | 18,71 |
+| annonceurs a-3 | bureau-1440 | 61 | 23 | 9 | 1,21 |
+| annonceurs a-3 | telephone | 30 | 9 | 14 | 17,18 |
+| annonceurs a-4 | bureau-1440 | 66 | 28 | 13 | 1,66 |
+| annonceurs a-4 | telephone | 13 | 22 | 27 | 15,6 |
+| annonceurs a-5 | bureau-1440 | 62 | 26 | 12 | 1,53 |
+| annonceurs a-5 | telephone | 30 | 9 | 15 | 16,3 |
+| annonceurs a-6 | bureau-1440 | 61 | 11 | 9 | 0,92 |
+| annonceurs a-6 | telephone | 30 | 8 | 17 | 16,25 |
+| annonceurs a-7 | bureau-1440 | 62 | 31 | 12 | 2,61 |
+| annonceurs a-7 | telephone | 30 | 19 | 4 | 15,6 |
+
+Zones (relevé frais) : rail 0,17 %, colonne 0,15 %, en-tête du téléphone 0,01 % ; **barre d’onglets du téléphone du super-admin 8,93 %** (a-1, a-4 ; coque, famille 8) — AC-F4 reste non coché.
+
+**Accepted gaps, by category**
+
+1. **Data.**
+   - Names, dates, counts and quotes from the dev dataset.
+   - Card order is the API order (`replied`: oldest reply first).
+2. **Shared component.**
+   - Status pills `StatusBadge` are 22/12 instead of 20/11 (ADR-0142).
+   - `Button` sm.
+   - `DataTable` cells.
+   - Phone shell:
+     - content padding of 24 px instead of 16 above the queue chips;
+     - colour of the search and menu icons;
+     - the **super-admin tab bar** (Moderation · KYC · Health) differs from the drawn one (8.93 %, a-1 and a-4). This is the shell's (family 8), flagged rather than fixed.
+3. **Opaque ink.** The mock-up's translucent inks.
+5. **Tool matching.** At 1440, the boxes of table cells (the `DataTable` padding shrinks the text).
+
+**Defects fixed**: none in this pass. The cards and table already match apart from the gaps above.
+
+**Not explained, so AC-F2/F3 stay unticked.**
+- The "Replies to read" card leaves out the listing title and the name of whoever dropped the screenshots ("Reçue par WhatsApp à 11:42 · Duplex 4 chambres · Ouakam", "Captures déposées par Pape Ndiaye …").
+- The queue row (`RadarAdvertiserRowReply`, TCK-3060 contract) serves neither, so closing it needs an API field.
+
+**AC-F4 stays unticked.** The super-admin phone tab bar is at 8.93 % (shell). Everywhere else: rail 0.17 %, column 0.15 %, phone header 0.01 %.

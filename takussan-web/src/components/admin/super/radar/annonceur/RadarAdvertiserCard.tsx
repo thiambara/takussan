@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError, codeMetierDe } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -65,7 +66,7 @@ import {
   verificationEnCours,
 } from './reponses';
 import { SuiviMessage } from './SuiviMessage';
-import { LigneDuHaut, PointDEtat, usePhraseDEtat } from './TeteDEtat';
+import { LigneDuHaut, PointDEtat, PositionDansLaFile, usePhraseDEtat, usePlaceDansLaFile } from './TeteDEtat';
 import { useGestesDePrise } from './useGestesDePrise';
 import { useMessageEchecAnnonceur } from './useMessageEchecAnnonceur';
 import { usePriseEnCharge } from './usePriseEnCharge';
@@ -82,13 +83,20 @@ function avecMessage(detail: RadarAdvertiserResponse | undefined, message: Radar
   return { data: { ...detail.data, outreaches: detail.data.outreaches.map((m) => (m.id === message.id ? message : m)) } };
 }
 
+/**
+ * TCK-3062 (maquette `ReponseTelephone`) — sous `md`, la prise en charge quitte la tête de page pour une ligne sous l'état,
+ * suivie de « Annonceur n sur N ». Lu en JS et non en CSS : un seul nœud par geste (« Rendre », le suivant), jamais deux.
+ */
+const AU_TELEPHONE = '(max-width: 47.99rem)';
+
 interface FicheChargeeProps {
   readonly annonceur: RadarAdvertiserDetail;
+  readonly vue?: VueDesFiles;
   /** TCK-2426 — un envoi par l'API rouvre la fenêtre de relecture : sa réponse peut arriver. */
   readonly onEnvoiApi: () => void;
 }
 
-function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
+function FicheChargee({ annonceur, vue, onEnvoiApi }: FicheChargeeProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser');
   const tFiche2 = useTranslations('superAdmin.pages.radar.advertiser.fiche');
   const tFiche = useTranslations('superAdmin.pages.radar.listing');
@@ -118,6 +126,8 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
   const [issueDemandee, setIssueDemandee] = useState<number | null>(null);
   // Lu une fois à l'affichage : une relance « due » ne dépend pas de la seconde (comme `SuiviMessage`).
   const [maintenant] = useState(() => Date.now());
+  const telephone = useMatchesMedia(AU_TELEPHONE);
+  const place = usePlaceDansLaFile(annonceur.id, vue, annonceur.state.queue);
 
   const relire = () => queryClient.invalidateQueries({ queryKey: radarKeys.all });
 
@@ -363,6 +373,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
       onPreparer={() => preparer({ listing_ids: [...choisies].sort((a, b) => a - b), locale })}
       desactive={gestesFermes || reponseNonTranchee}
       enCours={preparation.isPending}
+      sansTitre={etat.key === 'to_contact'}
     />
   ) : null;
   const apercus = enPreparation.map((message) => (
@@ -394,10 +405,27 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
       ? [suivis, nouveauMessage, ...apercus]
       : [etat.key === 'consented' ? <AccordConfirme key="accord" annonceur={annonceur} mienne={mienne} desactive={stoppe || enCours} /> : null, nouveauMessage, ...apercus, suivis];
   const aFaireVide = contenuAFaire.every((c) => c === null);
+  // TCK-3062 — la réponse non tranchée est ce que « À faire » montre : le bandeau devient son pied (maquette `AFaireReponse`).
+  const reponseEnAFaire = reponseNonTranchee && etat.key === 'reply_to_read' && !stoppe;
 
   // TCK-3063 — une relance de réclamation compte comme un envoi de l'historique.
   const envoyesDates = [...envoyes.map((m) => m.sent_at), ...(annonceur.claim_reminders ?? []).map((r) => r.sent_at)].filter((d): d is string => d !== null).sort();
   const dernierEnvoi = envoyesDates.at(-1) ?? null;
+
+  const priseEnCharge = (
+    <BandeauPriseEnCharge
+      className={telephone ? 'basis-full border-0 bg-transparent p-0 max-md:-mt-2' : 'border-0 bg-transparent p-0 md:justify-end'}
+      forme={telephone ? 'ligne' : 'tete'}
+      suffixe={telephone ? <PositionDansLaFile place={place} forme="ligne" /> : undefined}
+      claim={annonceur.claim}
+      prendreFerme={stoppe || enCours}
+      rendreFerme={enCours || renouvellement.isPending}
+      enPrise={prise.isPending}
+      enRestitution={restitution.isPending}
+      onPrendre={() => lancer(() => prise.mutate())}
+      onRendre={() => lancer(() => restitution.mutate())}
+    />
+  );
 
   return (
     <div className={cn('space-y-5 max-md:space-y-3', barreBasse && 'max-md:pb-24')} data-testid="radar-annonceur">
@@ -405,18 +433,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
         // ADR-0142 (amendement) — au téléphone, la barre de la coque porte déjà ce nom.
         title={<span className="max-md:sr-only">{annonceur.display_name || t('unnamed')}</span>}
         description={<>{nature} · <span className="tabular-nums">{numero}</span></>}
-        actions={(
-          <BandeauPriseEnCharge
-            className="border-0 bg-transparent p-0 md:justify-end"
-            claim={annonceur.claim}
-            prendreFerme={stoppe || enCours}
-            rendreFerme={enCours || renouvellement.isPending}
-            enPrise={prise.isPending}
-            enRestitution={restitution.isPending}
-            onPrendre={() => lancer(() => prise.mutate())}
-            onRendre={() => lancer(() => restitution.mutate())}
-          />
-        )}
+        actions={telephone ? undefined : priseEnCharge}
       />
 
       {stoppe ? (
@@ -426,13 +443,15 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
         </p>
       ) : (
         // TCK-3062 — au téléphone, la tête d'état est une ligne (point et phrase), sans cadre : maquette `ReponseTelephone`.
-        <div className={cn('flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3', AU_TELEPHONE_SANS_CADRE, 'max-md:px-0 max-md:py-0')} data-testid="radar-annonceur-etat" data-etat={etat.key}>
+        <div className={cn('flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3', AU_TELEPHONE_SANS_CADRE, 'max-md:-mt-1 max-md:px-0 max-md:py-0')} data-testid="radar-annonceur-etat" data-etat={etat.key}>
           <PointDEtat etat={etat.key} />
-          <p className="min-w-0 flex-1 text-sm text-foreground">{phrase(annonceur)}</p>
+          <p className="min-w-0 flex-1 text-sm text-foreground max-md:text-onglet max-md:leading-normal">{phrase(annonceur)}</p>
           {prochainGeste ? <div className={ACTION_TETE_BOITE}>{prochainGeste}</div> : null}
           {publier}
+          {telephone ? priseEnCharge : null}
         </div>
       )}
+      {telephone && stoppe ? priseEnCharge : null}
 
       {/* TCK-2413 — le compte rattaché est supprimé : le `super_admin` le délie, la réclamation reprend. */}
       {annonceur.account?.releasable && peut('platform.radar.publish') ? (
@@ -449,7 +468,7 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
           {erreurDeDemarchage && codeMetierDe(erreur) === 'radar.outreach.reply_pending' ? t('message.replyPending') : messageEchec(erreur)}
         </p>
       ) : null}
-      {reponseNonTranchee ? (
+      {reponseNonTranchee && !reponseEnAFaire ? (
         <p role="status" className="rounded-lg border border-warning/60 bg-warning/5 px-4 py-3 text-sm text-foreground" data-testid="radar-annonceur-reponse-en-attente">
           {t('message.replyPending')}
         </p>
@@ -471,14 +490,20 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
         {/* TCK-3062 — au téléphone, « À faire » n'a plus de cadre ni de barre de titre (le titre reste aux lecteurs d'écran) :
             ses cartes (réponse, verdict, message) s'empilent directement, maquette `ReponseTelephone`. */}
         <section aria-labelledby={`a-faire-${annonceur.id}`} className={cn('rounded-xl border border-border bg-card', AU_TELEPHONE_SANS_CADRE)} data-testid="radar-annonceur-a-faire">
-          <div className="flex min-h-11 items-center border-b border-border px-4 max-md:sr-only">
+          <div className="flex min-h-11 items-center border-b border-border px-4 lg:min-h-[2.75rem] max-md:sr-only">
             <h2 id={`a-faire-${annonceur.id}`} className="text-onglet font-semibold text-foreground">{tFiche2(`aFaire.${titreAFaire}`)}</h2>
           </div>
           <div className="space-y-4 p-4 max-md:space-y-3 max-md:p-0">
             {aFaireVide ? <p className="text-sm text-muted-foreground">{tFiche2('aFaire.rien')}</p> : contenuAFaire}
+            {reponseEnAFaire ? (
+              // TCK-3062 (maquette, `AFaireReponse`) — « À faire » EST la réponse à trancher : le blocage se dit en pied de bloc.
+              <p role="status" className="border-t border-border pt-3 text-detail text-muted-foreground" data-testid="radar-annonceur-reponse-en-attente">
+                {tFiche2('aFaire.replyFootnote')}
+              </p>
+            ) : null}
           </div>
         </section>
-        <div className="rounded-xl border bg-card p-4">
+        <div className="rounded-xl border bg-card max-md:p-4">
           <ListeAnnonces
             annonces={annonceur.listings}
             messages={annonceur.outreaches}
@@ -535,14 +560,14 @@ const AU_TELEPHONE_SANS_CADRE = 'max-md:rounded-none max-md:border-0 max-md:bg-t
 const REPLI = 'group rounded-xl border border-border bg-card';
 /** TCK-3062 — au téléphone, le chevron passe à droite et pointe vers le bas (maquette : « Historique (2) ⌄ »). */
 const CHEVRON = 'size-4 flex-none text-muted-foreground transition-transform group-open:rotate-90 max-md:order-last max-md:ml-auto max-md:rotate-90 max-md:group-open:-rotate-90';
-const RESUME = 'flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden';
+const RESUME = 'flex min-h-11 lg:min-h-[2.75rem] cursor-pointer list-none items-center gap-3 rounded-xl px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden';
 
 /**
  * TCK-3062 (décision 5a) — au téléphone, le prochain geste descend en barre basse, au-dessus des onglets de la coque :
  * le MÊME bouton, pas une copie (un seul nœud, une seule porte).
  */
-const ACTION_TETE_BOITE = 'max-md:fixed max-md:inset-x-0 max-md:bottom-[var(--barre-onglets-hauteur)] max-md:z-20 max-md:border-t max-md:border-border max-md:bg-card max-md:px-4 max-md:py-3';
-const ACTION_TETE = 'max-md:h-11 max-md:w-full';
+const ACTION_TETE_BOITE = 'max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:in-data-[barre-onglets]:bottom-[var(--barre-onglets-hauteur)] max-md:z-20 max-md:border-t max-md:border-border max-md:bg-card max-md:px-4 max-md:py-3';
+const ACTION_TETE = 'max-md:h-11 max-md:w-full max-md:rounded-md max-md:px-4 max-md:text-corps';
 
 /**
  * TCK-2388 (ADR-0077 §3, §4) → TCK-3062 (décision 7a) — la fiche annonceur, d'abord où il en est et son prochain geste :
@@ -598,11 +623,12 @@ function FicheDeLAnnonceur({ id, vue }: RadarAdvertiserCardProps) {
   });
 
   const annonceur = fiche.data?.data;
+  const telephone = useMatchesMedia(AU_TELEPHONE);
 
   return (
     <div className="space-y-4">
       {annonceur ? (
-        <LigneDuHaut id={id} vue={vue} fileDeLEtat={annonceur.state.queue} titre={annonceur.display_name || t('unnamed')} />
+        <LigneDuHaut id={id} vue={vue} fileDeLEtat={annonceur.state.queue} titre={annonceur.display_name || t('unnamed')} positionAilleurs={telephone} />
       ) : (
         <Link
           href={CHEMIN_DES_FILES}
@@ -622,7 +648,7 @@ function FicheDeLAnnonceur({ id, vue }: RadarAdvertiserCardProps) {
           />
         </>
       ) : annonceur ? (
-        <FicheChargee key={annonceur.id} annonceur={annonceur} onEnvoiApi={() => { debutFenetre.current = Date.now(); }} />
+        <FicheChargee key={annonceur.id} annonceur={annonceur} vue={vue} onEnvoiApi={() => { debutFenetre.current = Date.now(); }} />
       ) : (
         <>
           <PageHeader title={t('title', { id })} />

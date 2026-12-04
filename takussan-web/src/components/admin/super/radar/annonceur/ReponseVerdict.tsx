@@ -1,9 +1,11 @@
 'use client';
 
-import { Image as ImageIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Check, Image as ImageIcon, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { StatusBadge, type StatusTone } from '@/components/console';
+import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 import type { RadarConsent, RadarVerdictClassification } from '@/types/radar';
@@ -17,8 +19,24 @@ interface ReponseVerdictProps {
   readonly message: string;
 }
 
+/**
+ * TCK-3062 (maquette `console-f12-fiche-annonceur`, `Controle`) — un contrôle du verdict : sa pastille (✓ quand il va dans le
+ * sens d'un accord, ⚠ sinon), puis sa phrase. La pastille double la phrase, elle ne la remplace pas.
+ */
+function Controle({ ok, children, ...attributs }: { readonly ok: boolean; readonly children: ReactNode; readonly 'data-testid'?: string }) {
+  const Icone = ok ? Check : TriangleAlert;
+  return (
+    <li className="flex items-start gap-2 py-1" {...attributs}>
+      <span className={cn('mt-px inline-flex size-4.5 flex-none items-center justify-center rounded-full', ok ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning')} aria-hidden="true">
+        <Icone className="size-3" strokeWidth={3} />
+      </span>
+      <span className="min-w-0">{children}</span>
+    </li>
+  );
+}
+
 /** TCK-3062 — au téléphone, ce qui suit les deux cartes (réponse, verdict) vient après elles, à 12 px. */
-const APRES = 'max-md:order-3 max-md:mt-3';
+const APRES = 'order-3 mt-3';
 
 const TON: Record<RadarVerdictClassification, StatusTone> = {
   consent: 'success',
@@ -64,37 +82,38 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
     return raison ? t('reply.failed', { reason: motif(raison) }) : t('reply.failedNoReason');
   };
 
-  // TCK-3062 — au téléphone (maquette `ReponseTelephone`), la réponse se lit en citation dans sa carte (la date en tête), puis
-  // le verdict de l'IA dans la sienne. Le même DOM qu'au bureau : sous `md`, les blocs s'aplatissent (`contents`) et se
-  // réordonnent ; chaque carte est faite de ses tranches (haut, bas), sans écart entre elles.
+  // TCK-3062 — la réponse se lit d'abord, en citation dans sa carte (la date en tête), puis le verdict de l'IA : au téléphone
+  // dans sa carte (maquette `ReponseTelephone`), au bureau à plat sous la citation (maquette `AFaireReponse`). Les blocs
+  // s'aplatissent (`contents`) et se réordonnent ; chaque carte est faite de ses tranches (haut, bas), sans écart entre elles.
   const citation = Boolean(verdict?.reply_text);
 
   return (
-    <article className="space-y-3 rounded-xl border bg-card p-4 max-md:flex max-md:flex-col max-md:space-y-0 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0" data-testid="radar-reponse" data-verification={reponse.verification_status}>
-      <p className={cn('text-detail text-muted-foreground', citation && 'max-md:rounded-t-xl max-md:border max-md:border-b-0 max-md:border-warning/30 max-md:bg-warning/5 max-md:px-4 max-md:pt-4')}>
+    <article className="flex flex-col" data-testid="radar-reponse" data-verification={reponse.verification_status}>
+      <p className={cn('flex items-center gap-2 text-detail text-muted-foreground', citation && 'rounded-t-xl border border-b-0 border-warning/30 bg-warning/5 px-4 pt-4')}>
+        {recue ? <IconeWhatsApp className="size-4 flex-none text-success lg:size-4" /> : null}
         {t(recue ? 'reply.receivedAt' : 'reply.depositedAt', { date: fmt.dateTime(reponse.created_at) })}
       </p>
 
       {enAttente ? (
-        <p role="status" className="text-sm text-foreground" data-testid="radar-reponse-en-cours">
+        <p role="status" className="mt-3 text-sm text-foreground" data-testid="radar-reponse-en-cours">
           {reponse.verification_reason ? t('reply.pendingReason', { reason: motif(reponse.verification_reason) }) : t('reply.pending')}
         </p>
       ) : null}
       {echec ? (
-        <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive" data-testid="radar-reponse-echec">
+        <p role="alert" className="mt-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive" data-testid="radar-reponse-echec">
           {libelleEchec()}
         </p>
       ) : null}
 
       {verdict ? (
-        <section aria-label={t('reply.verdict.heading')} className="space-y-2 max-md:contents max-md:space-y-0" data-testid="radar-verdict">
-          <div className="flex flex-wrap items-center gap-2 max-md:order-2 max-md:mt-3 max-md:gap-y-0.5 max-md:rounded-t-xl max-md:border max-md:border-b-0 max-md:bg-card max-md:px-4 max-md:pt-4">
-            <span className="text-onglet font-semibold text-foreground md:hidden" aria-hidden="true">{t('reply.verdict.heading')}</span>
+        <section aria-label={t('reply.verdict.heading')} className="contents" data-testid="radar-verdict">
+          <div className="order-2 mt-3 flex flex-wrap items-center gap-2 gap-y-0.5 rounded-t-xl border border-b-0 bg-card px-4 pt-4 md:mt-4 md:rounded-none md:border-0 md:bg-transparent md:px-0 md:pt-0">
+            <span className="text-onglet font-semibold text-foreground lg:text-ui" aria-hidden="true">{t('reply.verdict.heading')}</span>
             <StatusBadge tone={TON[verdict.classification]} label={t(`reply.verdict.classifications.${verdict.classification}`)} />
             <span className="text-detail lg:text-ui text-muted-foreground max-md:basis-full max-md:text-ui">{t('reply.verdict.confidence', { level: t(`reply.verdict.levels.${verdict.confidence}`) })}</span>
           </div>
-          <ul className="space-y-1 text-sm text-foreground max-md:order-2 max-md:rounded-b-xl max-md:border max-md:border-t-0 max-md:bg-card max-md:px-4 max-md:pt-2 max-md:pb-4 max-md:text-onglet">
-            <li data-testid="radar-verdict-numero">
+          <ul className="order-2 rounded-b-xl border border-t-0 bg-card px-4 pt-2 pb-4 text-ui text-foreground md:rounded-none md:border-0 md:bg-transparent md:px-0 md:pt-1 md:pb-0">
+            <Controle ok={verdict.number_matches === true} data-testid="radar-verdict-numero">
               {verdict.number_matches === true
                 ? t('reply.verdict.numberMatches')
                 : verdict.number_matches === false
@@ -103,29 +122,32 @@ export function ReponseVerdict({ reponse, message }: ReponseVerdictProps) {
                     : t('reply.verdict.numberMismatchUnknown'))
                   : t('reply.verdict.numberUnreadable')}
               {verdict.number_matches !== null ? (
-                <span className="text-detail lg:text-ui text-muted-foreground"> ({t(verdict.number_checked_by === 'code' ? 'reply.verdict.checkedByCode' : 'reply.verdict.checkedByModel')})</span>
+                // TCK-3062 — au téléphone, la maquette ne dit pas qui a jugé : la mention reste au bureau.
+                <span className="text-muted-foreground max-md:hidden"> ({t(verdict.number_checked_by === 'code' ? 'reply.verdict.checkedByCode' : 'reply.verdict.checkedByModel')})</span>
               ) : null}
-            </li>
-            <li data-testid="radar-verdict-clauses">
+            </Controle>
+            <Controle ok={clauses?.total != null && clauses.manquantes.length === 0} data-testid="radar-verdict-clauses">
               {clauses?.total != null
                 ? t('reply.verdict.clauses', { found: clauses.trouvees, total: clauses.total })
                 : t('reply.verdict.clausesIncomplete', { found: clauses?.trouvees ?? 0 })}
               {clauses && clauses.manquantes.length > 0 ? (
-                <span className="text-detail lg:text-ui text-muted-foreground"> ({t('reply.verdict.clausesMissing', { missing: clauses.manquantes.join(', ') })})</span>
+                <span className="text-muted-foreground"> ({t('reply.verdict.clausesMissing', { missing: clauses.manquantes.join(', ') })})</span>
               ) : null}
-            </li>
+            </Controle>
             {verdict.counterpart_name ? <li>{t('reply.verdict.counterpart', { name: verdict.counterpart_name })}</li> : null}
+            {/* TCK-3062 — la maquette dit aussi l'absence d'écart ; les écarts, eux, ont leur encadré dessous. */}
+            {ecarts.length === 0 ? <Controle ok data-testid="radar-verdict-sans-ecart">{t('reply.verdict.noDiscordance')}</Controle> : null}
           </ul>
-          <div className="space-y-0.5 max-md:contents max-md:space-y-0">
-            <p className="text-detail font-medium text-muted-foreground max-md:sr-only">{t('reply.verdict.replyText')}</p>
+          <div className="contents">
+            <p className="sr-only">{t('reply.verdict.replyText')}</p>
             {verdict.reply_text ? (
-              <q className="block rounded-md bg-muted px-3 py-2 text-sm break-words text-foreground max-md:order-1 max-md:rounded-none max-md:rounded-b-xl max-md:border max-md:border-t-0 max-md:border-warning/30 max-md:bg-warning/5 max-md:px-4 max-md:pt-2 max-md:pb-4 max-md:text-titre-court max-md:leading-snug" data-testid="radar-verdict-reponse">{verdict.reply_text}</q>
+              <q className="order-1 block rounded-b-xl border border-t-0 border-warning/30 bg-warning/5 px-4 pt-2 pb-4 text-titre-court leading-snug break-words text-foreground md:text-action" data-testid="radar-verdict-reponse">{verdict.reply_text}</q>
             ) : (
-              <p className="text-sm text-muted-foreground max-md:order-3 max-md:mt-3">{t('reply.verdict.noReplyText')}</p>
+              <p className="order-3 mt-3 text-sm text-muted-foreground">{t('reply.verdict.noReplyText')}</p>
             )}
           </div>
           {ecarts.length > 0 ? (
-            <div className="rounded-lg border border-warning/60 bg-warning/5 p-3 max-md:order-3 max-md:mt-3" data-testid="radar-verdict-ecarts">
+            <div className="order-3 mt-3 rounded-lg border border-warning/60 bg-warning/5 p-3" data-testid="radar-verdict-ecarts">
               <p className="text-detail font-medium text-foreground">{t('reply.verdict.discordances')}</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-foreground">
                 {ecarts.map((code) => (

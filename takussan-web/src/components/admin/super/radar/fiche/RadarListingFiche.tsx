@@ -263,10 +263,16 @@ export function RadarListingFiche({ id }: RadarListingFicheProps) {
   });
 
   const detail = fiche.data?.data;
+  // Clôture du 2026-12-04 (maquette `FicheTelephone`) — la barre du téléphone dit « Mermoz · n° 1042 » : le quartier et le
+  // numéro tiennent sur une ligne, le titre extrait est déjà le titre de la page. Sans quartier, le titre extrait.
+  const titreDeLaBarre = (d: NonNullable<typeof detail>) => {
+    const quartier = d.neighborhood_link?.name ?? d.extracted?.neighborhood?.value ?? null;
+    return quartier ? t('headerShort', { quartier, id: d.id }) : d.extracted?.title?.value || t('title', { id });
+  };
 
   return (
     <PageDeConsole
-      bandeau={<Retour vue={vue} titre={detail ? detail.extracted?.title?.value || t('title', { id }) : undefined} />}
+      bandeau={<Retour vue={vue} titre={detail ? titreDeLaBarre(detail) : undefined} />}
       title={(
         <span className="flex flex-wrap items-center gap-3 max-md:gap-2">
           {/* ADR-0142 (amendement) — au téléphone, la barre de la coque porte déjà ce titre : il reste le nom du titre de page. */}

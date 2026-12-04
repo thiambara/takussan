@@ -76,7 +76,7 @@ Le `super_admin` règle **un seul mécanisme sur une seule page** — quels site
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3067.json` : les neuf écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, tête d'état), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table des passages tient sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -152,3 +152,55 @@ Zones > 0,5 % : aucune.
 - Rapports : `takussan-web/.fidelite/TCK-3067/` (non versionné).
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 32 conformes · 57 écarts · 8,18 % (avant : 36 · 60 · 7,84 %) ; a-0 téléphone 6 conformes · 16 écarts · 10,01 % (avant : 6 · 15 · 10,47 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. L'état diffère de la passe : la ligne CoinAfrique n'était pas dépliée cette fois, donc la comparaison n'est pas à état égal. Les en-têtes de la table des passages sont désormais en capitales 600 (la brique), alors que cette maquette les dessine en casse normale 500 : c'est un écart propre à cette page.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevé frais au téléphone (390 × 844) et à 1440 (densité ×0,9), données de dev, sans semis (aucun bloc présent d’un seul côté n’était un état reproductible par ajout seul) ; mesures dans `TCK-3067.json`.
+
+| Écran | Appareil | Conformes | Écarts | Absents | % pixels |
+|---|---|---|---|---|---|
+| collecte a-0 | bureau-1440 | 66 | 63 | 69 | 7,85 |
+| collecte a-0 | telephone | 16 | 22 | 41 | 10,48 |
+| collecte a-1 | bureau-1440 | 61 | 54 | 38 | 6,09 |
+| collecte a-1 | telephone | 27 | 16 | 22 | 9,57 |
+| collecte a-2 | bureau-1440 | 61 | 49 | 45 | 4,74 |
+| collecte a-2 | telephone | 16 | 11 | 46 | 12,3 |
+| collecte a-3 | bureau-1440 | 59 | 26 | 32 | 19,53 |
+| collecte a-3 | telephone | 16 | 11 | 50 | 11,17 |
+| collecte a-4 | bureau-1440 | 61 | 66 | 113 | 69,05 |
+| collecte a-4 | telephone | 15 | 12 | 112 | 15,4 |
+| collecte a-5 | bureau-1440 | 60 | 24 | 16 | 3,07 |
+| collecte a-5 | telephone | 16 | 11 | 34 | 8,04 |
+| collecte a-6 | bureau-1440 | 62 | 58 | 74 | 7,4 |
+| collecte a-6 | telephone | 16 | 23 | 38 | 10,01 |
+| collecte a-7 | bureau-1440 | 61 | 55 | 53 | 6,56 |
+| collecte a-7 | telephone | 16 | 11 | 42 | 13,72 |
+| collecte a-8 | bureau-1440 | 61 | 54 | 38 | 6,09 |
+| collecte a-8 | telephone | 27 | 16 | 22 | 9,57 |
+
+Zones — la fiche n’héritait pas des zones de la coque (`zones` en texte libre, non mesurées) ; elle étend désormais `TCK-3036.json`. Relevé frais : rail 0,17 %, colonne 0,15 %, en-tête 0,01 % ; **barre d’onglets du téléphone du super-admin 7,17 %** (a-0, a-2, a-3, a-5 à a-7 ; coque, famille 8) ; a-4 : voile (catégorie 2). **AC-F4 décoché** (la coche du 2026-12-03 reposait sur des zones non mesurées).
+
+**Accepted gaps, by category**
+
+1. **Data.**
+   - In the dev dataset no site is switched on (Expat-Dakar "Éteint"), and there are 4 runs instead of 28.
+   - So the "Portée ciblée sans cible active" warning appears, and the "⋯" menu and "Au nom de … depuis …" line of a switched-on site do not. This cannot be seeded without modifying existing rows: the sites are a fixed list.
+2. **Shared component.**
+   - `DataTable` headers in capitals.
+   - `SousNavigation`: counts shown as plain numbers instead of a pill.
+   - `StatusBadge` 22/12.
+   - `Button` sm.
+   - Shell icons.
+3. **Opaque ink.**
+4. **Accepted choice.** Recorded in the Delivery section ("Écarts à la maquette"):
+   - no "Site" filter on runs;
+   - no AI budget amount;
+   - no "Désépingler";
+   - no external link for the site;
+   - frequency as a field.
+   - The "Instantanés" column and the "Planifié / Manuel" line of runs are the existing table, kept.
+
+**Defects fixed**: none in this pass.
+
+**Not explained, so AC-F2/F3 stay unticked**
+- The bureau a-4 and a-3 screens (dialog and target panel) are dominated by the veil (69 %, 19 %). Their content was not judged beyond the gap count.

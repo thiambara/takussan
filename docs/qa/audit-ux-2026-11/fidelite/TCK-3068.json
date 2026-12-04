@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3068",
  "coque": false,
+ "etend": "TCK-3036.json",
  "produit": {
   "route": "/super-admin/radar/observatory · /super-admin/radar/advertisers/<id>/publish",
   "persona": "console-super-admin (observatoire 0, 1, 2 ; publication 0, 1, 2) ; console-support (observatoire 3, 4 ; publication 3)",
@@ -172,10 +173,6 @@
    }
   }
  ],
- "zones": [
-  "coque",
-  "tête de page (titre, sous-titre, onglets Annonceurs · Marché)"
- ],
  "alias": {
   "Classés par nombre d’annonces vues ailleurs": "(compte des résultats de la barre de filtres)",
   "Nature Toutes": "Toutes les natures",
@@ -256,6 +253,135 @@
    "propriete": "remplacé",
    "exception": "contrat",
    "motif": "l’échéance de l’accord n’est pas rendue ; la barre dit combien d’annonces attendent leurs points à faire"
+  }
+ ],
+ "zones_note": "Zones de la coque mesurées par TCK-3036.json (rail, colonne, en-tête et barre d’onglets du téléphone) ; les autres zones nommées ici avant la clôture (tête de page, bandeaux) se jugent en écarts, l’outil ne mesure que des zones à rôle.",
+ "mesures": [
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-0-telephone",
+   "conformes": 16,
+   "ecarts": 21,
+   "absents": 44,
+   "pixels": "15,03 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-0-bureau-1440",
+   "conformes": 60,
+   "ecarts": 34,
+   "absents": 78,
+   "pixels": "7,55 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-1-telephone",
+   "conformes": 16,
+   "ecarts": 15,
+   "absents": 35,
+   "pixels": "10,11 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-1-bureau-1440",
+   "conformes": 62,
+   "ecarts": 19,
+   "absents": 46,
+   "pixels": "8,89 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-2-telephone",
+   "conformes": 16,
+   "ecarts": 15,
+   "absents": 35,
+   "pixels": "10,11 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-2-bureau-1440",
+   "conformes": 62,
+   "ecarts": 23,
+   "absents": 33,
+   "pixels": "3,87 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-3-telephone",
+   "conformes": 26,
+   "ecarts": 14,
+   "absents": 34,
+   "pixels": "14,48 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-3-bureau-1440",
+   "conformes": 56,
+   "ecarts": 34,
+   "absents": 78,
+   "pixels": "7,56 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-4-telephone",
+   "conformes": 26,
+   "ecarts": 14,
+   "absents": 34,
+   "pixels": "14,48 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-4-bureau-1440",
+   "conformes": 56,
+   "ecarts": 34,
+   "absents": 78,
+   "pixels": "7,56 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-0-telephone",
+   "conformes": 7,
+   "ecarts": 7,
+   "absents": 20,
+   "pixels": "28,56 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-0-bureau-1440",
+   "conformes": 64,
+   "ecarts": 64,
+   "absents": 45,
+   "pixels": "15,07 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-3-telephone",
+   "conformes": 0,
+   "ecarts": 11,
+   "absents": 22,
+   "pixels": "5,68 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-3-bureau-1440",
+   "conformes": 54,
+   "ecarts": 12,
+   "absents": 11,
+   "pixels": "1,21 %",
+   "le": "2026-12-04"
   }
  ]
 }

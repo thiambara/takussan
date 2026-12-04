@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3065",
  "coque": false,
+ "etend": "TCK-3036.json",
  "produit": {
   "route": "/super-admin/radar (stage, q, site, target, run, page)",
   "persona": "console-support ; console-super-admin (écran 1) ; console-viewer (écran 8)",
@@ -177,12 +178,6 @@
    "maquette": "[role=button][aria-pressed]"
   }
  ],
- "zones": [
-  "coque",
-  "tête de page (« Annonces », « Saisir des annonces »)",
-  "bandeau du parcours",
-  "état « Réservé » (TCK-3037)"
- ],
  "alias": {
   "Coller une annonce": "Saisir des annonces",
   "Plus ancienne d’abord": "Disparition la plus récente d’abord (écran 4)",
@@ -239,6 +234,189 @@
    "propriete": "forme",
    "exception": "brique",
    "motif": "`EtatDeLecture` / `EmptyState` de la console"
+  }
+ ],
+ "zones_note": "Zones de la coque mesurées par TCK-3036.json (rail, colonne, en-tête et barre d’onglets du téléphone) ; les autres zones nommées ici avant la clôture (tête de page, bandeaux) se jugent en écarts, l’outil ne mesure que des zones à rôle.",
+ "mesures": [
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-0-telephone",
+   "conformes": 26,
+   "ecarts": 20,
+   "absents": 16,
+   "pixels": "12,14 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-0-bureau-1440",
+   "conformes": 60,
+   "ecarts": 48,
+   "absents": 20,
+   "pixels": "3,05 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-1-telephone",
+   "conformes": 10,
+   "ecarts": 32,
+   "absents": 27,
+   "pixels": "12,82 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-1-bureau-1440",
+   "conformes": 64,
+   "ecarts": 48,
+   "absents": 20,
+   "pixels": "3,07 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-2-telephone",
+   "conformes": 26,
+   "ecarts": 14,
+   "absents": 30,
+   "pixels": "11,88 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-2-bureau-1440",
+   "conformes": 60,
+   "ecarts": 90,
+   "absents": 42,
+   "pixels": "8,51 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-4-telephone",
+   "conformes": 26,
+   "ecarts": 11,
+   "absents": 28,
+   "pixels": "11,69 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-4-bureau-1440",
+   "conformes": 60,
+   "ecarts": 39,
+   "absents": 17,
+   "pixels": "2,94 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-8-telephone",
+   "conformes": 19,
+   "ecarts": 11,
+   "absents": 13,
+   "pixels": "4,77 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-8-bureau-1440",
+   "conformes": 41,
+   "ecarts": 13,
+   "absents": 13,
+   "pixels": "1,14 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-3-telephone",
+   "conformes": 26,
+   "ecarts": 20,
+   "absents": 31,
+   "pixels": "17,83 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-3-bureau-1440",
+   "conformes": 60,
+   "ecarts": 56,
+   "absents": 30,
+   "pixels": "70,33 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-5-telephone",
+   "conformes": 24,
+   "ecarts": 8,
+   "absents": 28,
+   "pixels": "11,09 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-5-bureau-1440",
+   "conformes": 51,
+   "ecarts": 17,
+   "absents": 15,
+   "pixels": "1,73 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-6-telephone",
+   "conformes": 25,
+   "ecarts": 7,
+   "absents": 29,
+   "pixels": "8,11 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-6-bureau-1440",
+   "conformes": 51,
+   "ecarts": 12,
+   "absents": 19,
+   "pixels": "5,93 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-7-telephone",
+   "conformes": 26,
+   "ecarts": 7,
+   "absents": 28,
+   "pixels": "8,04 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-7-bureau-1440",
+   "conformes": 52,
+   "ecarts": 16,
+   "absents": 14,
+   "pixels": "14,06 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-9-telephone",
+   "conformes": 26,
+   "ecarts": 20,
+   "absents": 16,
+   "pixels": "12,14 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-annonces",
+   "ecran": "a-9-bureau-1440",
+   "conformes": 60,
+   "ecarts": 48,
+   "absents": 20,
+   "pixels": "3,05 %",
+   "le": "2026-12-04"
   }
  ]
 }

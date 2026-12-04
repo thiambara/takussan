@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3067",
  "coque": false,
+ "etend": "TCK-3036.json",
  "produit": {
   "route": "/super-admin/radar/collecte · /super-admin/radar/targets · /super-admin/radar/targets/<id> · /super-admin/radar/targets/revisions",
   "persona": "console-super-admin (écrans 0, 2 à 7) ; console-support (écrans 1 et 8)",
@@ -183,10 +184,6 @@
    }
   }
  ],
- "zones": [
-  "coque",
-  "tête d’état (« Collecte », ligne d’état, trois onglets)"
- ],
  "alias": {
   "Les sites lus d’office, et ce qu’ils cherchent.": "Les sites lus d’office, et chacun de leurs passages. (sous-titre `crawl.subtitle`, exigé par le ticket)",
   "plan du site": "sitemap",
@@ -255,6 +252,171 @@
    "propriete": "ajouté",
    "exception": "ticket",
    "motif": "le ticket demande son aide ; gardée"
+  }
+ ],
+ "zones_note": "Zones de la coque mesurées par TCK-3036.json (rail, colonne, en-tête et barre d’onglets du téléphone) ; les autres zones nommées ici avant la clôture (tête de page, bandeaux) se jugent en écarts, l’outil ne mesure que des zones à rôle.",
+ "mesures": [
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-1-telephone",
+   "conformes": 27,
+   "ecarts": 16,
+   "absents": 22,
+   "pixels": "9,57 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-1-bureau-1440",
+   "conformes": 61,
+   "ecarts": 54,
+   "absents": 38,
+   "pixels": "6,09 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-2-telephone",
+   "conformes": 16,
+   "ecarts": 11,
+   "absents": 46,
+   "pixels": "12,3 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-2-bureau-1440",
+   "conformes": 61,
+   "ecarts": 49,
+   "absents": 45,
+   "pixels": "4,74 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-3-telephone",
+   "conformes": 16,
+   "ecarts": 11,
+   "absents": 50,
+   "pixels": "11,17 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-3-bureau-1440",
+   "conformes": 59,
+   "ecarts": 26,
+   "absents": 32,
+   "pixels": "19,53 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-5-telephone",
+   "conformes": 16,
+   "ecarts": 11,
+   "absents": 34,
+   "pixels": "8,04 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-5-bureau-1440",
+   "conformes": 60,
+   "ecarts": 24,
+   "absents": 16,
+   "pixels": "3,07 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-6-telephone",
+   "conformes": 16,
+   "ecarts": 23,
+   "absents": 38,
+   "pixels": "10,01 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-6-bureau-1440",
+   "conformes": 62,
+   "ecarts": 58,
+   "absents": 74,
+   "pixels": "7,4 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-8-telephone",
+   "conformes": 27,
+   "ecarts": 16,
+   "absents": 22,
+   "pixels": "9,57 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-8-bureau-1440",
+   "conformes": 61,
+   "ecarts": 54,
+   "absents": 38,
+   "pixels": "6,09 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-0-telephone",
+   "conformes": 16,
+   "ecarts": 22,
+   "absents": 41,
+   "pixels": "10,48 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-0-bureau-1440",
+   "conformes": 66,
+   "ecarts": 63,
+   "absents": 69,
+   "pixels": "7,85 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-4-telephone",
+   "conformes": 15,
+   "ecarts": 12,
+   "absents": 112,
+   "pixels": "15,4 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-4-bureau-1440",
+   "conformes": 61,
+   "ecarts": 66,
+   "absents": 113,
+   "pixels": "69,05 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-7-telephone",
+   "conformes": 16,
+   "ecarts": 11,
+   "absents": 42,
+   "pixels": "13,72 %",
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-7-bureau-1440",
+   "conformes": 61,
+   "ecarts": 55,
+   "absents": 53,
+   "pixels": "6,56 %",
+   "le": "2026-12-04"
   }
  ]
 }

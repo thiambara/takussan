@@ -16182,7 +16182,8 @@
               "results": "Résultats de la recherche",
               "next": "La fiche se ferme en lecture ; l’annonce suivante à relire s’ouvre."
             }
-          }
+          },
+          "headerShort": "{quartier} · n° {id}"
         },
         "advertiser": {
           "metaTitle": "Annonceur du Radar",
@@ -16209,7 +16210,8 @@
             "take": "Prendre en charge",
             "taking": "Prise en charge…",
             "release": "Rendre",
-            "releasing": "Restitution…"
+            "releasing": "Restitution…",
+            "mineShort": "Vous le traitez jusqu’à {until}"
           },
           "listings": {
             "heading": "Annonces",
@@ -16229,7 +16231,8 @@
               "pending": "Un message envoyé attend sa réponse"
             },
             "number": "n° {id}",
-            "purgeOn": "S’efface le {date} si personne ne la publie"
+            "purgeOn": "S’efface le {date} si personne ne la publie",
+            "headingCount": "Annonces ({count})"
           },
           "prepare": {
             "heading": "Nouveau message",
@@ -16414,7 +16417,7 @@
             },
             "verdict": {
               "heading": "Verdict de l’IA",
-              "confidence": "Confiance : {level}",
+              "confidence": "confiance {level}",
               "levels": {
                 "high": "élevée",
                 "medium": "moyenne",
@@ -16444,7 +16447,8 @@
               "confirmed": "Accord confirmé par {name} le {date}",
               "confirmationReason": "Motif : {reason}",
               "revoked": "Accord révoqué le {date}",
-              "clausesIncomplete": "Clauses retrouvées : {found} — le verdict les juge incomplètes"
+              "clausesIncomplete": "Clauses retrouvées : {found} — le verdict les juge incomplètes",
+              "noDiscordance": "Aucune discordance"
             },
             "receivedAt": "Reçue par l’API WhatsApp le {date}",
             "receivedText": "Texte reçu",
@@ -16490,7 +16494,10 @@
               "question": "Question",
               "no_answer": "Sans réponse"
             },
-            "reasonRequiredPlaceholder": "Ex. : l'annonceur a confirmé son accord par appel, la capture est floue"
+            "reasonRequiredPlaceholder": "Ex. : l'annonceur a confirmé son accord par appel, la capture est floue",
+            "titleDated": "Issue du message du {date}",
+            "proposed": "proposé d’après le verdict de l’IA",
+            "confirmOutcome": "Poser l’issue « {outcome} »"
           },
           "followUp": {
             "heading": "Relance",
@@ -16586,7 +16593,8 @@
               "idle": "À faire",
               "do_not_contact": "Rien à faire",
               "stopBody": "Aucun message ne peut lui être préparé, et ses annonces ne se publient pas. Sa demande est gardée comme preuve dans l’historique.",
-              "rien": "Rien à préparer pour l’instant."
+              "rien": "Rien à préparer pour l’instant.",
+              "replyFootnote": "« Poser l’issue », en tête, propose l’issue d’après le verdict de l’IA. Tout nouvel envoi reste bloqué tant que la réponse n’est pas tranchée."
             },
             "accord": {
               "confirmedBy": "Accord confirmé le {date} par {name}",
@@ -16824,8 +16832,9 @@
               "searchLabel": "Rechercher un annonceur",
               "searchPlaceholder": "Nom ou numéro",
               "natureAria": "Nature présumée",
-              "anyNature": "Toutes les natures",
-              "reset": "Réinitialiser"
+              "reset": "Réinitialiser",
+              "nature": "Nature",
+              "anyShort": "Toutes"
             },
             "loadError": "Le classement n’a pas pu être chargé.",
             "empty": {
@@ -16834,7 +16843,8 @@
             },
             "seeAccount": "Voir le compte ›",
             "leadForSales": "Piste relevée pour l’équipe commerciale",
-            "publishedOf": "dont {count, plural, one {# publiée} other {# publiées}}"
+            "publishedOf": "dont {count, plural, one {# publiée} other {# publiées}}",
+            "sortedBy": "Classés par nombre d’annonces vues ailleurs"
           },
           "market": {
             "loadError": "Le marché n’a pas pu être chargé.",

@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { codeMetierDe } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { RADAR_OUTREACH_OUTCOMES, RADAR_REASON_MAX, type RadarConsent, type RadarOutcomeRequest, type RadarOutreachOutcome } from '@/types/radar';
@@ -28,6 +29,8 @@ interface DialogueIssueProps {
   readonly reponse: RadarConsent | null;
   /** Rend la promesse de l'API ; un refus la fait échouer, le dialogue le dit et reste ouvert. */
   readonly onConfirmer: (demande: RadarOutcomeRequest) => Promise<unknown>;
+  /** TCK-3062 — l'envoi du message, pour le titre « Issue du message du 17 nov. » ; absent, le titre reste nu. */
+  readonly envoyeLe?: string | null;
 }
 
 const CODE_MOTIF_EXIGE = 'radar.consent.reason_required';
@@ -39,14 +42,16 @@ const CODE_MOTIF_EXIGE = 'radar.consent.reason_required';
  * - un accord que le verdict ne soutient pas (écarts listés, ou aucun verdict) exige un motif écrit ;
  * - STOP est définitif : un second geste explicite le confirme.
  */
-export function DialogueIssue({ open, onOpenChange, reponse, onConfirmer }: DialogueIssueProps) {
+export function DialogueIssue({ open, onOpenChange, reponse, onConfirmer, envoyeLe = null }: DialogueIssueProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser.outcome');
+  const fmt = useFormatteurs();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* TCK-3062 (maquette `DialogueIssue`, 560 px) — la réponse citée, les issues en une liste, le geste qui nomme l'issue. */}
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogTitle>{envoyeLe ? t('titleDated', { date: fmt.date(envoyeLe) }) : t('title')}</DialogTitle>
           <DialogDescription className="text-pretty">{t('description')}</DialogDescription>
         </DialogHeader>
         {/* Le contenu se monte à l'ouverture : l'état (issue prérempliée, motif, étape STOP) repart à neuf. */}
@@ -130,17 +135,24 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
     );
   }
 
+  const proposee = issueProposee(reponse);
+  const citation = reponse?.verdict?.reply_text ?? null;
+
   return (
     <>
-      <fieldset className="space-y-2" disabled={enCours}>
-        <legend className="mb-1 text-detail font-medium text-muted-foreground">{t('legend')}</legend>
+      {citation ? (
+        <p className="rounded-lg bg-muted/60 px-3 py-2 text-ui text-foreground" data-testid="radar-issue-citation">« {citation} »</p>
+      ) : null}
+      <fieldset disabled={enCours}>
+        <legend className="mb-1.5 text-detail font-medium text-muted-foreground">{t('legend')}</legend>
+        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
         {RADAR_OUTREACH_OUTCOMES.map((code) => {
           const ferme = code === 'consented' && sansReponse;
           return (
             <label
               key={code}
               className={cn(
-                'grid cursor-pointer grid-cols-[auto_1fr] gap-x-2 rounded-md border px-3 py-2 text-sm has-[:checked]:border-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+                'grid cursor-pointer grid-cols-[auto_1fr] gap-x-3 px-3 py-2.5 text-ui has-[:checked]:bg-primary/5 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring',
               )}
             >
               <input
@@ -152,11 +164,15 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
                 onChange={() => setIssue(code)}
                 className="row-span-2 mt-1 accent-primary"
               />
-              <span className="font-medium text-foreground">{t(`options.${code}`)}</span>
+              <span className="flex flex-wrap items-baseline gap-x-2 font-medium text-foreground">
+                {t(`options.${code}`)}
+                {code === proposee ? <span className="text-detail font-normal text-muted-foreground">{t('proposed')}</span> : null}
+              </span>
               <span className="text-detail text-muted-foreground">{ferme ? t('noReply') : t(`hints.${code}`)}</span>
             </label>
           );
         })}
+        </div>
       </fieldset>
 
       {issue === 'consented' && ecarts.length > 0 ? (
@@ -202,7 +218,7 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
           disabled={enCours || issue === null || motifManquant || (issue === 'consented' && sansReponse)}
           onClick={valider}
         >
-          {enCours ? t('saving') : t('confirm')}
+          {enCours ? t('saving') : issue === null ? t('confirm') : t('confirmOutcome', { outcome: t(`options.${issue}`) })}
         </Button>
       </DialogFooter>
     </>

@@ -82,7 +82,7 @@ En ouvrant un annonceur, le `support` lit **où il en est** et trouve **le proch
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3062.json` : les huit écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, « À faire » et « Annonces » restent côte à côte ; sous 1280, « Annonces » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -186,3 +186,82 @@ Zones > 0,5 % : console-f12-fiche-annonceur a-0 telephone : en-tête du téléph
 - Restent (non fermés) : la prise en charge en ligne sous l'état (`BandeauPriseEnCharge` vit dans `PageHeader`, brique) ; « Annonceur n sur N » en tête au lieu d'être dans cette ligne ; contrôles du verdict sans pastille ✓ (un contrôle peut être négatif) ; le second « Poser l'issue » de `SuiviMessage` (geste, reste visible) ; bandeau « réponse non tranchée » gardé (information).
 - Gestes : `FicheParEtat.tck-3062.test.tsx` « Téléphone — chaque geste du bureau reste atteignable » vert. AC-F2/F3/F4 restent non cochés (écarts ci-dessus).
 - Rapports : `takussan-web/.fidelite/STRUCT-C/TCK-3062/` (non versionné).
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevé frais sur des annonceurs **semés neufs** pour chaque état absent du jeu de dev (réponse à lire avec prise, à contacter avec message préparé, accord confirmé avec prise, STOP), ajoutés puis défaits (compte final : 0 ligne restante). Densité ×0,9 au bureau.
+
+| Écran | Appareil | Conformes | Écarts | Absents | % pixels |
+|---|---|---|---|---|---|
+| a-0 réponse à lire | téléphone | 5 | 15 | 15 | 16,47 (40,23 avant) |
+| a-0 | bureau-1440 | 60 | 32 | 27 | 7 (12,74 avant) |
+| a-0 | bureau-1280 | 60 | 32 | 27 | 7,35 |
+| a-1 dialogue d’issue | bureau-1440 | 60 | 40 | 35 | 84,25 (88 avant ; voile) |
+| a-1 | bureau-1280 | 60 | 40 | 35 | 83,09 |
+| a-2 relance due | bureau-1440 | 55 | 26 | 37 | 5,09 |
+| a-2 | bureau-1280 | 55 | 26 | 35 | 5,57 |
+| a-3 à contacter | bureau-1440 | 58 | 30 | 23 | 17,28 (aperçu plus long) |
+| a-3 | bureau-1280 | 58 | 30 | 23 | 16,34 |
+| a-4 accord, support | bureau-1440 | 56 | 30 | 27 | 6,04 |
+| a-4 | bureau-1280 | 56 | 30 | 27 | 6,43 |
+| a-5 accord, super-admin | bureau-1440 | 59 | 32 | 31 | 5,63 |
+| a-5 | bureau-1280 | 59 | 32 | 31 | 6 |
+| a-6 STOP | bureau-1440 | 54 | 17 | 27 | 3,76 |
+| a-6 | bureau-1280 | 54 | 17 | 27 | 3,74 |
+| a-7 téléphone du support | téléphone | 5 | 15 | 15 | 16,47 |
+
+Le téléphone de a-1 à a-6 n'est pas jugé : la maquette compare chaque état au même téléphone (la réponse à lire). Toutes les mesures sont dans `TCK-3062.json`.
+
+**Écarts acceptés, par catégorie**
+
+1. Donnée : noms, numéros, dates avec l'année, « Annonceur n sur N », et les phrases de préparation (« la n° 57 attend des photos, son quartier »).
+2. Brique partagée :
+   - pastilles 22/12 au lieu de 20/11 (ADR-0142) ;
+   - voile et placement du `Dialog` (centré, alors que la maquette le pose à 72 px du haut) ;
+   - bordure transparente de `Button` sur « Poser l’issue » ;
+   - coque du téléphone : marge haute de 24 px au lieu de 16, couleur des icônes de recherche et de menu, « barre d’onglets » ;
+   - `PageHeader` garde `mt-1` sous un titre `sr-only`.
+   - La coque et `PageHeader` sont signalés, pas corrigés.
+3. Encre opaque : encres translucides de la maquette.
+4. Choix assumé :
+   - transcription, captures, dépôt, « Saisir l’issue » et relance restent sous la réponse au téléphone (Livraison STRUCT-C ; Contraintes : « historique = preuve », gestes inchangés) ;
+   - la case de l'annonce contactée reste décochée (raisons de non-cochage gardées) ;
+   - l'aperçu du message de a-3 (panneau `ApercuMessage` réemployé, delta) ;
+   - la description du dialogue (son nom accessible).
+5. Appariement de l'outil :
+   - le téléphone de a-1 à a-6 (même maquette pour tous les états) ;
+   - les contrôles « Numéro concordant » et « Clauses retrouvées » au bureau : la largeur du nœud s'arrête au texte dans la maquette et à la ligne ici.
+
+**Défauts corrigés**
+
+- Prise en charge :
+  - au bureau, dans une pastille (« Vous le traitez jusqu’à 14:32 · Rendre ») ;
+  - au téléphone, en ligne sous la phrase d'état, avec « Annonceur n sur N » (`BandeauPriseEnCharge` `forme`, `PositionDansLaFile`).
+- La ligne du haut ne double plus la position au téléphone.
+- Réponse en tête au téléphone et au bureau : citation encadrée, « Reçue par WhatsApp », titre « Verdict de l’IA » à toutes les tailles.
+- Contrôles du verdict :
+  - pastilles ✓ / ⚠ ;
+  - « Aucune discordance » ;
+  - « (jugé par le code) » masqué au téléphone ;
+  - la confiance s'affiche « confiance élevée ».
+- La note « réponse non tranchée » quitte le bandeau du haut et vient en pied de « À faire » quand l'état est « réponse à lire ».
+- Suivi du message :
+  - plus de cadre ;
+  - l'en-tête « Envoyé le … » et la relance passent après la réponse quand il y en a une.
+- « Annonces (n) » au bureau : barre de titre de 44 px, lignes séparées par un filet, titres en 13 px.
+- La barre de titre « À faire » et le résumé font 44 px.
+- La barre basse du téléphone se cale sur la forme de détail de la coque.
+- Préparation du message (« À contacter ») : la langue et le compte sur une ligne, le geste sous un filet, sans titre en double.
+- Dialogue d'issue :
+  - 560 px ;
+  - titre daté ;
+  - la réponse citée ;
+  - les issues en une seule liste à filets ;
+  - « proposé d’après le verdict de l’IA » ;
+  - le bouton nomme l'issue (« Poser l’issue « Accord » »).
+
+**Zones identiques (AC-F4, coché)** — rail 0,09 à 0,17 %, colonne 0,15 %, en-tête du téléphone 0,01 % (a-0, a-7) : partout ≤ 0,5 % où l'écran se compare. Hors compte : a-1 (voile du `Dialog`, catégorie 2) et le téléphone de a-2 à a-6 (4,1 à 4,8 % : l'en-tête porte le nom d'un autre annonceur que la maquette unique, catégorie 5).
+
+**Reste non expliqué, donc AC-F2/F3 non cochés**
+
+- La case d'attestation du dialogue (« J’ai lu la réponse : elle accepte les clauses… »). Ce serait un garde-fou nouveau, pas un style : il est à trancher par le porteur.
