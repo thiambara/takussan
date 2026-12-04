@@ -89,7 +89,8 @@
       "clearAria": "Faagaru ajaas bi ñu tànn",
       "error": "Mënuñu yeb limu ajaas yi.",
       "retry": "Jéemaat",
-      "unknownAgency": "Ajaas #{id}"
+      "unknownAgency": "Ajaas #{id}",
+      "toutesCompacte": "Toutes"
     },
     "search": {
       "pending": "Mi ngi wut…",
@@ -14157,7 +14158,7 @@
           "review": {
             "sujet": "Avis",
             "source": "État",
-            "tiers": "Cible · auteur",
+            "tiers": "Auteur",
             "age": "Attend"
           }
         },
@@ -14197,7 +14198,9 @@
           "precision": "Précision",
           "precisionObligatoire": "Précision · obligatoire pour « Autre motif »",
           "precisionPlaceholder": "Dites en une phrase ce qui justifie la décision (gardée au journal).",
-          "precisionManquante": "Écrivez la précision pour pouvoir décider."
+          "precisionManquante": "Écrivez la précision pour pouvoir décider.",
+          "placeholderRefus": "Choisir pour refuser…",
+          "placeholderAvis": "Choisir pour masquer ou supprimer…"
         },
         "bien": {
           "sansPhoto": "Aucune photo.",
@@ -21012,7 +21015,8 @@
           "type": "Type",
           "properties": "Annonces",
           "clients": "Clients",
-          "actions": "Actions"
+          "actions": "Actions",
+          "icon": "Icône"
         },
         "types": {
           "amenity": "Équipement",
@@ -21059,7 +21063,9 @@
           "description": "Son adresse dans les liens est tirée du libellé et ne change plus ensuite.",
           "submitting": "Création…",
           "submit": "Créer l’équipement"
-        }
+        },
+        "compteAnnonces": "{count, plural, =1 {# annonce} other {# annonces}}",
+        "compteClients": "{count, plural, =1 {# client} other {# clients}}"
       },
       "propositions": {
         "filtre": "Filtrer les propositions",

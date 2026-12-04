@@ -65,13 +65,12 @@ export function FiltresDeModeration({ filtres, aDroite }: { readonly filtres: Fi
           onChange={(v) => poser('filter[source]', v)}
         />
       )}
-      <div className="w-48 flex-none">
-        <AgencyCombobox
-          value={filtres.agence ? String(filtres.agence) : ''}
-          onChange={(suite) => poser('filter[agency_id]', suite || null)}
-          label={t('agence')}
-        />
-      </div>
+      <AgencyCombobox
+        compacte
+        value={filtres.agence ? String(filtres.agence) : ''}
+        onChange={(suite) => poser('filter[agency_id]', suite || null)}
+        label={t('agence')}
+      />
       <PuceDeFiltre taille="sm" active={puceActive} onClick={() => poser('sort', puceActive ? null : avis ? 'suspicious' : 'flagged')}>
         {avis ? t('suspectsDAbord') : t('signalesDAbord')}
       </PuceDeFiltre>
@@ -110,7 +109,7 @@ export function ListeCompacte({
   return (
     <Select value={valeur} onValueChange={(v) => onChange((v as string | null) ?? TOUS)} items={options}>
       <SelectTrigger size="sm" className="flex-none gap-1 bg-card" aria-label={libelle}>
-        {sansLibelleVisible ? null : <span className="text-muted-foreground">{libelle} :</span>}
+        {sansLibelleVisible ? null : <span className="font-normal text-muted-foreground">{libelle}</span>}
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

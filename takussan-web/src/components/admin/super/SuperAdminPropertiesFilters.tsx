@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { cn } from '@/lib/utils';
 import { AgencyCombobox } from '@/components/admin/super/AgencyCombobox';
 import { DebouncedSearchInput } from '@/components/console/DebouncedSearchInput';
 import { Button } from '@/components/ui/button';
@@ -105,58 +106,63 @@ export function SuperAdminPropertiesFilters({ busy }: SuperAdminPropertiesFilter
   return (
     // TCK-3053 — la rangée de la maquette `console-biens` (des listes « Libellé Valeur » de 32 px, sans cadre), et
     // « Effacer les filtres » au bout ; la recherche prend toute la largeur au téléphone.
-    <div data-testid="super-admin-properties-filters" className="flex flex-wrap items-center gap-2">
+    <div data-testid="super-admin-properties-filters" className="flex flex-wrap items-center gap-2 max-md:gap-3">
       <DebouncedSearchInput
         id="super-admin-properties-search"
-        className="w-full md:w-56 md:[&_input]:h-9"
+        className="w-full md:w-[13.75rem] md:[&_input]:h-selecteur-petit"
         value={currentSearch}
         onCommit={(next) => updateParam('filter[search]', next || null)}
         placeholder={t('searchPlaceholder')}
         aria-label={t('searchLabel')}
         busy={busy}
       />
-
-      <AgencyCombobox
-        value={currentAgency}
-        onChange={(next) => updateParam('filter[agency_id]', next || null)}
-        label={t('agency')}
-        className="w-full sm:w-48 md:h-9 md:[&_input]:h-9"
-      />
-      <FilterSelect
-        label={t('status')}
-        value={currentStatus || ALL}
-        onChange={(v) => updateParam('filter[status]', v === ALL ? null : v)}
-        options={[{ value: ALL, label: t('allStatuses') }, ...propertyStatusFilterOptions(tStatus)]}
-      />
-      <FilterSelect
-        label={t('type')}
-        value={currentType || ALL}
-        onChange={(v) => updateParam('filter[type]', v === ALL ? null : v)}
-        options={[{ value: ALL, label: t('allTypes') }, ...propertyTypeOptions(tType)]}
-      />
-      {/* TCK-3053 — « Publication » : `filter[public]=1` (les biens en ligne, TCK-2036) ; l'API n'a pas de « hors ligne ». */}
-      <FilterSelect
-        label={tConfiance('publication')}
-        value={currentPublic || ALL}
-        onChange={(v) => updateParam('filter[public]', v === ALL ? null : v)}
-        options={[
-          { value: ALL, label: tConfiance('toutes') },
-          { value: '1', label: tConfiance('publies') },
-        ]}
-      />
-      {/* TCK-3053 — « Confiance » : le filtre de la colonne du même nom. */}
-      <FilterSelect
-        label={tConfiance('confiance')}
-        value={currentTrust || ALL}
-        onChange={(v) => updateParam('filter[trust]', v === ALL ? null : v)}
-        options={[
-          { value: ALL, label: tConfiance('toutes') },
-          ...FILTRES_DE_CONFIANCE.map((v) => ({ value: v, label: tConfiance(`confiances.${v}`) })),
-        ]}
-      />
-      <Button variant="ghost" size="sm" onClick={reinitialiser} disabled={!filtresPoses && !surPageInterieure} className="max-md:h-11">
-        {tConfiance('effacer')}
-      </Button>
+      {/* CLO-11 — au téléphone, une seule rangée qui défile (Confiance d'abord, maquette `console-biens`) ; au bureau,
+          la rangée de la maquette : Agence · Statut · Type · Publication · Confiance. */}
+      <div className="flex items-center gap-2 max-md:-mx-4 max-md:w-[calc(100%+2rem)] max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none] md:contents">
+        <AgencyCombobox
+          compacte
+          value={currentAgency}
+          onChange={(next) => updateParam('filter[agency_id]', next || null)}
+          label={t('agency')}
+          className="max-md:h-9"
+        />
+        <FilterSelect
+          label={t('status')}
+          value={currentStatus || ALL}
+          onChange={(v) => updateParam('filter[status]', v === ALL ? null : v)}
+          options={[{ value: ALL, label: t('allStatuses') }, ...propertyStatusFilterOptions(tStatus)]}
+        />
+        <FilterSelect
+          label={t('type')}
+          value={currentType || ALL}
+          onChange={(v) => updateParam('filter[type]', v === ALL ? null : v)}
+          options={[{ value: ALL, label: t('allTypes') }, ...propertyTypeOptions(tType)]}
+        />
+        {/* TCK-3053 — « Publication » : `filter[public]=1` (les biens en ligne, TCK-2036) ; l'API n'a pas de « hors ligne ». */}
+        <FilterSelect
+          label={tConfiance('publication')}
+          value={currentPublic || ALL}
+          onChange={(v) => updateParam('filter[public]', v === ALL ? null : v)}
+          options={[
+            { value: ALL, label: tConfiance('toutes') },
+            { value: '1', label: tConfiance('publies') },
+          ]}
+        />
+        {/* TCK-3053 — « Confiance » : le filtre de la colonne du même nom ; premier au téléphone. */}
+        <FilterSelect
+          label={tConfiance('confiance')}
+          value={currentTrust || ALL}
+          onChange={(v) => updateParam('filter[trust]', v === ALL ? null : v)}
+          options={[
+            { value: ALL, label: tConfiance('toutes') },
+            ...FILTRES_DE_CONFIANCE.map((v) => ({ value: v, label: tConfiance(`confiances.${v}`) })),
+          ]}
+          className="max-md:order-first"
+        />
+        <Button variant="ghost" size="sm" onClick={reinitialiser} disabled={!filtresPoses && !surPageInterieure} className="flex-none max-md:h-9">
+          {tConfiance('effacer')}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -166,17 +172,19 @@ function FilterSelect({
   value,
   onChange,
   options,
+  className,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   options: readonly { value: string; label: string }[];
+  className?: string;
 }) {
   return (
     <Select value={value} onValueChange={(next) => onChange((next ?? ALL) as string)} items={options}>
       {/* TCK-3053 — « Statut Tous » : le libellé dans le déclencheur, comme la maquette `console-biens`. */}
-      <SelectTrigger aria-label={label} className="w-auto gap-1.5 max-md:data-[size=default]:h-10">
-        <span className="text-muted-foreground">{label}</span>
+      <SelectTrigger aria-label={label} className={cn('w-auto flex-none gap-1.5 max-md:data-[size=default]:h-9', className)}>
+        <span className="font-normal text-muted-foreground">{label}</span>
         <SelectValue className="font-medium" />
       </SelectTrigger>
       <SelectContent>

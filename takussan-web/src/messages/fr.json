@@ -89,7 +89,8 @@
       "clearAria": "Effacer l'agence sélectionnée",
       "error": "La liste des agences n'a pas pu être chargée.",
       "retry": "Réessayer",
-      "unknownAgency": "Agence #{id}"
+      "unknownAgency": "Agence #{id}",
+      "toutesCompacte": "Toutes"
     },
     "search": {
       "pending": "Recherche en cours…",
@@ -14649,17 +14650,17 @@
           "reject": "Refuser"
         },
         "property_report": {
-          "hide": "Masquer l'annonce",
-          "remove": "Supprimer l'annonce",
+          "hide": "Masquer l’annonce",
+          "remove": "Supprimer l’annonce",
           "reject": "Classer le signalement"
         },
         "review": {
-          "approve": "Approuver l'avis",
-          "hide": "Masquer l'avis",
-          "remove": "Supprimer l'avis"
+          "approve": "Approuver l’avis",
+          "hide": "Masquer l’avis",
+          "remove": "Supprimer l’avis"
         },
         "suspected_duplicate": {
-          "hide": "Masquer l'annonce",
+          "hide": "Masquer l’annonce",
           "reject": "Classer : pas un doublon"
         }
       },
@@ -14681,7 +14682,7 @@
       },
       "batchSelected": "{count, plural, one {# élément sélectionné} other {# éléments sélectionnés}}",
       "batchClear": "Tout désélectionner",
-      "batchNoCommonDecision": "Aucune décision n'est commune aux éléments sélectionnés.",
+      "batchNoCommonDecision": "Aucune décision n’est commune aux éléments sélectionnés.",
       "batchResult": "{ok, plural, one {# traité} other {# traités}}, {failed} en échec.",
       "batchErrors": {
         "already_decided": "Déjà tranché : non appliqué",
@@ -14744,7 +14745,7 @@
           "review": {
             "sujet": "Avis",
             "source": "État",
-            "tiers": "Cible · auteur",
+            "tiers": "Auteur",
             "age": "Attend"
           }
         },
@@ -14784,7 +14785,9 @@
           "precision": "Précision",
           "precisionObligatoire": "Précision · obligatoire pour « Autre motif »",
           "precisionPlaceholder": "Dites en une phrase ce qui justifie la décision (gardée au journal).",
-          "precisionManquante": "Écrivez la précision pour pouvoir décider."
+          "precisionManquante": "Écrivez la précision pour pouvoir décider.",
+          "placeholderRefus": "Choisir pour refuser…",
+          "placeholderAvis": "Choisir pour masquer ou supprimer…"
         },
         "bien": {
           "sansPhoto": "Aucune photo.",
@@ -21599,7 +21602,8 @@
           "type": "Type",
           "properties": "Annonces",
           "clients": "Clients",
-          "actions": "Actions"
+          "actions": "Actions",
+          "icon": "Icône"
         },
         "types": {
           "amenity": "Équipement",
@@ -21646,7 +21650,9 @@
           "description": "Son adresse dans les liens est tirée du libellé et ne change plus ensuite.",
           "submitting": "Création…",
           "submit": "Créer l’équipement"
-        }
+        },
+        "compteAnnonces": "{count, plural, =1 {# annonce} other {# annonces}}",
+        "compteClients": "{count, plural, =1 {# client} other {# clients}}"
       },
       "propositions": {
         "filtre": "Filtrer les propositions",

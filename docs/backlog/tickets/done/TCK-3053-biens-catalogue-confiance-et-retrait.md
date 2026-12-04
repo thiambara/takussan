@@ -167,3 +167,59 @@ Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BA
 - AC-F6 : non coché. `balayer` donne un débord de 0 à 768, 1024 et 1280 avec la table seule, mais la fiche ouverte à 1280 n'a pas été balayée.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 60 conformes · 58 écarts · 9,67 % (avant : 60 · 58 · 9,91 %) ; a-0 téléphone 30 conformes · 20 écarts · 21,15 % (avant : 30 · 20 · 21,14 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevé neuf de chaque écran après 3e87781ac, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`). Rapports et rideaux dans `takussan-web/.fidelite/TCK-3053/`. Les états absents de la base ont été semés par AJOUT, sous le verrou, relevés pendant qu'il était tenu, puis annulés (script d'annulation éprouvé avant : compte des tables identique avant et après). Les chargements sont relevés lecture retenue puis « Réessayer » (requête pendante), et non plus sur l'état d'erreur.
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit · maquette) | % px | Zones |
+|---|---|---|---|---|---|---|
+| a-0 Catalogue | 390 | 30 | 18 | 17 · 6 | 20,73 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-0 Catalogue | 1440 | 68 | 51 | 22 · 19 | 11,21 | rail 0,09, colonne 0,15 |
+| a-0 Catalogue | 1280 | 68 | 49 | 22 · 18 | 11,02 | rail 0,09, colonne 0,15 |
+| a-1 Fiche ouverte (bien signalé) | 390 | 0 | 10 | 4 · 56 | 27,92 | en-tête du téléphone 7,44 |
+| a-1 Fiche ouverte (bien signalé) | 1440 | 68 | 41 | 7 · 15 | 14,54 | rail 0,09, colonne 0,15 |
+| a-1 Fiche ouverte (bien signalé) | 1280 | 68 | 32 | 15 · 24 | 12,11 | rail 0,09, colonne 0,15 |
+| a-2 Retirer du site… | 390 | 0 | 10 | 4 · 82 | 39,97 | en-tête du téléphone 36,25 |
+| a-2 Retirer du site… | 1440 | 68 | 51 | 12 · 31 | 16,44 | rail 0,09, colonne 0,15 |
+| a-2 Retirer du site… | 1280 | 68 | 50 | 12 · 31 | 16,74 | rail 0,09, colonne 0,15 |
+| a-3 Bien verrouillé | 390 | 0 | 9 | 4 · 33 | 26,19 | en-tête du téléphone 7,44 |
+| a-3 Bien verrouillé | 1440 | 68 | 34 | 10 · 16 | 11,63 | rail 0,09, colonne 0,15 |
+| a-3 Bien verrouillé | 1280 | 67 | 29 | 15 · 23 | 9,68 | rail 0,09, colonne 0,15 |
+| a-4 Lot : 3 cochés, Archiver avec motif | 390 | — | — | — | non relevé | |
+| a-4 Lot : 3 cochés, Archiver avec motif | 1440 | 64 | 53 | 25 · 18 | 19,66 | rail 0,09, colonne 0,15 |
+| a-4 Lot : 3 cochés, Archiver avec motif | 1280 | 64 | 51 | 25 · 18 | 21,44 | rail 0,09, colonne 0,15 |
+| a-5 Aucun résultat pour les filtres | 390 | 30 | 9 | 9 · 11 | 5,91 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-5 Aucun résultat pour les filtres | 1440 | 68 | 23 | 4 · 9 | 1,53 | rail 0,09, colonne 0,15 |
+| a-5 Aucun résultat pour les filtres | 1280 | 69 | 22 | 4 · 9 | 1,44 | rail 0,09, colonne 0,15 |
+| a-6 Chargement | 390 | 30 | 10 | 25 · 7 | 51,68 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-6 Chargement | 1440 | 68 | 20 | 5 · 9 | 9,86 | rail 0,09, colonne 0,15 |
+| a-6 Chargement | 1280 | 68 | 20 | 5 · 9 | 8,72 | rail 0,09, colonne 0,15 |
+| a-7 Niveau Support (réservé) | 390 | 27 | 9 | 0 · 5 | 3,21 | en-tête du téléphone 0,01, barre d'onglets 0 |
+| a-7 Niveau Support (réservé) | 1440 | 45 | 9 | 3 · 6 | 1,84 | rail 0,27, colonne 3,34 |
+| a-7 Niveau Support (réservé) | 1280 | 45 | 9 | 3 · 6 | 2,07 | rail 0,27, colonne 3,34 |
+
+**Défauts corrigés**
+
+- Filtres : recherche 13,75 rem à la hauteur des sélecteurs ; agence en `AgencyCombobox compacte` ; libellés en graisse normale ; au téléphone, rangée défilante, « Confiance » en tête, sélecteurs à 36 px.
+- Catalogue : compte sous les filtres au téléphone ; prix en une chaîne (« 350 000 F CFA/mois ») ; titre et référence sur une ligne ; colonnes à largeur fixe, lignes de 40 px ; dates « 2 nov. » dans l'année, l'année au-delà.
+- Fiche ouverte (xl) : la table ne garde que bien, agence, prix et confiance, la référence se tait et le titre se tronque, au lieu de pousser « Confiance » hors de la boîte.
+- Chargement : la table elle-même en squelette (cadre, tête, dix lignes de barres) au lieu de dix blocs pleins — a-6 bureau de 26,4 à 9,9 %.
+- Fiche : routes a-1 et a-3 ramenées à `?bien=<id>` sans filtre de confiance, comme la maquette ; a-1 et a-3 relevés sur un bien signalé trois fois et un bien verrouillé semés.
+
+**Écarts acceptés, par catégorie**
+
+1. *Donnée* : nombre de lignes (20 par page contre 8 à 13 dessinées), titres, agences, volumes, dates et photos de la base de dev. C'est l'essentiel du % de pixels des listes ; une zone de données n'est jamais ramenée à la maquette en changeant la base.
+2. *Brique partagée* (signalées, non corrigées) : `StatusBadge` 22/12 (amendement d'ADR-0142) ; tête de `DataTable` 11/600 en capitales contre 12/500 ; `Button` à liseré transparent (marges 12,6 contre 10,8) ; chevrons et trait des `Select` ; squelette générique d'`EtatDeLecture`.
+3. *Encre opaque* (TCK-658) : `foreground/80` et `/75` de la maquette rendus `text-encre-douce` (rgb 76,70,65).
+5. *Appariement de l'outil* : l'entrée « Radar » du rail appariée à « Annonces » ; titres longs appariés au texte de la description.
+
+**Coque, signalée sans correction** (agent de la coque) : largeur du titre et de la description de `PageHeader` (424 px contre 1 102) et description affichée au téléphone ; en-tête de détail du téléphone (5,4 à 7,6 % sur sa zone) ; voile de `ui/Dialog` (zones de coque à 16 à 99 % sous un dialogue) ; colonne du support et du lecteur (3,34 à 3,38 %, rail 4,69 pour le lecteur).
+
+1. *Donnée* : la carte du téléphone n'a pas la vignette de 64 px — le catalogue de l'API ne sert pas de média (`PropertyCatalogResource`, hors de mes fichiers) : reste à faire côté API.
+5. *Maquette* : a-6 au téléphone, la maquette ne dessine pas de chargement (elle reprend la liste) : 51,7 %.
+- Fiche du bien en carte séparée avec sa tête « Fiche du bien » et sa croix, la maquette la soude à la table : la fermeture est nécessaire (choix de la Livraison).
+
+**AC-F**
+
+- AC-F2 et AC-F3 : non cochés — vignette du téléphone (API), a-4 non relevé au téléphone (la perturbation ne trouve pas « Archiver… » dans la barre du lot), fiche séparée. AC-F4 : non coché, rail 0,09 et colonne 0,15 tiennent hors support (colonne 3,34, coque) et hors en-tête de détail au téléphone (coque). AC-F6 : inchangé.

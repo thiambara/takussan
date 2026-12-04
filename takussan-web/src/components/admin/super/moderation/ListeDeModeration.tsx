@@ -34,7 +34,7 @@ interface ListeDeModerationProps {
 
 /** Les quatre colonnes de la maquette, partagées par l'en-tête et la ligne (bureau) ; la carte de 88 px au téléphone. */
 const GRILLE =
-  'grid min-w-0 flex-1 items-center gap-x-3 gap-y-1.5 text-left [grid-template-columns:auto_minmax(0,1fr)] md:[grid-template-columns:minmax(0,1.7fr)_6.75rem_minmax(0,1fr)_3.25rem]';
+  'grid min-w-0 flex-1 items-center gap-x-3 gap-y-1.5 text-left [grid-template-columns:auto_minmax(0,1fr)] md:[grid-template-columns:minmax(0,1fr)_7rem_7.75rem_3.5rem]';
 
 /**
  * TCK-3052 (décision 1a) — **la liste de 40 px groupée par objet** : un dossier par ligne (sujet, source, agence ou
@@ -50,7 +50,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
 
   return (
     <div className="flex min-w-0 flex-1 flex-col" data-testid="moderation-liste">
-      <div className="flex h-10 flex-none items-center gap-3 border-b border-border px-4 text-detail font-medium text-muted-foreground max-md:hidden">
+      <div className="flex h-[2.5rem] flex-none items-center gap-3 border-b border-border px-4 text-detail font-medium text-muted-foreground max-md:hidden">
         {cases ? (
           <input
             type="checkbox"
@@ -74,7 +74,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
           const prise = priseActive(d.claim) ? d.claim : null;
           const sujet = sujetDuDossier(d) ?? t('liste.sansTitre');
           const tiers = d.type === 'review'
-            ? [d.review?.target.label, d.review?.author?.name].filter(Boolean).join(' · ')
+            ? (d.review?.author?.name ?? '')
             : (d.agency?.name ?? t('liste.sansAgence'));
           return (
             <li
@@ -83,7 +83,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
               data-choisi={estChoisi || undefined}
               className={cn(
                 'relative flex items-center gap-3 px-4 text-ui',
-                'md:h-10 md:border-b md:border-border',
+                'md:h-[2.5rem] md:border-b md:border-border',
                 'max-md:h-[5.5rem] max-md:rounded-xl max-md:border max-md:border-border max-md:bg-card',
                 estChoisi && 'md:bg-primary/[0.07] md:font-semibold md:before:absolute md:before:inset-y-0 md:before:left-0 md:before:w-[3px] md:before:bg-primary',
                 coche && !estChoisi && 'md:bg-primary/[0.04]',
@@ -105,7 +105,7 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
                 className={cn(GRILLE, 'h-full rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:content-center')}
               >
                 <span className="flex min-w-0 items-center gap-2 col-span-2 md:col-span-1 max-md:text-[0.9375rem] max-md:font-semibold">
-                  {d.type === 'review' ? <Etoiles note={d.review?.rating ?? null} taille="size-3" /> : null}
+                  {d.type === 'review' ? <Etoiles note={d.review?.rating ?? null} taille="size-[0.6875rem]" /> : null}
                   <span className="min-w-0 truncate">{sujet}</span>
                   {prise?.by ? <span className="max-md:hidden"><PrisPar nom={prise.by.name} /></span> : null}
                 </span>
@@ -127,25 +127,25 @@ export function ListeDeModeration({ onglet, dossiers, choisi, onOuvrir, cases, p
           );
         })}
       </ul>
-      <div className="flex h-10 flex-none items-center gap-2 px-4 text-detail text-muted-foreground">
+      <div className="flex h-[2.5rem] flex-none items-center gap-2 px-4 text-detail text-muted-foreground">
         <span className="flex-1 tabular-nums" data-testid="moderation-pagination">{t('liste.pagination', { debut, fin, total })}</span>
         <button
           type="button"
-          className="inline-flex size-8 items-center justify-center rounded-md hover:bg-muted disabled:opacity-40 max-md:size-11"
+          className="inline-flex items-center justify-center rounded-md hover:bg-muted disabled:opacity-40 max-md:size-11"
           aria-label={t('liste.pagePrecedente')}
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
         >
-          <ChevronLeft className="size-4 stroke-2" aria-hidden="true" />
+          <ChevronLeft className="size-[1rem] stroke-2" aria-hidden="true" />
         </button>
         <button
           type="button"
-          className="inline-flex size-8 items-center justify-center rounded-md hover:bg-muted disabled:opacity-40 max-md:size-11"
+          className="inline-flex items-center justify-center rounded-md hover:bg-muted disabled:opacity-40 max-md:size-11"
           aria-label={t('liste.pageSuivante')}
           disabled={page >= dernierePage}
           onClick={() => onPage(page + 1)}
         >
-          <ChevronRight className="size-4 stroke-2" aria-hidden="true" />
+          <ChevronRight className="size-[1rem] stroke-2" aria-hidden="true" />
         </button>
       </div>
     </div>

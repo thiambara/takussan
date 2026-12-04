@@ -89,7 +89,8 @@
       "clearAria": "Clear the selected agency",
       "error": "The agency list could not be loaded.",
       "retry": "Retry",
-      "unknownAgency": "Agency #{id}"
+      "unknownAgency": "Agency #{id}",
+      "toutesCompacte": "All"
     },
     "search": {
       "pending": "Searching…",
@@ -14744,7 +14745,7 @@
           "review": {
             "sujet": "Review",
             "source": "Status",
-            "tiers": "Target · author",
+            "tiers": "Author",
             "age": "Waiting"
           }
         },
@@ -14784,7 +14785,9 @@
           "precision": "Detail",
           "precisionObligatoire": "Detail · required for “Other reason”",
           "precisionPlaceholder": "Say in one sentence what justifies the decision (kept in the log).",
-          "precisionManquante": "Write the detail to be able to decide."
+          "precisionManquante": "Write the detail to be able to decide.",
+          "placeholderRefus": "Choose to reject…",
+          "placeholderAvis": "Choose to hide or delete…"
         },
         "bien": {
           "sansPhoto": "No photo.",
@@ -21599,7 +21602,8 @@
           "type": "Type",
           "properties": "Listings",
           "clients": "Clients",
-          "actions": "Actions"
+          "actions": "Actions",
+          "icon": "Icon"
         },
         "types": {
           "amenity": "Amenity",
@@ -21646,7 +21650,9 @@
           "description": "Its address in links is derived from the label and never changes afterwards.",
           "submitting": "Creating…",
           "submit": "Create the amenity"
-        }
+        },
+        "compteAnnonces": "{count, plural, =1 {# listing} other {# listings}}",
+        "compteClients": "{count, plural, =1 {# client} other {# clients}}"
       },
       "propositions": {
         "filtre": "Filter proposals",

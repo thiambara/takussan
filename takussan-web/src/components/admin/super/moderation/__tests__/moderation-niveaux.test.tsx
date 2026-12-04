@@ -253,11 +253,11 @@ describe('le lot — décisions communes, résultat élément par élément, inv
     const lot = screen.getByTestId('moderation-lot');
     expect(lot).toHaveTextContent('2 éléments sélectionnés');
     expect(within(lot).getAllByRole('button').map((b) => b.textContent)).toEqual(
-      expect.arrayContaining(['Masquer l\'annonce', 'Classer le signalement', 'Supprimer l\'annonce']),
+      expect.arrayContaining(['Masquer l’annonce', 'Classer le signalement', 'Supprimer l’annonce']),
     );
     await user.click(within(lot).getByRole('combobox', { name: 'Motif' }));
     await user.click(await screen.findByRole('option', { name: 'Fraude ou arnaque' }));
-    await user.click(within(lot).getByRole('button', { name: 'Masquer l\'annonce' }));
+    await user.click(within(lot).getByRole('button', { name: 'Masquer l’annonce' }));
 
     const bilan = await screen.findByTestId('moderation-bilan');
     expect(within(bilan).getByRole('status')).toHaveTextContent('1 traité, 1 en échec.');

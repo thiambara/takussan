@@ -287,6 +287,7 @@ export function DossierDeModeration({
                 ouverte={precisionOuverte}
                 onOuvrir={() => setPrecisionOuverte(true)}
                 desactive={tenuParUnAutre}
+                invite={dossier.type === 'review' ? 'placeholderAvis' : nature === 'pending_review' ? 'placeholderRefus' : 'placeholder'}
               />
             </div>
             {erreur ? (
@@ -424,6 +425,7 @@ function ChampsDuMotif({
   ouverte,
   onOuvrir,
   desactive,
+  invite = 'placeholder',
 }: {
   readonly idMotif: string;
   readonly idPrecision: string;
@@ -434,6 +436,8 @@ function ChampsDuMotif({
   readonly ouverte: boolean;
   readonly onOuvrir: () => void;
   readonly desactive: boolean;
+  /** CLO-11 — l'invite du motif selon le dossier (maquette : « Choisir pour refuser… », « … masquer ou supprimer… »). */
+  readonly invite?: 'placeholder' | 'placeholderRefus' | 'placeholderAvis';
 }) {
   const t = useTranslations('superAdmin.moderation.dossier.motif');
   const tMotifs = useTranslations('common.moderationReasons');
@@ -444,8 +448,8 @@ function ChampsDuMotif({
     <>
       <Select value={code} onValueChange={(v) => onCode((v as ModerationReasonCode | null) ?? '')} items={options} disabled={desactive}>
         <SelectTrigger id={idMotif} className="w-full bg-card" aria-label={t('libelle')}>
-          <span className="mr-1 text-muted-foreground">{t('libelle')} :</span>
-          <SelectValue placeholder={t('placeholder')} />
+          <span className="font-normal text-muted-foreground">{t('libelle')}</span>
+          <SelectValue placeholder={t(invite)} className="flex-1" />
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
@@ -475,7 +479,7 @@ function ChampsDuMotif({
           {manquante ? <p id={`${idPrecision}-erreur`} role="alert" className="text-[0.6875rem] text-destructive">{t('precisionManquante')}</p> : null}
         </div>
       ) : (
-        <button type="button" className="text-detail font-medium text-primary hover:underline" onClick={onOuvrir} disabled={desactive}>
+        <button type="button" className="block w-full text-left text-detail font-medium text-primary hover:underline" onClick={onOuvrir} disabled={desactive}>
           {t('ajouterPrecision')}
         </button>
       )}
@@ -704,7 +708,7 @@ function CorpsAvis({ dossier }: { readonly dossier: Dossier }) {
     <>
       <div className="rounded-lg border border-border p-3.5" data-testid="moderation-avis">
         <div className="flex items-center gap-2">
-          <Etoiles note={avis.rating} taille="size-4" />
+          <Etoiles note={avis.rating} taille="size-[1.125rem] md:size-[1rem]" />
           <span className="text-[0.8125rem] text-muted-foreground">{t('note', { note: avis.rating ?? 0 })}</span>
         </div>
         {avis.title ? <p className="mt-2 text-[0.9375rem] font-semibold">{avis.title}</p> : null}

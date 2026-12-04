@@ -22,7 +22,7 @@
    "approche": "a",
    "ecran": 1,
    "nom": "Fiche ouverte (bien signalé)",
-   "route": "/super-admin/properties?filter[trust]=reported&bien=<id d’un bien signalé>",
+   "route": "/super-admin/properties?bien=<id d’un bien signalé> (catalogue sans filtre, comme la maquette)",
    "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-biens/a-1-telephone.json",
@@ -50,7 +50,7 @@
    "approche": "a",
    "ecran": 3,
    "nom": "Bien verrouillé",
-   "route": "/super-admin/properties?filter[trust]=hold&bien=<id d’un bien verrouillé>",
+   "route": "/super-admin/properties?bien=<id d’un bien verrouillé> (catalogue sans filtre, comme la maquette)",
    "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-biens/a-3-telephone.json",

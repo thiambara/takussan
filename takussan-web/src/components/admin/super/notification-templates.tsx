@@ -209,7 +209,7 @@ export function ListeDesEvenements({
     <>
       {/* Téléphone et tablette : l'événement se choisit dans une liste déroulante (l'écran téléphone de la maquette). */}
       <div className="block text-sm font-medium lg:hidden">
-        <span className="mb-1 block" aria-hidden="true">{t('evenement')}</span>
+        <span className="mb-1 block max-md:sr-only" aria-hidden="true">{t('evenement')}</span>
         <Select
           value={selection.event}
           onValueChange={(v) => { if (typeof v === 'string') onSelect(v); }}
@@ -407,8 +407,10 @@ export function Editeur({
 
   return (
     <>
-      <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="titre-du-modele">
-        <div className="flex min-h-12 flex-none flex-wrap items-center gap-3 border-b border-border px-4 py-2">
+      {/* CLO-11 — au téléphone, l'éditeur s'empile sans cadre (maquette `console-modeles`, « l'écran téléphone fait foi pour
+          l'empilement ») : le nom est déjà dans la liste d'événements, sa tête se tait. */}
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent" aria-labelledby="titre-du-modele">
+        <div className="flex min-h-12 flex-none flex-wrap items-center gap-3 border-b border-border px-4 py-2 max-md:sr-only">
           <h2 id="titre-du-modele" className="min-w-0 flex-1 text-corps font-semibold" title={t('cleTechnique', { cle: detail.event })}>
             {detail.name}
           </h2>
@@ -418,7 +420,7 @@ export function Editeur({
             <StatusBadge tone={detail.customized ? 'info' : 'neutral'} label={t(detail.customized ? 'personnalise' : 'defaut')} data-testid="etat-du-modele" />
           )}
         </div>
-        <div className="flex flex-none flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+        <div className="flex flex-none flex-wrap items-center gap-2 border-b border-border px-4 py-2 max-md:border-0 max-md:px-0 max-md:pt-0">
           <Bascule
             libelle={t('canal')}
             valeur={detail.channel}
@@ -442,7 +444,7 @@ export function Editeur({
           />
         </div>
 
-        <div className="space-y-4 px-4 py-4">
+        <div className="space-y-4 px-4 py-4 max-md:px-0">
           {email ? (
             <label className="block text-sm font-medium">
               <span className="mb-1.5 block text-ui">{t('subject')}</span>
@@ -511,7 +513,7 @@ export function Editeur({
           {erreur ? <p role="alert" className="text-sm text-destructive">{erreur}</p> : null}
         </div>
 
-        <div className="flex flex-none flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+        <div className="flex flex-none flex-wrap items-center gap-2 border-t border-border px-4 py-3 max-md:border-0 max-md:px-0">
           <span className="flex-1">
             {/* Pas pendant une saisie : le geste repartirait de la version enregistrée et la perdrait sans le dire. */}
             {detail.customized && !modifie ? (

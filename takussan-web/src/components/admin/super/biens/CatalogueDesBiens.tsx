@@ -15,6 +15,11 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ApiError } from '@/lib/api';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
+
+/** CLO-11 — « 2 nov. » dans l'année en cours, « 9 oct. 2024 » au-delà (maquette `console-biens`). */
+function dateDuTableau(valeur: string) {
+  return new Date(valeur).getFullYear() === new Date().getFullYear() ? ({ day: 'numeric', month: 'short' } as const) : { ...DATE_COURTE, day: 'numeric' as const };
+}
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import {
   cleDuCatalogue,
@@ -96,11 +101,13 @@ export function CatalogueDesBiens() {
   const libelleDeType = (type: string | null) => (type ? (tTypes.has(type) ? tTypes(type) : type) : '—');
   const prix = (b: Pick<BienDuCatalogue, 'price' | 'currency' | 'contract_type' | 'rent_period'>) => (
     <>
-      {fmt.montant(b.price, b.currency)}
-      {b.contract_type === 'rent' && b.rent_period ? <span className="ml-0.5 text-detail font-medium text-muted-foreground">/{tPeriodes(b.rent_period)}</span> : null}
+      {/* CLO-11 — « 350 000 F CFA/mois » d'un seul tenant, comme la maquette `console-biens`. */}
+      {`${fmt.montant(b.price, b.currency)}${b.contract_type === 'rent' && b.rent_period ? `/${tPeriodes(b.rent_period)}` : ''}`}
     </>
   );
 
+  // CLO-11 — fiche ouverte côte à côte (xl), la table ne garde que bien, agence, prix et confiance (maquette `console-biens` a-1).
+  const fichePleine = bienOuvert !== null ? 'xl:hidden' : undefined;
   const colonnes: DataTableColumn<BienDuCatalogue>[] = [
     {
       id: 'select',
@@ -135,7 +142,8 @@ export function CatalogueDesBiens() {
     {
       id: 'bien',
       header: t('table.bien'),
-      className: 'min-w-48 max-w-72',
+      // `max-w-0` + `w-full` : la colonne prend le reste et le titre se tronque au lieu d'élargir la table.
+      className: 'w-full max-w-0 min-w-48',
       cell: (b) => (
         <button
           type="button"
@@ -146,40 +154,42 @@ export function CatalogueDesBiens() {
           className="block w-full min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
           aria-label={t('table.ouvrir', { titre: b.title })}
         >
-          <span className={cn('block truncate', b.id === bienOuvert ? 'font-semibold' : 'font-medium')}>{b.title}</span>
-          <span className="block truncate text-[0.6875rem] text-muted-foreground">{b.reference_number}</span>
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className={cn('min-w-0 truncate', b.id === bienOuvert ? 'font-semibold' : 'font-medium')}>{b.title}</span>
+            <span className={cn('flex-none text-[0.6875rem] text-muted-foreground', fichePleine)}>{b.reference_number}</span>
+          </span>
         </button>
       ),
     },
-    { id: 'agence', header: t('table.agence'), className: 'max-w-32 truncate text-encre-douce', cell: (b) => b.agency?.name ?? '—' },
-    { id: 'ville', header: t('table.ville'), className: 'whitespace-nowrap text-encre-douce', cell: (b) => b.location.city ?? '—' },
-    { id: 'type', header: t('table.type'), className: 'whitespace-nowrap text-encre-douce', cell: (b) => libelleDeType(b.type) },
+    { id: 'agence', header: t('table.agence'), className: 'w-[7.5rem] max-w-[7.5rem] truncate whitespace-nowrap text-encre-douce', cell: (b) => b.agency?.name ?? '—' },
+    { id: 'ville', header: t('table.ville'), className: cn(fichePleine, 'w-[4.5rem] max-w-[4.5rem] truncate whitespace-nowrap text-encre-douce'), cell: (b) => b.location.city ?? '—' },
+    { id: 'type', header: t('table.type'), className: cn(fichePleine, 'w-[5.5rem] max-w-[5.5rem] truncate whitespace-nowrap text-encre-douce'), cell: (b) => libelleDeType(b.type) },
     {
       id: 'prix',
       header: t('table.prix'),
       sortKey: 'price',
       sortLabel: t('table.trierPar', { colonne: t('table.prix') }),
       align: 'end',
-      className: 'whitespace-nowrap tabular-nums',
+      className: 'w-[7.75rem] whitespace-nowrap tabular-nums',
       cell: prix,
     },
-    { id: 'statut', header: t('table.statut'), cell: (b) => <PastilleDeStatut statut={b.status} /> },
-    { id: 'confiance', header: t('table.confiance'), className: 'min-w-32', cell: (b) => <PastillesDeConfiance trust={b.trust} /> },
+    { id: 'statut', header: t('table.statut'), className: cn(fichePleine, 'w-[5.25rem] whitespace-nowrap'), cell: (b) => <PastilleDeStatut statut={b.status} /> },
+    { id: 'confiance', header: t('table.confiance'), className: 'w-[8rem] whitespace-nowrap', cell: (b) => <PastillesDeConfiance trust={b.trust} /> },
     {
       id: 'publie',
       header: t('table.publieLe'),
       sortKey: 'published_at',
       sortLabel: t('table.trierPar', { colonne: t('table.publieLe') }),
-      className: 'whitespace-nowrap tabular-nums text-muted-foreground',
-      cell: (b) => (b.published_at ? fmt.date(b.published_at, DATE_COURTE) : '—'),
+      className: cn(fichePleine, 'w-[4rem] whitespace-nowrap tabular-nums text-muted-foreground'),
+      cell: (b) => (b.published_at ? fmt.date(b.published_at, dateDuTableau(b.published_at)) : '—'),
     },
     {
       id: 'maj',
       header: t('table.misAJour'),
       sortKey: 'updated_at',
       sortLabel: t('table.trierPar', { colonne: t('table.misAJour') }),
-      className: 'whitespace-nowrap tabular-nums text-muted-foreground',
-      cell: (b) => (b.updated_at ? fmt.date(b.updated_at, DATE_COURTE) : '—'),
+      className: cn(fichePleine, 'w-[4.5rem] whitespace-nowrap tabular-nums text-muted-foreground'),
+      cell: (b) => (b.updated_at ? fmt.date(b.updated_at, dateDuTableau(b.updated_at)) : '—'),
     },
   ];
 
@@ -225,7 +235,7 @@ export function CatalogueDesBiens() {
       title={tPage('title')}
       description={tPage('subtitle')}
       actions={
-        <span className="text-[0.8125rem] text-muted-foreground tabular-nums" data-testid="catalogue-compte">
+        <span className="text-[0.8125rem] text-muted-foreground tabular-nums max-md:hidden" data-testid="catalogue-compte">
           {meta ? t('compte', { count: meta.total }) : '…'}
         </span>
       }
@@ -255,6 +265,10 @@ export function CatalogueDesBiens() {
       ) : (
         <SuperAdminPropertiesFilters busy={lecture.isFetching} />
       )}
+      {/* CLO-11 — au téléphone, le compte sous les filtres (maquette `console-biens`). */}
+      {meta && biens.length > 0 ? (
+        <p className="text-[0.8125rem] text-muted-foreground tabular-nums md:hidden">{t('compte', { count: meta.total })}</p>
+      ) : null}
 
       {annonce ? (
         <p role="status" className="text-[0.8125rem]" data-testid="catalogue-annonce">
@@ -263,10 +277,24 @@ export function CatalogueDesBiens() {
       ) : null}
 
       {lecture.isPending ? (
-        <div className="space-y-2" data-testid="catalogue-chargement">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <Skeleton key={i} className="h-10 max-md:h-[5.5rem] max-md:rounded-xl" aria-hidden="true" />
-          ))}
+        <div data-testid="catalogue-chargement">
+          {/* CLO-11 — au bureau, la table elle-même en squelette : son cadre, sa tête et dix lignes de barres alignées sur
+              les colonnes (maquette `console-biens`, « Chargement ») ; au téléphone, dix cartes. */}
+          <div className="overflow-hidden rounded-xl border border-border bg-card max-md:hidden" aria-hidden="true">
+            {Array.from({ length: 11 }).map((_, i) => (
+              <div key={i} className={cn('flex h-[2.5rem] items-center gap-4 px-3', i > 0 && 'border-t border-border')}>
+                <Skeleton className="size-[0.75rem] flex-none rounded-sm" />
+                {(i === 0 ? ['w-[3.5rem]', 'w-[3.5rem]', 'w-[3rem]', 'w-[3.5rem]', 'w-[3.5rem]', 'w-[3.5rem]', 'w-[3rem]', 'w-[3.5rem]'] : ['flex-1', 'w-[5rem]', 'w-[3.5rem]', 'w-[4rem]', 'w-[5rem]', 'w-[3.5rem]', 'w-[4.5rem]', 'w-[4.5rem]']).map((l, j) => (
+                  <Skeleton key={j} className={cn('h-[0.375rem] rounded-full', l)} />
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="space-y-2 md:hidden">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <Skeleton key={i} className="h-[5.5rem] rounded-xl" aria-hidden="true" />
+            ))}
+          </div>
         </div>
       ) : (
         <EtatDeLecture chargement={false} erreur={lecture.error} onRetry={() => void lecture.refetch()} quoi="liste" vide={biens.length === 0} etatVide={etatVide}>
@@ -282,7 +310,7 @@ export function CatalogueDesBiens() {
                 rowProps={(b) => ({
                   'data-testid': `catalogue-bien-${b.id}`,
                   onClick: () => ouvrir(b.id),
-                  className: cn('h-10 cursor-pointer', b.id === bienOuvert && 'bg-primary/[0.07] shadow-[inset_3px_0_0_var(--primary)]', cochees.has(b.id) && b.id !== bienOuvert && 'bg-primary/[0.04]'),
+                  className: cn('h-[2.5rem] cursor-pointer', b.id === bienOuvert && 'bg-primary/[0.07] shadow-[inset_3px_0_0_var(--primary)]', cochees.has(b.id) && b.id !== bienOuvert && 'bg-primary/[0.04]'),
                 })}
                 sort={{ value: filtres.tri, onChange: trier }}
                 carteMobile={carte}
