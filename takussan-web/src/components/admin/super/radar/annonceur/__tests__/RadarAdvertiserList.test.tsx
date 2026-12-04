@@ -100,7 +100,8 @@ describe('AC1 — la file d’ouverture', () => {
     expect(within(un).getByText('« Oui c’est d’accord, vous pouvez publier. »')).toBeInTheDocument();
     expect(within(un).getByText('Accord')).toBeInTheDocument();
     expect(within(un).getByText('confiance élevée')).toBeInTheDocument();
-    expect(within(un).getByText(/^Reçue par WhatsApp à \d\d:\d\d$/)).toBeInTheDocument();
+    // La réponse date d'« il y a 2 h » : entre 0 h et 2 h, elle tombe la veille (« hier à 22:29 »).
+    expect(within(un).getByText(/^Reçue par WhatsApp (?:hier )?à \d\d:\d\d$/)).toBeInTheDocument();
     expect(within(un).getByText('il y a 2 h')).toBeInTheDocument();
     expect(within(un).getByText('par Pape Ndiaye')).toBeInTheDocument();
     const deux = screen.getByTestId('radar-annonceur-2');
