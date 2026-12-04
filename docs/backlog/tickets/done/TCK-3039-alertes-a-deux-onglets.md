@@ -76,7 +76,7 @@ L'opérateur d'astreinte ouvre « Alertes » — au téléphone le soir comme au
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3039.json` : les onze écrans de l'approche a, persona et route, état reproduit, rôles, zones identiques (coque, en-tête de page, onglets, puces), alias.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, la table tient sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0` et la table défile dans son conteneur.
 
@@ -142,40 +142,61 @@ AC-F4 non coché (zones sous dialogue). AC-F2/F3/F5 restent ouverts. Rapports : 
 
 ### Fidélité (clôture du 2026-12-04)
 
-Relevés frais : a-0, a-2, a-9, a-10, a-3 (dialogue « Nouvelle règle » ouvert par le perturbateur) × téléphone, 1440.
-Rapports : `takussan-web/.fidelite/CLO08/TCK-3039-a-*`.
+Relevés frais (passe CLO-08b), **les onze écrans** × téléphone 390, 1440, sans écriture en base : a-0 avec la doublure
+`alertes-deux-a-voir.json` (deux alertes « à voir », comme la maquette) ; a-1 `ouvrir-alerte.js` (acquittement bloqué) ;
+a-3 `nouvelle-regle.js` ; a-4 / a-5 `tester-envoye.js` / `tester-refuse.js` (le `fetch` du test répond sur place, 200
+`queued` ou 500) ; a-6 / a-7 doublures `alertes-rien.json` / `alertes-aucune-regle.json` ; a-8 `chargement-journal.js`.
+Fichiers : scratchpad du lot, `clo08b/`. Rapports : `takussan-web/.fidelite/CLO08b/TCK-3039-a-*`.
 
 | écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones de la coque |
 |---|---|---|---|---|---|
-| a-0 · 1440 | 58 | 42 | 22 · 6 | 4,83 | rail 0,09 · colonne 0,01 |
-| a-0 · téléphone | 33 | 21 | 7 · 6 | 14,31 | en-tête 0,01 · onglets 0,43 |
-| a-2 · 1440 | 58 | 80 | 20 · 5 | 6,54 | rail 0,09 · colonne 0,01 |
-| a-2 · téléphone | 30 | 24 | 0 · 6 | 11,36 | en-tête 0,01 · onglets 0,43 |
-| a-3 · 1440 | 58 | 99 | 33 · 9 | 82,22 | rail 98 · colonne 98,99 (voile) |
-| a-3 · téléphone | 30 | 24 | 0 · 6 | 11,36 | en-tête 0,01 · onglets 0,43 (sans édition au téléphone, comme la maquette) |
-| a-9 · 1440 | 44 | 28 | 31 · 6 | 4,39 | rail 0,09 · colonne 0,01 |
-| a-9 · téléphone | 25 | 15 | 7 · 6 | 8,91 | en-tête 0,01 · onglets 0,34 |
-| a-10 · 1440 | 54 | 29 | 28 · 6 | 4,46 | rail 0,17 · colonne 0,01 |
-| a-10 · téléphone | 30 | 15 | 7 · 5 | 8,88 | en-tête 0,01 · onglets 0 |
+| a-0 · 1440 | 58 | 46 | 18 · 6 | 4,83 | rail 0,09 · colonne 0,01 |
+| a-0 · téléphone | 36 | 23 | 2 · 6 | 12,61 | en-tête 0,01 · onglets 0,43 |
+| a-1 · 1440 | 58 | 49 | 22 · 8 | 8,93 | rail 0,09 · colonne 0,01 |
+| a-1 · téléphone | 25 | 20 | 40 · 28 | 15,99 | — (panneau plein écran, choix écrit) |
+| a-2 · 1440 | 59 | 73 | 26 · 5 | 6,06 | rail 0,09 · colonne 0,01 |
+| a-2 · téléphone | 30 | 24 | 0 · 6 | 10,48 | en-tête 0,01 · onglets 0,43 |
+| a-3 · 1440 | 59 | 92 | 39 · 9 | 13,6 | rail 0,09 · colonne 0,01 |
+| a-3 · téléphone | 30 | 24 | 0 · 6 | 10,48 | en-tête 0,01 · onglets 0,43 (sans édition) |
+| a-4 · 1440 | 59 | 95 | 37 · 11 | 14,2 | rail 0,09 · colonne 0,01 |
+| a-4 · téléphone | 30 | 24 | 0 · 6 | 10,48 | en-tête 0,01 · onglets 0,43 (sans édition) |
+| a-5 · 1440 | 59 | 95 | 37 · 11 | 12,39 | rail 0,09 · colonne 0,01 |
+| a-5 · téléphone | 30 | 24 | 0 · 6 | 10,48 | en-tête 0,01 · onglets 0,43 (sans édition) |
+| a-6 · 1440 | 60 | 10 | 0 · 4 | 0,82 | rail 0,09 · colonne 0,01 |
+| a-6 · téléphone | 30 | 8 | 0 · 5 | 2,07 | en-tête 0,01 · onglets 0,43 |
+| a-7 · 1440 | 62 | 13 | 0 · 4 | 0,72 | rail 0,09 · colonne 0,01 |
+| a-7 · téléphone | 30 | 9 | 0 · 5 | 1,89 | en-tête 0,01 · onglets 0,43 |
+| a-8 · 1440 | 56 | 12 | 0 · 14 | 18,3 | rail 0,09 · colonne 0,01 |
+| a-8 · téléphone | 30 | 6 | 0 · 5 | 37,25 | en-tête 0,01 · onglets 0,43 |
+| a-9 · 1440 | 44 | 28 | 31 · 6 | 4,36 | rail 0,09 · colonne 0,01 |
+| a-9 · téléphone | 25 | 15 | 7 · 6 | 8,92 | en-tête 0,01 · onglets 0,34 |
+| a-10 · 1440 | 54 | 29 | 28 · 6 | 4,42 | rail 0,17 · colonne 0,01 |
+| a-10 · téléphone | 30 | 15 | 7 · 5 | 8,89 | en-tête 0,01 · onglets 0 |
 
-Corrigés (vérifiés au relevé frais) : puces du journal en `taille="sm"` — hauteur 30 et marges 10,8 conformes (étaient
-32,4 / 12,6) ; leurs positions restent décalées (x −10,4, y +15,6, voir plus bas) ; « 30 derniers jours » en `text-detail`
-(taille et interligne conformes ; reste la largeur +7,2 = le `pl-2` compté dans le nœud, bord droit identique) ; trait 2 des
-icônes de la table des règles (`stroke-2` : `Send`, `CircleAlert`, `Mail`, `Pencil`, `Trash2`, `Plus` — plus aucune ligne
-« trait » au rapport de a-2).
+Corrigés : « Tester » en bouton 28 px / 12 (`BoutonTester`, plus `Button`) ; pastille de canal 22 px / 12 ; ligne de
+famille en `text-legende` (règles et journal) ; largeurs de colonnes de la maquette (`colgroup`, en rem) et `table-fixed`
+sur les deux tables ; « Marquer vu » 28 px / 12 au bureau ; séparateur des puces `mx-2` ; états « Rien n'a sonné » et
+« Aucune règle » à la maquette (carte 16/13 au bureau, sans carte 32 px / 15 au téléphone — a-6 et a-7 passent de 1,06 /
+1,14 % à 0,82 / 0,72 %) ; aucune action d'en-tête au téléphone (un conteneur vide y laissait 12 px) ; panneau d'une alerte
+à 14 px, têtes de section 12, prévenus et historique en lignes de texte au bureau (« 14:05 · Vu par … »).
 
-AC-F4 **décoché** : zones de la coque ≤ 0,5 % sur les cinq écrans relevés (sous le dialogue de a-3 au bureau : voile de
-`ui/Dialog`, cat. 2) ; a-1, a-4, a-5, a-6, a-7, a-8 ne sont pas relevés, donc pas prouvés. AC-F2 et AC-F3 **restent
-ouverts** — ce qui reste, exactement :
-- `SousNavigation` (« Déclenchées », « Règles ») 14 px contre 12,6 dans cette maquette — les autres familles (f13 santé)
-  dessinent 14 : incohérence des maquettes, à trancher à la valeur majoritaire et à écrire ; elle décale le journal de 15,6 px
-  (« y » des puces et de la table).
-- Puces : interligne 18,6 contre 19,5 (`text-ui` sous la puce `sm`).
-- En-têtes de la table des règles 11/600 capitales (`DataTable` de la console, ADR-0142 amendement) contre 12/500 de cette
-  maquette — même incohérence, à écrire comme acceptée.
-- « Tester » 32 px / 13 contre 28 / 12 (bouton `sm` de la maquette) ; canal « E-mail » pastille (fond `muted`, rayon 7,2)
-  contre cellule sans fond ; « À voir » de `SousNavigation` : pastille ambre contre cellule.
-- États a-1, a-4 à a-8 non relevés dans cette passe : a-1 (une alerte ouverte) et a-4/a-5 (test envoyé / refusé) demandent
-  un perturbateur par écran, non écrit (« Tester » appelle l'API ; il faudrait répondre sur place, sans écrire) ; a-6 « Rien n'a
-  sonné » et a-7 « Aucune règle » exigent de supprimer des lignes ; a-8 (chargement) : `--bloquer` rend l'état d'erreur, pas le
-  chargement (la lecture passe par le BFF du navigateur).
+Écarts acceptés, par catégorie :
+- **1 · donnée** : comptes, noms, heures ; le refus du test (l'API met en file : refus simulé en 500, raison générique) ;
+  au niveau Lecture/Support, exploitation (+ Radar) seule (exception du ticket).
+- **2 · brique** (ADR-0142) : en-têtes de `DataTable` 11/600 capitales ; `Button` 32 px / 13 et bordure transparente
+  (« Nouvelle règle », « Tout marquer vu ») ; voile et position de `Dialog` (a-3 à a-5).
+- **3 · encre opaque** : icônes crayon/corbeille, textes translucides.
+- **4 · choix écrit** (Livraison) : panneau 480 px au lieu de 440 ; au téléphone, l'alerte ouverte est le `PanneauDroit`
+  plein écran, pas une page « Alerte » (d'où 40 · 28 absents sur a-1 téléphone) ; aucune « cause la plus fréquente ».
+- **5 · appariement** : cellule de la maquette contre pastille du produit (« E-mail », « jamais », « hier ») ; libellé
+  d'événement dans un `button`.
+
+AC-F4 **coché** : zones de la coque ≤ 0,5 % sur les 21 relevés où elles sont visibles (0,43 au plus ; a-1 téléphone : le
+panneau plein écran les couvre). AC-F2 et AC-F3 **restent ouverts** — ce qui reste, exactement, hors des fichiers de page :
+- `SousNavigation` : onglets 14 px contre 12,6 au bureau (décale puces et table de 15,6) ; 44 px contre 32 au téléphone
+  (avec le sous-titre de `PageDeConsole` affiché au téléphone, contenu des états vides +56 px).
+- `DataTable` (`portee-app:py-3`) : lignes ~58 contre 52, première colonne −3,6.
+- `PuceDeFiltre` : compte −3,2 px, interligne 18,6 contre 19,5.
+- a-8 (chargement) : 18,3 / 37,25 % de pixels — squelette animé (`animate-pulse`) et forme du squelette de `DataTable` ;
+  non classé.
+- Coque, signalé : couleur du texte de la colonne (« Accueil », « Rapports »).

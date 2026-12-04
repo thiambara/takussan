@@ -19639,7 +19639,8 @@
             "verbe": "View"
           }
         },
-        "videDetailVerifie": "Last checked at {heure}. New queues will show up here."
+        "videDetailVerifie": "Last checked at {heure}. New queues will show up here.",
+        "aApprouver": "Awaiting approval"
       },
       "ceMois": {
         "titre": "This month · {mois}",

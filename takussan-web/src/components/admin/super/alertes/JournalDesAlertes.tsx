@@ -114,7 +114,8 @@ function BoutonMarquerVu({ alerte, tactile }: { readonly alerte: AlerteDeclenche
           type="button"
           variant={tactile ? 'default' : 'outline'}
           size={tactile ? 'lg' : 'sm'}
-          className={cn(tactile && 'h-11 w-full text-[0.9375rem]')}
+          // Au bureau, le bouton « petit » de la maquette (28 px, `px-2.5`, 12 px) : un geste de ligne, sous le `sm` de la console.
+          className={cn(tactile ? 'h-11 w-full text-[0.9375rem]' : 'h-[1.75rem] px-2.5 text-detail')}
           disabled={marquer.isPending}
           onClick={(e) => {
             e.stopPropagation();
@@ -179,7 +180,9 @@ function PanneauDAlerte({ alerte, onFermer }: { readonly alerte: AlerteDeclenche
       data-testid="panneau-alerte"
     >
       {alerte ? (
-        <div className="space-y-5 text-sm">
+        // Maquette a-1 : 14 px dans le panneau (en rem : hors de l'échelle de densité), têtes de section 12 au bureau, 13 au
+        // téléphone ; au bureau, les prévenus et l'historique en lignes de texte, au téléphone en listes.
+        <div className="space-y-5 text-[0.875rem]">
           <div className="flex flex-wrap items-center gap-2">
             <EtatDAlerte alerte={alerte} />
             <p className="text-muted-foreground">
@@ -190,16 +193,26 @@ function PanneauDAlerte({ alerte, onFermer }: { readonly alerte: AlerteDeclenche
             <p className="font-semibold">{detail(alerte)}</p>
           </div>
           {cible ? (
-            <Link href={cible.href} className={cn(buttonVariants({ variant: 'default' }), 'h-11 w-full')}>
+            <Link href={cible.href} className={cn(buttonVariants({ variant: 'default' }), 'w-full max-md:h-11')}>
               {cible.libelle}
             </Link>
           ) : null}
           <section>
-            <h3 className="mb-2 text-xs font-medium text-muted-foreground">{t('panel.deliveries')}</h3>
+            <h3 className="mb-2 text-ui font-medium text-muted-foreground md:mb-1 md:text-detail">{t('panel.deliveries')}</h3>
             {(alerte.deliveries ?? []).length === 0 ? (
               <p className="text-muted-foreground">{t('panel.noDeliveries')}</p>
             ) : (
-              <ul className="divide-y divide-border rounded-xl border border-border bg-card" data-testid="envois-de-l-alerte">
+              <>
+              {(alerte.deliveries ?? []).every((envoi) => envoi.status === 'sent') ? (
+                <p className="max-md:hidden">{(alerte.deliveries ?? []).map(destinataire).join(' · ')}</p>
+              ) : null}
+              <ul
+                className={cn(
+                  'divide-y divide-border rounded-xl border border-border bg-card',
+                  (alerte.deliveries ?? []).every((envoi) => envoi.status === 'sent') && 'md:hidden',
+                )}
+                data-testid="envois-de-l-alerte"
+              >
                 {(alerte.deliveries ?? []).map((envoi, i) => (
                   <li key={i} className="flex min-h-11 items-start gap-2 px-4 py-2.5">
                     {envoi.channel === 'email' ? (
@@ -231,25 +244,26 @@ function PanneauDAlerte({ alerte, onFermer }: { readonly alerte: AlerteDeclenche
                   </li>
                 ))}
               </ul>
+              </>
             )}
           </section>
           <section>
-            <h3 className="mb-2 text-xs font-medium text-muted-foreground">{t('panel.history')}</h3>
-            <ol className="space-y-1.5">
+            <h3 className="mb-2 text-ui font-medium text-muted-foreground md:mb-1 md:text-detail">{t('panel.history')}</h3>
+            <ol className="space-y-2 md:space-y-0">
               {alerte.resolved_at ? (
-                <li className="flex gap-2">
-                  <span className="w-11 flex-none tabular-nums text-muted-foreground">{heure(alerte.resolved_at)}</span>
+                <li className="flex gap-2 md:gap-1">
+                  <span className="w-11 flex-none tabular-nums text-muted-foreground md:w-auto md:after:content-['_·']">{heure(alerte.resolved_at)}</span>
                   {t('panel.resolved')}
                 </li>
               ) : null}
               {alerte.acknowledged_at ? (
-                <li className="flex gap-2">
-                  <span className="w-11 flex-none tabular-nums text-muted-foreground">{heure(alerte.acknowledged_at)}</span>
+                <li className="flex gap-2 md:gap-1">
+                  <span className="w-11 flex-none tabular-nums text-muted-foreground md:w-auto md:after:content-['_·']">{heure(alerte.acknowledged_at)}</span>
                   {alerte.acknowledged_by ? t('panel.seenBy', { nom: alerte.acknowledged_by.name }) : t('state.seen')}
                 </li>
               ) : null}
-              <li className="flex gap-2">
-                <span className="w-11 flex-none tabular-nums text-muted-foreground">{heure(alerte.triggered_at)}</span>
+              <li className="flex gap-2 md:gap-1">
+                <span className="w-11 flex-none tabular-nums text-muted-foreground md:w-auto md:after:content-['_·']">{heure(alerte.triggered_at)}</span>
                 {t('panel.sentTo', { count: (alerte.deliveries ?? []).filter((e) => e.status === 'sent').length })}
               </li>
             </ol>
@@ -310,27 +324,29 @@ function TableDesAlertes({ alertes, onOuvrir }: { readonly alertes: readonly Ale
   const agit = usePeutAgir(GESTE_ACQUITTER);
 
   const colonnes: DataTableColumn<AlerteDeclenchee>[] = [
-    { id: 'quand', header: t('cols.when'), className: 'w-24 whitespace-nowrap tabular-nums text-muted-foreground', cell: (a) => quand(a.triggered_at) },
+    // Largeurs de la maquette a-0 (`colgroup` 108 · 22 % · reste · 190 · 84 · 196 ou 150), en rem : hors de l'échelle de
+    // densité ; la table est `table-fixed`, comme la maquette.
+    { id: 'quand', header: t('cols.when'), className: 'w-[6.75rem] whitespace-nowrap tabular-nums text-muted-foreground', cell: (a) => quand(a.triggered_at) },
     {
       id: 'evenement',
       header: t('cols.event'),
-      className: 'w-[24%]',
+      className: 'w-[22%]',
       cell: (a) => (
         <button type="button" onClick={() => onOuvrir(a)} className="block max-w-full rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring">
           <span className="block truncate font-semibold text-foreground">{libelle(a.event)}</span>
-          <span className="block text-xs text-muted-foreground">{famille(a.family)}</span>
+          <span className="block text-legende text-muted-foreground">{famille(a.family)}</span>
         </button>
       ),
     },
     { id: 'detail', header: t('cols.detail'), className: 'max-w-0 truncate text-encre-douce', cell: (a) => detail(a) },
-    { id: 'prevenus', header: t('cols.notified'), className: 'w-44 max-w-44 truncate text-muted-foreground', cell: (a) => prevenus(a).join(', ') || '—' },
-    { id: 'etat', header: t('cols.state'), className: 'w-28', cell: (a) => <EtatDAlerte alerte={a} /> },
+    { id: 'prevenus', header: t('cols.notified'), className: 'w-[11.875rem] max-w-[11.875rem] truncate text-muted-foreground', cell: (a) => prevenus(a).join(', ') || '—' },
+    { id: 'etat', header: t('cols.state'), className: 'w-[5.25rem]', cell: (a) => <EtatDAlerte alerte={a} /> },
     {
       id: 'actions',
       header: t('cols.actions'),
       headerSrOnly: true,
       align: 'end',
-      className: agit ? 'w-52' : 'w-36',
+      className: agit ? 'w-[12.25rem]' : 'w-[9.375rem]',
       cell: (a) => (
         <span className="inline-flex items-center justify-end gap-3">
           <LienDObjet alerte={a} />
@@ -347,6 +363,7 @@ function TableDesAlertes({ alertes, onOuvrir }: { readonly alertes: readonly Ale
       rows={alertes}
       rowKey={(a) => a.id}
       rowProps={(a) => ({ 'data-testid': `alerte-${a.id}`, 'data-etat': a.state, className: 'data-[etat=to_see]:bg-warning/5' })}
+      className="[&_table]:table-fixed"
       data-testid="journal-des-alertes"
     />
   );
@@ -393,7 +410,9 @@ export function JournalDesAlertes() {
     <PageDeConsole
       title={tPage('title')}
       description={superAdmin ? tPage('subtitle') : tPage('subtitleReadOnly')}
+      // Au téléphone, aucune action d'en-tête (maquette a-0) : un conteneur d'actions vide y laissait 12 px.
       actions={
+        telephone ? undefined : (
         <Geste geste={GESTE_ACQUITTER}>
           <span className="inline-flex flex-col items-end gap-1 max-md:hidden">
             <Button type="button" variant="outline" disabled={toutVu.isPending || aVoir === 0} onClick={() => toutVu.mutate()}>
@@ -406,17 +425,27 @@ export function JournalDesAlertes() {
             ) : null}
           </span>
         </Geste>
+        )
       }
       sousNavigation={<OngletsDesAlertes />}
     >
       {rienNASonne ? (
-        <div className="flex flex-col items-center rounded-xl border border-border bg-card px-6 py-16 text-center" data-testid="rien-n-a-sonne">
-          <span className="inline-flex size-12 items-center justify-center rounded-full bg-success/12 text-success">
-            <CircleCheckBig className="size-6" strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          <p className="mt-4 text-base font-semibold">{t('empty.title')}</p>
-          {regles !== undefined ? <p className="mt-1 text-sm text-muted-foreground">{t('empty.rulesWatching', { count: regles })}</p> : null}
-        </div>
+        // Maquette a-6 : au bureau, une carte (pastille 48, titre 16 px, phrase 13) ; au téléphone, sans carte (icône
+        // 32 au trait 1,5, titre 15 px). Tailles en rem : hors de l'échelle de densité, comme la maquette.
+        telephone ? (
+          <div className="-mx-4 px-6 py-16 text-center" data-testid="rien-n-a-sonne">
+            <CircleCheckBig className="mx-auto size-8 text-success" strokeWidth={1.5} aria-hidden="true" />
+            <p className="mt-3 text-[0.9375rem] font-semibold">{t('empty.title')}</p>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center rounded-xl border border-border bg-card px-6 py-16 text-center" data-testid="rien-n-a-sonne">
+            <span className="inline-flex size-12 items-center justify-center rounded-full bg-success/12 text-success">
+              <CircleCheckBig className="size-6" strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <p className="mt-4 text-[1rem] font-semibold">{t('empty.title')}</p>
+            {regles !== undefined ? <p className="mt-1 text-ui text-muted-foreground">{t('empty.rulesWatching', { count: regles })}</p> : null}
+          </div>
+        )
       ) : (
         <div className="space-y-3">
           {/* Au téléphone, pas de puces (maquette a-0) : la liste se range d’elle-même en « À voir » puis « Vues ». */}
@@ -429,7 +458,7 @@ export function JournalDesAlertes() {
             </PuceDeFiltre>
             {familles.length > 1 ? (
               <>
-                <span className="mx-1 h-5 w-px flex-none self-center bg-border" aria-hidden="true" />
+                <span className="mx-2 h-5 w-px flex-none self-center bg-border" aria-hidden="true" />
                 {familles.map((f) => (
                   <PuceDeFiltre key={f} taille="sm" active={filtreFamille === f} onClick={() => setFiltreFamille((c) => (c === f ? null : f))}>
                     {famille(f)}

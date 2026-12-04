@@ -19639,7 +19639,8 @@
             "verbe": "Voir"
           }
         },
-        "videDetailVerifie": "Dernière vérification à {heure}. Les nouvelles files apparaîtront ici."
+        "videDetailVerifie": "Dernière vérification à {heure}. Les nouvelles files apparaîtront ici.",
+        "aApprouver": "À approuver"
       },
       "ceMois": {
         "titre": "Ce mois · {mois}",

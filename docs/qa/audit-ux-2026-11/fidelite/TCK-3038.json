@@ -9,7 +9,7 @@
       "nom": "Super-admin",
       "route": "/super-admin",
       "persona": "console-super-admin",
-      "etat": "base de dev semée",
+      "etat": "base de dev ; `--fixtures fx/accueil-super.json` (santé « ok », maintenance dans 3 jours à 22:00, sous-lignes du mois, files Radar à 0, échéance vie privée à +4 j) et `--perturber relire-accueil.js` (6 s puis `visibilitychange`/`focus` : la lecture de `/api/super-admin/console/home` repasse par le navigateur, la doublure s'y applique)",
       "references": {
         "telephone": "references/console-accueil/a-0-telephone.json",
         "bureau-1440": "references/console-accueil/a-0-bureau-1440.json",
@@ -24,7 +24,7 @@
       "nom": "Chargement",
       "route": "/super-admin",
       "persona": "console-super-admin",
-      "etat": "chargement (réseau bloqué sur /console/home)",
+      "etat": "NON REPRODUCTIBLE : la première lecture est faite côté serveur (RSC) et amorcée dans TanStack, aucun squelette n'est rendu au navigateur ; couvert par `accueil.test.tsx`",
       "references": {
         "telephone": "references/console-accueil/a-1-telephone.json",
         "bureau-1440": "references/console-accueil/a-1-bureau-1440.json",
@@ -39,7 +39,7 @@
       "nom": "Tout est vide",
       "route": "/super-admin",
       "persona": "console-super-admin",
-      "etat": "files toutes à 0",
+      "etat": "`--fixtures fx/accueil-vide.json` (toutes les files à 0) + `relire-accueil.js`",
       "references": {
         "telephone": "references/console-accueil/a-2-telephone.json",
         "bureau-1440": "references/console-accueil/a-2-bureau-1440.json",
@@ -54,7 +54,7 @@
       "nom": "Une lecture en échec (pas un refus)",
       "route": "/super-admin",
       "persona": "console-super-admin",
-      "etat": "une file lève (`unavailable`)",
+      "etat": "`--fixtures fx/accueil-echec.json` (`payments_failed` indisponible) + `relire-accueil.js`",
       "references": {
         "telephone": "references/console-accueil/a-3-telephone.json",
         "bureau-1440": "references/console-accueil/a-3-bureau-1440.json",
@@ -69,7 +69,7 @@
       "nom": "Lecture : santé, Ce mois, Rapports",
       "route": "/super-admin",
       "persona": "console-viewer",
-      "etat": "viewer",
+      "etat": "persona console-viewer ; `--fixtures fx/accueil-ok.json` + `relire-accueil.js`",
       "references": {
         "telephone": "references/console-accueil/a-4-telephone.json",
         "bureau-1440": "references/console-accueil/a-4-bureau-1440.json",
@@ -84,7 +84,7 @@
       "nom": "Support : Radar, comptes signalés, modération à lire",
       "route": "/super-admin",
       "persona": "console-support",
-      "etat": "support",
+      "etat": "persona console-support ; `--fixtures fx/accueil-support.json` (files Radar à 0) + `relire-accueil.js`",
       "references": {
         "telephone": "references/console-accueil/a-5-telephone.json",
         "bureau-1440": "references/console-accueil/a-5-bureau-1440.json",
@@ -99,7 +99,7 @@
       "nom": "Incident : SMS dégradé",
       "route": "/super-admin",
       "persona": "console-super-admin",
-      "etat": "santé `degraded` sur une sonde (la base de dev : `mail` au pilote `log`, « E-mail dégradé »), alertes à voir",
+      "etat": "`--fixtures fx/accueil-incident.json` (santé dégradée, sms en panne depuis 12 min) + `relire-accueil.js` ; les trois files semées sous verrou sur des lignes NEUVES (`semis.php` : 3 paiements `FID-CLO08B-*`, 2 reversements `metadata.fidelite=clo08b`, 3 propositions `fid-clo08b-*`), puis `annuler.php` (compte final 0/0/0)",
       "references": {
         "telephone": "references/console-accueil/a-6-telephone.json",
         "bureau-1440": "references/console-accueil/a-6-bureau-1440.json",
@@ -111,7 +111,7 @@
   "produit": {
     "route": "/super-admin",
     "persona": "console-super-admin (écrans 0-3, 6) ; console-support (5) ; console-viewer (4) — jetons à preuve du second facteur",
-    "etat": "Base de dev ; GET /api/admin/console/home rend chaque section selon les gestes (ConsoleHomeService)."
+    "etat": "voir `ecrans[].etat` — doublures et perturbateurs : scratchpad du lot CLO-08b, clo08b/ (fx/*.json, relire-accueil.js, relire-incident.js, semis.php / annuler.php / compter.php)"
   },
   "zones": [],
   "alias": {
@@ -120,7 +120,9 @@
     "Bonjour Mariama": "Bonjour <prénom>",
     "Rapports ›": "Rapports",
     "Tous les rapports ›": "Tous les rapports",
-    "Tout le journal ›": "Tout le journal"
+    "Tout le journal ›": "Tout le journal",
+    "Demande de droits": "Demandes de droits",
+    "Passage en agence": "Passages en agence"
   },
   "ancres": [],
   "ignorer": [],
@@ -173,6 +175,48 @@
       "propriete": "taille de police",
       "exception": "incoherence",
       "motif": "La maquette écrit en px fixes ce que les primitives partagées portent en jetons à densité ×0,9 (ADR-0107) ; les composants propres de l’accueil, eux, sont en px de la maquette."
+    },
+    {
+      "ecran": "a-5-*",
+      "element": "actions de l'équipe",
+      "propriete": "absent",
+      "exception": "périmètre",
+      "motif": "`ConsoleHomeService` ne rend `team_actions` qu'au super_admin ; le support ne les lit pas"
+    },
+    {
+      "ecran": "a-*-telephone",
+      "element": "ligne de maintenance du bandeau",
+      "propriete": "absent",
+      "exception": "choix écrit",
+      "motif": "au téléphone, la maintenance est annoncée par le bandeau de la coque pendant sa fenêtre ; la maquette AccueilTelephone ne la dessine pas"
+    },
+    {
+      "ecran": "a-2-telephone, a-3-telephone",
+      "element": "états vide et en échec",
+      "propriete": "absent",
+      "exception": "maquette",
+      "motif": "AccueilTelephone ne dessine que normal/incident : la référence téléphone de ces écrans est l'écran normal"
+    },
+    {
+      "ecran": "a-1-*",
+      "element": "squelette",
+      "propriete": "absent",
+      "exception": "outil",
+      "motif": "lecture RSC : la doublure du navigateur ne la voit pas"
+    },
+    {
+      "ecran": "a-5-*",
+      "element": "« Rien en attente » au niveau Support",
+      "propriete": "texte",
+      "exception": "donnée",
+      "motif": "la doublure met les files Radar à 0"
+    },
+    {
+      "ecran": "a-*-*",
+      "element": "ordre des files",
+      "propriete": "y",
+      "exception": "donnée",
+      "motif": "l'urgence se calcule sur les comptes (Modération haute en dev)"
     }
   ],
   "etend": "TCK-3036.json",
@@ -234,5 +278,6 @@
       "contenu": false
     }
   ],
-  "_passe_08": "Passe de fidélité 08 (2026-12-03) : écrans 0, 4, 5, 6 relevés (super_admin, viewer, support ; téléphone 390, bureau 1440 et 1280) ; écrans 1 à 3 (chargement, tout vide, file en échec) non reproduits sur la base de dev partagée sans l’altérer — couverts par `accueil.test.tsx`. L’écran 6 est celui du super-admin (Mariama), non du viewer : la base de dev est en incident (courrier au pilote `log`), c’est donc l’écran 6 qui se compare le mieux à l’accueil réel. Corrigés : date en minuscules, haut de page (téléphone 16 px, bureau 25,2), interligne du titre au téléphone, boutons des files 32 px `rounded-md`, icônes de file 16 px, trait 2 des chevrons, nom de la destination à côté de chaque chiffre de « Ce mois » (« Paiements », « Abonnements », « Biens », « Rapports »), au téléphone : titre « À traiter » sur le fond, files vides et actions de l’équipe non montrées, bandeau en deux lignes (incident teinté, puis alertes sur la carte), lignes cliquables à chevron seul."
+  "_passe_08": "Passe de fidélité 08 (2026-12-03) : écrans 0, 4, 5, 6 relevés (super_admin, viewer, support ; téléphone 390, bureau 1440 et 1280) ; écrans 1 à 3 (chargement, tout vide, file en échec) non reproduits sur la base de dev partagée sans l’altérer — couverts par `accueil.test.tsx`. L’écran 6 est celui du super-admin (Mariama), non du viewer : la base de dev est en incident (courrier au pilote `log`), c’est donc l’écran 6 qui se compare le mieux à l’accueil réel. Corrigés : date en minuscules, haut de page (téléphone 16 px, bureau 25,2), interligne du titre au téléphone, boutons des files 32 px `rounded-md`, icônes de file 16 px, trait 2 des chevrons, nom de la destination à côté de chaque chiffre de « Ce mois » (« Paiements », « Abonnements », « Biens », « Rapports »), au téléphone : titre « À traiter » sur le fond, files vides et actions de l’équipe non montrées, bandeau en deux lignes (incident teinté, puis alertes sur la carte), lignes cliquables à chevron seul.",
+  "_cloture_08b": "Clôture du 2026-12-04 (CLO-08b) : écrans 0, 2 à 6 relevés à 390, 1280 et 1440 avec doublure de la réponse d'accueil ; 6 semé puis défait ; 1 non reproductible (RSC). Zones de la coque ≤ 0,08 %."
 }

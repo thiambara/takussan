@@ -75,6 +75,8 @@ function age(file: FileDeLAccueil, t: T, maintenant: number): string | null {
     if (jours === 0) return t('echeanceAujourdhui');
     return t('echeanceDans', { jours });
   }
+  // Maquette a-0 : un reversement attend une décision, pas un délai — « À approuver », sans âge.
+  if (file.key === 'payouts_to_approve') return t('aApprouver');
   return file.oldest_at ? t('plusAncien', { duree: duree(file.oldest_at, t, maintenant) }) : null;
 }
 
@@ -145,7 +147,7 @@ function Ligne({ file, href, lecture, maintenant, onRetry, className }: LignePro
           <span className="block text-detail">{t('indisponible')}</span>
         </span>
         <button type="button" onClick={onRetry} className="inline-flex flex-none items-center gap-1.5 text-[13px] font-medium text-encre-douce hover:text-foreground">
-          <RotateCw className="size-3.5" aria-hidden="true" />
+          <RotateCw className="size-3.5 stroke-2" aria-hidden="true" />
           {t('reessayer')}
         </button>
       </li>

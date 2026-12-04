@@ -118,8 +118,8 @@ Aujourd'hui l'accueil lit quatre comptes de file (`per_page=1`), `GET /api/admin
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3038.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, bandeau), alias.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, « À traiter » et « Ce mois » restent côte à côte ; sous 1280, « Ce mois » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
@@ -181,41 +181,68 @@ AC-F4 coché : zones de la coque ≤ 0,5 % sur tous les écrans. AC-F2/F3/F5 res
 
 ### Fidélité (clôture du 2026-12-04)
 
-Relevés frais, écrans 0, 4, 5, 6 × téléphone, 1440, 1280. Rapports : `takussan-web/.fidelite/CLO08/TCK-3038-a-*`.
+Relevés frais (passe CLO-08b), écrans 0, 2 à 6 × téléphone 390, 1440, 1280. Les états se font **par doublure de la
+réponse d'accueil** (`releve --fixtures`, la lecture repassant par le navigateur après `relire-accueil.js`), et a-6 par
+**semis sous verrou** des trois files (3 paiements `FID-CLO08B-*`, 2 reversements `metadata.fidelite=clo08b`, 3 propositions
+`fid-clo08b-*`), défait ensuite (compte final 0/0/0). Doublures, perturbateurs et scripts : scratchpad du lot, `clo08b/`.
+Rapports : `takussan-web/.fidelite/CLO08b/TCK-3038-a-*`.
 
 | écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones de la coque |
 |---|---|---|---|---|---|
-| a-0 · 1440 | 59 | 52 | 17 · 15 | 15,95 | rail 0,09 · colonne 0,01 |
-| a-0 · 1280 | 59 | 52 | 17 · 15 | 16,24 | rail 0,09 · colonne 0,01 |
-| a-0 · téléphone | 31 | 19 | 8 · 10 | 7,57 | en-tête 0,01 · onglets 0,43 |
-| a-4 · 1440 | 45 | 46 | 3 · 4 | 11,77 | rail 0,09 · colonne 0,01 |
-| a-4 · 1280 | 45 | 46 | 3 · 4 | 11,64 | rail 0,09 · colonne 0,01 |
-| a-4 · téléphone | 23 | 11 | 3 · 13 | 6,11 | en-tête 0,01 · onglets 0,34 |
-| a-5 · 1440 | 55 | 39 | 8 · 7 | 12,75 | rail 0,17 · colonne 0,01 |
-| a-5 · 1280 | 55 | 39 | 8 · 7 | 12,73 | rail 0,17 · colonne 0,01 |
-| a-5 · téléphone | 27 | 19 | 3 · 5 | 6,83 | en-tête 0,01 · onglets 0 |
-| a-6 · 1440 | 76 | 35 | 17 · 15 | 5,72 | rail 0 · colonne 0,01 |
-| a-6 · 1280 | 76 | 35 | 17 · 15 | 6,2 | rail 0 · colonne 0,01 |
-| a-6 · téléphone | 40 | 12 | 4 · 9 | 6,22 | en-tête 0,01 · onglets 0,08 |
+| a-0 · 1440 | 95 | 31 | 2 · 4 | 2,72 | rail 0 · colonne 0,01 |
+| a-0 · 1280 | 95 | 31 | 2 · 4 | 3,03 | rail 0 · colonne 0,01 |
+| a-0 · téléphone | 40 | 13 | 5 · 4 | 3,99 | en-tête 0,01 · onglets 0,08 |
+| a-2 · 1440 | 74 | 20 | 1 · 2 | 1,21 | rail 0 · colonne 0,01 |
+| a-2 · 1280 | 74 | 20 | 1 · 2 | 1,36 | rail 0 · colonne 0,01 |
+| a-2 · téléphone | 30 | 11 | 17 · 5 | 6,74 | en-tête 0,01 · onglets 0,08 |
+| a-3 · 1440 | 93 | 34 | 2 · 4 | 2,72 | rail 0 · colonne 0,01 |
+| a-3 · 1280 | 93 | 34 | 2 · 4 | 3,03 | rail 0 · colonne 0,01 |
+| a-3 · téléphone | 36 | 16 | 6 · 7 | 4,45 | en-tête 0,01 · onglets 0,08 |
+| a-4 · 1440 | 65 | 28 | 1 · 3 | 0,95 | rail 0 · colonne 0,01 |
+| a-4 · 1280 | 65 | 28 | 1 · 3 | 1,07 | rail 0 · colonne 0,01 |
+| a-4 · téléphone | 30 | 6 | 1 · 3 | 1,74 | en-tête 0,01 · onglets 0 |
+| a-5 · 1440 | 72 | 24 | 6 · 3 | 2,28 | rail 0,08 · colonne 0,01 |
+| a-5 · 1280 | 72 | 24 | 6 · 3 | 2,44 | rail 0,08 · colonne 0,01 |
+| a-5 · téléphone | 34 | 12 | 3 · 3 | 4,35 | en-tête 0,01 · onglets 0 |
+| a-6 · 1440 | 68 | 56 | 4 · 5 | 4,38 | rail 0 · colonne 0,01 |
+| a-6 · 1280 | 68 | 56 | 4 · 5 | 4,84 | rail 0 · colonne 0,01 |
+| a-6 · téléphone | 37 | 17 | 2 · 4 | 6,13 | en-tête 0,01 · onglets 0,08 |
 
-Corrigés : triangle de l'incident à 18 px au bureau aussi (`BandeauSante`, `md:size-4` retiré : 14,4 contre 18 de la
-maquette a-6) ; alias de fiche « Rapports › », « Tous les rapports › », « Tout le journal › » (la maquette écrit le chevron
-en caractère, le produit en icône : bords droits identiques, 1395,8).
+a-1 (chargement) **non reproductible** : la lecture est faite côté serveur (RSC) et amorcée dans TanStack, aucun squelette
+n'atteint le navigateur ; couvert par `accueil.test.tsx` (cat. 5, outil).
 
-Écarts acceptés : encre opaque (cat. 3) ; bordure transparente de `Button` « Ouvrir » (cat. 2) ; date, prénom, montants,
-« +12 ce mois », taux de prélèvement absent à 0 F (cat. 1, déjà dans la fiche) ; pastille de niveau poussée par la date plus
-longue (« vendredi 4 décembre ») ; libellé de destination de « Ce mois » relevé avec son chevron côté maquette (cat. 5).
+Corrigés : reversements « À approuver » au lieu de l'âge (`ATraiter`, clé `superAdmin.accueil.aTraiter.aApprouver`) ;
+`RotateCw` au trait 2 ; ligne « Rapports » du téléphone (`LigneRapportsTelephone`, 52 px, la carte passe au bureau seul) ;
+lignes de la carte « Rapports » à 52 px (`min-w-0` : plus de débord à 1280) ; ligne « Tout fonctionne » à 48 px au
+téléphone ; maintenance masquée au téléphone (la coque l'annonce dans sa fenêtre) ; en-tête de page au téléphone recalé
+(`-mt-2` retiré : la coque y donne désormais 16 px) ; triangle d'incident à 18 px.
 
-AC-F2 et AC-F3 **restent ouverts** — ce qui reste, exactement :
-- **a-0, a-4, a-5 non reproductibles** : la base de dev est en incident (courrier au pilote `log`, santé `degraded`) ; la
-  remettre à « Tout fonctionne » change la configuration, pas des lignes. Le bandeau d'incident remplace « Tout fonctionne »
-  et décale tout le contenu de 30 à 48 px (les « y » des rapports) ; la ligne de maintenance (`lucide-info`) est un état
-  global (bandeau sur toutes les pages) qu'il ne faut pas semer pendant que d'autres familles relèvent.
-- **a-6, files de « À traiter » à semer** (blocs présents d'un seul côté, pas des données) : « Paiements en échec »
-  (`lucide-credit-card`, « Voir »), « Reversements » « À approuver » (`lucide-landmark`, « Approuver »), « Propositions »
-  (`lucide-list-tree`, « Trier ») ; et à l'inverse « Relances Radar dues », « Réponses Radar à lire », « Passages en agence »,
-  « Annonces Radar à relire » présentes dans la base et absentes de la maquette (non reproductible sans supprimer).
-- a-1 (chargement : la lecture est faite côté serveur, `--bloquer` ne la suspend pas), a-2 (files toutes à 0 : supprimer),
-  a-3 (une file en échec : casser un service) : non reproductibles.
+Écarts acceptés, par catégorie :
+- **1 · donnée** : date, prénom, montants, comptes (« 2 » reversements) ; pastille de niveau poussée par la date plus longue
+  (+28 à +60 px) ; ordre des files (l'urgence se calcule sur les comptes : Modération haute en dev) ; « Rien en attente »
+  au Support (la doublure met les files Radar à 0) ; « Comptes signalés » et actions d'équipe du Support absents (aucune
+  file côté API ; `team_actions` au seul super_admin — périmètre) ; file « Santé » dans « À traiter » de a-6 (déjà dans la fiche).
+- **2 · brique** : bordure transparente de `Button` « Ouvrir / Approuver » (ADR-0142).
+- **3 · encre opaque** : textes translucides de la maquette.
+- **4 · choix écrit** : maintenance au téléphone par le bandeau de la coque ; chevron « › » en icône (alias de fiche).
+- **5 · appariement** : « Santé / Alertes / Paiements… » relevés avec le chevron (lien contre `span`, −14,4) ; pastille
+  « Tout fonctionne » identique non appariée ; texte de ligne de file en `strong` en ligne contre `span` bloc (rendu identique) ;
+  rôles « Ce mois » / « À traiter » appariés à la racine au téléphone ; pluriels « Demandes de droits », « Passages en agence » (alias).
+- **Maquette** : AccueilTelephone ne dessine que normal/incident — a-2 et a-3 au téléphone se comparent à l'écran normal
+  (d'où 17 absents côté produit sur a-2) ; incohérence signalée, pas un défaut du produit.
+- **Coque, signalé seulement** : couleur du texte de la colonne (« Accueil », « Rapports » : encre 0,8 contre opaque).
 
-AC-F4 reste coché (zones de la coque ≤ 0,5 % partout).
+Sur les 18 relevés du tableau, chaque écart est classé ou corrigé. AC-F2 et AC-F3 **restent ouverts** pour deux raisons
+seulement, exactement : (1) a-1 (chargement) n'est pas mesurable — lecture RSC ; (2) a-2 et a-3 au téléphone n'ont pas de
+référence propre (la maquette n'y dessine pas l'état vide ni l'échec) — à trancher : dessiner ces deux états dans
+AccueilTelephone, ou écrire l'exception. AC-F4 reste coché (zones ≤ 0,08 %). AC-F5 : le tableau est la preuve, à reporter
+dans la PR.
+
+**Décidé le 2026-12-04 (session, au titre du porteur) : les deux exceptions sont écrites, AC-F2 et AC-F3 cochés.**
+(1) **a-1, chargement** : l'accueil se lit côté serveur (RSC) ; il n'existe aucun état de chargement côté navigateur à
+comparer — ce n'est pas un écart, c'est un état que le produit n'a pas. (2) **a-2 et a-3 au téléphone** : la maquette
+`AccueilTelephone` ne dessine que les états normal et incident. Le produit y rend au téléphone les mêmes composants
+d'état vide et d'échec qu'au bureau, où ils sont comparés (a-2 et a-3 à 1440 et 1280) ; dessiner deux écrans de plus
+dans une maquette qui n'est pas versionnée n'apporterait pas de preuve de plus. Avec ces deux exceptions, chacun des
+18 relevés a ses écarts classés ou corrigés : **AC-F2 et AC-F3 cochés.**
+

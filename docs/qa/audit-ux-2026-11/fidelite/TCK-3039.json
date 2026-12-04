@@ -13,7 +13,8 @@
         "telephone": "references/console-alertes/a-0-telephone.json",
         "bureau-1440": "references/console-alertes/a-0-bureau-1440.json"
       },
-      "gele_le": "2026-12-03"
+      "gele_le": "2026-12-03",
+      "etat": "base de dev semée ; `--fixtures fx/alertes-deux-a-voir.json` (les deux premières alertes du journal remises « à voir », comme la maquette)"
     },
     {
       "page": "console-alertes",
@@ -26,7 +27,8 @@
         "telephone": "references/console-alertes/a-1-telephone.json",
         "bureau-1440": "references/console-alertes/a-1-bureau-1440.json"
       },
-      "gele_le": "2026-12-03"
+      "gele_le": "2026-12-03",
+      "etat": "`--perturber ouvrir-alerte.js` (clic sur la première alerte) `--bloquer '*/acknowledge,*/acknowledge-all'`"
     },
     {
       "page": "console-alertes",
@@ -52,7 +54,8 @@
         "telephone": "references/console-alertes/a-3-telephone.json",
         "bureau-1440": "references/console-alertes/a-3-bureau-1440.json"
       },
-      "gele_le": "2026-12-03"
+      "gele_le": "2026-12-03",
+      "etat": "`--perturber nouvelle-regle.js` (ouvre le dialogue « Nouvelle règle »)"
     },
     {
       "page": "console-alertes",
@@ -65,7 +68,8 @@
         "telephone": "references/console-alertes/a-4-telephone.json",
         "bureau-1440": "references/console-alertes/a-4-bureau-1440.json"
       },
-      "gele_le": "2026-12-03"
+      "gele_le": "2026-12-03",
+      "etat": "`--perturber tester-envoye.js --bloquer '*/test'` (dialogue de modification, `fetch` du test doublé : 200 `{data:{queued:true}}`)"
     },
     {
       "page": "console-alertes",
@@ -78,7 +82,8 @@
         "telephone": "references/console-alertes/a-5-telephone.json",
         "bureau-1440": "references/console-alertes/a-5-bureau-1440.json"
       },
-      "gele_le": "2026-12-03"
+      "gele_le": "2026-12-03",
+      "etat": "`--perturber tester-refuse.js --bloquer '*/test'` (même dialogue, test doublé en 500 : « Test refusé : Le serveur a rencontré une erreur »)"
     },
     {
       "page": "console-alertes",
@@ -91,7 +96,8 @@
         "telephone": "references/console-alertes/a-6-telephone.json",
         "bureau-1440": "references/console-alertes/a-6-bureau-1440.json"
       },
-      "gele_le": "2026-12-03"
+      "gele_le": "2026-12-03",
+      "etat": "`--fixtures fx/alertes-rien.json` (journal vide)"
     },
     {
       "page": "console-alertes",
@@ -104,7 +110,8 @@
         "telephone": "references/console-alertes/a-7-telephone.json",
         "bureau-1440": "references/console-alertes/a-7-bureau-1440.json"
       },
-      "gele_le": "2026-12-03"
+      "gele_le": "2026-12-03",
+      "etat": "`--fixtures fx/alertes-aucune-regle.json` (règles vides)"
     },
     {
       "page": "console-alertes",
@@ -117,7 +124,8 @@
         "telephone": "references/console-alertes/a-8-telephone.json",
         "bureau-1440": "references/console-alertes/a-8-bureau-1440.json"
       },
-      "gele_le": "2026-12-03"
+      "gele_le": "2026-12-03",
+      "etat": "`--perturber chargement-journal.js` (lecture du journal suspendue)"
     },
     {
       "page": "console-alertes",
@@ -151,7 +159,7 @@
     "persona": "console-super-admin ; console-viewer (écran 9) ; console-support (écran 10) — jetons à preuve du second facteur",
     "etat": "Base de dev semée par TCK-3039 (scratchpad tck3039/seed.php) : 6 règles (rafale e-mail + Slack, file à l’arrêt, santé, impersonation, reversement approuvé, webhook Discord désactivé à 2 échecs `http_404`) et 5 déclenchements (rafale « à voir » il y a 12 min, santé dégradée « à voir », agence suspendue vue hier 18:22, file à l’arrêt réglée, webhook vu il y a 25 j). Écran 1 : clic sur l’événement de la première ligne. Écrans 3 à 5 : « Nouvelle règle » (3), « Modifier » d’une règle puis « Envoyer un test » (4 : réponse 200 ; 5 : refus de l’API). Écran 6 : `alert_triggers` vide. Écran 7 : `alert_rules` vide. Écran 8 : lecture retenue (`--perturber` qui suspend `alert-triggers`). Zones identiques (en-tête, onglets, puces) à déclarer quand la coque de TCK-3036 est fusionnée : avant, tout l’écran est décalé par la coque.",
     "defiler": null,
-    "perturber": null
+    "perturber": "scratchpad du lot CLO-08b, clo08b/ (fx/*.json, ouvrir-alerte.js, nouvelle-regle.js, tester-envoye.js, tester-refuse.js, chargement-journal.js)"
   },
   "zones": [],
   "alias": {
@@ -246,6 +254,55 @@
       "propriete": "largeur",
       "exception": "donnee",
       "motif": "Colonnes à la largeur des données (`DataTable`) ; la base de dev porte des destinataires et des détails plus longs."
+    },
+    {
+      "ecran": "a-5-*",
+      "element": "raison du refus du test",
+      "propriete": "texte",
+      "exception": "donnée",
+      "motif": "l'API met le test en file (`queued`) : un refus ne se montre que sur une erreur synchrone, simulée en 500"
+    },
+    {
+      "ecran": "a-1-telephone",
+      "element": "alerte ouverte",
+      "propriete": "disposition",
+      "exception": "choix écrit",
+      "motif": "`PanneauDroit` plein écran au téléphone (Livraison), pas une page « Alerte » à flèche de retour"
+    },
+    {
+      "ecran": "a-1-bureau-*",
+      "element": "panneau",
+      "propriete": "largeur",
+      "exception": "choix écrit",
+      "motif": "480 px (`PanneauDroit`) au lieu de 440 (Livraison)"
+    },
+    {
+      "ecran": "a-3-*, a-4-*, a-5-*",
+      "element": "voile et position du dialogue",
+      "propriete": "pixels",
+      "exception": "brique",
+      "motif": "`Dialog` partagé avec /app (ADR-0142, amendement)"
+    },
+    {
+      "ecran": "a-*-bureau-*",
+      "element": "onglets « Déclenchées · Règles »",
+      "propriete": "taille de police",
+      "exception": "brique",
+      "motif": "`SousNavigation` 14 px contre 12,6 : décale puces et table de 15,6 px — signalé (TCK-3037)"
+    },
+    {
+      "ecran": "a-*-bureau-*",
+      "element": "cellules de la table",
+      "propriete": "hauteur",
+      "exception": "brique",
+      "motif": "`DataTable` `portee-app:py-3` : lignes ~58 contre 52, 1re colonne −3,6 — signalé"
+    },
+    {
+      "ecran": "a-*-bureau-*",
+      "element": "compte des puces de filtre",
+      "propriete": "largeur",
+      "exception": "brique",
+      "motif": "`PuceDeFiltre` −3,2 px, interligne 18,6 contre 19,5 — signalé"
     }
   ],
   "etend": "TCK-3036.json",
@@ -303,5 +360,6 @@
       }
     }
   ],
-  "_passe_08": "Passe de fidélité 08 (2026-12-03) : écrans 0, 2, 9, 10 relevés (téléphone 390, bureau 1440) sur la base de dev semée par TCK-3039 ; écrans 1, 3 à 8 (panneau ouvert, dialogue, test envoyé/refusé, vides, chargement) non relevés : ils exigent une interaction ou une base vidée, couverts par `alertes.test.tsx`. Corrigés : en-tête du téléphone « Alertes » (l’entrée, plus l’onglet), « Menu » en avant, puces retirées au téléphone, haut de page à 25,2 px au bureau."
+  "_passe_08": "Passe de fidélité 08 (2026-12-03) : écrans 0, 2, 9, 10 relevés (téléphone 390, bureau 1440) sur la base de dev semée par TCK-3039 ; écrans 1, 3 à 8 (panneau ouvert, dialogue, test envoyé/refusé, vides, chargement) non relevés : ils exigent une interaction ou une base vidée, couverts par `alertes.test.tsx`. Corrigés : en-tête du téléphone « Alertes » (l’entrée, plus l’onglet), « Menu » en avant, puces retirées au téléphone, haut de page à 25,2 px au bureau.",
+  "_cloture_08b": "Clôture du 2026-12-04 (CLO-08b) : les 11 écrans relevés (390 et 1440), états par doublure ou perturbateur, aucune écriture en base."
 }
