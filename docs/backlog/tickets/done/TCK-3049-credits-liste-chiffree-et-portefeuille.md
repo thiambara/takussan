@@ -140,7 +140,7 @@ Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3049/clo3/` (`
 
 **Écarts acceptés, par catégorie** :
 1. Donnée : journal (opérations, soldes), lots (« Crédits offerts par Takussan » contre « Crédits du mois »), pagination (« Page 1 sur 2 » contre « 4 · Suivante ») ; la table des lots se met en page sur son contenu, d'où le retrait des colonnes Restant, État, Fin (−12 à −68 px) ; historique (« Consommé ») ; « Octroi » contre « Expiration ».
-2. Brique partagée : `RecapitulatifDuGeste` (« Un second facteur peut vous être demandé. » contre « Vous confirmerez avec votre second facteur. ») ; `StatusBadge` (« Actif » sans point) ; `ui/Select` et `ui/Button` ; page réservée (TCK-3037).
+2. Brique partagée : `RecapitulatifDuGeste` (« Un second facteur peut vous être demandé. » contre « Vous confirmerez avec votre second facteur. ») ; `StatusBadge` (« Actif » sans point) ; `ui/Select` et `ui/Button` ; page réservée (TCK-3037). — **résolu, lot fidélité 5** pour la phrase des maquettes f09/f13 : « Un second facteur vous sera demandé. » ; la `NoteSecondFacteur` des maquettes f10 (« Vous confirmerez avec votre second facteur. ») reste une autre phrase : **catégorie 4** (lot fidélité 5, décision système : une seule phrase du second facteur pour toute la console, « Un second facteur vous sera demandé. »).
 3. Encre opaque (TCK-658) : 179 nœuds.
 4. Choix assumé (Livraison) : recherche de la liste (« Rechercher une agence ») et tri (`arrow-up-down`), absents de la maquette.
 5. Appariement de l'outil : « Mise en avant » apparié au lien « Sa mise en avant › » ; « Solde » apparié au sous-titre.

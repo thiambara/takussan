@@ -149,6 +149,10 @@ describe('la table : « Confiance », le compte, les filtres en paramètres de l
     const vide = await screen.findAllByText('Aucun bien ne correspond à ces filtres.');
     expect(vide.length).toBeGreaterThan(0);
     expect(screen.queryByText(/Aucun bien à afficher/)).toBeNull();
+    // Lot fidélité 5 — un seul « Effacer les filtres » : celui de l'état vide ; la rangée ne le porte plus (maquette).
+    const effacer = screen.getAllByRole('button', { name: 'Effacer les filtres' });
+    expect(effacer).toHaveLength(1);
+    expect(within(screen.getByTestId('catalogue-vide')).getByRole('button', { name: 'Effacer les filtres' })).toBe(effacer[0]);
   });
 });
 

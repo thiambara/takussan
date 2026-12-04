@@ -12,6 +12,7 @@ import { StatusBadge, type StatusTone } from '@/components/console';
 import { KycEcheance } from '@/components/kyc/KycEcheance';
 import { BoutonFlecheDeRetour } from '@/components/navigation-publique/FlecheDeRetour';
 import { Button } from '@/components/ui/button';
+import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
@@ -479,90 +480,117 @@ export function KycDecisionPanel({
     </p>
   ) : null;
 
+  // Lot fidélité 5 — au téléphone, « Vérifier… » et « Rejeter… » ouvrent la FEUILLE DU BAS de la maquette
+  // (`console-f09-kyc` a-3, a-4) sur l'écran du dossier, barre au repos derrière ; au bureau, la barre se déplie (TCK-3044).
+  // Les gestes ne changent pas : mêmes boutons, même `Geste`, motif obligatoire au rejet.
+  const tactile = telephone ? 'h-11 flex-1 rounded-md px-4 text-corps leading-normal' : 'md:px-3';
+  const messageVerifier = (
+    <div data-testid="kyc-recapitulatif" className={cn('space-y-1', telephone && 'space-y-3')}>
+      {telephone ? null : <p className="font-semibold xl:hidden">{t('verifierTitre', { nom: sujet.libelle })}</p>}
+      {consequence === null ? (
+        <Skeleton className="h-4 w-64 max-w-full rounded" aria-hidden="true" />
+      ) : (
+        <p className={cn(telephone && 'text-corps leading-relaxed')}>{consequence}</p>
+      )}
+      {premierPartage ? <p className={cn('text-warning', telephone && 'text-[0.875rem]')}>⚠ {t('rappelPartage', { agence: premierPartage })}</p> : null}
+      {erreur}
+    </div>
+  );
+  const actionsVerifier = (
+    <>
+      <Button type="button" variant={telephone ? 'outline' : 'ghost'} onClick={annuler} className={tactile}>
+        {t('annuler')}
+      </Button>
+      <Geste geste={GESTE_SUPER_ADMIN}>
+        <Button type="button" onClick={verifier} disabled={mutation.isPending || consequence === null} className={tactile}>
+          {t('verify')}
+        </Button>
+      </Geste>
+    </>
+  );
+  const contenuRejeter = (
+    <>
+      {telephone ? null : <p className="text-sm font-semibold">{t('rejeterTitre', { nom: sujet.libelle })}</p>}
+      <div>
+        <p className={cn('mb-1.5 text-[0.8125rem] font-medium', telephone && 'mb-2 text-[0.875rem]')}>{t('motifsFrequents')}</p>
+        <div className={cn('flex flex-wrap gap-1.5', telephone && 'gap-2')}>
+          {[...MOTIFS_FREQUENTS.map((m) => t(`motifs.${m}`)), ...(dossier.rejection_reason ? [dossier.rejection_reason] : [])].map((texte, i) => (
+            <button
+              key={`${i}-${texte}`}
+              type="button"
+              aria-pressed={reason === texte}
+              onClick={() => {
+                setReason(texte);
+                setError(null);
+              }}
+              className={cn(
+                'inline-flex h-7 max-w-full items-center truncate rounded-full border px-3 text-detail font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring max-md:h-9 max-md:text-sm',
+                reason === texte ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-encre-douce hover:bg-muted',
+              )}
+              title={i >= MOTIFS_FREQUENTS.length ? t('motifPrecedent') : undefined}
+            >
+              {i >= MOTIFS_FREQUENTS.length ? `${t('motifPrecedent')} : ${texte}` : texte}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className={cn('block space-y-1.5 text-[0.8125rem] font-medium', telephone && 'text-[0.875rem]')}>
+        <span>{t('reasonLabel', { min: String(MOTIF_LONGUEUR_MIN) })}</span>
+        <Textarea profil="texte-long" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('reasonPlaceholder')} rows={3} />
+      </label>
+      {telephone ? <p className="text-[0.8125rem] text-muted-foreground">{t('rejetAide')}</p> : null}
+      {erreur}
+    </>
+  );
+  const actionsRejeter = (
+    <>
+      <Button type="button" variant={telephone ? 'outline' : 'ghost'} onClick={annuler} className={tactile}>
+        {t('annuler')}
+      </Button>
+      <Geste geste={GESTE_SUPER_ADMIN}>
+        <Button type="button" variant="destructive" onClick={rejeter} disabled={mutation.isPending} className={tactile}>
+          {telephone ? null : <Send className="size-3.5 stroke-2" aria-hidden="true" />}
+          {t('envoyerLeRejet')}
+        </Button>
+      </Geste>
+    </>
+  );
+
   let barre: ReactNode = null;
-  if (instruisible && mode === 'confirmer') {
+  const feuille: ReactNode =
+    telephone && instruisible ? (
+      <FeuilleDuBas
+        open={mode !== 'repos'}
+        onOpenChange={(ouverte) => !ouverte && annuler()}
+        titre={mode === 'deplier' ? t('rejeterTitreCourt') : t('verifierTitre', { nom: sujet.libelle })}
+        pied={<div className="flex gap-2">{mode === 'deplier' ? actionsRejeter : actionsVerifier}</div>}
+        data-testid="kyc-feuille-de-decision"
+      >
+        {mode === 'deplier' ? <div className="space-y-4">{contenuRejeter}</div> : messageVerifier}
+      </FeuilleDuBas>
+    ) : null;
+  if (instruisible && mode === 'confirmer' && !telephone) {
     barre = (
       <BarreDeDecision
         mode="confirmer"
         icone={<CircleCheckBig className="size-5 text-success" strokeWidth={1.75} aria-hidden="true" />}
-        message={
-          <div data-testid="kyc-recapitulatif" className="space-y-1">
-            <p className="font-semibold xl:hidden">{t('verifierTitre', { nom: sujet.libelle })}</p>
-            {consequence === null ? <Skeleton className="h-4 w-64 max-w-full rounded" aria-hidden="true" /> : <p>{consequence}</p>}
-            {premierPartage ? <p className="text-warning">⚠ {t('rappelPartage', { agence: premierPartage })}</p> : null}
-            {erreur}
-          </div>
-        }
-        actions={
-          <>
-            <Button type="button" variant="ghost" onClick={annuler} className="max-md:h-11 md:px-3">
-              {t('annuler')}
-            </Button>
-            <Geste geste={GESTE_SUPER_ADMIN}>
-              <Button type="button" onClick={verifier} disabled={mutation.isPending || consequence === null} className="max-md:h-11 md:px-3">
-                {t('verify')}
-              </Button>
-            </Geste>
-          </>
-        }
+        message={messageVerifier}
+        actions={actionsVerifier}
       />
     );
-  } else if (instruisible && mode === 'deplier') {
+  } else if (instruisible && mode === 'deplier' && !telephone) {
     barre = (
       <BarreDeDecision
         mode="deplier"
-        contenu={
-          <>
-            <p className="text-sm font-semibold">{t('rejeterTitre', { nom: sujet.libelle })}</p>
-            <div>
-              <p className="mb-1.5 text-[0.8125rem] font-medium">{t('motifsFrequents')}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {[...MOTIFS_FREQUENTS.map((m) => t(`motifs.${m}`)), ...(dossier.rejection_reason ? [dossier.rejection_reason] : [])].map((texte, i) => (
-                  <button
-                    key={`${i}-${texte}`}
-                    type="button"
-                    aria-pressed={reason === texte}
-                    onClick={() => {
-                      setReason(texte);
-                      setError(null);
-                    }}
-                    className={cn(
-                      'inline-flex h-7 max-w-full items-center truncate rounded-full border px-3 text-detail font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring max-md:h-9 max-md:text-sm',
-                      reason === texte ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-encre-douce hover:bg-muted',
-                    )}
-                    title={i >= MOTIFS_FREQUENTS.length ? t('motifPrecedent') : undefined}
-                  >
-                    {i >= MOTIFS_FREQUENTS.length ? `${t('motifPrecedent')} : ${texte}` : texte}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="block space-y-1.5 text-[0.8125rem] font-medium">
-              <span>{t('reasonLabel', { min: String(MOTIF_LONGUEUR_MIN) })}</span>
-              <Textarea profil="texte-long" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('reasonPlaceholder')} rows={3} />
-            </label>
-            {erreur}
-          </>
-        }
+        contenu={contenuRejeter}
         message={<span className="text-detail">{t('rejetAide')}</span>}
-        actions={
-          <>
-            <Button type="button" variant="ghost" onClick={annuler} className="max-md:h-11 md:px-3">
-              {t('annuler')}
-            </Button>
-            <Geste geste={GESTE_SUPER_ADMIN}>
-              <Button type="button" variant="destructive" onClick={rejeter} disabled={mutation.isPending} className="max-md:h-11 md:px-3">
-                <Send className="size-3.5 stroke-2" aria-hidden="true" />
-                {t('envoyerLeRejet')}
-              </Button>
-            </Geste>
-          </>
-        }
+        actions={actionsRejeter}
       />
     );
   } else if (instruisible) {
     barre = (
       <BarreDeDecision
+        raison={fournies < DOCUMENTS_REQUIS.length || error !== null}
         message={
           <>
             {fournies >= DOCUMENTS_REQUIS.length ? t('dossierComplet', { n: fournies, total: DOCUMENTS_REQUIS.length }) : t('dossierIncomplet', { n: fournies, total: DOCUMENTS_REQUIS.length })}
@@ -584,6 +612,7 @@ export function KycDecisionPanel({
   } else if (expireBientot && decideAilleurs === null) {
     barre = (
       <BarreDeDecision
+        raison
         message={
           <>
             {t('rienADeciderEcheance')}
@@ -702,6 +731,7 @@ export function KycDecisionPanel({
       </div>
 
       {barre}
+      {feuille}
     </aside>
   );
 }

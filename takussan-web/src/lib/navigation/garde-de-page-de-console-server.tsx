@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import { cache } from 'react';
 import { getTranslations } from 'next-intl/server';
 
-import { PageReservee } from '@/components/admin/super/briques/PageReservee';
+import { FamilleReservee, PageReservee } from '@/components/admin/super/briques/PageReservee';
 import { fetchPlatformAbilities } from '@/lib/platform-abilities';
 import { getOperatorToken } from '@/lib/session';
 
-import { autorisationDesHabilitations, cleDuNomDeLaPage, niveauRequis } from './gestes-de-console';
+import { autorisationDesHabilitations, cleDuNomDeLaPage, familleEnCarte, niveauRequis } from './gestes-de-console';
 import { pagesDeLInventaire } from './inventaire-console';
 
 /**
@@ -52,6 +52,19 @@ export async function garderPageDeConsole(motif: string): Promise<ReactNode | nu
   if (autorisationDesHabilitations(habilitations)(page.geste)) return null;
 
   const t = await getTranslations('nav.superAdmin.items');
+  // Lot fidélité 5 — la même forme que la garde de la coque (`ReserveeDeLaPage`) : le Radar en carte sous sa tête.
+  const famille = familleEnCarte(page);
+  if (famille) {
+    const tFamilles = await getTranslations('nav.superAdmin.familles');
+    return (
+      <FamilleReservee
+        famille={famille}
+        nomDeLaPage={t(cleDuNomDeLaPage(page))}
+        nomDeLaFamille={tFamilles(page.famille.cleLibelle)}
+        niveau={habilitations?.level ?? null}
+      />
+    );
+  }
   return (
     <PageReservee
       nomDeLaPage={t(cleDuNomDeLaPage(page))}

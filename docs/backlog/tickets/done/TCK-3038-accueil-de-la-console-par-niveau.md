@@ -189,7 +189,7 @@ téléphone ; maintenance masquée au téléphone (la coque l'annonce dans sa fe
   (+28 à +60 px) ; ordre des files (l'urgence se calcule sur les comptes : Modération haute en dev) ; « Rien en attente »
   au Support (la doublure met les files Radar à 0) ; « Comptes signalés » et actions d'équipe du Support absents (aucune
   file côté API ; `team_actions` au seul super_admin — périmètre) ; file « Santé » dans « À traiter » de a-6 (déjà dans la fiche).
-- **2 · brique** : bordure transparente de `Button` « Ouvrir / Approuver » (ADR-0142).
+- **2 · brique** : bordure transparente de `Button` « Ouvrir / Approuver » (ADR-0142 ; résolu, lot fidélité 5).
 - **3 · encre opaque** : textes translucides de la maquette.
 - **4 · choix écrit** : maintenance au téléphone par le bandeau de la coque ; chevron « › » en icône (alias de fiche).
 - **5 · appariement** : « Santé / Alertes / Paiements… » relevés avec le chevron (lien contre `span`, −14,4) ; pastille

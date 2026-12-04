@@ -393,6 +393,36 @@ describe('ADR-0142 (amendement du 2026-12-03) — une page de détail se déclar
     expect(container.querySelector('[data-barre-onglets]')).toBeNull();
   });
 
+  it('lot fidélité 5 — une racine nommée (la carte d’une famille réservée) titre la barre du téléphone, onglets gardés', async () => {
+    chemin = '/super-admin/radar';
+    servirLaCoque(api);
+    const { container } = rendre(
+      <SuperAdminShell user={operateur} abilities={VIEWER}>
+        <DeclarerEnTete forme="racine" titre="Radar" />
+        <p>réservé</p>
+      </SuperAdminShell>,
+      { compte: { utilisateur: operateur as never }, gestes: VIEWER },
+    );
+    const entete = container.querySelector('[data-slot="en-tete-de-la-console"]') as HTMLElement;
+    await waitFor(() => expect(entete).toHaveTextContent(/^Radar/));
+    expect(entete).not.toHaveTextContent(/^Annonces/);
+    expect(entete).not.toHaveAttribute('data-forme', 'detail');
+    expect(container.querySelector('[data-barre-onglets]')).not.toBeNull();
+  });
+
+  it('lot fidélité 5 — sans déclaration, la barre garde le nom de l’entrée (« Annonces »)', async () => {
+    chemin = '/super-admin/radar';
+    servirLaCoque(api);
+    const { container } = rendre(
+      <SuperAdminShell user={operateur} abilities={SUPER_ADMIN}>
+        <p>annonces</p>
+      </SuperAdminShell>,
+      { compte: { utilisateur: operateur as never }, gestes: SUPER_ADMIN },
+    );
+    const entete = container.querySelector('[data-slot="en-tete-de-la-console"]') as HTMLElement;
+    await waitFor(() => expect(entete).toHaveTextContent(/^Annonces/));
+  });
+
   it('passe des briques (TCK-3084) — les actions déclarées par un détail sont derrière « ⋯ », suivies du menu de la console', async () => {
     chemin = '/super-admin/agencies/1';
     servirLaCoque(api);

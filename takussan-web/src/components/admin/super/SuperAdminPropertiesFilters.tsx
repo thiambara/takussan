@@ -41,6 +41,12 @@ const PARAMS_DE_FILTRE = [
 interface SuperAdminPropertiesFiltersProps {
   /** `true` quand la liste est en cours de rafraîchissement — alimente l'indicateur d'attente. */
   readonly busy?: boolean;
+  /**
+   * Lot fidélité 5 (TCK-3053) — `true` quand la liste est vide sous un filtre : l'état vide porte déjà « Effacer les
+   * filtres », et la maquette `console-biens` ne le dessine pas dans la rangée. Posé là, il passait à la ligne à 1440
+   * et descendait la carte vide d'une rangée.
+   */
+  readonly sansEffacer?: boolean;
 }
 
 /**
@@ -65,7 +71,7 @@ interface SuperAdminPropertiesFiltersProps {
  * plateforme, signalé, doublon soupçonné, à valider) ; « Effacer les filtres » ; le compte des résultats est passé
  * dans l'en-tête de la page (« 572 biens »).
  */
-export function SuperAdminPropertiesFilters({ busy }: SuperAdminPropertiesFiltersProps) {
+export function SuperAdminPropertiesFilters({ busy, sansEffacer = false }: SuperAdminPropertiesFiltersProps) {
   const t = useTranslations('superAdmin.properties.filters');
   // TCK-292 — les trois vocabulaires d'enum viennent du dictionnaire ; `property-form/options` ne
   // porte plus que l'espace de noms et la fabrique. Hooks posés AVANT toute sortie anticipée.
@@ -159,9 +165,11 @@ export function SuperAdminPropertiesFilters({ busy }: SuperAdminPropertiesFilter
           ]}
           className="max-md:order-first"
         />
-        <Button variant="ghost" size="sm" onClick={reinitialiser} disabled={!filtresPoses && !surPageInterieure} className="flex-none max-md:h-9">
-          {tConfiance('effacer')}
-        </Button>
+        {sansEffacer ? null : (
+          <Button variant="ghost" size="sm" onClick={reinitialiser} disabled={!filtresPoses && !surPageInterieure} className="flex-none max-md:h-9">
+            {tConfiance('effacer')}
+          </Button>
+        )}
       </div>
     </div>
   );

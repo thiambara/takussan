@@ -175,7 +175,7 @@ export function AiModelsPanel() {
         </div>
       ) : null}
 
-      <EtatDeLecture chargement={models.isPending && lecteur} erreur={models.error} onRetry={() => void models.refetch()} quoi="liste">
+      <EtatDeLecture chargement={models.isPending && lecteur} erreur={models.error} onRetry={() => void models.refetch()} quoi="liste" panne="ia">
       {[...new Set(entrees.map((entree) => entree.provider))].map((provider) => {
         const nom = fournisseurs.find((f) => f.key === provider)?.legal_name ?? provider;
         return (

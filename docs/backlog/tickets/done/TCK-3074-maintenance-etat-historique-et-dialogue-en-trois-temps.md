@@ -130,9 +130,9 @@ Relevés du 2026-12-04 vers 13:05, sur l'arbre courant (front `localhost:3001`, 
 | `console-f13-maintenance` a-0 · bureau-1440 | 82 | 11 | 5 | 0,9 | rail 0 · colonne 0,06 · tête de page 0 |
 | `console-f13-maintenance` a-0 · telephone | 33 | 6 | 2 | 4,26 | en-tête 0,01 · barre d'onglets 0,08 |
 | `console-f13-maintenance` a-6 · bureau-1440 | 84 | 14 | 11 | 2,82 | rail 0 · colonne 0,05 · tête de page 0 |
-| `console-f13-maintenance` a-7 · telephone (`--fixtures maintenance-programmee.json`, `a7.js`) | 31 | 20 | 5 | 14,19 | en-tête 0,01 · barre d'onglets 18,67 (voile, déclaré) |
+| `console-f13-maintenance` a-7 · telephone (`--fixtures maintenance-programmee.json`, `a7.js`) | 31 | 20 | 5 | 14,19 | en-tête 0,01 · barre d'onglets 18,67 (voile, déclaré) | — **lot fidélité 5** : 10,21 % puis 9,82 %, barre d'onglets 0 % (feuille du récapitulatif alignée : poignée, titre « jeudi 22:00 » sur une ligne, pied 44 px, croix du verbe ; boutons tactiles de la carte 44/15)
 | `console-f13-maintenance` a-8 · bureau-1440 (`--bloquer */api/super-admin/maintenance*`) | 63 | 14 | 7 | 0,95 | rail 0 · colonne 0,06 · tête de page 0 |
-| `console-f13-maintenance` a-8 · telephone (idem) | 32 | 7 | 4 | 2,7 | en-tête 0,01 · barre d'onglets 0,08 |
+| `console-f13-maintenance` a-8 · telephone (idem) | 32 | 7 | 4 | 2,7 | en-tête 0,01 · barre d'onglets 0,08 | — **lot fidélité 5** : 0,87 % (phrase de panne de la maquette, `panne="maintenance"`) ; bureau 0,81 → 0,06 %
 
 Rapports : `takussan-web/.fidelite/TCK-3074/fin3/`.
 
@@ -161,16 +161,16 @@ Rapports : `takussan-web/.fidelite/TCK-3074/fin3/`.
 - **a-7, après correction.**
   - **Catégorie 2 :**
     - `Button` en taille tactile : 48 px de haut et 14 px de police, contre 44 et 15 ; rayon 10 contre 8 ; marges 14 contre 16.
-    - Pied de `RecapitulatifDuGeste` à deux verbes de même largeur (175 contre 127 et 223), sans icône dans le verbe : l'icône `x` de « Annuler la maintenance » est absente, la brique ne prend pas d'icône.
+    - Pied de `RecapitulatifDuGeste` à deux verbes de même largeur (175 contre 127 et 223), sans icône dans le verbe : l'icône `x` de « Annuler la maintenance » est absente, la brique ne prend pas d'icône. — **résolu, lot fidélité 5** pour la brique : 44 px, 15 px, rayon `md`, `px-4`, chaque verbe à sa largeur (153/197 contre 127/223) ; l'écart qui reste est l'icône `x` du verbe, que la page ne passe pas (catégorie 4).
     - Pastille « Programmée » de 88 px contre 98 (taille de pastille unique, ADR-0142).
     - « Historique » et « Programmer une maintenance se fait depuis le bureau. » sont 10 à 38 px plus bas, conséquence des boutons de 48 px.
     - Croix de `ui/Dialog` en encre douce et boîte « Fermer ».
     - Voile de la feuille sur la barre d'onglets.
-  - **Catégorie 4 :** « Un second facteur peut vous être demandé ».
+  - **Catégorie 4 :** « Un second facteur peut vous être demandé ». — **résolu, lot fidélité 5** : « Un second facteur vous sera demandé. ».
 - **a-8.**
-  - **Catégorie 2 :** `LectureIndisponible` (« Lecture momentanément indisponible », « Rien n'est perdu… », « Réessayer » de 98 px sur 36, 19,5 px plus bas). Coque gelée et `Button` comme sur l'écran de tête.
+  - **Catégorie 2 :** `LectureIndisponible` (« Lecture momentanément indisponible », « Rien n'est perdu… », « Réessayer » de 98 px sur 36, 19,5 px plus bas). Coque gelée et `Button` comme sur l'écran de tête. — **résolu, lot fidélité 5** pour la brique : titre « Momentanément indisponible », « Réessayer » en `px-3`, 13 px, rayon `md` (largeur 98 → 103,8 au bureau). Restent la phrase propre à la page (« L'état de la maintenance n'a pas pu être lu. », prop `detailDePanne` à passer par la page) et la hauteur de 40 px au téléphone (plancher tactile de `Button`, catégorie 2).
   - **Catégorie 3 :** icônes de l'en-tête du téléphone.
-- **Zones sous le voile, déclarées dans `TCK-3074.json` (`ecarts_acceptes`, catégorie 2, même cas que TCK-3044 a-5) :** « tête de page » à 1,48–1,71 % sur a-3 à a-5 au bureau ; « barre d'onglets » à 18,67 % sur a-7 au téléphone (19,75 % le matin). Sur les écrans sans dialogue, toutes les zones sont ≤ 0,5 %.
+- **Zones sous le voile, déclarées dans `TCK-3074.json` (`ecarts_acceptes`, catégorie 2, même cas que TCK-3044 a-5) :** « tête de page » à 1,48–1,71 % sur a-3 à a-5 au bureau ; « barre d'onglets » à 18,67 % sur a-7 au téléphone (19,75 % le matin). Sur les écrans sans dialogue, toutes les zones sont ≤ 0,5 %. — **lot fidélité 5** : la barre d'onglets de a-7 au téléphone tombe à 0 %. Reste 27 px de hauteur de feuille, la phrase du second facteur que la maquette a-7 ne dessine pas (catégorie 4, une phrase pour toute la console) ; pastille « Programmée » 88 contre 98 px (pastille 22/12, catégorie 4, ADR-0142).
 
 **Défauts corrigés à 13:17** (`RecapitulatifAnnuler`, `maintenance.tsx`), au téléphone seulement :
 

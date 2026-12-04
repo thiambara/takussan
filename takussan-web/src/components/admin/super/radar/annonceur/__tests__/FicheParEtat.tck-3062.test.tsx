@@ -250,7 +250,7 @@ describe('AC6 — viewer : « Réservé », aucune requête du Radar', () => {
   it('rien n’est lu, ni la fiche ni la file', async () => {
     serveur = ETATS.to_contact();
     rendre(<RadarAdvertiserCard id={7} vue={vueDesFiles(new URLSearchParams('queue=to_contact'))} />, { compte: COMPTE, gestes: VIEWER });
-    expect(screen.getByText(/Cette page est réservée/)).toBeInTheDocument();
+    expect(screen.getByText(/Le Radar est réservé/)).toBeInTheDocument();
     await api.auRepos();
     expect(api.appels().filter((a) => a.chemin.startsWith('/api/admin/radar'))).toEqual([]);
   });

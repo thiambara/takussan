@@ -76,7 +76,7 @@ describe('AC5 — le viewer voit « Réservé », et aucune requête de modérat
       </GardeDePageDeConsole>,
       { compte: COMPTE, gestes: VIEWER, url: '' },
     );
-    expect(screen.getByText('Cette page est réservée aux niveaux Support et Super-admin.')).toBeInTheDocument();
+    expect(screen.getByText('Cette page est réservée aux super-administrateurs et au support.')).toBeInTheDocument();
     await api.auRepos();
     expect(api.appels().filter((a) => a.chemin.startsWith('/api/admin/moderation'))).toEqual([]);
     expect(screen.queryByText(/sur 0/)).toBeNull();

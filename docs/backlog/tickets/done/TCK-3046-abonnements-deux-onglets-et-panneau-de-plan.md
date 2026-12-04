@@ -138,7 +138,7 @@ Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3046/clo3/` (`
 
 **Écarts acceptés, par catégorie** :
 1. Donnée : agences, montants, nombre d'abonnements (4 contre 7–8) et de plans (2 contre 3) ; hauteur de la table.
-2. Brique partagée : `ui/Dialog` (a-3), `ui/Select` et `ui/Input` (tailles), `DataTable` (anneau et ombre au lieu d'une bordure), `EmptyState` (largeur de la description, a-5), `ui/ligne-de-liste` au téléphone, page réservée (TCK-3037).
+2. Brique partagée : `ui/Dialog` (a-3 ; position résolu, lot fidélité 5), `ui/Select` et `ui/Input` (tailles), `DataTable` (anneau et ombre au lieu d'une bordure), `EmptyState` (largeur de la description, a-5 ; résolu, lot fidélité 5), `ui/ligne-de-liste` au téléphone, page réservée (TCK-3037).
 3. Encre opaque (TCK-658).
 4. Choix assumé (Livraison) : recherche et tuiles Actives · Essais · Impayés (aussi au téléphone), d'où la table 43 px plus bas ; pilule « Actif » Oui/Non ; panneau du plan à côté de la table (à 1280, feuille pleine hauteur dans la maquette) ; pas de « Revenu par mois » ni de pied total.
 5. Appariement de l'outil : aucun après la correction du rôle.

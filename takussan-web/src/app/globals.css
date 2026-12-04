@@ -1558,10 +1558,11 @@
  *     REMPLACE le jeton, elle garde la main.
  * Les tailles que la maquette écrit en px (32, 30, 22, 17, 16, 13, 12, 11) sont des `rem` FIXES ; ses
  * classes Tailwind (`rounded-md` = 7,2 px au bureau) restent sur l'échelle ×0,9.
- * Ce qui reste partagé tel quel, écart accepté : la position et la largeur de `ui/Dialog` (les maquettes
- * ne s'accordent pas entre elles : haut à 56, 64, 72 ou 96 px), la bordure transparente de 1 px de
- * `Button`. Le VOILE de `ui/Dialog`, lui, passe par jetons (clôture du 2026-12-04) : `foreground/30`
- * sans flou dans toutes les maquettes de la console, `scrim/10` flouté hors d'elle.
+ * Le VOILE de `ui/Dialog` passe par jetons (clôture du 2026-12-04) : `foreground/30` sans flou dans toutes
+ * les maquettes de la console, `scrim/10` flouté hors d'elle. Sa POSITION aussi (lot fidélité 5) : haut à
+ * 64 px au bureau de la console, centré ailleurs ; sa largeur reste celle de l'appelant. La bordure
+ * transparente de `Button` (lot fidélité 5) : 0 sous la console pour les variantes que la maquette
+ * dessine sans bord (`--epaisseur-bord-bouton`).
  */
 @custom-variant portee-console (&:where(:root:has([data-portee-console]) *));
 /* Passe des briques (2026-12-04) — le régime du BUREAU de la console, en variante : pour les classes INTERNES d'une
@@ -1628,6 +1629,11 @@
   /* Voile de `ui/Dialog` : `bg-scrim/10` et `backdrop-blur-xs` (4 px, la valeur du thème de Tailwind). */
   --color-voile-dialogue: color-mix(in oklab, var(--color-scrim) 10%, transparent);
   --blur-voile-dialogue: 4px;
+  /* Lot fidélité 5 (2026-12-04) — position de `ui/Dialog` : `top-1/2 -translate-y-1/2`, hauteur bornée à
+     `100dvh − 8 × --spacing` (les classes d'avant). */
+  --spacing-haut-dialogue: 50%;
+  --spacing-decalage-dialogue: -50%;
+  --spacing-hauteur-max-dialogue: calc(100dvh - var(--spacing) * 8);
   /* `ui/ligne-de-liste` : titre en 500, interligne `leading-snug` ; montant `text-sm` 500, centré dans la ligne. */
   --font-weight-titre-ligne: 500;
   --leading-ligne: var(--leading-snug);
@@ -1642,6 +1648,9 @@
 :root {
   --casse-entete-tableau: uppercase;
   --epaisseur-pastille-statut: 1px;
+  /* Lot fidélité 5 — le bord transparent des variantes de `Button` sans bord dessiné (plein, doux, discret,
+     lien, sombre) : le `border` d'avant. Contour et danger gardent leur `border` de 1 px. */
+  --epaisseur-bord-bouton: 1px;
   /* Le montant d'une `ligne-de-liste` : centré dans la ligne (`align-self` de l'élément flex). */
   --alignement-montant-ligne: auto;
 }
@@ -1690,6 +1699,8 @@
   --text-montant-ligne--line-height: 1.5;
   --font-weight-montant-ligne: 600;
   --alignement-montant-ligne: flex-start;
+  /* Lot fidélité 5 — `BoutonConsole` plein, discret : sans bord ; l'aplat couvre ses 32 px. */
+  --epaisseur-bord-bouton: 0px;
 }
 
 /* La console, régime du bureau (dès md, pointeur qui n'est pas grossier) : boutons et sélecteur de
@@ -1712,6 +1723,13 @@
     --radius-selecteur: var(--radius-md);
     --text-selecteur: var(--text-ui);
     --text-selecteur--line-height: 1.5;
+    /* Lot fidélité 5 (2026-12-04) — `ui/Dialog` posé haut, comme le `Dialogue` des maquettes (`py-[64px]` de
+       `f10-pieces`, que dessinent f09, f10 et f13 : 25 écrans sur 39 au bureau) ; borné à 64 px du bas. Un appelant
+       qui pose sa place (`top-*`, `translate-y-*`, `inset-*`) la garde. Au téléphone, les maquettes dessinent une
+       feuille du bas : le dialogue y reste centré. */
+    --spacing-haut-dialogue: 4rem;
+    --spacing-decalage-dialogue: 0px;
+    --spacing-hauteur-max-dialogue: calc(100dvh - 8rem);
   }
 }
 

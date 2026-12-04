@@ -90,6 +90,13 @@ const candidats = [
   'portee-console:data-highlighted:bg-primary/6',
   'xl:portee-console:top-[0.25rem]',
   'xl:portee-console:py-3.5',
+  // Lot fidélité 5 (2026-12-04) — place de `ui/Dialog`, bord de `Button`, disque de `EmptyState`.
+  'top-haut-dialogue',
+  'translate-y-decalage-dialogue',
+  'max-h-hauteur-max-dialogue',
+  'border-(length:--epaisseur-bord-bouton)',
+  'portee-console:[&_svg]:size-6',
+  'portee-console:border-solid',
 ];
 
 let compile = '';
@@ -136,6 +143,10 @@ describe('le site public ne bouge pas : chaque jeton vaut par défaut la classe 
     ['--spacing-bouton-x', 'calc(var(--spacing) * 3.5)'], // px-3.5
     ['--spacing-selecteur-gauche', 'calc(var(--spacing) * 3)'], // pl-3
     ['--leading-puce-petite', 'var(--text-sm--line-height)'], // l'interligne du `text-sm` de la puce
+    // Lot fidélité 5 (2026-12-04) — la place de `ui/Dialog` : `top-1/2 -translate-y-1/2` et sa hauteur bornée.
+    ['--spacing-haut-dialogue', '50%'],
+    ['--spacing-decalage-dialogue', '-50%'],
+    ['--spacing-hauteur-max-dialogue', 'calc(100dvh - var(--spacing) * 8)'],
   ])('%s = %s', (nom, valeur) => {
     expect(theme().get(nom)).toBe(valeur);
   });
@@ -145,6 +156,7 @@ describe('le site public ne bouge pas : chaque jeton vaut par défaut la classe 
     expect(d.get('--casse-entete-tableau')).toBe('uppercase');
     expect(d.get('--epaisseur-pastille-statut')).toBe('1px');
     expect(d.get('--alignement-montant-ligne')).toBe('auto');
+    expect(d.get('--epaisseur-bord-bouton')).toBe('1px'); // le `border` d'avant de `Button`
   });
 
   it('tailwind-merge connaît chaque jeton : déclarés = nommés', () => {
@@ -192,6 +204,8 @@ describe('la console : les valeurs de ses maquettes', () => {
     expect(d.get('--font-weight-montant-ligne')).toBe('600');
     expect(d.get('--alignement-montant-ligne')).toBe('flex-start');
     expect(d.get('--leading-puce-petite')).toBe('1.5');
+    // Lot fidélité 5 — `BoutonConsole` plein ou discret : sans bord, aux deux régimes.
+    expect(d.get('--epaisseur-bord-bouton')).toBe('0px');
   });
 
   it('au bureau (largeur ET pointeur non grossier) — boutons et sélecteur de 32 px, `rounded-md`, 13 px', () => {
@@ -207,6 +221,10 @@ describe('la console : les valeurs de ses maquettes', () => {
     expect(d.get('--spacing-bouton-x')).toBe('calc(var(--spacing) * 3)');
     expect(d.get('--text-bouton--line-height')).toBe('1.5');
     expect(d.get('--spacing-selecteur-gauche')).toBe('calc(var(--spacing) * 2.5)');
+    // Lot fidélité 5 — `ui/Dialog` à 64 px du haut (le `Dialogue` de `f10-pieces`), borné à 64 px du bas.
+    expect(d.get('--spacing-haut-dialogue')).toBe('4rem');
+    expect(d.get('--spacing-decalage-dialogue')).toBe('0px');
+    expect(d.get('--spacing-hauteur-max-dialogue')).toBe('calc(100dvh - 8rem)');
   });
 
   it('le trait 2 des icônes lucide de la console vient après les deux règles de `/app` (même spécificité)', () => {
@@ -266,6 +284,9 @@ describe('ce que la feuille compilée en fait', () => {
     ['px-bouton-x', 'padding-inline: var(--spacing-bouton-x)'],
     ['pl-selecteur-gauche', 'padding-left: var(--spacing-selecteur-gauche)'],
     ['leading-puce-petite', 'line-height: var(--leading-puce-petite)'],
+    ['top-haut-dialogue', 'top: var(--spacing-haut-dialogue)'],
+    ['translate-y-decalage-dialogue', '--tw-translate-y: var(--spacing-decalage-dialogue)'],
+    ['max-h-hauteur-max-dialogue', 'max-height: var(--spacing-hauteur-max-dialogue)'],
   ])('.%s lit son jeton à l’exécution', (classe, decl) => {
     const sel = `.${classe} {`;
     const i = compile.indexOf(sel);
@@ -275,6 +296,15 @@ describe('ce que la feuille compilée en fait', () => {
 
   it('le bord de la pastille de statut lit son épaisseur', () => {
     expect(compile).toContain('border-width: var(--epaisseur-pastille-statut)');
+  });
+
+  it('lot fidélité 5 — le bord de `Button` lit son épaisseur ; le disque de `EmptyState` ne vaut que sous la console', () => {
+    expect(compile).toContain('border-width: var(--epaisseur-bord-bouton)');
+    for (const classe of ['portee-console\\:\\[\\&_svg\\]\\:size-6', 'portee-console\\:border-solid']) {
+      const j = compile.indexOf(classe);
+      expect(j, `règle ${classe} absente`).toBeGreaterThan(-1);
+      expect(compile.slice(j, j + 300)).toMatch(/:where\(:root:has\(\[data-portee-console\]\) \*\)/);
+    }
   });
 
   it('la variante `portee-console:` se lit sur `:root:has([data-portee-console])`', () => {
@@ -310,6 +340,11 @@ describe('la classe de l’appelant garde la main (tailwind-merge)', () => {
     ['text-montant-ligne', 'text-xs', 'text-xs'],
     ['px-bouton-x', 'px-4', 'px-4'],
     ['pl-selecteur-gauche', 'pl-2', 'pl-2'],
+    // Lot fidélité 5 — l'appelant qui pose la place de son dialogue la garde (`maintenance`, la palette).
+    ['top-haut-dialogue translate-y-decalage-dialogue', 'top-[4rem] translate-y-0', 'top-[4rem] translate-y-0'],
+    ['top-haut-dialogue', 'inset-0', 'inset-0'],
+    ['max-h-hauteur-max-dialogue', 'max-h-[90dvh]', 'max-h-[90dvh]'],
+    ['border-(length:--epaisseur-bord-bouton)', 'border-2', 'border-2'],
   ])('cn(%s, %s) = %s', (jeton, appelant, attendu) => {
     expect(cn(jeton, appelant)).toBe(attendu);
   });

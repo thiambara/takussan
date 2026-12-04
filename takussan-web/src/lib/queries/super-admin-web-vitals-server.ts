@@ -6,7 +6,7 @@ import { CLES_SIGNAUX_WEB, type SignauxWebDesVisiteurs } from './super-admin-web
 /**
  * TCK-3079 — la lecture serveur amorcée de la Vitesse du site : la page lit avec le jeton de l'opérateur et l'amorce
  * dans TanStack (`AmorceLectures`), sous la clé du navigateur. En échec, rien n'est amorcé : le navigateur relit, et
- * une panne y rend « Lecture momentanément indisponible ». `apiRequest` : l'appelant écrit `/api`. Module serveur à
+ * une panne y rend « Momentanément indisponible ». `apiRequest` : l'appelant écrit `/api`. Module serveur à
  * part (patron `accueil-console` / `accueil-console-cles`) : le composant client n'embarque pas `apiRequest`.
  */
 export async function lireSignauxWeb(token: string): Promise<LectureAmorcee[]> {

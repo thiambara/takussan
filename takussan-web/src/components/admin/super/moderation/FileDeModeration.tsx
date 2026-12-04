@@ -343,6 +343,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
           erreur={file.error}
           onRetry={() => void file.refetch()}
           quoi="liste"
+          panne="moderation"
           vide={dossiers.length === 0 && meta?.current_page === 1}
           etatVide={etatVide}
         >

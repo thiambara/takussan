@@ -570,6 +570,7 @@ export function JournalDAudit() {
           chargement={lecture.isPending}
           erreur={lecture.error}
           onRetry={() => void lecture.refetch()}
+          panne="journal"
           vide={entrees.length === 0}
           classeDeLigne="h-10"
           lignesDeSquelette={8}

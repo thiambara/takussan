@@ -122,7 +122,7 @@ export function AiProvidersPanel() {
   ];
 
   return (
-    <EtatDeLecture chargement={query.isPending && lecteur} erreur={query.error} onRetry={() => void query.refetch()} quoi="liste">
+    <EtatDeLecture chargement={query.isPending && lecteur} erreur={query.error} onRetry={() => void query.refetch()} quoi="liste" panne="ia">
       <DataTable
         caption={t('caption')}
         columns={columns}

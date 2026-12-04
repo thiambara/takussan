@@ -140,7 +140,7 @@ Zones (la fiche étend `TCK-3036.json`) : rail 0,09 à 0,17 %, colonne 0,15 %, e
 **Écarts acceptés, par catégorie**
 
 1. Donnée : 4 passages au lieu de 28, comptes de l'entonnoir (la cible n° 3 du jeu de dev : 0 trouvée ; la maquette : 23), titres et dates des cibles, « 1 site allumé sur 2 » ; les annonces trouvées (fixture) ne sont pas celles de la maquette.
-2. Brique partagée : en-têtes en capitales de `DataTable` ; comptes de `SousNavigation` en chiffre simple ; `StatusBadge` 22/12 (« Active », « Épinglée ») ; `Button` sm ; icônes de la coque.
+2. Brique partagée : en-têtes en capitales de `DataTable` (catégorie 4, décision de système (ADR-0142 « Le système avant la maquette de famille ») : une seule pastille, un seul en-tête, une seule position de dialogue ; la maquette de famille s'en écarte) ; comptes de `SousNavigation` en chiffre simple ; `StatusBadge` 22/12 (« Active », « Épinglée » ; même décision de système) ; `Button` sm ; icônes de la coque.
 3. Encre opaque : encres translucides de la colonne et des libellés.
 4. Choix assumé (Livraison, « Écarts à la maquette ») : pas de filtre « Site » des passages, ni montant du budget d'IA, ni « Désépingler », ni lien externe du site ; fréquence en champ ; colonne « Instantanés » et ligne « Planifié / Manuel » des passages (table existante gardée). La fiche d'une cible garde, sous l'en-tête de la Collecte, ses onglets et sa ligne de chiffres (« Fiche et Révisions sous la même tête », Livraison) : d'où le décalage vertical de ses annonces trouvées. Le panneau « Nouvelle cible » (a-4) : voir « Formulaire « Nouvelle cible » aligné sur a-4 » ci-dessous (lot fidélité 5).
 5. Appariement de l'outil : le téléphone des neuf écrans est comparé à la seule vue Sites (`CollecteTelephone`) : a-3 au téléphone (25,5 %) compare la fiche d'une cible à la liste des sites ; les perturbateurs du bureau (« Régler Expat-Dakar », « Nouvelle cible ») n'ont pas de cible au téléphone, où la maquette ne les ouvre pas ; les rôles de ligne des autres onglets sont absents des écrans qui ne les montrent pas.
@@ -166,7 +166,7 @@ Avant : 1440 → 63 · 64 · 115 · 69,05 % ; 1280 → 63 · 64 · 113 · 65,18 
 
 Écarts du panneau, par catégorie :
 1. Donnée : « 2500000 » saisi contre « 2 500 000 F CFA / mois » ; la ligne de l'observatoire vient d'une fixture (la base de dev n'a aucun manque positif : `radar_online` = 0 partout).
-2. Brique partagée : bordure transparente de `Button` (« Poser la cible », « Annuler », « Fermer ») ; encre de « Annuler ».
+2. Brique partagée : bordure transparente de `Button` (« Poser la cible », « Annuler », « Fermer » ; résolu, lot fidélité 5) ; encre de « Annuler ».
 3. Encre opaque : libellés des champs en `text-encre-douce` au lieu de `foreground/80`.
 4. Choix ou contrat : l'aide « Aucun site coché : tous les sites allumés la lisent. » (`sites` vide = tous ; elle décale l'aperçu de 21 px) ; l'unité « F CFA » en suffixe fixe ; Chambres, Meublé et Fraîcheur en listes (chevron, marge du déclencheur) plutôt qu'en boîtes statiques ; plus d'état initial « En pause » (absent de la maquette ; la fiche met en pause).
 5. Appariement de l'outil : « Indifférent » (texte du produit apparié à la boîte de la maquette) ; « Aucun » et « Ajouter un quartier… » sont des placeholders, que l'outil ne relève pas. Au téléphone, la maquette a-4 est `CollecteTelephone` au niveau support : le panneau n'y est pas dessiné. Mesure à 390 × 844, panneau ouvert en super-admin : `scrollWidth − innerWidth = 0`, aucun élément ne déborde du panneau (390 px), corps sans défilement horizontal.

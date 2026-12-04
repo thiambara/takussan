@@ -15513,7 +15513,7 @@
     },
     "recapitulatifDuGeste": {
       "surtitre": "What will happen",
-      "secondFacteur": "You may be asked for a second factor.",
+      "secondFacteur": "You will be asked for a second factor.",
       "renoncer": "Cancel",
       "fermer": "Close",
       "enCours": "In progress…",
@@ -15770,6 +15770,7 @@
         "consequenceSuspendue": "<b>{nom} will become verified</b>; its suspension stays in place.",
         "rappelPartage": "NINEA already used by {agence}: you have checked this point.",
         "rejeterTitre": "Reject {nom}'s KYC",
+        "rejeterTitreCourt": "Reject the KYC",
         "motifsFrequents": "Common reasons",
         "motifs": {
           "illisible": "Unreadable document",
@@ -17959,10 +17960,7 @@
             "close": "Close",
             "name": "Name",
             "namePlaceholder": "2-bedroom in Almadies to rent",
-            "sections": {},
             "any": "Any",
-            "contract": {},
-            "furnished": {},
             "bedrooms": "Bedrooms",
             "sitesHint": "No site ticked: every enabled site reads it.",
             "remove": "Remove {name}",
@@ -19553,12 +19551,16 @@
       "reservee": {
         "titre": {
           "super_admin": "This page is reserved for super administrators.",
-          "support": "This page is reserved for the Support and Super admin levels.",
+          "support": "This page is reserved for super administrators and support.",
           "viewer": "This page is reserved for console operators."
         },
         "votreNiveau": "Your level:",
         "sansNiveau": "none",
-        "retour": "Back to home",
+        "retour": "Return to home",
+        "retourAccueil": "Back to home",
+        "familles": {
+          "radar": "The Radar is reserved for Support and Super‑admin operators."
+        },
         "retourFiche": "Back to the record",
         "sousPages": {
           "publier": {
@@ -19573,7 +19575,42 @@
         "introuvable": "This page does not exist, or no longer exists.",
         "reessayer": "Try again",
         "liste": "List temporarily unavailable",
-        "detail": "Nothing is lost: the data is safe, only reading it failed."
+        "detail": "Nothing is lost: the data is safe, only reading it failed.",
+        "pages": {
+          "maintenance": {
+            "detail": "The maintenance status could not be read.",
+            "detailAuBureau": "The maintenance status could not be read. Nothing has been changed."
+          },
+          "sante": {
+            "detail": "Reading the probes failed: this says nothing about the state of the services.",
+            "detailAuBureau": "Reading the probes failed: this says nothing about the state of the services. Try again in a moment."
+          },
+          "ia": {
+            "detail": "The AI configuration could not be read.",
+            "detailAuBureau": "The AI configuration could not be read. Usages keep running."
+          },
+          "reglages": {
+            "detail": "The settings could not be read.",
+            "detailAuBureau": "The settings could not be read. Nothing has been changed."
+          },
+          "vitesse": {
+            "detail": "The speed measurements could not be read.",
+            "detailAuBureau": "The speed measurements could not be read; they are still being collected."
+          },
+          "journal": {
+            "detail": "The log could not be read.",
+            "detailAuBureau": "The log could not be read. Entries are kept; only reading them failed."
+          },
+          "moderation": {
+            "titre": "The queue is temporarily unavailable.",
+            "detail": "Decisions already made are saved.",
+            "detailAuBureau": "This is not an empty queue: the pending items could not be read. Decisions already made are saved."
+          },
+          "radar": {
+            "titre": "The Radar could not be loaded.",
+            "detail": "Listings are intact: only reading them failed."
+          }
+        }
       },
       "enTete": {
         "menuDeLaConsole": "Console menu"

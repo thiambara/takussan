@@ -301,7 +301,7 @@ describe('Collecte — le geste, trois niveaux (TCK-3067, AC2)', () => {
       { gestes: VIEWER },
     );
 
-    expect(await screen.findByText(/réservée/u)).toBeInTheDocument();
+    expect(await screen.findByText(/Le Radar est réservé/u)).toBeInTheDocument();
     await api.auRepos();
     expect(api.appels().filter((a) => a.chemin.startsWith('/api/admin/radar'))).toHaveLength(0);
   });

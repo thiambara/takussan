@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { format } from 'date-fns';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Eye, Plus, Wrench } from 'lucide-react';
+import { Check, Eye, Plus, Wrench, X } from 'lucide-react';
 
 import { PageDeConsole, RecapitulatifDuGeste, usePeutAgir } from '@/components/admin/super/briques';
 import { StatusBadge } from '@/components/console/StatusBadge';
@@ -68,6 +68,9 @@ interface Brouillon {
 
 type GesteOuvert = 'programmer' | 'annuler' | 'apercu' | null;
 
+/** Lot fidélité 5 — le bouton « tactile » des maquettes au téléphone (`BoutonConsole taille="tactile"`) : 44 px, 15 px. */
+const TACTILE = 'h-11 rounded-md px-4 text-corps leading-normal';
+
 /** Les écritures de date, au fuseau de Dakar (`useFormatteurs`). */
 function useDates() {
   const fmt = useFormatteurs();
@@ -92,7 +95,13 @@ function useDates() {
   /** « jeudi 26 nov. 22:00 → 23:00 ». */
   const fleche = (debut: string, fin: string) =>
     t('quand.fleche', { debut: `${jour(debut)} ${heure(debut)}`, fin: memeJour(debut, fin) ? heure(fin) : `${jour(fin)} ${heure(fin)}` });
-  return { fmt, jour, heure, duree, ecart, quand, fleche, memeJour };
+  // Lot fidélité 5 — la feuille du téléphone nomme le jour seul (« jeudi 22:00 », maquette a-7) quand il est dans la
+  // semaine qui vient : au-delà, « jeudi » ne dit plus lequel, la date entière revient.
+  const jourProche = (iso: string) => {
+    const ecartMs = Date.parse(iso) - Date.now();
+    return ecartMs >= 0 && ecartMs < 6 * 24 * 3600 * 1000 ? jourSeul(iso) : jour(iso);
+  };
+  return { fmt, jour, jourProche, heure, duree, ecart, quand, fleche, memeJour };
 }
 
 export function MaintenanceConsole() {
@@ -141,7 +150,7 @@ export function MaintenanceConsole() {
       title={tPage('title')}
       description={tPage('subtitle')}
       actions={actions}
-      lecture={{ chargement: lecture.isPending, erreur: lecture.error, onRetry: () => void lecture.refetch(), lignesDeSquelette: 3, classeDeLigne: 'h-24 rounded-xl' }}
+      lecture={{ chargement: lecture.isPending, erreur: lecture.error, onRetry: () => void lecture.refetch(), lignesDeSquelette: 3, classeDeLigne: 'h-24 rounded-xl', panne: 'maintenance' }}
     >
       {donnees ? (
         <div className="space-y-6" data-testid="maintenance">
@@ -282,12 +291,12 @@ function CarteDEtat({
           </p>
         </div>
         <div className={cn('flex gap-2', telephone ? 'flex-col' : 'flex-none')}>
-          <Button type="button" variant="outline" className={cn(telephone && 'h-12')} onClick={surApercu}>
+          <Button type="button" variant="outline" className={cn(telephone && TACTILE)} onClick={surApercu}>
             <Eye className="size-3.5" aria-hidden="true" />
             {t('carte.voir')}
           </Button>
           {peutAgir ? (
-            <Button type="button" variant="destructive" className={cn(telephone && 'h-12')} onClick={surAnnuler}>
+            <Button type="button" variant="destructive" className={cn(telephone && TACTILE)} onClick={surAnnuler}>
               {active ? t('carte.terminer') : t('carte.annuler')}
             </Button>
           ) : null}
@@ -726,13 +735,13 @@ function RecapitulatifAnnuler({
     <p>{t('terminaison.effet')}</p>
   ) : (
     <p>
-      {t(telephone ? 'annulation.effetTelephone' : 'annulation.effet', { jour: d.jour(courante.starts_at), heure: d.heure(courante.starts_at) })}
+      {t(telephone ? 'annulation.effetTelephone' : 'annulation.effet', { jour: telephone ? d.jourProche(courante.starts_at) : d.jour(courante.starts_at), heure: d.heure(courante.starts_at) })}
     </p>
   );
   // Au téléphone, une fermeture se nomme avec son heure (maquette f13-maintenance a-7) ; les autres modes gardent le titre du bureau.
   const titreAnnulation =
     telephone && courante.mode === 'down'
-      ? t('annulation.titreTelephone', { jour: d.jour(courante.starts_at), heure: d.heure(courante.starts_at) })
+      ? t('annulation.titreTelephone', { jour: d.jourProche(courante.starts_at), heure: d.heure(courante.starts_at) })
       : t('annulation.titre', { jour: d.jour(courante.starts_at) });
   return (
     <RecapitulatifDuGeste
@@ -741,6 +750,8 @@ function RecapitulatifAnnuler({
       titre={active ? t('terminaison.titre') : titreAnnulation}
       effet={effet}
       libelleConfirmer={active ? t('terminaison.verbe') : t('annulation.verbe')}
+      // Lot fidélité 5 — la feuille du téléphone (maquette a-7) dessine la croix dans le verbe d'annulation.
+      icone={active ? undefined : <X strokeWidth={2} />}
       libelleRenoncer={telephone ? t('annulation.garderCourt') : t('annulation.garder')}
       ton="destructive"
       largeur={520}

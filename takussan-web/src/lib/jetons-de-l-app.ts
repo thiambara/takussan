@@ -91,7 +91,8 @@ export const PRIMITIVES_DE_L_APP = {
  * jeton. `src/app/__tests__/portee-de-la-console.test.ts` confronte cette table au bloc.
  */
 export const PORTEE_DE_LA_CONSOLE = {
-  spacing: ['bouton', 'bouton-x', 'selecteur', 'selecteur-petit', 'selecteur-gauche', 'puce-petite', 'pastille-statut'],
+  // Lot fidélité 5 — la position de `ui/Dialog` (haut, décalage, hauteur maximale).
+  spacing: ['bouton', 'bouton-x', 'selecteur', 'selecteur-petit', 'selecteur-gauche', 'puce-petite', 'pastille-statut', 'haut-dialogue', 'decalage-dialogue', 'hauteur-max-dialogue'],
   radius: ['bouton', 'selecteur'],
   text: ['selecteur', 'tableau', 'entete-tableau', 'pastille-statut', 'etiquette', 'titre-panneau', 'titre-dialogue', 'montant-ligne'],
   color: ['bord-selecteur', 'voile-dialogue'],

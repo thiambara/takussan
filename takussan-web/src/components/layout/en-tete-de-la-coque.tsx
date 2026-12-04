@@ -110,7 +110,9 @@ export function useDeclarationDEnTete(): DeclarationDEnTete {
 /**
  * Déclare à l'en-tête du téléphone. Ne rend rien ; hors d'une coque (aucun fournisseur : le site public, un test
  * isolé), ne fait rien. La console (`SuperAdminShell`) a son fournisseur mais n'en lit que `forme: 'detail'`, `titre`,
- * `repli` et `gardeLesOnglets` (ADR-0142, amendement du 2026-12-03 ; clôture du 2026-12-04).
+ * `repli` et `gardeLesOnglets` (ADR-0142, amendement du 2026-12-03 ; clôture du 2026-12-04) — et `forme: 'racine'` avec
+ * son `titre`, que seule la carte d'une famille réservée déclare (le Radar en lecture : la barre dit « Radar », lot
+ * « fidélité 5 »).
  *
  * `useLayoutEffect` : sur une navigation douce, le titre déclaré est posé AVANT la peinture.
  */

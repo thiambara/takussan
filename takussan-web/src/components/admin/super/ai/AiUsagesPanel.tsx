@@ -209,7 +209,7 @@ export function AiUsagesPanel() {
   return (
     <div className="space-y-4 max-md:pt-5" data-testid="onglet-usages">
       {erreur && !regle ? <p className="text-sm text-destructive" role="alert">{erreur}</p> : null}
-      <EtatDeLecture chargement={usages.isPending && lecteur} erreur={usages.error} onRetry={() => void usages.refetch()} quoi="liste">
+      <EtatDeLecture chargement={usages.isPending && lecteur} erreur={usages.error} onRetry={() => void usages.refetch()} quoi="liste" panne="ia">
         {contenu}
       </EtatDeLecture>
       {telephone ? null : <p className="text-detail text-muted-foreground">{t('aide')}</p>}

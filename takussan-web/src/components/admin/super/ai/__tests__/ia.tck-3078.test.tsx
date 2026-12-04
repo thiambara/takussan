@@ -286,7 +286,8 @@ describe('lecture en échec (écran a-5)', () => {
     for (const chemin of [ROLES, USAGES, FOURNISSEURS, TABLEAU, SUITE]) api.refuser('GET', chemin, 500, { message: 'Server Error' });
     rendre(<><DessousDeLIa /><AiRolesPanel /></>, OPERATEUR);
 
-    expect(await screen.findByText('Liste momentanément indisponible')).toBeInTheDocument();
+    expect(await screen.findByText('Momentanément indisponible')).toBeInTheDocument();
+    expect(screen.getAllByText('La configuration de l’IA n’a pas pu être lue.').length).toBeGreaterThan(0);
     await api.auRepos();
     expect(screen.queryByTestId('bandeau-de-l-ia')).toBeNull();
     expect(screen.queryByRole('button', { name: /Évaluation complète/ })).toBeNull();

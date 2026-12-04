@@ -30,33 +30,37 @@ import { cn } from "@/lib/utils"
 const buttonVariants = cva(
   // TCK-2712 (7) — `text-bouton` (jeton de `densite-de-l-app`) : `text-sm` partout, sauf au pointeur
   // grossier dès `lg` dans `/app`, où un bouton de 44 px reçoit le texte du téléphone (14 px).
-  "inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding text-bouton font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:scale-[0.96] motion-reduce:active:not-aria-[haspopup]:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center border-transparent bg-clip-padding text-bouton font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:scale-[0.96] motion-reduce:active:not-aria-[haspopup]:scale-100 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-[var(--primary-deep)]",
+        // Lot fidélité 5 (ADR-0142) — l'épaisseur du bord est dans CHAQUE variante, plus dans la base (un
+        // `buttonVariants()` posé sans `cn()` aurait porté deux épaisseurs) : `border` (1 px) pour le contour et le
+        // danger, que la maquette borde ; `--epaisseur-bord-bouton` pour les autres, 1 px hors de la console (la
+        // classe d'avant) et 0 sous elle (`BoutonConsole` plein, discret : l'aplat couvre ses 32 px).
+        default: "border-(length:--epaisseur-bord-bouton) bg-primary text-primary-foreground hover:bg-[var(--primary-deep)]",
         // TCK-2686 — sous la portée `/app`, quatre variantes prennent l'aspect de la maquette par des
         // JETONS (`globals.css`, bloc `densite-de-l-app`), qu'une classe d'appelant remplace :
         // contour sur `bg-card`, doux à l'encre `primary-deep` en 600, discret à l'encre douce,
         // danger bordé de `destructive/30`. Hors portée, chaque jeton vaut la classe d'avant.
         outline:
-          "border-border bg-fond-contour hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border border-border bg-fond-contour hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
-          "bg-secondary text-encre-bouton-doux font-bouton-doux hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-encre-bouton-doux",
+          "border-(length:--epaisseur-bord-bouton) bg-secondary text-encre-bouton-doux font-bouton-doux hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-encre-bouton-doux",
         ghost:
-          "text-encre-discrete hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+          "border-(length:--epaisseur-bord-bouton) text-encre-discrete hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         // TCK-480 — PLAFOND DES APLATS : aucun fond qui porte `text-destructive` au-delà de
         // `/15`. Les trois valeurs corrigées ici (hover `/20`, sombre `/20`, sombre hover
         // `/30`) sont celles qui écrasaient l'encre : mesuré avant correctif, 3,17:1 en
         // clair au survol et 3,39:1 en sombre au survol, encre et fond issus du MÊME jeton.
         // L'anneau et la bordure gardent leurs poids : ils ne portent pas de texte.
         destructive:
-          "border-bord-danger bg-destructive/10 text-destructive hover:bg-destructive/10 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/10 dark:hover:bg-destructive/10 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
+          "border border-bord-danger bg-destructive/10 text-destructive hover:bg-destructive/10 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/10 dark:hover:bg-destructive/10 dark:focus-visible:ring-destructive/40",
+        link: "border-(length:--epaisseur-bord-bouton) text-primary underline-offset-4 hover:underline",
         // TCK-2686 — le bouton SOMBRE des maquettes (« Faire », « Réessayer » : 16 pages au bureau,
         // 7 au téléphone), décidé par le porteur le 2026-11-10 (décision 2 a, ADR-0106 § 2) contre
         // la ligne « un seul style de bouton principal » de la charte, amendée. 17,9:1 en clair.
-        sombre: "bg-foreground text-background hover:bg-foreground/90 aria-expanded:bg-foreground/90",
+        sombre: "border-(length:--epaisseur-bord-bouton) bg-foreground text-background hover:bg-foreground/90 aria-expanded:bg-foreground/90",
       },
       size: {
         // TCK-2686 (amende TCK-2460) — les hauteurs viennent des jetons de l'échelle de densité :

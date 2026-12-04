@@ -151,8 +151,8 @@ les reprend (`h-[4.75rem] … border bg-card last:mt-2 last:h-[20.625rem]`). L'�
 
 - **2 · brique** : rangée d'onglets de la famille 13 (3,9 %, ADR-0142). `LectureIndisponible` (écran 3) : titre
   « Lecture momentanément indisponible » contre « Momentanément indisponible », « Rien n'est perdu… » contre le détail
-  de la maquette (exception de la fiche), « Réessayer » 98,4 contre 103,8 px et rayon 10 contre 8 au téléphone.
-  `EmptyState` (écran 4) : titre en Bricolage 14,4 px contre DM Sans 16 px, d'où un écart de 7 à 11 px sur l'icône
+  de la maquette (exception de la fiche), « Réessayer » 98,4 contre 103,8 px et rayon 10 contre 8 au téléphone. — **résolu, lot fidélité 5** : titre « Momentanément indisponible », « Réessayer » à 103,8 px au bureau, rayon 8 au téléphone ; la phrase propre à la page passe par `detailDePanne` (à poser par la page), la hauteur de 40 px au téléphone est le plancher tactile de `Button` (catégorie 2).
+  `EmptyState` (écran 4 ; résolu, lot fidélité 5) : titre en Bricolage 14,4 px contre DM Sans 16 px, d'où un écart de 7 à 11 px sur l'icône
   et le titre. `SousNavigation` du téléphone. Ces écarts sont à signaler, le gel ne les tranche pas.
 - **4 · choix assumé** : l'onglet « Rapports » (fiche). Pendant le chargement et la panne, le sous-titre dit « mise à
   jour… » et non « à jour à 14:02 », parce qu'aucune lecture n'a abouti. Au téléphone, la bascule reste dans l'en-tête.

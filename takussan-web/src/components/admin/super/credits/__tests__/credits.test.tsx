@@ -191,7 +191,7 @@ describe('Crédits — la liste', () => {
   it('une panne : « momentanément indisponible », jamais « Aucune agence »', async () => {
     api.refuser('GET', '/api/admin/credit-wallets', 500, { message: 'Server Error' });
     monterLaListe();
-    expect(await screen.findByText(/momentanément indisponible/)).toBeInTheDocument();
+    expect(await screen.findByText(/[Mm]omentanément indisponible/)).toBeInTheDocument();
     expect(screen.queryByText(/Aucune agence/)).not.toBeInTheDocument();
   });
 
@@ -234,7 +234,7 @@ describe('Crédits — le portefeuille', () => {
   it.each([
     [403, 'auth.super_admin_required', /réservée aux super-administrateurs/, false],
     [404, 'not_found', /n’existe pas, ou plus/, false],
-    [500, 'server_error', /momentanément indisponible/, true],
+    [500, 'server_error', /[Mm]omentanément indisponible/, true],
   ] as const)('une lecture refusée en %i : son état, « Réessayer » seulement sur une panne', async (statut, code, texte, reessayer) => {
     api.refuser('GET', '/api/admin/credit-wallets/4', statut, { code, message: 'Message brut de l’API' });
     monterLePortefeuille();

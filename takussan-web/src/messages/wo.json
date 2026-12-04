@@ -14926,7 +14926,7 @@
     },
     "recapitulatifDuGeste": {
       "surtitre": "Ce qui va se passer",
-      "secondFacteur": "Un second facteur peut vous être demandé.",
+      "secondFacteur": "Un second facteur vous sera demandé.",
       "renoncer": "Annuler",
       "fermer": "Fermer",
       "enCours": "En cours…",
@@ -15183,6 +15183,7 @@
         "consequenceSuspendue": "<b>{nom} deviendra vérifiée</b> ; sa suspension reste en place.",
         "rappelPartage": "NINEA déjà porté par {agence} : vous avez vérifié ce point.",
         "rejeterTitre": "Rejeter le KYC de {nom}",
+        "rejeterTitreCourt": "Rejeter le KYC",
         "motifsFrequents": "Motifs fréquents",
         "motifs": {
           "illisible": "Pièce illisible",
@@ -17372,10 +17373,7 @@
             "close": "Fermer",
             "name": "Nom",
             "namePlaceholder": "F3 Almadies à louer",
-            "sections": {},
             "any": "Indifférent",
-            "contract": {},
-            "furnished": {},
             "bedrooms": "Chambres",
             "sitesHint": "Aucun site coché : tous les sites allumés la lisent.",
             "remove": "Retirer {name}",
@@ -18966,12 +18964,16 @@
       "reservee": {
         "titre": {
           "super_admin": "Cette page est réservée aux super-administrateurs.",
-          "support": "Cette page est réservée aux niveaux Support et Super-admin.",
+          "support": "Cette page est réservée aux super-administrateurs et au support.",
           "viewer": "Cette page est réservée aux opérateurs de la console."
         },
         "votreNiveau": "Votre niveau :",
         "sansNiveau": "aucun",
-        "retour": "Retour à l’accueil",
+        "retour": "Revenir à l’accueil",
+        "retourAccueil": "Retour à l’accueil",
+        "familles": {
+          "radar": "Le Radar est réservé aux opérateurs Support et Super‑admin."
+        },
         "retourFiche": "Retour à la fiche",
         "sousPages": {
           "publier": {
@@ -18981,12 +18983,47 @@
         }
       },
       "indisponible": {
-        "lecture": "Lecture momentanément indisponible",
+        "lecture": "Momentanément indisponible",
         "compte": "Compte momentanément indisponible",
         "introuvable": "Cette page n’existe pas, ou plus.",
         "reessayer": "Réessayer",
         "liste": "Liste momentanément indisponible",
-        "detail": "Rien n’est perdu : les données sont à l’abri, seule leur lecture a échoué."
+        "detail": "Rien n’est perdu : les données sont à l’abri, seule leur lecture a échoué.",
+        "pages": {
+          "maintenance": {
+            "detail": "L’état de la maintenance n’a pas pu être lu.",
+            "detailAuBureau": "L’état de la maintenance n’a pas pu être lu. Rien n’a été changé."
+          },
+          "sante": {
+            "detail": "La lecture des sondes a échoué : cela ne dit rien de l’état des services.",
+            "detailAuBureau": "La lecture des sondes a échoué : cela ne dit rien de l’état des services. Réessayez dans un instant."
+          },
+          "ia": {
+            "detail": "La configuration de l’IA n’a pas pu être lue.",
+            "detailAuBureau": "La configuration de l’IA n’a pas pu être lue. Les usages continuent de tourner."
+          },
+          "reglages": {
+            "detail": "Les réglages n’ont pas pu être lus.",
+            "detailAuBureau": "Les réglages n’ont pas pu être lus. Rien n’a été changé."
+          },
+          "vitesse": {
+            "detail": "Les mesures de vitesse n’ont pas pu être lues.",
+            "detailAuBureau": "Les mesures de vitesse n’ont pas pu être lues ; elles continuent d’être collectées."
+          },
+          "journal": {
+            "detail": "Le journal n’a pas pu être lu.",
+            "detailAuBureau": "Le journal n’a pas pu être lu. Les entrées sont conservées ; seule leur lecture a échoué."
+          },
+          "moderation": {
+            "titre": "Lecture de la file momentanément indisponible.",
+            "detail": "Les décisions déjà prises sont enregistrées.",
+            "detailAuBureau": "Ce n’est pas une file vide : les éléments en attente n’ont pas pu être lus. Les décisions déjà prises sont enregistrées."
+          },
+          "radar": {
+            "titre": "Le Radar n’a pas pu être chargé.",
+            "detail": "Les annonces sont intactes : seule leur lecture a échoué."
+          }
+        }
       },
       "enTete": {
         "menuDeLaConsole": "Menu de la console"

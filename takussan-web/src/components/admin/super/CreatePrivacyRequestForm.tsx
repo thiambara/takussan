@@ -110,7 +110,7 @@ export function CreatePrivacyRequestForm({ onDone, deadlineDays }: CreatePrivacy
   }
 
   return (
-    <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[37.5rem]">
+    <DialogContent className="max-h-[min(90dvh,var(--spacing-hauteur-max-dialogue))] overflow-y-auto sm:max-w-[37.5rem]">
       <form onSubmit={soumettre} className="grid gap-4" noValidate>
         <DialogHeader>
           <DialogTitle>{t('create.title')}</DialogTitle>

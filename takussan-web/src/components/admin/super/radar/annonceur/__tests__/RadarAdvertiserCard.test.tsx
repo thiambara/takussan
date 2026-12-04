@@ -532,7 +532,7 @@ describe('RadarAdvertiserCard — l\'accès (TCK-2388)', () => {
     ));
 
     // TCK-3062 (TCK-3037) — l'état « Réservé » de la page, au lieu de l'ancien refus en erreur.
-    expect(await screen.findByText(/Cette page est réservée/)).toBeInTheDocument();
+    expect(await screen.findByText(/Le Radar est réservé/)).toBeInTheDocument();
     expect(fetchRadarAdvertiser).not.toHaveBeenCalled();
   });
 });

@@ -122,12 +122,19 @@ que `/app` (ADR-0107 : un jeton par propriété, redéfini sur `:root:has([data-
 dont la valeur hors portée est exactement l'ancienne : **`/app` et le site public ne changent pas d'un pixel**.
 Le 12 px reçoit un jeton nommé, `text-detail`, à côté de `text-legende` 11 et `text-ui` 13.
 
-**Ce qui reste partagé tel quel, écart accepté** : la position et la largeur de `ui/Dialog` (centré ; chaque
-appelant pose sa largeur) et la bordure transparente de 1 px de `Button`. Les maquettes de la console ne s'accordent
-pas entre elles sur la position du dialogue (haut à 56 px pour les alertes, 64 pour les familles 9 et 10, 72 pour
-les familles 11 et 12, 96 pour la palette) : un seul jeton laisserait 8 px d'écart à la moitié d'entre elles, et ce
-sont les familles qui la posent (`top-[4rem] translate-y-0`, `RecapitulatifDuGeste`). Les encres douces (TCK-658)
-restent opaques.
+**Ce qui était partagé tel quel, puis réglé sous la portée (lot « fidélité 5 », 2026-12-04).** Le dialogue, la bordure
+de `Button` et l'état vide se règlent désormais par jetons sous `data-portee-console`. `/app` et le site public sont
+prouvés inchangés au pixel : 14 relevés, plancher 0.
+- **`ui/Dialog`** : au bureau de la console, le dialogue est posé à 64 px du haut (`top-haut-dialogue`,
+  `translate-y-decalage-dialogue`, `max-h-hauteur-max-dialogue`) au lieu d'être centré. C'est la valeur de f09, f10 et f13.
+  f11, f12 et les alertes dessinent 72 et 56 px : écart de système (§ « Le système avant la maquette de famille »).
+  La palette garde ses 96 px. Au téléphone, les dialogues de la console sont des feuilles du bas.
+- **`Button`** : sous la console, aucune bordure pour `default`, `secondary`, `ghost`, `link` et `sombre`
+  (`--epaisseur-bord-bouton`). `outline` et `destructive` gardent 1 px. L'anneau de focus ne dépend pas de la bordure.
+- **`EmptyState`** : la forme `Vide` des maquettes. Disque de 48 px pour une icône de 24, titre DM Sans 16/600, phrase
+  13/19,5, carte en trait plein.
+
+Les encres douces (TCK-658) restent opaques.
 
 **Le voile de `ui/Dialog` passe par jetons (clôture du 2026-12-04).** Mesuré : toutes les maquettes de la console
 (`Dialogue` de `f10-pieces`, `f11-pieces`, `f12-pieces`, `console-alertes`, la palette « Aller à ») couvrent la coque
@@ -184,9 +191,7 @@ de `/app` et du site public (six pages, bureau et téléphone, 32 paires) : zér
 rien à la passe — `profil` au téléphone (5 écarts d'appariement de rôle, les mêmes en comparant un relevé à lui-même) et
 `/fr/properties` aux deux appareils (le bien « En vedette » tourne d'un relevé à l'autre : donnée).
 
-`ui/Dialog` : le dialogue est centré dans le produit et posé haut dans les maquettes, qui ne s'accordent pas entre elles
-sur cette hauteur (56, 64, 72 et 96 px du haut selon l'écran) — écart accepté, catégorie 2 (TCK-3044 a-5 : tête de page
-à 23,34 %).
+`ui/Dialog` : réglé par jetons, à 64 px du haut au bureau de la console (lot « fidélité 5 », voir plus haut).
 
 `PageHeader` sous la forme console : le bloc du titre prend la largeur au bureau (`TeteConsole` : `min-w-0 flex-1`) ;
 au téléphone, sous un titre porté par la barre, le sous-titre quitte le flux avec le titre (29 des 33 maquettes de page
@@ -299,3 +304,48 @@ La comparaison rend zéro écart, hors le plancher de bruit mesuré entre deux r
 - le menu des gestes passe à 13 px, interligne 19,5 ;
 - le panneau des demandes de droits commence à y 4, titre à y 16,6. L'écran
 de tête de chaque fiche TCK-3036 à TCK-3089 a été recomparé, au bureau 1440 et au téléphone.
+
+### Le système avant la maquette de famille (2026-12-04, lot « fidélité 5 »)
+
+Le gel de la coque avait classé en catégorie 2 des écarts de briques. Ce classement était un choix de cadence, pas une
+contrainte : le lot « fidélité 5 » les rouvre et les ferme. Les briques propres à la console se corrigent directement. Les
+briques partagées avec `/app` (`ui/Dialog`, `EmptyState`, `Button`) se corrigent sous la portée `data-portee-console`, preuve
+avant/après à l'appui que `/app` et le site public n'ont pas bougé.
+
+Le relevé des références gelées montre que **les maquettes divergent entre familles** sur trois briques :
+
+| Brique | f09, f10, f13 (`f10-pieces`) | f11, f12 |
+|---|---|---|
+| Pastille d'état | 22 px, 12/500 | 20 px, 11/600 |
+| En-têtes de table | capitales 11/600 (824 textes) | phrase 12/500, ligne de 40 px (585 textes) |
+| Dialogue, distance au haut | 64 px | 72 px |
+
+Les alertes placent le dialogue à 56 px, et la palette de commande à 96 px.
+
+**Décision : une seule valeur par brique pour toute la console.** Pastille 22/12, en-têtes en capitales 11/600, dialogue
+à 64 px du haut, alertes comprises. La palette de commande est un autre composant et garde ses 96 px.
+
+Écarté : un marqueur de famille posé par la coque, sous lequel Confiance et Radar redéfiniraient les jetons. Il donnait
+0 % d'écart en pixels, mais une console qui change de grammaire d'une famille à l'autre. Les maquettes ont divergé parce que
+chaque famille a été dessinée à part, pas par intention. Le système passe avant la maquette isolée.
+
+Sur f11, f12 et les alertes, l'écart restant est donc de **catégorie 4, décision de système** : une décision, pas une dette.
+
+**Briques de la console, valeurs décidées par le lot « fidélité 5 »** (relevées sur toutes les références qui les dessinent) :
+- `RecapitulatifDuGeste` :
+  - interligne 1,5 ;
+  - la mention du second facteur est « Un second facteur vous sera demandé. », comme dans f09 et f13 (l'exception de TCK-3070 est levée). La phrase propre à f10 est un écart de système ;
+  - au téléphone, le pied de la feuille met ses verbes à 44 px, en 15 px, rayon 8 ;
+  - le verbe porte l'icône que dessine la maquette.
+- `PageReservee` :
+  - le surtitre est le nom de l'entrée de la colonne (« Intelligence artificielle », pas l'onglet « Usages ») ;
+  - le lien dit « Revenir à l'accueil » ;
+  - une famille entière réservée (le Radar en lecture) se rend en carte sous la tête de la page (`FamilleReservee`).
+- `LectureIndisponible` :
+  - le titre est « Momentanément indisponible » ;
+  - la phrase propre à la page passe par `detailDePanne` ;
+  - au téléphone, « Réessayer » garde le plancher tactile de `Button`.
+- `BarreDeDecision`, au téléphone et au repos :
+  - fond `card`, sans encadré ;
+  - la phrase est réservée aux lecteurs d'écran ;
+  - les verbes font 44 px, en 15 px, rayon 8.

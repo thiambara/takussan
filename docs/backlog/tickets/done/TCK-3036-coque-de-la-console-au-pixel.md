@@ -183,7 +183,7 @@ a-0 0,03 · 0,43 ; 10 paiements a-0 0,14 · 0,43 (fiche TCK-3042 étendue de TCK
 0,15 · 0,43 ; 13 santé a-0 0,06 · 0,08 ; rail ≤ 0,17 % partout, en-tête du téléphone 0,01 %.
 
 Écarts acceptés (clôture) :
-- **Brique partagée** (cat. 2) : voile de `ui/Dialog` sous « Aller à » (c-3, c-4 : rail et colonne ~98 %) ; bordure transparente de `Button`.
+- **Brique partagée** (cat. 2) : voile de `ui/Dialog` sous « Aller à » (c-3, c-4 : rail et colonne ~98 %) ; bordure transparente de `Button` (résolu, lot fidélité 5).
 - **Encre opaque** (cat. 3) : lignes de la colonne `foreground/80` → `encre-douce` ; icônes de l'en-tête du téléphone ; « Alertes » de la feuille Menu `foreground/85`.
 - **Donnée** (cat. 1) : nom, courriel, initiales de l'opérateur ; comptes de file (« 8 », KYC 2/1) ; résultats de « Aller à » (agences, personnes) ; heure de fin d'impersonation.
 - **Choix écrits** (cat. 4, fiche et livraison ci-dessus) : teintes de la bannière d'impersonation de `/app` (c-7, géométrie identique) ; phrase d'aide existante des niveaux (une ligne de plus, décale le menu de c-5/c-6, d'où la colonne à 5–6,5 % sous le menu) ; « Ouvrir mon espace Takussan » absent (aucun espace d'agence pour le super-admin de dev) ; Déconnexion découpée autrement ; « Accueil » non mis en avant sous la palette plein écran.

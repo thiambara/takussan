@@ -133,7 +133,7 @@ Passes précédentes (2026-12-03, clôtures du 2026-12-04) : voir l'historique g
 | annonces a-7 | téléphone | support | 26 | 7 | 30 | 26,53 | en-tête du téléphone 0,01 · barre d'onglets 0 |
 | annonces a-7 | bureau-1440 | support | 53 | 16 | 14 | 1,18 | rail 0,17 · colonne 0,15 |
 | annonces a-7 | bureau-1280 | support | 53 | 16 | 14 | 1,28 | rail 0,17 · colonne 0,15 |
-| annonces a-8 | téléphone | viewer | 19 | 11 | 13 | 4,83 | en-tête du téléphone 5,11 · barre d'onglets 0,34 |
+| annonces a-8 | téléphone | viewer | 19 | 11 | 13 | 4,83 | en-tête du téléphone 5,11 · barre d'onglets 0,34 | — **lot fidélité 5** : 0,03 %, en-tête du téléphone 0,01 % (la carte de famille réservée titre la barre « Radar », `DeclarerEnTete forme="racine"`)
 | annonces a-8 | bureau-1440 | viewer | 41 | 13 | 13 | 1,14 | rail 0,09 · colonne 0,01 |
 | annonces a-8 | bureau-1280 | viewer | 41 | 13 | 13 | 1,25 | rail 0,09 · colonne 0,01 |
 | annonces a-9 | téléphone | support | 26 | 20 | 16 | 10,67 | en-tête du téléphone 0,01 · barre d'onglets 0 |
@@ -147,7 +147,7 @@ Zones (la fiche étend `TCK-3036.json`) : rail 0,09 à 0,17 %, colonne 0,13 à 0
 **Écarts acceptés, par catégorie**
 
 1. Donnée : lignes, comptes et annonceurs du jeu de dev (20 résultats sous « Toutes les étapes » au lieu de 12, autre ordre) ; « ↗ » absent des lignes sans URL (Facebook, WhatsApp) ; la ligne « Extraction échouée » porte son motif ; les compteurs de la coque sous perturbation (ci-dessus).
-2. Brique partagée : largeurs de colonnes et en-têtes de `DataTable` ; `StatusBadge` 22/12 ; `Button` sm ; voile, titre (« Saisie rapide » en Bricolage) et champs du `Sheet` de saisie (a-3) ; état d'erreur de la lecture (a-7 : `ErreurDeLecture` des briques, « Lecture momentanément indisponible » au lieu de « Le Radar n'a pas pu être chargé. ») ; titre « Réservé » de la garde (a-8).
+2. Brique partagée : largeurs de colonnes et en-têtes de `DataTable` ; `StatusBadge` 22/12 (pastille et en-têtes : catégorie 4, décision de système (ADR-0142 « Le système avant la maquette de famille ») : une seule pastille, un seul en-tête, une seule position de dialogue ; la maquette de famille s'en écarte) ; `Button` sm ; voile, titre (« Saisie rapide » en Bricolage) et champs du `Sheet` de saisie (a-3) ; état d'erreur de la lecture (a-7 : `ErreurDeLecture` des briques, « Lecture momentanément indisponible » au lieu de « Le Radar n'a pas pu être chargé. ») ; titre « Réservé » de la garde (a-8). — **résolu, lot fidélité 5** pour le titre « Réservé » : la garde rend la carte de famille de la maquette sous la tête « Annonces / Radar » (a-8 : bureau 1,14 → 0,05 %, téléphone 4,83 → 0,37 %) ; reste le titre de la barre du téléphone (« Annonces » contre « Radar », 5,11 %), qui est la coque.
 3. Encre opaque : encres translucides de la colonne et des libellés.
 4. Choix assumé (Livraison, « Écarts de maquette ») : bouton « Saisir des annonces » ; « publié le … » absent (l'API ne le rend pas) ; puce « Passage n° 12 » ; tri des sources disparues ; panne et vide par les briques de la console.
 5. Appariement de l'outil : les rôles de ligne des autres filtres (« ligne de source disparue », « ligne d'annonce (toutes les étapes) ») sont absents des écrans qui ne les montrent pas ; sous le voile (a-3), l'outil ne lit que le panneau ; « Radar » (titre de la maquette, libellé du rail) s'apparie au mauvais nœud.

@@ -67,7 +67,7 @@ export function GardeDoubleFacteur({ children }: GardeDoubleFacteurProps) {
           if (!ouvert) terminer(false);
         }}
       >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md portee-console:max-h-[min(90dvh,var(--spacing-hauteur-max-dialogue))]">
           <DialogHeader>
             <DialogTitle>{enrolement ? t('requiredTitle') : t('stepUpTitle')}</DialogTitle>
             <DialogDescription className="text-pretty">
