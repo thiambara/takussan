@@ -23,13 +23,13 @@ La console est l'outil de l'équipe : le `super_admin` y décide, le `support` y
 
 | Ticket | Côté | Dépend de | Ce qu'il pose |
 |---|---|---|---|
-| [TCK-3034](../backlog/tickets/todo/TCK-3034-journal-et-acquittement-des-alertes.md) | API | — | Journal des déclenchements, résultat de chaque envoi, acquittement, résolution automatique des alertes d'état, lecture par famille selon le niveau |
-| [TCK-3035](../backlog/tickets/todo/TCK-3035-inventaire-unique-de-la-console.md) | front | — | L'inventaire familles → pages, chaque entrée avec son geste ; garde de recensement ; redirection de `/system` |
-| [TCK-3037](../backlog/tickets/todo/TCK-3037-briques-de-la-console.md) | front (+ API mince) | 3035 | Garde de page « Réservé », `usePeutAgir` / `<Geste>`, `PageDeConsole`, `SousNavigation` ; garde à cliquet des mutations ; `minimum_levels` dans `me/abilities` |
-| [TCK-3036](../backlog/tickets/todo/TCK-3036-coque-de-la-console-au-pixel.md) | front | 3035, 3037 | La coque au pixel : rail, colonne, « Aller à », compte et niveau, impersonation, onglets du téléphone par niveau, portée de densité, fin de la messagerie |
-| [TCK-3038](../backlog/tickets/todo/TCK-3038-accueil-de-la-console-par-niveau.md) | API + front | 3034, 3036, 3037 | L'accueil par niveau et `GET /api/admin/console/home` |
-| [TCK-3039](../backlog/tickets/todo/TCK-3039-alertes-a-deux-onglets.md) | front | 3034, 3036, 3037 | Les alertes à deux onglets |
-| [TCK-3040](../backlog/tickets/todo/TCK-3040-entree-de-la-console.md) | API + front | — | Le niveau dit à la preuve de double facteur et à l'activation |
+| [TCK-3034](../backlog/tickets/done/TCK-3034-journal-et-acquittement-des-alertes.md) | API | — | Journal des déclenchements, résultat de chaque envoi, acquittement, résolution automatique des alertes d'état, lecture par famille selon le niveau |
+| [TCK-3035](../backlog/tickets/done/TCK-3035-inventaire-unique-de-la-console.md) | front | — | L'inventaire familles → pages, chaque entrée avec son geste ; garde de recensement ; redirection de `/system` |
+| [TCK-3037](../backlog/tickets/done/TCK-3037-briques-de-la-console.md) | front (+ API mince) | 3035 | Garde de page « Réservé », `usePeutAgir` / `<Geste>`, `PageDeConsole`, `SousNavigation` ; garde à cliquet des mutations ; `minimum_levels` dans `me/abilities` |
+| [TCK-3036](../backlog/tickets/done/TCK-3036-coque-de-la-console-au-pixel.md) | front | 3035, 3037 | La coque au pixel : rail, colonne, « Aller à », compte et niveau, impersonation, onglets du téléphone par niveau, portée de densité, fin de la messagerie |
+| [TCK-3038](../backlog/tickets/done/TCK-3038-accueil-de-la-console-par-niveau.md) | API + front | 3034, 3036, 3037 | L'accueil par niveau et `GET /api/admin/console/home` |
+| [TCK-3039](../backlog/tickets/done/TCK-3039-alertes-a-deux-onglets.md) | front | 3034, 3036, 3037 | Les alertes à deux onglets |
+| [TCK-3040](../backlog/tickets/done/TCK-3040-entree-de-la-console.md) | API + front | — | Le niveau dit à la preuve de double facteur et à l'activation |
 
 Ordre : **3034 ∥ 3035 ∥ 3040** → **3037** → **3036** → **3038 ∥ 3039**.
 

@@ -6,7 +6,7 @@
 > s'applique ici sans être rouverte : **coque c** (Lin, rail de six familles + colonne de la famille
 > active, niveau affiché, « Aller à », densité ×0,9, lignes de table de 40 px), décisions 1a à 12a,
 > **bureau d'abord**. Décision d'architecture : [ADR-0142](../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) ;
-> brique des onglets : [TCK-3037](../../backlog/tickets/todo/TCK-3037-briques-de-la-console.md) (`SousNavigation`).
+> brique des onglets : [TCK-3037](../../backlog/tickets/done/TCK-3037-briques-de-la-console.md) (`SousNavigation`).
 > Bureau 1440 × 900, téléphone 390 × 844 tactile, Chrome jetable connecté par l'écran de connexion réel
 > (e-mail, mot de passe, TOTP), `next dev`, front `localhost:3001`.
 > Opérateurs : `super@takussan.sn` (`super_admin`), `viewer@audit.takussan.sn` (`viewer`),

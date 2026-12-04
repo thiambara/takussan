@@ -5,7 +5,7 @@
   ne change
 - **Date** : 2026-12-03
 - **Source** : [audit UX de la console, famille 12](../qa/audit-ux-2026-11/12-console-radar.md), décision 3a ;
-  ticket [TCK-3063](../backlog/tickets/todo/TCK-3063-radar-relancer-la-reclamation.md)
+  ticket [TCK-3063](../backlog/tickets/done/TCK-3063-radar-relancer-la-reclamation.md)
 - **Amende** : [ADR-0077](0077-le-radar.md) § 4 (un troisième texte fixe vers l'annonceur) et
   [ADR-0081](0081-le-radar-prospecte-par-l-api-whatsapp-sur-son-propre-numero.md) (un gabarit de plus sur le
   numéro du Radar, mêmes verrous)
