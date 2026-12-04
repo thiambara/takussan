@@ -120,8 +120,8 @@ Passes précédentes (2026-12-03, clôtures du 2026-12-04) : voir l'historique g
 | collecte a-3 | bureau-1440 | super-admin | 59 | 28 | 39 | 25,59 | rail 0,09 · colonne 0,15 |
 | collecte a-3 | bureau-1280 | super-admin | 59 | 28 | 39 | 23,3 | rail 0,09 · colonne 0,15 |
 | collecte a-4 | téléphone | support | 27 | 4 | 30 | 10,65 | en-tête du téléphone 0,01 · barre d'onglets 0 |
-| collecte a-4 | bureau-1440 | super-admin | 63 | 64 | 115 | 69,05 | rail 99,69 · colonne 99,77 |
-| collecte a-4 | bureau-1280 | super-admin | 63 | 64 | 113 | 65,18 | rail 99,71 · colonne 99,77 |
+| collecte a-4 | bureau-1440 | super-admin | 83 | 61 | 50 | 4,64 | rail 0,09 · colonne 0,15 |
+| collecte a-4 | bureau-1280 | super-admin | 83 | 61 | 50 | 4,87 | rail 0,09 · colonne 0,15 |
 | collecte a-5 | téléphone | support | 27 | 4 | 20 | 7,54 | en-tête du téléphone 0,01 · barre d'onglets 0 |
 | collecte a-5 | bureau-1440 | super-admin | 61 | 23 | 16 | 3,07 | rail 0,09 · colonne 0,15 |
 | collecte a-5 | bureau-1280 | super-admin | 61 | 23 | 16 | 3,34 | rail 0,09 · colonne 0,15 |
@@ -135,17 +135,43 @@ Passes précédentes (2026-12-03, clôtures du 2026-12-04) : voir l'historique g
 | collecte a-8 | bureau-1440 | support | 65 | 61 | 27 | 5,95 | rail 0,17 · colonne 0,15 |
 | collecte a-8 | bureau-1280 | support | 65 | 61 | 27 | 6,15 | rail 0,17 · colonne 0,15 |
 
-Zones (la fiche étend `TCK-3036.json`) : rail 0,09 à 0,17 %, colonne 0,15 %, en-tête du téléphone 0,01 %, **barre d'onglets 0 %** sur les neuf écrans (7,18 % venait du relevé en super-admin : écart résolu par la persona, ADR-0142 § « La coque gelée » réécrit). Hors compte, écrit : a-4 au bureau, voile du dialogue « Nouvelle cible » (catégorie 2). **AC-F4 coché.**
+Zones (la fiche étend `TCK-3036.json`) : rail 0,09 à 0,17 %, colonne 0,15 %, en-tête du téléphone 0,01 %, **barre d'onglets 0 %** sur les neuf écrans (7,18 % venait du relevé en super-admin : écart résolu par la persona, ADR-0142 § « La coque gelée » réécrit). a-4 au bureau, que le voile de l’ancien panneau sortait du compte (rail 99,7 %), y rentre depuis le lot fidélité 5 (voile `foreground/12` de la maquette, ci-dessous) : rail 0,09 %, colonne 0,15 %. **AC-F4 coché.**
 
 **Écarts acceptés, par catégorie**
 
 1. Donnée : 4 passages au lieu de 28, comptes de l'entonnoir (la cible n° 3 du jeu de dev : 0 trouvée ; la maquette : 23), titres et dates des cibles, « 1 site allumé sur 2 » ; les annonces trouvées (fixture) ne sont pas celles de la maquette.
-2. Brique partagée : en-têtes en capitales de `DataTable` ; comptes de `SousNavigation` en chiffre simple ; `StatusBadge` 22/12 (« Active », « Épinglée ») ; `Button` sm ; voile et largeur du `Dialog` (a-4) ; icônes de la coque.
+2. Brique partagée : en-têtes en capitales de `DataTable` ; comptes de `SousNavigation` en chiffre simple ; `StatusBadge` 22/12 (« Active », « Épinglée ») ; `Button` sm ; icônes de la coque.
 3. Encre opaque : encres translucides de la colonne et des libellés.
-4. Choix assumé (Livraison, « Écarts à la maquette ») : pas de filtre « Site » des passages, ni montant du budget d'IA, ni « Désépingler », ni lien externe du site ; fréquence en champ ; colonne « Instantanés » et ligne « Planifié / Manuel » des passages (table existante gardée). La fiche d'une cible garde, sous l'en-tête de la Collecte, ses onglets et sa ligne de chiffres (« Fiche et Révisions sous la même tête », Livraison) : d'où le décalage vertical de ses annonces trouvées. Le panneau « Nouvelle cible » (a-4) est le panneau existant, gardé par la non-régression (Contraintes : « panneau de cible : critères du référentiel, aperçu en phrase, … l'épinglera, refus d'un doublon ») : nom, transaction en trois choix, 15 types, villes puis quartiers — la maquette dessine un formulaire plus court (zones du référentiel en puces, cinq types, prix, meublé, fraîcheur, sites qui la lisent) que le Delta de ce ticket ne demande pas ; le relevé l'ouvre vide (la maquette le dessine rempli).
+4. Choix assumé (Livraison, « Écarts à la maquette ») : pas de filtre « Site » des passages, ni montant du budget d'IA, ni « Désépingler », ni lien externe du site ; fréquence en champ ; colonne « Instantanés » et ligne « Planifié / Manuel » des passages (table existante gardée). La fiche d'une cible garde, sous l'en-tête de la Collecte, ses onglets et sa ligne de chiffres (« Fiche et Révisions sous la même tête », Livraison) : d'où le décalage vertical de ses annonces trouvées. Le panneau « Nouvelle cible » (a-4) : voir « Formulaire « Nouvelle cible » aligné sur a-4 » ci-dessous (lot fidélité 5).
 5. Appariement de l'outil : le téléphone des neuf écrans est comparé à la seule vue Sites (`CollecteTelephone`) : a-3 au téléphone (25,5 %) compare la fiche d'une cible à la liste des sites ; les perturbateurs du bureau (« Régler Expat-Dakar », « Nouvelle cible ») n'ont pas de cible au téléphone, où la maquette ne les ouvre pas ; les rôles de ligne des autres onglets sont absents des écrans qui ne les montrent pas.
 
 **Défauts corrigés dans cette passe** : la carte d'une annonce trouvée (`CarteAnnonceTrouvee`) se lit de haut en bas comme la maquette — photo en tête sur toute la largeur (16/9), étape, titre 13 px, puis « quartier · prix · site » —, au lieu d'une vignette de 112 px à gauche.
+
+#### Formulaire « Nouvelle cible » aligné sur a-4 (lot fidélité 5, 2026-12-04)
+
+Résolu, lot fidélité 5 : la ligne de catégorie 4 qui gardait l'ancien panneau (nom, transaction en trois choix, 16 types en tuiles, villes puis quartiers en deux listes, sections, état initial) est retirée. Le panneau (`PanneauCible.tsx`, `ChoixDesLieux.tsx`) suit maintenant la maquette :
+- 520 px au bureau, sous le liseré de 4 px, ombre `panneau`, voile `foreground/12` posé au point d'appel (`className` / `overlayClassName` de `SheetContent`, `ui/sheet.tsx` intact) ;
+- tête « Nouvelle cible » et la phrase de la maquette, **sans champ « Nom »** (décision de la session, option b, ci-dessous), puis les lieux en un seul champ de jetons (« Ngor · Dakar »), le type en cinq puces (« N autres types » déplie les seize ; un type choisi reste visible), Transaction (Location / Vente, aucun des deux pour les deux) et Chambres, Prix minimum et maximum, Meublé et Fraîcheur sur deux colonnes, les sites qui la lisent avec « · allumé » ou « · éteint : ne lira rien tant qu'il n'est pas allumé » (`crawl/sources`), l'aperçu en encart avec la ligne de l'observatoire (`observatory?fields[radar_observatory]=supply_gap` : parmi les quartiers de la cible, celui où il manque le plus de biens) ; pied « Annuler » à gauche, « Poser la cible » à droite.
+- Contrat API inchangé : `POST targets` `{name, criteria}` avec les onze clés, `name` dérivé des critères ; `PATCH` des seuls changements. Une fourchette de chambres, une fraîcheur hors des choix courts et un type replié se lisent et ne partent pas modifiés. Validation et messages gardés : sans critère, pas de nom à dériver (bouton éteint) ; au réglage, nom exigé (bouton éteint), refus `radar.targets.*` lus par leur code, doublon avec son lien, « … l'épinglera ».
+
+| Écran | Appareil | Persona | Conformes | Écarts | Absents | % pixels | Zones (%) |
+|---|---|---|---|---|---|---|---|
+| collecte a-4 | téléphone | support | 27 | 4 | 30 | 10,65 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| collecte a-4 | bureau-1440 | super-admin | 83 | 61 | 50 | 4,64 | rail 0,09 · colonne 0,15 |
+| collecte a-4 | bureau-1280 | super-admin | 83 | 61 | 50 | 4,87 | rail 0,09 · colonne 0,15 |
+
+Avant : 1440 → 63 · 64 · 115 · 69,05 % ; 1280 → 63 · 64 · 113 · 65,18 %. Avec un champ « Nom » en tête (première version de ce lot) : 65 · 79 · 54 · 7,24 % et 7,8 %. Relevé rempli comme la maquette (perturbateur et fixtures décrits dans la fiche, écran 4). Rapports : `takussan-web/.fidelite/CLO6/TCK-3067/`. Le reste des écarts et absents de ces deux rapports est la liste des cibles sous le voile, déjà classée par a-2.
+
+**Décision de la session — le nom d'une cible créée est dérivé (option b, 2026-12-04).** La maquette n'a pas de champ « Nom » ; l'API exige `name` (`required`, 120 au plus) et ne change pas. À la création, le front dérive le nom des critères (`nomDerive`, `criteres.ts`) dans la forme des noms de la liste des cibles de la maquette (« Villas à vendre aux Almadies », « Studios meublés au Plateau », « F3 à louer à Mermoz et Sacré-Cœur » : types au pluriel, meublé accordé, transaction, lieux) : « Villas à louer · Ngor et Almadies », « Terrains · Dakar ». Les lieux suivent « · » et non « à / au / aux » : l'article dépend du nom du lieu, que le référentiel ne porte pas. Sans type, transaction, meublé ni lieu, le nom est l'aperçu. Coupé à 120 (« … »). Aucun suffixe : l'API ne juge pas le nom unique (l'index `radar_targets_live_signature_unique` porte sur l'empreinte des critères, refus `radar.targets.duplicate`). « F3 » de la maquette (appartement de trois pièces) n'est pas reproduit : les critères disent des chambres, pas des pièces. Le réglage d'une cible garde le champ « Nom » pour la renommer. Clés `form.derivedName.*` (fr, en ; wo = fr).
+
+Écarts du panneau, par catégorie :
+1. Donnée : « 2500000 » saisi contre « 2 500 000 F CFA / mois » ; la ligne de l'observatoire vient d'une fixture (la base de dev n'a aucun manque positif : `radar_online` = 0 partout).
+2. Brique partagée : bordure transparente de `Button` (« Poser la cible », « Annuler », « Fermer ») ; encre de « Annuler ».
+3. Encre opaque : libellés des champs en `text-encre-douce` au lieu de `foreground/80`.
+4. Choix ou contrat : l'aide « Aucun site coché : tous les sites allumés la lisent. » (`sites` vide = tous ; elle décale l'aperçu de 21 px) ; l'unité « F CFA » en suffixe fixe ; Chambres, Meublé et Fraîcheur en listes (chevron, marge du déclencheur) plutôt qu'en boîtes statiques ; plus d'état initial « En pause » (absent de la maquette ; la fiche met en pause).
+5. Appariement de l'outil : « Indifférent » (texte du produit apparié à la boîte de la maquette) ; « Aucun » et « Ajouter un quartier… » sont des placeholders, que l'outil ne relève pas. Au téléphone, la maquette a-4 est `CollecteTelephone` au niveau support : le panneau n'y est pas dessiné. Mesure à 390 × 844, panneau ouvert en super-admin : `scrollWidth − innerWidth = 0`, aucun élément ne déborde du panneau (390 px), corps sans défilement horizontal.
+
+Tests : `criteres.test.ts` (le nom dérivé : forme, accord, villes, repli sur l'aperçu, 120 caractères, anglais) ; `PanneauCible.test.tsx` (soumission sans champ « Nom » et `name` dérivé envoyé, aucun critère → rien ne part, champ « Nom » présent et exigé au réglage, refus `empty_criteria` lu par son code, sites et leur état, valeurs hors des choix courts gardées au `PATCH`, lieux en jetons et ville ouverte, ligne de l'observatoire) ; ablations : le nom saisi envoyé à la place du nom dérivé → rouge (3 cas) ; le nom retiré de `pret` → rouge ; la garde du plafond de chambres retirée → rouge ; le filtre par quartier de la cible retiré → rouge. `RadarCibles.test.tsx` mis à jour (« Poser la cible », Location, nom dérivé « Studios à louer »).
 
 #### Décision — la fiche d'une cible au téléphone garde la coque de Collecte
 

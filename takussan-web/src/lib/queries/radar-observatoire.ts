@@ -39,6 +39,8 @@ export const radarObservatoireKeys = {
   market: (filters: RadarObservatoryFilters) => [...radarObservatoireKeys.all(), 'market', filters] as const,
   ranking: (filters: RadarRankingFilters) => [...radarObservatoireKeys.all(), 'ranking', filters] as const,
   natureHistory: (filters: RadarNatureHistoryFilters) => [...radarObservatoireKeys.all(), 'nature-history', filters] as const,
+  // TCK-3067 (lot fidélité 5) — le manque de l'offre seul, que le panneau d'une cible lit sous son aperçu.
+  supplyGap: () => [...radarObservatoireKeys.all(), 'supply-gap'] as const,
 };
 
 export async function fetchRadarObservatory(filters: RadarObservatoryFilters = {}): Promise<RadarObservatoryResponse> {
@@ -63,6 +65,15 @@ export async function fetchRadarNatureHistory(filters: RadarNatureHistoryFilters
     fields: { radar_observatory: ['nature_history'] },
     filter: { since: filters.since, until: filters.until },
   });
+  return appelBff<RadarObservatoryResponse>(cheminApi`/api/super-admin/radar/observatory${requete(qs)}`);
+}
+
+/**
+ * TCK-3067 (lot fidélité 5) — la seule section `supply_gap` (les quartiers où l'offre lue ailleurs dépasse le catalogue) :
+ * le panneau « Nouvelle cible » nomme, parmi les quartiers choisis, celui où il manque le plus de biens.
+ */
+export async function fetchRadarSupplyGap(): Promise<RadarObservatoryResponse> {
+  const qs = buildQueryString({ fields: { radar_observatory: ['supply_gap'] } });
   return appelBff<RadarObservatoryResponse>(cheminApi`/api/super-admin/radar/observatory${requete(qs)}`);
 }
 

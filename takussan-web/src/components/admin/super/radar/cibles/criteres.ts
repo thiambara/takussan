@@ -1,5 +1,5 @@
 import type { Formatteurs } from '@/lib/format/useFormatteurs';
-import type { RadarContract, RadarSourceSite, RadarTargetCriteria, RadarTargetNeighborhood } from '@/types/radar';
+import { RADAR_TARGET_NAME_MAX, type RadarContract, type RadarSourceSite, type RadarTargetCriteria, type RadarTargetNeighborhood } from '@/types/radar';
 
 /**
  * TCK-2469 (ADR-0087 §5) — les critères d'une cible, côté console : le brouillon du formulaire, sa conversion vers la
@@ -150,6 +150,48 @@ export function morceauxDuResume(criteres: RadarTargetCriteria, { t, tTypes, tSi
 }
 
 export const SEPARATEUR_DU_RESUME = ' · ';
+
+// ─── Le nom dérivé ────────────────────────────────────────────────────────────────────────────
+
+/** Les types dont le nom français est féminin : « Villas meublées », « Studios meublés » (accord de `furnished`). */
+const TYPES_FEMININS: ReadonlySet<string> = new Set(['house', 'villa', 'room', 'farm', 'factory']);
+
+const premiereEnCapitale = (texte: string, locale: string) =>
+  texte === '' ? texte : texte.charAt(0).toLocaleUpperCase(locale) + texte.slice(1);
+
+/**
+ * TCK-3067 (lot fidélité 5, décision de la session) — le nom d'une cible créée, DÉRIVÉ de ses critères : la maquette a-4
+ * n'a pas de champ « Nom », l'API l'exige (`name`, 120 au plus). La forme imite les noms de la liste des cibles de la
+ * maquette (« Villas à vendre aux Almadies », « Studios meublés au Plateau ») : les types au pluriel, meublé, la
+ * transaction, puis les lieux — séparés par « · » plutôt que par « à / au / aux », que le référentiel ne permet pas de
+ * choisir (l'article dépend du nom du lieu). Les quartiers d'abord, sinon les villes. Une cible sans type, transaction,
+ * meublé ni lieu prend son aperçu. Tronqué à 120. Aucun suffixe d'unicité : l'API ne juge pas le nom unique (l'unicité
+ * porte sur l'empreinte des critères, `radar.targets.duplicate`). Vide : aucun critère.
+ */
+export function nomDerive(
+  criteres: RadarTargetCriteria,
+  outils: OutilsDuResume & { readonly locale: string },
+): string {
+  const { t, locale } = outils;
+  const liste = new Intl.ListFormat(locale, { type: 'conjunction' });
+  // Tout en minuscules, puis la capitale en tête du nom : l'ordre des morceaux suit la langue (`form.derivedName.what`).
+  const types = criteres.types.map((type) => t(`form.derivedName.types.${type}`).toLocaleLowerCase(locale));
+  const genre = criteres.types.length > 0 && criteres.types.every((type) => TYPES_FEMININS.has(type)) ? 'feminin' : 'masculin';
+  const lieux = criteres.neighborhoods.length > 0 ? criteres.neighborhoods.map((q) => q.name) : criteres.cities;
+  let nom: string;
+  if (types.length === 0 && criteres.furnished === null && !criteres.contract && lieux.length === 0) {
+    nom = morceauxDuResume(criteres, outils).join(SEPARATEUR_DU_RESUME);
+  } else {
+    const quoi = t('form.derivedName.what', {
+      types: types.length > 0 ? liste.format(types) : t('form.derivedName.anyType').toLocaleLowerCase(locale),
+      furnished: criteres.furnished === null ? '' : t(criteres.furnished ? 'form.derivedName.furnished' : 'form.derivedName.unfurnished', { genre }),
+      contract: criteres.contract ? t(`form.derivedName.contract.${criteres.contract}`) : '',
+    }).replace(/\s+/g, ' ').trim();
+    nom = [quoi, lieux.length > 0 ? liste.format(lieux) : null].filter(Boolean).join(SEPARATEUR_DU_RESUME);
+  }
+  nom = premiereEnCapitale(nom.trim(), locale);
+  return nom.length > RADAR_TARGET_NAME_MAX ? `${nom.slice(0, RADAR_TARGET_NAME_MAX - 1).trimEnd()}…` : nom;
+}
 
 // ─── Les refus ────────────────────────────────────────────────────────────────────────────────
 
