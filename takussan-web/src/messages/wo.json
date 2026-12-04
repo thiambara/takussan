@@ -21239,7 +21239,12 @@
         "choisirUnAutreModele": "Choisir un autre modèle",
         "coupes": "Usages coupés",
         "coupesPhrase": "{count, plural, one {coupé jusqu’à ce que vous le rétablissiez} other {coupés jusqu’à ce que vous les rétablissiez}}",
-        "aucuneCoupe": "aucun usage coupé"
+        "aucuneCoupe": "aucun usage coupé",
+        "telephone": {
+          "surPlafond": "sur {plafond} aujourd’hui",
+          "sansPlafond": "aujourd’hui, sans plafond global",
+          "coupes": "{count, plural, =0 {0 usage coupé} one {# usage coupé} other {# usages coupés}}"
+        }
       },
       "onglets": {
         "aria": "Sections de l’intelligence artificielle",
@@ -21340,7 +21345,16 @@
         "partDuPlafond": "Part du plafond",
         "depense": "Dépensé",
         "total": "{count, plural, one {Total de la période · # appel} other {Total de la période · # appels}}",
-        "taux": "Les montants en dollars sont en infobulle ; 1 $ ≈ {taux} F CFA."
+        "taux": "Les montants en dollars sont en infobulle ; 1 $ ≈ {taux} F CFA.",
+        "periode": "Période",
+        "periodeLibelle": "Période :",
+        "aHeure": "· à {heure}",
+        "periodes": {
+          "j7": "7 derniers jours",
+          "j30": "30 derniers jours",
+          "j90": "90 derniers jours",
+          "dates": "Dates choisies"
+        }
       },
       "usage": {
         "socle": {
