@@ -175,7 +175,7 @@ export function ListeDesDossiersKyc({
   const t = useTranslations('superAdmin.pages.kyc');
   return (
     <section className="overflow-hidden border-y border-border bg-card max-xl:-mx-4 xl:rounded-xl xl:border" aria-label={t('tableCaption')}>
-      <p className="flex h-9 items-center border-b border-border px-4 text-[0.6875rem] font-semibold uppercase tracking-[0.05em] text-muted-foreground max-xl:text-xs">
+      <p className="flex h-9 items-center border-b border-border px-4 text-[0.6875rem] font-semibold uppercase tracking-[0.05em] text-muted-foreground max-xl:text-detail">
         {t(onglet === 'expirent' ? 'ordreEcheance' : onglet === 'decides' ? 'ordreRecent' : 'ordreAncien')}
       </p>
       <ul>
@@ -201,16 +201,16 @@ export function ListeDesDossiersKyc({
                   <span className="block truncate text-sm font-semibold max-xl:text-base" data-testid={sujet.repli ? REPLI_SUJET_TESTID : undefined}>
                     {sujet.libelle}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-muted-foreground max-xl:text-sm">
+                  <span className="mt-0.5 block truncate text-detail text-muted-foreground max-xl:text-sm">
                     <SousLigne dossier={dossier} onglet={onglet} />
                   </span>
                   {partage ? (
-                    <span className="mt-0.5 block truncate text-xs font-medium text-warning max-xl:text-[0.8125rem]">
+                    <span className="mt-0.5 block truncate text-detail font-medium text-warning max-xl:text-[0.8125rem]">
                       ⚠ {t('nineaDejaPorte', { agence: partage })}
                     </span>
                   ) : null}
                 </span>
-                <ChevronRight className="size-4 flex-none text-muted-foreground max-xl:size-5" aria-hidden="true" />
+                <ChevronRight className="size-4 flex-none text-muted-foreground max-xl:size-5 stroke-2" aria-hidden="true" />
               </button>
             </li>
           );
@@ -398,7 +398,7 @@ export function KycDecisionPanel({
   if (!dossier) {
     return (
       <aside className="rounded-xl bg-card p-5 text-sm text-muted-foreground ring-1 ring-border">
-        <ShieldCheck className="mb-3 size-5" aria-hidden="true" />
+        <ShieldCheck className="mb-3 size-5 stroke-2" aria-hidden="true" />
         {t('selectRow')}
       </aside>
     );
@@ -468,11 +468,11 @@ export function KycDecisionPanel({
         }
         actions={
           <>
-            <Button type="button" variant="ghost" onClick={annuler} className="max-md:h-11">
+            <Button type="button" variant="ghost" onClick={annuler} className="max-md:h-11 md:px-3">
               {t('annuler')}
             </Button>
             <Geste geste={GESTE_SUPER_ADMIN}>
-              <Button type="button" onClick={verifier} disabled={mutation.isPending || consequence === null} className="max-md:h-11">
+              <Button type="button" onClick={verifier} disabled={mutation.isPending || consequence === null} className="max-md:h-11 md:px-3">
                 {t('verify')}
               </Button>
             </Geste>
@@ -500,7 +500,7 @@ export function KycDecisionPanel({
                       setError(null);
                     }}
                     className={cn(
-                      'inline-flex h-7 max-w-full items-center truncate rounded-full border px-3 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring max-md:h-9 max-md:text-sm',
+                      'inline-flex h-7 max-w-full items-center truncate rounded-full border px-3 text-detail font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring max-md:h-9 max-md:text-sm',
                       reason === texte ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-encre-douce hover:bg-muted',
                     )}
                     title={i >= MOTIFS_FREQUENTS.length ? t('motifPrecedent') : undefined}
@@ -517,15 +517,15 @@ export function KycDecisionPanel({
             {erreur}
           </>
         }
-        message={<span className="text-xs">{t('rejetAide')}</span>}
+        message={<span className="text-detail">{t('rejetAide')}</span>}
         actions={
           <>
-            <Button type="button" variant="ghost" onClick={annuler} className="max-md:h-11">
+            <Button type="button" variant="ghost" onClick={annuler} className="max-md:h-11 md:px-3">
               {t('annuler')}
             </Button>
             <Geste geste={GESTE_SUPER_ADMIN}>
-              <Button type="button" variant="destructive" onClick={rejeter} disabled={mutation.isPending} className="max-md:h-11">
-                <Send className="size-3.5" aria-hidden="true" />
+              <Button type="button" variant="destructive" onClick={rejeter} disabled={mutation.isPending} className="max-md:h-11 md:px-3">
+                <Send className="size-3.5 stroke-2" aria-hidden="true" />
                 {t('envoyerLeRejet')}
               </Button>
             </Geste>
@@ -544,10 +544,10 @@ export function KycDecisionPanel({
         }
         actions={
           <Geste geste={GESTE_SUPER_ADMIN}>
-            <Button type="button" variant="outline" onClick={() => { setMode('deplier'); setError(null); }} className="max-md:h-11">
+            <Button type="button" variant="outline" onClick={() => { setMode('deplier'); setError(null); }} className="max-md:h-11 md:px-3">
               {t('rejeterEllipse')}
             </Button>
-            <Button type="button" onClick={() => { setMode('confirmer'); setError(null); }} className="max-md:h-11">
+            <Button type="button" onClick={() => { setMode('confirmer'); setError(null); }} className="max-md:h-11 md:px-3">
               {t('verifierEllipse')}
             </Button>
           </Geste>
@@ -570,8 +570,8 @@ export function KycDecisionPanel({
             </p>
           ) : (
             <Geste geste={GESTE_SUPER_ADMIN}>
-              <Button type="button" onClick={() => !rappel.isPending && rappel.mutate()} disabled={rappel.isPending} className="max-md:h-11">
-                <Send className="size-3.5" aria-hidden="true" />
+              <Button type="button" onClick={() => !rappel.isPending && rappel.mutate()} disabled={rappel.isPending} className="max-md:h-11 md:px-3">
+                <Send className="size-3.5 stroke-2" aria-hidden="true" />
                 {t('prevenirLAgence')}
               </Button>
             </Geste>
@@ -618,7 +618,7 @@ export function KycDecisionPanel({
           <Geste geste="platform.agencies.view">
             <Link href={`/super-admin/agencies/${agenceId}`} className="flex flex-none items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline max-md:hidden">
               {t('ouvrirLaFiche')}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRight className="size-3.5 stroke-2" aria-hidden="true" />
             </Link>
           </Geste>
         ) : null}
@@ -645,7 +645,7 @@ export function KycDecisionPanel({
         <KycEcheance kind="dossier" value={dossier.expires_at} />
 
         {expireBientot ? (
-          <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground" data-testid="kyc-rappels">
+          <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-detail text-muted-foreground" data-testid="kyc-rappels">
             {t('canalDuRappel')} · {rappelsAuto.length > 0 ? t('dernierRappelAuto', { jours: String(Math.min(...rappelsAuto)) }) : t('aucunRappelAuto')}
             {rappelsManuels.length > 0 ? ` · ${t('dernierRappelManuel', { date: fmt.date(rappelsManuels[rappelsManuels.length - 1]) })}` : null}
           </p>

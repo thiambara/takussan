@@ -185,7 +185,7 @@ export function FileDesPassages() {
           data-action="relancer"
         >
           {faite ? t('relance.toast') : t('actions.relancer')}
-          {faite ? null : <ChevronRight className="size-4" aria-hidden="true" />}
+          {faite ? null : <ChevronRight className="size-4 stroke-2" aria-hidden="true" />}
           <span className="sr-only">{` — ${nomDuDemandeur(d)}`}</span>
         </button>
       );
@@ -197,7 +197,7 @@ export function FileDesPassages() {
         data-action={action.genre}
       >
         {t(`actions.${action.genre}`)}
-        <ChevronRight className="size-4" aria-hidden="true" />
+        <ChevronRight className="size-4 stroke-2" aria-hidden="true" />
         <span className="sr-only">{` — ${nomDuDemandeur(d)}`}</span>
       </Link>
     );
@@ -256,7 +256,7 @@ export function FileDesPassages() {
             aria-current={actif ? 'page' : undefined}
             data-onglet={o}
             className={cn(
-              'relative inline-flex h-11 flex-none items-center gap-1.5 rounded-sm text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring lg:h-auto lg:pb-3',
+              'relative inline-flex h-11 flex-none items-center gap-1.5 rounded-sm text-onglet font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring lg:h-auto lg:pb-3',
               actif ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary' : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -264,7 +264,7 @@ export function FileDesPassages() {
             {compte !== undefined ? (
               <span
                 className={cn(
-                  'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums',
+                  'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-detail font-semibold tabular-nums',
                   actif ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
                 )}
               >

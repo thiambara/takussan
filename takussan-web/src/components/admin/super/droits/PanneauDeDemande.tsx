@@ -66,7 +66,7 @@ export function tailleLisible(octets: number, fmt: Formatteurs): string {
 const JOUR_MOIS = { day: 'numeric', month: 'short' } as const;
 
 function Titre({ children }: { readonly children: ReactNode }) {
-  return <h3 className="mb-2 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">{children}</h3>;
+  return <h3 className="mb-2 text-detail font-semibold tracking-[0.06em] text-muted-foreground uppercase">{children}</h3>;
 }
 
 function Encart({ children, className, ...props }: { readonly children: ReactNode; readonly className?: string; readonly 'data-testid'?: string }) {
@@ -79,9 +79,9 @@ function Encart({ children, className, ...props }: { readonly children: ReactNod
 
 function LienFleche({ href, children }: { readonly href: string; readonly children: ReactNode }) {
   return (
-    <Link href={href} className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline">
+    <Link href={href} className="mt-2 inline-flex items-center gap-1 text-ui font-medium text-primary underline-offset-4 hover:underline">
       {children}
-      <ArrowRight className="size-3.5" aria-hidden="true" />
+      <ArrowRight className="size-3.5 stroke-2" aria-hidden="true" />
     </Link>
   );
 }
@@ -113,7 +113,7 @@ export function PanneauDeDemande({ demande, onFermer, onMiseAJour }: PanneauDeDe
       {ton === 'close' ? (
         <StatusBadge tone={TON_DU_STATUT[demande.status]} label={t(`status.${demande.status}`)} />
       ) : (
-        <span className={cn('text-sm font-semibold tabular-nums', CLASSE_DU_TON[ton])} data-testid="panneau-echeance">
+        <span className={cn('text-ui font-semibold tabular-nums', CLASSE_DU_TON[ton])} data-testid="panneau-echeance">
           {t('panneau.echeance', { quand: phraseDEcheance(t, demande.days_left ?? 0), date: fmt.date(demande.due_at, JOUR_MOIS) })}
         </span>
       )}
@@ -234,17 +234,17 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
       {/* Le demandeur et son compte. */}
       <section aria-label={t('panneau.demandeur')}>
         <div className="flex items-center gap-3 rounded-lg border border-border px-3.5 py-2.5" data-testid="panneau-demandeur">
-          <span className="flex size-9 flex-none items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary" aria-hidden="true">
+          <span className="flex size-9 flex-none items-center justify-center rounded-full bg-primary/10 text-detail font-semibold text-primary" aria-hidden="true">
             {initialesDe(nom)}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{nom}</span>
-            <span className="block truncate text-xs text-muted-foreground">{ligneDuCompte}</span>
+            <span className="block text-ui font-semibold">{nom}</span>
+            <span className="block truncate text-detail text-muted-foreground">{ligneDuCompte}</span>
           </span>
           {fiche ? (
-            <Link href={fiche} className="inline-flex flex-none items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline">
+            <Link href={fiche} className="inline-flex flex-none items-center gap-1 text-ui font-medium text-primary underline-offset-4 hover:underline">
               {t('panneau.ouvrirFiche')}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRight className="size-3.5 stroke-2" aria-hidden="true" />
             </Link>
           ) : null}
           {!demande.user && ecrit && ouverte && !rattacher ? (
@@ -255,15 +255,15 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
         </div>
         {rattacher ? (
           <div className="mt-2 space-y-2" data-testid="rattacher-un-compte">
-            <label htmlFor="pr-rattacher" className="text-sm font-medium">{t('compte.libelle')}</label>
+            <label htmlFor="pr-rattacher" className="text-ui font-medium">{t('compte.libelle')}</label>
             <RechercheDeCompte id="pr-rattacher" choisi={compte} onChoisir={setCompte} />
-            {lier.error ? <p role="alert" className="text-sm text-destructive">{messageErreur(lier.error, t('update.error'))}</p> : null}
+            {lier.error ? <p role="alert" className="text-ui text-destructive">{messageErreur(lier.error, t('update.error'))}</p> : null}
             <div className="flex justify-end gap-2">
               <Button type="button" size="sm" variant="ghost" onClick={() => { setRattacher(false); setCompte(null); }}>
                 {tCommon('actions.cancel')}
               </Button>
               <Button type="button" size="sm" disabled={!compte || lier.isPending} onClick={() => lier.mutate()}>
-                {lier.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+                {lier.isPending ? <Loader2 className="size-4 animate-spin stroke-2" aria-hidden="true" /> : null}
                 {t('compte.confirmer')}
               </Button>
             </div>
@@ -273,7 +273,7 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
 
       <section>
         <Titre>{t('panneau.demande')}</Titre>
-        <p className="text-sm text-pretty">{t(`explication.${demande.type}`)}</p>
+        <p className="text-ui text-pretty">{t(`explication.${demande.type}`)}</p>
       </section>
 
       <CeQuiRepond demande={demande} ecrit={ecrit && ouverte} fiche={fiche} exporter={exporter} messageErreur={messageErreur} fmt={fmt} />
@@ -284,7 +284,7 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
         {ecrit && ouverte ? (
           <div className="space-y-3">
             <div className="grid gap-1">
-              <label htmlFor="pr-resume" className="text-sm font-medium">{t('fields.responseSummary')}</label>
+              <label htmlFor="pr-resume" className="text-ui font-medium">{t('fields.responseSummary')}</label>
               <Textarea
                 profil="texte-long"
                 id="pr-resume"
@@ -297,9 +297,9 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
             <div className="flex flex-wrap items-center gap-2">
               <label
                 htmlFor="pr-preuve"
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm font-medium hover:bg-muted focus-within:ring-3 focus-within:ring-ring"
+                className="inline-flex h-[2rem] cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3 text-ui font-medium hover:bg-muted focus-within:ring-3 focus-within:ring-ring"
               >
-                <FileUp className="size-3.5" aria-hidden="true" />
+                <FileUp className="size-3.5 stroke-2" aria-hidden="true" />
                 {t('preuve.joindre')}
                 <input
                   id="pr-preuve"
@@ -323,12 +323,12 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
               </label>
               <Fichier nom={preuve?.name ?? demande.proof?.file_name ?? null} taille={preuve?.size ?? demande.proof?.size ?? null} fmt={fmt} />
             </div>
-            <p id="pr-preuve-aide" className="text-xs text-muted-foreground">
+            <p id="pr-preuve-aide" className="text-detail text-muted-foreground">
               {demande.proof && !preuve ? t('fields.proofReplace', { name: demande.proof.file_name }) : t('preuve.aide', { max: PROOF_MAX_MB })}
             </p>
-            {erreurPreuve ? <p className="text-xs text-destructive">{erreurPreuve}</p> : null}
+            {erreurPreuve ? <p className="text-detail text-destructive">{erreurPreuve}</p> : null}
             <div className="grid gap-1">
-              <span id="pr-statut" className="text-sm font-medium">{t('fields.status')}</span>
+              <span id="pr-statut" className="text-ui font-medium">{t('fields.status')}</span>
               <Select value={statut} onValueChange={(v) => v && setStatut(v as PrivacyRequestStatus)} items={PRIVACY_REQUEST_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))}>
                 <SelectTrigger className="w-full" aria-labelledby="pr-statut">
                   <SelectValue />
@@ -339,10 +339,10 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
               </Select>
             </div>
             {enregistrer.error && !enregistrer.error.validationErrors ? (
-              <p role="alert" className="text-sm text-destructive">{messageErreur(enregistrer.error, t('update.error'))}</p>
+              <p role="alert" className="text-ui text-destructive">{messageErreur(enregistrer.error, t('update.error'))}</p>
             ) : null}
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
-              <p className="mr-auto text-xs text-muted-foreground" data-testid="panneau-issue">
+              <p className="mr-auto text-detail text-muted-foreground" data-testid="panneau-issue">
                 {reponduePar ? t(`preuve.reponduePar.${reponduePar}`) : t('preuve.reponduDate')}
               </p>
               <Button type="button" size="sm" variant="outline" disabled={inchange || enregistrer.isPending} onClick={() => enregistrer.mutate(statut)}>
@@ -350,14 +350,14 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
               </Button>
               {reponduePar === null ? (
                 <Button type="button" size="sm" disabled={enregistrer.isPending} onClick={() => enregistrer.mutate('answered')}>
-                  {enregistrer.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+                  {enregistrer.isPending ? <Loader2 className="size-4 animate-spin stroke-2" aria-hidden="true" /> : null}
                   {t('preuve.marquerRepondue')}
                 </Button>
               ) : null}
             </div>
           </div>
         ) : (
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-ui">
             {demande.answered_at ? <p>{t('preuve.reponduLe', { date: fmt.date(demande.answered_at) })}</p> : null}
             <p className="text-pretty text-muted-foreground">{demande.response_summary || t('preuve.sansResume')}</p>
             <Fichier nom={demande.proof?.file_name ?? null} taille={demande.proof?.size ?? null} fmt={fmt} />
@@ -368,13 +368,13 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
       <section data-testid="panneau-journal">
         <Titre>{t('journal.titre')}</Titre>
         {journal.isPending ? (
-          <p className="text-sm text-muted-foreground">{t('journal.chargement')}</p>
+          <p className="text-ui text-muted-foreground">{t('journal.chargement')}</p>
         ) : journal.isError ? (
-          <p className="text-sm text-muted-foreground">{t('journal.indisponible')}</p>
+          <p className="text-ui text-muted-foreground">{t('journal.indisponible')}</p>
         ) : (journal.data?.data ?? []).length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('journal.vide')}</p>
+          <p className="text-ui text-muted-foreground">{t('journal.vide')}</p>
         ) : (
-          <ul className="space-y-1.5 text-sm">
+          <ul className="space-y-1.5 text-ui">
             {(journal.data?.data ?? []).map((a) => (
               <li key={a.id} className="flex gap-3">
                 <span className="w-14 flex-none tabular-nums text-muted-foreground">{a.at ? fmt.date(a.at, JOUR_MOIS) : '—'}</span>
@@ -391,10 +391,10 @@ function ContenuDuPanneau({ demande, onMiseAJour }: { readonly demande: PrivacyR
 function Fichier({ nom, taille, fmt }: { readonly nom: string | null; readonly taille: number | null; readonly fmt: Formatteurs }) {
   if (!nom) return null;
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5 text-sm" data-testid="preuve-jointe">
-      <FileCheck2 className="size-3.5 flex-none text-muted-foreground" aria-hidden="true" />
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-ui" data-testid="preuve-jointe">
+      <FileCheck2 className="size-3.5 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
       <span className="break-all">{nom}</span>
-      {taille !== null ? <span className="text-xs whitespace-nowrap text-muted-foreground">{tailleLisible(taille, fmt)}</span> : null}
+      {taille !== null ? <span className="text-detail whitespace-nowrap text-muted-foreground">{tailleLisible(taille, fmt)}</span> : null}
     </span>
   );
 }
@@ -420,30 +420,30 @@ function CeQuiRepond({ demande, ecrit, fiche, exporter, messageErreur, fmt }: Ce
         <Encart>
           {ex ? (
             <>
-              <p className="text-sm font-semibold">{t('export.prepareLe', { date: fmt.date(ex.created_at, JOUR_MOIS) })}</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">
+              <p className="text-ui font-semibold">{t('export.prepareLe', { date: fmt.date(ex.created_at, JOUR_MOIS) })}</p>
+              <p className="mt-0.5 text-ui text-muted-foreground">
                 {ex.status && t.has(`export.statut.${ex.status}`) ? t(`export.statut.${ex.status}`) : null}
                 {ex.expires_at ? ` ${t('export.valableJusquau', { date: fmt.date(ex.expires_at, JOUR_MOIS) })}` : null}
               </p>
             </>
           ) : (
             <>
-              <p className="text-sm font-semibold">{t('export.nom')}</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">{t('export.contenu')}</p>
+              <p className="text-onglet font-semibold">{t('export.nom')}</p>
+              <p className="mt-0.5 text-ui text-muted-foreground">{t('export.contenu')}</p>
               {demande.user && ecrit ? (
                 <>
                   <Button type="button" size="sm" className="mt-3" disabled={exporter.isPending} onClick={() => exporter.mutate()}>
-                    {exporter.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+                    {exporter.isPending ? <Loader2 className="size-4 animate-spin stroke-2" aria-hidden="true" /> : null}
                     {t('export.preparer')}
                   </Button>
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <ShieldCheck className="size-3.5" aria-hidden="true" />
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-detail text-muted-foreground">
+                    <ShieldCheck className="size-3.5 stroke-2" aria-hidden="true" />
                     {t('export.secondFacteur')}
                   </p>
-                  {exporter.error ? <p role="alert" className="mt-2 text-sm text-destructive">{messageErreur(exporter.error, t('export.erreur'))}</p> : null}
+                  {exporter.error ? <p role="alert" className="mt-2 text-ui text-destructive">{messageErreur(exporter.error, t('export.erreur'))}</p> : null}
                 </>
               ) : !demande.user ? (
-                <p className="mt-2 text-xs text-muted-foreground">{t('export.sansCompte')}</p>
+                <p className="mt-2 text-detail text-muted-foreground">{t('export.sansCompte')}</p>
               ) : null}
             </>
           )}
@@ -459,7 +459,7 @@ function CeQuiRepond({ demande, ecrit, fiche, exporter, messageErreur, fmt }: Ce
         <section data-testid="reponse-effacement">
           <Titre>{t('titre')}</Titre>
           <Encart>
-            <p className="text-sm text-muted-foreground">{t('effacement.sansPlanification')}</p>
+            <p className="text-ui text-muted-foreground">{t('effacement.sansPlanification')}</p>
             {fiche ? <LienFleche href={fiche}>{t('ouvrirFiche')}</LienFleche> : null}
           </Encart>
         </section>
@@ -473,8 +473,8 @@ function CeQuiRepond({ demande, ecrit, fiche, exporter, messageErreur, fmt }: Ce
         <div>
           <Titre>{t('titre')}</Titre>
           <Encart>
-            <p className="text-sm font-semibold">{t('effacement.planifie', { date: fmt.date(ef.scheduled_for, JOUR_MOIS) })}</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="text-ui font-semibold">{t('effacement.planifie', { date: fmt.date(ef.scheduled_for, JOUR_MOIS) })}</p>
+            <p className="mt-0.5 text-ui text-muted-foreground">
               {ef.cancellable_until
                 ? t('effacement.annulable', { date: fmt.date(ef.cancellable_until, JOUR_MOIS), heure: fmt.heure(ef.cancellable_until) })
                 : t('effacement.execute')}
@@ -483,8 +483,8 @@ function CeQuiRepond({ demande, ecrit, fiche, exporter, messageErreur, fmt }: Ce
           </Encart>
         </div>
         {depasse ? (
-          <div role="note" className="flex gap-2.5 rounded-lg border border-warning/40 bg-warning/[0.06] px-3.5 py-3 text-sm" data-testid="effacement-depasse">
-            <AlertTriangle className="mt-0.5 size-4 flex-none text-warning" aria-hidden="true" />
+          <div role="note" className="flex gap-2.5 rounded-lg border border-warning/40 bg-warning/[0.06] px-3.5 py-3 text-ui" data-testid="effacement-depasse">
+            <AlertTriangle className="mt-0.5 size-4 flex-none text-warning stroke-2" aria-hidden="true" />
             <span>
               <strong className="block font-semibold">
                 {t('effacement.depasse', { planifie: fmt.date(ef.scheduled_for, JOUR_MOIS), echeance: fmt.date(demande.due_at, JOUR_MOIS) })}
@@ -493,7 +493,7 @@ function CeQuiRepond({ demande, ecrit, fiche, exporter, messageErreur, fmt }: Ce
             </span>
           </div>
         ) : null}
-        <ul className="space-y-1.5 text-sm" data-testid="obligations">
+        <ul className="space-y-1.5 text-ui" data-testid="obligations">
           <Obligation ok={o.open_leases === 0}>{o.open_leases === 0 ? t('effacement.aucunBail') : t('effacement.baux', { n: o.open_leases })}</Obligation>
           <Obligation ok={o.pending_payments === 0}>
             {o.pending_payments === 0 ? t('effacement.aucunPaiement') : t('effacement.paiements', { n: o.pending_payments })}
@@ -509,8 +509,8 @@ function CeQuiRepond({ demande, ecrit, fiche, exporter, messageErreur, fmt }: Ce
     <section data-testid="reponse-fiche">
       <Titre>{t('titre')}</Titre>
       <Encart>
-        <p className="text-sm text-muted-foreground">{t(`fiche.${demande.type}`)}</p>
-        {fiche ? <LienFleche href={fiche}>{t('ouvrirFiche')}</LienFleche> : <p className="mt-2 text-xs text-muted-foreground">{t('export.sansCompte')}</p>}
+        <p className="text-ui text-muted-foreground">{t(`fiche.${demande.type}`)}</p>
+        {fiche ? <LienFleche href={fiche}>{t('ouvrirFiche')}</LienFleche> : <p className="mt-2 text-detail text-muted-foreground">{t('export.sansCompte')}</p>}
       </Encart>
     </section>
   );

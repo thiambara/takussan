@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3083",
  "coque": false,
+ "etend": "TCK-3036.json",
  "ecrans": [
   {
    "page": "console-f09-agences",

@@ -152,8 +152,9 @@ function AssistantDeCreation() {
 
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)}>
-        <Plus className="size-3.5" aria-hidden="true" />
+      {/* CLO-09 — padding de la maquette (10,8 px au bureau) et trait 2 de son icône. */}
+      <Button type="button" className="px-3" onClick={() => setOpen(true)}>
+        <Plus className="size-3.5 stroke-2" aria-hidden="true" />
         {t('newAgency')}
       </Button>
       <Dialog
@@ -173,9 +174,9 @@ function AssistantDeCreation() {
 
           <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <StepPill active={step === 0} done={step > 0}>{t('steps.agency')}</StepPill>
-            <ArrowRight className="size-3" aria-hidden="true" />
+            <ArrowRight className="size-3 stroke-2" aria-hidden="true" />
             <StepPill active={step === 1} done={step > 1}>{t('steps.admin')}</StepPill>
-            <ArrowRight className="size-3" aria-hidden="true" />
+            <ArrowRight className="size-3 stroke-2" aria-hidden="true" />
             <StepPill active={step === 2} done={createdAgencyId !== null}>{t('steps.recap')}</StepPill>
           </div>
 
@@ -258,7 +259,7 @@ function AssistantDeCreation() {
           {step === 2 ? (
             <div className="space-y-3 rounded-xl border border-border p-4">
               <div className="flex items-center gap-2">
-                <Building2 className="size-4 text-primary" aria-hidden="true" />
+                <Building2 className="size-4 text-primary stroke-2" aria-hidden="true" />
                 <p className="font-medium">{agency.name}</p>
                 <span className="text-sm text-muted-foreground">/{agency.slug || suggestedSlug}</span>
               </div>
@@ -300,7 +301,7 @@ function AssistantDeCreation() {
               <Button type="button" onClick={() => mutation.mutate()} disabled={!adminValid || mutation.isPending || createdAgencyId !== null}>
                 {mutation.isPending ? t('creating') : createdAgencyId ? (
                   <>
-                    <Check className="mr-2 size-4" aria-hidden="true" />
+                    <Check className="mr-2 size-4 stroke-2" aria-hidden="true" />
                     {t('created')}
                   </>
                 ) : t('submit')}

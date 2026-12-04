@@ -118,9 +118,9 @@ function RetourALaFile() {
     <Link
       href={href}
       aria-label={t('retourAria')}
-      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-ui font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <ArrowLeft className="size-3.5" aria-hidden="true" />
+      <ArrowLeft className="size-3.5 stroke-2" aria-hidden="true" />
       {t('retour')}
     </Link>
   );
@@ -273,17 +273,17 @@ function Demande({ demande, nom }: { readonly demande: AdminAgencyUpgradeRequest
   const verbes = (pleine: boolean) =>
     enCours ? (
       <Geste geste={GESTE_SUPER_ADMIN}>
-        <Button variant="outline" className={cn(pleine && 'flex-1', 'max-md:h-11')} onClick={() => setMode('reject')}>
+        <Button variant="outline" className={cn(pleine && 'flex-1', 'max-md:h-11 md:px-3')} onClick={() => setMode('reject')}>
           {pleine ? t('decision.rejeter') : t('decision.rejeterCourt')}
         </Button>
         <Button
           variant={approuvable ? 'default' : 'outline'}
-          className={cn(pleine && 'flex-1', 'max-md:h-11')}
+          className={cn(pleine && 'flex-1', 'max-md:h-11 md:px-3')}
           onClick={() => setMode('approve')}
           disabled={!approuvable}
           aria-describedby={raisonDuBlocage && !kycOk ? idRaison : undefined}
         >
-          <Check className="size-3.5" aria-hidden="true" />
+          <Check className="size-3" strokeWidth={2.5} aria-hidden="true" />
           {t('decision.approuver')}
         </Button>
       </Geste>
@@ -307,8 +307,8 @@ function Demande({ demande, nom }: { readonly demande: AdminAgencyUpgradeRequest
             <div className={cn('space-y-2 border-t border-border px-4 py-3', kycOk && 'hidden xl:block')}>
               {!kycOk ? (
                 <Geste geste={GESTE_SUPER_ADMIN}>
-                  <Button className="w-full max-md:h-11" onClick={() => relance.mutate()} disabled={relance.isPending}>
-                    <Send className="size-3.5" aria-hidden="true" />
+                  <Button className="w-full max-md:h-11 md:px-3" onClick={() => relance.mutate()} disabled={relance.isPending}>
+                    <Send className="size-3.5 stroke-2" aria-hidden="true" />
                     {relance.isPending ? t('decision.relanceEnvoi') : t('decision.relancer')}
                   </Button>
                 </Geste>
@@ -317,7 +317,7 @@ function Demande({ demande, nom }: { readonly demande: AdminAgencyUpgradeRequest
                 {verbes(true)}
               </div>
               {!kycOk ? (
-                <p className="text-xs text-muted-foreground" data-testid="derniere-relance">
+                <p className="text-detail text-muted-foreground" data-testid="derniere-relance">
                   {t('decision.derniereRelance', { quand: quandRelance, recue })}
                 </p>
               ) : null}
@@ -377,8 +377,8 @@ function Demande({ demande, nom }: { readonly demande: AdminAgencyUpgradeRequest
 function Bloc({ titre, action, children, testid }: { readonly titre: ReactNode; readonly action?: ReactNode; readonly children: ReactNode; readonly testid?: string }) {
   return (
     <section className="rounded-xl border border-border bg-card" data-testid={testid}>
-      <div className="flex min-h-12 items-center gap-3 border-b border-border px-4 py-2">
-        <h2 className="min-w-0 flex-1 text-[0.9375rem] font-semibold text-foreground">{titre}</h2>
+      <div className="flex min-h-[3rem] items-center gap-3 border-b border-border px-4">
+        <h2 className="min-w-0 flex-1 text-corps leading-normal font-semibold text-foreground">{titre}</h2>
         {action}
       </div>
       <div className="px-4 py-3">{children}</div>
@@ -388,7 +388,7 @@ function Bloc({ titre, action, children, testid }: { readonly titre: ReactNode; 
 
 function Rangee({ libelle, children }: { readonly libelle: string; readonly children: ReactNode }) {
   return (
-    <div className="flex gap-3 py-1.5 text-sm max-md:flex-col max-md:gap-0.5">
+    <div className="flex gap-3 py-1.5 text-ui max-md:flex-col max-md:gap-0.5">
       <dt className="w-[calc(var(--spacing)*32)] flex-none text-muted-foreground">{libelle}</dt>
       <dd className="min-w-0 flex-1 break-words tabular-nums text-foreground">{children}</dd>
     </div>
@@ -407,17 +407,17 @@ function Demandeur({ demande, nom }: { readonly demande: AdminAgencyUpgradeReque
       testid="bloc-demandeur"
       action={
         s && peutOuvrir ? (
-          <Link href={`/super-admin/users/${s.id}`} className="rounded-sm text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
+          <Link href={`/super-admin/users/${s.id}`} className="rounded-sm text-ui font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
             {t('ouvrirFiche')}
           </Link>
         ) : null
       }
     >
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="inline-flex size-10 flex-none items-center justify-center rounded-full bg-secondary text-sm font-semibold text-encre-douce">
+        <span aria-hidden="true" className="inline-flex size-10 flex-none items-center justify-center rounded-full bg-secondary text-ui font-semibold text-encre-douce">
           {initiales || '·'}
         </span>
-        <div className="min-w-0 flex-1 text-sm">
+        <div className="min-w-0 flex-1 text-ui">
           <p className="text-[0.9375rem] font-semibold text-foreground">{nom}</p>
           <dl className="flex flex-wrap gap-x-1 text-muted-foreground">
             {s?.phone ? (
@@ -451,9 +451,9 @@ function Masque({ valeur, champ }: { readonly valeur: string | null; readonly ch
         type="button"
         onClick={() => setClair((v) => !v)}
         aria-label={clair ? t('masquerAria', { champ }) : t('afficherAria', { champ })}
-        className="ml-1 inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring max-md:min-h-11"
+        className="ml-1 inline-flex items-center gap-1 rounded-sm text-ui font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring max-md:min-h-11"
       >
-        {clair ? <EyeOff className="size-3.5" aria-hidden="true" /> : <Eye className="size-3.5" aria-hidden="true" />}
+        {clair ? <EyeOff className="size-3.5 stroke-2" aria-hidden="true" /> : <Eye className="size-3.5 stroke-2" aria-hidden="true" />}
         {clair ? t('masquer') : t('afficher')}
       </button>
     </>
@@ -499,7 +499,7 @@ function Historique({ demande }: { readonly demande: AdminAgencyUpgradeRequestDe
       testid="bloc-historique"
       action={
         agence && peutOuvrir ? (
-          <Link href={`/super-admin/agencies/${agence.id}`} className="rounded-sm text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
+          <Link href={`/super-admin/agencies/${agence.id}`} className="rounded-sm text-ui font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
             {t('ouvrir')}
           </Link>
         ) : null
@@ -523,20 +523,20 @@ function DecisionTranchee({ demande }: { readonly demande: AdminAgencyUpgradeReq
   return (
     <div className="space-y-3" data-testid="decision-tranchee">
       <StatusBadge tone={TON_DE_L_ISSUE[demande.status]} label={t(`statut.${demande.status}`)} />
-      <dl className="space-y-2 text-sm">
+      <dl className="space-y-2 text-ui">
         <div>
-          <dt className="text-xs text-muted-foreground">{t('demande.decision.decideeLe')}</dt>
+          <dt className="text-detail text-muted-foreground">{t('demande.decision.decideeLe')}</dt>
           <dd className="text-foreground">{fmt.dateTime(demande.reviewed_at)}</dd>
         </div>
         {par ? (
           <div>
-            <dt className="text-xs text-muted-foreground">{t('demande.decision.par')}</dt>
+            <dt className="text-detail text-muted-foreground">{t('demande.decision.par')}</dt>
             <dd className="text-foreground">{par}</dd>
           </div>
         ) : null}
         {demande.review_comment ? (
           <div>
-            <dt className="text-xs text-muted-foreground">{t('demande.decision.commentaire')}</dt>
+            <dt className="text-detail text-muted-foreground">{t('demande.decision.commentaire')}</dt>
             <dd className="whitespace-pre-wrap text-foreground">{demande.review_comment}</dd>
           </div>
         ) : null}

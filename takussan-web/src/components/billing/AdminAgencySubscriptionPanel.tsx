@@ -78,7 +78,7 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
   const subscription = subscriptionQuery.data?.data ?? null;
 
   const gestes = !peutEcrire ? (
-    <p className="border-t border-border px-4 py-2.5 text-pretty text-xs text-muted-foreground">{t('readOnly')}</p>
+    <p className="border-t border-border px-4 py-2.5 text-pretty text-detail text-muted-foreground">{t('readOnly')}</p>
   ) : gestesRendus ? (
     <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3 max-md:hidden" data-testid="gestes-abonnement">
       {subscription ? (
@@ -180,12 +180,12 @@ function ResumeDeLAbonnement({ subscription, gestes }: { readonly subscription: 
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21.25rem]" data-testid="resume-de-l-abonnement">
       <section className="min-w-0 rounded-xl border border-border bg-card">
         <div className="flex h-[3rem] items-center border-b border-border px-4">
-          <h2 className="min-w-0 flex-1 truncate text-corps font-semibold">{t('titre')}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-corps leading-normal font-semibold">{t('titre')}</h2>
         </div>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 px-4 py-4 text-ui sm:grid-cols-2">
           {lignes.map(([libelle, valeur]) => (
             <div key={libelle}>
-              <dt className="text-xs text-muted-foreground">{libelle}</dt>
+              <dt className="text-detail text-muted-foreground">{libelle}</dt>
               <dd className="mt-0.5 font-medium tabular-nums">{valeur}</dd>
             </div>
           ))}
@@ -194,7 +194,7 @@ function ResumeDeLAbonnement({ subscription, gestes }: { readonly subscription: 
       </section>
       <section className="min-w-0 rounded-xl border border-border bg-card">
         <div className="flex h-[3rem] items-center border-b border-border px-4">
-          <h2 className="min-w-0 flex-1 truncate text-corps font-semibold">{t('derogations')}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-corps leading-normal font-semibold">{t('derogations')}</h2>
         </div>
         <div className="space-y-2.5 px-4 py-3 text-ui">
           {derogations.length === 0 ? (
@@ -391,7 +391,7 @@ export function DialogueClore({ agencyId, agencyName, ouvert, surChangementOuver
       title={t('titre', { agence: agencyName ?? '' })}
       description={t('description')}
       recapitulatif={
-        <div className="rounded-lg border border-destructive/25 bg-destructive/[0.05] px-4 py-3 text-sm leading-relaxed" data-testid="recapitulatif-cloture">
+        <div className="rounded-lg border border-destructive/25 bg-destructive/[0.05] px-4 py-3 text-onglet leading-relaxed" data-testid="recapitulatif-cloture">
           <p className="font-semibold">{t('ceQuiSePasse')}</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             <li>
@@ -519,7 +519,7 @@ function OverridesCard({
             disabled={mutation.isPending || !lisible(fee) || LIMITES.some((cle) => !lisible(limits[cle]))}
             onClick={() => mutation.mutate()}
           >
-            <SlidersHorizontal className="mr-2 size-4" aria-hidden="true" />
+            <SlidersHorizontal className="mr-2 size-4 stroke-2" aria-hidden="true" />
             {t('overrides.save')}
           </Button>
         </div>

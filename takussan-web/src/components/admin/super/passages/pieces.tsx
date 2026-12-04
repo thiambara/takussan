@@ -78,7 +78,7 @@ export function PastilleKyc({ etat, texte, className }: { readonly etat: EtatKyc
 export function Conditions({ items, className }: { readonly items: readonly { readonly texte: ReactNode; readonly ok: boolean; readonly cle: string }[]; readonly className?: string }) {
   const t = useTranslations('superAdmin.pages.upgradeRequests.demande.decision');
   return (
-    <ul className={cn('space-y-1.5 text-sm max-md:text-[0.9375rem]', className)} aria-label={t('conditionsAria')} data-testid="conditions-de-decision">
+    <ul className={cn('space-y-1.5 text-ui max-md:text-[0.9375rem]', className)} aria-label={t('conditionsAria')} data-testid="conditions-de-decision">
       {items.map((c) => (
         <li key={c.cle} className="flex items-start gap-2" data-condition={c.cle} data-ok={c.ok ? 'oui' : 'non'}>
           {c.ok ? (

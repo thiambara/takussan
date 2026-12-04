@@ -156,3 +156,60 @@ AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent
 - **« Ce qui est demandé »** (champ de la maquette) : l'API n'a aucune colonne pour le texte de la demande (`StorePrivacyRequestRequest` : type, canal, nom, contact, compte, date) — un contenu à livrer, pas un écart de mise en forme ;
 - libellé « Type de demande » (maquette : « Type ») : la clé existante, lue aussi par le filtre de la file.
 Rapports : `takussan-web/.fidelite/TCK-3089/ecarts4/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés frais après la dernière modification de la page (outil `scripts/fidelite/fidelite.mjs`, fiche `TCK-3089.json` qui étend `TCK-3036.json`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9), contre les références gelées. Les écrans non listés ne sont pas reproductibles (motif plus bas).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| droits a-0 · telephone | 30 | 4 | 2 · 7 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-0 · 1440 | 70 | 35 | 12 · 13 | 3,85 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-0 · 1280 | 70 | 35 | 12 · 13 | 4,11 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-1 · telephone | 30 | 4 | 2 · 7 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-1 · 1440 | 70 | 28 | 10 · 35 | 9,5 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-1 · 1280 | 70 | 28 | 10 · 35 | 10,2 | rail 0,09 · colonne 0,03 · tête de page 1,19 |
+| droits a-2 · telephone | 30 | 4 | 2 · 7 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-2 · 1440 | 70 | 32 | 9 · 31 | 9,9 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-2 · 1280 | 70 | 32 | 9 · 31 | 10,64 | rail 0,09 · colonne 0,03 · tête de page 1,19 |
+| droits a-3 · telephone | 30 | 4 | 2 · 7 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-3 · 1440 | 70 | 51 | 15 · 21 | 14,22 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-3 · 1280 | 70 | 51 | 15 · 21 | 15,58 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-5 · telephone | 27 | 9 | 0 · 7 | 3,4 | en-tête 0,01 · onglets 0 · barre du haut 0,01 |
+| droits a-5 · 1440 | 49 | 9 | 0 · 8 | 1,37 | rail 0,17 · colonne 0 · tête de page 0 |
+| droits a-5 · 1280 | 49 | 9 | 0 · 8 | 1,54 | rail 0,17 · colonne 0 · tête de page 0 |
+| droits a-6 · telephone | 22 | 9 | 0 · 8 | 3,41 | en-tête 0,01 · onglets 0,34 · barre du haut 0,01 |
+| droits a-6 · 1440 | 37 | 9 | 0 · 8 | 1,36 | rail 0,09 · colonne 0 · tête de page 0 |
+| droits a-6 · 1280 | 37 | 9 | 0 · 8 | 1,53 | rail 0,09 · colonne 0 · tête de page 0 |
+
+**Défauts corrigés** (`PrivacyRequestsConsole.tsx`, `droits/PanneauDeDemande.tsx`, `droits/RechercheDeCompte.tsx`, `PrivacyRequestChamps.tsx`, `CreatePrivacyRequestForm.tsx`) : colonne « Type » en 600 (contre 500) ; « Voir les urgentes » à 13 px ; icônes « Exporter » et « Enregistrer » à 12,6 px trait 2 ; textes du panneau à 13 px (`text-sm` → `text-ui`) et « Export de ses données » à 14 px ; « Joindre la preuve » à 32 px sur fond de carte ; libellés du formulaire à 13 px ; trait 2 des icônes (flèches, chevrons, alerte, fermer, dépôt) ; `text-xs` → `text-detail`.
+
+**Écarts acceptés propres à la page** :
+- **1 · Donnée** : demandeurs, échéances, canaux, preuves.
+- **2 · Brique** : écran 3 (dialogue « Enregistrer une demande ») sous le voile de `ui/Dialog` ; « Toutes » en `PuceDeFiltre` (28,8 contre 30 px).
+- **4 · Choix assumé** (`## Livraison`, « Écarts ») : pas de « Ce qui est demandé » libre ; panneau à 480 px ; bandeau « sous 7 jours » ; date d'échéance sous les jours restants (AC du ticket : « date en dessous ») et rattachement « qui » sous le contact. D'où des lignes de table de 56 à 60 px contre 40 px.
+- **5 · Appariement** : en-tête de colonne « Type » apparié au libellé du dialogue (écran 3).
+
+**Ce qui reste** :
+- Alerte d'effacement (écran 1) : `triangle-alert` en rouge `rgb(183,1,16)` contre l'ocre `rgb(138,84,16)` de la maquette, à trancher (le ton rouge dit l'irréversible).
+- Zone « tête de page » à 1,19 % à 1280, écrans 1 et 2 (panneau ouvert) : le panneau recouvre l'extrémité de la tête de page. Signalé, non masqué.
+- Téléphone : 12,45 % sur les écrans 0 à 3, à cause de la tête de page `PageDeConsole` (brique). Les écrans 1 à 3 rendent la liste : le panneau et le formulaire ne s'ouvrent pas au téléphone (pas d'écriture au téléphone, `## Livraison`).
+- Écran 4 (registre vide) : non reproductible sans modifier les demandes existantes.
+
+**Écarts acceptés, par catégorie (BRIEF-CLOTURE)** — communs à la famille 9 :
+- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail et colonne à 97-99 % sous le voile de tout écran de dialogue ou de menu en feuille) ; filet transparent de `Button` (ADR-0142 §3 : `bordure 0 → 1` sur tous les boutons) ; pastille d'état 22/12 (ADR-0142, amendement) contre les pastilles de la maquette ; `X` de fermeture du dialogue 14,4 contre 18 px.
+- **3 · Encre opaque** (TCK-658) : entrées de la colonne `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
+- **5 · Appariement de l'outil** : la cellule de table de la maquette (`td`, 40 px, sans fond) appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; les libellés de menu appariés à la largeur de la feuille (`largeur 269,2 → ~110 px`).
+
+**Écarts de brique signalés, non corrigés ici** (fichiers interdits sans accord) :
+- `PageDeConsole` : au téléphone, la tête de page (titre, sous-titre, actions) est rendue alors que la maquette n'a que la barre du haut. D'où un décalage d'environ 99 px de tout le contenu, et la quasi-totalité des écarts et absents au téléphone.
+- `DebouncedSearchInput` : loupe 18 px trait 1,5 contre 15 px trait 1,75.
+- `DataTable` : en-têtes 23,7 px de haut contre 36 px.
+- `PuceDeFiltre` : 28,8 contre 30 px, interligne 18,6 contre 19,5 px.
+- `ui/DropdownMenu` : entrées 12,6 contre 13 px, interligne 18 contre 19,5 px.
+- `EmptyState` : description repliée sur deux lignes, sur une largeur différente.
+- En-tête de détail : « Retour aux … » contre le fil « … » de la maquette (coque).
+
+Rapports : `takussan-web/.fidelite/CLO09/TCK-3089/` (non versionné).
+
+AC-F2 et AC-F3 restent ouverts : alerte d'effacement à trancher, téléphone sous `PageDeConsole`, absents sans alias. AC-F4 ouvert : « tête de page » à 1,19 % à 1280 (écrans 1 et 2, panneau ouvert).

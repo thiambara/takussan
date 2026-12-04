@@ -147,3 +147,64 @@ Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-308
 AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 31 conformes · 44 écarts · 6,35 % (avant : 31 · 44 · 6,53 %) ; a-0 téléphone 14 conformes · 15 écarts · 8,85 % (avant : 14 · 15 · 10,44 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés frais après la dernière modification de la page (outil `scripts/fidelite/fidelite.mjs`, fiche `TCK-3088.json` qui étend `TCK-3036.json`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9), contre les références gelées. Les écrans non listés ne sont pas reproductibles (motif plus bas).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| operateurs a-0 · telephone | 30 | 17 | 0 · 6 | 9,17 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| operateurs a-0 · 1440 | 78 | 40 | 15 · 9 | 3,6 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-0 · 1280 | 78 | 40 | 15 · 9 | 3,85 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-1 · telephone | 30 | 17 | 0 · 6 | 9,17 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| operateurs a-1 · 1440 | 77 | 52 | 17 · 14 | 88,41 | rail 97,89 · colonne 98,46 · tête de page 96,75 |
+| operateurs a-1 · 1280 | 77 | 52 | 17 · 14 | 87,36 | rail 97,89 · colonne 98,46 · tête de page 96,78 |
+| operateurs a-2 · telephone | 30 | 17 | 0 · 6 | 9,17 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| operateurs a-2 · 1440 | 75 | 56 | 16 · 16 | 80,59 | rail 97,89 · colonne 98,46 · tête de page 96,75 |
+| operateurs a-2 · 1280 | 75 | 56 | 16 · 16 | 78,55 | rail 97,89 · colonne 98,46 · tête de page 96,77 |
+| operateurs a-3 · telephone | 30 | 17 | 0 · 6 | 9,17 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| operateurs a-3 · 1440 | 78 | 44 | 16 · 9 | 5,22 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-3 · 1280 | 78 | 44 | 16 · 9 | 5,55 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-4 · telephone | 36 | 11 | 0 · 7 | 4,62 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| operateurs a-4 · 1440 | 78 | 38 | 13 · 7 | 3,9 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| operateurs a-4 · 1280 | 78 | 38 | 13 · 7 | 4,12 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| operateurs a-5 · telephone | 27 | 9 | 0 · 8 | 3,29 | en-tête 0,01 · onglets 0 · barre du haut 0,01 |
+| operateurs a-5 · 1440 | 49 | 9 | 0 · 9 | 1,35 | rail 0,17 · colonne 0 · tête de page 0 |
+| operateurs a-5 · 1280 | 49 | 9 | 0 · 9 | 1,52 | rail 0,17 · colonne 0 · tête de page 0 |
+| operateurs a-6 · telephone | 22 | 9 | 0 · 9 | 3,29 | en-tête 0,01 · onglets 0,34 · barre du haut 0,01 |
+| operateurs a-6 · 1440 | 37 | 9 | 0 · 9 | 1,34 | rail 0,09 · colonne 0 · tête de page 0 |
+| operateurs a-6 · 1280 | 37 | 9 | 0 · 9 | 1,51 | rail 0,09 · colonne 0 · tête de page 0 |
+
+**État semé** (même fenêtre que TCK-3083) : invitation d'opérateur en attente pour `ndeye.sall@takussan.sn` (`super_admin`, `sent`, échéance à 5 jours). Écrans 0 à 3 relevés avec elle.
+
+**Défauts corrigés** (`operateurs/PageDesOperateurs.tsx`, `operateurs/InviterUnOperateur.tsx`) : trait 2 des icônes (`UserPlus`, `MoreHorizontal`) ; « Envoyer l'invitation » à `md:px-3` (10,8 px) ; `text-xs` → `text-detail`.
+
+**Écarts acceptés propres à la page** :
+- **1 · Donnée** : noms des opérateurs (alias de la fiche), dates de connexion.
+- **2 · Brique** : écrans 1 et 2 (dialogues « Inviter », « Changer le niveau »), 78 à 88 % sous le voile de `ui/Dialog`.
+- **4 · Choix assumé** (fiche `TCK-3088.json`, `ecarts_acceptes`) : niveau et auteur de l'invitation non servis ; pas de chevron sur la pastille de niveau ; pas de « Relancer » ; connexion en date, pas en durée relative.
+- **5 · Appariement** : pastilles de niveau et d'état (`Super-admin`, `Support`, `Lecture`, `Active`) appariées à la cellule `td` de 40 px.
+
+**AC-F3, absents restants et leur motif** : `lucide-chevron-down` et « Relancer » (motifs de la fiche), « lundi » (date relative, motif de la fiche), boîtes de pastilles (appariement), « Plus de gestes » sur la ligne de soi (le menu ne s'offre pas à soi-même, écran 3).
+
+**Ce qui reste** :
+- Téléphone, écrans 1 à 3 : les perturbations n'ouvrent ni dialogue ni feuille au téléphone, qui rend l'écran 0 (9,17 %). Ces relevés ne prouvent rien pour ces états.
+
+**Écarts acceptés, par catégorie (BRIEF-CLOTURE)** — communs à la famille 9 :
+- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail et colonne à 97-99 % sous le voile de tout écran de dialogue ou de menu en feuille) ; filet transparent de `Button` (ADR-0142 §3 : `bordure 0 → 1` sur tous les boutons) ; pastille d'état 22/12 (ADR-0142, amendement) contre les pastilles de la maquette ; `X` de fermeture du dialogue 14,4 contre 18 px.
+- **3 · Encre opaque** (TCK-658) : entrées de la colonne `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
+- **5 · Appariement de l'outil** : la cellule de table de la maquette (`td`, 40 px, sans fond) appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; les libellés de menu appariés à la largeur de la feuille (`largeur 269,2 → ~110 px`).
+
+**Écarts de brique signalés, non corrigés ici** (fichiers interdits sans accord) :
+- `PageDeConsole` : au téléphone, la tête de page (titre, sous-titre, actions) est rendue alors que la maquette n'a que la barre du haut. D'où un décalage d'environ 99 px de tout le contenu, et la quasi-totalité des écarts et absents au téléphone.
+- `DebouncedSearchInput` : loupe 18 px trait 1,5 contre 15 px trait 1,75.
+- `DataTable` : en-têtes 23,7 px de haut contre 36 px.
+- `PuceDeFiltre` : 28,8 contre 30 px, interligne 18,6 contre 19,5 px.
+- `ui/DropdownMenu` : entrées 12,6 contre 13 px, interligne 18 contre 19,5 px.
+- `EmptyState` : description repliée sur deux lignes, sur une largeur différente.
+- En-tête de détail : « Retour aux … » contre le fil « … » de la maquette (coque).
+
+Rapports : `takussan-web/.fidelite/CLO09/TCK-3088/` (non versionné).
+
+AC-F2 reste ouvert : écarts de brique, et téléphone non probant pour les écrans 1 à 3. AC-F3 coché : chaque absent porte son motif (liste ci-dessus). AC-F4 ouvert : zones à 97-98 % sous le voile des écrans 1 et 2 (catégorie 2, non masquées) ; ≤ 0,5 % partout ailleurs.

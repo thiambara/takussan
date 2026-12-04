@@ -256,7 +256,7 @@ function LigneDInvitation({
       {peutEcrire ? (
         <span className="ml-auto flex items-center gap-1" role="group" aria-label={t('actions', { email: invitation.email })}>
           <Button type="button" variant="ghost" size="sm" className="text-primary" disabled={occupe} onClick={() => relancer.mutate()}>
-            {relancer.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            {relancer.isPending ? <Loader2 className="size-4 animate-spin stroke-2" aria-hidden="true" /> : null}
             {relancer.isPending ? t('relance') : t('relancer')}
           </Button>
           <Button type="button" variant="ghost" size="sm" className="text-encre-douce" disabled={occupe} onClick={() => setConfirmer(true)}>

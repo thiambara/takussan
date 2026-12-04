@@ -203,7 +203,7 @@ function EnTeteDEtat({ fiche }: { readonly fiche: FicheDePersonne }) {
         href="/super-admin/users"
         className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-ui font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <ArrowLeft className="size-3.5" aria-hidden="true" />
+        <ArrowLeft className="size-3.5 stroke-2" aria-hidden="true" />
         {t('retour')}
       </Link>
       <div className="flex flex-wrap items-start gap-4">
@@ -251,7 +251,7 @@ function EnTeteDEtat({ fiche }: { readonly fiche: FicheDePersonne }) {
         <div className="flex flex-none items-center gap-2 max-md:w-full">
           {fiche.locked_until && peut('platform.users.support') ? (
             <Button type="button" size="sm" className="max-md:h-11 max-md:flex-1" onClick={() => setDebloquer(true)}>
-              <Unlock className="size-3.5" aria-hidden="true" />
+              <Unlock className="size-3.5 stroke-2" aria-hidden="true" />
               {t('depannage.unlock.label')}
             </Button>
           ) : null}
@@ -326,7 +326,7 @@ function MenuDesGestes({ fiche }: { readonly fiche: FicheDePersonne }) {
       {telephone ? (
         <>
           <Button type="button" size="icon-sm" variant="outline" aria-label={t('aria', { nom })} data-testid="menu-des-gestes" className="size-11" onClick={() => setFeuille(true)}>
-            <MoreHorizontal className="size-4" aria-hidden="true" />
+            <MoreHorizontal className="size-4 stroke-2" aria-hidden="true" />
           </Button>
           <FeuilleDuBas open={feuille} onOpenChange={setFeuille} titre={t('titre')}>
             <ul className="space-y-1">
@@ -344,7 +344,7 @@ function MenuDesGestes({ fiche }: { readonly fiche: FicheDePersonne }) {
       ) : (
         <DropdownMenu>
           <DropdownMenuTrigger render={declencheur}>
-            <MoreHorizontal className="size-4" aria-hidden="true" />
+            <MoreHorizontal className="size-4 stroke-2" aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-[18.75rem] py-1.5">
             {gestes.map((g, i) => (
@@ -439,9 +439,9 @@ function Depannage({ fiche }: { readonly fiche: FicheDePersonne }) {
   if (gestes.length === 0 && !fiche.locked_until) return null;
   return (
     <section className="rounded-xl border border-border bg-card" aria-labelledby="depannage-titre" data-testid="depannage">
-      <h2 id="depannage-titre" className="flex h-12 items-center border-b border-border px-4 text-[0.9375rem] font-semibold">
-        {t('depannage.titre')}
-      </h2>
+      <div className="flex h-[3rem] items-center border-b border-border px-4">
+        <h2 id="depannage-titre" className="text-corps leading-normal font-semibold">{t('depannage.titre')}</h2>
+      </div>
       <div className="space-y-3 px-4 py-3.5">
         {fiche.locked_until ? (
           <p className="text-[0.8125rem] text-encre-douce">{t('depannage.verrou', { heure: fmt.heure(fiche.locked_until) })}</p>
@@ -453,7 +453,7 @@ function Depannage({ fiche }: { readonly fiche: FicheDePersonne }) {
               const Icone = ICONES[g];
               return (
                 <Button key={g} type="button" variant="outline" size="sm" className="max-md:h-11 max-md:w-full" onClick={() => setAction(g)}>
-                  <Icone className="size-3.5" aria-hidden="true" />
+                  <Icone className="size-3.5 stroke-2" aria-hidden="true" />
                   {t(`depannage.${CLE_DU_GESTE[g]}.label`)}
                 </Button>
               );
@@ -544,7 +544,7 @@ function SupportReasonDialog({
             maxLength={500}
             data-testid="motif-de-depannage"
           />
-          <p className="text-xs text-muted-foreground">{t('aide', { min: MOTIF_DE_DEPANNAGE_MINIMUM })}</p>
+          <p className="text-detail text-muted-foreground">{t('aide', { min: MOTIF_DE_DEPANNAGE_MINIMUM })}</p>
         </div>
         {message ? <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{message}</p> : null}
         <DialogFooter>
@@ -623,9 +623,9 @@ export function UserSessionsTable({ userId, sessions, loading }: { userId: numbe
 
   return (
     <section className="rounded-xl border border-border bg-card" aria-labelledby="sessions-titre" data-testid="sessions">
-      <h2 id="sessions-titre" className="flex h-12 items-center border-b border-border px-4 text-[0.9375rem] font-semibold">
-        {loading ? t('titreSansCompte') : t('titre', { count: sessions.length })}
-      </h2>
+      <div className="flex h-[3rem] items-center border-b border-border px-4">
+        <h2 id="sessions-titre" className="text-corps leading-normal font-semibold">{loading ? t('titreSansCompte') : t('titre', { count: sessions.length })}</h2>
+      </div>
       {loading ? (
         <div className="p-4">
           <Skeleton className="h-16" />
@@ -724,8 +724,8 @@ function ActiviteEnDeuxOnglets({
       <Tabs defaultValue="self">
         <div className="flex items-center gap-3 px-4 pt-2">
           <TabsList variant="line" className="min-w-0 flex-1 justify-start">
-            <TabsTrigger value="self">{t('self')}</TabsTrigger>
-            <TabsTrigger value="team">{t('team')}</TabsTrigger>
+            <TabsTrigger value="self" className="text-onglet">{t('self')}</TabsTrigger>
+            <TabsTrigger value="team" className="text-onglet">{t('team')}</TabsTrigger>
           </TabsList>
           {audit ? (
             <Link href={audit} className="flex-none text-[0.8125rem] font-medium text-primary hover:underline">
@@ -861,9 +861,9 @@ export function UserProfilesSection({ user }: { user: FicheDePersonne }) {
 
   return (
     <section className="rounded-xl border border-border bg-card" aria-labelledby="rattachements-titre" data-testid="rattachements">
-      <h2 id="rattachements-titre" className="flex h-12 items-center border-b border-border px-4 text-[0.9375rem] font-semibold">
-        {t('titre')}
-      </h2>
+      <div className="flex h-[3rem] items-center border-b border-border px-4">
+        <h2 id="rattachements-titre" className="text-corps leading-normal font-semibold">{t('titre')}</h2>
+      </div>
       {items.length === 0 ? (
         <div className="px-4 py-3 text-[0.8125rem]">
           <p className="font-medium">{t('aucun')}</p>
@@ -878,7 +878,7 @@ export function UserProfilesSection({ user }: { user: FicheDePersonne }) {
                   <span className={cn('block truncate font-medium', r.href && 'text-primary')}>{r.titre}</span>
                   {r.sous ? <span className="block text-muted-foreground">{r.sous}</span> : null}
                 </span>
-                {r.href ? <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" /> : null}
+                {r.href ? <ChevronRight className="size-4 flex-none stroke-2 text-muted-foreground" aria-hidden="true" /> : null}
               </>
             );
             return (

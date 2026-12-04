@@ -38,10 +38,10 @@ export function Champ({
 }) {
   return (
     <div className="grid gap-1">
-      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="text-ui font-medium">{label}</label>
       {children}
-      {hint ? <p id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</p> : null}
-      {error ? <p id={`${id}-error`} className="text-xs text-destructive">{error}</p> : null}
+      {hint ? <p id={`${id}-hint`} className="text-detail text-muted-foreground">{hint}</p> : null}
+      {error ? <p id={`${id}-error`} className="text-detail text-destructive">{error}</p> : null}
     </div>
   );
 }

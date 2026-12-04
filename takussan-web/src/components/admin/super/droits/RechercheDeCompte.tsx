@@ -58,7 +58,7 @@ export function RechercheDeCompte({ id, choisi, onChoisir, describedBy, invalide
       <div className="flex items-center gap-3 rounded-lg border border-border px-3 py-2" data-testid="compte-choisi">
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{nomDeLaPersonne(choisi)}</span>
-          <span className="block truncate text-xs text-muted-foreground">{ligne(choisi)}</span>
+          <span className="block truncate text-detail text-muted-foreground">{ligne(choisi)}</span>
         </span>
         <button
           type="button"
@@ -70,7 +70,7 @@ export function RechercheDeCompte({ id, choisi, onChoisir, describedBy, invalide
             setCherche('');
           }}
         >
-          <X className="size-4" aria-hidden="true" />
+          <X className="size-4 stroke-2" aria-hidden="true" />
         </button>
       </div>
     );
@@ -81,7 +81,7 @@ export function RechercheDeCompte({ id, choisi, onChoisir, describedBy, invalide
 
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground stroke-2" aria-hidden="true" />
       <Input
         id={id}
         profil="recherche"

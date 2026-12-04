@@ -45,7 +45,7 @@ function Boite({ titre, action, children, className }: { readonly titre: ReactNo
   return (
     <section className={cn('min-w-0 rounded-xl border border-border bg-card', className)}>
       <div className="flex h-[3rem] items-center gap-2 border-b border-border px-4">
-        <h2 className="min-w-0 flex-1 truncate text-corps font-semibold">{titre}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-corps leading-normal font-semibold">{titre}</h2>
         {action}
       </div>
       {children}
@@ -56,7 +56,7 @@ function Boite({ titre, action, children, className }: { readonly titre: ReactNo
 function Chiffre({ libelle, valeur, chargement }: { readonly libelle: string; readonly valeur: ReactNode; readonly chargement: boolean }) {
   return (
     <div className="min-w-0 rounded-xl border border-border bg-card px-4 py-3">
-      <p className="truncate text-xs font-medium text-muted-foreground">{libelle}</p>
+      <p className="truncate text-detail font-medium text-muted-foreground">{libelle}</p>
       {chargement ? (
         <Skeleton className="mt-1.5 h-6 w-20" />
       ) : (
@@ -228,7 +228,7 @@ export function OngletKyc({ agencyId, dossierId }: { readonly agencyId: number; 
         {lienOuvert(peut, href) ? (
           <Link href={href} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             {t('examiner')}
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ArrowRight className="size-4 stroke-2" aria-hidden="true" />
           </Link>
         ) : null}
       </div>
@@ -314,12 +314,12 @@ export function OngletEquipe({
                   <td className="py-1.5">
                     {m.two_factor_enabled ? (
                       <span className="inline-flex items-center gap-1 text-success">
-                        <Check className="size-3.5" aria-hidden="true" />
+                        <Check className="size-3.5 stroke-2" aria-hidden="true" />
                         {t('active')}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-warning">
-                        <X className="size-3.5" aria-hidden="true" />
+                        <X className="size-3.5 stroke-2" aria-hidden="true" />
                         {t('nonConfiguree')}
                       </span>
                     )}
@@ -332,11 +332,11 @@ export function OngletEquipe({
         {sansAgent ? (
           <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-10 text-center">
             <UserPlus className="size-6 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
-            <p className="mt-3 font-semibold">{t('aucunAgent')}</p>
-            <p className="mt-1 max-w-md text-pretty text-sm text-muted-foreground">{t('aucunAgentAide', { admin })}</p>
+            <p className="mt-3 text-corps font-semibold">{t('aucunAgent')}</p>
+            <p className="mt-1 max-w-md text-pretty text-ui text-muted-foreground">{t('aucunAgentAide', { admin })}</p>
           </div>
         ) : fiches ? (
-          <p className="text-xs text-muted-foreground">{t('aide')}</p>
+          <p className="text-detail text-muted-foreground">{t('aide')}</p>
         ) : null}
       </div>
     </EtatDeLecture>

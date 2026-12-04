@@ -145,3 +145,59 @@ Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-308
 AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 coché : les zones déclarées (tête de page, barre du haut) restent ≤ 0,5 % sur tous les écrans. AC-F5 : le tableau ci-dessus.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 36 conformes · 37 écarts · 3,65 % (avant : 32 · 41 · 4,84 %) ; a-0 téléphone 2 conformes · 17 écarts · 14 % (avant : 2 · 17 · 15,68 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés frais après la dernière modification de la page (outil `scripts/fidelite/fidelite.mjs`, fiche `TCK-3083.json` qui étend `TCK-3036.json`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9), contre les références gelées. Les écrans non listés ne sont pas reproductibles (motif plus bas).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| agences a-0 · telephone | 21 | 13 | 7 · 20 | 14,12 | en-tête 0,01 · onglets 0,34 · barre du haut 0,01 |
+| agences a-0 · 1440 | 73 | 52 | 26 · 28 | 4,02 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| agences a-0 · 1280 | 74 | 51 | 26 · 28 | 5,65 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| agences a-1 · telephone | 21 | 13 | 7 · 20 | 14,12 | en-tête 0,01 · onglets 0,34 · barre du haut 0,01 |
+| agences a-1 · 1440 | 44 | 42 | 28 · 36 | 3,59 | rail 0,09 · colonne 0 · tête de page 0 |
+| agences a-1 · 1280 | 42 | 44 | 28 · 36 | 4,99 | rail 0,09 · colonne 0 · tête de page 0 |
+| agences a-2 · telephone | 21 | 13 | 7 · 20 | 14,12 | en-tête 0,01 · onglets 0,34 · barre du haut 0,01 |
+| agences a-2 · 1440 | 69 | 24 | 6 · 19 | 1,98 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| agences a-2 · 1280 | 69 | 24 | 6 · 19 | 2,27 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| agences a-3 · telephone | 21 | 13 | 7 · 20 | 14,12 | en-tête 0,01 · onglets 0,34 · barre du haut 0,01 |
+| agences a-3 · 1440 | 69 | 20 | 6 · 47 | 6,38 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| agences a-3 · 1280 | 69 | 20 | 6 · 47 | 6,36 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| agences a-4 · telephone | 21 | 13 | 7 · 20 | 14,12 | en-tête 0,01 · onglets 0,34 · barre du haut 0,01 |
+| agences a-4 · 1440 | 69 | 23 | 8 · 24 | 1,73 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| agences a-4 · 1280 | 69 | 23 | 8 · 24 | 1,9 | rail 0,09 · colonne 0,03 · tête de page 0 |
+
+**État semé** (verrou de semis, lignes AJOUTÉES puis retirées, comptes avant/après identiques hors bruit du planificateur) : agence suspendue « Ziguinchor Logis » (motif au journal), agence inactive « Teranga Résidences » (KYC rejeté), agence individuelle « Keur Fatou Immobilier » (KYC vérifié, passage en cours). Écrans 0 et 1 relevés sur cet état ; l'écran 2 (« Vide après filtre », `?status=suspended`) relevé APRÈS l'annulation du semis, sur la base sans agence suspendue. Téléphone : la maquette dessine le même écran `TelAgences` (niveau Lecture) pour les cinq écrans, relevé une fois en `console-viewer` et comparé aux cinq références.
+
+**Défauts corrigés** (`agences/ListeDesAgences.tsx`, `AgencyOnboardingDialog.tsx`) : trait 2 des icônes de la maquette (chevrons, `Plus`, flèches du dialogue) ; « Nouvelle agence » à `px-3` (10,8 px) ; icônes d'état vide à 1,6 ; `text-xs` → `text-detail`.
+
+**Écarts acceptés propres à la page** :
+- **1 · Donnée** : revenus, compteurs, villes, nombre de lignes (base de dev : 7 agences semées contre 8 dessinées).
+- **4 · Choix assumé** (`## Livraison`, « Écarts ») : « Exporter » absent, filtres ville et plan remplacés par statut, vérification et dates, villes non servies par la liste.
+- **5 · Appariement** : le libellé de recherche (`Nom, ville, NINEA ou RCCM`) est le `placeholder` du champ produit, ancré sur la boîte ; les pastilles d'état (`Active`, `Inactive`, `Suspendue`, `Vérifié`, `À compléter`) sont appariées à la cellule `td`.
+
+**Ce qui reste** :
+- Écran 3 (chargement) : le relevé `--sans-attente-donnees` capture la liste déjà servie par le cache, pas le squelette (`EtatDeLecture`, 6 lignes `h-10`). L'écart de 6,4 % est celui de la liste chargée contre le squelette. Il manque un perturbateur qui retient `/api/super-admin/agencies` avant le premier rendu.
+- Écran 4 (erreur) : brique `EtatDeLecture` (icône `eye-off` contre `circle-alert`, titre seul contre titre et description, bouton sans icône `rotate-cw`, fond `bg-card` contre `bg-muted`). Écart de brique, signalé.
+- Téléphone : 14,12 % à cause de la tête de page `PageDeConsole` (brique, voir plus bas) ; « KYC à examiner » et « Passages en cours » absents en `console-viewer` (jetons réservés : le geste avant la requête, `## Livraison`). La référence téléphone les dessine au niveau Lecture : c'est une incohérence de la maquette.
+
+**AC-F3, absents restants et leur motif** : « Exporter » et `lucide-download` (fiche, `## Livraison`) ; « Dakar » (ville non servie, `## Livraison`) ; « KYC à examiner » et « Passages en cours » au téléphone (jetons réservés au niveau Lecture) ; boîtes des pastilles d'état et du libellé de recherche (appariement) ; « Ouvrir », « 15 », « hier », « Inactive », « Essai » et « À compléter » des lignes de la maquette sans pendant dans la base (donnée).
+
+**Écarts acceptés, par catégorie (BRIEF-CLOTURE)** — communs à la famille 9 :
+- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail et colonne à 97-99 % sous le voile de tout écran de dialogue ou de menu en feuille) ; filet transparent de `Button` (ADR-0142 §3 : `bordure 0 → 1` sur tous les boutons) ; pastille d'état 22/12 (ADR-0142, amendement) contre les pastilles de la maquette ; `X` de fermeture du dialogue 14,4 contre 18 px.
+- **3 · Encre opaque** (TCK-658) : entrées de la colonne `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
+- **5 · Appariement de l'outil** : la cellule de table de la maquette (`td`, 40 px, sans fond) appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; les libellés de menu appariés à la largeur de la feuille (`largeur 269,2 → ~110 px`).
+
+**Écarts de brique signalés, non corrigés ici** (fichiers interdits sans accord) :
+- `PageDeConsole` : au téléphone, la tête de page (titre, sous-titre, actions) est rendue alors que la maquette n'a que la barre du haut. D'où un décalage d'environ 99 px de tout le contenu, et la quasi-totalité des écarts et absents au téléphone.
+- `DebouncedSearchInput` : loupe 18 px trait 1,5 contre 15 px trait 1,75.
+- `DataTable` : en-têtes 23,7 px de haut contre 36 px.
+- `PuceDeFiltre` : 28,8 contre 30 px, interligne 18,6 contre 19,5 px.
+- `ui/DropdownMenu` : entrées 12,6 contre 13 px, interligne 18 contre 19,5 px.
+- `EmptyState` : description repliée sur deux lignes, sur une largeur différente.
+- En-tête de détail : « Retour aux … » contre le fil « … » de la maquette (coque).
+
+Rapports : `takussan-web/.fidelite/CLO09/TCK-3083/` (non versionné).
+
+AC-F2 reste ouvert : défauts restants ci-dessus (téléphone sous la tête de page de `PageDeConsole`, état d'erreur et de chargement de `EtatDeLecture`), et écarts de brique non corrigeables ici. AC-F3 coché : chaque absent porte son motif (liste ci-dessus). AC-F4 coché : sur les quinze relevés, rail, colonne, tête de page, en-tête, barre d'onglets et barre du haut restent ≤ 0,5 %.

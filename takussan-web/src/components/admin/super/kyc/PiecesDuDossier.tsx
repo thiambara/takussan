@@ -50,11 +50,11 @@ function VignetteDePiece({ type, piece, onOuvrir }: { readonly type: string; rea
   if (!piece) {
     return (
       <div className="min-w-0" data-testid={`vignette-${type}`}>
-        <div className="flex h-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-muted/40 text-xs text-muted-foreground max-md:h-28">
+        <div className="flex h-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-muted/40 text-detail text-muted-foreground max-md:h-28">
           <FileText className="size-5" strokeWidth={1.5} aria-hidden="true" />
           {t('documentMissing')}
         </div>
-        <p className="mt-1.5 truncate text-xs font-medium max-md:text-sm">{nom}</p>
+        <p className="mt-1.5 truncate text-detail font-medium max-md:text-sm">{nom}</p>
       </div>
     );
   }
@@ -70,19 +70,19 @@ function VignetteDePiece({ type, piece, onOuvrir }: { readonly type: string; rea
           // eslint-disable-next-line @next/next/no-img-element -- lien signé de 15 min, servi par le relais.
           <img src={lienPieceKyc(piece.signed_url)} alt="" className="max-h-full max-w-full object-contain" />
         ) : (
-          <span className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
+          <span className="flex flex-col items-center gap-1 text-detail text-muted-foreground">
             <FileText className="size-6 text-primary" strokeWidth={1.5} aria-hidden="true" />
             {t('formatPdf')}
           </span>
         )}
       </button>
-      <p className="mt-1.5 truncate text-xs font-medium max-md:text-sm">
+      <p className="mt-1.5 truncate text-detail font-medium max-md:text-sm">
         {piece.document_number ? `${nom} · ${piece.document_number}` : nom}
       </p>
       {piece.document_expires_at ? (
         <KycEcheance value={piece.document_expires_at} />
       ) : (
-        <p className="truncate text-[0.6875rem] text-muted-foreground max-md:text-xs">{t('sansEcheance')}</p>
+        <p className="truncate text-[0.6875rem] text-muted-foreground max-md:text-detail">{t('sansEcheance')}</p>
       )}
     </div>
   );
@@ -104,7 +104,7 @@ export function PiecesDuDossier({ documents }: { readonly documents: readonly Pi
   return (
     <>
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+        <p className="mb-2 text-detail font-semibold uppercase tracking-[0.06em] text-muted-foreground">
           {t('piecesTitre', { n: String(presentes.length), total: String(DOCUMENTS_REQUIS.length) })}
           <span className="normal-case tracking-normal xl:hidden"> · {t('touchezPourAgrandir')}</span>
         </p>
@@ -118,11 +118,11 @@ export function PiecesDuDossier({ documents }: { readonly documents: readonly Pi
 
       {rccm && dirigeant ? (
         <section className="hidden rounded-lg border border-border bg-muted/40 xl:block" data-testid="kyc-cote-a-cote" aria-label={t('coteACote')}>
-          <div className="flex min-h-9 items-center gap-2 border-b border-border px-3 text-xs">
+          <div className="flex min-h-9 items-center gap-2 border-b border-border px-3 text-detail">
             <span className="font-medium">{t('coteACote')}</span>
             <span className="text-muted-foreground">· {t('comparezLeGerant')}</span>
             <button type="button" onClick={() => ouvrir(rccm)} className="ml-auto flex items-center gap-1 rounded-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
-              <Expand className="size-3.5" aria-hidden="true" />
+              <Expand className="size-3.5 stroke-2" aria-hidden="true" />
               {t('agrandir')}
             </button>
           </div>
@@ -157,7 +157,7 @@ export function VisionneuseDePieces({ pieces, index, onIndex }: { readonly piece
             <>
               <div className="flex h-14 flex-none items-center gap-1 pr-4 pl-1">
                 <DialogPrimitive.Close aria-label={t('fermerLaVisionneuse')} className="inline-flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring">
-                  <X className="size-5" aria-hidden="true" />
+                  <X className="size-5 stroke-2" aria-hidden="true" />
                 </DialogPrimitive.Close>
                 <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-base font-semibold">{tDocuments(piece.document_type)}</DialogPrimitive.Title>
                 <span className="flex-none text-sm tabular-nums opacity-70" data-testid="kyc-visionneuse-position">
@@ -173,7 +173,7 @@ export function VisionneuseDePieces({ pieces, index, onIndex }: { readonly piece
                   onClick={() => onIndex(i - 1)}
                   className="absolute top-1/2 left-1 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-40"
                 >
-                  <ChevronLeft className="size-6" aria-hidden="true" />
+                  <ChevronLeft className="size-6 stroke-2" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -182,7 +182,7 @@ export function VisionneuseDePieces({ pieces, index, onIndex }: { readonly piece
                   onClick={() => onIndex(i + 1)}
                   className="absolute top-1/2 right-1 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-40"
                 >
-                  <ChevronRight className="size-6" aria-hidden="true" />
+                  <ChevronRight className="size-6 stroke-2" aria-hidden="true" />
                 </button>
               </div>
               <p className="flex-none px-4 pt-4 pb-[calc(var(--spacing)*6+env(safe-area-inset-bottom))] text-center text-sm opacity-70">

@@ -300,7 +300,7 @@ function BackToAgencies() {
       href={href}
       className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-ui font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <ArrowLeft className="size-3.5" aria-hidden="true" />
+      <ArrowLeft className="size-3.5 stroke-2" aria-hidden="true" />
       {t('backToList')}
     </Link>
   );
@@ -422,7 +422,7 @@ export function AgencyDetailHeader({ agency, menu }: { agency: AdminAgencyDetail
           {/* Maquette (`BoutonConsole`) : 32 px, `px-3`, 13 px. */}
           <Link className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-[2rem] px-3 text-ui')} href={agency.public_url}>
             {tDetail('publicProfile')}
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <ExternalLink className="size-3.5 stroke-2" aria-hidden="true" />
           </Link>
           {menu}
         </div>
@@ -486,7 +486,7 @@ function IdentiteDuTelephone({ agency, menu }: { readonly agency: AdminAgencyDet
             href={agency.public_url}
             aria-label={tDetail('publicProfile')}
           >
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <ExternalLink className="size-3.5 stroke-2" aria-hidden="true" />
           </Link>
           {menu}
         </div>
@@ -553,7 +553,7 @@ function BandeADecider({ decisions }: { readonly decisions: readonly AdminAgency
             {lienOuvert(peut, href) ? (
               <Link href={href} className={cn(buttonVariants({ size: 'sm' }), 'h-[2rem] flex-none px-3 text-ui')}>
                 {verbe}
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRight className="size-3.5 stroke-2" aria-hidden="true" />
               </Link>
             ) : null}
           </div>
@@ -600,13 +600,13 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
           className={cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), 'size-[2rem]')}
           data-testid="menu-de-l-agence"
         >
-          <MoreHorizontal className="size-4" aria-hidden="true" />
+          <MoreHorizontal className="size-4 stroke-2" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72">
           {transitions.map((action) => (
             <DropdownMenuItem key={action} className={element} onClick={() => setPending(action)}>
               <span className="font-medium">{tMenu(`${action}`)}</span>
-              <span className="text-xs text-muted-foreground">{tMenu(`${action}Aide`)}</span>
+              <span className="text-detail text-muted-foreground">{tMenu(`${action}Aide`)}</span>
             </DropdownMenuItem>
           ))}
           {gestesDAbonnement ? (
@@ -617,7 +617,7 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
               <DropdownMenuSeparator />
               <DropdownMenuItem className={element} onClick={() => setAbonnement('clore')}>
                 <span className="font-medium text-destructive">{tMenu('clore')}</span>
-                <span className="text-xs text-muted-foreground">{tMenu('cloreAide')}</span>
+                <span className="text-detail text-muted-foreground">{tMenu('cloreAide')}</span>
               </DropdownMenuItem>
             </>
           ) : null}

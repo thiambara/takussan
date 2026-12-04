@@ -137,7 +137,7 @@ export function FileKyc() {
             aria-current={actif ? 'page' : undefined}
             data-onglet={o}
             className={cn(
-              'relative inline-flex h-11 flex-none items-center gap-1.5 rounded-sm text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring lg:h-auto lg:pb-3',
+              'relative inline-flex h-11 flex-none items-center gap-1.5 rounded-sm text-onglet font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring lg:h-auto lg:pb-3',
               actif ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary' : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -169,7 +169,7 @@ export function FileKyc() {
         onglet === 'a-instruire' && expirent > 0 ? (
           <Link href="?file=expirent" className="inline-flex h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
             {t('expirentLien', { n: expirent })}
-            <ChevronRight className="size-4" aria-hidden="true" />
+            <ChevronRight className="size-4 stroke-2" aria-hidden="true" />
           </Link>
         ) : undefined
       }
