@@ -230,3 +230,5 @@ Fiche `TCK-3061.json` : elle étend désormais `TCK-3036.json` (les zones de la 
 (Les files a-2 à a-6 n'ont pas été semées pour ce relevé, qui ne vise que les zones : leurs écarts et absents de contenu sont ceux de la base de dev, classés au bloc précédent.)
 
 **AC-F4 coché** : barre d'onglets 0 % et en-tête 0,01 % sur les huit écrans téléphone ; au bureau, rail 0,09 à 0,17 % et colonne 0,15 % (bloc précédent, page inchangée depuis).
+
+**Relevé de fin de branche (2026-12-04, après 7fcb5bdcd)** — les 8 écrans du bureau re-relevés à 1440 et 1280, aux personas de la fiche (support pour 0, 2, 3, 5, 6, 7 ; super-admin pour 1 et 4), fiche étendant `TCK-3036.json` : rail 0,09 à 0,17 %, colonne 0,15 % sur les 16 relevés (nom et initiales de l'opérateur exclus par `sauf`) ; aucune zone au-dessus de 0,5 %. Avec la barre d'onglets du téléphone à 0 % (13 écrans, passe DETAIL2), AC-F4 tient sur un relevé de cette passe. Rapports : `takussan-web/.fidelite/TCK-3061/fin/`. a-6 relevé sans la perturbation de la file vide : la zone de coque ne dépend pas de la liste.
