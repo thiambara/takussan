@@ -1,10 +1,14 @@
+import type { GesteDeConsole } from '@/lib/navigation/inventaire-console';
 import type { AgencyModerationAction } from '@/lib/queries/super-admin';
 
 /**
- * TCK-600 (ADR-0048 §6) — les transitions qu'une agence peut prendre depuis la console, partagées
- * par la carte de la liste et la fiche : seules celles qui changent quelque chose, et une agence
- * suspendue n'a qu'une sortie, `reinstate` (l'API refuse `verify` et `unverify` :
- * `agency.reinstate_first`).
+ * TCK-600 (ADR-0048 §6) — les transitions qu'une agence peut prendre depuis la console : une agence
+ * suspendue n'a qu'une sortie, `reinstate`. TCK-3083 — la fiche seule les porte : la liste n'a plus
+ * de carte ni de geste de modération (décision 1a).
+ *
+ * TCK-3080 — la vérification n'a qu'une porte, la décision KYC (audit 09, décision 1a) : `verify` et
+ * `unverify` ne sont plus proposés (routes retirées de l'API). Retirer la vérification hors échéance
+ * passe par « Suspendre », avec motif.
  */
 export function transitionsDeModeration(agency: {
   status: string | null;
@@ -12,23 +16,17 @@ export function transitionsDeModeration(agency: {
 }): AgencyModerationAction[] {
   const status = agency.status ?? 'inactive';
   if (status === 'suspended') return ['reinstate'];
-
-  const transitions: AgencyModerationAction[] = [];
-  if (!(agency.is_verified && status === 'active')) transitions.push('verify');
-  transitions.push('suspend');
-  // `unverify` passe AUSSI le statut à `inactive` : il change quelque chose tant que l'agence est
-  // vérifiée OU pas encore inactive — c'est la seule voie vers `inactive`.
-  if (agency.is_verified || status !== 'inactive') transitions.push('unverify');
-  return transitions;
+  return ['suspend'];
 }
 
 /** Les gestes qui exigent un motif (API : `SuspendAgencyRequest`, `ReinstateAgencyRequest`). */
 export const AVEC_MOTIF: ReadonlySet<AgencyModerationAction> = new Set(['suspend', 'reinstate']);
 
-/** Le geste plateforme que chaque transition exige ; `undefined` = `super_admin` seul. */
-export const GESTE_DE_TRANSITION = {
-  verify: undefined,
-  unverify: undefined,
+/**
+ * Le geste plateforme que chaque transition exige ; la sentinelle `GESTE_SUPER_ADMIN` = `super_admin` seul
+ * (TCK-3037 : jugée par `useAutorisation`, jamais une absence).
+ */
+export const GESTE_DE_TRANSITION: Readonly<Record<AgencyModerationAction, GesteDeConsole>> = {
   suspend: 'platform.agencies.suspend',
   reinstate: 'platform.agencies.suspend',
-} as const;
+};

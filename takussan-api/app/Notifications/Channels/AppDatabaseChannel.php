@@ -7,6 +7,7 @@ use App\Models\Enums\NotificationChannel;
 use App\Models\Enums\NotificationType;
 use App\Models\User;
 use App\Notifications\AgencyUpgradeApprovedNotification;
+use App\Notifications\AgencyUpgradeKycReminderNotification;
 use App\Notifications\AgencyUpgradeRejectedNotification;
 use App\Notifications\AgencyUpgradeRequestSubmittedNotification;
 use App\Notifications\AgentTenantInventoryReminderNotification;
@@ -97,6 +98,8 @@ class AppDatabaseChannel
      */
     public const TYPES = [
         AgencyUpgradeApprovedNotification::class => NotificationType::System,
+        // TCK-3080 — « Relancer pour le KYC ».
+        AgencyUpgradeKycReminderNotification::class => NotificationType::System,
         AgencyUpgradeRejectedNotification::class => NotificationType::System,
         AgencyUpgradeRequestSubmittedNotification::class => NotificationType::System,
         AgentTenantInventoryReminderNotification::class => NotificationType::Lease,

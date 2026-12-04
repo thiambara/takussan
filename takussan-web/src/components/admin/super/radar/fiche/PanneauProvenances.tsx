@@ -12,6 +12,7 @@ import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { radarKeys, unmergeRadarListing } from '@/lib/queries/radar';
 import type { RadarListingDetail, RadarListingDetailResponse, RadarProvenance } from '@/types/radar';
 import { useMessageEchecFiche } from './useMessageEchecFiche';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 
 /**
  * Le panneau ne dit quelque chose que s'il y a plus d'une provenance, ou si la collecte a relevé la présence de
@@ -35,6 +36,7 @@ export function PanneauProvenances({ detail }: { readonly detail: RadarListingDe
   const fmt = useFormatteurs();
   const messageEchec = useMessageEchecFiche();
   const queryClient = useQueryClient();
+  const peutSeparer = usePeutAgir('platform.radar.operate');
   const separer = useMutation<RadarListingDetailResponse, ApiError, number>({
     mutationFn: (id) => unmergeRadarListing(id),
     onSuccess: () => {
@@ -48,7 +50,7 @@ export function PanneauProvenances({ detail }: { readonly detail: RadarListingDe
   return (
     <section aria-labelledby="radar-provenances-titre" className="space-y-2" data-testid="radar-provenances">
       <h3 id="radar-provenances-titre" className="text-sm font-semibold text-foreground">{t('heading')}</h3>
-      {provenances.length > 1 ? <p className="text-xs text-muted-foreground">{t('intro')}</p> : null}
+      {provenances.length > 1 ? <p className="text-detail text-muted-foreground">{t('intro')}</p> : null}
       <ul className="space-y-2">
         {provenances.map((p) => {
           const courante = p.listing_id === detail.id;
@@ -58,9 +60,9 @@ export function PanneauProvenances({ detail }: { readonly detail: RadarListingDe
                 <span className="font-medium text-foreground">{tRadar(`sites.${p.source_site}`)}</span>
                 <StatusBadge tone={p.is_root ? 'info' : 'neutral'} label={p.is_root ? t('root') : t('duplicate')} />
                 {p.merged_at ? <StatusBadge tone="attention" label={t('automatic')} /> : null}
-                {courante ? <span className="text-xs text-muted-foreground">{t('current')}</span> : null}
+                {courante ? <span className="text-detail text-muted-foreground">{t('current')}</span> : null}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-detail text-muted-foreground">
                 {[
                   p.crawled ? t('crawled') : null,
                   p.first_seen_at && p.last_seen_at
@@ -79,7 +81,8 @@ export function PanneauProvenances({ detail }: { readonly detail: RadarListingDe
                     <ExternalLink className="size-3.5" aria-hidden="true" />
                   </a>
                 ) : null}
-                {p.merged_at && !p.is_root ? (
+                {/* TCK-3037 — `listings/{listing}/unmerge` : `platform.radar.operate`. */}
+                {p.merged_at && !p.is_root && peutSeparer ? (
                   <Button
                     type="button"
                     size="sm"

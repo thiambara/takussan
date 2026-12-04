@@ -2,10 +2,12 @@
 
 namespace App\Services\Admin;
 
+use App\Http\Resources\Bases\BaseResource;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentProvider;
 use App\Models\IntegrationWebhookLog;
 use App\Models\LeasePayment;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -44,21 +46,78 @@ class PaymentSupervisionService
     /** Les fenêtres des compteurs, en jours. */
     public const SUMMARY_WINDOWS = [7, 30];
 
+    /** TCK-3042 — les tris de la liste, en liste blanche : la clé d'URL → l'ordre SQL (jamais interpolé depuis la requête). */
+    public const SORTS = ['-days_late', '-amount', '-event_at'];
+
+    /** TCK-3042 — `filter[provider]=none` : les lignes dont aucun fournisseur n'est connu (« Sans fournisseur »). */
+    public const PROVIDER_NONE = 'none';
+
+    /** TCK-3042 — le fuseau des jours de retard : celui de Dakar, quel que soit celui du serveur. */
+    public const TIMEZONE = 'Africa/Dakar';
+
     /**
-     * @param  array{status?: ?string, provider?: ?string, agency_id?: ?int}  $filters
+     * @param  array{status?: string|list<string>|null, provider?: ?string, agency_id?: ?int}  $filters
      */
-    public function list(array $filters, CarbonInterface $from, CarbonInterface $to, int $perPage): LengthAwarePaginator
+    public function list(array $filters, CarbonInterface $from, CarbonInterface $to, int $perPage, ?string $sort = null): LengthAwarePaginator
     {
-        $status = $filters['status'] ?? null;
+        $statuses = $this->statuses($filters['status'] ?? null);
+        // TCK-3042 — sans motif (ou avec plusieurs) : le retard d'abord, puis le montant ; un motif seul garde l'ordre
+        // historique (le plus récent d'abord).
+        $sort ??= count($statuses) === 1 ? '-event_at' : '-days_late';
+        $daysLate = 'CASE WHEN p.due_date IS NULL OR p.due_date >= ?::date THEN NULL ELSE (?::date - p.due_date) END';
+        $today = $to->copy()->setTimezone(self::TIMEZONE)->toDateString();
+
+        $query = $this->filtered($filters, $from, $to)
+            ->select('p.*')
+            ->selectRaw("{$daysLate} AS days_late", [$today, $today]);
+
+        match ($sort) {
+            '-days_late' => $query->orderByRaw("{$daysLate} DESC NULLS LAST", [$today, $today])
+                ->orderByRaw('p.amount DESC NULLS LAST')
+                ->orderByDesc('p.event_at'),
+            '-amount' => $query->orderByRaw('p.amount DESC NULLS LAST')->orderByDesc('p.event_at'),
+            default => $query->orderByDesc('p.event_at'),
+        };
+
+        // Les identifiants se recoupent d'une table à l'autre : le type départage.
+        return $query->orderBy('p.type')->orderByDesc('p.id')->paginate($perPage);
+    }
+
+    /**
+     * TCK-3042 — le total de TOUT l'ensemble filtré (pas de la page), par devise : « Total des 9 lignes : 12 640 000 F ».
+     *
+     * @param  array{status?: string|list<string>|null, provider?: ?string, agency_id?: ?int}  $filters
+     * @return list<array{currency: ?string, amount: string, count: int}>
+     */
+    public function totals(array $filters, CarbonInterface $from, CarbonInterface $to): array
+    {
+        return $this->filtered($filters, $from, $to)
+            ->groupBy('p.currency')
+            ->selectRaw('p.currency, COALESCE(SUM(p.amount), 0) AS amount, COUNT(*) AS n')
+            ->orderBy('p.currency')
+            ->get()
+            ->map(fn (object $row): array => ['currency' => $row->currency, 'amount' => (string) $row->amount, 'count' => (int) $row->n])
+            ->all();
+    }
+
+    /**
+     * L'union des motifs demandés, filtrée — la MÊME pour la liste et pour son total.
+     *
+     * @param  array{status?: string|list<string>|null, provider?: ?string, agency_id?: ?int}  $filters
+     */
+    private function filtered(array $filters, CarbonInterface $from, CarbonInterface $to): Builder
+    {
+        $statuses = $this->statuses($filters['status'] ?? null);
+        $all = $statuses === [];
         $parts = [];
-        if ($status === null || $status === self::STATUS_FAILED) {
+        if ($all || in_array(self::STATUS_FAILED, $statuses, true)) {
             $parts[] = $this->failedLeasePayments($from, $to);
             $parts[] = $this->failedBookingPayments($from, $to);
         }
-        if ($status === null || $status === self::STATUS_LATE) {
+        if ($all || in_array(self::STATUS_LATE, $statuses, true)) {
             $parts[] = $this->lateLeasePayments($from, $to);
         }
-        if ($status === null || $status === self::STATUS_REFUND_DUE) {
+        if ($all || in_array(self::STATUS_REFUND_DUE, $statuses, true)) {
             $parts[] = $this->dueDepositRefunds($from, $to);
         }
 
@@ -68,18 +127,37 @@ class PaymentSupervisionService
         }
 
         $query = DB::query()->fromSub($union, 'p');
-        if (! empty($filters['provider'])) {
+        if (($filters['provider'] ?? null) === self::PROVIDER_NONE) {
+            $query->whereNull('p.provider');
+        } elseif (! empty($filters['provider'])) {
             $query->where('p.provider', $filters['provider']);
         }
         if (! empty($filters['agency_id'])) {
             $query->where('p.agency_id', (int) $filters['agency_id']);
         }
 
-        return $query->orderByDesc('p.event_at')->orderByDesc('p.id')->paginate($perPage);
+        return $query;
+    }
+
+    /**
+     * TCK-3042 — `filter[status]` accepte une liste (`failed,late` : « tout ce qui est à suivre », sans les
+     * restitutions). Absent ou vide : tous les motifs, comme avant.
+     *
+     * @param  string|list<string>|null  $status
+     * @return list<string>
+     */
+    private function statuses(string|array|null $status): array
+    {
+        $values = is_array($status) ? $status : explode(',', (string) $status);
+
+        return array_values(array_unique(array_filter(array_map('trim', $values), fn (string $v): bool => $v !== '')));
     }
 
     /**
      * Par fenêtre (7 et 30 jours) et par fournisseur : en échec, en retard, webhooks non appariés.
+     *
+     * TCK-3042 — un paiement dont le fournisseur est inconnu (une échéance que rien n'a encore tenté de régler) est
+     * compté sous la clé `none` (« sans fournisseur ») : il était ignoré, et le compte « En retard » mentait.
      *
      * @return array<string, array<string, array{failed: int, late: int, unmatched: int}>>
      */
@@ -92,28 +170,23 @@ class PaymentSupervisionService
             foreach (PaymentProvider::cases() as $provider) {
                 $byProvider[$provider->value] = ['failed' => 0, 'late' => 0, 'unmatched' => 0];
             }
+            // TCK-3042 — « sans fournisseur ».
+            $byProvider[self::PROVIDER_NONE] = ['failed' => 0, 'late' => 0, 'unmatched' => 0];
 
             foreach ([
                 'failed' => [$this->failedLeasePayments($from, $now), $this->failedBookingPayments($from, $now)],
                 'late' => [$this->lateLeasePayments($from, $now)],
             ] as $metric => $queries) {
                 foreach ($queries as $q) {
-                    foreach (DB::query()->fromSub($q, 'p')->whereNotNull('p.provider')->groupBy('p.provider')->selectRaw('p.provider, COUNT(*) AS n')->get() as $row) {
+                    $provider = "COALESCE(p.provider, '".self::PROVIDER_NONE."')";
+                    foreach (DB::query()->fromSub($q, 'p')->groupByRaw($provider)->selectRaw("{$provider} AS provider, COUNT(*) AS n")->get() as $row) {
                         $byProvider[$row->provider] ??= ['failed' => 0, 'late' => 0, 'unmatched' => 0];
                         $byProvider[$row->provider][$metric] += (int) $row->n;
                     }
                 }
             }
 
-            $unmatched = IntegrationWebhookLog::query()
-                ->where('channel', IntegrationWebhookLog::CHANNEL_PAYMENT)
-                ->where('status', IntegrationWebhookLog::STATUS_PROCESSED)
-                ->where('matched_count', 0)
-                ->where('created_at', '>=', $from)
-                ->groupBy('provider')
-                ->selectRaw('provider, COUNT(*) AS n')
-                ->get();
-            foreach ($unmatched as $row) {
+            foreach ($this->unmatchedWebhooks($from)->groupBy('provider')->selectRaw('provider, COUNT(*) AS n')->get() as $row) {
                 $byProvider[$row->provider] ??= ['failed' => 0, 'late' => 0, 'unmatched' => 0];
                 $byProvider[$row->provider]['unmatched'] += (int) $row->n;
             }
@@ -122,6 +195,98 @@ class PaymentSupervisionService
         }
 
         return $summary;
+    }
+
+    /**
+     * TCK-3042 — les quatre chiffres-filtres de la page, par fenêtre : compte et montant (par devise, chaîne décimale)
+     * de chaque motif, sur TOUTES les lignes — fournisseur connu ou non —, par les mêmes requêtes que la liste. Le plus
+     * ancien en échec (« plus ancien : 2 h ») et le dernier non apparié reçu (« reçu à 09:14 »).
+     *
+     * @return array<string, array<string, array<string, mixed>>>
+     */
+    public function totalsByWindow(CarbonInterface $now): array
+    {
+        $totals = [];
+        foreach (self::SUMMARY_WINDOWS as $days) {
+            $from = $now->copy()->subDays($days);
+            $unmatched = $this->unmatchedWebhooks($from)->toBase()->selectRaw('COUNT(*) AS n, MAX(created_at) AS latest_at')->first();
+            $totals["last_{$days}_days"] = [
+                'late' => $this->metric($this->lateLeasePayments($from, $now)),
+                'failed' => $this->metric($this->failedLeasePayments($from, $now)->unionAll($this->failedBookingPayments($from, $now))),
+                'refund_due' => $this->metric($this->dueDepositRefunds($from, $now)),
+                'unmatched' => [
+                    'count' => (int) ($unmatched->n ?? 0),
+                    'latest_at' => $unmatched->latest_at !== null ? BaseResource::instantOnWire(CarbonImmutable::parse($unmatched->latest_at)) : null,
+                ],
+            ];
+        }
+
+        return $totals;
+    }
+
+    /** @return array{count: int, amount: array<string, string>, oldest_at: ?string} */
+    private function metric(Builder $union): array
+    {
+        $rows = DB::query()->fromSub($union, 'p')
+            ->groupBy('p.currency')
+            ->selectRaw('p.currency, COUNT(*) AS n, COALESCE(SUM(p.amount), 0) AS amount, MIN(p.event_at) AS oldest_at')
+            ->get();
+        $oldest = $rows->pluck('oldest_at')->filter()->min();
+
+        return [
+            'count' => (int) $rows->sum('n'),
+            'amount' => $rows->mapWithKeys(fn (object $r): array => [(string) ($r->currency ?? '') => (string) $r->amount])->all(),
+            'oldest_at' => $oldest !== null ? BaseResource::instantOnWire(CarbonImmutable::parse($oldest)) : null,
+        ];
+    }
+
+    /** Les webhooks de paiement authentifiés, traités, qui n'ont rien apparié — la règle du résumé et de l'accueil. */
+    private function unmatchedWebhooks(CarbonInterface $from): \Illuminate\Database\Eloquent\Builder
+    {
+        return IntegrationWebhookLog::query()
+            ->where('channel', IntegrationWebhookLog::CHANNEL_PAYMENT)
+            ->where('status', IntegrationWebhookLog::STATUS_PROCESSED)
+            ->where('matched_count', 0)
+            ->where('created_at', '>=', $from);
+    }
+
+    /**
+     * TCK-3038 — la file « Paiements en échec » de l'accueil de la console : le nombre, le plus ancien et le montant
+     * des paiements en échec de la fenêtre, par LA définition de la liste ({@see self::list()}, `status=failed`).
+     *
+     * @return array{count: int, oldest_at: ?string, amount: ?string}
+     */
+    public function failedQueue(CarbonInterface $from, CarbonInterface $to): array
+    {
+        $union = $this->failedLeasePayments($from, $to)->unionAll($this->failedBookingPayments($from, $to));
+        $row = DB::query()->fromSub($union, 'p')
+            ->selectRaw('COUNT(*) AS n, MIN(p.event_at) AS oldest_at, SUM(p.amount) AS amount')
+            ->first();
+
+        return [
+            'count' => (int) ($row->n ?? 0),
+            'oldest_at' => $row->oldest_at ?? null,
+            'amount' => $row->amount !== null ? (string) $row->amount : null,
+        ];
+    }
+
+    /**
+     * TCK-3038 — la file « Webhooks non appariés » de l'accueil : la règle du résumé ({@see self::summary()}).
+     *
+     * @return array{count: int, oldest_at: ?string}
+     */
+    public function unmatchedWebhooksQueue(CarbonInterface $from): array
+    {
+        $row = IntegrationWebhookLog::query()
+            ->where('channel', IntegrationWebhookLog::CHANNEL_PAYMENT)
+            ->where('status', IntegrationWebhookLog::STATUS_PROCESSED)
+            ->where('matched_count', 0)
+            ->where('created_at', '>=', $from)
+            ->toBase()
+            ->selectRaw('COUNT(*) AS n, MIN(created_at) AS oldest_at')
+            ->first();
+
+        return ['count' => (int) ($row->n ?? 0), 'oldest_at' => $row->oldest_at ?? null];
     }
 
     private function failedLeasePayments(CarbonInterface $from, CarbonInterface $to): Builder
@@ -157,11 +322,16 @@ class PaymentSupervisionService
 
     private function leaseBase(string $kind, string $eventAt): Builder
     {
+        // TCK-3042 — l'agence, le bien et le locataire NOMMÉS, par jointure (aucune requête par ligne). Jointures
+        // externes : une fiche absente ne retire pas la ligne du compte.
         return DB::table('lease_payments as lp')
             ->join('leases as l', 'l.id', '=', 'lp.lease_id')
+            ->leftJoin('agencies as ag', 'ag.id', '=', 'l.agency_id')
+            ->leftJoin('properties as pr', 'pr.id', '=', 'l.property_id')
+            ->leftJoin('customers as cu', 'cu.id', '=', 'l.tenant_id')
             ->whereNull('lp.deleted_at')
             ->whereNull('l.deleted_at')
-            ->selectRaw("'lease_payment' AS type, ? AS reason, lp.id, lp.reference_number, lp.status, {$this->provider('lp')} AS provider, lp.amount, lp.currency, l.agency_id, {$eventAt} AS event_at, lp.due_date", [$kind]);
+            ->selectRaw("'lease_payment' AS type, ? AS reason, lp.id, lp.reference_number, lp.status, {$this->provider('lp')} AS provider, lp.amount, lp.currency, l.agency_id, {$eventAt} AS event_at, lp.due_date, {$this->named()}", [$kind]);
     }
 
     private function bookingBase(string $kind): Builder
@@ -171,7 +341,17 @@ class PaymentSupervisionService
             ->whereNull('bp.deleted_at')
             // P223.03 (TCK-2173) — une réservation supprimée, comme un bail supprimé (`leaseBase`).
             ->whereNull('b.deleted_at')
-            ->selectRaw("'booking_payment' AS type, ? AS reason, bp.id, bp.reference_number, bp.status, {$this->provider('bp')} AS provider, bp.amount, bp.currency, b.agency_id, bp.updated_at::timestamptz AS event_at, NULL::date AS due_date", [$kind]);
+            // TCK-3042 — le voyageur de la réservation (`customer_id` peut être nul : jointure externe).
+            ->leftJoin('agencies as ag', 'ag.id', '=', 'b.agency_id')
+            ->leftJoin('properties as pr', 'pr.id', '=', 'b.property_id')
+            ->leftJoin('customers as cu', 'cu.id', '=', 'b.customer_id')
+            ->selectRaw("'booking_payment' AS type, ? AS reason, bp.id, bp.reference_number, bp.status, {$this->provider('bp')} AS provider, bp.amount, bp.currency, b.agency_id, bp.updated_at::timestamptz AS event_at, NULL::date AS due_date, {$this->named()}", [$kind]);
+    }
+
+    /** TCK-3042 — les colonnes nommées : agence, bien, et le NOM seul de la contrepartie (ni téléphone ni e-mail). */
+    private function named(): string
+    {
+        return "ag.name AS agency_name, pr.id AS property_id, pr.title AS property_title, NULLIF(TRIM(CONCAT_WS(' ', cu.first_name, cu.last_name)), '') AS counterparty_name";
     }
 
     /** Le fournisseur : celui du checkout, à défaut celui que dit le moyen de paiement. */

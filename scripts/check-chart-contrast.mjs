@@ -262,8 +262,13 @@ const SURFACES_INLINE = [
  * texte ne meurt pas en rougissant, elle meurt en ne trouvant plus rien — et un compte qui baisse
  * tout seul est le seul signal que ça vient d'arriver. Ajouter ou retirer une série est légitime :
  * corriger ce chiffre ici, AVEC SA DATE, fait partie du geste.
+ *
+ * ⚠ **68 → 64 le 2026-12-03, par TCK-3047** : l'entonnoir des rapports (`reporting/FunnelChart.tsx`)
+ * a quitté `bg-chart-1/80` pour des barres `bg-primary` à libellé intérieur — une forme de moins,
+ * soit 1 × 2 thèmes × 2 surfaces = quatre mesures. Retrait voulu, relevé par diff du `--report` entre
+ * `fc39bbbc9` et la refonte : les 64 autres mesures sont identiques.
  */
-const MESURES_ATTENDUES = 68;
+const MESURES_ATTENDUES = 64;
 
 function lire(chemin) {
   try {

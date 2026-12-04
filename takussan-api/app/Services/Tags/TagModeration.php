@@ -93,20 +93,10 @@ final class TagModeration
             foreach ($source->getKey() < $cible->getKey() ? [$source, $cible] : [$cible, $source] as $ligne) {
                 $this->verrouiller($ligne);
             }
-            // Les fusions restent au sein d'un même type : la source est SUPPRIMÉE, et une
-            // étiquette CRM emporterait ses liaisons (des clients) vers un équipement.
             $src = Tag::query()->findOrFail($source->getKey());
-            // Le type ne suffit pas : une étiquette CRM basculée en équipement (`PUT /api/tags`)
-            // porte encore ses clients. Ce sont les LIAISONS qui disent ce que la fusion emporterait.
-            $porteAutreChoseQueDesBiens = DB::table('taggables')
-                ->where('tag_id', $src->getKey())
-                ->where('taggable_type', '!=', Property::class)
-                ->exists();
-            abort_code_if($src->type !== TagType::Amenity || $porteAutreChoseQueDesBiens, 422, 'tags.merge_source_invalid');
-            // TCK-846 (P30.02) — la source est SUPPRIMÉE, et `tags:sync-catalog` recrée au déploiement
-            // tout nom du catalogue absent : la fusion serait défaite. Seules les propositions se
-            // fusionnent, y compris dans un équipement du catalogue.
-            abort_code_if(TagCatalog::estUnEquipement($src->name), 422, 'tags.catalog_merge_forbidden');
+            // TCK-3056 — la règle vit dans `refusDeFusion()`, que la liste de la console lit aussi.
+            $refus = self::refusDeFusion($src, self::porteAutreChoseQueDesBiens($src));
+            abort_code_if($refus !== null, 422, (string) $refus);
             $cbl = Tag::query()->findOrFail($cible->getKey());
             abort_code_if(
                 $cbl->type !== TagType::Amenity || $cbl->status === ReferentialStatus::Rejected,
@@ -131,6 +121,49 @@ final class TagModeration
         $this->reindexation->biens($biens);
 
         return $cible->refresh();
+    }
+
+    /**
+     * TCK-3056 — pourquoi `$source` ne se fusionne pas, ou `null` si elle se fusionne (dans une
+     * cible valide). UNE règle, lue par `fusionner()` et par la liste de la console (`mergeable`) :
+     * la fusionnabilité dite est la fusionnabilité réelle. Les faits sont passés, pas relus, pour
+     * que la liste les charge en une requête.
+     *
+     * Dans l'ordre :
+     *   1. la source est SUPPRIMÉE : une étiquette CRM emporterait ses liaisons (des clients) vers
+     *      un équipement. Le type ne suffit pas : une étiquette CRM basculée en équipement
+     *      (`PUT /api/tags`) porte encore ses clients — ce sont les LIAISONS qui disent ce que la
+     *      fusion emporterait (`tags.merge_source_invalid`) ;
+     *   2. TCK-846 (P30.02) — `tags:sync-catalog` recrée au déploiement tout nom du catalogue
+     *      absent : la fusion serait défaite. Seules les propositions se fusionnent, y compris dans
+     *      un équipement du catalogue (`tags.catalog_merge_forbidden`).
+     */
+    public static function refusDeFusion(Tag $source, bool $porteAutreChoseQueDesBiens): ?string
+    {
+        if ($source->type !== TagType::Amenity || $porteAutreChoseQueDesBiens) {
+            return 'tags.merge_source_invalid';
+        }
+
+        return TagCatalog::estUnEquipement($source->name) ? 'tags.catalog_merge_forbidden' : null;
+    }
+
+    /** TCK-3056 — l'étiquette est-elle liée à autre chose qu'un bien ? Le fait que lit `refusDeFusion()`. */
+    public static function porteAutreChoseQueDesBiens(Tag $tag): bool
+    {
+        return DB::table('taggables')
+            ->where('tag_id', $tag->getKey())
+            ->where('taggable_type', '!=', Property::class)
+            ->exists();
+    }
+
+    /**
+     * TCK-3056 (TCK-066) — une étiquette se supprime quand rien ne la porte : ni bien, ni client.
+     * UNE règle, lue par `TagController::destroy()` (409 sinon) et par la liste de la console
+     * (`deletable`).
+     */
+    public static function supprimable(int $biens, int $clients): bool
+    {
+        return $biens + $clients === 0;
     }
 
     /**

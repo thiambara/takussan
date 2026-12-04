@@ -197,6 +197,8 @@ return [
                     // TCK-663 (P01.02) — le filtre `location` : l'identifiant du quartier quand
                     // l'adresse est rattachée, sinon la clé repliée de son texte (`CleDeQuartier`).
                     'geo_neighborhood_id', 'neighborhood_key',
+                    // TCK-3028 (suite) — `place_city` de la recherche publique : la ville du référentiel.
+                    'geo_city_id',
                     'tags', '_geo',
                     // TCK-633 lot F (ADR-0061 §7) — `id` : les places réservées s'excluent des
                     // résultats organiques par `NOT id IN [...]`.

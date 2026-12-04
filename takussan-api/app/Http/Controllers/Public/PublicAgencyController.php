@@ -18,9 +18,11 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Property;
 use App\Models\Review;
 use App\Models\User;
+use App\Rules\ProfilGoogleBusiness;
 use App\Services\Geo\GeoAddressCanonicalizer;
 use App\Services\Public\AgencyShowcase;
 use App\Services\Public\PublicProfileFacts;
+use App\Services\Seo\DatesDeProfil;
 use App\Support\CaseInsensitive;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -165,9 +167,11 @@ class PublicAgencyController extends Controller
         $vitrine = app(AgencyShowcase::class);
         $couvertures = $vitrine->covers($agences->getCollection());
         $bauxDuMois = $vitrine->leasesSignedThisMonth($ids);
+        // TCK-3021 — le `<lastmod>` du sitemap : cf. `DatesDeProfil`.
+        $datesDuPortefeuille = DatesDeProfil::duPortefeuille('agency_id', $ids);
 
         // TCK-2520 — une ligne de l'annuaire, réutilisée pour la place « Mise en avant » ci-dessous.
-        $enLigne = function (Agency $agence, array $portefeuilles, array $avis, array $couvertures, array $bauxDuMois): array {
+        $enLigne = function (Agency $agence, array $portefeuilles, array $avis, array $couvertures, array $bauxDuMois) use ($datesDuPortefeuille): array {
             $portefeuille = $portefeuilles[(int) $agence->id];
 
             return [
@@ -200,6 +204,7 @@ class PublicAgencyController extends Controller
                 'cover' => $couvertures[(int) $agence->id] ?? [],
                 'leases_signed_this_month' => $bauxDuMois[(int) $agence->id] ?? 0,
                 'median_response_minutes' => $agence->median_response_minutes,
+                'updated_at' => DatesDeProfil::iso($agence->updated_at, $datesDuPortefeuille[(int) $agence->id] ?? null),
             ];
         };
         $data = $agences->getCollection()
@@ -306,14 +311,17 @@ class PublicAgencyController extends Controller
     {
         // TCK-600 (ADR-0048) — une agence suspendue ou désactivée quitte le site : la fiche suit
         // l'annuaire (`index`), qui ne liste que les agences `active`.
-        $agency = Agency::query()
-            ->where('slug', $slug)
+        $publique = fn () => Agency::query()
             ->where('status', AgencyStatus::Active)
             ->where('kind', AgencyKind::Standard)
             // TCK-2937 (ADR-0125 § 5) — pas de fiche publique avant la première vérification.
             ->visibleInPublicDirectory()
-            ->with('addresses')
-            ->first();
+            ->with('addresses');
+
+        // TCK-3022 (ADR-0141 § 4) — le slug courant d'abord ; sinon un slug QUITTÉ (`former_slugs`),
+        // sous les mêmes filtres : la réponse porte alors `canonical_slug`, que le front redirige.
+        $agency = $publique()->where('slug', $slug)->first()
+            ?? $publique()->whereJsonContains('former_slugs', $slug)->orderBy('id')->first();
 
         abort_if($agency === null, 404);
 
@@ -456,6 +464,9 @@ class PublicAgencyController extends Controller
             'data' => [
                 'id' => $agency->id,
                 'slug' => $agency->slug,
+                // TCK-3022 — présent seulement quand l'adresse demandée est un ancien slug (même
+                // contrat que l'agent, TCK-2519).
+                ...($agency->slug !== $slug ? ['canonical_slug' => $agency->slug] : []),
                 'name' => $agency->name,
                 'description' => $agency->description,
                 'license_number' => $agency->license_number,
@@ -469,6 +480,9 @@ class PublicAgencyController extends Controller
                 // ni le numéro de son administrateur ({@see Agency::numeroWhatsAppPublic()}).
                 ...(($whatsApp = $agency->numeroWhatsAppPublic()) !== null ? ['phone_whatsapp' => $whatsApp] : []),
                 'city' => $agency->addresses->first()?->city,
+                // TCK-3033 (ADR-0141 § 7) — le profil Google Business, émis en `sameAs` par la fiche ; absent
+                // sinon. Rejugé à la lecture : une valeur écrite hors de `AgencyUpdateRequest` ne sort pas.
+                ...(ProfilGoogleBusiness::estAdmise($agency->google_business_url) ? ['google_business_url' => $agency->google_business_url] : []),
                 // TCK-2518 — la vitrine. Tous facultatifs : `null` / `[]`, la fiche s'en passe sans trou.
                 'tagline' => $agency->tagline,
                 'highlights' => array_values($agency->highlights ?? []),

@@ -1,0 +1,236 @@
+{
+ "ticket": "TCK-3087",
+ "coque": false,
+ "etend": "TCK-3036.json",
+ "ecrans": [
+  {
+   "page": "console-f09-utilisateurs",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Support · recherche par téléphone",
+   "route": "/super-admin/users?search=77%20412",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f09-utilisateurs/a-0-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateurs/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateurs/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-utilisateurs",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Super-admin · jeton « Verrouillés »",
+   "route": "/super-admin/users?etat=locked",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-utilisateurs/a-1-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateurs/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateurs/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-utilisateurs",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Super-admin · récemment consultées",
+   "route": "/super-admin/users",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-utilisateurs/a-2-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateurs/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateurs/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-utilisateurs",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Aucun résultat",
+   "route": "/super-admin/users?search=77%20999",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f09-utilisateurs/a-3-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateurs/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateurs/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-utilisateur",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Support · Awa verrouillée",
+   "route": "/super-admin/users/180",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f09-utilisateur/a-0-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateur/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateur/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-utilisateur",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Support · menu « ⋯ » réduit",
+   "route": "/super-admin/users/180",
+   "persona": "console-support (menu-des-gestes cliqué)",
+   "references": {
+    "telephone": "references/console-f09-utilisateur/a-1-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateur/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateur/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-utilisateur",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Super-admin · menu « ⋯ » ouvert",
+   "route": "/super-admin/users/180",
+   "persona": "super-admin (menu-des-gestes cliqué)",
+   "references": {
+    "telephone": "references/console-f09-utilisateur/a-2-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateur/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateur/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-utilisateur",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Dialogue « Consulter en tant qu’Awa Ndiaye »",
+   "route": "/super-admin/users/180",
+   "persona": "super-admin (menu, puis « Consulter en tant que … »)",
+   "references": {
+    "telephone": "references/console-f09-utilisateur/a-3-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateur/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateur/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-utilisateur",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Admin d’agence (Moussa Diop)",
+   "route": "/super-admin/users/2",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-utilisateur/a-4-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateur/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateur/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-utilisateur",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Opérateur visé (Pape Ndiaye)",
+   "route": "/super-admin/users/179",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-utilisateur/a-5-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateur/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateur/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-utilisateur",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Aucune session (Bineta Faye)",
+   "route": "/super-admin/users/180",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f09-utilisateur/a-6-telephone.json",
+    "bureau-1440": "references/console-f09-utilisateur/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f09-utilisateur/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/users ; /super-admin/users/<id>",
+  "persona": "super-admin ; console-support (jeton d’un opérateur `support` à frapper : écrans liste 0, fiche 0, 1, 6)",
+  "etat": "Base de dev : 180 = Awa Ndiaye (cliente, sans session ; le verrou des écrans 0 à 3 se pose par cinq échecs de connexion, `LoginLock`, et se lève seul après 15 min), 2 = Admin Dakar Immo (admin d’agence), 179 = Support Audit (opérateur `support`). L’écran 6 de la maquette (Bineta Faye, sans session ni rattachement) se relève sur 180 hors verrou. Liste écran 2 : l’opérateur doit avoir consulté des fiches (`viewed_by_me`). Relevé du 2026-12-03.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "ligne de personne",
+   "produit": "[data-testid^=super-admin-user-]",
+   "maquette": "tbody tr"
+  },
+  {
+   "nom": "ligne de personne (téléphone)",
+   "produit": "[data-testid=utilisateurs-telephone] li",
+   "maquette": ".min-h-\\[72px\\]"
+  },
+  {
+   "nom": "entrée d’activité",
+   "produit": "[data-testid=entree-d-activite]",
+   "maquette": "li.flex.gap-4"
+  },
+  {
+   "nom": "session",
+   "produit": "[data-testid=sessions] li",
+   "maquette": "li.h-\\[48px\\]"
+  }
+ ],
+ "zones": [],
+ "alias": {
+  "Awa Ndiaye": "<nom de la personne>",
+  "Moussa Diop": "Admin Dakar Immo",
+  "Pape Ndiaye": "Support Audit",
+  "Bineta Faye": "Awa Ndiaye"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "jetons « Opérateurs », « Agence… »",
+   "propriete": "remplacé",
+   "exception": "technique",
+   "motif": "Aucun filtre d’opérateur ni de jeton d’agence dans `admin/users` (TCK-3081) : les quatre jetons d’état du ticket, puis « Filtres » qui garde rôle, agence, statut, e-mail et double authentification (AC8)."
+  },
+  {
+   "ecran": "console-f09-utilisateur a-0-*",
+   "element": "« verrouillée depuis 14:12 »",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "L’API ne sert que l’échéance du verrou (`locked_until`), pas son début : « jusqu’à 14:27 » seul."
+  },
+  {
+   "ecran": "console-f09-utilisateur a-*",
+   "element": "lieu et appareil d’une session (« Chrome · Dakar »)",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "`ip` et `user_agent` sont servis nuls (TCK-3081) : le nom du jeton traduit (« Navigateur ou application ») et sa dernière utilisation."
+  },
+  {
+   "ecran": "a-*",
+   "element": "accords (« la personne », « elle »)",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Aucun genre dans l’API : la fiche dit « la personne », au féminin grammatical, pour tous."
+  },
+  {
+   "ecran": "console-f09-utilisateur a-0-*",
+   "element": "« Renvoyer l’accès » (description)",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "Le geste envoie un lien de réinitialisation par e-mail ET ferme les sessions (`forcePasswordReset`) : la description le dit ; absent sans e-mail ou sur un opérateur (refus de l’API)."
+  }
+ ]
+}

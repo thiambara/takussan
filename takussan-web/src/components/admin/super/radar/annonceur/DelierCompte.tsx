@@ -12,6 +12,7 @@ import type { ApiError } from '@/lib/api';
 import { releaseRadarAdvertiserAccount } from '@/lib/queries/radar';
 import { RADAR_ACCOUNT_RELEASE_REASON_MAX, type RadarAccountReleaseResponse } from '@/types/radar';
 import { useMessageEchecAnnonceur } from './useMessageEchecAnnonceur';
+import { Geste } from '@/components/admin/super/briques/Geste';
 
 interface DelierCompteProps {
   readonly annonceurId: number;
@@ -27,7 +28,16 @@ interface DelierCompteProps {
  * la réclamation renvoie au support. Le `super_admin` le délie, avec un motif facultatif (journalisé). Offert par la fiche
  * seulement quand l'API le dit (`account.releasable`) ; l'API rejuge (409) un STOP ou une révocation survenus depuis.
  */
-export function DelierCompte({ annonceurId, parReclamation, onDelie }: DelierCompteProps) {
+/** TCK-3037 (ADR-0142 § 2) — `advertisers/{advertiser}/release-account` : `platform.radar.publish`. Sans le geste, rien n'est rendu. */
+export function DelierCompte(props: DelierCompteProps) {
+  return (
+    <Geste geste="platform.radar.publish">
+      <DelierCompteAutorise {...props} />
+    </Geste>
+  );
+}
+
+function DelierCompteAutorise({ annonceurId, parReclamation, onDelie }: DelierCompteProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser.account');
   const messageEchec = useMessageEchecAnnonceur();
   const champMotif = useId();

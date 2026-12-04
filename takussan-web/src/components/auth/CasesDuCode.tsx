@@ -33,11 +33,16 @@ interface CasesDuCodeProps {
   readonly figee?: boolean;
   readonly 'aria-describedby'?: string;
   readonly className?: string;
+  /**
+   * TCK-3040 — les cases occupent toute la largeur, en deux groupes de trois (maquette `console-entree`) : l'écran
+   * de preuve de la console. Sans elle, six cases de 48 px, comme le code SMS.
+   */
+  readonly etalees?: boolean;
 }
 
 export const LONGUEUR_DU_CODE = 6;
 
-export function CasesDuCode({ id, valeur, onChange, erreur = false, desactive = false, figee = false, className, ...aria }: CasesDuCodeProps) {
+export function CasesDuCode({ id, valeur, onChange, erreur = false, desactive = false, figee = false, etalees = false, className, ...aria }: CasesDuCodeProps) {
   // Le champ reçoit le focus à l'arrivée sur l'écran du code (le `autoFocus` du champ d'avant) : le
   // clavier numérique reste ouvert, et le SMS se propose.
   const champ = useRef<HTMLInputElement>(null);
@@ -56,7 +61,9 @@ export function CasesDuCode({ id, valeur, onChange, erreur = false, desactive = 
             aria-hidden="true"
             data-case-du-code=""
             className={cn(
-              'inline-flex h-14 w-12 flex-none items-center justify-center rounded-lg border bg-card font-display text-affiche-26 font-semibold tabular-nums',
+              'inline-flex h-14 items-center justify-center rounded-lg border bg-card font-display text-affiche-26 font-semibold tabular-nums',
+              etalees ? 'min-w-0 flex-1' : 'w-12 flex-none',
+              etalees && i === 2 && 'mr-2',
               erreur
                 ? 'border-destructive text-destructive'
                 : courante

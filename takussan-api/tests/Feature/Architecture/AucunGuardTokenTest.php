@@ -76,6 +76,13 @@ class AucunGuardTokenTest extends TestCase
         'GET api/public/geo/cities/{city}' => self::PUBLIQUE,
         'GET api/public/geo/neighborhoods' => self::PUBLIQUE,
         'GET api/public/geo/regions' => self::PUBLIQUE,
+        // TCK-3026 — les pages de lieu et leur énumération pour le sitemap.
+        'GET api/public/places' => self::PUBLIQUE,
+        'GET api/public/places/{city}/{neighborhood?}' => self::PUBLIQUE,
+        // TCK-3031 — l'indice des prix demandés, ses séries et son CSV.
+        'GET api/public/market-index' => self::PUBLIQUE,
+        'GET api/public/market-index/history' => self::PUBLIQUE,
+        'GET api/public/market-index.csv' => self::PUBLIQUE,
         'POST api/public/geo/resolve-link' => self::PUBLIQUE,
         'GET api/public/properties' => self::PUBLIQUE,
         'GET api/public/properties/by-ids' => self::PUBLIQUE,
@@ -88,6 +95,10 @@ class AucunGuardTokenTest extends TestCase
         'GET api/public/properties/search' => self::PUBLIQUE,
         // TCK-2569 — la déclaration des emplacements sponsorisés affichés.
         'POST api/public/properties/sponsored-impressions' => self::PUBLIQUE,
+        // TCK-3025 — une mesure de Core Web Vitals d'un visiteur, sans identifiant.
+        'POST api/public/web-vitals' => self::PUBLIQUE,
+        // TCK-3019 — la déclaration d'une recherche affichée (jeton signé du journal).
+        'POST api/public/properties/search-journal' => self::PUBLIQUE,
         'GET api/public/properties/sitemap' => self::PUBLIQUE,
         'GET api/public/properties/{property}/documents/{document}/file' => self::PUBLIQUE,
         'GET api/public/properties/{slug}' => self::PUBLIQUE,

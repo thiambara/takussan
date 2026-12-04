@@ -41,6 +41,8 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   'src/components/ui/calendar.tsx': 'calendrier',
   'src/components/bookings/CalendrierDesNuits.tsx': 'calendrier',
   'src/components/console/Pagination.tsx': 'pagination',
+  // TCK-3028 — « Page précédente » de la liste des annonces d'une page de lieu : une page de résultats plus tôt, pas un retour.
+  'src/components/public/lieu/PageDuLieu.tsx': 'pagination',
   'src/components/inventory/InventoryList.tsx': 'pagination',
   'src/components/maintenance/MaintenanceList.tsx': 'pagination',
   'src/components/maintenance/MaintenanceHistoryByProperty.tsx': 'pagination',
@@ -87,14 +89,30 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   // téléphone, la flèche unique (`BoutonFlecheDeRetour`).
   'src/components/auth/RetourDEntree.tsx': 'hors-app',
   'src/components/home/Navbar.tsx': 'hors-app',
-  'src/components/layout/SuperAdminSidebar.tsx': 'hors-app',
-  'src/app/(super-admin)/super-admin/agency-upgrade-requests/[id]/page.tsx': 'hors-app',
+  // TCK-3086, TCK-3087 — « ← Passages en agence », « ← Retour aux utilisateurs » : la console `/super-admin` (la page
+  // `agency-upgrade-requests/[id]` ne rend plus que `DemandeDePassage`, qui porte la flèche).
+  'src/components/admin/super/passages/DemandeDePassage.tsx': 'hors-app',
+  'src/components/admin/super/user-detail.tsx': 'hors-app',
   'src/components/admin/super/agency-detail.tsx': 'hors-app',
+  // TCK-3085 — pièce précédente / suivante de la visionneuse KYC plein écran : un carrousel, pas un retour.
+  'src/components/admin/super/kyc/PiecesDuDossier.tsx': 'carrousel',
   'src/components/admin/super/radar/annonceur/RadarAdvertiserCard.tsx': 'hors-app',
-  'src/components/admin/super/radar/cibles/RadarCibleFiche.tsx': 'hors-app',
   'src/components/admin/super/radar/cibles/RevisionsDemande.tsx': 'hors-app',
   'src/components/admin/super/radar/fiche/RadarListingFiche.tsx': 'hors-app',
   'src/components/admin/super/radar/publication/RadarPublication.tsx': 'hors-app',
+  // TCK-3052, TCK-3051 — la modération de la console : « ‹ » de retour à la file au téléphone et élément précédent du
+  // dossier (hors de la coque), pages de la file (pagination).
+  'src/components/admin/super/moderation/DossierDeModeration.tsx': 'hors-app',
+  'src/components/admin/super/moderation/conversations/DossierDuFil.tsx': 'hors-app',
+  'src/components/admin/super/moderation/ListeDeModeration.tsx': 'pagination',
+  'src/components/admin/super/moderation/conversations/FileDesConversations.tsx': 'pagination',
+  // TCK-3075 — « Revenir à la valeur par défaut » d'un paramètre (Undo2) : défaire une saisie, pas un retour.
+  'src/components/admin/super/platform-settings.tsx': 'annuler',
+  // TCK-3062 — « ← Annonceurs » de la tête d'état de la fiche annonceur : la console, hors de la coque.
+  'src/components/admin/super/radar/annonceur/TeteDEtat.tsx': 'hors-app',
+  // Clôture du 2026-12-04 — « ← Retour à la fiche » de l'état « Réservé » d'une sous-page de fiche (`CarteReservee`) :
+  // la console, hors de la coque, au bureau seul (au téléphone, la flèche de la barre).
+  'src/components/admin/super/briques/PageReservee.tsx': 'hors-app',
 };
 
 /**

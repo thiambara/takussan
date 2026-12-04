@@ -57,13 +57,47 @@ class DateInventoryByValueTest extends TestCase
     private const CLES_JAMAIS_ATTEINTES = [
         'App\Http\Resources\AgencyUpgradeRequestResource::shared_identifiers' => '`when(super-admin)` — des listes '
             .'`{id, name}` d\'agences (TCK-601), jamais une date. Le parcours ne lit pas en super-admin.',
+        // TCK-3054
+        'App\Http\Resources\AnnouncementResource::dismissals_count' => '`whenCounted()` sur `include=dismissalsCount` '
+            .'(« fermée par N personnes ») : un ENTIER, jamais une date. Le sujet du parcours ne charge pas le compte.',
+        'App\Http\Resources\Api\Admin\PlanResource::0' => '`mergeWhen()` des agrégats d\'impact (TCK-3045), posés par '
+            .'`PlanController` seul : des comptes et une chaîne décimale, jamais une date. Le sujet nu n\'a pas d\'agrégats.',
         'App\Http\Resources\Api\Admin\PlatformPayoutResource::breakdown' => '`when()` sur un `additional()` que seul '
             .'`PlatformPayoutController::presenter()` pose (TCK-1205) : `PlatformPayoutService::breakdown()`, '
             .'`{booking, lease}` × `{count, gross, fees}` — un ENTIER et deux montants, jamais une date.',
+        // TCK-3043
+        'App\Http\Resources\Api\Admin\PlatformPayoutResource::payments' => '`when()` sur un `additional()` que seul '
+            .'`PlatformPayoutController::presenter()` pose : `PlatformPayoutService::payments()`, dont la seule date, '
+            .'`paid_at`, sort par `BaseResource::instantOnWire()` (ADR-0018) ; le reste, des chaînes et des montants.',
+        'App\Http\Resources\Api\Admin\PlatformPayoutResource::payments_count' => '`when()` sur un `additional()` que seul '
+            .'`PlatformPayoutController::presenter()` pose : un ENTIER, jamais une date.',
+        // TCK-3063
+        'App\Http\Resources\Api\Admin\RadarAdvertiserResource::claim_reminders' => '`when()` sur les sous-requêtes '
+            .'`claim_reminders_sent`/`claim_reminders_last_at` que seul `RadarAdvertiserController::index` pose dans « Accord reçu » '
+            .'(et l\'historique de `asCard()`, que le parcours ne résout pas) : `{sent, max, last_sent_at, next_possible_at}`, dont '
+            .'les dates sortent par `BaseResource::instantOnWire()` (ADR-0018) ; épinglées par `RadarClaimReminderTest`.',
         'App\Http\Resources\Api\Admin\RadarAdvertiserResource::counts' => '`when()` sur des `withCount` aliasés (`reviewed_count`, '
             .'`contacted_count`, `consented_count`) que seul `RadarAdvertiserController::index` pose (TCK-2388) : trois '
             .'ENTIERS, jamais une date. Le sujet du parcours vient d\'une factory, pas de cette requête.',
+        // TCK-3066
+        'App\Http\Resources\Api\Admin\RadarListingResource::closed' => '`when()` sur la clôture que seul '
+            .'`RadarListingResource::withClosure()` pose (fiche seule : `show`, gestes, `source`) : `{event, by: {id, name}, at}`, '
+            .'dont la seule date, `at`, sort par `BaseResource::iso()` (ADR-0018) ; épinglée par `RadarListingClosedByTest`.',
+        // TCK-3064
+        'App\Http\Resources\Api\Admin\RadarListingResource::property' => '`whenLoaded()` sur la relation posée par '
+            .'`RadarListingResource::preparePage()` sous `filter[source_gone]=1` seulement : `{id, title, reference_number, slug, '
+            .'is_public}` du bien représenté, jamais une date. Le sujet du parcours ne passe pas par la page.',
+        // TCK-3064
+        'App\Http\Resources\Api\Admin\RadarTargetResource::funnel' => '`when()` sur l\'attribut posé par '
+            .'`RadarTargetFunnel::attach()` sous `include=funnel` seulement : quatre ENTIERS (`found`, `reviewed`, `contacted`, '
+            .'`published`), jamais une date. Le sujet du parcours vient d\'une factory.',
         // TCK-2958 — sur demande (`avecGestes`) : la page du show et la relecture d'une carte du fil.
+        // TCK-3081 — `when()` sur l'attribut que `UserDetailController::show` ne pose que pour le `super_admin` : un
+        // booléen et un code de refus (`target_self`…), jamais une date.
+        'App\Http\Resources\Api\Admin\UserDetailResource::can_impersonate' => '`when(super_admin)` — un booléen, '
+            .'jamais une date (TCK-3081).',
+        'App\Http\Resources\Api\Admin\UserDetailResource::impersonation_refusal' => '`when(super_admin)` — un code '
+            .'de refus ou null, jamais une date (TCK-3081).',
         'App\Http\Resources\BookingResource::abilities' => '`when()` sur un lecteur passé par `avecGestes()` (TCK-2958) : '
             .'`confirm`, `reject`, `cancel`, trois booléens, jamais une date.',
         // TCK-2879
@@ -150,10 +184,17 @@ class DateInventoryByValueTest extends TestCase
         'App\Http\Resources\ConversationResource::unread_count' => "`whenHas('unread_count')` — un compteur ENTIER "
             .'(`(int)`), jamais une date. Il vient du seul `withCount` de `ConversationController::index` '
             .'(TCK-579) ; le sujet vient d\'une factory, pas de cette requête.',
+        // TCK-3049 — la console des crédits seule (`AdminCreditWalletController::show`).
+        'App\Http\Resources\Credits\CreditLotResource::expired_credits' => "`whenHas('expired_credits')` — un compte ENTIER "
+            .'de crédits (`(int)`), jamais une date. Il ne vient que du `selectRaw` de `AdminCreditWalletController::show` ; '
+            .'le sujet vient d\'une factory, pas de cette requête.',
         // TCK-2924
         'App\Http\Resources\Credits\CreditLotResource::state' => "`whenHas('state')` — `spent` ou `expired`, une "
             .'chaîne de `CreditLot::stateSql()` (TCK-2924), jamais une date. Elle ne vient que du `addSelect` de '
             .'`CreditLotController::index` ; le sujet vient d\'une factory, pas de cette requête.',
+        // TCK-3049 — la console des crédits seule (`AdminCreditWalletController::show`).
+        'App\Http\Resources\Credits\CreditMovementResource::balance_after' => "`whenHas('balance_after')` — un solde ENTIER "
+            .'(`(int)`), jamais une date. Il ne vient que de la fenêtre SQL de `AdminCreditWalletController::show`.',
         'App\Http\Resources\CustomerResource::bookings_count' => "`when()` sur l'attribut `bookings_count` (TCK-2589, `include=bookingsCount`) — "
             .'un compteur ENTIER, jamais une date. Même raison que `tasks_count`.',
         'App\Http\Resources\CustomerResource::leases_count' => "`when()` sur l'attribut `leases_count` (TCK-2589, `include=leasesCount`) — "

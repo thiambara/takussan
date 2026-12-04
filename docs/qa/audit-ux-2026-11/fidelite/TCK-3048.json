@@ -1,0 +1,310 @@
+{
+ "ticket": "TCK-3048",
+ "coque": false,
+ "etend": "TCK-3036.json",
+ "ecrans": [
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Annonces",
+   "route": "/super-admin/boosts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-0-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Offrir une Vedette (bien cherché, carte du bien)",
+   "route": "/super-admin/boosts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-1-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine la liste des annonces sans dialogue (`AnnoncesTelephone`) : le téléphone se relève sans ouvrir le dialogue (aucun geste au téléphone, AC7)."
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Annuler une Vedette (remboursement chiffré)",
+   "route": "/super-admin/boosts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-2-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine la liste des annonces sans dialogue (`AnnoncesTelephone`) : le téléphone se relève sans ouvrir le dialogue (aucun geste au téléphone, AC7)."
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Agences dans l’annuaire",
+   "route": "/super-admin/boosts/agences",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-3-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route de l’écran."
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Offrir une place dans l’annuaire",
+   "route": "/super-admin/boosts/agences",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-4-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route de l’écran."
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Retirer une place achetée (prorata)",
+   "route": "/super-admin/boosts/agences",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-5-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route de l’écran."
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Offres et prix",
+   "route": "/super-admin/boosts/catalogue",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-6-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route de l’écran."
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Retirer une offre de la vente",
+   "route": "/super-admin/boosts/catalogue",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-7-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route de l’écran."
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 8,
+   "nom": "Mesure (jours à zéro gardés)",
+   "route": "/super-admin/boosts/stats",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-8-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 9,
+   "nom": "Aucune annonce mise en avant",
+   "route": "/super-admin/boosts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-9-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-9-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-9-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route et l’état vide de l’écran."
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 10,
+   "nom": "Erreur de lecture",
+   "route": "/super-admin/boosts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-10-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-10-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-10-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route et le blocage de la lecture de l’écran."
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "ecran": 11,
+   "nom": "Niveau Support : réservé",
+   "route": "/super-admin/boosts",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f10-mise-en-avant/a-11-telephone.json",
+    "bureau-1440": "references/console-f10-mise-en-avant/a-11-bureau-1440.json",
+    "bureau-1280": "references/console-f10-mise-en-avant/a-11-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/boosts",
+  "persona": "console-super-admin ; console-support (écran 11)",
+  "etat": "Le parc seedé : des Vedettes actives et en pause (bien dépublié), des offres du catalogue, des places d'annuaire. Écrans 1-2 : « Offrir une Vedette… » puis un bien cherché et choisi ; « Annuler… » sur une Vedette active. Écrans 4-5 : « Offrir une place… », « Retirer… » sur une place achetée. Écran 7 : « En vente » décoché d'une offre. Écran 9 : `?statut=active&recherche=<sans résultat>` (le vide). Écran 10 : `--bloquer '*/api/super-admin/boosts*'`. Le téléphone de la maquette est la liste des annonces en lecture (la mesure pour l'écran 8).",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "onglets de la mise en avant",
+   "produit": {
+    "boiteDe": "Agences dans l’annuaire",
+    "min": 20
+   },
+   "maquette": {
+    "boiteDe": "Agences dans l’annuaire",
+    "min": 20
+   }
+  },
+  {
+   "nom": "chiffres de tête",
+   "produit": {
+    "boiteDe": "Crédits dépensés ce mois",
+    "min": 60
+   },
+   "maquette": {
+    "boiteDe": "Crédits dépensés ce mois",
+    "min": 60
+   }
+  },
+  {
+   "nom": "table des annonces",
+   "produit": {
+    "boiteDe": "Reste",
+    "min": 200
+   },
+   "maquette": {
+    "boiteDe": "Reste",
+    "min": 200
+   },
+   "contenu": false
+  },
+  {
+   "nom": "courbe et table de la mesure (pied compris)",
+   "produit": {
+    "boiteDe": "Impressions par jour",
+    "min": 120
+   },
+   "maquette": {
+    "boiteDe": "Impressions par jour",
+    "min": 120
+   },
+   "contenu": false
+  },
+  {
+   "nom": "dialogue du geste",
+   "produit": {
+    "boiteDe": "Ce qui va se passer",
+    "min": 200
+   },
+   "maquette": {
+    "boiteDe": "Ce qui va se passer",
+    "min": 200
+   }
+  }
+ ],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
+  }
+ ],
+ "alias": {
+  "Vous confirmerez avec votre second facteur.": "Un second facteur peut vous être demandé.",
+  "Second facteur demandé.": "Un second facteur peut vous être demandé."
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "titres des biens, noms d'agences et d'opérateurs, crédits, comptes, dates",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Ceux de l'API et des seeders."
+  },
+  {
+   "ecran": "a-0-*, a-9-*",
+   "element": "détail de la tuile « Crédits dépensés ce mois » (« 90 achats · voir Offres et prix »)",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "`meta` des boosts rend les crédits du mois, pas le nombre d'achats ; le détail dit « Voir Offres et prix », où les ventes du mois sont comptées par offre."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "cause de la pause (« à republier »)",
+   "propriete": "texte",
+   "exception": "ticket",
+   "motif": "Le ticket fixe « le bien n’est plus publié » : la seule cause de pause dans le code (`BoostLifecycle::pause`)."
+  },
+  {
+   "ecran": "a-3-*",
+   "element": "compte sur les puces de période",
+   "propriete": "absent",
+   "exception": "technique",
+   "motif": "`agency-spotlights` ne rend pas de compte par période ; les puces filtrent côté serveur sans compte."
+  },
+  {
+   "ecran": "a-5-*",
+   "element": "motif du retrait d'une place",
+   "propriete": "absent",
+   "exception": "technique",
+   "motif": "`DELETE agency-spotlights/{id}` n'accepte pas de motif ; le retrait est journalisé sans."
+  },
+  {
+   "ecran": "a-8-*",
+   "element": "choix de la période",
+   "propriete": "forme",
+   "exception": "technique",
+   "motif": "Raccourcis 7/30/90 jours puis deux sélecteurs de date bornés (P230.05) au lieu d'un menu."
+  }
+ ]
+}

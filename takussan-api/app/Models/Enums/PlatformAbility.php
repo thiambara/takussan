@@ -69,4 +69,20 @@ enum PlatformAbility: string
     {
         return in_array($this, self::forLevel($level), true);
     }
+
+    /**
+     * TCK-3037 (ADR-0142 § 2) — le niveau le plus bas qui porte ce geste, dérivé de {@see self::forLevel()} : l'état
+     * « Réservé » de la console le nomme sans recopier la matrice. Parcouru du plus bas au plus haut, explicitement
+     * (l'ordre de `PlatformProfileLevel::cases()` est l'inverse).
+     */
+    public function minimumLevel(): PlatformProfileLevel
+    {
+        foreach ([PlatformProfileLevel::Viewer, PlatformProfileLevel::Support] as $level) {
+            if ($this->grantedTo($level)) {
+                return $level;
+            }
+        }
+
+        return PlatformProfileLevel::SuperAdmin;
+    }
 }

@@ -70,6 +70,10 @@ return [
         'plan_unavailable' => 'Le plan du passage en pro est introuvable ou retiré : réactivez-le avant d\'approuver.',
         // TCK-2730 — l'abonnement ouvert porte une commission ou des quotas négociés : le passage les clôturerait sans les reporter.
         'subscription_has_overrides' => 'L\'abonnement en cours de cette agence porte des dérogations (commission ou quotas) : retirez-les avant d\'approuver son passage en agence professionnelle.',
+        // TCK-3080 — « Relancer pour le KYC » d'une demande de passage.
+        'kyc_already_verified' => 'Le dossier KYC de cette agence est déjà vérifié : il n\'y a rien à relancer.',
+        'not_pending' => 'Cette demande de passage est déjà tranchée.',
+        'remind_too_soon' => 'Une relance a déjà été envoyée il y a moins de 24 heures.',
     ],
     'agent_absence' => [
         'overlaps' => 'Ñàkk bu jëm ci moom dafa am ba noppi walla mu ngi dox ci diir boobu.',
@@ -100,6 +104,10 @@ return [
         'provider_unknown' => 'Fournisseur IA inconnu.',
         'role_unknown' => 'Rôle IA inconnu.',
         'usage_unknown' => 'Usage IA inconnu.',
+    ],
+    // TCK-3054 — la relance d'une annonce.
+    'announcement' => [
+        'not_stopped' => 'Seule une annonce arrêtée peut être relancée.',
     ],
     'auth' => [
         'account_blocked' => 'Kont bii dañu ko tëj.',
@@ -203,6 +211,10 @@ return [
         'spotlight_too_far' => 'La mise en avant se réserve au plus :days jours à l’avance.',
         'spotlight_key_reused' => 'Cette demande d’achat a déjà servi pour une autre ville : rouvrez le formulaire.',
     ],
+    // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'conversation_report' => [
+        'already_handled' => 'Les signalements de ce fil ont déjà été traités.',
+    ],
     'conversation' => [
         // TCK-2859 (ADR-0114 § 2) — un seul signalement par auteur et par fil.
         'already_reported' => 'Vous avez déjà signalé cette conversation.',
@@ -280,6 +292,8 @@ return [
     ],
     'failed_job' => [
         'bulk_retry_limit' => 'Liggéey yu daanu dafa bari lool ngir tàmbaliwaat leen benn yoon.',
+        // TCK-3071 — le rejeu d'une tâche non sûre, refusé sans `force`.
+        'replay_unsafe' => 'Ce rejeu peut appliquer une seconde fois un geste d\'argent ou un envoi : confirmez avec « Rejouer quand même ».',
     ],
     'feature_flag' => [
         'unknown' => 'Fonctionnalité bii xamuñu ko.',
@@ -306,6 +320,10 @@ return [
         // TCK-2893
         'attached_to_open_booking' => 'Ce garant est déclaré sur une candidature ou une offre en cours : retirez-le d\'abord de la demande.',
         'attached_to_open_lease' => 'Garant bii dafa lëkkaloo ak ab bayle buy xaar xaatim walla bu ngi dox : nangeel ko jëlee ci bayle bi njëkk.',
+    ],
+    // TCK-3071 — relancer les sondes : une fois toutes les 30 s par opérateur.
+    'health' => [
+        'refresh_throttled' => 'Les sondes viennent d\'être relancées. Réessayez dans :seconds s.',
     ],
     'http' => [
         'bad_gateway' => 'Benn service bu nu bokk tontuwul ni mu waroon.',
@@ -408,6 +426,9 @@ return [
         'locked' => 'Dossier KYC bu ñu dëggal, dañu koy tëj.',
         'not_transitionable' => 'Dossier KYC bu ñu yónni rekk lañu mën a saytu.',
         'unknown_document_type' => 'Xeetu kayitu KYC bii xamuñu ko.',
+        // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.
+        'remind_too_soon' => 'L\'agence a déjà été prévenue il y a moins de 24 heures.',
+        'remind_without_expiry' => 'Ce dossier n\'a pas d\'échéance : il n\'y a rien à rappeler.',
     ],
     'lead' => [
         'already_converted' => 'Laaj bii def nañu ko fiche kiliyaan ba noppi.',
@@ -534,6 +555,8 @@ return [
         'claimed_by_other' => 'Beneen modérateur moo ngi ci lii.',
         'decision_invalid_for_type' => 'Dogal bii mënul am ci xeetu lii.',
         'platform_hold' => 'Platform bi moo far yégle bii : platform bi rekk mën koo delloo ci internet.',
+        // TCK-3053 — « Retirer du site… » sur un bien déjà verrouillé.
+        'platform_hold_exists' => 'Cette annonce est déjà retirée par la plateforme : son verrou se lève par la file de modération.',
     ],
     'onboarding' => [
         'agent_not_owner' => 'Amul nga sañ-sañ ci profil agent bii.',
@@ -635,6 +658,22 @@ return [
         'change_requires_proof' => 'Ngir soppi nimero bu ñu dëggal, wonal ci kanam ne yaa ko yor : code bi ñu yónne ci nimero boobu, walla sa baatu jàll.',
         'no_verified_number' => 'Amul benn nimero bu ñu dëggal ci kont bii.',
     ],
+    // TCK-3027 (ADR-0141 § 5) — wolof en pause (décision du 2026-10-16) : le texte français tel quel.
+    'place_text' => [
+        'already_published' => 'Ce texte est déjà publié.',
+        'changed' => 'Ce texte a changé depuis que vous l\'avez ouvert : rechargez-le, relisez-le, puis publiez.',
+        'draft_invalid' => 'Le brouillon rédigé ne respecte pas le format des textes de lieu : rien n\'a été enregistré. Redemandez-en un.',
+        'draft_refused' => 'La rédaction par l\'IA est indisponible pour le moment (coupée ou plafond du jour atteint).',
+        'draft_unavailable' => 'Aucun modèle n\'a pu rédiger le brouillon. Réessayez dans quelques instants.',
+        'markdown_code' => 'Ni bloc de code ni tableau : le texte d\'un lieu n\'admet que titres, paragraphes, listes et liens internes.',
+        'markdown_external_link' => 'Un lien doit mener à une page du site (commencer par « / »).',
+        'markdown_heading' => 'Seuls les titres de niveau 2 (##) et 3 (###) sont admis.',
+        'markdown_html' => 'Le texte ne peut pas contenir de HTML.',
+        'markdown_image' => 'Le texte ne peut pas contenir d\'image.',
+        'not_found' => 'Ce lieu n\'a pas encore de texte dans cette langue.',
+        'not_published' => 'Ce texte n\'est pas publié.',
+        'place_not_eligible' => 'Seul un quartier approuvé, non fusionné, a une page et peut recevoir un texte.',
+    ],
     'plan' => [
         'in_use' => 'Offre bii, ay abonnement agence ñoo ko jëfandikoo.',
         'upgrade_offer_missing' => 'L\'offre du passage en pro n\'est pas disponible pour le moment.',
@@ -642,7 +681,11 @@ return [
     'platform' => [
         'ability_missing' => 'Sa daraja operatëer mayu la nga def lii.',
         'last_super_admin' => 'Mënuñu dindi super-administratëer bu mujj bi.',
+        // TCK-3081 — changer le niveau d'un opérateur (ADR-0047, amendement du 2026-12-03).
+        'operator_level_unchanged' => 'Cet opérateur a déjà ce niveau.',
         'operator_not_found' => 'Kont bii du operatëer bu dox.',
+        // TCK-3081 — jamais son propre niveau.
+        'operator_self_level' => 'Vous ne pouvez pas changer votre propre niveau.',
         'operator_self_revoke' => 'Mënuloo dindi sa bopp.',
         'revoke_operator_first' => 'Kont bii ab operatëer la : dindi ko ci operatëer yi njëkk.',
         'target_is_operator' => 'Super-administratëer rekk mën a def dara ci kontu operatëer.',
@@ -653,10 +696,18 @@ return [
         'already_exists' => 'Am na reversement ci période bii ba noppi.',
         'items_changed' => 'Une ligne de ce reversement n\'est plus payée depuis la clôture : annulez-le, puis clôturez à nouveau la période.',
         'status_transition_invalid' => 'Soppi statut reversement plateforme bii nangouñu ko.',
+        // TCK-3043 — la clôture confirmée sur un aperçu dont le plan a changé (409).
+        'preview_stale' => 'Les montants ou les lignes de cette clôture ont changé depuis l\'aperçu : relisez-le avant de clôturer.',
     ],
     'privacy' => [
         'request_closed' => 'Laaj bii tëju na : bindal beneen.',
         'request_linked_pending' => 'Cette demande suit son cours dans l\'application, qui la répondra : elle ne se clôt pas à la main.',
+        // TCK-3089 — « Rattacher un compte » : une demande ne change pas de compte une fois rattachée.
+        'request_already_linked' => 'Cette demande est déjà rattachée à un compte.',
+    ],
+    // TCK-3081 — lier un export à une demande de droits.
+    'privacy_request' => [
+        'not_linkable' => 'Cette demande ne peut pas recevoir cet export : elle doit être ouverte, du même compte, d\'accès ou de portabilité.',
     ],
     'profile' => [
         'not_accessible' => 'Profil bii, sañuloo ko jëfandikoo.',
@@ -895,6 +946,8 @@ return [
             'nothing_to_update' => 'Aucun champ à corriger : envoyez au moins un champ de la fiche.',
             'stage_conflict' => 'Cette annonce n\'est plus à cette étape : le geste n\'est pas permis.',
             'no_source_photos' => 'Cette annonce n\'a aucune photo à récupérer à la source : déposez-en à la main.',
+            // TCK-3066 — `POST listings/{listing}/source` hors de `extraction_failed`.
+            'not_failed' => 'L\'extraction de cette annonce n\'a pas échoué : une source ne s\'ajoute qu\'à une extraction en échec.',
         ],
         'duplicate' => [
             'self' => 'Une annonce ne peut pas être le doublon d\'elle-même.',
@@ -1029,6 +1082,16 @@ return [
             'too_soon' => 'La dernière relance, ou la mise en ligne, date de moins d\'une période : la prochaine relance part à partir de :available_at.',
             'under_mandate' => 'Les biens de cet annonceur sont publiés sous mandat : il n\'a pas de compte à activer.',
             'just_sent' => 'Cette relance vient d\'être marquée envoyée : un second marquage ne compterait pas une relance de plus.',
+        ],
+        // TCK-3063 (ADR-0143) — « Relancer la réclamation ».
+        'claim_reminder' => [
+            'revoked' => 'Un accord de cet annonceur est retiré, ou son numéro est effacé : aucune relance ne lui est envoyée.',
+            'nothing_to_claim' => 'Cet annonceur n\'a pas d\'accord confirmé avec une annonce qui attend sa publication : il n\'y a rien à réclamer.',
+            'expired' => 'Le lien de réclamation a expiré : une relance ne le prolonge pas, il faut un nouvel accord.',
+            'reply_pending' => 'Une réponse de cet annonceur attend d\'être tranchée : rien ne lui est envoyé avant.',
+            'limit_reached' => 'Les relances de réclamation sont épuisées : un super-administrateur peut publier pour lui.',
+            'too_soon' => 'La dernière relance de réclamation est trop récente : la prochaine sera possible plus tard.',
+            'not_claimed_by_you' => 'Prenez d\'abord cet annonceur en charge : la relance part sous votre nom.',
         ],
         'mandate' => [
             'disabled' => 'La publication sous mandat est éteinte (ADR-0079 proposé) : rien ne se publie sous mandat.',

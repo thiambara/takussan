@@ -55,7 +55,7 @@ import { RESSOURCES, type DescriptionDeRessource, type NomDeRessource } from './
  * TCK-1800 (`requetes-du-front.tck-1800.test.tsx`) la lit aussi.
  * - `src/app/api/admin-users/[[...path]]/route.ts` → `/api/users` ;
  * - `src/app/api/super-admin/[...path]/route.ts` → `/api/admin` (TCK-145) ;
- * - `src/app/api/super-admin-properties/[[...path]]/route.ts` → `/api/properties` ;
+ * - `src/app/api/super-admin-properties/[[...path]]/route.ts` → `/api/admin/properties` (TCK-3053) ;
  * - `src/app/api/super-admin-users/route.ts` → `/api/admin/users` ;
  * - `src/app/api/impersonation/proxy/[...path]` → `/api` (`cheminParLeRelais`, ADR-0055 §6).
  *
@@ -64,7 +64,7 @@ import { RESSOURCES, type DescriptionDeRessource, type NomDeRessource } from './
  */
 export const RELAIS_DU_BFF: readonly (readonly [string, string])[] = [
   ['/api/admin-users', '/api/users'],
-  ['/api/super-admin-properties', '/api/properties'],
+  ['/api/super-admin-properties', '/api/admin/properties'], // TCK-3053
   ['/api/super-admin-users', '/api/admin/users'],
   ['/api/super-admin/', '/api/admin/'],
   ['/api/impersonation/proxy/', '/api/'],

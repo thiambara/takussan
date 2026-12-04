@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Property;
 
+use App\Services\Seo\IndexNow;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
@@ -17,6 +18,9 @@ use Illuminate\Support\Facades\Http;
  * **Sans configuration, il ne fait rien** — ni appel, ni erreur : la revalidation temporelle du
  * front (300 s) reste la seule. C'est le cas du développement, de la CI (`.env.example` déclare les
  * clés vides), et de tout environnement qui ne pose pas les deux clés.
+ *
+ * TCK-3021 — puis il notifie IndexNow ({@see IndexNow}), qui ne part que de la production : sans
+ * configuration, la revalidation ne fait rien, et la notification non plus — pour ses propres raisons.
  *
  * Mis en file APRÈS la validation de la transaction (`afterCommit`) : invalider avant que la
  * modification soit visible ferait relire au front l'ancienne version, et la remettre en cache.
@@ -39,12 +43,29 @@ class RevalidatePublicPropertyPage implements ShouldQueue
         return [10, 60];
     }
 
+    /**
+     * TCK-3021 (ADR-0141 § 4) — la revalidation, PUIS la notification IndexNow : un moteur appelé
+     * avant que le front ait expiré son cache relirait l'ancienne page. Un refus du front lève et
+     * rejoue le job (la notification n'est pas partie) ; un refus d'IndexNow ne lève jamais
+     * (`IndexNow` le journalise) et ne rejoue donc pas la revalidation. Les gardes « production
+     * seulement » sont dans le service.
+     */
     public function handle(): void
+    {
+        if ($this->slugs === []) {
+            return;
+        }
+
+        $this->revalider();
+        app(IndexNow::class)->notifierFiches($this->slugs);
+    }
+
+    private function revalider(): void
     {
         $url = (string) config('services.public_cache.revalidate_url');
         $secret = (string) config('services.public_cache.revalidate_secret');
 
-        if ($url === '' || $secret === '' || $this->slugs === []) {
+        if ($url === '' || $secret === '') {
             return;
         }
 

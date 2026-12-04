@@ -170,6 +170,183 @@
    "page": "app-visites",
    "approche": "a",
    "bureau1280": true
+  },
+  {
+   "page": "console-entree",
+   "approche": "a"
+  },
+  {
+   "page": "console-alertes",
+   "approche": "a"
+  },
+  {
+   "page": "console-f09-agences",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-accueil",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-coque",
+   "approche": "c"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f09-passages",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f10-rapports",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f10-paiements",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f09-utilisateurs",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f09-utilisateur",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f13-journal",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f13-sante",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f09-agence",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f09-operateurs",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f09-droits",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-moderation",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-biens",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f12-annonceurs",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f13-parametres",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-modeles",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f12-fiche-annonce",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f10-abonnements",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f12-collecte",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-annonces",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-referentiels",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f13-ia",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f10-mise-en-avant",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f10-credits",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f12-observatoire",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f12-publication",
+   "approche": "a",
+   "bureau1280": true
+  },
+  {
+   "page": "console-f13-vitesse",
+   "approche": "a",
+   "bureau1280": true
   }
  ]
 }

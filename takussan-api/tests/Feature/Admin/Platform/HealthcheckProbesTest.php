@@ -36,7 +36,13 @@ class HealthcheckProbesTest extends TestCase
 
     private function sonder(): array
     {
-        return app(HealthcheckService::class)->refresh();
+        $sondes = app(HealthcheckService::class)->refresh();
+        // TCK-3071 — `queues` est une liste nommée : ré-indexée par nom pour lire une file.
+        foreach (['queue', 'workers'] as $sonde) {
+            $sondes[$sonde]['queues'] = array_column($sondes[$sonde]['queues'], null, 'name');
+        }
+
+        return $sondes;
     }
 
     public function test_un_courriel_en_log_est_degrade_pas_ok(): void
@@ -183,6 +189,9 @@ class HealthcheckProbesTest extends TestCase
 
     public function test_les_seuils_de_long_suivent_le_delai_de_reprise_configure(): void
     {
+        // Horloge figée : la marge est d'UNE seconde (999 contre 1000). Sous couverture, la seconde s'écoulait
+        // entre l'écriture du battement et la sonde, et le cas rougissait au hasard (CI de la PR #1732, 2026-12-01).
+        $this->freezeTime();
         config(['queue.connections.database-long.retry_after' => 1000]);
         Cache::put(RecordQueueHeartbeat::cacheKey('long'), now()->subSeconds(999)->getTimestamp());
         $this->jobEnAttente('long', 999);

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { PropertiesDiscoveryPage } from '@/components/property/PropertiesDiscoveryPage';
 import { QuartiersDeLaVille } from '@/components/property/QuartiersDeLaVille';
 
@@ -15,6 +15,8 @@ import {
 } from '@/lib/canonique';
 import { compteDuLieu, domainesDeLaListe } from '@/lib/queries/facettes';
 import { liensDesQuartiers } from '@/lib/liens-de-lieu';
+import { cheminDuLieu, groupeDuType } from '@/lib/places/lieux';
+import { resoudreLieuParNoms } from '@/lib/queries/places';
 import { rechercherBiensPublics } from '@/lib/queries/public-search';
 import {
   clefDeRecherche,
@@ -22,6 +24,9 @@ import {
   parametresDepuisNext,
 } from '@/lib/recherche-publique';
 import { titreEtDescription } from '@/lib/titre-de-la-liste';
+import { DonneesStructurees } from '@/lib/jsonld';
+import { jsonLdFilDAriane } from '@/lib/fil-d-ariane';
+import { elementsDeBiens, jsonLdListe, maillonsDeLaListe } from '@/lib/jsonld-liste';
 import { isLocale } from '@/i18n/config';
 
 type Props = {
@@ -53,7 +58,21 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const locale = isLocale(brut) ? brut : 'fr';
   // TCK-915 (P09.08) — chaque page est canonique d'elle-même : `?type=villa&page=3` déclare
   // `?type=villa&page=3`, plus la page 1.
-  const chemin = cheminCanoniqueDeLaPage(params, domaines);
+  // TCK-3028 (ADR-0141 § 1) — sauf quand ses facettes retenues désignent un LIEU que l'API connaît : la
+  // page de lieu `/places/…` est alors la version de référence. Une ancienne URL sans autre filtre y est
+  // redirigée en 301 par le proxy ; avec d'autres filtres (ou atteinte par une navigation client), elle
+  // reste servie ici, `noindex`, canonique vers le chemin du lieu.
+  const lieu = ville ? await resoudreLieuParNoms(ville, retenus.get('location')) : null;
+  const contrat = retenus.get('contract_type');
+  const groupe = contrat ? groupeDuType(retenus.get('type') ?? '') : null;
+  const chemin = lieu
+    ? cheminDuLieu({
+        ville: lieu.ville.slug,
+        ...(lieu.quartier ? { quartier: lieu.quartier.slug } : {}),
+        ...(contrat === 'rent' || contrat === 'sale' ? { contrat } : {}),
+        ...(contrat && groupe ? { type: groupe } : {}),
+      })
+    : cheminCanoniqueDeLaPage(params, domaines);
 
   // TCK-675 (P09.02) — une combinaison de facettes valides prise une à une peut ne désigner aucun
   // bien : `?type=factory&contract_type=rent&city=Dakar` rendait 200, « Usine à louer à Dakar » et
@@ -80,7 +99,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     // `follow` reste vrai : les liens de la page (filtres, autres facettes) mènent à des pages
     // réelles. Omettre la clé laisse la valeur par défaut, `index, follow` (TCK-915 a retiré la
     // déclaration explicite du layout).
-    ...(vide || auDela ? { robots: { index: false, follow: true } } : {}),
+    ...(vide || auDela || lieu ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
@@ -170,27 +189,50 @@ export default async function Page({ searchParams }: Props) {
   // les liens vers ses pages de quartier indexables, celles du sitemap.
   const retenus = filtresCanoniques(parametres, domainesDuTitre);
   const ville = retenus.has('location') ? undefined : retenus.get('city');
-  const liensDeQuartiers = ville ? await liensDesQuartiers(ville, domainesDuTitre.villes) : [];
+  const liensDeQuartiers = ville ? await liensDesQuartiers(ville) : [];
 
+  // TCK-3020 — les biens AFFICHÉS (la graine, rendue dans le HTML) en `ItemList`, au rang de la liste
+  // entière ; rien sur une panne (`null`) ni sur une liste vide. Et le fil des facettes retenues.
+  const itemList = resultat
+    ? jsonLdListe(
+        elementsDeBiens(resultat.data),
+        locale,
+        (resultat.meta.current_page - 1) * resultat.meta.per_page,
+      )
+    : null;
+  const tFil = await getTranslations('propertyDetail');
+  const maillons = maillonsDeLaListe(parametres, domainesDuTitre, {
+    accueil: tFil('breadcrumb.home'),
+    louer: tFil('breadcrumb.rent'),
+    acheter: tFil('breadcrumb.buy'),
+  });
+
+  // `fallback` n'était PAS passé (TCK-335, étape 6) : un `<Suspense>` sans repli ne montre
+  // rien pendant la suspension. `PropertiesDiscoveryPage` lit `useSearchParams`, donc son
+  // rendu SUSPEND — c'est exactement le moment que ce repli couvre. Il partage le squelette
+  // de `loading.tsx`, qui couvre l'instant d'avant : la navigation.
+  //
+  // TCK-3020 — les blocs JSON-LD sont HORS de la frontière : ils ne suspendent pas, et la frontière
+  // reste exactement ce qu'elle était.
   return (
-    // `fallback` n'était PAS passé (TCK-335, étape 6) : un `<Suspense>` sans repli ne montre
-    // rien pendant la suspension. `PropertiesDiscoveryPage` lit `useSearchParams`, donc son
-    // rendu SUSPEND — c'est exactement le moment que ce repli couvre. Il partage le squelette
-    // de `loading.tsx`, qui couvre l'instant d'avant : la navigation.
-    <Suspense fallback={<PropertiesSkeleton />}>
-      <PropertiesDiscoveryPage
-        titre={title}
-        liensDeLieu={
-          ville && liensDeQuartiers.length > 0 ? (
-            <QuartiersDeLaVille ville={ville} liens={liensDeQuartiers} />
-          ) : null
-        }
-        graine={
-          // `null` sur panne — y compris un 422. L'arbitrage d'erreur est déjà pris, et mieux,
-          // par `PropertiesDiscoveryPage` : cf. `rechercherBiensPublics`.
-          resultat ? { resultat, clef } : null
-        }
-      />
-    </Suspense>
+    <>
+      {itemList ? <DonneesStructurees donnees={itemList} /> : null}
+      {maillons ? <DonneesStructurees donnees={jsonLdFilDAriane(maillons, locale)} /> : null}
+      <Suspense fallback={<PropertiesSkeleton />}>
+        <PropertiesDiscoveryPage
+          titre={title}
+          liensDeLieu={
+            ville && liensDeQuartiers.length > 0 ? (
+              <QuartiersDeLaVille ville={ville} liens={liensDeQuartiers} />
+            ) : null
+          }
+          graine={
+            // `null` sur panne — y compris un 422. L'arbitrage d'erreur est déjà pris, et mieux,
+            // par `PropertiesDiscoveryPage` : cf. `rechercherBiensPublics`.
+            resultat ? { resultat, clef } : null
+          }
+        />
+      </Suspense>
+    </>
   );
 }

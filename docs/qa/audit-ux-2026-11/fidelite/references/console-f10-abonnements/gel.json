@@ -1,0 +1,56 @@
+{
+ "page": "console-f10-abonnements",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "Abonnements des agences",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Plans",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Panneau du plan Standard (commission 3 → 4 %)",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Confirmation avant / après",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Abonnements « bientôt » (l’API ne rend pas encore la liste)",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Aucun plan",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Chargement",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Erreur de lecture",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Niveau Lecture : réservé",
+   "sansBureau": null
+  }
+ ]
+}

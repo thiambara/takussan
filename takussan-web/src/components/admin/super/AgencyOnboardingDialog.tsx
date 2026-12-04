@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Building2, Check, UserPlus } from 'lucide-react';
+import { ArrowRight, Building2, Check, Plus } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Dialog,
@@ -28,6 +28,8 @@ import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { postAgencyOnboarding, type AgencyOnboardingPayload } from '@/lib/queries/super-admin';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { Geste } from '@/components/admin/super/briques/Geste';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 
 type Step = 0 | 1 | 2;
 
@@ -49,7 +51,19 @@ const LANGUAGE_OPTIONS: Array<{ value: 'fr' | 'en' | 'wo'; label: string }> = [
 // vocabulaires cohabitent donc, et trancher lequel gagne est une décision produit.
 const CURRENCY_CODES = ['XOF', 'XAF', 'EUR', 'USD'] as const;
 
+/**
+ * TCK-3037 (ADR-0142 § 2) — « Nouvelle agence » : `POST admin/agencies` ne déclare aucun geste, le bouton n'existe
+ * donc que pour le `super_admin` — la page `/agencies`, elle, est ouverte au `viewer`.
+ */
 export function AgencyOnboardingDialog() {
+  return (
+    <Geste geste={GESTE_SUPER_ADMIN}>
+      <AssistantDeCreation />
+    </Geste>
+  );
+}
+
+function AssistantDeCreation() {
   const t = useTranslations('superAdmin.agencyOnboarding');
   const messageErreur = useMessageErreurApi();
   const [open, setOpen] = useState(false);
@@ -138,8 +152,9 @@ export function AgencyOnboardingDialog() {
 
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)}>
-        <UserPlus className="mr-2 size-4" aria-hidden="true" />
+      {/* CLO-09 — padding de la maquette (10,8 px au bureau) et trait 2 de son icône. */}
+      <Button type="button" className="px-3" onClick={() => setOpen(true)}>
+        <Plus className="size-3.5 stroke-2" aria-hidden="true" />
         {t('newAgency')}
       </Button>
       <Dialog
@@ -159,9 +174,9 @@ export function AgencyOnboardingDialog() {
 
           <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <StepPill active={step === 0} done={step > 0}>{t('steps.agency')}</StepPill>
-            <ArrowRight className="size-3" aria-hidden="true" />
+            <ArrowRight className="size-3 stroke-2" aria-hidden="true" />
             <StepPill active={step === 1} done={step > 1}>{t('steps.admin')}</StepPill>
-            <ArrowRight className="size-3" aria-hidden="true" />
+            <ArrowRight className="size-3 stroke-2" aria-hidden="true" />
             <StepPill active={step === 2} done={createdAgencyId !== null}>{t('steps.recap')}</StepPill>
           </div>
 
@@ -179,7 +194,7 @@ export function AgencyOnboardingDialog() {
                   onValueChange={(value) => setAgency({ ...agency, currency: value ?? 'XOF' })}
                   items={currencyOptions}
                 >
-                  <SelectTrigger className="data-[size=default]:h-9 w-full" aria-label={t('currencyAria')}>
+                  <SelectTrigger className="w-full max-md:data-[size=default]:h-9" aria-label={t('currencyAria')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -244,7 +259,7 @@ export function AgencyOnboardingDialog() {
           {step === 2 ? (
             <div className="space-y-3 rounded-xl border border-border p-4">
               <div className="flex items-center gap-2">
-                <Building2 className="size-4 text-primary" aria-hidden="true" />
+                <Building2 className="size-4 text-primary stroke-2" aria-hidden="true" />
                 <p className="font-medium">{agency.name}</p>
                 <span className="text-sm text-muted-foreground">/{agency.slug || suggestedSlug}</span>
               </div>
@@ -286,7 +301,7 @@ export function AgencyOnboardingDialog() {
               <Button type="button" onClick={() => mutation.mutate()} disabled={!adminValid || mutation.isPending || createdAgencyId !== null}>
                 {mutation.isPending ? t('creating') : createdAgencyId ? (
                   <>
-                    <Check className="mr-2 size-4" aria-hidden="true" />
+                    <Check className="mr-2 size-4 stroke-2" aria-hidden="true" />
                     {t('created')}
                   </>
                 ) : t('submit')}

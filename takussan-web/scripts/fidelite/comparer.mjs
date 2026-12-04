@@ -134,7 +134,9 @@ export function choisir(noeuds, sel) {
     const t = noeuds.filter((n) => n.type === 'texte' && n.cle.includes(sel.boiteDe))[sel.rang ?? 0];
     if (!t) return null;
     const dedans = (b) => b.r.x <= t.r.x + 0.5 && b.r.y <= t.r.y + 0.5 && b.r.x + b.r.w >= t.r.x + t.r.w - 0.5 && b.r.y + b.r.h >= t.r.y + t.r.h - 0.5;
-    const boites = noeuds.filter((n) => n.type === 'boite' && dedans(n) && (!sel.min || n.r.h >= sel.min)).sort((p, q) => p.r.w * p.r.h - q.r.w * q.r.h);
+    // `tag` départage deux boîtes de même aire : une ligne de liste qui défile SOUS la barre d'onglets fixe (64 px,
+    // 6 px plus haut) contient aussi « Menu » et passait avant le `nav` (console-f10-paiements).
+    const boites = noeuds.filter((n) => n.type === 'boite' && dedans(n) && (!sel.min || n.r.h >= sel.min) && (!sel.tag || n.tag === sel.tag)).sort((p, q) => p.r.w * p.r.h - q.r.w * q.r.h);
     return boites[0] ?? null;
   }
   if (sel.slot || sel.fid)
@@ -199,8 +201,11 @@ export function comparerReleves(maquette, produit, { roles: fiche = {}, libelles
   const alias = fiche.alias ?? {};
   const ancresDeclarees = new Set(fiche.ancres ?? []);
   const ignorer = new Set(fiche.ignorer ?? []);
-  const M = maquette.noeuds.map((n) => ({ ...n }));
-  const P = produit.noeuds.map((n) => ({ ...n }));
+  // Un texte de 1 × 1 px est un texte réservé au lecteur d'écran (`sr-only`) : invisible, il décalait d'un rang
+  // l'appariement par ordre du contenu d'un rôle (le compte « 2023 en attente » apparié aux initiales du pied).
+  const lisible = (n) => !(n.type === 'texte' && n.r.w <= 1 && n.r.h <= 1);
+  const M = maquette.noeuds.filter(lisible).map((n) => ({ ...n }));
+  const P = produit.noeuds.filter(lisible).map((n) => ({ ...n }));
 
   const lignes = [];
   const ajouter = (origine, nom, m, p) => {
@@ -223,13 +228,32 @@ export function comparerReleves(maquette, produit, { roles: fiche = {}, libelles
     const tp = P.filter((n) => n.type !== 'boite' && (n.dans ? n.dans.includes(p.id) : dedans(p, n))).sort(ordre);
     const pris = new Set();
     const paire = new Map();
+    // Un alias vaut pour l'ancre qu'il renomme ; le contenu d'un rôle garde aussi son libellé littéral
+    // (« Annonces » → « Radar » au rail, mais « Annonces » reste « Annonces » dans la colonne de Confiance).
     for (const a of tm) {
-      const b = tp.find((n) => !pris.has(n) && n.type === a.type && n.cle === (alias[a.cle] ?? a.cle));
+      const b =
+        tp.find((n) => !pris.has(n) && n.type === a.type && n.cle === (alias[a.cle] ?? a.cle)) ??
+        tp.find((n) => !pris.has(n) && n.type === a.type && n.cle === a.cle);
       if (b) {
         pris.add(b);
         paire.set(a, b);
       }
     }
+    // Puis par la même LIGNE (≤ 12 px d'écart vertical depuis le haut de la boîte), au plus proche d'abord : un
+    // élément présent d'un seul côté (une pastille de compte, un point) ne décale plus d'un rang tout ce qui suit
+    // (les initiales du pied appariées au compte de « Référentiels »). Le reste, par ordre de lecture.
+    const proches = [];
+    for (const a of tm)
+      if (!paire.has(a))
+        for (const b of tp) {
+          const dy = Math.abs(a.r.y - m.r.y - (b.r.y - p.r.y));
+          if (!pris.has(b) && b.type === a.type && dy <= 12) proches.push([dy + Math.abs(a.r.x - m.r.x - (b.r.x - p.r.x)) / 10, a, b]);
+        }
+    for (const [, a, b] of proches.sort((x, y) => x[0] - y[0]))
+      if (!paire.has(a) && !pris.has(b)) {
+        pris.add(b);
+        paire.set(a, b);
+      }
     for (const a of tm) {
       if (paire.has(a)) continue;
       const b = tp.find((n) => !pris.has(n) && n.type === a.type);
@@ -265,12 +289,16 @@ export function comparerReleves(maquette, produit, { roles: fiche = {}, libelles
   const zones = [];
   for (const z of zonesFiche) {
     if (!z.role) {
-      zones.push({ nom: z.nom, x: z.x, y: z.y, w: z.w, h: z.h });
+      zones.push({ nom: z.nom, x: z.x, y: z.y, w: z.w, h: z.h, ...(z.sauf?.length ? { sauf: z.sauf.map((s) => ({ nom: s.nom, x: z.x + s.x, y: z.y + s.y, w: s.w, h: s.h })) } : {}) });
       continue;
     }
     const role = roles.find((r) => r.nom === z.role);
     const n = role ? choisir(M, role.maquette) : null;
-    if (n) zones.push({ nom: z.nom, ...n.r });
+    // `sauf` : les sous-rectangles d'une zone dont le CONTENU est une donnée (nom et initiales de l'opérateur
+    // connecté), relatifs au coin de la zone, retirés du compte des pixels (numérateur ET dénominateur) —
+    // déclarés une fois dans la fiche que les autres étendent, avec leur motif, et imprimés au rapport.
+    const sauf = (z.sauf ?? []).map((s) => ({ nom: s.nom, x: n ? n.r.x + s.x : s.x, y: n ? n.r.y + s.y : s.y, w: s.w, h: s.h }));
+    if (n) zones.push({ nom: z.nom, ...n.r, ...(sauf.length ? { sauf } : {}) });
     else avertissements.push(`zone « ${z.nom} » : rôle « ${z.role} » introuvable dans la maquette`);
   }
 
@@ -339,6 +367,8 @@ export function rapportMarkdown(maquette, produit, resultat, pixels, tol = TOLER
     md.push('## Pixels par zone (contenu identique attendu)', '', `| Zone | Pixels différents | ≤ ${tol.zone} % |`, '|---|---|---|');
     for (const z of pixels.parZone) md.push(`| ${echapper(z.zone)} | ${z.part} % | ${z.part !== null && z.part <= tol.zone ? 'oui' : 'NON'} |`);
     md.push('');
+    for (const z of pixels.parZone.filter((x) => x.sauf?.length))
+      md.push(`> Zone « ${echapper(z.zone)} » : hors compte (donnée) — ${z.sauf.map((s) => `${echapper(s.nom)} (${s.x},${s.y} ${s.w}×${s.h})`).join(' ; ')}.`, '');
   }
   md.push('## Écarts', '', '| Origine | Élément | Propriété | Maquette | Produit | Δ |', '|---|---|---|---|---|---|');
   for (const l of lignes.filter((x) => x.statut === 'écart'))

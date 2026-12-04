@@ -8,27 +8,40 @@ use App\Http\Filters\DateBoundaryFilter;
 use App\Http\Requests\Admin\ReinstateAgencyRequest;
 use App\Http\Requests\Admin\SuspendAgencyRequest;
 use App\Http\Resources\Api\Admin\AgencyResource;
+use App\Models\Address;
 use App\Models\Agency;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\AgencySubscriptionStatus;
+use App\Models\Enums\AgencyUpgradeRequestStatus;
 use App\Models\Enums\KycDossierStatus;
+use App\Models\Enums\PlatformAbility;
+use App\Models\User;
+use App\Services\Agency\AgencyAttention;
+use App\Services\Dashboard\AgencyRevenue;
+use App\Services\Kyc\AgencyKycState;
 use App\Services\Lead\ContactLeadService;
 use App\Services\Model\NotificationService;
 use App\Sorts\CollatedNameSort;
 use App\Support\CaseInsensitive;
 use App\Support\Http\ParametreUnique;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
- * TCK-144 — Agency moderation (super-admin only). The verify / suspend /
- * unverify lifecycle is mapped onto `AgencyStatus` because the data model
- * already carries `is_verified` + `verified_at` — no schema change.
+ * TCK-144 — Agency moderation (super-admin only), mapped onto `AgencyStatus`.
  *
- *   verify   → status=Active,    is_verified=true,  verified_at=now()
- *   suspend  → status=Suspended  (verification flag preserved)
- *   unverify → status=Inactive,  is_verified=false, verified_at=null
- *   reinstate → status=Active    (TCK-600 : suspended seulement, vérification intacte)
+ *   suspend   → status=Suspended  (verification flag preserved)
+ *   reinstate → status=Active     (TCK-600 : suspended seulement, vérification intacte)
+ *
+ * TCK-3080 (audit 09, décision 1a) — `verify` et `unverify` sont RETIRÉS : la vérification d'une agence
+ * n'a qu'une porte, la décision KYC (`KycWorkflowService::verify` pose `is_verified`), et l'échéance la
+ * retire (`KycExpiryService`). Retirer la vérification hors échéance passe par `suspend`, avec motif.
+ * Les activités passées `super_admin_agency_verified` / `…_unverified` restent lisibles au journal.
  *
  * TCK-600 (ADR-0048) — suspendre et lever exigent un MOTIF, journalisé et adressé aux admins
  * de l'agence. Les effets de la suspension ne sont pas ici : ils sont LUS en aval, par la
@@ -42,6 +55,42 @@ class AgencyModerationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        // TCK-3080 — ce que chaque niveau lit (ADR-0047 § 1) : le KYC complet au seul geste `platform.kyc.view`,
+        // le passage en agence au seul `super_admin` (la page des passages lui est réservée).
+        $user = $request->user();
+        $litKyc = $user instanceof User && $user->hasPlatformAbility(PlatformAbility::KycView);
+        $superAdmin = $user instanceof User && $user->isSuperAdmin();
+
+        // TCK-3080 — filtres neufs et tri lus en LISTE BLANCHE avant tout accès au modèle : une valeur hors liste,
+        // ou réservée à un geste que l'appelant n'a pas, rend 422 (jamais un filtre ignoré qui révélerait l'état).
+        $filtreKyc = $this->chaine($request, 'filter.kyc');
+        $this->exigerParmi('filter.kyc', $filtreKyc, $litKyc ? ['to_review', 'expiring', 'missing'] : ['expiring']);
+        $filtreUpgrade = $this->chaine($request, 'filter.upgrade');
+        $this->exigerParmi('filter.upgrade', $filtreUpgrade, $superAdmin ? ['pending'] : []);
+        $filtrePlan = $this->chaine($request, 'filter.plan');
+        $filtreEssai = $this->chaine($request, 'filter.trial_ending');
+        if ($filtreEssai !== '' && (! ctype_digit($filtreEssai) || (int) $filtreEssai < 1 || (int) $filtreEssai > 90)) {
+            $this->refuser('filter.trial_ending');
+        }
+
+        $sort = $this->chaine($request, 'sort', 'attention');
+        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
+        $field = ltrim($sort, '-');
+        $sorts = [
+            'created_at' => 'agencies.created_at',
+            'name' => 'agencies.name',
+            'members_count' => 'members_count',
+            // Le nom PUBLIC du tri ne change pas — c'est un contrat d'API ; seule la
+            // colonne visée est désormais désignée sans ambiguïté.
+            'properties_count' => 'live_properties_count',
+            // TCK-3080 — le revenu des 30 jours et la dernière activité.
+            'revenue_30d' => 'revenue_30d',
+            'last_activity_at' => 'last_activity_at',
+        ];
+        if ($field !== 'attention' && ! isset($sorts[$field])) {
+            $this->refuser('sort');
+        }
+
         $query = Agency::query()
             ->select('agencies.*')
             // ⚠ ALIAS EXPLICITE, et ce n'est pas de la cosmétique : `agencies` porte une
@@ -61,24 +110,36 @@ class AgencyModerationController extends Controller
             // le compteur dénormalisé dépend de la bonne tenue de l'observateur.
             ->withCount('properties as live_properties_count')
             ->selectSub($this->memberCountSubquery(), 'members_count')
-            ->selectSub($this->lastActivitySubquery(), 'last_activity_at');
+            ->selectSub($this->lastActivitySubquery(), 'last_activity_at')
+            // TCK-3080 — le revenu des 30 jours, par la fonction de la tuile de la fiche ({@see AgencyRevenue}),
+            // et la ville de l'adresse principale (la première, comme la fiche).
+            ->selectSub(AgencyRevenue::since(now()->subDays(30)), 'revenue_30d')
+            ->selectSub(
+                Address::query()
+                    ->select('addresses.city')
+                    ->where('addresses.addressable_type', (new Agency)->getMorphClass())
+                    ->whereColumn('addresses.addressable_id', 'agencies.id')
+                    ->orderBy('addresses.id')
+                    ->limit(1),
+                'city',
+            );
+        // TCK-3080 — le dossier KYC (un par agence, unique en base) par jointure : ni N+1 ni sous-requête par clé.
+        $this->joindreLeKyc($query)
+            ->addSelect([
+                'kyc.id as kyc_dossier_id',
+                'kyc.status as kyc_status',
+                'kyc.submitted_at as kyc_submitted_at',
+                'kyc.expires_at as kyc_expires_at',
+            ]);
 
         if ($status = $this->chaine($request, 'filter.status')) {
             if ($enum = AgencyStatus::tryFrom($status)) {
-                $query->where('status', $enum);
+                $query->where('agencies.status', $enum);
             }
         }
 
-        if ($search = $this->chaine($request, 'filter.search')) {
-            $query->where(function ($q) use ($search): void {
-                // TCK-600 — insensible à la casse ET aux majuscules accentuées : « keur » trouve
-                // « Keur Immo », « café » trouve « CAFÉ IMMO » (`CaseInsensitive`, ADR-0025).
-                $motif = '%'.addcslashes(CaseInsensitive::fold($search), '\\%_').'%';
-                $q->whereRaw(CaseInsensitive::sql('name').' like ?', [$motif])
-                    ->orWhereRaw(CaseInsensitive::sql('slug').' like ?', [$motif])
-                    ->orWhereRaw(CaseInsensitive::sql('email').' like ?', [$motif]);
-            });
-        }
+        $search = $this->chaine($request, 'filter.search');
+        $this->chercher($query, $search);
 
         // TCK-390 — `is_verified` figure bien dans `Agency::$requestFilterable`, mais cette
         // liste n'ouvre un filtre que pour les contrôleurs qui empruntent `HasQueryBuilder`.
@@ -107,32 +168,204 @@ class AgencyModerationController extends Controller
             $query->whereDate('agencies.created_at', '<=', $createdTo);
         }
 
-        $sort = $this->chaine($request, 'sort', '-created_at');
-        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
-        $field = ltrim($sort, '-');
-        $sorts = [
-            'created_at' => 'agencies.created_at',
-            'name' => 'agencies.name',
-            'members_count' => 'members_count',
-            // Le nom PUBLIC du tri ne change pas — c'est un contrat d'API ; seule la
-            // colonne visée est désormais désignée sans ambiguïté.
-            'properties_count' => 'live_properties_count',
-        ];
+        // TCK-3080 — les filtres d'attention.
+        match ($filtreKyc) {
+            'to_review' => $query->where('kyc.status', KycDossierStatus::Submitted->value),
+            'missing' => $query->where(fn (Builder $q) => $q->whereNull('kyc.id')->orWhere('kyc.status', KycDossierStatus::Pending->value)),
+            'expiring' => $this->kycQuiExpire($query, $litKyc),
+            default => null,
+        };
+        if ($filtreUpgrade === 'pending') {
+            $query->whereExists($this->passageEnCours());
+        }
+        if ($filtrePlan !== '') {
+            $query->whereExists($this->abonnementOuvert()
+                ->join('plans', 'plans.id', '=', 'agency_subscriptions.plan_id')
+                ->where('plans.code', $filtrePlan));
+        }
+        if ($filtreEssai !== '') {
+            $query->whereExists($this->essaiQuiFinit((int) $filtreEssai));
+        }
 
         // TCK-1138 (P87.05) — `name` en `COLLATE "und-x-icu"` (ADR-0025, amendement du 2026-10-19),
         // et `id` en départage de tout tri : deux agences de même nom ne changent plus de page.
-        if ($field === 'name') {
+        if ($field === 'attention') {
+            $this->trierParAttention($query, $superAdmin, $litKyc);
+        } elseif ($field === 'name') {
             (new CollatedNameSort)($query, $direction === 'desc', 'agencies.name');
-        } elseif (isset($sorts[$field])) {
-            $query->orderBy($sorts[$field], $direction);
         } else {
-            $query->orderByDesc('agencies.created_at');
+            $query->orderByRaw($sorts[$field].' '.$direction.' NULLS LAST');
         }
         $query->orderBy('agencies.id');
 
         $agencies = $query->paginate($this->tailleDePage($request, 15));
 
-        return $this->paginated($agencies, AgencyResource::collection($agencies)->resolve($request));
+        return $this->paginated(
+            $agencies,
+            $this->lignes($agencies->getCollection(), $request, $litKyc, $superAdmin),
+            ['counts' => $this->comptes($search, $litKyc, $superAdmin)],
+        );
+    }
+
+    /**
+     * TCK-3080 — chaque ligne : la ressource d'admin, plus `kyc` (complet ou réduit), `plan`, `revenue_30d`, `city`,
+     * et `pending_upgrade` au seul `super_admin` (clé ABSENTE sinon). Abonnements et passages chargés par lot.
+     *
+     * @param  Collection<int, Agency>  $agencies
+     * @return list<array<string, mixed>>
+     */
+    private function lignes(Collection $agencies, Request $request, bool $litKyc, bool $superAdmin): array
+    {
+        $ids = $agencies->pluck('id')->all();
+        $abonnements = AgencyAttention::currentSubscriptions($ids);
+        $passages = $superAdmin ? AgencyAttention::pendingUpgrades($ids) : collect();
+
+        return $agencies->map(function (Agency $agency) use ($request, $litKyc, $superAdmin, $abonnements, $passages): array {
+            $ligne = (new AgencyResource($agency))->resolve($request) + [
+                'kyc' => $litKyc
+                    ? AgencyKycState::full($agency->kyc_dossier_id, $agency->kyc_status, $agency->kyc_submitted_at, $agency->kyc_expires_at)
+                    : AgencyKycState::reduced((bool) $agency->is_verified, $agency->kyc_expires_at),
+                'plan' => AgencyAttention::plan($abonnements->get($agency->id)),
+                'revenue_30d' => AgencyRevenue::decimal($agency->revenue_30d),
+                'city' => $agency->city,
+            ];
+            if ($superAdmin) {
+                $passage = $passages->get($agency->id);
+                $ligne['pending_upgrade'] = $passage ? [
+                    'id' => (int) $passage->id,
+                    'submitted_at' => $this->instant($passage->submitted_at),
+                ] : null;
+            }
+
+            return $ligne;
+        })->values()->all();
+    }
+
+    /**
+     * TCK-3080 — `meta.counts` : chaque compte ignore les filtres d'attention et garde la recherche. `kyc_to_review`
+     * est ABSENT sans `platform.kyc.view`, `upgrade_pending` hors `super_admin`.
+     *
+     * @return array<string, int>
+     */
+    private function comptes(string $search, bool $litKyc, bool $superAdmin): array
+    {
+        $base = Agency::query();
+        $this->joindreLeKyc($base);
+        $this->chercher($base, $search);
+
+        $comptes = [];
+        if ($litKyc) {
+            $comptes['kyc_to_review'] = (clone $base)->where('kyc.status', KycDossierStatus::Submitted->value)->count();
+        }
+        $comptes['kyc_expiring'] = $this->kycQuiExpire(clone $base, $litKyc)->count();
+        if ($superAdmin) {
+            $comptes['upgrade_pending'] = (clone $base)->whereExists($this->passageEnCours())->count();
+        }
+        $comptes['suspended'] = (clone $base)->where('agencies.status', AgencyStatus::Suspended->value)->count();
+        $comptes['trial_ending'] = (clone $base)->whereExists($this->essaiQuiFinit(AgencyAttention::TRIAL_ENDING_DAYS))->count();
+
+        return $comptes;
+    }
+
+    private function joindreLeKyc(Builder $query): Builder
+    {
+        return $query->leftJoin('kyc_dossiers as kyc', function ($join): void {
+            $join->on('kyc.subject_id', '=', 'agencies.id')
+                ->where('kyc.subject_type', '=', (new Agency)->getMorphClass());
+        });
+    }
+
+    /** La recherche : nom, slug, courriel, et (TCK-3080) NINEA et RCCM — insensible à la casse, motif échappé. */
+    private function chercher(Builder $query, string $search): void
+    {
+        if ($search === '') {
+            return;
+        }
+        $query->where(function ($q) use ($search): void {
+            // TCK-600 — insensible à la casse ET aux majuscules accentuées : « keur » trouve
+            // « Keur Immo », « café » trouve « CAFÉ IMMO » (`CaseInsensitive`, ADR-0025).
+            $motif = '%'.addcslashes(CaseInsensitive::fold($search), '\\%_').'%';
+            $q->whereRaw(CaseInsensitive::sql('agencies.name').' like ?', [$motif])
+                ->orWhereRaw(CaseInsensitive::sql('agencies.slug').' like ?', [$motif])
+                ->orWhereRaw(CaseInsensitive::sql('agencies.email').' like ?', [$motif])
+                ->orWhereRaw(CaseInsensitive::sql('agencies.ninea').' like ?', [$motif])
+                ->orWhereRaw(CaseInsensitive::sql('agencies.rccm').' like ?', [$motif]);
+        });
+    }
+
+    /**
+     * « Expire sous 30 j » : au niveau qui lit le KYC, un dossier vérifié à échéance proche ; en dessous, la forme
+     * réduite ({@see AgencyKycState::reduced()}) — une agence vérifiée dont le dossier échoit bientôt.
+     */
+    private function kycQuiExpire(Builder $query, bool $litKyc): Builder
+    {
+        $litKyc
+            ? $query->where('kyc.status', KycDossierStatus::Verified->value)
+            : $query->where('agencies.is_verified', true);
+
+        return $query->whereNotNull('kyc.expires_at')
+            ->where('kyc.expires_at', '<=', now()->addDays(AgencyKycState::EXPIRING_DAYS));
+    }
+
+    private function passageEnCours(): QueryBuilder
+    {
+        return DB::table('agency_upgrade_requests')
+            ->whereColumn('agency_upgrade_requests.agency_id', 'agencies.id')
+            ->where('agency_upgrade_requests.status', AgencyUpgradeRequestStatus::Pending->value);
+    }
+
+    private function abonnementOuvert(): QueryBuilder
+    {
+        return DB::table('agency_subscriptions')
+            ->whereColumn('agency_subscriptions.agency_id', 'agencies.id')
+            ->whereNull('agency_subscriptions.ended_at');
+    }
+
+    private function essaiQuiFinit(int $jours): QueryBuilder
+    {
+        return $this->abonnementOuvert()
+            ->where('agency_subscriptions.status', AgencySubscriptionStatus::Trialing->value)
+            ->whereNotNull('agency_subscriptions.trial_ends_at')
+            ->whereBetween('agency_subscriptions.trial_ends_at', [now(), now()->addDays($jours)]);
+    }
+
+    /**
+     * TCK-3080 — le tri par défaut « attention » : KYC soumis, puis passage en cours, puis essai qui finit (7 j),
+     * puis la dernière activité ; départagé par `id`. Ses deux premiers rangs ne valent qu'au niveau qui lit la donnée :
+     * un ordre qui rangerait en tête les KYC soumis la révélerait à un `viewer` (ADR-0047 § 1).
+     */
+    private function trierParAttention(Builder $query, bool $superAdmin, bool $litKyc): void
+    {
+        $rangs = [];
+        $liaisons = [];
+        if ($litKyc) {
+            $rangs[] = 'WHEN kyc.status = ? THEN 0';
+            $liaisons[] = KycDossierStatus::Submitted->value;
+        }
+        if ($superAdmin) {
+            $passage = $this->passageEnCours()->selectRaw('1');
+            $rangs[] = "WHEN EXISTS ({$passage->toSql()}) THEN 1";
+            $liaisons = [...$liaisons, ...$passage->getBindings()];
+        }
+        $essai = $this->essaiQuiFinit(AgencyAttention::TRIAL_ENDING_DAYS)->selectRaw('1');
+        $rangs[] = "WHEN EXISTS ({$essai->toSql()}) THEN 2";
+        $liaisons = [...$liaisons, ...$essai->getBindings()];
+
+        $query->orderByRaw('CASE '.implode(' ', $rangs).' ELSE 3 END', $liaisons)
+            ->orderByRaw('last_activity_at DESC NULLS LAST');
+    }
+
+    /** @param  list<string>  $permises */
+    private function exigerParmi(string $cle, string $valeur, array $permises): void
+    {
+        if ($valeur !== '' && ! in_array($valeur, $permises, true)) {
+            $this->refuser($cle);
+        }
+    }
+
+    private function refuser(string $cle): never
+    {
+        throw ValidationException::withMessages([$cle => __('validation.in', ['attribute' => $cle])]);
     }
 
     private function memberCountSubquery(): string
@@ -187,21 +420,6 @@ class AgencyModerationController extends Controller
         SQL;
     }
 
-    public function verify(Request $request, Agency $agency): JsonResponse
-    {
-        $this->refuseSuspended($agency);
-        abort_code_unless(
-            $agency->kycDossier?->status === KycDossierStatus::Verified,
-            422,
-            'agency.kyc_not_verified',
-        );
-
-        return $this->transition($request, $agency, AgencyStatus::Active, 'super_admin_agency_verified', [
-            'is_verified' => true,
-            'verified_at' => now(),
-        ]);
-    }
-
     public function suspend(SuspendAgencyRequest $request, Agency $agency): JsonResponse
     {
         $reason = (string) $request->validated('reason');
@@ -235,26 +453,6 @@ class AgencyModerationController extends Controller
         $this->notifyAdmins($agency, NotificationCode::AgencyReinstated, $reason);
 
         return $response;
-    }
-
-    public function unverify(Request $request, Agency $agency): JsonResponse
-    {
-        $this->refuseSuspended($agency);
-
-        return $this->transition($request, $agency, AgencyStatus::Inactive, 'super_admin_agency_unverified', [
-            'is_verified' => false,
-            'verified_at' => null,
-        ]);
-    }
-
-    /**
-     * TCK-600 (ADR-0048 §6) — `reinstate` est la SEULE sortie de `suspended`. `verify` (vers
-     * `active`) et `unverify` (vers `inactive`, qui lève le verrou d'écriture) en étaient deux
-     * autres, sans motif ni avis aux admins : chacune levait la sanction en silence.
-     */
-    private function refuseSuspended(Agency $agency): void
-    {
-        abort_code_if($agency->status === AgencyStatus::Suspended, 422, 'agency.reinstate_first');
     }
 
     private function transition(

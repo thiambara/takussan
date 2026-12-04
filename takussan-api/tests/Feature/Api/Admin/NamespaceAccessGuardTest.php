@@ -6,8 +6,10 @@ use App\Models\Agency;
 use App\Models\AgencyUpgradeRequest;
 use App\Models\AiModel;
 use App\Models\AlertRule;
+use App\Models\AlertTrigger;
 use App\Models\Announcement;
 use App\Models\BoostProduct;
+use App\Models\Conversation;
 use App\Models\Enums\BoostKind;
 use App\Models\Enums\BoostStatus;
 use App\Models\GeoNeighborhood;
@@ -71,6 +73,8 @@ class NamespaceAccessGuardTest extends TestCase
             'is_active' => true,
         ]);
         $user = User::factory()->create();
+        // TCK-3034 — le journal des alertes.
+        $alertTrigger = AlertTrigger::factory()->create();
         $integration = Integration::factory()->create();
         $dossier = KycDossier::create([
             'subject_type' => Agency::class,
@@ -155,6 +159,8 @@ class NamespaceAccessGuardTest extends TestCase
         $radarRevision = RadarTargetRevision::query()->create(['signals_signature' => str_repeat('b', 64)]);
         // TCK-2476 — une variante d'écriture (`search/aliases/{alias}`), liée avant la garde.
         $searchAlias = SearchAlias::query()->create(['alias' => 'wakam', 'target_kind' => 'neighborhood', 'target_value' => 'Ouakam']);
+        // TCK-3051 — un fil signalé (`conversation-reports/conversations/{conversation}/handle`), lié avant la garde.
+        $conversation = Conversation::factory()->create();
 
         $routes = collect(Route::getRoutes())
             ->filter(fn ($r) => str_starts_with($r->uri(), 'api/admin'));
@@ -171,6 +177,7 @@ class NamespaceAccessGuardTest extends TestCase
                     '{outreach}' => (string) $outreach->id,
                     '{agency}' => (string) $agency->id,
                     '{alertRule}' => (string) $alertRule->id,
+                    '{alertTrigger}' => (string) $alertTrigger->id,
                     '{integration}' => (string) $integration->id,
                     '{user}' => (string) $user->id,
                     '{dossier}' => (string) $dossier->id,
@@ -193,6 +200,11 @@ class NamespaceAccessGuardTest extends TestCase
                     '{alias}' => (string) $searchAlias->id,
                     '{target}' => (string) $radarTarget->id,
                     '{revision}' => (string) $radarRevision->id,
+                    // TCK-3051
+                    '{conversation}' => (string) $conversation->id,
+                    // TCK-3027 — les textes d'un lieu : `{type}` et `{locale}` sont contraints par la route.
+                    '{type}' => 'neighborhood',
+                    '{locale}' => 'fr',
                 ]);
 
                 // Replace any remaining unresolved {param} with a dummy id so

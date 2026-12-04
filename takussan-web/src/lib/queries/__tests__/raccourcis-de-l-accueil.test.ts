@@ -104,3 +104,30 @@ describe('raccourcisDeLAccueil', () => {
     expect(urls).toHaveLength(0);
   });
 });
+
+describe('TCK-3028 — les tuiles visent les pages de lieu', () => {
+  const ville = (nom: string, quartiers: { name: string; slug: string }[]) => ({
+    data: { type: 'city', name: nom, slug: 'dakar', neighborhoods: quartiers.map((q) => ({ ...q, indexable: true })) },
+  });
+
+  it('ville confirmée par l’API : le chemin de la ville, et celui de chaque quartier qu’elle sert', async () => {
+    reponses['/public/places/dakar'] = ville('Dakar', [{ name: 'Mermoz', slug: 'mermoz' }]);
+    const r = await raccourcisDeLAccueil('Dakar');
+    expect(r.cheminDeLaVille).toBe('/places/dakar');
+    expect(r.quartiers?.map((q) => [q.nom, q.chemin])).toEqual([
+      ['Mermoz', '/places/dakar/mermoz'],
+      ['Ngor', null],
+    ]);
+  });
+
+  it('API des lieux en panne, ou nom que l’API ne confirme pas : aucun chemin, les tuiles gardent la liste', async () => {
+    reponses['/public/places/dakar'] = new Error('panne');
+    let r = await raccourcisDeLAccueil('Dakar');
+    expect(r.cheminDeLaVille).toBeNull();
+    expect(r.quartiers?.every((q) => q.chemin === undefined)).toBe(true);
+
+    reponses['/public/places/dakar'] = ville('Dakar Plateau', [{ name: 'Mermoz', slug: 'mermoz' }]);
+    r = await raccourcisDeLAccueil('Dakar');
+    expect(r.cheminDeLaVille).toBeNull();
+  });
+});

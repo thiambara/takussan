@@ -49,7 +49,12 @@ export { ORIGINE_PRODUCTION, origineSite, resoudreOrigineSite, type SourcesOrigi
  * principal du préfixe systématique d'ADR-0026 §1 : en `as-needed`, `x-default` et `hreflang="fr"`
  * auraient désigné la même URL, ce qui prive `x-default` de son sens.
  */
-export function alternatesLangues(chemin: string): NonNullable<Metadata['alternates']> {
+export function alternatesLangues(
+  chemin: string,
+  // TCK-3029 (ADR-0141 § 5) — une page qui n'existe pas dans toutes les langues (les guides : `fr`
+  // et `en`, le wolof est en pause) ne nomme que les siennes. `x-default` reste le français.
+  langues: readonly Locale[] = LOCALES_INDEXABLES,
+): NonNullable<Metadata['alternates']> {
   if (!estCheminLocalisable(chemin)) {
     throw new Error(
       `alternatesLangues attend un chemin public sans langue, reçu « ${chemin} ». Les surfaces non ` +
@@ -58,7 +63,7 @@ export function alternatesLangues(chemin: string): NonNullable<Metadata['alterna
   }
 
   const languages: Record<string, string> = {};
-  for (const locale of LOCALES_INDEXABLES) {
+  for (const locale of langues) {
     languages[locale] = `${origineSite()}${cheminLocalise(chemin, locale)}`;
   }
   languages['x-default'] = `${origineSite()}${cheminLocalise(chemin, DEFAULT_LOCALE)}`;
@@ -91,8 +96,9 @@ export function alternatesLangues(chemin: string): NonNullable<Metadata['alterna
 export function alternatesPubliques(
   chemin: string,
   locale: Locale,
+  langues: readonly Locale[] = LOCALES_INDEXABLES,
 ): NonNullable<Metadata['alternates']> {
-  const { languages } = alternatesLangues(chemin);
+  const { languages } = alternatesLangues(chemin, langues);
 
   return {
     canonical: `${origineSite()}${cheminLocalise(chemin, locale)}`,

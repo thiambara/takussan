@@ -18,6 +18,58 @@ interface PhotosReserveProps {
   readonly onRetirer: (mediaId: number) => void;
   readonly onDeposer: (fichiers: readonly File[]) => void;
   readonly onRecuperer: () => void;
+  /**
+   * TCK-3068 — `false` : les gestes de la réserve (déposer, récupérer) sont portés par la liste de contrôle de la carte,
+   * comme remède du point « Photos » non tenu ({@link ActionsDeLaReserve}) ; la réserve ne montre alors que ses vignettes.
+   */
+  readonly avecActions?: boolean;
+}
+
+type ActionsDeLaReserveProps = Pick<PhotosReserveProps, 'annonce' | 'desactive' | 'onDeposer' | 'onRecuperer'>;
+
+/**
+ * TCK-2389 — déposer des photos à la main, relancer la lecture de la source (une annonce-URL seulement), et la règle
+ * des envois. TCK-3068 — une pièce à part : la liste de contrôle d'une carte la pose comme remède du point « Photos ».
+ * Une seule par carte : les libellés « Déposer des photos » et « Récupérer les photos de la source » restent uniques.
+ */
+export function ActionsDeLaReserve({ annonce, desactive, onDeposer, onRecuperer }: ActionsDeLaReserveProps) {
+  const t = useTranslations('superAdmin.pages.radar.publication.photos');
+  const champ = useRef<HTMLInputElement>(null);
+  const { photos, photo_preparation: preparation } = annonce;
+  const pleine = photos.length >= RADAR_RESERVE_PHOTOS_MAX;
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          ref={champ}
+          type="file"
+          multiple
+          hidden
+          accept="image/jpeg,image/png,image/webp"
+          aria-label={t('input', { id: annonce.id })}
+          data-testid={`radar-publication-depot-${annonce.id}`}
+          onChange={(event) => {
+            const fichiers = Array.from(event.target.files ?? []);
+            event.target.value = '';
+            if (fichiers.length > 0) onDeposer(fichiers);
+          }}
+        />
+        {preparation.total > 0 ? (
+          <Button type="button" size="sm" variant="outline" disabled={desactive} onClick={onRecuperer}>
+            <RefreshCw className="size-3.5" aria-hidden="true" />
+            {t('fetch')}
+          </Button>
+        ) : null}
+        <Button type="button" size="sm" variant="outline" disabled={desactive || pleine} onClick={() => champ.current?.click()}>
+          <ImagePlus className="size-3.5" aria-hidden="true" />
+          {t('upload')}
+        </Button>
+      </div>
+      <p className="text-detail text-muted-foreground">
+        {pleine ? t('full', { max: RADAR_RESERVE_PHOTOS_MAX }) : t('hint', { max: RADAR_PHOTOS_PAR_ENVOI_MAX })}
+      </p>
+    </div>
+  );
 }
 
 /**
@@ -46,22 +98,20 @@ function useUrlsStables(photos: RadarPublicationListing['photos']) {
  * issue, et relancer est sans danger : l'unicité du job dédoublonne, et un job qui lit déjà relâche sur un rang périmé.
  * Les vignettes sont des URL signées de l'original privé (`PrivateMediaAccess`, 5 min).
  */
-export function PhotosReserve({ annonce, desactive, onRetirer, onDeposer, onRecuperer }: PhotosReserveProps) {
+export function PhotosReserve({ annonce, desactive, onRetirer, onDeposer, onRecuperer, avecActions = true }: PhotosReserveProps) {
   const t = useTranslations('superAdmin.pages.radar.publication.photos');
-  const champ = useRef<HTMLInputElement>(null);
   const { photos, photo_preparation: preparation } = annonce;
-  const pleine = photos.length >= RADAR_RESERVE_PHOTOS_MAX;
   const enPreparation = preparation.status === 'pending';
   const urls = useUrlsStables(photos);
 
   return (
     <div className="space-y-2" data-testid={`radar-publication-photos-${annonce.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-xs font-medium text-foreground">
+        <h4 className="text-detail font-medium text-foreground">
           {t('heading', { taken: photos.length, max: RADAR_RESERVE_PHOTOS_MAX })}
         </h4>
         {preparation.status !== 'none' ? (
-          <p role="status" className="text-xs text-muted-foreground" data-testid={`radar-publication-preparation-${annonce.id}`}>
+          <p role="status" className="text-detail text-muted-foreground" data-testid={`radar-publication-preparation-${annonce.id}`}>
             {enPreparation
               ? t('preparing', { done: preparation.done, total: preparation.total })
               : t('prepared', { done: preparation.done, total: preparation.total })}
@@ -70,7 +120,7 @@ export function PhotosReserve({ annonce, desactive, onRetirer, onDeposer, onRecu
       </div>
 
       {photos.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{preparation.total > 0 ? t('none') : t('noneNoSource')}</p>
+        <p className="text-detail text-muted-foreground">{preparation.total > 0 ? t('none') : t('noneNoSource')}</p>
       ) : (
         <ul className="flex flex-wrap gap-2" aria-label={t('list', { id: annonce.id })}>
           {photos.map((photo, rang) => (
@@ -97,35 +147,7 @@ export function PhotosReserve({ annonce, desactive, onRetirer, onDeposer, onRecu
         </ul>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          ref={champ}
-          type="file"
-          multiple
-          hidden
-          accept="image/jpeg,image/png,image/webp"
-          aria-label={t('input', { id: annonce.id })}
-          data-testid={`radar-publication-depot-${annonce.id}`}
-          onChange={(event) => {
-            const fichiers = Array.from(event.target.files ?? []);
-            event.target.value = '';
-            if (fichiers.length > 0) onDeposer(fichiers);
-          }}
-        />
-        <Button type="button" size="sm" variant="outline" disabled={desactive || pleine} onClick={() => champ.current?.click()}>
-          <ImagePlus className="size-3.5" aria-hidden="true" />
-          {t('upload')}
-        </Button>
-        {preparation.total > 0 ? (
-          <Button type="button" size="sm" variant="outline" disabled={desactive} onClick={onRecuperer}>
-            <RefreshCw className="size-3.5" aria-hidden="true" />
-            {t('fetch')}
-          </Button>
-        ) : null}
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {pleine ? t('full', { max: RADAR_RESERVE_PHOTOS_MAX }) : t('hint', { max: RADAR_PHOTOS_PAR_ENVOI_MAX })}
-      </p>
+      {avecActions ? <ActionsDeLaReserve annonce={annonce} desactive={desactive} onDeposer={onDeposer} onRecuperer={onRecuperer} /> : null}
     </div>
   );
 }

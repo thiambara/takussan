@@ -49,21 +49,27 @@ afterEach(() => {
 });
 
 describe('le rendu serveur transmet l’agent du visiteur à l’API', () => {
-  it('la recherche publique', async () => {
+  // TCK-3019 — seule la saisie libre (ou une géométrie) reste rendue pour le visiteur : espace de clés
+  // sans borne. Depuis la seconde passe (ADR-0088 § 8), le journal n'en dépend plus (le navigateur
+  // déclare la recherche) ; la liste à critères et l'accueil lisent le cache partagé.
+  it('la recherche publique à saisie libre', async () => {
     requeteEntrante(GOOGLEBOT);
-    await rechercherBiensPublics('agent=1', 'fr');
+    await rechercherBiensPublics('q=dakar', 'fr');
     expect(entetesEnvoyes()[0]!['User-Agent']).toBe(GOOGLEBOT);
   });
 
-  it('l’accueil', async () => {
-    requeteEntrante(GOOGLEBOT);
+  it('l’accueil, partagé : aucun agent', async () => {
+    headersMock.mockImplementation(() => {
+      throw new Error('next/headers lu par un appel PARTAGÉ');
+    });
     await decouverteDeLAccueil('fr', 'Agent-1');
-    expect(entetesEnvoyes()[0]!['User-Agent']).toBe(GOOGLEBOT);
+    expect(headersMock).not.toHaveBeenCalled();
+    expect(entetesEnvoyes()[0]!['User-Agent']).toBeUndefined();
   });
 
   it('sans agent entrant, aucun n’est inventé', async () => {
     requeteEntrante(null);
-    await rechercherBiensPublics('agent=2', 'fr');
+    await rechercherBiensPublics('q=thies', 'fr');
     expect(entetesEnvoyes()[0]!['User-Agent']).toBeUndefined();
   });
 

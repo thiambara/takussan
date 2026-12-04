@@ -14,6 +14,8 @@
  *            [--base http://localhost:3100]  le front qui sert le PRODUIT (un worktree) ; défaut :3000
  *            [--base-maquettes <url>]        le front qui sert les maquettes (arbre principal) ; défaut :3000
  *            [--defiler <px>] [--perturber <script>] [--bloquer <motifs d'URL>] [--rem 14.4] [--attente <ms>] [--sans-attente-donnees]
+ *            [--fixtures <f.json>]  réécrit la réponse JSON d'une lecture du navigateur (état que la base ne montre pas)
+ *                                   règle `texte` : remplacements sur le corps brut (flux RSC d'une navigation douce)
  *            [--disposition <persona de coque>]  exige cette disposition (défaut : celle du compte)
  *            [--invitation <persona invitée>]  remplace `{invitation}` dans la REQUÊTE de --url par le jeton de son
  *                                            invitation (TCK-2798) ; le relevé garde le gabarit, jamais le jeton
@@ -121,7 +123,14 @@ function frapperJetons(noms) {
   const invitations = Object.fromEntries(noms.map((n) => [n, INVITATIONS[n]?.email]).filter(([, e]) => e));
   const sortie = execFileSync('php', ['artisan', 'tinker', '--execute', `require '${join(ICI, 'jetons.php')}';`], {
     cwd: api,
-    env: { ...process.env, FIDELITE_COMPTES: JSON.stringify(comptes), FIDELITE_INVITATIONS: JSON.stringify(invitations), FIDELITE_SORTIE: FICHIER_JETONS },
+    env: {
+      ...process.env,
+      FIDELITE_COMPTES: JSON.stringify(comptes),
+      FIDELITE_INVITATIONS: JSON.stringify(invitations),
+      FIDELITE_SORTIE: FICHIER_JETONS,
+      // Console (famille 08) : ces personas reçoivent un jeton qui porte la preuve du second facteur.
+      FIDELITE_SECOND_FACTEUR: JSON.stringify(noms.filter((n) => PERSONAS.comptes[n]?.secondFacteur)),
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: 120_000,
   }).toString();
@@ -193,6 +202,56 @@ export async function relever(o) {
     // TCK-2632). Motifs de `Network.setBlockedURLs`, séparés par des virgules ; le relevé les porte.
     const bloquees = o.bloquer ? o.bloquer.split(',').map((m) => m.trim()).filter(Boolean) : [];
     if (bloquees.length) await cdp('Network.setBlockedURLs', { urls: bloquees });
+    // `--fixtures <f.json>` : RÉÉCRIT la réponse JSON de lectures que le NAVIGATEUR fait (BFF `/api/…` du même
+    // origine), pour relever un état que la base partagée ne peut pas montrer sans écrire (« tout va bien », une
+    // maintenance en cours). Interception au stade RÉPONSE : statut et en-têtes réels gardés, seul le corps change.
+    // Fichier : `[{ "motif": "*/api/super-admin/health", "corps": {…} | "modifier": "<corps de fonction (j) => j>" }]`
+    // — ou `"texte": [{ "de": "<regex>", "par": "<texte>" }]`, remplacements sur le corps brut (le DOCUMENT compris) : la
+    // voie d'une lecture amorcée par le serveur (`AmorceLectures`), dont on retire l'amorce pour que le navigateur relise.
+    // Le motif n'est compté appliqué que si un remplacement a eu lieu.
+    // — `modifier` part de la vraie réponse (préféré : seul ce qui fait l'état change). Ne voit pas ce que le
+    // serveur Next lit lui-même (RSC, server actions : D-methode § 1.2). Le relevé porte `meta.fixtures`.
+    const fixtures = o.fixtures ? JSON.parse(readFileSync(o.fixtures, 'utf8')) : [];
+    const fixturesAppliquees = new Set();
+    if (fixtures.length) {
+      const motifRe = (g) => new RegExp(`^${g.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
+      const regles = fixtures.map((f) => ({ ...f, re: motifRe(f.motif) }));
+      ecouteurs.push((m) => {
+        if (m.method !== 'Fetch.requestPaused') return;
+        const { requestId, request, responseStatusCode, responseHeaders } = m.params;
+        const regle = regles.find((r) => r.re.test(request.url));
+        (async () => {
+          if (!regle || responseStatusCode === undefined) return cdp('Fetch.continueRequest', { requestId });
+          // `texte` : des remplacements sur le corps BRUT (tout type) — la seule prise sur une lecture que le serveur Next a
+          // AMORCÉE dans la page (`AmorceLectures`) : retirer l'amorce du flux RSC (`?_rsc=` d'une navigation douce) laisse
+          // le navigateur relire lui-même, et ses lectures passent alors par `--fixtures` / `--bloquer`. JAMAIS sur le
+          // document sous `next dev` : la page ne s'hydrate plus (D-methode § 1.2, mise à jour TCK-3079).
+          if (regle.texte) {
+            const brut = await cdp('Fetch.getResponseBody', { requestId });
+            let texte = brut.base64Encoded ? Buffer.from(brut.body, 'base64').toString('utf8') : brut.body;
+            let touche = false;
+            for (const { de, par } of regle.texte) {
+              const re = new RegExp(de, 'g');
+              if (re.test(texte)) touche = true;
+              texte = texte.replace(new RegExp(de, 'g'), par);
+            }
+            const entetes = (responseHeaders ?? []).filter((h) => !/^(content-length|content-encoding|etag)$/i.test(h.name));
+            if (touche) fixturesAppliquees.add(regle.motif);
+            return cdp('Fetch.fulfillRequest', { requestId, responseCode: responseStatusCode, responseHeaders: entetes, body: Buffer.from(texte).toString('base64') });
+          }
+          let corps = regle.corps;
+          if (regle.modifier) {
+            const brut = await cdp('Fetch.getResponseBody', { requestId });
+            const texte = brut.base64Encoded ? Buffer.from(brut.body, 'base64').toString('utf8') : brut.body;
+            corps = new Function('j', regle.modifier)(JSON.parse(texte));
+          }
+          const entetes = (responseHeaders ?? []).filter((h) => !/^(content-length|content-encoding|etag)$/i.test(h.name));
+          fixturesAppliquees.add(regle.motif);
+          return cdp('Fetch.fulfillRequest', { requestId, responseCode: responseStatusCode, responseHeaders: entetes, body: Buffer.from(JSON.stringify(corps)).toString('base64') });
+        })().catch(() => cdp('Fetch.continueRequest', { requestId }).catch(() => {}));
+      });
+      await cdp('Fetch.enable', { patterns: regles.map((r) => ({ urlPattern: r.motif, requestStage: 'Response' })) });
+    }
     await cdp('Runtime.enable');
     await cdp('Emulation.setLocaleOverride', { locale: 'fr-FR' });
     await cdp('Emulation.setTimezoneOverride', { timezoneId: 'Africa/Dakar' });
@@ -309,7 +368,7 @@ export async function relever(o) {
     if (vide.length) throw new Error(`relevé refusé — ${vide.join(' ; ')}`);
     const shot = await cdp('Page.captureScreenshot', { format: 'png', clip: { ...clipOrigine, width: app.W, height: app.H, scale: 1 } });
     const releve = {
-      meta: { outil: 'takussan-web/scripts/fidelite', version: 1, date: new Date().toISOString(), duree_ms: Date.now() - t0, commit: commitCourant(), base: o.maquette ? baseMaquettes : baseProduit, via: visionneuse ? 'visionneuse' : 'cadre', reseau: [...reseau].sort(), ...(bloquees.length ? { bloquees } : {}), ...(chargementDessine ? { chargementDessine: true } : {}) },
+      meta: { outil: 'takussan-web/scripts/fidelite', version: 1, date: new Date().toISOString(), duree_ms: Date.now() - t0, commit: commitCourant(), base: o.maquette ? baseMaquettes : baseProduit, via: visionneuse ? 'visionneuse' : 'cadre', reseau: [...reseau].sort(), ...(bloquees.length ? { bloquees } : {}), ...(fixtures.length ? { fixtures: { fichier: o.fixtures.split('/').pop(), appliquees: [...fixturesAppliquees].sort() } } : {}), ...(chargementDessine ? { chargementDessine: true } : {}) },
       source,
       ...(o.policeNavigateur ? { policeNavigateur: Number(o.policeNavigateur) } : {}),
       appareil: app.appareil,
@@ -352,6 +411,7 @@ async function cmdReleve() {
     defiler: opt('defiler'),
     perturber: opt('perturber'),
     bloquer: opt('bloquer'),
+    fixtures: opt('fixtures'),
     rem: opt('rem'),
     attente: opt('attente'),
     disposition: opt('disposition'),

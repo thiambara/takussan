@@ -1,6 +1,6 @@
 # ADR-0047 — Un opérateur plateforme agit par `/api/admin` selon son niveau ; toute route qui ne déclare rien reste au `super_admin`
 
-- **Statut** : Accepté
+- **Statut** : Accepté, **amendé le 2026-12-03** (cf. § *Amendement du 2026-12-03 — changer le niveau d'un opérateur actif*)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 - **Précise** : [ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md) (`Capability`
@@ -80,7 +80,8 @@ jetons de l'opérateur, ferme ses sessions d'impersonation (ADR-0055), journalis
 lignes `super_admin` actives sont verrouillées (`lockForUpdate()->get()`, compte en PHP — jamais
 `lockForUpdate()->count()`, piège PostgreSQL n° 2) ; **jamais soi-même**.
 
-Changer le niveau d'un opérateur actif = le retirer puis le recoopter (hors périmètre).
+Changer le niveau d'un opérateur actif = le retirer puis le recoopter (hors périmètre). *Amendé le
+2026-12-03 : le niveau se change en place, cf. § Amendement du 2026-12-03.*
 
 ## Alternatives écartées
 
@@ -107,3 +108,62 @@ Changer le niveau d'un opérateur actif = le retirer puis le recoopter (hors pé
 - Tests : `PlatformRoutesDefaultDenyTest` (parcourt `Route::getRoutes()` et compare à la matrice,
   plus une route de test sans geste), `PlatformOperatorLevelsTest`, `RevokePlatformOperatorTest`,
   `SuperAdminGrantOnlyByCooptationTest`.
+
+## Amendement du 2026-12-03 — changer le niveau d'un opérateur actif
+
+**Accepté par délégation du porteur le 2026-12-03** (audit UX de la console, famille 09 — comptes et
+agences, décision **5a** : `docs/qa/audit-ux-2026-11/09-console-comptes-et-agences.md`). Il remplace la
+dernière phrase du § 5 (« le retirer puis le recoopter »). Ticket : TCK-3081.
+
+### Contexte
+
+Faire d'un `support` un `super_admin` (ou l'inverse) passait par un retrait suivi d'une invitation. Entre
+les deux, la personne n'a **plus aucun accès** à la console ; elle doit accepter une nouvelle invitation et
+**refaire sa double authentification** ; l'historique de son profil se scinde en deux lignes, et
+`granted_by_id` perd le coopteur d'origine. Le geste le plus fréquent après la cooptation coûtait une
+coupure de service à l'équipe de support.
+
+### Décision
+
+`POST /api/admin/super-admins/{user}/level`, corps `{level, reason}` (motif de 5 à 500 caractères),
+**sans geste déclaré : `super_admin` seul**, et dans `ProtectedActions::STEP_UP` (« donner ou reprendre
+les clés de la console » : step-up récent exigé).
+
+`SuperAdminCooptationService::changeLevel()` change `level` sur le **même** `PlatformProfile`, dans une
+transaction, **sous le verrou du § 5** (lignes `super_admin` actives `lockForUpdate()->get()`, compte en
+PHP). Gardes :
+
+- jamais soi-même → 422 `platform.operator_self_level` ;
+- même niveau → 422 `platform.operator_level_unchanged` ;
+- descendre le **dernier** `super_admin` actif → 422 `platform.last_super_admin` ;
+- cible non opératrice ou retirée → 404 `platform.operator_not_found` ;
+- l'acteur doit être, **sous le verrou**, un `super_admin` actif (retrait ou descente croisés) → 403
+  `platform.ability_missing`.
+
+Effets : activité `super_admin_operator_level_changed` (`{from, to, reason}`), **alertable** (famille
+`securite`, détail en liste blanche `from`, `to` — jamais le motif) ; les autres `super_admin` sont
+prévenus comme au retrait. Un `super_admin` **descendu** voit ses sessions d'impersonation ouvertes
+**fermées** (`ImpersonationEndReason::OperatorLevelChanged`, cibles prévenues, ADR-0055 § 4) : il n'a plus
+le geste qui les a ouvertes. Les jetons de l'opérateur ne sont **pas** supprimés : les gestes se lisent
+par requête (`EnsurePlatformAbility`), l'effet du nouveau niveau est immédiat.
+
+L'index `GET /api/admin/super-admins` sert, par opérateur, `granted_at`, `granted_by {id, name}` et
+`is_self`.
+
+### Ce qui ne change pas
+
+- **La cooptation reste le seul chemin d'OCTROI** (§ 4) : changer de niveau n'agit que sur un opérateur
+  **déjà actif** ; un compte sans profil, ou dont le profil est retiré, reste un 404.
+- `granted_by_id` et `granted_at` gardent le coopteur et l'instant d'origine ; le changement se lit dans
+  le journal.
+- Le retrait (§ 5), ses gardes et son verrou sont inchangés.
+
+### Application
+
+- Route : `routes/api/admin.php` (`admin.superAdmins.level`) ;
+  `SuperAdminInvitationController@changeLevel`, `ChangePlatformOperatorLevelRequest`.
+- Service : `SuperAdminCooptationService::changeLevel()` ; `ImpersonationEndReason::OperatorLevelChanged`
+  (colonne `impersonation_sessions.end_reason` élargie à 32) ;
+  `NotificationCode::PlatformOperatorLevelChanged` ; `AlertableEvents`.
+- Tests : `ChangePlatformOperatorLevelTest` (une ablation par garde, step-up, verrou, impersonation
+  close), `ProtectedActionsCoverageTest`, `PlatformRoutesDefaultDenyTest`.

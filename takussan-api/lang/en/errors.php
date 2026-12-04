@@ -70,6 +70,10 @@ return [
         'plan_unavailable' => 'The pro upgrade plan is missing or retired: reactivate it before approving.',
         // TCK-2730 — the open subscription carries a negotiated fee or quotas: the upgrade would close it without carrying them over.
         'subscription_has_overrides' => 'This agency\'s current subscription carries overrides (fee or quotas): remove them before approving its switch to a professional agency.',
+        // TCK-3080 — « Relancer pour le KYC » d'une demande de passage.
+        'kyc_already_verified' => 'This agency\'s KYC dossier is already verified: there is nothing to follow up.',
+        'not_pending' => 'This upgrade request has already been decided.',
+        'remind_too_soon' => 'A reminder was already sent less than 24 hours ago.',
     ],
     'agent_absence' => [
         'overlaps' => 'An absence of this member is already scheduled or ongoing over this period.',
@@ -100,6 +104,10 @@ return [
         'provider_unknown' => 'Unknown AI provider.',
         'role_unknown' => 'Unknown AI role.',
         'usage_unknown' => 'Unknown AI usage.',
+    ],
+    // TCK-3054 — la relance d'une annonce.
+    'announcement' => [
+        'not_stopped' => 'Only a stopped announcement can be resumed.',
     ],
     'auth' => [
         'account_blocked' => 'This account is blocked.',
@@ -203,6 +211,10 @@ return [
         'spotlight_too_far' => 'A spotlight can be booked at most :days days ahead.',
         'spotlight_key_reused' => 'This purchase request was already used for another city: reopen the form.',
     ],
+    // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'conversation_report' => [
+        'already_handled' => 'This conversation\'s reports have already been handled.',
+    ],
     'conversation' => [
         // TCK-2859 (ADR-0114 § 2) — un seul signalement par auteur et par fil.
         'already_reported' => 'You have already reported this conversation.',
@@ -280,6 +292,8 @@ return [
     ],
     'failed_job' => [
         'bulk_retry_limit' => 'Too many failed jobs to retry at once.',
+        // TCK-3071 — le rejeu d'une tâche non sûre, refusé sans `force`.
+        'replay_unsafe' => 'Replaying this job may apply a money movement or a send a second time: confirm with “Replay anyway”.',
     ],
     'feature_flag' => [
         'unknown' => 'Unknown feature flag.',
@@ -306,6 +320,10 @@ return [
         // TCK-2893
         'attached_to_open_booking' => 'This guarantor is declared on an application or offer still in progress: remove them from the request first.',
         'attached_to_open_lease' => 'This guarantor is attached to a lease awaiting signature or in force: detach them from the lease first.',
+    ],
+    // TCK-3071 — relancer les sondes : une fois toutes les 30 s par opérateur.
+    'health' => [
+        'refresh_throttled' => 'The probes were just refreshed. Try again in :seconds s.',
     ],
     'http' => [
         'bad_gateway' => 'A partner service did not respond correctly.',
@@ -408,6 +426,9 @@ return [
         'locked' => 'A verified KYC file is locked.',
         'not_transitionable' => 'Only a submitted KYC file can be reviewed.',
         'unknown_document_type' => 'Unknown KYC document type.',
+        // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.
+        'remind_too_soon' => 'The agency was already notified less than 24 hours ago.',
+        'remind_without_expiry' => 'This dossier has no expiry date: there is nothing to remind.',
     ],
     'lead' => [
         'already_converted' => 'This request has already been converted into a customer record.',
@@ -534,6 +555,8 @@ return [
         'claimed_by_other' => 'Another moderator is handling this item.',
         'decision_invalid_for_type' => 'This decision is not available for this type of item.',
         'platform_hold' => 'This listing was taken down by the platform: only the platform can put it back online.',
+        // TCK-3053 — « Retirer du site… » sur un bien déjà verrouillé.
+        'platform_hold_exists' => 'This listing has already been taken down by the platform: its lock is lifted through the moderation queue.',
     ],
     'onboarding' => [
         'agent_not_owner' => 'You don\'t have access to this agent profile.',
@@ -635,6 +658,22 @@ return [
         'change_requires_proof' => 'To replace a verified number, first confirm you hold it: a code sent to that number, or your password.',
         'no_verified_number' => 'No verified number is on file for this account.',
     ],
+    // TCK-3027 (ADR-0141 § 5) — place texts in the super-admin console.
+    'place_text' => [
+        'already_published' => 'This text is already published.',
+        'changed' => 'This text changed after you opened it: reload it, review it again, then publish.',
+        'draft_invalid' => 'The generated draft does not follow the place text format: nothing was saved. Ask for another one.',
+        'draft_refused' => 'AI drafting is unavailable at the moment (switched off or daily cap reached).',
+        'draft_unavailable' => 'No model could write the draft. Try again in a moment.',
+        'markdown_code' => 'No code blocks or tables: a place text only allows headings, paragraphs, lists and internal links.',
+        'markdown_external_link' => 'A link must lead to a page of the site (start with “/”).',
+        'markdown_heading' => 'Only level 2 (##) and level 3 (###) headings are allowed.',
+        'markdown_html' => 'The text cannot contain HTML.',
+        'markdown_image' => 'The text cannot contain images.',
+        'not_found' => 'This place has no text in this language yet.',
+        'not_published' => 'This text is not published.',
+        'place_not_eligible' => 'Only an approved, unmerged neighbourhood has a page and can have a text.',
+    ],
     'plan' => [
         'in_use' => 'This plan is used by agency subscriptions.',
         'upgrade_offer_missing' => 'The pro upgrade offer is not available right now.',
@@ -642,7 +681,11 @@ return [
     'platform' => [
         'ability_missing' => 'Your operator level does not allow this action.',
         'last_super_admin' => 'The last active super administrator cannot be removed.',
+        // TCK-3081 — changer le niveau d'un opérateur (ADR-0047, amendement du 2026-12-03).
+        'operator_level_unchanged' => 'This operator already has this level.',
         'operator_not_found' => 'This account is not an active operator.',
+        // TCK-3081 — jamais son propre niveau.
+        'operator_self_level' => 'You cannot change your own level.',
         'operator_self_revoke' => 'You cannot remove your own access.',
         'revoke_operator_first' => 'This account belongs to a platform operator: revoke the operator first.',
         'target_is_operator' => 'Only a super administrator can act on an operator\'s account.',
@@ -653,10 +696,18 @@ return [
         'already_exists' => 'A payout already exists for this period.',
         'items_changed' => 'A line of this payout is no longer paid since the period was closed: cancel it, then close the period again.',
         'status_transition_invalid' => 'This platform payout status change is not allowed.',
+        // TCK-3043 — la clôture confirmée sur un aperçu dont le plan a changé (409).
+        'preview_stale' => 'The amounts or lines of this close have changed since the preview: review it again before closing.',
     ],
     'privacy' => [
         'request_closed' => 'This request is closed: record a new one.',
         'request_linked_pending' => 'This request is still being processed by the application, which will answer it: it cannot be closed by hand.',
+        // TCK-3089 — « Rattacher un compte » : une demande ne change pas de compte une fois rattachée.
+        'request_already_linked' => 'This request is already linked to an account.',
+    ],
+    // TCK-3081 — lier un export à une demande de droits.
+    'privacy_request' => [
+        'not_linkable' => 'This request cannot receive this export: it must be open, for the same account, and an access or portability request.',
     ],
     'profile' => [
         'not_accessible' => 'This profile is not accessible to you.',
@@ -895,6 +946,8 @@ return [
             'nothing_to_update' => 'Nothing to update: send at least one field of the listing.',
             'stage_conflict' => 'This listing is no longer at that stage: the action is not allowed.',
             'no_source_photos' => 'This listing has no photo to collect from its source: upload some by hand.',
+            // TCK-3066 — `POST listings/{listing}/source` hors de `extraction_failed`.
+            'not_failed' => 'This listing\'s extraction has not failed: a source is only added to a failed extraction.',
         ],
         'duplicate' => [
             'self' => 'A listing cannot be a duplicate of itself.',
@@ -1029,6 +1082,16 @@ return [
             'too_soon' => 'The last reminder, or the publication, is less than a period old: the next reminder can go from :available_at.',
             'under_mandate' => 'This advertiser\'s properties are published under mandate: they have no account to activate.',
             'just_sent' => 'This reminder was just marked as sent: a second marking would not count as another reminder.',
+        ],
+        // TCK-3063 (ADR-0143) — "Remind to claim".
+        'claim_reminder' => [
+            'revoked' => 'A consent of this advertiser was withdrawn, or their number was erased: no reminder is sent to them.',
+            'nothing_to_claim' => 'This advertiser has no confirmed consent with a listing awaiting publication: there is nothing to claim.',
+            'expired' => 'The claim link has expired: a reminder does not extend it, a new consent is needed.',
+            'reply_pending' => 'A reply from this advertiser is waiting to be decided: nothing is sent to them before that.',
+            'limit_reached' => 'Claim reminders are used up: a super administrator can publish for them.',
+            'too_soon' => 'The last claim reminder is too recent: the next one will be possible later.',
+            'not_claimed_by_you' => 'Take charge of this advertiser first: the reminder is sent under your name.',
         ],
         'mandate' => [
             'disabled' => 'Publication under mandate is switched off (ADR-0079 proposed): nothing is published under mandate.',

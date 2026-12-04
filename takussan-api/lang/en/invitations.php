@@ -7,6 +7,9 @@ return [
         'agency_admin' => 'agency administrator',
         'service_provider' => 'service provider',
         'super_admin' => 'super administrator',
+        // TCK-3081 — les niveaux d'opérateur, rendus par `PARAM_ROLE` (changement de niveau).
+        'support' => 'support operator',
+        'viewer' => 'read-only operator',
         // P155.01 (TCK-1437) — rôles d'`AgentInvitationService::ALLOWED_ROLES`.
         'agent_senior' => 'senior agent',
         'agent_manager' => 'agent manager',

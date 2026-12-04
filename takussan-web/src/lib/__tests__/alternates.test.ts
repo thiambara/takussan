@@ -112,7 +112,7 @@ describe('AC3 (seconde moitié) — les URL pointées sont servies', () => {
     const { proxy } = await import('@/proxy');
     const { NextRequest } = await import('next/server');
     for (const url of Object.values(languages!)) {
-      const reponse = proxy(new NextRequest(new URL(String(url))));
+      const reponse = await proxy(new NextRequest(new URL(String(url))));
       expect(reponse.status, String(url)).toBe(200);
       expect(reponse.headers.get('location'), String(url)).toBeNull();
     }
@@ -172,6 +172,11 @@ describe('AC3 (seconde moitié) — les URL pointées sont servies', () => {
     expect(cheminCalcule.map((f) => f.replace(/^.*\(public\)/, '')).sort()).toEqual([
       '/agencies/page.tsx',
       '/agents/page.tsx',
+      // TCK-3028 — éprouvées par `components/public/lieu/__tests__/PageDuLieu.test.tsx` (canonique, robots, hreflang).
+      '/places/[city]/[s1]/[s2]/[s3]/page.tsx',
+      '/places/[city]/[s1]/[s2]/page.tsx',
+      '/places/[city]/[s1]/page.tsx',
+      '/places/[city]/page.tsx',
       '/properties/(liste)/page.tsx',
     ]);
     for (const [, , chemin] of appels) {

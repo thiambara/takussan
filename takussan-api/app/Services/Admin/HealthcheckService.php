@@ -73,6 +73,54 @@ class HealthcheckService
 
     private const RANK = ['ok' => 0, 'degraded' => 1, 'failed' => 2];
 
+    /**
+     * TCK-3071 — le domaine de chaque sonde, que la page Santé regroupe. Une sonde ajoutée sans domaine rougit
+     * `HealthcheckSinceTest` (la liste est comparée aux sondes rendues).
+     */
+    public const DOMAINS = [
+        'db' => 'data',
+        'cache' => 'data',
+        'storage' => 'data',
+        'media_storage' => 'data',
+        'search' => 'data',
+        'mail' => 'delivery',
+        'sms' => 'delivery',
+        'whatsapp' => 'delivery',
+        'queue' => 'processing',
+        'workers' => 'processing',
+        'scheduler' => 'processing',
+        'proxies' => 'configuration',
+        'lemon_squeezy_webhook' => 'configuration',
+        'radar_phone_key' => 'configuration',
+        'ai_providers' => 'configuration',
+    ];
+
+    /**
+     * TCK-3071 — l'instant d'entrée de chaque sonde dans son statut courant, `{status, since}`, sans expiration. C'est
+     * la SEULE source de « depuis » : l'accueil de la console en dérive le sien ({@see self::since()}).
+     */
+    public static function sinceKey(string $probe): string
+    {
+        return "health:since:{$probe}";
+    }
+
+    /**
+     * TCK-3071 — le « depuis » d'ensemble : le plus ancien `since` connu des sondes en faute ; `null` quand tout va
+     * bien ou qu'aucune sonde en faute n'a d'instant connu (premier passage après déploiement).
+     *
+     * @param  array<string,mixed>  $snapshot
+     */
+    public static function since(array $snapshot): ?string
+    {
+        $since = collect($snapshot)
+            ->filter(fn ($probe): bool => is_array($probe) && ($probe['status'] ?? 'ok') !== 'ok' && is_string($probe['since'] ?? null))
+            ->map(fn (array $probe): string => $probe['since'])
+            ->sortBy(fn (string $instant): int => Carbon::parse($instant)->getTimestamp())
+            ->first();
+
+        return is_string($since) ? $since : null;
+    }
+
     public function __construct(
         private readonly AiProviderCatalogue $aiProviders,
     ) {}
@@ -161,6 +209,16 @@ class HealthcheckService
             'radar_phone_key' => $this->check(fn (): array => $this->radarPhoneKey()),
             'ai_providers' => $this->check(fn (): array => $this->aiProviders()),
         ];
+
+        // TCK-3071 — le domaine, le motif (`null` sans motif) et l'instant d'entrée dans le statut, sonde par sonde.
+        foreach ($probes as $name => $probe) {
+            $probes[$name] = [
+                ...$probe,
+                'reason' => $probe['reason'] ?? null,
+                'domain' => self::DOMAINS[$name] ?? null,
+                'since' => $this->sinceDe($name, (string) $probe['status']),
+            ];
+        }
 
         $snapshot = [
             ...$probes,
@@ -367,14 +425,18 @@ class HealthcheckService
             [$degradedAfter, $failedAfter] = $row->queue === self::LONG_QUEUE
                 ? [$this->longRetryAfter(), 2 * $this->longRetryAfter()]
                 : [self::QUEUE_DEGRADED_AFTER_SECONDS, self::QUEUE_FAILED_AFTER_SECONDS];
-            $queues[$row->queue] = [
+            // TCK-3071 — une liste nommée (et non plus un objet indexé par file), avec l'instant du plus ancien.
+            $queues[] = [
+                'name' => (string) $row->queue,
                 'status' => $age >= $failedAfter
                     ? 'failed'
                     : ($age >= $degradedAfter ? 'degraded' : 'ok'),
                 'pending' => (int) $row->pending,
+                'oldest_at' => BaseResource::instantOnWire(Carbon::createFromTimestamp((int) $row->oldest)),
                 'oldest_pending_seconds' => $age,
             ];
         }
+        usort($queues, fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
 
         return [
             'status' => self::worst(array_column($queues, 'status')),
@@ -402,10 +464,13 @@ class HealthcheckService
             [$degradedAfter, $failedAfter] = $queue === self::LONG_QUEUE
                 ? [$this->longRetryAfter(), $this->longRetryAfter()]
                 : [self::HEARTBEAT_DEGRADED_AFTER_SECONDS, self::HEARTBEAT_FAILED_AFTER_SECONDS];
-            $queues[$queue] = [
+            $queues[] = [
+                'name' => $queue,
                 'status' => $age === null || $age >= $failedAfter
                     ? 'failed'
                     : ($age >= $degradedAfter ? 'degraded' : 'ok'),
+                // TCK-3071 — l'instant du dernier battement, à côté de son âge.
+                'last_heartbeat_at' => $beat === null ? null : BaseResource::instantOnWire(Carbon::createFromTimestamp((int) $beat)),
                 'last_heartbeat_seconds' => $age,
             ];
         }
@@ -505,6 +570,22 @@ class HealthcheckService
     private function aiProviders(): array
     {
         return $this->aiProviders->anyKeyedWithRefusedAddress() ? ['status' => 'degraded', 'reason' => 'ai_provider_host_not_allowed'] : [];
+    }
+
+    /**
+     * TCK-3071 — inchangé tant que le statut ne change pas, réécrit au changement. Le premier passage (aucun état
+     * gardé) ne sait pas depuis quand la sonde est dans son statut : `null`, jamais `now()`.
+     */
+    private function sinceDe(string $probe, string $status): ?string
+    {
+        $stored = Cache::get(self::sinceKey($probe));
+        if (is_array($stored) && ($stored['status'] ?? null) === $status) {
+            return $stored['since'] ?? null;
+        }
+        $since = is_array($stored) ? BaseResource::instantOnWire(now()) : null;
+        Cache::forever(self::sinceKey($probe), ['status' => $status, 'since' => $since]);
+
+        return $since;
     }
 
     /**

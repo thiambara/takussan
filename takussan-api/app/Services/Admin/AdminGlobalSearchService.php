@@ -49,9 +49,13 @@ class AdminGlobalSearchService
     /**
      * @return list<array{type:string,id:int,label:string,sublabel:?string,agency:?array{id:int,name:string},url:?string}>
      */
-    public function search(string $q, User $operateur): array
+    public function search(string $q, User $operateur, ?string $type = null): array
     {
         $q = trim($q);
+        // TCK-3048 — « Offrir une Vedette » ne cherche que des biens : aucun compte lu, donc aucun tracé.
+        if ($type === 'property') {
+            return $this->propertiesOnly($q);
+        }
         $exact = collect()
             ->concat($this->byEmail($q))
             ->concat($this->byPhone($q))
@@ -76,6 +80,27 @@ class AdminGlobalSearchService
         }
 
         return $rendus;
+    }
+
+    /**
+     * TCK-3048 — la recherche restreinte aux biens : la référence exacte d'abord (une saisie d'un seul tenant, avec un
+     * chiffre), puis le titre, mot à mot (3 caractères au moins), cinq au plus.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function propertiesOnly(string $q): array
+    {
+        $exact = preg_match('/^[\w.\-\/]{4,}$/u', $q) === 1 && preg_match('/\d/', $q) === 1
+            ? $this->properties(Property::query()->whereIn('reference_number', array_values(array_unique([$q, mb_strtoupper($q)]))))
+            : collect();
+        // Chaque mot, dans l'ordre qu'on veut : « villa saly » trouve « Villa F4 Saly Portudal ».
+        $titre = Property::query();
+        foreach (array_filter(preg_split('/\s+/u', CaseInsensitive::fold($q)) ?: []) as $mot) {
+            $titre->whereRaw(CaseInsensitive::sql('title').' like ?', ['%'.addcslashes($mot, '\\%_').'%']);
+        }
+        $free = mb_strlen($q) >= self::FREE_TEXT_MIN ? $this->properties($titre) : collect();
+
+        return $exact->concat($free)->unique(fn (array $hit) => $hit['id'])->take(self::PER_TYPE)->values()->all();
     }
 
     /** @return Collection<int,array<string,mixed>> */
@@ -196,8 +221,13 @@ class AdminGlobalSearchService
     /** @return Collection<int,array<string,mixed>> */
     private function properties(Builder $query): Collection
     {
-        return $query->with('agency:id,name')->limit(self::PER_TYPE)->get(['id', 'title', 'reference_number', 'agency_id'])
-            ->map(fn (Property $p) => $this->hit('property', $p, (string) $p->title, $p->reference_number, $p->agency, $this->agencyUrl($p->agency_id)));
+        // TCK-3048 — un bien dit aussi sa ville et son statut (la carte du bien d'« Offrir une Vedette »).
+        return $query->with(['agency:id,name', 'address:id,addressable_id,addressable_type,city,geo_city_id', 'address.geoCity:id,name'])
+            ->limit(self::PER_TYPE)->get(['id', 'title', 'reference_number', 'agency_id', 'status'])
+            ->map(fn (Property $p) => $this->hit('property', $p, (string) $p->title, $p->reference_number, $p->agency, $this->agencyUrl($p->agency_id)) + [
+                'city' => $p->address?->geoCity?->name ?? $p->address?->city,
+                'status' => $p->status?->value,
+            ]);
     }
 
     /** @return Collection<int,array<string,mixed>> */

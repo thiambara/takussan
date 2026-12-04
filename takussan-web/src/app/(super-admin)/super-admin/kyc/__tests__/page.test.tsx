@@ -1,557 +1,590 @@
 /**
- * TCK-362 — la file KYC doit se VIDER depuis la file.
+ * TCK-3085 — la page KYC de la console : la file et la décision côte à côte, les pièces dans le panneau, « Vérifier »
+ * qui dit sa conséquence avant d'agir, « Rejeter » qui déplie le motif, « Expirent sous 30 j » et « Prévenir
+ * l'agence », la décision prise ailleurs, le téléphone (`?dossier=`), le niveau.
  *
- * Ce que ces tests refusent de laisser revenir, et qui était l'état de l'écran au 2026-08-27 :
- * chaque ligne affichait « Agence #12 » (l'identifiant technique en guise de nom), et le seul
- * bouton de la ligne était un `<Link>` vers la fiche agence. Décider demandait donc de quitter la
- * file, de décider ailleurs, puis d'y revenir.
+ * Remplace l'ancien `page.test.tsx` (TCK-362) et absorbe, au harnais (ADR-0140), les cas du panneau de
+ * `KycEcheance.tck-601.test.tsx` (échéances, identifiants partagés) et de `LienPieceKyc.tck-1519.test.tsx` (« file du
+ * super-admin ») : ils vivent ici, une classe pour le module.
  *
- * Les assertions portent sur ce que l'opérateur VOIT et sur ce qui PART sur le réseau — jamais sur
- * la présence d'un composant. Un panneau monté qui n'appellerait pas l'API cocherait un test de
- * présence et ne viderait aucune file.
+ * Les assertions portent sur ce que l'opérateur VOIT et sur ce qui PART sur le réseau.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
-import { withIntl } from '@/test/intl';
-import { attendAucuneCleBrute } from '@/test/cles-brutes';
-import { REPLI_SUJET_TESTID } from '@/components/admin/super/kyc-queue';
+import { GardeDePageDeConsole } from '@/components/admin/super/briques';
+import { FileKyc } from '@/components/admin/super/kyc/FileKyc';
+import { KycDecisionPanel, REPLI_SUJET_TESTID } from '@/components/admin/super/kyc-queue';
+import { cleFileKyc, type DossierKyc } from '@/lib/queries/file-kyc';
 import { queueCountQueryOptions } from '@/lib/queries/super-admin-queues';
-import SuperAdminKycPage from '../page';
+import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
+import { doublerLApi } from '@/test/api-simulee';
+import { navigationDeTest } from '@/test/navigation-url';
+import { ApiError } from '@/lib/api';
+import { rendre } from '@/test/rendu';
 
-const mockReplace = vi.fn();
-const parametres = new Map<string, string>();
-const mockSearchParams = {
-  get: (cle: string) => parametres.get(cle) ?? null,
-  toString: () => new URLSearchParams([...parametres]).toString(),
-};
+vi.mock('next/navigation', async () => {
+  const { moduleNavigation } = await import('@/test/navigation-url');
+  return { ...moduleNavigation, usePathname: () => '/super-admin/kyc' };
+});
+vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraductionsServeur());
+const garde = vi.hoisted(() => ({ reponse: null as unknown }));
+vi.mock('@/lib/navigation/garde-de-page-de-console-server', () => ({ garderPageDeConsole: async () => garde.reponse }));
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mockReplace, push: vi.fn() }),
-  useSearchParams: () => mockSearchParams,
-}));
+const SUPER: PlatformAbilities = { level: 'super_admin', abilities: [...PLATFORM_ABILITIES] };
+const SUPPORT: PlatformAbilities = { level: 'support', abilities: ['platform.console.access', 'platform.agencies.view', 'platform.users.view'] };
+const VIEWER: PlatformAbilities = { level: 'viewer', abilities: ['platform.console.access', 'platform.agencies.view'] };
+const COMPTE = { utilisateur: { id: 1, roles: ['super_admin'] } };
 
-function dossier(surcharge: Record<string, unknown> = {}) {
+const SIGNEE = (id: number) => `http://localhost:8002/api/kyc/documents/${id}?expires=1796292446&signature=abc${id}`;
+const RELAIS = (id: number) => `/api/kyc/documents/${id}?expires=1796292446&signature=abc${id}`;
+
+const ilYa = (heures: number) => new Date(Date.now() - heures * 3_600_000).toISOString();
+/** `YYYY-MM-DD` local, à `n` jours d'aujourd'hui. */
+function dansJours(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function piece(id: number, type: string, surcharge: Record<string, unknown> = {}) {
   return {
-    id: 41,
-    subject_type: 'Agency',
-    subject_id: 12,
-    subject: { id: 12, type: 'Agency', name: 'Dakar Immo Sarl', slug: 'dakar-immo' },
-    status: 'submitted',
-    submitted_at: '2026-08-20T09:00:00+00:00',
-    reviewed_at: null,
-    reviewed_by: null,
-    rejection_reason: null,
-    metadata: {},
-    documents: [
-      { id: 1, file_name: 'rccm.pdf', mime_type: 'application/pdf', size: 10, document_type: 'rccm', signed_url: 'https://x.test/1', expires_at: '2026-08-27T10:00:00+00:00' },
-      { id: 2, file_name: 'ninea.pdf', mime_type: 'application/pdf', size: 10, document_type: 'ninea', signed_url: 'https://x.test/2', expires_at: '2026-08-27T10:00:00+00:00' },
-      { id: 3, file_name: 'director.pdf', mime_type: 'application/pdf', size: 10, document_type: 'director_id', signed_url: 'https://x.test/3', expires_at: '2026-08-27T10:00:00+00:00' },
-    ],
-    created_at: '2026-08-19T09:00:00+00:00',
-    updated_at: '2026-08-20T09:00:00+00:00',
+    id,
+    file_name: `${type}.pdf`,
+    mime_type: 'application/pdf',
+    size: 1000,
+    document_type: type,
+    document_number: null,
+    // Le LIEN expire dans quinze minutes — c'est toujours « bientôt », et ce n'est pas la pièce.
+    signed_url: SIGNEE(id),
+    expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+    document_expires_at: null,
     ...surcharge,
   };
 }
 
-type Appel = { url: string; init?: RequestInit };
+function dossier(surcharge: Partial<DossierKyc> & Record<string, unknown> = {}): DossierKyc {
+  return {
+    id: 41,
+    subject_type: 'Agency',
+    subject_id: 12,
+    subject: { id: 12, type: 'Agency', name: 'Keur Immo Mbour', slug: 'keur-immo' },
+    status: 'submitted',
+    submitted_at: ilYa(72),
+    reviewed_at: null,
+    reviewed_by: null,
+    rejection_reason: null,
+    metadata: {},
+    expires_at: null,
+    renewal: null,
+    documents: [
+      piece(1, 'rccm', { document_number: 'SN-MBR-2024-B-0418' }),
+      piece(2, 'ninea', { document_number: '0071 8820 2G3' }),
+      piece(3, 'director_id', { mime_type: 'image/jpeg', file_name: 'cni.jpg', document_expires_at: dansJours(400) }),
+    ],
+    created_at: ilYa(80),
+    updated_at: ilYa(72),
+    waiting_since: ilYa(72),
+    documents_count: 3,
+    documents_required: 3,
+    ...surcharge,
+  } as DossierKyc;
+}
 
-/**
- * Le faux `fetch` distingue la file de la DÉCISION par la méthode : `postKycReview` fait un POST,
- * les deux lectures un GET. Distinguer par l'URL aurait marché aussi — mais c'est la méthode qui
- * porte le sens, et un jour où le chemin bougera ce test n'aura pas à bouger avec.
- */
-function mockFetch(
-  dossiers: unknown[] = [],
-  total = dossiers.length,
-  refusDuPost?: { status: number; body: unknown },
-) {
-  const appels: Appel[] = [];
-  const spy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    appels.push({ url: String(input), init });
-    if (init?.method === 'POST' && refusDuPost) {
-      return { ok: false, status: refusDuPost.status, json: async () => refusDuPost.body };
-    }
-    return {
-      ok: true,
-      status: 200,
-      json: async () =>
-        init?.method === 'POST'
-          ? { data: dossier({ status: 'verified' }) }
-          : { data: dossiers, meta: { total, current_page: 1, last_page: 1, per_page: 20 } },
-    };
+const KEUR = dossier();
+const TERANGA = dossier({ id: 42, subject_id: 13, subject: { id: 13, type: 'Agency', name: 'Teranga Résidences', slug: 'teranga' }, waiting_since: ilYa(5), submitted_at: ilYa(5) });
+const THIES = dossier({
+  id: 50,
+  subject_id: 14,
+  subject: { id: 14, type: 'Agency', name: 'Thiès Properties', slug: 'thies' },
+  status: 'verified',
+  reviewed_at: ilYa(24 * 360),
+  waiting_since: null,
+  expires_at: `${dansJours(12)}T00:00:00+00:00`,
+  metadata: { expiry_reminders: [30] },
+  documents: [piece(7, 'rccm'), piece(8, 'ninea'), piece(9, 'director_id', { document_expires_at: dansJours(12) })],
+});
+
+const COMPTES = { submitted: 2, expiring_30: 1, pending: 1, decided: 4 };
+
+function page(data: DossierKyc[], meta: Record<string, unknown> = {}) {
+  return { data, meta: { total: data.length, current_page: 1, last_page: 1, per_page: 20, counts: COMPTES, ...meta } };
+}
+
+const api = doublerLApi();
+
+/** La file, selon l'onglet ; le compte « À instruire » de la coque (`per_page=1`). */
+api.sur('GET', '/api/admin/kyc', ({ requete }) => {
+  if (requete.get('per_page') === '1') return { data: [KEUR], meta: { total: 2, current_page: 1, last_page: 2, per_page: 1 } };
+  if (requete.get('filter[expiring_within]')) return page([THIES]);
+  if (requete.get('filter[status]') === 'submitted') return page([KEUR, TERANGA]);
+  return page([]);
+});
+api.sur('GET', /^\/api\/admin\/agencies\/\d+$/, ({ chemin }) => ({
+  data: { id: Number(chemin.split('/').pop()), name: 'Agence', status: 'active', address: { city: 'Mbour' } },
+}));
+
+function monter(url = '', gestes: PlatformAbilities = SUPER) {
+  return rendre(<FileKyc />, { compte: COMPTE, gestes, url });
+}
+
+const panneau = () => screen.getByTestId('kyc-decision-panel');
+const postes = (action?: string) => api.appels().filter((a) => a.methode === 'POST' && (!action || a.chemin.endsWith(`/${action}`)));
+
+describe('KYC — la file', () => {
+  it('nomme l’agence, compte les pièces, et met « attend depuis » en ocre au-delà de 48 h (AC5)', async () => {
+    monter();
+    const keur = await screen.findByTestId('kyc-dossier-41');
+    expect(keur).toHaveTextContent('Keur Immo Mbour');
+    expect(keur).toHaveTextContent('3/3 pièces · attend depuis 3 j');
+    expect(within(keur).getByTestId('kyc-attente')).toHaveClass('text-warning');
+
+    const teranga = screen.getByTestId('kyc-dossier-42');
+    expect(teranga).toHaveTextContent('attend depuis 5 h');
+    expect(within(teranga).getByTestId('kyc-attente')).not.toHaveClass('text-warning');
   });
-  vi.stubGlobal('fetch', spy);
-  return { spy, appels };
-}
 
-/**
- * La valeur affichée par la tuile `StatCard` portant ce libellé.
- *
- * `StatCard` ne pose aucun `data-testid` : sa forme est « un `<p>` de libellé dans un en-tête
- * flex, puis un `<p>` de valeur ». On remonte donc du libellé, une fois ici plutôt que dans
- * chaque test — s'il faut corriger le jour où la tuile change de forme, ce sera à un endroit.
- */
-function tuile(libelle: string): HTMLElement {
-  return screen.getByText(libelle).parentElement!.parentElement!;
-}
+  it('demande le sujet en UN include, plus ancien d’abord, et ouvre le premier dossier au bureau', async () => {
+    monter();
+    await screen.findByTestId('kyc-dossier-41');
+    const file = api.appels('/api/admin/kyc').find((a) => a.requete.get('per_page') === '20');
+    expect(file?.requete.get('include')).toBe('subject');
+    expect(file?.requete.get('filter[status]')).toBe('submitted');
+    expect(file?.requete.get('sort')).toBe('submitted_at');
+    expect(within(panneau()).getAllByRole('heading', { level: 2, name: 'Keur Immo Mbour' }).length).toBeGreaterThan(0);
+  });
 
-/**
- * Le badge de file de `SuperAdminSidebar`, réduit à ce qui compte ici : SA CLÉ DE CACHE.
- *
- * On ne monte pas la vraie barre latérale — elle demande le contexte d'auth, le routeur et les
- * trois autres files. On monte ce qui, dans la barre latérale, doit se rendre au MÊME point de
- * rendez-vous que la tuile de la page : `queueCountQueryOptions('kyc-pending')` (TCK-360). Si la
- * page redéclare une clé à elle, ce composant et la tuile deviennent deux requêtes et deux
- * caches — c'est exactement ce que le test ci-dessous refuse.
- */
-function BadgeBarreLaterale() {
-  const compte = useQuery(queueCountQueryOptions('kyc-pending'));
-  return <span data-testid="badge-barre-laterale">{compte.data ?? '—'}</span>;
-}
+  it('les onglets portent leurs comptes ; « À instruire » est le compte de la coque, une seule entrée de cache (AC8)', async () => {
+    const { client } = monter();
+    const onglets = await screen.findByTestId('kyc-onglets');
+    await waitFor(() => expect(within(onglets).getByTestId('kyc-compte-a-instruire')).toHaveTextContent('2'));
+    expect(within(onglets).getByTestId('kyc-compte-expirent')).toHaveTextContent('1');
+    expect(within(onglets).getByTestId('kyc-compte-a-completer')).toHaveTextContent('1');
+    expect(within(onglets).queryByTestId('kyc-compte-decides')).not.toBeInTheDocument();
+    expect(within(onglets).getByRole('link', { name: 'Décidés' })).toHaveAttribute('href', '?file=decides');
+    expect(client.getQueryData(queueCountQueryOptions('kyc-pending').queryKey)).toBe(2);
+    expect(api.appels('/api/admin/kyc').filter((a) => a.requete.get('per_page') === '1')).toHaveLength(1);
+  });
 
-function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    withIntl(
-      <QueryClientProvider client={queryClient}>
-        <SuperAdminKycPage />
-      </QueryClientProvider>,
-    ),
+  it('l’onglet et la page vivent dans l’URL, et une URL les rejoue (AC8)', async () => {
+    monter('file=decides&page=2');
+    await api.auRepos();
+    const file = api.appels('/api/admin/kyc').find((a) => a.requete.get('per_page') === '20');
+    expect(file?.requete.get('filter[status]')).toBe('verified,rejected');
+    expect(file?.requete.get('sort')).toBe('-reviewed_at');
+    expect(file?.requete.get('page')).toBe('2');
+  });
+
+  it('les liens signés sont relus avant leur expiration de 15 min (AC8, TCK-1024)', async () => {
+    const { client } = monter();
+    await screen.findByTestId('kyc-dossier-41');
+    const requete = client.getQueryCache().find({ queryKey: cleFileKyc('a-instruire', 1) });
+    const intervalle = (requete?.observers[0]?.options as { refetchInterval?: number }).refetchInterval;
+    expect(intervalle).toBeGreaterThan(0);
+    expect(intervalle).toBeLessThan(15 * 60_000);
+  });
+
+  it('vide : « Rien à instruire » et le lien vers les dossiers qui expirent', async () => {
+    api.sur('GET', '/api/admin/kyc', ({ requete }) =>
+      requete.get('per_page') === '1' ? { data: [], meta: { total: 0, current_page: 1, last_page: 1, per_page: 1 } } : page([]),
+    );
+    monter();
+    expect(await screen.findByText('Rien à instruire')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /1 dossier expire sous 30 jours/ })).toHaveAttribute('href', '?file=expirent');
+  });
+
+  it('panne de la file : gris, « Réessayer », jamais le message serveur (AC6)', async () => {
+    api.refuser('GET', '/api/admin/kyc', 500, { message: 'SQLSTATE boom' });
+    monter();
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    expect(screen.queryByText(/SQLSTATE/)).not.toBeInTheDocument();
+  });
+
+  it('repli du sujet : « Agence supprimée (#12) », signalé comme repli (AC8)', async () => {
+    api.sur('GET', '/api/admin/kyc', ({ requete }) =>
+      requete.get('per_page') === '1' ? { data: [], meta: { total: 1, current_page: 1, last_page: 1, per_page: 1 } } : page([dossier({ subject: null })]),
+    );
+    monter();
+    const ligne = await screen.findByTestId('kyc-dossier-41');
+    expect(within(ligne).getByTestId(REPLI_SUJET_TESTID)).toHaveTextContent('Agence supprimée (#12)');
+  });
+});
+
+describe('KYC — « Vérifier » dit sa conséquence avant d’agir (AC1)', () => {
+  it('le récapitulatif nomme l’agence AVANT tout appel ; le verbe appelle `verify` une fois, même cliqué deux fois', async () => {
+    api.sur('POST', '/api/admin/kyc/41/verify', { data: { ...KEUR, status: 'verified' } });
+    const user = userEvent.setup();
+    monter();
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Vérifier…' }));
+
+    const recap = await screen.findByTestId('kyc-recapitulatif');
+    await waitFor(() => expect(recap).toHaveTextContent('Keur Immo Mbour deviendra vérifiée : elle pourra publier et être reversée.'));
+    await api.auRepos();
+    expect(postes()).toHaveLength(0);
+
+    const verbe = within(panneau()).getByRole('button', { name: 'Vérifier' });
+    await user.dblClick(verbe);
+    await api.auRepos();
+    expect(postes('verify')).toHaveLength(1);
+  });
+
+  it('agence suspendue : « sa suspension reste en place »', async () => {
+    api.sur('GET', '/api/admin/agencies/12', { data: { id: 12, name: 'Keur Immo Mbour', status: 'suspended', address: null } });
+    const user = userEvent.setup();
+    monter();
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Vérifier…' }));
+    await waitFor(() => expect(screen.getByTestId('kyc-recapitulatif')).toHaveTextContent('Keur Immo Mbour deviendra vérifiée ; sa suspension reste en place.'));
+  });
+
+  it('un identifiant partagé se rappelle dans le récapitulatif', async () => {
+    api.sur('GET', '/api/admin/kyc', ({ requete }) =>
+      requete.get('per_page') === '1' ? { data: [], meta: { total: 1, current_page: 1, last_page: 1, per_page: 1 } } : page([dossier({ shared_identifiers: { ninea: [{ id: 13, name: 'Teranga Résidences' }], rib_pro: [] } })]),
+    );
+    const user = userEvent.setup();
+    monter();
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Vérifier…' }));
+    expect(screen.getByTestId('kyc-recapitulatif')).toHaveTextContent('⚠ NINEA déjà porté par Teranga Résidences : vous avez vérifié ce point.');
+  });
+});
+
+describe('KYC — « Rejeter » déplie le motif (AC2)', () => {
+  it('le champ n’existe pas avant « Rejeter » ; un jeton le préremplit ; sous 5 caractères rien ne part', async () => {
+    api.sur('POST', '/api/admin/kyc/41/reject', { data: { ...KEUR, status: 'rejected' } });
+    const user = userEvent.setup();
+    monter();
+    const p = await screen.findByTestId('kyc-decision-panel');
+    await within(p).findByRole('button', { name: 'Rejeter…' });
+    expect(within(p).queryByRole('textbox')).not.toBeInTheDocument();
+
+    await user.click(within(p).getByRole('button', { name: 'Rejeter…' }));
+    const champ = within(panneau()).getByRole('textbox', { name: /Motif \(5 caractères au moins\)/ });
+    await user.click(within(panneau()).getByRole('button', { name: 'Pièce illisible' }));
+    expect(champ).toHaveValue('Pièce illisible');
+
+    await user.clear(champ);
+    await user.type(champ, '  abc   ');
+    await user.click(within(panneau()).getByRole('button', { name: 'Envoyer le rejet' }));
+    expect(within(panneau()).getByRole('alert')).toHaveTextContent('Un rejet demande un motif d’au moins 5 caractères.');
+    await api.auRepos();
+    expect(postes()).toHaveLength(0);
+
+    await user.clear(champ);
+    await user.type(champ, '  Le NINEA est celui d’une autre agence.  ');
+    await user.click(within(panneau()).getByRole('button', { name: 'Envoyer le rejet' }));
+    await api.auRepos();
+    expect(postes('reject')).toHaveLength(1);
+    expect(postes('reject')[0].corps).toEqual({ reason: 'Le NINEA est celui d’une autre agence.' });
+  });
+
+  it('changer de dossier VIDE le motif saisi — il ne part jamais avec la décision d’un autre', async () => {
+    const user = userEvent.setup();
+    monter();
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Rejeter…' }));
+    await user.type(within(panneau()).getByRole('textbox'), 'Motif pour Keur Immo');
+    await user.click(screen.getByTestId('kyc-dossier-42'));
+    await waitFor(() => expect(within(panneau()).getAllByRole('heading', { level: 2, name: 'Teranga Résidences' }).length).toBeGreaterThan(0));
+    await user.click(within(panneau()).getByRole('button', { name: 'Rejeter…' }));
+    expect(within(panneau()).getByRole('textbox')).toHaveValue('');
+  });
+
+  it('le motif précédent se reprend d’un jeton', async () => {
+    api.sur('GET', '/api/admin/kyc', ({ requete }) =>
+      requete.get('per_page') === '1' ? { data: [], meta: { total: 1, current_page: 1, last_page: 1, per_page: 1 } } : page([dossier({ rejection_reason: 'RCCM illisible' })]),
+    );
+    const user = userEvent.setup();
+    monter();
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Rejeter…' }));
+    await user.click(within(panneau()).getByRole('button', { name: 'Motif précédent : RCCM illisible' }));
+    expect(within(panneau()).getByRole('textbox')).toHaveValue('RCCM illisible');
+  });
+});
+
+describe('KYC — décision prise ailleurs, refus (AC6)', () => {
+  it('422 `kyc.not_transitionable` : un avis d’information (pas rouge), la file redemandée, rien d’autre envoyé', async () => {
+    // La file relue n'a plus le dossier décidé ailleurs : le panneau ne doit ni basculer sur le suivant ni perdre l'avis.
+    let decide = false;
+    api.sur('GET', '/api/admin/kyc', ({ requete }) => {
+      if (requete.get('per_page') === '1') return { data: [], meta: { total: decide ? 1 : 2, current_page: 1, last_page: 1, per_page: 1 } };
+      return page(decide ? [TERANGA] : [KEUR, TERANGA]);
+    });
+    api.sur('POST', '/api/admin/kyc/41/verify', () => {
+      decide = true;
+      throw new ApiError(422, { code: 'kyc.not_transitionable', message: 'Only submitted KYC dossiers can be reviewed.' });
+    });
+    api.sur('GET', '/api/admin/kyc/41', { data: { ...KEUR, status: 'verified', reviewed_at: '2026-12-03T14:05:00+00:00' } });
+    const user = userEvent.setup();
+    monter();
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Vérifier…' }));
+    await waitFor(() => expect(screen.getByTestId('kyc-recapitulatif')).toHaveTextContent('deviendra vérifiée'));
+    const avant = api.appels('/api/admin/kyc').length;
+    await user.click(within(panneau()).getByRole('button', { name: 'Vérifier' }));
+
+    const avis = await screen.findByTestId('kyc-decide-ailleurs');
+    expect(avis).toHaveTextContent(/Ce dossier vient d’être décidé à \d\d:\d\d : vérifié\./);
+    expect(avis).toHaveAttribute('data-ton', 'info');
+    expect(avis).toHaveAttribute('role', 'status');
+    expect(screen.queryByText(/Only submitted/)).not.toBeInTheDocument();
+    await api.auRepos();
+    expect(api.appels('/api/admin/kyc').length).toBeGreaterThan(avant);
+    expect(screen.queryByTestId('kyc-dossier-41')).not.toBeInTheDocument();
+    expect(screen.getByTestId('kyc-decide-ailleurs')).toBeInTheDocument();
+    expect(within(panneau()).getAllByRole('heading', { level: 2, name: 'Keur Immo Mbour' }).length).toBeGreaterThan(0);
+    expect(within(panneau()).queryByRole('button', { name: /Vérifier/ })).not.toBeInTheDocument();
+  });
+
+  it('pièce obligatoire manquante : le refus est dit en français', async () => {
+    api.refuser('POST', '/api/admin/kyc/41/verify', 422, { code: 'kyc.documents_missing', message: 'Missing documents.' });
+    const user = userEvent.setup();
+    monter();
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Vérifier…' }));
+    await waitFor(() => expect(within(panneau()).getByRole('button', { name: 'Vérifier' })).toBeEnabled());
+    await user.click(within(panneau()).getByRole('button', { name: 'Vérifier' }));
+    expect(await within(panneau()).findByRole('alert')).toHaveTextContent('Une pièce obligatoire manque à ce dossier.');
+  });
+
+  it('« Seul un dossier soumis peut être instruit. » sur un dossier décidé, sans aucun verbe (AC8)', () => {
+    rendre(<KycDecisionPanel dossier={dossier({ status: 'rejected', reviewed_at: ilYa(10) })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
+    expect(screen.getByText('Seul un dossier soumis peut être instruit.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Vérifier|Rejeter/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('KYC — « Expirent sous 30 j » et « Prévenir l’agence » (AC5)', () => {
+  it('l’onglet envoie `filter[expiring_within]=30` ; « Prévenir l’agence » appelle `remind` une fois, puis « Agence prévenue »', async () => {
+    api.sur('POST', '/api/admin/kyc/50/remind', { data: { last_reminded_at: new Date().toISOString() } });
+    const user = userEvent.setup();
+    monter('file=expirent');
+    const ligne = await screen.findByTestId('kyc-dossier-50');
+    expect(ligne).toHaveTextContent('Pièce dirigeant expire dans 12 j');
+    const file = api.appels('/api/admin/kyc').find((a) => a.requete.get('per_page') === '20');
+    expect(file?.requete.get('filter[expiring_within]')).toBe('30');
+    expect(file?.requete.get('sort')).toBe('expires_at');
+
+    expect(within(panneau()).getByTestId('kyc-echeance-proche')).toHaveTextContent(/Pièce dirigeant expire le .+, dans 12 jours\./);
+    expect(within(panneau()).getByTestId('kyc-rappels')).toHaveTextContent('Par e-mail et dans l’espace de l’agence · dernier rappel automatique : à 30 jours de l’échéance');
+    await user.click(within(panneau()).getByRole('button', { name: 'Prévenir l’agence' }));
+    expect(await within(panneau()).findByText('Agence prévenue')).toBeInTheDocument();
+    await api.auRepos();
+    expect(postes('remind')).toHaveLength(1);
+  });
+
+  it('un rappel trop tôt est dit en français', async () => {
+    api.refuser('POST', '/api/admin/kyc/50/remind', 422, { code: 'kyc.remind_too_soon', message: 'Too soon.' });
+    const user = userEvent.setup();
+    monter('file=expirent');
+    await screen.findByTestId('kyc-dossier-50');
+    await user.click(within(panneau()).getByRole('button', { name: 'Prévenir l’agence' }));
+    expect(await within(panneau()).findByRole('alert')).toHaveTextContent('L’agence a déjà été prévenue il y a moins de 24 heures.');
+  });
+});
+
+describe('KYC — les pièces dans le panneau (AC4, AC8)', () => {
+  it('côte à côte : RCCM et pièce du dirigeant, par le relais du front ; aucun lien vers un nouvel onglet', async () => {
+    monter();
+    const cote = await screen.findByTestId('kyc-cote-a-cote');
+    expect(within(cote).getByTestId('apercu-rccm').querySelector('object')).toHaveAttribute('data', RELAIS(1));
+    expect(within(cote).getByTestId('apercu-director_id')).toHaveAttribute('src', RELAIS(3));
+    expect(panneau().querySelectorAll('a[target="_blank"]')).toHaveLength(0);
+  });
+
+  it('les vignettes ouvrent la visionneuse plein écran, « 1 / 3 », et se parcourent', async () => {
+    const user = userEvent.setup();
+    monter();
+    await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Agrandir la pièce : RCCM' }));
+    const visionneuse = await screen.findByTestId('kyc-visionneuse');
+    expect(within(visionneuse).getByTestId('kyc-visionneuse-position')).toHaveTextContent('1 / 3');
+    expect(visionneuse).toHaveTextContent('SN-MBR-2024-B-0418 · Sans échéance');
+    await user.click(within(visionneuse).getByRole('button', { name: 'Pièce suivante' }));
+    expect(within(visionneuse).getByTestId('kyc-visionneuse-position')).toHaveTextContent('2 / 3');
+    await user.click(within(visionneuse).getByRole('button', { name: 'Fermer la visionneuse' }));
+    await waitFor(() => expect(screen.queryByTestId('kyc-visionneuse')).not.toBeInTheDocument());
+  });
+
+  it('une pièce absente est « Manquante », et le dossier se dit incomplet', async () => {
+    api.sur('GET', '/api/admin/kyc', ({ requete }) =>
+      requete.get('per_page') === '1' ? { data: [], meta: { total: 1, current_page: 1, last_page: 1, per_page: 1 } } : page([dossier({ documents: [piece(1, 'rccm')], documents_count: 1 })]),
+    );
+    monter();
+    const p = await screen.findByTestId('kyc-decision-panel');
+    await waitFor(() => expect(within(p).getByTestId('vignette-ninea')).toHaveTextContent('Manquante'));
+    expect(p).toHaveTextContent('Dossier incomplet : 1 pièce sur 3.');
+  });
+
+  it.each([
+    ['lointaine, sans pastille', 200, 'kyc-echeance-valid'],
+    ['sous trente jours, signalée sans alarmer', 10, 'kyc-echeance-soon'],
+    ['échue : « à renouveler »', -3, 'kyc-echeance-expired'],
+  ])('échéance de la pièce du dirigeant %s (TCK-601)', (_, jours, testid) => {
+    rendre(<KycDecisionPanel dossier={dossier({ documents: [piece(1, 'rccm'), piece(2, 'ninea'), piece(3, 'director_id', { document_expires_at: dansJours(jours) })] })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
+    const vignette = screen.getByTestId('vignette-director_id');
+    expect(within(vignette).getByTestId(testid)).toBeInTheDocument();
+    if (jours < 0) expect(within(vignette).getByTestId(testid)).toHaveTextContent('à renouveler');
+  });
+
+  it('l’expiration du LIEN signé n’est jamais lue comme celle de la pièce (TCK-601)', () => {
+    rendre(<KycDecisionPanel dossier={dossier({ documents: [piece(1, 'rccm'), piece(2, 'ninea'), piece(3, 'director_id')] })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
+    expect(within(panneau()).queryByTestId(/kyc-echeance-/)).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('vignette-director_id')).getByText('Sans échéance')).toBeInTheDocument();
+  });
+
+  it('un dossier vérifié dit jusqu’à quand (TCK-601)', () => {
+    rendre(<KycDecisionPanel dossier={dossier({ status: 'verified', expires_at: `${dansJours(120)}T00:00:00Z` })} onDone={() => {}} />, { compte: COMPTE, gestes: SUPER });
+    expect(screen.getByText(/^Vérification valable jusqu'au /)).toBeInTheDocument();
+  });
+
+  it('identifiants partagés : un avis nomme les agences et mène à leur fiche, sans bloquer la décision (TCK-601)', () => {
+    rendre(
+      <KycDecisionPanel dossier={dossier({ shared_identifiers: { ninea: [{ id: 31, name: 'Thiès Habitat' }, { id: 32, name: 'Saly Location' }], rib_pro: [] } })} onDone={() => {}} />,
+      { compte: COMPTE, gestes: SUPER },
+    );
+    const avis = screen.getByTestId('kyc-shared-identifiers');
+    expect(avis).toHaveTextContent('NINEA déjà porté par Thiès Habitat, Saly Location');
+    expect(within(avis).getByRole('link', { name: 'Voir Thiès Habitat' })).toHaveAttribute('href', '/super-admin/agencies/31');
+    expect(avis).not.toHaveTextContent('RIB');
+    expect(screen.getByRole('button', { name: 'Vérifier…' })).toBeEnabled();
+  });
+});
+
+/** Lot fidélité 5 — le téléphone (`useMatchesMaxWidth(767)`). */
+function auTelephone() {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: query.includes('767px'),
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList,
   );
 }
 
-const posts = (appels: Appel[]) => appels.filter((appel) => appel.init?.method === 'POST');
+describe('KYC — au téléphone, la décision est une feuille du bas (lot fidélité 5, maquette a-3 et a-4)', () => {
+  it('« Vérifier… » ouvre la feuille « Vérifier Keur Immo Mbour ? » ; rien ne part avant le verbe, une fois même cliqué deux fois', async () => {
+    auTelephone();
+    try {
+      api.sur('POST', '/api/admin/kyc/41/verify', { data: { ...KEUR, status: 'verified' } });
+      const user = userEvent.setup();
+      monter('dossier=41');
+      await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Vérifier…' }));
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  mockReplace.mockReset();
-  parametres.clear();
+      const feuille = await screen.findByRole('dialog', { name: 'Vérifier Keur Immo Mbour ?' });
+      await waitFor(() => expect(within(feuille).getByTestId('kyc-recapitulatif')).toHaveTextContent('Keur Immo Mbour deviendra vérifiée'));
+      // La barre reste au repos derrière la feuille : elle ne se déplie pas.
+      expect(within(panneau()).getByRole('button', { name: 'Vérifier…', hidden: true })).toBeInTheDocument();
+      await api.auRepos();
+      expect(postes()).toHaveLength(0);
+
+      await user.dblClick(within(feuille).getByRole('button', { name: 'Vérifier' }));
+      await api.auRepos();
+      expect(postes('verify')).toHaveLength(1);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('« Rejeter… » ouvre la feuille « Rejeter le KYC » ; le motif reste obligatoire ; « Annuler » la ferme sans rien envoyer', async () => {
+    auTelephone();
+    try {
+      api.sur('POST', '/api/admin/kyc/41/reject', { data: { ...KEUR, status: 'rejected' } });
+      const user = userEvent.setup();
+      monter('dossier=41');
+      await user.click(await within(await screen.findByTestId('kyc-decision-panel')).findByRole('button', { name: 'Rejeter…' }));
+
+      let feuille = await screen.findByRole('dialog', { name: 'Rejeter le KYC' });
+      await user.click(within(feuille).getByRole('button', { name: 'Envoyer le rejet' }));
+      expect(within(feuille).getByRole('alert')).toHaveTextContent('Un rejet demande un motif d’au moins 5 caractères.');
+      await user.click(within(feuille).getByRole('button', { name: 'Annuler' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rejeter le KYC' })).toBeNull());
+      await api.auRepos();
+      expect(postes()).toHaveLength(0);
+
+      await user.click(within(panneau()).getByRole('button', { name: 'Rejeter…' }));
+      feuille = await screen.findByRole('dialog', { name: 'Rejeter le KYC' });
+      await user.click(within(feuille).getByRole('button', { name: 'NINEA incohérent' }));
+      await user.click(within(feuille).getByRole('button', { name: 'Envoyer le rejet' }));
+      await api.auRepos();
+      expect(postes('reject')).toHaveLength(1);
+      expect(postes('reject')[0].corps).toEqual({ reason: 'NINEA incohérent' });
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
 });
 
-describe('file KYC super-admin', () => {
-  it('demande le sujet en UN include et affiche le NOM de l’agence, pas son identifiant', async () => {
-    const { appels } = mockFetch([dossier()]);
-
-    renderPage();
-
-    expect(await screen.findByText('Dakar Immo Sarl')).toBeInTheDocument();
-
-    const url = new URL(appels[0].url, 'http://localhost');
-    expect(url.pathname).toBe('/api/super-admin/kyc');
-    expect(url.searchParams.get('include')).toBe('subject');
-    expect(url.searchParams.get('filter[status]')).toBe('submitted');
-
-    /*
-     * AC2 — sur le MARQUEUR de repli, et non sur une forme de libellé.
-     *
-     * La première version de cette assertion cherchait `/Agence #\d+/`. Elle était plus faible
-     * qu'elle n'en avait l'air : elle ne matchait ni « Agence supprimée (#12) » ni « User #7 »,
-     * donc un écran entièrement retombé en repli l'aurait laissée verte. `REPLI_SUJET_TESTID` est
-     * posé par `nomDuSujet` sur TOUT repli, présent et à venir — c'est la propriété, pas une de
-     * ses apparences. La regex reste en second : elle nomme la forme d'AVANT le ticket, qui est
-     * celle qu'on refuse en particulier.
-     */
-    expect(screen.queryAllByTestId(REPLI_SUJET_TESTID)).toHaveLength(0);
-    expect(screen.queryByText(/Agence #\d+/)).not.toBeInTheDocument();
-    attendAucuneCleBrute();
+describe('KYC — téléphone et `?dossier=` (AC3, AC7)', () => {
+  it('`?dossier=<id>` hors de la page courante se lit par `show`, et ouvre l’écran du dossier (liste masquée sous xl)', async () => {
+    api.sur('GET', '/api/admin/kyc/99', { data: dossier({ id: 99, subject: { id: 20, type: 'Agency', name: 'Saly Location', slug: 'saly' } }) });
+    monter('dossier=99');
+    await waitFor(() => expect(within(panneau()).getAllByText('Saly Location').length).toBeGreaterThan(0));
+    expect(api.appels('/api/admin/kyc/99')).toHaveLength(1);
+    expect(screen.getByTestId('kyc-dossier-41').closest('ul')?.parentElement?.parentElement).toHaveClass('max-xl:hidden');
   });
 
-  it('retombe sur l’identifiant seulement quand le sujet a disparu', async () => {
-    mockFetch([dossier({ subject: null })]);
-
-    renderPage();
-
-    expect(await screen.findByText('Agence supprimée (#12)')).toBeInTheDocument();
-    expect(screen.getAllByTestId(REPLI_SUJET_TESTID).length).toBeGreaterThan(0);
+  it('`?dossier=<id>` introuvable : il le dit, et ne montre JAMAIS un autre dossier à sa place', async () => {
+    api.refuser('GET', '/api/admin/kyc/404', 404, { code: 'not_found', message: 'Not found' });
+    monter('dossier=404');
+    expect(await screen.findByTestId('kyc-dossier-introuvable')).toHaveTextContent('Ce dossier est introuvable.');
+    expect(screen.queryByTestId('kyc-decision-panel')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Vérifier…' })).not.toBeInTheDocument();
   });
 
-  /**
-   * La régression EXACTE que TCK-362 ferme : une réponse SANS clé `subject` — c'est-à-dire
-   * l'`include` omis, ou `KycDossierResource` revenu à n'émettre que `subject_id`.
-   *
-   * L'écran doit alors afficher « Agence #12 » (il ne sait rien d'autre) ET le dire par le
-   * marqueur, sans AFFIRMER une suppression qu'il n'a pas constatée. Sans ce cas, le retour au
-   * défaut d'origine ne faisait rougir que l'assertion d'`include`, jamais le rendu.
-   */
-  it('AC2 — sans clé `subject`, l’écran retombe sur l’identifiant et le SIGNALE comme repli', async () => {
-    const sansSujet = dossier();
-    delete (sansSujet as Record<string, unknown>).subject;
-    mockFetch([sansSujet]);
-
-    renderPage();
-
-    expect(await screen.findByText('Agence #12')).toBeInTheDocument();
-    expect(screen.getAllByTestId(REPLI_SUJET_TESTID).length).toBeGreaterThan(0);
-    // Et surtout : l'écran n'invente pas une suppression.
-    expect(screen.queryByText(/supprimée/)).not.toBeInTheDocument();
+  it('`?dossier=<id>` en cours de lecture : un squelette, pas le premier dossier de la file', async () => {
+    api.sur('GET', '/api/admin/kyc/99', () => new Promise(() => {}));
+    monter('dossier=99');
+    expect(await screen.findByTestId('kyc-dossier-en-lecture')).toBeInTheDocument();
+    expect(screen.queryByTestId('kyc-decision-panel')).not.toBeInTheDocument();
   });
 
-  /**
-   * Le troisième repli — un sujet polymorphe qui n'est PAS une agence.
-   *
-   * `KycDossier::subject` est un `morphTo` ; seule `Agency` en ouvre un aujourd'hui, et la file
-   * force `filter[subject_type]=Agency`. Le cas n'est donc pas atteignable — mais il l'est en une
-   * ligne de plus (`OwnerProfile`, `ServiceProviderProfile`…), et le libellé qui l'attendait
-   * annonçait « Agence supprimée » pour un sujet qui n'est ni une agence ni supprimé.
-   */
-  it('nomme un sujet d’un AUTRE type par son type, sans annoncer de suppression', async () => {
-    mockFetch([
-      dossier({ subject_id: 7, subject: { id: 7, type: 'User', name: null, slug: null } }),
-    ]);
-
-    renderPage();
-
-    expect(await screen.findByText('User #7')).toBeInTheDocument();
-    expect(screen.queryByText(/supprimée/)).not.toBeInTheDocument();
-    expect(screen.getAllByTestId(REPLI_SUJET_TESTID).length).toBeGreaterThan(0);
+  it('liste → dossier → retour : l’URL porte `?dossier=`, jamais `window.open`', async () => {
+    const ouvrir = vi.spyOn(window, 'open');
+    const user = userEvent.setup();
+    monter();
+    await user.click(await screen.findByTestId('kyc-dossier-42'));
+    expect(navigationDeTest.requete()).toBe('dossier=42');
+    await user.click(within(panneau()).getByRole('button', { name: 'Retour à la file' }));
+    expect(navigationDeTest.requete()).toBe('');
+    expect(ouvrir).not.toHaveBeenCalled();
+    ouvrir.mockRestore();
   });
+});
 
-  it('AC1 — vérifie un dossier sans quitter la file', async () => {
-    const utilisateur = userEvent.setup();
-    const { appels } = mockFetch([dossier()]);
-
-    renderPage();
-    await utilisateur.click(await screen.findByRole('button', { name: 'Instruire' }));
-
-    const panneau = screen.getByTestId('kyc-decision-panel');
-    await utilisateur.click(within(panneau).getByRole('button', { name: 'Vérifier' }));
-
-    await waitFor(() => expect(posts(appels)).toHaveLength(1));
-    expect(posts(appels)[0].url).toContain('/api/super-admin/kyc/41/verify');
-    // La vérification ne transporte AUCUN motif : `KycController::verify` n'en prend pas.
-    expect(posts(appels)[0].init?.body).toBeUndefined();
-  });
-
-  it('AC1 — rejette un dossier avec motif, sans quitter la file', async () => {
-    const utilisateur = userEvent.setup();
-    const { appels } = mockFetch([dossier()]);
-
-    renderPage();
-    await utilisateur.click(await screen.findByRole('button', { name: 'Instruire' }));
-
-    const panneau = screen.getByTestId('kyc-decision-panel');
-    await utilisateur.type(within(panneau).getByRole('textbox'), 'RCCM expiré depuis mars');
-    await utilisateur.click(within(panneau).getByRole('button', { name: 'Rejeter' }));
-
-    await waitFor(() => expect(posts(appels)).toHaveLength(1));
-    expect(posts(appels)[0].url).toContain('/api/super-admin/kyc/41/reject');
-    expect(JSON.parse(String(posts(appels)[0].init?.body))).toEqual({ reason: 'RCCM expiré depuis mars' });
-  });
-
-  /**
-   * AC3 — et il est écrit pour refuser le mauvais correctif.
-   *
-   * Le ticket exige que le test SOUMETTE : un bouton désactivé ou un `required` HTML cocherait
-   * « rejet sans motif refusé » sans qu'aucune tentative n'ait eu lieu. On clique donc réellement,
-   * et on vérifie DEUX choses — que rien ne part sur le réseau, et que l'écran DIT pourquoi.
-   * Une implémentation qui se contenterait de ne rien faire passerait la première et pas la
-   * seconde, et c'est bien un défaut : un bouton muet renvoie l'opérateur chercher la panne.
-   */
-  it('AC3 — un rejet sans motif ne part pas, et l’écran dit pourquoi', async () => {
-    const utilisateur = userEvent.setup();
-    const { appels } = mockFetch([dossier()]);
-
-    renderPage();
-    await utilisateur.click(await screen.findByRole('button', { name: 'Instruire' }));
-
-    const panneau = screen.getByTestId('kyc-decision-panel');
-    const rejeter = within(panneau).getByRole('button', { name: 'Rejeter' });
-    expect(rejeter).toBeEnabled();
-
-    await utilisateur.click(rejeter);
-
-    expect(posts(appels)).toHaveLength(0);
-    expect(
-      await within(panneau).findByText("Un rejet demande un motif d'au moins 5 caractères."),
-    ).toBeInTheDocument();
-
-    // Le plancher `min:5` de `RejectKycDossierRequest` est tenu côté UI : quatre caractères ne
-    // passent pas non plus. Sans ce cas, un test « non vide » resterait vert sur un 422.
-    await utilisateur.type(within(panneau).getByRole('textbox'), 'flou');
-    await utilisateur.click(rejeter);
-    expect(posts(appels)).toHaveLength(0);
-  });
-
-  it('AC4 — après une décision, la file et le compteur sont redemandés sans rechargement', async () => {
-    const utilisateur = userEvent.setup();
-    const { appels } = mockFetch([dossier()], 3);
-
-    renderPage();
-    await utilisateur.click(await screen.findByRole('button', { name: 'Instruire' }));
-
-    const lecturesAvant = appels.filter((appel) => appel.init?.method !== 'POST').length;
-    // Deux lectures au montage : la file et la tuile « À instruire ». Si l'une d'elles disparaît,
-    // l'assertion de refetch ci-dessous perdrait son sens sans rougir — d'où ce point d'ancrage.
-    expect(lecturesAvant).toBe(2);
-
-    await utilisateur.click(
-      within(screen.getByTestId('kyc-decision-panel')).getByRole('button', { name: 'Vérifier' }),
+describe('KYC — le niveau (AC6)', () => {
+  it.each([
+    ['support', SUPPORT],
+    ['viewer', VIEWER],
+  ])('%s par URL : « Réservé », ni tuile ni « Réessayer », zéro appel à `admin/kyc`', async (_, gestes) => {
+    rendre(
+      <GardeDePageDeConsole>
+        <FileKyc />
+      </GardeDePageDeConsole>,
+      { compte: COMPTE, gestes },
     );
-
-    // L'invalidation porte sur le PRÉFIXE `['super-admin', 'kyc']` : les deux lectures repartent.
-    await waitFor(() =>
-      expect(appels.filter((appel) => appel.init?.method !== 'POST').length).toBe(lecturesAvant + 2),
-    );
-    // …et aucun rechargement de page : le routeur n'a pas été touché par la décision.
-    expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.getByText('Cette page est réservée aux super-administrateurs.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
+    await api.auRepos();
+    expect(api.appels().filter((a) => a.chemin.startsWith('/api/admin/kyc'))).toHaveLength(0);
   });
 
-  /**
-   * D2 — **le motif appartient au dossier qui l'a reçu, et à lui seul.**
-   *
-   * L'auteur du panneau écrit lui-même que le contraire serait « le pire défaut possible sur cet
-   * écran » : un rejet motivé par autre chose, journalisé en audit sur la mauvaise agence. Le
-   * mécanisme qui l'empêche est une seule expression — `key={selected?.id ?? 'aucun'}` — et RIEN
-   * ne la gardait : la retirer laissait 43 tests verts, parce qu'aucun ne sélectionnait deux
-   * dossiers de suite (tous les jeux de données n'en portaient qu'un).
-   *
-   * Le test assert les DEUX moitiés : ce que l'opérateur VOIT (une zone de saisie vide) et ce qui
-   * PART sur le réseau (le motif du second, jamais celui du premier). La seconde seule suffirait
-   * à rougir, mais la première nomme le défaut à qui lira l'échec.
-   */
-  it('change de dossier VIDE le motif saisi — il ne part jamais avec la décision d’un autre', async () => {
-    const utilisateur = userEvent.setup();
-    const { appels } = mockFetch([
-      dossier(),
-      dossier({
-        id: 42,
-        subject_id: 77,
-        subject: { id: 77, type: 'Agency', name: 'Saly Résidences', slug: 'saly-residences' },
-      }),
-    ]);
-
-    renderPage();
-    await screen.findByText('Dakar Immo Sarl');
-
-    const instruire = (id: number) =>
-      within(screen.getByTestId(`kyc-dossier-${id}`)).getByRole('button', { name: 'Instruire' });
-    const panneau = () => screen.getByTestId('kyc-decision-panel');
-
-    await utilisateur.click(instruire(41));
-    await utilisateur.type(within(panneau()).getByRole('textbox'), 'RCCM illisible sur le dossier 41');
-
-    await utilisateur.click(instruire(42));
-
-    expect(within(panneau()).getByText('Saly Résidences')).toBeInTheDocument();
-    expect(within(panneau()).getByRole('textbox')).toHaveValue('');
-
-    await utilisateur.type(within(panneau()).getByRole('textbox'), 'NINEA absent du dossier 42');
-    await utilisateur.click(within(panneau()).getByRole('button', { name: 'Rejeter' }));
-
-    await waitFor(() => expect(posts(appels)).toHaveLength(1));
-    expect(posts(appels)[0].url).toContain('/api/super-admin/kyc/42/reject');
-    expect(JSON.parse(String(posts(appels)[0].init?.body))).toEqual({
-      reason: 'NINEA absent du dossier 42',
-    });
+  it('page serveur : la garde passe AVANT toute lecture ; refusée, elle rend « Réservé » et pas la file', async () => {
+    const pageServeur = await import('../page');
+    garde.reponse = <p>Réservé</p>;
+    const rendu = (await pageServeur.default()) as { type: unknown };
+    expect(rendu.type).toBe('p');
+    garde.reponse = null;
+    expect(((await pageServeur.default()) as { type: unknown }).type).toBe(FileKyc);
+    expect((await pageServeur.generateMetadata()).title).toBe('KYC · Console Takussan');
   });
 
-  /**
-   * D4 — `reason.trim()`, des DEUX côtés, et rien ne le gardait.
-   *
-   * Retirer les deux `.trim()` laissait 9 tests sur 9 verts. Sans le premier, six espaces passent
-   * la garde du front et partent sur le réseau : `TrimStrings` (middleware GLOBAL de Laravel)
-   * replie la chaîne à vide avant `RejectKycDossierRequest`, et l'opérateur reçoit un 422 de
-   * validation là où le front lui avait promis un message clair. Sans le second, l'audit
-   * journalise les espaces de saisie.
-   */
-  it('un motif fait UNIQUEMENT d’espaces ne part pas — la garde trime avant de compter', async () => {
-    const utilisateur = userEvent.setup();
-    const { appels } = mockFetch([dossier()]);
-
-    renderPage();
-    await utilisateur.click(await screen.findByRole('button', { name: 'Instruire' }));
-
-    const panneau = screen.getByTestId('kyc-decision-panel');
-    // SIX espaces : plus long que le plancher de 5 caractères, et pourtant vide de motif.
-    await utilisateur.type(within(panneau).getByRole('textbox'), '      ');
-    await utilisateur.click(within(panneau).getByRole('button', { name: 'Rejeter' }));
-
-    expect(posts(appels)).toHaveLength(0);
-    expect(
-      await within(panneau).findByText("Un rejet demande un motif d'au moins 5 caractères."),
-    ).toBeInTheDocument();
-  });
-
-  it('le motif ENVOYÉ est trimé — l’audit ne journalise pas les espaces de saisie', async () => {
-    const utilisateur = userEvent.setup();
-    const { appels } = mockFetch([dossier()]);
-
-    renderPage();
-    await utilisateur.click(await screen.findByRole('button', { name: 'Instruire' }));
-
-    const panneau = screen.getByTestId('kyc-decision-panel');
-    await utilisateur.type(within(panneau).getByRole('textbox'), '   RCCM expiré depuis mars   ');
-    await utilisateur.click(within(panneau).getByRole('button', { name: 'Rejeter' }));
-
-    await waitFor(() => expect(posts(appels)).toHaveLength(1));
-    expect(JSON.parse(String(posts(appels)[0].init?.body))).toEqual({
-      reason: 'RCCM expiré depuis mars',
-    });
-  });
-
-  /**
-   * D1 — **le front possède le texte affiché** (principe non négociable n°5).
-   *
-   * Scénario mesuré de bout en bout par la revue : deux opérateurs sur la file, ou une seule ligne
-   * périmée (`staleTime` 15 s, aucun `refetchInterval`). L'API rend alors 422
-   * `Only submitted KYC dossiers can be reviewed.` — de l'anglais CODÉ EN DUR — et le panneau
-   * l'affichait mot pour mot, parce que `messageErreurApi` préfère délibérément la prose serveur
-   * quand il n'y a pas de code. Le repli `t('decisionFailed')` écrit POUR ce cas n'était jamais
-   * atteint.
-   *
-   * L'API émet désormais un `code` (`KycWorkflowService::CODE_NOT_TRANSITIONABLE`, épinglé côté
-   * PHP par `KycWorkflowTest::test_a_second_decision_is_refused_with_a_stable_code`) et le front
-   * nomme le cas. Les deux moitiés doivent bouger ensemble ; chacune a son test.
-   */
-  it('D1 — un refus de transition s’affiche en FRANÇAIS, jamais dans la prose anglaise du serveur', async () => {
-    const utilisateur = userEvent.setup();
-    const { appels } = mockFetch([dossier()], 1, {
-      status: 422,
-      body: {
-        message: 'Only submitted KYC dossiers can be reviewed.',
-        code: 'kyc.not_transitionable',
-      },
-    });
-
-    renderPage();
-    await utilisateur.click(await screen.findByRole('button', { name: 'Instruire' }));
-
-    const panneau = screen.getByTestId('kyc-decision-panel');
-    const lecturesAvant = appels.filter((appel) => appel.init?.method !== 'POST').length;
-    await utilisateur.click(within(panneau).getByRole('button', { name: 'Vérifier' }));
-
-    expect(
-      await within(panneau).findByText(/sa décision vient d'être prise ailleurs/),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText('Only submitted KYC dossiers can be reviewed.'),
-    ).not.toBeInTheDocument();
-
-    // …et la file est REDEMANDÉE : dire « c'est périmé » sans rafraîchir laisserait l'opérateur
-    // recliquer sur la même ligne, avec le même statut faux sous les yeux.
-    await waitFor(() =>
-      expect(appels.filter((appel) => appel.init?.method !== 'POST').length).toBeGreaterThan(
-        lecturesAvant,
-      ),
-    );
-    attendAucuneCleBrute();
-  });
-
-  /**
-   * D3 — le badge de la barre latérale et la tuile de la page sont LA MÊME requête.
-   *
-   * TCK-360 a posé `queueCountQueryOptions('kyc-pending')` — clé `['super-admin','kyc',
-   * 'pending-count']` — et son docblock l'écrit : « la clé de cache EST le point de rendez-vous :
-   * elle se déclare une fois. » La page en avait déclaré une seconde. Mesuré alors : DEUX GET
-   * `per_page=1` identiques à chaque montage, et deux entrées de cache aux cadences différentes
-   * (badge : `refetchInterval` 60 s ; tuile : aucun) — donc deux nombres possibles pour la même
-   * chose, dans deux coins du même écran.
-   *
-   * L'assertion qui discrimine est le COMPTE de requêtes : avec deux clés, les deux affichages
-   * montreraient quand même le même nombre ici (le préfixe d'invalidation les couvre toutes
-   * deux), et un test qui ne comparerait que les nombres resterait vert.
-   */
-  it('D3 — le badge de la barre latérale et la tuile « À instruire » sont UNE seule requête', async () => {
-    const utilisateur = userEvent.setup();
-    let total = 3;
-    const appels: Appel[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        appels.push({ url: String(input), init });
-        if (init?.method === 'POST') {
-          total = 2; // la décision vide une ligne de la file
-          return { ok: true, status: 200, json: async () => ({ data: dossier({ status: 'verified' }) }) };
-        }
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            data: [dossier()],
-            meta: { total, current_page: 1, last_page: 1, per_page: 20 },
-          }),
-        };
-      }),
-    );
-
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      withIntl(
-        <QueryClientProvider client={queryClient}>
-          <BadgeBarreLaterale />
-          <SuperAdminKycPage />
-        </QueryClientProvider>,
-      ),
-    );
-
-    const comptages = () =>
-      appels.filter((appel) => appel.init?.method !== 'POST' && appel.url.includes('per_page=1'));
-
-    await screen.findByText('Dakar Immo Sarl');
-    await waitFor(() => expect(screen.getByTestId('badge-barre-laterale')).toHaveTextContent('3'));
-
-    // UN seul GET de comptage pour DEUX affichages : c'est la propriété qu'on garde.
-    expect(comptages()).toHaveLength(1);
-    expect(within(tuile('À instruire')).getByText('3')).toBeInTheDocument();
-
-    await utilisateur.click(await screen.findByRole('button', { name: 'Instruire' }));
-    await utilisateur.click(
-      within(screen.getByTestId('kyc-decision-panel')).getByRole('button', { name: 'Vérifier' }),
-    );
-
-    // Après la décision : UN seul refetch de comptage, et les DEUX affichages bougent ensemble.
-    await waitFor(() => expect(comptages()).toHaveLength(2));
-    await waitFor(() => expect(screen.getByTestId('badge-barre-laterale')).toHaveTextContent('2'));
-    expect(within(tuile('À instruire')).getByText('2')).toBeInTheDocument();
-  });
-
-  it('AC5 — le filtre par statut part dans l’URL, et une URL le rejoue au montage', async () => {
-    const utilisateur = userEvent.setup();
-    mockFetch([dossier()]);
-
-    const vue = renderPage();
-    await screen.findByText('Dakar Immo Sarl');
-
-    await utilisateur.click(screen.getByRole('combobox', { name: 'Filtrer par statut' }));
-    await utilisateur.click(await screen.findByRole('option', { name: 'Rejeté' }));
-
-    expect(mockReplace).toHaveBeenCalledWith('?filter%5Bstatus%5D=rejected');
-
-    // Le rejeu : on repart d'une URL qui porte le filtre, comme après un F5 ou un lien partagé.
-    vue.unmount();
-    parametres.set('filter[status]', 'rejected');
-    const { appels } = mockFetch([dossier({ status: 'rejected' })]);
-
-    renderPage();
-
-    await waitFor(() => expect(appels.length).toBeGreaterThan(0));
-    expect(new URL(appels[0].url, 'http://localhost').searchParams.get('filter[status]')).toBe('rejected');
-  });
-
-  it('ne propose aucune décision sur un dossier que l’API refuserait d’instruire', async () => {
-    const utilisateur = userEvent.setup();
-    mockFetch([dossier({ status: 'verified', reviewed_at: '2026-08-21T09:00:00+00:00' })]);
-
-    renderPage();
-    await utilisateur.click(await screen.findByRole('button', { name: 'Instruire' }));
-
-    const panneau = screen.getByTestId('kyc-decision-panel');
-    expect(within(panneau).queryByRole('button', { name: 'Vérifier' })).not.toBeInTheDocument();
-    expect(within(panneau).queryByRole('button', { name: 'Rejeter' })).not.toBeInTheDocument();
-    expect(within(panneau).getByText('Seul un dossier soumis peut être instruit.')).toBeInTheDocument();
-  });
-
-  it('rend l’état vide par EmptyState, pas par un paragraphe', async () => {
-    mockFetch([], 0);
-
-    renderPage();
-
-    // `EmptyState` rend son titre en `<h2>` : un `<p>Aucun dossier</p>` ne cocherait pas ce rôle.
-    expect(await screen.findByRole('heading', { name: 'Rien à instruire' })).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  it('les trois écritures passent par `<Geste>` : sans le niveau, ni « Vérifier », ni « Rejeter », ni « Prévenir »', () => {
+    const { unmount } = rendre(<KycDecisionPanel dossier={KEUR} onDone={() => {}} />, { compte: COMPTE, gestes: SUPPORT });
+    expect(screen.queryByRole('button', { name: /Vérifier|Rejeter/ })).not.toBeInTheDocument();
+    unmount();
+    rendre(<KycDecisionPanel dossier={THIES} onDone={() => {}} />, { compte: COMPTE, gestes: SUPPORT });
+    expect(screen.queryByRole('button', { name: 'Prévenir l’agence' })).not.toBeInTheDocument();
   });
 });

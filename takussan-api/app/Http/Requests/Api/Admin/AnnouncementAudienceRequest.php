@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Http\Requests\Api\Admin;
+
+use App\Http\Requests\BaseFormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * TCK-3054 — `POST /api/admin/announcements/audience` : combien de comptes un segment atteint.
+ *
+ * Le segment se juge par les règles de la création ({@see StoreAnnouncementRequest::reglesDuSegment()}).
+ * `announcement_id` (facultatif) désigne l'annonce enregistrée : la part progressive se tire par
+ * annonce et par compte, et sans elle le compte d'une part n'est qu'une estimation, DITE (`exact`).
+ */
+class AnnouncementAudienceRequest extends BaseFormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->isSuperAdmin() ?? false;
+    }
+
+    public function rules(): array
+    {
+        return [
+            ...StoreAnnouncementRequest::reglesDuSegment(),
+            'announcement_id' => ['nullable', 'integer', Rule::exists('announcements', 'id')],
+        ];
+    }
+}

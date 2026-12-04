@@ -43,15 +43,15 @@ export function CanalMessage({ message, avecExplication = false }: { readonly me
         />
       ) : null}
       {motif !== null ? (
-        <span data-testid="radar-message-motif-echec" className="ms-2 align-middle text-xs text-muted-foreground">
+        <span data-testid="radar-message-motif-echec" className="ms-2 align-middle text-detail text-muted-foreground">
           {t(`deliveryFailure.${motif}`)}
         </span>
       ) : null}
       {avecExplication && canal === 'ambiguous' ? (
-        <span className="block text-xs text-muted-foreground">{t('ambiguousHint')}</span>
+        <span className="block text-detail text-muted-foreground">{t('ambiguousHint')}</span>
       ) : null}
       {avecExplication && remise === 'failed' ? (
-        <span className="block text-xs text-muted-foreground">{t('deliveryFailedHint')}</span>
+        <span className="block text-detail text-muted-foreground">{t('deliveryFailedHint')}</span>
       ) : null}
     </>
   );

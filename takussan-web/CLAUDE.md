@@ -166,7 +166,7 @@ seulement **29 des 111 pages** : l'essentiel des pages est RSC et délègue à d
 `@theme inline`, `@custom-variant dark`). Palette **« Lin »** sur `:root` : `--background #fcf9f3`,
 `--foreground #1f1812`, `--primary #a85332`, `--accent #5d6e4f`, `--border #ebe5d5`. Échelle de rayons
 calculée depuis `--radius 0.625rem`. **Pas de thème sombre** (TCK-452) : `.dark` est une
-SURFACE locale posée par un conteneur (chrome super-admin, bandeau de modération, toast) ; une
+SURFACE locale posée par un conteneur (bandeau de modération, toast ; plus le chrome super-admin depuis TCK-3036) ; une
 variante `dark:` ne s'écrit que dans un fichier qu'une portée monte (garde
 `src/test/__tests__/sombre-local.tck-452.test.ts`).
 
@@ -193,8 +193,9 @@ seuil où `/app` montre sa colonne : un **rail de 60 px** de 768 à 1023 px (TCK
 **272 px** dès `lg` (TCK-2490). Largeur utile mesurée sur `/app/leases` le 2026-11-11 (TCK-2691, marge
 de 24 px puis `px-8` dès `lg`) : **660 px à 768** (768 − 60 − 48), **694 à 1024** (1024 − 272 − 57,6),
 1110 à 1440. Le passage de `lg` est la largeur la plus défavorable : la largeur utile y tombe de près de
-900 à 694 px au moment où `lg:` pose les colonnes. La barre de `/super-admin` (`w-64`) est à re-mesurer
-avant d'être citée. Mesuré le 2026-09-02 sur 135 écrans : 55 pages faisaient défiler le document à 768, **aucune** à 360, 390 ou
+900 à 694 px au moment où `lg:` pose les colonnes. La coque de `/super-admin` (TCK-3036) : **rail de 56 px** dès `md`, plus la **colonne de 224 px** dès
+`lg` (ADR-0142) — largeur utile mesurée sur `/super-admin/agencies` le 2026-12-03 : **1101 px à 1440**
+(1440 − 56 − 224 − 2 × 28,8), et de 768 à 1023 px le rail seul, la colonne s'ouvrant en panneau superposé. Mesuré le 2026-09-02 sur 135 écrans : 55 pages faisaient défiler le document à 768, **aucune** à 360, 390 ou
 1366 (TCK-505, `docs/qa/responsive-2026-09-02.md`). La règle : dans ces coques, ce qui se pose en
 colonnes se pose **dès `lg`** (`sm:grid-cols-2 lg:grid-cols-4`), une table large défile dans son
 conteneur (`overflow-x-auto`, jamais `overflow-hidden`), et une barre du haut cache ce qui n'a pas

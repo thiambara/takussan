@@ -6,11 +6,19 @@ use App\Http\Resources\Bases\BaseResource;
 use App\Models\Enums\RadarListingStage;
 use App\Models\GeoNeighborhood;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarClaimReminder;
+use App\Models\RadarConsent;
 use App\Services\Radar\AdvertiserAccountRelease;
+use App\Services\Radar\ClaimLinks;
+use App\Services\Radar\RadarAdvertiserState;
+use App\Services\Radar\RadarClaimReminders;
 use App\Services\Radar\RadarConsentCoverage;
 use App\Services\Radar\RadarFollowUps;
+use App\Services\Radar\RadarPublisher;
 use App\Services\Radar\RadarReviewFields;
+use App\Services\Radar\Whatsapp\RadarWhatsappInbox;
 use App\Services\Radar\Whatsapp\RadarWhatsappNumber;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 /**
@@ -100,6 +108,94 @@ class RadarAdvertiserResource extends BaseResource
                     'propose_no_answer' => $followUps->proposesNoAnswer($open),
                 ];
             }),
+            // TCK-3060 — chaque colonne de file n'est rendue que dans sa file (le contrôleur ne la charge que là).
+            'reply' => $this->whenLoaded('consents', fn () => $this->replyColumn()),
+            'oldest_reviewed_at' => $this->when(
+                array_key_exists('oldest_reviewed_at', $this->resource->getAttributes()),
+                fn () => $this->iso($this->resource->oldest_reviewed_at),
+            ),
+            'consent' => $this->when(
+                array_key_exists('claim_link_issued_at', $this->resource->getAttributes()),
+                fn () => [
+                    'confirmed_at' => $this->iso($this->resource->consent_confirmed_at),
+                    'claim_expires_at' => $this->resource->claim_link_issued_at === null
+                        ? null
+                        : $this->iso(app(ClaimLinks::class)->expiresAt($this->resource->claim_link_issued_at)),
+                    'consented_count' => (int) $this->resource->getAttribute('consented_open_count'),
+                ],
+            ),
+            // TCK-3063 (ADR-0143) — les relances de réclamation de l'accord dont le lien court : dans « Accord reçu » seule.
+            'claim_reminders' => $this->when(
+                array_key_exists('claim_reminders_sent', $this->resource->getAttributes()),
+                fn () => app(RadarClaimReminders::class)->summary(
+                    (int) $this->resource->getAttribute('claim_reminders_sent'),
+                    $this->resource->claim_reminders_last_at === null ? null : CarbonImmutable::parse($this->resource->claim_reminders_last_at),
+                    $this->resource->claim_link_issued_at === null ? null : CarbonImmutable::parse($this->resource->claim_link_issued_at),
+                ),
+            ),
+        ];
+    }
+
+    /** Le nombre de caractères de l'extrait d'une réponse à lire. */
+    public const REPLY_EXCERPT_MAX = 140;
+
+    /**
+     * TCK-3060 — la réponse à lire la plus récente (la relation est contrainte aux réponses à lire par le contrôleur) :
+     * l'extrait du texte reçu ou de la transcription, `null` pour des captures sans transcription — et pour une réponse
+     * purgée, dont `RadarPurger` a vidé la transcription et le verdict.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function replyColumn(): ?array
+    {
+        $reply = $this->consents->sortByDesc(fn ($c) => [$c->created_at, $c->id])->first();
+        if ($reply === null) {
+            return null;
+        }
+        $verdict = is_array($reply->ai_verdict) ? $reply->ai_verdict : null;
+        $text = RadarWhatsappInbox::replyText($reply->transcript) ?? ($verdict['reply_text'] ?? null) ?? $reply->transcript;
+
+        return [
+            'excerpt' => $text === null || trim((string) $text) === '' ? null : mb_substr(trim((string) $text), 0, self::REPLY_EXCERPT_MAX),
+            'proof' => $this->enumValue($reply->proof),
+            'received_at' => $this->iso($reply->created_at),
+            // Le verdict porte `classification` : la console le lit sous `decision`.
+            'ai_verdict' => $verdict === null ? null : [
+                'decision' => $verdict['classification'] ?? null,
+                'confidence' => $verdict['confidence'] ?? null,
+            ],
+            'verification_status' => $this->enumValue($reply->verification_status),
+            // TCK-3061 (clôture) — qui a déposé les captures (`null` pour une réponse reçue par l'API, sans déposant).
+            'deposited_by' => $reply->deposited_by_id === null || ! $reply->relationLoaded('depositor') || $reply->depositor === null
+                ? null
+                : ['id' => (int) $reply->deposited_by_id, 'name' => $reply->depositor->nameWithoutContact()],
+            'listing' => $this->replyListing($reply),
+        ];
+    }
+
+    /**
+     * TCK-3061 (clôture) — l'annonce que la réponse concerne : la première (plus petit identifiant) des annonces non
+     * purgées du message, comme la fiche les range ; son titre et le quartier LU (le texte de l'annonce — un quartier
+     * rattaché demanderait une requête par ligne).
+     *
+     * @return array{id: int, title: string|null, neighborhood: string|null}|null
+     */
+    private function replyListing(RadarConsent $reply): ?array
+    {
+        if (! $reply->relationLoaded('outreach') || $reply->outreach === null || ! $reply->outreach->relationLoaded('listings')) {
+            return null;
+        }
+        $first = $reply->outreach->listings->where('stage', '!=', RadarListingStage::Purged)->sortBy('id')->first();
+        if ($first === null) {
+            return null;
+        }
+        $values = RadarReviewFields::values($first->extracted ?? []);
+        $texte = fn ($v) => is_string($v) && trim($v) !== '' ? trim($v) : null;
+
+        return [
+            'id' => (int) $first->id,
+            'title' => $texte($values['title']),
+            'neighborhood' => $texte($values['neighborhood']),
         ];
     }
 
@@ -154,7 +250,31 @@ class RadarAdvertiserResource extends BaseResource
                     ] : null)
                     ->resolve($request))
                 ->all(),
+            // TCK-3063 (ADR-0143 §6) — les relances de réclamation envoyées, la plus récente d'abord : un type d'envoi distinct
+            // des messages, avec son texte exact et sa version, pour l'historique de la fiche.
+            'claim_reminders' => RadarClaimReminder::query()
+                ->where('radar_advertiser_id', $this->resource->getKey())
+                ->with('sender:id,first_name,last_name,username')
+                ->orderByDesc('sent_at')
+                ->orderByDesc('id')
+                ->get()
+                ->map(fn (RadarClaimReminder $reminder): array => [
+                    'id' => $reminder->id,
+                    'outreach_id' => $reminder->radar_outreach_id,
+                    'version' => $reminder->version,
+                    'locale' => $reminder->locale,
+                    'message' => $reminder->message,
+                    'channel' => $this->enumValue($reminder->channel),
+                    'provider_status' => $reminder->provider_status,
+                    'sent_at' => $this->iso($reminder->sent_at),
+                    'sent_by' => $reminder->sender === null ? null : ['id' => $reminder->sender->id, 'name' => $reminder->sender->nameWithoutContact()],
+                ])
+                ->all(),
             'account' => $this->accountPart(),
+            // TCK-3060 (décision 7a) — où il en est, depuis quand, le prochain geste (`publish` au seul niveau qui publie).
+            'state' => app(RadarAdvertiserState::class)->of($this->resource, $request->user()),
+            // TCK-3060 — la préparation résumée de la publication, sans rien du compte à créer : lisible au `support`.
+            'publication_readiness' => app(RadarPublisher::class)->readiness($this->resource),
         ];
     }
 

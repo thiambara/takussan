@@ -1,0 +1,608 @@
+{
+ "ticket": "TCK-3068",
+ "coque": false,
+ "etend": "TCK-3036.json",
+ "produit": {
+  "route": "/super-admin/radar/observatory · /super-admin/radar/advertisers/<id>/publish",
+  "persona": "console-super-admin (observatoire 0, 1, 2 ; publication 0, 1, 2) ; console-support (observatoire 3, 4 ; publication 3)",
+  "etat": "Base de dev du 2026-12-03 : annonceurs et annonces semés par TCK-3061/3065/3067 ; Ibrahima Fall (annonceur 14, deux annonces sous accord, 20 et 21) préparé par TCK-3068 (scratchpad t3068/seed.php, défait par undo.php) : quatre photos dans la réserve de l’annonce 20, prise en charge par super@takussan.sn. Aucun annonceur de la base n’a de compte : « Voir le compte › » ne paraît pas sur la base de dev (éprouvé par le test AC2).",
+  "defiler": null,
+  "perturber": null
+ },
+ "ecrans": [
+  {
+   "page": "console-f12-observatoire",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Annonceurs (super-admin)",
+   "route": "/super-admin/radar/observatory",
+   "persona": "console-super-admin",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "references": {
+    "telephone": "references/console-f12-observatoire/a-0-telephone.json",
+    "bureau-1440": "references/console-f12-observatoire/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f12-observatoire/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Marché",
+   "route": "/super-admin/radar/observatory?tab=market",
+   "persona": "console-super-admin",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "references": {
+    "telephone": "references/console-f12-observatoire/a-1-telephone.json",
+    "bureau-1440": "references/console-f12-observatoire/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f12-observatoire/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Marché vide",
+   "route": "/super-admin/radar/observatory?tab=market&since=2099-01-01",
+   "persona": "console-super-admin (période sans relevé)",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "references": {
+    "telephone": "references/console-f12-observatoire/a-2-telephone.json",
+    "bureau-1440": "references/console-f12-observatoire/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f12-observatoire/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Téléphone (lisible)",
+   "route": "/super-admin/radar/observatory",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-observatoire/a-3-telephone.json",
+    "bureau-1440": "references/console-f12-observatoire/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f12-observatoire/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Annonceurs (support : piste sans lien)",
+   "route": "/super-admin/radar/observatory",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-observatoire/a-4-telephone.json",
+    "bureau-1440": "references/console-f12-observatoire/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f12-observatoire/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-publication",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Aperçu : une prête, une à compléter",
+   "route": "/super-admin/radar/advertisers/14/publish",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f12-publication/a-0-telephone.json",
+    "bureau-1440": "references/console-f12-publication/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f12-publication/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "fixtures": "fixtures `publication-une-prete.json` (clôture finale du 2026-12-04) : l’aperçu de l’annonceur 14 rend une annonce prête (Fann Résidence, 4 photos) et une à compléter (Point E, photos à récupérer), et la fiche rend la prise en charge à l’opérateur (« Publier » l’exige) ; aucune écriture : le perturbateur de a-1 bloque tout envoi autre que GET et ne clique jamais « Publier » du dialogue."
+  },
+  {
+   "page": "console-f12-publication",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Confirmation",
+   "route": "/super-admin/radar/advertisers/14/publish",
+   "persona": "console-super-admin (« Publier 1 annonce » cliqué)",
+   "references": {
+    "telephone": "references/console-f12-publication/a-1-telephone.json",
+    "bureau-1440": "references/console-f12-publication/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f12-publication/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "fixtures": "fixtures `publication-une-prete.json` (clôture finale du 2026-12-04) : l’aperçu de l’annonceur 14 rend une annonce prête (Fann Résidence, 4 photos) et une à compléter (Point E, photos à récupérer), et la fiche rend la prise en charge à l’opérateur (« Publier » l’exige) ; aucune écriture : le perturbateur de a-1 bloque tout envoi autre que GET et ne clique jamais « Publier » du dialogue."
+  },
+  {
+   "page": "console-f12-publication",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Récapitulatif",
+   "route": "/super-admin/radar/advertisers/14/publish",
+   "persona": "console-super-admin (après « Publier » : non relevé sur la base de dev, la publication est irréversible ; éprouvé par le test du récapitulatif)",
+   "references": {
+    "telephone": "references/console-f12-publication/a-2-telephone.json",
+    "bureau-1440": "references/console-f12-publication/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f12-publication/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "non_releve": "2026-12-04 : non reproductible — le récapitulatif ne paraît qu’après la réponse d’un `POST publish` réussi (réponse d’une écriture, que `--fixtures` ne double pas : il ne réécrit que des lectures) ; publier écrirait un compte, un espace et un bien irréversiblement. Éprouvé par le test du récapitulatif (`RadarPublication.test.tsx`)."
+  },
+  {
+   "page": "console-f12-publication",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Réservé (support)",
+   "route": "/super-admin/radar/advertisers/14/publish",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-publication/a-3-telephone.json",
+    "bureau-1440": "references/console-f12-publication/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f12-publication/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "roles": [
+  {
+   "nom": "ligne du classement",
+   "produit": {
+    "boiteDe": "Ibrahima Fall",
+    "min": 48
+   },
+   "maquette": {
+    "boiteDe": "Ibrahima Fall",
+    "min": 48
+   }
+  },
+  {
+   "nom": "chiffre-clé du Marché",
+   "produit": {
+    "boiteDe": "Durée médiane en ligne",
+    "min": 80
+   },
+   "maquette": {
+    "boiteDe": "Durée médiane en ligne",
+    "min": 80
+   }
+  },
+  {
+   "nom": "point de la liste de contrôle",
+   "produit": {
+    "boiteDe": "Photos : 0 · une au moins",
+    "min": 24
+   },
+   "maquette": {
+    "boiteDe": "Photos : 0 · une au moins",
+    "min": 24
+   }
+  }
+ ],
+ "alias": {
+  "Classés par nombre d’annonces vues ailleurs": "(compte des résultats de la barre de filtres)",
+  "Nature Toutes": "Toutes les natures",
+  "Recherche « Nom ou numéro »": "Nom ou numéro",
+  "Annonces couvertes par l’accord": "Annonces couvertes par l’accord",
+  "Vérifier dans Annonces ›": "Vérifier dans Annonces ›",
+  "← Ibrahima Fall": "Retour à la fiche"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "annonceurs, chiffres, quartiers, prix, photos",
+   "propriete": "remplacé",
+   "exception": "donnée",
+   "motif": "ceux de l’API sur la base de dev (exception du ticket)"
+  },
+  {
+   "ecran": "observatoire a-0, a-3, a-4",
+   "element": "filtre « Depuis 30 jours » du classement",
+   "propriete": "absent",
+   "exception": "contrat",
+   "motif": "`observatory/advertisers` n’a pas de filtre de période ; un contrôle mort n’est pas rendu"
+  },
+  {
+   "ecran": "observatoire a-0, a-3, a-4",
+   "element": "barre de filtres en carte (recherche, nature, Réinitialiser)",
+   "propriete": "remplacé",
+   "exception": "brique",
+   "motif": "`FilterBar` partagée par la console, non modifiée ici"
+  },
+  {
+   "ecran": "observatoire a-0, a-3, a-4",
+   "element": "pastille de la piste commerciale (« Compte créé », « À démarcher »…) au-dessus de la proposition",
+   "propriete": "ajouté",
+   "exception": "non-régression",
+   "motif": "la piste commerciale est dans l’inventaire « à garder » (§ 8) ; la maquette ne dessine que la proposition"
+  },
+  {
+   "ecran": "observatoire a-0",
+   "element": "prix affichés préfixés du contrat (Location, Vente)",
+   "propriete": "ajouté",
+   "exception": "non-régression",
+   "motif": "« prix affichés par contrat » est dans l’inventaire à garder"
+  },
+  {
+   "ecran": "observatoire a-1",
+   "element": "« Où il manque le plus » et « Prix médian au m² » côte à côte, barres",
+   "propriete": "remplacé",
+   "exception": "non-régression",
+   "motif": "les cinq tableaux et leurs colonnes (moitié centrale, type, contrat) sont gardés, empilés, sous les quatre chiffres-clés"
+  },
+  {
+   "ecran": "observatoire a-1",
+   "element": "« Relevé du 23 nov. 12:00 · 1 412 cartes »",
+   "propriete": "remplacé",
+   "exception": "contrat",
+   "motif": "l’API du Marché ne rend pas l’heure du relevé ; la ligne des comptes (annonces suivies, en ligne, disparues, au catalogue, part d’intermédiaires) le remplace"
+  },
+  {
+   "ecran": "publication a-3",
+   "element": "tête de page (« ← Ibrahima Fall », titre au nom)",
+   "propriete": "remplacé",
+   "exception": "brique",
+   "motif": "« Réservé » de TCK-3037 rendu par la garde de la coque AVANT tout montage : le nom de l’annonceur exigerait une lecture ; le retour mène à la fiche (« Retour à la fiche »)"
+  },
+  {
+   "ecran": "publication a-0",
+   "element": "point « Couvert par l’accord du 20 nov. »",
+   "propriete": "absent",
+   "exception": "contrat",
+   "motif": "l’aperçu ne rend pas la date de l’accord par annonce ; seules les annonces couvertes y figurent"
+  },
+  {
+   "ecran": "publication a-0",
+   "element": "barre du bas « … reste couverte par l’accord jusqu’au 20 déc. »",
+   "propriete": "remplacé",
+   "exception": "contrat",
+   "motif": "l’échéance de l’accord n’est pas rendue ; la barre dit combien d’annonces attendent leurs points à faire"
+  }
+ ],
+ "zones_note": "Zones de la coque mesurées par TCK-3036.json (rail, colonne, en-tête et barre d’onglets du téléphone) ; les autres zones nommées ici avant la clôture (tête de page, bandeaux) se jugent en écarts, l’outil ne mesure que des zones à rôle.",
+ "mesures": [
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-0-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 61,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "8,4 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-0-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 61,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "7,78 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-0-telephone",
+   "persona": "console-support",
+   "conformes": 26,
+   "ecarts": 14,
+   "absents": 52,
+   "pixels": "15,16 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-1-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 18,
+   "absents": 46,
+   "pixels": "8,96 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-1-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 18,
+   "absents": 46,
+   "pixels": "8,89 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-1-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 8,
+   "absents": 25,
+   "pixels": "9,48 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-2-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 22,
+   "absents": 33,
+   "pixels": "4,15 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-2-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 22,
+   "absents": 33,
+   "pixels": "3,87 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-2-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 8,
+   "absents": 25,
+   "pixels": "9,49 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-3-bureau-1280",
+   "persona": "console-support",
+   "conformes": 57,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "8,4 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-3-bureau-1440",
+   "persona": "console-support",
+   "conformes": 57,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "7,77 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-3-telephone",
+   "persona": "console-support",
+   "conformes": 26,
+   "ecarts": 14,
+   "absents": 52,
+   "pixels": "15,16 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-4-bureau-1280",
+   "persona": "console-support",
+   "conformes": 57,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "8,4 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-4-bureau-1440",
+   "persona": "console-support",
+   "conformes": 57,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "7,77 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-4-telephone",
+   "persona": "console-support",
+   "conformes": 26,
+   "ecarts": 14,
+   "absents": 52,
+   "pixels": "15,16 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-0-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 71,
+   "ecarts": 55,
+   "absents": 36,
+   "pixels": "13,12 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-0-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 72,
+   "ecarts": 63,
+   "absents": 32,
+   "pixels": "12,37 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-0-telephone",
+   "persona": "console-super-admin",
+   "conformes": 7,
+   "ecarts": 8,
+   "absents": 17,
+   "pixels": "21,07 %",
+   "zones": {
+    "en-tête du téléphone": 0.01
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-1-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 71,
+   "ecarts": 62,
+   "absents": 38,
+   "pixels": "31,21 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.04
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-1-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 72,
+   "ecarts": 70,
+   "absents": 30,
+   "pixels": "28,88 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.04
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-1-telephone",
+   "persona": "console-super-admin",
+   "conformes": 7,
+   "ecarts": 8,
+   "absents": 25,
+   "pixels": "65,12 %",
+   "zones": {
+    "en-tête du téléphone": 94.53
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-3-bureau-1280",
+   "persona": "console-support",
+   "conformes": 61,
+   "ecarts": 7,
+   "absents": 9,
+   "pixels": "0,26 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-3-bureau-1440",
+   "persona": "console-support",
+   "conformes": 61,
+   "ecarts": 7,
+   "absents": 9,
+   "pixels": "0,23 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-3-telephone",
+   "persona": "console-support",
+   "conformes": 9,
+   "ecarts": 5,
+   "absents": 9,
+   "pixels": "0,45 %",
+   "zones": {
+    "en-tête du téléphone": 4.44
+   },
+   "le": "2026-12-04"
+  }
+ ]
+}

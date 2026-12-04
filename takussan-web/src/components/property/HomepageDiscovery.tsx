@@ -203,7 +203,7 @@ export function HomepageDiscovery({
         {repli ? null : rappel}
 
         {raccourcisAffiches.ville && raccourcisAffiches.quartiers ? (
-          <TuilesDeQuartiers ville={raccourcisAffiches.ville} quartiers={raccourcisAffiches.quartiers} />
+          <TuilesDeQuartiers ville={raccourcisAffiches.ville} quartiers={raccourcisAffiches.quartiers} cheminDeLaVille={raccourcisAffiches.cheminDeLaVille} />
         ) : null}
 
         <div

@@ -6,7 +6,9 @@ use App\Models\Bases\AbstractModel;
 use App\Models\Enums\RadarCrawlDiscovery;
 use App\Models\Enums\RadarCrawlScope;
 use App\Models\Enums\RadarSourceSite;
+use App\Support\Query\InclusionLueParLeControleur;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\QueryBuilder\AllowedInclude;
 
 /**
  * TCK-2392 (ADR-0077 §10) — un site collecté automatiquement : une ligne par adaptateur
@@ -39,6 +41,17 @@ class RadarCrawlSource extends AbstractModel
     ];
 
     protected static array $requestLoadable = ['operator'];
+
+    /**
+     * TCK-3064 — `include=yield` : le rendement du site (`last_run`, `new_last_7_days`, `active_targets_reading`, `RadarCrawlYield`), calculé par le contrôleur pour toute la page (ce n'est ni une relation ni un champ de
+     * `fields[radar_crawl_sources]`).
+     *
+     * @return array<int, AllowedInclude>
+     */
+    protected static function getAllowedQueryIncludes(): array
+    {
+        return [...parent::getAllowedQueryIncludes(), AllowedInclude::custom('yield', new InclusionLueParLeControleur)];
+    }
 
     protected static array $queryFields = [
         'id', 'site', 'enabled', 'frequency_minutes', 'max_pages', 'operator_id', 'enabled_at', 'created_at', 'updated_at',

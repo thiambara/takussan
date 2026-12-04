@@ -23,7 +23,8 @@ const H = 'h';
 
 describe('Button — la hauteur et l’aspect viennent des jetons de densité', () => {
   it.each([
-    ['default', [`${H}-controle`]],
+    // ADR-0142 (amendement du 2026-12-03) — `h-bouton` vaut `h-controle` hors de la console (portee-de-la-console.test.ts).
+    ['default', [`${H}-bouton`, 'rounded-bouton']],
     ['icon', ['size-controle']],
     ['sm', [`${H}-controle-petit`, 'text-petit-bouton', 'px-petit-bouton-x', 'gap-petit-bouton-espace', 'rounded-petit-bouton']],
     ['xl', [`${H}-controle-action`, 'px-5', 'text-corps']],
@@ -104,7 +105,9 @@ describe('les champs lisent les jetons (hauteur, texte, fond)', () => {
       </Select>,
     );
     const c = classes(screen.getByLabelText('a'));
-    for (const a of [`${H}-controle`, 'text-declencheur', 'bg-fond-champ']) expect(c).toContain(a);
+    // ADR-0142 (amendement du 2026-12-03) — les jetons propres du sélecteur valent `h-controle` et `text-declencheur`
+    // hors de la console (portee-de-la-console.test.ts) ; sous elle, la graisse 500 par `portee-console:`.
+    for (const a of [`${H}-selecteur`, 'text-selecteur', 'bg-fond-champ']) expect(c).toContain(a);
     expect(c).not.toContain('font-medium');
   });
 

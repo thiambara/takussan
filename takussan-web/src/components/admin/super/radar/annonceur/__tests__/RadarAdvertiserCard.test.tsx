@@ -174,7 +174,8 @@ describe('RadarAdvertiserCard — la prise en charge (TCK-2388)', () => {
 
     const bandeau = screen.getByTestId('radar-annonceur-prise');
     expect(bandeau).toHaveAttribute('data-etat', 'moi');
-    expect(bandeau).toHaveTextContent(/Vous traitez cet annonceur, jusqu’à /);
+    // TCK-3062 (clôture de fidélité) — dans la fiche, la forme de la maquette : « Vous le traitez jusqu’à 14:32 · Rendre ».
+    expect(bandeau).toHaveTextContent(/Vous le traitez jusqu’à /);
     expect(screen.getByRole('checkbox', { name: /annonce n° 12/ })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Prendre en charge' })).not.toBeInTheDocument();
 
@@ -206,7 +207,9 @@ describe('RadarAdvertiserCard — la prise en charge (TCK-2388)', () => {
 
     expect(screen.getByTestId('radar-annonceur-stop')).toHaveTextContent(/a demandé à ne plus être contacté/);
     expect(screen.getByRole('checkbox', { name: /annonce n° 12/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Préparer le message' })).toBeDisabled();
+    // TCK-3062 — « Nouveau message » n'est plus offert du tout (il était grisé) : « Rien à faire ».
+    expect(screen.queryByRole('button', { name: 'Préparer le message' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('radar-annonceur-a-faire')).toHaveTextContent(/Rien à faire/);
     // Restituer une prise est sans danger : « Rendre » reste ouvert sous STOP, pas « Prendre en charge ».
     expect(screen.getByRole('button', { name: 'Rendre' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
@@ -528,7 +531,8 @@ describe('RadarAdvertiserCard — l\'accès (TCK-2388)', () => {
       </QueryClientProvider>,
     ));
 
-    expect(await screen.findByText(/réservé aux opérateurs/)).toBeInTheDocument();
+    // TCK-3062 (TCK-3037) — l'état « Réservé » de la page, au lieu de l'ancien refus en erreur.
+    expect(await screen.findByText(/Le Radar est réservé/)).toBeInTheDocument();
     expect(fetchRadarAdvertiser).not.toHaveBeenCalled();
   });
 });

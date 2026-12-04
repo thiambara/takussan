@@ -1,6 +1,14 @@
 import { apiFetch } from '@/lib/api';
 import { DEFAULT_LOCALE } from '@/i18n/config';
 import { cheminApi } from '@/lib/chemin-api';
+// Import circulaire assumé (`public-profiles.ts` lit FRAICHEUR_SITEMAP d'ici) : les deux côtés ne
+// lisent l'autre qu'À L'APPEL, jamais à l'évaluation du module.
+import {
+  PAGES_MAX_SITEMAP_PROFILS,
+  RESSOURCES_DE_PROFIL,
+  TAILLE_DE_PAGE_MAX,
+  type RessourceDeProfil,
+} from '@/lib/queries/public-profiles';
 
 /**
  * L'énumération du catalogue public pour le sitemap — TCK-431.
@@ -98,4 +106,61 @@ export async function listerBiensDuSitemap(): Promise<readonly BienDuSitemap[]> 
   } while (page <= dernierePage);
 
   return biens;
+}
+
+/** Un profil public tel que le sitemap le lit — TCK-3021. */
+export type ProfilDuSitemap = {
+  readonly slug: string;
+  /**
+   * ISO 8601 — le dernier changement de la FICHE : son portefeuille public (et, pour une agence, sa
+   * propre ligne). Jamais `users.updated_at`, qu'une connexion avance (`App\Services\Seo\DatesDeProfil`).
+   */
+  readonly updated_at: string | null;
+};
+
+type ReponseIndexDeProfils = {
+  readonly data: readonly { readonly slug?: string | null; readonly updated_at?: string | null }[];
+  readonly meta: { readonly last_page: number };
+};
+
+/**
+ * TOUS les profils éligibles d'un annuaire, avec leur date — TCK-3021, pour le `<lastmod>`.
+ *
+ * Même source que `listerSlugsDeProfils` (`public-profiles.ts`) — l'endpoint d'INDEX, qui applique
+ * la règle d'éligibilité côté serveur — mais elle lit `updated_at`, que `versProfil` ne garde pas.
+ * Elle LÈVE en cas de panne, comme {@link listerBiensDuSitemap} : c'est l'appelant qui dégrade.
+ */
+export async function listerProfilsDuSitemap(ressource: RessourceDeProfil): Promise<readonly ProfilDuSitemap[]> {
+  const { api } = RESSOURCES_DE_PROFIL[ressource];
+  const profils: ProfilDuSitemap[] = [];
+  let page = 1;
+  let dernierePage = 1;
+
+  do {
+    const reponse = await apiFetch<ReponseIndexDeProfils>(
+      // Chemin constant (`RESSOURCES_DE_PROFIL`), requête faite d'entiers : rien à encoder.
+      `${api}?per_page=${TAILLE_DE_PAGE_MAX}&page=${page}`,
+      { next: { revalidate: FRAICHEUR_SITEMAP } } as RequestInit,
+      { locale: DEFAULT_LOCALE, partage: true },
+    );
+
+    for (const ligne of reponse.data) {
+      if (typeof ligne.slug === 'string' && ligne.slug !== '') {
+        profils.push({ slug: ligne.slug, updated_at: ligne.updated_at ?? null });
+      }
+    }
+    dernierePage = reponse.meta.last_page;
+
+    if (dernierePage > PAGES_MAX_SITEMAP_PROFILS) {
+      // Chaque fragment porte une valeur interpolée : cf. le même message dans `public-profiles.ts`.
+      throw new Error(
+        `${api} annonce ${dernierePage} pages, au-delà du plafond de ${PAGES_MAX_SITEMAP_PROFILS} ` +
+          `(${TAILLE_DE_PAGE_MAX} profils par page) : réponse incohérente de ${api}, ou pagination cassée.`,
+      );
+    }
+
+    page += 1;
+  } while (page <= dernierePage);
+
+  return profils;
 }

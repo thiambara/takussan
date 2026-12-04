@@ -70,6 +70,9 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         'api/admin/ai/evaluations/{evaluation}' => '{evaluation} : sans liaison de modèle',
         'api/admin/enums/{key}' => '{key} : sans liaison de modèle',
         'api/admin/notification-templates/{event}/{channel}' => '{event} : sans liaison de modèle',
+        // TCK-3027 — les textes d'un lieu (console super-admin).
+        'api/admin/places/{type}/{id}/texts/{locale}' => '{type} : sans liaison de modèle',
+        'api/admin/privacy-requests/{privacyRequest}/activity' => '{privacyRequest} : PrivacyRequest sans fabrique', // TCK-3081
         'api/admin/radar/targets/{target}' => '{target} : RadarTarget sans fabrique',
         'api/admin/radar/targets/{target}/listings' => '{target} : RadarTarget sans fabrique',
         'api/admin/webhook-logs/{webhookLog}' => '{webhookLog} : IntegrationWebhookLog sans fabrique',
@@ -107,6 +110,8 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         'api/{paymentType}/{paymentId}/verify' => '{paymentType} : sans liaison de modèle',
         'api/{paymentType}/{paymentId}/providers' => '{paymentType} : sans liaison de modèle',
         'api/public/properties/{slug}' => '{slug} : sans liaison de modèle',
+        // TCK-3026 — les pages de lieu, résolues par slug public.
+        'api/public/places/{city}/{neighborhood?}' => '{city} : sans liaison de modèle',
         'api/public/properties/{property}/documents/{document}/file' => '{property} : sans liaison de modèle',
         'api/public/properties/{slug}/contact' => '{slug} : sans liaison de modèle',
         'api/public/properties/{slug}/availability' => '{slug} : sans liaison de modèle',

@@ -1,72 +1,72 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { origineSite } from '@/lib/alternates';
+import { dakar, quartierDeVille } from '@/lib/places/__tests__/fixtures';
+import type { LieuDuSitemap } from '@/lib/places/lieux';
 
 /**
- * TCK-916 (P35.02) — les liens « Quartiers de <ville> » d'une page de ville.
+ * TCK-916 (P35.02), puis TCK-3028 — les liens « Quartiers de <ville> » d'une page de ville de la liste.
  *
- * Décision du porteur : chaque lien vise « une canonique présente au sitemap ». Le test le vérifie
- * par le contenu : la route du sitemap est jouée avec LES MÊMES doublures de facettes, et chaque
- * lien rendu doit y figurer.
+ * Décision du porteur : chaque lien vise « une canonique présente au sitemap ». Depuis TCK-3028, ce sont les pages
+ * de quartier `/places/…` que l'API déclare indexables ; le test joue la source du sitemap sur LA MÊME réponse de
+ * l'API et exige chaque lien rendu dans ses URL.
  */
-const facettes = vi.hoisted(() => ({ villesAvecComptes: vi.fn(), quartiersDeLaVille: vi.fn() }));
+const api = vi.hoisted(() => ({ resoudreLieuParNoms: vi.fn(), listerLieuxDuSitemap: vi.fn() }));
 
-vi.mock('@/lib/queries/facettes', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/queries/facettes')>()),
-  villesAvecComptes: facettes.villesAvecComptes,
-  quartiersDeLaVille: facettes.quartiersDeLaVille,
+vi.mock('@/lib/queries/places', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/queries/places')>()),
+  resoudreLieuParNoms: api.resoudreLieuParNoms,
+  listerLieuxDuSitemap: api.listerLieuxDuSitemap,
 }));
 vi.mock('@/lib/queries/sitemap-catalogue', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/sitemap-catalogue')>()),
   listerBiensDuSitemap: async () => [],
-}));
-vi.mock('@/lib/queries/public-profiles', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/queries/public-profiles')>()),
-  listerSlugsDeProfils: async () => [],
+  listerProfilsDuSitemap: async () => [],
 }));
 
 const { liensDesQuartiers } = await import('@/lib/liens-de-lieu');
 
-const VILLES = new Map([['dakar', 'Dakar']]);
+const VILLE = dakar({
+  neighborhoods: [quartierDeVille('Ngor', 'ngor'), quartierDeVille('Mermoz', 'mermoz'), quartierDeVille('Yoff', 'yoff', 1, false)],
+});
+const SITEMAP: LieuDuSitemap[] = ['ngor', 'mermoz'].map((q) => ({
+  type: 'neighborhood',
+  city: 'dakar',
+  neighborhood: q,
+  text_locales: [],
+  listings_count: 5,
+  lastmod: null,
+  indexable_facets: [],
+}));
 
 beforeEach(() => {
-  facettes.villesAvecComptes.mockReset();
-  facettes.villesAvecComptes.mockResolvedValue([
-    { value: 'Dakar', count: 12, contracts: { sale: 6, rent: 6 } },
-  ]);
-  facettes.quartiersDeLaVille.mockReset();
-  facettes.quartiersDeLaVille.mockResolvedValue(
-    new Map([
-      ['ngor', 'Ngor'],
-      ['mermoz', 'Mermoz'],
-    ]),
-  );
+  api.resoudreLieuParNoms.mockReset();
+  api.resoudreLieuParNoms.mockResolvedValue({ ville: VILLE, quartier: null });
+  api.listerLieuxDuSitemap.mockReset();
+  api.listerLieuxDuSitemap.mockResolvedValue(SITEMAP);
 });
 
 describe('liensDesQuartiers', () => {
-  it('AC1 — un lien par quartier indexable, vers la canonique ville × quartier, triés par nom', async () => {
-    const liens = await liensDesQuartiers('Dakar', VILLES);
-
-    expect(liens).toEqual([
-      { libelle: 'Mermoz', href: '/properties?city=Dakar&location=Mermoz' },
-      { libelle: 'Ngor', href: '/properties?city=Dakar&location=Ngor' },
+  it('AC1 — un lien par quartier INDEXABLE (selon l’API), vers sa page de lieu, triés par nom', async () => {
+    expect(await liensDesQuartiers('Dakar')).toEqual([
+      { libelle: 'Mermoz', href: '/places/dakar/mermoz' },
+      { libelle: 'Ngor', href: '/places/dakar/ngor' },
     ]);
-    expect(facettes.quartiersDeLaVille).toHaveBeenCalledWith('Dakar');
+    expect(api.resoudreLieuParNoms).toHaveBeenCalledWith('Dakar');
   });
 
   it('AC1 — chaque lien est une page présente au sitemap', async () => {
-    const liens = await liensDesQuartiers('Dakar', VILLES);
-    // Les URL du sitemap sont déjà échappées pour le XML (`&amp;`) : on compare l'URL elle-même.
+    const liens = await liensDesQuartiers('Dakar');
     const urls = new Set(
-      (await (await import('@/app/sitemap')).default()).map((e) => e.url.replaceAll('&amp;', '&')),
+      (await (await import('@/lib/sources-du-sitemap')).fichiersDuSitemap()).flatMap((f) => f.entrees).map((e) => e.url),
     );
 
     expect(liens.length).toBeGreaterThan(0);
     for (const { href } of liens) expect(urls).toContain(`${origineSite()}/fr${href}`);
   });
 
-  it.each([[null], [new Map<string, string>()]])('AC2 — domaine des quartiers %o : aucun lien', async (domaine) => {
-    facettes.quartiersDeLaVille.mockResolvedValue(domaine);
-    expect(await liensDesQuartiers('Dakar', VILLES)).toEqual([]);
+  it('AC2 — ville que l’API ne résout pas : aucun lien', async () => {
+    api.resoudreLieuParNoms.mockResolvedValue(null);
+    expect(await liensDesQuartiers('Dakar')).toEqual([]);
   });
 });

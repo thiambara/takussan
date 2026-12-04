@@ -1,12 +1,13 @@
 'use client';
 
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { PageHeader } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
@@ -110,6 +111,9 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
   const { prise, renouvellement, restitution } = useGestesDePrise(id, surEchec);
   usePriseEnCharge({ claim, renouveler: () => renouvellement.mutate() });
   const mienne = claim?.mine === true;
+  // TCK-3068 — la garde de page écarte déjà qui ne porte pas `platform.radar.publish` ; si le geste est retiré en cours de
+  // route, les écritures de l'écran se ferment (l'API refuserait : 403).
+  const peutPublier = usePeutAgir('platform.radar.publish');
   const stoppe = apercu.advertiser.do_not_contact_at !== null;
   // TCK-2394 (ADR-0079) — publié sous mandat, sans compte : le second message ne promet aucune activation. TCK-2421 : repris
   // par l'annonceur, il ne l'est plus (la même règle que `RadarAdvertiser::underMandate()`).
@@ -183,9 +187,14 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
   const enCours = retrait.isPending || depot.isPending || relance.isPending || publication.isPending || publicationMandat.isPending
     || prise.isPending || restitution.isPending;
   // Sans prise à soi, ou sous STOP : on regarde, on ne touche à rien.
-  const gestesFermes = enCours || !mienne || stoppe;
+  const gestesFermes = enCours || !mienne || stoppe || !peutPublier;
 
-  if (resultat !== null) return <RecapitulatifPublication advertiserId={id} publication={resultat} />;
+  if (resultat !== null) {
+    // TCK-3068 — « Reste à faire » : les annonces de l'aperçu (relu après la publication) que celle-ci n'a pas publiées.
+    const publiees = new Set(resultat.properties.map((bien) => bien.radar_listing_id));
+    const reste = apercu.listings.filter((annonce) => !publiees.has(annonce.id));
+    return <RecapitulatifPublication advertiserId={id} publication={resultat} reste={reste} />;
+  }
 
   const fermee = publicationFermee(apercu);
   // TCK-2394 — un blocage du compte (numéro inscrit, connexion par téléphone éteinte, déjà sous mandat) n'empêche pas de
@@ -193,6 +202,8 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
   const mandatOuvert = apercu.mandate.enabled && apercu.mandate.blocking.length === 0;
   const cochageFerme = fermee && !mandatOuvert;
   const cochees = annoncesCochees(apercu.listings, choix);
+  const pretes = apercu.listings.filter((annonce) => annonce.blocking.length === 0).length;
+  const restantes = apercu.listings.length - pretes;
   const resume = resumeDeLaPublication(apercu, choix);
   const nom = apercu.advertiser.display_name || null;
   // Le plafond de photos d'UNE publication : au-delà l'API refuse (422), l'écran ne laisse pas confirmer.
@@ -209,8 +220,9 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
   };
 
   return (
-    <div className="space-y-6" data-testid="radar-publication">
-      <p className="text-sm text-muted-foreground">{t('intro')}</p>
+    // TCK-3068 — au téléphone (maquette `PublicationTelephone`) : cartes serrées à 12 px, et la place de la barre « Publier »
+    // posée en bas de l'écran.
+    <div className="space-y-6 max-md:space-y-3 max-md:pb-32" data-testid="radar-publication">
 
       {apercu.blocking.length > 0 ? (
         <div role="alert" className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive" data-testid="radar-publication-blocage">
@@ -241,7 +253,16 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
       <CompteACreer nom={nom} compte={apercu.account} />
 
       <section aria-label={t('listings.heading')} className="space-y-3" data-testid="radar-publication-annonces">
-        <h2 className="font-display text-base font-semibold text-foreground">{t('listings.heading')}</h2>
+        <h2 className="font-display text-base font-semibold text-foreground">
+          {t('listings.heading')}
+          {/* TCK-3068 — « · 1 prête sur 2 » : une annonce est prête quand rien ne la bloque. */}
+          {apercu.listings.length > 0 ? (
+            <span className="font-sans text-sm font-normal text-muted-foreground" data-testid="radar-publication-pretes">
+              {' · '}
+              {t('listings.ready', { ready: pretes, count: apercu.listings.length })}
+            </span>
+          ) : null}
+        </h2>
         {apercu.listings.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('listings.none')}</p>
         ) : (
@@ -262,13 +283,22 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
         )}
       </section>
 
-      <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-        <Button type="button" disabled={gestesFermes || fermee || cochees.length === 0 || tropDePhotos} onClick={() => { setErreurPublication(null); setConfirmation('compte'); }}>
+      {/* TCK-3068 — au téléphone, la barre « Publier » est celle du bas de l'écran, au-dessus des onglets de la coque : le
+          bouton y prend la largeur (le résumé reste aux lecteurs d'écran ; les avertissements restent visibles). */}
+      {/* Clôture du 2026-12-04 — au téléphone, la barre « Publier » se pose au-dessus des onglets QUAND la coque les
+          porte (`data-barre-onglets`) ; sous l'en-tête de détail, ils sont effacés : elle tombe au bas de l'écran (maquette
+          `PublicationTelephone`), au lieu de flotter à 64 px du bas sur du contenu. */}
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-background py-3 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:in-data-barre-onglets:bottom-[var(--barre-onglets-hauteur)] max-md:gap-2 max-md:bg-card max-md:px-4">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground max-md:sr-only" data-testid="radar-publication-barre">
+          {t('checkedSummary', { count: cochees.length })}
+          {restantes > 0 ? ` · ${t('waitingSummary', { count: restantes })}` : ''}
+        </p>
+        <Button type="button" className="max-md:h-11 max-md:w-full" disabled={gestesFermes || fermee || cochees.length === 0 || tropDePhotos} onClick={() => { setErreurPublication(null); setConfirmation('compte'); }}>
           {t('publish', { count: cochees.length })}
         </Button>
-        {cochees.length === 0 && !cochageFerme ? <p className="text-xs text-muted-foreground">{t('nothingChecked')}</p> : null}
+        {cochees.length === 0 && !cochageFerme ? <p className="text-detail text-muted-foreground">{t('nothingChecked')}</p> : null}
         {tropDePhotos ? (
-          <p className="text-xs text-destructive" data-testid="radar-publication-plafond">
+          <p className="text-detail text-destructive" data-testid="radar-publication-plafond">
             {t('overPhotoLimit', { count: resume.photos, max: apercu.max_photos })}
           </p>
         ) : null}
@@ -289,6 +319,8 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
         open={confirmation !== null}
         nom={nom}
         resume={resume}
+        compte={apercu.account}
+        annonces={cochees}
         mandat={confirmation === 'mandat' ? (apercu.mandate.space?.name ?? '') : null}
         enCours={publication.isPending || publicationMandat.isPending}
         erreur={erreurPublication ? messageEchec(erreurPublication) : null}
@@ -310,19 +342,19 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
 /**
  * TCK-2389 (ADR-0077 §6) — « Publier pour lui » : l'écran de vérification de ce qui sera créé au nom de l'annonceur, la
  * confirmation explicite, puis le récapitulatif avec les liens publics et le second message. Geste
- * `platform.radar.publish` (`super_admin`) : sans lui, l'écran ne s'ouvre pas — l'API refuserait de toute façon (403).
+ * `platform.radar.publish` (`super_admin`) : sans lui, la page rend « Réservé » avec le retour à la fiche (TCK-3068) —
+ * l'API refuserait de toute façon (403).
  */
 export function RadarPublication({ id }: RadarPublicationProps) {
   const t = useTranslations('superAdmin.pages.radar.publication');
   const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
   const messageErreur = useMessageErreurApi();
-  const autorise = can('platform.radar.publish');
 
+  // ⚠ TCK-3068 — aucune garde ICI : la garde de page serveur (`garderPageDeConsole`) et celle de la coque rendent « Réservé »
+  // au `support` et au `viewer` AVANT que ce composant ne monte — aucune lecture de `publication-preview` ne part.
   const apercu = useQuery<RadarPublicationPreviewResponse, ApiError>({
     queryKey: radarKeys.publication(id),
     queryFn: () => fetchRadarPublicationPreview(id),
-    enabled: autorise,
     staleTime: 10_000,
     // La préparation des photos tourne en file : l'aperçu se relit tant qu'elle n'est pas finie, puis s'arrête.
     refetchInterval: (requete) => (preparationEnCours(requete.state.data?.data) ? RADAR_POLL_MS : false),
@@ -332,36 +364,34 @@ export function RadarPublication({ id }: RadarPublicationProps) {
   const fiche = useQuery<RadarAdvertiserResponse, ApiError>({
     queryKey: radarKeys.advertiser(id),
     queryFn: () => fetchRadarAdvertiser(id),
-    enabled: autorise,
     staleTime: 10_000,
   });
 
+  const donnees = apercu.data?.data;
+  const nom = donnees?.advertiser.display_name || null;
+
+  // Maquette : le retour porte le nom de l'annonceur (« ← Ibrahima Fall ») ; sans nom, « Retour à la fiche de l'annonceur ».
   const retour = (
+    <>
+    {/* ADR-0142 (amendement du 2026-12-03) — au téléphone, « ← » et « Publier pour … » montent dans la barre de la coque. */}
+    <DeclarerEnTete forme="detail" titre={nom ? t('title', { name: nom }) : t('titleUnnamed', { id })} repli={`/super-admin/radar/advertisers/${id}`} />
     <Link
       href={`/super-admin/radar/advertisers/${id}`}
-      className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-md:hidden"
+      data-testid="radar-publication-retour"
+      data-repris-par-la-coque=""
     >
       <ArrowLeft className="size-4" aria-hidden="true" />
-      {t('back')}
+      {nom ?? t('back')}
     </Link>
+    </>
   );
 
-  if (!autorise) {
-    return (
-      <div className="space-y-6">
-        {retour}
-        <PageHeader title={t('titleUnnamed', { id })} />
-        <ErrorState message={t('forbidden')} />
-      </div>
-    );
-  }
-
-  const donnees = apercu.data?.data;
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-3">
       {retour}
-      <PageHeader title={donnees?.advertiser.display_name ? t('title', { name: donnees.advertiser.display_name }) : t('titleUnnamed', { id })} />
+      {/* ADR-0142 (amendement) — au téléphone, la barre de la coque porte déjà ce titre. */}
+      <PageHeader title={<span className="max-md:sr-only">{nom ? t('title', { name: nom }) : t('titleUnnamed', { id })}</span>} description={t('intro')} />
       {apercu.isError || fiche.isError ? (
         <ErrorState
           message={`${t('loadError')} ${messageErreur(apercu.isError ? apercu.error : fiche.error)}`}

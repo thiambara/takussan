@@ -872,6 +872,34 @@ Hors de ce paragraphe, et à ajouter quand le nom sert : la sonde UptimeRobot de
 et le nom dans `deploy/server/certificats.sh`. Plusieurs instances (`REVERB_SCALING_ENABLED`, par le Redis de la pile)
 ne sont pas posées : une suffit.
 
+### La mesure d'audience : Umami (TCK-3024, ADR-0141 § 6)
+
+Une instance Umami sert les deux environnements : Compose Dokploy `takussan-umami`, fichier
+`deploy/takussan/compose.umami.yml`, domaine `stats.takussan.com` (service `umami`, port `3000`). Sa base `umami`,
+propriété du rôle `umami` sans autre droit, vit sur le PostgreSQL partagé (`serveur-postgres-egr6ii`) : l'archivage
+WAL-G la couvre comme les autres, et sa sauvegarde Dokploy se pose à part (`30 3 * * *`, 14 exemplaires, relue dans R2
+sous `serveur-postgres-…/postgres/umami/`). Mise en service, clés et vérifications :
+[action « instance Umami »](../deploiement/actions/2026-11-28-instance-umami.md).
+
+- **Sans cookie** : relevé le 2026-11-28 sur Umami 3.4.1 (instance jetable), aucun `Set-Cookie` sur `/script.js` ni
+  `/api/send` ; l'IP n'est pas enregistrée ; `SALT_ROTATION=day` change chaque jour l'empreinte de session.
+- **La durée** : Umami ne purge rien. Le service `purge` du Compose efface chaque jour ce qui dépasse
+  `UMAMI_RETENTION_MOIS` (13), la durée du § 6 de la politique de confidentialité
+  (`takussan-web/src/content/legal/__tests__/mesure-audience.test.ts` tient les deux égales). Dernière passe :
+  `docker logs <conteneur purge> | tail -1`.
+- **Le front** ne charge le script qu'avec `UMAMI_SCRIPT_URL` et `UMAMI_WEBSITE_ID` posés (vides = rien), après
+  l'événement `load`, et n'envoie une page vue que sur la surface publique indexable
+  (`takussan-web/src/lib/mesure-audience/chemins.ts`) : jamais `/app`, `/super-admin`, `/auth`, `/onboarding`,
+  `/publish`, ni une page à jeton, même après une navigation douce depuis `/fr`.
+- **Monter la version** : relire les notes de version, `docker pull ghcr.io/umami-software/umami:<version>`, relever
+  l'empreinte (`docker inspect --format '{{index .RepoDigests 0}}'`), la poser dans `compose.umami.yml`, *Deploy* :
+  l'image joue ses migrations au démarrage. Une sauvegarde manuelle de `umami` avant, comme pour une migration
+  irréversible.
+- **Perdre l'instance** ne coûte que des statistiques : le site public n'en dépend pas (script injecté au repos,
+  erreur de chargement avalée).
+- **Pas encore déployée** : au premier déploiement, ajouter sa ligne au tableau « Le relevé de Dokploy » (version servie,
+  empreinte, `https://stats.takussan.com/api/heartbeat` en `200`, sauvegarde de `umami` relue dans R2).
+
 ### La santé : la route publique et la console (TCK-600, TCK-680)
 
 > Déplacé de `docs/infra/cdn.md` (§ Health endpoint) le 2026-11-16, quand TCK-2463 a supprimé ce

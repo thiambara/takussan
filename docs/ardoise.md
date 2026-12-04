@@ -3130,6 +3130,23 @@ images sont nettoyées de leurs métadonnées, un PDF ne l'est pas.
 hors du fil (partage, publication, coffre de documents), ou un fil s'ouvre à des inconnus. Le
 ticket qui le ferait doit traiter cette dette avant de fusionner.
 
+## 🟡 Consignée en dette par décision du porteur — chantier du référencement (2026-11-28)
+
+### D-74 — Les comptes sociaux de Takussan ne sont pas dans `sameAs`
+
+**Dette ouverte le 2026-11-28** par [ADR-0141](adr/0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md)
+§ 7. Takussan a des comptes TikTok, Instagram et Facebook (dit par le porteur le 2026-11-28), mais le dépôt n'en
+connaît aucune adresse : le JSON-LD `Organization` de `takussan-web/src/lib/jsonld-site.ts` ne porte donc pas de
+`sameAs`. *Décision du porteur : l'adresse est une valeur de configuration, jamais en dur, et il la fournit avant
+la production.* Une adresse devinée serait pire qu'une absence : une affirmation fausse sur l'identité du site.
+
+Le mécanisme est livré par TCK-3020 : la clé serveur `COMPTES_SOCIAUX`, lue au rendu (vide = pas de `sameAs`, une
+adresse non `https://` écartée et journalisée) ; la valeur manque.
+
+*Condition de clôture* : les trois adresses posées dans l'environnement de production (action de déploiement
+`docs/deploiement/actions/2026-11-28-adresses-des-comptes-sociaux.md`), et `sameAs` relevé dans le HTML servi par
+`https://www.takussan.com/fr`.
+
 ## Ce que cet inventaire ne couvre pas
 
 Il est dérivé de ce qu'on peut **mesurer depuis le dépôt** : fichiers, historique git, exécution des

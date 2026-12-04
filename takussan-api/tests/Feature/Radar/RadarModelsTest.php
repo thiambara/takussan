@@ -307,8 +307,9 @@ class RadarModelsTest extends TestCase
 
     public function test_le_modele_declare_ses_filtres_et_tris_de_lecture(): void
     {
-        $this->assertSame(['stage', 'source_site', 'radar_advertiser_id'], $this->prop(RadarListing::class, 'requestFilterable'));
-        $this->assertSame(['created_at', 'stage'], $this->prop(RadarListing::class, 'requestSortable'));
+        // TCK-3064 — `discovered_by_run_id` : les annonces neuves d'un passage de la collecte.
+        $this->assertSame(['stage', 'source_site', 'radar_advertiser_id', 'discovered_by_run_id'], $this->prop(RadarListing::class, 'requestFilterable'));
+        $this->assertSame(['created_at', 'stage', 'source_gone_at'], $this->prop(RadarListing::class, 'requestSortable'));
         $this->assertContains('raw_text', RadarListing::getOwnQueryFields());
     }
 

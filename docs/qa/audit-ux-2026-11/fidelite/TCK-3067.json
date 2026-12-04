@@ -1,0 +1,725 @@
+{
+ "ticket": "TCK-3067",
+ "coque": false,
+ "etend": "TCK-3036.json",
+ "produit": {
+  "route": "/super-admin/radar/collecte · /super-admin/radar/targets · /super-admin/radar/targets/<id> · /super-admin/radar/targets/revisions",
+  "persona": "console-super-admin (écrans 0, 2 à 7) ; console-support (écrans 1 et 8)",
+  "etat": "Base de dev du 2026-12-03 préparée par TCK-3067 (scratchpad tck3067/seed.php, identifiants dans seed-ids.json ; défait par la même table) : Expat-Dakar allumé au nom du super-administrateur depuis 21 jours, 6 h, 5 pages, 4 passages en 24 h (6 et 3 nouvelles, un échec « Site occupé », un arrêt au plafond de pages) ; CoinAfrique éteint, portée ciblée, aucune cible active ne le lit ; 3 cibles (F3 à louer à Mermoz épinglée, Studios meublés au Plateau tirée de la demande, Terrains à vendre à Diamniadio en pause) ; 1 révision de l’IA ; demande éteinte.",
+  "defiler": null,
+  "perturber": null
+ },
+ "ecrans": [
+  {
+   "page": "console-f12-collecte",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Sites (super-admin), Expat-Dakar déplié",
+   "route": "/super-admin/radar/collecte",
+   "persona": "console-super-admin (chevron d’Expat-Dakar cliqué ; menu « ⋯ » ouvert)",
+   "references": {
+    "telephone": "references/console-f12-collecte/a-0-telephone.json",
+    "bureau-1440": "references/console-f12-collecte/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f12-collecte/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "non_releve": "2026-12-03, en partie : Expat-Dakar et CoinAfrique sont éteints sur la base de dev (`radar_crawl_sources.enabled = false`, l’état semé par TCK-3067 n’y est plus) ; le dépli se relève, le menu « ⋯ » (rendu pour un site allumé seulement) non — le rallumer modifierait une donnée existante.",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
+  },
+  {
+   "page": "console-f12-collecte",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Sites (support, lecture)",
+   "route": "/super-admin/radar/collecte",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-collecte/a-1-telephone.json",
+    "bureau-1440": "references/console-f12-collecte/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f12-collecte/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
+  },
+  {
+   "page": "console-f12-collecte",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Cibles (super-admin)",
+   "route": "/super-admin/radar/targets",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f12-collecte/a-2-telephone.json",
+    "bureau-1440": "references/console-f12-collecte/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f12-collecte/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
+  },
+  {
+   "page": "console-f12-collecte",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Fiche d’une cible",
+   "route": "/super-admin/radar/targets/3",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f12-collecte/a-3-telephone.json",
+    "bureau-1440": "references/console-f12-collecte/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f12-collecte/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]` ; plus `cible-trouvailles.json` : `targets/3/listings` rend trois annonces lues de la base (ids 26 à 28 de `radar/listings`), deux avec photo (`/maquettes-seo/salon-N.jpg`), et 23 au total — la base de dev n'en rattache aucune à une cible."
+  },
+  {
+   "page": "console-f12-collecte",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Panneau « Nouvelle cible »",
+   "route": "/super-admin/radar/targets",
+   "persona": "console-super-admin (« Nouvelle cible » cliqué)",
+   "references": {
+    "telephone": "references/console-f12-collecte/a-4-telephone.json",
+    "bureau-1440": "references/console-f12-collecte/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f12-collecte/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]` ; plus, pour a-4, `cible/p/cible-manque.json` : la lecture `observatory` (section `supply_gap`) rend Ngor à 42 en ligne ailleurs pour 3 au catalogue — la base de dev n’a aucun manque positif (radar_online = 0 partout).",
+   "perturber": "scratchpad `cible/p/nouvelle-cible-remplie.js` (lot fidélité 5) : clique « Nouvelle cible », puis remplit le panneau comme la maquette le dessine — lieux Ngor · Dakar et Almadies · Dakar (saisie, flèche bas, option), Villa, Location, Chambres « 3 et plus », prix maximum 2 500 000, Fraîcheur « Moins de 30 jours », Expat-Dakar coché ; aucune écriture (GET seuls). Il sert aussi `/api/public/geo/cities` et `…/neighborhoods?city=41` (Dakar et ses quartiers, relevés par curl le 2026-12-04) : l’API de dev n’autorise que l’origine :3000 (`FRONTEND_URL`), et le relevé tourne sur :3001, où ces lectures échouent par CORS."
+  },
+  {
+   "page": "console-f12-collecte",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Révisions de l’IA",
+   "route": "/super-admin/radar/targets/revisions",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f12-collecte/a-5-telephone.json",
+    "bureau-1440": "references/console-f12-collecte/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f12-collecte/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
+  },
+  {
+   "page": "console-f12-collecte",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Site ciblé sans cible active (CoinAfrique)",
+   "route": "/super-admin/radar/collecte",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f12-collecte/a-6-telephone.json",
+    "bureau-1440": "references/console-f12-collecte/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f12-collecte/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
+  },
+  {
+   "page": "console-f12-collecte",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Cibles : la demande dépliée (super-admin)",
+   "route": "/super-admin/radar/targets",
+   "persona": "console-super-admin (chevron de la demande cliqué)",
+   "references": {
+    "telephone": "references/console-f12-collecte/a-7-telephone.json",
+    "bureau-1440": "references/console-f12-collecte/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f12-collecte/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
+  },
+  {
+   "page": "console-f12-collecte",
+   "approche": "a",
+   "ecran": 8,
+   "nom": "Téléphone (lisible)",
+   "route": "/super-admin/radar/collecte",
+   "persona": "console-support (390 × 844)",
+   "references": {
+    "telephone": "references/console-f12-collecte/a-8-telephone.json",
+    "bureau-1440": "references/console-f12-collecte/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-f12-collecte/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
+  }
+ ],
+ "roles": [
+  {
+   "nom": "ligne de site (CoinAfrique)",
+   "produit": {
+    "boiteDe": "Personne ne le fait tourner",
+    "min": 40
+   },
+   "maquette": {
+    "boiteDe": "Personne ne le fait tourner",
+    "min": 40
+   }
+  },
+  {
+   "nom": "chiffre de la synthèse",
+   "produit": {
+    "boiteDe": "Cartes lues",
+    "min": 40
+   },
+   "maquette": {
+    "boiteDe": "Cartes lues",
+    "min": 40
+   }
+  },
+  {
+   "nom": "ligne de cible (Studios meublés au Plateau)",
+   "produit": {
+    "boiteDe": "Studios meublés au Plateau",
+    "min": 40
+   },
+   "maquette": {
+    "boiteDe": "Studios meublés au Plateau",
+    "min": 40
+   }
+  },
+  {
+   "nom": "ligne de la demande",
+   "produit": {
+    "boiteDe": "Cibles tirées de la demande",
+    "min": 36
+   },
+   "maquette": {
+    "boiteDe": "Cibles tirées de la demande",
+    "min": 36
+   }
+  }
+ ],
+ "alias": {
+  "Les sites lus d’office, et ce qu’ils cherchent.": "Les sites lus d’office, et chacun de leurs passages. (sous-titre `crawl.subtitle`, exigé par le ticket)",
+  "plan du site": "sitemap",
+  "Plan du site": "Sitemap",
+  "pages de liste": "listes",
+  "Pages de liste": "Listes",
+  "Pages par passage": "Pages au plus",
+  "En votre nom, sur le budget d’IA du jour (1 240 F CFA sur 2 000 F CFA).": "En votre nom, sur le budget d’IA du jour.",
+  "Révisions de l’IA": "Révisions de l'IA"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "sites, passages, cibles, comptes, dates, opérateur",
+   "propriete": "remplacé",
+   "exception": "donnée",
+   "motif": "ceux de l’API sur la base de dev (exception du ticket)"
+  },
+  {
+   "ecran": "a-0, a-1, a-6, a-8",
+   "element": "filtre « Site » de la table des passages",
+   "propriete": "absent",
+   "exception": "périmètre",
+   "motif": "`crawl/runs` n’a pas de filtre par site ; hors du ticket (API livrée par TCK-3064)"
+  },
+  {
+   "ecran": "a-0",
+   "element": "fréquence en liste déroulante",
+   "propriete": "remplacé",
+   "exception": "contrat",
+   "motif": "champ numérique borné 60 à 10 080 min, la borne de l’API ; la ligne dit « toutes les 6 h »"
+  },
+  {
+   "ecran": "a-0",
+   "element": "montant du budget d’IA dans le menu",
+   "propriete": "absent",
+   "exception": "contrat",
+   "motif": "aucun montant d’IA n’est lu par cet écran ; la phrase « en votre nom, sur le budget d’IA » est gardée (AC1)"
+  },
+  {
+   "ecran": "a-0, a-1, a-6",
+   "element": "lien externe sur le nom du site",
+   "propriete": "absent",
+   "exception": "périmètre",
+   "motif": "l’URL de départ se lit dans le dépli"
+  },
+  {
+   "ecran": "a-*",
+   "element": "pastille de l’onglet actif en couleur primaire",
+   "propriete": "couleur",
+   "exception": "brique",
+   "motif": "`SousNavigation` (TCK-3036) partagée par toute la console ; non modifiée ici"
+  },
+  {
+   "ecran": "a-3",
+   "element": "tête de Collecte (état, onglets) sur la fiche d’une cible",
+   "propriete": "ajouté",
+   "exception": "ticket",
+   "motif": "AC6 : la fiche allume l’onglet « Cibles »"
+  },
+  {
+   "ecran": "a-0, a-1, a-6, a-8",
+   "element": "colonne « Instantanés »",
+   "propriete": "ajouté",
+   "exception": "ticket",
+   "motif": "le ticket demande son aide ; gardée"
+  },
+  {
+   "ecran": "a-4",
+   "element": "« Aucun site coché : tous les sites allumés la lisent. »",
+   "propriete": "ajouté",
+   "exception": "contrat",
+   "motif": "`criteria.sites` vide veut dire tous les sites : le dire évite une lecture fausse (inventaire « à garder »)"
+  },
+  {
+   "ecran": "a-4",
+   "element": "unité « F CFA » des prix",
+   "propriete": "remplacé",
+   "exception": "choix",
+   "motif": "suffixe fixe hors de la saisie, au lieu de « 2 500 000 F CFA / mois » écrit dans la valeur : le champ ne garde que le nombre"
+  },
+  {
+   "ecran": "a-4",
+   "element": "Chambres, Meublé, Fraîcheur en listes (chevron, marge du déclencheur)",
+   "propriete": "remplacé",
+   "exception": "choix",
+   "motif": "la maquette dessine des boîtes statiques (`Champ`) ; une liste garde les valeurs déjà enregistrées hors des choix courts (fourchette de chambres, 45 jours)"
+  },
+  {
+   "ecran": "a-4",
+   "element": "« Aucun » du prix minimum, « Ajouter un quartier… »",
+   "propriete": "absent",
+   "exception": "outil",
+   "motif": "placeholders de champ : l’outil ne les relève pas comme nœuds de texte"
+  },
+  {
+   "ecran": "a-4",
+   "element": "« Indifférent » (texte contre boîte)",
+   "propriete": "appariement",
+   "exception": "outil",
+   "motif": "l’outil apparie le texte de la valeur du produit à la boîte `Champ` de la maquette"
+  },
+  {
+   "ecran": "a-4",
+   "element": "état initial « En pause »",
+   "propriete": "retiré",
+   "exception": "maquette",
+   "motif": "absent de la maquette ; une cible se met en pause depuis sa fiche (Pause/Reprendre)"
+  },
+  {
+   "ecran": "a-4",
+   "element": "nom de la cible",
+   "propriete": "dérivé",
+   "exception": "contrat",
+   "motif": "décision de la session (option b) : pas de champ « Nom » à la création, comme la maquette ; `name` (exigé par l’API) est dérivé des critères dans la forme des noms de la liste (« Villas à louer · Ngor et Almadies »), 120 au plus ; le réglage garde le champ"
+  }
+ ],
+ "zones_note": "Zones de la coque mesurées par TCK-3036.json (rail, colonne, en-tête et barre d’onglets du téléphone) ; les autres zones nommées ici avant la clôture (tête de page, bandeaux) se jugent en écarts, l’outil ne mesure que des zones à rôle.",
+ "mesures": [
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-0-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 69,
+   "ecarts": 80,
+   "absents": 50,
+   "pixels": "8,11 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-0-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 69,
+   "ecarts": 80,
+   "absents": 50,
+   "pixels": "7,76 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-0-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 18,
+   "absents": 23,
+   "pixels": "9,46 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-1-bureau-1280",
+   "persona": "console-support",
+   "conformes": 65,
+   "ecarts": 61,
+   "absents": 27,
+   "pixels": "6,15 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-1-bureau-1440",
+   "persona": "console-support",
+   "conformes": 65,
+   "ecarts": 61,
+   "absents": 27,
+   "pixels": "5,95 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-1-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 18,
+   "absents": 23,
+   "pixels": "9,46 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-2-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 47,
+   "absents": 45,
+   "pixels": "5,12 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-2-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 47,
+   "absents": 45,
+   "pixels": "4,77 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-2-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 4,
+   "absents": 30,
+   "pixels": "10,65 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-3-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 59,
+   "ecarts": 28,
+   "absents": 39,
+   "pixels": "23,3 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-3-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 59,
+   "ecarts": 28,
+   "absents": 39,
+   "pixels": "25,59 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-3-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 4,
+   "absents": 30,
+   "pixels": "25,54 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-4-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 83,
+   "ecarts": 61,
+   "absents": 50,
+   "pixels": "4,87 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-4-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 83,
+   "ecarts": 61,
+   "absents": 50,
+   "pixels": "4,64 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-4-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 4,
+   "absents": 30,
+   "pixels": "10,65 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-5-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 61,
+   "ecarts": 23,
+   "absents": 16,
+   "pixels": "3,34 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-5-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 61,
+   "ecarts": 23,
+   "absents": 16,
+   "pixels": "3,07 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-5-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 4,
+   "absents": 20,
+   "pixels": "7,54 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-6-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 68,
+   "ecarts": 68,
+   "absents": 58,
+   "pixels": "8 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-6-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 68,
+   "ecarts": 68,
+   "absents": 58,
+   "pixels": "7,51 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-6-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 18,
+   "absents": 23,
+   "pixels": "9,46 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-7-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 64,
+   "ecarts": 52,
+   "absents": 53,
+   "pixels": "7,19 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-7-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 64,
+   "ecarts": 52,
+   "absents": 53,
+   "pixels": "6,67 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-7-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 4,
+   "absents": 30,
+   "pixels": "10,65 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-8-bureau-1280",
+   "persona": "console-support",
+   "conformes": 65,
+   "ecarts": 61,
+   "absents": 27,
+   "pixels": "6,15 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-8-bureau-1440",
+   "persona": "console-support",
+   "conformes": 65,
+   "ecarts": 61,
+   "absents": 27,
+   "pixels": "5,95 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-8-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 18,
+   "absents": 23,
+   "pixels": "9,46 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  }
+ ]
+}

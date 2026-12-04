@@ -118,6 +118,10 @@ export type EtatPublicDuBien = {
   readonly type: string | null;
   readonly location: { readonly city: string | null; readonly quarter: string | null };
   readonly similar: readonly PropertyListItem[];
+  /** TCK-3022 — la sortie du public (ISO 8601), `null` si elle n'est pas datée. */
+  readonly left_public_at?: string | null;
+  /** TCK-3022 — sorti depuis plus de 30 jours : `src/proxy.ts` sert alors cette page en 410. */
+  readonly gone?: boolean;
 };
 
 /**

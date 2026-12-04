@@ -6,13 +6,17 @@ use App\Http\Controllers\Api\Admin\AdminAgencySpotlightController;
 use App\Http\Controllers\Api\Admin\AdminBoostController;
 use App\Http\Controllers\Api\Admin\AdminBoostProductController;
 use App\Http\Controllers\Api\Admin\AdminCreditWalletController;
+use App\Http\Controllers\Api\Admin\AgencySubscriptionController; // TCK-3070
 use App\Http\Controllers\Api\Admin\AiEvaluationController;
 use App\Http\Controllers\Api\Admin\AiModelController;
 use App\Http\Controllers\Api\Admin\AiProviderController;
 use App\Http\Controllers\Api\Admin\AiRoleController;
 use App\Http\Controllers\Api\Admin\AiUsageController;
+use App\Http\Controllers\Api\Admin\FailedJobController; // TCK-3070
 use App\Http\Controllers\Api\Admin\FeatureFlagController;
 use App\Http\Controllers\Api\Admin\IntegrationController as AdminIntegrationController;
+use App\Http\Controllers\Api\Admin\MaintenanceController; // TCK-3070
+use App\Http\Controllers\Api\Admin\PlanController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
 use App\Http\Controllers\Api\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\Admin\PropertyModerationController;
@@ -293,6 +297,8 @@ final class ProtectedActions
         SuperAdminInvitationController::class.'@revoke',
         // TCK-600 (ADR-0047) — retirer un opérateur actif.
         SuperAdminInvitationController::class.'@revokeOperator',
+        // TCK-3081 — changer le niveau d'un opérateur : donner ou reprendre les clés de la console.
+        SuperAdminInvitationController::class.'@changeLevel',
         UserImpersonationController::class.'@start',
         // TCK-600 — cycle de vie d'un compte depuis la console.
         UserLifecycleController::class.'@block',
@@ -338,6 +344,26 @@ final class ProtectedActions
         // TCK-2520 (ADR-0092) — offrir ou retirer la vitrine de l'annuaire d'une ville : de la valeur qui bouge.
         AdminAgencySpotlightController::class.'@store',
         AdminAgencySpotlightController::class.'@destroy',
+        // TCK-3045 (audit 10, décision 2a) — le prix et la commission d'un plan : les deux leviers de revenu de la
+        // plateforme. Créer, modifier ou retirer un plan ne se fait plus d'un jeton volé sans le TOTP.
+        PlanController::class.'@store',
+        PlanController::class.'@update',
+        PlanController::class.'@destroy',
+        // TCK-3070 — le geste qui touche toute la plateforme (audit 13, décision 6a) : la console le récapitule, l'API
+        // exige le TOTP récent. Avant, ces routes partaient sur la seule 2FA de session.
+        // Fermer ou rouvrir la plateforme à tous.
+        MaintenanceController::class.'@store',
+        MaintenanceController::class.'@destroy',
+        // Rejouer une tâche peut appliquer deux fois un geste d'argent ; tout rejouer, jusqu'à 500 d'un coup.
+        FailedJobController::class.'@retry',
+        FailedJobController::class.'@retryAll',
+        // Effacer la trace d'un échec.
+        FailedJobController::class.'@destroy',
+        // Relevé de TCK-3045 — changer le plan, la commission ou les quotas d'une agence, ou clore son abonnement.
+        AgencySubscriptionController::class.'@store',
+        AgencySubscriptionController::class.'@cancel',
+        AgencySubscriptionController::class.'@updateOverrides',
+        // TCK-3070 — fin.
 
         // Codes de secours : une session volée ne les lit plus sans le TOTP.
         TwoFactorController::class.'@recoveryCodes',

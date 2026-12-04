@@ -7,6 +7,7 @@ import type { ApiError } from '@/lib/api';
 import { patchRadarListing, radarKeys } from '@/lib/queries/radar';
 import type { RadarExtracted, RadarListingChanges, RadarListingDetail, RadarListingDetailResponse } from '@/types/radar';
 import { estConflitDEtape } from './gestes';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 
 export type CleCorrigeable = keyof RadarListingChanges;
 
@@ -50,6 +51,8 @@ export function useCorrectionsFiche(detail: RadarListingDetail) {
   // dans la clé parce que la fiche relue arrive APRÈS la remise à zéro des corrections.
   const [reprise, setReprise] = useState(0);
   const lues = valeursLues(detail.extracted);
+  // TCK-3037 — corriger : `PATCH listings/{listing}`, `platform.radar.operate`. Sans lui, rien ne part.
+  const autorise = usePeutAgir('platform.radar.operate');
 
   const mutation = useMutation<RadarListingDetailResponse, ApiError, RadarListingChanges>({
     mutationFn: (changes) => patchRadarListing(detail.id, changes),
@@ -83,6 +86,7 @@ export function useCorrectionsFiche(detail: RadarListingDetail) {
 
   const enregistrer = async (): Promise<boolean> => {
     if (nombre === 0) return true;
+    if (!autorise) return false;
     try {
       await mutation.mutateAsync(corrections as RadarListingChanges);
       return true;
@@ -92,6 +96,7 @@ export function useCorrectionsFiche(detail: RadarListingDetail) {
   };
 
   return {
+    autorise,
     corrections,
     nombre,
     modifie,

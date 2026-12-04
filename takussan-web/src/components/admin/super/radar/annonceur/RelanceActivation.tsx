@@ -13,6 +13,7 @@ import { fetchRadarActivationReminder, markRadarActivationReminderSent, radarKey
 import { cn } from '@/lib/utils';
 import { RADAR_MESSAGE_LOCALES, type RadarActivationReminderResponse, type RadarMessageLocale } from '@/types/radar';
 import { useLibelleCodePublication, useMessageEchecAnnonceur } from './useMessageEchecAnnonceur';
+import { Geste } from '@/components/admin/super/briques/Geste';
 
 /** Le code de l'intervalle minimal : l'aperçu porte la date où la prochaine relance devient possible. */
 const TROP_TOT = 'radar.activation.too_soon';
@@ -32,7 +33,16 @@ interface RelanceActivationProps {
  * ce qui bloque ; sans blocage, il ouvre WhatsApp, puis l'opérateur marque la relance envoyée — l'API rejuge tout sous
  * verrou et journalise les chiffres cités.
  */
-export function RelanceActivation({ advertiserId, mienne, desactive }: RelanceActivationProps) {
+/** TCK-3037 (ADR-0142 § 2) — `advertisers/{advertiser}/activation-reminder` : `platform.radar.operate`. Sans le geste, rien n'est rendu. */
+export function RelanceActivation(props: RelanceActivationProps) {
+  return (
+    <Geste geste="platform.radar.operate">
+      <RelanceActivationAutorise {...props} />
+    </Geste>
+  );
+}
+
+function RelanceActivationAutorise({ advertiserId, mienne, desactive }: RelanceActivationProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser.activation');
   const fmt = useFormatteurs();
   const libelle = useLibelleCodePublication();
@@ -83,14 +93,14 @@ export function RelanceActivation({ advertiserId, mienne, desactive }: RelanceAc
   return (
     <section aria-label={t('heading')} className="space-y-3 rounded-xl border bg-card p-4" data-testid="radar-annonceur-activation">
       <h2 className="font-display text-base font-semibold text-foreground">{t('heading')}</h2>
-      <p className="text-xs text-muted-foreground">{t('hint')}</p>
+      <p className="text-detail text-muted-foreground">{t('hint')}</p>
       <p className="text-sm text-foreground" data-testid="radar-activation-relances">
         {t('reminders', { count: apercu.reminders.count, date: fmt.dateTime(apercu.reminders.last_at) })}
       </p>
 
       {chiffres ? (
         <div className="space-y-2" data-testid="radar-activation-chiffres">
-          <p className="text-xs text-muted-foreground">{t('period', { since: fmt.dateTime(chiffres.since), until: fmt.dateTime(chiffres.until) })}</p>
+          <p className="text-detail text-muted-foreground">{t('period', { since: fmt.dateTime(chiffres.since), until: fmt.dateTime(chiffres.until) })}</p>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4">
             <div>
               <dt className="text-muted-foreground">{t('views')}</dt>
@@ -115,7 +125,7 @@ export function RelanceActivation({ advertiserId, mienne, desactive }: RelanceAc
             <table className="w-full text-sm">
               <caption className="sr-only">{t('figuresCaption')}</caption>
               <thead>
-                <tr className="text-left text-xs text-muted-foreground">
+                <tr className="text-left text-detail text-muted-foreground">
                   <th scope="col" className="py-1 pr-3 font-medium">{t('property')}</th>
                   <th scope="col" className="py-1 pr-3 text-right font-medium">{t('views')}</th>
                   <th scope="col" className="py-1 pr-3 text-right font-medium">{t('contacts')}</th>
@@ -159,7 +169,7 @@ export function RelanceActivation({ advertiserId, mienne, desactive }: RelanceAc
       {apercu.text !== null && apercu.wa_me !== null ? (
         <>
           <fieldset className="space-y-1.5">
-            <legend className="mb-1 text-xs font-medium text-muted-foreground">{t('locale')}</legend>
+            <legend className="mb-1 text-detail font-medium text-muted-foreground">{t('locale')}</legend>
             <div className="flex flex-wrap gap-2">
               {RADAR_MESSAGE_LOCALES.map((code) => (
                 <label
@@ -205,7 +215,7 @@ export function RelanceActivation({ advertiserId, mienne, desactive }: RelanceAc
             >
               {envoi.isPending ? t('marking') : t('markSent')}
             </Button>
-            {!mienne ? <p className="text-xs text-muted-foreground">{t('claimHint')}</p> : null}
+            {!mienne ? <p className="text-detail text-muted-foreground">{t('claimHint')}</p> : null}
           </div>
         </>
       ) : null}

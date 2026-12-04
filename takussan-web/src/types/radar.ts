@@ -133,6 +133,29 @@ export interface RadarListingRow {
   /** Un code (`radar.fetch.*`, `ai.*`, `radar.extraction.*`), jamais de prose. */
   readonly stage_reason: string | null;
   readonly created_at: string;
+  // TCK-3065 — la liste des annonces (`include=advertiser`, `filter[source_gone]=1`) : colonnes et parties facultatives.
+  readonly radar_advertiser_id?: number | null;
+  readonly discovered_by_run_id?: number | null;
+  readonly advertiser?: RadarListingRowAdvertiser | null;
+  readonly source_gone_at?: string | null;
+  readonly property?: RadarListingRowProperty | null;
+}
+
+// TCK-3065 — l'annonceur d'une ligne : `listings_count`, le volume du classement (TCK-3064, `preparePage`).
+export interface RadarListingRowAdvertiser {
+  readonly id: number;
+  readonly display_name: string | null;
+  readonly phone: string | null;
+  readonly listings_count?: number;
+}
+
+// TCK-3065 — le bien qu'une source disparue représente (`filter[source_gone]=1`, TCK-3064).
+export interface RadarListingRowProperty {
+  readonly id: number;
+  readonly title: string | null;
+  readonly reference_number: string | null;
+  readonly slug: string | null;
+  readonly is_public: boolean;
 }
 
 export interface RadarDashboard {
@@ -143,6 +166,12 @@ export interface RadarDashboard {
   readonly follow_ups_due: number;
   /** TCK-2388 : messages envoyés qui attendent encore leur échéance de relance. */
   readonly outreaches_awaiting: number;
+  // TCK-3061 — les files « Réponses à lire » et « Accord reçu » (TCK-3060) : le point ambre de la colonne. Facultatifs :
+  // une API d'avant TCK-3060 ne les rend pas.
+  readonly replies_to_read?: number;
+  readonly consented_awaiting_claim?: number;
+  // TCK-3065 — les sources disparues de biens encore publics (TCK-3064, décision 6a) : le compteur « Sources disparues ».
+  readonly source_gone_online?: number;
   readonly ai: {
     readonly spent_today_usd: string;
     readonly daily_budget_usd: string | null;
@@ -228,7 +257,19 @@ export interface RadarListingDetail extends RadarListingRow {
   readonly merged_at?: string | null;
   /** TCK-2392 — le passage de collecte qui a trouvé l'annonce ; `null` pour une saisie d'opérateur. */
   readonly discovered_by_run_id?: number | null;
+  // TCK-3066 — la clôture de la fiche (`duplicate`, `discarded`, `reviewed`), `null` sinon : son bandeau.
+  readonly closed?: RadarListingClosure | null;
 }
+
+// TCK-3066 — `RadarListingResource::withClosure()` : le dernier événement de clôture au journal ; sans lui, tout `null`.
+export interface RadarListingClosure {
+  readonly event: 'radar_listing_marked_duplicate' | 'radar_listing_auto_merged' | 'radar_listing_discarded' | 'radar_listing_reviewed' | null;
+  readonly by: { readonly id: number; readonly name: string } | null;
+  readonly at: string | null;
+}
+
+// TCK-3066 — `POST listings/{id}/source` : un texte collé OU des captures, sur une annonce `extraction_failed`.
+export type RadarListingSource = { readonly kind: 'text'; readonly text: string } | { readonly kind: 'captures'; readonly files: readonly File[] };
 
 export interface RadarListingDetailResponse {
   readonly data: RadarListingDetail;
@@ -548,6 +589,84 @@ export interface RadarAdvertiserDetail {
   readonly account: RadarAdvertiserAccount | null;
   /** TCK-2395 — l'envoi par l'API du numéro du Radar est configuré : le bouton « Envoyer par l'API » s'offre (TCK-2426). */
   readonly whatsapp_api_available: boolean;
+  // TCK-3062 — l'état calculé (TCK-3060, `RadarAdvertiserState`) et la préparation résumée de la publication.
+  readonly state: RadarAdvertiserState;
+  readonly publication_readiness: RadarPublicationReadiness;
+  /** TCK-3063 — les relances de réclamation envoyées, la plus récente d'abord : un type d'envoi distinct des messages. */
+  readonly claim_reminders?: readonly RadarClaimReminderSent[];
+}
+
+// TCK-3063 (ADR-0143) — « Relancer la réclamation » : le texte fixe `reclamation.v1` qui renvoie le lien de l'accord.
+/** Les relances d'un accord : `next_possible_at` vaut `null` avant la première, à la limite, ou après l'échéance du lien. */
+export interface RadarClaimReminderSummary {
+  readonly sent: number;
+  readonly max: number;
+  readonly last_sent_at: string | null;
+  readonly next_possible_at: string | null;
+}
+
+/** `GET advertisers/{id}/claim-reminder` (`RadarClaimReminders::preview`) : sans blocage seulement, le texte et `wa.me`. */
+export interface RadarClaimReminderPreview {
+  readonly version: string;
+  readonly locale: RadarMessageLocale | null;
+  readonly blocking: readonly string[];
+  readonly claim_expires_at: string | null;
+  readonly reminders: RadarClaimReminderSummary;
+  readonly text: string | null;
+  readonly wa_me: string | null;
+  readonly api_channel_available: boolean;
+}
+
+export interface RadarClaimReminderResponse {
+  readonly data: RadarClaimReminderPreview;
+}
+
+export type RadarClaimReminderChannel = 'manual' | 'api';
+
+/** Une relance envoyée, dans l'historique de la fiche. */
+export interface RadarClaimReminderSent {
+  readonly id: number;
+  readonly outreach_id: number;
+  readonly version: string;
+  readonly locale: RadarMessageLocale;
+  readonly message: string;
+  readonly channel: 'whatsapp_manual' | 'whatsapp_cloud';
+  readonly provider_status: string | null;
+  readonly sent_at: string;
+  readonly sent_by: { readonly id: number; readonly name: string } | null;
+}
+
+// TCK-3062 — `RadarAdvertiserState::of()` : une règle ordonnée, la première qui s'applique l'emporte.
+export type RadarAdvertiserStateKey =
+  | 'do_not_contact'
+  | 'reply_to_read'
+  | 'consented'
+  | 'follow_up_due'
+  | 'awaiting'
+  | 'left_to_operator'
+  | 'to_contact'
+  | 'idle';
+
+// TCK-3062 — `publish` n'est rendu qu'au niveau qui porte `platform.radar.publish` ; `remind_claim` attend TCK-3063.
+export type RadarAdvertiserNextAction = 'decide_reply' | 'follow_up' | 'prepare_message' | 'remind_claim' | 'publish';
+
+// TCK-3062 — `queue` : la file où la liste range l'annonceur (« ← <file> » sans `?queue=`).
+export interface RadarAdvertiserState {
+  readonly key: RadarAdvertiserStateKey;
+  readonly since: string | null;
+  readonly next_action: RadarAdvertiserNextAction | null;
+  readonly queue: RadarAdvertiserQueue | null;
+  /** Sur un accord reçu seulement : l'échéance du lien de réclamation (`ClaimLinks::expiresAt`), `null` sans lien émis. */
+  readonly claim_expires_at?: string | null;
+}
+
+// TCK-3062 — `RadarPublisher::readiness()` : les annonces couvertes, prêtes ou non, sans rien du compte à créer.
+export type RadarReadinessMissing = 'photos' | 'fields' | 'neighborhood';
+
+export interface RadarPublicationReadiness {
+  readonly ready: number;
+  readonly total: number;
+  readonly listings: readonly { readonly id: number; readonly ready: boolean; readonly missing: readonly RadarReadinessMissing[] }[];
 }
 
 export interface RadarAdvertiserResponse {
@@ -579,10 +698,40 @@ export interface RadarOutreachChanges {
 
 // ─── Les files d'annonceurs (TCK-2388) ───────────────────────────────────────────────────────
 
-/** `filter[queue]` de `GET /api/admin/radar/advertisers` : une file inconnue ne rend rien. */
-export const RADAR_ADVERTISER_QUEUES = ['to_contact', 'awaiting', 'follow_up', 'left_to_operator'] as const;
+/**
+ * `filter[queue]` de `GET /api/admin/radar/advertisers` : une file inconnue ne rend rien.
+ * TCK-3061 — les six files de `RadarAdvertiserQueues::QUEUES` (TCK-3060), dans l'ordre des onglets : « En attente »,
+ * la seule file sans geste, en dernier.
+ */
+export const RADAR_ADVERTISER_QUEUES = ['replied', 'to_contact', 'follow_up', 'consented', 'left_to_operator', 'awaiting'] as const;
 
 export type RadarAdvertiserQueue = (typeof RADAR_ADVERTISER_QUEUES)[number];
+
+// TCK-3061 — `GET advertisers/queue-counts` : le compte de chaque file, égal au `total` de la liste sous la même file.
+export interface RadarAdvertiserQueueCountsResponse {
+  readonly data: Readonly<Record<RadarAdvertiserQueue, number>>;
+}
+
+// TCK-3061 — la réponse à lire d'une ligne de « Réponses à lire » (`RadarAdvertiserResource::replyColumn`). `excerpt`
+// vaut `null` pour des captures sans transcription ; `ai_verdict`, tant que la vérification n'a pas rendu de verdict.
+export interface RadarAdvertiserRowReply {
+  readonly excerpt: string | null;
+  readonly proof: RadarConsentProof;
+  readonly received_at: string;
+  readonly ai_verdict: { readonly decision: RadarVerdictClassification | null; readonly confidence: RadarConfidence | null } | null;
+  readonly verification_status: RadarVerificationStatus;
+  /** TCK-3061 (clôture) — qui a déposé les captures ; `null` pour une réponse reçue par l'API. */
+  readonly deposited_by?: { readonly id: number; readonly name: string } | null;
+  /** TCK-3061 (clôture) — l'annonce du message (la première non purgée) : titre et quartier lus. */
+  readonly listing?: { readonly id: number; readonly title: string | null; readonly neighborhood: string | null } | null;
+}
+
+// TCK-3061 — l'accord d'une ligne d'« Accord reçu » : l'échéance du lien de réclamation (`null` : aucun lien émis).
+export interface RadarAdvertiserRowConsent {
+  readonly confirmed_at: string | null;
+  readonly claim_expires_at: string | null;
+  readonly consented_count: number;
+}
 
 /** Le message ouvert d'une ligne de file (`RadarAdvertiserResource::rowPart`) : le plus récemment envoyé. */
 export interface RadarAdvertiserRowFollowUp {
@@ -613,6 +762,12 @@ export interface RadarAdvertiserRow {
   readonly follow_up?: RadarAdvertiserRowFollowUp | null;
   /** TCK-2413 — l'échéance de purge de la première annonce que la publication a laissée ; `null` : aucune. */
   readonly left_purge_at?: string | null;
+  // TCK-3061 — chaque colonne n'est rendue que dans sa file (TCK-3060, `queueColumns`).
+  readonly reply?: RadarAdvertiserRowReply | null;
+  readonly oldest_reviewed_at?: string | null;
+  readonly consent?: RadarAdvertiserRowConsent;
+  /** TCK-3063 — dans « Accord reçu » seule : les relances de réclamation de l'accord dont le lien court. */
+  readonly claim_reminders?: RadarClaimReminderSummary;
 }
 
 /** Le corps d'une issue (`POST outreaches/{id}/outcome`) : le motif n'est exigé que pour confirmer un accord discordant. */
@@ -830,6 +985,43 @@ export interface RadarCrawlSource {
   readonly sitemap_available?: boolean;
   /** Le plafond d'annonces neuves d'un passage (`radar.crawl.max_new_per_run`), dit par l'API ; absent d'une réponse antérieure. */
   readonly max_new_per_run?: number;
+  // TCK-3067 — le rendement du site, sous `include=yield` (TCK-3064) ; absent sans lui.
+  /** Le dernier passage du site (le plus récemment mis en file), ou null s'il n'en a eu aucun. */
+  readonly last_run?: RadarCrawlLastRun | null;
+  /** Les annonces neuves trouvées par ses passages des 7 derniers jours (la somme de `crawl/summary`). */
+  readonly new_last_7_days?: number;
+  /** Les cibles actives qui le lisent (`RadarTargetMatcher::activeFor`) : 0 sur une portée ciblée = aucune annonce neuve. */
+  readonly active_targets_reading?: number;
+}
+
+// TCK-3067 — le dernier passage d'un site (`RadarCrawlYield::lastRuns`).
+export interface RadarCrawlLastRun {
+  readonly id: number;
+  readonly started_at: string | null;
+  readonly status: RadarCrawlStatus;
+  readonly stop_reason: string | null;
+}
+
+// TCK-3067 — les sommes d'une période de collecte (`GET crawl/summary?days=N`, `RadarCrawlYield::summary`).
+export interface RadarCrawlTotals {
+  readonly runs: number;
+  readonly runs_failed: number;
+  readonly pages: number;
+  readonly cards: number;
+  readonly new: number;
+  readonly known: number;
+  readonly out_of_scope: number;
+  readonly published_from_new: number;
+}
+
+export interface RadarCrawlSummary extends RadarCrawlTotals {
+  readonly days: number;
+  readonly since: string;
+  readonly sites: readonly (RadarCrawlTotals & { readonly site: string })[];
+}
+
+export interface RadarCrawlSummaryResponse {
+  readonly data: RadarCrawlSummary;
 }
 
 export interface RadarCrawlSourcesResponse {
@@ -981,6 +1173,16 @@ export interface RadarTarget {
   readonly last_matched_at: string | null;
   readonly created_at: string;
   readonly updated_at?: string;
+  // TCK-3067 — l'entonnoir, sous `include=funnel` (TCK-3064) : trouvées → relues ou au-delà → contactées → publiées.
+  readonly funnel?: RadarTargetFunnel;
+}
+
+// TCK-3067 — `RadarTargetFunnel::of()`.
+export interface RadarTargetFunnel {
+  readonly found: number;
+  readonly reviewed: number;
+  readonly contacted: number;
+  readonly published: number;
 }
 
 export interface RadarTargetResponse {

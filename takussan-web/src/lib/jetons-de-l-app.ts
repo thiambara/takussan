@@ -14,7 +14,10 @@
 export const TAILLES_DE_TEXTE = {
   pastille: 10,
   legende: 11,
+  // ADR-0142, amendement du 2026-12-03 — le 12 px de la console (détail, aide, pastille).
+  detail: 12,
   ui: 13,
+  onglet: 14,
   corps: 15,
   action: 16,
   'titre-court': 17,
@@ -78,4 +81,25 @@ export const PRIMITIVES_DE_L_APP = {
   color: ['fond-avatar', 'encre-avatar', 'controle-vide'],
   /** TCK-2690 — le rayon de la case à cocher (5 px). */
   radius: ['case'],
+} as const satisfies Record<string, readonly string[]>;
+
+/**
+ * ADR-0142, amendement du 2026-12-03 — les jetons du bloc `portee-de-la-console` de `globals.css` : ce que
+ * lisent `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `StatusBadge`, `Label`, `PanneauDroit` et
+ * `DialogTitle`. Hors portée, chacun vaut la classe d'avant ; la portée de la console les redéfinit.
+ * Même raison que `DENSITE_DE_L_APP` : la classe d'un appelant (`h-11`, `text-lg`) doit REMPLACER le
+ * jeton. `src/app/__tests__/portee-de-la-console.test.ts` confronte cette table au bloc.
+ */
+export const PORTEE_DE_LA_CONSOLE = {
+  // Lot fidélité 5 — la position de `ui/Dialog` (haut, décalage, hauteur maximale).
+  spacing: ['bouton', 'bouton-x', 'selecteur', 'selecteur-petit', 'selecteur-gauche', 'puce-petite', 'pastille-statut', 'haut-dialogue', 'decalage-dialogue', 'hauteur-max-dialogue'],
+  radius: ['bouton', 'selecteur'],
+  text: ['selecteur', 'tableau', 'entete-tableau', 'pastille-statut', 'etiquette', 'titre-panneau', 'titre-dialogue', 'montant-ligne'],
+  color: ['bord-selecteur', 'voile-dialogue'],
+  'font-weight': ['entete-tableau', 'titre-dialogue', 'titre-ligne', 'montant-ligne'],
+  tracking: ['entete-tableau'],
+  // Clôture du 2026-12-04 — le flou du voile de `ui/Dialog` et l'interligne de `ui/ligne-de-liste`.
+  blur: ['voile-dialogue'],
+  // Passe des briques (2026-12-04) — l'interligne de la petite `PuceDeFiltre`.
+  leading: ['ligne', 'puce-petite'],
 } as const satisfies Record<string, readonly string[]>;

@@ -607,6 +607,29 @@ client la relance et l'annule sans `team.invite` (`InvitationPolicy`, vérificat
 | `sort` (`/api/owners`) | `id`, `created_at`, `status`, `name`, `remaining_to_pay`, `last_payout_at` | TCK-2910 — `last_payout_at` : la date du dernier reversement versé au bailleur dans l'agence du profil (la colonne de la ligne), jamais payé en dernier dans les deux sens ; hors lecteur du relevé (`payouts.create`), range par id seulement (`OwnerLastPayoutSort`) |
 | `include` (`/api/contact-leads`) | `property`, `recipient`, `property.address` | TCK-2884 — `property.address` : le quartier du bien demandé ; la ressource n'en émet que `neighborhood` |
 
+### Console plateforme — `GET /api/admin/…` (ADR-0142, TCK-3034 → TCK-3089)
+
+Les listes de la console passent par `spatie/laravel-query-builder` quand le modèle le porte ; les autres sont
+validées en liste blanche par leur FormRequest (une valeur hors liste rend 422, sauf mention).
+
+| Ressource | Filtres / tris / inclusions ajoutés par la refonte | Voie |
+|---|---|---|
+| `GET /api/admin/audit` | `filter[family]` (`accounts`, `money`, `settings`, `account_consultation`, `moderation`, `radar`, `platform`), `filter[impersonated]`, `filter[subject_type]` (clé stable `agency`, `user`… ou recherche partielle) — à côté de `log_name`, `event`, `causer_id`, `causer_type`, `subject_id`, `date_from`, `date_to`, `sensitive` ; `include=causer,subject` ; `sort=created_at\|event` (TCK-3077) | spatie |
+| `GET /api/admin/privacy-requests` | `filter[due_within]` (1 à 30 jours civils, heure de Dakar, échéances dépassées comprises ; une valeur non entière est ignorée) (TCK-3081) | spatie |
+| `GET /api/admin/radar/listings` | `filter[discovered_by_run_id]`, `filter[search]`, `filter[target_id]`, `filter[source_gone]=1` ; `sort=source_gone_at` (TCK-3064) | spatie |
+| `GET /api/admin/radar/advertisers` | `filter[queue]` (`replied`, `to_contact`, `follow_up`, `consented`, `left_to_operator`, `awaiting` ; une file inconnue ne rend rien) (TCK-3060) | spatie |
+| `GET /api/admin/radar/crawl/sources`, `GET /api/admin/radar/targets` | `include=yield` (sources), `include=funnel` (cibles) — calculés par le contrôleur, pas des relations (TCK-3064) | spatie |
+| `GET /api/admin/geo/neighborhoods` | `filter[photo]=none`, `filter[text]=none`, ajoutés aux filtres déclarés du modèle pour la seule console (TCK-3056) | spatie |
+| `GET /api/admin/announcements` | `include=dismissalsCount` (TCK-3054) | spatie |
+| `GET /api/admin/properties` | filtres de bien, plus `filter[trust]` (`hold`, `reported`, `duplicate`, `pending_review`) ; `-updated_at` par défaut ; `include=mainPhoto` sert `main_photo_url` (conversion `thumbnail`, photos de la page en une requête ; clé absente sans l'inclusion) (TCK-3053) | spatie + filtre du contrôleur |
+| `GET /api/admin/alert-triggers` | `filter[family]`, `filter[state]` (`to_see`, `seen`, `resolved`), `filter[event]`, `filter[since]` ; `sort=±triggered_at` ; `include=deliveries,acknowledgedBy` ; `per_page` ≤ 100 (TCK-3034) | FormRequest |
+| `GET /api/admin/conversation-reports` | `filter[status]` (`open`, `handled`), `filter[reason]`, `filter[agency_id]` ; `sort=oldest\|-latest` (TCK-3051) | FormRequest |
+| `GET /api/admin/moderation/dossiers` | `filter[type]`, `filter[source]`, `filter[status]`, `filter[agency_id]` ; `sort=oldest\|-oldest\|flagged\|suspicious` (TCK-3050) | FormRequest |
+| `GET /api/admin/referentials/proposals`, `GET /api/admin/tags` | `filter[kind]` ; tags : `filter[status]`, `filter[search]` (TCK-3056) | FormRequest |
+| `GET /api/admin/kyc`, `GET /api/admin/agency-upgrade-requests` | `filter[expiring_within]` (1 à 90 jours) ; `filter[kyc_state]` (`pending`, `submitted`, `rejected`, `verified`, `expiring`) (TCK-3080) | validés, puis traduits |
+| `GET /api/admin/agencies`, `GET /api/admin/users` | agences : `filter[kyc]`, `filter[upgrade]`, `filter[plan]`, `filter[trial_ending]`, tris d'attention ; utilisateurs : `filter[state]`, `filter[viewed_by_me]` (TCK-3080, TCK-3081) | lus par le contrôleur |
+| `GET /api/admin/subscriptions`, `payments`, `boosts`, `credit-wallets`, `integrations`, `jobs/failed/groups` | cf. [features.md § 2.9, console](features.md#29-administration--configuration) | FormRequest |
+
 ## Architecture interne
 
 Tous les models héritent du trait `HasQueryBuilder` via `AbstractModel`. Chaque model déclare :

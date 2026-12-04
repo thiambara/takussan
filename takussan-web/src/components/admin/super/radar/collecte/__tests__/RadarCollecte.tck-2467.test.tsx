@@ -18,6 +18,21 @@ vi.mock('@/lib/queries/radar', async (importOriginal) => ({
   fetchRadarCrawlRuns: vi.fn(),
   patchRadarCrawlSource: vi.fn(),
   startRadarCrawlRun: vi.fn(),
+  // TCK-3067 — la tête de Collecte et la synthèse lisent aussi la demande, les comptes de cibles et des révisions.
+  fetchRadarCrawlSummary: vi.fn(async () => ({
+    data: { days: 7, since: '2026-11-27T00:00:00Z', runs: 0, runs_failed: 0, pages: 0, cards: 0, new: 0, known: 0, out_of_scope: 0, published_from_new: 0, sites: [] },
+  })),
+  fetchRadarTargetCount: vi.fn(async () => 0),
+  fetchRadarTargetRevisions: vi.fn(async () => ({ data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0, from: null, to: null } })),
+  fetchRadarDemand: vi.fn(async () => ({
+    data: { enabled: false, operator: null, enabled_at: null, blocked_reason: 'radar.demand.disabled', last_run_at: null, last_run_outcome: null, last_revision_at: null, max_demand: 12 },
+  })),
+}));
+
+// TCK-3067 — la tête de Collecte lit l'adresse (onglets de l'inventaire).
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  usePathname: () => '/super-admin/radar/collecte',
 }));
 
 const SUPPORT: PlatformAbilities = { level: 'support', abilities: ['platform.console.access', 'platform.radar.operate'] };
@@ -39,6 +54,11 @@ const PASSAGE: RadarCrawlRun = {
   snapshots_opened: 0, cards_skipped: 0, reached_end: false, stop_reason: 'radar.crawl.sitemap_invalid', created_at: '2026-11-04T08:00:00Z',
 };
 
+/** TCK-3067 — les réglages d'un site se déplient sous sa ligne, au super-administrateur. */
+async function deplier(user: ReturnType<typeof userEvent.setup>, site: string) {
+  await user.click(await screen.findByTestId(`radar-collecte-deplier-${site}`));
+}
+
 function rendre(gestes?: PlatformAbilities) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(withIntl(<QueryClientProvider client={queryClient}>{avecGestes(<RadarCollecte />, gestes)}</QueryClientProvider>));
@@ -59,6 +79,7 @@ describe('La découverte d\'une source (TCK-2467)', () => {
     vi.mocked(patchRadarCrawlSource).mockResolvedValue({ data: { ...EXPAT, discovery: 'lists' } });
     const user = rendre();
 
+    await deplier(user, 'expat_dakar');
     const decouverte = await screen.findByTestId('radar-collecte-decouverte-expat_dakar');
     expect(within(decouverte).getByTestId('radar-collecte-decouverte-expat_dakar-sitemap')).toHaveAttribute('aria-pressed', 'true');
     // Revue du 2026-11-04 — le plafond vient de l'API (`max_new_per_run`), pas d'une constante recopiée.
@@ -71,14 +92,16 @@ describe('La découverte d\'une source (TCK-2467)', () => {
   it('une API qui ne dit pas son plafond : le repli de la configuration connue', async () => {
     const { max_new_per_run: _absent, ...sansPlafond } = EXPAT;
     vi.mocked(fetchRadarCrawlSources).mockResolvedValue({ data: [sansPlafond, COINAFRIQUE] });
-    rendre();
+    const user = rendre();
 
+    await deplier(user, 'expat_dakar');
     expect(await screen.findByTestId('radar-collecte-decouverte-expat_dakar')).toHaveTextContent('au plus 200 annonces neuves');
   });
 
   it('un site sans sitemap : « sitemap » est désactivé, et l\'écran dit pourquoi', async () => {
-    rendre();
+    const user = rendre();
 
+    await deplier(user, 'coinafrique');
     const decouverte = await screen.findByTestId('radar-collecte-decouverte-coinafrique');
     expect(within(decouverte).getByTestId('radar-collecte-decouverte-coinafrique-sitemap')).toBeDisabled();
     expect(within(decouverte).getByTestId('radar-collecte-decouverte-coinafrique-lists')).toHaveAttribute('aria-pressed', 'true');
@@ -92,6 +115,7 @@ describe('La découverte d\'une source (TCK-2467)', () => {
     );
     const user = rendre();
 
+    await deplier(user, 'expat_dakar');
     const decouverte = await screen.findByTestId('radar-collecte-decouverte-expat_dakar');
     await user.click(within(decouverte).getByTestId('radar-collecte-decouverte-expat_dakar-sitemap'));
     const carte = screen.getByTestId('radar-collecte-source-expat_dakar');
@@ -99,20 +123,23 @@ describe('La découverte d\'une source (TCK-2467)', () => {
     expect(carte).not.toHaveTextContent('radar.crawl');
   });
 
-  it('le support lit la découverte et sa conséquence, sans pouvoir la changer', async () => {
+  // TCK-3067 (AC2) — au support, aucun dépli de réglage : la découverte se lit dans la ligne du site, sans contrôle.
+  it('le support lit la découverte dans la ligne du site, sans pouvoir la changer', async () => {
     rendre(SUPPORT);
 
-    const decouverte = await screen.findByTestId('radar-collecte-decouverte-expat_dakar');
-    expect(decouverte).toHaveTextContent('Découverte : Sitemap');
-    expect(within(decouverte).queryByRole('button')).toBeNull();
+    expect(await screen.findByTestId('radar-collecte-details-expat_dakar')).toHaveTextContent('sitemap');
+    expect(screen.getByTestId('radar-collecte-details-coinafrique')).toHaveTextContent('listes');
+    expect(screen.queryByTestId('radar-collecte-decouverte-expat_dakar')).toBeNull();
+    expect(within(screen.getByTestId('radar-collecte-source-expat_dakar')).queryByRole('button')).toBeNull();
   });
 
   it('une source d\'avant TCK-2467, sans `discovery`, ne montre aucun réglage', async () => {
     const { discovery: _d, sitemap_available: _s, ...ancienne } = EXPAT;
     vi.mocked(fetchRadarCrawlSources).mockResolvedValue({ data: [ancienne] });
-    rendre();
+    const user = rendre();
 
-    await screen.findByTestId('radar-collecte-source-expat_dakar');
+    await deplier(user, 'expat_dakar');
+    await screen.findByTestId('radar-collecte-portee-expat_dakar');
     expect(screen.queryByTestId('radar-collecte-decouverte-expat_dakar')).toBeNull();
   });
 

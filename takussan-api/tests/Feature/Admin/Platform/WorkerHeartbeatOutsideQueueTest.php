@@ -114,6 +114,12 @@ class WorkerHeartbeatOutsideQueueTest extends TestCase
 
     private function sonder(): array
     {
-        return app(HealthcheckService::class)->refresh();
+        $sondes = app(HealthcheckService::class)->refresh();
+        // TCK-3071 — `queues` est une liste nommée : ré-indexée par nom pour lire une file.
+        foreach (['queue', 'workers'] as $sonde) {
+            $sondes[$sonde]['queues'] = array_column($sondes[$sonde]['queues'], null, 'name');
+        }
+
+        return $sondes;
     }
 }

@@ -37,18 +37,18 @@ afterEach(() => {
 });
 
 describe('X-Robots-Tag hors production — TCK-926', () => {
-  it.each(CHEMINS)('%s porte noindex quand SITE_URL n’est pas la production', (chemin, cookies) => {
+  it.each(CHEMINS)('%s porte noindex quand SITE_URL n’est pas la production', async (chemin, cookies) => {
     vi.stubEnv('SITE_URL', ORIGINE_PREPRODUCTION);
-    expect(proxy(requete(chemin, cookies)).headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    expect((await proxy(requete(chemin, cookies))).headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
   });
 
-  it.each(CHEMINS)('%s ne porte rien sur l’origine de production', (chemin, cookies) => {
+  it.each(CHEMINS)('%s ne porte rien sur l’origine de production', async (chemin, cookies) => {
     vi.stubEnv('SITE_URL', ORIGINE_PRODUCTION);
-    expect(proxy(requete(chemin, cookies)).headers.get('X-Robots-Tag')).toBeNull();
+    expect((await proxy(requete(chemin, cookies))).headers.get('X-Robots-Tag')).toBeNull();
   });
 
-  it('ne porte rien sans SITE_URL : le défaut est la production', () => {
+  it('ne porte rien sans SITE_URL : le défaut est la production', async () => {
     vi.stubEnv('SITE_URL', '');
-    expect(proxy(requete('/fr/properties')).headers.get('X-Robots-Tag')).toBeNull();
+    expect((await proxy(requete('/fr/properties'))).headers.get('X-Robots-Tag')).toBeNull();
   });
 });

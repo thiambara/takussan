@@ -1,0 +1,225 @@
+{
+ "ticket": "TCK-3084",
+ "coque": false,
+ "etend": "TCK-3036.json",
+ "ecrans": [
+  {
+   "page": "console-f09-agence",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Super-admin · Aperçu",
+   "route": "/super-admin/agencies/1",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-agence/a-0-telephone.json",
+    "bureau-1440": "references/console-f09-agence/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f09-agence/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "Ndar Immo, agence NEUVE semée (KYC vérifié) au bureau ; le téléphone est relevé sur Dakar Immo (agence 1).",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine toujours l’aperçu de Dakar Immo (`TelApercu`) : le téléphone se relève sur `/super-admin/agencies/1`, sans onglet ni dialogue."
+  },
+  {
+   "page": "console-f09-agence",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Bande « À décider » (Keur Immo Mbour)",
+   "route": "/super-admin/agencies/1",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-agence/a-1-telephone.json",
+    "bureau-1440": "references/console-f09-agence/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f09-agence/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "Keur Immo Mbour, agence NEUVE semée (KYC soumis : bande « À décider ») au bureau ; téléphone sur l’agence 1.",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine toujours l’aperçu de Dakar Immo (`TelApercu`) : le téléphone se relève sur `/super-admin/agencies/1`, sans onglet ni dialogue."
+  },
+  {
+   "page": "console-f09-agence",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Abonnement",
+   "route": "/super-admin/agencies/1?onglet=abonnement",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-agence/a-2-telephone.json",
+    "bureau-1440": "references/console-f09-agence/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f09-agence/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine toujours l’aperçu de Dakar Immo (`TelApercu`) : le téléphone se relève sur `/super-admin/agencies/1`, sans onglet ni dialogue."
+  },
+  {
+   "page": "console-f09-agence",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Dialogue « Changer de plan »",
+   "route": "/super-admin/agencies/1?onglet=abonnement",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-agence/a-3-telephone.json",
+    "bureau-1440": "references/console-f09-agence/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f09-agence/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine toujours l’aperçu de Dakar Immo (`TelApercu`) : le téléphone se relève sur `/super-admin/agencies/1`, sans onglet ni dialogue."
+  },
+  {
+   "page": "console-f09-agence",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Dialogue « Clore l’abonnement »",
+   "route": "/super-admin/agencies/1?onglet=abonnement",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-agence/a-4-telephone.json",
+    "bureau-1440": "references/console-f09-agence/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f09-agence/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine toujours l’aperçu de Dakar Immo (`TelApercu`) : le téléphone se relève sur `/super-admin/agencies/1`, sans onglet ni dialogue."
+  },
+  {
+   "page": "console-f09-agence",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Agence suspendue · menu « ⋯ »",
+   "route": "/super-admin/agencies/<agence suspendue>",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-agence/a-5-telephone.json",
+    "bureau-1440": "references/console-f09-agence/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f09-agence/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "Ziguinchor Logis, agence NEUVE semée (suspendue, motif posé), menu « ⋯ » ouvert par perturbateur ; téléphone sur l’agence 1.",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine toujours l’aperçu de Dakar Immo (`TelApercu`) : le téléphone se relève sur `/super-admin/agencies/1`, sans onglet ni dialogue."
+  },
+  {
+   "page": "console-f09-agence",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Niveau Lecture · Abonnement en consultation",
+   "route": "/super-admin/agencies/1?onglet=abonnement",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f09-agence/a-6-telephone.json",
+    "bureau-1440": "references/console-f09-agence/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f09-agence/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-super-admin"
+   },
+   "motif_persona": "Complété le 2026-12-04 (AC-F1, clôture) : la maquette téléphone de cet écran est l’aperçu du super-admin (`TelApercu`, `EcranConsole niveau=\"super\"`, f09-agence.tsx) : relever le téléphone avec `--persona console-super-admin` sur `/super-admin/agencies/1` (ADR-0142, amendement du 2026-12-04 : une maquette dessinée à un autre niveau se relève à ce niveau) ; le bureau garde la persona de l’écran.",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine toujours l’aperçu de Dakar Immo (`TelApercu`) : le téléphone se relève sur `/super-admin/agencies/1`, sans onglet ni dialogue."
+  },
+  {
+   "page": "console-f09-agence",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Niveau Support · Équipe",
+   "route": "/super-admin/agencies/1?onglet=equipe",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f09-agence/a-7-telephone.json",
+    "bureau-1440": "references/console-f09-agence/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f09-agence/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-super-admin"
+   },
+   "motif_persona": "Complété le 2026-12-04 (AC-F1, clôture) : la maquette téléphone de cet écran est l’aperçu du super-admin (`TelApercu`, `EcranConsole niveau=\"super\"`, f09-agence.tsx) : relever le téléphone avec `--persona console-super-admin` sur `/super-admin/agencies/1` (ADR-0142, amendement du 2026-12-04 : une maquette dessinée à un autre niveau se relève à ce niveau) ; le bureau garde la persona de l’écran.",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine toujours l’aperçu de Dakar Immo (`TelApercu`) : le téléphone se relève sur `/super-admin/agencies/1`, sans onglet ni dialogue."
+  },
+  {
+   "page": "console-f09-agence",
+   "approche": "a",
+   "ecran": 8,
+   "nom": "Équipe sans agent",
+   "route": "/super-admin/agencies/<agence sans agent>?onglet=equipe",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-agence/a-8-telephone.json",
+    "bureau-1440": "references/console-f09-agence/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-f09-agence/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "Agence 4 de la base de dev (aucun agent) ; téléphone sur l’agence 1.",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine toujours l’aperçu de Dakar Immo (`TelApercu`) : le téléphone se relève sur `/super-admin/agencies/1`, sans onglet ni dialogue."
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/agencies/<agence>",
+  "persona": "console-super-admin ; console-viewer (écran 6, bureau) ; console-support (écran 7, bureau)",
+  "etat": "Base de dev : Dakar Immo (id 1), KYC soumis il y a 3 jours, plan Pro 3 %, 21 membres, 214 biens. Écran 1 : la même agence (la maquette nomme Keur Immo Mbour). Écrans 3 et 4 : dialogue ouvert depuis « Changer de plan… » / « Clore l’abonnement… ». Écran 5 : une agence suspendue (motif posé), menu « ⋯ » ouvert. Écran 8 : une agence sans agent.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "tuile de santé (la première)",
+   "maquette": {
+    "boiteDe": "Biens publiés",
+    "min": 60
+   },
+   "produit": {
+    "boiteDe": "Biens actifs",
+    "min": 60
+   },
+   "motif": "Les libellés des tuiles diffèrent par choix écrit (`## Livraison` : six chiffres servis par TCK-3080) : la première tuile se vise par son libellé de chaque côté."
+  },
+  {
+   "appareil": "desktop",
+   "nom": "table d’équipe",
+   "maquette": {
+    "boiteDe": "Double authentification",
+    "min": 60
+   },
+   "produit": {
+    "boiteDe": "Double authentification",
+    "min": 60
+   },
+   "contenu": false
+  }
+ ],
+ "zones": [],
+ "alias": {
+  "Admin Moussa Diop": "Admin : <nom>",
+  "KYC vérifié · 12 mars 2027": "KYC <état>"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-0",
+   "element": "tuiles « Baux actifs », « Loyers encaissés », « Impayés », « Dernier reversement », « Membres actifs »",
+   "propriete": "contenu",
+   "exception": "donnee",
+   "motif": "La santé servie par l’API (TCK-3080) porte biens actifs, en modération, transactions et revenu 30 j, dernier paiement, plaintes ouvertes : six tuiles, les libellés de l’API."
+  },
+  {
+   "ecran": "a-*",
+   "element": "auteur des événements",
+   "propriete": "absent",
+   "exception": "donnee",
+   "motif": "`causer` n’est servi qu’au super-admin ; le niveau Lecture lit « Plan affecté » sans auteur."
+  },
+  {
+   "ecran": "a-5",
+   "element": "auteur de la suspension",
+   "propriete": "absent",
+   "exception": "donnee",
+   "motif": "La suspension servie porte date et motif, pas son auteur."
+  },
+  {
+   "ecran": "a-*",
+   "element": "<title>",
+   "propriete": "rendu client",
+   "exception": "technique",
+   "motif": "Le titre « <agence> · Console Takussan » est posé par un `<title>` React 19 côté client (patron TCK-3086) : la page serveur ne lit pas la fiche, dont l’include dépend du niveau."
+  }
+ ]
+}

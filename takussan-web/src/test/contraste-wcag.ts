@@ -37,7 +37,7 @@
  * {@link JETONS_SOMBRE}, dont l'en-tête porte le détail et l'angle mort qui a produit l'erreur.
  */
 
-import { DENSITE_DE_L_APP, PRIMITIVES_DE_L_APP, TAILLES_DE_TEXTE } from '@/lib/jetons-de-l-app';
+import { DENSITE_DE_L_APP, PORTEE_DE_LA_CONSOLE, PRIMITIVES_DE_L_APP, TAILLES_DE_TEXTE } from '@/lib/jetons-de-l-app';
 
 /** Seuil WCAG 1.4.11 — indicateur non textuel (anneau de focus, bordure porteuse de sens). */
 export const SEUIL_NON_TEXTUEL = 3;
@@ -393,6 +393,8 @@ const NON_COULEURS: Readonly<Record<string, ReadonlySet<string>>> = {
     'encre-discrete',
     // TCK-2687 — la police du repli de l'avatar (`text-avatar-28`…) : des tailles.
     ...PRIMITIVES_DE_L_APP.text,
+    // ADR-0142 (amendement du 2026-12-03) — les tailles de la portée de la console (`text-pastille-statut`…).
+    ...PORTEE_DE_LA_CONSOLE.text,
   ]),
   bg: new Set([
     'auto', 'cover', 'contain', 'none', 'fixed', 'local', 'scroll', 'clip-text', 'clip-border',
@@ -401,6 +403,10 @@ const NON_COULEURS: Readonly<Record<string, ReadonlySet<string>>> = {
     'top', 'bottom', 'left', 'right', 'center', 'blend-normal', 'blend-multiply',
     // TCK-2686 — le fond des champs : transparent hors portée `/app` (un fond qui ne repeint rien).
     'fond-champ',
+    // Clôture du 2026-12-04 (ADR-0142, amendement) — le voile de `ui/Dialog` (`scrim/10` hors de la console,
+    // `foreground/30` sous elle) : translucide, et AUCUN texte ne s'y pose (le dialogue est son frère, pas son
+    // enfant). Il ne fait pas un couple, comme `bg-scrim/10` avant lui n'en faisait pas.
+    'voile-dialogue',
   ]),
   outline: new Set(['none', 'hidden', 'solid', 'dashed', 'dotted', 'double']),
   border: new Set([

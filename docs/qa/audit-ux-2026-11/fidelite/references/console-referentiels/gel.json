@@ -1,0 +1,66 @@
+{
+ "page": "console-referentiels",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "Équipements et tags",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Étiquettes des agences (sous-filtre)",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Fusionner un équipement",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Supprimer un équipement utilisé",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Quartiers",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Fiche de quartier (photo et texte)",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Propositions (une seule file)",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Propositions vide",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Valeurs métier",
+   "sansBureau": null
+  },
+  {
+   "e": 9,
+   "nom": "Chargement",
+   "sansBureau": null
+  },
+  {
+   "e": 10,
+   "nom": "Niveau Support (réservé)",
+   "sansBureau": null
+  }
+ ]
+}

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\Admin;
 
+use App\Domain\Notifications\EditableNotificationEvents;
 use App\Domain\Notifications\NotificationCode;
 use App\Models\Booking;
 use App\Models\NotificationTemplate;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Notifications\CodedNotification;
 use App\Services\Booking\BookingNotificationParams;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -200,5 +202,128 @@ class NotificationTemplateTest extends TestCase
             'templates' => ['fr' => ['subject' => 'Sujet', 'body' => 'Corps']],
         ])->assertOk()
             ->assertJsonPath('data.is_active', true);
+    }
+
+    /**
+     * TCK-3058 (AC1, AC2) — l'aperçu rend la SAISIE : « Bonjour » corrigé sans enregistrer, alors que la version
+     * enregistrée dit « Bonjuor ». Rien n'est écrit sur `notification_templates` (compte, `updated_at`, requêtes).
+     */
+    public function test_l_apercu_rend_la_saisie_sans_rien_ecrire(): void
+    {
+        $this->actingAsRole('super_admin');
+        $url = '/api/admin/notification-templates/booking_confirmed/email';
+        $this->patchJson($url, ['is_active' => true, 'templates' => ['fr' => [
+            'subject' => 'Sujet {{ booking.code }}',
+            'body' => 'Bonjuor {{ user.first_name }}',
+        ]]])->assertOk();
+        $avant = NotificationTemplate::query()->orderBy('id')->get(['id', 'body', 'updated_at'])->toArray();
+
+        $ecritures = [];
+        DB::listen(function ($query) use (&$ecritures): void {
+            if (preg_match('/^\s*(insert|update|delete)\b.*notification_templates/is', $query->sql)) {
+                $ecritures[] = $query->sql;
+            }
+        });
+
+        $this->postJson("{$url}/preview", ['locale' => 'fr', 'subject' => 'Réservation {{ booking.code }}', 'body' => 'Bonjour {{ user.first_name }}'])
+            ->assertOk()
+            ->assertJsonPath('data.subject', 'Réservation BK-2026-001')
+            ->assertJsonPath('data.body', 'Bonjour Awa');
+
+        // Le corps seul : le sujet reste celui de la version enregistrée.
+        $this->postJson("{$url}/preview", ['locale' => 'fr', 'body' => 'Bonjour {{ user.first_name }}'])
+            ->assertOk()
+            ->assertJsonPath('data.subject', 'Sujet BK-2026-001')
+            ->assertJsonPath('data.body', 'Bonjour Awa');
+
+        $this->assertSame([], $ecritures);
+        $this->assertSame($avant, NotificationTemplate::query()->orderBy('id')->get(['id', 'body', 'updated_at'])->toArray());
+    }
+
+    /** TCK-3058 (AC2) — sans `body` ni `subject`, la version enregistrée (comportement d'avant, gardé). */
+    public function test_l_apercu_sans_saisie_rend_la_version_enregistree(): void
+    {
+        $this->actingAsRole('super_admin');
+        $url = '/api/admin/notification-templates/booking_confirmed/sms';
+        $this->patchJson($url, ['is_active' => true, 'templates' => ['fr' => ['body' => 'Bonjuor {{ user.first_name }}']]])->assertOk();
+
+        $this->postJson("{$url}/preview", ['locale' => 'fr'])
+            ->assertOk()
+            ->assertJsonPath('data.body', 'Bonjuor Awa');
+    }
+
+    /**
+     * TCK-3058 — la PRÉSENCE de la clé décide, pas sa valeur : un corps effacé (`""`, que `ConvertEmptyStringsToNull`
+     * rend `null`) s'affiche vide, et non comme la version enregistrée.
+     */
+    public function test_l_apercu_d_un_corps_efface_le_rend_vide(): void
+    {
+        $this->actingAsRole('super_admin');
+
+        $this->postJson('/api/admin/notification-templates/booking_confirmed/sms/preview', ['locale' => 'fr', 'body' => ''])
+            ->assertOk()
+            ->assertJsonPath('data.body', '');
+    }
+
+    /** TCK-3058 — les bornes de l'enregistrement valent pour la saisie : l'erreur se lit sous le champ avant d'enregistrer. */
+    public function test_l_apercu_de_la_saisie_garde_les_bornes_de_l_enregistrement(): void
+    {
+        $this->actingAsRole('super_admin');
+        $url = '/api/admin/notification-templates/booking_confirmed/sms/preview';
+
+        $this->postJson($url, ['locale' => 'fr', 'body' => 'Bonjour {{ inconnue }}'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('templates.fr.body');
+        $this->postJson($url, ['locale' => 'fr', 'body' => str_repeat('a', 961)])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('templates.fr.body');
+        $this->postJson('/api/admin/notification-templates/booking_confirmed/email/preview', ['locale' => 'fr', 'subject' => str_repeat('a', 256)])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('subject');
+    }
+
+    /**
+     * TCK-3058 (AC5) — la liste dit sa portée en CODES : `total` est le nombre de cas de l'énumération, `editable` celui
+     * des codes dont le gabarit est ouvert ici. Rien n'est un littéral : le calcul est éprouvé sur une liste fabriquée
+     * (un événement éditable qui couvre deux codes compte 2 ; un code de plus change `total`).
+     */
+    public function test_la_liste_dit_sa_portee_en_codes(): void
+    {
+        $this->actingAsRole('super_admin');
+        $codes = NotificationCode::cases();
+        $editables = array_filter($codes, fn (NotificationCode $c) => $c->templateEvent() !== null && EditableNotificationEvents::has($c->templateEvent()));
+
+        $this->getJson('/api/admin/notification-templates')
+            ->assertOk()
+            ->assertJsonPath('meta.total', count($codes))
+            ->assertJsonPath('meta.editable', count($editables));
+
+        $this->assertSame(['editable' => 2, 'total' => 3], EditableNotificationEvents::scopeOf(['payment_received', 'payment_received', null]));
+        $this->assertSame(['editable' => 2, 'total' => 4], EditableNotificationEvents::scopeOf(['payment_received', 'payment_received', null, null]));
+        $this->assertSame(['editable' => 0, 'total' => 1], EditableNotificationEvents::scopeOf(['lease_overdue']), 'un événement non ouvert ne compte pas');
+    }
+
+    /**
+     * TCK-3058 (AC7) — `customized` : un gabarit actif existe (« Texte personnalisé »). Revenir au texte par défaut
+     * (`is_active = false`) le rend `false` et garde le texte saisi en base.
+     */
+    public function test_customized_dit_si_un_gabarit_actif_existe(): void
+    {
+        $this->actingAsRole('super_admin');
+        $url = '/api/admin/notification-templates/booking_confirmed/email';
+        $this->getJson($url)->assertJsonPath('data.customized', false)->assertJsonPath('data.is_active', true);
+
+        $this->patchJson($url, ['is_active' => true, 'templates' => ['fr' => ['subject' => 'S', 'body' => 'Mon texte']]])
+            ->assertOk()
+            ->assertJsonPath('data.customized', true);
+        $liste = collect($this->getJson('/api/admin/notification-templates')->json('data'));
+        $this->assertTrue($liste->firstWhere(fn ($i) => $i['event'] === 'booking_confirmed' && $i['channel'] === 'email')['customized']);
+        $this->assertFalse($liste->firstWhere(fn ($i) => $i['event'] === 'payment_received' && $i['channel'] === 'email')['customized']);
+
+        $saved = $this->getJson($url)->json('data.templates');
+        $this->patchJson($url, ['is_active' => false, 'templates' => $saved])
+            ->assertOk()
+            ->assertJsonPath('data.customized', false);
+        $this->assertSame('Mon texte', NotificationTemplate::query()->where('event', 'booking_confirmed')->where('channel', 'email')->where('locale', 'fr')->value('body'));
     }
 }

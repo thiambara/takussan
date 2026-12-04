@@ -50,7 +50,7 @@ class PlatformPayoutFreezeTest extends TestCase
             ->assertCreated();
 
         $this->assertSame([$active->id], array_column($response->json('data'), 'agency_id'));
-        $this->assertContains(['agency_id' => $suspended->id, 'reason' => 'agency_not_active'], $response->json('excluded'));
+        $this->assertContains(['agency_id' => $suspended->id, 'reason' => 'agency_not_active'], array_map(fn (array $e) => ['agency_id' => $e['agency_id'], 'reason' => $e['reason']], $response->json('excluded')));
         $this->assertSame(0, PlatformPayout::query()->where('agency_id', $suspended->id)->count());
 
         // Désignée explicitement, elle est refusée.
@@ -118,7 +118,7 @@ class PlatformPayoutFreezeTest extends TestCase
         $created = array_column($response->json('data'), 'agency_id');
         sort($created);
         $this->assertSame([$a->id, $c->id], $created);
-        $this->assertSame([['agency_id' => $b->id, 'reason' => 'already_closed']], $response->json('excluded'));
+        $this->assertSame([['agency_id' => $b->id, 'reason' => 'already_closed']], array_map(fn (array $e) => ['agency_id' => $e['agency_id'], 'reason' => $e['reason']], $response->json('excluded')));
         $this->assertSame(1, PlatformPayout::query()->where('agency_id', $b->id)->count());
     }
 }

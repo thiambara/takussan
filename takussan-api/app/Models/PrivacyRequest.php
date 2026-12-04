@@ -35,6 +35,12 @@ class PrivacyRequest extends AbstractModel implements HasMedia
 
     public const LOG_NAME = 'Privacy';
 
+    /** TCK-3081 — l'échéance se compte en jours civils à l'heure de Dakar. */
+    public const DEADLINE_TIMEZONE = 'Africa/Dakar';
+
+    /** TCK-3081 — `filter[due_within]` est borné à 1-30 jours. */
+    public const DUE_WITHIN_MAX = 30;
+
     protected $fillable = [
         'user_id',
         'requester_name',
@@ -68,6 +74,8 @@ class PrivacyRequest extends AbstractModel implements HasMedia
 
     protected static array $requestSortable = ['id', 'due_at', 'received_at', 'answered_at', 'created_at'];
 
+    // TCK-3089 — `dataExport` et `accountDeletionRequest` ne s'ouvrent pas par `include=` : le contrôleur les charge
+    // toujours (liste, fiche, mise à jour), et la ressource les lit directement.
     protected static array $requestLoadable = ['user', 'handler'];
 
     protected static array $queryFields = [
@@ -112,6 +120,14 @@ class PrivacyRequest extends AbstractModel implements HasMedia
                     $query->overdue();
                 }
             }),
+            // TCK-3081 — ouvertes dont l'échéance tombe dans N jours OU est dépassée, N borné à 1-30. Une valeur non
+            // entière (ou une liste) est ignorée, comme un filtre absent.
+            AllowedFilter::callback('due_within', function (Builder $query, mixed $value): void {
+                $days = filter_var(is_array($value) ? null : $value, FILTER_VALIDATE_INT);
+                if ($days !== false) {
+                    $query->dueWithin(max(1, min(self::DUE_WITHIN_MAX, $days)));
+                }
+            }),
         ];
     }
 
@@ -137,6 +153,44 @@ class PrivacyRequest extends AbstractModel implements HasMedia
     public function handler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handled_by');
+    }
+
+    /** TCK-3081 — l'export lié (préparé pour cette demande). */
+    public function dataExport(): BelongsTo
+    {
+        return $this->belongsTo(DataExport::class);
+    }
+
+    /** TCK-3081 — la demande d'effacement liée. */
+    public function accountDeletionRequest(): BelongsTo
+    {
+        return $this->belongsTo(AccountDeletionRequest::class);
+    }
+
+    /**
+     * TCK-3081 — LE calcul de l'échéance proche, et le seul : les demandes OUVERTES dont l'échéance tombe dans
+     * `$days` jours civils (à l'heure de Dakar) ou est dépassée. Le registre (`filter[due_within]`), ses
+     * compteurs, l'alerte à 3 jours (`privacy:flag-due-soon`) et la file de l'accueil l'emploient.
+     */
+    public function scopeDueWithin(Builder $query, int $days): Builder
+    {
+        $limite = now(self::DEADLINE_TIMEZONE)->startOfDay()->addDays($days + 1)->utc();
+
+        return $query->whereIn('status', [PrivacyRequestStatus::Received->value, PrivacyRequestStatus::InProgress->value])
+            ->where('due_at', '<', $limite);
+    }
+
+    /** TCK-3081 — jours civils (Dakar) jusqu'à l'échéance : négatif quand elle est dépassée, `null` sans échéance. */
+    public function daysLeft(): ?int
+    {
+        if ($this->due_at === null) {
+            return null;
+        }
+
+        $aujourdhui = now(self::DEADLINE_TIMEZONE)->startOfDay();
+        $echeance = $this->due_at->copy()->timezone(self::DEADLINE_TIMEZONE)->startOfDay();
+
+        return (int) $aujourdhui->diffInDays($echeance, false);
     }
 
     public function scopeOverdue(Builder $query): Builder

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
@@ -32,6 +33,13 @@ interface PageHeaderProps {
    */
   readonly dessous?: ReactNode;
   readonly className?: string;
+  /**
+   * ADR-0142 (amendement du 2026-12-03) — la forme de la console, posée par `PageDeConsole` seul :
+   * `titreSousLaBarre` masque le titre sous `md` (il reste aux lecteurs d'écran) quand la barre du haut de la
+   * coque le porte déjà ; `fil` prend le fil d'Ariane de sa maquette (lien `primary`, chevron). Absente, rien
+   * ne change : `/app` garde son DOM au nœud près.
+   */
+  readonly console?: { readonly titreSousLaBarre: boolean };
 }
 
 /**
@@ -72,17 +80,37 @@ export function PageHeader({
   bandeau,
   dessous,
   className,
+  console: formeConsole,
 }: PageHeaderProps) {
+  const titreMasque = formeConsole?.titreSousLaBarre === true;
+  // Sans rien d'autre à montrer sous `md`, l'en-tête entier passe hors du flux (`sr-only` : position absolue) —
+  // sa marge ne repousse plus le contenu sous la barre.
+  // Passe des briques (2026-12-04) — sous la console, au téléphone, la barre du haut porte le titre et les maquettes
+  // n'écrivent pas le sous-titre de la page (`EcranConsole` : le contenu commence sous la barre) : il suit le titre
+  // et reste aux lecteurs d'écran.
+  const enTeteVide = titreMasque && !actions && !eyebrow;
+  // Coque gelée (2026-12-04, ADR-0142) — sous la console, un en-tête dont le titre est porté par la barre du téléphone est
+  // MARQUÉ : `globals.css` (bloc `portee-de-la-console`) le sort du flux sous `md` quand aucune de ses actions n'y est
+  // visible (`max-md:hidden`, `hidden`), et retire alors la marge de l'emplacement `dessous` qui le suit. Ce qui est masqué
+  // ne laisse plus ni sa hauteur ni la marge de la page (`space-y-4` : recherche du catalogue à y 92 contre 76).
+  // Hors de la console (`formeConsole` absente), aucun attribut : `/app` garde son DOM au nœud près.
+  const sousLaBarre = titreMasque && !eyebrow;
   const enTete = (
     <header
+      data-tete-sous-la-barre={sousLaBarre ? '' : undefined}
       className={cn(
         'flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between',
+        enTeteVide && 'max-md:sr-only',
         // Sans emplacement neuf, l'en-tête est la racine et prend la classe de l'appelant : le DOM
         // des 103 appelants d'avant TCK-2687 ne change pas d'un nœud.
         !(fil || bandeau || dessous) && className,
       )}
     >
-      <div className="min-w-0">
+      {/* Passe des briques (2026-12-04) — sous la console, le bloc du titre prend la largeur (`TeteConsole` :
+          `min-w-0 flex-1`), le titre et le sous-titre s'étendent jusqu'aux actions comme dans sa maquette. */}
+      {/* Au téléphone, sous un titre masqué, le bloc entier (titre et sous-titre) passe hors du flux : il ne laisse ni sa
+          hauteur ni l'écart (`gap-3`) qui le sépare des actions. */}
+      <div className={cn('min-w-0', formeConsole && 'lg:flex-1', titreMasque && !eyebrow && !enTeteVide && 'max-md:sr-only')}>
         {/* TCK-2617 — le titre de la page, déclaré à l'en-tête du téléphone de `/app` (son H1 sous `md`
             pour une racine, son nom court pour un détail). Hors de la coque (`/super-admin`), rien. */}
         {typeof title === 'string' ? <DeclarerEnTete priorite="en-tete-de-page" titre={title} /> : null}
@@ -94,24 +122,35 @@ export function PageHeader({
         {/* TCK-2687 — sous la portée `/app` : 600 et −0,02 em (`tracking-titre`), 20 px / 28 au
             téléphone ; `text-2xl` (21,6 px rendu) au bureau. Ailleurs (`/super-admin`), l'en-tête
             d'avant, 700 et −0,025 em. */}
-        <h1 className="font-display text-2xl font-bold tracking-tight text-balance text-foreground portee-app:font-semibold portee-app:tracking-titre portee-app:max-md:text-xl">{title}</h1>
+        <h1 className={cn('font-display text-2xl font-bold tracking-tight text-balance text-foreground portee-app:font-semibold portee-app:tracking-titre portee-app:max-md:text-xl', titreMasque && !enTeteVide && 'max-md:sr-only')}>{title}</h1>
         {description ? (
+          // Passe des briques (2026-12-04) — sous un titre masqué au téléphone (console), la phrase suit le titre hors du
+          // flux avec son bloc (29 des 33 maquettes de page du téléphone ne l'écrivent pas ; `f12-collecte` et
+          // `f12-publication` si : écart accepté) ; sans actions, l'en-tête entier passe en `sr-only` (`enTeteVide`).
           <p className="mt-1 text-sm text-pretty text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-2" data-actions-de-la-tete={formeConsole ? '' : undefined}>
+          {actions}
+        </div>
+      ) : null}
     </header>
   );
 
   if (!(fil || bandeau || dessous)) return enTete;
 
   return (
-    <div className={cn(dessous && ONGLETS_COLLES_AU_TELEPHONE, className)}>
+    <div className={cn(dessous && ONGLETS_COLLES_AU_TELEPHONE, dessous && formeConsole && ONGLETS_COLLES_DE_LA_CONSOLE, className)}>
       {/* TCK-2850 — `empty:hidden` : un bandeau qui ne rend rien (étapes toutes faites) ne laisse pas sa marge. */}
       {bandeau ? <div className="mb-5 empty:hidden">{bandeau}</div> : null}
-      {fil ? <FilDAriane {...fil} /> : null}
+      {fil ? <FilDAriane {...fil} forme={formeConsole ? 'console' : undefined} /> : null}
       {enTete}
-      {dessous ? <div className={DESSOUS_DE_L_EN_TETE}>{dessous}</div> : null}
+      {dessous ? (
+        <div className={DESSOUS_DE_L_EN_TETE} data-dessous-de-la-tete={formeConsole ? '' : undefined}>
+          {dessous}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -142,6 +181,15 @@ const ONGLETS_COLLES_AU_TELEPHONE =
   'max-md:has-[[data-onglets-de-page]]:sticky max-md:has-[[data-onglets-de-page]]:top-(--haut-colle) max-md:has-[[data-onglets-de-page]]:z-20 max-md:has-[[data-onglets-de-page]]:bg-background';
 
 /**
+ * Clôture du 2026-12-04 (ADR-0142, amendement) — dans la console, ce qui colle porte 8 px de fond au-dessus des
+ * onglets (maquettes `EcranConsole` : `sticky top-0 bg-background px-4 pt-2`) ; la coque, elle, retire sa marge haute.
+ */
+// Passe des briques (2026-12-04) — et ce fond est pleine largeur (`-mx-4 px-4`, le `sticky … px-4` des maquettes) :
+// la rangée d'onglets, elle, reste dans la marge de la page (`SousNavigation`).
+const ONGLETS_COLLES_DE_LA_CONSOLE =
+  'max-md:has-[[data-onglets-de-page]]:pt-2 max-md:has-[[data-onglets-de-page]]:-mx-4 max-md:has-[[data-onglets-de-page]]:px-4';
+
+/**
  * TCK-2687 — l'emplacement `dessous`, à 20 px de l'en-tête. TCK-2804 — à 0 sous `md` quand il porte des
  * onglets de page : l'en-tête n'y a pas de hauteur, et les 20 px descendaient les onglets sous la maquette.
  */
@@ -161,25 +209,34 @@ export function FilDAriane({
   label,
   etapes,
   className,
+  forme,
 }: {
   readonly label: string;
   readonly etapes: readonly EtapeDuFil[];
   readonly className?: string;
+  /** ADR-0142 (amendement du 2026-12-03) — `console` : lien `primary` en 500, chevron au lieu de « › ». */
+  readonly forme?: 'console';
 }) {
+  const console_ = forme === 'console';
   return (
-    <nav aria-label={label} className={cn('mb-2 max-md:hidden', className)}>
+    // `data-fil-de-console` : la coque de la console lit sa présence pour remonter le haut du contenu (fil à 21,6 px).
+    <nav aria-label={label} className={cn('mb-2 max-md:hidden', className)} data-fil-de-console={console_ ? '' : undefined}>
       <ol className="flex flex-wrap items-center gap-1.5 text-ui text-muted-foreground">
         {etapes.map((etape, i) => {
           const derniere = i === etapes.length - 1;
           return (
             <li key={i} className="flex items-center gap-1.5">
-              {i > 0 ? <span aria-hidden="true">›</span> : null}
+              {i > 0 ? (
+                console_ ? <ChevronRight className="size-3.5 stroke-2" aria-hidden="true" /> : <span aria-hidden="true">›</span>
+              ) : null}
               {derniere || !etape.href ? (
-                <span className={derniere ? 'text-encre-douce' : undefined} aria-current={derniere ? 'page' : undefined}>
+                // Passe des briques (2026-12-04) — sous la forme `console`, la page courante reste à l'encre discrète du
+                // fil (`f10-credits`, `TetePortefeuille` : « Crédits › Dakar Immo », seul fil à chevron des maquettes).
+                <span className={derniere ? (console_ ? undefined : 'text-encre-douce') : undefined} aria-current={derniere ? 'page' : undefined}>
                   {etape.label}
                 </span>
               ) : (
-                <Link href={etape.href} className="hover:text-foreground hover:underline">
+                <Link href={etape.href} className={console_ ? 'font-medium text-primary hover:underline' : 'hover:text-foreground hover:underline'}>
                   {etape.label}
                 </Link>
               )}

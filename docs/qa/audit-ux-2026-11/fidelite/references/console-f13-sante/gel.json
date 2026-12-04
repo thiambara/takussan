@@ -1,0 +1,81 @@
+{
+ "page": "console-f13-sante",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "État · incident SMS (super-admin)",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "État · tout va bien",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "État · niveau Lecture (Khady Sy) : deux onglets, sans relance ni lien",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "État · chargement",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "État · lecture en échec",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Tâches en échec · groupées par type, une rafale dépliée",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Tâches en échec · panneau de détail (non sûre) / feuille au téléphone",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Rejouer une tâche sûre · récapitulatif",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Rejouer une tâche non sûre · « Rejouer quand même » / feuille d’une tâche sûre",
+   "sansBureau": null
+  },
+  {
+   "e": 9,
+   "nom": "Rejouer les 3 · phrase à retaper (geste de masse)",
+   "sansBureau": null
+  },
+  {
+   "e": 10,
+   "nom": "Aucune tâche en échec",
+   "sansBureau": null
+  },
+  {
+   "e": 11,
+   "nom": "Planificateur · « À regarder », une ligne dépliée",
+   "sansBureau": null
+  },
+  {
+   "e": 12,
+   "nom": "Planificateur · niveau Lecture, toutes les tâches",
+   "sansBureau": null
+  },
+  {
+   "e": 13,
+   "nom": "Planificateur vide (jamais confondu avec l’erreur)",
+   "sansBureau": null
+  }
+ ]
+}

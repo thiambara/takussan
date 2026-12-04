@@ -1,0 +1,592 @@
+{
+ "ticket": "TCK-3062",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Réponse à lire (Moussa Diop, pris en charge)",
+   "route": "/super-admin/radar/advertisers/24?queue=replied",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-0-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "« Moussa Diop » semé par la clôture (annonceur neuf, ajouté puis défait ; scripts `seed.php`/`undo.php` du relevé CLO-12) : réponse WhatsApp d'il y a 2 h, verdict accord/élevée, prise du support pour 6 h"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Dialogue « Issue du message »",
+   "route": "/super-admin/radar/advertisers/24?queue=replied",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-1-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "dialogue ouvert par « Poser l’issue » puis case d'attestation COCHÉE, comme la maquette la dessine (perturbateur `poser-issue.js` du relevé CLO-12b), sur l'annonceur de l'écran 0"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Relance due (Fatou Sarr)",
+   "route": "/super-admin/radar/advertisers/9?queue=follow_up",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-2-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "À contacter : message et aperçu (Awa Ndiaye)",
+   "route": "/super-admin/radar/advertisers/29?queue=to_contact",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-3-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "« Awa Ndiaye » semé par la clôture (annonceur neuf, ajouté puis défait ; scripts `seed.php`/`undo.php` du relevé CLO-12) : prise du support, 3 annonces (relue, à relire, doublon), message préparé ; l'annonce relue cochée par le relevé"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Accord confirmé, vu par le support",
+   "route": "/super-admin/radar/advertisers/32?queue=consented",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-4-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "« Ibrahima Fall » semé par la clôture (annonceur neuf, ajouté puis défait ; scripts `seed.php`/`undo.php` du relevé CLO-12) : 2 annonces en accord, réponse « OK pour moi, publiez. » confirmée, prise du support"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Accord confirmé, vu par le super-admin",
+   "route": "/super-admin/radar/advertisers/32?queue=consented",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-5-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "l'annonceur de l'écran 4, vu par le super-admin"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Ne pas contacter (Cheikh Ba)",
+   "route": "/super-admin/radar/advertisers/25",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-6-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "« Cheikh Ba » semé par la clôture (annonceur neuf, ajouté puis défait ; scripts `seed.php`/`undo.php` du relevé CLO-12) : STOP il y a 21 j"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Téléphone du support : trancher la réponse",
+   "route": "/super-admin/radar/advertisers/24?queue=replied",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-7-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "l'annonceur de l'écran 0, au téléphone"
+  }
+ ],
+ "etend": "TCK-3036.json",
+ "mesures": [
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-0-bureau-1280",
+   "persona": "console-support",
+   "conformes": 60,
+   "ecarts": 32,
+   "absents": 27,
+   "pixels": "7,35 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-0-bureau-1440",
+   "persona": "console-support",
+   "conformes": 60,
+   "ecarts": 32,
+   "absents": 27,
+   "pixels": "7 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-0-telephone",
+   "persona": "console-support",
+   "conformes": 5,
+   "ecarts": 15,
+   "absents": 15,
+   "pixels": "15,22 %",
+   "zones": {
+    "en-tête du téléphone": 0.01
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-1-bureau-1280",
+   "persona": "console-support",
+   "conformes": 60,
+   "ecarts": 41,
+   "absents": 34,
+   "pixels": "18,5 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.04
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-1-bureau-1440",
+   "persona": "console-support",
+   "conformes": 60,
+   "ecarts": 41,
+   "absents": 34,
+   "pixels": "17,47 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.04
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-1-telephone",
+   "persona": "console-support",
+   "conformes": 5,
+   "ecarts": 15,
+   "absents": 29,
+   "pixels": "40,73 %",
+   "zones": {
+    "en-tête du téléphone": 96.9
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-2-bureau-1280",
+   "persona": "console-support",
+   "conformes": 55,
+   "ecarts": 26,
+   "absents": 35,
+   "pixels": "5,56 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-2-bureau-1440",
+   "persona": "console-support",
+   "conformes": 55,
+   "ecarts": 26,
+   "absents": 37,
+   "pixels": "5,08 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-2-telephone",
+   "persona": "console-support",
+   "conformes": 4,
+   "ecarts": 4,
+   "absents": 38,
+   "pixels": "15,93 %",
+   "zones": {
+    "en-tête du téléphone": 4.33
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-3-bureau-1280",
+   "persona": "console-support",
+   "conformes": 58,
+   "ecarts": 30,
+   "absents": 23,
+   "pixels": "16,33 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-3-bureau-1440",
+   "persona": "console-support",
+   "conformes": 58,
+   "ecarts": 30,
+   "absents": 23,
+   "pixels": "17,27 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-3-telephone",
+   "persona": "console-support",
+   "conformes": 4,
+   "ecarts": 4,
+   "absents": 31,
+   "pixels": "28,39 %",
+   "zones": {
+    "en-tête du téléphone": 4.82
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-4-bureau-1280",
+   "persona": "console-support",
+   "conformes": 58,
+   "ecarts": 27,
+   "absents": 28,
+   "pixels": "6,41 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-4-bureau-1440",
+   "persona": "console-support",
+   "conformes": 58,
+   "ecarts": 27,
+   "absents": 28,
+   "pixels": "6,02 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-4-telephone",
+   "persona": "console-support",
+   "conformes": 4,
+   "ecarts": 4,
+   "absents": 29,
+   "pixels": "14,76 %",
+   "zones": {
+    "en-tête du téléphone": 4.14
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-5-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 62,
+   "ecarts": 29,
+   "absents": 31,
+   "pixels": "5,99 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-5-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 62,
+   "ecarts": 29,
+   "absents": 31,
+   "pixels": "5,62 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-5-telephone",
+   "persona": "console-super-admin",
+   "conformes": 4,
+   "ecarts": 4,
+   "absents": 31,
+   "pixels": "19,6 %",
+   "zones": {
+    "en-tête du téléphone": 4.14
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-6-bureau-1280",
+   "persona": "console-support",
+   "conformes": 56,
+   "ecarts": 15,
+   "absents": 27,
+   "pixels": "3,73 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-6-bureau-1440",
+   "persona": "console-support",
+   "conformes": 54,
+   "ecarts": 17,
+   "absents": 27,
+   "pixels": "3,75 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-6-telephone",
+   "persona": "console-support",
+   "conformes": 4,
+   "ecarts": 4,
+   "absents": 41,
+   "pixels": "15,37 %",
+   "zones": {
+    "en-tête du téléphone": 4.2
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-7-bureau-1280",
+   "persona": "console-support",
+   "conformes": 60,
+   "ecarts": 32,
+   "absents": 27,
+   "pixels": "7,35 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-7-bureau-1440",
+   "persona": "console-support",
+   "conformes": 60,
+   "ecarts": 32,
+   "absents": 27,
+   "pixels": "7 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "ecran": "a-7-telephone",
+   "persona": "console-support",
+   "conformes": 5,
+   "ecarts": 15,
+   "absents": 15,
+   "pixels": "15,22 %",
+   "zones": {
+    "en-tête du téléphone": 0.01
+   },
+   "le": "2026-12-04"
+  }
+ ],
+ "exceptions": [
+  {
+   "ecran": "a-*",
+   "element": "noms, dates, verdicts, n° d'annonces",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Ceux de l'API (jeu de dev de TCK-3061/3065), dates avec l'année (`useFormatteurs`)."
+  },
+  {
+   "ecran": "a-*",
+   "element": "prise en charge (« Vous le traitez jusqu’à 14:32 · Rendre »)",
+   "propriete": "texte, forme",
+   "exception": "brique",
+   "motif": "`BandeauPriseEnCharge` réemployé (aussi sur « Publier pour lui ») : ses phrases existantes, « Rendre » en bouton."
+  },
+  {
+   "ecran": "a-0-*, a-2-*",
+   "element": "« À faire » : extrait, verdict, contrôles",
+   "propriete": "forme",
+   "exception": "brique",
+   "motif": "Panneaux `SuiviMessage` / `ReponseVerdict` réemployés tels quels (delta du ticket : « panneaux existants réemployés, pas réécrits »)."
+  },
+  {
+   "ecran": "a-5-*",
+   "element": "« 1 annonce prête sur 2 »",
+   "propriete": "ajout au support",
+   "exception": "ticket",
+   "motif": "Le ticket la veut aux deux niveaux ; la maquette ne la montre qu'au super-admin."
+  },
+  {
+   "ecran": "a-7-telephone",
+   "element": "écran du téléphone conçu à part (en-tête « Moussa Diop », sans onglets)",
+   "propriete": "forme",
+   "exception": "coque",
+   "motif": "La fiche garde la coque du téléphone (en-tête et onglets de TCK-3036) ; le prochain geste passe en barre basse au-dessus des onglets."
+  },
+  {
+   "ecran": "a-4-*, a-5-*",
+   "element": "« Relancer la réclamation » (boîte)",
+   "propriete": "nom de la boîte",
+   "exception": "accessibilité",
+   "motif": "TCK-3063 — le bouton porte le nom de l'annonceur en `sr-only` (« Relancer la réclamation — Ibrahima Fall ») : la boîte est là, la clé du relevé diffère. Relevé du 2026-12-03, prise en charge semée puis défaite."
+  },
+  {
+   "ecran": "a-4-bureau-*, a-5-bureau-*",
+   "element": "« Relancer la réclamation »",
+   "propriete": "largeur (+3,6 à +5,6 px), interligne (−0,9 px)",
+   "exception": "brique",
+   "motif": "Primitive `Button` (`components/ui`) : marge intérieure 12,6 px contre 10,8 et bordure transparente de 1 px ; même écart sur « Publier pour lui » et « Prendre en charge »."
+  },
+  {
+   "ecran": "a-4-bureau-*, a-5-bureau-*",
+   "element": "« Relancer la réclamation », « N annonce prête sur 2 »",
+   "propriete": "y, passage à la ligne",
+   "exception": "donnée",
+   "motif": "Bandeau de prise en charge (brique ci-dessus) et blocs plus courts (citation et « Envoyé le … » non servis) ; la préparation du jeu de dev nomme deux annonces incomplètes, la phrase passe sous le bouton (`flex-wrap`), la maquette n'en nomme qu'une."
+  },
+  {
+   "ecran": "a-4-telephone, a-5-telephone",
+   "element": "« Relancer la réclamation »",
+   "propriete": "absent de la maquette",
+   "exception": "maquette",
+   "motif": "La maquette ne dessine qu'un écran de téléphone (« trancher la réponse », Moussa Diop) pour tous les états : au `support`, le geste est dans la barre basse, pleine largeur (358 × 44) comme « Poser l'issue » ; au `super_admin`, dans le bloc, « Publier pour lui » tenant la barre basse."
+  },
+  {
+   "ecran": "a-1-*, a-2-telephone … a-6-telephone",
+   "element": "référence du téléphone",
+   "propriete": "tout l’écran",
+   "exception": "appariement",
+   "motif": "Catégorie 5 — la maquette dessine UN téléphone (`ReponseTelephone`, la réponse à lire) pour les huit écrans (`mobile: ReponseTelephone`, f12-fiche-annonceur.tsx:535-542) : comparé à la relance, au STOP ou à l’accord, il ne décrit pas l’état. Seuls a-0 et a-7 au téléphone se jugent."
+  },
+  {
+   "ecran": "a-1-bureau-*",
+   "element": "voile, position du dialogue (centré contre 72 px du haut), en-tête à filet",
+   "propriete": "fond, y, forme",
+   "exception": "brique",
+   "motif": "Catégorie 2 — `Dialog` de `components/ui` : voile et placement de la primitive. Le gros du % de pixels de a-1 (84 %) est ce voile."
+  },
+  {
+   "ecran": "a-1-bureau-*",
+   "element": "phrase « Dites ce que l’annonceur a répondu… »",
+   "propriete": "présent ici seul",
+   "exception": "ticket",
+   "motif": "Catégorie 4 — `DialogDescription` gardée : nom accessible du dialogue (« gestes inchangés », Contraintes strictes)."
+  },
+  {
+   "ecran": "a-0-telephone, a-7-telephone",
+   "element": "texte reçu, captures, dépôt, « Saisir l’issue », relance",
+   "propriete": "présents ici seuls",
+   "exception": "ticket",
+   "motif": "Catégorie 4 — Contraintes : « historique = preuve », gestes inchangés ; Livraison (STRUCT-C) : « le reste (transcription, captures, confirmation) après »."
+  },
+  {
+   "ecran": "a-0-telephone, a-7-telephone",
+   "element": "marge haute du contenu (24 contre 16 px), icônes de recherche et du menu, « barre d’onglets »",
+   "propriete": "y, couleur",
+   "exception": "coque",
+   "motif": "Catégorie 2/3 — coque du téléphone (famille 8), signalé ; `PageHeader` garde `mt-1` sous un titre `sr-only` (brique `components/console`), signalé."
+  },
+  {
+   "ecran": "a-*-bureau-*",
+   "element": "pastille « Accord », « Contactée », « Accord reçu »",
+   "propriete": "hauteur 22/12 contre 20/11",
+   "exception": "brique",
+   "motif": "Catégorie 2 — ADR-0142 (amendement) : la pastille d’état garde une seule taille."
+  },
+  {
+   "ecran": "a-0-*, a-7-*",
+   "element": "case de l’annonce contactée",
+   "propriete": "décochée",
+   "exception": "ticket",
+   "motif": "Catégorie 4 — Livraison : les raisons de non-cochage sont gardées (une annonce déjà contactée n’est pas cochable)."
+  },
+  {
+   "ecran": "a-3-bureau-*",
+   "element": "aperçu du message (segments retouchables en pointillé, clauses dépliées) au lieu de « Salutation · Résumé · Clauses fixes »",
+   "propriete": "forme",
+   "exception": "ticket",
+   "motif": "Catégorie 4 — delta : « panneaux existants réemployés, pas réécrits » (`ApercuMessage`)."
+  }
+ ],
+ "roles": [
+  {
+   "nom": "bloc « À faire »",
+   "appareil": "desktop",
+   "produit": {
+    "boiteDe": "À faire ·",
+    "min": 60
+   },
+   "maquette": {
+    "boiteDe": "À faire ·",
+    "min": 60
+   }
+  }
+ ],
+ "roles_note": "Passe du 2026-12-03 : `roles_css` n’était lu par aucune commande ; le bloc « À faire » se désigne par la plus petite section de ≥ 60 px qui contient « À faire · ». La tête d’état n’a pas de libellé commun aux écrans (elle porte l’état lui-même) : jugée par ses ancres."
+}

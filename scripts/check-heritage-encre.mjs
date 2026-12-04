@@ -134,10 +134,12 @@ const TOLERES = new Set([]);
  * porte sept conteneurs de plus sur 398 ; le dépôt avait déjà crû de 299 à 398 sans que le chiffre
  * bouge), puis le 2026-11-12 (548 : les écrans de l'audit UX de /app, lots 1 et 2 — la fiche d'une
  * visite de TCK-2587 franchit la marge ; croissance du code, la lecture n'a pas changé de forme), puis le
- * 2026-11-13 (740 : l'ajout au coffre de TCK-2656, lot 2, franchit la marge ; même croissance, même forme).
+ * 2026-11-13 (740 : l'ajout au coffre de TCK-2656, lot 2, franchit la marge ; même croissance, même forme), puis le
+ * 2026-12-03 (1 013 : la console refaite, familles 8 à 13 d'ADR-0142 — 919 sur `dev` avant elle ; même forme, la
+ * mesure rend 22 couples comme avant).
  * S'il bouge pour de bon, corriger ICI, avec la date.
  */
-const CONTENEURS_ATTENDUS = 740;
+const CONTENEURS_ATTENDUS = 1013;
 /** Marge de respiration : le dépôt bouge, la lecture non. En dehors, il faut regarder. */
 const TOLERANCE_CONTENEURS = 0.35;
 

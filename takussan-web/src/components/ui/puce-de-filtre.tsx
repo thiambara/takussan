@@ -61,7 +61,10 @@ function PuceDeFiltre({
         "group/puce relative inline-flex h-9 flex-none items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-medium whitespace-nowrap text-foreground outline-none select-none",
         "transition-[color,background-color,border-color,box-shadow] hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
         "aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background",
-        "data-[taille=sm]:h-8 data-[taille=sm]:px-3 data-[taille=sm]:text-ui",
+        // ADR-0142 (amendement du 2026-12-03) — `h-puce-petite` vaut `h-8` hors de la console, 30 px sous elle.
+        // Passe des briques (2026-12-04) — `leading-puce-petite` APRÈS `text-ui` (tailwind-merge retire un interligne
+        // posé avant une taille) : l'interligne du `text-sm` d'avant hors de la console, 1,5 sous elle.
+        "data-[taille=sm]:h-puce-petite data-[taille=sm]:px-3 data-[taille=sm]:text-ui data-[taille=sm]:leading-puce-petite",
         "data-[variante=ajouter]:border-dashed",
         // La cible de 44 px (cf. docblock).
         "before:absolute before:inset-x-0 before:top-1/2 before:h-controle before:-translate-y-1/2",

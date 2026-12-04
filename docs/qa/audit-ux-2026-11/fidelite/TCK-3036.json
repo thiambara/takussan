@@ -1,0 +1,294 @@
+{
+  "ticket": "TCK-3036",
+  "coque": false,
+  "ecrans": [
+    {
+      "page": "console-coque",
+      "approche": "c",
+      "ecran": 0,
+      "nom": "Super-admin : les six familles",
+      "references": {
+        "telephone": "references/console-coque/c-0-telephone.json",
+        "bureau-1440": "references/console-coque/c-0-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-coque",
+      "approche": "c",
+      "ecran": 1,
+      "nom": "Support : cinq familles, Modération en lecture",
+      "references": {
+        "telephone": "references/console-coque/c-1-telephone.json",
+        "bureau-1440": "references/console-coque/c-1-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-coque",
+      "approche": "c",
+      "ecran": 2,
+      "nom": "Lecture : Accueil, Comptes, Plateforme",
+      "references": {
+        "telephone": "references/console-coque/c-2-telephone.json",
+        "bureau-1440": "references/console-coque/c-2-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-coque",
+      "approche": "c",
+      "ecran": 3,
+      "nom": "« Aller à… » avec « dakar » (super-admin)",
+      "references": {
+        "telephone": "references/console-coque/c-3-telephone.json",
+        "bureau-1440": "references/console-coque/c-3-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-coque",
+      "approche": "c",
+      "ecran": 4,
+      "nom": "« Aller à… » avec « dakar » (lecture : pages et agences)",
+      "references": {
+        "telephone": "references/console-coque/c-4-telephone.json",
+        "bureau-1440": "references/console-coque/c-4-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-coque",
+      "approche": "c",
+      "ecran": 5,
+      "nom": "Menu du compte (au téléphone : l’onglet Menu)",
+      "references": {
+        "telephone": "references/console-coque/c-5-telephone.json",
+        "bureau-1440": "references/console-coque/c-5-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-coque",
+      "approche": "c",
+      "ecran": 6,
+      "nom": "Menu du compte, support (sans espace Takussan)",
+      "references": {
+        "telephone": "references/console-coque/c-6-telephone.json",
+        "bureau-1440": "references/console-coque/c-6-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-coque",
+      "approche": "c",
+      "ecran": 7,
+      "nom": "Impersonation en cours",
+      "references": {
+        "telephone": "references/console-coque/c-7-telephone.json",
+        "bureau-1440": "references/console-coque/c-7-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-coque",
+      "approche": "c",
+      "ecran": 8,
+      "nom": "Incident : la santé passe au rouge",
+      "references": {
+        "telephone": "references/console-coque/c-8-telephone.json",
+        "bureau-1440": "references/console-coque/c-8-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    }
+  ],
+  "produit": {
+    "route": "/super-admin (l'accueil : les écrans de la maquette sont tous dessinés sur lui)",
+    "persona": "console-super-admin (c-0, c-3, c-5, c-7, c-8) · console-support (c-1, c-6) · console-viewer (c-2, c-4) — jetons à preuve du second facteur (`personas.json`, `secondFacteur`)",
+    "etat": "La coque seule est jugée : le contenu de chaque écran appartient à sa page (accueil TCK-3038, agences TCK-3082…). Écrans 0-2 : chaque niveau sur une page de sa famille ; 3-4 : « Aller à » ouvert, requête « dakar » ; 5-6 : menu du compte ouvert ; 7 : session d’impersonation ouverte ; 8 : santé dégradée (`GET /api/admin/health` ≠ ok).",
+    "defiler": null,
+    "perturber": "c-3, c-4 : clic sur « Aller à… » de la colonne (au téléphone : la loupe de l’en-tête), puis « dakar » saisi dans le champ (setter natif + événement `input`), 2,5 s ; c-5, c-6 : clic sur le pied de la colonne (au téléphone : l’onglet « Menu ») ; c-7 : témoin `impersonation_active` posé et `fetch` de `GET /api/impersonation/current` répondu dans le navigateur (session factice, cible « Awa Ndiaye », fin à +25 min), attente de la relecture à intervalle (60 s) — aucune écriture en base. Scripts hors dépôt (rapport de clôture, 2026-12-04)."
+  },
+  "roles": [
+    {
+      "appareil": "desktop",
+      "nom": "console · rail",
+      "maquette": {
+        "zone": {
+          "y": 4,
+          "h": 896,
+          "tol": 4,
+          "wMin": 50,
+          "wMax": 60
+        }
+      },
+      "produit": {
+        "slot": "rail-de-la-console"
+      }
+    },
+    {
+      "appareil": "desktop",
+      "nom": "console · colonne",
+      "maquette": {
+        "zone": {
+          "y": 4,
+          "h": 896,
+          "tol": 4,
+          "wMin": 220,
+          "wMax": 230
+        }
+      },
+      "produit": {
+        "slot": "colonne-de-la-console"
+      }
+    },
+    {
+      "appareil": "mobile",
+      "nom": "console · en-tête",
+      "maquette": {
+        "zone": {
+          "y": 4,
+          "h": 56,
+          "tol": 4,
+          "wMin": 380
+        }
+      },
+      "produit": {
+        "slot": "en-tete-de-la-console"
+      }
+    },
+    {
+      "appareil": "mobile",
+      "nom": "console · barre d'onglets",
+      "maquette": {
+        "boiteDe": "Menu",
+        "min": 56,
+        "tag": "nav"
+      },
+      "produit": {
+        "slot": "onglets-de-la-console"
+      }
+    }
+  ],
+  "zones": [
+    {
+      "appareil": "desktop",
+      "nom": "rail",
+      "role": "console · rail"
+    },
+    {
+      "appareil": "desktop",
+      "nom": "colonne",
+      "role": "console · colonne",
+      "sauf": [
+        {
+          "nom": "initiales de l’opérateur connecté",
+          "x": 10,
+          "y": 850,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "nom": "nom de l’opérateur connecté",
+          "x": 51,
+          "y": 845,
+          "w": 145,
+          "h": 20
+        }
+      ],
+      "motif_sauf": "Donnée : l’opérateur connecté (initiales, nom) diffère entre la maquette (« MD », « Mariama Diallo ») et la persona de relevé ; ~0,40 % de la colonne à lui seul, sur tous les écrans. Seuls ces deux rectangles sont retirés du compte (relatifs au coin de la zone) : la pastille de niveau, le chevron, les compteurs et les lignes restent jugés."
+    },
+    {
+      "appareil": "mobile",
+      "nom": "en-tête du téléphone",
+      "role": "console · en-tête"
+    },
+    {
+      "appareil": "mobile",
+      "nom": "barre d'onglets",
+      "role": "console · barre d'onglets"
+    }
+  ],
+  "alias": {
+    "Pape Ndiaye": "<nom de l’opérateur connecté>",
+    "pape.ndiaye@takussan.sn": "<adresse de l’opérateur connecté>",
+    "Annonces": "Radar",
+    "Compte d’Awa Ndiaye": "Compte de Awa Ndiaye"
+  },
+  "ancres": [],
+  "ignorer": [],
+  "ecarts_acceptes": [
+    {
+      "ecran": "c-*",
+      "element": "bandeau d’impersonation",
+      "propriete": "couleur",
+      "exception": "incoherence",
+      "motif": "Teintes de la bannière de `/app` (`bg-warning`, `text-warning-foreground`) : une seule bannière d’impersonation dans le produit (exception du ticket)."
+    },
+    {
+      "ecran": "c-*-telephone",
+      "element": "« Plus d’actions » de l’en-tête",
+      "propriete": "comportement",
+      "exception": "technique",
+      "motif": "Ouvre la feuille « Menu » : aucune action de page n’est encore déclarée par les pages de la console."
+    },
+    {
+      "ecran": "c-3-*",
+      "element": "sous-ligne d’une agence",
+      "propriete": "source",
+      "exception": "technique",
+      "motif": "La recherche globale rend le slug en sous-ligne (`AdminGlobalSearchService`) : les agences de « Aller à » viennent de `GET /api/admin/agencies?filter[search]` (ville · état), à tout niveau."
+    },
+    {
+      "ecran": "c-*",
+      "element": "compte des tâches en échec",
+      "propriete": "absent",
+      "exception": "technique",
+      "motif": "Le point de santé de « Plateforme » le porte ; aucun compteur léger de `failed_jobs` côté API."
+    },
+    {
+      "ecran": "c-*",
+      "element": "encres des lignes de la colonne, icônes de l’en-tête du téléphone",
+      "propriete": "couleur `foreground/80` → `encre-douce` opaque (rgb 76,70,65)",
+      "exception": "accessibilite",
+      "motif": "Exception du ticket (Direction UX) : aucune encre de texte translucide (TCK-658, garde `encre-sans-alpha`) ; même rendu à ±1/255 sur `card`."
+    },
+    {
+      "ecran": "c-*",
+      "element": "pastilles de file du rail et des onglets (Argent, Radar, KYC « 1 », Radar « 5 »), point de santé rouge de « Plateforme » / « Santé »",
+      "propriete": "pixels de zone (clôture 2026-12-04 : rail ≤ 0,17 %, colonne ≤ 0,15 %, onglets ≤ 0,43 %)",
+      "exception": "donnee",
+      "motif": "Comptes et santé de la base de dev (pilote `log` du courrier : santé `degraded`, point rouge sur « Plateforme » / « Santé ») ; KYC « 2 » contre « 1 ». Nom et initiales de l’opérateur hors compte (`sauf` de la zone « colonne »)."
+    },
+    {
+      "ecran": "c-*-bureau-1440",
+      "element": "compte de file d’une ligne de la colonne (« 99+ », « 8 »)",
+      "propriete": "présent d’un seul côté",
+      "exception": "donnee",
+      "motif": "Clôture du 2026-12-04 : la pastille porte désormais son chiffre (le nom lu `sr-only` est son voisin), comme la maquette — « 99+ » est conforme nœud à nœud ; l’outil apparie le contenu d’un rôle par ligne et ignore le texte `sr-only` (1 × 1). Reste « 8 » de « Référentiels » (maquette) : aucune proposition de référentiel en attente dans la base de dev — compte de la base, pixels de la colonne ≤ 0,15 %."
+    },
+    {
+      "ecran": "c-2-*",
+      "element": "pastille « Lecture »",
+      "propriete": "couleur `foreground/75` → `encre-douce`",
+      "exception": "accessibilite",
+      "motif": "Même exception d’encre opaque (corrigée de `muted-foreground` à `encre-douce` par cette passe)."
+    },
+    {
+      "ecran": "c-7-*",
+      "element": "session d’impersonation",
+      "propriete": "état",
+      "exception": "technique",
+      "motif": "Clôture du 2026-12-04 : relevée sans écrire en base — le perturbateur pose le témoin `impersonation_active` et répond à `GET /api/impersonation/current` dans le navigateur. Le bandeau décale la coque de 36 px : les zones de la fiche (y 4) n’y résolvent pas ; mesurées à la main sous le bandeau : rail 0,09 %, colonne 0,02 %, en-tête du téléphone 0,01 %."
+    },
+    {
+      "ecran": "c-5-*, c-6-*",
+      "element": "colonne sous le menu du compte ouvert",
+      "propriete": "pixels de zone 5,1 à 6,5 %",
+      "exception": "donnee",
+      "motif": "Le menu (330 px, ancré au bas) recouvre la colonne : son contenu diffère par l’opérateur (nom, courriel), la phrase d’aide existante du niveau (plus longue d’une ligne, écart accepté) et « Ouvrir mon espace Takussan », absent faute d’espace d’agence du super-admin de dev — la zone n’est pas à contenu identique sur ces écrans."
+    }
+  ],
+  "_lisez-moi": "Format des sélecteurs : celui de `scripts/fidelite/comparer.mjs` (`choisir`) — `slot` côté produit (data-slot posé par la coque), `zone`/`boiteDe` côté maquette, qui ne porte pas ces slots. `coque: false` : les rôles de coque de `/app` (`roles-coque.json`) ne s'appliquent pas à la console. Les fiches TCK-3038 et TCK-3039 étendent celle-ci (`etend`).",
+  "_passe_08": "Passe de fidélité 08 (2026-12-03) : coque relevée sur `/super-admin` aux trois niveaux, téléphone 390 et bureau 1440 ; 360 et 1280 couverts par l’accueil (relevé 1280) et AC-F6 (balayage). Corrigés : trait 2 de « Plus d’actions » et des chevrons du compte (la portée `/app` ramenait 1,75/1,5), pastille « Lecture » en `encre-douce`, compteur de file réservé à qui la décide (le support lit la modération sans compte), titre de l’en-tête = l’entrée (« Alertes » sur « Règles »), « Menu » en avant hors des onglets, liseré à 4 px fixes (`h-[0.25rem]` : la densité ×0,9 le ramenait à 3,6 et décalait rail et colonne de 0,4 px — rail 2,16 → 0,25 %), haut du contenu à 25,2 px au bureau (`lg:pt-7`), « Aller à » : descriptions de Santé, Maintenance, Paramètres (TCK-3073). Écrans 3 à 8 (palette ouverte, menu du compte, impersonation, incident) : non relevés par l’outil (il ne sait pas ouvrir une palette ni une session d’impersonation sans `--perturber` écrit pour chacun) ; leur rendu est couvert par les tests de la coque (AC4, AC5, AC3)."
+}

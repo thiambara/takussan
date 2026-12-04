@@ -4,21 +4,24 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Plus } from 'lucide-react';
+import { EtatDeLecture } from '@/components/admin/super/briques/PageDeConsole';
+import { Geste, usePeutAgir } from '@/components/admin/super/briques/Geste';
+import { RecapitulatifDuGeste } from '@/components/admin/super/briques/RecapitulatifDuGeste';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { StatusBadge } from '@/components/console';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
-import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { formaterTarifIa, lireSaisieMontantIa } from '@/lib/format/montant-ia';
-import { deleteAdminAiModel, fetchAdminAiModels, fetchAdminAiProviders, patchAdminAiModel, postAdminAiModel } from '@/lib/queries/super-admin';
+import { deleteAdminAiModel, patchAdminAiModel, postAdminAiModel } from '@/lib/queries/super-admin';
+import { clesDeLIa, optionsDeLIa } from '@/lib/queries/super-admin-ia';
+import { useTelephoneIa } from './pieces';
 import type { AdminAiModelsResponse, AiCatalogueModel, AiModelPrices, AiModelRole, AiModelUses } from '@/types/super-admin';
 
 const TARIFS = ['input', 'output', 'cache_read', 'cache_write'] as const;
@@ -37,25 +40,35 @@ function ecrire(entree: AiCatalogueModel, changement: Partial<AiModelPrices> & {
   return postAdminAiModel({ provider, model, input, output, cache_read, cache_write, ...changement });
 }
 
-/** TCK-2448 (ADR-0085 §1) — ajouter un modèle d'un fournisseur déclaré, corriger son tarif, le retirer. Sans déploiement. */
+/**
+ * TCK-2448 (ADR-0085 §1) — ajouter un modèle d'un fournisseur déclaré, corriger son tarif, le retirer. Sans déploiement.
+ *
+ * TCK-3078 — « Retirer… » passe par le récapitulatif (TCK-3070) : il nomme les rôles dont la chaîne emploie le modèle,
+ * et le refus 409 « modèle encore employé par … » s'y lit, sans fermer. Tous les gestes sous `platform.ai.manage`,
+ * aucun au téléphone.
+ */
 export function AiModelsPanel() {
   const t = useTranslations('superAdmin.pages.ai.models');
+  const tIa = useTranslations('superAdmin.ia.modeles');
   const tRoles = useTranslations('superAdmin.pages.ai.roles.names');
-  const tShared = useTranslations('superAdmin.pages.shared');
-  const tCommon = useTranslations('common');
   const messageErreur = useMessageErreurApi();
   const garde = useGardeDoubleFacteur();
   const queryClient = useQueryClient();
+  const telephone = useTelephoneIa();
+  const lecteur = usePeutAgir('platform.ai.view');
   const [dialogue, setDialogue] = useState<{ entree: AiCatalogueModel | null } | null>(null);
   const [retour, setRetour] = useState<AiCatalogueModel | null>(null);
-  const models = useQuery<AdminAiModelsResponse, ApiError>({ queryKey: ['super-admin', 'ai', 'models'], queryFn: fetchAdminAiModels });
-  const providers = useQuery({ queryKey: ['super-admin', 'ai', 'providers'], queryFn: fetchAdminAiProviders });
+  const [aRetirer, setARetirer] = useState<AiCatalogueModel | null>(null);
+  const [refusDuRetrait, setRefusDuRetrait] = useState<AiModelUses | null>(null);
+  const models = useQuery(optionsDeLIa.modeles(lecteur));
+  const providers = useQuery(optionsDeLIa.fournisseurs(lecteur));
+  const roles = useQuery(optionsDeLIa.roles(lecteur));
 
   const apres = (data: AdminAiModelsResponse) => {
-    queryClient.setQueryData(['super-admin', 'ai', 'models'], data);
+    queryClient.setQueryData(clesDeLIa.modeles(), data);
     // Les menus de modèles des chaînes, des usages et de l'évaluation lisent la liste des fournisseurs.
-    void queryClient.invalidateQueries({ queryKey: ['super-admin', 'ai', 'providers'] });
-    void queryClient.invalidateQueries({ queryKey: ['super-admin', 'ai', 'roles'] });
+    void queryClient.invalidateQueries({ queryKey: clesDeLIa.fournisseurs() });
+    void queryClient.invalidateQueries({ queryKey: clesDeLIa.roles() });
   };
   const etat = useMutation({
     mutationFn: ({ entree, active, revenir }: { entree: AiCatalogueModel; active?: boolean; revenir?: boolean }) =>
@@ -71,17 +84,17 @@ export function AiModelsPanel() {
     },
   });
 
-  if (models.isLoading) return <Skeleton className="h-40 rounded-xl" />;
-  if (models.isError) {
-    return <ErrorState message={`${tShared('loadError')} ${messageErreur(models.error)}`} onRetry={() => void models.refetch()} retryLabel={tCommon('actions.retry')} />;
-  }
-
   const emplois = emploisDe(etat.error);
   const noms = (liste: string[]) => liste.join(', ');
   const nomsDesRoles = (roles: string[]) => roles.map((role) => tRoles(role as AiModelRole));
   const nomsDesEmplois = (uses: AiModelUses) => noms([...new Set([...nomsDesRoles(uses.roles), ...uses.usages, ...nomsDesRoles(uses.fallback_roles)])]);
   const entrees = models.data?.data ?? [];
   const fournisseurs = providers.data?.data ?? [];
+  /** Les rôles dont la chaîne lue emploie ce modèle (le récapitulatif les nomme AVANT le retrait). */
+  const rolesQuiEmploient = (entree: AiCatalogueModel) =>
+    (roles.data?.data.roles ?? [])
+      .filter((r) => r.chain.some((m) => m.provider === entree.provider && m.model === entree.model))
+      .map((r) => tRoles(r.role));
 
   const columns: DataTableColumn<AiCatalogueModel>[] = [
     { id: 'model', header: t('model'), cell: (row) => <code className="text-sm break-all">{row.model}</code> },
@@ -106,23 +119,31 @@ export function AiModelsPanel() {
         </div>
       ),
     },
-    {
+    ...(telephone ? [] : [{
       id: 'actions',
       header: t('actions'),
       headerSrOnly: true,
-      align: 'end',
-      cell: (row) => (
-        <div className="flex justify-end gap-2">
-          {row.in_config && row.id !== null ? (
-            <Button size="sm" variant="ghost" disabled={etat.isPending} onClick={() => setRetour(row)} aria-label={t('revertModel', { model: row.model })}>{t('revert')}</Button>
-          ) : null}
-          <Button size="sm" variant="ghost" onClick={() => { enregistrer.reset(); setDialogue({ entree: row }); }} aria-label={t('editModel', { model: row.model })}>{t('edit')}</Button>
-          <Button size="sm" variant="outline" disabled={etat.isPending} onClick={() => etat.mutate({ entree: row, active: !row.active })} aria-label={t(row.active ? 'withdrawModel' : 'restoreModel', { model: row.model })}>
-            {row.active ? t('withdraw') : t('restore')}
-          </Button>
-        </div>
+      align: 'end' as const,
+      cell: (row: AiCatalogueModel) => (
+        <Geste geste="platform.ai.manage">
+          <div className="flex justify-end gap-2">
+            {row.in_config && row.id !== null ? (
+              <Button size="sm" variant="ghost" disabled={etat.isPending} onClick={() => setRetour(row)} aria-label={t('revertModel', { model: row.model })}>{t('revert')}</Button>
+            ) : null}
+            <Button size="sm" variant="ghost" onClick={() => { enregistrer.reset(); setDialogue({ entree: row }); }} aria-label={t('editModel', { model: row.model })}>{t('edit')}</Button>
+            {row.active ? (
+              <Button size="sm" variant="outline" disabled={etat.isPending} onClick={() => { setRefusDuRetrait(null); setARetirer(row); }} aria-label={t('withdrawModel', { model: row.model })}>
+                {tIa('retirer')}
+              </Button>
+            ) : (
+              <Button size="sm" variant="outline" disabled={etat.isPending} onClick={() => etat.mutate({ entree: row, active: true })} aria-label={t('restoreModel', { model: row.model })}>
+                {t('restore')}
+              </Button>
+            )}
+          </div>
+        </Geste>
       ),
-    },
+    }]),
   ];
 
   return (
@@ -132,9 +153,13 @@ export function AiModelsPanel() {
           <h2 id="ai-models-title" className="text-base font-semibold">{t('title')}</h2>
           <p className="text-sm text-muted-foreground">{t('description')}</p>
         </div>
-        <Button size="sm" variant="outline" disabled={fournisseurs.length === 0} onClick={() => { enregistrer.reset(); setDialogue({ entree: null }); }}>
-          <Plus className="size-4" aria-hidden="true" /> {t('add')}
-        </Button>
+        {telephone ? null : (
+          <Geste geste="platform.ai.manage">
+            <Button size="sm" variant="outline" disabled={fournisseurs.length === 0} onClick={() => { enregistrer.reset(); setDialogue({ entree: null }); }}>
+              <Plus className="size-4" aria-hidden="true" /> {t('add')}
+            </Button>
+          </Geste>
+        )}
       </div>
 
       {etat.isError ? (
@@ -150,6 +175,7 @@ export function AiModelsPanel() {
         </div>
       ) : null}
 
+      <EtatDeLecture chargement={models.isPending && lecteur} erreur={models.error} onRetry={() => void models.refetch()} quoi="liste" panne="ia">
       {[...new Set(entrees.map((entree) => entree.provider))].map((provider) => {
         const nom = fournisseurs.find((f) => f.key === provider)?.legal_name ?? provider;
         return (
@@ -166,6 +192,47 @@ export function AiModelsPanel() {
           </div>
         );
       })}
+      </EtatDeLecture>
+
+      <RecapitulatifDuGeste<AdminAiModelsResponse>
+        ouvert={aRetirer !== null}
+        surChangementOuvert={(o) => { if (!o) { setARetirer(null); setRefusDuRetrait(null); } }}
+        titre={aRetirer ? tIa('recapRetirer.titre', { model: aRetirer.model }) : ''}
+        effet={
+          aRetirer ? (
+            <p>
+              {(() => {
+                const employeurs = rolesQuiEmploient(aRetirer);
+                return employeurs.length > 0
+                  ? tIa('recapRetirer.effetEmploye', { model: aRetirer.model, roles: noms(employeurs) })
+                  : tIa('recapRetirer.effet', { model: aRetirer.model });
+              })()}
+            </p>
+          ) : null
+        }
+        apres={
+          refusDuRetrait ? (
+            <div className="space-y-0.5 rounded-lg bg-destructive/10 p-3 text-sm text-destructive" role="alert" data-testid="retrait-refuse">
+              <p>{t('inUse')}</p>
+              {refusDuRetrait.roles.length > 0 ? <p>{t('inUseRoles', { names: noms(nomsDesRoles(refusDuRetrait.roles)) })}</p> : null}
+              {refusDuRetrait.usages.length > 0 ? <p>{t('inUseUsages', { names: noms(refusDuRetrait.usages) })}</p> : null}
+              {refusDuRetrait.fallback_roles.length > 0 ? <p>{t('inUseFallback', { names: noms(nomsDesRoles(refusDuRetrait.fallback_roles)) })}</p> : null}
+            </div>
+          ) : null
+        }
+        libelleConfirmer={tIa('recapRetirer.verbe')}
+        ton="destructive"
+        repliDErreur={t('updateFailed')}
+        confirmerInactif={refusDuRetrait !== null}
+        surConfirmer={() => ecrire(aRetirer as AiCatalogueModel, { active: false })}
+        surErreur={(err) => {
+          const uses = emploisDe(err);
+          if (uses === null) return false;
+          setRefusDuRetrait(uses);
+          return true;
+        }}
+        surSucces={apres}
+      />
 
       {retour ? (
         <Dialog open onOpenChange={(open) => { if (!open) setRetour(null); }}>

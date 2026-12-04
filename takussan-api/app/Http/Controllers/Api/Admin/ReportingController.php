@@ -6,11 +6,13 @@ use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Admin\CohortsReportingRequest;
 use App\Http\Requests\Api\Admin\FunnelReportingRequest;
 use App\Http\Requests\Api\Admin\GrowthReportingRequest;
+use App\Http\Requests\Api\Admin\MonthReportingRequest;
 use App\Http\Requests\Api\Admin\ReportExportRequest;
 use App\Http\Requests\Api\Admin\RevenueReportingRequest;
 use App\Jobs\Reporting\GenerateReportExport;
 use App\Models\ReportExport;
 use App\Services\Export\ExportWriter;
+use App\Services\Reporting\MonthlyFigures;
 use App\Services\Reporting\PlatformReportingService;
 use Illuminate\Http\JsonResponse;
 
@@ -39,6 +41,14 @@ class ReportingController extends Controller
                 $request->input('starts_at'),
                 $request->input('ends_at'),
             ),
+        ]);
+    }
+
+    /** TCK-3047 — le rapport du mois : revenu ventilé, encaissé, agences, biens, avec le mois précédent. */
+    public function month(MonthReportingRequest $request, MonthlyFigures $figures): JsonResponse
+    {
+        return $this->json([
+            'data' => $figures->for($request->input('month'), now()),
         ]);
     }
 

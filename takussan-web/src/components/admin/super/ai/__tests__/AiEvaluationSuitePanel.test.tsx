@@ -1,24 +1,20 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
 import fr from '@/messages/fr.json';
-import { withIntl } from '@/test/intl';
+import { doublerLApi } from '@/test/api-simulee';
+import { SUPER_ADMIN } from '@/test/habilitations';
+import { rendre } from '@/test/rendu';
 import type { AiEvaluationRun } from '@/types/super-admin';
-import { AiEvaluationSuitePanel } from '../AiEvaluationSuitePanel';
+import { DerniereEvaluationComplete, LancerLEvaluationComplete } from '../AiEvaluationSuitePanel';
 
-const fetchSuite = vi.fn();
-const postSuite = vi.fn();
-let peutGerer = true;
+/**
+ * TCK-2459 — l'évaluation complète se lance à la main, toujours confirmée, son coût dit AVANT.
+ * TCK-3078 — rangée dans Rôles : le bouton (secondaire) et le rapport sont deux pièces, sous le harnais (ADR-0140).
+ */
 
-vi.mock('@/lib/queries/super-admin', () => ({
-  fetchAdminAiEvaluationSuite: () => fetchSuite(),
-  postAdminAiEvaluationSuite: () => postSuite(),
-}));
-vi.mock('@/components/admin/super/PlatformAbilitiesProvider', () => ({
-  usePlatformAbilities: () => ({ can: () => peutGerer }),
-}));
-vi.mock('@/components/auth/garde-double-facteur-contexte', () => ({ useGardeDoubleFacteur: () => null }));
-vi.mock('@/lib/double-facteur', () => ({ avecGardeDoubleFacteur: (fn: () => unknown) => fn() }));
+const api = doublerLApi();
+const SUITE = '/api/admin/ai/evaluations/suite';
 
 const terminee: AiEvaluationRun = {
   id: 4,
@@ -41,6 +37,12 @@ const terminee: AiEvaluationRun = {
   usd_to_xof: '600',
 };
 
+const OPERATEUR = { compte: { utilisateur: { id: 1, roles: ['super_admin'] } }, gestes: SUPER_ADMIN } as const;
+
+function afficher(options: Parameters<typeof rendre>[1] = OPERATEUR) {
+  rendre(<><LancerLEvaluationComplete /><DerniereEvaluationComplete /></>, options);
+}
+
 /** Le bouton reste désactivé tant que la dernière évaluation n'est pas lue. */
 async function boutonPret() {
   const bouton = await screen.findByTestId('ai-suite-lancer');
@@ -48,47 +50,35 @@ async function boutonPret() {
   return bouton;
 }
 
-function afficher() {
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      {withIntl(<AiEvaluationSuitePanel />)}
-    </QueryClientProvider>,
-  );
-}
-
-describe('AiEvaluationSuitePanel (TCK-2459)', () => {
-  beforeEach(() => {
-    fetchSuite.mockReset();
-    postSuite.mockReset();
-    peutGerer = true;
-  });
-
+describe('évaluation complète (TCK-2459, TCK-3078)', () => {
   it('dit le coût du dernier passage AVANT de lancer, et ne lance rien sans confirmation', async () => {
-    fetchSuite.mockResolvedValue({ data: terminee });
+    api.sur('GET', SUITE, { data: terminee });
     afficher();
 
-    fireEvent.click(await boutonPret());
+    // Le rapport par usage, en français.
+    expect(await screen.findByRole('row', { name: /Extraction des annonces du Radar/ })).toHaveTextContent('0,91');
+    await userEvent.click(await boutonPret());
 
-    expect(await screen.findByText(/dernier passage a coûté/)).toHaveTextContent(/0[.,]70/);
-    expect(postSuite).not.toHaveBeenCalled();
+    expect(await screen.findByText(/dernier passage a coûté/)).toHaveTextContent(/420\sF\sCFA/);
+    await api.auRepos();
+    expect(api.appels(SUITE).filter((a) => a.methode === 'POST')).toEqual([]);
   });
 
   it('lance après confirmation et bloque un second lancement', async () => {
-    fetchSuite.mockResolvedValue({ data: null });
-    postSuite.mockResolvedValue({ data: { ...terminee, status: 'queued', report: null } });
+    api.sur('GET', SUITE, (appel) => ({ data: appel.methode === 'GET' && api.appels(SUITE).some((a) => a.methode === 'POST') ? { ...terminee, status: 'queued', report: null } : null }));
+    api.sur('POST', SUITE, { data: { ...terminee, status: 'queued', report: null } });
     afficher();
 
-    fireEvent.click(await boutonPret());
-    fireEvent.click(await screen.findByTestId('ai-suite-confirmer'));
+    await userEvent.click(await boutonPret());
+    await userEvent.click(await screen.findByTestId('ai-suite-confirmer'));
 
-    await waitFor(() => expect(postSuite).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(api.appels(SUITE).filter((a) => a.methode === 'POST')).toHaveLength(1));
     await waitFor(() => expect(screen.getByTestId('ai-suite-lancer')).toBeDisabled());
   });
 
   it("n'offre pas le lancement à qui ne peut pas gérer le socle IA", async () => {
-    peutGerer = false;
-    fetchSuite.mockResolvedValue({ data: null });
-    afficher();
+    api.sur('GET', SUITE, { data: null });
+    afficher({ ...OPERATEUR, gestes: { level: 'support', abilities: ['platform.console.access', 'platform.ai.view'] } });
 
     await screen.findByText(fr.superAdmin.pages.ai.suite.never);
     expect(screen.queryByTestId('ai-suite-lancer')).toBeNull();

@@ -1,10 +1,12 @@
 'use client';
 
-import { TriangleAlert } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Card, CardContent } from '@/components/ui/card';
+import { EtatDeLecture } from '@/components/admin/super/briques/PageDeConsole';
+import { Button } from '@/components/ui/button';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { ApiError } from '@/lib/api';
 
 /**
  * Le refus du serveur, RENDU — et c'est la moitié front de TCK-389.
@@ -17,20 +19,37 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
  * Le texte affiché est la prose DÉJÀ LOCALISÉE de Laravel quand il y en a une (`messageErreurApi`
  * la préfère au repli) : c'est elle qui nomme la contrainte — « dépasse le plafond de 60
  * intervalles » —, et l'appelant saurait sinon seulement que « ça n'a pas marché ».
+ *
+ * TCK-3047 — seul le 422 est un « calcul refusé » (gris, maquette `console-f10-rapports`, écran « Calcul refusé ») ;
+ * avec `onReset`, « Revenir aux 12 derniers mois ». Toute autre erreur suit la console (`EtatDeLecture`) : un refus de
+ * niveau rend « Réservé », une panne « momentanément indisponible » et « Réessayer ».
  */
-export function ReportError({ erreur }: { erreur: unknown }) {
+export function ReportError({ erreur, onReset, onRetry }: { erreur: unknown; onReset?: () => void; onRetry?: () => void }) {
   const t = useTranslations('reporting');
   const messageErreur = useMessageErreurApi();
 
+  if (!(erreur instanceof ApiError && erreur.status === 422)) {
+    return (
+      <EtatDeLecture chargement={false} erreur={erreur} onRetry={onRetry}>
+        {null}
+      </EtatDeLecture>
+    );
+  }
+
   return (
-    <Card>
-      <CardContent className="flex items-start gap-3 p-4" role="alert" data-testid="report-error">
-        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />
-        <div className="space-y-0.5">
-          <p className="text-sm font-medium text-foreground">{t('error.title')}</p>
-          <p className="text-sm text-muted-foreground">{messageErreur(erreur, t('error.fallback'))}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div
+      role="alert"
+      data-testid="report-error"
+      className="flex flex-col items-center rounded-xl border border-border bg-muted/40 px-6 py-14 text-center"
+    >
+      <CircleAlert className="size-7 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+      <p className="mt-3 text-base font-semibold text-foreground">{t('error.title')}</p>
+      <p className="mt-1 max-w-md text-sm text-muted-foreground">{messageErreur(erreur, t('error.fallback'))}</p>
+      {onReset ? (
+        <Button type="button" variant="outline" size="sm" className="mt-5" onClick={onReset}>
+          {t('error.reset')}
+        </Button>
+      ) : null}
+    </div>
   );
 }
