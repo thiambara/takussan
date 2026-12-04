@@ -5,47 +5,10 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import fr from '@/messages/fr.json';
-import { withIntl } from '@/test/intl';
-import type { AdminIntegration, IntegrationWebhookLog } from '@/types/super-admin';
-import { WebhookTrailTable } from '../integrations';
-
-const integration = { id: 7, provider: 'wave', label: 'Wave' } as AdminIntegration;
-
-function ligne(id: number, status: string): IntegrationWebhookLog {
-  return {
-    id,
-    status,
-    direction: 'inbound',
-    event_type: 'payment.succeeded',
-    payload: {},
-    processed_at: null,
-    created_at: '2026-10-01T10:00:00+00:00',
-  };
-}
-
-describe('WebhookTrailTable — statut traduit (TCK-1270, P146.05)', () => {
-  it('chaque statut posé par l’API se lit par son libellé, un inconnu reste brut', () => {
-    const { container } = render(
-      withIntl(
-        <WebhookTrailTable
-          integration={integration}
-          logs={[ligne(1, 'received'), ligne(2, 'processed'), ligne(3, 'rejected'), ligne(4, 'failed'), ligne(5, 'inconnu')]}
-          loading={false}
-          error={null}
-          onClose={() => {}}
-        />,
-      ),
-    );
-
-    const badges = [...container.querySelectorAll('[data-slot="badge"]')].map((b) => b.textContent);
-    const libelles = fr.superAdmin.payments.journal.statuses;
-    expect(badges).toEqual([libelles.received, libelles.processed, libelles.rejected, libelles.failed, 'inconnu']);
-  });
-});
+// TCK-3076 — le statut traduit des notifications reçues d'une intégration est éprouvé par
+// `super-admin/integrations/__tests__/page.test.tsx` (le journal vit dans le panneau).
 
 describe('AgencyUpgradeRequestStatus — une seule déclaration (TCK-1270, P146.05)', () => {
   it('le type n’est déclaré qu’une fois dans `src`', () => {

@@ -1485,8 +1485,13 @@ function fichiersDe(dir, acc = []) {
  * ⚠ **Ce cliquet ne peut plus tomber à 0 par le seul travail de TCK-384**, et le dire est le
  * point du paragraphe : le point 4 du delta (« quand le reste atteint 0, supprimer le plafond »)
  * dépend d'un ticket sur `AppTopbar` qui n'existe pas encore.
+ *
+ * ⚠ **4 → 0, LE 2026-12-03, PAR TCK-3036.** La coque de la console en Lin ne monte plus `UserMenu`
+ * (`SuperAdminShell.tsx`, décision 1a : le compte passe par `layout/console/CompteDeConsole.tsx`) : le
+ * fichier a quitté la clôture de rendu de la console, et ses quatre occurrences avec lui. `UserMenu` n'a
+ * pas été corrigé : plus rien de la console ne le monte.
  */
-const RESTE_PLAFOND = 4;
+const RESTE_PLAFOND = 0;
 
 /**
  * LE PÉRIMÈTRE GARDÉ DE `/app` (TCK-381) — vingt-huit répertoires plus les pages.

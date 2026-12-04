@@ -39,6 +39,7 @@ import {
   type BrouillonCriteres,
 } from './criteres';
 import { useMessageRefusCible } from './useMessageRefusCible';
+import { Geste } from '@/components/admin/super/briques/Geste';
 
 /**
  * L'ordre des types : celui des filtres de la recherche publique (`FilterSidebar`, TCK-633), qui met en tête ce que
@@ -89,7 +90,7 @@ function Segments<T extends string>({ legende, options, valeur, onChange, desact
 function Section({ titre, children }: { readonly titre: string; readonly children: ReactNode }) {
   return (
     <section className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
-      <h3 className="text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">{titre}</h3>
+      <h3 className="text-detail font-medium tracking-[0.12em] text-muted-foreground uppercase">{titre}</h3>
       {children}
     </section>
   );
@@ -111,7 +112,7 @@ interface ChampNombreProps {
 function ChampNombre({ id, libelle, valeur, onChange, min = 0, max, placeholder, desactive, profil = 'entier' }: ChampNombreProps) {
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">{libelle}</Label>
+      <Label htmlFor={id} className="text-detail text-muted-foreground">{libelle}</Label>
       <Input
         profil={profil}
         id={id}
@@ -145,7 +146,16 @@ interface PanneauCibleProps {
  * Une cible de la demande dont on modifie les CRITÈRES devient épinglée (l'API le fait) : le panneau le dit avant.
  * Seuls le nom et les critères qui ont changé partent (`PATCH`).
  */
-export function PanneauCible({ open, onOpenChange, cible, onEnregistree }: PanneauCibleProps) {
+/** TCK-3037 (ADR-0142 § 2) — `targets` (POST/PATCH) : `platform.radar.publish`. Sans le geste, rien n'est rendu. */
+export function PanneauCible(props: PanneauCibleProps) {
+  return (
+    <Geste geste="platform.radar.publish">
+      <PanneauCibleAutorise {...props} />
+    </Geste>
+  );
+}
+
+function PanneauCibleAutorise({ open, onOpenChange, cible, onEnregistree }: PanneauCibleProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full max-w-md border-l border-border sm:max-w-xl" data-testid="radar-cible-panneau">
@@ -305,7 +315,7 @@ function FormulaireCible({ cible, onFermer, onEnregistree }: FormulaireCibleProp
                 <ChampNombre profil="montant" id={`${id}-prix-min`} libelle={t('form.min')} placeholder={t('form.priceMinPlaceholder')} valeur={brouillon.priceMin} onChange={(priceMin) => regler({ priceMin })} />
                 <ChampNombre profil="montant" id={`${id}-prix-max`} libelle={t('form.max')} placeholder={t('form.priceMaxPlaceholder')} valeur={brouillon.priceMax} onChange={(priceMax) => regler({ priceMax })} />
               </div>
-              <p className="text-xs text-muted-foreground">{t('form.priceHint')}</p>
+              <p className="text-detail text-muted-foreground">{t('form.priceHint')}</p>
             </fieldset>
             <fieldset className="space-y-1.5">
               <legend className="text-sm font-medium text-foreground">{t('form.bedrooms')}</legend>
@@ -350,7 +360,7 @@ function FormulaireCible({ cible, onFermer, onEnregistree }: FormulaireCibleProp
                   );
                 })}
               </div>
-              <p className="text-xs text-muted-foreground">{t('form.sitesHint')}</p>
+              <p className="text-detail text-muted-foreground">{t('form.sitesHint')}</p>
             </fieldset>
             <div className="max-w-48">
               <ChampNombre
@@ -396,7 +406,7 @@ function FormulaireCible({ cible, onFermer, onEnregistree }: FormulaireCibleProp
 
         <div className="space-y-3 border-t border-border bg-muted/30 p-4">
           <div id={`${id}-resume`} aria-live="polite" data-testid="radar-cible-apercu">
-            <p className="text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">{t('form.preview')}</p>
+            <p className="text-detail font-medium tracking-[0.12em] text-muted-foreground uppercase">{t('form.preview')}</p>
             <p className={cn('mt-1 text-sm text-pretty', resume.length > 0 ? 'text-foreground' : 'text-muted-foreground')}>
               {resume.length > 0 ? resume.join(SEPARATEUR_DU_RESUME) : t('form.previewEmpty')}
             </p>

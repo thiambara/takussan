@@ -1,0 +1,329 @@
+{
+ "ticket": "TCK-3044",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "À approuver (octobre clos hier)",
+   "route": "/super-admin/payouts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-0-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Panneau, vu par Ibrahima Fall (il peut approuver)",
+   "route": "/super-admin/payouts?reversement={id}",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-1-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Panneau, vu par Mariama Diallo (elle a clôturé)",
+   "route": "/super-admin/payouts?reversement={id}",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-2-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "À payer (après l’approbation d’Ibrahima Fall)",
+   "route": "/super-admin/payouts?etape=a-payer&reversement={id}",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-3-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Annuler un reversement",
+   "route": "/super-admin/payouts?reversement={id}",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-4-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Clôturer : fin de période et agences",
+   "route": "/super-admin/payouts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-5-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Clôturer : aperçu avant de créer",
+   "route": "/super-admin/payouts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-6-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Payés (septembre, référence et auteurs)",
+   "route": "/super-admin/payouts?etape=payes",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-7-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 8,
+   "nom": "Rien à approuver",
+   "route": "/super-admin/payouts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-8-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 9,
+   "nom": "Chargement",
+   "route": "/super-admin/payouts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-9-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-9-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-9-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 10,
+   "nom": "Erreur de lecture",
+   "route": "/super-admin/payouts",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-10-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-10-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-10-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-reversements",
+   "approche": "a",
+   "ecran": 11,
+   "nom": "Niveau Lecture : réservé",
+   "route": "/super-admin/payouts",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f10-reversements/a-11-telephone.json",
+    "bureau-1440": "references/console-f10-reversements/a-11-bureau-1440.json",
+    "bureau-1280": "references/console-f10-reversements/a-11-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/payouts",
+  "persona": "console-super-admin ; console-viewer (écran 11)",
+  "etat": "Des reversements d'octobre clos (statut pending) pour cinq agences, clôturés par un autre opérateur que la persona (écran 1) ou par elle (écran 2) ; un reversement approuvé (écran 3) ; septembre payé (écran 7). Écran 4 : panneau ouvert puis « Annuler ce reversement… ». Écrans 5-6 : « Clôturer une période… » puis « Voir ce qui sera clôturé ». Écran 8 : aucun reversement pending. Écran 9 : `--sans-attente-donnees`. Écran 10 : `--bloquer '*/api/super-admin/payouts*'`. Le téléphone de la maquette est la liste « À approuver » ou le détail en lecture.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "onglets d'étape",
+   "produit": {
+    "boiteDe": "À approuver",
+    "min": 20
+   },
+   "maquette": {
+    "boiteDe": "À approuver",
+    "min": 20
+   }
+  },
+  {
+   "nom": "table des reversements",
+   "produit": {
+    "boiteDe": "Clôturé par",
+    "min": 200
+   },
+   "maquette": {
+    "boiteDe": "Clôturé par",
+    "min": 200
+   },
+   "contenu": false
+  },
+  {
+   "nom": "panneau latéral",
+   "produit": {
+    "boiteDe": "Fiche de l’agence",
+    "min": 300
+   },
+   "maquette": {
+    "boiteDe": "Fiche de l’agence",
+    "min": 300
+   }
+  }
+ ],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
+  },
+  {
+   "appareil": "mobile",
+   "nom": "en-tête du téléphone",
+   "x": 0,
+   "y": 4,
+   "w": 390,
+   "h": 52
+  }
+ ],
+ "alias": {
+  "Clôturer une période…": "Clôturer une période…",
+  "Annuler ce reversement…": "Annuler ce reversement…",
+  "Vous confirmerez avec votre second facteur.": "Un second facteur peut vous être demandé.",
+  "Second facteur demandé.": "Un second facteur peut vous être demandé."
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "noms d'opérateurs, d'agences, montants, comptes, dates",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Ceux de l'API (exception du ticket)."
+  },
+  {
+   "ecran": "a-1-bureau-1280, a-2-bureau-1280, a-3-bureau-1280, a-4-bureau-1280",
+   "element": "colonnes Brut, Commission, Paiements de la table",
+   "propriete": "absent",
+   "exception": "ticket",
+   "motif": "Panneau ouvert : la table ne garde qu'Agence, Période, Net, Clôturé par (exception (2) du ticket), à toute largeur."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "colonne « Paiements » (« 12 loyers · 2 séjours »)",
+   "propriete": "absent",
+   "exception": "technique",
+   "motif": "La liste `GET admin/payouts` (TCK-3043) ne rend pas le nombre de paiements par reversement ; il se lit dans le panneau (`payments_count`, ventilation). Contrat d'API hors périmètre."
+  },
+  {
+   "ecran": "a-0-*, a-7-*",
+   "element": "filtre « Agence » au-dessus de la table",
+   "propriete": "ajouté",
+   "exception": "ticket",
+   "motif": "Non-régression du ticket : filtre agence par son nom (`AgencyCombobox`), absent de la maquette."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "« Ibrahima Fall peut le faire »",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "L'API ne dit pas QUI peut approuver (seulement que ce n'est pas vous) : « une autre personne doit approuver »."
+  },
+  {
+   "ecran": "a-1-*, a-3-*, a-4-*",
+   "element": "« Second facteur demandé » / « Vous confirmerez avec votre second facteur »",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "Brique `SecondFacteur` (TCK-3070) : « Un second facteur peut vous être demandé » (le step-up vaut 10 min)."
+  },
+  {
+   "ecran": "a-1-*, a-3-*",
+   "element": "le clic sur « Approuver… » / « Marquer payé… » ouvre le récapitulatif du geste",
+   "propriete": "ajouté",
+   "exception": "ticket",
+   "motif": "Brief : tout geste d'argent passe par `RecapitulatifDuGeste` (TCK-3070) ; la maquette dessine le déclencheur, pas la suite."
+  },
+  {
+   "ecran": "a-5-*",
+   "element": "« Choisir des agences » ; « 31 oct. 2026 »",
+   "propriete": "texte",
+   "exception": "ticket",
+   "motif": "L'API clôture une agence ou toutes (`agency_id` unique) : « Une agence ». Fin de période par défaut : aujourd'hui (non-régression du ticket)."
+  },
+  {
+   "ecran": "a-6-*",
+   "element": "largeur du dialogue (620 px)",
+   "propriete": "largeur",
+   "exception": "technique",
+   "motif": "`RecapitulatifDuGeste` publie 520/540/560/600 : 600."
+  },
+  {
+   "ecran": "a-6-*",
+   "element": "titre « Clôturer la période du 1er au 31 octobre »",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "Le début de période varie par agence (`period_start` de chaque plan) : « Clôturer la période jusqu’au 31 oct. »."
+  },
+  {
+   "ecran": "a-10-*",
+   "element": "« Les reversements sont momentanément indisponibles. »",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "Brique `LectureIndisponible` (TCK-3037/3083) : « Liste momentanément indisponible »."
+  },
+  {
+   "ecran": "a-*-telephone",
+   "element": "titre et sous-titre de la page sous la barre",
+   "propriete": "ajouté",
+   "exception": "technique",
+   "motif": "`PageDeConsole` (TCK-3037) rend l'en-tête de page au téléphone, comme les autres pages refaites."
+  }
+ ]
+}

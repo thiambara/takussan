@@ -1,68 +1,21 @@
-'use client';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
-import { useQuery } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
-import { AlertTriangle } from 'lucide-react';
-import {
-  SettingsSection,
-  categoryOrder,
-  CATEGORY_TITLE_NAMESPACE,
-} from '@/components/admin/super/platform-settings';
-import { fetchPlatformSettings } from '@/lib/queries/super-admin';
-import type { PlatformSettingsResponse } from '@/types/super-admin';
-import type { ApiError } from '@/lib/api';
-import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { PageHeader } from '@/components/console';
-import { ErrorState } from '@/components/feedback';
-import { Skeleton } from '@/components/ui/skeleton';
-import { WarningBanner } from '@/components/ui/warning-banner';
+import { PageDesParametres } from '@/components/admin/super/platform-settings';
+import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-server';
 
-export default function SuperAdminSettingsPage() {
-  const t = useTranslations('superAdmin.pages.settings');
-  const tShared = useTranslations('superAdmin.pages.shared');
-  const tCommon = useTranslations('common');
-  const tCategory = useTranslations(CATEGORY_TITLE_NAMESPACE);
-  const messageErreur = useMessageErreurApi();
-  const query = useQuery<PlatformSettingsResponse, ApiError>({
-    queryKey: ['super-admin', 'platform-settings'],
-    queryFn: fetchPlatformSettings,
-    staleTime: 30_000,
-  });
-  const grouped = query.data?.data;
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('superAdmin.pages.settings');
+  return { title: t('metaTitle') };
+}
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t('title')}
-        description={t('subtitle')}
-      />
-
-      <WarningBanner icon={<AlertTriangle className="size-4" aria-hidden="true" />}>
-        <p>{t('sensitiveNotice')}</p>
-      </WarningBanner>
-
-      {query.isLoading ? (
-        <Skeleton className="h-64 rounded-xl" />
-      ) : query.isError ? (
-        <ErrorState
-          message={`${tShared('loadError')} ${messageErreur(query.error)}`}
-          onRetry={() => void query.refetch()}
-          retryLabel={tCommon('actions.retry')}
-        />
-      ) : grouped ? (
-        <div className="space-y-4">
-          {categoryOrder.map((category) => {
-            const settings = grouped[category] ?? [];
-            return settings.length > 0 ? (
-              <SettingsSection
-                key={category}
-                title={tCategory(category)}
-                settings={settings}
-              />
-            ) : null;
-          })}
-        </div>
-      ) : null}
-    </div>
-  );
+/**
+ * TCK-3075 (audit 13 § 7, décision 7a) — Paramètres › Plateforme : les réglages de toute la plateforme, un sommaire,
+ * une seule barre d'enregistrement, le récapitulatif « avant → après ». Réservée au `super_admin`.
+ */
+export default async function SuperAdminSettingsPage() {
+  // TCK-3037 (ADR-0142 § 2) — avant toute lecture : sans le geste de la page, « Réservé » et rien de lu.
+  const reservee = await garderPageDeConsole('/super-admin/settings');
+  if (reservee) return reservee;
+  return <PageDesParametres />;
 }

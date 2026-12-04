@@ -5,7 +5,9 @@ namespace Tests\Feature\Api\Admin;
 use App\Models\Agency;
 use App\Models\AgencySubscription;
 use App\Models\Enums\AgencySubscriptionStatus;
+use App\Models\Enums\PropertyStatus;
 use App\Models\Plan;
+use App\Models\Property;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
@@ -110,6 +112,58 @@ class AgencySubscriptionOverridesTest extends TestCase
 
         $this->assertEquals(1.0, (float) $subscription->refresh()->platform_fee_pct_override);
         $this->assertEquals(['max_agents' => 20], $subscription->limits_override);
+    }
+
+    /** TCK-3080 (AC6) — clore un abonnement est motivé : sans `reason`, 422 ; avec, l'activité le porte. */
+    public function test_clore_un_abonnement_exige_un_motif_journalise(): void
+    {
+        $actor = $this->actingAsRole('super_admin');
+        [$agency, $subscription] = $this->abonnementDeroge();
+
+        $this->postJson("/api/admin/agencies/{$agency->id}/subscription/cancel")->assertStatus(422)->assertJsonValidationErrors('reason');
+        $this->postJson("/api/admin/agencies/{$agency->id}/subscription/cancel", ['reason' => 'abc'])->assertStatus(422);
+        $this->assertNull($subscription->fresh()->ended_at);
+
+        $this->postJson("/api/admin/agencies/{$agency->id}/subscription/cancel", ['reason' => 'Agence fermée à sa demande.'])
+            ->assertOk()
+            ->assertJsonPath('data.status', AgencySubscriptionStatus::Ended->value);
+
+        $activite = Activity::query()->where('event', 'super_admin_subscription_cancelled')->where('causer_id', $actor->id)->sole();
+        $this->assertSame('Agence fermée à sa demande.', $activite->properties['reason']);
+    }
+
+    /**
+     * TCK-3080 (AC6) — l'aperçu d'un changement de plan dit ce que `assign()` ferait (mêmes fonctions de quota),
+     * dont les dépassements, et n'écrit rien : 52 biens publiés pour un plan à 40 → 12 au-delà.
+     */
+    public function test_l_apercu_d_un_plan_dit_les_depassements_sans_rien_ecrire(): void
+    {
+        $this->actingAsRole('super_admin');
+        [$agency, $subscription] = $this->abonnementDeroge();
+        $cible = Plan::query()->create([
+            'code' => 'mini', 'label' => 'Mini', 'monthly_price_xof' => 15000, 'platform_fee_pct' => 4, 'trial_days' => 0,
+            'limits' => ['max_agents' => 50, 'max_active_listings' => 40, 'max_branches' => 1], 'is_active' => true, 'sort_order' => 5,
+        ]);
+        Property::factory()->count(52)->create(['agency_id' => $agency->id, 'status' => PropertyStatus::Published]);
+        $lignes = AgencySubscription::query()->count();
+
+        $this->getJson("/api/admin/agencies/{$agency->id}/subscription/preview?plan_id={$cible->id}")
+            ->assertOk()
+            ->assertJsonPath('data.over_quota.properties', 12)
+            ->assertJsonPath('data.over_quota.agents', 0)
+            ->assertJsonPath('data.to.plan.code', 'mini')
+            ->assertJsonPath('data.to.monthly_amount', '15000.00')
+            ->assertJsonPath('data.to.fee_pct', '4.00')
+            ->assertJsonPath('data.to.limits.max_active_listings', 40)
+            // Le plan courant avec ses dérogations (commission 1 %, 20 agents).
+            ->assertJsonPath('data.from.plan.code', 'pro')
+            ->assertJsonPath('data.from.fee_pct', '1.00')
+            ->assertJsonPath('data.from.limits.max_agents', 20);
+
+        $this->assertSame($lignes, AgencySubscription::query()->count());
+        $this->assertNull($subscription->fresh()->ended_at);
+
+        $this->getJson("/api/admin/agencies/{$agency->id}/subscription/preview")->assertStatus(422);
     }
 
     /** @return array{Agency, AgencySubscription} */

@@ -82,7 +82,8 @@ const RELAIS = {
   announcements: 'announcements',
   'impersonation/proxy': '',
   'super-admin': 'admin',
-  'super-admin-properties': 'properties',
+  // 2026-12-03 — TCK-3053 : le relais du catalogue des biens vise l'espace de la console, plus la route de l'agence.
+  'super-admin-properties': 'admin/properties',
 };
 
 /**

@@ -1,22 +1,25 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchRadarMatches } from '@/lib/queries/radar';
-import { EXTRACTED, fiche, rendreFiche, reponseMatches } from './support';
+import { doublerLApi } from '@/test/api-simulee';
+import { navigationDeTest } from '@/test/navigation-url';
+import { EXTRACTED, fiche, rendreFiche } from './support';
 
 /**
  * TCK-2466, affiché par TCK-2469 à la demande de la session — une valeur lue sur la page (`source: "page"`) le dit, et
  * quand le modèle la contredisait (`source_conflict`), la fiche montre ce qu'il proposait, dans le vocabulaire du champ.
  */
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
-vi.mock('@/lib/queries/radar', async (importOriginal) => (await import('./mocks')).mockRadarQueries(await importOriginal<object>()));
-vi.mock('@/lib/queries/referentiel-public', async () => (await import('./mocks')).mockReferentiel());
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation-url')).moduleNavigation,
+  usePathname: () => '/super-admin/radar/1',
+}));
 
 Element.prototype.scrollIntoView = vi.fn();
 
+const api = doublerLApi();
+
 beforeEach(() => {
-  vi.mocked(fetchRadarMatches).mockReset().mockResolvedValue(reponseMatches([]));
+  navigationDeTest.reinitialiser();
 });
 
 const LUE_SUR_LA_PAGE = fiche({
@@ -35,7 +38,7 @@ const LUE_SUR_LA_PAGE = fiche({
 
 describe('La fiche dit ce qui a été lu sur la page (TCK-2466)', () => {
   it('« Lu sur la page » sur chaque champ lu, et rien sur un champ du modèle', async () => {
-    await rendreFiche(LUE_SUR_LA_PAGE);
+    await rendreFiche(api, LUE_SUR_LA_PAGE);
 
     expect(screen.getByTestId('champ-contract-lu-sur-la-page')).toHaveTextContent('Lu sur la page');
     expect(screen.getByTestId('champ-price-lu-sur-la-page')).toBeInTheDocument();
@@ -45,7 +48,7 @@ describe('La fiche dit ce qui a été lu sur la page (TCK-2466)', () => {
   });
 
   it('une contradiction alerte par son libellé et montre la valeur que l\'IA proposait, mise en forme', async () => {
-    await rendreFiche(LUE_SUR_LA_PAGE);
+    await rendreFiche(api, LUE_SUR_LA_PAGE);
 
     const prix = screen.getByTestId('champ-price');
     expect(prix).toHaveAttribute('data-alerte', 'true');
@@ -59,7 +62,7 @@ describe('La fiche dit ce qui a été lu sur la page (TCK-2466)', () => {
   });
 
   it('en anglais aussi, sans repli français', async () => {
-    await rendreFiche(LUE_SUR_LA_PAGE, 'en');
+    await rendreFiche(api, LUE_SUR_LA_PAGE, { locale: 'en' });
 
     expect(screen.getByTestId('champ-contract-lu-sur-la-page')).toHaveTextContent('Read on the page');
     expect(screen.getByTestId('champ-price-proposition-ia')).toHaveTextContent(/^The AI suggested: /);

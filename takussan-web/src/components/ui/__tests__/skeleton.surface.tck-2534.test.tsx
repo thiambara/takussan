@@ -5,29 +5,25 @@
  * `bg-muted` sur le `<main>` `bg-muted` de la coque — rgb(241, 236, 224) sur rgb(241, 236, 224).
  *
  * ⚠ jsdom ne calcule ni Tailwind ni `color-mix()` : ce test garde le BRANCHEMENT (le squelette lit
- * `--skeleton`, la coque super-admin le pose, rien d'autre ne le pose), et la différence des couleurs
+ * `--skeleton`, rien ne le pose depuis TCK-3036), et la différence des couleurs
  * calculées est relevée au navigateur (Notes d'implémentation du ticket, AC1 et AC2).
  */
 import { describe, expect, it, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 
-import { withIntl } from '@/test/intl';
+import { doublerLApi } from '@/test/api-simulee';
+import { rendre } from '@/test/rendu';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import type { User } from '@/types/user';
 import { SuperAdminShell } from '@/components/layout/SuperAdminShell';
 import { Skeleton } from '../skeleton';
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation-url')).moduleNavigation,
   usePathname: () => '/super-admin/boosts/agences',
-  useSearchParams: () => ({ get: () => null, toString: () => '' }),
 }));
 
-vi.mock('@/hooks/useImpersonation', () => ({
-  useImpersonationCourante: () => ({ data: null }),
-  useQuitterImpersonation: () => ({ mutate: vi.fn(), isPending: false }),
-}));
+const api = doublerLApi();
 
 const user = { id: 1, first_name: 'Awa', last_name: 'Diop', email: 'awa@example.test', roles: ['super_admin'] } as unknown as User;
 
@@ -45,29 +41,25 @@ describe('Skeleton — contraste sur sa surface (TCK-2534)', () => {
     expect(squelette).not.toHaveClass('bg-muted');
   });
 
-  it('la zone `main` de la console super-admin, fond `--muted`, pose un `--skeleton` qui n’est pas `--muted`', () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      withIntl(
-        <QueryClientProvider client={queryClient}>
-          <SuperAdminShell user={user} abilities={SUPER_ADMIN}>
-            <Skeleton data-testid="squelette" />
-          </SuperAdminShell>
-        </QueryClientProvider>,
-      ),
+  // TCK-3036 — la coque de la console a quitté `bg-muted` : son contenu est sur `background`, comme `/app`. Le
+  // squelette y garde donc sa couleur de repli (`--muted`), qui se distingue de `background` ; la coque ne pose plus
+  // `--skeleton`, et aucun ancêtre de la page ne le pose.
+  it('la zone `main` de la console, fond `background`, ne pose aucun `--skeleton` : le squelette lit `--muted`', () => {
+    api.parDefaut({ data: [], meta: { total: 0 } });
+    rendre(
+      <SuperAdminShell user={user} abilities={SUPER_ADMIN}>
+        <Skeleton data-testid="squelette" />
+      </SuperAdminShell>,
+      { compte: { utilisateur: user as never }, gestes: SUPER_ADMIN },
     );
 
     const main = screen.getByRole('main');
-    expect(main).toHaveClass('bg-muted');
-    const declaration = declarationSkeleton(main);
-    expect(declaration).not.toBeNull();
-    // Un mélange vers le texte, qui suit le thème — jamais `--muted` lui-même (le défaut corrigé).
-    expect(declaration).toContain('var(--foreground)');
-    expect(declaration).not.toBe('[--skeleton:var(--muted)]');
-
-    // Le squelette de la page hérite de CETTE déclaration : aucun ancêtre plus proche ne la redéfinit.
-    let ancetre = screen.getByTestId('squelette').parentElement;
-    while (ancetre !== null && declarationSkeleton(ancetre) === null) ancetre = ancetre.parentElement;
-    expect(ancetre).toBe(main);
+    expect(main).toHaveClass('bg-background');
+    expect(main).not.toHaveClass('bg-muted');
+    let ancetre: Element | null = screen.getByTestId('squelette');
+    while (ancetre !== null) {
+      expect(declarationSkeleton(ancetre)).toBeNull();
+      ancetre = ancetre.parentElement;
+    }
   });
 });

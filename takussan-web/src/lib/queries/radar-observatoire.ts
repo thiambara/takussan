@@ -18,15 +18,20 @@ import type {
  * sur une liste déjà reçue.
  */
 
-/** Les colonnes de l'annonceur que la ligne du classement affiche (`RadarAdvertiser::$queryFields`). */
-export const RADAR_RANKING_FIELDS = ['id', 'display_name', 'phone', 'nature'] as const;
+/**
+ * Les colonnes de l'annonceur que la ligne du classement affiche (`RadarAdvertiser::$queryFields`). TCK-3068 : le numéro
+ * n'est plus affiché (la recherche, elle, le lit côté API) ; `user_id` mène au compte (« Voir le compte › »).
+ */
+export const RADAR_RANKING_FIELDS = ['id', 'display_name', 'nature', 'user_id'] as const;
 
 /**
  * Les sections que l'onglet « Marché » affiche. `fields[radar_observatory]` est inerte pour `HasQueryBuilder` (aucune table de
  * ce nom) : ce sont les sections, lues par `RadarObservatoryRequest`, et l'API ne calcule que celles-là.
  */
+// TCK-3068 (décision 6a) — `gone_sources` quitte le Marché : les sources disparues de biens publiés sont une file des
+// Annonces, dont le compte vient du tableau de bord (`source_gone_online`). Plus rien ne la rend : elle ne se demande plus.
 export const RADAR_MARKET_SECTIONS: readonly RadarObservatorySection[] = [
-  'summary', 'price_per_m2', 'time_on_market', 'supply_gap', 'natures', 'gone_sources',
+  'summary', 'price_per_m2', 'time_on_market', 'supply_gap', 'natures',
 ];
 
 export const radarObservatoireKeys = {

@@ -14,6 +14,7 @@ import type { RadarListingDetail, RadarListingDetailResponse } from '@/types/rad
 import { ErreurDialogue } from './DialoguesFiche';
 import { peutChangerAnnonceur } from './gestes';
 import type { CorrectionsFiche } from './useCorrectionsFiche';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 
 interface RadarDroppedPhonesProps {
   readonly detail: RadarListingDetail;
@@ -55,6 +56,8 @@ export function RadarDroppedPhones({ detail, corrections }: RadarDroppedPhonesPr
   const retenus = detail.extracted?.phones ?? [];
   const ecartes = (detail.extracted?.phones_dropped ?? []).filter((phone) => !retenus.includes(phone));
   const permis = peutChangerAnnonceur(detail.stage);
+  // TCK-3037 — `PATCH listings/{listing}` : `platform.radar.operate` ; sans lui, le bouton n'existe pas.
+  const autorise = usePeutAgir('platform.radar.operate');
   const courant = detail.advertiser?.phone ?? null;
 
   const confirmer = async () => {
@@ -67,8 +70,8 @@ export function RadarDroppedPhones({ detail, corrections }: RadarDroppedPhonesPr
     <li key={phone} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-card px-3 py-2 text-sm">
       <span className="font-mono text-foreground">{phone}</span>
       {phone === courant ? (
-        <span className="text-xs font-medium text-muted-foreground">{t('currentAdvertiser')}</span>
-      ) : (
+        <span className="text-detail font-medium text-muted-foreground">{t('currentAdvertiser')}</span>
+      ) : !autorise ? null : (
         <Button
           type="button"
           size="sm"
@@ -112,7 +115,7 @@ export function RadarDroppedPhones({ detail, corrections }: RadarDroppedPhonesPr
       ) : null}
 
       <div role="group" aria-label={t('kept')} className="space-y-1.5" data-testid="radar-phones-kept">
-        <p className="text-xs font-medium text-muted-foreground">{t('kept')}</p>
+        <p className="text-detail font-medium text-muted-foreground">{t('kept')}</p>
         {retenus.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('keptNone')}</p>
         ) : (
@@ -122,8 +125,8 @@ export function RadarDroppedPhones({ detail, corrections }: RadarDroppedPhonesPr
 
       {ecartes.length > 0 ? (
         <div role="group" aria-label={t('dropped')} className="space-y-1.5 rounded-lg border border-warning/60 bg-warning/5 p-3" data-testid="radar-phones-dropped">
-          <p className="text-xs font-medium text-foreground">{t('dropped')}</p>
-          <p className="flex items-start gap-1.5 text-xs text-warning">
+          <p className="text-detail font-medium text-foreground">{t('dropped')}</p>
+          <p className="flex items-start gap-1.5 text-detail text-warning">
             <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
             {t('droppedWarning')}
           </p>

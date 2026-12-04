@@ -15,7 +15,8 @@ function Label({
     <label
       data-slot="label"
       className={cn(
-        "text-sm font-medium leading-none text-foreground select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60",
+        // ADR-0142 (amendement du 2026-12-03) — `text-etiquette` : `text-sm` hors de la console, 13 px sous elle.
+        "text-etiquette font-medium leading-none text-foreground select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60",
         className
       )}
       {...props}

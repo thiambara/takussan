@@ -14,7 +14,9 @@ class MaintenanceController extends Controller
 
     public function show(): JsonResponse
     {
-        return $this->json(['data' => $this->maintenance->status()]);
+        // TCK-3074 — la console lit en plus la fenêtre courante avec son auteur, et l'histoire ; le statut public
+        // (`MaintenanceStatusController`) reste `status()` seul : il ne nomme personne.
+        return $this->json(['data' => $this->maintenance->status() + $this->maintenance->consoleView()]);
     }
 
     public function store(StoreMaintenanceRequest $request): JsonResponse

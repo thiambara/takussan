@@ -3,6 +3,8 @@
 namespace App\Services\Radar;
 
 use App\Models\Enums\RadarListingStage;
+use App\Models\RadarAdvertiser;
+use App\Models\RadarConsent;
 use App\Models\RadarOutreach;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,16 +44,48 @@ final class RadarFollowUps
             ->whereHas('listings', fn (Builder $q) => $q->where('radar_listings.stage', RadarListingStage::Contacted->value));
     }
 
-    /** @return Builder<RadarOutreach> */
+    /**
+     * TCK-3060 (décision 1a) — « à relancer » : les messages ouverts échus, SAUF ceux d'un annonceur qui a répondu
+     * ({@see self::pendingReplies()}) : il n'attend plus, il a répondu, et la file « Réponses à lire » le porte. Le tableau
+     * de bord (`follow_ups_due`), l'accueil (`radar_follow_ups`) et la file de la liste lisent tous CETTE définition.
+     *
+     * @return Builder<RadarOutreach>
+     */
     public function due(): Builder
     {
-        return $this->open()->where('radar_outreaches.sent_at', '<=', now()->subDays($this->afterDays()));
+        return $this->withoutReplied($this->open()->where('radar_outreaches.sent_at', '<=', now()->subDays($this->afterDays())));
     }
 
-    /** @return Builder<RadarOutreach> */
+    /** @return Builder<RadarOutreach> « en attente » : avant l'échéance, et pas d'un annonceur qui a répondu (TCK-3060). */
     public function awaiting(): Builder
     {
-        return $this->open()->where('radar_outreaches.sent_at', '>', now()->subDays($this->afterDays()));
+        return $this->withoutReplied($this->open()->where('radar_outreaches.sent_at', '>', now()->subDays($this->afterDays())));
+    }
+
+    /**
+     * TCK-3060 (décision 1a) — LA définition d'une « réponse à lire » : une réponse non confirmée et non révoquée, sur un
+     * message SANS issue, quelle que soit sa preuve (reçue par l'API ou captures déposées à la main), d'un annonceur qui
+     * ne s'est pas opposé (un STOP l'emporte). Une lecture, pas une règle d'envoi : le verrou d'ADR-0081
+     * (`RadarOutreachWorkflow::refuseIfReplyPending()`) ne bloque toujours que sur une réponse `provider_message`.
+     *
+     * @return Builder<RadarConsent>
+     */
+    public function pendingReplies(): Builder
+    {
+        return RadarConsent::query()
+            ->whereNull('radar_consents.confirmed_at')
+            ->whereNull('radar_consents.revoked_at')
+            ->whereIn('radar_consents.radar_outreach_id', RadarOutreach::query()->whereNull('outcome')->select('id'))
+            ->whereIn('radar_consents.radar_advertiser_id', RadarAdvertiser::query()->whereNull('do_not_contact_at')->select('id'));
+    }
+
+    /**
+     * @param  Builder<RadarOutreach>  $query
+     * @return Builder<RadarOutreach>
+     */
+    private function withoutReplied(Builder $query): Builder
+    {
+        return $query->whereNotIn('radar_outreaches.radar_advertiser_id', $this->pendingReplies()->select('radar_consents.radar_advertiser_id'));
     }
 
     public function dueAt(RadarOutreach $outreach): CarbonInterface

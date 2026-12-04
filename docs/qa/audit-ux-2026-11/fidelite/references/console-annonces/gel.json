@@ -1,0 +1,56 @@
+{
+ "page": "console-annonces",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "Liste",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Nouvelle annonce (brouillon vide)",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Tiroir rempli, aperçu « Critique »",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Confirmation avec l’audience",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Annonce en diffusion, en modification",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Chargement",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Liste vide",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Panne de lecture",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Niveau Support (réservé)",
+   "sansBureau": null
+  }
+ ]
+}

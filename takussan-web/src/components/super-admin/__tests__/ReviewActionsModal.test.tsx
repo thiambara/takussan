@@ -7,6 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
+// TCK-3037 — les actions de ces écrans se jugent par le geste de l'opérateur : un `super_admin` les porte toutes.
+import { PlatformAbilitiesProvider } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { SUPER_ADMIN } from '@/test/habilitations';
 import {
   approveAdminAgencyUpgradeRequest,
   rejectAdminAgencyUpgradeRequest,
@@ -51,7 +54,7 @@ function renderModal(mode: ReviewMode, onDecided?: () => void) {
   return render(
     withIntl(
       <ToastProvider>
-        <QueryClientProvider client={queryClient}>
+        <QueryClientProvider client={queryClient}><PlatformAbilitiesProvider value={SUPER_ADMIN}>
           <ReviewActionsModal
             open
             mode={mode}
@@ -59,7 +62,7 @@ function renderModal(mode: ReviewMode, onDecided?: () => void) {
             onOpenChange={() => {}}
             onDecided={onDecided}
           />
-        </QueryClientProvider>
+        </PlatformAbilitiesProvider></QueryClientProvider>
       </ToastProvider>,
     ),
   );
@@ -165,9 +168,9 @@ describe('<ReviewActionsModal>', () => {
     render(
       withIntl(
         <ToastProvider>
-          <QueryClientProvider client={queryClient}>
+          <QueryClientProvider client={queryClient}><PlatformAbilitiesProvider value={SUPER_ADMIN}>
             <Hote />
-          </QueryClientProvider>
+          </PlatformAbilitiesProvider></QueryClientProvider>
         </ToastProvider>,
       ),
     );

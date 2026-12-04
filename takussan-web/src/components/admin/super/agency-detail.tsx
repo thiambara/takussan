@@ -5,107 +5,119 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowUpRight,
-  BadgeCheck,
-  Ban,
-  Building2,
-  CheckCircle2,
-  Clock,
-  CreditCard,
-  ExternalLink,
-  Home,
-  RotateCcw,
-  ShieldCheck,
-  ShieldOff,
-  Users,
-} from 'lucide-react';
-import { StatCard, StatusBadge, type StatusTone } from '@/components/console';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ArrowRight, ExternalLink, MoreHorizontal } from 'lucide-react';
+import { StatusBadge, type StatusTone } from '@/components/console';
 import type { AgencyStatus } from '@/types/agency';
-import { ErrorState } from '@/components/feedback';
-import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
   fetchAdminAgencyDetail,
   fetchAdminAgencyHealth,
-  fetchAdminAgencyKyc,
   fetchAdminAgencyProperties,
   fetchAdminAgencyTeam,
   postAgencyAction,
   type AgencyModerationAction,
 } from '@/lib/queries/super-admin';
-import { AdminAgencySubscriptionPanel } from '@/components/billing/AdminAgencySubscriptionPanel';
-import { KycDossierTimeline, KycReviewPanel } from '@/components/kyc/kyc-components';
-import type {
-  AdminAgencyDetail,
-  AdminAgencyHealth,
-  AdminAgencyTeamMember,
-  AdminPropertyRow,
-  KycDossier,
-} from '@/types/super-admin';
+import {
+  AdminAgencySubscriptionPanel,
+  DialogueChangerDePlan,
+  DialogueClore,
+  useGestesDAbonnementRendus,
+} from '@/components/billing/AdminAgencySubscriptionPanel';
+import type { AdminAgencyDecision, AdminAgencyDetail, AdminAgencyKyc, AdminPropertyRow } from '@/types/super-admin';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ESPACES_DES_LIBELLES_DE_BIEN, libelleDeBien } from '@/lib/biens/libelles-de-bien';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 import { AVEC_MOTIF, GESTE_DE_TRANSITION, transitionsDeModeration } from './agency-moderation';
-import { usePlatformAbilities } from './PlatformAbilitiesProvider';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
+import { EtatDeLecture } from '@/components/admin/super/briques/PageDeConsole';
+import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import type { GesteDeConsole } from '@/lib/navigation/inventaire-console';
+import type { PlatformLevel } from '@/lib/platform-abilities';
+import { cn } from '@/lib/utils';
 import { FILTRES_LISTE_AGENCES, retourALaListe } from './retour-de-liste';
-import { DUREE_URL_SIGNEE_KYC_MS, rafraichirAvantExpiration } from '@/lib/url-signee';
+import { POINT, TON_DU_KYC, joursEntre } from './agences/ListeDesAgences';
+import {
+  OngletApercu,
+  OngletArgent,
+  OngletEquipe,
+  OngletHistorique,
+  OngletKyc,
+  lienOuvert,
+} from './agences/fiche/OngletsDeLaFiche';
 
 type Action = AgencyModerationAction;
-type Tab = 'kyc' | 'subscription' | 'team' | 'properties' | 'transactions';
 
 /**
- * P168.05 — les valeurs acceptées par `?tab=` ; le défaut `kyc` reste hors de l'URL. Exportée :
- * le lien « agence » du profil utilisateur mène à `?tab=team`, et se vérifie contre CETTE table.
+ * TCK-3084 (audit 09, chantier E ; décisions 1a et 2a) — **la fiche d'agence de la console** : un en-tête de décision
+ * (KYC, plan, contact de l'admin, menu « ⋯ » des gestes graves), une bande « À décider » quand quelque chose attend
+ * Takussan, et des onglets rendus selon le niveau, **Aperçu pour tous** et par défaut.
+ *
+ * Le geste avant le lien (ADR-0142 § 2, TCK-3082) : un onglet que le niveau ne lit pas n'est ni rendu ni requêté ;
+ * chaque lien sortant passe par l'inventaire ; aucun bouton d'écriture hors `super_admin`. Retirés par décision :
+ * « Vérifier », « Dévérifier », la bande sombre de modération, la décision KYC dans la fiche, l'onglet Transactions.
+ */
+export type OngletDeLaFiche = 'apercu' | 'kyc' | 'abonnement' | 'equipe' | 'biens' | 'argent' | 'historique';
+
+/**
+ * Chaque onglet porte le geste de la route d'API qu'il lit ; `sauf` écarte un niveau que le geste seul ne distingue
+ * pas : le `support` (qui lit tout ce que lit le `viewer`) n'a pas d'onglet Abonnement — son plan se lit dans
+ * l'en-tête (maquette, tranché à la rédaction). `…/kyc` et `…/money` ne déclarent aucun geste : la sentinelle.
+ */
+const ONGLETS: readonly { id: OngletDeLaFiche; geste: GesteDeConsole; sauf?: readonly PlatformLevel[] }[] = [
+  { id: 'apercu', geste: 'platform.agencies.view' },
+  { id: 'kyc', geste: 'super_admin' },
+  { id: 'abonnement', geste: 'platform.agencies.view', sauf: ['support'] },
+  { id: 'equipe', geste: 'platform.users.view' },
+  { id: 'biens', geste: 'platform.agencies.view' },
+  { id: 'argent', geste: 'super_admin' },
+  { id: 'historique', geste: 'platform.agencies.view' },
+];
+
+/**
+ * P168.05 — les valeurs de l'ANCIEN `?tab=`, toujours acceptées (un lien partagé reste bon) et traduites vers
+ * `?onglet=`. Exportée : le lien « agence » du profil utilisateur mène encore à `?tab=team`.
  */
 export const AGENCY_DETAIL_TABS = ['kyc', 'subscription', 'team', 'properties', 'transactions'] as const;
+const ANCIEN_ONGLET: Readonly<Record<(typeof AGENCY_DETAIL_TABS)[number], OngletDeLaFiche>> = {
+  kyc: 'kyc',
+  subscription: 'abonnement',
+  team: 'equipe',
+  properties: 'biens',
+  // L'onglet Transactions est retiré : ses chiffres sont dans l'Aperçu.
+  transactions: 'apercu',
+};
 
-function isAgencyTab(value: string | null | undefined): value is Tab {
-  return !!value && (AGENCY_DETAIL_TABS as readonly string[]).includes(value);
+function ongletDemande(params: { get: (cle: string) => string | null }): OngletDeLaFiche | null {
+  const onglet = params.get('onglet');
+  if (onglet && ONGLETS.some((o) => o.id === onglet)) return onglet as OngletDeLaFiche;
+  const ancien = params.get('tab');
+  if (ancien && ancien in ANCIEN_ONGLET) return ANCIEN_ONGLET[ancien as keyof typeof ANCIEN_ONGLET];
+  return null;
 }
-
-/** La donnée porte la CLÉ, le rendu la résout (`superAdmin.agencyDetail.tabs.*`). */
-const TABS: { id: Tab; icon: typeof Users }[] = [
-  { id: 'kyc', icon: ShieldCheck },
-  { id: 'subscription', icon: CreditCard },
-  { id: 'team', icon: Users },
-  { id: 'properties', icon: Home },
-  { id: 'transactions', icon: CreditCard },
-];
 
 type ActionMeta = { title: string; description: string; phrase: string; label: string; destructive?: boolean };
 
-/**
- * TCK-292 — fabrique plutôt que table figée. Les descriptions diffèrent VOLONTAIREMENT de celles
- * d'`AgencyModerationCard` (deux écrans, deux formulations) : ne pas fusionner les deux jeux.
- * La phrase de confirmation reste un jeton technique — elle est comparée à la frappe.
- */
+/** La phrase de confirmation reste un jeton technique : elle est comparée à la frappe. */
 function actionMeta(t: (key: string) => string): Record<Action, ActionMeta> {
   return {
-    verify: {
-      title: t('actions.verify.title'),
-      description: t('actions.verify.description'),
-      phrase: 'VERIFIER',
-      label: t('actions.verify.label'),
-    },
     suspend: {
       title: t('actions.suspend.title'),
       description: t('actions.suspend.description'),
       phrase: 'SUSPENDRE',
       label: t('actions.suspend.label'),
-      destructive: true,
-    },
-    unverify: {
-      title: t('actions.unverify.title'),
-      description: t('actions.unverify.description'),
-      phrase: 'DEVERIFIER',
-      label: t('actions.unverify.label'),
       destructive: true,
     },
     reinstate: {
@@ -117,21 +129,6 @@ function actionMeta(t: (key: string) => string): Record<Action, ActionMeta> {
   };
 }
 
-/** L'icône et le rendu de chaque transition : `suspend` est le seul geste rouge. */
-const BOUTONS: Record<Action, { icon: typeof Ban; variant: 'default' | 'destructive' | 'outline' }> = {
-  verify: { icon: CheckCircle2, variant: 'default' },
-  suspend: { icon: Ban, variant: 'destructive' },
-  unverify: { icon: ShieldOff, variant: 'outline' },
-  reinstate: { icon: RotateCcw, variant: 'default' },
-};
-
-/** TCK-292 — la donnée porte la CLÉ, le rendu la résout (`superAdmin.agencyStatus.*`). */
-const STATUS_KEY: Record<AgencyStatus, string> = {
-  active: 'active',
-  inactive: 'inactive',
-  suspended: 'suspended',
-};
-
 const STATUS_TONES: Record<AgencyStatus, StatusTone> = {
   active: 'success',
   inactive: 'neutral',
@@ -139,266 +136,448 @@ const STATUS_TONES: Record<AgencyStatus, StatusTone> = {
 };
 
 export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
-  const t = useTranslations('superAdmin.agencyDetail');
+  const t = useTranslations('superAdmin.ficheAgence');
   const router = useRouter();
   const searchParams = useSearchParams();
-  const demande = searchParams.get('tab');
-  const activeTab: Tab = isAgencyTab(demande) ? demande : 'kyc';
-  const setActiveTab = (next: Tab) => {
+  const peut = useAutorisation();
+  const { level } = usePlatformAbilities();
+  const litLesPersonnes = peut('platform.users.view');
+  // Fidélité TCK-3084 — au téléphone, la carte d'identité compacte de la maquette (`TelApercu`), pas l'en-tête du bureau.
+  const telephone = useMatchesMaxWidth(767);
+
+  // Les onglets du niveau, dans l'ordre ; Aperçu par défaut pour tous (2a). Un onglet demandé hors du niveau retombe
+  // sur Aperçu, sans erreur.
+  const onglets = ONGLETS.filter((o) => peut(o.geste) && !(level && o.sauf?.includes(level)));
+  const lisible = (id: OngletDeLaFiche) => onglets.some((o) => o.id === id);
+  const demande = ongletDemande(searchParams);
+  const actif: OngletDeLaFiche = demande && lisible(demande) ? demande : 'apercu';
+  const changerDOnglet = (suivant: OngletDeLaFiche) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (next === 'kyc') {
-      params.delete('tab');
-    } else {
-      params.set('tab', next);
-    }
+    params.delete('tab');
+    if (suivant === 'apercu') params.delete('onglet');
+    else params.set('onglet', suivant);
     const qs = params.toString();
     router.replace(qs ? `?${qs}` : '?');
   };
-  const [detailQuery, healthQuery, teamQuery, propertiesQuery, kycQuery] = useQueries({
-    queries: [
-      {
-        queryKey: ['super-admin', 'agency', agencyId],
-        queryFn: () => fetchAdminAgencyDetail(agencyId),
-      },
-      {
-        queryKey: ['super-admin', 'agency', agencyId, 'health'],
-        queryFn: () => fetchAdminAgencyHealth(agencyId),
-      },
-      {
-        queryKey: ['super-admin', 'agency', agencyId, 'team'],
-        queryFn: () => fetchAdminAgencyTeam(agencyId),
-      },
-      {
-        queryKey: ['super-admin', 'agency', agencyId, 'properties'],
-        queryFn: () => fetchAdminAgencyProperties(agencyId),
-      },
-      {
-        queryKey: ['super-admin', 'agency', agencyId, 'kyc'],
-        queryFn: () => fetchAdminAgencyKyc(agencyId),
-        // TCK-1024 — les pièces portent un `signed_url` de 15 min.
-        ...rafraichirAvantExpiration(DUREE_URL_SIGNEE_KYC_MS),
-      },
-    ],
+
+  const detail = useQuery({
+    queryKey: ['super-admin', 'agency', agencyId],
+    // Non-fuite : l'administrateur principal n'est pas demandé au niveau qui ne lit pas les personnes.
+    queryFn: () => fetchAdminAgencyDetail(agencyId, { litLesPersonnes }),
+  });
+  const sante = useQuery({
+    queryKey: ['super-admin', 'agency', agencyId, 'health'],
+    queryFn: () => fetchAdminAgencyHealth(agencyId),
+    enabled: actif === 'apercu',
+  });
+  // Équipe et Biens : lus pour leur compte dans l'onglet ; l'équipe, seulement au niveau qui la lit.
+  const equipe = useQuery({
+    queryKey: ['super-admin', 'agency', agencyId, 'team'],
+    queryFn: () => fetchAdminAgencyTeam(agencyId),
+    enabled: lisible('equipe'),
+  });
+  const biens = useQuery({
+    queryKey: ['super-admin', 'agency', agencyId, 'properties'],
+    queryFn: () => fetchAdminAgencyProperties(agencyId),
+    enabled: lisible('biens'),
   });
 
-  if (detailQuery.isLoading) {
+  if (detail.isLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-36 rounded-xl" />
+        <Skeleton className="h-28 rounded-xl" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-24 rounded-xl" />
+            <Skeleton key={index} className="h-20 rounded-xl" />
           ))}
         </div>
       </div>
     );
   }
 
-  if (detailQuery.isError || !detailQuery.data) {
+  if (detail.isError || !detail.data) {
+    // L'état gris de la console (« momentanément indisponible », « Réessayer »), avec le retour.
     return (
       <div className="space-y-6">
         <BackToAgencies />
-        <ErrorState message={t('loadError')} />
+        <EtatDeLecture chargement={false} erreur={detail.error ?? new Error('agence')} onRetry={() => void detail.refetch()}>
+          {null}
+        </EtatDeLecture>
       </div>
     );
   }
 
-  const agency = detailQuery.data.data;
-  const health = healthQuery.data?.data;
+  const agency = detail.data.data;
+  const compte = (n: number | undefined) =>
+    // Maquette (`Onglets`) : une pastille de 18 px, primaire sur l'onglet actif.
+    typeof n === 'number' ? (
+      <span className="ml-0.5 inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-foreground/7 px-1.5 text-legende font-semibold leading-none tabular-nums text-encre-douce group-data-active/onglet:bg-primary group-data-active/onglet:text-primary-foreground">
+        {n}
+      </span>
+    ) : null;
 
   return (
-    <div className="space-y-6">
-      <BackToAgencies />
-      <AgencyDetailHeader agency={agency} />
-      <AgencyModerationActionsMenu agency={agency} />
-      <AgencyHealthStrip health={health} loading={healthQuery.isLoading} />
+    <div className="space-y-5">
+      {telephone ? (
+        <IdentiteDuTelephone agency={agency} menu={<AgencyModerationActionsMenu agency={agency} />} />
+      ) : (
+        <div className="space-y-3">
+          <BackToAgencies />
+          <AgencyDetailHeader agency={agency} menu={<AgencyModerationActionsMenu agency={agency} />} />
+        </div>
+      )}
+      <BandeADecider decisions={agency.pending_decisions ?? []} />
 
-      <Tabs value={activeTab} onValueChange={(value) => {
-        if (isAgencyTab(value as string)) setActiveTab(value as Tab);
-      }} className="gap-6">
-        {/*
-          Ruban défilant plutôt que retour à la ligne : à 390, « Transactions » partait seul sur une
-          deuxième rangée. `flex-none` sur les onglets (le primitif les met en `flex-1`, qui les
-          écraserait au lieu de faire défiler) ; `pb-2` garde le soulignement actif hors de la coupe.
-        */}
+      <Tabs
+        value={actif}
+        onValueChange={(value) => {
+          if (lisible(value as OngletDeLaFiche)) changerDOnglet(value as OngletDeLaFiche);
+        }}
+        className="gap-5"
+      >
+        {/* Ruban défilant au téléphone ; `flex-none` : le primitif met les onglets en `flex-1`. */}
         <TabsList
           variant="line"
           className="w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-2 group-data-horizontal/tabs:h-auto sm:w-fit"
         >
-          {TABS.map((entry) => {
-            const Icon = entry.icon;
-            return (
-              <TabsTrigger key={entry.id} value={entry.id} className="flex-none">
-                <Icon className="size-4" aria-hidden="true" />
-                {t(`tabs.${entry.id}`)}
-              </TabsTrigger>
-            );
-          })}
+          {onglets.map((o) => (
+            <TabsTrigger key={o.id} value={o.id} className="group/onglet flex-none text-onglet">
+              {t(`onglets.${o.id}`)}
+              {o.id === 'equipe' ? compte(equipe.data?.meta?.total) : null}
+              {o.id === 'biens' ? compte(biens.data?.meta?.total) : null}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
-        {/*
-          Panneaux montés à la demande : `AdminAgencySubscriptionPanel` et les onglets KYC/équipe
-          déclenchent chacun leur requête au montage. `<TabsContent>` monte ses enfants même
-          caché — sans ce garde, ouvrir la fiche agence lancerait les cinq requêtes d'un coup.
-        */}
+        {/* Panneaux montés à la demande : `<TabsContent>` monte ses enfants même caché. */}
+        <TabsContent value="apercu">
+          {actif === 'apercu' ? (
+            <OngletApercu agency={agency} health={sante.data?.data} chargementSante={sante.isLoading} versHistorique={() => changerDOnglet('historique')} />
+          ) : null}
+        </TabsContent>
         <TabsContent value="kyc">
-          {activeTab === 'kyc' ? (
-            <AgencyKycTab dossier={kycQuery.data?.data} loading={kycQuery.isLoading} agencyId={agencyId} />
-          ) : null}
+          {actif === 'kyc' ? <OngletKyc agencyId={agencyId} dossierId={agency.kyc?.dossier_id} /> : null}
         </TabsContent>
-        <TabsContent value="subscription">
-          {activeTab === 'subscription' ? <AdminAgencySubscriptionPanel agencyId={agencyId} /> : null}
+        <TabsContent value="abonnement">
+          {actif === 'abonnement' ? <AdminAgencySubscriptionPanel agencyId={agencyId} agencyName={agency.name} /> : null}
         </TabsContent>
-        <TabsContent value="team">
-          {activeTab === 'team' ? (
-            <AgencyTeamTab
-              members={teamQuery.data?.data ?? []}
-              total={teamQuery.data?.meta?.total}
-              agencyId={agencyId}
-              loading={teamQuery.isLoading}
+        <TabsContent value="equipe">
+          {actif === 'equipe' ? (
+            <OngletEquipe
+              agency={agency}
+              membres={equipe.data?.data ?? []}
+              total={equipe.data?.meta?.total}
+              chargement={equipe.isLoading}
+              erreur={equipe.error}
+              onRetry={() => void equipe.refetch()}
             />
           ) : null}
         </TabsContent>
-        <TabsContent value="properties">
-          {activeTab === 'properties' ? (
-            <AgencyPropertiesTab
-              properties={propertiesQuery.data?.data ?? []}
-              total={propertiesQuery.data?.meta?.total}
-              agencyId={agencyId}
-              loading={propertiesQuery.isLoading}
-            />
+        <TabsContent value="biens">
+          {actif === 'biens' ? (
+            <AgencyPropertiesTab properties={biens.data?.data ?? []} total={biens.data?.meta?.total} agencyId={agencyId} loading={biens.isLoading} />
           ) : null}
         </TabsContent>
-        <TabsContent value="transactions">
-          {activeTab === 'transactions' ? (
-            <AgencyTransactionsTab health={health} loading={healthQuery.isLoading} />
-          ) : null}
-        </TabsContent>
+        <TabsContent value="argent">{actif === 'argent' ? <OngletArgent agencyId={agencyId} /> : null}</TabsContent>
+        <TabsContent value="historique">{actif === 'historique' ? <OngletHistorique agencyId={agencyId} /> : null}</TabsContent>
       </Tabs>
     </div>
   );
 }
 
 /** Seul écran de profondeur 2 de la console sans chemin de retour (critique du 2026-08-26). */
+/** TCK-1742 (P168.04) — le retour rend la liste quittée : sa requête arrive dans `?liste=`. */
+function useRetourAuxAgences(): string {
+  const searchParams = useSearchParams();
+  return retourALaListe('/super-admin/agencies', searchParams.get('liste'), FILTRES_LISTE_AGENCES);
+}
+
 function BackToAgencies() {
   const t = useTranslations('superAdmin.agencyDetail');
-  // TCK-1742 (P168.04) — le retour rend la liste quittée : sa requête arrive dans `?liste=`,
-  // réduite aux filtres connus de la liste.
-  const searchParams = useSearchParams();
-  const href = retourALaListe('/super-admin/agencies', searchParams.get('liste'), FILTRES_LISTE_AGENCES);
+  const href = useRetourAuxAgences();
   return (
     <Link
       href={href}
-      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-ui font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <ArrowLeft className="size-4" aria-hidden="true" />
+      <ArrowLeft className="size-3.5" aria-hidden="true" />
       {t('backToList')}
     </Link>
   );
 }
 
-export function AgencyKycTab({ dossier, loading, agencyId }: { dossier?: KycDossier; loading: boolean; agencyId: number }) {
-  const t = useTranslations('superAdmin.agencyDetail');
-  if (loading) {
-    return <Skeleton className="h-72 rounded-xl" />;
+/** La pastille KYC de l'en-tête : les tons de la liste des agences (TCK-3083), la phrase préfixée de « KYC ». */
+function PastilleKycDeLaFiche({ kyc }: { readonly kyc?: AdminAgencyKyc }) {
+  const t = useTranslations('superAdmin.ficheAgence.kyc.pastille');
+  const fmt = useFormatteurs();
+  const [maintenant] = useState(() => Date.now());
+  if (!kyc) return null;
+  const instant = (v: string | null | undefined) => (v ? new Date(v).getTime() : null);
+  const expire = instant(kyc.expires_at);
+  const soumis = instant(kyc.submitted_at);
+  const date = (v: string) => fmt.date(v, { day: 'numeric', month: 'long', year: 'numeric' });
+  let texte: string;
+  switch (kyc.state) {
+    case 'submitted':
+      texte = t('soumis', { jours: soumis === null ? 0 : joursEntre(soumis, maintenant) });
+      break;
+    case 'expiring':
+      texte = expire === null ? t('verifie') : t('expire', { jours: joursEntre(maintenant, expire) });
+      break;
+    case 'verified':
+      texte = kyc.expires_at ? t('verifieJusquAu', { date: date(kyc.expires_at) }) : t('verifie');
+      break;
+    case 'missing':
+    case 'pending':
+      texte = t('aCompleter');
+      break;
+    case 'rejected':
+      texte = t('rejete');
+      break;
+    default:
+      texte = t('nonVerifie');
   }
-
-  if (!dossier) {
-    return <ErrorState message={t('kycLoadError')} />;
-  }
-
+  const ton = TON_DU_KYC[kyc.state] ?? 'neutral';
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
-      <KycDossierTimeline dossier={dossier} />
-      <KycReviewPanel dossier={dossier} agencyId={agencyId} />
-    </div>
+    <StatusBadge
+      tone={ton}
+      label={texte}
+      data-testid="kyc-de-la-fiche"
+      icon={<span className={cn('inline-block size-1.5 flex-none rounded-full', POINT[ton])} aria-hidden="true" />}
+    />
   );
 }
 
-export function AgencyDetailHeader({ agency }: { agency: AdminAgencyDetail }) {
-  const t = useTranslations('superAdmin.agencyDetail');
-  const tStatus = useTranslations('superAdmin.agencyStatus');
-  const fmt = useFormatteurs();
-  const status = agency.status ?? 'inactive';
-  const statusKey = STATUS_KEY[status];
-  const address = [agency.address?.city, agency.address?.region, agency.address?.country]
+/** Les initiales d'une agence, à défaut de logo : « Dakar Immo » → « DI ». */
+function initiales(nom: string): string {
+  return nom
+    .split(/\s+/u)
     .filter(Boolean)
-    .join(', ');
+    .slice(0, 2)
+    .map((mot) => mot[0]?.toLocaleUpperCase('fr'))
+    .join('');
+}
+
+export function AgencyDetailHeader({ agency, menu }: { agency: AdminAgencyDetail; menu?: React.ReactNode }) {
+  const t = useTranslations('superAdmin.ficheAgence.entete');
+  const tStatus = useTranslations('superAdmin.agencyStatus');
+  const tDetail = useTranslations('superAdmin.agencyDetail');
+  const fmt = useFormatteurs();
+  const peut = useAutorisation();
+  const status = agency.status ?? 'inactive';
+  const ville = agency.address?.city;
+  const plan = agency.plan;
+  const commission = plan?.fee_pct_effective ? fmt.pourcentage(Number(plan.fee_pct_effective) / 100, { maximumFractionDigits: 2 }) : null;
+  const lignePlan = plan
+    ? plan.status === 'trialing'
+      ? plan.trial_ends_at
+        ? t('essaiJusquAu', { date: fmt.jourMois(plan.trial_ends_at) })
+        : t('essai')
+      : [plan.label ?? plan.code, commission, plan.current_period_end ? t('renouvellement', { date: fmt.jourMois(plan.current_period_end) }) : null]
+          .filter(Boolean)
+          .join(' · ')
+    : t('sansPlan');
+  const admin = agency.primary_admin;
+  const ficheAdmin = admin ? `/super-admin/users/${admin.id}` : null;
 
   return (
-    <header className="rounded-xl bg-card p-5 ring-1 ring-border">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-4">
-          <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            {agency.logo_url ? (
-              // TCK-1814 (P180.03) — par le loader (ADR-0029 §4) : `logo_url` est l'original.
-              <Image
-                src={agency.logo_url}
-                alt=""
-                width={64}
-                height={64}
-                sizes="64px"
-                className="size-16 rounded-xl object-cover"
-              />
-            ) : (
-              <Building2 className="size-7" aria-hidden="true" />
-            )}
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-              {t('crossTenant')}
-            </p>
-            <h1 className="mt-1 text-balance font-display text-2xl font-bold tracking-tight text-foreground">
-              {agency.name}
-            </h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              {/* Mêmes tons que la carte de la liste : l'agence active est verte ici ET là-bas. */}
-              <StatusBadge
-                tone={STATUS_TONES[status] ?? 'neutral'}
-                label={statusKey ? tStatus(statusKey) : status}
-              />
-              {agency.is_verified ? (
-                <StatusBadge
-                  tone="info"
-                  icon={<BadgeCheck className="size-3" aria-hidden="true" />}
-                  label={t('verified')}
-                />
-              ) : (
-                <Badge variant="outline">{t('notVerified')}</Badge>
-              )}
-              <span className="tabular-nums">{t('registeredOn', { date: fmt.date(agency.created_at) })}</span>
-              {address ? <span>{address}</span> : null}
-            </div>
-          </div>
+    <header className="space-y-3">
+      <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap sm:gap-4">
+        <div className="flex size-11 flex-none items-center justify-center overflow-hidden rounded-lg bg-primary/10 text-base font-semibold text-primary sm:size-13">
+          {agency.logo_url ? (
+            // TCK-1814 (P180.03) — par le loader (ADR-0029 §4) : `logo_url` est l'original.
+            <Image src={agency.logo_url} alt="" width={52} height={52} sizes="52px" className="size-full object-cover" />
+          ) : (
+            <span aria-hidden="true">{initiales(agency.name)}</span>
+          )}
         </div>
-        <Link className={buttonVariants({ variant: 'outline', size: 'sm' })} href={agency.public_url}>
-          {t('publicProfile')}
-          <ExternalLink className="size-4" aria-hidden="true" />
-        </Link>
-      </div>
-      {/* TCK-600 — une agence suspendue l'affiche avec son motif et sa date (ADR-0048). */}
-      {agency.suspension ? (
-        <div data-testid="agency-suspension" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-          <p className="font-semibold">
-            {t('suspension.since', { date: fmt.date(agency.suspension.suspended_at) })}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <h1 className="text-balance font-display text-2xl font-semibold tracking-[-0.02em] text-foreground">{agency.name}</h1>
+            {ville ? <span className="text-corps text-muted-foreground">· {ville}</span> : null}
+            <StatusBadge tone={STATUS_TONES[status] ?? 'neutral'} label={tStatus(status)} />
+            <PastilleKycDeLaFiche kyc={agency.kyc} />
+          </div>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ui text-muted-foreground">
+            <span className="font-medium text-foreground" data-testid="plan-de-l-agence">{lignePlan}</span>
+            {/* Non-fuite : la ligne de contact n'existe que si `primary_admin` est SERVI (`platform.users.view`). */}
+            {admin ? (
+              <span className="contents" data-testid="contact-de-l-admin">
+                <span aria-hidden="true">·</span>
+                <span>
+                  {t('admin')}{' '}
+                  {ficheAdmin && lienOuvert(peut, ficheAdmin) ? (
+                    <Link href={ficheAdmin} className="font-medium text-primary hover:underline">{admin.full_name}</Link>
+                  ) : (
+                    <span className="font-medium text-foreground">{admin.full_name}</span>
+                  )}
+                </span>
+                {admin.phone ? <span className="tabular-nums">{admin.phone}</span> : null}
+                {admin.email ? <span className="break-all">{admin.email}</span> : null}
+              </span>
+            ) : null}
           </p>
-          {agency.suspension.reason ? (
-            <p className="mt-1 text-pretty">{t('suspension.reason', { reason: agency.suspension.reason })}</p>
-          ) : null}
+        </div>
+        <div className="flex flex-none items-center gap-2">
+          {/* Maquette (`BoutonConsole`) : 32 px, `px-3`, 13 px. */}
+          <Link className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-[2rem] px-3 text-ui')} href={agency.public_url}>
+            {tDetail('publicProfile')}
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+          </Link>
+          {menu}
+        </div>
+      </div>
+      {/* TCK-600 (ADR-0048) — une agence suspendue l'affiche avec son motif et sa date. */}
+      {agency.suspension ? (
+        <div data-testid="agency-suspension" className="rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3.5 py-2.5 text-sm leading-snug">
+          <p className="font-semibold">{t('suspendueDepuis', { date: fmt.jourMois(agency.suspension.suspended_at) })}</p>
+          {agency.suspension.reason ? <p className="mt-0.5 text-pretty">{t('motif', { motif: agency.suspension.reason })}</p> : null}
         </div>
       ) : null}
     </header>
   );
 }
 
+/**
+ * Fidélité TCK-3084 (téléphone, maquette `TelApercu`) — la carte d'identité compacte : monogramme de 44 px, le nom,
+ * « Dakar · Pro · 3 % » (ville, plan, commission), les pastilles d'état et de KYC, le menu « ⋯ » ; puis la carte
+ * « Admin » (nom, téléphone, e-mail). Le nom et la flèche de retour sont DÉCLARÉS à la barre de la coque
+ * (`DeclarerEnTete`), pas dessinés ici. Mêmes gardes que l'en-tête du bureau : la carte « Admin » n'existe que si
+ * `primary_admin` est SERVI (`platform.users.view`), et le nom n'est un lien que si la fiche est ouverte au niveau.
+ */
+function IdentiteDuTelephone({ agency, menu }: { readonly agency: AdminAgencyDetail; readonly menu?: React.ReactNode }) {
+  const t = useTranslations('superAdmin.ficheAgence.entete');
+  const tStatus = useTranslations('superAdmin.agencyStatus');
+  const fmt = useFormatteurs();
+  const peut = useAutorisation();
+  const status = agency.status ?? 'inactive';
+  const plan = agency.plan;
+  const commission = plan?.fee_pct_effective ? fmt.pourcentage(Number(plan.fee_pct_effective) / 100, { maximumFractionDigits: 2 }) : null;
+  const lePlan = plan ? (plan.status === 'trialing' ? t('essai') : plan.label ?? plan.code) : t('sansPlan');
+  const ligne = [agency.address?.city, lePlan, plan && plan.status !== 'trialing' ? commission : null].filter(Boolean).join(' · ');
+  const admin = agency.primary_admin;
+  const ficheAdmin = admin ? `/super-admin/users/${admin.id}` : null;
+  const tDetail = useTranslations('superAdmin.agencyDetail');
+  const retour = useRetourAuxAgences();
+
+  return (
+    <header className="space-y-4">
+      {/* La barre du haut est celle de la coque : « ← Dakar Immo », déclarée, comme le ferait une page `/app`. */}
+      <DeclarerEnTete forme="detail" titre={agency.name} repli={retour} />
+      <div className="flex items-start gap-3" data-testid="identite-telephone">
+        <div className="flex size-11 flex-none items-center justify-center overflow-hidden rounded-lg bg-primary/10 text-base font-semibold text-primary">
+          {agency.logo_url ? (
+            <Image src={agency.logo_url} alt="" width={44} height={44} sizes="44px" className="size-full object-cover" />
+          ) : (
+            <span aria-hidden="true">{initiales(agency.name)}</span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-corps" data-testid="ligne-de-l-agence">{ligne}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <StatusBadge tone={STATUS_TONES[status] ?? 'neutral'} label={tStatus(status)} />
+            <PastilleKycDeLaFiche kyc={agency.kyc} />
+          </div>
+        </div>
+        <div className="flex flex-none items-center gap-2">
+          {/* Absent de la maquette, gardé : le profil public est la seule sortie vers la vitrine de l'agence. */}
+          <Link
+            className={cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), 'size-[2rem]')}
+            href={agency.public_url}
+            aria-label={tDetail('publicProfile')}
+          >
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+          </Link>
+          {menu}
+        </div>
+      </div>
+      {admin ? (
+        <div className="rounded-xl border border-border bg-card px-3.5 py-3 text-onglet" data-testid="contact-de-l-admin">
+          <p className="text-muted-foreground">{t('adminCarte')}</p>
+          {ficheAdmin && lienOuvert(peut, ficheAdmin) ? (
+            <Link href={ficheAdmin} className="block font-semibold text-primary hover:underline">{admin.full_name}</Link>
+          ) : (
+            <p className="font-semibold text-foreground">{admin.full_name}</p>
+          )}
+          {admin.phone ? <p className="tabular-nums">{admin.phone}</p> : null}
+          {admin.email ? <p className="truncate">{admin.email}</p> : null}
+        </div>
+      ) : null}
+      {agency.suspension ? (
+        <div data-testid="agency-suspension" className="rounded-lg border border-destructive/25 bg-destructive/[0.06] px-3.5 py-2.5 text-sm leading-snug">
+          <p className="font-semibold">{t('suspendueDepuis', { date: fmt.jourMois(agency.suspension.suspended_at) })}</p>
+          {agency.suspension.reason ? <p className="mt-0.5 text-pretty">{t('motif', { motif: agency.suspension.reason })}</p> : null}
+        </div>
+      ) : null}
+    </header>
+  );
+}
+
+/**
+ * La bande « À décider » : une ligne par élément de `pending_decisions` (déjà filtré par geste par l'API), et le geste
+ * qui y répond — rendu seulement si la page visée est ouverte au niveau. Absente quand rien n'attend.
+ */
+function BandeADecider({ decisions }: { readonly decisions: readonly AdminAgencyDecision[] }) {
+  const t = useTranslations('superAdmin.ficheAgence.aDecider');
+  const peut = useAutorisation();
+  const [maintenant] = useState(() => Date.now());
+  if (decisions.length === 0) return null;
+  const jours = (iso: string | null, versLeFutur = false) => {
+    if (!iso) return 0;
+    const instant = new Date(iso).getTime();
+    return versLeFutur ? joursEntre(maintenant, instant) : joursEntre(instant, maintenant);
+  };
+  const ligne = (d: AdminAgencyDecision) => {
+    switch (d.kind) {
+      case 'kyc_submitted':
+        return { phrase: t('kycSoumis', { jours: jours(d.since) }), verbe: t('examiner'), href: `/super-admin/kyc?dossier=${d.target.id}` };
+      case 'kyc_expiring':
+        return { phrase: t('kycExpire', { jours: jours(d.due_at, true) }), verbe: t('voirDossier'), href: `/super-admin/kyc?dossier=${d.target.id}` };
+      case 'upgrade_pending':
+        return { phrase: t('passage', { jours: jours(d.since) }), verbe: t('ouvrirDemande'), href: `/super-admin/agency-upgrade-requests/${d.target.id}` };
+    }
+  };
+  return (
+    <div className="space-y-2" data-testid="bande-a-decider">
+      {decisions.map((d) => {
+        const { phrase, verbe, href } = ligne(d);
+        return (
+          <div
+            key={`${d.kind}-${d.target.id}`}
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-warning/35 bg-warning/[0.09] py-2.5 pl-4 pr-2.5"
+          >
+            <span className="inline-flex h-[1.375rem] flex-none items-center rounded-full bg-warning px-2 text-legende font-semibold uppercase tracking-[0.05em] text-foreground">
+              {t('etiquette')}
+            </span>
+            <p className="min-w-0 flex-1 font-semibold leading-snug">{phrase}</p>
+            {lienOuvert(peut, href) ? (
+              <Link href={href} className={cn(buttonVariants({ size: 'sm' }), 'h-[2rem] flex-none px-3 text-ui')}>
+                {verbe}
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Le menu « ⋯ » des gestes graves (`super_admin`, chacun filtré par SON geste) : suspendre ou lever (phrase et motif,
+ * TCK-600), changer de plan et clore l'abonnement (récapitulatif puis second facteur, TCK-3070) — ces deux derniers
+ * absents au téléphone. Aucun geste lisible : pas de bouton du tout.
+ */
 export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDetail }) {
   const t = useTranslations('superAdmin.agencyDetail');
+  const tMenu = useTranslations('superAdmin.ficheAgence.menu');
   const [pending, setPending] = useState<Action | null>(null);
+  const [abonnement, setAbonnement] = useState<'plan' | 'clore' | null>(null);
   const queryClient = useQueryClient();
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
+  const gestesDAbonnement = useGestesDAbonnementRendus();
   const mutation = useMutation({
-    mutationFn: ({ action, reason }: { action: Action; reason: string }) =>
-      postAgencyAction(agency.id, action, reason || undefined),
+    mutationFn: ({ action, reason }: { action: Action; reason: string }) => postAgencyAction(agency.id, action, reason || undefined),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['super-admin', 'agencies'] }),
@@ -409,54 +588,41 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
   });
   const metas = actionMeta(t);
   const meta = pending ? metas[pending] : null;
-  // Mêmes règles que `AgencyModerationCard` (`transitionsDeModeration`), filtrées par niveau.
-  const transitions = transitionsDeModeration(agency).filter((action) => can(GESTE_DE_TRANSITION[action]));
-  if (transitions.length === 0) return null;
+  const transitions = transitionsDeModeration(agency).filter((action) => peut(GESTE_DE_TRANSITION[action]));
+  if (transitions.length === 0 && !gestesDAbonnement) return null;
 
+  const element = 'flex-col items-start gap-0.5 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
   return (
-    /*
-     * UNE SURFACE SOMBRE SE DIT `dark`, PAS `bg-foreground text-background` — TCK-471.
-     *
-     * Le couple `bg-foreground text-background` RETOURNE DEUX PROPRIÉTÉS, il ne retourne pas les
-     * jetons. Tout descendant qui repeint son propre fond continue de lire la palette CLAIRE tout
-     * en HÉRITANT l'encre claire du conteneur : le bouton `variant="outline"` prend
-     * `bg-background` (#fcf9f3) sans poser d'encre, hérite `text-background` (#fcf9f3) et rend
-     * **1,00:1** — mesuré sur l'application servie le 2026-08-30, avant correction. Le bouton
-     * occupait sa place, réagissait au survol, se cliquait, et son libellé n'existait pas.
-     *
-     * `dark` bascule les jetons pour TOUT le sous-arbre : c'est la forme déjà écrite par
-     * `SuperAdminSidebar.tsx` et `SuperAdminTopbar.tsx`, dont le docblock dit l'essentiel — *« la
-     * classe `dark` n'est PAS le mode sombre de l'utilisateur : c'est une surface sombre »*.
-     * Le rendu de la SECTION est inchangé (`--background` sous `.dark` vaut exactement le
-     * `--foreground` clair, #1f1812, et `--foreground` sous `.dark` vaut #fcf9f3).
-     *
-     * ⚠ Ce que ça change, et qui est le POINT et non un effet de bord : les deux autres boutons
-     * passent aux jetons sombres — ceux qui sont accordés à une surface sombre. `Suspendre`
-     * (`text-destructive` sur `bg-destructive/10`) était à **3,48:1**, sous le seuil AA, et
-     * personne ne l'avait vu parce que personne ne mesurait que celui qu'on ne voit pas. Les
-     * trois relevés, avant et après, sont dans le ticket.
-     *
-     * ⚠ `ConfirmActionDialog` passe par un PORTAIL : la portée ne l'atteint pas, il reste clair.
-     *
-     * La garde du MOTIF (et pas de cette ligne) : `scripts/check-heritage-encre.mjs` +
-     * `__tests__/agency-detail-contrast.test.tsx`.
-     */
-    <section className="dark flex flex-wrap items-center justify-between gap-3 rounded-xl bg-background p-4 text-foreground">
-      <div>
-        <h2 className="font-display text-base font-semibold">{t('moderationTitle')}</h2>
-        <p className="text-pretty text-sm text-foreground/70">{t('moderationSubtitle')}</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {transitions.map((action) => {
-          const { icon: Icon, variant } = BOUTONS[action];
-          return (
-            <Button key={action} size="sm" variant={variant} onClick={() => setPending(action)} disabled={mutation.isPending}>
-              <Icon className="size-4" aria-hidden="true" />
-              {metas[action].label}
-            </Button>
-          );
-        })}
-      </div>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={tMenu('aria')}
+          className={cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), 'size-[2rem]')}
+          data-testid="menu-de-l-agence"
+        >
+          <MoreHorizontal className="size-4" aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-72">
+          {transitions.map((action) => (
+            <DropdownMenuItem key={action} className={element} onClick={() => setPending(action)}>
+              <span className="font-medium">{tMenu(`${action}`)}</span>
+              <span className="text-xs text-muted-foreground">{tMenu(`${action}Aide`)}</span>
+            </DropdownMenuItem>
+          ))}
+          {gestesDAbonnement ? (
+            <>
+              <DropdownMenuItem className={element} onClick={() => setAbonnement('plan')}>
+                <span className="font-medium">{tMenu('changerPlan')}</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className={element} onClick={() => setAbonnement('clore')}>
+                <span className="font-medium text-destructive">{tMenu('clore')}</span>
+                <span className="text-xs text-muted-foreground">{tMenu('cloreAide')}</span>
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {meta ? (
         <ConfirmActionDialog
           open={pending !== null}
@@ -477,104 +643,20 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
           onConfirm={(reason) => pending && mutation.mutate({ action: pending, reason })}
         />
       ) : null}
-    </section>
-  );
-}
-
-export function AgencyHealthStrip({ health, loading }: { health?: AdminAgencyHealth; loading: boolean }) {
-  const t = useTranslations('superAdmin.agencyDetail.health');
-  const fmt = useFormatteurs();
-  const items = [
-    { label: t('activeProperties'), value: health?.active_properties, icon: Home },
-    { label: t('inModeration'), value: health?.properties_in_moderation, icon: AlertTriangle },
-    { label: t('transactions30d'), value: health?.transactions_30d, icon: CreditCard },
-    { label: t('revenue30d'), value: health ? fmt.montant(health.revenue_30d) : undefined, icon: ArrowUpRight },
-    { label: t('lastPayment'), value: fmt.date(health?.last_platform_payment_at), icon: Clock },
-    { label: t('openComplaints'), value: health?.open_complaints, icon: AlertTriangle },
-  ];
-
-  return (
-    // Trois colonnes au plus : à six, la tuile du revenu (« 181 623 872 F CFA ») se cassait
-    // même à 1366, et `md:` n'offre que 464 px dans la coque à barre latérale (TCK-505).
-    <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((item) => {
-        const Icon = item.icon;
-        return (
-          <StatCard
-            key={item.label}
-            label={item.label}
-            icon={<Icon className="size-4" aria-hidden="true" />}
-            loading={loading}
-            value={item.value ?? 0}
-          />
-        );
-      })}
-    </section>
+      {gestesDAbonnement ? (
+        <>
+          <DialogueChangerDePlan agencyId={agency.id} agencyName={agency.name} ouvert={abonnement === 'plan'} surChangementOuvert={(o) => setAbonnement(o ? 'plan' : null)} />
+          <DialogueClore agencyId={agency.id} agencyName={agency.name} ouvert={abonnement === 'clore'} surChangementOuvert={(o) => setAbonnement(o ? 'clore' : null)} />
+        </>
+      ) : null}
+    </>
   );
 }
 
 /**
- * TCK-2007 (P171.04) — l'en-tête d'un aperçu de la fiche : le titre, le total que l'API rend
- * (`meta.total`) et un lien vers la liste entière de la console, filtrée sur l'agence. L'aperçu
- * reste court (10 membres, 8 biens) : sans total ni lien, 8 biens se lisaient comme le portefeuille.
+ * TCK-2007 (P171.04) — l'aperçu des biens : 8 biens, le total que l'API rend et « Voir tout » vers la liste de la
+ * console filtrée sur l'agence — rendu seulement si la page visée est ouverte au niveau (TCK-3082).
  */
-function EnTeteDApercu({ titre, total, href }: { readonly titre: string; readonly total?: number; readonly href: string }) {
-  const t = useTranslations('superAdmin.agencyDetail');
-  return (
-    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-      <CardTitle>
-        {titre}
-        {typeof total === 'number' ? (
-          <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">{total}</span>
-        ) : null}
-      </CardTitle>
-      <Link href={href} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-        {t('seeAll')}
-      </Link>
-    </CardHeader>
-  );
-}
-
-export function AgencyTeamTab({
-  members,
-  total,
-  agencyId,
-  loading,
-}: {
-  members: AdminAgencyTeamMember[];
-  total?: number;
-  agencyId: number;
-  loading: boolean;
-}) {
-  const t = useTranslations('superAdmin.agencyDetail.team');
-  return (
-    <Card>
-      <EnTeteDApercu
-        titre={t('title')}
-        total={total}
-        href={`/super-admin/users?${new URLSearchParams({ agency: String(agencyId) }).toString()}`}
-      />
-      <CardContent className="space-y-3">
-        {loading ? <Skeleton className="h-24" /> : null}
-        {!loading && members.length === 0 ? <p className="text-sm text-muted-foreground">{t('empty')}</p> : null}
-        {members.map((member) => (
-          <div key={member.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
-            <div className="min-w-0">
-              <p className="truncate font-medium text-foreground">{member.full_name || member.email}</p>
-              <p className="truncate text-sm text-muted-foreground">{member.email}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {member.roles.map((role) => (
-                <Badge key={role} variant="secondary">{role}</Badge>
-              ))}
-            </div>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  );
-}
-
 export function AgencyPropertiesTab({
   properties,
   total,
@@ -587,16 +669,25 @@ export function AgencyPropertiesTab({
   loading: boolean;
 }) {
   const t = useTranslations('superAdmin.agencyDetail.properties');
+  const tDetail = useTranslations('superAdmin.agencyDetail');
   // TCK-351 — le statut par le dictionnaire du front : l'API n'émet plus `status_label`.
   const tStatut = useTranslations(ESPACES_DES_LIBELLES_DE_BIEN.status);
   const fmt = useFormatteurs();
+  const peut = useAutorisation();
+  const href = `/super-admin/properties?${new URLSearchParams({ 'filter[agency_id]': String(agencyId) }).toString()}`;
   return (
     <Card>
-      <EnTeteDApercu
-        titre={t('title')}
-        total={total}
-        href={`/super-admin/properties?${new URLSearchParams({ 'filter[agency_id]': String(agencyId) }).toString()}`}
-      />
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle>
+          {t('title')}
+          {typeof total === 'number' ? <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">{total}</span> : null}
+        </CardTitle>
+        {lienOuvert(peut, href) ? (
+          <Link href={href} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            {tDetail('seeAll')}
+          </Link>
+        ) : null}
+      </CardHeader>
       <CardContent className="space-y-3">
         {loading ? <Skeleton className="h-24" /> : null}
         {!loading && properties.length === 0 ? <p className="text-sm text-muted-foreground">{t('empty')}</p> : null}
@@ -611,29 +702,6 @@ export function AgencyPropertiesTab({
             <p className="font-semibold tabular-nums text-foreground">{fmt.montant(property.price, property.currency)}</p>
           </div>
         ))}
-      </CardContent>
-    </Card>
-  );
-}
-
-export function AgencyTransactionsTab({ health, loading }: { health?: AdminAgencyHealth; loading: boolean }) {
-  const t = useTranslations('superAdmin.agencyDetail.transactions');
-  const fmt = useFormatteurs();
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('title')}</CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-3 lg:grid-cols-3">
-        {loading ? (
-          <Skeleton className="h-24 lg:col-span-3" />
-        ) : (
-          <>
-            <StatCard label={t('count30d')} value={String(health?.transactions_30d ?? 0)} />
-            <StatCard label={t('revenue30d')} value={fmt.montant(health?.revenue_30d ?? 0)} />
-            <StatCard label={t('lastPayment')} value={fmt.date(health?.last_platform_payment_at)} />
-          </>
-        )}
       </CardContent>
     </Card>
   );

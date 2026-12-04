@@ -114,21 +114,63 @@ const REGISTRE: Readonly<Record<string, string>> = {
   // la messagerie. La purge d'IntegrationService (subDays(30) pour tous) a disparu avec ce ticket.
   'superAdmin.integrations.webhooks.retention':
     'takussan-api/config/webhooks.php:12-14 — `retention_days` payment 90, sms et whatsapp 30, appliqués par PruneWebhookLogs.php:32 (`webhooks:prune`, routes/console.php:154, chaque jour)',
-  // TCK-602 — la liste « à suivre » de la console des paiements : sans `filter[from]` (le front n'en
-  // envoie pas), la fenêtre est les 30 derniers jours. Période affichée, tenue par le serveur.
-  'superAdmin.payments.list.empty_description':
-    'takussan-api/app/Http/Controllers/Api/Admin/PaymentSupervisionController.php:24 — fenêtre par défaut `$to->subDays(30)`',
+  // TCK-3039 — le seuil d'alerte des tâches en échec : 20 échecs sur la dernière heure.
+  'superAdmin.alerts.phrases.ops_failed_jobs_spike':
+    'takussan-api/app/Console/Commands/EvaluateOperationalAlerts.php:28 — FAILED_JOBS_SPIKE_THRESHOLD = 20, fenêtre `subHour()` (:34)',
+  // TCK-3083 — le jeton « Essai qui finit sous 7 j » : la fenêtre de l'attention de la liste.
+  'superAdmin.pages.agencies.jetons.trialEnding':
+    'takussan-api/app/Services/Agency/AgencyAttention.php:20 — TRIAL_ENDING_DAYS = 7, appliqué par AgencyModerationController::essaiQuiFinit (:265)',
+  'superAdmin.pages.agencies.vide.titreTrialEnding':
+    'takussan-api/app/Services/Agency/AgencyAttention.php:20 — TRIAL_ENDING_DAYS = 7',
+  // TCK-3072 — Santé : le compte des tâches en échec est celui de la fenêtre de 24 h de la sonde des files.
+  'superAdmin.sante.etat.aRegarder.echecs.etat':
+    'takussan-api/app/Services/Admin/HealthcheckService.php:445 — `failed_24h` compte `failed_jobs` où `failed_at >= now()->subDay()`',
+  'superAdmin.sante.etat.files.echecs24h':
+    'takussan-api/app/Services/Admin/HealthcheckService.php:445 — `failed_24h` compte `failed_jobs` où `failed_at >= now()->subDay()`',
+  'superAdmin.sante.etat.verdict.aucuneTache':
+    'takussan-api/app/Services/Admin/HealthcheckService.php:445 — `failed_24h` compte `failed_jobs` où `failed_at >= now()->subDay()`',
+  'superAdmin.sante.etat.verdict.tachesEnEchec':
+    'takussan-api/app/Services/Admin/HealthcheckService.php:445 — `failed_24h` compte `failed_jobs` où `failed_at >= now()->subDay()`',
+  // TCK-3085 — la file KYC : des mesures (attente, échéance) et la fenêtre « Expirent sous 30 j ».
+  'superAdmin.pages.kyc.attendDepuisHeures':
+    'takussan-web/src/components/admin/super/kyc-queue.tsx:91 — `attente()` mesure `waiting_since` (une durée écoulée, pas une promesse)',
+  'superAdmin.pages.kyc.expireDans':
+    'takussan-web/src/components/admin/super/kyc-queue.tsx:100 — `joursAvant()` mesure `expires_at` (une durée restante, pas une promesse)',
+  'superAdmin.pages.kyc.pieceExpireLe':
+    'takussan-web/src/components/admin/super/kyc-queue.tsx:100 — `joursAvant()` mesure `expires_at`',
+  'superAdmin.pages.kyc.expirentLien':
+    'takussan-api/app/Services/Kyc/AgencyKycState.php:26 — EXPIRING_DAYS = 30 ; front : lib/queries/file-kyc.ts:19 JOURS_D_ECHEANCE, `filter[expiring_within]`',
+  'superAdmin.pages.kyc.onglets.expirent':
+    'takussan-api/app/Services/Kyc/AgencyKycState.php:26 — EXPIRING_DAYS = 30',
+  'superAdmin.pages.kyc.rappelTropTot':
+    'takussan-api/app/Services/Kyc/KycExpiryService.php:80 — MANUAL_REMINDER_COOLDOWN_HOURS = 24, refus `kyc.remind_too_soon` (:103)',
+  // TCK-3086 — la relance d'une demande de passage, au plus une par 24 h.
+  'superAdmin.pages.upgradeRequests.erreurs.remindTooSoon':
+    'takussan-api/app/Http/Controllers/Api/Admin/AgencyUpgradeRequestController.php:278 — `subHours(24)`, refus `agency_upgrade.remind_too_soon`',
+  // TCK-3042 — `superAdmin.payments.list.empty_description` retiré : la fenêtre des paiements s'écrit `{jours}`,
+  // le nombre vient de l'URL (`filter[days]`), plus du dictionnaire.
   // TCK-2504 — la quittance d'une échéance réglée, lue par le lien porteur : `effectiveExpiry`
   // ramène l'échéance du lien à `paid_at` + `receipt_days`. ⚠ C'est un PLAFOND : si le lien
   // d'origine expire avant (`ttl_days_after_due` = 60 après l'échéance), il tombe plus tôt.
   'lienPublic.paiement.quittanceDelai':
     'takussan-api/config/payments.php:31 — `pay_link.receipt_days` = 30, appliqué par LeasePaymentLinkService::effectiveExpiry (:136)',
-  'superAdmin.pages.users.impersonateDescription':
+  // TCK-3087 — « Consulter en tant que … », sur la fiche : la session dure 15 minutes, sans prolongation.
+  'superAdmin.personnes.consulter.effet':
     'takussan-api/app/Models/ImpersonationSession.php — TTL_MINUTES = 15, non prolongeable (ADR-0055, TCK-600)',
+  // TCK-3087 — le jeton « Verrouillés » : le verrou de connexion court LOCK_MINUTES, puis se lève seul.
+  'superAdmin.personnes.liste.compte.verrouillees':
+    'takussan-api/app/Services/Auth/LoginLock.php:38 — LOCK_MINUTES = 15, appliqué par LoginLock::lockedUntil',
+  // TCK-3088 — « Inviter un opérateur » : le lien de cooptation vaut 7 jours, à l'envoi comme à la relance.
+  'superAdmin.operateurs.invitation.texte':
+    'takussan-api/app/Services/Invitation/InvitationService.php:140 — DEFAULT_TTL_DAYS = 7, posé par send() (:259) et resend() (:650), que SuperAdminCooptationService appelle',
   'privacy.dataExports.throttled':
     'takussan-api/app/Http/Controllers/Api/Me/DataExportController.php:32 — une demande par subDay() ; la date affichée est `available_at` rendu par l\'API',
-  'superAdmin.moderation.staleWarning':
-    'takussan-web/src/components/admin/super/moderation.tsx:389 — compte calculé (> 7 jours), pas une promesse',
+  // TCK-3061 — la phrase de la file « Accord reçu » : le lien de réclamation sert `link_ttl_days` jours depuis son émission.
+  'superAdmin.pages.radar.advertisers.notes.consented':
+    'takussan-api/config/radar.php:145 — claim.link_ttl_days = 30, appliqué par ClaimLinks::expiresAt (l\'échéance rendue à la console, `consent.claim_expires_at`)',
+  // TCK-3052 — l'avertissement de la file : un compte, pas une promesse ; le seuil est celui de l'API (`meta.overdue`).
+  'superAdmin.moderation.retard':
+    'takussan-api/app/Services/Admin/UnifiedModerationService.php:40 — OVERDUE_DAYS = 7, appliqué par dossierMeta (`overdue`)',
   // TCK-599 — l'alerte sans compte : le lien de confirmation vaut 48 h (refusé au-delà par
   // `confirmByToken`, la demande effacée par la purge horaire), le code WhatsApp 5 minutes.
   'search.publicAlert.sentEmailBody':
@@ -222,12 +264,15 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'lease.liste.vide.en_attenteTexte': 7,
   'maintenance.intervention.resolution.body': 7,
   'superAdmin.integrations.webhooks.retention': [90, 30],
-  'superAdmin.pages.users.impersonateDescription': 15,
+  'superAdmin.personnes.consulter.effet': 15, // TCK-3087
+  'superAdmin.operateurs.invitation.texte': 7, // TCK-3088
+  'superAdmin.personnes.liste.compte.verrouillees': 15, // TCK-3087
   'bookings.tunnel.identity.codeSentTo': 5,
   'auth.porte.code.valable': 5,
   'lienPublic.paiement.quittanceDelai': 30,
   'privacy.dataExports.throttled': 24,
-  'superAdmin.moderation.staleWarning': 7,
+  'superAdmin.moderation.retard': 7, // TCK-3052
+  'superAdmin.pages.radar.advertisers.notes.consented': 30, // TCK-3061
   'search.publicAlert.sentEmailBody': 48,
   'search.publicAlert.codeBody': 5,
   'superAdmin.pages.radar.listing.source.capturesExpire': 30,

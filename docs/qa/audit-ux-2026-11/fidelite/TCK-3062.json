@@ -1,0 +1,220 @@
+{
+ "ticket": "TCK-3062",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Réponse à lire (Moussa Diop, pris en charge)",
+   "route": "/super-admin/radar/advertisers/6?queue=replied",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-0-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Dialogue « Issue du message »",
+   "route": "/super-admin/radar/advertisers/6?queue=replied",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-1-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "dialogue ouvert par « Poser l’issue »",
+   "non_releve": "2026-12-03 : la prise en charge de Moussa Diop (semée par TCK-3061 pour 6 h) a expiré ; « Poser l’issue » est désactivé sans prise en charge, et la reprendre modifierait une donnée existante. Éprouvé par `FicheParEtat.tck-3062.test.tsx`."
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Relance due (Fatou Sarr)",
+   "route": "/super-admin/radar/advertisers/9?queue=follow_up",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-2-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "À contacter : message et aperçu (Awa Ndiaye)",
+   "route": "/super-admin/radar/advertisers/8?queue=to_contact",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-3-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Accord confirmé, vu par le support",
+   "route": "/super-admin/radar/advertisers/14?queue=consented",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-4-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Accord confirmé, vu par le super-admin",
+   "route": "/super-admin/radar/advertisers/14?queue=consented",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-5-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Ne pas contacter (Cheikh Ba)",
+   "route": "/super-admin/radar/advertisers/<id STOP>",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-6-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03",
+   "etat": "semé le temps du relevé (passe du 2026-12-03) : « Cheikh Ba », do_not_contact_at il y a 21 j, une annonce contactée, un message clos en « stop » — script et annulation : scratchpad f12/stop/seed.php, undo.php (identifiants écrits par le script, défaits aussitôt après le relevé)"
+  },
+  {
+   "page": "console-f12-fiche-annonceur",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Téléphone du support : trancher la réponse",
+   "route": "/super-admin/radar/advertisers/6?queue=replied",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-fiche-annonceur/a-7-telephone.json",
+    "bureau-1440": "references/console-f12-fiche-annonceur/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f12-fiche-annonceur/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "etend": "TCK-3036.json",
+ "mesures": [
+  {
+   "ecran": "a-0-bureau-1440",
+   "conformes": 40,
+   "ecarts": 21,
+   "absents": 31,
+   "pixels": "12,75 %",
+   "le": "2026-12-03"
+  },
+  {
+   "ecran": "a-0-telephone",
+   "conformes": 0,
+   "ecarts": 12,
+   "absents": 31,
+   "pixels": "29,07 %",
+   "le": "2026-12-03"
+  }
+ ],
+ "exceptions": [
+  {
+   "ecran": "a-*",
+   "element": "noms, dates, verdicts, n° d'annonces",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Ceux de l'API (jeu de dev de TCK-3061/3065), dates avec l'année (`useFormatteurs`)."
+  },
+  {
+   "ecran": "a-*",
+   "element": "prise en charge (« Vous le traitez jusqu’à 14:32 · Rendre »)",
+   "propriete": "texte, forme",
+   "exception": "brique",
+   "motif": "`BandeauPriseEnCharge` réemployé (aussi sur « Publier pour lui ») : ses phrases existantes, « Rendre » en bouton."
+  },
+  {
+   "ecran": "a-0-*, a-2-*",
+   "element": "« À faire » : extrait, verdict, contrôles",
+   "propriete": "forme",
+   "exception": "brique",
+   "motif": "Panneaux `SuiviMessage` / `ReponseVerdict` réemployés tels quels (delta du ticket : « panneaux existants réemployés, pas réécrits »)."
+  },
+  {
+   "ecran": "a-5-*",
+   "element": "« 1 annonce prête sur 2 »",
+   "propriete": "ajout au support",
+   "exception": "ticket",
+   "motif": "Le ticket la veut aux deux niveaux ; la maquette ne la montre qu'au super-admin."
+  },
+  {
+   "ecran": "a-7-telephone",
+   "element": "écran du téléphone conçu à part (en-tête « Moussa Diop », sans onglets)",
+   "propriete": "forme",
+   "exception": "coque",
+   "motif": "La fiche garde la coque du téléphone (en-tête et onglets de TCK-3036) ; le prochain geste passe en barre basse au-dessus des onglets."
+  },
+  {
+   "ecran": "a-4-*, a-5-*",
+   "element": "« Relancer la réclamation » (boîte)",
+   "propriete": "nom de la boîte",
+   "exception": "accessibilité",
+   "motif": "TCK-3063 — le bouton porte le nom de l'annonceur en `sr-only` (« Relancer la réclamation — Ibrahima Fall ») : la boîte est là, la clé du relevé diffère. Relevé du 2026-12-03, prise en charge semée puis défaite."
+  },
+  {
+   "ecran": "a-4-bureau-*, a-5-bureau-*",
+   "element": "« Relancer la réclamation »",
+   "propriete": "largeur (+3,6 à +5,6 px), interligne (−0,9 px)",
+   "exception": "brique",
+   "motif": "Primitive `Button` (`components/ui`) : marge intérieure 12,6 px contre 10,8 et bordure transparente de 1 px ; même écart sur « Publier pour lui » et « Prendre en charge »."
+  },
+  {
+   "ecran": "a-4-bureau-*, a-5-bureau-*",
+   "element": "« Relancer la réclamation », « N annonce prête sur 2 »",
+   "propriete": "y, passage à la ligne",
+   "exception": "donnée",
+   "motif": "Bandeau de prise en charge (brique ci-dessus) et blocs plus courts (citation et « Envoyé le … » non servis) ; la préparation du jeu de dev nomme deux annonces incomplètes, la phrase passe sous le bouton (`flex-wrap`), la maquette n'en nomme qu'une."
+  },
+  {
+   "ecran": "a-4-telephone, a-5-telephone",
+   "element": "« Relancer la réclamation »",
+   "propriete": "absent de la maquette",
+   "exception": "maquette",
+   "motif": "La maquette ne dessine qu'un écran de téléphone (« trancher la réponse », Moussa Diop) pour tous les états : au `support`, le geste est dans la barre basse, pleine largeur (358 × 44) comme « Poser l'issue » ; au `super_admin`, dans le bloc, « Publier pour lui » tenant la barre basse."
+  }
+ ],
+ "roles": [
+  {
+   "nom": "bloc « À faire »",
+   "appareil": "desktop",
+   "produit": {
+    "boiteDe": "À faire ·",
+    "min": 60
+   },
+   "maquette": {
+    "boiteDe": "À faire ·",
+    "min": 60
+   }
+  }
+ ],
+ "roles_note": "Passe du 2026-12-03 : `roles_css` n’était lu par aucune commande ; le bloc « À faire » se désigne par la plus petite section de ≥ 60 px qui contient « À faire · ». La tête d’état n’a pas de libellé commun aux écrans (elle porte l’état lui-même) : jugée par ses ancres."
+}

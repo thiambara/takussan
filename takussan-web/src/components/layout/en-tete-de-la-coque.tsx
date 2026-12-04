@@ -101,8 +101,9 @@ export function useDeclarationDEnTete(): DeclarationDEnTete {
 }
 
 /**
- * Déclare à l'en-tête du téléphone. Ne rend rien ; hors de la coque de `/app` (aucun fournisseur :
- * `/super-admin`, le site public, un test isolé), ne fait rien.
+ * Déclare à l'en-tête du téléphone. Ne rend rien ; hors d'une coque (aucun fournisseur : le site public, un test
+ * isolé), ne fait rien. La console (`SuperAdminShell`) a son fournisseur mais n'en lit que `forme: 'detail'`, `titre`
+ * et `repli` (ADR-0142, amendement du 2026-12-03).
  *
  * `useLayoutEffect` : sur une navigation douce, le titre déclaré est posé AVANT la peinture.
  */

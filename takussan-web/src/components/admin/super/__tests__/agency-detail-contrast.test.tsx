@@ -61,39 +61,7 @@ import {
   versHex,
   versRvb,
 } from '@/test/contraste-wcag';
-import { CLASSE_SOMBRE, estSousPorteeSombre } from '@/test/portees-sombres';
-import type { AdminAgencyDetail } from '@/types/super-admin';
-
-import { AgencyModerationActionsMenu } from '../agency-detail';
-
-// `inactive` + vérifiée : le seul état où le bandeau propose ses TROIS transitions (une agence
-// active et vérifiée n'offre plus « Vérifier », revue design du 2026-09-16) — et ce test doit
-// mesurer les trois variantes de bouton.
-const AGENCE = {
-  id: 5,
-  name: 'Dakar Immo',
-  slug: 'dakar-immo',
-  status: 'inactive',
-  is_verified: true,
-  verified_at: '2026-05-01T10:00:00+00:00',
-  primary_admin_id: 4,
-  license_number: 'LIC-221',
-  email: 'contact@dakar.test',
-  phone: '+221770000000',
-  logo_url: null,
-  properties_count: 18,
-  members_count: 7,
-  created_at: '2026-01-15T10:00:00+00:00',
-  last_activity_at: '2026-05-08T12:00:00+00:00',
-  website: null,
-  description: null,
-  commission_rate: null,
-  currency: 'XOF',
-  founded_at: null,
-  public_url: '/agences/dakar-immo',
-  primary_admin: null,
-  address: null,
-} as unknown as AdminAgencyDetail;
+import { estSousPorteeSombre } from '@/test/portees-sombres';
 
 function enveloppe(enfant: React.ReactNode) {
   const queryClient = new QueryClient({
@@ -246,52 +214,7 @@ describe('bandeau « Actions de modération » — encre héritée sur fond repe
       .toEqual([]);
   });
 
-  it('AC1/AC3 — le bandeau RENDU ne porte aucun couple hérité sous le seuil AA', () => {
-    const inconnus: string[] = [];
-    const { container } = enveloppe(<AgencyModerationActionsMenu agency={AGENCE} />);
-    const section = container.querySelector('section')!;
-
-    const couples = couplesEncreHeritee(section, inconnus);
-    const fautifs = couples
-      .filter((c) => c.ratio < SEUIL_AA_TEXTE)
-      .map((c) => `${c.balise} · ${c.provenance} : ${c.encre} sur ${c.fond} = ${fmt(c.ratio)}`);
-    expect(fautifs, 'un descendant repeint son fond et hérite une encre illisible').toEqual([]);
-
-    // Une garde qui n'a plus rien à mesurer rend le même vert qu'une garde satisfaite : le bouton
-    // `outline` DOIT être passé au détecteur, sans quoi le vert ci-dessus ne dit rien.
-    // TCK-2686 — le fond du contour est le jeton `fond-contour` (`bg-background` hors portée `/app`).
-    const deverifier = Array.from(section.querySelectorAll('button'))
-      .find((b) => /bg-fond-contour/.test(b.className));
-    expect(deverifier, "le bouton `outline` n'est plus dans le bandeau : le détecteur mesure du vide")
-      .toBeDefined();
-    // Et c'est bien CELUI que TCK-471 a trouvé invisible — pas un autre `outline` qui aurait pris
-    // sa place. Le libellé vient de `fr.json` (accent corrigé le 2026-09-16).
-    expect(deverifier!.textContent).toContain('Dévérifier');
-    expect(couples.some((c) => c.balise === 'button'), 'aucun bouton apparié').toBe(true);
-
-    // `--destructive` est un trou DÉCLARÉ, pas un oubli : il doit rester le seul.
-    expect(inconnus.join(' | ')).toMatch(/^$|destructive/);
-  });
-
-  it('AC1/AC2 — la portée sombre est bien posée, et les trois boutons sont là', () => {
-    const { container } = enveloppe(<AgencyModerationActionsMenu agency={AGENCE} />);
-    const section = container.querySelector('section')!;
-
-    // La forme retenue : une SURFACE sombre, pas un couple de propriétés retournées.
-    expect(section.classList.contains(CLASSE_SOMBRE)).toBe(true);
-    expect(estSousPorteeSombre(section)).toBe(true);
-    // …et surtout : le couple qui retournait les propriétés sans retourner les jetons a disparu.
-    expect(section.className).not.toMatch(/\bbg-foreground\b/);
-    expect(section.className).not.toMatch(/\btext-background\b/);
-
-    const boutons = Array.from(section.querySelectorAll('button'));
-    expect(boutons).toHaveLength(3);
-    // AC2 : les trois sont mesurés, pas seulement celui qui était en cause. Les deux voisins
-    // gardent leur variante — un correctif qui les aurait dégradés se verrait ici et dans le
-    // relevé navigateur de l'en-tête.
-    expect(boutons.map((b) => (/bg-primary/.test(b.className) && 'default')
-      || (/bg-destructive/.test(b.className) && 'destructive')
-      || (/bg-fond-contour/.test(b.className) && 'outline')
-      || 'inconnue')).toEqual(['default', 'destructive', 'outline']);
-  });
+  // TCK-3084 — la bande sombre « Actions de modération » a quitté la fiche (décision 1a de l'audit 09 : suspendre et
+  // lever vivent dans le menu « ⋯ », sur la surface claire). Il ne reste aucun bandeau RENDU à mesurer ; le détecteur
+  // reste éprouvé sur le motif reconstruit (AC3 ci-dessus), et `scripts/check-heritage-encre.mjs` garde le dépôt.
 });

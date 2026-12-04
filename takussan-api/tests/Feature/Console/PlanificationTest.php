@@ -120,6 +120,8 @@ class PlanificationTest extends TestCase
         ['impersonation:close-expired', '* * * * *', self::UTC, true],
         ['health:probe', '* * * * *', self::UTC, true],
         ['alerts:evaluate', '*/5 * * * *', self::UTC, true],
+        // TCK-3071 — l'instantané des événements planifiés que lit `GET admin/scheduler`.
+        ['scheduler:snapshot', '*/10 * * * *', self::UTC, true],
         ['wizard-drafts:purge', '30 3 * * *', self::UTC, true],
         ['tenant-onboarding:remind', '0 * * * *', self::UTC, true],
         ['sms:pull-mtarget-dlr', '*/5 * * * *', self::UTC, true],
@@ -151,6 +153,10 @@ class PlanificationTest extends TestCase
         ['pont:effacer-numeros', '55 3 * * *', self::DAKAR, true],
         ['owners:weekly-digest', '0 9 * * 1', self::DAKAR, true],
         ['web-vitals:prune', '35 4 * * *', self::DAKAR, true],
+        // TCK-3034 — le journal des alertes, 180 jours.
+        ["model:prune --model='App\\Models\\AlertTrigger'", '40 4 * * *', self::DAKAR, true],
+        // TCK-3081 — l'alerte à 3 jours de l'échéance d'une demande de droits.
+        ['privacy:flag-due-soon', '0 8 * * *', self::DAKAR, true],
     ];
 
     public function test_le_planificateur_rend_exactement_la_table(): void

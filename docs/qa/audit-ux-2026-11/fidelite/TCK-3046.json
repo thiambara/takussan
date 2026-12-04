@@ -1,0 +1,287 @@
+{
+ "ticket": "TCK-3046",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f10-abonnements",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Abonnements des agences",
+   "route": "/super-admin/plans",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-abonnements/a-0-telephone.json",
+    "bureau-1440": "references/console-f10-abonnements/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f10-abonnements/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-abonnements",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Plans",
+   "route": "/super-admin/plans?onglet=plans",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-abonnements/a-1-telephone.json",
+    "bureau-1440": "references/console-f10-abonnements/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f10-abonnements/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-abonnements",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Panneau du plan Standard (commission 3 → 4 %)",
+   "route": "/super-admin/plans?onglet=plans&plan={id}",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-abonnements/a-2-telephone.json",
+    "bureau-1440": "references/console-f10-abonnements/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f10-abonnements/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-abonnements",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Confirmation avant / après",
+   "route": "/super-admin/plans?onglet=plans&plan={id}",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-abonnements/a-3-telephone.json",
+    "bureau-1440": "references/console-f10-abonnements/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f10-abonnements/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-abonnements",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Aucun plan",
+   "route": "/super-admin/plans?onglet=plans",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-abonnements/a-5-telephone.json",
+    "bureau-1440": "references/console-f10-abonnements/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f10-abonnements/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-abonnements",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Chargement",
+   "route": "/super-admin/plans",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-abonnements/a-6-telephone.json",
+    "bureau-1440": "references/console-f10-abonnements/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f10-abonnements/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-abonnements",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Erreur de lecture",
+   "route": "/super-admin/plans",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-abonnements/a-7-telephone.json",
+    "bureau-1440": "references/console-f10-abonnements/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f10-abonnements/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-abonnements",
+   "approche": "a",
+   "ecran": 8,
+   "nom": "Niveau Lecture : réservé",
+   "route": "/super-admin/plans",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f10-abonnements/a-8-telephone.json",
+    "bureau-1440": "references/console-f10-abonnements/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-f10-abonnements/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/plans",
+  "persona": "console-super-admin ; console-viewer (écran 8)",
+  "etat": "Des abonnements d'agences actifs, en essai, impayé et gratuit ; trois plans (dont un payant utilisé par plusieurs agences). Écran 2 : panneau d'un plan ouvert, commission changée de 3 à 4. Écran 3 : puis « Enregistrer… ». Écran 5 : aucun plan en base. Écran 6 : `--sans-attente-donnees`. Écran 7 : `--bloquer '*/api/super-admin/subscriptions*'`. Le téléphone de la maquette est la liste des abonnements ou des plans, sans édition.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "onglets de la page",
+   "produit": {
+    "boiteDe": "Abonnements des agences",
+    "min": 20
+   },
+   "maquette": {
+    "boiteDe": "Abonnements des agences",
+    "min": 20
+   }
+  },
+  {
+   "nom": "table des plans",
+   "produit": {
+    "boiteDe": "Revenu par mois",
+    "min": 200
+   },
+   "maquette": {
+    "boiteDe": "Revenu par mois",
+    "min": 200
+   },
+   "contenu": false
+  },
+  {
+   "nom": "table des abonnements",
+   "produit": {
+    "boiteDe": "Prochaine échéance",
+    "min": 200
+   },
+   "maquette": {
+    "boiteDe": "Prochaine échéance",
+    "min": 200
+   },
+   "contenu": false
+  },
+  {
+   "nom": "panneau du plan",
+   "produit": {
+    "boiteDe": "Repère des rapports : il ne change pas.",
+    "min": 300
+   },
+   "maquette": {
+    "boiteDe": "Repère des rapports : il ne change pas.",
+    "min": 300
+   }
+  }
+ ],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
+  },
+  {
+   "appareil": "mobile",
+   "nom": "en-tête du téléphone",
+   "x": 0,
+   "y": 4,
+   "w": 390,
+   "h": 52
+  }
+ ],
+ "alias": {
+  "Nouveau plan": "Nouveau plan…",
+  "Commission sur les flux": "Commission sur les paiements",
+  "Vous confirmerez avec votre second facteur.": "Un second facteur peut vous être demandé.",
+  "Supprimer le plan": "Supprimer le plan",
+  "Enregistrer le plan": "Enregistrer le plan",
+  "Revenir au panneau": "Revenir au panneau"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "noms d'agences et de plans, montants, comptes, dates",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Ceux de l'API (exception du ticket)."
+  },
+  {
+   "ecran": "a-2-*, a-3-*",
+   "element": "« S'applique à 5 agences dès le 1er déc. »",
+   "propriete": "texte",
+   "exception": "ticket",
+   "motif": "Aucune date d'effet n'existe, la commission est figée au paiement (TCK-3045) : « S'applique aux N agences du plan, sur les paiements encaissés après l'enregistrement » (+ commissions négociées non touchées)."
+  },
+  {
+   "ecran": "a-4",
+   "element": "écran « Abonnements bientôt »",
+   "propriete": "absent",
+   "exception": "ticket",
+   "motif": "Non construit : la liste existe par TCK-3045 (exclu à la rédaction)."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "chiffre « Revenu par mois » et pied « Revenu des abonnements, par mois »",
+   "propriete": "absent",
+   "exception": "technique",
+   "motif": "Le ticket retient Actives · Essais en cours · Impayés (`meta.counts`) ; l'API ne rend aucun total de revenu sur la liste paginée (25 par page), la page n'additionne rien. Le revenu par plan est dans l'onglet Plans."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "recherche d'agence",
+   "propriete": "ajouté",
+   "exception": "ticket",
+   "motif": "Exigée par le ticket (« recherche d'agence »), absente de la maquette."
+  },
+  {
+   "ecran": "a-1-*, a-2-*, a-3-*",
+   "element": "colonne « Actif » (interrupteur)",
+   "propriete": "rendu",
+   "exception": "technique",
+   "motif": "Une pastille Oui / Non : un interrupteur dans une table de lecture se lirait comme un geste."
+  },
+  {
+   "ecran": "a-2-bureau-*, a-3-bureau-*",
+   "element": "panneau superposé à la table",
+   "propriete": "disposition",
+   "exception": "ticket",
+   "motif": "Panneau posé à côté de la table, qui ne garde que Plan, Prix, Commission, Agences (AC-F6), comme les reversements."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "champs Description et Ordre",
+   "propriete": "ajouté",
+   "exception": "ticket",
+   "motif": "Exigés par le ticket (« Description, Actif, Ordre »), absents de la maquette."
+  },
+  {
+   "ecran": "a-3-*",
+   "element": "tableau avant / après à quatre lignes avec « inchangé »",
+   "propriete": "rendu",
+   "exception": "technique",
+   "motif": "Brique `RecapitulatifDuGeste` (TCK-3070) : une ligne par champ qui change."
+  },
+  {
+   "ecran": "a-0-*, a-1-*, a-2-*, a-3-*",
+   "element": "compte de l'onglet « Abonnements des agences »",
+   "propriete": "absent",
+   "exception": "technique",
+   "motif": "La liste est paginée et `meta.counts` compte par état ; seul l'onglet Plans porte un compte (la liste des plans est entière)."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "suffixes « F » et « % » dans le champ",
+   "propriete": "rendu",
+   "exception": "technique",
+   "motif": "Le suffixe se lit dans le libellé (« Prix par mois (F) ») : les champs à profil (ADR-0135) n'ont pas d'adornement."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "choix de l'essai en cartes bordées",
+   "propriete": "rendu",
+   "exception": "technique",
+   "motif": "Primitive `RadioGroup`/`Radio` du dépôt (TCK-2688), libellé à côté du rond."
+  }
+ ]
+}

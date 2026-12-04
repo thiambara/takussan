@@ -54,6 +54,42 @@ La personne qui occupe un bien au titre d'un bail. ([ADR-0005](adr/0005-contrat-
 est l'un des types de `roles[]`)
 _Dans le code_ : `tenant` (`tenant_id` sur un bail).
 
+## Le Radar
+
+**Réponse à lire** :
+Une réponse d'annonceur ni confirmée ni révoquée, posée sur un message qui n'a pas encore d'issue, quelle que soit sa
+preuve (reçue par l'API WhatsApp ou captures déposées à la main). L'annonceur qui en a une n'est plus **en attente** :
+il a répondu. Une lecture, pas une règle d'envoi : seule une réponse reçue par l'API bloque l'envoi.
+([ADR-0077](adr/0077-le-radar.md), [ADR-0081](adr/0081-le-radar-prospecte-par-l-api-whatsapp-sur-son-propre-numero.md), TCK-3060)
+_Dans le code_ : la file `replied`, `RadarFollowUps::pendingReplies()`.
+_À éviter_ : réponse en attente (« en attente » est la file des messages sans réponse).
+
+**Accord confirmé** :
+Une réponse d'annonceur qu'un humain a confirmée et que rien n'a révoquée : la seule chose qui rend un accord valide ;
+le verdict de l'IA n'en est pas un. **Accord reçu** est la file des annonceurs dont l'accord est confirmé et dont une
+annonce n'est encore ni publiée ni laissée à l'opérateur. ([ADR-0077](adr/0077-le-radar.md) §3, TCK-3060)
+_Dans le code_ : `RadarConsent::scopeValid()` ; la file `consented`.
+_À éviter_ : consentement validé par l'IA, accord vérifié.
+
+**Réclamation** :
+Le geste par lequel l'annonceur, par le lien signé de son message d'accord, ouvre son compte et publie lui-même ses
+annonces. Le lien expire `radar.claim.link_ttl_days` jours après la **composition** du message qui le porte.
+([ADR-0077](adr/0077-le-radar.md) §3)
+_Dans le code_ : `RadarClaims`, `ClaimLinks::expiresAt()` ; `consent.claim_expires_at` sur le fil.
+_À éviter_ : prise en charge — c'est le verrou de 10 minutes d'un opérateur sur l'annonceur (`claimed_by_id`,
+`claim_expires_at` de la table `radar_advertisers`), un autre concept sous le même mot anglais.
+
+**Extraction en attente** :
+Une annonce saisie dont la lecture par l'IA n'a pas pu se faire (budget, coupe-circuit, fournisseurs en panne) : elle
+attend une reprise, pas un annonceur. ([ADR-0077](adr/0077-le-radar.md))
+_Dans le code_ : `captured` avec un `stage_reason` ; `pending_extraction` du tableau de bord.
+_À éviter_ : « en attente » seul — c'est la file `awaiting`, des messages envoyés qui attendent une réponse.
+
+**Source disparue** :
+L'annonce d'origine qu'un site ne sert plus, alors que le bien qu'elle a fait publier l'est encore.
+(TCK-3064)
+_Dans le code_ : `source_gone_at`, `RadarListing::scopeSourceGoneOnline()`, `source_gone_online` du tableau de bord.
+
 ## Termes retirés
 
 **Courtier** : n'existe plus dans Takussan — ni profil, ni table, ni libellé. Le « password broker » de Laravel est

@@ -1,0 +1,244 @@
+{
+ "ticket": "TCK-3065",
+ "coque": false,
+ "produit": {
+  "route": "/super-admin/radar (stage, q, site, target, run, page)",
+  "persona": "console-support ; console-super-admin (écran 1) ; console-viewer (écran 8)",
+  "etat": "Base de dev du 2026-12-03 préparée par TCK-3065 (scratchpad t3065/seed.php, identifiants dans seed-ids.json) sur celle de TCK-3061 : 4 annonces « À relire » (Appartement 3 chambres à Mermoz — Awa Ndiaye, Villa 5 chambres avec piscine — Immobilière Teranga, Studio meublé à rattacher sans annonceur, Chambre meublée — Seynabou Diagne), 1 extraction échouée (robots.txt), 2 sources disparues de biens publics (Parcelle à Sicap Baobab, Terrain viabilisé à Dakar-Plateau). Coût de l’IA du jour : 0 $ (plafond 3,33 $).",
+  "defiler": null,
+  "perturber": null
+ },
+ "ecrans": [
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "À relire (support)",
+   "route": "/super-admin/radar",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-annonces/a-0-telephone.json",
+    "bureau-1440": "references/console-f12-annonces/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonces/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "À relire (super-admin, identique)",
+   "route": "/super-admin/radar",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f12-annonces/a-1-telephone.json",
+    "bureau-1440": "references/console-f12-annonces/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonces/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Toutes les étapes",
+   "route": "/super-admin/radar?stage=all",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-annonces/a-2-telephone.json",
+    "bureau-1440": "references/console-f12-annonces/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonces/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Saisie rapide ouverte",
+   "route": "/super-admin/radar",
+   "persona": "console-support (« Saisir des annonces » cliqué (la saisie rapide, inchangée — TCK-2386))",
+   "references": {
+    "telephone": "references/console-f12-annonces/a-3-telephone.json",
+    "bureau-1440": "references/console-f12-annonces/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonces/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Sources disparues (6a)",
+   "route": "/super-admin/radar?stage=source_gone",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f12-annonces/a-4-telephone.json",
+    "bureau-1440": "references/console-f12-annonces/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonces/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Vide",
+   "route": "/super-admin/radar",
+   "persona": "console-support (base sans annonce (`--perturber` : tableau de bord et liste vides) — « Aucune annonce pour l’instant »)",
+   "references": {
+    "telephone": "references/console-f12-annonces/a-5-telephone.json",
+    "bureau-1440": "references/console-f12-annonces/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonces/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Chargement",
+   "route": "/super-admin/radar",
+   "persona": "console-support (`--sans-attente-donnees`, lectures du Radar retenues (`--bloquer radar/`))",
+   "references": {
+    "telephone": "references/console-f12-annonces/a-6-telephone.json",
+    "bureau-1440": "references/console-f12-annonces/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonces/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Erreur de lecture",
+   "route": "/super-admin/radar",
+   "persona": "console-support (liste en 500 (`--perturber`) : « Lecture momentanément indisponible » (brique TCK-3037))",
+   "references": {
+    "telephone": "references/console-f12-annonces/a-7-telephone.json",
+    "bureau-1440": "references/console-f12-annonces/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonces/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "ecran": 8,
+   "nom": "Réservé (niveau Lecture)",
+   "route": "/super-admin/radar",
+   "persona": "console-viewer (« Réservé », aucune requête du Radar)",
+   "references": {
+    "telephone": "references/console-f12-annonces/a-8-telephone.json",
+    "bureau-1440": "references/console-f12-annonces/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonces/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f12-annonces",
+   "approche": "a",
+   "ecran": 9,
+   "nom": "Téléphone (support, lisible)",
+   "route": "/super-admin/radar",
+   "persona": "console-support (390 × 844 : compteurs en rangée défilante, cartes, « Saisir des annonces » en bas d’écran)",
+   "references": {
+    "telephone": "references/console-f12-annonces/a-9-telephone.json",
+    "bureau-1440": "references/console-f12-annonces/a-9-bureau-1440.json",
+    "bureau-1280": "references/console-f12-annonces/a-9-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "roles": [
+  {
+   "nom": "ligne d’annonce",
+   "produit": "[data-testid^=radar-listing-]",
+   "maquette": ".h-\\[40px\\].last\\:border-b-0"
+  },
+  {
+   "nom": "ligne d’annonce (toutes les étapes)",
+   "produit": "[data-testid^=radar-listing-]",
+   "maquette": ".h-\\[48px\\].last\\:border-b-0"
+  },
+  {
+   "nom": "ligne de source disparue",
+   "produit": "[data-testid^=radar-disparue-]",
+   "maquette": ".h-\\[48px\\].last\\:border-b-0"
+  },
+  {
+   "nom": "carte d’annonce (téléphone)",
+   "produit": "[data-testid=radar-cartes] > li",
+   "maquette": ".rounded-xl.border.p-3\\.5"
+  },
+  {
+   "nom": "case du bandeau",
+   "produit": "[data-testid^=radar-counter-]",
+   "maquette": "[role=button][aria-pressed]"
+  }
+ ],
+ "zones": [
+  "coque",
+  "tête de page (« Annonces », « Saisir des annonces »)",
+  "bandeau du parcours",
+  "état « Réservé » (TCK-3037)"
+ ],
+ "alias": {
+  "Coller une annonce": "Saisir des annonces",
+  "Plus ancienne d’abord": "Disparition la plus récente d’abord (écran 4)",
+  "Le Radar n’a pas pu être chargé.": "Lecture momentanément indisponible"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "annonces, annonceurs, montants",
+   "propriete": "remplacé",
+   "exception": "donnée",
+   "motif": "ceux de l’API (exception du ticket)"
+  },
+  {
+   "ecran": "a-4-*",
+   "element": "« Vérifier le bien › »",
+   "propriete": "destination",
+   "exception": "ticket",
+   "motif": "fiche publique du bien, nouvel onglet : aucune page console de bien ouverte au support (geste avant le lien)"
+  },
+  {
+   "ecran": "a-4-*",
+   "element": "« publié le … » de la ligne de bien",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "l’API de TCK-3064 ne rend pas la date de publication du bien (`property: {id, title, reference_number, slug, is_public}`)"
+  },
+  {
+   "ecran": "a-4-*",
+   "element": "indicateur de tri",
+   "propriete": "libellé",
+   "exception": "donnée",
+   "motif": "la file se lit de la disparition la plus récente à la plus ancienne (tri par défaut de l’API, TCK-3064) — la maquette dit « Plus ancienne d’abord » sur des lignes rangées du 22 au 21 nov."
+  },
+  {
+   "ecran": "a-9-telephone",
+   "element": "bouton bas d’écran",
+   "propriete": "libellé",
+   "exception": "ticket",
+   "motif": "le ticket écrit « Saisir des annonces » (bouton plein) ; la maquette « Coller une annonce »"
+  },
+  {
+   "ecran": "a-7-*",
+   "element": "état de panne",
+   "propriete": "libellé",
+   "exception": "brique",
+   "motif": "brique `LectureIndisponible` (TCK-3037) : « Lecture momentanément indisponible », gris, « Réessayer »"
+  },
+  {
+   "ecran": "a-5..6-*",
+   "element": "squelette et vide",
+   "propriete": "forme",
+   "exception": "brique",
+   "motif": "`EtatDeLecture` / `EmptyState` de la console"
+  }
+ ]
+}

@@ -164,7 +164,9 @@ const PERIMETRES = [
 const TEMOINS_PERIMETRE = [
   'app/(super-admin)/super-admin/payouts/page.tsx',
   'components/admin/super/system-health.tsx',
-  'components/super-admin/InviteSuperAdminModal.tsx',
+  // 2026-12-03 — TCK-3088 a supprimé InviteSuperAdminModal.tsx (remplacé hors de ce répertoire par
+  // components/admin/super/operateurs/InviterUnOperateur.tsx) : le témoin de `components/super-admin` est un fichier vivant du même répertoire.
+  'components/super-admin/ReviewActionsModal.tsx',
   'components/reporting/RevenueChart.tsx',
   'components/console/StatCard.tsx',
   'components/billing/PayoutTable.tsx',

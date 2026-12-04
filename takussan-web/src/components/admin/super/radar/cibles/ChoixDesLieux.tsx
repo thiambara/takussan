@@ -82,7 +82,7 @@ export function ChoixDesLieux({ villes, quartiers, onVilles, onQuartiers, desact
         <legend className="text-sm font-medium text-foreground">{t('neighborhoods')}</legend>
         <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="space-y-1">
-            <Label htmlFor={idVille} className="text-xs text-muted-foreground">{t('neighborhoodsCity')}</Label>
+            <Label htmlFor={idVille} className="text-detail text-muted-foreground">{t('neighborhoodsCity')}</Label>
             <Combobox
               id={idVille}
               options={noms.map((nom) => ({ value: nom, label: nom }))}
@@ -95,7 +95,7 @@ export function ChoixDesLieux({ villes, quartiers, onVilles, onQuartiers, desact
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor={idQuartiers} className="text-xs text-muted-foreground">{t('neighborhoodsPick')}</Label>
+            <Label htmlFor={idQuartiers} className="text-detail text-muted-foreground">{t('neighborhoodsPick')}</Label>
             <ComboboxMultiple
               id={idQuartiers}
               options={optionsQuartiers}
@@ -109,7 +109,7 @@ export function ChoixDesLieux({ villes, quartiers, onVilles, onQuartiers, desact
             />
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">{t('placesHint')}</p>
+        <p className="text-detail text-muted-foreground">{t('placesHint')}</p>
       </fieldset>
     </div>
   );

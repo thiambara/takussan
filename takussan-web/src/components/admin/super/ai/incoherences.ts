@@ -1,0 +1,74 @@
+import type { AiModelRole, AiProvider, AiRoleRow, AiUsageRow } from '@/types/super-admin';
+
+/**
+ * TCK-3078 — **ce qui ne peut pas marcher** : un usage ACTIF dont aucun maillon ne passe par un fournisseur « Prêt ».
+ *
+ * La jointure se fait côté front, sur les trois lectures que la page fait déjà (aucun endpoint neuf) :
+ *
+ *  · la chaîne lue est celle de l'USAGE (`AiUsageRow.chain`), que l'API calcule par `ModelResolver::chainFor` — la
+ *    chaîne de son rôle, ou le seul modèle forcé quand un forçage est posé. C'est ce qui tourne vraiment ; la chaîne du
+ *    rôle seule mentirait sur un usage forcé ;
+ *  · un fournisseur est « Prêt » s'il est `selectable` (clé posée, hôte accepté, refus de l'entraînement déclaré) ; un
+ *    fournisseur absent de la liste (plus déclaré) ne l'est pas ;
+ *  · une chaîne VIDE n'est pas une incohérence de fournisseur (« Aucun modèle » se lit dans Rôles) : `every` sur `[]`
+ *    serait vrai, on l'écarte.
+ */
+export interface Incoherence {
+  readonly usage: AiUsageRow;
+  readonly role: AiModelRole;
+  /** Le fournisseur du premier maillon, celui qu'on nomme (« Représentation sémantique → Voyage AI »). */
+  readonly fournisseur: string;
+}
+
+function estPret(cle: string, fournisseurs: readonly AiProvider[]): boolean {
+  return fournisseurs.some((f) => f.key === cle && f.selectable);
+}
+
+/** Une chaîne dont TOUS les maillons passent par un fournisseur qui n'est pas « Prêt » (vide : non). */
+export function chaineSansFournisseurPret(chaine: readonly { readonly provider: string }[], fournisseurs: readonly AiProvider[]): boolean {
+  return chaine.length > 0 && chaine.every((maillon) => !estPret(maillon.provider, fournisseurs));
+}
+
+/** Les usages actifs qui échoueront à chaque appel, dans l'ordre de la lecture. */
+export function usagesEnIncoherence(usages: readonly AiUsageRow[], fournisseurs: readonly AiProvider[]): Incoherence[] {
+  return usages
+    .filter((u) => u.enabled && chaineSansFournisseurPret(u.chain, fournisseurs))
+    .map((u) => {
+      const cle = u.chain[0].provider;
+      return { usage: u, role: u.role, fournisseur: fournisseurs.find((f) => f.key === cle)?.legal_name ?? cle };
+    });
+}
+
+/**
+ * Les rôles à montrer en `warning` dans Rôles : leur propre chaîne n'a aucun fournisseur « Prêt », et au moins un usage
+ * actif passe par eux sans forçage (un rôle que personne n'appelle n'échoue nulle part).
+ */
+export function rolesEnIncoherence(
+  roles: readonly AiRoleRow[],
+  usages: readonly AiUsageRow[],
+  fournisseurs: readonly AiProvider[],
+): Set<AiModelRole> {
+  const sortie = new Set<AiModelRole>();
+  for (const r of roles) {
+    if (!chaineSansFournisseurPret(r.chain, fournisseurs)) continue;
+    if (usages.some((u) => u.enabled && u.role === r.role && u.forced === null)) sortie.add(r.role);
+  }
+  return sortie;
+}
+
+/** Les domaines des usages, dans l'ordre de l'onglet Usages : par le préfixe de la clé (`radar.extraction` → `radar`). */
+export const DOMAINES_DES_USAGES = ['radar', 'fil', 'search', 'places', 'socle'] as const;
+export type DomaineDUsage = (typeof DOMAINES_DES_USAGES)[number] | 'autres';
+
+export function domaineDe(cle: string): DomaineDUsage {
+  const prefixe = cle.split('.')[0];
+  return (DOMAINES_DES_USAGES as readonly string[]).includes(prefixe) ? (prefixe as DomaineDUsage) : 'autres';
+}
+
+/** Les usages groupés par domaine, dans l'ordre fixe des domaines ; un domaine vide n'apparaît pas. */
+export function usagesParDomaine(usages: readonly AiUsageRow[]): { readonly domaine: DomaineDUsage; readonly usages: AiUsageRow[] }[] {
+  const ordre: DomaineDUsage[] = [...DOMAINES_DES_USAGES, 'autres'];
+  return ordre
+    .map((domaine) => ({ domaine, usages: usages.filter((u) => domaineDe(u.key) === domaine) }))
+    .filter((g) => g.usages.length > 0);
+}

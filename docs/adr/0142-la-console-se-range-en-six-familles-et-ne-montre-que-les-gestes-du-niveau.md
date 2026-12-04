@@ -1,0 +1,136 @@
+# ADR-0142 — La console se range en six familles et ne montre que les gestes du niveau de l'opérateur
+
+- **Statut** : Accepté le 2026-12-03 par le porteur (« je valide tes recommandations, poursuis » sur
+  l'audit de la famille 8 : maquettes coque c, accueil a, alertes a, entrée a ; décisions 1a → 12a)
+- **Date** : 2026-12-03
+- **Source** : [audit UX de la console, famille 8](../qa/audit-ux-2026-11/08-console-coque-et-accueil.md)
+  (§ « Architecture de la console », § « Décisions qui reviennent au porteur ») ; familles 9 à 13 dans
+  les fichiers `09-…` à `13-…` du même dossier
+- **S'appuie sur** : [ADR-0047](0047-niveaux-d-operateur-plateforme.md) (niveaux d'opérateur, gestes
+  `platform.*`), [ADR-0106](0106-la-maquette-retenue-fait-foi-au-pixel.md) et
+  [ADR-0107](0107-la-densite-du-bureau-est-un-jeu-de-jetons.md) (fidélité au pixel, densité),
+  [ADR-0055](0055-impersonation-en-lecture-seule-sans-jeton-dans-la-page.md) (impersonation)
+- **Précise** : [ADR-0114](0114-signaler-une-conversation-et-elargir-un-fil-direct.md) § 2 — les signalements de
+  conversation reçoivent un écran (§ 5 ci-dessous)
+
+## Contexte
+
+L'audit du 2026-11-23 a relevé, sur la coque et l'accueil de `/super-admin` (49 pages, ~33 entrées
+de colonne), trois défauts de structure qu'aucune retouche visuelle ne corrige :
+
+- **La navigation n'a pas d'architecture métier.** Une colonne sombre de 33 entrées (1 342 px pour
+  715 visibles), en groupes techniques (« Vue d'ensemble », « Opérations », « Plateforme »), où
+  Système compte 5 pages, les référentiels 4 entrées éparses, et où un écran manque (signalements
+  de conversation).
+- **Les niveaux `viewer` et `support` tombent sur des refus.** La colonne filtre ses entrées par
+  geste (TCK-600), mais pas l'accueil : ses files, son activité récente et 6 tuiles mènent à des
+  pages fermées, affichées en erreur rouge, souvent avec le message brut de l'API. Des pages
+  ouvertes par URL proposent des boutons (« Nouvelle règle », « Nouvelle agence ») qu'aucun geste
+  du niveau n'autorise.
+- **L'accueil ne dit pas si la plateforme va bien** (ni santé, ni alertes), et la page « Alertes »
+  ne montre aucune alerte : elle règle des envois, sans journal des déclenchements.
+
+## Décision
+
+1. **Six familles, deux niveaux de navigation.** Au bureau : un **rail** de six familles —
+   **Accueil · Comptes · Argent · Confiance · Radar · Plateforme** — et une **colonne** des pages de
+   la famille active, « Aller à » (⌘K) en tête, compte et niveau au pied. Une famille dont le
+   niveau n'ouvre aucune page **disparaît du rail**. Au téléphone, le rail devient une barre
+   d'onglets **propre au niveau** (`super_admin` : Accueil · Modération · KYC · Santé · Menu ;
+   `support` : Accueil · Recherche · Modération · Radar · Menu ; `viewer` : Accueil · Agences ·
+   Santé · Menu).
+2. **Le geste avant le lien.** Rien de ce que la console affiche ne mène à un refus : entrée de
+   colonne, file et tuile de l'accueil, bouton d'action, lien d'une fiche. Chaque élément déclare le
+   geste `platform.*` qu'il exige et ne s'affiche que si le niveau le porte ; une page ouverte par
+   URL sans le geste rend un état **« Réservé »** propre (qui peut, à qui demander), jamais
+   l'erreur brute de l'API. La liste des gestes reste lue sur l'API (`fetchPlatformAbilities`),
+   jamais recopiée côté front.
+3. **L'identité reste la charte Lin** (approche c) : rail `--muted`, colonne `--card`, contenu
+   `--background`, densité du bureau ×0,9 et jetons d'ADR-0107, tables à lignes de 40 px. Le signal
+   « console » tient au liseré terracotta, à la pastille « Console » et à la structure — **pas
+   d'écart de charte**, pas de surface sombre. La console partage les primitives de `/app`.
+4. **Fusions et regroupements** (les URL existantes redirigent vers leur nouvelle place) :
+   - **Accueil** : Accueil · Alertes · Rapports (l'actuel « Reporting », et la vitesse du site) ;
+   - **Santé** à trois onglets (État · Tâches en échec · Planificateur) et **Maintenance** à part ;
+     `/super-admin/system` redirige vers Santé ;
+   - **Paramètres** à trois onglets (Plateforme · Fonctions activables · Intégrations) ;
+   - **Référentiels** à quatre onglets (Équipements et tags · Quartiers · Propositions · Valeurs
+     métier), dans Confiance — `geo` et `enums` quittent la plateforme ;
+   - **Modération** à trois onglets (Biens · Avis · Conversations) ;
+   - **Radar** devient une famille à **quatre** entrées (Annonces · Annonceurs · Collecte · Observatoire) ;
+     Cibles et Révisions de l'IA sont des onglets de Collecte ([audit 12](../qa/audit-ux-2026-11/12-console-radar.md), décision 2a).
+5. **Les signalements de conversation ont un écran** : l'onglet « Conversations » de la modération,
+   au `super_admin` seul, qui montre le signalement (qui, quand, motif, conversation visée,
+   participants) **sans le contenu des messages** ; ADR-0114 § 2 est précisé en ce sens.
+   Amendé le 2026-12-03 (TCK-3051) : le signalement a un état (« à traiter » → « traité ») et une
+   issue **déclarée**, décidée par fil, sans sanction neuve — [ADR-0114 § 2](0114-signaler-une-conversation-et-elargir-un-fil-direct.md), amendement.
+6. **L'accueil est « ce qui brûle, ce qui attend, comment ça va »** : un bandeau santé et alertes,
+   une liste « À traiter » triée de la plus urgente à la moins urgente et filtrée par le niveau, et
+   « Ce mois » à droite. Une seule page, qui s'adapte au niveau.
+7. **Les alertes ont un journal.** L'API garde chaque déclenchement d'une règle (événement, objet,
+   quand, destinataires prévenus, résultat de l'envoi) et son **acquittement** (« Vu par … à … ») ;
+   une alerte d'état (santé, file à l'arrêt) se **résout seule** quand l'état revient. La page
+   « Alertes » a deux onglets, **Déclenchées** et **Règles** ; le téléphone montre les
+   déclenchements et permet « Marquer vu ».
+8. **La console n'a pas de messagerie** : le bouton flottant « Messagerie » en est retiré. La
+   sortie vers `/app` passe par le menu du compte, nommée (« Ouvrir mon espace Takussan »), et
+   seulement pour un compte qui a un espace.
+
+## Conséquences
+
+- **Positives.** Un opérateur `viewer` ou `support` ne voit plus de refus ; le rail tient en
+  ~26 entrées réparties en six familles, rien sous le pli ; l'astreinte a sa page et son geste au
+  téléphone ; un seul système visuel avec `/app`.
+- **Coûts.** Deux tickets d'API (journal et acquittement des alertes ; lecture des signalements de
+  conversation pour la console, si la route existante ne suffit pas), une coque neuve, des
+  redirections d'URL à tenir, et chaque page de la console à reprendre au pixel (familles 9 à 13).
+- **Interdits.** Une entrée, une tuile ou un bouton de la console sans geste déclaré ; une page qui
+  affiche le message brut d'un refus de l'API ; un écart de charte pour « faire console ».
+
+## Application
+
+- Coque : `takussan-web/src/components/layout/SuperAdminShell.tsx` et son inventaire de navigation,
+  réécrits en `familles → pages`, chaque page portant son `ability` (aujourd'hui optionnelle : elle
+  devient **obligatoire**, et une page sans geste déclare explicitement `super_admin`).
+- Garde : un test de recensement parcourt l'inventaire de navigation et les pages sous
+  `app/(super-admin)/super-admin/` et échoue si une page n'est rangée dans aucune famille ou si une
+  entrée n'a pas de geste.
+- Référence de fidélité : maquettes de la visionneuse, familles 8 à 13 (locales, non versionnées —
+  `docs/qa/audit-ux-2026-11/README.md` § Maquettes).
+- Tickets : vague de la refonte de la console (voir `docs/plans/2026-12-03-refonte-console.md`).
+
+## Amendement du 2026-12-03 — la console a sa portée de jetons
+
+**Source** : la passe de fidélité des familles 8 à 13 (blocs « Fidélité (passe du 2026-12-03) » des tickets
+TCK-3036 à TCK-3089). Chaque famille y bute sur les **mêmes** écarts, qui ne viennent d'aucune page : ils
+viennent des primitives partagées avec `/app`, dont les maquettes de la console écrivent d'autres valeurs.
+
+| Brique | Produit (densité ×0,9 de `/app`) | Maquettes de la console |
+|---|---|---|
+| `Button` `sm` / `default`, déclencheur de `Select` | 28,8 à 32,4 px, rayon 9, texte 12,6 | 32 px, rayon 7,2, texte 13 (500 pour le `Select`, chevron au trait 2) |
+| `DataTable` | corps 12,6 ; en-têtes 10,8 / 500 | corps 13 ; en-têtes 11 / 600, capitales, interlettrage 0,05 em |
+| `console/StatusBadge` | 10,8 px, 21,6 de haut, bordé | 12 px, 22 de haut, `px-2`, sans bordure |
+| `PuceDeFiltre` `sm` | 28,8 px | 30 px |
+| `PageDeConsole` | 21,6 px de la tête au contenu ; en-tête de page rendu au téléphone | 18 px ; au téléphone, la barre du haut porte le titre |
+| texte de 12 px | aucun jeton : 202 `text-[0.75rem]` écrits par la branche | — |
+
+**Décision.** § 3 est précisé : la console **partage les primitives** de `/app`, mais pas toutes leurs
+valeurs. Sa coque pose, en plus de `data-portee-app`, un marqueur **`data-portee-console`** ; sous lui, les
+jetons que ces primitives lisent prennent les valeurs des maquettes de la console — par le même mécanisme
+que `/app` (ADR-0107 : un jeton par propriété, redéfini sur `:root:has([data-portee-…])`, jamais une classe
+`portee-console:h-8` par appelant). Une primitive qui écrit aujourd'hui sa taille en dur passe par un jeton
+dont la valeur hors portée est exactement l'ancienne : **`/app` et le site public ne changent pas d'un pixel**.
+Le 12 px reçoit un jeton nommé, `text-detail`, à côté de `text-legende` 11 et `text-ui` 13.
+
+**Ce qui reste partagé tel quel, écart accepté** : le voile, la position et la largeur de `ui/Dialog`
+(`bg-scrim/10 backdrop-blur-xs`, centré) et la bordure transparente de 1 px de `Button`. Ils tiennent la
+fidélité de `/app` et n'appellent pas de variante propre à la console. Les encres douces (TCK-658) restent
+opaques.
+
+**L'en-tête de détail au téléphone.** Les maquettes d'une fiche ou d'un dossier au téléphone (`EcranConsole
+sansOnglets`, `EnTeteConsole retour`) montent « ← » et le nom de l'objet dans la barre de la coque et effacent les
+onglets. La console reprend pour cela le mécanisme de `/app` (`DeclarerEnTete`, TCK-2617) — son fournisseur monte
+dans `SuperAdminShell` — mais n'en lit que `forme: 'detail'`, `titre` et `repli` : une page déclare, la coque rend.
+
+**Conséquence.** Les pages ne surchargent plus une brique au cas par cas (`h-[2rem] px-3 text-ui` sur un
+`Button`) : ces surcharges sont retirées quand le jeton les rend inutiles.

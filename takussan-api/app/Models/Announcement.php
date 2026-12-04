@@ -6,6 +6,7 @@ use App\Http\Filters\TypedExactFilter;
 use App\Models\Bases\AbstractModel;
 use App\Models\Bases\Auditable;
 use App\Models\Enums\AnnouncementSeverity;
+use App\Models\Enums\AnnouncementState;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,6 +24,9 @@ class Announcement extends AbstractModel
         'ends_at',
         'is_active',
         'created_by',
+        // TCK-3054 — l'arrêt, posé par `deactivate`, effacé par `resume` ou une remise en diffusion.
+        'stopped_at',
+        'stopped_by_id',
     ];
 
     protected $casts = [
@@ -33,6 +37,7 @@ class Announcement extends AbstractModel
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
         'is_active' => 'boolean',
+        'stopped_at' => 'datetime',
     ];
 
     protected static array $requestFilterable = ['is_active', 'severity'];
@@ -44,6 +49,9 @@ class Announcement extends AbstractModel
 
     protected static array $requestLoadable = ['creator'];
 
+    /** TCK-3054 — `include=dismissalsCount` : « fermée par N personnes ». */
+    protected static array $requestCountable = ['dismissals'];
+
     protected static array $queryFields = [
         'id',
         'title',
@@ -54,6 +62,8 @@ class Announcement extends AbstractModel
         'ends_at',
         'is_active',
         'created_by',
+        'stopped_at',
+        'stopped_by_id',
         'created_at',
         'updated_at',
     ];
@@ -66,6 +76,35 @@ class Announcement extends AbstractModel
     public function dismissals(): HasMany
     {
         return $this->hasMany(AnnouncementDismissal::class);
+    }
+
+    /**
+     * TCK-3054 — l'état, dérivé au serveur, ICI seulement. L'arrêt prime ; un `is_active` faux
+     * jamais arrêté est un brouillon ; puis la fenêtre (`scopeCurrentlyVisible()`).
+     *
+     * `null` quand la ligne a été lue sans les colonnes qu'il lit (sparse fieldsets) : mieux vaut
+     * pas d'état qu'un état faux.
+     */
+    public function state(): ?AnnouncementState
+    {
+        foreach (['is_active', 'starts_at', 'ends_at', 'stopped_at'] as $colonne) {
+            if (! array_key_exists($colonne, $this->getAttributes())) {
+                return null;
+            }
+        }
+
+        return match (true) {
+            $this->stopped_at !== null => AnnouncementState::Stopped,
+            ! $this->is_active => AnnouncementState::Draft,
+            $this->starts_at->isFuture() => AnnouncementState::Scheduled,
+            $this->ends_at !== null && ! $this->ends_at->isFuture() => AnnouncementState::Ended,
+            default => AnnouncementState::Live,
+        };
+    }
+
+    public function stoppedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'stopped_by_id');
     }
 
     public function scopeCurrentlyVisible(Builder $query): Builder

@@ -4,15 +4,15 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { Archive, ArrowLeft, Ban, GitMerge, History, Pencil, Plus, Undo2 } from 'lucide-react';
+import { Archive, Ban, GitMerge, History, Pencil, Plus, Undo2 } from 'lucide-react';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
-import { DataState, PageHeader, StatusBadge } from '@/components/console';
+import { EtatDeLecture } from '@/components/admin/super/briques';
+import { useAutorisation } from '@/components/admin/super/briques/Geste';
+import { StatusBadge } from '@/components/console';
 import { Pagination } from '@/components/console/Pagination';
 import { EmptyState, ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError, codeMetierDe } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { fetchRadarTargetRevisions, radarKeys, revertRadarTargetRevision } from '@/lib/queries/radar';
@@ -25,7 +25,7 @@ import type {
   RadarTargetRevisionResponse,
 } from '@/types/radar';
 import { ECARTS_DEMANDE_RADAR, MOTIFS_REVISION_RADAR, REFUS_REVISION_RADAR } from '../codes-radar';
-import { RadarNav } from '../RadarNav';
+import { PageDeLaCollecte } from '../collecte/TeteDeLaCollecte';
 import { morceauxDuResume, SEPARATEUR_DU_RESUME } from './criteres';
 import { useMessageRefusCible } from './useMessageRefusCible';
 
@@ -137,11 +137,11 @@ function LigneOperation({ revision, operation }: LigneProps) {
           ) : null}
           {fusionnees.length > 0 ? <span>{' '}{t('mergedFrom', { names: fusionnees.join(', ') })}</span> : null}
         </p>
-        {resume ? <p className="text-xs text-pretty text-muted-foreground">{resume}</p> : null}
+        {resume ? <p className="text-detail text-pretty text-muted-foreground">{resume}</p> : null}
         {operation.reason && MOTIFS_REVISION_RADAR[operation.reason] ? (
-          <p className="text-xs text-pretty text-muted-foreground">{t(`codeReasons.${MOTIFS_REVISION_RADAR[operation.reason]}`)}</p>
+          <p className="text-detail text-pretty text-muted-foreground">{t(`codeReasons.${MOTIFS_REVISION_RADAR[operation.reason]}`)}</p>
         ) : operation.reason ? (
-          <p className="text-xs text-pretty text-muted-foreground italic">{t('reason', { reason: operation.reason })}</p>
+          <p className="text-detail text-pretty text-muted-foreground italic">{t('reason', { reason: operation.reason })}</p>
         ) : null}
       </div>
     </li>
@@ -165,7 +165,7 @@ function LigneEcartee({ revision, ecartee }: { readonly revision: RadarTargetRev
         {cible ? <>{' '}{cible}</> : null}
         <span className="text-muted-foreground">{' — '}{t(`discardReasons.${cle}`, { max })}</span>
       </p>
-      {ecartee.reason ? <p className="text-xs text-pretty text-muted-foreground italic">{t('reason', { reason: ecartee.reason })}</p> : null}
+      {ecartee.reason ? <p className="text-detail text-pretty text-muted-foreground italic">{t('reason', { reason: ecartee.reason })}</p> : null}
     </li>
   );
 }
@@ -197,7 +197,7 @@ function CarteRevision({ revision, ecrit, onDefaire }: CarteProps) {
               data-testid={`radar-revision-${revision.id}-etat`}
             />
           </div>
-          <p className="text-xs text-muted-foreground tabular-nums">
+          <p className="text-detail text-muted-foreground tabular-nums">
             {fmt.dateTime(revision.created_at)}
             {' · '}
             {t('signals', { count: revision.signals_count })}
@@ -218,7 +218,7 @@ function CarteRevision({ revision, ecrit, onDefaire }: CarteProps) {
       </div>
 
       {defaite && revision.reverted_at ? (
-        <p className="text-xs text-muted-foreground" data-testid={`radar-revision-${revision.id}-defaite`}>
+        <p className="text-detail text-muted-foreground" data-testid={`radar-revision-${revision.id}-defaite`}>
           {revision.reverted_by
             ? t('revertedBy', { date: fmt.dateTime(revision.reverted_at), name: revision.reverted_by.name })
             : t('revertedAt', { date: fmt.dateTime(revision.reverted_at) })}
@@ -262,21 +262,16 @@ function CarteRevision({ revision, ecrit, onDefaire }: CarteProps) {
  */
 export function RevisionsDemande() {
   const t = useTranslations('superAdmin.pages.radar.targets.revisions');
-  const tRadar = useTranslations('superAdmin.pages.radar');
-  const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const queryClient = useQueryClient();
-  const messageErreur = useMessageErreurApi();
   const messageRefus = useMessageRefusRevision();
-  const lit = can('platform.radar.operate');
-  const ecrit = can('platform.radar.publish');
+  const ecrit = peut('platform.radar.publish');
   const [page, setPage] = useState(1);
   const [aDefaire, setADefaire] = useState<RadarTargetRevision | null>(null);
 
   const liste = useQuery<PaginatedResponse<RadarTargetRevision>, ApiError>({
     queryKey: radarKeys.targetRevisions(page),
     queryFn: () => fetchRadarTargetRevisions(page, PAR_PAGE),
-    enabled: lit,
     staleTime: 10_000,
   });
 
@@ -295,45 +290,25 @@ export function RevisionsDemande() {
     },
   });
 
-  const retour = (
-    <Link
-      href="/super-admin/radar/targets"
-      className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      {t('back')}
-    </Link>
-  );
-
-  if (!lit) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title={t('title')} />
-        <ErrorState message={tRadar('forbidden')} />
-      </div>
-    );
-  }
-
   const ouvrir = (revision: RadarTargetRevision) => {
     defaire.reset();
     setADefaire(revision);
   };
 
   return (
-    <div className="space-y-6">
-      <RadarNav />
-      {retour}
-      <PageHeader title={t('title')} description={ecrit ? t('subtitle') : t('readOnly')} />
+    <PageDeLaCollecte onglet="revisions">
+      <div className="space-y-3">
+      <p className="text-ui text-pretty text-muted-foreground" data-testid="radar-revisions-intro">{t('subtitle')}</p>
 
-      <DataState
-        loading={liste.isLoading}
-        error={liste.isError ? messageErreur(liste.error, t('loadError')) : null}
+      <EtatDeLecture
+        chargement={liste.isPending}
+        erreur={liste.error}
         onRetry={() => void liste.refetch()}
-        retryLabel={tCommon('actions.retry')}
-        isEmpty={!liste.data || liste.data.data.length === 0}
-        skeletonRows={3}
-        skeletonRowClassName="h-32"
-        emptyState={(
+        quoi="liste"
+        vide={liste.isSuccess && liste.data.data.length === 0}
+        lignesDeSquelette={3}
+        classeDeLigne="h-32"
+        etatVide={(
           <EmptyState
             icon={<History className="size-8" aria-hidden="true" />}
             title={t('empty.title')}
@@ -346,7 +321,7 @@ export function RevisionsDemande() {
             <CarteRevision key={revision.id} revision={revision} ecrit={ecrit} onDefaire={ouvrir} />
           ))}
         </ol>
-      </DataState>
+      </EtatDeLecture>
 
       {liste.data && liste.data.meta.last_page > 1 ? (
         <Pagination page={liste.data.meta.current_page} lastPage={liste.data.meta.last_page} onChange={setPage} />
@@ -379,6 +354,7 @@ export function RevisionsDemande() {
           </DialogContent>
         </Dialog>
       ) : null}
-    </div>
+      </div>
+    </PageDeLaCollecte>
   );
 }

@@ -329,7 +329,8 @@ class AgencyAuditScopeTest extends ApiTestCase
         $this->assertSame('[REDACTED]', $properties['changes']['ninea']);
         $this->assertSame('Villa conservée', $attributes['title']);
         $this->assertSame('conservee', $attributes['distribution']);
-        $this->assertSame('[REDACTED]', collect($platform->json('data'))->firstWhere('description', 'temoin-expurge')['properties']['attributes']['iban']);
+        // TCK-3077 — l'index de la console ne rend plus la `description` : la ligne témoin se lit par son id.
+        $this->assertSame('[REDACTED]', collect($platform->json('data'))->firstWhere('id', Activity::query()->where('description', 'temoin-expurge')->value('id'))['properties']['attributes']['iban']);
     }
 
     /** verif-601 m3 — les deux exports du journal neutralisent une cellule qui serait une formule. */

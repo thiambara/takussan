@@ -26,6 +26,7 @@ use App\Jobs\SendLeasePaymentReminders;
 use App\Jobs\SendPropertyVisitReminders;
 use App\Jobs\SendSavedSearchAlerts;
 use App\Jobs\SyncPropertyCalendarFeedsJob;
+use App\Models\AlertTrigger;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -186,6 +187,9 @@ foreach (RecordQueueHeartbeat::QUEUES as $file) {
 Schedule::command('health:probe')->everyMinute()->withoutOverlapping(1);
 // TCK-600 (S16) — alertes d'exploitation, écrites à leur transition seulement.
 Schedule::command('alerts:evaluate')->everyFiveMinutes()->withoutOverlapping(5);
+// TCK-3071 — la liste des tâches planifiées que la console lit (la requête HTTP ne voit pas ce fichier). Idempotente :
+// elle réécrit la même liste.
+Schedule::command('scheduler:snapshot')->everyTenMinutes()->withoutOverlapping(10);
 
 // TCK-250 — Garbage-collect resumable wizard drafts older than 90 days.
 Schedule::command('wizard-drafts:purge')->dailyAt('03:30')->withoutOverlapping();
@@ -329,3 +333,12 @@ Schedule::command('owners:weekly-digest')->weeklyOn(1, '09:00')->timezone('Afric
 // TCK-3025 (ADR-0141 § 6) — les mesures de Core Web Vitals des visiteurs se gardent 90 jours. Idempotente : une
 // suppression par date, par lots, qu'une seconde exécution trouve vide.
 Schedule::command('web-vitals:prune')->dailyAt('04:35')->timezone('Africa/Dakar')->withoutOverlapping();
+
+// TCK-3034 (ADR-0142 § 7) — le journal des alertes se garde 180 jours (`AlertTrigger::prunable()`, envois compris par
+// la clé étrangère). Idempotente : une suppression par date, qu'une seconde exécution trouve vide.
+Schedule::command('model:prune', ['--model' => [AlertTrigger::class]])->dailyAt('04:40')->timezone('Africa/Dakar')->withoutOverlapping();
+
+// TCK-3081 (audit 09, décision 6a) — une demande de droits ouverte à 3 jours de son échéance écrit UNE fois
+// `privacy_request_due_soon` (alertable). Idempotente : une demande déjà signalée (activité existante pour ce sujet et
+// cet événement) n'est jamais resignalée, quel que soit le nombre de passages.
+Schedule::command('privacy:flag-due-soon')->dailyAt('08:00')->timezone('Africa/Dakar')->withoutOverlapping();

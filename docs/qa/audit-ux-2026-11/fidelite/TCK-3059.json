@@ -1,0 +1,136 @@
+{
+ "ticket": "TCK-3059",
+ "coque": false,
+ "etend": "TCK-3036.json",
+ "ecrans": [
+  {
+   "page": "console-moderation",
+   "approche": "a",
+   "ecran": 9,
+   "nom": "Conversations · liste par fil + dossier",
+   "route": "/super-admin/moderation/conversations",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-moderation/a-9-telephone.json",
+    "bureau-1440": "references/console-moderation/a-9-bureau-1440.json",
+    "bureau-1280": "references/console-moderation/a-9-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-moderation",
+   "approche": "a",
+   "ecran": 10,
+   "nom": "Dossier d’un fil signalé",
+   "route": "/super-admin/moderation/conversations?fil=<id du fil à deux signalements>",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-moderation/a-10-telephone.json",
+    "bureau-1440": "references/console-moderation/a-10-bureau-1440.json",
+    "bureau-1280": "references/console-moderation/a-10-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-moderation",
+   "approche": "a",
+   "ecran": 11,
+   "nom": "Marquer traité (décision motivée)",
+   "route": "/super-admin/moderation/conversations?fil=<id> puis « Marquer traité… », « Traité : compte bloqué »",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-moderation/a-11-telephone.json",
+    "bureau-1440": "references/console-moderation/a-11-bureau-1440.json",
+    "bureau-1280": "references/console-moderation/a-11-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-moderation",
+   "approche": "a",
+   "ecran": 12,
+   "nom": "Conversations · un fil traité (qui, quand, motif)",
+   "route": "/super-admin/moderation/conversations?filter[status]=handled",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-moderation/a-12-telephone.json",
+    "bureau-1440": "references/console-moderation/a-12-bureau-1440.json",
+    "bureau-1280": "references/console-moderation/a-12-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-moderation",
+   "approche": "a",
+   "ecran": 20,
+   "nom": "Conversations vide",
+   "route": "/super-admin/moderation/conversations (aucun signalement)",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-moderation/a-20-telephone.json",
+    "bureau-1440": "references/console-moderation/a-20-bureau-1440.json",
+    "bureau-1280": "references/console-moderation/a-20-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/moderation/conversations",
+  "persona": "super-admin (console-super-admin)",
+  "etat": "Base de dev : aucun signalement de conversation à l’origine (écran 20 capturé ainsi), puis trois fils signalés posés par un script de dev (un à deux signalements, un à un, un traité « sans suite » par la décision de l’API). Noms, biens et agences sont ceux de la base, pas ceux de la maquette."
+ },
+ "zones": [],
+ "alias": {
+  "Biens 410": "Biens <total>",
+  "Avis 112": "Avis <total>",
+  "Conversations 2": "Conversations <fils à traiter>",
+  "2 fils à traiter": "<n> fils à traiter"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-10",
+   "element": "« Traité : agence prévenue » → « Message à Dakar Immo ↗ »",
+   "propriete": "contenu",
+   "exception": "incoherence",
+   "motif": "Retenu : « Fiche de l’agence ↗ » (`/super-admin/agencies/{id}`) — ADR-0142 § 8, la console n’a pas de messagerie (exception du ticket)."
+  },
+  {
+   "ecran": "a-10",
+   "element": "« ouvert le 12 nov. » (date d’ouverture du fil)",
+   "propriete": "presence",
+   "exception": "donnee",
+   "motif": "`admin/conversation-reports` (TCK-3051) ne sert pas la date de création du fil : « Fil direct · N participants »."
+  },
+  {
+   "ecran": "a-10",
+   "element": "« Déjà signalé » : « 1 autre fil ce mois, traité sans suite le 8 nov. »",
+   "propriete": "contenu",
+   "exception": "donnee",
+   "motif": "Les antécédents rendent `reported_at` et l’issue, pas la date de décision ni de fenêtre « ce mois » : « 1 autre fil, le dernier signalé le 8 nov., traité · sans suite. »"
+  },
+  {
+   "ecran": "a-10",
+   "element": "rôle genré « Cliente »",
+   "propriete": "contenu",
+   "exception": "donnee",
+   "motif": "Les rôles sont des codes non genrés (`client`) : « Client »."
+  },
+  {
+   "ecran": "a-9",
+   "element": "« Bloquer Mamadou Fall ↗ »",
+   "propriete": "contenu",
+   "exception": "incoherence",
+   "motif": "La console ne bloque rien depuis le fil (ADR-0142 § 5) : le lien mène à la fiche, « Fiche de <nom> ↗ », comme au téléphone dans la maquette."
+  },
+  {
+   "ecran": "a-12",
+   "element": "« 1 fil traité · Mariama Diallo, 20 nov. › » (téléphone)",
+   "propriete": "contenu",
+   "exception": "donnee",
+   "motif": "La liste « à traiter » ne lit pas le dernier fil traité : « N fil(s) traité(s) › » bascule sur les traités."
+  }
+ ],
+ "roles": []
+}

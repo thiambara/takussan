@@ -1,0 +1,227 @@
+{
+ "ticket": "TCK-3088",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f09-operateurs",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Les opérateurs",
+   "route": "/super-admin/super-admins",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-operateurs/a-0-telephone.json",
+    "bureau-1440": "references/console-f09-operateurs/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f09-operateurs/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-operateurs",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Dialogue « Inviter un opérateur »",
+   "route": "/super-admin/super-admins",
+   "persona": "super-admin (« Inviter un opérateur » cliqué)",
+   "references": {
+    "telephone": "references/console-f09-operateurs/a-1-telephone.json",
+    "bureau-1440": "references/console-f09-operateurs/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f09-operateurs/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-operateurs",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Dialogue « Changer le niveau de Pape Ndiaye »",
+   "route": "/super-admin/super-admins",
+   "persona": "super-admin (menu « ⋯ » d’un `support`, puis « Changer le niveau… », jamais confirmé)",
+   "references": {
+    "telephone": "references/console-f09-operateurs/a-2-telephone.json",
+    "bureau-1440": "references/console-f09-operateurs/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f09-operateurs/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-operateurs",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Sa propre ligne : ni retrait ni changement",
+   "route": "/super-admin/super-admins",
+   "persona": "super-admin (menu « ⋯ » de sa propre ligne)",
+   "references": {
+    "telephone": "references/console-f09-operateurs/a-3-telephone.json",
+    "bureau-1440": "references/console-f09-operateurs/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f09-operateurs/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-operateurs",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Aucune invitation en attente",
+   "route": "/super-admin/super-admins",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-operateurs/a-4-telephone.json",
+    "bureau-1440": "references/console-f09-operateurs/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f09-operateurs/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-operateurs",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Niveau Support : réservé",
+   "route": "/super-admin/super-admins",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f09-operateurs/a-5-telephone.json",
+    "bureau-1440": "references/console-f09-operateurs/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f09-operateurs/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-operateurs",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Niveau Lecture : réservé",
+   "route": "/super-admin/super-admins",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f09-operateurs/a-6-telephone.json",
+    "bureau-1440": "references/console-f09-operateurs/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f09-operateurs/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/super-admins",
+  "persona": "console-super-admin ; console-support et console-viewer (écrans 5 et 6)",
+  "etat": "Base de dev du 2026-12-03 : quatre opérateurs (Takussan SuperAdmin = soi, Super Admin à double authentification non configurée, Support Audit, Viewer Audit), aucun coopteur servi (`granted_by` nul : « — »), aucune invitation en attente — les écrans 0 à 3 de la maquette en portent une. Aucun geste confirmé contre l’API de dev.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "ligne d’opérateur",
+   "produit": "[data-testid^=operateur-]",
+   "maquette": "tbody tr"
+  },
+  {
+   "nom": "ligne d’opérateur (téléphone)",
+   "produit": "[data-testid=operateurs-telephone] ul > li",
+   "maquette": ".min-h-\\[64px\\]"
+  },
+  {
+   "nom": "ligne d’invitation",
+   "produit": "[data-testid^=invitation-]",
+   "maquette": ".h-\\[48px\\]"
+  }
+ ],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 500,
+   "h": 40
+  },
+  {
+   "appareil": "mobile",
+   "nom": "coque · barre du haut (titre de la page)",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 56
+  }
+ ],
+ "alias": {
+  "Mariama Diallo": "<soi : l’opérateur connecté>",
+  "Cheikh Ba": "Super Admin",
+  "Pape Ndiaye": "Support Audit",
+  "Khady Sy": "Viewer Audit",
+  "ndeye.sall@takussan.sn": "<e-mail de l’invitation>"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-0..3-*",
+   "element": "pastille de niveau d’une invitation, « invitée par … · expire dans 5 j »",
+   "propriete": "remplacé",
+   "exception": "donnée",
+   "motif": "Le niveau d’une invitation vit dans `metadata`, que l’API ne rend pas (P181.05) ; l’auteur se lit par `invited_by` rapproché des opérateurs (« invitée par … le … »), sinon « invitée le … » ; l’échéance en date (« expire le 5 déc. »), pas en durée relative."
+  },
+  {
+   "ecran": "a-*",
+   "element": "chevron sur la pastille de niveau",
+   "propriete": "absent",
+   "exception": "technique",
+   "motif": "« Changer le niveau… » vit dans le menu « ⋯ » (ticket) : un second déclencheur sur la pastille doublerait le geste."
+  },
+  {
+   "ecran": "a-*",
+   "element": "« Relancer » à côté de « À configurer »",
+   "propriete": "absent",
+   "exception": "technique",
+   "motif": "Geste « exiger la double authentification » hors périmètre du ticket ; le pied nomme qui n’a pas configuré."
+  },
+  {
+   "ecran": "a-*",
+   "element": "« Connexion » relative (« il y a 5 min », « lundi »)",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "`useFormatteurs().jourMois`, comme la liste des personnes (TCK-3087) : aucun formatteur relatif dans le dépôt."
+  },
+  {
+   "ecran": "a-*",
+   "element": "« Coopté par » : « Fondatrice »",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "`granted_by` nul (compte amorcé) : « — » ; l’API ne dit pas « fondateur »."
+  },
+  {
+   "ecran": "a-1-*",
+   "element": "champs Prénom et Nom",
+   "propriete": "absent de la maquette",
+   "exception": "technique",
+   "motif": "Exigés par `InviteSuperAdminRequest` ; le ticket les garde."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "« Un second facteur vous sera demandé. »",
+   "propriete": "texte",
+   "exception": "ticket",
+   "motif": "« peut vous être demandé » (exception de TCK-3070, fenêtre de 10 min du step-up)."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "largeur du dialogue 580",
+   "propriete": "largeur",
+   "exception": "technique",
+   "motif": "`RecapitulatifDuGeste` connaît 520/540/560/600 : 560, la largeur de la brique."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "aide du motif, placeholder",
+   "propriete": "absent de la maquette",
+   "exception": "technique",
+   "motif": "Le motif exige 5 caractères (`ChangePlatformOperatorLevelRequest`) : le verbe reste inactif en dessous, l’aide le dit ; placeholder exigé par `check:champs`."
+  },
+  {
+   "ecran": "a-*",
+   "element": "encart des niveaux : aides",
+   "propriete": "texte",
+   "exception": "ticket",
+   "motif": "Le ticket prescrit les aides `operatorLevels.*.hint` (celles de l’invitation), pas le texte de la maquette."
+  }
+ ]
+}

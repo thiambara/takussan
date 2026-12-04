@@ -30,8 +30,9 @@ export function ListeAnnonces({ annonces, messages, selection, onBascule, desact
   const pleine = selection.size >= RADAR_OUTREACH_MAX_LISTINGS;
 
   return (
-    <section aria-label={t('heading')} className="space-y-3" data-testid="radar-annonceur-annonces">
-      <h2 className="font-display text-base font-semibold text-foreground">{t('heading')}</h2>
+    <section aria-label={t('heading')} className="space-y-3 max-md:space-y-1" data-testid="radar-annonceur-annonces">
+      {/* TCK-3062 — au téléphone (maquette `ReponseTelephone`, « Annonce couverte ») : libellé de 12 px, lignes sans cadre. */}
+      <h2 className="font-display text-base font-semibold text-foreground max-md:font-sans max-md:text-detail max-md:text-muted-foreground">{t('heading')}</h2>
       {annonces.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('none')}</p>
       ) : (
@@ -43,7 +44,7 @@ export function ListeAnnonces({ annonces, messages, selection, onBascule, desact
             return (
               <li
                 key={annonce.id}
-                className={cn('flex flex-wrap items-start gap-3 rounded-lg border bg-card px-3 py-2.5', raison !== null && 'bg-muted/40')}
+                className={cn('flex flex-wrap items-start gap-3 rounded-lg border bg-card px-3 py-2.5', raison !== null && 'bg-muted/40', 'max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-0 max-md:py-1')}
               >
                 <input
                   type="checkbox"
@@ -54,23 +55,23 @@ export function ListeAnnonces({ annonces, messages, selection, onBascule, desact
                   onChange={() => onBascule(annonce.id)}
                 />
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="text-sm font-medium text-foreground">{annonce.title || t('untitled')}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm font-medium text-foreground max-md:text-corps">{annonce.title || t('untitled')}</p>
+                  <p className="text-detail text-muted-foreground max-md:text-ui">
                     {[
                       annonce.price === null ? null : fmt.montant(annonce.price, 'XOF'),
                       annonce.neighborhood,
                     ].filter(Boolean).join(' · ')}
                   </p>
-                  {raison !== null ? <p className="text-xs text-muted-foreground">{t(`why.${raison}`)}</p> : null}
+                  {raison !== null ? <p className="text-detail text-muted-foreground">{t(`why.${raison}`)}</p> : null}
                   {/* TCK-2413 — réclamée, laissée par la publication automatique : la raison, pour la reprendre, et quand elle
                       s'efface si personne ne la publie (ADR-0077 §9). Un code inconnu prend le repli, le code reste au survol. */}
                   {annonce.stage === 'consented' && annonce.stage_reason ? (
                     <>
-                      <p className="text-xs font-medium text-foreground" title={annonce.stage_reason} data-testid={`radar-annonce-laissee-${annonce.id}`}>
+                      <p className="text-detail font-medium text-foreground" title={annonce.stage_reason} data-testid={`radar-annonce-laissee-${annonce.id}`}>
                         {tRadar(`reasons.${MOTIFS_RADAR[annonce.stage_reason] ?? MOTIF_LAISSEE_REPLI}`)}
                       </p>
                       {annonce.purge_at ? (
-                        <p className="text-xs text-muted-foreground" data-testid={`radar-annonce-purge-${annonce.id}`}>
+                        <p className="text-detail text-muted-foreground" data-testid={`radar-annonce-purge-${annonce.id}`}>
                           {t('purgeOn', { date: fmt.date(annonce.purge_at) })}
                         </p>
                       ) : null}
@@ -90,7 +91,7 @@ export function ListeAnnonces({ annonces, messages, selection, onBascule, desact
           })}
         </ul>
       )}
-      {pleine ? <p className="text-xs text-muted-foreground">{t('limit', { max: RADAR_OUTREACH_MAX_LISTINGS })}</p> : null}
+      {pleine ? <p className="text-detail text-muted-foreground">{t('limit', { max: RADAR_OUTREACH_MAX_LISTINGS })}</p> : null}
     </section>
   );
 }

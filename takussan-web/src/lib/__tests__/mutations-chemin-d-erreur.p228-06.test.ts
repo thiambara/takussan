@@ -25,6 +25,9 @@ const SRC = path.resolve(__dirname, '../..');
 
 /** `fichier relatif à src/ › variable` → motif. Une exception qui ne sert plus fait rougir. */
 const EXCEPTIONS: Record<string, string> = {
+  // TCK-3036 — le bandeau d'impersonation de la coque refaite reprend la sortie d'`ImpersonationBanner`.
+  'components/layout/console/BandeauDImpersonationDeConsole.tsx › quitter':
+    "`onSettled` relit la session quoi qu'il arrive : le relais efface les cookies même sur un échec amont, et le bandeau disparaît avec la session (même motif qu'ImpersonationBanner).",
   'components/admin/super/ImpersonationBanner.tsx › quitter':
     "`onSettled` quitte quoi qu'il arrive : le relais efface les cookies même sur un échec amont (relu par l'explorateur, angle 228).",
   'hooks/useApiQuery.ts › mutation': "exemple du docblock de `useApiMutation`, pas un appel.",

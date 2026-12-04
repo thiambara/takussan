@@ -3,22 +3,30 @@
 namespace Tests\Feature\Api\Admin;
 
 use App\Models\Agency;
+use App\Models\AgencySubscription;
+use App\Models\AgencyUpgradeRequest;
 use App\Models\Enums\AgencyStatus;
+use App\Models\Enums\AgencySubscriptionStatus;
+use App\Models\Enums\AgencyUpgradeRequestStatus;
 use App\Models\Enums\KycDossierStatus;
+use App\Models\Enums\PlatformProfileLevel;
 use App\Models\KycDossier;
+use App\Models\Plan;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
 
 /**
- * TCK-144 — Agency moderation lifecycle (verify / suspend / unverify) and
- * activity-log emission.
+ * TCK-144 — Agency moderation lifecycle (suspend / reinstate ; TCK-3080 : plus de verify / unverify) and
+ * activity-log emission. TCK-3080 — la liste lisible d'un coup d'œil (KYC, plan, passage, revenu), par niveau.
  */
 class AgencyModerationTest extends TestCase
 {
+    use OperateursPlateforme;
     use RefreshDatabase;
 
     public function test_index_returns_paginated_list_for_super_admin(): void
@@ -120,37 +128,6 @@ class AgencyModerationTest extends TestCase
         $this->assertSame(['Verif Non', 'Verif Oui'], $noms('filter[is_verified]=nawak'));
     }
 
-    public function test_verify_flips_status_active_and_sets_verified_at(): void
-    {
-        $this->actingAsRole('super_admin');
-        $agency = Agency::factory()->create([
-            'status' => AgencyStatus::Inactive,
-            'is_verified' => false,
-            'verified_at' => null,
-        ]);
-        KycDossier::query()->create([
-            'subject_type' => Agency::class,
-            'subject_id' => $agency->id,
-            'status' => KycDossierStatus::Verified,
-        ]);
-
-        $this->postJson("/api/admin/agencies/{$agency->id}/verify")
-            ->assertOk()
-            ->assertJsonPath('data.status', 'active')
-            ->assertJsonPath('data.is_verified', true);
-
-        $agency->refresh();
-        $this->assertSame(AgencyStatus::Active, $agency->status);
-        $this->assertTrue($agency->is_verified);
-        $this->assertNotNull($agency->verified_at);
-
-        $this->assertTrue(
-            Activity::query()->where('event', 'super_admin_agency_verified')
-                ->where('subject_id', $agency->id)
-                ->exists(),
-        );
-    }
-
     public function test_suspend_sets_status_suspended_without_touching_verification(): void
     {
         $this->actingAsRole('super_admin');
@@ -176,30 +153,125 @@ class AgencyModerationTest extends TestCase
         );
     }
 
-    public function test_unverify_clears_verified_at_and_sets_inactive(): void
+    /**
+     * TCK-3080 (AC2, AC10) — ce que chaque niveau lit de la liste. Le `viewer` et le `support` reçoivent `kyc` RÉDUIT
+     * (une agence au dossier soumis se lit `not_verified`, sans `dossier_id` ni `submitted_at`), `plan` et
+     * `revenue_30d`, mais ni `pending_upgrade` ni `meta.counts.upgrade_pending` / `kyc_to_review` : clés ABSENTES.
+     */
+    public function test_chaque_niveau_lit_la_liste_a_sa_mesure(): void
     {
-        $this->actingAsRole('super_admin');
-        $agency = Agency::factory()->create([
-            'status' => AgencyStatus::Active,
-            'is_verified' => true,
-            'verified_at' => now()->subDay(),
+        $soumise = $this->agenceAuKyc(KycDossierStatus::Submitted, ['name' => 'Soumise']);
+        $this->passageEnCours($soumise);
+        $this->abonnement($soumise, AgencySubscriptionStatus::Active);
+
+        foreach ([PlatformProfileLevel::Viewer, PlatformProfileLevel::Support] as $niveau) {
+            $this->agirEnOperateur($niveau);
+            $reponse = $this->getJson('/api/admin/agencies?filter[search]=Soumise')->assertOk();
+            $this->assertSame(['state' => 'not_verified', 'expires_at' => null], $reponse->json('data.0.kyc'), $niveau->value);
+            $this->assertSame('essentiel', $reponse->json('data.0.plan.code'));
+            $this->assertSame('0.00', $reponse->json('data.0.revenue_30d'));
+            $reponse->assertJsonMissingPath('data.0.pending_upgrade')
+                ->assertJsonMissingPath('meta.counts.upgrade_pending')
+                ->assertJsonMissingPath('meta.counts.kyc_to_review')
+                ->assertJsonPath('meta.counts.suspended', 0);
+
+            $this->getJson('/api/admin/agencies?filter[upgrade]=pending')->assertStatus(422);
+            $this->getJson('/api/admin/agencies?filter[kyc]=to_review')->assertStatus(422);
+            $this->getJson('/api/admin/agencies?filter[kyc]=missing')->assertStatus(422);
+            $this->getJson('/api/admin/agencies?filter[kyc]=expiring')->assertOk();
+        }
+
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $reponse = $this->getJson('/api/admin/agencies?filter[search]=Soumise')->assertOk();
+        $this->assertSame('submitted', $reponse->json('data.0.kyc.state'));
+        $this->assertNotNull($reponse->json('data.0.kyc.dossier_id'));
+        $this->assertNotNull($reponse->json('data.0.kyc.submitted_at'));
+        $this->assertNotNull($reponse->json('data.0.pending_upgrade.id'));
+        $reponse->assertJsonPath('meta.counts.upgrade_pending', 1)->assertJsonPath('meta.counts.kyc_to_review', 1);
+    }
+
+    /**
+     * TCK-3080 (AC3) — `filter[kyc]=to_review` rend exactement les dossiers soumis ; `sort=attention` (le défaut)
+     * range KYC soumis, puis passage en cours, puis essai qui finit, puis les autres ; deux pages ne se répètent pas.
+     */
+    public function test_le_tri_attention_et_les_filtres_d_attention(): void
+    {
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $autres = Agency::factory()->count(3)->create();
+        $essai = Agency::factory()->create();
+        $this->abonnement($essai, AgencySubscriptionStatus::Trialing, now()->addDays(3));
+        $passage = Agency::factory()->create();
+        $this->passageEnCours($passage);
+        $kyc = $this->agenceAuKyc(KycDossierStatus::Submitted);
+        $this->agenceAuKyc(KycDossierStatus::Verified);
+
+        $this->assertSame([$kyc->id], array_column($this->getJson('/api/admin/agencies?filter[kyc]=to_review')->assertOk()->json('data'), 'id'));
+        $this->assertSame([$passage->id], array_column($this->getJson('/api/admin/agencies?filter[upgrade]=pending')->json('data'), 'id'));
+        $this->assertSame([$essai->id], array_column($this->getJson('/api/admin/agencies?filter[trial_ending]=7')->json('data'), 'id'));
+        $this->assertSame([$essai->id], array_column($this->getJson('/api/admin/agencies?filter[plan]=essentiel')->json('data'), 'id'));
+        $this->assertCount(5, $this->getJson('/api/admin/agencies?filter[kyc]=missing')->json('data'));
+        $this->getJson('/api/admin/agencies?sort=unguard')->assertStatus(422);
+        $this->getJson('/api/admin/agencies?filter[kyc]=nawak')->assertStatus(422);
+
+        $ids = array_column($this->getJson('/api/admin/agencies?per_page=100')->json('data'), 'id');
+        $this->assertSame([$kyc->id, $passage->id, $essai->id], array_slice($ids, 0, 3));
+        $this->getJson('/api/admin/agencies')->assertJsonPath('meta.counts.trial_ending', 1);
+
+        $page1 = array_column($this->getJson('/api/admin/agencies?per_page=4&page=1')->json('data'), 'id');
+        $page2 = array_column($this->getJson('/api/admin/agencies?per_page=4&page=2')->json('data'), 'id');
+        $this->assertSame([], array_intersect($page1, $page2));
+        $this->assertCount(7, [...$page1, ...$page2]);
+        $this->assertCount(3, $autres);
+    }
+
+    /** TCK-3080 — la recherche s'étend au NINEA et au RCCM. */
+    public function test_la_recherche_trouve_le_ninea_et_le_rccm(): void
+    {
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $cible = Agency::factory()->create(['ninea' => '009876543', 'rccm' => 'SN-DKR-2024-B-1234']);
+        Agency::factory()->create();
+
+        $this->assertSame([$cible->id], array_column($this->getJson('/api/admin/agencies?filter[search]=98765')->json('data'), 'id'));
+        $this->assertSame([$cible->id], array_column($this->getJson('/api/admin/agencies?filter[search]=sn-dkr-2024')->json('data'), 'id'));
+    }
+
+    private function agenceAuKyc(KycDossierStatus $statut, array $attributs = []): Agency
+    {
+        $agence = Agency::factory()->create($attributs + ['is_verified' => $statut === KycDossierStatus::Verified]);
+        KycDossier::query()->create([
+            'subject_type' => Agency::class,
+            'subject_id' => $agence->id,
+            'status' => $statut,
+            'submitted_at' => now()->subDays(2),
+            'expires_at' => $statut === KycDossierStatus::Verified ? now()->addYear() : null,
         ]);
 
-        $this->postJson("/api/admin/agencies/{$agency->id}/unverify")
-            ->assertOk()
-            ->assertJsonPath('data.status', 'inactive')
-            ->assertJsonPath('data.is_verified', false)
-            ->assertJsonPath('data.verified_at', null);
+        return $agence;
+    }
 
-        $agency->refresh();
-        $this->assertSame(AgencyStatus::Inactive, $agency->status);
-        $this->assertFalse($agency->is_verified);
-        $this->assertNull($agency->verified_at);
+    private function passageEnCours(Agency $agence): AgencyUpgradeRequest
+    {
+        return AgencyUpgradeRequest::factory()->create([
+            'agency_id' => $agence->id,
+            'status' => AgencyUpgradeRequestStatus::Pending,
+            'submitted_at' => now()->subDay(),
+        ]);
+    }
 
-        $this->assertTrue(
-            Activity::query()->where('event', 'super_admin_agency_unverified')
-                ->where('subject_id', $agency->id)
-                ->exists(),
-        );
+    private function abonnement(Agency $agence, AgencySubscriptionStatus $statut, mixed $finEssai = null): AgencySubscription
+    {
+        $plan = Plan::query()->firstOrCreate(['code' => 'essentiel'], [
+            'label' => 'Essentiel', 'monthly_price_xof' => 10000, 'platform_fee_pct' => 3, 'trial_days' => 0,
+            'limits' => ['max_active_listings' => 40], 'is_active' => true, 'sort_order' => 1,
+        ]);
+
+        return AgencySubscription::query()->create([
+            'agency_id' => $agence->id,
+            'plan_id' => $plan->id,
+            'status' => $statut,
+            'trial_ends_at' => $finEssai,
+            'current_period_start' => now()->subDays(3),
+            'current_period_end' => now()->addDays(27),
+        ]);
     }
 }

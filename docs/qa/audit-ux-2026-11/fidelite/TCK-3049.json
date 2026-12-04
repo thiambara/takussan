@@ -1,0 +1,282 @@
+{
+ "ticket": "TCK-3049",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f10-credits",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Liste des portefeuilles",
+   "route": "/super-admin/credits",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-credits/a-0-telephone.json",
+    "bureau-1440": "references/console-f10-credits/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f10-credits/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-credits",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Portefeuille de Dakar Immo (+20 en saisie)",
+   "route": "/super-admin/credits/1",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-credits/a-1-telephone.json",
+    "bureau-1440": "references/console-f10-credits/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f10-credits/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-credits",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Historique des lots déplié",
+   "route": "/super-admin/credits/1",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-credits/a-2-telephone.json",
+    "bureau-1440": "references/console-f10-credits/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f10-credits/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-credits",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Débit qui rendrait le solde négatif",
+   "route": "/super-admin/credits/1",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-credits/a-3-telephone.json",
+    "bureau-1440": "references/console-f10-credits/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f10-credits/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-credits",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Ajustement réussi",
+   "route": "/super-admin/credits/1",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-credits/a-4-telephone.json",
+    "bureau-1440": "references/console-f10-credits/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f10-credits/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-credits",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Aucune agence n’a de crédits",
+   "route": "/super-admin/credits",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-credits/a-5-telephone.json",
+    "bureau-1440": "references/console-f10-credits/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f10-credits/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-credits",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Chargement",
+   "route": "/super-admin/credits",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-credits/a-6-telephone.json",
+    "bureau-1440": "references/console-f10-credits/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f10-credits/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-credits",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Erreur de lecture",
+   "route": "/super-admin/credits",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f10-credits/a-7-telephone.json",
+    "bureau-1440": "references/console-f10-credits/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f10-credits/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f10-credits",
+   "approche": "a",
+   "ecran": 8,
+   "nom": "Niveau Lecture : réservé",
+   "route": "/super-admin/credits/1",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f10-credits/a-8-telephone.json",
+    "bureau-1440": "references/console-f10-credits/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-f10-credits/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/credits",
+  "persona": "console-super-admin ; console-viewer (écran 8)",
+  "etat": "Base de dev : quatre agences avec des lots (Dakar Immo, id 1, solde 50). Écran 1 : « +20 » saisi et un motif dans « Ajuster le solde ». Écran 2 : puis « Historique des lots » déplié. Écran 3 : « -60 » saisi (débit au-delà du solde). Écran 4 : après un ajustement de +20 confirmé (récapitulatif, second facteur). Écran 5 : aucune agence avec un lot (`--perturber` qui sert `data: []`). Écran 6 : `--sans-attente-donnees`. Écran 7 : `--bloquer '*/api/super-admin/credit-wallets*'`. Écran 8 : persona viewer. Le téléphone de la maquette est la liste ou le portefeuille en lecture, sans ajustement.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "chiffres de tête",
+   "produit": {
+    "boiteDe": "En circulation",
+    "min": 60
+   },
+   "maquette": {
+    "boiteDe": "En circulation",
+    "min": 60
+   }
+  },
+  {
+   "nom": "table des portefeuilles",
+   "produit": {
+    "boiteDe": "Dernier mouvement",
+    "min": 200
+   },
+   "maquette": {
+    "boiteDe": "Dernier mouvement",
+    "min": 200
+   },
+   "contenu": false
+  },
+  {
+   "nom": "lots actifs",
+   "produit": {
+    "boiteDe": "Lots actifs",
+    "min": 20
+   },
+   "maquette": {
+    "boiteDe": "Lots actifs",
+    "min": 20
+   }
+  },
+  {
+   "nom": "historique des lots",
+   "produit": {
+    "boiteDe": "Historique des lots",
+    "min": 40
+   },
+   "maquette": {
+    "boiteDe": "Historique des lots",
+    "min": 40
+   }
+  },
+  {
+   "nom": "journal",
+   "produit": {
+    "boiteDe": "Journal",
+    "min": 20
+   },
+   "maquette": {
+    "boiteDe": "Journal",
+    "min": 20
+   },
+   "contenu": false
+  },
+  {
+   "nom": "panneau d'ajustement",
+   "produit": {
+    "boiteDe": "Ajuster le solde",
+    "min": 300
+   },
+   "maquette": {
+    "boiteDe": "Ajuster le solde",
+    "min": 300
+   }
+  }
+ ],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
+  },
+  {
+   "appareil": "mobile",
+   "nom": "en-tête du téléphone",
+   "x": 0,
+   "y": 4,
+   "w": 390,
+   "h": 52
+  }
+ ],
+ "alias": {
+  "Rechercher une agence": "Rechercher une agence",
+  "Ex. : 20, ou −10 pour débiter": "Ex. : 20, ou -10 pour débiter",
+  "Ex. : double prélèvement du 12 sept.": "Ex. : crédits offerts après un double prélèvement",
+  "Page 1 sur 4 · Suivante ›": "Page 1 sur 4",
+  "20 crédits ajoutés · solde 70": "Ajustement enregistré. 20 crédits ajoutés · solde 70",
+  "Crédits du mois": "Crédits offerts par Takussan",
+  "Geste commercial": "Crédits offerts par Takussan"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "noms d'agences, soldes, dates, lots et lignes du journal",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Ceux de l'API (exception du ticket)."
+  },
+  {
+   "ecran": "a-3-*",
+   "element": "« règle à confirmer côté API »",
+   "propriete": "texte",
+   "exception": "ticket",
+   "motif": "Confirmée : 422 `credits.insufficient` existe ; le front l'anticipe (« Solde après » négatif, bouton inactif) et traduit le refus du serveur par le même message."
+  },
+  {
+   "ecran": "a-1-*, a-2-*, a-3-*, a-4-*",
+   "element": "ajustement au téléphone",
+   "propriete": "absent",
+   "exception": "ticket",
+   "motif": "Aucun geste d'argent au téléphone (audit 10, § Navigation) — la maquette téléphone ne le montre pas non plus."
+  },
+  {
+   "ecran": "a-1-*, a-4-*",
+   "element": "envoi direct par le bouton du panneau",
+   "propriete": "comportement",
+   "exception": "ticket",
+   "motif": "Geste d'argent : le bouton ouvre `RecapitulatifDuGeste` (TCK-3070, consigne de la session) — avant / après du solde et motif — puis le second facteur ; la maquette passe du bouton au résultat."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "« Recherche » sans libellé visible",
+   "propriete": "texte",
+   "exception": "ticket",
+   "motif": "Pas de régression (ticket) : la recherche garde son libellé visible et son bouton « Rechercher »."
+  },
+  {
+   "ecran": "a-1-* à a-4-*",
+   "element": "origines « Crédits du mois », « Geste commercial »",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "L'enum `CreditLotOrigin` n'a que welcome · admin_grant · refund · purchase (ADR-0061) : libellés existants."
+  }
+ ]
+}

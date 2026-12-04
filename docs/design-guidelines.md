@@ -77,7 +77,9 @@ police de 20 px). Une page de `/app` n'écrit **aucune valeur arbitraire** pour 
 |---|---|---|
 | `text-[10px]` | `text-pastille` | chiffre d'une pastille de compte |
 | `text-[11px]` | `text-legende` | légende, libellé d'onglet du bas |
+| `text-[12px]` | `text-detail` | détail, aide, pastille de la console (ADR-0142, amendement du 2026-12-03) |
 | `text-[13px]` | `text-ui` | méta, détail de ligne, fil d'Ariane, libellé de chiffre clé |
+| `text-[14px]` | `text-onglet` | libellé d'un onglet de page de la console (`SousNavigation`) : `text-sm` y rendait 12,6 px |
 | `text-[15px]` | `text-corps` | titre de ligne et de carte, bouton d'action principale |
 | `text-[16px]` | `text-action` | action principale des écrans d'entrée (`text-base` rend 14,4 px au bureau) |
 | `text-[17px]` | `text-titre-court` | titre d'en-tête de détail, de feuille, de panneau |
@@ -140,7 +142,8 @@ Palette officielle : **Lin** — fond clair quasi-blanc, terracotta atténué, s
 
 > **Il n'y a pas de thème sombre** (TCK-452, option B du porteur, 2026-11-16) : aucune bascule, aucune
 > lecture de la préférence système, rien ne pose `.dark` sur `<html>`. `.dark` est une **surface
-> locale**, posée par un conteneur qui la demande (chrome super-admin, bandeau de modération, toast).
+> locale**, posée par un conteneur qui la demande (bandeau de modération, toast, fiche d'agence ; le chrome super-admin
+> l'a quittée avec TCK-3036).
 > Les colonnes « Sombre » des tableaux de cette section décrivent cette surface, pas un thème ; une
 > variante `dark:` ne s'écrit que dans un fichier qu'une telle portée peut monter
 > (`takussan-web/src/test/__tests__/sombre-local.tck-452.test.ts`).
@@ -226,7 +229,8 @@ pour ce qui demande l'attention sans rien signaler d'anormal (« Nouvelle », «
 mesurés sur les sept surfaces dans les deux thèmes : `neutral` prend l'encre douce (opaque) ; `success` monte à **`/11`**,
 l'aplat le plus fort qui tienne (4,54:1 au pire, `/12` rend 4,49:1) ; `attention` écrit l'encre **principale** sur
 `warning/20` (11,3:1). `danger` reste à `/10` (plafond de `check-destructive-contrast.mjs`), `info` reste `--info`
-(la maquette écrit l'accent de marque). Le site public et `/super-admin` gardent la table ci-dessus.
+(la maquette écrit l'accent de marque). Le site public garde la table ci-dessus ; `/super-admin` est sous la portée
+depuis TCK-3036.
 
 La garde de cette décision est
 `takussan-web/src/components/console/__tests__/StatusBadge.contraste-tck-450.test.tsx` (et, sous la portée,
@@ -569,7 +573,8 @@ La hauteur d'un contrôle ne s'écrit jamais chez l'appelant : `scripts/check-ch
 ### L'échelle de densité de `/app` — amendement de TCK-2460 ([ADR-0106](adr/0106-la-maquette-retenue-fait-foi-au-pixel.md), TCK-2686)
 
 Décidé par le porteur le 2026-11-10 : dans la partie connectée, boutons et champs ont la hauteur des maquettes retenues.
-Le tableau ci-dessus reste celui du **site public**, de `/super-admin` et des écrans d'entrée, qui ne bougent pas d'un pixel.
+Le tableau ci-dessus reste celui du **site public** et des écrans d'entrée, qui ne bougent pas d'un pixel. `/super-admin`
+est passé sous la portée avec sa coque (TCK-3036, ADR-0142).
 
 | Rôle (portée `/app`) | Pouce : sous `md`, et au pointeur grossier à toute largeur | Bureau : dès `md`, pointeur fin (rendu dès `lg`) |
 |---|---|---|
@@ -597,7 +602,7 @@ d'appelant, jamais en en écrivant.
 
 ### Les primitives existantes sous la portée `/app` ([ADR-0106](adr/0106-la-maquette-retenue-fait-foi-au-pixel.md), TCK-2687)
 
-Sous la portée, sept primitives prennent l'aspect des maquettes retenues ; hors portée (site public, `/super-admin`)
+Sous la portée, sept primitives prennent l'aspect des maquettes retenues ; hors portée (site public ; `/super-admin` y est entré avec TCK-3036)
 leurs classes sont celles d'avant, au caractère près (`src/components/__tests__/primitives-de-l-app.test.tsx`).
 
 | Primitive | Sous la portée `/app` | Opt-in, partout |
@@ -736,3 +741,12 @@ ligne qui les porte (44 à 56 px) est un `<label>` qui les enveloppe ; son clic 
 `useVerrouDeDefilement` (TCK-551 — `overflow: hidden` seul ne tient pas sur iOS, et `scrollBy` le traverse : mesuré à
 1024 px tactile), avec `modal="trap-focus"` ; au régime du bureau (`md` et pointeur non grossier), celui de base-ui, qui
 compense une barre de défilement classique (le premier sortirait `body` du flux — saut déduit, non mesuré).
+
+### La coque de la console `/super-admin` (TCK-3036, [ADR-0142](adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md))
+
+Maquette retenue : `console-coque`, approche c (« Lin, deux niveaux »). Mesures du bureau, en rem calculés (ADR-0107) :
+liseré `primary` de 4 px ; **rail** des familles de 56 px (`bg-muted`, boutons de 50 px) dès `md` ; **colonne** de la
+famille vue de 224 px dès `lg` (tête 52 px, « Aller à » avec ⌘ K, lignes de 32 px, pied du compte de 60 px) ; contenu
+sur `background`, `px-8` dès `lg`. De `md` à `lg`, le rail seul : la colonne s'ouvre en panneau superposé (`Échap`).
+Au téléphone : en-tête de 56 px (titre de la page + « CONSOLE »), onglets du niveau + « Menu » (feuille de 92 dvh).
+La coque pose `data-portee-app` (densité et primitives de `/app`) ; plus aucune surface sombre.

@@ -133,7 +133,7 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
   return (
     <>
       <fieldset className="space-y-2" disabled={enCours}>
-        <legend className="mb-1 text-xs font-medium text-muted-foreground">{t('legend')}</legend>
+        <legend className="mb-1 text-detail font-medium text-muted-foreground">{t('legend')}</legend>
         {RADAR_OUTREACH_OUTCOMES.map((code) => {
           const ferme = code === 'consented' && sansReponse;
           return (
@@ -153,7 +153,7 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
                 className="row-span-2 mt-1 accent-primary"
               />
               <span className="font-medium text-foreground">{t(`options.${code}`)}</span>
-              <span className="text-xs text-muted-foreground">{ferme ? t('noReply') : t(`hints.${code}`)}</span>
+              <span className="text-detail text-muted-foreground">{ferme ? t('noReply') : t(`hints.${code}`)}</span>
             </label>
           );
         })}
@@ -185,7 +185,7 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
             aria-invalid={serveurExigeMotif && motif.trim() === ''}
             aria-describedby={`${champMotif}-aide`}
           />
-          <p id={`${champMotif}-aide`} className="text-xs text-muted-foreground">{t('reasonRequiredHint')}</p>
+          <p id={`${champMotif}-aide`} className="text-detail text-muted-foreground">{t('reasonRequiredHint')}</p>
         </div>
       ) : null}
 

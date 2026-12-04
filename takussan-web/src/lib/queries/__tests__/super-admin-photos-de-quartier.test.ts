@@ -6,14 +6,13 @@ import {
   importerDeWikimedia,
   lienUnsplash,
   lirePropositionsWikimedia,
-  listerQuartiersApprouves,
   refusDuFichier,
   retirerPhoto,
 } from '../super-admin-photos-de-quartier';
 
 /**
  * TCK-2844 (ADR-0109) — la photo d'un quartier passe par le relais `/api/super-admin/…`
- * (→ `/api/admin/…`) : liste filtrée CÔTÉ SERVEUR, envoi multipart, import par titre, retrait.
+ * (→ `/api/admin/…`) : envoi multipart, import par titre, retrait.
  */
 const fetchMock = vi.fn();
 
@@ -39,40 +38,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('listerQuartiersApprouves', () => {
-  it('lit les APPROUVÉS de la ville, cherchés par nom, les plus fournis d’abord', async () => {
-    fetchMock.mockResolvedValueOnce(reponse({ data: [LIGNE, { ...LIGNE, id: 42, name: 'Ngor', cover: null }], meta: { total: 2, per_page: 24, current_page: 2, last_page: 2 } }));
-
-    const page = await listerQuartiersApprouves({ villeId: 3, recherche: ' mer ', page: 2 });
-
-    const { chemin, params, init } = appel(0);
-    expect(chemin).toBe('/api/super-admin/geo/neighborhoods');
-    expect(params).toEqual({
-      'filter[status]': 'approved',
-      'filter[geo_city_id]': '3',
-      'filter[search]': 'mer',
-      sort: '-addresses_count',
-      page: '2',
-      per_page: '24',
-    });
-    expect(init.credentials).toBe('include');
-    expect(page.data).toEqual([
-      { id: 41, nom: 'Mermoz', ville: 'Dakar', adresses: 37, photo: { url: LIGNE.cover.url, source: 'wikimedia' } },
-      { id: 42, nom: 'Ngor', ville: 'Dakar', adresses: 37, photo: null },
-    ]);
-  });
-
-  it('sans ville ni recherche, ni l’un ni l’autre filtre ; `cover` absent vaut `null`', async () => {
-    const { cover: _absent, ...sansCover } = LIGNE;
-    fetchMock.mockResolvedValueOnce(reponse({ data: [sansCover], meta: { total: 1, per_page: 24, current_page: 1, last_page: 1 } }));
-
-    const page = await listerQuartiersApprouves({ villeId: null, recherche: '', page: 1 });
-
-    expect(appel(0).params).not.toHaveProperty('filter[geo_city_id]');
-    expect(appel(0).params).not.toHaveProperty('filter[search]');
-    expect(page.data[0].photo).toBeNull();
-  });
-});
+// TCK-3057 — `listerQuartiersApprouves` a quitté ce module : la table des quartiers lit `listerLesQuartiers`
+// (`lib/queries/referentiels.ts`), éprouvé par `referentiels/__tests__/referentiels-quartiers.test.tsx` (approuvés,
+// ville, recherche par nom, les plus fournis d'abord).
 
 describe('les gestes', () => {
   it('les propositions : `meta.unavailable` est rendu', async () => {
@@ -85,7 +53,7 @@ describe('les gestes', () => {
     fetchMock.mockResolvedValueOnce(reponse({ data: LIGNE }));
     const fichier = new File(['x'], 'mermoz.jpg', { type: 'image/jpeg' });
 
-    const ligne = await envoyerPhoto(41, fichier);
+    await envoyerPhoto(41, fichier);
 
     const { chemin, init } = appel(0);
     expect(chemin).toBe('/api/super-admin/geo/neighborhoods/41/cover');
@@ -93,7 +61,6 @@ describe('les gestes', () => {
     expect(init.body).toBeInstanceOf(FormData);
     expect((init.body as FormData).get('file')).toBe(fichier);
     expect(init.headers).not.toHaveProperty('Content-Type');
-    expect(ligne.photo?.url).toBe(LIGNE.cover.url);
   });
 
   it('l’import envoie un TITRE, jamais une URL', async () => {

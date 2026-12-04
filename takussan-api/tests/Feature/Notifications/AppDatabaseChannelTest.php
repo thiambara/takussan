@@ -11,6 +11,7 @@ use App\Models\Lease;
 use App\Models\Property;
 use App\Models\User;
 use App\Notifications\AgencyUpgradeApprovedNotification;
+use App\Notifications\AgencyUpgradeKycReminderNotification;
 use App\Notifications\AgencyUpgradeRejectedNotification;
 use App\Notifications\AgencyUpgradeRequestSubmittedNotification;
 use App\Notifications\AgentTenantInventoryReminderNotification;
@@ -141,6 +142,7 @@ class AppDatabaseChannelTest extends TestCase
         $sansTitre = [
             AgencyUpgradeApprovedNotification::class,
             AgencyUpgradeRejectedNotification::class,
+            AgencyUpgradeKycReminderNotification::class,
             AgencyUpgradeRequestSubmittedNotification::class,
             SuperAdminAcceptedBroadcast::class,
             SuperAdminInvitedBroadcast::class,

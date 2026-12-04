@@ -328,6 +328,10 @@ class AgencySpotlightPurchaseTest extends ApiTestCase
 
         $operateur = User::factory()->create();
         Carbon::setTestNow('2026-12-01 11:00:00');
+        // TCK-3048 — la console dit, avant le retrait, ce qu'il rendrait : le prorata du service, au crédit près.
+        $this->apiActingAsRole('super_admin');
+        $this->apiGet('/api/admin/agency-spotlights')->assertOk()
+            ->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.refundable_credits', 85);
         app(SpotlightPurchaseService::class)->revoke(AgencySpotlight::query()->findOrFail($id), $operateur);
 
         $place = AgencySpotlight::query()->findOrFail($id);

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -39,6 +40,19 @@ vi.mock('@/components/ui/date-picker', () => ({
 }));
 
 const { GrowthChart } = await import('../GrowthChart');
+const { FournisseurDExport } = await import('../ExportDuRapport');
+const { ReportExportButton } = await import('../ReportExportButton');
+
+/** TCK-3047 — « Exporter » vit dans l'en-tête de Rapports : l'onglet déclare sa fenêtre, l'en-tête l'exporte. */
+function AvecExport({ children }: { children: React.ReactNode }) {
+  const [declaration, setDeclaration] = useState<import('../ExportDuRapport').ExportDeclare | null>(null);
+  return (
+    <FournisseurDExport declarer={setDeclaration}>
+      {declaration ? <ReportExportButton report={declaration.report} params={declaration.params} /> : null}
+      {children}
+    </FournisseurDExport>
+  );
+}
 
 function enveloppe(rows: Array<{ bucket: string; count: number; days?: number; partial?: boolean }>) {
   return {
@@ -64,7 +78,9 @@ function rendre() {
     withIntl(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ToastProvider>
-          <GrowthChart />
+          <AvecExport>
+            <GrowthChart />
+          </AvecExport>
         </ToastProvider>
       </QueryClientProvider>,
     ),
@@ -118,7 +134,7 @@ describe('<GrowthChart> (TCK-361)', () => {
     await user.click(await screen.findByRole('option', { name: 'Utilisateurs' }));
 
     await user.click(screen.getByLabelText('Période'));
-    await user.click(await screen.findByRole('option', { name: '3 mois' }));
+    await user.click(await screen.findByRole('option', { name: '3 derniers mois' }));
 
     // La série affichée doit d'abord AVOIR bougé : exporter les filtres d'un graphique qui n'a pas
     // suivi ne vaudrait pas mieux que l'inverse.
@@ -126,7 +142,7 @@ describe('<GrowthChart> (TCK-361)', () => {
       expect.objectContaining({ metric: 'users', period: '3m' }),
     ));
 
-    await user.click(screen.getByRole('button', { name: /exporter csv/i }));
+    await user.click(screen.getByRole('button', { name: /exporter/i }));
 
     await waitFor(() => expect(exportAdminReport).toHaveBeenCalledWith('growth', {
       metric: 'users',
@@ -156,7 +172,7 @@ describe('<GrowthChart> (TCK-361)', () => {
       expect.objectContaining({ starts_at: '2026-03-15', ends_at: '2026-03-31' }),
     ));
 
-    await user.click(screen.getByRole('button', { name: /exporter csv/i }));
+    await user.click(screen.getByRole('button', { name: /exporter/i }));
 
     await waitFor(() => expect(exportAdminReport).toHaveBeenCalledWith('growth', {
       metric: 'agencies',

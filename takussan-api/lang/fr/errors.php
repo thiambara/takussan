@@ -70,6 +70,10 @@ return [
         'plan_unavailable' => 'Le plan du passage en pro est introuvable ou retiré : réactivez-le avant d\'approuver.',
         // TCK-2730 — l'abonnement ouvert porte une commission ou des quotas négociés : le passage les clôturerait sans les reporter.
         'subscription_has_overrides' => 'L\'abonnement en cours de cette agence porte des dérogations (commission ou quotas) : retirez-les avant d\'approuver son passage en agence professionnelle.',
+        // TCK-3080 — « Relancer pour le KYC » d'une demande de passage.
+        'kyc_already_verified' => 'Le dossier KYC de cette agence est déjà vérifié : il n\'y a rien à relancer.',
+        'not_pending' => 'Cette demande de passage est déjà tranchée.',
+        'remind_too_soon' => 'Une relance a déjà été envoyée il y a moins de 24 heures.',
     ],
     'agent_absence' => [
         'overlaps' => 'Une absence de ce membre est déjà prévue ou en cours sur cette période.',
@@ -100,6 +104,10 @@ return [
         'provider_unknown' => 'Fournisseur IA inconnu.',
         'role_unknown' => 'Rôle IA inconnu.',
         'usage_unknown' => 'Usage IA inconnu.',
+    ],
+    // TCK-3054 — la relance d'une annonce.
+    'announcement' => [
+        'not_stopped' => 'Seule une annonce arrêtée peut être relancée.',
     ],
     'auth' => [
         'account_blocked' => 'Ce compte est bloqué.',
@@ -203,6 +211,10 @@ return [
         'spotlight_too_far' => 'La mise en avant se réserve au plus :days jours à l’avance.',
         'spotlight_key_reused' => 'Cette demande d’achat a déjà servi pour une autre ville : rouvrez le formulaire.',
     ],
+    // TCK-3051 — une décision sur un fil signalé ne se prend qu'une fois.
+    'conversation_report' => [
+        'already_handled' => 'Les signalements de ce fil ont déjà été traités.',
+    ],
     'conversation' => [
         // TCK-2859 (ADR-0114 § 2) — un seul signalement par auteur et par fil.
         'already_reported' => 'Vous avez déjà signalé cette conversation.',
@@ -280,6 +292,8 @@ return [
     ],
     'failed_job' => [
         'bulk_retry_limit' => 'Trop de tâches en échec pour les relancer en une fois.',
+        // TCK-3071 — le rejeu d'une tâche non sûre, refusé sans `force`.
+        'replay_unsafe' => 'Ce rejeu peut appliquer une seconde fois un geste d\'argent ou un envoi : confirmez avec « Rejouer quand même ».',
     ],
     'feature_flag' => [
         'unknown' => 'Fonctionnalité inconnue.',
@@ -306,6 +320,10 @@ return [
         // TCK-2893
         'attached_to_open_booking' => 'Ce garant est déclaré sur une candidature ou une offre en cours : retirez-le d\'abord de la demande.',
         'attached_to_open_lease' => 'Ce garant est rattaché à un bail en attente de signature ou en cours : détachez-le d\'abord du bail.',
+    ],
+    // TCK-3071 — relancer les sondes : une fois toutes les 30 s par opérateur.
+    'health' => [
+        'refresh_throttled' => 'Les sondes viennent d\'être relancées. Réessayez dans :seconds s.',
     ],
     'http' => [
         'bad_gateway' => 'Un service partenaire n\'a pas répondu correctement.',
@@ -408,6 +426,9 @@ return [
         'locked' => 'Un dossier KYC vérifié est verrouillé.',
         'not_transitionable' => 'Seul un dossier KYC soumis peut être instruit.',
         'unknown_document_type' => 'Type de pièce KYC inconnu.',
+        // TCK-3080 — « Prévenir l'agence » d'une échéance KYC, à la main.
+        'remind_too_soon' => 'L\'agence a déjà été prévenue il y a moins de 24 heures.',
+        'remind_without_expiry' => 'Ce dossier n\'a pas d\'échéance : il n\'y a rien à rappeler.',
     ],
     'lead' => [
         'already_converted' => 'Cette demande a déjà été convertie en fiche client.',
@@ -534,6 +555,8 @@ return [
         'claimed_by_other' => 'Un autre modérateur traite cet élément.',
         'decision_invalid_for_type' => 'Cette décision n\'est pas possible pour ce type d\'élément.',
         'platform_hold' => 'Cette annonce a été retirée par la plateforme : seule la plateforme peut la remettre en ligne.',
+        // TCK-3053 — « Retirer du site… » sur un bien déjà verrouillé.
+        'platform_hold_exists' => 'Cette annonce est déjà retirée par la plateforme : son verrou se lève par la file de modération.',
     ],
     'onboarding' => [
         'agent_not_owner' => 'Vous n\'avez pas accès à ce profil agent.',
@@ -658,7 +681,11 @@ return [
     'platform' => [
         'ability_missing' => 'Votre niveau d\'opérateur ne permet pas ce geste.',
         'last_super_admin' => 'Le dernier super-administrateur actif ne peut pas être retiré.',
+        // TCK-3081 — changer le niveau d'un opérateur (ADR-0047, amendement du 2026-12-03).
+        'operator_level_unchanged' => 'Cet opérateur a déjà ce niveau.',
         'operator_not_found' => 'Ce compte n\'est pas un opérateur actif.',
+        // TCK-3081 — jamais son propre niveau.
+        'operator_self_level' => 'Vous ne pouvez pas changer votre propre niveau.',
         'operator_self_revoke' => 'Vous ne pouvez pas retirer votre propre accès.',
         'revoke_operator_first' => 'Ce compte est celui d\'un opérateur plateforme : retirez-le d\'abord des opérateurs.',
         'target_is_operator' => 'Seul un super-administrateur peut agir sur le compte d\'un opérateur.',
@@ -669,10 +696,18 @@ return [
         'already_exists' => 'Un reversement existe déjà pour cette période.',
         'items_changed' => 'Une ligne de ce reversement n\'est plus payée depuis la clôture : annulez-le, puis clôturez à nouveau la période.',
         'status_transition_invalid' => 'Ce changement de statut du reversement plateforme n\'est pas autorisé.',
+        // TCK-3043 — la clôture confirmée sur un aperçu dont le plan a changé (409).
+        'preview_stale' => 'Les montants ou les lignes de cette clôture ont changé depuis l\'aperçu : relisez-le avant de clôturer.',
     ],
     'privacy' => [
         'request_closed' => 'Cette demande est close : enregistrez-en une nouvelle.',
         'request_linked_pending' => 'Cette demande suit son cours dans l\'application, qui la répondra : elle ne se clôt pas à la main.',
+        // TCK-3089 — « Rattacher un compte » : une demande ne change pas de compte une fois rattachée.
+        'request_already_linked' => 'Cette demande est déjà rattachée à un compte.',
+    ],
+    // TCK-3081 — lier un export à une demande de droits.
+    'privacy_request' => [
+        'not_linkable' => 'Cette demande ne peut pas recevoir cet export : elle doit être ouverte, du même compte, d\'accès ou de portabilité.',
     ],
     'profile' => [
         'not_accessible' => 'Ce profil ne vous est pas accessible.',
@@ -911,6 +946,8 @@ return [
             'nothing_to_update' => 'Aucun champ à corriger : envoyez au moins un champ de la fiche.',
             'stage_conflict' => 'Cette annonce n\'est plus à cette étape : le geste n\'est pas permis.',
             'no_source_photos' => 'Cette annonce n\'a aucune photo à récupérer à la source : déposez-en à la main.',
+            // TCK-3066 — `POST listings/{listing}/source` hors de `extraction_failed`.
+            'not_failed' => 'L\'extraction de cette annonce n\'a pas échoué : une source ne s\'ajoute qu\'à une extraction en échec.',
         ],
         'duplicate' => [
             'self' => 'Une annonce ne peut pas être le doublon d\'elle-même.',
@@ -1045,6 +1082,16 @@ return [
             'too_soon' => 'La dernière relance, ou la mise en ligne, date de moins d\'une période : la prochaine relance part à partir de :available_at.',
             'under_mandate' => 'Les biens de cet annonceur sont publiés sous mandat : il n\'a pas de compte à activer.',
             'just_sent' => 'Cette relance vient d\'être marquée envoyée : un second marquage ne compterait pas une relance de plus.',
+        ],
+        // TCK-3063 (ADR-0143) — « Relancer la réclamation ».
+        'claim_reminder' => [
+            'revoked' => 'Un accord de cet annonceur est retiré, ou son numéro est effacé : aucune relance ne lui est envoyée.',
+            'nothing_to_claim' => 'Cet annonceur n\'a pas d\'accord confirmé avec une annonce qui attend sa publication : il n\'y a rien à réclamer.',
+            'expired' => 'Le lien de réclamation a expiré : une relance ne le prolonge pas, il faut un nouvel accord.',
+            'reply_pending' => 'Une réponse de cet annonceur attend d\'être tranchée : rien ne lui est envoyé avant.',
+            'limit_reached' => 'Les relances de réclamation sont épuisées : un super-administrateur peut publier pour lui.',
+            'too_soon' => 'La dernière relance de réclamation est trop récente : la prochaine sera possible plus tard.',
+            'not_claimed_by_you' => 'Prenez d\'abord cet annonceur en charge : la relance part sous votre nom.',
         ],
         'mandate' => [
             'disabled' => 'La publication sous mandat est éteinte (ADR-0079 proposé) : rien ne se publie sous mandat.',

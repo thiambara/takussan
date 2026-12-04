@@ -137,7 +137,8 @@ describe('<PanneauDroit> (TCK-2688)', () => {
     const enTete = panneau.querySelector('[data-slot="panneau-droit-en-tete"]')!;
     expect(classes(enTete)).toEqual(expect.arrayContaining(['h-14', 'border-b', 'border-border', 'pl-5', 'pr-2']));
     const titre = panneau.querySelector('[data-slot="sheet-title"]')!;
-    expect(classes(titre)).toEqual(expect.arrayContaining(['text-titre-court', 'font-semibold', 'truncate']));
+    // ADR-0142 (amendement du 2026-12-03) — `text-titre-panneau` vaut `text-titre-court` (17 px) hors de la console.
+    expect(classes(titre)).toEqual(expect.arrayContaining(['text-titre-panneau', 'font-semibold', 'truncate']));
     expect(classes(titre)).not.toContain('text-base');
     expect(classes(panneau.querySelector('[data-slot="panneau-droit-corps"]')!)).toEqual(expect.arrayContaining(['p-5', 'overflow-y-auto']));
     expect(classes(panneau.querySelector('[data-slot="panneau-droit-pied"]')!)).toEqual(
@@ -328,11 +329,16 @@ describe('<DataTable> sous la portée (TCK-2688)', () => {
     const conteneur = screen.getByTestId('table');
     expect(sousPortee(conteneur)).toEqual(['portee-app:border', 'portee-app:border-border', 'portee-app:ring-0']);
     const th = conteneur.querySelector('th')!;
-    expect(sousPortee(th)).toEqual(['portee-app:font-medium', 'portee-app:normal-case', 'portee-app:tracking-normal']);
-    expect(classes(th)).toEqual(expect.arrayContaining(['text-xs', 'text-muted-foreground', 'px-3', 'py-2.5']));
+    // ADR-0142 (amendement du 2026-12-03) — la casse normale, la graisse 500 et l'interlettrage nul de `/app` sont
+    // désormais des JETONS (`portee-de-la-console.test.ts` en garde les valeurs), redéfinis par la console.
+    expect(sousPortee(th)).toEqual([]);
+    expect(classes(th)).toEqual(
+      expect.arrayContaining(['text-entete-tableau', 'font-entete-tableau', 'casse-entete-tableau', 'tracking-entete-tableau', 'text-muted-foreground', 'px-3', 'py-2.5']),
+    );
     expect(sousPortee(conteneur.querySelector('thead')!)).toEqual(['portee-app:bg-muted/40']);
-    // Le bouton de tri portait son propre `uppercase` : il suit aussi.
-    expect(sousPortee(screen.getByRole('button', { name: 'Trier par nom' }))).toEqual(['portee-app:normal-case']);
+    // Le bouton de tri portait son propre `uppercase` : il suit aussi, par le même jeton de casse.
+    expect(sousPortee(screen.getByRole('button', { name: 'Trier par nom' }))).toEqual([]);
+    expect(classes(screen.getByRole('button', { name: 'Trier par nom' }))).toContain('casse-entete-tableau');
     expect(sousPortee(conteneur.querySelector('td')!)).toEqual(['portee-app:py-3']);
     expect(classes(conteneur.querySelector('td')!)).toContain('px-3');
   });
@@ -349,8 +355,10 @@ describe('<DataTable> sous la portée (TCK-2688)', () => {
     const conteneur = screen.getByTestId('table');
     expect(horsPortee(conteneur).join(' ')).toBe('overflow-hidden rounded-xl bg-card ring-1 ring-border');
     expect(horsPortee(conteneur.querySelector('thead')!).join(' ')).toBe('[&_tr]:border-b bg-muted/60');
+    // ADR-0142 (amendement du 2026-12-03) — `text-xs`, `font-semibold`, `uppercase` et `tracking-wide` passent par des
+    // jetons qui valent ces classes hors portée (`portee-de-la-console.test.ts`).
     expect(horsPortee(conteneur.querySelector('th')!)).toEqual(
-      expect.arrayContaining(['px-3', 'py-2.5', 'h-auto', 'text-xs', 'font-semibold', 'uppercase', 'tracking-wide', 'text-muted-foreground']),
+      expect.arrayContaining(['px-3', 'py-2.5', 'h-auto', 'text-entete-tableau', 'font-entete-tableau', 'casse-entete-tableau', 'tracking-entete-tableau', 'text-muted-foreground']),
     );
     expect(horsPortee(conteneur.querySelector('td')!)).toEqual(expect.arrayContaining(['px-3', 'py-2.5', 'align-top', 'whitespace-normal']));
   });

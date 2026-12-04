@@ -31,6 +31,29 @@ class PrivacyRequestResource extends BaseResource
             'data_export_id' => $entry->data_export_id,
             'account_deletion_request_id' => $entry->account_deletion_request_id,
             'is_overdue' => $entry->isOverdue(),
+            // TCK-3081 — jours civils (Dakar) jusqu'à l'échéance, signé ; la personne reconnue, qui traite, et ce qui
+            // répond (export, effacement), résolus pour la console.
+            'days_left' => $entry->daysLeft(),
+            'user' => $entry->user_id === null || $entry->user === null ? null : [
+                'id' => $entry->user->id,
+                'name' => $entry->user->full_name,
+                'who' => $entry->getAttribute('admin_who') ?? [],
+            ],
+            'handler' => $entry->handler !== null ? ['id' => $entry->handler->id, 'name' => $entry->handler->full_name] : null,
+            'data_export' => $entry->dataExport === null ? null : [
+                'id' => $entry->dataExport->id,
+                'status' => $this->enumValue($entry->dataExport->status),
+                'created_at' => $this->iso($entry->dataExport->created_at),
+                'expires_at' => $this->iso($entry->dataExport->expires_at),
+            ],
+            'erasure' => $entry->accountDeletionRequest === null ? null : [
+                'scheduled_for' => $this->iso($entry->accountDeletionRequest->scheduled_for),
+                // L'effacement s'annule jusqu'à son exécution, à l'instant prévu.
+                'cancellable_until' => $entry->accountDeletionRequest->executed_at === null
+                    ? $this->iso($entry->accountDeletionRequest->scheduled_for)
+                    : null,
+                'obligations' => $entry->getAttribute('admin_obligations') ?? ['open_leases' => 0, 'pending_payments' => 0],
+            ],
             'proof' => $proof !== null ? ['file_name' => $proof->file_name, 'size' => (int) $proof->size] : null,
             'created_at' => $this->iso($entry->created_at),
         ];

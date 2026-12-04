@@ -27,6 +27,8 @@ class UpdatePrivacyRequestRequest extends BaseFormRequest
             'status' => ['sometimes', Rule::enum(PrivacyRequestStatus::class)],
             'response_summary' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'proof' => ['sometimes', ...AcceptedUploads::kyc(self::PROOF_MAX_KB)],
+            // TCK-3089 — « Rattacher un compte » : une demande reçue sans compte se rattache au compte cherché.
+            'user_id' => ['sometimes', 'integer', Rule::exists('users', 'id')->withoutTrashed()],
         ];
     }
 }

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Building2, Check, UserPlus } from 'lucide-react';
+import { ArrowRight, Building2, Check, Plus } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Dialog,
@@ -28,6 +28,8 @@ import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
 import { postAgencyOnboarding, type AgencyOnboardingPayload } from '@/lib/queries/super-admin';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
+import { Geste } from '@/components/admin/super/briques/Geste';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 
 type Step = 0 | 1 | 2;
 
@@ -49,7 +51,19 @@ const LANGUAGE_OPTIONS: Array<{ value: 'fr' | 'en' | 'wo'; label: string }> = [
 // vocabulaires cohabitent donc, et trancher lequel gagne est une décision produit.
 const CURRENCY_CODES = ['XOF', 'XAF', 'EUR', 'USD'] as const;
 
+/**
+ * TCK-3037 (ADR-0142 § 2) — « Nouvelle agence » : `POST admin/agencies` ne déclare aucun geste, le bouton n'existe
+ * donc que pour le `super_admin` — la page `/agencies`, elle, est ouverte au `viewer`.
+ */
 export function AgencyOnboardingDialog() {
+  return (
+    <Geste geste={GESTE_SUPER_ADMIN}>
+      <AssistantDeCreation />
+    </Geste>
+  );
+}
+
+function AssistantDeCreation() {
   const t = useTranslations('superAdmin.agencyOnboarding');
   const messageErreur = useMessageErreurApi();
   const [open, setOpen] = useState(false);
@@ -139,7 +153,7 @@ export function AgencyOnboardingDialog() {
   return (
     <>
       <Button type="button" onClick={() => setOpen(true)}>
-        <UserPlus className="mr-2 size-4" aria-hidden="true" />
+        <Plus className="size-3.5" aria-hidden="true" />
         {t('newAgency')}
       </Button>
       <Dialog
@@ -179,7 +193,7 @@ export function AgencyOnboardingDialog() {
                   onValueChange={(value) => setAgency({ ...agency, currency: value ?? 'XOF' })}
                   items={currencyOptions}
                 >
-                  <SelectTrigger className="data-[size=default]:h-9 w-full" aria-label={t('currencyAria')}>
+                  <SelectTrigger className="w-full max-md:data-[size=default]:h-9" aria-label={t('currencyAria')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

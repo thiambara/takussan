@@ -8,8 +8,10 @@ use App\Http\Controllers\Api\Admin\AgencyOnboardingController;
 use App\Http\Controllers\Api\Admin\AgencySubscriptionController;
 use App\Http\Controllers\Api\Admin\AgencyUpgradeRequestController;
 use App\Http\Controllers\Api\Admin\AlertRuleController;
+use App\Http\Controllers\Api\Admin\AlertTriggerController;
 use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\BusinessEnumController;
+use App\Http\Controllers\Api\Admin\ConsoleHomeController; // TCK-3038
 use App\Http\Controllers\Api\Admin\ConversationReportController;
 use App\Http\Controllers\Api\Admin\CrossTenantAuditController;
 use App\Http\Controllers\Api\Admin\DataExportController;
@@ -28,6 +30,8 @@ use App\Http\Controllers\Api\Admin\PlatformAbilityController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
 use App\Http\Controllers\Api\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\Admin\PrivacyRequestController;
+use App\Http\Controllers\Api\Admin\PropertyCatalogController; // TCK-3053
+use App\Http\Controllers\Api\Admin\PropertyWithdrawController; // TCK-3053
 use App\Http\Controllers\Api\Admin\ReportingController;
 use App\Http\Controllers\Api\Admin\SchedulerController;
 use App\Http\Controllers\Api\Admin\SuperAdminInvitationController;
@@ -61,9 +65,13 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::get('me/abilities', PlatformAbilityController::class)
         ->middleware($geste(PlatformAbility::ConsoleAccess))
         ->name('admin.me.abilities');
+    // TCK-3038 — l'accueil de la console en un appel ; chaque section omise sans son geste (ConsoleHomeService).
+    Route::get('console/home', ConsoleHomeController::class)
+        ->middleware($geste(PlatformAbility::ConsoleAccess))
+        ->name('admin.console.home');
 
-    // Agency moderation — list / verify / suspend / unverify (mapped onto
-    // AgencyStatus active/suspended/inactive — no `verified_at` column).
+    // Agency moderation — list / suspend / reinstate (TCK-3080 : plus de verify / unverify,
+    // la vérification d'une agence n'a qu'une porte, la décision KYC).
     Route::prefix('agencies')->group(function () use ($geste) {
         Route::middleware($geste(PlatformAbility::AgenciesView))->group(function () {
             Route::get('/', [AgencyModerationController::class, 'index'])
@@ -76,7 +84,13 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
                 ->name('admin.agencies.properties');
             Route::get('{agency}/subscription', [AgencySubscriptionController::class, 'show'])
                 ->name('admin.agencies.subscription.show');
+            // TCK-3080 — la frise de l'agence (causer et KYC filtrés par niveau dans le contrôleur).
+            Route::get('{agency}/history', [AgencyDetailController::class, 'history'])
+                ->name('admin.agencies.history');
         });
+        // TCK-3080 — l'argent de l'agence : `super_admin` seul (refus par défaut, aucun geste déclaré).
+        Route::get('{agency}/money', [AgencyDetailController::class, 'money'])
+            ->name('admin.agencies.money');
         // Les membres d'une agence sont des données personnelles : `support`, pas `viewer`.
         Route::get('{agency}/team', [AgencyDetailController::class, 'team'])
             ->middleware($geste(PlatformAbility::UsersView))
@@ -90,17 +104,18 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
             ->name('admin.agencies.subscription.store');
         Route::post('{agency}/subscription/cancel', [AgencySubscriptionController::class, 'cancel'])
             ->name('admin.agencies.subscription.cancel');
+        // TCK-3080 — ce que l'attribution d'un plan ferait, sans rien écrire (`super_admin`, refus par défaut).
+        Route::get('{agency}/subscription/preview', [AgencySubscriptionController::class, 'preview'])
+            ->name('admin.agencies.subscription.preview');
         // TCK-2222 (P214.01) — modifier les dérogations sans changer de plan ni clore l'abonnement.
         Route::patch('{agency}/subscription/overrides', [AgencySubscriptionController::class, 'updateOverrides'])
             ->name('admin.agencies.subscription.overrides');
-        Route::post('{agency}/verify', [AgencyModerationController::class, 'verify'])
-            ->name('admin.agencies.verify');
+        // TCK-3080 — `verify` retirée : la vérification n'a qu'une porte, la décision KYC (`admin/kyc/{dossier}/verify`).
         Route::post('{agency}/suspend', [AgencyModerationController::class, 'suspend'])
             ->name('admin.agencies.suspend');
         Route::post('{agency}/reinstate', [AgencyModerationController::class, 'reinstate'])
             ->name('admin.agencies.reinstate');
-        Route::post('{agency}/unverify', [AgencyModerationController::class, 'unverify'])
-            ->name('admin.agencies.unverify');
+        // TCK-3080 — `unverify` retirée : retirer la vérification hors échéance passe par `suspend` (motif, ADR-0048).
     });
 
     // TCK-268 — Agency upgrade request review console (cross-tenant).
@@ -116,6 +131,9 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         ->name('admin.agency-upgrade-requests.approve');
     Route::post('agency-upgrade-requests/{upgradeRequest}/reject', [AgencyUpgradeRequestController::class, 'reject'])
         ->name('admin.agency-upgrade-requests.reject');
+    // TCK-3080 — « Relancer pour le KYC » (`super_admin`, refus par défaut ; hors `STEP_UP` : prévenir n'engage ni argent ni accès).
+    Route::post('agency-upgrade-requests/{upgradeRequest}/remind-kyc', [AgencyUpgradeRequestController::class, 'remindKyc'])
+        ->name('admin.agency-upgrade-requests.remind-kyc');
 
     // TCK-264 — Peer-to-peer super-admin cooptation. Listing surfaces
     // both active super-admins and pending invitations so the UI can
@@ -138,6 +156,10 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     // se révoquait). Step-up : `ProtectedActions::STEP_UP`.
     Route::post('super-admins/{user}/revoke', [SuperAdminInvitationController::class, 'revokeOperator'])
         ->name('admin.superAdmins.revoke');
+    // TCK-3081 (ADR-0047, amendement du 2026-12-03) — changer le niveau d'un opérateur actif, sans geste
+    // déclaré (`super_admin` seul). Step-up : `ProtectedActions::STEP_UP`.
+    Route::post('super-admins/{user}/level', [SuperAdminInvitationController::class, 'changeLevel'])
+        ->name('admin.superAdmins.level');
 
     // TCK-600 (S19) — recherche globale de la console, par la base (`support` et au-dessus).
     Route::get('search', GlobalSearchController::class)
@@ -191,7 +213,11 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         Route::get('health', HealthcheckController::class)->name('admin.health');
         Route::get('scheduler', SchedulerController::class)->name('admin.scheduler');
     });
+    // TCK-3071 — relancer les sondes : super_admin seul (aucun geste déclaré), 1 appel / 30 s par opérateur.
+    Route::post('health/refresh', [HealthcheckController::class, 'refresh'])->name('admin.health.refresh');
     Route::get('jobs/failed', [FailedJobController::class, 'index'])->name('admin.jobs.failed.index');
+    // TCK-3071 — les échecs groupés par type ; déclarée AVANT `jobs/failed/{id}`.
+    Route::get('jobs/failed/groups', [FailedJobController::class, 'groups'])->name('admin.jobs.failed.groups');
     Route::get('jobs/failed/{id}', [FailedJobController::class, 'show'])->where('id', '[0-9]{1,18}')->name('admin.jobs.failed.show');
     Route::post('jobs/failed/{id}/retry', [FailedJobController::class, 'retry'])->where('id', '[0-9]{1,18}')->name('admin.jobs.failed.retry');
     Route::post('jobs/failed/retry-all', [FailedJobController::class, 'retryAll'])->name('admin.jobs.failed.retry-all');
@@ -209,17 +235,27 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
 
     // TCK-2859 (ADR-0114 § 2) — les signalements de conversation, au seul `super_admin` (aucun geste).
     Route::get('conversation-reports', [ConversationReportController::class, 'index'])->name('admin.conversation-reports.index');
+    // TCK-3051 — la décision sur un fil signalé (issue déclarée, rien d'exécuté), au seul `super_admin` (aucun geste).
+    Route::post('conversation-reports/conversations/{conversation}/handle', [ConversationReportController::class, 'handle'])
+        ->withTrashed()
+        ->name('admin.conversation-reports.handle');
 
     // TCK-601 (G, ADR-0044 §4) — registre des demandes de droits. `export` avant `{privacyRequest}`.
     Route::get('privacy-requests', [PrivacyRequestController::class, 'index'])->name('admin.privacy-requests.index');
     Route::post('privacy-requests', [PrivacyRequestController::class, 'store'])->name('admin.privacy-requests.store');
     Route::get('privacy-requests/export', [PrivacyRequestController::class, 'export'])->name('admin.privacy-requests.export');
     Route::patch('privacy-requests/{privacyRequest}', [PrivacyRequestController::class, 'update'])->name('admin.privacy-requests.update');
+    // TCK-3081 — le journal d'une demande (enregistrée, prise, export préparé, répondue), au seul `super_admin`.
+    Route::get('privacy-requests/{privacyRequest}/activity', [PrivacyRequestController::class, 'activity'])->name('admin.privacy-requests.activity');
 
     // TCK-600 — `support` LIT la file ; décider reste au `super_admin` (TCK-597 possède la file).
     Route::get('moderation', [ModerationQueueController::class, 'index'])
         ->middleware($geste(PlatformAbility::ModerationView))
         ->name('admin.moderation.index');
+    // TCK-3050 — la file en dossiers (un par objet jugé), même geste ; AVANT `moderation/{id}/…`.
+    Route::get('moderation/dossiers', [ModerationQueueController::class, 'dossiers'])
+        ->middleware($geste(PlatformAbility::ModerationView))
+        ->name('admin.moderation.dossiers');
     // TCK-597 — déclarée AVANT `moderation/{id}/…` : `{id}` accepte tout (`.+`).
     Route::post('moderation/decide-batch', [ModerationQueueController::class, 'decideBatch'])
         ->name('admin.moderation.decide-batch');
@@ -233,10 +269,18 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         ->where('id', '.+')
         ->name('admin.moderation.decide');
 
+    // TCK-3053 — le catalogue des biens de la console, au seul `super_admin` (aucun geste) ; `bulk-archive` AVANT `{property}`.
+    Route::get('properties', [PropertyCatalogController::class, 'index'])->name('admin.properties.index');
+    Route::post('properties/bulk-archive', [PropertyCatalogController::class, 'bulkArchive'])->name('admin.properties.bulk-archive');
+    Route::get('properties/{property}', [PropertyCatalogController::class, 'show'])->name('admin.properties.show');
+    Route::post('properties/{property}/withdraw', PropertyWithdrawController::class)->name('admin.properties.withdraw');
+
     Route::get('kyc', [KycController::class, 'index'])->name('admin.kyc.index');
     Route::get('kyc/{dossier}', [KycController::class, 'show'])->name('admin.kyc.show');
     Route::post('kyc/{dossier}/verify', [KycController::class, 'verify'])->name('admin.kyc.verify');
     Route::post('kyc/{dossier}/reject', [KycController::class, 'reject'])->name('admin.kyc.reject');
+    // TCK-3080 — « Prévenir l'agence » d'une échéance KYC (`super_admin`, refus par défaut ; hors `STEP_UP` : prévenir n'engage ni argent ni accès).
+    Route::post('kyc/{dossier}/remind', [KycController::class, 'remind'])->name('admin.kyc.remind');
 
     Route::get('enums', [BusinessEnumController::class, 'index'])->name('admin.enums.index');
     Route::get('enums/{key}', [BusinessEnumController::class, 'show'])->name('admin.enums.show');
@@ -245,6 +289,8 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::post('plans', [PlanController::class, 'store'])->name('admin.plans.store');
     Route::patch('plans/{plan}', [PlanController::class, 'update'])->name('admin.plans.update');
     Route::delete('plans/{plan}', [PlanController::class, 'destroy'])->name('admin.plans.destroy');
+    // TCK-3045 — la liste transverse des abonnements des agences (qui paie quoi), super_admin seul.
+    Route::get('subscriptions', [AgencySubscriptionController::class, 'index'])->name('admin.subscriptions.index');
 
     Route::get('notification-templates', [NotificationTemplateController::class, 'index'])->name('admin.notification-templates.index');
     Route::get('notification-templates/{event}/{channel}', [NotificationTemplateController::class, 'show'])->name('admin.notification-templates.show');
@@ -284,10 +330,23 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::delete('alert-rules/{alertRule}', [AlertRuleController::class, 'destroy'])->name('admin.alert-rules.destroy');
     Route::post('alert-rules/{alertRule}/test', [AlertRuleController::class, 'test'])->name('admin.alert-rules.test');
 
+    // TCK-3034 (ADR-0142 § 7) — le journal des alertes. Lu à tout niveau, réduit par famille dans
+    // `AlertTriggerService` ; acquitter reste au `super_admin` (aucun geste déclaré). Littéraux d'abord.
+    Route::middleware($geste(PlatformAbility::HealthView))->group(function () {
+        Route::get('alert-triggers/summary', [AlertTriggerController::class, 'summary'])->name('admin.alert-triggers.summary');
+        Route::get('alert-triggers', [AlertTriggerController::class, 'index'])->name('admin.alert-triggers.index');
+    });
+    Route::post('alert-triggers/acknowledge-all', [AlertTriggerController::class, 'acknowledgeAll'])->name('admin.alert-triggers.acknowledge-all');
+    Route::post('alert-triggers/{alertTrigger}/acknowledge', [AlertTriggerController::class, 'acknowledge'])->name('admin.alert-triggers.acknowledge');
+
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('admin.announcements.index');
     Route::post('announcements', [AnnouncementController::class, 'store'])->name('admin.announcements.store');
+    // TCK-3054 — le compte d'audience d'un segment (littéral avant `{announcement}`), et la relance d'une annonce arrêtée.
+    Route::post('announcements/audience', [AnnouncementController::class, 'audience'])->name('admin.announcements.audience');
     Route::patch('announcements/{announcement}', [AnnouncementController::class, 'update'])->name('admin.announcements.update');
     Route::post('announcements/{announcement}/deactivate', [AnnouncementController::class, 'deactivate'])->name('admin.announcements.deactivate');
+    // TCK-3054 — relancer une annonce arrêtée.
+    Route::post('announcements/{announcement}/resume', [AnnouncementController::class, 'resume'])->name('admin.announcements.resume');
 
     // TCK-227 — Cross-tenant reporting (read-only). TCK-600 : tout niveau.
     Route::middleware($geste(PlatformAbility::ReportsView))->group(function () {
@@ -295,6 +354,8 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         Route::get('reports/revenue', [ReportingController::class, 'revenue'])->name('admin.reports.revenue');
         Route::get('reports/cohorts', [ReportingController::class, 'cohorts'])->name('admin.reports.cohorts');
         Route::get('reports/funnel', [ReportingController::class, 'funnel'])->name('admin.reports.funnel');
+        // TCK-3047 — le rapport du mois (revenu ventilé, encaissé, agences, biens), avant `{report}/export`.
+        Route::get('reports/month', [ReportingController::class, 'month'])->name('admin.reports.month');
         Route::get('reports/{report}/export', [ReportingController::class, 'export'])->name('admin.reports.export');
         // TCK-3025 (ADR-0141 § 6) — le 75ᵉ centile des Core Web Vitals des visiteurs, par gabarit.
         Route::get('web-vitals', [AdminWebVitalController::class, 'index'])->name('admin.web-vitals.index');
@@ -304,6 +365,10 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     // {payout} bindings to avoid the slug being interpreted as an id.
     Route::get('payouts', [PlatformPayoutController::class, 'index'])->name('admin.payouts.index');
     Route::post('payouts/close-period', [PlatformPayoutController::class, 'closePeriod'])->name('admin.payouts.close-period');
+    // TCK-3043 — l'aperçu « à blanc » de la clôture (une lecture, hors ProtectedActions) et les
+    // comptes par étape : littéraux, avant `{payout}`.
+    Route::post('payouts/close-period/preview', [PlatformPayoutController::class, 'previewClose'])->name('admin.payouts.close-period.preview');
+    Route::get('payouts/summary', [PlatformPayoutController::class, 'summary'])->name('admin.payouts.summary');
     Route::get('payouts/{payout}', [PlatformPayoutController::class, 'show'])->name('admin.payouts.show');
     Route::post('payouts/{payout}/approve', [PlatformPayoutController::class, 'approve'])->name('admin.payouts.approve');
     Route::post('payouts/{payout}/mark-paid', [PlatformPayoutController::class, 'markPaid'])->name('admin.payouts.mark-paid');

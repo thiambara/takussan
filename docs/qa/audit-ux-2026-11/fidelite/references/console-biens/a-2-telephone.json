@@ -1,0 +1,52 @@
+{
+ "meta": {
+  "outil": "takussan-web/scripts/fidelite",
+  "version": 1,
+  "date": "2026-12-03T18:46:10.839Z",
+  "duree_ms": 4667,
+  "commit": "ba4468bc6324",
+  "base": "http://localhost:3001",
+  "via": "cadre",
+  "gel": {
+   "date": "2026-12-03",
+   "revue": "2026-11-11 — « je valide tout »"
+  }
+ },
+ "source": {
+  "type": "maquette",
+  "page": "console-biens",
+  "approche": "a",
+  "ecran": 2,
+  "nom": "Retirer du site…"
+ },
+ "appareil": "telephone",
+ "W": 390,
+ "H": 844,
+ "DPR": 2,
+ "rem": 16,
+ "spacingPx": 4,
+ "densite": 1,
+ "noeuds": [
+  {"id":0,"type":"boite","dans":[],"cle":"Bien PR-M3RM0Z · Keur Immo Mbour Appartement F3 meublé à Mermoz 350 000 F CFA/mo","tag":"div","r":{"x":0,"y":0,"w":390,"h":844},"slot":null,"fid":null,"fond":[252,249,243,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[0,0,0,0],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"id":1,"type":"boite","dans":[0],"cle":"","tag":"div","r":{"x":0,"y":0,"w":390,"h":4},"slot":null,"fid":null,"fond":[168,83,50,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[0,0,0,0],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"id":2,"type":"boite","dans":[0],"cle":"Bien","tag":"header","r":{"x":0,"y":4,"w":390,"h":56},"slot":null,"fid":null,"fond":[252,249,243,1],"bords":[0,0,1,0],"couleurBord":[235,229,214,0.7],"rayon":[0,0,0,0],"ombre":null,"marges":[0,4,0,4],"ecart":4},
+  {"type":"icone","cle":"lucide-arrow-left","r":{"x":16,"y":21.5,"w":20,"h":20},"dans":[2,0],"couleur":[31,24,18,1],"trait":"2px","texteParent":""},
+  {"type":"texte","cle":"Bien","tag":"h1","r":{"x":52,"y":16.5,"w":41.2,"h":30},"dans":[2,0],"police":"bricolageExt","taille":20,"graisse":600,"interligne":30,"espacement":-0.4,"couleur":[31,24,18,1],"casse":"none","chiffres":"normal"},
+  {"type":"icone","cle":"lucide-search","r":{"x":306,"y":21.5,"w":20,"h":20},"dans":[2,0],"couleur":[31,24,17,0.8],"trait":"1.75px","texteParent":""},
+  {"type":"icone","cle":"lucide-ellipsis","r":{"x":354,"y":21.5,"w":20,"h":20},"dans":[2,0],"couleur":[31,24,17,0.8],"trait":"2px","texteParent":""},
+  {"id":7,"type":"boite","dans":[0],"cle":"","tag":"div","r":{"x":0,"y":60,"w":390,"h":200},"slot":null,"fid":null,"fond":[241,236,224,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[0,0,0,0],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"id":8,"type":"boite","dans":[7,0],"cle":"","tag":"img","r":{"x":0,"y":60,"w":390,"h":200},"slot":null,"fid":null,"fond":null,"bords":[0,0,0,0],"couleurBord":null,"rayon":[0,0,0,0],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"type":"texte","cle":"PR-M3RM0Z · Keur Immo Mbour","tag":"p","r":{"x":16,"y":276,"w":358,"h":19.5},"dans":[0],"police":"dmSansExt","taille":13,"graisse":400,"interligne":19.5,"espacement":0,"couleur":[110,101,90,1],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"Appartement F3 meublé à Mermoz","tag":"h2","r":{"x":16,"y":295.5,"w":358,"h":27.5},"dans":[0],"police":"bricolageExt","taille":20,"graisse":600,"interligne":27.5,"espacement":0,"couleur":[31,24,18,1],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"350 000 F CFA/mois","tag":"p","r":{"x":16,"y":327,"w":358,"h":24},"dans":[0],"police":"dmSansExt","taille":16,"graisse":600,"interligne":24,"espacement":0,"couleur":[31,24,18,1],"casse":"none","chiffres":"tabular-nums"},
+  {"type":"texte","cle":"3 signalements","tag":"span","r":{"x":16,"y":366.5,"w":96.4,"h":20},"dans":[0,13],"police":"dmSansExt","taille":11,"graisse":600,"interligne":11,"espacement":0,"couleur":[183,1,16,1],"casse":"none","chiffres":"normal"},
+  {"id":13,"type":"boite","dans":[0],"cle":"3 signalements","tag":"span","r":{"x":16,"y":366.5,"w":96.4,"h":20},"slot":null,"fid":null,"fond":[186,0,20,0.1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[33554400,33554400,33554400,33554400],"ombre":null,"marges":[0,8,0,8],"ecart":4},
+  {"type":"texte","cle":"Ouvrir le dossier de modération ↗","tag":"p","r":{"x":16,"y":398.5,"w":358,"h":21},"dans":[0],"police":"dmSansExt","taille":14,"graisse":500,"interligne":21,"espacement":0,"couleur":[168,83,50,1],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"Voir sur le site ↗","tag":"p","r":{"x":16,"y":431.5,"w":358,"h":21},"dans":[0],"police":"dmSansExt","taille":14,"graisse":500,"interligne":21,"espacement":0,"couleur":[168,83,50,1],"casse":"none","chiffres":"normal"},
+  {"id":16,"type":"boite","dans":[0],"cle":"Retirer du site… Archiver…","tag":"div","r":{"x":0,"y":775,"w":390,"h":69},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[1,0,0,0],"couleurBord":[235,229,213,1],"rayon":[0,0,0,0],"ombre":null,"marges":[12,16,12,16],"ecart":0},
+  {"type":"texte","cle":"Retirer du site…","tag":"span","r":{"x":16,"y":788,"w":175,"h":44},"dans":[16,0,18],"police":"dmSansExt","taille":15,"graisse":500,"interligne":22.5,"espacement":0,"couleur":[183,1,16,1],"casse":"none","chiffres":"normal"},
+  {"id":18,"type":"boite","dans":[16,0],"cle":"Retirer du site…","tag":"span","r":{"x":16,"y":788,"w":175,"h":44},"slot":null,"fid":null,"fond":[186,0,20,0.1],"bords":[1,1,1,1],"couleurBord":[182,0,17,0.3],"rayon":[8,8,8,8],"ombre":null,"marges":[0,16,0,16],"ecart":6},
+  {"type":"texte","cle":"Archiver…","tag":"span","r":{"x":199,"y":788,"w":175,"h":44},"dans":[16,0,20],"police":"dmSansExt","taille":15,"graisse":500,"interligne":22.5,"espacement":0,"couleur":[31,24,18,1],"casse":"none","chiffres":"normal"},
+  {"id":20,"type":"boite","dans":[16,0],"cle":"Archiver…","tag":"span","r":{"x":199,"y":788,"w":175,"h":44},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[1,1,1,1],"couleurBord":[235,229,213,1],"rayon":[8,8,8,8],"ombre":null,"marges":[0,16,0,16],"ecart":6}
+ ]
+}

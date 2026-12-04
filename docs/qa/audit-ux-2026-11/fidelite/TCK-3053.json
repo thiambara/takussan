@@ -1,0 +1,155 @@
+{
+ "ticket": "TCK-3053",
+ "coque": false,
+ "etend": "TCK-3036.json",
+ "ecrans": [
+  {
+   "page": "console-biens",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Catalogue",
+   "route": "/super-admin/properties",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-biens/a-0-telephone.json",
+    "bureau-1440": "references/console-biens/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-biens/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-biens",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Fiche ouverte (bien signalé)",
+   "route": "/super-admin/properties?filter[trust]=reported&bien=<id d’un bien signalé>",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-biens/a-1-telephone.json",
+    "bureau-1440": "references/console-biens/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-biens/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-biens",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Retirer du site…",
+   "route": "/super-admin/properties?bien=<id> puis « Retirer du site… »",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-biens/a-2-telephone.json",
+    "bureau-1440": "references/console-biens/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-biens/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-biens",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Bien verrouillé",
+   "route": "/super-admin/properties?filter[trust]=hold&bien=<id d’un bien verrouillé>",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-biens/a-3-telephone.json",
+    "bureau-1440": "references/console-biens/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-biens/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-biens",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Lot : 3 cochés, Archiver avec motif",
+   "route": "/super-admin/properties, trois cases cochées puis « Archiver… »",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-biens/a-4-telephone.json",
+    "bureau-1440": "references/console-biens/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-biens/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-biens",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Aucun résultat pour les filtres",
+   "route": "/super-admin/properties?filter[search]=zzzz&filter[trust]=duplicate",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-biens/a-5-telephone.json",
+    "bureau-1440": "references/console-biens/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-biens/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-biens",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Chargement",
+   "route": "/super-admin/properties (réseau ralenti)",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-biens/a-6-telephone.json",
+    "bureau-1440": "references/console-biens/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-biens/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-biens",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Niveau Support (réservé)",
+   "route": "/super-admin/properties",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-biens/a-7-telephone.json",
+    "bureau-1440": "references/console-biens/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-biens/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/properties",
+  "persona": "console-super-admin ; console-support (écran 7)",
+  "etat": "Base de dev : ~840 biens des seeders ; peu de biens signalés ou verrouillés — les écrans 1 et 3 se reproduisent en signalant puis en retirant un bien (« Retirer du site… »). Titres, agences et comptes diffèrent de la maquette."
+ },
+ "zones": [],
+ "alias": {
+  "572 biens": "<total> biens",
+  "3 signalements": "<n> signalements"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-3",
+   "element": "« Lever le verrou… »",
+   "propriete": "presence",
+   "exception": "perimetre",
+   "motif": "Le déverrouillage reste à la file de modération (ADR-0043 § 4, hors périmètre du ticket) : la fiche le dit en une phrase au lieu du bouton."
+  },
+  {
+   "ecran": "a-4",
+   "element": "« Retirer du site… » dans la barre du lot",
+   "propriete": "presence",
+   "exception": "perimetre",
+   "motif": "Le retrait est un geste par bien (motif, verrou, agence prévenue) : aucune route de lot ; la barre porte « Archiver… » seul."
+  },
+  {
+   "ecran": "a-4",
+   "element": "motif « Annonce abandonnée depuis plus de 6 mois »",
+   "propriete": "contenu",
+   "exception": "garde",
+   "motif": "`promesses-de-delai.test.ts` refuse un délai chiffré sans mécanisme : « Annonce abandonnée de longue date »."
+  }
+ ],
+ "roles": []
+}

@@ -1,0 +1,201 @@
+{
+ "ticket": "TCK-3086",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f09-passages",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "File « À décider »",
+   "route": "/super-admin/agency-upgrade-requests",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-passages/a-0-telephone.json",
+    "bureau-1440": "references/console-f09-passages/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f09-passages/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-passages",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Demande au KYC vérifié",
+   "route": "/super-admin/agency-upgrade-requests/<id au KYC vérifié>",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-passages/a-1-telephone.json",
+    "bureau-1440": "references/console-f09-passages/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f09-passages/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-passages",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Demande au KYC à compléter",
+   "route": "/super-admin/agency-upgrade-requests/1",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-passages/a-2-telephone.json",
+    "bureau-1440": "references/console-f09-passages/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f09-passages/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-passages",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Dialogue « Rejeter »",
+   "route": "/super-admin/agency-upgrade-requests/<id> + « Rejeter… »",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-passages/a-3-telephone.json",
+    "bureau-1440": "references/console-f09-passages/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f09-passages/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-passages",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Aucun passage à décider",
+   "route": "/super-admin/agency-upgrade-requests (file vide)",
+   "persona": "super-admin",
+   "references": {
+    "telephone": "references/console-f09-passages/a-4-telephone.json",
+    "bureau-1440": "references/console-f09-passages/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f09-passages/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-passages",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Niveau Support : réservé",
+   "route": "/super-admin/agency-upgrade-requests",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f09-passages/a-5-telephone.json",
+    "bureau-1440": "references/console-f09-passages/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f09-passages/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-passages",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Niveau Lecture : réservé",
+   "route": "/super-admin/agency-upgrade-requests/1",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f09-passages/a-6-telephone.json",
+    "bureau-1440": "references/console-f09-passages/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f09-passages/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/agency-upgrade-requests",
+  "persona": "console-super-admin ; console-support (écran 5) ; console-viewer (écran 6)",
+  "etat": "Base de dev telle quelle : UNE demande en cours (id 1, « Studio de Aminata SARL », KYC absent, 22 j), aucune décidée, aucune au KYC vérifié. Écrans 0, 2, 5, 6 relevés sur cette base ; 1 (KYC vérifié), 3 (dialogue sur une demande vérifiée) et 4 (file vide) demandent des données que la base de dev n'a pas : prouvés par les tests (`[id]/__tests__/demande.test.tsx`, `__tests__/file.test.tsx`), non relevés. Le téléphone de la maquette est le même écran (« TelDemande ») pour les sept.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "ligne de passage",
+   "produit": "[data-testid^=passage-]",
+   "maquette": "tbody tr"
+  },
+  {
+   "nom": "colonne de décision",
+   "produit": "[data-testid=colonne-de-decision]",
+   "maquette": "aside"
+  },
+  {
+   "nom": "barre de décision (téléphone)",
+   "produit": "[data-testid=barre-de-decision-du-passage]",
+   "maquette": ".sticky.bottom-0"
+  }
+ ],
+ "zones": [],
+ "alias": {
+  "Demandé par Admin Studio de Aminata · attend depuis 22 j": "Demandé par <nom> · <ville> · attend depuis <n> j",
+  "À décider1": "À décider3",
+  "Décidées0": "Décidées12"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*",
+   "element": "noms, raisons sociales, délais, pièces",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Ceux de l'API (exception du ticket)."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "filtres « Soumise depuis le / jusqu’au », compte « n demandes » du pied",
+   "propriete": "ajouté",
+   "exception": "technique",
+   "motif": "Non-régression du ticket (inventaire de l'audit : dates de soumission, compte de résultats)."
+  },
+  {
+   "ecran": "a-1-*, a-2-*",
+   "element": "ville du demandeur dans le sous-titre, « Bailleresse sur Takussan depuis … »",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "`show` ne sert ni ville ni ancienneté du compte (TCK-3080 § 6)."
+  },
+  {
+   "ecran": "a-1-*, a-2-*",
+   "element": "bloc « Historique de l’agence » et « Ouvrir la fiche agence »",
+   "propriete": "ajouté",
+   "exception": "technique",
+   "motif": "Non-régression du ticket (inventaire de l'audit)."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "condition « KYC à compléter : NINEA et pièce du dirigeant manquent », aperçu « Bonjour Aminata… »",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "L'API ne dit pas les pièces manquantes ; l'aperçu est le texte RÉEL de la notification `AgencyUpgradeKycReminderNotification`."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "« Dernière relance » sous « Relancer », au-dessus de « Rejeter / Approuver »",
+   "propriete": "ordre",
+   "exception": "technique",
+   "motif": "Une seule instance de la relance dans la colonne, qui passe en tête de la demande sous `xl` ; les verbes restent au pied (barre collante sous `xl`)."
+  },
+  {
+   "ecran": "a-2-*",
+   "element": "« Relancez la demandeuse : elle recevra ce message »",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "Le genre n'est pas connu : « Relancez <nom> : ce message lui sera envoyé »."
+  },
+  {
+   "ecran": "a-*-telephone",
+   "element": "écran téléphone « TelDemande » pour la file, l'en-tête « Fatou Sow » sans barre d'onglets",
+   "propriete": "remplacé",
+   "exception": "technique",
+   "motif": "La maquette ne dessine au téléphone que la demande ; la coque garde son en-tête et ses onglets (TCK-3036) ; la file s'y lit en lignes de liste."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "en-têtes de colonnes en capitales",
+   "propriete": "typographie",
+   "exception": "technique",
+   "motif": "`DataTable` compact de la console (TCK-3083), même en-tête que les agences."
+  }
+ ]
+}

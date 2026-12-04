@@ -52,7 +52,7 @@ const LES_ACTIONS: readonly (readonly [string, () => Promise<unknown>])[] = [
   // TCK-1749 — une liste rend un tableau : la lecture de toutes les pages l'itère.
   ['fetchConsoleTagsAction', () => {
     apiRequestMock.mockResolvedValueOnce({ data: [], meta: { last_page: 1, total: 0 } });
-    return console_.fetchConsoleTagsAction({});
+    return console_.fetchConsoleTagsAction(); // TCK-3057 — sans paramètre : le filtre et la recherche restent côté client
   }],
   ['createConsoleTagAction', () => console_.createConsoleTagAction({ name: 'Piscine' } as never)],
   ['updateConsoleTagAction', () => console_.updateConsoleTagAction(1, {})],

@@ -1,0 +1,215 @@
+{
+ "ticket": "TCK-3058",
+ "coque": false,
+ "etend": "TCK-3036.json",
+ "ecrans": [
+  {
+   "page": "console-modeles",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "E-mail",
+   "route": "/super-admin/templates",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-modeles/a-0-telephone.json",
+    "bureau-1440": "references/console-modeles/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-modeles/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-modeles",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "SMS au-delà d’un segment (alerte douce)",
+   "route": "/super-admin/templates",
+   "persona": "console-super-admin (canal SMS de « Réservation confirmée »)",
+   "references": {
+    "telephone": "references/console-modeles/a-1-telephone.json",
+    "bureau-1440": "references/console-modeles/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-modeles/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-modeles",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Modifié, non enregistré",
+   "route": "/super-admin/templates",
+   "persona": "console-super-admin (une frappe dans le corps)",
+   "references": {
+    "telephone": "references/console-modeles/a-2-telephone.json",
+    "bureau-1440": "references/console-modeles/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-modeles/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-modeles",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Changer d’événement : « Abandonner vos modifications ? »",
+   "route": "/super-admin/templates",
+   "persona": "console-super-admin (saisie non enregistrée, clic sur « Paiement reçu »)",
+   "references": {
+    "telephone": "references/console-modeles/a-3-telephone.json",
+    "bureau-1440": "references/console-modeles/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-modeles/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-modeles",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Enregistré",
+   "route": "/super-admin/templates",
+   "persona": "console-super-admin (après « Enregistrer »)",
+   "references": {
+    "telephone": "references/console-modeles/a-4-telephone.json",
+    "bureau-1440": "references/console-modeles/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-modeles/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-modeles",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Chargement",
+   "route": "/super-admin/templates",
+   "persona": "console-super-admin (liste retenue : --sans-attente-donnees)",
+   "references": {
+    "telephone": "references/console-modeles/a-5-telephone.json",
+    "bureau-1440": "references/console-modeles/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-modeles/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-modeles",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Niveau Support (réservé)",
+   "route": "/super-admin/templates",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-modeles/a-6-telephone.json",
+    "bureau-1440": "references/console-modeles/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-modeles/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/templates",
+  "persona": "console-super-admin ; console-support",
+  "etat": "Base de dev : les trois événements ouverts d'`EditableNotificationEvents` (booking_confirmed e-mail + SMS, payment_received e-mail + SMS, maintenance_created e-mail), textes de `lang/` ; `meta` = { editable: 4, total: 140 } relevé le 2026-12-03.",
+  "defiler": null,
+  "perturber": null
+ },
+ "roles": [
+  {
+   "nom": "événement de la liste",
+   "maquette": {
+    "boiteDe": "Paiement reçu",
+    "min": 30
+   },
+   "produit": {
+    "boiteDe": "Paiement reçu",
+    "min": 30
+   }
+  },
+  {
+   "appareil": "desktop",
+   "nom": "éditeur",
+   "maquette": {
+    "boiteDe": "Corps",
+    "min": 300
+   },
+   "produit": {
+    "boiteDe": "Corps",
+    "min": 300
+   },
+   "contenu": false
+  },
+  {
+   "appareil": "desktop",
+   "nom": "aperçu",
+   "maquette": {
+    "boiteDe": "Tel qu’il arrivera dans la boîte",
+    "min": 150
+   },
+   "produit": {
+    "boiteDe": "Tel qu’il arrivera dans la boîte",
+    "min": 150
+   },
+   "contenu": false
+  }
+ ],
+ "zones": [],
+ "alias": {
+  "Rester sur « Réservation confirmée »": "Continuer la saisie"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "*",
+   "element": "« 3 sur 139 » du sous-titre",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "`meta` compte des CODES : `payment_received` couvre deux codes (`lease_payment.recorded`, `lease_payment.settled_online`) → « 4 sur 140 » mesuré le 2026-12-03 ; « 136 autres » = 140 − 4."
+  },
+  {
+   "ecran": "*",
+   "element": "liste « Loyer en retard, Quittance disponible… »",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "Aucune source ne nomme les codes à texte fixe en français ; seul leur nombre (`meta`) est dit."
+  },
+  {
+   "ecran": "*",
+   "element": "variables surlignées DANS le corps",
+   "propriete": "rendu",
+   "exception": "technique",
+   "motif": "Un `<textarea>` ne colore pas une partie de son texte ; les variables restent en pastilles cliquables dessous."
+  },
+  {
+   "ecran": "a-0-*, a-2-*, a-4-*",
+   "element": "De : <notifications@takussan.com>, « Awa Ndiaye », « Voir ma réservation », pied de l'e-mail",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "L'aperçu ne montre que ce que l'API rend (sujet, corps) et le prénom des données d'exemple ; l'adresse d'expédition, le bouton et le pied ne sont pas dans le gabarit éditable."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "« réservation d’exemple BK-2026-001 »",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Générique par événement : « avec les données d’exemple »."
+  },
+  {
+   "ecran": "a-1-*",
+   "element": "« 101 caractères »",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Le SMS rendu de la maquette compte 107 caractères (compté, test `sms-segments.test.ts`)."
+  },
+  {
+   "ecran": "a-3-*",
+   "element": "« Rester sur « Réservation confirmée » »",
+   "propriete": "texte",
+   "exception": "ticket",
+   "motif": "AC6 du ticket : « Continuer la saisie »."
+  },
+  {
+   "ecran": "*",
+   "element": "bascule « Utiliser ce texte à la place du texte par défaut »",
+   "propriete": "ajout",
+   "exception": "ticket",
+   "motif": "Inventaire « à garder » (bascule active) ; la maquette ne la dessine pas."
+  }
+ ]
+}

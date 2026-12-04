@@ -37,6 +37,9 @@ final class RadarObservatory
     /** Les sources disparues de biens rendues au plus, des plus récentes aux plus anciennes. */
     public const GONE_SOURCES_LIMIT = 50;
 
+    /** TCK-3064 — la présence d'une annonce du marché, en jours (premier → dernier instantané). */
+    private const DAYS_ONLINE = 'extract(epoch from (m.last_seen - m.first_seen)) / 86400.0';
+
     /**
      * @param  list<string>  $sections
      * @param  array{since?: CarbonInterface|null, until?: CarbonInterface|null, contract?: string|null, property_type?: string|null, source_site?: string|null, neighborhood_id?: int|null}  $filters
@@ -100,12 +103,15 @@ final class RadarObservatory
 
     /**
      * @param  array<string, mixed>  $filters
-     * @return array{listings: int, online: int, gone: int, in_catalog: int, sites: list<string>}
+     * @return array{listings: int, online: int, gone: int, in_catalog: int, sites: list<string>, median_days_online: float|null}
      */
     private function summary(array $filters): array
     {
         $row = $this->fromMarket($filters)
             ->selectRaw('count(*) as listings')
+            // TCK-3064 — la durée médiane en ligne de TOUTES les annonces disparues : une médiane d'ensemble ne se déduit pas
+            // des médianes par groupe de `time_on_market`, qui la calcule de la même façon.
+            ->selectRaw('percentile_cont(0.5) within group (order by '.self::DAYS_ONLINE.') filter (where m.gone_at is not null) as median_days_online')
             ->selectRaw('count(*) filter (where m.gone_at is null) as online')
             ->selectRaw('count(*) filter (where m.gone_at is not null) as gone')
             ->selectRaw('count(*) filter (where m.in_catalog) as in_catalog')
@@ -118,6 +124,7 @@ final class RadarObservatory
             'gone' => (int) $row->gone,
             'in_catalog' => (int) $row->in_catalog,
             'sites' => $sites,
+            'median_days_online' => $row->median_days_online === null ? null : round((float) $row->median_days_online, 1),
         ];
     }
 
@@ -162,7 +169,7 @@ final class RadarObservatory
      */
     private function timeOnMarket(array $filters): array
     {
-        $days = 'extract(epoch from (m.last_seen - m.first_seen)) / 86400.0';
+        $days = self::DAYS_ONLINE;
 
         return $this->fromMarket($filters)
             ->leftJoin('geo_neighborhoods as g', 'g.id', '=', 'm.geo_neighborhood_id')
@@ -284,11 +291,8 @@ final class RadarObservatory
     {
         $public = Property::query()->public()->select('properties.id');
 
-        return DB::table('radar_listings as l')
-            ->leftJoin('radar_listings as pl', 'pl.id', '=', 'l.duplicate_of_listing_id')
-            ->join('properties as p', 'p.id', '=', DB::raw('coalesce(l.property_id, pl.property_id, l.duplicate_of_property_id)'))
-            ->whereNotNull('l.source_gone_at')
-            ->whereNull('p.deleted_at')
+        // TCK-3064 — la jointure est partagée avec la file des sources disparues de la console ({@see RadarGoneSources}).
+        return RadarGoneSources::query()
             ->when($filters['since'] ?? null, fn (Builder $q, CarbonInterface $since) => $q->where('l.source_gone_at', '>=', $since))
             ->when($filters['source_site'] ?? null, fn (Builder $q, string $v) => $q->where('l.source_site', $v))
             ->select(['l.id as listing_id', 'l.source_site', 'l.source_gone_at', 'p.id as property_id', 'p.title as property_title'])

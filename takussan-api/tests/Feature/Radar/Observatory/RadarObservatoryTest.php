@@ -163,7 +163,8 @@ class RadarObservatoryTest extends TestCase
         $this->semerLeMarche();
 
         $tout = $this->observer(['summary', 'natures']);
-        $this->assertSame(['listings' => 4, 'online' => 3, 'gone' => 1, 'in_catalog' => 1, 'sites' => ['expat_dakar']], $tout['summary']);
+        // TCK-3064 — `median_days_online` : la disparue, en ligne du 10 au 18 octobre.
+        $this->assertSame(['listings' => 4, 'online' => 3, 'gone' => 1, 'in_catalog' => 1, 'sites' => ['expat_dakar'], 'median_days_online' => 8.0], $tout['summary']);
         $this->assertSame(['probable_owner' => 0, 'probable_intermediary' => 1, 'agency' => 0, 'unknown' => 0], $tout['natures']);
 
         $this->assertSame(0, $this->observer(['summary'], ['contract' => 'sale'])['summary']['listings']);
@@ -191,7 +192,7 @@ class RadarObservatoryTest extends TestCase
         $this->assertSame(4, $comptes['listings']);
         $this->assertSame(0, RadarListingSnapshot::query()->whereIn('radar_listing_id', $purgees)->count());
         $apres = $this->observer(self::SECTIONS_ANONYMES);
-        $this->assertSame(['listings' => 1, 'online' => 1, 'gone' => 0, 'in_catalog' => 1, 'sites' => ['expat_dakar']], $apres['summary']);
+        $this->assertSame(['listings' => 1, 'online' => 1, 'gone' => 0, 'in_catalog' => 1, 'sites' => ['expat_dakar'], 'median_days_online' => null], $apres['summary']);
         $this->assertSame([$this->mermoz->id], collect($apres['price_per_m2'])->pluck('neighborhood.id')->all());
         $this->assertSame(0, collect($apres['time_on_market'])->sum('gone'));
         $this->assertSame(0, collect($apres['supply_gap'])->sum('radar_online'));
@@ -213,7 +214,21 @@ class RadarObservatoryTest extends TestCase
         $this->assertSame(0, RadarListingSnapshot::query()->whereIn('radar_listing_id', $purgees)->count());
         $this->assertNull($this->annonceur->refresh()->phone);
         // Restent l'annonce publiée (Mermoz) et le doublon d'un autre annonceur, que le marché ne compte pas.
-        $this->assertSame(['listings' => 1, 'online' => 1, 'gone' => 0, 'in_catalog' => 1, 'sites' => ['expat_dakar']], $this->observer(['summary'])['summary']);
+        $this->assertSame(['listings' => 1, 'online' => 1, 'gone' => 0, 'in_catalog' => 1, 'sites' => ['expat_dakar'], 'median_days_online' => null], $this->observer(['summary'])['summary']);
+    }
+
+    /** TCK-3064 (AC5b) — la durée médiane en ligne de l'ensemble des disparues, pas une médiane de médianes. */
+    public function test_la_duree_mediane_en_ligne_de_toutes_les_disparues(): void
+    {
+        $run = $this->passage('2026-09-01 08:00:00', finDeListe: false)->id;
+        foreach ([10, 20, 40] as $jours) {
+            $annonce = $this->annonceCollectee();
+            $this->instantane($annonce, '2026-09-01 08:00:00', now()->parse('2026-09-01 08:00:00')->addDays($jours)->toDateTimeString(), ['crawl_run_id' => $run]);
+            $annonce->forceFill(['source_gone_at' => '2026-10-20 08:00:00'])->save();
+        }
+        $this->instantane($this->annonceCollectee(), '2026-09-01 08:00:00', '2026-10-29 08:00:00', ['crawl_run_id' => $run]);
+
+        $this->assertSame(20.0, $this->observer(['summary'])['summary']['median_days_online']);
     }
 
     /** AC1 — aucune requête des sections du marché ne nomme une colonne personnelle. */

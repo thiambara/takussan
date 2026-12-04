@@ -1,27 +1,12 @@
 import { appelBff } from '@/lib/bff';
 import { cheminApi } from '@/lib/chemin-api';
 import type { PaginationMeta } from '@/types/api';
-import type { BoostKind, BoostProduct, BoostStatus, BoostVariant, CreditLot, CreditMovement, PropertyBoost } from '../types';
+import type { BoostKind, BoostProduct, BoostStatus, BoostVariant, CreditLot, PropertyBoost } from '../types';
 
-/** TCK-633 lot F — la console des crédits et de la mise en avant, par le relais `/api/super-admin/*`. */
-export interface CreditWallet {
-  readonly id: number;
-  readonly name: string;
-  readonly status: string | null;
-  readonly balance: number;
-  readonly next_expiry_at: string | null;
-}
-
-export interface CreditWalletDetail {
-  readonly data: {
-    readonly agency: { readonly id: number; readonly name: string; readonly status: string | null };
-    readonly balance: number;
-    readonly lots: readonly CreditLot[];
-  };
-  readonly movements: readonly CreditMovement[];
-  readonly meta: PaginationMeta;
-}
-
+/**
+ * TCK-633 lot F — la console des crédits et de la mise en avant, par le relais `/api/super-admin/*`.
+ * TCK-3049 — les lectures des portefeuilles vivent dans `@/lib/queries/super-admin-credits` ; l'ajustement reste ici.
+ */
 export interface BoostStatsRow {
   readonly date: string;
   readonly impressions: number;
@@ -30,8 +15,16 @@ export interface BoostStatsRow {
 }
 
 export interface BoostStatsResponse {
+  /** TCK-3048 — une ligne par jour de la plage, zéros compris. */
   readonly data: readonly BoostStatsRow[];
-  readonly totals: { readonly impressions: number; readonly clicks: number; readonly ctr: number };
+  readonly totals: {
+    readonly impressions: number;
+    readonly clicks: number;
+    readonly ctr: number;
+    /** TCK-3048 — les crédits des mises en avant d'annonces sur la période. */
+    readonly credits_spent?: number;
+    readonly credits_refunded?: number;
+  };
   /** TCK-2525 — les places « Mise en avant » créées sur la période, et les crédits mouvementés pour elles. */
   readonly spotlights?: BoostStatsSpotlights;
 }
@@ -50,7 +43,13 @@ export interface NewBoostProduct {
   readonly price_credits: number;
 }
 
-export function fetchBoostProducts(): Promise<{ readonly data: readonly BoostProduct[] }> {
+/** TCK-3048 — une offre du catalogue, avec ses ventes et ses crédits du mois civil. */
+export interface BoostProductDuMois extends BoostProduct {
+  readonly sold_this_month?: number;
+  readonly credits_this_month?: number;
+}
+
+export function fetchBoostProducts(): Promise<{ readonly data: readonly BoostProductDuMois[] }> {
   return appelBff('/api/super-admin/boost-products');
 }
 
@@ -65,17 +64,6 @@ export function updateBoostProduct(
   return appelBff(cheminApi`/api/super-admin/boost-products/${id}`, { method: 'PATCH', body });
 }
 
-export function fetchCreditWallets(params: { readonly search?: string; readonly page?: number }): Promise<{ readonly data: readonly CreditWallet[]; readonly meta: PaginationMeta }> {
-  const qs = new URLSearchParams();
-  if (params.search) qs.set('search', params.search);
-  qs.set('page', String(params.page ?? 1));
-  return appelBff(cheminApi`/api/super-admin/credit-wallets${qs}`);
-}
-
-export function fetchCreditWallet(agencyId: number, page = 1): Promise<CreditWalletDetail> {
-  return appelBff(cheminApi`/api/super-admin/credit-wallets/${agencyId}${new URLSearchParams({ page: String(page) })}`);
-}
-
 export function adjustCreditWallet(
   agencyId: number,
   body: { readonly amount: number; readonly reason: string },
@@ -83,11 +71,52 @@ export function adjustCreditWallet(
   return appelBff(cheminApi`/api/super-admin/credit-wallets/${agencyId}/adjustments`, { method: 'POST', body });
 }
 
-export function fetchAdminBoosts(params: { readonly status?: BoostStatus | ''; readonly page?: number }): Promise<{ readonly data: readonly PropertyBoost[]; readonly meta: PaginationMeta }> {
+/** TCK-3048 — une ligne de la console : ce que l'annulation rendrait, lu sur l'API (par tranche, jamais recalculé). */
+export interface BoostDeLaConsole extends PropertyBoost {
+  readonly paused_at?: string | null;
+  readonly property_reference?: string | null;
+  readonly refundable_days?: number | null;
+  readonly refundable_credits?: number | null;
+}
+
+export interface BoostsDeLaConsole {
+  readonly data: readonly BoostDeLaConsole[];
+  readonly meta: PaginationMeta & {
+    readonly counts?: { readonly active: number; readonly paused: number };
+    readonly credits_spent_this_month?: number;
+  };
+}
+
+/** `live` : actives et en pause (le défaut de la console, TCK-3048). */
+export type FiltreDeStatut = BoostStatus | 'live' | '';
+
+export function fetchAdminBoosts(params: {
+  readonly status?: FiltreDeStatut;
+  readonly kind?: BoostKind | '';
+  readonly search?: string;
+  readonly page?: number;
+}): Promise<BoostsDeLaConsole> {
   const qs = new URLSearchParams();
   if (params.status) qs.set('filter[status]', params.status);
+  if (params.kind) qs.set('filter[kind]', params.kind);
+  if (params.search) qs.set('filter[search]', params.search);
   qs.set('page', String(params.page ?? 1));
   return appelBff(cheminApi`/api/super-admin/boosts${qs}`);
+}
+
+/** TCK-3048 — un bien trouvé par `GET /api/admin/search?type=property` : titre, référence, agence, ville. */
+export interface BienTrouve {
+  readonly type: 'property';
+  readonly id: number;
+  readonly label: string;
+  readonly sublabel: string | null;
+  readonly agency: { readonly id: number; readonly name: string } | null;
+  readonly city?: string | null;
+  readonly status?: string | null;
+}
+
+export function searchProperties(q: string): Promise<{ readonly data: readonly BienTrouve[] }> {
+  return appelBff(cheminApi`/api/super-admin/search${new URLSearchParams({ q, type: 'property' })}`);
 }
 
 export function cancelBoost(id: number, body: { readonly refund: boolean; readonly reason: string }): Promise<{ readonly data: PropertyBoost }> {
@@ -121,6 +150,8 @@ export interface AgencySpotlight {
   /** La libération (suspension, retrait d'une place achetée) ; la place reste dans l'historique. */
   readonly cancelled_at: string | null;
   readonly refunded_credits: number | null;
+  /** TCK-3048 — ce que le retrait d'une place achetée rendrait maintenant (prorata de l'API) ; nul sinon. */
+  readonly refundable_credits?: number | null;
 }
 
 export type AgencySpotlightOrigin = 'offered' | 'purchased';

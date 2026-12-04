@@ -6,8 +6,10 @@ use App\Models\Bases\AbstractModel;
 use App\Models\Enums\RadarTargetOrigin;
 use App\Models\Enums\RadarTargetStatus;
 use App\Services\Radar\Targets\RadarTargetCriteria;
+use App\Support\Query\InclusionLueParLeControleur;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Spatie\QueryBuilder\AllowedInclude;
 
 /**
  * TCK-2468 (ADR-0087 §5) — une cible du Radar : ce que l'opérateur (ou la demande, TCK-2470) cherche.
@@ -47,6 +49,17 @@ class RadarTarget extends AbstractModel
         'id', 'name', 'origin', 'status', 'pinned', 'criteria', 'demand_count', 'matches_count', 'last_matched_at',
         'created_by_id', 'created_at', 'updated_at',
     ];
+
+    /**
+     * TCK-3064 — `include=funnel` : l'entonnoir de la cible (`RadarTargetFunnel`), calculé par le contrôleur pour toute la page (ce n'est ni une relation ni un champ de
+     * `fields[radar_targets]`).
+     *
+     * @return array<int, AllowedInclude>
+     */
+    protected static function getAllowedQueryIncludes(): array
+    {
+        return [...parent::getAllowedQueryIncludes(), AllowedInclude::custom('funnel', new InclusionLueParLeControleur)];
+    }
 
     public function creator(): BelongsTo
     {

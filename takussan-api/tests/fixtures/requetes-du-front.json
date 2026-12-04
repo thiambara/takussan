@@ -200,7 +200,7 @@
       "acteur": "operateur",
       "chemin": "/api/admin/agencies",
       "parametres": {
-        "fields[agencies]": "id,name,slug,status,is_verified,verified_at,primary_admin_id,license_number,email,phone,logo_url,properties_count,members_count,last_activity_at,created_at",
+        "fields[agencies]": "id,name,slug,status,is_verified,verified_at,primary_admin_id,license_number,email,phone,logo_url,properties_count,members_count,last_activity_at,created_at,kyc,plan,pending_upgrade,revenue_30d,city",
         "sort": "-created_at"
       }
     }

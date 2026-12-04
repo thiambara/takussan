@@ -176,6 +176,8 @@ class Property extends AbstractModel implements HasMedia
     /** @var array<int,string> */
     protected static array $requestSortable = [
         'id', 'title', 'created_at', 'published_at', 'price', 'views_count', 'area', 'bedrooms', 'bathrooms', 'featured',
+        // TCK-3053 — « Mis à jour », la colonne triable (et le tri par défaut) du catalogue de la console.
+        'updated_at',
     ];
 
     /** @var array<int,string> */

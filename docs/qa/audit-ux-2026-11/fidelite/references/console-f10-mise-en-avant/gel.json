@@ -1,0 +1,71 @@
+{
+ "page": "console-f10-mise-en-avant",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "Annonces",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Offrir une Vedette (bien cherché, carte du bien)",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Annuler une Vedette (remboursement chiffré)",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Agences dans l’annuaire",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Offrir une place dans l’annuaire",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Retirer une place achetée (prorata)",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Offres et prix",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Retirer une offre de la vente",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Mesure (jours à zéro gardés)",
+   "sansBureau": null
+  },
+  {
+   "e": 9,
+   "nom": "Aucune annonce mise en avant",
+   "sansBureau": null
+  },
+  {
+   "e": 10,
+   "nom": "Erreur de lecture",
+   "sansBureau": null
+  },
+  {
+   "e": 11,
+   "nom": "Niveau Support : réservé",
+   "sansBureau": null
+  }
+ ]
+}

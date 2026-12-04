@@ -1,0 +1,105 @@
+'use client';
+
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { Plus } from 'lucide-react';
+
+import { Geste, PageDeConsole } from '@/components/admin/super/briques';
+import { ONGLETS_DE_PAGE } from '@/components/console/PageHeader';
+import { Button } from '@/components/ui/button';
+import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { requeteAvec, useVueDansLUrl, valeurBornee } from '@/hooks/useVueDansLUrl';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
+import { fetchAdminPlans } from '@/lib/queries/super-admin';
+import { cn } from '@/lib/utils';
+
+import { AbonnementsDesAgences } from './AbonnementsDesAgences';
+import { PlansDeLaPlateforme } from './PlansDeLaPlateforme';
+import { CLE_DES_PLANS } from './plans';
+
+/**
+ * TCK-3046 (audit 10, chantier C, décisions 2a et 8a) — **« Abonnements »** : qui paie quoi, et les plans que la
+ * plateforme propose.
+ *
+ *  · deux onglets en URL (`?onglet=`) : « Abonnements des agences » (défaut : agence, plan, essai, impayé, prochaine
+ *    échéance — `GET admin/subscriptions`, TCK-3045) et « Plans » (table lisible : prix, commission, essai, quotas,
+ *    agences, revenu) ;
+ *  · un plan s'édite dans un panneau (`?plan=<id>` ou `?plan=nouveau`) qui dit l'impact ; « Enregistrer… » ouvre
+ *    l'avant / après (`RecapitulatifDuGeste`), puis le second facteur ;
+ *  · au téléphone : tout se lit, rien ne s'édite — ni panneau, ni « Nouveau plan… ».
+ *
+ * Page réservée au `super_admin` : la garde serveur rend « Réservé » avant toute lecture (`plans/page.tsx`).
+ */
+
+export const ONGLETS = ['agences', 'plans'] as const;
+export type OngletDesAbonnements = (typeof ONGLETS)[number];
+
+export function Abonnements() {
+  const t = useTranslations('superAdmin.abonnements');
+  const tPage = useTranslations('superAdmin.pages.plans');
+  const fmt = useFormatteurs();
+  const { params, remplacer } = useVueDansLUrl();
+  const telephone = useMatchesMaxWidth(767);
+  const onglet: OngletDesAbonnements = valeurBornee(params, 'onglet', ONGLETS) ?? 'agences';
+
+  // Le compte de l'onglet « Plans » : la même requête que la table (une seule lecture, partagée par le cache).
+  const plans = useQuery({ queryKey: CLE_DES_PLANS, queryFn: fetchAdminPlans });
+  const comptePlans = plans.data?.data.length;
+
+  const onglets = (
+    <nav aria-label={t('onglets.aria')} data-testid="abonnements-onglets" {...ONGLETS_DE_PAGE} className="flex gap-6 overflow-x-auto border-b border-border [scrollbar-width:none]">
+      {ONGLETS.map((id) => {
+        const actif = id === onglet;
+        return (
+          <Link
+            key={id}
+            href={requeteAvec(params, { onglet: id === 'agences' ? null : id, page: null, plan: null, etat: null, recherche: null })}
+            aria-current={actif ? 'page' : undefined}
+            data-onglet={id}
+            className={cn(
+              'relative inline-flex flex-none items-center gap-1.5 rounded-sm pb-3 text-onglet font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring',
+              actif
+                ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {t(`onglets.${id}`)}
+            {id === 'plans' && comptePlans !== undefined && comptePlans > 0 ? (
+              <span
+                data-testid="abonnements-compte-plans"
+                className={cn(
+                  'inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums leading-none',
+                  actif ? 'bg-primary text-primary-foreground' : 'bg-foreground/[0.07] text-encre-douce',
+                )}
+              >
+                {fmt.nombre(comptePlans)}
+              </span>
+            ) : null}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  // « Nouveau plan… » : onglet Plans, au bureau, sous le geste du `super_admin` (AC1, AC6).
+  const actions =
+    onglet === 'plans' && !telephone ? (
+      <Geste geste={GESTE_SUPER_ADMIN}>
+        <Button type="button" onClick={() => remplacer({ plan: 'nouveau' })} data-testid="abonnements-nouveau-plan">
+          <Plus className="size-4" aria-hidden="true" />
+          {t('nouveauPlan')}
+        </Button>
+      </Geste>
+    ) : undefined;
+
+  // L'en-tête en objet : la garde `aucun-title-porteur-de-donnee` (TCK-361) lit tout attribut `title` de ce dossier.
+  const entete = { title: tPage('title'), description: tPage('subtitle'), actions };
+
+  return (
+    <PageDeConsole {...entete} sousNavigation={onglets}>
+      {onglet === 'plans' ? <PlansDeLaPlateforme telephone={telephone} /> : <AbonnementsDesAgences telephone={telephone} />}
+    </PageDeConsole>
+  );
+}

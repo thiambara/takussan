@@ -408,6 +408,8 @@ Les cibles, la demande et leurs révisions (ADR-0087 §5, §6) sont plus bas, en
 137. [PlaceText](#137-placetext-) 🆕 (TCK-3026, ADR-0141)
 138. [MarketIndexSnapshot](#138-marketindexsnapshot-) 🆕 (TCK-3031, ADR-0141)
 139. [WebVitalSample](#139-webvitalsample-) 🆕 (TCK-3025, ADR-0141)
+140. [AlertTrigger](#140-alerttrigger-) 🆕 (TCK-3034, ADR-0142)
+141. [AlertDelivery](#141-alertdelivery-) 🆕 (TCK-3034, ADR-0142)
 
 #### 133. Commitment 🆕
 
@@ -632,6 +634,62 @@ compte, ni adresse IP, ni agent utilisateur complet, ni URL complète — le gab
 `CONNECTIONS`, `LOCALES`), 422 hors liste. Le 75ᵉ centile est **continu** (`percentile_cont`). La part gardée est
 `WEB_VITALS_SAMPLE_RATE` (défaut 1). Une mesure est rattachée à la page d'arrivée de la visite ; celles des
 navigations suivantes ne sont pas envoyées. Purge quotidienne (`web-vitals:prune`, 04:35 Dakar).
+
+---
+
+### 140. AlertTrigger 🆕
+
+**Table :** `alert_triggers` (TCK-3034, [ADR-0142](adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) § 7)
+**Description :** Un déclenchement d'alerte : l'événement du catalogue (`AlertableEvents`) qui a trouvé au moins
+une règle active, gardé **avant** tout envoi. Il se lit dans l'onglet « Déclenchées » de la console, filtré par
+niveau d'opérateur (`AlertTriggerService` : exploitation pour tous, Radar dès le `support`, argent et sécurité des
+comptes au `super_admin`). Il s'acquitte (« Vu par … à … ») et, pour une alerte d'état (santé, file à l'arrêt,
+rafale d'échecs), se **résout seul** quand l'état revient. Purgé après 180 jours (`model:prune`, 04:40 Dakar).
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| event | string(80) | | | Événement du catalogue |
+| activity_id | FK activity_log | oui | null | L'entrée du journal d'audit qui l'a causé (`nullOnDelete`) |
+| subject_type / subject_id | string / bigint | oui | null | L'objet visé (morph) |
+| detail | jsonb | oui | null | Le résumé lisible (montants, période, signature d'état) — jamais de secret |
+| triggered_at | timestamp | | | |
+| acknowledged_at | timestamp | oui | null | |
+| acknowledged_by_id | FK users | oui | null | Qui l'a vu (`nullOnDelete`) |
+| resolved_at | timestamp | oui | null | |
+| resolution | string(20) | oui | null | `auto` (l'état est revenu) ou `superseded` (la signature d'état a changé) |
+| created_at / updated_at | timestamp | | auto | |
+
+**Index :** `alert_triggers_state_idx (resolved_at, acknowledged_at, triggered_at)`, `alert_triggers_event_resolved_idx (event, resolved_at)`.
+
+**Relations :** `deliveries()` → hasMany AlertDelivery ; `acknowledgedBy()` → belongsTo User.
+
+---
+
+### 141. AlertDelivery 🆕
+
+**Table :** `alert_deliveries` (TCK-3034)
+**Description :** Un envoi d'un déclenchement : une ligne par règle, canal et destinataire, écrite **avant** l'envoi.
+`SendAdminAlert` les livre une à une ; une ligne envoyée ne repart jamais. Le destinataire n'est gardé que par
+un libellé affichable et une empreinte (`recipient_hash`), jamais l'URL d'un webhook en clair.
+
+| Colonne | Type | Nullable | Défaut | Description |
+|---------|------|----------|--------|-------------|
+| id | bigint PK | | auto | |
+| alert_trigger_id | FK alert_triggers | | | `cascadeOnDelete` |
+| alert_rule_id | FK alert_rules | oui | null | `nullOnDelete` |
+| channel | string(20) | | | `email`, `slack`, `discord` |
+| recipient_label | string | | | Libellé affichable (adresse e-mail, ou « Slack #… ») |
+| recipient_hash | string(64) | | | Empreinte du destinataire |
+| status | string(20) | | `pending` | `pending`, `sent`, `failed` |
+| attempts | unsignedSmallInteger | | 0 | |
+| error_code | string(40) | oui | null | Code d'échec de l'envoi |
+| sent_at | timestamp | oui | null | |
+| created_at / updated_at | timestamp | | auto | |
+
+**Index :** unique `alert_deliveries_unique_target (alert_trigger_id, alert_rule_id, channel, recipient_hash)`.
+
+**Relations :** `trigger()` → belongsTo AlertTrigger ; `rule()` → belongsTo AlertRule.
 
 ---
 
@@ -3326,13 +3384,15 @@ consignant le refus d'une pièce de profil ; pièces attendues = toutes celles q
 | Colonne | Type | Nullable | Défaut | Description |
 |---------|------|----------|--------|-------------|
 | id | bigint PK | | auto | |
-| title | jsonb | | | Titre par locale (`{fr, en, wo}`) |
-| body | jsonb | | | Corps multilingue |
+| title | jsonb | | | Titre par locale (`{fr, en, wo?}`) — `wo` facultatif (TCK-3054, wolof en pause) ; le bandeau reprend le français pour une langue absente |
+| body | jsonb | | | Corps multilingue, même règle |
 | severity | AnnouncementSeverity enum | | 'info' | info, success, warning, critical |
-| segment | jsonb | | | `{roles?: [...], agency_ids?: [...], rollout_percentage?: int}` — l'absence de segment = tout le monde |
+| segment | jsonb | | | `{roles?: [...], audiences?: [tenants, clients], agency_ids?: [...], rollout_percentage?: int}` — public = rôles ∪ critères (aucun → tout le monde), que les agences et la part progressive **restreignent** ; `null`, `0`, `100` = tout le public choisi ; clé inconnue = personne (TCK-3054, [ADR-0005, amendement du 2026-12-03](adr/0005-contrat-http-conserve-roles.md)) |
 | starts_at | datetime | | | |
 | ends_at | datetime | oui | null | Si null, jusqu'à désactivation explicite |
-| is_active | boolean | | true | |
+| is_active | boolean | | true | La création HTTP sans `is_active` pose `false` (brouillon, TCK-3054) |
+| stopped_at | datetime | oui | null | Arrêt par un super-admin (`deactivate`), effacé par `resume` ou une remise en diffusion (TCK-3054) |
+| stopped_by_id | FK users | oui | null | Qui l'a arrêtée |
 | created_by | FK users | oui | null | Super-admin auteur |
 | created_at / updated_at | datetime | | auto | |
 
@@ -3344,7 +3404,10 @@ consignant le refus d'une pièce de profil ; pièces attendues = toutes celles q
 
 **Relations :**
 - `creator()` → belongsTo User (via `created_by`)
-- `dismissals()` → hasMany AnnouncementDismissal
+- `dismissals()` → hasMany AnnouncementDismissal (`include=dismissalsCount`)
+- `stoppedBy()` → belongsTo User (via `stopped_by_id`)
+
+**État dérivé** (`state()`, TCK-3054) : `stopped` si `stopped_at`, sinon `draft` si `is_active` faux, sinon `scheduled` / `ended` / `live` selon la fenêtre (`AnnouncementState`).
 
 ---
 
@@ -3844,7 +3907,7 @@ est défini en code (`app/Domain/Alerts/AlertableEvents`) ; cette table ne porte
 | channels_json | jsonb | | | Canaux de diffusion — casté `array`, **NOT NULL sans DEFAULT**. ⚠ La raison écrite ici était « règle MySQL : pas de `DEFAULT` sur `JSON` » : elle est **périmée**, PostgreSQL accepte un `DEFAULT` sur `jsonb`. La colonne reste telle qu'elle est en base ; c'est la justification qui tombe, pas le schéma |
 | recipients_json | jsonb | | | Destinataires — casté `array`, mêmes contraintes |
 | is_active | boolean | | true | Règle active |
-| last_triggered_at | timestamp | oui | null | Dernier déclenchement |
+| last_triggered_at | timestamp | oui | null | Dernier **envoi réussi** (TCK-3034). Le dernier déclenchement se lit dans [`alert_triggers`](#140-alerttrigger-), rendu `last_fired_at` par la liste des règles |
 | failure_count | unsignedInteger | | 0 | Compteur d'échecs de diffusion |
 | updated_by_id | FK users | oui | null | Dernier opérateur ayant modifié la règle (`nullOnDelete`) |
 | created_at | datetime | | auto | |
@@ -4707,9 +4770,9 @@ en liste blanche (ni nom, ni contact, ni résumé). Preuve de réponse : média 
 
 **Index :** `(status, due_at)` (`privacy_requests_status_due_idx`), `user_id` (`privacy_requests_user_idx`)
 
-**Relations :** `user()`, `handler()` → belongsTo User
+**Relations :** `user()`, `handler()` → belongsTo User ; `dataExport()` → belongsTo DataExport, `accountDeletionRequest()` → belongsTo AccountDeletionRequest (TCK-3081 — chargées par le contrôleur, jamais par `include=`)
 
-**Scopes :** `overdue()` — statut ouvert (`received`, `in_progress`) et `due_at` passé
+**Scopes :** `overdue()` — statut ouvert (`received`, `in_progress`) et `due_at` passé ; `dueWithin(int $days)` (TCK-3081) — ouvertes dont l'échéance tombe dans N jours civils à l'heure de Dakar ou est dépassée, le seul calcul de l'échéance proche (`filter[due_within]` borné à 1-30, l'alerte `privacy_request_due_soon` à 3 jours par `privacy:flag-due-soon`, la file de l'accueil)
 
 ---
 
@@ -4826,7 +4889,7 @@ et notifie la cible (`impersonation.ended`) une seule fois.
 | started_at | timestamp | | | |
 | expires_at | timestamp | | | `started_at + 15 min` |
 | ended_at | timestamp | ✓ | null | Fermeture ; `null` = session non fermée |
-| end_reason | string(20) / `ImpersonationEndReason` | ✓ | null | `stopped` / `expired` / `operator_revoked` / `target_blocked` |
+| end_reason | string(32) / `ImpersonationEndReason` | ✓ | null | `stopped` / `expired` / `operator_revoked` / `operator_level_changed` (TCK-3081 : l'opérateur descendu de niveau n'a plus le geste ; colonne élargie de 20 à 32 le 2026-12-03) / `target_blocked` |
 | created_at / updated_at | timestamp | | | |
 
 **Contraintes d'unicité :** `personal_access_token_id` (`imp_sessions_token_uniq`)
@@ -5969,6 +6032,18 @@ NOT NULL` (TCK-2395). Unique partiel `radar_outreaches_provider_callback_unique 
 provider_callback_token IS NOT NULL` (TCK-2436). Index partiel `radar_outreaches_awaiting_idx (sent_at) WHERE outcome IS NULL AND sent_at IS NOT NULL` :
 la file « à relancer ».
 
+**Table voisine — `radar_claim_reminders` (`App\Models\RadarClaimReminder`, TCK-3063, [ADR-0143](adr/0143-le-radar-relance-une-reclamation-par-un-texte-fixe-qui-renvoie-le-meme-lien.md)).**
+Une relance de réclamation envoyée : `radar_advertiser_id`, `radar_outreach_id` (le message d'accord dont le lien est
+renvoyé, sans renouvellement), `version` (`reclamation.v1`), `locale` (celle du message d'accord), `message` (le texte
+exact), `channel` (`RadarOutreachChannel`), `provider_message_id`, `provider_status`, `sent_at`, `sent_by_id`. Pas de
+brouillon ; au plus `radar.claim.reminder_max` (2) par message d'accord, à `radar.claim.reminder_after_days` (7) jours
+d'écart. Hors de `radar_outreaches` : elle n'attend aucune réponse et n'entre dans aucune file. Ni nom ni numéro dans
+le texte : la purge n'a rien à y effacer.
+Clés étrangères : `radar_advertiser_id` et `radar_outreach_id` en `restrictOnDelete` (la trace d'un envoi ne disparaît
+pas avec son annonceur), `sent_by_id` en `nullOnDelete`. Index `radar_claim_reminders_advertiser_idx (radar_advertiser_id,
+sent_at)`, `radar_claim_reminders_outreach_idx (radar_outreach_id)`, `radar_claim_reminders_sent_by_idx (sent_by_id)`.
+`channel` vaut `whatsapp_manual` par défaut.
+
 ### 111. RadarConsent 🆕
 
 **Table :** `radar_consents` (migration `2026_10_28_100300`, TCK-2388 ; `2026_10_29_200000`, TCK-2391 ;
@@ -6595,12 +6670,22 @@ Unique `(booking_id, piece)`, index `document_id`. La liste est FIXE PAR NATURE,
 | reporter_id | FK users | | | L'auteur du signalement, participant du fil (`cascadeOnDelete`) |
 | reason | string(32) | | | Motif codé : `spam`, `harassment`, `fraud`, `inappropriate`, `other` |
 | comment | string(500) | oui | null | Commentaire facultatif |
+| handled_at | timestamp | oui | null | TCK-3051 — quand le fil a été traité ; nul : à traiter |
+| handled_by_id | FK users | oui | null | TCK-3051 — l'opérateur qui a traité (`nullOnDelete`) |
+| outcome | string(32) | oui | null | TCK-3051 — issue **déclarée** (`ConversationReport::OUTCOMES`) : `dismissed`, `account_blocked`, `property_withdrawn`, `agency_notified` ; n'exécute rien |
+| outcome_note | string(1000) | oui | null | TCK-3051 — motif de l'opérateur, requis hors `dismissed` |
 
-Index : `reporter_id`, `created_at`. Unique `(conversation_id, reporter_id)` : une seule fois par auteur (409 `conversation.already_reported`). Le
+Index : `reporter_id`, `created_at`, `(handled_at, created_at)` (TCK-3051). Unique `(conversation_id, reporter_id)` : une seule fois par auteur (409 `conversation.already_reported`). Le
 signalement ne gèle rien ; seul le super-admin le lit (`GET /api/admin/conversation-reports`), sans le contenu des
 messages.
 
-**Relations :** `conversation()` → belongsTo Conversation ; `reporter()` → belongsTo User.
+**Relations :** `conversation()` → belongsTo Conversation ; `reporter()` → belongsTo User ; `handledBy()` → belongsTo User
+(TCK-3051). **Portée :** `open()` — sans `handled_at`.
+
+**États (TCK-3051, ADR-0114 § 2 amendé le 2026-12-03)** : un **fil** est « à traiter » s'il porte au moins un signalement
+ouvert, « traité » sinon ; un signalement neuf le rouvre, les anciens gardent leur issue. La console lit par fil
+(`GET /api/admin/conversation-reports`) et décide par fil (`POST …/conversations/{conversation}/handle`, 409
+`conversation_report.already_handled`) ; aucune sanction sur le fil, jamais le contenu des messages.
 
 ### 128. ExportFile 🆕
 
@@ -6775,7 +6860,9 @@ Index : `(user_id, document)`.
 | **KycDossierStatus** 🆕 | pending, submitted, verified, rejected | KycDossier.status |
 | **AgencySubscriptionStatus** 🆕 | trialing, active, past_due, suspended, ended | AgencySubscription.status |
 | **PlatformPayoutStatus** 🆕 | pending, approved, processing, paid, failed, cancelled | PlatformPayout.status |
+| **AnnouncementAudience** 🆕 | tenants, clients | Announcement.segment.audiences (TCK-3054) |
 | **AnnouncementSeverity** 🆕 | info, success, warning, critical | Announcement.severity |
+| **AnnouncementState** 🆕 | draft, scheduled, live, ended, stopped | dérivé, `Announcement::state()` (TCK-3054) |
 | **Currency** | XOF, XAF, EUR, USD | Agency, Property, Booking, BookingPayment, Lease, LeasePayment |
 | **PropertyType** | land, house, apartment, villa, studio, room, office, shop, warehouse, factory, farm, hotel, resort, garage, parking, other | Property.type |
 | **ContractType** | sale, rent | Property.contract_type |
@@ -6872,7 +6959,7 @@ Index : `(user_id, document)`.
 | **CommissionOrigin** (relevé 2026-10-14) | negotiator, collaborator | [CommissionEntry.origin](#85-commissionentry-) (TCK-595, ADR-0049 §3) |
 | **ContactLeadChannel** (relevé 2026-10-14) | form, whatsapp, call | [PropertyContactLead.channel](#67-propertycontactlead-) (TCK-590) |
 | **ModerationReasonCode** (relevé 2026-10-14) | fraud, spam, misleading, offensive, personal_data, duplicate, conflict_of_interest, off_topic, other | Pas de cast : code du motif d'une décision de modération (`reason_code`, validé par `DecideModerationQueueRequest`, `ModerateReviewRequest`), traduit par le front ; texte libre exigé pour `other` seulement (TCK-597, ADR-0043 §7) |
-| **ImpersonationEndReason** (relevé 2026-10-14) | stopped, expired, operator_revoked, target_blocked | [ImpersonationSession.end_reason](#83-impersonationsession-) (TCK-600, ADR-0055 §4) |
+| **ImpersonationEndReason** (relevé 2026-10-14, TCK-3081) | stopped, expired, operator_revoked, operator_level_changed, target_blocked | [ImpersonationSession.end_reason](#83-impersonationsession-) (TCK-600, ADR-0055 §4) |
 | **PlatformAbility** (relevé 2026-10-14) | gestes de la console plateforme, `platform.<domaine>.<verbe>` — distincts de `Capability`, sans agence ; la liste se lit dans le fichier | Pas de cast : middleware `platform-can:<valeur>` (`EnsurePlatformAbility`), `User::hasPlatformAbility()` (TCK-600, ADR-0047) |
 | **PrivacyRequestType** (relevé 2026-10-14) | access, rectification, opposition, erasure, portability | [PrivacyRequest.type](#79-privacyrequest-) (TCK-601, ADR-0044 §4) |
 | **PrivacyRequestChannel** (relevé 2026-10-14) | in_app, email, postal, phone, in_person | [PrivacyRequest.channel](#79-privacyrequest-) (TCK-601, ADR-0044 §4) |

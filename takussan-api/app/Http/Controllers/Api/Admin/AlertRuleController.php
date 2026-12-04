@@ -17,7 +17,14 @@ class AlertRuleController extends Controller
 
     public function index(): JsonResponse
     {
-        return $this->json(['data' => $this->alerts->all(), 'catalogue' => AlertableEvents::keys()]);
+        return $this->json([
+            'data' => $this->alerts->all(),
+            'catalogue' => AlertableEvents::keys(),
+            // TCK-3034 — la famille de chaque clé du catalogue : le front range les règles sans recopier la table.
+            'catalogue_families' => collect(AlertableEvents::keys())
+                ->mapWithKeys(fn (string $event): array => [$event => AlertableEvents::family($event)])
+                ->all(),
+        ]);
     }
 
     public function store(StoreAlertRuleRequest $request): JsonResponse

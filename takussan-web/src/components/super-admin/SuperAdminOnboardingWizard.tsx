@@ -3,8 +3,10 @@
 import { useCallback, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { BarreDeMarque } from '@/components/brand/BarreDeMarque';
 import { Download, Loader2, ShieldCheck } from 'lucide-react';
+
+import { PastilleDeNiveau } from '@/components/admin/super/briques/PastilleDeNiveau';
+import { EnteteDEntreeDeConsole } from '@/components/auth/EnteteDEntreeDeConsole';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +16,7 @@ import {
   superAdminTwoFactorConfirmAction,
   superAdminTwoFactorEnrollAction,
 } from '@/app/actions/super-admin-cooptation';
+import type { PlatformLevel } from '@/lib/platform-abilities';
 
 /**
  * TCK-264 — Mandatory TOTP enrollment wizard for a freshly-coopted
@@ -33,7 +36,8 @@ import {
  *    surface them on the success panel.
  */
 export interface SuperAdminOnboardingWizardProps {
-  readonly firstName?: string | null;
+  /** TCK-3040 — l'adresse de l'opérateur, à droite de la marque (bureau). */
+  readonly email?: string | null;
 }
 
 type Stage = 'intro' | 'scanning' | 'success';
@@ -45,10 +49,14 @@ interface SetupPayload {
   readonly recoveryCodes: string[];
 }
 
-export function SuperAdminOnboardingWizard({ firstName }: SuperAdminOnboardingWizardProps) {
+export function SuperAdminOnboardingWizard({ email }: SuperAdminOnboardingWizardProps) {
   const router = useRouter();
   const t = useTranslations('auth.twoFactor');
   const tWizard = useTranslations('superAdmin.onboarding');
+  const tNiveaux = useTranslations('superAdmin.operatorLevels');
+  // TCK-3040 — le niveau qu'ouvre l'activation, lu dans la réponse d'`enroll` (puis de `confirm`) : celui de
+  // l'invitation acceptée. Inconnu avant le premier appel, l'en-tête n'en nomme aucun.
+  const [niveau, setNiveau] = useState<PlatformLevel | null>(null);
   const [stage, setStage] = useState<Stage>('intro');
   const [setup, setSetup] = useState<SetupPayload | null>(null);
   const [code, setCode] = useState('');
@@ -70,6 +78,7 @@ export function SuperAdminOnboardingWizard({ firstName }: SuperAdminOnboardingWi
         qrUrl: result.data.qr_url,
         recoveryCodes: result.data.recovery_codes,
       });
+      setNiveau(result.data.level ?? null);
       setStage('scanning');
     });
   }, []);
@@ -84,6 +93,7 @@ export function SuperAdminOnboardingWizard({ firstName }: SuperAdminOnboardingWi
           setError(result.message);
           return;
         }
+        if (result.data.level) setNiveau(result.data.level);
         setStage('success');
       });
     },
@@ -103,7 +113,7 @@ export function SuperAdminOnboardingWizard({ firstName }: SuperAdminOnboardingWi
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'takussan-super-admin-recovery-codes.txt';
+    link.download = 'takussan-console-recovery-codes.txt';
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -114,17 +124,23 @@ export function SuperAdminOnboardingWizard({ firstName }: SuperAdminOnboardingWi
     router.replace('/super-admin');
   }, [router]);
 
-  // TCK-621 — l'accueil du super-admin coopté est servi hors de toute coque : il porte la marque.
+  // TCK-621 — l'accueil de l'opérateur coopté est servi hors de toute coque : il porte la marque. TCK-3040
+  // (maquette `console-entree`, approche a) — aux couleurs de la console, et il nomme le niveau qu'il active.
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <BarreDeMarque largeur="max-w-2xl" />
-      <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-12">
-        <header className="space-y-2 text-center">
-          <ShieldCheck className="mx-auto size-10 text-primary" aria-hidden="true" />
-          <h1 className="text-2xl font-semibold text-foreground">
-            {firstName ? tWizard('titleWithName', { name: firstName }) : tWizard('title')}
+      <EnteteDEntreeDeConsole aDroite={email ?? undefined} />
+      <div className="mx-auto w-full max-w-2xl space-y-6 px-5 pb-10 pt-4 lg:px-4 lg:pt-12">
+        <header>
+          <h1 className="font-display text-2xl font-semibold leading-[1.15] tracking-tight text-balance text-foreground lg:text-affiche-28 lg:leading-[1.1]">
+            {niveau ? tWizard('titleWithLevel', { level: tNiveaux(`${niveau}.label`) }) : tWizard('title')}
           </h1>
-          <p className="text-sm text-muted-foreground">{tWizard('subtitle')}</p>
+          {niveau ? (
+            <div className="mt-4 rounded-lg border border-accent/25 bg-accent/[0.07] p-4">
+              <PastilleDeNiveau niveau={niveau} />
+              <p className="mt-2 text-sm leading-normal text-muted-foreground text-pretty">{tNiveaux(`${niveau}.hint`)}</p>
+            </div>
+          ) : null}
+          <p className="mt-6 text-corps font-semibold text-foreground">{tWizard('subtitle')}</p>
         </header>
 
         <section className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-sm">

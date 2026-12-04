@@ -51,7 +51,7 @@ const HORS_BUILD_QUERY: Record<string, string> = {
 const SITES_HORS_BUILD_QUERY: Record<string, string> = {
   'lib/queries/super-admin.ts#agencies': 'Admin\\AgencyModerationController::index, liste écrite à la main',
   'lib/queries/property-moderation.ts#properties': 'Admin\\PropertyModerationController, liste écrite à la main (en-tête du fichier)',
-  'app/(super-admin)/super-admin/users/page.tsx#users': 'Admin\\UserDetailController::index, liste écrite à la main',
+  'components/admin/super/utilisateurs/ListeDesUtilisateurs.tsx#users': 'Admin\\UserDetailController::index, liste écrite à la main', // TCK-3087 — la liste a quitté la page
 };
 
 function fichiers(dir: string, ext: RegExp): string[] {

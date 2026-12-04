@@ -1,0 +1,121 @@
+{
+ "page": "console-moderation",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "Biens · dossier d’un doublon (×4)",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Dossier doublon (téléphone plein écran)",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Dossier d’un bien signalé 3 fois",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Dossier d’un bien à valider",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Motif « Autre motif » · feuille du bas au téléphone",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Avis · dossier d’un avis signalé",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Avis · la file au téléphone",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Avis suspect",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Mode « une à la fois » (téléphone)",
+   "sansBureau": null
+  },
+  {
+   "e": 9,
+   "nom": "Conversations · liste par fil + dossier",
+   "sansBureau": null
+  },
+  {
+   "e": 10,
+   "nom": "Dossier d’un fil signalé",
+   "sansBureau": null
+  },
+  {
+   "e": 11,
+   "nom": "Marquer traité (décision motivée)",
+   "sansBureau": null
+  },
+  {
+   "e": 12,
+   "nom": "Conversations · un fil traité (qui, quand, motif)",
+   "sansBureau": null
+  },
+  {
+   "e": 13,
+   "nom": "Élément pris par un autre",
+   "sansBureau": null
+  },
+  {
+   "e": 14,
+   "nom": "Lot : 3 cochés, « 2 traités, 1 en échec »",
+   "sansBureau": null
+  },
+  {
+   "e": 15,
+   "nom": "File vide",
+   "sansBureau": null
+  },
+  {
+   "e": 16,
+   "nom": "Chargement",
+   "sansBureau": null
+  },
+  {
+   "e": 17,
+   "nom": "Erreur de lecture",
+   "sansBureau": null
+  },
+  {
+   "e": 18,
+   "nom": "Niveau Support (lecture seule, deux onglets)",
+   "sansBureau": null
+  },
+  {
+   "e": 19,
+   "nom": "Support · dossier en lecture",
+   "sansBureau": null
+  },
+  {
+   "e": 20,
+   "nom": "Conversations vide",
+   "sansBureau": null
+  },
+  {
+   "e": 21,
+   "nom": "Niveau Lecture par l’adresse (réservé)",
+   "sansBureau": null
+  }
+ ]
+}

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getMeOperateurAction } from '@/app/actions/auth';
 import { getOperatorToken } from '@/lib/session';
-import { fetchPlatformAbilities } from '@/lib/platform-abilities';
+import { habilitationsDuRendu } from '@/lib/navigation/garde-de-page-de-console-server';
 import { SuperAdminShell } from '@/components/layout/SuperAdminShell';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { IntlProvider } from '@/i18n/IntlProvider';
@@ -10,6 +10,7 @@ import { messagesPour } from '@/i18n/messages';
 import { configurationDoubleFacteurExigee } from '@/lib/double-facteur';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
 import { EntreeConsoleDoubleFacteur } from '@/components/auth/EntreeConsoleDoubleFacteur';
+import { nomAffichable } from '@/lib/identite';
 
 
 /**
@@ -68,13 +69,18 @@ export default async function SuperAdminLayout({
   // TCK-600 (ADR-0047) — la console s'ouvre à tout opérateur (`viewer`, `support`, `super_admin`),
   // pas au seul rôle `super_admin` : c'est le geste `platform.console.access`, lu à l'API, qui
   // juge. Ses gestes filtrent ensuite la console entière, sans que le front recopie la matrice.
-  const habilitations = await fetchPlatformAbilities(token);
+  // TCK-3037 — par la promesse du rendu (`cache()`) : la garde de page serveur relit les mêmes gestes sans requête.
+  const habilitations = await habilitationsDuRendu(token);
   // TCK-1203 — refusée faute de second facteur, l'entrée le DEMANDE : un opérateur `viewer` ou
   // `support` sans 2FA, ou un jeton qui ne l'a pas vue, repartait vers `/app` sans un mot.
   if (habilitations && 'doubleFacteur' in habilitations) {
     return (
       <IntlProvider messages={await messagesPour('(super-admin)/super-admin')}>
-        <EntreeConsoleDoubleFacteur code={habilitations.doubleFacteur} />
+        <EntreeConsoleDoubleFacteur
+          code={habilitations.doubleFacteur}
+          niveau={habilitations.niveau}
+          compte={{ nom: nomAffichable(user), email: user.email }}
+        />
       </IntlProvider>
     );
   }

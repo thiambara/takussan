@@ -31,11 +31,15 @@ class PlatformRoutesDefaultDenyTest extends TestCase
     /** La matrice d'ADR-0047, route par route. */
     private const VIEWER = [
         'admin.me.abilities',
+        // TCK-3038 — l'accueil de la console (`platform.console.access`), sections omises par geste dans le service.
+        'admin.console.home',
         'admin.agencies.index',
         'admin.agencies.show',
         'admin.agencies.health',
         'admin.agencies.properties',
         'admin.agencies.subscription.show',
+        // TCK-3080 — la frise de l'agence (causer et KYC filtrés par niveau).
+        'admin.agencies.history',
         'admin.health',
         'admin.scheduler',
         'admin.system.metrics',
@@ -43,9 +47,14 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         'admin.reports.revenue',
         'admin.reports.cohorts',
         'admin.reports.funnel',
+        // TCK-3047 — le rapport du mois (`platform.reports.view`).
+        'admin.reports.month',
         'admin.reports.export',
         // TCK-3025 (ADR-0141 § 6) — les Core Web Vitals des visiteurs (`platform.reports.view`).
         'admin.web-vitals.index',
+        // TCK-3034 (ADR-0142 § 7) — le journal des alertes (`platform.health.view`), réduit par famille dans le service.
+        'admin.alert-triggers.index',
+        'admin.alert-triggers.summary',
     ];
 
     private const SUPPORT_EN_PLUS = [
@@ -63,6 +72,7 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         'admin.users.block',
         'admin.users.reactivate',
         'admin.moderation.index',
+        'admin.moderation.dossiers', // TCK-3050 — la file en dossiers.
         // Sous-partie 8 — recherche globale (`platform.search.global`).
         'admin.search',
         // TCK-2386 (ADR-0077) — le Radar (`platform.radar.operate`).
@@ -70,6 +80,7 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         'admin.radar.listings.store',
         'admin.radar.listings.index',
         'admin.radar.listings.show',
+        'admin.radar.listings.source', // TCK-3066 — la source ajoutée à une extraction échouée.
         // TCK-2387 — la relecture d'une fiche.
         'admin.radar.listings.update',
         'admin.radar.listings.review',
@@ -80,6 +91,7 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         // TCK-2388 — la fiche annonceur, ses files et la prise en charge.
         'admin.radar.advertisers.index',
         'admin.radar.advertisers.show',
+        'admin.radar.advertisers.queue-counts', // TCK-3060 — le compte par file.
         'admin.radar.advertisers.claim',
         'admin.radar.advertisers.release',
         'admin.radar.advertisers.outreaches.store',
@@ -95,6 +107,7 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         // (`platform.radar.operate`). Les régler et lancer un passage reste au `super_admin` (`platform.radar.publish`).
         'admin.radar.crawl.sources.index',
         'admin.radar.crawl.runs.index',
+        'admin.radar.crawl.summary', // TCK-3064 — la synthèse de la collecte (lecture).
         'admin.radar.listings.unmerge',
         // TCK-2393 (ADR-0083) — l'observatoire du marché et le classement des annonceurs (`platform.radar.operate`).
         'admin.radar.observatory',
@@ -104,6 +117,9 @@ class PlatformRoutesDefaultDenyTest extends TestCase
         // TCK-2394 — la relance d'activation (lire, marquer envoyée) : du démarchage.
         'admin.radar.advertisers.activation-reminder',
         'admin.radar.advertisers.activation-reminder.sent',
+        // TCK-3063 (ADR-0143) — « Relancer la réclamation » (lire, envoyer) : relancer n'est pas publier.
+        'admin.radar.advertisers.claim-reminder',
+        'admin.radar.advertisers.claim-reminder.store',
         // TCK-2468 (ADR-0087) — lire les cibles et leurs annonces (`platform.radar.operate`) ; les écrire reste au `super_admin`.
         'admin.radar.targets.index',
         'admin.radar.targets.show',

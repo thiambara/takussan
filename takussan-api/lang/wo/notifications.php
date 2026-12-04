@@ -325,6 +325,12 @@ return [
                 'body' => 'Dindi nañu :operator ci konsol platform bi. Lu ko waral : :reason.',
                 'sms' => 'Takussan : :operator amatul konsol bi.',
             ],
+            // TCK-3081 — le niveau d'un opérateur a changé (ADR-0047, amendement du 2026-12-03).
+            'level_changed' => [
+                'title' => 'Niveau d\'opérateur changé : :operator',
+                'body' => 'Le niveau de :operator à la console plateforme passe de :from à :to. Motif : :reason.',
+                'sms' => 'Takussan : :operator passe au niveau :to à la console.',
+            ],
         ],
         'lease_payment' => [
             'due_soon' => [

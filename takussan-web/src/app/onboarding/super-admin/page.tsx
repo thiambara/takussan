@@ -43,5 +43,5 @@ export default async function SuperAdminOnboardingPage() {
     redirect(configuration ?? '/super-admin');
   }
 
-  return <SuperAdminOnboardingWizard firstName={user.first_name} />;
+  return <SuperAdminOnboardingWizard email={user.email} />;
 }

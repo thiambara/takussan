@@ -54,6 +54,15 @@ final class ClaimLinks
         return CarbonImmutable::createFromTimestamp($issuedAt->getTimestamp())->addDays((int) config('radar.claim.link_ttl_days'));
     }
 
+    /**
+     * TCK-3060 — l'inverse de {@see self::expiresAt()} : un lien émis à cet instant ou avant expire à `$expiresBy` ou avant.
+     * La file des liens qui approchent de leur échéance filtre sur l'émission (une colonne) sans relire la durée ailleurs.
+     */
+    public function issuedAtFor(CarbonInterface $expiresBy): CarbonInterface
+    {
+        return CarbonImmutable::createFromTimestamp($expiresBy->getTimestamp())->subDays((int) config('radar.claim.link_ttl_days'));
+    }
+
     /** L'annonceur du lien, s'il sert encore ; 404 ou 410 sinon. */
     public function resolve(string $token): RadarAdvertiser
     {

@@ -21,6 +21,8 @@ use App\Services\Ai\Exceptions\AiUnavailable;
 use App\Support\LienFront;
 use App\Support\PhoneMasker;
 use App\Support\RadarWaMe;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use RuntimeException;
@@ -76,6 +78,16 @@ final class ConsentMessageComposer
 
     /** Les marqueurs d'un fichier de clauses. TCK-2395 : le gabarit Meta les numérote dans cet ordre (`RadarWhatsappTemplate`). */
     public const PLACEHOLDER = '/\{(salutation|resume|lien_conditions|lien_reclamation)\}/';
+
+    /**
+     * TCK-3063 (ADR-0143 §1) — la relance de réclamation : un texte FIXE, à côté des clauses, qui rappelle l'accord donné,
+     * renvoie le MÊME lien (celui du message d'accord) et dit son échéance. Aucune clause nouvelle, aucune partie générée,
+     * aucun nom : seuls le lien et la date s'y insèrent.
+     */
+    public const CLAIM_REMINDER_VERSION = 'reclamation.v1';
+
+    /** Les marqueurs de la relance, dans l'ordre où le gabarit Meta les numérote. Distincts de {@see self::PLACEHOLDER}. */
+    public const CLAIM_REMINDER_PLACEHOLDER = '/\{(lien_reclamation|echeance)\}/';
 
     public function __construct(
         private readonly AiGateway $gateway,
@@ -173,6 +185,36 @@ final class ConsentMessageComposer
     public function claimUrlFor(RadarOutreach $outreach): string
     {
         return $this->claimLinks->url($outreach->advertiser, $outreach->created_at, $outreach->locale);
+    }
+
+    /**
+     * TCK-3063 (ADR-0143) — les valeurs des marqueurs de la relance de réclamation, dans l'ordre du gabarit : ce que le texte
+     * `wa.me` insère et ce que le gabarit Meta reçoit en paramètres. Une seule source, le texte enregistré en découle.
+     *
+     * @return list<string>
+     */
+    public function claimReminderParams(string $locale, string $claimUrl, CarbonInterface $expiresAt): array
+    {
+        preg_match_all(self::CLAIM_REMINDER_PLACEHOLDER, $this->template($locale, self::CLAIM_REMINDER_VERSION), $found);
+
+        return array_map(fn (string $placeholder): string => match ($placeholder) {
+            'lien_reclamation' => $claimUrl,
+            'echeance' => CarbonImmutable::instance($expiresAt)->locale($locale)->isoFormat('D MMMM YYYY'),
+        }, $found[1]);
+    }
+
+    /** TCK-3063 — le texte exact de la relance de réclamation : le fichier fixe, le lien et l'échéance insérés en une passe. */
+    public function claimReminder(string $locale, string $claimUrl, CarbonInterface $expiresAt): string
+    {
+        $parts = preg_split(self::CLAIM_REMINDER_PLACEHOLDER, $this->template($locale, self::CLAIM_REMINDER_VERSION), -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+        $params = $this->claimReminderParams($locale, $claimUrl, $expiresAt);
+        $text = '';
+        $rank = 0;
+        foreach ($parts as $i => $part) {
+            $text .= $i % 2 === 0 ? $part : $params[$rank++];
+        }
+
+        return $text;
     }
 
     /** (décision 2, porteur 2026-10-28) — la page des conditions du front, dans la langue du message. */

@@ -26,7 +26,10 @@ vi.mock('@/components/auth/GardeDoubleFacteur', () => ({ GardeDoubleFacteur: () 
 const EntreeConsoleDoubleFacteur = vi.fn(() => null);
 vi.mock('@/components/auth/EntreeConsoleDoubleFacteur', () => ({ EntreeConsoleDoubleFacteur }));
 // TCK-600 (ADR-0047) — l'entrée de la console se juge sur le geste `platform.console.access`.
-vi.mock('@/lib/platform-abilities', () => ({ fetchPlatformAbilities: () => fetchPlatformAbilities() }));
+vi.mock('@/lib/platform-abilities', async (original) => ({
+  ...(await original<typeof import('@/lib/platform-abilities')>()),
+  fetchPlatformAbilities: () => fetchPlatformAbilities(),
+}));
 
 const { default: SuperAdminLayout } = await import('../layout');
 
@@ -109,5 +112,15 @@ describe('layout super-admin — entrée refusée faute de second facteur (TCK-1
     expect(redirect).not.toHaveBeenCalled();
     expect(page.type).toBe(EntreeConsoleDoubleFacteur);
     expect(page.props.code).toBe('two_factor_step_up_required');
+  });
+
+  it('TCK-3040 — le niveau de l’appelant, joint au refus, est passé à l’écran ; avec qui est connecté', async () => {
+    fetchPlatformAbilities.mockResolvedValue({ doubleFacteur: 'two_factor_step_up_required', niveau: 'support' });
+    getMeAction.mockResolvedValue(superAdmin({ roles: [], first_name: 'Awa', last_name: 'Ndiaye', email: 'awa@takussan.sn' }));
+    const arbre = (await SuperAdminLayout({ children: null })) as React.ReactElement<{
+      children: React.ReactElement<{ niveau?: string; compte?: { nom: string; email: string | null } }>;
+    }>;
+    expect(arbre.props.children.props.niveau).toBe('support');
+    expect(arbre.props.children.props.compte).toEqual({ nom: 'Awa Ndiaye', email: 'awa@takussan.sn' });
   });
 });

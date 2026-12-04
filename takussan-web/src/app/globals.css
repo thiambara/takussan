@@ -706,6 +706,11 @@
      mordraient de 4 px sur elle. Le défaut (44 px) ne change pas. */
   [data-slot="barre-d-action"][data-taille="action"] {
     --spacing-controle: var(--spacing-controle-action);
+    /* ADR-0142 (amendement du 2026-12-03) — les alias de la portée de la console (`h-bouton`, `h-selecteur`) se
+       résolvent là où ils sont DÉCLARÉS, sur `:root` : sans cette redéclaration, un bouton de la barre garderait
+       les 44 px de la racine au lieu de suivre `--spacing-controle` redéfini ici. */
+    --spacing-bouton: var(--spacing-controle);
+    --spacing-selecteur: var(--spacing-controle);
   }
   :root:has(#emplacement-barre-d-action > [data-slot="barre-d-action"][data-taille="action"]) {
     --barre-d-action-hauteur: calc(var(--spacing-controle-action) + var(--spacing) * 6 + 1px);
@@ -1238,7 +1243,9 @@
   /* Échelle de texte — la valeur en px de la maquette entre parenthèses. */
   --text-pastille: 0.625rem; /* 10 — chiffre d'une pastille de compte */
   --text-legende: 0.6875rem; /* 11 — légende, libellé d'onglet du bas */
+  --text-detail: 0.75rem; /* 12 — détail, aide, pastille de la console (ADR-0142, amendement du 2026-12-03) */
   --text-ui: 0.8125rem; /* 13 — méta, détail de ligne, fil d'Ariane, libellé de chiffre clé */
+  --text-onglet: 0.875rem; /* 14 — libellé d'un onglet de page de la console (`SousNavigation`, TCK-3037) */
   --text-corps: 0.9375rem; /* 15 — titre de ligne et de carte, bouton d'action principale */
   --text-action: 1rem; /* 16 — action principale des écrans d'entrée (`text-base` : 14,4 au bureau) */
   --text-titre-court: 1.0625rem; /* 17 — titre d'en-tête de détail, de feuille, de panneau */
@@ -1534,6 +1541,129 @@
   --spacing-toast: 22.5rem;
 }
 /* primitives-de-l-app:fin */
+
+/* portee-de-la-console:début
+ * ADR-0142, amendement du 2026-12-03 — LA PORTÉE DE LA CONSOLE. La coque de la console
+ * (`SuperAdminShell`) pose `data-portee-console` EN PLUS de `data-portee-app` : la console partage
+ * les primitives de `/app` et leur portée, mais ses maquettes écrivent d'autres valeurs pour quelques
+ * briques (bouton, sélecteur, table, pastille de statut, puce, libellé, titres de calque).
+ *
+ * LA MÉCANIQUE est celle de `densite-de-l-app` (ADR-0107) : un JETON par propriété.
+ *   - Défaut (le thème) = exactement la classe d'avant : le site public ne bouge pas.
+ *   - `:root:has([data-portee-app])` reprend ce que portaient les variantes `portee-app:` d'avant
+ *     (en-tête de `DataTable`, hauteur de `StatusBadge`) : `/app` ne bouge pas.
+ *   - `:root:has([data-portee-console])` redéfinit ENSUITE. Même spécificité que les règles de `/app`
+ *     (0,2,0), d'où ce bloc APRÈS les blocs de `/app`, régime du bureau compris : l'ordre départage.
+ *   - Les noms sont connus de `tailwind-merge` (`PORTEE_DE_LA_CONSOLE`) : la classe d'un appelant
+ *     REMPLACE le jeton, elle garde la main.
+ * Les tailles que la maquette écrit en px (32, 30, 22, 17, 16, 13, 12, 11) sont des `rem` FIXES ; ses
+ * classes Tailwind (`rounded-md` = 7,2 px au bureau) restent sur l'échelle ×0,9.
+ * Ce qui reste partagé tel quel, écart accepté : le voile et la largeur de `ui/Dialog`, la bordure
+ * transparente de 1 px de `Button`.
+ */
+@custom-variant portee-console (&:where(:root:has([data-portee-console]) *));
+
+@theme {
+  /* `Button` `default` : le `h-controle` d'avant (partagé avec les champs) et le `rounded-lg` d'avant. */
+  --spacing-bouton: var(--spacing-controle);
+  --radius-bouton: var(--radius);
+  /* Déclencheur de `Select` : `h-controle` / `h-8` (sm), `rounded-lg`, `border-input`, `text-declencheur`
+     (ce dernier partagé avec les déclencheurs de date, qui ne changent pas). */
+  --spacing-selecteur: var(--spacing-controle);
+  --spacing-selecteur-petit: calc(var(--spacing) * 8);
+  --radius-selecteur: var(--radius);
+  --color-bord-selecteur: var(--input);
+  --text-selecteur: var(--text-declencheur);
+  --text-selecteur--line-height: var(--text-declencheur--line-height);
+  /* `PuceDeFiltre` `sm` : `h-8`. */
+  --spacing-puce-petite: calc(var(--spacing) * 8);
+  /* `DataTable` : corps `text-sm` ; en-têtes `text-xs`, 600, `tracking-wide` (et capitales, plus bas). */
+  --text-tableau: var(--text-sm);
+  --text-tableau--line-height: var(--text-sm--line-height);
+  --text-entete-tableau: var(--text-xs);
+  --text-entete-tableau--line-height: var(--text-xs--line-height);
+  --font-weight-entete-tableau: 600;
+  --tracking-entete-tableau: 0.025em;
+  /* `StatusBadge` : `h-auto` et le `text-xs` de `Badge` (son bord de 1 px : plus bas). */
+  --spacing-pastille-statut: auto;
+  --text-pastille-statut: var(--text-xs);
+  --text-pastille-statut--line-height: var(--text-xs--line-height);
+  /* `Label` : `text-sm`. */
+  --text-etiquette: var(--text-sm);
+  --text-etiquette--line-height: var(--text-sm--line-height);
+  /* Titre de `PanneauDroit` au bureau (`text-titre-court`) et de `DialogTitle` (`text-base`, 500). */
+  --text-titre-panneau: var(--text-titre-court);
+  --text-titre-dialogue: var(--text-base);
+  --text-titre-dialogue--line-height: var(--text-base--line-height);
+  --font-weight-titre-dialogue: 500;
+}
+
+/* Deux propriétés sans espace de nom dans le thème : la casse des en-têtes de table (utilitaire
+   `casse-entete-tableau`) et l'épaisseur du bord de la pastille de statut, le `border` de `Badge`
+   (lue par `border-(length:--epaisseur-pastille-statut)`, que `tailwind-merge` sait fusionner). */
+:root {
+  --casse-entete-tableau: uppercase;
+  --epaisseur-pastille-statut: 1px;
+}
+@utility casse-entete-tableau {
+  text-transform: var(--casse-entete-tableau);
+}
+
+/* `/app` — les variantes `portee-app:` d'avant de ces briques (TCK-2687, TCK-2688), en jetons :
+   en-tête de table en casse normale, 500, sans interlettrage ; pastille de statut en `h-6`. */
+:root:has([data-portee-app]) {
+  --font-weight-entete-tableau: 500;
+  --tracking-entete-tableau: 0em;
+  --casse-entete-tableau: none;
+  --spacing-pastille-statut: calc(var(--spacing) * 6);
+}
+
+/* La console, aux deux régimes : les valeurs que la maquette écrit en px, au téléphone comme au bureau. */
+:root:has([data-portee-console]) {
+  --color-bord-selecteur: var(--border);
+  --spacing-puce-petite: 1.875rem; /* 30 */
+  --text-tableau: 0.8125rem; /* 13 */
+  --text-tableau--line-height: 1.5;
+  --text-entete-tableau: 0.6875rem; /* 11 */
+  --text-entete-tableau--line-height: 1.5;
+  --font-weight-entete-tableau: 600;
+  --tracking-entete-tableau: 0.05em;
+  --casse-entete-tableau: uppercase;
+  --spacing-pastille-statut: 1.375rem; /* 22 */
+  --text-pastille-statut: 0.75rem; /* 12 */
+  --text-pastille-statut--line-height: 1.5;
+  --epaisseur-pastille-statut: 0px;
+  --text-etiquette: 0.8125rem; /* 13 */
+  --text-titre-panneau: 1rem; /* 16 */
+  --text-titre-dialogue: 1.0625rem; /* 17 */
+  --text-titre-dialogue--line-height: 1.375;
+  --font-weight-titre-dialogue: 600;
+}
+
+/* La console, régime du bureau (dès md, pointeur qui n'est pas grossier) : boutons et sélecteur de
+   32 px, rayon `rounded-md`, texte de 13. Au pouce, ceux de `/app` (44 / 36 px), comme ses maquettes. */
+@media (width >= 48rem) and (not (pointer: coarse)) {
+  :root:has([data-portee-console]) {
+    --spacing-bouton: 2rem;
+    --radius-bouton: var(--radius-md);
+    --text-bouton: var(--text-ui);
+    --spacing-controle-petit: 2rem;
+    --radius-petit-bouton: var(--radius-md);
+    --text-petit-bouton: var(--text-ui);
+    --spacing-selecteur: 2rem;
+    --spacing-selecteur-petit: 2rem;
+    --radius-selecteur: var(--radius-md);
+    --text-selecteur: var(--text-ui);
+    --text-selecteur--line-height: 1.5;
+  }
+}
+
+/* Une SURFACE sombre relit le bord du sélecteur à sa valeur par défaut (l'alias se résout là où il est
+   déclaré, cf. `densite-de-l-app`). */
+.dark {
+  --color-bord-selecteur: var(--input);
+}
+/* portee-de-la-console:fin */
 
 /* plancher-tactile:début
  * Revue design 2026-09-16 — PLANCHERS TACTILES des primitives sous `sm` (Button, Input, Select,

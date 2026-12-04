@@ -56,7 +56,15 @@ export interface RadarGoneSource {
 }
 
 export interface RadarObservatory {
-  readonly summary?: { readonly listings: number; readonly online: number; readonly gone: number; readonly in_catalog: number; readonly sites: readonly RadarSourceSite[] };
+  readonly summary?: {
+    readonly listings: number;
+    readonly online: number;
+    readonly gone: number;
+    readonly in_catalog: number;
+    readonly sites: readonly RadarSourceSite[];
+    // TCK-3068 — la durée médiane en ligne des annonces dont la disparition est constatée (TCK-3064) ; `null` sans aucune.
+    readonly median_days_online?: number | null;
+  };
   readonly price_per_m2?: readonly RadarPricePerM2Row[];
   readonly time_on_market?: readonly RadarTimeOnMarketRow[];
   readonly supply_gap?: readonly RadarSupplyGapRow[];
@@ -104,6 +112,8 @@ export interface RadarRankingRow {
   readonly display_name?: string | null;
   readonly phone?: string | null;
   readonly nature?: RadarAdvertiserNature;
+  // TCK-3068 — le compte Takussan de l'annonceur, s'il en a un : « Voir le compte › » y mène (`/super-admin/users/{id}`).
+  readonly user_id?: number | null;
   readonly listings_count: number;
   readonly published_count: number;
   readonly outreaches_count: number;

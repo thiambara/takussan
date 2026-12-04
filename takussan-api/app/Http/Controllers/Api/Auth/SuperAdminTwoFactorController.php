@@ -92,6 +92,8 @@ class SuperAdminTwoFactorController extends Controller
                     $this->twoFactor->qrCodeSvg($user, $secret),
                 ),
                 'recovery_codes' => $recoveryCodesPlain,
+                // TCK-3040 — l'assistant nomme le niveau qu'on active (« Activation de votre accès Support »).
+                'level' => $this->niveauAnnonce($user)?->value,
             ],
         ]);
     }
@@ -168,6 +170,7 @@ class SuperAdminTwoFactorController extends Controller
             'data' => [
                 'enabled' => true,
                 'role_attached' => true,
+                'level' => $this->niveauAnnonce($user)?->value,
             ],
         ]);
     }
@@ -202,6 +205,25 @@ class SuperAdminTwoFactorController extends Controller
         // TCK-1758 (P154.02) — `ResolveActiveProfile` a chargé `platformProfile` sur cette instance :
         // sans la relation posée, le compte n'était pas super-admin pour le reste de la requête.
         $user->setRelation('platformProfile', $profile);
+    }
+
+    /**
+     * TCK-3040 (ADR-0142) — le niveau d'opérateur que cette activation ouvre À L'APPELANT : celui de son
+     * profil plateforme actif (amorçage, ou après `confirm`), sinon celui de sa cooptation acceptée, lu comme
+     * {@see attachSuperAdminRole()} le lit (`super_admin` par défaut). Sans l'un ni l'autre, `null` :
+     * `confirm` n'octroierait rien (ADR-0047 § 4), l'écran n'annonce donc aucun niveau.
+     */
+    private function niveauAnnonce($user): ?PlatformProfileLevel
+    {
+        $actif = $user->activePlatformLevel();
+        if ($actif !== null) {
+            return $actif;
+        }
+
+        $invitation = $this->acceptedCooptation($user);
+
+        return $invitation === null ? null
+            : (PlatformProfileLevel::tryFrom((string) ($invitation->metadata['level'] ?? '')) ?? PlatformProfileLevel::SuperAdmin);
     }
 
     /** TCK-600 — la dernière invitation de cooptation acceptée par ce compte. */

@@ -125,6 +125,65 @@ final class RadarListingIntake
     }
 
     /**
+     * TCK-3066 (audit 12, chantier D) — la source qu'on ajoute à une annonce dont l'extraction a échoué : un texte
+     * collé OU des captures, sur LA MÊME fiche (son numéro, son historique), et l'extraction relancée — plutôt qu'une
+     * annonce neuve (autre empreinte) et l'échouée à écarter. L'empreinte de contenu ne change pas : recoller l'URL
+     * d'origine retrouve encore cette fiche.
+     *
+     * - Permis sur une annonce `extraction_failed` SEULEMENT, jugé sous verrou : sinon 409 `radar.listing.not_failed`.
+     * - La fiche change de nature (`source_kind`) : `text` pour un texte, `captures` pour des captures — c'est ce que
+     *   lit le job ({@see ExtractRadarListing}) : une URL sans texte retournerait relire la page refusée, et des
+     *   captures ne sont jointes que sous `captures`. Ce que la page avait dit en clair (`source_fields`) tombe :
+     *   la source qui fait foi est désormais celle de l'opérateur. Des captures remplacent les précédentes.
+     * - Un numéro qui a dit STOP dans le texte : `do_not_contact`, annonceur rattaché, sans job, la purge lancée —
+     *   comme à la saisie ({@see self::fromText()}).
+     * - Celui qui ajoute la source devient l'auteur de la saisie, comme celui qui recolle ({@see self::known()}).
+     *
+     * @param  list<UploadedFile>  $files
+     */
+    public function addSource(RadarListing $listing, ?string $text, array $files, User $by): RadarListing
+    {
+        // Tout se lit avant la moindre écriture : une capture illisible ou démesurée refuse l'ajout entier.
+        $captures = $files === [] ? null : $this->reader->prepare($files);
+        $stop = $text === null ? null : $this->directory->refusedAmong(RadarPhone::fromText($text));
+
+        return DB::transaction(function () use ($listing, $text, $captures, $stop, $by): RadarListing {
+            $locked = RadarListing::query()->whereKey($listing->getKey())->lockForUpdate()->firstOrFail();
+            abort_code_if($locked->stage !== RadarListingStage::ExtractionFailed, 409, 'radar.listing.not_failed');
+
+            $locked->fill([
+                'source_kind' => $text === null ? RadarSourceKind::Captures : RadarSourceKind::Text,
+                'raw_text' => $text,
+                'source_fields' => null,
+                'stage_reason' => null,
+                'captured_by' => $by->id,
+            ] + ($stop === null
+                ? ['stage' => RadarListingStage::Captured]
+                : ['stage' => RadarListingStage::DoNotContact, 'radar_advertiser_id' => $stop->id]))->save();
+
+            if ($captures !== null) {
+                $locked->clearMediaCollection('radar_captures');
+                $this->reader->attach($locked, 'radar_captures', $captures);
+            }
+
+            activity('Admin')
+                ->causedBy($by)
+                ->performedOn($locked)
+                ->withProperties(['kind' => $text === null ? 'captures' : 'text', 'stopped' => $stop !== null])
+                ->event('radar_listing_source_added')
+                ->log('Source ajoutée à une annonce du Radar en échec d\'extraction');
+
+            if ($stop !== null) {
+                PurgeRadarAdvertiser::dispatch($stop->id)->afterCommit();
+            } else {
+                ExtractRadarListing::dispatch($locked->id)->afterCommit();
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
      * L'hôte d'une URL, en ASCII minuscule, sans point final ; null si l'URL n'en a pas de lisible.
      * Même forme que celle que juge `UrlFetcher::isAirbnb()` : `AIRBNB.fr.` ou un nom IDN se lisent
      * comme le client HTTP les contacterait.

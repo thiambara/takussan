@@ -1,19 +1,23 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Lock } from 'lucide-react';
 import Link from 'next/link';
 
-import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { ReserveeDeLaPage } from '@/components/admin/super/briques/GardeDePageDeConsole';
+import { Geste, useAutorisation } from '@/components/admin/super/briques/Geste';
 import { PageHeader } from '@/components/console';
 import { ErrorState } from '@/components/feedback';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError, codeMetierDe } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { routeDeConsole } from '@/lib/navigation/inventaire-console';
+import { formaterTelephone } from '@/lib/phone';
+import { cn } from '@/lib/utils';
 import {
   depositRadarReply,
   fetchRadarAdvertiser,
@@ -39,16 +43,19 @@ import type {
   RadarPrepareRequest,
   RadarPreparedOutreachResponse,
 } from '@/types/radar';
+import { AccordConfirme } from './AccordConfirme';
 import { ApercuMessage } from './ApercuMessage';
 import { raisonNonCochable } from './annonces';
 import { BandeauPriseEnCharge } from './BandeauPriseEnCharge';
 import { ConfirmerRemplacement } from './ConfirmerRemplacement';
 import { DelierCompte } from './DelierCompte';
+import { CHEMIN_DES_FILES, type VueDesFiles } from './files';
 import { HistoriqueMessages } from './HistoriqueMessages';
 import { ListeAnnonces } from './ListeAnnonces';
 import { PanneauIdentite } from './PanneauIdentite';
 import { PreparationMessage } from './PreparationMessage';
 import { RelanceActivation } from './RelanceActivation';
+import { RelanceReclamation } from './RelanceReclamation'; // TCK-3063
 import {
   attendUneReponseParLApi,
   langueDeRelance,
@@ -58,12 +65,15 @@ import {
   verificationEnCours,
 } from './reponses';
 import { SuiviMessage } from './SuiviMessage';
+import { LigneDuHaut, PointDEtat, usePhraseDEtat } from './TeteDEtat';
 import { useGestesDePrise } from './useGestesDePrise';
 import { useMessageEchecAnnonceur } from './useMessageEchecAnnonceur';
 import { usePriseEnCharge } from './usePriseEnCharge';
 
 interface RadarAdvertiserCardProps {
   readonly id: number;
+  /** TCK-3062 — la vue des files d'où l'on vient (`?queue=&q=&page=`), lue par la page serveur. */
+  readonly vue?: VueDesFiles;
 }
 
 /** Un message qui change, remplacé dans la fiche lue : l'écran affiche ce que l'API vient de rendre. */
@@ -80,10 +90,13 @@ interface FicheChargeeProps {
 
 function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser');
+  const tFiche2 = useTranslations('superAdmin.pages.radar.advertiser.fiche');
+  const tFiche = useTranslations('superAdmin.pages.radar.listing');
+  const phrase = usePhraseDEtat();
   const fmt = useFormatteurs();
   const queryClient = useQueryClient();
   const messageEchec = useMessageEchecAnnonceur();
-  const { can } = usePlatformAbilities();
+  const peut = useAutorisation();
   const cle = radarKeys.advertiser(annonceur.id);
 
   const [selection, setSelection] = useState<ReadonlySet<number>>(new Set());
@@ -101,6 +114,10 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
   const [erreurDeDemarchage, setErreurDeDemarchage] = useState(false);
   /** TCK-2426 — le dernier message envoyé par l'API pendant cette visite, tel que l'envoi l'a rendu : le brouillon a quitté l'écran, la fiche le dit. */
   const [envoiApiFait, setEnvoiApiFait] = useState<RadarOutreach | null>(null);
+  /** TCK-3062 — le message dont « Poser l'issue » (tête d'état) a ouvert le dialogue : celui de son panneau, pas un second. */
+  const [issueDemandee, setIssueDemandee] = useState<number | null>(null);
+  // Lu une fois à l'affichage : une relance « due » ne dépend pas de la seconde (comme `SuiviMessage`).
+  const [maintenant] = useState(() => Date.now());
 
   const relire = () => queryClient.invalidateQueries({ queryKey: radarKeys.all });
 
@@ -177,8 +194,9 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
     : (envoyeParLApi.provider_status === 'ambiguous' ? 'ambiguous' : 'accepted');
 
   const stoppe = annonceur.do_not_contact_at !== null;
-  // TCK-2389 — « Publier pour lui » : le geste du `super_admin`, offert dès qu'une annonce est couverte par un accord valide.
-  const publiable = can('platform.radar.publish') && !stoppe && annonceur.listings.some((a) => a.covered_by_consent);
+  // TCK-2389 — « Publier pour lui » : offert dès qu'une annonce est couverte par un accord valide. TCK-3062 — le geste du
+  // `super_admin` se juge par `<Geste geste="platform.radar.publish">` autour du lien, seul (TCK-3037).
+  const publiable = !stoppe && annonceur.listings.some((a) => a.covered_by_consent);
   const mienne = annonceur.claim?.mine === true;
   const enCours = prise.isPending || restitution.isPending || preparation.isPending || retouche.isPending || envoi.isPending
     || envoiApi.isPending || reponse.isPending || issue.isPending;
@@ -245,39 +263,179 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
     });
   };
 
-  return (
-    <div className="space-y-6" data-testid="radar-annonceur">
-      {stoppe ? (
-        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive" data-testid="radar-annonceur-stop">
-          {t('doNotContact', { date: fmt.date(annonceur.do_not_contact_at) })}
-        </p>
-      ) : null}
+  // TCK-3062 — « Nouveau message » n'apparaît que si une annonce est cochable (et jamais pour un annonceur qui a dit STOP).
+  const cochable = !stoppe && annonceur.listings.some((a) => raisonNonCochable(a, annonceur.outreaches) === null);
+  const etat = annonceur.state;
+  const nature = tFiche(`options.natures.${annonceur.nature}`);
+  const numero = annonceur.phone ? formaterTelephone(annonceur.phone) : t('noPhone');
 
-      <BandeauPriseEnCharge
-        claim={annonceur.claim}
-        prendreFerme={stoppe || enCours}
-        rendreFerme={enCours || renouvellement.isPending}
-        enPrise={prise.isPending}
-        enRestitution={restitution.isPending}
-        onPrendre={() => lancer(() => prise.mutate())}
-        onRendre={() => lancer(() => restitution.mutate())}
+  /*
+   * TCK-3062 — le prochain geste de la tête d'état : `state.next_action` de l'API, porté par le message qu'il vise, lu
+   * dans la fiche. Une seconde porte vers un geste existant, jamais un geste neuf : mêmes fermetures que le panneau du
+   * message (prise, STOP, geste en vol, réponse non tranchée). L'état et les messages en désaccord : pas de bouton.
+   */
+  const aTrancher = etat.next_action === 'decide_reply'
+    ? ouverts.find((m) => m.consents.some((c) => c.confirmed_at === null && c.revoked_at === null)) ?? null
+    : null;
+  const aRelancer = etat.next_action === 'follow_up'
+    ? ouverts.find((m) => m.follow_up?.due_at != null && new Date(m.follow_up.due_at).getTime() <= maintenant) ?? null
+    : null;
+  let prochainGeste: ReactNode = null;
+  if (aTrancher) {
+    prochainGeste = (
+      <Button type="button" className={ACTION_TETE} disabled={gestesFermes} onClick={() => { setErreur(null); setIssueDemandee(aTrancher.id); }} data-testid="radar-annonceur-prochain-geste">
+        {tFiche2('actions.decide_reply')}
+      </Button>
+    );
+  } else if (aRelancer?.follow_up?.propose_no_answer) {
+    prochainGeste = (
+      <Button type="button" className={ACTION_TETE} disabled={gestesFermes || issue.isPending} onClick={() => classerSansReponse(aRelancer.id)} data-testid="radar-annonceur-prochain-geste">
+        {tFiche2('actions.no_answer')}
+      </Button>
+    );
+  } else if (aRelancer) {
+    prochainGeste = (
+      <Button type="button" className={ACTION_TETE} disabled={gestesFermes || reponseNonTranchee || preparation.isPending} onClick={() => relancer(aRelancer)} data-testid="radar-annonceur-prochain-geste">
+        {tFiche2('actions.follow_up')}
+      </Button>
+    );
+  }
+  // TCK-3063 — `remind_claim` (le `support` sur un accord) : « Relancer la réclamation », fermé sans la prise.
+  if (prochainGeste === null && etat.next_action === 'remind_claim') {
+    prochainGeste = (
+      <RelanceReclamation
+        advertiserId={annonceur.id}
+        nom={annonceur.display_name}
+        depuis="fiche"
+        mienne={mienne}
+        desactive={stoppe || enCours}
+        className={ACTION_TETE}
+        testId="radar-annonceur-prochain-geste"
+      />
+    );
+  }
+
+  // TCK-2389 → TCK-3062 — « Publier pour lui › » : le geste du `super_admin` (`<Geste>`, TCK-3037 : absent, pas grisé),
+  // offert dès qu'une annonce est couverte par un accord valide ; en plein quand c'est le prochain geste de l'état.
+  const varianteDuLien = prochainGeste === null ? 'default' : 'outline';
+  const barreBasse = prochainGeste !== null || (publiable && peut('platform.radar.publish'));
+  const publier = publiable ? (
+    <Geste geste="platform.radar.publish">
+      <span data-testid="radar-annonceur-publier" className={prochainGeste === null ? ACTION_TETE_BOITE : undefined}>
+        <Link
+          href={`/super-admin/radar/advertisers/${annonceur.id}/publish`}
+          className={cn(buttonVariants({ variant: varianteDuLien }), prochainGeste === null && ACTION_TETE)}
+        >
+          {tFiche2('actions.publish')}
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </span>
+    </Geste>
+  ) : null;
+
+  const suivis = ouverts.length === 0 ? null : (
+    <div key="suivis" className="space-y-4" data-testid="radar-annonceur-suivi">
+      {ouverts.map((message) => (
+        <SuiviMessage
+          key={message.id}
+          message={message}
+          desactive={gestesFermes}
+          depotEnCours={reponse.isPending}
+          relanceEnCours={preparation.isPending}
+          relanceFermee={reponseNonTranchee}
+          sansReponseEnCours={issue.isPending}
+          onDeposer={(fichiers) => deposer(message.id, fichiers)}
+          onIssue={(demande) => trancher(message.id, demande)}
+          onRelancer={() => relancer(message)}
+          onSansReponse={() => classerSansReponse(message.id)}
+          issueDemandee={issueDemandee === message.id}
+          onIssueFermee={() => setIssueDemandee(null)}
+        />
+      ))}
+    </div>
+  );
+  const nouveauMessage = cochable ? (
+    <PreparationMessage
+      key="nouveau"
+      nbAnnonces={choisies.size}
+      locale={locale}
+      onLocale={setLocale}
+      onPreparer={() => preparer({ listing_ids: [...choisies].sort((a, b) => a - b), locale })}
+      desactive={gestesFermes || reponseNonTranchee}
+      enCours={preparation.isPending}
+    />
+  ) : null;
+  const apercus = enPreparation.map((message) => (
+    <ApercuMessage
+      // Le texte de l'API est la clé : une retouche enregistrée remonte l'aperçu avec ce que l'API a rendu.
+      key={`${message.id}:${message.salutation}:${message.summary}:${retouches[message.id] ?? 0}`}
+      message={message}
+      erreurIa={erreursIa[message.id] ?? null}
+      desactive={gestesFermes}
+      enRetouche={retouche.isPending}
+      enEnvoi={envoi.isPending || envoiApi.isPending}
+      onRetoucher={(changes) => lancer(() => retouche.mutate({ id: message.id, changes }))}
+      onEnvoye={() => lancer(() => envoi.mutate(message.id))}
+      apiDisponible={annonceur.whatsapp_api_available}
+      reponseEnAttente={reponseNonTranchee}
+      enEnvoiApi={envoiApi.isPending}
+      onEnvoyerApi={() => lancer(() => envoiApi.mutate(message.id))}
+    />
+  ));
+
+  // « À faire » d'abord, selon l'état : ce qui attend une issue avant ce qui se prépare, sauf à contacter.
+  const titreAFaire = etat.key === 'consented'
+    ? (peut('platform.radar.publish') ? 'consentedSuper' : 'consentedSupport')
+    : stoppe ? 'do_not_contact' : etat.key === 'do_not_contact' ? 'do_not_contact' : etat.key;
+  const suiviDAbord = etat.key === 'reply_to_read' || etat.key === 'follow_up_due' || etat.key === 'awaiting';
+  const contenuAFaire = stoppe
+    ? [<p key="stop" className="text-sm text-encre-douce">{tFiche2('aFaire.stopBody')}</p>, ...apercus, suivis]
+    : suiviDAbord
+      ? [suivis, nouveauMessage, ...apercus]
+      : [etat.key === 'consented' ? <AccordConfirme key="accord" annonceur={annonceur} mienne={mienne} desactive={stoppe || enCours} /> : null, nouveauMessage, ...apercus, suivis];
+  const aFaireVide = contenuAFaire.every((c) => c === null);
+
+  // TCK-3063 — une relance de réclamation compte comme un envoi de l'historique.
+  const envoyesDates = [...envoyes.map((m) => m.sent_at), ...(annonceur.claim_reminders ?? []).map((r) => r.sent_at)].filter((d): d is string => d !== null).sort();
+  const dernierEnvoi = envoyesDates.at(-1) ?? null;
+
+  return (
+    <div className={cn('space-y-5 max-md:space-y-3', barreBasse && 'max-md:pb-24')} data-testid="radar-annonceur">
+      <PageHeader
+        // ADR-0142 (amendement) — au téléphone, la barre de la coque porte déjà ce nom.
+        title={<span className="max-md:sr-only">{annonceur.display_name || t('unnamed')}</span>}
+        description={<>{nature} · <span className="tabular-nums">{numero}</span></>}
+        actions={(
+          <BandeauPriseEnCharge
+            className="border-0 bg-transparent p-0 md:justify-end"
+            claim={annonceur.claim}
+            prendreFerme={stoppe || enCours}
+            rendreFerme={enCours || renouvellement.isPending}
+            enPrise={prise.isPending}
+            enRestitution={restitution.isPending}
+            onPrendre={() => lancer(() => prise.mutate())}
+            onRendre={() => lancer(() => restitution.mutate())}
+          />
+        )}
       />
 
-      {publiable ? (
-        <section
-          aria-label={t('publish.heading')}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm"
-          data-testid="radar-annonceur-publier"
-        >
-          <p className="min-w-0 text-foreground">{t('publish.hint')}</p>
-          <Link href={`/super-admin/radar/advertisers/${annonceur.id}/publish`} className={buttonVariants({ size: 'sm' })}>
-            {t('publish.cta')}
-          </Link>
-        </section>
-      ) : null}
+      {stoppe ? (
+        <p role="alert" className="flex items-center gap-3 rounded-xl border border-border bg-muted/60 px-4 py-3 text-sm text-foreground" data-testid="radar-annonceur-stop">
+          <Lock className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
+          {t('doNotContact', { date: fmt.date(annonceur.do_not_contact_at) })}
+        </p>
+      ) : (
+        // TCK-3062 — au téléphone, la tête d'état est une ligne (point et phrase), sans cadre : maquette `ReponseTelephone`.
+        <div className={cn('flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3', AU_TELEPHONE_SANS_CADRE, 'max-md:px-0 max-md:py-0')} data-testid="radar-annonceur-etat" data-etat={etat.key}>
+          <PointDEtat etat={etat.key} />
+          <p className="min-w-0 flex-1 text-sm text-foreground">{phrase(annonceur)}</p>
+          {prochainGeste ? <div className={ACTION_TETE_BOITE}>{prochainGeste}</div> : null}
+          {publier}
+        </div>
+      )}
 
       {/* TCK-2413 — le compte rattaché est supprimé : le `super_admin` le délie, la réclamation reprend. */}
-      {annonceur.account?.releasable && can('platform.radar.publish') ? (
+      {annonceur.account?.releasable && peut('platform.radar.publish') ? (
         <DelierCompte annonceurId={annonceur.id} parReclamation={annonceur.account.claimed} onDelie={() => { setDelie(true); return relire(); }} />
       ) : null}
       {delie ? (
@@ -285,8 +443,6 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
           {t('account.done')}
         </p>
       ) : null}
-
-      {/* TCK-2394 — la relance d'activation : le panneau ne se montre que si le Radar a créé un compte pour l'annonceur. */}
 
       {erreur ? (
         <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive" data-testid="radar-annonceur-erreur">
@@ -310,9 +466,19 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
         </p>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <PanneauIdentite annonceur={annonceur} />
-        <div className="space-y-6">
+      {/* TCK-3062 — « À faire » et « Annonces » côte à côte dès 1280 (`xl`), « Annonces » dessous en deçà. */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:items-start">
+        {/* TCK-3062 — au téléphone, « À faire » n'a plus de cadre ni de barre de titre (le titre reste aux lecteurs d'écran) :
+            ses cartes (réponse, verdict, message) s'empilent directement, maquette `ReponseTelephone`. */}
+        <section aria-labelledby={`a-faire-${annonceur.id}`} className={cn('rounded-xl border border-border bg-card', AU_TELEPHONE_SANS_CADRE)} data-testid="radar-annonceur-a-faire">
+          <div className="flex min-h-11 items-center border-b border-border px-4 max-md:sr-only">
+            <h2 id={`a-faire-${annonceur.id}`} className="text-onglet font-semibold text-foreground">{tFiche2(`aFaire.${titreAFaire}`)}</h2>
+          </div>
+          <div className="space-y-4 p-4 max-md:space-y-3 max-md:p-0">
+            {aFaireVide ? <p className="text-sm text-muted-foreground">{tFiche2('aFaire.rien')}</p> : contenuAFaire}
+          </div>
+        </section>
+        <div className="rounded-xl border bg-card p-4">
           <ListeAnnonces
             annonces={annonceur.listings}
             messages={annonceur.outreaches}
@@ -320,56 +486,32 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
             onBascule={bascule}
             desactive={gestesFermes}
           />
-          <PreparationMessage
-            nbAnnonces={choisies.size}
-            locale={locale}
-            onLocale={setLocale}
-            onPreparer={() => preparer({ listing_ids: [...choisies].sort((a, b) => a - b), locale })}
-            desactive={gestesFermes || reponseNonTranchee}
-            enCours={preparation.isPending}
-          />
         </div>
       </div>
 
-      {enPreparation.map((message) => (
-        <ApercuMessage
-          // Le texte de l'API est la clé : une retouche enregistrée remonte l'aperçu avec ce que l'API a rendu.
-          key={`${message.id}:${message.salutation}:${message.summary}:${retouches[message.id] ?? 0}`}
-          message={message}
-          erreurIa={erreursIa[message.id] ?? null}
-          desactive={gestesFermes}
-          enRetouche={retouche.isPending}
-          enEnvoi={envoi.isPending || envoiApi.isPending}
-          onRetoucher={(changes) => lancer(() => retouche.mutate({ id: message.id, changes }))}
-          onEnvoye={() => lancer(() => envoi.mutate(message.id))}
-          apiDisponible={annonceur.whatsapp_api_available}
-          reponseEnAttente={reponseNonTranchee}
-          enEnvoiApi={envoiApi.isPending}
-          onEnvoyerApi={() => lancer(() => envoiApi.mutate(message.id))}
-        />
-      ))}
-
-      <section aria-label={t('awaiting.heading')} className="space-y-3" data-testid="radar-annonceur-suivi">
-        <h2 className="font-display text-base font-semibold text-foreground">{t('awaiting.heading')}</h2>
-        {ouverts.length === 0 ? <p className="text-sm text-muted-foreground">{t('awaiting.none')}</p> : null}
-        {ouverts.map((message) => (
-          <SuiviMessage
-            key={message.id}
-            message={message}
-            desactive={gestesFermes}
-            depotEnCours={reponse.isPending}
-            relanceEnCours={preparation.isPending}
-            relanceFermee={reponseNonTranchee}
-            sansReponseEnCours={issue.isPending}
-            onDeposer={(fichiers) => deposer(message.id, fichiers)}
-            onIssue={(demande) => trancher(message.id, demande)}
-            onRelancer={() => relancer(message)}
-            onSansReponse={() => classerSansReponse(message.id)}
-          />
-        ))}
-      </section>
-
-      <HistoriqueMessages messages={envoyes} />
+      {/* TCK-3062 — Identité et Historique repliés, avec leur compte ; l'historique n'existe pas sans message envoyé. */}
+      <div className="space-y-2">
+        <details className={REPLI} data-testid="radar-annonceur-repli-identite">
+          <summary className={RESUME}>
+            <ChevronRight className={CHEVRON} aria-hidden="true" />
+            <span className="font-semibold text-foreground">{t('identity.heading')}</span>
+            <span className="truncate text-muted-foreground">{tFiche2('identity', { nature, signals: annonceur.nature_signals.length })}</span>
+          </summary>
+          <div className="px-4 pb-4"><PanneauIdentite annonceur={annonceur} sansTitre /></div>
+        </details>
+        {envoyes.length + (annonceur.claim_reminders?.length ?? 0) > 0 ? (
+          <details className={REPLI} data-testid="radar-annonceur-repli-historique">
+            <summary className={RESUME}>
+              <ChevronRight className={CHEVRON} aria-hidden="true" />
+              <span className="font-semibold text-foreground">{tFiche2('history', { count: envoyes.length + (annonceur.claim_reminders?.length ?? 0) })}</span>
+              {dernierEnvoi ? (
+                <span className="truncate text-muted-foreground">{tFiche2('historyResume', { count: envoyes.length + (annonceur.claim_reminders?.length ?? 0), date: fmt.date(dernierEnvoi) })}</span>
+              ) : null}
+            </summary>
+            <div className="px-4 pb-4"><HistoriqueMessages messages={envoyes} relances={annonceur.claim_reminders} sansTitre /></div>
+          </details>
+        ) : null}
+      </div>
 
       <RelanceActivation advertiserId={annonceur.id} mienne={mienne} desactive={stoppe || enCours} />
 
@@ -386,17 +528,41 @@ function FicheChargee({ annonceur, onEnvoiApi }: FicheChargeeProps) {
   );
 }
 
+/** TCK-3062 — un panneau du bureau qui, au téléphone, perd son cadre : son contenu se pose sur le fond de la page. */
+const AU_TELEPHONE_SANS_CADRE = 'max-md:rounded-none max-md:border-0 max-md:bg-transparent';
+
+/** TCK-3062 — Identité et Historique repliés (maquette : une ligne de 44 px, chevron, titre et résumé). */
+const REPLI = 'group rounded-xl border border-border bg-card';
+/** TCK-3062 — au téléphone, le chevron passe à droite et pointe vers le bas (maquette : « Historique (2) ⌄ »). */
+const CHEVRON = 'size-4 flex-none text-muted-foreground transition-transform group-open:rotate-90 max-md:order-last max-md:ml-auto max-md:rotate-90 max-md:group-open:-rotate-90';
+const RESUME = 'flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden';
+
 /**
- * TCK-2388 (ADR-0077 §3, §4) — la fiche annonceur : qui il est, ce qu'il a publié, et le message d'accord qu'on
- * lui prépare. Le geste d'écrire se prend (une prise en charge à durée limitée, renouvelée tant que la page est
- * ouverte) : deux opérateurs ne démarchent pas le même annonceur. Geste `platform.radar.operate`.
+ * TCK-3062 (décision 5a) — au téléphone, le prochain geste descend en barre basse, au-dessus des onglets de la coque :
+ * le MÊME bouton, pas une copie (un seul nœud, une seule porte).
  */
-export function RadarAdvertiserCard({ id }: RadarAdvertiserCardProps) {
+const ACTION_TETE_BOITE = 'max-md:fixed max-md:inset-x-0 max-md:bottom-[var(--barre-onglets-hauteur)] max-md:z-20 max-md:border-t max-md:border-border max-md:bg-card max-md:px-4 max-md:py-3';
+const ACTION_TETE = 'max-md:h-11 max-md:w-full';
+
+/**
+ * TCK-2388 (ADR-0077 §3, §4) → TCK-3062 (décision 7a) — la fiche annonceur, d'abord où il en est et son prochain geste :
+ * la ligne du haut (« ← <file> », « Annonceur n sur N › »), la tête d'état, « À faire » selon l'état, les annonces à
+ * côté, l'identité et l'historique repliés. Le geste d'écrire se prend (une prise en charge à durée limitée, renouvelée
+ * tant que la page est ouverte) : deux opérateurs ne démarchent pas le même annonceur. Geste `platform.radar.operate` :
+ * sans lui, « Réservé » et rien de lu (TCK-3037).
+ */
+export function RadarAdvertiserCard({ id, vue }: RadarAdvertiserCardProps) {
+  const peut = useAutorisation();
+  if (!peut('platform.radar.operate')) {
+    return <ReserveeDeLaPage page={routeDeConsole(`${CHEMIN_DES_FILES}/${id}`)!} />;
+  }
+  return <FicheDeLAnnonceur id={id} vue={vue} />;
+}
+
+function FicheDeLAnnonceur({ id, vue }: RadarAdvertiserCardProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser');
   const tCommon = useTranslations('common');
-  const { can } = usePlatformAbilities();
   const messageErreur = useMessageErreurApi();
-  const autorise = can('platform.radar.operate');
   const queryClient = useQueryClient();
   /**
    * TCK-2426 — l'ouverture de la fenêtre de relecture à 30 s ({@link RADAR_REPLY_WINDOW_MS}) : l'arrivée sur la fiche, le
@@ -419,7 +585,6 @@ export function RadarAdvertiserCard({ id }: RadarAdvertiserCardProps) {
   const fiche = useQuery<RadarAdvertiserResponse, ApiError>({
     queryKey: radarKeys.advertiser(id),
     queryFn: () => fetchRadarAdvertiser(id),
-    enabled: autorise,
     staleTime: 10_000,
     // Une réponse se vérifie en file : la fiche se relit tant qu'une vérification tourne, puis s'arrête. TCK-2426 — et, plus
     // lentement, tant qu'un envoi par l'API attend son issue : sa réponse arrive par le webhook, sans autre signal. Pas plus
@@ -432,48 +597,40 @@ export function RadarAdvertiserCard({ id }: RadarAdvertiserCardProps) {
     },
   });
 
-  const retour = (
-    <Link
-      href="/super-admin/radar/advertisers"
-      className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      {t('back')}
-    </Link>
-  );
-
-  if (!autorise) {
-    return (
-      <div className="space-y-6">
-        {retour}
-        <PageHeader title={t('title', { id })} />
-        <ErrorState message={t('forbidden')} />
-      </div>
-    );
-  }
-
   const annonceur = fiche.data?.data;
 
   return (
-    <div className="space-y-6">
-      {retour}
-      <PageHeader
-        title={annonceur ? annonceur.display_name || t('unnamed') : t('title', { id })}
-        description={annonceur ? <span className="font-mono">{annonceur.phone ?? t('noPhone')}</span> : undefined}
-      />
+    <div className="space-y-4">
+      {annonceur ? (
+        <LigneDuHaut id={id} vue={vue} fileDeLEtat={annonceur.state.queue} titre={annonceur.display_name || t('unnamed')} />
+      ) : (
+        <Link
+          href={CHEMIN_DES_FILES}
+          className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {t('back')}
+        </Link>
+      )}
       {fiche.isError ? (
-        <ErrorState
-          message={`${t('loadError')} ${messageErreur(fiche.error)}`}
-          onRetry={() => void fiche.refetch()}
-          retryLabel={tCommon('actions.retry')}
-        />
+        <>
+          <PageHeader title={t('title', { id })} />
+          <ErrorState
+            message={`${t('loadError')} ${messageErreur(fiche.error)}`}
+            onRetry={() => void fiche.refetch()}
+            retryLabel={tCommon('actions.retry')}
+          />
+        </>
       ) : annonceur ? (
         <FicheChargee key={annonceur.id} annonceur={annonceur} onEnvoiApi={() => { debutFenetre.current = Date.now(); }} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2" aria-busy="true">
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-64 w-full" />
-        </div>
+        <>
+          <PageHeader title={t('title', { id })} />
+          <div className="grid gap-6 lg:grid-cols-2" aria-busy="true">
+            <Skeleton className="h-64 w-full" />
+            <Skeleton className="h-64 w-full" />
+          </div>
+        </>
       )}
     </div>
   );

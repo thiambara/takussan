@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { RadarConsole } from '@/components/admin/super/radar/RadarConsole';
+import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('superAdmin.pages.radar');
@@ -12,6 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * l'IA, puis relues. Le layout de la console garde l'entrée ; l'API rend 403 sans le geste
  * `platform.radar.operate`.
  */
-export default function SuperAdminRadarPage() {
+export default async function SuperAdminRadarPage() {
+  // TCK-3037 (ADR-0142 § 2) — avant toute lecture : sans le geste de la page, « Réservé » et rien de lu.
+  const reservee = await garderPageDeConsole('/super-admin/radar');
+  if (reservee) return reservee;
   return <RadarConsole />;
 }

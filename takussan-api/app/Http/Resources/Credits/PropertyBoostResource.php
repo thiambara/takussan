@@ -22,6 +22,8 @@ class PropertyBoostResource extends BaseResource
             'starts_at' => $this->iso($this->starts_at),
             'ends_at' => $this->iso($this->ends_at),
             'ended_at' => $this->iso($this->ended_at),
+            // TCK-3048 — la mise en pause (le bien a cessé d'être public, `BoostLifecycle::pause`) ; nulle sinon.
+            'paused_at' => $this->iso($this->paused_at),
             'remaining_seconds' => $this->remaining_seconds,
             'offered' => (bool) $this->offered,
             'offer_reason' => $this->offer_reason,

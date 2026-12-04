@@ -1,17 +1,21 @@
-'use client';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
-import { useTranslations } from 'next-intl';
+import { Credits } from '@/components/admin/super/credits/Credits';
+import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-server';
 
-import { PageHeader } from '@/components/console';
-import { AdminCreditWallets } from '@/components/boost/admin/AdminCreditWallets';
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('superAdmin.pages.credits');
+  return { title: t('metaTitle') };
+}
 
-/** TCK-633 lot F (ADR-0061 §1) — les portefeuilles de crédits des espaces. */
-export default function SuperAdminCreditsPage() {
-  const t = useTranslations('superAdmin.credits');
-  return (
-    <div className="space-y-6">
-      <PageHeader title={t('title')} description={t('subtitle')} />
-      <AdminCreditWallets />
-    </div>
-  );
+/**
+ * TCK-3049 (audit 10, chantier G) — « Crédits » : les crédits en circulation et les portefeuilles des agences. Réservée
+ * au `super_admin` (`admin/credit-wallets*` ne déclare aucun geste).
+ */
+export default async function SuperAdminCreditsPage() {
+  // TCK-3037 (ADR-0142 § 2) — avant toute lecture : sans le geste de la page, « Réservé » et rien de lu.
+  const reservee = await garderPageDeConsole('/super-admin/credits');
+  if (reservee) return reservee;
+  return <Credits />;
 }
