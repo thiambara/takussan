@@ -126,7 +126,7 @@ Relevés frais de tous les écrans de la fiche, après la dernière modification
 
 États : a-0 à a-2 sur la base de dev plus les agences semées (Ziguinchor Logis suspendue, Teranga Résidences rejetée, Keur Immo Mbour et Teranga Logis soumises, Keur Fatou Immobilier, Ndar Immo) ; a-3 (chargement) par un perturbateur qui retient `/api/super-admin/agencies*` et réinitialise la requête de la liste : le squelette est enfin capturé ; a-4 par `--bloquer`. Téléphone : la référence est la même pour les cinq écrans (niveau Lecture) ; le relevé du produit est copié sur chacune.
 
-**Défauts corrigés** : aucun dans cette passe (les puces de filtre lisaient déjà les jetons de la petite puce, coque gelée).
+**Défauts corrigés** : la fiche `TCK-3083.json` déclare `persona_par_appareil: { telephone: "console-viewer" }` (écrans 0, 2, 3, 4, avec motif) : la maquette téléphone dessine la barre d'onglets du niveau Lecture ; les relevés du téléphone étaient déjà pris au niveau Lecture. Les puces de filtre lisaient déjà les jetons de la petite puce (coque gelée).
 
 **Écarts acceptés propres à la page** :
 - **1 · Donnée** : noms, villes, revenus, compteurs, activité, nombre de lignes (10 agences contre 6 dessinées) ; d'où les décalages verticaux des lignes et de la légende.

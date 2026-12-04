@@ -91,7 +91,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/users/pag
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3087.json` : les onze écrans des deux pages (approche a), persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
 - [x] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table garde ses six colonnes et la fiche ses deux colonnes (dépannage et activité · sessions et rattachements) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -143,16 +143,16 @@ Relevés frais de tous les écrans de la fiche, après la dernière modification
 | utilisateur a-6 · telephone | 20 | 5 | 1 · 11 | 8,23 | en-tête 0,01 |
 | utilisateur a-6 · 1440 | 57 | 20 | 3 · 14 | 2,77 | rail 0,17 · colonne 0 |
 | utilisateur a-6 · 1280 | 54 | 23 | 3 · 14 | 3,28 | rail 0,17 · colonne 0 |
-| utilisateurs a-0 · telephone | 19 | 14 | 1 · 11 | 6,63 | en-tête 0,01 · onglets 2,82 |
+| utilisateurs a-0 · telephone | 27 | 6 | 1 · 11 | 6,4 | en-tête 0,01 · onglets 0 |
 | utilisateurs a-0 · 1440 | 54 | 20 | 6 · 14 | 2,31 | rail 0,17 · colonne 0 |
 | utilisateurs a-0 · 1280 | 54 | 20 | 6 · 14 | 2,39 | rail 0,17 · colonne 0 |
-| utilisateurs a-1 · telephone | 19 | 14 | 1 · 11 | 6,63 | en-tête 0,01 · onglets 2,82 |
+| utilisateurs a-1 · telephone | 27 | 6 | 1 · 11 | 6,4 | en-tête 0,01 · onglets 0 |
 | utilisateurs a-1 · 1440 | 69 | 28 | 7 · 13 | 2,02 | rail 0,09 · colonne 0,04 |
 | utilisateurs a-1 · 1280 | 69 | 28 | 7 · 13 | 2,16 | rail 0,09 · colonne 0,04 |
-| utilisateurs a-2 · telephone | 19 | 14 | 1 · 11 | 6,63 | en-tête 0,01 · onglets 2,82 |
+| utilisateurs a-2 · telephone | 27 | 6 | 1 · 11 | 6,4 | en-tête 0,01 · onglets 0 |
 | utilisateurs a-2 · 1440 | 69 | 59 | 35 · 13 | 4,37 | rail 0,09 · colonne 0,03 |
 | utilisateurs a-2 · 1280 | 69 | 59 | 35 · 13 | 4,58 | rail 0,09 · colonne 0,03 |
-| utilisateurs a-3 · telephone | 19 | 14 | 1 · 11 | 6,63 | en-tête 0,01 · onglets 2,82 |
+| utilisateurs a-3 · telephone | 27 | 6 | 1 · 11 | 6,4 | en-tête 0,01 · onglets 0 |
 | utilisateurs a-3 · 1440 | 54 | 7 | 5 · 13 | 1,84 | rail 0,17 · colonne 0 |
 | utilisateurs a-3 · 1280 | 54 | 7 | 5 · 13 | 1,93 | rail 0,17 · colonne 0 |
 
@@ -167,7 +167,7 @@ Relevés frais de tous les écrans de la fiche, après la dernière modification
 
 **AC-F3** : « Locataire chez » (rattachement rendu en lien, appariement), « Ce que l'équipe a fait » (onglet rendu, l'activité de l'équipe sous l'autre onglet), jetons de la maquette (`## Livraison`) ; motif commun pour le reste.
 
-**AC-F4 décoché — barre d'onglets du téléphone à 2,82 %** sur la liste des utilisateurs au niveau Support (a-0 à a-3) : la maquette allume « Recherche », la coque allume « Menu ». Écart de coque que la coque gelée n'a pas décidé : signalé à la session (non corrigé, non masqué). Toutes les autres zones ≤ 0,5 %.
+**AC-F4** : toutes les zones ≤ 0,5 % sur les 33 relevés. La barre d'onglets du téléphone au niveau Support (liste, a-0 à a-3) était à 2,82 % (« Menu » allumé contre « Recherche ») : la coque l'a tranché et corrigé (0a35eaa8a) ; re-relevé sur la liste semée, 0 %.
 
 **Écarts acceptés communs à la famille** (ADR-0142, « La coque gelée (2026-12-04) », cités et non rouverts) :
 - **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail, colonne et tête de page à 75-99 % sous le voile de tout dialogue, feuille ou visionneuse) ; filet transparent de `Button` (`bordure 0 → 1`) ; pastille d'état 22/12 ; `X` de fermeture 14,4 contre 18 px ; trait 2 contre 1,9 des icônes lucide ; `EmptyState` et `EtatDeLecture` (icône, largeur de la description).
