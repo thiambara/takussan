@@ -151,11 +151,11 @@
    "nom": "table des abonnements",
    "produit": {
     "boiteDe": "Prochaine échéance",
-    "min": 200
+    "min": 120
    },
    "maquette": {
     "boiteDe": "Prochaine échéance",
-    "min": 200
+    "min": 120
    },
    "contenu": false
   },
@@ -175,9 +175,10 @@
   {
    "appareil": "desktop",
    "nom": "tête de page (titre et sous-titre)",
+   "motif": "w 500 (clôture finale 2026-12-04) : le titre et le sous-titre finissent avant x 620 ; à 1280, la maquette pose le panneau du plan en feuille pleine hauteur dès x 817, le produit à côté de la table (choix écrit dans la Livraison) — la zone ne garde que la tête.",
    "x": 300,
    "y": 20,
-   "w": 560,
+   "w": 500,
    "h": 64
   }
  ],

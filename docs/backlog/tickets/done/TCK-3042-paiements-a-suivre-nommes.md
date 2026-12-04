@@ -83,8 +83,8 @@ Aujourd'hui : `GET /api/admin/payments` (`PaymentSupervisionController::index`, 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3042.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, en-tête de page), alias ; références **gelées par ce ticket** (`fidelite geler`).
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280 la table tient sans défilement horizontal (la colonne Bien · locataire tronque) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
@@ -107,161 +107,55 @@ _(à remplir par implementing-specs)_
 - **Écarts assumés** : « Tout » = en retard + en échec (les restitutions comptées à part, comme la maquette ; l'appel sans `filter[status]` garde son sens) ; `totals` sous `data.totals` et non dans chaque fenêtre (les fenêtres restent des cartes de fournisseurs) ; filtre Canal gardé, replié (Santé ne lit pas les accusés SMS/WhatsApp) ; pas d'encadré « Ce que Wave a annoncé » (corps jamais lu) ; détails « Wave · » et « · Teranga Résidences » des chiffres absents de l'API. Fiche `fidelite/TCK-3042.json`.
 - **Non fait** : AC-F2 à F5 (relevé comparé écran par écran) — captures de contrôle 1440/1280/390 seulement ; à 1280 la table tient (`scrollWidth − innerWidth = 0`).
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-Relevé `releve` puis `compare` de chaque écran de la fiche, à 390 × 844, 1440 × 900 et 1280 × 900. Le balayage final a tourné en série (`--attente 2500`), après la dernière correction.
+**Méthode.** Relevés en série (`releve --attente 2500`, front `localhost:3001`), puis `compare` ; arbre final (coque gelée, commits 8bf4b357e et e8248a772, ADR-0142). Au téléphone, les références des écrans d'état dessinent la liste en lecture : ils sont relevés sur la liste (route nue), pas sur un état que le téléphone n'a pas. Les états « chargement » sont relevés au bureau avec un perturbateur qui suspend la lecture de la liste (`fetch` qui ne rend jamais) puis navigue dans la page. Personas : chaque référence téléphone porte la barre de son propre persona (lecteur sur les écrans réservés, support sur les siens) — aucune `persona_par_appareil` n'est nécessaire. Semis sous `verrous/semis` (`clo3a/semer.php` : 7 reversements, 6 notifications + 1 non appariée, 3 paiements en échec, 1 restitution échue, 2 places d'annuaire), `clo3a/annuler.php` joué au retour : **reste 0**. Passes précédentes : voir l'historique git.
 
-| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
-|---|---|---|---|---|---|
-| a-0 À suivre (tout, 30 jours) | telephone | 17 | 14 | 1 + 8 | 11 % |
-| a-0 À suivre (tout, 30 jours) | bureau-1440 | 35 | 54 | 36 + 7 | 7.19 % |
-| a-0 À suivre (tout, 30 jours) | bureau-1280 | 35 | 54 | 36 + 7 | 7.21 % |
-| a-1 Liste « Fournisseur » ouverte | telephone | 17 | 14 | 1 + 8 | 11 % |
-| a-1 Liste « Fournisseur » ouverte | bureau-1440 | 35 | 58 | 36 + 9 | 8.05 % |
-| a-1 Liste « Fournisseur » ouverte | bureau-1280 | 35 | 58 | 36 + 9 | 8.18 % |
-| a-2 Filtre « Restitutions échues » | telephone | 17 | 7 | 8 + 11 | 9.54 % |
-| a-2 Filtre « Restitutions échues » | bureau-1440 | 33 | 20 | 13 + 10 | 2.8 % |
-| a-2 Filtre « Restitutions échues » | bureau-1280 | 33 | 20 | 13 + 10 | 2.96 % |
-| a-3 Notifications des fournisseurs (au téléphone : la file) | telephone | 17 | 14 | 1 + 8 | 11 % |
-| a-3 Notifications des fournisseurs (au téléphone : la file) | bureau-1440 | 30 | 39 | 17 + 11 | 4.75 % |
-| a-3 Notifications des fournisseurs (au téléphone : la file) | bureau-1280 | 30 | 39 | 17 + 11 | 4.98 % |
-| a-4 Rejouer une notification non appariée | telephone | 17 | 14 | 1 + 8 | 11 % |
-| a-4 Rejouer une notification non appariée | bureau-1440 | 30 | 30 | 32 + 15 | 94.42 % |
-| a-4 Rejouer une notification non appariée | bureau-1280 | 30 | 30 | 32 + 15 | 93.89 % |
-| a-5 Chargement | telephone | 17 | 14 | 1 + 8 | 11 % |
-| a-5 Chargement | bureau-1440 | 30 | 10 | 0 + 50 | 6.98 % |
-| a-5 Chargement | bureau-1280 | 30 | 10 | 0 + 50 | 6.83 % |
-| a-6 Rien à suivre (sous « Tout » seulement) | telephone | — | — | — | non relevé : file vide — il faudrait supprimer les paiements de la base de dev (interdit : ajout seulement) |
-| a-6 Rien à suivre (sous « Tout » seulement) | bureau-1440 | — | — | — | non relevé : file vide — il faudrait supprimer les paiements de la base de dev (interdit : ajout seulement) |
-| a-6 Rien à suivre (sous « Tout » seulement) | bureau-1280 | — | — | — | non relevé : file vide — il faudrait supprimer les paiements de la base de dev (interdit : ajout seulement) |
-| a-7 Erreur de lecture | telephone | 14 | 2 | 13 + 14 | 7.68 % |
-| a-7 Erreur de lecture | bureau-1440 | 30 | 12 | 2 + 14 | 1.32 % |
-| a-7 Erreur de lecture | bureau-1280 | 30 | 12 | 2 + 14 | 1.43 % |
-| a-8 Niveau Lecture : réservé | telephone | 14 | 5 | 0 + 8 | 3.14 % |
-| a-8 Niveau Lecture : réservé | bureau-1440 | 16 | 14 | 2 + 8 | 2.23 % |
-| a-8 Niveau Lecture : réservé | bureau-1280 | 16 | 14 | 2 + 8 | 2.51 % |
+Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3042/clo3/` (`a-<écran>-<appareil>/`).
 
-**Corrections de cette passe** (jetons seulement) :
-
-- Petit texte à 12 px : `text-[0.75rem]` au lieu de `text-xs`, qui donne 10,8 px à la densité ×0,9.
-- Tuiles chiffrées alignées sur la maquette (graisse, interligne 1,5, chasse du titre au bureau seulement).
-- Corps de table à `text-ui` (13 px) et onglets à `text-onglet`.
-- Cellule du total à `text-onglet`.
-- `pl-4` et `pr-4` aux bords de la table.
-- Barre de filtres à `text-ui`.
-- Chevron sur les lignes du téléphone.
-
-**Écarts propres à l'écran :**
-
-- **a-4, reste (AC-F3)** : le dialogue de rejeu n'a pas le bloc « Ce que Wave a annoncé ». Pour l'afficher, il faut lire la charge utile du fournisseur et ajouter des clés de traduction ; c'est un contenu à livrer, hors d'une passe de fidélité.
-- **a-4, bureau** : 94 % de pixels et zone à 97 %. Ce sont le voile et la position du `ui/Dialog` (écart de brique) : la maquette laisse la page lisible derrière un dialogue ancré en haut.
-- **a-1** : la liste « Fournisseur » ouverte est la liste de `ui/Select`, qui n'a pas de coche (écart de brique).
-- **a-5** : le chargement n'est pas reproductible, car les données arrivent avant le relevé. L'écran rendu est donc la page chargée.
-
-**Écarts acceptés, communs à la famille 10 :**
-
-- **Encre douce** de la navigation de la coque et des compteurs (`rgb(76,70,65)` contre `foreground/80`, translucide dans la maquette) : acceptée, TCK-658.
-- **Données de la base de dev** : montants, comptes, noms et dates diffèrent de ceux de la maquette, ainsi que les largeurs et positions qui en découlent. Les relevés comparent la mise en forme, pas les valeurs.
-- **Téléphone, +80 px vertical** : `PageDeConsole` ajoute le titre de page sous la barre du téléphone. C'est un écart de brique.
-- « Aller au contenu principal » et « Service dégradé » : éléments de la coque, absents de la maquette.
-
-**Écarts de brique, signalés et non corrigés ici :**
-
-- `ui/Button` : la maquette (`BoutonConsole`) a h 32, 13 px, rayon 7,2, sans bordure ; le produit a h 28,8, 12,6 px, rayon 9, avec bordure.
-- `ui/Select` : le déclencheur a h 28,8, rayon 9, bordure `rgb(145,134,114)`, 12,6 px, graisse 400 ; la maquette a h 32, rayon 7,2, bordure `--border`, 13 px, graisse 500 et une icône de 12,6 px au trait 2. Dans la liste, les éléments n'ont pas de coche et le fond sélectionné diffère.
-- `ui/Dialog` : le produit est centré, d'environ 345 px ; la maquette mesure 560 px, est ancrée en haut et a un en-tête bordé.
-- `DataTable` : un anneau et une ombre au lieu d'une bordure.
-- `console/StatusBadge` : bordé et de taille différente ; la pastille de la maquette a h 22, px-2, 12 px, sans bordure.
-- **Traits lucide** de 1,5 (bureau) et 1,75 (téléphone) au lieu de 2.
-- `PageDeConsole` : 21,6 px de la tête au contenu au lieu de 18 (+3,6 px).
-- `EtatDeLecture` / `LectureIndisponible` : icône `cloud-off` au lieu de `circle-alert` et du bouton « Réessayer » à `rotate-cw`.
-- `PageReservee` : le titre diffère et le bouton « Ouvrir les rapports » manque.
-- **Zone identique** (AC-F4) : elle couvre la tête de page seule et exclut la coque, qui appartient à un autre agent. Pour vérifier qu'elle détecte bien les écarts, un relevé de Paiements a été comparé à la référence de Reversements : 7,79 % au bureau et 6,55 % au téléphone.
-
-**Critères AC-F après la passe** : AC-F2 et AC-F3 restent ouverts : des écarts de brique sont signalés mais pas résorbés, et a-4 n'a pas le bloc « Ce que Wave a annoncé ». AC-F4 reste ouvert : zone à 97 % sur a-4 au bureau (voile du dialogue). AC-F5 reste ouvert : a-6 n'est pas relevé.
-
-Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3042/` (`a-<écran>-<appareil>/rideau.html`).
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 45 conformes · 44 écarts · 6,36 % (avant : 35 · 54 · 7,19 %) ; a-0 téléphone 17 conformes · 14 écarts · 10,51 % (avant : 17 · 14 · 11 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-**Écart de page fermé (2026-12-03, passe des quatre écarts)** — a-4, le bloc « Ce que Wave a annoncé » est livré. **Aucun changement d'API** : `IntegrationWebhookLogResource` sert déjà `payload`, la vue EXPURGÉE (liste blanche de `WebhookPayloadRedactor` : pour Wave `data.amount`, `data.currency`, `data.payment_status`, `data.client_reference`) et `payload` est un champ permis ; le front ne le demandait pas. `WEBHOOK_LOG_FIELDS` le demande, et le dialogue de rejeu en tire « Paiement reçu de 180 000 F CFA · référence marchande « SEJ-ALM-1123 » · aucun paiement ne lui correspondait à la réception ». Montant pour Wave et Orange Money seulement (francs CFA entiers, `WaveDriver` / `OrangeMoneyDriver`), jamais pour Lemon Squeezy (autre devise) ; aucun bloc pour un corps tronqué, un autre canal, ou une vue sans montant ni référence. Clés `superAdmin.paiements.notifications.dialogue.annonce.*` (fr/en/wo, wo = fr). Tests : `paiements.test.tsx` (le bloc, et son absence sur un corps tronqué), rouges avant, verts après. Relevé avec une notification Wave non appariée posée dans la base de dev puis retirée (script d'annulation joué) : a-4 bureau 1440 · 32 conformes · 28 écarts · 32 + 15 absents · 93,28 % ; bureau 1280 · 32 · 28 · 92,6 % (le pourcentage reste le voile et la position de `ui/Dialog`, écart de brique). Écart accepté : la fin de phrase de la maquette (« aucune réservation de ce montant au moment de la réception ») n'est calculée nulle part ; le bloc dit ce que l'API sait, `matched_count = 0`. AC-F3 n'a plus ce reste. Rapports : `takussan-web/.fidelite/TCK-3042/ecarts4/`.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports : `takussan-web/.fidelite/TCK-3042/clo/`.
-
-| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels | Zones (rail · colonne · tête / en-tête · onglets) |
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels | Zones |
 |---|---|---|---|---|---|---|
-| a-0 À suivre (tout, 30 jours) | telephone | 33 | 17 | 0 + 6 | 11.3 % | 0.01 % · 0.43 % |
-| a-0 À suivre (tout, 30 jours) | bureau-1440 | 113 | 28 | 21 + 4 | 5.21 % | 0.09 % · 0.07 % · 0 % |
-| a-0 À suivre (tout, 30 jours) | bureau-1280 | 113 | 28 | 21 + 4 | 5.02 % | 0.09 % · 0.07 % · 0 % |
-| a-1 Liste « Fournisseur » ouverte | telephone | 33 | 17 | 0 + 6 | 11.3 % | 0.01 % · 0.43 % |
-| a-1 Liste « Fournisseur » ouverte | bureau-1440 | 112 | 33 | 21 + 6 | 6.33 % | 0.09 % · 0.07 % · 0 % |
-| a-1 Liste « Fournisseur » ouverte | bureau-1280 | 112 | 33 | 21 + 6 | 6.28 % | 0.09 % · 0.07 % · 0 % |
-| a-2 Filtre « Restitutions échues » | telephone | 33 | 9 | 8 + 9 | 9.03 % | 0.01 % · 0.43 % |
-| a-2 Filtre « Restitutions échues » | bureau-1440 | 77 | 13 | 13 + 8 | 1.68 % | 0.09 % · 0.07 % · 0 % |
-| a-2 Filtre « Restitutions échues » | bureau-1280 | 77 | 13 | 13 + 8 | 1.79 % | 0.09 % · 0.07 % · 0 % |
-| a-3 Notifications des fournisseurs (au téléphone : la file) | telephone | 33 | 17 | 0 + 6 | 11.3 % | 0.01 % · 0.43 % |
-| a-3 Notifications des fournisseurs (au téléphone : la file) | bureau-1440 | 65 | 44 | 14 + 8 | 4.8 % | 0.09 % · 0.07 % · 0 % |
-| a-3 Notifications des fournisseurs (au téléphone : la file) | bureau-1280 | 65 | 44 | 14 + 8 | 5.1 % | 0.09 % · 0.07 % · 0 % |
-| a-4 Rejouer une notification non appariée | telephone | 33 | 17 | 0 + 6 | 11.3 % | 0.01 % · 0.43 % |
-| a-4 Rejouer une notification non appariée | bureau-1440 | 65 | 36 | 28 + 11 | 93.18 % | 98 % · 98.64 % · 96.94 % |
-| a-4 Rejouer une notification non appariée | bureau-1280 | 65 | 36 | 28 + 11 | 92.51 % | 98 % · 98.64 % · 96.96 % |
-| a-5 Chargement | telephone | 33 | 17 | 0 + 8 | 11.41 % | 0.01 % · 0.43 % |
-| a-5 Chargement | bureau-1440 | 64 | 12 | 1 + 49 | 6.95 % | 0.09 % · 0.14 % · 0 % |
-| a-5 Chargement | bureau-1280 | 64 | 12 | 1 + 49 | 6.75 % | 0.09 % · 0.14 % · 0 % |
-| a-6 Rien à suivre (sous « Tout » seulement) | telephone | 33 | 9 | 8 + 11 | 9.13 % | 0.01 % · 0.43 % |
-| a-6 Rien à suivre (sous « Tout » seulement) | bureau-1440 | 77 | 10 | 3 + 10 | 1.46 % | 0.09 % · 0.14 % · 0 % |
-| a-6 Rien à suivre (sous « Tout » seulement) | bureau-1280 | 77 | 10 | 3 + 10 | 1.59 % | 0.09 % · 0.14 % · 0 % |
-| a-7 Erreur de lecture | telephone | 30 | 4 | 13 + 13 | 7.01 % | 0.01 % · 0.43 % |
-| a-7 Erreur de lecture | bureau-1440 | 63 | 14 | 4 + 13 | 1.16 % | 0.27 % · 0.25 % · 0 % |
-| a-7 Erreur de lecture | bureau-1280 | 63 | 14 | 4 + 13 | 1.26 % | 0.27 % · 0.25 % · 0 % |
-| a-8 Niveau Lecture : réservé | telephone | 26 | 7 | 0 + 7 | 3.14 % | 0.01 % · 0.34 % |
-| a-8 Niveau Lecture : réservé | bureau-1440 | 35 | 21 | 2 + 7 | 2.23 % | 4.69 % · 3.38 % · 0 % |
-| a-8 Niveau Lecture : réservé | bureau-1280 | 35 | 21 | 2 + 7 | 2.51 % | 4.69 % · 3.38 % · 0 % |
+| a-0 À suivre (tout, 30 jours) | telephone | 33 | 17 | 0 + 5 | 9,77 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-0 À suivre (tout, 30 jours) | bureau-1440 | 124 | 17 | 21 + 3 | 5,16 % | rail 0,09 % · colonne 0,07 % · titre de page 0 % |
+| a-0 À suivre (tout, 30 jours) | bureau-1280 | 124 | 17 | 21 + 3 | 4,96 % | rail 0,09 % · colonne 0,07 % · titre de page 0 % |
+| a-1 Liste « Fournisseur » ouverte | telephone | 33 | 17 | 0 + 5 | 9,77 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-1 Liste « Fournisseur » ouverte | bureau-1440 | 123 | 22 | 21 + 5 | 6,28 % | rail 0,09 % · colonne 0,07 % · titre de page 0 % |
+| a-1 Liste « Fournisseur » ouverte | bureau-1280 | 123 | 22 | 21 + 5 | 6,22 % | rail 0,09 % · colonne 0,07 % · titre de page 0 % |
+| a-2 Filtre « Restitutions échues » | telephone | 33 | 17 | 0 + 5 | 9,77 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-2 Filtre « Restitutions échues » | bureau-1440 | 89 | 12 | 2 + 4 | 0,8 % | rail 0,09 % · colonne 0,07 % · titre de page 0 % |
+| a-2 Filtre « Restitutions échues » | bureau-1280 | 89 | 12 | 2 + 4 | 0,84 % | rail 0,09 % · colonne 0,07 % · titre de page 0 % |
+| a-3 Notifications des fournisseurs (au téléphone : la file) | telephone | 33 | 17 | 0 + 5 | 9,77 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-3 Notifications des fournisseurs (au téléphone : la file) | bureau-1440 | 65 | 44 | 14 + 8 | 4,75 % | rail 0,09 % · colonne 0,07 % · titre de page 0 % |
+| a-3 Notifications des fournisseurs (au téléphone : la file) | bureau-1280 | 65 | 44 | 14 + 8 | 5,04 % | rail 0,09 % · colonne 0,07 % · titre de page 0 % |
+| a-4 Rejouer une notification non appariée | telephone | 33 | 17 | 0 + 5 | 9,77 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-4 Rejouer une notification non appariée | bureau-1440 | 65 | 36 | 28 + 11 | 19,7 % | rail 0,09 % · colonne 0,07 % · titre de page 0 % |
+| a-4 Rejouer une notification non appariée | bureau-1280 | 65 | 36 | 28 + 11 | 21,62 % | rail 0,09 % · colonne 0,07 % · titre de page 0 % |
+| a-5 Chargement | telephone | 33 | 17 | 0 + 5 | 9,77 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-5 Chargement | bureau-1440 | 64 | 12 | 1 + 15 | 7,6 % | rail 0,09 % · colonne 0,14 % · titre de page 0 % |
+| a-5 Chargement | bureau-1280 | 64 | 12 | 1 + 15 | 7,36 % | rail 0,09 % · colonne 0,14 % · titre de page 0 % |
+| a-6 Rien à suivre (sous « Tout » seulement) | telephone | 33 | 17 | 0 + 5 | 9,77 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-6 Rien à suivre (sous « Tout » seulement) | bureau-1440 | 77 | 10 | 3 + 10 | 1,46 % | rail 0,09 % · colonne 0,14 % · titre de page 0 % |
+| a-6 Rien à suivre (sous « Tout » seulement) | bureau-1280 | 77 | 10 | 3 + 10 | 1,59 % | rail 0,09 % · colonne 0,14 % · titre de page 0 % |
+| a-7 Erreur de lecture | telephone | 33 | 17 | 0 + 5 | 9,77 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-7 Erreur de lecture | bureau-1440 | 63 | 16 | 3 + 13 | 1,72 % | rail 0,27 % · colonne 0,25 % · titre de page 0 % |
+| a-7 Erreur de lecture | bureau-1280 | 63 | 16 | 3 + 13 | 1,87 % | rail 0,27 % · colonne 0,25 % · titre de page 0 % |
+| a-8 Niveau Lecture : réservé | telephone | 22 | 11 | 0 + 7 | 5,73 % | en-tête du téléphone 0,01 % · barre d'onglets 0,34 % |
+| a-8 Niveau Lecture : réservé | bureau-1440 | 35 | 21 | 2 + 7 | 2,23 % | rail 4,69 % · colonne 3,38 % · titre de page 0 % |
+| a-8 Niveau Lecture : réservé | bureau-1280 | 35 | 21 | 2 + 7 | 2,51 % | rail 4,69 % · colonne 3,38 % · titre de page 0 % |
 
-**État semé** : les relevés a-0 à a-4 sont pris sous le verrou de semis. Le script `clo10/semer.php` ajoute :
-- 6 notifications de fournisseur (`route_name=fidelite-f10`), dont la notification Wave non appariée `T_FID3042_8F2K` ;
-- 3 paiements en échec (`notes=fidelite-f10`).
+**Défauts de page corrigés** : aucun neuf dans les fichiers de Paiements. La restitution échue est désormais semée (`period_start`/`period_end` remplis) : a-2 relevé avec « Restitutions échues 1 ».
 
-`clo10/annuler.php` est joué au retour, et le décompte est à 0 ligne après. La restitution échue n'a pas été posée : `lease_payments.period_start` est NOT NULL. D'où « Restitutions échues 0 », contre 1 dans la maquette.
-
-**Défauts de page corrigés (clôture)** :
-- `payments.tsx` : au téléphone, sous-titre et actions retirés. La fenêtre et l'heure passent sur la ligne « à jour ».
-- `paiements/FileASuivre.tsx` :
-  - la barre d'outils passe de `md:-mb-2` à `md:mb-3` : le choix « Fournisseur » chevauchait la table de 7,2 px, il en est à 10,8 px ;
-  - la ligne « à jour » du téléphone passe de `-mb-3` à `mb-2` : les tuiles la chevauchaient, la maquette laisse 8 px.
-- Fiche : zone de tête ramenée à 36 px de haut, le titre seul. Le sous-titre porte la fenêtre (« 7 » ou « 30 derniers jours »), donnée.
+**États reproduits** : a-4 au bureau sous semis (notification Wave non appariée, `p-rejouer.js`) ; a-5 chargement par `ch-paiements.js` (lecture `/api/super-admin/payments` suspendue, puis l'onglet « À suivre ») ; a-6 « Rien à suivre » par `?jours=7` (aucune ligne sur 7 jours en base de dev) ; a-7 par `--bloquer`.
 
 **Écarts acceptés, par catégorie** :
-1. Donnée : les agences, montants et retards (« 29 j » contre « 18 j »), et l'heure. « Restitutions échues » vaut 0 (ci-dessus).
-2. Brique partagée :
-   - `ui/Dialog` : le voile, d'où des zones à 97–98 % sur a-4 ;
-   - `ui/Select` : rembourrage ;
-   - `EmptyState` : titre 14,4 contre 16 ;
-   - `EtatDeLecture` : icône `cloud-off` au lieu de `circle-alert` ;
-   - `ui/ligne-de-liste` au téléphone : montant centré, en tête dans la maquette ;
-   - le réservé (4,69 et 3,38 %) est accepté par TCK-3037.
-3. Encre opaque : aucune neuve.
-4. Choix assumé : aucun neuf.
-5. Appariement : le h1 « Paiements » est apparié à une entrée de colonne (largeur −578).
+1. Donnée : agences, biens, montants, retards et heure ; cellules « Loyer », « Réservation », « Wave », « Orange Money », « Sans fournisseur » de la maquette absentes du produit (a-0, a-1, a-3 : la base de dev ne porte pas ces lignes) ; « Traitée » et « Non appariée » de a-3 (statuts des notifications semées).
+2. Brique partagée : `ui/Dialog` centré, placé haut dans la maquette (a-4 : 19,7 / 21,6 % au total, zones 0,09 · 0,07 · 0 %) ; `ui/Select` (liste « Fournisseur » sans coche, a-1 ; marge du déclencheur de fenêtre « 30 derniers jours » 7,2 px) ; « Rejouer… » (`ui/Button` ghost : 13 contre 12 px, a-3) ; `EmptyState`, `EtatDeLecture`, `StatusBadge` (« échec », gap 0 contre 3,6) ; `ui/ligne-de-liste` au téléphone ; page réservée (rail 4,69 %, colonne 3,38 %) acceptée par TCK-3037. Coque gelée : au téléphone, 16 px sous la barre contre 12 (+4 px sur tout ce qui suit : tuiles, chevrons des lignes), marge décidée par le gel.
+3. Encre opaque (TCK-658) : 171 nœuds à `rgba(…,0,7–0,8)` dans la maquette contre `rgb(76,70,65)`, sur 25 relevés.
+4. Choix assumé (Livraison) : « Tout » = en retard + en échec ; filtre Canal replié ; détails « Wave · » des chiffres absents de l'API ; la barre de filtres (« Tous », « Tout ce qui est à suivre ») reste visible en chargement, erreur et vide (a-5 à a-7), où la maquette la retire ; pied « Total » rendu sur les écrans où la maquette n'en dessine pas.
+5. Appariement de l'outil : le h1 « Paiements » apparié à une entrée de colonne (largeur) ; « 7 derniers jours » / « 30 derniers jours » apparié au déclencheur de fenêtre.
 
-**Coque (signalé)** : le `py-6` du `main` au téléphone met le contenu 12 px plus bas que la maquette (a-0 téléphone à 11,3 %).
+**AC-F3 (absents)** : « Aller au contenu principal » et « Service dégradé » (coque), rôles « pied total », « table à suivre » et « chiffre-filtre » absents d'une maquette d'état (vide, chargement, erreur, réservé) : motifs ci-dessus ; aucun absent sans motif.
 
-**États non reproductibles tels quels** :
-- a-5 Chargement : les données arrivent avant le relevé.
-- a-1, a-3 et a-4 au téléphone : la maquette montre la file. Ils sont relevés sur la file, sans perturbateur.
+**Coque et briques non décidées par le gel** : `ui/Dialog` (position, catégorie 2, cf. TCK-3044 a-5).
 
-**Verdict** :
-- AC-F5 est coché : neuf écrans sur trois appareils.
-- AC-F4 reste ouvert : a-4 à cause du voile de `ui/Dialog`. Toutes les autres zones sont ≤ 0,43 %, réservé mis à part.
-- AC-F2 et AC-F3 restent ouverts : écarts de brique signalés et restitution échue non semée.
-
-#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
-
-Voile de `ui/Dialog` en jetons (cf. TCK-3036) et `main` du téléphone en `py-4`. Re-relevé a-1 · 1440 (dialogue « fournisseur ») : rail 0,09 %, colonne 0,14 %, titre 0 %. Le `py-6` signalé est corrigé (`SuperAdminShell`). AC-F4 : le motif « voile » est levé ; a-4 reste à re-relever pour cocher (non refait ici).
-Rapports : `takussan-web/.fidelite/TCK-3042/coque2/`.
-
-**Après la passe des briques (2026-12-04)** — écran 0 re-relevé et comparé à la clôture : a-0 · bureau-1440 : 28 → 15 écarts, 5,21 → 5,35 % ; a-0 · telephone : 17 → 17 écarts, 11,3 → 10,01 % (trait des icônes, marges de `Button` et de la rangée d'onglets résorbés). **Tous les écrans re-relevés** sur les trois appareils (a-0 à a-4 sous le verrou de semis, `clo10/semer.php` puis `clo10/annuler.php` : 7 notifications, 7 reversements, 3 paiements posés puis retirés ; la restitution échue de a-2 n'a pas pu être semée, `lease_payments.period_start` désormais obligatoire), rapports `takussan-web/.fidelite/BRIQUES2/re/TCK-3042/` : **a-4 (« Rejouer ») passe de 98 / 98,64 / 96,94 % à rail 0,09 %, colonne 0,07 %, tête 0 %** à 1440 et à 1280 ; toutes les autres zones sont ≤ 0,43 %, sauf a-8 (réservé, rail 4,69 %, colonne 3,38 %), écart accepté par la décision écrite dans TCK-3037. **AC-F4 coché.** AC-F2 et AC-F3 restent ouverts (bloc « Ce que Wave a annoncé » de a-4, contenu de page). Restent de brique, non traités : `DropdownMenu` et panneau droit (non touchés : aucun relevé `/app` ne les ouvre), `ui/Dialog` (position du dialogue, catégorie 2, cf. TCK-3044 a-5).
-
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre final — bureau 1440 (f10-paiements a-0) rail 0,09 %, colonne 0,14 %, titre de page (le sous-titre porte la fenêtre, « 7 » ou « 30 derniers jours » : donnée, hors zone) 0,0 % ; téléphone (f10-paiements a-0) en-tête du téléphone 0,01 %, barre d'onglets 0,45 %. Aucune zone au-dessus de 0,5 % : aucun relevé neuf ne contredit AC-F4. Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3042-*`. Le rail à 4,69 % et la colonne à 3,38 % de l'écran a-8 (niveau lecteur) viennent d'une page réservée sans entrée allumée : comportement accepté par TCK-3037.
+**Critères** : AC-F2 coché (chaque écart du tableau a sa ligne de catégorie), AC-F3 coché, AC-F4 reste coché (zones ≤ 0,45 %, réservé à part).

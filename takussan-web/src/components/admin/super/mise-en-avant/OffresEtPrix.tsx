@@ -80,7 +80,7 @@ export function OffresEtPrix() {
             align: 'end',
             className: 'w-[8.75rem]',
             cell: (p) => (
-              <Button size="sm" variant="ghost" className="text-encre-douce" onClick={() => setChangement({ type: 'prix', offre: p })} data-testid={`offre-prix-${p.id}`}>
+              <Button size="sm" variant="ghost" className="h-[1.75rem] text-detail text-encre-douce" onClick={() => setChangement({ type: 'prix', offre: p })} data-testid={`offre-prix-${p.id}`}>
                 {t('changerLePrix')}
               </Button>
             ),

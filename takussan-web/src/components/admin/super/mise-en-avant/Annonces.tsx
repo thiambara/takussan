@@ -16,7 +16,7 @@ import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { LigneDeListe } from '@/components/ui/ligne-de-liste';
+import { LigneDeListe, MontantDeLigne } from '@/components/ui/ligne-de-liste';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
@@ -338,9 +338,12 @@ function ListeTelephone({ lignes, maintenant }: { readonly lignes: readonly Boos
         <li key={b.id}>
           <LigneDeListe
             className="min-h-16"
+            // Clôture 2026-12-04 — maquette : la ligne ouvre le bien (comme le nom du bien au bureau), chevron, montant en tête.
+            href={`/super-admin/properties?bien=${b.property_id}`}
+            chevron
             titre={l.bien(b)}
             detail={`${l.agence(b)} · ${l.offre(b)} · ${b.status === 'paused' ? t('enPauseCourt') : b.status === 'active' ? t('resteCourt', { reste: l.reste(b) }) : t(`statuts.${b.status}`).toLocaleLowerCase('fr')}`}
-            fin={<span className="text-[0.8125rem] tabular-nums text-muted-foreground">{l.paye(b)}</span>}
+            fin={<MontantDeLigne>{l.paye(b)}</MontantDeLigne>}
           />
         </li>
       ))}

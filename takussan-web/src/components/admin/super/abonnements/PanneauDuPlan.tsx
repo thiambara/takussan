@@ -259,13 +259,13 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
       data-testid="panneau-plan"
       className="flex w-full min-w-0 flex-col rounded-xl border border-border bg-card xl:sticky xl:top-4 xl:max-h-[calc(100dvh-8rem)] xl:w-[28.75rem] xl:flex-none xl:self-start"
     >
-      <div className="flex flex-none items-start gap-2 border-b border-border py-3 pl-4 pr-2">
+      <div className="flex flex-none items-start gap-2 border-b border-border py-3.5 pl-5 pr-3">
         <div className="min-w-0 flex-1">
           <h2
             ref={titre}
             id={champ('titre')}
             tabIndex={-1}
-            className="truncate rounded-sm text-[0.9375rem] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring"
+            className="truncate rounded-sm text-action font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
             {plan ? t('titre', { nom: plan.label }) : t('titreNouveau')}
           </h2>
@@ -279,13 +279,13 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
             </p>
           ) : null}
         </div>
-        <Button type="button" variant="ghost" size="icon" className="size-8 flex-none" onClick={surFermer}>
-          <XIcon className="size-4" aria-hidden="true" />
+        <Button type="button" variant="ghost" size="icon" className="size-8 flex-none text-foreground" onClick={surFermer}>
+          <XIcon className="size-5" aria-hidden="true" />
           <span className="sr-only">{t('fermer')}</span>
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 text-sm">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm">
         <div className="grid grid-cols-2 gap-3">
           <Champ id={champ('nom')} libelle={t('champs.nom')}>
             <Input id={champ('nom')} profil="mots" placeholder={t('champs.nomExemple')} value={b.label} onChange={(e) => changer('label', e.target.value)} />
@@ -328,11 +328,11 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
             onValueChange={(v) => changer('avecEssai', v === 'avec')}
             className="flex flex-wrap gap-4"
           >
-            <label className="flex items-center gap-2 text-[0.8125rem]">
+            <label className="flex items-center gap-2 text-[0.8125rem] font-medium">
               <Radio value="sans" />
               {t('champs.sansEssai')}
             </label>
-            <label className="flex items-center gap-2 text-[0.8125rem]">
+            <label className="flex items-center gap-2 text-[0.8125rem] font-medium">
               <Radio value="avec" />
               {t('champs.avecEssai')}
             </label>
@@ -406,14 +406,14 @@ export function PanneauDuPlan({ plan, surFermer }: PanneauDuPlanProps) {
         ) : null}
       </div>
 
-      <div className="flex flex-none items-center gap-2 border-t border-border px-4 py-3">
+      <div className="flex flex-none items-center gap-2 border-t border-border px-5 py-3">
         {plan ? (
           <Geste geste={GESTE_SUPER_ADMIN}>
             <span className="mr-auto flex flex-col">
               <Button
                 type="button"
                 variant="ghost"
-                className="h-7 justify-start px-0 text-[0.8125rem] text-destructive hover:bg-transparent hover:underline"
+                className="h-7 justify-start px-0 text-[0.8125rem] text-destructive hover:bg-transparent hover:underline disabled:text-muted-foreground"
                 disabled={agences > 0}
                 aria-describedby={agences > 0 ? champ('supprimer-bloque') : undefined}
                 onClick={() => {
