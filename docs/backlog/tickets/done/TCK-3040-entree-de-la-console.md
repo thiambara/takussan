@@ -103,4 +103,4 @@ tous classés : densité ×0,9 au bureau (titre 30 → 28, « Annuler » 14 → 
 code de récupération » non repris, phrase « Saisissez le code à 6 chiffres… » ajoutée (choix écrits, fiche). AC-F2 et AC-F3
 restent cochés ; a-1 non relevé (une invitation acceptée s'écrirait en base).
 
-**Coque gelée (2026-12-04)** : écran de tête re-relevé (bureau 1440 (entree a-0) ; téléphone (entree a-0)). La fiche ne déclare aucune zone de coque pour cet écran, aucun AC-F4 à réviser. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3040-*`.
+**Coque gelée (2026-12-04)** : écran de tête re-relevé (bureau 1440 (entree a-0) ; téléphone (entree a-0)). La fiche ne déclare aucune zone de coque pour cet écran : aucun AC-F4 à réviser. Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3040-*`.

@@ -174,7 +174,7 @@ références gelées de la console (`docs/qa/audit-ux-2026-11/fidelite/reference
 
 Au téléphone, la cible de l'onglet est la rangée dessinée, 33 px (au-dessus des 24 px de WCAG 2.5.8, sous les 44 px
 d'avant) : un pseudo-élément de 44 px est rogné par le défilement horizontal de la rangée et la fait défiler en hauteur
-(mesuré : `scrollHeight` 39 contre 33). Écart accepté, catégorie 4. Le reste de la passe est porté par des jetons (ou des
+(mesuré : `scrollHeight` 39 contre 33). Écart accepté, catégorie 4. *Levé par la coque gelée (2026-12-04, ci-dessous) : 44 px, sans défilement.* Le reste de la passe est porté par des jetons (ou des
 variantes `portee-console:` / `bureau-console:` sur les classes INTERNES d'une brique, qu'aucun appelant ne fusionne) dont
 la valeur hors de la console est l'ancienne : marge (10,8) et interligne (19,5) de `Button`, marge gauche (9) de
 `Select`, interligne de la petite `PuceDeFiltre`, champ de `DebouncedSearchInput` (`rounded-md`, 13 px, loupe de 15 px ; sa hauteur reste celle de la primitive,
@@ -235,6 +235,28 @@ plusieurs maquettes, et ce qui reste un écart est écrit ici avec sa catégorie
   (`encre-douce-inverse`) ; l'encre inactive (`muted-foreground` contre `foreground/70`) relève de la catégorie 3. Les
   puces de la liste des agences, qui surchargeaient la brique (`h-8` : 28,8 px, interligne 18,6), lisent désormais les
   jetons de la petite puce (30 px, interligne 19,5).
+- **Onglets de page (`SousNavigation`) au téléphone : 44 px de cible, et aucun défilement vertical.** La passe des
+  briques s'était arrêtée à 33 px (plus haut). Le pseudo-élément de 44 px avait été retiré parce que le conteneur de
+  défilement le rognait. Le filet et le fond passent maintenant sur une enveloppe, hors de ce conteneur, et le conteneur
+  porte un remplissage vertical compensé par une marge négative :
+  - 8 px au-dessus, dans le `pt-2` de la racine collante de `PageHeader` : la barre de la coque finit à y 60 ;
+  - 3 px au-dessous, à cheval sur le filet.
+
+  Le `::before` de chaque onglet couvre ce remplissage : la cible fait 44 px. Mesuré au navigateur : elle va de y 60 à
+  y 104, la barre garde y ≤ 59 et le contenu garde y ≥ 104. Le `scrollHeight` égale le `clientHeight` au téléphone
+  (44/44) comme au bureau (32/32). Le px de défilement venait du trait de l'onglet courant (`after:-bottom-px
+  after:h-0.5`) : sa moitié basse tombait dans le filet, hors de la boîte de remplissage. Le trait est désormais
+  `after:bottom-0 after:h-px`.
+
+  Comparaison produit avant/après, sur les 18 écrans de tête à onglets :
+  - **au téléphone, rien de visible ne bouge** (le trait d'1 px était déjà le seul visible, comme dans la maquette) ;
+  - **au bureau, le trait apparaît.** Le même rognage, sur une hauteur fractionnaire (densité ×0,9), l'effaçait
+    entièrement, dans la maquette comme dans le produit : l'onglet courant n'était distingué que par la couleur de son
+    texte (WCAG 1.4.1). Écart accepté, catégorie 4. La zone « onglets » des fiches passe de 0,19 à 0,47 % (TCK-3075)
+    et à 0,50 % (TCK-3076).
+
+  Une limite : quand la rangée colle et que la page défile dessous, les 2 px de cible sous le filet prennent le toucher
+  du contenu qui passe là.
 - **Les gestes d'en-tête ne se perdent plus au téléphone.** Un détail déclare à la barre (`DeclarerEnTete actions`) ce que
   son en-tête de bureau porte. « ⋯ » ouvre ces actions, suivies de « Menu de la console », et une ligne choisie referme
   la feuille. Les dialogues restent tenus par la page. Pages vérifiées :
@@ -255,6 +277,16 @@ plusieurs maquettes, et ce qui reste un écart est écrit ici avec sa catégorie
   1. « ⋯ » montre Suspendre et « Profil public » ;
   2. Suspendre referme la feuille et ouvre la confirmation ;
   3. après Échap, aucun dialogue ne reste ouvert, la page n'est pas inerte et le défilement n'est pas verrouillé.
+
+- **La barre d'onglets du téléphone suit la décision 9, pas les maquettes qui s'en écartent.** Deux familles
+  dessinent une autre barre, et ces écarts sont acceptés en catégorie 4 :
+  - `f09-agences` a-0 (super-admin) dessine celle du lecteur, en 4 cases avec « Agences » allumé : 10,5 % (TCK-3083) ;
+  - `f12-collecte` et `f12-observatoire` placent « Recherche » en troisième case, là où le support la met en deuxième
+    (TCK-3061) : 7,18 % (TCK-3067, TCK-3068).
+
+  Les rangées d'onglets de la famille 13 (TCK-3072, TCK-3078, TCK-3079 : 3,3 à 6,5 %) restent l'écart déjà accepté plus
+  haut. Une correction : la première lecture des zones, pendant cette passe, n'avait retenu que celles marquées « oui ».
+  Les notes des tickets ont été réécrites sur la lecture complète, et AC-F4 de TCK-3083 est décoché.
 
 **Preuve.** Relevés avant et après de `/app` et du site public, sur les mêmes pages que la passe des briques. Pour les
 calques, la preuve tient en deux parties. Au bureau : le menu ouvert et le panneau ouvert de `/app`. Au téléphone : le

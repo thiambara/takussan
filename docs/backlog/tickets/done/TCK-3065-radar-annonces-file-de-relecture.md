@@ -207,4 +207,4 @@ Zones — la fiche n’héritait pas des zones de la coque (`zones` en texte lib
 **Not explained, so AC-F2/F3 stay unticked**
 - The entry panel (a-3) and the failure state (a-7, 14 %) were not judged beyond the gap count.
 
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (f12-annonces a-0) rail 0,17 %, colonne 0,15 % ; téléphone (f12-annonces a-0) en-tête du téléphone 0,01 %, barre d'onglets 0,0 %. Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3065-*`.
+**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre final — bureau 1440 (f12-annonces a-0) rail 0,17 %, colonne 0,15 % ; téléphone (f12-annonces a-0) en-tête du téléphone 0,01 %, barre d'onglets 0,0 %. Aucune zone au-dessus de 0,5 % : aucun relevé neuf ne contredit AC-F4. Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3065-*`.

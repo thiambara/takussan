@@ -211,4 +211,4 @@ Décision de la session (2026-12-04) : `/super-admin/radar/targets/[id]` ne déc
 
 AC-F : inchangés.
 
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (f12-collecte a-0) rail 0,09 %, colonne 0,15 % ; téléphone (f12-collecte a-0) en-tête du téléphone 0,01 %. Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3067-*`.
+**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre final — bureau 1440 (f12-collecte a-0) rail 0,09 %, colonne 0,15 % ; téléphone (f12-collecte a-0) en-tête du téléphone 0,01 %, barre d'onglets 7,18 %. Barre d'onglets du téléphone à 7,18 % : la maquette f12 place « Recherche » en troisième case, la coque la place en deuxième (onglets du niveau support, décision 9 de l'ADR-0142 et TCK-3061). Catégorie 4, préexistant (7,17 % avant la coque gelée). Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3067-*`.

@@ -83,4 +83,23 @@ describe('SousNavigation — les onglets de l’entrée courante, filtrés par g
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => onglets(SUPER, <SousNavigation onglets={['/super-admin/inconnue']} />)).toThrow(/inventaire/);
   });
+
+  it('coque gelée (2026-12-04) — 44 px de cible au téléphone, sans défilement vertical : le filet est hors du conteneur de défilement', () => {
+    chemin = '/super-admin/reports';
+    onglets(VIEWER);
+    const rangee = screen.getByTestId('sous-navigation');
+    const nav = screen.getByRole('navigation', { name: 'Pages : Rapports' });
+    // Le filet et le fond sur l'enveloppe ; le conteneur de défilement porte le remplissage compensé (8 px + 3 px).
+    expect(rangee).toHaveClass('border-b', 'border-border');
+    expect(nav).not.toHaveClass('border-b');
+    expect(nav).toHaveClass('overflow-x-auto', 'max-md:-mt-2', 'max-md:pt-2', 'max-md:-mb-0.75', 'max-md:pb-0.75');
+    for (const lien of within(nav).getAllByRole('link')) {
+      // La cible de 44 px : 8 + 33 + 3, dans le remplissage — ni rognée, ni débordante.
+      expect(lien).toHaveClass('max-md:before:absolute', 'max-md:before:-top-2', 'max-md:before:-bottom-0.75');
+    }
+    // Le trait de l'onglet courant reste dans la boîte de remplissage (`-bottom-px` débordait d'1 px : 34 contre 33).
+    const courant = within(nav).getAllByRole('link').find((l) => l.getAttribute('aria-current') === 'page');
+    expect(courant).toHaveClass('after:bottom-0', 'after:h-px');
+    expect(courant?.className).not.toMatch(/after:-bottom-px/);
+  });
 });

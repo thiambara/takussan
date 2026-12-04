@@ -275,4 +275,4 @@ La case est celle de la partie connectée (`ui/Checkbox`, coche lucide), le libe
 
 **AC-F2 et AC-F3 cochés** : le seul reste non expliqué était la case ; elle est là, et chaque écart et absent du tableau a sa catégorie ci-dessus. AC-F4 reste coché (relevé frais : rail 0,17 %, colonne 0,15 %, en-tête du téléphone 0,01 % sur a-0 ; a-1 hors compte, voile du `Dialog`).
 
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (f12-fiche-annonceur a-0) rail 0,17 %, colonne 0,15 % ; téléphone (f12-fiche-annonceur a-0) en-tête du téléphone 0,01 %. Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3062-*`.
+**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre final — bureau 1440 (f12-fiche-annonceur a-0) rail 0,17 %, colonne 0,15 % ; téléphone (f12-fiche-annonceur a-0) en-tête du téléphone 0,01 %. Aucune zone au-dessus de 0,5 % : aucun relevé neuf ne contredit AC-F4. Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3062-*`.

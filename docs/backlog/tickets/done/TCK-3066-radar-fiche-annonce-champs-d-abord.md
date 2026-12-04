@@ -243,4 +243,4 @@ Zones : la fiche étend `TCK-3036.json`. Relevé frais : rail 0,17 %, colonne 0,
 
 **AC-F2 et AC-F3 cochés** : le seul reste non expliqué était le formulaire du téléphone ; il est fait, et chaque écart et absent du tableau a sa catégorie ci-dessus.
 
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (f12-fiche-annonce a-0) rail 0,17 %, colonne 0,15 % ; téléphone (f12-fiche-annonce a-0). Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3066-*`.
+**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre final — bureau 1440 (f12-fiche-annonce a-0) rail 0,17 %, colonne 0,15 % ; téléphone (f12-fiche-annonce a-0) en-tête du téléphone 5,94 %. En-tête du téléphone à 5,94 % : le titre est une donnée (« Darou Salam · n° 23 » contre « Mermoz · n° 1042 », catégorie 1), comme le relève déjà la clôture. AC-F4 reste coché. Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3066-*`.
