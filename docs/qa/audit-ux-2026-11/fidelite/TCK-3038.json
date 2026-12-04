@@ -117,7 +117,10 @@
   "alias": {
     "lundi 23 novembre": "<jour de la mesure>",
     "à jour à 14:02": "à jour à <heure>",
-    "Bonjour Mariama": "Bonjour <prénom>"
+    "Bonjour Mariama": "Bonjour <prénom>",
+    "Rapports ›": "Rapports",
+    "Tous les rapports ›": "Tous les rapports",
+    "Tout le journal ›": "Tout le journal"
   },
   "ancres": [],
   "ignorer": [],

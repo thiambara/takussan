@@ -74,7 +74,7 @@ function BoutonTester({ regleId }: { readonly regleId: number }) {
   return (
     <span className="inline-flex flex-col items-end gap-1">
       <Button type="button" variant="ghost" size="sm" onClick={() => tester.mutate()} disabled={tester.isPending}>
-        <Send className="size-3.5" aria-hidden="true" />
+        <Send className="size-3.5 stroke-2" aria-hidden="true" />
         {tester.isSuccess ? t('testSent') : t('test')}
       </Button>
       {/* P228.04 (TCK-2216) — un test refusé se dit. */}
@@ -98,7 +98,7 @@ function EchecsDEnvoi({ regle }: { readonly regle: RegleDAlerte }) {
     : null;
   const valeur = (
     <>
-      <CircleAlert className="size-3.5" aria-hidden="true" />
+      <CircleAlert className="size-3.5 stroke-2" aria-hidden="true" />
       {regle.failure_count}
     </>
   );
@@ -129,7 +129,7 @@ function Canaux({ regle }: { readonly regle: RegleDAlerte }) {
     <span className="flex flex-wrap gap-1">
       {regle.channels.map((c) => (
         <span key={c} className="inline-flex h-5.5 items-center gap-1 rounded-md bg-muted px-1.5 text-xs text-encre-douce">
-          {c === 'email' ? <Mail className="size-3" aria-hidden="true" /> : <span className="text-[0.6875rem] font-bold" aria-hidden="true">#</span>}
+          {c === 'email' ? <Mail className="size-3 stroke-2" aria-hidden="true" /> : <span className="text-[0.6875rem] font-bold" aria-hidden="true">#</span>}
           {canal(c)}
         </span>
       ))}
@@ -184,10 +184,10 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
         <span className="flex items-center justify-end gap-1">
           <BoutonTester regleId={r.id} />
           <Button type="button" variant="ghost" size="icon-sm" aria-label={t('rules.editAria', { evenement: libelle(r.event) })} onClick={() => onModifier(r)}>
-            <Pencil className="size-3.5" aria-hidden="true" />
+            <Pencil className="size-3.5 stroke-2" aria-hidden="true" />
           </Button>
           <Button type="button" variant="ghost" size="icon-sm" aria-label={`${tCommon('actions.delete')} — ${libelle(r.event)}`} onClick={() => onSupprimer(r)}>
-            <Trash2 className="size-3.5" aria-hidden="true" />
+            <Trash2 className="size-3.5 stroke-2" aria-hidden="true" />
           </Button>
         </span>
       ),
@@ -264,7 +264,7 @@ export function ReglesDesAlertes() {
   const nouvelle = telephone ? null : (
     <Geste geste={GESTE_REGLES}>
       <Button type="button" onClick={() => setDialogue({ regle: null })}>
-        <Plus className="size-4" aria-hidden="true" />
+        <Plus className="size-4 stroke-2" aria-hidden="true" />
         {t('newRule')}
       </Button>
     </Geste>

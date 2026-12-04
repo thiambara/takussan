@@ -111,7 +111,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
         data-etat="incident"
       >
         <div className="relative flex min-h-[52px] max-md:bg-destructive/[0.07] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-          <TriangleAlert className="size-[18px] flex-none text-destructive md:size-4" strokeWidth={1.75} aria-hidden="true" />
+          <TriangleAlert className="size-[18px] flex-none text-destructive" strokeWidth={1.75} aria-hidden="true" />
           <p className="min-w-0 flex-1 text-[14px]">
             <strong className="font-semibold text-destructive">{titre}</strong>
             {aVoir > 0 ? <span className="text-encre-douce max-md:hidden"> · {t('alertes.aVoir', { count: aVoir })}</span> : null}

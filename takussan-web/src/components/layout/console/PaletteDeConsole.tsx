@@ -360,7 +360,7 @@ function ContenuDeLaPalette({
       </div>
       <p
         data-slot="pied-de-la-palette"
-        className="hidden h-[2.25rem] shrink-0 items-center gap-4 border-t border-border bg-muted/40 px-4 text-detail text-muted-foreground md:flex"
+        className="hidden h-[2.25rem] shrink-0 items-center gap-4 border-t border-border bg-muted/40 px-4 text-detail leading-normal text-muted-foreground md:flex"
       >
         <span>↑ ↓ {t('piedChoisir')}</span>
         <span>↵ {t('piedOuvrir')}</span>

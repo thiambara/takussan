@@ -139,3 +139,43 @@ _(à remplir par implementing-specs)_
 AC-F4 non coché (zones sous dialogue). AC-F2/F3/F5 restent ouverts. Rapports : `takussan-web/.fidelite/TCK-3039/`.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 55 conformes · 45 écarts · 4,86 % (avant : 55 · 45 · 4,86 %) ; a-0 téléphone 35 conformes · 19 écarts · 14,27 % (avant : 35 · 19 · 14,19 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés frais : a-0, a-2, a-9, a-10, a-3 (dialogue « Nouvelle règle » ouvert par le perturbateur) × téléphone, 1440.
+Rapports : `takussan-web/.fidelite/CLO08/TCK-3039-a-*`.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones de la coque |
+|---|---|---|---|---|---|
+| a-0 · 1440 | 58 | 42 | 22 · 6 | 4,83 | rail 0,09 · colonne 0,01 |
+| a-0 · téléphone | 33 | 21 | 7 · 6 | 14,31 | en-tête 0,01 · onglets 0,43 |
+| a-2 · 1440 | 58 | 80 | 20 · 5 | 6,54 | rail 0,09 · colonne 0,01 |
+| a-2 · téléphone | 30 | 24 | 0 · 6 | 11,36 | en-tête 0,01 · onglets 0,43 |
+| a-3 · 1440 | 58 | 99 | 33 · 9 | 82,22 | rail 98 · colonne 98,99 (voile) |
+| a-3 · téléphone | 30 | 24 | 0 · 6 | 11,36 | en-tête 0,01 · onglets 0,43 (sans édition au téléphone, comme la maquette) |
+| a-9 · 1440 | 44 | 28 | 31 · 6 | 4,39 | rail 0,09 · colonne 0,01 |
+| a-9 · téléphone | 25 | 15 | 7 · 6 | 8,91 | en-tête 0,01 · onglets 0,34 |
+| a-10 · 1440 | 54 | 29 | 28 · 6 | 4,46 | rail 0,17 · colonne 0,01 |
+| a-10 · téléphone | 30 | 15 | 7 · 5 | 8,88 | en-tête 0,01 · onglets 0 |
+
+Corrigés (vérifiés au relevé frais) : puces du journal en `taille="sm"` — hauteur 30 et marges 10,8 conformes (étaient
+32,4 / 12,6) ; leurs positions restent décalées (x −10,4, y +15,6, voir plus bas) ; « 30 derniers jours » en `text-detail`
+(taille et interligne conformes ; reste la largeur +7,2 = le `pl-2` compté dans le nœud, bord droit identique) ; trait 2 des
+icônes de la table des règles (`stroke-2` : `Send`, `CircleAlert`, `Mail`, `Pencil`, `Trash2`, `Plus` — plus aucune ligne
+« trait » au rapport de a-2).
+
+AC-F4 **décoché** : zones de la coque ≤ 0,5 % sur les cinq écrans relevés (sous le dialogue de a-3 au bureau : voile de
+`ui/Dialog`, cat. 2) ; a-1, a-4, a-5, a-6, a-7, a-8 ne sont pas relevés, donc pas prouvés. AC-F2 et AC-F3 **restent
+ouverts** — ce qui reste, exactement :
+- `SousNavigation` (« Déclenchées », « Règles ») 14 px contre 12,6 dans cette maquette — les autres familles (f13 santé)
+  dessinent 14 : incohérence des maquettes, à trancher à la valeur majoritaire et à écrire ; elle décale le journal de 15,6 px
+  (« y » des puces et de la table).
+- Puces : interligne 18,6 contre 19,5 (`text-ui` sous la puce `sm`).
+- En-têtes de la table des règles 11/600 capitales (`DataTable` de la console, ADR-0142 amendement) contre 12/500 de cette
+  maquette — même incohérence, à écrire comme acceptée.
+- « Tester » 32 px / 13 contre 28 / 12 (bouton `sm` de la maquette) ; canal « E-mail » pastille (fond `muted`, rayon 7,2)
+  contre cellule sans fond ; « À voir » de `SousNavigation` : pastille ambre contre cellule.
+- États a-1, a-4 à a-8 non relevés dans cette passe : a-1 (une alerte ouverte) et a-4/a-5 (test envoyé / refusé) demandent
+  un perturbateur par écran, non écrit (« Tester » appelle l'API ; il faudrait répondre sur place, sans écrire) ; a-6 « Rien n'a
+  sonné » et a-7 « Aucune règle » exigent de supprimer des lignes ; a-8 (chargement) : `--bloquer` rend l'état d'erreur, pas le
+  chargement (la lecture passe par le BFF du navigateur).

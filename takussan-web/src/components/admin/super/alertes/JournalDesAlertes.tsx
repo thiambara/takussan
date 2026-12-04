@@ -421,23 +421,23 @@ export function JournalDesAlertes() {
         <div className="space-y-3">
           {/* Au téléphone, pas de puces (maquette a-0) : la liste se range d’elle-même en « À voir » puis « Vues ». */}
           <RangeeDePuces aria-label={t('filtersAria')} className="-mx-4 items-center px-4 max-md:hidden md:mx-0 md:flex-wrap md:px-0">
-            <PuceDeFiltre active={etat === 'to_see'} compte={aVoir} onClick={() => setEtat('to_see')}>
+            <PuceDeFiltre taille="sm" active={etat === 'to_see'} compte={aVoir} onClick={() => setEtat('to_see')}>
               {t('filters.toSee')}
             </PuceDeFiltre>
-            <PuceDeFiltre active={etat === 'all'} compte={toutes.data?.meta.total} onClick={() => setEtat('all')}>
+            <PuceDeFiltre taille="sm" active={etat === 'all'} compte={toutes.data?.meta.total} onClick={() => setEtat('all')}>
               {t('filters.all')}
             </PuceDeFiltre>
             {familles.length > 1 ? (
               <>
                 <span className="mx-1 h-5 w-px flex-none self-center bg-border" aria-hidden="true" />
                 {familles.map((f) => (
-                  <PuceDeFiltre key={f} active={filtreFamille === f} onClick={() => setFiltreFamille((c) => (c === f ? null : f))}>
+                  <PuceDeFiltre key={f} taille="sm" active={filtreFamille === f} onClick={() => setFiltreFamille((c) => (c === f ? null : f))}>
                     {famille(f)}
                   </PuceDeFiltre>
                 ))}
               </>
             ) : null}
-            <span className="ml-auto flex-none self-center pl-2 text-xs whitespace-nowrap text-muted-foreground">{t('filters.since')}</span>
+            <span className="ml-auto flex-none self-center pl-2 text-detail whitespace-nowrap text-muted-foreground">{t('filters.since')}</span>
           </RangeeDePuces>
 
           {journal.isPending || journal.error ? (

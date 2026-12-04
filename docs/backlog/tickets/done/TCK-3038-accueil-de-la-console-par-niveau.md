@@ -178,3 +178,44 @@ _(à remplir par implementing-specs)_
 AC-F4 coché : zones de la coque ≤ 0,5 % sur tous les écrans. AC-F2/F3/F5 restent ouverts (rideau à valider par la session, écart de brique). Rapports : `takussan-web/.fidelite/TCK-3038/`.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 56 conformes · 53 écarts · 15,87 % (avant : 62 · 54 · 8,63 %) ; a-0 téléphone 30 conformes · 20 écarts · 7,54 % (avant : 30 · 21 · 7,2 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Au bureau, l'état du jour diffère de la maquette : une alerte « E-mail dégradé » ouvre l'accueil, et les données sont celles de décembre. Les 15,87 % et la baisse des conformes (62 → 56) viennent de cet état, pas des briques ; la mesure n'est pas comparable à l'avant.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés frais, écrans 0, 4, 5, 6 × téléphone, 1440, 1280. Rapports : `takussan-web/.fidelite/CLO08/TCK-3038-a-*`.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones de la coque |
+|---|---|---|---|---|---|
+| a-0 · 1440 | 59 | 52 | 17 · 15 | 15,95 | rail 0,09 · colonne 0,01 |
+| a-0 · 1280 | 59 | 52 | 17 · 15 | 16,24 | rail 0,09 · colonne 0,01 |
+| a-0 · téléphone | 31 | 19 | 8 · 10 | 7,57 | en-tête 0,01 · onglets 0,43 |
+| a-4 · 1440 | 45 | 46 | 3 · 4 | 11,77 | rail 0,09 · colonne 0,01 |
+| a-4 · 1280 | 45 | 46 | 3 · 4 | 11,64 | rail 0,09 · colonne 0,01 |
+| a-4 · téléphone | 23 | 11 | 3 · 13 | 6,11 | en-tête 0,01 · onglets 0,34 |
+| a-5 · 1440 | 55 | 39 | 8 · 7 | 12,75 | rail 0,17 · colonne 0,01 |
+| a-5 · 1280 | 55 | 39 | 8 · 7 | 12,73 | rail 0,17 · colonne 0,01 |
+| a-5 · téléphone | 27 | 19 | 3 · 5 | 6,83 | en-tête 0,01 · onglets 0 |
+| a-6 · 1440 | 76 | 35 | 17 · 15 | 5,72 | rail 0 · colonne 0,01 |
+| a-6 · 1280 | 76 | 35 | 17 · 15 | 6,2 | rail 0 · colonne 0,01 |
+| a-6 · téléphone | 40 | 12 | 4 · 9 | 6,22 | en-tête 0,01 · onglets 0,08 |
+
+Corrigés : triangle de l'incident à 18 px au bureau aussi (`BandeauSante`, `md:size-4` retiré : 14,4 contre 18 de la
+maquette a-6) ; alias de fiche « Rapports › », « Tous les rapports › », « Tout le journal › » (la maquette écrit le chevron
+en caractère, le produit en icône : bords droits identiques, 1395,8).
+
+Écarts acceptés : encre opaque (cat. 3) ; bordure transparente de `Button` « Ouvrir » (cat. 2) ; date, prénom, montants,
+« +12 ce mois », taux de prélèvement absent à 0 F (cat. 1, déjà dans la fiche) ; pastille de niveau poussée par la date plus
+longue (« vendredi 4 décembre ») ; libellé de destination de « Ce mois » relevé avec son chevron côté maquette (cat. 5).
+
+AC-F2 et AC-F3 **restent ouverts** — ce qui reste, exactement :
+- **a-0, a-4, a-5 non reproductibles** : la base de dev est en incident (courrier au pilote `log`, santé `degraded`) ; la
+  remettre à « Tout fonctionne » change la configuration, pas des lignes. Le bandeau d'incident remplace « Tout fonctionne »
+  et décale tout le contenu de 30 à 48 px (les « y » des rapports) ; la ligne de maintenance (`lucide-info`) est un état
+  global (bandeau sur toutes les pages) qu'il ne faut pas semer pendant que d'autres familles relèvent.
+- **a-6, files de « À traiter » à semer** (blocs présents d'un seul côté, pas des données) : « Paiements en échec »
+  (`lucide-credit-card`, « Voir »), « Reversements » « À approuver » (`lucide-landmark`, « Approuver »), « Propositions »
+  (`lucide-list-tree`, « Trier ») ; et à l'inverse « Relances Radar dues », « Réponses Radar à lire », « Passages en agence »,
+  « Annonces Radar à relire » présentes dans la base et absentes de la maquette (non reproductible sans supprimer).
+- a-1 (chargement : la lecture est faite côté serveur, `--bloquer` ne la suspend pas), a-2 (files toutes à 0 : supprimer),
+  a-3 (une file en échec : casser un service) : non reproductibles.
+
+AC-F4 reste coché (zones de la coque ≤ 0,5 % partout).

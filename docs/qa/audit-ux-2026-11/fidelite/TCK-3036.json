@@ -107,7 +107,7 @@
     "persona": "console-super-admin (c-0, c-3, c-5, c-7, c-8) · console-support (c-1, c-6) · console-viewer (c-2, c-4) — jetons à preuve du second facteur (`personas.json`, `secondFacteur`)",
     "etat": "La coque seule est jugée : le contenu de chaque écran appartient à sa page (accueil TCK-3038, agences TCK-3082…). Écrans 0-2 : chaque niveau sur une page de sa famille ; 3-4 : « Aller à » ouvert, requête « dakar » ; 5-6 : menu du compte ouvert ; 7 : session d’impersonation ouverte ; 8 : santé dégradée (`GET /api/admin/health` ≠ ok).",
     "defiler": null,
-    "perturber": null
+    "perturber": "c-3, c-4 : clic sur « Aller à… » de la colonne (au téléphone : la loupe de l’en-tête), puis « dakar » saisi dans le champ (setter natif + événement `input`), 2,5 s ; c-5, c-6 : clic sur le pied de la colonne (au téléphone : l’onglet « Menu ») ; c-7 : témoin `impersonation_active` posé et `fetch` de `GET /api/impersonation/current` répondu dans le navigateur (session factice, cible « Awa Ndiaye », fin à +25 min), attente de la relecture à intervalle (60 s) — aucune écriture en base. Scripts hors dépôt (rapport de clôture, 2026-12-04)."
   },
   "roles": [
     {
@@ -162,7 +162,8 @@
       "nom": "console · barre d'onglets",
       "maquette": {
         "boiteDe": "Menu",
-        "min": 56
+        "min": 56,
+        "tag": "nav"
       },
       "produit": {
         "slot": "onglets-de-la-console"
@@ -178,7 +179,24 @@
     {
       "appareil": "desktop",
       "nom": "colonne",
-      "role": "console · colonne"
+      "role": "console · colonne",
+      "sauf": [
+        {
+          "nom": "initiales de l’opérateur connecté",
+          "x": 10,
+          "y": 850,
+          "w": 34,
+          "h": 34
+        },
+        {
+          "nom": "nom de l’opérateur connecté",
+          "x": 51,
+          "y": 845,
+          "w": 145,
+          "h": 20
+        }
+      ],
+      "motif_sauf": "Donnée : l’opérateur connecté (initiales, nom) diffère entre la maquette (« MD », « Mariama Diallo ») et la persona de relevé ; ~0,40 % de la colonne à lui seul, sur tous les écrans. Seuls ces deux rectangles sont retirés du compte (relatifs au coin de la zone) : la pastille de niveau, le chevron, les compteurs et les lignes restent jugés."
     },
     {
       "appareil": "mobile",
@@ -238,16 +256,16 @@
     {
       "ecran": "c-*",
       "element": "pastilles de file du rail et des onglets (Argent, Radar, KYC « 1 », Radar « 5 »), point de santé rouge de « Plateforme » / « Santé »",
-      "propriete": "pixels de zone (rail ≤ 0,25 %, colonne ≤ 0,41 %, onglets ≤ 0,83 % : sous 0,5 % sauf les onglets du support)",
+      "propriete": "pixels de zone (clôture 2026-12-04 : rail ≤ 0,17 %, colonne ≤ 0,15 %, onglets ≤ 0,43 %)",
       "exception": "donnee",
-      "motif": "Comptes et santé de la base de dev (pilote `log` du courrier : santé `degraded`, point rouge sur « Plateforme ») ; seul le compte de file du support passe 0,5 % dans les onglets."
+      "motif": "Comptes et santé de la base de dev (pilote `log` du courrier : santé `degraded`, point rouge sur « Plateforme » / « Santé ») ; KYC « 2 » contre « 1 ». Nom et initiales de l’opérateur hors compte (`sauf` de la zone « colonne »)."
     },
     {
       "ecran": "c-*-bureau-1440",
-      "element": "compte « Alertes » de la colonne",
-      "propriete": "retrait du texte 190,6 → 197,7",
-      "exception": "technique",
-      "motif": "La maquette mesure la pastille (18 × 18) comme nœud de texte, le produit le chiffre qu’elle centre (même pastille de 18 px au même x 247) ; le texte masqué au lecteur d’écran (`sr-only`) du compte décale ensuite l’appariement des nœuds du pied (« MD », nom), qui sont identiques."
+      "element": "compte de file d’une ligne de la colonne (« 99+ », « 8 »)",
+      "propriete": "présent d’un seul côté",
+      "exception": "donnee",
+      "motif": "Clôture du 2026-12-04 : la pastille porte désormais son chiffre (le nom lu `sr-only` est son voisin), comme la maquette — « 99+ » est conforme nœud à nœud ; l’outil apparie le contenu d’un rôle par ligne et ignore le texte `sr-only` (1 × 1). Reste « 8 » de « Référentiels » (maquette) : aucune proposition de référentiel en attente dans la base de dev — compte de la base, pixels de la colonne ≤ 0,15 %."
     },
     {
       "ecran": "c-2-*",
@@ -255,6 +273,20 @@
       "propriete": "couleur `foreground/75` → `encre-douce`",
       "exception": "accessibilite",
       "motif": "Même exception d’encre opaque (corrigée de `muted-foreground` à `encre-douce` par cette passe)."
+    },
+    {
+      "ecran": "c-7-*",
+      "element": "session d’impersonation",
+      "propriete": "état",
+      "exception": "technique",
+      "motif": "Clôture du 2026-12-04 : relevée sans écrire en base — le perturbateur pose le témoin `impersonation_active` et répond à `GET /api/impersonation/current` dans le navigateur. Le bandeau décale la coque de 36 px : les zones de la fiche (y 4) n’y résolvent pas ; mesurées à la main sous le bandeau : rail 0,09 %, colonne 0,02 %, en-tête du téléphone 0,01 %."
+    },
+    {
+      "ecran": "c-5-*, c-6-*",
+      "element": "colonne sous le menu du compte ouvert",
+      "propriete": "pixels de zone 5,1 à 6,5 %",
+      "exception": "donnee",
+      "motif": "Le menu (330 px, ancré au bas) recouvre la colonne : son contenu diffère par l’opérateur (nom, courriel), la phrase d’aide existante du niveau (plus longue d’une ligne, écart accepté) et « Ouvrir mon espace Takussan », absent faute d’espace d’agence du super-admin de dev — la zone n’est pas à contenu identique sur ces écrans."
     }
   ],
   "_lisez-moi": "Format des sélecteurs : celui de `scripts/fidelite/comparer.mjs` (`choisir`) — `slot` côté produit (data-slot posé par la coque), `zone`/`boiteDe` côté maquette, qui ne porte pas ces slots. `coque: false` : les rôles de coque de `/app` (`roles-coque.json`) ne s'appliquent pas à la console. Les fiches TCK-3038 et TCK-3039 étendent celle-ci (`etend`).",
