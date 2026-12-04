@@ -310,9 +310,9 @@ function FormulaireCible({ cible, onFermer, onEnregistree }: FormulaireCibleProp
           value: ACTUEL,
           label: auMoins !== '' && auPlus !== ''
             ? t('form.bedroomsRange', { min: auMoins, max: auPlus })
-            : auPlus !== '' ? t('form.bedroomsUpTo', { max: auPlus }) : t('form.bedroomsAtLeast', { count: auMoins }),
+            : auPlus !== '' ? t('form.bedroomsUpTo', { max: auPlus }) : t('form.bedroomsAtLeast', { min: auMoins }),
         }]),
-    ...CHAMBRES_AU_MOINS.map((n) => ({ value: String(n), label: t('form.bedroomsAtLeast', { count: n }) })),
+    ...CHAMBRES_AU_MOINS.map((n) => ({ value: String(n), label: t('form.bedroomsAtLeast', { min: n }) })),
   ];
 
   // ── Fraîcheur : les valeurs usuelles ; une autre valeur enregistrée se propose aussi.

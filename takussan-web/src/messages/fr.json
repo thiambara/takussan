@@ -17984,7 +17984,7 @@
               "rent": "Location",
               "sale": "Vente"
             },
-            "bedroomsAtLeast": "{count} et plus",
+            "bedroomsAtLeast": "{min} et plus",
             "bedroomsRange": "{min} à {max}",
             "bedroomsUpTo": "{max} au plus",
             "priceNone": "Aucun",
