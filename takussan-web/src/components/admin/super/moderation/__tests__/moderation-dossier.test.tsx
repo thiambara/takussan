@@ -72,7 +72,7 @@ describe('AC1 — un doublon ×4 : une ligne, les deux annonces côte à côte, 
 
     await screen.findByTestId('moderation-dossier');
     await choisirMotif(user, 'Doublon');
-    await user.click(screen.getByRole('button', { name: /Masquer l'annonce/ }));
+    await user.click(screen.getByRole('button', { name: /Masquer l’annonce/ }));
 
     await waitFor(() => expect(screen.queryByTestId('dossier-subject:property:12')).toBeNull());
     expect(screen.getByTestId('moderation-rendue')).toHaveTextContent('« Villa F5 avec piscine aux Almadies » : Masqué · 4 soupçons fermés');
@@ -160,8 +160,8 @@ describe('le bien signalé et le bien à valider', () => {
     monter([SIGNALE]);
     const decisions = await screen.findByTestId('moderation-decisions');
     expect(within(decisions).getAllByRole('button').map((b) => b.textContent?.replace(/[A-Z]$/, ''))).toEqual([
-      expect.stringContaining('Masquer l\'annonce'),
-      expect.stringContaining('Supprimer l\'annonce'),
+      expect.stringContaining('Masquer l’annonce'),
+      expect.stringContaining('Supprimer l’annonce'),
       expect.stringContaining('Classer le signalement'),
     ]);
     expect(screen.getByTestId('moderation-pied')).toHaveTextContent('seule la plateforme peut la remettre en ligne');
@@ -184,7 +184,7 @@ describe('le bien signalé et le bien à valider', () => {
     const pied = await screen.findByTestId('moderation-pied');
     expect(within(pied).queryByRole('button', { name: /Refuser/ })).toBeNull();
     expect(pied).not.toHaveTextContent('seule la plateforme');
-    expect(within(pied).getByRole('button', { name: /Approuver l'avis/ })).toBeInTheDocument();
+    expect(within(pied).getByRole('button', { name: /Approuver l’avis/ })).toBeInTheDocument();
   });
 });
 
@@ -194,9 +194,9 @@ describe('le motif', () => {
     api.sur('POST', /review(:|%3A)7\/decide$/, { data: { id: 'review:7', decision: 'hide', closed: ['review:7'] } });
     monter([AVIS_SIGNALE], '', 'review');
     await screen.findByTestId('moderation-dossier');
-    expect(screen.getByRole('button', { name: /Masquer l'avis/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Masquer l’avis/ })).toBeDisabled();
     await choisirMotif(user, 'Spam');
-    await user.click(screen.getByRole('button', { name: /Masquer l'avis/ }));
+    await user.click(screen.getByRole('button', { name: /Masquer l’avis/ }));
     await waitFor(() => expect(api.appels().filter((a) => a.methode === 'POST')).toHaveLength(1));
     expect(api.appels().find((a) => a.methode === 'POST')?.corps).toEqual({ decision: 'hide', reason_code: 'spam' });
   });
@@ -206,7 +206,7 @@ describe('le motif', () => {
     monter([AVIS_SIGNALE], '', 'review');
     await screen.findByTestId('moderation-dossier');
     await choisirMotif(user, 'Autre motif');
-    const bouton = screen.getByRole('button', { name: /Masquer l'avis/ });
+    const bouton = screen.getByRole('button', { name: /Masquer l’avis/ });
     expect(bouton).toBeDisabled();
     expect(screen.getByText('Écrivez la précision pour pouvoir décider.')).toBeInTheDocument();
     const precision = screen.getByLabelText('Précision · obligatoire pour « Autre motif »');
@@ -230,7 +230,7 @@ describe('AC9 — la prise en charge', () => {
     api.refuser('POST', /review(:|%3A)7\/decide$/, 409, { code: 'moderation.claimed_by_other', message: 'BRUT de l’API' });
     monter([AVIS_SIGNALE], '', 'review');
     await screen.findByTestId('moderation-dossier');
-    await user.click(screen.getByRole('button', { name: /Approuver l'avis/ }));
+    await user.click(screen.getByRole('button', { name: /Approuver l’avis/ }));
     const erreur = await screen.findByTestId('moderation-erreur');
     expect(erreur).toHaveTextContent('Ce dossier est pris en charge par un autre modérateur');
     expect(erreur).not.toHaveTextContent('BRUT');
@@ -299,9 +299,9 @@ describe('AC10 — au téléphone, le motif s’ouvre en feuille du bas', () => 
     const dossier = await screen.findByTestId('moderation-dossier');
     await user.click(within(screen.getByTestId('moderation-decisions')).getByRole('button', { name: /Masquer/ }));
 
-    const feuille = await screen.findByRole('dialog', { name: 'Masquer l\'avis' });
+    const feuille = await screen.findByRole('dialog', { name: 'Masquer l’avis' });
     expect(api.appels().filter((a) => a.methode === 'POST')).toEqual([]);
-    const confirmer = within(feuille).getByRole('button', { name: 'Masquer l\'avis' });
+    const confirmer = within(feuille).getByRole('button', { name: 'Masquer l’avis' });
     expect(confirmer).toBeDisabled();
     await user.click(within(feuille).getByRole('combobox', { name: 'Motif' }));
     await user.click(await screen.findByRole('option', { name: 'Spam' }));
@@ -311,6 +311,37 @@ describe('AC10 — au téléphone, le motif s’ouvre en feuille du bas', () => 
     // Hors « une à la fois », le téléphone revient à la liste : le dossier quitte l’URL.
     await waitFor(() => expect(navigationDeTest.requete()).toBe(''));
     expect(dossier.closest('aside')).toHaveClass('hidden');
+    vi.restoreAllMocks();
+  });
+});
+
+describe('clôture du 2026-12-04 — au téléphone, le dossier ouvert depuis la file est une entrée d’historique', () => {
+  it('ouvrir depuis la liste empile une entrée (la flèche de la barre et le retour système rendent la file) ; « Suivant » la remplace', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'matchMedia').mockImplementation((requete: string) => ({
+      matches: requete.includes('48rem'),
+      media: requete,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }));
+    const empiler = vi.spyOn(window.history, 'pushState');
+    monter([DOUBLON, SIGNALE]);
+    const ligne = await screen.findByTestId('dossier-subject:property:12');
+    await user.click(within(ligne).getByRole('button'));
+    await waitFor(() => expect(navigationDeTest.requete()).toBe('dossier=subject%3Aproperty%3A12'));
+    expect(empiler).toHaveBeenCalledTimes(1);
+
+    const dossier = await screen.findByTestId('moderation-dossier');
+    // La barre de la coque porte « ← » et la nature : celle du dossier ne vit plus qu'au panneau de la tablette.
+    expect(within(dossier).getByRole('button', { name: 'Retour à la file' }).parentElement).toHaveClass('hidden', 'md:flex');
+    await user.click(within(dossier).getByRole('button', { name: /Suivant/ }));
+    await waitFor(() => expect(navigationDeTest.requete()).toContain('dossier=subject%3Aproperty%3A'));
+    expect(navigationDeTest.requete()).not.toContain('%3A12');
+    expect(empiler).toHaveBeenCalledTimes(1);
     vi.restoreAllMocks();
   });
 });

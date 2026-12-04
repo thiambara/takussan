@@ -74,7 +74,7 @@ function useNomDuGabarit() {
 function Bascule({ fenetre, onChange }: { readonly fenetre: Fenetre; readonly onChange: (f: Fenetre) => void }) {
   const t = useTranslations('superAdmin.webVitals');
   return (
-    <div role="group" aria-label={t('fenetre')} className="inline-flex h-8 items-center rounded-md border border-border bg-card p-0.5 text-sm">
+    <div role="group" aria-label={t('fenetre')} className="inline-flex h-[2rem] items-center rounded-md border border-border bg-card p-0.5 text-ui">
       {FENETRES.map((jours) => (
         <button
           key={jours}
@@ -225,7 +225,7 @@ function TableDeVitesse({ lignes, fenetre }: { readonly lignes: readonly LigneDe
                 colSpan={2}
                 scope="colgroup"
                 data-testid={`en-tete-${m}`}
-                className={cn(th, 'border-l text-xs tracking-normal text-foreground normal-case')}
+                className={cn(th, 'border-l text-detail leading-normal tracking-normal text-foreground normal-case')}
               >
                 <EnTeteDeMesure metrique={m} />
               </th>
@@ -243,7 +243,7 @@ function TableDeVitesse({ lignes, fenetre }: { readonly lignes: readonly LigneDe
         </thead>
         <tbody>
           {lignes.map((ligne) => (
-            <tr key={ligne.template} className="h-10">
+            <tr key={ligne.template} className="h-11">
               <th scope="row" className="border-b border-border px-3 pl-4 text-left font-medium text-foreground">
                 {nom(ligne.template)}
               </th>

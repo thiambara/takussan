@@ -199,10 +199,10 @@ export function CeMoisTelephone({ mois, className }: { readonly mois: Mois; read
 }
 
 /** Le `viewer` n'a pas « À traiter » : à sa place, les rapports qu'il vient lire. */
-export function CarteRapports({ href }: { readonly href: string }) {
+export function CarteRapports({ href, className }: { readonly href: string; readonly className?: string }) {
   const t = useTranslations('superAdmin.accueil.rapports');
   return (
-    <section className="rounded-xl border border-border bg-card" aria-labelledby="accueil-rapports" data-testid="carte-rapports">
+    <section className={cn('rounded-xl border border-border bg-card', className)} aria-labelledby="accueil-rapports" data-testid="carte-rapports">
       <div className="flex h-[48px] items-center gap-2 border-b border-border px-4">
         <h2 id="accueil-rapports" className="min-w-0 flex-1 truncate text-[15px] font-semibold">
           {t('titre')}
@@ -214,8 +214,9 @@ export function CarteRapports({ href }: { readonly href: string }) {
       </div>
       <ul className="divide-y divide-border">
         {(['croissance', 'revenu', 'cohortes', 'volume'] as const).map((cle) => (
-          <li key={cle}>
-            <Link href={href} className="flex min-h-[52px] items-center gap-3 px-4 hover:bg-muted/40">
+          // La hauteur sur la ligne, filet compris (maquette : 52 px de pas) : sur le lien, le filet s'y ajoutait.
+          <li key={cle} className="flex min-h-[52px]">
+            <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 px-4 hover:bg-muted/40">
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] font-medium">{t(`${cle}.titre`)}</span>
                 <span className="block truncate text-detail text-muted-foreground">{t(`${cle}.detail`)}</span>
@@ -226,5 +227,16 @@ export function CarteRapports({ href }: { readonly href: string }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Le `viewer` au téléphone (maquette a-4) : « Rapports » en une ligne, sous « Ce mois ». */
+export function LigneRapportsTelephone({ href, className }: { readonly href: string; readonly className?: string }) {
+  const t = useTranslations('superAdmin.accueil.rapports');
+  return (
+    <Link href={href} className={cn('flex min-h-[52px] items-center gap-2 rounded-xl border border-border bg-card px-4', className)} data-testid="ligne-rapports">
+      <span className="flex-1 text-[15px] font-medium">{t('titre')}</span>
+      <ChevronRight className="size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
+    </Link>
   );
 }

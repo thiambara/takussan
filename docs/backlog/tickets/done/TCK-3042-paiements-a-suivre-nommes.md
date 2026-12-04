@@ -85,8 +85,8 @@ Aujourd'hui : `GET /api/admin/payments` (`PaymentSupervisionController::index`, 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3042.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, en-tête de page), alias ; références **gelées par ce ticket** (`fidelite geler`).
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280 la table tient sans défilement horizontal (la colonne Bien · locataire tronque) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -185,3 +185,82 @@ Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3042/` (`a-<é
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 45 conformes · 44 écarts · 6,36 % (avant : 35 · 54 · 7,19 %) ; a-0 téléphone 17 conformes · 14 écarts · 10,51 % (avant : 17 · 14 · 11 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
 
 **Écart de page fermé (2026-12-03, passe des quatre écarts)** — a-4, le bloc « Ce que Wave a annoncé » est livré. **Aucun changement d'API** : `IntegrationWebhookLogResource` sert déjà `payload`, la vue EXPURGÉE (liste blanche de `WebhookPayloadRedactor` : pour Wave `data.amount`, `data.currency`, `data.payment_status`, `data.client_reference`) et `payload` est un champ permis ; le front ne le demandait pas. `WEBHOOK_LOG_FIELDS` le demande, et le dialogue de rejeu en tire « Paiement reçu de 180 000 F CFA · référence marchande « SEJ-ALM-1123 » · aucun paiement ne lui correspondait à la réception ». Montant pour Wave et Orange Money seulement (francs CFA entiers, `WaveDriver` / `OrangeMoneyDriver`), jamais pour Lemon Squeezy (autre devise) ; aucun bloc pour un corps tronqué, un autre canal, ou une vue sans montant ni référence. Clés `superAdmin.paiements.notifications.dialogue.annonce.*` (fr/en/wo, wo = fr). Tests : `paiements.test.tsx` (le bloc, et son absence sur un corps tronqué), rouges avant, verts après. Relevé avec une notification Wave non appariée posée dans la base de dev puis retirée (script d'annulation joué) : a-4 bureau 1440 · 32 conformes · 28 écarts · 32 + 15 absents · 93,28 % ; bureau 1280 · 32 · 28 · 92,6 % (le pourcentage reste le voile et la position de `ui/Dialog`, écart de brique). Écart accepté : la fin de phrase de la maquette (« aucune réservation de ce montant au moment de la réception ») n'est calculée nulle part ; le bloc dit ce que l'API sait, `matched_count = 0`. AC-F3 n'a plus ce reste. Rapports : `takussan-web/.fidelite/TCK-3042/ecarts4/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports : `takussan-web/.fidelite/TCK-3042/clo/`.
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels | Zones (rail · colonne · tête / en-tête · onglets) |
+|---|---|---|---|---|---|---|
+| a-0 À suivre (tout, 30 jours) | telephone | 33 | 17 | 0 + 6 | 11.3 % | 0.01 % · 0.43 % |
+| a-0 À suivre (tout, 30 jours) | bureau-1440 | 113 | 28 | 21 + 4 | 5.21 % | 0.09 % · 0.07 % · 0 % |
+| a-0 À suivre (tout, 30 jours) | bureau-1280 | 113 | 28 | 21 + 4 | 5.02 % | 0.09 % · 0.07 % · 0 % |
+| a-1 Liste « Fournisseur » ouverte | telephone | 33 | 17 | 0 + 6 | 11.3 % | 0.01 % · 0.43 % |
+| a-1 Liste « Fournisseur » ouverte | bureau-1440 | 112 | 33 | 21 + 6 | 6.33 % | 0.09 % · 0.07 % · 0 % |
+| a-1 Liste « Fournisseur » ouverte | bureau-1280 | 112 | 33 | 21 + 6 | 6.28 % | 0.09 % · 0.07 % · 0 % |
+| a-2 Filtre « Restitutions échues » | telephone | 33 | 9 | 8 + 9 | 9.03 % | 0.01 % · 0.43 % |
+| a-2 Filtre « Restitutions échues » | bureau-1440 | 77 | 13 | 13 + 8 | 1.68 % | 0.09 % · 0.07 % · 0 % |
+| a-2 Filtre « Restitutions échues » | bureau-1280 | 77 | 13 | 13 + 8 | 1.79 % | 0.09 % · 0.07 % · 0 % |
+| a-3 Notifications des fournisseurs (au téléphone : la file) | telephone | 33 | 17 | 0 + 6 | 11.3 % | 0.01 % · 0.43 % |
+| a-3 Notifications des fournisseurs (au téléphone : la file) | bureau-1440 | 65 | 44 | 14 + 8 | 4.8 % | 0.09 % · 0.07 % · 0 % |
+| a-3 Notifications des fournisseurs (au téléphone : la file) | bureau-1280 | 65 | 44 | 14 + 8 | 5.1 % | 0.09 % · 0.07 % · 0 % |
+| a-4 Rejouer une notification non appariée | telephone | 33 | 17 | 0 + 6 | 11.3 % | 0.01 % · 0.43 % |
+| a-4 Rejouer une notification non appariée | bureau-1440 | 65 | 36 | 28 + 11 | 93.18 % | 98 % · 98.64 % · 96.94 % |
+| a-4 Rejouer une notification non appariée | bureau-1280 | 65 | 36 | 28 + 11 | 92.51 % | 98 % · 98.64 % · 96.96 % |
+| a-5 Chargement | telephone | 33 | 17 | 0 + 8 | 11.41 % | 0.01 % · 0.43 % |
+| a-5 Chargement | bureau-1440 | 64 | 12 | 1 + 49 | 6.95 % | 0.09 % · 0.14 % · 0 % |
+| a-5 Chargement | bureau-1280 | 64 | 12 | 1 + 49 | 6.75 % | 0.09 % · 0.14 % · 0 % |
+| a-6 Rien à suivre (sous « Tout » seulement) | telephone | 33 | 9 | 8 + 11 | 9.13 % | 0.01 % · 0.43 % |
+| a-6 Rien à suivre (sous « Tout » seulement) | bureau-1440 | 77 | 10 | 3 + 10 | 1.46 % | 0.09 % · 0.14 % · 0 % |
+| a-6 Rien à suivre (sous « Tout » seulement) | bureau-1280 | 77 | 10 | 3 + 10 | 1.59 % | 0.09 % · 0.14 % · 0 % |
+| a-7 Erreur de lecture | telephone | 30 | 4 | 13 + 13 | 7.01 % | 0.01 % · 0.43 % |
+| a-7 Erreur de lecture | bureau-1440 | 63 | 14 | 4 + 13 | 1.16 % | 0.27 % · 0.25 % · 0 % |
+| a-7 Erreur de lecture | bureau-1280 | 63 | 14 | 4 + 13 | 1.26 % | 0.27 % · 0.25 % · 0 % |
+| a-8 Niveau Lecture : réservé | telephone | 26 | 7 | 0 + 7 | 3.14 % | 0.01 % · 0.34 % |
+| a-8 Niveau Lecture : réservé | bureau-1440 | 35 | 21 | 2 + 7 | 2.23 % | 4.69 % · 3.38 % · 0 % |
+| a-8 Niveau Lecture : réservé | bureau-1280 | 35 | 21 | 2 + 7 | 2.51 % | 4.69 % · 3.38 % · 0 % |
+
+**État semé** : les relevés a-0 à a-4 sont pris sous le verrou de semis. Le script `clo10/semer.php` ajoute :
+- 6 notifications de fournisseur (`route_name=fidelite-f10`), dont la notification Wave non appariée `T_FID3042_8F2K` ;
+- 3 paiements en échec (`notes=fidelite-f10`).
+
+`clo10/annuler.php` est joué au retour, et le décompte est à 0 ligne après. La restitution échue n'a pas été posée : `lease_payments.period_start` est NOT NULL. D'où « Restitutions échues 0 », contre 1 dans la maquette.
+
+**Défauts de page corrigés (clôture)** :
+- `payments.tsx` : au téléphone, sous-titre et actions retirés. La fenêtre et l'heure passent sur la ligne « à jour ».
+- `paiements/FileASuivre.tsx` :
+  - la barre d'outils passe de `md:-mb-2` à `md:mb-3` : le choix « Fournisseur » chevauchait la table de 7,2 px, il en est à 10,8 px ;
+  - la ligne « à jour » du téléphone passe de `-mb-3` à `mb-2` : les tuiles la chevauchaient, la maquette laisse 8 px.
+- Fiche : zone de tête ramenée à 36 px de haut, le titre seul. Le sous-titre porte la fenêtre (« 7 » ou « 30 derniers jours »), donnée.
+
+**Écarts acceptés, par catégorie** :
+1. Donnée : les agences, montants et retards (« 29 j » contre « 18 j »), et l'heure. « Restitutions échues » vaut 0 (ci-dessus).
+2. Brique partagée :
+   - `ui/Dialog` : le voile, d'où des zones à 97–98 % sur a-4 ;
+   - `ui/Select` : rembourrage ;
+   - `EmptyState` : titre 14,4 contre 16 ;
+   - `EtatDeLecture` : icône `cloud-off` au lieu de `circle-alert` ;
+   - `ui/ligne-de-liste` au téléphone : montant centré, en tête dans la maquette ;
+   - le réservé (4,69 et 3,38 %) est accepté par TCK-3037.
+3. Encre opaque : aucune neuve.
+4. Choix assumé : aucun neuf.
+5. Appariement : le h1 « Paiements » est apparié à une entrée de colonne (largeur −578).
+
+**Coque (signalé)** : le `py-6` du `main` au téléphone met le contenu 12 px plus bas que la maquette (a-0 téléphone à 11,3 %).
+
+**États non reproductibles tels quels** :
+- a-5 Chargement : les données arrivent avant le relevé.
+- a-1, a-3 et a-4 au téléphone : la maquette montre la file. Ils sont relevés sur la file, sans perturbateur.
+
+**Verdict** :
+- AC-F5 est coché : neuf écrans sur trois appareils.
+- AC-F4 reste ouvert : a-4 à cause du voile de `ui/Dialog`. Toutes les autres zones sont ≤ 0,43 %, réservé mis à part.
+- AC-F2 et AC-F3 restent ouverts : écarts de brique signalés et restitution échue non semée.
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+Voile de `ui/Dialog` en jetons (cf. TCK-3036) et `main` du téléphone en `py-4`. Re-relevé a-1 · 1440 (dialogue « fournisseur ») : rail 0,09 %, colonne 0,14 %, titre 0 %. Le `py-6` signalé est corrigé (`SuperAdminShell`). AC-F4 : le motif « voile » est levé ; a-4 reste à re-relever pour cocher (non refait ici).
+Rapports : `takussan-web/.fidelite/TCK-3042/coque2/`.
+
+**Après la passe des briques (2026-12-04)** — écran 0 re-relevé et comparé à la clôture : a-0 · bureau-1440 : 28 → 15 écarts, 5,21 → 5,35 % ; a-0 · telephone : 17 → 17 écarts, 11,3 → 10,01 % (trait des icônes, marges de `Button` et de la rangée d'onglets résorbés). **Tous les écrans re-relevés** sur les trois appareils (a-0 à a-4 sous le verrou de semis, `clo10/semer.php` puis `clo10/annuler.php` : 7 notifications, 7 reversements, 3 paiements posés puis retirés ; la restitution échue de a-2 n'a pas pu être semée, `lease_payments.period_start` désormais obligatoire), rapports `takussan-web/.fidelite/BRIQUES2/re/TCK-3042/` : **a-4 (« Rejouer ») passe de 98 / 98,64 / 96,94 % à rail 0,09 %, colonne 0,07 %, tête 0 %** à 1440 et à 1280 ; toutes les autres zones sont ≤ 0,43 %, sauf a-8 (réservé, rail 4,69 %, colonne 3,38 %), écart accepté par la décision écrite dans TCK-3037. **AC-F4 coché.** AC-F2 et AC-F3 restent ouverts (bloc « Ce que Wave a annoncé » de a-4, contenu de page). Restent de brique, non traités : `DropdownMenu` et panneau droit (non touchés : aucun relevé `/app` ne les ouvre), `ui/Dialog` (position du dialogue, catégorie 2, cf. TCK-3044 a-5).
+

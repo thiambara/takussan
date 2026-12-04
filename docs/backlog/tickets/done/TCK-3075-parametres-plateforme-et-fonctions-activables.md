@@ -166,3 +166,59 @@ Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDE
 **Critères :** AC-F5 coché (le tableau). AC-F6 ouvert : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe, mais le relevé ne prouve pas que la barre collante laisse le dernier champ visible à 1280. AC-F2/F3 ouverts : les écarts de brique. AC-F4 ouvert : colonne 0,53 %, onglets 4,1 % sur l'écran 10.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 62 conformes · 23 écarts · 7,27 % (avant : 61 · 27 · 6,7 %) ; a-0 téléphone 31 conformes · 13 écarts · 10,51 % (avant : 31 · 13 · 10,44 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés du 2026-12-04, tous postérieurs au dernier changement de code de la page (un rapport plus ancien est refusé par le script de tableau), front `localhost:3001`, API `127.0.0.1:8002`. Les états que la base de dev ne montre pas sont obtenus par `--fixtures` (réponse de l'API réécrite dans le navigateur, rien en base, `meta.fixtures.appliquees` vérifié non vide sur chaque relevé) ou, pour les tâches en échec, par trois lignes `failed_jobs` AJOUTÉES sous le verrou `semis` puis retirées (« posés : 3 », « retirés : 3 »). Zones : « ≤ 0,5 partout » quand aucune zone ne dépasse 0,5 %.
+
+Écran 7 : `--fixtures ff-vide.json` (catalogue vide). Écrans 0, 1, 3, 4 au téléphone : page seule, la maquette y dit « Les réglages se modifient depuis le bureau ». États atteints vérifiés (`barre : 2 modifications`, `recap`, agence « Dakar Immo » choisie, récapitulatif « Ouvrir … à toutes les agences ? »).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones |
+|---|---|---|---|---|---|
+| `console-f13-parametres` a-0 · telephone | 31 | 13 | 6 · 11 | 10,7 | ≤ 0,5 partout |
+| `console-f13-parametres` a-0 · bureau-1440 | 64 | 24 | 16 · 26 | 6,62 | ≤ 0,5 partout |
+| `console-f13-parametres` a-0 · bureau-1280 | 64 | 24 | 15 · 26 | 7,12 | ≤ 0,5 partout |
+| `console-f13-parametres` a-1 · telephone | 31 | 13 | 6 · 11 | 10,7 | ≤ 0,5 partout |
+| `console-f13-parametres` a-1 · bureau-1440 | 64 | 31 | 18 · 31 | 7,12 | onglets (SousNavigation, TCK-3037) 5,44 |
+| `console-f13-parametres` a-1 · bureau-1280 | 64 | 31 | 17 · 31 | 7,73 | onglets (SousNavigation, TCK-3037) 5,52 |
+| `console-f13-parametres` a-2 · telephone | 31 | 17 | 0 · 4 | 7,41 | ≤ 0,5 partout |
+| `console-f13-parametres` a-2 · bureau-1440 | 65 | 26 | 16 · 7 | 2,31 | ≤ 0,5 partout |
+| `console-f13-parametres` a-2 · bureau-1280 | 65 | 26 | 16 · 7 | 2,67 | ≤ 0,5 partout |
+| `console-f13-parametres` a-3 · telephone | 31 | 17 | 0 · 4 | 7,41 | ≤ 0,5 partout |
+| `console-f13-parametres` a-3 · bureau-1440 | 65 | 43 | 21 · 20 | 15,27 | tête de page (titre et sous-titre) 24,46 ; onglets (SousNavigation, TCK-3037) 24,81 |
+| `console-f13-parametres` a-3 · bureau-1280 | 65 | 43 | 21 · 20 | 16,8 | tête de page (titre et sous-titre) 28,93 ; onglets (SousNavigation, TCK-3037) 25,56 |
+| `console-f13-parametres` a-4 · telephone | 31 | 17 | 0 · 4 | 7,41 | ≤ 0,5 partout |
+| `console-f13-parametres` a-4 · bureau-1440 | 66 | 33 | 18 · 12 | 3,56 | ≤ 0,5 partout |
+| `console-f13-parametres` a-4 · bureau-1280 | 66 | 33 | 18 · 12 | 3,86 | ≤ 0,5 partout |
+| `console-f13-parametres` a-7 · telephone | 31 | 7 | 10 · 4 | 6,39 | ≤ 0,5 partout |
+| `console-f13-parametres` a-7 · bureau-1440 | 63 | 12 | 2 · 3 | 0,81 | ≤ 0,5 partout |
+| `console-f13-parametres` a-7 · bureau-1280 | 63 | 12 | 2 · 3 | 0,89 | ≤ 0,5 partout |
+| `console-f13-parametres` a-9 · telephone | 31 | 10 | 1 · 3 | 20,48 | ≤ 0,5 partout |
+| `console-f13-parametres` a-9 · bureau-1440 | 63 | 13 | 3 · 4 | 13,97 | ≤ 0,5 partout |
+| `console-f13-parametres` a-9 · bureau-1280 | 63 | 13 | 3 · 4 | 13,43 | ≤ 0,5 partout |
+| `console-f13-parametres` a-10 · telephone | 23 | 8 | 1 · 6 | 3,26 | ≤ 0,5 partout |
+| `console-f13-parametres` a-10 · bureau-1440 | 36 | 9 | 2 · 5 | 1,33 | onglets (SousNavigation, TCK-3037) 4,11 |
+| `console-f13-parametres` a-10 · bureau-1280 | 36 | 9 | 2 · 5 | 1,5 | onglets (SousNavigation, TCK-3037) 4,12 |
+
+Rapports : `takussan-web/.fidelite/TCK-3075/a-<écran>-<appareil>/`.
+
+**Écarts acceptés, par catégorie :**
+
+- **1 · donnée** : fonctions du catalogue de dev (« Espace créé à la publication » réglé au lieu de « Mandat du Radar », phrases des clés).
+- **2 · brique partagée** (signalée, non corrigée ici) : trait des icônes lucide 1,5/1,75 contre 2 (portée `/app` de `globals.css`) ; `Button` (marge 12,6 contre 10,8 px, interligne 18,6, bord transparent — ADR-0142) ; `SousNavigation` (onglets du téléphone 14/44 contre 15/48) ; `ui/Dialog` (voile, dialogue posé plus bas, croix 1,5 en encre douce) ; `LectureIndisponible` (lecture en échec : carte pointillée « … momentanément indisponible » contre carte pleine à pastille et « Réessayer » à icône `rotate-cw`) ; zone « onglets » 4,1 à 5,5 % (écrans 1 et 10).
+- **4 · choix assumé** (Livraison) : `media_watermark` et `radar_mandate` sans ciblage ni « Essayer pour moi », d'où « Toute la plateforme à la fois » au lieu de « Active » / « Essayer pour moi » / icônes `flask-conical` et `check` ; aide « Sans agence choisie… » remplacée.
+- **5 · appariement** : la boîte de la maquette est la cellule `td` (40–48 px, filet bas) ; celle du produit, la pastille `StatusBadge` ou le bouton qu'elle contient (« hauteur 40→22/28 », « rayon », « fond »).
+
+**Défauts corrigés :** `feature-flags.tsx` : boutons de ligne « Régler… » et « Essayer pour moi » 28 px / 12 px (étaient 32 / 13), icône 12 px ; phrase de la fonction en 12 px ; colonne « Pour vous » 160 px.
+
+**Reste :**
+
+- « Régler… » : « Ouverte » en case à cocher au lieu de l'interrupteur de la maquette (`feature-flags.tsx`) ; zones « tête de page » 24–29 % et « onglets » 25 % (dialogue plus bas et voile, `ui/Dialog`).
+- Plateforme, écrans 0 et 1 : la barre dit « 2 modifications », mais ni « Modifié, non enregistré · avant : », ni « Revenir au défaut » (icône `undo-2`), ni les unités « Mo », « min », « jours » ne sont dans la fenêtre relevée (`platform-settings.tsx` porte `modifieAvant` et `revenirAuDefaut`) ; les clés modifiées par le relevé ne sont pas celles de la maquette (« Pénalité de retard d'un bail neuf », « Plafond de révision du loyer »).
+
+Les catégories ci-dessus nomment les écarts relevés, pas leur totalité : les rapports portent 1042 lignes d'écart de page (positions comprises), d'où AC-F2 ouvert.
+
+**Critères (clôture) :** AC-F2 ouvert ; AC-F3 ouvert ; AC-F4 ouvert. AC-F5 : ce tableau. `balayer` 360/768/1024/1280 du 2026-12-04 sur les pages touchées : débord 0, dépassement 0, aucune coupe. AC-F6 reste ouvert : le relevé ne prouve pas que la barre collante laisse le dernier champ visible.
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · telephone : 13 → 13 écarts, 10,7 → 10,14 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Téléphone seul (le bureau de l'écran 0 demande un état semé) : inchangé à un écart près. Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

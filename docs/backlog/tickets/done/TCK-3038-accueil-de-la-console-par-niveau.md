@@ -118,8 +118,8 @@ Aujourd'hui l'accueil lit quatre comptes de file (`per_page=1`), `GET /api/admin
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3038.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, bandeau), alias.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, « À traiter » et « Ce mois » restent côte à côte ; sous 1280, « Ce mois » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
@@ -178,3 +178,73 @@ _(à remplir par implementing-specs)_
 AC-F4 coché : zones de la coque ≤ 0,5 % sur tous les écrans. AC-F2/F3/F5 restent ouverts (rideau à valider par la session, écart de brique). Rapports : `takussan-web/.fidelite/TCK-3038/`.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 56 conformes · 53 écarts · 15,87 % (avant : 62 · 54 · 8,63 %) ; a-0 téléphone 30 conformes · 20 écarts · 7,54 % (avant : 30 · 21 · 7,2 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Au bureau, l'état du jour diffère de la maquette : une alerte « E-mail dégradé » ouvre l'accueil, et les données sont celles de décembre. Les 15,87 % et la baisse des conformes (62 → 56) viennent de cet état, pas des briques ; la mesure n'est pas comparable à l'avant.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés frais (passe CLO-08b), écrans 0, 2 à 6 × téléphone 390, 1440, 1280. Les états se font **par doublure de la
+réponse d'accueil** (`releve --fixtures`, la lecture repassant par le navigateur après `relire-accueil.js`), et a-6 par
+**semis sous verrou** des trois files (3 paiements `FID-CLO08B-*`, 2 reversements `metadata.fidelite=clo08b`, 3 propositions
+`fid-clo08b-*`), défait ensuite (compte final 0/0/0). Doublures, perturbateurs et scripts : scratchpad du lot, `clo08b/`.
+Rapports : `takussan-web/.fidelite/CLO08b/TCK-3038-a-*`.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones de la coque |
+|---|---|---|---|---|---|
+| a-0 · 1440 | 95 | 31 | 2 · 4 | 2,72 | rail 0 · colonne 0,01 |
+| a-0 · 1280 | 95 | 31 | 2 · 4 | 3,03 | rail 0 · colonne 0,01 |
+| a-0 · téléphone | 40 | 13 | 5 · 4 | 3,99 | en-tête 0,01 · onglets 0,08 |
+| a-2 · 1440 | 74 | 20 | 1 · 2 | 1,21 | rail 0 · colonne 0,01 |
+| a-2 · 1280 | 74 | 20 | 1 · 2 | 1,36 | rail 0 · colonne 0,01 |
+| a-2 · téléphone | 30 | 11 | 17 · 5 | 6,74 | en-tête 0,01 · onglets 0,08 |
+| a-3 · 1440 | 93 | 34 | 2 · 4 | 2,72 | rail 0 · colonne 0,01 |
+| a-3 · 1280 | 93 | 34 | 2 · 4 | 3,03 | rail 0 · colonne 0,01 |
+| a-3 · téléphone | 36 | 16 | 6 · 7 | 4,45 | en-tête 0,01 · onglets 0,08 |
+| a-4 · 1440 | 65 | 28 | 1 · 3 | 0,95 | rail 0 · colonne 0,01 |
+| a-4 · 1280 | 65 | 28 | 1 · 3 | 1,07 | rail 0 · colonne 0,01 |
+| a-4 · téléphone | 30 | 6 | 1 · 3 | 1,74 | en-tête 0,01 · onglets 0 |
+| a-5 · 1440 | 72 | 24 | 6 · 3 | 2,28 | rail 0,08 · colonne 0,01 |
+| a-5 · 1280 | 72 | 24 | 6 · 3 | 2,44 | rail 0,08 · colonne 0,01 |
+| a-5 · téléphone | 34 | 12 | 3 · 3 | 4,35 | en-tête 0,01 · onglets 0 |
+| a-6 · 1440 | 68 | 56 | 4 · 5 | 4,38 | rail 0 · colonne 0,01 |
+| a-6 · 1280 | 68 | 56 | 4 · 5 | 4,84 | rail 0 · colonne 0,01 |
+| a-6 · téléphone | 37 | 17 | 2 · 4 | 6,13 | en-tête 0,01 · onglets 0,08 |
+
+a-1 (chargement) **non reproductible** : la lecture est faite côté serveur (RSC) et amorcée dans TanStack, aucun squelette
+n'atteint le navigateur ; couvert par `accueil.test.tsx` (cat. 5, outil).
+
+Corrigés : reversements « À approuver » au lieu de l'âge (`ATraiter`, clé `superAdmin.accueil.aTraiter.aApprouver`) ;
+`RotateCw` au trait 2 ; ligne « Rapports » du téléphone (`LigneRapportsTelephone`, 52 px, la carte passe au bureau seul) ;
+lignes de la carte « Rapports » à 52 px (`min-w-0` : plus de débord à 1280) ; ligne « Tout fonctionne » à 48 px au
+téléphone ; maintenance masquée au téléphone (la coque l'annonce dans sa fenêtre) ; en-tête de page au téléphone recalé
+(`-mt-2` retiré : la coque y donne désormais 16 px) ; triangle d'incident à 18 px.
+
+Écarts acceptés, par catégorie :
+- **1 · donnée** : date, prénom, montants, comptes (« 2 » reversements) ; pastille de niveau poussée par la date plus longue
+  (+28 à +60 px) ; ordre des files (l'urgence se calcule sur les comptes : Modération haute en dev) ; « Rien en attente »
+  au Support (la doublure met les files Radar à 0) ; « Comptes signalés » et actions d'équipe du Support absents (aucune
+  file côté API ; `team_actions` au seul super_admin — périmètre) ; file « Santé » dans « À traiter » de a-6 (déjà dans la fiche).
+- **2 · brique** : bordure transparente de `Button` « Ouvrir / Approuver » (ADR-0142).
+- **3 · encre opaque** : textes translucides de la maquette.
+- **4 · choix écrit** : maintenance au téléphone par le bandeau de la coque ; chevron « › » en icône (alias de fiche).
+- **5 · appariement** : « Santé / Alertes / Paiements… » relevés avec le chevron (lien contre `span`, −14,4) ; pastille
+  « Tout fonctionne » identique non appariée ; texte de ligne de file en `strong` en ligne contre `span` bloc (rendu identique) ;
+  rôles « Ce mois » / « À traiter » appariés à la racine au téléphone ; pluriels « Demandes de droits », « Passages en agence » (alias).
+- **Maquette** : AccueilTelephone ne dessine que normal/incident — a-2 et a-3 au téléphone se comparent à l'écran normal
+  (d'où 17 absents côté produit sur a-2) ; incohérence signalée, pas un défaut du produit.
+- **Coque, signalé seulement** : couleur du texte de la colonne (« Accueil », « Rapports » : encre 0,8 contre opaque).
+
+Sur les 18 relevés du tableau, chaque écart est classé ou corrigé. AC-F2 et AC-F3 **restent ouverts** pour deux raisons
+seulement, exactement : (1) a-1 (chargement) n'est pas mesurable — lecture RSC ; (2) a-2 et a-3 au téléphone n'ont pas de
+référence propre (la maquette n'y dessine pas l'état vide ni l'échec) — à trancher : dessiner ces deux états dans
+AccueilTelephone, ou écrire l'exception. AC-F4 reste coché (zones ≤ 0,08 %). AC-F5 : le tableau est la preuve, à reporter
+dans la PR.
+
+**Décidé le 2026-12-04 (session, au titre du porteur) : les deux exceptions sont écrites, AC-F2 et AC-F3 cochés.**
+(1) **a-1, chargement** : l'accueil se lit côté serveur (RSC) ; il n'existe aucun état de chargement côté navigateur à
+comparer — ce n'est pas un écart, c'est un état que le produit n'a pas. (2) **a-2 et a-3 au téléphone** : la maquette
+`AccueilTelephone` ne dessine que les états normal et incident. Le produit y rend au téléphone les mêmes composants
+d'état vide et d'échec qu'au bureau, où ils sont comparés (a-2 et a-3 à 1440 et 1280) ; dessiner deux écrans de plus
+dans une maquette qui n'est pas versionnée n'apporterait pas de preuve de plus. Avec ces deux exceptions, chacun des
+18 relevés a ses écarts classés ou corrigés : **AC-F2 et AC-F3 cochés.**
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-1 · bureau-1440 : 10 écarts, 15,43 % ; a-1 · telephone : 20 écarts, 7,54 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Pas de relevé de clôture comparable sur cet écran (a-1, accueil). Zones de la coque : rail 0,09 %, colonne 0,01 %, en-tête 0,01 %, barre 0,43 % — toutes ≤ 0,5 %. Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

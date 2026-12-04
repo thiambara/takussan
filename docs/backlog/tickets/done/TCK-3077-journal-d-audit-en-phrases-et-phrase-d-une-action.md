@@ -107,8 +107,8 @@ Le front possède le texte (principe 5) : l'API ne rend aucune phrase.
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3077.json` (modèle de TCK-2684) : les huit écrans de `console-f13-journal` a=a cités plus haut, persona (`super_admin`, `support`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (coque), alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F3 — Rien ne manque sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, le panneau ouvert laisse la phrase lisible sur au moins 480 px ; à 1024 et 768, `scrollWidth − innerWidth = 0` ; à 360, la phrase passe sur deux lignes sans être coupée.
 
@@ -181,3 +181,58 @@ Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDE
 **Critères :** AC-F5 coché (le tableau). AC-F6 coché : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe ; le panneau mesure 480 px et la phrase y tient. AC-F2/F3 ouverts : les écarts de brique, et l'écran 4 n'est pas reproduit. AC-F4 ouvert : colonne 0,52 %, tête de page 4,5 à 7,8 % à 1280.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 58 conformes · 35 écarts · 9,36 % (avant : 55 · 36 · 9,4 %) ; a-0 téléphone 31 conformes · 8 écarts · 11,75 % (avant : 30 · 9 · 11,95 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés du 2026-12-04, tous postérieurs au dernier changement de code de la page (un rapport plus ancien est refusé par le script de tableau), front `localhost:3001`, API `127.0.0.1:8002`. Les états que la base de dev ne montre pas sont obtenus par `--fixtures` (réponse de l'API réécrite dans le navigateur, rien en base, `meta.fixtures.appliquees` vérifié non vide sur chaque relevé) ou, pour les tâches en échec, par trois lignes `failed_jobs` AJOUTÉES sous le verrou `semis` puis retirées (« posés : 3 », « retirés : 3 »). Zones : « ≤ 0,5 partout » quand aucune zone ne dépasse 0,5 %.
+
+Écran 1 : `--fixtures journal-avant-apres.json` (la première entrée porte un changement avant → après) ; écran 2 : `journal-consultation.json` (la première entrée faite en consultation) ; écran 4 : `journal-vide-filtre.json` (toute lecture filtrée rend une liste vide). La base de dev n'a aucune entrée de ce type. État atteint vérifié (`trouve: entree-4550`, `vide: Comptes`). Écrans 1, 2, 4 au téléphone : la référence montre la liste seule.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones |
+|---|---|---|---|---|---|
+| `console-f13-journal` a-0 · telephone | 31 | 8 | 7 · 20 | 12,21 | ≤ 0,5 partout |
+| `console-f13-journal` a-0 · bureau-1440 | 60 | 33 | 28 · 8 | 7,89 | ≤ 0,5 partout |
+| `console-f13-journal` a-0 · bureau-1280 | 60 | 33 | 28 · 8 | 8,25 | ≤ 0,5 partout |
+| `console-f13-journal` a-1 · telephone | 31 | 8 | 7 · 20 | 12,21 | ≤ 0,5 partout |
+| `console-f13-journal` a-1 · bureau-1440 | 60 | 40 | 9 · 16 | 7,8 | ≤ 0,5 partout |
+| `console-f13-journal` a-1 · bureau-1280 | 60 | 40 | 9 · 16 | 7,61 | ≤ 0,5 partout |
+| `console-f13-journal` a-2 · telephone | 31 | 8 | 7 · 20 | 12,21 | ≤ 0,5 partout |
+| `console-f13-journal` a-2 · bureau-1440 | 60 | 39 | 8 · 17 | 7,89 | ≤ 0,5 partout |
+| `console-f13-journal` a-2 · bureau-1280 | 60 | 39 | 8 · 17 | 7,91 | ≤ 0,5 partout |
+| `console-f13-journal` a-3 · telephone | 31 | 9 | 6 · 17 | 12,49 | ≤ 0,5 partout |
+| `console-f13-journal` a-3 · bureau-1440 | 61 | 30 | 21 · 8 | 8 | ≤ 0,5 partout |
+| `console-f13-journal` a-3 · bureau-1280 | 61 | 30 | 21 · 8 | 8,06 | ≤ 0,5 partout |
+| `console-f13-journal` a-4 · telephone | 31 | 8 | 7 · 20 | 12,21 | ≤ 0,5 partout |
+| `console-f13-journal` a-4 · bureau-1440 | 60 | 27 | 6 · 9 | 2 | ≤ 0,5 partout |
+| `console-f13-journal` a-4 · bureau-1280 | 60 | 27 | 6 · 9 | 2,31 | ≤ 0,5 partout |
+| `console-f13-journal` a-5 · telephone | 31 | 7 | 1 · 22 | 10,6 | ≤ 0,5 partout |
+| `console-f13-journal` a-5 · bureau-1440 | 62 | 24 | 10 · 9 | 15 | ≤ 0,5 partout |
+| `console-f13-journal` a-5 · bureau-1280 | 61 | 25 | 10 · 9 | 14,4 | ≤ 0,5 partout |
+| `console-f13-journal` a-6 · telephone | 27 | 9 | 0 · 5 | 3,34 | ≤ 0,5 partout |
+| `console-f13-journal` a-6 · bureau-1440 | 47 | 7 | 1 · 5 | 1,35 | ≤ 0,5 partout |
+| `console-f13-journal` a-6 · bureau-1280 | 47 | 7 | 1 · 5 | 1,52 | ≤ 0,5 partout |
+| `console-f13-journal` a-7 · telephone | 23 | 9 | 0 · 5 | 3,31 | ≤ 0,5 partout |
+| `console-f13-journal` a-7 · bureau-1440 | 37 | 9 | 1 · 5 | 1,34 | ≤ 0,5 partout |
+| `console-f13-journal` a-7 · bureau-1280 | 37 | 9 | 1 · 5 | 1,51 | ≤ 0,5 partout |
+
+Rapports : `takussan-web/.fidelite/TCK-3077/a-<écran>-<appareil>/`.
+
+**Écarts acceptés, par catégorie :**
+
+- **1 · donnée** : familles des entrées de dev (toutes « Plateforme » : pastilles « Comptes », « Argent », « Modération », « Radar », « Réglages », « Consultation d'un compte » et marque « en consultation » à l'œil absentes de la liste) ; « Pénalité de retard d'un bail neuf ».
+- **2 · brique partagée** (signalée, non corrigée ici) : trait des icônes lucide 1,5/1,75 contre 2 (portée `/app` de `globals.css`) ; `Button` (marge 12,6 contre 10,8 px, interligne 18,6, bord transparent — ADR-0142) ; `ui/Combobox` (« Auteur : Tous », « Objet : agence, bien, personne… » à loupe rendus en champs de 44 px sans forme de puce) ; `LectureIndisponible` (lecture en échec : carte pointillée « … momentanément indisponible » contre carte pleine à pastille et « Réessayer » à icône `rotate-cw`).
+- **4 · choix assumé** (Livraison) : période par défaut « Toute la période » au lieu de « 30 derniers jours » ; nom du réglage du catalogue ; l'événement exact sous « Plus de filtres » (AC6).
+- **5 · appariement** : « Plateforme » (pastille de la ligne) apparié à la puce de famille de la maquette ; l'œil terre cuite du panneau (14,4 px, trait 1,75) apparié à l'œil de la liste (12,6 px, encre douce), l'œil du panneau étant rendu à l'identique.
+
+**Défauts corrigés :** `journal/JournalDAudit.tsx` : lignes 36 → 40 px, colonne de l'heure, pastille de famille 22 px / 12 px sur 160 px, titre du jour 12 px, « Période : » en graisse 400, panneau ramené à 420 px (`xl:w-[26.25rem]!`, la maquette) ; dans le panneau, « Changement » et « Une entrée du journal ne se modifie ni ne se supprime. » 10,8 → 12 px, lignes « Qui / Quand / … » 12,6 → 13 px ; titre de l'état vide 14,4 → 16 px.
+
+**Reste :**
+
+- « Effacer les filtres » : dans la barre, bouton-lien de 32 px au lieu du lien texte ; dans l'état vide, bouton sans fond ni bord au lieu du bouton blanc bordé (`JournalDAudit.tsx`).
+
+Les catégories ci-dessus nomment les écarts relevés, pas leur totalité : les rapports portent 867 lignes d'écart de page (positions comprises), d'où AC-F2 ouvert.
+
+**Critères (clôture) :** AC-F2 ouvert ; AC-F3 coché ; AC-F4 coché. AC-F5 : ce tableau. `balayer` 360/768/1024/1280 du 2026-12-04 sur les pages touchées : débord 0, dépassement 0, aucune coupe.
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 33 → 33 écarts, 7,89 → 8,5 % ; a-0 · telephone : 8 → 8 écarts, 12,21 → 11,8 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : trait des icônes, interlignes, marges de `Button`, forme de la recherche (`DebouncedSearchInput` : rayon 7,2, 13 px, loupe de 15 px ; sa hauteur reste 32,4 px contre 32, celle de la primitive `Input` — reste de brique, `components/ui/input.tsx`, `h-controle`). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

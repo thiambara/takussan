@@ -123,8 +123,8 @@ export function AnnouncementsConsole() {
   // Pendant le chargement aussi (maquette « Chargement ») ; jamais à côté d'une panne ou d'un refus.
   const nouvelle = erreur === null ? (
     <Geste geste={GESTE_SUPER_ADMIN}>
-      <Button type="button" onClick={() => ouvrir({ mode: 'nouvelle' })}>
-        <Plus className="size-4 stroke-2" aria-hidden="true" />
+      <Button type="button" className="max-md:h-12 max-md:w-full" onClick={() => ouvrir({ mode: 'nouvelle' })}>
+        <Plus className="size-4 stroke-2 max-md:hidden" aria-hidden="true" />
         {t('nouvelle')}
       </Button>
     </Geste>
@@ -134,9 +134,18 @@ export function AnnouncementsConsole() {
     <PageDeConsole
       title={tPage('title')}
       description={tPage('subtitle')}
-      actions={nouvelle}
+      actions={
+        // CLO-11 — au téléphone, le même bouton descend en bas de l'écran, au-dessus des onglets (maquette
+        // `console-annonces`, précédent : `RadarAdvertiserCard`) : un seul bouton, deux places.
+        nouvelle ? (
+          <span className="max-md:fixed max-md:inset-x-0 max-md:bottom-[var(--barre-onglets-hauteur)] max-md:z-20 max-md:border-t max-md:border-border max-md:bg-card max-md:px-4 max-md:py-3 max-md:*:w-full">
+            {nouvelle}
+          </span>
+        ) : null
+      }
       lecture={reservee ? { chargement: false, erreur } : undefined}
     >
+
       {query.isPending ? (
         <SqueletteDesAnnonces />
       ) : erreur !== null ? (
@@ -148,10 +157,10 @@ export function AnnouncementsConsole() {
           </span>
           <p className="mt-4 text-action font-semibold">{t('vide.titre')}</p>
           <p className="mt-1 max-w-md text-ui text-muted-foreground">{t('vide.detail')}</p>
-          {nouvelle ? <div className="mt-5">{nouvelle}</div> : null}
+          {nouvelle ? <div className="mt-5 max-md:hidden">{nouvelle}</div> : null}
         </div>
       ) : (
-        <div>
+        <div className="max-md:pb-20">
           <DataTable
             caption={t('tableCaption')}
             columns={columns}
@@ -160,7 +169,7 @@ export function AnnouncementsConsole() {
             density="compact"
             rowProps={(a) => ({ 'data-etat': a.state ?? undefined, className: a.state === 'stopped' ? 'text-encre-douce' : undefined })}
             carteMobile={(a) => (
-              <div className="rounded-xl border border-border bg-card p-3.5">
+              <div>
                 <div className="flex items-center gap-2">
                   <PointDeSeverite severity={a.severity} />
                   <EtatDeLAnnonce annonce={a} />

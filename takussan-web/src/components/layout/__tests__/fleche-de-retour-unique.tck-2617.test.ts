@@ -110,6 +110,9 @@ const PERMIS: Readonly<Record<string, Categorie>> = {
   'src/components/admin/super/platform-settings.tsx': 'annuler',
   // TCK-3062 — « ← Annonceurs » de la tête d'état de la fiche annonceur : la console, hors de la coque.
   'src/components/admin/super/radar/annonceur/TeteDEtat.tsx': 'hors-app',
+  // Clôture du 2026-12-04 — « ← Retour à la fiche » de l'état « Réservé » d'une sous-page de fiche (`CarteReservee`) :
+  // la console, hors de la coque, au bureau seul (au téléphone, la flèche de la barre).
+  'src/components/admin/super/briques/PageReservee.tsx': 'hors-app',
 };
 
 /**

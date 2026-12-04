@@ -65,8 +65,9 @@ const buttonVariants = cva(
         // `rounded-lg` hors de la console ; sous elle, au bureau, 32 px et `rounded-md` (sa maquette).
         // Le rayon vit dans CHAQUE taille, plus dans la base : un `buttonVariants()` posé sans `cn()`
         // aurait porté `rounded-lg` ET `rounded-bouton`, et l'ordre de la feuille aurait départagé.
+        // Passe des briques (2026-12-04) — `px-bouton-x` : le `px-3.5` d'avant hors de la console, `px-3` sous elle au bureau.
         default:
-          "h-bouton rounded-bouton gap-1.5 px-3.5 plancher-tactile-10 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+          "h-bouton rounded-bouton gap-1.5 px-bouton-x plancher-tactile-10 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-controle-petit gap-petit-bouton-espace plancher-tactile-9 rounded-petit-bouton px-petit-bouton-x text-petit-bouton in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-11 rounded-lg gap-1.5 px-4 plancher-tactile-10 has-data-[icon=inline-end]:pr-3.5 has-data-[icon=inline-start]:pl-3.5",

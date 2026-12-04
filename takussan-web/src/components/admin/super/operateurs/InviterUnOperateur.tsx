@@ -126,8 +126,8 @@ export function InviterUnOperateur({ open, onOpenChange, onInvited }: InviterUnO
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('annuler')}
             </Button>
-            <Button type="submit" disabled={envoi.isPending}>
-              {envoi.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            <Button type="submit" className="md:px-3" disabled={envoi.isPending}>
+              {envoi.isPending ? <Loader2 className="size-4 animate-spin stroke-2" aria-hidden="true" /> : null}
               {envoi.isPending ? t('envoi') : t('envoyer')}
             </Button>
           </DialogFooter>

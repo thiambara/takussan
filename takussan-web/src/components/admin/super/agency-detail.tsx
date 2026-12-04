@@ -300,14 +300,14 @@ function BackToAgencies() {
       href={href}
       className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-ui font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <ArrowLeft className="size-3.5" aria-hidden="true" />
+      <ArrowLeft className="size-3.5 stroke-2" aria-hidden="true" />
       {t('backToList')}
     </Link>
   );
 }
 
 /** La pastille KYC de l'en-tête : les tons de la liste des agences (TCK-3083), la phrase préfixée de « KYC ». */
-function PastilleKycDeLaFiche({ kyc }: { readonly kyc?: AdminAgencyKyc }) {
+function PastilleKycDeLaFiche({ kyc, court = false }: { readonly kyc?: AdminAgencyKyc; readonly court?: boolean }) {
   const t = useTranslations('superAdmin.ficheAgence.kyc.pastille');
   const fmt = useFormatteurs();
   const [maintenant] = useState(() => Date.now());
@@ -325,7 +325,8 @@ function PastilleKycDeLaFiche({ kyc }: { readonly kyc?: AdminAgencyKyc }) {
       texte = expire === null ? t('verifie') : t('expire', { jours: joursEntre(maintenant, expire) });
       break;
     case 'verified':
-      texte = kyc.expires_at ? t('verifieJusquAu', { date: date(kyc.expires_at) }) : t('verifie');
+      // Téléphone (`TelApercu`) : « KYC vérifié · 12 mars 2027 », la forme courte qui tient à côté des gestes.
+      texte = kyc.expires_at ? t(court ? 'verifieCourt' : 'verifieJusquAu', { date: date(kyc.expires_at) }) : t('verifie');
       break;
     case 'missing':
     case 'pending':
@@ -422,7 +423,7 @@ export function AgencyDetailHeader({ agency, menu }: { agency: AdminAgencyDetail
           {/* Maquette (`BoutonConsole`) : 32 px, `px-3`, 13 px. */}
           <Link className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-[2rem] px-3 text-ui')} href={agency.public_url}>
             {tDetail('publicProfile')}
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <ExternalLink className="size-3.5 stroke-2" aria-hidden="true" />
           </Link>
           {menu}
         </div>
@@ -476,7 +477,7 @@ function IdentiteDuTelephone({ agency, menu }: { readonly agency: AdminAgencyDet
           <p className="text-corps" data-testid="ligne-de-l-agence">{ligne}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <StatusBadge tone={STATUS_TONES[status] ?? 'neutral'} label={tStatus(status)} />
-            <PastilleKycDeLaFiche kyc={agency.kyc} />
+            <PastilleKycDeLaFiche kyc={agency.kyc} court />
           </div>
         </div>
         <div className="flex flex-none items-center gap-2">
@@ -486,7 +487,7 @@ function IdentiteDuTelephone({ agency, menu }: { readonly agency: AdminAgencyDet
             href={agency.public_url}
             aria-label={tDetail('publicProfile')}
           >
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <ExternalLink className="size-3.5 stroke-2" aria-hidden="true" />
           </Link>
           {menu}
         </div>
@@ -553,7 +554,7 @@ function BandeADecider({ decisions }: { readonly decisions: readonly AdminAgency
             {lienOuvert(peut, href) ? (
               <Link href={href} className={cn(buttonVariants({ size: 'sm' }), 'h-[2rem] flex-none px-3 text-ui')}>
                 {verbe}
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRight className="size-3.5 stroke-2" aria-hidden="true" />
               </Link>
             ) : null}
           </div>
@@ -600,13 +601,13 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
           className={cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), 'size-[2rem]')}
           data-testid="menu-de-l-agence"
         >
-          <MoreHorizontal className="size-4" aria-hidden="true" />
+          <MoreHorizontal className="size-4 stroke-2" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72">
           {transitions.map((action) => (
             <DropdownMenuItem key={action} className={element} onClick={() => setPending(action)}>
               <span className="font-medium">{tMenu(`${action}`)}</span>
-              <span className="text-xs text-muted-foreground">{tMenu(`${action}Aide`)}</span>
+              <span className="text-detail text-muted-foreground">{tMenu(`${action}Aide`)}</span>
             </DropdownMenuItem>
           ))}
           {gestesDAbonnement ? (
@@ -617,7 +618,7 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
               <DropdownMenuSeparator />
               <DropdownMenuItem className={element} onClick={() => setAbonnement('clore')}>
                 <span className="font-medium text-destructive">{tMenu('clore')}</span>
-                <span className="text-xs text-muted-foreground">{tMenu('cloreAide')}</span>
+                <span className="text-detail text-muted-foreground">{tMenu('cloreAide')}</span>
               </DropdownMenuItem>
             </>
           ) : null}

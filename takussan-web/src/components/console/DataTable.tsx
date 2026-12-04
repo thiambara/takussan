@@ -217,6 +217,13 @@ export function DataTable<Row>({
   // TCK-2688 — sous la portée `/app`, la cellule de la maquette (`px-3 py-3`) ; l'en-tête garde
   // `py-2.5`. La densité `compact` reste à `py-1.5` partout : aucune maquette ne la dessine.
   const cellPaddingCorps = density === 'compact' ? cellPadding : cn(cellPadding, 'portee-app:py-3');
+  // Passe des briques (2026-12-04) — sous la console, la table de ses maquettes (`Table` / `Ligne` / `Cel` de
+  // `f10-pieces`, 438 en-têtes et 1 800 cellules relevés) : en-tête de 36 px, ligne de 40 px AU MOINS (une hauteur de
+  // `<tr>` est un plancher), sans marge verticale, contenu centré, `px-3 first:pl-4 last:pr-4` — aux deux densités.
+  // Des px fixes (`rem`) : la maquette les écrit en px. Hors de la console, aucune de ces classes ne s'applique.
+  const bordsConsole = 'portee-console:first:pl-4 portee-console:last:pr-4';
+  const enteteConsole = cn(bordsConsole, 'portee-console:h-[2.25rem] portee-console:py-0');
+  const celluleConsole = cn(bordsConsole, 'portee-console:py-0 portee-console:align-middle');
 
   const tableau = (
     <div
@@ -233,11 +240,12 @@ export function DataTable<Row>({
         <TableCaption className="sr-only">{caption}</TableCaption>
         <TableHeader
           className={cn(
-            'bg-muted/60 portee-app:bg-muted/40',
+            // Passe des briques (2026-12-04) — sous la console, l'en-tête est sur le blanc de la carte (maquette : aucun fond).
+            'bg-muted/60 portee-app:bg-muted/40 portee-console:bg-card',
             // L'en-tête collant de la portée est OPAQUE : `muted/40` composé sur `--card` (la même
             // couleur rendue), sans quoi les lignes défileraient lisibles sous les libellés.
             stickyHeader &&
-              'sticky top-0 z-10 bg-muted/70 backdrop-blur portee-app:bg-[color-mix(in_srgb,var(--muted)_40%,var(--card))] portee-app:backdrop-blur-none',
+              'sticky top-0 z-10 bg-muted/70 backdrop-blur portee-app:bg-[color-mix(in_srgb,var(--muted)_40%,var(--card))] portee-app:backdrop-blur-none portee-console:bg-card',
           )}
         >
           <TableRow className="hover:bg-transparent">
@@ -246,20 +254,23 @@ export function DataTable<Row>({
                 key={column.id}
                 column={column}
                 sort={sort}
-                padding={cellPadding}
+                padding={cn(cellPadding, enteteConsole)}
               />
             ))}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((row) => (
-            <TableRow key={rowKey(row)} {...(rowProps?.(row) ?? {})}>
+          {rows.map((row) => {
+            const proprietes = rowProps?.(row) ?? {};
+            return (
+            <TableRow key={rowKey(row)} {...proprietes} className={cn('portee-console:h-[2.5rem]', proprietes.className as string | undefined)}>
               {columns.map((column) => (
                 <TableCell
                   key={column.id}
                   className={cn(
                     cellPaddingCorps,
                     'align-top whitespace-normal',
+                    celluleConsole,
                     column.align === 'end' && 'text-right',
                     column.kind !== undefined && CHIFFREE,
                     column.className,
@@ -269,7 +280,8 @@ export function DataTable<Row>({
                 </TableCell>
               ))}
             </TableRow>
-          ))}
+            );
+          })}
           {rows.length === 0 && emptyState ? (
             <TableRow className="hover:bg-transparent">
               {/* `p-0` est délibéré : l'état vide apporte son propre padding. Son CADRE, lui, est

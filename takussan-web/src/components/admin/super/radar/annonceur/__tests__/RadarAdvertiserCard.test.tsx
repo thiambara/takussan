@@ -174,7 +174,8 @@ describe('RadarAdvertiserCard — la prise en charge (TCK-2388)', () => {
 
     const bandeau = screen.getByTestId('radar-annonceur-prise');
     expect(bandeau).toHaveAttribute('data-etat', 'moi');
-    expect(bandeau).toHaveTextContent(/Vous traitez cet annonceur, jusqu’à /);
+    // TCK-3062 (clôture de fidélité) — dans la fiche, la forme de la maquette : « Vous le traitez jusqu’à 14:32 · Rendre ».
+    expect(bandeau).toHaveTextContent(/Vous le traitez jusqu’à /);
     expect(screen.getByRole('checkbox', { name: /annonce n° 12/ })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Prendre en charge' })).not.toBeInTheDocument();
 

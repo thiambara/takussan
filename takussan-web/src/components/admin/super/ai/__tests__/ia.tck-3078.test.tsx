@@ -297,7 +297,7 @@ describe('au téléphone : lecture seule', () => {
 
       expect(await screen.findByText('Couper un usage se fait depuis le bureau.')).toBeInTheDocument();
       await api.auRepos();
-      for (const nom of [/^Couper/, /^Rétablir/, /^Réglages/, /^Modifier/, /^Choisir un autre modèle/, /^Réinitialiser/, /^Évaluation complète/]) {
+      for (const nom of [/^Couper/, /^Rétablir/, /^Réglages/, /^Changer/, /^Choisir un autre modèle/, /^Réinitialiser/, /^Évaluation complète/]) {
         expect(screen.queryByRole('button', { name: nom })).toBeNull();
       }
     } finally {

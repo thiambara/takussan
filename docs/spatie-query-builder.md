@@ -621,7 +621,7 @@ validées en liste blanche par leur FormRequest (une valeur hors liste rend 422,
 | `GET /api/admin/radar/crawl/sources`, `GET /api/admin/radar/targets` | `include=yield` (sources), `include=funnel` (cibles) — calculés par le contrôleur, pas des relations (TCK-3064) | spatie |
 | `GET /api/admin/geo/neighborhoods` | `filter[photo]=none`, `filter[text]=none`, ajoutés aux filtres déclarés du modèle pour la seule console (TCK-3056) | spatie |
 | `GET /api/admin/announcements` | `include=dismissalsCount` (TCK-3054) | spatie |
-| `GET /api/admin/properties` | filtres de bien, plus `filter[trust]` (`hold`, `reported`, `duplicate`, `pending_review`) ; `-updated_at` par défaut (TCK-3053) | spatie + filtre du contrôleur |
+| `GET /api/admin/properties` | filtres de bien, plus `filter[trust]` (`hold`, `reported`, `duplicate`, `pending_review`) ; `-updated_at` par défaut ; `include=mainPhoto` sert `main_photo_url` (conversion `thumbnail`, photos de la page en une requête ; clé absente sans l'inclusion) (TCK-3053) | spatie + filtre du contrôleur |
 | `GET /api/admin/alert-triggers` | `filter[family]`, `filter[state]` (`to_see`, `seen`, `resolved`), `filter[event]`, `filter[since]` ; `sort=±triggered_at` ; `include=deliveries,acknowledgedBy` ; `per_page` ≤ 100 (TCK-3034) | FormRequest |
 | `GET /api/admin/conversation-reports` | `filter[status]` (`open`, `handled`), `filter[reason]`, `filter[agency_id]` ; `sort=oldest\|-latest` (TCK-3051) | FormRequest |
 | `GET /api/admin/moderation/dossiers` | `filter[type]`, `filter[source]`, `filter[status]`, `filter[agency_id]` ; `sort=oldest\|-oldest\|flagged\|suspicious` (TCK-3050) | FormRequest |

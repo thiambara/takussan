@@ -720,6 +720,10 @@ export interface RadarAdvertiserRowReply {
   readonly received_at: string;
   readonly ai_verdict: { readonly decision: RadarVerdictClassification | null; readonly confidence: RadarConfidence | null } | null;
   readonly verification_status: RadarVerificationStatus;
+  /** TCK-3061 (clôture) — qui a déposé les captures ; `null` pour une réponse reçue par l'API. */
+  readonly deposited_by?: { readonly id: number; readonly name: string } | null;
+  /** TCK-3061 (clôture) — l'annonce du message (la première non purgée) : titre et quartier lus. */
+  readonly listing?: { readonly id: number; readonly title: string | null; readonly neighborhood: string | null } | null;
 }
 
 // TCK-3061 — l'accord d'une ligne d'« Accord reçu » : l'échéance du lien de réclamation (`null` : aucun lien émis).

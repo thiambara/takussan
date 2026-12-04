@@ -140,7 +140,7 @@ export function Annonces() {
               items={STATUTS.map((s) => ({ value: s, label: t(`statut.${s}`) }))}
             >
               <SelectTrigger aria-label={t('statut.libelle')} className="max-md:data-[size=default]:h-8" data-testid="mise-en-avant-statut">
-                <span className="text-muted-foreground">{t('statut.libelle')} :</span>
+                <span className="font-normal text-muted-foreground">{t('statut.libelle')} :</span>
                 <SelectValue className="font-medium" />
               </SelectTrigger>
               <SelectContent>
@@ -157,7 +157,7 @@ export function Annonces() {
               items={OFFRES.map((o) => ({ value: o, label: t(`offre.${o}`) }))}
             >
               <SelectTrigger aria-label={t('offre.libelle')} className="max-md:data-[size=default]:h-8" data-testid="mise-en-avant-offre">
-                <span className="text-muted-foreground">{t('offre.libelle')} :</span>
+                <span className="font-normal text-muted-foreground">{t('offre.libelle')} :</span>
                 <SelectValue className="font-medium" />
               </SelectTrigger>
               <SelectContent>
@@ -308,7 +308,7 @@ function TableDesAnnonces({
       cell: (b) =>
         VIVANTS.has(b.status) ? (
           <Geste geste={GESTE_SUPER_ADMIN}>
-            <Button size="sm" variant="ghost" className="text-encre-douce" onClick={() => annuler(b)} data-testid={`mise-en-avant-annuler-${b.id}`}>
+            <Button size="sm" variant="ghost" className="h-[1.75rem] text-detail text-encre-douce" onClick={() => annuler(b)} data-testid={`mise-en-avant-annuler-${b.id}`}>
               {t('annuler')}
             </Button>
           </Geste>

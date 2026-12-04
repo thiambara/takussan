@@ -190,3 +190,86 @@ Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3044/` (`a-<é
 - rond de la chaîne et pastille de l'étape : `console/StatusBadge` (écart de brique déjà signalé) ;
 - « Fiche de l'agence » : absent de la maquette, gardé (motif ci-dessus).
 Rapports : `takussan-web/.fidelite/TCK-3044/ecarts4/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports : `takussan-web/.fidelite/TCK-3044/clo/`.
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels | Zones (rail · colonne · tête / en-tête · onglets) |
+|---|---|---|---|---|---|---|
+| a-0 À approuver (octobre clos hier) | telephone | 36 | 16 | 2 + 5 | 7.23 % | 0.01 % · 0.43 % |
+| a-0 À approuver (octobre clos hier) | bureau-1440 | 67 | 35 | 3 + 6 | 3.18 % | 0.09 % · 0.06 % · 0 % |
+| a-0 À approuver (octobre clos hier) | bureau-1280 | 67 | 35 | 3 + 6 | 3.39 % | 0.09 % · 0.06 % · 0 % |
+| a-1 Panneau, vu par Ibrahima Fall (il peut approuver) | telephone | 4 | 16 | 13 + 9 | 10.65 % | 0.86 % · 8.2 % |
+| a-1 Panneau, vu par Ibrahima Fall (il peut approuver) | bureau-1440 | 85 | 52 | 39 + 11 | 6.48 % | 0.09 % · 0.06 % · 0 % |
+| a-1 Panneau, vu par Ibrahima Fall (il peut approuver) | bureau-1280 | 85 | 52 | 39 + 11 | 7.11 % | 0.09 % · 0.06 % · 0 % |
+| a-2 Panneau, vu par Mariama Diallo (elle a clôturé) | telephone | 4 | 16 | 13 + 9 | 11.14 % | 6.69 % · 8.2 % |
+| a-2 Panneau, vu par Mariama Diallo (elle a clôturé) | bureau-1440 | 83 | 52 | 40 + 13 | 6.64 % | 0.09 % · 0.06 % · 0 % |
+| a-2 Panneau, vu par Mariama Diallo (elle a clôturé) | bureau-1280 | 83 | 52 | 40 + 13 | 7.28 % | 0.09 % · 0.06 % · 0 % |
+| a-3 À payer (après l’approbation d’Ibrahima Fall) | telephone | 36 | 16 | 2 + 5 | 7.23 % | 0.01 % · 0.43 % |
+| a-3 À payer (après l’approbation d’Ibrahima Fall) | bureau-1440 | 83 | 50 | 51 + 15 | 5.73 % | 0.09 % · 0.06 % · 0 % |
+| a-3 À payer (après l’approbation d’Ibrahima Fall) | bureau-1280 | 83 | 50 | 51 + 15 | 6.35 % | 0.09 % · 0.06 % · 0 % |
+| a-4 Annuler un reversement | telephone | 4 | 16 | 13 + 9 | 10.65 % | 0.86 % · 8.2 % |
+| a-4 Annuler un reversement | bureau-1440 | 85 | 60 | 39 + 13 | 84.36 % | 98 % · 98.6 % · 74.19 % |
+| a-4 Annuler un reversement | bureau-1280 | 85 | 60 | 39 + 13 | 82.61 % | 98 % · 98.6 % · 69.79 % |
+| a-5 Clôturer : fin de période et agences | telephone | 36 | 16 | 2 + 5 | 7.23 % | 0.01 % · 0.43 % |
+| a-5 Clôturer : fin de période et agences | bureau-1440 | 64 | 33 | 3 + 22 | 92.37 % | 98 % · 98.6 % · 96.93 % |
+| a-5 Clôturer : fin de période et agences | bureau-1280 | 64 | 33 | 3 + 22 | 91.71 % | 98 % · 98.6 % · 96.89 % |
+| a-6 Clôturer : aperçu avant de créer | telephone | 36 | 16 | 2 + 5 | 7.23 % | 0.01 % · 0.43 % |
+| a-6 Clôturer : aperçu avant de créer | bureau-1440 | 64 | 31 | 4 + 22 | 87.73 % | 98 % · 98.6 % · 73.36 % |
+| a-6 Clôturer : aperçu avant de créer | bureau-1280 | 64 | 31 | 4 + 22 | 86.52 % | 98 % · 98.6 % · 69.05 % |
+| a-7 Payés (septembre, référence et auteurs) | telephone | 33 | 19 | 2 + 5 | 7.04 % | 0.01 % · 0.43 % |
+| a-7 Payés (septembre, référence et auteurs) | bureau-1440 | 66 | 31 | 0 + 9 | 3.23 % | 0.09 % · 0.06 % · 0 % |
+| a-7 Payés (septembre, référence et auteurs) | bureau-1280 | 66 | 31 | 0 + 9 | 3.46 % | 0.09 % · 0.06 % · 0 % |
+| a-8 Rien à approuver | telephone | 35 | 13 | 6 + 7 | 7.58 % | 0.01 % · 0.43 % |
+| a-8 Rien à approuver | bureau-1440 | 71 | 17 | 2 + 6 | 1.13 % | 0.09 % · 0.14 % · 0 % |
+| a-8 Rien à approuver | bureau-1280 | 71 | 17 | 2 + 6 | 1.22 % | 0.09 % · 0.14 % · 0 % |
+| a-9 Chargement | telephone | 35 | 13 | 6 + 8 | 7.21 % | 0.01 % · 0.43 % |
+| a-9 Chargement | bureau-1440 | 64 | 22 | 4 + 10 | 5.16 % | 0.09 % · 0.14 % · 0 % |
+| a-9 Chargement | bureau-1280 | 64 | 22 | 4 + 10 | 5.05 % | 0.09 % · 0.14 % · 0 % |
+| a-10 Erreur de lecture | telephone | 31 | 16 | 7 + 9 | 6.22 % | 0.01 % · 0.43 % |
+| a-10 Erreur de lecture | bureau-1440 | 64 | 22 | 8 + 10 | 1.06 % | 0.09 % · 0.14 % · 0 % |
+| a-10 Erreur de lecture | bureau-1280 | 63 | 21 | 10 + 8 | 3.01 % | 0.09 % · 0.14 % · 0 % |
+| a-11 Niveau Lecture : réservé | telephone | 26 | 7 | 0 + 7 | 3.14 % | 0.01 % · 0.34 % |
+| a-11 Niveau Lecture : réservé | bureau-1440 | 35 | 21 | 2 + 7 | 2.24 % | 4.69 % · 3.38 % · 0 % |
+| a-11 Niveau Lecture : réservé | bureau-1280 | 35 | 21 | 2 + 7 | 2.52 % | 4.69 % · 3.38 % · 0 % |
+
+**État semé** : a-0 à a-7 sont relevés sous le verrou de semis, avec 7 reversements ajoutés (`metadata.fidelite=f10`) par `clo10/semer.php`. `clo10/annuler.php` est joué à chaque retour, avec 0 ligne restante vérifiée. Les écrans de panneau (a-1, a-2, a-4) sont relevés au téléphone sur le panneau plein écran, comme leurs références. a-3 et a-5/a-6 sont relevés au téléphone sur la file, comme les leurs.
+
+**Défauts de page corrigés (clôture)** :
+- `reversements/Reversements.tsx` :
+  - sous-titre retiré au téléphone ;
+  - le filtre d'agence est masqué quand l'étape est vide et qu'aucune agence n'est choisie (maquette « Rien à approuver ») ;
+  - le texte vide dit le mois que la prochaine clôture concernera (« La prochaine clôture concerne décembre : elle se fait au début du mois suivant… », `vide.prochaineCloture` en fr/en/wo) : le texte de a-8 est conforme.
+- `reversements/PanneauDuReversement.tsx` : la pastille d'étape du panneau porte son point coloré (5,4 px, `bg-warning` pour « À approuver », relevé `rgb(138,84,16)` comme la maquette). La pastille de la table n'en a pas, comme dans la maquette.
+
+**Écarts acceptés, par catégorie** :
+1. Donnée :
+   - la période des reversements semés (novembre contre octobre, d'où « Dakar Immo · nov. » dans la barre du téléphone : zone d'en-tête 0,86 à 6,69 %) ;
+   - les montants, les noms de l'opérateur et les 14 paiements du panneau (« Aucun paiement » : les reversements semés n'ont pas de lignes).
+2. Brique partagée :
+   - `ui/Dialog` : le voile, d'où des zones de 70 à 98 % sur a-4, a-5 et a-6 ;
+   - `StatusBadge` sous la portée de la console : le texte `attention` est à l'encre principale `rgb(31,24,18)`, contre `rgb(138,84,16)` dans la maquette ;
+   - le réservé (4,69 et 3,38 %) est accepté par TCK-3037.
+3. Encre opaque : aucune neuve.
+4. Choix assumé (Livraison) : le filtre d'agence, contrainte de non-régression.
+5. Appariement : aucun.
+
+**Coque (signalé)** :
+- Au téléphone, la barre d'onglets du bas a 8,2 % de pixels différents sous le panneau plein écran (a-1, a-2, a-4) : le panneau `ui/Sheet` empiète sur la barre.
+- Le `py-6` du `main`.
+
+**Reste ouvert** : au bureau, la tête du panneau est 53,5 px plus bas que la maquette (« À approuver » à y 213,9 contre 160,4, `PanneauDuReversement.tsx`, en-tête du panneau). Non corrigé à cette passe.
+
+**Verdict** :
+- AC-F5 reste coché (tableau complet).
+- AC-F4 reste ouvert : écrans à dialogue (voile) et barre du bas sous le panneau (8,2 %).
+- AC-F2 et AC-F3 restent ouverts : tête du panneau et briques ci-dessus.
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+Voile de `ui/Dialog` en jetons ; le détail du reversement garde la barre d'onglets au téléphone (`DeclarerEnTete … gardeLesOnglets`, maquette `EnTeteConsole retour` sans `sansOnglets`). Re-relevé a-5 · 1440 (clôturer) : **rail 98 → 0,09 %, colonne 98,6 → 0,14 %, tête 96,93 → 23,34 %**, total 92,37 → 18,54 %. **Reste** : la tête de page à 23,34 % est couverte par le dialogue, centré dans le produit et placé haut dans la maquette (position, écart accepté de l'ADR, cf. ci-dessus) ; la tête du panneau à +53,5 px n'est pas de la coque. AC-F4 reste ouvert.
+Rapports : `takussan-web/.fidelite/TCK-3044/coque2/`.
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 35 → 22 écarts, 3,18 → 2,61 % ; a-0 · telephone : 16 → 7 écarts, 7,23 → 6,55 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Écran 0 relevé SANS le semis de clôture : la table des reversements est vide (13 « absents du produit » : catégorie 1, donnée). Résorbés au téléphone : la rangée d'onglets (y, filet, écart). **TCK-3044 a-5 (« Clôturer » à 1440), écart accepté catégorie 2, `ui/Dialog`** : la tête de page reste à 23,34 % parce que le dialogue est centré dans le produit et placé haut dans la maquette ; les maquettes elles-mêmes ne s'accordent pas sur cette hauteur (56, 64, 72 et 96 px du haut selon l'écran) — re-relevé de cette passe : rail 0,09 %, colonne 0,03 %, tête 23,34 % (`.fidelite/BRIQUES2/re/TCK-3044/a-5-bureau-1440/`). La tête du panneau à +53,5 px (`PanneauDuReversement.tsx`) reste de la page. Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

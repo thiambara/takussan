@@ -73,6 +73,18 @@ const candidats = [
   'font-titre-dialogue',
   'text-detail',
   'portee-console:stroke-2',
+  'bg-voile-dialogue',
+  'backdrop-blur-voile-dialogue',
+  'font-titre-ligne',
+  'leading-ligne',
+  'text-montant-ligne',
+  'font-montant-ligne',
+  '[align-self:var(--alignement-montant-ligne)]',
+  // Passe des briques (2026-12-04).
+  'px-bouton-x',
+  'pl-selecteur-gauche',
+  'leading-puce-petite',
+  'bureau-console:h-[2rem]',
 ];
 
 let compile = '';
@@ -108,6 +120,17 @@ describe('le site public ne bouge pas : chaque jeton vaut par défaut la classe 
     ['--text-titre-panneau', 'var(--text-titre-court)'],
     ['--text-titre-dialogue', 'var(--text-base)'],
     ['--font-weight-titre-dialogue', '500'], // font-medium
+    // Clôture du 2026-12-04 — le voile de `ui/Dialog` et la ligne de liste.
+    ['--color-voile-dialogue', 'color-mix(in oklab, var(--color-scrim) 10%, transparent)'], // bg-scrim/10
+    ['--blur-voile-dialogue', '4px'], // backdrop-blur-xs
+    ['--font-weight-titre-ligne', '500'], // font-medium
+    ['--leading-ligne', 'var(--leading-snug)'],
+    ['--text-montant-ligne', 'var(--text-sm)'],
+    ['--font-weight-montant-ligne', '500'],
+    // Passe des briques (2026-12-04) — marge de `Button`, marge gauche de `Select`, interligne de la petite puce.
+    ['--spacing-bouton-x', 'calc(var(--spacing) * 3.5)'], // px-3.5
+    ['--spacing-selecteur-gauche', 'calc(var(--spacing) * 3)'], // pl-3
+    ['--leading-puce-petite', 'var(--text-sm--line-height)'], // l'interligne du `text-sm` de la puce
   ])('%s = %s', (nom, valeur) => {
     expect(theme().get(nom)).toBe(valeur);
   });
@@ -116,6 +139,7 @@ describe('le site public ne bouge pas : chaque jeton vaut par défaut la classe 
     const d = regle(BLOC, ':root');
     expect(d.get('--casse-entete-tableau')).toBe('uppercase');
     expect(d.get('--epaisseur-pastille-statut')).toBe('1px');
+    expect(d.get('--alignement-montant-ligne')).toBe('auto');
   });
 
   it('tailwind-merge connaît chaque jeton : déclarés = nommés', () => {
@@ -154,6 +178,15 @@ describe('la console : les valeurs de ses maquettes', () => {
     expect(d.get('--text-titre-panneau')).toBe('1rem');
     expect(d.get('--text-titre-dialogue')).toBe('1.0625rem');
     expect(d.get('--font-weight-titre-dialogue')).toBe('600');
+    // Clôture du 2026-12-04 — voile `foreground/30` sans flou ; ligne du téléphone 15/600, montant en haut.
+    expect(d.get('--color-voile-dialogue')).toBe('color-mix(in oklab, var(--color-foreground) 30%, transparent)');
+    expect(d.get('--blur-voile-dialogue')).toBe('0px');
+    expect(d.get('--font-weight-titre-ligne')).toBe('600');
+    expect(d.get('--leading-ligne')).toBe('1.5');
+    expect(d.get('--text-montant-ligne')).toBe('0.9375rem');
+    expect(d.get('--font-weight-montant-ligne')).toBe('600');
+    expect(d.get('--alignement-montant-ligne')).toBe('flex-start');
+    expect(d.get('--leading-puce-petite')).toBe('1.5');
   });
 
   it('au bureau (largeur ET pointeur non grossier) — boutons et sélecteur de 32 px, `rounded-md`, 13 px', () => {
@@ -165,6 +198,18 @@ describe('la console : les valeurs de ses maquettes', () => {
     for (const nom of ['--spacing-bouton', '--spacing-controle-petit', '--spacing-selecteur', '--spacing-selecteur-petit']) expect(d.get(nom), nom).toBe('2rem');
     for (const nom of ['--radius-bouton', '--radius-petit-bouton', '--radius-selecteur']) expect(d.get(nom), nom).toBe('var(--radius-md)');
     for (const nom of ['--text-bouton', '--text-petit-bouton', '--text-selecteur']) expect(d.get(nom), nom).toBe('var(--text-ui)');
+    // Passe des briques (2026-12-04) — `BoutonConsole` : `px-3`, interligne 1,5 ; `Liste` : `px-2.5`.
+    expect(d.get('--spacing-bouton-x')).toBe('calc(var(--spacing) * 3)');
+    expect(d.get('--text-bouton--line-height')).toBe('1.5');
+    expect(d.get('--spacing-selecteur-gauche')).toBe('calc(var(--spacing) * 2.5)');
+  });
+
+  it('le trait 2 des icônes lucide de la console vient après les deux règles de `/app` (même spécificité)', () => {
+    const regleConsole = ':root:has([data-portee-console]) svg.lucide[stroke-width="2"]';
+    const i = css.indexOf(regleConsole);
+    expect(i).toBeGreaterThan(-1);
+    expect(i).toBeGreaterThan(css.lastIndexOf(':root:has([data-portee-app]) svg.lucide[stroke-width="2"]'));
+    expect(css.slice(i, css.indexOf('}', i))).toContain('stroke-width: 2');
   });
 
   it('une surface `.dark` relit le bord du sélecteur à sa valeur par défaut', () => {
@@ -209,6 +254,13 @@ describe('ce que la feuille compilée en fait', () => {
     ['text-etiquette', 'font-size: var(--text-etiquette)'],
     ['text-titre-dialogue', 'font-size: var(--text-titre-dialogue)'],
     ['text-detail', 'font-size: var(--text-detail)'],
+    ['bg-voile-dialogue', 'background-color: var(--color-voile-dialogue)'],
+    ['backdrop-blur-voile-dialogue', 'blur(var(--blur-voile-dialogue))'],
+    ['font-titre-ligne', 'font-weight: var(--font-weight-titre-ligne)'],
+    ['text-montant-ligne', 'font-size: var(--text-montant-ligne)'],
+    ['px-bouton-x', 'padding-inline: var(--spacing-bouton-x)'],
+    ['pl-selecteur-gauche', 'padding-left: var(--spacing-selecteur-gauche)'],
+    ['leading-puce-petite', 'line-height: var(--leading-puce-petite)'],
   ])('.%s lit son jeton à l’exécution', (classe, decl) => {
     const sel = `.${classe} {`;
     const i = compile.indexOf(sel);
@@ -223,6 +275,17 @@ describe('ce que la feuille compilée en fait', () => {
   it('la variante `portee-console:` se lit sur `:root:has([data-portee-console])`', () => {
     expect(compile).toMatch(/:where\(:root:has\(\[data-portee-console\]\) \*\)/);
   });
+
+  it('la variante `bureau-console:` ne vaut qu’au régime du bureau de la console', () => {
+    const i = compile.indexOf('bureau-console\\:h-\\[2rem\\]');
+    expect(i, 'règle bureau-console:h-[2rem] absente').toBeGreaterThan(-1);
+    // La feuille compilée est imbriquée : la requête suit le sélecteur, puis la portée, puis la déclaration.
+    const regle = compile.slice(i, compile.indexOf('height: 2rem', i) + 12);
+    expect(regle).toMatch(/48rem/);
+    expect(regle).toMatch(/not \(pointer: coarse\)/);
+    expect(regle).toMatch(/:where\(:root:has\(\[data-portee-console\]\) \*\)/);
+    expect(regle.length).toBeLessThan(400);
+  });
 });
 
 describe('la classe de l’appelant garde la main (tailwind-merge)', () => {
@@ -236,6 +299,12 @@ describe('la classe de l’appelant garde la main (tailwind-merge)', () => {
     ['text-titre-dialogue font-titre-dialogue', 'text-lg font-semibold', 'text-lg font-semibold'],
     ['text-etiquette', 'text-xs', 'text-xs'],
     ['text-detail', 'text-muted-foreground', 'text-detail text-muted-foreground'],
+    ['bg-voile-dialogue', 'bg-foreground/35', 'bg-foreground/35'],
+    ['font-titre-ligne', 'font-bold', 'font-bold'],
+    ['leading-ligne', 'leading-tight', 'leading-tight'],
+    ['text-montant-ligne', 'text-xs', 'text-xs'],
+    ['px-bouton-x', 'px-4', 'px-4'],
+    ['pl-selecteur-gauche', 'pl-2', 'pl-2'],
   ])('cn(%s, %s) = %s', (jeton, appelant, attendu) => {
     expect(cn(jeton, appelant)).toBe(attendu);
   });

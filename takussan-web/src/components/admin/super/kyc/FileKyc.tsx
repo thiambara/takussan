@@ -125,7 +125,7 @@ export function FileKyc() {
       aria-label={t('ongletsAria')}
       data-testid="kyc-onglets"
       {...ONGLETS_DE_PAGE}
-      className="-mx-4 flex gap-5 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] max-md:bg-background md:mx-0 md:px-0 lg:gap-6"
+      className="-mx-4 flex gap-5 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] max-md:gap-2 max-md:border-b-0 max-md:bg-background md:mx-0 md:px-0 lg:gap-6"
     >
       {ONGLETS_KYC.map((o) => {
         const actif = o === onglet;
@@ -137,8 +137,11 @@ export function FileKyc() {
             aria-current={actif ? 'page' : undefined}
             data-onglet={o}
             className={cn(
-              'relative inline-flex h-11 flex-none items-center gap-1.5 rounded-sm text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring lg:h-auto lg:pb-3',
+              'relative inline-flex h-11 flex-none items-center gap-1.5 rounded-sm text-onglet font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring lg:h-auto lg:pb-3',
+              // Fidélité TCK-3085 (téléphone) : des puces de 36 px, pleines sur la file active, le compte en clair.
+              'max-md:h-9 max-md:rounded-full max-md:border max-md:px-3.5 max-md:after:hidden',
               actif ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary' : 'text-muted-foreground hover:text-foreground',
+              actif ? 'max-md:border-foreground max-md:bg-foreground max-md:text-background' : 'max-md:border-border max-md:bg-card max-md:text-foreground',
             )}
           >
             {t(LIBELLE_DE_L_ONGLET[o])}
@@ -147,6 +150,7 @@ export function FileKyc() {
                 className={cn(
                   'inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums leading-none',
                   actif ? 'bg-primary text-primary-foreground' : 'bg-foreground/[0.07] text-encre-douce',
+                  'max-md:h-auto max-md:min-w-0 max-md:bg-transparent max-md:px-0 max-md:text-onglet max-md:font-medium max-md:text-current',
                 )}
                 data-testid={`kyc-compte-${o}`}
               >
@@ -169,7 +173,7 @@ export function FileKyc() {
         onglet === 'a-instruire' && expirent > 0 ? (
           <Link href="?file=expirent" className="inline-flex h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">
             {t('expirentLien', { n: expirent })}
-            <ChevronRight className="size-4" aria-hidden="true" />
+            <ChevronRight className="size-4 stroke-2" aria-hidden="true" />
           </Link>
         ) : undefined
       }
@@ -215,6 +219,7 @@ export function FileKyc() {
               dossier={dossierAffiche}
               onDone={fermer}
               onRetour={fermer}
+              repli={`/super-admin/kyc${versUrl((p) => p.delete('dossier'))}`}
               decideAilleurs={epingle !== null}
               onDecideAilleurs={setAilleurs}
             />

@@ -215,3 +215,43 @@ describe('AC3 — une lecture en échec n’est pas un refus', () => {
     expect(screen.getByText('Lecture momentanément indisponible')).toBeInTheDocument();
   });
 });
+
+describe('Passe des briques (2026-12-04) — la forme des maquettes pour la panne et le chargement', () => {
+  it('la panne : la phrase rassurante et « Réessayer » à l’icône de reprise (`PanneLecture`)', () => {
+    chemin = '/super-admin/reports';
+    rendre(
+      <PageDeConsole title="Rapports" lecture={{ chargement: false, erreur: new ApiError(500, {}), onRetry: vi.fn() }}>
+        <p>contenu</p>
+      </PageDeConsole>,
+      { compte: COMPTE, gestes: VIEWER },
+    );
+    expect(screen.getByText('Rien n’est perdu : les données sont à l’abri, seule leur lecture a échoué.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Réessayer' }).querySelector('svg.lucide-rotate-cw')).not.toBeNull();
+  });
+
+  it('une lecture de lignes se charge en table (`SqueletteLignes`) : une tête et une ligne de 40 px par ligne demandée', () => {
+    chemin = '/super-admin/reports';
+    rendre(
+      <PageDeConsole title="Rapports" lecture={{ chargement: true, erreur: null, onRetry: vi.fn(), lignesDeSquelette: 4 }}>
+        <p>contenu</p>
+      </PageDeConsole>,
+      { compte: COMPTE, gestes: VIEWER },
+    );
+    const squelette = screen.getByTestId('etat-de-lecture-chargement');
+    expect(squelette).toHaveClass('rounded-xl', 'border', 'bg-card');
+    expect(squelette.children).toHaveLength(5);
+  });
+
+  it('un squelette de tuiles (`rounded-xl`) garde ses blocs', () => {
+    chemin = '/super-admin/reports';
+    rendre(
+      <PageDeConsole title="Rapports" lecture={{ chargement: true, erreur: null, onRetry: vi.fn(), lignesDeSquelette: 3, classeDeLigne: 'h-32 rounded-xl' }}>
+        <p>contenu</p>
+      </PageDeConsole>,
+      { compte: COMPTE, gestes: VIEWER },
+    );
+    const squelette = screen.getByTestId('etat-de-lecture-chargement');
+    expect(squelette).toHaveClass('space-y-2');
+    expect(squelette.children).toHaveLength(3);
+  });
+});

@@ -339,7 +339,7 @@ export function ListeDesAgences() {
             )}
           >
             {action.examiner ? t('actions.examiner') : t('actions.ouvrir')}
-            {action.examiner ? null : <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />}
+            {action.examiner ? null : <ChevronRight className="size-4 stroke-2 text-muted-foreground" aria-hidden="true" />}
             <span className="sr-only">{` — ${a.name}`}</span>
           </Link>
         );
@@ -356,7 +356,7 @@ export function ListeDesAgences() {
   const etatVide = filtresPoses ? (
     <EmptyState
       variant="nue"
-      icon={<SearchX className="size-5" aria-hidden="true" />}
+      icon={<SearchX className="size-6" strokeWidth={1.6} aria-hidden="true" />}
       title={titreDuVide}
       description={t('vide.texte')}
       action={
@@ -366,7 +366,7 @@ export function ListeDesAgences() {
       }
     />
   ) : (
-    <EmptyState variant="nue" icon={<Building2 className="size-5" aria-hidden="true" />} title={t('vide.titre')} description={t('vide.sansFiltre')} />
+    <EmptyState variant="nue" icon={<Building2 className="size-5" strokeWidth={1.6} aria-hidden="true" />} title={t('vide.titre')} description={t('vide.sansFiltre')} />
   );
 
   const pied = data

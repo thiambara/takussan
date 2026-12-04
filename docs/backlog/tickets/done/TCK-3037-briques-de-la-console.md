@@ -96,3 +96,25 @@ _(à remplir par implementing-specs)_
 - **Ablations** (md5 restaurés) : garde serveur de `payouts` retirée → AC1 rouge ; `tags` → lecteur serveur appelé ; garde retirée de `SuperAdminShell` → test « la coque elle-même pose la garde » rouge ; recensement (motif de `plans` remplacé) → rouge nommant la page ; cliquet : `useMutation` neuf sans brique → rouge, exception ajoutée → rouge ; AC4 : « Nouvelle agence » sous `console.access` → viewer rouge, décision de modération forcée → support rouge.
 - **AC5** : relevés avant/après à 1440 et 390 (Radar, Annonceurs, Cibles, Mise en avant, Statistiques) : mêmes onglets, même ordre. Écart assumé : les onglets sont ceux de `PageHeader` (soulignés, sans icône), comme la Direction UX le demande ; au téléphone, le bloc collant `bg-background` de TCK-2804 se détache du fond `bg-muted` de la coque actuelle — se résout avec la coque claire (TCK-3036).
 - **Fidélité** (`fidelite/TCK-3037.json`, références `console-entree/a-2-*` gelées par TCK-3040, persona `console-support` dont le jeton porte la preuve du second facteur) : téléphone `5 conformes · 6 écarts · 21 absents · 96,02 % pixels`, bureau 1440 `0 conformes · 23 écarts · 59 absents · 99,09 % pixels` — tous les écarts et absents restants relèvent de la coque (hors comparaison avant TCK-3036 ; au bureau un décalage d'un bloc x −24,8 / y +78,8) ou figurent aux `ecarts_acceptes` (plancher tactile 40 px, bordure transparente de `Button`, fond de la pastille fondu dans `bg-muted`). Corrigés en chemin : pastille de niveau 11 px/20 px fixes (comme la maquette, aux deux densités — l'écart accepté par TCK-3040 sur elle devient caduc), « Votre niveau » 14/21, bouton 32 px/13 px, gouttière du téléphone.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevé frais (`console-support`, `/super-admin/payouts`) : a-2 · 1440 21 conformes · 14 écarts · 2 · 3 absents · 2,04 % ;
+a-2 · téléphone 18 · 4 · 0 · 2 · 0,49 %. Rapports : `takussan-web/.fidelite/CLO08/TCK-3037-a-2-*`. La coque est fusionnée :
+le motif « hors comparaison tant que TCK-3036 n'est pas fusionné » ne vaut plus, et le relevé frais montre un écart sans motif.
+
+**AC-F2 décoché** — ce qui reste, exactement :
+- Rail et colonne : la maquette met **« Accueil » en avant** (rail 600 / foreground, ligne de colonne 500 / foreground, boîtes
+  actives 50 × 50 et 208,6 × 32) sur la page réservée ; le produit n'en met aucune (`familleDeLaRoute` rend « argent », que le
+  support ne voit pas).
+
+**Décidé le 2026-12-04 (session, au titre du porteur) : écart accepté.** Le produit ne met aucune entrée en avant sur la page
+réservée. Allumer « Accueil » ferait annoncer à un lecteur d'écran (`aria-current="page"`) une page qui n'est pas celle
+qu'il lit, et ferait croire à l'opérateur qu'il est sur l'accueil alors qu'il vient d'être refusé ; la page réservée dit
+déjà où aller (« Retour à l'accueil »). La maquette le dessine par commodité de l'état « accueil » : on ne la suit pas ici.
+Avec cette décision, aucun écart de a-2 n'est sans motif : **AC-F2 coché.**
+
+Classés : contenu 25,2 px plus bas que cette maquette — le haut du contenu de la coque est à 25,2 px au bureau (`lg:pt-7`,
+choix écrit dans TCK-3036, fidèle à `console-coque` et aux autres familles : `console-entree` est l'exception) ; encres
+opaques (cat. 3) ; bordure transparente de `Button` (cat. 2) ; « Retour à l'accueil » 40 px au téléphone (choix écrit,
+fiche) ; « Aller au contenu principal », « Service dégradé » (`sr-only`, accessibilité). AC-F3 reste coché.

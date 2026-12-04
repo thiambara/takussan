@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -14,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { codeMetierDe } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { RADAR_OUTREACH_OUTCOMES, RADAR_REASON_MAX, type RadarConsent, type RadarOutcomeRequest, type RadarOutreachOutcome } from '@/types/radar';
@@ -28,6 +30,10 @@ interface DialogueIssueProps {
   readonly reponse: RadarConsent | null;
   /** Rend la promesse de l'API ; un refus la fait échouer, le dialogue le dit et reste ouvert. */
   readonly onConfirmer: (demande: RadarOutcomeRequest) => Promise<unknown>;
+  /** TCK-3062 — l'envoi du message, pour le titre « Issue du message du 17 nov. » ; absent, le titre reste nu. */
+  readonly envoyeLe?: string | null;
+  /** TCK-3062 (clôture) — les annonces du message : l'attestation d'un accord les nomme (« pour l'annonce n° 1036 »). */
+  readonly annonces?: readonly number[];
 }
 
 const CODE_MOTIF_EXIGE = 'radar.consent.reason_required';
@@ -38,19 +44,27 @@ const CODE_MOTIF_EXIGE = 'radar.consent.reason_required';
  * - « accord » n'existe que pour une réponse déposée ;
  * - un accord que le verdict ne soutient pas (écarts listés, ou aucun verdict) exige un motif écrit ;
  * - STOP est définitif : un second geste explicite le confirme.
+ *
+ * TCK-3062 (clôture, décision de la session du 2026-12-04) — un quatrième, du seul écran : quand une réponse est
+ * déposée, l'opérateur atteste l'avoir lue (« J'ai lu la réponse : elle accepte les clauses… »), et « Poser l'issue »
+ * reste fermé tant que la case n'est pas cochée. Elle repart décochée à chaque ouverture et à chaque changement
+ * d'issue (la phrase dit ce que l'issue choisie affirme). Elle n'est PAS doublée côté API : ADR-0077 et ADR-0081
+ * inchangés. Sans réponse déposée, il n'y a rien à attester : pas de case.
  */
-export function DialogueIssue({ open, onOpenChange, reponse, onConfirmer }: DialogueIssueProps) {
+export function DialogueIssue({ open, onOpenChange, reponse, onConfirmer, envoyeLe = null, annonces = [] }: DialogueIssueProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser.outcome');
+  const fmt = useFormatteurs();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* TCK-3062 (maquette `DialogueIssue`, 560 px) — la réponse citée, les issues en une liste, le geste qui nomme l'issue. */}
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogTitle>{envoyeLe ? t('titleDated', { date: fmt.date(envoyeLe) }) : t('title')}</DialogTitle>
           <DialogDescription className="text-pretty">{t('description')}</DialogDescription>
         </DialogHeader>
         {/* Le contenu se monte à l'ouverture : l'état (issue prérempliée, motif, étape STOP) repart à neuf. */}
-        <FormulaireIssue reponse={reponse} onConfirmer={onConfirmer} onAnnuler={() => onOpenChange(false)} />
+        <FormulaireIssue reponse={reponse} annonces={annonces} onConfirmer={onConfirmer} onAnnuler={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -58,11 +72,12 @@ export function DialogueIssue({ open, onOpenChange, reponse, onConfirmer }: Dial
 
 interface FormulaireIssueProps {
   readonly reponse: RadarConsent | null;
+  readonly annonces: readonly number[];
   readonly onConfirmer: (demande: RadarOutcomeRequest) => Promise<unknown>;
   readonly onAnnuler: () => void;
 }
 
-function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssueProps) {
+function FormulaireIssue({ reponse, annonces, onConfirmer, onAnnuler }: FormulaireIssueProps) {
   const t = useTranslations('superAdmin.pages.radar.advertiser.outcome');
   const messageEchec = useMessageEchecAnnonceur();
   const nom = useId();
@@ -73,6 +88,8 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
   const [motif, setMotif] = useState('');
   const [etapeStop, setEtapeStop] = useState(false);
   const [enCours, setEnCours] = useState(false);
+  /** L'attestation de lecture : décochée au montage (chaque ouverture) et à chaque changement d'issue. */
+  const [atteste, setAtteste] = useState(false);
   const [erreur, setErreur] = useState<unknown>(null);
   /** Les écarts que l'API a donnés avec son 422 « motif exigé » : `null` tant qu'elle n'a rien exigé. */
   const [ecartsServeur, setEcartsServeur] = useState<string[] | null>(null);
@@ -84,6 +101,7 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
   const motifExige = issue === 'consented' && (ecarts.length > 0 || serveurExigeMotif);
   const motifManquant = motifExige && motif.trim() === '';
   const sansReponse = reponse === null;
+  const attestationManquante = !sansReponse && !atteste;
 
   // Un 422 « motif exigé » ramène le regard sur le champ à remplir.
   useEffect(() => {
@@ -130,17 +148,24 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
     );
   }
 
+  const proposee = issueProposee(reponse);
+  const citation = reponse?.verdict?.reply_text ?? null;
+
   return (
     <>
-      <fieldset className="space-y-2" disabled={enCours}>
-        <legend className="mb-1 text-detail font-medium text-muted-foreground">{t('legend')}</legend>
+      {citation ? (
+        <p className="rounded-lg bg-muted/60 px-3 py-2 text-ui text-foreground" data-testid="radar-issue-citation">« {citation} »</p>
+      ) : null}
+      <fieldset disabled={enCours}>
+        <legend className="mb-1.5 text-detail font-medium text-muted-foreground">{t('legend')}</legend>
+        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
         {RADAR_OUTREACH_OUTCOMES.map((code) => {
           const ferme = code === 'consented' && sansReponse;
           return (
             <label
               key={code}
               className={cn(
-                'grid cursor-pointer grid-cols-[auto_1fr] gap-x-2 rounded-md border px-3 py-2 text-sm has-[:checked]:border-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+                'grid cursor-pointer grid-cols-[auto_1fr] gap-x-3 px-3 py-2.5 text-ui has-[:checked]:bg-primary/5 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring',
               )}
             >
               <input
@@ -149,14 +174,21 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
                 value={code}
                 checked={issue === code}
                 disabled={ferme}
-                onChange={() => setIssue(code)}
+                onChange={() => {
+                  setIssue(code);
+                  setAtteste(false);
+                }}
                 className="row-span-2 mt-1 accent-primary"
               />
-              <span className="font-medium text-foreground">{t(`options.${code}`)}</span>
+              <span className="flex flex-wrap items-baseline gap-x-2 font-medium text-foreground">
+                {t(`options.${code}`)}
+                {code === proposee ? <span className="text-detail font-normal text-muted-foreground">{t('proposed')}</span> : null}
+              </span>
               <span className="text-detail text-muted-foreground">{ferme ? t('noReply') : t(`hints.${code}`)}</span>
             </label>
           );
         })}
+        </div>
       </fieldset>
 
       {issue === 'consented' && ecarts.length > 0 ? (
@@ -189,6 +221,25 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
         </div>
       ) : null}
 
+      {!sansReponse && issue !== null ? (
+        // La case de la partie connectée (`ui/Checkbox`, coche lucide), comme la maquette ; le libellé l'enveloppe : il est la cible.
+        <label className="flex cursor-pointer items-start gap-2 text-ui text-foreground" data-testid="radar-issue-attestation">
+          <Checkbox
+            checked={atteste}
+            disabled={enCours}
+            onCheckedChange={(coche) => setAtteste(coche === true)}
+            className="mt-px"
+          />
+          <span>
+            {issue === 'consented'
+              ? annonces.length > 0
+                ? t('attestation.consented', { count: annonces.length, numeros: annonces.join(', ') })
+                : t('attestation.consentedSansAnnonce')
+              : t(`attestation.${issue}`)}
+          </span>
+        </label>
+      ) : null}
+
       {erreur ? (
         <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive" data-testid="radar-issue-erreur">
           {messageEchec(erreur)}
@@ -199,10 +250,10 @@ function FormulaireIssue({ reponse, onConfirmer, onAnnuler }: FormulaireIssuePro
         <Button type="button" variant="outline" disabled={enCours} onClick={onAnnuler}>{t('cancel')}</Button>
         <Button
           type="button"
-          disabled={enCours || issue === null || motifManquant || (issue === 'consented' && sansReponse)}
+          disabled={enCours || issue === null || motifManquant || attestationManquante || (issue === 'consented' && sansReponse)}
           onClick={valider}
         >
-          {enCours ? t('saving') : t('confirm')}
+          {enCours ? t('saving') : issue === null ? t('confirm') : t('confirmOutcome', { outcome: t(`options.${issue}`) })}
         </Button>
       </DialogFooter>
     </>

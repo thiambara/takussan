@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { GitMerge, Info, Loader2, Package, Pencil, Plus, Search, Tags, Trash2 } from 'lucide-react';
+import { GitMerge, Info, Loader2, Package, Pencil, Search, Tags, Trash2 } from 'lucide-react';
 
 import { Geste } from '@/components/admin/super/briques';
 import { EmptyState } from '@/components/feedback';
@@ -106,7 +106,10 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
     label: enListe.filter((e) => genreDe(e) === 'label').length,
   };
   const q = searchQuery.trim().toLowerCase();
-  const filteredTags = enListe.filter((e) => genreDe(e) === genre && (q === '' || e.name.toLowerCase().includes(q)));
+  // CLO-11 — les plus portés d'abord (maquette `console-referentiels`) ; à égalité, l'ordre de l'API (le nom).
+  const filteredTags = enListe
+    .filter((e) => genreDe(e) === genre && (q === '' || e.name.toLowerCase().includes(q)))
+    .sort((a, b) => (genre === 'amenity' ? b.properties_count - a.properties_count : (b.clients_count ?? 0) - (a.clients_count ?? 0)));
 
   /** Relit la liste entière : une fusion change le compte de l'équipement qui reste, une création ses drapeaux. */
   const relire = async () => {
@@ -208,11 +211,14 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                 aria-selected={actif}
                 type="button"
                 onClick={() => setGenre(g)}
-                variant={actif ? 'secondary' : 'outline'}
-                className={cn('h-8 gap-1.5 rounded-full px-3 text-ui', actif && 'ring-1 ring-foreground/20')}
+                variant="outline"
+                // CLO-11 — le sous-filtre actif est plein, d'encre (maquette `console-referentiels`).
+                // L'encre se pose sur les enfants, pas sur le conteneur (garde check-heritage-encre : un couple
+                // bg/text retourné sur un conteneur laisse ses descendants lire la palette de départ).
+                className={cn('h-[1.875rem] gap-1.5 rounded-full px-3 text-ui', actif && 'border-foreground bg-foreground hover:bg-foreground/90')}
               >
-                {t(`genres.${g}`)}
-                <span className="tabular-nums opacity-70">{comptes[g]}</span>
+                <span className={cn(actif && 'text-background')}>{t(`genres.${g}`)}</span>
+                <span className={cn('tabular-nums opacity-70', actif && 'text-background')}>{comptes[g]}</span>
               </Button>
             );
           })}
@@ -231,7 +237,6 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
         {genre === 'amenity' ? (
           <Geste geste={GESTE_SUPER_ADMIN}>
             <Button type="button" className="sm:ml-auto" onClick={() => setCreateOpen(true)}>
-              <Plus aria-hidden="true" />
               <span>{t('new')}</span>
             </Button>
           </Geste>
@@ -245,27 +250,30 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
         </p>
       ) : null}
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card" data-component="table-equipements">
-        <table className="min-w-full text-ui">
+      {/* CLO-11 — au téléphone, la même table se lit en cartes (maquette `console-referentiels`, `CarteTel`) : nom, compte,
+          gestes ; l'en-tête et les colonnes « Type », « Annonces » et « Icône » se taisent. */}
+      <div className="overflow-x-auto rounded-xl border border-border bg-card max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent" data-component="table-equipements">
+        <table className="min-w-full text-ui max-md:block">
           <caption className="sr-only">{t(`genres.${genre}`)}</caption>
-          <thead className="border-b border-border text-left text-[0.75rem] text-muted-foreground">
+          <thead className="border-b border-border text-left text-[0.75rem] text-muted-foreground max-md:sr-only">
             <tr>
-              <th scope="col" className="h-10 px-4 font-medium">{t(genre === 'amenity' ? 'columns.amenity' : 'columns.label')}</th>
+              <th scope="col" className="h-[2.5rem] px-4 font-medium">{t(genre === 'amenity' ? 'columns.amenity' : 'columns.label')}</th>
               {genre === 'amenity' ? (
                 <>
-                  <th scope="col" className="h-10 px-4 font-medium">{t('columns.type')}</th>
-                  <th scope="col" className="h-10 px-4 text-right font-medium">{t('columns.properties')}</th>
+                  <th scope="col" className="h-[2.5rem] w-[6.875rem] px-4 font-medium">{t('columns.type')}</th>
+                  <th scope="col" className="h-[2.5rem] w-[5.625rem] px-4 text-right font-medium">{t('columns.properties')}</th>
+                  <th scope="col" className="h-[2.5rem] w-[5.625rem] px-4 font-medium">{t('columns.icon')}</th>
                 </>
               ) : (
-                <th scope="col" className="h-10 px-4 text-right font-medium">{t('columns.clients')}</th>
+                <th scope="col" className="h-[2.5rem] px-4 text-right font-medium">{t('columns.clients')}</th>
               )}
-              <th scope="col" className="h-10 px-4"><span className="sr-only">{t('columns.actions')}</span></th>
+              <th scope="col" className="h-[2.5rem] px-4"><span className="sr-only">{t('columns.actions')}</span></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-border max-md:block max-md:space-y-2.5 max-md:divide-y-0">
             {filteredTags.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="p-0">
+              <tr className="max-md:block">
+                <td colSpan={5} className="p-0 max-md:block max-md:rounded-xl max-md:border max-md:border-border max-md:bg-card">
                   <EmptyState
                     className="border-0"
                     icon={<Tags className="size-8" aria-hidden="true" />}
@@ -278,8 +286,12 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
               filteredTags.map((tag) => {
                 const isEditing = editingId === tag.id;
                 return (
-                  <tr key={tag.id} data-testid={`equipement-${tag.id}`}>
-                    <td className="min-w-40 px-4 py-2 font-medium text-foreground">
+                  <tr
+                    key={tag.id}
+                    className="h-[2.5rem] max-md:flex max-md:min-h-[4rem] max-md:items-center max-md:gap-3 max-md:rounded-xl max-md:border max-md:border-border max-md:bg-card max-md:px-4 max-md:py-2.5"
+                    data-testid={`equipement-${tag.id}`}
+                  >
+                    <td className="min-w-40 px-4 py-1 font-medium text-foreground max-md:block max-md:min-w-0 max-md:flex-1 max-md:p-0">
                       {isEditing ? (
                         <Input
                           profil="mots"
@@ -295,22 +307,28 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                           aria-label={t('actions.renameField', { name: tag.name })}
                         />
                       ) : (
-                        <span className="flex items-center gap-2">
-                          {genre === 'amenity' ? <Package className="size-4 flex-none text-muted-foreground" strokeWidth={1.75} aria-hidden="true" /> : null}
-                          {tag.name}
-                        </span>
+                        <>
+                          <span className="flex items-center gap-2 max-md:block max-md:truncate max-md:text-[0.9375rem] max-md:font-semibold">
+                            {genre === 'amenity' ? <Package className="size-4 flex-none text-muted-foreground max-md:hidden" strokeWidth={1.75} aria-hidden="true" /> : null}
+                            {tag.name}
+                          </span>
+                          <span className="mt-0.5 block text-ui font-normal text-muted-foreground md:hidden" aria-hidden="true">
+                            {genre === 'amenity' ? t('compteAnnonces', { count: tag.properties_count }) : t('compteClients', { count: tag.clients_count ?? 0 })}
+                          </span>
+                        </>
                       )}
                       {rowError?.id === tag.id ? <FormError>{rowError.message}</FormError> : null}
                     </td>
                     {genre === 'amenity' ? (
                       <>
-                        <td className="whitespace-nowrap px-4 py-2 text-encre-douce">{t(`types.${tag.type}`)}</td>
-                        <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums">{tag.properties_count}</td>
+                        <td className="whitespace-nowrap px-4 py-1 text-encre-douce max-md:hidden">{t(`types.${tag.type}`)}</td>
+                        <td className="whitespace-nowrap px-4 py-1 text-right tabular-nums max-md:hidden">{tag.properties_count}</td>
+                        <td className="whitespace-nowrap px-4 py-1 text-muted-foreground max-md:hidden">{tag.icon ?? '—'}</td>
                       </>
                     ) : (
-                      <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums">{tag.clients_count ?? 0}</td>
+                      <td className="whitespace-nowrap px-4 py-1 text-right tabular-nums max-md:hidden">{tag.clients_count ?? 0}</td>
                     )}
-                    <td className="px-4 py-1.5 text-right">
+                    <td className="px-4 py-1 text-right max-md:block max-md:flex-none max-md:p-0">
                       <Geste geste={GESTE_SUPER_ADMIN}>
                         {isEditing ? (
                           <div className="flex justify-end gap-2">

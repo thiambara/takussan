@@ -82,6 +82,7 @@
     },
     "agencyCombobox": {
       "placeholder": "Ajaas yépp",
+      "toutesCompacte": "Toutes",
       "searching": "Mi ngi wut…",
       "noResult": "Amul ajaas bu ci mengoo",
       "loadMore": "Wone yeneen",
@@ -14118,6 +14119,10 @@
         "review_flagged": "Signalé",
         "review_pending": "En attente"
       },
+      "naturesDuTelephone": {
+        "review_flagged": "Avis signalé",
+        "review_pending": "Avis en attente"
+      },
       "retard": "{count, plural, one {# élément attend} other {# éléments attendent}} depuis plus de 7 jours",
       "lectureSeule": "Lecture seule — les décisions reviennent aux super-administrateurs.",
       "copierLeLien": "Copier le lien",
@@ -14157,7 +14162,7 @@
           "review": {
             "sujet": "Avis",
             "source": "État",
-            "tiers": "Cible · auteur",
+            "tiers": "Auteur",
             "age": "Attend"
           }
         },
@@ -14193,6 +14198,8 @@
         "motif": {
           "libelle": "Motif",
           "placeholder": "Choisir un motif",
+          "placeholderRefus": "Choisir pour refuser…",
+          "placeholderAvis": "Choisir pour masquer ou supprimer…",
           "ajouterPrecision": "+ Ajouter une précision",
           "precision": "Précision",
           "precisionObligatoire": "Précision · obligatoire pour « Autre motif »",
@@ -15047,6 +15054,7 @@
         "title": "Rapports",
         "subtitle": "Comment va la plateforme, ce mois et depuis un an · à jour à {heure}",
         "subtitleLoading": "Comment va la plateforme, ce mois et depuis un an · mise à jour…",
+        "aJour": "à jour à {heure}",
         "metaTitle": "Rapports · Console Takussan"
       },
       "systemHealth": {
@@ -15143,7 +15151,7 @@
         "ouvrirLaFiche": "Ouvrir la fiche",
         "retourALaFile": "Retour à la file",
         "identifiantDejaPorte": "{identifiant} déjà porté par {agences}",
-        "identifiantPartageAide": "Ce n’est pas toujours une fraude (même gérant), mais cela se vérifie avant de décider.",
+        "identifiantPartageAide": "Deux agences déclarent le même {identifiant}. Ce n’est pas toujours une fraude (même gérant), mais cela se vérifie avant de décider.",
         "voirLAgence": "Voir {agence}",
         "piecesTitre": "Pièces · {n} sur {total}",
         "touchezPourAgrandir": "touchez pour agrandir",
@@ -16182,6 +16190,20 @@
               "results": "Résultats de la recherche",
               "next": "La fiche se ferme en lecture ; l’annonce suivante à relire s’ouvre."
             }
+          },
+          "headerShort": "{quartier} · n° {id}",
+          "compact": {
+            "typeContrat": "Type · contrat",
+            "prix": "Prix",
+            "pieces": "Chambres · salles de bain",
+            "surface": "Surface",
+            "surfaceValeur": "{valeur} m²",
+            "annonceur": "Annonceur",
+            "rattache": "rattaché",
+            "aRattacher": "à rattacher",
+            "corriger": "{champ} : {valeur}. Corriger",
+            "tousLesChamps": "Tous les champs",
+            "replier": "Revenir au résumé"
           }
         },
         "advertiser": {
@@ -16209,7 +16231,8 @@
             "take": "Prendre en charge",
             "taking": "Prise en charge…",
             "release": "Rendre",
-            "releasing": "Restitution…"
+            "releasing": "Restitution…",
+            "mineShort": "Vous le traitez jusqu’à {until}"
           },
           "listings": {
             "heading": "Annonces",
@@ -16229,7 +16252,8 @@
               "pending": "Un message envoyé attend sa réponse"
             },
             "number": "n° {id}",
-            "purgeOn": "S’efface le {date} si personne ne la publie"
+            "purgeOn": "S’efface le {date} si personne ne la publie",
+            "headingCount": "Annonces ({count})"
           },
           "prepare": {
             "heading": "Nouveau message",
@@ -16414,7 +16438,7 @@
             },
             "verdict": {
               "heading": "Verdict de l’IA",
-              "confidence": "Confiance : {level}",
+              "confidence": "confiance {level}",
               "levels": {
                 "high": "élevée",
                 "medium": "moyenne",
@@ -16444,7 +16468,8 @@
               "confirmed": "Accord confirmé par {name} le {date}",
               "confirmationReason": "Motif : {reason}",
               "revoked": "Accord révoqué le {date}",
-              "clausesIncomplete": "Clauses retrouvées : {found} — le verdict les juge incomplètes"
+              "clausesIncomplete": "Clauses retrouvées : {found} — le verdict les juge incomplètes",
+              "noDiscordance": "Aucune discordance"
             },
             "receivedAt": "Reçue par l’API WhatsApp le {date}",
             "receivedText": "Texte reçu",
@@ -16490,7 +16515,18 @@
               "question": "Question",
               "no_answer": "Sans réponse"
             },
-            "reasonRequiredPlaceholder": "Ex. : l'annonceur a confirmé son accord par appel, la capture est floue"
+            "reasonRequiredPlaceholder": "Ex. : l'annonceur a confirmé son accord par appel, la capture est floue",
+            "titleDated": "Issue du message du {date}",
+            "proposed": "proposé d’après le verdict de l’IA",
+            "confirmOutcome": "Poser l’issue « {outcome} »",
+            "attestation": {
+              "consented": "J’ai lu la réponse : elle accepte les clauses du message pour {count, plural, one {l’annonce n° {numeros}} other {les annonces n° {numeros}}}.",
+              "consentedSansAnnonce": "J’ai lu la réponse : elle accepte les clauses du message.",
+              "refused": "J’ai lu la réponse : l’annonceur refuse la publication.",
+              "stop": "J’ai lu la réponse : l’annonceur ne veut plus être contacté.",
+              "question": "J’ai lu la réponse : l’annonceur pose une question, sans donner son accord.",
+              "no_answer": "J’ai lu la réponse : elle ne répond pas au message."
+            }
           },
           "followUp": {
             "heading": "Relance",
@@ -16586,7 +16622,8 @@
               "idle": "À faire",
               "do_not_contact": "Rien à faire",
               "stopBody": "Aucun message ne peut lui être préparé, et ses annonces ne se publient pas. Sa demande est gardée comme preuve dans l’historique.",
-              "rien": "Rien à préparer pour l’instant."
+              "rien": "Rien à préparer pour l’instant.",
+              "replyFootnote": "« Poser l’issue », en tête, propose l’issue d’après le verdict de l’IA. Tout nouvel envoi reste bloqué tant que la réponse n’est pas tranchée."
             },
             "accord": {
               "confirmedBy": "Accord confirmé le {date} par {name}",
@@ -16736,7 +16773,11 @@
               "provider_message": "Reçue par WhatsApp {quand}",
               "screenshot": "Captures déposées {quand}",
               "otp": "Code reçu {quand}"
-            }
+            },
+            "canalPar": {
+              "screenshot": "Captures déposées par {nom} {quand}"
+            },
+            "annonceNumero": "n° {id}"
           },
           "empty": {
             "replied": {
@@ -16824,8 +16865,9 @@
               "searchLabel": "Rechercher un annonceur",
               "searchPlaceholder": "Nom ou numéro",
               "natureAria": "Nature présumée",
-              "anyNature": "Toutes les natures",
-              "reset": "Réinitialiser"
+              "reset": "Réinitialiser",
+              "nature": "Nature",
+              "anyShort": "Toutes"
             },
             "loadError": "Le classement n’a pas pu être chargé.",
             "empty": {
@@ -16834,7 +16876,8 @@
             },
             "seeAccount": "Voir le compte ›",
             "leadForSales": "Piste relevée pour l’équipe commerciale",
-            "publishedOf": "dont {count, plural, one {# publiée} other {# publiées}}"
+            "publishedOf": "dont {count, plural, one {# publiée} other {# publiées}}",
+            "sortedBy": "Classés par nombre d’annonces vues ailleurs"
           },
           "market": {
             "loadError": "Le marché n’a pas pu être chargé.",
@@ -18878,14 +18921,24 @@
         "votreNiveau": "Votre niveau :",
         "sansNiveau": "aucun",
         "retour": "Retour à l’accueil",
-        "retourFiche": "Retour à la fiche"
+        "retourFiche": "Retour à la fiche",
+        "sousPages": {
+          "publier": {
+            "titre": "Publier pour un annonceur",
+            "phrase": "Publier pour un annonceur est réservé aux super‑administrateurs."
+          }
+        }
       },
       "indisponible": {
         "lecture": "Lecture momentanément indisponible",
         "compte": "Compte momentanément indisponible",
         "introuvable": "Cette page n’existe pas, ou plus.",
         "reessayer": "Réessayer",
-        "liste": "Liste momentanément indisponible"
+        "liste": "Liste momentanément indisponible",
+        "detail": "Rien n’est perdu : les données sont à l’abri, seule leur lecture a échoué."
+      },
+      "enTete": {
+        "menuDeLaConsole": "Menu de la console"
       },
       "sousNavigation": {
         "aria": "Pages : {entree}"
@@ -18936,6 +18989,7 @@
         "echeanceAujourdhui": "Échéance légale aujourd’hui",
         "echeanceDepassee": "Échéance légale dépassée",
         "plusAncien": "Plus ancien : {duree}",
+        "aApprouver": "À approuver",
         "minutes": "{n} min",
         "heures": "{n} h",
         "jours": "{n} j",
@@ -19578,6 +19632,12 @@
           "export": "Export de ses données",
           "demandeLe": "demandé le {date}",
           "effacement": "Effacement planifié le {date}"
+        },
+        "carte": {
+          "telephone": "Téléphone",
+          "email": "E-mail",
+          "securite": "Sécurité",
+          "vue": "Vue"
         }
       }
     },
@@ -19906,7 +19966,8 @@
           "expire": "{jours, plural, =0 {KYC : expire aujourd’hui} other {KYC : expire dans # j}}",
           "aCompleter": "KYC à compléter",
           "rejete": "KYC rejeté",
-          "nonVerifie": "KYC non vérifié"
+          "nonVerifie": "KYC non vérifié",
+          "verifieCourt": "KYC vérifié · {date}"
         }
       },
       "apercu": {
@@ -20802,7 +20863,7 @@
         "annules": "Aucun reversement annulé.",
         "tous": "Aucun reversement pour le moment.",
         "agence": "Aucun reversement de cette agence à cette étape.",
-        "prochaineCloture": "La prochaine clôture se fait avec « Clôturer une période… »."
+        "prochaineCloture": "La prochaine clôture concerne {mois} : elle se fait au début du mois suivant, avec « Clôturer une période… »."
       },
       "colonnes": {
         "agence": "Agence",
@@ -20962,6 +21023,8 @@
       },
       "equipements": {
         "sousFiltre": "Équipements ou étiquettes des agences",
+        "compteAnnonces": "{count, plural, =1 {# annonce} other {# annonces}}",
+        "compteClients": "{count, plural, =1 {# client} other {# clients}}",
         "genres": {
           "amenity": "Équipements",
           "label": "Étiquettes des agences"
@@ -20976,6 +21039,7 @@
           "type": "Type",
           "properties": "Annonces",
           "clients": "Clients",
+          "icon": "Icône",
           "actions": "Actions"
         },
         "types": {
@@ -21170,7 +21234,7 @@
         "etatPret": "Prêt",
         "etatSansCle": "Fournisseur sans clé",
         "etatAucun": "Aucun modèle",
-        "modifier": "Modifier",
+        "modifier": "Changer…",
         "choisirUnAutreModele": "Choisir un autre modèle…",
         "reinitialiser": "Réinitialiser…",
         "recapReinitialiser": {

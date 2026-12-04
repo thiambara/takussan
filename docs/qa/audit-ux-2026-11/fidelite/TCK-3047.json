@@ -1,6 +1,7 @@
 {
  "ticket": "TCK-3047",
  "coque": false,
+ "etend": "TCK-3036.json",
  "ecrans": [
   {
    "page": "console-f10-rapports",
@@ -175,19 +176,11 @@
  "zones": [
   {
    "appareil": "desktop",
-   "nom": "titre de page (le sous-titre porte l’heure de mise à jour)",
+   "nom": "titre de page (le sous-titre porte l’heure de mise à jour ; à 1280, les actions de tête — mois, « Comparer à <mois> » — commencent avant x 860 : zone ramenée à 420 px)",
    "x": 300,
    "y": 20,
-   "w": 560,
+   "w": 420,
    "h": 40
-  },
-  {
-   "appareil": "mobile",
-   "nom": "en-tête du téléphone",
-   "x": 0,
-   "y": 4,
-   "w": 390,
-   "h": 52
   }
  ],
  "alias": {

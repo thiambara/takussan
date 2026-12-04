@@ -77,7 +77,7 @@ Le matin, le `support` arrive **sur sa file de relecture**, la plus ancienne en 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3065.json` : les dix écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table et sa colonne Annonceur tiennent sans défilement horizontal (titres tronqués) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -157,3 +157,52 @@ Zones > 0,5 % : aucune.
 - Rapports : `takussan-web/.fidelite/TCK-3065/` (non versionné).
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 35 conformes · 43 écarts · 3,05 % (avant : 35 · 43 · 3,18 %) ; a-0 téléphone 13 conformes · 17 écarts · 12,14 % (avant : 13 · 17 · 10,98 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevé frais au téléphone (390 × 844) et à 1440 (densité ×0,9), données de dev, sans semis (aucun bloc présent d’un seul côté n’était un état reproductible par ajout seul) ; mesures dans `TCK-3065.json`.
+
+| Écran | Appareil | Conformes | Écarts | Absents | % pixels |
+|---|---|---|---|---|---|
+| annonces a-0 | bureau-1440 | 60 | 48 | 20 | 3,05 |
+| annonces a-0 | telephone | 26 | 20 | 16 | 12,14 |
+| annonces a-1 | bureau-1440 | 64 | 48 | 20 | 3,07 |
+| annonces a-1 | telephone | 10 | 32 | 27 | 12,82 |
+| annonces a-2 | bureau-1440 | 60 | 90 | 42 | 8,51 |
+| annonces a-2 | telephone | 26 | 14 | 30 | 11,88 |
+| annonces a-3 | bureau-1440 | 60 | 56 | 30 | 70,33 |
+| annonces a-3 | telephone | 26 | 20 | 31 | 17,83 |
+| annonces a-4 | bureau-1440 | 60 | 39 | 17 | 2,94 |
+| annonces a-4 | telephone | 26 | 11 | 28 | 11,69 |
+| annonces a-5 | bureau-1440 | 51 | 17 | 15 | 1,73 |
+| annonces a-5 | telephone | 24 | 8 | 28 | 11,09 |
+| annonces a-6 | bureau-1440 | 51 | 12 | 19 | 5,93 |
+| annonces a-6 | telephone | 25 | 7 | 29 | 8,11 |
+| annonces a-7 | bureau-1440 | 52 | 16 | 14 | 14,06 |
+| annonces a-7 | telephone | 26 | 7 | 28 | 8,04 |
+| annonces a-8 | bureau-1440 | 41 | 13 | 13 | 1,14 |
+| annonces a-8 | telephone | 19 | 11 | 13 | 4,77 |
+| annonces a-9 | bureau-1440 | 60 | 48 | 20 | 3,05 |
+| annonces a-9 | telephone | 26 | 20 | 16 | 12,14 |
+
+Zones — la fiche n’héritait pas des zones de la coque (`zones` en texte libre, non mesurées : l’outil rendait `null`) ; elle étend désormais `TCK-3036.json`. Relevé frais : rail 0,17 %, colonne 0,15 %, en-tête 0,01 % au support ; **barre d’onglets du super-admin 8,93 %** (a-1), barre d’onglets 0,83 % (a-5, a-6), voile du panneau de saisie (a-3, catégorie 2), titre de l’en-tête de a-8 (« Réservé », donnée). **AC-F4 décoché** : la coche du 2026-12-03 (« aucune zone > 0,5 % ») reposait sur des zones que l’outil ne mesurait pas.
+
+**Accepted gaps, by category**
+
+1. **Data.**
+   - The listing rows, counts and advertisers of the dev dataset: 20 results under "Toutes les étapes" instead of 12, and the order differs.
+   - The "↗" link is absent from rows that have no URL (Facebook, WhatsApp).
+   - The "Extraction échouée" row carries its reason.
+2. **Shared component.**
+   - `DataTable` column widths.
+   - `StatusBadge` 22/12.
+   - `Button` sm.
+   - The `Sheet` veil of the entry panel (a-3: 70 %).
+   - The super-admin phone tab bar (shell).
+3. **Opaque ink.**
+4. **Accepted choice.** As recorded in the ticket's Delivery section.
+
+**Defects fixed**: none in this pass.
+
+**Not explained, so AC-F2/F3 stay unticked**
+- The entry panel (a-3) and the failure state (a-7, 14 %) were not judged beyond the gap count.

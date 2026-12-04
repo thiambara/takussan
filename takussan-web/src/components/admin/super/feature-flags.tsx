@@ -59,6 +59,12 @@ function useLibelleDeFonction() {
 const porteeDe = (flag: AdminFeatureFlag): Portee =>
   porteeDeLaFonction({ enabled: flag.enabled, globalOnly: flag.global_only ?? false, segments: flag.segments });
 
+/**
+ * Le petit bouton d'une ligne de la table (« Régler… », « Essayer pour moi ») : 28 px, 12 px, `px-2.5` — la maquette
+ * `console-f13-parametres` a-2 ; le `sm` de la console (32 px, 13 px) est celui des têtes et des barres.
+ */
+const BOUTON_DE_LIGNE = 'h-[1.75rem] gap-1.5 px-2.5 text-detail leading-normal';
+
 /** Le point devant « Ouverte à » : gris (personne), vert (tout le monde), terre (une partie). */
 function PointDePortee({ portee }: { readonly portee: Portee }) {
   return (
@@ -149,7 +155,7 @@ export function FeatureFlagTable({
       cell: (flag) => (
         <div className="min-w-0">
           <span className="block font-medium">{libelle(flag.key)}</span>
-          {phrase(flag.key) ? <span className="block text-legende text-muted-foreground">{phrase(flag.key)}</span> : null}
+          {phrase(flag.key) ? <span className="block text-detail leading-normal text-muted-foreground">{phrase(flag.key)}</span> : null}
           <code className="mt-0.5 block font-mono text-[0.6875rem] text-muted-foreground">{flag.key}</code>
         </div>
       ),
@@ -171,7 +177,7 @@ export function FeatureFlagTable({
     {
       id: 'pour-vous',
       header: t('colPourVous'),
-      className: 'w-[13rem]',
+      className: 'w-[10rem]',
       cell: (flag) => <SessionOverrideToggle flag={flag} />,
     },
     {
@@ -181,7 +187,7 @@ export function FeatureFlagTable({
       align: 'end',
       className: 'w-[7rem]',
       cell: (flag) => (
-        <Button type="button" variant="outline" size="sm" onClick={() => setReglee(flag)}>
+        <Button type="button" variant="outline" size="sm" className={BOUTON_DE_LIGNE} onClick={() => setReglee(flag)}>
           {t('regler')}
         </Button>
       ),
@@ -465,8 +471,8 @@ export function SessionOverrideToggle({ flag }: { readonly flag: AdminFeatureFla
       ) : (
         <>
           {flag.override === false ? <span className="text-legende text-muted-foreground">{t('coupeePourVous')}</span> : null}
-          <Button type="button" variant="outline" size="sm" onClick={() => mutation.mutate(true)} disabled={mutation.isPending}>
-            <FlaskConical className="size-3.5" aria-hidden="true" />
+          <Button type="button" variant="outline" size="sm" className={BOUTON_DE_LIGNE} onClick={() => mutation.mutate(true)} disabled={mutation.isPending}>
+            <FlaskConical className="size-3" aria-hidden="true" />
             {t('essayer')}
           </Button>
         </>

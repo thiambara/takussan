@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 
 import { StatusBadge } from '@/components/console';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { cn } from '@/lib/utils';
 import { RADAR_OUTREACH_MAX_LISTINGS, type RadarAdvertiserListing, type RadarOutreach } from '@/types/radar';
 import { MOTIF_LAISSEE_REPLI, MOTIFS_RADAR } from '../codes-radar';
 import { raisonNonCochable } from './annonces';
@@ -30,13 +29,14 @@ export function ListeAnnonces({ annonces, messages, selection, onBascule, desact
   const pleine = selection.size >= RADAR_OUTREACH_MAX_LISTINGS;
 
   return (
-    <section aria-label={t('heading')} className="space-y-3 max-md:space-y-1" data-testid="radar-annonceur-annonces">
-      {/* TCK-3062 — au téléphone (maquette `ReponseTelephone`, « Annonce couverte ») : libellé de 12 px, lignes sans cadre. */}
-      <h2 className="font-display text-base font-semibold text-foreground max-md:font-sans max-md:text-detail max-md:text-muted-foreground">{t('heading')}</h2>
+    <section aria-label={t('heading')} className="max-md:space-y-1" data-testid="radar-annonceur-annonces">
+      {/* TCK-3062 — au bureau (maquette `ListeAnnonces`), une barre de titre de 44 px et des lignes séparées d'un filet ; au
+          téléphone (`ReponseTelephone`, « Annonce couverte ») : libellé de 12 px, lignes sans cadre. */}
+      <h2 className="flex min-h-11 items-center border-b border-border px-4 text-onglet font-semibold text-foreground lg:min-h-[2.75rem] max-md:block max-md:min-h-0 max-md:border-0 max-md:px-0 max-md:text-detail max-md:text-muted-foreground">{t('headingCount', { count: annonces.length })}</h2>
       {annonces.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('none')}</p>
+        <p className="p-4 text-sm text-muted-foreground max-md:p-0">{t('none')}</p>
       ) : (
-        <ul className="space-y-2" aria-label={t('tableCaption')}>
+        <ul className="divide-y divide-border px-4 py-1.5 max-md:space-y-2 max-md:divide-y-0 max-md:p-0" aria-label={t('tableCaption')}>
           {annonces.map((annonce) => {
             const raison = raisonNonCochable(annonce, messages);
             const coche = selection.has(annonce.id);
@@ -44,7 +44,7 @@ export function ListeAnnonces({ annonces, messages, selection, onBascule, desact
             return (
               <li
                 key={annonce.id}
-                className={cn('flex flex-wrap items-start gap-3 rounded-lg border bg-card px-3 py-2.5', raison !== null && 'bg-muted/40', 'max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-0 max-md:py-1')}
+                className="flex flex-wrap items-start gap-3 py-2.5 max-md:py-1"
               >
                 <input
                   type="checkbox"
@@ -55,7 +55,7 @@ export function ListeAnnonces({ annonces, messages, selection, onBascule, desact
                   onChange={() => onBascule(annonce.id)}
                 />
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="text-sm font-medium text-foreground max-md:text-corps">{annonce.title || t('untitled')}</p>
+                  <p className="text-ui font-medium text-foreground max-md:text-corps">{annonce.title || t('untitled')}</p>
                   <p className="text-detail text-muted-foreground max-md:text-ui">
                     {[
                       annonce.price === null ? null : fmt.montant(annonce.price, 'XOF'),
@@ -91,7 +91,7 @@ export function ListeAnnonces({ annonces, messages, selection, onBascule, desact
           })}
         </ul>
       )}
-      {pleine ? <p className="text-detail text-muted-foreground">{t('limit', { max: RADAR_OUTREACH_MAX_LISTINGS })}</p> : null}
+      {pleine ? <p className="px-4 pb-3 text-detail text-muted-foreground max-md:p-0">{t('limit', { max: RADAR_OUTREACH_MAX_LISTINGS })}</p> : null}
     </section>
   );
 }

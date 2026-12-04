@@ -155,3 +155,44 @@ Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDE
 **Après la portée de la console (ADR-0142, amendement)** : a-5 bureau 1440 73 conformes · 45 écarts · 5,14 % (avant : 71 · 47 · 5,21 %) ; a-5 téléphone 31 conformes · 13 écarts · 16,57 % (avant : 31 · 13 · 14,85 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
 
 **Décision de la session (2026-12-03, déléguée, `/sync-specs`)** — le « dernier paiement » promis par la colonne d'une intégration n'existe pas dans l'API : la table lit `last_used_at` (dernier usage des identifiants), qui répond à la même question (« l'intégration sert-elle ? ») sans nouvelle lecture des paiements. Le ticket est amendé en ce sens.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés du 2026-12-04, tous postérieurs au dernier changement de code de la page (un rapport plus ancien est refusé par le script de tableau), front `localhost:3001`, API `127.0.0.1:8002`. Les états que la base de dev ne montre pas sont obtenus par `--fixtures` (réponse de l'API réécrite dans le navigateur, rien en base, `meta.fixtures.appliquees` vérifié non vide sur chaque relevé) ou, pour les tâches en échec, par trois lignes `failed_jobs` AJOUTÉES sous le verrou `semis` puis retirées (« posés : 3 », « retirés : 3 »). Zones : « ≤ 0,5 partout » quand aucune zone ne dépasse 0,5 %.
+
+Écran 8 : `--fixtures integrations-vide.json`. Écran 6 au téléphone : page seule, la référence n'ouvre pas le panneau. État atteint vérifié (ligne « Dakar Immo · Orange Money »).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones |
+|---|---|---|---|---|---|
+| `console-f13-parametres` a-5 · telephone | 31 | 13 | 10 · 3 | 9,95 | ≤ 0,5 partout |
+| `console-f13-parametres` a-5 · bureau-1440 | 72 | 57 | 30 · 5 | 5,08 | tête de page (titre et sous-titre) 6,74 |
+| `console-f13-parametres` a-5 · bureau-1280 | 72 | 57 | 30 · 5 | 5,38 | tête de page (titre et sous-titre) 6,74 |
+| `console-f13-parametres` a-6 · telephone | 31 | 13 | 10 · 3 | 9,95 | ≤ 0,5 partout |
+| `console-f13-parametres` a-6 · bureau-1440 | 69 | 60 | 39 · 17 | 7,91 | tête de page (titre et sous-titre) 6,74 |
+| `console-f13-parametres` a-6 · bureau-1280 | 68 | 61 | 39 · 17 | 8,14 | tête de page (titre et sous-titre) 6,65 ; onglets (SousNavigation, TCK-3037) 4,21 |
+| `console-f13-parametres` a-8 · telephone | 31 | 7 | 16 · 5 | 10,51 | ≤ 0,5 partout |
+| `console-f13-parametres` a-8 · bureau-1440 | 72 | 17 | 2 · 5 | 1,69 | tête de page (titre et sous-titre) 6,74 |
+| `console-f13-parametres` a-8 · bureau-1280 | 72 | 17 | 2 · 5 | 1,83 | tête de page (titre et sous-titre) 6,74 |
+
+Rapports : `takussan-web/.fidelite/TCK-3076/a-<écran>-<appareil>/`.
+
+**Écarts acceptés, par catégorie :**
+
+- **1 · donnée** : la base de dev n'a ni compte en production, ni compte en échec, ni notification reçue (« Production », « En échec », « Paiement confirmé / en attente / refusé », « Remboursement confirmé », « Contenu reçu, expurgé », « traité », « hier » absents ; « Jamais testée » à la place de « Fonctionne »).
+- **2 · brique partagée** (signalée, non corrigée ici) : trait des icônes lucide 1,5/1,75 contre 2 (portée `/app` de `globals.css`) ; `Button` (marge 12,6 contre 10,8 px, interligne 18,6, bord transparent — ADR-0142) ; `SousNavigation` (onglets du téléphone 14/44 contre 15/48) ; `ui/panneau-droit` (bord et ombre du panneau).
+- **4 · choix assumé** (Livraison) : sous-titre du ticket, non celui commun de la maquette (rétabli après un essai de cette passe) ; « Sain » au lieu de « Fonctionne » ; « Tester la connexion » sans points de suspension.
+- **5 · appariement** : la boîte de la maquette est la cellule `td` (40–48 px, filet bas) ; celle du produit, la pastille `StatusBadge` ou le bouton qu'elle contient (« hauteur 40→22/28 », « rayon », « fond »).
+
+**Défauts corrigés :** `integrations.tsx` : en-tête de table 36 px graisse 600 (était 700 par la feuille du navigateur), lignes 40 px à filet par cellule, colonne « Dernière utilisation » 150 px ; filtre d'agence en forme compacte de `AgencyCombobox` ; « Fournisseur : » ; panneau ramené à 440 px (`xl:w-[27.5rem]!`, la maquette ; le jeton `w-panneau` vaut 480 — l'écart « panneau à 480 px » de la Livraison est levé).
+
+**Reste :**
+
+- Zone « tête de page » 6,7 % sur tous les écrans du bureau : le sous-titre du ticket, choix assumé (catégorie 4) — il suffit à garder AC-F4 ouvert.
+- Écran 6 à 1280 : zone « onglets » 4,21 % sous le panneau (bord et ombre de `PanneauDroit`, brique `ui`).
+
+Les catégories ci-dessus nomment les écarts relevés, pas leur totalité : les rapports portent 589 lignes d'écart de page (positions comprises), d'où AC-F2 ouvert.
+
+**Critères (clôture) :** AC-F2 ouvert ; AC-F3 ouvert ; AC-F4 ouvert. AC-F5 : ce tableau. `balayer` 360/768/1024/1280 du 2026-12-04 sur les pages touchées : débord 0, dépassement 0, aucune coupe.
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-5 · bureau-1440 : 57 → 54 écarts, 5,08 → 5,08 % ; a-5 · telephone : 13 → 13 écarts, 9,95 → 14,7 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Famille 13 : sa maquette du téléphone dessine la rangée d'onglets pleine largeur, 15 px sur 48, `gap-5` ; la brique suit les 72 rangées des familles 9 à 12 (dans la marge, 14 px sur 34, `gap-6`) — **écart accepté catégorie 2** (ADR-0142, passe des briques), d'où la hausse des pixels au téléphone (9,95 → 14,7 %). La zone de tête du bureau (6,74 %) est celle de la clôture. Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

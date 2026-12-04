@@ -58,6 +58,11 @@ async function ouvrirIssue(utilisateur: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole('dialog');
 }
 
+/** TCK-3062 (clôture) — l'attestation de lecture, exigée dès qu'une réponse est déposée. */
+async function attester(utilisateur: ReturnType<typeof userEvent.setup>, dialogue: HTMLElement) {
+  await utilisateur.click(within(dialogue).getByRole('checkbox', { name: /^J’ai lu la réponse/ }));
+}
+
 const issueRendue = (id = 5) => ({ data: message({ id, status: 'closed', outcome: 'consented' }) });
 
 beforeEach(() => {
@@ -140,7 +145,7 @@ describe('Le verdict, d’un coup d’œil (TCK-2388)', () => {
     const lecture = screen.getByTestId('radar-verdict');
 
     expect(within(lecture).getByText('Accord')).toBeInTheDocument();
-    expect(within(lecture).getByText('Confiance : élevée')).toBeInTheDocument();
+    expect(within(lecture).getByText('confiance élevée')).toBeInTheDocument();
     expect(within(lecture).getByTestId('radar-verdict-clauses')).toHaveTextContent('Clauses retrouvées : 4 sur 4');
     expect(within(lecture).getByTestId('radar-verdict-numero')).toHaveTextContent('Numéro concordant');
     expect(within(lecture).getByTestId('radar-verdict-numero')).toHaveTextContent('jugé par le code');
@@ -210,7 +215,7 @@ describe('Le verdict, d’un coup d’œil (TCK-2388)', () => {
     const lectures = screen.getAllByTestId('radar-verdict');
     expect(within(lectures[0]).getByText('STOP')).toBeInTheDocument();
     expect(within(lectures[1]).getByText('Ambigu')).toBeInTheDocument();
-    expect(within(lectures[1]).getByText('Confiance : faible')).toBeInTheDocument();
+    expect(within(lectures[1]).getByText('confiance faible')).toBeInTheDocument();
   });
 
   it('la transcription est celle de la réponse, repliée ; un échec dit son motif', async () => {
@@ -239,10 +244,11 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
   it('prérempli par le classement : un accord net se confirme tel quel, sans motif', async () => {
     const utilisateur = await rendre([messageEnvoye({ consents: [reponse()] })]);
     const dialogue = await ouvrirIssue(utilisateur);
+    await attester(utilisateur, dialogue);
 
     expect(within(dialogue).getByRole('radio', { name: /Accord/ })).toBeChecked();
     expect(within(dialogue).queryByRole('textbox')).not.toBeInTheDocument();
-    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Confirmer' }));
+    await utilisateur.click(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ }));
 
     await waitFor(() => expect(recordRadarOutcome).toHaveBeenCalledWith(5, { outcome: 'consented' }));
   });
@@ -252,7 +258,7 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
     const dialogue = await ouvrirIssue(utilisateur);
 
     for (const radio of within(dialogue).getAllByRole('radio')) expect(radio).not.toBeChecked();
-    expect(within(dialogue).getByRole('button', { name: 'Confirmer' })).toBeDisabled();
+    expect(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ })).toBeDisabled();
   });
 
   it('un verdict discordant : les écarts sont listés, « accord » sans motif est impossible, avec motif il part', async () => {
@@ -260,9 +266,10 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
       consents: [reponse({ verdict: verdict({ number_matches: false, discordances: ['number_mismatch'] }) })],
     })]);
     const dialogue = await ouvrirIssue(utilisateur);
+    await attester(utilisateur, dialogue);
 
     expect(within(dialogue).getByTestId('radar-issue-ecarts')).toHaveTextContent('le numéro de l’en-tête n’est pas celui de l’annonceur');
-    const confirmer = within(dialogue).getByRole('button', { name: 'Confirmer' });
+    const confirmer = within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ });
     expect(confirmer).toBeDisabled();
     await utilisateur.click(confirmer);
     expect(recordRadarOutcome).not.toHaveBeenCalled();
@@ -292,9 +299,10 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
     expect(screen.getByTestId('radar-verdict-numero')).toHaveTextContent('Numéro illisible');
     expect(screen.getByTestId('radar-verdict-ecarts')).toHaveTextContent('ni le numéro ni le nom affichés ne confirment l’annonceur');
     const dialogue = await ouvrirIssue(utilisateur);
+    await attester(utilisateur, dialogue);
 
     expect(within(dialogue).getByTestId('radar-issue-ecarts')).toHaveTextContent('ni le numéro ni le nom affichés ne confirment l’annonceur');
-    const confirmer = within(dialogue).getByRole('button', { name: 'Confirmer' });
+    const confirmer = within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ });
     expect(confirmer).toBeDisabled();
     await utilisateur.type(within(dialogue).getByRole('textbox', { name: 'Motif de la confirmation (obligatoire)' }), 'Annonceur joint par téléphone');
     expect(confirmer).toBeEnabled();
@@ -309,9 +317,10 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
     );
     const utilisateur = await rendre([messageEnvoye({ consents: [reponse()] })]);
     const dialogue = await ouvrirIssue(utilisateur);
+    await attester(utilisateur, dialogue);
     expect(within(dialogue).queryByTestId('radar-issue-ecarts')).not.toBeInTheDocument();
 
-    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Confirmer' }));
+    await utilisateur.click(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ }));
 
     const ecarts = await within(dialogue).findByTestId('radar-issue-ecarts');
     expect(ecarts).toHaveTextContent('le numéro de l’en-tête n’est pas celui de l’annonceur');
@@ -322,7 +331,8 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
     vi.mocked(recordRadarOutcome).mockRejectedValue(new ApiError(422, { code: 'radar.consent.reason_required' }));
     const utilisateur = await rendre([messageEnvoye({ consents: [reponse()] })]);
     const dialogue = await ouvrirIssue(utilisateur);
-    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Confirmer' }));
+    await attester(utilisateur, dialogue);
+    await utilisateur.click(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ }));
 
     expect(await within(dialogue).findByTestId('radar-issue-ecarts')).toHaveTextContent('aucun verdict');
   });
@@ -342,20 +352,61 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
 
     await utilisateur.click(within(dialogue).getByRole('radio', { name: /Accord/ }));
     expect(within(dialogue).getByTestId('radar-issue-ecarts')).toHaveTextContent('aucun verdict');
-    expect(within(dialogue).getByRole('button', { name: 'Confirmer' })).toBeDisabled();
+    expect(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ })).toBeDisabled();
   });
 
   it('un 422 « motif exigé » de l’API fait paraître le motif et le focalise', async () => {
     vi.mocked(recordRadarOutcome).mockRejectedValue(new ApiError(422, { code: 'radar.consent.reason_required' }));
     const utilisateur = await rendre([messageEnvoye({ consents: [reponse()] })]);
     const dialogue = await ouvrirIssue(utilisateur);
+    await attester(utilisateur, dialogue);
 
-    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Confirmer' }));
+    await utilisateur.click(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ }));
 
     const motif = await within(dialogue).findByRole('textbox', { name: 'Motif de la confirmation (obligatoire)' });
     await waitFor(() => expect(motif).toHaveFocus());
     expect(within(dialogue).getByTestId('radar-issue-erreur')).toHaveTextContent('écrivez le motif de la confirmation');
-    expect(within(dialogue).getByRole('button', { name: 'Confirmer' })).toBeDisabled();
+    expect(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ })).toBeDisabled();
+  });
+
+  it('TCK-3062 — l’attestation de lecture : « Poser l’issue » fermé tant qu’elle n’est pas cochée, décochée au changement d’issue et à chaque ouverture', async () => {
+    const utilisateur = await rendre([messageEnvoye({ consents: [reponse()] })]);
+    let dialogue = await ouvrirIssue(utilisateur);
+
+    const confirmer = () => within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ });
+    const caseLue = () => within(dialogue).getByRole('checkbox', { name: /^J’ai lu la réponse/ });
+    // Accord prérempli : la phrase nomme les annonces du message (deux dans le jeu).
+    expect(caseLue()).not.toBeChecked();
+    expect(caseLue()).toHaveAccessibleName('J’ai lu la réponse : elle accepte les clauses du message pour les annonces n° 12, 13.');
+    expect(confirmer()).toBeDisabled();
+    await utilisateur.click(confirmer());
+    expect(recordRadarOutcome).not.toHaveBeenCalled();
+    await attester(utilisateur, dialogue);
+    expect(confirmer()).toBeEnabled();
+
+    // Une autre issue : la phrase change, la case repart décochée.
+    await utilisateur.click(within(dialogue).getByRole('radio', { name: /Question/ }));
+    expect(caseLue()).not.toBeChecked();
+    expect(caseLue()).toHaveAccessibleName('J’ai lu la réponse : l’annonceur pose une question, sans donner son accord.');
+    expect(confirmer()).toBeDisabled();
+    await attester(utilisateur, dialogue);
+
+    // Fermer puis rouvrir : décochée.
+    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    dialogue = await ouvrirIssue(utilisateur);
+    expect(caseLue()).not.toBeChecked();
+    expect(confirmer()).toBeDisabled();
+    await attester(utilisateur, dialogue);
+    await utilisateur.click(confirmer());
+    await waitFor(() => expect(recordRadarOutcome).toHaveBeenCalledWith(5, { outcome: 'consented' }));
+  });
+
+  it('TCK-3062 — sans réponse déposée, rien à attester : pas de case', async () => {
+    const utilisateur = await rendre([messageEnvoye({ consents: [] })]);
+    const dialogue = await ouvrirIssue(utilisateur);
+    await utilisateur.click(within(dialogue).getByRole('radio', { name: /Refus/ }));
+    expect(within(dialogue).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   it('« accord » est désactivé sans réponse déposée ; « refus » et « STOP » restent possibles sans capture', async () => {
@@ -368,7 +419,7 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
     expect(within(dialogue).getByRole('radio', { name: /STOP/ })).toBeEnabled();
 
     await utilisateur.click(within(dialogue).getByRole('radio', { name: /Refus/ }));
-    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Confirmer' }));
+    await utilisateur.click(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ }));
     await waitFor(() => expect(recordRadarOutcome).toHaveBeenCalledWith(5, { outcome: 'refused' }));
   });
 
@@ -377,7 +428,7 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
     const dialogue = await ouvrirIssue(utilisateur);
 
     await utilisateur.click(within(dialogue).getByRole('radio', { name: /STOP/ }));
-    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Confirmer' }));
+    await utilisateur.click(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ }));
 
     expect(recordRadarOutcome).not.toHaveBeenCalled();
     expect(within(dialogue).getByTestId('radar-issue-stop')).toHaveTextContent('STOP est définitif');
@@ -386,7 +437,7 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
     await utilisateur.click(within(dialogue).getByRole('button', { name: 'Retour' }));
     expect(recordRadarOutcome).not.toHaveBeenCalled();
 
-    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Confirmer' }));
+    await utilisateur.click(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ }));
     await utilisateur.click(within(dialogue).getByRole('button', { name: 'Oui, c’est définitif' }));
     await waitFor(() => expect(recordRadarOutcome).toHaveBeenCalledTimes(1));
     expect(recordRadarOutcome).toHaveBeenCalledWith(5, { outcome: 'stop' });
@@ -398,7 +449,7 @@ describe('Confirmer ou corriger — le dialogue d’issue (TCK-2388)', () => {
     const dialogue = await ouvrirIssue(utilisateur);
 
     await utilisateur.click(within(dialogue).getByRole('radio', { name: /STOP/ }));
-    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Confirmer' }));
+    await utilisateur.click(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ }));
     await utilisateur.click(within(dialogue).getByRole('button', { name: 'Oui, c’est définitif' }));
 
     expect(await within(dialogue).findByTestId('radar-issue-erreur')).toHaveTextContent('réessayez dans un instant');

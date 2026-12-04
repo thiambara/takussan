@@ -63,6 +63,8 @@ export function PanneauSource({ detail, passage, className }: PanneauSourceProps
       aria-label={t('heading')}
       // TCK-3066 — au téléphone, la source est une carte compacte (maquette `FicheTelephone`) : « Source » en libellé de
       // 12 px, le texte posé sans fond, les photos sur quatre colonnes.
+      // Clôture du 2026-12-04 : « Texte de l'annonce » et « Photos » restent aux seuls lecteurs d'écran, au bureau aussi
+      // (la maquette `Source` n'a aucun sous-titre).
       className={cn('space-y-4 rounded-xl border bg-card p-4 max-md:space-y-2 max-md:p-3', className)}
       data-testid="radar-source"
     >
@@ -102,7 +104,7 @@ export function PanneauSource({ detail, passage, className }: PanneauSourceProps
         </div>
       ) : texte ? (
         <div className="space-y-1.5">
-          <h3 className="text-sm font-medium text-foreground max-md:sr-only">{t('rawText')}</h3>
+          <h3 className="sr-only">{t('rawText')}</h3>
           <pre
             ref={defilement}
             className="relative max-h-[60vh] overflow-y-auto rounded-lg bg-muted/40 p-3 font-sans text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground max-md:rounded-none max-md:bg-transparent max-md:p-0"
@@ -125,7 +127,7 @@ export function PanneauSource({ detail, passage, className }: PanneauSourceProps
 
       {photos.length > 0 ? (
         <div className="space-y-1.5">
-          <h3 className="text-sm font-medium text-foreground max-md:sr-only">{t('photos')}</h3>
+          <h3 className="sr-only">{t('photos')}</h3>
           {/* TCK-3066 — quatre colonnes en 4/3 à toute largeur, comme la maquette (`console-f12-fiche-annonce`) : la Source tenait 489 px au lieu de 312. */}
           <ul className="grid grid-cols-4 gap-2 max-md:gap-1.5">
             {photos.map((url, i) => (

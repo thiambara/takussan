@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, ChevronRight, Download, Loader2, Plus, Scale, X } from 'lucide-react';
+import { ChevronRight, CircleAlert, Download, Loader2, Plus, Scale, X } from 'lucide-react';
 
 import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import { useQui } from '@/components/admin/super/utilisateurs/useQui';
@@ -137,11 +137,11 @@ export function PrivacyRequestsConsole() {
   const actions = telephone ? undefined : (
     <Geste geste={GESTE_SUPER_ADMIN}>
       <Button type="button" variant="outline" size="sm" disabled={exportMutation.isPending} onClick={() => exportMutation.mutate()}>
-        {exportMutation.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
+        {exportMutation.isPending ? <Loader2 className="size-4 animate-spin stroke-2" aria-hidden="true" /> : <Download className="size-3.5 stroke-2" aria-hidden="true" />}
         {t('export.label')}
       </Button>
       <Button type="button" size="sm" onClick={() => setCreating(true)}>
-        <Plus className="size-4" aria-hidden="true" />
+        <Plus className="size-3.5 stroke-2" aria-hidden="true" />
         {t('create.open')}
       </Button>
     </Geste>
@@ -185,7 +185,7 @@ export function PrivacyRequestsConsole() {
       data-testid="droits-urgences"
       className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-destructive/30 bg-destructive/4 px-4 py-3 text-sm"
     >
-      <AlertTriangle className="size-4 flex-none text-destructive" aria-hidden="true" />
+      <CircleAlert className="size-4 flex-none text-destructive stroke-2" aria-hidden="true" />
       <span className="min-w-0 flex-1 font-medium">
         {[
           comptes.overdue > 0 ? t('urgences.retard', { n: comptes.overdue }) : null,
@@ -193,7 +193,7 @@ export function PrivacyRequestsConsole() {
         ].filter(Boolean).join(' · ')}
       </span>
       {!urgentes && !telephone ? (
-        <Link href={requeteAvec(params, { echeance: String(ECHEANCE_PROCHE_JOURS), vue: null, statut: null, page: null })} className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={requeteAvec(params, { echeance: String(ECHEANCE_PROCHE_JOURS), vue: null, statut: null, page: null })} className="text-ui font-medium text-primary underline-offset-4 hover:underline">
           {t('urgences.voir')}
         </Link>
       ) : null}
@@ -214,7 +214,7 @@ export function PrivacyRequestsConsole() {
             aria-label={t('filters.retirerUrgentes')}
             className="inline-flex size-6 items-center justify-center rounded-full hover:bg-primary/10"
           >
-            <X className="size-3.5" aria-hidden="true" />
+            <X className="size-3.5 stroke-2" aria-hidden="true" />
           </Link>
         </span>
       ) : null}
@@ -236,7 +236,7 @@ export function PrivacyRequestsConsole() {
           </SelectContent>
         </Select>
       ) : null}
-      <span className="ml-auto text-xs text-muted-foreground">{t('tri')}</span>
+      <span className="ml-auto text-detail text-muted-foreground">{t('tri')}</span>
     </div>
   );
 
@@ -248,7 +248,7 @@ export function PrivacyRequestsConsole() {
     return (
       <span className="flex flex-col">
         <span className={cn('font-semibold tabular-nums', CLASSE_DU_TON[ton])} data-ton={ton}>{phraseDEcheance(t, d.days_left ?? 0)}</span>
-        <span className="text-xs tabular-nums text-muted-foreground">{fmt.date(d.due_at, JOUR_MOIS)}</span>
+        <span className="text-detail tabular-nums text-muted-foreground">{fmt.date(d.due_at, JOUR_MOIS)}</span>
       </span>
     );
   };
@@ -257,7 +257,7 @@ export function PrivacyRequestsConsole() {
 
   const colonnes: DataTableColumn<PrivacyRequest>[] = [
     { id: 'due', header: t('columns.due'), className: cn('whitespace-nowrap', etroite ? 'w-[30%]' : 'w-[13%]'), cell: (d) => echeance(d) },
-    { id: 'type', header: t('columns.type'), className: cn('font-medium text-foreground', etroite ? 'w-[30%]' : 'w-[13%]'), cell: (d) => t(`type.${d.type}`) },
+    { id: 'type', header: t('columns.type'), className: cn('font-semibold text-foreground', etroite ? 'w-[30%]' : 'w-[13%]'), cell: (d) => t(`type.${d.type}`) },
     {
       id: 'requester',
       header: t('columns.requester'),
@@ -273,7 +273,7 @@ export function PrivacyRequestsConsole() {
             {d.requester_name}
           </button>
           {etroite ? null : (
-            <span className="block truncate text-xs text-muted-foreground">
+            <span className="block truncate text-detail text-muted-foreground">
               {[d.requester_contact, d.user ? qui(d.user.who, 'liste') : null].filter(Boolean).join(' · ')}
             </span>
           )}
@@ -322,7 +322,7 @@ export function PrivacyRequestsConsole() {
             headerSrOnly: true,
             align: 'end',
             className: 'w-[5%]',
-            cell: () => <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden="true" />,
+            cell: () => <ChevronRight className="ml-auto size-4 text-muted-foreground stroke-2" aria-hidden="true" />,
           },
         ] satisfies DataTableColumn<PrivacyRequest>[])),
   ];
@@ -366,7 +366,7 @@ export function PrivacyRequestsConsole() {
         {barre}
         {telephone ? (
           <div className="-mx-4 border-y border-border bg-card" data-testid="droits-telephone">
-            <p className="px-4 pt-3 pb-1 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t('tri')}</p>
+            <p className="px-4 pt-3 pb-1 text-detail font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t('tri')}</p>
             <ul>
               {lignes.map((d) => {
                 const ton = tonDEcheance(d);

@@ -260,4 +260,64 @@ class RadarAdvertiserQueuesTest extends TestCase
         $this->assertSame(25, $this->total('replied'));
         $this->assertSame($deux, $mesurer());
     }
+
+    /**
+     * TCK-3061 (clôture) — la carte « Réponses à lire » nomme l'annonce du message et qui a déposé les captures : la
+     * première annonce non purgée (plus petit identifiant), son titre et son quartier lus ; `deposited_by` nul pour une
+     * réponse reçue par l'API.
+     */
+    public function test_la_reponse_porte_l_annonce_du_message_et_le_deposant(): void
+    {
+        $recue = $this->contacte(1, ['display_name' => 'Moussa']);
+        $this->reponseApi($recue);
+        $a = RadarAdvertiser::factory()->create(['display_name' => 'Aïssatou']);
+        $premiere = RadarListing::factory()->extracted(['title' => ['value' => 'Appartement 2 chambres'], 'neighborhood' => ['value' => 'Liberté 5']])
+            ->create(['stage' => RadarListingStage::Contacted, 'radar_advertiser_id' => $a->id]);
+        $seconde = RadarListing::factory()->reviewed()->create(['stage' => RadarListingStage::Contacted, 'radar_advertiser_id' => $a->id]);
+        $message = RadarOutreach::factory()->withListings($seconde, $premiere)->create(['radar_advertiser_id' => $a->id, 'sent_at' => now()->subDay()]);
+        $deposant = User::factory()->create(['first_name' => 'Pape', 'last_name' => 'Ndiaye']);
+        RadarConsent::factory()->create(['radar_outreach_id' => $message->id, 'deposited_by_id' => $deposant->id]);
+
+        $lignes = collect($this->getJson('/api/admin/radar/advertisers?filter[queue]=replied')->assertOk()->json('data'))->keyBy('id');
+
+        $captures = $lignes[$a->id]['reply'];
+        $this->assertSame('screenshot', $captures['proof']);
+        $this->assertSame(['id' => $deposant->id, 'name' => 'Pape Ndiaye'], $captures['deposited_by']);
+        $this->assertSame(['id' => $premiere->id, 'title' => 'Appartement 2 chambres', 'neighborhood' => 'Liberté 5'], $captures['listing']);
+
+        $api = $lignes[$recue->radar_advertiser_id]['reply'];
+        $this->assertNull($api['deposited_by']);
+        $this->assertSame('Appartement 3 chambres à Mermoz', $api['listing']['title']);
+    }
+
+    /** TCK-3061 (clôture) — le déposant et l'annonce se chargent groupés : 2 lignes et 25 lignes, même nombre de requêtes. */
+    public function test_le_deposant_et_l_annonce_ne_font_pas_de_n_plus_1(): void
+    {
+        $deposer = function (): void {
+            $message = $this->contacte(1);
+            RadarConsent::factory()->create(['radar_outreach_id' => $message->id, 'deposited_by_id' => User::factory()->create()->id]);
+        };
+        $mesurer = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $data = $this->getJson('/api/admin/radar/advertisers?filter[queue]=replied&per_page=25')->assertOk()->json('data');
+            $n = count(DB::getQueryLog());
+            DB::disableQueryLog();
+            foreach ($data as $ligne) {
+                $this->assertNotNull($ligne['reply']['deposited_by']);
+                $this->assertNotNull($ligne['reply']['listing']);
+            }
+
+            return $n;
+        };
+
+        $deposer();
+        $deposer();
+        $deux = $mesurer();
+        for ($i = 0; $i < 23; $i++) {
+            $deposer();
+        }
+        $this->assertSame(25, $this->total('replied'));
+        $this->assertSame($deux, $mesurer());
+    }
 }

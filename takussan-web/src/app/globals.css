@@ -1558,25 +1558,54 @@
  *     REMPLACE le jeton, elle garde la main.
  * Les tailles que la maquette écrit en px (32, 30, 22, 17, 16, 13, 12, 11) sont des `rem` FIXES ; ses
  * classes Tailwind (`rounded-md` = 7,2 px au bureau) restent sur l'échelle ×0,9.
- * Ce qui reste partagé tel quel, écart accepté : le voile et la largeur de `ui/Dialog`, la bordure
- * transparente de 1 px de `Button`.
+ * Ce qui reste partagé tel quel, écart accepté : la position et la largeur de `ui/Dialog` (les maquettes
+ * ne s'accordent pas entre elles : haut à 56, 64, 72 ou 96 px), la bordure transparente de 1 px de
+ * `Button`. Le VOILE de `ui/Dialog`, lui, passe par jetons (clôture du 2026-12-04) : `foreground/30`
+ * sans flou dans toutes les maquettes de la console, `scrim/10` flouté hors d'elle.
  */
 @custom-variant portee-console (&:where(:root:has([data-portee-console]) *));
+/* Passe des briques (2026-12-04) — le régime du BUREAU de la console, en variante : pour les classes INTERNES d'une
+   brique partagée avec `/app` qu'aucun appelant ne fusionne (champ de `DebouncedSearchInput`, saisie de `Combobox`).
+   Même requête que le régime du bureau des jetons ci-dessous. */
+@custom-variant bureau-console {
+  @media (width >= 48rem) and (not (pointer: coarse)) {
+    &:where(:root:has([data-portee-console]) *) {
+      @slot;
+    }
+  }
+}
+
+/* Passe des briques (2026-12-04) — le trait des icônes lucide de la console : 2, celui de ses maquettes (`lucide`
+   par défaut), au lieu du 1,75 / 1,5 de la portée `/app` (bloc `jetons-de-l-app`). Même sélecteur, même couche,
+   même spécificité que les deux règles de `/app`, et APRÈS elles : l'ordre départage. Seul le défaut est visé :
+   un `strokeWidth` explicite (1,6 de la coque, 1,75 de la loupe) garde le sien. */
+@layer base {
+  :root:has([data-portee-console]) svg.lucide[stroke-width="2"] {
+    stroke-width: 2;
+  }
+}
 
 @theme {
   /* `Button` `default` : le `h-controle` d'avant (partagé avec les champs) et le `rounded-lg` d'avant. */
   --spacing-bouton: var(--spacing-controle);
   --radius-bouton: var(--radius);
+  /* Passe des briques (2026-12-04) — sa marge horizontale : le `px-3.5` d'avant. */
+  --spacing-bouton-x: calc(var(--spacing) * 3.5);
   /* Déclencheur de `Select` : `h-controle` / `h-8` (sm), `rounded-lg`, `border-input`, `text-declencheur`
      (ce dernier partagé avec les déclencheurs de date, qui ne changent pas). */
   --spacing-selecteur: var(--spacing-controle);
   --spacing-selecteur-petit: calc(var(--spacing) * 8);
   --radius-selecteur: var(--radius);
+  /* Passe des briques (2026-12-04) — sa marge gauche : le `pl-3` d'avant. */
+  --spacing-selecteur-gauche: calc(var(--spacing) * 3);
   --color-bord-selecteur: var(--input);
   --text-selecteur: var(--text-declencheur);
   --text-selecteur--line-height: var(--text-declencheur--line-height);
   /* `PuceDeFiltre` `sm` : `h-8`. */
   --spacing-puce-petite: calc(var(--spacing) * 8);
+  /* Passe des briques (2026-12-04) — son interligne : celui du `text-sm` de la puce, que `text-ui` (sans
+     interligne) laisse en place. */
+  --leading-puce-petite: var(--text-sm--line-height);
   /* `DataTable` : corps `text-sm` ; en-têtes `text-xs`, 600, `tracking-wide` (et capitales, plus bas). */
   --text-tableau: var(--text-sm);
   --text-tableau--line-height: var(--text-sm--line-height);
@@ -1596,6 +1625,15 @@
   --text-titre-dialogue: var(--text-base);
   --text-titre-dialogue--line-height: var(--text-base--line-height);
   --font-weight-titre-dialogue: 500;
+  /* Voile de `ui/Dialog` : `bg-scrim/10` et `backdrop-blur-xs` (4 px, la valeur du thème de Tailwind). */
+  --color-voile-dialogue: color-mix(in oklab, var(--color-scrim) 10%, transparent);
+  --blur-voile-dialogue: 4px;
+  /* `ui/ligne-de-liste` : titre en 500, interligne `leading-snug` ; montant `text-sm` 500, centré dans la ligne. */
+  --font-weight-titre-ligne: 500;
+  --leading-ligne: var(--leading-snug);
+  --text-montant-ligne: var(--text-sm);
+  --text-montant-ligne--line-height: var(--text-sm--line-height);
+  --font-weight-montant-ligne: 500;
 }
 
 /* Deux propriétés sans espace de nom dans le thème : la casse des en-têtes de table (utilitaire
@@ -1604,6 +1642,8 @@
 :root {
   --casse-entete-tableau: uppercase;
   --epaisseur-pastille-statut: 1px;
+  /* Le montant d'une `ligne-de-liste` : centré dans la ligne (`align-self` de l'élément flex). */
+  --alignement-montant-ligne: auto;
 }
 @utility casse-entete-tableau {
   text-transform: var(--casse-entete-tableau);
@@ -1622,6 +1662,7 @@
 :root:has([data-portee-console]) {
   --color-bord-selecteur: var(--border);
   --spacing-puce-petite: 1.875rem; /* 30 */
+  --leading-puce-petite: 1.5; /* 19,5 sous 13 px, l'interligne hérité de la maquette (`text-[13px]`) */
   --text-tableau: 0.8125rem; /* 13 */
   --text-tableau--line-height: 1.5;
   --text-entete-tableau: 0.6875rem; /* 11 */
@@ -1638,6 +1679,17 @@
   --text-titre-dialogue: 1.0625rem; /* 17 */
   --text-titre-dialogue--line-height: 1.375;
   --font-weight-titre-dialogue: 600;
+  /* Clôture du 2026-12-04 — le voile des maquettes (`Dialogue`, palette) : `foreground/30`, sans flou. */
+  --color-voile-dialogue: color-mix(in oklab, var(--color-foreground) 30%, transparent);
+  --blur-voile-dialogue: 0px;
+  /* Clôture du 2026-12-04 — la ligne du téléphone des maquettes (`LigneTel`) : titre 15/600, interligne 1,5,
+     montant 15/600 sur la ligne du titre (en haut de la ligne, pas centré). */
+  --font-weight-titre-ligne: 600;
+  --leading-ligne: 1.5;
+  --text-montant-ligne: 0.9375rem; /* 15 */
+  --text-montant-ligne--line-height: 1.5;
+  --font-weight-montant-ligne: 600;
+  --alignement-montant-ligne: flex-start;
 }
 
 /* La console, régime du bureau (dès md, pointeur qui n'est pas grossier) : boutons et sélecteur de
@@ -1647,6 +1699,11 @@
     --spacing-bouton: 2rem;
     --radius-bouton: var(--radius-md);
     --text-bouton: var(--text-ui);
+    /* Passe des briques (2026-12-04) — `BoutonConsole` : `px-3` (10,8) et l'interligne hérité de `text-[13px]`
+       (19,5 ; le `text-sm` d'avant laissait 18,6). */
+    --spacing-bouton-x: calc(var(--spacing) * 3);
+    --text-bouton--line-height: 1.5;
+    --spacing-selecteur-gauche: calc(var(--spacing) * 2.5); /* `Liste` : `px-2.5` */
     --spacing-controle-petit: 2rem;
     --radius-petit-bouton: var(--radius-md);
     --text-petit-bouton: var(--text-ui);

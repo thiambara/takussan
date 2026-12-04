@@ -393,6 +393,47 @@ describe('ADR-0142 (amendement du 2026-12-03) — une page de détail se déclar
     expect(container.querySelector('[data-barre-onglets]')).toBeNull();
   });
 
+  it('passe des briques (TCK-3084) — les actions déclarées par un détail sont derrière « ⋯ », suivies du menu de la console', async () => {
+    chemin = '/super-admin/agencies/1';
+    servirLaCoque(api);
+    const user = userEvent.setup();
+    const { container } = rendre(
+      <SuperAdminShell user={operateur} abilities={SUPER_ADMIN}>
+        <DeclarerEnTete forme="detail" titre="Dakar Immo" repli="/super-admin/agencies" actions={<button type="button">Profil public</button>} />
+        <p>fiche</p>
+      </SuperAdminShell>,
+      { compte: { utilisateur: operateur as never }, gestes: SUPER_ADMIN },
+    );
+    const entete = container.querySelector('[data-slot="en-tete-de-la-console"]') as HTMLElement;
+    await waitFor(() => expect(entete).toHaveAttribute('data-forme', 'detail'));
+    expect(screen.queryByRole('button', { name: 'Profil public' })).toBeNull();
+    await user.click(within(entete).getByRole('button', { name: 'Plus d’actions' }));
+    const feuille = await screen.findByRole('dialog', { name: 'Dakar Immo' });
+    expect(within(feuille).getByRole('button', { name: 'Profil public' })).toBeInTheDocument();
+    // Aucune action perdue, et le menu de la console reste à un geste.
+    await user.click(within(feuille).getByRole('button', { name: 'Menu de la console' }));
+    expect(await screen.findByRole('dialog', { name: 'Awa Diop' })).toBeInTheDocument();
+  });
+
+  it('passe des briques — sans action déclarée, « ⋯ » ouvre le menu de la console, comme avant', async () => {
+    chemin = '/super-admin/radar/advertisers/9';
+    servirLaCoque(api);
+    const user = userEvent.setup();
+    const { container } = rendre(
+      <SuperAdminShell user={operateur} abilities={SUPER_ADMIN}>
+        <DeclarerEnTete forme="detail" titre="Moussa Diop" repli="/super-admin/radar/advertisers" />
+        <p>fiche</p>
+      </SuperAdminShell>,
+      { compte: { utilisateur: operateur as never }, gestes: SUPER_ADMIN },
+    );
+    const entete = container.querySelector('[data-slot="en-tete-de-la-console"]') as HTMLElement;
+    await waitFor(() => expect(entete).toHaveAttribute('data-forme', 'detail'));
+    const plus = within(entete).getByRole('button', { name: 'Plus d’actions' });
+    expect(plus).not.toHaveAttribute('data-slot', 'actions-du-detail');
+    await user.click(plus);
+    expect(await screen.findByRole('dialog', { name: 'Awa Diop' })).toBeInTheDocument();
+  });
+
   it('le titre que PageHeader déclare de lui-même (sans forme) ne change rien : titre de l’entrée, onglets', () => {
     chemin = '/super-admin/kyc';
     servirLaCoque(api);

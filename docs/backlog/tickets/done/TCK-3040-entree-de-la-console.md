@@ -93,3 +93,12 @@ _(à remplir par implementing-specs)_
 Relevé avec `console-support-sans-preuve`. Tous les écarts sont déjà motivés dans la fiche : y et titre 30 → 28 (densité ×0,9, ADR-0107, tous les nœuds décalés d'où 0 « conforme » au bureau), « Utiliser un code de récupération » (le step-up n'accepte que le TOTP), phrase « 12 heures » non reprise, cases vides au lieu de « 418 », et les deux encres translucides de la maquette (`foreground/85`, `foreground/75`) rendues en encre pleine et encre douce (règle : jamais d'encre translucide). Champ « Code à 6 chiffres » `sr-only` = libellé d'accessibilité. a-1 (activation cooptée) non relevé : aucune persona semée ne porte une invitation acceptée, et en créer une écrirait en base. Aucune correction dans cette passe ; AC-F2 coché (chaque écart a son motif), AC-F5 attend la validation du rideau par la session. Rapports : `takussan-web/.fidelite/TCK-3040/`.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 0 conformes · 12 écarts · 4,4 % (avant : 0 · 12 · 4,4 %) ; a-0 téléphone 7 conformes · 4 écarts · 9,43 % (avant : 7 · 4 · 9,43 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevé frais (`console-support-sans-preuve`) : a-0 · 1440 0 conformes · 11 écarts · 1 · 1 absents · 4,4 % ; a-0 · téléphone
+6 · 4 · 1 · 1 · 9,43 %. Rapports : `takussan-web/.fidelite/CLO08/TCK-3040-a-0-*`. Mêmes écarts que la passe du 2026-12-03,
+tous classés : densité ×0,9 au bureau (titre 30 → 28, « Annuler » 14 → 12,6 de `Button`, tous les nœuds décalés de 3,6 à
+43 px : choix écrit ci-dessus, ADR-0107) ; encres `foreground/85`, `foreground/75` rendues opaques (cat. 3) ; « Utiliser un
+code de récupération » non repris, phrase « Saisissez le code à 6 chiffres… » ajoutée (choix écrits, fiche). AC-F2 et AC-F3
+restent cochés ; a-1 non relevé (une invitation acceptée s'écrirait en base).

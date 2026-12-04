@@ -140,12 +140,12 @@ export function CreatePrivacyRequestForm({ onDone, deadlineDays }: CreatePrivacy
               </label>
             ))}
           </RadioGroup>
-          {erreurDe(erreur, 'type') ? <p className="text-xs text-destructive">{erreurDe(erreur, 'type')}</p> : null}
+          {erreurDe(erreur, 'type') ? <p className="text-detail text-destructive">{erreurDe(erreur, 'type')}</p> : null}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-1">
-            <span id="pr-channel-label" className="text-sm font-medium">{t('fields.channel')}</span>
+            <span id="pr-channel-label" className="text-ui font-medium">{t('fields.channel')}</span>
             <Select value={channel} onValueChange={(v) => v && setChannel(v as PrivacyRequestChannel)} items={channelOptions}>
               <SelectTrigger className="w-full" aria-labelledby="pr-channel-label">
                 <SelectValue />
@@ -154,10 +154,10 @@ export function CreatePrivacyRequestForm({ onDone, deadlineDays }: CreatePrivacy
                 {channelOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
               </SelectContent>
             </Select>
-            {erreurDe(erreur, 'channel') ? <p className="text-xs text-destructive">{erreurDe(erreur, 'channel')}</p> : null}
+            {erreurDe(erreur, 'channel') ? <p className="text-detail text-destructive">{erreurDe(erreur, 'channel')}</p> : null}
           </div>
           <div className="grid gap-1">
-            <span className="text-sm font-medium">{t('fields.receivedAt')}</span>
+            <span className="text-ui font-medium">{t('fields.receivedAt')}</span>
             <DatePicker
               value={receivedAt}
               max={aujourdhui()}
@@ -165,7 +165,7 @@ export function CreatePrivacyRequestForm({ onDone, deadlineDays }: CreatePrivacy
               aria-label={t('fields.receivedAt')}
               buttonClassName="h-10 w-full"
             />
-            {erreurDe(erreur, 'received_at') ? <p className="text-xs text-destructive">{erreurDe(erreur, 'received_at')}</p> : null}
+            {erreurDe(erreur, 'received_at') ? <p className="text-detail text-destructive">{erreurDe(erreur, 'received_at')}</p> : null}
           </div>
         </div>
 
@@ -214,7 +214,7 @@ export function CreatePrivacyRequestForm({ onDone, deadlineDays }: CreatePrivacy
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onDone}>{tCommon('actions.cancel')}</Button>
           <Button type="submit" disabled={mutation.isPending || name.trim() === '' || !peut} data-testid="enregistrer-la-demande">
-            {mutation.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            {mutation.isPending ? <Loader2 className="size-4 animate-spin stroke-2" aria-hidden="true" /> : null}
             {echeance ? t('create.submitAvecEcheance', { date: fmt.date(echeance, { day: 'numeric', month: 'short' }) }) : t('create.submit')}
           </Button>
         </DialogFooter>

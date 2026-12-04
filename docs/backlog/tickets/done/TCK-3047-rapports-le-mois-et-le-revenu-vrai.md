@@ -83,8 +83,8 @@ Un associé, un investisseur ou un comptable (niveau Lecture) ouvre Rapports et 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3047.json` : les neuf écrans de l'approche a (personas `super_admin`, `viewer`, `support`), état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, les quatre blocs du bandeau tiennent sur une rangée sans troncature des montants ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -184,3 +184,63 @@ Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3047/` (`a-<é
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 36 conformes · 43 écarts · 14,36 % (avant : 36 · 43 · 14,85 %) ; a-0 téléphone 19 conformes · 20 écarts · 17,85 % (avant : 19 · 20 · 17,89 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
 
 **Décision de la session (2026-12-03, déléguée, `/sync-specs`)** — le revenu du mois reste lisible au niveau Lecture : c'est l'objet même du ticket (« un associé, un investisseur ou un comptable … lit le revenu réel ») et de l'écran « Niveau Lecture » de la maquette ; aucun geste d'argent n'y est ouvert (pas de lien vers `/payouts` ni `/plans`).
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports : `takussan-web/.fidelite/TCK-3047/clo/`.
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels | Zones (rail · colonne · tête / en-tête · onglets) |
+|---|---|---|---|---|---|---|
+| a-0 Revenu (super-admin) | telephone | 39 | 19 | 1 + 7 | 11.72 % | 0.01 % · 0.43 % |
+| a-0 Revenu (super-admin) | bureau-1440 | 78 | 33 | 12 + 22 | 13.21 % | 0.09 % · 0.01 % · 0 % |
+| a-0 Revenu (super-admin) | bureau-1280 | 78 | 33 | 12 + 22 | 13.04 % | 0.09 % · 0.01 % · 0 % |
+| a-1 Croissance | telephone | 37 | 21 | 1 + 12 | 15.89 % | 0.01 % · 0.43 % |
+| a-1 Croissance | bureau-1440 | 78 | 24 | 7 + 18 | 9.61 % | 0.09 % · 0.01 % · 0 % |
+| a-1 Croissance | bureau-1280 | 78 | 24 | 7 + 18 | 9.41 % | 0.09 % · 0.01 % · 0 % |
+| a-2 Fidélité des agences (aucune inscription sur 12 mois) | telephone | 37 | 20 | 2 + 9 | 16.46 % | 0.01 % · 0.43 % |
+| a-2 Fidélité des agences (aucune inscription sur 12 mois) | bureau-1440 | 78 | 20 | 3 + 6 | 2.25 % | 0.09 % · 0.01 % · 0 % |
+| a-2 Fidélité des agences (aucune inscription sur 12 mois) | bureau-1280 | 78 | 20 | 3 + 6 | 2.49 % | 0.09 % · 0.01 % · 0 % |
+| a-3 Parcours de location (emboîté) | telephone | 35 | 21 | 3 + 12 | 16.75 % | 0.01 % · 0.43 % |
+| a-3 Parcours de location (emboîté) | bureau-1440 | 78 | 24 | 4 + 9 | 5.87 % | 0.09 % · 0.01 % · 0 % |
+| a-3 Parcours de location (emboîté) | bureau-1280 | 78 | 24 | 4 + 9 | 5.57 % | 0.09 % · 0.01 % · 0 % |
+| a-4 Niveau Lecture (Khady Sy) : la même page | telephone | 31 | 19 | 1 + 9 | 12.02 % | 0.01 % · 0.34 % |
+| a-4 Niveau Lecture (Khady Sy) : la même page | bureau-1440 | 64 | 37 | 8 + 22 | 13.13 % | 0.09 % · 0.01 % · 0 % |
+| a-4 Niveau Lecture (Khady Sy) : la même page | bureau-1280 | 64 | 37 | 8 + 22 | 12.96 % | 0.09 % · 0.01 % · 0 % |
+| a-5 Niveau Support : la même page | telephone | 36 | 19 | 1 + 8 | 12.01 % | 0.01 % · 0 % |
+| a-5 Niveau Support : la même page | bureau-1440 | 74 | 35 | 8 + 22 | 13.14 % | 0.17 % · 0.01 % · 0 % |
+| a-5 Niveau Support : la même page | bureau-1280 | 74 | 35 | 8 + 22 | 12.97 % | 0.17 % · 0.01 % · 0 % |
+| a-6 Chargement | telephone | 39 | 19 | 1 + 7 | 11.72 % | 0.01 % · 0.43 % |
+| a-6 Chargement | bureau-1440 | 58 | 11 | 1 + 50 | 7.99 % | 0.09 % · 0.01 % · 0 % |
+| a-6 Chargement | bureau-1280 | 58 | 11 | 1 + 50 | 7.98 % | 0.09 % · 0.01 % · 0 % |
+| a-7 Calcul refusé (plage trop large) | telephone | 37 | 20 | 2 + 14 | 15.85 % | 0.01 % · 0.43 % |
+| a-7 Calcul refusé (plage trop large) | bureau-1440 | 78 | 25 | 7 + 20 | 2.87 % | 0.09 % · 0.01 % · 0 % |
+| a-7 Calcul refusé (plage trop large) | bureau-1280 | 78 | 25 | 7 + 20 | 3.17 % | 0.09 % · 0.01 % · 0 % |
+| a-8 Parcours vide (7 derniers jours) | telephone | 35 | 21 | 3 + 11 | 16.63 % | 0.01 % · 0.43 % |
+| a-8 Parcours vide (7 derniers jours) | bureau-1440 | 78 | 23 | 3 + 6 | 2.19 % | 0.09 % · 0.01 % · 0 % |
+| a-8 Parcours vide (7 derniers jours) | bureau-1280 | 78 | 23 | 3 + 6 | 2.42 % | 0.09 % · 0.01 % · 0 % |
+
+**Défauts de page corrigés (clôture)** :
+- `components/reporting/ReportingShell.tsx` : au téléphone, ni sous-titre, ni actions, ni `SousNavigation` (la maquette n'en a pas). Le mois et « à jour à HH:MM » passent sur une ligne en tête du contenu (`rapports-ligne-du-mois`, clé neuve `superAdmin.pages.reports.aJour` en fr/en/wo). Le choix du mois fait 32 px au téléphone. L'export est masqué au téléphone. Au bureau, 14,4 px (et non 18) entre la sous-navigation et le bandeau du mois. Effet : téléphone a-0 de 17,73 % à 11,72 %, a-4 de 17,73 % à 12,02 %, a-5 de 17,71 % à 12,01 %.
+- `components/reporting/RevenueChart.tsx` : au téléphone, la carte du revenu montre la courbe seule, sans le choix de période ni l'en-tête de carte (maquette).
+- Fiche : zone de tête ramenée à 420 px de large. À 1280, les actions de tête commencent avant x 860.
+
+**Écarts acceptés, par catégorie** :
+1. Donnée : les montants et la courbe du revenu sur 13 mois, les comptes des tuiles et les cohortes. La base de dev ne porte pas les chiffres semés de la maquette. C'est l'essentiel des % du bureau : a-0, a-4 et a-5 sont autour de 13 %.
+2. Brique partagée : `SousNavigation` libellée « Rapports » au lieu d'« Activité » (assumé à la Livraison). `ui/Select` : marge et rembourrage.
+3. Encre opaque : aucune.
+4. Choix assumé (Livraison) : le libellé de la sous-navigation.
+5. Appariement de l'outil : aucun relevé.
+
+**Coque (signalé, non corrigé)** : au téléphone, le `py-6` du `main` de `SuperAdminShell` met le contenu 12 px plus bas que la maquette.
+
+**Reste ouvert (AC-F2, AC-F3)** :
+- Téléphone a-1 Croissance, a-2 Fidélité, a-3 Parcours, a-7 et a-8 (15,9 à 16,8 %) : `GrowthChart.tsx`, `CohortHeatmap.tsx` et `FunnelChart.tsx` gardent au téléphone leur choix de période et leur en-tête de carte, que la maquette n'a pas. Ce n'est pas corrigé à cette passe.
+- Bureau a-0 : la courbe empilée du produit (`BarresEmpilees`) ne reprend pas l'aire de la maquette.
+
+**Verdict** :
+- AC-F4 est coché : rail ≤ 0,17 %, colonne ≤ 0,43 % et tête 0 % sur les 27 relevés.
+- AC-F5 est coché : neuf écrans sur trois appareils, tous relevés.
+- AC-F2 et AC-F3 restent ouverts (ci-dessus).
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 33 → 33 écarts, 13,21 → 13,2 % ; a-0 · telephone : 19 → 23 écarts, 11,72 → 12,87 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés au bureau : marge et interligne de `Button`, trait des icônes. Au téléphone, le contenu remonte de 8 px (bloc du revenu à y 136 contre 144 à la clôture, 124 dans la maquette) : les 6 écarts « y » apparus sont ces mêmes nœuds, plus près de la maquette mais encore hors tolérance (`main` de la coque et en-tête de page, cf. TCK-3053). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

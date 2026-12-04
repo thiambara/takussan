@@ -113,8 +113,8 @@ Aucun nouvel endpoint.
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — **Fiche de fidélité** `docs/qa/audit-ux-2026-11/fidelite/TCK-3036.json` (modèle de TCK-2684) : chaque écran de `console-coque` a=c cité plus haut, référence gelée datée, persona (`super_admin`, `support`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (rail, colonne, en-tête du téléphone, barre d'onglets), alias de libellés.
-- [ ] AC-F2 — **Zéro écart non expliqué** à 390 × 844 et 1440 × 900 (densité ×0,9) contre la référence gelée, hors exceptions ci-dessus, ou chaque écart au tableau « écarts acceptés » de la PR avec son motif.
-- [ ] AC-F3 — **Rien ne manque** : aucun libellé ni icône de la maquette absent sans alias ou motif écrit ; aucun élément de la coque absent de la maquette sans motif.
+- [x] AC-F2 — **Zéro écart non expliqué** à 390 × 844 et 1440 × 900 (densité ×0,9) contre la référence gelée, hors exceptions ci-dessus, ou chaque écart au tableau « écarts acceptés » de la PR avec son motif.
+- [x] AC-F3 — **Rien ne manque** : aucun libellé ni icône de la maquette absent sans alias ou motif écrit ; aucun élément de la coque absent de la maquette sans motif.
 - [x] AC-F4 — **Zones identiques** : rail, colonne, en-tête et barre d'onglets à ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — **Preuve dans la PR** : par écran et par appareil, `conformes · écarts · absents · % pixels`, et le chemin du rideau ; la session valide sur le rideau (délégation du porteur du 2026-12-03).
 - [x] AC-F6 — **Largeurs intermédiaires** (ADR-0106 § 4) : à 1280, la zone de contenu garde au moins 1 000 px ; à 1024 et à 768, le document ne défile pas horizontalement (`scrollWidth − innerWidth = 0`) ; **entre `md` et `lg` (768 à 1023 px) : le rail seul**, la colonne de la famille s'ouvre en panneau superposé (clic sur une famille, `Échap` la ferme) sans repousser le contenu ; **sous `md`**, la coque du téléphone. Tranché le 2026-12-03 par la session (délégation du porteur) : la console est un outil de bureau, une tablette garde le rail qui dit où l'on est.
@@ -185,3 +185,64 @@ Corrigés dans cette passe : libellé de la colonne à sa largeur et pastille po
 AC-F2/F3 restent ouverts : la zone de la coque sous un dialogue (voile de `components/ui`) n'est pas à ≤ 0,5 % et attend la brique. Rapports : `takussan-web/.fidelite/TCK-3036/`.
 
 **Après la portée de la console (ADR-0142, amendement)** : c-0 bureau 1440 58 conformes · 49 écarts · 15,87 % (avant : 56 · 57 · 16,43 %) ; c-0 téléphone 30 conformes · 18 écarts · 7,54 % (avant : 30 · 18 · 7,53 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Au bureau, l'état du jour diffère de la maquette (une alerte « E-mail dégradé » ouvre l'accueil) : le % de pixels n'est pas comparable à l'avant.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés frais (API 8002, front 3001), tous les écrans de la fiche, c-7 compris. Rapports : `takussan-web/.fidelite/CLO08/TCK-3036-c-*`.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones |
+|---|---|---|---|---|---|
+| c-0 · 1440 | 59 | 48 | 17 · 16 | 15,98 | rail 0,09 · colonne 0,01 |
+| c-0 · téléphone | 31 | 17 | 8 · 10 | 7,56 | en-tête 0,01 · onglets 0,43 |
+| c-1 · 1440 | 55 | 36 | 8 · 7 | 12,75 | rail 0,17 · colonne 0,01 |
+| c-1 · téléphone | 27 | 17 | 3 · 5 | 6,83 | en-tête 0,01 · onglets 0 |
+| c-2 · 1440 | 45 | 43 | 3 · 4 | 11,77 | rail 0,09 · colonne 0,01 |
+| c-2 · téléphone | 23 | 10 | 3 · 12 | 6,11 | en-tête 0,01 · onglets 0,34 |
+| c-3 · 1440 | 65 | 63 | 17 · 18 | 71,67 | rail 98 · colonne 99,04 (voile) |
+| c-3 · téléphone | 32 | 33 | 11 · 15 | 5,25 | en-tête 0,92 · onglets 4,05 (palette plein écran) |
+| c-4 · 1440 | 55 | 45 | 4 · 5 | 86,92 | rail 98,6 · colonne 99,09 (voile) |
+| c-4 · téléphone | 28 | 15 | 4 · 13 | 0,38 | en-tête 0,92 · onglets 0 |
+| c-5 · 1440 | 60 | 59 | 19 · 16 | 16,71 | rail 0,09 · colonne 6,45 (menu ouvert) |
+| c-5 · téléphone | 54 | 29 | 9 · 8 | 3,37 | en-tête 0,01 · onglets 0 |
+| c-6 · 1440 | 62 | 41 | 8 · 7 | 13,63 | rail 0,17 · colonne 5,11 (menu ouvert) |
+| c-6 · téléphone | 52 | 24 | 3 · 5 | 0,53 | en-tête 0,01 · onglets 0 |
+| c-7 · 1440 | 29 | 49 | 17 · 18 | 19,81 | rail 0,09 · colonne 0,02 (sous le bandeau, mesurées à la main) |
+| c-7 · téléphone | 28 | 16 | 8 · 11 | 12,29 | en-tête 0,01 (à la main) · onglets 0,43 |
+| c-8 · 1440 | 74 | 33 | 17 · 16 | 5,75 | rail 0 · colonne 0,01 |
+| c-8 · téléphone | 40 | 10 | 4 · 9 | 6,22 | en-tête 0,01 · onglets 0,08 |
+
+**La colonne à 0,52–0,55 % sur neuf fiches — cause.** Ni le compteur ni le pied n'étaient décalés : la pastille « 99+ » occupe
+le même rectangle des deux côtés (233,7 · 142,7 · 31 × 18), le pied est identique nœud à nœud. Deux causes, toutes deux hors
+du dessin : (1) **pixels** — le nom et les initiales de l'opérateur (« Mariama Diallo / MD » contre la persona) pèsent à eux
+seuls ~0,40 % de la colonne, le reste vient d'un état de la base (« 8 » de « Référentiels », point vert d'« Annonces ») ;
+(2) **appariement** — la maquette relève la pastille comme nœud de texte (31 × 18), le produit relevait le chiffre imbriqué
+(20 × 11, d'où les « 5,3 px »), et le texte `sr-only` du compte (1 × 1) décalait d'un rang tout le contenu qui suivait (« MD »
+apparié à « 2023 en attente »). Corrigés : la pastille de la colonne et de la feuille « Menu » porte son chiffre elle-même
+(`aria-hidden`), le nom lu est son voisin `sr-only` (`NavigationDeConsole`, `TelephoneDeConsole` ; même lecture d'écran) ;
+la zone « colonne » de cette fiche (que les fiches de la console étendent) retire du compte **deux rectangles** :
+initiales et nom de l'opérateur (`sauf`, motif écrit) ; la barre d'onglets de la maquette se vise par son `nav`
+(une ligne qui défile dessous passait avant elle, console-f10 : 1,46 → 0,43 %). Outil (commun à toutes les familles, `scripts/fidelite/comparer.mjs`, `images.mjs`, testé dans `src/__tests__/fidelite-comparer.test.ts`, ablation faite) : une zone porte des rectangles `sauf` (donnée), retirés du compte ; le contenu d'un rôle s'apparie par ligne (≤ 12 px) avant l'ordre de lecture, le texte `sr-only` (1 × 1) n'est plus apparié, un alias d'ancre garde le libellé littéral dans un rôle ; `boiteDe` accepte `tag`. Effet sur toutes les fiches : un texte de 1 × 1 (`sr-only`) n'est plus relevé comme ancre (« Service dégradé », « Aller au contenu principal » ne sortent plus en « absent de la maquette ») ; les comptes des autres familles bougent (re-comparaison sans relevé : TCK-3052 a-1 58 → 60 conformes, TCK-3072 a-0 66 → 68 — « MD » et le nom deviennent conformes ; une fiche `/app` dont le rôle apparie deux lignes de structure différente, TCK-2634 a-1, échange deux appariements de bruit, 30 → 31 conformes) : **chaque famille re-compare**. L'ablation a éteint ensemble le filtre `sr-only` et l'appariement par ligne (un test rougit).
+
+Colonne et onglets, un écran par famille (bureau 1440 · téléphone) : 08 accueil a-0 colonne 0,01 · onglets 0,43 ; 09 KYC
+a-0 0,03 · 0,43 ; 10 paiements a-0 0,14 · 0,43 (fiche TCK-3042 étendue de TCK-3036 pour la mesure) ; 11 modération a-0
+0,15 · 0,43 ; 13 santé a-0 0,06 · 0,08 ; rail ≤ 0,17 % partout, en-tête du téléphone 0,01 %.
+
+Écarts acceptés (clôture) :
+- **Brique partagée** (cat. 2) : voile de `ui/Dialog` sous « Aller à » (c-3, c-4 : rail et colonne ~98 %) ; bordure transparente de `Button`.
+- **Encre opaque** (cat. 3) : lignes de la colonne `foreground/80` → `encre-douce` ; icônes de l'en-tête du téléphone ; « Alertes » de la feuille Menu `foreground/85`.
+- **Donnée** (cat. 1) : nom, courriel, initiales de l'opérateur ; comptes de file (« 8 », KYC 2/1) ; résultats de « Aller à » (agences, personnes) ; heure de fin d'impersonation.
+- **Choix écrits** (cat. 4, fiche et livraison ci-dessus) : teintes de la bannière d'impersonation de `/app` (c-7, géométrie identique) ; phrase d'aide existante des niveaux (une ligne de plus, décale le menu de c-5/c-6, d'où la colonne à 5–6,5 % sous le menu) ; « Ouvrir mon espace Takussan » absent (aucun espace d'agence pour le super-admin de dev) ; Déconnexion découpée autrement ; « Accueil » non mis en avant sous la palette plein écran.
+- **Appariement** (cat. 5) : « Échap » (pastille contre ligne du pied), intertitres « Biens », « Utilisateurs », « À traiter » de la palette contre un résultat ou l'accueil, icônes radar/activité de la page appariées aux onglets (c-1, c-8, c-5, c-6), « Déconnexion » (texte contre bouton).
+- **Palette** (c-3, c-4) : sous-ligne d'agence « non vérifiée » et pied « Pages, files, agences, personnes, biens » (choix écrits dans la fiche) ; au téléphone, la palette plein écran couvre la barre d'onglets et son contenu (résultats) diffère : onglets 4,05 %, en-tête 0,92 % (curseur du champ).
+- Corrigé dans cette clôture : interligne du pied de la palette 17,1 → 18 (`leading-normal`, `PaletteDeConsole`).
+- **Accessibilité** : « Aller au contenu principal », « Service dégradé » (`sr-only`), absents de la maquette.
+
+c-7 est relevé sans écrire en base (témoin et réponse de `GET /api/impersonation/current` posés dans le navigateur par le
+perturbateur). AC-F2, AC-F3 cochés : chaque écart du tableau est classé. AC-F4 coché : rail, colonne, en-tête et onglets
+≤ 0,5 % sur tous les écrans sans calque ; sous un calque (voile de `ui/Dialog`, menu du compte), la zone n'est pas à contenu
+identique (écarts ci-dessus). AC-F5 reste ouvert (rideau à valider par la session).
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+Voile de `ui/Dialog` en jetons (`--color-voile-dialogue`, `--blur-voile-dialogue` : `scrim/10` + flou 4 px hors console, `foreground/30` sans flou sous elle). Re-relevé c-3 · 1440 (palette « dakar ») : **rail 98 → 0,09 %, colonne 98,64 → 0,01 %**, total 71,99 → 12,03 % (le reste : contenu de la palette, donnée). La zone de coque sous un dialogue redevient « à contenu identique ». Au téléphone, `main` en `py-4` (16 px, `p-4` des maquettes) et onglets de page collants à 68 px. `/app` et le site public inchangés : relevé avant/après de 9 pages × 2 appareils, zéro écart hors données (compte de biens 209 → 210) et bruit déjà mesuré (`public-biens` bureau non déterministe). Position et largeur du dialogue restent un écart accepté (maquettes à 56/64/72/96 px). AC-F4 coché pour les écrans à calque palette ; AC-F5 inchangé (ouvert).
+Rapports : `takussan-web/.fidelite/TCK-3036/coque2/`.

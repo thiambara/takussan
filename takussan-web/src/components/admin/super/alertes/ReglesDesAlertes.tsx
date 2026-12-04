@@ -73,10 +73,16 @@ function BoutonTester({ regleId }: { readonly regleId: number }) {
   const tester = useMutation({ mutationFn: () => testAlertRule(regleId) });
   return (
     <span className="inline-flex flex-col items-end gap-1">
-      <Button type="button" variant="ghost" size="sm" onClick={() => tester.mutate()} disabled={tester.isPending}>
-        <Send className="size-3.5" aria-hidden="true" />
+      {/* Maquette a-2 : un geste de ligne, plus petit que le `Button` `sm` de la console (32 px / 13) — 28 px, 12 px. */}
+      <button
+        type="button"
+        onClick={() => tester.mutate()}
+        disabled={tester.isPending}
+        className="inline-flex h-[1.75rem] items-center gap-1 rounded-md px-2 text-detail font-medium text-encre-douce outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+      >
+        <Send className="size-3.5 stroke-2" aria-hidden="true" />
         {tester.isSuccess ? t('testSent') : t('test')}
-      </Button>
+      </button>
       {/* P228.04 (TCK-2216) — un test refusé se dit. */}
       {tester.isError ? (
         <span role="alert" className="text-xs text-destructive">
@@ -98,7 +104,7 @@ function EchecsDEnvoi({ regle }: { readonly regle: RegleDAlerte }) {
     : null;
   const valeur = (
     <>
-      <CircleAlert className="size-3.5" aria-hidden="true" />
+      <CircleAlert className="size-3.5 stroke-2" aria-hidden="true" />
       {regle.failure_count}
     </>
   );
@@ -128,8 +134,8 @@ function Canaux({ regle }: { readonly regle: RegleDAlerte }) {
   return (
     <span className="flex flex-wrap gap-1">
       {regle.channels.map((c) => (
-        <span key={c} className="inline-flex h-5.5 items-center gap-1 rounded-md bg-muted px-1.5 text-xs text-encre-douce">
-          {c === 'email' ? <Mail className="size-3" aria-hidden="true" /> : <span className="text-[0.6875rem] font-bold" aria-hidden="true">#</span>}
+        <span key={c} className="inline-flex h-[1.375rem] items-center gap-1 rounded-md bg-muted px-1.5 text-detail text-encre-douce">
+          {c === 'email' ? <Mail className="size-3 stroke-2" aria-hidden="true" /> : <span className="text-[0.6875rem] font-bold" aria-hidden="true">#</span>}
           {canal(c)}
         </span>
       ))}
@@ -160,34 +166,35 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
             <span className="truncate font-semibold">{libelle(r.event)}</span>
             {r.is_active ? null : <PastilleDesactivee />}
           </span>
-          <span className="block text-xs text-muted-foreground">{famille(familles?.[r.event] ?? 'securite')}</span>
+          <span className="block text-legende text-muted-foreground">{famille(familles?.[r.event] ?? 'securite')}</span>
         </span>
       ),
     },
-    { id: 'canaux', header: t('cols.channels'), className: 'w-36', cell: (r) => <span className={cn(!r.is_active && 'opacity-60')}><Canaux regle={r} /></span> },
-    { id: 'prevenus', header: t('cols.notified'), className: 'w-44 max-w-44 truncate text-muted-foreground', cell: (r) => prevenus(r) },
-    { id: 'active', header: t('cols.active'), className: 'w-18', cell: (r) => <Interrupteur regle={r} /> },
+    // Largeurs de la maquette a-2 (`colgroup` 150 · 170 · 72 · 120 · 110 · 168), en rem : hors de l'échelle de densité.
+    { id: 'canaux', header: t('cols.channels'), className: 'w-[9.375rem]', cell: (r) => <span className={cn(!r.is_active && 'opacity-60')}><Canaux regle={r} /></span> },
+    { id: 'prevenus', header: t('cols.notified'), className: 'w-[10.625rem] max-w-[10.625rem] truncate text-muted-foreground', cell: (r) => prevenus(r) },
+    { id: 'active', header: t('cols.active'), className: 'w-[4.5rem]', cell: (r) => <Interrupteur regle={r} /> },
     {
       id: 'derniere',
       header: t('cols.lastTime'),
-      className: 'w-28 whitespace-nowrap tabular-nums',
+      className: 'w-[7.5rem] whitespace-nowrap tabular-nums',
       cell: (r) => <span className={cn(!r.last_fired_at && 'text-muted-foreground')}>{depuis(r.last_fired_at ?? r.last_triggered_at)}</span>,
     },
-    { id: 'echecs', header: t('cols.failures'), className: 'w-28', cell: (r) => <EchecsDEnvoi regle={r} /> },
+    { id: 'echecs', header: t('cols.failures'), className: 'w-[6.875rem]', cell: (r) => <EchecsDEnvoi regle={r} /> },
     {
       id: 'actions',
       header: t('cols.actions'),
       headerSrOnly: true,
       align: 'end',
-      className: 'w-44',
+      className: 'w-[10.5rem]',
       cell: (r) => (
         <span className="flex items-center justify-end gap-1">
           <BoutonTester regleId={r.id} />
           <Button type="button" variant="ghost" size="icon-sm" aria-label={t('rules.editAria', { evenement: libelle(r.event) })} onClick={() => onModifier(r)}>
-            <Pencil className="size-3.5" aria-hidden="true" />
+            <Pencil className="size-3.5 stroke-2" aria-hidden="true" />
           </Button>
           <Button type="button" variant="ghost" size="icon-sm" aria-label={`${tCommon('actions.delete')} — ${libelle(r.event)}`} onClick={() => onSupprimer(r)}>
-            <Trash2 className="size-3.5" aria-hidden="true" />
+            <Trash2 className="size-3.5 stroke-2" aria-hidden="true" />
           </Button>
         </span>
       ),
@@ -201,6 +208,8 @@ function TableDesRegles({ regles, familles, onModifier, onSupprimer }: {
       rows={regles}
       rowKey={(r) => r.id}
       rowProps={(r) => ({ 'data-testid': `regle-${r.id}`, className: cn(!r.is_active && 'bg-muted/40') })}
+      // `table-fixed`, comme la maquette : les largeurs des colonnes font foi, l'événement prend le reste.
+      className="[&_table]:table-fixed"
       data-testid="table-des-regles"
     />
   );
@@ -264,7 +273,7 @@ export function ReglesDesAlertes() {
   const nouvelle = telephone ? null : (
     <Geste geste={GESTE_REGLES}>
       <Button type="button" onClick={() => setDialogue({ regle: null })}>
-        <Plus className="size-4" aria-hidden="true" />
+        <Plus className="size-4 stroke-2" aria-hidden="true" />
         {t('newRule')}
       </Button>
     </Geste>
@@ -283,14 +292,17 @@ export function ReglesDesAlertes() {
         vide: regles.length === 0,
         classeDeLigne: 'h-13',
         etatVide: (
+          // Maquette a-7 : au bureau, une carte (pastille 48, titre 16 px, « Nouvelle règle ») ; au téléphone, sans carte.
+          // L'état vide passe par la brique `EmptyState` (garde check-feedback-states) : au téléphone, l'icône garde sa
+          // pastille de 48 (la maquette la dessine nue, 32 au trait 1,5 — écart accepté, brique partagée).
           <EmptyState
             variant="nue"
             data-testid="aucune-regle"
-            className="rounded-xl border border-border bg-card py-16"
+            className={telephone ? '-mx-4 py-16' : 'rounded-xl border border-border bg-card py-16'}
             icon={<Bell className="size-6" strokeWidth={1.75} aria-hidden="true" />}
             title={t('rules.emptyTitle')}
             description={telephone ? t('phone.createOnComputer') : t('rules.emptyDescription')}
-            action={nouvelle}
+            action={!telephone && nouvelle ? nouvelle : undefined}
           />
         ),
       }}

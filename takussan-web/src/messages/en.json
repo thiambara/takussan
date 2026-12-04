@@ -82,6 +82,7 @@
     },
     "agencyCombobox": {
       "placeholder": "All agencies",
+      "toutesCompacte": "All",
       "searching": "Searching…",
       "noResult": "No agency matches",
       "loadMore": "Show more",
@@ -14705,6 +14706,10 @@
         "review_flagged": "Reported",
         "review_pending": "Pending"
       },
+      "naturesDuTelephone": {
+        "review_flagged": "Reported review",
+        "review_pending": "Pending review"
+      },
       "retard": "{count, plural, one {# item has been waiting} other {# items have been waiting}} for more than 7 days",
       "lectureSeule": "Read only — decisions belong to super administrators.",
       "copierLeLien": "Copy link",
@@ -14744,7 +14749,7 @@
           "review": {
             "sujet": "Review",
             "source": "Status",
-            "tiers": "Target · author",
+            "tiers": "Author",
             "age": "Waiting"
           }
         },
@@ -14780,6 +14785,8 @@
         "motif": {
           "libelle": "Reason",
           "placeholder": "Choose a reason",
+          "placeholderRefus": "Choose to reject…",
+          "placeholderAvis": "Choose to hide or delete…",
           "ajouterPrecision": "+ Add a detail",
           "precision": "Detail",
           "precisionObligatoire": "Detail · required for “Other reason”",
@@ -15634,6 +15641,7 @@
         "title": "Reports",
         "subtitle": "How the platform is doing, this month and over a year · updated at {heure}",
         "subtitleLoading": "How the platform is doing, this month and over a year · updating…",
+        "aJour": "updated at {heure}",
         "metaTitle": "Reports · Takussan console"
       },
       "systemHealth": {
@@ -15730,7 +15738,7 @@
         "ouvrirLaFiche": "Open the agency",
         "retourALaFile": "Back to the queue",
         "identifiantDejaPorte": "{identifiant} already used by {agences}",
-        "identifiantPartageAide": "This is not always fraud (same manager), but check it before deciding.",
+        "identifiantPartageAide": "Two agencies declare the same {identifiant}. This is not always fraud (same manager), but check it before deciding.",
         "voirLAgence": "See {agence}",
         "piecesTitre": "Documents · {n} of {total}",
         "touchezPourAgrandir": "tap to enlarge",
@@ -16769,6 +16777,20 @@
               "results": "Search results",
               "next": "This listing closes read-only; the next one to review opens."
             }
+          },
+          "headerShort": "{quartier} · no. {id}",
+          "compact": {
+            "typeContrat": "Type · contract",
+            "prix": "Price",
+            "pieces": "Bedrooms · bathrooms",
+            "surface": "Area",
+            "surfaceValeur": "{valeur} m²",
+            "annonceur": "Advertiser",
+            "rattache": "linked",
+            "aRattacher": "to link",
+            "corriger": "{champ}: {valeur}. Edit",
+            "tousLesChamps": "All fields",
+            "replier": "Back to summary"
           }
         },
         "advertiser": {
@@ -16796,7 +16818,8 @@
             "take": "Take over",
             "taking": "Taking over…",
             "release": "Hand back",
-            "releasing": "Handing back…"
+            "releasing": "Handing back…",
+            "mineShort": "You handle it until {until}"
           },
           "listings": {
             "heading": "Listings",
@@ -16816,7 +16839,8 @@
               "pending": "A sent message is waiting for its answer"
             },
             "number": "#{id}",
-            "purgeOn": "Erased on {date} unless someone publishes it"
+            "purgeOn": "Erased on {date} unless someone publishes it",
+            "headingCount": "Listings ({count})"
           },
           "prepare": {
             "heading": "New message",
@@ -17001,7 +17025,7 @@
             },
             "verdict": {
               "heading": "AI verdict",
-              "confidence": "Confidence: {level}",
+              "confidence": "{level} confidence",
               "levels": {
                 "high": "high",
                 "medium": "medium",
@@ -17031,7 +17055,8 @@
               "confirmed": "Consent confirmed by {name} on {date}",
               "confirmationReason": "Reason: {reason}",
               "revoked": "Consent revoked on {date}",
-              "clausesIncomplete": "Clauses found: {found} — the verdict judges them incomplete"
+              "clausesIncomplete": "Clauses found: {found} — the verdict judges them incomplete",
+              "noDiscordance": "No discrepancy"
             },
             "receivedAt": "Received through the WhatsApp API on {date}",
             "receivedText": "Text received",
@@ -17077,7 +17102,18 @@
               "question": "Question",
               "no_answer": "No answer"
             },
-            "reasonRequiredPlaceholder": "e.g. The advertiser confirmed by phone; the screenshot is blurry"
+            "reasonRequiredPlaceholder": "e.g. The advertiser confirmed by phone; the screenshot is blurry",
+            "titleDated": "Outcome of the message of {date}",
+            "proposed": "suggested from the AI verdict",
+            "confirmOutcome": "Set the outcome “{outcome}”",
+            "attestation": {
+              "consented": "I have read the reply: it accepts the message’s terms for {count, plural, one {listing no. {numeros}} other {listings no. {numeros}}}.",
+              "consentedSansAnnonce": "I have read the reply: it accepts the message’s terms.",
+              "refused": "I have read the reply: the advertiser refuses publication.",
+              "stop": "I have read the reply: the advertiser no longer wants to be contacted.",
+              "question": "I have read the reply: the advertiser asks a question without consenting.",
+              "no_answer": "I have read the reply: it does not answer the message."
+            }
           },
           "followUp": {
             "heading": "Follow-up",
@@ -17173,7 +17209,8 @@
               "idle": "To do",
               "do_not_contact": "Nothing to do",
               "stopBody": "No message can be prepared for them, and their listings are not published. Their request is kept as proof in the history.",
-              "rien": "Nothing to prepare for now."
+              "rien": "Nothing to prepare for now.",
+              "replyFootnote": "“Set the outcome”, at the top, suggests the outcome from the AI verdict. Nothing new can be sent until the reply is decided."
             },
             "accord": {
               "confirmedBy": "Consent confirmed on {date} by {name}",
@@ -17323,7 +17360,11 @@
               "provider_message": "Received on WhatsApp {quand}",
               "screenshot": "Screenshots uploaded {quand}",
               "otp": "Code received {quand}"
-            }
+            },
+            "canalPar": {
+              "screenshot": "Screenshots uploaded by {nom} {quand}"
+            },
+            "annonceNumero": "no. {id}"
           },
           "empty": {
             "replied": {
@@ -17411,8 +17452,9 @@
               "searchLabel": "Search an advertiser",
               "searchPlaceholder": "Name or number",
               "natureAria": "Presumed nature",
-              "anyNature": "All natures",
-              "reset": "Reset"
+              "reset": "Reset",
+              "nature": "Nature",
+              "anyShort": "All"
             },
             "loadError": "The ranking could not be loaded.",
             "empty": {
@@ -17421,7 +17463,8 @@
             },
             "seeAccount": "View the account ›",
             "leadForSales": "Lead noted for the sales team",
-            "publishedOf": "{count, plural, one {# published} other {# published}}"
+            "publishedOf": "{count, plural, one {# published} other {# published}}",
+            "sortedBy": "Ranked by listings seen elsewhere"
           },
           "market": {
             "loadError": "The market could not be loaded.",
@@ -19465,14 +19508,24 @@
         "votreNiveau": "Your level:",
         "sansNiveau": "none",
         "retour": "Back to home",
-        "retourFiche": "Back to the record"
+        "retourFiche": "Back to the record",
+        "sousPages": {
+          "publier": {
+            "titre": "Publish for an advertiser",
+            "phrase": "Publishing for an advertiser is reserved for super administrators."
+          }
+        }
       },
       "indisponible": {
         "lecture": "Temporarily unavailable",
         "compte": "Account temporarily unavailable",
         "introuvable": "This page does not exist, or no longer exists.",
         "reessayer": "Try again",
-        "liste": "List temporarily unavailable"
+        "liste": "List temporarily unavailable",
+        "detail": "Nothing is lost: the data is safe, only reading it failed."
+      },
+      "enTete": {
+        "menuDeLaConsole": "Console menu"
       },
       "sousNavigation": {
         "aria": "Pages: {entree}"
@@ -19523,6 +19576,7 @@
         "echeanceAujourdhui": "Legal deadline today",
         "echeanceDepassee": "Legal deadline passed",
         "plusAncien": "Oldest: {duree}",
+        "aApprouver": "Awaiting approval",
         "minutes": "{n} min",
         "heures": "{n} h",
         "jours": "{n} d",
@@ -20165,6 +20219,12 @@
           "export": "Export of their data",
           "demandeLe": "requested on {date}",
           "effacement": "Erasure scheduled on {date}"
+        },
+        "carte": {
+          "telephone": "Phone",
+          "email": "Email",
+          "securite": "Security",
+          "vue": "Seen"
         }
       }
     },
@@ -20493,7 +20553,8 @@
           "expire": "{jours, plural, =0 {KYC: expires today} other {KYC: expires in # d}}",
           "aCompleter": "KYC to complete",
           "rejete": "KYC rejected",
-          "nonVerifie": "KYC not verified"
+          "nonVerifie": "KYC not verified",
+          "verifieCourt": "KYC verified · {date}"
         }
       },
       "apercu": {
@@ -21389,7 +21450,7 @@
         "annules": "No cancelled payout.",
         "tous": "No payout yet.",
         "agence": "No payout for this agency at this step.",
-        "prochaineCloture": "The next closing is done with “Close a period…”."
+        "prochaineCloture": "The next closing covers {mois}: it is done at the start of the following month, with “Close a period…”."
       },
       "colonnes": {
         "agence": "Agency",
@@ -21549,6 +21610,8 @@
       },
       "equipements": {
         "sousFiltre": "Amenities or agency labels",
+        "compteAnnonces": "{count, plural, =1 {# listing} other {# listings}}",
+        "compteClients": "{count, plural, =1 {# client} other {# clients}}",
         "genres": {
           "amenity": "Amenities",
           "label": "Agency labels"
@@ -21563,6 +21626,7 @@
           "type": "Type",
           "properties": "Listings",
           "clients": "Clients",
+          "icon": "Icon",
           "actions": "Actions"
         },
         "types": {
@@ -21757,7 +21821,7 @@
         "etatPret": "Ready",
         "etatSansCle": "Provider without a key",
         "etatAucun": "No model",
-        "modifier": "Edit",
+        "modifier": "Change…",
         "choisirUnAutreModele": "Choose another model…",
         "reinitialiser": "Reset…",
         "recapReinitialiser": {

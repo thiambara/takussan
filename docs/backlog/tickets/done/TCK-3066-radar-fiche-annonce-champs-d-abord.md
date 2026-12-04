@@ -84,8 +84,8 @@ Le geste le plus répété du Radar — relire ce que l'IA a lu — se fait **au
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3066.json` : les six écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, les deux colonnes (source et champs) restent côte à côte et la barre tient sur une ligne ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
@@ -190,3 +190,55 @@ Zones > 0,5 % : aucune.
 - Rapports : `takussan-web/.fidelite/STRUCT-C/TCK-3066/` (non versionné).
 
 **Source au bureau (session, 2026-12-03)** : la grille des photos passe à quatre colonnes en 4/3 à toute largeur, comme la maquette (elle était à trois colonnes carrées : 489 px au lieu de 312, mesuré par l'agent sur une copie semée à quatre photos). Non re-mesuré après la correction : la copie semée a été défaite.
+
+### Fidélité (clôture du 2026-12-04)
+
+**Décision de la session (2026-12-04) : le formulaire compact du téléphone est fait d'après la maquette `FicheTelephone`.** `ResumeDesChamps` (au téléphone seul, `md:hidden`) : une carte de six lignes compactes — « Type · contrat » (« Appartement · Location »), « Prix » (« 450 000 F CFA / mois », aide « Lu : … »), « Chambres · salles de bain » (« 3 · 2 »), « Surface » (« 110 m² »), « Quartier » (« Mermoz (Dakar) · rattaché » ou « … · à rattacher »), « Annonceur » (numéro · nom) — boîtes de 34 px, comme la maquette. Règles :
+- chaque ligne est un **bouton** qui ouvre les champs complets et met le focus sur le champ touché : aucun contrôle n'est rendu deux fois (un seul `id`, un seul libellé par champ) ;
+- les valeurs sont celles en cours de correction ; une ligne garde l'alarme de ses champs (pastille « À vérifier », bordure) et la marque « corrigé » ;
+- « Tous les champs » / « Revenir au résumé » (`aria-expanded`, `aria-controls`) ouvre les champs que le résumé ne dit pas (ville, période, meublé, équipements, description, numéros écartés) : **choix assumé** (catégorie 4), ils servent « Enregistrer » ;
+- le titre de l'annonce passe sous la pastille et « site · âge », en 20 px, 12 px plus bas, comme la maquette (il manquait, passe STRUCT-C) ;
+- une fiche close ou relue rend ses lignes « en lecture » (fond, sans bordure : maquette `Champ lecture`) ; une extraction échouée n'a pas de champs, donc pas de résumé (vu à 390 px sur les n° 30 et 27) ;
+- bureau inchangé par construction (`md:hidden`, `max-md:`), et prouvé : a-0 bureau-1440 relevé à l'identique (53 · 84 · 35 · 7,48 %).
+
+Preuves : `ResumeDesChamps.tck-3066.test.tsx` (six lignes, alarme, aucun contrôle dans le résumé ; toucher « Surface » ouvre les champs et y met le focus — ablation du focus : rouge ; quartier rattaché). Au navigateur à 390 px, sur le code final : chacune des six lignes ouvre les champs et met le focus sur son champ (type → `property_type`, prix → `price`, pièces → `bedrooms`, surface → `surface_m2`, quartier → `neighborhood`, annonceur → `advertiser_nature`) ; une surface modifiée rend « Enregistrer » actif (non cliqué : la fiche de dev n'est pas écrite). Ablation du `id` du bouton « Tous les champs » : « aucun geste masqué à 390 px » rougit. `atteignable-au-telephone.ts` reconnaît un conteneur replié qui nomme son bouton (`data-deplie-par`) : le test « chaque geste du bureau reste atteignable » reste vert sans exception ajoutée. Clés `superAdmin.pages.radar.listing.compact.*` (fr, en ; wo = fr).
+
+Relevé frais de tous les écrans au téléphone et de a-0/a-5 au bureau, sur le code final (rapports `takussan-web/.fidelite/CLO-12b/TCK-3066/`) ; a-1 à a-4 au bureau : relevé de la passe précédente du jour (le bureau ne change pas, prouvé par a-0 identique).
+
+| Écran | Appareil | Conformes | Écarts | Absents | % pixels |
+|---|---|---|---|---|---|
+| fiche-annonce a-0 | bureau-1440 | 53 | 84 | 35 | 7,48 |
+| fiche-annonce a-0 | téléphone | 4 | 21 | 11 | 18,15 (20,49 avant ; 31 absents avant) |
+| fiche-annonce a-1 | bureau-1440 | 53 | 36 | 84 | 19,73 |
+| fiche-annonce a-1 | téléphone | 4 | 14 | 35 | 25,79 |
+| fiche-annonce a-2 | bureau-1440 | 53 | 86 | 45 | 85,2 |
+| fiche-annonce a-2 | téléphone | 4 | 21 | 14 | 38,59 |
+| fiche-annonce a-3 | bureau-1440 | 53 | 55 | 50 | 6,64 |
+| fiche-annonce a-3 | téléphone | 4 | 12 | 16 | 22,76 |
+| fiche-annonce a-4 | bureau-1440 | 53 | 30 | 10 | 3,31 |
+| fiche-annonce a-4 | téléphone | 4 | 6 | 36 | 46,83 |
+| fiche-annonce a-5 | bureau-1440 | 53 | 84 | 35 | 7,48 |
+| fiche-annonce a-5 | téléphone | 4 | 21 | 11 | 18,15 |
+
+Au téléphone, les six libellés du résumé s'apparient tous à la maquette, au même pas qu'elle (de « Type · contrat » à « Annonceur » : 359,1 px des deux côtés), tous décalés de 9,2 px ; avant, 31 éléments manquaient. Mesuré au-dessus : la pastille à +28 px (le haut de `PageDeConsole`), le titre au même écart sous la pastille que la maquette (12 px), puis +13 px entre le titre et « Source » (`PageHeader` : la description `sr-only` garde `mt-1`, et la marge du bas de l'en-tête) ; les cartes de « Source » et de l'alerte, plus courtes, en rendent une partie. Les écrans a-1 à a-4 au téléphone comparent un autre état à la même maquette (catégorie 5).
+
+Zones : la fiche étend `TCK-3036.json`. Relevé frais : rail 0,17 %, colonne 0,15 % ; en-tête du téléphone 5,94 % : le titre « Darou Salam · n° 23 » contre « Mermoz · n° 1042 » (quartier rattaché et numéro : donnée, catégorie 1, même élément, même forme) ; a-2 : voile du `Dialog` (catégorie 2). AC-F4 reste coché, prouvé hors ces deux catégories.
+
+**Écarts acceptés, par catégorie**
+
+1. Donnée : l'annonce n° 23 du jeu de dev — texte lorem sans photo, aucune « URL collée le … par … », aucune correction en cours (la maquette : « 1 correction non enregistrée ») ; sa surface n'est pas en confiance faible, d'où pas de pastille « À vérifier » sur « Surface » (la pastille paraît sur un champ en alerte : test) ; 17 ressemblances au lieu de 2.
+2. Brique partagée :
+   - `StatusBadge` 22/12 (pastille « À relire » : taille, graisse, police) ;
+   - `Button` (barre basse : 14 px au lieu de 15, rayon 10 au lieu de 8, bordure transparente) ;
+   - voile du `Dialog` (a-2 : 85 %) ; trait des icônes lucide ;
+   - coque du téléphone : couleur des icônes de l'en-tête, barre d'onglets ; `PageDeConsole` / `PageHeader` : +28 px au-dessus de la pastille et +13 px sous le titre (signalés, pas corrigés), d'où le décalage des lignes du résumé (9,2 px, à pas égal).
+3. Encre opaque : libellés du résumé en `text-encre-douce` (la maquette : `foreground/80`).
+4. Choix assumé :
+   - « Le bien » plus haut au bureau (« Période du loyer », « Description » servent « Enregistrer », Livraison) ;
+   - au téléphone, les gestes du bureau restent : « Voir l'annonce d'origine » dans « Source », « Enregistrer » dans la barre basse (Livraison, passe structurelle), l'alerte résumée dépliable (« · vérifiez avant de valider », chevron ; Livraison) ;
+   - « Tous les champs » (ci-dessus).
+5. Appariement de l'outil : le téléphone est comparé à une seule maquette (`FicheTelephone`, « À relire ») pour les six écrans ; « Source » : la maquette écrit un paragraphe pleine largeur, le produit un libellé à côté de son lien (même texte, autre boîte).
+
+**Défauts corrigés** : le formulaire compact (ci-dessus) ; le titre de l'annonce sous la pastille au téléphone ; dans la passe précédente du jour, les sous-titres « Texte de l'annonce » / « Photos » de « Source » passés aux lecteurs d'écran et la barre « Mermoz · n° 23 ».
+
+**AC-F2 et AC-F3 cochés** : le seul reste non expliqué était le formulaire du téléphone ; il est fait, et chaque écart et absent du tableau a sa catégorie ci-dessus.

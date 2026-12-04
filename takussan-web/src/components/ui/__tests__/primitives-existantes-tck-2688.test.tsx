@@ -49,7 +49,10 @@ import { cn } from '@/lib/utils';
 
 const classes = (el: Element) => Array.from(el.classList);
 /** Les classes hors portée : celles qui s'appliquent sur le site public, `/super-admin`, l'onboarding. */
-const horsPortee = (el: Element) => classes(el).filter((c) => !c.startsWith('portee-app:'));
+// Passe des briques (2026-12-04) — une classe `portee-console:` / `bureau-console:` ne s'applique ni à `/app` ni hors
+// portée : elle sort du « hors portée » comme une classe `portee-app:` (sa propre garde : `portee-de-la-console.test.ts`).
+const horsPortee = (el: Element) =>
+  classes(el).filter((c) => !c.startsWith('portee-app:') && !c.startsWith('portee-console:') && !c.startsWith('bureau-console:'));
 const sousPortee = (el: Element) => classes(el).filter((c) => c.startsWith('portee-app:'));
 
 type Jetons = Readonly<Record<string, string>>;

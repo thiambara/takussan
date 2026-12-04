@@ -17,6 +17,7 @@ import {
   fetchAdminAgencyMoney,
   fetchAdminAgencyRecentHistory,
 } from '@/lib/queries/super-admin';
+import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { gesteDeLaRoute, type Autorisation } from '@/lib/navigation/inventaire-console';
 import { DUREE_URL_SIGNEE_KYC_MS, rafraichirAvantExpiration } from '@/lib/url-signee';
@@ -45,7 +46,7 @@ function Boite({ titre, action, children, className }: { readonly titre: ReactNo
   return (
     <section className={cn('min-w-0 rounded-xl border border-border bg-card', className)}>
       <div className="flex h-[3rem] items-center gap-2 border-b border-border px-4">
-        <h2 className="min-w-0 flex-1 truncate text-corps font-semibold">{titre}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-corps leading-normal font-semibold">{titre}</h2>
         {action}
       </div>
       {children}
@@ -55,12 +56,15 @@ function Boite({ titre, action, children, className }: { readonly titre: ReactNo
 
 function Chiffre({ libelle, valeur, chargement }: { readonly libelle: string; readonly valeur: ReactNode; readonly chargement: boolean }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-card px-4 py-3">
-      <p className="truncate text-xs font-medium text-muted-foreground">{libelle}</p>
+    // Fidélité TCK-3084 (téléphone, `TelApercu`) : carte de 13 × 11 px, libellé 12 en graisse normale, chiffre 17/600.
+    <div className="min-w-0 rounded-xl border border-border bg-card px-4 py-3 max-md:px-3 max-md:py-2.5">
+      <p className="truncate text-detail font-medium text-muted-foreground max-md:font-normal max-md:leading-normal">{libelle}</p>
       {chargement ? (
         <Skeleton className="mt-1.5 h-6 w-20" />
       ) : (
-        <p className="mt-1 truncate font-display text-affiche-22 font-semibold leading-tight tracking-titre tabular-nums">{valeur}</p>
+        <p className="mt-1 truncate font-display text-affiche-22 font-semibold leading-tight tracking-titre tabular-nums max-md:mt-0.5 max-md:text-titre-court max-md:leading-normal max-md:tracking-normal">
+          {valeur}
+        </p>
       )}
     </div>
   );
@@ -81,6 +85,9 @@ export function OngletApercu({
 }) {
   const t = useTranslations('superAdmin.ficheAgence.apercu');
   const fmt = useFormatteurs();
+  // Fidélité TCK-3084 — au téléphone (`TelApercu`), « Derniers événements » est un libellé en capitales au-dessus
+  // d'une carte liste de trois lignes (l'événement, puis sa date) ; « Tout l'historique » est l'onglet Historique.
+  const telephone = useMatchesMaxWidth(767);
   const derniers = useQuery({
     queryKey: ['super-admin', 'agency', agency.id, 'history', 'recent'],
     queryFn: () => fetchAdminAgencyRecentHistory(agency.id),
@@ -101,7 +108,30 @@ export function OngletApercu({
           <Chiffre key={c.libelle} libelle={c.libelle} valeur={c.valeur ?? 0} chargement={chargementSante} />
         ))}
       </div>
+      {telephone ? (
+        <section data-testid="derniers-evenements-telephone">
+          <h2 className="mb-1.5 text-detail leading-normal font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('derniersEvenements')}</h2>
+          <div className="overflow-hidden rounded-xl border border-border bg-card">
+            <EtatDeLecture
+              chargement={derniers.isLoading}
+              erreur={derniers.error}
+              onRetry={() => void derniers.refetch()}
+              lignesDeSquelette={3}
+              classeDeLigne="mx-3.5 my-2.5 h-10"
+              vide={(derniers.data?.data ?? []).length === 0}
+              etatVide={<p className="px-3.5 py-3 text-ui text-muted-foreground">{t('aucunEvenement')}</p>}
+            >
+              <ul className="divide-y divide-border">
+                {(derniers.data?.data ?? []).slice(0, 3).map((e, i) => (
+                  <LigneDEvenement key={`${e.event}-${e.at}-${i}`} evenement={e} empilee />
+                ))}
+              </ul>
+            </EtatDeLecture>
+          </div>
+        </section>
+      ) : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        {telephone ? null : (
         <Boite
           titre={t('derniersEvenements')}
           action={
@@ -126,6 +156,7 @@ export function OngletApercu({
             </ul>
           </EtatDeLecture>
         </Boite>
+        )}
         <Identite agency={agency} />
       </div>
     </div>
@@ -175,7 +206,7 @@ function Identite({ agency }: { readonly agency: AdminAgencyDetail }) {
 }
 
 /** Une ligne de la frise : la date, l'événement (son auteur s'il est servi), son détail. */
-function LigneDEvenement({ evenement }: { readonly evenement: AdminAgencyHistoryEvent }) {
+function LigneDEvenement({ evenement, empilee = false }: { readonly evenement: AdminAgencyHistoryEvent; readonly empilee?: boolean }) {
   const t = useTranslations('superAdmin.ficheAgence.evenements');
   const fmt = useFormatteurs();
   const libelle = t.has(`types.${evenement.event}`) ? t(`types.${evenement.event}`) : t('types.autre');
@@ -185,6 +216,15 @@ function LigneDEvenement({ evenement }: { readonly evenement: AdminAgencyHistory
     : evenement.detail?.expires_at
       ? t('echeance', { date: fmt.date(evenement.detail.expires_at) })
       : null;
+  if (empilee) {
+    // Téléphone (`TelApercu`) : l'événement à 14/500, puis la date (et le détail) à 13, sur une ligne de 60 px.
+    return (
+      <li className="px-3.5 py-2.5">
+        <p className="truncate text-onglet font-medium leading-snug">{auteur ? t('parAuteur', { evenement: libelle, auteur }) : libelle}</p>
+        <p className="truncate text-ui text-muted-foreground tabular-nums">{[fmt.jourMois(evenement.at), detail].filter(Boolean).join(' · ')}</p>
+      </li>
+    );
+  }
   return (
     <li className="flex gap-4 px-4 py-2.5 text-ui">
       <span className="w-[3.5rem] flex-none tabular-nums text-muted-foreground">{fmt.jourMois(evenement.at)}</span>
@@ -228,7 +268,7 @@ export function OngletKyc({ agencyId, dossierId }: { readonly agencyId: number; 
         {lienOuvert(peut, href) ? (
           <Link href={href} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             {t('examiner')}
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ArrowRight className="size-4 stroke-2" aria-hidden="true" />
           </Link>
         ) : null}
       </div>
@@ -314,12 +354,12 @@ export function OngletEquipe({
                   <td className="py-1.5">
                     {m.two_factor_enabled ? (
                       <span className="inline-flex items-center gap-1 text-success">
-                        <Check className="size-3.5" aria-hidden="true" />
+                        <Check className="size-3.5 stroke-2" aria-hidden="true" />
                         {t('active')}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-warning">
-                        <X className="size-3.5" aria-hidden="true" />
+                        <X className="size-3.5 stroke-2" aria-hidden="true" />
                         {t('nonConfiguree')}
                       </span>
                     )}
@@ -332,11 +372,11 @@ export function OngletEquipe({
         {sansAgent ? (
           <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-10 text-center">
             <UserPlus className="size-6 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
-            <p className="mt-3 font-semibold">{t('aucunAgent')}</p>
-            <p className="mt-1 max-w-md text-pretty text-sm text-muted-foreground">{t('aucunAgentAide', { admin })}</p>
+            <p className="mt-3 text-corps font-semibold">{t('aucunAgent')}</p>
+            <p className="mt-1 max-w-md text-pretty text-ui text-muted-foreground">{t('aucunAgentAide', { admin })}</p>
           </div>
         ) : fiches ? (
-          <p className="text-xs text-muted-foreground">{t('aide')}</p>
+          <p className="text-detail text-muted-foreground">{t('aide')}</p>
         ) : null}
       </div>
     </EtatDeLecture>

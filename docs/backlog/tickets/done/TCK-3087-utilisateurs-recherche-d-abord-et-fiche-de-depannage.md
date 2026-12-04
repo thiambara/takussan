@@ -177,3 +177,124 @@ Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-308
 AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 25 conformes · 20 écarts · 4,45 % (avant : 25 · 20 · 4,51 %) ; a-0 téléphone 0 conformes · 12 écarts · 15,45 % (avant : 0 · 12 · 15,48 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés frais après la dernière modification de la page (outil `scripts/fidelite/fidelite.mjs`, fiche `TCK-3087.json` qui étend `TCK-3036.json`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9), contre les références gelées. Les écrans non listés ne sont pas reproductibles (motif plus bas).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| utilisateur a-0 · telephone | 0 | 18 | 8 · 30 | 19,73 | en-tête 6,4 |
+| utilisateur a-0 · 1440 | 52 | 22 | 8 · 16 | 3,98 | rail 0,17 · colonne 0 |
+| utilisateur a-0 · 1280 | 52 | 22 | 8 · 16 | 4,74 | rail 0,17 · colonne 0 |
+| utilisateur a-1 · telephone | 0 | 18 | 8 · 34 | 82,42 | en-tête 99,25 |
+| utilisateur a-1 · 1440 | 52 | 24 | 8 · 16 | 4,93 | rail 0,17 · colonne 0 |
+| utilisateur a-1 · 1280 | 52 | 24 | 8 · 16 | 5,66 | rail 0,17 · colonne 0 |
+| utilisateur a-2 · telephone | 0 | 18 | 8 · 44 | 57,67 | en-tête 99,25 |
+| utilisateur a-2 · 1440 | 67 | 35 | 9 · 19 | 5,22 | rail 0,09 · colonne 0,04 |
+| utilisateur a-2 · 1280 | 67 | 35 | 9 · 19 | 5,99 | rail 0,09 · colonne 0,04 |
+| utilisateur a-3 · telephone | 0 | 18 | 8 · 44 | 57,67 | en-tête 99,25 |
+| utilisateur a-3 · 1440 | 67 | 31 | 18 · 24 | 79,22 | rail 99,64 · colonne 99,71 |
+| utilisateur a-3 · 1280 | 67 | 31 | 18 · 24 | 76,94 | rail 99,64 · colonne 99,71 |
+| utilisateur a-4 · telephone | 0 | 17 | 9 · 36 | 15,83 | en-tête 6,4 |
+| utilisateur a-4 · 1440 | 70 | 27 | 9 · 14 | 2,75 | rail 0,09 · colonne 0,03 |
+| utilisateur a-4 · 1280 | 70 | 27 | 9 · 14 | 3,26 | rail 0,09 · colonne 0,03 |
+| utilisateur a-5 · telephone | 0 | 14 | 12 · 39 | 18,51 | en-tête 6,4 |
+| utilisateur a-5 · 1440 | 67 | 27 | 5 · 39 | 6,76 | rail 0,09 · colonne 0,03 |
+| utilisateur a-5 · 1280 | 67 | 27 | 5 · 39 | 7,84 | rail 0,09 · colonne 0,03 |
+| utilisateur a-6 · telephone | 0 | 16 | 10 · 32 | 15,45 | en-tête 6,4 |
+| utilisateur a-6 · 1440 | 56 | 21 | 3 · 14 | 2,77 | rail 0,17 · colonne 0 |
+| utilisateur a-6 · 1280 | 53 | 24 | 3 · 14 | 3,28 | rail 0,17 · colonne 0 |
+| utilisateurs a-0 · telephone | 19 | 13 | 2 · 12 | 6,14 | en-tête 0,01 · onglets 2,82 |
+| utilisateurs a-0 · 1440 | 53 | 7 | 20 · 14 | 2,56 | rail 0,17 · colonne 0 |
+| utilisateurs a-0 · 1280 | 53 | 7 | 20 · 14 | 2,68 | rail 0,17 · colonne 0 |
+| utilisateurs a-1 · telephone | 12 | 17 | 5 · 17 | 8,52 | en-tête 0,01 · onglets 8,79 |
+| utilisateurs a-1 · 1440 | 68 | 27 | 9 · 16 | 2,4 | rail 0,09 · colonne 0,04 |
+| utilisateurs a-1 · 1280 | 68 | 27 | 9 · 16 | 2,55 | rail 0,09 · colonne 0,04 |
+| utilisateurs a-2 · telephone | 12 | 16 | 6 · 25 | 10,09 | en-tête 0,01 · onglets 8,79 |
+| utilisateurs a-2 · 1440 | 68 | 60 | 35 · 13 | 4,56 | rail 0,09 · colonne 0,03 |
+| utilisateurs a-2 · 1280 | 68 | 60 | 35 · 13 | 4,76 | rail 0,09 · colonne 0,03 |
+| utilisateurs a-3 · telephone | 12 | 16 | 6 · 19 | 6,62 | en-tête 0,01 · onglets 8,79 |
+| utilisateurs a-3 · 1440 | 41 | 19 | 6 · 24 | 3,14 | rail 2,93 · colonne 7,75 |
+| utilisateurs a-3 · 1280 | 41 | 19 | 6 · 24 | 3,4 | rail 2,93 · colonne 7,75 |
+
+**État semé** (même fenêtre) : « Awa Ndiaye » ajoutée et verrouillée par dix échecs sur SA ligne (`LoginLock::recordFailure`, verrou entretenu pendant les relevés puis la ligne retirée). Fiche, écrans 0 à 3, et liste, écran 1 (`?etat=locked`), relevés sur elle : bande « Verrouillée jusqu'à … » et « Débloquer » rendus comme la maquette.
+
+**Défauts corrigés** (`user-detail.tsx`, `utilisateurs/ListeDesUtilisateurs.tsx`) : têtes de section « Dépannage », « Sessions », « Rattachements » en rangée de 48 px à filet, titre 15 px `leading-normal` ; onglets « Ce qu'elle a fait / Ce que l'équipe a fait » à 14 px (`text-onglet`) ; trait 2 des icônes (retour, `MoreHorizontal`, chevrons, gestes, sécurité, verrou, filtres) ; icônes d'état vide à 1,6 ; `text-xs` → `text-detail`.
+
+**Écarts acceptés propres à la page** :
+- **1 · Donnée** : sessions, activité, rattachements, téléphone non vérifié de la personne semée ; couleurs des icônes de sécurité de la liste (e-mail, téléphone, 2FA vérifiés ou non selon la ligne).
+- **2 · Brique** : écran 3 (« Consulter » : dialogue), 77 à 79 % sous le voile de `ui/Dialog`.
+
+**Ce qui reste** :
+- Fiche au téléphone (0 conforme sur les sept écrans) : la maquette pose une carte clé/valeur compacte, des libellés de section en capitales et des boutons pleine largeur. Le produit empile la mise en page du bureau. Écrans 1 à 3 : la feuille des gestes à 57-82 %, zone « en-tête du téléphone » à 99 %. Refonte téléphone de `user-detail.tsx` non faite.
+- Icône `Lock` de la pastille « Verrouillée » : `rgb(31,24,18)` contre l'ocre `rgb(138,84,16)` de la maquette (pastille de l'en-tête de détail, brique).
+- Zones de coque hors seuil, signalées : « en-tête du téléphone » 6,4 % sur la fiche (écrans 0, 4, 5, 6) ; « barre d'onglets » 2,82 à 8,79 % sur la liste ; rail 2,93 % et colonne 7,75 % sur la liste, écran 3 (recherche sans résultat).
+
+**Écarts acceptés, par catégorie (BRIEF-CLOTURE)** — communs à la famille 9 :
+- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail et colonne à 97-99 % sous le voile de tout écran de dialogue ou de menu en feuille) ; filet transparent de `Button` (ADR-0142 §3 : `bordure 0 → 1` sur tous les boutons) ; pastille d'état 22/12 (ADR-0142, amendement) contre les pastilles de la maquette ; `X` de fermeture du dialogue 14,4 contre 18 px.
+- **3 · Encre opaque** (TCK-658) : entrées de la colonne `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
+- **5 · Appariement de l'outil** : la cellule de table de la maquette (`td`, 40 px, sans fond) appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; les libellés de menu appariés à la largeur de la feuille (`largeur 269,2 → ~110 px`).
+
+**Écarts de brique signalés, non corrigés ici** (fichiers interdits sans accord) :
+- `PageDeConsole` : au téléphone, la tête de page (titre, sous-titre, actions) est rendue alors que la maquette n'a que la barre du haut. D'où un décalage d'environ 99 px de tout le contenu, et la quasi-totalité des écarts et absents au téléphone.
+- `DebouncedSearchInput` : loupe 18 px trait 1,5 contre 15 px trait 1,75.
+- `DataTable` : en-têtes 23,7 px de haut contre 36 px.
+- `PuceDeFiltre` : 28,8 contre 30 px, interligne 18,6 contre 19,5 px.
+- `ui/DropdownMenu` : entrées 12,6 contre 13 px, interligne 18 contre 19,5 px.
+- `EmptyState` : description repliée sur deux lignes, sur une largeur différente.
+- En-tête de détail : « Retour aux … » contre le fil « … » de la maquette (coque).
+
+Rapports : `takussan-web/.fidelite/CLO09/TCK-3087/` (non versionné).
+
+AC-F2 et AC-F3 restent ouverts : refonte téléphone de la fiche non faite. AC-F4 ouvert : « en-tête du téléphone » à 6,4 % (fiche), « barre d'onglets » jusqu'à 8,79 % (liste), rail 2,93 % et colonne 7,75 % (liste, écran 3).
+
+#### Passe 09b (2026-12-04) — refonte du téléphone d'après `console-f09-utilisateur`
+
+**Décision de la session** : on refait la fiche au téléphone et on déclare `DeclarerEnTete forme="detail"` (« ← Awa Ndiaye », repli `/super-admin/users`). La page au téléphone (`FicheDuTelephone`) contient :
+- la ligne « qui » en `text-corps`, le « ⋯ » dans la ligne, et les pastilles d'état ;
+- la carte compacte Téléphone · E-mail · Sécurité · Vue, avec les clés `superAdmin.personnes.fiche.carte.*` (`wo` = texte français) ;
+- « Dépannage » en boutons pleine largeur de 44 px, « Débloquer » en bouton principal ;
+- « Ce qu'elle a fait » et « Ce que l'équipe a fait », en cartes à lignes empilées ;
+- puis les sessions et les profils.
+
+Test front : « Fidélité (clôture du 2026-12-04) — téléphone ». Il vérifie la déclaration, la carte et « Débloquer ». L'ablation (`forme="liste"`) le remet au rouge.
+
+Le relevé a-0 porte sur Awa Ndiaye, semée et verrouillée. Le semis a été annulé.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| utilisateur a-0 · telephone | 16 | 7 | 3 · 13 | 8,79 | en-tête 0,01 |
+| utilisateur a-1 · telephone | 16 | 7 | 3 · 17 | 82,16 | en-tête 97,37 |
+| utilisateur a-2 · telephone | 16 | 7 | 3 · 22 | 57,45 | en-tête 97,37 |
+| utilisateur a-3 · telephone | 16 | 7 | 3 · 22 | 57,45 | en-tête 97,37 |
+| utilisateur a-4 · telephone | 11 | 11 | 4 · 12 | 14,3 | en-tête 5,48 |
+| utilisateur a-5 · telephone | 4 | 14 | 8 · 19 | 20,56 | en-tête 4,61 |
+
+L'en-tête de a-0 au téléphone passe de 6,4 à 0,01 %, et les conformes de 11 à 16.
+
+**Écarts acceptés** :
+- (1) Données. Le téléphone non vérifié, l'activité vide et « Cliente · aucune agence » viennent de la personne semée.
+- (2) Brique. Le bord des boutons et l'« en-tête du téléphone » de a-4 et a-5 (5,48 et 4,61 %, zone de la coque) sont signalés.
+- (5) Outil. Le rapprochement de `lucide-x`.
+- a-1 à a-3 : feuille « ⋯ » ouverte, voile à 97 %.
+
+**AC-F** : inchangés. AC-F2 et AC-F3 restent ouverts, avec les écarts expliqués ci-dessus. AC-F4 reste ouvert (zone de la coque).
+
+#### En-tête de détail au téléphone (clôture du 2026-12-04, suite)
+
+Vérifié : `/super-admin/users/[id]` n'a qu'un composant (`UserDetailPage`), et sa branche téléphone déclare déjà `DeclarerEnTete forme="detail"` (bc5f1a01b). Aucune route n'oublie la déclaration. Rapports : `takussan-web/.fidelite/DETAIL2/` (non versionné). Relevés du 2026-12-04, téléphone 390 × 844, `--attente 2500`, contre les références gelées.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels | en-tête du téléphone |
+|---|---|---|---|---|---|
+| fiche a-0 · téléphone (support, Awa Ndiaye) | 10 | 10 | 6 · 15 | 14,12 | **0,01** |
+| fiche a-4 · téléphone (/users/2) | 11 | 11 | 4 · 12 | 14,36 | 5,48 |
+| fiche a-5 · téléphone (/users/179) | 4 | 14 | 8 · 19 | 20,57 | 4,61 |
+
+- a-4 et a-5 : **1 · Donnée**, et non un écart de la coque comme l'écrivait le bloc précédent — la maquette dessine « Awa Ndiaye » sur les sept écrans ; le produit nomme la personne ouverte (« Admin Dakar Immo », « Support Audit »). Flèche, recherche et « ⋯ » aux mêmes coordonnées ; a-0, où le nom coïncide, est à 0,01 %.
+- Signalé (coque) : le titre de la barre est un `span`, la maquette un `h1`.
+
+AC-F2, F3, F4 : inchangés (non cochés) — les restes du bloc précédent (liste : barre d'onglets, rail et colonne à l'écran 3) tiennent.
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 20 → 6 écarts, 4,51 → 2,56 % ; a-0 · bureau-1440 : 20 → 14 écarts, 4,51 → 3,94 % ; a-0 · telephone : 12 → 13 écarts, 15,48 → 5,73 % ; a-0 · telephone : 12 → 10 écarts, 15,48 → 14,09 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : 64 écarts sur la liste (bureau, 20 → 6) et 79 au téléphone (15,48 → 5,73 %) — rangée d'onglets, table, trait des icônes. Apparus : couleur du texte de la colonne (catégorie 3, encre opaque). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

@@ -136,6 +136,9 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
   // `PageHeader` déclare de lui-même (sans forme) ne change rien ici.
   const declaration = useDeclarationDEnTete();
   const detail = declaration.forme === 'detail';
+  // Clôture du 2026-12-04 — un détail efface les onglets du téléphone, sauf s'il déclare les garder (portefeuille,
+  // reversement, alerte : maquettes `EnTeteConsole retour` SANS `sansOnglets`).
+  const sansOnglets = detail && declaration.gardeLesOnglets !== true;
   const titreDeLaBarre = detail && declaration.titre ? declaration.titre : titre;
   const titresDeLaBarre = [...new Set([titreDeLaBarre, titre, titreLong])];
   const raccourci = surApple ? tPalette('raccourciMac') : tPalette('raccourciAutre');
@@ -149,7 +152,7 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
       // quelques briques (bouton, sélecteur, table, pastille, puce, libellé, titres de calque) : `globals.css`,
       // bloc `portee-de-la-console`.
       data-portee-console=""
-      data-barre-onglets={detail ? undefined : ''}
+      data-barre-onglets={sansOnglets ? undefined : ''}
     >
       <div className="h-[0.25rem] shrink-0 bg-primary" aria-hidden="true" />
       {/* TCK-359 — PREMIER élément focalisable du document. */}
@@ -158,6 +161,8 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
       <EnTeteDeConsole
         titre={titreDeLaBarre}
         retour={detail ? { repli: declaration.repli ?? route?.entree.href ?? '/super-admin' } : null}
+        // Passe des briques (2026-12-04) — les actions qu'un détail déclare : derrière « ⋯ », aucune perdue.
+        actions={detail ? declaration.actions : undefined}
         onAllerA={ouvrirPalette}
         onPlus={() => setMenuOuvert(true)}
       />
@@ -218,15 +223,19 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
         >
           {/* TCK-572 — les bandeaux du site DANS la zone qui défile, comme `AppShell`. */}
           <BandeauxDuSite emplacement="page" />
-          {/* TCK-3037 (ADR-0142 § 2) — la garde de page, AVANT de monter la page. */}
-          <div className="px-4 py-6 md:px-6 md:py-8 lg:px-8 lg:pt-7">
+          {/* TCK-3037 (ADR-0142 § 2) — la garde de page, AVANT de monter la page.
+              Clôture du 2026-12-04 — au téléphone, 16 px (`p-4` des maquettes `EcranConsole`), et 0 en haut quand la
+              page porte des onglets collants (ils commencent sous la barre ; `PageHeader` de la console pose les 8 px
+              de `pt-2` dans ce qui colle, y = 68). Au bureau, 21,6 px au lieu de 25,2 quand la page porte un fil
+              d'Ariane (maquettes : le fil à `pt-6`, puis la tête à `pt-2`). */}
+          <div className="px-4 py-4 max-md:has-[[data-onglets-de-page]]:pt-0 md:px-6 md:py-8 lg:px-8 lg:pt-7 lg:has-[[data-fil-de-console]]:pt-6">
             <TitresDeLaBarreDeConsole value={titresDeLaBarre}>
               <GardeDePageDeConsole>{children}</GardeDePageDeConsole>
             </TitresDeLaBarreDeConsole>
           </div>
         </main>
       </div>
-      {detail ? null : (
+      {sansOnglets ? null : (
         <OngletsDeConsole
           onglets={ongletsDuTelephone(level, peut)}
           entreeActive={entreeActive}

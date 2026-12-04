@@ -31,6 +31,12 @@ interface AgencyComboboxProps {
   readonly placeholder?: string;
   // TCK-3075 — un sélecteur qui AJOUTE (les jetons d'agences de « Régler » une fonction) : l'agence choisie, nom compris.
   readonly surChoix?: (agence: { readonly id: number; readonly name: string }) => void;
+  /**
+   * La forme compacte des barres de filtres de la console (familles 11, maquette `Liste`) : un bouton de 32 px,
+   * libellé discret puis la valeur en 500, chevron de 14 px, sans croix tant que rien n'est choisi. Même recherche
+   * serveur, même pied « n sur N » : seule la forme change.
+   */
+  readonly compacte?: boolean;
 }
 
 /**
@@ -70,6 +76,7 @@ export function AgencyCombobox({
   className,
   placeholder,
   surChoix, // TCK-3075
+  compacte = false,
 }: AgencyComboboxProps) {
   const t = useTranslations('console.agencyCombobox');
   const [open, setOpen] = useState(false);
@@ -171,39 +178,64 @@ export function AgencyCombobox({
         setQuery('');
       }}
     >
-      <Combobox.InputGroup className={cn('relative flex h-10 items-center', className)}>
-        <Combobox.Input
-          aria-label={label}
-          placeholder={placeholder ?? t('placeholder')}
-          className="h-10 w-full rounded-lg border border-input bg-transparent py-2 pr-16 pl-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
-        />
-        <div className="absolute right-1 flex h-full items-center text-muted-foreground">
-          {enAttente ? (
-            <Loader2
-              aria-hidden
-              data-testid="agency-combobox-pending"
-              className="mr-1 size-4 animate-spin"
-            />
-          ) : null}
-          <Combobox.Clear
-            aria-label={t('clearAria')}
-            className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
-          >
-            <X aria-hidden className="size-4" />
-          </Combobox.Clear>
-          {/*
-            Un chevron DÉCORATIF, plus un `Combobox.Trigger` (TCK-1085, P68.06), comme dans
-            `ui/combobox.tsx` : la saisie ouvre la liste au clic (`openOnInputClick`, vrai par
-            défaut). Liste ouverte, Base UI rend `aria-hidden` tout ce qui est hors de la saisie et
-            du popup, ce `div` compris : le déclencheur y gardait le focus (axe :
-            `aria-hidden-focus`). `Combobox.Clear` y reste, mais Base UI le rend en `tabindex=-1`,
-            hors de l'ordre de tabulation (gardé par `AgencyCombobox.sans-masquage.test.tsx`).
-          */}
-          <span className="pointer-events-none flex size-7 items-center justify-center">
-            <ChevronDown aria-hidden className="size-4" />
+      {compacte ? (
+        <Combobox.InputGroup
+          className={cn(
+            'relative flex h-selecteur-petit flex-none items-center gap-1.5 rounded-selecteur border border-bord-selecteur bg-fond-champ px-2.5 text-selecteur focus-within:border-ring focus-within:ring-3 focus-within:ring-ring',
+            className,
+          )}
+        >
+          <span aria-hidden className="flex-none text-muted-foreground">
+            {label}
           </span>
-        </div>
-      </Combobox.InputGroup>
+          <Combobox.Input
+            aria-label={label}
+            placeholder={placeholder ?? t('toutesCompacte')}
+            className="field-sizing-content min-w-10 max-w-48 bg-transparent font-medium outline-none placeholder:text-foreground"
+          />
+          {enAttente ? <Loader2 aria-hidden data-testid="agency-combobox-pending" className="size-3.5 animate-spin text-muted-foreground" /> : null}
+          {value !== '' ? (
+            <Combobox.Clear aria-label={t('clearAria')} className="flex items-center text-muted-foreground hover:text-foreground">
+              <X aria-hidden className="size-3.5" />
+            </Combobox.Clear>
+          ) : null}
+          <ChevronDown aria-hidden className="pointer-events-none size-3.5 flex-none text-muted-foreground" />
+        </Combobox.InputGroup>
+      ) : (
+        <Combobox.InputGroup className={cn('relative flex h-10 items-center', className)}>
+          <Combobox.Input
+            aria-label={label}
+            placeholder={placeholder ?? t('placeholder')}
+            className="h-10 w-full rounded-lg border border-input bg-transparent py-2 pr-16 pl-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring"
+          />
+          <div className="absolute right-1 flex h-full items-center text-muted-foreground">
+            {enAttente ? (
+              <Loader2
+                aria-hidden
+                data-testid="agency-combobox-pending"
+                className="mr-1 size-4 animate-spin"
+              />
+            ) : null}
+            <Combobox.Clear
+              aria-label={t('clearAria')}
+              className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+            >
+              <X aria-hidden className="size-4" />
+            </Combobox.Clear>
+            {/*
+              Un chevron DÉCORATIF, plus un `Combobox.Trigger` (TCK-1085, P68.06), comme dans
+              `ui/combobox.tsx` : la saisie ouvre la liste au clic (`openOnInputClick`, vrai par
+              défaut). Liste ouverte, Base UI rend `aria-hidden` tout ce qui est hors de la saisie et
+              du popup, ce `div` compris : le déclencheur y gardait le focus (axe :
+              `aria-hidden-focus`). `Combobox.Clear` y reste, mais Base UI le rend en `tabindex=-1`,
+              hors de l'ordre de tabulation (gardé par `AgencyCombobox.sans-masquage.test.tsx`).
+            */}
+            <span className="pointer-events-none flex size-7 items-center justify-center">
+              <ChevronDown aria-hidden className="size-4" />
+            </span>
+          </div>
+        </Combobox.InputGroup>
+      )}
 
       <Combobox.Portal>
         <Combobox.Positioner sideOffset={4} className="isolate z-[1100] outline-none">

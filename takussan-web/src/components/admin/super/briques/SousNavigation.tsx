@@ -64,7 +64,7 @@ function ongletParHref(href: string): Onglet {
  *
  * La primitive est celle des onglets soulignés de `/app` (`OngletsDesRapports`) : marquée `ONGLETS_DE_PAGE`, posée
  * dans l'emplacement `dessous` de `PageHeader` (ou par `PageDeConsole`, prop `sousNavigation`), elle colle sous
- * l'en-tête au téléphone et y défile horizontalement, 44 px d'appui par onglet.
+ * l'en-tête au téléphone et y défile horizontalement, 33 px d'appui par onglet (la rangée des maquettes).
  *
  * Elle LIT l'inventaire (`@/lib/navigation/inventaire-console`) : aucune liste de liens ni de gestes ici. Moins de
  * deux onglets ouverts : rien — une rangée d'un seul onglet ne mène nulle part.
@@ -105,7 +105,11 @@ export function SousNavigation({ onglets, pastilles, aria, className }: SousNavi
       data-testid="sous-navigation"
       {...ONGLETS_DE_PAGE}
       className={cn(
-        '-mx-4 flex gap-5 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] max-md:bg-background md:mx-0 md:px-0 lg:gap-6',
+        // Passe des briques (2026-12-04) — la rangée des maquettes des familles 9 à 12 et des alertes (72 rangées au
+        // téléphone, 173 au bureau) : dans la marge de la page (x 16, 358 px au téléphone), filet compris, `gap-6`
+        // (24 px ; 21,6 au bureau). La famille 13 (34 rangées : pleine largeur, `px-4`, `gap-5`) est l'écart accepté
+        // (ADR-0142). Le fond plein qui colle au téléphone est celui de la racine de `PageHeader`, pleine largeur.
+        'flex gap-6 overflow-x-auto border-b border-border [scrollbar-width:none] max-md:bg-background',
         className,
       )}
     >
@@ -118,7 +122,13 @@ export function SousNavigation({ onglets, pastilles, aria, className }: SousNavi
             data-onglet={href}
             aria-current={estActif ? 'page' : undefined}
             className={cn(
-              'relative inline-flex h-11 flex-none items-center gap-1.5 rounded-sm text-onglet font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring lg:h-auto lg:pb-3',
+              // Passe des briques (2026-12-04, ADR-0142 amendement « les onglets de page : une seule forme ») — la forme
+              // des maquettes à toute largeur : 14 px, `pb-3` (33 px au téléphone, 72 des 106 rangées relevées ; 31,8
+              // au bureau, 173 rangées). La cible est la rangée dessinée, 33 px au téléphone (au-dessus des 24 px de
+              // WCAG 2.5.8, sous les 44 d'avant) : un pseudo-élément de 44 px serait coupé par le défilement
+              // horizontal de la rangée (`overflow-x-auto` rogne aussi la verticale) et la ferait défiler en hauteur
+              // — mesuré. Écart accepté, ADR-0142 (passe des briques).
+              'relative inline-flex flex-none items-center gap-1.5 rounded-sm pb-3 text-onglet font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring',
               estActif
                 ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary'
                 : 'text-muted-foreground hover:text-foreground',

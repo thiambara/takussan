@@ -250,3 +250,109 @@ describe('fidélité — la barre latérale du bureau est la colonne, pas le cad
     expect(choisir(noeuds, { zone: { y: 0, h: 900, tol: 40, wMin: 200, wMax: 271 } })).toBeNull();
   });
 });
+
+describe('fidélité — la colonne de la console : donnée hors compte, contenu apparié par ligne (clôture, 2026-12-04)', () => {
+  /**
+   * La colonne de la console réduite à ce qui la faisait rougir : une pastille « 8 » présente dans la
+   * maquette seule (un état de la base), le compte `sr-only` (1 × 1) que le produit pose à côté de sa
+   * pastille, et le pied de l'opérateur (« MD » / « Mariama Diallo » contre « TS » / « Takussan … »).
+   * L'appariement par ordre de lecture glissait d'un rang : « 8 » se comparait au compte `sr-only`.
+   */
+  type R = { x: number; y: number; w: number; h: number };
+  const typo = { police: 'dmSansExt', taille: 13, graisse: 400, interligne: 19.5, espacement: 0, couleur: [76, 70, 65, 1], casse: 'none', chiffres: 'normal' };
+  const texte = (id: number, cle: string, r: R, s = {}) => ({ id, type: 'texte', cle, tag: 'span', r, dans: [0], ...typo, ...s });
+  const colonne = {
+    id: 0,
+    type: 'boite',
+    cle: 'colonne',
+    tag: 'aside',
+    r: { x: 56, y: 4, w: 224, h: 896 },
+    slot: 'colonne-de-la-console',
+    fid: null,
+    fond: [255, 255, 255, 1],
+    bords: [0, 1, 0, 0],
+    couleurBord: [235, 229, 213, 1],
+    rayon: [0, 0, 0, 0],
+    ombre: null,
+    marges: [0, 0, 0, 0],
+    ecart: 0,
+  };
+  const releve = (noeuds: unknown[]) => ({ appareil: 'bureau-1440', W: 1440, H: 900, rem: 14.4, densite: 0.9, noeuds });
+  const pied = { taille: 12, graisse: 600, interligne: 18, couleur: [93, 110, 79, 1] };
+  const maquette = releve([
+    colonne,
+    texte(1, 'Annonces', { x: 95, y: 200, w: 60, h: 19.5 }),
+    texte(2, '8', { x: 246.6, y: 208.7, w: 18, h: 18 }, { taille: 11, graisse: 600 }),
+    texte(3, 'MD', { x: 66.8, y: 854.5, w: 32, h: 32 }, pied),
+    texte(4, 'Mariama Diallo', { x: 107.8, y: 850.6, w: 100, h: 16.3 }),
+  ]);
+  const produit = releve(
+    [
+      { ...colonne, id: 10 },
+      texte(11, 'Annonces', { x: 95, y: 200, w: 60, h: 19.5 }),
+      texte(12, '2023 en attente', { x: 248.6, y: 151.2, w: 1, h: 1 }),
+      texte(13, 'TS', { x: 66.8, y: 854.5, w: 32, h: 32 }, pied),
+      texte(14, 'Takussan SuperAdmin', { x: 107.8, y: 850.6, w: 137, h: 16.3 }),
+    ].map((n) => ({ ...n, dans: [10] })),
+  );
+  const fiche = {
+    roles: [{ appareil: 'desktop', nom: 'colonne', maquette: { slot: 'colonne-de-la-console' }, produit: { slot: 'colonne-de-la-console' } }],
+    zones: [{ appareil: 'desktop', nom: 'colonne', role: 'colonne', sauf: [{ nom: 'nom de l’opérateur', x: 51, y: 845, w: 145, h: 20 }] }],
+    alias: { Annonces: 'Radar' },
+  };
+  const res = comparerReleves(maquette, produit, { roles: fiche, libelles: new Set() });
+  const ligne = (debut: string) => res.lignes.find((l: Ligne) => l.nom.startsWith(debut)) as Ligne;
+
+  it('le pied s’apparie par sa ligne : initiales contre initiales, nom contre nom — conformes', () => {
+    expect(ligne('colonne › texte 3').statut).toBe('conforme');
+    expect(ligne('colonne › texte 4').statut).toBe('conforme');
+  });
+
+  it('la pastille présente d’un seul côté est « absente du produit », et rien d’autre ne glisse', () => {
+    expect(ligne('colonne › texte 2').statut).toBe('absent du produit');
+    expect(res.compte.ecarts).toBe(0);
+  });
+
+  it('un alias de l’ancre (« Annonces » → « Radar ») n’empêche pas le libellé littéral de s’apparier dans un rôle', () => {
+    expect(ligne('colonne › texte 1').statut).toBe('conforme');
+  });
+
+  it('la zone porte ses rectangles `sauf`, posés depuis le coin de la boîte du rôle', () => {
+    expect(res.zones).toEqual([{ nom: 'colonne', x: 56, y: 4, w: 224, h: 896, sauf: [{ nom: 'nom de l’opérateur', x: 107, y: 849, w: 145, h: 20 }] }]);
+  });
+
+  it('`sauf` retire ses pixels du compte, et un écart HORS du masque compte toujours (ablation)', async () => {
+    const { comparerImages } = await import('../../scripts/fidelite/images.mjs');
+    const sharp = (await import('sharp')).default;
+    const { mkdtempSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const dir = mkdtempSync(join(tmpdir(), 'fid-sauf-'));
+    const L = 40;
+    const image = async (nom: string, rouges: R[]) => {
+      const px = Buffer.alloc(L * L * 4, 255);
+      for (const r of rouges) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) px.set([255, 0, 0, 255], (y * L + x) * 4);
+      await sharp(px, { raw: { width: L, height: L, channels: 4 } }).png().toFile(join(dir, nom));
+      return join(dir, nom);
+    };
+    const m = await image('m.png', []);
+    const zone = { nom: 'z', x: 0, y: 0, w: 20, h: 20, sauf: [{ nom: 'donnée', x: 0, y: 0, w: 10, h: 10 }] };
+    // Différence DANS le masque seulement : 0 %, sur 300 px comptés (400 − 100) — DPR 1 ici.
+    const dedans = await comparerImages(m, await image('p1.png', [{ x: 2, y: 2, w: 6, h: 6 }]), dir, [zone], 1);
+    expect(dedans.parZone[0].part).toBe(0);
+    // Ablation : la même différence HORS du masque se compte (36 / 300 = 12 %).
+    const dehors = await comparerImages(m, await image('p2.png', [{ x: 12, y: 12, w: 6, h: 6 }]), dir, [zone], 1);
+    expect(dehors.parZone[0].part).toBe(12);
+    // Témoin : sans `sauf`, la différence du masque compte (36 / 400 = 9 %).
+    const sans = await comparerImages(m, join(dir, 'p1.png'), dir, [{ ...zone, sauf: undefined }], 1);
+    expect(sans.parZone[0].part).toBe(9);
+  });
+});
+
+describe('fidélité — `boiteDe` départage par `tag` (barre d’onglets de la console, clôture 2026-12-04)', () => {
+  const boite = (id: number, tag: string, y: number) => ({ id, type: 'boite', cle: 'x', r: { x: 0, y, w: 390, h: 64 }, slot: null, fid: null, tag });
+  const noeuds = [boite(0, 'div', 774), boite(1, 'nav', 780), { id: 2, type: 'texte', cle: 'Menu', r: { x: 330, y: 820, w: 30, h: 14 } }];
+  it('avec `tag: "nav"`, la barre ; sans, la ligne qui défile dessous (même aire, première relevée)', () => {
+    expect((choisir(noeuds, { boiteDe: 'Menu', min: 56, tag: 'nav' }) as { id: number }).id).toBe(1);
+    expect((choisir(noeuds, { boiteDe: 'Menu', min: 56 }) as { id: number }).id).toBe(0);
+  });
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type RefObject } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { ChevronDown, Menu, MoreHorizontal, Search, X } from 'lucide-react';
@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import { PastilleDeNiveau } from '@/components/admin/super/briques/PastilleDeNiveau';
 import { LienFlecheDeRetour } from '@/components/navigation-publique/FlecheDeRetour';
 import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { SheetClose, SheetOverlay, SheetPortal, Sheet, SheetTitle } from '@/components/ui/sheet';
 import { useVerrouDeDefilement } from '@/hooks/useVerrouDeDefilement';
 import {
@@ -44,14 +45,23 @@ interface EnTeteProps {
    * précède la page (sinon, l'historique).
    */
   readonly retour?: { readonly repli: string } | null;
+  /**
+   * Passe des briques (2026-12-04) — les actions qu'un DÉTAIL déclare (`DeclarerEnTete actions`), comme dans `/app`
+   * (`EnTeteMobile`) : « ⋯ » les ouvre dans une feuille du bas, suivies de « Menu de la console », pour qu'aucune ne
+   * se perde et que le menu reste à un geste. Absentes : « ⋯ » ouvre le menu, comme avant.
+   */
+  readonly actions?: ReactNode;
   readonly onAllerA: () => void;
   readonly onPlus: () => void;
   readonly refAllerA?: RefObject<HTMLButtonElement | null>;
 }
 
 /** T1 — l'en-tête du téléphone. Le titre est le `<h1>` de la coque ; celui de la page reste dans le contenu. */
-export function EnTeteDeConsole({ titre, retour, onAllerA, onPlus, refAllerA }: EnTeteProps) {
+export function EnTeteDeConsole({ titre, retour, actions, onAllerA, onPlus, refAllerA }: EnTeteProps) {
   const t = useTranslations('nav.superAdmin.coque');
+  const tEnTete = useTranslations('superAdmin.briques.enTete');
+  const [actionsOuvertes, setActionsOuvertes] = useState(false);
+  const avecActions = Boolean(retour) && actions !== undefined && actions !== null && actions !== false;
   return (
     <header
       data-slot="en-tete-de-la-console"
@@ -66,9 +76,37 @@ export function EnTeteDeConsole({ titre, retour, onAllerA, onPlus, refAllerA }: 
       <button ref={refAllerA} type="button" onClick={onAllerA} aria-label={t('allerANom')} className={cn(CIBLE, FOCUS_RING)}>
         <Search className="size-5" strokeWidth={1.75} aria-hidden="true" />
       </button>
-      <button type="button" onClick={onPlus} aria-label={t('plusDActions')} aria-haspopup="dialog" className={cn(CIBLE, FOCUS_RING)}>
-        <MoreHorizontal className="size-5 stroke-2" aria-hidden="true" />
-      </button>
+      {avecActions ? (
+        <FeuilleDuBas
+          open={actionsOuvertes}
+          onOpenChange={setActionsOuvertes}
+          titre={titre}
+          declencheur={
+            <button type="button" aria-label={t('plusDActions')} data-slot="actions-du-detail" className={cn(CIBLE, FOCUS_RING)}>
+              <MoreHorizontal className="size-5 stroke-2" aria-hidden="true" />
+            </button>
+          }
+        >
+          <div className="flex flex-col gap-2">
+            {actions}
+            <button
+              type="button"
+              onClick={() => {
+                setActionsOuvertes(false);
+                onPlus();
+              }}
+              className={cn('flex h-11 items-center gap-3 rounded-lg px-2 text-left text-corps text-encre-douce', FOCUS_RING_RENTRANT)}
+            >
+              <Menu className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+              {tEnTete('menuDeLaConsole')}
+            </button>
+          </div>
+        </FeuilleDuBas>
+      ) : (
+        <button type="button" onClick={onPlus} aria-label={t('plusDActions')} aria-haspopup="dialog" className={cn(CIBLE, FOCUS_RING)}>
+          <MoreHorizontal className="size-5 stroke-2" aria-hidden="true" />
+        </button>
+      )}
     </header>
   );
 }
@@ -278,15 +316,19 @@ export function MenuDeConsole({ user, ouvert, onOuvertChange, familles, familleA
                               {entree.id === 'sante' && sante === 'degradee' ? (
                                 <PointDeSante sante={sante} />
                               ) : compte > 0 ? (
-                                <span
-                                  className={cn(
-                                    'inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded-full px-1.5 text-legende leading-none font-semibold tabular-nums',
-                                    actif ? 'bg-primary text-primary-foreground' : 'bg-primary/12 text-primary-deep',
-                                  )}
-                                >
-                                  <span aria-hidden="true">{compteAffiche(compte)}</span>
+                                // La pastille porte son chiffre ; le nom lu est son voisin `sr-only` (cf. NavigationDeConsole).
+                                <>
+                                  <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                      'inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded-full px-1.5 text-legende leading-none font-semibold tabular-nums',
+                                      actif ? 'bg-primary text-primary-foreground' : 'bg-primary/12 text-primary-deep',
+                                    )}
+                                  >
+                                    {compteAffiche(compte)}
+                                  </span>
                                   <span className="sr-only">{t('pendingBadge', { count: compte })}</span>
-                                </span>
+                                </>
                               ) : null}
                             </Link>
                           </li>

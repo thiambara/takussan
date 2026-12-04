@@ -403,6 +403,10 @@ const NON_COULEURS: Readonly<Record<string, ReadonlySet<string>>> = {
     'top', 'bottom', 'left', 'right', 'center', 'blend-normal', 'blend-multiply',
     // TCK-2686 — le fond des champs : transparent hors portée `/app` (un fond qui ne repeint rien).
     'fond-champ',
+    // Clôture du 2026-12-04 (ADR-0142, amendement) — le voile de `ui/Dialog` (`scrim/10` hors de la console,
+    // `foreground/30` sous elle) : translucide, et AUCUN texte ne s'y pose (le dialogue est son frère, pas son
+    // enfant). Il ne fait pas un couple, comme `bg-scrim/10` avant lui n'en faisait pas.
+    'voile-dialogue',
   ]),
   outline: new Set(['none', 'hidden', 'solid', 'dashed', 'dotted', 'double']),
   border: new Set([

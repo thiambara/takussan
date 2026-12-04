@@ -177,6 +177,82 @@ Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDE
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 63 conformes · 61 écarts · 4,93 % (avant : 66 · 57 · 5,31 %) ; a-0 téléphone 30 conformes · 16 écarts · 20,82 % (avant : 30 · 13 · 26,18 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Au bureau, même cause que sur Modèles : la tête est à sa place (97,5 px), et quatre décalages de 2,4 à 4 px dans le contenu ne sont plus compensés par l'ancien espace de 21,6 px.
 
+### Fidélité (clôture du 2026-12-04)
+
+Relevés du 2026-12-04, tous postérieurs au dernier changement de code de la page (un rapport plus ancien est refusé par le script de tableau), front `localhost:3001`, API `127.0.0.1:8002`. Les états que la base de dev ne montre pas sont obtenus par `--fixtures` (réponse de l'API réécrite dans le navigateur, rien en base, `meta.fixtures.appliquees` vérifié non vide sur chaque relevé) ou, pour les tâches en échec, par trois lignes `failed_jobs` AJOUTÉES sous le verrou `semis` puis retirées (« posés : 3 », « retirés : 3 »). Zones : « ≤ 0,5 partout » quand aucune zone ne dépasse 0,5 %.
+
+Écrans 0 et 2 : `--fixtures sante-incident.json` (SMS dégradé depuis 12 min, deux tâches planifiées en retard ou en échec) ; 1 : `sante-ok.json` (tout fonctionne — prouvé par ablation, `D-methode.md` § 1.2) ; 11 et 12 : `planificateur-a-regarder.json` ; 13 : `planificateur-vide.json` ; 5 à 9 : trois `failed_jobs` semés puis retirés ; 4 : `--bloquer` (carte « indisponible » vérifiée). **Écran 3 (chargement) non reproduit** : `--sans-attente-donnees` a relevé la page déjà lue (« Lecture des sondes… » absent). Écran 8 au téléphone non relevé : la maquette y ouvre la feuille d'une tâche sûre, le relevé ne sait l'ouvrir qu'au bureau.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones |
+|---|---|---|---|---|---|
+| `console-f13-sante` a-0 · telephone | 31 | 15 | 9 · 8 | 15,68 | ≤ 0,5 partout |
+| `console-f13-sante` a-0 · bureau-1440 | 70 | 54 | 18 · 8 | 4,8 | ≤ 0,5 partout |
+| `console-f13-sante` a-0 · bureau-1280 | 66 | 58 | 18 · 8 | 5,14 | ≤ 0,5 partout |
+| `console-f13-sante` a-1 · telephone | 30 | 14 | 8 · 9 | 7,4 | ≤ 0,5 partout |
+| `console-f13-sante` a-1 · bureau-1440 | 71 | 54 | 6 · 10 | 3,68 | ≤ 0,5 partout |
+| `console-f13-sante` a-1 · bureau-1280 | 67 | 58 | 6 · 10 | 3,92 | ≤ 0,5 partout |
+| `console-f13-sante` a-2 · telephone | 23 | 11 | 8 · 10 | 21,34 | ≤ 0,5 partout |
+| `console-f13-sante` a-2 · bureau-1440 | 47 | 48 | 10 · 7 | 4,46 | ≤ 0,5 partout |
+| `console-f13-sante` a-2 · bureau-1280 | 43 | 52 | 10 · 7 | 4,76 | ≤ 0,5 partout |
+| `console-f13-sante` a-3 · telephone | 31 | 7 | 1 · 18 | 40,2 | état non reproduit (voir plus haut) |
+| `console-f13-sante` a-3 · bureau-1440 | 63 | 13 | 5 · 58 | 8,99 | état non reproduit (voir plus haut) |
+| `console-f13-sante` a-3 · bureau-1280 | 63 | 13 | 5 · 58 | 8,87 | état non reproduit (voir plus haut) |
+| `console-f13-sante` a-4 · telephone | 30 | 10 | 3 · 4 | 19,91 | ≤ 0,5 partout |
+| `console-f13-sante` a-4 · bureau-1440 | 64 | 16 | 4 · 5 | 14,1 | onglets (SousNavigation, TCK-3037) 3,18 |
+| `console-f13-sante` a-4 · bureau-1280 | 64 | 16 | 4 · 5 | 13,58 | onglets (SousNavigation, TCK-3037) 3,18 |
+| `console-f13-sante` a-5 · telephone | 31 | 13 | 2 · 6 | 8,14 | ≤ 0,5 partout |
+| `console-f13-sante` a-5 · bureau-1440 | 64 | 26 | 10 · 13 | 3,78 | onglets (SousNavigation, TCK-3037) 1,2 |
+| `console-f13-sante` a-5 · bureau-1280 | 64 | 26 | 10 · 13 | 3,96 | onglets (SousNavigation, TCK-3037) 1,2 |
+| `console-f13-sante` a-6 · telephone | 31 | 17 | 6 · 16 | 24,14 | barre d'onglets 38,08 |
+| `console-f13-sante` a-6 · bureau-1440 | 64 | 38 | 8 · 20 | 9,94 | onglets (SousNavigation, TCK-3037) 5,55 |
+| `console-f13-sante` a-6 · bureau-1280 | 64 | 38 | 8 · 20 | 10,9 | tête de page (titre et sous-titre) 3,91 ; onglets (SousNavigation, TCK-3037) 15,99 |
+| `console-f13-sante` a-7 · telephone | 31 | 20 | 2 · 20 | 54,97 | en-tête du téléphone 98,4 ; barre d'onglets 7,4 |
+| `console-f13-sante` a-7 · bureau-1440 | 65 | 31 | 10 · 35 | 5,66 | ≤ 0,5 partout |
+| `console-f13-sante` a-7 · bureau-1280 | 65 | 31 | 10 · 35 | 6,8 | tête de page (titre et sous-titre) 1,81 |
+| `console-f13-sante` a-8 · telephone | — | — | — | non relevé | |
+| `console-f13-sante` a-8 · bureau-1440 | 65 | 30 | 11 · 35 | 7,13 | ≤ 0,5 partout |
+| `console-f13-sante` a-8 · bureau-1280 | 65 | 30 | 11 · 35 | 7,98 | tête de page (titre et sous-titre) 1,56 ; onglets (SousNavigation, TCK-3037) 1,55 |
+| `console-f13-sante` a-9 · telephone | 31 | 13 | 2 · 6 | 8,14 | ≤ 0,5 partout |
+| `console-f13-sante` a-9 · bureau-1440 | 64 | 28 | 10 · 19 | 6,7 | ≤ 0,5 partout |
+| `console-f13-sante` a-9 · bureau-1280 | 64 | 28 | 10 · 19 | 7,17 | ≤ 0,5 partout |
+| `console-f13-sante` a-10 · telephone | 30 | 10 | 0 · 4 | 4,1 | ≤ 0,5 partout |
+| `console-f13-sante` a-10 · bureau-1440 | 64 | 14 | 4 · 6 | 0,63 | ≤ 0,5 partout |
+| `console-f13-sante` a-10 · bureau-1280 | 64 | 14 | 4 · 6 | 0,68 | ≤ 0,5 partout |
+| `console-f13-sante` a-11 · telephone | 31 | 17 | 1 · 28 | 13,1 | ≤ 0,5 partout |
+| `console-f13-sante` a-11 · bureau-1440 | 72 | 32 | 8 · 60 | 6,58 | ≤ 0,5 partout |
+| `console-f13-sante` a-11 · bureau-1280 | 72 | 32 | 8 · 60 | 7,05 | ≤ 0,5 partout |
+| `console-f13-sante` a-12 · telephone | 23 | 16 | 1 · 27 | 12,87 | ≤ 0,5 partout |
+| `console-f13-sante` a-12 · bureau-1440 | 50 | 49 | 23 · 39 | 7,49 | ≤ 0,5 partout |
+| `console-f13-sante` a-12 · bureau-1280 | 50 | 49 | 23 · 39 | 8,01 | ≤ 0,5 partout |
+| `console-f13-sante` a-13 · telephone | 30 | 9 | 1 · 5 | 4,48 | ≤ 0,5 partout |
+| `console-f13-sante` a-13 · bureau-1440 | 64 | 12 | 5 · 8 | 0,86 | ≤ 0,5 partout |
+| `console-f13-sante` a-13 · bureau-1280 | 64 | 12 | 5 · 8 | 0,94 | ≤ 0,5 partout |
+
+Rapports : `takussan-web/.fidelite/TCK-3072/a-<écran>-<appareil>/`.
+
+**Écarts acceptés, par catégorie :**
+
+- **1 · donnée** : noms des tâches et des files de la base de dev (« Baux échus clôturés », « Générale » contre « Résumé quotidien des notifications », « Paiements », « Notifications », « Radar ») ; nombre de tâches planifiées (« Conformité », « Facturation », « Réservations », « Sondes de santé », « Renouvellement des abonnements » absents de la base).
+- **2 · brique partagée** (signalée, non corrigée ici) : trait des icônes lucide 1,5/1,75 contre 2 (portée `/app` de `globals.css`) ; `Button` (marge 12,6 contre 10,8 px, interligne 18,6, bord transparent — ADR-0142) ; `SousNavigation` (onglets du téléphone 14/44 contre 15/48) ; `PageHeader`/`PageDeConsole` (au téléphone, le sous-titre sous le titre) ; `ui/Dialog` (voile, dialogue posé plus bas, croix 1,5 en encre douce) ; `LectureIndisponible` (lecture en échec : carte pointillée « … momentanément indisponible » contre carte pleine à pastille et « Réessayer » à icône `rotate-cw`) ; zone « onglets » 1,2 à 5,6 % au bureau hors panneau de détail.
+- **4 · choix assumé** : pas de rejeu au téléphone (« Tout rejouer et supprimer se font depuis le bureau ») ; « Non sûre à rejouer : s'applique une fois » (libellé du ticket).
+- **5 · appariement** : la boîte de la maquette est la cellule `td` (40–48 px, filet bas) ; celle du produit, la pastille `StatusBadge` ou le bouton qu'elle contient (« hauteur 40→22/28 », « rayon », « fond »).
+
+**Défauts corrigés :** `sante/pieces.tsx` : `Pastille` 10,8 → 12 px, interligne 18. `failed-jobs.tsx` et `scheduler.tsx` : en-tête de table 28,8 → 36 px, graisse 700 (feuille du navigateur sur `th`) → 600. `sante/EnTeteDeLaSante.tsx` : « Relancer les sondes » au téléphone en 15 px et encre pleine, icône 16 px.
+
+**Reste :**
+
+- Écran 7 au téléphone : le récapitulatif « Rejouer » s'ouvre par-dessus la feuille de détail restée ouverte ; la maquette l'ouvre seul (`failed-jobs.tsx`) — zone « en-tête du téléphone » 98,4 %, à laquelle s'ajoute le voile (`ui/Dialog`).
+- Écran 6 à 1280 : zone « onglets » 15,99 % et « tête de page » 3,91 % sous le panneau de détail (`failed-jobs.tsx`, déjà relevé par AC-F6).
+- Absents du relevé sans motif : dans la carte du service dégradé, « Détail technique » et la ligne « Tâches planifiées … Voir » (écrans 0 et 2 ; `system-health.tsx` porte les clés `detailTechnique` et `voir`, non affichées dans l'état de la doublure) ; « rien en attente » ; icône `calendar-clock` de l'état vide du planificateur (écran 13).
+
+Les catégories ci-dessus nomment les écarts relevés, pas leur totalité : les rapports portent 1817 lignes d'écart de page (positions comprises), d'où AC-F2 ouvert.
+
+**Critères (clôture) :** AC-F2 ouvert ; AC-F3 ouvert ; AC-F4 ouvert. AC-F5 : ce tableau. `balayer` 360/768/1024/1280 du 2026-12-04 sur les pages touchées : débord 0, dépassement 0, aucune coupe. AC-F6 reste ouvert : à 1280 le panneau de détail recouvre toujours la colonne « Rejeu » (écran 6).
+
+
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-3 · bureau-1440 : 13 → 12 écarts, 8,99 → 8,83 % ; a-3 · telephone : 7 → 7 écarts, 40,2 → 38,92 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Inchangé hors le trait des icônes : la zone « onglets » à 3,18 % au bureau et les 40 % du téléphone sont ceux de la clôture (contenu de la santé, pas de brique). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

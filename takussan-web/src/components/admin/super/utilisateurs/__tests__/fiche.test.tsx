@@ -12,6 +12,7 @@ import { doublerLApi } from '@/test/api-simulee';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { rendre } from '@/test/rendu';
 import { UserDetailPage } from '@/components/admin/super/user-detail';
+import { FournisseurDEnTete, useDeclarationDEnTete, type DeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 
 /**
  * TCK-3087 (audit 09, chantier D ; décisions 4a et 7a) — la fiche de dépannage : en-tête d'état, « Dépannage » hors du
@@ -447,5 +448,39 @@ describe('AC8 — non-régression de la fiche', () => {
     monter(SUPER_ADMIN);
     expect(await screen.findByText('Cette page n’existe pas, ou plus.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+  });
+});
+
+describe('Fidélité (clôture du 2026-12-04) — téléphone : la fiche de la maquette `console-f09-utilisateur`', () => {
+  it('déclare l’en-tête de détail « ← Awa Ndiaye », pose la carte compacte et « Dépannage » en boutons pleine largeur', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('48rem') || query.includes('max-width: 767px'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    reponseFiche = fiche();
+    sessions = SESSIONS;
+    const declarations: DeclarationDEnTete[] = [];
+    function Sonde() {
+      declarations.push(useDeclarationDEnTete());
+      return null;
+    }
+    rendre(
+      <FournisseurDEnTete>
+        <ToastProvider>
+          <UserDetailPage userId={2} />
+        </ToastProvider>
+        <Sonde />
+      </FournisseurDEnTete>,
+      { compte: { utilisateur: { id: 1, roles: [] } }, gestes: SUPPORT },
+    );
+    const carte = await screen.findByTestId('carte-de-la-personne');
+    expect(carte).toHaveTextContent('77 412 33 21');
+    expect(carte).toHaveTextContent('awa.ndiaye@gmail.com');
+    await waitFor(() => expect(declarations.at(-1)).toMatchObject({ forme: 'detail', titre: 'Awa Ndiaye', repli: '/super-admin/users' }));
+    const depannage = screen.getByTestId('depannage');
+    expect(within(depannage).getByRole('button', { name: 'Débloquer' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });

@@ -182,3 +182,67 @@ Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BA
 - AC-F6 : il était déjà coché. `balayer` le confirme : débord 0 à 768, 1024 et 1280 sur `/super-admin/tags` et `/super-admin/geo`.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 60 conformes · 57 écarts · 5,61 % (avant : 62 · 58 · 6,09 %) ; a-0 téléphone 30 conformes · 9 écarts · 12,77 % (avant : 30 · 8 · 12,96 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevé neuf de chaque écran après 3e87781ac, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`). Rapports et rideaux dans `takussan-web/.fidelite/TCK-3057/`. Les états absents de la base ont été semés par AJOUT, sous le verrou, relevés pendant qu'il était tenu, puis annulés (script d'annulation éprouvé avant : compte des tables identique avant et après). Les chargements sont relevés lecture retenue puis « Réessayer » (requête pendante), et non plus sur l'état d'erreur.
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit · maquette) | % px | Zones |
+|---|---|---|---|---|---|---|
+| a-0 Équipements et tags | 390 | 30 | 9 | 6 · 33 | 12,18 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-0 Équipements et tags | 1440 | 68 | 49 | 36 · 52 | 5,77 | rail 0,09, colonne 0,04 |
+| a-0 Équipements et tags | 1280 | 68 | 49 | 36 · 52 | 6,06 | rail 0,09, colonne 0,04 |
+| a-1 Étiquettes des agences (sous-filtre) | 390 | 30 | 7 | 8 · 36 | 11,03 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-1 Étiquettes des agences (sous-filtre) | 1440 | 68 | 29 | 4 · 19 | 2,53 | rail 0,09, colonne 0,04 |
+| a-1 Étiquettes des agences (sous-filtre) | 1280 | 68 | 29 | 4 · 19 | 2,68 | rail 0,09, colonne 0,04 |
+| a-2 Fusionner un équipement | 390 | 30 | 9 | 6 · 41 | 76,4 | en-tête du téléphone 97,1, barre d'onglets 99,71 |
+| a-2 Fusionner un équipement | 1440 | 68 | 54 | 36 · 55 | 21,73 | rail 0,09, colonne 0,04 |
+| a-2 Fusionner un équipement | 1280 | 68 | 54 | 36 · 55 | 23,71 | rail 0,09, colonne 0,04 |
+| a-3 Supprimer un équipement utilisé | 390 | 30 | 9 | 6 · 41 | 81,26 | en-tête du téléphone 97,1, barre d'onglets 99,71 |
+| a-3 Supprimer un équipement utilisé | 1440 | 68 | 55 | 36 · 54 | 20,42 | rail 0,09, colonne 0,04 |
+| a-3 Supprimer un équipement utilisé | 1280 | 68 | 55 | 36 · 54 | 22,26 | rail 0,09, colonne 0,04 |
+| a-4 Quartiers | 390 | 30 | 12 | 4 · 11 | 16,48 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-4 Quartiers | 1440 | 65 | 34 | 30 · 29 | 7,04 | rail 0,09, colonne 0,15 |
+| a-4 Quartiers | 1280 | 65 | 34 | 30 · 29 | 7,25 | rail 0,09, colonne 0,15 |
+| a-5 Fiche de quartier (photo et texte) | 390 | 0 | 7 | 2 · 61 | 34,09 | en-tête du téléphone 9,9 |
+| a-5 Fiche de quartier (photo et texte) | 1440 | 65 | 32 | 49 · 40 | 12,74 | rail 0,09, colonne 0,15 |
+| a-5 Fiche de quartier (photo et texte) | 1280 | 65 | 32 | 49 · 39 | 13,22 | rail 0,09, colonne 0,15 |
+| a-6 Propositions (une seule file) | 390 | 30 | 9 | 18 · 19 | 16,61 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-6 Propositions (une seule file) | 1440 | 68 | 24 | 37 · 8 | 5,2 | rail 0,09, colonne 0,04 |
+| a-6 Propositions (une seule file) | 1280 | 68 | 24 | 37 · 8 | 5,74 | rail 0,09, colonne 0,04 |
+| a-7 Propositions vide | 390 | 30 | 10 | 0 · 11 | 5,54 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-7 Propositions vide | 1440 | 67 | 20 | 2 · 5 | 1,08 | rail 0,09, colonne 0,15 |
+| a-7 Propositions vide | 1280 | 67 | 20 | 2 · 5 | 1,17 | rail 0,09, colonne 0,15 |
+| a-8 Valeurs métier | 390 | 30 | 22 | 2 · 8 | 7,27 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-8 Valeurs métier | 1440 | 65 | 33 | 3 · 7 | 3,85 | rail 0,09, colonne 0,15 |
+| a-8 Valeurs métier | 1280 | 65 | 33 | 3 · 7 | 3,88 | rail 0,09, colonne 0,15 |
+| a-9 Chargement | 390 | 30 | 7 | 8 · 11 | 38,37 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
+| a-9 Chargement | 1440 | 64 | 13 | 2 · 11 | 21,56 | rail 0,09, colonne 0,15 |
+| a-9 Chargement | 1280 | 64 | 13 | 2 · 11 | 20,9 | rail 0,09, colonne 0,15 |
+| a-10 Niveau Support (réservé) | 390 | 27 | 8 | 1 · 6 | 3,36 | en-tête du téléphone 0,01, barre d'onglets 0 |
+| a-10 Niveau Support (réservé) | 1440 | 45 | 8 | 4 · 7 | 1,87 | rail 0,27, colonne 3,34 |
+| a-10 Niveau Support (réservé) | 1280 | 45 | 8 | 4 · 7 | 2,1 | rail 0,27, colonne 3,34 |
+
+**Défauts corrigés**
+
+- Équipements : les plus portés d'abord ; lignes et tête à 40 px ; colonne « Icône » ajoutée ; colonnes « Type » 6,875 rem et « Annonces » 5,625 rem.
+- Sous-filtre actif plein, d'encre ; « Nouvel équipement » sans pictogramme, comme la maquette.
+- Téléphone : la même table se lit en cartes (nom, « N annonces », gestes), sans en-tête ni colonnes — CSS seul, aucun doublon de contenu.
+- a-0, a-1, a-2, a-3 et a-6 relevés sur un état semé (« Clim » fusionnable et utilisé, « Clim réversible » proposé), annulé après.
+
+**Écarts acceptés, par catégorie**
+
+1. *Donnée* : nombre de lignes (20 par page contre 8 à 13 dessinées), titres, agences, volumes, dates et photos de la base de dev. C'est l'essentiel du % de pixels des listes ; une zone de données n'est jamais ramenée à la maquette en changeant la base.
+2. *Brique partagée* (signalées, non corrigées) : `StatusBadge` 22/12 (amendement d'ADR-0142) ; tête de `DataTable` 11/600 en capitales contre 12/500 ; `Button` à liseré transparent (marges 12,6 contre 10,8) ; chevrons et trait des `Select` ; squelette générique d'`EtatDeLecture`.
+3. *Encre opaque* (TCK-658) : `foreground/80` et `/75` de la maquette rendus `text-encre-douce` (rgb 76,70,65).
+5. *Appariement de l'outil* : l'entrée « Radar » du rail appariée à « Annonces » ; titres longs appariés au texte de la description.
+
+**Coque, signalée sans correction** (agent de la coque) : largeur du titre et de la description de `PageHeader` (424 px contre 1 102) et description affichée au téléphone ; en-tête de détail du téléphone (5,4 à 7,6 % sur sa zone) ; voile de `ui/Dialog` (zones de coque à 16 à 99 % sous un dialogue) ; colonne du support et du lecteur (3,34 à 3,38 %, rail 4,69 pour le lecteur).
+
+1. *Donnée* : 35 équipements contre 9, icônes non renseignées en base (« — »).
+5. *Appariement / maquette* : a-9 « Chargement » dessine l'onglet Équipements, page rendue côté serveur sans état de chargement client ; le produit relève celui des Propositions (squelette d'`EtatDeLecture`, brique).
+- Au téléphone, gestes en icônes (Renommer, Fusionner, Supprimer) à la place du « ⋯ » de la maquette : écart réel restant.
+
+**AC-F**
+
+- AC-F2 et AC-F3 : non cochés — « ⋯ » du téléphone, dialogues sous le voile, a-9. AC-F4 : non coché, rail 0,09 et colonne 0,04 à 0,15 tiennent hors support (a-10, colonne 3,34, coque) et hors dialogues (voile). AC-F6 : coché, inchangé.

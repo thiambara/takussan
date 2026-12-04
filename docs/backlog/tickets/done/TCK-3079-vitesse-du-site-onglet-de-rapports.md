@@ -137,3 +137,49 @@ Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDE
 **Critères :** AC-F1 est coché : la fiche existe et les références sont complètes. AC-F5 est coché : c'est le tableau. AC-F6 est coché : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe ; à 1280, la table tient sans défilement. AC-F2 et AC-F3 restent ouverts, à cause des écarts de brique et des écrans 2, 3 et 4 non reproduits. AC-F4 reste ouvert : onglets 3,5 %.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 66 conformes · 75 écarts · 5,33 % (avant : 58 · 83 · 6,43 %) ; a-0 téléphone 33 conformes · 26 écarts · 18,25 % (avant : 33 · 25 · 21,59 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés du 2026-12-04, tous postérieurs au dernier changement de code de la page (un rapport plus ancien est refusé par le script de tableau), front `localhost:3001`, API `127.0.0.1:8002`. Les états que la base de dev ne montre pas sont obtenus par `--fixtures` (réponse de l'API réécrite dans le navigateur, rien en base, `meta.fixtures.appliquees` vérifié non vide sur chaque relevé) ou, pour les tâches en échec, par trois lignes `failed_jobs` AJOUTÉES sous le verrou `semis` puis retirées (« posés : 3 », « retirés : 3 »). Zones : « ≤ 0,5 partout » quand aucune zone ne dépasse 0,5 %.
+
+**Écrans 2, 3 et 4 non reproduits** (chargement, lecture en échec, pas encore de mesures) : la page lit les mesures côté serveur (`lireSignauxWeb`, `super-admin-web-vitals-server`) — `--sans-attente-donnees`, `--bloquer` et `--fixtures` ne voient que le navigateur (limite écrite dans `D-methode.md`), et vider la table serait une suppression. Leurs lignes relèvent la page lue, comparée à la référence de l'état.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones |
+|---|---|---|---|---|---|
+| `console-f13-vitesse` a-0 · telephone | 33 | 26 | 15 · 4 | 15,75 | ≤ 0,5 partout |
+| `console-f13-vitesse` a-0 · bureau-1440 | 74 | 67 | 23 · 7 | 4,65 | onglets (SousNavigation, TCK-3037) 3,52 |
+| `console-f13-vitesse` a-0 · bureau-1280 | 63 | 78 | 23 · 7 | 7,29 | onglets (SousNavigation, TCK-3037) 3,52 |
+| `console-f13-vitesse` a-1 · telephone | 25 | 26 | 15 · 5 | 19,54 | ≤ 0,5 partout |
+| `console-f13-vitesse` a-1 · bureau-1440 | 60 | 71 | 23 · 7 | 4,64 | tête de page (titre et sous-titre) 1,41 ; onglets (SousNavigation, TCK-3037) 3,52 |
+| `console-f13-vitesse` a-1 · bureau-1280 | 49 | 82 | 23 · 7 | 7,28 | tête de page (titre et sous-titre) 1,41 ; onglets (SousNavigation, TCK-3037) 3,52 |
+| `console-f13-vitesse` a-2 · telephone | 33 | 26 | 15 · 4 | 15,75 | état non reproduit (voir plus haut) |
+| `console-f13-vitesse` a-2 · bureau-1440 | 60 | 7 | 1 · 76 | 9,92 | état non reproduit (voir plus haut) |
+| `console-f13-vitesse` a-2 · bureau-1280 | 60 | 7 | 1 · 76 | 10,68 | état non reproduit (voir plus haut) |
+| `console-f13-vitesse` a-3 · telephone | 30 | 7 | 5 · 23 | 7,78 | état non reproduit (voir plus haut) |
+| `console-f13-vitesse` a-3 · bureau-1440 | 60 | 7 | 5 · 76 | 14,88 | état non reproduit (voir plus haut) |
+| `console-f13-vitesse` a-3 · bureau-1280 | 60 | 7 | 5 · 76 | 13,56 | état non reproduit (voir plus haut) |
+| `console-f13-vitesse` a-4 · telephone | 33 | 26 | 15 · 4 | 15,75 | état non reproduit (voir plus haut) |
+| `console-f13-vitesse` a-4 · bureau-1440 | 60 | 7 | 2 · 76 | 10,22 | état non reproduit (voir plus haut) |
+| `console-f13-vitesse` a-4 · bureau-1280 | 60 | 7 | 2 · 76 | 12,11 | état non reproduit (voir plus haut) |
+
+Rapports : `takussan-web/.fidelite/TCK-3079/a-<écran>-<appareil>/`.
+
+**Écarts acceptés, par catégorie :**
+
+- **1 · donnée** : types de page de dev (« Autres pages », « Fiche d'un bien » en plus) et cases sans mesure (« Bon » absent, « Pas encore de mesure »).
+- **2 · brique partagée** (signalée, non corrigée ici) : trait des icônes lucide 1,5/1,75 contre 2 (portée `/app` de `globals.css`) ; `SousNavigation` (onglets du téléphone 14/44 contre 15/48) ; zone « onglets » 3,5 % au bureau sur tous les écrans.
+- **4 · choix assumé** (Livraison) : onglet « Rapports » ; « pages vues mesurées » ; pastilles sans ✓/✗ ; « Lent » au lieu de « Mauvais ».
+
+**Défauts corrigés :** `SignauxWebDesVisiteurs.tsx` : en-têtes de mesure 10,8 → 12 px, lignes 36 → 40 px, bascule 7 / 28 jours 32 px en 13 px.
+
+**Reste :**
+
+- Écrans 2 à 4 non reproduits (ci-dessus).
+- Écran 1 (niveau Lecture) : zone « tête de page » 1,41 %.
+
+Les catégories ci-dessus nomment les écarts relevés, pas leur totalité : les rapports portent 719 lignes d'écart de page (positions comprises), d'où AC-F2 ouvert.
+
+**Critères (clôture) :** AC-F2 ouvert ; AC-F3 ouvert ; AC-F4 ouvert. AC-F5 : ce tableau. `balayer` 360/768/1024/1280 du 2026-12-04 sur les pages touchées : débord 0, dépassement 0, aucune coupe.
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 67 → 67 écarts, 4,65 → 4,65 % ; a-0 · telephone : 26 → 27 écarts, 15,75 → 11,64 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Famille 13 : la rangée d'onglets du téléphone suit la forme majoritaire (écart accepté, cf. TCK-3076) ; pixels 15,75 → 11,64 %. Zone « onglets » du bureau à 3,52 % (contenu de la vitesse du site, inchangé). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

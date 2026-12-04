@@ -122,15 +122,77 @@ que `/app` (ADR-0107 : un jeton par propriété, redéfini sur `:root:has([data-
 dont la valeur hors portée est exactement l'ancienne : **`/app` et le site public ne changent pas d'un pixel**.
 Le 12 px reçoit un jeton nommé, `text-detail`, à côté de `text-legende` 11 et `text-ui` 13.
 
-**Ce qui reste partagé tel quel, écart accepté** : le voile, la position et la largeur de `ui/Dialog`
-(`bg-scrim/10 backdrop-blur-xs`, centré) et la bordure transparente de 1 px de `Button`. Ils tiennent la
-fidélité de `/app` et n'appellent pas de variante propre à la console. Les encres douces (TCK-658) restent
-opaques.
+**Ce qui reste partagé tel quel, écart accepté** : la position et la largeur de `ui/Dialog` (centré ; chaque
+appelant pose sa largeur) et la bordure transparente de 1 px de `Button`. Les maquettes de la console ne s'accordent
+pas entre elles sur la position du dialogue (haut à 56 px pour les alertes, 64 pour les familles 9 et 10, 72 pour
+les familles 11 et 12, 96 pour la palette) : un seul jeton laisserait 8 px d'écart à la moitié d'entre elles, et ce
+sont les familles qui la posent (`top-[4rem] translate-y-0`, `RecapitulatifDuGeste`). Les encres douces (TCK-658)
+restent opaques.
+
+**Le voile de `ui/Dialog` passe par jetons (clôture du 2026-12-04).** Mesuré : toutes les maquettes de la console
+(`Dialogue` de `f10-pieces`, `f11-pieces`, `f12-pieces`, `console-alertes`, la palette « Aller à ») couvrent la coque
+entière d'un voile `foreground/30` **sans flou** ; `ui/Dialog` posait `scrim/10` et un flou de 4 px. Sous un dialogue
+ouvert, rail, colonne et en-tête lisaient ~98 % de pixels différents : une valeur, pas une méthode — la zone de coque
+sous le voile reste « à contenu identique ». `--color-voile-dialogue` et `--blur-voile-dialogue` valent `scrim/10` et
+4 px hors de la console (la classe d'avant), `foreground/30` et 0 sous elle. La feuille du bas du téléphone garde son
+`foreground/35` (`RecapitulatifDuGeste`, `MenuDeConsole`).
+
+**Les autres jetons de la clôture (2026-12-04).** `StatusBadge` prend les tons des pastilles des maquettes sous la
+console (`warning/12` et encre `warning`, 5,03:1 ; `success/12` ; `primary/12` ; aplat `foreground/7` du neutre, son
+encre restant `encre-douce`), ronde et sans marge verticale. `ui/ligne-de-liste` lit la graisse du titre, son
+interligne, la taille, la graisse et l'alignement du montant par jetons : sous la console, titre 15/600, interligne
+1,5, montant 15/600 en haut de la ligne, sur la ligne du titre (`LigneTel` des maquettes) ; hors d'elle, 500,
+`leading-snug`, `text-sm` 500 centré. Le contenu commence à 16 px au téléphone (`p-4` des maquettes), les onglets
+collants d'une page à 68 px (8 px de fond au-dessus d'eux dans ce qui colle), et la tête d'une page à fil d'Ariane à
+21,6 px au bureau. Un détail qui garde la barre d'onglets du téléphone (portefeuille, reversement : maquettes
+`EnTeteConsole retour` sans `sansOnglets`) le déclare (`DeclarerEnTete forme="detail" gardeLesOnglets`). Le refus
+d'une sous-page de fiche (« Publier pour un annonceur » au support) est une carte sous la tête de la page
+(`CarteReservee`, maquette `console-f12-publication` a-3), et non la page « Réservé » de `console-entree`.
 
 **L'en-tête de détail au téléphone.** Les maquettes d'une fiche ou d'un dossier au téléphone (`EcranConsole
 sansOnglets`, `EnTeteConsole retour`) montent « ← » et le nom de l'objet dans la barre de la coque et effacent les
 onglets. La console reprend pour cela le mécanisme de `/app` (`DeclarerEnTete`, TCK-2617) — son fournisseur monte
 dans `SuperAdminShell` — mais n'en lit que `forme: 'detail'`, `titre` et `repli` : une page déclare, la coque rend.
+
+**La pastille d'état : une seule taille (décidé le 2026-12-04).** Les maquettes ne s'accordent pas entre elles : celles
+des familles 11 (confiance) et 12 (Radar) dessinent la pastille à 20 px de haut et 11 px de texte, celles des familles
+8, 9, 10 et 13 à 22 px et 12 px. `StatusBadge` garde **22 / 12** pour toute la console. Une variante par famille
+ferait lire deux tailles au même opérateur pour le même objet (« Payé », « En attente ») selon la page qu'il ouvre ;
+la majorité des familles et des écrans dessine 22 / 12. Sur les écrans des familles 11 et 12, l'écart de hauteur
+(2 px) et de taille de texte (1 px) des pastilles est donc **un écart accepté**, pas un défaut.
+
+**La passe des briques (2026-12-04) : une forme par brique, la majorité des maquettes.** Relevé sur toutes les
+références gelées de la console (`docs/qa/audit-ux-2026-11/fidelite/references/console-*`) :
+
+| Brique | Majorité (retenue) | Minorité (écart accepté) |
+|---|---|---|
+| Onglets de page (`SousNavigation`), bureau | 14 px / 500, `pb-3` (rangée de 32,8 px) : 170 rangées, familles 9 à 13 | 12,6 px (`text-sm`) : 11 rangées, `console-alertes` seule |
+| Onglets de page, téléphone | 14 px, `pb-3` (rangée de 34 px), dans la marge de la page (x 16, 358 px, filet compris), `gap-6` : 72 rangées, familles 9 à 12 et `console-alertes` | pleine largeur, `px-4`, `gap-5`, 15 px sur 48 : 34 rangées, famille 13 |
+| `DataTable` | en-tête de 36 px, 11 / 600 capitales ; lignes de 40 px au moins, sans marge verticale, centrées ; `first:pl-4 last:pr-4` : 438 en-têtes, ~1 800 cellules | en-tête de 40 px en 12 / 500, lignes de 52 px : `console-alertes` seule (la table de `chrome-app`) |
+| Panne de lecture (`LectureIndisponible`) | `PanneLecture` des familles 11 à 13 : boîte `muted/50`, nuage dans un disque, titre 15 / 600, une phrase, « Réessayer » à l'icône | `Erreur` de la famille 10 (cercle d'alerte, sans disque) |
+| Squelette d'une lecture de lignes (`EtatDeLecture`) | `SqueletteLignes` : carte, tête et lignes de 40 px, barres par colonne | `SqueletteTable` de la famille 10 (tête de 36 px) |
+
+Au téléphone, la cible de l'onglet est la rangée dessinée, 33 px (au-dessus des 24 px de WCAG 2.5.8, sous les 44 px
+d'avant) : un pseudo-élément de 44 px est rogné par le défilement horizontal de la rangée et la fait défiler en hauteur
+(mesuré : `scrollHeight` 39 contre 33). Écart accepté, catégorie 4. Le reste de la passe est porté par des jetons (ou des
+variantes `portee-console:` / `bureau-console:` sur les classes INTERNES d'une brique, qu'aucun appelant ne fusionne) dont
+la valeur hors de la console est l'ancienne : marge (10,8) et interligne (19,5) de `Button`, marge gauche (9) de
+`Select`, interligne de la petite `PuceDeFiltre`, champ de `DebouncedSearchInput` (`rounded-md`, 13 px, loupe de 15 px ; sa hauteur reste celle de la primitive,
+`h-controle`, 32,4 px contre 32 : `Input` ne prend pas de hauteur d'appelant, TCK-2460) et saisie de `Combobox` (32 px,
+`rounded-md`, 13 px), trait 2 des icônes lucide (le défaut des maquettes, au lieu du 1,5 de `/app`). Relevés avant/après
+de `/app` et du site public (six pages, bureau et téléphone, 32 paires) : zéro écart, hors trois paires qui ne doivent
+rien à la passe — `profil` au téléphone (5 écarts d'appariement de rôle, les mêmes en comparant un relevé à lui-même) et
+`/fr/properties` aux deux appareils (le bien « En vedette » tourne d'un relevé à l'autre : donnée).
+
+`ui/Dialog` : le dialogue est centré dans le produit et posé haut dans les maquettes, qui ne s'accordent pas entre elles
+sur cette hauteur (56, 64, 72 et 96 px du haut selon l'écran) — écart accepté, catégorie 2 (TCK-3044 a-5 : tête de page
+à 23,34 %).
+
+`PageHeader` sous la forme console : le bloc du titre prend la largeur au bureau (`TeteConsole` : `min-w-0 flex-1`) ;
+au téléphone, sous un titre porté par la barre, le sous-titre quitte le flux avec le titre (29 des 33 maquettes de page
+du téléphone ne l'écrivent pas ; `f12-collecte` et `f12-publication` si : écart accepté) ; la page courante du fil reste
+à l'encre discrète (`TetePortefeuille`). Au téléphone, « ⋯ » d'un détail ouvre les `actions` qu'il déclare, suivies de
+« Menu de la console » (TCK-3084) ; sans action déclarée, il ouvre le menu comme avant.
 
 **Conséquence.** Les pages ne surchargent plus une brique au cas par cas (`h-[2rem] px-3 text-ui` sur un
 `Button`) : ces surcharges sont retirées quand le jeton les rend inutiles.

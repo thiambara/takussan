@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Hand, Info, Layers, Lock, TriangleAlert } from 'lucide-react';
 
 import { Geste, usePeutAgir } from '@/components/admin/super/briques/Geste';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { Button } from '@/components/ui/button';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -42,6 +43,7 @@ import {
   libelleDAge,
   libelleDeDecision,
   libelleDeNature,
+  titreDuTelephoneDeNature,
   TON_DE_LA_NATURE,
   toucheDeDecision,
   toucheIgnoree,
@@ -56,6 +58,9 @@ const ERREURS_DE_MODERATION: Readonly<Record<string, string>> = {
   'moderation.concurrent_decision': 'concurrent_decision',
   'moderation.decision_invalid_for_type': 'decision_invalid_for_type',
 };
+
+/** Précédent / suivant au téléphone : la ligne de texte seule (18 px), la cible tactile étendue à 36 px par `::after`. */
+const CIBLE_DE_LA_BANDE = 'max-md:relative max-md:h-auto max-md:after:absolute max-md:after:-inset-y-2.5 max-md:after:inset-x-0';
 
 /** Ce qu'une décision a produit, pour la ligne de résultat de la page. */
 export interface DecisionRendue {
@@ -80,6 +85,12 @@ interface DossierDeModerationProps {
   readonly lien: string;
   /** Le titre de l'en-tête du téléphone (« Une à la fois » dans ce mode). */
   readonly titreDuTelephone?: string;
+  /**
+   * Clôture du 2026-12-04 — le dossier est OUVERT (`?dossier=`) : au téléphone, il se déclare à la barre de la coque
+   * (`DeclarerEnTete forme="detail"`, « ← » et la nature), et ce lien vers la file est le repli de la flèche. Absent
+   * (le premier dossier montré d'office au bureau), rien ne se déclare : la file garde sa barre et ses onglets.
+   */
+  readonly repliDuTelephone?: string;
 }
 
 /**
@@ -105,6 +116,7 @@ export function DossierDeModeration({
   clavier,
   lien,
   titreDuTelephone,
+  repliDuTelephone,
 }: DossierDeModerationProps) {
   const t = useTranslations('superAdmin.moderation');
   const id = useId();
@@ -219,9 +231,13 @@ export function DossierDeModeration({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-card" data-testid="moderation-dossier" data-dossier={dossier.key}>
-      {/* Téléphone et panneau superposé : retour, position, précédent / suivant. */}
+      {telephone && repliDuTelephone ? (
+        <DeclarerEnTete forme="detail" titre={titreDuTelephone ?? titreDuTelephoneDeNature(dossier, t)} repli={repliDuTelephone} />
+      ) : null}
+      {/* Panneau superposé (768 à 1279) : retour et nature ; au téléphone, c'est la barre de la coque qui les porte.
+          Les deux : la position et précédent / suivant. */}
       <div className="flex-none border-b border-border xl:hidden">
-        <div className="flex h-14 items-center gap-2 px-2">
+        <div className="hidden h-14 items-center gap-2 px-2 md:flex">
           <button
             type="button"
             onClick={onFermer}
@@ -232,13 +248,14 @@ export function DossierDeModeration({
           </button>
           <p className="min-w-0 flex-1 truncate text-base font-semibold">{titreDuTelephone ?? libelleDeNature(dossier, t)}</p>
         </div>
-        <div className="flex items-center justify-between border-t border-border/70 px-4 py-1 text-detail text-muted-foreground">
-          <button type="button" disabled={!onPrecedent} onClick={onPrecedent} className="inline-flex h-9 items-center gap-1 disabled:opacity-40">
+        {/* Téléphone : la bande de 35 px de la maquette (`py-2`) ; la cible tactile garde 36 px par son `::after`. */}
+        <div className="flex items-center justify-between border-t border-border/70 px-4 py-1 text-detail text-muted-foreground max-md:border-t-0 max-md:py-2">
+          <button type="button" disabled={!onPrecedent} onClick={onPrecedent} className={cn('inline-flex h-9 items-center gap-1 disabled:opacity-40', CIBLE_DE_LA_BANDE)}>
             <ChevronLeft className="size-4 stroke-2" aria-hidden="true" />
             {t('dossier.precedent')}
           </button>
           <span className="tabular-nums" data-testid="moderation-position">{t('dossier.position', { n: position.n, total: position.total })}</span>
-          <button type="button" disabled={!onSuivant} onClick={onSuivant} className="inline-flex h-9 items-center gap-1 disabled:opacity-40">
+          <button type="button" disabled={!onSuivant} onClick={onSuivant} className={cn('inline-flex h-9 items-center gap-1 disabled:opacity-40', CIBLE_DE_LA_BANDE)}>
             {t('dossier.suivant')}
             <ChevronRight className="size-4 stroke-2" aria-hidden="true" />
           </button>
@@ -287,6 +304,7 @@ export function DossierDeModeration({
                 ouverte={precisionOuverte}
                 onOuvrir={() => setPrecisionOuverte(true)}
                 desactive={tenuParUnAutre}
+                invite={dossier.type === 'review' ? 'placeholderAvis' : nature === 'pending_review' ? 'placeholderRefus' : 'placeholder'}
               />
             </div>
             {erreur ? (
@@ -424,6 +442,7 @@ function ChampsDuMotif({
   ouverte,
   onOuvrir,
   desactive,
+  invite = 'placeholder',
 }: {
   readonly idMotif: string;
   readonly idPrecision: string;
@@ -434,6 +453,8 @@ function ChampsDuMotif({
   readonly ouverte: boolean;
   readonly onOuvrir: () => void;
   readonly desactive: boolean;
+  /** CLO-11 — l'invite du motif selon le dossier (maquette : « Choisir pour refuser… », « … masquer ou supprimer… »). */
+  readonly invite?: 'placeholder' | 'placeholderRefus' | 'placeholderAvis';
 }) {
   const t = useTranslations('superAdmin.moderation.dossier.motif');
   const tMotifs = useTranslations('common.moderationReasons');
@@ -444,8 +465,8 @@ function ChampsDuMotif({
     <>
       <Select value={code} onValueChange={(v) => onCode((v as ModerationReasonCode | null) ?? '')} items={options} disabled={desactive}>
         <SelectTrigger id={idMotif} className="w-full bg-card" aria-label={t('libelle')}>
-          <span className="mr-1 text-muted-foreground">{t('libelle')} :</span>
-          <SelectValue placeholder={t('placeholder')} />
+          <span className="font-normal text-muted-foreground">{t('libelle')}</span>
+          <SelectValue placeholder={t(invite)} className="flex-1" />
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
@@ -475,7 +496,7 @@ function ChampsDuMotif({
           {manquante ? <p id={`${idPrecision}-erreur`} role="alert" className="text-[0.6875rem] text-destructive">{t('precisionManquante')}</p> : null}
         </div>
       ) : (
-        <button type="button" className="text-detail font-medium text-primary hover:underline" onClick={onOuvrir} disabled={desactive}>
+        <button type="button" className="block w-full text-left text-detail font-medium text-primary hover:underline" onClick={onOuvrir} disabled={desactive}>
           {t('ajouterPrecision')}
         </button>
       )}
@@ -704,7 +725,7 @@ function CorpsAvis({ dossier }: { readonly dossier: Dossier }) {
     <>
       <div className="rounded-lg border border-border p-3.5" data-testid="moderation-avis">
         <div className="flex items-center gap-2">
-          <Etoiles note={avis.rating} taille="size-4" />
+          <Etoiles note={avis.rating} taille="size-[1.125rem] md:size-[1rem]" />
           <span className="text-[0.8125rem] text-muted-foreground">{t('note', { note: avis.rating ?? 0 })}</span>
         </div>
         {avis.title ? <p className="mt-2 text-[0.9375rem] font-semibold">{avis.title}</p> : null}

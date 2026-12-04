@@ -10,6 +10,7 @@ use App\Models\Property;
 use App\Models\PropertyReport;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Support\OperateursPlateforme;
@@ -185,5 +186,49 @@ class AdminPropertyCatalogTest extends ApiTestCase
         $this->assertSame('Avance demandée avant visite.', $hold['reason']);
         $this->assertSame(['id' => $operator->id, 'name' => 'Mariama Diallo'], $hold['by']);
         $this->assertNotNull($hold['at']);
+    }
+
+    /**
+     * TCK-3053 (clôture du 2026-12-04) — la vignette de 64 px de la carte du téléphone : `include=mainPhoto` sert
+     * `main_photo_url` (conversion publique `thumbnail`, filigrane respecté), sans requête de plus par bien ; sans
+     * l'inclusion, la clé est absente et aucun média n'est lu.
+     */
+    public function test_main_photo_is_served_on_include_without_a_query_per_row(): void
+    {
+        $agency = Agency::factory()->create();
+        $avecPhoto = function () use ($agency): Property {
+            $property = Property::factory()->published()->create(['agency_id' => $agency->id]);
+            $property->addMedia(UploadedFile::fake()->image('photo.jpg'))->toMediaCollection('photos');
+
+            return $property;
+        };
+        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
+        $url = '/api/admin/properties?fields[properties]='.self::FIELDS.'&include=address,agency,mainPhoto&per_page=20';
+        $count = function () use ($url): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $rows = $this->getJson($url)->assertOk()->json('data');
+            DB::disableQueryLog();
+            foreach ($rows as $row) {
+                $this->assertIsString($row['main_photo_url']);
+            }
+
+            return count(DB::getQueryLog());
+        };
+
+        $avecPhoto();
+        $avecPhoto();
+        $two = $count();
+        for ($i = 0; $i < 18; $i++) {
+            $avecPhoto();
+        }
+        $twenty = $count();
+        $this->assertSame($two, $twenty, 'une requête de plus par bien');
+
+        $sans = Property::factory()->published()->create(['agency_id' => $agency->id]);
+        $row = collect($this->getJson($url)->assertOk()->json('data'))->firstWhere('id', $sans->id);
+        $this->assertNull($row['main_photo_url']);
+
+        $this->assertArrayNotHasKey('main_photo_url', $this->liste()['data'][0]);
     }
 }

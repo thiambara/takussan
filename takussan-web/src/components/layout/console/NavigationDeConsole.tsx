@@ -216,16 +216,22 @@ export function ColonneDeConsole({
                       {entree.id === 'sante' && sante === 'degradee' ? (
                         <PointDeSante sante={sante} />
                       ) : compte > 0 ? (
-                        <span
-                          data-slot="compte-de-la-ligne"
-                          className={cn(
-                            'ml-auto inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded-full px-1.5 text-legende leading-none font-semibold tabular-nums',
-                            active ? 'bg-primary text-primary-foreground' : 'bg-primary/12 text-primary-deep',
-                          )}
-                        >
-                          <span aria-hidden="true">{compteAffiche(compte)}</span>
+                        // La pastille porte son chiffre elle-même, comme la maquette ; le nom lu (« 2023 en attente »)
+                        // est son voisin `sr-only` (hors du flux) : un texte imbriqué dans la pastille faisait relever le
+                        // chiffre, pas la pastille, et décalait l'appariement de la colonne (clôture de la fidélité).
+                        <>
+                          <span
+                            aria-hidden="true"
+                            data-slot="compte-de-la-ligne"
+                            className={cn(
+                              'ml-auto inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded-full px-1.5 text-legende leading-none font-semibold tabular-nums',
+                              active ? 'bg-primary text-primary-foreground' : 'bg-primary/12 text-primary-deep',
+                            )}
+                          >
+                            {compteAffiche(compte)}
+                          </span>
                           <span className="sr-only">{t('pendingBadge', { count: compte })}</span>
-                        </span>
+                        </>
                       ) : null}
                     </Link>
                   </li>

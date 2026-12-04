@@ -69,7 +69,9 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
   const maintenance = accueil.maintenance ?? null;
 
   const ligneMaintenance = maintenance?.starts_at && maintenance.ends_at ? (
-    <div className="flex min-h-[38px] items-center gap-3 px-4 text-[13px] text-muted-foreground" data-testid="bandeau-maintenance">
+    // Au téléphone, le bandeau tient la santé et les alertes seules (maquettes a-0 à a-6) : la maintenance s'y annonce par
+    // le bandeau de la coque, dans sa fenêtre d'annonce.
+    <div className="flex min-h-[38px] items-center gap-3 px-4 text-[13px] text-muted-foreground max-md:hidden" data-testid="bandeau-maintenance">
       <Info className="size-4 flex-none" strokeWidth={1.75} aria-hidden="true" />
       <span className="flex-1">
         {new Date(maintenance.starts_at).getTime() <= new Date(accueil.generated_at).getTime()
@@ -111,7 +113,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
         data-etat="incident"
       >
         <div className="relative flex min-h-[52px] max-md:bg-destructive/[0.07] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-          <TriangleAlert className="size-[18px] flex-none text-destructive md:size-4" strokeWidth={1.75} aria-hidden="true" />
+          <TriangleAlert className="size-[18px] flex-none text-destructive" strokeWidth={1.75} aria-hidden="true" />
           <p className="min-w-0 flex-1 text-[14px]">
             <strong className="font-semibold text-destructive">{titre}</strong>
             {aVoir > 0 ? <span className="text-encre-douce max-md:hidden"> · {t('alertes.aVoir', { count: aVoir })}</span> : null}
@@ -139,7 +141,7 @@ export function BandeauSante({ accueil, chargement }: BandeauSanteProps) {
   return (
     <section className="divide-y divide-border rounded-xl border border-border bg-card" data-testid="bandeau-sante" data-etat="ok">
       {sante ? (
-        <div className="relative flex min-h-[44px] items-center gap-3 px-4">
+        <div className="relative flex min-h-[44px] items-center gap-3 px-4 max-md:min-h-[48px]">
           <Point ok />
           <span className="min-w-0 flex-1 truncate text-[14px]">
             <strong className="font-semibold">{t('sante.ok')}</strong>

@@ -153,10 +153,11 @@ export function ActionsDeLaSante({ place = 'en-tete' }: { readonly place?: 'en-t
           type="button"
           variant="outline"
           size={place === 'pied' ? 'lg' : 'sm'}
+          className={cn(place === 'pied' && 'text-corps text-foreground')}
           disabled={relance.isPending}
           onClick={() => relance.mutate()}
         >
-          <RotateCw className={cn('size-3.5', relance.isPending && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
+          <RotateCw className={cn(place === 'pied' ? 'size-4' : 'size-3.5', relance.isPending && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
           {relance.isPending ? t('relance') : t('relancer')}
         </Button>
       ) : null}

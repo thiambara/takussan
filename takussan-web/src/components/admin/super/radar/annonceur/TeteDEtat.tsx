@@ -25,15 +25,12 @@ const T = 'superAdmin.pages.radar.advertiser.fiche';
  * La file est celle de l'adresse (`?queue=`, posée par la liste, TCK-3061), sinon celle où l'API range l'annonceur
  * (`state.queue`). Sans file, ni lecture ni position : « ← Annonceurs ».
  */
-export function LigneDuHaut({ id, vue, fileDeLEtat, titre }: {
-  readonly id: number;
-  /** ADR-0142 (amendement du 2026-12-03) — au téléphone, la barre de la coque porte « ← » et ce nom (maquette `console-f12-fiche-annonceur`). */
-  readonly titre?: string;
-  readonly vue: VueDesFiles | undefined;
-  readonly fileDeLEtat: RadarAdvertiserDetail['state']['queue'];
-}) {
+/**
+ * TCK-3062 — la place de l'annonceur dans sa file : la file (adresse, sinon état), « Annonceur n sur N » et le lien du
+ * suivant. Une seule lecture, partagée par la ligne du haut (bureau) et la ligne de prise (téléphone) : même clé.
+ */
+export function usePlaceDansLaFile(id: number, vue: VueDesFiles | undefined, fileDeLEtat: RadarAdvertiserDetail['state']['queue']) {
   const t = useTranslations(T);
-  const tFiles = useTranslations('superAdmin.pages.radar.advertisers.tabs');
   const depuisLAdresse = vue?.file ?? null;
   const file = depuisLAdresse ?? fileDeLEtat;
   const recherche = depuisLAdresse ? (vue?.recherche ?? '') : '';
@@ -46,17 +43,53 @@ export function LigneDuHaut({ id, vue, fileDeLEtat, titre }: {
     staleTime: 10_000,
   });
 
-  const lien = 'inline-flex items-center gap-1.5 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
   const lieu = place.data;
   const suivant = file !== null && lieu?.suivant ? hrefDeLaFiche(lieu.suivant.id, file, { recherche, page: lieu.suivant.page }) : null;
   const libelle = lieu === undefined ? null : lieu.position !== null ? t('position', { n: lieu.position, total: lieu.total }) : suivant ? t('next') : null;
+  return { file, recherche, page, libelle, suivant };
+}
+
+/** TCK-3062 — « Annonceur n sur N », lien vers le suivant quand il y en a un. `forme="ligne"` : sans chevron (téléphone). */
+export function PositionDansLaFile({ place, forme, className }: {
+  readonly place: ReturnType<typeof usePlaceDansLaFile>;
+  readonly forme?: 'ligne';
+  readonly className?: string;
+}) {
+  const t = useTranslations(T);
+  const { libelle, suivant } = place;
+  if (libelle === null) return null;
+  return suivant ? (
+    <Link href={suivant} className={cn(LIEN, className)} aria-label={`${libelle} — ${t('nextAria')}`} data-testid="radar-annonceur-suivant">
+      {libelle}
+      {forme === 'ligne' ? null : <ChevronRight className="size-4" aria-hidden="true" />}
+    </Link>
+  ) : (
+    <span className={className} data-testid="radar-annonceur-position">{libelle}</span>
+  );
+}
+
+const LIEN = 'inline-flex items-center gap-1.5 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
+
+export function LigneDuHaut({ id, vue, fileDeLEtat, titre, positionAilleurs = false }: {
+  readonly id: number;
+  /** ADR-0142 (amendement du 2026-12-03) — au téléphone, la barre de la coque porte « ← » et ce nom (maquette `console-f12-fiche-annonceur`). */
+  readonly titre?: string;
+  readonly vue: VueDesFiles | undefined;
+  readonly fileDeLEtat: RadarAdvertiserDetail['state']['queue'];
+  /** TCK-3062 — au téléphone, « Annonceur n sur N » suit la prise en charge, sous l'état : la ligne n'a plus rien à montrer. */
+  readonly positionAilleurs?: boolean;
+}) {
+  const t = useTranslations(T);
+  const tFiles = useTranslations('superAdmin.pages.radar.advertisers.tabs');
+  const place = usePlaceDansLaFile(id, vue, fileDeLEtat);
+  const { file, recherche, page } = place;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground" data-testid="radar-annonceur-ligne-du-haut">
+    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground', positionAilleurs && titre && 'max-md:hidden')} data-testid="radar-annonceur-ligne-du-haut">
       {titre ? <DeclarerEnTete forme="detail" titre={titre} repli={file ? hrefDesFiles({ file, recherche, page }) : CHEMIN_DES_FILES} /> : null}
       <Link
         href={file ? hrefDesFiles({ file, recherche, page }) : CHEMIN_DES_FILES}
-        className={cn(lien, titre && 'max-md:hidden')}
+        className={cn(LIEN, titre && 'max-md:hidden')}
         data-repris-par-la-coque={titre ? '' : undefined}
         aria-label={file ? t('backAria', { file: tFiles(file) }) : undefined}
         data-testid="radar-annonceur-retour"
@@ -64,14 +97,7 @@ export function LigneDuHaut({ id, vue, fileDeLEtat, titre }: {
         <ArrowLeft className="size-4" aria-hidden="true" />
         {file ? tFiles(file) : t('all')}
       </Link>
-      {libelle === null ? null : suivant ? (
-        <Link href={suivant} className={cn(lien, 'ml-auto font-medium text-encre-douce')} aria-label={`${libelle} — ${t('nextAria')}`} data-testid="radar-annonceur-suivant">
-          {libelle}
-          <ChevronRight className="size-4" aria-hidden="true" />
-        </Link>
-      ) : (
-        <span className="ml-auto font-medium text-encre-douce" data-testid="radar-annonceur-position">{libelle}</span>
-      )}
+      {positionAilleurs ? null : <PositionDansLaFile place={place} className="ml-auto font-medium text-encre-douce" />}
     </div>
   );
 }

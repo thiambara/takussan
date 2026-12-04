@@ -222,13 +222,12 @@ export function FileDesConversations() {
             options={[{ value: TOUS, label: t('filtres.tous') }, ...MOTIFS_DE_SIGNALEMENT.map((m) => ({ value: m, label: libelleDuMotif(t, m) }))]}
             onChange={(v) => poser('filter[reason]', v)}
           />
-          <span className="w-48 flex-none">
-            <AgencyCombobox
-              value={filtres.agence ? String(filtres.agence) : ''}
-              onChange={(suite) => poser('filter[agency_id]', suite || null)}
-              label={t('filtres.agence')}
-            />
-          </span>
+          <AgencyCombobox
+            compacte
+            value={filtres.agence ? String(filtres.agence) : ''}
+            onChange={(suite) => poser('filter[agency_id]', suite || null)}
+            label={t('filtres.agence')}
+          />
         </span>
       </div>
 

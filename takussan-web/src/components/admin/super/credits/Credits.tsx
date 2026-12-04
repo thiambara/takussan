@@ -73,7 +73,8 @@ export function Credits() {
     </Geste>
   );
   // L'en-tête en objet : la garde `aucun-title-porteur-de-donnee` (TCK-361) lit tout attribut `title` du dossier.
-  const entete = { title: tPage('title'), description: t('subtitle'), actions };
+  // Clôture 2026-12-04 — au téléphone, ni sous-titre ni actions (aucune maquette n'en dessine) : l'en-tête sort du flux.
+  const entete = { title: tPage('title'), description: telephone ? undefined : t('subtitle'), actions: telephone ? undefined : actions };
   const lignes = liste.data?.data ?? [];
 
   return (

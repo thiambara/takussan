@@ -32,7 +32,9 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-scrim/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in motion-reduce:data-open:animate-none data-open:fade-in-0 data-closed:animate-out motion-reduce:data-closed:animate-none data-closed:fade-out-0",
+        // Clôture du 2026-12-04 (ADR-0142, amendement) — couleur et flou du voile par jetons : `scrim/10` et 4 px
+        // hors de la console (la classe d'avant) ; sous elle, `foreground/30` sans flou (ses maquettes).
+        "fixed inset-0 isolate z-50 bg-voile-dialogue duration-100 supports-backdrop-filter:backdrop-blur-voile-dialogue data-open:animate-in motion-reduce:data-open:animate-none data-open:fade-in-0 data-closed:animate-out motion-reduce:data-closed:animate-none data-closed:fade-out-0",
         className
       )}
       {...props}

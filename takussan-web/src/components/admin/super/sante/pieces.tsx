@@ -29,7 +29,7 @@ export function Pastille({
     <span
       data-ton={ton}
       className={cn(
-        'inline-flex h-[1.375rem] flex-none items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap',
+        'inline-flex h-[1.375rem] flex-none items-center gap-1 rounded-full px-2 text-detail leading-normal font-medium whitespace-nowrap',
         ton === 'neutre' && 'bg-foreground/[0.07] text-encre-douce',
         ton === 'succes' && 'bg-success/12 text-success',
         ton === 'alerte' && 'bg-warning/12 text-warning',

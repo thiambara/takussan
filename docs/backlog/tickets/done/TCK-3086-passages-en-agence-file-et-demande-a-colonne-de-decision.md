@@ -135,3 +135,75 @@ Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-308
 AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 31 conformes · 17 écarts · 2,51 % (avant : 31 · 17 · 2,54 %) ; a-0 téléphone 0 conformes · 2 écarts · 15,4 % (avant : 0 · 6 · 16,57 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés frais après la dernière modification de la page (outil `scripts/fidelite/fidelite.mjs`, fiche `TCK-3086.json` qui étend `TCK-3036.json`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9), contre les références gelées. Les écrans non listés ne sont pas reproductibles (motif plus bas).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| passages a-0 · telephone | 0 | 6 | 17 · 33 | 16,21 | en-tête 8,06 |
+| passages a-0 · 1440 | 67 | 25 | 8 · 12 | 2,45 | rail 0,09 · colonne 0,04 |
+| passages a-0 · 1280 | 67 | 25 | 8 · 12 | 2,62 | rail 0,09 · colonne 0,04 |
+| passages a-1 · telephone | 0 | 17 | 6 · 36 | 21,62 | en-tête 8,06 |
+| passages a-1 · 1440 | 66 | 35 | 1 · 20 | 12,96 | rail 0,09 · colonne 0,04 |
+| passages a-1 · 1280 | 66 | 35 | 1 · 20 | 10,97 | rail 0,09 · colonne 0,04 |
+| passages a-2 · telephone | 0 | 13 | 10 · 42 | 23,55 | en-tête 8,06 |
+| passages a-2 · 1440 | 66 | 36 | 0 · 24 | 10,43 | rail 0,09 · colonne 0,03 |
+| passages a-2 · 1280 | 66 | 36 | 0 · 24 | 9,85 | rail 0,09 · colonne 0,03 |
+| passages a-3 · telephone | 0 | 17 | 6 · 53 | 50,34 | en-tête 98,04 |
+| passages a-3 · 1440 | 66 | 48 | 2 · 23 | 92,91 | rail 97,89 · colonne 98,32 |
+| passages a-3 · 1280 | 66 | 48 | 2 · 23 | 92,2 | rail 97,89 · colonne 98,32 |
+| passages a-5 · telephone | 27 | 9 | 0 · 8 | 3,41 | en-tête 0,01 · onglets 0 |
+| passages a-5 · 1440 | 49 | 9 | 0 · 9 | 1,37 | rail 0,17 · colonne 0 |
+| passages a-5 · 1280 | 49 | 9 | 0 · 9 | 1,54 | rail 0,17 · colonne 0 |
+| passages a-6 · telephone | 22 | 9 | 0 · 9 | 3,41 | en-tête 0,01 · onglets 0,34 |
+| passages a-6 · 1440 | 37 | 9 | 0 · 9 | 1,36 | rail 0,09 · colonne 0 |
+| passages a-6 · 1280 | 37 | 9 | 0 · 9 | 1,53 | rail 0,09 · colonne 0 |
+
+**État semé** (même fenêtre que TCK-3083) : « Fatou Sow » et son agence individuelle « Keur Fatou Immobilier » (KYC vérifié, RIB pro, demande de passage soumise la veille). File (écran 0), demande (1) et dialogue de rejet (3) relevés sur cette demande.
+
+**Défauts corrigés** (`passages/FileDesPassages.tsx`, `passages/DemandeDePassage.tsx`, `passages/pieces.tsx`) : onglets « En cours / Décidées » à 14 px (`text-onglet`) ; « Approuver », « Rejeter… », « Relancer pour le KYC » à `md:px-3` ; coche d'« Approuver » à 10,8 px trait 2,5 ; têtes de bloc (« Identité de la société »…) en rangée de 48 px, titre 15 px `leading-normal` ; textes 13 px (`text-sm` → `text-ui`) dans la demande et la liste des conditions ; trait 2 des icônes (retour, chevrons, envoi, œil) ; `text-xs` → `text-detail`. La correction de `pieces.tsx` (conditions à 13 px) est postérieure au relevé semé des écrans 1 et 3 : ces deux lignes du tableau la précèdent.
+
+**Écarts acceptés propres à la page** :
+- **1 · Donnée** : demandeur, montants, historique.
+- **2 · Brique** : écran 3 (dialogue de rejet), 92 à 93 % sous le voile de `ui/Dialog`.
+- **4 · Choix assumé** (`## Livraison`) : blocs « Historique de l'agence », « Autres demandes », « Type actuel », « Adresse fiscale » du produit, absents de la maquette.
+
+**Ce qui reste** :
+- Écrans 1 et 2 au bureau, 10 à 13 % : aucune pièce des statuts attachée à la demande (« Aucun document attaché » contre la visionneuse remplie de la maquette). Il faudrait semer des pièces de statuts (fichiers) sur la demande.
+- Téléphone, écrans 0 à 3 (0 conforme) : tête de page `PageDeConsole` (brique). Zone « en-tête du téléphone » à 8,06 % (coque, signalé).
+- Écran 4 (file vide) : non reproductible sans modifier les demandes existantes.
+
+**Écarts acceptés, par catégorie (BRIEF-CLOTURE)** — communs à la famille 9 :
+- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail et colonne à 97-99 % sous le voile de tout écran de dialogue ou de menu en feuille) ; filet transparent de `Button` (ADR-0142 §3 : `bordure 0 → 1` sur tous les boutons) ; pastille d'état 22/12 (ADR-0142, amendement) contre les pastilles de la maquette ; `X` de fermeture du dialogue 14,4 contre 18 px.
+- **3 · Encre opaque** (TCK-658) : entrées de la colonne `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
+- **5 · Appariement de l'outil** : la cellule de table de la maquette (`td`, 40 px, sans fond) appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; les libellés de menu appariés à la largeur de la feuille (`largeur 269,2 → ~110 px`).
+
+**Écarts de brique signalés, non corrigés ici** (fichiers interdits sans accord) :
+- `PageDeConsole` : au téléphone, la tête de page (titre, sous-titre, actions) est rendue alors que la maquette n'a que la barre du haut. D'où un décalage d'environ 99 px de tout le contenu, et la quasi-totalité des écarts et absents au téléphone.
+- `DebouncedSearchInput` : loupe 18 px trait 1,5 contre 15 px trait 1,75.
+- `DataTable` : en-têtes 23,7 px de haut contre 36 px.
+- `PuceDeFiltre` : 28,8 contre 30 px, interligne 18,6 contre 19,5 px.
+- `ui/DropdownMenu` : entrées 12,6 contre 13 px, interligne 18 contre 19,5 px.
+- `EmptyState` : description repliée sur deux lignes, sur une largeur différente.
+- En-tête de détail : « Retour aux … » contre le fil « … » de la maquette (coque).
+
+Rapports : `takussan-web/.fidelite/CLO09/TCK-3086/` (non versionné).
+
+AC-F2 et AC-F3 restent ouverts : pièces des statuts non semées, téléphone sous `PageDeConsole`. AC-F4 ouvert : « en-tête du téléphone » à 8,06 % (écrans 0 à 2).
+
+#### En-tête de détail au téléphone (clôture du 2026-12-04, suite)
+
+La demande se déclare à la barre de la coque : `DeclarerEnTete forme="detail"` au téléphone, titre = le **demandeur** (« Fatou Sow » de la maquette a-1 à a-3), repli = la liste quittée (`retourALaListe`) ; le lien « Retour aux demandes » ne vit plus qu'à partir de `md` (`DemandeDePassage.tsx`). Rapports : `takussan-web/.fidelite/DETAIL2/` (non versionné). Relevés du 2026-12-04, téléphone 390 × 844, `--attente 2500`, contre les références gelées.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels | en-tête du téléphone |
+|---|---|---|---|---|---|
+| a-1 · téléphone (Fatou Sow semée) | 4 | 15 | 4 · 21 | 18,49 | **0,01** (8,06 avant) |
+| a-2 · téléphone (demande 1 de la base) | 4 | 10 | 9 · 26 | 23,28 | 7,88 |
+
+- a-1 relevé sur l'état semé (Fatou Sow, Keur Fatou Immobilier, KYC vérifié, demande d'hier), ajouté sous le verrou puis annulé (compte des tables identique, hors `jobs` passagers vidés par le worker).
+- a-2 : 7,88 % = **1 · Donnée** — le titre est le demandeur de la base (« Admin Studio de Aminata ») contre « Fatou Sow » ; flèche, recherche, « ⋯ » aux mêmes coordonnées.
+- Reste au téléphone, hors en-tête : la tête de `PageDeConsole` (société + sous-titre + pastille) rendue sous la barre, et la barre de décision du bas (« Rejeter » / « Approuver » 14 px contre 15, rayons 10 contre 8) — brique `BarreDeDecision` (TCK-3085), signalée.
+
+AC-F2, F3, F4 : inchangés (non cochés) — l'en-tête est à 0,01 % là où la donnée est celle de la maquette, mais les autres restes ci-dessus et au bloc précédent tiennent.

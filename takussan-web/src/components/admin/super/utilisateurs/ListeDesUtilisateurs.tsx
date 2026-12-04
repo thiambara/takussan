@@ -128,7 +128,7 @@ export function EtatDeLaPersonne({ personne }: { readonly personne: Pick<Personn
   } else if (personne.locked_until) {
     ton = 'attention';
     texte = t('verrouillee', { heure: fmt.heure(personne.locked_until) });
-    icone = <Lock className="size-3" aria-hidden="true" />;
+    icone = <Lock className="size-3 stroke-2" aria-hidden="true" />;
   } else if (personne.status === 'deleted') {
     ton = 'neutral';
     texte = t('effacee');
@@ -158,7 +158,7 @@ function Securite({ p }: { readonly p: PersonneDeLaListe }) {
               ok ? 'bg-success/12 text-success' : 'bg-warning/15 text-warning',
             )}
           >
-            <I className="size-3" strokeWidth={2} aria-hidden="true" />
+            <I className="size-3 stroke-2" aria-hidden="true" />
           </TooltipTrigger>
           <TooltipContent>{texte}</TooltipContent>
         </Tooltip>
@@ -240,7 +240,7 @@ export function ListeDesUtilisateurs() {
           className="inline-flex items-center gap-1 rounded-sm font-medium whitespace-nowrap text-encre-douce outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
         >
           {t('ouvrir')}
-          <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+          <ChevronRight className="size-4 stroke-2 text-muted-foreground" aria-hidden="true" />
           <span className="sr-only">{` — ${nomDeLaPersonne(p)}`}</span>
         </Link>
       ),
@@ -256,14 +256,14 @@ export function ListeDesUtilisateurs() {
   const etatVide = vue.search ? (
     <EmptyState
       variant="nue"
-      icon={<SearchX className="size-5" aria-hidden="true" />}
+      icon={<SearchX className="size-6" strokeWidth={1.6} aria-hidden="true" />}
       title={t('vide.titreRecherche', { recherche: vue.search })}
       description={t('vide.texteRecherche')}
     />
   ) : (
     <EmptyState
       variant="nue"
-      icon={<Users className="size-5" aria-hidden="true" />}
+      icon={<Users className="size-5" strokeWidth={1.6} aria-hidden="true" />}
       title={arrivee ? t('vide.titreRecentes') : t('vide.titre')}
       description={arrivee ? t('vide.texteRecentes') : t('vide.texte')}
       action={
@@ -310,7 +310,7 @@ export function ListeDesUtilisateurs() {
               onClick={() => setFiltresOuverts((o) => !o)}
               data-testid="bouton-filtres"
             >
-              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+              <SlidersHorizontal className="size-3.5 stroke-2" aria-hidden="true" />
               {t('filtres.bouton')}
             </PuceDeFiltre>
           </RangeeDePuces>

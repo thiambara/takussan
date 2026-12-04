@@ -178,3 +178,68 @@ Relevé `releve` + `compare` sur `console-f13-…` a=a, persona du ticket, `FIDE
 **Critères :** AC-F5 coché (le tableau). AC-F6 coché : `balayer` 360/768/1024/1280 : débord 0, dépassement 0, aucune coupe ; le dialogue en trois temps tient à 1280 ; il n'existe pas à 360 (décision 5a). AC-F2/F3 ouverts : les écarts de brique, et les écrans 1, 2 et 7 ne sont pas relevés. AC-F4 ouvert : colonne 0,53 %.
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 65 conformes · 22 écarts · 1,69 % (avant : 60 · 27 · 2,43 %) ; a-0 téléphone 31 conformes · 8 écarts · 8,16 % (avant : 31 · 8 · 8,44 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés du 2026-12-04, tous postérieurs au dernier changement de code de la page (un rapport plus ancien est refusé par le script de tableau), front `localhost:3001`, API `127.0.0.1:8002`. Les états que la base de dev ne montre pas sont obtenus par `--fixtures` (réponse de l'API réécrite dans le navigateur, rien en base, `meta.fixtures.appliquees` vérifié non vide sur chaque relevé) ou, pour les tâches en échec, par trois lignes `failed_jobs` AJOUTÉES sous le verrou `semis` puis retirées (« posés : 3 », « retirés : 3 »). Zones : « ≤ 0,5 partout » quand aucune zone ne dépasse 0,5 %.
+
+Écrans 1, 2 et 7 : `--fixtures` (fenêtre programmée le 10 déc. 22:00–23:00, puis en cours depuis 14 min) — aucune fenêtre réelle posée, l'API de dev n'est jamais fermée. Écrans 3 à 6 au téléphone : page seule, la maquette y dit « Programmer une maintenance se fait depuis le bureau ». État atteint vérifié sur chaque relevé (`perturbation` : étapes quand / mode / message, puis le récapitulatif).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones |
+|---|---|---|---|---|---|
+| `console-f13-maintenance` a-0 · telephone | 31 | 8 | 0 · 2 | 8,23 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-0 · bureau-1440 | 81 | 12 | 2 · 3 | 0,92 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-0 · bureau-1280 | 81 | 12 | 2 · 3 | 0,98 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-1 · telephone | 31 | 13 | 0 · 2 | 22,98 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-1 · bureau-1440 | 61 | 34 | 2 · 6 | 3,24 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-1 · bureau-1280 | 61 | 34 | 2 · 6 | 3,45 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-2 · telephone | 31 | 13 | 0 · 2 | 22,66 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-2 · bureau-1440 | 61 | 34 | 2 · 6 | 3,36 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-2 · bureau-1280 | 61 | 34 | 2 · 6 | 3,57 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-3 · telephone | 31 | 8 | 0 · 2 | 8,23 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-3 · bureau-1440 | 81 | 26 | 4 · 7 | 5,13 | tête de page (titre et sous-titre) 1,48 |
+| `console-f13-maintenance` a-3 · bureau-1280 | 81 | 26 | 4 · 7 | 5,68 | tête de page (titre et sous-titre) 1,71 |
+| `console-f13-maintenance` a-4 · telephone | 31 | 8 | 0 · 2 | 8,23 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-4 · bureau-1440 | 81 | 26 | 2 · 6 | 4,49 | tête de page (titre et sous-titre) 1,48 |
+| `console-f13-maintenance` a-4 · bureau-1280 | 81 | 26 | 2 · 6 | 4,96 | tête de page (titre et sous-titre) 1,71 |
+| `console-f13-maintenance` a-5 · telephone | 31 | 8 | 0 · 2 | 8,23 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-5 · bureau-1440 | 81 | 27 | 2 · 5 | 5,87 | tête de page (titre et sous-titre) 1,48 |
+| `console-f13-maintenance` a-5 · bureau-1280 | 81 | 27 | 2 · 5 | 6,51 | tête de page (titre et sous-titre) 1,71 |
+| `console-f13-maintenance` a-6 · telephone | 31 | 8 | 0 · 2 | 8,23 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-6 · bureau-1440 | 83 | 15 | 5 · 7 | 3,3 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-6 · bureau-1280 | 83 | 15 | 5 · 7 | 3,6 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-7 · telephone | 31 | 18 | 3 · 6 | 25,34 | barre d'onglets 19,75 |
+| `console-f13-maintenance` a-7 · bureau-1440 | 62 | 38 | 3 · 10 | 3,55 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-7 · bureau-1280 | 62 | 38 | 3 · 10 | 3,6 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-8 · telephone | 31 | 7 | 1 · 3 | 19,36 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-8 · bureau-1440 | 61 | 15 | 3 · 4 | 14 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-8 · bureau-1280 | 61 | 15 | 3 · 4 | 13,48 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-9 · telephone | 23 | 9 | 0 · 5 | 3,29 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-9 · bureau-1440 | 37 | 9 | 1 · 5 | 1,34 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-9 · bureau-1280 | 37 | 9 | 1 · 5 | 1,51 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-10 · telephone | 27 | 9 | 0 · 5 | 3,31 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-10 · bureau-1440 | 47 | 7 | 1 · 5 | 1,35 | ≤ 0,5 partout |
+| `console-f13-maintenance` a-10 · bureau-1280 | 47 | 7 | 1 · 5 | 1,52 | ≤ 0,5 partout |
+
+Rapports : `takussan-web/.fidelite/TCK-3074/a-<écran>-<appareil>/`.
+
+**Écarts acceptés, par catégorie :**
+
+- **1 · donnée** : historique de la base de dev (dates, auteurs).
+- **2 · brique partagée** (signalée, non corrigée ici) : trait des icônes lucide 1,5/1,75 contre 2 (portée `/app` de `globals.css`) ; `Button` (marge 12,6 contre 10,8 px, interligne 18,6, bord transparent — ADR-0142) ; `PageHeader`/`PageDeConsole` (au téléphone, le sous-titre sous le titre) ; `ui/Dialog` (voile, dialogue posé plus bas, croix 1,5 en encre douce) ; `LectureIndisponible` (lecture en échec : carte pointillée « … momentanément indisponible » contre carte pleine à pastille et « Réessayer » à icône `rotate-cw`).
+- **4 · choix assumé** (Livraison) : carte en cours en `warning` ; verbe d'AC2 au lieu de « Programmer » ; pas de « Programmer » au téléphone (décision 5a).
+
+**Défauts corrigés :** `maintenance.tsx`, table de l'historique : en-tête 36 px en capitales 11 px graisse 600, lignes 40 px à filet par cellule (au lieu de `divide-y`), marges 14,4 / 10,8 px, colonne « Mode » 160 px.
+
+**Reste :**
+
+- Récapitulatif (écran 6) : l'effet en un paragraphe au lieu d'une phrase grasse et de trois puces ; verbe en ton destructeur au lieu du bouton primaire (`maintenance.tsx`).
+- « Garder la maintenance » au lieu de « Garder » (écran 7, `maintenance.tsx`) ; icône `calendar-clock` absente du pas 1 (écran 3).
+- Zone « tête de page » 1,5–1,7 % sur les écrans 3 à 5 (voile du dialogue, `ui/Dialog`) ; « barre d'onglets » 19,75 % au téléphone, écran 7 (voile de la feuille).
+
+Les catégories ci-dessus nomment les écarts relevés, pas leur totalité : les rapports portent 866 lignes d'écart de page (positions comprises), d'où AC-F2 ouvert.
+
+**Critères (clôture) :** AC-F2 ouvert ; AC-F3 ouvert ; AC-F4 ouvert. AC-F5 : ce tableau. `balayer` 360/768/1024/1280 du 2026-12-04 sur les pages touchées : débord 0, dépassement 0, aucune coupe.
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 12 → 11 écarts, 0,92 → 0,9 % ; a-0 · telephone : 8 → 6 écarts, 8,23 → 4,26 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : marge et interligne de `Button`, trait des icônes ; au téléphone 8,23 → 4,26 % (rangée d'onglets). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

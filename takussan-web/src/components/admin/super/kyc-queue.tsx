@@ -17,6 +17,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { fetchAdminAgencyDetail, postKycReview } from '@/lib/queries/super-admin';
 import { fetchDossierKyc, JOURS_D_ECHEANCE, postRappelKyc, type DossierKyc, type OngletKyc } from '@/lib/queries/file-kyc';
@@ -175,7 +177,7 @@ export function ListeDesDossiersKyc({
   const t = useTranslations('superAdmin.pages.kyc');
   return (
     <section className="overflow-hidden border-y border-border bg-card max-xl:-mx-4 xl:rounded-xl xl:border" aria-label={t('tableCaption')}>
-      <p className="flex h-9 items-center border-b border-border px-4 text-[0.6875rem] font-semibold uppercase tracking-[0.05em] text-muted-foreground max-xl:text-xs">
+      <p className="flex h-9 items-center border-b border-border px-4 text-[0.6875rem] font-semibold uppercase tracking-[0.05em] text-muted-foreground max-xl:text-detail">
         {t(onglet === 'expirent' ? 'ordreEcheance' : onglet === 'decides' ? 'ordreRecent' : 'ordreAncien')}
       </p>
       <ul>
@@ -201,16 +203,16 @@ export function ListeDesDossiersKyc({
                   <span className="block truncate text-sm font-semibold max-xl:text-base" data-testid={sujet.repli ? REPLI_SUJET_TESTID : undefined}>
                     {sujet.libelle}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-muted-foreground max-xl:text-sm">
+                  <span className="mt-0.5 block truncate text-detail text-muted-foreground max-xl:text-sm">
                     <SousLigne dossier={dossier} onglet={onglet} />
                   </span>
                   {partage ? (
-                    <span className="mt-0.5 block truncate text-xs font-medium text-warning max-xl:text-[0.8125rem]">
+                    <span className="mt-0.5 block truncate text-detail font-medium text-warning max-xl:text-[0.8125rem]">
                       ⚠ {t('nineaDejaPorte', { agence: partage })}
                     </span>
                   ) : null}
                 </span>
-                <ChevronRight className="size-4 flex-none text-muted-foreground max-xl:size-5" aria-hidden="true" />
+                <ChevronRight className="size-4 flex-none text-muted-foreground max-xl:size-5 stroke-2" aria-hidden="true" />
               </button>
             </li>
           );
@@ -221,7 +223,20 @@ export function ListeDesDossiersKyc({
 }
 
 /** Un avis du panneau : `alerte` (ocre), `info` (neutre — une décision prise ailleurs n'est pas une erreur). */
-function Avis({ ton = 'alerte', titre, children, testid }: { readonly ton?: 'alerte' | 'info'; readonly titre: ReactNode; readonly children?: ReactNode; readonly testid?: string }) {
+function Avis({
+  ton = 'alerte',
+  titre,
+  children,
+  testid,
+  action,
+}: {
+  readonly ton?: 'alerte' | 'info';
+  readonly titre: ReactNode;
+  readonly children?: ReactNode;
+  readonly testid?: string;
+  /** Fidélité TCK-3085 — le lien de l'avis, à droite du texte (sous lui au téléphone). */
+  readonly action?: ReactNode;
+}) {
   const Icone = ton === 'info' ? Info : AlertTriangle;
   return (
     <div
@@ -229,7 +244,7 @@ function Avis({ ton = 'alerte', titre, children, testid }: { readonly ton?: 'ale
       data-testid={testid}
       data-ton={ton}
       className={cn(
-        'flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-[0.8125rem] leading-snug max-md:text-sm',
+        'flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-[0.8125rem] leading-normal max-md:flex-wrap max-md:text-sm',
         ton === 'alerte' ? 'border-warning/30 bg-warning/[0.08]' : 'border-border bg-muted/50',
       )}
     >
@@ -238,6 +253,7 @@ function Avis({ ton = 'alerte', titre, children, testid }: { readonly ton?: 'ale
         <p className="font-semibold">{titre}</p>
         {children ? <div className="mt-0.5 text-encre-douce">{children}</div> : null}
       </div>
+      {action ? <div className="flex-none self-center max-md:basis-full max-md:pl-6.5">{action}</div> : null}
     </div>
   );
 }
@@ -253,9 +269,10 @@ function IdentifiantsPartages({ dossier }: { readonly dossier: DossierKyc }) {
   return (
     <div className="space-y-2" data-testid="kyc-shared-identifiers">
       {lignes.map(({ cle, agences }) => (
-        <Avis key={cle} titre={t('identifiantDejaPorte', { identifiant: tPartages(cle), agences: agences.map((a) => a.name).join(', ') })}>
-          {t('identifiantPartageAide')}{' '}
-          {agences.map((agence, i) => (
+        <Avis
+          key={cle}
+          titre={t('identifiantDejaPorte', { identifiant: tPartages(cle), agences: agences.map((a) => a.name).join(', ') })}
+          action={agences.map((agence, i) => (
             <span key={agence.id}>
               {i > 0 ? ', ' : null}
               <Geste geste="platform.agencies.view">
@@ -265,6 +282,8 @@ function IdentifiantsPartages({ dossier }: { readonly dossier: DossierKyc }) {
               </Geste>
             </span>
           ))}
+        >
+          {t('identifiantPartageAide', { identifiant: tPartages(cle) })}
         </Avis>
       ))}
     </div>
@@ -284,6 +303,7 @@ export function KycDecisionPanel({
   dossier,
   onDone,
   onRetour,
+  repli,
   decideAilleurs: decideAilleursEpingle = false,
   onDecideAilleurs,
 }: {
@@ -291,6 +311,8 @@ export function KycDecisionPanel({
   readonly onDone: () => void;
   /** Le retour à la file (en-tête du téléphone, « ← Keur Immo Mbour »). */
   readonly onRetour?: () => void;
+  /** Fidélité TCK-3085 — l'URL de la file, repli de la flèche de la barre de la coque au téléphone. */
+  readonly repli?: string;
   /**
    * La page a épinglé ce dossier parce qu'il a été décidé ailleurs : `dossier` est alors l'état relu (`show`), et
    * l'avis se lit dessus. L'épingle vit dans la page, pas ici : la file relue n'a plus ce dossier, et le panneau ne
@@ -303,6 +325,7 @@ export function KycDecisionPanel({
   const t = useTranslations('superAdmin.pages.kyc');
   const tStatus = useTranslations('kyc.status');
   const tDocuments = useTranslations('kyc.documents');
+  const telephone = useMatchesMaxWidth(767);
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const queryClient = useQueryClient();
@@ -398,7 +421,7 @@ export function KycDecisionPanel({
   if (!dossier) {
     return (
       <aside className="rounded-xl bg-card p-5 text-sm text-muted-foreground ring-1 ring-border">
-        <ShieldCheck className="mb-3 size-5" aria-hidden="true" />
+        <ShieldCheck className="mb-3 size-5 stroke-2" aria-hidden="true" />
         {t('selectRow')}
       </aside>
     );
@@ -468,11 +491,11 @@ export function KycDecisionPanel({
         }
         actions={
           <>
-            <Button type="button" variant="ghost" onClick={annuler} className="max-md:h-11">
+            <Button type="button" variant="ghost" onClick={annuler} className="max-md:h-11 md:px-3">
               {t('annuler')}
             </Button>
             <Geste geste={GESTE_SUPER_ADMIN}>
-              <Button type="button" onClick={verifier} disabled={mutation.isPending || consequence === null} className="max-md:h-11">
+              <Button type="button" onClick={verifier} disabled={mutation.isPending || consequence === null} className="max-md:h-11 md:px-3">
                 {t('verify')}
               </Button>
             </Geste>
@@ -500,7 +523,7 @@ export function KycDecisionPanel({
                       setError(null);
                     }}
                     className={cn(
-                      'inline-flex h-7 max-w-full items-center truncate rounded-full border px-3 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring max-md:h-9 max-md:text-sm',
+                      'inline-flex h-7 max-w-full items-center truncate rounded-full border px-3 text-detail font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring max-md:h-9 max-md:text-sm',
                       reason === texte ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-encre-douce hover:bg-muted',
                     )}
                     title={i >= MOTIFS_FREQUENTS.length ? t('motifPrecedent') : undefined}
@@ -517,15 +540,15 @@ export function KycDecisionPanel({
             {erreur}
           </>
         }
-        message={<span className="text-xs">{t('rejetAide')}</span>}
+        message={<span className="text-detail">{t('rejetAide')}</span>}
         actions={
           <>
-            <Button type="button" variant="ghost" onClick={annuler} className="max-md:h-11">
+            <Button type="button" variant="ghost" onClick={annuler} className="max-md:h-11 md:px-3">
               {t('annuler')}
             </Button>
             <Geste geste={GESTE_SUPER_ADMIN}>
-              <Button type="button" variant="destructive" onClick={rejeter} disabled={mutation.isPending} className="max-md:h-11">
-                <Send className="size-3.5" aria-hidden="true" />
+              <Button type="button" variant="destructive" onClick={rejeter} disabled={mutation.isPending} className="max-md:h-11 md:px-3">
+                <Send className="size-3.5 stroke-2" aria-hidden="true" />
                 {t('envoyerLeRejet')}
               </Button>
             </Geste>
@@ -544,10 +567,10 @@ export function KycDecisionPanel({
         }
         actions={
           <Geste geste={GESTE_SUPER_ADMIN}>
-            <Button type="button" variant="outline" onClick={() => { setMode('deplier'); setError(null); }} className="max-md:h-11">
+            <Button type="button" variant="outline" onClick={() => { setMode('deplier'); setError(null); }} className="max-md:h-11 md:px-3">
               {t('rejeterEllipse')}
             </Button>
-            <Button type="button" onClick={() => { setMode('confirmer'); setError(null); }} className="max-md:h-11">
+            <Button type="button" onClick={() => { setMode('confirmer'); setError(null); }} className="max-md:h-11 md:px-3">
               {t('verifierEllipse')}
             </Button>
           </Geste>
@@ -570,8 +593,8 @@ export function KycDecisionPanel({
             </p>
           ) : (
             <Geste geste={GESTE_SUPER_ADMIN}>
-              <Button type="button" onClick={() => !rappel.isPending && rappel.mutate()} disabled={rappel.isPending} className="max-md:h-11">
-                <Send className="size-3.5" aria-hidden="true" />
+              <Button type="button" onClick={() => !rappel.isPending && rappel.mutate()} disabled={rappel.isPending} className="max-md:h-11 md:px-3">
+                <Send className="size-3.5 stroke-2" aria-hidden="true" />
                 {t('prevenirLAgence')}
               </Button>
             </Geste>
@@ -583,9 +606,11 @@ export function KycDecisionPanel({
 
   return (
     <aside className="flex min-w-0 flex-col rounded-xl bg-card ring-1 ring-border max-xl:-mx-4 max-xl:rounded-none max-xl:ring-0" data-testid="kyc-decision-panel">
-      {/* Téléphone et tablette : l'écran du dossier, « ← Keur Immo Mbour ». */}
+      {/* Téléphone : « ← Keur Immo Mbour » est la barre de la COQUE (en-tête de détail déclaré, maquette `console-f09-kyc`
+          a-1) ; tablette : l'écran du dossier pose sa propre barre. */}
+      {onRetour && telephone ? <DeclarerEnTete forme="detail" titre={sujet.libelle} repli={repli} /> : null}
       {onRetour ? (
-        <div className="flex h-14 items-center gap-1 border-b border-border pr-4 xl:hidden">
+        <div className="hidden h-14 items-center gap-1 border-b border-border pr-4 md:flex xl:hidden">
           <BoutonFlecheDeRetour libelle={t('retourALaFile')} onClick={onRetour} />
           <h2 className="min-w-0 flex-1 truncate text-[1.0625rem] font-semibold" data-testid={sujet.repli ? REPLI_SUJET_TESTID : undefined}>
             {sujet.libelle}
@@ -618,7 +643,7 @@ export function KycDecisionPanel({
           <Geste geste="platform.agencies.view">
             <Link href={`/super-admin/agencies/${agenceId}`} className="flex flex-none items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline max-md:hidden">
               {t('ouvrirLaFiche')}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRight className="size-3.5 stroke-2" aria-hidden="true" />
             </Link>
           </Geste>
         ) : null}
@@ -645,7 +670,7 @@ export function KycDecisionPanel({
         <KycEcheance kind="dossier" value={dossier.expires_at} />
 
         {expireBientot ? (
-          <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground" data-testid="kyc-rappels">
+          <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-detail text-muted-foreground" data-testid="kyc-rappels">
             {t('canalDuRappel')} · {rappelsAuto.length > 0 ? t('dernierRappelAuto', { jours: String(Math.min(...rappelsAuto)) }) : t('aucunRappelAuto')}
             {rappelsManuels.length > 0 ? ` · ${t('dernierRappelManuel', { date: fmt.date(rappelsManuels[rappelsManuels.length - 1]) })}` : null}
           </p>

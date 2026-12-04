@@ -179,12 +179,13 @@ const APPELANTS: readonly Appelant[] = [
   },
   // TCK-3053 — le catalogue de la console (`/api/admin/properties`, `PropertyCatalogResource`) : mêmes
   // colonnes demandables (`Property::$queryFields`) ; `location`, `agency` et `trust` y sont servies
-  // inconditionnellement (`trust` n'existe pas dans `PropertyResource`, la garde l'ignore).
+  // inconditionnellement (`trust` n'existe pas dans `PropertyResource`, la garde l'ignore). `main_photo_url` (vignette
+  // du téléphone) n'est pas une colonne demandable : elle vient de `include=mainPhoto`, que l'appelant passe toujours.
   {
     nom: 'fetchCatalogueDesBiens → CATALOGUE_FIELDS',
     demande: CATALOGUE_FIELDS,
     consommateurs: [['src/components/admin/super/biens/CatalogueDesBiens.tsx', ['b']]],
-    inconditionnelles: ['location', 'agency'],
+    inconditionnelles: ['location', 'agency', 'main_photo_url'],
     horsQueryFields: [],
     minColonnesLues: 11,
   },

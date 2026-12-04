@@ -109,7 +109,7 @@ export function ImpersonationStartDialog({
           />
         </div>
         <div className="space-y-2">
-          <label htmlFor={phraseId} className="block text-xs font-semibold text-muted-foreground">
+          <label htmlFor={phraseId} className="block text-detail font-semibold text-muted-foreground">
             {tConfirm('typePrompt')} <code className="rounded bg-muted px-1 font-mono text-foreground">{phrase}</code>
           </label>
           <Input
@@ -121,7 +121,7 @@ export function ImpersonationStartDialog({
             data-testid="confirm-action-input"
           />
         </div>
-        <p className="text-xs text-muted-foreground">{tC('secondFacteur')}</p>
+        <p className="text-detail text-muted-foreground">{tC('secondFacteur')}</p>
         {message ? <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{message}</p> : null}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>

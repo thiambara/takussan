@@ -14,7 +14,7 @@ import { optionsAccueilConsole } from '@/lib/queries/accueil-console-cles';
 import { ActionsDeLEquipe } from './ActionsDeLEquipe';
 import { ATraiter } from './ATraiter';
 import { BandeauSante } from './BandeauSante';
-import { CarteRapports, CeMois, CeMoisTelephone } from './CeMois';
+import { CarteRapports, CeMois, CeMoisTelephone, LigneRapportsTelephone } from './CeMois';
 import { useLienPermis } from './liens';
 
 /**
@@ -41,7 +41,7 @@ export function AccueilDeConsole() {
 
   return (
     <div className="mx-auto max-w-[1280px] space-y-5 md:space-y-6" data-testid="accueil-console">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-1 max-md:-mt-2 max-md:mb-2">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-0.5 max-md:mb-2.5">
         <h1 className="font-display text-[22px] font-semibold leading-normal tracking-[-0.025em] md:text-[26px] md:leading-[1.15]">
           {prenom ? t('salut', { prenom }) : t('salutSansNom')}
         </h1>
@@ -66,9 +66,11 @@ export function AccueilDeConsole() {
                 <div className="xl:col-span-2">
                   <CeMois mois={accueil.month} deuxColonnes className="max-md:hidden" />
                   <CeMoisTelephone mois={accueil.month} className="md:hidden" />
+                  {/* Au téléphone (maquette a-4), les rapports tiennent en une ligne sous « Ce mois ». */}
+                  {lienRapports ? <LigneRapportsTelephone href={lienRapports} className="mt-3 md:hidden" /> : null}
                 </div>
               ) : null}
-              {lienRapports ? <CarteRapports href={lienRapports} /> : null}
+              {lienRapports ? <CarteRapports href={lienRapports} className="max-md:hidden" /> : null}
             </div>
           ) : (
             <>
