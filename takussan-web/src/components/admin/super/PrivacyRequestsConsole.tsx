@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, ChevronRight, Download, Loader2, Plus, Scale, X } from 'lucide-react';
+import { ChevronRight, CircleAlert, Download, Loader2, Plus, Scale, X } from 'lucide-react';
 
 import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import { useQui } from '@/components/admin/super/utilisateurs/useQui';
@@ -185,7 +185,7 @@ export function PrivacyRequestsConsole() {
       data-testid="droits-urgences"
       className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-destructive/30 bg-destructive/4 px-4 py-3 text-sm"
     >
-      <AlertTriangle className="size-4 flex-none text-destructive stroke-2" aria-hidden="true" />
+      <CircleAlert className="size-4 flex-none text-destructive stroke-2" aria-hidden="true" />
       <span className="min-w-0 flex-1 font-medium">
         {[
           comptes.overdue > 0 ? t('urgences.retard', { n: comptes.overdue }) : null,

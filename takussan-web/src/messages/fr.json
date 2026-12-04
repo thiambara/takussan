@@ -15734,7 +15734,7 @@
         "ouvrirLaFiche": "Ouvrir la fiche",
         "retourALaFile": "Retour à la file",
         "identifiantDejaPorte": "{identifiant} déjà porté par {agences}",
-        "identifiantPartageAide": "Ce n’est pas toujours une fraude (même gérant), mais cela se vérifie avant de décider.",
+        "identifiantPartageAide": "Deux agences déclarent le même {identifiant}. Ce n’est pas toujours une fraude (même gérant), mais cela se vérifie avant de décider.",
         "voirLAgence": "Voir {agence}",
         "piecesTitre": "Pièces · {n} sur {total}",
         "touchezPourAgrandir": "touchez pour agrandir",
@@ -20204,6 +20204,12 @@
           "export": "Export de ses données",
           "demandeLe": "demandé le {date}",
           "effacement": "Effacement planifié le {date}"
+        },
+        "carte": {
+          "telephone": "Téléphone",
+          "email": "E-mail",
+          "securite": "Sécurité",
+          "vue": "Vue"
         }
       }
     },
@@ -20532,7 +20538,8 @@
           "expire": "{jours, plural, =0 {KYC : expire aujourd’hui} other {KYC : expire dans # j}}",
           "aCompleter": "KYC à compléter",
           "rejete": "KYC rejeté",
-          "nonVerifie": "KYC non vérifié"
+          "nonVerifie": "KYC non vérifié",
+          "verifieCourt": "KYC vérifié · {date}"
         }
       },
       "apercu": {

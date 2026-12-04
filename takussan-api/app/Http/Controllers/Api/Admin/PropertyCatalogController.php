@@ -10,6 +10,7 @@ use App\Http\Resources\Api\Admin\PropertySheetResource;
 use App\Models\Property;
 use App\Services\Admin\PropertyCatalog;
 use App\Services\Property\PropertyBulkArchiveService;
+use App\Support\Http\ParametreUnique;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -43,10 +44,23 @@ class PropertyCatalogController extends Controller
             ->defaultSorts(...Property::defaultSortsWithRelevance('-updated_at', '-id'))
             ->with(['address', 'agency']);
         PropertyCatalog::selectTrust($query->getEloquentBuilder());
+        // TCK-3053 — `include=mainPhoto` : les photos de toute la page en une requête (la ressource lit `getFirstMedia`
+        // sur la relation chargée), jamais une par bien.
+        if (in_array('mainPhoto', $this->requestedIncludes($request), true)) {
+            $query->with(['media' => fn ($media) => $media->where('collection_name', 'photos')]);
+        }
 
         $properties = $query->paginate($this->tailleDePage($request));
 
         return $this->paginated($properties, PropertyCatalogResource::collection($properties)->resolve($request));
+    }
+
+    /** @return list<string> */
+    private function requestedIncludes(IndexPropertyCatalogRequest $request): array
+    {
+        $raw = ParametreUnique::chaine($request, 'include');
+
+        return $raw === null ? [] : array_map('trim', explode(',', $raw));
     }
 
     /** `GET /api/admin/properties/{property}` — la fiche latérale. */

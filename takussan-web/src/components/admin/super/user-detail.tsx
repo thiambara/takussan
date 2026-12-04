@@ -39,6 +39,7 @@ import { cheminApi } from '@/lib/chemin-api';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useDemarrerImpersonation } from '@/hooks/useImpersonation';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 import { ImpersonationStartDialog } from './ImpersonationStartDialog';
@@ -151,6 +152,17 @@ function FicheDeLaPersonne({
   useEffect(() => {
     document.title = titre;
   }, [titre]);
+  const telephone = useMatchesMedia('(width < 48rem)');
+  if (telephone) {
+    return (
+      <div className="space-y-4" data-testid="fiche-de-la-personne">
+        <title>{titre}</title>
+        <FicheDuTelephone fiche={fiche} activiteSelf={activiteSelf} activiteTeam={activiteTeam} activiteEnCours={activiteEnCours} />
+        <UserSessionsTable userId={fiche.id} sessions={sessions} loading={sessionsEnCours} />
+        <UserProfilesSection user={fiche} />
+      </div>
+    );
+  }
   return (
     <div className="space-y-5" data-testid="fiche-de-la-personne">
       <title>{titre}</title>
@@ -167,6 +179,144 @@ function FicheDeLaPersonne({
         </div>
       </div>
     </div>
+  );
+}
+
+/* ──────────────────────────────────────────── Téléphone ──────────────────────────────────────────── */
+
+/** Un libellé de section du téléphone : 12/600 en capitales, espacé (maquette `console-f09-utilisateur`, `TelFiche`). */
+function LibelleDeSection({ children, id, className }: { readonly children: ReactNode; readonly id?: string; readonly className?: string }) {
+  return (
+    <h2 id={id} className={cn('mb-1.5 text-detail leading-normal font-semibold uppercase tracking-[0.06em] text-muted-foreground', className)}>
+      {children}
+    </h2>
+  );
+}
+
+/**
+ * Fidélité TCK-3087 (téléphone, maquette `TelFiche`) — le nom et la flèche de retour sont DÉCLARÉS à la barre de la
+ * coque (`DeclarerEnTete forme="detail"`) ; la page pose « qui » et les pastilles, une carte clé/valeur (téléphone,
+ * e-mail, sécurité, vue), « Dépannage » en boutons pleine largeur (« Débloquer » en tête quand le compte est
+ * verrouillé), puis l'activité en cartes listes sous des libellés en capitales. Mêmes gardes que le bureau : les gestes
+ * de dépannage au niveau qui les porte, ceux de « ⋯ » filtrés par `gestesDuMenu`.
+ */
+function FicheDuTelephone({
+  fiche,
+  activiteSelf,
+  activiteTeam,
+  activiteEnCours,
+}: {
+  readonly fiche: FicheDePersonne;
+  readonly activiteSelf: ActiviteDeLaPersonne[];
+  readonly activiteTeam: ActiviteDeLaPersonne[];
+  readonly activiteEnCours: boolean;
+}) {
+  const t = useTranslations('superAdmin.personnes.fiche');
+  const tActivite = useTranslations('superAdmin.personnes.fiche.activite');
+  const fmt = useFormatteurs();
+  const qui = useQui();
+  const peut = useAutorisation();
+  const nom = nomDeLaPersonne(fiche);
+  const [action, setAction] = useState<UserSupportAction | null>(null);
+  const support = peut('platform.users.support');
+  const gestes = support ? gestesDeDepannage(fiche) : [];
+  const debloquer = Boolean(fiche.locked_until) && support;
+  const telephoneNonVerifie = Boolean(fiche.phone) && fiche.phone_verified_at === null;
+  const operateurs = lienPermis('/super-admin/super-admins', peut);
+  const lignes: [string, ReactNode][] = [
+    ...(fiche.phone
+      ? ([[t('carte.telephone'), (
+          <Verifie key="tel" ok={fiche.phone_verified_at !== null} libelleOk={t('telVerifie')} libelleKo={t('telNonVerifie')}>
+            <span className="tabular-nums">{fiche.phone}</span>
+          </Verifie>
+        )]] as [string, ReactNode][])
+      : []),
+    ...(fiche.email
+      ? ([[t('carte.email'), (
+          <Verifie key="email" ok={fiche.email_verified_at !== null} libelleOk={t('emailVerifie')} libelleKo={t('emailNonVerifie')}>
+            <span className="truncate">{fiche.email}</span>
+          </Verifie>
+        )]] as [string, ReactNode][])
+      : []),
+    [t('carte.securite'), (
+      <Verifie key="2fa" ok={fiche.two_factor_enabled} libelleOk={t('deuxFActive')} libelleKo={t('deuxFInactive')}>
+        {t('deuxF')}
+      </Verifie>
+    )],
+    [t('carte.vue'), fiche.last_login_at ? fmt.dateTime(fiche.last_login_at) : t('jamaisVue')],
+  ];
+  const bouton = 'h-11 w-full rounded-md px-4 text-corps font-medium';
+  return (
+    <>
+      <DeclarerEnTete forme="detail" titre={nom} repli="/super-admin/users" />
+      <header className="space-y-2" data-testid="identite-telephone">
+        <div className="flex items-start gap-3">
+          <p className="min-w-0 flex-1 text-corps text-foreground" data-testid="qui-de-la-personne">{qui(quiDeLaFiche(fiche), 'fiche')}</p>
+          {/* La barre de la console ne porte pas les gestes déclarés (ADR-0142, amendement) : « ⋯ » reste dans la page,
+              sans grandir la ligne (marges négatives : le bouton de 44 px déborde sur l'interligne). */}
+          <div className="-my-3 flex-none">
+            <MenuDesGestes fiche={fiche} />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <EtatDeLaPersonne personne={fiche} />
+          {fiche.operator ? <StatusBadge tone="neutral" label={t('operateur')} /> : null}
+          {fiche.force_2fa_reconfigure ? <StatusBadge tone="attention" label={t('reconfigurer2fa')} /> : null}
+        </div>
+      </header>
+      {fiche.operator ? (
+        <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/50 px-3.5 py-2.5 text-ui leading-snug" data-testid="avis-operateur">
+          <Info className="mt-0.5 size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-encre-douce">
+            {t('avisOperateur', { niveau: qui([{ kind: 'operator', level: fiche.operator.level }], 'fiche') })}{' '}
+            {operateurs ? (
+              <Link href={operateurs} className="font-medium text-primary hover:underline">
+                {t('avisOperateurLien')}
+              </Link>
+            ) : null}
+          </p>
+        </div>
+      ) : null}
+      <dl className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card text-onglet" data-testid="carte-de-la-personne">
+        {lignes.map(([libelle, valeur]) => (
+          <div key={libelle} className="flex min-h-11 items-center gap-3 px-3.5 py-2.5">
+            <dt className="w-[6.25rem] flex-none text-muted-foreground">{libelle}</dt>
+            <dd className="min-w-0 flex-1">{valeur}</dd>
+          </div>
+        ))}
+      </dl>
+      {debloquer || gestes.length ? (
+        <section aria-labelledby="depannage-titre" data-testid="depannage">
+          <LibelleDeSection id="depannage-titre" className="mb-2">{t('depannage.titre')}</LibelleDeSection>
+          <div className="space-y-2">
+            {debloquer ? (
+              <Button type="button" className={bouton} onClick={() => setAction('unlock')}>
+                {t('depannage.unlock.label')}
+              </Button>
+            ) : null}
+            {gestes.map((g) => (
+              <Button key={g} type="button" variant="outline" className={bouton} onClick={() => setAction(g)}>
+                {t(`depannage.${CLE_DU_GESTE[g]}.label`)}
+              </Button>
+            ))}
+          </div>
+          {telephoneNonVerifie ? <p className="mt-2 text-ui text-muted-foreground">{t('depannage.telephone')}</p> : null}
+          {action ? <DialogueDeDepannage userId={fiche.id} action={action} onClose={() => setAction(null)} /> : null}
+        </section>
+      ) : null}
+      <section data-testid="activite">
+        <LibelleDeSection>{tActivite('self')}</LibelleDeSection>
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <ListeDActivite entrees={activiteSelf} cote="self" chargement={activiteEnCours} empilee />
+        </div>
+      </section>
+      <section>
+        <LibelleDeSection>{tActivite('team')}</LibelleDeSection>
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <ListeDActivite entrees={activiteTeam} cote="team" chargement={activiteEnCours} empilee />
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -744,7 +894,18 @@ function ActiviteEnDeuxOnglets({
   );
 }
 
-function ListeDActivite({ entrees, cote, chargement }: { readonly entrees: ActiviteDeLaPersonne[]; readonly cote: SideDActivite; readonly chargement: boolean }) {
+function ListeDActivite({
+  entrees,
+  cote,
+  chargement,
+  empilee = false,
+}: {
+  readonly entrees: ActiviteDeLaPersonne[];
+  readonly cote: SideDActivite;
+  readonly chargement: boolean;
+  /** Téléphone (`TelFiche`) : l'événement à 14/500, puis l'heure et le détail à 13, sans filet de tête. */
+  readonly empilee?: boolean;
+}) {
   const t = useTranslations('superAdmin.personnes.fiche.activite');
   const tEvenements = useTranslations('admin.audit.events');
   const fmt = useFormatteurs();
@@ -773,6 +934,18 @@ function ListeDActivite({ entrees, cote, chargement }: { readonly entrees: Activ
     if (e.impersonator) morceaux.push(t('viaImpersonation', { nom: e.impersonator.name || t('operateurInconnu') }));
     return morceaux.length ? morceaux.join(' · ') : null;
   };
+  if (empilee) {
+    return (
+      <ul className="divide-y divide-border" data-testid={`activite-${cote}`}>
+        {entrees.map((e) => (
+          <li key={e.id} className="px-3.5 py-2.5" data-testid="entree-d-activite">
+            <p className="text-onglet font-medium leading-snug">{phrase(e)}</p>
+            <p className="text-ui text-muted-foreground tabular-nums">{[quand(e.at), detail(e)].filter(Boolean).join(' · ')}</p>
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
     <ul className="divide-y divide-border border-t border-border" data-testid={`activite-${cote}`}>
       {entrees.map((e) => {

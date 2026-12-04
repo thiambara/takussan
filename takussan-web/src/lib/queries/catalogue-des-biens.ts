@@ -56,6 +56,8 @@ export interface BienDuCatalogue {
   readonly location: { readonly city: string | null };
   readonly agency: { readonly id: number; readonly name: string } | null;
   readonly trust: ConfianceDuBien;
+  /** TCK-3053 — la vignette de la carte du téléphone (`include=mainPhoto`, conversion `thumbnail`) ; `null` sans photo. */
+  readonly main_photo_url?: string | null;
 }
 
 export interface CatalogueDesBiens {
@@ -158,7 +160,7 @@ export function filtresDuCatalogueDepuisUrl(url: Pick<URLSearchParams, 'get'>): 
 export function requeteDuCatalogue(f: FiltresDuCatalogue): URLSearchParams {
   const qs = new URLSearchParams();
   qs.set('fields[properties]', CATALOGUE_FIELDS.join(','));
-  qs.set('include', 'address,agency');
+  qs.set('include', 'address,agency,mainPhoto');
   if (f.recherche) qs.set('filter[search]', f.recherche);
   if (f.agence) qs.set('filter[agency_id]', String(f.agence));
   if (f.statut) qs.set('filter[status]', f.statut);

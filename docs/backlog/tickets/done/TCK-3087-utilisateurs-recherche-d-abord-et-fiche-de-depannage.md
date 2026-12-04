@@ -248,3 +248,35 @@ Relevés frais après la dernière modification de la page (outil `scripts/fidel
 Rapports : `takussan-web/.fidelite/CLO09/TCK-3087/` (non versionné).
 
 AC-F2 et AC-F3 restent ouverts : refonte téléphone de la fiche non faite. AC-F4 ouvert : « en-tête du téléphone » à 6,4 % (fiche), « barre d'onglets » jusqu'à 8,79 % (liste), rail 2,93 % et colonne 7,75 % (liste, écran 3).
+
+#### Passe 09b (2026-12-04) — refonte du téléphone d'après `console-f09-utilisateur`
+
+**Décision de la session** : on refait la fiche au téléphone et on déclare `DeclarerEnTete forme="detail"` (« ← Awa Ndiaye », repli `/super-admin/users`). La page au téléphone (`FicheDuTelephone`) contient :
+- la ligne « qui » en `text-corps`, le « ⋯ » dans la ligne, et les pastilles d'état ;
+- la carte compacte Téléphone · E-mail · Sécurité · Vue, avec les clés `superAdmin.personnes.fiche.carte.*` (`wo` = texte français) ;
+- « Dépannage » en boutons pleine largeur de 44 px, « Débloquer » en bouton principal ;
+- « Ce qu'elle a fait » et « Ce que l'équipe a fait », en cartes à lignes empilées ;
+- puis les sessions et les profils.
+
+Test front : « Fidélité (clôture du 2026-12-04) — téléphone ». Il vérifie la déclaration, la carte et « Débloquer ». L'ablation (`forme="liste"`) le remet au rouge.
+
+Le relevé a-0 porte sur Awa Ndiaye, semée et verrouillée. Le semis a été annulé.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| utilisateur a-0 · telephone | 16 | 7 | 3 · 13 | 8,79 | en-tête 0,01 |
+| utilisateur a-1 · telephone | 16 | 7 | 3 · 17 | 82,16 | en-tête 97,37 |
+| utilisateur a-2 · telephone | 16 | 7 | 3 · 22 | 57,45 | en-tête 97,37 |
+| utilisateur a-3 · telephone | 16 | 7 | 3 · 22 | 57,45 | en-tête 97,37 |
+| utilisateur a-4 · telephone | 11 | 11 | 4 · 12 | 14,3 | en-tête 5,48 |
+| utilisateur a-5 · telephone | 4 | 14 | 8 · 19 | 20,56 | en-tête 4,61 |
+
+L'en-tête de a-0 au téléphone passe de 6,4 à 0,01 %, et les conformes de 11 à 16.
+
+**Écarts acceptés** :
+- (1) Données. Le téléphone non vérifié, l'activité vide et « Cliente · aucune agence » viennent de la personne semée.
+- (2) Brique. Le bord des boutons et l'« en-tête du téléphone » de a-4 et a-5 (5,48 et 4,61 %, zone de la coque) sont signalés.
+- (5) Outil. Le rapprochement de `lucide-x`.
+- a-1 à a-3 : feuille « ⋯ » ouverte, voile à 97 %.
+
+**AC-F** : inchangés. AC-F2 et AC-F3 restent ouverts, avec les écarts expliqués ci-dessus. AC-F4 reste ouvert (zone de la coque).

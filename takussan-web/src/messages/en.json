@@ -15734,7 +15734,7 @@
         "ouvrirLaFiche": "Open the agency",
         "retourALaFile": "Back to the queue",
         "identifiantDejaPorte": "{identifiant} already used by {agences}",
-        "identifiantPartageAide": "This is not always fraud (same manager), but check it before deciding.",
+        "identifiantPartageAide": "Two agencies declare the same {identifiant}. This is not always fraud (same manager), but check it before deciding.",
         "voirLAgence": "See {agence}",
         "piecesTitre": "Documents · {n} of {total}",
         "touchezPourAgrandir": "tap to enlarge",
@@ -20204,6 +20204,12 @@
           "export": "Export of their data",
           "demandeLe": "requested on {date}",
           "effacement": "Erasure scheduled on {date}"
+        },
+        "carte": {
+          "telephone": "Phone",
+          "email": "Email",
+          "securite": "Security",
+          "vue": "Seen"
         }
       }
     },
@@ -20532,7 +20538,8 @@
           "expire": "{jours, plural, =0 {KYC: expires today} other {KYC: expires in # d}}",
           "aCompleter": "KYC to complete",
           "rejete": "KYC rejected",
-          "nonVerifie": "KYC not verified"
+          "nonVerifie": "KYC not verified",
+          "verifieCourt": "KYC verified · {date}"
         }
       },
       "apercu": {

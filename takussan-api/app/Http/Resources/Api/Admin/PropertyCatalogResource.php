@@ -7,6 +7,7 @@ use App\Models\Address;
 use App\Models\Agency;
 use App\Models\Property;
 use App\Services\Admin\PropertyCatalog;
+use App\Services\Media\PublicPhotoUrl;
 use Illuminate\Http\Request;
 
 /**
@@ -41,6 +42,11 @@ class PropertyCatalogResource extends BaseResource
             'location' => ['city' => $address instanceof Address ? $address->city : null],
             'agency' => $agency instanceof Agency ? ['id' => $agency->id, 'name' => $agency->name] : null,
             'trust' => PropertyCatalog::trustOf($this->resource),
+            // TCK-3053 — la vignette de la carte du téléphone, sur `include=mainPhoto` seulement (le contrôleur charge
+            // alors les photos de la page) : conversion publique `thumbnail`, jamais l'original, filigrane respecté.
+            'main_photo_url' => $this->when($this->resource->relationLoaded('media'), fn () => ($media = $this->resource->getFirstMedia('photos')) !== null
+                ? PublicPhotoUrl::upTo($media, 'thumbnail', fn () => $this->resource->requiresWatermark())
+                : null),
         ];
     }
 }

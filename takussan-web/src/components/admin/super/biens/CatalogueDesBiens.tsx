@@ -194,14 +194,23 @@ export function CatalogueDesBiens() {
   ];
 
   const carte = (b: BienDuCatalogue) => (
-    <button type="button" onClick={() => ouvrir(b.id)} className="block w-full min-w-0 text-left" aria-label={t('table.ouvrir', { titre: b.title })}>
-      <span className="block truncate text-[0.9375rem] font-semibold">{b.title}</span>
-      <span className="block truncate text-[0.8125rem] text-muted-foreground">
-        {b.agency?.name ?? '—'} · {prix(b)}
+    <button type="button" onClick={() => ouvrir(b.id)} className="flex w-full min-w-0 items-start gap-3 text-left" aria-label={t('table.ouvrir', { titre: b.title })}>
+      {/* TCK-3053 — la vignette de 64 px de la maquette (`console-biens`, téléphone) ; un fond seul sans photo. */}
+      <span className="block size-16 flex-none overflow-hidden rounded-lg bg-muted" data-testid="catalogue-vignette">
+        {b.main_photo_url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- conversion publique déjà dimensionnée par l'API (`thumbnail`).
+          <img src={b.main_photo_url} alt="" loading="lazy" className="size-full object-cover" />
+        ) : null}
       </span>
-      <span className="mt-1 flex flex-wrap gap-1.5">
-        <PastilleDeStatut statut={b.status} />
-        <PastillesDeConfiance trust={b.trust} />
+      <span className="block min-w-0 flex-1">
+        <span className="block truncate text-[0.9375rem] font-semibold">{b.title}</span>
+        <span className="block truncate text-[0.8125rem] text-muted-foreground">
+          {b.agency?.name ?? '—'} · {prix(b)}
+        </span>
+        <span className="mt-1 flex flex-wrap gap-1.5">
+          <PastilleDeStatut statut={b.status} />
+          <PastillesDeConfiance trust={b.trust} />
+        </span>
       </span>
     </button>
   );

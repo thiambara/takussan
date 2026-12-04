@@ -223,3 +223,21 @@ Relevé neuf de chaque écran après 3e87781ac, contre les références gelées 
 **AC-F**
 
 - AC-F2 et AC-F3 : non cochés — vignette du téléphone (API), a-4 non relevé au téléphone (la perturbation ne trouve pas « Archiver… » dans la barre du lot), fiche séparée. AC-F4 : non coché, rail 0,09 et colonne 0,15 tiennent hors support (colonne 3,34, coque) et hors en-tête de détail au téléphone (coque). AC-F6 : inchangé.
+
+#### Passe 09b (2026-12-04) — la vignette du téléphone
+
+**Décision de la session** : la vignette principale entre dans l'API du catalogue, en lecture seule. On la demande par `include=mainPhoto` (`AllowedInclude::custom`, lu par le contrôleur) et on la sert en `main_photo_url`, qui est la conversion `thumbnail` passée par `PublicPhotoUrl::upTo` (filigrane). Le contrôleur charge les photos de toute la page en une seule requête. Sans l'include, la clé est absente. Le téléphone l'affiche à 64 px (`size-16`, `rounded-lg`). La ligne est documentée dans `docs/spatie-query-builder.md`.
+
+Les tests :
+- PHP : `test_main_photo_is_served_on_include_without_a_query_per_row`. Il vérifie que la page fait le même nombre de requêtes avec 2 biens qu'avec 20, qu'un bien sans photo donne `null` et que la clé est absente sans l'include. Il était rouge avant la modification (400 sur l'include inconnu). L'ablation du chargement anticipé le remet au rouge (25 requêtes au lieu de 7).
+- Front : `properties-console`, test « TCK-3053 — vignette de 64 px ».
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| console-biens a-0 · telephone | 30 | 18 | 17 · 6 | 22,43 | en-tête 0,01 · onglets 0,43 |
+| console-biens a-0 · 1440 | 68 | 51 | 22 · 19 | 11,21 | rail 0,09 · colonne 0,15 |
+| console-biens a-0 · 1280 | 68 | 49 | 22 · 18 | 11,02 | rail 0,09 · colonne 0,15 |
+
+Au téléphone, la vignette est relevée à 64 × 64 des deux côtés (10 nœuds d'image côté produit, 12 côté maquette : ce sont les données de dev). Le reste des écarts est déjà expliqué plus haut : données, brique, choix de la `## Livraison`.
+
+**AC-F** : inchangés. AC-F2 et AC-F3 ne sont pas à zéro (données de dev, a-4 non relevé au téléphone). AC-F4 : rail et colonne tiennent, la coque reste hors périmètre.

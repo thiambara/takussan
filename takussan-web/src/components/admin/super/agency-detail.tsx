@@ -307,7 +307,7 @@ function BackToAgencies() {
 }
 
 /** La pastille KYC de l'en-tête : les tons de la liste des agences (TCK-3083), la phrase préfixée de « KYC ». */
-function PastilleKycDeLaFiche({ kyc }: { readonly kyc?: AdminAgencyKyc }) {
+function PastilleKycDeLaFiche({ kyc, court = false }: { readonly kyc?: AdminAgencyKyc; readonly court?: boolean }) {
   const t = useTranslations('superAdmin.ficheAgence.kyc.pastille');
   const fmt = useFormatteurs();
   const [maintenant] = useState(() => Date.now());
@@ -325,7 +325,8 @@ function PastilleKycDeLaFiche({ kyc }: { readonly kyc?: AdminAgencyKyc }) {
       texte = expire === null ? t('verifie') : t('expire', { jours: joursEntre(maintenant, expire) });
       break;
     case 'verified':
-      texte = kyc.expires_at ? t('verifieJusquAu', { date: date(kyc.expires_at) }) : t('verifie');
+      // Téléphone (`TelApercu`) : « KYC vérifié · 12 mars 2027 », la forme courte qui tient à côté des gestes.
+      texte = kyc.expires_at ? t(court ? 'verifieCourt' : 'verifieJusquAu', { date: date(kyc.expires_at) }) : t('verifie');
       break;
     case 'missing':
     case 'pending':
@@ -476,7 +477,7 @@ function IdentiteDuTelephone({ agency, menu }: { readonly agency: AdminAgencyDet
           <p className="text-corps" data-testid="ligne-de-l-agence">{ligne}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <StatusBadge tone={STATUS_TONES[status] ?? 'neutral'} label={tStatus(status)} />
-            <PastilleKycDeLaFiche kyc={agency.kyc} />
+            <PastilleKycDeLaFiche kyc={agency.kyc} court />
           </div>
         </div>
         <div className="flex flex-none items-center gap-2">

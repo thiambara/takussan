@@ -104,6 +104,18 @@ describe('la table : « Confiance », le compte, les filtres en paramètres de l
     expect(api.appels().some((a) => a.chemin.startsWith('/api/properties'))).toBe(false);
   });
 
+  it('TCK-3053 — la carte du téléphone porte la vignette de 64 px, demandée par `include=mainPhoto`', async () => {
+    servirLeCatalogue([{ ...SIGNALE, main_photo_url: 'https://cdn.test/12-thumbnail.jpg' }, { ...VERROUILLE, main_photo_url: null }]);
+    rendre(<CatalogueDesBiens />, { compte: COMPTE, gestes: SUPER, url: '' });
+    await screen.findByTestId('catalogue-bien-12');
+    const [requete] = requetesDuCatalogue();
+    expect(requete.get('include')).toBe('address,agency,mainPhoto');
+    const vignettes = screen.getAllByTestId('catalogue-vignette');
+    expect(vignettes).toHaveLength(2);
+    expect(vignettes[0].querySelector('img')).toHaveAttribute('src', 'https://cdn.test/12-thumbnail.jpg');
+    expect(vignettes[1].querySelector('img')).toBeNull();
+  });
+
   it('`filter[trust]` et les autres filtres de l’URL partent dans la requête', async () => {
     servirLeCatalogue([VERROUILLE]);
     rendre(<CatalogueDesBiens />, { compte: COMPTE, gestes: SUPER, url: 'filter%5Btrust%5D=hold&filter%5Bagency_id%5D=4&sort=price' });

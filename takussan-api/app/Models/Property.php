@@ -259,6 +259,9 @@ class Property extends AbstractModel implements HasMedia
             // TCK-2905 (ADR-0117 § 4) — `stats_30d` (vues, contacts, visites sur 30 jours), amorcé pour la page
             // par `PropertyController::index` seul ; jamais un champ de `fields[properties]` (ADR-0021).
             AllowedInclude::custom('stats30d', new InclusionLueParLeControleur),
+            // TCK-3053 — `main_photo_url` du catalogue de la console (`GET /api/admin/properties`), la vignette de la
+            // carte du téléphone : le contrôleur du catalogue charge les photos pour toute la page. Ailleurs, sans effet.
+            AllowedInclude::custom('mainPhoto', new InclusionLueParLeControleur),
         ];
     }
 

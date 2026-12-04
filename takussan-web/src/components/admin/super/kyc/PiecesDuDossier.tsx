@@ -50,7 +50,7 @@ function VignetteDePiece({ type, piece, onOuvrir }: { readonly type: string; rea
   if (!piece) {
     return (
       <div className="min-w-0" data-testid={`vignette-${type}`}>
-        <div className="flex h-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-muted/40 text-detail text-muted-foreground max-md:h-28">
+        <div className="flex h-[6rem] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-muted/40 text-detail text-muted-foreground max-md:h-28">
           <FileText className="size-5" strokeWidth={1.5} aria-hidden="true" />
           {t('documentMissing')}
         </div>
@@ -64,7 +64,7 @@ function VignetteDePiece({ type, piece, onOuvrir }: { readonly type: string; rea
         type="button"
         onClick={onOuvrir}
         aria-label={t('ouvrirLaPiece', { piece: nom })}
-        className="flex h-24 w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-2 outline-none transition-colors hover:border-primary focus-visible:ring-3 focus-visible:ring-ring max-md:h-28"
+        className="flex h-[6rem] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 p-2 outline-none transition-colors hover:border-primary focus-visible:ring-3 focus-visible:ring-ring max-md:h-28"
       >
         {estImage(piece) ? (
           // eslint-disable-next-line @next/next/no-img-element -- lien signé de 15 min, servi par le relais.
@@ -76,13 +76,15 @@ function VignetteDePiece({ type, piece, onOuvrir }: { readonly type: string; rea
           </span>
         )}
       </button>
-      <p className="mt-1.5 truncate text-detail font-medium max-md:text-sm">
-        {piece.document_number ? `${nom} · ${piece.document_number}` : nom}
+      {/* Téléphone (maquette `console-f09-kyc` a-1) : le nom seul, 14/500 sur 21 ; le numéro au bureau. */}
+      <p className="mt-1.5 truncate text-detail font-medium max-md:text-onglet max-md:leading-normal">
+        {nom}
+        {piece.document_number ? <span className="max-md:hidden">{` · ${piece.document_number}`}</span> : null}
       </p>
       {piece.document_expires_at ? (
         <KycEcheance value={piece.document_expires_at} />
       ) : (
-        <p className="truncate text-[0.6875rem] text-muted-foreground max-md:text-detail">{t('sansEcheance')}</p>
+        <p className="truncate text-[0.6875rem] text-muted-foreground max-md:text-ui max-md:leading-normal">{t('sansEcheance')}</p>
       )}
     </div>
   );

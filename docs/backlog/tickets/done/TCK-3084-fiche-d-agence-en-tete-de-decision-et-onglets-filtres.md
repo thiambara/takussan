@@ -250,3 +250,33 @@ Relevés frais après la dernière modification de la page (outil `scripts/fidel
 Rapports : `takussan-web/.fidelite/CLO09/TCK-3084/` (non versionné).
 
 AC-F2 et AC-F3 restent ouverts : refonte téléphone non faite, absents du téléphone sans alias. AC-F4 ouvert : « en-tête du téléphone » à 5,61 et 5,87 % (écrans 8 et 5), zone de coque signalée.
+
+#### Passe 09b (2026-12-04) — refonte du téléphone d'après `console-f09-agence`
+
+**Décision de la session** : on refait au téléphone toute la page sous l'en-tête de détail, qui était déjà déclaré. Ce qui change :
+- Les chiffres de santé sont rendus à la taille de la maquette au téléphone : carte `px-3 py-2.5`, valeur `text-titre-court`, libellé en graisse normale.
+- L'aperçu montre « Derniers événements » : un intitulé en capitales `text-detail`, une carte `rounded-xl` et trois lignes empilées (titre `text-onglet`, puis la ligne date · détail en `text-ui`). La boîte du bureau, avec « Tout l'historique », est masquée au téléphone.
+- La pastille KYC prend sa forme courte au téléphone (« KYC vérifié · {date} », clé `superAdmin.ficheAgence.kyc.pastille.verifieCourt`, `wo` = texte français). La forme longue passait sur deux lignes (+28 px).
+
+Les relevés a-0 et a-1 sont faits sur une agence semée : Ndar Immo, active, KYC vérifié, avec son admin Moussa Diop. a-5 est relevé sur Ziguinchor Logis, suspendue. Les semis ont été annulés, sans différence persistante entre les tables.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| agence a-0 · telephone | 6 | 11 | 4 · 24 | 10,9 | en-tête 4,33 |
+| agence a-0 · 1440 | 75 | 26 | 5 · 15 | 3,77 | rail 0,09 · colonne 0,03 |
+| agence a-0 · 1280 | 75 | 26 | 5 · 15 | 4,03 | rail 0,09 · colonne 0,03 |
+| agence a-1 · telephone | 6 | 11 | 4 · 24 | 10,9 | en-tête 4,33 |
+| agence a-1 · 1440 | 71 | 21 | 11 · 24 | 7,29 | rail 0,09 · colonne 0,03 |
+| agence a-1 · 1280 | 71 | 21 | 11 · 24 | 7,33 | rail 0,09 · colonne 0,03 |
+| agence a-2 · telephone | 7 | 9 | 5 · 22 | 14,54 | en-tête 0,01 |
+| agence a-5 · telephone | 4 | 10 | 7 · 29 | 19,48 | en-tête 5,87 |
+| agence a-6 · telephone | 6 | 7 | 8 · 21 | 9,64 | en-tête 0,01 |
+| agence a-7 · telephone | 7 | 7 | 7 · 22 | 10,75 | en-tête 0,01 |
+| agence a-8 · telephone | 7 | 9 | 5 · 19 | 21,47 | en-tête 5,61 |
+
+**Écarts acceptés** :
+- (2) Brique. La coque ignore les `actions` déclarées, donc « Profil public » et « ⋯ » restent dans la page. L'« en-tête du téléphone » à 4,33 % (a-0, a-1), 5,61 % (a-8) et 5,87 % (a-5) vient de là, dans la zone de la coque : c'est signalé, pas corrigé ici.
+- (4) Choix déjà assumé. La boîte « Identité » et la santé à six chiffres.
+- (1) Données. Pour les onglets et les tuiles, le décalage tient au nombre de membres, de biens et d'événements de dev.
+
+**AC-F** : inchangés. AC-F2 et AC-F3 restent ouverts : les absents du téléphone n'ont pas d'alias. AC-F4 reste ouvert : l'en-tête est encore entre 4,33 et 5,87 % (coque).

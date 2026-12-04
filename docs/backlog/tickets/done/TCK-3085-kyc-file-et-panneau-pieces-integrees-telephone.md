@@ -224,3 +224,50 @@ Relevés frais après la dernière modification de la page (outil `scripts/fidel
 Rapports : `takussan-web/.fidelite/CLO09/TCK-3085/` (non versionné).
 
 AC-F2 et AC-F3 restent ouverts : état des pièces (images, NINEA partagé) non semé, absents sans alias. AC-F4 ouvert : « en-tête » et « barre du haut » à 7,11 % (écran 1, téléphone), « barre du haut » à 5,44 % (écran 2, téléphone).
+
+#### Passe 09b (2026-12-04) — l'état de la maquette semé
+
+**Décision de la session** : semer l'état de la maquette dans des lignes NEUVES, puis relever.
+- Keur Immo Mbour : dossier soumis il y a 5 jours, NINEA `007188202G3` et trois pièces en image (RCCM, NINEA, pièce du dirigeant avec numéro et échéance à +15 mois).
+- Teranga Logis : même NINEA, dossier soumis il y a 5 h.
+
+Tous les semis sont faits sous le verrou et annulés à la fin. Le seul écart restant entre les tables vient des tâches transitoires (`jobs`, `scheduled_task_runs`).
+
+**Défauts corrigés** :
+- Au téléphone, l'écran du dossier déclare `DeclarerEnTete forme="detail"` (« ← Keur Immo Mbour », repli vers la file). La barre propre au dossier ne reste qu'en tablette. L'en-tête passe de 7,11 à 0,01 % (a-1, téléphone).
+- Au téléphone, les onglets de la file deviennent des puces : 36 px, `rounded-full`, l'active en encre pleine.
+- Les vignettes des pièces passent à 96 px fixes (`h-[6rem]`), au lieu de 86,4 px avec la densité.
+- Au téléphone, l'étiquette d'une pièce montre le nom seul, en 14/500 sur 21, et « Sans échéance » passe en 13 sur 19,5. Le numéro reste au bureau.
+- L'avis « NINEA déjà porté par … » reçoit l'aide de la maquette (« Deux agences déclarent le même {identifiant}. … » ; `wo` = texte français) et le lien « Voir … » à droite (sous le texte au téléphone), en `leading-normal`.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| kyc a-0 · telephone | 0 | 12 | 16 · 3 | 9,14 | en-tête 7,11 · onglets 8,19 · barre du haut 7,11 |
+| kyc a-0 · 1440 | 76 | 21 | 4 · 7 | 8,61 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| kyc a-0 · 1280 | 76 | 21 | 4 · 7 | 8,33 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| kyc a-1 · telephone | 4 | 9 | 11 · 10 | 15,03 | en-tête 0,01 · barre du haut 0,01 |
+| kyc a-1 · 1440 | 76 | 21 | 4 · 7 | 8,61 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| kyc a-1 · 1280 | 76 | 21 | 4 · 7 | 8,33 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| kyc a-2 · telephone | 0 | 3 | 0 · 20 | 23,31 | barre du haut 5,44 |
+| kyc a-2 · 1440 | 76 | 21 | 4 · 10 | 80,13 | rail 99,69 · colonne 99,75 · tête de page 99,02 |
+| kyc a-2 · 1280 | 76 | 21 | 4 · 10 | 76,21 | rail 99,69 · colonne 99,75 · tête de page 99,02 |
+| kyc a-3 · telephone | 4 | 13 | 12 · 7 | 77,33 | en-tête 96,46 · barre du haut 96,46 |
+| kyc a-3 · 1440 | 77 | 20 | 4 · 8 | 9 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| kyc a-3 · 1280 | 76 | 21 | 4 · 8 | 9,36 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| kyc a-4 · telephone | 4 | 22 | 13 · 7 | 59,68 | en-tête 96,46 · barre du haut 96,46 |
+| kyc a-4 · 1440 | 78 | 28 | 4 · 8 | 8,67 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| kyc a-4 · 1280 | 78 | 28 | 4 · 8 | 8,11 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| kyc a-6 · telephone | 0 | 6 | 23 · 16 | 13,36 | en-tête 7,11 · onglets 8,19 · barre du haut 7,11 |
+| kyc a-6 · 1440 | 72 | 19 | 7 · 13 | 11,67 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| kyc a-6 · 1280 | 72 | 19 | 7 · 13 | 11,7 | rail 0,09 · colonne 0,03 · tête de page 0 |
+
+**Écarts acceptés** :
+- (2) Brique. Au téléphone, la tête de `PageDeConsole` décale la liste (a-0, a-6 : « en-tête »/« barre du haut » 7,11 %, « onglets » 8,19 %), et la largeur du titre de `PageHeader` décale le bureau. Ce sont des zones de la coque et de la brique : signalé.
+- (4) Choix déjà assumé. La pastille « Soumis » dans l'en-tête du dossier, la barre collante à la place de la feuille du bas (a-3 et a-4 au téléphone : voile à 96 %), et la vignette de PDF rendue par une icône.
+- (1) Données. Le déposant et l'ancienneté (« soumis il y a 3 j par Mamadou Thiaw ») ne sont pas servis par l'API.
+- (5) Outil. Les libellés de la pièce du dirigeant sont rapprochés de l'intérieur de la vignette de la maquette, qui contient le texte « Carte d'identité ».
+- a-2 (visionneuse) : le voile plein écran explique les 80 % au bureau.
+
+**a-7 : non reproductible.** La base de dev contient déjà deux dossiers soumis. Pour vider la file, il faudrait modifier des lignes existantes, ce que les semis s'interdisent : ils ne font qu'ajouter.
+
+**AC-F** : inchangés (AC-F2, F3 et F4 ouverts pour les raisons ci-dessus, AC-F5 et F6 cochés).

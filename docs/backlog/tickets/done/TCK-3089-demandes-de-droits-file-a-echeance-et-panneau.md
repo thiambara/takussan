@@ -213,3 +213,35 @@ Relevés frais après la dernière modification de la page (outil `scripts/fidel
 Rapports : `takussan-web/.fidelite/CLO09/TCK-3089/` (non versionné).
 
 AC-F2 et AC-F3 restent ouverts : alerte d'effacement à trancher, téléphone sous `PageDeConsole`, absents sans alias. AC-F4 ouvert : « tête de page » à 1,19 % à 1280 (écrans 1 et 2, panneau ouvert).
+
+#### Passe 09b (2026-12-04) — l'ocre de l'alerte d'effacement
+
+**Décision de la session** : l'alerte d'effacement prend l'ocre (`warning`) de la maquette, comme tout avertissement. Le rouge reste sur le bouton qui efface.
+
+Ce qui était déjà en place :
+- La note du panneau (« … dépasse l'échéance du 7 déc. », `PanneauDeDemande`) est déjà `text-warning`, et le produit la rend : rien à changer.
+
+Ce que montre la comparaison :
+- L'écart venait de l'outil (5) : il appariait le triangle ocre de cette note à celui du bandeau d'urgence.
+- Dans la maquette, le bandeau d'urgence est un `lucide-circle-alert` rouge, que le produit dessinait en triangle.
+
+**Défaut corrigé** : l'icône du bandeau devient `CircleAlert` (rouge), comme dans la maquette.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
+|---|---|---|---|---|---|
+| droits a-0 · telephone | 30 | 5 | 1 · 6 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-0 · 1440 | 70 | 36 | 11 · 12 | 3,85 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-0 · 1280 | 70 | 36 | 11 · 12 | 4,11 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-1 · telephone | 30 | 5 | 1 · 6 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-1 · 1440 | 70 | 29 | 9 · 35 | 9,5 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-1 · 1280 | 70 | 29 | 9 · 35 | 10,2 | rail 0,09 · colonne 0,03 · tête de page 1,19 |
+| droits a-2 · telephone | 30 | 5 | 1 · 6 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-2 · 1440 | 70 | 33 | 8 · 30 | 9,9 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-2 · 1280 | 70 | 33 | 8 · 30 | 10,64 | rail 0,09 · colonne 0,03 · tête de page 1,19 |
+
+**Restes et écarts acceptés** :
+- (1) Données. La seconde ligne du bandeau de la maquette (« Rectification de Coumba Diouf, échue depuis 2 jours ; effacement d'Aminata Ba… ») demande des données que l'API ne sert pas : −18 px.
+- (2) Brique. La « tête de page » à 1,19 % à 1280 (a-1 et a-2), en zone de brique.
+- Au téléphone, a-1 et a-2 rendent le même relevé que a-0 : la perturbation n'ouvre pas le panneau au téléphone. Ce n'est pas éprouvé.
+
+**AC-F** : inchangés (AC-F2, F3 et F4 ouverts ; AC-F5 et F6 cochés).
