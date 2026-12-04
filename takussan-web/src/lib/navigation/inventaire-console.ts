@@ -35,6 +35,7 @@ import {
   Server,
   ShieldAlert,
   ShieldCheck,
+  Settings,
   SlidersHorizontal,
   Sparkles,
   Tags,
@@ -366,7 +367,8 @@ export const FAMILLES_DE_CONSOLE: readonly FamilleDeConsole[] = [
         id: 'parametres',
         href: '/super-admin/settings',
         cleLibelle: 'settings',
-        icone: SlidersHorizontal,
+        // Clôture finale (2026-12-04) — la colonne des maquettes `console-f13-*` dessine `settings`, pas `sliders`.
+        icone: Settings,
         // `GET admin/settings` ne déclare aucun geste ; `platform.settings.manage` ne garde que les réglages de
         // recherche lus par la même page. La page s'ouvre donc au `super_admin` seul.
         geste: SA,
