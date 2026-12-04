@@ -86,8 +86,8 @@ Lit (aucune route neuve ici, toutes de TCK-3071) :
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3072.json` (modèle de TCK-2684) : les quatorze écrans de `console-f13-sante` a=a cités plus haut, persona (`super_admin`, `viewer`) et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket** et entrée dans `references/retenues.json`.
-- [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9, [ADR-0107](../../../adr/0107-la-densite-du-bureau-est-un-jeu-de-jetons.md)), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
+- [x] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9, [ADR-0107](../../../adr/0107-la-densite-du-bureau-est-un-jeu-de-jetons.md)), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques (coque, `SousNavigation`) ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 360, aucune pastille d'état ni bouton coupé (`scrollWidth − innerWidth = 0`) ; à 1280, le panneau de détail des tâches s'ouvre sans masquer la colonne « Rejeu » ; à 1024 et 768, pas de défilement horizontal du document.
@@ -108,34 +108,27 @@ Lit (aucune route neuve ici, toutes de TCK-3071) :
 
 ### Fidélité (clôture finale du 2026-12-04)
 
-Passes précédentes : voir l'historique git (tableau des 14 écrans × 3 appareils du 2026-12-04, défauts corrigés dans `sante/pieces.tsx`, `failed-jobs.tsx`, `scheduler.tsx`, `EnTeteDeLaSante.tsx`).
-
-Écran de tête re-relevé sur l'arbre final (front `localhost:3001`, `--attente 2500`), doublure `--fixtures 3072B-sante-incident-erreur.json` (scratchpad, rien en base) : SMS dégradé depuis 12 min avec message brut, planificateur `meta.late = 1`, `meta.failed = 1`, groupes `meta.total = 3` — `meta.fixtures.appliquees` = santé, groupes, planificateur. Rapports : `takussan-web/.fidelite/CLO3B/c-3072b-a-0-<appareil>/`.
+Passes précédentes : voir l'historique git. Écran de tête re-relevé vers 13:40 sur l'arbre courant (front `localhost:3001`, `--attente 2500`), doublure `--fixtures 3072B-sante-incident-erreur.json` (scratchpad, rien en base : SMS dégradé, planificateur `meta.late = 1`, `meta.failed = 1`, groupes `meta.total = 3, types = 2`). Rapports : `takussan-web/.fidelite/CLO3F/c-3072-0-<appareil>/`.
 
 | écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels | zones |
 |---|---|---|---|---|---|
-| `console-f13-sante` a-0 · telephone | 31 | 17 | 7 · 3 | 13,5 | ≤ 0,5 partout |
-| `console-f13-sante` a-0 · bureau-1440 | 70 | 64 | 8 · 4 | 5,47 | ≤ 0,5 partout (onglets 0,36) |
-| `console-f13-sante` a-0 · bureau-1280 | 70 | 64 | 8 · 4 | 5,85 | ≤ 0,5 partout (onglets 0,36) |
-
-**La zone « onglets » à 3,29 % n'était pas l'écart de la famille 13** : c'était un état. La doublure d'avant ne réécrivait que `data` du planificateur, pas `meta` ; le point « à regarder » de « Planificateur » et le compteur « 3 » de « Tâches en échec » manquaient. Avec l'état de la maquette, la zone tombe à 0,36 %.
+| `console-f13-sante` a-0 · telephone | 31 | 15 | 9 · 9 | 14,49 | ≤ 0,08 |
+| `console-f13-sante` a-0 · bureau-1440 | 71 | 64 | 7 · 4 | 5,52 | ≤ 0,36 (onglets) |
+| `console-f13-sante` a-0 · bureau-1280 | 71 | 64 | 7 · 6 | 6,09 | ≤ 0,36 (onglets) |
 
 **Écarts acceptés, par catégorie :**
 
-- **1 · donnée** : files de la base de dev (« IA », « Générale », « Longues », « Médias », « Notifications urgentes », « Rapprochement », « Webhook Lemon Squeezy » contre « Paiements », « Notifications », « Défaut », « Radar ») ; « rien en attente » (aucune file vide en dev) ; heures et durées.
-- **2 · brique partagée** : `SousNavigation` du téléphone (14 px sur 33 contre 15 sur 48, ADR-0142) ; trait et encre des icônes de la coque.
+- **1 · donnée** : files de la base de dev (« IA », « Générale », « Longues », « Médias », « Notifications urgentes », « Rapprochement », « Webhook Lemon Squeezy » contre « Paiements », « Notifications », « Défaut », « Radar », et le chevron de la rangée « Radar » au bureau) ; « rien en attente » ; heures et durées. Au téléphone, les six files de dev occupées (« plus ancienne 1 s ») allongent la grille de 280 px : « Tout le reste » descend à y 797 et « Relancer les sondes » (bas de page) passe sous le pli, d'où ses deux absents.
+- **2 · brique partagée** : `SousNavigation` du téléphone (14 px sur 33 contre 15 sur 48, ADR-0142) ; trait et encre des icônes de la coque ; boîtes « Santé » et « Plateforme » de la colonne et du rail à 1280.
 - **3 · encre opaque** : textes de la colonne et icônes de l'en-tête du téléphone (`rgba(31,24,17,.8)` → `rgb(76,70,65)`).
-- **5 · appariement** : point de l'onglet « Planificateur » apparié par son texte (« À regarder » dans la maquette, « 2 tâches planifiées à regarder » en `sr-only` dans le produit) ; chevrons du téléphone appariés par rangée ; lien d'évitement « Aller au contenu principal ».
-- Coque, signalé : icône de l'entrée « Paramètres » de la colonne (`lucide-sliders-horizontal` contre `lucide-settings`).
+- **5 · appariement** : point de l'onglet « Planificateur » (« À regarder » contre `sr-only`) ; chevrons du téléphone appariés par rangée ; lien d'évitement « Aller au contenu principal » ; sous-titre `sr-only` du téléphone.
+- Coque, signalé : icône de l'entrée « Paramètres » (`lucide-sliders-horizontal` contre `lucide-settings`).
 
-**Défauts corrigés dans cette passe** (`system-health.tsx`) :
+**Défauts corrigés dans cette passe** (`system-health.tsx`, `LigneARegarder`) : au téléphone, « Tâches planifiées » et « Tâches en échec » disent leur nom seul, puis leur état en dessous, comme la maquette : « Tâches planifiées » / « 1 en retard · 1 en échec », « Tâches en échec : 3 » / « 2 types · plus ancienne il y a 46 min » (`meta.types` et `meta.oldest_failed_at` des groupes). Relevé : « Tâches planifiées » n'est plus absent (y 341,5, deux lignes de 22,5 et 19,5). Clé neuve : `superAdmin.sante.etat.aRegarder.echecs.nomCompte` (fr, en, wo = fr).
 
-- Au téléphone, la grille « À regarder · Files de tâches » débordait à 410 px sur 390 quand une ligne longue (« Tâches planifiées · 1 en retard · 1 en échec ») était tronquée : colonne `grid-cols-1` (minmax(0, 1fr)) ; bord droit relevé : 390.
-- Au téléphone, le lien d'une ligne « À regarder » ne garde que le chevron de 16 px en encre atténuée (la maquette), dans une cible de 44 px ; « Voir » reste au bureau.
+**« Planificateur » dans « Tout le reste » (bureau)** : présent. Le relevé l'apparie (« Planificateur », y 669,5 maquette contre 595 produit à 1440, 612,9 à 1280) : un décalage vertical de la section, pas une absence. La sonde `scheduler` de la base de dev est `ok`, donc dans `saines`. L'absence notée à la passe précédente (762,669) n'est plus reproduite : c'était un état de la base au moment du relevé (catégorie 1), pas un défaut.
 
-**Reste (AC-F2) :** au téléphone, les lignes « Tâches planifiées » et « Tâches en échec » disent tout sur une ligne (« Tâches planifiées · 1 en retard · 1 en échec ») ; la maquette met le nom seul, puis « 1 en retard · 1 en échec » et « 2 types · plus ancienne il y a 47 min » en dessous (`system-health.tsx`, `LigneARegarder` du téléphone, `motif={telephone ? null : …}`). Bureau : « Planificateur » absent de « Tout le reste fonctionne » (762,669) quand le planificateur a une tâche à regarder — non tranché.
-
-**Critères (clôture finale) :** AC-F4 coché (zones de l'écran de tête ≤ 0,5 % ; les zones au-dessus sur les écrans 6 et 7 sont le voile de `ui/Dialog` et le panneau droit, catégorie 2). AC-F2 ouvert pour la ligne du téléphone ci-dessus ; AC-F3 ouvert pour « Planificateur » de « Tout le reste ». Écran 3 (chargement) non reproductible : la lecture est terminée avant le premier relevé, même `--sans-attente-donnees`.
+**Critères (clôture finale) :** AC-F2, AC-F3 et AC-F4 cochés. Chaque écart du tableau a sa ligne de catégorie ; chaque absent a son motif ci-dessus. Écran 3 (chargement) non reproductible : la lecture est terminée avant le premier relevé, même avec `--sans-attente-donnees`.
 
 ## Notes d'implémentation
 

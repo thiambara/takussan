@@ -153,6 +153,7 @@ export function HealthDashboard() {
           planificateur={planificateur.data?.meta ?? null}
           tachesPlanifiees={planificateur.data?.data ?? []}
           groupes={superAdmin ? (groupes.data?.data ?? []) : []}
+          compteDesGroupes={superAdmin ? (groupes.data?.meta ?? null) : null}
         />
       ) : null}
     </EtatDeLecture>
@@ -166,9 +167,10 @@ interface ContenuProps {
   readonly planificateur: { late: number; failed: number } | null;
   readonly tachesPlanifiees: readonly ScheduledTask[];
   readonly groupes: readonly FailedJobGroup[];
+  readonly compteDesGroupes: { types: number; oldest_failed_at: string | null } | null;
 }
 
-function ContenuDeLEtat({ sante, superAdmin, telephone, planificateur, tachesPlanifiees, groupes }: ContenuProps) {
+function ContenuDeLEtat({ sante, superAdmin, telephone, planificateur, tachesPlanifiees, groupes, compteDesGroupes }: ContenuProps) {
   const sondes = sondesDe(sante);
   const fautes = enFaute(sondes);
   const saines = sondes.filter((s) => s.statut.status === 'ok');
@@ -185,6 +187,7 @@ function ContenuDeLEtat({ sante, superAdmin, telephone, planificateur, tachesPla
           tachesPlanifiees={tachesPlanifiees}
           echecs24h={sante.queue?.failed_24h ?? 0}
           groupes={groupes}
+          compteDesGroupes={compteDesGroupes}
           generee={sante.generated_at}
         />
         <FilesDeTaches sante={sante} superAdmin={superAdmin} telephone={telephone} />
@@ -318,6 +321,8 @@ function LigneARegarder({
   sous,
   telephone,
   testId,
+  titreTelephone,
+  sousTelephone,
 }: {
   readonly ton: TonDeSante;
   readonly nom: string;
@@ -329,25 +334,29 @@ function LigneARegarder({
   readonly sous?: ReactNode;
   readonly telephone: boolean;
   readonly testId: string;
+  /** Au téléphone, le titre seul quand l'état se dit en dessous (« Tâches planifiées », puis « 1 en retard · … »). */
+  readonly titreTelephone?: string;
+  readonly sousTelephone?: ReactNode;
 }) {
   if (telephone) {
+    const dessous =
+      sousTelephone ??
+      (motif || depuis
+        ? [motif, depuis].filter(Boolean).map((p, i) => (
+            <span key={i}>
+              {i > 0 ? ' · ' : null}
+              {p}
+            </span>
+          ))
+        : null);
     return (
       <div data-testid={testId} className="flex min-h-14 items-center gap-3 px-4 py-2">
         <PointEtat ton={ton} className="size-2.5" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[0.9375rem] font-semibold text-foreground">
-            {nom} · {etat}
+            {titreTelephone ?? `${nom} · ${etat}`}
           </span>
-          {motif || depuis ? (
-            <span className="block truncate text-[0.8125rem] text-muted-foreground">
-              {[motif, depuis].filter(Boolean).map((p, i) => (
-                <span key={i}>
-                  {i > 0 ? ' · ' : null}
-                  {p}
-                </span>
-              ))}
-            </span>
-          ) : null}
+          {dessous ? <span className="block truncate text-[0.8125rem] text-muted-foreground">{dessous}</span> : null}
         </span>
         {lien}
       </div>
@@ -381,6 +390,7 @@ function ARegarder({
   tachesPlanifiees,
   echecs24h,
   groupes,
+  compteDesGroupes,
   generee,
 }: {
   readonly fautes: readonly Sonde[];
@@ -390,9 +400,11 @@ function ARegarder({
   readonly tachesPlanifiees: ContenuProps['tachesPlanifiees'];
   readonly echecs24h: number;
   readonly groupes: ContenuProps['groupes'];
+  readonly compteDesGroupes: ContenuProps['compteDesGroupes'];
   readonly generee: string;
 }) {
   const t = useTranslations('superAdmin.sante.etat.aRegarder');
+  const tCompte = useTranslations('superAdmin.sante.taches.compte');
   const tSondes = useTranslations('superAdmin.systemHealth.checks');
   const tStatut = useTranslations('superAdmin.systemHealth.status');
   const tMotifs = useTranslations('superAdmin.systemHealth.hint.reason');
@@ -461,6 +473,8 @@ function ARegarder({
         nom={t('planifiees.nom')}
         etat={etat}
         motif={telephone ? null : motif || null}
+        titreTelephone={t('planifiees.nom')}
+        sousTelephone={etat}
         lien={<LienVoir href={PAGE_DU_PLANIFICATEUR} libelle={t('planifiees.voir')} telephone={telephone} />}
       />,
     );
@@ -481,6 +495,19 @@ function ARegarder({
         nom={t('echecs.nom')}
         etat={t('echecs.etat', { count: echecs24h })}
         motif={telephone ? null : motif || null}
+        titreTelephone={t('echecs.nomCompte', { count: echecs24h })}
+        sousTelephone={
+          compteDesGroupes
+            ? [
+                tCompte('types', { count: compteDesGroupes.types }),
+                compteDesGroupes.oldest_failed_at
+                  ? tCompte('plusAncienne', { duree: lib.ecart(compteDesGroupes.oldest_failed_at, generee) ?? '—' })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : t('echecs.etat', { count: echecs24h })
+        }
         lien={<LienVoir href={PAGE_DES_ECHECS} libelle={t('echecs.voir')} telephone={telephone} />}
       />,
     );

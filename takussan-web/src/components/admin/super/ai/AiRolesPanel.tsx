@@ -35,6 +35,17 @@ const GESTE_DE_REGLAGE = 'platform.ai.manage' as const;
 /** Le petit bouton d'une ligne (« Changer… », « Réinitialiser… ») : 28 px, 12 px — maquette `console-f13-ia` a-0. */
 const BOUTON_DE_LIGNE = 'h-[1.75rem] gap-1.5 px-2.5 text-detail leading-normal';
 
+/**
+ * L'ordre de lecture des rôles, celui de la maquette `console-f13-ia` a-0 : le travail visible d'abord (rédaction,
+ * extraction), puis le reste. L'API rend l'ordre de `config/ai.php` ; un rôle inconnu de cette liste vient à la fin,
+ * dans l'ordre de l'API.
+ */
+const ORDRE_DES_ROLES: readonly string[] = ['redaction', 'extraction', 'raisonnement', 'embedding', 'vision', 'transcription'];
+const rangDu = (role: string) => {
+  const i = ORDRE_DES_ROLES.indexOf(role);
+  return i === -1 ? ORDRE_DES_ROLES.length : i;
+};
+
 export function AiRolesPanel() {
   const t = useTranslations('superAdmin.ia.roles');
   const tNoms = useTranslations('superAdmin.pages.ai.roles.names');
@@ -47,7 +58,7 @@ export function AiRolesPanel() {
   const usages = useQuery(optionsDeLIa.usages(lecteur));
 
   const fournisseurs: AiProvider[] = roles.data?.data.providers ?? [];
-  const lignes = roles.data?.data.roles ?? [];
+  const lignes = [...(roles.data?.data.roles ?? [])].sort((x, y) => rangDu(x.role) - rangDu(y.role));
   const enIncoherence = rolesEnIncoherence(lignes, usages.data?.data ?? [], fournisseurs);
   const nomDu = (cle: string) => fournisseurs.find((f) => f.key === cle)?.legal_name ?? cle;
   const chaineLue = (chaine: readonly AiModelLink[]) => chaine.map((m) => `${nomDu(m.provider)} · ${m.model}`).join(' → ');
@@ -128,7 +139,7 @@ export function AiRolesPanel() {
   ];
 
   return (
-    <div className="space-y-4 pt-5" data-testid="onglet-roles">
+    <div className="space-y-4 max-md:pt-5" data-testid="onglet-roles">
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 flex-1 text-[0.8125rem] text-muted-foreground">{t('aide')}</p>
         {telephone ? null : <LancerLEvaluationComplete />}

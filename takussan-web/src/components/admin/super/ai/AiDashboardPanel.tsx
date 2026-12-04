@@ -127,7 +127,7 @@ export function AiDashboardPanel() {
   ];
 
   return (
-    <div className="space-y-4 pt-5" data-testid="onglet-couts">
+    <div className="space-y-4 max-md:pt-5" data-testid="onglet-couts">
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <Label htmlFor="ai-from">{t('from')}</Label>

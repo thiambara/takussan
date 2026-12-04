@@ -20217,6 +20217,7 @@
           },
           "echecs": {
             "nom": "Tâches en échec",
+            "nomCompte": "Tâches en échec : {count}",
             "etat": "{count, plural, one {# en 24 h} other {# en 24 h}}",
             "type": "{nom} ({count})",
             "voir": "Voir les tâches en échec"

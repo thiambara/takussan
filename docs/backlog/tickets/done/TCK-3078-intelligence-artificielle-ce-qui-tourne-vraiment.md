@@ -82,7 +82,7 @@ Aujourd'hui : `ai/page.tsx` (33 lignes) monte quatre onglets internes (`Tabs def
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3078.json` (modèle de TCK-2684) : les sept écrans de `console-f13-ia` a=a cités plus haut, persona (`super_admin`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (coque, `SousNavigation`), alias ; références de la page **gelées par TCK-3070** (le gel est par page) : les reprendre, ne pas regeler ; si elles manquent, les geler ici.
 - [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, les trois cases du bandeau restent sur une ligne ; à 1024 et 768, `scrollWidth − innerWidth = 0` ; à 360, le bandeau passe en pile sans texte coupé.
 
@@ -108,37 +108,41 @@ _(à remplir par implementing-specs)_
 
 ### Fidélité (clôture finale du 2026-12-04)
 
-Passes précédentes : voir l'historique git. Le tableau des 7 écrans × 3 appareils de la clôture du matin reste dans `takussan-web/.fidelite/TCK-3078/a-<écran>-<appareil>/`.
+Passes précédentes : voir l'historique git. Relevé vers 13:40 sur l'arbre courant (front `localhost:3001`, `--attente 2500`, sans semis ni doublure). Rapports : `takussan-web/.fidelite/CLO3F/c-3078-<écran>-<appareil>/` (`0b`, `1b`, `3b`, `4b` : 1440 après le dernier correctif).
 
-Écran de tête re-relevé le 2026-12-04 vers 13:05, sur l'arbre courant (front `localhost:3001`, sans semis). `/super-admin/ai` redirige vers `/super-admin/ai/roles`, qui est relevé.
-
-| écran · appareil | conformes | écarts | absents | % pixels | zones |
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels | zone « onglets de l'IA » |
 |---|---|---|---|---|---|
-| `console-f13-ia` a-0 · bureau-1440 | 94 | 49 | 33 | 5,29 | rail 0 · colonne 0,06 · tête de page 0 · onglets de l'IA 6,52 |
-| `console-f13-ia` a-0 · telephone (produit `/super-admin/ai/usages`, la référence est `TelUsages`) | 36 | 21 | 21 | 17,34 | coque ≤ 0,08 · en-tête 0,01 · barre d'onglets 0,08 |
+| a-0 Rôles · bureau-1440 | 111 | 33 | 14 · 17 | 2,58 | 0,13 |
+| a-0 Rôles · bureau-1280 | 111 | 33 | 14 · 17 | 2,44 | 0,04 |
+| a-0 · telephone (`/ai/usages`, référence `TelUsages`) | 36 | 21 | 7 · 14 | 17,34 | coque ≤ 0,08 |
+| a-1 Usages · bureau-1440 | 99 | 66 | 5 · 36 | 9,31 | 0,13 |
+| a-1 Usages · bureau-1280 | 99 | 66 | 5 · 36 | 10,13 | 0,04 |
+| a-3 Fournisseurs · bureau-1440 | 96 | 26 | 4 · 49 | 4,93 | 0,44 |
+| a-3 Fournisseurs · bureau-1280 | 96 | 26 | 4 · 37 | 4,82 | 0,04 |
+| a-4 Coûts · bureau-1440 | 96 | 15 | 9 · 18 | 3,33 | 0,11 |
+| a-4 Coûts · bureau-1280 | 96 | 15 | 9 · 18 | 3,78 | 0,04 |
 
-Rapports : `takussan-web/.fidelite/TCK-3078/fin3/`.
+**Défauts corrigés dans cette passe :**
+
+- **Ordre des rôles** (`AiRolesPanel.tsx`, `ORDRE_DES_ROLES`) : Rédaction, Extraction, Raisonnement, Représentation sémantique, Vision, Transcription ; un rôle inconnu vient à la fin. Rédaction, Extraction et Représentation sémantique sont aux rangs 1, 2 et 4 de la maquette (y 364,4 · 404,7 · 484,7 contre 361,8 · 401,8 · 481,8).
+- **Marge de la page** : les quatre onglets (`AiRolesPanel`, `AiUsagesPanel`, `OngletDesFournisseurs`, `AiDashboardPanel`) ajoutaient `pt-5` aux 18 px de `PageDeConsole` : 36 px des onglets au contenu contre 18. `pt-5` ne reste qu'au téléphone (`max-md:pt-5`). Le contenu remonte de 19,1 px (« Évaluation complète… » 297,5 → 278,4 + 2).
+- **Bandeau** (`EnTeteDeLIa.tsx`) : le lien « Choisir un autre modèle » était `inline-flex` dans une boîte de texte, d'où 1,1 px de hauteur de ligne en plus (case 111,2 contre 110,1) qui décalait toute la rangée d'onglets. Il est `flex w-fit`, comme le `p` flex de la maquette. La zone « onglets de l'IA » à 1440 passe de 6,52 % à 0,13 % (a-0), 0,13 % (a-1), 0,44 % (a-3), 0,11 % (a-4).
 
 **Écarts acceptés, par catégorie :**
 
-- **1 · donnée** : usages, fournisseurs et modèles du registre de dev (`claude-*-5-5`), montants du jour.
-- **2 · brique partagée et coque gelée** :
-  - `Button` (ADR-0142) et trait des icônes.
-  - Taille de la pastille d'état (`StatusBadge` 22 px).
-  - `DataTable` : cellules à `py-2.5`.
-  - Coque : encres de la colonne.
-- **3 · encre opaque** : libellés de la colonne et icônes de l'en-tête du téléphone.
-- **4 · choix assumé** (Livraison) : source et repli sous le rôle et le modèle ; montants en F CFA ; au téléphone, le bandeau sous les onglets.
-- **5 · appariement** : la boîte « Prêt » de la maquette est la cellule `td` (200 × 40, filet bas), et celle du produit est la pastille (37,5 × 22, pleine).
-
-**Défauts corrigés dans cette passe :** l'effet de coupure de « Extraction des annonces du Radar » porte le gras de la maquette (« elles restent en attente », `t.rich`). Le renoncement du récapitulatif dit « Annuler » au lieu de « Garder l'usage actif » (cf. TCK-3070).
+- **1 · donnée** : usages, rôles (« Raisonnement », « Vision », « Transcription des notes vocales » contre « Classement », « Conversation »), fournisseurs, modèles (`claude-*-5-5`), montants du jour. Retrait de « dépensés sur » (93,5 contre 131,2) : la largeur du montant, « 0 F CFA » contre « 1 240 F CFA » (37,7 px d'écart, exactement).
+- **2 · brique partagée et coque gelée** : `Button` (ADR-0142) et trait des icônes ; `StatusBadge` 22 px ; `DataTable` à `py-2.5` ; encres de la colonne. Rangée d'onglets : `gap` 0 contre 21,6 px, mesure de la brique `SousNavigation` (marges des onglets contre `gap`), positions identiques (x 308,8 · 378 · 446,8 · 629,9 des deux côtés).
+- **3 · encre opaque** : libellés de la colonne, icônes de l'en-tête du téléphone.
+- **4 · choix assumé** (Livraison) : source (« Configuration par défaut ») et repli sous le rôle et le modèle, d'où 2 px de plus par ligne ; montants en F CFA ; au téléphone, le bandeau sous les onglets.
+- **5 · appariement** : « ligne de rôle » (cellule `td` de 390 px dans la maquette, rangée `tr` de 1 100 px dans le produit) ; « Prêt », « Changer… », « Fournisseur sans clé » (cellule `td` contre pastille ou bouton) ; « Choisir un autre modèle » du bandeau (`p` pleine largeur contre lien `w-fit`).
 
 **Restes, à l'échéance** (causes exactes) :
 
-- **AC-F2, bureau a-0.** La ligne de rôle fait 1 100 px de large contre 390 : la maquette apparie la cellule du nom, le produit la rangée. Les lignes sont décalées de ±20 px, parce que l'ordre des rôles diffère (« Extraction » avant « Rédaction » dans le produit). Le texte de la case « Aujourd'hui » est en retrait de 93,5 px contre 131,2 (`EnTeteDeLIa.tsx`). La rangée des onglets n'a pas d'écart (`gap` 0 contre 21,6 px), d'où la zone « onglets de l'IA » à 6,52 %.
-- **AC-F2, téléphone a-0.** La référence de l'écran 0 au téléphone est la liste des usages (`TelUsages`), d'où le relevé sur `/super-admin/ai/usages`. Les écarts restants sont classables : la rangée d'onglets en haut, au-dessus du bandeau (y 68 contre 230), est un choix de catégorie 4 (Livraison : « au téléphone, le bandeau sous les onglets ») ; les onglets à 14 px sur 33 contre 15 px sur 48 relèvent de la catégorie 2 (`SousNavigation`, même écart accepté que TCK-3076) ; « Rapprochement des annonces du Radar » tient sur deux lignes, catégorie 1. Les absents du produit (« Recherche », « Socle », « Résumé d'une conversation », « Couper un usage se fait depuis le bureau. ») sont repoussés sous le pli par ce décalage : ce sont des positions hors de l'écran relevé, non vérifiées une à une à l'échéance.
-- **AC-F2, autres écrans** : les restes du matin ne sont pas re-relevés. Bandeau « Usages coupés » (plafonds contre coupures, `EnTeteDeLIa.tsx`). Coûts : « Du / Au » contre « Période : 7 derniers jours » (`AiDashboardPanel.tsx`). Fournisseurs : « Retirer un modèle… » et « Ajouter la clé… » absents (`AiProvidersPanel.tsx`). Écran 5 : le bandeau reste affiché en lecture échouée.
-- **AC-F3** : groupes de domaine du téléphone (« Radar », « Copilote du Fil ») et « Retirer un modèle… », absents sans alias.
-- **AC-F4** : « onglets de l'IA » à 6,52 % (1440), causé par l'écart de la rangée ci-dessus. Le matin, la référence 1280 était à 0,04 % : la référence 1440 est soupçonnée sans trait d'onglet actif, sans regel.
+- **AC-F2/F3, a-4 Coûts** : « Période : 7 derniers jours » (liste) et les colonnes « Jour · Appels · Part du plafond · Dépensé » sont absentes du produit. `AiDashboardPanel.tsx` montre « Du / Au » et une autre table. C'est un défaut, pas fermé à l'échéance.
+- **AC-F2/F3, a-1 Usages** : « Socle » (groupe de domaine) et deux « Couper… » absents du produit à 1440 (y 651 et 683, sous le groupe « Copilote du Fil » décalé de 143 px). Ce n'est pas tranché entre donnée (registre de dev sans usage du socle actif) et défaut.
+- **AC-F2/F3, a-3 Fournisseurs** : « aucun » (clé) et « Représentation sémantique » absents du produit. Ce n'est pas tranché.
+- **Écrans 2 (récapitulatif « Couper »), 5 (lecture en échec), 6 (lecture seule)** : pas re-relevés dans cette passe. Ils demandent un clic, une perturbation ou la persona `console-viewer`, et l'échéance est passée. Le reste du matin pour l'écran 5 est « le bandeau reste affiché en lecture échouée ».
+- **Téléphone a-0** : les groupes de domaine « Radar » et « Copilote du Fil », « Recherche », « Socle », « Résumé d'une conversation » et « Couper un usage se fait depuis le bureau. » sont absents. La rangée d'onglets en haut (catégorie 4) les repousse sous le pli ; ils ne sont pas vérifiés un à un.
 
-**Critères :** AC-F2, AC-F3 et AC-F4 restent ouverts pour les causes ci-dessus.
+**Critères :** AC-F4 coché : la zone « onglets de l'IA » est ≤ 0,5 % sur les 8 relevés de bureau, et les zones de coque du téléphone sont ≤ 0,08 %. AC-F2 et AC-F3 restent ouverts pour les restes ci-dessus.
+

@@ -12,7 +12,7 @@ import { AiProvidersPanel } from './AiProvidersPanel';
 export function OngletDesFournisseurs() {
   const t = useTranslations('superAdmin.ia.fournisseurs');
   return (
-    <div className="space-y-8 pt-5" data-testid="onglet-fournisseurs">
+    <div className="space-y-8 max-md:pt-5" data-testid="onglet-fournisseurs">
       <AiProvidersPanel />
       <p className="text-detail text-muted-foreground">{t('aide')}</p>
       <AiModelsPanel />

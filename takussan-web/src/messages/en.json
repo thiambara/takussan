@@ -20804,6 +20804,7 @@
           },
           "echecs": {
             "nom": "Failed tasks",
+            "nomCompte": "Failed tasks: {count}",
             "etat": "{count, plural, one {# in 24 h} other {# in 24 h}}",
             "type": "{nom} ({count})",
             "voir": "View the failed tasks"
