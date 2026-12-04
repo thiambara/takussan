@@ -201,3 +201,5 @@ Relevés frais après la dernière modification de la page (outil `scripts/fidel
 Rapports : `takussan-web/.fidelite/CLO09/TCK-3083/` (non versionné).
 
 AC-F2 reste ouvert : défauts restants ci-dessus (téléphone sous la tête de page de `PageDeConsole`, état d'erreur et de chargement de `EtatDeLecture`), et écarts de brique non corrigeables ici. AC-F3 coché : chaque absent porte son motif (liste ci-dessus). AC-F4 coché : sur les quinze relevés, rail, colonne, tête de page, en-tête, barre d'onglets et barre du haut restent ≤ 0,5 %.
+
+**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (f09-agences a-0) rail 0,09 %, colonne 0,03 %, tête de page (titre et sous-titre) 0,0 % ; téléphone (f09-agences a-0) en-tête du téléphone 0,01 %, coque · barre du haut (titre de la page) 0,01 %. Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3083-*`. Les puces de filtre de la liste lisent maintenant les jetons de la petite puce : 30 px et un interligne de 19,5 (elles étaient à 28,8 et 18,6).

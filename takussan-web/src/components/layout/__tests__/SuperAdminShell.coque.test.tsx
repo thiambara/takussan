@@ -415,6 +415,30 @@ describe('ADR-0142 (amendement du 2026-12-03) — une page de détail se déclar
     expect(await screen.findByRole('dialog', { name: 'Awa Diop' })).toBeInTheDocument();
   });
 
+  it('coque gelée (2026-12-04) — un geste choisi dans la feuille de « ⋯ » la ferme ; le titre de la barre est un span, pas un h1', async () => {
+    chemin = '/super-admin/agencies/1';
+    servirLaCoque(api);
+    const user = userEvent.setup();
+    const geste = vi.fn();
+    const { container } = rendre(
+      <SuperAdminShell user={operateur} abilities={SUPER_ADMIN}>
+        <DeclarerEnTete forme="detail" titre="Dakar Immo" repli="/super-admin/agencies" actions={<button type="button" onClick={geste}>Suspendre…</button>} />
+        <p>fiche</p>
+      </SuperAdminShell>,
+      { compte: { utilisateur: operateur as never }, gestes: SUPER_ADMIN },
+    );
+    const entete = container.querySelector('[data-slot="en-tete-de-la-console"]') as HTMLElement;
+    await waitFor(() => expect(entete).toHaveAttribute('data-forme', 'detail'));
+    // Le `<h1>` appartient à la page (ADR-0142, coque gelée) : la barre n'en porte aucun.
+    expect(within(entete).queryByRole('heading')).toBeNull();
+    expect(within(entete).getByText('Dakar Immo').tagName).toBe('SPAN');
+    await user.click(within(entete).getByRole('button', { name: 'Plus d’actions' }));
+    const feuille = await screen.findByRole('dialog', { name: 'Dakar Immo' });
+    await user.click(within(feuille).getByRole('button', { name: 'Suspendre…' }));
+    expect(geste).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Dakar Immo' })).toBeNull());
+  });
+
   it('passe des briques — sans action déclarée, « ⋯ » ouvre le menu de la console, comme avant', async () => {
     chemin = '/super-admin/radar/advertisers/9';
     servirLaCoque(api);

@@ -31,6 +31,9 @@ import { classeDesCredits, CLASSES_DE_TABLE, creditsSignes, useDetailDuMouvement
  * (les métadonnées serveur restent statiques : la page serveur ne lit rien d'autre que la garde). Au téléphone : le
  * solde, les lots actifs en lignes, le journal ; ni historique ni ajustement (aucun geste d'argent au téléphone).
  */
+/** Une ligne de la feuille de « ⋯ » (barre du téléphone) : celle de « Menu de la console » (`TelephoneDeConsole`). */
+const LIGNE_DE_LA_FEUILLE = 'flex h-11 items-center rounded-lg px-2 text-corps text-foreground hover:bg-muted';
+
 export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
   const t = useTranslations('superAdmin.credits.portefeuille');
   const tListe = useTranslations('superAdmin.credits');
@@ -100,7 +103,30 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
       <title>{titreDuDocument}</title>
       {/* Clôture du 2026-12-04 — au téléphone, « ← Dakar Immo » dans la barre de la coque, onglets GARDÉS (maquette
           `f10-credits` : `EnTeteConsole retour` sans `sansOnglets`). */}
-      {agence ? <DeclarerEnTete forme="detail" titre={agence.name} repli="/super-admin/credits" gardeLesOnglets /> : null}
+      {/* Coque gelée (2026-12-04) — et les deux sorties que le bureau porte dans sa tête (« Mise en avant », la fiche de
+          l'agence) passent derrière « ⋯ » de la barre : aucune ne se perd au téléphone. */}
+      {agence ? (
+        <DeclarerEnTete
+          forme="detail"
+          titre={agence.name}
+          repli="/super-admin/credits"
+          gardeLesOnglets
+          actions={
+            telephone ? (
+              <>
+                <Geste geste={GESTE_SUPER_ADMIN}>
+                  <Link href={`/super-admin/boosts?recherche=${encodeURIComponent(agence.name)}`} className={LIGNE_DE_LA_FEUILLE} data-testid="portefeuille-mise-en-avant">
+                    {t('miseEnAvant')}
+                  </Link>
+                </Geste>
+                <Link href={`/super-admin/agencies/${agencyId}`} className={LIGNE_DE_LA_FEUILLE}>
+                  {t('fiche')}
+                </Link>
+              </>
+            ) : undefined
+          }
+        />
+      ) : null}
       {donnees && agence ? (
         <div className={cn(!telephone && 'flex items-start gap-6')} data-testid="portefeuille">
           <div className="min-w-0 flex-1 space-y-6 max-md:space-y-4">

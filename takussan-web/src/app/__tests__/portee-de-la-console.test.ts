@@ -85,6 +85,11 @@ const candidats = [
   'pl-selecteur-gauche',
   'leading-puce-petite',
   'bureau-console:h-[2rem]',
+  // Coque gelée (2026-12-04) — `DropdownMenu` et `PanneauDroit` sous la console.
+  'portee-console:text-ui',
+  'portee-console:data-highlighted:bg-primary/6',
+  'xl:portee-console:top-[0.25rem]',
+  'xl:portee-console:py-3.5',
 ];
 
 let compile = '';
@@ -311,5 +316,32 @@ describe('la classe de l’appelant garde la main (tailwind-merge)', () => {
 
   it('`font-heading` (famille) survit au jeton de graisse du titre de dialogue', () => {
     expect(cn('font-heading text-titre-dialogue leading-snug font-titre-dialogue')).toBe('font-heading text-titre-dialogue leading-snug font-titre-dialogue');
+  });
+});
+
+describe('coque gelée (2026-12-04, ADR-0142) — ce qui est masqué au téléphone sort du flux', () => {
+  // La règle de l'en-tête de page vit dans le bloc de la console, sous la requête du téléphone (`max-md`).
+  const i = BLOC.indexOf('@media (width < 48rem)');
+  const regle = BLOC.slice(i, BLOC.indexOf('\n}\n', i) + 3);
+
+  it('l’en-tête marqué sort du flux quand aucune action n’y est visible, sous la console seulement', () => {
+    expect(i, 'requête du téléphone absente du bloc').toBeGreaterThan(-1);
+    expect(regle).toContain(':root:has([data-portee-console]) [data-tete-sous-la-barre]:not(:has(> [data-actions-de-la-tete] > :not(.max-md\\:hidden, .hidden)))');
+    expect(regle).toMatch(/position: absolute;[\s\S]*clip-path: inset\(50%\);/);
+  });
+
+  it('l’emplacement `dessous` qui le suit perd ses 20 px', () => {
+    expect(regle).toMatch(/\+ \[data-dessous-de-la-tete\] \{\s*margin-top: 0;/);
+  });
+
+  it('`DropdownMenu` et `PanneauDroit` : leurs variantes ne valent que sous la console (et dès `xl` pour le panneau)', () => {
+    for (const classe of ['portee-console\\:data-highlighted\\:bg-primary\\/6', 'xl\\:portee-console\\:top-\\[0\\.25rem\\]']) {
+      const j = compile.indexOf(classe);
+      expect(j, `règle ${classe} absente`).toBeGreaterThan(-1);
+      const bloc = compile.slice(j, j + 400);
+      expect(bloc).toMatch(/:where\(:root:has\(\[data-portee-console\]\) \*\)/);
+    }
+    const k = compile.indexOf('xl\\:portee-console\\:top-\\[0\\.25rem\\]');
+    expect(compile.slice(k, k + 400)).toMatch(/80rem/);
   });
 });

@@ -288,3 +288,5 @@ Le dossier ouvert (`?dossier=`) se déclare à la barre de la coque au télépho
 - a-4 (feuille du motif) et a-14, a-21 non re-relevés ici : la barre est la même qu'a-1 ; leurs restes (feuille, bilan du lot, lecteur) sont au bloc précédent.
 
 AC-F2, F3, F4 : inchangés (non cochés) — l'en-tête de détail est réglé, la feuille du motif (a-4), le lecteur (a-21) et le bilan du lot (a-14) restent.
+
+**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (moderation a-0) rail 0,09 %, colonne 0,15 % ; téléphone (moderation a-0) en-tête du téléphone 0,01 %, barre d'onglets 0,43 %. Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3052-*`.

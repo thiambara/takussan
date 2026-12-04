@@ -118,3 +118,5 @@ Classés : contenu 25,2 px plus bas que cette maquette — le haut du contenu de
 choix écrit dans TCK-3036, fidèle à `console-coque` et aux autres familles : `console-entree` est l'exception) ; encres
 opaques (cat. 3) ; bordure transparente de `Button` (cat. 2) ; « Retour à l'accueil » 40 px au téléphone (choix écrit,
 fiche) ; « Aller au contenu principal », « Service dégradé » (`sr-only`, accessibilité). AC-F3 reste coché.
+
+**Coque gelée (2026-12-04)** : écran de tête re-relevé (bureau 1440 (entree a-2) ; téléphone (entree a-2)). La fiche ne déclare aucune zone de coque pour cet écran, aucun AC-F4 à réviser. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3037-*`.

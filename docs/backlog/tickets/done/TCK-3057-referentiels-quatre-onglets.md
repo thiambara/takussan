@@ -246,3 +246,5 @@ Relevé neuf de chaque écran après 3e87781ac, contre les références gelées 
 **AC-F**
 
 - AC-F2 et AC-F3 : non cochés — « ⋯ » du téléphone, dialogues sous le voile, a-9. AC-F4 : non coché, rail 0,09 et colonne 0,04 à 0,15 tiennent hors support (a-10, colonne 3,34, coque) et hors dialogues (voile). AC-F6 : coché, inchangé.
+
+**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (referentiels a-0) rail 0,09 %, colonne 0,15 % ; téléphone (referentiels a-0) en-tête du téléphone 0,01 %, barre d'onglets 0,43 %. Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3057-*`.

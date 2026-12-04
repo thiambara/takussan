@@ -196,3 +196,71 @@ du téléphone ne l'écrivent pas ; `f12-collecte` et `f12-publication` si : éc
 
 **Conséquence.** Les pages ne surchargent plus une brique au cas par cas (`h-[2rem] px-3 text-ui` sur un
 `Button`) : ces surcharges sont retirées quand le jeton les rend inutiles.
+
+### La coque gelée (2026-12-04)
+
+Dernière passe sur la coque et les briques partagées avant la clôture de la fidélité. Chaque valeur est décidée sur
+plusieurs maquettes, et ce qui reste un écart est écrit ici avec sa catégorie.
+
+- **Marge du haut de `main` au téléphone : 16 px**, la valeur de la majorité. On la retrouve sur environ 18 écrans sans
+  onglets : accueil, annonces, biens, agence, passages, utilisateur, rapports, détail d'un reversement, collecte, fiche
+  d'annonce, fiche d'annonceur, observatoire, publication, IA, journal, maintenance, modèles, détail des crédits. Neuf
+  listes la dessinent à 12 px (`pt-3`) : `f09` agences, droits, KYC, opérateurs, utilisateurs ; `f10` liste des crédits,
+  paiements ; `f12` annonces, annonceurs. Écart accepté, catégorie 4 : la première ligne de ces listes se pose à 4 px de
+  la maquette (76 contre 72 pour `f12-annonces`).
+- **Sous des onglets collants, 8 px** : abonnements, mise en avant, reversements, référentiels, modération. Deux
+  exceptions, acceptées en catégorie 4 : `f13` paramètres, santé et vitesse posent 0 px, alertes pose 4 px.
+- **`PageHeader` au téléphone : ce qui est masqué sort du flux.** Sous la forme console, le titre est porté par la
+  barre. Quand l'en-tête n'a aucune action visible (toutes en `max-md:hidden`), il ne garde plus sa hauteur : il passe en
+  visuellement masqué (`data-tete-sous-la-barre`, règle du bloc `portee-de-la-console`), et l'emplacement `dessous` qui le
+  suit perd ses 20 px. Sur les biens, la recherche remonte à y 76, comme la maquette (elle était à 92, TCK-3053). Hors de
+  la console, aucun attribut n'est posé, et le DOM de `/app` reste le même.
+- **Un seul `<h1>` par page, et c'est la page qui le porte.** Le titre de la barre du téléphone reste un `span`.
+  Quand un détail n'affiche pas son nom au téléphone parce que la barre le porte (fiche d'une agence, fiche d'un
+  utilisateur), la page ajoute un `<h1 class="sr-only">`. Compté au navigateur, après le correctif, sur onze pages aux deux appareils, puis au téléphone sur un dossier de
+  modération et un dossier KYC ouverts : exactement un `<h1>` partout. Dans ces deux derniers cas, c'est celui de la liste,
+  sorti du flux. Le détail d'un reversement au téléphone n'a pas été compté : les données de dev n'y ont aucune ligne.
+- **`DropdownMenu` sous la console** : 13 px, interligne 1,5 (19,5 contre 18,6), surbrillance `primary/6` comme la
+  maquette (`MenuGestes`). L'anneau de focus du produit est gardé à la place du bord de la maquette : écart accepté,
+  catégorie 4.
+- **`PanneauDroit` sous la console, dès `xl`** : le panneau commence à 4 px, sous le liseré, et sa tête passe de
+  `h-14` centrée à `py-3.5 items-start` (`PanneauDroit` de `f10-pieces`). La largeur reste 480 par défaut : les maquettes
+  en dessinent six (360, 420, 440, 460, 480, 520) selon l'écran, et c'est l'appelant qui la fixe. Écart accepté,
+  catégorie 4.
+- **Colonne et rail aux niveaux support et lecteur**, re-mesurés sur la coque nue : colonne 0,01 %, rail 0,17 % et
+  0,09 %. Les 3,34 % (TCK-3053 a-7) et 4,69 % (TCK-3042 a-8) viennent des seules pages réservées à un autre niveau, sans
+  entrée allumée dans le rail : c'est le comportement accepté par TCK-3037, et non un écart de la coque. L'encre du texte
+  de la colonne (`foreground/80` contre `rgb(76,70,65)`) relève de la catégorie 3.
+- **Compteur de `PuceDeFiltre`** : 13 px, graisse 500, sans fond, comme la maquette. L'encre active est identique
+  (`encre-douce-inverse`) ; l'encre inactive (`muted-foreground` contre `foreground/70`) relève de la catégorie 3. Les
+  puces de la liste des agences, qui surchargeaient la brique (`h-8` : 28,8 px, interligne 18,6), lisent désormais les
+  jetons de la petite puce (30 px, interligne 19,5).
+- **Les gestes d'en-tête ne se perdent plus au téléphone.** Un détail déclare à la barre (`DeclarerEnTete actions`) ce que
+  son en-tête de bureau porte. « ⋯ » ouvre ces actions, suivies de « Menu de la console », et une ligne choisie referme
+  la feuille. Les dialogues restent tenus par la page. Pages vérifiées :
+  - fiche d'une agence : les gestes de modération et d'abonnement, et « Profil public » ;
+  - portefeuille de crédits : « Mise en avant » et la fiche de l'agence ;
+  - dossier KYC : « Ouvrir la fiche », déclarée seulement avec le geste `platform.agencies.view` (sans lui, « ⋯ » ne
+    doit pas ouvrir une section vide).
+
+  Les autres n'ont rien à déclarer :
+  - fiche d'un utilisateur : son « ⋯ » et sa feuille sont dans la page ;
+  - passage en agence : barre de décision collante, et seul le retour à la file est masqué (la barre le reprend) ;
+  - dossier de modération : les champs du motif sont masqués, et chaque décision ouvre son motif dans une feuille du bas ;
+  - état d'un annonceur : seuls le retour (repris par la barre) et la position dans la file (rendue ailleurs) sont
+    masqués ;
+  - fiche d'annonce, publication et reversement : aucune action d'en-tête masquée au téléphone.
+
+  Le parcours de la fiche d'une agence a été vérifié au navigateur, au téléphone :
+  1. « ⋯ » montre Suspendre et « Profil public » ;
+  2. Suspendre referme la feuille et ouvre la confirmation ;
+  3. après Échap, aucun dialogue ne reste ouvert, la page n'est pas inerte et le défilement n'est pas verrouillé.
+
+**Preuve.** Relevés avant et après de `/app` et du site public, sur les mêmes pages que la passe des briques. Pour les
+calques, la preuve tient en deux parties. Au bureau : le menu ouvert et le panneau ouvert de `/app`. Au téléphone : le
+test de classes, parce que le menu de `/app` ne s'y ouvre pas sous l'outil et que `/app/tasks` y rend une `FeuilleDuBas`.
+La comparaison rend zéro écart, hors le plancher de bruit mesuré entre deux relevés pris avant toute modification
+(`profil` au téléphone, `/fr/properties`, vitrine : appariement et donnée). Contrôle positif, sous la console :
+- le menu des gestes passe à 13 px, interligne 19,5 ;
+- le panneau des demandes de droits commence à y 4, titre à y 16,6. L'écran
+de tête de chaque fiche TCK-3036 à TCK-3089 a été recomparé, au bureau 1440 et au téléphone.

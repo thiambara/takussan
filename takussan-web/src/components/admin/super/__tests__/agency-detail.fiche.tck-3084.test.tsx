@@ -136,6 +136,29 @@ const monter = (gestes: PlatformAbilities, url = '') =>
     { compte: { utilisateur: { id: 99, roles: [] } }, gestes, url },
   );
 
+/**
+ * Coque gelée (2026-12-04) — au téléphone, les gestes de la fiche sont DÉCLARÉS à la barre de la coque : la sonde rend ce
+ * que la page déclare (`actions`), comme la feuille de « ⋯ » de `TelephoneDeConsole`.
+ */
+const monterAvecLaBarre = (gestes: PlatformAbilities, url = '') => {
+  const declarations: DeclarationDEnTete[] = [];
+  function Sonde() {
+    const declaration = useDeclarationDEnTete();
+    declarations.push(declaration);
+    return <div data-testid="feuille-de-la-barre">{declaration.actions}</div>;
+  }
+  rendre(
+    <FournisseurDEnTete>
+      <ToastProvider>
+        <AgencyDetailPage agencyId={1} />
+      </ToastProvider>
+      <Sonde />
+    </FournisseurDEnTete>,
+    { compte: { utilisateur: { id: 99, roles: [] } }, gestes, url },
+  );
+  return declarations;
+};
+
 /** Le libellé de chaque onglet, sans son compteur. */
 const onglets = () =>
   within(screen.getByRole('tablist')).getAllByRole('tab').map((onglet) => onglet.textContent?.replace(/\d+/g, '').trim());
@@ -267,15 +290,20 @@ describe('AC7 — téléphone : la bande et son bouton, aucun geste d’abonneme
       removeEventListener: () => {},
     }));
     const user = userEvent.setup();
-    monter(SUPER_ADMIN, 'onglet=abonnement');
+    monterAvecLaBarre(SUPER_ADMIN, 'onglet=abonnement');
     expect(await screen.findByTestId('bande-a-decider')).toBeInTheDocument();
     expect(within(screen.getByTestId('bande-a-decider')).getByRole('link', { name: /Examiner/ })).toBeInTheDocument();
     await screen.findByText('Pro');
     await api.auRepos();
     expect(screen.queryByTestId('gestes-abonnement')).toBeNull();
-    await user.click(screen.getByTestId('menu-de-l-agence'));
-    await screen.findByRole('menuitem', { name: /Suspendre/ });
-    expect(screen.queryByRole('menuitem', { name: /Changer de plan|Clore/ })).toBeNull();
+    // Coque gelée (2026-12-04) — les gestes sont dans la feuille de « ⋯ » de la barre, plus dans la page.
+    expect(screen.queryByTestId('menu-de-l-agence')).toBeNull();
+    const feuille = screen.getByTestId('feuille-de-la-barre');
+    expect(within(feuille).queryByRole('button', { name: /Changer de plan|Clore/ })).toBeNull();
+    expect(within(feuille).getByRole('link', { name: 'Profil public' })).toHaveAttribute('href', '/agences/dakar-immo');
+    // Un geste choisi ouvre SON dialogue, tenu par la page.
+    await user.click(within(feuille).getByRole('button', { name: /Suspendre/ }));
+    expect(await screen.findByTestId('confirm-action-input')).toBeInTheDocument();
   });
 });
 
@@ -308,12 +336,17 @@ describe('Fidélité — téléphone : la carte d’identité compacte de la maq
     expect(within(carte).getByTestId('ligne-de-l-agence')).toHaveTextContent(/^Dakar · Pro · 3\s?%$/);
     expect(within(carte).getByText('Active')).toBeInTheDocument();
     expect(within(carte).getByTestId('kyc-de-la-fiche')).toHaveTextContent('KYC soumis il y a 3 j');
-    expect(within(carte).getByTestId('menu-de-l-agence')).toBeInTheDocument();
-    expect(within(carte).getByRole('link', { name: 'Profil public' })).toHaveAttribute('href', '/agences/dakar-immo');
+    // Coque gelée (2026-12-04) — la carte ne porte plus ni « ⋯ » ni « Profil public » (maquette `TelApercu`) : la page
+    // les DÉCLARE à la barre de la coque, qui les ouvre derrière son « ⋯ ».
+    expect(within(carte).queryByTestId('menu-de-l-agence')).toBeNull();
+    expect(within(carte).queryByRole('link', { name: 'Profil public' })).toBeNull();
     // La barre de la coque porte « ← Dakar Immo » : la page la déclare, et ne dessine ni l'en-tête du bureau ni son retour.
     await waitFor(() => expect(declarations.at(-1)).toMatchObject({ forme: 'detail', titre: 'Dakar Immo' }));
     expect(declarations.at(-1)?.repli).toMatch(/^\/super-admin\/agencies/);
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(declarations.at(-1)?.actions).toBeTruthy();
+    // Un seul `<h1>`, celui de la page, lu et non vu (la barre porte un `span`).
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only');
     expect(screen.queryByTestId('plan-de-l-agence')).toBeNull();
     expect(screen.queryByRole('link', { name: /Retour aux agences/ })).toBeNull();
 

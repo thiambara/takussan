@@ -219,7 +219,12 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
   return (
     <div className="space-y-5">
       {telephone ? (
-        <IdentiteDuTelephone agency={agency} menu={<AgencyModerationActionsMenu agency={agency} />} />
+        <>
+          {/* Coque gelée (2026-12-04, TCK-3084) — au téléphone, les gestes et « Profil public » passent derrière « ⋯ » de la
+              barre de la coque (maquette `TelApercu` : la carte n'en porte aucun) ; la page déclare, la coque rend. */}
+          <AgencyModerationActionsMenu agency={agency} forme="telephone" />
+          <IdentiteDuTelephone agency={agency} />
+        </>
       ) : (
         <div className="space-y-3">
           <BackToAgencies />
@@ -446,7 +451,7 @@ export function AgencyDetailHeader({ agency, menu }: { agency: AdminAgencyDetail
  * (`DeclarerEnTete`), pas dessinés ici. Mêmes gardes que l'en-tête du bureau : la carte « Admin » n'existe que si
  * `primary_admin` est SERVI (`platform.users.view`), et le nom n'est un lien que si la fiche est ouverte au niveau.
  */
-function IdentiteDuTelephone({ agency, menu }: { readonly agency: AdminAgencyDetail; readonly menu?: React.ReactNode }) {
+function IdentiteDuTelephone({ agency }: { readonly agency: AdminAgencyDetail }) {
   const t = useTranslations('superAdmin.ficheAgence.entete');
   const tStatus = useTranslations('superAdmin.agencyStatus');
   const fmt = useFormatteurs();
@@ -458,13 +463,13 @@ function IdentiteDuTelephone({ agency, menu }: { readonly agency: AdminAgencyDet
   const ligne = [agency.address?.city, lePlan, plan && plan.status !== 'trialing' ? commission : null].filter(Boolean).join(' · ');
   const admin = agency.primary_admin;
   const ficheAdmin = admin ? `/super-admin/users/${admin.id}` : null;
-  const tDetail = useTranslations('superAdmin.agencyDetail');
-  const retour = useRetourAuxAgences();
 
   return (
     <header className="space-y-4">
-      {/* La barre du haut est celle de la coque : « ← Dakar Immo », déclarée, comme le ferait une page `/app`. */}
-      <DeclarerEnTete forme="detail" titre={agency.name} repli={retour} />
+      {/* La barre du haut est celle de la coque : « ← Dakar Immo », déclarée avec les gestes (`AgencyModerationActionsMenu`
+          `forme="telephone"`). Coque gelée (2026-12-04, ADR-0142) — la barre porte le nom dans un `span` : le `<h1>` de la
+          page est ici, lu et non vu. */}
+      <h1 className="sr-only">{agency.name}</h1>
       <div className="flex items-start gap-3" data-testid="identite-telephone">
         <div className="flex size-11 flex-none items-center justify-center overflow-hidden rounded-lg bg-primary/10 text-base font-semibold text-primary">
           {agency.logo_url ? (
@@ -479,17 +484,6 @@ function IdentiteDuTelephone({ agency, menu }: { readonly agency: AdminAgencyDet
             <StatusBadge tone={STATUS_TONES[status] ?? 'neutral'} label={tStatus(status)} />
             <PastilleKycDeLaFiche kyc={agency.kyc} court />
           </div>
-        </div>
-        <div className="flex flex-none items-center gap-2">
-          {/* Absent de la maquette, gardé : le profil public est la seule sortie vers la vitrine de l'agence. */}
-          <Link
-            className={cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), 'size-[2rem]')}
-            href={agency.public_url}
-            aria-label={tDetail('publicProfile')}
-          >
-            <ExternalLink className="size-3.5 stroke-2" aria-hidden="true" />
-          </Link>
-          {menu}
         </div>
       </div>
       {admin ? (
@@ -569,8 +563,9 @@ function BandeADecider({ decisions }: { readonly decisions: readonly AdminAgency
  * TCK-600), changer de plan et clore l'abonnement (récapitulatif puis second facteur, TCK-3070) — ces deux derniers
  * absents au téléphone. Aucun geste lisible : pas de bouton du tout.
  */
-export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDetail }) {
+export function AgencyModerationActionsMenu({ agency, forme }: { agency: AdminAgencyDetail; readonly forme?: 'telephone' }) {
   const t = useTranslations('superAdmin.agencyDetail');
+  const retour = useRetourAuxAgences();
   const tMenu = useTranslations('superAdmin.ficheAgence.menu');
   const [pending, setPending] = useState<Action | null>(null);
   const [abonnement, setAbonnement] = useState<'plan' | 'clore' | null>(null);
@@ -590,11 +585,44 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
   const metas = actionMeta(t);
   const meta = pending ? metas[pending] : null;
   const transitions = transitionsDeModeration(agency).filter((action) => peut(GESTE_DE_TRANSITION[action]));
-  if (transitions.length === 0 && !gestesDAbonnement) return null;
+  const telephone = forme === 'telephone';
+  if (!telephone && transitions.length === 0 && !gestesDAbonnement) return null;
 
   const element = 'flex-col items-start gap-0.5 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+  // Coque gelée (2026-12-04, TCK-3084) — au téléphone, les mêmes gestes en LIGNES, déclarées à la barre de la coque :
+  // « ⋯ » les ouvre dans sa feuille du bas (puis « Menu de la console »), un geste choisi la ferme et ouvre ici son
+  // dialogue. « Profil public », absent de la maquette, y est gardé : seule sortie vers la vitrine de l'agence.
+  const ligne = 'flex min-h-11 w-full flex-col items-start justify-center gap-0.5 rounded-lg px-2 py-2 text-left text-corps hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+  const lignesDuTelephone = (
+    <>
+      {transitions.map((action) => (
+        <button key={action} type="button" className={ligne} onClick={() => setPending(action)} data-geste={action}>
+          <span className="font-medium">{tMenu(`${action}`)}</span>
+          <span className="text-ui text-muted-foreground">{tMenu(`${action}Aide`)}</span>
+        </button>
+      ))}
+      {gestesDAbonnement ? (
+        <>
+          <button type="button" className={ligne} onClick={() => setAbonnement('plan')}>
+            <span className="font-medium">{tMenu('changerPlan')}</span>
+          </button>
+          <button type="button" className={ligne} onClick={() => setAbonnement('clore')}>
+            <span className="font-medium text-destructive">{tMenu('clore')}</span>
+            <span className="text-ui text-muted-foreground">{tMenu('cloreAide')}</span>
+          </button>
+        </>
+      ) : null}
+      <Link href={agency.public_url} className={cn(ligne, 'flex-row items-center justify-start gap-3')}>
+        <ExternalLink className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+        {t('publicProfile')}
+      </Link>
+    </>
+  );
   return (
     <>
+      {telephone ? (
+        <DeclarerEnTete forme="detail" titre={agency.name} repli={retour} actions={lignesDuTelephone} />
+      ) : (
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={tMenu('aria')}
@@ -624,6 +652,7 @@ export function AgencyModerationActionsMenu({ agency }: { agency: AdminAgencyDet
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      )}
       {meta ? (
         <ConfirmActionDialog
           open={pending !== null}

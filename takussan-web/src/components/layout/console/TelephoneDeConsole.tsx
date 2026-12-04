@@ -56,7 +56,11 @@ interface EnTeteProps {
   readonly refAllerA?: RefObject<HTMLButtonElement | null>;
 }
 
-/** T1 — l'en-tête du téléphone. Le titre est le `<h1>` de la coque ; celui de la page reste dans le contenu. */
+/**
+ * T1 — l'en-tête du téléphone. Coque gelée (2026-12-04, ADR-0142) : le titre de la barre est un `span`, jamais un
+ * `<h1>` (les maquettes y écrivent un `h1`) — le `<h1>` appartient à la PAGE (`PageHeader`, masqué sous la barre mais
+ * lu ; une fiche de détail sans `PageHeader` pose le sien), pour qu'une page n'en lise qu'un, à toute largeur.
+ */
 export function EnTeteDeConsole({ titre, retour, actions, onAllerA, onPlus, refAllerA }: EnTeteProps) {
   const t = useTranslations('nav.superAdmin.coque');
   const tEnTete = useTranslations('superAdmin.briques.enTete');
@@ -88,7 +92,22 @@ export function EnTeteDeConsole({ titre, retour, actions, onAllerA, onPlus, refA
           }
         >
           <div className="flex flex-col gap-2">
-            {actions}
+            {/* Coque gelée (2026-12-04) — un geste choisi ferme la feuille : la page ouvre ensuite SON dialogue (l'état
+                et les dialogues restent dans la page, la feuille ne porte que des lignes). Le clic remonte après le
+                gestionnaire de la ligne. */}
+            <div
+              className="contents"
+              ref={(noeud) => {
+                if (!noeud) return undefined;
+                const surClic = (evenement: MouseEvent) => {
+                  if ((evenement.target as HTMLElement | null)?.closest('button, a')) setActionsOuvertes(false);
+                };
+                noeud.addEventListener('click', surClic);
+                return () => noeud.removeEventListener('click', surClic);
+              }}
+            >
+              {actions}
+            </div>
             <button
               type="button"
               onClick={() => {

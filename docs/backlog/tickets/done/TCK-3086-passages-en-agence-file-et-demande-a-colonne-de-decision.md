@@ -207,3 +207,5 @@ La demande se déclare à la barre de la coque : `DeclarerEnTete forme="detail"`
 - Reste au téléphone, hors en-tête : la tête de `PageDeConsole` (société + sous-titre + pastille) rendue sous la barre, et la barre de décision du bas (« Rejeter » / « Approuver » 14 px contre 15, rayons 10 contre 8) — brique `BarreDeDecision` (TCK-3085), signalée.
 
 AC-F2, F3, F4 : inchangés (non cochés) — l'en-tête est à 0,01 % là où la donnée est celle de la maquette, mais les autres restes ci-dessus et au bloc précédent tiennent.
+
+**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (f09-passages a-0) rail 0,09 %, colonne 0,03 % ; téléphone (f09-passages a-0). Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3086-*`.

@@ -1715,6 +1715,29 @@
   }
 }
 
+/* Coque gelée (2026-12-04, ADR-0142) — au téléphone, l'en-tête de page dont la barre du haut porte le titre
+   (`PageHeader`, `data-tete-sous-la-barre`) SORT DU FLUX quand aucune de ses actions n'y est visible (chacune
+   `max-md:hidden` ou `hidden`, ou aucune) : il reste aux lecteurs d'écran, comme `sr-only`, et ne laisse plus la marge
+   de la page (`space-y-*`) au-dessus du contenu. L'emplacement `dessous` qui le suit perd alors ses 20 px (`mt-5`) : il
+   n'y a plus rien au-dessus de quoi les poser. Une règle, pas une classe par appelant : ce sont les pages qui masquent
+   leurs actions au téléphone, et la brique ne peut pas le savoir autrement. */
+@media (width < 48rem) {
+  :root:has([data-portee-console]) [data-tete-sous-la-barre]:not(:has(> [data-actions-de-la-tete] > :not(.max-md\:hidden, .hidden))) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+  :root:has([data-portee-console]) [data-tete-sous-la-barre]:not(:has(> [data-actions-de-la-tete] > :not(.max-md\:hidden, .hidden))) + [data-dessous-de-la-tete] {
+    margin-top: 0;
+  }
+}
+
 /* Une SURFACE sombre relit le bord du sélecteur à sa valeur par défaut (l'alias se résout là où il est
    déclaré, cf. `densite-de-l-app`). */
 .dark {

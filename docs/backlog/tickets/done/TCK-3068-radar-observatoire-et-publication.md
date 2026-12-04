@@ -239,3 +239,5 @@ Fiche `TCK-3068.json` : les écrans 0, 1 et 2 de l'observatoire (super-admin) d�
 | observatoire a-4 | 26 | 14 | 1 · 33 | 13,81 | 0,01 | 0 |
 
 AC-F4 reste **non coché** : la barre d'onglets est réglée partout, mais l'en-tête de la publication au support (a-3) est à 4,44 % — titre « Publier pour un annonceur » contre le nom de l'annonceur (donnée que la garde ne lit pas) ; il faut le déclarer comme sous-rectangle de donnée (`sauf`) dans la fiche, ou accepter l'écart par écrit.
+
+**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (f12-observatoire a-0) rail 0,09 %, colonne 0,15 % ; téléphone (f12-observatoire a-0) en-tête du téléphone 0,01 %. Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3068-*`.
