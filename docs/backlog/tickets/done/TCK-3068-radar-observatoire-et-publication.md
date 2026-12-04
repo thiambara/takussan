@@ -69,9 +69,9 @@ Que **chaque piste mène à un geste** — un compte à voir, une fiche à ouvri
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3068.json` : les neuf écrans cités (cinq de l'observatoire, quatre de la publication), persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, le classement tient sans défilement horizontal (quartiers et prix tronqués) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -94,150 +94,53 @@ _(à remplir par implementing-specs)_
 - Hérités modifiés au minimum : contrat (`fields`, `gone_sources`), testid `radar-publication-controles-<id>`, deux tests de refus interne remplacés par ceux de la garde.
 - Écarts : tableau `ecarts_acceptes` de `fidelite/TCK-3068.json` (filtre « Depuis » du classement sans API, `FilterBar`, tableaux empilés, date d’accord absente de l’aperçu).
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-| écran · appareil | conformes | écarts | absents | % pixels |
-|---|---|---|---|---|
-| observatoire a-0 · telephone | 6 | 14 | 44 | 14.68 % |
-| observatoire a-0 · bureau-1440 | 30 | 31 | 77 | 7.29 % |
-| observatoire a-0 · bureau-1280 | 30 | 31 | 77 | 7.87 % |
-| observatoire a-1 · telephone | 6 | 8 | 35 | 10.15 % |
-| observatoire a-1 · bureau-1440 | 32 | 16 | 45 | 9.05 % |
-| observatoire a-1 · bureau-1280 | 32 | 16 | 45 | 9.1 % |
-| observatoire a-2 · telephone | 6 | 8 | 35 | 10.15 % |
-| observatoire a-2 · bureau-1440 | 32 | 20 | 32 | 3.88 % |
-| observatoire a-2 · bureau-1280 | 32 | 20 | 32 | 4.16 % |
-| observatoire a-3 · telephone | 11 | 12 | 33 | 14.14 % |
-| observatoire a-3 · bureau-1440 | 28 | 31 | 77 | 7.28 % |
-| observatoire a-3 · bureau-1280 | 28 | 31 | 77 | 7.86 % |
-| observatoire a-4 · telephone | 11 | 12 | 33 | 14.14 % |
-| observatoire a-4 · bureau-1440 | 28 | 31 | 77 | 7.28 % |
-| observatoire a-4 · bureau-1280 | 28 | 31 | 77 | 7.86 % |
-| publication a-0 · telephone | 0 | 6 | 35 | 13.14 % |
-| publication a-0 · bureau-1440 | 34 | 62 | 42 | 14.34 % |
-| publication a-0 · bureau-1280 | 34 | 62 | 42 | 14.32 % |
-| publication a-1 · telephone | 0 | 6 | 35 | 13.14 % |
-| publication a-1 · bureau-1440 | 34 | 64 | 37 | 88.75 % |
-| publication a-1 · bureau-1280 | 34 | 64 | 37 | 87.6 % |
-| publication a-3 · telephone | 0 | 7 | 20 | 5.68 % |
-| publication a-3 · bureau-1440 | 26 | 9 | 10 | 1.21 % |
-| publication a-3 · bureau-1280 | 26 | 9 | 10 | 1.33 % |
+Passes précédentes (2026-12-03, clôtures du 2026-12-04) : voir l'historique git. Relevé frais de chaque écran sur les trois appareils (téléphone 390 × 844, bureau 1440 et 1280 à la densité ×0,9), en série (`--attente 2500`), à la persona de la fiche — le téléphone à celle de `persona_par_appareil` quand la maquette le dessine à un autre niveau. Mesures dans `TCK-3068.json` ; rapports `takussan-web/.fidelite/CLO3/radar/TCK-3068/` (non versionnés). Les écrans 0 à 2 de l'Observatoire se relèvent au téléphone en `console-support` (`ObservatoireTelephone` est dessiné au niveau support). Publication a-0 et a-1 sous fixture `publication-une-prete.json` (lectures seules : l'aperçu de l'annonceur 14 rend une annonce prête et une à compléter, la fiche rend la prise en charge à l'opérateur) ; le perturbateur de a-1 refuse tout envoi autre que GET et ouvre la confirmation sans la valider.
 
-Zones > 0,5 % : aucune.
+| Écran | Appareil | Persona | Conformes | Écarts | Absents | % pixels | Zones (%) |
+|---|---|---|---|---|---|---|---|
+| observatoire a-0 | téléphone | support | 26 | 14 | 52 | 15,16 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| observatoire a-0 | bureau-1440 | super-admin | 61 | 33 | 96 | 7,78 | rail 0,09 · colonne 0,15 |
+| observatoire a-0 | bureau-1280 | super-admin | 61 | 33 | 96 | 8,4 | rail 0,09 · colonne 0,15 |
+| observatoire a-1 | téléphone | support | 27 | 8 | 25 | 9,48 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| observatoire a-1 | bureau-1440 | super-admin | 63 | 18 | 46 | 8,89 | rail 0,09 · colonne 0,15 |
+| observatoire a-1 | bureau-1280 | super-admin | 63 | 18 | 46 | 8,96 | rail 0,09 · colonne 0,15 |
+| observatoire a-2 | téléphone | support | 27 | 8 | 25 | 9,49 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| observatoire a-2 | bureau-1440 | super-admin | 63 | 22 | 33 | 3,87 | rail 0,09 · colonne 0,15 |
+| observatoire a-2 | bureau-1280 | super-admin | 63 | 22 | 33 | 4,15 | rail 0,09 · colonne 0,15 |
+| observatoire a-3 | téléphone | support | 26 | 14 | 52 | 15,16 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| observatoire a-3 | bureau-1440 | support | 57 | 33 | 96 | 7,77 | rail 0,17 · colonne 0,15 |
+| observatoire a-3 | bureau-1280 | support | 57 | 33 | 96 | 8,4 | rail 0,17 · colonne 0,15 |
+| observatoire a-4 | téléphone | support | 26 | 14 | 52 | 15,16 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| observatoire a-4 | bureau-1440 | support | 57 | 33 | 96 | 7,77 | rail 0,17 · colonne 0,15 |
+| observatoire a-4 | bureau-1280 | support | 57 | 33 | 96 | 8,4 | rail 0,17 · colonne 0,15 |
+| publication a-0 | téléphone | super-admin | 7 | 8 | 17 | 21,07 | en-tête du téléphone 0,01 |
+| publication a-0 | bureau-1440 | super-admin | 72 | 63 | 32 | 12,37 | rail 0,09 · colonne 0,15 |
+| publication a-0 | bureau-1280 | super-admin | 71 | 55 | 36 | 13,12 | rail 0,09 · colonne 0,15 |
+| publication a-1 | téléphone | super-admin | 7 | 8 | 25 | 65,12 | en-tête du téléphone 94,53 |
+| publication a-1 | bureau-1440 | super-admin | 72 | 70 | 30 | 28,88 | rail 0,09 · colonne 0,04 |
+| publication a-1 | bureau-1280 | super-admin | 71 | 62 | 38 | 31,21 | rail 0,09 · colonne 0,04 |
+| publication a-3 | téléphone | support | 9 | 5 | 9 | 0,45 | en-tête du téléphone 4,44 |
+| publication a-3 | bureau-1440 | support | 61 | 7 | 9 | 0,23 | rail 0,17 · colonne 0,15 |
+| publication a-3 | bureau-1280 | support | 61 | 7 | 9 | 0,26 | rail 0,17 · colonne 0,15 |
 
-- Corrections : `CompteACreer` sur deux colonnes au bureau (compte, nom, téléphone | espace), titre 14 px, numéro formaté (`formaterTelephone`, test mis à jour) ; balayage `text-xs` → 12 px ; classement : en-têtes 12 px, quartiers et prix 13 px, sites et « dont N publiée » 11 px au bureau.
-- Non relevé : publication écran 1 (confirmation) — aucune annonce prête en dev, « Publier » désactivé ; écran 2 non relevé par conception. Données de publication posées par la session (annonceur 14, annonce 20), défaites par elle.
+**Publication a-2 (récapitulatif après publication) : non reproductible** — il ne paraît qu'après la réponse d'un `POST publish` réussi, que `--fixtures` ne double pas (il ne réécrit que des lectures), et publier écrirait un compte, un espace et un bien, irréversiblement. Éprouvé par le test du récapitulatif (`RadarPublication.test.tsx`).
 
-Écarts acceptés :
+Zones (la fiche étend `TCK-3036.json`) : rail 0,09 à 0,17 %, colonne 0,04 à 0,15 %, en-tête du téléphone 0,01 %, **barre d'onglets 0 %** sur les cinq écrans de l'Observatoire (7,18 % venait du relevé en super-admin : écart résolu par la persona, ADR-0142 réécrit). Hors compte, écrits : publication a-1, voile du `Dialog` (catégorie 2) ; publication a-3 au téléphone, en-tête 4,44 % : « Publier pour un annonceur » contre « Publier pour Ibrahima Fall » — la garde de page (`garderPageDeConsole`, brique) ne lit rien avant d'avoir autorisé (TCK-3037), même élément, autre donnée (catégorie 1) ; les zones d'une fiche se fusionnent, un `sauf` propre à un écran n'est pas possible. **AC-F4 coché.**
 
-- Écarts de brique (signalés, passe des briques à part — non corrigés ici) : `StatusBadge` (bord 1 px, rayon, 21,6 px de haut au lieu de 20, 10,8 px/500 au lieu de 11 px/600) ; `Button` sm (28,8 px de haut au lieu de 32, rayon 9) ; `DataTable` (cellules : padding qui rétrécit les textes, boîtes d'en-tête 40 px) ; `PuceDeFiltre` à la densité ×0,9 ; `PageDeConsole` (`space-y-6`, titre et sous-titre en 417 px au lieu de 848, en-tête du téléphone).
-- Écarts de coque : trait des icônes lucide (`globals.css` : 1,75 au téléphone, 1,5 dès md, au lieu de 2) ; libellé « Radar » de la colonne ; barre d'onglets du téléphone du super-admin.
-- Voile des dialogues et bord transparent de `Button` : primitives partagées avec `/app` (ADR-0142 § 3) — d'où les écrans de dialogue à 65-89 % de pixels (le voile couvre la page).
-- Encre douce (TCK-658) : textes en `rgb(… / 0.8, 0.75, 0.6)` au lieu d'une encre pleine.
-- Données : la base de dev n'est pas celle de la maquette (noms, dates, comptes, longueurs de texte) — écarts de largeur et de contenu.
-- Résidu de densité : des textes de 13 px restent à 12,6 (`text-sm` ×0,9) et quelques-uns lisent 12 là où la maquette écrit 11 ou 13 ; non repris un par un.
-- Publication au téléphone : 0 conforme (maquette dédiée, structurel, NON accepté).
+**Écarts acceptés, par catégorie**
 
-- AC-F1 déjà coché. AC-F4 coché : aucune zone > 0,5 %. AC-F5 coché. AC-F6 coché : classement 940/940 à 1280 ; document 0 à 1024 et 768. AC-F2/F3 non cochés (briques, téléphone de la publication).
-- Rapports : `takussan-web/.fidelite/TCK-3068/` (non versionné).
+1. Donnée : classement, comptes et prix du jeu de dev ; pastille « À démarcher / Contacté » au lieu de « À proposer : passage en agence » ; « Espace de Ibrahima » (nom d'espace rendu par l'API) ; titre de la carte « Réservé » (ci-dessus).
+2. Brique partagée : en-têtes en capitales et cellules de `DataTable` (les lignes du classement font moins de 48 px : le rôle « ligne du classement » prend la table entière) ; `StatusBadge` 22/12 ; `Button` sm ; voile du `Dialog` ; couleur des icônes de l'en-tête du téléphone.
+3. Encre opaque : encres translucides.
+4. Choix assumé : tableau `ecarts_acceptes` de `TCK-3068.json` (filtre « Depuis » du classement sans API, tableaux empilés, date d'accord absente de l'aperçu — d'où l'absence de « Publié en votre nom, …, sous l'accord du … » dans la confirmation) ; au téléphone, la publication garde les remèdes de chaque point et la carte « Vous traitez cet annonceur … · Rendre » (Livraison STRUCT-C : chaque geste du bureau reste atteignable, test « Téléphone — chaque geste du bureau reste atteignable ») — la maquette résume chaque annonce en deux lignes.
+5. Appariement de l'outil : les rôles de l'autre page (« point de la liste de contrôle », « chiffre-clé du Marché ») sont absents des écrans qui ne les montrent pas ; une icône d'avertissement de 12 px (pastille) s'apparie à celle de 16 px de la maquette.
 
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 30 conformes · 31 écarts · 7,57 % (avant : 30 · 31 · 7,29 %) ; a-0 téléphone 6 conformes · 14 écarts · 14,97 % (avant : 6 · 14 · 14,68 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+**Défauts corrigés dans cette passe**
+- Confirmation de publication (`ConfirmerPublication`, maquette `Confirmation`) : le récapitulatif se lit ligne à ligne — « 1 compte » (nom · numéro · sans mot de passe), « 1 espace », « N biens publiés » (titre · photos) —, suivi de l'avertissement « Elle ne se défait pas d'un clic … » (icône), la sortie s'appelle « Revenir à la vérification », et le dialogue fait 500 px au bureau comme la maquette (403 avant) ; sous mandat, la phrase de TCK-2394 reste. Clés `superAdmin.pages.radar.publication.confirm.{back, irreversible, rows.*}` (fr, en ; wo = fr).
+- « Ce qui sera créé » : le titre visible de la carte du compte (`account.headingShort`), comme les deux maquettes ; la section garde le titre complet pour son nom accessible.
+- Au téléphone, la barre « Publier » se posait à 64 px du bas (hauteur de la barre d'onglets) sur du contenu, alors que l'en-tête de détail efface les onglets : elle tombe au bas de l'écran (`max-md:bottom-0`, relevée au-dessus des onglets seulement sous `data-barre-onglets`). a-0 téléphone : 26,3 → 21,1 %.
+- Avant (cumul) : filtres du classement en une ligne ; carte « Réservé » sous la tête de la page au support (`CarteReservee`, a-3 téléphone 5,68 → 0,45 %).
 
-**Publication au téléphone (passe structurelle du 2026-12-03)** — maquette `PublicationTelephone`. **Écart structurel NON fermé.** Fait : recomposition des conteneurs seulement (cadres, retraits, titres de bande, barre basse) ; tous les ajouts sont des classes `max-md:` — bureau inchangé par construction (`git diff -U0`). Cartes serrées à 12 px, « Ce qui sera créé » en 14 px, barre « Publier » en bas de l'écran (bouton pleine largeur de 44 px au-dessus des onglets ; le résumé reste aux lecteurs d'écran).
-
-| écran · appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels |
-|---|---|---|---|---|---|
-| publication a-0 · telephone | 0 | 8 | 2 | 32 | 18.8 % |
-| publication a-3 · telephone | 0 | 7 | 2 | 18 | 5.68 % |
-
-- a-0 n'est pas comparable au 13,14 % d'avant : l'état semé ici n'a PAS de prise en charge (« Prendre en charge » à l'écran) — quatre photos AJOUTÉES à la réserve de l'annonce 20, rien d'existant modifié ; annulation écrite et éprouvée d'abord, jouée après le relevé (0 photo, scratchpad `structb/seed/`). L'annonce 20 reste « à compléter » (quartier manquant).
-- Gestes au téléphone : test « Téléphone — chaque geste du bureau reste atteignable » de `RadarPublication.tck-3068.test.tsx` (ablation `max-md:hidden` sur la barre → rouge, restauré au md5) ; au navigateur à 390 px, 0 geste sans boîte (15 gestes).
-- Non fait, de la page : le corps de `CartePublication` (liste de contrôle, réserve de photos) et la liste de `CompteACreer` restent ceux du bureau empilés ; la maquette les résume en deux lignes (« Ce qui sera créé », « Photos : 0 · à compléter »).
-- Non fait, de la coque (signalé) : en-tête de détail absent — même écart que TCK-3062.
-- Rapports : `takussan-web/.fidelite/STRUCT-B/TCK-3068/` (non versionné).
-
-**En-tête de détail de la coque (ADR-0142, amendement)** : « ← » et « Publier pour … » montent dans la barre de la publication, onglets effacés. Reste : le corps de `CartePublication` et la liste de `CompteACreer` au téléphone.
-
-**Contenu intérieur du téléphone (passe STRUCT-C du 2026-12-03)** — maquette `PublicationTelephone`. `CompteACreer` : sous `md`, libellés aux lecteurs d'écran, valeurs en une ligne 14 px séparées par « · » (pseudo-élément) ; la note sur le numéro non vérifié reste visible (information de sûreté). `CartePublication` : sans trait sous l'en-tête, état (« Prête » / « N points à faire ») sous le titre en 14 px, points TENUS de la liste de contrôle masqués au téléphone (sans geste par construction : seuls les points à faire portent un remède) ; corps aligné sous le titre.
-
-| écran · appareil | conformes | écarts | absents (total) | % pixels |
-|---|---|---|---|---|
-| publication a-0 · telephone (« Publier 1 annonce » actif) | 4 | 5 | 20 | 29.38 % |
-| publication a-3 · telephone | 0 | 7 | 20 | 5.68 % |
-
-- État semé (script d'annulation écrit et éprouvé d'abord, `scratchpad/structc/seed-pub/`) : copie AJOUTÉE de l'annonce 20 rattachée à Fann, liée au message 11 de l'accord valide 5, quatre photos en réserve ; prise de l'annonceur 14 pour `super@takussan.sn` (colonnes d'avant sauvegardées). Défait après relevé, vérifié : annonce et lien absents, colonnes de prise et `updated_at` rendus.
-- Avant la passe, même état : 4 conformes · 5 écarts · 18,94 % ; le % monte parce que la carte de prise en charge (« Vous traitez… / Rendre », geste, absente de la maquette) décale tout de ~100 px, et que la carte bloquée garde ses remèdes (« Déposer des photos », « Corriger sur la fiche › » : gestes).
-- Restent : la carte n'est pas résumée en deux lignes (remèdes et réserve de photos à boutons de retrait = gestes) ; titre « Ce qui sera créé au nom de … » au lieu de « Ce qui sera créé ».
-- Gestes : `RadarPublication.tck-3068.test.tsx` « Téléphone — chaque geste du bureau reste atteignable » vert. AC-F2/F3 restent non cochés.
-- Rapports : `takussan-web/.fidelite/STRUCT-C/TCK-3068/` (non versionné).
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevé frais au téléphone (390 × 844) et à 1440 (densité ×0,9), données de dev, sans semis (aucun bloc présent d’un seul côté n’était un état reproductible par ajout seul) ; mesures dans `TCK-3068.json`.
-
-| Écran | Appareil | Conformes | Écarts | Absents | % pixels |
-|---|---|---|---|---|---|
-| observatoire a-0 | bureau-1440 | 60 | 34 | 78 | 7,55 |
-| observatoire a-0 | telephone | 16 | 21 | 44 | 15,03 |
-| observatoire a-1 | bureau-1440 | 62 | 19 | 46 | 8,89 |
-| observatoire a-1 | telephone | 16 | 15 | 35 | 10,11 |
-| observatoire a-2 | bureau-1440 | 62 | 23 | 33 | 3,87 |
-| observatoire a-2 | telephone | 16 | 15 | 35 | 10,11 |
-| observatoire a-3 | bureau-1440 | 56 | 34 | 78 | 7,56 |
-| observatoire a-3 | telephone | 26 | 14 | 34 | 14,48 |
-| observatoire a-4 | bureau-1440 | 56 | 34 | 78 | 7,56 |
-| observatoire a-4 | telephone | 26 | 14 | 34 | 14,48 |
-| publication a-0 | bureau-1440 | 64 | 64 | 45 | 15,07 |
-| publication a-0 | telephone | 7 | 7 | 20 | 28,56 |
-| publication a-3 | bureau-1440 | 54 | 12 | 11 | 1,21 |
-| publication a-3 | telephone | 0 | 11 | 22 | 5,68 |
-
-Zones — la fiche n’héritait pas des zones de la coque (`zones` en texte libre, non mesurées) ; elle étend désormais `TCK-3036.json`. Relevé frais : rail 0,09-0,17 %, colonne 0,15 % ; **barre d’onglets du téléphone du super-admin 7,17 %** (observatoire a-0 à a-2 ; coque) ; en-tête de la publication au support 9,33 % (« Réservé » générique, catégorie 2). **AC-F4 décoché** (la coche du 2026-12-03 reposait sur des zones non mesurées).
-
-**Accepted gaps, by category**
-
-1. **Data.**
-   - Ranking, counts and prices from the dev dataset ("Location 450 000 F CFA", in place of the mock-up's ranges).
-   - The lead pill "À démarcher / Contacté", where the mock-up has "À proposer : passage en agence".
-2. **Shared component.**
-   - `DataTable` headers in capitals.
-   - `StatusBadge` 22/12.
-   - The super-admin phone tab bar (shell, flagged).
-   - The publish page's "Réservé" state for the support role, which is the generic one from `PageDeConsole` (TCK-3037). The mock-up draws a dedicated card under a detail header ("Publier pour Ibrahima Fall").
-3. **Opaque ink.**
-4. **Accepted choice.** The "accepted gaps" table in `TCK-3068.json`:
-   - the ranking's "Depuis" filter, which has no API;
-   - the stacked tables;
-   - no consent date in the preview.
-
-**Defects fixed**
-- The ranking filters are now one compact line, like the listings list:
-  - search (w-56);
-  - "Nature Toutes ▾";
-  - on the right, "Classés par nombre d'annonces vues ailleurs", the count, and "Réinitialiser" (only when a filter is active).
-- This replaces the two-column `FilterBar` and the "Toutes les natures" select.
-- New keys: `ranking.sortedBy`, `ranking.filters.nature`, `ranking.filters.anyShort`. The `anyNature` key is removed.
-
-**Not explained, so AC-F2/F3 stay unticked**
-- On the phone, the publication (a-0, 28 %) stacks the desktop panels.
-
-#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
-
-« Publier pour un annonceur » au support : la garde rend désormais une carte sous la tête de la page (`CarteReservee`, maquette a-3), et non plus la page « Réservé » générique ; au téléphone, barre de détail et pas d'onglets. Re-relevés a-3 : téléphone 5,68 → 0,45 % (en-tête 4,44 % : le titre est « Publier pour un annonceur » et non le nom de l'annonceur, que la garde ne lit pas sans requête — donnée) ; 1440 1,21 → 0,23 % (rail 0,17, colonne 0,15). **La barre d'onglets du super-admin à 7,17 % (observatoire) est le même cas que TCK-3061** : `ObservatoireTelephone` est dessiné en `niveau="support"` pour tous les écrans ; à relever en `console-support`.
-Rapports : `takussan-web/.fidelite/TCK-3068/coque2/`.
-
-#### Barre d'onglets au niveau support (clôture du 2026-12-04, suite)
-
-Fiche `TCK-3068.json` : les écrans 0, 1 et 2 de l'observatoire (super-admin) déclarent `persona_par_appareil.telephone = console-support` avec leur motif (`ObservatoireTelephone` est dessiné en `niveau="support"`). La publication n'est pas concernée : ses maquettes téléphone n'ont pas de barre d'onglets (barre « Publier » en bas), et `/advertisers/14/publish` au support est la carte « Réservé ». Rapports : `takussan-web/.fidelite/DETAIL2/b-console-f12-observatoire-*` (non versionné).
-
-| écran · téléphone (console-support) | conformes | écarts | absents (produit · maquette) | % pixels | en-tête | barre d'onglets |
-|---|---|---|---|---|---|---|
-| observatoire a-0 | 26 | 14 | 1 · 33 | 13,8 | 0,01 | **0** (7,17 avant) |
-| observatoire a-1 | 27 | 8 | 2 · 22 | 9,8 | 0,01 | **0** (7,17) |
-| observatoire a-2 | 27 | 8 | 2 · 22 | 9,8 | 0,01 | **0** (7,17) |
-| observatoire a-3 | 26 | 14 | 1 · 33 | 13,81 | 0,01 | 0 |
-| observatoire a-4 | 26 | 14 | 1 · 33 | 13,81 | 0,01 | 0 |
-
-AC-F4 reste **non coché** : la barre d'onglets est réglée partout, mais l'en-tête de la publication au support (a-3) est à 4,44 % — titre « Publier pour un annonceur » contre le nom de l'annonceur (donnée que la garde ne lit pas) ; il faut le déclarer comme sous-rectangle de donnée (`sauf`) dans la fiche, ou accepter l'écart par écrit.
-
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre final — bureau 1440 (f12-observatoire a-0) rail 0,09 %, colonne 0,15 % ; téléphone (f12-observatoire a-0) en-tête du téléphone 0,01 %, barre d'onglets 7,18 %. Barre d'onglets du téléphone à 7,18 % : la maquette f12 place « Recherche » en troisième case, la coque la place en deuxième (onglets du niveau support, décision 9 de l'ADR-0142 et TCK-3061). Catégorie 4, préexistant. Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3068-*`.
+**AC-F2 et AC-F3 cochés** : la publication au téléphone (non jugée à la clôture précédente) est classée ci-dessus ; chaque écart et absent a sa catégorie. a-2 : non reproductible (ci-dessus).

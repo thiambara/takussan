@@ -75,9 +75,9 @@ Le matin, le `support` arrive **sur sa file de relecture**, la plus ancienne en 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3065.json` : les dix écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table et sa colonne Annonceur tiennent sans défilement horizontal (titres tronqués) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -103,108 +103,55 @@ _(à remplir par implementing-specs)_
 - **Écarts de maquette** : bouton du téléphone « Saisir des annonces » (ticket) et non « Coller une annonce » ; « publié le … » absent (l'API ne le rend pas) ; puce « Passage n° 12 » (la date du passage n'est pas lue) ; tri des sources disparues « Disparition la plus récente d'abord » (défaut de l'API) ; panne et vide par les briques de la console.
 - Fidélité : fiche `fidelite/TCK-3065.json`, base de dev semée (`scratchpad/t3065/seed.php`). Références gelées : 24 sur 28 (4 restants, 1 échec de chargement de maquette au téléphone ; le gel reprend par la même commande) ; comparaison AC-F2..F6 non faite.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-| écran · appareil | conformes | écarts | absents | % pixels |
-|---|---|---|---|---|
-| annonces a-0 · telephone | 13 | 17 | 14 | 10.98 % |
-| annonces a-0 · bureau-1440 | 35 | 43 | 18 | 3.18 % |
-| annonces a-0 · bureau-1280 | 35 | 43 | 18 | 3.41 % |
-| annonces a-1 · telephone | 5 | 21 | 26 | 11.66 % |
-| annonces a-1 · bureau-1440 | 37 | 43 | 18 | 3.2 % |
-| annonces a-1 · bureau-1280 | 37 | 43 | 18 | 3.43 % |
-| annonces a-2 · telephone | 13 | 11 | 27 | 11.17 % |
-| annonces a-2 · bureau-1440 | 35 | 85 | 40 | 8.9 % |
-| annonces a-2 · bureau-1280 | 35 | 85 | 40 | 9.56 % |
-| annonces a-3 · telephone | 13 | 17 | 29 | 17.85 % |
-| annonces a-3 · bureau-1440 | 35 | 51 | 28 | 70.35 % |
-| annonces a-3 · bureau-1280 | 35 | 51 | 28 | 66.64 % |
-| annonces a-4 · telephone | 13 | 8 | 27 | 11.81 % |
-| annonces a-4 · bureau-1440 | 35 | 34 | 15 | 3.18 % |
-| annonces a-4 · bureau-1280 | 35 | 34 | 15 | 3.52 % |
-| annonces a-5 · telephone | 12 | 5 | 25 | 11.25 % |
-| annonces a-5 · bureau-1440 | 28 | 12 | 9 | 1.59 % |
-| annonces a-5 · bureau-1280 | 28 | 12 | 9 | 1.74 % |
-| annonces a-6 · telephone | 13 | 4 | 26 | 8.25 % |
-| annonces a-6 · bureau-1440 | 28 | 7 | 13 | 6.03 % |
-| annonces a-6 · bureau-1280 | 28 | 7 | 13 | 5.87 % |
-| annonces a-7 · telephone | 13 | 4 | 26 | 8.19 % |
-| annonces a-7 · bureau-1440 | 27 | 11 | 11 | 13.87 % |
-| annonces a-7 · bureau-1280 | 27 | 11 | 11 | 13.34 % |
-| annonces a-8 · telephone | 8 | 8 | 14 | 4.77 % |
-| annonces a-8 · bureau-1440 | 19 | 10 | 12 | 1.14 % |
-| annonces a-8 · bureau-1280 | 19 | 10 | 12 | 1.25 % |
-| annonces a-9 · telephone | 13 | 17 | 14 | 10.98 % |
-| annonces a-9 · bureau-1440 | 35 | 43 | 18 | 3.18 % |
-| annonces a-9 · bureau-1280 | 35 | 43 | 18 | 3.41 % |
+Passes précédentes (2026-12-03, clôtures du 2026-12-04) : voir l'historique git. Relevé frais de chaque écran sur les trois appareils (téléphone 390 × 844, bureau 1440 et 1280 à la densité ×0,9), en série (`--attente 2500`), à la persona de la fiche — le téléphone à celle de `persona_par_appareil` quand la maquette le dessine à un autre niveau. Mesures dans `TCK-3065.json` ; rapports `takussan-web/.fidelite/CLO3/radar/TCK-3065/` (non versionnés). a-5 et a-6 (file vide, panne) par perturbateur ; a-3 ouvre le panneau de saisie ; a-8 au `viewer`.
 
-Zones > 0,5 % : aucune.
+| Écran | Appareil | Persona | Conformes | Écarts | Absents | % pixels | Zones (%) |
+|---|---|---|---|---|---|---|---|
+| annonces a-0 | téléphone | support | 26 | 20 | 16 | 10,67 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| annonces a-0 | bureau-1440 | support | 61 | 47 | 20 | 3,04 | rail 0,17 · colonne 0,15 |
+| annonces a-0 | bureau-1280 | support | 61 | 47 | 20 | 3,25 | rail 0,17 · colonne 0,15 |
+| annonces a-1 | téléphone | support | 26 | 20 | 16 | 10,67 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| annonces a-1 | bureau-1440 | super-admin | 65 | 47 | 20 | 3,05 | rail 0,09 · colonne 0,15 |
+| annonces a-1 | bureau-1280 | super-admin | 65 | 47 | 20 | 3,27 | rail 0,09 · colonne 0,15 |
+| annonces a-2 | téléphone | support | 26 | 14 | 30 | 11,74 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| annonces a-2 | bureau-1440 | support | 61 | 89 | 42 | 8,49 | rail 0,17 · colonne 0,15 |
+| annonces a-2 | bureau-1280 | support | 61 | 89 | 42 | 9,1 | rail 0,17 · colonne 0,15 |
+| annonces a-3 | téléphone | support | 26 | 20 | 31 | 17,83 | en-tête du téléphone 9,4 · barre d'onglets 22,09 |
+| annonces a-3 | bureau-1440 | support | 61 | 55 | 30 | 70,33 | rail 99,7 · colonne 99,76 |
+| annonces a-3 | bureau-1280 | support | 61 | 55 | 30 | 66,62 | rail 99,7 · colonne 99,76 |
+| annonces a-4 | téléphone | support | 26 | 11 | 28 | 10,81 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| annonces a-4 | bureau-1440 | support | 61 | 38 | 17 | 2,93 | rail 0,17 · colonne 0,15 |
+| annonces a-4 | bureau-1280 | support | 61 | 38 | 17 | 3,46 | rail 0,17 · colonne 0,15 |
+| annonces a-5 | téléphone | support | 24 | 8 | 28 | 10,81 | en-tête du téléphone 0,01 · barre d'onglets 0,83 |
+| annonces a-5 | bureau-1440 | support | 52 | 16 | 15 | 1,71 | rail 0,36 · colonne 0,13 |
+| annonces a-5 | bureau-1280 | support | 52 | 16 | 15 | 1,88 | rail 0,36 · colonne 0,13 |
+| annonces a-6 | téléphone | support | 25 | 7 | 31 | 26,6 | en-tête du téléphone 0,01 · barre d'onglets 0,83 |
+| annonces a-6 | bureau-1440 | support | 52 | 11 | 21 | 19,33 | rail 0,36 · colonne 0,13 |
+| annonces a-6 | bureau-1280 | support | 52 | 11 | 21 | 18,49 | rail 0,36 · colonne 0,13 |
+| annonces a-7 | téléphone | support | 26 | 7 | 30 | 26,53 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| annonces a-7 | bureau-1440 | support | 53 | 16 | 14 | 1,18 | rail 0,17 · colonne 0,15 |
+| annonces a-7 | bureau-1280 | support | 53 | 16 | 14 | 1,28 | rail 0,17 · colonne 0,15 |
+| annonces a-8 | téléphone | viewer | 19 | 11 | 13 | 4,83 | en-tête du téléphone 5,11 · barre d'onglets 0,34 |
+| annonces a-8 | bureau-1440 | viewer | 41 | 13 | 13 | 1,14 | rail 0,09 · colonne 0,01 |
+| annonces a-8 | bureau-1280 | viewer | 41 | 13 | 13 | 1,25 | rail 0,09 · colonne 0,01 |
+| annonces a-9 | téléphone | support | 26 | 20 | 16 | 10,67 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| annonces a-9 | bureau-1440 | support | 61 | 47 | 20 | 3,04 | rail 0,17 · colonne 0,15 |
+| annonces a-9 | bureau-1280 | support | 61 | 47 | 20 | 3,25 | rail 0,17 · colonne 0,15 |
 
-- Références : 6 gelées sous verrou (a-4 téléphone et 1280, a-8 1280, a-9 × 3) ; `gel.json` à jour.
-- Corrections : balayage `text-xs` → 12 px (cf. TCK-3061). États vide (a-5), chargement (a-6) et panne (a-7) relevés par perturbation.
+**a-6 (chargement) : non reproductible** — le squelette ne dure que le temps d'une lecture (< 300 ms) ; l'outil sait faire échouer une lecture (`--bloquer`, qui rend l'état d'erreur de a-7) ou réécrire sa réponse (`--fixtures`), jamais la retenir en vol ; relevé sans attente (`--sans-attente-donnees --attente 0`), les données sont déjà rendues. La ligne a-6 du tableau est donnée pour mémoire, non jugée ; l'état est éprouvé par le test du chargement (`radar/__tests__/page.test.tsx`).
 
-Écarts acceptés :
+Zones (la fiche étend `TCK-3036.json`) : rail 0,09 à 0,17 %, colonne 0,13 à 0,15 %, en-tête du téléphone 0,01 %, barre d'onglets 0 % — l'écran 1 (super-admin) se relève au téléphone en `console-support` (`persona_par_appareil`), sa maquette dessinant la barre du support. Hors compte, écrits : a-3, voile du `Sheet` de saisie (catégorie 2) ; a-5 et a-6, rail 0,36 % et barre d'onglets 0,83 % : le perturbateur vide aussi le tableau de bord, que la coque lit pour ses compteurs (« Annonces 4 », pastille de « Radar ») — même élément, autre donnée (catégorie 1) ; a-8, en-tête du téléphone 5,11 % : la maquette « Réservé » titre « Radar », la garde de page de la console titre la page (« Annonces ») — brique `GardeDePageDeConsole` (catégorie 2, signalée). **AC-F4 coché.**
 
-- Écarts de brique (signalés, passe des briques à part — non corrigés ici) : `StatusBadge` (bord 1 px, rayon, 21,6 px de haut au lieu de 20, 10,8 px/500 au lieu de 11 px/600) ; `Button` sm (28,8 px de haut au lieu de 32, rayon 9) ; `DataTable` (cellules : padding qui rétrécit les textes, boîtes d'en-tête 40 px) ; `PuceDeFiltre` à la densité ×0,9 ; `PageDeConsole` (`space-y-6`, titre et sous-titre en 417 px au lieu de 848, en-tête du téléphone).
-- Écarts de coque : trait des icônes lucide (`globals.css` : 1,75 au téléphone, 1,5 dès md, au lieu de 2) ; libellé « Radar » de la colonne ; barre d'onglets du téléphone du super-admin.
-- Voile des dialogues et bord transparent de `Button` : primitives partagées avec `/app` (ADR-0142 § 3) — d'où les écrans de dialogue à 65-89 % de pixels (le voile couvre la page).
-- Encre douce (TCK-658) : textes en `rgb(… / 0.8, 0.75, 0.6)` au lieu d'une encre pleine.
-- Données : la base de dev n'est pas celle de la maquette (noms, dates, comptes, longueurs de texte) — écarts de largeur et de contenu.
-- Résidu de densité : des textes de 13 px restent à 12,6 (`text-sm` ×0,9) et quelques-uns lisent 12 là où la maquette écrit 11 ou 13 ; non repris un par un.
-- a-3 (dialogue « Doublon ») à 66-70 % : voile ADR-0142 § 3. a-7 (panne) à 13 % : texte d'erreur de la brique.
+**Écarts acceptés, par catégorie**
 
-- AC-F1 déjà coché. AC-F4 coché : aucune zone > 0,5 %. AC-F5 coché. AC-F6 coché : table 940/940 à 1280 ; document 0 à 1024 et 768 — à 1024 le parcours des annonces défile dans sa section (824/684). AC-F2/F3 non cochés (briques, résidu de densité).
-- Rapports : `takussan-web/.fidelite/TCK-3065/` (non versionné).
+1. Donnée : lignes, comptes et annonceurs du jeu de dev (20 résultats sous « Toutes les étapes » au lieu de 12, autre ordre) ; « ↗ » absent des lignes sans URL (Facebook, WhatsApp) ; la ligne « Extraction échouée » porte son motif ; les compteurs de la coque sous perturbation (ci-dessus).
+2. Brique partagée : largeurs de colonnes et en-têtes de `DataTable` ; `StatusBadge` 22/12 ; `Button` sm ; voile, titre (« Saisie rapide » en Bricolage) et champs du `Sheet` de saisie (a-3) ; état d'erreur de la lecture (a-7 : `ErreurDeLecture` des briques, « Lecture momentanément indisponible » au lieu de « Le Radar n'a pas pu être chargé. ») ; titre « Réservé » de la garde (a-8).
+3. Encre opaque : encres translucides de la colonne et des libellés.
+4. Choix assumé (Livraison, « Écarts de maquette ») : bouton « Saisir des annonces » ; « publié le … » absent (l'API ne le rend pas) ; puce « Passage n° 12 » ; tri des sources disparues ; panne et vide par les briques de la console.
+5. Appariement de l'outil : les rôles de ligne des autres filtres (« ligne de source disparue », « ligne d'annonce (toutes les étapes) ») sont absents des écrans qui ne les montrent pas ; sous le voile (a-3), l'outil ne lit que le panneau ; « Radar » (titre de la maquette, libellé du rail) s'apparie au mauvais nœud.
 
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 35 conformes · 43 écarts · 3,05 % (avant : 35 · 43 · 3,18 %) ; a-0 téléphone 13 conformes · 17 écarts · 12,14 % (avant : 13 · 17 · 10,98 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+**Défauts corrigés dans cette passe** : aucun dans le code ; la fiche déclare la persona du téléphone de l'écran 1 et le motif de a-6.
 
-### Fidélité (clôture du 2026-12-04)
-
-Relevé frais au téléphone (390 × 844) et à 1440 (densité ×0,9), données de dev, sans semis (aucun bloc présent d’un seul côté n’était un état reproductible par ajout seul) ; mesures dans `TCK-3065.json`.
-
-| Écran | Appareil | Conformes | Écarts | Absents | % pixels |
-|---|---|---|---|---|---|
-| annonces a-0 | bureau-1440 | 60 | 48 | 20 | 3,05 |
-| annonces a-0 | telephone | 26 | 20 | 16 | 12,14 |
-| annonces a-1 | bureau-1440 | 64 | 48 | 20 | 3,07 |
-| annonces a-1 | telephone | 10 | 32 | 27 | 12,82 |
-| annonces a-2 | bureau-1440 | 60 | 90 | 42 | 8,51 |
-| annonces a-2 | telephone | 26 | 14 | 30 | 11,88 |
-| annonces a-3 | bureau-1440 | 60 | 56 | 30 | 70,33 |
-| annonces a-3 | telephone | 26 | 20 | 31 | 17,83 |
-| annonces a-4 | bureau-1440 | 60 | 39 | 17 | 2,94 |
-| annonces a-4 | telephone | 26 | 11 | 28 | 11,69 |
-| annonces a-5 | bureau-1440 | 51 | 17 | 15 | 1,73 |
-| annonces a-5 | telephone | 24 | 8 | 28 | 11,09 |
-| annonces a-6 | bureau-1440 | 51 | 12 | 19 | 5,93 |
-| annonces a-6 | telephone | 25 | 7 | 29 | 8,11 |
-| annonces a-7 | bureau-1440 | 52 | 16 | 14 | 14,06 |
-| annonces a-7 | telephone | 26 | 7 | 28 | 8,04 |
-| annonces a-8 | bureau-1440 | 41 | 13 | 13 | 1,14 |
-| annonces a-8 | telephone | 19 | 11 | 13 | 4,77 |
-| annonces a-9 | bureau-1440 | 60 | 48 | 20 | 3,05 |
-| annonces a-9 | telephone | 26 | 20 | 16 | 12,14 |
-
-Zones — la fiche n’héritait pas des zones de la coque (`zones` en texte libre, non mesurées : l’outil rendait `null`) ; elle étend désormais `TCK-3036.json`. Relevé frais : rail 0,17 %, colonne 0,15 %, en-tête 0,01 % au support ; **barre d’onglets du super-admin 8,93 %** (a-1), barre d’onglets 0,83 % (a-5, a-6), voile du panneau de saisie (a-3, catégorie 2), titre de l’en-tête de a-8 (« Réservé », donnée). **AC-F4 décoché** : la coche du 2026-12-03 (« aucune zone > 0,5 % ») reposait sur des zones que l’outil ne mesurait pas.
-
-**Accepted gaps, by category**
-
-1. **Data.**
-   - The listing rows, counts and advertisers of the dev dataset: 20 results under "Toutes les étapes" instead of 12, and the order differs.
-   - The "↗" link is absent from rows that have no URL (Facebook, WhatsApp).
-   - The "Extraction échouée" row carries its reason.
-2. **Shared component.**
-   - `DataTable` column widths.
-   - `StatusBadge` 22/12.
-   - `Button` sm.
-   - The `Sheet` veil of the entry panel (a-3: 70 %).
-   - The super-admin phone tab bar (shell).
-3. **Opaque ink.**
-4. **Accepted choice.** As recorded in the ticket's Delivery section.
-
-**Defects fixed**: none in this pass.
-
-**Not explained, so AC-F2/F3 stay unticked**
-- The entry panel (a-3) and the failure state (a-7, 14 %) were not judged beyond the gap count.
-
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre final — bureau 1440 (f12-annonces a-0) rail 0,17 %, colonne 0,15 % ; téléphone (f12-annonces a-0) en-tête du téléphone 0,01 %, barre d'onglets 0,0 %. Aucune zone au-dessus de 0,5 % : aucun relevé neuf ne contredit AC-F4. Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3065-*`.
+**AC-F2 et AC-F3 cochés** : le panneau de saisie (a-3) et l'état d'échec (a-7), non jugés à la clôture précédente, sont classés ci-dessus ; chaque écart et absent a sa catégorie. a-6 : non reproductible (ci-dessus).

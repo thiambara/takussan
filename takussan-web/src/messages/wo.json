@@ -17015,7 +17015,8 @@
             "space": "Espace",
             "existingSpace": "Son espace actuel",
             "noteNew": "Le numéro n’est pas vérifié : l’annonceur active le compte en se connectant avec un code reçu par SMS. Les visiteurs joignent directement ce numéro, par WhatsApp, au sujet de chaque annonce.",
-            "noteExisting": "Aucun compte n’est créé : les biens rejoignent l’espace déjà ouvert pour cet annonceur."
+            "noteExisting": "Aucun compte n’est créé : les biens rejoignent l’espace déjà ouvert pour cet annonceur.",
+            "headingShort": "Ce qui sera créé"
           },
           "listings": {
             "heading": "Annonces couvertes par l’accord",
@@ -17082,7 +17083,17 @@
             "mandateTitle": "Publier sous mandat pour {name} ?",
             "mandateTitleUnnamed": "Publier sous mandat pour cet annonceur ?",
             "mandateBody": "Aucun compte n’est créé : les annonces naissent dans l’espace Takussan. Le téléphone et le WhatsApp affichés sont ceux de l’annonceur ; les demandes par formulaire arrivent à Takussan, qui les lui transmet. Elle ne se défait pas d’un clic ; l’annonceur peut ensuite reprendre ses annonces dans son propre espace en vérifiant son numéro.",
-            "mandateSummary": "Aucun compte, {biens, plural, one {# bien publié} other {# biens publiés}} dans l’espace « {space} » avec {photos, plural, =0 {aucune photo} one {# photo} other {# photos}}."
+            "mandateSummary": "Aucun compte, {biens, plural, one {# bien publié} other {# biens publiés}} dans l’espace « {space} » avec {photos, plural, =0 {aucune photo} one {# photo} other {# photos}}.",
+            "back": "Revenir à la vérification",
+            "irreversible": "Elle ne se défait pas d’un clic : le bien se retire ensuite depuis sa fiche, le compte reste.",
+            "rows": {
+              "account": "1 compte",
+              "space": "1 espace",
+              "existingAccount": "Compte existant",
+              "noPassword": "sans mot de passe",
+              "properties": "{biens, plural, one {# bien publié} other {# biens publiés}}",
+              "photos": "{photos, plural, =0 {aucune photo} one {avec # photo} other {avec # photos}}"
+            }
           },
           "recap": {
             "created": "Ce qui existe désormais",

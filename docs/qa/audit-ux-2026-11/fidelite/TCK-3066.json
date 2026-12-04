@@ -125,110 +125,248 @@
  "mesures": [
   {
    "page": "console-f12-fiche-annonce",
-   "ecran": "a-0-telephone",
-   "conformes": 4,
-   "ecarts": 21,
-   "absents": 11,
-   "pixels": "18,15 %",
+   "ecran": "a-0-bureau-1280",
+   "persona": "console-support",
+   "conformes": 56,
+   "ecarts": 81,
+   "absents": 35,
+   "pixels": "7,26 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-fiche-annonce",
    "ecran": "a-0-bureau-1440",
-   "conformes": 53,
-   "ecarts": 84,
+   "persona": "console-support",
+   "conformes": 56,
+   "ecarts": 81,
    "absents": 35,
-   "pixels": "7,48 %",
+   "pixels": "7,41 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-fiche-annonce",
-   "ecran": "a-3-telephone",
+   "ecran": "a-0-telephone",
+   "persona": "console-support",
    "conformes": 4,
-   "ecarts": 12,
-   "absents": 16,
-   "pixels": "22,76 %",
+   "ecarts": 21,
+   "absents": 11,
+   "pixels": "17,96 %",
+   "zones": {
+    "en-tête du téléphone": 5.94
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-fiche-annonce",
-   "ecran": "a-3-bureau-1440",
-   "conformes": 53,
-   "ecarts": 55,
-   "absents": 50,
-   "pixels": "6,64 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-fiche-annonce",
-   "ecran": "a-1-telephone",
-   "conformes": 4,
-   "ecarts": 14,
-   "absents": 35,
-   "pixels": "25,79 %",
+   "ecran": "a-1-bureau-1280",
+   "persona": "console-support",
+   "conformes": 56,
+   "ecarts": 29,
+   "absents": 54,
+   "pixels": "19,52 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-fiche-annonce",
    "ecran": "a-1-bureau-1440",
-   "conformes": 53,
-   "ecarts": 36,
+   "persona": "console-support",
+   "conformes": 56,
+   "ecarts": 33,
    "absents": 84,
-   "pixels": "19,73 %",
+   "pixels": "19,65 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-fiche-annonce",
-   "ecran": "a-2-telephone",
+   "ecran": "a-1-telephone",
+   "persona": "console-support",
    "conformes": 4,
-   "ecarts": 21,
-   "absents": 14,
-   "pixels": "38,59 %",
+   "ecarts": 14,
+   "absents": 35,
+   "pixels": "26,84 %",
+   "zones": {
+    "en-tête du téléphone": 5.94
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonce",
+   "ecran": "a-2-bureau-1280",
+   "persona": "console-support",
+   "conformes": 56,
+   "ecarts": 83,
+   "absents": 45,
+   "pixels": "28,19 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-fiche-annonce",
    "ecran": "a-2-bureau-1440",
-   "conformes": 53,
-   "ecarts": 86,
+   "persona": "console-support",
+   "conformes": 56,
+   "ecarts": 83,
    "absents": 45,
-   "pixels": "85,2 %",
+   "pixels": "25,98 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-fiche-annonce",
-   "ecran": "a-4-telephone",
+   "ecran": "a-2-telephone",
+   "persona": "console-support",
    "conformes": 4,
-   "ecarts": 6,
-   "absents": 36,
-   "pixels": "46,83 %",
+   "ecarts": 21,
+   "absents": 14,
+   "pixels": "38,66 %",
+   "zones": {
+    "en-tête du téléphone": 39.65
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonce",
+   "ecran": "a-3-bureau-1280",
+   "persona": "console-support",
+   "conformes": 54,
+   "ecarts": 54,
+   "absents": 50,
+   "pixels": "6,52 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonce",
+   "ecran": "a-3-bureau-1440",
+   "persona": "console-support",
+   "conformes": 54,
+   "ecarts": 54,
+   "absents": 50,
+   "pixels": "6,64 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonce",
+   "ecran": "a-3-telephone",
+   "persona": "console-support",
+   "conformes": 4,
+   "ecarts": 13,
+   "absents": 15,
+   "pixels": "22,85 %",
+   "zones": {
+    "en-tête du téléphone": 5.97
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonce",
+   "ecran": "a-4-bureau-1280",
+   "persona": "console-support",
+   "conformes": 54,
+   "ecarts": 29,
+   "absents": 10,
+   "pixels": "3,56 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-fiche-annonce",
    "ecran": "a-4-bureau-1440",
-   "conformes": 53,
-   "ecarts": 30,
+   "persona": "console-support",
+   "conformes": 54,
+   "ecarts": 29,
    "absents": 10,
-   "pixels": "3,31 %",
+   "pixels": "3,29 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-fiche-annonce",
-   "ecran": "a-5-telephone",
+   "ecran": "a-4-telephone",
+   "persona": "console-support",
    "conformes": 4,
-   "ecarts": 21,
-   "absents": 11,
-   "pixels": "18,15 %",
+   "ecarts": 6,
+   "absents": 36,
+   "pixels": "45,96 %",
+   "zones": {
+    "en-tête du téléphone": 5.04
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonce",
+   "ecran": "a-5-bureau-1280",
+   "persona": "console-support",
+   "conformes": 56,
+   "ecarts": 81,
+   "absents": 35,
+   "pixels": "7,26 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-fiche-annonce",
    "ecran": "a-5-bureau-1440",
-   "conformes": 53,
-   "ecarts": 84,
+   "persona": "console-support",
+   "conformes": 56,
+   "ecarts": 81,
    "absents": 35,
-   "pixels": "7,48 %",
+   "pixels": "7,41 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-fiche-annonce",
+   "ecran": "a-5-telephone",
+   "persona": "console-support",
+   "conformes": 4,
+   "ecarts": 21,
+   "absents": 11,
+   "pixels": "17,96 %",
+   "zones": {
+    "en-tête du téléphone": 5.94
+   },
    "le": "2026-12-04"
   }
  ]

@@ -285,7 +285,10 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
 
       {/* TCK-3068 — au téléphone, la barre « Publier » est celle du bas de l'écran, au-dessus des onglets de la coque : le
           bouton y prend la largeur (le résumé reste aux lecteurs d'écran ; les avertissements restent visibles). */}
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-background py-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[var(--barre-onglets-hauteur)] max-md:gap-2 max-md:bg-card max-md:px-4">
+      {/* Clôture du 2026-12-04 — au téléphone, la barre « Publier » se pose au-dessus des onglets QUAND la coque les
+          porte (`data-barre-onglets`) ; sous l'en-tête de détail, ils sont effacés : elle tombe au bas de l'écran (maquette
+          `PublicationTelephone`), au lieu de flotter à 64 px du bas sur du contenu. */}
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-background py-3 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:in-data-barre-onglets:bottom-[var(--barre-onglets-hauteur)] max-md:gap-2 max-md:bg-card max-md:px-4">
         <p className="min-w-0 flex-1 text-sm text-muted-foreground max-md:sr-only" data-testid="radar-publication-barre">
           {t('checkedSummary', { count: cochees.length })}
           {restantes > 0 ? ` · ${t('waitingSummary', { count: restantes })}` : ''}
@@ -316,6 +319,8 @@ function ApercuCharge({ id, apercu, claim }: ApercuChargeProps) {
         open={confirmation !== null}
         nom={nom}
         resume={resume}
+        compte={apercu.account}
+        annonces={cochees}
         mandat={confirmation === 'mandat' ? (apercu.mandate.space?.name ?? '') : null}
         enCours={publication.isPending || publicationMandat.isPending}
         erreur={erreurPublication ? messageEchec(erreurPublication) : null}

@@ -281,8 +281,10 @@ plusieurs maquettes, et ce qui reste un écart est écrit ici avec sa catégorie
 - **La barre d'onglets du téléphone suit la décision 9, pas les maquettes qui s'en écartent.** Deux familles
   dessinent une autre barre, et ces écarts sont acceptés en catégorie 4 :
   - `f09-agences` a-0 (super-admin) dessine celle du lecteur, en 4 cases avec « Agences » allumé : 10,5 % (TCK-3083) ;
-  - `f12-collecte` et `f12-observatoire` placent « Recherche » en troisième case, là où le support la met en deuxième
-    (TCK-3061) : 7,18 % (TCK-3067, TCK-3068).
+  - `f12-collecte` et `f12-observatoire` : **écart résolu par la persona (clôture du 2026-12-04)**. Leurs maquettes
+    téléphone dessinent la barre du support (Accueil · Recherche · Modération · Radar · Menu) ; les 7,18 % venaient
+    d'un relevé en super-admin. Relevés en `console-support` (`persona_par_appareil`, TCK-3067, TCK-3068) : barre
+    d'onglets à 0 % sur les neuf écrans de Collecte et les cinq de l'Observatoire.
 
   Les rangées d'onglets de la famille 13 (TCK-3072, TCK-3078, TCK-3079 : 3,3 à 6,5 %) restent l'écart déjà accepté plus
   haut. Une correction : la première lecture des zones, pendant cette passe, n'avait retenu que celles marquées « oui ».

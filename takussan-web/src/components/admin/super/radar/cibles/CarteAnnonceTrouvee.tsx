@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ImageOff, MapPin } from 'lucide-react';
+import { ImageOff } from 'lucide-react';
 
 import { StatusBadge } from '@/components/console';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -31,14 +31,16 @@ export function CarteAnnonceTrouvee({ annonce }: { readonly annonce: RadarTarget
   const periode = annonce.extracted?.rent_period?.value ?? annonce.extracted?.price?.period;
   const quartier = annonce.extracted?.neighborhood?.value ?? annonce.extracted?.city?.value;
 
+  // Clôture de fidélité du 2026-12-04 (TCK-3067, maquette `console-f12-collecte` a-3) : la carte se lit de haut en
+  // bas — la photo en tête sur toute la largeur, l'étape, le titre, puis une ligne « quartier · prix · site ».
   return (
     <li>
       <Link
         href={`/super-admin/radar/${annonce.id}`}
-        className="group flex h-full gap-3 rounded-xl bg-card p-2.5 ring-1 ring-border transition-shadow duration-150 hover:ring-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="group flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-border transition-shadow duration-150 hover:ring-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         data-testid={`radar-cible-annonce-${annonce.id}`}
       >
-        <div className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-lg bg-muted">
+        <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-muted">
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- photo d'un site tiers, hors des hôtes de `next/image` ; rien à optimiser chez nous.
             <img
@@ -54,32 +56,29 @@ export function CarteAnnonceTrouvee({ annonce }: { readonly annonce: RadarTarget
             </span>
           )}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="truncate text-sm font-medium text-foreground group-hover:underline group-hover:underline-offset-4">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 p-3">
+          <StatusBadge tone={STAGE_TONE[annonce.stage]} label={t(`stages.${annonce.stage}`)} className="whitespace-nowrap" />
+          <p className="w-full truncate text-ui font-semibold text-foreground group-hover:underline group-hover:underline-offset-4">
             {titre || t('untitled')}
           </p>
-          <p className="text-sm font-semibold text-foreground tabular-nums">
-            {prix == null ? (
-              <span className="font-normal text-muted-foreground">{t('targets.listings.noPrice')}</span>
-            ) : (
-              <>
-                {fmt.montant(prix, 'XOF')}
-                {estPeriode(periode) ? <span className="ml-1 text-detail font-normal text-muted-foreground">{t(`periods.${periode}`)}</span> : null}
-              </>
-            )}
-          </p>
-          {quartier ? (
-            <p className="flex min-w-0 items-center gap-1 text-detail text-muted-foreground">
-              <MapPin className="size-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">{quartier}</span>
-            </p>
-          ) : null}
-          <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
-            <StatusBadge tone={STAGE_TONE[annonce.stage]} label={t(`stages.${annonce.stage}`)} className="whitespace-nowrap" />
-            <span className="text-detail text-muted-foreground">
-              {estSiteConnu(annonce.source_site) ? t(`sites.${annonce.source_site}`) : annonce.source_site}
+          <p className="flex w-full min-w-0 flex-wrap items-center gap-x-1 text-detail text-muted-foreground">
+            {quartier ? (
+              <span className="inline-flex min-w-0 items-center gap-1">
+                <span className="truncate">{quartier}</span>
+                <span aria-hidden="true">·</span>
+              </span>
+            ) : null}
+            <span className="tabular-nums">
+              {prix == null ? t('targets.listings.noPrice') : (
+                <>
+                  {fmt.montant(prix, 'XOF')}
+                  {estPeriode(periode) ? ` ${t(`periods.${periode}`)}` : null}
+                </>
+              )}
             </span>
-          </div>
+            <span aria-hidden="true">·</span>
+            <span>{estSiteConnu(annonce.source_site) ? t(`sites.${annonce.source_site}`) : annonce.source_site}</span>
+          </p>
         </div>
       </Link>
     </li>

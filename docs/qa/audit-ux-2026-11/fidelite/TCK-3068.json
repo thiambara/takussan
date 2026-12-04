@@ -104,7 +104,8 @@
     "bureau-1440": "references/console-f12-publication/a-0-bureau-1440.json",
     "bureau-1280": "references/console-f12-publication/a-0-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "fixtures": "fixtures `publication-une-prete.json` (clôture finale du 2026-12-04) : l’aperçu de l’annonceur 14 rend une annonce prête (Fann Résidence, 4 photos) et une à compléter (Point E, photos à récupérer), et la fiche rend la prise en charge à l’opérateur (« Publier » l’exige) ; aucune écriture : le perturbateur de a-1 bloque tout envoi autre que GET et ne clique jamais « Publier » du dialogue."
   },
   {
    "page": "console-f12-publication",
@@ -119,7 +120,7 @@
     "bureau-1280": "references/console-f12-publication/a-1-bureau-1280.json"
    },
    "gele_le": "2026-12-03",
-   "non_releve": "2026-12-03 : aucune annonce de l’annonceur 14 n’est prête sur la base de dev (2 et 3 points à faire) ; « Publier » reste désactivé et la confirmation ne s’ouvre pas sans modifier une donnée existante. Éprouvé par `ConfirmerPublication` et le test de la publication."
+   "fixtures": "fixtures `publication-une-prete.json` (clôture finale du 2026-12-04) : l’aperçu de l’annonceur 14 rend une annonce prête (Fann Résidence, 4 photos) et une à compléter (Point E, photos à récupérer), et la fiche rend la prise en charge à l’opérateur (« Publier » l’exige) ; aucune écriture : le perturbateur de a-1 bloque tout envoi autre que GET et ne clique jamais « Publier » du dialogue."
   },
   {
    "page": "console-f12-publication",
@@ -133,7 +134,8 @@
     "bureau-1440": "references/console-f12-publication/a-2-bureau-1440.json",
     "bureau-1280": "references/console-f12-publication/a-2-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "non_releve": "2026-12-04 : non reproductible — le récapitulatif ne paraît qu’après la réponse d’un `POST publish` réussi (réponse d’une écriture, que `--fixtures` ne double pas : il ne réécrit que des lectures) ; publier écrirait un compte, un espace et un bien irréversiblement. Éprouvé par le test du récapitulatif (`RadarPublication.test.tsx`)."
   },
   {
    "page": "console-f12-publication",
@@ -271,128 +273,335 @@
  "mesures": [
   {
    "page": "console-f12-observatoire",
-   "ecran": "a-0-telephone",
-   "conformes": 16,
-   "ecarts": 21,
-   "absents": 44,
-   "pixels": "15,03 %",
+   "ecran": "a-0-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 61,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "8,4 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-observatoire",
    "ecran": "a-0-bureau-1440",
-   "conformes": 60,
-   "ecarts": 34,
-   "absents": 78,
-   "pixels": "7,55 %",
+   "persona": "console-super-admin",
+   "conformes": 61,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "7,78 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-observatoire",
-   "ecran": "a-1-telephone",
-   "conformes": 16,
-   "ecarts": 15,
-   "absents": 35,
-   "pixels": "10,11 %",
+   "ecran": "a-0-telephone",
+   "persona": "console-support",
+   "conformes": 26,
+   "ecarts": 14,
+   "absents": 52,
+   "pixels": "15,16 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-1-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 18,
+   "absents": 46,
+   "pixels": "8,96 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-observatoire",
    "ecran": "a-1-bureau-1440",
-   "conformes": 62,
-   "ecarts": 19,
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 18,
    "absents": 46,
    "pixels": "8,89 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-observatoire",
-   "ecran": "a-2-telephone",
-   "conformes": 16,
-   "ecarts": 15,
-   "absents": 35,
-   "pixels": "10,11 %",
+   "ecran": "a-1-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 8,
+   "absents": 25,
+   "pixels": "9,48 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-2-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 22,
+   "absents": 33,
+   "pixels": "4,15 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-observatoire",
    "ecran": "a-2-bureau-1440",
-   "conformes": 62,
-   "ecarts": 23,
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 22,
    "absents": 33,
    "pixels": "3,87 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-observatoire",
-   "ecran": "a-3-telephone",
-   "conformes": 26,
-   "ecarts": 14,
-   "absents": 34,
-   "pixels": "14,48 %",
+   "ecran": "a-2-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 8,
+   "absents": 25,
+   "pixels": "9,49 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-3-bureau-1280",
+   "persona": "console-support",
+   "conformes": 57,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "8,4 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-observatoire",
    "ecran": "a-3-bureau-1440",
-   "conformes": 56,
-   "ecarts": 34,
-   "absents": 78,
-   "pixels": "7,56 %",
+   "persona": "console-support",
+   "conformes": 57,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "7,77 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-observatoire",
-   "ecran": "a-4-telephone",
+   "ecran": "a-3-telephone",
+   "persona": "console-support",
    "conformes": 26,
    "ecarts": 14,
-   "absents": 34,
-   "pixels": "14,48 %",
+   "absents": 52,
+   "pixels": "15,16 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-4-bureau-1280",
+   "persona": "console-support",
+   "conformes": 57,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "8,4 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-observatoire",
    "ecran": "a-4-bureau-1440",
-   "conformes": 56,
-   "ecarts": 34,
-   "absents": 78,
-   "pixels": "7,56 %",
+   "persona": "console-support",
+   "conformes": 57,
+   "ecarts": 33,
+   "absents": 96,
+   "pixels": "7,77 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-observatoire",
+   "ecran": "a-4-telephone",
+   "persona": "console-support",
+   "conformes": 26,
+   "ecarts": 14,
+   "absents": 52,
+   "pixels": "15,16 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-publication",
-   "ecran": "a-0-telephone",
-   "conformes": 7,
-   "ecarts": 7,
-   "absents": 20,
-   "pixels": "28,56 %",
+   "ecran": "a-0-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 71,
+   "ecarts": 55,
+   "absents": 36,
+   "pixels": "13,12 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-publication",
    "ecran": "a-0-bureau-1440",
-   "conformes": 64,
-   "ecarts": 64,
-   "absents": 45,
-   "pixels": "15,07 %",
+   "persona": "console-super-admin",
+   "conformes": 72,
+   "ecarts": 63,
+   "absents": 32,
+   "pixels": "12,37 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-publication",
-   "ecran": "a-3-telephone",
-   "conformes": 0,
-   "ecarts": 11,
-   "absents": 22,
-   "pixels": "5,68 %",
+   "ecran": "a-0-telephone",
+   "persona": "console-super-admin",
+   "conformes": 7,
+   "ecarts": 8,
+   "absents": 17,
+   "pixels": "21,07 %",
+   "zones": {
+    "en-tête du téléphone": 0.01
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-1-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 71,
+   "ecarts": 62,
+   "absents": 38,
+   "pixels": "31,21 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.04
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-1-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 72,
+   "ecarts": 70,
+   "absents": 30,
+   "pixels": "28,88 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.04
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-1-telephone",
+   "persona": "console-super-admin",
+   "conformes": 7,
+   "ecarts": 8,
+   "absents": 25,
+   "pixels": "65,12 %",
+   "zones": {
+    "en-tête du téléphone": 94.53
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-3-bureau-1280",
+   "persona": "console-support",
+   "conformes": 61,
+   "ecarts": 7,
+   "absents": 9,
+   "pixels": "0,26 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-publication",
    "ecran": "a-3-bureau-1440",
-   "conformes": 54,
-   "ecarts": 12,
-   "absents": 11,
-   "pixels": "1,21 %",
+   "persona": "console-support",
+   "conformes": 61,
+   "ecarts": 7,
+   "absents": 9,
+   "pixels": "0,23 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-publication",
+   "ecran": "a-3-telephone",
+   "persona": "console-support",
+   "conformes": 9,
+   "ecarts": 5,
+   "absents": 9,
+   "pixels": "0,45 %",
+   "zones": {
+    "en-tête du téléphone": 4.44
+   },
    "le": "2026-12-04"
   }
  ]

@@ -119,7 +119,7 @@ describe('TCK-3068 — le récapitulatif : ce qui existe désormais, et ce qui r
 
     await utilisateur.click(await screen.findByRole('button', { name: 'Publier 1 annonce' }));
     const dialogue = await screen.findByRole('dialog');
-    expect(within(dialogue).getByTestId('radar-publication-resume')).toHaveTextContent('1 compte, 1 espace, 1 bien publié avec 2 photos.');
+    expect(within(dialogue).getByTestId('radar-publication-resume')).toHaveTextContent(/1 compte.*1 espace.*1 bien publié.* · avec 2 photos$/);
     expect(within(dialogue).getByText(/Elle ne se défait pas d’un clic/)).toBeInTheDocument();
     await utilisateur.click(within(dialogue).getByRole('button', { name: 'Publier' }));
 

@@ -100,7 +100,9 @@ function FilesDesAnnonceurs() {
       aria-label={t('tabsAria')}
       data-testid="radar-files-onglets"
       {...ONGLETS_DE_PAGE}
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] max-md:bg-background md:mx-0 md:gap-5 md:border-b md:border-border md:px-0 md:py-0 lg:gap-6"
+      // Clôture du 2026-12-04 — au téléphone, les puces à y 72 comme la maquette : la racine collante de `PageHeader`
+      // porte déjà 8 px au-dessus (ADR-0142, « coque gelée ») ; 4 px ici, et non 12 (elles tombaient à y 80).
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-3 [scrollbar-width:none] max-md:bg-background md:mx-0 md:gap-5 md:border-b md:border-border md:px-0 md:py-0 lg:gap-6"
     >
       {RADAR_ADVERTISER_QUEUES.map((q) => {
         const actif = q === file;
@@ -113,7 +115,7 @@ function FilesDesAnnonceurs() {
             data-file={q}
             className={cn(
               // Maquette : 14 px, compte de 18 px en 11 px — en `rem` arbitraire, que la densité ×0,9 du bureau ne réduit pas.
-              'relative inline-flex h-10 flex-none items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring md:h-11 md:rounded-sm md:border-0 md:px-0 lg:h-auto lg:pb-3 lg:text-[0.875rem] lg:leading-normal',
+              'relative inline-flex h-10 flex-none items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium max-md:leading-normal whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring md:h-11 md:rounded-sm md:border-0 md:px-0 lg:h-auto lg:pb-3 lg:text-[0.875rem] lg:leading-normal',
               // Au téléphone, des puces (la file active en encre pleine) ; une file vide n'y paraît pas, sauf ouverte.
               actif
                 ? 'border-foreground bg-foreground text-background md:bg-transparent md:text-foreground md:after:absolute md:after:inset-x-0 md:after:-bottom-px md:after:h-0.5 md:after:bg-primary'

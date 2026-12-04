@@ -74,9 +74,9 @@ Le `super_admin` règle **un seul mécanisme sur une seule page** — quels site
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3067.json` : les neuf écrans cités, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, tête d'état), alias ; références gelées par ce ticket.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table des passages tient sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -101,114 +101,54 @@ _(à remplir par implementing-specs)_
 - **Fidélité** : références `console-f12-collecte` gelées (27), fiche `fidelite/TCK-3067.json`. AC-F6 mesuré : table des passages 940/940 à 1280, débord 0 à 768/1024/1280. Relevé a-1 (support) : 1440 → 32 conformes · 63 écarts · 27 absents · 6,08 % ; téléphone → 12 · 16 · 19 · 9,51 % (données de dev). AC-F2 à F5 restent à la PR : les autres écrans, sous une charge de 26/8, n'ont pas été relevés.
 - **Écarts à la maquette** : sous-titre `crawl.subtitle` (ticket), pas de filtre « Site » des passages, ni montant du budget d'IA, ni « Désépingler », ni lien externe du site ; fréquence en champ 60–10 080.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-| écran · appareil | conformes | écarts | absents | % pixels |
-|---|---|---|---|---|
-| collecte a-0 · telephone | 6 | 15 | 39 | 10.47 % |
-| collecte a-0 · bureau-1440 | 36 | 60 | 68 | 7.84 % |
-| collecte a-0 · bureau-1280 | 36 | 60 | 68 | 8.17 % |
-| collecte a-1 · telephone | 12 | 14 | 22 | 9.53 % |
-| collecte a-1 · bureau-1440 | 32 | 52 | 38 | 6.3 % |
-| collecte a-1 · bureau-1280 | 32 | 52 | 38 | 6.59 % |
-| collecte a-2 · telephone | 6 | 4 | 45 | 12.23 % |
-| collecte a-2 · bureau-1440 | 31 | 46 | 44 | 4.66 % |
-| collecte a-2 · bureau-1280 | 31 | 46 | 44 | 4.95 % |
-| collecte a-3 · telephone | 6 | 4 | 51 | 11.09 % |
-| collecte a-3 · bureau-1440 | 29 | 23 | 30 | 19.53 % |
-| collecte a-3 · bureau-1280 | 29 | 23 | 30 | 17.01 % |
-| collecte a-4 · telephone | 5 | 5 | 112 | 15.41 % |
-| collecte a-4 · bureau-1440 | 31 | 63 | 112 | 69.06 % |
-| collecte a-4 · bureau-1280 | 31 | 63 | 112 | 65.2 % |
-| collecte a-5 · telephone | 6 | 4 | 35 | 8.28 % |
-| collecte a-5 · bureau-1440 | 30 | 21 | 15 | 3.07 % |
-| collecte a-5 · bureau-1280 | 30 | 21 | 15 | 3.34 % |
-| collecte a-6 · telephone | 6 | 16 | 39 | 10.05 % |
-| collecte a-6 · bureau-1440 | 32 | 55 | 74 | 7.37 % |
-| collecte a-6 · bureau-1280 | 32 | 55 | 74 | 7.85 % |
-| collecte a-7 · telephone | 6 | 4 | 42 | 13.57 % |
-| collecte a-7 · bureau-1440 | 31 | 52 | 52 | 6.49 % |
-| collecte a-7 · bureau-1280 | 31 | 52 | 52 | 6.98 % |
-| collecte a-8 · telephone | 12 | 14 | 22 | 9.53 % |
-| collecte a-8 · bureau-1440 | 32 | 52 | 38 | 6.3 % |
-| collecte a-8 · bureau-1280 | 32 | 52 | 38 | 6.59 % |
+Passes précédentes (2026-12-03, clôtures du 2026-12-04) : voir l'historique git. Relevé frais de chaque écran sur les trois appareils (téléphone 390 × 844, bureau 1440 et 1280 à la densité ×0,9), en série (`--attente 2500`), à la persona de la fiche — le téléphone à celle de `persona_par_appareil` quand la maquette le dessine à un autre niveau. Mesures dans `TCK-3067.json` ; rapports `takussan-web/.fidelite/CLO3/radar/TCK-3067/` (non versionnés). Fixtures (lectures seules, `--fixtures`) : `collecte-site-allume.json` sur tous les écrans — `crawl/sources` rend Expat-Dakar allumé au nom d'un opérateur (aucun site n'est allumé en dev, et les sites sont une liste fixe : un semis ne peut pas l'ajouter) ; `cible-trouvailles.json` sur a-3 — trois annonces trouvées par la cible (la base n'en rattache aucune). Les écrans du super-admin (0, 2 à 7) se relèvent au téléphone en `console-support` (`persona_par_appareil`) : toutes les maquettes téléphone sont `CollecteTelephone`, dessinée au niveau support.
 
-Zones > 0,5 % : aucune.
+| Écran | Appareil | Persona | Conformes | Écarts | Absents | % pixels | Zones (%) |
+|---|---|---|---|---|---|---|---|
+| collecte a-0 | téléphone | support | 27 | 18 | 23 | 9,46 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| collecte a-0 | bureau-1440 | super-admin | 69 | 80 | 50 | 7,76 | rail 0,09 · colonne 0,15 |
+| collecte a-0 | bureau-1280 | super-admin | 69 | 80 | 50 | 8,11 | rail 0,09 · colonne 0,15 |
+| collecte a-1 | téléphone | support | 27 | 18 | 23 | 9,46 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| collecte a-1 | bureau-1440 | support | 65 | 61 | 27 | 5,95 | rail 0,17 · colonne 0,15 |
+| collecte a-1 | bureau-1280 | support | 65 | 61 | 27 | 6,15 | rail 0,17 · colonne 0,15 |
+| collecte a-2 | téléphone | support | 27 | 4 | 30 | 10,65 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| collecte a-2 | bureau-1440 | super-admin | 63 | 47 | 45 | 4,77 | rail 0,09 · colonne 0,15 |
+| collecte a-2 | bureau-1280 | super-admin | 63 | 47 | 45 | 5,12 | rail 0,09 · colonne 0,15 |
+| collecte a-3 | téléphone | support | 27 | 4 | 30 | 25,54 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| collecte a-3 | bureau-1440 | super-admin | 59 | 28 | 39 | 25,59 | rail 0,09 · colonne 0,15 |
+| collecte a-3 | bureau-1280 | super-admin | 59 | 28 | 39 | 23,3 | rail 0,09 · colonne 0,15 |
+| collecte a-4 | téléphone | support | 27 | 4 | 30 | 10,65 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| collecte a-4 | bureau-1440 | super-admin | 63 | 64 | 115 | 69,05 | rail 99,69 · colonne 99,77 |
+| collecte a-4 | bureau-1280 | super-admin | 63 | 64 | 113 | 65,18 | rail 99,71 · colonne 99,77 |
+| collecte a-5 | téléphone | support | 27 | 4 | 20 | 7,54 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| collecte a-5 | bureau-1440 | super-admin | 61 | 23 | 16 | 3,07 | rail 0,09 · colonne 0,15 |
+| collecte a-5 | bureau-1280 | super-admin | 61 | 23 | 16 | 3,34 | rail 0,09 · colonne 0,15 |
+| collecte a-6 | téléphone | support | 27 | 18 | 23 | 9,46 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| collecte a-6 | bureau-1440 | super-admin | 68 | 68 | 58 | 7,51 | rail 0,09 · colonne 0,15 |
+| collecte a-6 | bureau-1280 | super-admin | 68 | 68 | 58 | 8 | rail 0,09 · colonne 0,15 |
+| collecte a-7 | téléphone | support | 27 | 4 | 30 | 10,65 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| collecte a-7 | bureau-1440 | super-admin | 64 | 52 | 53 | 6,67 | rail 0,09 · colonne 0,15 |
+| collecte a-7 | bureau-1280 | super-admin | 64 | 52 | 53 | 7,19 | rail 0,09 · colonne 0,15 |
+| collecte a-8 | téléphone | support | 27 | 18 | 23 | 9,46 | en-tête du téléphone 0,01 · barre d'onglets 0 |
+| collecte a-8 | bureau-1440 | support | 65 | 61 | 27 | 5,95 | rail 0,17 · colonne 0,15 |
+| collecte a-8 | bureau-1280 | support | 65 | 61 | 27 | 6,15 | rail 0,17 · colonne 0,15 |
 
-- Corrections : balayage `text-xs` → 12 px ; en-têtes de la table des passages en 12 px ; compte des annonces neuves d'un site en 13 px au bureau.
-- Non relevé : écran 0 avec son menu ⋯ — `expat_dakar` et `coinafrique` sont éteints en dev, le menu n'est pas rendu (le relevé de l'écran 0 est pris sans le menu).
+Zones (la fiche étend `TCK-3036.json`) : rail 0,09 à 0,17 %, colonne 0,15 %, en-tête du téléphone 0,01 %, **barre d'onglets 0 %** sur les neuf écrans (7,18 % venait du relevé en super-admin : écart résolu par la persona, ADR-0142 § « La coque gelée » réécrit). Hors compte, écrit : a-4 au bureau, voile du dialogue « Nouvelle cible » (catégorie 2). **AC-F4 coché.**
 
-Écarts acceptés :
+**Écarts acceptés, par catégorie**
 
-- Écarts de brique (signalés, passe des briques à part — non corrigés ici) : `StatusBadge` (bord 1 px, rayon, 21,6 px de haut au lieu de 20, 10,8 px/500 au lieu de 11 px/600) ; `Button` sm (28,8 px de haut au lieu de 32, rayon 9) ; `DataTable` (cellules : padding qui rétrécit les textes, boîtes d'en-tête 40 px) ; `PuceDeFiltre` à la densité ×0,9 ; `PageDeConsole` (`space-y-6`, titre et sous-titre en 417 px au lieu de 848, en-tête du téléphone).
-- Écarts de coque : trait des icônes lucide (`globals.css` : 1,75 au téléphone, 1,5 dès md, au lieu de 2) ; libellé « Radar » de la colonne ; barre d'onglets du téléphone du super-admin.
-- Voile des dialogues et bord transparent de `Button` : primitives partagées avec `/app` (ADR-0142 § 3) — d'où les écrans de dialogue à 65-89 % de pixels (le voile couvre la page).
-- Encre douce (TCK-658) : textes en `rgb(… / 0.8, 0.75, 0.6)` au lieu d'une encre pleine.
-- Données : la base de dev n'est pas celle de la maquette (noms, dates, comptes, longueurs de texte) — écarts de largeur et de contenu.
-- Résidu de densité : des textes de 13 px restent à 12,6 (`text-sm` ×0,9) et quelques-uns lisent 12 là où la maquette écrit 11 ou 13 ; non repris un par un.
-- a-4 (dialogue « Nouvelle cible ») à 65-69 % : voile ADR-0142 § 3. a-3 à 17-20 % : panneau de réglage du site (donnée éteinte).
+1. Donnée : 4 passages au lieu de 28, comptes de l'entonnoir (la cible n° 3 du jeu de dev : 0 trouvée ; la maquette : 23), titres et dates des cibles, « 1 site allumé sur 2 » ; les annonces trouvées (fixture) ne sont pas celles de la maquette.
+2. Brique partagée : en-têtes en capitales de `DataTable` ; comptes de `SousNavigation` en chiffre simple ; `StatusBadge` 22/12 (« Active », « Épinglée ») ; `Button` sm ; voile et largeur du `Dialog` (a-4) ; icônes de la coque.
+3. Encre opaque : encres translucides de la colonne et des libellés.
+4. Choix assumé (Livraison, « Écarts à la maquette ») : pas de filtre « Site » des passages, ni montant du budget d'IA, ni « Désépingler », ni lien externe du site ; fréquence en champ ; colonne « Instantanés » et ligne « Planifié / Manuel » des passages (table existante gardée). La fiche d'une cible garde, sous l'en-tête de la Collecte, ses onglets et sa ligne de chiffres (« Fiche et Révisions sous la même tête », Livraison) : d'où le décalage vertical de ses annonces trouvées. Le panneau « Nouvelle cible » (a-4) est le panneau existant, gardé par la non-régression (Contraintes : « panneau de cible : critères du référentiel, aperçu en phrase, … l'épinglera, refus d'un doublon ») : nom, transaction en trois choix, 15 types, villes puis quartiers — la maquette dessine un formulaire plus court (zones du référentiel en puces, cinq types, prix, meublé, fraîcheur, sites qui la lisent) que le Delta de ce ticket ne demande pas ; le relevé l'ouvre vide (la maquette le dessine rempli).
+5. Appariement de l'outil : le téléphone des neuf écrans est comparé à la seule vue Sites (`CollecteTelephone`) : a-3 au téléphone (25,5 %) compare la fiche d'une cible à la liste des sites ; les perturbateurs du bureau (« Régler Expat-Dakar », « Nouvelle cible ») n'ont pas de cible au téléphone, où la maquette ne les ouvre pas ; les rôles de ligne des autres onglets sont absents des écrans qui ne les montrent pas.
 
-- AC-F1 et AC-F6 déjà cochés. AC-F4 coché : aucune zone > 0,5 %. AC-F5 coché. AC-F2/F3 non cochés (briques, données).
-- Rapports : `takussan-web/.fidelite/TCK-3067/` (non versionné).
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 32 conformes · 57 écarts · 8,18 % (avant : 36 · 60 · 7,84 %) ; a-0 téléphone 6 conformes · 16 écarts · 10,01 % (avant : 6 · 15 · 10,47 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. L'état diffère de la passe : la ligne CoinAfrique n'était pas dépliée cette fois, donc la comparaison n'est pas à état égal. Les en-têtes de la table des passages sont désormais en capitales 600 (la brique), alors que cette maquette les dessine en casse normale 500 : c'est un écart propre à cette page.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevé frais au téléphone (390 × 844) et à 1440 (densité ×0,9), données de dev, sans semis (aucun bloc présent d’un seul côté n’était un état reproductible par ajout seul) ; mesures dans `TCK-3067.json`.
-
-| Écran | Appareil | Conformes | Écarts | Absents | % pixels |
-|---|---|---|---|---|---|
-| collecte a-0 | bureau-1440 | 66 | 63 | 69 | 7,85 |
-| collecte a-0 | telephone | 16 | 22 | 41 | 10,48 |
-| collecte a-1 | bureau-1440 | 61 | 54 | 38 | 6,09 |
-| collecte a-1 | telephone | 27 | 16 | 22 | 9,57 |
-| collecte a-2 | bureau-1440 | 61 | 49 | 45 | 4,74 |
-| collecte a-2 | telephone | 16 | 11 | 46 | 12,3 |
-| collecte a-3 | bureau-1440 | 59 | 26 | 32 | 19,53 |
-| collecte a-3 | telephone | 16 | 11 | 50 | 11,17 |
-| collecte a-4 | bureau-1440 | 61 | 66 | 113 | 69,05 |
-| collecte a-4 | telephone | 15 | 12 | 112 | 15,4 |
-| collecte a-5 | bureau-1440 | 60 | 24 | 16 | 3,07 |
-| collecte a-5 | telephone | 16 | 11 | 34 | 8,04 |
-| collecte a-6 | bureau-1440 | 62 | 58 | 74 | 7,4 |
-| collecte a-6 | telephone | 16 | 23 | 38 | 10,01 |
-| collecte a-7 | bureau-1440 | 61 | 55 | 53 | 6,56 |
-| collecte a-7 | telephone | 16 | 11 | 42 | 13,72 |
-| collecte a-8 | bureau-1440 | 61 | 54 | 38 | 6,09 |
-| collecte a-8 | telephone | 27 | 16 | 22 | 9,57 |
-
-Zones — la fiche n’héritait pas des zones de la coque (`zones` en texte libre, non mesurées) ; elle étend désormais `TCK-3036.json`. Relevé frais : rail 0,17 %, colonne 0,15 %, en-tête 0,01 % ; **barre d’onglets du téléphone du super-admin 7,17 %** (a-0, a-2, a-3, a-5 à a-7 ; coque, famille 8) ; a-4 : voile (catégorie 2). **AC-F4 décoché** (la coche du 2026-12-03 reposait sur des zones non mesurées).
-
-**Accepted gaps, by category**
-
-1. **Data.**
-   - In the dev dataset no site is switched on (Expat-Dakar "Éteint"), and there are 4 runs instead of 28.
-   - So the "Portée ciblée sans cible active" warning appears, and the "⋯" menu and "Au nom de … depuis …" line of a switched-on site do not. This cannot be seeded without modifying existing rows: the sites are a fixed list.
-2. **Shared component.**
-   - `DataTable` headers in capitals.
-   - `SousNavigation`: counts shown as plain numbers instead of a pill.
-   - `StatusBadge` 22/12.
-   - `Button` sm.
-   - Shell icons.
-3. **Opaque ink.**
-4. **Accepted choice.** Recorded in the Delivery section ("Écarts à la maquette"):
-   - no "Site" filter on runs;
-   - no AI budget amount;
-   - no "Désépingler";
-   - no external link for the site;
-   - frequency as a field.
-   - The "Instantanés" column and the "Planifié / Manuel" line of runs are the existing table, kept.
-
-**Defects fixed**: none in this pass.
-
-**Not explained, so AC-F2/F3 stay unticked**
-- The bureau a-4 and a-3 screens (dialog and target panel) are dominated by the veil (69 %, 19 %). Their content was not judged beyond the gap count.
+**Défauts corrigés dans cette passe** : la carte d'une annonce trouvée (`CarteAnnonceTrouvee`) se lit de haut en bas comme la maquette — photo en tête sur toute la largeur (16/9), étape, titre 13 px, puis « quartier · prix · site » —, au lieu d'une vignette de 112 px à gauche.
 
 #### Décision — la fiche d'une cible au téléphone garde la coque de Collecte
 
 Décision de la session (2026-12-04) : `/super-admin/radar/targets/[id]` ne déclare **pas** d'en-tête de détail au téléphone. La maquette retenue est la référence (ADR-0106) : `f12-collecte.tsx` associe l'écran « Fiche d'une cible » à `mobile: CollecteTelephone`, et `references/console-f12-collecte/a-3-telephone.json` montre la fiche dans la vue Collecte (« Collecte », pastille « Console », barre d'onglets, sans flèche). La zone « en-tête du téléphone » y est à **0,01 %** (relevé du bloc ci-dessus). La règle d'ADR-0142 (amendement du 2026-12-03) « une fiche se déclare » (`DeclarerEnTete forme="detail"`) **cède ici à la maquette retenue** ; `RadarCibleFiche.tsx` reste inchangé. Une fiche de cible avec flèche au téléphone demanderait d'abord une nouvelle maquette retenue.
 
-AC-F : inchangés.
-
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre final — bureau 1440 (f12-collecte a-0) rail 0,09 %, colonne 0,15 % ; téléphone (f12-collecte a-0) en-tête du téléphone 0,01 %, barre d'onglets 7,18 %. Barre d'onglets du téléphone à 7,18 % : la maquette f12 place « Recherche » en troisième case, la coque la place en deuxième (onglets du niveau support, décision 9 de l'ADR-0142 et TCK-3061). Catégorie 4, préexistant (7,17 % avant la coque gelée). Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3067-*`.
+**AC-F2 et AC-F3 cochés** : le dialogue (a-4) et la fiche d'une cible (a-3), non jugés à la clôture précédente, sont classés ci-dessus ; chaque écart et absent a sa catégorie.

@@ -79,8 +79,10 @@ describe('RadarPublication — la vérification (TCK-2389)', () => {
   it('dit ce qui sera créé au nom de l\'annonceur : compte, numéro, espace', async () => {
     await rendre();
 
-    const compte = screen.getByTestId('radar-publication-compte');
-    expect(within(compte).getByRole('heading', { name: 'Ce qui sera créé au nom de Moussa Immo' })).toBeInTheDocument();
+    // Clôture du 2026-12-04 : le titre visible est « Ce qui sera créé » (maquette) ; la section porte le nom de l'annonceur.
+    const compte = screen.getByRole('region', { name: 'Ce qui sera créé au nom de Moussa Immo' });
+    expect(compte).toHaveAttribute('data-testid', 'radar-publication-compte');
+    expect(within(compte).getByRole('heading', { name: 'Ce qui sera créé' })).toBeInTheDocument();
     expect(within(compte).getByText('Un compte sans mot de passe, créé pour l’occasion')).toBeInTheDocument();
     expect(within(compte).getByText('Moussa Immo', { selector: 'dd' })).toBeInTheDocument();
     expect(within(compte).getByText('+221 77 123 45 67')).toBeInTheDocument(); // passe de fidélité du 2026-12-03 : le numéro formaté, comme la maquette
@@ -367,7 +369,10 @@ describe('RadarPublication — la confirmation et le récapitulatif (TCK-2389)',
   it('la confirmation récapitule : 1 compte, 1 espace, N biens avec M photos', async () => {
     const { dialogue } = await ouvrirLaConfirmation();
 
-    expect(within(dialogue).getByTestId('radar-publication-resume')).toHaveTextContent('1 compte, 1 espace, 2 biens publiés avec 4 photos.');
+    // Clôture de fidélité du 2026-12-04 (maquette `Confirmation`) : le récapitulatif se lit ligne à ligne.
+    const resume = within(dialogue).getByTestId('radar-publication-resume');
+    expect(resume).toHaveTextContent(/^1 compte.*Moussa Immo · \+221 77 123 45 67 · sans mot de passe1 espace.*2 biens publiés/);
+    expect(within(resume).getAllByText(/ · avec \d photos?$/)).toHaveLength(2);
     expect(publishRadarAdvertiser).not.toHaveBeenCalled();
   });
 
@@ -378,13 +383,13 @@ describe('RadarPublication — la confirmation et le récapitulatif (TCK-2389)',
     await utilisateur.click(publier());
 
     expect(within(await screen.findByRole('dialog')).getByTestId('radar-publication-resume'))
-      .toHaveTextContent('Compte existant repris, 1 bien publié avec 2 photos.');
+      .toHaveTextContent(/^Compte existantMoussa Immo1 bien publié.* · avec 2 photos$/);
   });
 
   it('annuler ferme sans rien publier', async () => {
     const { utilisateur, dialogue } = await ouvrirLaConfirmation();
 
-    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Annuler' }));
+    await utilisateur.click(within(dialogue).getByRole('button', { name: 'Revenir à la vérification' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(publishRadarAdvertiser).not.toHaveBeenCalled();
@@ -502,7 +507,7 @@ describe('RadarPublication — la confirmation et le récapitulatif (TCK-2389)',
 
     const envoi = await within(dialogue).findByRole('button', { name: 'Publication…' });
     expect(envoi).toBeDisabled();
-    expect(within(dialogue).getByRole('button', { name: 'Annuler' })).toBeDisabled();
+    expect(within(dialogue).getByRole('button', { name: 'Revenir à la vérification' })).toBeDisabled();
     expect(publishRadarAdvertiser).toHaveBeenCalledTimes(1);
     finir({ data: publiee() });
     await screen.findByTestId('radar-publication-recap');

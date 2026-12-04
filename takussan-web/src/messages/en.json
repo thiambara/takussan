@@ -17602,7 +17602,8 @@
             "space": "Space",
             "existingSpace": "Their current space",
             "noteNew": "The number is not verified: the advertiser activates the account by signing in with a code received by SMS. Visitors reach this number directly, by WhatsApp, about each listing.",
-            "noteExisting": "No account is created: the properties join the space already opened for this advertiser."
+            "noteExisting": "No account is created: the properties join the space already opened for this advertiser.",
+            "headingShort": "What will be created"
           },
           "listings": {
             "heading": "Listings covered by the agreement",
@@ -17669,7 +17670,17 @@
             "mandateTitle": "Publish under mandate for {name}?",
             "mandateTitleUnnamed": "Publish under mandate for this advertiser?",
             "mandateBody": "No account is created: the listings are created in the Takussan space. The phone number and WhatsApp shown are the advertiser’s; requests left through the form go to Takussan, which forwards them. It cannot be undone in one click; the advertiser can later take their listings back into their own space by verifying their number.",
-            "mandateSummary": "No account, {biens, plural, one {# property published} other {# properties published}} in the “{space}” space with {photos, plural, =0 {no photo} one {# photo} other {# photos}}."
+            "mandateSummary": "No account, {biens, plural, one {# property published} other {# properties published}} in the “{space}” space with {photos, plural, =0 {no photo} one {# photo} other {# photos}}.",
+            "back": "Back to the review",
+            "irreversible": "It cannot be undone in one click: the property is withdrawn later from its page, the account stays.",
+            "rows": {
+              "account": "1 account",
+              "space": "1 space",
+              "existingAccount": "Existing account",
+              "noPassword": "no password",
+              "properties": "{biens, plural, one {# property published} other {# properties published}}",
+              "photos": "{photos, plural, =0 {no photo} one {with # photo} other {with # photos}}"
+            }
           },
           "recap": {
             "created": "What now exists",
