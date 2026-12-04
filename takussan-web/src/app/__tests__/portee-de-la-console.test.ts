@@ -73,6 +73,13 @@ const candidats = [
   'font-titre-dialogue',
   'text-detail',
   'portee-console:stroke-2',
+  'bg-voile-dialogue',
+  'backdrop-blur-voile-dialogue',
+  'font-titre-ligne',
+  'leading-ligne',
+  'text-montant-ligne',
+  'font-montant-ligne',
+  '[align-self:var(--alignement-montant-ligne)]',
 ];
 
 let compile = '';
@@ -108,6 +115,13 @@ describe('le site public ne bouge pas : chaque jeton vaut par défaut la classe 
     ['--text-titre-panneau', 'var(--text-titre-court)'],
     ['--text-titre-dialogue', 'var(--text-base)'],
     ['--font-weight-titre-dialogue', '500'], // font-medium
+    // Clôture du 2026-12-04 — le voile de `ui/Dialog` et la ligne de liste.
+    ['--color-voile-dialogue', 'color-mix(in oklab, var(--color-scrim) 10%, transparent)'], // bg-scrim/10
+    ['--blur-voile-dialogue', '4px'], // backdrop-blur-xs
+    ['--font-weight-titre-ligne', '500'], // font-medium
+    ['--leading-ligne', 'var(--leading-snug)'],
+    ['--text-montant-ligne', 'var(--text-sm)'],
+    ['--font-weight-montant-ligne', '500'],
   ])('%s = %s', (nom, valeur) => {
     expect(theme().get(nom)).toBe(valeur);
   });
@@ -116,6 +130,7 @@ describe('le site public ne bouge pas : chaque jeton vaut par défaut la classe 
     const d = regle(BLOC, ':root');
     expect(d.get('--casse-entete-tableau')).toBe('uppercase');
     expect(d.get('--epaisseur-pastille-statut')).toBe('1px');
+    expect(d.get('--alignement-montant-ligne')).toBe('auto');
   });
 
   it('tailwind-merge connaît chaque jeton : déclarés = nommés', () => {
@@ -154,6 +169,14 @@ describe('la console : les valeurs de ses maquettes', () => {
     expect(d.get('--text-titre-panneau')).toBe('1rem');
     expect(d.get('--text-titre-dialogue')).toBe('1.0625rem');
     expect(d.get('--font-weight-titre-dialogue')).toBe('600');
+    // Clôture du 2026-12-04 — voile `foreground/30` sans flou ; ligne du téléphone 15/600, montant en haut.
+    expect(d.get('--color-voile-dialogue')).toBe('color-mix(in oklab, var(--color-foreground) 30%, transparent)');
+    expect(d.get('--blur-voile-dialogue')).toBe('0px');
+    expect(d.get('--font-weight-titre-ligne')).toBe('600');
+    expect(d.get('--leading-ligne')).toBe('1.5');
+    expect(d.get('--text-montant-ligne')).toBe('0.9375rem');
+    expect(d.get('--font-weight-montant-ligne')).toBe('600');
+    expect(d.get('--alignement-montant-ligne')).toBe('flex-start');
   });
 
   it('au bureau (largeur ET pointeur non grossier) — boutons et sélecteur de 32 px, `rounded-md`, 13 px', () => {
@@ -209,6 +232,10 @@ describe('ce que la feuille compilée en fait', () => {
     ['text-etiquette', 'font-size: var(--text-etiquette)'],
     ['text-titre-dialogue', 'font-size: var(--text-titre-dialogue)'],
     ['text-detail', 'font-size: var(--text-detail)'],
+    ['bg-voile-dialogue', 'background-color: var(--color-voile-dialogue)'],
+    ['backdrop-blur-voile-dialogue', 'blur(var(--blur-voile-dialogue))'],
+    ['font-titre-ligne', 'font-weight: var(--font-weight-titre-ligne)'],
+    ['text-montant-ligne', 'font-size: var(--text-montant-ligne)'],
   ])('.%s lit son jeton à l’exécution', (classe, decl) => {
     const sel = `.${classe} {`;
     const i = compile.indexOf(sel);
@@ -236,6 +263,10 @@ describe('la classe de l’appelant garde la main (tailwind-merge)', () => {
     ['text-titre-dialogue font-titre-dialogue', 'text-lg font-semibold', 'text-lg font-semibold'],
     ['text-etiquette', 'text-xs', 'text-xs'],
     ['text-detail', 'text-muted-foreground', 'text-detail text-muted-foreground'],
+    ['bg-voile-dialogue', 'bg-foreground/35', 'bg-foreground/35'],
+    ['font-titre-ligne', 'font-bold', 'font-bold'],
+    ['leading-ligne', 'leading-tight', 'leading-tight'],
+    ['text-montant-ligne', 'text-xs', 'text-xs'],
   ])('cn(%s, %s) = %s', (jeton, appelant, attendu) => {
     expect(cn(jeton, appelant)).toBe(attendu);
   });

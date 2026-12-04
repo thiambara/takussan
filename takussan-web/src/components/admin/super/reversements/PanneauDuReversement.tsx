@@ -179,7 +179,7 @@ function EcranDuReversement({
     : t('panneau.chargement');
   return (
     <section aria-labelledby={`reversement-${payoutId}-titre`} data-testid="panneau-reversement" className={cn('min-w-0 space-y-5', className)}>
-      <DeclarerEnTete forme="detail" titre={titreCourt} repli={retour} />
+      <DeclarerEnTete forme="detail" titre={titreCourt} repli={retour} gardeLesOnglets />
       {/* Le nom de l'écran pour les lecteurs d'écran ; la barre de la coque le montre. */}
       <h2 ref={titre} id={`reversement-${payoutId}-titre`} tabIndex={-1} className="sr-only">
         {titreCourt}

@@ -110,7 +110,9 @@ export function PageHeader({
             d'avant, 700 et −0,025 em. */}
         <h1 className={cn('font-display text-2xl font-bold tracking-tight text-balance text-foreground portee-app:font-semibold portee-app:tracking-titre portee-app:max-md:text-xl', titreMasque && !enTeteVide && 'max-md:sr-only')}>{title}</h1>
         {description ? (
-          <p className="mt-1 text-sm text-pretty text-muted-foreground">{description}</p>
+          // Clôture du 2026-12-04 — sous un titre masqué au téléphone (console), pas de `mt-1` résiduel : la phrase
+          // commence en haut du contenu, comme la maquette.
+          <p className={cn('mt-1 text-sm text-pretty text-muted-foreground', titreMasque && 'max-md:mt-0')}>{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
@@ -120,7 +122,7 @@ export function PageHeader({
   if (!(fil || bandeau || dessous)) return enTete;
 
   return (
-    <div className={cn(dessous && ONGLETS_COLLES_AU_TELEPHONE, className)}>
+    <div className={cn(dessous && ONGLETS_COLLES_AU_TELEPHONE, dessous && formeConsole && ONGLETS_COLLES_DE_LA_CONSOLE, className)}>
       {/* TCK-2850 — `empty:hidden` : un bandeau qui ne rend rien (étapes toutes faites) ne laisse pas sa marge. */}
       {bandeau ? <div className="mb-5 empty:hidden">{bandeau}</div> : null}
       {fil ? <FilDAriane {...fil} forme={formeConsole ? 'console' : undefined} /> : null}
@@ -156,6 +158,12 @@ const ONGLETS_COLLES_AU_TELEPHONE =
   'max-md:has-[[data-onglets-de-page]]:sticky max-md:has-[[data-onglets-de-page]]:top-(--haut-colle) max-md:has-[[data-onglets-de-page]]:z-20 max-md:has-[[data-onglets-de-page]]:bg-background';
 
 /**
+ * Clôture du 2026-12-04 (ADR-0142, amendement) — dans la console, ce qui colle porte 8 px de fond au-dessus des
+ * onglets (maquettes `EcranConsole` : `sticky top-0 bg-background px-4 pt-2`) ; la coque, elle, retire sa marge haute.
+ */
+const ONGLETS_COLLES_DE_LA_CONSOLE = 'max-md:has-[[data-onglets-de-page]]:pt-2';
+
+/**
  * TCK-2687 — l'emplacement `dessous`, à 20 px de l'en-tête. TCK-2804 — à 0 sous `md` quand il porte des
  * onglets de page : l'en-tête n'y a pas de hauteur, et les 20 px descendaient les onglets sous la maquette.
  */
@@ -185,7 +193,8 @@ export function FilDAriane({
 }) {
   const console_ = forme === 'console';
   return (
-    <nav aria-label={label} className={cn('mb-2 max-md:hidden', className)}>
+    // `data-fil-de-console` : la coque de la console lit sa présence pour remonter le haut du contenu (fil à 21,6 px).
+    <nav aria-label={label} className={cn('mb-2 max-md:hidden', className)} data-fil-de-console={console_ ? '' : undefined}>
       <ol className="flex flex-wrap items-center gap-1.5 text-ui text-muted-foreground">
         {etapes.map((etape, i) => {
           const derniere = i === etapes.length - 1;

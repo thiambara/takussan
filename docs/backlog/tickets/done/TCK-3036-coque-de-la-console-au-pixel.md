@@ -241,3 +241,8 @@ c-7 est relevé sans écrire en base (témoin et réponse de `GET /api/impersona
 perturbateur). AC-F2, AC-F3 cochés : chaque écart du tableau est classé. AC-F4 coché : rail, colonne, en-tête et onglets
 ≤ 0,5 % sur tous les écrans sans calque ; sous un calque (voile de `ui/Dialog`, menu du compte), la zone n'est pas à contenu
 identique (écarts ci-dessus). AC-F5 reste ouvert (rideau à valider par la session).
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+Voile de `ui/Dialog` en jetons (`--color-voile-dialogue`, `--blur-voile-dialogue` : `scrim/10` + flou 4 px hors console, `foreground/30` sans flou sous elle). Re-relevé c-3 · 1440 (palette « dakar ») : **rail 98 → 0,09 %, colonne 98,64 → 0,01 %**, total 71,99 → 12,03 % (le reste : contenu de la palette, donnée). La zone de coque sous un dialogue redevient « à contenu identique ». Au téléphone, `main` en `py-4` (16 px, `p-4` des maquettes) et onglets de page collants à 68 px. `/app` et le site public inchangés : relevé avant/après de 9 pages × 2 appareils, zéro écart hors données (compte de biens 209 → 210) et bruit déjà mesuré (`public-biens` bureau non déterministe). Position et largeur du dialogue restent un écart accepté (maquettes à 56/64/72/96 px). AC-F4 coché pour les écrans à calque palette ; AC-F5 inchangé (ouvert).
+Rapports : `takussan-web/.fidelite/TCK-3036/coque2/`.

@@ -11,6 +11,7 @@ import { DataTable, type DataTableColumn } from '@/components/console/DataTable'
 import { Pagination } from '@/components/console/Pagination';
 import { StatusBadge } from '@/components/console/StatusBadge';
 import { EmptyState } from '@/components/feedback';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { LigneDeListe, MontantDeLigne } from '@/components/ui/ligne-de-liste';
 import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -97,6 +98,9 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
       lecture={{ chargement: lecture.isPending, erreur: lecture.error, onRetry: () => void lecture.refetch(), lignesDeSquelette: 6 }}
     >
       <title>{titreDuDocument}</title>
+      {/* Clôture du 2026-12-04 — au téléphone, « ← Dakar Immo » dans la barre de la coque, onglets GARDÉS (maquette
+          `f10-credits` : `EnTeteConsole retour` sans `sansOnglets`). */}
+      {agence ? <DeclarerEnTete forme="detail" titre={agence.name} repli="/super-admin/credits" gardeLesOnglets /> : null}
       {donnees && agence ? (
         <div className={cn(!telephone && 'flex items-start gap-6')} data-testid="portefeuille">
           <div className="min-w-0 flex-1 space-y-6 max-md:space-y-4">

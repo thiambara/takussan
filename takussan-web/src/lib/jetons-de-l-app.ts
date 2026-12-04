@@ -93,8 +93,11 @@ export const PRIMITIVES_DE_L_APP = {
 export const PORTEE_DE_LA_CONSOLE = {
   spacing: ['bouton', 'selecteur', 'selecteur-petit', 'puce-petite', 'pastille-statut'],
   radius: ['bouton', 'selecteur'],
-  text: ['selecteur', 'tableau', 'entete-tableau', 'pastille-statut', 'etiquette', 'titre-panneau', 'titre-dialogue'],
-  color: ['bord-selecteur'],
-  'font-weight': ['entete-tableau', 'titre-dialogue'],
+  text: ['selecteur', 'tableau', 'entete-tableau', 'pastille-statut', 'etiquette', 'titre-panneau', 'titre-dialogue', 'montant-ligne'],
+  color: ['bord-selecteur', 'voile-dialogue'],
+  'font-weight': ['entete-tableau', 'titre-dialogue', 'titre-ligne', 'montant-ligne'],
   tracking: ['entete-tableau'],
+  // Clôture du 2026-12-04 — le flou du voile de `ui/Dialog` et l'interligne de `ui/ligne-de-liste`.
+  blur: ['voile-dialogue'],
+  leading: ['ligne'],
 } as const satisfies Record<string, readonly string[]>;

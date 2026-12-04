@@ -47,6 +47,13 @@ export interface DeclarationDEnTete {
    * barre d'onglets revient.
    */
   readonly selection?: boolean;
+  /**
+   * Console seulement (clôture du 2026-12-04, ADR-0142, amendement) — un détail qui GARDE la barre d'onglets du
+   * téléphone : les maquettes `f10-credits` (portefeuille), `f10-reversements` et `console-alertes` montent « ← » et
+   * le nom dans la barre du haut SANS `sansOnglets`. Par défaut, un détail de la console efface les onglets.
+   * `AppShell` ne le lit pas.
+   */
+  readonly gardeLesOnglets?: boolean;
 }
 
 /**
@@ -102,8 +109,8 @@ export function useDeclarationDEnTete(): DeclarationDEnTete {
 
 /**
  * Déclare à l'en-tête du téléphone. Ne rend rien ; hors d'une coque (aucun fournisseur : le site public, un test
- * isolé), ne fait rien. La console (`SuperAdminShell`) a son fournisseur mais n'en lit que `forme: 'detail'`, `titre`
- * et `repli` (ADR-0142, amendement du 2026-12-03).
+ * isolé), ne fait rien. La console (`SuperAdminShell`) a son fournisseur mais n'en lit que `forme: 'detail'`, `titre`,
+ * `repli` et `gardeLesOnglets` (ADR-0142, amendement du 2026-12-03 ; clôture du 2026-12-04).
  *
  * `useLayoutEffect` : sur une navigation douce, le titre déclaré est posé AVANT la peinture.
  */
@@ -126,7 +133,7 @@ export function DeclarerEnTete({ priorite = 'page', ...declaration }: Declaratio
 function Declarant({ declarer, priorite, declaration }: { readonly declarer: Declarer; readonly priorite: Priorite; readonly declaration: DeclarationDEnTete }) {
   const id = useId();
   const messages = useMessages();
-  const { titre, forme, action, actions, etape, repli, conversation, formulaire, selection, sousTitre, droite } = declaration;
+  const { titre, forme, action, actions, etape, repli, conversation, formulaire, selection, sousTitre, droite, gardeLesOnglets } = declaration;
   // L'étape par ses deux nombres : un objet neuf à chaque rendu redéclarerait sans fin.
   const etapeN = etape?.n;
   const etapeTotal = etape?.total;
@@ -135,9 +142,9 @@ function Declarant({ declarer, priorite, declaration }: { readonly declarer: Dec
     const sousLaPage = (noeud: ReactNode) => (noeud ? <IntlProvider messages={messages}>{noeud}</IntlProvider> : noeud);
     declarer(id, {
       priorite,
-      declaration: { titre, forme, action: sousLaPage(action), actions: sousLaPage(actions), etape: etapeDeclaree, repli, conversation, formulaire, selection, sousTitre, droite: sousLaPage(droite) },
+      declaration: { titre, forme, action: sousLaPage(action), actions: sousLaPage(actions), etape: etapeDeclaree, repli, conversation, formulaire, selection, sousTitre, droite: sousLaPage(droite), gardeLesOnglets },
     });
-  }, [declarer, id, priorite, messages, titre, forme, action, actions, etapeN, etapeTotal, repli, conversation, formulaire, selection, sousTitre, droite]);
+  }, [declarer, id, priorite, messages, titre, forme, action, actions, etapeN, etapeTotal, repli, conversation, formulaire, selection, sousTitre, droite, gardeLesOnglets]);
   useLayoutEffect(() => () => declarer(id, null), [declarer, id]);
   return null;
 }

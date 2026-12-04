@@ -264,3 +264,8 @@ Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports 
 - AC-F5 est coché.
 - AC-F4 reste ouvert : écrans à dialogue (voile `ui/Dialog`).
 - AC-F2 et AC-F3 restent ouverts : écarts de brique (voile, encre de `StatusBadge`). Au téléphone, a-0 est à 13,91 % : la liste de la maquette est plus dense et les données diffèrent.
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+Voile de `ui/Dialog` en jetons ; `StatusBadge` prend sous la console les tons des pastilles de la maquette (`warning/12` encre `warning` 5,03:1, `success/12`, `primary/12`, aplat `foreground/7`, ronde, sans marge verticale) ; `main` du téléphone en `py-4`. Re-relevés : a-1 · 1440 (offrir) **rail 98 → 0,09 %, colonne 98,66 → 0,02 %, tête 73,05 → 0 %**, total 75,34 → 10,18 % ; a-0 · 1440 7,13 → 6,7 % ; a-0 téléphone 13,91 → 13,49 % (barre d'onglets 0,43 %, le reste : liste plus dense et données). L'encre du neutre « En pause » reste `encre-douce` opaque : choix TCK-658, pas un écart. AC-F4 : motif voile levé, coché pour a-1 ; a-2, a-4, a-7 à re-relever.
+Rapports : `takussan-web/.fidelite/TCK-3048/coque2/`.

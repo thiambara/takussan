@@ -229,3 +229,8 @@ Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports 
 - AC-F5 est coché : tableau complet, motifs écrits.
 - AC-F4 reste ouvert : zone de tête 4,48 % (brique `PageHeader`) et en-tête du téléphone 5,8 % (coque).
 - AC-F2 et AC-F3 restent ouverts pour ces deux mêmes écarts, signalés et non corrigibles ici.
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+Le portefeuille déclare `DeclarerEnTete forme="detail" titre={agence} gardeLesOnglets` : la barre du téléphone porte « ← Dakar Immo » et garde ses onglets (maquette `f10-credits`). `PageHeader` : plus de `mt-1` sous un titre masqué au téléphone, et une page à fil d'Ariane commence à 21,6 px (`lg:has-[[data-fil-de-console]]:pt-6`). `ui/ligne-de-liste` en jetons (titre 15/600, montant 15/600 en haut de la ligne sous la console ; 500, `text-sm`, centré hors d'elle). Re-relevés : a-1 téléphone **en-tête 5,8 → 0,01 %**, total 10,1 → 9,7 % ; a-1 · 1440 **tête 4,48 → 0,51 %** ; a-0 téléphone 7,35 → 7,01 %. **Reste** : tête à 0,51 % à 1440 (0,01 point au-dessus du seuil, anti-crénelage du titre) ; AC-F4 non coché pour cette seule raison.
+Rapports : `takussan-web/.fidelite/TCK-3049/coque2/`.

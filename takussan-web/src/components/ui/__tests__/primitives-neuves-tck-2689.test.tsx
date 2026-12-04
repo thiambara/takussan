@@ -366,9 +366,11 @@ describe('LigneDeListe (TCK-2689)', () => {
     const ligne = titre.closest('[data-slot="ligne-de-liste"]')!;
     expect(ligne.tagName).toBe('DIV');
     expect(classes(ligne)).toEqual(expect.arrayContaining(['flex', 'min-h-14', 'w-full', 'items-center', 'gap-3', 'px-4', 'py-2.5', 'border-b', 'border-border']));
-    expect(classes(titre)).toEqual(expect.arrayContaining(['block', 'truncate', 'text-corps', 'font-medium']));
+    // Clôture du 2026-12-04 (ADR-0142, amendement) — graisse et interligne par jetons, 500 et `leading-snug` hors de la
+    // console (`portee-de-la-console.test.ts` garde leurs valeurs par défaut).
+    expect(classes(titre)).toEqual(expect.arrayContaining(['block', 'truncate', 'text-corps', 'font-titre-ligne']));
     expect(classes(screen.getByText('Appartement F3'))).toEqual(expect.arrayContaining(['block', 'truncate', 'text-ui', 'text-muted-foreground']));
-    expect(titre.parentElement).toHaveClass('min-w-0', 'flex-1', 'leading-snug');
+    expect(titre.parentElement).toHaveClass('min-w-0', 'flex-1', 'leading-ligne');
   });
 
   it('la cible est la ligne ENTIÈRE : un lien avec `href`, un bouton avec `onClick`', async () => {

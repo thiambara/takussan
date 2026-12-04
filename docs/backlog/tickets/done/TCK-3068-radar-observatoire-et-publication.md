@@ -220,3 +220,8 @@ Zones — la fiche n’héritait pas des zones de la coque (`zones` en texte lib
 
 **Not explained, so AC-F2/F3 stay unticked**
 - On the phone, the publication (a-0, 28 %) stacks the desktop panels.
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+« Publier pour un annonceur » au support : la garde rend désormais une carte sous la tête de la page (`CarteReservee`, maquette a-3), et non plus la page « Réservé » générique ; au téléphone, barre de détail et pas d'onglets. Re-relevés a-3 : téléphone 5,68 → 0,45 % (en-tête 4,44 % : le titre est « Publier pour un annonceur » et non le nom de l'annonceur, que la garde ne lit pas sans requête — donnée) ; 1440 1,21 → 0,23 % (rail 0,17, colonne 0,15). **La barre d'onglets du super-admin à 7,17 % (observatoire) est le même cas que TCK-3061** : `ObservatoireTelephone` est dessiné en `niveau="support"` pour tous les écrans ; à relever en `console-support`.
+Rapports : `takussan-web/.fidelite/TCK-3068/coque2/`.

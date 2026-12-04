@@ -82,6 +82,7 @@
     },
     "agencyCombobox": {
       "placeholder": "Ajaas yépp",
+      "toutesCompacte": "Toutes",
       "searching": "Mi ngi wut…",
       "noResult": "Amul ajaas bu ci mengoo",
       "loadMore": "Wone yeneen",
@@ -89,8 +90,7 @@
       "clearAria": "Faagaru ajaas bi ñu tànn",
       "error": "Mënuñu yeb limu ajaas yi.",
       "retry": "Jéemaat",
-      "unknownAgency": "Ajaas #{id}",
-      "toutesCompacte": "Toutes"
+      "unknownAgency": "Ajaas #{id}"
     },
     "search": {
       "pending": "Mi ngi wut…",
@@ -14194,13 +14194,13 @@
         "motif": {
           "libelle": "Motif",
           "placeholder": "Choisir un motif",
+          "placeholderRefus": "Choisir pour refuser…",
+          "placeholderAvis": "Choisir pour masquer ou supprimer…",
           "ajouterPrecision": "+ Ajouter une précision",
           "precision": "Précision",
           "precisionObligatoire": "Précision · obligatoire pour « Autre motif »",
           "precisionPlaceholder": "Dites en une phrase ce qui justifie la décision (gardée au journal).",
-          "precisionManquante": "Écrivez la précision pour pouvoir décider.",
-          "placeholderRefus": "Choisir pour refuser…",
-          "placeholderAvis": "Choisir pour masquer ou supprimer…"
+          "precisionManquante": "Écrivez la précision pour pouvoir décider."
         },
         "bien": {
           "sansPhoto": "Aucune photo.",
@@ -15050,8 +15050,8 @@
         "title": "Rapports",
         "subtitle": "Comment va la plateforme, ce mois et depuis un an · à jour à {heure}",
         "subtitleLoading": "Comment va la plateforme, ce mois et depuis un an · mise à jour…",
-        "metaTitle": "Rapports · Console Takussan",
-        "aJour": "à jour à {heure}"
+        "aJour": "à jour à {heure}",
+        "metaTitle": "Rapports · Console Takussan"
       },
       "systemHealth": {
         "title": "Santé",
@@ -18917,7 +18917,13 @@
         "votreNiveau": "Votre niveau :",
         "sansNiveau": "aucun",
         "retour": "Retour à l’accueil",
-        "retourFiche": "Retour à la fiche"
+        "retourFiche": "Retour à la fiche",
+        "sousPages": {
+          "publier": {
+            "titre": "Publier pour un annonceur",
+            "phrase": "Publier pour un annonceur est réservé aux super‑administrateurs."
+          }
+        }
       },
       "indisponible": {
         "lecture": "Lecture momentanément indisponible",
@@ -18975,6 +18981,7 @@
         "echeanceAujourdhui": "Échéance légale aujourd’hui",
         "echeanceDepassee": "Échéance légale dépassée",
         "plusAncien": "Plus ancien : {duree}",
+        "aApprouver": "À approuver",
         "minutes": "{n} min",
         "heures": "{n} h",
         "jours": "{n} j",
@@ -19052,8 +19059,7 @@
             "verbe": "Voir"
           }
         },
-        "videDetailVerifie": "Dernière vérification à {heure}. Les nouvelles files apparaîtront ici.",
-        "aApprouver": "À approuver"
+        "videDetailVerifie": "Dernière vérification à {heure}. Les nouvelles files apparaîtront ici."
       },
       "ceMois": {
         "titre": "Ce mois · {mois}",
@@ -21009,6 +21015,8 @@
       },
       "equipements": {
         "sousFiltre": "Équipements ou étiquettes des agences",
+        "compteAnnonces": "{count, plural, =1 {# annonce} other {# annonces}}",
+        "compteClients": "{count, plural, =1 {# client} other {# clients}}",
         "genres": {
           "amenity": "Équipements",
           "label": "Étiquettes des agences"
@@ -21023,8 +21031,8 @@
           "type": "Type",
           "properties": "Annonces",
           "clients": "Clients",
-          "actions": "Actions",
-          "icon": "Icône"
+          "icon": "Icône",
+          "actions": "Actions"
         },
         "types": {
           "amenity": "Équipement",
@@ -21071,9 +21079,7 @@
           "description": "Son adresse dans les liens est tirée du libellé et ne change plus ensuite.",
           "submitting": "Création…",
           "submit": "Créer l’équipement"
-        },
-        "compteAnnonces": "{count, plural, =1 {# annonce} other {# annonces}}",
-        "compteClients": "{count, plural, =1 {# client} other {# clients}}"
+        }
       },
       "propositions": {
         "filtre": "Filtrer les propositions",

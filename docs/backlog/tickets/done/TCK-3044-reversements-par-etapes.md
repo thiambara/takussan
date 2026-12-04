@@ -265,3 +265,8 @@ Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports 
 - AC-F5 reste coché (tableau complet).
 - AC-F4 reste ouvert : écrans à dialogue (voile) et barre du bas sous le panneau (8,2 %).
 - AC-F2 et AC-F3 restent ouverts : tête du panneau et briques ci-dessus.
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+Voile de `ui/Dialog` en jetons ; le détail du reversement garde la barre d'onglets au téléphone (`DeclarerEnTete … gardeLesOnglets`, maquette `EnTeteConsole retour` sans `sansOnglets`). Re-relevé a-5 · 1440 (clôturer) : **rail 98 → 0,09 %, colonne 98,6 → 0,14 %, tête 96,93 → 23,34 %**, total 92,37 → 18,54 %. **Reste** : la tête de page à 23,34 % est couverte par le dialogue, centré dans le produit et placé haut dans la maquette (position, écart accepté de l'ADR, cf. ci-dessus) ; la tête du panneau à +53,5 px n'est pas de la coque. AC-F4 reste ouvert.
+Rapports : `takussan-web/.fidelite/TCK-3044/coque2/`.

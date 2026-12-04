@@ -82,6 +82,7 @@
     },
     "agencyCombobox": {
       "placeholder": "All agencies",
+      "toutesCompacte": "All",
       "searching": "Searching…",
       "noResult": "No agency matches",
       "loadMore": "Show more",
@@ -89,8 +90,7 @@
       "clearAria": "Clear the selected agency",
       "error": "The agency list could not be loaded.",
       "retry": "Retry",
-      "unknownAgency": "Agency #{id}",
-      "toutesCompacte": "All"
+      "unknownAgency": "Agency #{id}"
     },
     "search": {
       "pending": "Searching…",
@@ -14781,13 +14781,13 @@
         "motif": {
           "libelle": "Reason",
           "placeholder": "Choose a reason",
+          "placeholderRefus": "Choose to reject…",
+          "placeholderAvis": "Choose to hide or delete…",
           "ajouterPrecision": "+ Add a detail",
           "precision": "Detail",
           "precisionObligatoire": "Detail · required for “Other reason”",
           "precisionPlaceholder": "Say in one sentence what justifies the decision (kept in the log).",
-          "precisionManquante": "Write the detail to be able to decide.",
-          "placeholderRefus": "Choose to reject…",
-          "placeholderAvis": "Choose to hide or delete…"
+          "precisionManquante": "Write the detail to be able to decide."
         },
         "bien": {
           "sansPhoto": "No photo.",
@@ -15637,8 +15637,8 @@
         "title": "Reports",
         "subtitle": "How the platform is doing, this month and over a year · updated at {heure}",
         "subtitleLoading": "How the platform is doing, this month and over a year · updating…",
-        "metaTitle": "Reports · Takussan console",
-        "aJour": "updated at {heure}"
+        "aJour": "updated at {heure}",
+        "metaTitle": "Reports · Takussan console"
       },
       "systemHealth": {
         "title": "Health",
@@ -19504,7 +19504,13 @@
         "votreNiveau": "Your level:",
         "sansNiveau": "none",
         "retour": "Back to home",
-        "retourFiche": "Back to the record"
+        "retourFiche": "Back to the record",
+        "sousPages": {
+          "publier": {
+            "titre": "Publish for an advertiser",
+            "phrase": "Publishing for an advertiser is reserved for super administrators."
+          }
+        }
       },
       "indisponible": {
         "lecture": "Temporarily unavailable",
@@ -19562,6 +19568,7 @@
         "echeanceAujourdhui": "Legal deadline today",
         "echeanceDepassee": "Legal deadline passed",
         "plusAncien": "Oldest: {duree}",
+        "aApprouver": "Awaiting approval",
         "minutes": "{n} min",
         "heures": "{n} h",
         "jours": "{n} d",
@@ -19639,8 +19646,7 @@
             "verbe": "View"
           }
         },
-        "videDetailVerifie": "Last checked at {heure}. New queues will show up here.",
-        "aApprouver": "Awaiting approval"
+        "videDetailVerifie": "Last checked at {heure}. New queues will show up here."
       },
       "ceMois": {
         "titre": "This month · {mois}",
@@ -21596,6 +21602,8 @@
       },
       "equipements": {
         "sousFiltre": "Amenities or agency labels",
+        "compteAnnonces": "{count, plural, =1 {# listing} other {# listings}}",
+        "compteClients": "{count, plural, =1 {# client} other {# clients}}",
         "genres": {
           "amenity": "Amenities",
           "label": "Agency labels"
@@ -21610,8 +21618,8 @@
           "type": "Type",
           "properties": "Listings",
           "clients": "Clients",
-          "actions": "Actions",
-          "icon": "Icon"
+          "icon": "Icon",
+          "actions": "Actions"
         },
         "types": {
           "amenity": "Amenity",
@@ -21658,9 +21666,7 @@
           "description": "Its address in links is derived from the label and never changes afterwards.",
           "submitting": "Creating…",
           "submit": "Create the amenity"
-        },
-        "compteAnnonces": "{count, plural, =1 {# listing} other {# listings}}",
-        "compteClients": "{count, plural, =1 {# client} other {# clients}}"
+        }
       },
       "propositions": {
         "filtre": "Filter proposals",

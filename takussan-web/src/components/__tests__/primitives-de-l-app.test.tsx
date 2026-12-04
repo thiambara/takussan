@@ -52,9 +52,12 @@ const AVANT = {
 const classes = (el: Element) => Array.from(el.classList);
 const ensemble = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
 
-/** Les classes neuves INERTES hors portée : variante `portee-app:`, ou attribut que seul un prop neuf pose. */
+/**
+ * Les classes neuves INERTES hors portée : variante `portee-app:` (ou `portee-console:`, clôture du 2026-12-04 : les tons
+ * de `StatusBadge` sous la console), ou attribut que seul un prop neuf pose.
+ */
 const INERTE =
-  /^(portee-app:|has-data-filet:|in-data-filet:|data-filet:|data-\[size=(28|32|36|40|44|48)\]:|group-data-\[size=(28|32|36|40|44|48)\]\/avatar:)/;
+  /^(portee-app:|portee-console:|has-data-filet:|in-data-filet:|data-filet:|data-\[size=(28|32|36|40|44|48)\]:|group-data-\[size=(28|32|36|40|44|48)\]\/avatar:)/;
 const horsPortee = (el: Element) => new Set(classes(el).filter((c) => !INERTE.test(c)));
 
 describe('TCK-2687 — hors de la portée `/app`, les primitives rendent les classes d’avant (AC6)', () => {

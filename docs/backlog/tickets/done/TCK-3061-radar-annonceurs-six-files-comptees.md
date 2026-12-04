@@ -206,3 +206,8 @@ Le % du téléphone de a-0/a-7 passe de 15,6 à 24,6 sans un écart de plus (dif
 **Défauts corrigés** : l'annonce et le déposant de la carte (API + front, ci-dessus) ; l'icône WhatsApp de la ligne de table (12 px à toute taille : `IconeWhatsApp` passe à 20 px dès `lg` sans `lg:size-3`).
 
 **AC-F2 et AC-F3 cochés** : chaque écart et chaque absent du tableau a sa catégorie ci-dessus. **AC-F4 reste non coché** : la barre d'onglets du téléphone du super-admin est à 8,93 % (a-1, a-4 ; coque, famille 8). Partout ailleurs : rail 0,09 à 0,17 %, colonne 0,15 %, en-tête du téléphone 0,01 %.
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+**La barre d'onglets du super-admin à 8,93 % n'est pas un défaut de la coque.** Toutes les maquettes `f12-annonceurs` dessinent le téléphone par `ReponsesTelephone` en `niveau="support"` (Accueil · Recherche · Modération · Radar · Menu) : a-1 et a-4, relevés en super-admin (Accueil · Modération · KYC · Santé · Menu), comparent deux niveaux différents. Re-relevé a-1 téléphone en `console-support` : **barre d'onglets 8,93 → 0 %**. À reporter dans la fiche : a-1/a-4 téléphone en `console-support` (non modifiée ici, famille Radar). Le `py-6` du `main` (marge de 24 px) est corrigé en `py-4`.
+Rapports : `takussan-web/.fidelite/TCK-3061/coque2/`.

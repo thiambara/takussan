@@ -1558,8 +1558,10 @@
  *     REMPLACE le jeton, elle garde la main.
  * Les tailles que la maquette écrit en px (32, 30, 22, 17, 16, 13, 12, 11) sont des `rem` FIXES ; ses
  * classes Tailwind (`rounded-md` = 7,2 px au bureau) restent sur l'échelle ×0,9.
- * Ce qui reste partagé tel quel, écart accepté : le voile et la largeur de `ui/Dialog`, la bordure
- * transparente de 1 px de `Button`.
+ * Ce qui reste partagé tel quel, écart accepté : la position et la largeur de `ui/Dialog` (les maquettes
+ * ne s'accordent pas entre elles : haut à 56, 64, 72 ou 96 px), la bordure transparente de 1 px de
+ * `Button`. Le VOILE de `ui/Dialog`, lui, passe par jetons (clôture du 2026-12-04) : `foreground/30`
+ * sans flou dans toutes les maquettes de la console, `scrim/10` flouté hors d'elle.
  */
 @custom-variant portee-console (&:where(:root:has([data-portee-console]) *));
 
@@ -1596,6 +1598,15 @@
   --text-titre-dialogue: var(--text-base);
   --text-titre-dialogue--line-height: var(--text-base--line-height);
   --font-weight-titre-dialogue: 500;
+  /* Voile de `ui/Dialog` : `bg-scrim/10` et `backdrop-blur-xs` (4 px, la valeur du thème de Tailwind). */
+  --color-voile-dialogue: color-mix(in oklab, var(--color-scrim) 10%, transparent);
+  --blur-voile-dialogue: 4px;
+  /* `ui/ligne-de-liste` : titre en 500, interligne `leading-snug` ; montant `text-sm` 500, centré dans la ligne. */
+  --font-weight-titre-ligne: 500;
+  --leading-ligne: var(--leading-snug);
+  --text-montant-ligne: var(--text-sm);
+  --text-montant-ligne--line-height: var(--text-sm--line-height);
+  --font-weight-montant-ligne: 500;
 }
 
 /* Deux propriétés sans espace de nom dans le thème : la casse des en-têtes de table (utilitaire
@@ -1604,6 +1615,8 @@
 :root {
   --casse-entete-tableau: uppercase;
   --epaisseur-pastille-statut: 1px;
+  /* Le montant d'une `ligne-de-liste` : centré dans la ligne (`align-self` de l'élément flex). */
+  --alignement-montant-ligne: auto;
 }
 @utility casse-entete-tableau {
   text-transform: var(--casse-entete-tableau);
@@ -1638,6 +1651,17 @@
   --text-titre-dialogue: 1.0625rem; /* 17 */
   --text-titre-dialogue--line-height: 1.375;
   --font-weight-titre-dialogue: 600;
+  /* Clôture du 2026-12-04 — le voile des maquettes (`Dialogue`, palette) : `foreground/30`, sans flou. */
+  --color-voile-dialogue: color-mix(in oklab, var(--color-foreground) 30%, transparent);
+  --blur-voile-dialogue: 0px;
+  /* Clôture du 2026-12-04 — la ligne du téléphone des maquettes (`LigneTel`) : titre 15/600, interligne 1,5,
+     montant 15/600 sur la ligne du titre (en haut de la ligne, pas centré). */
+  --font-weight-titre-ligne: 600;
+  --leading-ligne: 1.5;
+  --text-montant-ligne: 0.9375rem; /* 15 */
+  --text-montant-ligne--line-height: 1.5;
+  --font-weight-montant-ligne: 600;
+  --alignement-montant-ligne: flex-start;
 }
 
 /* La console, régime du bureau (dès md, pointeur qui n'est pas grossier) : boutons et sélecteur de

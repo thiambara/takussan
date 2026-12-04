@@ -122,10 +122,32 @@ que `/app` (ADR-0107 : un jeton par propriété, redéfini sur `:root:has([data-
 dont la valeur hors portée est exactement l'ancienne : **`/app` et le site public ne changent pas d'un pixel**.
 Le 12 px reçoit un jeton nommé, `text-detail`, à côté de `text-legende` 11 et `text-ui` 13.
 
-**Ce qui reste partagé tel quel, écart accepté** : le voile, la position et la largeur de `ui/Dialog`
-(`bg-scrim/10 backdrop-blur-xs`, centré) et la bordure transparente de 1 px de `Button`. Ils tiennent la
-fidélité de `/app` et n'appellent pas de variante propre à la console. Les encres douces (TCK-658) restent
-opaques.
+**Ce qui reste partagé tel quel, écart accepté** : la position et la largeur de `ui/Dialog` (centré ; chaque
+appelant pose sa largeur) et la bordure transparente de 1 px de `Button`. Les maquettes de la console ne s'accordent
+pas entre elles sur la position du dialogue (haut à 56 px pour les alertes, 64 pour les familles 9 et 10, 72 pour
+les familles 11 et 12, 96 pour la palette) : un seul jeton laisserait 8 px d'écart à la moitié d'entre elles, et ce
+sont les familles qui la posent (`top-[4rem] translate-y-0`, `RecapitulatifDuGeste`). Les encres douces (TCK-658)
+restent opaques.
+
+**Le voile de `ui/Dialog` passe par jetons (clôture du 2026-12-04).** Mesuré : toutes les maquettes de la console
+(`Dialogue` de `f10-pieces`, `f11-pieces`, `f12-pieces`, `console-alertes`, la palette « Aller à ») couvrent la coque
+entière d'un voile `foreground/30` **sans flou** ; `ui/Dialog` posait `scrim/10` et un flou de 4 px. Sous un dialogue
+ouvert, rail, colonne et en-tête lisaient ~98 % de pixels différents : une valeur, pas une méthode — la zone de coque
+sous le voile reste « à contenu identique ». `--color-voile-dialogue` et `--blur-voile-dialogue` valent `scrim/10` et
+4 px hors de la console (la classe d'avant), `foreground/30` et 0 sous elle. La feuille du bas du téléphone garde son
+`foreground/35` (`RecapitulatifDuGeste`, `MenuDeConsole`).
+
+**Les autres jetons de la clôture (2026-12-04).** `StatusBadge` prend les tons des pastilles des maquettes sous la
+console (`warning/12` et encre `warning`, 5,03:1 ; `success/12` ; `primary/12` ; aplat `foreground/7` du neutre, son
+encre restant `encre-douce`), ronde et sans marge verticale. `ui/ligne-de-liste` lit la graisse du titre, son
+interligne, la taille, la graisse et l'alignement du montant par jetons : sous la console, titre 15/600, interligne
+1,5, montant 15/600 en haut de la ligne, sur la ligne du titre (`LigneTel` des maquettes) ; hors d'elle, 500,
+`leading-snug`, `text-sm` 500 centré. Le contenu commence à 16 px au téléphone (`p-4` des maquettes), les onglets
+collants d'une page à 68 px (8 px de fond au-dessus d'eux dans ce qui colle), et la tête d'une page à fil d'Ariane à
+21,6 px au bureau. Un détail qui garde la barre d'onglets du téléphone (portefeuille, reversement : maquettes
+`EnTeteConsole retour` sans `sansOnglets`) le déclare (`DeclarerEnTete forme="detail" gardeLesOnglets`). Le refus
+d'une sous-page de fiche (« Publier pour un annonceur » au support) est une carte sous la tête de la page
+(`CarteReservee`, maquette `console-f12-publication` a-3), et non la page « Réservé » de `console-entree`.
 
 **L'en-tête de détail au téléphone.** Les maquettes d'une fiche ou d'un dossier au téléphone (`EcranConsole
 sansOnglets`, `EnTeteConsole retour`) montent « ← » et le nom de l'objet dans la barre de la coque et effacent les

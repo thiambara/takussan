@@ -232,3 +232,8 @@ Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports 
 - AC-F5 est coché.
 - AC-F4 reste ouvert : a-3 (voile) et a-2 à 1280 (panneau).
 - AC-F2 et AC-F3 restent ouverts : panneau du plan ci-dessus et tuiles du téléphone.
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+Voile de `ui/Dialog` en jetons ; `main` du téléphone en `py-4` et onglets collants à 68 px (`pt-2` dans ce qui colle). Re-relevé a-3 · 1440 (enregistrer le plan) : **rail 98 → 0,09 %, colonne 98,66 → 0,02 %, tête 74,34 → 0,06 %**, total 86,16 → 10,44 % (le reste : `PanneauDuPlan`, hors coque). AC-F4 : motif « voile » levé ; a-2 à 1280 (panneau) reste ouvert.
+Rapports : `takussan-web/.fidelite/TCK-3046/coque2/`.

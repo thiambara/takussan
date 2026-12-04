@@ -4,12 +4,20 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
+
 import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
 import { cleDuNomDeLaPage, niveauRequis } from '@/lib/navigation/gestes-de-console';
 import { routeDeConsole, type Autorisation, type PageInventoriee } from '@/lib/navigation/inventaire-console';
 
 import { useAutorisation } from './Geste';
-import { PageReservee } from './PageReservee';
+import { CarteReservee, PageReservee } from './PageReservee';
+
+/**
+ * Clôture du 2026-12-04 — les sous-pages de fiche dont la maquette dessine le refus en CARTE sous la tête de la page
+ * (`CarteReservee`) : le geste de la sous-page → sa clé sous `superAdmin.briques.reservee.sousPages`.
+ */
+const SOUS_PAGES_EN_CARTE: Readonly<Record<string, string>> = { 'platform.radar.publish': 'publier' };
 
 /**
  * TCK-3037 (ADR-0142 § 2) — la face NAVIGATEUR de la garde de page, posée par la coque autour de `{children}`.
@@ -52,6 +60,21 @@ export function ReserveeDeLaPage({ page, chemin = null }: { readonly page: PageI
   const { level, niveauxMinimaux } = usePlatformAbilities();
   // TCK-3068 — `chemin` (l'adresse courante, que la garde de la coque connaît) permet le retour à la fiche ; sans lui, l'accueil.
   const fiche = ficheDeRetour(chemin, page, useAutorisation());
+  const sousPage = fiche ? SOUS_PAGES_EN_CARTE[page.geste] : undefined;
+  if (fiche && sousPage) {
+    const titre = tReservee(`sousPages.${sousPage}.titre`);
+    return (
+      <>
+        <DeclarerEnTete forme="detail" titre={titre} repli={fiche} />
+        <CarteReservee
+          titre={titre}
+          phrase={tReservee(`sousPages.${sousPage}.phrase`)}
+          niveau={level}
+          retour={{ href: fiche, libelle: tReservee('retourFiche') }}
+        />
+      </>
+    );
+  }
   return (
     <PageReservee
       nomDeLaPage={t(cleDuNomDeLaPage(page))}

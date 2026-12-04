@@ -256,3 +256,8 @@ Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports 
 - AC-F5 est coché : neuf écrans sur trois appareils.
 - AC-F4 reste ouvert : a-4 à cause du voile de `ui/Dialog`. Toutes les autres zones sont ≤ 0,43 %, réservé mis à part.
 - AC-F2 et AC-F3 restent ouverts : écarts de brique signalés et restitution échue non semée.
+
+#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
+
+Voile de `ui/Dialog` en jetons (cf. TCK-3036) et `main` du téléphone en `py-4`. Re-relevé a-1 · 1440 (dialogue « fournisseur ») : rail 0,09 %, colonne 0,14 %, titre 0 %. Le `py-6` signalé est corrigé (`SuperAdminShell`). AC-F4 : le motif « voile » est levé ; a-4 reste à re-relever pour cocher (non refait ici).
+Rapports : `takussan-web/.fidelite/TCK-3042/coque2/`.
