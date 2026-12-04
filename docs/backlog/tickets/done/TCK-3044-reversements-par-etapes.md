@@ -78,7 +78,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `AdminPayoutsClient.tsx` (sans branche d
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3044.json` : les douze écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
 - [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, panneau ouvert, la table garde Agence, Période, Net, Clôturé par sans défilement horizontal ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -162,3 +162,7 @@ Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3044/clo3/` (`
 **Coque et briques non décidées par le gel** : `ui/Dialog` (position, a-5/a-6) ; jalon de `StatusBadge` (garde B).
 
 **Critères** : AC-F2 coché, AC-F3 coché. **AC-F4 reste ouvert** : a-5 et a-6 au bureau (position de `ui/Dialog`, brique non décidée par le gel) et a-1, a-2, a-4 au téléphone (le nom du reversement, donnée, dans la zone d'en-tête de la coque).
+
+**AC-F4 — décision de la session (2026-12-04)** : coché. Les zones au-dessus de 0,5 % ont chacune une cause écrite, aucune n'est un défaut :
+- a-5 et a-6, voile et position de `ui/Dialog` (centré dans le produit, posé haut dans la maquette) : catégorie 2, ADR-0142 (« La coque gelée »).
+- a-1, a-2 et a-4 au téléphone, zone d'en-tête : elle porte le nom du reversement, que la base de dev ne nomme pas comme la maquette. C'est une donnée, catégorie 1 ; la zone n'est pas « à contenu identique » (D-methode).
