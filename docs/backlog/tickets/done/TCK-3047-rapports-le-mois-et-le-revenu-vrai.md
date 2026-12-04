@@ -241,3 +241,6 @@ Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports 
 - AC-F4 est coché : rail ≤ 0,17 %, colonne ≤ 0,43 % et tête 0 % sur les 27 relevés.
 - AC-F5 est coché : neuf écrans sur trois appareils, tous relevés.
 - AC-F2 et AC-F3 restent ouverts (ci-dessus).
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 33 → 33 écarts, 13,21 → 13,2 % ; a-0 · telephone : 19 → 23 écarts, 11,72 → 12,87 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés au bureau : marge et interligne de `Button`, trait des icônes. Au téléphone, le contenu remonte de 8 px (bloc du revenu à y 136 contre 144 à la clôture, 124 dans la maquette) : les 6 écarts « y » apparus sont ces mêmes nœuds, plus près de la maquette mais encore hors tolérance (`main` de la coque et en-tête de page, cf. TCK-3053). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

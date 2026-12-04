@@ -85,7 +85,7 @@ Aujourd'hui : `GET /api/admin/payments` (`PaymentSupervisionController::index`, 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3042.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, en-tête de page), alias ; références **gelées par ce ticket** (`fidelite geler`).
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280 la table tient sans défilement horizontal (la colonne Bien · locataire tronque) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -261,3 +261,6 @@ Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports 
 
 Voile de `ui/Dialog` en jetons (cf. TCK-3036) et `main` du téléphone en `py-4`. Re-relevé a-1 · 1440 (dialogue « fournisseur ») : rail 0,09 %, colonne 0,14 %, titre 0 %. Le `py-6` signalé est corrigé (`SuperAdminShell`). AC-F4 : le motif « voile » est levé ; a-4 reste à re-relever pour cocher (non refait ici).
 Rapports : `takussan-web/.fidelite/TCK-3042/coque2/`.
+
+**Après la passe des briques (2026-12-04)** — écran 0 re-relevé et comparé à la clôture : a-0 · bureau-1440 : 28 → 15 écarts, 5,21 → 5,35 % ; a-0 · telephone : 17 → 17 écarts, 11,3 → 10,01 % (trait des icônes, marges de `Button` et de la rangée d'onglets résorbés). **Tous les écrans re-relevés** sur les trois appareils (a-0 à a-4 sous le verrou de semis, `clo10/semer.php` puis `clo10/annuler.php` : 7 notifications, 7 reversements, 3 paiements posés puis retirés ; la restitution échue de a-2 n'a pas pu être semée, `lease_payments.period_start` désormais obligatoire), rapports `takussan-web/.fidelite/BRIQUES2/re/TCK-3042/` : **a-4 (« Rejouer ») passe de 98 / 98,64 / 96,94 % à rail 0,09 %, colonne 0,07 %, tête 0 %** à 1440 et à 1280 ; toutes les autres zones sont ≤ 0,43 %, sauf a-8 (réservé, rail 4,69 %, colonne 3,38 %), écart accepté par la décision écrite dans TCK-3037. **AC-F4 coché.** AC-F2 et AC-F3 restent ouverts (bloc « Ce que Wave a annoncé » de a-4, contenu de page). Restent de brique, non traités : `DropdownMenu` et panneau droit (non touchés : aucun relevé `/app` ne les ouvre), `ui/Dialog` (position du dialogue, catégorie 2, cf. TCK-3044 a-5).
+

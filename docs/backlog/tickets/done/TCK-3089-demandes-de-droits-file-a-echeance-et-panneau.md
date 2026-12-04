@@ -245,3 +245,6 @@ Ce que montre la comparaison :
 - Au téléphone, a-1 et a-2 rendent le même relevé que a-0 : la perturbation n'ouvre pas le panneau au téléphone. Ce n'est pas éprouvé.
 
 **AC-F** : inchangés (AC-F2, F3 et F4 ouverts ; AC-F5 et F6 cochés).
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 34 → 36 écarts, 4,2 → 4,12 % ; a-0 · telephone : 2 → 5 écarts, 12,83 → 5,24 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : 82 écarts de l'en-tête de table et des cellules (`DataTable` : 11 / 600 capitales, 36 / 40 px). Apparus : couleur du texte de la colonne (catégorie 3) ; colonnes de la table 3,3 px plus à gauche (`Type` à x 449,5 contre 452,8, largeurs automatiques des colonnes) ; icône d'alerte à `stroke-width` 2 contre 1,9 (maquette). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

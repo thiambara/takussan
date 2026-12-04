@@ -187,3 +187,6 @@ Relevé neuf de chaque écran après 3e87781ac, contre les références gelées 
 **AC-F**
 
 - AC-F2 et AC-F3 : non cochés — dossier du fil au téléphone (a-10, a-11) sous l'en-tête de la coque. AC-F4 : non coché, rail 0,09 et colonne 0,04 à 0,15 tiennent, pas l'en-tête de détail au téléphone (6,6 %, coque). AC-F6 : coché, inchangé.
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-9 · bureau-1440 : 40 → 38 écarts, 5,59 → 5,55 % ; a-9 · telephone : 12 → 12 écarts, 8,79 → 5,75 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : interlignes, marges et trait des icônes (bureau), rangée d'onglets (téléphone, y et hauteur). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

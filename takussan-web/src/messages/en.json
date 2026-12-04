@@ -14706,6 +14706,10 @@
         "review_flagged": "Reported",
         "review_pending": "Pending"
       },
+      "naturesDuTelephone": {
+        "review_flagged": "Reported review",
+        "review_pending": "Pending review"
+      },
       "retard": "{count, plural, one {# item has been waiting} other {# items have been waiting}} for more than 7 days",
       "lectureSeule": "Read only — decisions belong to super administrators.",
       "copierLeLien": "Copy link",
@@ -15001,10 +15005,6 @@
           "detail": "A thread reported from Le Fil arrives here, with its participants, its agency and its property.",
           "titreTraites": "No handled threads."
         }
-      },
-      "naturesDuTelephone": {
-        "review_flagged": "Reported review",
-        "review_pending": "Pending review"
       }
     },
     "properties": {
@@ -19521,7 +19521,11 @@
         "compte": "Account temporarily unavailable",
         "introuvable": "This page does not exist, or no longer exists.",
         "reessayer": "Try again",
-        "liste": "List temporarily unavailable"
+        "liste": "List temporarily unavailable",
+        "detail": "Nothing is lost: the data is safe, only reading it failed."
+      },
+      "enTete": {
+        "menuDeLaConsole": "Console menu"
       },
       "sousNavigation": {
         "aria": "Pages: {entree}"

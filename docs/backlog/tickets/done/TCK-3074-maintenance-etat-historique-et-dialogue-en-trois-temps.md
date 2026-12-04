@@ -241,3 +241,5 @@ Les catégories ci-dessus nomment les écarts relevés, pas leur totalité : les
 
 **Critères (clôture) :** AC-F2 ouvert ; AC-F3 ouvert ; AC-F4 ouvert. AC-F5 : ce tableau. `balayer` 360/768/1024/1280 du 2026-12-04 sur les pages touchées : débord 0, dépassement 0, aucune coupe.
 
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 12 → 11 écarts, 0,92 → 0,9 % ; a-0 · telephone : 8 → 6 écarts, 8,23 → 4,26 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : marge et interligne de `Button`, trait des icônes ; au téléphone 8,23 → 4,26 % (rangée d'onglets). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

@@ -295,3 +295,6 @@ Vérifié : `/super-admin/users/[id]` n'a qu'un composant (`UserDetailPage`), et
 - Signalé (coque) : le titre de la barre est un `span`, la maquette un `h1`.
 
 AC-F2, F3, F4 : inchangés (non cochés) — les restes du bloc précédent (liste : barre d'onglets, rail et colonne à l'écran 3) tiennent.
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 20 → 6 écarts, 4,51 → 2,56 % ; a-0 · bureau-1440 : 20 → 14 écarts, 4,51 → 3,94 % ; a-0 · telephone : 12 → 13 écarts, 15,48 → 5,73 % ; a-0 · telephone : 12 → 10 écarts, 15,48 → 14,09 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : 64 écarts sur la liste (bureau, 20 → 6) et 79 au téléphone (15,48 → 5,73 %) — rangée d'onglets, table, trait des icônes. Apparus : couleur du texte de la colonne (catégorie 3, encre opaque). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

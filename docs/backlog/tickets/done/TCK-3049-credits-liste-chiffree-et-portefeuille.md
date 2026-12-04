@@ -77,7 +77,7 @@ Le super-admin voit d'un coup combien de crédits circulent et quand ils expiren
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3049.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, le portefeuille garde ses deux colonnes (panneau ≥ 320 px) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -234,3 +234,6 @@ Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports 
 
 Le portefeuille déclare `DeclarerEnTete forme="detail" titre={agence} gardeLesOnglets` : la barre du téléphone porte « ← Dakar Immo » et garde ses onglets (maquette `f10-credits`). `PageHeader` : plus de `mt-1` sous un titre masqué au téléphone, et une page à fil d'Ariane commence à 21,6 px (`lg:has-[[data-fil-de-console]]:pt-6`). `ui/ligne-de-liste` en jetons (titre 15/600, montant 15/600 en haut de la ligne sous la console ; 500, `text-sm`, centré hors d'elle). Re-relevés : a-1 téléphone **en-tête 5,8 → 0,01 %**, total 10,1 → 9,7 % ; a-1 · 1440 **tête 4,48 → 0,51 %** ; a-0 téléphone 7,35 → 7,01 %. **Reste** : tête à 0,51 % à 1440 (0,01 point au-dessus du seuil, anti-crénelage du titre) ; AC-F4 non coché pour cette seule raison.
 Rapports : `takussan-web/.fidelite/TCK-3049/coque2/`.
+
+**Après la passe des briques (2026-12-04)** — écran 0 re-relevé et comparé à la clôture : a-0 · bureau-1440 : 23 → 23 écarts, 2,58 → 2,59 % ; a-0 · telephone : 11 → 11 écarts, 7,35 → 7,01 % (trait des icônes). **Tous les écrans relevables re-relevés** sur les trois appareils (rapports `takussan-web/.fidelite/BRIQUES2/re/TCK-3049/`) : **la tête du portefeuille (a-1 à a-3) passe de 4,48 % (puis 0,51 % après la coque) à 0 %** — le bloc du titre prend la largeur (`PageHeader`, `lg:flex-1` sous la forme console) et la page courante du fil reste à l'encre discrète (`FilDAriane` forme `console`, « Crédits › Dakar Immo » de `TetePortefeuille`) ; l'en-tête du téléphone passe de 5,8 % à 0,01 %. Toutes les zones sont ≤ 0,43 %, sauf a-8 (réservé, 4,69 / 3,38 %), écart accepté par la décision écrite dans TCK-3037 ; a-4 et a-5 restent non relevables (cf. tableau). **AC-F4 coché.** AC-F2 et AC-F3 restent ouverts (fil d'Ariane et contenu de page). Restent de brique, non traités : `DropdownMenu` et panneau droit (non touchés : aucun relevé `/app` ne les ouvre), `ui/Dialog` (position du dialogue, catégorie 2, cf. TCK-3044 a-5).
+

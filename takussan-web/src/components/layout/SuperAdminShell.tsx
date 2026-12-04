@@ -161,6 +161,8 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
       <EnTeteDeConsole
         titre={titreDeLaBarre}
         retour={detail ? { repli: declaration.repli ?? route?.entree.href ?? '/super-admin' } : null}
+        // Passe des briques (2026-12-04) — les actions qu'un détail déclare : derrière « ⋯ », aucune perdue.
+        actions={detail ? declaration.actions : undefined}
         onAllerA={ouvrirPalette}
         onPlus={() => setMenuOuvert(true)}
       />

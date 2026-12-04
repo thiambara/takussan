@@ -83,7 +83,7 @@ Le super-admin règle les prix, offre et annule **sans se tromper de bien** (il 
 - [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3048.json` : les douze écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, la table Annonces garde ses sept colonnes sans défilement horizontal (Bien tronque) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -269,3 +269,6 @@ Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports 
 
 Voile de `ui/Dialog` en jetons ; `StatusBadge` prend sous la console les tons des pastilles de la maquette (`warning/12` encre `warning` 5,03:1, `success/12`, `primary/12`, aplat `foreground/7`, ronde, sans marge verticale) ; `main` du téléphone en `py-4`. Re-relevés : a-1 · 1440 (offrir) **rail 98 → 0,09 %, colonne 98,66 → 0,02 %, tête 73,05 → 0 %**, total 75,34 → 10,18 % ; a-0 · 1440 7,13 → 6,7 % ; a-0 téléphone 13,91 → 13,49 % (barre d'onglets 0,43 %, le reste : liste plus dense et données). L'encre du neutre « En pause » reste `encre-douce` opaque : choix TCK-658, pas un écart. AC-F4 : motif voile levé, coché pour a-1 ; a-2, a-4, a-7 à re-relever.
 Rapports : `takussan-web/.fidelite/TCK-3048/coque2/`.
+
+**Après la passe des briques (2026-12-04)** — écran 0 re-relevé et comparé à la clôture : a-0 · bureau-1440 : 50 → 48 écarts, 7,13 → 6,66 % ; a-0 · telephone : 14 → 10 écarts, 13,91 → 12,63 % (trait des icônes, rayons et marges de `Button` ; au téléphone, la rangée d'onglets est désormais à x 16, 358 px, 34 px de haut, « Agences dans l'annuaire » à x 106 comme la maquette). **Tous les écrans re-relevés** sur les trois appareils (rapports `takussan-web/.fidelite/BRIQUES2/re/TCK-3048/`) : **les quatre écrans à dialogue passent de 98 / 98,66 / 70-74 % à rail 0,09 %, colonne 0,02 %, tête 0 à 0,26 %** (a-1 0, a-2 0,23 / 0,26, a-4 0, a-7 0,16, à 1440 / 1280) ; toutes les autres zones sont ≤ 0,43 %, sauf a-11 (réservé, 4,77 / 3,38 %), écart accepté par la décision écrite dans TCK-3037 ; a-5 au bureau reste non relevable (aucune place achetée). **AC-F4 coché.** AC-F2 et AC-F3 restent ouverts (écarts de page et données). Restent de brique, non traités : `DropdownMenu` et panneau droit (non touchés : aucun relevé `/app` ne les ouvre), `ui/Dialog` (position du dialogue, catégorie 2, cf. TCK-3044 a-5).
+

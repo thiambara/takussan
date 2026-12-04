@@ -91,7 +91,7 @@ export const PRIMITIVES_DE_L_APP = {
  * jeton. `src/app/__tests__/portee-de-la-console.test.ts` confronte cette table au bloc.
  */
 export const PORTEE_DE_LA_CONSOLE = {
-  spacing: ['bouton', 'selecteur', 'selecteur-petit', 'puce-petite', 'pastille-statut'],
+  spacing: ['bouton', 'bouton-x', 'selecteur', 'selecteur-petit', 'selecteur-gauche', 'puce-petite', 'pastille-statut'],
   radius: ['bouton', 'selecteur'],
   text: ['selecteur', 'tableau', 'entete-tableau', 'pastille-statut', 'etiquette', 'titre-panneau', 'titre-dialogue', 'montant-ligne'],
   color: ['bord-selecteur', 'voile-dialogue'],
@@ -99,5 +99,6 @@ export const PORTEE_DE_LA_CONSOLE = {
   tracking: ['entete-tableau'],
   // Clôture du 2026-12-04 — le flou du voile de `ui/Dialog` et l'interligne de `ui/ligne-de-liste`.
   blur: ['voile-dialogue'],
-  leading: ['ligne'],
+  // Passe des briques (2026-12-04) — l'interligne de la petite `PuceDeFiltre`.
+  leading: ['ligne', 'puce-petite'],
 } as const satisfies Record<string, readonly string[]>;

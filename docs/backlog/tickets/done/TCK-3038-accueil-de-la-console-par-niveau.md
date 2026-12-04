@@ -246,3 +246,5 @@ d'état vide et d'échec qu'au bureau, où ils sont comparés (a-2 et a-3 à 144
 dans une maquette qui n'est pas versionnée n'apporterait pas de preuve de plus. Avec ces deux exceptions, chacun des
 18 relevés a ses écarts classés ou corrigés : **AC-F2 et AC-F3 cochés.**
 
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-1 · bureau-1440 : 10 écarts, 15,43 % ; a-1 · telephone : 20 écarts, 7,54 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Pas de relevé de clôture comparable sur cet écran (a-1, accueil). Zones de la coque : rail 0,09 %, colonne 0,01 %, en-tête 0,01 %, barre 0,43 % — toutes ≤ 0,5 %. Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

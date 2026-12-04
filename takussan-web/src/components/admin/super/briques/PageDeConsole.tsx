@@ -15,6 +15,9 @@ import { LectureIndisponible } from './LectureIndisponible';
 import { PageReservee } from './PageReservee';
 import { SousNavigation } from './SousNavigation';
 
+/** Les colonnes du squelette de lignes : celles du `SqueletteLignes` des maquettes (`f11-pieces`). */
+const COLONNES_DU_SQUELETTE = ['w-5', 'flex-1', 'w-28', 'w-24', 'w-16'] as const;
+
 /** L'état d'une lecture, tel qu'une requête TanStack le donne (`isPending`, `error`, `refetch`). */
 export interface EtatDeLectureProps {
   readonly chargement: boolean;
@@ -59,6 +62,31 @@ export function EtatDeLecture({
 }: EtatDeLectureProps) {
   const chemin = usePathname();
   if (chargement) {
+    // Passe des briques (2026-12-04) — une lecture de LIGNES (une table, une file : `classeDeLigne` sans rayon) se
+    // charge comme le `SqueletteLignes` des maquettes : une carte à filet, une tête et des lignes de 40 px, des barres
+    // à la forme des colonnes. Un squelette de tuiles ou de blocs (`rounded-xl`) garde ses blocs.
+    if (!/\brounded-/.test(classeDeLigne)) {
+      return (
+        <div
+          className={cn('overflow-hidden rounded-xl border border-border bg-card', className)}
+          data-testid="etat-de-lecture-chargement"
+          aria-hidden="true"
+        >
+          <div className="flex h-[2.5rem] items-center gap-5 border-b border-border px-4">
+            {COLONNES_DU_SQUELETTE.map((c, i) => (
+              <Skeleton key={i} className={cn('h-2 rounded', c === 'flex-1' ? 'w-20' : c)} />
+            ))}
+          </div>
+          {Array.from({ length: lignesDeSquelette }).map((_, i) => (
+            <div key={i} className="flex h-[2.5rem] items-center gap-5 border-b border-border px-4 last:border-b-0">
+              {COLONNES_DU_SQUELETTE.map((c, j) => (
+                <Skeleton key={j} className={cn('h-2.5 rounded', c)} />
+              ))}
+            </div>
+          ))}
+        </div>
+      );
+    }
     return (
       <div className={cn('space-y-2', className)} data-testid="etat-de-lecture-chargement">
         {Array.from({ length: lignesDeSquelette }).map((_, i) => (

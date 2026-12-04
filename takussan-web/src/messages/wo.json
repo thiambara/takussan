@@ -14119,6 +14119,10 @@
         "review_flagged": "Signalé",
         "review_pending": "En attente"
       },
+      "naturesDuTelephone": {
+        "review_flagged": "Avis signalé",
+        "review_pending": "Avis en attente"
+      },
       "retard": "{count, plural, one {# élément attend} other {# éléments attendent}} depuis plus de 7 jours",
       "lectureSeule": "Lecture seule — les décisions reviennent aux super-administrateurs.",
       "copierLeLien": "Copier le lien",
@@ -14414,10 +14418,6 @@
           "detail": "Un fil signalé depuis Le Fil arrive ici, avec ses participants, son agence et son bien.",
           "titreTraites": "Aucun fil traité."
         }
-      },
-      "naturesDuTelephone": {
-        "review_flagged": "Avis signalé",
-        "review_pending": "Avis en attente"
       }
     },
     "properties": {
@@ -18934,7 +18934,11 @@
         "compte": "Compte momentanément indisponible",
         "introuvable": "Cette page n’existe pas, ou plus.",
         "reessayer": "Réessayer",
-        "liste": "Liste momentanément indisponible"
+        "liste": "Liste momentanément indisponible",
+        "detail": "Rien n’est perdu : les données sont à l’abri, seule leur lecture a échoué."
+      },
+      "enTete": {
+        "menuDeLaConsole": "Menu de la console"
       },
       "sousNavigation": {
         "aria": "Pages : {entree}"

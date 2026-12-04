@@ -253,3 +253,6 @@ Les catégories ci-dessus nomment les écarts relevés, pas leur totalité : les
 ## Notes d'implémentation
 
 _(à remplir par implementing-specs)_
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-3 · bureau-1440 : 13 → 12 écarts, 8,99 → 8,83 % ; a-3 · telephone : 7 → 7 écarts, 40,2 → 38,92 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Inchangé hors le trait des icônes : la zone « onglets » à 3,18 % au bureau et les 40 % du téléphone sont ceux de la clôture (contenu de la santé, pas de brique). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+

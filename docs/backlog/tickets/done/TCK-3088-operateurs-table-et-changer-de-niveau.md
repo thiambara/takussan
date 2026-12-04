@@ -208,3 +208,6 @@ Relevés frais après la dernière modification de la page (outil `scripts/fidel
 Rapports : `takussan-web/.fidelite/CLO09/TCK-3088/` (non versionné).
 
 AC-F2 reste ouvert : écarts de brique, et téléphone non probant pour les écrans 1 à 3. AC-F3 coché : chaque absent porte son motif (liste ci-dessus). AC-F4 ouvert : zones à 97-98 % sous le voile des écrans 1 et 2 (catégorie 2, non masquées) ; ≤ 0,5 % partout ailleurs.
+
+**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 44 → 48 écarts, 6,53 → 6,26 % ; a-0 · telephone : 15 → 17 écarts, 10,44 → 7,73 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : interlignes et trait des icônes ; téléphone 10,44 → 7,73 %. Apparus : couleur du texte de la colonne (catégorie 3, encre opaque). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
+
