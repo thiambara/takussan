@@ -122,7 +122,7 @@ export function BandeauDuJour() {
         </p>
         <Link
           href={`${ONGLET_DES_ROLES}#role-${premiere.role}`}
-          className="mt-1 inline-flex items-center gap-0.5 rounded-sm text-[0.8125rem] font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+          className="mt-1 flex w-fit items-center gap-0.5 rounded-sm text-[0.8125rem] font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
         >
           {t('choisirUnAutreModele')}
           <ChevronRight className="size-3.5" aria-hidden="true" />

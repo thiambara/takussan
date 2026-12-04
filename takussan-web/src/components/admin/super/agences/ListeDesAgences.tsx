@@ -398,8 +398,9 @@ export function ListeDesAgences() {
             {jetons.map((j) => (
               <PuceDeFiltre
                 key={j.id}
-                // Maquette : 36 px et 14 px au téléphone (« TelAgences »), la taille `sm` (32 px, 13 px) au bureau.
-                className="md:h-8 md:px-3 md:text-ui"
+                // Maquette : 36 px et 14 px au téléphone (« TelAgences »), la taille `sm` au bureau — 30 px et 13 px sur un
+                // interligne de 19,5 (`Puce` de `f10-pieces`) : les jetons de la petite puce (coque gelée, 2026-12-04).
+                className="md:h-puce-petite md:px-3 md:text-ui md:leading-puce-petite"
                 active={jeton === j.id}
                 compte={j.compte}
                 onClick={() => remplacer(parametresDuJeton(j.id, vue))}

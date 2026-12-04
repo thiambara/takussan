@@ -303,8 +303,9 @@ describe('AC10 — au téléphone, le motif s’ouvre en feuille du bas', () => 
     expect(api.appels().filter((a) => a.methode === 'POST')).toEqual([]);
     const confirmer = within(feuille).getByRole('button', { name: 'Masquer l’avis' });
     expect(confirmer).toBeDisabled();
-    await user.click(within(feuille).getByRole('combobox', { name: 'Motif' }));
-    await user.click(await screen.findByRole('option', { name: 'Spam' }));
+    // Au téléphone, le motif est une liste de boutons radio (maquette `CorpsRetrait`), pas un sélecteur.
+    expect(within(feuille).queryByRole('combobox')).toBeNull();
+    await user.click(within(within(feuille).getByRole('group', { name: 'Motif' })).getByRole('radio', { name: 'Spam' }));
     await user.click(confirmer);
     await waitFor(() => expect(api.appels().filter((a) => a.methode === 'POST')).toHaveLength(1));
     expect(api.appels().find((a) => a.methode === 'POST')?.corps).toEqual({ decision: 'hide', reason_code: 'spam' });

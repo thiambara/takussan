@@ -89,8 +89,15 @@ export function PageHeader({
   // n'écrivent pas le sous-titre de la page (`EcranConsole` : le contenu commence sous la barre) : il suit le titre
   // et reste aux lecteurs d'écran.
   const enTeteVide = titreMasque && !actions && !eyebrow;
+  // Coque gelée (2026-12-04, ADR-0142) — sous la console, un en-tête dont le titre est porté par la barre du téléphone est
+  // MARQUÉ : `globals.css` (bloc `portee-de-la-console`) le sort du flux sous `md` quand aucune de ses actions n'y est
+  // visible (`max-md:hidden`, `hidden`), et retire alors la marge de l'emplacement `dessous` qui le suit. Ce qui est masqué
+  // ne laisse plus ni sa hauteur ni la marge de la page (`space-y-4` : recherche du catalogue à y 92 contre 76).
+  // Hors de la console (`formeConsole` absente), aucun attribut : `/app` garde son DOM au nœud près.
+  const sousLaBarre = titreMasque && !eyebrow;
   const enTete = (
     <header
+      data-tete-sous-la-barre={sousLaBarre ? '' : undefined}
       className={cn(
         'flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between',
         enTeteVide && 'max-md:sr-only',
@@ -123,7 +130,11 @@ export function PageHeader({
           <p className="mt-1 text-sm text-pretty text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-2" data-actions-de-la-tete={formeConsole ? '' : undefined}>
+          {actions}
+        </div>
+      ) : null}
     </header>
   );
 
@@ -135,7 +146,11 @@ export function PageHeader({
       {bandeau ? <div className="mb-5 empty:hidden">{bandeau}</div> : null}
       {fil ? <FilDAriane {...fil} forme={formeConsole ? 'console' : undefined} /> : null}
       {enTete}
-      {dessous ? <div className={DESSOUS_DE_L_EN_TETE}>{dessous}</div> : null}
+      {dessous ? (
+        <div className={DESSOUS_DE_L_EN_TETE} data-dessous-de-la-tete={formeConsole ? '' : undefined}>
+          {dessous}
+        </div>
+      ) : null}
     </div>
   );
 }

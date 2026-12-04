@@ -14773,6 +14773,7 @@
         "position": "{n} sur {total}",
         "introuvable": "Ce dossier n’est plus dans cette page de la file : il a peut-être déjà été tranché.",
         "verrou": "Masquer l’annonce la retire du site et la verrouille : seule la plateforme peut la remettre en ligne.",
+        "masquerEtVerrouiller": "Masquer et verrouiller",
         "aideClavier": "↑ ↓ élément suivant{a, select, oui { · A approuver} other {}}{m, select, oui { · M masquer} other {}}{c, select, oui { · C classer} other {}}",
         "annuler": "Annuler",
         "prise": {
@@ -14791,7 +14792,8 @@
           "precision": "Précision",
           "precisionObligatoire": "Précision · obligatoire pour « Autre motif »",
           "precisionPlaceholder": "Dites en une phrase ce qui justifie la décision (gardée au journal).",
-          "precisionManquante": "Écrivez la précision pour pouvoir décider."
+          "precisionManquante": "Écrivez la précision pour pouvoir décider.",
+          "placeholderRetrait": "Dites en une phrase ce qui justifie le retrait…"
         },
         "bien": {
           "sansPhoto": "Aucune photo.",
@@ -15060,7 +15062,8 @@
       "abandonTitre": "Abandonner vos modifications ?",
       "abandonCorps": "Le texte de « {nom} » ({canal}) a été modifié et n’est pas enregistré. Ces modifications seront perdues.",
       "abandonner": "Abandonner",
-      "continuer": "Continuer la saisie",
+      "resterSur": "Rester sur « {nom} »",
+      "abandonCorpsVers": "{canal, select, sms {Le texte du SMS} other {Le corps de l’e-mail}} « {nom} » a été modifié et n’est pas enregistré. En ouvrant « {vers} », ces modifications seront perdues.",
       "apercu": "Aperçu",
       "apercuExemple": "avec les données d’exemple",
       "apercuEmail": "Tel qu’il arrivera dans la boîte",
@@ -17590,6 +17593,7 @@
           "account": {
             "heading": "Ce qui sera créé au nom de {name}",
             "headingUnnamed": "Ce qui sera créé au nom de l’annonceur",
+            "headingShort": "Ce qui sera créé",
             "account": "Compte",
             "new": "Un compte sans mot de passe, créé pour l’occasion",
             "existing": "Compte existant, repris tel quel",
@@ -17663,6 +17667,16 @@
             "cancel": "Annuler",
             "publish": "Publier",
             "publishing": "Publication…",
+            "back": "Revenir à la vérification",
+            "irreversible": "Elle ne se défait pas d’un clic : le bien se retire ensuite depuis sa fiche, le compte reste.",
+            "rows": {
+              "account": "1 compte",
+              "space": "1 espace",
+              "existingAccount": "Compte existant",
+              "noPassword": "sans mot de passe",
+              "properties": "{biens, plural, one {# bien publié} other {# biens publiés}}",
+              "photos": "{photos, plural, =0 {aucune photo} one {avec # photo} other {avec # photos}}"
+            },
             "mandateTitle": "Publier sous mandat pour {name} ?",
             "mandateTitleUnnamed": "Publier sous mandat pour cet annonceur ?",
             "mandateBody": "Aucun compte n’est créé : les annonces naissent dans l’espace Takussan. Le téléphone et le WhatsApp affichés sont ceux de l’annonceur ; les demandes par formulaire arrivent à Takussan, qui les lui transmet. Elle ne se défait pas d’un clic ; l’annonceur peut ensuite reprendre ses annonces dans son propre espace en vérifiant son numéro.",
@@ -18758,11 +18772,19 @@
       "recapitulatif": {
         "titre": "Programmer cette maintenance ?",
         "effet": {
-          "down": "Takussan sera fermé à tous les visiteurs et à toutes les agences {quand} ; un bandeau les préviendra dès {bandeau}. La console reste ouverte.",
-          "read_only": "Takussan passera en lecture seule pour tous les visiteurs et toutes les agences {quand} : on consulte, aucune écriture — ni paiement, ni publication, ni message. Un bandeau les préviendra dès {bandeau}. La console reste ouverte.",
-          "banner": "Un bandeau s’affichera sur tout Takussan dès {bandeau}, pour une intervention {quand} ; tout continue de fonctionner. La console reste ouverte."
+          "down": "<b>Fermer Takussan {quand}.</b> Les visiteurs et les agences verront un bandeau dès {bandeau}, puis une page de fermeture.",
+          "read_only": "<b>Passer Takussan en lecture seule {quand}.</b> Les visiteurs et les agences verront un bandeau dès {bandeau}, puis le site en lecture seule.",
+          "banner": "<b>Prévenir d’une intervention {quand}.</b> Les visiteurs et les agences verront un bandeau dès {bandeau} ; rien ne ferme."
         },
-        "taches": "Les tâches planifiées continuent.",
+        "puces": {
+          "arret": {
+            "down": "Les paiements et les publications s’arrêtent pendant la fermeture.",
+            "read_only": "On consulte, aucune écriture : ni paiement, ni publication, ni message.",
+            "banner": "Tout continue de fonctionner : le bandeau prévient seulement."
+          },
+          "console": "La console reste ouverte ; les tâches planifiées continuent.",
+          "annuler": "Vous pourrez l’annuler jusqu’à {debut}, et la terminer plus tôt ensuite."
+        },
         "remplace": "La maintenance déjà programmée ({quand}) sera remplacée.",
         "verbe": {
           "down": "Fermer Takussan {quand}",
@@ -18774,7 +18796,10 @@
         "titre": "Annuler la maintenance de {jour} ?",
         "effet": "La maintenance de {jour} à {heure} n’aura pas lieu : le bandeau disparaîtra et Takussan fonctionnera normalement.",
         "verbe": "Annuler la maintenance",
-        "garder": "Garder la maintenance"
+        "garder": "Garder la maintenance",
+        "garderCourt": "Garder",
+        "titreTelephone": "Annuler la fermeture de {jour} {heure} ?",
+        "effetTelephone": "Le bandeau disparaîtra et le site restera ouvert {jour} à {heure}."
       },
       "terminaison": {
         "titre": "Terminer la maintenance maintenant ?",
@@ -19186,7 +19211,9 @@
       "urgences": {
         "retard": "{n, plural, =1 {1 demande en retard} other {# demandes en retard}}",
         "proches": "{n, plural, =1 {1 à échéance sous {jours} jours} other {# à échéance sous {jours} jours}}",
-        "voir": "Voir les urgentes"
+        "voir": "Voir les urgentes",
+        "detailRetard": "{type} {elision, select, oui {d’} other {de }}{nom}, échue depuis {jours, plural, one {# jour} other {# jours}}",
+        "detailProche": "{type} {elision, select, oui {d’} other {de }}{nom}, échéance le {date}"
       },
       "tri": "Échéance la plus proche d'abord",
       "ligne": "{type} · {nom}",
@@ -20777,6 +20804,7 @@
           },
           "echecs": {
             "nom": "Tâches en échec",
+            "nomCompte": "Tâches en échec : {count}",
             "etat": "{count, plural, one {# en 24 h} other {# en 24 h}}",
             "type": "{nom} ({count})",
             "voir": "Voir les tâches en échec"
@@ -21227,7 +21255,7 @@
         "precisionExigee": "Précision (obligatoire)",
         "precisionAide": "Ce qui motive le retrait, en une phrase.",
         "precisionJournal": "Gardée au journal ; l’agence en reçoit le motif, pas la précision.",
-        "verrou": "L’annonce quitte le site et <strong>se verrouille</strong> : l’agence ne peut plus la remettre en ligne, seule la plateforme le peut.",
+        "verrou": "L’annonce quitte le site et se verrouille : <strong>l’agence ne peut plus la remettre en ligne, seule la plateforme le peut.</strong>",
         "agencePrevenue": "L’agence {agence} sera prévenue.",
         "agencePrevenueSansNom": "L’agence sera prévenue.",
         "file": "Les signalements et soupçons ouverts sur ce bien sont refermés.",
@@ -21874,7 +21902,7 @@
           "aujourdhui": "Aujourd’hui : {depense} dépensés sur {plafond}.",
           "aujourdhuiSansPlafond": "Aujourd’hui : {depense} dépensés, sans plafond.",
           "verbe": "Couper",
-          "renoncer": "Garder l’usage actif"
+          "renoncer": "Annuler"
         }
       },
       "fournisseurs": {
@@ -21911,7 +21939,7 @@
         "radar": {
           "extraction": {
             "libelle": "Extraction des annonces du Radar",
-            "effetCoupure": "Le Radar n’extraira plus les annonces saisies. Les saisies restent en attente."
+            "effetCoupure": "Le Radar n’extraira plus les annonces saisies ; <b>elles restent en attente</b> et seront extraites quand vous rétablirez l’usage."
           },
           "message_accord": {
             "libelle": "Message de demande d’accord",

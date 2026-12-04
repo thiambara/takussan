@@ -49,7 +49,8 @@ const EXPORT_EN_COURS = new Set(['queued', 'processing']);
 
 export const TON_DU_STATUT: Record<PrivacyRequestStatus, StatusTone> = {
   received: 'neutral',
-  in_progress: 'info',
+  // Clôture finale (2026-12-04) — la maquette `console-f09-droits` pose « En cours » en terracotta profond, pas en bleu.
+  in_progress: 'primary',
   answered: 'success',
   rejected: 'neutral',
   withdrawn: 'neutral',
@@ -130,6 +131,9 @@ export function PanneauDeDemande({ demande, onFermer, onMiseAJour }: PanneauDeDe
       titre={titre}
       sousTitre={sousTitre}
       data-testid="panneau-demande"
+      // Clôture finale (2026-12-04) — la maquette `console-f09-droits` a-1 et a-2 dessine le panneau à 460 px (le jeton
+      // `w-panneau` en vaut 480, ADR-0142 « La coque gelée » : c'est l'appelant qui fixe la largeur).
+      className="xl:w-[28.75rem]!"
     >
       {demande ? <ContenuDuPanneau key={demande.id} demande={demande} onMiseAJour={onMiseAJour} /> : null}
     </PanneauDroit>

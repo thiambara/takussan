@@ -51,7 +51,7 @@
    "ecran": 3,
    "nom": "Aucun résultat",
    "route": "/super-admin/users?search=77%20999",
-   "persona": "super-admin",
+   "persona": "console-support",
    "references": {
     "telephone": "references/console-f09-utilisateurs/a-3-telephone.json",
     "bureau-1440": "references/console-f09-utilisateurs/a-3-bureau-1440.json",

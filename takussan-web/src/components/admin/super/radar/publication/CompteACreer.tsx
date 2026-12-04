@@ -27,7 +27,9 @@ export function CompteACreer({ nom, compte }: CompteACreerProps) {
   return (
     <section aria-label={titre} className="space-y-3 rounded-xl border bg-card p-4 max-md:space-y-1 max-md:p-3" data-testid="radar-publication-compte">
       {/* TCK-3068 — au téléphone, « Ce qui sera créé » en 14 px (maquette `PublicationTelephone`). */}
-      <h2 className="font-display text-base font-semibold text-foreground max-md:font-sans max-md:text-onglet lg:text-onglet">{titre}</h2>
+      {/* Clôture du 2026-12-04 — « Ce qui sera créé », comme les deux maquettes : le nom est déjà au titre de la page
+          (« Publier pour … ») ; la section garde le titre complet pour son nom accessible. */}
+      <h2 className="font-display text-base font-semibold text-foreground max-md:font-sans max-md:text-onglet lg:text-onglet">{t('headingShort')}</h2>
       {/* Maquette (console-f12-publication a) : au bureau, deux colonnes — le compte, son nom et son numéro à gauche,
           l'espace à droite ; libellés et valeurs en 13 px, hors de la densité ×0,9. */}
       {/* TCK-3068 — au téléphone, la liste se lit d'une traite (maquette `PublicationTelephone` : « Compte sans mot de passe ·

@@ -28,6 +28,20 @@ import type { AdminSubscriptionRow, AdminSubscriptionStatus } from '@/types/supe
  */
 
 const ETATS_FILTRES = ['active', 'trialing', 'past_due'] as const satisfies readonly AdminSubscriptionStatus[];
+/**
+ * La lecture de la liste pour une vue de l'URL — partagée avec le compte de l'onglet (`Abonnements`) : la vue par
+ * défaut et le compte lisent la MÊME clé, donc une seule requête quand on est sur l'onglet.
+ */
+export function requeteDesAbonnements(params: Pick<URLSearchParams, 'get' | 'toString'>) {
+  const etat = valeurBornee(params, 'etat', ETATS_FILTRES);
+  const recherche = params.get('recherche') ?? '';
+  const page = pageDeLUrl(params);
+  return {
+    queryKey: ['super-admin', 'subscriptions', { etat, recherche, page }] as const,
+    queryFn: () => fetchAdminSubscriptions({ status: etat, search: recherche, page }),
+  };
+}
+
 const CLE_DE_L_ETAT: Record<(typeof ETATS_FILTRES)[number], 'actives' | 'essais' | 'impayes'> = {
   active: 'actives',
   trialing: 'essais',
@@ -57,7 +71,6 @@ export function AbonnementsDesAgences({ telephone }: { readonly telephone: boole
   const { params, remplacer } = useVueDansLUrl();
   const etat = valeurBornee(params, 'etat', ETATS_FILTRES);
   const recherche = params.get('recherche') ?? '';
-  const page = pageDeLUrl(params);
   const [saisie, setSaisie] = useState(recherche);
 
   // La recherche part après une courte pause de frappe, dans l'URL (la vue se partage).
@@ -67,10 +80,7 @@ export function AbonnementsDesAgences({ telephone }: { readonly telephone: boole
     return () => window.clearTimeout(minuteur);
   }, [saisie, recherche, remplacer]);
 
-  const liste = useQuery({
-    queryKey: ['super-admin', 'subscriptions', { etat, recherche, page }],
-    queryFn: () => fetchAdminSubscriptions({ status: etat, search: recherche, page }),
-  });
+  const liste = useQuery(requeteDesAbonnements(params));
   const counts = liste.data?.meta.counts;
   const lignes = liste.data?.data ?? [];
 

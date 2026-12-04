@@ -161,19 +161,6 @@ export function Reversements() {
   return (
     <PageDeConsole {...entete} sousNavigation={detailAuTelephone ? undefined : onglets}>
       <div className="space-y-4" data-testid="reversements">
-        {/* Clôture 2026-12-04 — maquette « Rien à approuver » : pas de filtre d'agence sur une étape vide (rien à filtrer) ;
-            il reste dès qu'une agence est choisie, pour pouvoir la retirer. */}
-        {telephone || (!agence && liste.data !== undefined && lignes.length === 0) ? null : (
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <AgencyCombobox
-              value={agence}
-              onChange={(v) => remplacer({ agence: v || null, page: null, reversement: null })}
-              label={t('filtreAgence')}
-              className="w-[16.25rem]"
-            />
-          </div>
-        )}
-
         {/* Fidélité TCK-3044 — au téléphone, le détail est un écran à part : la liste n'est pas rendue, et la flèche de
             retour est celle de la barre de la coque, que le détail déclare (repli : la liste quittée). */}
         {detailAuTelephone ? (
@@ -187,6 +174,20 @@ export function Reversements() {
         ) : (
           <div className={cn(panneauOuvert && 'flex items-start gap-5')}>
             <div className="min-w-0 flex-1 space-y-3">
+              {/* Clôture 2026-12-04 — dans la colonne de la table, pour que le panneau commence en haut, à la hauteur de la table
+                  de la maquette (il était 53,5 px plus bas, sous la rangée du filtre). Maquette « Rien à approuver » : pas de filtre
+                  d'agence sur une étape vide (rien à filtrer) ;
+                  il reste dès qu'une agence est choisie, pour pouvoir la retirer. */}
+              {telephone || (!agence && liste.data !== undefined && lignes.length === 0) ? null : (
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <AgencyCombobox
+                    value={agence}
+                    onChange={(v) => remplacer({ agence: v || null, page: null, reversement: null })}
+                    label={t('filtreAgence')}
+                    className="w-[16.25rem]"
+                  />
+                </div>
+              )}
               <EtatDeLecture
                 chargement={!etapeConnue || liste.isPending}
                 erreur={liste.error}

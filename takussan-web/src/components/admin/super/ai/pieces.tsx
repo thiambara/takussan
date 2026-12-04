@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
@@ -51,9 +52,11 @@ export function useLibelleDUsage(): (cle: string) => string {
 }
 
 /** La phrase d'effet de la coupure d'un usage ; `null` sans traduction (le récapitulatif dit alors l'effet générique). */
-export function useEffetDeCoupure(): (cle: string) => string | null {
+export function useEffetDeCoupure(): (cle: string) => ReactNode | null {
   const t = useTranslations('superAdmin.ia.usage');
-  return (cle) => (t.has(`${cle}.effetCoupure`) ? t(`${cle}.effetCoupure`) : null);
+  // `<b>` : la part de l'effet que la maquette met en gras (« elles restent en attente »).
+  return (cle) =>
+    t.has(`${cle}.effetCoupure`) ? t.rich(`${cle}.effetCoupure`, { b: (c) => <strong className="font-semibold">{c}</strong> }) : null;
 }
 
 /** La clé technique, en petit et en gris, sous le libellé. */

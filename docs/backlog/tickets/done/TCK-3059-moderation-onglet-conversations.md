@@ -73,9 +73,9 @@ Le super-admin voit enfin les conversations signalées — qui signale quoi, qui
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3059.json` : les cinq écrans « Conversations » de l'approche a, persona `super_admin`, route, état reproduit, rôles des composants de données, zones identiques (coque, en-tête et onglets de la modération), alias.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — Mêmes largeurs intermédiaires que TCK-3052 (1280 côte à côte ; panneau superposé sous 1280 ; `scrollWidth − innerWidth = 0` à 1024 et 768).
 
@@ -101,92 +101,45 @@ _(à remplir par implementing-specs)_
 - **Fidélité** : les références sont celles déjà gelées (écrans 9 à 12 et 20, `retenues.json` déjà présent). Seule l'a-9 a été comparée : 29 conformes, 41 écarts, 29 absents, 5,97 % de pixels différents à 1440 ; 13 conformes, 11 écarts, 14 absents, 13,11 % au téléphone. Les écarts viennent surtout de la donnée de dev. Aucun débordement à 768, 1024 ni 1280. AC-F2 à F5 ne sont pas tenus.
 - **Écarts** (`TCK-3059.json`) : « Fiche de l'agence ↗ » remplace « Message à … » (exception du ticket). « Bloquer X ↗ » devient « Fiche de X ↗ ». L'API ne sert ni la date d'ouverture du fil, ni la date de décision des antécédents, ni de rôle genré. Le texte vide suit la maquette (« Aucun signalement de conversation. »), pas le ticket.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BASE_MAQUETTES=http://localhost:3001`. La table donne le dernier relevé de chaque écran ; les écrans touchés par une correction ont été rejoués après elle. Les rapports sont dans `takussan-web/.fidelite/TCK-3059/`, avec le rideau de chaque écran dans son `cote-a-cote.png`.
+Passes précédentes : voir l'historique git.
 
-| écran | appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels | zones de coque (%) |
-|---|---|---|---|---|---|---|---|
-| a-9 | 390 | 29 | 13 | 0 | 9 | 13,14 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-9 | 1440 | 58 | 48 | 14 | 12 | 6,12 | rail 0,09, colonne 0,44 |
-| a-9 | 1280 | 58 | 47 | 14 | 10 | 6,21 | rail 0,09, colonne 0,44 |
-| a-10 | 390 | 1 | 28 | 4 | 31 | 18,3 | en-tête du téléphone 6,68 |
-| a-10 | 1440 | 58 | 55 | 7 | 11 | 6,02 | rail 0,09, colonne 0,44 |
-| a-11 | 390 | 0 | 40 | 5 | 35 | 25,63 | en-tête du téléphone 6,55 |
-| a-11 | 1440 | 59 | 69 | 7 | 14 | 17,23 | rail 0,09, colonne 0,44 |
-| a-12 | 390 | 29 | 9 | 4 | 9 | 12,56 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-12 | 1440 | 58 | 46 | 9 | 12 | 4,71 | rail 0,09, colonne 0,44 |
-| a-20 | 390 | 29 | 11 | 0 | 7 | 7,29 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-20 | 1440 | 58 | 26 | 5 | 7 | 1,86 | rail 0,09, colonne 0,44 |
+Relevés neufs de tous les écrans, téléphone 390 × 844, bureau 1440 et 1280 (`--attente 2500`), contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), sur l'arbre du 2026-12-04 après les corrections ci-dessous. Rapports et rideaux : `takussan-web/.fidelite/CONF3/TCK-3059/` (non versionné). Aucun semis pour ce ticket : ses états se tiennent sur la base de dev ou par réponse simulée du navigateur.
 
-**Corrections de cette passe**
-
-- `moderation/conversations/DossierDuFil.tsx`, `FileDesConversations.tsx` et `MarquerTraite.tsx` :
-  - les tailles de 12 px passent en `text-[0.75rem]`, au lieu de `text-xs`, qui donnait 10,8 ;
-  - les lignes de la file passent en `text-ui`, au lieu de `text-sm` (12,6) ;
-  - `stroke-2` sur CheckCheck, les chevrons, EyeOff, UserRound et Info.
-
-**Écarts acceptés**
-
-- Voile et bordure du dialogue : `bg-scrim/10 backdrop-blur-xs` au lieu de `bg-foreground/30`, et le liseré transparent de 1 px de `Button`, viennent des primitives partagées avec `/app` (ADR-0142 § 3). Écart accepté. C'est ce qui met les zones de coque à environ 98 % sous un dialogue.
-- Encre douce (`text-encre-douce`, TCK-658) : écart accepté d'avance, non corrigé.
-- Écarts de brique, signalés et non corrigés : `DataTable` compacte (corps 12,6, en-têtes 10,8, TCK-3037) ; `StatusBadge` (pastille 10,8/500 contre 11/600) ; `Button` `size=sm` (texte 12,6, rayon 9 contre 7,2) ; `Label` 12,6 ; chevrons des `Select` à 1,5 ; titre de `PanneauDroit` à 17 px contre 16. Au téléphone : `PageDeConsole` affiche un h1 absent de la maquette, et l'en-tête de détail de la coque (retour) s'en écarte de 5 à 10 % sur la zone.
-- Pictogrammes : la portée `/app` passe les icônes Lucide à un trait de 1,5 dès md. Les icônes de la page sont forcées en `stroke-2`, selon le précédent ba4468bc6.
-- Données : l'essentiel des absents vient de la base de dev (autres lignes, autres volumes que la maquette), non d'un élément manquant dans le code.
-- a-10 et a-11 au téléphone : l'en-tête de détail de la coque s'écarte de 6,7 %, ce qui est un écart de brique. Le dossier montré est celui d'un fil de groupe de la base de dev (« Groupe · 3 participants »), pas le fil direct de la maquette ; c'est une différence de données.
-- Filtre « Motif » : la maquette affiche une étiquette suivie de « Tous », le produit un `Select` « Motif : ». La pastille du motif fait 21,6 px de haut contre 20.
-- « Bloquer… » (`lucide-ban`) n'apparaît pas pour le fil de dev relevé.
-
-**AC-F**
-
-- AC-F2 et AC-F3 : non cochés, à cause des écarts expliqués ci-dessus.
-- AC-F4 : non coché. Rail et colonne sont à 0,09 et 0,44 ; l'en-tête de détail au téléphone est à 6,7 % (brique).
-- AC-F5 : coché.
-- AC-F6 : il était déjà coché. `balayer` le confirme : débord 0 à 768, 1024 et 1280.
-
-**Après la portée de la console (ADR-0142, amendement)** : a-9 bureau 1440 58 conformes · 48 écarts · 5,9 % (avant : 58 · 48 · 6,12 %) ; a-9 téléphone 29 conformes · 13 écarts · 10,75 % (avant : 29 · 13 · 13,14 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevé neuf de chaque écran après 3e87781ac, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`). Rapports et rideaux dans `takussan-web/.fidelite/TCK-3059/`. Les états absents de la base ont été semés par AJOUT, sous le verrou, relevés pendant qu'il était tenu, puis annulés (script d'annulation éprouvé avant : compte des tables identique avant et après). Les chargements sont relevés lecture retenue puis « Réessayer » (requête pendante), et non plus sur l'état d'erreur.
-
-| Écran | Appareil | Conformes | Écarts | Absents (produit · maquette) | % px | Zones |
 |---|---|---|---|---|---|---|
-| a-9 Conversations · liste par fil + dossier | 390 | 30 | 12 | 0 · 8 | 8,79 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-9 Conversations · liste par fil + dossier | 1440 | 68 | 40 | 12 · 10 | 5,59 | rail 0,09, colonne 0,15 |
-| a-9 Conversations · liste par fil + dossier | 1280 | 68 | 39 | 12 · 8 | 6,01 | rail 0,09, colonne 0,15 |
-| a-10 Dossier d’un fil signalé | 390 | 1 | 28 | 4 · 29 | 17,75 | en-tête du téléphone 6,68 |
-| a-10 Dossier d’un fil signalé | 1440 | 68 | 47 | 5 · 9 | 5,33 | rail 0,09, colonne 0,15 |
-| a-10 Dossier d’un fil signalé | 1280 | 68 | 46 | 5 · 7 | 5,73 | rail 0,09, colonne 0,15 |
-| a-11 Marquer traité (décision motivée) | 390 | 1 | 39 | 5 · 33 | 26,16 | en-tête du téléphone 6,55 |
-| a-11 Marquer traité (décision motivée) | 1440 | 69 | 62 | 4 · 12 | 16,7 | rail 0,09, colonne 0,04 |
-| a-11 Marquer traité (décision motivée) | 1280 | 69 | 61 | 4 · 10 | 17,69 | rail 0,09, colonne 0,04 |
-| a-12 Conversations · un fil traité (qui, quand, motif) | 390 | 30 | 8 | 4 · 8 | 8,31 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-12 Conversations · un fil traité (qui, quand, motif) | 1440 | 68 | 38 | 7 · 10 | 4,32 | rail 0,09, colonne 0,15 |
-| a-12 Conversations · un fil traité (qui, quand, motif) | 1280 | 68 | 37 | 7 · 9 | 4,71 | rail 0,09, colonne 0,15 |
-| a-20 Conversations vide | 390 | 30 | 10 | 0 · 6 | 6,88 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-20 Conversations vide | 1440 | 66 | 20 | 3 · 5 | 1,71 | rail 0,09, colonne 0,15 |
-| a-20 Conversations vide | 1280 | 66 | 20 | 3 · 5 | 1,83 | rail 0,09, colonne 0,15 |
+| a-9 Conversations · liste par fil + dossier | 390 | 30 | 12 | 0 · 8 | 5,76 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-9 Conversations · liste par fil + dossier | 1440 | 70 | 38 | 12 · 10 | 5,57 | rail 0,09, colonne 0,15 |
+| a-9 Conversations · liste par fil + dossier | 1280 | 70 | 37 | 12 · 8 | 5,98 | rail 0,09, colonne 0,15 |
+| a-10 Dossier d’un fil signalé | 390 | 10 | 22 | 1 · 15 | 17,68 | en-tête du téléphone 0,01 |
+| a-10 Dossier d’un fil signalé | 1440 | 70 | 45 | 5 · 9 | 5,3 | rail 0,09, colonne 0,15 |
+| a-10 Dossier d’un fil signalé | 1280 | 70 | 44 | 5 · 7 | 5,7 | rail 0,09, colonne 0,15 |
+| a-11 Marquer traité (décision motivée) | 390 | 10 | 34 | 1 · 16 | 14,83 | en-tête du téléphone 0,01 |
+| a-11 Marquer traité (décision motivée) | 1440 | 71 | 60 | 4 · 11 | 16,55 | rail 0,09, colonne 0,04 |
+| a-11 Marquer traité (décision motivée) | 1280 | 71 | 59 | 4 · 9 | 17,56 | rail 0,09, colonne 0,04 |
+| a-12 Conversations · un fil traité (qui, quand, motif) | 390 | 30 | 8 | 4 · 8 | 5,28 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-12 Conversations · un fil traité (qui, quand, motif) | 1440 | 70 | 36 | 7 · 10 | 4,29 | rail 0,09, colonne 0,15 |
+| a-12 Conversations · un fil traité (qui, quand, motif) | 1280 | 70 | 35 | 7 · 9 | 4,68 | rail 0,09, colonne 0,15 |
+| a-20 Conversations vide | 390 | 29 | 11 | 0 · 6 | 6,09 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-20 Conversations vide | 1440 | 68 | 18 | 3 · 5 | 1,73 | rail 0,09, colonne 0,15 |
+| a-20 Conversations vide | 1280 | 68 | 18 | 3 · 5 | 1,85 | rail 0,09, colonne 0,15 |
 
 **Défauts corrigés**
 
-- Filtre d'agence en `AgencyCombobox compacte`, comme la file des biens.
+- **Dossier du fil au téléphone (a-10, a-11 : en-tête 6,7 → 0,01 %)** : le fil ouvert se déclare à la barre de la coque (`DeclarerEnTete forme="detail"`, « ← Fil signalé »), commence sous elle (`max-md:top-15`) et ne garde sa propre rangée « ‹ titre » qu'au panneau de 768 à 1279 ; la bande « Précédent · n sur N · Suivant » prend les 35 px de la maquette. Comme pour le dossier de TCK-3052, ouvrir un fil depuis la liste au téléphone empile une entrée d'historique, que la flèche et le retour du système dépilent (`FileDesConversations.tsx`, `DossierDuFil.tsx`).
+- **« Marquer traité » au téléphone (a-11, 26 → 14,8 %)** : la feuille s'appelle comme son geste, « Marquer traité » (maquette `FeuilleTraite`), et son intitulé « Ce qui a été fait » n'est plus que pour les lecteurs d'écran (`MarquerTraite.tsx`).
 
 **Écarts acceptés, par catégorie**
 
-1. *Donnée* : nombre de lignes (20 par page contre 8 à 13 dessinées), titres, agences, volumes, dates et photos de la base de dev. C'est l'essentiel du % de pixels des listes ; une zone de données n'est jamais ramenée à la maquette en changeant la base.
-2. *Brique partagée* (signalées, non corrigées) : `StatusBadge` 22/12 (amendement d'ADR-0142) ; tête de `DataTable` 11/600 en capitales contre 12/500 ; `Button` à liseré transparent (marges 12,6 contre 10,8) ; chevrons et trait des `Select` ; squelette générique d'`EtatDeLecture`.
-3. *Encre opaque* (TCK-658) : `foreground/80` et `/75` de la maquette rendus `text-encre-douce` (rgb 76,70,65).
-5. *Appariement de l'outil* : l'entrée « Radar » du rail appariée à « Annonces » ; titres longs appariés au texte de la description.
+1. *Donnée* : nombre de lignes (20 par page contre 8 à 13 dessinées), titres, agences, volumes, dates, photos et noms de la base de dev ; pastille « Service dégradé » du rail (santé du poste de dev). Une zone de données n'est jamais ramenée à la maquette en changeant la base.
+2. *Brique partagée* : `StatusBadge` 22/12 (amendement d'ADR-0142) ; tête de `DataTable` 11/600 en capitales ; `Button` à liseré transparent, rayon 8 contre 10 et corps 14 contre 15 ; chevrons et trait des `Select` ; titre d'`EmptyState` ; squelette générique d'`EtatDeLecture` ; voile et position de `ui/Dialog` ; et ce que tranche [ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md), « La coque gelée » : colonne et rail des pages réservées sans entrée allumée (TCK-3037), marge de 16 px du `main`, `PageHeader` masqué au téléphone, `DropdownMenu`, `PanneauDroit`, `PuceDeFiltre`.
+3. *Encre opaque* (TCK-658) : `foreground/80` et `/75` de la maquette rendus `text-encre-douce`.
+5. *Appariement de l'outil* : l'entrée « Radar » du rail (absente du produit) appariée à « Annonces » (absente de la maquette) ; titres longs appariés à la description.
+1. *Donnée* : fils de dev sans agence (« Sans agence »), motifs et participants différents de la maquette ; a-10 et a-11 ouvrent le fil n° 2 de la base (« Groupe · 3 participants »), la maquette un fil direct sur un bien.
+2. *Brique* : pastilles de motif à 18 px contre 20 (`Pastille`).
 
-**Coque, signalée sans correction** (agent de la coque) : largeur du titre et de la description de `PageHeader` (424 px contre 1 102) et description affichée au téléphone ; en-tête de détail du téléphone (5,4 à 7,6 % sur sa zone) ; voile de `ui/Dialog` (zones de coque à 16 à 99 % sous un dialogue) ; colonne du support et du lecteur (3,34 à 3,38 %, rail 4,69 pour le lecteur).
+**Absents (AC-F3)** — chacun a son alias ou son motif (catégorie entre parenthèses). Absents du produit : « Radar » (5) ; « Appartement F3 Sacré-Cœur », « Fil direct », « Bien », « Déjà signalé », « Mamadou Fall »… (1, fil de dev sans bien ni antécédent) ; « Message à Dakar Immo » (1, fil sans agence). Absents de la maquette : « Sans agence », « Groupe · 3 participants », « Agency Admin », « Signalé il y a 23 heures » (1) ; « Annuler » de la feuille au bureau (2, `FeuilleDuBas`) ; « Une précision est requise… » (1, état : la maquette montre une précision saisie).
 
-1. *Donnée* : fils de dev sans agence (« Sans agence »), motifs et participants différents de la maquette.
-2. *Brique* : pastilles de motif à 18 px contre 20.
+**Zones (AC-F4)** — Aucune zone au-dessus de 0,5 % : rail 0,09, colonne 0,04 à 0,15, en-tête du téléphone 0,01, onglets ≤ 0,45.
 
-**AC-F**
-
-- AC-F2 et AC-F3 : non cochés — dossier du fil au téléphone (a-10, a-11) sous l'en-tête de la coque. AC-F4 : non coché, rail 0,09 et colonne 0,04 à 0,15 tiennent, pas l'en-tête de détail au téléphone (6,6 %, coque). AC-F6 : coché, inchangé.
-
-**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-9 · bureau-1440 : 40 → 38 écarts, 5,59 → 5,55 % ; a-9 · telephone : 12 → 12 écarts, 8,79 → 5,75 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : interlignes, marges et trait des icônes (bureau), rangée d'onglets (téléphone, y et hauteur). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
-
+**AC-F** — AC-F2, AC-F3 et AC-F4 cochés. AC-F6 : coché, inchangé.

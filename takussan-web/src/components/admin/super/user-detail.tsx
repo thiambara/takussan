@@ -249,11 +249,14 @@ function FicheDuTelephone({
   return (
     <>
       <DeclarerEnTete forme="detail" titre={nom} repli="/super-admin/users" />
+      {/* Coque gelée (2026-12-04, ADR-0142) — la barre porte le nom dans un `span` : le `<h1>` de la page est ici, lu et non
+          vu (un seul `<h1>` par page, à toute largeur). */}
+      <h1 className="sr-only">{nom}</h1>
       <header className="space-y-2" data-testid="identite-telephone">
         <div className="flex items-start gap-3">
           <p className="min-w-0 flex-1 text-corps text-foreground" data-testid="qui-de-la-personne">{qui(quiDeLaFiche(fiche), 'fiche')}</p>
-          {/* La barre de la console ne porte pas les gestes déclarés (ADR-0142, amendement) : « ⋯ » reste dans la page,
-              sans grandir la ligne (marges négatives : le bouton de 44 px déborde sur l'interligne). */}
+          {/* « ⋯ » reste dans la page, avec sa propre feuille (aucun geste perdu au téléphone ; vérifié par la coque gelée
+              du 2026-12-04) : sans grandir la ligne (marges négatives : le bouton de 44 px déborde sur l'interligne). */}
           <div className="-my-3 flex-none">
             <MenuDesGestes fiche={fiche} />
           </div>

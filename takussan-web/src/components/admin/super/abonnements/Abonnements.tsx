@@ -15,7 +15,7 @@ import { GESTE_SUPER_ADMIN } from '@/lib/navigation/inventaire-console';
 import { fetchAdminPlans } from '@/lib/queries/super-admin';
 import { cn } from '@/lib/utils';
 
-import { AbonnementsDesAgences } from './AbonnementsDesAgences';
+import { AbonnementsDesAgences, requeteDesAbonnements } from './AbonnementsDesAgences';
 import { PlansDeLaPlateforme } from './PlansDeLaPlateforme';
 import { CLE_DES_PLANS } from './plans';
 
@@ -47,11 +47,15 @@ export function Abonnements() {
   // Le compte de l'onglet « Plans » : la même requête que la table (une seule lecture, partagée par le cache).
   const plans = useQuery({ queryKey: CLE_DES_PLANS, queryFn: fetchAdminPlans });
   const comptePlans = plans.data?.data.length;
+  // Le compte de l'onglet « Abonnements des agences » (maquette) : le total de la vue par défaut, même clé que la table.
+  const abonnements = useQuery(requeteDesAbonnements(new URLSearchParams()));
+  const comptes: Record<OngletDesAbonnements, number | undefined> = { agences: abonnements.data?.meta.total, plans: comptePlans };
 
   const onglets = (
     <nav aria-label={t('onglets.aria')} data-testid="abonnements-onglets" {...ONGLETS_DE_PAGE} className="flex gap-6 overflow-x-auto border-b border-border [scrollbar-width:none]">
       {ONGLETS.map((id) => {
         const actif = id === onglet;
+        const compte = comptes[id];
         return (
           <Link
             key={id}
@@ -66,15 +70,15 @@ export function Abonnements() {
             )}
           >
             {t(`onglets.${id}`)}
-            {id === 'plans' && comptePlans !== undefined && comptePlans > 0 ? (
+            {compte !== undefined && compte > 0 ? (
               <span
-                data-testid="abonnements-compte-plans"
+                data-testid={`abonnements-compte-${id}`}
                 className={cn(
                   'inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1.5 text-[0.6875rem] font-semibold tabular-nums leading-none',
                   actif ? 'bg-primary text-primary-foreground' : 'bg-foreground/[0.07] text-encre-douce',
                 )}
               >
-                {fmt.nombre(comptePlans)}
+                {fmt.nombre(compte)}
               </span>
             ) : null}
           </Link>

@@ -23,7 +23,12 @@
     "bureau-1280": "references/console-f12-collecte/a-0-bureau-1280.json"
    },
    "gele_le": "2026-12-03",
-   "non_releve": "2026-12-03, en partie : Expat-Dakar et CoinAfrique sont éteints sur la base de dev (`radar_crawl_sources.enabled = false`, l’état semé par TCK-3067 n’y est plus) ; le dépli se relève, le menu « ⋯ » (rendu pour un site allumé seulement) non — le rallumer modifierait une donnée existante."
+   "non_releve": "2026-12-03, en partie : Expat-Dakar et CoinAfrique sont éteints sur la base de dev (`radar_crawl_sources.enabled = false`, l’état semé par TCK-3067 n’y est plus) ; le dépli se relève, le menu « ⋯ » (rendu pour un site allumé seulement) non — le rallumer modifierait une donnée existante.",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
   },
   {
    "page": "console-f12-collecte",
@@ -37,7 +42,8 @@
     "bureau-1440": "references/console-f12-collecte/a-1-bureau-1440.json",
     "bureau-1280": "references/console-f12-collecte/a-1-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
   },
   {
    "page": "console-f12-collecte",
@@ -51,7 +57,12 @@
     "bureau-1440": "references/console-f12-collecte/a-2-bureau-1440.json",
     "bureau-1280": "references/console-f12-collecte/a-2-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
   },
   {
    "page": "console-f12-collecte",
@@ -65,7 +76,12 @@
     "bureau-1440": "references/console-f12-collecte/a-3-bureau-1440.json",
     "bureau-1280": "references/console-f12-collecte/a-3-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]` ; plus `cible-trouvailles.json` : `targets/3/listings` rend trois annonces lues de la base (ids 26 à 28 de `radar/listings`), deux avec photo (`/maquettes-seo/salon-N.jpg`), et 23 au total — la base de dev n'en rattache aucune à une cible."
   },
   {
    "page": "console-f12-collecte",
@@ -79,7 +95,12 @@
     "bureau-1440": "references/console-f12-collecte/a-4-bureau-1440.json",
     "bureau-1280": "references/console-f12-collecte/a-4-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
   },
   {
    "page": "console-f12-collecte",
@@ -93,7 +114,12 @@
     "bureau-1440": "references/console-f12-collecte/a-5-bureau-1440.json",
     "bureau-1280": "references/console-f12-collecte/a-5-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
   },
   {
    "page": "console-f12-collecte",
@@ -107,7 +133,12 @@
     "bureau-1440": "references/console-f12-collecte/a-6-bureau-1440.json",
     "bureau-1280": "references/console-f12-collecte/a-6-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
   },
   {
    "page": "console-f12-collecte",
@@ -121,7 +152,12 @@
     "bureau-1440": "references/console-f12-collecte/a-7-bureau-1440.json",
     "bureau-1280": "references/console-f12-collecte/a-7-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
   },
   {
    "page": "console-f12-collecte",
@@ -135,7 +171,8 @@
     "bureau-1440": "references/console-f12-collecte/a-8-bureau-1440.json",
     "bureau-1280": "references/console-f12-collecte/a-8-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
   }
  ],
  "roles": [
@@ -258,164 +295,380 @@
  "mesures": [
   {
    "page": "console-f12-collecte",
-   "ecran": "a-1-telephone",
-   "conformes": 27,
-   "ecarts": 16,
-   "absents": 22,
-   "pixels": "9,57 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-1-bureau-1440",
-   "conformes": 61,
-   "ecarts": 54,
-   "absents": 38,
-   "pixels": "6,09 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-2-telephone",
-   "conformes": 16,
-   "ecarts": 11,
-   "absents": 46,
-   "pixels": "12,3 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-2-bureau-1440",
-   "conformes": 61,
-   "ecarts": 49,
-   "absents": 45,
-   "pixels": "4,74 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-3-telephone",
-   "conformes": 16,
-   "ecarts": 11,
+   "ecran": "a-0-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 69,
+   "ecarts": 80,
    "absents": 50,
-   "pixels": "11,17 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-3-bureau-1440",
-   "conformes": 59,
-   "ecarts": 26,
-   "absents": 32,
-   "pixels": "19,53 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-5-telephone",
-   "conformes": 16,
-   "ecarts": 11,
-   "absents": 34,
-   "pixels": "8,04 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-5-bureau-1440",
-   "conformes": 60,
-   "ecarts": 24,
-   "absents": 16,
-   "pixels": "3,07 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-6-telephone",
-   "conformes": 16,
-   "ecarts": 23,
-   "absents": 38,
-   "pixels": "10,01 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-6-bureau-1440",
-   "conformes": 62,
-   "ecarts": 58,
-   "absents": 74,
-   "pixels": "7,4 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-8-telephone",
-   "conformes": 27,
-   "ecarts": 16,
-   "absents": 22,
-   "pixels": "9,57 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-8-bureau-1440",
-   "conformes": 61,
-   "ecarts": 54,
-   "absents": 38,
-   "pixels": "6,09 %",
-   "le": "2026-12-04"
-  },
-  {
-   "page": "console-f12-collecte",
-   "ecran": "a-0-telephone",
-   "conformes": 16,
-   "ecarts": 22,
-   "absents": 41,
-   "pixels": "10,48 %",
+   "pixels": "8,11 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-collecte",
    "ecran": "a-0-bureau-1440",
-   "conformes": 66,
-   "ecarts": 63,
-   "absents": 69,
-   "pixels": "7,85 %",
+   "persona": "console-super-admin",
+   "conformes": 69,
+   "ecarts": 80,
+   "absents": 50,
+   "pixels": "7,76 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-collecte",
-   "ecran": "a-4-telephone",
-   "conformes": 15,
-   "ecarts": 12,
-   "absents": 112,
-   "pixels": "15,4 %",
+   "ecran": "a-0-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 18,
+   "absents": 23,
+   "pixels": "9,46 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-1-bureau-1280",
+   "persona": "console-support",
+   "conformes": 65,
+   "ecarts": 61,
+   "absents": 27,
+   "pixels": "6,15 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-1-bureau-1440",
+   "persona": "console-support",
+   "conformes": 65,
+   "ecarts": 61,
+   "absents": 27,
+   "pixels": "5,95 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-1-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 18,
+   "absents": 23,
+   "pixels": "9,46 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-2-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 47,
+   "absents": 45,
+   "pixels": "5,12 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-2-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 47,
+   "absents": 45,
+   "pixels": "4,77 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-2-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 4,
+   "absents": 30,
+   "pixels": "10,65 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-3-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 59,
+   "ecarts": 28,
+   "absents": 39,
+   "pixels": "23,3 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-3-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 59,
+   "ecarts": 28,
+   "absents": 39,
+   "pixels": "25,59 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-3-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 4,
+   "absents": 30,
+   "pixels": "25,54 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-4-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 64,
+   "absents": 113,
+   "pixels": "65,18 %",
+   "zones": {
+    "rail": 99.71,
+    "colonne": 99.77
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-collecte",
    "ecran": "a-4-bureau-1440",
-   "conformes": 61,
-   "ecarts": 66,
-   "absents": 113,
+   "persona": "console-super-admin",
+   "conformes": 63,
+   "ecarts": 64,
+   "absents": 115,
    "pixels": "69,05 %",
+   "zones": {
+    "rail": 99.69,
+    "colonne": 99.77
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-collecte",
-   "ecran": "a-7-telephone",
-   "conformes": 16,
-   "ecarts": 11,
-   "absents": 42,
-   "pixels": "13,72 %",
+   "ecran": "a-4-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 4,
+   "absents": 30,
+   "pixels": "10,65 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-5-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 61,
+   "ecarts": 23,
+   "absents": 16,
+   "pixels": "3,34 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-5-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 61,
+   "ecarts": 23,
+   "absents": 16,
+   "pixels": "3,07 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-5-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 4,
+   "absents": 20,
+   "pixels": "7,54 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-6-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 68,
+   "ecarts": 68,
+   "absents": 58,
+   "pixels": "8 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-6-bureau-1440",
+   "persona": "console-super-admin",
+   "conformes": 68,
+   "ecarts": 68,
+   "absents": 58,
+   "pixels": "7,51 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-6-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 18,
+   "absents": 23,
+   "pixels": "9,46 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-7-bureau-1280",
+   "persona": "console-super-admin",
+   "conformes": 64,
+   "ecarts": 52,
+   "absents": 53,
+   "pixels": "7,19 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-collecte",
    "ecran": "a-7-bureau-1440",
-   "conformes": 61,
-   "ecarts": 55,
+   "persona": "console-super-admin",
+   "conformes": 64,
+   "ecarts": 52,
    "absents": 53,
-   "pixels": "6,56 %",
+   "pixels": "6,67 %",
+   "zones": {
+    "rail": 0.09,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-7-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 4,
+   "absents": 30,
+   "pixels": "10,65 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-8-bureau-1280",
+   "persona": "console-support",
+   "conformes": 65,
+   "ecarts": 61,
+   "absents": 27,
+   "pixels": "6,15 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-8-bureau-1440",
+   "persona": "console-support",
+   "conformes": 65,
+   "ecarts": 61,
+   "absents": 27,
+   "pixels": "5,95 %",
+   "zones": {
+    "rail": 0.17,
+    "colonne": 0.15
+   },
+   "le": "2026-12-04"
+  },
+  {
+   "page": "console-f12-collecte",
+   "ecran": "a-8-telephone",
+   "persona": "console-support",
+   "conformes": 27,
+   "ecarts": 18,
+   "absents": 23,
+   "pixels": "9,46 %",
+   "zones": {
+    "en-tête du téléphone": 0.01,
+    "barre d'onglets": 0.0
+   },
    "le": "2026-12-04"
   }
  ]

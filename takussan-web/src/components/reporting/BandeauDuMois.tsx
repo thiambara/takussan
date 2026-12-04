@@ -52,10 +52,10 @@ function Bloc({
   readonly children?: ReactNode;
 }) {
   return (
-    <div className={cn('min-w-0 px-4 py-3.5 lg:px-5 lg:py-4', className)}>
+    <div className={cn('min-w-0 p-4 lg:px-5', className)}>
       <p className="truncate text-[0.75rem] font-semibold tracking-[0.05em] text-muted-foreground uppercase">{libelle}</p>
       <p className="mt-1.5 flex items-baseline gap-2">
-        <span className="font-display text-xl leading-none font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums lg:text-[1.625rem]">
+        <span className="font-display text-[1.625rem] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums">
           {valeur}
         </span>
         {variation}

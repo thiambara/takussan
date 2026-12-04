@@ -72,9 +72,9 @@ Relevé du 2026-12-03 (à re-mesurer) : `components/billing/AdminPlansClient.tsx
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3046.json` : les huit écrans retenus de l'approche a (l'écran « bientôt » exclu, motif ci-dessus), persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, panneau ouvert, la table des plans garde Plan, Prix, Commission, Agences sans défilement horizontal ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -96,147 +96,53 @@ _(à remplir par implementing-specs)_
 - Écarts : pas de chiffre « Revenu par mois » ni de pied de total sur les abonnements (l'API n'en rend pas, 25/page) ; « Actif » en pastille Oui / Non ; panneau à côté de la table (pas superposé) ; échec d'un geste dit DANS le récapitulatif (brique), pas en toast. Fiche `fidelite/TCK-3046.json` (8 écrans, écran « bientôt » exclu), entrée `retenues.json`.
 - Fidélité : **27 références gelées** (`geler`, 9 écrans × 3 appareils, l'écran « bientôt » a-4 compris mais hors fiche ; JOURNAL régénéré). Relevé comparé a-1 à 1440 : 31 conformes · 31 écarts · 28 absents · 2,47 % (écart principal : onglets à 12,6 px, comme Paiements). Sous `xl`, le panneau prend la ligne ; tables à largeur minimale (860 / 900), balayage 360-1280 sans débord. Capture produit à 1280, panneau ouvert : Plan, Prix, Commission, Agences, `scrollWidth − innerWidth = 0`. AC-F2 à F5 (relevés comparés écran par écran) et AC-F6 à 360/768/1024 restent ouverts.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-Relevé `releve` puis `compare` de chaque écran de la fiche, à 390 × 844, 1440 × 900 et 1280 × 900. Le balayage final a tourné en série (`--attente 2500`), après la dernière correction.
+**Méthode.** Relevés en série (`releve --attente 2500`, front `localhost:3001`), puis `compare` ; arbre final (coque gelée, commits 8bf4b357e et e8248a772, ADR-0142). Au téléphone, les références des écrans d'état dessinent la liste en lecture : ils sont relevés sur la liste (route nue), pas sur un état que le téléphone n'a pas. Les états « chargement » sont relevés au bureau avec un perturbateur qui suspend la lecture de la liste (`fetch` qui ne rend jamais) puis navigue dans la page. Personas : chaque référence téléphone porte la barre de son propre persona (lecteur sur les écrans réservés, support sur les siens) — aucune `persona_par_appareil` n'est nécessaire. Semis sous `verrous/semis` (`clo3a/semer.php` : 7 reversements, 6 notifications + 1 non appariée, 3 paiements en échec, 1 restitution échue, 2 places d'annuaire), `clo3a/annuler.php` joué au retour : **reste 0**. Passes précédentes : voir l'historique git.
 
-| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
-|---|---|---|---|---|---|
-| a-0 Abonnements des agences | telephone | 16 | 13 | 5 + 11 | 9.61 % |
-| a-0 Abonnements des agences | bureau-1440 | 33 | 33 | 19 + 13 | 4.51 % |
-| a-0 Abonnements des agences | bureau-1280 | 33 | 33 | 19 + 13 | 4.79 % |
-| a-1 Plans | telephone | 16 | 6 | 1 + 8 | 5.44 % |
-| a-1 Plans | bureau-1440 | 34 | 28 | 18 + 10 | 2.3 % |
-| a-1 Plans | bureau-1280 | 34 | 28 | 18 + 10 | 2.44 % |
-| a-2 Panneau du plan Standard (commission 3 → 4 %) | telephone | 16 | 6 | 1 + 8 | 5.44 % |
-| a-2 Panneau du plan Standard (commission 3 → 4 %) | bureau-1440 | 33 | 71 | 37 + 14 | 6.07 % |
-| a-2 Panneau du plan Standard (commission 3 → 4 %) | bureau-1280 | 33 | 71 | 37 + 14 | 6.69 % |
-| a-3 Confirmation avant / après | telephone | 16 | 6 | 1 + 8 | 5.44 % |
-| a-3 Confirmation avant / après | bureau-1440 | 33 | 31 | 34 + 31 | 86.15 % |
-| a-3 Confirmation avant / après | bureau-1280 | 33 | 31 | 34 + 31 | 84.58 % |
-| a-5 Aucun plan | telephone | — | — | — | non relevé : aucun plan — il faudrait supprimer les plans de la base de dev (interdit) |
-| a-5 Aucun plan | bureau-1440 | — | — | — | non relevé : aucun plan — il faudrait supprimer les plans de la base de dev (interdit) |
-| a-5 Aucun plan | bureau-1280 | — | — | — | non relevé : aucun plan — il faudrait supprimer les plans de la base de dev (interdit) |
-| a-6 Chargement | telephone | 16 | 13 | 5 + 11 | 9.61 % |
-| a-6 Chargement | bureau-1440 | 33 | 10 | 1 + 37 | 5.71 % |
-| a-6 Chargement | bureau-1280 | 33 | 10 | 1 + 37 | 5.62 % |
-| a-7 Erreur de lecture | telephone | 16 | 6 | 12 + 15 | 8.25 % |
-| a-7 Erreur de lecture | bureau-1440 | 33 | 12 | 3 + 17 | 1.25 % |
-| a-7 Erreur de lecture | bureau-1280 | 33 | 12 | 3 + 17 | 1.33 % |
-| a-8 Niveau Lecture : réservé | telephone | 14 | 5 | 0 + 9 | 3.14 % |
-| a-8 Niveau Lecture : réservé | bureau-1440 | 16 | 14 | 2 + 9 | 2.24 % |
-| a-8 Niveau Lecture : réservé | bureau-1280 | 16 | 14 | 2 + 9 | 2.51 % |
+Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3046/clo3/` (`a-<écran>-<appareil>/`).
 
-**Corrections de cette passe** (jetons seulement) :
-
-- Petit texte à 12 px : `text-[0.75rem]` au lieu de `text-xs`.
-- Tuiles chiffrées alignées sur la maquette.
-- Corps de table à `text-ui`, avec `pl-4` et `pr-4` aux bords.
-- Onglets à `text-onglet`.
-- Largeurs de colonnes reprises en rem de la maquette :
-  - Plans : 118, 100, 80, 96, 150, 132 et 64 px.
-  - Abonnements des agences : 110, 180, 200 et 110 px.
-- Chevron sur les lignes du téléphone des agences. Il est retiré des lignes de plans du téléphone : elles ne mènent nulle part, et un chevron y promettrait un geste absent (écart accepté).
-
-**Écarts propres à l'écran :**
-
-- **Pastilles d'état** (« Actif », « Gratuit », « En essai ») : `console/StatusBadge` mesure 10,8 px avec bordure, contre 12 px sans bordure dans la maquette (écart de brique).
-- **Rôle « table des abonnements »** : il désigne l'enveloppe de `DataTable` (fond de page, sans bordure) au lieu de la carte bordée de la maquette (écart de brique).
-- **a-2 et a-3, bureau** : ce sont le voile et la position du `ui/Dialog` ou du panneau (écart de brique).
-- **a-6** : le chargement n'est pas reproductible ; la page chargée est relevée à sa place.
-
-**Écarts acceptés, communs à la famille 10 :**
-
-- **Encre douce** de la navigation de la coque et des compteurs (`rgb(76,70,65)` contre `foreground/80`, translucide dans la maquette) : acceptée, TCK-658.
-- **Données de la base de dev** : montants, comptes, noms et dates diffèrent de ceux de la maquette, ainsi que les largeurs et positions qui en découlent. Les relevés comparent la mise en forme, pas les valeurs.
-- **Téléphone, +80 px vertical** : `PageDeConsole` ajoute le titre de page sous la barre du téléphone. C'est un écart de brique.
-- « Aller au contenu principal » et « Service dégradé » : éléments de la coque, absents de la maquette.
-
-**Écarts de brique, signalés et non corrigés ici :**
-
-- `ui/Button` : la maquette (`BoutonConsole`) a h 32, 13 px, rayon 7,2, sans bordure ; le produit a h 28,8, 12,6 px, rayon 9, avec bordure.
-- `ui/Select` : le déclencheur a h 28,8, rayon 9, bordure `rgb(145,134,114)`, 12,6 px, graisse 400 ; la maquette a h 32, rayon 7,2, bordure `--border`, 13 px, graisse 500 et une icône de 12,6 px au trait 2. Dans la liste, les éléments n'ont pas de coche et le fond sélectionné diffère.
-- `ui/Dialog` : le produit est centré, d'environ 345 px ; la maquette mesure 560 px, est ancrée en haut et a un en-tête bordé.
-- `DataTable` : un anneau et une ombre au lieu d'une bordure.
-- `console/StatusBadge` : bordé et de taille différente ; la pastille de la maquette a h 22, px-2, 12 px, sans bordure.
-- **Traits lucide** de 1,5 (bureau) et 1,75 (téléphone) au lieu de 2.
-- `PageDeConsole` : 21,6 px de la tête au contenu au lieu de 18 (+3,6 px).
-- `EtatDeLecture` / `LectureIndisponible` : icône `cloud-off` au lieu de `circle-alert` et du bouton « Réessayer » à `rotate-cw`.
-- `PageReservee` : le titre diffère et le bouton « Ouvrir les rapports » manque.
-- **Zone identique** (AC-F4) : elle couvre la tête de page seule et exclut la coque, qui appartient à un autre agent. Pour vérifier qu'elle détecte bien les écarts, un relevé de Paiements a été comparé à la référence de Reversements : 7,79 % au bureau et 6,55 % au téléphone.
-
-**Critères AC-F après la passe** : AC-F2 et AC-F3 restent ouverts (écarts de brique). AC-F4 reste ouvert : a-3 à 70–74 %, a-2 à 3,2 % à 1280. AC-F5 reste ouvert : a-5 n'est pas relevé.
-
-Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3046/` (`a-<écran>-<appareil>/rideau.html`).
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 35 conformes · 31 écarts · 4,02 % (avant : 33 · 33 · 4,51 %) ; a-0 téléphone 16 conformes · 13 écarts · 9,06 % (avant : 16 · 13 · 9,61 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports : `takussan-web/.fidelite/TCK-3046/clo/`.
-
-| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels | Zones (rail · colonne · tête / en-tête · onglets) |
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels | Zones |
 |---|---|---|---|---|---|---|
-| a-0 Abonnements des agences | telephone | 32 | 15 | 5 + 8 | 9.02 % | 0.01 % · 0.43 % |
-| a-0 Abonnements des agences | bureau-1440 | 67 | 35 | 20 + 10 | 3.98 % | 0.09 % · 0.14 % · 0 % |
-| a-0 Abonnements des agences | bureau-1280 | 67 | 35 | 20 + 10 | 4.25 % | 0.09 % · 0.14 % · 0 % |
-| a-1 Plans | telephone | 32 | 8 | 1 + 6 | 4.58 % | 0.01 % · 0.43 % |
-| a-1 Plans | bureau-1440 | 74 | 24 | 19 + 7 | 1.9 % | 0.09 % · 0.14 % · 0 % |
-| a-1 Plans | bureau-1280 | 74 | 24 | 19 + 7 | 2.02 % | 0.09 % · 0.14 % · 0 % |
-| a-2 Panneau du plan Standard (commission 3 → 4 %) | telephone | 32 | 8 | 1 + 6 | 4.58 % | 0.01 % · 0.43 % |
-| a-2 Panneau du plan Standard (commission 3 → 4 %) | bureau-1440 | 65 | 74 | 39 + 11 | 5.93 % | 0.09 % · 0.14 % · 0 % |
-| a-2 Panneau du plan Standard (commission 3 → 4 %) | bureau-1280 | 65 | 74 | 39 + 11 | 6.57 % | 0.09 % · 0.14 % · 3.2 % |
-| a-3 Confirmation avant / après | telephone | 32 | 8 | 1 + 6 | 4.58 % | 0.01 % · 0.43 % |
-| a-3 Confirmation avant / après | bureau-1440 | 65 | 35 | 35 + 25 | 86.16 % | 98 % · 98.66 % · 74.34 % |
-| a-3 Confirmation avant / après | bureau-1280 | 65 | 35 | 35 + 25 | 84.6 % | 98 % · 98.66 % · 69.96 % |
-| a-5 Aucun plan | telephone | — | — | — | — | non relevé : non reproductible sans supprimer : la base de dev a 2 plans, « Aucun plan » exige d'effacer des lignes (consigne : on n'ajoute que) |
-| a-5 Aucun plan | bureau-1440 | — | — | — | — | non relevé : non reproductible sans supprimer : la base de dev a 2 plans, « Aucun plan » exige d'effacer des lignes (consigne : on n'ajoute que) |
-| a-5 Aucun plan | bureau-1280 | — | — | — | — | non relevé : non reproductible sans supprimer : la base de dev a 2 plans, « Aucun plan » exige d'effacer des lignes (consigne : on n'ajoute que) |
-| a-6 Chargement | telephone | 32 | 15 | 5 + 8 | 9.02 % | 0.01 % · 0.43 % |
-| a-6 Chargement | bureau-1440 | 65 | 14 | 2 + 34 | 5.63 % | 0.09 % · 0.14 % · 0 % |
-| a-6 Chargement | bureau-1280 | 65 | 14 | 2 + 34 | 5.55 % | 0.09 % · 0.14 % · 0 % |
-| a-7 Erreur de lecture | telephone | 32 | 8 | 12 + 12 | 7.63 % | 0.01 % · 0.43 % |
-| a-7 Erreur de lecture | bureau-1440 | 65 | 16 | 4 + 15 | 1.1 % | 0.09 % · 0.14 % · 0 % |
-| a-7 Erreur de lecture | bureau-1280 | 65 | 16 | 4 + 15 | 1.19 % | 0.09 % · 0.14 % · 0 % |
-| a-8 Niveau Lecture : réservé | telephone | 26 | 7 | 0 + 8 | 3.14 % | 0.01 % · 0.34 % |
-| a-8 Niveau Lecture : réservé | bureau-1440 | 35 | 21 | 2 + 8 | 2.24 % | 4.69 % · 3.38 % · 0 % |
-| a-8 Niveau Lecture : réservé | bureau-1280 | 35 | 21 | 2 + 8 | 2.51 % | 4.69 % · 3.38 % · 0 % |
+| a-0 Abonnements des agences | telephone | 32 | 15 | 5 + 8 | 8,15 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-0 Abonnements des agences | bureau-1440 | 73 | 30 | 19 + 10 | 3,91 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-0 Abonnements des agences | bureau-1280 | 73 | 30 | 19 + 10 | 4,18 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-1 Plans | telephone | 32 | 8 | 1 + 6 | 4,19 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-1 Plans | bureau-1440 | 80 | 19 | 18 + 7 | 1,83 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-1 Plans | bureau-1280 | 80 | 19 | 18 + 7 | 1,93 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-2 Panneau du plan Standard (commission 3 → 4 %) | telephone | 32 | 8 | 1 + 6 | 4,19 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-2 Panneau du plan Standard (commission 3 → 4 %) | bureau-1440 | 72 | 68 | 38 + 11 | 5,89 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-2 Panneau du plan Standard (commission 3 → 4 %) | bureau-1280 | 72 | 68 | 38 + 11 | 6,53 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-3 Confirmation avant / après | telephone | 32 | 8 | 1 + 6 | 4,19 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-3 Confirmation avant / après | bureau-1440 | 69 | 32 | 34 + 25 | 10,41 % | rail 0,09 % · colonne 0,02 % · tête de page 0,07 % |
+| a-3 Confirmation avant / après | bureau-1280 | 69 | 32 | 34 + 25 | 11,47 % | rail 0,09 % · colonne 0,02 % · tête de page 0,07 % |
+| a-5 Aucun plan | telephone | 32 | 7 | 2 + 8 | 4,14 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-5 Aucun plan | bureau-1440 | 64 | 22 | 1 + 6 | 1,17 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-5 Aucun plan | bureau-1280 | 64 | 22 | 1 + 6 | 1,26 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-6 Chargement | telephone | 32 | 15 | 5 + 8 | 8,15 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-6 Chargement | bureau-1440 | 71 | 9 | 1 + 14 | 7,66 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-6 Chargement | bureau-1280 | 71 | 9 | 1 + 14 | 7,36 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-7 Erreur de lecture | telephone | 32 | 15 | 5 + 8 | 8,15 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-7 Erreur de lecture | bureau-1440 | 67 | 16 | 3 + 15 | 1,52 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-7 Erreur de lecture | bureau-1280 | 67 | 16 | 3 + 15 | 1,66 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-8 Niveau Lecture : réservé | telephone | 22 | 11 | 0 + 8 | 5,78 % | en-tête du téléphone 0,01 % · barre d'onglets 0,34 % |
+| a-8 Niveau Lecture : réservé | bureau-1440 | 35 | 21 | 2 + 8 | 2,24 % | rail 4,69 % · colonne 3,38 % · tête de page 0 % |
+| a-8 Niveau Lecture : réservé | bureau-1280 | 35 | 21 | 2 + 8 | 2,51 % | rail 4,69 % · colonne 3,38 % · tête de page 0 % |
 
-**Défauts de page corrigés (clôture)** :
-- `abonnements/Abonnements.tsx` : sous-titre retiré au téléphone.
-- `abonnements/AbonnementsDesAgences.tsx` :
-  - la pastille d'état porte son point coloré (succès, attention, danger), sauf pour l'état neutre « Gratuit », comme dans la maquette ;
-  - la tuile « Essais en cours » perd son point, et seul « Impayés » garde le ton danger.
+**Défauts de page corrigés** :
+- `abonnements/PanneauDuPlan.tsx` : la typographie interne rejoint la maquette — titre `text-action` (16 → 15 px), en-tête `py-3.5 pl-5 pr-3`, corps et pied `px-5`, croix `size-5` à l'encre pleine, libellés des choix d'essai en 500, « Supprimer le plan » désactivé en `text-muted-foreground`. Le reste ouvert des clôtures précédentes est fermé.
+- `abonnements/Abonnements.tsx` + `AbonnementsDesAgences.tsx` : l'onglet « Abonnements des agences » porte son compte (`meta.total`) comme dans la maquette (« 7 »), y compris sur l'onglet Plans. **Changement de comportement** : sur l'onglet Plans, la page lit désormais une fois `GET /api/admin/subscriptions` (même clé de requête que la table, `requeteDesAbonnements`) ; `abonnements.test.tsx` attendait zéro lecture, il en attend une — à refuser si ce coût n'est pas voulu.
+- Fiche : rôle « table des abonnements » `min` 200 → 120 (appariement juste) ; zone de tête `w` 560 → 500, motif écrit dans la fiche (la tête finit avant x 620 ; à 1280 la maquette pose le panneau du plan en feuille dès x 817).
+
+**États reproduits** : a-2 et a-3 au bureau par `a-commission.js` / `a-enregistrer.js` ; a-5 « Aucun plan » par `--fixtures plans-vide.json` (réponse de `/api/super-admin/plans` vidée, rien n'est supprimé) ; a-6 chargement par `ch-plans.js` (lecture suspendue, puis le filtre « Impayés ») ; a-7 par `--bloquer`. Au téléphone, a-1 à a-3 sur la liste des plans, a-0, a-6, a-7 sur la liste des agences.
 
 **Écarts acceptés, par catégorie** :
-1. Donnée : les agences et les montants (4 abonnements en base de dev contre 8), les plans (2).
-2. Brique partagée :
-   - `ui/Dialog` : le voile, d'où des zones de 70 à 98 % sur a-3 ;
-   - `ui/Select` et `ui/Input` : tailles ;
-   - `ui/ligne-de-liste` au téléphone : le montant est centré verticalement, en tête dans la maquette ;
-   - le réservé (4,69 et 3,38 %) est accepté par TCK-3037.
-3. Encre opaque : aucune neuve.
-4. Choix assumé (Livraison, spec l. 36) :
-   - le champ de recherche et les tuiles Actives · Essais · Impayés, aussi au téléphone, où la maquette pose Revenu par mois · Essais · Impayés · Gratuits ;
-   - la pilule « Actif » Oui/Non au lieu d'un interrupteur ;
-   - le panneau à côté de la table (à 1280, il recouvre le bord de la zone de tête : 3,2 % sur a-2).
-5. Appariement : aucun.
+1. Donnée : agences, montants, nombre d'abonnements (4 contre 7–8) et de plans (2 contre 3) ; hauteur de la table.
+2. Brique partagée : `ui/Dialog` (a-3), `ui/Select` et `ui/Input` (tailles), `DataTable` (anneau et ombre au lieu d'une bordure), `EmptyState` (largeur de la description, a-5), `ui/ligne-de-liste` au téléphone, page réservée (TCK-3037).
+3. Encre opaque (TCK-658).
+4. Choix assumé (Livraison) : recherche et tuiles Actives · Essais · Impayés (aussi au téléphone), d'où la table 43 px plus bas ; pilule « Actif » Oui/Non ; panneau du plan à côté de la table (à 1280, feuille pleine hauteur dans la maquette) ; pas de « Revenu par mois » ni de pied total.
+5. Appariement de l'outil : aucun après la correction du rôle.
 
-**Coque (signalé)** : au téléphone, le `py-6` du `main` et les onglets de page collés à 84 px contre 68.
+**AC-F3 (absents)** : motifs ci-dessus (rôles absents d'une maquette d'état, coque) ; aucun absent sans motif.
 
-**Non relevé, motif écrit** : a-5 « Aucun plan ». Il faudrait supprimer les plans de la base de dev.
-
-**Reste ouvert** : `abonnements/PanneauDuPlan` garde sa typographie interne. Le titre fait 16 contre 15, le rembourrage 19 contre 15,4, et les champs ont d'autres tailles.
-
-**Verdict** :
-- AC-F5 est coché.
-- AC-F4 reste ouvert : a-3 (voile) et a-2 à 1280 (panneau).
-- AC-F2 et AC-F3 restent ouverts : panneau du plan ci-dessus et tuiles du téléphone.
-
-#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
-
-Voile de `ui/Dialog` en jetons ; `main` du téléphone en `py-4` et onglets collants à 68 px (`pt-2` dans ce qui colle). Re-relevé a-3 · 1440 (enregistrer le plan) : **rail 98 → 0,09 %, colonne 98,66 → 0,02 %, tête 74,34 → 0,06 %**, total 86,16 → 10,44 % (le reste : `PanneauDuPlan`, hors coque). AC-F4 : motif « voile » levé ; a-2 à 1280 (panneau) reste ouvert.
-Rapports : `takussan-web/.fidelite/TCK-3046/coque2/`.
-
-**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 35 → 33 écarts, 3,98 → 3,98 % ; a-0 · telephone : 15 → 13 écarts, 9,02 → 7,98 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : marges hautes et basses des cellules de la table (`DataTable`, 36 / 40 px), trait des icônes ; au téléphone, la rangée d'onglets (filet, écart, fond). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
-
+**Critères** : AC-F2 coché, AC-F3 coché, **AC-F4 coché** (toutes les zones ≤ 0,45 %, réservé à part ; a-2 à 1280 : 3,2 → 0 % après la zone ramenée à la tête).

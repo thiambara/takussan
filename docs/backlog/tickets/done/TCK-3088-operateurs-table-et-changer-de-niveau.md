@@ -75,9 +75,9 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/super-adm
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3088.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, état « Réservé » de TCK-3037), alias ; références **gelées par ce ticket**.
-- [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table garde ses six colonnes ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -98,77 +98,29 @@ _(à remplir par implementing-specs)_
 - « valable 7 jours » adossé à `InvitationService::DEFAULT_TTL_DAYS` (`promesses-de-delai`).
 - Fidélité : 21 références gelées (`console-f09-operateurs`, a), fiche `fidelite/TCK-3088.json` (écarts acceptés : niveau et auteur de l'invitation non servis, chevron de niveau, « Relancer » la 2FA hors périmètre, connexion en date, « Fondatrice », prénom/nom, largeur 560). Relevés : écran 0 à 1440 46 conformes · 55 écarts · 26 absents · 6,6 % (base de dev sans invitation ni coopteur : décalage vertical de 74 px), Réservé support 1440 37/9/0 · 1,35 %, Lecture 1280 29/9/7 · 1,5 %, téléphone Lecture 0,58 %. Balayage 360 → 1440 : débord 0 partout (AC-F6). AC-F2/F4/F5 : à juger par la session sur une base qui porte une invitation.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-Dernier relevé, après la dernière modification, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9).
+Passes précédentes (2026-12-03, clôture, 09b, briques, coque gelée) : voir l'historique git.
 
-| écran · appareil | conformes | écarts | absents | % pixels |
-|---|---|---|---|---|
-| console-f09-operateurs a-0 · telephone | 14 | 15 | 8 | 10.44 % |
-| console-f09-operateurs a-0 · bureau-1440 | 31 | 44 | 29 | 6.53 % |
-| console-f09-operateurs a-0 · bureau-1280 | 31 | 44 | 29 | 7.01 % |
-| console-f09-operateurs a-1 · telephone | 14 | 15 | 8 | 10.44 % |
-| console-f09-operateurs a-1 · bureau-1440 | 31 | 55 | 37 | 88.19 % |
-| console-f09-operateurs a-1 · bureau-1280 | 31 | 55 | 37 | 87.18 % |
-| console-f09-operateurs a-2 · telephone | 14 | 15 | 8 | 10.44 % |
-| console-f09-operateurs a-2 · bureau-1440 | 30 | 58 | 40 | 80.4 % |
-| console-f09-operateurs a-2 · bureau-1280 | 30 | 58 | 40 | 78.39 % |
-| console-f09-operateurs a-3 · telephone | 14 | 15 | 8 | 10.44 % |
-| console-f09-operateurs a-3 · bureau-1440 | 31 | 48 | 30 | 8.4 % |
-| console-f09-operateurs a-3 · bureau-1280 | 31 | 48 | 30 | 9.03 % |
-| console-f09-operateurs a-4 · telephone | 14 | 15 | 8 | 10.44 % |
-| console-f09-operateurs a-4 · bureau-1440 | 31 | 45 | 23 | 4.99 % |
-| console-f09-operateurs a-4 · bureau-1280 | 31 | 45 | 23 | 5.32 % |
-| console-f09-operateurs a-5 · telephone | 17 | 2 | 8 | 0.55 % |
-| console-f09-operateurs a-5 · bureau-1440 | 24 | 7 | 10 | 1.35 % |
-| console-f09-operateurs a-5 · bureau-1280 | 24 | 7 | 10 | 1.52 % |
-| console-f09-operateurs a-6 · telephone | 14 | 3 | 10 | 0.58 % |
-| console-f09-operateurs a-6 · bureau-1440 | 18 | 7 | 10 | 1.34 % |
-| console-f09-operateurs a-6 · bureau-1280 | 18 | 7 | 10 | 1.51 % |
-
-**Corrections de cette passe** : aucune correction de page dans cette passe.
-
-**Écarts acceptés ou restants** :
-- écarts déjà acceptés plus haut (niveau et auteur de l'invitation non servis, chevron, « Relancer », connexion en date…) ;
-- écrans de dialogue (changer de niveau) : voile — écart de brique `Dialog`, zone de tête à 96 %.
-
-**Écarts de brique signalés** (même écart sur toutes les pages de la famille ; non corrigés ici — coque et briques sont à la passe de la famille 8) :
-- `PageDeConsole` : `space-y-6` (21,6 px) entre l'en-tête et le contenu, contre `pt-5` (18 px) des maquettes ; au téléphone, l'en-tête de page (titre, sous-titre, actions) est rendu alors que les maquettes téléphone n'ont que la barre du haut.
-- `Button` `sm` / `default` dans la console : 28,8 px, rayon 9 px, filet, 12,6 px, contre `BoutonConsole` (32 px, rayon 7,2 px, 13 px). Les pages de la famille le surchargent au cas par cas (`h-[2rem] px-3 text-ui`) là où cette passe l'a touché.
-- `PuceDeFiltre` taille `sm` : 28,8 px contre 30 px.
-- `DataTable` : cellules en `text-sm` (12,6 px) contre 13 px ; en-têtes 10,8 px, graisse 500, sans capitales ni interlettrage, contre 11 px, 600, capitales, 0,05 em (déjà motivé par TCK-2688 pour la casse).
-- `StatusBadge` : 10,8 px et 21,6 px de haut contre la pastille de 12 px et 22 px.
-- Icônes lucide : trait 1,5 partout contre 2 dans les maquettes.
-- `Dialog` / `RecapitulatifDuGeste` : boîte centrée verticalement sur un voile flouté, contre la boîte posée à 64 px du haut sur un voile sans flou — d'où 79 à 91 % de pixels différents sur tout écran de dialogue (la boîte elle-même se compare par ses ancres).
-- Barre d'onglets du téléphone (coque) : entrées et onglet actif différents de la maquette de la page (« Menu » actif au lieu de l'entrée de la famille).
-
-Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-3088/<page>/a-<écran>-<appareil>/` (non versionné).
-
-AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 31 conformes · 44 écarts · 6,35 % (avant : 31 · 44 · 6,53 %) ; a-0 téléphone 14 conformes · 15 écarts · 8,85 % (avant : 14 · 15 · 10,44 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevés frais après la dernière modification de la page (outil `scripts/fidelite/fidelite.mjs`, fiche `TCK-3088.json` qui étend `TCK-3036.json`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9), contre les références gelées. Les écrans non listés ne sont pas reproductibles (motif plus bas).
+Relevés frais de tous les écrans de la fiche, après la dernière modification de la page : outil `scripts/fidelite/fidelite.mjs`, `releve` en série (`--attente 2500`), puis `compare` contre les références gelées. La fiche `TCK-3088.json` étend `TCK-3036.json`. Appareils : téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9). Front `localhost:3001`, API `:8002`. Les états absents de la base de dev sont semés dans des lignes NEUVES, sous le verrou `semis`, puis annulés : différence des tables après annulation limitée à `jobs` et `scheduled_task_runs` (le planificateur), plus les lignes `activity_log` « consultation de données personnelles » que la lecture d'une fiche écrit (comportement du produit, non semé). Les états vides passent par `--fixtures` (lecture BFF réécrite), les chargements par un perturbateur qui retient la lecture puis `resetQueries`. Rapports : `takussan-web/.fidelite/CLO3/TCK-3088/` (non versionné).
 
 | écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
 |---|---|---|---|---|---|
-| operateurs a-0 · telephone | 30 | 17 | 0 · 6 | 9,17 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| operateurs a-0 · 1440 | 78 | 40 | 15 · 9 | 3,6 | rail 0,09 · colonne 0,04 · tête de page 0 |
-| operateurs a-0 · 1280 | 78 | 40 | 15 · 9 | 3,85 | rail 0,09 · colonne 0,04 · tête de page 0 |
-| operateurs a-1 · telephone | 30 | 17 | 0 · 6 | 9,17 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| operateurs a-1 · 1440 | 77 | 52 | 17 · 14 | 88,41 | rail 97,89 · colonne 98,46 · tête de page 96,75 |
-| operateurs a-1 · 1280 | 77 | 52 | 17 · 14 | 87,36 | rail 97,89 · colonne 98,46 · tête de page 96,78 |
-| operateurs a-2 · telephone | 30 | 17 | 0 · 6 | 9,17 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| operateurs a-2 · 1440 | 75 | 56 | 16 · 16 | 80,59 | rail 97,89 · colonne 98,46 · tête de page 96,75 |
-| operateurs a-2 · 1280 | 75 | 56 | 16 · 16 | 78,55 | rail 97,89 · colonne 98,46 · tête de page 96,77 |
-| operateurs a-3 · telephone | 30 | 17 | 0 · 6 | 9,17 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| operateurs a-3 · 1440 | 78 | 44 | 16 · 9 | 5,22 | rail 0,09 · colonne 0,04 · tête de page 0 |
-| operateurs a-3 · 1280 | 78 | 44 | 16 · 9 | 5,55 | rail 0,09 · colonne 0,04 · tête de page 0 |
-| operateurs a-4 · telephone | 36 | 11 | 0 · 7 | 4,62 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| operateurs a-4 · 1440 | 78 | 38 | 13 · 7 | 3,9 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| operateurs a-4 · 1280 | 78 | 38 | 13 · 7 | 4,12 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| operateurs a-0 · telephone | 30 | 17 | 0 · 6 | 8,01 | en-tête 0,01 · onglets 0,45 · barre du haut 0,01 |
+| operateurs a-0 · 1440 | 83 | 35 | 15 · 9 | 4,2 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-0 · 1280 | 83 | 35 | 15 · 9 | 4,43 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-1 · telephone | 30 | 17 | 0 · 6 | 8,01 | en-tête 0,01 · onglets 0,45 · barre du haut 0,01 |
+| operateurs a-1 · 1440 | 82 | 47 | 17 · 14 | 19,3 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-1 · 1280 | 82 | 47 | 17 · 14 | 21,09 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-2 · telephone | 30 | 17 | 0 · 6 | 8,01 | en-tête 0,01 · onglets 0,45 · barre du haut 0,01 |
+| operateurs a-2 · 1440 | 80 | 51 | 16 · 16 | 11,52 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-2 · 1280 | 80 | 51 | 16 · 16 | 12,39 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-3 · telephone | 30 | 17 | 0 · 6 | 8,01 | en-tête 0,01 · onglets 0,45 · barre du haut 0,01 |
+| operateurs a-3 · 1440 | 83 | 39 | 16 · 9 | 5,56 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-3 · 1280 | 83 | 39 | 16 · 9 | 5,85 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| operateurs a-4 · telephone | 30 | 17 | 0 · 6 | 8,01 | en-tête 0,01 · onglets 0,45 · barre du haut 0,01 |
+| operateurs a-4 · 1440 | 84 | 32 | 13 · 7 | 3,53 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| operateurs a-4 · 1280 | 84 | 32 | 13 · 7 | 3,7 | rail 0,09 · colonne 0,03 · tête de page 0 |
 | operateurs a-5 · telephone | 27 | 9 | 0 · 8 | 3,29 | en-tête 0,01 · onglets 0 · barre du haut 0,01 |
 | operateurs a-5 · 1440 | 49 | 9 | 0 · 9 | 1,35 | rail 0,17 · colonne 0 · tête de page 0 |
 | operateurs a-5 · 1280 | 49 | 9 | 0 · 9 | 1,52 | rail 0,17 · colonne 0 · tête de page 0 |
@@ -176,38 +128,23 @@ Relevés frais après la dernière modification de la page (outil `scripts/fidel
 | operateurs a-6 · 1440 | 37 | 9 | 0 · 9 | 1,34 | rail 0,09 · colonne 0 · tête de page 0 |
 | operateurs a-6 · 1280 | 37 | 9 | 0 · 9 | 1,51 | rail 0,09 · colonne 0 · tête de page 0 |
 
-**État semé** (même fenêtre que TCK-3083) : invitation d'opérateur en attente pour `ndeye.sall@takussan.sn` (`super_admin`, `sent`, échéance à 5 jours). Écrans 0 à 3 relevés avec elle.
+États : base de dev (opérateurs Takussan SuperAdmin, support, lecture, une invitation). a-1 (« Inviter un opérateur ») et a-2 (« Changer le niveau ») par perturbateur ; a-3 et a-4 sur la même liste. Téléphone : références a-0 à a-4 identiques ; un relevé, copié.
 
-**Défauts corrigés** (`operateurs/PageDesOperateurs.tsx`, `operateurs/InviterUnOperateur.tsx`) : trait 2 des icônes (`UserPlus`, `MoreHorizontal`) ; « Envoyer l'invitation » à `md:px-3` (10,8 px) ; `text-xs` → `text-detail`.
+**Défauts corrigés** : aucun dans cette passe.
 
 **Écarts acceptés propres à la page** :
-- **1 · Donnée** : noms des opérateurs (alias de la fiche), dates de connexion.
-- **2 · Brique** : écrans 1 et 2 (dialogues « Inviter », « Changer le niveau »), 78 à 88 % sous le voile de `ui/Dialog`.
-- **4 · Choix assumé** (fiche `TCK-3088.json`, `ecarts_acceptes`) : niveau et auteur de l'invitation non servis ; pas de chevron sur la pastille de niveau ; pas de « Relancer » ; connexion en date, pas en durée relative.
-- **5 · Appariement** : pastilles de niveau et d'état (`Super-admin`, `Support`, `Lecture`, `Active`) appariées à la cellule `td` de 40 px.
+- **1 · Donnée** : noms, dates, ordre des opérateurs (Support et Lecture permutés), « (vous) » qui suit la longueur du nom de l'opérateur connecté, invitation sans niveau ni auteur (non servis).
+- **2 · Brique** : dialogues (a-1, a-2 : 11 à 21 % sous le voile de `ui/Dialog`, largeur 400 contre 640) ; « Relancer » et « Annuler l'invitation » en boutons `ghost` de la brique (32 px) contre liens texte.
+- **4 · Choix assumé** (`## Livraison`, fiche) : niveau et auteur de l'invitation non servis, chevron de niveau, « Relancer » la double authentification hors périmètre, connexion en date, prénom et nom séparés dans le dialogue, largeur 560 ; description du niveau affichée dans la ligne (« Consulte la console… »).
+- **5 · Appariement** : « Ce que chaque niveau peut faire » apparié à toute la largeur de la carte ; courriel saisi dans le champ de la maquette contre champ vide.
 
-**AC-F3, absents restants et leur motif** : `lucide-chevron-down` et « Relancer » (motifs de la fiche), « lundi » (date relative, motif de la fiche), boîtes de pastilles (appariement), « Plus de gestes » sur la ligne de soi (le menu ne s'offre pas à soi-même, écran 3).
+**AC-F3** : chevrons de niveau (`## Livraison`) ; « lundi » (date de connexion, donnée) ; motif commun pour le reste.
 
-**Ce qui reste** :
-- Téléphone, écrans 1 à 3 : les perturbations n'ouvrent ni dialogue ni feuille au téléphone, qui rend l'écran 0 (9,17 %). Ces relevés ne prouvent rien pour ces états.
+**AC-F4** : toutes les zones ≤ 0,5 % sur les 21 relevés.
 
-**Écarts acceptés, par catégorie (BRIEF-CLOTURE)** — communs à la famille 9 :
-- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail et colonne à 97-99 % sous le voile de tout écran de dialogue ou de menu en feuille) ; filet transparent de `Button` (ADR-0142 §3 : `bordure 0 → 1` sur tous les boutons) ; pastille d'état 22/12 (ADR-0142, amendement) contre les pastilles de la maquette ; `X` de fermeture du dialogue 14,4 contre 18 px.
-- **3 · Encre opaque** (TCK-658) : entrées de la colonne `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
-- **5 · Appariement de l'outil** : la cellule de table de la maquette (`td`, 40 px, sans fond) appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; les libellés de menu appariés à la largeur de la feuille (`largeur 269,2 → ~110 px`).
+**Écarts acceptés communs à la famille** (ADR-0142, « La coque gelée (2026-12-04) », cités et non rouverts) :
+- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail, colonne et tête de page à 75-99 % sous le voile de tout dialogue, feuille ou visionneuse) ; filet transparent de `Button` (`bordure 0 → 1`) ; pastille d'état 22/12 ; `X` de fermeture 14,4 contre 18 px ; trait 2 contre 1,9 des icônes lucide ; `EmptyState` et `EtatDeLecture` (icône, largeur de la description).
+- **3 · Encre opaque** (TCK-658) : entrées de la colonne et icônes de la barre du téléphone `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
+- **5 · Appariement de l'outil** : cellule `td` de 40 px de la maquette appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; libellés appariés à un homonyme d'une autre région (en-tête de colonne et libellé de dialogue, puce et ligne) ; écrans du téléphone sans `ligne …` déclarée côté maquette (`AM ligne …`).
 
-**Écarts de brique signalés, non corrigés ici** (fichiers interdits sans accord) :
-- `PageDeConsole` : au téléphone, la tête de page (titre, sous-titre, actions) est rendue alors que la maquette n'a que la barre du haut. D'où un décalage d'environ 99 px de tout le contenu, et la quasi-totalité des écarts et absents au téléphone.
-- `DebouncedSearchInput` : loupe 18 px trait 1,5 contre 15 px trait 1,75.
-- `DataTable` : en-têtes 23,7 px de haut contre 36 px.
-- `PuceDeFiltre` : 28,8 contre 30 px, interligne 18,6 contre 19,5 px.
-- `ui/DropdownMenu` : entrées 12,6 contre 13 px, interligne 18 contre 19,5 px.
-- `EmptyState` : description repliée sur deux lignes, sur une largeur différente.
-- En-tête de détail : « Retour aux … » contre le fil « … » de la maquette (coque).
-
-Rapports : `takussan-web/.fidelite/CLO09/TCK-3088/` (non versionné).
-
-AC-F2 reste ouvert : écarts de brique, et téléphone non probant pour les écrans 1 à 3. AC-F3 coché : chaque absent porte son motif (liste ci-dessus). AC-F4 ouvert : zones à 97-98 % sous le voile des écrans 1 et 2 (catégorie 2, non masquées) ; ≤ 0,5 % partout ailleurs.
-
-**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 44 → 48 écarts, 6,53 → 6,26 % ; a-0 · telephone : 15 → 17 écarts, 10,44 → 7,73 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : interlignes et trait des icônes ; téléphone 10,44 → 7,73 %. Apparus : couleur du texte de la colonne (catégorie 3, encre opaque). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
-
+**AC-F3 — absents, motif commun** : « Aller au contenu principal » (lien d'évitement `sr-only` du produit, absent des maquettes) et « Service dégradé » (pastille de la colonne quand le courrier de dev est en repli, état de l'environnement) sont absents de la maquette sur tous les écrans. Le fil « … » de la maquette contre « Retour aux … » du produit est l'en-tête de détail de la coque (ADR-0142, coque gelée). Tout autre absent est nommé ci-dessous avec sa catégorie.

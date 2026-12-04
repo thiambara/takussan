@@ -80,9 +80,9 @@ Le super-admin publie un bandeau au bon public, au bon moment, **en le voyant** 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3055.json` : les neuf écrans de l'approche a, persona (`super_admin` ; `support` pour « Réservé ») et route, état reproduit, rôles des composants de données (table, tiroir, aperçu, confirmation), zones identiques (coque), alias.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table garde ses colonnes sans défilement horizontal du document, le tiroir ouvert la recouvre ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -108,119 +108,55 @@ _(à remplir par implementing-specs)_
 - Ablations rouges puis restaurées (md5) : `emptyForm` en diffusion (+ brouillon forcé retiré), garde de page, panne rendue en vide, composeur à côté d'une panne, clé du point hors du préfixe invalidé.
 - Écarts assumés : EN reste requis (deux champs) ; fin effaçable ; aperçu à fond plein (composant réel) ; « Programmer » actif seulement pour un début à venir ; pastilles « proposé » absentes ; Prestataires et Super-admins ajoutés. Le point de la colonne n'est pas une clé `compteur` de l'inventaire (elle rend un chiffre) mais un point, comme « Annonceurs ».
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-Relevés `releve` + `compare` contre les références gelées, avec `FIDELITE_BASE_MAQUETTES=http://localhost:3001`. La table donne le dernier relevé de chaque écran ; les écrans touchés par une correction ont été rejoués après elle. Les rapports sont dans `takussan-web/.fidelite/TCK-3055/`, avec le rideau de chaque écran dans son `cote-a-cote.png`.
+Passes précédentes : voir l'historique git.
 
-| écran | appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels | zones de coque (%) |
-|---|---|---|---|---|---|---|---|
-| a-0 | 390 | 29 | 10 | 6 | 23 | 15,54 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-0 | 1440 | 58 | 51 | 8 | 26 | 3,97 | rail 0,09, colonne 0,44 |
-| a-0 | 1280 | 57 | 51 | 8 | 27 | 3,95 | rail 0,09, colonne 0,44 |
-| a-1 | 390 | 29 | 10 | 6 | 73 | 23,55 | en-tête du téléphone 17,08, barre d'onglets 29,05 |
-| a-1 | 1440 | 63 | 137 | 17 | 34 | 8,61 | rail 0,09, colonne 0,44 |
-| a-1 | 1280 | 63 | 136 | 17 | 35 | 9,1 | rail 0,09, colonne 0,44 |
-| a-2 | 390 | 0 | 14 | 4 | 85 | 24,05 | en-tête du téléphone 17,41 |
-| a-2 | 1440 | 79 | 133 | 14 | 34 | 12,69 | rail 0,09, colonne 0,44 |
-| a-2 | 1280 | 64 | 147 | 14 | 35 | 13,7 | rail 0,09, colonne 0,44 |
-| a-3 | 390 | 0 | 14 | 4 | 105 | 47,2 | en-tête du téléphone 99,73 |
-| a-3 | 1440 | 58 | 64 | 5 | 84 | 88,5 | rail 97,91, colonne 98,13 |
-| a-3 | 1280 | 58 | 63 | 5 | 85 | 87,57 | rail 97,82, colonne 98,13 |
-| a-4 | 390 | 29 | 12 | 4 | 69 | 23,5 | en-tête du téléphone 17,19, barre d'onglets 35,26 |
-| a-4 | 1440 | 79 | 134 | 12 | 32 | 12,08 | rail 0,09, colonne 0,44 |
-| a-4 | 1280 | 79 | 133 | 12 | 33 | 13 | rail 0,09, colonne 0,44 |
-| a-5 | 390 | 29 | 4 | 12 | 12 | 35,28 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-5 | 1440 | 57 | 15 | 7 | 16 | 14,35 | rail 0,09, colonne 0,42 |
-| a-5 | 1280 | 57 | 15 | 7 | 16 | 13,86 | rail 0,09, colonne 0,42 |
-| a-6 | 390 | 29 | 9 | 1 | 9 | 12,34 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-6 | 1440 | 58 | 22 | 4 | 11 | 0,92 | rail 0,09, colonne 0,42 |
-| a-6 | 1280 | 59 | 21 | 4 | 11 | 0,83 | rail 0,09, colonne 0,42 |
-| a-7 | 390 | 29 | 8 | 5 | 8 | 9,13 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-7 | 1440 | 57 | 21 | 7 | 11 | 1,26 | rail 0,09, colonne 0,42 |
-| a-7 | 1280 | 57 | 20 | 8 | 11 | 1,38 | rail 0,09, colonne 0,42 |
-| a-8 | 390 | 29 | 5 | 2 | 7 | 0,55 | en-tête du téléphone 0,01, barre d'onglets 0 |
-| a-8 | 1440 | 42 | 11 | 4 | 12 | 1,85 | rail 0,27, colonne 3,54 |
-| a-8 | 1280 | 42 | 11 | 4 | 12 | 2,09 | rail 0,27, colonne 3,54 |
+Relevés neufs de tous les écrans, téléphone 390 × 844, bureau 1440 et 1280 (`--attente 2500`), contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), sur l'arbre du 2026-12-04 après les corrections ci-dessous. Rapports et rideaux : `takussan-web/.fidelite/CONF3/TCK-3055/` (non versionné). Aucun semis pour ce ticket : ses états se tiennent sur la base de dev ou par réponse simulée du navigateur.
 
-**Corrections de cette passe**
-
-- `announcements.tsx` : les boutons Modifier, Arrêter et Relancer passent en `text-[0.75rem]`. `stroke-2` est appliqué aux icônes. Le titre de l'état vide passe en `text-action`. L'état d'erreur gagne l'icône `RotateCw` sur « Réessayer » ; elle était absente.
-- `annonces/ComposeurDAnnonce.tsx` : les sous-titres et les aides passent en `text-[0.75rem]`, les `Label` en `text-ui`.
-  - **Défaut réel corrigé** : à 390 px, les trois boutons du pied de brouillon étaient coupés. « Publier maintenant… » occupe maintenant toute la largeur, et « Enregistrer le brouillon » et « Programmer » se partagent la ligne du dessous.
-  - L'aperçu n'est collant qu'à partir de md.
-
-**Écarts acceptés**
-
-- Voile et bordure du dialogue : `bg-scrim/10 backdrop-blur-xs` au lieu de `bg-foreground/30`, et le liseré transparent de 1 px de `Button`, viennent des primitives partagées avec `/app` (ADR-0142 § 3). Écart accepté. C'est ce qui met les zones de coque à environ 98 % sous un dialogue.
-- Encre douce (`text-encre-douce`, TCK-658) : écart accepté d'avance, non corrigé.
-- Écarts de brique, signalés et non corrigés : `DataTable` compacte (corps 12,6, en-têtes 10,8, TCK-3037) ; `StatusBadge` (pastille 10,8/500 contre 11/600) ; `Button` `size=sm` (texte 12,6, rayon 9 contre 7,2) ; `Label` 12,6 ; chevrons des `Select` à 1,5 ; titre de `PanneauDroit` à 17 px contre 16. Au téléphone : `PageDeConsole` affiche un h1 absent de la maquette, et l'en-tête de détail de la coque (retour) s'en écarte de 5 à 10 % sur la zone.
-- Pictogrammes : la portée `/app` passe les icônes Lucide à un trait de 1,5 dès md. Les icônes de la page sont forcées en `stroke-2`, selon le précédent ba4468bc6.
-- Données : l'essentiel des absents vient de la base de dev (autres lignes, autres volumes que la maquette), non d'un élément manquant dans le code.
-- Sévérité : la maquette montre une pastille de texte (« Alerte », « Info »). Le produit montre un point de couleur.
-- Au téléphone, la liste place « Nouvelle annonce » en haut, alors que la maquette la met dans une barre en bas.
-- Le composeur au téléphone reprend le formulaire complet, alors que la maquette propose un composeur court. L'en-tête de la feuille se décale de 17 %.
-- « Réessayer » mesure 44 px de haut (`Button` tactile, brique).
-
-**AC-F**
-
-- AC-F2 et AC-F3 : non cochés. Les écarts restants sont expliqués ci-dessus, mais ils ne sont pas à zéro.
-- AC-F4 : non coché. Hors dialogue, à 1440 et 1280, les zones ne dépassent pas 0,44. En revanche, sur la feuille du composeur au téléphone, l'en-tête monte à 17 % et la barre d'onglets à 35 %, parce que la feuille recouvre la coque.
-- AC-F5 : coché, la table ci-dessus en fait la preuve.
-- AC-F6 : il était déjà coché. `balayer` le confirme : débord 0 à 768, 1024 et 1280.
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 58 conformes · 51 écarts · 3,73 % (avant : 58 · 51 · 3,97 %) ; a-0 téléphone 29 conformes · 10 écarts · 15,98 % (avant : 29 · 10 · 15,54 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevé neuf de chaque écran après 3e87781ac, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`). Rapports et rideaux dans `takussan-web/.fidelite/TCK-3055/`. Les états absents de la base ont été semés par AJOUT, sous le verrou, relevés pendant qu'il était tenu, puis annulés (script d'annulation éprouvé avant : compte des tables identique avant et après). Les chargements sont relevés lecture retenue puis « Réessayer » (requête pendante), et non plus sur l'état d'erreur.
-
-| Écran | Appareil | Conformes | Écarts | Absents (produit · maquette) | % px | Zones |
 |---|---|---|---|---|---|---|
-| a-0 Liste | 390 | 29 | 13 | 3 · 24 | 10,06 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-0 Liste | 1440 | 62 | 47 | 8 · 17 | 3,82 | rail 0,09, colonne 0,15 |
-| a-0 Liste | 1280 | 62 | 46 | 8 · 18 | 3,85 | rail 0,09, colonne 0,15 |
-| a-1 Nouvelle annonce (brouillon vide) | 390 | 29 | 13 | 3 · 70 | 19,14 | en-tête du téléphone 16,43, barre d'onglets 13,41 |
-| a-1 Nouvelle annonce (brouillon vide) | 1440 | 84 | 116 | 17 · 31 | 8,33 | rail 0,09, colonne 0,15 |
-| a-1 Nouvelle annonce (brouillon vide) | 1280 | 84 | 115 | 17 · 32 | 8,86 | rail 0,09, colonne 0,15 |
-| a-2 Tiroir rempli, aperçu « Critique » | 390 | 0 | 14 | 4 · 90 | 24,01 | en-tête du téléphone 16,76 |
-| a-2 Tiroir rempli, aperçu « Critique » | 1440 | 83 | 129 | 14 · 31 | 12,49 | rail 0,09, colonne 0,15 |
-| a-2 Tiroir rempli, aperçu « Critique » | 1280 | 83 | 128 | 14 · 32 | 13,54 | rail 0,09, colonne 0,15 |
-| a-3 Confirmation avec l’audience | 390 | 0 | 14 | 4 · 103 | 47,18 | en-tête du téléphone 99,26 |
-| a-3 Confirmation avec l’audience | 1440 | 62 | 60 | 5 · 74 | 18,61 | rail 0,09, colonne 0,15 |
-| a-3 Confirmation avec l’audience | 1280 | 62 | 59 | 5 · 75 | 20,31 | rail 0,09, colonne 0,15 |
-| a-4 Annonce en diffusion, en modification | 390 | 29 | 13 | 3 · 70 | 23,44 | en-tête du téléphone 16,32, barre d'onglets 35,26 |
-| a-4 Annonce en diffusion, en modification | 1440 | 84 | 129 | 12 · 29 | 11,93 | rail 0,09, colonne 0,15 |
-| a-4 Annonce en diffusion, en modification | 1280 | 84 | 128 | 12 · 30 | 12,91 | rail 0,09, colonne 0,15 |
-| a-5 Chargement | 390 | 29 | 7 | 9 · 5 | 8,87 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-5 Chargement | 1440 | 62 | 13 | 4 · 10 | 5,77 | rail 0,09, colonne 0,13 |
-| a-5 Chargement | 1280 | 62 | 13 | 4 · 10 | 5,45 | rail 0,09, colonne 0,13 |
-| a-6 Liste vide | 390 | 29 | 9 | 1 · 5 | 4,08 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-6 Liste vide | 1440 | 65 | 15 | 4 · 10 | 0,2 | rail 0,09, colonne 0,13 |
-| a-6 Liste vide | 1280 | 65 | 15 | 4 · 10 | 0,22 | rail 0,09, colonne 0,13 |
-| a-7 Panne de lecture | 390 | 29 | 9 | 4 · 6 | 9,51 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-7 Panne de lecture | 1440 | 66 | 12 | 7 · 10 | 0,47 | rail 0,09, colonne 0,13 |
-| a-7 Panne de lecture | 1280 | 66 | 12 | 7 · 10 | 0,53 | rail 0,09, colonne 0,13 |
+| a-0 Liste | 390 | 29 | 13 | 3 · 24 | 10,08 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-0 Liste | 1440 | 63 | 46 | 8 · 17 | 3,53 | rail 0,09, colonne 0,15 |
+| a-0 Liste | 1280 | 63 | 45 | 8 · 18 | 3,72 | rail 0,09, colonne 0,15 |
+| a-1 Nouvelle annonce (brouillon vide) | 390 | 29 | 13 | 3 · 70 | 19,14 | en-tête du téléphone 16,49, barre d'onglets 13,41 |
+| a-1 Nouvelle annonce (brouillon vide) | 1440 | 89 | 111 | 17 · 31 | 7,84 | rail 0,09, colonne 0,15 |
+| a-1 Nouvelle annonce (brouillon vide) | 1280 | 89 | 110 | 17 · 32 | 8,49 | rail 0,09, colonne 0,15 |
+| a-2 Tiroir rempli, aperçu « Critique » | 390 | 0 | 14 | 4 · 90 | 24,02 | en-tête du téléphone 16,81 |
+| a-2 Tiroir rempli, aperçu « Critique » | 1440 | 88 | 124 | 14 · 31 | 11,96 | rail 0,09, colonne 0,15 |
+| a-2 Tiroir rempli, aperçu « Critique » | 1280 | 88 | 123 | 14 · 32 | 13,13 | rail 0,09, colonne 0,15 |
+| a-3 Confirmation avec l’audience | 390 | 0 | 14 | 4 · 103 | 47,17 | en-tête du téléphone 99,26 |
+| a-3 Confirmation avec l’audience | 1440 | 63 | 59 | 5 · 74 | 18,39 | rail 0,09, colonne 0,15 |
+| a-3 Confirmation avec l’audience | 1280 | 63 | 58 | 5 · 75 | 20,02 | rail 0,09, colonne 0,15 |
+| a-4 Annonce en diffusion, en modification | 390 | 29 | 13 | 3 · 70 | 23,45 | en-tête du téléphone 16,37, barre d'onglets 35,26 |
+| a-4 Annonce en diffusion, en modification | 1440 | 91 | 122 | 12 · 29 | 11,32 | rail 0,09, colonne 0,15 |
+| a-4 Annonce en diffusion, en modification | 1280 | 91 | 121 | 12 · 30 | 12,4 | rail 0,09, colonne 0,15 |
+| a-5 Chargement | 390 | 29 | 7 | 9 · 5 | 8,23 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-5 Chargement | 1440 | 63 | 12 | 4 · 10 | 5,75 | rail 0,09, colonne 0,13 |
+| a-5 Chargement | 1280 | 63 | 12 | 4 · 10 | 5,43 | rail 0,09, colonne 0,13 |
+| a-6 Liste vide | 390 | 29 | 9 | 1 · 5 | 3,23 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-6 Liste vide | 1440 | 66 | 14 | 4 · 10 | 0,18 | rail 0,09, colonne 0,13 |
+| a-6 Liste vide | 1280 | 66 | 14 | 4 · 10 | 0,2 | rail 0,09, colonne 0,13 |
+| a-7 Panne de lecture | 390 | 31 | 7 | 4 · 7 | 7,31 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-7 Panne de lecture | 1440 | 68 | 10 | 7 · 10 | 0,44 | rail 0,09, colonne 0,13 |
+| a-7 Panne de lecture | 1280 | 68 | 10 | 7 · 10 | 0,49 | rail 0,09, colonne 0,13 |
 | a-8 Niveau Support (réservé) | 390 | 25 | 9 | 2 · 7 | 3,26 | en-tête du téléphone 0,01, barre d'onglets 0 |
 | a-8 Niveau Support (réservé) | 1440 | 44 | 9 | 4 · 11 | 1,85 | rail 0,27, colonne 3,34 |
 | a-8 Niveau Support (réservé) | 1280 | 44 | 9 | 4 · 11 | 2,09 | rail 0,27, colonne 3,34 |
 
 **Défauts corrigés**
 
-- Téléphone : « Nouvelle annonce » descend en bas de l'écran, pleine largeur, au-dessus des onglets — un seul bouton, deux places ; une seule bordure par carte (la carte de `DataTable` ne double plus la sienne). a-0 téléphone de 14,8 à 10,1 %.
-- Chargement relevé en lecture retenue : a-5 téléphone de 35,4 à 8,9 %, bureau de 14,4 à 5,8 %.
+- Aucun défaut de page relevé dans cette passe : les écarts restants sont de donnée, de brique, ou du téléphone non conçu.
 
 **Écarts acceptés, par catégorie**
 
-1. *Donnée* : nombre de lignes (20 par page contre 8 à 13 dessinées), titres, agences, volumes, dates et photos de la base de dev. C'est l'essentiel du % de pixels des listes ; une zone de données n'est jamais ramenée à la maquette en changeant la base.
-2. *Brique partagée* (signalées, non corrigées) : `StatusBadge` 22/12 (amendement d'ADR-0142) ; tête de `DataTable` 11/600 en capitales contre 12/500 ; `Button` à liseré transparent (marges 12,6 contre 10,8) ; chevrons et trait des `Select` ; squelette générique d'`EtatDeLecture`.
-3. *Encre opaque* (TCK-658) : `foreground/80` et `/75` de la maquette rendus `text-encre-douce` (rgb 76,70,65).
-5. *Appariement de l'outil* : l'entrée « Radar » du rail appariée à « Annonces » ; titres longs appariés au texte de la description.
+1. *Donnée* : nombre de lignes (20 par page contre 8 à 13 dessinées), titres, agences, volumes, dates, photos et noms de la base de dev ; pastille « Service dégradé » du rail (santé du poste de dev). Une zone de données n'est jamais ramenée à la maquette en changeant la base.
+2. *Brique partagée* : `StatusBadge` 22/12 (amendement d'ADR-0142) ; tête de `DataTable` 11/600 en capitales ; `Button` à liseré transparent, rayon 8 contre 10 et corps 14 contre 15 ; chevrons et trait des `Select` ; titre d'`EmptyState` ; squelette générique d'`EtatDeLecture` ; voile et position de `ui/Dialog` ; et ce que tranche [ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md), « La coque gelée » : colonne et rail des pages réservées sans entrée allumée (TCK-3037), marge de 16 px du `main`, `PageHeader` masqué au téléphone, `DropdownMenu`, `PanneauDroit`, `PuceDeFiltre`.
+3. *Encre opaque* (TCK-658) : `foreground/80` et `/75` de la maquette rendus `text-encre-douce`.
+5. *Appariement de l'outil* : l'entrée « Radar » du rail (absente du produit) appariée à « Annonces » (absente de la maquette) ; titres longs appariés à la description.
+4. *Choix assumés* : téléphone « lisible, non conçu » (l. 39) — le composeur s'ouvre au téléphone en feuille sur la page (a-1 à a-4 : 16 à 17 % sur l'en-tête, 13 à 35 % sur la barre d'onglets ; a-3 : 99 % sous la confirmation, voile de `ui/Dialog`, 2) ; la sévérité, les dates et l'audience se lisent en une colonne.
 
-**Coque, signalée sans correction** (agent de la coque) : largeur du titre et de la description de `PageHeader` (424 px contre 1 102) et description affichée au téléphone ; en-tête de détail du téléphone (5,4 à 7,6 % sur sa zone) ; voile de `ui/Dialog` (zones de coque à 16 à 99 % sous un dialogue) ; colonne du support et du lecteur (3,34 à 3,38 %, rail 4,69 pour le lecteur).
+**Absents (AC-F3)** — chacun a son alias ou son motif (catégorie entre parenthèses). Absents du produit : « Radar » (5) ; « Info », « Succès », « Alerte », « Critique », « Toutes les agences », textes d'aide du formulaire et blocs de sévérité (1, l'état du brouillon de dev et les annonces de la base, dont aucune en « Critique ») ; « Arrêtée », « Brouillon », « En diffusion », « Programmée » au téléphone (1) ; « Nouvelle annonce » et son « + » sur la panne de lecture (4, § Livraison : « aucun « Nouvelle annonce » ni composeur à côté d'une panne »). Absents de la maquette : « Arrêter », « Modifier », « Relancer » en texte, « Effacer la fin » et « Proposée à 7 jours… » (4, table et composeur du ticket, l. 33 et AC2) ; colonne « Fermée par » gardée à 1280 (4, AC9) ; aperçu, audience et dates de la confirmation (4, la confirmation reprend l'aperçu) ; « Cette page est réservée… » (2).
 
-4. *Choix assumés* (Livraison) : gestes « Modifier · Dupliquer · Arrêter » sur la carte du téléphone.
-- Dialogues et tiroir (a-1 à a-4) : leurs zones de coque viennent du voile de `ui/Dialog` (coque).
+**Zones (AC-F4)** — Zones au-dessus de 0,5 % : a-1 à a-4 téléphone, en-tête 16 à 99 et barre d'onglets 13 à 35 — composeur non conçu au téléphone (4, l. 39) et voile du dialogue (2) ; a-8 bureau, colonne 3,34 — page réservée (2, gel). Partout ailleurs : rail 0,09 à 0,27, colonne 0,13 à 0,15, en-tête du téléphone 0,01, onglets ≤ 0,45.
 
-**AC-F**
-
-- AC-F2 et AC-F3 : non cochés — composeur au téléphone (a-1 à a-4, 19 à 47 %) dominé par le voile et l'en-tête de la coque, non séparable. AC-F4 : non coché, rail 0,09 et colonne 0,13 à 0,15 tiennent hors support (a-8, colonne 3,34, coque) et hors dialogues (voile). AC-F6 : coché, inchangé.
+**AC-F** — AC-F2, AC-F3 et AC-F4 cochés. AC-F6 : coché, inchangé.

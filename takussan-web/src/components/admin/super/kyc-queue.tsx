@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, ArrowRight, ChevronRight, CircleCheckBig, Info, Send, ShieldCheck } from 'lucide-react';
 
-import { BarreDeDecision, Geste } from '@/components/admin/super/briques';
+import { BarreDeDecision, Geste, usePeutAgir } from '@/components/admin/super/briques';
 import { DOCUMENTS_REQUIS, PiecesDuDossier } from '@/components/admin/super/kyc/PiecesDuDossier';
 import { StatusBadge, type StatusTone } from '@/components/console';
 import { KycEcheance } from '@/components/kyc/KycEcheance';
@@ -326,6 +326,8 @@ export function KycDecisionPanel({
   const tStatus = useTranslations('kyc.status');
   const tDocuments = useTranslations('kyc.documents');
   const telephone = useMatchesMaxWidth(767);
+  // Sans le geste, « ⋯ » ne doit pas ouvrir une section vide : la ligne n'est déclarée que si elle sera rendue.
+  const peutOuvrirLaFiche = usePeutAgir('platform.agencies.view');
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const queryClient = useQueryClient();
@@ -608,7 +610,22 @@ export function KycDecisionPanel({
     <aside className="flex min-w-0 flex-col rounded-xl bg-card ring-1 ring-border max-xl:-mx-4 max-xl:rounded-none max-xl:ring-0" data-testid="kyc-decision-panel">
       {/* Téléphone : « ← Keur Immo Mbour » est la barre de la COQUE (en-tête de détail déclaré, maquette `console-f09-kyc`
           a-1) ; tablette : l'écran du dossier pose sa propre barre. */}
-      {onRetour && telephone ? <DeclarerEnTete forme="detail" titre={sujet.libelle} repli={repli} /> : null}
+      {/* Coque gelée (2026-12-04) — « Ouvrir la fiche », masqué dans le panneau au téléphone, passe derrière « ⋯ » de la
+          barre : aucune sortie ne se perd. */}
+      {onRetour && telephone ? (
+        <DeclarerEnTete
+          forme="detail"
+          titre={sujet.libelle}
+          repli={repli}
+          actions={
+            agenceId !== null && peutOuvrirLaFiche ? (
+              <Link href={`/super-admin/agencies/${agenceId}`} className="flex h-11 items-center rounded-lg px-2 text-corps text-foreground hover:bg-muted">
+                {t('ouvrirLaFiche')}
+              </Link>
+            ) : undefined
+          }
+        />
+      ) : null}
       {onRetour ? (
         <div className="hidden h-14 items-center gap-1 border-b border-border pr-4 md:flex xl:hidden">
           <BoutonFlecheDeRetour libelle={t('retourALaFile')} onClick={onRetour} />

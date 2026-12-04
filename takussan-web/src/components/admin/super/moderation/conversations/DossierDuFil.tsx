@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 import { CheckCheck, ChevronLeft, ChevronRight, CircleCheckBig, EyeOff, UserRound } from 'lucide-react';
 
 import { Geste, useAutorisation } from '@/components/admin/super/briques';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { lienOuvert } from '@/components/admin/super/agences/fiche/OngletsDeLaFiche';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -57,6 +59,8 @@ interface DossierDuFilProps {
   readonly onSuivant?: () => void;
   readonly onFermer: () => void;
   readonly onMarquer: () => void;
+  /** Au téléphone, la barre de la coque porte « ← » et « Fil signalé » ; ce lien vers la liste est le repli de la flèche. */
+  readonly repliDuTelephone?: string;
 }
 
 /**
@@ -68,11 +72,12 @@ interface DossierDuFilProps {
  * Tout lien vers une autre page de la console n'est rendu que si cette page est ouverte au niveau (inventaire).
  * Rien ici ne lit une route de messagerie : le dossier rend ce que sert `admin/conversation-reports`, et rien d'autre.
  */
-export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFermer, onMarquer }: DossierDuFilProps) {
+export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFermer, onMarquer, repliDuTelephone }: DossierDuFilProps) {
   const t = useTranslations('superAdmin.moderation.conversations');
   const tAge = useTranslations('superAdmin.moderation');
   const f = useFormatteurs();
   const peut = useAutorisation();
+  const telephone = useMatchesMedia('(width < 48rem)');
 
   const motif = motifDuFil(fil);
   const type = libelleDuType(t, fil);
@@ -93,9 +98,10 @@ export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFe
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-card" data-testid="conversations-dossier" data-fil={fil.conversation.id}>
-      {/* Téléphone et panneau superposé : retour, position, précédent / suivant. */}
+      {telephone && repliDuTelephone ? <DeclarerEnTete forme="detail" titre={t('filSignale')} repli={repliDuTelephone} /> : null}
+      {/* Panneau superposé : retour et titre ; au téléphone, c'est la barre de la coque qui les porte. Les deux : position, précédent / suivant. */}
       <div className="flex-none border-b border-border xl:hidden">
-        <div className="flex h-14 items-center gap-2 px-2">
+        <div className="hidden h-14 items-center gap-2 px-2 md:flex">
           <button
             type="button"
             onClick={onFermer}
@@ -106,13 +112,13 @@ export function DossierDuFil({ fil, lueA, position, onPrecedent, onSuivant, onFe
           </button>
           <p className="min-w-0 flex-1 truncate text-base font-semibold">{t('filSignale')}</p>
         </div>
-        <div className="flex items-center justify-between border-t border-border/70 px-4 py-1 text-detail text-muted-foreground">
-          <button type="button" disabled={!onPrecedent} onClick={onPrecedent} className="inline-flex h-9 items-center gap-1 disabled:opacity-40">
+        <div className="flex items-center justify-between border-t border-border/70 px-4 py-1 text-detail text-muted-foreground max-md:border-t-0 max-md:py-2">
+          <button type="button" disabled={!onPrecedent} onClick={onPrecedent} className="inline-flex h-9 items-center gap-1 disabled:opacity-40 max-md:relative max-md:h-auto max-md:after:absolute max-md:after:-inset-y-2.5 max-md:after:inset-x-0">
             <ChevronLeft className="size-4 stroke-2" aria-hidden="true" />
             {tAge('dossier.precedent')}
           </button>
           <span className="tabular-nums">{tAge('dossier.position', { n: position.n, total: position.total })}</span>
-          <button type="button" disabled={!onSuivant} onClick={onSuivant} className="inline-flex h-9 items-center gap-1 disabled:opacity-40">
+          <button type="button" disabled={!onSuivant} onClick={onSuivant} className="inline-flex h-9 items-center gap-1 disabled:opacity-40 max-md:relative max-md:h-auto max-md:after:absolute max-md:after:-inset-y-2.5 max-md:after:inset-x-0">
             {tAge('dossier.suivant')}
             <ChevronRight className="size-4 stroke-2" aria-hidden="true" />
           </button>

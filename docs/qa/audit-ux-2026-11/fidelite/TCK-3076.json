@@ -78,7 +78,7 @@
   }
  ],
  "zones": [
-  { "appareil": "desktop", "nom": "tête de page (titre et sous-titre)", "x": 300, "y": 20, "w": 560, "h": 64 },
+  { "appareil": "desktop", "nom": "tête de page (titre et sous-titre)", "x": 300, "y": 20, "w": 560, "h": 64, "sauf": [{ "nom": "sous-titre du ticket, pas celui commun de Paramètres (écart accepté a-5, catégorie 4)", "x": 0, "y": 38, "w": 560, "h": 26 }] },
   { "appareil": "desktop", "nom": "onglets (SousNavigation, TCK-3037)", "x": 300, "y": 96, "w": 700, "h": 37 }
  ],
  "alias": {

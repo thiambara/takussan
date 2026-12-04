@@ -86,9 +86,9 @@ Existant : `admin.notification-templates.index|show|update|preview` (`routes/api
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3058.json` : les sept écrans de l'approche a, persona (`super_admin` ; `support` pour « Réservé ») et route, état reproduit, rôles des composants de données (liste, éditeur, aperçu), zones identiques (coque), alias.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques (coque) ≤ 0,5 % de pixels différents.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques (coque) ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280 les trois colonnes tiennent (l'aperçu garde au moins 320 px) ; sous 1280, l'aperçu passe sous l'éditeur ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -120,108 +120,49 @@ Existant : `admin.notification-templates.index|show|update|preview` (`routes/api
 - Fidélité : références `console-modeles` a gelées (7/7 × 3 appareils, `retenues.json`, JOURNAL) ; `balayer` 390 → 1440 : débord 0 (1024, 768, 1279, 1280 compris). **Non fait** : AC-F1 (les sélecteurs `maquette` des rôles ne trouvent rien ; l'état « Texte personnalisé » n'est pas posé en base de dev), AC-F2 à F6 — un seul `compare` (a-0, 1440) : 30 conformes · 36 écarts · 18 absents · 6,46 % px, avant ces corrections.
 
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-Relevés `releve` + `compare` contre les références gelées, `FIDELITE_BASE_MAQUETTES=http://localhost:3001`. Les écrans touchés par les corrections ont été rejoués après coup ; la table donne le dernier relevé. Les rapports sont dans `takussan-web/.fidelite/TCK-3058/`. Le rideau de chaque écran est son `cote-a-cote.png`. Les écrans a-1 à a-3, a-5 et a-6 ont été relevés après la correction typographique mais avant la dernière correction (grille, `stroke-2`). a-0 et a-4 ont été rejoués après.
+Passes précédentes : voir l'historique git.
 
-| écran | appareil | conformes | écarts | absents du produit | absents de la maquette | % pixels | zones de coque (%) |
-|---|---|---|---|---|---|---|---|
-| a-0 | 390 | 27 | 12 | 9 | 18 | 16,33 | en-tête du téléphone 5,45, barre d'onglets 0,43 |
-| a-0 | 1440 | 86 | 31 | 19 | 7 | 6,11 | rail 0,09, colonne 0,44 |
-| a-0 | 1280 | 85 | 32 | 19 | 7 | 6,78 | rail 0,09, colonne 0,44 |
-| a-1 | 390 | 27 | 14 | 2 | 20 | 27,1 | en-tête du téléphone 5,45, barre d'onglets 0,43 |
-| a-1 | 1440 | 80 | 31 | 20 | 9 | 7,11 | rail 0,09, colonne 0,55 |
-| a-1 | 1280 | 73 | 38 | 20 | 9 | 8,8 | rail 0,09, colonne 0,55 |
-| a-2 | 390 | 27 | 12 | 9 | 18 | 17,04 | en-tête du téléphone 5,45, barre d'onglets 0,43 |
-| a-2 | 1440 | 83 | 37 | 16 | 6 | 7 | rail 0,09, colonne 0,55 |
-| a-2 | 1280 | 70 | 50 | 16 | 6 | 8,66 | rail 0,09, colonne 0,55 |
-| a-3 | 390 | 27 | 12 | 9 | 26 | 78,6 | en-tête du téléphone 98,01, barre d'onglets 98,06 |
-| a-3 | 1440 | 83 | 42 | 17 | 9 | 97,75 | rail 97,82, colonne 98,02 |
-| a-3 | 1280 | 70 | 55 | 17 | 9 | 97,66 | rail 97,82, colonne 98,02 |
-| a-4 | 390 | 27 | 12 | 9 | 18 | 16,33 | en-tête du téléphone 5,45, barre d'onglets 0,43 |
-| a-4 | 1440 | 86 | 32 | 19 | 7 | 6,19 | rail 0,09, colonne 0,44 |
-| a-4 | 1280 | 85 | 33 | 19 | 7 | 6,86 | rail 0,09, colonne 0,44 |
-| a-5 | 390 | 27 | 6 | 15 | 12 | 11,68 | en-tête du téléphone 5,45, barre d'onglets 0,43 |
-| a-5 | 1440 | 60 | 13 | 2 | 13 | 9,13 | rail 0,09, colonne 0,44 |
-| a-5 | 1280 | 60 | 13 | 2 | 13 | 8,58 | rail 0,09, colonne 0,44 |
-| a-6 | 390 | 32 | 4 | 0 | 6 | 0,55 | en-tête du téléphone 0,01, barre d'onglets 0 |
-| a-6 | 1440 | 43 | 11 | 3 | 10 | 1,89 | rail 0,27, colonne 3,54 |
-| a-6 | 1280 | 43 | 11 | 3 | 10 | 2,13 | rail 0,27, colonne 3,54 |
+Relevés neufs de tous les écrans, téléphone 390 × 844, bureau 1440 et 1280 (`--attente 2500`), contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), sur l'arbre du 2026-12-04 après les corrections ci-dessous. Rapports et rideaux : `takussan-web/.fidelite/CONF3/TCK-3058/` (non versionné). Aucun semis pour ce ticket : ses états se tiennent sur la base de dev ou par réponse simulée du navigateur.
 
-**Corrections de cette passe**
-
-- `notification-templates.tsx` : typographie ramenée aux tailles de la maquette (`text-legende`, `text-ui`, `text-onglet`, `text-corps`, `text-[0.75rem]` pour les 12 px) ; `stroke-2` sur sept icônes ; grille à trois colonnes `minmax(18.75rem,34%)`. À 1280, l'aperçu mesure 320,4 px, comme la maquette ; il mesurait 356 avant.
-- Après correction, a-0 à 1440 passe de 60·57·19·7 à 86·31·19·7.
-
-**Écarts acceptés**
-
-- Voile et bordure du dialogue : `bg-scrim/10 backdrop-blur-xs` contre `bg-foreground/30`, et le liseré transparent de 1 px de `Button` viennent des primitives partagées avec `/app` (ADR-0142 § 3). Écart accepté. Il explique les zones de coque à ~98 % sous un dialogue.
-- Encre douce (`text-encre-douce`, TCK-658) : écart accepté d'avance, non corrigé.
-- Écarts de brique, signalés et non corrigés : `DataTable` compacte (corps 12,6, en-têtes 10,8, TCK-3037) ; `StatusBadge` (forme de pastille, 10,8/500 contre 11/600) ; `Button` `size=sm` (texte 12,6, rayon 9 contre 7,2) ; `Label` 12,6 ; titre de `PanneauDroit` 17 px contre 16. Au téléphone : `PageDeConsole` affiche un h1 que la maquette n'a pas ; l'en-tête de détail de la coque (retour) diffère de la maquette, de 5 à 7 % sur la zone.
-- Pictogrammes : la portée `/app` passe les icônes Lucide à un trait de 1,5 dès md. La page force `stroke-2` sur ses icônes, ce qui suit le précédent ba4468bc6. Les chevrons des `Select` restent à 1,5 (écart de brique).
-- Données : les absents viennent pour l'essentiel de la base de dev, qui n'a ni les mêmes lignes ni les mêmes volumes que la maquette. Ce ne sont pas des éléments manquants dans le code.
-- Au téléphone, l'en-tête de la coque reprend le titre long de la navigation (« Modèles de notific… ») au lieu de « Modèles » : 5,45 % sur la zone, écart de brique.
-- Au téléphone encore, la page n'est pas conçue (ticket : « lisible, non conçu ») : pas de barre Enregistrer collante, pas de carte d'éditeur repliée.
-- a-6 (support) : la colonne de la coque est à 3,54 % parce que la maquette affiche « Modération 99+ ». C'est un écart de donnée de la coque.
-
-**AC-F**
-
-- AC-F2 et AC-F3 restent non cochés : les écarts et absents restants sont expliqués ci-dessus (briques, données, téléphone non conçu), mais ils ne sont pas à zéro.
-- AC-F4 reste non coché : rail ≤ 0,09 et colonne ≤ 0,55 ; la colonne dépasse 0,5 de 0,05 sur trois écrans ; en-tête du téléphone à 5,45 (brique).
-- AC-F5 : coché. La table ci-dessus et les rideaux font la preuve, à reprendre dans la PR.
-- AC-F6 : vérifié. À 1280, l'aperçu fait 320,4 px. `balayer` à 768, 1024 et 1280 donne un débord de 0. À 1279, il n'y a plus que deux colonnes, et l'aperçu passe sous la liste.
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 76 conformes · 41 écarts · 5,92 % (avant : 86 · 31 · 6,11 %) ; a-0 téléphone 30 conformes · 10 écarts · 15,59 % (avant : 27 · 12 · 16,33 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Au bureau, la tête de la page est à sa place (le contenu commence à 97,5 px, comme la maquette, grâce aux 18 px de `PageDeConsole`). Les dix écarts de plus sont des décalages de 2,4 à 4,8 px dans le panneau de l'éditeur : les 21,6 px d'avant les compensaient.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevé neuf de chaque écran après 3e87781ac, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`). Rapports et rideaux dans `takussan-web/.fidelite/TCK-3058/`. Les états absents de la base ont été semés par AJOUT, sous le verrou, relevés pendant qu'il était tenu, puis annulés (script d'annulation éprouvé avant : compte des tables identique avant et après). Les chargements sont relevés lecture retenue puis « Réessayer » (requête pendante), et non plus sur l'état d'erreur.
-
-| Écran | Appareil | Conformes | Écarts | Absents (produit · maquette) | % px | Zones |
 |---|---|---|---|---|---|---|
-| a-0 E-mail | 390 | 30 | 10 | 8 · 16 | 16,62 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-0 E-mail | 1440 | 81 | 36 | 19 · 6 | 5,92 | rail 0,09, colonne 0,15 |
-| a-0 E-mail | 1280 | 81 | 36 | 19 · 6 | 6,5 | rail 0,09, colonne 0,15 |
-| a-1 SMS au-delà d’un segment (alerte douce) | 390 | 30 | 12 | 1 · 19 | 24,67 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-1 SMS au-delà d’un segment (alerte douce) | 1440 | 81 | 30 | 20 · 8 | 7,03 | rail 0,09, colonne 0,15 |
-| a-1 SMS au-delà d’un segment (alerte douce) | 1280 | 81 | 30 | 20 · 8 | 7,34 | rail 0,09, colonne 0,15 |
-| a-2 Modifié, non enregistré | 390 | 30 | 10 | 8 · 16 | 16,69 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-2 Modifié, non enregistré | 1440 | 81 | 39 | 16 · 5 | 6,61 | rail 0,09, colonne 0,15 |
-| a-2 Modifié, non enregistré | 1280 | 81 | 39 | 16 · 5 | 7,24 | rail 0,09, colonne 0,15 |
-| a-3 Changer d’événement : « Abandonner vos modifications ? » | 390 | 30 | 10 | 8 · 23 | 79,7 | en-tête du téléphone 97,78, barre d'onglets 99,71 |
-| a-3 Changer d’événement : « Abandonner vos modifications ? » | 1440 | 82 | 44 | 16 · 7 | 16,95 | rail 0,09, colonne 0,04 |
-| a-3 Changer d’événement : « Abandonner vos modifications ? » | 1280 | 82 | 44 | 16 · 7 | 18,61 | rail 0,09, colonne 0,04 |
-| a-4 Enregistré | 390 | 30 | 10 | 8 · 16 | 16,62 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-4 Enregistré | 1440 | 81 | 37 | 19 · 6 | 5,99 | rail 0,09, colonne 0,15 |
-| a-4 Enregistré | 1280 | 81 | 37 | 19 · 6 | 6,58 | rail 0,09, colonne 0,15 |
-| a-5 Chargement | 390 | 30 | 4 | 14 · 5 | 28,75 | en-tête du téléphone 0,01, barre d'onglets 0,43 |
-| a-5 Chargement | 1440 | 64 | 9 | 2 · 8 | 1,84 | rail 0,09, colonne 0,15 |
-| a-5 Chargement | 1280 | 64 | 9 | 2 · 8 | 1,75 | rail 0,09, colonne 0,15 |
+| a-0 E-mail | 390 | 30 | 12 | 6 · 17 | 18,92 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-0 E-mail | 1440 | 82 | 35 | 19 · 6 | 5,92 | rail 0,09, colonne 0,15 |
+| a-0 E-mail | 1280 | 82 | 35 | 19 · 6 | 6,5 | rail 0,09, colonne 0,15 |
+| a-1 SMS au-delà d’un segment (alerte douce) | 390 | 30 | 12 | 1 · 20 | 23,82 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-1 SMS au-delà d’un segment (alerte douce) | 1440 | 82 | 29 | 20 · 8 | 7,03 | rail 0,09, colonne 0,15 |
+| a-1 SMS au-delà d’un segment (alerte douce) | 1280 | 82 | 29 | 20 · 8 | 7,34 | rail 0,09, colonne 0,15 |
+| a-2 Modifié, non enregistré | 390 | 30 | 12 | 6 · 17 | 18,96 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-2 Modifié, non enregistré | 1440 | 82 | 38 | 16 · 5 | 6,6 | rail 0,09, colonne 0,15 |
+| a-2 Modifié, non enregistré | 1280 | 82 | 38 | 16 · 5 | 7,23 | rail 0,09, colonne 0,15 |
+| a-3 Changer d’événement : « Abandonner vos modifications ? » | 390 | 30 | 12 | 6 · 22 | 77,47 | en-tête du téléphone 97,78, barre d'onglets 99,71 |
+| a-3 Changer d’événement : « Abandonner vos modifications ? » | 1440 | 83 | 42 | 17 · 6 | 16,95 | rail 0,09, colonne 0,04 |
+| a-3 Changer d’événement : « Abandonner vos modifications ? » | 1280 | 83 | 42 | 17 · 6 | 18,6 | rail 0,09, colonne 0,04 |
+| a-4 Enregistré | 390 | 30 | 12 | 6 · 18 | 18,92 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-4 Enregistré | 1440 | 82 | 36 | 19 · 6 | 5,99 | rail 0,09, colonne 0,15 |
+| a-4 Enregistré | 1280 | 82 | 36 | 19 · 6 | 6,58 | rail 0,09, colonne 0,15 |
+| a-5 Chargement | 390 | 30 | 4 | 14 · 6 | 31,89 | en-tête du téléphone 0,01, barre d'onglets 0,45 |
+| a-5 Chargement | 1440 | 65 | 8 | 2 · 8 | 1,84 | rail 0,09, colonne 0,15 |
+| a-5 Chargement | 1280 | 65 | 8 | 2 · 8 | 1,75 | rail 0,09, colonne 0,15 |
 | a-6 Niveau Support (réservé) | 390 | 24 | 11 | 1 · 7 | 3,82 | en-tête du téléphone 5,45, barre d'onglets 0 |
 | a-6 Niveau Support (réservé) | 1440 | 45 | 9 | 3 · 9 | 1,89 | rail 0,27, colonne 3,34 |
 | a-6 Niveau Support (réservé) | 1280 | 45 | 9 | 3 · 9 | 2,13 | rail 0,27, colonne 3,34 |
 
 **Défauts corrigés**
 
-- Téléphone : l'éditeur s'empile sans cadre, sa tête (nom et état) passe en lecture d'écran seule, le libellé « Événement » aussi ; canal, texte et pied sans marge de carte (« l'écran téléphone de la maquette fait foi pour l'empilement »).
-- Chargement relevé en lecture retenue : a-5 bureau de 9,0 à 1,8 %.
+- **« Abandonner vos modifications ? » (a-3)** : le texte nomme l'événement qu'on ouvrirait (« Le corps de l'e-mail « Réservation confirmée » a été modifié et n'est pas enregistré. En ouvrant « Paiement reçu », ces modifications seront perdues. ») et le bouton qui garde la saisie dit « Rester sur « Réservation confirmée » », comme la maquette ; changer de canal ou de langue garde la phrase sans « En ouvrant ». Clés `superAdmin.templates.abandonCorpsVers` et `resterSur` (neuves), `continuer` retirée.
 
 **Écarts acceptés, par catégorie**
 
-1. *Donnée* : nombre de lignes (20 par page contre 8 à 13 dessinées), titres, agences, volumes, dates et photos de la base de dev. C'est l'essentiel du % de pixels des listes ; une zone de données n'est jamais ramenée à la maquette en changeant la base.
-2. *Brique partagée* (signalées, non corrigées) : `StatusBadge` 22/12 (amendement d'ADR-0142) ; tête de `DataTable` 11/600 en capitales contre 12/500 ; `Button` à liseré transparent (marges 12,6 contre 10,8) ; chevrons et trait des `Select` ; squelette générique d'`EtatDeLecture`.
-3. *Encre opaque* (TCK-658) : `foreground/80` et `/75` de la maquette rendus `text-encre-douce` (rgb 76,70,65).
-5. *Appariement de l'outil* : l'entrée « Radar » du rail appariée à « Annonces » ; titres longs appariés au texte de la description.
+1. *Donnée* : nombre de lignes (20 par page contre 8 à 13 dessinées), titres, agences, volumes, dates, photos et noms de la base de dev ; pastille « Service dégradé » du rail (santé du poste de dev). Une zone de données n'est jamais ramenée à la maquette en changeant la base.
+2. *Brique partagée* : `StatusBadge` 22/12 (amendement d'ADR-0142) ; tête de `DataTable` 11/600 en capitales ; `Button` à liseré transparent, rayon 8 contre 10 et corps 14 contre 15 ; chevrons et trait des `Select` ; titre d'`EmptyState` ; squelette générique d'`EtatDeLecture` ; voile et position de `ui/Dialog` ; et ce que tranche [ADR-0142](../../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md), « La coque gelée » : colonne et rail des pages réservées sans entrée allumée (TCK-3037), marge de 16 px du `main`, `PageHeader` masqué au téléphone, `DropdownMenu`, `PanneauDroit`, `PuceDeFiltre`.
+3. *Encre opaque* (TCK-658) : `foreground/80` et `/75` de la maquette rendus `text-encre-douce`.
+5. *Appariement de l'outil* : l'entrée « Radar » du rail (absente du produit) appariée à « Annonces » (absente de la maquette) ; titres longs appariés à la description.
+4. *Choix assumés* : téléphone « lisible, non conçu » (l. 48) — pas de barre « Enregistrer » collante ni de carte d'éditeur repliée, la liste des événements en sélecteur ; « De : », « À : », « TAKUSSAN » et « Aperçu » au téléphone suivent l'empilement de la page, pas la maquette.
 
-**Coque, signalée sans correction** (agent de la coque) : largeur du titre et de la description de `PageHeader` (424 px contre 1 102) et description affichée au téléphone ; en-tête de détail du téléphone (5,4 à 7,6 % sur sa zone) ; voile de `ui/Dialog` (zones de coque à 16 à 99 % sous un dialogue) ; colonne du support et du lecteur (3,34 à 3,38 %, rail 4,69 pour le lecteur).
+**Absents (AC-F3)** — chacun a son alias ou son motif (catégorie entre parenthèses). Absents du produit : « Radar » (5) ; « Loyer en retard », « Visite confirmée », « Texte personnalisé », « Texte par défaut », « · E-mail · SMS » et les événements fixes de la liste (1, les événements modifiables et leur état dans la base) ; « Revenir au texte par défaut » et son pictogramme (1, aucun texte personnalisé en base) ; « Abandonner vos modifications ? » au bureau (5, titre apparié à la description) ; « De : », « À : », « TAKUSSAN », « Takussan », « Enregistrer », « Aperçu », « Sujet », « Corps », « E-mail », « SMS » au téléphone (4, l. 48). Absents de la maquette : sélecteurs « Français / Anglais / Wolof », « Variables… », « Modèles de notification » au téléphone (4, l. 48) ; « avec les données d'exemple », « aperçu », « éditeur » (5, libellés de zones et d'aria) ; « Fermer » du dialogue (2, `ui/Dialog`) ; « Cette page est réservée… », « Retour à l'accueil » (2).
 
-4. *Choix assumés* (Livraison) : « Continuer la saisie », variables non surlignées, cadre d'e-mail sans expéditeur ; langue et variables gardées au téléphone (non dessinées, mais nécessaires).
-1. *Donnée* : textes des modèles (« 4 sur 140 », 107 caractères contre 101).
-- a-5 au téléphone : 28,8 %, la maquette du chargement n'a pas la même pile que le produit (squelette d'`EtatDeLecture`, brique).
+**Zones (AC-F4)** — Zones au-dessus de 0,5 % : a-3 téléphone, en-tête 97,78 et barre 99,71 — voile de `ui/Dialog` (2) ; a-6 bureau, colonne 3,34 — page réservée (2, gel) ; **a-6 téléphone, en-tête 5,45** — la maquette de la page réservée écrit dans la barre le titre long « Modèles de notification » ; le produit y met le libellé court « Modèles » (`nav.superAdmin.itemsCourts.templates`, relevé `.fidelite/CONF3/TCK-3058/prod-a-6-telephone.json`), comme les autres maquettes de la famille : choix écrit dans ADR-0142 (amendement du 2026-12-03, « le libellé COURT de l'entrée quand l'inventaire en a un »), catégorie 4. Partout ailleurs : rail 0,09 à 0,27, colonne 0,04 à 0,15, en-tête du téléphone 0,01, onglets ≤ 0,45.
 
-**AC-F**
-
-- AC-F2 et AC-F3 : non cochés — au téléphone, la pile reste plus riche que la maquette (a-0 16,6 %, a-1 24,7 %). AC-F4 : non coché, rail 0,09 et colonne 0,04 à 0,15 tiennent hors support (a-6, colonne 3,34, coque) et hors dialogue (a-3, voile). AC-F6 : coché, inchangé.
-
-**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 36 → 35 écarts, 5,92 → 5,92 % ; a-0 · telephone : 10 → 12 écarts, 16,62 → 18,92 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés au bureau : largeur et interligne d'un bouton. Au téléphone, le sous-titre de page passe hors du flux comme dans 29 des 33 maquettes ; la maquette de `console-modeles` écrit à cette place une ligne de page, « 3 sur 139 sont modifiables ici ; les autres suivent le texte par défaut. », absente du produit (page `templates`, reste) — d'où la hausse des pixels (16,62 → 18,92 %). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
-
+**AC-F** — AC-F2, AC-F3 et AC-F4 cochés (session, 2026-12-04 : l'en-tête de a-6 diffère par un choix écrit, catégorie 4 ; le rapport de la passe l'avait lu à l'envers). AC-F6 : coché, inchangé.

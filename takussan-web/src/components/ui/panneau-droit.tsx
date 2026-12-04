@@ -111,6 +111,10 @@ function PanneauDroit({
             // ADR-0133 (TCK-2995) — en saisie, sous `xl`, calé sur la fenêtre visible.
             "max-xl:saisie:top-[var(--vue-top,0px)] max-xl:saisie:bottom-auto max-xl:saisie:h-[var(--vue-h,100dvh)]",
             plein && "bg-background text-foreground",
+            // Coque gelée (2026-12-04, ADR-0142) — sous la console, au régime latéral, le panneau commence SOUS le liseré
+            // de 4 px de la coque, comme dans toutes ses maquettes (`PanneauDroit` de `f10-pieces`, `Panneau` de
+            // `f12-pieces`, `console-alertes` : y = 4) ; hors de la console, toute la hauteur, comme avant.
+            "xl:portee-console:top-[0.25rem]",
             "data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none",
             className
           )}
@@ -137,7 +141,10 @@ function PanneauDroit({
           ) : (
             <div
               data-slot="panneau-droit-en-tete"
-              className="flex h-14 flex-none items-center gap-2 border-b border-border pr-2 pl-5"
+              // Coque gelée (2026-12-04, ADR-0142) — sous la console, au régime latéral, la tête de la majorité des maquettes
+              // (`PanneauDroit` de `f10-pieces` : six panneaux) : `py-3.5`, titre et croix en haut, hauteur selon le
+              // contenu (57,6 px au bureau) ; hors de la console, `h-14` centrée, comme avant.
+              className="flex h-14 flex-none items-center gap-2 border-b border-border pr-2 pl-5 xl:portee-console:h-auto xl:portee-console:items-start xl:portee-console:py-3.5"
             >
               {/* ADR-0142 (amendement du 2026-12-03) — `text-titre-panneau` : 17 px hors de la console, 16 sous elle. */}
               <SheetTitle className="min-w-0 flex-1 truncate text-titre-panneau font-semibold">{titre}</SheetTitle>

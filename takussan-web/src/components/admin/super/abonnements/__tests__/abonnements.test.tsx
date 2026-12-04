@@ -181,8 +181,10 @@ describe('Abonnements — les plans', () => {
     expect(essai).toHaveTextContent('20 · ∞ · ∞');
     expect(document.body.textContent).not.toMatch(/XOF|Free\b/);
     expect(screen.getByTestId('abonnements-compte-plans')).toHaveTextContent('3');
+    // Le compte de l'onglet « Abonnements des agences » (maquette) : une seule lecture, celle de la vue par défaut.
     await api.auRepos();
-    expect(lectures('/api/admin/subscriptions')).toHaveLength(0);
+    expect(lectures('/api/admin/subscriptions')).toHaveLength(1);
+    expect(screen.getByTestId('abonnements-compte-agences')).toBeInTheDocument();
   });
 
   it('aucun plan : le vide dit quoi faire', async () => {

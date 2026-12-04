@@ -208,7 +208,13 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
   const minutesDepuis = derniere?.at ? Math.max(0, Math.round((file.dataUpdatedAt - new Date(derniere.at).getTime()) / 60_000)) : null;
   const etatVide = (
     <EmptyState
-      icon={<ShieldCheck className="size-8 text-success stroke-2" aria-hidden="true" />}
+      icon={
+        // CONF-3 (a-15) — la maquette a deux vides : le bureau (`FileVide`) dessine `ShieldCheck` 24 px, le téléphone `CircleCheckBig` 36 px.
+        <>
+          <ShieldCheck className="size-6 text-success max-md:hidden" strokeWidth={1.75} aria-hidden="true" />
+          <CircleCheckBig className="size-9 text-success md:hidden" strokeWidth={1.5} aria-hidden="true" />
+        </>
+      }
       title={t('vide.titre')}
       description={
         derniere?.by && minutesDepuis !== null

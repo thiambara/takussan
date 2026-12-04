@@ -144,42 +144,9 @@ _(à remplir par implementing-specs)_
 - AC-F2 à F5 NON prouvés : les personas de `fidelite.mjs releve` s'arrêtent au second facteur de la console (`super-admin` absente, `console-support` sur « Confirmez que c'est bien vous ») ; la comparaison reste à faire avec un jeton d'opérateur.
 - **Passe de fidélité 08 (2026-12-03)** : relevés avec les jetons d'opérateur (`console-*`, preuve du second facteur), écrans 0, 4, 5, 6 à 390, 1440 et 1280 (a-6 = super-admin : la base de dev est en incident, courrier au pilote `log`). Corrigés : date en minuscules, haut de page, titre 22 px au téléphone, boutons de file 32 px `rounded-md` en px fixes, icônes 16 px, trait 2 des chevrons, nom de la destination à côté de chaque chiffre de « Ce mois » (test rouge avant), téléphone : « À traiter » sur le fond, files vides et actions de l'équipe non montrées, bandeau en deux lignes (incident teinté, alertes sur la carte, test AC6 adapté). Rapports (conformes · écarts · absents produit · absents maquette, % page) : a-0 tél 28·19·11·8 6,97 %, 1440 57·45·24·9 14,9 % ; a-6 tél 34·15·7·7, 1440 62·40·24·9 6,6 % ; a-4 tél 22·12·3·15, 1440 42·47·3·6 ; a-5 tél 26·15·8·5, 1440 51·38·12·5 ; zones de la coque toutes ≤ 0,5 % au bureau. AC-F2 à F5 restent ouverts : écarts de données (file santé et comptes signalés absents de l'API, heure au lieu de « il y a », comptes de la base de dev) motivés dans la fiche, mais le bandeau n'a pas de zone propre et les écrans 1 à 3 ne sont pas relevés.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones de la coque |
-|---|---|---|---|---|---|
-| a-0 · téléphone | 30 | 21 | 7 · 12 | 7,2 | ≤ 0,43 |
-| a-0 · 1440 | 62 | 54 | 10 · 19 | 8,63 | ≤ 0,41 |
-| a-0 · 1280 | 62 | 54 | 10 · 19 | 9,26 | ≤ 0,41 |
-| a-2 · téléphone | 27 | 16 | 15 · 8 | 7,35 | ≤ 0,43 |
-| a-2 · 1440 | 60 | 31 | 2 · 6 | 4,27 | ≤ 0,41 |
-| a-2 · 1280 | 60 | 31 | 2 · 6 | 4,51 | ≤ 0,41 |
-| a-3 · téléphone | 29 | 21 | 8 · 14 | 7,33 | ≤ 0,43 |
-| a-3 · 1440 | 62 | 53 | 12 · 20 | 8,38 | ≤ 0,41 |
-| a-3 · 1280 | 62 | 53 | 12 · 20 | 8,99 | ≤ 0,41 |
-| a-4 · téléphone | 21 | 14 | 2 · 15 | 5,89 | ≤ 0,43 |
-| a-4 · 1440 | 47 | 43 | 2 · 6 | 3,83 | ≤ 0,41 |
-| a-4 · 1280 | 47 | 43 | 2 · 6 | 4,01 | ≤ 0,41 |
-| a-5 · téléphone | 26 | 21 | 2 · 7 | 6,83 | ≤ 0,43 |
-| a-5 · 1440 | 56 | 38 | 7 · 8 | 4,77 | ≤ 0,28 |
-| a-5 · 1280 | 56 | 38 | 7 · 8 | 5,06 | ≤ 0,28 |
-| a-6 · téléphone | 39 | 13 | 4 · 11 | 6,19 | ≤ 0,43 |
-| a-6 · 1440 | 70 | 45 | 11 · 19 | 5,62 | ≤ 0,41 |
-| a-6 · 1280 | 70 | 45 | 11 · 19 | 6,13 | ≤ 0,41 |
-
-États reproduits en patchant `console/home` dans la page (perturbateurs : santé ok, files vides, file indisponible) — aucune donnée écrite. Corrigés dans cette passe : « Rien à traiter » porte l'heure de la dernière vérification (clé `superAdmin.accueil.aTraiter.videDetailVerifie`, fr/en/wo), et le bandeau ok la reprend quand rien n'est en cours (clé existante `sante.derniereVerification`, jusqu'ici inutilisée) — test « maquette a-2 » ajouté.
-
-Écarts acceptés (en plus de ceux de la fiche) :
-- Données de la base de dev (comptes, noms, heures).
-- Largeur de « Santé › », « Paiements › » : la maquette mesure le texte et l'icône comme un seul nœud.
-- Bouton primaire : bord transparent de 1 px de la primitive `Button` (`components/ui`) — écart de brique signalé.
-- a-1 (chargement) non atteignable par l'outil : le serveur amorce les données ; couvert par les tests.
-
-AC-F4 coché : zones de la coque ≤ 0,5 % sur tous les écrans. AC-F2/F3/F5 restent ouverts (rideau à valider par la session, écart de brique). Rapports : `takussan-web/.fidelite/TCK-3038/`.
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 56 conformes · 53 écarts · 15,87 % (avant : 62 · 54 · 8,63 %) ; a-0 téléphone 30 conformes · 20 écarts · 7,54 % (avant : 30 · 21 · 7,2 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Au bureau, l'état du jour diffère de la maquette : une alerte « E-mail dégradé » ouvre l'accueil, et les données sont celles de décembre. Les 15,87 % et la baisse des conformes (62 → 56) viennent de cet état, pas des briques ; la mesure n'est pas comparable à l'avant.
-
-### Fidélité (clôture du 2026-12-04)
+Passes précédentes (2026-12-03, coque, briques, coque gelée) : voir l'historique git. Le bloc ci-dessous reprend la clôture du 2026-12-04 et la vérifie par un relevé frais sur l'arbre courant (`takussan-web/.fidelite/CLO3C/`).
 
 Relevés frais (passe CLO-08b), écrans 0, 2 à 6 × téléphone 390, 1440, 1280. Les états se font **par doublure de la
 réponse d'accueil** (`releve --fixtures`, la lecture repassant par le navigateur après `relire-accueil.js`), et a-6 par
@@ -246,5 +213,4 @@ d'état vide et d'échec qu'au bureau, où ils sont comparés (a-2 et a-3 à 144
 dans une maquette qui n'est pas versionnée n'apporterait pas de preuve de plus. Avec ces deux exceptions, chacun des
 18 relevés a ses écarts classés ou corrigés : **AC-F2 et AC-F3 cochés.**
 
-**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-1 · bureau-1440 : 10 écarts, 15,43 % ; a-1 · telephone : 20 écarts, 7,54 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Pas de relevé de clôture comparable sur cet écran (a-1, accueil). Zones de la coque : rail 0,09 %, colonne 0,01 %, en-tête 0,01 %, barre 0,43 % — toutes ≤ 0,5 %. Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
-
+**Relevé de contrôle (clôture finale, 13:00)** — a-0, `--fixtures accueil-super.json` (appliquée : `console/home`, `health`), arbre courant : bureau 1440 78 conformes · 37 écarts · 14 · 2 absents · 3,34 % (rail 0 %, colonne 0,01 %) ; téléphone 38 · 14 · 6 · 5 · 4,27 % (en-tête 0,01 %, onglets 0,08 %). L'écart au tableau vient de la base (cat. 1) : la boîte « À traiter » compte moins de files ce jour (330 contre 474 px, d'où les lignes « Ouvrir », « Modération », chevrons à −48 / −95,5 / −144 px) ; le reste est classé ci-dessus (encre de la colonne cat. 3, bordure de `Button` cat. 2, chevrons et libellés relevés avec leur lien cat. 5). AC-F2, F3 et F4 restent cochés.

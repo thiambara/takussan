@@ -80,9 +80,9 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/privacy-r
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3089.json` : les sept écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque, état « Réservé »), alias ; références **gelées par ce ticket**.
-- [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, panneau ouvert, la table garde Échéance, Type, Demandeur sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -103,78 +103,29 @@ _(à remplir par implementing-specs)_
 - Écarts : pas de « Ce qui est demandé » libre (aucune colonne) ; journal par `PhraseDAction` ; panneau 480 px ; bandeau « sous 7 jours » ; pas de « Prendre la demande » (statut dans la preuve). Fiche : `fidelite/TCK-3089.json`.
 - AC-F2 à F5 : références gelées, comparaison écran par écran à faire en PR (non relevée ici).
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-Dernier relevé, après la dernière modification, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9).
+Passes précédentes (2026-12-03, clôture, 09b, briques, coque gelée) : voir l'historique git.
 
-| écran · appareil | conformes | écarts | absents | % pixels |
-|---|---|---|---|---|
-| console-f09-droits a-0 · telephone | 14 | 2 | 10 | 12.83 % |
-| console-f09-droits a-0 · bureau-1440 | 31 | 34 | 28 | 4.2 % |
-| console-f09-droits a-0 · bureau-1280 | 31 | 34 | 28 | 4.57 % |
-| console-f09-droits a-1 · telephone | 14 | 2 | 10 | 12.83 % |
-| console-f09-droits a-1 · bureau-1440 | 31 | 27 | 48 | 9.26 % |
-| console-f09-droits a-1 · bureau-1280 | 31 | 27 | 48 | 10.01 % |
-| console-f09-droits a-2 · telephone | 14 | 2 | 10 | 12.83 % |
-| console-f09-droits a-2 · bureau-1440 | 31 | 31 | 42 | 9.34 % |
-| console-f09-droits a-2 · bureau-1280 | 31 | 31 | 42 | 10.05 % |
-| console-f09-droits a-3 · telephone | 14 | 2 | 10 | 12.83 % |
-| console-f09-droits a-3 · bureau-1440 | 31 | 50 | 40 | 81.35 % |
-| console-f09-droits a-3 · bureau-1280 | 31 | 50 | 40 | 79.15 % |
-| console-f09-droits a-5 · telephone | 17 | 2 | 7 | 0.55 % |
-| console-f09-droits a-5 · bureau-1440 | 24 | 7 | 9 | 1.37 % |
-| console-f09-droits a-5 · bureau-1280 | 24 | 7 | 9 | 1.54 % |
-| console-f09-droits a-6 · telephone | 14 | 3 | 9 | 0.58 % |
-| console-f09-droits a-6 · bureau-1440 | 18 | 7 | 9 | 1.36 % |
-| console-f09-droits a-6 · bureau-1280 | 18 | 7 | 9 | 1.53 % |
-
-**Corrections de cette passe** : aucune correction de page dans cette passe.
-
-**Écarts acceptés ou restants** :
-- écran 3 (« Enregistrer une demande reçue ») relevé à l'état initial : la maquette montre le type choisi, un compte trouvé et le texte saisi ; le produit présente le type en puces et une rangée « Nom du demandeur / Contact » en plus — écart de page non résolu, plus le voile de `Dialog` (94 %) ;
-- écran 4 (registre vide) non relevé : quatre demandes en base, aucune suppression permise ;
-- tête de page à 1,19 % à 1280 sur les écrans à panneau ouvert.
-
-**Écarts de brique signalés** (même écart sur toutes les pages de la famille ; non corrigés ici — coque et briques sont à la passe de la famille 8) :
-- `PageDeConsole` : `space-y-6` (21,6 px) entre l'en-tête et le contenu, contre `pt-5` (18 px) des maquettes ; au téléphone, l'en-tête de page (titre, sous-titre, actions) est rendu alors que les maquettes téléphone n'ont que la barre du haut.
-- `Button` `sm` / `default` dans la console : 28,8 px, rayon 9 px, filet, 12,6 px, contre `BoutonConsole` (32 px, rayon 7,2 px, 13 px). Les pages de la famille le surchargent au cas par cas (`h-[2rem] px-3 text-ui`) là où cette passe l'a touché.
-- `PuceDeFiltre` taille `sm` : 28,8 px contre 30 px.
-- `DataTable` : cellules en `text-sm` (12,6 px) contre 13 px ; en-têtes 10,8 px, graisse 500, sans capitales ni interlettrage, contre 11 px, 600, capitales, 0,05 em (déjà motivé par TCK-2688 pour la casse).
-- `StatusBadge` : 10,8 px et 21,6 px de haut contre la pastille de 12 px et 22 px.
-- Icônes lucide : trait 1,5 partout contre 2 dans les maquettes.
-- `Dialog` / `RecapitulatifDuGeste` : boîte centrée verticalement sur un voile flouté, contre la boîte posée à 64 px du haut sur un voile sans flou — d'où 79 à 91 % de pixels différents sur tout écran de dialogue (la boîte elle-même se compare par ses ancres).
-- Barre d'onglets du téléphone (coque) : entrées et onglet actif différents de la maquette de la page (« Menu » actif au lieu de l'entrée de la famille).
-
-Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-3089/<page>/a-<écran>-<appareil>/` (non versionné).
-
-AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 31 conformes · 34 écarts · 4,02 % (avant : 31 · 34 · 4,2 %) ; a-0 téléphone 14 conformes · 2 écarts · 12,14 % (avant : 14 · 2 · 12,83 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-**Écart de page fermé (2026-12-03, passe des quatre écarts)** — « Enregistrer une demande reçue » : le type se choisit comme dans la maquette (cadres de 36 px bordés, rond peint, coché en bord primaire et fond primaire à 6 %, sur `ui/radio-group`), plus en puces. Relevé avec le dialogue ouvert et « Rectification » coché (perturbation) : a-3 bureau 1440 · 31 conformes · 50 écarts · 40 absents · 79,19 % ; bureau 1280 · 31 · 50 · 40 · 76,72 % (le pourcentage reste celui du voile et de la position de `Dialog`, écart de brique). Le cadre « Rectification » mesure 122,3 × 36 px contre 123,9 × 36 ; ses écarts restants sont de position (dialogue centré). Test : `droits.test.tsx` (« le type se choisit comme dans la maquette »), rouge avant (les puces n'étaient pas le radio de la partie connectée), vert après. Écarts acceptés :
-- **rangée « Nom du demandeur / Contact du demandeur »** (absente de la maquette) : elle sert une demande dont l'auteur n'a pas de compte — sans elle, une demande reçue par courrier d'une personne inconnue de Takussan ne s'enregistre pas (`requester_name` est exigé par l'API) ;
-- **« Ce qui est demandé »** (champ de la maquette) : l'API n'a aucune colonne pour le texte de la demande (`StorePrivacyRequestRequest` : type, canal, nom, contact, compte, date) — un contenu à livrer, pas un écart de mise en forme ;
-- libellé « Type de demande » (maquette : « Type ») : la clé existante, lue aussi par le filtre de la file.
-Rapports : `takussan-web/.fidelite/TCK-3089/ecarts4/`.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevés frais après la dernière modification de la page (outil `scripts/fidelite/fidelite.mjs`, fiche `TCK-3089.json` qui étend `TCK-3036.json`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9), contre les références gelées. Les écrans non listés ne sont pas reproductibles (motif plus bas).
+Relevés frais de tous les écrans de la fiche, après la dernière modification de la page : outil `scripts/fidelite/fidelite.mjs`, `releve` en série (`--attente 2500`), puis `compare` contre les références gelées. La fiche `TCK-3089.json` étend `TCK-3036.json`. Appareils : téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9). Front `localhost:3001`, API `:8002`. Les états absents de la base de dev sont semés dans des lignes NEUVES, sous le verrou `semis`, puis annulés : différence des tables après annulation limitée à `jobs` et `scheduled_task_runs` (le planificateur), plus les lignes `activity_log` « consultation de données personnelles » que la lecture d'une fiche écrit (comportement du produit, non semé). Les états vides passent par `--fixtures` (lecture BFF réécrite), les chargements par un perturbateur qui retient la lecture puis `resetQueries`. Rapports : `takussan-web/.fidelite/CLO3/TCK-3089/` (non versionné).
 
 | écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
 |---|---|---|---|---|---|
-| droits a-0 · telephone | 30 | 4 | 2 · 7 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| droits a-0 · 1440 | 70 | 35 | 12 · 13 | 3,85 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| droits a-0 · 1280 | 70 | 35 | 12 · 13 | 4,11 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| droits a-1 · telephone | 30 | 4 | 2 · 7 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| droits a-1 · 1440 | 70 | 28 | 10 · 35 | 9,5 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| droits a-1 · 1280 | 70 | 28 | 10 · 35 | 10,2 | rail 0,09 · colonne 0,03 · tête de page 1,19 |
-| droits a-2 · telephone | 30 | 4 | 2 · 7 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| droits a-2 · 1440 | 70 | 32 | 9 · 31 | 9,9 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| droits a-2 · 1280 | 70 | 32 | 9 · 31 | 10,64 | rail 0,09 · colonne 0,03 · tête de page 1,19 |
-| droits a-3 · telephone | 30 | 4 | 2 · 7 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| droits a-3 · 1440 | 70 | 51 | 15 · 21 | 14,22 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| droits a-3 · 1280 | 70 | 51 | 15 · 21 | 15,58 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-0 · telephone | 30 | 5 | 1 · 6 | 5,24 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-0 · 1440 | 73 | 33 | 11 · 12 | 3,12 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-0 · 1280 | 74 | 32 | 11 · 12 | 3,43 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-1 · telephone | 30 | 5 | 1 · 6 | 5,24 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-1 · 1440 | 71 | 27 | 10 · 35 | 6,49 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-1 · 1280 | 71 | 27 | 10 · 35 | 7,04 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-2 · telephone | 30 | 5 | 1 · 6 | 5,24 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-2 · 1440 | 71 | 32 | 8 · 30 | 6,76 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-2 · 1280 | 71 | 32 | 8 · 30 | 7,35 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-3 · telephone | 30 | 5 | 1 · 6 | 5,24 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-3 · 1440 | 73 | 49 | 14 · 20 | 13,57 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-3 · 1280 | 74 | 48 | 14 · 20 | 15,11 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-4 · telephone | 30 | 5 | 1 · 6 | 5,24 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
+| droits a-4 · 1440 | 70 | 15 | 0 · 20 | 5,44 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| droits a-4 · 1280 | 70 | 15 | 0 · 20 | 5,44 | rail 0,09 · colonne 0,03 · tête de page 0 |
 | droits a-5 · telephone | 27 | 9 | 0 · 7 | 3,4 | en-tête 0,01 · onglets 0 · barre du haut 0,01 |
 | droits a-5 · 1440 | 49 | 9 | 0 · 8 | 1,37 | rail 0,17 · colonne 0 · tête de page 0 |
 | droits a-5 · 1280 | 49 | 9 | 0 · 8 | 1,54 | rail 0,17 · colonne 0 · tête de page 0 |
@@ -182,69 +133,26 @@ Relevés frais après la dernière modification de la page (outil `scripts/fidel
 | droits a-6 · 1440 | 37 | 9 | 0 · 8 | 1,36 | rail 0,09 · colonne 0 · tête de page 0 |
 | droits a-6 · 1280 | 37 | 9 | 0 · 8 | 1,53 | rail 0,09 · colonne 0 · tête de page 0 |
 
-**Défauts corrigés** (`PrivacyRequestsConsole.tsx`, `droits/PanneauDeDemande.tsx`, `droits/RechercheDeCompte.tsx`, `PrivacyRequestChamps.tsx`, `CreatePrivacyRequestForm.tsx`) : colonne « Type » en 600 (contre 500) ; « Voir les urgentes » à 13 px ; icônes « Exporter » et « Enregistrer » à 12,6 px trait 2 ; textes du panneau à 13 px (`text-sm` → `text-ui`) et « Export de ses données » à 14 px ; « Joindre la preuve » à 32 px sur fond de carte ; libellés du formulaire à 13 px ; trait 2 des icônes (flèches, chevrons, alerte, fermer, dépôt) ; `text-xs` → `text-detail`.
+États : base de dev (demandes de Coumba Diouf, Aminata Ba, Mamadou Kane, Lamine Gaye). a-1 et a-2 (panneau) par perturbateur, a-3 (« Enregistrer une demande reçue ») par perturbateur, a-4 par `--fixtures` (registre vide). Téléphone : références a-0 à a-4 identiques ; un relevé, copié.
+
+**Défauts corrigés** :
+- `PrivacyRequestsConsole.tsx` : le bandeau nomme, au bureau, qui est en retard et qui est proche (« Rectification de Coumba Diouf, échue depuis 3 jours ; effacement d'Aminata Ba, échéance le 7 déc. »), seulement quand la page porte toutes les urgentes du compte ; au téléphone, le bandeau reste sur une ligne. Clés `superAdmin.privacyRequests.urgences.detailRetard` et `detailProche` (fr, en ; `wo` = texte français). Tests : 2 cas neufs dans `droits.test.tsx`, rouges par ablation.
+- Jetons de vue aux jetons de la petite puce (30 px, 13 px, interligne 1,5 ; 28,8 / 12,6 / 18 avant) ; « Voir les urgentes » en interligne 1,5.
+- `droits/PanneauDeDemande.tsx` : panneau à 460 px (`xl:w-[28.75rem]!`, la maquette le pose à x 820 à 1280) : la zone « tête de page » passe de 0,79 % à 0 à 1280 (a-1, a-2). « En cours » en ton `primary` (terracotta), comme la maquette, au lieu de `info`.
 
 **Écarts acceptés propres à la page** :
-- **1 · Donnée** : demandeurs, échéances, canaux, preuves.
-- **2 · Brique** : écran 3 (dialogue « Enregistrer une demande ») sous le voile de `ui/Dialog` ; « Toutes » en `PuceDeFiltre` (28,8 contre 30 px).
-- **4 · Choix assumé** (`## Livraison`, « Écarts ») : pas de « Ce qui est demandé » libre ; panneau à 480 px ; bandeau « sous 7 jours » ; date d'échéance sous les jours restants (AC du ticket : « date en dessous ») et rattachement « qui » sous le contact. D'où des lignes de table de 56 à 60 px contre 40 px.
-- **5 · Appariement** : en-tête de colonne « Type » apparié au libellé du dialogue (écran 3).
+- **1 · Donnée** : demandeurs, échéances (« en retard de 3 j » contre 2), dates de réception, canaux, preuves, ordre des lignes.
+- **4 · Choix assumé** (`## Livraison`, « Écarts ») : jeton « Répondues » et filtre « Tous les types » (jetons Ouvertes · En retard · Répondues · Toutes) ; bandeau « sous 7 jours » ; pas de « Ce qui est demandé » libre ; journal par `PhraseDAction` ; pas de « Prendre la demande » (statut dans la preuve, d'où le formulaire « Garder la preuve de la réponse » du panneau) ; « Ouvrir sa fiche » (libellé de l'inventaire, `PanneauDeDemande`) contre « Voir sa fiche ». Le panneau n'est plus à 480 px : la ligne « panneau 480 px » de `## Livraison` est caduque.
+- **2 · Brique** : titre du dialogue « Enregistrer une demande reçue » en Bricolage (`ui/Dialog`) ; dialogue a-3 (13 à 15 %).
+- **5 · Appariement** : en-tête de colonne « Type » apparié au libellé du dialogue (a-3).
 
-**Ce qui reste** :
-- Alerte d'effacement (écran 1) : `triangle-alert` en rouge `rgb(183,1,16)` contre l'ocre `rgb(138,84,16)` de la maquette, à trancher (le ton rouge dit l'irréversible).
-- Zone « tête de page » à 1,19 % à 1280, écrans 1 et 2 (panneau ouvert) : le panneau recouvre l'extrémité de la tête de page. Signalé, non masqué.
-- Téléphone : 12,45 % sur les écrans 0 à 3, à cause de la tête de page `PageDeConsole` (brique). Les écrans 1 à 3 rendent la liste : le panneau et le formulaire ne s'ouvrent pas au téléphone (pas d'écriture au téléphone, `## Livraison`).
-- Écran 4 (registre vide) : non reproductible sans modifier les demandes existantes.
+**AC-F3** : « Voir sa fiche » (libellé, choix assumé ci-dessus) ; « Ce qui est demandé » et « Effacer son compte… » (`## Livraison`) ; « Journal de la demande » (`PhraseDAction`) ; « Tous » (filtre « Tous les types », `## Livraison`) ; « Portabilité » (demande répondue, donnée) ; motif commun pour le reste.
 
-**Écarts acceptés, par catégorie (BRIEF-CLOTURE)** — communs à la famille 9 :
-- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail et colonne à 97-99 % sous le voile de tout écran de dialogue ou de menu en feuille) ; filet transparent de `Button` (ADR-0142 §3 : `bordure 0 → 1` sur tous les boutons) ; pastille d'état 22/12 (ADR-0142, amendement) contre les pastilles de la maquette ; `X` de fermeture du dialogue 14,4 contre 18 px.
-- **3 · Encre opaque** (TCK-658) : entrées de la colonne `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
-- **5 · Appariement de l'outil** : la cellule de table de la maquette (`td`, 40 px, sans fond) appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; les libellés de menu appariés à la largeur de la feuille (`largeur 269,2 → ~110 px`).
+**AC-F4** : toutes les zones ≤ 0,5 % sur les 21 relevés.
 
-**Écarts de brique signalés, non corrigés ici** (fichiers interdits sans accord) :
-- `PageDeConsole` : au téléphone, la tête de page (titre, sous-titre, actions) est rendue alors que la maquette n'a que la barre du haut. D'où un décalage d'environ 99 px de tout le contenu, et la quasi-totalité des écarts et absents au téléphone.
-- `DebouncedSearchInput` : loupe 18 px trait 1,5 contre 15 px trait 1,75.
-- `DataTable` : en-têtes 23,7 px de haut contre 36 px.
-- `PuceDeFiltre` : 28,8 contre 30 px, interligne 18,6 contre 19,5 px.
-- `ui/DropdownMenu` : entrées 12,6 contre 13 px, interligne 18 contre 19,5 px.
-- `EmptyState` : description repliée sur deux lignes, sur une largeur différente.
-- En-tête de détail : « Retour aux … » contre le fil « … » de la maquette (coque).
+**Écarts acceptés communs à la famille** (ADR-0142, « La coque gelée (2026-12-04) », cités et non rouverts) :
+- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail, colonne et tête de page à 75-99 % sous le voile de tout dialogue, feuille ou visionneuse) ; filet transparent de `Button` (`bordure 0 → 1`) ; pastille d'état 22/12 ; `X` de fermeture 14,4 contre 18 px ; trait 2 contre 1,9 des icônes lucide ; `EmptyState` et `EtatDeLecture` (icône, largeur de la description).
+- **3 · Encre opaque** (TCK-658) : entrées de la colonne et icônes de la barre du téléphone `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
+- **5 · Appariement de l'outil** : cellule `td` de 40 px de la maquette appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; libellés appariés à un homonyme d'une autre région (en-tête de colonne et libellé de dialogue, puce et ligne) ; écrans du téléphone sans `ligne …` déclarée côté maquette (`AM ligne …`).
 
-Rapports : `takussan-web/.fidelite/CLO09/TCK-3089/` (non versionné).
-
-AC-F2 et AC-F3 restent ouverts : alerte d'effacement à trancher, téléphone sous `PageDeConsole`, absents sans alias. AC-F4 ouvert : « tête de page » à 1,19 % à 1280 (écrans 1 et 2, panneau ouvert).
-
-#### Passe 09b (2026-12-04) — l'ocre de l'alerte d'effacement
-
-**Décision de la session** : l'alerte d'effacement prend l'ocre (`warning`) de la maquette, comme tout avertissement. Le rouge reste sur le bouton qui efface.
-
-Ce qui était déjà en place :
-- La note du panneau (« … dépasse l'échéance du 7 déc. », `PanneauDeDemande`) est déjà `text-warning`, et le produit la rend : rien à changer.
-
-Ce que montre la comparaison :
-- L'écart venait de l'outil (5) : il appariait le triangle ocre de cette note à celui du bandeau d'urgence.
-- Dans la maquette, le bandeau d'urgence est un `lucide-circle-alert` rouge, que le produit dessinait en triangle.
-
-**Défaut corrigé** : l'icône du bandeau devient `CircleAlert` (rouge), comme dans la maquette.
-
-| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
-|---|---|---|---|---|---|
-| droits a-0 · telephone | 30 | 5 | 1 · 6 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| droits a-0 · 1440 | 70 | 36 | 11 · 12 | 3,85 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| droits a-0 · 1280 | 70 | 36 | 11 · 12 | 4,11 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| droits a-1 · telephone | 30 | 5 | 1 · 6 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| droits a-1 · 1440 | 70 | 29 | 9 · 35 | 9,5 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| droits a-1 · 1280 | 70 | 29 | 9 · 35 | 10,2 | rail 0,09 · colonne 0,03 · tête de page 1,19 |
-| droits a-2 · telephone | 30 | 5 | 1 · 6 | 12,45 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| droits a-2 · 1440 | 70 | 33 | 8 · 30 | 9,9 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| droits a-2 · 1280 | 70 | 33 | 8 · 30 | 10,64 | rail 0,09 · colonne 0,03 · tête de page 1,19 |
-
-**Restes et écarts acceptés** :
-- (1) Données. La seconde ligne du bandeau de la maquette (« Rectification de Coumba Diouf, échue depuis 2 jours ; effacement d'Aminata Ba… ») demande des données que l'API ne sert pas : −18 px.
-- (2) Brique. La « tête de page » à 1,19 % à 1280 (a-1 et a-2), en zone de brique.
-- Au téléphone, a-1 et a-2 rendent le même relevé que a-0 : la perturbation n'ouvre pas le panneau au téléphone. Ce n'est pas éprouvé.
-
-**AC-F** : inchangés (AC-F2, F3 et F4 ouverts ; AC-F5 et F6 cochés).
-
-**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 34 → 36 écarts, 4,2 → 4,12 % ; a-0 · telephone : 2 → 5 écarts, 12,83 → 5,24 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : 82 écarts de l'en-tête de table et des cellules (`DataTable` : 11 / 600 capitales, 36 / 40 px). Apparus : couleur du texte de la colonne (catégorie 3) ; colonnes de la table 3,3 px plus à gauche (`Type` à x 449,5 contre 452,8, largeurs automatiques des colonnes) ; icône d'alerte à `stroke-width` 2 contre 1,9 (maquette). Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
-
+**AC-F3 — absents, motif commun** : « Aller au contenu principal » (lien d'évitement `sr-only` du produit, absent des maquettes) et « Service dégradé » (pastille de la colonne quand le courrier de dev est en repli, état de l'environnement) sont absents de la maquette sur tous les écrans. Le fil « … » de la maquette contre « Retour aux … » du produit est l'en-tête de détail de la coque (ADR-0142, coque gelée). Tout autre absent est nommé ci-dessous avec sa catégorie.

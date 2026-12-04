@@ -65,7 +65,7 @@ export function FunnelChart() {
             ))}
           </SelectContent>
         </Select>
-        <span className="text-sm text-muted-foreground sm:ml-auto">{t('funnel.nested')}</span>
+        <span className="text-ui text-muted-foreground sm:ml-auto">{t('funnel.nested')}</span>
       </div>
       <EtatDeLecture
         chargement={query.isLoading}
@@ -99,8 +99,8 @@ export function FunnelChart() {
             </p>
             <ol className="mt-5 space-y-3">
               {rows.map((row, i) => (
-                <li key={row.stage} className="grid grid-cols-1 items-center gap-1.5 md:grid-cols-[12rem_1fr_11rem] md:gap-4">
-                  <span className="text-sm font-medium">{STAGES_NOMMEES.has(row.stage) ? t(`funnel.stages.${row.stage}`) : row.stage}</span>
+                <li key={row.stage} className="grid grid-cols-1 items-center gap-1.5 md:grid-cols-[12.5rem_1fr_11.875rem] md:gap-4">
+                  <span className="text-ui font-medium">{STAGES_NOMMEES.has(row.stage) ? t(`funnel.stages.${row.stage}`) : row.stage}</span>
                   <span className="relative h-7 rounded-md bg-muted/60">
                     <span
                       className="absolute inset-y-0 left-0 flex min-w-8 items-center justify-end rounded-md bg-primary pr-2 text-[0.75rem] font-semibold text-primary-foreground tabular-nums"
@@ -109,7 +109,7 @@ export function FunnelChart() {
                       {fmt.nombre(row.count)}
                     </span>
                   </span>
-                  <span className="text-[0.75rem] text-muted-foreground tabular-nums md:text-right">
+                  <span className="text-detail text-muted-foreground tabular-nums md:text-right">
                     {i === 0
                       ? t('funnel.start')
                       : row.rate_from_previous === null || row.rate_from_previous === undefined

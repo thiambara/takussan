@@ -263,6 +263,12 @@ export function DossierDeModeration({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {/* CONF-3 (a-19) — au téléphone, la maquette `DossierTel` pose « Lecture seule » en tête du dossier ; le pied ne garde que « Copier le lien ». */}
+        {!peutDecider ? (
+          <div className="px-4 pt-4 md:hidden">
+            <BandeauLectureSeule />
+          </div>
+        ) : null}
         <div className="border-b border-border px-5 pb-3 pt-3.5">
           <div className="flex flex-wrap items-center gap-2 text-detail text-muted-foreground">{surtitre}</div>
           <h2 className="mt-1 font-display text-lg font-semibold leading-snug tracking-[-0.01em]">{titre}</h2>
@@ -368,24 +374,21 @@ export function DossierDeModeration({
                   disabled={decider.isPending || !motifComplet(feuille, code, precision)}
                   onClick={() => decider.mutate(feuille)}
                 >
-                  {libelleDeDecision(t, principale.source_type, feuille)}
+                  {feuille === 'hide' && dossier.type === 'property' ? t('dossier.masquerEtVerrouiller') : libelleDeDecision(t, principale.source_type, feuille)}
                 </Button>
               </div>
             }
           >
-            <div className="space-y-3">
-              {feuille === 'hide' && dossier.type === 'property' ? <p className="text-ui text-muted-foreground">{t('dossier.verrou')}</p> : null}
-              <ChampsDuMotif
-                idMotif={`${idMotif}-feuille`}
+            <div className="space-y-4">
+              <MotifEnListe
+                id={`${idMotif}-feuille`}
                 idPrecision={`${idPrecision}-feuille`}
                 code={code}
                 onCode={onCode}
                 precision={precision}
                 onPrecision={setPrecision}
-                ouverte
-                onOuvrir={() => undefined}
-                desactive={false}
               />
+              {feuille === 'hide' && dossier.type === 'property' ? <RappelDuVerrou agence={dossier.agency?.name ?? null} /> : null}
               {erreur ? <p role="alert" className="text-ui text-muted-foreground">{erreur}</p> : null}
             </div>
           </FeuilleDuBas>
@@ -504,16 +507,98 @@ function ChampsDuMotif({
   );
 }
 
+/**
+ * CONF-3 (TCK-3052, a-4) — le motif de la feuille du bas au téléphone, comme la maquette (`CorpsRetrait`) : la liste des
+ * motifs en boutons radio de 44 px, la précision (obligatoire pour « Autre motif ») et ce qu'en garde le journal. Le
+ * bureau garde son sélecteur compact dans la barre d'action.
+ */
+function MotifEnListe({
+  id,
+  idPrecision,
+  code,
+  onCode,
+  precision,
+  onPrecision,
+}: {
+  readonly id: string;
+  readonly idPrecision: string;
+  readonly code: ModerationReasonCode | '';
+  readonly onCode: (code: ModerationReasonCode | '') => void;
+  readonly precision: string;
+  readonly onPrecision: (texte: string) => void;
+}) {
+  const t = useTranslations('superAdmin.moderation.dossier.motif');
+  const tRetrait = useTranslations('superAdmin.biens.retrait');
+  const tMotifs = useTranslations('common.moderationReasons');
+  const requise = code === 'other';
+  return (
+    <>
+      <fieldset id={id}>
+        <legend className="mb-1.5 text-ui font-medium">{t('libelle')}</legend>
+        <div className="overflow-hidden rounded-lg border border-border">
+          {MODERATION_REASON_CODES.map((m) => (
+            <label
+              key={m}
+              className={cn(
+                'flex h-11 cursor-pointer items-center gap-2.5 border-b border-border px-3 text-corps last:border-b-0',
+                code === m && 'bg-primary/[0.06] font-medium',
+              )}
+            >
+              <input type="radio" name={id} value={m} checked={code === m} onChange={() => onCode(m)} className="size-4 accent-primary" />
+              {tMotifs(m)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div>
+        <label htmlFor={idPrecision} className="mb-1.5 block text-ui font-medium">
+          {requise ? tRetrait('precisionExigee') : tRetrait('precision')}
+        </label>
+        <Textarea
+          profil="texte-long"
+          id={idPrecision}
+          value={precision}
+          onChange={(e) => onPrecision(e.target.value)}
+          placeholder={t('placeholderRetrait')}
+          rows={2}
+          maxLength={1000}
+        />
+        <p className="mt-1 text-detail text-muted-foreground">{tRetrait('precisionJournal')}</p>
+      </div>
+    </>
+  );
+}
+
+/** Le rappel du verrou et de l'agence prévenue, le même qu'au retrait du catalogue (TCK-3053). */
+function RappelDuVerrou({ agence }: { readonly agence: string | null }) {
+  const t = useTranslations('superAdmin.biens.retrait');
+  return (
+    <p className="flex gap-2.5 rounded-lg bg-muted/60 p-3 text-ui leading-snug">
+      <Lock className="mt-0.5 size-4 flex-none text-encre-douce" strokeWidth={1.75} aria-hidden="true" />
+      <span>
+        {t.rich('verrou', { strong: (c) => <strong className="font-semibold">{c}</strong> })}{' '}
+        {agence ? t('agencePrevenue', { agence }) : t('agencePrevenueSansNom')}
+      </span>
+    </p>
+  );
+}
+
 function LectureSeule({ lien }: { readonly lien: string }) {
-  const t = useTranslations('superAdmin.moderation');
   return (
     <div className="space-y-2">
-      <p className="flex items-center gap-2 rounded-lg bg-muted/70 px-3 py-2 text-[0.8125rem] text-foreground" data-testid="moderation-lecture-seule">
-        <Info className="size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
-        {t('lectureSeule')}
-      </p>
+      <BandeauLectureSeule className="max-md:hidden" testId="moderation-lecture-seule" />
       <CopierLeLien lien={lien} className="w-full max-md:h-12" />
     </div>
+  );
+}
+
+function BandeauLectureSeule({ className, testId }: { readonly className?: string; readonly testId?: string }) {
+  const t = useTranslations('superAdmin.moderation');
+  return (
+    <p className={cn('flex items-center gap-2 rounded-lg bg-muted/70 px-3 py-2 text-[0.8125rem] text-foreground', className)} data-testid={testId}>
+      <Info className="size-4 flex-none text-muted-foreground stroke-2" aria-hidden="true" />
+      {t('lectureSeule')}
+    </p>
   );
 }
 

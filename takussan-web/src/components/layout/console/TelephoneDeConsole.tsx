@@ -56,7 +56,11 @@ interface EnTeteProps {
   readonly refAllerA?: RefObject<HTMLButtonElement | null>;
 }
 
-/** T1 — l'en-tête du téléphone. Le titre est le `<h1>` de la coque ; celui de la page reste dans le contenu. */
+/**
+ * T1 — l'en-tête du téléphone. Coque gelée (2026-12-04, ADR-0142) : le titre de la barre est un `span`, jamais un
+ * `<h1>` (les maquettes y écrivent un `h1`) — le `<h1>` appartient à la PAGE (`PageHeader`, masqué sous la barre mais
+ * lu ; une fiche de détail sans `PageHeader` pose le sien), pour qu'une page n'en lise qu'un, à toute largeur.
+ */
 export function EnTeteDeConsole({ titre, retour, actions, onAllerA, onPlus, refAllerA }: EnTeteProps) {
   const t = useTranslations('nav.superAdmin.coque');
   const tEnTete = useTranslations('superAdmin.briques.enTete');
@@ -88,7 +92,22 @@ export function EnTeteDeConsole({ titre, retour, actions, onAllerA, onPlus, refA
           }
         >
           <div className="flex flex-col gap-2">
-            {actions}
+            {/* Coque gelée (2026-12-04) — un geste choisi ferme la feuille : la page ouvre ensuite SON dialogue (l'état
+                et les dialogues restent dans la page, la feuille ne porte que des lignes). Le clic remonte après le
+                gestionnaire de la ligne. */}
+            <div
+              className="contents"
+              ref={(noeud) => {
+                if (!noeud) return undefined;
+                const surClic = (evenement: MouseEvent) => {
+                  if ((evenement.target as HTMLElement | null)?.closest('button, a')) setActionsOuvertes(false);
+                };
+                noeud.addEventListener('click', surClic);
+                return () => noeud.removeEventListener('click', surClic);
+              }}
+            >
+              {actions}
+            </div>
             <button
               type="button"
               onClick={() => {
@@ -152,9 +171,12 @@ export function OngletsDeConsole({ onglets, entreeActive, comptes, sante, menuOu
     </>
   );
   const rien = menuOuvert || rechercheOuverte;
+  // Clôture finale (2026-12-04) — la page Utilisateurs est la RECHERCHE du support (« recherche d'abord », TCK-3087) :
+  // la maquette `console-f09-utilisateurs` a-0 téléphone y allume l'onglet « Recherche », pas « Menu ».
+  const rechercheEnAvant = rechercheOuverte || (!menuOuvert && entreeActive === 'utilisateurs' && onglets.some((o) => o.type === 'recherche'));
   // Une page qu'aucun onglet ne porte se range sous « Menu », qui passe en avant (maquette `console-alertes` a-0).
   const horsDesOnglets = !onglets.some((o) => o.type !== 'recherche' && ongletAllume(o.entree.id, entreeActive)); // TCK-3061
-  const menuEnAvant = menuOuvert || (horsDesOnglets && !rechercheOuverte);
+  const menuEnAvant = menuOuvert || (horsDesOnglets && !rechercheEnAvant);
   return (
     <nav
       aria-label={tCoque('onglets')}
@@ -171,9 +193,9 @@ export function OngletsDeConsole({ onglets, entreeActive, comptes, sante, menuOu
                   onClick={onRecherche}
                   aria-haspopup="dialog"
                   aria-expanded={rechercheOuverte}
-                  className={cn(STYLE_CASE, FOCUS_RING, rechercheOuverte ? 'font-semibold text-foreground' : 'text-muted-foreground')}
+                  className={cn(STYLE_CASE, FOCUS_RING, rechercheEnAvant ? 'font-semibold text-foreground' : 'text-muted-foreground')}
                 >
-                  {contenu(Search, tCoque('recherche'), rechercheOuverte, 0, false)}
+                  {contenu(Search, tCoque('recherche'), rechercheEnAvant, 0, false)}
                 </button>
               </li>
             );

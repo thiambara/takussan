@@ -75,8 +75,8 @@ Le super-admin voit d'un coup combien de crédits circulent et quand ils expiren
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3049.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, le portefeuille garde ses deux colonnes (panneau ≥ 320 px) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
@@ -98,142 +98,53 @@ _(à remplir par implementing-specs)_
 - **Pannes du portefeuille** (ex-ligne d'`ErreurDeLecture.vues.tck-2814`) : 403 de niveau → « Réservé », 404 → « n'existe pas » sans « Réessayer », 500 → « indisponible » avec « Réessayer » (`credits.test.tsx`, 24 tests).
 - **Fidélité** : 27 références gelées (`console-f10-credits`, 9 écrans × 3), `JOURNAL.md` régénéré. `balayer` sur les deux pages de 360 à 1440 : débord 0 ; à 1280, le panneau mesure ≈ 320 px. Comparaisons faites sur deux écrans seulement : liste à 1440 (3,07 % de pixels) et portefeuille à 1280 (8,25 %, dont le journal à 25 lignes contre 6 dans la maquette). AC-F2 à F5 restent à prouver écran par écran.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-Relevé `releve` puis `compare` de chaque écran de la fiche, à 390 × 844, 1440 × 900 et 1280 × 900. Le balayage final a tourné en série (`--attente 2500`), après la dernière correction.
+**Méthode.** Relevés en série (`releve --attente 2500`, front `localhost:3001`), puis `compare` ; arbre final (coque gelée, commits 8bf4b357e et e8248a772, ADR-0142). Au téléphone, les références des écrans d'état dessinent la liste en lecture : ils sont relevés sur la liste (route nue), pas sur un état que le téléphone n'a pas. Les états « chargement » sont relevés au bureau avec un perturbateur qui suspend la lecture de la liste (`fetch` qui ne rend jamais) puis navigue dans la page. Personas : chaque référence téléphone porte la barre de son propre persona (lecteur sur les écrans réservés, support sur les siens) — aucune `persona_par_appareil` n'est nécessaire. Semis sous `verrous/semis` (`clo3a/semer.php` : 7 reversements, 6 notifications + 1 non appariée, 3 paiements en échec, 1 restitution échue, 2 places d'annuaire), `clo3a/annuler.php` joué au retour : **reste 0**. Passes précédentes : voir l'historique git.
 
-| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels |
-|---|---|---|---|---|---|
-| a-0 Liste des portefeuilles | telephone | 17 | 9 | 0 + 14 | 8.04 % |
-| a-0 Liste des portefeuilles | bureau-1440 | 35 | 23 | 2 + 14 | 3.45 % |
-| a-0 Liste des portefeuilles | bureau-1280 | 35 | 23 | 2 + 14 | 3.64 % |
-| a-1 Portefeuille de Dakar Immo (+20 en saisie) | telephone | 12 | 9 | 5 + 12 | 10.42 % |
-| a-1 Portefeuille de Dakar Immo (+20 en saisie) | bureau-1440 | 60 | 103 | 16 + 10 | 7.66 % |
-| a-1 Portefeuille de Dakar Immo (+20 en saisie) | bureau-1280 | 60 | 103 | 16 + 10 | 7.68 % |
-| a-2 Historique des lots déplié | telephone | 12 | 9 | 5 + 12 | 10.42 % |
-| a-2 Historique des lots déplié | bureau-1440 | 60 | 209 | 33 + 11 | 9.93 % |
-| a-2 Historique des lots déplié | bureau-1280 | 60 | 209 | 33 + 11 | 10.12 % |
-| a-3 Débit qui rendrait le solde négatif | telephone | 12 | 9 | 5 + 12 | 10.42 % |
-| a-3 Débit qui rendrait le solde négatif | bureau-1440 | 59 | 103 | 19 + 10 | 7.13 % |
-| a-3 Débit qui rendrait le solde négatif | bureau-1280 | 59 | 103 | 19 + 10 | 7.09 % |
-| a-4 Ajustement réussi | telephone | — | — | — | non relevé : ajustement réussi — exigerait d'écrire un mouvement de crédits confirmé en base (interdit) |
-| a-4 Ajustement réussi | bureau-1440 | — | — | — | non relevé : ajustement réussi — exigerait d'écrire un mouvement de crédits confirmé en base (interdit) |
-| a-4 Ajustement réussi | bureau-1280 | — | — | — | non relevé : ajustement réussi — exigerait d'écrire un mouvement de crédits confirmé en base (interdit) |
-| a-5 Aucune agence n’a de crédits | telephone | — | — | — | non relevé : aucune agence avec crédits — exigerait de vider les portefeuilles (interdit) |
-| a-5 Aucune agence n’a de crédits | bureau-1440 | — | — | — | non relevé : aucune agence avec crédits — exigerait de vider les portefeuilles (interdit) |
-| a-5 Aucune agence n’a de crédits | bureau-1280 | — | — | — | non relevé : aucune agence avec crédits — exigerait de vider les portefeuilles (interdit) |
-| a-6 Chargement | telephone | 17 | 9 | 0 + 14 | 8.04 % |
-| a-6 Chargement | bureau-1440 | 31 | 8 | 0 + 26 | 5.02 % |
-| a-6 Chargement | bureau-1280 | 31 | 8 | 0 + 26 | 5.01 % |
-| a-7 Erreur de lecture | telephone | 14 | 4 | 5 + 18 | 5.58 % |
-| a-7 Erreur de lecture | bureau-1440 | 31 | 10 | 2 + 16 | 1.06 % |
-| a-7 Erreur de lecture | bureau-1280 | 31 | 10 | 2 + 16 | 1.15 % |
-| a-8 Niveau Lecture : réservé | telephone | 14 | 5 | 0 + 11 | 3.14 % |
-| a-8 Niveau Lecture : réservé | bureau-1440 | 16 | 14 | 2 + 11 | 2.22 % |
-| a-8 Niveau Lecture : réservé | bureau-1280 | 16 | 14 | 2 + 11 | 2.5 % |
+Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3049/clo3/` (`a-<écran>-<appareil>/`).
 
-**Corrections de cette passe** (jetons seulement) :
-
-- Petit texte à 12 px : `text-[0.75rem]` au lieu de `text-xs`.
-- Tuiles chiffrées alignées sur la maquette.
-- Corps de table à `text-ui`, avec `pl-4` et `pr-4` aux bords.
-
-**Écarts propres à l'écran :**
-
-- **a-4 et a-5** : non relevés (motif dans la table). Les reproduire exigerait d'écrire ou de vider des portefeuilles dans la base de dev, ce que la passe ne fait pas (ajout seulement).
-- **Pastilles d'état et boutons** : `console/StatusBadge` et `ui/Button` (écarts de brique).
-- **a-1, a-2 et a-3** : zone à 4,75 % au bureau et 6,24 % au téléphone. C'est le fil d'Ariane de `PageDeConsole` (écart de brique) : la maquette a « Crédits » en lien `primary`, une icône chevron et une ligne plus haute de 6 px ; le produit a un lien atténué et un séparateur « › ». Le titre et la ligne du solde sont conformes.
-
-**Écarts acceptés, communs à la famille 10 :**
-
-- **Encre douce** de la navigation de la coque et des compteurs (`rgb(76,70,65)` contre `foreground/80`, translucide dans la maquette) : acceptée, TCK-658.
-- **Données de la base de dev** : montants, comptes, noms et dates diffèrent de ceux de la maquette, ainsi que les largeurs et positions qui en découlent. Les relevés comparent la mise en forme, pas les valeurs.
-- **Téléphone, +80 px vertical** : `PageDeConsole` ajoute le titre de page sous la barre du téléphone. C'est un écart de brique.
-- « Aller au contenu principal » et « Service dégradé » : éléments de la coque, absents de la maquette.
-
-**Écarts de brique, signalés et non corrigés ici :**
-
-- `ui/Button` : la maquette (`BoutonConsole`) a h 32, 13 px, rayon 7,2, sans bordure ; le produit a h 28,8, 12,6 px, rayon 9, avec bordure.
-- `ui/Select` : le déclencheur a h 28,8, rayon 9, bordure `rgb(145,134,114)`, 12,6 px, graisse 400 ; la maquette a h 32, rayon 7,2, bordure `--border`, 13 px, graisse 500 et une icône de 12,6 px au trait 2. Dans la liste, les éléments n'ont pas de coche et le fond sélectionné diffère.
-- `ui/Dialog` : le produit est centré, d'environ 345 px ; la maquette mesure 560 px, est ancrée en haut et a un en-tête bordé.
-- `DataTable` : un anneau et une ombre au lieu d'une bordure.
-- `console/StatusBadge` : bordé et de taille différente ; la pastille de la maquette a h 22, px-2, 12 px, sans bordure.
-- **Traits lucide** de 1,5 (bureau) et 1,75 (téléphone) au lieu de 2.
-- `PageDeConsole` : 21,6 px de la tête au contenu au lieu de 18 (+3,6 px).
-- `EtatDeLecture` / `LectureIndisponible` : icône `cloud-off` au lieu de `circle-alert` et du bouton « Réessayer » à `rotate-cw`.
-- `PageReservee` : le titre diffère et le bouton « Ouvrir les rapports » manque.
-- **Zone identique** (AC-F4) : elle couvre la tête de page seule et exclut la coque, qui appartient à un autre agent. Pour vérifier qu'elle détecte bien les écarts, un relevé de Paiements a été comparé à la référence de Reversements : 7,79 % au bureau et 6,55 % au téléphone.
-
-**Critères AC-F après la passe** : AC-F2 et AC-F3 restent ouverts (écarts de brique, fil d'Ariane). AC-F4 reste ouvert : portefeuille à 4,75 % au bureau et 6,24 % au téléphone. AC-F5 reste ouvert : a-4 et a-5 ne sont pas relevés.
-
-Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3049/` (`a-<écran>-<appareil>/rideau.html`).
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 39 conformes · 19 écarts · 2,59 % (avant : 35 · 23 · 3,45 %) ; a-0 téléphone 17 conformes · 9 écarts · 7,89 % (avant : 17 · 9 · 8,04 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports : `takussan-web/.fidelite/TCK-3049/clo/`.
-
-| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels | Zones (rail · colonne · tête / en-tête · onglets) |
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels | Zones |
 |---|---|---|---|---|---|---|
-| a-0 Liste des portefeuilles | telephone | 33 | 11 | 0 + 11 | 7.35 % | 0.01 % · 0.43 % |
-| a-0 Liste des portefeuilles | bureau-1440 | 71 | 23 | 3 + 11 | 2.58 % | 0.09 % · 0.14 % · 0 % |
-| a-0 Liste des portefeuilles | bureau-1280 | 71 | 23 | 3 + 11 | 2.73 % | 0.09 % · 0.14 % · 0 % |
-| a-1 Portefeuille de Dakar Immo (+20 en saisie) | telephone | 25 | 13 | 6 + 10 | 10.1 % | 5.8 % · 0.43 % |
-| a-1 Portefeuille de Dakar Immo (+20 en saisie) | bureau-1440 | 99 | 102 | 15 + 7 | 7.2 % | 0.09 % · 0.14 % · 4.48 % |
-| a-1 Portefeuille de Dakar Immo (+20 en saisie) | bureau-1280 | 99 | 102 | 15 + 7 | 7.27 % | 0.09 % · 0.14 % · 4.48 % |
-| a-2 Historique des lots déplié | telephone | 25 | 13 | 6 + 10 | 10.1 % | 5.8 % · 0.43 % |
-| a-2 Historique des lots déplié | bureau-1440 | 99 | 207 | 33 + 7 | 10 % | 0.09 % · 0.14 % · 4.48 % |
-| a-2 Historique des lots déplié | bureau-1280 | 99 | 207 | 33 + 7 | 10.2 % | 0.09 % · 0.14 % · 4.48 % |
-| a-3 Débit qui rendrait le solde négatif | telephone | 25 | 13 | 6 + 10 | 10.1 % | 5.8 % · 0.43 % |
-| a-3 Débit qui rendrait le solde négatif | bureau-1440 | 98 | 102 | 18 + 7 | 6.6 % | 0.09 % · 0.14 % · 4.48 % |
-| a-3 Débit qui rendrait le solde négatif | bureau-1280 | 98 | 102 | 18 + 7 | 6.6 % | 0.09 % · 0.14 % · 4.48 % |
-| a-4 Ajustement réussi | telephone | — | — | — | — | non relevé : écrit en base (ajuste un solde existant) : non semé, la consigne n'autorise que l'ajout de lignes |
-| a-4 Ajustement réussi | bureau-1440 | — | — | — | — | non relevé : écrit en base (ajuste un solde existant) : non semé, la consigne n'autorise que l'ajout de lignes |
-| a-4 Ajustement réussi | bureau-1280 | — | — | — | — | non relevé : écrit en base (ajuste un solde existant) : non semé, la consigne n'autorise que l'ajout de lignes |
-| a-5 Aucune agence n’a de crédits | telephone | — | — | — | — | non relevé : non reproductible sans supprimer : toutes les agences de la base de dev ont des crédits |
-| a-5 Aucune agence n’a de crédits | bureau-1440 | — | — | — | — | non relevé : non reproductible sans supprimer : toutes les agences de la base de dev ont des crédits |
-| a-5 Aucune agence n’a de crédits | bureau-1280 | — | — | — | — | non relevé : non reproductible sans supprimer : toutes les agences de la base de dev ont des crédits |
-| a-6 Chargement | telephone | 33 | 11 | 0 + 11 | 7.35 % | 0.01 % · 0.43 % |
-| a-6 Chargement | bureau-1440 | 63 | 12 | 1 + 23 | 5.08 % | 0.09 % · 0.14 % · 0 % |
-| a-6 Chargement | bureau-1280 | 63 | 12 | 1 + 23 | 5.07 % | 0.09 % · 0.14 % · 0 % |
-| a-7 Erreur de lecture | telephone | 30 | 5 | 6 + 15 | 5.04 % | 0.01 % · 0.43 % |
-| a-7 Erreur de lecture | bureau-1440 | 63 | 14 | 3 + 15 | 1.06 % | 0.09 % · 0.14 % · 0 % |
-| a-7 Erreur de lecture | bureau-1280 | 63 | 14 | 3 + 15 | 1.15 % | 0.09 % · 0.14 % · 0 % |
-| a-8 Niveau Lecture : réservé | telephone | 26 | 7 | 0 + 10 | 3.14 % | 0.01 % · 0.34 % |
-| a-8 Niveau Lecture : réservé | bureau-1440 | 35 | 21 | 2 + 10 | 2.22 % | 4.69 % · 3.38 % · 0 % |
-| a-8 Niveau Lecture : réservé | bureau-1280 | 35 | 21 | 2 + 10 | 2.5 % | 4.69 % · 3.38 % · 0 % |
+| a-0 Liste des portefeuilles | telephone | 33 | 11 | 0 + 11 | 7,01 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-0 Liste des portefeuilles | bureau-1440 | 71 | 23 | 3 + 11 | 2,59 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-0 Liste des portefeuilles | bureau-1280 | 71 | 23 | 3 + 11 | 2,73 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-1 Portefeuille de Dakar Immo (+20 en saisie) | telephone | 29 | 11 | 4 + 8 | 9,7 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-1 Portefeuille de Dakar Immo (+20 en saisie) | bureau-1440 | 110 | 91 | 15 + 7 | 7,29 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-1 Portefeuille de Dakar Immo (+20 en saisie) | bureau-1280 | 110 | 91 | 15 + 7 | 7,3 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-2 Historique des lots déplié | telephone | 29 | 11 | 4 + 8 | 9,7 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-2 Historique des lots déplié | bureau-1440 | 110 | 197 | 32 + 7 | 9,48 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-2 Historique des lots déplié | bureau-1280 | 110 | 197 | 32 + 7 | 9,63 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-3 Débit qui rendrait le solde négatif | telephone | 29 | 11 | 4 + 8 | 9,7 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-3 Débit qui rendrait le solde négatif | bureau-1440 | 109 | 91 | 18 + 7 | 6,67 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-3 Débit qui rendrait le solde négatif | bureau-1280 | 109 | 91 | 18 + 7 | 6,6 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-4 Ajustement réussi | telephone | 29 | 11 | 4 + 8 | 9,7 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-4 Ajustement réussi | bureau-1440 | 118 | 87 | 18 + 7 | 6,46 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-4 Ajustement réussi | bureau-1280 | 118 | 87 | 18 + 7 | 6,37 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-5 Aucune agence n’a de crédits | telephone | 33 | 11 | 0 + 11 | 7,01 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-5 Aucune agence n’a de crédits | bureau-1440 | 62 | 15 | 1 + 16 | 1,78 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-5 Aucune agence n’a de crédits | bureau-1280 | 62 | 15 | 1 + 16 | 1,94 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-6 Chargement | telephone | 33 | 11 | 0 + 11 | 7,01 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-6 Chargement | bureau-1440 | 63 | 12 | 1 + 13 | 7,01 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-6 Chargement | bureau-1280 | 63 | 12 | 1 + 13 | 6,78 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-7 Erreur de lecture | telephone | 33 | 11 | 0 + 11 | 7,01 % | en-tête du téléphone 0,01 % · barre d'onglets 0,43 % |
+| a-7 Erreur de lecture | bureau-1440 | 63 | 16 | 2 + 15 | 1,44 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-7 Erreur de lecture | bureau-1280 | 63 | 16 | 2 + 15 | 1,57 % | rail 0,09 % · colonne 0,14 % · tête de page 0 % |
+| a-8 Niveau Lecture : réservé | telephone | 22 | 11 | 0 + 10 | 5,68 % | en-tête du téléphone 0,01 % · barre d'onglets 0,34 % |
+| a-8 Niveau Lecture : réservé | bureau-1440 | 35 | 21 | 2 + 10 | 2,22 % | rail 4,69 % · colonne 3,38 % · tête de page 0 % |
+| a-8 Niveau Lecture : réservé | bureau-1280 | 35 | 21 | 2 + 10 | 2,5 % | rail 4,69 % · colonne 3,38 % · tête de page 0 % |
 
-**Défauts de page corrigés (clôture)** :
-- `credits/Portefeuille.tsx` : au téléphone, la carte « Solde » (montant, lot actif, `portefeuille-solde-telephone`) précède le journal. Les « Lots actifs » sont masqués, comme dans la maquette. Le titre « Journal » est discret (`text-ui`, `text-muted-foreground`). Le sous-titre est retiré au téléphone.
-- `credits/Credits.tsx` : sous-titre et actions retirés au téléphone. Sans eux, l'en-tête sort du flux et le contenu part sous la barre.
+**Défauts de page corrigés** : aucun neuf.
+
+**États reproduits** : **a-4 « Ajustement réussi » relevé** : `c-confirme.js` remplit 20 et le motif, confirme le récapitulatif, et la réponse `POST …/adjustments` est rendue par le perturbateur (`--bloquer '*adjustments*'` : rien n'est écrit) ; **a-5 « Aucune agence n'a de crédits » relevé** par `--fixtures credits-vide.json` (réponse de la liste vidée, rien n'est supprimé) ; a-6 chargement par `ch-credits.js` (lecture suspendue, puis « Crédits ») ; a-7 par `--bloquer`. Au téléphone, a-1 à a-4 sur le portefeuille, a-0 et a-5 à a-7 sur la liste.
 
 **Écarts acceptés, par catégorie** :
-1. Donnée : les lignes du journal (opérations et soldes) et la pagination « Page 1 sur 2 » contre « 4 ». L'historique des lots a 6 consommés contre 155 crédits perdus.
-2. Brique partagée :
-   - `components/console/PageHeader` avec `fil` place le fil d'Ariane et le titre 3,6 px plus bas que la maquette (25,6 contre 29,2), d'où une zone de tête à 4,48 % sur a-1 à a-3.
-   - `ui/Select` et `ui/Button` : rembourrage 12,6 contre 10,8.
-3. Encre opaque : aucune.
-4. Choix assumé : aucun neuf.
-5. Appariement de l'outil : aucun.
+1. Donnée : journal (opérations, soldes), lots (« Crédits offerts par Takussan » contre « Crédits du mois »), pagination (« Page 1 sur 2 » contre « 4 · Suivante ») ; la table des lots se met en page sur son contenu, d'où le retrait des colonnes Restant, État, Fin (−12 à −68 px) ; historique (« Consommé ») ; « Octroi » contre « Expiration ».
+2. Brique partagée : `RecapitulatifDuGeste` (« Un second facteur peut vous être demandé. » contre « Vous confirmerez avec votre second facteur. ») ; `StatusBadge` (« Actif » sans point) ; `ui/Select` et `ui/Button` ; page réservée (TCK-3037).
+3. Encre opaque (TCK-658) : 179 nœuds.
+4. Choix assumé (Livraison) : recherche de la liste (« Rechercher une agence ») et tri (`arrow-up-down`), absents de la maquette.
+5. Appariement de l'outil : « Mise en avant » apparié au lien « Sa mise en avant › » ; « Solde » apparié au sous-titre.
 
-**Coque (signalé)** :
-- Au téléphone, la barre d'une page de détail porte « ← Dakar Immo » dans la maquette. La coque garde « Crédits CONSOLE » et le nom passe dans le contenu (zone d'en-tête du téléphone à 5,8 % sur a-1 à a-3, `layout/SuperAdminShell` et `titre-de-la-barre`).
-- Le `py-6` du `main` au téléphone.
+**AC-F3 (absents)** : « Rechercher », « Octroi », rôles absents d'une maquette d'état, coque : aucun absent sans motif.
 
-**Non relevés, motif écrit** :
-- a-4 : l'écran écrirait un solde existant.
-- a-5 : il faudrait supprimer des lignes.
-
-**Verdict** :
-- AC-F5 est coché : tableau complet, motifs écrits.
-- AC-F4 reste ouvert : zone de tête 4,48 % (brique `PageHeader`) et en-tête du téléphone 5,8 % (coque).
-- AC-F2 et AC-F3 restent ouverts pour ces deux mêmes écarts, signalés et non corrigibles ici.
-
-#### Coque et briques (clôture du 2026-12-04, ADR-0142 amendement)
-
-Le portefeuille déclare `DeclarerEnTete forme="detail" titre={agence} gardeLesOnglets` : la barre du téléphone porte « ← Dakar Immo » et garde ses onglets (maquette `f10-credits`). `PageHeader` : plus de `mt-1` sous un titre masqué au téléphone, et une page à fil d'Ariane commence à 21,6 px (`lg:has-[[data-fil-de-console]]:pt-6`). `ui/ligne-de-liste` en jetons (titre 15/600, montant 15/600 en haut de la ligne sous la console ; 500, `text-sm`, centré hors d'elle). Re-relevés : a-1 téléphone **en-tête 5,8 → 0,01 %**, total 10,1 → 9,7 % ; a-1 · 1440 **tête 4,48 → 0,51 %** ; a-0 téléphone 7,35 → 7,01 %. **Reste** : tête à 0,51 % à 1440 (0,01 point au-dessus du seuil, anti-crénelage du titre) ; AC-F4 non coché pour cette seule raison.
-Rapports : `takussan-web/.fidelite/TCK-3049/coque2/`.
-
-**Après la passe des briques (2026-12-04)** — écran 0 re-relevé et comparé à la clôture : a-0 · bureau-1440 : 23 → 23 écarts, 2,58 → 2,59 % ; a-0 · telephone : 11 → 11 écarts, 7,35 → 7,01 % (trait des icônes). **Tous les écrans relevables re-relevés** sur les trois appareils (rapports `takussan-web/.fidelite/BRIQUES2/re/TCK-3049/`) : **la tête du portefeuille (a-1 à a-3) passe de 4,48 % (puis 0,51 % après la coque) à 0 %** — le bloc du titre prend la largeur (`PageHeader`, `lg:flex-1` sous la forme console) et la page courante du fil reste à l'encre discrète (`FilDAriane` forme `console`, « Crédits › Dakar Immo » de `TetePortefeuille`) ; l'en-tête du téléphone passe de 5,8 % à 0,01 %. Toutes les zones sont ≤ 0,43 %, sauf a-8 (réservé, 4,69 / 3,38 %), écart accepté par la décision écrite dans TCK-3037 ; a-4 et a-5 restent non relevables (cf. tableau). **AC-F4 coché.** AC-F2 et AC-F3 restent ouverts (fil d'Ariane et contenu de page). Restent de brique, non traités : `DropdownMenu` et panneau droit (non touchés : aucun relevé `/app` ne les ouvre), `ui/Dialog` (position du dialogue, catégorie 2, cf. TCK-3044 a-5).
-
+**Critères** : AC-F2 coché, AC-F3 coché, AC-F4 reste coché (zones ≤ 0,45 %, réservé à part).

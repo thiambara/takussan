@@ -208,10 +208,14 @@ describe('Maintenance — programmer en trois temps, puis le récapitulatif', ()
 
     const recap = await screen.findByTestId('recapitulatif-du-geste');
     const effet = within(recap).getByTestId('effet-programmer');
-    expect(effet).toHaveTextContent('fermé à tous les visiteurs et à toutes les agences');
-    expect(effet).toHaveTextContent('jeudi 26 nov. de 22:00 à 23:00');
-    expect(effet).toHaveTextContent('dès 21:30');
-    expect(effet).toHaveTextContent('La console reste ouverte');
+    // TCK-3070 : une phrase grasse (l'effet et sa fenêtre), puis trois puces, comme la maquette.
+    expect(within(effet).getByText('Fermer Takussan jeudi 26 nov. de 22:00 à 23:00.').tagName).toBe('STRONG');
+    expect(effet).toHaveTextContent('Les visiteurs et les agences verront un bandeau dès 21:30');
+    expect(within(effet).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '· Les paiements et les publications s’arrêtent pendant la fermeture.',
+      '· La console reste ouverte ; les tâches planifiées continuent.',
+      '· Vous pourrez l’annuler jusqu’à 22:00, et la terminer plus tôt ensuite.',
+    ]);
     const verbe = within(recap).getByTestId('recapitulatif-confirmer');
     expect(verbe).toHaveTextContent('Fermer Takussan jeudi de 22:00 à 23:00');
     expect(verbe).not.toHaveTextContent(/^Confirmer$/);
@@ -371,8 +375,16 @@ describe('Maintenance — annuler, au bureau comme au téléphone', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Annuler la maintenance…' }));
     const recap = await screen.findByTestId('recapitulatif-du-geste');
-    expect(within(recap).getByRole('heading', { name: /Annuler la maintenance de jeudi 26 nov\. \?/ })).toBeInTheDocument();
-    expect(recap).toHaveTextContent('La maintenance de jeudi 26 nov. à 22:00 n’aura pas lieu');
+    if (tel) {
+      // TCK-3074 a-7 : la feuille du téléphone nomme la fermeture avec son heure, et dit « Garder ».
+      expect(within(recap).getByRole('heading', { name: 'Annuler la fermeture de jeudi 26 nov. 22:00 ?' })).toBeInTheDocument();
+      expect(recap).toHaveTextContent('Le bandeau disparaîtra et le site restera ouvert jeudi 26 nov. à 22:00.');
+      expect(within(recap).getByRole('button', { name: 'Garder' })).toBeInTheDocument();
+    } else {
+      expect(within(recap).getByRole('heading', { name: /Annuler la maintenance de jeudi 26 nov\. \?/ })).toBeInTheDocument();
+      expect(recap).toHaveTextContent('La maintenance de jeudi 26 nov. à 22:00 n’aura pas lieu');
+      expect(within(recap).getByRole('button', { name: 'Garder la maintenance' })).toBeInTheDocument();
+    }
     await api.auRepos();
     expect(ecritures()).toHaveLength(0);
 

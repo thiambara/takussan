@@ -83,18 +83,9 @@ _(à remplir par implementing-specs)_
 - **Fidélité** : références gelées `console-entree` a (6), entrée dans `retenues.json`, persona `console-support-sans-preuve` (jeton de l'outil sans preuve), fiche `TCK-3040.json` (écarts acceptés motivés). Preuve : téléphone 6 conformes · 5 écarts · 6 absents · 11,3 % ; bureau 1440 0 · 12 · 6 · 4,9 % (densité ×0,9). Activation (compte coopté créé à la main en base de dev, aucune persona semée) : téléphone 4 · 3 · 5 · 19,8 % ; bureau 0 · 7 · 9 · 6,9 %. Débord 0 à 390/768/1024/1440 sur les deux écrans.
 - **Non repris** (fiche) : « Utiliser un code de récupération » (le step-up n'accepte que le TOTP), « redemandé dans 12 heures » (faux), la liste en 4 étapes et la colonne QR (le ticket garde l'assistant actuel), « Invitation de … · date » (hors contrat). AC-F2/AC-F5 : chiffres ci-dessus, à porter au tableau de la PR.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) |
-|---|---|---|---|---|
-| a-0 · téléphone | 7 | 4 | 1 · 2 | 9,43 |
-| a-0 · 1440 | 0 | 12 | 1 · 2 | 4,4 |
-
-Relevé avec `console-support-sans-preuve`. Tous les écarts sont déjà motivés dans la fiche : y et titre 30 → 28 (densité ×0,9, ADR-0107, tous les nœuds décalés d'où 0 « conforme » au bureau), « Utiliser un code de récupération » (le step-up n'accepte que le TOTP), phrase « 12 heures » non reprise, cases vides au lieu de « 418 », et les deux encres translucides de la maquette (`foreground/85`, `foreground/75`) rendues en encre pleine et encre douce (règle : jamais d'encre translucide). Champ « Code à 6 chiffres » `sr-only` = libellé d'accessibilité. a-1 (activation cooptée) non relevé : aucune persona semée ne porte une invitation acceptée, et en créer une écrirait en base. Aucune correction dans cette passe ; AC-F2 coché (chaque écart a son motif), AC-F5 attend la validation du rideau par la session. Rapports : `takussan-web/.fidelite/TCK-3040/`.
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 0 conformes · 12 écarts · 4,4 % (avant : 0 · 12 · 4,4 %) ; a-0 téléphone 7 conformes · 4 écarts · 9,43 % (avant : 7 · 4 · 9,43 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-### Fidélité (clôture du 2026-12-04)
+Passes précédentes (2026-12-03, coque, briques, coque gelée) : voir l'historique git. Le bloc ci-dessous reprend la clôture du 2026-12-04 et la vérifie par un relevé frais sur l'arbre courant (`takussan-web/.fidelite/CLO3C/`).
 
 Relevé frais (`console-support-sans-preuve`) : a-0 · 1440 0 conformes · 11 écarts · 1 · 1 absents · 4,4 % ; a-0 · téléphone
 6 · 4 · 1 · 1 · 9,43 %. Rapports : `takussan-web/.fidelite/CLO08/TCK-3040-a-0-*`. Mêmes écarts que la passe du 2026-12-03,
@@ -102,3 +93,5 @@ tous classés : densité ×0,9 au bureau (titre 30 → 28, « Annuler » 14 → 
 43 px : choix écrit ci-dessus, ADR-0107) ; encres `foreground/85`, `foreground/75` rendues opaques (cat. 3) ; « Utiliser un
 code de récupération » non repris, phrase « Saisissez le code à 6 chiffres… » ajoutée (choix écrits, fiche). AC-F2 et AC-F3
 restent cochés ; a-1 non relevé (une invitation acceptée s'écrirait en base).
+
+**Relevé de contrôle (clôture finale, 13:00)** — a-0 (`console-support-sans-preuve`), arbre courant : bureau 1440 0 conformes · 11 écarts · 1 · 1 absents · 4,4 % ; téléphone 6 · 4 · 1 · 1 · 9,43 % — comptes identiques à la clôture ci-dessus, tous classés. AC-F2 et F3 restent cochés.

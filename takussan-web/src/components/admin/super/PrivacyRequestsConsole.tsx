@@ -166,7 +166,8 @@ export function PrivacyRequestsConsole() {
             aria-current={actif ? 'page' : undefined}
             data-onglet={id}
             className={cn(
-              'inline-flex h-8 flex-none items-center rounded-full border px-3 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring',
+              // Clôture finale (2026-12-04) — les jetons de la petite puce (ADR-0142, « La coque gelée ») : 30 px, 13 px, interligne 1,5.
+              'inline-flex h-puce-petite flex-none items-center rounded-full border px-3 text-ui leading-puce-petite font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring',
               actif ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground hover:bg-muted',
             )}
           >
@@ -179,21 +180,45 @@ export function PrivacyRequestsConsole() {
   );
 
   const proches = comptes ? Math.max(0, comptes.urgent_7 - comptes.overdue) : 0;
+  // Clôture finale (2026-12-04, maquette `console-f09-droits` a-0) — sous le compte, QUI est en retard ou proche :
+  // « Rectification de Coumba Diouf, échue depuis 2 jours ; effacement d'Aminata Ba, échéance le 27 nov. ». Lu des
+  // lignes de la page (triées par échéance), jamais d'une requête de plus.
+  const elision = (nom: string) => (/^[aeiouàâäéèêëîïôöûü]/i.test(nom) ? 'oui' : 'non');
+  const lignesUrgentes = (lecture.data?.data ?? []).filter(
+    (d) => STATUTS_OUVERTS.includes(d.status) && d.days_left !== null && d.days_left !== undefined && d.days_left <= ECHEANCE_PROCHE_JOURS,
+  );
+  // Seulement quand la page les porte TOUTES (filtre de type, « Répondues », page 2 : le compte ne serait pas nommé en entier).
+  const detailDesUrgences = (comptes && lignesUrgentes.length === comptes.urgent_7 ? lignesUrgentes : [])
+    .map((d, i) => {
+      const type = t(`type.${d.type}`);
+      const valeurs = { type: i === 0 ? type : type.toLocaleLowerCase(), nom: d.requester_name, elision: elision(d.requester_name) };
+      return (d.days_left ?? 0) < 0
+        ? t('urgences.detailRetard', { ...valeurs, jours: -(d.days_left ?? 0) })
+        : t('urgences.detailProche', { ...valeurs, date: fmt.date(d.due_at, JOUR_MOIS) });
+    })
+    .join(' ; ');
   const bandeau = comptes && comptes.urgent_7 > 0 ? (
     <div
       role="status"
       data-testid="droits-urgences"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-destructive/30 bg-destructive/4 px-4 py-3 text-sm"
+      className={cn('flex flex-wrap gap-x-4 gap-y-2 rounded-xl border border-destructive/30 bg-destructive/4 px-4 py-3 text-sm', detailDesUrgences ? 'items-center md:items-start' : 'items-center')}
     >
-      <CircleAlert className="size-4 flex-none text-destructive stroke-2" aria-hidden="true" />
-      <span className="min-w-0 flex-1 font-medium">
-        {[
-          comptes.overdue > 0 ? t('urgences.retard', { n: comptes.overdue }) : null,
-          proches > 0 ? t('urgences.proches', { n: proches, jours: ECHEANCE_PROCHE_JOURS }) : null,
-        ].filter(Boolean).join(' · ')}
+      <CircleAlert className={cn('size-4 flex-none text-destructive stroke-2', detailDesUrgences && 'md:mt-0.5')} aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">
+          {[
+            comptes.overdue > 0 ? t('urgences.retard', { n: comptes.overdue }) : null,
+            proches > 0 ? t('urgences.proches', { n: proches, jours: ECHEANCE_PROCHE_JOURS }) : null,
+          ].filter(Boolean).join(' · ')}
+        </span>
+        {detailDesUrgences ? (
+          <span className="block text-ui text-encre-douce max-md:hidden" data-testid="droits-urgences-detail">
+            {detailDesUrgences}
+          </span>
+        ) : null}
       </span>
       {!urgentes && !telephone ? (
-        <Link href={requeteAvec(params, { echeance: String(ECHEANCE_PROCHE_JOURS), vue: null, statut: null, page: null })} className="text-ui font-medium text-primary underline-offset-4 hover:underline">
+        <Link href={requeteAvec(params, { echeance: String(ECHEANCE_PROCHE_JOURS), vue: null, statut: null, page: null })} className="text-ui leading-normal font-medium text-primary underline-offset-4 hover:underline">
           {t('urgences.voir')}
         </Link>
       ) : null}

@@ -97,7 +97,9 @@ _(à remplir par implementing-specs)_
 - **AC5** : relevés avant/après à 1440 et 390 (Radar, Annonceurs, Cibles, Mise en avant, Statistiques) : mêmes onglets, même ordre. Écart assumé : les onglets sont ceux de `PageHeader` (soulignés, sans icône), comme la Direction UX le demande ; au téléphone, le bloc collant `bg-background` de TCK-2804 se détache du fond `bg-muted` de la coque actuelle — se résout avec la coque claire (TCK-3036).
 - **Fidélité** (`fidelite/TCK-3037.json`, références `console-entree/a-2-*` gelées par TCK-3040, persona `console-support` dont le jeton porte la preuve du second facteur) : téléphone `5 conformes · 6 écarts · 21 absents · 96,02 % pixels`, bureau 1440 `0 conformes · 23 écarts · 59 absents · 99,09 % pixels` — tous les écarts et absents restants relèvent de la coque (hors comparaison avant TCK-3036 ; au bureau un décalage d'un bloc x −24,8 / y +78,8) ou figurent aux `ecarts_acceptes` (plancher tactile 40 px, bordure transparente de `Button`, fond de la pastille fondu dans `bg-muted`). Corrigés en chemin : pastille de niveau 11 px/20 px fixes (comme la maquette, aux deux densités — l'écart accepté par TCK-3040 sur elle devient caduc), « Votre niveau » 14/21, bouton 32 px/13 px, gouttière du téléphone.
 
-### Fidélité (clôture du 2026-12-04)
+### Fidélité (clôture finale du 2026-12-04)
+
+Passes précédentes (2026-12-03, coque, briques, coque gelée) : voir l'historique git. Le bloc ci-dessous reprend la clôture du 2026-12-04 et la vérifie par un relevé frais sur l'arbre courant (`takussan-web/.fidelite/CLO3C/`).
 
 Relevé frais (`console-support`, `/super-admin/payouts`) : a-2 · 1440 21 conformes · 14 écarts · 2 · 3 absents · 2,04 % ;
 a-2 · téléphone 18 · 4 · 0 · 2 · 0,49 %. Rapports : `takussan-web/.fidelite/CLO08/TCK-3037-a-2-*`. La coque est fusionnée :
@@ -118,3 +120,5 @@ Classés : contenu 25,2 px plus bas que cette maquette — le haut du contenu de
 choix écrit dans TCK-3036, fidèle à `console-coque` et aux autres familles : `console-entree` est l'exception) ; encres
 opaques (cat. 3) ; bordure transparente de `Button` (cat. 2) ; « Retour à l'accueil » 40 px au téléphone (choix écrit,
 fiche) ; « Aller au contenu principal », « Service dégradé » (`sr-only`, accessibilité). AC-F3 reste coché.
+
+**Relevé de contrôle (clôture finale, 13:00)** — a-2 (`console-support`, `/super-admin/payouts`), arbre courant : bureau 1440 21 conformes · 14 écarts · 2 · 3 absents · 2,04 % ; téléphone 12 · 10 · 0 · 2 · 3,27 % (comptes identiques au relevé de la coque gelée). Les écarts du téléphone sont ceux des onglets de page et de la barre (coque gelée, ADR-0142, catégorie 2/4) et des encres (cat. 3) ; aucun écart neuf. AC-F2 et F3 restent cochés ; la fiche ne déclare aucune zone de coque pour cet écran.

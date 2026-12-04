@@ -668,8 +668,18 @@ function RecapitulatifProgrammer({
       titre={t('recapitulatif.titre')}
       effet={
         <div className="space-y-2" data-testid="effet-programmer">
-          <p>{t(`recapitulatif.effet.${brouillon.mode}`, { quand: d.quand(debut, fin), bandeau: d.heure(bandeau) })}</p>
-          <p className="text-[0.8125rem] text-encre-douce">{t('recapitulatif.taches')}</p>
+          <p>
+            {t.rich(`recapitulatif.effet.${brouillon.mode}`, {
+              quand: d.quand(debut, fin),
+              bandeau: d.heure(bandeau),
+              b: (c) => <strong className="font-semibold">{c}</strong>,
+            })}
+          </p>
+          <ul className="space-y-1 text-ui text-encre-douce">
+            <li>· {t(`recapitulatif.puces.arret.${brouillon.mode}`)}</li>
+            <li>· {t('recapitulatif.puces.console')}</li>
+            <li>· {t('recapitulatif.puces.annuler', { debut: d.heure(debut) })}</li>
+          </ul>
           {existante ? (
             <p className="text-[0.8125rem] font-medium" data-testid="fenetre-remplacee">
               {t('recapitulatif.remplace', { quand: d.quand(existante.starts_at, existante.ends_at) })}
@@ -679,7 +689,9 @@ function RecapitulatifProgrammer({
       }
       libelleConfirmer={t(`recapitulatif.verbe.${brouillon.mode}`, { quand: d.quand(debut, fin, true) })}
       libelleRenoncer={t('assistant.retour')}
-      ton={brouillon.mode === 'banner' ? 'primary' : 'destructive'}
+      // Le verbe de la programmation est primaire, quel que soit le mode (maquette f13-maintenance a-6, TCK-3070) :
+      // programmer n'arrête rien sur-le-champ ; « Annuler » et « Terminer » restent destructeurs.
+      ton="primary"
       surConfirmer={() =>
         scheduleMaintenance({
           starts_at: debut,
@@ -707,20 +719,29 @@ function RecapitulatifAnnuler({
 }) {
   const t = useTranslations('superAdmin.maintenance');
   const d = useDates();
+  // Au téléphone, la feuille dit « Garder » (maquette f13-maintenance a-7, téléphone) : deux verbes côte à côte.
+  const telephone = useMatchesMedia(REQUETE_TELEPHONE);
   const active = courante.state === 'active';
   const effet: ReactNode = active ? (
     <p>{t('terminaison.effet')}</p>
   ) : (
-    <p>{t('annulation.effet', { jour: d.jour(courante.starts_at), heure: d.heure(courante.starts_at) })}</p>
+    <p>
+      {t(telephone ? 'annulation.effetTelephone' : 'annulation.effet', { jour: d.jour(courante.starts_at), heure: d.heure(courante.starts_at) })}
+    </p>
   );
+  // Au téléphone, une fermeture se nomme avec son heure (maquette f13-maintenance a-7) ; les autres modes gardent le titre du bureau.
+  const titreAnnulation =
+    telephone && courante.mode === 'down'
+      ? t('annulation.titreTelephone', { jour: d.jour(courante.starts_at), heure: d.heure(courante.starts_at) })
+      : t('annulation.titre', { jour: d.jour(courante.starts_at) });
   return (
     <RecapitulatifDuGeste
       ouvert
       surChangementOuvert={(o) => !o && surFermer()}
-      titre={active ? t('terminaison.titre') : t('annulation.titre', { jour: d.jour(courante.starts_at) })}
+      titre={active ? t('terminaison.titre') : titreAnnulation}
       effet={effet}
       libelleConfirmer={active ? t('terminaison.verbe') : t('annulation.verbe')}
-      libelleRenoncer={t('annulation.garder')}
+      libelleRenoncer={telephone ? t('annulation.garderCourt') : t('annulation.garder')}
       ton="destructive"
       largeur={520}
       surConfirmer={() => cancelMaintenance()}

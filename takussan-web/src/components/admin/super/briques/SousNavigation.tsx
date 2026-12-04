@@ -100,8 +100,12 @@ export function SousNavigation({ onglets, pastilles, aria, className }: SousNavi
     : undefined;
 
   return (
-    <nav
-      aria-label={aria ?? tBriques('aria', { entree: courante ? t(courante.entree.cleLibelle) : '' })}
+    // Coque gelée (2026-12-04, ADR-0142) — le FILET et le fond passent sur une enveloppe, hors du conteneur de
+    // défilement : la rangée peut alors porter, au téléphone, un remplissage vertical compensé par une marge négative
+    // (8 px au-dessus, dans le `pt-2` de la racine collante de `PageHeader` ; 3 px au-dessous, à cheval sur le filet).
+    // La cible de chaque onglet y monte à 44 px (son `::before`, dans le remplissage : ni rogné, ni débordant), la
+    // hauteur visible reste celle de la maquette (33 + 1 de filet), et rien ne déborde verticalement.
+    <div
       data-testid="sous-navigation"
       {...ONGLETS_DE_PAGE}
       className={cn(
@@ -109,36 +113,43 @@ export function SousNavigation({ onglets, pastilles, aria, className }: SousNavi
         // téléphone, 173 au bureau) : dans la marge de la page (x 16, 358 px au téléphone), filet compris, `gap-6`
         // (24 px ; 21,6 au bureau). La famille 13 (34 rangées : pleine largeur, `px-4`, `gap-5`) est l'écart accepté
         // (ADR-0142). Le fond plein qui colle au téléphone est celui de la racine de `PageHeader`, pleine largeur.
-        'flex gap-6 overflow-x-auto border-b border-border [scrollbar-width:none] max-md:bg-background',
+        'border-b border-border max-md:bg-background',
         className,
       )}
     >
-      {ouverts.map(({ href, cleLibelle }) => {
-        const estActif = href === actif;
-        return (
-          <Link
-            key={href}
-            href={href}
-            data-onglet={href}
-            aria-current={estActif ? 'page' : undefined}
-            className={cn(
-              // Passe des briques (2026-12-04, ADR-0142 amendement « les onglets de page : une seule forme ») — la forme
-              // des maquettes à toute largeur : 14 px, `pb-3` (33 px au téléphone, 72 des 106 rangées relevées ; 31,8
-              // au bureau, 173 rangées). La cible est la rangée dessinée, 33 px au téléphone (au-dessus des 24 px de
-              // WCAG 2.5.8, sous les 44 d'avant) : un pseudo-élément de 44 px serait coupé par le défilement
-              // horizontal de la rangée (`overflow-x-auto` rogne aussi la verticale) et la ferait défiler en hauteur
-              // — mesuré. Écart accepté, ADR-0142 (passe des briques).
-              'relative inline-flex flex-none items-center gap-1.5 rounded-sm pb-3 text-onglet font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring',
-              estActif
-                ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t(cleLibelle)}
-            {pastilles?.[href] ?? null}
-          </Link>
-        );
-      })}
-    </nav>
+      <nav
+        aria-label={aria ?? tBriques('aria', { entree: courante ? t(courante.entree.cleLibelle) : '' })}
+        className="flex gap-6 overflow-x-auto [scrollbar-width:none] max-md:-mt-2 max-md:-mb-0.75 max-md:pt-2 max-md:pb-0.75"
+      >
+        {ouverts.map(({ href, cleLibelle }) => {
+          const estActif = href === actif;
+          return (
+            <Link
+              key={href}
+              href={href}
+              data-onglet={href}
+              aria-current={estActif ? 'page' : undefined}
+              className={cn(
+                // Passe des briques (2026-12-04, ADR-0142 amendement « les onglets de page : une seule forme ») — la
+                // forme des maquettes à toute largeur : 14 px, `pb-3` (33 px au téléphone, 72 des 106 rangées relevées ;
+                // 31,8 au bureau, 173 rangées).
+                'relative inline-flex flex-none items-center gap-1.5 rounded-sm pb-3 text-onglet font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring',
+                // Coque gelée — au téléphone, la cible est de 44 px : 8 au-dessus + 33 dessinés + 3 au-dessous.
+                'max-md:before:absolute max-md:before:inset-x-0 max-md:before:-top-2 max-md:before:-bottom-0.75',
+                // Le trait de l'onglet courant : 1 px au-dessus du filet. C'est ce que rendait `after:-bottom-px after:h-0.5`
+                // (comme la maquette) : sa moitié basse tombait dans le filet, hors de la boîte de remplissage, rognée
+                // — et c'est elle qui faisait défiler la rangée d'1 px en hauteur (34 contre 33).
+                estActif
+                  ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-primary'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {t(cleLibelle)}
+              {pastilles?.[href] ?? null}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }

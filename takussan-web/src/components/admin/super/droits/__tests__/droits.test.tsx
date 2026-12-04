@@ -133,8 +133,21 @@ describe('Demandes de droits — la file à échéance', () => {
     const bandeau = await screen.findByTestId('droits-urgences');
     expect(bandeau).toHaveTextContent('1 demande en retard · 1 à échéance sous 7 jours');
     expect(within(bandeau).getByRole('link', { name: 'Voir les urgentes' }).getAttribute('href')).toContain('echeance=7');
+    // Clôture finale (2026-12-04) — sous le compte, qui est en retard ou proche, dans l'ordre des lignes (maquette a-0).
+    await waitFor(() =>
+      expect(within(bandeau).getByTestId('droits-urgences-detail')).toHaveTextContent(
+        'Rectification de Coumba Diouf, échue depuis 2 jours ; effacement d’Aminata Ba, échéance le 27 nov.',
+      ),
+    );
     expect(screen.getByTestId('droits-compte-ouvertes')).toHaveTextContent('4');
     expect(screen.getByTestId('droits-compte-retard')).toHaveTextContent('1');
+  });
+
+  it('sous un filtre qui ne montre qu’une partie des urgentes, le bandeau garde son compte et ne nomme personne', async () => {
+    monter('type=rectification');
+    await screen.findByTestId('privacy-request-1');
+    expect(screen.getByTestId('droits-urgences')).toHaveTextContent('1 demande en retard · 1 à échéance sous 7 jours');
+    expect(screen.queryByTestId('droits-urgences-detail')).toBeNull();
   });
 
   it('?echeance=7 liste exactement les deux urgentes (AC2)', async () => {
