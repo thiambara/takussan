@@ -132,5 +132,12 @@ sansOnglets`, `EnTeteConsole retour`) montent « ← » et le nom de l'objet dan
 onglets. La console reprend pour cela le mécanisme de `/app` (`DeclarerEnTete`, TCK-2617) — son fournisseur monte
 dans `SuperAdminShell` — mais n'en lit que `forme: 'detail'`, `titre` et `repli` : une page déclare, la coque rend.
 
+**La pastille d'état : une seule taille (décidé le 2026-12-04).** Les maquettes ne s'accordent pas entre elles : celles
+des familles 11 (confiance) et 12 (Radar) dessinent la pastille à 20 px de haut et 11 px de texte, celles des familles
+8, 9, 10 et 13 à 22 px et 12 px. `StatusBadge` garde **22 / 12** pour toute la console. Une variante par famille
+ferait lire deux tailles au même opérateur pour le même objet (« Payé », « En attente ») selon la page qu'il ouvre ;
+la majorité des familles et des écrans dessine 22 / 12. Sur les écrans des familles 11 et 12, l'écart de hauteur
+(2 px) et de taille de texte (1 px) des pastilles est donc **un écart accepté**, pas un défaut.
+
 **Conséquence.** Les pages ne surchargent plus une brique au cas par cas (`h-[2rem] px-3 text-ui` sur un
 `Button`) : ces surcharges sont retirées quand le jeton les rend inutiles.
