@@ -86,7 +86,7 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
   // L'en-tête en objet : la garde `aucun-title-porteur-de-donnee` (TCK-361) lit tout attribut `title` du dossier.
   const entete = {
     title: agence?.name ?? tListe('title'),
-    description,
+    description: telephone ? undefined : description,
     actions,
     fil: { label: tConsole('breadcrumb'), etapes: [{ label: t('fil'), href: '/super-admin/credits' }, { label: agence?.name ?? '…' }] },
   };
@@ -99,8 +99,27 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
       <title>{titreDuDocument}</title>
       {donnees && agence ? (
         <div className={cn(!telephone && 'flex items-start gap-6')} data-testid="portefeuille">
-          <div className="min-w-0 flex-1 space-y-6">
-            <section aria-labelledby="lots-actifs" className="space-y-2">
+          <div className="min-w-0 flex-1 space-y-6 max-md:space-y-4">
+            {/* Clôture 2026-12-04 — au téléphone, la maquette ouvre sur une carte « Solde » (le lot qui expire le premier
+                dessous) à la place de l'en-tête et de la liste des lots. */}
+            {telephone ? (
+              <section className="rounded-xl border border-border bg-card p-4" data-testid="portefeuille-solde-telephone">
+                <p className="text-ui text-muted-foreground">{t('soldeTel')}</p>
+                <p className="font-display text-[1.625rem] font-semibold leading-normal tabular-nums">
+                  {tListe('credits', { count: donnees.data.balance })}
+                </p>
+                {actifs[0] ? (
+                  <p className="text-ui text-muted-foreground tabular-nums">
+                    {t('lotActifTel', {
+                      restant: actifs[0].remaining_amount,
+                      initial: actifs[0].initial_amount,
+                      date: actifs[0].expires_at ? fmt.jourMois(actifs[0].expires_at) : t('sansExpiration'),
+                    })}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
+            <section aria-labelledby="lots-actifs" className={cn('space-y-2', telephone && 'hidden')}>
               <h2 id="lots-actifs" className="text-[0.9375rem] font-semibold">{t('lotsActifs')}</h2>
               {actifs.length === 0 ? (
                 <div className="rounded-xl bg-card ring-1 ring-border">
@@ -115,7 +134,7 @@ export function Portefeuille({ agencyId }: { readonly agencyId: number }) {
             </section>
 
             <section aria-labelledby="journal" className="space-y-2">
-              <h2 id="journal" className="flex items-baseline text-[0.9375rem] font-semibold">
+              <h2 id="journal" className="flex items-baseline text-[0.9375rem] font-semibold max-md:text-ui max-md:font-medium max-md:text-muted-foreground">
                 <span className="flex-1">{t('journal')}</span>
                 {donnees.meta.last_page > 1 ? (
                   <span className="text-detail font-normal text-muted-foreground">{t('pageSur', { page: donnees.meta.current_page, total: donnees.meta.last_page })}</span>

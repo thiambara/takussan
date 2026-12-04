@@ -15047,7 +15047,8 @@
         "title": "Rapports",
         "subtitle": "Comment va la plateforme, ce mois et depuis un an · à jour à {heure}",
         "subtitleLoading": "Comment va la plateforme, ce mois et depuis un an · mise à jour…",
-        "metaTitle": "Rapports · Console Takussan"
+        "metaTitle": "Rapports · Console Takussan",
+        "aJour": "à jour à {heure}"
       },
       "systemHealth": {
         "title": "Santé",
@@ -20812,7 +20813,7 @@
         "annules": "Aucun reversement annulé.",
         "tous": "Aucun reversement pour le moment.",
         "agence": "Aucun reversement de cette agence à cette étape.",
-        "prochaineCloture": "La prochaine clôture se fait avec « Clôturer une période… »."
+        "prochaineCloture": "La prochaine clôture concerne {mois} : elle se fait au début du mois suivant, avec « Clôturer une période… »."
       },
       "colonnes": {
         "agence": "Agence",

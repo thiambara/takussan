@@ -84,7 +84,7 @@ Le super-admin règle les prix, offre et annule **sans se tromper de bien** (il 
 - [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, la table Annonces garde ses sept colonnes sans défilement horizontal (Bien tronque) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -192,3 +192,75 @@ Relevé `releve` puis `compare` de chaque écran de la fiche, à 390 × 844, 144
 Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3048/` (`a-<écran>-<appareil>/rideau.html`).
 
 **Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 52 conformes · 45 écarts · 8,01 % (avant : 43 · 54 · 8,94 %) ; a-0 téléphone 14 conformes · 15 écarts · 12,75 % (avant : 14 · 15 · 13,78 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
+
+### Fidélité (clôture du 2026-12-04)
+
+Relevés sur l'arbre courant, fiche étendant `TCK-3036.json` (coque), rapports : `takussan-web/.fidelite/TCK-3048/clo/`.
+
+| Écran | Appareil | Conformes | Écarts | Absents (produit + maquette) | % pixels | Zones (rail · colonne · tête / en-tête · onglets) |
+|---|---|---|---|---|---|---|
+| a-0 Annonces | telephone | 31 | 14 | 11 + 9 | 13.91 % | 0.01 % · 0.43 % |
+| a-0 Annonces | bureau-1440 | 82 | 50 | 29 + 23 | 7.13 % | 0.09 % · 0.14 % · 0 % |
+| a-0 Annonces | bureau-1280 | 82 | 50 | 29 + 23 | 7.22 % | 0.09 % · 0.14 % · 0 % |
+| a-1 Offrir une Vedette (bien cherché, carte du bien) | telephone | 31 | 14 | 11 + 9 | 13.91 % | 0.01 % · 0.43 % |
+| a-1 Offrir une Vedette (bien cherché, carte du bien) | bureau-1440 | 85 | 62 | 31 + 28 | 75.34 % | 98 % · 98.66 % · 73.05 % |
+| a-1 Offrir une Vedette (bien cherché, carte du bien) | bureau-1280 | 85 | 62 | 31 + 28 | 72.91 % | 98 % · 98.66 % · 68.71 % |
+| a-2 Annuler une Vedette (remboursement chiffré) | telephone | 31 | 14 | 11 + 9 | 13.91 % | 0.01 % · 0.43 % |
+| a-2 Annuler une Vedette (remboursement chiffré) | bureau-1440 | 82 | 58 | 29 + 24 | 81.02 % | 98 % · 98.66 % · 74.39 % |
+| a-2 Annuler une Vedette (remboursement chiffré) | bureau-1280 | 82 | 58 | 29 + 24 | 79.5 % | 98 % · 98.66 % · 70.08 % |
+| a-3 Agences dans l’annuaire | telephone | 30 | 10 | 16 + 21 | 9.67 % | 0.01 % · 0.43 % |
+| a-3 Agences dans l’annuaire | bureau-1440 | 70 | 20 | 18 + 13 | 1.91 % | 0.09 % · 0.14 % · 0 % |
+| a-3 Agences dans l’annuaire | bureau-1280 | 70 | 20 | 18 + 13 | 1.97 % | 0.09 % · 0.14 % · 0 % |
+| a-4 Offrir une place dans l’annuaire | telephone | 30 | 10 | 16 + 21 | 9.67 % | 0.01 % · 0.43 % |
+| a-4 Offrir une place dans l’annuaire | bureau-1440 | 75 | 28 | 19 + 24 | 78.21 % | 98 % · 98.66 % · 73.05 % |
+| a-4 Offrir une place dans l’annuaire | bureau-1280 | 75 | 28 | 19 + 24 | 75.55 % | 98 % · 98.66 % · 68.71 % |
+| a-5 Retirer une place achetée (prorata) | telephone | 30 | 10 | 16 + 21 | 9.67 % | 0.01 % · 0.43 % |
+| a-5 Retirer une place achetée (prorata) | bureau-1440 | — | — | — | — | non relevé : aucune place d'annuaire ACHETÉE en base de dev (seules des places offertes) : le geste « Retirer » n'a pas de cible ; semer un achat écrirait un débit de crédits réel |
+| a-5 Retirer une place achetée (prorata) | bureau-1280 | — | — | — | — | non relevé : idem bureau-1440 |
+| a-6 Offres et prix | telephone | 30 | 10 | 16 + 25 | 9.53 % | 0.01 % · 0.43 % |
+| a-6 Offres et prix | bureau-1440 | 75 | 39 | 21 + 8 | 3 % | 0.09 % · 0.14 % · 0 % |
+| a-6 Offres et prix | bureau-1280 | 75 | 39 | 21 + 8 | 3.17 % | 0.09 % · 0.14 % · 0 % |
+| a-7 Retirer une offre de la vente | telephone | 30 | 10 | 16 + 25 | 9.53 % | 0.01 % · 0.43 % |
+| a-7 Retirer une offre de la vente | bureau-1440 | 75 | 45 | 21 + 11 | 89.36 % | 98 % · 98.66 % · 74.32 % |
+| a-7 Retirer une offre de la vente | bureau-1280 | 75 | 45 | 21 + 11 | 88.11 % | 98 % · 98.66 % · 69.98 % |
+| a-8 Mesure (jours à zéro gardés) | telephone | 31 | 14 | 1 + 14 | 13.47 % | 0.01 % · 0.43 % |
+| a-8 Mesure (jours à zéro gardés) | bureau-1440 | 81 | 26 | 5 + 16 | 8.24 % | 0.09 % · 0.14 % · 0 % |
+| a-8 Mesure (jours à zéro gardés) | bureau-1280 | 81 | 26 | 5 + 16 | 8.31 % | 0.09 % · 0.14 % · 0 % |
+| a-9 Aucune annonce mise en avant | telephone | 31 | 11 | 14 + 10 | 9.12 % | 0.01 % · 0.43 % |
+| a-9 Aucune annonce mise en avant | bureau-1440 | 69 | 16 | 5 + 20 | 2 % | 0.09 % · 0.14 % · 0 % |
+| a-9 Aucune annonce mise en avant | bureau-1280 | 69 | 16 | 5 + 20 | 2.16 % | 0.09 % · 0.14 % · 0 % |
+| a-10 Erreur de lecture | telephone | 31 | 11 | 14 + 13 | 8.55 % | 0.01 % · 0.43 % |
+| a-10 Erreur de lecture | bureau-1440 | 70 | 16 | 4 + 22 | 1.38 % | 0.09 % · 0.14 % · 0 % |
+| a-10 Erreur de lecture | bureau-1280 | 70 | 16 | 4 + 22 | 1.49 % | 0.09 % · 0.14 % · 0 % |
+| a-11 Niveau Support : réservé | telephone | 31 | 6 | 1 + 9 | 3.23 % | 0.01 % · 0 % |
+| a-11 Niveau Support : réservé | bureau-1440 | 45 | 18 | 3 + 10 | 2.24 % | 4.77 % · 3.38 % · 0 % |
+| a-11 Niveau Support : réservé | bureau-1280 | 45 | 18 | 3 + 10 | 2.52 % | 4.77 % · 3.38 % · 0 % |
+
+**Défauts de page corrigés (clôture)** :
+- `mise-en-avant/pieces.tsx` : au téléphone, sous-titre et actions retirés. Sans eux, l'en-tête sort du flux, comme dans la maquette.
+- `mise-en-avant/Annonces.tsx` :
+  - le bouton « Annuler… » de chaque ligne fait 28 px de haut en `text-detail` (il faisait 32 px en 13 px) ;
+  - les libellés « Statut : » et « Offre : » des filtres sont en graisse normale (500 avant). Effet : a-0 bureau de 8,01 % à 7,13 %.
+- État semé par le relevé : a-1 est relevé dialogue rempli (bien cherché, carte choisie, 15 jours, motif). Le perturbateur est `clo10/pert/m-offrir-plein.js`.
+
+**Écarts acceptés, par catégorie** :
+1. Donnée :
+   - les annonces et biens (« Property Test Filter… » contre « Villa F4 Saly… ») ;
+   - les comptes des tuiles (« 90 achats ») ;
+   - la courbe de la Mesure.
+2. Brique partagée :
+   - `ui/Dialog` : le voile du produit n'est pas celui de la maquette, d'où les zones rail, colonne et tête de 69 à 98 % sur les quatre écrans à dialogue (a-1, a-2, a-4, a-7) ;
+   - `ui/Button` : rembourrage 10,8 contre 12,6 ;
+   - le réservé (rail 4,77 %, colonne 3,38 %) est accepté par TCK-3037.
+3. Encre opaque : « En pause » et « Annuler… » sont à `rgba(31,24,17,0.75)` contre `rgb(76,70,65)`, encre de `StatusBadge` et de `ui/Button` ghost (brique, signalé).
+4. Choix assumé : aucun neuf.
+5. Appariement : « Radar » (le rail) est apparié à une étiquette de la page (x 14 contre 308). Le rôle « table des annonces » de la maquette mesure 1160 × 896 à y 4 : il prend le conteneur de page. Sur a-3, « En cours » et « À venir » sont appariés à des cellules de table, alors que les puces mesurent la même chose des deux côtés (76,6 × 30, fond blanc).
+
+**Coque (signalé)** : le `py-6` du `main` au téléphone.
+
+**Non relevé, motif écrit** : a-5 au bureau. Aucune place d'annuaire achetée en base de dev, et la semer débiterait des crédits.
+
+**Verdict** :
+- AC-F5 est coché.
+- AC-F4 reste ouvert : écrans à dialogue (voile `ui/Dialog`).
+- AC-F2 et AC-F3 restent ouverts : écarts de brique (voile, encre de `StatusBadge`). Au téléphone, a-0 est à 13,91 % : la liste de la maquette est plus dense et les données diffèrent.

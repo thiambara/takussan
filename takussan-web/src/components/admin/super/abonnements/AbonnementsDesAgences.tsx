@@ -44,6 +44,8 @@ const TON: Record<Etat, 'success' | 'attention' | 'danger' | 'neutral'> = {
   gratuit: 'neutral',
 };
 
+const POINT_DE_L_ETAT = { success: 'bg-success', attention: 'bg-warning', danger: 'bg-destructive' } as const;
+
 /** « Gratuit » : un abonnement actif à un plan sans prix — l'API ne connaît pas ce statut, la page le lit. */
 export function etatDeLAbonnement(ligne: Pick<AdminSubscriptionRow, 'status' | 'monthly_amount'>): Etat {
   return ligne.status === 'active' && Number(ligne.monthly_amount) === 0 ? 'gratuit' : ligne.status;
@@ -82,7 +84,7 @@ export function AbonnementsDesAgences({ telephone }: { readonly telephone: boole
             libelle={t(`chiffres.${cle}`)}
             valeur={counts ? fmt.nombre(counts[id]) : VALEUR_ABSENTE}
             detail={telephone ? null : t(`chiffres.${cle}Detail`)}
-            ton={id === 'past_due' ? 'danger' : id === 'trialing' ? 'alerte' : undefined}
+            ton={id === 'past_due' ? 'danger' : undefined}
             actif={etat === id}
             onClick={() => remplacer({ etat: etat === id ? null : id, page: null })}
             testid={`abonnements-chiffre-${id}`}
@@ -238,7 +240,18 @@ function TableDesAbonnements({ lignes }: { readonly lignes: readonly AdminSubscr
       id: 'etat',
       header: t('colonnes.etat'),
       className: 'w-[12.5rem]',
-      cell: (l) => <StatusBadge label={libelles.etat(l)} tone={TON[etatDeLAbonnement(l)]} data-testid={`abonnement-etat-${l.id}`} />,
+      // Maquette : un point de la couleur de l'état devant le libellé, sauf « Gratuit » (neutre, sans point).
+      cell: (l) => {
+        const ton = TON[etatDeLAbonnement(l)];
+        return (
+          <StatusBadge
+            label={libelles.etat(l)}
+            tone={ton}
+            icon={ton === 'neutral' ? undefined : <span className={cn('inline-block size-1.5 flex-none rounded-full', POINT_DE_L_ETAT[ton])} aria-hidden="true" />}
+            data-testid={`abonnement-etat-${l.id}`}
+          />
+        );
+      },
     },
     { id: 'parMois', header: t('colonnes.parMois'), kind: 'montant', className: 'w-[6.875rem]', valeur: (l) => l.monthly_amount, devise: (l) => l.currency },
     {

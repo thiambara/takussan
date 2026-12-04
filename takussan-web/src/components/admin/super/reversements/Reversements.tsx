@@ -52,6 +52,8 @@ export function Reversements() {
   const { params, remplacer } = useVueDansLUrl();
   const telephone = useMatchesMaxWidth(767);
   const [clotureOuverte, setClotureOuverte] = useState(false);
+  // Le mois que la prochaine clôture concernera : le mois en cours (maquette `console-f10-reversements`, « Rien à approuver »).
+  const [moisEnCours] = useState(() => new Date());
 
   const agence = /^[1-9]\d*$/.test(params.get('agence') ?? '') ? (params.get('agence') as string) : '';
   const page = pageDeLUrl(params);
@@ -151,13 +153,17 @@ export function Reversements() {
   // Fidélité TCK-3044 — au téléphone, le détail ouvert est un écran à part : ni le sous-titre de la page, ni les onglets
   // d'étape au-dessus (maquette `DetailTelephone`) ; la barre de la coque porte son titre et son retour.
   const detailAuTelephone = selection !== null && telephone;
-  const entete = { title: tPage('title'), description: detailAuTelephone ? undefined : tPage('subtitle'), actions };
+  // Clôture 2026-12-04 — au téléphone, jamais de sous-titre (aucune maquette n'en dessine) : l'en-tête sort du flux et les
+  // onglets d'étape se collent sous la barre (y 68 de la maquette).
+  const entete = { title: tPage('title'), description: telephone ? undefined : tPage('subtitle'), actions };
   const lignes = liste.data?.data ?? [];
 
   return (
     <PageDeConsole {...entete} sousNavigation={detailAuTelephone ? undefined : onglets}>
       <div className="space-y-4" data-testid="reversements">
-        {telephone ? null : (
+        {/* Clôture 2026-12-04 — maquette « Rien à approuver » : pas de filtre d'agence sur une étape vide (rien à filtrer) ;
+            il reste dès qu'une agence est choisie, pour pouvoir la retirer. */}
+        {telephone || (!agence && liste.data !== undefined && lignes.length === 0) ? null : (
           <div className="flex flex-wrap items-center justify-end gap-3">
             <AgencyCombobox
               value={agence}
@@ -195,7 +201,7 @@ export function Reversements() {
                       variant="nue"
                       icon={<Landmark className="size-6" aria-hidden="true" />}
                       title={agence ? t('vide.agence') : t(`vide.${etape}`)}
-                      description={etape === 'a-approuver' && !agence ? t('vide.prochaineCloture') : undefined}
+                      description={etape === 'a-approuver' && !agence ? t('vide.prochaineCloture', { mois: fmt.date(moisEnCours, { month: 'long' }) }) : undefined}
                     />
                   </div>
                 }

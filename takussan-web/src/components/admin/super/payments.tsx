@@ -123,7 +123,9 @@ export function PaymentsConsole() {
   );
 
   // L'en-tête en objet : la garde `aucun-title-porteur-de-donnee` (TCK-361) lit tout attribut `title` de ce dossier.
-  const entete = { title: tPage('title'), description: tPage('subtitle', { jours }), actions };
+  // Au téléphone, la maquette n'a ni sous-titre ni actions (la fenêtre et l'heure passent sur la ligne « à jour ») :
+  // sans eux, l'en-tête sort du flux (`PageHeader`, `enTeteVide`) et le contenu part sous la barre.
+  const entete = { title: tPage('title'), description: telephone ? undefined : tPage('subtitle', { jours }), actions: telephone ? undefined : actions };
 
   return (
     <PageDeConsole {...entete} sousNavigation={onglets}>

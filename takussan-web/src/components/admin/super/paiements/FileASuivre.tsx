@@ -239,7 +239,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
 
   const nombreDeLignes = compteDe(data?.meta.totals, data?.meta.total ?? 0);
   const barre = (
-    <div className="hidden items-center gap-3 md:-mb-2 md:flex" data-testid="paiements-barre">
+    <div className="hidden items-center gap-3 md:mb-3 md:flex" data-testid="paiements-barre">
       <span className="flex min-w-0 flex-1 items-center gap-2 text-ui text-muted-foreground">
         {motif ? (
           <>
@@ -422,7 +422,7 @@ export function FileASuivre({ jours, telephone, resume, resumeEtat, aJourA }: Fi
 
   return (
     <div className="space-y-5" data-testid="paiements-a-suivre">
-      {telephone && aJourA ? <p className="-mb-3 text-ui text-muted-foreground">{t('tel.aJour', { jours, heure: aJourA })}</p> : null}
+      {telephone && aJourA ? <p className="mb-2 text-ui text-muted-foreground">{t('tel.aJour', { jours, heure: aJourA })}</p> : null}
       {resumeEtat.chargement ? (
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3" aria-hidden="true" data-testid="paiements-chiffres-squelette">
           {Array.from({ length: 4 }, (_, i) => (

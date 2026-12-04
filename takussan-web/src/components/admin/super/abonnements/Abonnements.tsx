@@ -95,7 +95,8 @@ export function Abonnements() {
     ) : undefined;
 
   // L'en-tête en objet : la garde `aucun-title-porteur-de-donnee` (TCK-361) lit tout attribut `title` de ce dossier.
-  const entete = { title: tPage('title'), description: tPage('subtitle'), actions };
+  // Clôture 2026-12-04 — au téléphone, ni sous-titre ni actions (aucune maquette n'en dessine) : l'en-tête sort du flux.
+  const entete = { title: tPage('title'), description: telephone ? undefined : tPage('subtitle'), actions };
 
   return (
     <PageDeConsole {...entete} sousNavigation={onglets}>

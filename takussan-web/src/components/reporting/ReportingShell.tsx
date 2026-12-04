@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useMatchesMaxWidth } from '@/hooks/useMatchesMedia';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { fetchAdminReportMonth } from '@/lib/queries/super-admin';
 
@@ -64,6 +65,7 @@ function isTab(value: string | undefined): value is Tab {
 export function ReportingShell({ initialTab }: { readonly initialTab?: string } = {}) {
   const t = useTranslations('reporting');
   const tPage = useTranslations('superAdmin.pages.reports');
+  const telephone = useMatchesMaxWidth(767);
   const fmt = useFormatteurs();
   const libelleDeMois = useLibelleDeMois();
   const { level } = usePlatformAbilities();
@@ -106,32 +108,53 @@ export function ReportingShell({ initialTab }: { readonly initialTab?: string } 
     </span>
   );
 
+  const choixDuMois = (
+    <Select value={mois} onValueChange={(value) => value && setMois(value)} items={moisProposes}>
+      <SelectTrigger className="data-[size=default]:h-9 max-md:data-[size=default]:h-8" aria-label={t('month.label')}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {moisProposes.map((option) => (
+          <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
   const actions = (
     <>
-      <Select value={mois} onValueChange={(value) => value && setMois(value)} items={moisProposes}>
-        <SelectTrigger className="data-[size=default]:h-9" aria-label={t('month.label')}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {moisProposes.map((option) => (
-            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {choixDuMois}
       <label className="inline-flex h-[2rem] items-center gap-2 rounded-md border border-border bg-card px-2.5 text-ui max-md:hidden">
         <Switch checked={comparer} onCheckedChange={setComparer} />
         {t('month.compare', { mois: moisPrecedent })}
       </label>
-      {exportDeclare ? <ReportExportButton report={exportDeclare.report} params={exportDeclare.params} /> : null}
+      {/* Clôture 2026-12-04 — la maquette du téléphone n'a pas « Exporter » (un fichier se lit depuis un ordinateur). */}
+      {exportDeclare ? (
+        <span className="contents max-md:hidden">
+          <ReportExportButton report={exportDeclare.report} params={exportDeclare.params} />
+        </span>
+      ) : null}
     </>
   );
 
   // L'en-tête en objet : la garde `aucun-title-porteur-de-donnee` (TCK-361) lit tout attribut `title` de ce dossier
   // comme une infobulle native ; celui-ci est le titre de la page, pas une infobulle.
-  const entete = { title: tPage('title'), description: sousTitre, actions };
+  // Au téléphone (maquette `console-f10-rapports`), ni sous-titre, ni actions, ni sous-navigation : le mois et
+  // l'heure de mise à jour passent sur une ligne en tête du contenu.
+  const entete = telephone ? { title: tPage('title') } : { title: tPage('title'), description: sousTitre, actions };
 
   return (
-    <PageDeConsole {...entete} sousNavigation>
+    // Maquette `console-f10-rapports` : 14,4 px (×0,9) de la sous-navigation au bandeau du mois, et non 18.
+    <PageDeConsole {...entete} sousNavigation={!telephone} className="md:space-y-4">
+      {telephone ? (
+        <div className="flex items-center justify-between gap-3" data-testid="rapports-ligne-du-mois">
+          {choixDuMois}
+          <span className="flex items-center gap-2 text-ui text-muted-foreground tabular-nums">
+            {rapport ? tPage('aJour', { heure: fmt.heure(rapport.generated_at) }) : null}
+            {level && level !== 'super_admin' ? <PastilleDeNiveau niveau={level} /> : null}
+          </span>
+        </div>
+      ) : null}
       <EtatDeLecture
         chargement={lecture.isLoading}
         erreur={lecture.error}

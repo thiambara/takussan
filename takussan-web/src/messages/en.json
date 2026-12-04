@@ -15634,7 +15634,8 @@
         "title": "Reports",
         "subtitle": "How the platform is doing, this month and over a year · updated at {heure}",
         "subtitleLoading": "How the platform is doing, this month and over a year · updating…",
-        "metaTitle": "Reports · Takussan console"
+        "metaTitle": "Reports · Takussan console",
+        "aJour": "updated at {heure}"
       },
       "systemHealth": {
         "title": "Health",
@@ -21399,7 +21400,7 @@
         "annules": "No cancelled payout.",
         "tous": "No payout yet.",
         "agence": "No payout for this agency at this step.",
-        "prochaineCloture": "The next closing is done with “Close a period…”."
+        "prochaineCloture": "The next closing covers {mois}: it is done at the start of the following month, with “Close a period…”."
       },
       "colonnes": {
         "agence": "Agency",

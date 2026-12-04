@@ -103,7 +103,7 @@ export function PanneauDuReversement({ payoutId, lecture = false, retour, surFer
           >
             {payout ? <TitreDuReversement payout={payout} /> : t('chargement')}
           </h2>
-          {payout ? <PastilleDEtape payout={payout} /> : null}
+          {payout ? <PastilleDEtape payout={payout} point /> : null}
           {lecture ? null : (
             <Button type="button" variant="ghost" size="icon" className="-mr-2 size-8 flex-none" onClick={surFermer}>
               <XIcon className="size-4" aria-hidden="true" />
@@ -188,7 +188,7 @@ function EcranDuReversement({
         {payout ? (
           <div className="space-y-5">
             <div className="flex items-center gap-2" data-testid="reversement-tete-telephone">
-              <PastilleDEtape payout={payout} />
+              <PastilleDEtape payout={payout} point />
               <span className="text-onglet font-semibold tabular-nums">
                 {t('panneau.netEnTete', { montant: fmt.montantCourt(Number(payout.net_amount), payout.currency) })}
               </span>
@@ -223,9 +223,29 @@ export function nomDeLAgence(payout: Pick<PlatformPayout, 'agency'>, repli: stri
   return payout.agency?.name?.trim() || repli;
 }
 
-export function PastilleDEtape({ payout }: { readonly payout: Pick<PlatformPayout, 'status'> }) {
+/** Le point de la pastille, à la couleur du ton (la portée de la console passe le texte de `attention` à l'encre principale). */
+const POINT_DU_TON: Readonly<Record<StatusTone, string | null>> = {
+  neutral: null,
+  success: 'bg-success',
+  attention: 'bg-warning',
+  danger: 'bg-destructive',
+  info: 'bg-info',
+  primary: 'bg-primary',
+};
+
+/** `point` : la pastille du panneau porte un point de sa couleur (maquette `console-f10-reversements`) ; celle de la table, non. */
+export function PastilleDEtape({ payout, point = false }: { readonly payout: Pick<PlatformPayout, 'status'>; readonly point?: boolean }) {
   const t = useTranslations('superAdmin.reversements.statut');
-  return <StatusBadge label={t(payout.status)} tone={TON_DU_STATUT[payout.status]} data-testid={`reversement-statut-${payout.status}`} />;
+  const ton = TON_DU_STATUT[payout.status];
+  const couleur = point ? POINT_DU_TON[ton] : null;
+  return (
+    <StatusBadge
+      label={t(payout.status)}
+      tone={ton}
+      icon={couleur ? <span className={cn('inline-block size-1.5 flex-none rounded-full', couleur)} aria-hidden="true" /> : undefined}
+      data-testid={`reversement-statut-${payout.status}`}
+    />
+  );
 }
 
 /** « que Mariama Diallo », « qu'Ibrahima Fall ». */

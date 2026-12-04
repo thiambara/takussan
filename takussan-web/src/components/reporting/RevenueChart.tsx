@@ -48,7 +48,8 @@ export function RevenueChart() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
+      {/* Clôture 2026-12-04 — la maquette du téléphone n'a ni la période ni l'en-tête de la carte : la courbe seule. */}
+      <div className="flex flex-wrap items-center gap-3 max-md:hidden">
         <ReportWindowControls fenetre={fenetre} onFenetreChange={setFenetre} periodes={PERIODS} />
       </div>
 
@@ -60,7 +61,7 @@ export function RevenueChart() {
         <>
           {/* Maquette : une carte bordée, 20 px de marge intérieure (et non la carte de l’interface, son anneau et son écart). */}
           <div className="rounded-xl border border-border bg-card p-4 lg:p-5">
-              <div className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-2">
+              <div className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-2 max-md:hidden">
                 <div className="min-w-0 flex-1">
                   <p className="text-[0.9375rem] font-semibold">{t('revenue.title', { count: rows.length })}</p>
                   <p className="mt-0.5 text-ui text-muted-foreground">
