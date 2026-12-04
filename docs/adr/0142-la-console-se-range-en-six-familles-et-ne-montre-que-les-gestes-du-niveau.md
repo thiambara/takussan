@@ -278,9 +278,10 @@ plusieurs maquettes, et ce qui reste un écart est écrit ici avec sa catégorie
   2. Suspendre referme la feuille et ouvre la confirmation ;
   3. après Échap, aucun dialogue ne reste ouvert, la page n'est pas inerte et le défilement n'est pas verrouillé.
 
-- **La barre d'onglets du téléphone suit la décision 9, pas les maquettes qui s'en écartent.** Deux familles
-  dessinent une autre barre, et ces écarts sont acceptés en catégorie 4 :
-  - `f09-agences` a-0 (super-admin) dessine celle du lecteur, en 4 cases avec « Agences » allumé : 10,5 % (TCK-3083) ;
+- **La barre d'onglets du téléphone suit la décision 9 ; une maquette dessinée à un autre niveau se relève à ce
+  niveau** (`persona_par_appareil` de la fiche, avec son motif). Aucun écart de barre ne reste accepté :
+  - `f09-agences` : **écart résolu par la persona (clôture du 2026-12-04)**. Sa maquette téléphone dessine la barre
+    du lecteur (4 cases, « Agences » allumé) ; relevée en `console-viewer`, barre à 0,34 % (TCK-3083) ;
   - `f12-collecte` et `f12-observatoire` : **écart résolu par la persona (clôture du 2026-12-04)**. Leurs maquettes
     téléphone dessinent la barre du support (Accueil · Recherche · Modération · Radar · Menu) ; les 7,18 % venaient
     d'un relevé en super-admin. Relevés en `console-support` (`persona_par_appareil`, TCK-3067, TCK-3068) : barre
