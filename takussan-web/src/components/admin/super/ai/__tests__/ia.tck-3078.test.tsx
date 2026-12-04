@@ -170,7 +170,8 @@ describe('les gestes passent par le récapitulatif (AC3)', () => {
 
     const recap = await screen.findByTestId('recapitulatif-du-geste');
     expect(within(recap).getByRole('heading', { name: 'Couper « Extraction des annonces du Radar » ?' })).toBeInTheDocument();
-    expect(recap).toHaveTextContent('Le Radar n’extraira plus les annonces saisies. Les saisies restent en attente.');
+    expect(recap).toHaveTextContent('Le Radar n’extraira plus les annonces saisies ; elles restent en attente et seront extraites quand vous rétablirez l’usage.');
+    expect(within(recap).getByText('elles restent en attente').tagName).toBe('STRONG');
     await api.auRepos();
     expect(api.appels().filter((x) => x.methode === 'PATCH')).toEqual([]);
 

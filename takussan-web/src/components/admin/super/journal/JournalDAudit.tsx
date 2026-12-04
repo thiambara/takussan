@@ -474,8 +474,8 @@ export function JournalDAudit() {
       description={tPage('subtitle')}
       actions={
         <Geste geste={GESTE_EXPORT}>
-          <Button type="button" variant="outline" className="gap-1.5" disabled={exporter.isPending} onClick={() => exporter.mutate()}>
-            {exporter.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
+          <Button type="button" variant="outline" className="gap-1.5 max-md:hidden" disabled={exporter.isPending} onClick={() => exporter.mutate()}>
+            {exporter.isPending ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Download className="size-3.5" aria-hidden="true" />}
             {t('export.label')}
           </Button>
         </Geste>
@@ -536,7 +536,7 @@ export function JournalDAudit() {
               {plus ? t('filtres.moins') : t('filtres.plus')}
             </Button>
             {filtresPoses ? (
-              <Button type="button" variant="link" size="sm" className="px-1" onClick={effacer}>
+              <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={effacer}>
                 {t('filtres.effacer')}
               </Button>
             ) : null}
@@ -574,15 +574,14 @@ export function JournalDAudit() {
           classeDeLigne="h-10"
           lignesDeSquelette={8}
           etatVide={
-            <div className="flex flex-col items-center rounded-xl border border-border bg-card px-6 py-14 text-center" data-testid="journal-vide">
-              <span className="inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <SearchX className="size-6" strokeWidth={1.6} aria-hidden="true" />
-              </span>
-              <p className="mt-4 text-action leading-normal font-semibold">{filtresPoses || sensibles ? t('vide.titre') : t('vide.journal')}</p>
+            <div className="flex flex-col items-center rounded-xl border border-border bg-card px-6 py-12 text-center" data-testid="journal-vide">
+              {/* Maquette a-4 : loupe nue (sans pastille), titre à 25 px sous elle, phrase 13 px sur 403 px, bouton à 18 px. */}
+              <SearchX className="size-6 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+              <p className="mt-7 text-action leading-normal font-semibold">{filtresPoses || sensibles ? t('vide.titre') : t('vide.journal')}</p>
               {filtresPoses ? (
                 <>
-                  <p className="mt-1 text-sm text-muted-foreground">{t('vide.detail')}</p>
-                  <Button type="button" variant="outline" className="mt-4" onClick={effacer}>
+                  <p className="mt-1 max-w-md text-ui text-muted-foreground">{t('vide.detail')}</p>
+                  <Button type="button" variant="outline" className="mt-5" onClick={effacer}>
                     {t('filtres.effacer')}
                   </Button>
                 </>

@@ -259,6 +259,20 @@
    "propriete": "taille de police",
    "exception": "technique",
    "motif": "Densité ×0,9 du bureau (ADR-0107) : 16 → 14,4, 13 → 12,6 — les jetons de la console, comme ses pages voisines."
+  },
+  {
+   "ecran": "a-3-bureau-*, a-4-bureau-*, a-5-bureau-*",
+   "element": "zone « tête de page (titre et sous-titre) » (1,48 à 1,71 %)",
+   "propriete": "pixels",
+   "exception": "brique",
+   "motif": "Catégorie 2 : le voile de `ui/Dialog` couvre la tête de page pendant l'assistant ; voile et position du dialogue sont ceux de la brique partagée avec `/app` (ADR-0142, « La coque gelée » ; même cas que TCK-3044 a-5)."
+  },
+  {
+   "ecran": "a-7-telephone",
+   "element": "zone « barre d'onglets » (19,75 %)",
+   "propriete": "pixels",
+   "exception": "brique",
+   "motif": "Catégorie 2 : le voile de la feuille du bas (`ui/Dialog` en feuille) couvre la barre d'onglets pendant la confirmation ; brique partagée avec `/app` (ADR-0142, « La coque gelée »)."
   }
  ],
  "etend": "TCK-3036.json",

@@ -95,8 +95,8 @@ Avant qu'un geste ne ferme la plateforme, ne coupe une IA, ne rejoue une tâche 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) — pour le dialogue seul (la page autour relève de son ticket) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3070.json` (modèle de TCK-2684) : écrans « Couper un usage · récapitulatif » (`console-f13-ia` a=a) et « Récapitulatif de l'effet, puis second facteur » (`console-f13-maintenance` a=a), bureau et téléphone ; persona `super_admin` ; zone comparée = le dialogue (la page derrière exclue). Le gel est par page (`references/retenues.json`) : **ce ticket gèle les pages `console-f13-ia` et `console-f13-maintenance`** (il passe le premier) ; TCK-3074 et TCK-3078 reprennent ces références sans les regeler.
-- [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9, [ADR-0107](../../../adr/0107-la-densite-du-bureau-est-un-jeu-de-jetons.md)), hors l'exception ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Aucun libellé ni icône de la maquette absent sans alias ou motif écrit.
+- [x] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9, [ADR-0107](../../../adr/0107-la-densite-du-bureau-est-un-jeu-de-jetons.md)), hors l'exception ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Aucun libellé ni icône de la maquette absent sans alias ou motif écrit.
 - [x] AC-F4 — Sans objet (aucune zone identique à une autre page dans ce périmètre).
 - [x] AC-F5 — Preuve dans la PR : par écran et par appareil, `conformes · écarts · absents · % pixels`, chemin du rideau.
 - [ ] AC-F6 — À 360 et à 1280, le dialogue tient sans défilement horizontal (`scrollWidth − innerWidth = 0`) ; au bureau sa largeur est celle de la maquette, au téléphone la feuille prend toute la largeur.
@@ -122,59 +122,32 @@ _(à remplir par implementing-specs)_
 - **Mesuré au navigateur** (hôte local temporaire, retiré) : à 390 × 844 le verbe fait 48 px, bas à 832, `scrollWidth − innerWidth = 0` ; à 1280 largeur 560/540 comme la maquette, 0 débordement.
 - **Écarts** : exception de la maquette appliquée (« peut vous être demandé ») ; fiche de fidélité TCK-3070.json et gel de `console-f13-ia`/`console-f13-maintenance` non faits (AC-F1–F6 non cochés : aucun écran du produit ne monte encore la brique, `retenues.json` est en cours d'édition par un autre ticket) ; deux dialogues superposés (récapitulatif + boîte de code) non éprouvés au navigateur, seulement en jsdom — même patron que `super-admins/page.tsx`.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) |
-|---|---|---|---|---|
-| `console-f13-parametres` a-4 (fonction ouverte à tout le monde, récapitulatif) · 1440 | 48 | 34 | 41 · — | 87,62 (page derrière sous le voile) |
+Passes précédentes : voir l'historique git.
 
-Relevé sur `/super-admin/feature-flags` : « Régler… » sur une fonction fermée, interrupteur ouvert, « Vérifier et enregistrer… » — le récapitulatif s'ouvre, rien n'est confirmé. Le récapitulatif de la maintenance n'a pas pu être atteint par l'outil (sélecteur de date du premier pas).
+Relevés du 2026-12-04 vers 13:00, arbre courant (front `localhost:3001`, API `127.0.0.1:8002`, sans semis ni fixtures). Le dialogue s'ouvre par deux scripts de perturbation refaits pour cette passe, hors dépôt : `ia2.js` (« Couper… » de « Extraction des annonces du Radar ») et `m6.js` (« Programmer une maintenance », 24 déc. 22:00 → 23:00, mode « Hors ligne », « Vérifier et programmer… »). Le texte du récapitulatif est vérifié dans `perturbation` sur chaque relevé. Pas de relevé au téléphone : les deux références téléphone ne dessinent pas le dialogue.
 
-Prouvé, conforme nœud à nœud : boîte de l'effet (502 px, bord, fond `muted/40`, 12 + 16 px de marge), surtitre « Ce qui va se passer » 11/600 majuscules, ligne « libellé : avant → après » 14 px (libellé 600, avant en encre douce, après 600), clé du second facteur 12 px trait 1,75, pied à filet haut, largeur du dialogue 540 px, bouton primaire terre cuite. Corrigé : flèche de `AvantApres` en trait 2 (maquette). Tests `RecapitulatifDuGeste.test.tsx` 16/16.
-
-Écarts acceptés :
-- « Un second facteur **peut** vous être demandé » : exception de la maquette déjà écrite (le step-up vaut 10 min).
-- La page des fonctions pose une phrase d'effet au-dessus de la ligne avant → après (« Tous les comptes… ») et un libellé « Ouverte à » ; la maquette met le nom de la fonction dans la ligne — contenu de TCK-3075, pas de la brique.
-- « Retour » au lieu d'« Annuler » : `libelleRenoncer` de la page.
-- Boutons 12,6 px rayon 9 (primitive `Button` à densité ×0,9) contre 13 px rayon 7,2 de `BoutonConsole` ; bord transparent de 1 px — écart de brique signalé (`components/ui`).
-- Page derrière le dialogue : voile flouté de `components/ui/dialog`.
-
-AC-F1 (fiche propre, gel ia/maintenance), AC-F2, AC-F5 et AC-F6 restent ouverts : un seul écran relevé au bureau, sans téléphone. Rapports : `takussan-web/.fidelite/TCK-3070/`.
-
-**Après la portée de la console (ADR-0142, amendement)** : a-4 bureau 1440 47 conformes · 29 écarts · 89,04 % (avant : 48 · 34 · 87,62 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`. Aucun écran téléphone n'est relevé pour cet écran : la passe n'avait gelé que le bureau.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevés du 2026-12-04, tous postérieurs au dernier changement de code de la page (un rapport plus ancien est refusé par le script de tableau), front `localhost:3001`, API `127.0.0.1:8002`. Les états que la base de dev ne montre pas sont obtenus par `--fixtures` (réponse de l'API réécrite dans le navigateur, rien en base, `meta.fixtures.appliquees` vérifié non vide sur chaque relevé) ou, pour les tâches en échec, par trois lignes `failed_jobs` AJOUTÉES sous le verrou `semis` puis retirées (« posés : 3 », « retirés : 3 »). Zones : « ≤ 0,5 partout » quand aucune zone ne dépasse 0,5 %.
-
-Fiche `TCK-3070.json` créée (étend `TCK-3036.json`) : les deux écrans du dialogue, zone « dialogue » = la boîte du récapitulatif, page derrière exclue des pixels. Téléphone sans objet : les deux références téléphone ne montrent pas le dialogue (« Couper un usage se fait depuis le bureau », « Programmer une maintenance se fait depuis le bureau »). Les comptes du tableau portent sur la page entière ; **dans la boîte du dialogue seule** : ia a-2 6 conformes · 12 écarts · 2 absents du produit · 4 de la maquette (1440), 8 · 13 · 2 · 4 (1280) ; maintenance a-6 12 · 9 · 6 · 4 (1440 et 1280). Largeur du dialogue au bureau : 540 et 560 px, celles de la maquette.
-
-| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones |
+| écran · appareil | conformes | écarts | absents | % pixels (page) | zone « dialogue » |
 |---|---|---|---|---|---|
-| `console-f13-ia` a-2 · bureau-1440 | 72 | 74 | 8 · 39 | 10,78 | dialogue 13,63 |
-| `console-f13-ia` a-2 · bureau-1280 | 72 | 74 | 8 · 39 | 10,3 | dialogue 13,64 |
-| `console-f13-maintenance` a-6 · bureau-1440 | 86 | 22 | 8 · 7 | 3,3 | dialogue 17,77 |
-| `console-f13-maintenance` a-6 · bureau-1280 | 86 | 22 | 8 · 7 | 3,6 | dialogue 17,77 |
+| `console-f13-ia` a-2 · bureau-1440 | 77 | 71 | 44 | 10,34 | 7,06 (13,63 avant) |
+| `console-f13-ia` a-2 · bureau-1280 | 77 | 71 | 44 | 9,82 | — |
+| `console-f13-maintenance` a-6 · bureau-1440 | 88 | 23 | 11 | 2,82 | 13,5 (17,77 avant) |
+| `console-f13-maintenance` a-6 · bureau-1280 | 88 | 23 | 11 | 3,06 | — |
 
-Rapports : `takussan-web/.fidelite/TCK-3070/a-<écran>-<appareil>/`.
+Les comptes portent sur la page entière. La page derrière le voile relève de TCK-3078 et de TCK-3074, et ce ticket ne juge que la boîte du dialogue. Rapports : `takussan-web/.fidelite/TCK-3070/a-<écran>-<appareil>/`.
 
-**Écarts acceptés, par catégorie :**
+**Écarts du dialogue, tous classés :**
 
-- **1 · donnée** : montants du jour (« 0 F CFA dépensés sur 1 998 » contre « 512 F CFA / 2 000 »), date de la fenêtre (10 déc. contre 26 nov.).
-- **2 · brique partagée** (signalée, non corrigée ici) : trait des icônes lucide 1,5/1,75 contre 2 (portée `/app` de `globals.css`) ; `Button` (marge 12,6 contre 10,8 px, interligne 18,6, bord transparent — ADR-0142) ; `ui/Dialog` (voile, dialogue posé plus bas, croix 1,5 en encre douce).
-- **4 · choix assumé** : « Un second facteur **peut** vous être demandé » (exception de la maquette, step-up de 10 min) ; verbe de la maintenance « Fermer Takussan jeudi de 22:00 à 23:00 » au lieu de « Programmer » (TCK-3074, « verbe d'AC2 au lieu de « Programmer » »).
+- **2 · brique partagée** : `RecapitulatifDuGeste` (gelé) donne un interligne de 22,8 px contre 21 au corps de l'effet et de 21,1 contre 19,5 aux puces, d'où la hauteur du dialogue (+5,6 et +8,8 px) et le pied décalé de 5 à 8 px. `ui/Dialog` : croix `lucide-x` en encre douce et boîte « Fermer » (nom accessible, absente de la maquette). `Button` : +2 px de largeur (bord transparent, ADR-0142).
+- **3 · encre opaque** : « Annuler » et « Retour » en `foreground` opaque, et puces de l'effet en `text-encre-douce`, contre `foreground/80` dans la maquette.
+- **4 · choix assumé** : « Un second facteur **peut** vous être demandé » (step-up de 10 min, exception de la maquette). Verbe de la maintenance « Fermer Takussan jeudi de 22:00 à 23:00 » au lieu de « Programmer » (TCK-3074, Livraison : « verbe d'AC2 au lieu de « Programmer » »). Le « Programmer » de la maquette est donc absent du produit, et son retrait depuis le bord diffère.
+- **1 · donnée** : montants du jour, date de la fenêtre (24 déc. contre 26 nov.).
+- Zone « dialogue » : 7,06 % et 13,5 %, venus de l'interligne de la brique, du libellé du verbe (catégorie 4) et de la donnée. AC-F4 est sans objet (aucune zone identique à une autre page).
 
-**Défauts corrigés :** Aucun dans la brique : elle est conforme nœud à nœud sur sa structure (titre, surtitre « Ce qui va se passer », boîte de l'effet, ligne de la clé, pied à filet, largeur).
+**Défauts corrigés dans cette passe :**
 
-**Reste :**
+- `maintenance.tsx` : l'effet de la programmation devient une phrase grasse (« **Fermer Takussan jeudi 26 nov. de 22:00 à 23:00.** Les visiteurs et les agences verront un bandeau dès 21:30, puis une page de fermeture. »), suivie de trois puces (ce qui s'arrête, « La console reste ouverte ; les tâches planifiées continuent. », « Vous pourrez l'annuler jusqu'à 22:00, et la terminer plus tôt ensuite. »). Le verbe de la programmation passe en ton primaire dans tous les modes, comme dans la maquette.
+- `AiUsagesPanel.tsx` et `ai/pieces.tsx` : « Garder l'usage actif » devient « Annuler ». Dans l'effet de coupure, « elles restent en attente » est en gras (`t.rich`, `<b>`).
 
-- Contenu passé par les pages, compté dans la zone « dialogue » (13,6 % ia, 17,8 % maintenance) : l'effet de la maintenance en un paragraphe contre une phrase grasse suivie de trois puces (`maintenance.tsx`, `effet` du récapitulatif) ; le gras « elles restent en attente » absent de l'effet de « Couper » (`AiUsagesPanel.tsx`, `recapCouper`) ; « Garder l'usage actif » au lieu d'« Annuler » (`AiUsagesPanel.tsx`, `libelleRenoncer`).
-- AC-F6 : la feuille du bas à 360 n'est pas relevée (la maquette ne la dessine pas) ; mesurée à 390 à la livraison seulement.
-
-Les catégories ci-dessus nomment les écarts relevés, pas leur totalité : les rapports portent 414 lignes d'écart de page (positions comprises), d'où AC-F2 ouvert.
-
-**Critères (clôture) :** AC-F2 ouvert ; AC-F3 ouvert ; AC-F4 coché. AC-F5 : ce tableau. `balayer` 360/768/1024/1280 du 2026-12-04 sur les pages touchées : débord 0, dépassement 0, aucune coupe. AC-F1 coché pour la fiche et les références, gelées par TCK-3074 et TCK-3078 : la fiche ne porte que le bureau, le téléphone étant sans objet (ci-dessus). AC-F4 : sans objet. AC-F6 du dialogue reste ouvert : la feuille du bas n'est pas relevée à 360.
-
-**Après la passe des briques (2026-12-04)** — non re-relevé : les deux écrans du ticket sont des dialogues obtenus par des scripts de perturbation hors dépôt (`ia2.js`, `m6.js`), absents de cette passe. Les écarts de brique que le bloc ci-dessus signale sont traités dans les briques, sous la portée de la console : trait des icônes lucide à 2 (au lieu de 1,5 / 1,75), `Button` à `px-3` (10,8 px) et interligne 19,5 (ADR-0142, amendement de la passe des briques), mesurés sur `/super-admin/alerts` et `/super-admin/audit`. Restent : `ui/Dialog` (voile et position : catégorie 2, cf. TCK-3044 a-5) et le contenu passé par les pages (`maintenance.tsx`, `AiUsagesPanel.tsx`, cf. « Reste »). AC-F2, F3 et F4 : inchangés.
-
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre final — bureau 1440 (f13-parametres a-4) rail 99,6 %, colonne 99,68 %, dialogue 16,02 %. Rail, colonne et dialogue au-dessus de 0,5 % : l'écran a-4 est le dialogue, et son voile couvre la coque (catégorie 2). AC-F4 reste « sans objet ». Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3070-*`.
+**Critères :** AC-F2 coché (chaque écart du dialogue est classé ci-dessus) ; AC-F3 coché (les absents sont « Programmer », catégorie 4, « Fermer », brique `ui/Dialog`, et la phrase du second facteur, catégorie 4) ; AC-F4 sans objet, coché. AC-F6 reste ouvert : la feuille du bas à 360 n'est pas relevée, car aucune référence téléphone ne la dessine.

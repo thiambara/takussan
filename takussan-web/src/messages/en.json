@@ -14773,6 +14773,7 @@
         "position": "{n} of {total}",
         "introuvable": "This case is no longer on this page of the queue: it may already have been decided.",
         "verrou": "Hiding the listing removes it from the site and locks it: only the platform can put it back online.",
+        "masquerEtVerrouiller": "Hide and lock",
         "aideClavier": "↑ ↓ next item{a, select, oui { · A approve} other {}}{m, select, oui { · M hide} other {}}{c, select, oui { · C dismiss} other {}}",
         "annuler": "Cancel",
         "prise": {
@@ -14843,8 +14844,7 @@
           "signalements": "Reports received",
           "anonyme": "Anonymous",
           "parLAgence": "the agency"
-        },
-        "masquerEtVerrouiller": "Hide and lock"
+        }
       },
       "erreurs": {
         "claimed_by_other": "Another moderator has claimed this case: only their decisions are accepted.",
@@ -15062,6 +15062,8 @@
       "abandonTitre": "Discard your changes?",
       "abandonCorps": "The text of “{nom}” ({canal}) was edited and is not saved. These changes will be lost.",
       "abandonner": "Discard",
+      "resterSur": "Stay on “{nom}”",
+      "abandonCorpsVers": "{canal, select, sms {The SMS text} other {The email body}} of “{nom}” has been changed and not saved. Opening “{vers}” will discard these changes.",
       "apercu": "Preview",
       "apercuExemple": "with sample data",
       "apercuEmail": "As it will reach the inbox",
@@ -15080,9 +15082,7 @@
       "smsEtenduPlusieurs": "The characters {liste} switch the SMS to extended characters (70 per segment).",
       "smsPlusieursSegments": "Each segment is billed as one SMS.",
       "remplacerPar": "Replace with “{par}”: {segments, plural, one {# segment} other {# segments}}",
-      "remplacerTous": "Replace the extended characters: {segments, plural, one {# segment} other {# segments}}",
-      "resterSur": "Stay on “{nom}”",
-      "abandonCorpsVers": "{canal, select, sms {The SMS text} other {The email body}} of “{nom}” has been changed and not saved. Opening “{vers}” will discard these changes."
+      "remplacerTous": "Replace the extended characters: {segments, plural, one {# segment} other {# segments}}"
     },
     "audit": {
       "empty_title": "No audit entry",
@@ -17593,6 +17593,7 @@
           "account": {
             "heading": "What will be created in {name}’s name",
             "headingUnnamed": "What will be created in the advertiser’s name",
+            "headingShort": "What will be created",
             "account": "Account",
             "new": "A passwordless account, created for the occasion",
             "existing": "Existing account, reused as is",
@@ -17602,8 +17603,7 @@
             "space": "Space",
             "existingSpace": "Their current space",
             "noteNew": "The number is not verified: the advertiser activates the account by signing in with a code received by SMS. Visitors reach this number directly, by WhatsApp, about each listing.",
-            "noteExisting": "No account is created: the properties join the space already opened for this advertiser.",
-            "headingShort": "What will be created"
+            "noteExisting": "No account is created: the properties join the space already opened for this advertiser."
           },
           "listings": {
             "heading": "Listings covered by the agreement",
@@ -17667,10 +17667,6 @@
             "cancel": "Cancel",
             "publish": "Publish",
             "publishing": "Publishing…",
-            "mandateTitle": "Publish under mandate for {name}?",
-            "mandateTitleUnnamed": "Publish under mandate for this advertiser?",
-            "mandateBody": "No account is created: the listings are created in the Takussan space. The phone number and WhatsApp shown are the advertiser’s; requests left through the form go to Takussan, which forwards them. It cannot be undone in one click; the advertiser can later take their listings back into their own space by verifying their number.",
-            "mandateSummary": "No account, {biens, plural, one {# property published} other {# properties published}} in the “{space}” space with {photos, plural, =0 {no photo} one {# photo} other {# photos}}.",
             "back": "Back to the review",
             "irreversible": "It cannot be undone in one click: the property is withdrawn later from its page, the account stays.",
             "rows": {
@@ -17680,7 +17676,11 @@
               "noPassword": "no password",
               "properties": "{biens, plural, one {# property published} other {# properties published}}",
               "photos": "{photos, plural, =0 {no photo} one {with # photo} other {with # photos}}"
-            }
+            },
+            "mandateTitle": "Publish under mandate for {name}?",
+            "mandateTitleUnnamed": "Publish under mandate for this advertiser?",
+            "mandateBody": "No account is created: the listings are created in the Takussan space. The phone number and WhatsApp shown are the advertiser’s; requests left through the form go to Takussan, which forwards them. It cannot be undone in one click; the advertiser can later take their listings back into their own space by verifying their number.",
+            "mandateSummary": "No account, {biens, plural, one {# property published} other {# properties published}} in the “{space}” space with {photos, plural, =0 {no photo} one {# photo} other {# photos}}."
           },
           "recap": {
             "created": "What now exists",
@@ -18772,11 +18772,19 @@
       "recapitulatif": {
         "titre": "Schedule this maintenance?",
         "effet": {
-          "down": "Takussan will be closed to all visitors and all agencies {quand}; a banner will warn them from {bandeau}. The console stays open.",
-          "read_only": "Takussan will be read-only for all visitors and all agencies {quand}: browsing only, no writes — no payments, no publishing, no messages. A banner will warn them from {bandeau}. The console stays open.",
-          "banner": "A banner will show across Takussan from {bandeau}, for maintenance {quand}; everything keeps working. The console stays open."
+          "down": "<b>Close Takussan {quand}.</b> Visitors and agencies will see a banner from {bandeau}, then a closure page.",
+          "read_only": "<b>Make Takussan read-only {quand}.</b> Visitors and agencies will see a banner from {bandeau}, then a read-only site.",
+          "banner": "<b>Announce maintenance {quand}.</b> Visitors and agencies will see a banner from {bandeau}; nothing closes."
         },
-        "taches": "Scheduled tasks keep running.",
+        "puces": {
+          "arret": {
+            "down": "Payments and publishing stop during the closure.",
+            "read_only": "Browsing only, no writes: no payments, no publishing, no messages.",
+            "banner": "Everything keeps working: the banner only warns."
+          },
+          "console": "The console stays open; scheduled tasks keep running.",
+          "annuler": "You can cancel it until {debut}, and end it early afterwards."
+        },
         "remplace": "The maintenance already scheduled ({quand}) will be replaced.",
         "verbe": {
           "down": "Close Takussan {quand}",
@@ -18788,7 +18796,10 @@
         "titre": "Cancel {jour}’s maintenance?",
         "effet": "The maintenance on {jour} at {heure} will not happen: the banner will disappear and Takussan will run normally.",
         "verbe": "Cancel the maintenance",
-        "garder": "Keep the maintenance"
+        "garder": "Keep the maintenance",
+        "garderCourt": "Keep",
+        "titreTelephone": "Cancel the closure on {jour} {heure}?",
+        "effetTelephone": "The banner will disappear and the site will stay open on {jour} at {heure}."
       },
       "terminaison": {
         "titre": "End the maintenance now?",
@@ -21890,7 +21901,7 @@
           "aujourdhui": "Today: {depense} spent of {plafond}.",
           "aujourdhuiSansPlafond": "Today: {depense} spent, no ceiling.",
           "verbe": "Switch off",
-          "renoncer": "Keep the usage active"
+          "renoncer": "Cancel"
         }
       },
       "fournisseurs": {
@@ -21927,7 +21938,7 @@
         "radar": {
           "extraction": {
             "libelle": "Radar listing extraction",
-            "effetCoupure": "The Radar will no longer extract captured listings. Captures stay pending."
+            "effetCoupure": "The Radar will no longer extract captured listings; <b>they stay pending</b> and will be extracted when you restore the usage."
           },
           "message_accord": {
             "libelle": "Consent request message",

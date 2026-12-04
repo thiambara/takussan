@@ -261,7 +261,7 @@ function FournisseursDeLaPlateforme() {
     return sonde?.status ? [{ cle, niveau: sonde.status }] : [];
   });
   return (
-    <div data-testid="fournisseurs-de-la-plateforme" className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/40 px-4 py-2 text-[0.8125rem]">
+    <div data-testid="fournisseurs-de-la-plateforme" className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/40 px-4 py-2 text-[0.8125rem]">
       <span className="text-muted-foreground">{t('libelle')}</span>
       {sondes.map(({ cle, niveau }, i) => (
         <span key={cle} className="flex items-center gap-3 whitespace-nowrap">

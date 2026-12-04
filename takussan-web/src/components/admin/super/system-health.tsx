@@ -176,7 +176,7 @@ function ContenuDeLEtat({ sante, superAdmin, telephone, planificateur, tachesPla
   return (
     <div className="space-y-5" data-testid="sante-etat">
       <Verdict sante={sante} sondes={sondes} fautes={fautes} telephone={telephone} />
-      <div className={cn('grid gap-5', !telephone && 'lg:grid-cols-[1.35fr_1fr]')}>
+      <div className={cn('grid grid-cols-1 gap-5', !telephone && 'lg:grid-cols-[1.35fr_1fr]')}>
         <ARegarder
           fautes={fautes}
           superAdmin={superAdmin}
@@ -276,9 +276,23 @@ function Verdict({
 
 /* ─────────────────────────────── À regarder ─────────────────────────────── */
 
-function LienVoir({ href, libelle }: { readonly href: string; readonly libelle: string }) {
+function LienVoir({ href, libelle, telephone = false }: { readonly href: string; readonly libelle: string; readonly telephone?: boolean }) {
   const t = useTranslations('superAdmin.sante.etat.aRegarder');
   const geste = gesteDeLaRoute(href) ?? GESTE_SUPER_ADMIN;
+  // Au téléphone, la maquette ne garde que le chevron (16 px, encre atténuée) : la ligne entière dit où il mène.
+  if (telephone) {
+    return (
+      <Geste geste={geste}>
+        <Link
+          href={href}
+          aria-label={libelle}
+          className="flex size-11 flex-none items-center justify-end rounded-sm text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring"
+        >
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </Geste>
+    );
+  }
   return (
     <Geste geste={geste}>
       <Link
@@ -404,7 +418,7 @@ function ARegarder({
         motif={motif}
         depuis={s.statut.since ? t('depuis', { heure: fmt.heure(s.statut.since) }) : null}
         sondeA={s.statut.checked_at ? t('sondeA', { heure: fmt.dateTime(s.statut.checked_at, { timeStyle: 'medium' }) }) : null}
-        lien={destination ? <LienVoir href={destination} libelle={t('voirLe', { nom: tSondes(s.key) })} /> : null}
+        lien={destination ? <LienVoir href={destination} libelle={t('voirLe', { nom: tSondes(s.key) })} telephone={telephone} /> : null}
         sous={
           brut ? (
             <details className="group ml-5 mt-1 text-xs text-muted-foreground">
@@ -447,7 +461,7 @@ function ARegarder({
         nom={t('planifiees.nom')}
         etat={etat}
         motif={telephone ? null : motif || null}
-        lien={<LienVoir href={PAGE_DU_PLANIFICATEUR} libelle={t('planifiees.voir')} />}
+        lien={<LienVoir href={PAGE_DU_PLANIFICATEUR} libelle={t('planifiees.voir')} telephone={telephone} />}
       />,
     );
   }
@@ -467,7 +481,7 @@ function ARegarder({
         nom={t('echecs.nom')}
         etat={t('echecs.etat', { count: echecs24h })}
         motif={telephone ? null : motif || null}
-        lien={<LienVoir href={PAGE_DES_ECHECS} libelle={t('echecs.voir')} />}
+        lien={<LienVoir href={PAGE_DES_ECHECS} libelle={t('echecs.voir')} telephone={telephone} />}
       />,
     );
   }

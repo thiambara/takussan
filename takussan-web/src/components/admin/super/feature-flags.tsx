@@ -12,6 +12,7 @@ import { DataTable, type DataTableColumn } from '@/components/console/DataTable'
 import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
@@ -275,17 +276,15 @@ export function ReglerLaFonction({
           </DialogHeader>
           <div className="space-y-4">
             <div className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
-              <input
+              {/* L'interrupteur de la maquette, avant son libellé (était une case à cocher). */}
+              <Switch
                 id={`ouverte-${flag.key}`}
-                type="checkbox"
-                role="switch"
                 aria-describedby={`ouverte-${flag.key}-aide`}
                 checked={brouillon.enabled}
-                onChange={(e) => changer({ enabled: e.target.checked })}
-                className="size-4 shrink-0 cursor-pointer accent-primary"
+                onCheckedChange={(coche) => changer({ enabled: coche })}
               />
               <span className="flex-1">
-                <label htmlFor={`ouverte-${flag.key}`} className="block cursor-pointer font-medium">{t('dialogue.ouverte')}</label>
+                <label htmlFor={`ouverte-${flag.key}`} className="block cursor-pointer text-onglet font-medium">{t('dialogue.ouverte')}</label>
                 <span id={`ouverte-${flag.key}-aide`} className="block text-legende text-muted-foreground">{t('dialogue.ouverteAide')}</span>
               </span>
             </div>

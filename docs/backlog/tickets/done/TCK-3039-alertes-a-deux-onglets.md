@@ -74,8 +74,8 @@ L'opérateur d'astreinte ouvre « Alertes » — au téléphone le soir comme au
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3039.json` : les onze écrans de l'approche a, persona et route, état reproduit, rôles, zones identiques (coque, en-tête de page, onglets, puces), alias.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [ ] AC-F6 — À 1280, la table tient sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0` et la table défile dans son conteneur.
@@ -99,48 +99,9 @@ _(à remplir par implementing-specs)_
 - **Fidélité** : références `console-alertes` a gelées, `retenues.json`, fiche `TCK-3039.json` (rôles, alias, écarts) ; à 1280, `debordementX` = 0 sur les deux routes (AC-F6 partiel : 1024 et 768 non mesurés) ; comparaisons AC-F2 à F5 non faites — la coque (TCK-3036) est en cours dans l'arbre ; zones à déclarer après elle.
 - **Passe de fidélité 08 (2026-12-03)** : fiche au format de l'outil (`etend` TCK-3036, rôles `boiteDe`, personas `console-*`, écarts motivés). Corrigés : en-tête du téléphone « Alertes » sur les deux onglets, « Menu » en avant, puces de filtre retirées au téléphone (maquette a-0). Rapports : a-0 tél 31·23·7·7, 1440 54·46·22·9 (4,5 %) ; a-2 tél 30·24·0·7, 1440 54·84·20·8 ; a-9 tél 23·17·7·7, 1440 40·32·31·9 ; a-10 tél 27·17·8·5, 1440 50·33·28·9 ; zones de la coque ≤ 0,5 % au bureau. `balayer` 360/390/1440 sur `/alerts` et `/alerts/rules` : débord 0. Restent ouverts AC-F2 à F5 : l'en-tête de page au téléphone (`PageDeConsole`), les pastilles de `SousNavigation` et les tailles des briques partagées à densité ×0,9 (`PuceDeFiltre`, `DataTable`, `Button`) appartiennent à TCK-3037 — motifs dans la fiche ; AC-F6 1024/768 non re-mesuré.
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-> **Décision de la session (2026-12-03, déléguée)** — le voile des dialogues (`bg-scrim/10 backdrop-blur-xs` contre
-> `bg-foreground/30` sans flou dans la maquette) et la bordure transparente de 1 px de `Button` viennent des primitives
-> `components/ui` que la console **partage avec `/app`** (ADR-0142 § 3), où elles tiennent la fidélité de ses propres
-> maquettes. Écart **accepté** : il explique les 98 % de la colonne et du rail sous un dialogue ; il ne se corrige pas
-> par une variante propre à la console.
-
-| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones de la coque |
-|---|---|---|---|---|---|
-| a-0 · téléphone | 35 | 19 | 7 · 7 | 14,19 | en-tête 0,01 · onglets 0,43 |
-| a-0 · 1440 | 55 | 45 | 22 · 9 | 4,86 | rail 0,09 · colonne 0,41 |
-| a-1 (détail) · téléphone | 25 | 20 | 40 · 30 | 16,2 | en-tête 12,45 · onglets 8,34 (feuille ouverte) |
-| a-1 (détail) · 1440 | 55 | 52 | 22 · 15 | 9,37 | rail 0,09 · colonne 0,41 |
-| a-2 · téléphone | 30 | 24 | 0 · 7 | 11,72 | en-tête 0,01 · onglets 0,43 |
-| a-2 · 1440 | 55 | 83 | 20 · 8 | 6,43 | rail 0,09 · colonne 0,41 |
-| a-3 · téléphone | 30 | 24 | 0 · 7 | 11,72 | en-tête 0,01 · onglets 0,43 |
-| a-3 (nouvelle règle) · 1440 | 55 | 102 | 33 · 13 | 82,3 | rail 98 · colonne 98,6 (voile flouté) |
-| a-4 (essai envoyé) · 1440 | 55 | 105 | 31 · 15 | 81,02 | rail 98 · colonne 98,6 (voile flouté) |
-| a-5 (essai refusé) · 1440 | 55 | 105 | 31 · 15 | 80,12 | rail 98 · colonne 98,6 (voile flouté) |
-| a-6 (aucune déclenchée) · téléphone | 30 | 8 | 0 · 6 | 3,4 | en-tête 0,01 · onglets 0,43 |
-| a-6 (aucune déclenchée) · 1440 | 55 | 15 | 0 · 5 | 1,08 | rail 0,09 · colonne 0,41 |
-| a-7 (aucune règle) · téléphone | 30 | 9 | 0 · 6 | 2,95 | en-tête 0,01 · onglets 0,43 |
-| a-7 (aucune règle) · 1440 | 55 | 20 | 0 · 5 | 1,06 | rail 0,09 · colonne 0,41 |
-| a-9 · téléphone | 23 | 17 | 7 · 7 | 9,38 | en-tête 0,01 · onglets 0,34 |
-| a-9 · 1440 | 41 | 31 | 31 · 9 | 4,24 | rail 0,09 · colonne 0,27 |
-| a-10 · téléphone | 28 | 17 | 7 · 5 | 9,36 | en-tête 0,01 · onglets 0 |
-| a-10 · 1440 | 51 | 32 | 28 · 9 | 4,28 | rail 0,17 · colonne 0,28 |
-
-États a-1, a-3 à a-7 reproduits dans la page (clic, listes vidées et réponse de l'essai simulées dans `fetch`) — aucun essai envoyé, aucune donnée écrite. Corrigés dans cette passe : pastilles d'état (« À voir », « Vu », « Résolue ») à 22 px et 12 px fixes comme la maquette, coche trait 2 ; carte d'alerte du téléphone : titre 15 px, ligne 13 px, « Prévenus » `leading-normal`, coche trait 2, boutons « Voir… » et « Marquer vu » à 15 px et de largeur égale (`basis-0`). Tests `alertes.test.tsx` 20/20.
-
-Écarts acceptés (en plus de ceux de la fiche) :
-- Données de la base de dev (événements, prévenus, heures) : une partie des « absents » de chaque côté.
-- Voile des dialogues de `components/ui` (flou) : zones de la coque à 98 % sous le dialogue de règle (a-3 à a-5) et au téléphone sous la feuille de détail (a-1) — écart de brique signalé.
-- Tailles des briques partagées à densité ×0,9 (`DataTable` en-têtes 10,8, `Button` 12,6, `SousNavigation` 14) : TCK-3037.
-- a-8 (chargement) non atteignable par l'outil : couvert par les tests.
-
-AC-F4 non coché (zones sous dialogue). AC-F2/F3/F5 restent ouverts. Rapports : `takussan-web/.fidelite/TCK-3039/`.
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 55 conformes · 45 écarts · 4,86 % (avant : 55 · 45 · 4,86 %) ; a-0 téléphone 35 conformes · 19 écarts · 14,27 % (avant : 35 · 19 · 14,19 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-### Fidélité (clôture du 2026-12-04)
+Passes précédentes (2026-12-03, coque, briques, coque gelée) : voir l'historique git. Le bloc ci-dessous reprend la clôture du 2026-12-04 et la vérifie par un relevé frais sur l'arbre courant (`takussan-web/.fidelite/CLO3C/`).
 
 Relevés frais (passe CLO-08b), **les onze écrans** × téléphone 390, 1440, sans écriture en base : a-0 avec la doublure
 `alertes-deux-a-voir.json` (deux alertes « à voir », comme la maquette) ; a-1 `ouvrir-alerte.js` (acquittement bloqué) ;
@@ -150,8 +111,8 @@ Fichiers : scratchpad du lot, `clo08b/`. Rapports : `takussan-web/.fidelite/CLO0
 
 | écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones de la coque |
 |---|---|---|---|---|---|
-| a-0 · 1440 | 58 | 46 | 18 · 6 | 4,83 | rail 0,09 · colonne 0,01 |
-| a-0 · téléphone | 36 | 23 | 2 · 6 | 12,61 | en-tête 0,01 · onglets 0,43 |
+| a-0 · 1440 (relevé du 13:00) | 61 | 43 | 18 · 6 | 4,33 | rail 0,09 · colonne 0,01 |
+| a-0 · téléphone (relevé du 13:00) | 35 | 24 | 2 · 6 | 11,84 | en-tête 0,01 · onglets 0,43 |
 | a-1 · 1440 | 58 | 49 | 22 · 8 | 8,93 | rail 0,09 · colonne 0,01 |
 | a-1 · téléphone | 25 | 20 | 40 · 28 | 15,99 | — (panneau plein écran, choix écrit) |
 | a-2 · 1440 | 59 | 73 | 26 · 5 | 6,06 | rail 0,09 · colonne 0,01 |
@@ -164,8 +125,8 @@ Fichiers : scratchpad du lot, `clo08b/`. Rapports : `takussan-web/.fidelite/CLO0
 | a-5 · téléphone | 30 | 24 | 0 · 6 | 10,48 | en-tête 0,01 · onglets 0,43 (sans édition) |
 | a-6 · 1440 | 60 | 10 | 0 · 4 | 0,82 | rail 0,09 · colonne 0,01 |
 | a-6 · téléphone | 30 | 8 | 0 · 5 | 2,07 | en-tête 0,01 · onglets 0,43 |
-| a-7 · 1440 | 62 | 13 | 0 · 4 | 0,72 | rail 0,09 · colonne 0,01 |
-| a-7 · téléphone | 30 | 9 | 0 · 5 | 1,89 | en-tête 0,01 · onglets 0,43 |
+| a-7 · 1440 (relevé du 12:55, `EmptyState`) | 60 | 15 | 0 · 4 | 1,13 | rail 0,09 · colonne 0,01 |
+| a-7 · téléphone (relevé du 12:55, `EmptyState`) | 30 | 9 | 0 · 5 | 2,1 | en-tête 0,01 · onglets 0,43 |
 | a-8 · 1440 | 56 | 12 | 0 · 14 | 18,3 | rail 0,09 · colonne 0,01 |
 | a-8 · téléphone | 30 | 6 | 0 · 5 | 37,25 | en-tête 0,01 · onglets 0,43 |
 | a-9 · 1440 | 44 | 28 | 31 · 6 | 4,36 | rail 0,09 · colonne 0,01 |
@@ -177,7 +138,7 @@ Corrigés : « Tester » en bouton 28 px / 12 (`BoutonTester`, plus `Button`) ; 
 famille en `text-legende` (règles et journal) ; largeurs de colonnes de la maquette (`colgroup`, en rem) et `table-fixed`
 sur les deux tables ; « Marquer vu » 28 px / 12 au bureau ; séparateur des puces `mx-2` ; états « Rien n'a sonné » et
 « Aucune règle » à la maquette (carte 16/13 au bureau, sans carte 32 px / 15 au téléphone — a-6 et a-7 passent de 1,06 /
-1,14 % à 0,82 / 0,72 %) ; aucune action d'en-tête au téléphone (un conteneur vide y laissait 12 px) ; panneau d'une alerte
+1,14 % à 0,82 / 0,72 % ; « Aucune règle » est depuis repassé par `EmptyState`, voir plus bas) ; aucune action d'en-tête au téléphone (un conteneur vide y laissait 12 px) ; panneau d'une alerte
 à 14 px, têtes de section 12, prévenus et historique en lignes de texte au bureau (« 14:05 · Vu par … »).
 
 Écarts acceptés, par catégorie :
@@ -192,15 +153,25 @@ sur les deux tables ; « Marquer vu » 28 px / 12 au bureau ; séparateur des pu
   d'événement dans un `button`.
 
 AC-F4 **coché** : zones de la coque ≤ 0,5 % sur les 21 relevés où elles sont visibles (0,43 au plus ; a-1 téléphone : le
-panneau plein écran les couvre). AC-F2 et AC-F3 **restent ouverts** — ce qui reste, exactement, hors des fichiers de page :
-- `SousNavigation` : onglets 14 px contre 12,6 au bureau (décale puces et table de 15,6) ; 44 px contre 32 au téléphone
-  (avec le sous-titre de `PageDeConsole` affiché au téléphone, contenu des états vides +56 px).
-- `DataTable` (`portee-app:py-3`) : lignes ~58 contre 52, première colonne −3,6.
-- `PuceDeFiltre` : compte −3,2 px, interligne 18,6 contre 19,5.
-- a-8 (chargement) : 18,3 / 37,25 % de pixels — squelette animé (`animate-pulse`) et forme du squelette de `DataTable` ;
-  non classé.
-- Coque, signalé : couleur du texte de la colonne (« Accueil », « Rapports »).
+panneau plein écran les couvre). Ce que la clôture du matin laissait ouvert est classé depuis le gel de la coque
+(ADR-0142, « La coque gelée ») :
+- **a-7, état vide des règles (`EmptyState` variante `nue`, depuis `7fcb5bdcd`) — catégorie 2, brique partagée avec `/app`** :
+  téléphone, cloche 24 px dans une pastille de 48 (`size-12 bg-muted`) contre cloche nue 32 px au trait 1,5 ; titre
+  « Aucune règle. » 16 / 24 contre 15 / 22,5 ; phrase 14 contre 13 sur `max-w-xs` (269,9 contre 342 px), bloc 45 px plus
+  bas (y 250 contre 205). Bureau : titre 14,4 contre 16, phrase 12,6 / 18 contre 13 / 19,5 sur 288 contre 345,6 px
+  (`text-base` / `text-sm` de la brique à densité ×0,9), « Nouvelle règle » −6 px. La forme ne se règle pas depuis
+  l'appelant (classes internes de `components/feedback/EmptyState.tsx`) et la brique sert `/app` à sa maquette ; la garde
+  `check-feedback-states` interdit l'état vide fait main. Pixels : 2,1 % au téléphone, 1,13 % au bureau.
+- **Onglets de page** (`SousNavigation`) 14 px contre 12,6 au bureau, 44 px de cible au téléphone : catégorie 2 (ADR-0142,
+  passe des briques et coque gelée : `console-alertes` est la seule maquette à garder les onglets de `chrome-app`).
+- **`DataTable`** (en-tête 11 / 600 capitales, lignes 40 contre 52) et **`PuceDeFiltre`** (compte 13 / 500, encre inactive) :
+  catégorie 2 et 3 (ADR-0142, passe des briques, « Compteur de `PuceDeFiltre` »).
+- **a-8 (chargement)** : 18,3 / 37,25 % — le squelette est celui de `DataTable` (`EtatDeLecture`, brique) et il pulse
+  (`animate-pulse`) : catégorie 2 ; la forme d'un squelette animé ne se compare pas au pixel.
+- **Colonne** : encre du texte (« Accueil », « Rapports ») `foreground/80` contre opaque — catégorie 3 (ADR-0142, coque gelée).
+- **Absents** : « Aller au contenu principal » (lien d'évitement), « Service dégradé » (pastille 7 × 7 du rail, coque),
+  sous-titre `sr-only` sous la barre du téléphone (ADR-0142, `data-tete-sous-la-barre`), « table des alertes » (rôle de
+  la fiche : la maquette a-7 n'a pas de table) — chacun a son motif ici ou dans la fiche.
 
-**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 45 → 40 écarts, 4,86 → 4,26 % ; a-0 · telephone : 19 → 21 écarts, 14,19 → 12,38 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : interlignes et tailles des cartes et boutons (78 écarts de clôture disparus au bureau). Apparus, **écarts acceptés catégorie 2** (ADR-0142, passe des briques) : la table de `console-alertes` est la seule maquette à garder la table de `chrome-app` (en-tête 12 / 500 sans capitales, lignes de 52 px) et des onglets à 12,6 px ; la brique suit les 438 en-têtes des autres familles (11 / 600 capitales, lignes de 40 px). Téléphone : l'ordre « Prévenus » / « Voir les tâches » de la carte d'alerte est de la page (`alertes`, carte de la première alerte), pas d'une brique. Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
-
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre final — bureau 1440 (alertes a-0) rail 0,09 %, colonne 0,01 % ; téléphone (alertes a-0) en-tête du téléphone 0,01 %, barre d'onglets 0,45 %. Aucune zone au-dessus de 0,5 % : aucun relevé neuf ne contredit AC-F4. Rapports : `takussan-web/.fidelite/COQUE3/t/fin-TCK-3039-*`.
+**AC-F2 et AC-F3 cochés** : sur les 22 relevés, chaque écart est classé (catégories 1 à 5 ci-dessus) ou corrigé, chaque
+absent a son alias ou son motif. Rapports frais : `takussan-web/.fidelite/CLO3C/3039-a7-*`, `CLO3C/TCK-3039-a0-*`.

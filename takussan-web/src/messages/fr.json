@@ -14773,6 +14773,7 @@
         "position": "{n} sur {total}",
         "introuvable": "Ce dossier n’est plus dans cette page de la file : il a peut-être déjà été tranché.",
         "verrou": "Masquer l’annonce la retire du site et la verrouille : seule la plateforme peut la remettre en ligne.",
+        "masquerEtVerrouiller": "Masquer et verrouiller",
         "aideClavier": "↑ ↓ élément suivant{a, select, oui { · A approuver} other {}}{m, select, oui { · M masquer} other {}}{c, select, oui { · C classer} other {}}",
         "annuler": "Annuler",
         "prise": {
@@ -14843,8 +14844,7 @@
           "signalements": "Signalements reçus",
           "anonyme": "Anonyme",
           "parLAgence": "l’agence"
-        },
-        "masquerEtVerrouiller": "Masquer et verrouiller"
+        }
       },
       "erreurs": {
         "claimed_by_other": "Ce dossier est pris en charge par un autre modérateur : ses décisions seules sont acceptées.",
@@ -15062,6 +15062,8 @@
       "abandonTitre": "Abandonner vos modifications ?",
       "abandonCorps": "Le texte de « {nom} » ({canal}) a été modifié et n’est pas enregistré. Ces modifications seront perdues.",
       "abandonner": "Abandonner",
+      "resterSur": "Rester sur « {nom} »",
+      "abandonCorpsVers": "{canal, select, sms {Le texte du SMS} other {Le corps de l’e-mail}} « {nom} » a été modifié et n’est pas enregistré. En ouvrant « {vers} », ces modifications seront perdues.",
       "apercu": "Aperçu",
       "apercuExemple": "avec les données d’exemple",
       "apercuEmail": "Tel qu’il arrivera dans la boîte",
@@ -15080,9 +15082,7 @@
       "smsEtenduPlusieurs": "Les caractères {liste} font passer le SMS en caractères étendus (70 par segment).",
       "smsPlusieursSegments": "Chaque segment est facturé comme un SMS.",
       "remplacerPar": "Remplacer par « {par} » : {segments, plural, one {# segment} other {# segments}}",
-      "remplacerTous": "Remplacer les caractères étendus : {segments, plural, one {# segment} other {# segments}}",
-      "resterSur": "Rester sur « {nom} »",
-      "abandonCorpsVers": "{canal, select, sms {Le texte du SMS} other {Le corps de l’e-mail}} « {nom} » a été modifié et n’est pas enregistré. En ouvrant « {vers} », ces modifications seront perdues."
+      "remplacerTous": "Remplacer les caractères étendus : {segments, plural, one {# segment} other {# segments}}"
     },
     "audit": {
       "empty_title": "Aucune entrée d'audit",
@@ -17593,6 +17593,7 @@
           "account": {
             "heading": "Ce qui sera créé au nom de {name}",
             "headingUnnamed": "Ce qui sera créé au nom de l’annonceur",
+            "headingShort": "Ce qui sera créé",
             "account": "Compte",
             "new": "Un compte sans mot de passe, créé pour l’occasion",
             "existing": "Compte existant, repris tel quel",
@@ -17602,8 +17603,7 @@
             "space": "Espace",
             "existingSpace": "Son espace actuel",
             "noteNew": "Le numéro n’est pas vérifié : l’annonceur active le compte en se connectant avec un code reçu par SMS. Les visiteurs joignent directement ce numéro, par WhatsApp, au sujet de chaque annonce.",
-            "noteExisting": "Aucun compte n’est créé : les biens rejoignent l’espace déjà ouvert pour cet annonceur.",
-            "headingShort": "Ce qui sera créé"
+            "noteExisting": "Aucun compte n’est créé : les biens rejoignent l’espace déjà ouvert pour cet annonceur."
           },
           "listings": {
             "heading": "Annonces couvertes par l’accord",
@@ -17667,10 +17667,6 @@
             "cancel": "Annuler",
             "publish": "Publier",
             "publishing": "Publication…",
-            "mandateTitle": "Publier sous mandat pour {name} ?",
-            "mandateTitleUnnamed": "Publier sous mandat pour cet annonceur ?",
-            "mandateBody": "Aucun compte n’est créé : les annonces naissent dans l’espace Takussan. Le téléphone et le WhatsApp affichés sont ceux de l’annonceur ; les demandes par formulaire arrivent à Takussan, qui les lui transmet. Elle ne se défait pas d’un clic ; l’annonceur peut ensuite reprendre ses annonces dans son propre espace en vérifiant son numéro.",
-            "mandateSummary": "Aucun compte, {biens, plural, one {# bien publié} other {# biens publiés}} dans l’espace « {space} » avec {photos, plural, =0 {aucune photo} one {# photo} other {# photos}}.",
             "back": "Revenir à la vérification",
             "irreversible": "Elle ne se défait pas d’un clic : le bien se retire ensuite depuis sa fiche, le compte reste.",
             "rows": {
@@ -17680,7 +17676,11 @@
               "noPassword": "sans mot de passe",
               "properties": "{biens, plural, one {# bien publié} other {# biens publiés}}",
               "photos": "{photos, plural, =0 {aucune photo} one {avec # photo} other {avec # photos}}"
-            }
+            },
+            "mandateTitle": "Publier sous mandat pour {name} ?",
+            "mandateTitleUnnamed": "Publier sous mandat pour cet annonceur ?",
+            "mandateBody": "Aucun compte n’est créé : les annonces naissent dans l’espace Takussan. Le téléphone et le WhatsApp affichés sont ceux de l’annonceur ; les demandes par formulaire arrivent à Takussan, qui les lui transmet. Elle ne se défait pas d’un clic ; l’annonceur peut ensuite reprendre ses annonces dans son propre espace en vérifiant son numéro.",
+            "mandateSummary": "Aucun compte, {biens, plural, one {# bien publié} other {# biens publiés}} dans l’espace « {space} » avec {photos, plural, =0 {aucune photo} one {# photo} other {# photos}}."
           },
           "recap": {
             "created": "Ce qui existe désormais",
@@ -18772,11 +18772,19 @@
       "recapitulatif": {
         "titre": "Programmer cette maintenance ?",
         "effet": {
-          "down": "Takussan sera fermé à tous les visiteurs et à toutes les agences {quand} ; un bandeau les préviendra dès {bandeau}. La console reste ouverte.",
-          "read_only": "Takussan passera en lecture seule pour tous les visiteurs et toutes les agences {quand} : on consulte, aucune écriture — ni paiement, ni publication, ni message. Un bandeau les préviendra dès {bandeau}. La console reste ouverte.",
-          "banner": "Un bandeau s’affichera sur tout Takussan dès {bandeau}, pour une intervention {quand} ; tout continue de fonctionner. La console reste ouverte."
+          "down": "<b>Fermer Takussan {quand}.</b> Les visiteurs et les agences verront un bandeau dès {bandeau}, puis une page de fermeture.",
+          "read_only": "<b>Passer Takussan en lecture seule {quand}.</b> Les visiteurs et les agences verront un bandeau dès {bandeau}, puis le site en lecture seule.",
+          "banner": "<b>Prévenir d’une intervention {quand}.</b> Les visiteurs et les agences verront un bandeau dès {bandeau} ; rien ne ferme."
         },
-        "taches": "Les tâches planifiées continuent.",
+        "puces": {
+          "arret": {
+            "down": "Les paiements et les publications s’arrêtent pendant la fermeture.",
+            "read_only": "On consulte, aucune écriture : ni paiement, ni publication, ni message.",
+            "banner": "Tout continue de fonctionner : le bandeau prévient seulement."
+          },
+          "console": "La console reste ouverte ; les tâches planifiées continuent.",
+          "annuler": "Vous pourrez l’annuler jusqu’à {debut}, et la terminer plus tôt ensuite."
+        },
         "remplace": "La maintenance déjà programmée ({quand}) sera remplacée.",
         "verbe": {
           "down": "Fermer Takussan {quand}",
@@ -18788,7 +18796,10 @@
         "titre": "Annuler la maintenance de {jour} ?",
         "effet": "La maintenance de {jour} à {heure} n’aura pas lieu : le bandeau disparaîtra et Takussan fonctionnera normalement.",
         "verbe": "Annuler la maintenance",
-        "garder": "Garder la maintenance"
+        "garder": "Garder la maintenance",
+        "garderCourt": "Garder",
+        "titreTelephone": "Annuler la fermeture de {jour} {heure} ?",
+        "effetTelephone": "Le bandeau disparaîtra et le site restera ouvert {jour} à {heure}."
       },
       "terminaison": {
         "titre": "Terminer la maintenance maintenant ?",
@@ -21890,7 +21901,7 @@
           "aujourdhui": "Aujourd’hui : {depense} dépensés sur {plafond}.",
           "aujourdhuiSansPlafond": "Aujourd’hui : {depense} dépensés, sans plafond.",
           "verbe": "Couper",
-          "renoncer": "Garder l’usage actif"
+          "renoncer": "Annuler"
         }
       },
       "fournisseurs": {
@@ -21927,7 +21938,7 @@
         "radar": {
           "extraction": {
             "libelle": "Extraction des annonces du Radar",
-            "effetCoupure": "Le Radar n’extraira plus les annonces saisies. Les saisies restent en attente."
+            "effetCoupure": "Le Radar n’extraira plus les annonces saisies ; <b>elles restent en attente</b> et seront extraites quand vous rétablirez l’usage."
           },
           "message_accord": {
             "libelle": "Message de demande d’accord",

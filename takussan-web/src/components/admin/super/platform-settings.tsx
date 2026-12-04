@@ -145,7 +145,7 @@ function ReglagesEnLecture({ groupes }: { readonly groupes: PlatformSettingsGrou
         if (reglages.length === 0) return null;
         return (
           <section key={categorie} aria-labelledby={`${ancre(categorie)}-titre`}>
-            <h2 id={`${ancre(categorie)}-titre`} className="mb-1.5 text-legende font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+            <h2 id={`${ancre(categorie)}-titre`} className="mb-1.5 text-detail font-semibold uppercase tracking-[0.06em] text-muted-foreground">
               {t(`categories.${categorie}`)}
             </h2>
             <dl className="divide-y divide-border rounded-xl bg-card ring-1 ring-border">
@@ -226,7 +226,7 @@ function ReglagesDeLaPlateforme({ groupes }: { readonly groupes: PlatformSetting
             if (liste.length === 0) return null;
             return (
               <section key={categorie} id={ancre(categorie)} aria-labelledby={`${ancre(categorie)}-titre`} className="scroll-mt-6">
-                <h2 id={`${ancre(categorie)}-titre`} className="mb-1.5 text-titre-court font-semibold">
+                <h2 id={`${ancre(categorie)}-titre`} className="mb-1.5 text-corps font-semibold">
                   {t(`categories.${categorie}`)}
                 </h2>
                 <div className="rounded-xl bg-card ring-1 ring-border">
