@@ -171,9 +171,12 @@ export function OngletsDeConsole({ onglets, entreeActive, comptes, sante, menuOu
     </>
   );
   const rien = menuOuvert || rechercheOuverte;
+  // Clôture finale (2026-12-04) — la page Utilisateurs est la RECHERCHE du support (« recherche d'abord », TCK-3087) :
+  // la maquette `console-f09-utilisateurs` a-0 téléphone y allume l'onglet « Recherche », pas « Menu ».
+  const rechercheEnAvant = rechercheOuverte || (!menuOuvert && entreeActive === 'utilisateurs' && onglets.some((o) => o.type === 'recherche'));
   // Une page qu'aucun onglet ne porte se range sous « Menu », qui passe en avant (maquette `console-alertes` a-0).
   const horsDesOnglets = !onglets.some((o) => o.type !== 'recherche' && ongletAllume(o.entree.id, entreeActive)); // TCK-3061
-  const menuEnAvant = menuOuvert || (horsDesOnglets && !rechercheOuverte);
+  const menuEnAvant = menuOuvert || (horsDesOnglets && !rechercheEnAvant);
   return (
     <nav
       aria-label={tCoque('onglets')}
@@ -190,9 +193,9 @@ export function OngletsDeConsole({ onglets, entreeActive, comptes, sante, menuOu
                   onClick={onRecherche}
                   aria-haspopup="dialog"
                   aria-expanded={rechercheOuverte}
-                  className={cn(STYLE_CASE, FOCUS_RING, rechercheOuverte ? 'font-semibold text-foreground' : 'text-muted-foreground')}
+                  className={cn(STYLE_CASE, FOCUS_RING, rechercheEnAvant ? 'font-semibold text-foreground' : 'text-muted-foreground')}
                 >
-                  {contenu(Search, tCoque('recherche'), rechercheOuverte, 0, false)}
+                  {contenu(Search, tCoque('recherche'), rechercheEnAvant, 0, false)}
                 </button>
               </li>
             );

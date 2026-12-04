@@ -98,3 +98,22 @@ describe('Le téléphone du support : l’onglet « Radar »', () => {
     expect(container.querySelector('[data-onglet="menu"]')).toHaveClass('font-semibold');
   });
 });
+
+describe('Le téléphone du support : l’onglet « Recherche » (clôture finale, TCK-3087)', () => {
+  const recherche = (container: HTMLElement) =>
+    container.querySelector('[data-slot="onglets-de-la-console"] button[aria-haspopup="dialog"]');
+
+  it('s’allume sur la recherche des utilisateurs, et « Menu » s’éteint (maquette f09-utilisateurs a-0)', () => {
+    chemin = '/super-admin/users';
+    const { container } = monter(SUPPORT, { follow_ups_due: 0 });
+    expect(recherche(container)).toHaveClass('font-semibold');
+    expect(container.querySelector('[data-onglet="menu"]')).not.toHaveClass('font-semibold');
+  });
+
+  it('reste éteint ailleurs hors des onglets (la page se range sous « Menu »)', () => {
+    chemin = '/super-admin/radar/collecte';
+    const { container } = monter(SUPPORT, { follow_ups_due: 0 });
+    expect(recherche(container)).not.toHaveClass('font-semibold');
+    expect(container.querySelector('[data-onglet="menu"]')).toHaveClass('font-semibold');
+  });
+});
