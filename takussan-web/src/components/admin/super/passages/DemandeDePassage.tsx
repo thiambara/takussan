@@ -408,7 +408,7 @@ function Bloc({ titre, action, children, testid }: { readonly titre: ReactNode; 
 
 function Rangee({ libelle, children }: { readonly libelle: string; readonly children: ReactNode }) {
   return (
-    <div className="flex gap-3 py-1.5 text-ui max-md:flex-col max-md:gap-0.5">
+    <div className="flex gap-3 py-1.5 text-ui max-md:flex-col max-md:gap-0.5 max-md:text-sm max-md:leading-normal">
       <dt className="w-[calc(var(--spacing)*32)] flex-none text-muted-foreground">{libelle}</dt>
       <dd className="min-w-0 flex-1 break-words tabular-nums text-foreground">{children}</dd>
     </div>

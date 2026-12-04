@@ -19189,7 +19189,9 @@
       "urgences": {
         "retard": "{n, plural, =1 {1 demande en retard} other {# demandes en retard}}",
         "proches": "{n, plural, =1 {1 à échéance sous {jours} jours} other {# à échéance sous {jours} jours}}",
-        "voir": "Voir les urgentes"
+        "voir": "Voir les urgentes",
+        "detailRetard": "{type} {elision, select, oui {d’} other {de }}{nom}, échue depuis {jours, plural, one {# jour} other {# jours}}",
+        "detailProche": "{type} {elision, select, oui {d’} other {de }}{nom}, échéance le {date}"
       },
       "tri": "Échéance la plus proche d'abord",
       "ligne": "{type} · {nom}",

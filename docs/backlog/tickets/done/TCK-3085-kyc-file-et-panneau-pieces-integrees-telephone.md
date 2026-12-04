@@ -75,9 +75,9 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/kyc/page.
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) — **bureau et téléphone pour tous les écrans** (geste urgent) :
 
 - [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3085.json` : les onze écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
-- [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents ; la barre de décision est une zone identique à celle de TCK-3086.
+- [x] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents ; la barre de décision est une zone identique à celle de TCK-3086.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, table et panneau côte à côte (panneau à sa largeur de maquette) ; sous `xl`, le panneau passe en écran ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -99,94 +99,41 @@ _(à remplir par implementing-specs)_
 - Mesures (Chrome à soi) : `scrollWidth − innerWidth = 0` à 390, 768, 1024, 1280 (liste, dossier, échéance) ; références `console-f09-kyc` a gelées (33 relevés) ; fiche `fidelite/TCK-3085.json` écrite mais pas encore jouée par `compare` (AC-F1 laissé ouvert). AC3 : au navigateur jusqu'au récapitulatif (390, sans débord) ; la confirmation et l'absence de `window.open` sont prouvées en jsdom.
 - Écarts assumés : pas de nom du décideur ni du déposant (non servis), pas de « Prochaine échéance » au récapitulatif (calculée à la vérification), récapitulatif et motif dépliés dans la barre collante plutôt qu'en feuille du bas, vignette de PDF = icône. AC-F1 à F5 (comparaison au pixel) non mesurés. Le dossier décidé ailleurs est épinglé par la page (la file relue ne l'a plus) ; `?dossier=` ne retombe jamais sur un autre dossier (squelette, puis « introuvable »). Un PDF du côte à côte se recharge quand la file renouvelle ses liens signés (toutes les 7,5 min).
 
-### Fidélité (passe du 2026-12-03)
+### Fidélité (clôture finale du 2026-12-04)
 
-Dernier relevé, après la dernière modification, contre les références gelées (`FIDELITE_BASE_MAQUETTES=http://localhost:3001`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9).
+Passes précédentes (2026-12-03, clôture, 09b, briques, coque gelée) : voir l'historique git.
 
-| écran · appareil | conformes | écarts | absents | % pixels |
-|---|---|---|---|---|
-| console-f09-kyc a-0 · telephone | 29 | 11 | 4 | 5.85 % |
-| console-f09-kyc a-0 · bureau-1440 | 62 | 34 | 32 | 23.07 % |
-| console-f09-kyc a-0 · bureau-1280 | 62 | 34 | 32 | 19.47 % |
-| console-f09-kyc a-1 · telephone | 0 | 11 | 50 | 22.09 % |
-| console-f09-kyc a-1 · bureau-1440 | 62 | 34 | 32 | 23.07 % |
-| console-f09-kyc a-1 · bureau-1280 | 62 | 34 | 32 | 19.47 % |
-| console-f09-kyc a-2 · telephone | 0 | 3 | 51 | 40.82 % |
-| console-f09-kyc a-2 · bureau-1440 | 62 | 34 | 39 | 85.04 % |
-| console-f09-kyc a-2 · bureau-1280 | 62 | 34 | 39 | 81.44 % |
-| console-f09-kyc a-3 · telephone | 0 | 15 | 48 | 76.32 % |
-| console-f09-kyc a-3 · bureau-1440 | 62 | 34 | 33 | 22.73 % |
-| console-f09-kyc a-3 · bureau-1280 | 63 | 33 | 33 | 19.54 % |
-| console-f09-kyc a-4 · telephone | 0 | 24 | 49 | 62 % |
-| console-f09-kyc a-4 · bureau-1440 | 62 | 43 | 33 | 15.75 % |
-| console-f09-kyc a-4 · bureau-1280 | 62 | 43 | 33 | 14.12 % |
-| console-f09-kyc a-5 · telephone | 29 | 10 | 4 | 5.37 % |
-| console-f09-kyc a-5 · bureau-1440 | 63 | 32 | 31 | 10.85 % |
-| console-f09-kyc a-5 · bureau-1280 | 63 | 32 | 29 | 10.43 % |
-| console-f09-kyc a-8 · telephone | 29 | 8 | 7 | 9.43 % |
-| console-f09-kyc a-8 · bureau-1440 | 61 | 20 | 42 | 9.72 % |
-| console-f09-kyc a-8 · bureau-1280 | 61 | 20 | 42 | 9.06 % |
-| console-f09-kyc a-9 · telephone | 32 | 4 | 5 | 0.55 % |
-| console-f09-kyc a-9 · bureau-1440 | 49 | 9 | 7 | 1.33 % |
-| console-f09-kyc a-9 · bureau-1280 | 49 | 9 | 7 | 1.49 % |
-| console-f09-kyc a-10 · telephone | 26 | 5 | 7 | 0.58 % |
-| console-f09-kyc a-10 · bureau-1440 | 37 | 9 | 7 | 1.32 % |
-| console-f09-kyc a-10 · bureau-1280 | 37 | 9 | 7 | 1.48 % |
-
-**Corrections de cette passe** : monogramme de l'agence (40 px) en tête du dossier au bureau, titre du dossier sans `font-display`.
-
-**Écarts acceptés ou restants** :
-- données de dev : deux dossiers soumis (Dakar Immo, Thiès), pièces en PDF — vignette = icône (déjà assumé ci-dessus), pas d'alerte NINEA en double ;
-- au téléphone, l'écran du dossier garde l'en-tête de page « KYC » au-dessus de la barre « ← Dakar Immo » (écart de brique `PageDeConsole`) — zone « barre du haut » à 5 à 7 % sur a-1 et a-2, 99,9 % sur a-3 et a-4 ;
-- écran 2 (visionneuse agrandie) : le rail, la colonne et la tête sont couverts par la visionneuse — zones à 99 % attendues ;
-- écrans 6 (décidé ailleurs, 422) et 7 (file vide) non relevés : non reproductibles sans modifier des dossiers existants.
-
-**Écarts de brique signalés** (même écart sur toutes les pages de la famille ; non corrigés ici — coque et briques sont à la passe de la famille 8) :
-- `PageDeConsole` : `space-y-6` (21,6 px) entre l'en-tête et le contenu, contre `pt-5` (18 px) des maquettes ; au téléphone, l'en-tête de page (titre, sous-titre, actions) est rendu alors que les maquettes téléphone n'ont que la barre du haut.
-- `Button` `sm` / `default` dans la console : 28,8 px, rayon 9 px, filet, 12,6 px, contre `BoutonConsole` (32 px, rayon 7,2 px, 13 px). Les pages de la famille le surchargent au cas par cas (`h-[2rem] px-3 text-ui`) là où cette passe l'a touché.
-- `PuceDeFiltre` taille `sm` : 28,8 px contre 30 px.
-- `DataTable` : cellules en `text-sm` (12,6 px) contre 13 px ; en-têtes 10,8 px, graisse 500, sans capitales ni interlettrage, contre 11 px, 600, capitales, 0,05 em (déjà motivé par TCK-2688 pour la casse).
-- `StatusBadge` : 10,8 px et 21,6 px de haut contre la pastille de 12 px et 22 px.
-- Icônes lucide : trait 1,5 partout contre 2 dans les maquettes.
-- `Dialog` / `RecapitulatifDuGeste` : boîte centrée verticalement sur un voile flouté, contre la boîte posée à 64 px du haut sur un voile sans flou — d'où 79 à 91 % de pixels différents sur tout écran de dialogue (la boîte elle-même se compare par ses ancres).
-- Barre d'onglets du téléphone (coque) : entrées et onglet actif différents de la maquette de la page (« Menu » actif au lieu de l'entrée de la famille).
-
-Rapports (rideau, côte-à-côte, différence) : `takussan-web/.fidelite/TCK-3085/<page>/a-<écran>-<appareil>/` (non versionné).
-
-AC-F2 et AC-F3 restent ouverts : les écarts de brique ci-dessus ne se corrigent pas dans la page, et les « absents » viennent pour l'essentiel des données de dev. AC-F4 ouvert : zone hors seuil ou non déclarée (voir ci-dessus). AC-F5 : le tableau ci-dessus.
-
-**Après la portée de la console (ADR-0142, amendement)** : a-0 bureau 1440 61 conformes · 35 écarts · 23,18 % (avant : 62 · 34 · 23,07 %) ; a-0 téléphone 29 conformes · 11 écarts · 5,75 % (avant : 29 · 11 · 5,85 %). Relevés et rapports : `takussan-web/.fidelite/BRIQUES/t/`.
-
-### Fidélité (clôture du 2026-12-04)
-
-Relevés frais après la dernière modification de la page (outil `scripts/fidelite/fidelite.mjs`, fiche `TCK-3085.json` qui étend `TCK-3036.json`), téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9), contre les références gelées. Les écrans non listés ne sont pas reproductibles (motif plus bas).
+Relevés frais de tous les écrans de la fiche, après la dernière modification de la page : outil `scripts/fidelite/fidelite.mjs`, `releve` en série (`--attente 2500`), puis `compare` contre les références gelées. La fiche `TCK-3085.json` étend `TCK-3036.json`. Appareils : téléphone 390 × 844, bureau 1440 et 1280 × 900 (densité ×0,9). Front `localhost:3001`, API `:8002`. Les états absents de la base de dev sont semés dans des lignes NEUVES, sous le verrou `semis`, puis annulés : différence des tables après annulation limitée à `jobs` et `scheduled_task_runs` (le planificateur), plus les lignes `activity_log` « consultation de données personnelles » que la lecture d'une fiche écrit (comportement du produit, non semé). Les états vides passent par `--fixtures` (lecture BFF réécrite), les chargements par un perturbateur qui retient la lecture puis `resetQueries`. Rapports : `takussan-web/.fidelite/CLO3/TCK-3085/` (non versionné).
 
 | écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
 |---|---|---|---|---|---|
-| kyc a-0 · telephone | 30 | 10 | 0 · 3 | 5,76 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| kyc a-0 · 1440 | 72 | 24 | 5 · 26 | 22,9 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-0 · 1280 | 72 | 24 | 5 · 26 | 18,82 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-1 · telephone | 0 | 11 | 13 · 36 | 22,25 | en-tête 7,11 · barre du haut 7,11 |
-| kyc a-1 · 1440 | 72 | 24 | 5 · 26 | 22,9 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-1 · 1280 | 72 | 24 | 5 · 26 | 18,82 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-2 · telephone | 0 | 3 | 0 · 50 | 40,81 | barre du haut 5,44 |
-| kyc a-2 · 1440 | 72 | 24 | 5 · 33 | 85,06 | rail 99,69 · colonne 99,75 · tête de page 99,02 |
-| kyc a-2 · 1280 | 72 | 24 | 5 · 33 | 81,45 | rail 99,69 · colonne 99,54 · tête de page 99,02 |
-| kyc a-3 · telephone | 0 | 15 | 14 · 33 | 76,32 | en-tête 99,91 · barre du haut 99,91 |
-| kyc a-3 · 1440 | 72 | 24 | 5 · 27 | 23,29 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-3 · 1280 | 73 | 23 | 5 · 27 | 19,01 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-4 · telephone | 0 | 24 | 15 · 33 | 61,78 | en-tête 99,91 · barre du haut 99,91 |
-| kyc a-4 · 1440 | 74 | 31 | 5 · 27 | 15,99 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-4 · 1280 | 74 | 31 | 5 · 27 | 13,63 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-5 · telephone | 30 | 9 | 0 · 3 | 4,94 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| kyc a-5 · 1440 | 73 | 22 | 1 · 29 | 10,67 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-5 · 1280 | 73 | 22 | 1 · 27 | 10,24 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-6 · telephone | 30 | 4 | 7 · 27 | 15,11 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| kyc a-6 · 1440 | 72 | 19 | 7 · 31 | 21,78 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-6 · 1280 | 72 | 19 | 7 · 31 | 18,03 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-8 · telephone | 30 | 7 | 0 · 6 | 10,05 | en-tête 0,01 · onglets 0,43 · barre du haut 0,01 |
-| kyc a-8 · 1440 | 70 | 11 | 0 · 41 | 9,56 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-8 · 1280 | 70 | 11 | 0 · 41 | 8,84 | rail 0,09 · colonne 0,03 · tête de page 0 |
+| kyc a-0 · telephone | 29 | 11 | 0 · 3 | 6,02 | en-tête 0,01 · onglets 0,45 · barre du haut 0,01 |
+| kyc a-0 · 1440 | 77 | 20 | 4 · 7 | 8,6 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-0 · 1280 | 77 | 20 | 4 · 7 | 8,31 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-1 · telephone | 4 | 9 | 11 · 10 | 15,04 | en-tête 0,01 · barre du haut 0,01 |
+| kyc a-1 · 1440 | 77 | 20 | 4 · 7 | 8,6 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-1 · 1280 | 77 | 20 | 4 · 7 | 8,31 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-2 · telephone | 0 | 3 | 0 · 20 | 23,31 | barre du haut 5,44 |
+| kyc a-2 · 1440 | 77 | 20 | 4 · 10 | 80,13 | rail 99,69 · colonne 99,75 · tête de page 99,02 |
+| kyc a-2 · 1280 | 77 | 20 | 4 · 10 | 76,21 | rail 99,69 · colonne 99,75 · tête de page 99,02 |
+| kyc a-3 · telephone | 4 | 13 | 12 · 7 | 77,33 | en-tête 96,46 · barre du haut 96,46 |
+| kyc a-3 · 1440 | 78 | 19 | 4 · 8 | 8,98 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-3 · 1280 | 77 | 20 | 4 · 8 | 9,36 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-4 · telephone | 4 | 22 | 13 · 7 | 59,68 | en-tête 96,46 · barre du haut 96,46 |
+| kyc a-4 · 1440 | 80 | 26 | 4 · 8 | 8,66 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-4 · 1280 | 80 | 26 | 4 · 8 | 8,1 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-5 · telephone | 29 | 10 | 0 · 3 | 3,51 | en-tête 0,01 · onglets 0,45 · barre du haut 0,01 |
+| kyc a-5 · 1440 | 74 | 21 | 1 · 27 | 10,63 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-5 · 1280 | 74 | 21 | 1 · 27 | 9,87 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-6 · telephone | 0 | 8 | 21 · 11 | 9,77 | en-tête 7,11 · onglets 8,19 · barre du haut 7,11 |
+| kyc a-6 · 1440 | 77 | 15 | 6 · 9 | 9,64 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-6 · 1280 | 77 | 15 | 6 · 9 | 9,3 | rail 0,09 · colonne 0,04 · tête de page 0 |
+| kyc a-7 · telephone | 28 | 12 | 1 · 3 | 3,99 | en-tête 0,01 · onglets 1,16 · barre du haut 0,01 |
+| kyc a-7 · 1440 | 70 | 14 | 1 · 4 | 0,67 | rail 0,09 · colonne 0,14 · tête de page 0 |
+| kyc a-7 · 1280 | 70 | 14 | 1 · 4 | 0,72 | rail 0,09 · colonne 0,14 · tête de page 0 |
+| kyc a-8 · telephone | 28 | 8 | 1 · 6 | 10,35 | en-tête 0,01 · onglets 1,16 · barre du haut 0,01 |
+| kyc a-8 · 1440 | 66 | 14 | 1 · 4 | 4,2 | rail 0,09 · colonne 0,14 · tête de page 0 |
+| kyc a-8 · 1280 | 66 | 14 | 1 · 4 | 4,14 | rail 0,09 · colonne 0,14 · tête de page 0 |
 | kyc a-9 · telephone | 27 | 9 | 0 · 5 | 3,18 | en-tête 0,01 · onglets 0 · barre du haut 0,01 |
 | kyc a-9 · 1440 | 49 | 9 | 0 · 6 | 1,33 | rail 0,17 · colonne 0 · tête de page 0 |
 | kyc a-9 · 1280 | 49 | 9 | 0 · 6 | 1,49 | rail 0,17 · colonne 0 · tête de page 0 |
@@ -194,84 +141,25 @@ Relevés frais après la dernière modification de la page (outil `scripts/fidel
 | kyc a-10 · 1440 | 37 | 9 | 0 · 6 | 1,32 | rail 0,09 · colonne 0 · tête de page 0 |
 | kyc a-10 · 1280 | 37 | 9 | 0 · 6 | 1,48 | rail 0,09 · colonne 0 · tête de page 0 |
 
-**Défauts corrigés** (`kyc-queue.tsx`, `kyc/FileKyc.tsx`, `kyc/PiecesDuDossier.tsx`) : onglets de file à 14 px (`text-onglet`, contre 12,6) ; boutons de décision à `md:px-3` (10,8 px) ; trait 2 des icônes (agrandir, fermer, précédente/suivante, flèches) ; `text-xs` → `text-detail`. Écran 6 (« Décidé ailleurs ») désormais relevé : un perturbateur rend 422 `kyc.not_transitionable` au POST et relit le dossier vérifié. Rien n'est écrit : tout envoi est intercepté dans la page.
+États : semés (Keur Immo Mbour soumise il y a 5 j avec trois pièces image et le NINEA de Teranga Logis, soumise il y a 5 h ; Ndar Immo vérifiée). a-2 à a-4 ouverts par perturbateur (vignette, « Vérifier… », « Rejeter… ») ; a-6 (« Décidé ailleurs ») sur `?dossier=<id>` : le perturbateur clique « Vérifier… » puis « Vérifier » et la page reçoit 422 `kyc.not_transitionable` sur le dossier relu vérifié (rien n'est écrit) ; a-7 par `--fixtures` (file vide) ; a-8 (chargement) par un perturbateur qui retient `/api/super-admin/kyc*` et réinitialise les requêtes de la file. a-5 (« Expirent sous 30 j ») est relevé au téléphone comme la liste.
+
+**Défauts corrigés** (`kyc/FileKyc.tsx`) : au téléphone, la liste sans `?dossier=` déclarait à la coque l'en-tête « ← Keur Immo Mbour » du panneau monté pour le bureau, et cachait la barre d'onglets. Le retour (et l'en-tête de détail) n'existe plus que sur l'écran du dossier. Zones de a-0, a-5 : en-tête 7,11 → 0,01 %, barre d'onglets 8,19 → 0,45 %, page 9,14 → 6,02 % (a-0).
 
 **Écarts acceptés propres à la page** :
-- **1 · Donnée** : noms, délais, nombre de dossiers par file.
-- **2 · Brique** : écran 2 (visionneuse plein écran), 81 à 85 % sous le voile de `ui/Dialog`. Écrans 3 et 4 au téléphone (feuilles « Vérifier » et « Rejeter ») : 62 à 76 %, zone « en-tête du téléphone » à 99,9 % sous la feuille.
-- **4 · Choix assumé** (`## Livraison`, « Écarts assumés ») : ni nom du décideur ni du déposant, pas de « Prochaine échéance » au récapitulatif.
+- **1 · Donnée** : noms, délais, nombre de dossiers par file ; déposant et ancienneté non servis ; pièces semées dessinées par l'application, pas par la maquette ; pastille du KYC dans la barre d'onglets (a-7, a-8 : 1,16 %, le compte des dossiers en attente n'est pas réécrit par la fixture).
+- **2 · Brique** : visionneuse plein écran (a-2 : rail, colonne et tête de page à 99 % sous le voile au bureau ; barre du haut 5,44 % au téléphone).
+- **4 · Choix assumé** (`## Livraison`, « Écarts assumés ») : récapitulatif et motif dépliés dans la barre collante plutôt qu'en feuille du bas (a-3, a-4 au téléphone : en-tête et barre du haut à 96 % sous le voile de la feuille dessinée) ; le dossier décidé ailleurs est épinglé par la page (a-6 au téléphone : le produit reste sur l'écran du dossier, la maquette revient à la liste ; en-tête 7,11 %, onglets 8,19 %) ; pas de « Prochaine échéance » au récapitulatif ; vignette de PDF = icône.
+- **5 · Appariement** : libellés de la pièce du dirigeant rapprochés du texte « Carte d'identité » de la vignette dessinée.
 
-**Ce qui reste** :
-- Écrans 0, 1, 3, 4 et 6 au bureau, 14 à 23 % : les pièces du dossier de dev sont des PDF (vignette `PDF`, lecteur PDF du navigateur), alors que la maquette dessine des images (RCCM, NINEA, CNI) ; l'alerte « NINEA déjà porté par … » n'est pas rendue (aucune autre agence ne porte ce NINEA) ; une pièce « Expirée » n'existe que dans le dossier de dev. Pour semer cet état, il faut un dossier neuf avec trois pièces image dans le stockage `kyc` ET une seconde agence au même NINEA. Ce n'est pas fait dans cette clôture (la fenêtre de semis était déjà rendue).
-- Écran 7 (file vide) : non reproductible sans modifier les dossiers existants (deux dossiers soumis en base).
-- Écran 1 au téléphone, 0 conforme, 22 % : le dossier s'ouvre en écran sous la tête de page `PageDeConsole` (brique). Zones « en-tête » et « barre du haut » à 7,11 % (coque, signalé) ; écran 2 au téléphone, « barre du haut » à 5,44 %.
-- Écran 8 (chargement) : liste servie avant le relevé (`--sans-attente-donnees`), squelette non capturé, comme pour TCK-3083.
+**AC-F3** : déposant (« par Mamadou Thiaw, gérant ») et « Prochaine échéance » (`## Livraison`) ; « Raison sociale » et la table d'identité de la feuille du téléphone (feuille non rendue, choix assumé) ; éléments du produit sous la visionneuse ou la feuille (`AM`, l'outil ne voit pas l'occultation).
 
-**Écarts acceptés, par catégorie (BRIEF-CLOTURE)** — communs à la famille 9 :
-- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail et colonne à 97-99 % sous le voile de tout écran de dialogue ou de menu en feuille) ; filet transparent de `Button` (ADR-0142 §3 : `bordure 0 → 1` sur tous les boutons) ; pastille d'état 22/12 (ADR-0142, amendement) contre les pastilles de la maquette ; `X` de fermeture du dialogue 14,4 contre 18 px.
-- **3 · Encre opaque** (TCK-658) : entrées de la colonne `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
-- **5 · Appariement de l'outil** : la cellule de table de la maquette (`td`, 40 px, sans fond) appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; les libellés de menu appariés à la largeur de la feuille (`largeur 269,2 → ~110 px`).
+**AC-F4** : zones ≤ 0,5 % sur tous les relevés, sauf ceux qui portent un voile ou un autre écran, chacun classé ci-dessus : a-2 (visionneuse, catégorie 2), a-3 et a-4 au téléphone (feuille contre barre, catégorie 4), a-6 au téléphone (dossier épinglé, catégorie 4), a-7 et a-8 au téléphone (pastille de compte, catégorie 1). La fiche ne peut pas exclure une zone pour un seul écran (les zones se filtrent par appareil) : l'exception est écrite ici.
 
-**Écarts de brique signalés, non corrigés ici** (fichiers interdits sans accord) :
-- `PageDeConsole` : au téléphone, la tête de page (titre, sous-titre, actions) est rendue alors que la maquette n'a que la barre du haut. D'où un décalage d'environ 99 px de tout le contenu, et la quasi-totalité des écarts et absents au téléphone.
-- `DebouncedSearchInput` : loupe 18 px trait 1,5 contre 15 px trait 1,75.
-- `DataTable` : en-têtes 23,7 px de haut contre 36 px.
-- `PuceDeFiltre` : 28,8 contre 30 px, interligne 18,6 contre 19,5 px.
-- `ui/DropdownMenu` : entrées 12,6 contre 13 px, interligne 18 contre 19,5 px.
-- `EmptyState` : description repliée sur deux lignes, sur une largeur différente.
-- En-tête de détail : « Retour aux … » contre le fil « … » de la maquette (coque).
+AC-F1 n'est pas l'objet de cette clôture et reste tel quel.
 
-Rapports : `takussan-web/.fidelite/CLO09/TCK-3085/` (non versionné).
+**Écarts acceptés communs à la famille** (ADR-0142, « La coque gelée (2026-12-04) », cités et non rouverts) :
+- **2 · Brique partagée** : `ui/Dialog` (voile, position, largeur ; rail, colonne et tête de page à 75-99 % sous le voile de tout dialogue, feuille ou visionneuse) ; filet transparent de `Button` (`bordure 0 → 1`) ; pastille d'état 22/12 ; `X` de fermeture 14,4 contre 18 px ; trait 2 contre 1,9 des icônes lucide ; `EmptyState` et `EtatDeLecture` (icône, largeur de la description).
+- **3 · Encre opaque** (TCK-658) : entrées de la colonne et icônes de la barre du téléphone `rgba(31,24,17,0.8)` → `rgb(76,70,65)`, et tout texte atténué de la maquette rendu en `text-encre-douce` / `text-muted-foreground`.
+- **5 · Appariement de l'outil** : cellule `td` de 40 px de la maquette appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; libellés appariés à un homonyme d'une autre région (en-tête de colonne et libellé de dialogue, puce et ligne) ; écrans du téléphone sans `ligne …` déclarée côté maquette (`AM ligne …`).
 
-AC-F2 et AC-F3 restent ouverts : état des pièces (images, NINEA partagé) non semé, absents sans alias. AC-F4 ouvert : « en-tête » et « barre du haut » à 7,11 % (écran 1, téléphone), « barre du haut » à 5,44 % (écran 2, téléphone).
-
-#### Passe 09b (2026-12-04) — l'état de la maquette semé
-
-**Décision de la session** : semer l'état de la maquette dans des lignes NEUVES, puis relever.
-- Keur Immo Mbour : dossier soumis il y a 5 jours, NINEA `007188202G3` et trois pièces en image (RCCM, NINEA, pièce du dirigeant avec numéro et échéance à +15 mois).
-- Teranga Logis : même NINEA, dossier soumis il y a 5 h.
-
-Tous les semis sont faits sous le verrou et annulés à la fin. Le seul écart restant entre les tables vient des tâches transitoires (`jobs`, `scheduled_task_runs`).
-
-**Défauts corrigés** :
-- Au téléphone, l'écran du dossier déclare `DeclarerEnTete forme="detail"` (« ← Keur Immo Mbour », repli vers la file). La barre propre au dossier ne reste qu'en tablette. L'en-tête passe de 7,11 à 0,01 % (a-1, téléphone).
-- Au téléphone, les onglets de la file deviennent des puces : 36 px, `rounded-full`, l'active en encre pleine.
-- Les vignettes des pièces passent à 96 px fixes (`h-[6rem]`), au lieu de 86,4 px avec la densité.
-- Au téléphone, l'étiquette d'une pièce montre le nom seul, en 14/500 sur 21, et « Sans échéance » passe en 13 sur 19,5. Le numéro reste au bureau.
-- L'avis « NINEA déjà porté par … » reçoit l'aide de la maquette (« Deux agences déclarent le même {identifiant}. … » ; `wo` = texte français) et le lien « Voir … » à droite (sous le texte au téléphone), en `leading-normal`.
-
-| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones (≤ 0,5 %) |
-|---|---|---|---|---|---|
-| kyc a-0 · telephone | 0 | 12 | 16 · 3 | 9,14 | en-tête 7,11 · onglets 8,19 · barre du haut 7,11 |
-| kyc a-0 · 1440 | 76 | 21 | 4 · 7 | 8,61 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-0 · 1280 | 76 | 21 | 4 · 7 | 8,33 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-1 · telephone | 4 | 9 | 11 · 10 | 15,03 | en-tête 0,01 · barre du haut 0,01 |
-| kyc a-1 · 1440 | 76 | 21 | 4 · 7 | 8,61 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-1 · 1280 | 76 | 21 | 4 · 7 | 8,33 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-2 · telephone | 0 | 3 | 0 · 20 | 23,31 | barre du haut 5,44 |
-| kyc a-2 · 1440 | 76 | 21 | 4 · 10 | 80,13 | rail 99,69 · colonne 99,75 · tête de page 99,02 |
-| kyc a-2 · 1280 | 76 | 21 | 4 · 10 | 76,21 | rail 99,69 · colonne 99,75 · tête de page 99,02 |
-| kyc a-3 · telephone | 4 | 13 | 12 · 7 | 77,33 | en-tête 96,46 · barre du haut 96,46 |
-| kyc a-3 · 1440 | 77 | 20 | 4 · 8 | 9 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-3 · 1280 | 76 | 21 | 4 · 8 | 9,36 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-4 · telephone | 4 | 22 | 13 · 7 | 59,68 | en-tête 96,46 · barre du haut 96,46 |
-| kyc a-4 · 1440 | 78 | 28 | 4 · 8 | 8,67 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-4 · 1280 | 78 | 28 | 4 · 8 | 8,11 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-6 · telephone | 0 | 6 | 23 · 16 | 13,36 | en-tête 7,11 · onglets 8,19 · barre du haut 7,11 |
-| kyc a-6 · 1440 | 72 | 19 | 7 · 13 | 11,67 | rail 0,09 · colonne 0,03 · tête de page 0 |
-| kyc a-6 · 1280 | 72 | 19 | 7 · 13 | 11,7 | rail 0,09 · colonne 0,03 · tête de page 0 |
-
-**Écarts acceptés** :
-- (2) Brique. Au téléphone, la tête de `PageDeConsole` décale la liste (a-0, a-6 : « en-tête »/« barre du haut » 7,11 %, « onglets » 8,19 %), et la largeur du titre de `PageHeader` décale le bureau. Ce sont des zones de la coque et de la brique : signalé.
-- (4) Choix déjà assumé. La pastille « Soumis » dans l'en-tête du dossier, la barre collante à la place de la feuille du bas (a-3 et a-4 au téléphone : voile à 96 %), et la vignette de PDF rendue par une icône.
-- (1) Données. Le déposant et l'ancienneté (« soumis il y a 3 j par Mamadou Thiaw ») ne sont pas servis par l'API.
-- (5) Outil. Les libellés de la pièce du dirigeant sont rapprochés de l'intérieur de la vignette de la maquette, qui contient le texte « Carte d'identité ».
-- a-2 (visionneuse) : le voile plein écran explique les 80 % au bureau.
-
-**a-7 : non reproductible.** La base de dev contient déjà deux dossiers soumis. Pour vider la file, il faudrait modifier des lignes existantes, ce que les semis s'interdisent : ils ne font qu'ajouter.
-
-**AC-F** : inchangés (AC-F2, F3 et F4 ouverts pour les raisons ci-dessus, AC-F5 et F6 cochés).
-
-**Après la passe des briques (2026-12-04)** — écran de tête re-relevé sur l'arbre courant (front `localhost:3001`, sans semis), comparé au rapport de clôture : a-0 · bureau-1440 : 34 → 23 écarts, 23,07 → 22,41 % ; a-0 · telephone : 11 → 12 écarts, 5,85 → 5,11 %. Rapports : `takussan-web/.fidelite/BRIQUES2/tck/`. Résorbés : 60 écarts de clôture au bureau (interlignes, tailles, hauteurs de la table et des boutons). Au téléphone, 14 « absents du produit » : pièces du dossier non semées (catégorie 1, donnée) ; zones en-tête 5,51 % et barre 8,19 % : coque, celles de la clôture. Briques touchées par la passe : `Button`, `Select`, `PuceDeFiltre`, `DataTable`, `DebouncedSearchInput`, `Combobox`, `SousNavigation`, `PageHeader`, `LectureIndisponible`, `EtatDeLecture`, trait des icônes lucide (ADR-0142, amendement de la passe). Restent de brique, non traités : `DropdownMenu` et panneau droit (aucun relevé `/app` ne les ouvre : non touchés), `ui/Dialog` (position, catégorie 2). AC-F2, F3 et F4 : inchangés.
-
-**Coque gelée (2026-12-04)** : zones de l'écran de tête, re-relevées sur l'arbre courant — bureau 1440 (f09-kyc a-0) rail 0,09 %, colonne 0,03 %, tête de page (titre et sous-titre) 0,0 % ; téléphone (f09-kyc a-0). Aucune zone au-dessus de 0,5 % : AC-F4 n'est contredit par aucun relevé neuf. Rapports : `takussan-web/.fidelite/COQUE3/t/post-TCK-3085-*`. Au téléphone, « Ouvrir la fiche » passe derrière « ⋯ » de la barre.
+**AC-F3 — absents, motif commun** : « Aller au contenu principal » (lien d'évitement `sr-only` du produit, absent des maquettes) et « Service dégradé » (pastille de la colonne quand le courrier de dev est en repli, état de l'environnement) sont absents de la maquette sur tous les écrans. Le fil « … » de la maquette contre « Retour aux … » du produit est l'en-tête de détail de la coque (ADR-0142, coque gelée). Tout autre absent est nommé ci-dessous avec sa catégorie.

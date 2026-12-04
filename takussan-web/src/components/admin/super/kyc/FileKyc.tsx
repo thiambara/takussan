@@ -218,7 +218,10 @@ export function FileKyc() {
               key={dossierAffiche.id}
               dossier={dossierAffiche}
               onDone={fermer}
-              onRetour={fermer}
+              // Le retour (et, au téléphone, l'en-tête « ← <agence> » déclaré à la coque) n'existe que sur l'écran du
+              // dossier : sans `?dossier=`, le panneau du premier dossier est monté pour le bureau, caché sous `xl`, et
+              // ne doit pas remplacer la barre « KYC » de la liste (clôture finale du 2026-12-04, a-0 téléphone).
+              onRetour={ecranDuDossier ? fermer : undefined}
               repli={`/super-admin/kyc${versUrl((p) => p.delete('dossier'))}`}
               decideAilleurs={epingle !== null}
               onDecideAilleurs={setAilleurs}

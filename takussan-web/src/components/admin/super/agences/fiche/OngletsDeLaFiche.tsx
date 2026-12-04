@@ -135,7 +135,7 @@ export function OngletApercu({
         <Boite
           titre={t('derniersEvenements')}
           action={
-            <button type="button" onClick={versHistorique} className="text-ui font-medium text-primary hover:underline">
+            <button type="button" onClick={versHistorique} className="text-ui leading-normal font-medium text-primary hover:underline">
               {t('toutLHistorique')}
             </button>
           }
@@ -193,7 +193,7 @@ function Identite({ agency }: { readonly agency: AdminAgencyDetail }) {
   ];
   return (
     <Boite titre={t('titre')}>
-      <dl className="space-y-2 px-4 py-3 text-ui">
+      <dl className="space-y-2 px-4 py-3 text-ui leading-normal">
         {lignes.map(([l, v]) => (
           <div key={l} className="flex gap-3">
             <dt className="w-[6.5rem] flex-none text-muted-foreground">{l}</dt>
@@ -226,7 +226,7 @@ function LigneDEvenement({ evenement, empilee = false }: { readonly evenement: A
     );
   }
   return (
-    <li className="flex gap-4 px-4 py-2.5 text-ui">
+    <li className="flex gap-4 px-4 py-2.5 text-ui leading-normal">
       <span className="w-[3.5rem] flex-none tabular-nums text-muted-foreground">{fmt.jourMois(evenement.at)}</span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{auteur ? t('parAuteur', { evenement: libelle, auteur }) : libelle}</span>

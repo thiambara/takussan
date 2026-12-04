@@ -19189,7 +19189,9 @@
       "urgences": {
         "retard": "{n, plural, =1 {1 overdue request} other {# overdue requests}}",
         "proches": "{n, plural, =1 {1 due within {jours} days} other {# due within {jours} days}}",
-        "voir": "See urgent requests"
+        "voir": "See urgent requests",
+        "detailRetard": "{type} from {nom}, overdue by {jours, plural, one {# day} other {# days}}",
+        "detailProche": "{type} from {nom}, due {date}"
       },
       "tri": "Nearest deadline first",
       "ligne": "{type} · {nom}",
