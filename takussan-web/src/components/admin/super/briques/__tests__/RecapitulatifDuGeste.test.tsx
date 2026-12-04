@@ -57,7 +57,7 @@ describe('<RecapitulatifDuGeste> — l’effet, puis le second facteur (AC2)', (
 
     expect(within(recap()).getByText(EFFET)).toBeInTheDocument();
     expect(within(recap()).getByText('Ce qui va se passer')).toBeInTheDocument();
-    expect(within(recap()).getByText('Un second facteur peut vous être demandé.')).toBeInTheDocument();
+    expect(within(recap()).getByText('Un second facteur vous sera demandé.')).toBeInTheDocument();
     await api.auRepos();
     expect(api.appels(GESTE)).toHaveLength(0);
 

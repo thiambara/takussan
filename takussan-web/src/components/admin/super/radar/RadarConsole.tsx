@@ -60,6 +60,7 @@ export function RadarConsole() {
         lecture={{
           chargement: liste.isPending || tableau.isPending,
           erreur: liste.error,
+          panne: 'radar',
           onRetry: () => {
             void liste.refetch();
             void tableau.refetch();

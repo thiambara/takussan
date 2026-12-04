@@ -158,7 +158,7 @@ Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3048/clo3/` (`
 
 **Écarts acceptés, par catégorie** :
 1. Donnée : biens, agences, offres et comptes (« Property Test Filter… », 30 lignes contre 9 : la note du téléphone passe sous le pli) ; « le bien n'est plus publié », « 30 j », « offerte » ; courbe de la Mesure (« aucune impression »).
-2. Brique partagée : `ui/Button` ghost « Annuler… », « Changer le prix… » (bordure transparente, rembourrage : 74 contre 68 px) ; `ui/Dialog` (position) ; `StatusBadge` ; page réservée (TCK-3037).
+2. Brique partagée : `ui/Button` ghost « Annuler… », « Changer le prix… » (bordure transparente — résolu, lot fidélité 5 —, rembourrage : 74 contre 68 px) ; `ui/Dialog` (position : résolu, lot fidélité 5) ; `StatusBadge` ; page réservée (TCK-3037).
 3. Encre opaque (TCK-658) : 290 nœuds, dont « Annuler… » et « Changer le prix… ».
 4. Choix assumé : au téléphone, la tuile « Actives » est sélectionnée (filtre par défaut « actives et en pause » au bureau comme au téléphone), la maquette téléphone n'en sélectionne aucune (graisse 500 contre 400).
 5. Appariement de l'outil : « Radar » (rail) apparié à une étiquette de la page ; rôle « table des annonces » de la maquette pris sur le conteneur (1160 × 896) ; « Active » de la maquette contre « En pause » des lignes de dev.

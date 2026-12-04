@@ -15513,7 +15513,7 @@
     },
     "recapitulatifDuGeste": {
       "surtitre": "Ce qui va se passer",
-      "secondFacteur": "Un second facteur peut vous être demandé.",
+      "secondFacteur": "Un second facteur vous sera demandé.",
       "renoncer": "Annuler",
       "fermer": "Fermer",
       "enCours": "En cours…",
@@ -15770,6 +15770,7 @@
         "consequenceSuspendue": "<b>{nom} deviendra vérifiée</b> ; sa suspension reste en place.",
         "rappelPartage": "NINEA déjà porté par {agence} : vous avez vérifié ce point.",
         "rejeterTitre": "Rejeter le KYC de {nom}",
+        "rejeterTitreCourt": "Rejeter le KYC",
         "motifsFrequents": "Motifs fréquents",
         "motifs": {
           "illisible": "Pièce illisible",
@@ -17955,57 +17956,78 @@
           "form": {
             "createTitle": "Nouvelle cible",
             "editTitle": "Régler « {name} »",
-            "description": "Les critères se cumulent : une annonce doit les remplir tous. Laissez vide ce qui vous est égal.",
+            "description": "Ce que les sites allumés doivent saisir. Posée par l’équipe, l’IA ne la touche pas.",
             "close": "Fermer",
             "name": "Nom",
             "namePlaceholder": "F3 Almadies à louer",
-            "sections": {
-              "what": "Le bien",
-              "where": "Où",
-              "size": "Budget et taille",
-              "more": "Plus de critères",
-              "state": "Mise en service"
-            },
             "any": "Indifférent",
-            "contract": {
-              "rent": "Louer",
-              "sale": "Acheter"
-            },
-            "furnished": {
-              "yes": "Oui",
-              "no": "Non"
-            },
-            "price": "Prix (F CFA)",
-            "priceHint": "Loyer mensuel, ou prix de vente.",
             "bedrooms": "Chambres",
-            "min": "Minimum",
-            "max": "Maximum",
-            "sitesHint": "Aucun site choisi : tous les sites.",
-            "initialStatus": "État à la création",
-            "cities": "Villes",
-            "citiesPlaceholder": "Choisir une ou plusieurs villes",
-            "noCity": "Aucune ville de ce nom",
-            "neighborhoods": "Quartiers",
-            "neighborhoodsCity": "Ville",
-            "neighborhoodsCityPlaceholder": "Choisir une ville",
-            "neighborhoodsPick": "Quartiers de cette ville",
-            "neighborhoodsPlaceholder": "Ajouter des quartiers",
-            "neighborhoodsNeedCity": "Choisissez d’abord une ville",
-            "noNeighborhood": "Aucun quartier de ce nom",
-            "neighborhoodIn": "{name} ({city})",
+            "sitesHint": "Aucun site coché : tous les sites allumés la lisent.",
             "remove": "Retirer {name}",
-            "placesHint": "Les lieux viennent du référentiel, comme dans la recherche publique. Villes et quartiers se cumulent.",
             "willPin": "Cette cible vient de la demande. En modifier les critères l’épinglera : la demande ne la révisera plus.",
             "preview": "Aperçu",
             "previewEmpty": "Aucun critère pour l’instant : choisissez-en au moins un.",
             "cancel": "Annuler",
-            "create": "Créer la cible",
+            "create": "Poser la cible",
             "save": "Enregistrer",
-            "priceMinPlaceholder": "Ex. : 150 000",
-            "priceMaxPlaceholder": "Ex. : 500 000",
-            "bedroomsMinPlaceholder": "Ex. : 2",
-            "bedroomsMaxPlaceholder": "Ex. : 4",
-            "maxAgeDaysPlaceholder": "Ex. : 30"
+            "places": "Villes et quartiers · du référentiel",
+            "placesPlaceholder": "Ajouter un quartier…",
+            "placeIn": "{name} · {city}",
+            "placeWholeCity": "toute la ville",
+            "placeOpenCity": "ses quartiers",
+            "placesOpenHint": "Tapez un quartier de {city}, ou une ville.",
+            "noPlace": "Aucun lieu de ce nom",
+            "type": "Type",
+            "moreTypes": "{count, plural, one {# autre type} other {# autres types}}",
+            "fewerTypes": "Moins de types",
+            "contractChoice": {
+              "rent": "Location",
+              "sale": "Vente"
+            },
+            "bedroomsAtLeast": "{min} et plus",
+            "bedroomsRange": "{min} à {max}",
+            "bedroomsUpTo": "{max} au plus",
+            "priceNone": "Aucun",
+            "currency": "F CFA",
+            "furnishedChoice": {
+              "yes": "Meublé",
+              "no": "Non meublé"
+            },
+            "freshness": "Fraîcheur",
+            "freshnessAny": "Indifférente",
+            "freshnessDays": "Moins de {days} jours",
+            "sitesReading": "Sites qui la lisent",
+            "siteOn": "allumé",
+            "siteOff": "éteint : ne lira rien tant qu’il n’est pas allumé",
+            "supplyGap": "{name} est le quartier où il manque le plus de biens (observatoire : {online} en ligne ailleurs, {catalog} sur Takussan).",
+            "derivedName": {
+              "types": {
+                "land": "Terrains",
+                "house": "Maisons",
+                "apartment": "Appartements",
+                "villa": "Villas",
+                "studio": "Studios",
+                "room": "Chambres",
+                "office": "Bureaux",
+                "shop": "Commerces",
+                "warehouse": "Entrepôts",
+                "factory": "Usines",
+                "farm": "Fermes",
+                "hotel": "Hôtels",
+                "resort": "Complexes",
+                "garage": "Garages",
+                "parking": "Parkings",
+                "other": "Autres biens"
+              },
+              "anyType": "Biens",
+              "furnished": "{genre, select, feminin {meublées} other {meublés}}",
+              "unfurnished": "{genre, select, feminin {non meublées} other {non meublés}}",
+              "contract": {
+                "rent": "à louer",
+                "sale": "à vendre"
+              },
+              "what": "{types} {furnished} {contract}"
+            }
           },
           "actions": {
             "edit": "Régler",
@@ -19529,12 +19551,16 @@
       "reservee": {
         "titre": {
           "super_admin": "Cette page est réservée aux super-administrateurs.",
-          "support": "Cette page est réservée aux niveaux Support et Super-admin.",
+          "support": "Cette page est réservée aux super-administrateurs et au support.",
           "viewer": "Cette page est réservée aux opérateurs de la console."
         },
         "votreNiveau": "Votre niveau :",
         "sansNiveau": "aucun",
-        "retour": "Retour à l’accueil",
+        "retour": "Revenir à l’accueil",
+        "retourAccueil": "Retour à l’accueil",
+        "familles": {
+          "radar": "Le Radar est réservé aux opérateurs Support et Super‑admin."
+        },
         "retourFiche": "Retour à la fiche",
         "sousPages": {
           "publier": {
@@ -19544,12 +19570,47 @@
         }
       },
       "indisponible": {
-        "lecture": "Lecture momentanément indisponible",
+        "lecture": "Momentanément indisponible",
         "compte": "Compte momentanément indisponible",
         "introuvable": "Cette page n’existe pas, ou plus.",
         "reessayer": "Réessayer",
         "liste": "Liste momentanément indisponible",
-        "detail": "Rien n’est perdu : les données sont à l’abri, seule leur lecture a échoué."
+        "detail": "Rien n’est perdu : les données sont à l’abri, seule leur lecture a échoué.",
+        "pages": {
+          "maintenance": {
+            "detail": "L’état de la maintenance n’a pas pu être lu.",
+            "detailAuBureau": "L’état de la maintenance n’a pas pu être lu. Rien n’a été changé."
+          },
+          "sante": {
+            "detail": "La lecture des sondes a échoué : cela ne dit rien de l’état des services.",
+            "detailAuBureau": "La lecture des sondes a échoué : cela ne dit rien de l’état des services. Réessayez dans un instant."
+          },
+          "ia": {
+            "detail": "La configuration de l’IA n’a pas pu être lue.",
+            "detailAuBureau": "La configuration de l’IA n’a pas pu être lue. Les usages continuent de tourner."
+          },
+          "reglages": {
+            "detail": "Les réglages n’ont pas pu être lus.",
+            "detailAuBureau": "Les réglages n’ont pas pu être lus. Rien n’a été changé."
+          },
+          "vitesse": {
+            "detail": "Les mesures de vitesse n’ont pas pu être lues.",
+            "detailAuBureau": "Les mesures de vitesse n’ont pas pu être lues ; elles continuent d’être collectées."
+          },
+          "journal": {
+            "detail": "Le journal n’a pas pu être lu.",
+            "detailAuBureau": "Le journal n’a pas pu être lu. Les entrées sont conservées ; seule leur lecture a échoué."
+          },
+          "moderation": {
+            "titre": "Lecture de la file momentanément indisponible.",
+            "detail": "Les décisions déjà prises sont enregistrées.",
+            "detailAuBureau": "Ce n’est pas une file vide : les éléments en attente n’ont pas pu être lus. Les décisions déjà prises sont enregistrées."
+          },
+          "radar": {
+            "titre": "Le Radar n’a pas pu être chargé.",
+            "detail": "Les annonces sont intactes : seule leur lecture a échoué."
+          }
+        }
       },
       "enTete": {
         "menuDeLaConsole": "Menu de la console"

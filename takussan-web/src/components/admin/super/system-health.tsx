@@ -144,6 +144,7 @@ export function HealthDashboard() {
       onRetry={() => void sante.refetch()}
       lignesDeSquelette={3}
       classeDeLigne="h-32 rounded-xl"
+      panne="sante"
     >
       {sante.data ? (
         <ContenuDeLEtat

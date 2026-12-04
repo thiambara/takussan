@@ -251,7 +251,7 @@ describe('Rapports — Fidélité des agences (AC6)', () => {
     api.refuser('GET', '/api/admin/reports/cohorts', 500, { message: 'boom' });
     monter(SUPER, 'cohorts');
 
-    expect(await screen.findByTestId('lecture-indisponible')).toHaveTextContent(/momentanément indisponible/);
+    expect(await screen.findByTestId('lecture-indisponible')).toHaveTextContent(/[Mm]omentanément indisponible/);
     expect(screen.queryByText('Aucune agence inscrite sur les 12 derniers mois.')).toBeNull();
   });
 

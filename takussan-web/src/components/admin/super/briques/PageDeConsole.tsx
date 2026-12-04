@@ -11,7 +11,7 @@ import { useTitresDeLaBarreDeConsole } from '@/components/layout/console/titre-d
 import { cn } from '@/lib/utils';
 
 import { ReserveeDeLaPage } from './GardeDePageDeConsole';
-import { LectureIndisponible } from './LectureIndisponible';
+import { LectureIndisponible, type PanneDeLaPage } from './LectureIndisponible';
 import { PageReservee } from './PageReservee';
 import { SousNavigation } from './SousNavigation';
 
@@ -31,6 +31,8 @@ export interface EtatDeLectureProps {
   /** Ce qu'une panne dit : `lecture` (défaut) ou `compte` (une tuile, un compteur). */
   // TCK-3083 — `liste` : une table (« Liste momentanément indisponible »).
   readonly quoi?: 'lecture' | 'compte' | 'liste';
+  /** Lot fidélité 5 — la panne telle que la maquette de la page la nomme (`LectureIndisponible`). */
+  readonly panne?: PanneDeLaPage;
   readonly lignesDeSquelette?: number;
   readonly classeDeLigne?: string;
   readonly children: ReactNode;
@@ -55,6 +57,7 @@ export function EtatDeLecture({
   vide = false,
   etatVide,
   quoi = 'lecture',
+  panne,
   lignesDeSquelette = 5,
   classeDeLigne = 'h-12',
   children,
@@ -101,7 +104,14 @@ export function EtatDeLecture({
       const page = routeDeConsole(chemin);
       return page ? <ReserveeDeLaPage page={page} /> : <PageReservee nomDeLaPage="" niveauRequis="super_admin" niveau={null} />;
     }
-    return <LectureIndisponible className={className} quoi={nature === 'introuvable' ? 'introuvable' : quoi} onRetry={onRetry} />;
+    return (
+      <LectureIndisponible
+        className={className}
+        quoi={nature === 'introuvable' ? 'introuvable' : quoi}
+        onRetry={onRetry}
+        panne={panne}
+      />
+    );
   }
   if (vide && etatVide) return <>{etatVide}</>;
   return <>{children}</>;

@@ -57,7 +57,10 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-var(--spacing)*8)] -translate-x-1/2 -translate-y-1/2 max-h-[calc(100dvh-var(--spacing)*8)] overflow-y-auto gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in motion-reduce:data-open:animate-none data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out motion-reduce:data-closed:animate-none data-closed:fade-out-0 data-closed:zoom-out-95",
+          // Lot fidélité 5 (ADR-0142) — la place par jetons : `top-1/2 -translate-y-1/2` et la hauteur bornée à
+          // `100dvh − 8 × --spacing` hors de la console ; au bureau de la console, haut à 64 px, borné à 64 px du bas
+          // (le `Dialogue` des maquettes). La classe d'un appelant (`top-*`, `inset-*`, `translate-y-*`) garde la main.
+          "fixed top-haut-dialogue left-1/2 z-50 grid w-full max-w-[calc(100%-var(--spacing)*8)] -translate-x-1/2 translate-y-decalage-dialogue max-h-hauteur-max-dialogue overflow-y-auto gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in motion-reduce:data-open:animate-none data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out motion-reduce:data-closed:animate-none data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
         {...props}

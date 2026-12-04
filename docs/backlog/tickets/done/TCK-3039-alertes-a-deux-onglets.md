@@ -144,8 +144,8 @@ sur les deux tables ; « Marquer vu » 28 px / 12 au bureau ; séparateur des pu
 Écarts acceptés, par catégorie :
 - **1 · donnée** : comptes, noms, heures ; le refus du test (l'API met en file : refus simulé en 500, raison générique) ;
   au niveau Lecture/Support, exploitation (+ Radar) seule (exception du ticket).
-- **2 · brique** (ADR-0142) : en-têtes de `DataTable` 11/600 capitales ; `Button` 32 px / 13 et bordure transparente
-  (« Nouvelle règle », « Tout marquer vu ») ; voile et position de `Dialog` (a-3 à a-5).
+- **2 · brique** (ADR-0142) : en-têtes de `DataTable` 11/600 capitales (maquette 12/500 — catégorie 4, décision de système (ADR-0142 « Le système avant la maquette de famille ») : une seule pastille, un seul en-tête, une seule position de dialogue ; la maquette de famille s'en écarte) ; `Button` 32 px / 13 et bordure transparente
+  (« Nouvelle règle », « Tout marquer vu » ; bordure résolu, lot fidélité 5) ; voile et position de `Dialog` (a-3 à a-5 ; lot fidélité 5 : 64 px du haut, la maquette dessine 56 px — catégorie 4, décision de système (ADR-0142 « Le système avant la maquette de famille ») : une seule pastille, un seul en-tête, une seule position de dialogue ; la maquette de famille s'en écarte).
 - **3 · encre opaque** : icônes crayon/corbeille, textes translucides.
 - **4 · choix écrit** (Livraison) : panneau 480 px au lieu de 440 ; au téléphone, l'alerte ouverte est le `PanneauDroit`
   plein écran, pas une page « Alerte » (d'où 40 · 28 absents sur a-1 téléphone) ; aucune « cause la plus fréquente ».
@@ -161,7 +161,7 @@ panneau plein écran les couvre). Ce que la clôture du matin laissait ouvert es
   bas (y 250 contre 205). Bureau : titre 14,4 contre 16, phrase 12,6 / 18 contre 13 / 19,5 sur 288 contre 345,6 px
   (`text-base` / `text-sm` de la brique à densité ×0,9), « Nouvelle règle » −6 px. La forme ne se règle pas depuis
   l'appelant (classes internes de `components/feedback/EmptyState.tsx`) et la brique sert `/app` à sa maquette ; la garde
-  `check-feedback-states` interdit l'état vide fait main. Pixels : 2,1 % au téléphone, 1,13 % au bureau.
+  `check-feedback-states` interdit l'état vide fait main. Pixels : 2,1 % au téléphone, 1,13 % au bureau. — **résolu, lot fidélité 5** : au bureau, titre DM Sans 16 / 600 et phrase 13 / 19,5 ; la largeur de phrase (`max-w-md`, la maquette des alertes dessine 345,6 px) et la cloche nue 32 px du téléphone (les autres maquettes console, une vingtaine d'écrans au bureau et cinq au téléphone, dessinent le disque de 48 px que la brique sert) : catégorie 4, décision de système (ADR-0142 « Le système avant la maquette de famille ») : un seul état vide ; la maquette de famille s'en écarte.
 - **Onglets de page** (`SousNavigation`) 14 px contre 12,6 au bureau, 44 px de cible au téléphone : catégorie 2 (ADR-0142,
   passe des briques et coque gelée : `console-alertes` est la seule maquette à garder les onglets de `chrome-app`).
 - **`DataTable`** (en-tête 11 / 600 capitales, lignes 40 contre 52) et **`PuceDeFiltre`** (compte 13 / 500, encre inactive) :

@@ -118,7 +118,7 @@ Avec cette décision, aucun écart de a-2 n'est sans motif : **AC-F2 coché.**
 
 Classés : contenu 25,2 px plus bas que cette maquette — le haut du contenu de la coque est à 25,2 px au bureau (`lg:pt-7`,
 choix écrit dans TCK-3036, fidèle à `console-coque` et aux autres familles : `console-entree` est l'exception) ; encres
-opaques (cat. 3) ; bordure transparente de `Button` (cat. 2) ; « Retour à l'accueil » 40 px au téléphone (choix écrit,
+opaques (cat. 3) ; bordure transparente de `Button` (cat. 2 ; résolu, lot fidélité 5) ; « Retour à l'accueil » 40 px au téléphone (choix écrit,
 fiche) ; « Aller au contenu principal », « Service dégradé » (`sr-only`, accessibilité). AC-F3 reste coché.
 
 **Relevé de contrôle (clôture finale, 13:00)** — a-2 (`console-support`, `/super-admin/payouts`), arbre courant : bureau 1440 21 conformes · 14 écarts · 2 · 3 absents · 2,04 % ; téléphone 12 · 10 · 0 · 2 · 3,27 % (comptes identiques au relevé de la coque gelée). Les écarts du téléphone sont ceux des onglets de page et de la barre (coque gelée, ADR-0142, catégorie 2/4) et des encres (cat. 3) ; aucun écart neuf. AC-F2 et F3 restent cochés ; la fiche ne déclare aucune zone de coque pour cet écran.

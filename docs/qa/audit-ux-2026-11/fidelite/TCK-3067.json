@@ -100,7 +100,8 @@
     "telephone": "console-support"
    },
    "motif_persona": "Clôture finale du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support : Accueil · Recherche · Modération · Radar · Menu) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
-   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]`"
+   "fixtures": "fixtures `collecte-site-allume.json` : la lecture `crawl/sources` rend Expat-Dakar allumé au nom d’un opérateur (aucun site n’est allumé sur la base de dev, et l’allumer écrirait dans la liste fixe des sites) — `[{ motif: '*/api/super-admin/radar/crawl/sources*', modifier: s.enabled = true ; s.operator = … }]` ; plus, pour a-4, `cible/p/cible-manque.json` : la lecture `observatory` (section `supply_gap`) rend Ngor à 42 en ligne ailleurs pour 3 au catalogue — la base de dev n’a aucun manque positif (radar_online = 0 partout).",
+   "perturber": "scratchpad `cible/p/nouvelle-cible-remplie.js` (lot fidélité 5) : clique « Nouvelle cible », puis remplit le panneau comme la maquette le dessine — lieux Ngor · Dakar et Almadies · Dakar (saisie, flèche bas, option), Villa, Location, Chambres « 3 et plus », prix maximum 2 500 000, Fraîcheur « Moins de 30 jours », Expat-Dakar coché ; aucune écriture (GET seuls). Il sert aussi `/api/public/geo/cities` et `…/neighborhoods?city=41` (Dakar et ses quartiers, relevés par curl le 2026-12-04) : l’API de dev n’autorise que l’origine :3000 (`FRONTEND_URL`), et le relevé tourne sur :3001, où ces lectures échouent par CORS."
   },
   {
    "page": "console-f12-collecte",
@@ -289,6 +290,55 @@
    "propriete": "ajouté",
    "exception": "ticket",
    "motif": "le ticket demande son aide ; gardée"
+  },
+  {
+   "ecran": "a-4",
+   "element": "« Aucun site coché : tous les sites allumés la lisent. »",
+   "propriete": "ajouté",
+   "exception": "contrat",
+   "motif": "`criteria.sites` vide veut dire tous les sites : le dire évite une lecture fausse (inventaire « à garder »)"
+  },
+  {
+   "ecran": "a-4",
+   "element": "unité « F CFA » des prix",
+   "propriete": "remplacé",
+   "exception": "choix",
+   "motif": "suffixe fixe hors de la saisie, au lieu de « 2 500 000 F CFA / mois » écrit dans la valeur : le champ ne garde que le nombre"
+  },
+  {
+   "ecran": "a-4",
+   "element": "Chambres, Meublé, Fraîcheur en listes (chevron, marge du déclencheur)",
+   "propriete": "remplacé",
+   "exception": "choix",
+   "motif": "la maquette dessine des boîtes statiques (`Champ`) ; une liste garde les valeurs déjà enregistrées hors des choix courts (fourchette de chambres, 45 jours)"
+  },
+  {
+   "ecran": "a-4",
+   "element": "« Aucun » du prix minimum, « Ajouter un quartier… »",
+   "propriete": "absent",
+   "exception": "outil",
+   "motif": "placeholders de champ : l’outil ne les relève pas comme nœuds de texte"
+  },
+  {
+   "ecran": "a-4",
+   "element": "« Indifférent » (texte contre boîte)",
+   "propriete": "appariement",
+   "exception": "outil",
+   "motif": "l’outil apparie le texte de la valeur du produit à la boîte `Champ` de la maquette"
+  },
+  {
+   "ecran": "a-4",
+   "element": "état initial « En pause »",
+   "propriete": "retiré",
+   "exception": "maquette",
+   "motif": "absent de la maquette ; une cible se met en pause depuis sa fiche (Pause/Reprendre)"
+  },
+  {
+   "ecran": "a-4",
+   "element": "nom de la cible",
+   "propriete": "dérivé",
+   "exception": "contrat",
+   "motif": "décision de la session (option b) : pas de champ « Nom » à la création, comme la maquette ; `name` (exigé par l’API) est dérivé des critères dans la forme des noms de la liste (« Villas à louer · Ngor et Almadies »), 120 au plus ; le réglage garde le champ"
   }
  ],
  "zones_note": "Zones de la coque mesurées par TCK-3036.json (rail, colonne, en-tête et barre d’onglets du téléphone) ; les autres zones nommées ici avant la clôture (tête de page, bandeaux) se jugent en écarts, l’outil ne mesure que des zones à rôle.",
@@ -465,13 +515,13 @@
    "page": "console-f12-collecte",
    "ecran": "a-4-bureau-1280",
    "persona": "console-super-admin",
-   "conformes": 63,
-   "ecarts": 64,
-   "absents": 113,
-   "pixels": "65,18 %",
+   "conformes": 83,
+   "ecarts": 61,
+   "absents": 50,
+   "pixels": "4,87 %",
    "zones": {
-    "rail": 99.71,
-    "colonne": 99.77
+    "rail": 0.09,
+    "colonne": 0.15
    },
    "le": "2026-12-04"
   },
@@ -479,13 +529,13 @@
    "page": "console-f12-collecte",
    "ecran": "a-4-bureau-1440",
    "persona": "console-super-admin",
-   "conformes": 63,
-   "ecarts": 64,
-   "absents": 115,
-   "pixels": "69,05 %",
+   "conformes": 83,
+   "ecarts": 61,
+   "absents": 50,
+   "pixels": "4,64 %",
    "zones": {
-    "rail": 99.69,
-    "colonne": 99.77
+    "rail": 0.09,
+    "colonne": 0.15
    },
    "le": "2026-12-04"
   },

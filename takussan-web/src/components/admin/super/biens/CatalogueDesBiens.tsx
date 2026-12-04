@@ -272,7 +272,7 @@ export function CatalogueDesBiens() {
           </div>
         </Geste>
       ) : (
-        <SuperAdminPropertiesFilters busy={lecture.isFetching} />
+        <SuperAdminPropertiesFilters busy={lecture.isFetching} sansEffacer={lecture.isSuccess && biens.length === 0 && filtresPoses} />
       )}
       {/* CLO-11 — au téléphone, le compte sous les filtres (maquette `console-biens`). */}
       {meta && biens.length > 0 ? (

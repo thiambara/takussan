@@ -74,6 +74,11 @@ export interface RecapitulatifDuGesteProps<R = unknown> {
   readonly avertissement?: ReactNode;
   /** Le verbe du geste — jamais « Confirmer », « OK » ni « Valider ». */
   readonly libelleConfirmer: string;
+  /**
+   * Lot fidélité 5 — l'icône du verbe, AU TÉLÉPHONE seulement : la feuille de la maquette la dessine (`x` de « Annuler
+   * la maintenance », f13-maintenance a-7), le dialogue du bureau jamais.
+   */
+  readonly icone?: ReactNode;
   /** Le bouton qui renonce (« Garder la maintenance ») ; « Annuler » par défaut. */
   readonly libelleRenoncer?: string;
   readonly ton: 'destructive' | 'primary';
@@ -118,6 +123,7 @@ export function RecapitulatifDuGeste<R = unknown>({
   changements,
   avertissement,
   libelleConfirmer,
+  icone,
   libelleRenoncer,
   ton,
   phraseARetaper,
@@ -196,11 +202,11 @@ export function RecapitulatifDuGeste<R = unknown>({
             {/* TCK-3088 — la ligne sous le titre, hors du nom accessible du dialogue */}
             {sousTitre ? (
               <div className="min-w-0 flex-1 py-2.5 md:py-0">
-                <DialogPrimitive.Title className="text-titre-court font-semibold leading-snug">{titre}</DialogPrimitive.Title>
+                <DialogPrimitive.Title className="text-titre-court font-semibold leading-normal">{titre}</DialogPrimitive.Title>
                 <p className="mt-0.5 text-ui text-muted-foreground" data-testid="recapitulatif-sous-titre">{sousTitre}</p>
               </div>
             ) : (
-              <DialogPrimitive.Title className="min-w-0 flex-1 py-2.5 text-titre-court font-semibold leading-snug md:py-0">
+              <DialogPrimitive.Title className="min-w-0 flex-1 py-2.5 text-titre-court font-semibold leading-normal md:py-0">
                 {titre}
               </DialogPrimitive.Title>
             )}
@@ -208,7 +214,7 @@ export function RecapitulatifDuGeste<R = unknown>({
               disabled={envoi}
               render={<Button variant="ghost" size="icon" className="size-11 flex-none md:size-9" />}
             >
-              <XIcon className="size-5" aria-hidden="true" />
+              <XIcon className="size-5 text-foreground" aria-hidden="true" />
               <span className="sr-only">{t('fermer')}</span>
             </DialogPrimitive.Close>
           </div>
@@ -218,7 +224,9 @@ export function RecapitulatifDuGeste<R = unknown>({
             <div className="space-y-3">
               <div className="rounded-lg border border-border bg-muted/40 px-4 py-3">
                 <p className="text-legende font-semibold uppercase tracking-[0.06em] text-muted-foreground">{t('surtitre')}</p>
-                <DialogPrimitive.Description render={<div />} className="mt-1.5 text-corps leading-relaxed md:text-[0.875rem]">
+                {/* Lot fidélité 5 — interligne 1,5 (15/22,5 au téléphone, 14/21 au bureau) : toutes les maquettes du geste (f09
+                    opérateurs, f13 maintenance, IA, paramètres, santé) le mesurent ainsi, `leading-relaxed` donnait 22,8. */}
+                <DialogPrimitive.Description render={<div />} className="mt-1.5 text-corps leading-normal md:text-[0.875rem]">
                   {effet}
                 </DialogPrimitive.Description>
                 {changements && changements.length > 0 ? (
@@ -230,7 +238,7 @@ export function RecapitulatifDuGeste<R = unknown>({
                 ) : null}
               </div>
               {avertissement ? (
-                <div className="rounded-lg border border-warning/30 bg-warning/[0.08] px-4 py-3 text-corps leading-snug text-foreground md:text-ui">
+                <div className="rounded-lg border border-warning/30 bg-warning/[0.08] px-4 py-3 text-corps leading-normal text-foreground md:text-ui">
                   {avertissement}
                 </div>
               ) : null}
@@ -264,11 +272,13 @@ export function RecapitulatifDuGeste<R = unknown>({
           </div>
 
           <div className="flex flex-none gap-2 border-t border-border px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:items-center md:justify-end md:px-5 md:pb-3">
+            {/* Lot fidélité 5 — au téléphone, le pied de `FeuilleBas` (f11-pieces) : 44 px, 15 px, rayon `md`, chaque
+                bouton à la largeur de son verbe au moins (sans `min-w-0` : « Annuler la maintenance » ne se coupe pas). */}
             <Button
               type="button"
               // Téléphone : bouton bordé, à parts égales avec le verbe ; bureau : discret, à gauche.
               variant="outline"
-              className="h-12 min-w-0 flex-1 md:mr-auto md:h-controle md:flex-none md:border-transparent md:bg-transparent md:shadow-none"
+              className="h-11 flex-1 rounded-md px-4 text-corps md:px-bouton-x md:mr-auto md:h-controle md:flex-none md:rounded-bouton md:border-transparent md:bg-transparent md:text-bouton md:shadow-none"
               disabled={envoi}
               onClick={() => changerOuvert(false)}
             >
@@ -278,11 +288,16 @@ export function RecapitulatifDuGeste<R = unknown>({
               type="button"
               data-testid="recapitulatif-confirmer"
               variant={ton === 'destructive' ? 'destructive' : 'default'}
-              className="h-12 min-w-0 flex-1 md:h-controle md:flex-none"
+              className="h-11 flex-1 rounded-md px-4 text-corps md:px-bouton-x md:h-controle md:flex-none md:rounded-bouton md:text-bouton"
               disabled={!phraseOk || envoi || confirmerInactif /* TCK-3084 */}
               aria-busy={envoi || undefined}
               onClick={() => void confirmer()}
             >
+              {icone && !envoi ? (
+                <span className="inline-flex md:hidden [&_svg]:size-4" aria-hidden="true">
+                  {icone}
+                </span>
+              ) : null}
               {envoi ? t('enCours') : libelleConfirmer}
             </Button>
           </div>
@@ -322,8 +337,9 @@ export function AvantApres({
 }
 
 /**
- * La mention du second facteur. « peut vous être demandé » et non « vous sera demandé » (exception de TCK-3070) : le
- * step-up vaut 10 min sur le jeton, et dans cette fenêtre la phrase de la maquette serait fausse.
+ * La mention du second facteur : « Un second facteur vous sera demandé. », la phrase de toutes les maquettes qui
+ * dessinent le récapitulatif (f09 opérateurs, f13). Lot fidélité 5 — l'exception de TCK-3070 (« peut vous être
+ * demandé », le step-up valant 10 min sur le jeton) est levée à la demande du porteur : la maquette fait foi.
  */
 export function SecondFacteur({ className }: { readonly className?: string }) {
   const t = useTranslations('superAdmin.recapitulatifDuGeste');

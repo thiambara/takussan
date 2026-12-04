@@ -139,7 +139,11 @@ function CoqueDeLaConsole({ user, children }: { readonly user: User; readonly ch
   // Clôture du 2026-12-04 — un détail efface les onglets du téléphone, sauf s'il déclare les garder (portefeuille,
   // reversement, alerte : maquettes `EnTeteConsole retour` SANS `sansOnglets`).
   const sansOnglets = detail && declaration.gardeLesOnglets !== true;
-  const titreDeLaBarre = detail && declaration.titre ? declaration.titre : titre;
+  // Lot fidélité 5 — une RACINE nommée : la carte d'une famille réservée (`FamilleReservee`) titre la barre du nom de
+  // la famille (« Radar », maquette f12-annonces a-8 au téléphone), pas de l'entrée (« Annonces »). Aucune autre
+  // page de la console ne déclare `forme="racine"`.
+  const racineNommee = declaration.forme === 'racine' && declaration.titre ? declaration.titre : null;
+  const titreDeLaBarre = detail && declaration.titre ? declaration.titre : (racineNommee ?? titre);
   const titresDeLaBarre = [...new Set([titreDeLaBarre, titre, titreLong])];
   const raccourci = surApple ? tPalette('raccourciMac') : tPalette('raccourciAutre');
 

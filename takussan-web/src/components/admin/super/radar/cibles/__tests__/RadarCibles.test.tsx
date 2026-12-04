@@ -138,19 +138,20 @@ describe('Les cibles du Radar (TCK-2469)', () => {
     const apercu = within(panneau).getByTestId('radar-cible-apercu');
     expect(apercu).toHaveTextContent('Aucun critère pour l’instant');
 
-    await user.type(within(panneau).getByLabelText('Nom'), 'Studios meublés');
+    // Lot fidélité 5 (option b) : pas de champ « Nom » à la création, le nom est dérivé des critères.
+    expect(within(panneau).queryByLabelText('Nom')).toBeNull();
     await user.click(within(panneau).getByRole('button', { name: 'Studio' }));
-    const meuble = within(panneau).getByRole('group', { name: 'Meublé' });
-    await user.click(within(meuble).getByRole('button', { name: 'Oui' }));
-    expect(apercu).toHaveTextContent('Studio · meublé');
+    // Lot fidélité 5 (a-4) — la transaction en boutons radio ; le meublé est passé en liste.
+    await user.click(within(panneau).getByRole('button', { name: 'Location' }));
+    expect(apercu).toHaveTextContent('Studio · location');
 
     vi.mocked(fetchRadarTargets).mockResolvedValue(page([creee, F3, DEMANDE]));
-    await user.click(within(panneau).getByRole('button', { name: 'Créer la cible' }));
+    await user.click(within(panneau).getByRole('button', { name: 'Poser la cible' }));
 
     await waitFor(() => expect(createRadarTarget).toHaveBeenCalledTimes(1));
     const envoi = vi.mocked(createRadarTarget).mock.calls[0][0];
-    expect(envoi.name).toBe('Studios meublés');
-    expect(envoi.criteria).toMatchObject({ types: ['studio'], furnished: true, contract: null, cities: [], price_min: null });
+    expect(envoi.name).toBe('Studios à louer');
+    expect(envoi.criteria).toMatchObject({ types: ['studio'], furnished: null, contract: 'rent', cities: [], price_min: null });
     expect(envoi).not.toHaveProperty('status');
     expect(envoi).not.toHaveProperty('origin');
 
@@ -172,14 +173,14 @@ describe('Les cibles du Radar (TCK-2469)', () => {
 
     await user.click(await screen.findByTestId('radar-cibles-creer'));
     const panneau = await screen.findByTestId('radar-cible-panneau');
-    await user.type(within(panneau).getByLabelText('Nom'), 'Essai');
-    await user.click(within(panneau).getByRole('button', { name: 'Créer la cible' }));
+    await user.click(within(panneau).getByRole('button', { name: 'Villa' }));
+    await user.click(within(panneau).getByRole('button', { name: 'Poser la cible' }));
 
     const zone = await within(panneau).findByTestId('radar-cible-refus');
     expect(zone).toHaveTextContent(libelle);
     expect(zone).not.toHaveTextContent(refus.code);
     // Le panneau reste ouvert : la saisie n'est pas perdue.
-    expect(within(panneau).getByLabelText('Nom')).toHaveValue('Essai');
+    expect(within(panneau).getByRole('button', { name: 'Villa' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('un doublon mène à la cible qui porte déjà ces critères', async () => {
@@ -188,8 +189,8 @@ describe('Les cibles du Radar (TCK-2469)', () => {
 
     await user.click(await screen.findByTestId('radar-cibles-creer'));
     const panneau = await screen.findByTestId('radar-cible-panneau');
-    await user.type(within(panneau).getByLabelText('Nom'), 'Doublon');
-    await user.click(within(panneau).getByRole('button', { name: 'Créer la cible' }));
+    await user.click(within(panneau).getByRole('button', { name: 'Villa' }));
+    await user.click(within(panneau).getByRole('button', { name: 'Poser la cible' }));
 
     const zone = await within(panneau).findByTestId('radar-cible-refus');
     expect(zone).toHaveTextContent('Une cible porte déjà exactement ces critères.');
@@ -224,7 +225,7 @@ describe('Les cibles du Radar (TCK-2469)', () => {
       </QueryClientProvider>,
     ));
 
-    expect(await screen.findByText(/réservée/u)).toBeInTheDocument();
+    expect(await screen.findByText(/Le Radar est réservé/u)).toBeInTheDocument();
     expect(fetchRadarTargets).not.toHaveBeenCalled();
   });
 });

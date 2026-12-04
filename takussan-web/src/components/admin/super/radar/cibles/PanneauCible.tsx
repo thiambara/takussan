@@ -2,32 +2,34 @@
 
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocale, useTranslations } from 'next-intl';
 import { Loader2, Pin, X } from 'lucide-react';
 
-import { iconeDuType } from '@/components/home/icones-de-categorie';
 import { ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { WarningBanner } from '@/components/ui/warning-banner';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { ApiError } from '@/lib/api';
 import { createRadarTarget, radarKeys, updateRadarTarget } from '@/lib/queries/radar';
+import { fetchRadarSupplyGap, radarObservatoireKeys } from '@/lib/queries/radar-observatoire';
 import { cn } from '@/lib/utils';
 import {
   RADAR_PROPERTY_TYPES,
   RADAR_SOURCE_SITES,
-  RADAR_TARGET_BEDROOMS_MAX,
-  RADAR_TARGET_MAX_AGE_DAYS,
   RADAR_TARGET_NAME_MAX,
   type RadarContract,
+  type RadarSourceSite,
   type RadarTarget,
   type RadarTargetChanges,
   type RadarTargetResponse,
 } from '@/types/radar';
+import { Geste } from '@/components/admin/super/briques/Geste';
+import { useSourcesDeLaCollecte } from '../collecte/lectures';
 import { ChoixDesLieux } from './ChoixDesLieux';
 import {
   BROUILLON_VIDE,
@@ -35,11 +37,11 @@ import {
   criteresDe,
   memesCriteres,
   morceauxDuResume,
+  nomDerive,
   SEPARATEUR_DU_RESUME,
   type BrouillonCriteres,
 } from './criteres';
 import { useMessageRefusCible } from './useMessageRefusCible';
-import { Geste } from '@/components/admin/super/briques/Geste';
 
 /**
  * L'ordre des types : celui des filtres de la recherche publique (`FilterSidebar`, TCK-633), qui met en tête ce que
@@ -50,80 +52,121 @@ const TYPES_DANS_L_ORDRE = [
   'warehouse', 'hotel', 'resort', 'garage', 'parking', 'farm', 'factory', 'other',
 ] as const satisfies readonly (typeof RADAR_PROPERTY_TYPES)[number][];
 
-interface SegmentsProps<T extends string> {
-  readonly legende: string;
-  readonly options: readonly { readonly value: T; readonly label: string }[];
-  readonly valeur: T;
-  readonly onChange: (valeur: T) => void;
-  readonly desactive?: boolean;
-}
+/** TCK-3067 (lot fidélité 5) — les cinq puces de la maquette a-4 ; les onze autres se déplient (« Autres types »). */
+const TYPES_EN_TETE: readonly string[] = ['apartment', 'house', 'villa', 'studio', 'land'];
 
-/** Un choix court et exclusif, en contrôle segmenté — la forme des filtres publics (transaction, meublé). */
-function Segments<T extends string>({ legende, options, valeur, onChange, desactive = false }: SegmentsProps<T>) {
-  return (
-    <fieldset className="space-y-1.5">
-      <legend className="text-sm font-medium text-foreground">{legende}</legend>
-      <div className="grid grid-flow-col auto-cols-fr gap-1 rounded-lg bg-muted p-1">
-        {options.map((option) => {
-          const actif = option.value === valeur;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={actif}
-              disabled={desactive}
-              onClick={() => onChange(option.value)}
-              className={cn(
-                'min-h-8 rounded-md px-2 text-sm font-medium transition-[background-color,color,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50',
-                actif ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
+/** « Chambres » de la maquette : un plancher (« 3 et plus »). Un plafond déjà enregistré se lit et se garde. */
+const CHAMBRES_AU_MOINS = [1, 2, 3, 4, 5] as const;
+/** « Fraîcheur » de la maquette (« Moins de 30 jours ») ; une autre valeur enregistrée se lit et se garde. */
+const FRAICHEURS = [7, 14, 30, 60, 90] as const;
+
+const INDIFFERENT = 'indifferent';
+const ACTUEL = 'actuel';
+
+/** Le libellé d'un champ, celui de `Champ` des maquettes de la console : 12 px, 500, encre douce (TCK-658). */
+function Libelle({ children, htmlFor, id }: { readonly children: ReactNode; readonly htmlFor?: string; readonly id?: string }) {
+  const classe = 'mb-1 block text-detail font-medium text-encre-douce';
+  return htmlFor ? (
+    <label htmlFor={htmlFor} id={id} className={classe}>{children}</label>
+  ) : (
+    <p id={id} className={classe}>{children}</p>
   );
 }
 
-function Section({ titre, children }: { readonly titre: string; readonly children: ReactNode }) {
+/** Le champ de la maquette : 34 px, `rounded-lg`, bord `border`, 13 px. */
+const CLASSE_CHAMP = 'h-[2.125rem] rounded-lg border-border text-base md:text-ui';
+// Le `Champ` de la maquette : marge de 12 px et aucune marge verticale (le déclencheur en porte une, centrée par la hauteur).
+const CLASSE_LISTE = cn(CLASSE_CHAMP, 'w-full bg-card py-0 pl-3 portee-console:font-normal');
+
+/** Une puce de choix (`Puce` des maquettes de la console) : 30 px, pleine en encre quand elle est choisie. */
+function Puce({ actif, onClick, children }: { readonly actif: boolean; readonly onClick: () => void; readonly children: ReactNode }) {
   return (
-    <section className="space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
-      <h3 className="text-detail font-medium tracking-[0.12em] text-muted-foreground uppercase">{titre}</h3>
+    <button
+      type="button"
+      aria-pressed={actif}
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-[1.875rem] flex-none items-center gap-1.5 rounded-full border px-3 text-ui font-medium whitespace-nowrap transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        actif ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground hover:border-foreground/40',
+      )}
+    >
       {children}
-    </section>
+    </button>
   );
 }
 
-interface ChampNombreProps {
+/** Un bouton radio de la maquette (16 px, point primaire) — qu'on peut décocher : aucun des deux, c'est l'un ou l'autre. */
+function Radio({ coche, onClick, children }: { readonly coche: boolean; readonly onClick: () => void; readonly children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={coche}
+      onClick={onClick}
+      className="flex min-h-8 items-center gap-2 rounded-sm text-ui md:min-h-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      <span
+        aria-hidden="true"
+        className={cn('inline-flex size-4 flex-none items-center justify-center rounded-full border', coche ? 'border-primary' : 'border-foreground/30 bg-card')}
+      >
+        {coche ? <span className="size-2 rounded-full bg-primary" /> : null}
+      </span>
+      {children}
+    </button>
+  );
+}
+
+interface ChampListeProps {
+  readonly id: string;
+  readonly libelle: string;
+  readonly valeur: string;
+  readonly options: readonly { readonly value: string; readonly label: string }[];
+  readonly onChange: (valeur: string) => void;
+}
+
+function ChampListe({ id, libelle, valeur, options, onChange }: ChampListeProps) {
+  return (
+    <div>
+      <Libelle id={`${id}-libelle`}>{libelle}</Libelle>
+      <Select value={valeur} onValueChange={(v) => v && onChange(v)} items={options}>
+        <SelectTrigger id={id} aria-labelledby={`${id}-libelle`} className={CLASSE_LISTE}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function ChampPrix({ id, libelle, valeur, onChange, vide, devise }: {
   readonly id: string;
   readonly libelle: string;
   readonly valeur: string;
   readonly onChange: (valeur: string) => void;
-  readonly min?: number;
-  readonly max?: number;
-  readonly placeholder?: string;
-  readonly desactive?: boolean;
-  /** ADR-0135 — un prix XOF prend `montant`, un compte `entier`. */
-  readonly profil?: 'entier' | 'montant';
-}
-
-function ChampNombre({ id, libelle, valeur, onChange, min = 0, max, placeholder, desactive, profil = 'entier' }: ChampNombreProps) {
+  readonly vide: string;
+  readonly devise: string;
+}) {
   return (
-    <div className="space-y-1">
-      <Label htmlFor={id} className="text-detail text-muted-foreground">{libelle}</Label>
-      <Input
-        profil={profil}
-        id={id}
-        min={min}
-        max={max}
-        value={valeur}
-        placeholder={placeholder}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={desactive}
-        className="tabular-nums"
-      />
+    <div>
+      <Libelle htmlFor={id}>{libelle}</Libelle>
+      <div className="relative">
+        {/* ADR-0135 — un prix XOF prend le profil `montant`. */}
+        <Input
+          profil="montant"
+          id={id}
+          min={0}
+          value={valeur}
+          placeholder={vide}
+          onChange={(event) => onChange(event.target.value)}
+          className={cn(CLASSE_CHAMP, 'bg-card pr-14 tabular-nums')}
+        />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-ui text-muted-foreground">
+          {devise}
+        </span>
+      </div>
     </div>
   );
 }
@@ -138,10 +181,13 @@ interface PanneauCibleProps {
 }
 
 /**
- * TCK-2469 (ADR-0087 §5) — créer ou régler une cible, dans un panneau. Les critères se choisissent comme dans les
- * filtres de la recherche publique (types en tuiles, transaction et meublé en segments, lieux du référentiel), et le
- * résumé se lit en direct au pied du panneau. Le formulaire ne juge rien : un refus de l'API (`radar.targets.*`) se lit
- * par son code, champ et borne nommés.
+ * TCK-2469 (ADR-0087 §5) — créer ou régler une cible, dans un panneau. Le formulaire ne juge rien : un refus de l'API
+ * (`radar.targets.*`) se lit par son code, champ et borne nommés.
+ *
+ * TCK-3067 (lot fidélité 5) — le panneau de la maquette `f12-collecte` a-4 : 520 px au bureau sous un voile léger ;
+ * lieux du référentiel en jetons, type en puces, transaction, chambres, prix, meublé et fraîcheur sur deux colonnes,
+ * les sites qui la lisent (allumé / éteint), puis l'aperçu en phrase ; « Annuler » à gauche, « Poser la cible » à
+ * droite. Le nom reste en tête : l'API l'exige (`name`, 120 au plus) et le réglage d'une cible la renomme.
  *
  * Une cible de la demande dont on modifie les CRITÈRES devient épinglée (l'API le fait) : le panneau le dit avant.
  * Seuls le nom et les critères qui ont changé partent (`PATCH`).
@@ -158,7 +204,13 @@ export function PanneauCible(props: PanneauCibleProps) {
 function PanneauCibleAutorise({ open, onOpenChange, cible, onEnregistree }: PanneauCibleProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full max-w-md border-l border-border sm:max-w-xl" data-testid="radar-cible-panneau">
+      <SheetContent
+        side="right"
+        // La maquette : 520 px, sous le liseré de 4 px de la coque, ombre `panneau`, voile `foreground/12`.
+        className="w-full border-l border-border shadow-panneau sm:top-1 sm:h-auto sm:w-[32.5rem]"
+        overlayClassName="top-1 bg-foreground/12"
+        data-testid="radar-cible-panneau"
+      >
         {/* Remonté à chaque ouverture : le brouillon repart de la cible enregistrée, jamais d'une saisie abandonnée. */}
         {open ? <FormulaireCible cible={cible} onFermer={() => onOpenChange(false)} onEnregistree={onEnregistree} /> : null}
       </SheetContent>
@@ -174,28 +226,45 @@ interface FormulaireCibleProps {
 
 function FormulaireCible({ cible, onFermer, onEnregistree }: FormulaireCibleProps) {
   const t = useTranslations('superAdmin.pages.radar.targets');
+  const locale = useLocale();
   const tTypes = useTranslations('property.types');
   const tSites = useTranslations('superAdmin.pages.radar.sites');
   const fmt = useFormatteurs();
   const queryClient = useQueryClient();
   const messageRefus = useMessageRefusCible();
+  const sources = useSourcesDeLaCollecte();
   const id = useId();
 
   const [nom, setNom] = useState(cible?.name ?? '');
   const [brouillon, setBrouillon] = useState<BrouillonCriteres>(cible ? brouillonDe(cible.criteria) : BROUILLON_VIDE);
-  const [enPause, setEnPause] = useState(false);
+  const [tousLesTypes, setTousLesTypes] = useState(false);
   const regler = (changes: Partial<BrouillonCriteres>) => setBrouillon((avant) => ({ ...avant, ...changes }));
 
   const criteres = criteresDe(brouillon);
   const resume = morceauxDuResume(criteres, { t, tTypes, tSites, fmt });
+  // Décision de la session (lot fidélité 5, option b) : la création n'a pas de champ « Nom » (maquette a-4) ; le nom
+  // envoyé (`name`, exigé par l'API) est dérivé des critères. Le réglage d'une cible garde le champ, pour la renommer.
+  const nomEnvoye = cible ? nom.trim() : nomDerive(criteres, { t, tTypes, tSites, fmt, locale });
+  // L'observatoire (le manque de l'offre, maquette a-4) : lu seulement quand la cible nomme un quartier ; parmi eux, celui
+  // où l'offre lue ailleurs dépasse le plus le catalogue se dit sous l'aperçu. Rien si aucun ne manque.
+  const manques = useQuery({
+    queryKey: radarObservatoireKeys.supplyGap(),
+    queryFn: fetchRadarSupplyGap,
+    enabled: brouillon.neighborhoods.length > 0,
+    staleTime: 5 * 60_000,
+  });
+  const nomsChoisis = new Set(brouillon.neighborhoods.map((q) => q.name.toLocaleLowerCase('fr')));
+  const manque = brouillon.neighborhoods.length === 0
+    ? undefined
+    : (manques.data?.data.supply_gap ?? [])
+        .filter((ligne) => ligne.gap > 0 && ligne.neighborhood.name !== null && nomsChoisis.has(ligne.neighborhood.name.toLocaleLowerCase('fr')))
+        .sort((a, b) => b.gap - a.gap)[0];
   const criteresModifies = cible ? !memesCriteres(criteres, cible.criteria) : true;
   const epinglera = cible?.origin === 'demand' && !cible.pinned && criteresModifies;
 
   const enregistrer = useMutation<RadarTargetResponse, ApiError, void>({
     mutationFn: () => {
-      if (!cible) {
-        return createRadarTarget({ name: nom.trim(), criteria: criteres, ...(enPause ? { status: 'paused' as const } : {}) });
-      }
+      if (!cible) return createRadarTarget({ name: nomEnvoye, criteria: criteres });
       const changes: RadarTargetChanges = {
         ...(nom.trim() !== cible.name ? { name: nom.trim() } : {}),
         ...(criteresModifies ? { criteria: criteres } : {}),
@@ -211,7 +280,7 @@ function FormulaireCible({ cible, onFermer, onEnregistree }: FormulaireCibleProp
   });
 
   const rienAEnvoyer = cible !== undefined && nom.trim() === cible.name && !criteresModifies;
-  const pret = nom.trim() !== '' && !rienAEnvoyer && !enregistrer.isPending;
+  const pret = nomEnvoye !== '' && !rienAEnvoyer && !enregistrer.isPending;
 
   const envoyer = (event: FormEvent) => {
     event.preventDefault();
@@ -222,172 +291,219 @@ function FormulaireCible({ cible, onFermer, onEnregistree }: FormulaireCibleProp
   const doublon = refus?.codeMetier === 'radar.targets.duplicate' ? refus : null;
   const idDoublon = doublon ? Number(doublon.params.target_id) : NaN;
 
+  // ── Type : les cinq de la maquette, puis tout type déjà choisi ; « Autres types » déplie les seize.
+  const typesVus = tousLesTypes
+    ? TYPES_DANS_L_ORDRE
+    : TYPES_DANS_L_ORDRE.filter((type) => TYPES_EN_TETE.includes(type) || brouillon.types.includes(type));
+  const typesCaches = TYPES_DANS_L_ORDRE.length - typesVus.length;
+
+  // ── Chambres : un plancher ; une fourchette enregistrée (un plafond) se lit telle quelle tant qu'on n'y touche pas.
+  const auMoins = brouillon.bedroomsMin.trim();
+  const auPlus = brouillon.bedroomsMax.trim();
+  const chambresUsuelles = auPlus === '' && (auMoins === '' || (CHAMBRES_AU_MOINS as readonly number[]).includes(Number(auMoins)));
+  const valeurChambres = chambresUsuelles ? (auMoins === '' ? INDIFFERENT : auMoins) : ACTUEL;
+  const optionsChambres = [
+    { value: INDIFFERENT, label: t('form.any') },
+    ...(chambresUsuelles
+      ? []
+      : [{
+          value: ACTUEL,
+          label: auMoins !== '' && auPlus !== ''
+            ? t('form.bedroomsRange', { min: auMoins, max: auPlus })
+            : auPlus !== '' ? t('form.bedroomsUpTo', { max: auPlus }) : t('form.bedroomsAtLeast', { min: auMoins }),
+        }]),
+    ...CHAMBRES_AU_MOINS.map((n) => ({ value: String(n), label: t('form.bedroomsAtLeast', { min: n }) })),
+  ];
+
+  // ── Fraîcheur : les valeurs usuelles ; une autre valeur enregistrée se propose aussi.
+  const age = brouillon.maxAgeDays.trim();
+  const ageUsuel = age === '' || (FRAICHEURS as readonly number[]).includes(Number(age));
+  const optionsFraicheur = [
+    { value: INDIFFERENT, label: t('form.freshnessAny') },
+    ...(ageUsuel ? [] : [{ value: age, label: t('form.freshnessDays', { days: age }) }]),
+    ...FRAICHEURS.map((n) => ({ value: String(n), label: t('form.freshnessDays', { days: n }) })),
+  ];
+
+  // ── Sites : ceux que la collecte connaît (avec leur état), sinon la liste fixe ; un site déjà choisi reste listé.
+  const etats = new Map<RadarSourceSite, boolean>((sources.data?.data ?? []).map((s) => [s.site, s.enabled]));
+  const sitesConnus: readonly RadarSourceSite[] = etats.size > 0 ? [...etats.keys()] : RADAR_SOURCE_SITES;
+  const sitesVus = [...sitesConnus, ...brouillon.sites.filter((site) => !sitesConnus.includes(site))];
+
   return (
     <>
-      <div className="flex items-start justify-between gap-3 border-b border-border p-4">
-        <SheetHeader className="min-w-0">
-          <SheetTitle className="font-display text-lg tracking-tight">
+      <div className="flex flex-none items-start gap-2 border-b border-border py-3 pr-2 pl-5">
+        <div className="min-w-0 flex-1">
+          <SheetTitle className="truncate text-titre-panneau font-semibold">
             {cible ? t('form.editTitle', { name: cible.name }) : t('form.createTitle')}
           </SheetTitle>
-          <SheetDescription>{t('form.description')}</SheetDescription>
-        </SheetHeader>
-        <Button type="button" variant="ghost" size="icon" onClick={onFermer} aria-label={t('form.close')}>
-          <X className="size-4" aria-hidden="true" />
+          <SheetDescription className="mt-0.5 text-detail text-muted-foreground">{t('form.description')}</SheetDescription>
+        </div>
+        <Button type="button" variant="ghost" size="icon" onClick={onFermer} aria-label={t('form.close')} className="size-9 text-foreground">
+          <X className="size-5" aria-hidden="true" />
         </Button>
       </div>
 
-      <form onSubmit={envoyer} className="flex min-h-0 flex-1 flex-col" aria-describedby={`${id}-resume`}>
-        <div className="flex-1 space-y-5 overflow-y-auto p-4">
+      <form onSubmit={envoyer} className="flex min-h-0 flex-1 flex-col" aria-describedby={`${id}-resume`} noValidate>
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {epinglera ? (
             <WarningBanner icon={<Pin className="size-4" aria-hidden="true" />} data-testid="radar-cible-epinglera">
               {t('form.willPin')}
             </WarningBanner>
           ) : null}
 
-          <div className="space-y-1.5">
-            <Label htmlFor={`${id}-nom`}>{t('form.name')}</Label>
-            <Input
-              profil="mots"
-              id={`${id}-nom`}
-              value={nom}
-              maxLength={RADAR_TARGET_NAME_MAX}
-              onChange={(event) => setNom(event.target.value)}
-              placeholder={t('form.namePlaceholder')}
-              required
-              autoComplete="off"
-            />
-          </div>
+          {cible ? (
+            <div>
+              <Libelle htmlFor={`${id}-nom`}>{t('form.name')}</Libelle>
+              <Input
+                profil="mots"
+                id={`${id}-nom`}
+                value={nom}
+                maxLength={RADAR_TARGET_NAME_MAX}
+                onChange={(event) => setNom(event.target.value)}
+                placeholder={t('form.namePlaceholder')}
+                required
+                aria-required="true"
+                autoComplete="off"
+                className={cn(CLASSE_CHAMP, 'bg-card')}
+              />
+            </div>
+          ) : null}
 
-          <Section titre={t('form.sections.what')}>
-            <Segments<RadarContract | 'any'>
-              legende={t('fields.contract')}
-              options={[
-                { value: 'any', label: t('form.any') },
-                { value: 'rent', label: t('form.contract.rent') },
-                { value: 'sale', label: t('form.contract.sale') },
-              ]}
-              valeur={brouillon.contract ?? 'any'}
-              onChange={(valeur) => regler({ contract: valeur === 'any' ? null : valeur })}
-            />
-            <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium text-foreground">{t('fields.types')}</legend>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                {TYPES_DANS_L_ORDRE.map((type) => {
-                  const Icone = iconeDuType(type);
-                  const actif = brouillon.types.includes(type);
-                  return (
-                    <button
-                      key={type}
-                      type="button"
-                      aria-pressed={actif}
-                      onClick={() => regler({
-                        types: actif ? brouillon.types.filter((v) => v !== type) : [...brouillon.types, type],
-                      })}
-                      className={cn(
-                        'flex min-h-9 min-w-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-sm font-medium transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                        actif
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground',
-                      )}
-                    >
-                      <Icone className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
-                      <span className="truncate">{tTypes(type)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-          </Section>
-
-          <Section titre={t('form.sections.where')}>
+          <div>
+            <Libelle htmlFor={`${id}-lieux`}>{t('form.places')}</Libelle>
             <ChoixDesLieux
+              id={`${id}-lieux`}
               villes={brouillon.cities}
               quartiers={brouillon.neighborhoods}
               onVilles={(cities) => regler({ cities })}
               onQuartiers={(neighborhoods) => regler({ neighborhoods })}
             />
-          </Section>
+          </div>
 
-          <Section titre={t('form.sections.size')}>
-            <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium text-foreground">{t('form.price')}</legend>
-              <div className="grid grid-cols-2 gap-2">
-                <ChampNombre profil="montant" id={`${id}-prix-min`} libelle={t('form.min')} placeholder={t('form.priceMinPlaceholder')} valeur={brouillon.priceMin} onChange={(priceMin) => regler({ priceMin })} />
-                <ChampNombre profil="montant" id={`${id}-prix-max`} libelle={t('form.max')} placeholder={t('form.priceMaxPlaceholder')} valeur={brouillon.priceMax} onChange={(priceMax) => regler({ priceMax })} />
-              </div>
-              <p className="text-detail text-muted-foreground">{t('form.priceHint')}</p>
-            </fieldset>
-            <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium text-foreground">{t('form.bedrooms')}</legend>
-              <div className="grid grid-cols-2 gap-2">
-                <ChampNombre id={`${id}-ch-min`} libelle={t('form.min')} placeholder={t('form.bedroomsMinPlaceholder')} valeur={brouillon.bedroomsMin} max={RADAR_TARGET_BEDROOMS_MAX} onChange={(bedroomsMin) => regler({ bedroomsMin })} />
-                <ChampNombre id={`${id}-ch-max`} libelle={t('form.max')} placeholder={t('form.bedroomsMaxPlaceholder')} valeur={brouillon.bedroomsMax} max={RADAR_TARGET_BEDROOMS_MAX} onChange={(bedroomsMax) => regler({ bedroomsMax })} />
-              </div>
-            </fieldset>
-          </Section>
-
-          <Section titre={t('form.sections.more')}>
-            <Segments<'any' | 'yes' | 'no'>
-              legende={t('fields.furnished')}
-              options={[
-                { value: 'any', label: t('form.any') },
-                { value: 'yes', label: t('form.furnished.yes') },
-                { value: 'no', label: t('form.furnished.no') },
-              ]}
-              valeur={brouillon.furnished === null ? 'any' : brouillon.furnished ? 'yes' : 'no'}
-              onChange={(valeur) => regler({ furnished: valeur === 'any' ? null : valeur === 'yes' })}
-            />
-            <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium text-foreground">{t('fields.sites')}</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {RADAR_SOURCE_SITES.map((site) => {
-                  const actif = brouillon.sites.includes(site);
-                  return (
-                    <button
-                      key={site}
-                      type="button"
-                      aria-pressed={actif}
-                      onClick={() => regler({ sites: actif ? brouillon.sites.filter((v) => v !== site) : [...brouillon.sites, site] })}
-                      className={cn(
-                        'min-h-8 rounded-full border px-3 text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                        actif
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground',
-                      )}
-                    >
-                      {tSites(site)}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-detail text-muted-foreground">{t('form.sitesHint')}</p>
-            </fieldset>
-            <div className="max-w-48">
-              <ChampNombre
-                id={`${id}-age`}
-                libelle={t('fields.max_age_days')}
-                valeur={brouillon.maxAgeDays}
-                placeholder={t('form.maxAgeDaysPlaceholder')}
-                min={1}
-                max={RADAR_TARGET_MAX_AGE_DAYS}
-                onChange={(maxAgeDays) => regler({ maxAgeDays })}
-              />
+          <fieldset>
+            <legend className="mb-1 w-full text-detail font-medium text-encre-douce">{t('form.type')}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {typesVus.map((type) => {
+                const actif = brouillon.types.includes(type);
+                return (
+                  <Puce
+                    key={type}
+                    actif={actif}
+                    onClick={() => regler({ types: actif ? brouillon.types.filter((v) => v !== type) : [...brouillon.types, type] })}
+                  >
+                    {tTypes(type)}
+                  </Puce>
+                );
+              })}
+              {typesCaches > 0 || tousLesTypes ? (
+                <button
+                  type="button"
+                  aria-expanded={tousLesTypes}
+                  onClick={() => setTousLesTypes((avant) => !avant)}
+                  className="inline-flex h-[1.875rem] items-center rounded-full px-2 text-ui font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  {tousLesTypes ? t('form.fewerTypes') : t('form.moreTypes', { count: typesCaches })}
+                </button>
+              ) : null}
             </div>
-          </Section>
+          </fieldset>
 
-          {cible ? null : (
-            <Section titre={t('form.sections.state')}>
-              <Segments<'active' | 'paused'>
-                legende={t('form.initialStatus')}
-                options={[
-                  { value: 'active', label: t('status.active') },
-                  { value: 'paused', label: t('status.paused') },
-                ]}
-                valeur={enPause ? 'paused' : 'active'}
-                onChange={(valeur) => setEnPause(valeur === 'paused')}
-              />
-            </Section>
-          )}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <fieldset>
+              <legend className="mb-1 w-full text-detail font-medium text-encre-douce">{t('fields.contract')}</legend>
+              <div className="flex gap-4">
+                {(['rent', 'sale'] as const satisfies readonly RadarContract[]).map((contrat) => (
+                  <Radio
+                    key={contrat}
+                    coche={brouillon.contract === contrat}
+                    onClick={() => regler({ contract: brouillon.contract === contrat ? null : contrat })}
+                  >
+                    {t(`form.contractChoice.${contrat}`)}
+                  </Radio>
+                ))}
+              </div>
+            </fieldset>
+            <ChampListe
+              id={`${id}-chambres`}
+              libelle={t('form.bedrooms')}
+              valeur={valeurChambres}
+              options={optionsChambres}
+              onChange={(v) => {
+                if (v === ACTUEL) return;
+                regler({ bedroomsMin: v === INDIFFERENT ? '' : v, bedroomsMax: '' });
+              }}
+            />
+            <ChampPrix
+              id={`${id}-prix-min`}
+              libelle={t('fields.price_min')}
+              valeur={brouillon.priceMin}
+              onChange={(priceMin) => regler({ priceMin })}
+              vide={t('form.priceNone')}
+              devise={t('form.currency')}
+            />
+            <ChampPrix
+              id={`${id}-prix-max`}
+              libelle={t('fields.price_max')}
+              valeur={brouillon.priceMax}
+              onChange={(priceMax) => regler({ priceMax })}
+              vide={t('form.priceNone')}
+              devise={t('form.currency')}
+            />
+            <ChampListe
+              id={`${id}-meuble`}
+              libelle={t('fields.furnished')}
+              valeur={brouillon.furnished === null ? INDIFFERENT : brouillon.furnished ? 'oui' : 'non'}
+              options={[
+                { value: INDIFFERENT, label: t('form.any') },
+                { value: 'oui', label: t('form.furnishedChoice.yes') },
+                { value: 'non', label: t('form.furnishedChoice.no') },
+              ]}
+              onChange={(v) => regler({ furnished: v === INDIFFERENT ? null : v === 'oui' })}
+            />
+            <ChampListe
+              id={`${id}-fraicheur`}
+              libelle={t('form.freshness')}
+              valeur={age === '' ? INDIFFERENT : age}
+              options={optionsFraicheur}
+              onChange={(v) => regler({ maxAgeDays: v === INDIFFERENT ? '' : v })}
+            />
+          </div>
+
+          <fieldset>
+            <legend className="mb-1 w-full text-detail font-medium text-encre-douce">{t('form.sitesReading')}</legend>
+            <div className="space-y-1.5">
+              {sitesVus.map((site) => {
+                const actif = brouillon.sites.includes(site);
+                const allume = etats.get(site);
+                return (
+                  <label key={site} className="flex items-center gap-2 text-ui">
+                    <Checkbox
+                      className="size-[1rem] rounded-[0.25rem]"
+                      checked={actif}
+                      onCheckedChange={() => regler({ sites: actif ? brouillon.sites.filter((v) => v !== site) : [...brouillon.sites, site] })}
+                    />
+                    {tSites(site)}
+                    {allume === undefined ? null : (
+                      <span className="text-muted-foreground">· {allume ? t('form.siteOn') : t('form.siteOff')}</span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+            <p className="mt-1 text-detail text-muted-foreground">{t('form.sitesHint')}</p>
+          </fieldset>
+
+          <div id={`${id}-resume`} aria-live="polite" data-testid="radar-cible-apercu" className="rounded-lg bg-muted/60 p-3">
+            <p className="mb-1 text-detail font-semibold text-muted-foreground">{t('form.preview')}</p>
+            <p className={cn('text-onglet leading-snug text-pretty', resume.length > 0 ? 'text-foreground' : 'text-muted-foreground')}>
+              {resume.length > 0 ? resume.join(SEPARATEUR_DU_RESUME) : t('form.previewEmpty')}
+            </p>
+            {manque ? (
+              <p className="mt-1.5 text-detail text-muted-foreground" data-testid="radar-cible-manque">
+                {t('form.supplyGap', { name: manque.neighborhood.name ?? '', online: manque.radar_online, catalog: manque.catalog_public })}
+              </p>
+            ) : null}
+          </div>
 
           {refus ? (
             <div className="space-y-1.5" data-testid="radar-cible-refus">
@@ -395,7 +511,7 @@ function FormulaireCible({ cible, onFermer, onEnregistree }: FormulaireCibleProp
               {Number.isInteger(idDoublon) && idDoublon > 0 ? (
                 <Link
                   href={`/super-admin/radar/targets/${idDoublon}`}
-                  className="inline-block rounded-sm text-sm text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="inline-block rounded-sm text-ui text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {t('errors.seeDuplicate')}
                 </Link>
@@ -404,20 +520,13 @@ function FormulaireCible({ cible, onFermer, onEnregistree }: FormulaireCibleProp
           ) : null}
         </div>
 
-        <div className="space-y-3 border-t border-border bg-muted/30 p-4">
-          <div id={`${id}-resume`} aria-live="polite" data-testid="radar-cible-apercu">
-            <p className="text-detail font-medium tracking-[0.12em] text-muted-foreground uppercase">{t('form.preview')}</p>
-            <p className={cn('mt-1 text-sm text-pretty', resume.length > 0 ? 'text-foreground' : 'text-muted-foreground')}>
-              {resume.length > 0 ? resume.join(SEPARATEUR_DU_RESUME) : t('form.previewEmpty')}
-            </p>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onFermer}>{t('form.cancel')}</Button>
-            <Button type="submit" disabled={!pret}>
-              {enregistrer.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-              {cible ? t('form.save') : t('form.create')}
-            </Button>
-          </div>
+        <div className="flex flex-none items-center gap-2 border-t border-border px-5 py-3">
+          <Button type="button" variant="ghost" onClick={onFermer} className="text-encre-douce">{t('form.cancel')}</Button>
+          <span className="flex-1" />
+          <Button type="submit" disabled={!pret}>
+            {enregistrer.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            {cible ? t('form.save') : t('form.create')}
+          </Button>
         </div>
       </form>
     </>

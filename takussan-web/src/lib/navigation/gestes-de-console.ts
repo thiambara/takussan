@@ -41,9 +41,21 @@ export function niveauRequis(
 }
 
 /**
- * La clé du nom d'une page de l'inventaire, sous `nav.superAdmin.items` : celui de son onglet (« Tâches en échec »),
- * à défaut celui de son entrée (« Reversements »). C'est le surtitre de l'état « Réservé ».
+ * La clé du nom d'une page de l'inventaire, sous `nav.superAdmin.items` : celui de son ENTRÉE (« Intelligence
+ * artificielle », « Paramètres », « Santé »), jamais celui de l'onglet. C'est le surtitre de l'état « Réservé » ; lot
+ * fidélité 5 : toutes les maquettes le nomment ainsi (`ecransReserves('Intelligence artificielle', …)` sur
+ * `/super-admin/ai/usages`), là où l'onglet donnait « Usages ».
  */
 export function cleDuNomDeLaPage(page: PageInventoriee): string {
-  return (page.onglet ?? page.entree).cleLibelle;
+  return page.entree.cleLibelle;
+}
+
+/**
+ * Lot fidélité 5 — la famille dont le refus se dessine en CARTE sous la tête de la page (`FamilleReservee`) : le
+ * Radar, quand c'est son geste de famille (`platform.radar.operate`) qui manque — maquette `console-f12-annonces`
+ * a-8. Une sous-page au geste plus haut (« Publier pour lui ») garde sa propre forme ; toute autre famille rend
+ * `PageReservee`.
+ */
+export function familleEnCarte(page: PageInventoriee): 'radar' | null {
+  return page.famille.id === 'radar' && page.geste === 'platform.radar.operate' ? 'radar' : null;
 }

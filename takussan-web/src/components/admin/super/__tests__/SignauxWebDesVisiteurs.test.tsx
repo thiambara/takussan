@@ -199,11 +199,11 @@ describe('Vitesse du site — la page', () => {
     expect(verdict).not.toHaveTextContent('Tout est bon');
   });
 
-  it('AC4 — une lecture en 500 : « Lecture momentanément indisponible » et « Réessayer », jamais l’état vide', async () => {
+  it('AC4 — une lecture en 500 : « Momentanément indisponible » et « Réessayer », jamais l’état vide', async () => {
     api.sur('GET', '/api/admin/web-vitals', { message: 'Server Error' }, 500);
     rendreLaPage();
 
-    expect(await screen.findByText('Lecture momentanément indisponible')).toBeInTheDocument();
+    expect(await screen.findByText('Momentanément indisponible')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
     expect(screen.queryByText('Pas encore de mesures.')).toBeNull();
   });
@@ -213,7 +213,7 @@ describe('Vitesse du site — la page', () => {
     rendreLaPage();
 
     expect(await screen.findByText('Pas encore de mesures.')).toBeInTheDocument();
-    expect(screen.queryByText('Lecture momentanément indisponible')).toBeNull();
+    expect(screen.queryByText('Momentanément indisponible')).toBeNull();
     expect(screen.queryByTestId('verdict-de-vitesse')).toBeNull();
   });
 

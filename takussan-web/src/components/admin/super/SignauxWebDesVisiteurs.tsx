@@ -41,7 +41,7 @@ import {
  * {@link SEUIL_INDICATIF} mesures est indicative (ⁱ, atténuée) et n'entre au verdict qu'en tant que telle.
  *
  * Même en-tête que Rapports (TCK-3047) et sa `SousNavigation` ; la bascule 7 · 28 jours en action. Une lecture en
- * échec rend « Lecture momentanément indisponible » et « Réessayer » (`PageDeConsole`), jamais l'état vide. Au
+ * échec rend « Momentanément indisponible » et « Réessayer » (`PageDeConsole`), jamais l'état vide. Au
  * téléphone, une carte par type de page. Ouverte aux trois niveaux (`platform.reports.view`).
  *
  * Remplace la table de TCK-3025 (`SignauxWebDesVisiteursTable`).
@@ -374,6 +374,7 @@ export function VitesseDuSite() {
       lecture={{
         chargement: query.isPending,
         erreur: query.error,
+        panne: 'vitesse',
         onRetry: () => void query.refetch(),
         vide: rows.length === 0,
         etatVide: (

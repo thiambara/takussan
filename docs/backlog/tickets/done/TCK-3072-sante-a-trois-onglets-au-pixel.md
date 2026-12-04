@@ -134,3 +134,4 @@ Passes précédentes : voir l'historique git. Écran de tête re-relevé vers 13
 
 _(à remplir par implementing-specs)_
 
+**Lot fidélité 5 (briques)** : a-4 (lecture en échec) lit la phrase de la maquette (`panne="sante"` : « La lecture des sondes a échoué : cela ne dit rien de l'état des services. », « Réessayez dans un instant. » au bureau) — 1440 0,57 → 0,19 % (zone des onglets 3,29 %, inchangée : comptes des onglets, catégorie 1), téléphone 3,15 → 3,04 %. a-7 (rejouer une tâche sûre) enfin relevé au téléphone, une ligne `failed_jobs` neuve `ExpireEndedLeasesJob` (`safe`) semée puis retirée : la feuille du récapitulatif est appariée (titre, encadré, phrase du second facteur, pied 44/15) ; 55,46 % viennent du double voile (feuille du détail laissée ouverte sous la feuille du rejeu, catégorie 4) et de la donnée (1 type contre 3, catégorie 1) ; bureau 5,71 %.

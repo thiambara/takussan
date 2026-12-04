@@ -75,7 +75,7 @@ describe('AC1 — la face serveur : la page ne lit rien sans le geste', () => {
     expect(screen.getByText('Reversements')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Cette page est réservée aux super-administrateurs.' })).toBeInTheDocument();
     expect(screen.getByTestId('page-reservee')).toHaveTextContent('Votre niveau : Support');
-    expect(screen.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/super-admin');
+    expect(screen.getByRole('link', { name: 'Revenir à l’accueil' })).toHaveAttribute('href', '/super-admin');
     await api.auRepos();
     // Les gestes seuls, lus par la garde — que le layout a déjà lus, par la même promesse (`cache()`).
     expect(api.appels().map((a) => a.chemin)).toEqual(['/api/admin/me/abilities']);
@@ -130,9 +130,45 @@ describe('AC1, AC2 — la face navigateur : la coque ne monte pas la page', () =
     );
 
     expect(screen.getByText('Utilisateurs')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Cette page est réservée aux niveaux Support et Super-admin.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cette page est réservée aux super-administrateurs et au support.' })).toBeInTheDocument();
     expect(screen.getByTestId('page-reservee')).toHaveTextContent('Votre niveau : Lecture');
     expect(document.body).not.toHaveTextContent('Your operator level does not allow this action.');
+    await api.auRepos();
+    expect(api.appels()).toEqual([]);
+  });
+
+  it('lot fidélité 5 — le surtitre est le nom de l’ENTRÉE, jamais celui de l’onglet (« Intelligence artificielle », pas « Usages »)', () => {
+    chemin = '/super-admin/ai/usages';
+
+    rendre(
+      <GardeDePageDeConsole>
+        <p>contenu</p>
+      </GardeDePageDeConsole>,
+      { compte: COMPTE, gestes: { ...VIEWER, abilities: VIEWER.abilities.filter((g) => g !== 'platform.ai.view') } },
+    );
+
+    expect(screen.getByTestId('page-reservee')).toHaveTextContent('Intelligence artificielle');
+    expect(screen.getByTestId('page-reservee')).not.toHaveTextContent('Usages');
+    expect(screen.queryByText('contenu')).toBeNull();
+  });
+
+  it('lot fidélité 5 — viewer sur le Radar : la tête de la page puis la CARTE de famille (maquette f12-annonces a-8)', async () => {
+    chemin = '/super-admin/radar';
+
+    rendre(
+      <GardeDePageDeConsole>
+        <p>contenu</p>
+      </GardeDePageDeConsole>,
+      { compte: COMPTE, gestes: VIEWER },
+    );
+
+    const reservee = screen.getByTestId('page-reservee');
+    expect(reservee).toHaveAttribute('data-forme', 'famille');
+    expect(screen.getByRole('heading', { name: 'Annonces' })).toBeInTheDocument();
+    expect(reservee).toHaveTextContent('Radar');
+    expect(reservee).toHaveTextContent('Le Radar est réservé aux opérateurs Support et Super‑admin.');
+    expect(reservee).toHaveTextContent('Votre niveau : Lecture');
+    expect(screen.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/super-admin');
     await api.auRepos();
     expect(api.appels()).toEqual([]);
   });
@@ -179,7 +215,7 @@ describe('AC3 — une lecture en échec n’est pas un refus', () => {
       { compte: COMPTE, gestes: VIEWER },
     );
 
-    expect(screen.getByText('Lecture momentanément indisponible')).toBeInTheDocument();
+    expect(screen.getByText('Momentanément indisponible')).toBeInTheDocument();
     expect(screen.queryByText('contenu')).toBeNull();
     expect(document.body).not.toHaveTextContent(MESSAGE_API);
     expect(container.querySelector('.text-destructive, .bg-destructive, [role="alert"]')).toBeNull();
@@ -198,7 +234,7 @@ describe('AC3 — une lecture en échec n’est pas un refus', () => {
     );
 
     expect(screen.getByTestId('page-reservee')).toBeInTheDocument();
-    expect(screen.queryByText('Lecture momentanément indisponible')).toBeNull();
+    expect(screen.queryByText('Momentanément indisponible')).toBeNull();
     expect(document.body).not.toHaveTextContent('Your operator level does not allow this action.');
     expect(container.querySelector('.text-destructive, .bg-destructive, [role="alert"]')).toBeNull();
   });
@@ -212,7 +248,7 @@ describe('AC3 — une lecture en échec n’est pas un refus', () => {
       { compte: COMPTE, gestes: VIEWER },
     );
     expect(screen.queryByTestId('page-reservee')).toBeNull();
-    expect(screen.getByText('Lecture momentanément indisponible')).toBeInTheDocument();
+    expect(screen.getByText('Momentanément indisponible')).toBeInTheDocument();
   });
 });
 

@@ -198,7 +198,7 @@ maquette `TelUsages` : la maquette dessine la liste des usages sur tous les écr
   « Un second facteur peut vous être demandé. » contre « … vous sera demandé. » ; `PageReservee` (a-6) : la page s'appelle
   « Usages » contre « Intelligence artificielle », « Retour à l'accueil » contre « Revenir à l'accueil », +25 px ;
   `LectureIndisponible` (a-5) : « Réessayer » 98,4 contre 103,8 px. Le voile de `ui/Dialog` sur la rangée d'onglets
-  (a-2 : 5 %) est l'écart accepté par l'ADR-0142 § 3.
+  (a-2 : 5 %) est l'écart accepté par l'ADR-0142 § 3. — **résolu, lot fidélité 5** pour les trois briques : interligne 1,5 et « vous sera demandé » (a-2 bureau 9,64 → 8,73 %) ; surtitre = nom de l'entrée, « Revenir à l'accueil », haut de la page aligné (a-6 : bureau 1,35 → 0,06 %, téléphone 3,32 → 0,51 %) ; « Réessayer » à 103,8 px au bureau.
 - **4 · choix assumé** : a-5, pas de point « À regarder » sur « Rôles » quand la lecture a échoué : on ne signale pas
   une incohérence qu'on n'a pas lue. D'où le décalage de 12,6 px des onglets suivants et la zone à 4,29 %. a-1 : la
   colonne d'actions porte « Réglages » et « Couper… » (ticket), d'où « Usage » 362 contre 448 px. a-4 : le reste du

@@ -369,6 +369,7 @@ function Demande({ demande, nom }: { readonly demande: AdminAgencyUpgradeRequest
           className="-mx-4 mt-4 xl:hidden"
           data-testid="barre-de-decision-du-passage"
           message={!kycOk ? t('decision.raisonCourte') : offre ? t('decision.offreCourte', { montant }) : t('decision.raisonOffre')}
+          raison={!kycOk || !offre}
           actions={verbes(false)}
         />
       ) : null}

@@ -15513,7 +15513,7 @@
     },
     "recapitulatifDuGeste": {
       "surtitre": "What will happen",
-      "secondFacteur": "You may be asked for a second factor.",
+      "secondFacteur": "You will be asked for a second factor.",
       "renoncer": "Cancel",
       "fermer": "Close",
       "enCours": "In progress…",
@@ -15770,6 +15770,7 @@
         "consequenceSuspendue": "<b>{nom} will become verified</b>; its suspension stays in place.",
         "rappelPartage": "NINEA already used by {agence}: you have checked this point.",
         "rejeterTitre": "Reject {nom}'s KYC",
+        "rejeterTitreCourt": "Reject the KYC",
         "motifsFrequents": "Common reasons",
         "motifs": {
           "illisible": "Unreadable document",
@@ -17955,57 +17956,78 @@
           "form": {
             "createTitle": "New target",
             "editTitle": "Adjust “{name}”",
-            "description": "Criteria add up: a listing must meet all of them. Leave empty what does not matter to you.",
+            "description": "What the enabled sites should capture. Set by the team, the AI does not touch it.",
             "close": "Close",
             "name": "Name",
             "namePlaceholder": "2-bedroom in Almadies to rent",
-            "sections": {
-              "what": "The property",
-              "where": "Where",
-              "size": "Budget and size",
-              "more": "More criteria",
-              "state": "Activation"
-            },
             "any": "Any",
-            "contract": {
-              "rent": "Rent",
-              "sale": "Buy"
-            },
-            "furnished": {
-              "yes": "Yes",
-              "no": "No"
-            },
-            "price": "Price (CFA F)",
-            "priceHint": "Monthly rent, or sale price.",
             "bedrooms": "Bedrooms",
-            "min": "Minimum",
-            "max": "Maximum",
-            "sitesHint": "No site chosen: all sites.",
-            "initialStatus": "Status on creation",
-            "cities": "Cities",
-            "citiesPlaceholder": "Choose one or more cities",
-            "noCity": "No city by that name",
-            "neighborhoods": "Neighbourhoods",
-            "neighborhoodsCity": "City",
-            "neighborhoodsCityPlaceholder": "Choose a city",
-            "neighborhoodsPick": "Neighbourhoods of this city",
-            "neighborhoodsPlaceholder": "Add neighbourhoods",
-            "neighborhoodsNeedCity": "Choose a city first",
-            "noNeighborhood": "No neighbourhood by that name",
-            "neighborhoodIn": "{name} ({city})",
+            "sitesHint": "No site ticked: every enabled site reads it.",
             "remove": "Remove {name}",
-            "placesHint": "Places come from the reference list, as in the public search. Cities and neighbourhoods add up.",
             "willPin": "This target comes from demand. Changing its criteria will pin it: demand will no longer revise it.",
             "preview": "Preview",
             "previewEmpty": "No criterion yet: choose at least one.",
             "cancel": "Cancel",
-            "create": "Create target",
+            "create": "Set the target",
             "save": "Save",
-            "priceMinPlaceholder": "e.g. 150,000",
-            "priceMaxPlaceholder": "e.g. 500,000",
-            "bedroomsMinPlaceholder": "e.g. 2",
-            "bedroomsMaxPlaceholder": "e.g. 4",
-            "maxAgeDaysPlaceholder": "e.g. 30"
+            "places": "Cities and neighbourhoods · from the reference list",
+            "placesPlaceholder": "Add a neighbourhood…",
+            "placeIn": "{name} · {city}",
+            "placeWholeCity": "whole city",
+            "placeOpenCity": "its neighbourhoods",
+            "placesOpenHint": "Type a neighbourhood of {city}, or a city.",
+            "noPlace": "No place by that name",
+            "type": "Type",
+            "moreTypes": "{count, plural, one {# more type} other {# more types}}",
+            "fewerTypes": "Fewer types",
+            "contractChoice": {
+              "rent": "Rent",
+              "sale": "Sale"
+            },
+            "bedroomsAtLeast": "{min} or more",
+            "bedroomsRange": "{min} to {max}",
+            "bedroomsUpTo": "{max} at most",
+            "priceNone": "None",
+            "currency": "CFA F",
+            "furnishedChoice": {
+              "yes": "Furnished",
+              "no": "Unfurnished"
+            },
+            "freshness": "Freshness",
+            "freshnessAny": "Any",
+            "freshnessDays": "Under {days} days",
+            "sitesReading": "Sites that read it",
+            "siteOn": "enabled",
+            "siteOff": "disabled: will read nothing until it is enabled",
+            "supplyGap": "{name} is the neighbourhood with the biggest shortage of listings (observatory: {online} online elsewhere, {catalog} on Takussan).",
+            "derivedName": {
+              "types": {
+                "land": "Plots",
+                "house": "Houses",
+                "apartment": "Apartments",
+                "villa": "Villas",
+                "studio": "Studios",
+                "room": "Rooms",
+                "office": "Offices",
+                "shop": "Shops",
+                "warehouse": "Warehouses",
+                "factory": "Factories",
+                "farm": "Farms",
+                "hotel": "Hotels",
+                "resort": "Resorts",
+                "garage": "Garages",
+                "parking": "Parking spaces",
+                "other": "Other properties"
+              },
+              "anyType": "Properties",
+              "furnished": "furnished",
+              "unfurnished": "unfurnished",
+              "contract": {
+                "rent": "to rent",
+                "sale": "for sale"
+              },
+              "what": "{furnished} {types} {contract}"
+            }
           },
           "actions": {
             "edit": "Adjust",
@@ -19529,12 +19551,16 @@
       "reservee": {
         "titre": {
           "super_admin": "This page is reserved for super administrators.",
-          "support": "This page is reserved for the Support and Super admin levels.",
+          "support": "This page is reserved for super administrators and support.",
           "viewer": "This page is reserved for console operators."
         },
         "votreNiveau": "Your level:",
         "sansNiveau": "none",
-        "retour": "Back to home",
+        "retour": "Return to home",
+        "retourAccueil": "Back to home",
+        "familles": {
+          "radar": "The Radar is reserved for Support and Super‑admin operators."
+        },
         "retourFiche": "Back to the record",
         "sousPages": {
           "publier": {
@@ -19549,7 +19575,42 @@
         "introuvable": "This page does not exist, or no longer exists.",
         "reessayer": "Try again",
         "liste": "List temporarily unavailable",
-        "detail": "Nothing is lost: the data is safe, only reading it failed."
+        "detail": "Nothing is lost: the data is safe, only reading it failed.",
+        "pages": {
+          "maintenance": {
+            "detail": "The maintenance status could not be read.",
+            "detailAuBureau": "The maintenance status could not be read. Nothing has been changed."
+          },
+          "sante": {
+            "detail": "Reading the probes failed: this says nothing about the state of the services.",
+            "detailAuBureau": "Reading the probes failed: this says nothing about the state of the services. Try again in a moment."
+          },
+          "ia": {
+            "detail": "The AI configuration could not be read.",
+            "detailAuBureau": "The AI configuration could not be read. Usages keep running."
+          },
+          "reglages": {
+            "detail": "The settings could not be read.",
+            "detailAuBureau": "The settings could not be read. Nothing has been changed."
+          },
+          "vitesse": {
+            "detail": "The speed measurements could not be read.",
+            "detailAuBureau": "The speed measurements could not be read; they are still being collected."
+          },
+          "journal": {
+            "detail": "The log could not be read.",
+            "detailAuBureau": "The log could not be read. Entries are kept; only reading them failed."
+          },
+          "moderation": {
+            "titre": "The queue is temporarily unavailable.",
+            "detail": "Decisions already made are saved.",
+            "detailAuBureau": "This is not an empty queue: the pending items could not be read. Decisions already made are saved."
+          },
+          "radar": {
+            "titre": "The Radar could not be loaded.",
+            "detail": "Listings are intact: only reading them failed."
+          }
+        }
       },
       "enTete": {
         "menuDeLaConsole": "Console menu"

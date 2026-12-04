@@ -7,11 +7,11 @@ import type { ReactNode } from 'react';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 
 import { usePlatformAbilities } from '@/components/admin/super/PlatformAbilitiesProvider';
-import { cleDuNomDeLaPage, niveauRequis } from '@/lib/navigation/gestes-de-console';
+import { cleDuNomDeLaPage, familleEnCarte, niveauRequis } from '@/lib/navigation/gestes-de-console';
 import { routeDeConsole, type Autorisation, type PageInventoriee } from '@/lib/navigation/inventaire-console';
 
 import { useAutorisation } from './Geste';
-import { CarteReservee, PageReservee } from './PageReservee';
+import { CarteReservee, FamilleReservee, PageReservee } from './PageReservee';
 
 /**
  * Clôture du 2026-12-04 — les sous-pages de fiche dont la maquette dessine le refus en CARTE sous la tête de la page
@@ -57,6 +57,7 @@ export function ficheDeRetour(chemin: string | null, page: PageInventoriee, peut
 export function ReserveeDeLaPage({ page, chemin = null }: { readonly page: PageInventoriee; readonly chemin?: string | null }) {
   const t = useTranslations('nav.superAdmin.items');
   const tReservee = useTranslations('superAdmin.briques.reservee');
+  const tFamilles = useTranslations('nav.superAdmin.familles');
   const { level, niveauxMinimaux } = usePlatformAbilities();
   // TCK-3068 — `chemin` (l'adresse courante, que la garde de la coque connaît) permet le retour à la fiche ; sans lui, l'accueil.
   const fiche = ficheDeRetour(chemin, page, useAutorisation());
@@ -73,6 +74,17 @@ export function ReserveeDeLaPage({ page, chemin = null }: { readonly page: PageI
           retour={{ href: fiche, libelle: tReservee('retourFiche') }}
         />
       </>
+    );
+  }
+  const famille = familleEnCarte(page);
+  if (famille) {
+    return (
+      <FamilleReservee
+        famille={famille}
+        nomDeLaPage={t(cleDuNomDeLaPage(page))}
+        nomDeLaFamille={tFamilles(page.famille.cleLibelle)}
+        niveau={level}
+      />
     );
   }
   return (

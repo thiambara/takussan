@@ -149,7 +149,7 @@ export function AiRolesPanel() {
           {telephone ? null : <LancerLEvaluationComplete />}
         </div>
       )}
-      <EtatDeLecture chargement={roles.isPending && lecteur} erreur={roles.error} onRetry={() => void roles.refetch()} quoi="liste">
+      <EtatDeLecture chargement={roles.isPending && lecteur} erreur={roles.error} onRetry={() => void roles.refetch()} quoi="liste" panne="ia">
         <DataTable
           caption={t('legende')}
           columns={colonnes}

@@ -228,7 +228,7 @@ describe('AC4 — le geste, trois niveaux', () => {
 
   it('viewer : « Réservé », et aucune requête du Radar', async () => {
     monter(VIEWER);
-    expect(screen.getByText(/Cette page est réservée/)).toBeInTheDocument();
+    expect(screen.getByText(/Le Radar est réservé/)).toBeInTheDocument();
     await api.auRepos();
     expect(api.appels().filter((a) => a.chemin.startsWith('/api/admin/radar'))).toEqual([]);
   });
