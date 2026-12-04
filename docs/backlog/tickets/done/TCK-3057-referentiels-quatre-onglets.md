@@ -85,7 +85,7 @@ L'onglet « Propositions » et l'entrée « Référentiels » de la colonne port
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3057.json` : les onze écrans de l'approche a, persona (`super_admin` ; `support` pour « Réservé ») et route, état reproduit, rôles des composants de données (tables, fiche, dialogues, file), zones identiques (coque, en-tête et onglets), alias.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3057.json` : les onze écrans de l'approche a, persona (`super_admin` ; `support` pour « Réservé ») et route, état reproduit, rôles des composants de données (tables, fiche, dialogues, file), zones identiques (coque, en-tête et onglets), alias.
 - [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
@@ -178,3 +178,45 @@ Relevés neufs de tous les écrans, téléphone 390 × 844, bureau 1440 et 1280 
 **Zones (AC-F4)** — Zones au-dessus de 0,5 % : a-2 et a-3 téléphone, en-tête 97,1 et barre 99,71 — voile de `ui/Dialog` (2) ; a-5 téléphone, en-tête 9,9 — fiche de quartier en feuille (4, l. 48) ; a-10 bureau, colonne 3,34 — page réservée (2, gel). Partout ailleurs : rail 0,09 à 0,27, colonne 0,04 à 0,15, en-tête du téléphone 0,01, onglets ≤ 0,45.
 
 **AC-F** — AC-F2, AC-F3 et AC-F4 cochés. AC-F6 : coché, inchangé.
+
+#### AC-F1 — fiche complétée (clôture finale, 2026-12-04)
+
+Re-comparaison des relevés de la clôture ci-dessus (inchangés : aucune page de ce ticket n'a changé depuis) contre la fiche complétée ; rapports et rideaux `takussan-web/.fidelite/F1F5/apres/TCK-3057/<écran>-<appareil>/rideau.html` (non versionné), l'avant dans `takussan-web/.fidelite/F1F5/avant/TCK-3057/`. Aucun écran manquant : la fiche couvre les 11 écrans de l'approche a du catalogue, × téléphone, 1440 et 1280, références gelées par ce ticket.
+
+**Complété** :
+- `persona` ne porte que le nom de la persona de l'outil ; ce qui la suivait entre parenthèses (sous-filtre, fusion, file vide…) passe dans `etat` de l'écran.
+- **Rôles** (la fiche n'en avait aucun) : tête de la table des équipements, tête de la table des quartiers, ligne de la table ou de la file (la première à « Renommer »), dialogue (fusion, suppression), fiche de quartier — au bureau ; ligne de la liste au téléphone.
+- **Zones** (aucune avant) : tête de page (560 × 64) et onglets de la page (les deux premiers, 240 × 40 ; trait de l'onglet actif retiré, motif dans la fiche).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels | zones de la page |
+|---|---|---|---|---|---|
+| a-0 · 1440 / 1280 | 71 | 59 | 38 · 55 | 5,77 / 6,07 | tête 0 · onglets 0 |
+| a-0 · téléphone | 35 | 7 | 7 · 35 | 10,23 | — |
+| a-1 · 1440 / 1280 | 71 | 33 | 5 · 23 | 2,54 / 2,69 | tête 0 · onglets 0 |
+| a-1 · téléphone | 33 | 4 | 9 · 35 | 9,83 | — |
+| a-2 · 1440 / 1280 | 71 | 65 | 38 · 57 | 21,78 / 23,62 | tête 12,63 / 15,31 · onglets 24,89 / 58,07 (dialogue) |
+| a-2 · téléphone | 35 | 7 | 7 · 43 | 64,15 | — |
+| a-3 · 1440 / 1280 | 71 | 66 | 38 · 56 | 20,43 / 22,27 | tête 12,63 / 15,31 · onglets 24,85 / 58 (dialogue) |
+| a-3 · téléphone | 35 | 7 | 7 · 43 | 81,13 | — |
+| a-4 · 1440 / 1280 | 67 | 38 | 30 · 33 | 7,11 / 7,39 | tête 0 · onglets 0 |
+| a-4 · téléphone | 34 | 13 | 4 · 11 | 18,29 | — |
+| a-5 · 1440 / 1280 | 67 | 36 | 50 · 43 / 42 | 12,83 / 13,27 | tête 0 / 5,3 · onglets 0 |
+| a-5 · téléphone | 1 | 11 | 9 · 64 | 34,08 | — |
+| a-6 · 1440 / 1280 | 70 | 34 | 38 · 12 | 5,22 / 5,75 | tête 0 · onglets 0 |
+| a-6 · téléphone | 33 | 12 | 18 · 18 | 16 | — |
+| a-7 · 1440 / 1280 | 69 | 18 | 2 · 10 | 1,09 / 1,18 | tête 0 · onglets 0 |
+| a-7 · téléphone | 32 | 8 | 0 · 12 | 4,19 | — |
+| a-8 · 1440 / 1280 | 67 | 31 | 3 · 12 | 3,86 / 3,89 | tête 0 · onglets 0 |
+| a-8 · téléphone | 32 | 21 | 1 · 9 | 6,56 | — |
+| a-9 · 1440 / 1280 | 66 | 11 | 2 · 16 | 7,5 / 7,27 | tête 0 · onglets 5,86 |
+| a-9 · téléphone | 31 | 6 | 9 · 11 | 10,56 | — |
+| a-10 · 1440 / 1280 | 45 | 8 | 4 · 12 | 1,87 / 2,1 | tête 0 · onglets 0 |
+| a-10 · téléphone | 27 | 8 | 1 · 7 | 3,36 | — |
+
+Coque (rail, colonne, en-tête et barre du téléphone) : valeurs du tableau de la clôture, inchangées. **Lignes neuves, classées** :
+- **Rôle absent des deux côtés** (5, outil) : un rôle introuvable sur un écran sort en « absent de la maquette » (tête des quartiers sur Équipements, dialogue hors a-2/a-3, fiche hors a-5…) — c'est tout l'écart d'absents de la maquette entre l'avant et l'après.
+- **Contenu des rôles** : il répète, élément par élément et aux mêmes valeurs, les écarts d'ancres déjà classés ci-dessus — colonnes « Type », « Annonces », « Icône » (x 773 → 628, 995 → 828), « Renommer » et son crayon (encre opaque, 3), « Fusionner dans… » et la corbeille absents d'un équipement du catalogue (4, l. 56), « 214 » / « Flocon » appariés dans l'ordre de lecture à une autre colonne (5).
+- **Boîtes des rôles** : tête et ligne 4 px plus bas (rangée des sous-filtres, 4) et sans marges internes (`DataTable` : la cellule porte le retrait, la maquette le porte sur la rangée — 2) ; dialogue sans bordure, 16 à 18 px plus bas que haut (`ui/Dialog`, 2) ; fiche de quartier sous l'en-tête plutôt qu'en pleine hauteur (côte à côte, AC-F6, 4) ; ligne du téléphone (`tr` 64 contre 66, données) ; absente au téléphone de a-1 (étiquettes sans compte d'annonces, 1).
+- **Zones** : au-dessus de 0,5 % seulement sous un dialogue (a-2, a-3 : celui de la maquette est à 72 px du haut et couvre en-tête et onglets — position de `ui/Dialog`, 2), sous la fiche de la maquette à 1280 (a-5, 5,3 %, 4) et au chargement (a-9 : la maquette allume « Équipements et tags », le produit « Propositions », 5, déjà écrit). Motifs aussi dans la fiche (`motif_zone`, `motif_sauf`).
+
+Aucune ligne neuve sans catégorie : AC-F2, F3 et F4 restent cochés.

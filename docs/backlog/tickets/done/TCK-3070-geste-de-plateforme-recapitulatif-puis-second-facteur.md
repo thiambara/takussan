@@ -99,7 +99,7 @@ Avant qu'un geste ne ferme la plateforme, ne coupe une IA, ne rejoue une tâche 
 - [x] AC-F3 — Aucun libellé ni icône de la maquette absent sans alias ou motif écrit.
 - [x] AC-F4 — Sans objet (aucune zone identique à une autre page dans ce périmètre).
 - [x] AC-F5 — Preuve dans la PR : par écran et par appareil, `conformes · écarts · absents · % pixels`, chemin du rideau.
-- [ ] AC-F6 — À 360 et à 1280, le dialogue tient sans défilement horizontal (`scrollWidth − innerWidth = 0`) ; au bureau sa largeur est celle de la maquette, au téléphone la feuille prend toute la largeur.
+- [x] AC-F6 — À 360 et à 1280, le dialogue tient sans défilement horizontal (`scrollWidth − innerWidth = 0`) ; au bureau sa largeur est celle de la maquette, au téléphone la feuille prend toute la largeur. — Mesuré le 2026-12-04. À 1280 : « Couper… » de l'IA, dialogue de 540 px (maquette a-2 : 540) ; « Rejouer » d'un échec, 560 px (maquette f13-maintenance a-6 : 560) ; `scrollWidth − innerWidth = 0`, rien ne défile dans le dialogue. À 360 : la feuille du « Rejouer » prend toute la largeur (x 0, 360 px), document 0. Deux échecs AJOUTÉS sous verrou puis retirés (`failed_jobs` revenu à 0).
 
 - **Relevé de TCK-3045 (2026-12-03, ajout de la session)** : `AgencySubscriptionController@store`, `@cancel` et `@updateOverrides` changent aussi le prix ou la commission d'une agence et ne sont **pas** sous second facteur. Les mettre dans `ProtectedActions::STEP_UP` avec les gestes de ce ticket (récapitulatif de l'effet compris côté front), test d'ablation à l'appui.
 

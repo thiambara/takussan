@@ -72,8 +72,8 @@ Le `viewer` (associé, investisseur), le `support` et le `super_admin` savent **
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3079.json` (modèle de TCK-2684) : les cinq écrans de `console-f13-vitesse` a=a cités plus haut, persona (`super_admin`, `viewer`) et route, état reproduit, rôles des composants, zones identiques (coque, en-tête de Rapports et `SousNavigation`), alias ; références **gelées par ce ticket**.
-- [ ] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque sans alias ou motif écrit.
+- [x] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table tient sans défilement horizontal ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
@@ -116,4 +116,49 @@ Passes précédentes : voir l'historique git (écrans 0 à 4 × 3 appareils du 2
 - **4 · choix assumé** (Livraison et fiche) : sigle en petit dans l'en-tête (« LCP », « INP », « CLS » absents de la maquette, en-tête plus large de 22 à 25 px) ; onglet « Rapports » ; « pages vues mesurées » ; « Lent ».
 - **5 · appariement** : en-tête `abbr` de la maquette contre `button` du produit ; lien d'évitement.
 
-**Critères (clôture finale) :** AC-F4 coché (zone « onglets » : catégorie 2 de l'ADR-0142 ; tête, rail, colonne ≤ 0,5 %). AC-F2 et AC-F3 restent ouverts pour une seule cause, **non reproductible** : écrans 2, 3 et 4 (chargement, lecture en échec, aucune mesure). La page lit les mesures côté serveur (`lireSignauxWeb`) ; `--sans-attente-donnees`, `--bloquer` et `--fixtures` n'agissent que dans le navigateur (`D-methode.md` § 1.2), et vider `web_vital_samples` serait une suppression. L'écran de tête et l'écran 1 n'ont plus d'écart sans catégorie.
+**Critères (première passe) :** AC-F4 coché ; AC-F2/F3 ouverts sur les écrans 2 à 4, jugés non reproductibles — fermés par la passe suivante.
+
+#### Seconde passe : écrans 2 à 4 reproduits (2026-12-04, après-midi)
+
+**La reproduction** : la lecture amorcée par le serveur est retirée de la réponse, rien n'est vidé ni écrit en base.
+L'outil `fidelite.mjs` accepte une règle `--fixtures` `texte` (remplacements sur le corps brut). Le relevé part de
+`/super-admin/reports`, puis un `--perturber` navigue en douceur vers l'onglet. La requête RSC `?_rsc=` porte alors
+l'amorce, et la règle la renomme : `"lectures":[{…` devient `"lectures":[],"amorceRetiree":[{…`. La page se trouve à
+l'état « rien d'amorcé », le même qu'une lecture serveur en échec (`lireSignauxWeb` rend `[]`). Le navigateur relit,
+et sa lecture passe par `--bloquer '*/api/super-admin/web-vitals*'` (écrans 2 et 3) ou par une règle `modifier`
+(`rows = []`, écran 4). `meta.fixtures.appliquees` nomme la règle dans chaque relevé.
+
+Intercepter le **document** ne marche pas sous `next dev`, et c'est mesuré : la page ne s'hydrate jamais, sans erreur.
+Méthode : `D-methode.md` § 1.2, mise à jour TCK-3079. Fichiers : `$S/clo4/3079-sans-amorce.json`,
+`3079-sans-mesures.json`, `vers-vitesse-{chargement,erreur,vide}.js`. Rapports : `takussan-web/.fidelite/CLO4/c-3079-<écran>-<appareil>/`.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels | onglets |
+|---|---|---|---|---|---|
+| a-2 Chargement · 1440 / 1280 | 60 | 8 | 0 · 5 | 0,49 / 0,49 | 3,9 |
+| a-3 Lecture en échec · 1440 / 1280 | 61 | 11 | 0 · 7 | 0,52 / 0,59 | 3,9 |
+| a-3 · telephone | 31 | 11 | 0 · 7 | 5,51 | — |
+| a-4 Pas encore de mesures · 1440 / 1280 | 60 | 9 | 0 · 5 | 0,91 / 1,00 | 3,9 |
+| a-2, a-4 · telephone | 30 | 8 | 33 · 4 et 5 | 21,14 / 22,12 | — |
+
+Au téléphone, les écrans 2 et 4 de la maquette sont l'écran de tête (la fiche le dit) : ses 33 « absents » sont la
+table qu'un état de chargement ou vide ne montre pas (**5 · appariement**).
+
+**Défaut corrigé** (`SignauxWebDesVisiteurs.tsx`) : le squelette faisait deux blocs pleins `bg-muted` de 72 et 288 px,
+séparés de 7 px. La maquette dessine deux cartes à filet `bg-card` de 76 et 330 px, séparées de 14,4 px. Le squelette
+les reprend (`h-[4.75rem] … border bg-card last:mt-2 last:h-[20.625rem]`). L'écran 2 passe de 30,69 % à 0,49 %.
+
+**Écarts de ces écrans, par catégorie :**
+
+- **2 · brique** : rangée d'onglets de la famille 13 (3,9 %, ADR-0142). `LectureIndisponible` (écran 3) : titre
+  « Lecture momentanément indisponible » contre « Momentanément indisponible », « Rien n'est perdu… » contre le détail
+  de la maquette (exception de la fiche), « Réessayer » 98,4 contre 103,8 px et rayon 10 contre 8 au téléphone.
+  `EmptyState` (écran 4) : titre en Bricolage 14,4 px contre DM Sans 16 px, d'où un écart de 7 à 11 px sur l'icône
+  et le titre. `SousNavigation` du téléphone. Ces écarts sont à signaler, le gel ne les tranche pas.
+- **4 · choix assumé** : l'onglet « Rapports » (fiche). Pendant le chargement et la panne, le sous-titre dit « mise à
+  jour… » et non « à jour à 14:02 », parce qu'aucune lecture n'a abouti. Au téléphone, la bascule reste dans l'en-tête.
+- **5 · appariement** : « verdict en phrase » et « table groupée par mesure » sont des rôles de la fiche que ces états
+  ne montrent pas. Le lien d'évitement aussi. Le point « Service dégradé » du rail : la santé de la base de dev.
+
+**Critères :** AC-F2 et AC-F3 cochés : les cinq écrans sont relevés aux trois appareils, et chaque écart et chaque
+absent a une catégorie. AC-F4 reste coché : tête, rail et colonne sont ≤ 0,5 %. La zone « onglets » à 3,9 % relève de
+la catégorie 2 (ADR-0142). La « tête de page » à 0,98 % sur l'écran 3 tient au sous-titre « mise à jour… » (catégorie 4).

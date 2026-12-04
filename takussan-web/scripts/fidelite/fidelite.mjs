@@ -15,6 +15,7 @@
  *            [--base-maquettes <url>]        le front qui sert les maquettes (arbre principal) ; défaut :3000
  *            [--defiler <px>] [--perturber <script>] [--bloquer <motifs d'URL>] [--rem 14.4] [--attente <ms>] [--sans-attente-donnees]
  *            [--fixtures <f.json>]  réécrit la réponse JSON d'une lecture du navigateur (état que la base ne montre pas)
+ *                                   règle `texte` : remplacements sur le corps brut (flux RSC d'une navigation douce)
  *            [--disposition <persona de coque>]  exige cette disposition (défaut : celle du compte)
  *            [--invitation <persona invitée>]  remplace `{invitation}` dans la REQUÊTE de --url par le jeton de son
  *                                            invitation (TCK-2798) ; le relevé garde le gabarit, jamais le jeton
@@ -205,6 +206,9 @@ export async function relever(o) {
     // origine), pour relever un état que la base partagée ne peut pas montrer sans écrire (« tout va bien », une
     // maintenance en cours). Interception au stade RÉPONSE : statut et en-têtes réels gardés, seul le corps change.
     // Fichier : `[{ "motif": "*/api/super-admin/health", "corps": {…} | "modifier": "<corps de fonction (j) => j>" }]`
+    // — ou `"texte": [{ "de": "<regex>", "par": "<texte>" }]`, remplacements sur le corps brut (le DOCUMENT compris) : la
+    // voie d'une lecture amorcée par le serveur (`AmorceLectures`), dont on retire l'amorce pour que le navigateur relise.
+    // Le motif n'est compté appliqué que si un remplacement a eu lieu.
     // — `modifier` part de la vraie réponse (préféré : seul ce qui fait l'état change). Ne voit pas ce que le
     // serveur Next lit lui-même (RSC, server actions : D-methode § 1.2). Le relevé porte `meta.fixtures`.
     const fixtures = o.fixtures ? JSON.parse(readFileSync(o.fixtures, 'utf8')) : [];
@@ -218,6 +222,23 @@ export async function relever(o) {
         const regle = regles.find((r) => r.re.test(request.url));
         (async () => {
           if (!regle || responseStatusCode === undefined) return cdp('Fetch.continueRequest', { requestId });
+          // `texte` : des remplacements sur le corps BRUT (tout type) — la seule prise sur une lecture que le serveur Next a
+          // AMORCÉE dans la page (`AmorceLectures`) : retirer l'amorce du flux RSC (`?_rsc=` d'une navigation douce) laisse
+          // le navigateur relire lui-même, et ses lectures passent alors par `--fixtures` / `--bloquer`. JAMAIS sur le
+          // document sous `next dev` : la page ne s'hydrate plus (D-methode § 1.2, mise à jour TCK-3079).
+          if (regle.texte) {
+            const brut = await cdp('Fetch.getResponseBody', { requestId });
+            let texte = brut.base64Encoded ? Buffer.from(brut.body, 'base64').toString('utf8') : brut.body;
+            let touche = false;
+            for (const { de, par } of regle.texte) {
+              const re = new RegExp(de, 'g');
+              if (re.test(texte)) touche = true;
+              texte = texte.replace(new RegExp(de, 'g'), par);
+            }
+            const entetes = (responseHeaders ?? []).filter((h) => !/^(content-length|content-encoding|etag)$/i.test(h.name));
+            if (touche) fixturesAppliquees.add(regle.motif);
+            return cdp('Fetch.fulfillRequest', { requestId, responseCode: responseStatusCode, responseHeaders: entetes, body: Buffer.from(texte).toString('base64') });
+          }
           let corps = regle.corps;
           if (regle.modifier) {
             const brut = await cdp('Fetch.getResponseBody', { requestId });

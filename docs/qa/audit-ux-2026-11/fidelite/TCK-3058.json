@@ -23,13 +23,14 @@
    "ecran": 1,
    "nom": "SMS au-delà d’un segment (alerte douce)",
    "route": "/super-admin/templates",
-   "persona": "console-super-admin (canal SMS de « Réservation confirmée »)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-modeles/a-1-telephone.json",
     "bureau-1440": "references/console-modeles/a-1-bureau-1440.json",
     "bureau-1280": "references/console-modeles/a-1-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "canal SMS de « Réservation confirmée »"
   },
   {
    "page": "console-modeles",
@@ -37,13 +38,14 @@
    "ecran": 2,
    "nom": "Modifié, non enregistré",
    "route": "/super-admin/templates",
-   "persona": "console-super-admin (une frappe dans le corps)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-modeles/a-2-telephone.json",
     "bureau-1440": "references/console-modeles/a-2-bureau-1440.json",
     "bureau-1280": "references/console-modeles/a-2-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "une frappe dans le corps"
   },
   {
    "page": "console-modeles",
@@ -51,13 +53,14 @@
    "ecran": 3,
    "nom": "Changer d’événement : « Abandonner vos modifications ? »",
    "route": "/super-admin/templates",
-   "persona": "console-super-admin (saisie non enregistrée, clic sur « Paiement reçu »)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-modeles/a-3-telephone.json",
     "bureau-1440": "references/console-modeles/a-3-bureau-1440.json",
     "bureau-1280": "references/console-modeles/a-3-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "saisie non enregistrée, clic sur « Paiement reçu »"
   },
   {
    "page": "console-modeles",
@@ -65,13 +68,14 @@
    "ecran": 4,
    "nom": "Enregistré",
    "route": "/super-admin/templates",
-   "persona": "console-super-admin (après « Enregistrer »)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-modeles/a-4-telephone.json",
     "bureau-1440": "references/console-modeles/a-4-bureau-1440.json",
     "bureau-1280": "references/console-modeles/a-4-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "après « Enregistrer »"
   },
   {
    "page": "console-modeles",
@@ -79,13 +83,14 @@
    "ecran": 5,
    "nom": "Chargement",
    "route": "/super-admin/templates",
-   "persona": "console-super-admin (liste retenue : --sans-attente-donnees)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-modeles/a-5-telephone.json",
     "bureau-1440": "references/console-modeles/a-5-bureau-1440.json",
     "bureau-1280": "references/console-modeles/a-5-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "liste retenue : --sans-attente-donnees"
   },
   {
    "page": "console-modeles",

@@ -21826,7 +21826,12 @@
         "choisirUnAutreModele": "Choose another model",
         "coupes": "Usages switched off",
         "coupesPhrase": "{count, plural, one {off until you restore it} other {off until you restore them}}",
-        "aucuneCoupe": "no usage switched off"
+        "aucuneCoupe": "no usage switched off",
+        "telephone": {
+          "surPlafond": "of {plafond} today",
+          "sansPlafond": "today, no global ceiling",
+          "coupes": "{count, plural, =0 {0 usages switched off} one {# usage switched off} other {# usages switched off}}"
+        }
       },
       "onglets": {
         "aria": "Artificial intelligence sections",
@@ -21927,7 +21932,16 @@
         "partDuPlafond": "Share of ceiling",
         "depense": "Spent",
         "total": "{count, plural, one {Period total · # call} other {Period total · # calls}}",
-        "taux": "Dollar amounts are in the tooltip; $1 ≈ {taux} F CFA."
+        "taux": "Dollar amounts are in the tooltip; $1 ≈ {taux} F CFA.",
+        "periode": "Period",
+        "periodeLibelle": "Period:",
+        "aHeure": "· at {heure}",
+        "periodes": {
+          "j7": "Last 7 days",
+          "j30": "Last 30 days",
+          "j90": "Last 90 days",
+          "dates": "Chosen dates"
+        }
       },
       "usage": {
         "socle": {

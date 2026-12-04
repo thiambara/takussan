@@ -206,8 +206,10 @@ export function ListeDesDossiersKyc({
                   <span className="mt-0.5 block truncate text-detail text-muted-foreground max-xl:text-sm">
                     <SousLigne dossier={dossier} onglet={onglet} />
                   </span>
+                  {/* Clôture (2026-12-04, TCK-3085) — la maquette ne dessine cette ligne qu'au téléphone : au bureau, le dossier
+                      ouvert à côté porte déjà l'avis des identifiants partagés, et la ligne passerait de 64 à 75,6 px. */}
                   {partage ? (
-                    <span className="mt-0.5 block truncate text-detail font-medium text-warning max-xl:text-[0.8125rem]">
+                    <span className="mt-0.5 block truncate text-detail font-medium text-warning max-xl:text-[0.8125rem] xl:hidden">
                       ⚠ {t('nineaDejaPorte', { agence: partage })}
                     </span>
                   ) : null}

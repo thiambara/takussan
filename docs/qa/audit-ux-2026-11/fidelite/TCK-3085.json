@@ -8,7 +8,7 @@
    "ecran": 0,
    "nom": "À instruire · Keur Immo Mbour ouvert",
    "route": "/super-admin/kyc",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-f09-kyc/a-0-telephone.json",
     "bureau-1440": "references/console-f09-kyc/a-0-bureau-1440.json",
@@ -22,7 +22,7 @@
    "ecran": 1,
    "nom": "Le dossier (téléphone : écran du dossier)",
    "route": "/super-admin/kyc?dossier=<id>",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-f09-kyc/a-1-telephone.json",
     "bureau-1440": "references/console-f09-kyc/a-1-bureau-1440.json",
@@ -36,7 +36,7 @@
    "ecran": 2,
    "nom": "Visionneuse d’une pièce",
    "route": "/super-admin/kyc?dossier=<id> (vignette)",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-f09-kyc/a-2-telephone.json",
     "bureau-1440": "references/console-f09-kyc/a-2-bureau-1440.json",
@@ -50,7 +50,7 @@
    "ecran": 3,
    "nom": "Vérifier : la conséquence en une ligne",
    "route": "/super-admin/kyc?dossier=<id>",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-f09-kyc/a-3-telephone.json",
     "bureau-1440": "references/console-f09-kyc/a-3-bureau-1440.json",
@@ -64,7 +64,7 @@
    "ecran": 4,
    "nom": "Rejeter : le motif déplié",
    "route": "/super-admin/kyc?dossier=<id>",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-f09-kyc/a-4-telephone.json",
     "bureau-1440": "references/console-f09-kyc/a-4-bureau-1440.json",
@@ -78,7 +78,7 @@
    "ecran": 5,
    "nom": "Expirent sous 30 j · prévenir l’agence",
    "route": "/super-admin/kyc?file=expirent",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-f09-kyc/a-5-telephone.json",
     "bureau-1440": "references/console-f09-kyc/a-5-bureau-1440.json",
@@ -92,7 +92,7 @@
    "ecran": 6,
    "nom": "Décidé ailleurs pendant la lecture",
    "route": "/super-admin/kyc",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-f09-kyc/a-6-telephone.json",
     "bureau-1440": "references/console-f09-kyc/a-6-bureau-1440.json",
@@ -106,7 +106,7 @@
    "ecran": 7,
    "nom": "Rien à instruire",
    "route": "/super-admin/kyc",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-f09-kyc/a-7-telephone.json",
     "bureau-1440": "references/console-f09-kyc/a-7-bureau-1440.json",
@@ -120,7 +120,7 @@
    "ecran": 8,
    "nom": "Chargement",
    "route": "/super-admin/kyc",
-   "persona": "super-admin",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-f09-kyc/a-8-telephone.json",
     "bureau-1440": "references/console-f09-kyc/a-8-bureau-1440.json",
@@ -159,7 +159,7 @@
  ],
  "produit": {
   "route": "/super-admin/kyc (file=a-instruire|expirent|a-completer|decides, page, dossier=<id>)",
-  "persona": "super-admin ; console-support (écran 9) ; console-viewer (écran 10)",
+  "persona": "console-super-admin ; console-support (écran 9) ; console-viewer (écran 10)",
   "etat": "Base de dev préparée par TCK-3085 (sauvegarde : scratchpad abl3085/kyc-dev-avant.json) : dossier 1 soumis il y a 3 j, dossier 2 soumis il y a 5 h, dossier 3 vérifié expirant dans 12 j (pièce du dirigeant, rappel automatique J-30). Écran 1 : `?dossier=1` à 390. Écran 2 : clic sur la vignette RCCM. Écran 3 : « Vérifier… ». Écran 4 : « Rejeter… ». Écran 5 : `?file=expirent`. Écran 6 : `verify` refusé 422 `kyc.not_transitionable` (`--perturber`). Écran 7 : aucun dossier soumis. Écran 8 : lecture retenue. Écrans 9-10 : garde de page de la coque.",
   "defiler": null,
   "perturber": null
@@ -238,27 +238,54 @@
   }
  ],
  "etend": "TCK-3036.json",
- "roles_css": [
+ "roles": [
   {
-   "nom": "ligne de la file",
-   "produit": "[data-testid^=kyc-dossier-]",
-   "maquette": ".h-\\[64px\\]"
+   "nom": "ligne de la file (la première)",
+   "maquette": {
+    "boiteDe": "pièces ·",
+    "min": 50
+   },
+   "produit": {
+    "boiteDe": "pièces ·",
+    "min": 50
+   }
   },
   {
+   "appareil": "desktop",
    "nom": "panneau du dossier",
-   "produit": "[data-testid=kyc-decision-panel]",
-   "maquette": ".min-w-0.flex-1"
+   "maquette": {
+    "boiteDe": "Pièces ·",
+    "min": 400
+   },
+   "produit": {
+    "boiteDe": "Pièces ·",
+    "min": 400
+   },
+   "contenu": false
   },
   {
+   "appareil": "desktop",
    "nom": "barre de décision",
-   "produit": "[data-testid=barre-de-decision]",
-   "maquette": ".sticky.bottom-0"
+   "maquette": {
+    "boiteDe": "Dossier complet",
+    "min": 50
+   },
+   "produit": {
+    "boiteDe": "Dossier complet",
+    "min": 50
+   }
   },
   {
-   "nom": "visionneuse plein écran",
-   "produit": "[data-testid=kyc-visionneuse]",
-   "maquette": ".relative.flex.h-full.flex-col"
+   "appareil": "mobile",
+   "nom": "barre de décision (téléphone)",
+   "maquette": {
+    "boiteDe": "Rejeter",
+    "min": 60
+   },
+   "produit": {
+    "boiteDe": "Rejeter",
+    "min": 60
+   }
   }
- ],
- "roles": []
+ ]
 }

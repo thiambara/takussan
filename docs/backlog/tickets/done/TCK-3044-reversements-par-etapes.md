@@ -80,7 +80,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `AdminPayoutsClient.tsx` (sans branche d
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, panneau ouvert, la table garde Agence, Période, Net, Clôturé par sans défilement horizontal ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, panneau ouvert, la table garde Agence, Période, Net, Clôturé par sans défilement horizontal ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`. — Mesuré le 2026-12-04, trois reversements AJOUTÉS sous verrou puis retirés (`platform_payouts` revenu à 0). À 1280, panneau ouvert (x 891, 360 px) : table de 562 px, Agence 214 · Période 96 · Net 120 · Clôturé par 132, débord de boîte 0. **Défaut corrigé** : sous `xl`, le panneau se posait à côté et la table tombait à 306 px (1024) et 282 px (768), « Agence » à 0 px ; il prend désormais la ligne sous la table (`Reversements.tsx`, `PanneauDuReversement.tsx`) : 684 et 662 px, quatre colonnes. `scrollWidth − innerWidth = 0` à 360, 768, 1024, 1280. Test : `reversements.test.tsx`, AC6 / AC-F6 (ablation : rouge).
 
 ## Hors périmètre
 

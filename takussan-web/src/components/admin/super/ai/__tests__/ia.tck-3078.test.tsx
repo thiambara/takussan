@@ -18,7 +18,7 @@ import type { AiCatalogueModel, AiProvider, AiRoleRow, AiUsageRow } from '@/type
 import { AiDashboardPanel } from '../AiDashboardPanel';
 import { AiRolesPanel } from '../AiRolesPanel';
 import { AiUsagesPanel } from '../AiUsagesPanel';
-import { DessousDeLIa } from '../EnTeteDeLIa';
+import { BandeauDuJourAuTelephone, DessousDeLIa } from '../EnTeteDeLIa';
 import { OngletDesFournisseurs } from '../OngletDesFournisseurs';
 
 let chemin = '/super-admin/ai/roles';
@@ -267,12 +267,30 @@ describe('l’évaluation complète vit dans Rôles (AC7)', () => {
     rendre(<AiDashboardPanel />, OPERATEUR);
 
     const table = await screen.findByRole('table', { name: 'Dépense par jour' });
-    const lignes = within(table).getAllByRole('row').slice(1);
+    // L'en-tête, les deux jours, puis le pied qui totalise la période.
+    const lignes = within(table).getAllByRole('row').slice(1, -1);
     expect(lignes).toHaveLength(2);
     expect(lignes[0]).toHaveTextContent(/1\s812/);
     expect(lignes[0]).toHaveTextContent(/1\s240\sF\sCFA/);
+    expect(within(table).getAllByRole('row').at(-1)).toHaveTextContent(/Total de la période/);
+    // La période est une liste, « 7 derniers jours » par défaut ; les dates ne s'affichent qu'à « Dates choisies ».
+    expect(screen.getByTestId('periode-des-couts')).toHaveTextContent(/Période :\s*7 derniers jours/);
+    expect(screen.queryByLabelText('Du')).toBeNull();
     expect(screen.queryByTestId('ai-suite-lancer')).toBeNull();
     expect(screen.queryByRole('button', { name: /Évaluation/ })).toBeNull();
+  });
+});
+
+describe('lecture en échec (écran a-5)', () => {
+  it('ni bandeau du jour, ni aide, ni évaluation complète : la panne seule', async () => {
+    for (const chemin of [ROLES, USAGES, FOURNISSEURS, TABLEAU, SUITE]) api.refuser('GET', chemin, 500, { message: 'Server Error' });
+    rendre(<><DessousDeLIa /><AiRolesPanel /></>, OPERATEUR);
+
+    expect(await screen.findByText('Liste momentanément indisponible')).toBeInTheDocument();
+    await api.auRepos();
+    expect(screen.queryByTestId('bandeau-de-l-ia')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Évaluation complète/ })).toBeNull();
+    expect(screen.queryByText(/Un rôle est un travail/)).toBeNull();
   });
 });
 
@@ -297,10 +315,33 @@ describe('au téléphone : lecture seule', () => {
       rendre(<><AiUsagesPanel /><AiRolesPanel /></>, OPERATEUR);
 
       expect(await screen.findByText('Couper un usage se fait depuis le bureau.')).toBeInTheDocument();
+      // Maquette TelUsages : « 512 » puis « / 2 000 F » — l'unité une fois, courte.
+      const liste = screen.getByTestId('usages-au-telephone');
+      expect(liste).toHaveTextContent(/512\s*\/\s2\s000\sF/);
+      expect(liste).not.toHaveTextContent('CFA');
       await api.auRepos();
       for (const nom of [/^Couper/, /^Rétablir/, /^Réglages/, /^Changer/, /^Choisir un autre modèle/, /^Réinitialiser/, /^Évaluation complète/]) {
         expect(screen.queryByRole('button', { name: nom })).toBeNull();
       }
+    } finally {
+      espion.mockRestore();
+    }
+  });
+
+  it('le bandeau du jour tient en deux cartes compactes, comme la maquette TelUsages', async () => {
+    const telephone = (query: string) =>
+      ({ matches: query.includes('48rem'), media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false }) as MediaQueryList;
+    const espion = vi.spyOn(window, 'matchMedia').mockImplementation(telephone);
+    try {
+      servir();
+      rendre(<BandeauDuJourAuTelephone />, OPERATEUR);
+
+      const jour = await screen.findByTestId('bandeau-ia-jour');
+      await waitFor(() => expect(jour).toHaveTextContent(/1\s240\sF\sCFA sur 4\s998\sF\sCFA aujourd’hui/));
+      expect(await screen.findByTestId('bandeau-ia-incoherence')).toHaveTextContent('1 usage actif sur un fournisseur sans clé (Voyage AI) · 1 usage coupé');
+      // Ni les capitales « Aujourd’hui », ni la case des coupes du bureau.
+      expect(screen.queryByTestId('bandeau-ia-coupes')).toBeNull();
+      expect(screen.queryByRole('link', { name: /Choisir un autre modèle/ })).toBeNull();
     } finally {
       espion.mockRestore();
     }

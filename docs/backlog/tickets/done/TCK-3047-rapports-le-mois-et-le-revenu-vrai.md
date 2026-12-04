@@ -85,7 +85,7 @@ Un associé, un investisseur ou un comptable (niveau Lecture) ouvre Rapports et 
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, les quatre blocs du bandeau tiennent sur une rangée sans troncature des montants ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, les quatre blocs du bandeau tiennent sur une rangée sans troncature des montants ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`. — Mesuré le 2026-12-04 : `/super-admin/reports` à 1280, les quatre blocs sur une rangée (haut 146 px pour les quatre ; x 310 · 670 · 925 · 1088, largeurs 360 · 255 · 163 · 163), aucun montant tronqué (`scrollWidth = clientWidth` sur chaque valeur : « 100 000 F », « 0 F », « 4 », « 147 ») ; `scrollWidth − innerWidth = 0` à 360, 768 et 1024.
 
 ## Hors périmètre
 

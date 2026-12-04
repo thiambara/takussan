@@ -51,6 +51,16 @@ const TABLE_DE_CONSOLE =
 const ENTETE_DE_CONSOLE = 'h-10 hover:bg-transparent [&>th]:text-[0.6875rem] [&>th]:font-semibold [&>th]:tracking-[0.05em] [&>th]:text-muted-foreground [&>th]:uppercase';
 const BOUTON_DE_LIGNE = 'h-[1.75rem] gap-1.5 px-2.5 text-detail leading-normal';
 
+const SUFFIXE_XOF = /([\s\u00a0\u202f]*F)[\s\u00a0\u202f]*CFA$/u;
+/** « 512 F CFA » → « 512 » ; un montant en dollars (taux absent) reste tel quel. */
+function sansUniteXof(montant: string): string {
+  return montant.replace(SUFFIXE_XOF, '');
+}
+/** « 2 000 F CFA » → « 2 000 F ». */
+function uniteXofCourte(montant: string): string {
+  return montant.replace(SUFFIXE_XOF, '$1');
+}
+
 export function AiUsagesPanel() {
   const t = useTranslations('superAdmin.ia.usages');
   const tRoles = useTranslations('superAdmin.pages.ai.roles.names');
@@ -132,10 +142,13 @@ export function AiUsagesPanel() {
                     {echouent.has(u.key) ? t('echoueTelephone') : !u.enabled ? t('etatCoupe') : tRoles(u.role)}
                   </span>
                 </span>
+                {/* Maquette `TelUsages` : la dépense en chiffre seul, l'unité une fois, sous le plafond (« 512 » / « / 2 000 F »). */}
                 <span className="flex-none text-right text-[0.875rem] tabular-nums">
-                  <MontantIa usd={u.spent_today_usd} taux={taux} />
+                  <span className="whitespace-nowrap" title={libelleMontantIa(u.spent_today_usd, taux)} data-montant-ia="">
+                    {sansUniteXof(libelleMontantIa(u.spent_today_usd, taux))}
+                  </span>
                   <span className="block text-detail text-muted-foreground">
-                    / {u.daily_budget_usd === null ? t('sansPlafond') : libelleMontantIa(u.daily_budget_usd, taux)}
+                    / {u.daily_budget_usd === null ? t('sansPlafond') : uniteXofCourte(libelleMontantIa(u.daily_budget_usd, taux))}
                   </span>
                 </span>
               </li>
@@ -146,14 +159,14 @@ export function AiUsagesPanel() {
       <p className="p-4 text-[0.8125rem] text-muted-foreground">{t('auBureau')}</p>
     </div>
   ) : (
-    <Table className={cn('min-w-[56rem]', TABLE_DE_CONSOLE)} aria-label={t('legende')}>
+    <Table className={cn('min-w-[56rem] table-fixed', TABLE_DE_CONSOLE)} aria-label={t('legende')}>
       <TableHeader>
         <TableRow className={ENTETE_DE_CONSOLE}>
           <TableHead>{t('colonnes.usage')}</TableHead>
           <TableHead className="w-[9.375rem]">{t('colonnes.role')}</TableHead>
           <TableHead className="w-[13.125rem]">{t('colonnes.aujourdhui')}</TableHead>
           <TableHead className="w-[12.5rem]">{t('colonnes.etat')}</TableHead>
-          <TableHead className="w-[13rem]"><span className="sr-only">{t('colonnes.actions')}</span></TableHead>
+          <TableHead className="w-[11.25rem]"><span className="sr-only">{t('colonnes.actions')}</span></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

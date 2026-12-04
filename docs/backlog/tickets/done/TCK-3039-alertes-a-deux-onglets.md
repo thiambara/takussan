@@ -77,8 +77,8 @@ L'opérateur d'astreinte ouvre « Alertes » — au téléphone le soir comme au
 - [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, la table tient sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0` et la table défile dans son conteneur.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau. — preuve : bloc Fidélité du ticket, repris par les PR #1735/#1736.
+- [x] AC-F6 — À 1280, la table tient sans défilement horizontal ; à 1024 et 768, `scrollWidth − innerWidth = 0` et la table défile dans son conteneur. — Mesuré le 2026-12-04 (Chrome, `localhost:3001`, `console-super-admin`) : `/super-admin/alerts` à 1280, la table de 940 px tient dans sa boîte (débord de boîte 0, six colonnes visibles) ; à 1024 et 768, `scrollWidth − innerWidth = 0` (`innerWidth` 1024 et 768), « Détail » masqué, table dans une boîte qui défile. `/super-admin/alerts/rules` : à 1280, sept colonnes, débord de boîte 0 ; à 1024 et 768, document 0 et la table de 790 px défile dans sa boîte (106 et 128 px).
 
 ## Hors périmètre
 
@@ -175,3 +175,7 @@ panneau plein écran les couvre). Ce que la clôture du matin laissait ouvert es
 
 **AC-F2 et AC-F3 cochés** : sur les 22 relevés, chaque écart est classé (catégories 1 à 5 ci-dessus) ou corrigé, chaque
 absent a son alias ou son motif. Rapports frais : `takussan-web/.fidelite/CLO3C/3039-a7-*`, `CLO3C/TCK-3039-a0-*`.
+
+#### AC-F5 — preuve complète (clôture finale, 2026-12-04)
+
+Le tableau ci-dessus porte les onze écrans × téléphone et 1440 (les deux appareils de la référence gelée : `console-alertes` n'a pas de 1280). **Rideaux** : `takussan-web/.fidelite/CLO08b/TCK-3039-a-<e>-<appareil>/rideau.html` (non versionné) ; a-0 (relevé du 13:00) : `takussan-web/.fidelite/CLO3C/TCK-3039-a0-<appareil>/rideau.html` ; a-7 (`EmptyState`, 12:55) : `takussan-web/.fidelite/CLO3C/3039-a7-1440/rideau.html` et `…/3039-a7-tel/rideau.html`.

@@ -121,7 +121,7 @@ Aujourd'hui l'accueil lit quatre comptes de file (`per_page=1`), `GET /api/admin
 - [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau. — preuve : bloc Fidélité du ticket, repris par les PR #1735/#1736.
 - [x] AC-F6 — À 1280, « À traiter » et « Ce mois » restent côte à côte ; sous 1280, « Ce mois » passe dessous ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -214,3 +214,7 @@ dans une maquette qui n'est pas versionnée n'apporterait pas de preuve de plus.
 18 relevés a ses écarts classés ou corrigés : **AC-F2 et AC-F3 cochés.**
 
 **Relevé de contrôle (clôture finale, 13:00)** — a-0, `--fixtures accueil-super.json` (appliquée : `console/home`, `health`), arbre courant : bureau 1440 78 conformes · 37 écarts · 14 · 2 absents · 3,34 % (rail 0 %, colonne 0,01 %) ; téléphone 38 · 14 · 6 · 5 · 4,27 % (en-tête 0,01 %, onglets 0,08 %). L'écart au tableau vient de la base (cat. 1) : la boîte « À traiter » compte moins de files ce jour (330 contre 474 px, d'où les lignes « Ouvrir », « Modération », chevrons à −48 / −95,5 / −144 px) ; le reste est classé ci-dessus (encre de la colonne cat. 3, bordure de `Button` cat. 2, chevrons et libellés relevés avec leur lien cat. 5). AC-F2, F3 et F4 restent cochés.
+
+#### AC-F5 — preuve complète (clôture finale, 2026-12-04)
+
+Le tableau ci-dessus porte, par écran et par appareil (téléphone, 1440, 1280), `conformes · écarts · absents · % pixels` pour les écrans 0 et 2 à 6 ; l'écran 1 (chargement) n'a pas d'état côté navigateur (lecture RSC), exception écrite ci-dessus. **Rideaux** : `takussan-web/.fidelite/CLO08b/TCK-3038-a-<e>-<appareil>/rideau.html` (18 relevés, non versionné) ; relevé de contrôle de a-0 : `takussan-web/.fidelite/CLO3C/TCK-3038-a0-<appareil>/rideau.html`.

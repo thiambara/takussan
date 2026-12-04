@@ -384,7 +384,9 @@ export function VitesseDuSite() {
           />
         ),
         lignesDeSquelette: 2,
-        classeDeLigne: 'h-20 rounded-xl last:h-80',
+        // Maquette f13-vitesse « Chargement » : deux cartes à filet (verdict 76 px, table 330 px), séparées comme le
+        // contenu (`space-y-4`) — le `space-y-2` de la brique, plus `mt-2`.
+        classeDeLigne: 'h-[4.75rem] rounded-xl border border-border bg-card last:mt-2 last:h-[20.625rem]',
       }}
     >
       <div className="space-y-4">

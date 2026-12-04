@@ -76,7 +76,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `components/billing/AdminPlansClient.tsx
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, panneau ouvert, la table des plans garde Plan, Prix, Commission, Agences sans défilement horizontal ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, panneau ouvert, la table des plans garde Plan, Prix, Commission, Agences sans défilement horizontal ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`. — Mesuré le 2026-12-04 : `/super-admin/plans?onglet=plans`, panneau ouvert à 1280 : table de 462 px, Plan 164 · Prix par mois 118 · Commission 100 · Agences 80, débord de boîte 0 ; `scrollWidth − innerWidth = 0` à 360, 768 et 1024 (panneau ouvert) et sur l'onglet des abonnements (table de 860 px qui défile dans sa boîte à 768 et 1024).
 
 ## Hors périmètre
 

@@ -62,7 +62,7 @@ Un opérateur sait où il entre et avec quel niveau avant d'y être : on n'annon
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3040.json` : écrans « Confirmez que c'est bien vous » et « Première activation (Support) », persona, route, état reproduit, alias.
 - [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
+- [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau. — preuve : bloc Fidélité du ticket, repris par les PR #1735/#1736.
 - [x] AC-F6 — À 1024 et 768, `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
@@ -95,3 +95,18 @@ code de récupération » non repris, phrase « Saisissez le code à 6 chiffres�
 restent cochés ; a-1 non relevé (une invitation acceptée s'écrirait en base).
 
 **Relevé de contrôle (clôture finale, 13:00)** — a-0 (`console-support-sans-preuve`), arbre courant : bureau 1440 0 conformes · 11 écarts · 1 · 1 absents · 4,4 % ; téléphone 6 · 4 · 1 · 1 · 9,43 % — comptes identiques à la clôture ci-dessus, tous classés. AC-F2 et F3 restent cochés.
+
+#### AC-F5 — preuve complète (clôture finale, 2026-12-04)
+
+Les deux écrans de la fiche × téléphone et 1440 (les appareils de la référence gelée). a-1 (« Première activation (Support) ») n'avait pas de relevé frais : **relevé** sur un opérateur coopté NEUF semé sous le verrou des semis (compte, invitation acceptée `metadata.level = support`, jeton : lignes neuves seulement, jeton dans un fichier privé `FIDELITE_JETONS`, `personas.json` inchangé), « Configurer maintenant » cliqué (étape « Scannez le QR code »), puis **tout défait** par un script éprouvé avant (trois répétitions ; compte des tables identique après, hors `jobs` et `scheduled_task_runs`, le planificateur).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels |
+|---|---|---|---|---|
+| a-0 · 1440 | 0 | 11 | 1 · 1 | 4,4 |
+| a-0 · téléphone | 6 | 4 | 1 · 1 | 9,43 |
+| a-1 · 1440 | 0 | 6 | 2 · 7 | 6,91 |
+| a-1 · téléphone | 3 | 3 | 2 · 3 | 19,66 |
+
+a-1, écarts classés : « Takussan », « Console » et le logo 3,6 px plus haut au bureau (densité ×0,9, ADR-0107, 4) ; pastille « Support » et « La double authentification est obligatoire… » remontées (bureau 34 et 60 px, téléphone 24 et 44 px) et centrées sur 576 px au lieu de la colonne de gauche — la liste en 4 étapes et la colonne QR de la maquette ne sont pas reprises (« l'assistant actuel », écart accepté `a-1-*` de la fiche, 4) ; absents de la maquette : « Scannez le QR code », « Vous ne pouvez pas scanner ?… », « Codes de récupération », « Télécharger en .txt », « J'ai sauvegardé… » et l'icône de téléchargement — les étapes de l'assistant actuel (même choix, 4) ; absents du produit : les icônes `check`, `smartphone`, `copy` de la liste en étapes (même choix, 4). Aucun écart sans catégorie : AC-F2 et F3 restent cochés.
+
+**Rideaux** : a-0 `takussan-web/.fidelite/CLO08/TCK-3040-a-0-<appareil>/rideau.html` ; a-1 `takussan-web/.fidelite/F1F5/TCK-3040/a-1-<appareil>/rideau.html` (non versionnés).

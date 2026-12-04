@@ -67,22 +67,65 @@ export function Jauge({ part, className }: { readonly part: number; readonly cla
  *    l'usage, et mène à la ligne du rôle — ABSENTE sans incohérence ;
  *  · « Usages coupés · N ».
  *
- * Au téléphone : en pile (deux cartes), lisible, sans geste.
+ * Au téléphone (maquette `TelUsages`) : deux cartes compactes, sans geste — la dépense du jour sur une ligne et sa
+ * jauge, puis, s'il y a quelque chose à dire, la carte `warning` en une phrase (« 1 usage actif sur un fournisseur sans
+ * clé (Voyage AI) · 0 usage coupé »). Les trois cases du bureau, empilées, faisaient 600 px et poussaient la liste
+ * des usages sous le pli.
  */
 export function BandeauDuJour() {
   const t = useTranslations('superAdmin.ia.bandeau');
   const tRoles = useTranslations('superAdmin.pages.ai.roles.names');
   const libelle = useLibelleDUsage();
   const { usages, tableau, incoherences, coupes } = useLecturesDuJour();
+  const telephone = useTelephoneIa();
 
   if (tableau.isPending && usages.isPending) {
     return <Skeleton className="h-[5.5rem] rounded-xl" data-testid="bandeau-de-l-ia-chargement" />;
   }
+  // Lectures du jour en échec toutes les deux : pas de bandeau (maquette a-5, « Lecture en échec »). Un « aucun usage
+  // coupé » ou un « — » dirait un état qu'on n'a pas lu ; la panne se dit une fois, dans l'onglet.
+  if (!tableau.data && !usages.data && tableau.isError && usages.isError) return null;
 
   const aujourdhui = tableau.data?.data.today;
   const taux = tableau.data?.data.usd_to_xof;
   const part = aujourdhui ? partDuPlafond(aujourdhui.spent_usd, aujourdhui.daily_budget_usd) : null;
   const premiere = incoherences[0];
+
+  if (telephone) {
+    const fournisseurs = [...new Set(incoherences.map((i) => i.fournisseur))].join(', ');
+    return (
+      <section aria-label={t('aria')} data-testid="bandeau-de-l-ia" className="space-y-2">
+        <div className="rounded-xl border border-border bg-card px-4 py-3" data-testid="bandeau-ia-jour">
+          {aujourdhui ? (
+            <p className="text-[0.9375rem]">
+              <strong className="font-semibold tabular-nums">{libelleMontantIa(aujourdhui.spent_usd, taux)}</strong>
+              <span className="text-muted-foreground">
+                {' '}
+                {aujourdhui.daily_budget_usd !== null
+                  ? t('telephone.surPlafond', { plafond: libelleMontantIa(aujourdhui.daily_budget_usd, taux) })
+                  : t('telephone.sansPlafond')}
+              </span>
+            </p>
+          ) : (
+            <p className="text-[0.875rem] text-muted-foreground">{t('indisponible')}</p>
+          )}
+          {part !== null ? <Jauge part={part} className="mt-2" /> : null}
+        </div>
+        {premiere || coupes ? (
+          <div
+            className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/[0.08] px-4 py-3 text-[0.875rem]"
+            data-testid="bandeau-ia-incoherence"
+          >
+            <TriangleAlert className="mt-0.5 size-4 flex-none text-warning" aria-hidden="true" />
+            <span>
+              {premiere ? `${t('incoherences', { count: incoherences.length })} (${fournisseurs}) · ` : null}
+              {t('telephone.coupes', { count: coupes ?? 0 })}
+            </span>
+          </div>
+        ) : null}
+      </section>
+    );
+  }
 
   const caseDuJour = (
     <div className="min-w-0 px-4 py-3 md:px-5 md:py-3.5" data-testid="bandeau-ia-jour">
@@ -98,8 +141,10 @@ export function BandeauDuJour() {
             }
           >
             {libelleMontantIa(aujourdhui.spent_usd, taux)}
-          </strong>{' '}
+          </strong>
+          {/* L'espace DANS la phrase atténuée, comme la maquette : la boîte du texte commence au bord du montant. */}
           <span className="text-muted-foreground">
+            {' '}
             {aujourdhui.daily_budget_usd !== null
               ? t('depensesSur', { plafond: libelleMontantIa(aujourdhui.daily_budget_usd, taux) })
               : t('depensesSansPlafond')}

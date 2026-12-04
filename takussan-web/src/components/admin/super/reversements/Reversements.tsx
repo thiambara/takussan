@@ -172,7 +172,9 @@ export function Reversements() {
             surFermer={fermer}
           />
         ) : (
-          <div className={cn(panneauOuvert && 'flex items-start gap-5')}>
+          // AC-F6 — dès `xl`, le panneau se pose à côté de la table ; en dessous, il prend la ligne (comme les plans,
+          // ADR-0106 § 4) : à côté, à 1024 et 768, la table tombait à 306 et 282 px et la colonne « Agence » à 0 px.
+          <div className={cn(panneauOuvert && 'xl:flex xl:items-start xl:gap-5')} data-testid="reversements-disposition">
             <div className="min-w-0 flex-1 space-y-3">
               {/* Clôture 2026-12-04 — dans la colonne de la table, pour que le panneau commence en haut, à la hauteur de la table
                   de la maquette (il était 53,5 px plus bas, sous la rangée du filtre). Maquette « Rien à approuver » : pas de filtre

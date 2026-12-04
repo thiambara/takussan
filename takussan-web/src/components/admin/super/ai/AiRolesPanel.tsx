@@ -59,6 +59,7 @@ export function AiRolesPanel() {
 
   const fournisseurs: AiProvider[] = roles.data?.data.providers ?? [];
   const lignes = [...(roles.data?.data.roles ?? [])].sort((x, y) => rangDu(x.role) - rangDu(y.role));
+  const panne = !roles.data && roles.isError;
   const enIncoherence = rolesEnIncoherence(lignes, usages.data?.data ?? [], fournisseurs);
   const nomDu = (cle: string) => fournisseurs.find((f) => f.key === cle)?.legal_name ?? cle;
   const chaineLue = (chaine: readonly AiModelLink[]) => chaine.map((m) => `${nomDu(m.provider)} · ${m.model}`).join(' → ');
@@ -140,10 +141,14 @@ export function AiRolesPanel() {
 
   return (
     <div className="space-y-4 max-md:pt-5" data-testid="onglet-roles">
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="min-w-0 flex-1 text-[0.8125rem] text-muted-foreground">{t('aide')}</p>
-        {telephone ? null : <LancerLEvaluationComplete />}
-      </div>
+      {/* Lecture des rôles en échec : la panne seule (maquette a-5) — ni l'aide, ni l'évaluation complète d'une
+          configuration qu'on n'a pas pu lire. */}
+      {panne ? null : (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 text-[0.8125rem] text-muted-foreground">{t('aide')}</p>
+          {telephone ? null : <LancerLEvaluationComplete />}
+        </div>
+      )}
       <EtatDeLecture chargement={roles.isPending && lecteur} erreur={roles.error} onRetry={() => void roles.refetch()} quoi="liste">
         <DataTable
           caption={t('legende')}
@@ -157,7 +162,7 @@ export function AiRolesPanel() {
           }
         />
       </EtatDeLecture>
-      <DerniereEvaluationComplete />
+      {panne ? null : <DerniereEvaluationComplete />}
 
       {modifie ? (
         <AiChainDialog open onOpenChange={(o) => { if (!o) setModifie(null); }} row={modifie} providers={fournisseurs} />

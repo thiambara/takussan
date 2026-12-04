@@ -10,13 +10,23 @@ import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
 import { EmptyState } from '@/components/feedback';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { optionsDeLIa, periodeParDefautDeLIa } from '@/lib/queries/super-admin-ia';
+import { jourDeLIa, optionsDeLIa, periodeParDefautDeLIa } from '@/lib/queries/super-admin-ia';
 import type { AdminAiDashboardResponse, AiDashboardDay, AiEvalBaseline } from '@/types/super-admin';
 
 import { Jauge, partDuPlafond } from './EnTeteDeLIa';
 import { MontantIa, useLibelleDUsage } from './pieces';
+
+/**
+ * La période de l'onglet Coûts, une liste comme celle du journal d'audit : les 7, 30 ou 90 derniers jours, ou deux
+ * dates choisies. « 7 derniers jours » par défaut (maquette `console-f13-ia` a-4) ; les dates ne s'affichent qu'à
+ * « Dates choisies ».
+ */
+type Periode = 'j7' | 'j30' | 'j90' | 'dates';
+const PERIODES: readonly Periode[] = ['j7', 'j30', 'j90', 'dates'];
+const JOURS_DE_LA_PERIODE: Record<Exclude<Periode, 'dates'>, number> = { j7: 7, j30: 30, j90: 90 };
 
 type LigneAcceptation = AdminAiDashboardResponse['data']['acceptance'][string];
 
@@ -63,8 +73,12 @@ export function AiDashboardPanel() {
   const fmt = useFormatteurs();
   const libelle = useLibelleDUsage();
   const lecteur = usePeutAgir('platform.ai.view');
-  const [periode, setPeriode] = useState(() => periodeParDefautDeLIa());
+  const [choix, setChoix] = useState<Periode>('j7');
+  const [dates, setDates] = useState(() => periodeParDefautDeLIa());
+  const periode = choix === 'dates' ? dates : { du: jourDeLIa(1 - JOURS_DE_LA_PERIODE[choix]), au: jourDeLIa(0) };
   const query = useQuery(optionsDeLIa.tableau(periode.du, periode.au, lecteur));
+  const optionsPeriode = PERIODES.map((v) => ({ value: v, label: tIa(`periodes.${v}`) }));
+  const aujourdhui = jourDeLIa(0);
 
   const nombre = (valeur: number) => fmt.nombre(valeur, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const data = query.data?.data;
@@ -76,11 +90,25 @@ export function AiDashboardPanel() {
   const libelleDuJour = (date: string) => format.dateTime(new Date(`${date}T00:00:00Z`), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
   const colonnesDesJours: DataTableColumn<Jour>[] = [
-    { id: 'jour', header: tIa('jour'), cell: (j) => libelleDuJour(j.date) },
-    { id: 'appels', header: tIa('appels'), align: 'end', cell: (j) => <span className="tabular-nums">{fmt.nombre(j.appels)}</span> },
+    {
+      id: 'jour',
+      header: tIa('jour'),
+      // Le jour en cours : en gras, avec l'heure de la lecture (la dépense du jour bouge encore).
+      cell: (j) =>
+        j.date === aujourdhui ? (
+          <span className="font-semibold">
+            {libelleDuJour(j.date)}
+            {query.dataUpdatedAt ? <span className="font-normal text-muted-foreground"> {tIa('aHeure', { heure: fmt.heure(query.dataUpdatedAt) })}</span> : null}
+          </span>
+        ) : (
+          libelleDuJour(j.date)
+        ),
+    },
+    { id: 'appels', header: tIa('appels'), align: 'end', className: 'w-[8.75rem]', cell: (j) => <span className="tabular-nums">{fmt.nombre(j.appels)}</span> },
     {
       id: 'part',
       header: tIa('partDuPlafond'),
+      className: 'w-[12.5rem]',
       cell: (j) => {
         const part = partDuPlafond(j.cout, plafond);
         return part === null ? (
@@ -93,8 +121,19 @@ export function AiDashboardPanel() {
         );
       },
     },
-    { id: 'depense', header: tIa('depense'), align: 'end', cell: (j) => <MontantIa usd={j.cout} taux={taux} /> },
+    { id: 'depense', header: tIa('depense'), align: 'end', className: 'w-[11.25rem]', cell: (j) => <MontantIa usd={j.cout} taux={taux} /> },
   ];
+  // Le total de la période, en pied de la table (maquette a-4 : « Total des 7 jours · N appels »).
+  const piedDesJours = (
+    <TableRow className="h-[2.75rem] bg-muted/40 hover:bg-muted/40">
+      <TableCell colSpan={3} className="px-3 text-right text-[0.8125rem] text-muted-foreground">
+        {tIa('total', { count: totalAppels })}
+      </TableCell>
+      <TableCell className="px-3 text-right text-onglet font-semibold whitespace-nowrap tabular-nums" data-testid="total-de-la-periode">
+        <MontantIa usd={totalCout} taux={taux} />
+      </TableCell>
+    </TableRow>
+  );
 
   const columns: DataTableColumn<AiDashboardDay>[] = [
     { id: 'date', header: t('date'), cell: (row) => libelleDuJour(row.date) },
@@ -128,15 +167,26 @@ export function AiDashboardPanel() {
 
   return (
     <div className="space-y-4 max-md:pt-5" data-testid="onglet-couts">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1">
-          <Label htmlFor="ai-from">{t('from')}</Label>
-          <DatePicker id="ai-from" value={periode.du} max={periode.au} onValueChange={(v) => v && setPeriode((p) => ({ ...p, du: v }))} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="ai-to">{t('to')}</Label>
-          <DatePicker id="ai-to" value={periode.au} min={periode.du} onValueChange={(v) => v && setPeriode((p) => ({ ...p, au: v }))} />
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={choix} onValueChange={(v) => v !== null && setChoix(v as Periode)} items={optionsPeriode}>
+          <SelectTrigger aria-label={tIa('periode')} className="w-full bg-card md:w-auto" data-testid="periode-des-couts">
+            <span className="font-normal text-muted-foreground">{tIa('periodeLibelle')}</span>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {optionsPeriode.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {choix === 'dates' ? (
+          <>
+            <DatePicker id="ai-from" aria-label={t('from')} placeholder={t('from')} value={dates.du} max={dates.au} onValueChange={(v) => v && setDates((p) => ({ ...p, du: v }))} />
+            <DatePicker id="ai-to" aria-label={t('to')} placeholder={t('to')} value={dates.au} min={dates.du} onValueChange={(v) => v && setDates((p) => ({ ...p, au: v }))} />
+          </>
+        ) : null}
         {taux ? <span className="ml-auto text-[0.8125rem] text-muted-foreground">{tIa('taux', { taux })}</span> : null}
       </div>
       <EtatDeLecture chargement={query.isPending && lecteur} erreur={query.error} onRetry={() => void query.refetch()} quoi="liste">
@@ -145,11 +195,14 @@ export function AiDashboardPanel() {
           <EmptyState icon={<BarChart3 className="size-8" aria-hidden="true" />} title={t('emptyTitle')} description={t('emptyDescription')} />
         ) : (
           <div className="space-y-4">
-            <DataTable caption={tIa('legende')} columns={colonnesDesJours} rows={jours} rowKey={(j) => j.date} />
-            <p className="flex justify-between gap-3 text-[0.8125rem]" data-testid="total-de-la-periode">
-              <span className="text-muted-foreground">{tIa('total', { count: totalAppels })}</span>
-              <MontantIa usd={totalCout} taux={taux} className="font-semibold" />
-            </p>
+            <DataTable
+              caption={tIa('legende')}
+              columns={colonnesDesJours}
+              rows={jours}
+              rowKey={(j) => j.date}
+              rowProps={(j) => (j.date === aujourdhui ? { className: 'bg-primary/[0.06] [&>td:first-child]:shadow-[inset_2px_0_0_var(--primary)]' } : {})}
+              pied={piedDesJours}
+            />
             <DataTable caption={t('caption')} columns={columns} rows={data?.days ?? []} rowKey={(row) => `${row.date}-${row.usage_key}`} density="compact" />
           </div>
         )}
