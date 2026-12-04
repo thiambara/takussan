@@ -137,7 +137,7 @@ export function SuiviMessage({
         </section>
       ) : null}
 
-      <DialogueIssue open={dialogue} onOpenChange={setDialogue} reponse={derniere} envoyeLe={message.sent_at} onConfirmer={async (demande) => {
+      <DialogueIssue open={dialogue} onOpenChange={setDialogue} reponse={derniere} envoyeLe={message.sent_at} annonces={message.listing_ids} onConfirmer={async (demande) => {
         await onIssue(demande);
         setDialogue(false);
       }} />

@@ -127,9 +127,9 @@
    "page": "console-f12-fiche-annonce",
    "ecran": "a-0-telephone",
    "conformes": 4,
-   "ecarts": 15,
-   "absents": 31,
-   "pixels": "20,49 %",
+   "ecarts": 21,
+   "absents": 11,
+   "pixels": "18,15 %",
    "le": "2026-12-04"
   },
   {
@@ -145,9 +145,9 @@
    "page": "console-f12-fiche-annonce",
    "ecran": "a-3-telephone",
    "conformes": 4,
-   "ecarts": 7,
-   "absents": 34,
-   "pixels": "21,89 %",
+   "ecarts": 12,
+   "absents": 16,
+   "pixels": "22,76 %",
    "le": "2026-12-04"
   },
   {
@@ -164,8 +164,8 @@
    "ecran": "a-1-telephone",
    "conformes": 4,
    "ecarts": 14,
-   "absents": 33,
-   "pixels": "29,46 %",
+   "absents": 35,
+   "pixels": "25,79 %",
    "le": "2026-12-04"
   },
   {
@@ -181,8 +181,8 @@
    "page": "console-f12-fiche-annonce",
    "ecran": "a-2-telephone",
    "conformes": 4,
-   "ecarts": 15,
-   "absents": 34,
+   "ecarts": 21,
+   "absents": 14,
    "pixels": "38,59 %",
    "le": "2026-12-04"
   },
@@ -200,8 +200,8 @@
    "ecran": "a-4-telephone",
    "conformes": 4,
    "ecarts": 6,
-   "absents": 34,
-   "pixels": "43,22 %",
+   "absents": 36,
+   "pixels": "46,83 %",
    "le": "2026-12-04"
   },
   {
@@ -217,9 +217,9 @@
    "page": "console-f12-fiche-annonce",
    "ecran": "a-5-telephone",
    "conformes": 4,
-   "ecarts": 15,
-   "absents": 31,
-   "pixels": "20,49 %",
+   "ecarts": 21,
+   "absents": 11,
+   "pixels": "18,15 %",
    "le": "2026-12-04"
   },
   {

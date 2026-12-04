@@ -16771,7 +16771,20 @@
               "next": "La fiche se ferme en lecture ; l’annonce suivante à relire s’ouvre."
             }
           },
-          "headerShort": "{quartier} · n° {id}"
+          "headerShort": "{quartier} · n° {id}",
+          "compact": {
+            "typeContrat": "Type · contrat",
+            "prix": "Prix",
+            "pieces": "Chambres · salles de bain",
+            "surface": "Surface",
+            "surfaceValeur": "{valeur} m²",
+            "annonceur": "Annonceur",
+            "rattache": "rattaché",
+            "aRattacher": "à rattacher",
+            "corriger": "{champ} : {valeur}. Corriger",
+            "tousLesChamps": "Tous les champs",
+            "replier": "Revenir au résumé"
+          }
         },
         "advertiser": {
           "metaTitle": "Annonceur du Radar",
@@ -17085,7 +17098,15 @@
             "reasonRequiredPlaceholder": "Ex. : l'annonceur a confirmé son accord par appel, la capture est floue",
             "titleDated": "Issue du message du {date}",
             "proposed": "proposé d’après le verdict de l’IA",
-            "confirmOutcome": "Poser l’issue « {outcome} »"
+            "confirmOutcome": "Poser l’issue « {outcome} »",
+            "attestation": {
+              "consented": "J’ai lu la réponse : elle accepte les clauses du message pour {count, plural, one {l’annonce n° {numeros}} other {les annonces n° {numeros}}}.",
+              "consentedSansAnnonce": "J’ai lu la réponse : elle accepte les clauses du message.",
+              "refused": "J’ai lu la réponse : l’annonceur refuse la publication.",
+              "stop": "J’ai lu la réponse : l’annonceur ne veut plus être contacté.",
+              "question": "J’ai lu la réponse : l’annonceur pose une question, sans donner son accord.",
+              "no_answer": "J’ai lu la réponse : elle ne répond pas au message."
+            }
           },
           "followUp": {
             "heading": "Relance",
@@ -17332,7 +17353,11 @@
               "provider_message": "Reçue par WhatsApp {quand}",
               "screenshot": "Captures déposées {quand}",
               "otp": "Code reçu {quand}"
-            }
+            },
+            "canalPar": {
+              "screenshot": "Captures déposées par {nom} {quand}"
+            },
+            "annonceNumero": "n° {id}"
           },
           "empty": {
             "replied": {

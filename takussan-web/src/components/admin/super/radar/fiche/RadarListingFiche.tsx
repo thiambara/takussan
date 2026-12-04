@@ -274,9 +274,12 @@ export function RadarListingFiche({ id }: RadarListingFicheProps) {
     <PageDeConsole
       bandeau={<Retour vue={vue} titre={detail ? titreDeLaBarre(detail) : undefined} />}
       title={(
-        <span className="flex flex-wrap items-center gap-3 max-md:gap-2">
-          {/* ADR-0142 (amendement) — au téléphone, la barre de la coque porte déjà ce titre : il reste le nom du titre de page. */}
-          <span className={cn(detail && 'max-md:sr-only')}>{detail?.extracted?.title?.value || t('title', { id })}</span>
+        <span className="flex flex-wrap items-center gap-3 max-md:gap-x-2 max-md:gap-y-3">
+          {/* TCK-3066 (clôture, maquette `FicheTelephone`) — au téléphone, la barre dit « Mermoz · n° 1042 » ; le titre de
+              l'annonce passe SOUS la pastille et « site · âge », sur sa ligne, en 20 px. */}
+          <span className={cn(detail && 'max-md:order-last max-md:basis-full max-md:font-display max-md:text-xl max-md:leading-tight')}>
+            {detail?.extracted?.title?.value || t('title', { id })}
+          </span>
           {detail ? <StatusBadge tone={STAGE_TONE[detail.stage]} label={tRadar(`stages.${detail.stage}`)} /> : null}
           {/* TCK-3066 — au téléphone (maquette `FicheTelephone`), « site · âge » suit la pastille, en tête de la fiche ;
               la ligne complète (« n° · site · saisie … ») reste aux lecteurs d'écran. */}

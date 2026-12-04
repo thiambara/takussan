@@ -85,6 +85,11 @@ class RadarAdvertiserController extends Controller
         match ($queue) {
             RadarAdvertiserQueues::REPLIED => $query->with([
                 'consents' => fn ($q) => $q->whereIn('radar_consents.id', $followUps->pendingReplies()->select('radar_consents.id')),
+                // TCK-3061 (clôture) — qui a déposé les captures, et l'annonce du message (« Duplex 4 chambres · Ouakam ») :
+                // deux chargements groupés, quel que soit le nombre de lignes.
+                'consents.depositor:id,first_name,last_name,username',
+                'consents.outreach:id',
+                'consents.outreach.listings:id,stage,extracted',
             ]),
             RadarAdvertiserQueues::TO_CONTACT => $query->withMin([
                 'listings as oldest_reviewed_at' => fn ($q) => $q->where('stage', RadarListingStage::Reviewed->value),

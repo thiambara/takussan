@@ -86,12 +86,12 @@ describe('AC1 — la file d’ouverture', () => {
     parFile.replied = [
       ligne(1, {
         display_name: 'Moussa Diop',
-        reply: { excerpt: 'Oui c’est d’accord, vous pouvez publier.', proof: 'provider_message', received_at: ilYa(2), ai_verdict: { decision: 'consent', confidence: 'high' }, verification_status: 'done' },
+        reply: { excerpt: 'Oui c’est d’accord, vous pouvez publier.', proof: 'provider_message', received_at: ilYa(2), ai_verdict: { decision: 'consent', confidence: 'high' }, verification_status: 'done', deposited_by: null, listing: { id: 1036, title: 'Duplex 4 chambres', neighborhood: 'Ouakam' } },
         claim: { by: { id: 2, name: 'Pape Ndiaye' }, until: ilYa(-1), mine: false },
       }),
       ligne(2, {
         display_name: 'Aïssatou Sow',
-        reply: { excerpt: 'Je dois d’abord en parler à mon frère.', proof: 'screenshot', received_at: ilYa(26), ai_verdict: { decision: 'question', confidence: 'medium' }, verification_status: 'done' },
+        reply: { excerpt: 'Je dois d’abord en parler à mon frère.', proof: 'screenshot', received_at: ilYa(26), ai_verdict: { decision: 'question', confidence: 'medium' }, verification_status: 'done', deposited_by: { id: 7, name: 'Pape Ndiaye' }, listing: { id: 1037, title: 'Appartement 2 chambres à Liberté 5', neighborhood: 'Liberté 5' } },
       }),
     ];
     monter();
@@ -101,11 +101,14 @@ describe('AC1 — la file d’ouverture', () => {
     expect(within(un).getByText('Accord')).toBeInTheDocument();
     expect(within(un).getByText('confiance élevée')).toBeInTheDocument();
     // La réponse date d'« il y a 2 h » : entre 0 h et 2 h, elle tombe la veille (« hier à 22:29 »).
-    expect(within(un).getByText(/^Reçue par WhatsApp (?:hier )?à \d\d:\d\d$/)).toBeInTheDocument();
+    // TCK-3061 (clôture) — le canal, puis l'annonce du message (titre · quartier lus).
+    expect(within(un).getByText(/^Reçue par WhatsApp (?:hier )?à \d\d:\d\d · Duplex 4 chambres · Ouakam$/)).toBeInTheDocument();
     expect(within(un).getByText('il y a 2 h')).toBeInTheDocument();
     expect(within(un).getByText('par Pape Ndiaye')).toBeInTheDocument();
     const deux = screen.getByTestId('radar-annonceur-2');
     expect(within(deux).getByText('Question')).toBeInTheDocument();
+    // Qui a déposé les captures ; le quartier déjà dans le titre ne se redit pas.
+    expect(within(deux).getByText(/^Captures déposées par Pape Ndiaye (?:hier|le .+) à \d\d:\d\d · Appartement 2 chambres à Liberté 5$/)).toBeInTheDocument();
     expect(within(deux).getByText('hier')).toBeInTheDocument();
     expect(within(deux).getByText('Personne')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Réponses à lire/ })).toHaveAttribute('aria-current', 'page');

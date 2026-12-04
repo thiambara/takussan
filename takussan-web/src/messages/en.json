@@ -16771,7 +16771,20 @@
               "next": "This listing closes read-only; the next one to review opens."
             }
           },
-          "headerShort": "{quartier} · no. {id}"
+          "headerShort": "{quartier} · no. {id}",
+          "compact": {
+            "typeContrat": "Type · contract",
+            "prix": "Price",
+            "pieces": "Bedrooms · bathrooms",
+            "surface": "Area",
+            "surfaceValeur": "{valeur} m²",
+            "annonceur": "Advertiser",
+            "rattache": "linked",
+            "aRattacher": "to link",
+            "corriger": "{champ}: {valeur}. Edit",
+            "tousLesChamps": "All fields",
+            "replier": "Back to summary"
+          }
         },
         "advertiser": {
           "metaTitle": "Radar advertiser",
@@ -17085,7 +17098,15 @@
             "reasonRequiredPlaceholder": "e.g. The advertiser confirmed by phone; the screenshot is blurry",
             "titleDated": "Outcome of the message of {date}",
             "proposed": "suggested from the AI verdict",
-            "confirmOutcome": "Set the outcome “{outcome}”"
+            "confirmOutcome": "Set the outcome “{outcome}”",
+            "attestation": {
+              "consented": "I have read the reply: it accepts the message’s terms for {count, plural, one {listing no. {numeros}} other {listings no. {numeros}}}.",
+              "consentedSansAnnonce": "I have read the reply: it accepts the message’s terms.",
+              "refused": "I have read the reply: the advertiser refuses publication.",
+              "stop": "I have read the reply: the advertiser no longer wants to be contacted.",
+              "question": "I have read the reply: the advertiser asks a question without consenting.",
+              "no_answer": "I have read the reply: it does not answer the message."
+            }
           },
           "followUp": {
             "heading": "Follow-up",
@@ -17332,7 +17353,11 @@
               "provider_message": "Received on WhatsApp {quand}",
               "screenshot": "Screenshots uploaded {quand}",
               "otp": "Code received {quand}"
-            }
+            },
+            "canalPar": {
+              "screenshot": "Screenshots uploaded by {nom} {quand}"
+            },
+            "annonceNumero": "no. {id}"
           },
           "empty": {
             "replied": {

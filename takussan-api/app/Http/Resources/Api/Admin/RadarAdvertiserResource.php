@@ -7,6 +7,7 @@ use App\Models\Enums\RadarListingStage;
 use App\Models\GeoNeighborhood;
 use App\Models\RadarAdvertiser;
 use App\Models\RadarClaimReminder;
+use App\Models\RadarConsent;
 use App\Services\Radar\AdvertiserAccountRelease;
 use App\Services\Radar\ClaimLinks;
 use App\Services\Radar\RadarAdvertiserState;
@@ -164,6 +165,37 @@ class RadarAdvertiserResource extends BaseResource
                 'confidence' => $verdict['confidence'] ?? null,
             ],
             'verification_status' => $this->enumValue($reply->verification_status),
+            // TCK-3061 (clôture) — qui a déposé les captures (`null` pour une réponse reçue par l'API, sans déposant).
+            'deposited_by' => $reply->deposited_by_id === null || ! $reply->relationLoaded('depositor') || $reply->depositor === null
+                ? null
+                : ['id' => (int) $reply->deposited_by_id, 'name' => $reply->depositor->nameWithoutContact()],
+            'listing' => $this->replyListing($reply),
+        ];
+    }
+
+    /**
+     * TCK-3061 (clôture) — l'annonce que la réponse concerne : la première (plus petit identifiant) des annonces non
+     * purgées du message, comme la fiche les range ; son titre et le quartier LU (le texte de l'annonce — un quartier
+     * rattaché demanderait une requête par ligne).
+     *
+     * @return array{id: int, title: string|null, neighborhood: string|null}|null
+     */
+    private function replyListing(RadarConsent $reply): ?array
+    {
+        if (! $reply->relationLoaded('outreach') || $reply->outreach === null || ! $reply->outreach->relationLoaded('listings')) {
+            return null;
+        }
+        $first = $reply->outreach->listings->where('stage', '!=', RadarListingStage::Purged)->sortBy('id')->first();
+        if ($first === null) {
+            return null;
+        }
+        $values = RadarReviewFields::values($first->extracted ?? []);
+        $texte = fn ($v) => is_string($v) && trim($v) !== '' ? trim($v) : null;
+
+        return [
+            'id' => (int) $first->id,
+            'title' => $texte($values['title']),
+            'neighborhood' => $texte($values['neighborhood']),
         ];
     }
 

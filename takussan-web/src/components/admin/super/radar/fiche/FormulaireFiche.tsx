@@ -1,11 +1,13 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslations } from 'next-intl';
 
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { cn } from '@/lib/utils';
 import { RADAR_PROPERTY_TYPES, type RadarExtracted, type RadarListingDetail } from '@/types/radar';
 import { ChampFiche } from './ChampFiche';
 import type { SurPassage } from './passage';
@@ -14,6 +16,7 @@ import { ChampChoix, ChampListe, ChampNombre } from './controles';
 import { PanneauNature } from './PanneauNature';
 import { RadarDroppedPhones } from './RadarDroppedPhones';
 import { estClose, PhraseDeValidation } from './BandeauxDeFiche';
+import { LIGNES_DU_RESUME, ResumeDesChamps, type LigneDuResume } from './ResumeDesChamps';
 import { SectionDeFiche } from './SectionDeFiche';
 import type { CleCorrigeable, CorrectionsFiche } from './useCorrectionsFiche';
 
@@ -47,6 +50,20 @@ export function FormulaireFiche({ detail, corrections, surPassage, id: idFormula
   const editable = detail.stage === 'extracted';
   const desactive = !editable || corrections.enCours;
   const texteSource = detail.raw_text;
+
+  // TCK-3066 (clôture, maquette `FicheTelephone`) — au téléphone, le résumé compact d'abord ; toucher une ligne ouvre
+  // les champs complets (les seuls contrôles) et y met le focus. Au bureau, rien ne change : les champs sont toujours là.
+  const [champsOuverts, setChampsOuverts] = useState(false);
+  const ouvrirSur = (ligne: LigneDuResume) => {
+    // Les champs se montrent d'abord (rendu synchrone), puis le focus va au premier champ de la ligne touchée.
+    flushSync(() => setChampsOuverts(true));
+    const cle = LIGNES_DU_RESUME[ligne][0];
+    const nom = cle === 'neighborhood_id' ? 'neighborhood' : cle;
+    const cible = document.getElementById(idFormulaire)
+      ?.querySelector<HTMLElement>(`[data-champ="${nom}"] :is(input, select, textarea, button, [tabindex]):not([disabled])`);
+    cible?.focus();
+    cible?.scrollIntoView({ block: 'center' });
+  };
 
   /**
    * TCK-2466 — la valeur que le modèle proposait (`model_value`), dite dans le vocabulaire du champ : un type, un contrat
@@ -142,6 +159,32 @@ export function FormulaireFiche({ detail, corrections, surPassage, id: idFormula
         </p>
       ) : null}
 
+      {champsOuverts ? null : (
+        <ResumeDesChamps
+          detail={detail}
+          corrections={corrections}
+          onOuvrir={ouvrirSur}
+        />
+      )}
+      {/* Au téléphone, le résumé caché : il ne dit pas tous les champs (ville, meublé, équipements, description…). */}
+      <button
+        type="button"
+        onClick={() => setChampsOuverts((ouverts) => !ouverts)}
+        id={`${idFormulaire}-tous-les-champs`}
+        aria-expanded={champsOuverts}
+        aria-controls={`${idFormulaire}-champs`}
+        className="rounded-sm text-ui font-medium text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring md:hidden"
+        data-testid="radar-fiche-tous-les-champs"
+      >
+        {champsOuverts ? t('compact.replier') : t('compact.tousLesChamps')}
+      </button>
+
+      <div
+        id={`${idFormulaire}-champs`}
+        className={cn('space-y-4', !champsOuverts && 'max-md:hidden')}
+        data-deplie-par={`${idFormulaire}-tous-les-champs`}
+        data-testid="radar-fiche-champs"
+      >
       {/* TCK-3066 — la grille de la maquette : Titre, puis les champs courts deux par deux ; la description en dernier.
           Chaque champ porte déjà son retrait (`p-3`, le cadre d'alerte) : la section ne l'ajoute pas une seconde fois. */}
       <SectionDeFiche titre={t('sections.listing')} id={`${idFormulaire}-bien`} titreAuTelephone={false}>
@@ -219,6 +262,7 @@ export function FormulaireFiche({ detail, corrections, surPassage, id: idFormula
       {/* Hors du `fieldset` : rattacher un annonceur reste permis sur une fiche relue, que le fieldset désactive. */}
       <RadarDroppedPhones detail={detail} corrections={corrections} />
       </SectionDeFiche>
+      </div>
 
       {apres}
     </form>

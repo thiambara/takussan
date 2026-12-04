@@ -347,6 +347,7 @@ describe('Une réponse reçue par l’API se lit en texte (TCK-2426)', () => {
     const dialogue = await screen.findByRole('dialog');
     // Prérempli par le classement, comme une capture : un accord net se confirme tel quel.
     expect(within(dialogue).getByRole('radio', { name: /Accord/ })).toBeChecked();
+    await utilisateur.click(within(dialogue).getByRole('checkbox', { name: /^J’ai lu la réponse/ }));
     await utilisateur.click(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ }));
     await waitFor(() => expect(recordRadarOutcome).toHaveBeenCalledWith(5, { outcome: 'consented' }));
   });

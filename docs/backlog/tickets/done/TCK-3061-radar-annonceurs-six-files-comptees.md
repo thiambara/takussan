@@ -79,8 +79,8 @@ Le `support` voit en arrivant **où est le travail du démarchage** — d'abord 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3061.json` : les huit écrans cités, persona (`support`, `super_admin`) et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
-- [ ] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
-- [ ] AC-F3 — Rien ne manque, sans alias ou motif écrit.
+- [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
+- [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table « Réponses à lire » tient sans défilement horizontal (l'extrait se tronque) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
@@ -158,49 +158,51 @@ Zones > 0,5 % : console-f12-annonceurs a-1 bureau-1280 : colonne 0.55 %; console
 
 ### Fidélité (clôture du 2026-12-04)
 
-Relevé frais au téléphone (390 × 844) et à 1440 (densité ×0,9), données de dev, sans semis (aucun bloc présent d’un seul côté n’était un état reproductible par ajout seul) ; mesures dans `TCK-3061.json`.
+**Décision de la session (2026-12-04) : la carte « Réponses à lire » nomme l'annonce et le déposant, comme la maquette ; l'API s'étend pour le permettre.** La colonne `reply` de la liste (contrat TCK-3060, § 4) gagne, en lecture :
+- `deposited_by: {id, name} | null` — qui a déposé les captures (`null` pour une réponse reçue par l'API) ;
+- `listing: {id, title, neighborhood} | null` — la première annonce non purgée du message (plus petit identifiant, comme la fiche les range), titre et quartier **lus** (un quartier rattaché demanderait une requête par ligne).
+
+Chargés par le contrôleur dans la seule file `replied` (`consents.depositor`, `consents.outreach.listings`), jamais par `include=` : la colonne est calculée par file, `RADAR_ADVERTISER_FIELDS` ne change pas. `docs/spatie-query-builder.md` et `docs/models-spec.md` ne décrivent pas ce contrat (rien à mettre à jour). Preuves : `RadarAdvertiserQueuesTest` — `test_la_reponse_porte_l_annonce_du_message_et_le_deposant` et `test_le_deposant_et_l_annonce_ne_font_pas_de_n_plus_1` (2 lignes et 25 lignes, même nombre de requêtes). Ablations rouges : sans les chargements groupés (champs nuls) ; sans eux ET avec accès paresseux, 84 requêtes au lieu de 15. Front : « Reçue par WhatsApp à 11:42 · Duplex 4 chambres · Ouakam », « Captures déposées par Pape Ndiaye hier à 17:10 · … » (le quartier déjà dans le titre ne se redit pas), icône WhatsApp devant une réponse reçue par l'API à la table ; `RadarAdvertiserList.test.tsx` AC1, ablation rouge. Vu au navigateur sur un annonceur **semé neuf** (captures déposées par le support, défait, 0 ligne restante) : « Captures déposées par Support Audit hier à 17:10 · Appartement 2 chambres · Liberté 5 ». À 1280, la table tient toujours : 940/940, document 0 (AC-F6 reste prouvé).
+
+Relevé frais au téléphone (390 × 844) et à 1440 (densité ×0,9). a-0, a-1, a-7 re-relevés après le changement (rapports `takussan-web/.fidelite/CLO-12b/TCK-3061/`) ; a-2 à a-6 ne montrent pas « Réponses à lire » : leur relevé reste celui de la passe précédente du jour (8b9f4fa41).
 
 | Écran | Appareil | Conformes | Écarts | Absents | % pixels |
 |---|---|---|---|---|---|
-| annonceurs a-0 | bureau-1440 | 62 | 31 | 12 | 2,61 |
-| annonceurs a-0 | telephone | 30 | 19 | 4 | 15,6 |
-| annonceurs a-1 | bureau-1440 | 66 | 31 | 12 | 2,63 |
-| annonceurs a-1 | telephone | 13 | 32 | 15 | 16,27 |
+| annonceurs a-0 | bureau-1440 | 62 | 32 | 11 | 2,68 |
+| annonceurs a-0 | téléphone | 30 | 19 | 4 | 24,64 |
+| annonceurs a-1 | bureau-1440 | 66 | 32 | 11 | 2,7 |
+| annonceurs a-1 | téléphone | 13 | 32 | 15 | 25,32 |
 | annonceurs a-2 | bureau-1440 | 61 | 22 | 9 | 2,86 |
-| annonceurs a-2 | telephone | 30 | 9 | 14 | 18,71 |
+| annonceurs a-2 | téléphone | 30 | 9 | 14 | 18,71 |
 | annonceurs a-3 | bureau-1440 | 61 | 23 | 9 | 1,21 |
-| annonceurs a-3 | telephone | 30 | 9 | 14 | 17,18 |
+| annonceurs a-3 | téléphone | 30 | 9 | 14 | 17,18 |
 | annonceurs a-4 | bureau-1440 | 66 | 28 | 13 | 1,66 |
-| annonceurs a-4 | telephone | 13 | 22 | 27 | 15,6 |
+| annonceurs a-4 | téléphone | 13 | 22 | 27 | 15,6 |
 | annonceurs a-5 | bureau-1440 | 62 | 26 | 12 | 1,53 |
-| annonceurs a-5 | telephone | 30 | 9 | 15 | 16,3 |
+| annonceurs a-5 | téléphone | 30 | 9 | 15 | 16,3 |
 | annonceurs a-6 | bureau-1440 | 61 | 11 | 9 | 0,92 |
-| annonceurs a-6 | telephone | 30 | 8 | 17 | 16,25 |
-| annonceurs a-7 | bureau-1440 | 62 | 31 | 12 | 2,61 |
-| annonceurs a-7 | telephone | 30 | 19 | 4 | 15,6 |
+| annonceurs a-6 | téléphone | 30 | 8 | 17 | 16,25 |
+| annonceurs a-7 | bureau-1440 | 62 | 32 | 11 | 2,68 |
+| annonceurs a-7 | téléphone | 30 | 19 | 4 | 24,64 |
 
-Zones (relevé frais) : rail 0,17 %, colonne 0,15 %, en-tête du téléphone 0,01 % ; **barre d’onglets du téléphone du super-admin 8,93 %** (a-1, a-4 ; coque, famille 8) — AC-F4 reste non coché.
+Le % du téléphone de a-0/a-7 passe de 15,6 à 24,6 sans un écart de plus (diff des deux rapports) : la ligne neuve de chaque carte (« Captures déposées le 2 déc. à 17:10 · Appartement 3 chambres à Mermoz ») tient sur deux lignes avec les textes du jeu de dev, plus longs que ceux de la maquette — chaque carte gagne 18 px, et tout ce qui suit descend (« Lire et trancher » +42 au lieu de +24). Même élément, même forme, autre longueur de texte : catégorie 1.
 
-**Accepted gaps, by category**
+**Écarts acceptés, par catégorie**
 
-1. **Data.**
-   - Names, dates, counts and quotes from the dev dataset.
-   - Card order is the API order (`replied`: oldest reply first).
-2. **Shared component.**
-   - Status pills `StatusBadge` are 22/12 instead of 20/11 (ADR-0142).
-   - `Button` sm.
-   - `DataTable` cells.
-   - Phone shell:
-     - content padding of 24 px instead of 16 above the queue chips;
-     - colour of the search and menu icons;
-     - the **super-admin tab bar** (Moderation · KYC · Health) differs from the drawn one (8.93 %, a-1 and a-4). This is the shell's (family 8), flagged rather than fixed.
-3. **Opaque ink.** The mock-up's translucent inks.
-5. **Tool matching.** At 1440, the boxes of table cells (the `DataTable` padding shrinks the text).
+1. Donnée :
+   - noms, dates, comptes et citations du jeu de dev ; l'ordre des cartes est celui de l'API (`replied` : la plus ancienne réponse d'abord : Aïssatou Sow avant Moussa Diop, l'inverse de la maquette), d'où les `y` de « Accord », « Question » et de l'icône WhatsApp ;
+   - la ligne « canal · annonce » sur deux lignes au téléphone (textes de dev plus longs, ci-dessus) ;
+   - « Captures déposées le 2 déc. à 17:10 · Appartement 3 chambres à Mermoz » au lieu de « … par Pape Ndiaye … » : la réponse en captures du jeu de dev n'a pas de déposant (`deposited_by_id` nul), même élément, même forme ; le nom s'affiche dès qu'il existe (vu sur l'annonceur semé).
+2. Brique partagée :
+   - pastilles `StatusBadge` 22/12 au lieu de 20/11 (ADR-0142) ; « Question » en ton `info` (la maquette : `accent`, que `StatusBadge` n'a pas) ;
+   - `Button` sm ; cellules de `DataTable` ; trait 1,75 des icônes lucide (`Quote`) ;
+   - coque du téléphone : marge haute de 24 px au lieu de 16 au-dessus des files, couleur des icônes de recherche et de menu, **barre d'onglets du super-admin** (Modération · KYC · Santé, 8,93 %, a-1 et a-4 — coque, famille 8, signalée) ; coque du bureau : « Radar » du rail, « Annonces » de la colonne, point « Service dégradé ».
+3. Encre opaque : encres translucides de la maquette.
+5. Appariement de l'outil :
+   - à 1440, les boîtes des cellules (le retrait de `DataTable` réduit le texte, et décale de 14,4 px l'icône WhatsApp de la colonne « Réponse ») ;
+   - « Lire et trancher » : la boîte du produit porte le nom de l'annonceur aux lecteurs d'écran (« Lire et trancher — Aïssatou Sow », `sr-only`), la clé ne s'apparie pas ; le texte, lui, s'apparie ;
+   - la recherche : « Nom ou numéro » (texte indicatif de la maquette) et « Rechercher un annonceur » (nom accessible du produit) sont le même champ.
 
-**Defects fixed**: none in this pass. The cards and table already match apart from the gaps above.
+**Défauts corrigés** : l'annonce et le déposant de la carte (API + front, ci-dessus) ; l'icône WhatsApp de la ligne de table (12 px à toute taille : `IconeWhatsApp` passe à 20 px dès `lg` sans `lg:size-3`).
 
-**Not explained, so AC-F2/F3 stay unticked.**
-- The "Replies to read" card leaves out the listing title and the name of whoever dropped the screenshots ("Reçue par WhatsApp à 11:42 · Duplex 4 chambres · Ouakam", "Captures déposées par Pape Ndiaye …").
-- The queue row (`RadarAdvertiserRowReply`, TCK-3060 contract) serves neither, so closing it needs an API field.
-
-**AC-F4 stays unticked.** The super-admin phone tab bar is at 8.93 % (shell). Everywhere else: rail 0.17 %, column 0.15 %, phone header 0.01 %.
+**AC-F2 et AC-F3 cochés** : chaque écart et chaque absent du tableau a sa catégorie ci-dessus. **AC-F4 reste non coché** : la barre d'onglets du téléphone du super-admin est à 8,93 % (a-1, a-4 ; coque, famille 8). Partout ailleurs : rail 0,09 à 0,17 %, colonne 0,15 %, en-tête du téléphone 0,01 %.

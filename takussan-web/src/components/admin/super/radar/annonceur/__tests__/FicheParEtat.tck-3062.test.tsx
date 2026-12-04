@@ -119,6 +119,7 @@ describe('AC1 — le prochain geste en tête, « À faire » avant « Annonces �
     await utilisateur.click(screen.getByRole('button', { name: 'Poser l’issue' }));
     const dialogue = await screen.findByRole('dialog');
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    await utilisateur.click(within(dialogue).getByRole('checkbox', { name: /^J’ai lu la réponse/ }));
     await utilisateur.click(within(dialogue).getByRole('button', { name: /^(Confirmer|Poser l’issue)/ }));
 
     await waitFor(() => expect(posees).toEqual([{ outcome: 'consented' }]));

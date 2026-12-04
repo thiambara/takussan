@@ -15,6 +15,13 @@ const MASQUE_AU_TELEPHONE = /^(?:max-(?:sm|md|lg|xl|2xl):)?(?:hidden|sr-only|inv
 export function masqueAuTelephone(element: Element, racine: Element): string | null {
   for (let courant: Element | null = element; courant !== null; courant = courant.parentElement) {
     const classe = [...courant.classList].find((c) => MASQUE_AU_TELEPHONE.test(c));
+    // TCK-3066 (clôture) — un conteneur replié au téléphone qui nomme son bouton (`data-deplie-par`) reste atteignable
+    // si ce bouton est dans la page et visible : le geste est à un toucher, pas retiré.
+    const deplieur = courant.getAttribute('data-deplie-par');
+    if (classe && deplieur) {
+      const bouton = racine.ownerDocument.getElementById(deplieur);
+      if (bouton && racine.contains(bouton) && masqueAuTelephone(bouton, racine) === null) continue;
+    }
     if (classe) return `${classe} sur <${courant.tagName.toLowerCase()}${courant.getAttribute('data-testid') ? ` data-testid="${courant.getAttribute('data-testid')}"` : ''}>`;
     if (courant === racine) break;
   }

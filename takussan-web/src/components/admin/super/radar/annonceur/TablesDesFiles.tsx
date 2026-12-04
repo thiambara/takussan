@@ -7,6 +7,7 @@ import { Quote } from 'lucide-react';
 
 import { Geste, useAutorisation } from '@/components/admin/super/briques/Geste';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
+import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { StatusBadge, type StatusTone } from '@/components/console/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
@@ -157,8 +158,27 @@ function useCanal() {
         : jours === 1
           ? t('quand.hier', { heure: fmt.heure(reponse.received_at) })
           : t('quand.le', { date: fmt.jourMois(reponse.received_at), heure: fmt.heure(reponse.received_at) });
-    return t(`canal.${reponse.proof}`, { quand });
+    // TCK-3061 (clôture) — « Captures déposées par Pape Ndiaye hier à 17:10 · Duplex 4 chambres · Ouakam », comme la maquette.
+    const canal = reponse.proof === 'screenshot' && reponse.deposited_by
+      ? t('canalPar.screenshot', { quand, nom: reponse.deposited_by.name })
+      : t(`canal.${reponse.proof}`, { quand });
+    const annonce = annonceDeLaReponse(reponse.listing ?? null, t('annonceNumero', { id: reponse.listing?.id ?? 0 }));
+    return annonce ? `${canal} · ${annonce}` : canal;
   };
+}
+
+/**
+ * TCK-3061 (clôture) — « Duplex 4 chambres · Ouakam » : le titre lu, puis le quartier lu s'il n'y est pas déjà ; sans
+ * titre, « n° 1036 » (le repli) ; sans annonce, rien.
+ */
+export function annonceDeLaReponse(
+  annonce: { readonly id: number; readonly title: string | null; readonly neighborhood: string | null } | null,
+  repli: string,
+): string | null {
+  if (!annonce) return null;
+  const titre = annonce.title ?? repli;
+  const quartier = annonce.neighborhood;
+  return quartier && !titre.toLocaleLowerCase('fr').includes(quartier.toLocaleLowerCase('fr')) ? `${titre} · ${quartier}` : titre;
 }
 
 function Extrait({ ligne }: { readonly ligne: RadarAdvertiserRow }) {
@@ -260,7 +280,11 @@ function useColonnes(file: RadarAdvertiserQueue): DataTableColumn<RadarAdvertise
               <span className="block truncate font-medium">
                 <Extrait ligne={r} />
               </span>
-              <span className="mt-0.5 block truncate text-legende text-muted-foreground">{canal(r)}</span>
+              {/* TCK-3061 (clôture) — l'icône WhatsApp devant une réponse reçue par l'API, comme la maquette. */}
+              <span className="mt-0.5 flex min-w-0 items-center gap-1 text-legende text-muted-foreground">
+                {r.reply?.proof === 'provider_message' ? <IconeWhatsApp className="size-3 flex-none text-success lg:size-3" /> : null}
+                <span className="truncate">{canal(r)}</span>
+              </span>
             </span>
           ),
         },

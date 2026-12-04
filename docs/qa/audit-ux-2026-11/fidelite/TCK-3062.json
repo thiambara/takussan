@@ -30,7 +30,7 @@
     "bureau-1280": "references/console-f12-fiche-annonceur/a-1-bureau-1280.json"
    },
    "gele_le": "2026-12-03",
-   "etat": "dialogue ouvert par « Poser l’issue » (perturbateur `poser-issue.js`), sur l'annonceur de l'écran 0"
+   "etat": "dialogue ouvert par « Poser l’issue » puis case d'attestation COCHÉE, comme la maquette la dessine (perturbateur `poser-issue.js` du relevé CLO-12b), sur l'annonceur de l'écran 0"
   },
   {
    "page": "console-f12-fiche-annonceur",
@@ -126,18 +126,18 @@
  "mesures": [
   {
    "ecran": "a-0-bureau-1280",
-   "conformes": 60,
-   "ecarts": 32,
+   "conformes": 61,
+   "ecarts": 31,
    "absents": 27,
-   "pixels": "7,35 %",
+   "pixels": "7,37 %",
    "le": "2026-12-04"
   },
   {
    "ecran": "a-0-bureau-1440",
-   "conformes": 60,
-   "ecarts": 32,
+   "conformes": 61,
+   "ecarts": 31,
    "absents": 27,
-   "pixels": "7 %",
+   "pixels": "7,02 %",
    "le": "2026-12-04"
   },
   {
@@ -145,23 +145,23 @@
    "conformes": 5,
    "ecarts": 15,
    "absents": 15,
-   "pixels": "16,47 %",
+   "pixels": "17,41 %",
    "le": "2026-12-04"
   },
   {
    "ecran": "a-1-bureau-1280",
-   "conformes": 60,
+   "conformes": 61,
    "ecarts": 40,
-   "absents": 35,
-   "pixels": "83,09 %",
+   "absents": 34,
+   "pixels": "82,49 %",
    "le": "2026-12-04"
   },
   {
    "ecran": "a-1-bureau-1440",
-   "conformes": 60,
+   "conformes": 61,
    "ecarts": 40,
-   "absents": 35,
-   "pixels": "84,25 %",
+   "absents": 34,
+   "pixels": "83,72 %",
    "le": "2026-12-04"
   },
   {
@@ -169,7 +169,7 @@
    "conformes": 5,
    "ecarts": 15,
    "absents": 29,
-   "pixels": "44,27 %",
+   "pixels": "37,44 %",
    "le": "2026-12-04"
   },
   {

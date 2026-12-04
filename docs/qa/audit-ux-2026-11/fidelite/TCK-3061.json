@@ -261,16 +261,16 @@
    "conformes": 30,
    "ecarts": 19,
    "absents": 4,
-   "pixels": "15,6 %",
+   "pixels": "24,64 %",
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-annonceurs",
    "ecran": "a-0-bureau-1440",
    "conformes": 62,
-   "ecarts": 31,
-   "absents": 12,
-   "pixels": "2,61 %",
+   "ecarts": 32,
+   "absents": 11,
+   "pixels": "2,68 %",
    "le": "2026-12-04"
   },
   {
@@ -279,16 +279,16 @@
    "conformes": 13,
    "ecarts": 32,
    "absents": 15,
-   "pixels": "16,27 %",
+   "pixels": "25,32 %",
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-annonceurs",
    "ecran": "a-1-bureau-1440",
    "conformes": 66,
-   "ecarts": 31,
-   "absents": 12,
-   "pixels": "2,63 %",
+   "ecarts": 32,
+   "absents": 11,
+   "pixels": "2,7 %",
    "le": "2026-12-04"
   },
   {
@@ -369,16 +369,16 @@
    "conformes": 30,
    "ecarts": 19,
    "absents": 4,
-   "pixels": "15,6 %",
+   "pixels": "24,64 %",
    "le": "2026-12-04"
   },
   {
    "page": "console-f12-annonceurs",
    "ecran": "a-7-bureau-1440",
    "conformes": 62,
-   "ecarts": 31,
-   "absents": 12,
-   "pixels": "2,61 %",
+   "ecarts": 32,
+   "absents": 11,
+   "pixels": "2,68 %",
    "le": "2026-12-04"
   },
   {
