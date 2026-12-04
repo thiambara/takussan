@@ -370,14 +370,17 @@ describe('Reversements — le panneau et les quatre yeux (AC3, AC5, AC6)', () =>
   // AC6, première moitié — « visible sans défilement ». jsdom ne met rien en page : on tient le CONTRAT de mise en page
   // qui le garantit (panneau collant en haut, borné à la hauteur de l'écran, à côté de la table et non dessous). La
   // mesure au navigateur reste à prendre sur une base qui porte un reversement.
-  it('AC6 — le panneau ouvert est collant, borné à la hauteur de l’écran, à côté de la table', async () => {
+  it('AC6 / AC-F6 — dès xl, le panneau est collant et borné, à côté de la table ; en dessous, il prend la ligne', async () => {
+    // AC-F6 mesuré à 1024 et 768 (2026-12-04) : posé à côté, il laissait 306 et 282 px à la table et 0 px à « Agence ».
     const user = userEvent.setup();
     monter();
     await user.click(await screen.findByRole('button', { name: 'Dakar Immo' }));
     const p = panneau();
-    expect(p).toHaveClass('sticky', 'top-4', 'self-start', 'max-h-[calc(100dvh-8rem)]');
+    expect(p).toHaveClass('w-full', 'xl:sticky', 'xl:top-4', 'xl:self-start', 'xl:max-h-[calc(100dvh-8rem)]', 'xl:w-[22.5rem]', 'xl:flex-none');
+    expect(p).not.toHaveClass('sticky', 'w-[22.5rem]');
     const rangee = p.parentElement!;
-    expect(rangee).toHaveClass('flex', 'items-start');
+    expect(rangee).toHaveClass('xl:flex', 'xl:items-start');
+    expect(rangee).not.toHaveClass('flex');
     expect(rangee).toContainElement(screen.getByTestId('reversements-table'));
   });
 });

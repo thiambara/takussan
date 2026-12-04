@@ -74,7 +74,7 @@ Relevé du 2026-12-03 (à re-mesurer) : `app/(super-admin)/super-admin/kyc/page.
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) — **bureau et téléphone pour tous les écrans** (geste urgent) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3085.json` : les onze écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3085.json` : les onze écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
 - [x] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents ; la barre de décision est une zone identique à celle de TCK-3086.
@@ -163,3 +163,53 @@ AC-F1 n'est pas l'objet de cette clôture et reste tel quel.
 - **5 · Appariement de l'outil** : cellule `td` de 40 px de la maquette appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; libellés appariés à un homonyme d'une autre région (en-tête de colonne et libellé de dialogue, puce et ligne) ; écrans du téléphone sans `ligne …` déclarée côté maquette (`AM ligne …`).
 
 **AC-F3 — absents, motif commun** : « Aller au contenu principal » (lien d'évitement `sr-only` du produit, absent des maquettes) et « Service dégradé » (pastille de la colonne quand le courrier de dev est en repli, état de l'environnement) sont absents de la maquette sur tous les écrans. Le fil « … » de la maquette contre « Retour aux … » du produit est l'en-tête de détail de la coque (ADR-0142, coque gelée). Tout autre absent est nommé ci-dessous avec sa catégorie.
+
+#### AC-F1 — fiche complétée (clôture finale, 2026-12-04)
+
+Re-comparaison des relevés de la clôture ci-dessus (inchangés : aucune page de ce ticket n'a changé depuis) contre la fiche complétée ; rapports et rideaux `takussan-web/.fidelite/F1F5/apres/TCK-3085/<écran>-<appareil>/rideau.html` (non versionné), l'avant dans `takussan-web/.fidelite/F1F5/avant/TCK-3085/`. Aucun écran manquant : la fiche couvre les 11 écrans de l'approche a du catalogue, × téléphone, 1440 et 1280, références gelées par ce ticket.
+
+**Complété** :
+- `persona` : `super-admin` → `console-super-admin` (persona des relevés de la clôture ; `super-admin` n'existe pas dans `personas.json`). La maquette dessine chaque écran au même niveau sur les deux appareils : aucun `persona_par_appareil`.
+- **Rôles** : la fiche n'en avait aucun ; ses quatre rôles vivaient sous `roles_css`, une clé que l'outil ne lit pas, en sélecteurs CSS qu'il ne résout pas. Remplacés par : ligne de la file (la première, tous appareils), panneau du dossier, barre de décision (bureau), barre de décision du téléphone. La visionneuse n'a pas de rôle : côté produit c'est une image dans le portail de `ui/Dialog`, sans texte relevable — elle reste jugée au pixel (a-2, catégorie 2 déjà écrite).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels |
+|---|---|---|---|---|
+| a-0 · téléphone | 32 | 14 | 0 · 4 | 6,02 |
+| a-0 · 1440 | 81 | 26 | 4 · 7 | 8,6 |
+| a-0 · 1280 | 81 | 26 | 4 · 7 | 8,31 |
+| a-1 · téléphone | 4 | 12 | 11 · 11 | 15,04 |
+| a-1 · 1440 | 81 | 26 | 4 · 7 | 8,6 |
+| a-1 · 1280 | 81 | 26 | 4 · 7 | 8,31 |
+| a-2 · téléphone | 0 | 3 | 0 · 22 | 23,31 |
+| a-2 · 1440 | 81 | 26 | 4 · 10 | 80,13 |
+| a-2 · 1280 | 81 | 26 | 4 · 10 | 76,21 |
+| a-3 · téléphone | 4 | 13 | 13 · 8 | 77,33 |
+| a-3 · 1440 | 81 | 22 | 4 · 9 | 8,98 |
+| a-3 · 1280 | 80 | 23 | 4 · 9 | 9,36 |
+| a-4 · téléphone | 4 | 25 | 13 · 8 | 59,68 |
+| a-4 · 1440 | 83 | 29 | 4 · 9 | 8,66 |
+| a-4 · 1280 | 83 | 29 | 4 · 9 | 8,1 |
+| a-5 · téléphone | 29 | 10 | 0 · 5 | 3,51 |
+| a-5 · 1440 | 74 | 21 | 1 · 30 | 10,63 |
+| a-5 · 1280 | 74 | 21 | 1 · 30 | 9,87 |
+| a-6 · téléphone | 0 | 8 | 22 · 12 | 9,77 |
+| a-6 · 1440 | 79 | 20 | 6 · 10 | 9,64 |
+| a-6 · 1280 | 79 | 20 | 6 · 10 | 9,3 |
+| a-7 · téléphone | 28 | 12 | 1 · 5 | 3,99 |
+| a-7 · 1440 | 70 | 14 | 1 · 7 | 0,67 |
+| a-7 · 1280 | 70 | 14 | 1 · 7 | 0,72 |
+| a-8 · téléphone | 28 | 8 | 1 · 8 | 10,35 |
+| a-8 · 1440 | 66 | 14 | 1 · 7 | 4,2 |
+| a-8 · 1280 | 66 | 14 | 1 · 7 | 4,14 |
+| a-9 · téléphone | 27 | 9 | 0 · 7 | 3,18 |
+| a-9 · 1440 | 49 | 9 | 0 · 9 | 1,33 |
+| a-9 · 1280 | 49 | 9 | 0 · 9 | 1,49 |
+| a-10 · téléphone | 22 | 9 | 0 · 8 | 3,18 |
+| a-10 · 1440 | 37 | 9 | 0 · 9 | 1,32 |
+| a-10 · 1280 | 37 | 9 | 0 · 9 | 1,48 |
+
+Zones inchangées (tableau de la clôture). **Lignes neuves, classées** : panneau 895 → 809 px (contenu du dossier semé, 1) et filet en `ring` plutôt qu'en bordure (même rendu, 5) ; barre de décision +2 px, sans `gap` (structure, 5) ; titre de ligne 14 → 12,6 px et « Dossier complet » 13 → 12,6 (densité ×0,9 du bureau, ADR-0107, 4) ; barre du téléphone en carte avec le récapitulatif (4, « Écarts assumés ») ; « Vérifier » apparié au libellé d'une autre rangée (5) ; « Plus ancien d'abord » apparié à la ligne quand la première ligne manque (a-6, 5) ; rôle introuvable des deux côtés (pages réservées, file vide, chargement, panneau fermé de a-5 : 5, outil) ; ligne de la file absente au téléphone de a-6 (le dossier épinglé reste ouvert, 4, déjà écrit).
+
+**Signalé, non corrigé (page hors de ce lot)** : au bureau, la ligne de la file porte l'avis « ⚠ NINEA déjà porté par … » (`kyc-queue.tsx` l. 208-212, à toute largeur), que la maquette ne dessine qu'au téléphone (`LigneDossierTel` ; au bureau `ListeFile` fixe la ligne à 64 px et l'avis vit dans le panneau). D'où la ligne à 75,6 px au lieu de 64 et les rangées suivantes décalées (chevrons +2,7 / +5,8 px, déjà dans le tableau de la clôture). Ni catégorie 1 à 5, ni choix écrit : à trancher — l'avis réservé au téléphone (`max-xl:`), ou le choix écrit dans la `## Livraison`. AC-F2 n'est pas l'objet de ce bloc et reste tel quel.
+
+**Décision (clôture, 2026-12-04)** — la ligne « ⚠ NINEA déjà porté… » de la file est réservée au téléphone (`xl:hidden`, `kyc-queue.tsx`) : la maquette ne la dessine qu'au téléphone, et au bureau le dossier ouvert à côté porte l'avis des identifiants partagés (`IdentifiantsPartages`). La ligne de la file revient à 64 px.

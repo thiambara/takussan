@@ -116,7 +116,7 @@ Aucun nouvel endpoint.
 - [x] AC-F2 — **Zéro écart non expliqué** à 390 × 844 et 1440 × 900 (densité ×0,9) contre la référence gelée, hors exceptions ci-dessus, ou chaque écart au tableau « écarts acceptés » de la PR avec son motif.
 - [x] AC-F3 — **Rien ne manque** : aucun libellé ni icône de la maquette absent sans alias ou motif écrit ; aucun élément de la coque absent de la maquette sans motif.
 - [x] AC-F4 — **Zones identiques** : rail, colonne, en-tête et barre d'onglets à ≤ 0,5 % de pixels différents.
-- [ ] AC-F5 — **Preuve dans la PR** : par écran et par appareil, `conformes · écarts · absents · % pixels`, et le chemin du rideau ; la session valide sur le rideau (délégation du porteur du 2026-12-03).
+- [x] AC-F5 — **Preuve dans la PR** : par écran et par appareil, `conformes · écarts · absents · % pixels`, et le chemin du rideau ; la session valide sur le rideau (délégation du porteur du 2026-12-03). — preuve : bloc Fidélité du ticket, repris par les PR #1735/#1736.
 - [x] AC-F6 — **Largeurs intermédiaires** (ADR-0106 § 4) : à 1280, la zone de contenu garde au moins 1 000 px ; à 1024 et à 768, le document ne défile pas horizontalement (`scrollWidth − innerWidth = 0`) ; **entre `md` et `lg` (768 à 1023 px) : le rail seul**, la colonne de la famille s'ouvre en panneau superposé (clic sur une famille, `Échap` la ferme) sans repousser le contenu ; **sous `md`**, la coque du téléphone. Tranché le 2026-12-03 par la session (délégation du porteur) : la console est un outil de bureau, une tablette garde le rail qui dit où l'on est.
 
 ## Hors périmètre
@@ -203,3 +203,18 @@ Voile de `ui/Dialog` en jetons (`--color-voile-dialogue`, `--blur-voile-dialogue
 Rapports : `takussan-web/.fidelite/TCK-3036/coque2/`.
 
 **Relevé de contrôle (clôture finale, 13:00)** — coque c-0, arbre courant (après `e8248a772` et `0a35eaa8a`) : bureau 1440 59 conformes · 48 écarts · 17 · 16 absents · 15,96 % (rail 0,09 %, colonne 0,01 %) ; téléphone 31 · 17 · 8 · 10 · 7,54 % (en-tête 0,01 %, onglets 0,43 %). Mêmes comptes que la clôture ci-dessus : aucun écart neuf, AC-F2, F3 et F4 restent cochés.
+
+#### AC-F5 — preuve complète (clôture finale, 2026-12-04)
+
+Le tableau ci-dessus porte chaque écran de la fiche (c-0 à c-8) × téléphone et 1440 — les deux appareils de la référence gelée (`console-coque` n'a pas de 1280). Ses lignes c-3 et c-4 au bureau datent d'avant le voile en jetons (rail et colonne à 98 %) : **re-relevées sur l'arbre courant** (palette ouverte, « dakar », même perturbateur) :
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels (page) | zones |
+|---|---|---|---|---|---|
+| c-3 · 1440 | 65 | 63 | 17 · 18 | 12,02 | rail 0,09 · colonne 0,01 |
+| c-3 · téléphone | 32 | 33 | 11 · 15 | 5,25 | en-tête 0,92 · onglets 4,05 (palette plein écran) |
+| c-4 · 1440 | 55 | 45 | 4 · 5 | 9,6 | rail 0,09 · colonne 0,01 |
+| c-4 · téléphone | 28 | 16 | 3 · 4 | 0,38 | en-tête 0,92 · onglets 0 |
+
+Mêmes comptes qu'au tableau (c-4 téléphone : 15 → 16 écarts, 4 · 13 → 3 · 4 absents, résultats de la palette au niveau Lecture, donnée), écarts déjà classés ci-dessus ; seuls pixels et zones changent (le voile ne pèse plus sur la coque).
+
+**Rideaux** : `takussan-web/.fidelite/CLO08/TCK-3036-c-<e>-<appareil>/rideau.html` (c-0 à c-8, non versionné) ; c-3 et c-4 frais : `takussan-web/.fidelite/F1F5/TCK-3036/c-<e>-<appareil>/rideau.html` ; relevé de contrôle de c-0 : `takussan-web/.fidelite/CLO3C/TCK-3036-c0-<appareil>/rideau.html`.

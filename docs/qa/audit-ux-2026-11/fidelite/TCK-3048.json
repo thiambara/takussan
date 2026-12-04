@@ -29,7 +29,8 @@
     "bureau-1440": "references/console-f10-mise-en-avant/a-1-bureau-1440.json",
     "bureau-1280": "references/console-f10-mise-en-avant/a-1-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine la liste des annonces sans dialogue (`AnnoncesTelephone`) : le téléphone se relève sans ouvrir le dialogue (aucun geste au téléphone, AC7)."
   },
   {
    "page": "console-f10-mise-en-avant",
@@ -43,7 +44,8 @@
     "bureau-1440": "references/console-f10-mise-en-avant/a-2-bureau-1440.json",
     "bureau-1280": "references/console-f10-mise-en-avant/a-2-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette dessine la liste des annonces sans dialogue (`AnnoncesTelephone`) : le téléphone se relève sans ouvrir le dialogue (aucun geste au téléphone, AC7)."
   },
   {
    "page": "console-f10-mise-en-avant",
@@ -57,7 +59,8 @@
     "bureau-1440": "references/console-f10-mise-en-avant/a-3-bureau-1440.json",
     "bureau-1280": "references/console-f10-mise-en-avant/a-3-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route de l’écran."
   },
   {
    "page": "console-f10-mise-en-avant",
@@ -71,7 +74,8 @@
     "bureau-1440": "references/console-f10-mise-en-avant/a-4-bureau-1440.json",
     "bureau-1280": "references/console-f10-mise-en-avant/a-4-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route de l’écran."
   },
   {
    "page": "console-f10-mise-en-avant",
@@ -85,7 +89,8 @@
     "bureau-1440": "references/console-f10-mise-en-avant/a-5-bureau-1440.json",
     "bureau-1280": "references/console-f10-mise-en-avant/a-5-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route de l’écran."
   },
   {
    "page": "console-f10-mise-en-avant",
@@ -99,7 +104,8 @@
     "bureau-1440": "references/console-f10-mise-en-avant/a-6-bureau-1440.json",
     "bureau-1280": "references/console-f10-mise-en-avant/a-6-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route de l’écran."
   },
   {
    "page": "console-f10-mise-en-avant",
@@ -113,7 +119,8 @@
     "bureau-1440": "references/console-f10-mise-en-avant/a-7-bureau-1440.json",
     "bureau-1280": "references/console-f10-mise-en-avant/a-7-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route de l’écran."
   },
   {
    "page": "console-f10-mise-en-avant",
@@ -141,7 +148,8 @@
     "bureau-1440": "references/console-f10-mise-en-avant/a-9-bureau-1440.json",
     "bureau-1280": "references/console-f10-mise-en-avant/a-9-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route et l’état vide de l’écran."
   },
   {
    "page": "console-f10-mise-en-avant",
@@ -155,7 +163,8 @@
     "bureau-1440": "references/console-f10-mise-en-avant/a-10-bureau-1440.json",
     "bureau-1280": "references/console-f10-mise-en-avant/a-10-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "motif_route": "Complété le 2026-12-04 (AC-F1, clôture) : au téléphone, la maquette de cet écran dessine la liste des annonces (`AnnoncesTelephone`, f10-mise-en-avant.tsx) : le téléphone se relève sur `/super-admin/boosts` sans geste ; le bureau garde la route et le blocage de la lecture de l’écran."
   },
   {
    "page": "console-f10-mise-en-avant",

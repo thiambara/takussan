@@ -90,7 +90,7 @@ Lit (aucune route neuve ici, toutes de TCK-3071) :
 - [x] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques (coque, `SousNavigation`) ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 360, aucune pastille d'état ni bouton coupé (`scrollWidth − innerWidth = 0`) ; à 1280, le panneau de détail des tâches s'ouvre sans masquer la colonne « Rejeu » ; à 1024 et 768, pas de défilement horizontal du document.
+- [x] AC-F6 — À 360, aucune pastille d'état ni bouton coupé (`scrollWidth − innerWidth = 0`) ; à 1280, le panneau de détail des tâches s'ouvre sans masquer la colonne « Rejeu » ; à 1024 et 768, pas de défilement horizontal du document. — Mesuré le 2026-12-04 (deux échecs AJOUTÉS sous verrou puis retirés). À 360, `/super-admin/system/health`, `jobs` et `scheduler` : document 0, aucun élément coupé, aucune pastille ni bouton hors de sa boîte. À 1280, panneau d'un échec ouvert (x 800 → 1280) : l'en-tête « Rejeu » (x 600 → 770) reste visible et au premier plan (`elementFromPoint`). À 1024 et 768 : document 0 sur les trois onglets.
 
 ## Hors périmètre
 

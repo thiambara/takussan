@@ -23,13 +23,14 @@
    "ecran": 1,
    "nom": "Étiquettes des agences (sous-filtre)",
    "route": "/super-admin/tags",
-   "persona": "console-super-admin (sous-filtre « Étiquettes des agences »)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-referentiels/a-1-telephone.json",
     "bureau-1440": "references/console-referentiels/a-1-bureau-1440.json",
     "bureau-1280": "references/console-referentiels/a-1-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "sous-filtre « Étiquettes des agences »"
   },
   {
    "page": "console-referentiels",
@@ -37,13 +38,14 @@
    "ecran": 2,
    "nom": "Fusionner un équipement",
    "route": "/super-admin/tags",
-   "persona": "console-super-admin (« Fusionner Clim dans… », cible « Climatisation »)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-referentiels/a-2-telephone.json",
     "bureau-1440": "references/console-referentiels/a-2-bureau-1440.json",
     "bureau-1280": "references/console-referentiels/a-2-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "« Fusionner Clim dans… », cible « Climatisation »"
   },
   {
    "page": "console-referentiels",
@@ -51,13 +53,14 @@
    "ecran": 3,
    "nom": "Supprimer un équipement utilisé",
    "route": "/super-admin/tags",
-   "persona": "console-super-admin (« Supprimer » d'un équipement utilisé et fusionnable)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-referentiels/a-3-telephone.json",
     "bureau-1440": "references/console-referentiels/a-3-bureau-1440.json",
     "bureau-1280": "references/console-referentiels/a-3-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "« Supprimer » d'un équipement utilisé et fusionnable"
   },
   {
    "page": "console-referentiels",
@@ -79,13 +82,14 @@
    "ecran": 5,
    "nom": "Fiche de quartier (photo et texte)",
    "route": "/super-admin/geo",
-   "persona": "console-super-admin (clic sur « Mermoz »)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-referentiels/a-5-telephone.json",
     "bureau-1440": "references/console-referentiels/a-5-bureau-1440.json",
     "bureau-1280": "references/console-referentiels/a-5-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "clic sur « Mermoz »"
   },
   {
    "page": "console-referentiels",
@@ -107,13 +111,14 @@
    "ecran": 7,
    "nom": "Propositions vide",
    "route": "/super-admin/tags/proposals",
-   "persona": "console-super-admin (file vide)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-referentiels/a-7-telephone.json",
     "bureau-1440": "references/console-referentiels/a-7-bureau-1440.json",
     "bureau-1280": "references/console-referentiels/a-7-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "file vide"
   },
   {
    "page": "console-referentiels",
@@ -135,13 +140,14 @@
    "ecran": 9,
    "nom": "Chargement",
    "route": "/super-admin/tags/proposals",
-   "persona": "console-super-admin (--sans-attente-donnees)",
+   "persona": "console-super-admin",
    "references": {
     "telephone": "references/console-referentiels/a-9-telephone.json",
     "bureau-1440": "references/console-referentiels/a-9-bureau-1440.json",
     "bureau-1280": "references/console-referentiels/a-9-bureau-1280.json"
    },
-   "gele_le": "2026-12-03"
+   "gele_le": "2026-12-03",
+   "etat": "--sans-attente-donnees"
   },
   {
    "page": "console-referentiels",
@@ -165,8 +171,112 @@
   "defiler": null,
   "perturber": null
  },
- "roles": [],
- "zones": [],
+ "roles": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de la table des équipements",
+   "maquette": {
+    "boiteDe": "Icône",
+    "min": 36
+   },
+   "produit": {
+    "boiteDe": "Icône",
+    "min": 36
+   }
+  },
+  {
+   "appareil": "desktop",
+   "nom": "tête de la table des quartiers",
+   "maquette": {
+    "boiteDe": "Photo",
+    "min": 36
+   },
+   "produit": {
+    "boiteDe": "Photo",
+    "min": 36
+   }
+  },
+  {
+   "appareil": "desktop",
+   "nom": "ligne de la table ou de la file (la première qui porte « Renommer »)",
+   "maquette": {
+    "boiteDe": "Renommer",
+    "min": 36
+   },
+   "produit": {
+    "boiteDe": "Renommer",
+    "min": 36
+   }
+  },
+  {
+   "appareil": "desktop",
+   "nom": "dialogue (fusion, suppression)",
+   "maquette": {
+    "boiteDe": "Annuler",
+    "min": 150
+   },
+   "produit": {
+    "boiteDe": "Annuler",
+    "min": 150
+   },
+   "contenu": false
+  },
+  {
+   "appareil": "desktop",
+   "nom": "fiche de quartier",
+   "maquette": {
+    "boiteDe": "Texte de la page",
+    "min": 500
+   },
+   "produit": {
+    "boiteDe": "Texte de la page",
+    "min": 500
+   },
+   "contenu": false
+  },
+  {
+   "appareil": "mobile",
+   "nom": "ligne de la liste (téléphone)",
+   "maquette": {
+    "boiteDe": " annonce",
+    "min": 50
+   },
+   "produit": {
+    "boiteDe": " annonce",
+    "min": 50
+   }
+  }
+ ],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64,
+   "motif_zone": "560 px de large, comme TCK-3048 : à droite, la fiche de quartier de la maquette (a-5) couvre la page depuis le haut (x 880 à 1440 ; x 720 à 1280, d’où 5,3 % de la zone sur a-5 à 1280, choix de mise en page côte à côte écrit dans AC-F6). Sans objet sous un dialogue (a-2, a-3 : celui de la maquette commence à 72 px et recouvre le bas de la zone ; position de `ui/Dialog`, catégorie 2)."
+  },
+  {
+   "appareil": "desktop",
+   "nom": "onglets de la page (les deux premiers)",
+   "x": 300,
+   "y": 94,
+   "w": 240,
+   "h": 40,
+   "sauf": [
+    {
+     "nom": "trait de l’onglet actif",
+     "x": 0,
+     "y": 33,
+     "w": 240,
+     "h": 2
+    }
+   ],
+   "motif_sauf": "Maquette : le trait de l’onglet actif est écrit (`after:bg-primary`, `OngletsCompte`, f11-pieces.tsx l. 105) mais rogné par le `overflow-x-auto` de sa propre rangée (`after:-bottom-px`) — l’image gelée n’en a aucun, le produit le peint (2 px terracotta au-dessus du filet) : incohérence de la maquette (ADR-0106 § 2). Seul ce trait est retiré ; libellés, encres et filet restent jugés. Zone sans objet sur la page réservée (a-10), sous un dialogue (a-2, a-3 : celui de la maquette est à 72 px du haut et couvre la rangée) et au chargement (a-9 : la maquette allume « Équipements et tags », le produit « Propositions », catégorie 5 déjà écrite).",
+   "motif_zone": "La zone s’arrête après « Quartiers » : la suite de la rangée suit la donnée — la pastille de « Propositions » porte le compte de la base (« 5 » dessiné, 1 ou 0 en dev ; à 0 elle disparaît et « Valeurs métier » remonte de 24 px, 3,3 % de la rangée entière sur a-4, a-5, a-8)."
+  }
+ ],
  "alias": {
   "Nouveau tag": "Nouvel équipement",
   "Étiquette": "Étiquettes des agences"

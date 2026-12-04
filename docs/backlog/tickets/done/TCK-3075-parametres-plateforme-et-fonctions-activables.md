@@ -96,7 +96,7 @@ et `meta.profile_types: [..]` (la liste fermée des rôles ciblables, `profileTy
 - [x] AC-F3 — Rien ne manque sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, sommaire et sections côte à côte, la barre collante ne masque aucun champ (marge basse) ; à 1024 et 768, `scrollWidth − innerWidth = 0` ; à 360, aucune valeur coupée.
+- [x] AC-F6 — À 1280, sommaire et sections côte à côte, la barre collante ne masque aucun champ (marge basse) ; à 1024 et 768, `scrollWidth − innerWidth = 0` ; à 360, aucune valeur coupée. — Mesuré le 2026-12-04 : `/super-admin/settings` à 1280, sommaire (x 309, 200 px) et sections (x 538, 714 px) côte à côte ; une modification posée, la page au bas : barre à 845 px, dernier réglage à 806 px, aucun champ visible sous la barre. À 1024 et 768, `scrollWidth − innerWidth = 0` (barre à 845 et 843, dernier champ à 806 et 799). À 360, ni élément coupé ni ellipse sur toute la page.
 
 ## Hors périmètre
 

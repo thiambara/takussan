@@ -93,7 +93,7 @@ Le super-admin retrouve n'importe quel bien de n'importe quelle agence, voit d'u
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, table et fiche ouverte côte à côte sans défilement horizontal du document (la table défile dans sa boîte au besoin) ; sous 1280, la fiche en panneau superposé ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, table et fiche ouverte côte à côte sans défilement horizontal du document (la table défile dans sa boîte au besoin) ; sous 1280, la fiche en panneau superposé ; à 1024 et 768, `scrollWidth − innerWidth = 0`. — Mesuré le 2026-12-04 : `/super-admin/properties`, fiche ouverte. À 1280, côte à côte : colonne de la table x 309 · 512 px (la table de 642 px défile dans sa boîte), fiche x 831 · 420 px ; `scrollWidth − innerWidth = 0`. À 1024 et 768, la fiche est un panneau `fixed` superposé à droite (x 604 et 348, 420 px), document 0.
 
 ## Tests attendus
 

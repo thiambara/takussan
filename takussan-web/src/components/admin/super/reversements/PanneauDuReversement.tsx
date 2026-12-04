@@ -89,7 +89,7 @@ export function PanneauDuReversement({ payoutId, lecture = false, retour, surFer
         'flex min-w-0 flex-col bg-card',
         lecture
           ? ''
-          : 'sticky top-4 max-h-[calc(100dvh-8rem)] w-[22.5rem] flex-none self-start rounded-xl border border-border',
+          : 'w-full rounded-xl border border-border max-xl:mt-4 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-8rem)] xl:w-[22.5rem] xl:flex-none xl:self-start',
         className,
       )}
     >

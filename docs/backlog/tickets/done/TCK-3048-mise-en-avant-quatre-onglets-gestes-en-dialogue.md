@@ -80,12 +80,12 @@ Le super-admin règle les prix, offre et annule **sans se tromper de bien** (il 
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3048.json` : les douze écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3048.json` : les douze écrans de l'approche a, persona et route, état reproduit, rôles des composants, zones identiques, alias ; références **gelées par ce ticket**.
 - [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, la table Annonces garde ses sept colonnes sans défilement horizontal (Bien tronque) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, la table Annonces garde ses sept colonnes sans défilement horizontal (Bien tronque) ; à 360, 1024 et 768, `scrollWidth − innerWidth = 0`. — Mesuré le 2026-12-04 : `/super-admin/boosts` à 1280, table Annonces de 940 px, sept colonnes (Bien 150 · Agence 160 · Offre 190 · Statut 180 · Reste 64 · Payé 100 · Actions 96), débord de boîte 0, Bien en ellipse (« Propriété Premium Featured ») ; `scrollWidth − innerWidth = 0` à 360, 768 et 1024 (la table défile dans sa boîte, 106 et 128 px).
 
 ## Hors périmètre
 
@@ -168,3 +168,11 @@ Rapports, côte-à-côte et rideaux : `takussan-web/.fidelite/TCK-3048/clo3/` (`
 **Coque (signalé, non corrigé)** : au téléphone, 20 px entre la barre d'onglets et les tuiles contre 12 dans la maquette (`PageDeConsole` avec `sousNavigation` ; la rangée d'onglets est au même endroit, 60 → 102, des deux côtés) ; c'est la seule page de la famille où l'écart dépasse les +4 px décidés par le gel.
 
 **Critères** : AC-F2 coché, AC-F3 coché, AC-F4 reste coché (zones ≤ 0,45 %, réservé à part).
+
+#### AC-F1 — fiche complétée (clôture finale, 2026-12-04)
+
+Re-comparaison des relevés de la clôture ci-dessus (inchangés : aucune page de ce ticket n'a changé depuis) contre la fiche complétée ; rapports et rideaux `takussan-web/.fidelite/F1F5/apres/TCK-3048/<écran>-<appareil>/rideau.html` (non versionné), l'avant dans `takussan-web/.fidelite/F1F5/avant/TCK-3048/`. Aucun écran manquant : la fiche couvre les 12 écrans de l'approche a du catalogue, × téléphone, 1440 et 1280, références gelées par ce ticket.
+
+**Complété** : pour les écrans 1 à 7, 9 et 10, `motif_route` — la maquette dessine au téléphone la liste des annonces (`AnnoncesTelephone`), le téléphone se relève donc sur `/super-admin/boosts`, sans geste ni dialogue ; c'est ainsi que la clôture l'a relevé (`clo3/prod-a-*-telephone.json`). Persona par écran déjà juste (`console-super-admin`, `console-support` pour a-11 : la maquette dessine chaque écran au même niveau sur les deux appareils, aucun `persona_par_appareil`). Rôles, zones et alias inchangés. **Comptes inchangés** sur les 36 comparaisons (même tableau) : AC-F2, F3, F4 ne bougent pas.
+
+Note sur l'outil (catégorie 5) : un rôle introuvable des deux côtés d'un écran sort en « absent de la maquette » (`dialogue du geste` hors dialogue, `courbe et table de la mesure` hors Mesure) ; ces lignes ne désignent aucun élément.

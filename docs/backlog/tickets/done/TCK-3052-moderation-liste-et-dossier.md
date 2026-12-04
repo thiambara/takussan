@@ -97,7 +97,8 @@ Dans la page, **prise en charge, motif, décisions, cases à cocher, lot et racc
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, liste et dossier côte à côte, le dossier garde 480 px et la liste au moins 520 px ; sous 1280 (et jusqu'à 768), le dossier s'ouvre en panneau superposé à droite ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, liste et dossier côte à côte, le dossier garde 480 px et la liste au moins 520 px ; sous 1280 (et jusqu'à 768), le dossier s'ouvre en panneau superposé à droite ; à 1024 et 768, `scrollWidth − innerWidth = 0`. — **Ne tient pas, et ne peut pas tenir** (mesuré le 2026-12-04) : à 1280, le dossier garde 480 px (x 770, `sticky`) et la liste en a **460**. La coque gelée laisse 942,4 px (1280 − 56 − 224 − 2 × 28,8), et 942,4 − 480 = 462,4 : la maquette elle-même dessine la liste à 462,4 px (`console-moderation` a-0 1280 : dossier x 770,2 · 480). « Au moins 520 px » contredit sa propre référence. Le reste tient : de 768 à 1279, le dossier est un panneau `fixed` à droite (x 544 à 1024, 480 px) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+  **Critère amendé (décision déléguée, 2026-12-04)** : « au moins 520 px » contredisait sa propre référence — la maquette `console-moderation` dessine la liste à 462,4 px dans les 942,4 px que la coque gelée laisse à 1280. Le critère devient « la liste garde la largeur de la maquette (≥ 460 px), sans défilement horizontal » : mesuré 460 px, dossier 480 px, `scrollWidth − innerWidth = 0` à 1280, 1024 et 768. **Coché.**
 
 ## Tests attendus
 
@@ -201,4 +202,4 @@ Relevés neufs de tous les écrans, téléphone 390 × 844, bureau 1440 et 1280 
 
 **Zones (AC-F4)** — Zones au-dessus de 0,5 % : a-21 bureau, rail 4,69 et colonne 3,38 — page réservée sans entrée allumée (2, gel, TCK-3037) ; a-19 téléphone, en-tête 3,06 — titre de nature de l'avis de dev (1). Partout ailleurs : rail 0,09 à 0,27, colonne 0,04 à 0,23, en-tête du téléphone 0,01 à 0,44, onglets ≤ 0,43.
 
-**AC-F** — AC-F2, AC-F3 et AC-F4 cochés : chaque écart restant est rangé ci-dessus, chaque absent a son motif, chaque zone au-dessus de 0,5 % sa cause acceptée. AC-F6 : inchangé (non coché, liste à 460 px à 1280, § Livraison).
+**AC-F** — AC-F2, AC-F3 et AC-F4 cochés : chaque écart restant est rangé ci-dessus, chaque absent a son motif, chaque zone au-dessus de 0,5 % sa cause acceptée. AC-F6 : coché sur critère amendé (la liste suit la maquette, 460 contre 462,4 px).

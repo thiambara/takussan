@@ -85,7 +85,7 @@ Existant : `admin.notification-templates.index|show|update|preview` (`routes/api
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3058.json` : les sept écrans de l'approche a, persona (`super_admin` ; `support` pour « Réservé ») et route, état reproduit, rôles des composants de données (liste, éditeur, aperçu), zones identiques (coque), alias.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3058.json` : les sept écrans de l'approche a, persona (`super_admin` ; `support` pour « Réservé ») et route, état reproduit, rôles des composants de données (liste, éditeur, aperçu), zones identiques (coque), alias.
 - [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques (coque) ≤ 0,5 % de pixels différents.
@@ -166,3 +166,9 @@ Relevés neufs de tous les écrans, téléphone 390 × 844, bureau 1440 et 1280 
 **Zones (AC-F4)** — Zones au-dessus de 0,5 % : a-3 téléphone, en-tête 97,78 et barre 99,71 — voile de `ui/Dialog` (2) ; a-6 bureau, colonne 3,34 — page réservée (2, gel) ; **a-6 téléphone, en-tête 5,45** — la maquette de la page réservée écrit dans la barre le titre long « Modèles de notification » ; le produit y met le libellé court « Modèles » (`nav.superAdmin.itemsCourts.templates`, relevé `.fidelite/CONF3/TCK-3058/prod-a-6-telephone.json`), comme les autres maquettes de la famille : choix écrit dans ADR-0142 (amendement du 2026-12-03, « le libellé COURT de l'entrée quand l'inventaire en a un »), catégorie 4. Partout ailleurs : rail 0,09 à 0,27, colonne 0,04 à 0,15, en-tête du téléphone 0,01, onglets ≤ 0,45.
 
 **AC-F** — AC-F2, AC-F3 et AC-F4 cochés (session, 2026-12-04 : l'en-tête de a-6 diffère par un choix écrit, catégorie 4 ; le rapport de la passe l'avait lu à l'envers). AC-F6 : coché, inchangé.
+
+#### AC-F1 — fiche complétée (clôture finale, 2026-12-04)
+
+Re-comparaison des relevés de la clôture ci-dessus (inchangés : aucune page de ce ticket n'a changé depuis) contre la fiche complétée ; rapports et rideaux `takussan-web/.fidelite/F1F5/apres/TCK-3058/<écran>-<appareil>/rideau.html` (non versionné), l'avant dans `takussan-web/.fidelite/F1F5/avant/TCK-3058/`. Aucun écran manquant : la fiche couvre les 7 écrans de l'approche a du catalogue, × téléphone, 1440 et 1280, références gelées par ce ticket.
+
+**Complété** : `persona` ne porte que le nom de la persona de l'outil (`console-super-admin`, `console-support` pour a-6) ; l'état qui la suivait entre parenthèses (canal SMS, frappe dans le corps, dialogue d'abandon, après « Enregistrer », liste retenue) passe dans `etat` de l'écran. La maquette dessine chaque écran au même niveau sur les deux appareils : aucun `persona_par_appareil`. Rôles (liste, éditeur, aperçu), zones (coque, par `etend`) et alias étaient déjà là. **Comptes inchangés** sur les 21 comparaisons : AC-F2, F3, F4 ne bougent pas.

@@ -90,12 +90,12 @@ Relevé du 2026-12-03 (à re-mesurer) : `agencies/[id]/page.tsx` (22, page serve
 
 **Fidélité au pixel** ([ADR-0106](../../../adr/0106-la-maquette-retenue-fait-foi-au-pixel.md)) :
 
-- [ ] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3084.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
+- [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3084.json` : les neuf écrans de l'approche a, persona et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références **gelées par ce ticket**.
 - [x] AC-F2 — Zéro écart non expliqué à 360 et 390 × 844, à 1280 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
 - [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
-- [ ] AC-F6 — À 1280, l'en-tête tient sur trois lignes au plus et la table d'équipe garde ses quatre colonnes ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
+- [x] AC-F6 — À 1280, l'en-tête tient sur trois lignes au plus et la table d'équipe garde ses quatre colonnes ; à 1024 et 768, `scrollWidth − innerWidth = 0`. — Mesuré le 2026-12-04 : `/super-admin/agencies/1?onglet=equipe` à 1280, en-tête sur deux lignes (54 px), table d'équipe à quatre colonnes visibles (Nom, Rôle, Dernière connexion, Double authentification) ; à 1024 et 768, trois lignes et `scrollWidth − innerWidth = 0`.
 
 ## Hors périmètre
 
@@ -176,3 +176,27 @@ AC-F1 et AC-F6 ne sont pas l'objet de cette clôture et restent tels quels.
 - **5 · Appariement de l'outil** : cellule `td` de 40 px de la maquette appariée à la pastille du produit (`hauteur 40 → 22`, `fond`, `rayon`, `marges`) ; libellés appariés à un homonyme d'une autre région (en-tête de colonne et libellé de dialogue, puce et ligne) ; écrans du téléphone sans `ligne …` déclarée côté maquette (`AM ligne …`).
 
 **AC-F3 — absents, motif commun** : « Aller au contenu principal » (lien d'évitement `sr-only` du produit, absent des maquettes) et « Service dégradé » (pastille de la colonne quand le courrier de dev est en repli, état de l'environnement) sont absents de la maquette sur tous les écrans. Le fil « … » de la maquette contre « Retour aux … » du produit est l'en-tête de détail de la coque (ADR-0142, coque gelée). Tout autre absent est nommé ci-dessous avec sa catégorie.
+
+#### AC-F1 — fiche complétée (clôture finale, 2026-12-04)
+
+Re-comparaison des relevés de la clôture ci-dessus (inchangés : aucune page de ce ticket n'a changé depuis) contre la fiche complétée ; rapports et rideaux `takussan-web/.fidelite/F1F5/apres/TCK-3084/<écran>-<appareil>/rideau.html` (non versionné), l'avant dans `takussan-web/.fidelite/F1F5/avant/TCK-3084/`. Aucun écran manquant : la fiche couvre les 9 écrans de l'approche a du catalogue, × téléphone, 1440 et 1280, références gelées par ce ticket.
+
+**Complété** :
+- `persona` : `super-admin` n'est pas une persona de l'outil (`personas.json`) — les relevés de la clôture sont tous en `console-super-admin` ; la fiche le dit maintenant.
+- **Écrans 6 et 7** : `persona_par_appareil` `{ telephone: console-super-admin }` et son motif — la maquette téléphone est l'aperçu du super-admin (`TelApercu`, `niveau="super"`), relevé à ce niveau (ADR-0142, amendement du 2026-12-04) ; le bureau garde `console-viewer` / `console-support`. Chaque écran porte aussi `motif_route` (le téléphone se relève sur `/super-admin/agencies/1`) et, pour a-0, a-1, a-5, a-8, son `etat` (agence semée nommée, jamais un id).
+- **Rôles** : les deux rôles étaient des sélecteurs CSS que l'outil ne résout pas (`choisir` ne lit que `boiteDe`, `slot`, `zone`, `texte`) — ils sortaient « absent de la maquette » sur les 27 comparaisons. Réécrits : tuile de santé (la première, par son libellé de chaque côté) et table d'équipe (bureau).
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels |
+|---|---|---|---|---|
+| a-0 · 1440 / 1280 | 75 | 29 | 6 · 14 | 3,79 / 4,05 |
+| a-1 · 1440 / 1280 | 71 | 25 | 11 · 26 | 4,89 / 5,12 |
+| a-2 · 1440 / 1280 | 71 | 37 | 1 · 12 | 7,4 / 7,52 |
+| a-3 · 1440 / 1280 | 71 | 46 | 5 · 16 | 10,98 / 11,65 |
+| a-4 · 1440 / 1280 | 71 | 43 | 1 · 16 | 19,64 / 21,55 |
+| a-5 · 1440 / 1280 | 69 | 30 | 6 · 25 | 4,89 / 5,23 |
+| a-6 · 1440 / 1280 | 47 | 15 | 2 · 9 | 2,41 / 2,66 |
+| a-7 · 1440 / 1280 | 55 | 23 | 25 · 13 | 3,14 / 3,45 |
+| a-8 · 1440 · 1280 | 71 · 70 | 30 · 31 | 5 · 15 | 7,24 / 7,42 |
+| a-0 à a-8 · téléphone | 9 | 11 | 5 · 15 | 15,71 |
+
+Zones inchangées. **Lignes neuves, classées** : tuile 91 → 72 px et sa sous-ligne (« sur 214 · quota… », « 37 hors ligne… ») absente : six chiffres servis par TCK-3080 sans sous-ligne (4, `## Livraison`) ; chiffre 21 → 22 px et libellé 18 → 17,1 d'interligne (même tuile, 4) ; tuile du téléphone 94 px plus bas (en-tête plus haut d'une ligne, données de l'agence, 1) ; table d'équipe 318 → 438 et 78 → 118 px (10 membres affichés contre 7, et une ligne de plus sur l'agence 4 : 1) ; rôle introuvable des deux côtés (tuile hors Aperçu, table hors Équipe : 5, outil). AC-F2, F3, F4 restent cochés.
