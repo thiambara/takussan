@@ -48,6 +48,23 @@ Relevé réseau du prototype sur `/app/notifications` : la liste arrive par serv
 
 ⇒ **L'option (a) « même données des deux côtés par interception » ne se généralise pas.** Le prototype garde `--fixtures` (codé, non éprouvé faute de cible) et `--horloge` (Date figée côté navigateur — ne fige pas les dates rendues par le serveur, non éprouvé).
 
+> **Mise à jour du 2026-12-04 (clôture de la famille 13, TCK-3072/TCK-3074) — `--fixtures` est dans l'outil versionné, et éprouvé.**
+> Le prototype n'avait jamais été porté : l'outil versionné ne savait que `--bloquer`. `releve --fixtures <f.json>`
+> (`scripts/fidelite/fidelite.mjs`) intercepte au **stade réponse** (`Fetch.enable`, `requestStage: 'Response'`) les
+> lectures que le **navigateur** fait au BFF (`/api/super-admin/…`, même origine) : statut et en-têtes réels gardés,
+> seul le corps change — `"corps"` le remplace, `"modifier"` (corps de fonction `(j) => j`, joué dans Node) part de la
+> vraie réponse, ce qui est préféré : ne change que ce qui fait l'état. Le relevé porte `meta.fixtures` (fichier et
+> motifs réellement appliqués). **Preuve par ablation**, `/super-admin/system/health` au bureau 1440, même commande :
+> sans le drapeau, « 1 service dégradé : E-mail — Aucun envoi réel (pilote de test) » (le courrier de dev part dans le
+> journal) ; avec `[{ "motif": "*/api/super-admin/health", "modifier": "j.data.mail = { …, status: 'ok' }; j.data.status = 'ok'; return j;" }]`,
+> « Tout fonctionne · 15 services » et la pastille « Service dégradé » de la coque disparaît (même clé de requête).
+> **Usage** : un état que la base partagée ne peut pas montrer sans écrire ou sans gêner les autres (« tout va bien »
+> quand le courrier de dev est au journal, une maintenance programmée ou en cours — la poser fermerait l'API partagée —,
+> un planificateur vide). Un état qu'on peut semer en **ajoutant** des lignes se sème (README, « Base de dev ») : la
+> doublure ne prouve pas que l'API rend cette forme. **Limite inchangée** : ce que le serveur Next lit lui-même (RSC,
+> server actions) n'est pas vu ; une page qui amorce sa lecture côté serveur la réaffiche avant que la doublure joue.
+> Fichiers de la passe : `$S/clo13/fx/*.json` (scratchpad de session) ; les tickets les citent.
+
 **Ce que la structure rend inutile** : comparer les données. La comparaison structurelle compare ce que le ticket doit rendre fidèle — la **forme** (marges, rayons, bordures, couleurs, typographie, hauteurs, espacements) — sur des éléments appariés par leur **rôle**, sans regarder le texte des données.
 
 ### 1.3 Déterminisme — mesuré

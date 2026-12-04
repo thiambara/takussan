@@ -71,7 +71,7 @@ export function AiProvidersPanel() {
   };
 
   const columns: DataTableColumn<AiProvider>[] = [
-    { id: 'name', header: t('name'), cell: (row) => <span className="font-medium">{row.legal_name}</span> },
+    { id: 'name', header: t('name'), cell: (row) => <span className="font-semibold">{row.legal_name}</span> },
     {
       id: 'status',
       header: tIa('cle'),
@@ -102,7 +102,7 @@ export function AiProvidersPanel() {
         return (
           <div className="flex flex-col items-end gap-1">
             <Geste geste="platform.ai.manage">
-              <Button size="sm" variant="outline" disabled={!row.selectable || test.isPending} onClick={() => test.mutate(row.key)}>{t('test')}</Button>
+              <Button size="sm" variant="outline" className="h-[1.75rem] gap-1.5 px-2.5 text-detail leading-normal" disabled={!row.selectable || test.isPending} onClick={() => test.mutate(row.key)}>{t('test')}</Button>
             </Geste>
             {result ? (
               result.ok ? (

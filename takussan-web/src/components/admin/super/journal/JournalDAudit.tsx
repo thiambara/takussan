@@ -217,11 +217,11 @@ function LigneDuJournal({ a, choisie, onOuvrir }: { readonly a: ActiviteNommee; 
         aria-current={choisie || undefined}
         className={cn(
           'flex w-full items-start gap-3 px-4 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring max-md:min-h-16',
-          'md:h-10 md:items-center md:gap-4 md:py-0 md:text-ui',
+          'md:h-11 md:items-center md:gap-4 md:py-0 md:text-ui',
           choisie && 'bg-primary/[0.06] shadow-[inset_2px_0_0_var(--primary)]',
         )}
       >
-        <span className="w-11 flex-none tabular-nums text-muted-foreground max-md:hidden">{f.heure(a.at)}</span>
+        <span className="w-[2.75rem] flex-none tabular-nums text-muted-foreground max-md:hidden">{f.heure(a.at)}</span>
         <span className="min-w-0 flex-1">
           <span className="block leading-snug max-md:line-clamp-2 max-md:text-[0.9375rem] md:truncate" data-testid="phrase-d-action">
             {phrase(a)}
@@ -235,7 +235,7 @@ function LigneDuJournal({ a, choisie, onOuvrir }: { readonly a: ActiviteNommee; 
           </span>
         ) : null}
         {famille ? (
-          <span className="inline-flex h-5.5 w-40 flex-none items-center justify-center truncate rounded-full bg-muted px-2 text-xs text-muted-foreground max-md:hidden">
+          <span className="inline-flex h-[1.375rem] w-[10rem] flex-none items-center justify-center truncate rounded-full bg-foreground/7 px-2 text-detail leading-normal font-medium text-encre-douce max-md:hidden">
             {famille}
           </span>
         ) : null}
@@ -250,7 +250,7 @@ function LigneDuJournal({ a, choisie, onOuvrir }: { readonly a: ActiviteNommee; 
 
 function Ligne({ libelle, children }: { readonly libelle: string; readonly children: React.ReactNode }) {
   return (
-    <div className="flex gap-3 border-b border-border py-2 text-sm last:border-b-0">
+    <div className="flex gap-3 border-b border-border py-2 text-ui last:border-b-0">
       <dt className="w-20 flex-none text-muted-foreground">{libelle}</dt>
       <dd className="min-w-0 flex-1">{children}</dd>
     </div>
@@ -281,6 +281,8 @@ function PanneauDEntree({
 
   return (
     <PanneauDroit
+      // La maquette `console-f13-journal` a-1 dessine le panneau à 420 px (le jeton `w-panneau` en vaut 480).
+      className="xl:w-[26.25rem]!"
       open={a !== null}
       onOpenChange={(ouvert) => {
         if (!ouvert) onFermer();
@@ -323,7 +325,7 @@ function PanneauDEntree({
           </dl>
           {(a.changes ?? []).length > 0 ? (
             <section>
-              <h3 className="mb-1.5 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t('panneau.changement')}</h3>
+              <h3 className="mb-1.5 text-detail leading-normal font-semibold tracking-[0.06em] text-muted-foreground uppercase">{t('panneau.changement')}</h3>
               <div className="divide-y divide-border rounded-lg border border-border bg-muted/40 px-3" data-testid="avant-apres">
                 {(a.changes ?? []).map((c) => (
                   <AvantApres key={c.field} libelle={champ(a, c.field)} avant={valeur(c.field, c.before)} apres={valeur(c.field, c.after)} />
@@ -355,7 +357,7 @@ function PanneauDEntree({
               </pre>
             ) : null}
           </details>
-          <p className="text-xs text-muted-foreground">{t('panneau.immuable')}</p>
+          <p className="text-detail leading-normal text-muted-foreground">{t('panneau.immuable')}</p>
         </div>
       ) : null}
     </PanneauDroit>
@@ -513,7 +515,7 @@ export function JournalDAudit() {
             <FiltreObjet valeur={objet} onChange={changer(setObjet)} />
             <Select value={periode} onValueChange={(v) => v !== null && changer(setPeriode)(v as Periode)} items={optionsPeriode}>
               <SelectTrigger aria-label={t('filtres.periode')} className="w-full bg-card md:w-auto">
-                <span className="text-muted-foreground">{t('filtres.libelle', { nom: t('filtres.periode') })}</span>
+                <span className="font-normal text-muted-foreground">{t('filtres.libelle', { nom: t('filtres.periode') })}</span>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -576,7 +578,7 @@ export function JournalDAudit() {
               <span className="inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <SearchX className="size-6" strokeWidth={1.6} aria-hidden="true" />
               </span>
-              <p className="mt-4 text-base font-semibold">{filtresPoses || sensibles ? t('vide.titre') : t('vide.journal')}</p>
+              <p className="mt-4 text-action leading-normal font-semibold">{filtresPoses || sensibles ? t('vide.titre') : t('vide.journal')}</p>
               {filtresPoses ? (
                 <>
                   <p className="mt-1 text-sm text-muted-foreground">{t('vide.detail')}</p>
@@ -591,7 +593,7 @@ export function JournalDAudit() {
           <div className="space-y-4" aria-label={t('listeAria')} data-testid="journal-d-audit">
             {groupes.map((g) => (
               <section key={g.jour} aria-label={titreDuJour(g.jour)}>
-                <h2 className="pb-1.5 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">{titreDuJour(g.jour)}</h2>
+                <h2 className="pb-1.5 text-detail leading-normal font-semibold tracking-[0.06em] text-muted-foreground uppercase">{titreDuJour(g.jour)}</h2>
                 <ul className="divide-y divide-border border-y border-border bg-card max-md:-mx-4 md:rounded-xl md:border">
                   {g.entrees.map((a) => (
                     <LigneDuJournal key={a.id} a={a} choisie={a.id === ouverte} onOuvrir={() => setOuverte(a.id)} />

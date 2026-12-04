@@ -41,6 +41,16 @@ const GESTE_DE_REGLAGE = 'platform.ai.manage' as const;
  * second facteur (il rouvre, il ne coupe rien) ; « Réglages » garde le modèle forcé, le plafond, l'aide du défaut et
  * l'équivalent F CFA. Au téléphone : en lignes, en lecture, sans aucun geste.
  */
+/**
+ * La table des usages reprend la table de la maquette `console-f13-ia` a-1 : `ui/table` ne pose ni marge de cellule ni
+ * style d'en-tête ; 13 px, cellules `px-3` (`pl-4`/`pr-4` aux bords), filet sous chaque cellule, en-têtes de 11 px en
+ * capitales, petits boutons de ligne de 28 px.
+ */
+const TABLE_DE_CONSOLE =
+  'text-ui [&_tr]:border-0 [&_td]:border-b [&_td]:border-border [&_th]:border-b [&_th]:border-border [&_td]:px-3 [&_th]:px-3 [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4';
+const ENTETE_DE_CONSOLE = 'h-10 hover:bg-transparent [&>th]:text-[0.6875rem] [&>th]:font-semibold [&>th]:tracking-[0.05em] [&>th]:text-muted-foreground [&>th]:uppercase';
+const BOUTON_DE_LIGNE = 'h-[1.75rem] gap-1.5 px-2.5 text-detail leading-normal';
+
 export function AiUsagesPanel() {
   const t = useTranslations('superAdmin.ia.usages');
   const tRoles = useTranslations('superAdmin.pages.ai.roles.names');
@@ -136,9 +146,9 @@ export function AiUsagesPanel() {
       <p className="p-4 text-[0.8125rem] text-muted-foreground">{t('auBureau')}</p>
     </div>
   ) : (
-    <Table className="min-w-[56rem]" aria-label={t('legende')}>
+    <Table className={cn('min-w-[56rem]', TABLE_DE_CONSOLE)} aria-label={t('legende')}>
       <TableHeader>
-        <TableRow>
+        <TableRow className={ENTETE_DE_CONSOLE}>
           <TableHead>{t('colonnes.usage')}</TableHead>
           <TableHead className="w-[9.375rem]">{t('colonnes.role')}</TableHead>
           <TableHead className="w-[13.125rem]">{t('colonnes.aujourdhui')}</TableHead>
@@ -148,13 +158,13 @@ export function AiUsagesPanel() {
       </TableHeader>
       <TableBody>
         {groupes.map((g) => [
-          <TableRow key={`domaine-${g.domaine}`} className="h-8 bg-muted/40 hover:bg-muted/40">
+          <TableRow key={`domaine-${g.domaine}`} className="h-[2rem] bg-muted/40 hover:bg-muted/40">
             <TableCell colSpan={5} className="py-0 text-detail font-semibold tracking-[0.05em] text-muted-foreground uppercase">
               {t(`domaines.${g.domaine}`)}
             </TableCell>
           </TableRow>,
           ...g.usages.map((u) => (
-            <TableRow key={u.key} data-usage={u.key} className={cn('h-12', echouent.has(u.key) && 'bg-warning/[0.07]')}>
+            <TableRow key={u.key} data-usage={u.key} className={cn('h-[3rem]', echouent.has(u.key) && 'bg-warning/[0.07]')}>
               <TableCell className="max-w-0">{nomDeLUsage(u)}</TableCell>
               <TableCell className="text-muted-foreground">
                 {tRoles(u.role)}
@@ -165,11 +175,11 @@ export function AiUsagesPanel() {
               <TableCell className="text-right">
                 <Geste geste={GESTE_DE_REGLAGE}>
                   <div className="flex justify-end gap-2">
-                    <Button size="sm" variant="ghost" onClick={() => { ecrire.reset(); setRegle(u); }}>{t('reglages')}</Button>
+                    <Button size="sm" variant="ghost" className={BOUTON_DE_LIGNE} onClick={() => { ecrire.reset(); setRegle(u); }}>{t('reglages')}</Button>
                     {u.enabled ? (
-                      <Button size="sm" variant="outline" onClick={() => setACouper(u)}>{t('couper')}</Button>
+                      <Button size="sm" variant="outline" className={BOUTON_DE_LIGNE} onClick={() => setACouper(u)}>{t('couper')}</Button>
                     ) : (
-                      <Button size="sm" variant="outline" disabled={ecrire.isPending} onClick={() => ecrire.mutate({ key: u.key, payload: { enabled: true } })}>
+                      <Button size="sm" variant="outline" className={BOUTON_DE_LIGNE} disabled={ecrire.isPending} onClick={() => ecrire.mutate({ key: u.key, payload: { enabled: true } })}>
                         {t('retablir')}
                       </Button>
                     )}

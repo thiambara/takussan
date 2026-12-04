@@ -234,7 +234,7 @@ export function ScheduledTaskTable() {
               <table className="w-full min-w-[56.25rem] table-fixed text-[0.8125rem]" data-testid="lignes-du-planificateur">
                 <caption className="sr-only">{t('legende')}</caption>
                 <thead>
-                  <tr className="h-8 border-b border-border text-left text-[0.6875rem] font-semibold tracking-[0.05em] text-muted-foreground uppercase">
+                  <tr className="h-10 border-b border-border text-left text-[0.6875rem] tracking-[0.05em] text-muted-foreground uppercase [&>th]:font-semibold">
                     <th scope="col" className="px-3 pl-4">{t('colonnes.tache')}</th>
                     <th scope="col" className="w-[7.5rem] px-3">{t('colonnes.domaine')}</th>
                     <th scope="col" className="w-[10.625rem] px-3">{t('colonnes.cadence')}</th>

@@ -202,7 +202,7 @@ export function PageDesIntegrations() {
                 ) : null}
               </p>
               <AgencyCombobox
-                className="w-56"
+                compacte
                 label={t('filtres.agence')}
                 placeholder={t('filtres.toutes')}
                 value={agenceId !== null ? String(agenceId) : ''}
@@ -221,7 +221,7 @@ export function PageDesIntegrations() {
                 items={[{ value: TOUS, label: t('filtres.tous') }, ...fournisseurs.map(([value, label]) => ({ value, label }))]}
               >
                 <SelectTrigger size="sm" aria-label={t('filtres.fournisseur')} className="bg-card">
-                  <span className="text-muted-foreground">{t('filtres.fournisseur')}</span>
+                  <span className="text-muted-foreground">{t('filtres.fournisseur')} :</span>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -304,7 +304,7 @@ function TableDesIntegrations({
       <table className={cn('w-full table-fixed text-[0.8125rem]', etroite ? 'min-w-[27.5rem]' : 'min-w-[56rem]')} data-testid="table-des-integrations">
         <caption className="sr-only">{t('tableCaption')}</caption>
         <thead>
-          <tr className="h-8 border-b border-border text-left text-[0.6875rem] font-semibold tracking-[0.05em] text-muted-foreground uppercase">
+          <tr className="h-10 text-left text-[0.6875rem] tracking-[0.05em] text-muted-foreground uppercase [&>th]:border-b [&>th]:border-border [&>th]:font-semibold">
             <th scope="col" className="px-3 pl-4">{t('colonnes.agence')}</th>
             <th scope="col" className={cn('px-3', etroite ? 'w-[8.125rem]' : 'w-[8.75rem]')}>{t('colonnes.fournisseur')}</th>
             {categories && !etroite ? <th scope="col" className="w-[7.5rem] px-3">{t('colonnes.categorie')}</th> : null}
@@ -312,7 +312,7 @@ function TableDesIntegrations({
             <th scope="col" className={cn('px-3', etroite ? 'w-[8.125rem] pr-4' : 'w-[8.75rem]')}>{t('colonnes.etat')}</th>
             {etroite ? null : (
               <>
-                <th scope="col" className="w-[10rem] px-3 whitespace-nowrap">
+                <th scope="col" className="w-[9.375rem] px-3 whitespace-nowrap">
                   <span title={t('colonnes.derniereUtilisationAide')}>{t('colonnes.derniereUtilisation')}</span>
                 </th>
                 <th scope="col" className="w-[8.75rem] px-3 pr-4">{t('colonnes.controle')}</th>
@@ -329,9 +329,9 @@ function TableDesIntegrations({
                 key={i.id}
                 data-testid={`integration-${i.id}`}
                 onClick={() => surChoisir(i.id)}
-                className={cn('h-10 cursor-pointer border-b border-border last:border-b-0 hover:bg-muted/40', active && 'bg-primary/[0.06]')}
+                className={cn('h-11 cursor-pointer hover:bg-muted/40 [&>td]:border-b [&>td]:border-border', active && 'bg-primary/[0.06]')}
               >
-                <td className="px-3 pl-4">
+                <td className="pr-3 pl-4">
                   <button
                     type="button"
                     aria-label={t('ouvrir', { fournisseur: i.label, agence: lib.agence(i) })}
@@ -484,6 +484,8 @@ function PanneauDIntegration({
   return (
     <>
       <PanneauDroit
+        // La maquette `console-f13-parametres` a-6 dessine le panneau à 440 px (le jeton `w-panneau` en vaut 480).
+        className="xl:w-[27.5rem]!"
         open={integration !== null}
         onOpenChange={(o) => !o && surFermer()}
         titre={titre}

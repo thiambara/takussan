@@ -32,6 +32,9 @@ const GESTE_DE_REGLAGE = 'platform.ai.manage' as const;
  * « Réglé ici ») restent lisibles sous le modèle et le rôle. « Réinitialiser… » passe par le récapitulatif (TCK-3070).
  * Au téléphone : en lecture, sans aucun geste.
  */
+/** Le petit bouton d'une ligne (« Changer… », « Réinitialiser… ») : 28 px, 12 px — maquette `console-f13-ia` a-0. */
+const BOUTON_DE_LIGNE = 'h-[1.75rem] gap-1.5 px-2.5 text-detail leading-normal';
+
 export function AiRolesPanel() {
   const t = useTranslations('superAdmin.ia.roles');
   const tNoms = useTranslations('superAdmin.pages.ai.roles.names');
@@ -55,7 +58,7 @@ export function AiRolesPanel() {
       header: t('colonnes.role'),
       cell: (row) => (
         <span className="flex flex-col">
-          <span className={cn(enIncoherence.has(row.role) ? 'font-semibold' : 'font-medium')}>{tNoms(row.role)}</span>
+          <span className={cn(enIncoherence.has(row.role) && 'font-semibold')}>{tNoms(row.role)}</span>
           <span className="text-detail text-muted-foreground">{row.source === 'database' ? t('sourceConsole') : t('sourceConfig')}</span>
         </span>
       ),
@@ -105,15 +108,16 @@ export function AiRolesPanel() {
             header: t('colonnes.actions'),
             headerSrOnly: true,
             align: 'end' as const,
+            className: 'w-[11.875rem]',
             cell: (row: AiRoleRow) => (
               <Geste geste={GESTE_DE_REGLAGE}>
                 <div className="flex justify-end gap-2">
                   {row.source === 'database' ? (
-                    <Button size="sm" variant="ghost" onClick={() => setAReinitialiser(row)}>
+                    <Button size="sm" variant="ghost" className={BOUTON_DE_LIGNE} onClick={() => setAReinitialiser(row)}>
                       {t('reinitialiser')}
                     </Button>
                   ) : null}
-                  <Button size="sm" variant={enIncoherence.has(row.role) ? 'default' : 'outline'} onClick={() => setModifie(row)}>
+                  <Button size="sm" variant={enIncoherence.has(row.role) ? 'default' : 'outline'} className={BOUTON_DE_LIGNE} onClick={() => setModifie(row)}>
                     {enIncoherence.has(row.role) ? t('choisirUnAutreModele') : t('modifier')}
                   </Button>
                 </div>

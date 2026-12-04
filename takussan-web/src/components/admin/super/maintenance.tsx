@@ -333,23 +333,23 @@ function Historique({ historique }: { readonly historique: readonly MaintenanceP
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
           <table className="w-full min-w-[45rem] text-left text-ui" data-testid="historique">
-            <thead className="border-b border-border text-[0.6875rem] uppercase tracking-[0.06em] text-muted-foreground">
-              <tr className="h-10">
-                <th scope="col" className="w-[13.75rem] px-4 font-semibold">{t('quand')}</th>
-                <th scope="col" className="w-[9.875rem] px-4 font-semibold">{t('mode')}</th>
-                <th scope="col" className="px-4 font-semibold">{t('par')}</th>
-                <th scope="col" className="w-[13.75rem] px-4 font-semibold">{t('issue')}</th>
+            <thead className="text-[0.6875rem] uppercase tracking-[0.06em] text-muted-foreground">
+              <tr className="h-10 [&>th]:border-b [&>th]:border-border">
+                <th scope="col" className="w-[13.75rem] pr-3 pl-4 font-semibold">{t('quand')}</th>
+                <th scope="col" className="w-[10rem] px-3 font-semibold">{t('mode')}</th>
+                <th scope="col" className="px-3 font-semibold">{t('par')}</th>
+                <th scope="col" className="w-[13.75rem] pr-4 pl-3 font-semibold">{t('issue')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {historique.map((h) => {
                 const l = ligne(h);
                 return (
-                  <tr key={h.id} className="h-10">
-                    <td className="px-4 tabular-nums">{l.quand}</td>
-                    <td className="px-4">{l.mode}</td>
-                    <td className="px-4">{l.par}</td>
-                    <td className="px-4 text-muted-foreground">{l.issue}</td>
+                  <tr key={h.id} className="h-11 [&>td]:border-b [&>td]:border-border">
+                    <td className="pr-3 pl-4 tabular-nums">{l.quand}</td>
+                    <td className="px-3">{l.mode}</td>
+                    <td className="px-3">{l.par}</td>
+                    <td className="pr-4 pl-3 text-muted-foreground">{l.issue}</td>
                   </tr>
                 );
               })}

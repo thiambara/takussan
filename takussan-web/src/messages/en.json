@@ -21806,7 +21806,7 @@
         "etatPret": "Ready",
         "etatSansCle": "Provider without a key",
         "etatAucun": "No model",
-        "modifier": "Edit",
+        "modifier": "Change…",
         "choisirUnAutreModele": "Choose another model…",
         "reinitialiser": "Reset…",
         "recapReinitialiser": {

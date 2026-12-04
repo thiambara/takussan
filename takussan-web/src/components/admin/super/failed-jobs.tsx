@@ -275,7 +275,7 @@ export function FailedJobsConsole() {
       <table className={cn('w-full table-fixed text-[0.8125rem]', panneauOuvert ? 'min-w-[27.5rem]' : 'min-w-[53.75rem]')} data-testid="types-en-echec">
         <caption className="sr-only">{tAncien('tableCaption')}</caption>
         <thead>
-          <tr className="h-8 border-b border-border text-left text-[0.6875rem] font-semibold tracking-[0.05em] text-muted-foreground uppercase">
+          <tr className="h-10 border-b border-border text-left text-[0.6875rem] tracking-[0.05em] text-muted-foreground uppercase [&>th]:font-semibold">
             <th scope="col" className={cn('px-3 pl-4', !panneauOuvert && 'w-[16.875rem]')}>{t('colonnes.tache')}</th>
             <th scope="col" className="w-[4.5rem] px-3 text-right">{t('colonnes.echecs')}</th>
             {panneauOuvert ? null : (
