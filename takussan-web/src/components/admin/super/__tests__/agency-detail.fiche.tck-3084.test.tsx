@@ -22,6 +22,20 @@ vi.mock('next/navigation', async () => {
   return { ...navigation, usePathname: () => '/super-admin/agencies/1' };
 });
 
+// Le mock commun ne remplace pas les variables : on les remplace ici, pour lire le nom dans le titre.
+vi.mock('next-intl/server', async () => {
+  const serveur = (await import('@/test/intl')).mockTraductionsServeur();
+  return {
+    ...serveur,
+    getTranslations: async (espace?: string) => {
+      const t = await serveur.getTranslations(espace);
+      return (cle: string, valeurs: Record<string, string> = {}) => t(cle).replace(/\{(\w+)\}/g, (brut, nom: string) => valeurs[nom] ?? brut);
+    },
+  };
+});
+vi.mock('@/lib/session', () => ({ getOperatorToken: async () => 'jeton-operateur' }));
+const pageServeur = await import('@/app/(super-admin)/super-admin/agencies/[id]/page');
+
 const VIEWER: PlatformAbilities = {
   level: 'viewer',
   abilities: ['platform.console.access', 'platform.reports.view', 'platform.health.view', 'platform.agencies.view'],
@@ -380,5 +394,35 @@ describe('AC8 — non-régression', () => {
     expect(await screen.findByTestId('lecture-indisponible')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Retour aux agences' })).toBeInTheDocument();
     expect(screen.queryByText('Server Error')).toBeNull();
+  });
+});
+
+// TCK-3084 — le titre de l'onglet au nom de l'agence, posé par la page SERVEUR, garde de page (TCK-3037) en tête.
+describe('Fiche d’agence — le titre de la page (generateMetadata)', () => {
+  const params = Promise.resolve({ id: '1' });
+
+  it('« Dakar Immo · Console Takussan », lu après la garde ; la fiche ne pose plus de <title> elle-même', async () => {
+    api.sur('GET', '/api/admin/me/abilities', { data: SUPER_ADMIN });
+    api.sur('GET', '/api/admin/agencies/1', { data: AGENCE });
+    expect((await pageServeur.generateMetadata({ params })).title).toBe('Dakar Immo · Console Takussan');
+    const chemins = api.appels().map((a) => a.chemin);
+    expect(chemins.indexOf('/api/admin/me/abilities')).toBeLessThan(chemins.indexOf('/api/admin/agencies/1'));
+
+    monter(SUPER_ADMIN);
+    await screen.findByRole('tablist');
+    expect(document.querySelector('title')).toBeNull();
+  });
+
+  it('sans le geste de la page : le titre générique, et l’agence n’est pas lue', async () => {
+    api.sur('GET', '/api/admin/me/abilities', { data: { level: 'viewer', abilities: ['platform.console.access'] } });
+    api.sur('GET', '/api/admin/agencies/1', { data: AGENCE });
+    expect((await pageServeur.generateMetadata({ params })).title).toBe('Agence · Console Takussan');
+    expect(api.appels('/api/admin/agencies/1')).toHaveLength(0);
+  });
+
+  it('lecture en panne : le titre générique', async () => {
+    api.sur('GET', '/api/admin/me/abilities', { data: SUPER_ADMIN });
+    api.refuser('GET', '/api/admin/agencies/1', 500, { message: 'Server Error' });
+    expect((await pageServeur.generateMetadata({ params })).title).toBe('Agence · Console Takussan');
   });
 });

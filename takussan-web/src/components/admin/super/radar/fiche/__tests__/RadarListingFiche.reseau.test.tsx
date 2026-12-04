@@ -15,13 +15,12 @@ import { rendre } from '@/test/rendu';
 import type { RadarListingDetail } from '@/types/radar';
 import { gestesMasquesAuTelephone } from '../../__tests__/atteignable-au-telephone'; // TCK-3066
 import { RadarListingFiche } from '../RadarListingFiche';
-import { fiche } from './support';
+import { fiche, QUARTIERS, VILLES } from './support';
 
 vi.mock('next/navigation', async () => ({
   ...(await import('@/test/navigation-url')).moduleNavigation,
   usePathname: () => '/super-admin/radar/42',
 }));
-vi.mock('@/lib/queries/referentiel-public', async () => (await import('./mocks')).mockReferentiel());
 
 Element.prototype.scrollIntoView = vi.fn();
 
@@ -34,6 +33,9 @@ const PAGE_VIDE = { data: [], meta: { total: 0, per_page: 6, current_page: 1, la
 
 function monter(detail: RadarListingDetail) {
   api.sur('GET', '/api/admin/radar/listings/42', { data: detail });
+  // Le référentiel géographique du champ « Quartier », servi comme l'API publique le rend.
+  api.sur('GET', '/api/public/geo/cities', { data: VILLES });
+  api.sur('GET', '/api/public/geo/neighborhoods', (appel) => ({ data: appel.requete.get('city') === '1' ? QUARTIERS : [] }));
   api.sur('GET', '/api/admin/radar/listings/42/matches', { data: { photos: { status: 'none', total: 0, done: 0 }, matches: [] } });
   api.sur('GET', '/api/admin/radar/listings', (appel) => (
     appel.requete.get('fields[radar_listings]') === 'id'

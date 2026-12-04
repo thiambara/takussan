@@ -209,10 +209,15 @@ describe('AC3 — le point de santé', () => {
     expect(container.querySelector('[data-onglet="sante"] [data-slot="point-de-sante"]')).toHaveClass('bg-destructive');
   });
 
-  it('bonne : aucun point rouge, l’entrée « Santé » porte le point vert', async () => {
+  // TCK-3072 (AC2) — tout `ok` : le point est ÉTEINT (ni vert ni rouge), dans la colonne, le rail et l'onglet.
+  it('bonne : le point de santé est éteint — aucun point, ni vert ni rouge (TCK-3072 AC2)', async () => {
     chemin = '/super-admin/system/health';
     const { container } = rendreLaCoque(VIEWER, { sante: 'ok' });
-    await waitFor(() => expect(container.querySelector('[data-entree="sante"] [data-slot="point-de-sante"]')).toHaveClass('bg-success'));
+    await waitFor(() => expect(api.appels('/api/admin/health')).toHaveLength(1));
+    await api.auRepos();
+    expect(container.querySelector('[data-entree="sante"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="point-de-sante"]')).toBeNull();
+    expect(container.querySelector('.bg-success')).toBeNull();
     expect(container.querySelector('.bg-destructive')).toBeNull();
   });
 

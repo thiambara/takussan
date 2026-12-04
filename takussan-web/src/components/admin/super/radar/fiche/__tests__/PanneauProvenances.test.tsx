@@ -1,13 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
-import { fetchRadarMatches, unmergeRadarListing } from '@/lib/queries/radar';
+import { doublerLApi } from '@/test/api-simulee';
+import { navigationDeTest } from '@/test/navigation-url';
 import type { RadarProvenance } from '@/types/radar';
-import { fiche, rendreFiche, reponseMatches } from './support';
+import { cheminFiche, enSuite, fiche, rendreFiche } from './support';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/super-admin/radar/1' }));
-vi.mock('@/lib/queries/radar', async (importOriginal) => (await import('./mocks')).mockRadarQueries(await importOriginal<object>()));
-vi.mock('@/lib/queries/referentiel-public', async () => (await import('./mocks')).mockReferentiel());
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation-url')).moduleNavigation,
+  usePathname: () => '/super-admin/radar/1',
+}));
+
+const api = doublerLApi();
+const SEPARER = cheminFiche(2, '/unmerge');
 
 const RACINE: RadarProvenance = {
   listing_id: 1,
@@ -41,13 +46,12 @@ const FUSIONNEE: RadarProvenance = {
 const A_LA_MAIN: RadarProvenance = { ...FUSIONNEE, listing_id: 3, merged_at: null, crawled: false, first_seen_at: null, last_seen_at: null, last_price: null };
 
 beforeEach(() => {
-  vi.mocked(fetchRadarMatches).mockReset().mockResolvedValue(reponseMatches([]));
-  vi.mocked(unmergeRadarListing).mockReset();
+  navigationDeTest.reinitialiser();
 });
 
 describe('PanneauProvenances (TCK-2392)', () => {
   it('AC3 — la fiche montre ses provenances : site, rôle, fusion automatique, présence et dernier prix', async () => {
-    await rendreFiche(fiche({ id: 1, provenances: [RACINE, FUSIONNEE, A_LA_MAIN] }));
+    await rendreFiche(api, fiche({ id: 1, provenances: [RACINE, FUSIONNEE, A_LA_MAIN] }));
 
     const panneau = await screen.findByTestId('radar-provenances');
     const racine = within(panneau).getByTestId('radar-provenance-1');
@@ -74,21 +78,20 @@ describe('PanneauProvenances (TCK-2392)', () => {
   });
 
   it('AC7 — « Séparer » sépare la fusion automatique ; un refus se dit par son code', async () => {
-    vi.mocked(unmergeRadarListing).mockRejectedValueOnce(new ApiError(409, { code: 'radar.merge.not_automatic' }));
-    const { user } = await rendreFiche(fiche({ id: 1, provenances: [RACINE, FUSIONNEE] }));
+    api.sur('POST', SEPARER, enSuite(new ApiError(409, { code: 'radar.merge.not_automatic' }), { data: fiche({ id: 2 }) }));
+    const { user } = await rendreFiche(api, fiche({ id: 1, provenances: [RACINE, FUSIONNEE] }));
 
     await user.click(await screen.findByTestId('radar-separer-2'));
     expect(await screen.findByText(/seule une fusion automatique se sépare ici/)).toBeInTheDocument();
-    expect(unmergeRadarListing).toHaveBeenCalledWith(2);
+    expect(api.appels(SEPARER).map((a) => a.methode)).toEqual(['POST']);
 
-    vi.mocked(unmergeRadarListing).mockResolvedValueOnce({ data: fiche({ id: 2 }) });
     await user.click(screen.getByTestId('radar-separer-2'));
-    await waitFor(() => expect(unmergeRadarListing).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(api.appels(SEPARER)).toHaveLength(2));
     await waitFor(() => expect(screen.queryByText(/seule une fusion automatique se sépare ici/)).toBeNull());
   });
 
   it('une saisie isolée, que la collecte n\'a pas vue, n\'affiche aucun panneau', async () => {
-    await rendreFiche(fiche({ id: 1, provenances: [RACINE] }));
+    await rendreFiche(api, fiche({ id: 1, provenances: [RACINE] }));
 
     expect(screen.queryByTestId('radar-provenances')).toBeNull();
   });

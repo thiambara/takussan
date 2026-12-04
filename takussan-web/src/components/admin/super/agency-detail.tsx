@@ -218,7 +218,6 @@ export function AgencyDetailPage({ agencyId }: { agencyId: number }) {
 
   return (
     <div className="space-y-5">
-      <title>{t('metaTitle', { nom: agency.name })}</title>
       {telephone ? (
         <IdentiteDuTelephone agency={agency} menu={<AgencyModerationActionsMenu agency={agency} />} />
       ) : (

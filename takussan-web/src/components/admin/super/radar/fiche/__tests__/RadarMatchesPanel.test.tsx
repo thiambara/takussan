@@ -1,16 +1,22 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchRadarMatches } from '@/lib/queries/radar';
-import { ANNONCE, BIEN_PRIVE, BIEN_PUBLIC, fiche, rendreFiche, reponseMatches } from './support';
+import { doublerLApi } from '@/test/api-simulee';
+import { navigationDeTest } from '@/test/navigation-url';
+import { ANNONCE, BIEN_PRIVE, BIEN_PUBLIC, cheminFiche, enSuite, fiche, rendreFiche, reponseMatches, type OptionsDeFiche } from './support';
 import type { RadarMatch } from '@/types/radar';
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/super-admin/radar/1' }));
-vi.mock('@/lib/queries/radar', async (importOriginal) => (await import('./mocks')).mockRadarQueries(await importOriginal<object>()));
-vi.mock('@/lib/queries/referentiel-public', async () => (await import('./mocks')).mockReferentiel());
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation-url')).moduleNavigation,
+  usePathname: () => '/super-admin/radar/1',
+}));
+
+const api = doublerLApi();
+/** Les lectures des rapprochements de la fiche 42. */
+const lecturesDesRapprochements = () => api.appels(cheminFiche(42, '/matches')).length;
+const monter = (matches: OptionsDeFiche['matches'] = reponseMatches([])) => rendreFiche(api, fiche(), { matches });
 
 beforeEach(() => {
-  vi.mocked(fetchRadarMatches).mockReset().mockResolvedValue(reponseMatches([]));
+  navigationDeTest.reinitialiser();
 });
 
 afterEach(() => vi.useRealTimers());
@@ -23,14 +29,13 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
       strength,
       signals: [{ signal: 'text', strength, similarity: 0.9, method }],
     });
-    vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches([
+    await monter(reponseMatches([
       texte(61, 'medium', 'embeddings'),
       texte(62, 'low', 'embeddings'),
       texte(63, 'medium', 'trigram'),
       texte(64, 'low', 'trigram'),
       texte(65, 'medium'),
     ]));
-    await rendreFiche(fiche());
 
     expect(within(await screen.findByTestId('radar-match-listing-61')).getByText('même sens')).toBeInTheDocument();
     expect(within(screen.getByTestId('radar-match-listing-62')).getByText('sens voisin')).toBeInTheDocument();
@@ -41,8 +46,7 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
   });
 
   it('un rapprochement fort ouvre la fiche par une alerte, avec vignette, signaux en libellés et lien public', async () => {
-    vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches([BIEN_PUBLIC]));
-    await rendreFiche(fiche());
+    await monter(reponseMatches([BIEN_PUBLIC]));
 
     const alerte = await screen.findByRole('alert');
     // TCK-3066 — l'alerte résume : « 1 ressemblance forte · vérifiez avant de valider ».
@@ -67,8 +71,7 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
   });
 
   it('un bien non public mène à la recherche de la console, son statut affiché', async () => {
-    vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches([BIEN_PRIVE]));
-    await rendreFiche(fiche());
+    await monter(reponseMatches([BIEN_PRIVE]));
 
     const carte = await screen.findByTestId('radar-match-property-8');
     const lien = within(carte).getByRole('link', { name: /Chercher dans la console/ });
@@ -81,8 +84,7 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
   });
 
   it('une annonce mène à sa fiche ; seule une force faible n\'alerte pas', async () => {
-    vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches([ANNONCE]));
-    await rendreFiche(fiche());
+    await monter(reponseMatches([ANNONCE]));
 
     const carte = await screen.findByTestId('radar-match-listing-51');
     expect(within(carte).getByRole('link', { name: /Ouvrir la fiche Radar/ })).toHaveAttribute('href', '/super-admin/radar/51');
@@ -91,7 +93,7 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
   });
 
   it('aucun rapprochement : une ligne discrète, ni alerte ni écran vide', async () => {
-    await rendreFiche(fiche());
+    await monter();
 
     expect(await screen.findByText('Aucun rapprochement avec un bien ou une annonce connus.')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -100,28 +102,26 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
 
   it('pendant le calcul des empreintes, le compteur se rafraîchit toutes les 10 s, puis s\'arrête', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.mocked(fetchRadarMatches)
-      .mockResolvedValueOnce(reponseMatches([], { status: 'pending', total: 6, done: 2 }))
-      .mockResolvedValueOnce(reponseMatches([BIEN_PUBLIC], { status: 'done', total: 6, done: 6 }))
-      .mockResolvedValue(reponseMatches([BIEN_PUBLIC], { status: 'done', total: 6, done: 6 }));
-    await rendreFiche(fiche());
+    await monter(enSuite(
+      reponseMatches([], { status: 'pending', total: 6, done: 2 }),
+      reponseMatches([BIEN_PUBLIC], { status: 'done', total: 6, done: 6 }),
+    ));
 
     expect(await screen.findByTestId('radar-photos-progress')).toHaveTextContent('Empreintes des photos : 2 / 6');
-    expect(fetchRadarMatches).toHaveBeenCalledTimes(1);
+    expect(lecturesDesRapprochements()).toBe(1);
 
     await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
-    await waitFor(() => expect(fetchRadarMatches).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(lecturesDesRapprochements()).toBe(2));
     await waitFor(() => expect(screen.queryByTestId('radar-photos-progress')).toBeNull());
     // Le signal photo est arrivé : le rapprochement s'affiche.
     expect(await screen.findByTestId('radar-match-property-7')).toBeInTheDocument();
 
     await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
-    expect(fetchRadarMatches).toHaveBeenCalledTimes(2);
+    expect(lecturesDesRapprochements()).toBe(2);
   });
 
   it('« Doublon de celui-ci » ouvre le dialogue de doublon prérempli avec ce rapprochement', async () => {
-    vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches([BIEN_PUBLIC, ANNONCE]));
-    const { user } = await rendreFiche(fiche());
+    const { user } = await monter(reponseMatches([BIEN_PUBLIC, ANNONCE]));
 
     const carte = await screen.findByTestId('radar-match-listing-51');
     await user.click(within(carte).getByRole('button', { name: 'Doublon de celui-ci' }));
@@ -143,8 +143,7 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
     }));
 
     it('les cinq plus fortes s\'affichent, le reste se déplie ; l\'alerte compte TOUTES les fortes', async () => {
-      vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches(MEME_TELEPHONE));
-      const { user } = await rendreFiche(fiche());
+      const { user } = await monter(reponseMatches(MEME_TELEPHONE));
 
       expect(await screen.findByRole('alert')).toHaveTextContent('16 ressemblances fortes · vérifiez avant de valider');
       const cartes = () => screen.getAllByTestId(/^radar-match-listing-/);
@@ -163,8 +162,7 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
     });
 
     it('TCK-3066 : « Voir » déplie la liste DANS l\'alerte, la section du bas s\'efface ; « Replier » la rend', async () => {
-      vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches(MEME_TELEPHONE));
-      const { user } = await rendreFiche(fiche());
+      const { user } = await monter(reponseMatches(MEME_TELEPHONE));
 
       const alerte = await screen.findByTestId('radar-matches-alerte');
       expect(screen.getByRole('heading', { name: /Rapprochements\s*\(16\)/ })).toBeInTheDocument();
@@ -181,16 +179,14 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
     });
 
     it('cinq rapprochements ou moins : pas de bascule', async () => {
-      vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches(MEME_TELEPHONE.slice(0, 5)));
-      await rendreFiche(fiche());
+      await monter(reponseMatches(MEME_TELEPHONE.slice(0, 5)));
 
       await screen.findByTestId('radar-match-listing-100');
       expect(screen.queryByRole('button', { name: /Voir les .* autres|Voir moins/ })).toBeNull();
     });
 
     it('le dialogue de doublon propose tous les rapprochements, repliés ou non', async () => {
-      vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches(MEME_TELEPHONE));
-      const { user } = await rendreFiche(fiche());
+      const { user } = await monter(reponseMatches(MEME_TELEPHONE));
       await screen.findByTestId('radar-match-listing-100');
       await user.keyboard('d');
 
@@ -209,8 +205,7 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
     };
 
     it('« Doublon de celui-ci » est désactivé, avec son indice : l\'API la refuserait', async () => {
-      vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches([DEJA_DOUBLON, ANNONCE]));
-      await rendreFiche(fiche());
+      await monter(reponseMatches([DEJA_DOUBLON, ANNONCE]));
 
       const fermee = await screen.findByTestId('radar-match-listing-77');
       const bouton = within(fermee).getByRole('button', { name: 'Doublon de celui-ci' });
@@ -221,8 +216,7 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
     });
 
     it('le dialogue la montre, mais ne la laisse pas choisir', async () => {
-      vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches([BIEN_PUBLIC, DEJA_DOUBLON]));
-      const { user } = await rendreFiche(fiche());
+      const { user } = await monter(reponseMatches([BIEN_PUBLIC, DEJA_DOUBLON]));
       await screen.findByTestId('radar-match-listing-77');
       await user.keyboard('d');
 
@@ -236,12 +230,11 @@ describe('RadarMatchesPanel (TCK-2387)', () => {
   describe('l\'interrogation de la route', () => {
     it.each(['none', 'done'] as const)('un statut `%s` ne fait jamais rappeler la route', async (status) => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      vi.mocked(fetchRadarMatches).mockResolvedValue(reponseMatches([], { status, total: status === 'done' ? 2 : 0, done: status === 'done' ? 2 : 0 }));
-      await rendreFiche(fiche());
-      expect(fetchRadarMatches).toHaveBeenCalledTimes(1);
+      await monter(reponseMatches([], { status, total: status === 'done' ? 2 : 0, done: status === 'done' ? 2 : 0 }));
+      expect(lecturesDesRapprochements()).toBe(1);
 
       await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
-      expect(fetchRadarMatches).toHaveBeenCalledTimes(1);
+      expect(lecturesDesRapprochements()).toBe(1);
       expect(screen.queryByTestId('radar-photos-progress')).toBeNull();
     });
   });

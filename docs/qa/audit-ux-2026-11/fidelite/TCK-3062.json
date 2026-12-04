@@ -139,13 +139,6 @@
  ],
  "exceptions": [
   {
-   "ecran": "a-4-*, a-5-*",
-   "element": "« Relancer la réclamation »",
-   "propriete": "absent",
-   "exception": "donnée",
-   "motif": "Geste inexistant dans l'API : TCK-3063 (ADR-0143)."
-  },
-  {
    "ecran": "a-*",
    "element": "noms, dates, verdicts, n° d'annonces",
    "propriete": "texte",
@@ -179,6 +172,34 @@
    "propriete": "forme",
    "exception": "coque",
    "motif": "La fiche garde la coque du téléphone (en-tête et onglets de TCK-3036) ; le prochain geste passe en barre basse au-dessus des onglets."
+  },
+  {
+   "ecran": "a-4-*, a-5-*",
+   "element": "« Relancer la réclamation » (boîte)",
+   "propriete": "nom de la boîte",
+   "exception": "accessibilité",
+   "motif": "TCK-3063 — le bouton porte le nom de l'annonceur en `sr-only` (« Relancer la réclamation — Ibrahima Fall ») : la boîte est là, la clé du relevé diffère. Relevé du 2026-12-03, prise en charge semée puis défaite."
+  },
+  {
+   "ecran": "a-4-bureau-*, a-5-bureau-*",
+   "element": "« Relancer la réclamation »",
+   "propriete": "largeur (+3,6 à +5,6 px), interligne (−0,9 px)",
+   "exception": "brique",
+   "motif": "Primitive `Button` (`components/ui`) : marge intérieure 12,6 px contre 10,8 et bordure transparente de 1 px ; même écart sur « Publier pour lui » et « Prendre en charge »."
+  },
+  {
+   "ecran": "a-4-bureau-*, a-5-bureau-*",
+   "element": "« Relancer la réclamation », « N annonce prête sur 2 »",
+   "propriete": "y, passage à la ligne",
+   "exception": "donnée",
+   "motif": "Bandeau de prise en charge (brique ci-dessus) et blocs plus courts (citation et « Envoyé le … » non servis) ; la préparation du jeu de dev nomme deux annonces incomplètes, la phrase passe sous le bouton (`flex-wrap`), la maquette n'en nomme qu'une."
+  },
+  {
+   "ecran": "a-4-telephone, a-5-telephone",
+   "element": "« Relancer la réclamation »",
+   "propriete": "absent de la maquette",
+   "exception": "maquette",
+   "motif": "La maquette ne dessine qu'un écran de téléphone (« trancher la réponse », Moussa Diop) pour tous les états : au `support`, le geste est dans la barre basse, pleine largeur (358 × 44) comme « Poser l'issue » ; au `super_admin`, dans le bloc, « Publier pour lui » tenant la barre basse."
   }
  ],
  "roles": [

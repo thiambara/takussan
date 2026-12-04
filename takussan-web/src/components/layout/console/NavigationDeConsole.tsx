@@ -212,7 +212,8 @@ export function ColonneDeConsole({
                       {entree.id === 'annonceurs' ? <PointDesReponses /> : null}
                       {/* TCK-3055 — « Annonces » : un point tant qu'une annonce est en diffusion. */}
                       {entree.id === 'annonces' ? <PointDesAnnoncesEnDiffusion /> : null}
-                      {entree.id === 'sante' && sante ? (
+                      {/* TCK-3072 (AC2) — tout `ok` : le point est éteint ; il ne s'allume qu'en santé dégradée. */}
+                      {entree.id === 'sante' && sante === 'degradee' ? (
                         <PointDeSante sante={sante} />
                       ) : compte > 0 ? (
                         <span

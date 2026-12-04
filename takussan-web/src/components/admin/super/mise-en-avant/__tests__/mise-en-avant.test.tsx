@@ -394,6 +394,29 @@ describe('Mise en avant — Annonces', () => {
 });
 
 describe('Mise en avant — Offres et prix (AC4)', () => {
+  it('AC7 — au téléphone : pas de colonne « Actions » vide, et un seul défilement (celui de la table)', async () => {
+    auTelephone();
+    monter(<OffresEtPrix />, '/super-admin/boosts/catalogue');
+    const table = await screen.findByTestId('offres-table');
+    await screen.findByTestId('offre-2');
+    expect(within(table).queryByRole('columnheader', { name: 'Actions' })).toBeNull();
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(6);
+    expect(screen.queryByTestId('offre-prix-2')).toBeNull();
+    // Un seul conteneur qui défile entre la page et la table : celui de `DataTable`.
+    const defilants: HTMLElement[] = [];
+    for (let n = within(table).getByRole('table').parentElement; n && n !== document.body; n = n.parentElement) {
+      if (/\boverflow-x-auto\b/.test(n.className)) defilants.push(n);
+    }
+    expect(defilants).toHaveLength(1);
+  });
+
+  it('au bureau : la colonne des gestes est là (« Changer le prix »)', async () => {
+    monter(<OffresEtPrix />, '/super-admin/boosts/catalogue');
+    const table = await screen.findByTestId('offres-table');
+    await screen.findByTestId('offre-prix-2');
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(7);
+  });
+
   it('ventes et crédits du mois par offre, total en pied', async () => {
     monter(<OffresEtPrix />, '/super-admin/boosts/catalogue');
     const vedette7 = await screen.findByTestId('offre-2');

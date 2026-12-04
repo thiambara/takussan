@@ -274,7 +274,8 @@ export function MenuDeConsole({ user, ouvert, onOuvertChange, familles, familleA
                               )}
                             >
                               <span className="min-w-0 flex-1 truncate">{t(`items.${entree.cleLibelle}`)}</span>
-                              {entree.id === 'sante' && sante ? (
+                              {/* TCK-3072 (AC2) — tout `ok` : le point est éteint ; il ne s'allume qu'en santé dégradée. */}
+                              {entree.id === 'sante' && sante === 'degradee' ? (
                                 <PointDeSante sante={sante} />
                               ) : compte > 0 ? (
                                 <span

@@ -87,7 +87,8 @@ function RelanceReclamationAutorisee({ advertiserId, nom, depuis, mienne = false
 
   return (
     <>
-      <span className="inline-flex flex-col items-stretch gap-1">
+      {/* TCK-3063 (AC5) — au téléphone, la fiche pose le geste dans sa barre basse : pleine largeur, comme « Poser l'issue ». */}
+      <span className={cn('inline-flex flex-col items-stretch gap-1', depuis === 'fiche' && 'max-md:flex')}>
         <Button type="button" variant={variant} size={size} className={className} disabled={ferme} onClick={ouvrir} data-testid={testId ?? 'radar-relancer-reclamation'}>
           {t('action')}
           {nom ? <span className="sr-only">{` — ${nom}`}</span> : null}

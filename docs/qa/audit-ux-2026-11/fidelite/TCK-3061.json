@@ -140,13 +140,6 @@
  "ignorer": [],
  "ecarts_acceptes": [
   {
-   "ecran": "a-4-*, a-5-*",
-   "element": "« Relancer la réclamation »",
-   "propriete": "absent",
-   "exception": "donnée",
-   "motif": "Le geste n’existe pas dans l’API ; il arrive avec TCK-3063 (amendement d’ADR-0077/0081) — exception du ticket."
-  },
-  {
    "ecran": "a-0-*, a-1-*, a-7-*",
    "element": "titre de l’annonce sous l’extrait (« Duplex 4 chambres · Ouakam »), déposant des captures (« par Pape Ndiaye »)",
    "propriete": "absent",
@@ -229,6 +222,20 @@
    "propriete": "ajout",
    "exception": "donnée",
    "motif": "La réponse de Moussa Diop est prise en charge par l'opérateur connecté dans le jeu de dev."
+  },
+  {
+   "ecran": "a-4-bureau-*, a-5-bureau-*",
+   "element": "« Relancer la réclamation » (geste de la ligne, TCK-3063)",
+   "propriete": "nom de la boîte, largeur (+2 px), y (+4 px)",
+   "exception": "brique",
+   "motif": "Le bouton porte le nom de l'annonceur en `sr-only` (la clé du relevé diffère, la boîte est là) ; +2 px : bordure transparente de la primitive `Button` ; +4 px : hauteur de ligne de la table. Relevé du 2026-12-03."
+  },
+  {
+   "ecran": "a-4-telephone, a-5-telephone",
+   "element": "« Relancer la réclamation »",
+   "propriete": "absent de la maquette",
+   "exception": "maquette",
+   "motif": "La maquette ne dessine au téléphone que la file « Réponses à lire » (5a) ; sur la file « Accord reçu », le geste est rendu en pleine largeur (324 × 44) sous la ligne."
   }
  ],
  "etend": "TCK-3036.json",

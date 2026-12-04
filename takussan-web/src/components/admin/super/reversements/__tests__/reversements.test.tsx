@@ -15,13 +15,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { GardeDoubleFacteur } from '@/components/auth/GardeDoubleFacteur';
+import { useComptesDeLaConsole } from '@/components/layout/console/donnees-de-la-coque';
 import { FournisseurDEnTete, useDeclarationDEnTete, type DeclarationDEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
+import { FAMILLES_DE_CONSOLE } from '@/lib/navigation/inventaire-console';
 import { PLATFORM_ABILITIES, type PlatformAbilities } from '@/lib/platform-abilities';
 import { doublerLApi } from '@/test/api-simulee';
 import { navigationDeTest } from '@/test/navigation-url';
-import { rendre } from '@/test/rendu';
+import { rendre, rendreLeHook } from '@/test/rendu';
 import type { PlatformPayout, PlatformPayoutClosePreview, PlatformPayoutsSummaryResponse } from '@/types/super-admin';
 
 import { Reversements } from '../Reversements';
@@ -518,5 +520,35 @@ describe('Reversements — le niveau (AC1)', () => {
     garde.reponse = null;
     expect(((await pageServeur.default()) as { type: unknown }).type).toBe(Reversements);
     expect((await pageServeur.generateMetadata()).title).toBe('Reversements · Console Takussan');
+  });
+});
+
+// TCK-3038 — la pastille « Reversements » de la colonne : la file `payouts_to_approve` de l'accueil, du MÊME cache.
+describe('Reversements — la pastille de la colonne (TCK-3038)', () => {
+  const familles = FAMILLES_DE_CONSOLE.filter((f) => f.entrees.some((e) => e.id === 'reversements')).map((f) => ({
+    ...f,
+    entrees: f.entrees.filter((e) => e.id === 'reversements'),
+  }));
+  const ACCUEIL = {
+    data: {
+      generated_at: '2026-12-03T10:00:00+00:00',
+      queues: [{ key: 'payouts_to_approve', count: 3, oldest_at: null, due_at: null, amount: '12000000.00', urgency: 'normal', detail: null, unavailable: false }],
+    },
+  };
+
+  it('lit le compte de la file `payouts_to_approve` de l\'accueil, une seule lecture de `console/home`', async () => {
+    api.sur('GET', '/api/admin/console/home', ACCUEIL);
+    const { result } = rendreLeHook(() => useComptesDeLaConsole(familles), { compte: compte(IBRAHIMA.id), gestes: SUPER });
+    await waitFor(() => expect(result.current.get('reversements')).toBe(3));
+    expect(api.appels('/api/admin/console/home')).toHaveLength(1);
+    expect(api.appels('/api/admin/payouts/summary')).toHaveLength(0);
+  });
+
+  it('sans le geste du `super_admin`, aucune lecture', async () => {
+    api.sur('GET', '/api/admin/console/home', ACCUEIL);
+    const { result } = rendreLeHook(() => useComptesDeLaConsole(familles), { compte: compte(IBRAHIMA.id), gestes: SUPPORT });
+    await api.auRepos();
+    expect(result.current.get('reversements')).toBeUndefined();
+    expect(api.appels('/api/admin/console/home')).toHaveLength(0);
   });
 });

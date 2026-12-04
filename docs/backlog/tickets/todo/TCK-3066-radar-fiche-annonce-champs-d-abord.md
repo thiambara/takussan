@@ -68,7 +68,7 @@ Le geste le plus répété du Radar — relire ce que l'IA a lu — se fait **au
 - [x] API : `POST listings/{listing}/source`, `closed` sur la fiche ; tests `RadarListingSourceTest` (refus hors `extraction_failed`, STOP, relance, `viewer` 403), `RadarListingClosedByTest`.
 - [x] `RadarListingFiche` réordonnée ; `RadarMatchesPanel` résumé et dépliable ; `BarreDesGestes` d'une ligne ; états close et échouée ; `DialoguesFiche` avec recherche.
 - [ ] Références gelées de `console-f12-fiche-annonce` a=a et fiche de fidélité.
-- [ ] Tests front (harnais `rendre` / `doublerLApi()`).
+- [x] Tests front (harnais `rendre` / `doublerLApi()`). — fait le 2026-12-03 : les neuf fichiers de `fiche/__tests__/` neufs ou modifiés par la branche (`BandeauxDeFiche`, `PanneauProvenances`, `RadarDroppedPhones`, `RadarFicheEn`, `RadarListingFiche`, `.tck-2466`, `.reseau`, `RadarMatchesPanel`, `RadarReviewActions`) passent au harnais, remplacés et non empilés (ADR-0140) : plus aucun `vi.mock` de `@/lib/queries/*` (seul reste `next/navigation` par `moduleNavigation`) ; `support.tsx` réécrit au harnais, `mocks.ts` supprimé (aucun utilisateur). Même nombre de cas (106, tous verts) ; chaque « fonction appelée avec » devient une requête HTTP lue par `api.appels()`, chaque absence après `api.auRepos()`. Ablations : correction envoyée après la validation (`useGestesFiche.ts`) → 5 rouges dont « PATCH PUIS review » ; motif retiré du bandeau « échouée » → rouge ; md5 restaurés.
 
 ## Critères d'acceptation
 

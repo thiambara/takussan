@@ -69,19 +69,24 @@ export function OffresEtPrix() {
           <span className="text-[0.8125rem]">{p.is_active ? t('oui') : t('non')}</span>
         ),
     },
-    {
-      id: 'actions',
-      header: t('colonnes.actions'),
-      headerSrOnly: true,
-      align: 'end',
-      className: 'w-[8.75rem]',
-      cell: (p) =>
-        gestes ? (
-          <Button size="sm" variant="ghost" className="text-encre-douce" onClick={() => setChangement({ type: 'prix', offre: p })} data-testid={`offre-prix-${p.id}`}>
-            {t('changerLePrix')}
-          </Button>
-        ) : null,
-    },
+    // TCK-3048 — la colonne des gestes n'existe que là où un geste se rend : au téléphone (et sans le geste), pas de
+    // colonne « Actions » vide.
+    ...(gestes
+      ? [
+          {
+            id: 'actions',
+            header: t('colonnes.actions'),
+            headerSrOnly: true,
+            align: 'end',
+            className: 'w-[8.75rem]',
+            cell: (p) => (
+              <Button size="sm" variant="ghost" className="text-encre-douce" onClick={() => setChangement({ type: 'prix', offre: p })} data-testid={`offre-prix-${p.id}`}>
+                {t('changerLePrix')}
+              </Button>
+            ),
+          } satisfies DataTableColumn<BoostProductDuMois>,
+        ]
+      : []),
   ];
   const ventes = lignes.reduce((s, p) => s + (p.sold_this_month ?? 0), 0);
   const credits = lignes.reduce((s, p) => s + (p.credits_this_month ?? 0), 0);
@@ -96,7 +101,7 @@ export function OffresEtPrix() {
       <TableCell className="px-3 text-right text-[0.8125rem] font-semibold tabular-nums" data-testid="offres-total-credits">
         {fmt.nombre(credits)}
       </TableCell>
-      <TableCell colSpan={2} />
+      <TableCell colSpan={gestes ? 2 : 1} />
     </TableRow>
   );
 
@@ -110,22 +115,22 @@ export function OffresEtPrix() {
     <CadreDeLaMiseEnAvant action={nouvelle}>
       <div className="space-y-3" data-testid="mise-en-avant-offres">
         <EtatDeLecture chargement={produits.isPending} erreur={produits.error} onRetry={() => void produits.refetch()} quoi="liste" lignesDeSquelette={6} classeDeLigne="h-10">
-          <div className="overflow-x-auto">
-            <DataTable
-              caption={t('caption')}
-              columns={colonnes}
-              rows={lignes}
-              rowKey={(p) => p.id}
-              rowProps={(p) => ({
-                'data-testid': `offre-${p.id}`,
-                className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', changement?.offre.id === p.id && 'bg-primary/[0.06]'),
-              })}
-              density="compact"
-              pied={pied}
-              className={cn(CLASSES_DE_TABLE, 'min-w-[40rem]')}
-              data-testid="offres-table"
-            />
-          </div>
+          {/* TCK-3048 — un seul défilement : celui que `DataTable` porte autour de la table (jamais un second autour
+              du cadre). La largeur minimale va à la TABLE, le cadre reste à la largeur de la page. */}
+          <DataTable
+            caption={t('caption')}
+            columns={colonnes}
+            rows={lignes}
+            rowKey={(p) => p.id}
+            rowProps={(p) => ({
+              'data-testid': `offre-${p.id}`,
+              className: cn('h-[2.5rem] [&>td]:align-middle [&>td]:whitespace-nowrap', changement?.offre.id === p.id && 'bg-primary/[0.06]'),
+            })}
+            density="compact"
+            pied={pied}
+            className={cn(CLASSES_DE_TABLE, '[&_table]:min-w-192')}
+            data-testid="offres-table"
+          />
           <p className="text-detail text-muted-foreground">{telephone ? t('noteTelephone') : t('note')}</p>
         </EtatDeLecture>
       </div>

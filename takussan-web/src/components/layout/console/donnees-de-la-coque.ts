@@ -57,7 +57,8 @@ function requeteDuCompte(entree: EntreeDeConsole, decide: boolean) {
   // TCK-3089 (décision 6a) — « Demandes de droits » : le compte de la file `privacy_requests` de l'accueil (échéance
   // sous 7 jours ou dépassée, `PrivacyRequestsQueue`), du MÊME cache que l'accueil (`optionsAccueilConsole`). La file
   // n'est mesurée que pour le `super_admin` : sans lui, aucune requête.
-  // TCK-3057 — « Référentiels » : la file `proposals` du même cache. Deux entrées lisent alors la MÊME clé : la requête
+  // TCK-3057 — « Référentiels » : la file `proposals` du même cache (TCK-3038 : « Reversements », `payouts_to_approve`).
+  // Plusieurs entrées lisent alors la MÊME clé : la requête
   // ne porte plus de `select` (le dédoublonnage par clé n'en garderait qu'un), chaque entrée tire SON compte de
   // l'accueil entier ({@link COMPTE_DE_L_ACCUEIL}).
   if (entree.id in COMPTE_DE_L_ACCUEIL) {
@@ -83,8 +84,14 @@ function requeteDuCompte(entree: EntreeDeConsole, decide: boolean) {
   return null;
 }
 
-// TCK-3057 — l'entrée → sa file de l'accueil (`droits` : TCK-3089 ; `referentiels` : TCK-3057).
-const COMPTE_DE_L_ACCUEIL: Readonly<Record<string, CleDeFile>> = { droits: 'privacy_requests', referentiels: 'proposals' };
+// TCK-3057 — l'entrée → sa file de l'accueil (`droits` : TCK-3089 ; `referentiels` : TCK-3057 ; `reversements` :
+// TCK-3038, les reversements à approuver, même calcul que la ligne « À traiter » de l'accueil). « Paiements » n'y est
+// pas : son compte « À suivre » vient du résumé de sa page (TCK-3042).
+const COMPTE_DE_L_ACCUEIL: Readonly<Record<string, CleDeFile>> = {
+  droits: 'privacy_requests',
+  referentiels: 'proposals',
+  reversements: 'payouts_to_approve',
+};
 
 // TCK-3065 — le compte de chaque entrée du Radar dans la même réponse : « Annonces » porte « À relire » (`extracted`),
 // « Annonceurs » les relances dues. Une seule requête (même clé) ; un `select` par entrée l'aurait fait écraser.

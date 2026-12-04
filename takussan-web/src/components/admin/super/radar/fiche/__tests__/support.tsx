@@ -1,10 +1,17 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+/**
+ * TCK-3066 — les fixtures et le montage de la fiche annonce du Radar, au harnais du dépôt (`rendre`, `doublerLApi`) :
+ * aucun module de requêtes doublé, la fiche lit et écrit par le vrai client, contre le BFF `/api/super-admin/radar/…`
+ * que la doublure ramène au chemin Laravel `/api/admin/radar/…`.
+ */
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { vi } from 'vitest';
+import { ApiError } from '@/lib/api';
 import type { PlatformAbilities } from '@/lib/platform-abilities';
-import { avecGestes } from '@/test/habilitations';
-import { withIntl, type LocaleDeTest } from '@/test/intl';
+import type { ApiSimulee, AppelSimule } from '@/test/api-simulee';
+import { SUPER_ADMIN } from '@/test/habilitations';
+import type { LocaleDeTest } from '@/test/intl';
+import { rendre } from '@/test/rendu';
+import type { GlobalSearchHit } from '@/lib/queries/super-admin-coque';
 import type { RadarExtracted, RadarListingDetail, RadarMatch, RadarMatchesResponse } from '@/types/radar';
 import { RadarListingFiche } from '../RadarListingFiche';
 
@@ -109,18 +116,74 @@ export function reponseMatches(matches: RadarMatch[], photos: RadarMatchesRespon
   return { data: { photos, matches } };
 }
 
-/** Un serveur d'essai : `fetchRadarListing` rend toujours l'état courant, que les réponses des gestes mettent à jour. */
-export async function rendreFiche(detail: RadarListingDetail, locale: LocaleDeTest = 'fr', gestes?: PlatformAbilities) {
-  const { fetchRadarListing } = await import('@/lib/queries/radar');
-  const serveur = { courant: detail };
-  vi.mocked(fetchRadarListing).mockImplementation(async () => ({ data: serveur.courant }));
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  render(withIntl(
-    <QueryClientProvider client={queryClient}>
-      {avecGestes(<RadarListingFiche id={detail.id} />, gestes)}
-    </QueryClientProvider>,
-    locale,
-  ));
+/** Des réponses servies dans l'ordre, la dernière répétée ; une `ApiError` de la file part en refus. */
+export function enSuite<T>(...reponses: (T | ApiError)[]): () => T {
+  let rang = 0;
+  return () => {
+    const reponse = reponses[Math.min(rang, reponses.length - 1)]!;
+    rang += 1;
+    if (reponse instanceof ApiError) throw reponse;
+    return reponse;
+  };
+}
+
+/** Le chemin Laravel d'une route de la fiche (le BFF `/api/super-admin/…` y est ramené par la doublure). */
+export const cheminFiche = (id: number, suite = '') => `/api/admin/radar/listings/${id}${suite}`;
+export const LISTE = '/api/admin/radar/listings';
+
+export const VILLES = [{ id: 1, region_id: 1, name: 'Dakar', slug: 'dakar', latitude: null, longitude: null }];
+export const QUARTIERS = [{ id: 12, city_id: 1, name: 'Almadies', slug: 'almadies', latitude: null, longitude: null, status: 'approved' }];
+
+export interface OptionsDeFiche {
+  readonly locale?: LocaleDeTest;
+  readonly gestes?: PlatformAbilities;
+  /** La réponse des rapprochements, ou son producteur (`enSuite(…)` pour une suite de réponses). */
+  readonly matches?: RadarMatchesResponse | ((appel: AppelSimule) => RadarMatchesResponse);
+  readonly quartiers?: readonly object[];
+}
+
+/** L'état du serveur d'essai, que les tests font évoluer : la fiche relue, la suivante, les listes de la recherche. */
+export interface ServeurDeFiche {
+  courant: RadarListingDetail;
+  /** L'identifiant que rend la lecture de la suivante (`fields[radar_listings]=id`) ; `null` : plus rien à relire. */
+  suivante: number | null;
+  /** Les annonces que rend la recherche du doublon (`filter[search]`), l'annonce ouverte comprise si on l'y met. */
+  annonces: { id: number; title: string }[];
+  /** Les résultats de la recherche globale (`/api/admin/search`). */
+  recherche: GlobalSearchHit[];
+}
+
+/**
+ * Monte la fiche : les LECTURES qu'elle fait sont servies ici (la fiche, ses rapprochements, la suivante, la
+ * recherche du doublon, le référentiel géographique), jamais le tableau du Radar ni un geste d'écriture — un geste
+ * se déclare dans le test, et une écriture non déclarée fait échouer le test.
+ */
+export async function rendreFiche(api: ApiSimulee, detail: RadarListingDetail, options: OptionsDeFiche = {}) {
+  const { locale = 'fr', gestes = SUPER_ADMIN, matches = reponseMatches([]), quartiers = QUARTIERS } = options;
+  const serveur: ServeurDeFiche = { courant: detail, suivante: 99, annonces: [], recherche: [] };
+  api.sur('GET', cheminFiche(detail.id), () => ({ data: serveur.courant }));
+  api.sur('GET', cheminFiche(detail.id, '/matches'), matches);
+  api.sur('GET', LISTE, (appel) => {
+    if (appel.requete.get('fields[radar_listings]') === 'id') {
+      // La fiche ouverte peut encore être `extracted` au moment de la lecture : elle vient en tête, le client l'écarte.
+      const lignes = [{ id: serveur.courant.id }, ...(serveur.suivante === null ? [] : [{ id: serveur.suivante }])];
+      return { data: lignes, meta: { total: lignes.length, per_page: 2, current_page: 1, last_page: 1 } };
+    }
+    return {
+      data: serveur.annonces.map(({ id, title }) => ({ id, stage: 'extracted', extracted: { title: { value: title } } })),
+      meta: { total: serveur.annonces.length, per_page: 6, current_page: 1, last_page: 1 },
+    };
+  });
+  api.sur('GET', '/api/admin/search', () => ({ data: serveur.recherche }));
+  api.sur('GET', '/api/public/geo/cities', { data: VILLES });
+  api.sur('GET', '/api/public/geo/neighborhoods', (appel) => ({ data: appel.requete.get('city') === '1' ? quartiers : [] }));
+
+  const rendu = rendre(<RadarListingFiche id={detail.id} />, { compte: { utilisateur: { id: 179, roles: [] } }, locale, gestes });
   await screen.findByTestId('radar-fiche');
-  return { serveur, user: userEvent.setup(), queryClient };
+  return { serveur, user: userEvent.setup(), queryClient: rendu.client };
+}
+
+/** Les écritures parties, dans l'ordre du journal : `PATCH /api/admin/radar/listings/42`, `POST …/review`… */
+export function ecritures(api: ApiSimulee): string[] {
+  return api.appels().filter((a) => a.methode !== 'GET').map((a) => `${a.methode} ${a.chemin}`);
 }

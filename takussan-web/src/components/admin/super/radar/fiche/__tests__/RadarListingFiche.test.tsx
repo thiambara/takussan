@@ -1,36 +1,26 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '@/lib/api';
-import { fetchRadarListing, fetchRadarMatches, patchRadarListing } from '@/lib/queries/radar';
-import { avecGestes } from '@/test/habilitations';
-import { withIntl } from '@/test/intl';
+import { doublerLApi } from '@/test/api-simulee';
+import { navigationDeTest } from '@/test/navigation-url';
 import type { RadarExtracted, RadarListingDetail } from '@/types/radar';
-import { RadarListingFiche } from '../RadarListingFiche';
+import { cheminFiche, rendreFiche } from './support';
 
-vi.mock('@/lib/queries/radar', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/queries/radar')>()),
-  fetchRadarListing: vi.fn(),
-  fetchRadarMatches: vi.fn(),
-  patchRadarListing: vi.fn(),
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation-url')).moduleNavigation,
+  usePathname: () => '/super-admin/radar/1',
 }));
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/super-admin/radar/1' }));
-
-vi.mock('@/lib/queries/referentiel-public', () => ({
-  useVillesDuReferentiel: () => ({ data: { data: [{ id: 1, region_id: 1, name: 'Dakar', slug: 'dakar', latitude: null, longitude: null }] }, isLoading: false }),
-  useQuartiersDuReferentiel: (villeId: number | null) => ({
-    data: villeId === null ? undefined : {
-      data: [
-        { id: 12, city_id: 1, name: 'Almadies', slug: 'almadies', latitude: null, longitude: null, status: 'approved' },
-        { id: 13, city_id: 1, name: 'Mermoz', slug: 'mermoz', latitude: null, longitude: null, status: 'approved' },
-        { id: 14, city_id: 1, name: 'Quartier proposé', slug: 'propose', latitude: null, longitude: null, status: 'pending' },
-      ],
-    },
-    isLoading: false,
-  }),
-}));
+const api = doublerLApi();
+const FICHE = cheminFiche(42);
+/** Le quartier `pending` reste dans la réponse : c'est la fiche qui ne propose que les approuvés. */
+const QUARTIERS = [
+  { id: 12, city_id: 1, name: 'Almadies', slug: 'almadies', latitude: null, longitude: null, status: 'approved' },
+  { id: 13, city_id: 1, name: 'Mermoz', slug: 'mermoz', latitude: null, longitude: null, status: 'approved' },
+  { id: 14, city_id: 1, name: 'Quartier proposé', slug: 'propose', latitude: null, longitude: null, status: 'pending' },
+];
+const envois = () => api.appels(FICHE).filter((a) => a.methode === 'PATCH');
+const lectures = () => api.appels(FICHE).filter((a) => a.methode === 'GET');
 
 const TEXTE = 'Appartement F3 à louer aux Almadies.\nLoyer : 350 000 FCFA par mois.\nContact via WhatsApp.';
 
@@ -79,24 +69,15 @@ function fiche(partiel: Partial<RadarListingDetail> = {}): RadarListingDetail {
   };
 }
 
-async function rendre(detail: RadarListingDetail = fiche()) {
-  vi.mocked(fetchRadarListing).mockResolvedValue({ data: detail });
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  render(withIntl(
-    <QueryClientProvider client={queryClient}>
-      {avecGestes(<RadarListingFiche id={detail.id} />)}
-    </QueryClientProvider>,
-  ));
-  await screen.findByTestId('radar-fiche');
-  return { queryClient };
+/** La fiche montée au harnais ; `serveur.courant` est ce que rend la relecture. */
+function monter(detail: RadarListingDetail = fiche()) {
+  return rendreFiche(api, detail, { quartiers: QUARTIERS });
 }
 
 const scrollIntoView = vi.fn();
 
 beforeEach(() => {
-  vi.mocked(fetchRadarListing).mockReset();
-  vi.mocked(patchRadarListing).mockReset();
-  vi.mocked(fetchRadarMatches).mockReset().mockResolvedValue({ data: { photos: { status: 'none', total: 0, done: 0 }, matches: [] } });
+  navigationDeTest.reinitialiser();
   scrollIntoView.mockReset();
   Element.prototype.scrollIntoView = scrollIntoView;
 });
@@ -108,7 +89,7 @@ afterEach(() => {
 
 describe('RadarListingFiche — la source (TCK-2387)', () => {
   it('rend le texte source, préformaté, et le lien vers l\'annonce d\'origine', async () => {
-    await rendre(fiche({ source_kind: 'url', source_site: 'coinafrique', source_url: 'https://www.coinafrique.com/annonce/42' }));
+    await monter(fiche({ source_kind: 'url', source_site: 'coinafrique', source_url: 'https://www.coinafrique.com/annonce/42' }));
 
     const source = screen.getByTestId('radar-source-text');
     expect(source).toHaveTextContent('Appartement F3 à louer aux Almadies.');
@@ -117,7 +98,7 @@ describe('RadarListingFiche — la source (TCK-2387)', () => {
   });
 
   it('les photos source sont des <img> simples, sans referrer, chargées à la demande — jamais next/image', async () => {
-    await rendre(fiche({ photo_urls: ['https://img.example/a.jpg', 'javascript:alert(1)', 'https://img.example/b.jpg'] }));
+    await monter(fiche({ photo_urls: ['https://img.example/a.jpg', 'javascript:alert(1)', 'https://img.example/b.jpg'] }));
 
     const photos = within(screen.getByTestId('radar-source')).getAllByRole('img');
     expect(photos).toHaveLength(2);
@@ -129,7 +110,7 @@ describe('RadarListingFiche — la source (TCK-2387)', () => {
   });
 
   it('une annonce de captures rend une image par capture, par son URL signée, sans surlignage', async () => {
-    await rendre(fiche({
+    await monter(fiche({
       source_kind: 'captures',
       raw_text: null,
       captures: [
@@ -155,7 +136,7 @@ describe('RadarListingFiche — la source (TCK-2387)', () => {
 
 describe('RadarListingFiche — passage cité et confiance (TCK-2387)', () => {
   it('survoler le champ prix entoure son passage d\'un <mark> et l\'amène à l\'écran ; le quitter le retire', async () => {
-    await rendre();
+    await monter();
     const user = userEvent.setup();
     expect(document.querySelector('mark')).toBeNull();
 
@@ -172,7 +153,7 @@ describe('RadarListingFiche — passage cité et confiance (TCK-2387)', () => {
   });
 
   it('le focus clavier fait la même chose que le survol', async () => {
-    await rendre();
+    await monter();
     const prix = screen.getByLabelText('Prix (XOF)');
 
     act(() => prix.focus());
@@ -185,7 +166,7 @@ describe('RadarListingFiche — passage cité et confiance (TCK-2387)', () => {
   });
 
   it('un indice de nature se surligne aussi, au survol et au focus', async () => {
-    await rendre();
+    await monter();
     const indice = screen.getByRole('button', { name: /Contact par WhatsApp/ });
 
     act(() => indice.focus());
@@ -199,7 +180,7 @@ describe('RadarListingFiche — passage cité et confiance (TCK-2387)', () => {
   });
 
   it('un champ `low` à passage hors source porte son libellé et l\'avertissement ; un champ `high` n\'en porte aucun', async () => {
-    await rendre();
+    await monter();
 
     const chambres = screen.getByTestId('champ-bedrooms');
     expect(chambres).toHaveAttribute('data-alerte', 'true');
@@ -215,7 +196,7 @@ describe('RadarListingFiche — passage cité et confiance (TCK-2387)', () => {
   });
 
   it('`medium` est discret, et une valeur absente en `low` n\'alerte pas', async () => {
-    await rendre();
+    await monter();
 
     const periode = screen.getByTestId('champ-rent_period');
     expect(periode).not.toHaveAttribute('data-alerte');
@@ -226,7 +207,7 @@ describe('RadarListingFiche — passage cité et confiance (TCK-2387)', () => {
   });
 
   it('un champ déjà corrigé affiche « corrigé » et ne s\'alarme plus', async () => {
-    await rendre(fiche({
+    await monter(fiche({
       extracted: { ...EXTRACTED, bedrooms: { value: 4, confidence: 'low', evidence: 'trois chambres', flags: [], corrected: true } },
     }));
 
@@ -239,10 +220,10 @@ describe('RadarListingFiche — passage cité et confiance (TCK-2387)', () => {
 describe('RadarListingFiche — corrections (TCK-2387)', () => {
   it('corriger le prix puis « Enregistrer » envoie un PATCH à une seule clé', async () => {
     const apres = fiche({ extracted: { ...EXTRACTED, price: { ...EXTRACTED.price!, value: 400000, corrected: true } } });
-    vi.mocked(patchRadarListing).mockResolvedValue({ data: apres });
-    await rendre();
+    api.sur('PATCH', FICHE, { data: apres });
+    const { serveur } = await monter();
     // Le serveur suit l'écriture : l'enregistrement invalide tout le Radar, la fiche est relue.
-    vi.mocked(fetchRadarListing).mockResolvedValue({ data: apres });
+    serveur.courant = apres;
     const user = userEvent.setup();
     const enregistrer = screen.getByRole('button', { name: 'Enregistrer' });
     expect(enregistrer).toBeDisabled();
@@ -253,18 +234,17 @@ describe('RadarListingFiche — corrections (TCK-2387)', () => {
     expect(within(screen.getByTestId('champ-price')).getByText('corrigé')).toBeInTheDocument();
     await user.click(enregistrer);
 
-    expect(patchRadarListing).toHaveBeenCalledTimes(1);
-    expect(patchRadarListing).toHaveBeenCalledWith(42, { price: 400000 });
+    await vi.waitFor(() => expect(envois().map((a) => a.corps)).toEqual([{ price: 400000 }]));
     expect(await screen.findByText('Corrections enregistrées.')).toBeInTheDocument();
     // Les rapprochements suivent : un prix corrigé peut en faire apparaître un.
-    await vi.waitFor(() => expect(fetchRadarMatches).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(api.appels(cheminFiche(42, '/matches'))).toHaveLength(2));
     // La fiche relue remplace la lecture : le champ est « corrigé », plus rien en attente.
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
     expect(screen.getByLabelText('Prix (XOF)')).toHaveValue('400000');
   });
 
   it('revenir à la valeur lue retire la correction : rien n\'est envoyé pour un champ inchangé', async () => {
-    await rendre();
+    await monter();
     const user = userEvent.setup();
     const prix = screen.getByLabelText('Prix (XOF)');
 
@@ -272,12 +252,13 @@ describe('RadarListingFiche — corrections (TCK-2387)', () => {
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
     await user.type(prix, '{Backspace}');
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
-    expect(patchRadarListing).not.toHaveBeenCalled();
+    await api.auRepos();
+    expect(envois()).toEqual([]);
   });
 
   it('vider un champ envoie null ; plusieurs corrections partent ensemble, et elles seules', async () => {
-    vi.mocked(patchRadarListing).mockResolvedValue({ data: fiche() });
-    await rendre();
+    api.sur('PATCH', FICHE, { data: fiche() });
+    await monter();
     const user = userEvent.setup();
 
     await user.clear(screen.getByLabelText('Chambres'));
@@ -285,14 +266,15 @@ describe('RadarListingFiche — corrections (TCK-2387)', () => {
     await user.type(screen.getByLabelText('Titre'), 'F3 aux Almadies');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    expect(patchRadarListing).toHaveBeenCalledWith(42, { bedrooms: null, title: 'F3 aux Almadies' });
+    await vi.waitFor(() => expect(envois()).toHaveLength(1));
+    expect(envois()[0]!.corps).toEqual({ bedrooms: null, title: 'F3 aux Almadies' });
   });
 
   it('choisir une proposition de quartier envoie `{neighborhood_id}`', async () => {
     const apres = fiche({ neighborhood_link: { id: 12, name: 'Almadies', city: 'Dakar' } });
-    vi.mocked(patchRadarListing).mockResolvedValue({ data: apres });
-    await rendre();
-    vi.mocked(fetchRadarListing).mockResolvedValue({ data: apres });
+    api.sur('PATCH', FICHE, { data: apres });
+    const { serveur } = await monter();
+    serveur.courant = apres;
     const user = userEvent.setup();
     const proposition = screen.getByRole('button', { name: /Almadies \(Dakar\)/ });
     expect(proposition).toHaveAttribute('aria-pressed', 'false');
@@ -302,13 +284,14 @@ describe('RadarListingFiche — corrections (TCK-2387)', () => {
     expect(screen.getByTestId('radar-neighborhood-link')).toHaveTextContent('Quartier choisi, à enregistrer');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    expect(patchRadarListing).toHaveBeenCalledWith(42, { neighborhood_id: 12 });
+    await vi.waitFor(() => expect(envois()).toHaveLength(1));
+    expect(envois()[0]!.corps).toEqual({ neighborhood_id: 12 });
     expect(await screen.findByText('Rattaché à Almadies (Dakar)')).toBeInTheDocument();
   });
 
   it('à défaut de proposition, ville puis quartier du référentiel — approuvés seulement', async () => {
-    vi.mocked(patchRadarListing).mockResolvedValue({ data: fiche() });
-    await rendre(fiche({ extracted: { ...EXTRACTED, neighborhood: { ...EXTRACTED.neighborhood!, suggestions: [] } } }));
+    api.sur('PATCH', FICHE, { data: fiche() });
+    await monter(fiche({ extracted: { ...EXTRACTED, neighborhood: { ...EXTRACTED.neighborhood!, suggestions: [] } } }));
     const user = userEvent.setup();
 
     const quartier = screen.getByLabelText('Quartier du référentiel');
@@ -324,14 +307,13 @@ describe('RadarListingFiche — corrections (TCK-2387)', () => {
     await user.click(screen.getByRole('option', { name: 'Mermoz' }));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    expect(patchRadarListing).toHaveBeenCalledWith(42, { neighborhood_id: 13 });
+    await vi.waitFor(() => expect(envois()).toHaveLength(1));
+    expect(envois()[0]!.corps).toEqual({ neighborhood_id: 13 });
   });
 
   it('un 409 `radar.listing.stage_conflict` s\'affiche par son libellé, pas par la prose du serveur', async () => {
-    vi.mocked(patchRadarListing).mockRejectedValue(
-      new ApiError(409, { code: 'radar.listing.stage_conflict', message: 'Conflict (prose)', params: { stage: 'reviewed' } }),
-    );
-    await rendre();
+    api.refuser('PATCH', FICHE, 409, { code: 'radar.listing.stage_conflict', message: 'Conflict (prose)', params: { stage: 'reviewed' } });
+    await monter();
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText('Prix (XOF)'), '0');
@@ -345,10 +327,8 @@ describe('RadarListingFiche — corrections (TCK-2387)', () => {
   });
 
   it('un 422 sans code lit les messages de validation', async () => {
-    vi.mocked(patchRadarListing).mockRejectedValue(
-      new ApiError(422, { message: 'invalide', errors: { price: ['Le prix doit être un entier.'] } }),
-    );
-    await rendre();
+    api.refuser('PATCH', FICHE, 422, { message: 'invalide', errors: { price: ['Le prix doit être un entier.'] } });
+    await monter();
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText('Prix (XOF)'), '0');
@@ -358,7 +338,7 @@ describe('RadarListingFiche — corrections (TCK-2387)', () => {
   });
 
   it('une fiche qui n\'est plus `extracted` se lit seulement : pas d\'« Enregistrer », champs désactivés', async () => {
-    await rendre(fiche({ stage: 'reviewed' }));
+    await monter(fiche({ stage: 'reviewed' }));
 
     expect(screen.getByTestId('radar-fiche-lecture-seule')).toHaveTextContent('étape : Relue');
     expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
@@ -379,7 +359,7 @@ describe('RadarListingFiche — correctifs de revue de la Task 7 (TCK-2387)', ()
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
     geometrie(400);
-    await rendre();
+    await monter();
     const user = userEvent.setup();
     const source = screen.getByTestId('radar-source-text');
     expect(source.scrollTop).toBe(0);
@@ -401,7 +381,7 @@ describe('RadarListingFiche — correctifs de revue de la Task 7 (TCK-2387)', ()
 
   it('un passage déjà visible ne déplace rien', async () => {
     geometrie(10);
-    await rendre();
+    await monter();
     const user = userEvent.setup();
 
     await user.hover(screen.getByLabelText('Prix (XOF)'));
@@ -409,7 +389,7 @@ describe('RadarListingFiche — correctifs de revue de la Task 7 (TCK-2387)', ()
   });
 
   it('quitter un champ survolé rend le passage du champ qui garde le focus, au lieu de tout effacer', async () => {
-    await rendre();
+    await monter();
     const user = userEvent.setup();
 
     act(() => screen.getByLabelText('Prix (XOF)').focus());
@@ -426,7 +406,7 @@ describe('RadarListingFiche — correctifs de revue de la Task 7 (TCK-2387)', ()
   });
 
   it('la surface accepte un décimal (profil `decimal`), le prix commence à 1 comme l\'API, les entiers restent entiers (ADR-0135)', async () => {
-    await rendre();
+    await monter();
 
     expect(screen.getByLabelText('Surface (m²)')).toHaveAttribute('data-profil', 'decimal');
     expect(screen.getByLabelText('Prix (XOF)')).toHaveAttribute('min', '1');
@@ -438,7 +418,7 @@ describe('RadarListingFiche — correctifs de revue de la Task 7 (TCK-2387)', ()
   });
 
   it('un drapeau inconnu de ce front se lit par son code, jamais sous « Confiance faible »', async () => {
-    await rendre(fiche({
+    await monter(fiche({
       extracted: { ...EXTRACTED, title: { value: 'Appartement F3', confidence: 'high', evidence: null, flags: ['drapeau_neuf'] } },
     }));
 
@@ -449,32 +429,33 @@ describe('RadarListingFiche — correctifs de revue de la Task 7 (TCK-2387)', ()
   });
 
   it('un 409 `stage_conflict` fait relire la fiche, la correction en attente reste', async () => {
-    vi.mocked(patchRadarListing).mockRejectedValue(new ApiError(409, { code: 'radar.listing.stage_conflict', message: 'x' }));
-    await rendre();
+    api.refuser('PATCH', FICHE, 409, { code: 'radar.listing.stage_conflict', message: 'x' });
+    await monter();
     const user = userEvent.setup();
-    expect(fetchRadarListing).toHaveBeenCalledTimes(1);
+    expect(lectures()).toHaveLength(1);
 
     await user.type(screen.getByLabelText('Prix (XOF)'), '0');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    await vi.waitFor(() => expect(fetchRadarListing).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(lectures()).toHaveLength(2));
     expect(screen.getByLabelText('Prix (XOF)')).toHaveValue('3500000');
   });
 
   it('un autre refus ne relit pas la fiche', async () => {
-    vi.mocked(patchRadarListing).mockRejectedValue(new ApiError(422, { message: 'invalide', errors: { price: ['x'] } }));
-    await rendre();
+    api.refuser('PATCH', FICHE, 422, { message: 'invalide', errors: { price: ['x'] } });
+    await monter();
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText('Prix (XOF)'), '0');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     await screen.findByRole('alert');
-    expect(fetchRadarListing).toHaveBeenCalledTimes(1);
+    await api.auRepos();
+    expect(lectures()).toHaveLength(1);
   });
 
   it('les deux listes du quartier sont décrites par la note du champ (`aria-describedby`)', async () => {
-    await rendre();
+    await monter();
 
     const groupe = screen.getByTestId('champ-neighborhood');
     const note = groupe.querySelector('[id$="-note"]');
