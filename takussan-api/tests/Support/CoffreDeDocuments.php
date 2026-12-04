@@ -133,7 +133,17 @@ trait CoffreDeDocuments
     protected function leaseFor(User $tenant, Property $property, LeaseStatus $status): Lease
     {
         $customer = Customer::query()->where('user_id', $tenant->id)->where('agency_id', $property->agency_id)->first()
-            ?? Customer::factory()->create(['user_id' => $tenant->id, 'agency_id' => $property->agency_id]);
+            ?? Customer::factory()->create([
+                'user_id' => $tenant->id,
+                'agency_id' => $property->agency_id,
+                // Nom FIXE : le nom du locataire du bail (`Customer::full_name`) est indexé avec chaque document du bail
+                // (TCK-2895, `carrier_tenant_name`). Tiré au hasard, un « Marco » répondait à « March receipt » à une faute
+                // près et faisait sortir l'avenant du bail d'une recherche qui ne le visait pas (DocumentVaultSearchTest,
+                // run 47377314490 ; reproduit à coup sûr en forçant ce prénom). Aucun terme cherché par les tests ne
+                // l'approche, et il diffère des noms d'auteurs que NomsDesAuteursParActeurTest interdit de montrer.
+                'first_name' => $tenant->is($this->tenant ?? null) ? 'Yacine' : 'Khady',
+                'last_name' => $tenant->is($this->tenant ?? null) ? 'Thiaw' : 'Mbaye',
+            ]);
 
         return Lease::factory()->create([
             'property_id' => $property->id,
