@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -32,6 +32,11 @@ import { BarreDuLot, BilanDuLotPanneau, IssueReussie, type BilanDuLot } from './
 
 const ONGLET_BIENS = '/super-admin/moderation';
 const ONGLET_AVIS = '/super-admin/moderation/avis';
+
+/** Le téléphone (`< 48rem`), lu à l'instant du geste : la file ne se re-rend pas sur un changement de largeur. */
+function auTelephone(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(width < 48rem)').matches;
+}
 
 /**
  * TCK-3052 (audit 11, chantier A, décision 1a) — **la page Modération** : onglets à compte (Biens · Avis, « un onglet =
@@ -86,21 +91,37 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
   // Changer de dossier ne relit rien sur le serveur : l'historique natif, que Next accorde à `useSearchParams`.
   // `router.replace` refaisait le rendu serveur de la page à chaque ↓ (plusieurs secondes sous `next dev`).
   const remplacer = (requete: string) => window.history.replaceState(null, '', `${chemin}${requete === '?' ? '' : requete}`);
-  const ouvrir = (cle: string, une = uneALaFois) =>
-    remplacer(
-      versUrl((p) => {
-        p.set('dossier', cle);
-        if (une) p.set('une', '1');
-        else p.delete('une');
-      }),
-    );
-  const fermer = () =>
+  // Clôture du 2026-12-04 — au téléphone, le dossier ouvert DEPUIS LA FILE est une entrée d'historique : la flèche de la
+  // barre (`DeclarerEnTete forme="detail"`, qui revient par l'historique) et le retour du système rendent la file.
+  // Précédent / suivant et ↑ ↓ remplacent cette entrée (une seule à dépiler) ; au bureau, tout remplace.
+  const empile = useRef(false);
+  useEffect(() => {
+    if (cleOuverte === null) empile.current = false;
+  }, [cleOuverte]);
+  const ouvrir = (cle: string, une = uneALaFois, empiler = false) => {
+    const requete = versUrl((p) => {
+      p.set('dossier', cle);
+      if (une) p.set('une', '1');
+      else p.delete('une');
+    });
+    if (empiler && cleOuverte === null && auTelephone()) {
+      empile.current = true;
+      window.history.pushState(null, '', `${chemin}${requete}`);
+    } else remplacer(requete);
+  };
+  const fermer = () => {
+    if (empile.current) {
+      empile.current = false;
+      window.history.back();
+      return;
+    }
     remplacer(
       versUrl((p) => {
         p.delete('dossier');
         p.delete('une');
       }),
     );
+  };
   const changerDePage = (page: number) =>
     router.replace(
       versUrl((p) => {
@@ -133,8 +154,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
     setRendue(decision);
     // Le suivant de la file s'ouvre (bureau, « une à la fois ») ; au téléphone hors de ce mode, retour à la liste.
     const suivant = dossiers[indexAffiche + 1] ?? null;
-    const telephone = typeof window !== 'undefined' && window.matchMedia('(width < 48rem)').matches;
-    if (suivant && (uneALaFois || !telephone)) ouvrir(suivant.key);
+    if (suivant && (uneALaFois || !auTelephone())) ouvrir(suivant.key);
     else fermer();
   };
 
@@ -200,6 +220,11 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
   );
 
   const ecranDuDossier = cleOuverte !== null;
+  const requeteDeLaFile = versUrl((p) => {
+    p.delete('dossier');
+    p.delete('une');
+  });
+  const hrefDeLaFile = requeteDeLaFile === '?' ? chemin : `${chemin}${requeteDeLaFile}`;
   const panneau = bilan ? (
     <BilanDuLotPanneau
       bilan={bilan}
@@ -222,6 +247,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
       clavier={peutDecider}
       lien={lien}
       titreDuTelephone={uneALaFois ? t('une.titre') : undefined}
+      repliDuTelephone={ecranDuDossier ? hrefDeLaFile : undefined}
     />
   ) : cleOuverte !== null ? (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center" data-testid="moderation-introuvable">
@@ -253,7 +279,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
             {peutDecider && dossiers.length > 0 ? (
               <button
                 type="button"
-                onClick={() => ouvrir(dossiers[0].key, true)}
+                onClick={() => ouvrir(dossiers[0].key, true, true)}
                 className="inline-flex h-9 flex-none items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[0.8125rem] font-medium"
               >
                 <Layers className="size-3.5 stroke-2" aria-hidden="true" />
@@ -320,7 +346,7 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
                 onglet={onglet}
                 dossiers={dossiers}
                 choisi={affiche?.key ?? null}
-                onOuvrir={(cle) => ouvrir(cle)}
+                onOuvrir={(cle) => ouvrir(cle, uneALaFois, true)}
                 cases={peutDecider ? { cochees, onCocher: cocher } : null}
                 page={meta?.current_page ?? filtres.page}
                 dernierePage={meta?.last_page ?? 1}
@@ -338,6 +364,9 @@ export function FileDeModeration({ onglet }: { readonly onglet: OngletDeModerati
                   'xl:sticky xl:top-0 xl:flex xl:max-h-dvh xl:w-[30rem] xl:flex-none xl:self-start xl:border-l xl:border-border xl:z-auto xl:shadow-none',
                   // De 768 à 1279 : panneau superposé à droite ; au téléphone : plein écran.
                   ecranDuDossier || bilan ? 'fixed inset-0 z-50 flex md:left-auto md:w-[30rem] md:border-l md:border-border md:shadow-panneau' : 'hidden',
+                  // Clôture du 2026-12-04 — au téléphone, un dossier ouvert laisse la barre de la coque (liseré de 4 px et
+                  // en-tête de 56 px) : elle porte « ← » et la nature du dossier (maquette `DossierTel`, `EnTeteConsole retour`).
+                  ecranDuDossier && !bilan && 'max-md:top-15',
                 )}
               >
                 {panneau}

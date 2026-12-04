@@ -81,7 +81,7 @@ Le `support` voit en arrivant **où est le travail du démarchage** — d'abord 
 - [x] AC-F1 — Fiche `docs/qa/audit-ux-2026-11/fidelite/TCK-3061.json` : les huit écrans cités, persona (`support`, `super_admin`) et route, état reproduit, rôles des composants de données, zones identiques (coque), alias ; références gelées par ce ticket.
 - [x] AC-F2 — Zéro écart non expliqué à 390 × 844 et 1440 × 900 (densité ×0,9), hors exceptions ci-dessus ou au tableau « écarts acceptés » de la PR.
 - [x] AC-F3 — Rien ne manque, sans alias ou motif écrit.
-- [ ] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
+- [x] AC-F4 — Zones identiques ≤ 0,5 % de pixels différents.
 - [x] AC-F5 — Preuve dans la PR : `conformes · écarts · absents · % pixels` par écran et appareil, chemin du rideau.
 - [x] AC-F6 — À 1280, la table « Réponses à lire » tient sans défilement horizontal (l'extrait se tronque) ; à 1024 et 768, `scrollWidth − innerWidth = 0`.
 
@@ -211,3 +211,22 @@ Le % du téléphone de a-0/a-7 passe de 15,6 à 24,6 sans un écart de plus (dif
 
 **La barre d'onglets du super-admin à 8,93 % n'est pas un défaut de la coque.** Toutes les maquettes `f12-annonceurs` dessinent le téléphone par `ReponsesTelephone` en `niveau="support"` (Accueil · Recherche · Modération · Radar · Menu) : a-1 et a-4, relevés en super-admin (Accueil · Modération · KYC · Santé · Menu), comparent deux niveaux différents. Re-relevé a-1 téléphone en `console-support` : **barre d'onglets 8,93 → 0 %**. À reporter dans la fiche : a-1/a-4 téléphone en `console-support` (non modifiée ici, famille Radar). Le `py-6` du `main` (marge de 24 px) est corrigé en `py-4`.
 Rapports : `takussan-web/.fidelite/TCK-3061/coque2/`.
+
+#### Barre d'onglets au niveau support (clôture du 2026-12-04, suite)
+
+Fiche `TCK-3061.json` : elle étend désormais `TCK-3036.json` (les zones de la coque sont jugées), et les écrans 1 et 4 (super-admin) déclarent `persona_par_appareil.telephone = console-support` avec leur motif (la maquette téléphone `ReponsesTelephone` est dessinée en `niveau="support"`). `compare` ne lit pas la persona : elle se joue par `releve --persona console-support`. Rapports : `takussan-web/.fidelite/DETAIL2/b-console-f12-annonceurs-*` (non versionné).
+
+| écran · téléphone (console-support) | conformes | écarts | absents (produit · maquette) | % pixels | en-tête | barre d'onglets |
+|---|---|---|---|---|---|---|
+| a-0 | 30 | 19 | 2 · 2 | 18,39 | 0,01 | 0 |
+| a-1 | 30 | 19 | 2 · 2 | 18,39 | 0,01 | **0** (8,93 avant) |
+| a-2 | 30 | 9 | 12 · 2 | 18,54 | 0,01 | 0 |
+| a-3 | 30 | 9 | 12 · 2 | 16,83 | 0,01 | 0 |
+| a-4 | 30 | 9 | 12 · 3 | 16,09 | 0,01 | **0** (8,93) |
+| a-5 | 30 | 9 | 12 · 3 | 16,09 | 0,01 | 0 |
+| a-6 | 30 | 19 | 2 · 2 | 18,39 | 0,01 | 0 |
+| a-7 | 30 | 19 | 2 · 2 | 18,39 | 0,01 | 0 |
+
+(Les files a-2 à a-6 n'ont pas été semées pour ce relevé, qui ne vise que les zones : leurs écarts et absents de contenu sont ceux de la base de dev, classés au bloc précédent.)
+
+**AC-F4 coché** : barre d'onglets 0 % et en-tête 0,01 % sur les huit écrans téléphone ; au bureau, rail 0,09 à 0,17 % et colonne 0,15 % (bloc précédent, page inchangée depuis).

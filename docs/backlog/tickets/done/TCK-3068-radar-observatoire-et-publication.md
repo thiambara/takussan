@@ -225,3 +225,17 @@ Zones — la fiche n’héritait pas des zones de la coque (`zones` en texte lib
 
 « Publier pour un annonceur » au support : la garde rend désormais une carte sous la tête de la page (`CarteReservee`, maquette a-3), et non plus la page « Réservé » générique ; au téléphone, barre de détail et pas d'onglets. Re-relevés a-3 : téléphone 5,68 → 0,45 % (en-tête 4,44 % : le titre est « Publier pour un annonceur » et non le nom de l'annonceur, que la garde ne lit pas sans requête — donnée) ; 1440 1,21 → 0,23 % (rail 0,17, colonne 0,15). **La barre d'onglets du super-admin à 7,17 % (observatoire) est le même cas que TCK-3061** : `ObservatoireTelephone` est dessiné en `niveau="support"` pour tous les écrans ; à relever en `console-support`.
 Rapports : `takussan-web/.fidelite/TCK-3068/coque2/`.
+
+#### Barre d'onglets au niveau support (clôture du 2026-12-04, suite)
+
+Fiche `TCK-3068.json` : les écrans 0, 1 et 2 de l'observatoire (super-admin) déclarent `persona_par_appareil.telephone = console-support` avec leur motif (`ObservatoireTelephone` est dessiné en `niveau="support"`). La publication n'est pas concernée : ses maquettes téléphone n'ont pas de barre d'onglets (barre « Publier » en bas), et `/advertisers/14/publish` au support est la carte « Réservé ». Rapports : `takussan-web/.fidelite/DETAIL2/b-console-f12-observatoire-*` (non versionné).
+
+| écran · téléphone (console-support) | conformes | écarts | absents (produit · maquette) | % pixels | en-tête | barre d'onglets |
+|---|---|---|---|---|---|---|
+| observatoire a-0 | 26 | 14 | 1 · 33 | 13,8 | 0,01 | **0** (7,17 avant) |
+| observatoire a-1 | 27 | 8 | 2 · 22 | 9,8 | 0,01 | **0** (7,17) |
+| observatoire a-2 | 27 | 8 | 2 · 22 | 9,8 | 0,01 | **0** (7,17) |
+| observatoire a-3 | 26 | 14 | 1 · 33 | 13,81 | 0,01 | 0 |
+| observatoire a-4 | 26 | 14 | 1 · 33 | 13,81 | 0,01 | 0 |
+
+AC-F4 reste **non coché** : la barre d'onglets est réglée partout, mais l'en-tête de la publication au support (a-3) est à 4,44 % — titre « Publier pour un annonceur » contre le nom de l'annonceur (donnée que la garde ne lit pas) ; il faut le déclarer comme sous-rectangle de donnée (`sauf`) dans la fiche, ou accepter l'écart par écrit.

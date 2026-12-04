@@ -43,6 +43,16 @@ export function libelleDeNature(d: DossierDeModeration, t: Traducteur): string {
   return t(`natures.${nature}`);
 }
 
+/**
+ * Le titre de la barre du téléphone d'un dossier ouvert (maquette `AvisTel` : « Avis signalé », « Avis suspect ») : la
+ * pastille de la liste dit « Signalé » sous l'onglet Avis, la barre nomme l'objet. Les biens gardent leur nature.
+ */
+export function titreDuTelephoneDeNature(d: DossierDeModeration, t: Traducteur): string {
+  const nature = natureDuDossier(d);
+  if (nature === 'review_flagged' || nature === 'review_pending') return t(`naturesDuTelephone.${nature}`);
+  return libelleDeNature(d, t);
+}
+
 /** Le libellé long d'une décision, propre à la source (« Masquer l'annonce », « Classer : pas un doublon »). */
 export const libelleDeDecision = (t: Traducteur, source: ModerationSourceType, decision: ModerationDecision) =>
   t(`decisionsByType.${source}.${decision}`);

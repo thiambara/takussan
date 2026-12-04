@@ -15001,6 +15001,10 @@
           "detail": "A thread reported from Le Fil arrives here, with its participants, its agency and its property.",
           "titreTraites": "No handled threads."
         }
+      },
+      "naturesDuTelephone": {
+        "review_flagged": "Reported review",
+        "review_pending": "Pending review"
       }
     },
     "properties": {

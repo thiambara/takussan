@@ -14,8 +14,10 @@ import { ErrorState } from '@/components/feedback';
 import { PdfViewer } from '@/components/files/PdfViewer';
 import { SharedIdentifiersNotice } from '@/components/kyc/SharedIdentifiersNotice';
 import { ReviewActionsModal, type ReviewMode } from '@/components/super-admin/ReviewActionsModal';
+import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
+import { useMatchesMedia } from '@/hooks/useMatchesMedia';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
 import { initialesDe, nomCompletDe } from '@/lib/identite';
@@ -88,7 +90,11 @@ export function DemandeDePassage({ id }: { readonly id: number }) {
   return (
     <div className="space-y-3 pb-2">
       {d ? <title>{t('metaTitleNomme', { nom })}</title> : null}
-      <RetourALaFile />
+      {/* Clôture du 2026-12-04 — au téléphone, « ← Fatou Sow » est la barre de la COQUE (maquette `console-f09-passages`
+          a-1 à a-3, `EnTeteConsole retour`) : le nom du demandeur, la société restant le titre de la page. Le lien
+          « Retour aux demandes » ne vit qu'au bureau. */}
+      {d ? <EnTeteDuTelephone nom={nom} /> : null}
+      <RetourALaFile className="max-md:hidden" />
       <PageDeConsole
         title={
           d ? (
@@ -110,15 +116,29 @@ export function DemandeDePassage({ id }: { readonly id: number }) {
 }
 
 /** Le lien de retour rend la liste quittée (TCK-1744) : sa requête arrive dans `?liste=`, bornée. */
-function RetourALaFile() {
-  const t = useTranslations('superAdmin.pages.upgradeRequests.demande');
+function useHrefDeLaFile(): string {
   const searchParams = useSearchParams();
-  const href = retourALaListe('/super-admin/agency-upgrade-requests', searchParams.get('liste'), FILTRES_LISTE_DEMANDES_DE_PASSAGE);
+  return retourALaListe('/super-admin/agency-upgrade-requests', searchParams.get('liste'), FILTRES_LISTE_DEMANDES_DE_PASSAGE);
+}
+
+/** Le téléphone seul : la page déclare « ← <demandeur> » à la barre de la coque, repli vers la liste quittée. */
+function EnTeteDuTelephone({ nom }: { readonly nom: string }) {
+  const href = useHrefDeLaFile();
+  const telephone = useMatchesMedia('(width < 48rem)');
+  return telephone ? <DeclarerEnTete forme="detail" titre={nom} repli={href} /> : null;
+}
+
+function RetourALaFile({ className }: { readonly className?: string }) {
+  const t = useTranslations('superAdmin.pages.upgradeRequests.demande');
+  const href = useHrefDeLaFile();
   return (
     <Link
       href={href}
       aria-label={t('retourAria')}
-      className="-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-ui font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(
+        '-my-2 inline-flex min-h-10 items-center gap-1 rounded-md text-ui font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        className,
+      )}
     >
       <ArrowLeft className="size-3.5 stroke-2" aria-hidden="true" />
       {t('retour')}

@@ -17,6 +17,10 @@
    "nom": "Annonceurs (super-admin)",
    "route": "/super-admin/radar/observatory",
    "persona": "console-super-admin",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
    "references": {
     "telephone": "references/console-f12-observatoire/a-0-telephone.json",
     "bureau-1440": "references/console-f12-observatoire/a-0-bureau-1440.json",
@@ -31,6 +35,10 @@
    "nom": "Marché",
    "route": "/super-admin/radar/observatory?tab=market",
    "persona": "console-super-admin",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
    "references": {
     "telephone": "references/console-f12-observatoire/a-1-telephone.json",
     "bureau-1440": "references/console-f12-observatoire/a-1-bureau-1440.json",
@@ -45,6 +53,10 @@
    "nom": "Marché vide",
    "route": "/super-admin/radar/observatory?tab=market&since=2099-01-01",
    "persona": "console-super-admin (période sans relevé)",
+   "persona_par_appareil": {
+    "telephone": "console-support"
+   },
+   "motif_persona": "Clôture du 2026-12-04 — la maquette téléphone de cet écran est dessinée au niveau `support` (barre d’onglets du support) : relever le téléphone avec `--persona console-support` ; le bureau garde la persona de l’écran.",
    "references": {
     "telephone": "references/console-f12-observatoire/a-2-telephone.json",
     "bureau-1440": "references/console-f12-observatoire/a-2-bureau-1440.json",

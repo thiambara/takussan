@@ -192,3 +192,18 @@ Relevés frais après la dernière modification de la page (outil `scripts/fidel
 Rapports : `takussan-web/.fidelite/CLO09/TCK-3086/` (non versionné).
 
 AC-F2 et AC-F3 restent ouverts : pièces des statuts non semées, téléphone sous `PageDeConsole`. AC-F4 ouvert : « en-tête du téléphone » à 8,06 % (écrans 0 à 2).
+
+#### En-tête de détail au téléphone (clôture du 2026-12-04, suite)
+
+La demande se déclare à la barre de la coque : `DeclarerEnTete forme="detail"` au téléphone, titre = le **demandeur** (« Fatou Sow » de la maquette a-1 à a-3), repli = la liste quittée (`retourALaListe`) ; le lien « Retour aux demandes » ne vit plus qu'à partir de `md` (`DemandeDePassage.tsx`). Rapports : `takussan-web/.fidelite/DETAIL2/` (non versionné). Relevés du 2026-12-04, téléphone 390 × 844, `--attente 2500`, contre les références gelées.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels | en-tête du téléphone |
+|---|---|---|---|---|---|
+| a-1 · téléphone (Fatou Sow semée) | 4 | 15 | 4 · 21 | 18,49 | **0,01** (8,06 avant) |
+| a-2 · téléphone (demande 1 de la base) | 4 | 10 | 9 · 26 | 23,28 | 7,88 |
+
+- a-1 relevé sur l'état semé (Fatou Sow, Keur Fatou Immobilier, KYC vérifié, demande d'hier), ajouté sous le verrou puis annulé (compte des tables identique, hors `jobs` passagers vidés par le worker).
+- a-2 : 7,88 % = **1 · Donnée** — le titre est le demandeur de la base (« Admin Studio de Aminata ») contre « Fatou Sow » ; flèche, recherche, « ⋯ » aux mêmes coordonnées.
+- Reste au téléphone, hors en-tête : la tête de `PageDeConsole` (société + sous-titre + pastille) rendue sous la barre, et la barre de décision du bas (« Rejeter » / « Approuver » 14 px contre 15, rayons 10 contre 8) — brique `BarreDeDecision` (TCK-3085), signalée.
+
+AC-F2, F3, F4 : inchangés (non cochés) — l'en-tête est à 0,01 % là où la donnée est celle de la maquette, mais les autres restes ci-dessus et au bloc précédent tiennent.

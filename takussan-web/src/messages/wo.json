@@ -14414,6 +14414,10 @@
           "detail": "Un fil signalé depuis Le Fil arrive ici, avec ses participants, son agence et son bien.",
           "titreTraites": "Aucun fil traité."
         }
+      },
+      "naturesDuTelephone": {
+        "review_flagged": "Avis signalé",
+        "review_pending": "Avis en attente"
       }
     },
     "properties": {

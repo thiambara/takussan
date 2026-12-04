@@ -280,3 +280,18 @@ L'en-tête de a-0 au téléphone passe de 6,4 à 0,01 %, et les conformes de 11 
 - a-1 à a-3 : feuille « ⋯ » ouverte, voile à 97 %.
 
 **AC-F** : inchangés. AC-F2 et AC-F3 restent ouverts, avec les écarts expliqués ci-dessus. AC-F4 reste ouvert (zone de la coque).
+
+#### En-tête de détail au téléphone (clôture du 2026-12-04, suite)
+
+Vérifié : `/super-admin/users/[id]` n'a qu'un composant (`UserDetailPage`), et sa branche téléphone déclare déjà `DeclarerEnTete forme="detail"` (bc5f1a01b). Aucune route n'oublie la déclaration. Rapports : `takussan-web/.fidelite/DETAIL2/` (non versionné). Relevés du 2026-12-04, téléphone 390 × 844, `--attente 2500`, contre les références gelées.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels | en-tête du téléphone |
+|---|---|---|---|---|---|
+| fiche a-0 · téléphone (support, Awa Ndiaye) | 10 | 10 | 6 · 15 | 14,12 | **0,01** |
+| fiche a-4 · téléphone (/users/2) | 11 | 11 | 4 · 12 | 14,36 | 5,48 |
+| fiche a-5 · téléphone (/users/179) | 4 | 14 | 8 · 19 | 20,57 | 4,61 |
+
+- a-4 et a-5 : **1 · Donnée**, et non un écart de la coque comme l'écrivait le bloc précédent — la maquette dessine « Awa Ndiaye » sur les sept écrans ; le produit nomme la personne ouverte (« Admin Dakar Immo », « Support Audit »). Flèche, recherche et « ⋯ » aux mêmes coordonnées ; a-0, où le nom coïncide, est à 0,01 %.
+- Signalé (coque) : le titre de la barre est un `span`, la maquette un `h1`.
+
+AC-F2, F3, F4 : inchangés (non cochés) — les restes du bloc précédent (liste : barre d'onglets, rail et colonne à l'écran 3) tiennent.

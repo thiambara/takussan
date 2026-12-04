@@ -265,3 +265,26 @@ Relevé neuf de chaque écran après 3e87781ac, contre les références gelées 
 **AC-F**
 
 - AC-F2 et AC-F3 : non cochés. Restent des écarts réels : la feuille du motif au téléphone (a-4, 46 %) et le dossier au téléphone, dont l'en-tête est celui de la coque. AC-F4 : non coché, rail 0,09 à 0,27 et colonne 0,15 à 0,23 tiennent, mais pas le lecteur (a-21) ni l'en-tête de détail au téléphone, tous deux de la coque. AC-F6 : inchangé (non coché, liste à 460 px à 1280).
+
+#### En-tête de détail au téléphone (clôture du 2026-12-04, suite)
+
+Le dossier ouvert (`?dossier=`) se déclare à la barre de la coque au téléphone (`DeclarerEnTete forme="detail"`, `DossierDeModeration.tsx`) : « ← » + la nature (« Doublon ×4 », « Signalé ×3 », « Bien à valider ») ou, pour un avis, « Avis signalé » / « Avis en attente » (clés `superAdmin.moderation.naturesDuTelephone.*`, maquette `AvisTel`) ; « Une à la fois » garde son titre. Le dossier au téléphone commence sous la barre (`max-md:top-15`), sa propre rangée « ‹ titre » ne vit plus qu'au panneau de 768 à 1279, et la bande « Précédent · n sur N · Suivant » prend les 35 px de la maquette (`py-2`, cible tactile de 36 px gardée par `::after`). Comme la flèche de la coque revient par l'historique, **ouvrir un dossier depuis la file au téléphone empile une entrée** (`pushState`) ; précédent/suivant et la décision la remplacent ou la dépilent (`FileDeModeration.tsx`, test « au téléphone, le dossier ouvert depuis la file est une entrée d'historique », rouge par ablation). Un dossier montré d'office (bureau, sans `?dossier=`) ne déclare rien : les écrans de liste gardent leur barre et leurs onglets. Rapports : `takussan-web/.fidelite/DETAIL2/` (non versionné). Relevés du 2026-12-04, téléphone 390 × 844, `--attente 2500`, contre les références gelées.
+
+| écran · appareil | conformes | écarts | absents (produit · maquette) | % pixels | zones |
+|---|---|---|---|---|---|
+| a-0 · téléphone (liste) | 30 | 11 | 7 · 12 | 14,57 | en-tête 0,01 · onglets 0,43 |
+| a-1 · téléphone | 8 | 11 | 3 · 30 | 25,35 | **en-tête 0,44** (6,9 avant) |
+| a-2 · téléphone (semé) | 8 | 14 | 0 · 26 | 20,78 | **en-tête 0,01** (6,83) |
+| a-3 · téléphone (semé) | 8 | 7 | 6 · 34 | 27,41 | en-tête 3,87 (7,6) |
+| a-5 · téléphone (semé) | 10 | 21 | 0 · 26 | 10,66 | **en-tête 0,01** (7,09) |
+| a-6 · téléphone (liste) | 30 | 33 | 4 · 12 | 11,48 | en-tête 0,01 · onglets 0,43 |
+| a-8 · téléphone | 6 | 16 | 3 · 42 | 12,81 | **en-tête 0,01** (5,87) |
+| a-13 · téléphone (semé) | 8 | 8 | 2 · 30 | 28,12 | **en-tête 0,36** (6,85) |
+| a-19 · téléphone, support (semé) | 10 | 19 | 1 · 22 | 13,82 | **en-tête 0,01** (7,38) |
+
+- États semés par AJOUT (bien signalé trois fois, avis signalé, prises par soi et par le support, bien verrouillé — même script qu'au bloc précédent), sous le verrou, puis annulés : compte des tables identique hors `jobs` et `scheduled_task_runs` (planificateur).
+- a-3 : 3,87 % = **1 · Donnée / état** — le premier dossier « à valider » de la base porte aussi des soupçons de doublon, sa nature est « Doublon ×11 » (la maquette « Bien à valider »).
+- Défaut corrigé : le titre « Signalé » d'un avis ouvert (pastille de la liste) contre « Avis signalé » de la maquette.
+- a-4 (feuille du motif) et a-14, a-21 non re-relevés ici : la barre est la même qu'a-1 ; leurs restes (feuille, bilan du lot, lecteur) sont au bloc précédent.
+
+AC-F2, F3, F4 : inchangés (non cochés) — l'en-tête de détail est réglé, la feuille du motif (a-4), le lecteur (a-21) et le bilan du lot (a-14) restent.

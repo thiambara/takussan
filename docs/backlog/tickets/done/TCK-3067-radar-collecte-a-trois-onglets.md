@@ -204,3 +204,9 @@ Zones — la fiche n’héritait pas des zones de la coque (`zones` en texte lib
 
 **Not explained, so AC-F2/F3 stay unticked**
 - The bureau a-4 and a-3 screens (dialog and target panel) are dominated by the veil (69 %, 19 %). Their content was not judged beyond the gap count.
+
+#### Décision — la fiche d'une cible au téléphone garde la coque de Collecte
+
+Décision de la session (2026-12-04) : `/super-admin/radar/targets/[id]` ne déclare **pas** d'en-tête de détail au téléphone. La maquette retenue est la référence (ADR-0106) : `f12-collecte.tsx` associe l'écran « Fiche d'une cible » à `mobile: CollecteTelephone`, et `references/console-f12-collecte/a-3-telephone.json` montre la fiche dans la vue Collecte (« Collecte », pastille « Console », barre d'onglets, sans flèche). La zone « en-tête du téléphone » y est à **0,01 %** (relevé du bloc ci-dessus). La règle d'ADR-0142 (amendement du 2026-12-03) « une fiche se déclare » (`DeclarerEnTete forme="detail"`) **cède ici à la maquette retenue** ; `RadarCibleFiche.tsx` reste inchangé. Une fiche de cible avec flèche au téléphone demanderait d'abord une nouvelle maquette retenue.
+
+AC-F : inchangés.

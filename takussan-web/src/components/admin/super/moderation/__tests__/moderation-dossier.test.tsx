@@ -314,3 +314,34 @@ describe('AC10 — au téléphone, le motif s’ouvre en feuille du bas', () => 
     vi.restoreAllMocks();
   });
 });
+
+describe('clôture du 2026-12-04 — au téléphone, le dossier ouvert depuis la file est une entrée d’historique', () => {
+  it('ouvrir depuis la liste empile une entrée (la flèche de la barre et le retour système rendent la file) ; « Suivant » la remplace', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'matchMedia').mockImplementation((requete: string) => ({
+      matches: requete.includes('48rem'),
+      media: requete,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }));
+    const empiler = vi.spyOn(window.history, 'pushState');
+    monter([DOUBLON, SIGNALE]);
+    const ligne = await screen.findByTestId('dossier-subject:property:12');
+    await user.click(within(ligne).getByRole('button'));
+    await waitFor(() => expect(navigationDeTest.requete()).toBe('dossier=subject%3Aproperty%3A12'));
+    expect(empiler).toHaveBeenCalledTimes(1);
+
+    const dossier = await screen.findByTestId('moderation-dossier');
+    // La barre de la coque porte « ← » et la nature : celle du dossier ne vit plus qu'au panneau de la tablette.
+    expect(within(dossier).getByRole('button', { name: 'Retour à la file' }).parentElement).toHaveClass('hidden', 'md:flex');
+    await user.click(within(dossier).getByRole('button', { name: /Suivant/ }));
+    await waitFor(() => expect(navigationDeTest.requete()).toContain('dossier=subject%3Aproperty%3A'));
+    expect(navigationDeTest.requete()).not.toContain('%3A12');
+    expect(empiler).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+});
