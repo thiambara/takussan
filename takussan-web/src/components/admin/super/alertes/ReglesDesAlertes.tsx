@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Geste, PageDeConsole } from '@/components/admin/super/briques';
 import { ConfirmActionDialog } from '@/components/admin/super/ConfirmActionDialog';
 import { DataTable, type DataTableColumn } from '@/components/console/DataTable';
+import { EmptyState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -291,24 +292,18 @@ export function ReglesDesAlertes() {
         vide: regles.length === 0,
         classeDeLigne: 'h-13',
         etatVide: (
-          // Maquette a-7 : au bureau, une carte (pastille 48, titre 16 px, phrase 13, « Nouvelle règle ») ; au téléphone,
-          // sans carte (icône 32 au trait 1,5, titre 15 px). Tailles en rem : hors de l'échelle de densité.
-          telephone ? (
-            <div className="-mx-4 px-6 py-16 text-center" data-testid="aucune-regle">
-              <Bell className="mx-auto size-8 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
-              <p className="mt-3 text-[0.9375rem] font-semibold">{t('rules.emptyTitle')}</p>
-              <p className="mt-1 text-ui text-muted-foreground">{t('phone.createOnComputer')}</p>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center rounded-xl border border-border bg-card px-6 py-16 text-center" data-testid="aucune-regle">
-              <span className="inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <Bell className="size-6" strokeWidth={1.75} aria-hidden="true" />
-              </span>
-              <p className="mt-4 text-[1rem] font-semibold">{t('rules.emptyTitle')}</p>
-              <p className="mt-1 max-w-sm text-ui text-muted-foreground">{t('rules.emptyDescription')}</p>
-              {nouvelle ? <div className="mt-5">{nouvelle}</div> : null}
-            </div>
-          )
+          // Maquette a-7 : au bureau, une carte (pastille 48, titre 16 px, « Nouvelle règle ») ; au téléphone, sans carte.
+          // L'état vide passe par la brique `EmptyState` (garde check-feedback-states) : au téléphone, l'icône garde sa
+          // pastille de 48 (la maquette la dessine nue, 32 au trait 1,5 — écart accepté, brique partagée).
+          <EmptyState
+            variant="nue"
+            data-testid="aucune-regle"
+            className={telephone ? '-mx-4 py-16' : 'rounded-xl border border-border bg-card py-16'}
+            icon={<Bell className="size-6" strokeWidth={1.75} aria-hidden="true" />}
+            title={t('rules.emptyTitle')}
+            description={telephone ? t('phone.createOnComputer') : t('rules.emptyDescription')}
+            action={!telephone && nouvelle ? nouvelle : undefined}
+          />
         ),
       }}
     >

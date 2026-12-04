@@ -213,10 +213,12 @@ export function TagsManager({ initialTags }: TagsManagerProps) {
                 onClick={() => setGenre(g)}
                 variant="outline"
                 // CLO-11 — le sous-filtre actif est plein, d'encre (maquette `console-referentiels`).
-                className={cn('h-[1.875rem] gap-1.5 rounded-full px-3 text-ui', actif && 'border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background')}
+                // L'encre se pose sur les enfants, pas sur le conteneur (garde check-heritage-encre : un couple
+                // bg/text retourné sur un conteneur laisse ses descendants lire la palette de départ).
+                className={cn('h-[1.875rem] gap-1.5 rounded-full px-3 text-ui', actif && 'border-foreground bg-foreground hover:bg-foreground/90')}
               >
-                {t(`genres.${g}`)}
-                <span className="tabular-nums opacity-70">{comptes[g]}</span>
+                <span className={cn(actif && 'text-background')}>{t(`genres.${g}`)}</span>
+                <span className={cn('tabular-nums opacity-70', actif && 'text-background')}>{comptes[g]}</span>
               </Button>
             );
           })}
