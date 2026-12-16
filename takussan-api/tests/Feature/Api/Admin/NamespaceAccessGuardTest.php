@@ -10,8 +10,10 @@ use App\Models\AlertTrigger;
 use App\Models\Announcement;
 use App\Models\BoostProduct;
 use App\Models\Conversation;
+use App\Models\DataExport;
 use App\Models\Enums\BoostKind;
 use App\Models\Enums\BoostStatus;
+use App\Models\Enums\DataExportStatus;
 use App\Models\GeoNeighborhood;
 use App\Models\Integration;
 use App\Models\IntegrationWebhookLog;
@@ -161,6 +163,8 @@ class NamespaceAccessGuardTest extends TestCase
         $searchAlias = SearchAlias::query()->create(['alias' => 'wakam', 'target_kind' => 'neighborhood', 'target_value' => 'Ouakam']);
         // TCK-3051 — un fil signalé (`conversation-reports/conversations/{conversation}/handle`), lié avant la garde.
         $conversation = Conversation::factory()->create();
+        // TCK-3090 — le téléchargement d'un export par la console (`data-exports/{dataExport}/download`), lié avant la garde.
+        $dataExport = DataExport::query()->create(['user_id' => $user->id, 'requested_by' => $user->id, 'status' => DataExportStatus::Ready, 'requested_at' => now()]);
 
         $routes = collect(Route::getRoutes())
             ->filter(fn ($r) => str_starts_with($r->uri(), 'api/admin'));
@@ -202,6 +206,8 @@ class NamespaceAccessGuardTest extends TestCase
                     '{revision}' => (string) $radarRevision->id,
                     // TCK-3051
                     '{conversation}' => (string) $conversation->id,
+                    // TCK-3090
+                    '{dataExport}' => (string) $dataExport->id,
                     // TCK-3027 — les textes d'un lieu : `{type}` et `{locale}` sont contraints par la route.
                     '{type}' => 'neighborhood',
                     '{locale}' => 'fr',

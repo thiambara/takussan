@@ -42,7 +42,7 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 3. [🏢 Bailleur / Propriétaire (owner)](#bailleur-propriétaire-owner) — 142 fonctionnalités
 4. [🧑‍💼 Agent immobilier](#agent-immobilier) — 200 fonctionnalités
 5. [🔧 Prestataire de service (service provider)](#prestataire-de-service-service-provider) — 38 fonctionnalités
-6. [🛡️ Admin d'agence / Super-admin](#admin-dagence-super-admin) — 235 fonctionnalités
+6. [🛡️ Admin d'agence / Super-admin](#admin-dagence-super-admin) — 236 fonctionnalités
 7. [👥 Tous les utilisateurs authentifiés](#tous-les-utilisateurs-authentifiés) — 99 fonctionnalités
 
 ---
@@ -1109,6 +1109,7 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 | P0 | §2.2 | Rôles prédéfinis : `super_admin` (porté par `PlatformProfile`, hors agence) ; `agency_admin`, `agent`, `owner`, `tenant`, `customer`, `service_provider` (portés par le profil polymorphe correspondant, scopés par son agence) |
 | P0 | §2.2 | Permissions granulaires par ressource (view, create, update, delete, update_all…) |
 | P0 | §2.2 | Distinction « mes ressources » vs « toutes les ressources » |
+| P0 | §2.2 | **Le super-admin n'a la vue de toutes les agences que dans la console** : partout où ce document dit qu'une fiche, un champ ou un geste est ouvert « au super-admin », c'est par la console `/super-admin`, c'est-à-dire sous `/api/admin/*` (`User::agitEnConsole()`, `Gate::before` compris). Dans `/app`, il est un compte comme un autre : ses seuls profils lui ouvrent des données d'agence (TCK-3090, [ADR-0144](adr/0144-le-super-admin-n-a-la-vue-plateforme-que-dans-la-console.md)) |
 | P0 | §2.2 | Résolution des permissions au runtime selon le **profil actif** de la requête (header `X-Profile-Id`, cookie, **dernier espace retenu sur le compte** (TCK-2620), ou auto-bascule) — l'auto-bascule ne retient que les profils actifs (TCK-587) |
 | P0 | §2.2 | Un profil non actif (suspendu, brouillon, inactif, bloqué) ne confère aucune capacité ni aucun périmètre dans son agence ; la suspension prend effet à la requête suivante (TCK-587) |
 | P1 | §2.2 | Attribution et retrait de rôles à un profil (et non à un user global) |
@@ -1416,8 +1417,8 @@ de chacun d'eux — le dédoublement est voulu, la source de vérité ne l'est p
 
 ## Provenance
 
-- Source : [`features.md`](./features.md) — **619** lignes de fonctionnalité lues,
-  réparties en **912** placements (une ligne multi-acteurs compte une fois par acteur).
+- Source : [`features.md`](./features.md) — **620** lignes de fonctionnalité lues,
+  réparties en **913** placements (une ligne multi-acteurs compte une fois par acteur).
 - Générateur : `docs/gen-features-by-actor.mjs`.
 - Fraîcheur vérifiée en CI par `node docs/gen-features-by-actor.mjs --check`, qui échoue si
   cette sortie ne correspond plus à sa source.
