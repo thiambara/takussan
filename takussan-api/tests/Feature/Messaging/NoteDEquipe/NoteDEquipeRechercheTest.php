@@ -126,7 +126,10 @@ class NoteDEquipeRechercheTest extends ApiTestCase
         $this->assertSame(self::NOTE, $this->chercher($this->collegue)->json('data.0.content'));
     }
 
-    /** Le super-admin participant la retrouve ; sous l'impersonation du locataire, non. */
+    /**
+     * Le super-admin participant ne la retrouve pas hors de la console (ADR-0144 : il n'est pas du personnel
+     * de l'agence) ; sous l'impersonation du locataire, non plus.
+     */
     public function test_ac6_bis_le_super_admin_hors_et_sous_impersonation(): void
     {
         $operateur = User::factory()->create();
@@ -136,7 +139,8 @@ class NoteDEquipeRechercheTest extends ApiTestCase
         $this->ecrireUneNote(self::NOTE);
         $this->indexer();
 
-        $this->assertSame(1, $this->chercher($operateur)->json('meta.total'));
+        $this->assertSame(0, $this->chercher($operateur)->json('meta.total'));
+        $this->assertSame(1, $this->chercher($this->collegue)->json('meta.total'), 'le témoin la retrouve');
 
         ['token' => $jeton] = app(ImpersonationService::class)->start($operateur, $this->locataire, 'Ticket support 4821 : relecture.');
         $this->app['auth']->forgetGuards();

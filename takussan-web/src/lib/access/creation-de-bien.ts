@@ -1,11 +1,12 @@
 import { capacitesDuProfilActif } from '@/lib/access/pages-admin-server';
-import { isAdmin, isAgent, isOwner, isSuperAdmin } from '@/lib/roles';
+import { isAdmin, isAgent, isOwner } from '@/lib/roles';
 import type { UserRole } from '@/types/user';
 
 /**
  * P152.03 — ce que `/app/properties/new` offre au profil actif, jugé comme l'API :
  *
- *  · `publication` — le super-admin, ou qui tient `properties.create` (`PropertyPolicy::create`) ;
+ *  · `publication` — qui tient `properties.create` (`PropertyPolicy::create`). Le super-admin n'a plus
+ *    de passe-droit dans `/app` (TCK-3091, ADR-0144 § 4) : il publie par un profil qui l'ouvre ;
  *  · `proposition` — sinon, le bailleur (`createsProposal`, TCK-587, ADR-0031) ;
  *  · `null` — ni l'un ni l'autre : l'API refuserait la saisie (403) ;
  *  · `indisponible` — les capacités d'un membre du personnel qui n'est pas bailleur n'ont pas pu
@@ -17,7 +18,6 @@ import type { UserRole } from '@/types/user';
 export type ModeDeCreation = 'publication' | 'proposition' | 'indisponible' | null;
 
 export async function modeDeCreationDeBien(roles: UserRole[]): Promise<ModeDeCreation> {
-  if (isSuperAdmin(roles)) return 'publication';
   let capacites: readonly string[] | null = [];
   if (isAgent(roles) || isAdmin(roles)) {
     capacites = await capacitesDuProfilActif();

@@ -131,12 +131,13 @@ class InterventionDOrigineTest extends TestCase
         $this->getJson($this->url($sp))->assertForbidden();
     }
 
-    public function test_le_super_admin_passe_la_porte_mais_ne_lit_rien(): void
+    /** ADR-0144 — dans `/app`, le super-admin n'est pas le titulaire du profil : la porte lui est fermée, comme à tout tiers. */
+    public function test_le_super_admin_ne_passe_pas_la_porte(): void
     {
         [$sp] = $this->invite();
         $this->actingAsRole('super_admin', [], 'sanctum');
 
-        $this->getJson($this->url($sp))->assertOk()->assertExactJson(['data' => null]);
+        $this->getJson($this->url($sp))->assertForbidden();
     }
 
     public function test_le_meme_prestataire_ne_lit_jamais_une_autre_demande(): void

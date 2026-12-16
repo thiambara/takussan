@@ -36,7 +36,6 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
   'admin-agence': { roles: ['customer', 'agency_admin'], capacites: ['properties.create'], cheminsAdmin: TOUTES_LES_PAGES_D_AGENCE },
   hote: { roles: ['customer', 'agency_admin', 'owner'], capacites: ['properties.create'], cheminsAdmin: PAGES_DE_L_HOTE },
   prestataire: { roles: ['customer', 'service_provider'], capacites: [] },
-  plateforme: { roles: ['customer', 'super_admin'], capacites: [], cheminsAdmin: TOUTES_LES_PAGES_D_AGENCE },
 };
 
 const SIDEBAR = fr.nav.sidebar as unknown as Record<string, unknown>;
@@ -418,7 +417,7 @@ describe('TCK-2846 — les fiches branchées sont couvertes par le menu de qui l
     return FICHES.filter((c) => entreeDe(c) === null);
   };
 
-  it.each(['admin-agence', 'hote', 'plateforme'] as const)('%s : toutes', (p) => {
+  it.each(['admin-agence', 'hote'] as const)('%s : toutes', (p) => {
     expect(nonCouvertes(p)).toEqual([]);
   });
 

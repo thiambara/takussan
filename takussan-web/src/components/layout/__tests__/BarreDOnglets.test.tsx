@@ -110,7 +110,6 @@ const COMPTES: Record<string, Compte> = {
   'admin-agence': { roles: ['customer', 'agency_admin'] },
   hote: { roles: ['customer', 'agency_admin', 'owner'], agencyIsStandard: false },
   prestataire: { roles: ['customer', 'service_provider'] },
-  plateforme: { roles: ['customer', 'super_admin'] },
 };
 
 function monter(persona: string, chemin = '/app', navigation?: PreferencesDeNavigation, menuOuvert = false) {
@@ -185,7 +184,6 @@ describe('TCK-2481 → TCK-2618 — AC1 : quatre onglets par persona, puis « Me
     ['admin-agence', [['Accueil', '/app'], ['Argent', '/app/agency/finances'], ['Biens', '/app/properties'], MESSAGES]],
     ['hote', [['Accueil', '/app'], ['Mes biens', '/app/properties'], ['Réservations', '/app/bookings'], MESSAGES]],
     ['prestataire', [['Accueil', '/app'], ['Interventions', '/app/maintenance'], MESSAGES, ['Documents', '/app/documents']]],
-    ['plateforme', [['Accueil', '/app'], ['Demandes', '/app/leads'], ['Biens', '/app/properties'], MESSAGES]],
   ] as [string, string[][]][])('%s', (persona, attendus) => {
     monter(persona);
     expect(onglets()).toEqual(attendus);

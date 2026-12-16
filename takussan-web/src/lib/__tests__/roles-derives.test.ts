@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getPrimaryRole,
+  isAdmin,
   isCustomer,
   isCustomerOnly,
   isTenant,
@@ -61,10 +62,17 @@ describe('isCustomer est devenu un plancher, isCustomerOnly le discriminant', ()
     ['agent', ['agent', 'customer']],
     ['admin d’agence', ['agency_admin', 'customer']],
     ['prestataire', ['service_provider', 'customer']],
-    ['super-admin', ['super_admin', 'customer']],
+    ['super-admin admin d’agence', ['super_admin', 'agency_admin', 'customer']],
   ])('un %s n’est jamais « client seulement », même avec un bail en cours', (_nom, roles) => {
     expect(isCustomerOnly(roles)).toBe(false);
     expect(isCustomerOnly([...roles, 'tenant'])).toBe(false);
+  });
+
+  it('ADR-0144 § 4 — un super-admin sans profil d’agence est client dans /app : l’identité d’opérateur n’est pas un profil', () => {
+    expect(isCustomerOnly(['super_admin', 'customer'])).toBe(true);
+    // `isAdmin` ne rend plus vrai pour le seul rôle : il administre une agence s'il en tient le profil.
+    expect(isAdmin(['super_admin', 'customer'])).toBe(false);
+    expect(isAdmin(['super_admin', 'agency_admin', 'customer'])).toBe(true);
   });
 });
 

@@ -32,7 +32,7 @@ class DashboardAgentController extends Controller
         $user = $request->user();
         $agencyId = $user->staffAgencyId();
 
-        abort_unless($user->isSuperAdmin() || $agencyId !== null, 403);
+        abort_unless($user->agitEnConsole() || $agencyId !== null, 403);
 
         $scope = $request->input('scope', DashboardAgentService::SCOPE_MINE);
         abort_code_unless(

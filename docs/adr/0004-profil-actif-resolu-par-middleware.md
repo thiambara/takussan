@@ -1,6 +1,6 @@
 # ADR-0004 — Le profil actif est résolu par middleware, avec cinq niveaux de repli
 
-- **Statut** : Accepté, **§ Application amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le front porte l'indice sur tout appel authentifié*), **§ Décision amendé le 2026-11-10** (cf. § *Amendement du 2026-11-10 — le dernier espace retenu sur le compte*)
+- **Statut** : Accepté, **§ Application amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le front porte l'indice sur tout appel authentifié*), **§ Décision amendé le 2026-11-10** (cf. § *Amendement du 2026-11-10 — le dernier espace retenu sur le compte*) ; **niveau 5 amendé le 2026-12-16 par [ADR-0144](0144-le-super-admin-n-a-la-vue-plateforme-que-dans-la-console.md)** : le super-admin n'a plus de résolution à part, il est résolu comme tout compte ; la vue plateforme se juge sur la console (`User::agitEnConsole()`), jamais sur le profil
 - **Date de la décision** : 2026-05 · **Rédigé rétroactivement** : 2026-08-12
 - **Tickets** : TCK-138→142
 

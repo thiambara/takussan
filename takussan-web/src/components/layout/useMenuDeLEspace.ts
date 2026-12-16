@@ -2,7 +2,7 @@
 
 import type { User } from '@/types/user';
 import type { ProfileType } from '@/types/profile';
-import { isAgent, isAdmin, isSuperAdmin } from '@/lib/roles';
+import { isAgent, isAdmin } from '@/lib/roles';
 import { useMyCapabilities } from '@/hooks/useCan';
 import { isProRouteLocked } from '@/lib/access/pro-features';
 import { useAccesAdminOuRepli } from '@/lib/access/acces-admin-contexte';
@@ -91,8 +91,8 @@ export function useMenuDeLEspace({
     agencyIsStandard,
   });
   // P152.03 — les capacités du profil actif, lues pour le seul personnel (le cache est amorcé par le
-  // layout pour l'admin d'agence, `AmorceCapacites`). Le super-admin passe tout, sans lecture.
-  const lireCapacites = (isAgent(user.roles) || isAdmin(user.roles)) && !isSuperAdmin(user.roles);
+  // layout pour l'admin d'agence, `AmorceCapacites`). Le super-admin n'a plus de passe-droit (ADR-0144).
+  const lireCapacites = isAgent(user.roles) || isAdmin(user.roles);
   const { data: mesCapacites } = useMyCapabilities(undefined, lireCapacites);
   const capacites = lireCapacites ? (mesCapacites?.data.capabilities ?? null) : [];
 

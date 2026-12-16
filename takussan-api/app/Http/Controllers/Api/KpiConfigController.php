@@ -25,10 +25,10 @@ class KpiConfigController extends Controller
         $user = $request->user();
         // TCK-587 — configuration de l'agence : son PERSONNEL (ADR-0031), plus tout membre.
         $staffAgencyId = $user->staffAgencyId();
-        abort_code_unless($staffAgencyId !== null || $user->isSuperAdmin(), 403, 'agency.staff_only');
+        abort_code_unless($staffAgencyId !== null || $user->agitEnConsole(), 403, 'agency.staff_only');
 
         $base = KpiConfig::query();
-        if (! $user->isSuperAdmin()) {
+        if (! $user->agitEnConsole()) {
             $base->where('agency_id', $staffAgencyId);
         }
 
@@ -49,7 +49,7 @@ class KpiConfigController extends Controller
         $agencyId = $validated['agency_id'] ?? $user->agency_id;
         abort_code_unless($agencyId, 422, 'agency.id_required');
 
-        if (! $user->isSuperAdmin()) {
+        if (! $user->agitEnConsole()) {
             abort_unless((int) $agencyId === (int) $user->agency_id, 403);
         }
 

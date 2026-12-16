@@ -138,7 +138,7 @@ class TagModerationTest extends TestCase
     }
 
     /**
-     * Le contournement en deux temps : basculer l'étiquette CRM en équipement (`PUT /api/tags`),
+     * Le contournement en deux temps : basculer l'étiquette CRM en équipement (`PUT /api/admin/tags`),
      * PUIS la fusionner. Le type seul ne suffit pas à juger la source — ce sont ses LIAISONS : une
      * source qui porte des clients ne se fusionne pas dans un équipement.
      */
@@ -150,7 +150,7 @@ class TagModerationTest extends TestCase
         $client->tags()->attach($vip->id);
         $wifi = Tag::factory()->create(['name' => 'WiFi', 'type' => TagType::Amenity]);
 
-        $this->putJson("/api/tags/{$vip->id}", ['type' => 'amenity'])->assertOk();
+        $this->putJson("/api/admin/tags/{$vip->id}", ['type' => 'amenity'])->assertOk();
         $this->postJson("/api/admin/tags/{$vip->id}/merge", ['into_id' => $wifi->id])
             ->assertUnprocessable()
             ->assertJsonPath('code', 'tags.merge_source_invalid');

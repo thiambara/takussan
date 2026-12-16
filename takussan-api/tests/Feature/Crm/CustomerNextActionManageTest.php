@@ -13,6 +13,7 @@ use App\Models\RoleDelegation;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\Crm\CustomerNextActionQuery;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
@@ -170,12 +171,19 @@ class CustomerNextActionManageTest extends ApiTestCase
         $this->assertNotContains($fiche->id, $this->getJson('/api/customers?fields[customers]=id&per_page=100')->assertOk()->json('data.*.id'));
     }
 
-    public function test_le_super_admin_modifie_tout(): void
+    /** ADR-0144 — hors console, le super-admin ne lit ni ne modifie la tâche ; dans la console, `Gate::before` vaut. */
+    public function test_le_super_admin_ne_modifie_rien_hors_de_la_console(): void
     {
         $super = User::factory()->create();
         PlatformProfile::factory()->superAdmin()->create(['user_id' => $super->id]);
+        $super = $super->fresh();
         $fiche = $this->ficheClient($this->agence, null, ['added_by_id' => $this->agent->id]);
-        $this->jugeComme(true, $fiche, $this->tacheSur($fiche, $this->collegue, $this->collegue), $super->fresh());
+        $tache = $this->tacheSur($fiche, $this->collegue, $this->collegue);
+
+        Sanctum::actingAs($super);
+        $this->assertNotContains($fiche->id, $this->getJson('/api/customers?fields[customers]=id&per_page=100')->assertOk()->json('data.*.id'));
+        $this->assertFalse(Gate::forUser($super)->allows('update', $tache->fresh()));
+        $this->assertTrue(ConsoleCourante::pendant(fn () => Gate::forUser($super)->allows('update', $tache->fresh())));
     }
 
     public function test_une_fiche_hors_agence_le_createur_modifie(): void

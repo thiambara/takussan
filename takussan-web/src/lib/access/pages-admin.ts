@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import { isAdmin, isAgent, isSuperAdmin } from '@/lib/roles';
+import { isAdmin, isAgent } from '@/lib/roles';
 import type { AgencyKind } from '@/types/agency';
 import type { UserRole } from '@/types/user';
 
@@ -39,8 +39,11 @@ import type { UserRole } from '@/types/user';
  */
 
 export interface ExigenceAdmin {
-  /** `admin` : `agency_admin` ou `super_admin` (`isAdmin`). `super_admin` : lui seul. */
-  readonly role: 'admin' | 'super_admin';
+  /**
+   * `admin` : `agency_admin` (`isAdmin`). La variante `super_admin` a disparu avec le passe-droit du rôle
+   * (TCK-3091, ADR-0144 § 4) : les écrans de la plateforme sont dans la console.
+   */
+  readonly role: 'admin';
   /** `standard` : refusée à une agence `individual` ET à un `kind` qu'on n'a pas pu lire. */
   readonly agence?: 'standard';
   /** Une valeur de `App\Models\Enums\Capability`, jugée sur `GET /api/me/capabilities`. */
@@ -172,10 +175,8 @@ export interface ContexteAdmin {
 }
 
 export function pageAccessible(page: PageAdmin, ctx: ContexteAdmin): boolean {
-  const superAdmin = isSuperAdmin(ctx.roles);
-  if (page.exige.role === 'super_admin') return superAdmin;
-  // Le super-admin passe l'agence et la capacité, comme côté API.
-  if (superAdmin) return true;
+  // TCK-3091 (ADR-0144 § 4) — le super-admin ne passe plus l'agence ni la capacité : comme l'API hors de
+  // la console, la page se juge sur le profil actif.
   // TCK-1412 — sans rôle d'administration, seule une capacité qui ouvre la page la donne
   // (délégations comprises : `/api/me/capabilities` les rend).
   if (!isAdmin(ctx.roles)) {
@@ -197,7 +198,7 @@ export function pageAccessible(page: PageAdmin, ctx: ContexteAdmin): boolean {
 export interface AccesAdmin {
   /** Les chemins accessibles, dans l'ordre de la table. */
   readonly chemins: readonly CheminAdmin[];
-  /** Admin d'une agence `individual` (pas un super-admin) : on lui parle de « son espace ». */
+  /** Admin d'une agence `individual` : on lui parle de « son espace ». */
   readonly espaceIndividuel: boolean;
 }
 
@@ -205,7 +206,7 @@ export function accesDepuis(ctx: ContexteAdmin): AccesAdmin {
   return {
     chemins: PAGES_ADMIN.filter((page) => pageAccessible(page, ctx)).map((page) => page.chemin),
     espaceIndividuel:
-      isAdmin(ctx.roles) && !isSuperAdmin(ctx.roles) && ctx.agence?.kind === 'individual',
+      isAdmin(ctx.roles) && ctx.agence?.kind === 'individual',
   };
 }
 

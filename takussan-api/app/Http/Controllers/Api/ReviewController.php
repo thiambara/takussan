@@ -119,7 +119,7 @@ class ReviewController extends Controller
         // `risk`, donc le filtre, le tri et les comptes par signalement ou par risque ne portent que
         // sur les types qu'elle modère — sans quoi l'ordre ou le filtre trahirait le compte tu. La
         // liste elle-même est inchangée. Le super-admin modère tout : aucune borne.
-        $moderatedTypes = $isSelfFilter || $user->isSuperAdmin() ? null : Review::AGENCY_MODERATED_TYPES;
+        $moderatedTypes = $isSelfFilter || $user->agitEnConsole() ? null : Review::AGENCY_MODERATED_TYPES;
         $reported = $request->query('filter.reported')
             ?? data_get($request->query('filter', []), 'reported');
         if (! $isSelfFilter && in_array($reported, [1, '1', true, 'true'], true)) {

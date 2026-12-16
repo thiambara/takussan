@@ -12,13 +12,18 @@ use Laravel\Sanctum\Sanctum;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
+/**
+ * TCK-3090 (ADR-0144 § 5) — les écritures du catalogue vivent sous `/api/admin/tags` (`POST`, `PUT {tag}`,
+ * `DELETE {tag}` ; `PATCH {tag}` est le renommage) ; la lecture reste `/api/tags`.
+ */
 class TagTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** La console exige le second facteur, frais sur le jeton (`RequireRecentTwoFactor`). */
     private function superAdmin(): User
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($user, 'super_admin');
 
         return $user;
@@ -41,7 +46,7 @@ class TagTest extends TestCase
     {
         Sanctum::actingAs($this->agencyAdmin());
 
-        $this->postJson('/api/tags', [
+        $this->postJson('/api/admin/tags', [
             'name' => 'Balcon',
             'type' => TagType::Amenity->value,
         ])->assertForbidden();
@@ -73,9 +78,9 @@ class TagTest extends TestCase
     public function test_super_admin_can_create_tag(): void
     {
         $admin = $this->superAdmin();
-        Sanctum::actingAs($admin);
+        $this->actingAsWithStepUp($admin);
 
-        $this->postJson('/api/tags', [
+        $this->postJson('/api/admin/tags', [
             'name' => 'Pool',
             'type' => TagType::Amenity->value,
         ])->assertStatus(201)
@@ -88,7 +93,7 @@ class TagTest extends TestCase
         $user = User::factory()->create();
         Sanctum::actingAs($user);
 
-        $this->postJson('/api/tags', [
+        $this->postJson('/api/admin/tags', [
             'name' => 'Pool',
             'type' => TagType::Amenity->value,
         ])->assertForbidden();
@@ -97,9 +102,9 @@ class TagTest extends TestCase
     public function test_invalid_type_returns_422(): void
     {
         $admin = $this->superAdmin();
-        Sanctum::actingAs($admin);
+        $this->actingAsWithStepUp($admin);
 
-        $this->postJson('/api/tags', [
+        $this->postJson('/api/admin/tags', [
             'name' => 'Pool',
             'type' => 'invalid_type',
         ])->assertStatus(422)
@@ -111,9 +116,9 @@ class TagTest extends TestCase
         $admin = $this->superAdmin();
         $tag = Tag::factory()->create(['type' => TagType::Amenity]);
 
-        Sanctum::actingAs($admin);
+        $this->actingAsWithStepUp($admin);
 
-        $this->putJson("/api/tags/{$tag->id}", ['name' => 'Swimming Pool'])
+        $this->putJson("/api/admin/tags/{$tag->id}", ['name' => 'Swimming Pool'])
             ->assertOk()
             ->assertJsonPath('data.name', 'Swimming Pool');
     }
@@ -125,7 +130,7 @@ class TagTest extends TestCase
 
         Sanctum::actingAs($user);
 
-        $this->putJson("/api/tags/{$tag->id}", ['name' => 'Hacked'])
+        $this->putJson("/api/admin/tags/{$tag->id}", ['name' => 'Hacked'])
             ->assertForbidden();
     }
 
@@ -134,9 +139,9 @@ class TagTest extends TestCase
         $admin = $this->superAdmin();
         $tag = Tag::factory()->create(['type' => TagType::Feature]);
 
-        Sanctum::actingAs($admin);
+        $this->actingAsWithStepUp($admin);
 
-        $this->deleteJson("/api/tags/{$tag->id}")->assertNoContent();
+        $this->deleteJson("/api/admin/tags/{$tag->id}")->assertNoContent();
         $this->assertDatabaseMissing('tags', ['id' => $tag->id]);
     }
 
@@ -147,7 +152,7 @@ class TagTest extends TestCase
 
         Sanctum::actingAs($user);
 
-        $this->deleteJson("/api/tags/{$tag->id}")->assertForbidden();
+        $this->deleteJson("/api/admin/tags/{$tag->id}")->assertForbidden();
     }
 
     public function test_delete_tag_in_use_returns_409(): void
@@ -157,9 +162,9 @@ class TagTest extends TestCase
         $property = Property::factory()->create();
         $tag->properties()->attach($property->id);
 
-        Sanctum::actingAs($admin);
+        $this->actingAsWithStepUp($admin);
 
-        $this->deleteJson("/api/tags/{$tag->id}")
+        $this->deleteJson("/api/admin/tags/{$tag->id}")
             ->assertStatus(409)
             ->assertJsonPath('usage', 1);
 
@@ -173,18 +178,18 @@ class TagTest extends TestCase
     {
         $this->actingAsRole('super_admin');
 
-        $createdId = $this->postJson('/api/tags', [
+        $createdId = $this->postJson('/api/admin/tags', [
             'name' => 'Terrasse privée',
             'type' => TagType::Amenity->value,
         ])->assertCreated()
             ->assertJsonPath('data.name', 'Terrasse privée')
             ->json('data.id');
 
-        $this->patchJson("/api/tags/{$createdId}", ['name' => 'Terrasse'])
+        $this->putJson("/api/admin/tags/{$createdId}", ['name' => 'Terrasse'])
             ->assertOk()
             ->assertJsonPath('data.name', 'Terrasse');
 
-        $this->deleteJson("/api/tags/{$createdId}")
+        $this->deleteJson("/api/admin/tags/{$createdId}")
             ->assertNoContent();
 
         $this->assertTrue(Activity::query()->where('event', 'super_admin_tag_created')->exists());
@@ -197,20 +202,20 @@ class TagTest extends TestCase
         $tag = Tag::factory()->create(['type' => TagType::Amenity]);
 
         $this->actingAsRole('agency_admin');
-        $this->postJson('/api/tags', [
+        $this->postJson('/api/admin/tags', [
             'name' => 'Piscine',
             'type' => TagType::Amenity->value,
         ])->assertForbidden();
-        $this->patchJson("/api/tags/{$tag->id}", ['name' => 'Piscine privée'])->assertForbidden();
-        $this->deleteJson("/api/tags/{$tag->id}")->assertForbidden();
+        $this->patchJson("/api/admin/tags/{$tag->id}", ['name' => 'Piscine privée'])->assertForbidden();
+        $this->deleteJson("/api/admin/tags/{$tag->id}")->assertForbidden();
 
         $this->actingAsRole('agent');
-        $this->postJson('/api/tags', [
+        $this->postJson('/api/admin/tags', [
             'name' => 'Balcon',
             'type' => TagType::Amenity->value,
         ])->assertForbidden();
-        $this->patchJson("/api/tags/{$tag->id}", ['name' => 'Balcon filant'])->assertForbidden();
-        $this->deleteJson("/api/tags/{$tag->id}")->assertForbidden();
+        $this->patchJson("/api/admin/tags/{$tag->id}", ['name' => 'Balcon filant'])->assertForbidden();
+        $this->deleteJson("/api/admin/tags/{$tag->id}")->assertForbidden();
     }
 
     public function test_tag_write_does_not_drop_property_relationships(): void
@@ -221,7 +226,7 @@ class TagTest extends TestCase
 
         $this->actingAsRole('super_admin');
 
-        $this->patchJson("/api/tags/{$tag->id}", ['name' => 'Piscine commune'])
+        $this->putJson("/api/admin/tags/{$tag->id}", ['name' => 'Piscine commune'])
             ->assertOk();
 
         $this->assertDatabaseHas('taggables', [

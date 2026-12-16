@@ -15,13 +15,13 @@ class FeaturedNotWritableTest extends ApiTestCase
 {
     use RefreshDatabase;
 
+    /** ADR-0144 — dans `/app`, le super-admin ne modifie même plus le bien d'une autre agence (403). */
     public function test_le_super_admin_ne_l_ecrit_plus(): void
     {
         $property = Property::factory()->published()->create();
         $this->actingAsRole('super_admin');
 
-        $this->patchJson("/api/properties/{$property->id}", ['featured' => true])
-            ->assertStatus(422)->assertJsonValidationErrors('featured');
+        $this->patchJson("/api/properties/{$property->id}", ['featured' => true])->assertForbidden();
         $this->assertFalse((bool) $property->fresh()->featured);
     }
 

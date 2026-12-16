@@ -226,7 +226,7 @@ describe('<ModerationWorkspace> — décisions', () => {
     serveur = { high: [avis(1, { niveau: 'high', sujet: 'Premier sujet', can_delete: true })], low: [] };
     mockModerate.mockResolvedValue({ data: { id: 1, deleted: true } });
     const user = userEvent.setup();
-    render(wrap(<ModerationWorkspace platform />));
+    render(wrap(<ModerationWorkspace />));
 
     await screen.findByTestId('moderation-detail');
     await user.click(screen.getByRole('button', { name: /supprimer/i }));
@@ -309,16 +309,6 @@ describe('<ModerationWorkspace> — décisions', () => {
 
     expect(await screen.findByTestId('moderation-platform-only')).toHaveTextContent(/modéré par la plateforme/i);
     expect(screen.queryByRole('button', { name: /^publier$/i })).toBeNull();
-  });
-
-  it('plateforme : le super-admin tranche un avis sur une agence', async () => {
-    serveur = { high: [avis(3, { reviewable_type: 'App\\Models\\Agency' })], low: [] };
-    render(wrap(<ModerationWorkspace platform />));
-
-    const detail = await screen.findByTestId('moderation-detail');
-    expect(within(detail).getByRole('button', { name: /^publier$/i })).toBeInTheDocument();
-    expect(screen.queryByTestId('moderation-platform-only')).toBeNull();
-    expect(screen.queryByTestId('moderation-agency-scope')).toBeNull();
   });
 
   it('AC4 — le détail d’un avis sur un bien montre sa photo et son titre, avec un lien vers sa fiche', async () => {
@@ -798,9 +788,9 @@ describe('<ModerationWorkspace> — chercher, juger dans son contexte, gestes de
     await waitFor(() => expect(mockModerate).toHaveBeenCalledWith(8, { decision: 'ignore', reason_code: 'offensive', reason: undefined }, 'fake-token'));
   });
 
-  it('AC5 — sans la capacité de l’API, ni « Supprimer » ni « Ignorer », même pour le super-admin', async () => {
+  it('AC5 — sans la capacité de l’API, ni « Supprimer » ni « Ignorer »', async () => {
     serveur = { high: [avis(9, { niveau: 'high', reported_count: 3, can_delete: false, can_dismiss_reports: false })], low: [] };
-    render(wrap(<ModerationWorkspace platform />));
+    render(wrap(<ModerationWorkspace />));
     const detail = await screen.findByTestId('moderation-detail');
     expect(within(detail).getByRole('button', { name: /^publier$/i })).toBeInTheDocument();
     expect(within(detail).queryByRole('button', { name: /supprimer/i })).toBeNull();

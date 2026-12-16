@@ -49,7 +49,7 @@ class InvoicePolicy extends BasePolicy
             return false;
         }
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || $this->auteurEncoreMembre($user, $model->issued_by_id, $model->agency_id)
             || $this->isStaffOf($user, $model->agency_id);
     }
@@ -81,7 +81,7 @@ class InvoicePolicy extends BasePolicy
 
     private function staffHolding(User $user, Invoice $invoice, Capability $capability): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

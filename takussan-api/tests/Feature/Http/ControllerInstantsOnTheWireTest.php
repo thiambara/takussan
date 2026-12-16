@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\TaskPriority;
 use App\Models\Enums\TaskStatus;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,8 +53,11 @@ class ControllerInstantsOnTheWireTest extends TestCase
 
     public function test_audit_log_created_at_uses_the_adr_0018_form(): void
     {
-        $admin = User::factory()->create(['agency_id' => Agency::factory()->create()->id]);
-        $this->materializeRoleProfile($admin, 'super_admin');
+        // L'admin de l'agence lit le journal de SON agence (ADR-0144 : le super-admin n'y lit plus tout
+        // depuis `/app`) ; la ligne porte donc l'agence.
+        $agence = Agency::factory()->create();
+        $admin = User::factory()->create();
+        AgencyAdminProfile::query()->create(['user_id' => $admin->id, 'agency_id' => $agence->id]);
         Sanctum::actingAs($admin);
 
         $entree = Activity::create([
@@ -65,7 +69,7 @@ class ControllerInstantsOnTheWireTest extends TestCase
             'causer_id' => $admin->id,
             'event' => 'created',
         ]);
-        $entree->forceFill(['created_at' => Carbon::parse('2026-10-18 21:54:01', 'UTC')])->save();
+        $entree->forceFill(['agency_id' => $agence->id, 'created_at' => Carbon::parse('2026-10-18 21:54:01', 'UTC')])->save();
 
         $ligne = collect($this->getJson('/api/audit-log')->assertOk()->json('data'))->firstWhere('id', $entree->id);
 

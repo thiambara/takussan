@@ -290,37 +290,17 @@ class ActivityLogExporterTest extends ApiTestCase
         $this->apiGet('/api/activity-logs/export')->assertUnprocessable();
     }
 
-    // ─── super_admin sees everything ──────────────────────────────────────────
+    // ─── TCK-3090 (ADR-0144) — hors console, le super-admin ne lit le journal d'aucune agence ───
 
-    public function test_super_admin_sees_logs_from_all_agencies(): void
+    /** La vue de toutes les agences est celle de la console (`/api/admin/audit`), plus celle de cette route. */
+    public function test_super_admin_does_not_export_the_logs_of_an_agency_outside_the_console(): void
     {
         $agencyA = Agency::factory()->create();
-        $agencyB = Agency::factory()->create();
-
-        $userA = User::factory()->create([
-            'agency_id' => $agencyA->id,
-            'email' => 'user-agency-a@example-a.test',
-            'first_name' => 'TemoinA', 'last_name' => 'AgenceA',
-        ]);
-        $userB = User::factory()->create([
-            'agency_id' => $agencyB->id,
-            'email' => 'user-agency-b@example-b.test',
-            'first_name' => 'TemoinB', 'last_name' => 'AgenceB',
-        ]);
-
-        $this->makeLog($userA);
-        $this->makeLog($userB);
+        $this->makeLog(User::factory()->create(), 'created', $agencyA);
 
         $this->apiActingAsRole('super_admin');
 
-        $body = $this->apiGet('/api/activity-logs/export?format=csv')
-            ->assertOk()
-            ->streamedContent();
-
-        $this->assertStringContainsString('TemoinA AgenceA', $body);
-        $this->assertStringContainsString('TemoinB AgenceB', $body);
-        // TCK-613 — par leur nom, jamais par leur adresse.
-        $this->assertStringNotContainsString('user-agency-a@example-a.test', $body);
+        $this->apiGet('/api/activity-logs/export?format=csv')->assertForbidden();
     }
 
     // ─── TCK-692 — l'avant/après d'une modification, expurgé ───────────────────
@@ -343,7 +323,11 @@ class ActivityLogExporterTest extends ApiTestCase
             'phone' => '+221770000693',
         ]);
 
-        $this->apiActingAsRole('super_admin');
+        // ADR-0144 — l'export est lu par l'admin d'une agence : les lignes du sujet lui sont rattachées.
+        $agency = Agency::factory()->create();
+        Activity::query()->where('subject_type', $sujet->getMorphClass())->where('subject_id', $sujet->id)
+            ->update(['agency_id' => $agency->id]);
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
 
         $body = $this->apiGet('/api/activity-logs/export?format=csv')
             ->assertOk()
@@ -405,7 +389,7 @@ class ActivityLogExporterTest extends ApiTestCase
                 'old' => ['ninea' => '0099999992G3', 'rib' => 'SN012-RIB-ANCIEN'],
             ],
         ]);
-        $this->apiActingAsRole('super_admin');
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
 
         $diff = json_decode($this->ligneExportee(Agency::class, $agency->id)['properties_diff'], true);
 
@@ -417,8 +401,10 @@ class ActivityLogExporterTest extends ApiTestCase
 
     public function test_le_ninea_d_un_autre_sujet_reste_expurge(): void
     {
+        $agency = Agency::factory()->create();
         $causer = User::factory()->create();
         Activity::create([
+            'agency_id' => $agency->id,
             'log_name' => 'default',
             'description' => 'updated',
             'event' => 'updated',
@@ -428,7 +414,7 @@ class ActivityLogExporterTest extends ApiTestCase
             'causer_id' => $causer->id,
             'attribute_changes' => ['attributes' => ['ninea' => '0012345672G3'], 'old' => ['ninea' => null]],
         ]);
-        $this->apiActingAsRole('super_admin');
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
 
         $diff = json_decode($this->ligneExportee(User::class, $causer->id)['properties_diff'], true);
 

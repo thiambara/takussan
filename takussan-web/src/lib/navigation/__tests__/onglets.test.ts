@@ -27,7 +27,6 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
   'admin-agence': { roles: ['customer', 'agency_admin'], capacites: ['properties.create'], cheminsAdmin: TOUTES_LES_PAGES_D_AGENCE },
   hote: { roles: ['customer', 'agency_admin', 'owner'], capacites: ['properties.create'], cheminsAdmin: PAGES_DE_L_HOTE },
   prestataire: { roles: ['customer', 'service_provider'], capacites: [] },
-  plateforme: { roles: ['customer', 'super_admin'], capacites: [], cheminsAdmin: TOUTES_LES_PAGES_D_AGENCE },
 };
 
 /** `[id, clé de libellé]` de chaque onglet, lus sur le menu composé. */
@@ -60,8 +59,6 @@ describe('TCK-2481 → TCK-2618 — AC1 : les quatre onglets de chaque persona (
     ['admin-agence', [['tableau-de-bord', 'onglets.accueil'], ['agence-finances', 'onglets.argent'], ['mes-biens', 'allProperties'], MESSAGES]],
     ['hote', [['tableau-de-bord', 'onglets.accueil'], ['mes-biens', 'myProperties'], ['reservations', 'onglets.reservations'], MESSAGES]],
     ['prestataire', [['tableau-de-bord', 'onglets.accueil'], ['maintenance', 'interventions'], MESSAGES, ['documents', 'documents']]],
-    // La plateforme garde les onglets de `BASE_ADMIN` (TCK-2618 ne la nomme pas).
-    ['plateforme', [['tableau-de-bord', 'onglets.accueil'], ['demandes', 'onglets.demandes'], ['mes-biens', 'allProperties'], MESSAGES]],
   ] as [Persona, [string, string][]][])('%s', (persona, attendus) => {
     expect(lire(persona)).toEqual(attendus);
   });

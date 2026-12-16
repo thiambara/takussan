@@ -166,24 +166,20 @@ class ContactLeadResponseStatsTest extends ApiTestCase
             ->assertJsonMissing(['id' => $etranger->id]);
     }
 
-    /** Le super-admin, sans agence, nomme celle qu'il lit : sans `agency_id` 422, avec, cette agence seule. */
-    public function test_le_super_admin_nomme_l_agence_qu_il_lit(): void
+    /**
+     * ADR-0144 — la route est de `/app` : le super-admin sans profil d'agence n'y lit aucune agence, qu'il
+     * la nomme ou non (il la lisait en nommant `agency_id`).
+     */
+    public function test_le_super_admin_ne_lit_aucune_agence_hors_de_la_console(): void
     {
-        $this->demande($this->agence, 24 * 2, 2);
         $autre = $this->agence();
-        $etranger = $this->personnel($autre);
-        $this->demande($autre, 24 * 2, 5, $etranger);
+        $this->demande($autre, 24 * 2, 5, $this->personnel($autre));
 
         $superAdmin = User::factory()->create();
         PlatformProfile::factory()->superAdmin()->create(['user_id' => $superAdmin->id]);
         Sanctum::actingAs($superAdmin->fresh());
 
-        $this->getJson('/api/contact-leads/response-stats')->assertStatus(422);
-
-        $data = $this->getJson("/api/contact-leads/response-stats?agency_id={$autre->id}")->assertOk()->json('data');
-        $this->assertSame(18000, $data['agency']['median_first_response_seconds']);
-        $this->assertSame(1, $data['agency']['responded_count']);
-        $this->assertNotNull(collect($data['agents'])->firstWhere('user.id', $etranger->id));
-        $this->assertNull(collect($data['agents'])->firstWhere('user.id', $this->agent->id));
+        $this->getJson('/api/contact-leads/response-stats')->assertForbidden();
+        $this->getJson("/api/contact-leads/response-stats?agency_id={$autre->id}")->assertForbidden();
     }
 }

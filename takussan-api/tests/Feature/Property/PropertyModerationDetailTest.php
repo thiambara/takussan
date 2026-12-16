@@ -134,12 +134,14 @@ class PropertyModerationDetailTest extends ApiTestCase
         $this->getJson("/api/properties/moderation/{$property->id}")->assertForbidden();
     }
 
-    public function test_la_plateforme_voit_tout(): void
+    /** ADR-0144 § 5 — la plateforme lit le bien par la console ; la route d'agence ne lui accorde plus rien. */
+    public function test_la_plateforme_lit_par_la_console_seulement(): void
     {
         $property = $this->submittedBy($this->landlord);
         $this->apiActingAsRole('super_admin');
 
-        $this->getJson("/api/properties/moderation/{$property->id}")->assertOk()
+        $this->getJson("/api/properties/moderation/{$property->id}")->assertForbidden();
+        $this->getJson("/api/admin/properties/{$property->id}")->assertOk()
             ->assertJsonPath('data.id', $property->id);
     }
 

@@ -34,7 +34,6 @@ import { SocleDeLAccueil } from '@/components/accueil/SocleDeLAccueil';
 import { BrandingBanner } from '@/components/agency/BrandingBanner';
 import { DashboardEmpty } from '@/components/dashboard/DashboardEmpty';
 import { MaJournee } from '@/components/journee/MaJournee';
-import { NoAgencyState } from '@/components/shared/NoAgencyState';
 import { TenantOnboardingChecklistWidget } from '@/components/tenant/TenantOnboardingChecklistWidget';
 import { WizardDraftsBanner } from '@/components/wizard/WizardDraftsBanner';
 import { localeDeLaRequete } from '@/i18n/locale-serveur';
@@ -49,7 +48,7 @@ import { accueilNommeAujourdhui } from '@/lib/navigation/accueil-nomme';
 import { profilLieDeLaCoque, resoudrePersona, typeDuProfilActif } from '@/lib/navigation/personas';
 import { aDesChiffres, fetchDashboardMe, type DashboardMePayload, type DashboardMeRecentDocument } from '@/lib/queries/dashboard-me';
 import { fetchKpisActifs } from '@/lib/queries/kpis';
-import { isAgencyAdmin, isSuperAdmin, isTenant } from '@/lib/roles';
+import { isAgencyAdmin, isTenant } from '@/lib/roles';
 import { getActiveProfileId } from '@/lib/session';
 import type { AgencyKind } from '@/types/agency';
 
@@ -141,10 +140,8 @@ export default async function DashboardPage() {
   const t = await getTranslations('dashboard.pages.home');
   const user = await getMeAction();
 
-  // TCK-115: super_admin without agency_id has no data to display.
-  if (isSuperAdmin(user.roles) && !user.agency_id) {
-    return <NoAgencyState title={t('noAgency')} />;
-  }
+  // TCK-3091 (ADR-0144 § 4) — le super-admin sans agence n'a plus d'écran à part (TCK-115) : il a l'accueil
+  // de son profil actif, `client` sans profil d'agence.
 
   // TCK-2854 — la lecture part tout de suite ; l'admin d'agence ne l'attend pas (« Ce mois » en flux).
   const lectureDuTableau = lireLeTableau();

@@ -65,7 +65,7 @@ class TeamMemberSuspensionService
             ->where('agency_id', $agency->id)
             ->exists();
         abort_code_if(
-            $targetIsAdmin && ! $actor->isSuperAdmin() && ! $actor->isAgencyAdminAt((int) $agency->id),
+            $targetIsAdmin && ! $actor->agitEnConsole() && ! $actor->isAgencyAdminAt((int) $agency->id),
             403,
             'team.admin_suspension_reserved',
         );

@@ -128,17 +128,6 @@ class UserAdminIncludeScopeTest extends ApiTestCase
         $this->assertFalse($ids->contains($this->person->id), 'Être opérateur de la plateforme ne se lit pas depuis une agence.');
     }
 
-    public function test_super_admin_keeps_unbounded_includes(): void
-    {
-        $this->apiActingAsRole('super_admin');
-
-        $row = collect(
-            $this->apiGet('/api/users?include=agentProfiles,platformProfile&per_page=100')->assertOk()->json('data'),
-        )->firstWhere('id', $this->person->id);
-
-        $this->assertSame([$this->agencyB->id], array_column($row['agent_profiles'], 'agency_id'));
-    }
-
     private function collaborate(ServiceProviderProfile $profile, Agency $agency): void
     {
         ServiceProviderAgencyCollaboration::create([

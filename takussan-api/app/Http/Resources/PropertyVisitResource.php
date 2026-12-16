@@ -317,7 +317,7 @@ class PropertyVisitResource extends BaseResource
         if ($user === null) {
             return false;
         }
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -342,7 +342,7 @@ class PropertyVisitResource extends BaseResource
      */
     public static function lecteurDuBien(User $user, ?int $agencyId, ?int $ownerId, \Closure $personnelDe): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
         if ($ownerId !== null && $ownerId === (int) $user->id) {
@@ -409,7 +409,7 @@ class PropertyVisitResource extends BaseResource
             return false;
         }
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || ($ctx['agency_id'] !== null
                 ? $this->personnelDe($request, $ctx['agency_id'])
                 : $ctx['owner_id'] === (int) $user->id);
@@ -577,7 +577,7 @@ class PropertyVisitResource extends BaseResource
         if ($ctx === null || $ctx['status'] !== VisitStatus::Scheduled->value) {
             return false;
         }
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
         $moi = (int) $user->id;
@@ -633,7 +633,7 @@ class PropertyVisitResource extends BaseResource
         if ($user === null) {
             return false;
         }
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -696,7 +696,7 @@ class PropertyVisitResource extends BaseResource
             return false;
         }
 
-        if ($user->isSuperAdmin() || $ctx['visitor_id'] === $user->id) {
+        if ($user->agitEnConsole() || $ctx['visitor_id'] === $user->id) {
             return true;
         }
 

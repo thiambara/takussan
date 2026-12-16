@@ -30,21 +30,16 @@ class KpiConfigDuplicateTest extends ApiTestCase
         $this->assertSame(1, KpiConfig::query()->where('agency_id', $agency->id)->count());
     }
 
-    public function test_le_super_admin_est_juge_sur_l_agence_qu_il_designe(): void
+    /** La contrainte est PAR agence : la même métrique, configurée ailleurs, reste permise ici. */
+    public function test_la_meme_metrique_reste_permise_dans_une_autre_agence(): void
     {
         $agency = Agency::factory()->create();
         $other = Agency::factory()->create();
         KpiConfig::create(['agency_id' => $agency->id, 'metric' => 'unpaid_rate_percent', 'label' => 'Impayés']);
-        $this->apiActingAsRole('super_admin');
+        $this->apiActingAsRole('agency_admin', ['agency' => $other]);
 
-        $this->apiPost('/api/kpi-configs', [
-            'agency_id' => $agency->id, 'metric' => 'unpaid_rate_percent', 'label' => 'Doublon',
-        ])->assertStatus(422)->assertJsonValidationErrors(['metric']);
-
-        // Témoin : la même métrique dans une autre agence reste permise.
-        $this->apiPost('/api/kpi-configs', [
-            'agency_id' => $other->id, 'metric' => 'unpaid_rate_percent', 'label' => 'Autre agence',
-        ])->assertStatus(201);
+        $this->apiPost('/api/kpi-configs', ['metric' => 'unpaid_rate_percent', 'label' => 'Autre agence'])
+            ->assertStatus(201);
     }
 
     public function test_modifier_vers_une_metrique_deja_configuree_rend_422(): void

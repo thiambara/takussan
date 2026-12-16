@@ -72,7 +72,8 @@ class UserAdminAgencyScopeTest extends ApiTestCase
         $this->assertFalse($ids->contains($customerUser->id));
     }
 
-    public function test_super_admin_keeps_cross_tenant_listing(): void
+    /** ADR-0144 — la liste de toutes les agences est celle de la console ; `/api/users` reste de `/app`. */
+    public function test_super_admin_lists_across_tenants_only_in_the_console(): void
     {
         $this->apiActingAsRole('super_admin');
 
@@ -81,7 +82,9 @@ class UserAdminAgencyScopeTest extends ApiTestCase
         $userA = User::factory()->create(['agency_id' => $agencyA->id]);
         $userB = User::factory()->create(['agency_id' => $agencyB->id]);
 
-        $ids = collect($this->apiGet('/api/users')->assertOk()->json('data'))->pluck('id');
+        $this->apiGet('/api/users')->assertForbidden();
+
+        $ids = collect($this->apiGet('/api/admin/users?per_page=100')->assertOk()->json('data'))->pluck('id');
 
         $this->assertTrue($ids->contains($userA->id));
         $this->assertTrue($ids->contains($userB->id));

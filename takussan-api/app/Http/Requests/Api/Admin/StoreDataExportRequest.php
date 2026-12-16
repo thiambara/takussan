@@ -9,7 +9,7 @@ class StoreDataExportRequest extends BaseFormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isSuperAdmin() ?? false;
+        return $this->user()?->agitEnConsole() ?? false;
     }
 
     public function rules(): array

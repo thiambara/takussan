@@ -49,7 +49,7 @@ class UserRoleController extends Controller
         // Agency admins can only manage users within their own agency. The
         // actor's scope is driven by the active profile; the target must
         // hold a profile in that same agency.
-        if (! $actor->isSuperAdmin()) {
+        if (! $actor->agitEnConsole()) {
             if ($actorAgencyId === null
                 // TCK-587 — APPARTENANCE de la cible, sans filtre de statut.
                 || (! $user->hasProfileAt((int) $actorAgencyId, AgentProfile::class)
@@ -61,7 +61,7 @@ class UserRoleController extends Controller
         }
 
         // Pour les rôles agence-scopés, déterminer l'agence cible.
-        $targetAgencyId = $actor->isSuperAdmin() ? $user->agency_id : $actorAgencyId;
+        $targetAgencyId = $actor->agitEnConsole() ? $user->agency_id : $actorAgencyId;
 
         if ($targetAgencyId === null) {
             abort_code(422, 'user.no_active_agency');

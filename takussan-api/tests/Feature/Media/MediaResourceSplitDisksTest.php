@@ -6,6 +6,7 @@ use App\Http\Resources\MediaResource;
 use App\Models\Agency;
 use App\Models\Enums\KycDossierStatus;
 use App\Models\KycDossier;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Media\WatermarkTrace;
@@ -56,8 +57,11 @@ class MediaResourceSplitDisksTest extends TestCase
     public function test_the_signed_original_of_a_property_photo_is_reserved_to_view_raw(): void
     {
         $media = $this->photo(watermark: false);
-        $admin = User::factory()->create();
-        $this->materializeRoleProfile($admin, 'super_admin');
+        // `viewRaw` : l'admin principal de l'agence du bien (ADR-0144 : le super-admin ne l'a plus hors
+        // console).
+        $agence = $media->model->agency;
+        $admin = User::query()->findOrFail($agence->primary_admin_id);
+        AgencyAdminProfile::query()->create(['user_id' => $admin->id, 'agency_id' => $agence->id]);
         Sanctum::actingAs($admin);
 
         $url = $this->render($media)['url'];

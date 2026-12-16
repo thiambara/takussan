@@ -9,6 +9,7 @@ use App\Models\Enums\KycDossierStatus;
 use App\Models\Invoice;
 use App\Models\KycDossier;
 use App\Models\Lease;
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,6 +51,12 @@ class ShowChargementsNonEmisTest extends ApiTestCase
         return $this->apiGet($uri)->assertOk();
     }
 
+    /** ADR-0144 — l'admin de l'agence de la fiche : dans `/app`, le super-admin n'est que ses profils. */
+    private function adminDe(int $agencyId): void
+    {
+        $this->apiActingAsRole('agency_admin', ['agency' => Agency::query()->findOrFail($agencyId)]);
+    }
+
     private function assertAucunChargement(string $table, string $cle, string $raison): void
     {
         $motif = sprintf('from "%s" where "%s"."%s" in', $table, $table, $cle);
@@ -60,8 +67,12 @@ class ShowChargementsNonEmisTest extends ApiTestCase
 
     public function test_le_detail_du_bail_ne_charge_pas_ses_paiements(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $lease = Lease::factory()->create();
+        $agency = Agency::factory()->create();
+        $lease = Lease::factory()->create([
+            'agency_id' => $agency->id,
+            'property_id' => Property::factory()->create(['agency_id' => $agency->id])->id,
+        ]);
+        $this->adminDe($lease->agency_id);
 
         $data = $this->lire("/api/leases/{$lease->id}")->json('data');
 
@@ -72,8 +83,8 @@ class ShowChargementsNonEmisTest extends ApiTestCase
 
     public function test_le_detail_de_la_facture_ne_charge_pas_le_client(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $invoice = Invoice::factory()->create();
+        $invoice = Invoice::factory()->create(['agency_id' => Agency::factory()->create()->id]);
+        $this->adminDe($invoice->agency_id);
 
         $data = $this->lire("/api/invoices/{$invoice->id}")->json('data');
 
@@ -84,8 +95,8 @@ class ShowChargementsNonEmisTest extends ApiTestCase
 
     public function test_le_detail_de_la_reservation_ne_charge_pas_l_agence(): void
     {
-        $this->apiActingAsRole('super_admin');
         $booking = Booking::factory()->create(['agency_id' => Agency::factory()->create()->id]);
+        $this->adminDe($booking->agency_id);
 
         $data = $this->lire("/api/bookings/{$booking->id}")->json('data');
 
@@ -116,8 +127,8 @@ class ShowChargementsNonEmisTest extends ApiTestCase
 
     public function test_le_releve_ignore_include_agency(): void
     {
-        $this->apiActingAsRole('super_admin');
         $statement = BankStatement::factory()->create();
+        $this->adminDe($statement->agency_id);
 
         $data = $this->lire("/api/bank-statements/{$statement->id}?include=agency,uploadedBy")->json('data');
 

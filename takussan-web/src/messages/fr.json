@@ -227,8 +227,7 @@
         "agent": "Agent",
         "admin-agence": "Administrateur",
         "hote": "Hôte",
-        "prestataire": "Prestataire",
-        "plateforme": "Plateforme"
+        "prestataire": "Prestataire"
       },
       "enTete": {
         "changer": "Changer d’espace"

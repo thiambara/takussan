@@ -171,24 +171,6 @@ class PayoutApprovalTest extends TestCase
         $this->assertSame(PayoutStatus::AwaitingApproval, Payout::find($id)->status);
     }
 
-    public function test_ac6_a_super_admin_issuer_does_not_approve_its_own_payout(): void
-    {
-        // `Gate::before` laisse le super-admin passer toute policy ; la séparation des tâches, non.
-        $agency = $this->moneyAgency();
-        $agency->forceFill(['payout_approval_threshold' => 100_000])->save();
-        $landlord = $this->landlordOf($agency);
-        $this->actingAsRole('super_admin');
-
-        $rent = $this->leasePayment($this->leaseOf($agency, $landlord, 0), 150_000);
-        $id = $this->postJson('/api/payouts', [
-            'landlord_id' => $landlord->id,
-            'agency_id' => $agency->id,
-            'lease_payment_ids' => [$rent->id],
-        ])->assertCreated()->json('data.id');
-
-        $this->postJson("/api/payouts/{$id}/approve")->assertForbidden();
-    }
-
     public function test_an_amount_changed_after_approval_is_not_paid(): void
     {
         $agency = $this->moneyAgency();

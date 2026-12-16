@@ -23,7 +23,7 @@ class AgenceNommeeParLeSuperAdmin implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if ($value === null || $this->user?->isSuperAdmin() !== true) {
+        if ($value === null || $this->user?->agitEnConsole() !== true) {
             return;
         }
 

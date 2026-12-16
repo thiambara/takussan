@@ -46,7 +46,7 @@ final class MotifsHorsLigne
         if ($user === null || $ids === []) {
             return [];
         }
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return array_values(array_map('intval', $ids));
         }
 

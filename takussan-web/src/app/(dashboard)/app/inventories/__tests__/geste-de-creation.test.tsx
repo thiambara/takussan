@@ -38,14 +38,14 @@ describe('/app/inventories — à qui la page ouvre le geste de création', () =
     vi.resetModules();
   });
 
-  it.each(['agent', 'agency_admin', 'super_admin'] as UserRole[])(
+  it.each(['agent', 'agency_admin'] as UserRole[])(
     'ouvre la création à un %s',
     async (role) => {
       expect(await canCreatePour([role])).toBe(true);
     },
   );
 
-  it.each(['customer', 'tenant', 'owner', 'service_provider'] as UserRole[])(
+  it.each(['customer', 'tenant', 'owner', 'service_provider', 'super_admin'] as UserRole[])(
     'ne l’ouvre pas à un %s',
     async (role) => {
       // « Rien ici n'élargit un accès » : le bailleur n'apparaît en §1.9 que sur la SIGNATURE

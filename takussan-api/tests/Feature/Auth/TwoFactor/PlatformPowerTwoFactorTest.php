@@ -28,6 +28,9 @@ use Tests\ApiTestCase;
  * second facteur, la réécriture ou l'effacement de la réponse d'une agence à un avis, la résiliation
  * d'un bail, le loyer forcé et l'envoi en signature. La famille d'agence reçoit `terminate` et
  * `rent` (`force`) ; `signature-request` reste hors de la famille (plateforme seule).
+ *
+ * ADR-0144 — ces pouvoirs de la plateforme hors console n'existent plus : le second facteur refuse
+ * toujours le premier, puis la frontière d'agence refuse le jeton vérifié.
  */
 class PlatformPowerTwoFactorTest extends ApiTestCase
 {
@@ -157,7 +160,12 @@ class PlatformPowerTwoFactorTest extends ApiTestCase
         $this->assertSame('draft', $draft->refresh()->status->value);
     }
 
-    public function test_the_same_token_acts_once_its_second_factor_is_verified(): void
+    /**
+     * ADR-0144 — vérifié, le même jeton n'en a pas plus : hors de `/api/admin`, le super-admin n'a que ses
+     * profils, et ces gestes ne lui sont plus ouverts du tout. Le second facteur juge d'abord ; la frontière
+     * d'agence juge ensuite. (La révision ordinaire hors liste, décision (b), est gardée par l'admin d'agence.)
+     */
+    public function test_once_verified_the_platform_token_still_has_no_power_in_app(): void
     {
         [$headers, $token] = $this->platformToken(true);
         $review = $this->repliedReview();
@@ -167,23 +175,22 @@ class PlatformPowerTwoFactorTest extends ApiTestCase
 
         $this->verify($token);
 
-        $this->postJson("/api/reviews/{$review->id}/reply", ['reply_content' => 'Réponse corrigée par le support'], $headers)->assertOk();
-        $this->deleteJson("/api/reviews/{$review->id}/reply", [], $headers)->assertOk();
-        $this->assertNull($review->refresh()->reply_content);
+        foreach ([
+            $this->postJson("/api/reviews/{$review->id}/reply", ['reply_content' => 'Réponse corrigée par le support'], $headers),
+            $this->deleteJson("/api/reviews/{$review->id}/reply", [], $headers),
+            $this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 260_000, 'reason' => 'Big bump', 'force' => true], $headers),
+            $this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 210_000, 'reason' => 'Annual review', 'force' => false], $headers),
+            $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'mutual agreement'], $headers),
+            $this->postJson("/api/leases/{$draft->id}/signature-request", [], $headers),
+        ] as $i => $response) {
+            $response->assertForbidden();
+            $this->assertNotContains($response->json('code') ?? $response->json('error_code'), ['two_factor_required', 'two_factor_step_up_required'], "geste {$i}");
+        }
 
-        $this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 260_000, 'reason' => 'Big bump', 'force' => true], $headers)->assertOk();
-        $this->postJson("/api/leases/{$lease->id}/terminate", ['reason' => 'mutual agreement'], $headers)
-            ->assertOk()->assertJsonPath('data.status', 'terminated');
-        $this->postJson("/api/leases/{$draft->id}/signature-request", [], $headers)->assertSuccessful();
-    }
-
-    /** Décision (b) : une révision de loyer SANS `force` n'est pas dans la liste — elle reste ouverte. */
-    public function test_a_rent_review_without_force_stays_outside_the_list(): void
-    {
-        [$headers] = $this->platformToken(true);
-        $lease = $this->lease();
-
-        $this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 210_000, 'reason' => 'Annual review', 'force' => false], $headers)->assertOk();
+        $this->assertSame("Réponse de l'agence", $review->refresh()->reply_content);
+        $this->assertSame('active', $lease->refresh()->status->value);
+        $this->assertSame(200_000.0, (float) $lease->monthly_rent);
+        $this->assertSame('draft', $draft->refresh()->status->value);
     }
 
     // ─── AC3 — l'admin d'agence ───────────────────────────────────────────────────────────

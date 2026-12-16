@@ -134,7 +134,7 @@ class CommissionEntry extends AbstractModel
      */
     public function scopeVisibleTo(Builder $query, User $user): void
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return;
         }
 

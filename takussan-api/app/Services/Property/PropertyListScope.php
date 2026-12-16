@@ -23,7 +23,7 @@ final class PropertyListScope
         $user = $request->user();
         $base = Property::query();
 
-        if (! $user->isSuperAdmin()) {
+        if (! $user->agitEnConsole()) {
             // TCK-1705 (P153.01) — ses biens sans agence, et ceux des agences où il est membre :
             // l'agent retiré ne liste plus les biens d'agence qu'il avait saisis.
             // TCK-2031 (P190.07, ADR-0031 § 3) — l'agent suspendu non plus : la clause suit

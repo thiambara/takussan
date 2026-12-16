@@ -36,6 +36,7 @@ use App\Services\Admin\ConsoleHome\Queues\QueueMeasure;
 use App\Services\Admin\ConsoleHome\Queues\RadarFollowUpsQueue;
 use App\Services\Admin\ConsoleHome\Queues\UpgradeRequestsQueue;
 use App\Services\Admin\ConsoleHome\Queues\WebhooksUnmatchedQueue;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\OperateursPlateforme;
@@ -155,7 +156,7 @@ class ConsoleHomeQueuesTest extends TestCase
         $this->assertSame(QueueMeasure::NORMAL, $m->urgency);
 
         $support = $this->operateur(PlatformProfileLevel::Support);
-        $this->assertSame(QueueMeasure::LOW, app(ModerationQueue::class)->measure($support, now())->urgency);
+        $this->assertSame(QueueMeasure::LOW, ConsoleCourante::pendant(fn () => app(ModerationQueue::class)->measure($support, now())->urgency));
     }
 
     public function test_signalements_de_conversation_ouverts(): void
@@ -203,7 +204,8 @@ class ConsoleHomeQueuesTest extends TestCase
     /** @param  class-string<ConsoleQueue>  $file */
     private function mesurer(string $file): QueueMeasure
     {
-        return app($file)->measure($this->super, now());
+        // ADR-0144 — ces files ne se mesurent que pour la console (`/api/admin/home`) : hors requête, l'enrobage le dit.
+        return ConsoleCourante::pendant(fn () => app($file)->measure($this->super, now()));
     }
 
     private function demande(mixed $recueLe, PrivacyRequestStatus $statut = PrivacyRequestStatus::Received): void

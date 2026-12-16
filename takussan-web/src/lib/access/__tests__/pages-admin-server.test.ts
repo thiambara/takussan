@@ -110,13 +110,11 @@ describe('garderPageAdmin — une page refusée renvoie à la première accessib
     await expect(garderPageAdmin('/app/agency')).rejects.toThrow(/^NEXT_REDIRECT \/app$/);
   });
 
-  it('un super-admin ouvre tout, sans lire ni agence ni capacités', async () => {
-    getMe.mockResolvedValue(moi(['super_admin'], null));
+  it('ADR-0144 — un super-admin sans profil d’agence n’ouvre aucune page d’agence : renvoyé vers /app', async () => {
+    getMe.mockResolvedValue(moi(['super_admin', 'customer'], null));
     for (const chemin of ['/app/agency/roles', '/app/agency/team', '/app/agency/audit', '/app/agency/billing'] as const) {
-      await expect(garderPageAdmin(chemin)).resolves.toBeUndefined();
+      await expect(garderPageAdmin(chemin)).rejects.toThrow(/^NEXT_REDIRECT \/app$/);
     }
-    expect(resolveAgency).not.toHaveBeenCalled();
-    expect(apiRequest).not.toHaveBeenCalled();
   });
 });
 
@@ -239,9 +237,9 @@ describe('capacitesAmorcees (TCK-1278)', () => {
     expect(apiRequest).toHaveBeenCalledWith('/api/me/capabilities', { token: 'jeton', activeProfileId: 'agency_admin:12' });
   });
 
-  it('ni un agent ni le super-admin : aucune lecture, rien à amorcer', async () => {
+  it('ni un agent ni un super-admin sans profil d’admin : aucune lecture, rien à amorcer', async () => {
     expect(await capacitesAmorcees(moi(['agent', 'customer']))).toBeNull();
-    expect(await capacitesAmorcees(moi(['super_admin']))).toBeNull();
+    expect(await capacitesAmorcees(moi(['super_admin', 'customer']))).toBeNull();
     expect(apiRequest).not.toHaveBeenCalled();
   });
 

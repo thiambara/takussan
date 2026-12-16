@@ -62,7 +62,7 @@ class BookingService
      */
     public function create(Property $property, User $user, array $data): Booking
     {
-        $isOwner = $property->user_id === $user->id && ! $user->isSuperAdmin();
+        $isOwner = $property->user_id === $user->id && ! $user->agitEnConsole();
 
         // TCK-587 (ADR-0031) — le PERSONNEL de l'agence du bien. La clause « même agence » valait
         // pour un autre bailleur de l'agence : il réservait un bien privé ou non publié, sans

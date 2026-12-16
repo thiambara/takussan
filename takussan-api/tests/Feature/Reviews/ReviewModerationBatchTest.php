@@ -131,11 +131,11 @@ class ReviewModerationBatchTest extends ApiTestCase
         $this->batch([$ok->id])->assertForbidden();
     }
 
-    public function test_meme_la_plateforme_ne_publie_en_lot_que_des_avis_en_attente(): void
+    /** Un avis signalé, que l'admin modère à l'unité, ne passe pas en lot : le lot ne publie que des avis en attente. */
+    public function test_un_avis_signale_refuse_le_lot(): void
     {
         $ok = $this->pending();
         $reported = $this->pending(attributes: ['status' => ReviewStatus::Reported, 'is_approved' => true, 'reported_count' => 1]);
-        $this->apiActingAsRole('super_admin');
 
         $this->batch([$ok->id, $reported->id])->assertStatus(422)->assertJsonPath('code', 'review.batch_not_moderatable');
         $this->assertSame(ReviewStatus::Pending, $ok->fresh()->status);
@@ -154,12 +154,14 @@ class ReviewModerationBatchTest extends ApiTestCase
         $this->assertSame(ReviewStatus::Pending, $review->fresh()->status);
     }
 
-    public function test_le_super_admin_publie_un_lot_de_plusieurs_agences(): void
+    /** ADR-0144 § 5 — dans `/app`, le super-admin ne publie aucun lot d'une agence où il n'a pas de profil : la console modère. */
+    public function test_le_super_admin_ne_publie_pas_de_lot_hors_de_la_console(): void
     {
         $a = $this->pending();
         $b = $this->pending(Property::factory()->create(['agency_id' => Agency::factory()->create()->id]));
         $this->apiActingAsRole('super_admin');
 
-        $this->batch([$a->id, $b->id])->assertOk()->assertJsonPath('data.count', 2);
+        $this->batch([$a->id, $b->id])->assertForbidden();
+        $this->assertSame(0, $this->approvedCount());
     }
 }

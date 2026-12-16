@@ -177,10 +177,12 @@ class CreateCustomerFromVisitTest extends ApiTestCase
         $operateur = User::factory()->create();
         $this->materializeRoleProfile($operateur, 'super_admin');
 
+        // ADR-0144 — hors console, le super-admin n'est que ses profils : refusé comme les deux autres, à la
+        // porte de la route, avant `visit.staff_only` (gardé plus haut par l'agent d'une autre agence).
         foreach (['bailleur' => $bailleur, 'visiteur' => $visiteur, 'super-admin' => $operateur] as $qui => $lecteur) {
             $this->assertFalse($this->peutCreer($lecteur), $qui);
+            $this->creer($lecteur)->assertForbidden();
         }
-        $this->creer($operateur)->assertStatus(403)->assertJsonPath('code', 'visit.staff_only');
         $this->assertNull($this->visite->fresh()->customer_id);
     }
 

@@ -15,6 +15,7 @@ class KycDossierResource extends BaseResource
 {
     public function toArray(Request $request): array
     {
+        $console = $request->user()?->agitEnConsole() === true;
         /** @var KycDossier $dossier */
         $dossier = $this->resource;
 
@@ -73,7 +74,7 @@ class KycDossierResource extends BaseResource
                 'opens_on' => $this->calendarDate($opensOn),
             ],
             'shared_identifiers' => $this->when(
-                $request->user()?->isSuperAdmin() === true && $dossier->subject_type === Agency::class && $dossier->subject_id !== null,
+                $request->user()?->agitEnConsole() === true && $dossier->subject_type === Agency::class && $dossier->subject_id !== null,
                 fn () => SharedLegalIdentifierDetector::forRequestCycle($request)->forAgency(
                     (int) $dossier->subject_id,
                     $dossier->subject instanceof Agency ? $dossier->subject->ninea : null,
@@ -93,7 +94,8 @@ class KycDossierResource extends BaseResource
                 'document_expires_at' => $this->calendarDate(
                     is_string($date = $media->getCustomProperty('expires_at')) && $date !== '' ? Carbon::parse($date) : null,
                 ),
-                'signed_url' => RelativeSignedUrl::temporary('kyc.documents.show', now()->addMinutes(15), ['media' => $media->id]),
+                // TCK-3090 (ADR-0144 § 5) — lue depuis la console, la pièce passe par la console.
+                'signed_url' => RelativeSignedUrl::temporary($console ? 'admin.kyc.documents.show' : 'kyc.documents.show', now()->addMinutes(15), ['media' => $media->id]),
                 'expires_at' => $this->iso(now()->addMinutes(15)),
             ])->values()->all(),
             'created_at' => $this->iso($dossier->created_at),

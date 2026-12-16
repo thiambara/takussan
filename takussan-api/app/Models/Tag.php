@@ -101,7 +101,7 @@ class Tag extends AbstractModel
      */
     public function scopeSansCrmHorsDeSonAgence(Builder $query, ?User $appelant): void
     {
-        if ($appelant?->isSuperAdmin()) {
+        if ($appelant?->agitEnConsole()) {
             return;
         }
 

@@ -55,7 +55,7 @@ class TaskPolicy extends BasePolicy
         if (! $model instanceof Task) {
             return false;
         }
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -71,7 +71,7 @@ class TaskPolicy extends BasePolicy
         if (! $model instanceof Task) {
             return false;
         }
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -93,7 +93,7 @@ class TaskPolicy extends BasePolicy
      */
     public function attachTo(User $user, Model $parent): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

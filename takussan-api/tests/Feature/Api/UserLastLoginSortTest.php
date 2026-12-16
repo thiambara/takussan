@@ -15,8 +15,8 @@ use Tests\Support\OperateursPlateforme;
 /**
  * TCK-1280 (P150.01) — la colonne « Dernière connexion » de `/app/agency/team` écrit
  * `sort=last_login_at` ou `sort=-last_login_at` : l'API le refusait en 400, la liste tombait en erreur.
- * Les deux constructeurs de `GET /api/users` sont gardés : l'équipe d'une agence
- * (`buildAgencyTeamQuery`) et le super-admin (`buildQuery`). `/api/admin/users` tient sa propre liste.
+ * Deux listes sont gardées : l'équipe d'une agence (`GET /api/users`, `buildAgencyTeamQuery`) et celle du
+ * super-admin, qui depuis ADR-0144 est la console (`GET /api/admin/users`).
  */
 class UserLastLoginSortTest extends ApiTestCase
 {
@@ -63,12 +63,13 @@ class UserLastLoginSortTest extends ApiTestCase
         $this->assertSame($inverse ? array_reverse($this->ordre) : $this->ordre, $this->saisis($ids));
     }
 
+    /** ADR-0144 — la liste de toutes les agences du super-admin est celle de la console. */
     #[DataProvider('sens')]
     public function test_le_super_admin_trie_aussi_par_derniere_connexion(string $tri, bool $inverse): void
     {
         $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
 
-        $ids = $this->getJson("/api/users?per_page=100&sort={$tri}")
+        $ids = $this->getJson("/api/admin/users?per_page=100&sort={$tri}")
             ->assertOk()
             ->json('data.*.id');
 

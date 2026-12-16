@@ -32,7 +32,7 @@ final class CautionsLisibles
      */
     public static function restreindre(Builder $query, User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 
@@ -53,7 +53,7 @@ final class CautionsLisibles
 
     public static function peut(User $user, Guarantor $guarantor): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             // 1.
             || BasePolicy::auteurEncoreMembre($user, $guarantor->added_by_id, $guarantor->agency_id)
             // 2.

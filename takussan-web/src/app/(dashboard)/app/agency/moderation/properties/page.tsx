@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * TCK-098 — Admin property moderation queue.
- * Both `agency_admin` and `super_admin` may access (role check enforced by backend).
+ * Réservée à l'`agency_admin` (le super-admin modère par la console, ADR-0144 § 5).
  * Standard-only (TCK-633 : `PAGES_ADMIN`) — un admin d'agence `individual` est renvoyé vers sa
  * première page accessible.
  *

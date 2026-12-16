@@ -59,7 +59,7 @@ class LeasePolicy extends BasePolicy
      */
     public function createOn(User $user, Property $property): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -110,7 +110,7 @@ class LeasePolicy extends BasePolicy
             return true;
         }
 
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**
@@ -146,7 +146,7 @@ class LeasePolicy extends BasePolicy
             return $user->can(Capability::PaymentsRecord->value, $lease);
         }
 
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**
@@ -167,7 +167,7 @@ class LeasePolicy extends BasePolicy
             return $user->can('leases.refund_deposit');
         }
 
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**
@@ -186,7 +186,7 @@ class LeasePolicy extends BasePolicy
             return $user->can(Capability::PaymentsRefund->value, $lease);
         }
 
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**
@@ -209,7 +209,7 @@ class LeasePolicy extends BasePolicy
             return $user->can('leases.renew');
         }
 
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**
@@ -241,7 +241,7 @@ class LeasePolicy extends BasePolicy
             return $user->can('leases.terminate');
         }
 
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**
@@ -272,7 +272,7 @@ class LeasePolicy extends BasePolicy
             return $user->can('leases.terminate');
         }
 
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**
@@ -293,7 +293,7 @@ class LeasePolicy extends BasePolicy
             return $user->can('leases.rent_review');
         }
 
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**

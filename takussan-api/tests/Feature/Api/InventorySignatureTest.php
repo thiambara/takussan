@@ -545,10 +545,14 @@ class InventorySignatureTest extends TestCase
             ->assertJsonPath('data.sign_on_behalf_of.id', $owner->id)
             ->assertJsonPath('data.sign_on_behalf_of.full_name', $owner->getFullNameAttribute());
 
-        $this->actingAsRole('super_admin');
-        $this->getJson("/api/inventories/{$inventory->id}")->assertOk()->assertJsonPath('data.can_sign_as', []);
+        // La liste ne calcule pas le prédicat (le personnel de l'agence la lit).
+        $this->getJson('/api/inventories')->assertOk()
+            ->assertJsonPath('data.0.id', $inventory->id)
+            ->assertJsonMissingPath('data.0.can_sign_as');
 
-        $this->getJson('/api/inventories')->assertOk()->assertJsonMissingPath('data.0.can_sign_as');
+        // TCK-3090 (ADR-0144) — hors console, le super-admin ne lit plus la fiche (il y lisait `[]`).
+        $this->actingAsRole('super_admin');
+        $this->getJson("/api/inventories/{$inventory->id}")->assertForbidden();
     }
 
     /**

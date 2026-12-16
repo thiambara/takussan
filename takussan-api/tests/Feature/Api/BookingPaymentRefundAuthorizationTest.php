@@ -99,12 +99,14 @@ class BookingPaymentRefundAuthorizationTest extends TestCase
         $this->assertSame(PaymentStatus::Refunded, $this->payment->fresh()->status);
     }
 
-    public function test_a_super_admin_can_refund(): void
+    /** TCK-3090 (ADR-0144) — hors console, le super-admin n'est partie à rien : il ne rembourse pas. */
+    public function test_a_super_admin_cannot_refund_outside_the_console(): void
     {
         // TCK-589 — la 2FA et un step-up frais sont exigés du super-admin : `actingAsRole` les porte.
         $superAdmin = $this->actingAsRole('super_admin');
 
-        $this->refundAs($superAdmin)->assertOk();
+        $this->refundAs($superAdmin)->assertForbidden();
+        $this->assertStillPaid();
     }
 
     /** Second chemin : le bailleur suspendu dans l'agence reste partie, il perd les écritures (ADR-0031 §2). */

@@ -122,21 +122,19 @@ class OwnerListSummaryTest extends ApiTestCase
         $this->assertSame(['owners' => 3, 'properties' => 3, 'remaining_to_pay' => null, 'with_remaining' => null, 'invitations' => 1], $summary);
     }
 
-    /** Le super-admin lit le résumé d'UNE agence, celle qu'il filtre ; sans elle, aucun résumé. */
-    public function test_le_resume_du_super_admin_est_celui_de_l_agence_filtree(): void
+    /**
+     * ADR-0144 — hors de la console, le super-admin ne lit ni le carnet ni le résumé d'une agence dont il
+     * n'est pas : `GET /api/owners` filtré sur cette agence lui rend 403.
+     */
+    public function test_le_super_admin_hors_console_ne_lit_ni_le_carnet_ni_le_resume_d_une_autre_agence(): void
     {
         $agency = $this->carnet();
         $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
-        [, $admin] = $this->lire($agency);
+        [$lignes] = $this->lire($agency);
+        $this->assertNotEmpty($lignes, 'témoin : l\'admin de l\'agence lit son carnet');
 
         $this->apiActingAsRole('super_admin');
-        [, $super] = $this->lire($agency);
-        $this->assertSame($admin, $super);
-
-        $response = $this->apiGet('/api/owners?per_page=100')->assertOk();
-        $this->assertGreaterThan($admin['owners'] + $admin['invitations'], count($response->json('data'))); // deux agences
-        $this->assertArrayHasKey('summary', $response->json('meta'));
-        $this->assertNull($response->json('meta.summary'));
+        $this->apiGet("/api/owners?per_page=100&filter[agency_id]={$agency->id}")->assertForbidden();
     }
 
     public function test_la_date_d_envoi_suit_le_dernier_envoi_et_pas_le_rappel(): void

@@ -594,7 +594,7 @@ class ExportDataService
     protected function scopeToActor($query, User $actor, string $entity): void
     {
         // Super admin / platform admin can see everything
-        if ($actor->isSuperAdmin()) {
+        if ($actor->agitEnConsole()) {
             return;
         }
 

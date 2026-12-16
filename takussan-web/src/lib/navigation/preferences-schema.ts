@@ -24,9 +24,22 @@ const SCHEMA_DU_PERSONA = z.union([
   VIDE_DE_PHP,
 ]);
 
+/**
+ * TCK-3091 (ADR-0144 § 4) — le persona `plateforme` a quitté le front, mais des préférences enregistrées
+ * le portent encore, et l'API l'accepte (`UpdateMeRequest::PERSONAS_DU_MENU`). Le refuser ferait échouer
+ * TOUTE la lecture d'un super-admin (`strictObject`), qui perdrait aussi ses réglages de client : on
+ * l'accepte, et on le retire.
+ */
+export const PERSONA_RETIREE = 'plateforme';
+
 export const SCHEMA_NAVIGATION = z.strictObject({
   v: z.literal(1),
-  personas: z.union([z.partialRecord(z.enum(PERSONAS), SCHEMA_DU_PERSONA), VIDE_DE_PHP]),
+  personas: z.union([
+    z
+      .partialRecord(z.enum([...PERSONAS, PERSONA_RETIREE]), SCHEMA_DU_PERSONA)
+      .transform(({ [PERSONA_RETIREE]: _retiree, ...personas }) => personas),
+    VIDE_DE_PHP,
+  ]),
 });
 
 /** `user.preferences?.navigation`, tel que l'API le rend : lu par le schéma, jamais cru. */

@@ -112,7 +112,11 @@ une `Gate::define()` par capacité — c'est ce qui fait que `$user->can('leases
 encore. La Gate dérive l'agence dans l'ordre : 2ᵉ argument de `can()` → `request()->activeProfile()`
 → `$user->agency_id`.
 
-`Gate::before(… isSuperAdmin() ? true : null)` est le bypass global, enregistré une seule fois
+`Gate::before(… agitEnConsole() ? true : null)` est le bypass du super-admin, **dans la console seulement** ([ADR-0144](../docs/adr/0144-le-super-admin-n-a-la-vue-plateforme-que-dans-la-console.md)) :
+`User::agitEnConsole()` = super-admin **et** requête sous `/api/admin/*`. **Toute exception à la frontière d'agence
+se juge sur `agitEnConsole()`, jamais sur `isSuperAdmin()`**, qui ne garde que l'identité (entrer dans la console,
+jetons, cooptation, une cible) — ses appelants sont recensés par `tests/Unit/Architecture/IsSuperAdminRecensementTest.php`.
+Dans `/app`, le super-admin est un compte comme un autre. Le bypass est enregistré une seule fois
 (`AppServiceProvider.php:362`).
 
 > ✅ **Une policy DÉSIGNE ses capacités, elle ne les nomme plus** (TCK-297) : `viewCapability()` /

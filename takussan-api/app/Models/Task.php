@@ -292,7 +292,7 @@ class Task extends AbstractModel
      */
     public function scopeLisiblesSurUnParentPar(Builder $query, User $user, ?int $parentAgencyId): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 

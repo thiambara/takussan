@@ -36,11 +36,7 @@ class LeaseRentReviewForceAbilityTest extends TestCase
     public function test_la_capacite_sur_un_bail_sans_plafond_fige_offre_le_passage_outre_que_l_api_accepte(): void
     {
         [$landlord, $lease] = $this->scaffold(null);
-        $this->materializeRoleProfile($landlord, 'super_admin');
-        // TCK-609 — forcer un loyer est un geste de la famille gardée : le super-admin agit par une
-        // session à deux facteurs (`TestCase::be()`), comme après sa connexion.
-        $landlord->forceFill(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET])->save();
-        $this->actingAs($landlord, 'sanctum');
+        $this->agirAvecLaCapaciteDansLAgenceDuBail($landlord, $lease);
 
         $this->getJson("/api/leases/{$lease->id}")
             ->assertOk()
@@ -56,11 +52,7 @@ class LeaseRentReviewForceAbilityTest extends TestCase
     public function test_un_plafond_fige_au_contrat_retire_l_offre_comme_l_api_refuse(): void
     {
         [$landlord, $lease] = $this->scaffold(10);
-        $this->materializeRoleProfile($landlord, 'super_admin');
-        // TCK-609 — forcer un loyer est un geste de la famille gardée : le super-admin agit par une
-        // session à deux facteurs (`TestCase::be()`), comme après sa connexion.
-        $landlord->forceFill(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET])->save();
-        $this->actingAs($landlord, 'sanctum');
+        $this->agirAvecLaCapaciteDansLAgenceDuBail($landlord, $lease);
 
         $this->getJson("/api/leases/{$lease->id}")
             ->assertOk()
@@ -173,6 +165,32 @@ class LeaseRentReviewForceAbilityTest extends TestCase
             'force' => true,
         ])->assertStatus(422)->assertJsonValidationErrors('force');
         $this->assertSame(200_000.0, (float) $lease->fresh()->monthly_rent);
+    }
+
+    /**
+     * Le bailleur est aussi agent de l'agence DU BAIL, sous un rôle qui porte `leases.rent_review_force`,
+     * et agit sous ce profil (ADR-0144 : le super-admin n'est plus « celui qui peut tout » hors console).
+     */
+    private function agirAvecLaCapaciteDansLAgenceDuBail(User $landlord, Lease $lease): void
+    {
+        $agence = Agency::factory()->create();
+        $lease->forceFill(['agency_id' => $agence->id])->save();
+        $lease->property->forceFill(['agency_id' => $agence->id])->save();
+
+        $roles = app(AgencyRoleService::class);
+        $role = $roles->replaceCapabilities(
+            $roles->create($agence, ['name' => 'Rôle '.uniqid(), 'base_profile_type' => AgencyRoleBaseType::Agent->value]),
+            [Capability::LeasesRentReviewForce],
+        );
+        $agent = AgentProfile::factory()->create([
+            'user_id' => $landlord->id,
+            'agency_id' => $agence->id,
+            'agency_role_id' => $role->id,
+        ]);
+        // Il reste le bailleur du bail : profil propriétaire dans l'agence du bail (`BailleurDuBien`).
+        OwnerProfile::factory()->create(['user_id' => $landlord->id, 'agency_id' => $agence->id]);
+        Sanctum::actingAs($landlord);
+        $this->withHeader('X-Profile-Id', "agent:{$agent->id}");
     }
 
     /**

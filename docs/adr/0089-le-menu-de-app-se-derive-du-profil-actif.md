@@ -1,6 +1,6 @@
 # ADR-0089 — Le menu de `/app` se dérive du profil actif : un catalogue des destinations, une disposition par persona, une composition pure
 
-- **Statut** : Accepté le 2026-11-05 par le porteur (décisions de la session, une par une) ; **amendé le 2026-11-05** (§ *Amendement — modules par agence*) et **le 2026-11-10** (§ *Amendement du 2026-11-10 — l'accueil par persona, « Rapports » à onglets, les dispositions de l'audit*)
+- **Statut** : Accepté le 2026-11-05 par le porteur (décisions de la session, une par une) ; **amendé le 2026-11-05** (§ *Amendement — modules par agence*) et **le 2026-11-10** (§ *Amendement du 2026-11-10 — l'accueil par persona, « Rapports » à onglets, les dispositions de l'audit*) ; **§ 2 amendé le 2026-12-16 par [ADR-0144](0144-le-super-admin-n-a-la-vue-plateforme-que-dans-la-console.md)** : le persona `plateforme` disparaît, le super-admin a dans `/app` le persona de son profil actif (`client` sans profil d'agence)
 - **Date** : 2026-11-05
 - **Tickets** : TCK-2477 → TCK-2483
 - **Précise** : [ADR-0005](0005-contrat-http-conserve-roles.md) côté front (ce que le menu fait de `roles`), [ADR-0064](0064-l-administration-d-agence-vit-dans-app.md) §2 (la section d'agence reste dérivée de `PAGES_ADMIN`)

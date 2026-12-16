@@ -24,7 +24,7 @@ class SearchService
         $query = Property::query()->with('address');
 
         // Public-only unless authenticated
-        if ($user === null || ! $user->isSuperAdmin()) {
+        if ($user === null || ! $user->agitEnConsole()) {
             $query->public();
         }
 

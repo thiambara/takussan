@@ -23,7 +23,7 @@ class SettingController extends Controller
         // TCK-965 (P47.05) — hors super-admin, la liste est à l'admin de l'agence, et ne rend que
         // les lignes de son agence : jamais les lignes `global`, dont les publiques passent par
         // `GET /api/settings/public`.
-        if (! $user->isSuperAdmin()) {
+        if (! $user->agitEnConsole()) {
             // TCK-2024 (P116.02) — `AgencyPolicy::configure` : l'admin ET `agency.update`.
             abort_unless($user->agency_id !== null && $user->can('configure', Agency::query()->find($user->agency_id)), 403);
             $base->where('scope', SettingScope::Agency)
@@ -90,10 +90,10 @@ class SettingController extends Controller
         $user = $request->user();
 
         if ($setting->scope === SettingScope::Global) {
-            abort_unless($user->isSuperAdmin(), 403);
+            abort_unless($user->agitEnConsole(), 403);
         } else {
             abort_unless(
-                $user->isSuperAdmin() || ($user->agency_id !== null && $user->agency_id === $setting->scope_id && $user->can('configure', Agency::query()->find($setting->scope_id))),
+                $user->agitEnConsole() || ($user->agency_id !== null && $user->agency_id === $setting->scope_id && $user->can('configure', Agency::query()->find($setting->scope_id))),
                 403
             );
         }

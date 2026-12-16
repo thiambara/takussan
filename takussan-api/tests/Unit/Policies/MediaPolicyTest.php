@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Property;
 use App\Models\User;
 use App\Policies\MediaPolicy;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -41,7 +42,7 @@ class MediaPolicyTest extends TestCase
         return [$admin, $agency, $property, $media];
     }
 
-    public function test_super_admin_can_view_raw(): void
+    public function test_super_admin_can_view_raw_in_the_console_only(): void
     {
         [, , , $media] = $this->createSetup();
 
@@ -49,7 +50,9 @@ class MediaPolicyTest extends TestCase
         $this->materializeRoleProfile($superAdmin, 'super_admin');
 
         $policy = new MediaPolicy;
-        $this->assertTrue($policy->viewRaw($superAdmin, $media));
+        // ADR-0144 — dans la console seulement.
+        $this->assertTrue(ConsoleCourante::pendant(fn () => $policy->viewRaw($superAdmin, $media)));
+        $this->assertFalse($policy->viewRaw($superAdmin, $media), 'hors de la console, aucun court-circuit');
     }
 
     public function test_primary_admin_can_view_raw(): void

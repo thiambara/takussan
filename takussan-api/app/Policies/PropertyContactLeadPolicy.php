@@ -34,7 +34,7 @@ class PropertyContactLeadPolicy extends BasePolicy
             return false;
         }
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || ($model->recipient_user_id === $user->id && $this->resteDestinataire($user, $model))
             || $this->readsWholeAgency($user, $model->agency_id);
     }
@@ -86,7 +86,7 @@ class PropertyContactLeadPolicy extends BasePolicy
      */
     public function scopeIndex(Builder $query, User $user): void
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return;
         }
 
@@ -132,12 +132,12 @@ class PropertyContactLeadPolicy extends BasePolicy
     public function assign(User $user, Model $model): bool
     {
         if (! $model instanceof PropertyContactLead || $model->agency_id === null) {
-            return $user->isSuperAdmin();
+            return $user->agitEnConsole();
         }
 
         $agency = Agency::query()->find($model->agency_id);
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || ($agency !== null
                 && PersonnelDeLAgence::personnelActifDe($user, $agency->id)
                 && $user->canActAt(Capability::CrmAssign, $agency));

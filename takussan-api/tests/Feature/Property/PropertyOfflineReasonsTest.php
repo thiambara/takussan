@@ -9,7 +9,6 @@ use App\Models\Lease;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
-use App\Models\Profiles\PlatformProfile;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,8 +27,6 @@ use Tests\ApiTestCase;
 class PropertyOfflineReasonsTest extends ApiTestCase
 {
     use RefreshDatabase;
-
-    private User $root;
 
     private User $owner;
 
@@ -59,9 +56,6 @@ class PropertyOfflineReasonsTest extends ApiTestCase
         Notification::fake();
         $this->travelTo('2026-11-11 10:00:00');
 
-        $this->root = User::factory()->withTwoFactor()->create();
-        PlatformProfile::factory()->superAdmin()->create(['user_id' => $this->root->id]);
-
         $this->active = Agency::factory()->create(['status' => AgencyStatus::Active]);
         $this->suspended = Agency::factory()->create(['status' => AgencyStatus::Suspended]);
         $this->owner = User::factory()->create();
@@ -90,6 +84,19 @@ class PropertyOfflineReasonsTest extends ApiTestCase
         ]);
     }
 
+    /**
+     * Le bailleur de tout le jeu : il lit chacun de ses biens, avec son motif, où qu'il soit (sans agence,
+     * agence suspendue). ADR-0144 — le super-admin n'est plus le lecteur universel dans `/app`.
+     */
+    private function bailleur(): User
+    {
+        foreach ([$this->active, $this->suspended] as $agence) {
+            OwnerProfile::query()->firstOrCreate(['user_id' => $this->owner->id, 'agency_id' => $agence->id]);
+        }
+
+        return $this->owner->fresh();
+    }
+
     /** @return array<string, array<int, string>> titre → motifs, lus sur la liste */
     private function motifsDeLaListe(string $requete): array
     {
@@ -101,7 +108,7 @@ class PropertyOfflineReasonsTest extends ApiTestCase
     /** AC1 — chaque bien a l'oracle, même sur une liste qui n'a pas lu `status` ; vide ⇔ en ligne ⇔ `filter[public]=1`. */
     public function test_ac1_les_motifs_de_la_liste_suivent_l_oracle_et_le_filtre_public(): void
     {
-        $this->actingAsApi($this->root);
+        $this->actingAsApi($this->bailleur());
 
         $motifs = $this->motifsDeLaListe('&fields[properties]=id,title');
         $this->assertEqualsCanonicalizing(array_keys(self::MOTIFS), array_keys($motifs));
@@ -122,7 +129,7 @@ class PropertyOfflineReasonsTest extends ApiTestCase
     /** AC1 — la fiche et le modèle lisent la même liste. */
     public function test_la_fiche_et_le_modele_rendent_les_memes_motifs(): void
     {
-        $this->actingAsApi($this->root);
+        $this->actingAsApi($this->bailleur());
 
         foreach ($this->biens as $titre => $property) {
             $this->assertSame(self::MOTIFS[$titre], $property->offlineReasons(), "modèle — {$titre}");
@@ -135,7 +142,7 @@ class PropertyOfflineReasonsTest extends ApiTestCase
     /** AC2 — en attente de revue, privé, agence suspendue : trois codes, dans l'ordre. */
     public function test_ac2_les_motifs_se_cumulent_dans_l_ordre(): void
     {
-        $this->actingAsApi($this->root);
+        $this->actingAsApi($this->bailleur());
 
         $bien = $this->bien('Cumul', ['status' => 'pending_review', 'visibility' => 'private'], $this->suspended);
         $this->assertSame(
@@ -154,7 +161,7 @@ class PropertyOfflineReasonsTest extends ApiTestCase
     /** `offline_reasons` se demande par `include=offlineReasons`, jamais par `fields[]` (ADR-0021, ADR-0097 § 1). */
     public function test_offline_reasons_suit_son_inclusion(): void
     {
-        $this->actingAsApi($this->root);
+        $this->actingAsApi($this->bailleur());
         $id = $this->biens['Privé']->id;
 
         $this->assertArrayNotHasKey('offline_reasons', $this->getJson('/api/properties?per_page=1')->assertOk()->json('data.0'));

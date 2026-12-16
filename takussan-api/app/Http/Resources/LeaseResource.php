@@ -293,7 +293,7 @@ class LeaseResource extends BaseResource
         if (! $viewer instanceof User) {
             return false;
         }
-        if ($viewer->isSuperAdmin()) {
+        if ($viewer->agitEnConsole()) {
             return true;
         }
 

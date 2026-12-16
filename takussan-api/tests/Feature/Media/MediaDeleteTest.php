@@ -59,9 +59,9 @@ class MediaDeleteTest extends TestCase
         $this->assertDatabaseHas('media', ['id' => $id]);
     }
 
-    public function test_super_admin_can_delete_any_media(): void
+    /** ADR-0144 — hors de la console, le super-admin ne supprime pas le média d'un autre. */
+    public function test_hors_console_le_super_admin_ne_supprime_pas_le_media_d_un_autre(): void
     {
-
         $owner = User::factory()->create();
         $id = $this->uploadFor($owner);
 
@@ -69,7 +69,9 @@ class MediaDeleteTest extends TestCase
         $this->materializeRoleProfile($admin, 'super_admin');
 
         Sanctum::actingAs($admin);
-        $this->deleteJson("/api/media/{$id}")->assertNoContent();
+        $this->deleteJson("/api/media/{$id}")->assertForbidden();
+
+        $this->assertDatabaseHas('media', ['id' => $id]);
     }
 
     public function test_delete_removes_file_from_disk(): void

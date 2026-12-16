@@ -83,7 +83,7 @@ class CollaboratorEligibleForProperty implements ValidationRule
     private function actorMayDesignateOwners(int $agencyId): bool
     {
         return $this->actor === null
-            || $this->actor->isSuperAdmin()
+            || $this->actor->agitEnConsole()
             || PersonnelDeLAgence::estPersonnel($this->actor, $agencyId);
     }
 }

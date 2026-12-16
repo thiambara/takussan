@@ -50,7 +50,7 @@ class HealthcheckController extends Controller
      */
     private function rendu(Request $request, array $snapshot): array
     {
-        if ($request->user()?->isSuperAdmin() === true) {
+        if ($request->user()?->agitEnConsole() === true) {
             return $snapshot;
         }
 

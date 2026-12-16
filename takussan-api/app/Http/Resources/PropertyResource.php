@@ -503,7 +503,7 @@ class PropertyResource extends BaseResource
     {
         $agencyId = $this->resource->getAttribute('agency_id');
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || ($agencyId !== null && app(MembershipCapabilityResolver::class)->isStaffAt($user, (int) $agencyId));
     }
 

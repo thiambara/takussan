@@ -128,7 +128,8 @@ class ReviewNotificationTest extends ApiTestCase
 
             $this->app['auth']->forgetGuards();
             $this->actingAsApi($super);
-            $this->postJson("/api/reviews/{$review->id}/approve")->assertOk();
+            // ADR-0144 § 5 — la plateforme réapprouve par la console.
+            $this->postJson("/api/admin/moderation/review:{$review->id}/decide", ['decision' => 'approve'])->assertOk();
         }
 
         $received = Notification::sent($this->publisher, CodedNotification::class)
@@ -148,7 +149,7 @@ class ReviewNotificationTest extends ApiTestCase
         $super = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($super, 'super_admin');
         $this->actingAsApi($super);
-        $this->postJson("/api/reviews/{$review->id}/approve")->assertOk();
+        $this->postJson("/api/admin/moderation/review:{$review->id}/decide", ['decision' => 'approve'])->assertOk();
 
         Notification::assertSentTo($this->admin, CodedNotification::class,
             fn (CodedNotification $n) => $n->code === NotificationCode::ReviewReceived);

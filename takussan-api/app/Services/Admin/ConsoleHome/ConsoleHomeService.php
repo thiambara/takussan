@@ -94,7 +94,7 @@ class ConsoleHomeService
         if ($user->hasPlatformAbility(PlatformAbility::ReportsView)) {
             $data['month'] = $this->metrics->month($now);
         }
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             $data['team_actions'] = $this->teamActions();
         }
 
@@ -143,7 +143,7 @@ class ConsoleHomeService
         $rows = [];
         foreach ($this->queues ?? array_map(fn (string $class): ConsoleQueue => app($class), self::QUEUES) as $queue) {
             $ability = $queue->ability();
-            if (! ($ability === null ? $user->isSuperAdmin() : $user->hasPlatformAbility($ability))) {
+            if (! ($ability === null ? $user->agitEnConsole() : $user->hasPlatformAbility($ability))) {
                 continue;
             }
             $rows[] = $this->measure($queue, $user, $now);

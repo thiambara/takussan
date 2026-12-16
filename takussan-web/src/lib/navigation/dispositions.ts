@@ -89,8 +89,8 @@ const TABLEAU_DE_BORD: GroupeDeDisposition = { id: 'tableau-de-bord', titre: nul
 const TABLEAU_DE_BORD_ET_RAPPORTS: GroupeDeDisposition = { id: 'tableau-de-bord', titre: null, entrees: ['tableau-de-bord', 'rapports'] };
 
 /**
- * L'admin d'agence et la plateforme partagent le menu (TCK-2478) ; TCK-2479 les sépare sur la bande
- * « À traiter » et « Démarrer », que chacun reçoit dans `DISPOSITIONS`.
+ * Les groupes de l'admin d'agence. Le persona `plateforme` qui les partageait (TCK-2478) a disparu
+ * (TCK-3091, ADR-0144 § 4) : un super-admin admin d'agence a ce menu-ci, sans rien de plus.
  */
 const ACTIVITE_ADMIN: GroupeDeDisposition = {
   id: 'activite',
@@ -209,7 +209,7 @@ export const DISPOSITIONS: Record<Persona, Disposition> = {
       ...BASE_ADMIN.groupes,
     ],
     // TCK-2618 (décision 12 (a)) — « Argent » (portefeuille) : les finances de l'agence. Les demandes
-    // quittent la barre et restent dans « Activité ». La plateforme garde les onglets de `BASE_ADMIN`.
+    // quittent la barre et restent dans « Activité ».
     icones: { 'agence-finances': Wallet },
     onglets: ['tableau-de-bord', 'agence-finances', 'mes-biens', 'messagerie'],
     casesPubliques: ['demandes', 'mes-biens'],
@@ -239,16 +239,5 @@ export const DISPOSITIONS: Record<Persona, Disposition> = {
     priorites: ['unreadMessages'],
     // TCK-2614 (décision 2a) — l'étape « Pièces » du prestataire (TCK-2612) : l'API ne lui rend qu'elle.
     demarrer: 'espace',
-  },
-  plateforme: {
-    ...BASE_ADMIN,
-    groupes: [
-      { id: 'tete', titre: null, entrees: ['rapports', 'messagerie'] },
-      ACTIVITE_ADMIN,
-      PORTEFEUILLE_ADMIN,
-      TABLEAU_DE_BORD,
-      ...BASE_ADMIN.groupes,
-    ],
-    priorites: ['propertyModeration', 'reviewModeration', 'unhandledLeads', 'pendingVisits', 'unreadMessages'],
   },
 };

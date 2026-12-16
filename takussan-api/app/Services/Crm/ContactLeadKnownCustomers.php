@@ -85,7 +85,7 @@ final class ContactLeadKnownCustomers
             ->whereIn('id', $leadIds)
             ->get(['id', 'agency_id', 'phone', 'email']);
 
-        $staffAgencies = $viewer->isSuperAdmin()
+        $staffAgencies = $viewer->agitEnConsole()
             ? null
             : app(MembershipCapabilityResolver::class)->staffAgencyIds($viewer);
 

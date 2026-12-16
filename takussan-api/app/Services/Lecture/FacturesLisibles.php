@@ -27,7 +27,7 @@ final class FacturesLisibles
      */
     public static function restreindre(Builder $query, User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 
@@ -50,7 +50,7 @@ final class FacturesLisibles
 
     public static function peut(User $user, Invoice $invoice): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             // 1.
             || BasePolicy::auteurEncoreMembre($user, $invoice->issued_by_id, $invoice->agency_id)
             // 2.

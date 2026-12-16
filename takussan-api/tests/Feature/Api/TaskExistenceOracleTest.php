@@ -89,14 +89,17 @@ class TaskExistenceOracleTest extends TestCase
         $this->assertDatabaseCount('tasks', 0);
     }
 
-    public function test_le_super_admin_ne_peut_pas_assigner_un_compte_absent(): void
+    /** ADR-0144 — dans `/app`, la fiche d'une agence tierce est pour le super-admin un parent absent, comme pour tous. */
+    public function test_le_super_admin_recoit_le_404_d_un_parent_absent_sur_une_fiche_tierce(): void
     {
         $this->actingAsRole('super_admin');
         $customer = Customer::factory()->create(['agency_id' => $this->tierce->id]);
 
-        $this->task(['taskable_id' => $customer->id, 'taskable_type' => Customer::class, 'assigned_to_id' => self::ABSENT])
-            ->assertStatus(422)
-            ->assertJsonPath('code', 'task.assignee_not_staff');
+        $deTiers = $this->verdict($this->task(['taskable_id' => $customer->id, 'taskable_type' => Customer::class, 'assigned_to_id' => self::ABSENT]));
+        $absent = $this->verdict($this->task(['taskable_id' => self::ABSENT, 'taskable_type' => Customer::class, 'assigned_to_id' => self::ABSENT]));
+
+        $this->assertSame(404, $deTiers[0]);
+        $this->assertSame($deTiers, $absent);
         $this->assertDatabaseCount('tasks', 0);
     }
 

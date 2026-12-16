@@ -197,13 +197,6 @@ describe('TCK-2628 — la vue d’ensemble de l’admin', () => {
     expect(vi.mocked(fetchDashboardAgency).mock.calls).toEqual([[{ withTimeseries: true }]]);
   });
 
-  it('TCK-115 — un super-admin sans agence voit « aucune agence », et rien n’est lu', async () => {
-    vi.mocked(getMeAction).mockResolvedValueOnce({ id: 1, roles: ['super_admin'], agency_id: null } as never);
-    render(withIntl(await EnsembleAgence()));
-    expect(fetchDashboardAgency).not.toHaveBeenCalled();
-    expect(releve.miseEnService).toEqual([]);
-  });
-
   it('la commission du mois et les pénalités à recouvrer, reprises de l’ancienne tuile des revenus', async () => {
     vi.mocked(fetchDashboardAgency).mockResolvedValueOnce({
       ...AGENCE,

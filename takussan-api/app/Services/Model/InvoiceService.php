@@ -45,7 +45,7 @@ class InvoiceService
     {
         // TCK-528 — « client ajouté par lui » ne vaut plus que pour un client SANS agence : un client
         // rattaché à une autre agence que celle de l'émetteur était facturé au nom de celle-ci.
-        $canIssue = $user->isSuperAdmin()
+        $canIssue = $user->agitEnConsole()
             // TCK-587 — le PERSONNEL de l'agence du client (ADR-0031), plus tout membre.
             || ($customer->agency_id !== null && $user->staffAgencyId() === (int) $customer->agency_id)
             || ($customer->added_by_id === $user->id && $customer->agency_id === null);

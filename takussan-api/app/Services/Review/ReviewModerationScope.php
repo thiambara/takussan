@@ -76,9 +76,9 @@ class ReviewModerationScope
         return $this->remember($user, "isOwnerAt:{$agencyId}", fn (): bool => $user->isOwnerAt($agencyId));
     }
 
-    private function isSuperAdmin(User $user): bool
+    private function agitEnConsole(User $user): bool
     {
-        return $this->remember($user, 'isSuperAdmin', fn (): bool => $user->isSuperAdmin());
+        return $this->remember($user, 'agitEnConsole', fn (): bool => $user->agitEnConsole());
     }
 
     /**
@@ -116,7 +116,7 @@ class ReviewModerationScope
      */
     public function canModerate(User $user, Review $review, ?string $decision = null): bool
     {
-        if ($this->isSuperAdmin($user)) {
+        if ($this->agitEnConsole($user)) {
             return true;
         }
 
@@ -150,7 +150,7 @@ class ReviewModerationScope
      */
     public function inQueueScope(User $user, Review $review): bool
     {
-        if ($this->isSuperAdmin($user)) {
+        if ($this->agitEnConsole($user)) {
             return true;
         }
 
@@ -162,7 +162,7 @@ class ReviewModerationScope
     /** L'avis relève de l'agence que l'acteur modère, quel que soit son statut. */
     public function inAgencyScope(User $user, Review $review): bool
     {
-        if ($this->isSuperAdmin($user)) {
+        if ($this->agitEnConsole($user)) {
             return true;
         }
 
@@ -182,7 +182,7 @@ class ReviewModerationScope
      */
     public function restrict(Builder $query, User $user, bool $moderatableOnly = false): Builder
     {
-        if ($this->isSuperAdmin($user)) {
+        if ($this->agitEnConsole($user)) {
             return $query;
         }
 
@@ -206,7 +206,7 @@ class ReviewModerationScope
      */
     public function pendingCount(User $user): int
     {
-        $statuses = $this->isSuperAdmin($user)
+        $statuses = $this->agitEnConsole($user)
             ? [ReviewStatus::Pending->value, ReviewStatus::Reported->value]
             : [ReviewStatus::Pending->value];
 

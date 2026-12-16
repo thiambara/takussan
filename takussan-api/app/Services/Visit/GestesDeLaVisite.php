@@ -118,7 +118,7 @@ class GestesDeLaVisite
 
         return self::vivante($visit)
             && $visit->agent_id === null
-            && ($user->isSuperAdmin() || ($agencyId !== null && PersonnelDeLAgence::personnelActifDe($user, $agencyId)));
+            && ($user->agitEnConsole() || ($agencyId !== null && PersonnelDeLAgence::personnelActifDe($user, $agencyId)));
     }
 
     /** Attribuer à un collègue : agir pour le bien ET `crm.assign` dans l'agence du bien. */
@@ -140,7 +140,7 @@ class GestesDeLaVisite
     {
         $agency = $visit->property?->agency;
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || ($agency !== null && $user->canActAt(Capability::CrmAssign, $agency));
     }
 

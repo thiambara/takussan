@@ -16,7 +16,7 @@ class DataExportDownloadController extends Controller
         abort_unless($user, 401);
         abort_unless(
             $dataExport->user_id === $user->id
-            || ($dataExport->requested_by === $user->id && $user->isSuperAdmin()),
+            || ($dataExport->requested_by === $user->id && $user->agitEnConsole()),
             403
         );
 

@@ -169,13 +169,16 @@ class AgencyIndicatorCapabilityTest extends ApiTestCase
         $this->withHeaders($sousA)->putJson("/api/kpi-configs/{$kpi->id}", ['label' => 'Renommé'])->assertOk();
     }
 
-    public function test_le_super_admin_reste_accepte(): void
+    /** ADR-0144 — dans `/app`, le super-admin n'est que ses profils : l'indicateur d'une autre agence lui est fermé. */
+    public function test_le_super_admin_est_refuse_hors_de_la_console(): void
     {
         $agency = Agency::factory()->create();
         $this->apiActingAsRole('super_admin');
 
         $kpi = $this->kpi($agency, 'overdue_count');
-        $this->putJson("/api/kpi-configs/{$kpi->id}", ['label' => 'Renommé'])->assertOk();
-        $this->deleteJson("/api/kpi-configs/{$kpi->id}")->assertOk();
+        $this->putJson("/api/kpi-configs/{$kpi->id}", ['label' => 'Renommé'])->assertForbidden();
+        $this->deleteJson("/api/kpi-configs/{$kpi->id}")->assertForbidden();
+        $this->assertNotSame('Renommé', $kpi->fresh()?->label);
+        $this->assertNotNull($kpi->fresh());
     }
 }

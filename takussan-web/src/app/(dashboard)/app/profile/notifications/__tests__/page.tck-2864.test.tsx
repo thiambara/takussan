@@ -3,8 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 
 /**
- * TCK-2864 (AC7) — la page des préférences passe à l'écran la persona de la coque (profil actif) ; le
- * super-admin (`plateforme`) n'est pas filtré.
+ * TCK-2864 (AC7) — la page des préférences passe à l'écran la persona de la coque (profil actif).
  */
 const FAITS = vi.hoisted(() => ({ courant: null as unknown }));
 vi.mock('@/lib/profil/faits-du-sommaire', () => ({ faitsDuSommaire: async () => FAITS.courant }));
@@ -29,7 +28,8 @@ describe('/app/profile/notifications — la persona (TCK-2864)', () => {
     [['agent', 'owner'], 'agent:1', 'agent'],
     [['agent', 'owner'], 'owner:2', 'bailleur'],
     [['tenant', 'customer'], null, 'locataire'],
-    [['super_admin'], null, 'null'],
+    // ADR-0144 § 4 — le super-admin est filtré comme tout compte : `client` sans profil d'agence.
+    [['super_admin', 'customer'], null, 'client'],
   ])('%j sous %s → %s', async (roles, actif, attendue) => {
     FAITS.courant = faits(roles, actif);
     const { container } = render(await Page());

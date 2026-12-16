@@ -954,11 +954,9 @@ class AppServiceProvider extends ServiceProvider
 
     private function bootGatesAndPolicies(): void
     {
-        // TCK-144 — Probe under team_id=null. Without `isSuperAdmin()` here a
-        // super-admin acting under an agency context (e.g. via `X-Profile-Id`)
-        // would silently lose the gate-bypass — `Gate::before` runs at whatever
-        // team the registrar happens to be on at policy-check time.
-        Gate::before(fn (?User $user) => $user?->isSuperAdmin() ? true : null);
+        // ADR-0144 § 2 — le court-circuit du super-admin ne vaut que dans la console (`/api/admin/*`) : dans
+        // `/app`, il est jugé comme tout compte, sur ses propres profils.
+        Gate::before(fn (?User $user) => $user?->agitEnConsole() ? true : null);
 
         // Spatie Media lives outside App\Models so auto-discovery misses it.
         Gate::policy(Media::class, MediaPolicy::class);

@@ -41,16 +41,16 @@ export async function garderLesRapports(): Promise<ContexteServeurDesRapports> {
 /**
  * La vue d'ensemble, par persona — les gardes des vues qu'elle remplace, à l'identique :
  *
- *  · admin d'agence et super-admin : `overview/agency/layout.tsx` — agence `standard`, lue en
- *    `'decision'` (le `kind` GARDE l'accès : on refuse quand on ne sait pas) ; un super-admin sans
- *    agence passe, la vue lui dit qu'il n'en a pas ;
+ *  · admin d'agence : `overview/agency/layout.tsx` — agence `standard`, lue en
+ *    `'decision'` (le `kind` GARDE l'accès : on refuse quand on ne sait pas). Le super-admin n'a plus de
+ *    cas à part (TCK-3091, ADR-0144 § 4) : il a la vue du persona de son profil actif ;
  *  · bailleur et hôte : `overview/owner/layout.tsx` — `vueBailleurOuverte` (TCK-2260) ;
  *  · agent : `overview/agent/layout.tsx` — le rôle, que la persona porte déjà.
  */
 export async function garderLaVueDEnsemble(): Promise<ContexteServeurDesRapports> {
   const contexte = await garderLesRapports();
   const { persona, user } = contexte;
-  if (persona === 'admin-agence' || persona === 'plateforme') {
+  if (persona === 'admin-agence') {
     if (user.agency_id) {
       const token = await getToken();
       const agence = token ? await resolveAgencyOrNull(token, user.agency_id, 'reports (ensemble)', 'decision') : null;

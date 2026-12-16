@@ -275,7 +275,7 @@ class OwnerProfileController extends Controller
     {
         $filtered = ParametreUnique::valeur($request->input('filter.agency_id'));
         $agencyId = $filtered !== null && ctype_digit($filtered) ? (int) $filtered : null;
-        if ($agencyId === null && $user->isSuperAdmin()) {
+        if ($agencyId === null && $user->agitEnConsole()) {
             return null;
         }
 
@@ -294,7 +294,7 @@ class OwnerProfileController extends Controller
      */
     protected function visibleScope(User $user, Request $request): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return OwnerProfile::query();
         }
 

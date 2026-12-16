@@ -75,7 +75,7 @@ final class GardeDuCopilote
     {
         $resultat = array_fill_keys($ids, false);
         // Sous impersonation, toute requête au copilote est refusée (`CopiloteRequest`) : le booléen le dit aussi.
-        if ($ids === [] || $lecteur->isSuperAdmin() || app(ImpersonationContext::class)->active()) {
+        if ($ids === [] || $lecteur->agitEnConsole() || app(ImpersonationContext::class)->active()) {
             return $resultat;
         }
         $agences = PersonnelDeLAgence::agencesOuPersonnelActif($lecteur);

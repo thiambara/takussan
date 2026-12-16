@@ -81,9 +81,9 @@ class DrapeauxDeLaNoteTest extends ApiTestCase
     {
         $operateur = User::factory()->create();
         $this->materializeRoleProfile($operateur, 'super_admin');
-        [$ecritHors, $litHors] = $this->drapeaux($operateur);
-        $this->assertFalse($ecritHors, 'le super-admin lit les notes, il n\'en écrit pas');
-        $this->assertTrue($litHors[$this->collegue->id]);
+        // ADR-0144 — hors impersonation et hors console, le super-admin n'ouvre pas le fil.
+        Sanctum::actingAs($operateur);
+        $this->getJson("/api/conversations/{$this->fil->id}/context")->assertForbidden();
 
         ['token' => $jeton] = app(ImpersonationService::class)->start($operateur, $this->locataire, 'Ticket support 4821 : relecture.');
         $this->app['auth']->forgetGuards();

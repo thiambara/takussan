@@ -6,7 +6,6 @@ import { BlocDeLOffre } from '@/components/billing/BlocDeLOffre';
 import { fetchAbonnement, fetchQuotaDeLAgence, type QuotaDeLAgence } from '@/lib/queries/offre';
 import type { AgencySubscription } from '@/types/super-admin';
 import { PageHeader } from '@/components/console';
-import { isSuperAdmin } from '@/lib/roles';
 import { resolveAgencyOrNull } from '@/lib/access/server-guards';
 import { getToken } from '@/lib/session';
 import { getTranslations } from 'next-intl/server';
@@ -30,7 +29,8 @@ export default async function Page() {
   const t = await getTranslations('admin.pages.billing');
   const user = await getMeAction();
 
-  let showSubscription = isSuperAdmin(user.roles);
+  // TCK-3091 (ADR-0144 § 4) — le bloc d'abonnement suit l'agence active, jamais le rôle `super_admin`.
+  let showSubscription = false;
   // TCK-2671 (AC3, AC5) — l'agence professionnelle lit en tête ce qu'elle paie et ce qu'elle
   // consomme : le prix de l'API, les jauges de `GET /api/me/quota`.
   let offre: { abonnement: AgencySubscription; quota: QuotaDeLAgence | null } | null = null;

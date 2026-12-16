@@ -86,21 +86,6 @@ class OwnerProfileListingTest extends ApiTestCase
     }
 
     /**
-     * Le super-admin est transverse par construction : il opère sur
-     * n'importe quelle agence quel que soit son `kind`
-     * (cf. `AgencyKindGuard::ensureStandardForNonGlobal`).
-     */
-    public function test_super_admin_is_not_locked_by_agency_kind(): void
-    {
-        $agency = Agency::factory()->individual()->create();
-        $this->apiActingAsRole('super_admin', ['agency' => $agency]);
-
-        OwnerProfile::factory()->create(['agency_id' => $agency->id]);
-
-        $this->apiGet('/api/owners')->assertOk();
-    }
-
-    /**
      * P120.04 — le dialogue de reversement lit les bailleurs `active` ET `inactive` (décision du
      * porteur, 2026-10-22) : `filter[status]` accepte la liste, et ne rend qu'elle.
      */

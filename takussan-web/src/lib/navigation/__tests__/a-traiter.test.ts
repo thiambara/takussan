@@ -37,7 +37,6 @@ describe('TCK-2479 — la priorité de chaque persona (arbitrage 6 du plan)', ()
       'admin-agence': ['unhandledLeads', 'pendingVisits', 'unreadMessages', 'propertyModeration', 'reviewModeration'],
       hote: ['unreadMessages', 'unhandledLeads', 'pendingVisits'],
       prestataire: ['unreadMessages'],
-      plateforme: ['propertyModeration', 'reviewModeration', 'unhandledLeads', 'pendingVisits', 'unreadMessages'],
     });
   });
 
@@ -103,13 +102,13 @@ describe('TCK-2489 — lignesAujourdhui (ADR-0090 §3)', () => {
     ).toEqual([]);
   });
 
-  it('aucune coupe : la plateforme voit ses cinq lignes', () => {
-    expect(lignesAujourdhui(ENTREES, TOUS, DISPOSITIONS.plateforme.priorites).map((l) => l.cle)).toEqual([
-      'propertyModeration',
-      'reviewModeration',
+  it('aucune coupe : l’admin d’agence voit ses cinq lignes', () => {
+    expect(lignesAujourdhui(ENTREES, TOUS, DISPOSITIONS['admin-agence'].priorites).map((l) => l.cle)).toEqual([
       'unhandledLeads',
       'pendingVisits',
       'unreadMessages',
+      'propertyModeration',
+      'reviewModeration',
     ]);
   });
 

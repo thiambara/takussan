@@ -48,7 +48,7 @@ class PropertyModerationPolicy
 
     private function canModerate(User $user, Property $property): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
