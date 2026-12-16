@@ -1,7 +1,7 @@
 ---
 id: TCK-3090
 title: "API — la vue plateforme du super-admin se juge sur la console (`agitEnConsole()`), plus sur le compte"
-status: doing
+status: done
 phase: P1
 family: applicatif
 estimate: L

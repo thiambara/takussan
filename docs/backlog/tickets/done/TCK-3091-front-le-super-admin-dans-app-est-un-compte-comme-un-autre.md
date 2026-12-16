@@ -1,7 +1,7 @@
 ---
 id: TCK-3091
 title: "Front — dans `/app`, le super-admin est un compte comme un autre : persona `plateforme` retiré, cas super-admin des pages retirés"
-status: doing
+status: done
 phase: P1
 family: applicatif
 estimate: M

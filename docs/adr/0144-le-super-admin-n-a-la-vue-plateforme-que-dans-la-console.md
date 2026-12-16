@@ -3,8 +3,8 @@
 - **Statut** : Accepté le 2026-12-16 par le porteur (« je valide toutes tes recommandations, corrige tout »,
   décisions 1a, 2a, 3a, 4a du rapport d'investigation du même jour)
 - **Date** : 2026-12-16
-- **Tickets** : [TCK-3090](../backlog/tickets/doing/TCK-3090-api-la-vue-plateforme-se-juge-sur-la-console.md) (API),
-  [TCK-3091](../backlog/tickets/doing/TCK-3091-front-le-super-admin-dans-app-est-un-compte-comme-un-autre.md) (front)
+- **Tickets** : [TCK-3090](../backlog/tickets/done/TCK-3090-api-la-vue-plateforme-se-juge-sur-la-console.md) (API),
+  [TCK-3091](../backlog/tickets/done/TCK-3091-front-le-super-admin-dans-app-est-un-compte-comme-un-autre.md) (front)
 - **Amende** : [ADR-0047](0047-niveaux-d-operateur-plateforme.md) § 3 (le court-circuit du `super_admin` et
   `Gate::before` ne valent plus que dans la console), [ADR-0089](0089-le-menu-de-app-se-derive-du-profil-actif.md)
   § 2 (le persona `plateforme` disparaît), [ADR-0004](0004-profil-actif-resolu-par-middleware.md) (le
