@@ -71,7 +71,7 @@ class AgencyDetailController extends Controller
     {
         $user = $request->user();
         $litKyc = $user instanceof User && $user->hasPlatformAbility(PlatformAbility::KycView);
-        $superAdmin = $user instanceof User && $user->isSuperAdmin();
+        $superAdmin = $user instanceof User && $user->agitEnConsole();
         $dossier = $agency->kycDossier;
 
         $abonnement = AgencyAttention::currentSubscriptions([(int) $agency->id])->get($agency->id);
@@ -257,7 +257,7 @@ class AgencyDetailController extends Controller
     public function history(Request $request, Agency $agency): JsonResponse
     {
         $user = $request->user();
-        $superAdmin = $user instanceof User && $user->isSuperAdmin();
+        $superAdmin = $user instanceof User && $user->agitEnConsole();
         $litKyc = $user instanceof User && $user->hasPlatformAbility(PlatformAbility::KycView);
 
         $evenements = array_keys(array_filter(

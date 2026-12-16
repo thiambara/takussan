@@ -185,7 +185,7 @@ abstract class BasePolicy
     private function allows(User $user, ?Capability $capability, ?Model $model = null): bool
     {
         if ($capability === null) {
-            return $user->isSuperAdmin();
+            return $user->agitEnConsole();
         }
 
         return $user->can($capability->value, $model);

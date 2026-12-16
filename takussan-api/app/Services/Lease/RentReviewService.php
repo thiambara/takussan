@@ -114,7 +114,7 @@ class RentReviewService
                 // d'eecb6f893).
                 $peutForcer = $lease->agency_id !== null
                     ? $actor->can('leases.rent_review_force', $lease)
-                    : $actor->isSuperAdmin();
+                    : $actor->agitEnConsole();
                 if (! $peutForcer) {
                     throw ValidationException::withMessages([
                         'force' => [__('messages.lease_rent_review_force_not_allowed')],

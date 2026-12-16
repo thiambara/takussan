@@ -88,7 +88,7 @@ final class EquipeDuFil
      */
     public static function litLesNotes(User $lecteur, Conversation $fil, ?int $agence = null): bool
     {
-        if ($lecteur->isSuperAdmin()) {
+        if ($lecteur->agitEnConsole()) {
             return true;
         }
 
@@ -149,7 +149,7 @@ final class EquipeDuFil
      */
     public static function filsOuLesNotesSeLisent(User $lecteur): ?QueryBuilder
     {
-        if ($lecteur->isSuperAdmin()) {
+        if ($lecteur->agitEnConsole()) {
             return null;
         }
 

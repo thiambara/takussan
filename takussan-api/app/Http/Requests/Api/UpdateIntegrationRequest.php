@@ -40,7 +40,7 @@ class UpdateIntegrationRequest extends BaseFormRequest
      */
     public static function mayManage(?User $user, Integration $integration): bool
     {
-        return $user !== null && ($user->isSuperAdmin()
+        return $user !== null && ($user->agitEnConsole()
             // TCK-2024 (P116.02) — `AgencyPolicy::configure` : l'admin ET `agency.update`.
             || ($user->agency_id !== null && $user->agency_id === $integration->agency_id && $user->isAgencyAdminAt((int) $integration->agency_id) && $user->can('configure', $integration->agency)));
     }

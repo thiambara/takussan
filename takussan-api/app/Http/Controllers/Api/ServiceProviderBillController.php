@@ -152,7 +152,7 @@ class ServiceProviderBillController extends Controller
         $user = $request->user();
         $query = ServiceProviderBill::query();
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 

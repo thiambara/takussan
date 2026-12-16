@@ -29,7 +29,7 @@ class UserAdminController extends Controller
         // délégations comprises (`canActAt`) : celui qui invite, attribue un rôle ou suspend lit
         // les membres sur lesquels il agit.
         abort_unless(
-            $actor->isSuperAdmin()
+            $actor->agitEnConsole()
                 || ($agencyId !== null && $actor->isAgencyAdminAt((int) $agencyId))
                 || ($agencyId !== null && $this->tientUneCapaciteDEquipe($actor, (int) $agencyId)),
             403,
@@ -43,7 +43,7 @@ class UserAdminController extends Controller
         // TCK-277 — `agencyAdminProfiles` added to the OR list so pure
         // agency admins (no agent/owner profile) appear in the listing.
         $base = null;
-        if (! $actor->isSuperAdmin()) {
+        if (! $actor->agitEnConsole()) {
             AgencyKindGuard::ensureStandardForNonGlobal($actor, $agencyId);
 
             $base = $this->teamBase((int) $agencyId);

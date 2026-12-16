@@ -134,7 +134,7 @@ class MediaController extends Controller
 
         // Step 0 — the global `Gate::before` bypass, written out here because
         // the fallback below never asks the Gate anything.
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return;
         }
 

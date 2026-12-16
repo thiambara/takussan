@@ -51,7 +51,7 @@ final class CustomerNextActionQuery
     {
         $this->viewer = $viewer;
         $this->now = Carbon::instance($now ?? now());
-        $this->seesAll = $viewer->isSuperAdmin();
+        $this->seesAll = $viewer->agitEnConsole();
         $this->staffAgencyId = $viewer->staffAgencyId();
         $this->viewerId = (int) $viewer->id;
     }

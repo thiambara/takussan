@@ -471,7 +471,7 @@ class ContactLeadService
 
     private function refuseDuplicate(PropertyContactLead $lead, User $actor): void
     {
-        if (! $actor->isSuperAdmin()
+        if (! $actor->agitEnConsole()
             && ! app(MembershipCapabilityResolver::class)->isStaffAt($actor, (int) $lead->agency_id)) {
             return;
         }

@@ -31,7 +31,7 @@ final class BauxLisibles
      */
     public static function restreindre(Builder $query, User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 
@@ -51,7 +51,7 @@ final class BauxLisibles
 
     public static function peut(User $user, Lease $lease): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             // 1.
             || BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id)
             // 2.

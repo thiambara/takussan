@@ -78,7 +78,7 @@ class ReviewModerationScope
 
     private function isSuperAdmin(User $user): bool
     {
-        return $this->remember($user, 'isSuperAdmin', fn (): bool => $user->isSuperAdmin());
+        return $this->remember($user, 'isSuperAdmin', fn (): bool => $user->agitEnConsole());
     }
 
     /**

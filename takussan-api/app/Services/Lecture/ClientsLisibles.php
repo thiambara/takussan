@@ -30,7 +30,7 @@ final class ClientsLisibles
      */
     public static function restreindre(Builder $query, User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 
@@ -53,7 +53,7 @@ final class ClientsLisibles
 
     public static function peut(User $user, Customer $customer): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             // 1.
             || ((int) $customer->added_by_id === (int) $user->id
                 && (int) $customer->user_id !== (int) $user->id

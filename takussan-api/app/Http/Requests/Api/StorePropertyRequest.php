@@ -69,7 +69,7 @@ class StorePropertyRequest extends BaseFormRequest
             return true;
         }
 
-        $agence = $user->isSuperAdmin() ? $this->input('agency_id') : $user->agency_id;
+        $agence = $user->agitEnConsole() ? $this->input('agency_id') : $user->agency_id;
 
         return $user->can('publishAt', [Property::class, $agence]);
     }
@@ -202,7 +202,7 @@ class StorePropertyRequest extends BaseFormRequest
     private function agenceVisee(): ?Agency
     {
         $user = $this->user();
-        $id = $user?->isSuperAdmin() ? $this->input('agency_id') : $user?->agency_id;
+        $id = $user?->agitEnConsole() ? $this->input('agency_id') : $user?->agency_id;
 
         return is_numeric($id) ? Agency::query()->find((int) $id) : null;
     }

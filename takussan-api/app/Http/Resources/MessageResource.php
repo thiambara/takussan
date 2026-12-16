@@ -266,7 +266,7 @@ class MessageResource extends BaseResource
     {
         $porteurs = $messages->filter(fn (Message $m) => in_array($m->type, [MessageType::Event, MessageType::Card], true));
         $lecteur = $request->user();
-        if ($porteurs->isEmpty() || $lecteur === null || $lecteur->isSuperAdmin()) {
+        if ($porteurs->isEmpty() || $lecteur === null || $lecteur->agitEnConsole()) {
             return null;
         }
         $fil = (new Conversation)->setRawAttributes(['id' => (int) $porteurs->first()->conversation_id], true);
@@ -300,7 +300,7 @@ class MessageResource extends BaseResource
     {
         $textes = $messages->filter(fn (Message $m) => $m->type === MessageType::Text);
         $lecteur = $request->user();
-        if ($textes->isEmpty() || $lecteur === null || $lecteur->isSuperAdmin()) {
+        if ($textes->isEmpty() || $lecteur === null || $lecteur->agitEnConsole()) {
             return null;
         }
         $fil = (new Conversation)->setRawAttributes(['id' => (int) $textes->first()->conversation_id], true);

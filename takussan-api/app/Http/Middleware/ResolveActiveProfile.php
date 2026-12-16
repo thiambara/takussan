@@ -30,8 +30,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   5. Auto-bascule — if the user holds profiles in exactly one agency, pick
  *      one. Multi-agence : no auto-bascule (security explicit). TCK-2800 — a
  *      single active profile with no agency (service provider) is picked too.
- *   6. None — super_admins (PlatformProfile) work without an agency profile ;
- *      agency-scoped checks simply won't resolve.
+ *   6. None — a super_admin without an agency profile is a plain account in
+ *      `/app` (ADR-0144) ; the console judges its own requests on
+ *      `User::agitEnConsole()`, never on the active profile.
  *
  * Stored on the request so downstream code can call `$request->activeProfile()`
  * and `$request->user()->activeProfile()` without re-resolving.
@@ -80,32 +81,8 @@ class ResolveActiveProfile
         // unique, et `isActive()` tranche.
         $user->load('platformProfile');
 
-        // TCK-278 — Probe super_admin via `User::isSuperAdmin()` (PlatformProfile).
-        if ($user->isSuperAdmin()) {
-            // Stay at team_id = null. Explicit profile signals still apply
-            // for super_admins acting on behalf of a specific agency, but
-            // the auto-bascule and cookie paths below are skipped.
-            $explicit = $request->header('X-Profile-Id') ?? $request->query('profile_id');
-            if ($explicit !== null && $explicit !== '') {
-                $profile = $this->resolver->resolve((string) $explicit, $user);
-                if ($profile === null) {
-                    abort_code(403, 'profile.not_accessible');
-                }
-                $this->bind($request, $user, $profile);
-
-                return $next($request);
-            }
-
-            $hint = $request->header('X-Active-Profile-Hint');
-            if (is_string($hint) && $hint !== '') {
-                $profile = $this->resolver->resolve($hint, $user);
-                if ($profile !== null) {
-                    $this->bind($request, $user, $profile);
-                }
-            }
-
-            return $next($request);
-        }
+        // ADR-0144 § 4 et § 6 — plus de branche à part pour le super-admin : dans `/app`, il est résolu comme
+        // tout compte, sur ses seuls profils (la vue plateforme se juge sur la console, `User::agitEnConsole()`).
 
         $explicit = $request->header('X-Profile-Id') ?? $request->query('profile_id');
         if ($explicit !== null && $explicit !== '') {

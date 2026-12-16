@@ -49,7 +49,7 @@ class PropertyVisitPolicy extends BasePolicy
         // `cancel` passent par `PropertyVisitController::agitPourLeBien`, réservé au personnel.
         // La branche `landlordWrites` ne décide donc plus que pour un bien sans agence.
         // Passes 4 et 5 (X1, X1′) — le personnel, comme dans `view` : `personnelActifDe`.
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || $model->agent_id === $user->id
             || ($property && $this->landlordWrites($user, $property->user_id, $property->agency_id))
             || ($property && PersonnelDeLAgence::personnelActifDe($user, $property->agency_id));
@@ -81,7 +81,7 @@ class PropertyVisitPolicy extends BasePolicy
             return false;
         }
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || PersonnelDeLAgence::personnelActifDe($user, $model->property?->agency_id);
     }
 
@@ -150,7 +150,7 @@ class PropertyVisitPolicy extends BasePolicy
     {
         $property = $visit->property;
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
         if ($property === null) {

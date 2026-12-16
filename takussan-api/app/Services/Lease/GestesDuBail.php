@@ -200,7 +200,7 @@ final class GestesDuBail
     public function peutPasserOutreAuPlafond(User $lecteur, Lease $bail): bool
     {
         return $bail->rent_review_max_pct === null
-            && ($bail->agency_id !== null ? $lecteur->can('leases.rent_review_force', $bail) : $lecteur->isSuperAdmin());
+            && ($bail->agency_id !== null ? $lecteur->can('leases.rent_review_force', $bail) : $lecteur->agitEnConsole());
     }
 
     /* ─────────────── Les prédicats d'état, relus par les services sous leur verrou ─────────────── */

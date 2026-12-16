@@ -46,7 +46,7 @@ class AgencyPolicy
      */
     public function update(User $user, Agency $agency): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -67,7 +67,7 @@ class AgencyPolicy
      */
     public function configure(User $user, Agency $agency): bool
     {
-        if ($user->isSuperAdmin() || $agency->primary_admin_id === $user->id) {
+        if ($user->agitEnConsole() || $agency->primary_admin_id === $user->id) {
             return true;
         }
 
@@ -144,7 +144,7 @@ class AgencyPolicy
      */
     public function removeMember(User $user, Agency $agency): bool
     {
-        if ($user->isSuperAdmin() || $agency->primary_admin_id === $user->id) {
+        if ($user->agitEnConsole() || $agency->primary_admin_id === $user->id) {
             return true;
         }
 
@@ -162,7 +162,7 @@ class AgencyPolicy
      */
     public function changeMemberRole(User $user, Agency $agency): bool
     {
-        if ($user->isSuperAdmin() || $agency->primary_admin_id === $user->id) {
+        if ($user->agitEnConsole() || $agency->primary_admin_id === $user->id) {
             return true;
         }
 
@@ -178,7 +178,7 @@ class AgencyPolicy
      */
     public function updateKyc(User $user, Agency $agency): bool
     {
-        if ($user->isSuperAdmin() || $agency->primary_admin_id === $user->id) {
+        if ($user->agitEnConsole() || $agency->primary_admin_id === $user->id) {
             return true;
         }
 

@@ -31,7 +31,7 @@ class DashboardOwnerController extends Controller
         // aux autres chiffres de l'agence ; le bailleur, par son seul profil.
         abort_unless(
             ($user->agency_id !== null && $user->isOwnerAt((int) $user->agency_id))
-                || $user->isSuperAdmin()
+                || $user->agitEnConsole()
                 || ($user->agency_id !== null && $user->isAgencyAdminAt((int) $user->agency_id)
                     && $user->canActAt(Capability::ReportsViewAgency, Agency::query()->find($user->agency_id))),
             403,

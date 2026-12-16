@@ -35,7 +35,7 @@ class PropertyModerationController extends Controller
     {
         $user = $request->user();
         // TCK-2022 (P116.05) — l'admin de l'agence ET `properties.publish`, la règle de l'approbation.
-        abort_unless($user->isSuperAdmin() || ($user->agency_id !== null && app(PropertyModerationPolicy::class)->moderatesAt($user, (int) $user->agency_id)), 403);
+        abort_unless($user->agitEnConsole() || ($user->agency_id !== null && app(PropertyModerationPolicy::class)->moderatesAt($user, (int) $user->agency_id)), 403);
 
         $query = Property::query()
             ->with(['owner', 'agency', 'address'])
@@ -44,7 +44,7 @@ class PropertyModerationController extends Controller
         // An agency_admin only sees their own agency's queue. We read the
         // agency from the active profile (set by ResolveActiveProfile) so a
         // multi-agency admin who switched profiles gets the correct slice.
-        if (! $user->isSuperAdmin()) {
+        if (! $user->agitEnConsole()) {
             $activeAgencyId = $request->activeProfile()?->agency_id ?? $user->agency_id;
             AgencyKindGuard::ensureStandardForNonGlobal($user, $activeAgencyId);
             $query->where('agency_id', $activeAgencyId);

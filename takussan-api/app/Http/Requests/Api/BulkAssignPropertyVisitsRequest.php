@@ -23,7 +23,7 @@ class BulkAssignPropertyVisitsRequest extends BaseFormRequest
         if ($user === null) {
             return false;
         }
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -43,7 +43,7 @@ class BulkAssignPropertyVisitsRequest extends BaseFormRequest
             // Le super-admin n'a pas d'agence : l'agent se juge alors ligne par ligne.
             'agent_id' => array_values(array_filter([
                 'required', 'integer',
-                $user?->isSuperAdmin() ? null : new PersonnelDeLAgence($this->agency()?->id),
+                $user?->agitEnConsole() ? null : new PersonnelDeLAgence($this->agency()?->id),
             ])),
         ];
     }

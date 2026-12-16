@@ -55,7 +55,7 @@ final class InterventionsLisibles
      */
     public static function restreindreDans(Builder $query, User $user, ?int $staffAgencyId): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 
@@ -84,7 +84,7 @@ final class InterventionsLisibles
 
     public static function peut(User $user, MaintenanceRequest $request): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             // 1.
             || self::estDemandeur($user, $request)
             // 2.

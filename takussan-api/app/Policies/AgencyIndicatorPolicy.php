@@ -36,7 +36,7 @@ class AgencyIndicatorPolicy
      */
     public function view(User $user, KpiConfig|ThresholdAlert $indicator): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -57,7 +57,7 @@ class AgencyIndicatorPolicy
 
     private function managesIndicatorsOf(User $user, ?Agency $agency): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

@@ -156,7 +156,7 @@ class LeaseController extends Controller
         if (! $user->can('viewAny', Activity::class)) {
             return false;
         }
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
         $agencyId = $request->activeProfile()?->agency_id ?? $user->agency_id;

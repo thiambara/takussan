@@ -328,7 +328,7 @@ class UserDetailController extends Controller
             'granted_at' => BaseResource::instantOnWire($user->platformProfile->granted_at),
         ] : null);
 
-        if ($viewer->isSuperAdmin()) {
+        if ($viewer->agitEnConsole()) {
             $dossier['privacy_requests'] = PrivacyRequest::query()->where('user_id', $user->id)
                 ->orderByDesc('received_at')->orderByDesc('id')->get()
                 ->map(fn (PrivacyRequest $demande) => [

@@ -11,6 +11,13 @@
  */
 const CHEMIN_PIECE_KYC = /^\/api\/kyc\/documents\/\d+$/;
 
+/**
+ * TCK-3090 (ADR-0144 § 5) — lue depuis la console, la pièce est signée sur `/api/admin/kyc/documents/{id}` :
+ * la vue plateforme ne vaut que sous `/api/admin`. Le relais de la console (`/api/super-admin/[...path]`) la
+ * relaie au même chemin de l'API, et la signature relative reste la même.
+ */
+const CHEMIN_PIECE_KYC_CONSOLE = /^\/api\/admin\/(kyc\/documents\/\d+)$/;
+
 export function lienPieceKyc(signedUrl: string): string {
   let url: URL;
   try {
@@ -18,5 +25,7 @@ export function lienPieceKyc(signedUrl: string): string {
   } catch {
     return signedUrl;
   }
-  return CHEMIN_PIECE_KYC.test(url.pathname) ? `${url.pathname}${url.search}` : signedUrl;
+  if (CHEMIN_PIECE_KYC.test(url.pathname)) return `${url.pathname}${url.search}`;
+  const console = CHEMIN_PIECE_KYC_CONSOLE.exec(url.pathname);
+  return console ? `/api/super-admin/${console[1]}${url.search}` : signedUrl;
 }

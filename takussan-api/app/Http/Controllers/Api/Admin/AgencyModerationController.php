@@ -59,7 +59,7 @@ class AgencyModerationController extends Controller
         // le passage en agence au seul `super_admin` (la page des passages lui est réservée).
         $user = $request->user();
         $litKyc = $user instanceof User && $user->hasPlatformAbility(PlatformAbility::KycView);
-        $superAdmin = $user instanceof User && $user->isSuperAdmin();
+        $superAdmin = $user instanceof User && $user->agitEnConsole();
 
         // TCK-3080 — filtres neufs et tri lus en LISTE BLANCHE avant tout accès au modèle : une valeur hors liste,
         // ou réservée à un geste que l'appelant n'a pas, rend 422 (jamais un filtre ignoré qui révélerait l'état).

@@ -278,7 +278,7 @@ class Customer extends AbstractModel
     public static function readsAgencyInternals(?User $viewer): bool
     {
         return $viewer !== null
-            && ($viewer->isSuperAdmin() || app(MembershipCapabilityResolver::class)->staffAgencyIds($viewer) !== []);
+            && ($viewer->agitEnConsole() || app(MembershipCapabilityResolver::class)->staffAgencyIds($viewer) !== []);
     }
 
     /** TCK-953 — sans `id_number` : `fields[customers]=…,id_number` rend 400 (ADR-0070 § 4). */
@@ -343,7 +343,7 @@ class Customer extends AbstractModel
             }
 
             $agencyId = $viewer?->staffAgencyId();
-            if ($viewer === null || ($agencyId === null && ! $viewer->isSuperAdmin())) {
+            if ($viewer === null || ($agencyId === null && ! $viewer->agitEnConsole())) {
                 $q->whereRaw('1 = 0');
 
                 return;
@@ -434,7 +434,7 @@ class Customer extends AbstractModel
      */
     public function criteriaBelongTo(User $user, ?array $staffAgencyIds = null): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
         if ($this->agency_id === null) {

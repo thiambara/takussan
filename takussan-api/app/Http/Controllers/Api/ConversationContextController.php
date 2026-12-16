@@ -99,7 +99,7 @@ class ConversationContextController extends Controller
         $user = $request->user();
 
         $base = Lease::query();
-        if (! $user->isSuperAdmin()) {
+        if (! $user->agitEnConsole()) {
             // {@see LeasePolicy::view()} : bailleur, personnel de l'agence, ou locataire.
             $base->where(function (Builder $q) use ($user) {
                 // TCK-2240 (P232.04) — le bailleur au sens de la policy (`BailleurDuBien`), pas le seul
@@ -150,7 +150,7 @@ class ConversationContextController extends Controller
      */
     private function visiblePropertiesOnly(Builder $base, User $user): void
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return;
         }
 

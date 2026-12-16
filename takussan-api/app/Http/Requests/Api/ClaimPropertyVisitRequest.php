@@ -21,7 +21,7 @@ class ClaimPropertyVisitRequest extends BaseFormRequest
         $visit = $this->route('visit');
 
         return $user !== null && $visit instanceof PropertyVisit && (
-            $user->isSuperAdmin()
+            $user->agitEnConsole()
             || PersonnelDeLAgence::personnelActifDe($user, $visit->property?->agency_id)
         );
     }

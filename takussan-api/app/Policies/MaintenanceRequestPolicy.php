@@ -49,7 +49,7 @@ class MaintenanceRequestPolicy extends BasePolicy
             return false;
         }
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || $this->isAssignedProvider($user, $model)
             || $this->principalWrites($user, $model->property);
     }
@@ -63,7 +63,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function contribute(User $user, MaintenanceRequest $request): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || $this->requesterMayAct($user, $request)
             || $this->isAssignedProvider($user, $request)
             || self::isPrincipalFor($user, $request->property);
@@ -89,7 +89,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function openRequests(User $user): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -193,7 +193,7 @@ class MaintenanceRequestPolicy extends BasePolicy
     public function decideQuote(User $user, MaintenanceRequest $request): bool
     {
         if ($request->status === MaintenanceStatus::AwaitingOwner) {
-            return $user->isSuperAdmin()
+            return $user->agitEnConsole()
                 || ($request->property !== null
                     && BailleurDuBien::est($user, $request->property->user_id, $request->property->agency_id)
                     && $this->landlordWrites($user, $request->property->user_id, $request->property->agency_id));
@@ -384,7 +384,7 @@ class MaintenanceRequestPolicy extends BasePolicy
             return false;
         }
 
-        if ($user->isSuperAdmin() || ! BailleurDuBien::est($user, $property->user_id, $property->agency_id)) {
+        if ($user->agitEnConsole() || ! BailleurDuBien::est($user, $property->user_id, $property->agency_id)) {
             return true;
         }
 
@@ -401,7 +401,7 @@ class MaintenanceRequestPolicy extends BasePolicy
     public static function isTeamPrincipalFor(User $user, ?Property $property): bool
     {
         return $property !== null
-            && ! $user->isSuperAdmin()
+            && ! $user->agitEnConsole()
             && ! BailleurDuBien::est($user, $property->user_id, $property->agency_id)
             && self::isPrincipalFor($user, $property);
     }
@@ -434,7 +434,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public static function isPrincipalFor(User $user, ?Property $property, ?\Closure $staffAgencyId = null): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -462,7 +462,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function actAsProvider(User $user, MaintenanceRequest $request): bool
     {
-        return $user->isSuperAdmin() || $this->isAssignedProvider($user, $request);
+        return $user->agitEnConsole() || $this->isAssignedProvider($user, $request);
     }
 
     /**

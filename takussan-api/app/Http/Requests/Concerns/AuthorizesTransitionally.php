@@ -70,7 +70,7 @@ trait AuthorizesTransitionally
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

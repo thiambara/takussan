@@ -30,7 +30,7 @@ final class ReservationsLisibles
      */
     public static function restreindre(Builder $query, User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 
@@ -57,7 +57,7 @@ final class ReservationsLisibles
     {
         $property = $booking->property;
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             // 1.
             || BasePolicy::auteurEncoreMembre($user, $booking->created_by_id, $booking->agency_id)
             // 2.

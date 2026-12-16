@@ -100,7 +100,7 @@ class CalendarEventCollector
         array $propertyIds = [],
         ?int $agencyFilter = null,
     ): Collection {
-        $isAdmin = $user->isSuperAdmin();
+        $isAdmin = $user->agitEnConsole();
         $userId = (int) $user->id;
         // TCK-591 (verif-591 B1) — une affectation n'ouvre l'agenda que dans les agences où l'on est
         // personnel ; le prestataire, qui n'est personnel nulle part, garde ses interventions.
@@ -388,7 +388,7 @@ class CalendarEventCollector
                 ? $q->where('assigned_to_id', $userId)
                 : $q->where('assigned_to_id', $userId)->orWhere('created_by_id', $userId));
 
-        if (! $user->isSuperAdmin() && $staffAgencyId !== null) {
+        if (! $user->agitEnConsole() && $staffAgencyId !== null) {
             TachesLisibles::parentDans($query, [$staffAgencyId]);
         }
 
@@ -490,7 +490,7 @@ class CalendarEventCollector
         array $assignableAgencyIds = [],
     ): Collection {
         $userId = (int) $user->id;
-        $isAdmin = $user->isSuperAdmin();
+        $isAdmin = $user->agitEnConsole();
         // L'intervention assignée à l'appelant, dans les agences où il la garde : celles de ses
         // collaborations actives (prestataire), celles où il est personnel.
         $assigned = function (Builder $q) use ($userId, $isAdmin, $assignableAgencyIds): void {

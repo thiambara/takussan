@@ -68,7 +68,7 @@ class TenantOnboardingChecklistController extends Controller
         $lease->loadMissing('tenant');
 
         $isTenant = $lease->tenant?->user_id === $userId;
-        $isAdmin = $request->user()->isSuperAdmin();
+        $isAdmin = $request->user()->agitEnConsole();
 
         abort_unless($isTenant || $isAdmin, Response::HTTP_FORBIDDEN);
     }

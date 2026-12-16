@@ -65,7 +65,7 @@ class PropertyPolicy extends BasePolicy
             return true;
         }
 
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**
@@ -106,7 +106,7 @@ class PropertyPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -125,7 +125,7 @@ class PropertyPolicy extends BasePolicy
      */
     public function createsProposal(User $user): bool
     {
-        return ! $user->isSuperAdmin()
+        return ! $user->agitEnConsole()
             && ! $user->can(Capability::PropertiesCreate->value);
     }
 
@@ -147,7 +147,7 @@ class PropertyPolicy extends BasePolicy
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -181,7 +181,7 @@ class PropertyPolicy extends BasePolicy
     public function publish(User $user, Property $property): bool
     {
         if ($property->agency_id === null) {
-            return $user->isSuperAdmin() || $user->id === $property->user_id;
+            return $user->agitEnConsole() || $user->id === $property->user_id;
         }
 
         return $this->publishAt($user, $property->agency_id);
@@ -194,7 +194,7 @@ class PropertyPolicy extends BasePolicy
      */
     public function publishAt(User $user, mixed $agencyId): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -211,7 +211,7 @@ class PropertyPolicy extends BasePolicy
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

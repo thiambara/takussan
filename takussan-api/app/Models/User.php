@@ -27,6 +27,7 @@ use App\Services\Public\PublicSlugService;
 use App\Sorts\CollatedNameSort;
 use App\Support\CaseInsensitive;
 use App\Support\Http\ParametreUnique;
+use App\Support\Plateforme\ConsoleCourante;
 use App\Support\Query\DepartageQueryBuilder;
 use App\Support\Query\InclusionLueParLeControleur;
 use Database\Factories\UserFactory;
@@ -651,10 +652,24 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
     /**
      * TCK-278 — Source de vérité unique : `PlatformProfile` actif niveau
      * super_admin.
+     *
+     * ⚠ ADR-0144 § 3 — c'est l'IDENTITÉ (entrer dans la console, second facteur, jetons, cooptation,
+     * impersonation), jamais la vue de toutes les agences. Une exception à la frontière d'agence se juge
+     * sur {@see self::agitEnConsole()}. Les appelants sont recensés par
+     * `tests/Unit/Architecture/IsSuperAdminRecensementTest.php`.
      */
     public function isSuperAdmin(): bool
     {
         return $this->hasActiveSuperAdminProfile();
+    }
+
+    /**
+     * ADR-0144 § 1 — la vue plateforme : `super_admin` ET requête de la console (`/api/admin/*`). Dans
+     * `/app`, le super-admin est un compte comme un autre ; seule la console voit toutes les agences.
+     */
+    public function agitEnConsole(): bool
+    {
+        return ConsoleCourante::estActive() && $this->isSuperAdmin();
     }
 
     protected static function booted(): void

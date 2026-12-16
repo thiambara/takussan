@@ -21,7 +21,7 @@ class CustomerLastContactedSort implements Sort
         $direction = $descending ? 'DESC' : 'ASC';
         $viewer = request()->user();
 
-        if ($viewer?->isSuperAdmin() === true) {
+        if ($viewer?->agitEnConsole() === true) {
             $query->orderBy('customers.last_contacted_at', $direction);
 
             return;

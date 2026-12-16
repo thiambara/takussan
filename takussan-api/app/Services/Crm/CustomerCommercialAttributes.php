@@ -192,7 +192,7 @@ final class CustomerCommercialAttributes
      */
     public static function lastContacts(User $viewer, array $ids): array
     {
-        $staffAgencyIds = $viewer->isSuperAdmin() ? [] : app(MembershipCapabilityResolver::class)->staffAgencyIds($viewer);
+        $staffAgencyIds = $viewer->agitEnConsole() ? [] : app(MembershipCapabilityResolver::class)->staffAgencyIds($viewer);
 
         $out = [];
         Customer::query()
@@ -220,7 +220,7 @@ final class CustomerCommercialAttributes
      */
     public static function staffReadable(User $viewer, array $ids): array
     {
-        if ($viewer->isSuperAdmin()) {
+        if ($viewer->agitEnConsole()) {
             return $ids;
         }
         $staffAgencyIds = app(MembershipCapabilityResolver::class)->staffAgencyIds($viewer);

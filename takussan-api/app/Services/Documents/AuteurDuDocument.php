@@ -86,7 +86,7 @@ final class AuteurDuDocument
         $nom = $auteur->nameWithoutContact();
         $nomServi = $nom !== '—' ? ['name' => $nom, 'role' => null] : null;
 
-        if ($auteurId === (int) $this->lecteur->id || $this->lecteur->isSuperAdmin()) {
+        if ($auteurId === (int) $this->lecteur->id || $this->lecteur->agitEnConsole()) {
             return $nomServi;
         }
 

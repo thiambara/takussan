@@ -29,7 +29,7 @@ final class ReversementsLisibles
      */
     public static function restreindre(Builder $query, User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 
@@ -52,7 +52,7 @@ final class ReversementsLisibles
 
     public static function peut(User $user, Payout $payout): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             // 1.
             || (int) $payout->landlord_id === (int) $user->id
             // 2.
