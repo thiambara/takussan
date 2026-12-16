@@ -442,11 +442,11 @@ describe('<Radio> et <RadioGroup> (TCK-2688)', () => {
     );
   }
 
-  it('AC4 — 20 px (`size-5`), bord 1 px `controle-vide` (`--input` en clair : rgb(145, 134, 114)), coché `--primary` et point `size-2.5`', () => {
+  it('AC4 — 20 px (`size-5`), bord 1 px `controle-vide` (`--input` en clair), coché `--primary` et point `size-2.5`', () => {
     render(<Groupe />);
     const radio = screen.getByTestId('r-trimestre');
     expect(classes(radio)).toEqual(expect.arrayContaining(['size-5', 'rounded-full', 'border', 'border-controle-vide', 'bg-card', 'data-checked:border-primary']));
-    expect(resoudreCouleur(couleur(radio, 'border').jeton, JETONS_CLAIR)).toBe('#918672');
+    expect(resoudreCouleur(couleur(radio, 'border').jeton, JETONS_CLAIR)).toBe(JETONS_CLAIR.input);
     const coche = screen.getByTestId('r-mois');
     const point = coche.querySelector('[data-slot="radio-indicator"]')!;
     expect(classes(point)).toEqual(expect.arrayContaining(['size-2.5', 'rounded-full', 'bg-primary']));

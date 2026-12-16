@@ -163,8 +163,14 @@ seulement **29 des 111 pages** : l'essentiel des pages est RSC et délègue à d
 ## Design system
 
 **Fichier exemplaire : `src/app/globals.css`** (272 lignes) — Tailwind v4 pur (`@import "tailwindcss"`,
-`@theme inline`, `@custom-variant dark`). Palette **« Lin »** sur `:root` : `--background #fcf9f3`,
-`--foreground #1f1812`, `--primary #a85332`, `--accent #5d6e4f`, `--border #ebe5d5`. Échelle de rayons
+`@theme inline`, `@custom-variant dark`). Palette **« Lin »** sur `:root` (`--background`, `--foreground`, `--primary`,
+`--accent`, `--border`) : **ses valeurs ne s'écrivent que dans les deux blocs de jetons de ce fichier**
+([ADR-0145](../docs/adr/0145-la-palette-a-une-seule-source-globals-css-tout-le-reste-en-derive.md)). Ce qui ne
+lit pas le CSS — manifeste, service worker, image de partage, tables de contraste des tests — importe
+`PALETTE_CLAIRE` / `PALETTE_SOMBRE` de `src/lib/palette-de-la-charte.ts`, module ENGENDRÉ ; les icônes du site et
+les valeurs de `docs/design-guidelines.md` sont engendrées aussi. Changer une couleur : éditer `globals.css`,
+puis `npm run gen:palette`. `src/lib/__tests__/palette-de-la-charte.test.ts` refuse toute valeur de la palette
+recopiée dans le code (commentaires exceptés : `npm run gen:palette -- --report` les liste). Échelle de rayons
 calculée depuis `--radius 0.625rem`. **Pas de thème sombre** (TCK-452) : `.dark` est une
 SURFACE locale posée par un conteneur (bandeau de modération, toast ; plus le chrome super-admin depuis TCK-3036) ; une
 variante `dark:` ne s'écrit que dans un fichier qu'une portée monte (garde
@@ -206,8 +212,8 @@ Règles complètes : `docs/design-guidelines.md`.
 
 > ⚠️ Deux affirmations de `docs/design-guidelines.md` sont fausses aujourd'hui : les 6 familles de
 > fontes « réservées au /playground » sont bien déclarées et appliquées sur `<html>`, et la règle
-> « zéro valeur hex arbitraire » compte 27 hex à 6 chiffres dans 8 `.tsx` plus 27 classes `blue-*`
-> alors que le bleu a été retiré du DS (TCK-129).
+> « zéro valeur hex arbitraire » n'est gardée que pour les valeurs de la PALETTE (ADR-0145) : un hexadécimal
+> hors palette, ou une classe `blue-*`, n'est vu par aucune garde.
 
 ## Mémoïsation — le React Compiler est ACTIVÉ
 

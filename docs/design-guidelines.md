@@ -108,7 +108,7 @@ police de 20 px). Une page de `/app` n'écrit **aucune valeur arbitraire** pour 
   à 12 % ; la variante `shadow-contour-vignette-sombre` est retirée avec TCK-452) et `shadow-pastille-retrait` (la pastille
   « retirer » posée sur la vignette).
 - **L'encre douce** `text-encre-douce` remplace les `foreground/70` à `/85` des maquettes : une seule
-  encre, **opaque** (`foreground` à 80 % composé sur `--card`, `#4c4641` : 9,3:1 sur `card`, 8,8:1 sur
+  encre, **opaque** (`foreground` à 80 % composé sur `--card`, relevé du TCK-658 : 9,3:1 sur `card`, 8,8:1 sur
   `background`, 7,9:1 sur `muted`), parce qu'une encre de texte ne s'atténue pas par l'opacité (TCK-658).
   `text-encre-douce-inverse` (`background` à 70 % sur `foreground`) sert au compte d'une puce active.
 - **Les formats** viennent de `useFormatteurs`, jamais écrits en dur : `montantCourt` « 1 355 000 F »
@@ -153,21 +153,80 @@ Palette officielle : **Lin** — fond clair quasi-blanc, terracotta atténué, s
 > plein `bg-primary` est `hover:bg-primary-deep`, opaque — `hover:bg-primary/80` ou `/90` tombe sous
 > 4,5:1. Garde : `takussan-web/src/test/__tests__/encre-primary.contraste.test.ts`.
 
-| Rôle | Hex | Token CSS | Token Tailwind |
-|---|---|---|---|
-| Fond de page | `#fcf9f3` | `--background`, `--surface` | `bg-background`, `bg-surface` |
-| Texte principal | `#1f1812` | `--foreground` | `text-foreground` |
-| Texte muted | `#6e655a` | `--muted-foreground` | `text-muted-foreground` |
-| Accent primaire (terracotta) | `#a85332` | `--primary` | `bg-primary`, `text-primary`, `border-primary` |
-| Texte sur primaire | `#fcf9f3` | `--primary-foreground` | `text-primary-foreground` |
-| Accent profond (hover) | `#823c20` | `--primary-deep` | — |
-| Accent secondaire (sage) | `#5d6e4f` | `--accent` | `bg-accent`, `text-accent` |
-| Surface carte | `#ffffff` | `--card` | `bg-card` |
-| Surface secondaire | `#f1ece0` | `--muted` | `bg-muted` |
-| Hairline / bordure | `#ebe5d5` | `--border` | `border-border` |
-| Focus ring | `#a85332` | `--ring` | `ring-ring` |
-| Voile de dialogue / panneau | `#000000` | `--scrim` | `bg-scrim/10`, `bg-scrim/30` |
-| Couleur d'ombre | `#1f1812` | `--shadow-color` | `shadow-[…_color-mix(in_srgb,var(--shadow-color)_8%,transparent)]` |
+| Rôle | Token CSS | Token Tailwind |
+|---|---|---|
+| Fond de page | `--background`, `--surface` | `bg-background`, `bg-surface` |
+| Texte principal | `--foreground` | `text-foreground` |
+| Texte muted | `--muted-foreground` | `text-muted-foreground` |
+| Accent primaire (terracotta) | `--primary` | `bg-primary`, `text-primary`, `border-primary` |
+| Texte sur primaire | `--primary-foreground` | `text-primary-foreground` |
+| Accent profond (hover) | `--primary-deep` | — |
+| Accent secondaire (sage) | `--accent` | `bg-accent`, `text-accent` |
+| Surface carte | `--card` | `bg-card` |
+| Surface secondaire | `--muted` | `bg-muted` |
+| Hairline / bordure | `--border` | `border-border` |
+| Focus ring | `--ring` | `ring-ring` |
+| Voile de dialogue / panneau | `--scrim` | `bg-scrim/10`, `bg-scrim/30` |
+| Couleur d'ombre | `--shadow-color` | `shadow-[…_color-mix(in_srgb,var(--shadow-color)_8%,transparent)]` |
+
+Les **valeurs** de ces jetons ne s'écrivent qu'à un endroit, les deux blocs de `globals.css` ; le tableau
+ci-dessous en est engendré (ADR-0145), comme le manifeste, le service worker, l'image de partage, les icônes
+du site et les tables de contraste des tests. Changer une couleur : éditer `globals.css`, puis
+`cd takussan-web && npm run gen:palette`.
+
+<!-- palette-valeurs:début — ENGENDRÉ depuis takussan-web/src/app/globals.css, ne pas éditer : cd takussan-web && npm run gen:palette (ADR-0145) -->
+
+| Jeton | Clair (`:root`) | Surface `.dark` |
+|---|---|---|
+| `--background` | `#fcf9f3` | `#1f1812` |
+| `--foreground` | `#1f1812` | `#fcf9f3` |
+| `--card` | `#ffffff` | `#2a2018` |
+| `--card-foreground` | `#1f1812` | `#fcf9f3` |
+| `--popover` | `#ffffff` | `#2a2018` |
+| `--popover-foreground` | `#1f1812` | `#fcf9f3` |
+| `--primary` | `#a85332` | `#c87a52` |
+| `--primary-foreground` | `#fcf9f3` | `#1f1812` |
+| `--primary-deep` | `#823c20` | `#d6916b` |
+| `--secondary` | `#f3ead8` | `#3a2e23` |
+| `--secondary-foreground` | `#1f1812` | `#fcf9f3` |
+| `--muted` | `#f1ece0` | `#3a2e23` |
+| `--muted-foreground` | `#6e655a` | `#b8aa97` |
+| `--accent` | `#5d6e4f` | `#7d8d6e` |
+| `--accent-foreground` | `#fcf9f3` | `#1f1812` |
+| `--destructive` | `#b70110` | `#ff7f7d` |
+| `--warning` | `#8a5410` | `#e0a458` |
+| `--warning-foreground` | `#fcf9f3` | `#1f1812` |
+| `--success` | `#3f6b45` | `#8fbf87` |
+| `--success-foreground` | `#fcf9f3` | `#1f1812` |
+| `--info` | `#3f5a6b` | `#8fb2c8` |
+| `--info-foreground` | `#fcf9f3` | `#1f1812` |
+| `--border` | `#ebe5d5` | `oklch(1 0 0 / 10%)` |
+| `--input` | `#918672` | `oklch(1 0 0 / 15%)` |
+| `--ring` | `#a85332` | `#c87a52` |
+| `--chart-1` | `#a85332` | `#c87a52` |
+| `--chart-2` | `#5d6e4f` | `#7d8d6e` |
+| `--chart-3` | `#ad8034` | `#d6b66c` |
+| `--chart-4` | `#6e655a` | `#b8aa97` |
+| `--chart-5` | `#1f1812` | `#fcf9f3` |
+| `--scrim` | `#000000` | — (hérite du clair) |
+| `--shadow-color` | `#1f1812` | — (hérite du clair) |
+| `--encre-douce` | `#4c4641` | `#d2cec7` |
+| `--encre-douce-inverse` | `#bab6b0` | `#615c56` |
+| `--sidebar` | `#ffffff` | `#2a2018` |
+| `--sidebar-foreground` | `#1f1812` | `#fcf9f3` |
+| `--sidebar-primary` | `#a85332` | `#c87a52` |
+| `--sidebar-primary-foreground` | `#fcf9f3` | `#1f1812` |
+| `--sidebar-accent` | `#f1ece0` | `#3a2e23` |
+| `--sidebar-accent-foreground` | `#1f1812` | `#fcf9f3` |
+| `--sidebar-border` | `#ebe5d5` | `oklch(1 0 0 / 10%)` |
+| `--sidebar-ring` | `#a85332` | `#c87a52` |
+| `--surface` | `#fcf9f3` | — (hérite du clair) |
+| `--surface-container` | `#f1ece0` | — (hérite du clair) |
+| `--on-surface` | `#1f1812` | — (hérite du clair) |
+| `--on-surface-variant` | `#6e655a` | — (hérite du clair) |
+| `--outline` | `#ebe5d5` | — (hérite du clair) |
+
+<!-- palette-valeurs:fin -->
 
 ### Couleurs sémantiques
 
@@ -176,15 +235,15 @@ n'emprunte plus un accent de marque**, et le tableau ci-dessous remplace une lis
 encore à l'échelle Tailwind pour l'avertissement — c'est-à-dire à la couleur que ces jetons
 existent pour ne plus employer.
 
-| Rôle | Clair | Sombre | Token CSS |
-|---|---|---|---|
-| Erreur | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` | `--destructive` |
-| Avertissement (ocre profond) | `#8a5410` | `#e0a458` | `--warning` / `--warning-foreground` |
-| Succès / confirmation | `#3f6b45` | `#8fbf87` | `--success` / `--success-foreground` |
-| Information | `#3f5a6b` | `#8fb2c8` | `--info` / `--info-foreground` |
+| Rôle | Token CSS |
+|---|---|
+| Erreur | `--destructive` |
+| Avertissement (ocre profond) | `--warning` / `--warning-foreground` |
+| Succès / confirmation | `--success` / `--success-foreground` |
+| Information | `--info` / `--info-foreground` |
 
-- **Succès n'est pas l'accent de marque — décidé le 2026-08-29 (TCK-450).** `--accent` (sage
-  `#5d6e4f`) est l'accent des badges *featured*, et **rien d'autre** ; « ça a marché » se dit
+- **Succès n'est pas l'accent de marque — décidé le 2026-08-29 (TCK-450).** `--accent` (sage)
+  est l'accent des badges *featured*, et **rien d'autre** ; « ça a marché » se dit
   `--success`. **Un statut positif et une mise en avant ne partagent plus la même teinte.** Le ton
   `success` de `console/StatusBadge` empruntait `--accent` jusqu'à cette date : il rend désormais
   `bg-success/10 text-success`, en un point, pour les 21 pastilles de la console à la fois.
@@ -243,7 +302,7 @@ périmé.
 
 Un voile de dialogue ou de panneau latéral **assombrit dans les deux thèmes**. Aucun jeton de
 surface ne peut le porter : `--foreground` devient clair sous `.dark` (un voile clair remonterait
-le fond au-dessus de la surface du panneau, qui vaut `#2a2018` — le panneau se lirait comme un
+le fond au-dessus de la surface du panneau, `--card` sombre — le panneau se lirait comme un
 trou), et `--background` est déjà clair en thème clair.
 
 `--scrim` est donc déclaré OPAQUE dans `globals.css`, et ce sont les appelants qui posent l'alpha
@@ -256,7 +315,7 @@ trou), et `--background` est déjà clair en thème clair.
 **Une ombre assombrit dans les deux thèmes, exactement comme un voile.** Deux cartes de bien
 écrivaient pourtant la leur en `rgba(31, 24, 18, …)` — c'est-à-dire `--foreground` recopié à la
 main en décimal. Le remède évident (lire `--foreground`) est un piège : sous `.dark` le jeton vaut
-`#fcf9f3`, et l'ombre devient **claire**. Mesuré au navigateur le 2026-08-29, sur la feuille
+la valeur claire de `--background`, et l'ombre devient **claire**. Mesuré au navigateur le 2026-08-29, sur la feuille
 compilée, `getComputedStyle().boxShadow` :
 
 | forme | `:root` | `.dark` |
@@ -282,22 +341,28 @@ s'écrire ici avant d'exister.**
 Cinq jetons, `--chart-1` à `--chart-5`, attribués **dans cet ordre** par
 `takussan-web/src/components/charts/palette.ts` — jamais écrits à la main dans un graphique.
 Le seuil applicable est celui de **WCAG 2.2 §1.4.11 (3:1)** : une couleur de série est un objet
-graphique porteur de sens. Mesures par `node scripts/check-chart-contrast.mjs --report`,
-2026-08-27 — **sur les DEUX surfaces où un graphique se pose**, la carte et le fond de page :
+graphique porteur de sens. Rapports calculés à chaque régénération (`npm run gen:palette`), et
+jugés par `node scripts/check-chart-contrast.mjs` — **sur les DEUX surfaces où un graphique se pose**, la carte et le fond de page :
 
-| Jeton | Clair | `--card` #ffffff | `--background` #fcf9f3 | Sombre | `--card` #2a2018 | `--background` #1f1812 |
+<!-- palette-series:début — ENGENDRÉ depuis takussan-web/src/app/globals.css, ne pas éditer : cd takussan-web && npm run gen:palette (ADR-0145) -->
+
+| Jeton | Clair | sur `--card` | sur `--background` | Sombre | sur `--card` | sur `--background` |
 |---|---|---|---|---|---|---|
 | `--chart-1` | `#a85332` | 5,32:1 | 5,06:1 | `#c87a52` | 4,83:1 | 5,31:1 |
 | `--chart-2` | `#5d6e4f` | 5,51:1 | 5,25:1 | `#7d8d6e` | 4,48:1 | 4,93:1 |
-| `--chart-3` | `#ad8034` | 3,55:1 | **3,38:1** | `#d6b66c` | 8,17:1 | 8,99:1 |
+| `--chart-3` | `#ad8034` | 3,55:1 | 3,38:1 | `#d6b66c` | 8,17:1 | 8,99:1 |
 | `--chart-4` | `#6e655a` | 5,72:1 | 5,44:1 | `#b8aa97` | 7,01:1 | 7,71:1 |
 | `--chart-5` | `#1f1812` | 17,53:1 | 16,69:1 | `#fcf9f3` | 15,16:1 | 16,69:1 |
+
+Minimum : **3,38:1**, `--chart-3` sur `--background` (clair) — seuil 3:1 (WCAG 2.2 §1.4.11).
+
+<!-- palette-series:fin -->
 
 > **La garde ne mesurait que `--card` jusqu'au 2026-08-27**, et son titre le disait. C'était un
 > trou et non un cadrage : les deux surfaces se trompent en sens OPPOSÉS selon le thème — en clair
 > `--background` est plus sombre que `--card` (donc plus favorable), en sombre il l'est aussi
 > (donc moins favorable, la série étant claire). N'en mesurer qu'une laisse toujours une moitié
-> dehors. Le minimum du dépôt est désormais **3,38:1**, `--chart-3` sur `--background` clair.
+> dehors. Le minimum se lit sous le tableau, recalculé avec lui.
 
 > **DÉCISION TCK-404 (2026-08-27) — `--chart-3` EST une couleur de série, et sa valeur claire a
 > été corrigée pour que ce soit vrai.**
@@ -338,7 +403,7 @@ graphique porteur de sens. Mesures par `node scripts/check-chart-contrast.mjs --
 
 ### Règle fondamentale — design tokens
 
-> **Zéro valeur hex arbitraire dans le code.** Toute couleur passe par une variable CSS définie dans `src/app/globals.css` et exposée via `@theme inline`. Changer la palette demain = modifier `globals.css`, rien d'autre.
+> **Zéro valeur hex arbitraire dans le code.** Toute couleur passe par une variable CSS définie dans `src/app/globals.css` et exposée via `@theme inline`. Changer la palette = modifier les valeurs de `globals.css`, puis `cd takussan-web && npm run gen:palette` — ce qui ne lit pas le CSS (manifeste, service worker, image de partage, icônes, tables de contraste des tests, valeurs de ce document) en est engendré, et la suite du front refuse toute valeur de la palette recopiée dans le code (ADR-0145).
 
 Interdits :
 - `#0050cb` ou tout autre hex hardcodé pour la marque (ancien bleu Takussan retiré avec TCK-129).
@@ -500,7 +565,7 @@ Ne pas répandre le pattern sur toutes les surfaces : l'identité tient justemen
 ## Images & Médias
 
 - Toujours utiliser le composant `next/image` avec `sizes` appropriés — jamais de `<img>` brut.
-- Images de biens : ratio **3:2**, **4:3**, **1:1** ou **3:4** selon la variante de carte. Jamais portrait libre. Fond de remplacement `bg-muted` (`#f1ece0`) pendant le chargement.
+- Images de biens : ratio **3:2**, **4:3**, **1:1** ou **3:4** selon la variante de carte. Jamais portrait libre. Fond de remplacement `bg-muted` pendant le chargement.
 - Pas de stock photos génériques (maison parfaite + famille souriante). Préférer des visuels minimalistes ou des illustrations vectorielles cohérentes.
 - Icônes : **Lucide React** uniquement. Tailles standard `size-4` (16px) inline, `size-5` (20px) dans les boutons, `size-6` (24px) standalone.
 
@@ -634,7 +699,7 @@ Même mécanique que TCK-2687 (variante `portee-app:`, classes d'avant au caract
 | `ChoiceCard` | `min-h-16 px-3.5 py-3` centrée ; radio 20 px au bord 1 px `controle-vide` ; active : `border-primary`, anneau 3 px `primary/12`, fond de carte ; titre 15 px 600, sous-titre 13 px |
 | `RadioGroup`, `Radio` (`ui/radio-group.tsx`, neufs) | rond peint de 20 px (`size-5`), bord 1 px `controle-vide`, point `size-2.5 bg-primary` ; base-ui (flèches, arrêt de tabulation unique) ; la ligne est un `<label>` (`eslint.config.mjs` déclare `Radio`) |
 | `DebouncedSearchInput` | loupe au jeton de 18 px (`size-icone`, trait de la portée), texte à 12 + 18 + 8 px du bord, bouton « Effacer la recherche » (16 px dessinés, 44 d'appui) à la place de la croix native ; hauteur de l'échelle (44 / 36), contour `border-input` (ADR-0106 § 2 a) |
-| **Toast, partout** (décision D8) | **surface sombre** (`.dark` posé sur le toast : `#1f1812`, encre `#fcf9f3`, dans les deux thèmes), `rounded-xl min-h-12 px-4 shadow-lg`, ton dit par l'icône (succès : coche à l'encre du toast, comme la maquette ; attention, danger, info en couleur, ≥ 3:1) ; **en bas** : pleine largeur à 16 px au téléphone, 360 px (`w-toast`) à droite dès `sm` ; `--toast-bas` le pose 16 px au-dessus de la barre d'onglets de `/app` (sous `md`) et du site public (sous `lg`) — la barre d'action collante (TCK-2689) le relève de sa hauteur, par `--barre-d-action-hauteur` ; sous `lg`, la pastille « Filtres / Carte » du site public aussi (TCK-2712 : 16 px au-dessus d'elle tant qu'elle est rendue, `data-outils-flottants-de-liste`) ; action texte `ActionDuToast` |
+| **Toast, partout** (décision D8) | **surface sombre** (`.dark` posé sur le toast : `--background` et `--foreground` de la surface sombre, dans les deux thèmes), `rounded-xl min-h-12 px-4 shadow-lg`, ton dit par l'icône (succès : coche à l'encre du toast, comme la maquette ; attention, danger, info en couleur, ≥ 3:1) ; **en bas** : pleine largeur à 16 px au téléphone, 360 px (`w-toast`) à droite dès `sm` ; `--toast-bas` le pose 16 px au-dessus de la barre d'onglets de `/app` (sous `md`) et du site public (sous `lg`) — la barre d'action collante (TCK-2689) le relève de sa hauteur, par `--barre-d-action-hauteur` ; sous `lg`, la pastille « Filtres / Carte » du site public aussi (TCK-2712 : 16 px au-dessus d'elle tant qu'elle est rendue, `data-outils-flottants-de-liste`) ; action texte `ActionDuToast` |
 
 ### Les primitives neuves, lot 1 ([ADR-0106](adr/0106-la-maquette-retenue-fait-foi-au-pixel.md), TCK-2689)
 

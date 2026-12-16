@@ -464,8 +464,9 @@ et `lower()` ne replie que l'ASCII sous `--locale=C` (passer par `App\Support\Ca
 
 Pour tout travail d'interface, lire et appliquer **[`docs/design-guidelines.md`](docs/design-guidelines.md)**.
 
-Direction retenue : **« Ancrage Local Contemporain »** — palette Lin (`--background #fcf9f3`,
-`--primary #a85332`, `--accent #5d6e4f`), typographie Bricolage/DM Sans, quatre variantes de cartes
+Direction retenue : **« Ancrage Local Contemporain »** — palette Lin (`--background`, `--primary`,
+`--accent` : les valeurs ne vivent que dans `globals.css`, et `cd takussan-web && npm run gen:palette` régénère
+tout ce qui en dérive — [ADR-0145](docs/adr/0145-la-palette-a-une-seule-source-globals-css-tout-le-reste-en-derive.md)), typographie Bricolage/DM Sans, quatre variantes de cartes
 (Standard / Listing / Cover / Compact). Les primitives sont **shadcn style `base-nova` sur
 `@base-ui/react`** — il n'y a **aucune** dépendance Radix dans ce projet.
 

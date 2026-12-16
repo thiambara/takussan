@@ -53,6 +53,9 @@ on:
       - 'takussan-api/routes/**'
       - 'takussan-api/database/**'
       - 'takussan-web/src/**'
+      # `check-palette-documentee` lit le lecteur de la palette qui vit là (ADR-0145) : la garde le lit,
+      # le déclencheur le couvre.
+      - 'takussan-web/scripts/palette/**'
       - 'scripts/**'
       - 'dev.sh'
       - 'docs/**'
@@ -181,6 +184,9 @@ on:
       - 'takussan-api/routes/**'
       - 'takussan-api/database/**'
       - 'takussan-web/src/**'
+      # `check-palette-documentee` lit le lecteur de la palette qui vit là (ADR-0145) : la garde le lit,
+      # le déclencheur le couvre.
+      - 'takussan-web/scripts/palette/**'
       - 'scripts/**'
       - 'dev.sh'
       - 'docs/**'
@@ -724,6 +730,14 @@ jobs:
         # périmètre, valeur de contrôle, cliquet à 28 mesures qui échoue dans les deux sens).
         # Vérifiée par ablation : 14 mutations, 14 rouges.
         run: node scripts/check-chart-contrast.mjs --report
+      - name: La doc ne recopie pas la palette, elle en est engendrée (ADR-0145, TCK-3092)
+        # Les tableaux de `design-guidelines.md` recopiaient les valeurs de `globals.css` à la main ; celui des
+        # couleurs sémantiques donnait encore `--destructive` en `oklch(…)` quand la source portait `#b70110`
+        # depuis TCK-480. Deux blocs entre marqueurs y sont désormais ENGENDRÉS (`npm run gen:palette`) : les
+        # valeurs de chaque jeton, et les séries de graphiques avec leurs rapports calculés. Cette garde rougit
+        # sur un bloc édité à la main ou laissé périmé. Elle vit ici et pas dans Web CI : la doc est hors du
+        # périmètre attesté de la suite du front, qui garde le reste (module engendré, icônes, copies).
+        run: node scripts/check-palette-documentee.mjs
       - name: Le couple RENDU par ProfileBadge atteint 4,5:1 (texte, deux thèmes, deux surfaces)
         # TCK-444. Garde SŒUR de la précédente, et la distinction est tout le sujet :
         # `check-chart-contrast` mesure les jetons `--chart-*` NUS au seuil de 3:1 (objet

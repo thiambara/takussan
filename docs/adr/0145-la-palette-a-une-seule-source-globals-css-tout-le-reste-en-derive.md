@@ -3,7 +3,7 @@
 - **Statut** : Accepté le 2026-12-16 par le porteur (« je veux réduire ce coût au max. fais un ticket et implémente
   tout », après le relevé du coût d'un changement de palette)
 - **Date** : 2026-12-16
-- **Tickets** : [TCK-3092](../backlog/tickets/todo/TCK-3092-la-palette-a-une-seule-source.md)
+- **Tickets** : [TCK-3092](../backlog/tickets/doing/TCK-3092-la-palette-a-une-seule-source.md)
 - **Amende** : [`docs/design-guidelines.md`](../design-guidelines.md) § « Palette de couleurs ». La phrase
   *« Changer la palette demain = modifier `globals.css`, rien d'autre »* y était écrite, mais rien ne la rendait
   vraie.
@@ -54,8 +54,9 @@ gardent les rôles et les noms de jetons, plus aucune valeur.
 deux temps : éditer les valeurs de `globals.css`, lancer la commande. Le commit contient `globals.css` et des
 fichiers engendrés, rien d'autre.
 
-**6. Aucune valeur de la palette ne s'écrit dans le code**, hors de la source, du module engendré et des maquettes
-du playground (qui figent une référence de fidélité, ADR-0106). La garde lit le code et ignore les commentaires.
+**6. Aucune valeur de la palette ne s'écrit dans le code**, hors des deux blocs sources (le reste de `globals.css`
+compris : une ombre en `rgba(…)` y est une copie comme une autre), du module engendré et des maquettes du
+playground (qui figent une référence de fidélité, ADR-0106). La garde lit le code et ignore les commentaires.
 Un commentaire qui cite une valeur est un relevé daté, et `npm run gen:palette -- --report` liste ceux qui
 citent la palette courante.
 
@@ -77,7 +78,7 @@ citent la palette courante.
 
 - Source : `takussan-web/src/app/globals.css`. Lecteur et rendus purs : `takussan-web/scripts/palette/palette.mjs`.
   Générateur : `takussan-web/scripts/gen-palette.mjs` (`npm run gen:palette`).
-- Vérification du module, des icônes et de l'absence de copie : `takussan-web/src/lib/__tests__/palette-de-la-charte.tck-3092.test.ts`,
+- Vérification du module, des icônes et de l'absence de copie : `takussan-web/src/lib/__tests__/palette-de-la-charte.test.ts`,
   dans la suite du front.
 - Vérification des blocs de la documentation : `scripts/check-palette-documentee.mjs`, dans Repo CI (la doc est
   hors du périmètre attesté de Web CI).

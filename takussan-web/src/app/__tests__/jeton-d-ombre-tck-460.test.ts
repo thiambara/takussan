@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { luminance, versRvb } from '@/test/contraste-wcag';
+
 /**
  * TCK-460 · **une ombre a besoin d'un jeton qui ne s'inverse pas.**
  *
@@ -64,7 +66,10 @@ function valeur(source: string, jeton: string): string | undefined {
 
 describe('TCK-460 — le jeton d’ombre', () => {
   it('AC1 · `--shadow-color` est déclaré dans `:root`', () => {
-    expect(valeur(bloc(':root'), '--shadow-color')).toBe('#1f1812');
+    // Une couleur opaque et SOMBRE — la valeur elle-même est celle de la palette (ADR-0145), pas celle de ce test.
+    const ombre = valeur(bloc(':root'), '--shadow-color');
+    expect(ombre).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(luminance(versRvb(ombre!))).toBeLessThan(luminance(versRvb(valeur(bloc(':root'), '--background')!)));
   });
 
   /**
@@ -89,8 +94,11 @@ describe('TCK-460 — le jeton d’ombre', () => {
    * mesure plutôt que par une opinion.
    */
   it('AC1 · le témoin — `--foreground`, lui, S’INVERSE bien', () => {
-    expect(valeur(bloc(':root'), '--foreground')).toBe('#1f1812');
-    expect(valeur(bloc('.dark'), '--foreground')).toBe('#fcf9f3');
+    // Sombre en clair, CLAIR sous `.dark` : une ombre qui le lirait s'éclaircirait sous la portée.
+    const clair = luminance(versRvb(valeur(bloc(':root'), '--foreground')!));
+    const sombre = luminance(versRvb(valeur(bloc('.dark'), '--foreground')!));
+    expect(sombre).toBeGreaterThan(clair);
+    expect(sombre).toBeGreaterThan(luminance(versRvb(valeur(bloc('.dark'), '--background')!)));
   });
 
   /**

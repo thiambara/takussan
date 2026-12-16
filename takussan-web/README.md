@@ -81,7 +81,7 @@ include=address,owner   fields[properties]=id,title   per_page=20
 
 Primitives **shadcn style `base-nova` sur `@base-ui/react`** — il n'y a **aucune** dépendance Radix
 dans ce projet. Direction visuelle « Ancrage Local Contemporain » : palette Lin
-(`--background #fcf9f3`, `--primary #a85332`, `--accent #5d6e4f`), typographie Bricolage Grotesque /
+(`--background`, `--primary`, `--accent`, valeurs dans `src/app/globals.css` seulement, ADR-0145), typographie Bricolage Grotesque /
 DM Sans.
 
 **Le front possède le texte affiché** : l'API émet des codes et des données, les libellés passent

@@ -1,7 +1,7 @@
 ---
 id: TCK-3092
 title: "La palette a une seule source : changer les couleurs, c'est éditer `globals.css` et lancer une commande"
-status: todo
+status: doing
 phase: P2
 family: front
 estimate: M
