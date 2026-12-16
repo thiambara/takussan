@@ -63,6 +63,12 @@ describe('lienPieceKyc', () => {
     expect(lienPieceKyc(SIGNEE)).toBe(RELAIS);
   });
 
+  it('une pièce signée pour la console passe par le relais de la console (TCK-3090, ADR-0144 § 5)', () => {
+    expect(lienPieceKyc('https://api.test/api/admin/kyc/documents/42?expires=9&signature=abc')).toBe(
+      '/api/super-admin/kyc/documents/42?expires=9&signature=abc',
+    );
+  });
+
   it('rend tel quel un lien qui ne vise pas une pièce KYC', () => {
     expect(lienPieceKyc('https://api.test/api/media/1/file?signature=x')).toBe('https://api.test/api/media/1/file?signature=x');
     expect(lienPieceKyc('pas une url')).toBe('pas une url');
