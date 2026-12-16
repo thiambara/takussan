@@ -46,10 +46,11 @@ et `Gate::before`.
 - [x] Sous un jeton de super-admin sans profil d'agence, `GET /api/properties`, `customers`, `leases`,
       `property-visits`, `bookings`, `invoices` ne rendent aucune fiche des agences A et B, chacune lisible par
       un admin de A (témoin) — `VuePlateformeDansLaConsoleSeuleTest`, rouge sur 5 tests sur 6 quand
-      `agitEnConsole()` est ramené à `isSuperAdmin()` (ablation du 2026-12-16). `tasks`, `reviews`,
-      `payouts` et `properties/moderation` : cloisonnement affirmé par les classes réécrites
-      (`ReviewModerationQueueTest`, `ReviewModerationScopeTest`, `PayoutApprovalTest`,
-      `PropertyModerationDetailTest`…).
+      `agitEnConsole()` est ramené à `isSuperAdmin()` (ablation du 2026-12-16). Mesuré aussi sur la base de
+      développement, en processus, sur les dix routes du relevé d'origine (2026-12-16) : le super-admin
+      `super@takussan.sn` rend 0 partout (403 sur `properties/moderation` et `reviews`) contre
+      572/4/344/344/1415/212/112/302/1293/1142 avant ; l'admin de l'agence 1, témoin, rend les mêmes totaux
+      qu'avant (209/1/141/125/655/0/59/133/620/553).
 - [x] Le même super-admin avec un profil d'admin actif de l'agence A rend exactement les identifiants que rend
       un autre admin de A sur ces six routes, et rien de B.
 - [x] Sous ce jeton, `PATCH /api/properties/{id}` d'un bien de B rend 403 ; la décision de modération passe par
