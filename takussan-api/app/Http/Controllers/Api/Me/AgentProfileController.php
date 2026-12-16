@@ -280,7 +280,7 @@ class AgentProfileController extends Controller
             abort(401);
         }
 
-        if (method_exists($user, 'isSuperAdmin') && $user->agitEnConsole()) {
+        if (method_exists($user, 'agitEnConsole') && $user->agitEnConsole()) {
             return;
         }
 

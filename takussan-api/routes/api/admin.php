@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\Admin\UserImpersonationController;
 use App\Http\Controllers\Api\Admin\UserLifecycleController;
 use App\Http\Controllers\Api\Admin\UserSupportController;
 use App\Http\Controllers\Api\Admin\WebhookLogController;
+use App\Http\Controllers\Api\DataExportDownloadController;
 use App\Http\Controllers\Api\KycDocumentController;
 use App\Http\Controllers\Api\ReportExportDownloadController;
 use App\Models\Enums\PlatformAbility;
@@ -203,6 +204,10 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         ->name('admin.users.impersonate');
     Route::post('users/{user}/data-exports', [DataExportController::class, 'store'])
         ->name('admin.users.data-exports.store');
+    // TCK-3090 (ADR-0144 § 5) — l'opérateur qui a demandé l'export d'un compte le télécharge par la console : sa
+    // branche de `DataExportDownloadController` ne vaut que sous `/api/admin`.
+    Route::get('data-exports/{dataExport}/download', DataExportDownloadController::class)
+        ->name('admin.data-exports.download');
     Route::post('impersonate/stop', [UserImpersonationController::class, 'stop'])
         ->name('admin.impersonate.stop');
 
