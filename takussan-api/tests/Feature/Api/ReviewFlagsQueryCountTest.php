@@ -52,8 +52,6 @@ class ReviewFlagsQueryCountTest extends ApiTestCase
             $this->viewers[$role] = User::factory()->create();
             $this->materializeRoleProfile($this->viewers[$role], $role, $this->agency);
         }
-        $this->viewers['super_admin'] = User::factory()->withTwoFactor()->create();
-        $this->materializeRoleProfile($this->viewers['super_admin'], 'super_admin');
     }
 
     /**
@@ -105,6 +103,7 @@ class ReviewFlagsQueryCountTest extends ApiTestCase
     /**
      * `[acteur, URI, lignes rendues sur 5 tours (20 avis), sur 25 tours (100 avis)]` — la boîte est
      * paginée à 50 ; l'agent n'y voit que les avis publiés qui le visent, bien ou agent (6, puis 26).
+     * La file plateforme n'est plus `/api/reviews` : elle vit dans la console (ADR-0144 § 5).
      *
      * @return array<string, array{string, string, int, int}>
      */
@@ -112,7 +111,6 @@ class ReviewFlagsQueryCountTest extends ApiTestCase
     {
         return [
             'file d\'agence, admin' => ['agency_admin', '/api/reviews?per_page=100', 20, 100],
-            'file plateforme, super-admin' => ['super_admin', '/api/reviews?per_page=100', 20, 100],
             'boîte des avis reçus, admin' => ['agency_admin', '/api/reviews/received?per_page=50', 20, 50],
             'boîte des avis reçus, agent' => ['agent', '/api/reviews/received?per_page=50', 6, 26],
         ];
@@ -142,7 +140,6 @@ class ReviewFlagsQueryCountTest extends ApiTestCase
         return [
             'avis du bien, client' => ['client', 'property'],
             'avis du bien, admin' => ['agency_admin', 'property'],
-            'avis du bien, super-admin' => ['super_admin', 'property'],
             'avis de l\'agence, client' => ['client', 'agency'],
             'avis de l\'agence, admin' => ['agency_admin', 'agency'],
         ];

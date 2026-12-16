@@ -362,42 +362,6 @@ class CalendarTest extends TestCase
         $this->assertEquals([$propertyA->id, $propertyC->id], $ids);
     }
 
-    /**
-     * TCK-078 — `agency_id` is admin-only: returns the calendar of a
-     * specific agency for cross-agency oversight.
-     */
-    public function test_calendar_agency_filter_is_admin_only(): void
-    {
-        $agency = Agency::factory()->create();
-        $admin = User::factory()->create(['agency_id' => $agency->id]);
-        $this->materializeRoleProfile($admin, 'super_admin');
-
-        $targetAgency = Agency::factory()->create();
-        $propertyInTarget = Property::factory()->create(['agency_id' => $targetAgency->id]);
-        $propertyOutside = Property::factory()->create();
-
-        Booking::factory()->create([
-            'property_id' => $propertyInTarget->id,
-            'status' => BookingStatus::Confirmed,
-            'start_date' => now()->addDay()->toDateString(),
-            'end_date' => now()->addDays(3)->toDateString(),
-        ]);
-        Booking::factory()->create([
-            'property_id' => $propertyOutside->id,
-            'status' => BookingStatus::Confirmed,
-            'start_date' => now()->addDay()->toDateString(),
-            'end_date' => now()->addDays(3)->toDateString(),
-        ]);
-
-        Sanctum::actingAs($admin);
-
-        $from = now()->toDateString();
-        $to = now()->addWeek()->toDateString();
-        $response = $this->getJson("/api/calendar?start_date={$from}&end_date={$to}&agency_id={$targetAgency->id}");
-        $response->assertOk()->assertJsonCount(1, 'data');
-        $this->assertSame($propertyInTarget->id, $response->json('data.0.property_id'));
-    }
-
     public function test_calendar_agency_filter_is_forbidden_for_non_admin(): void
     {
         $regular = User::factory()->create();

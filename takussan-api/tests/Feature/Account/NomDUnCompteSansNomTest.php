@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Account;
 
+use App\Models\Agency;
 use App\Models\AgencyUpgradeRequest;
 use App\Models\Conversation;
 use App\Models\Enums\ConversationStatus;
@@ -76,11 +77,15 @@ class NomDUnCompteSansNomTest extends ApiTestCase
     public function test_le_signaleur_d_un_avis_est_nomme_par_son_numero(): void
     {
         $signaleur = $this->compteParTelephone();
+        $agence = Agency::factory()->create();
+        $property = Property::factory()->create(['agency_id' => $agence->id]);
         $review = Review::factory()->create([
+            'reviewable_id' => $property->id,
             'reported_count' => 1,
             'metadata' => ['reports' => [['user_id' => $signaleur->id, 'reason' => 'Spam', 'reported_at' => now()->toISOString()]]],
         ]);
-        $this->actingAsRole('super_admin');
+        // ADR-0144 — les signalements d'un avis se lisent par l'admin de l'agence qui le modère.
+        $this->actingAsRole('agency_admin', ['agency' => $agence]);
 
         $this->getJson("/api/reviews/{$review->id}/reports")
             ->assertOk()
@@ -107,8 +112,14 @@ class NomDUnCompteSansNomTest extends ApiTestCase
     public function test_l_export_des_baux_nomme_le_bailleur_sans_nom_par_son_identifiant_public(): void
     {
         $bailleur = $this->compteParTelephone(['username' => 'bailleur221']);
-        Lease::factory()->active()->create(['landlord_id' => $bailleur->id]);
-        $this->actingAsRole('super_admin');
+        $agence = Agency::factory()->create();
+        Lease::factory()->active()->create([
+            'landlord_id' => $bailleur->id,
+            'agency_id' => $agence->id,
+            'property_id' => Property::factory()->create(['agency_id' => $agence->id])->id,
+        ]);
+        // ADR-0144 — l'export se juge sur les profils de l'acteur : l'admin de l'agence du bail.
+        $this->actingAsRole('agency_admin', ['agency' => $agence]);
 
         $export = app(ExportDataService::class)->leases(auth()->user());
 

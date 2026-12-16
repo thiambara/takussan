@@ -540,7 +540,8 @@ class AccountDeletionExecuteTest extends TestCase
         $this->assertSame(DataExportStatus::Expired, $export->status);
         $this->assertNull($export->archive_path);
 
-        $this->getJson("/api/data-exports/{$export->id}/download")->assertNotFound();
+        // TCK-3090 (ADR-0144) — l'export demandé par l'opérateur se télécharge par la console.
+        $this->getJson("/api/admin/data-exports/{$export->id}/download")->assertNotFound();
     }
 
     /**

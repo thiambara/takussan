@@ -146,10 +146,13 @@ class PlatformModerationTwoFactorTest extends ApiTestCase
     }
 
     /**
-     * Les deux sens au même niveau : une session à deux facteurs (sans step-up récent) tranche ici
-     * comme sous `/api/admin/moderation`, qui n'exige pas de step-up non plus.
+     * Les deux sens au même niveau : une session à deux facteurs (sans step-up récent) tranche sous
+     * `/api/admin/moderation`, qui n'exige pas de step-up.
+     *
+     * TCK-3090 (ADR-0144 § 5) — lever le verrou et retirer un avis se fait par la console seule : les routes
+     * d'agence n'accordent plus rien au super-admin, même sous deux facteurs.
      */
-    public function test_a_two_factor_session_decides_here_as_under_the_admin_console(): void
+    public function test_a_two_factor_session_decides_under_the_console_and_no_longer_on_the_agency_routes(): void
     {
         $super = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($super, 'super_admin');
@@ -164,11 +167,15 @@ class PlatformModerationTwoFactorTest extends ApiTestCase
             ->assertOk();
 
         $held = $this->heldListing();
-        $this->postJson("/api/properties/{$held->id}/approve")->assertOk();
+        $this->postJson("/api/properties/{$held->id}/approve")->assertForbidden();
+        $this->assertNotNull($held->refresh()->platform_hold_at);
+        $this->postJson("/api/admin/moderation/property:{$held->id}/decide", ['decision' => 'approve'])->assertOk();
         $this->assertNull($held->refresh()->platform_hold_at);
 
-        $review = $this->review(ReviewStatus::Approved);
-        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'delete', 'reason_code' => 'spam'])->assertOk();
+        $review = $this->review(ReviewStatus::Reported);
+        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'delete', 'reason_code' => 'spam'])->assertForbidden();
+        $this->assertTrue(Review::query()->whereKey($review->id)->exists());
+        $this->postJson("/api/admin/moderation/review:{$review->id}/decide", ['decision' => 'remove', 'reason_code' => 'spam'])->assertOk();
         $this->assertFalse(Review::query()->whereKey($review->id)->exists());
     }
 

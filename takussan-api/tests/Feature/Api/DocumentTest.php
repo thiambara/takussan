@@ -191,7 +191,11 @@ class DocumentTest extends TestCase
         $this->assertSoftDeleted('documents', ['id' => $nonVerifiee->id]);
     }
 
-    public function test_admin_can_verify_document(): void
+    /**
+     * TCK-3090 (ADR-0144) — vérifier une pièce était un geste du seul super-admin, sur une route qui n'est
+     * pas celle de la console : hors d'elle, il est refusé comme tout compte.
+     */
+    public function test_super_admin_cannot_verify_document_outside_the_console(): void
     {
         $agency = Agency::factory()->create();
         $admin = User::factory()->create(['agency_id' => $agency->id]);
@@ -208,8 +212,9 @@ class DocumentTest extends TestCase
         Sanctum::actingAs($admin);
 
         $this->postJson("/api/documents/{$document->id}/verify")
-            ->assertOk()
-            ->assertJsonPath('data.is_verified', true);
+            ->assertForbidden()
+            ->assertJsonPath('code', 'document.verify_forbidden');
+        $this->assertFalse((bool) $document->fresh()->is_verified);
     }
 
     public function test_non_admin_cannot_verify_document(): void

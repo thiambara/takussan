@@ -48,10 +48,15 @@ class DashboardMeTest extends ApiTestCase
         $this->apiGet('/api/dashboard/me')->assertOk()->assertJsonPath('data.role', 'owner');
     }
 
+    /**
+     * ADR-0144 — dans `/app`, le super-admin est jugé sur ses profils : le fabriquer « dans une agence » lui
+     * donne un profil de bailleur, et c'est son profil d'ADMIN de l'agence qui l'y fait atterrir en agence.
+     */
     public function test_super_admin_with_agency_resolves_to_agency(): void
     {
         $agency = Agency::factory()->create();
-        $this->apiActingAsRole('super_admin', ['agency' => $agency]);
+        $user = $this->apiActingAsRole('super_admin', ['agency' => $agency]);
+        $this->materializeRoleProfile($user, 'agency_admin', $agency);
 
         $data = $this->apiGet('/api/dashboard/me')->assertOk()->json('data');
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Jobs\GenerateLeasePaymentSchedule;
+use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\LeaseStatus;
@@ -435,11 +436,13 @@ class LeaseContractTermsTest extends TestCase
     public function test_force_cannot_exceed_a_frozen_rent_review_cap(): void
     {
         $this->setting(RentReviewService::SETTING_KEY, 10);
-        $lease = $this->signableLease();
+        // TCK-3090 (ADR-0144) — `force` est la capacité de l'admin de l'agence DU BAIL : le bail en a une.
+        $agency = Agency::factory()->create();
+        $lease = $this->signableLease(['agency_id' => $agency->id]);
         app(LeaseSignatureService::class)->request($lease, $lease->landlord);
         $lease->fresh()->forceFill(['status' => LeaseStatus::Active])->save();
         $this->setting(RentReviewService::SETTING_KEY, 50);
-        $this->actingAsRole('super_admin');
+        $this->actingAsRole('agency_admin', ['agency' => $agency]);
 
         $this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 130_000, 'reason' => 'Révision forcée', 'force' => true])
             ->assertStatus(422)->assertJsonPath('code', 'lease.rent_review_above_contract_cap');
@@ -455,9 +458,10 @@ class LeaseContractTermsTest extends TestCase
     {
         Notification::fake();
         $this->setting(RentReviewService::SETTING_KEY, 10);
-        $lease = $this->lease(['status' => LeaseStatus::Active, 'monthly_rent' => 100_000]);
+        $agency = Agency::factory()->create();
+        $lease = $this->lease(['status' => LeaseStatus::Active, 'monthly_rent' => 100_000, 'agency_id' => $agency->id]);
         $this->assertNull($lease->rent_review_max_pct);
-        $this->actingAsRole('super_admin');
+        $this->actingAsRole('agency_admin', ['agency' => $agency]);
 
         $this->patchJson("/api/leases/{$lease->id}/rent", ['new_rent' => 130_000, 'reason' => 'Révision forcée', 'force' => true])
             ->assertOk();

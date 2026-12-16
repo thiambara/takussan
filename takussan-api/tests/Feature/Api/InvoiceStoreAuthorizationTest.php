@@ -194,16 +194,17 @@ class InvoiceStoreAuthorizationTest extends TestCase
         $this->assertDatabaseCount('invoices', 1);
     }
 
-    public function test_a_super_admin_creates(): void
+    /** TCK-3090 (ADR-0144) — hors console, le super-admin sans profil d'agence n'est personnel d'aucune agence. */
+    public function test_a_super_admin_is_refused_outside_the_console(): void
     {
         // Sans agence : `actingAsRole()` en attacherait une, avec un profil owner implicite.
         $admin = User::factory()->create();
         $this->materializeRoleProfile($admin, 'super_admin');
         Sanctum::actingAs($admin);
 
-        $this->postJson('/api/invoices', $this->body())->assertCreated();
+        $this->postJson('/api/invoices', $this->body())->assertForbidden();
 
-        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('invoices', 0);
     }
 
     public function test_the_capability_does_not_lift_the_membership_rule(): void

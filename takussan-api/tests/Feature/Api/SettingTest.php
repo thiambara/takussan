@@ -15,25 +15,23 @@ class SettingTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * TCK-651 (ADR-0065) — la route brute ne fait plus la portée globale : le super-admin y règle la
-     * portée d'une agence, et le global se règle au catalogue (`GenericSettingsCatalogueBypassTest`).
+     * TCK-651 (ADR-0065) — la route brute règle la portée d'une agence ; le global se règle au catalogue
+     * (`GenericSettingsCatalogueBypassTest`). ADR-0144 — c'est l'admin de l'agence qui la règle : le
+     * super-admin n'y a plus de vue plateforme hors console (`SettingIndexAccessTest`).
      */
-    public function test_super_admin_can_manage_an_agency_setting(): void
+    public function test_agency_admin_can_manage_agency_settings(): void
     {
         $agency = Agency::factory()->create();
-        // TCK-600 (raccord R1) : un profil plateforme écrit sous son second facteur — 2FA enrôlée et
-        // confirmée sur la session. Le refus est gardé par PlatformSettingsTwoFactorTest.
-        $admin = User::factory()->withTwoFactor()->create();
-        $this->materializeRoleProfile($admin, 'super_admin');
+        $agencyAdmin = User::factory()->create(['agency_id' => $agency->id]);
+        $this->materializeRoleProfile($agencyAdmin, 'agency_admin', $agency);
 
-        $this->actingAsWithStepUp($admin);
+        Sanctum::actingAs($agencyAdmin);
 
         // TCK-964 (P47.04) — une ligne d'agence ne se pose que pour un réglage métier du catalogue.
         $response = $this->postJson('/api/settings', [
             'key' => 'lease.rent_review_max_pct',
             'value' => ['value' => 8],
             'scope' => SettingScope::Agency->value,
-            'scope_id' => $agency->id,
         ])->assertCreated()
             ->assertJsonPath('data.key', 'lease.rent_review_max_pct')
             ->assertJsonPath('data.scope_id', $agency->id);
@@ -53,37 +51,18 @@ class SettingTest extends TestCase
             ->assertNoContent();
     }
 
-    public function test_agency_admin_can_manage_agency_settings(): void
-    {
-        $agency = Agency::factory()->create();
-        $agencyAdmin = User::factory()->create(['agency_id' => $agency->id]);
-        $this->materializeRoleProfile($agencyAdmin, 'agency_admin', $agency);
-
-        Sanctum::actingAs($agencyAdmin);
-
-        $this->postJson('/api/settings', [
-            'key' => 'invoice.reminder_offsets_days',
-            'value' => ['value' => [3, 9]],
-            'scope' => SettingScope::Agency->value,
-        ])->assertCreated()
-            ->assertJsonPath('data.scope_id', $agency->id);
-    }
-
     public function test_list_accepts_value_in_sparse_fieldset(): void
     {
         // Regression (review): the frontend admin UI requests
         // `fields[settings]=id,key,value,scope,...` — the `value` column
         // must be in the model's allowedFields list or spatie returns 400.
         $agency = Agency::factory()->create();
-        // TCK-600 (raccord R1) : un réglage global s'écrit sous le second facteur de la plateforme —
-        // 2FA enrôlée et confirmée sur la session. Le refus est gardé par PlatformSettingsTwoFactorTest.
-        $admin = User::factory()->withTwoFactor()->create(['agency_id' => $agency->id]);
-        $this->materializeRoleProfile($admin, 'super_admin');
+        $admin = User::factory()->create(['agency_id' => $agency->id]);
+        $this->materializeRoleProfile($admin, 'agency_admin', $agency);
 
-        $this->actingAsWithStepUp($admin);
+        Sanctum::actingAs($admin);
 
-        // TCK-651 — la ligne est posée en base : la route brute n'écrit plus la portée globale.
-        Setting::query()->create(['key' => 'site_name', 'value' => ['name' => 'Takussan'], 'scope' => SettingScope::Global]);
+        Setting::query()->create(['key' => 'invoice_prefix', 'value' => ['name' => 'Takussan'], 'scope' => SettingScope::Agency, 'scope_id' => $agency->id]);
 
         $this->getJson('/api/settings?fields[settings]=id,key,value,scope,scope_id,updated_by_id,updated_at')
             ->assertOk()

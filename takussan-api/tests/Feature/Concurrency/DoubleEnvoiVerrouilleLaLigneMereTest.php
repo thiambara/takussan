@@ -19,6 +19,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Services\Membership\AgencyRoleService;
 use App\Services\Messaging\GroupConversationService;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -203,16 +204,23 @@ class DoubleEnvoiVerrouilleLaLigneMereTest extends ApiTestCase
         );
     }
 
+    /**
+     * ADR-0144 — ⚠ chemin aujourd'hui INATTEIGNABLE en production : l'intégration de plateforme (`agency_id`
+     * nul) ne se crée que sous `agitEnConsole()` (`IntegrationController::store`), et sa seule route,
+     * `POST /api/integrations`, est de `/app` ; la console n'a pas de `POST /api/admin/integrations`. La vue
+     * est posée ici par `ConsoleCourante::pendant` pour garder le verrou éprouvé ; la route manquante est à
+     * trancher (rapport TCK-3090).
+     */
     public function test_creer_une_integration_de_plateforme_prend_un_verrou_consultatif_avant_de_chercher_la_vivante(): void
     {
         $operateur = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($operateur, 'super_admin');
         Sanctum::actingAs($operateur);
 
-        $requetes = $this->requetesDe(fn () => $this->postJson('/api/integrations', [
+        $requetes = $this->requetesDe(fn () => ConsoleCourante::pendant(fn () => $this->postJson('/api/integrations', [
             'provider' => 'sms_orange',
             'credentials' => ['client_id' => 'c', 'client_secret' => 's'],
-        ])->assertCreated()->assertJsonPath('data.agency_id', null));
+        ]))->assertCreated()->assertJsonPath('data.agency_id', null));
 
         $this->assertVerrouAvant(
             $requetes,
