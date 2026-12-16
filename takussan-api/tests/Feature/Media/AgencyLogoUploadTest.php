@@ -92,18 +92,17 @@ class AgencyLogoUploadTest extends ApiTestCase
     }
 
     /**
-     * Cas qui échouait AVANT le correctif : la branche de repli de
-     * `authorizeAttach` n'atteint jamais `Gate::before`, donc le 403 ne
-     * visait pas que les admins d'agence.
+     * ADR-0144 — hors de la console, le super-admin ne pose pas le logo d'une agence qu'il n'administre
+     * pas : il est jugé sur ses seuls profils.
      */
-    public function test_super_admin_can_upload_any_agency_logo(): void
+    public function test_hors_console_le_super_admin_ne_pose_pas_le_logo_d_une_autre_agence(): void
     {
         $this->apiActingAsRole('super_admin');
         $agency = Agency::factory()->create();
 
-        $this->postLogo($agency)->assertCreated();
+        $this->postLogo($agency)->assertForbidden();
 
-        $this->assertDatabaseCount('media', 1);
+        $this->assertDatabaseCount('media', 0);
     }
 
     /**

@@ -3,8 +3,10 @@
 namespace Tests\Feature\Privacy;
 
 use App\Models\Activity;
+use App\Models\Agency;
 use App\Models\Document;
 use App\Models\Enums\DocumentType;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Document\DocumentVersionService;
@@ -18,6 +20,10 @@ use Tests\TestCase;
  * TCK-820 (P23.04) — `GET /api/documents` ne liste plus au super-admin les pièces de toute la
  * plateforme, et la lecture d'une pièce (`id_card`, `rib`, `ninea`) par un profil plateforme qui
  * ne l'a pas téléversée laisse une trace `PersonalDataAccess`.
+ *
+ * ADR-0144 — hors de la console, le super-admin n'ouvre plus le document d'un autre par son seul rôle :
+ * la trace se joue sur l'opérateur qui est AUSSI admin de l'agence du bien, et qui lit la pièce à ce
+ * titre. Le même admin sans profil plateforme ne laisse aucune trace.
  */
 class DocumentPieceAccessTest extends TestCase
 {
@@ -32,9 +38,9 @@ class DocumentPieceAccessTest extends TestCase
             ->count();
     }
 
-    private function document(User $uploader, DocumentType $type): Document
+    private function document(User $uploader, DocumentType $type, ?Agency $agency = null): Document
     {
-        $property = Property::factory()->create(['user_id' => $uploader->id]);
+        $property = Property::factory()->create(['user_id' => $uploader->id, 'agency_id' => $agency?->id]);
 
         return Document::factory()->create([
             'documentable_id' => $property->id,
@@ -57,10 +63,24 @@ class DocumentPieceAccessTest extends TestCase
         $this->assertNotContains($piece->id, $ids);
     }
 
+    /** Un admin de `$agency`, avec ou sans profil `super_admin` ; connecté. */
+    private function adminDe(Agency $agency, bool $operateur = true): User
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        AgencyAdminProfile::query()->create(['user_id' => $user->id, 'agency_id' => $agency->id]);
+        if ($operateur) {
+            $this->materializeRoleProfile($user, 'super_admin');
+        }
+        $this->actingAs($user->fresh(), 'sanctum');
+
+        return $user;
+    }
+
     public function test_a_platform_read_of_someone_else_s_piece_is_logged_once(): void
     {
-        $piece = $this->document(User::factory()->create(), DocumentType::IdCard);
-        $this->actingAsRole('super_admin');
+        $agency = Agency::factory()->create();
+        $piece = $this->document(User::factory()->create(), DocumentType::IdCard, $agency);
+        $this->adminDe($agency);
 
         $this->getJson("/api/documents/{$piece->id}")->assertOk();
         $this->assertSame(1, $this->traces());
@@ -71,11 +91,12 @@ class DocumentPieceAccessTest extends TestCase
 
     public function test_a_platform_download_of_a_piece_version_is_logged(): void
     {
+        $agency = Agency::factory()->create();
         $uploader = User::factory()->create();
-        $piece = $this->document($uploader, DocumentType::Rib);
+        $piece = $this->document($uploader, DocumentType::Rib, $agency);
         $version = app(DocumentVersionService::class)
             ->uploadVersion($piece, UploadedFile::fake()->create('rib.pdf', 10, 'application/pdf'), $uploader);
-        $this->actingAsRole('super_admin');
+        $this->adminDe($agency);
 
         $this->get("/api/documents/{$piece->id}/versions/{$version->id}/download")->assertRedirect();
 
@@ -84,18 +105,23 @@ class DocumentPieceAccessTest extends TestCase
 
     public function test_no_trace_for_a_non_piece_own_upload_or_non_platform_reader(): void
     {
-        $owner = User::factory()->create();
-        $contract = $this->document($owner, DocumentType::LeaseContract);
-        $ownPiece = $this->document($owner, DocumentType::IdCard);
+        $agency = Agency::factory()->create();
+        $owner = User::factory()->withOwnerProfile($agency)->create();
+        $contract = $this->document($owner, DocumentType::LeaseContract, $agency);
+        $ownPiece = $this->document($owner, DocumentType::IdCard, $agency);
 
         // Le téléverseur, sans profil plateforme, lit sa propre pièce.
         Sanctum::actingAs($owner);
         $this->getJson("/api/documents/{$ownPiece->id}")->assertOk();
 
-        // Le super-admin lit un document qui n'est pas une pièce, puis une pièce qu'il a téléversée.
-        $admin = $this->actingAsRole('super_admin');
+        // L'admin de l'agence SANS profil plateforme lit la pièce d'un autre : aucune trace.
+        $this->adminDe($agency, operateur: false);
+        $this->getJson("/api/documents/{$ownPiece->id}")->assertOk();
+
+        // L'opérateur lit un document qui n'est pas une pièce, puis une pièce qu'il a téléversée.
+        $admin = $this->adminDe($agency);
         $this->getJson("/api/documents/{$contract->id}")->assertOk();
-        $adminPiece = $this->document($admin, DocumentType::Ninea);
+        $adminPiece = $this->document($admin, DocumentType::Ninea, $agency);
         $this->getJson("/api/documents/{$adminPiece->id}")->assertOk();
 
         $this->assertSame(0, $this->traces());

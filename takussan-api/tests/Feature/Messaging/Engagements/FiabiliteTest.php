@@ -80,7 +80,10 @@ class FiabiliteTest extends TestCase
         $this->assertArrayHasKey('commitments_records', $this->contexte($this->agent));
     }
 
-    /** AC1 — sous impersonation d'un locataire, on lit ce qu'il lit : rien ; le super-admin seul : rien non plus. */
+    /**
+     * AC1 — sous impersonation d'un locataire, on lit ce qu'il lit : rien ; le super-admin seul : rien non
+     * plus — hors de la console, il n'ouvre même pas le fil (ADR-0144).
+     */
     public function test_la_cle_est_absente_sous_impersonation_d_un_locataire_et_pour_le_super_admin(): void
     {
         $this->tenu();
@@ -91,8 +94,7 @@ class FiabiliteTest extends TestCase
         $this->assertArrayNotHasKey('commitments_records', $data, 'impersonation du locataire');
 
         $this->commeOperateur($operateur);
-        $data = $this->getJson("/api/conversations/{$this->fil->id}/context")->assertOk()->json('data');
-        $this->assertArrayNotHasKey('commitments_records', $data, 'super-admin');
+        $this->getJson("/api/conversations/{$this->fil->id}/context")->assertForbidden();
     }
 
     /** AC5 — une requête pour tous les participants : 5 de plus ne coûtent rien. */

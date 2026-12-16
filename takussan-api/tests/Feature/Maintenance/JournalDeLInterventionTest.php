@@ -87,7 +87,10 @@ class JournalDeLInterventionTest extends ApiTestCase
         $this->assertSame(['id', 'at', 'code', 'actor', 'from', 'to'], array_keys($journal[1]));
     }
 
-    /** AC5 — le personnel de l'agence et le super-admin lisent ; personne d'autre. */
+    /**
+     * AC5 — le personnel de l'agence lit ; personne d'autre — le super-admin non plus hors de la console
+     * (ADR-0144).
+     */
     public function test_ac5_lecteurs_admis_et_refuses(): void
     {
         ['mr' => $mr, 'agency' => $agency, 'landlord' => $landlord, 'tenant' => $tenant, 'provider' => $provider] = $this->maintenanceScenario(MaintenanceStatus::Assigned);
@@ -105,7 +108,7 @@ class JournalDeLInterventionTest extends ApiTestCase
         $admin = User::factory()->create();
         PlatformProfile::factory()->superAdmin()->create(['user_id' => $admin->id]);
         Sanctum::actingAs($admin);
-        $this->getJson("/api/maintenance-requests/{$mr->id}/journal")->assertOk();
+        $this->getJson("/api/maintenance-requests/{$mr->id}/journal")->assertForbidden();
 
         Sanctum::actingAs($landlord);
         $this->getJson("/api/maintenance-requests/{$mr->id}")->assertOk()->assertJsonPath('data.abilities.can_view_journal', false);

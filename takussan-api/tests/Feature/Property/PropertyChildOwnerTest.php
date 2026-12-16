@@ -130,12 +130,19 @@ class PropertyChildOwnerTest extends ApiTestCase
             ->assertForbidden();
     }
 
+    /**
+     * Un parent hors de l'agence du lot est refusé par la règle de validation, pas par l'autorisation :
+     * l'admin peut modifier son propre bien sans agence, il ne lui rattache pas un lot de son agence
+     * (ADR-0144 : le super-admin, qui atteignait la règle par `Gate::before` avec un parent d'une autre
+     * agence, n'y passe plus hors de la console ; dans `/app`, ce parent-là rend 403).
+     */
     public function test_un_parent_d_une_autre_agence_est_refuse(): void
     {
-        $ailleurs = Property::factory()->create(['agency_id' => Agency::factory()->create()->id]);
-        $this->apiActingAsRole('super_admin');
+        $horsAgence = Property::factory()->create(['agency_id' => null, 'user_id' => $this->admin->id]);
+        $this->actingAsApi($this->admin);
+        $this->assertTrue($this->admin->fresh()->can('update', $horsAgence), 'précondition : l\'autorisation passe');
 
-        $this->postJson('/api/properties', $this->lot(['agency_id' => $this->agency->id, 'parent_id' => $ailleurs->id]))
+        $this->postJson('/api/properties', $this->lot(['parent_id' => $horsAgence->id]))
             ->assertStatus(422)
             ->assertJsonValidationErrors('parent_id');
         $this->assertSame(0, Property::query()->where('title', 'Appartement A1')->count());

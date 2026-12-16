@@ -82,7 +82,8 @@ class PersonalDataAccessLogTest extends ApiTestCase
         $this->apiGet("/api/admin/agencies/{$agency->id}/kyc")->assertOk();
         $this->assertSame(2, $this->traces(PersonalDataAccessLogger::SURFACE_KYC_DOSSIER));
 
-        $url = RelativeSignedUrl::temporary('kyc.documents.show', now()->addMinutes(15), ['media' => $media->id]);
+        // ADR-0144 — la console lit la pièce par SA route (`/api/admin/kyc/documents/{media}`).
+        $url = RelativeSignedUrl::temporary('admin.kyc.documents.show', now()->addMinutes(15), ['media' => $media->id]);
         $this->get($url)->assertOk();
         $this->get($url)->assertOk();
         $this->assertSame(1, $this->traces(PersonalDataAccessLogger::SURFACE_KYC_DOCUMENT));
