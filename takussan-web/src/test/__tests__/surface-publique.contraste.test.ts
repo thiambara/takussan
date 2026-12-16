@@ -51,6 +51,7 @@
 import { readdirSync, statSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { estIgnoreParGit } from '../ignores-git.mjs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -74,6 +75,7 @@ function pointsDEntree(racine: string): string[] {
   const descendre = (dir: string) => {
     for (const entree of readdirSync(dir)) {
       const chemin = join(dir, entree);
+      if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
       if (statSync(chemin).isDirectory()) descendre(chemin);
       else if (FICHIERS_DE_ROUTE.test(entree)) out.push(chemin);
     }

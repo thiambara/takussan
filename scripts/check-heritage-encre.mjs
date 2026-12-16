@@ -81,6 +81,7 @@
  *   node scripts/check-heritage-encre.mjs --report   # + tous les couples mesurés
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -348,6 +349,7 @@ function sourcesTsx(racine) {
   const out = [];
   for (const entree of readdirSync(racine)) {
     const chemin = join(racine, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) out.push(...sourcesTsx(chemin));
     else if (/\.tsx$/.test(entree)) out.push(chemin);
   }

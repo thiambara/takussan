@@ -132,6 +132,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -523,6 +524,7 @@ function fichiers(racine) {
   const marche = (d) => {
     for (const e of readdirSync(d)) {
       const p = join(d, e);
+      if (estIgnoreParGit(p)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
       if (statSync(p).isDirectory()) marche(p);
       else if (EXT.test(p) && !EST_TEST(p)) out.push(p);
     }

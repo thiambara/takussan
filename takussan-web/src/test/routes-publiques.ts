@@ -38,6 +38,7 @@
  */
 import { readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { estIgnoreParGit } from './ignores-git.mjs';
 
 import { LOCALES } from '@/i18n/config';
 
@@ -74,6 +75,7 @@ function fichiersDePage(dir: string, acc: string[] = []): string[] {
     // quand même : c'est le `page.*` qui décide, pas le nom du répertoire.
     if (entree.startsWith('_')) continue;
     const chemin = join(dir, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) fichiersDePage(chemin, acc);
     else if (FICHIER_DE_PAGE.test(entree)) acc.push(chemin);
   }
