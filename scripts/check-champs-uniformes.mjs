@@ -36,6 +36,7 @@
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -57,6 +58,7 @@ const NATIFS_PERMIS = new Set(['checkbox', 'radio', 'file', 'hidden', 'range', '
 function* fichiers(dossier) {
   for (const entree of readdirSync(dossier, { withFileTypes: true })) {
     const chemin = join(dossier, entree.name);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (entree.isDirectory()) {
       if (entree.name === '__tests__' || entree.name === 'node_modules') continue;
       yield* fichiers(chemin);

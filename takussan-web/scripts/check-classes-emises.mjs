@@ -104,6 +104,7 @@
  * `@tailwindcss/postcss`. Elle est branchée dans `web-ci.yml`, où `npm ci` a déjà tourné.
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { estIgnoreParGit } from '../src/test/ignores-git.mjs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -262,6 +263,7 @@ const PLANCHER_PAR_FAMILLE = {
 function fichiersDe(dir, acc = []) {
   for (const entree of readdirSync(dir)) {
     const chemin = join(dir, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) {
       if (REPERTOIRES_IGNORES.has(entree)) continue;
       fichiersDe(chemin, acc);
@@ -275,6 +277,7 @@ function fichiersDe(dir, acc = []) {
 function feuillesCssDe(dir, acc = []) {
   for (const entree of readdirSync(dir)) {
     const chemin = join(dir, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) feuillesCssDe(chemin, acc);
     else if (entree.endsWith('.css')) acc.push(chemin);
   }

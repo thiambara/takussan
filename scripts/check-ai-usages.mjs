@@ -21,6 +21,7 @@
  *   node scripts/check-ai-usages.mjs --report   # + agents, usages et fichiers lus
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -46,6 +47,7 @@ function fichiers(dossier, filtre) {
   const sortie = [];
   for (const nom of readdirSync(dossier)) {
     const chemin = join(dossier, nom);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) {
       if (nom === 'node_modules' || nom === '__tests__') continue;
       sortie.push(...fichiers(chemin, filtre));

@@ -48,6 +48,7 @@
  *   node scripts/check-feedback-states.mjs --report   # + le détail fichier par fichier
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -124,6 +125,7 @@ function sansCommentaires(src) {
 function fichiers(dir, acc = []) {
   for (const entree of readdirSync(dir)) {
     const chemin = join(dir, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) {
       if (entree === 'node_modules' || entree === '__tests__') continue;
       fichiers(chemin, acc);

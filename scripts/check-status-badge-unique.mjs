@@ -103,6 +103,7 @@
  *   node scripts/check-status-badge-unique.mjs --report   # imprime le relevé complet
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -208,6 +209,7 @@ function fichiers(repertoire) {
   const sortie = [];
   for (const entree of readdirSync(repertoire)) {
     const chemin = join(repertoire, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) {
       if (entree === '__tests__' || entree === 'node_modules') continue;
       sortie.push(...fichiers(chemin));

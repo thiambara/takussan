@@ -71,6 +71,7 @@
  *   node scripts/check-i18n.mjs --update     # réécrit la baseline après une résorption
  */
 import { readFileSync, readdirSync, statSync, existsSync, writeFileSync } from 'node:fs';
+import { estIgnoreParGit } from '../src/test/ignores-git.mjs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compteFichier } from './i18n-scan.mjs';
@@ -131,6 +132,7 @@ const PLAFONDS_PARITE = {
 function fichiersSource(dir, acc = []) {
   for (const entree of readdirSync(dir)) {
     const chemin = join(dir, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) {
       if (entree === 'node_modules' || entree === '__tests__') continue;
       fichiersSource(chemin, acc);

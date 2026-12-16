@@ -316,6 +316,12 @@ pour les composants serveur. `vitest.setup.ts` ne monte **aucun** provider, et u
 vitest 4 + jsdom + @testing-library, alias `@` → `./src`, setup global qui polyfille
 `ResizeObserver` et `matchMedia` (`vitest.setup.ts`). **~1 900 fichiers, ~17 000 tests, tous verts** (arrondi : cf. la note du `CLAUDE.md` racine ; le compte se prend par `npx vitest list`).
 
+**Ce qu'ignore git ne compte pour aucune garde** (TCK-3093) : les maquettes locales du porteur
+(`playground/maquettes*/`, exclues par `.git/info/exclude`) ne sont pas du dépôt. Tout balayage de `src/` — test, garde
+de `scripts/` ou garde racine — écarte les chemins par `estIgnoreParGit` de `src/test/ignores-git.mjs`, et ESLint lit
+la même liste (`motifsIgnoresParGit`). Un fichier non suivi mais non ignoré reste jugé. **Une garde neuve qui parcourt
+`src/` fait de même** : sinon elle rougit en local sur des fichiers que la CI n'a pas.
+
 En CI, Vitest tourne en **4 shards** (`npx vitest run --shard=<i>/4`, un runner chacun) et ESLint, `tsc`,
 les gardes et le build dans un job `statique` en parallèle ; le check requis `Web (ESLint + tsc + Vitest +
 build)` est l'agrégateur (TCK-2950). Un shard rouge se reproduit en local par la même commande.
