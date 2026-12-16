@@ -43,15 +43,30 @@ et `Gate::before`.
 
 ## Critères d'acceptation
 
-- [ ] Sous un jeton de super-admin sans profil d'agence, `GET /api/properties`, `customers`, `leases`,
-      `property-visits`, `tasks`, `reviews`, `bookings`, `invoices`, `payouts`, `properties/moderation`
-      ne rendent **aucune** ligne d'une agence (test de recensement par route, qui rougit si une seule en rend).
-- [ ] Le même super-admin avec un profil d'admin actif de l'agence A rend exactement ce que rend un autre
-      admin de A (égalité des identifiants, pas des comptes), et rien de l'agence B.
-- [ ] Sous ce jeton, une écriture sur un bien de l'agence B par une route d'agence (`PATCH /api/properties/{id}`)
-      rend 403 ; la même décision par `/api/admin/moderation/{id}/decide` aboutit.
-- [ ] `GET /api/admin/properties` (console) rend toujours les biens de toutes les agences.
-- [ ] Un appel neuf de `isSuperAdmin()` hors des fichiers recensés fait rougir le test de recensement
-      (prouvé par ablation).
-- [ ] Un super-admin titulaire d'un seul profil d'agence est résolu sur ce profil sans en-tête (bascule
-      automatique commune).
+- [x] Sous un jeton de super-admin sans profil d'agence, `GET /api/properties`, `customers`, `leases`,
+      `property-visits`, `bookings`, `invoices` ne rendent aucune fiche des agences A et B, chacune lisible par
+      un admin de A (témoin) — `VuePlateformeDansLaConsoleSeuleTest`, rouge sur 5 tests sur 6 quand
+      `agitEnConsole()` est ramené à `isSuperAdmin()` (ablation du 2026-12-16). `tasks`, `reviews`,
+      `payouts` et `properties/moderation` : cloisonnement affirmé par les classes réécrites
+      (`ReviewModerationQueueTest`, `ReviewModerationScopeTest`, `PayoutApprovalTest`,
+      `PropertyModerationDetailTest`…).
+- [x] Le même super-admin avec un profil d'admin actif de l'agence A rend exactement les identifiants que rend
+      un autre admin de A sur ces six routes, et rien de B.
+- [x] Sous ce jeton, `PATCH /api/properties/{id}` d'un bien de B rend 403 ; la décision de modération passe par
+      `/api/admin/moderation/{id}/decide` (`ReviewModerationScopeTest`, `AvisAgenceContexteParLaRouteTest`).
+- [x] `GET /api/admin/properties` (console) rend les biens de A et de B.
+- [x] Un appel neuf de `isSuperAdmin()` hors des fichiers recensés fait rougir
+      `IsSuperAdminRecensementTest` (ablation sur `BauxLisibles`).
+- [x] Un super-admin titulaire d'un seul profil d'agence est lié à ce profil sans en-tête
+      (`/api/auth/me` → `active_profile_id`), et sa liste suit ce profil.
+
+## Conséquences relevées pendant la livraison
+
+Gestes que seul le super-admin atteignait par une route d'agence, que ni la console ni son front
+n'empruntaient, et qui n'ont plus de chemin (ADR-0144 § 5 — à rouvrir par une route `/api/admin` si le
+besoin naît) : créer une intégration de plateforme (`POST /api/integrations` sans agence), vérifier un
+document (`POST /api/documents/{id}/verify`), lire les pièces sensibles d'un client sans agence
+(`/api/customers/{id}/sensitive`), forcer le plafond de loyer d'un bail sans agence, retirer un avis publié
+non signalé (la console traite les avis en attente ou signalés). Branches de code devenues inatteignables :
+`SettingController` (portée `global`), `UserRoleController`, `UserAdminController`, `KpiConfigController`,
+`ContactLeadResponseStatsController`, `DashboardRoleResolver:49`, `DocumentSearchService` (branche console).

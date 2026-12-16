@@ -3,9 +3,13 @@
 namespace Tests\Feature\Plateforme;
 
 use App\Models\Agency;
+use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\Invoice;
+use App\Models\Lease;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
+use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,8 +41,13 @@ class VuePlateformeDansLaConsoleSeuleTest extends ApiTestCase
         $this->agenceB = Agency::factory()->create();
 
         foreach (['a' => $this->agenceA, 'b' => $this->agenceB] as $cle => $agence) {
-            $this->fiches['properties'][$cle] = Property::factory()->create(['agency_id' => $agence->id])->id;
+            $bien = Property::factory()->create(['agency_id' => $agence->id]);
+            $this->fiches['properties'][$cle] = $bien->id;
             $this->fiches['customers'][$cle] = Customer::factory()->create(['agency_id' => $agence->id])->id;
+            $this->fiches['leases'][$cle] = Lease::factory()->create(['property_id' => $bien->id, 'agency_id' => $agence->id])->id;
+            $this->fiches['property-visits'][$cle] = PropertyVisit::factory()->create(['property_id' => $bien->id])->id;
+            $this->fiches['bookings'][$cle] = Booking::factory()->create(['property_id' => $bien->id, 'agency_id' => $agence->id])->id;
+            $this->fiches['invoices'][$cle] = Invoice::factory()->create(['agency_id' => $agence->id])->id;
         }
     }
 
@@ -67,7 +76,7 @@ class VuePlateformeDansLaConsoleSeuleTest extends ApiTestCase
     {
         $this->superAdminSansAgence();
 
-        foreach (['properties', 'customers'] as $route) {
+        foreach (array_keys($this->fiches) as $route) {
             $ids = $this->identifiants($route);
             $this->assertNotContains($this->fiches[$route]['a'], $ids, "/api/{$route} rend une fiche de l'agence A");
             $this->assertNotContains($this->fiches[$route]['b'], $ids, "/api/{$route} rend une fiche de l'agence B");
@@ -82,14 +91,18 @@ class VuePlateformeDansLaConsoleSeuleTest extends ApiTestCase
         ]);
         AgencyAdminProfile::query()->create(['user_id' => $autreAdmin->id, 'agency_id' => $this->agenceA->id]);
         $this->actingAs($autreAdmin, 'sanctum');
-        $attendu = ['properties' => $this->identifiants('properties'), 'customers' => $this->identifiants('customers')];
-        $this->assertContains($this->fiches['properties']['a'], $attendu['properties'], 'témoin : l\'admin de A lit son bien');
+        $attendu = [];
+        foreach (array_keys($this->fiches) as $route) {
+            $attendu[$route] = $this->identifiants($route);
+            // Témoin : la fiche de A est lisible par un admin de A — l'absence côté super-admin n'est pas un vide de données.
+            $this->assertContains($this->fiches[$route]['a'], $attendu[$route], "témoin : l'admin de A lit sa fiche sur /api/{$route}");
+        }
 
         $sa = $this->superAdminSansAgence();
         $profil = AgencyAdminProfile::query()->create(['user_id' => $sa->id, 'agency_id' => $this->agenceA->id]);
         $enTete = ['X-Profile-Id' => 'agency_admin:'.$profil->id];
 
-        foreach (['properties', 'customers'] as $route) {
+        foreach (array_keys($this->fiches) as $route) {
             $ids = collect($this->apiGet('/api/'.$route.'?per_page=100', $enTete)->assertOk()->json('data'))
                 ->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
             $this->assertSame($attendu[$route], $ids, "/api/{$route} : le super-admin admin de A doit lire ce que lit un admin de A");

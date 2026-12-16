@@ -34,9 +34,10 @@ d'agence —, l'entrée « Console plateforme » restant le chemin vers la vue d
 
 ## Critères d'acceptation
 
-- [ ] Un super-admin sans profil d'agence reçoit le persona `client` et son menu ; aucune entrée d'agence
+- [x] Un super-admin sans profil d'agence reçoit le persona `client` et son menu ; aucune entrée d'agence
       (biens, clients, modération, rapports) n'y figure ; « Console plateforme » y figure.
-- [ ] Un super-admin avec un profil d'admin d'agence actif reçoit exactement le menu d'un admin d'agence.
-- [ ] Aucun fichier de `src/app/(dashboard)` ni de `src/components` hors console ne teste le rôle
-      `super_admin` pour ouvrir un écran ou un champ (recensement qui rougit sur un ajout).
-- [ ] `npm run lint`, `npx tsc --noEmit` et les tests de navigation verts.
+- [x] Un super-admin avec un profil d'admin d'agence actif reçoit exactement le menu d'un admin d'agence.
+- [x] Aucun fichier de `src/app/(dashboard)` ni de `src/components` hors console ne teste le rôle
+      `super_admin` pour ouvrir un écran ou un champ (`le-role-super-admin-n-ouvre-rien-dans-app.test.ts`,
+      prouvé par ablation).
+- [x] `npm run lint`, `npx tsc --noEmit` et les tests de navigation verts.
