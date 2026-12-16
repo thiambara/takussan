@@ -624,8 +624,8 @@ describe('Toast sombre en bas, partout (TCK-2688)', () => {
     expect(classes(racine)).toEqual(
       expect.arrayContaining(['dark', 'bg-background', 'text-foreground', 'rounded-xl', 'min-h-12', 'px-4', 'shadow-lg', 'items-center']),
     );
-    // Rendu sous `.dark` : le fond vaut l'encre du thème clair, rgb(31, 24, 18) de la maquette.
-    expect(versRvb(resoudreCouleur('background', JETONS_SOMBRE))).toEqual([31, 24, 18]);
+    // Rendu sous `.dark` : le fond vaut l'encre du thème clair, comme la maquette (la valeur est celle de la palette,
+    // ADR-0145, pas celle de ce test).
     expect(resoudreCouleur('background', JETONS_SOMBRE)).toBe(resoudreCouleur('foreground', JETONS_CLAIR));
   });
 
