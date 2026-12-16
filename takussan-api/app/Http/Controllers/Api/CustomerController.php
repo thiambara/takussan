@@ -157,7 +157,7 @@ class CustomerController extends Controller
     ): void {
         // TCK-591 (verif-591 m1) — la détection sonde tout le CRM de l'agence : réservée à son
         // personnel. Un bailleur auteur d'une fiche s'en servait d'oracle (409 sur un numéro présent).
-        if ($agencyId !== null && ! $user->isSuperAdmin()
+        if ($agencyId !== null && ! $user->agitEnConsole()
             && ! app(MembershipCapabilityResolver::class)->isStaffAt($user, $agencyId)) {
             return;
         }

@@ -3,6 +3,8 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Agency;
+use App\Models\Profiles\OwnerProfile;
+use App\Models\User;
 use Illuminate\Contracts\Routing\UrlRoutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route as RouteFacade;
+use Illuminate\Support\Facades\Schema;
 use ReflectionMethod;
 use Spatie\QueryBuilder\Exceptions\InvalidFilterQuery;
 use Tests\ApiTestCase;
@@ -47,6 +50,11 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
      */
     private const ATTEINTES_MIN = 238;
 
+    /** L'agence que l'appelant administre : les fiches du parcours y naissent (ADR-0144, `creer()`). */
+    private ?Agency $agence = null;
+
+    private ?User $acteur = null;
+
     /**
      * Les routes dont le témoin, sans aucun paramètre, rend déjà 5xx dans la suite : leur réponse ne
      * dit rien de la lecture d'une liste.
@@ -66,6 +74,10 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
      */
     private const HORS_PARCOURS = [
         'api/admin/jobs/failed/{id}' => '{id} : sans liaison de modèle',
+        // TCK-3090 (ADR-0144) — la pièce KYC lue par la console, même paramètre que `api/kyc/documents/{media}`.
+        'api/admin/kyc/documents/{media}' => '{media} : Media sans fabrique',
+        // TCK-3090 (ADR-0144 § 5) — l'export d'un compte téléchargé par l'opérateur, par la console.
+        'api/admin/data-exports/{dataExport}/download' => '{dataExport} : DataExport sans fabrique',
         'api/admin/kyc/{dossier}' => '{dossier} : KycDossier sans fabrique',
         'api/admin/ai/evaluations/{evaluation}' => '{evaluation} : sans liaison de modèle',
         'api/admin/enums/{key}' => '{key} : sans liaison de modèle',
@@ -152,6 +164,8 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         $user = $this->apiActingAsRole('super_admin', ['agency' => $agency]);
         $this->materializeRoleProfile($user, 'agency_admin', $agency);
         $agency->update(['primary_admin_id' => $user->id]);
+        $this->agence = $agency;
+        $this->acteur = $user;
 
         $modeles = [];
         $echecs = [];
@@ -241,14 +255,30 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
             return null;
         }
 
-        try {
-            return DB::transaction(function () use ($classe): string {
-                $modele = $classe::factory()->create();
+        // ADR-0144 — dans `/app`, le super-admin n'est que ses profils : la fiche naît dans l'agence qu'il
+        // administre (son profil de bailleur pour `owner_profile`), sinon la route rend 403 sans être atteinte.
+        if ($classe === Agency::class && $this->agence !== null) {
+            return (string) $this->agence->getRouteKey();
+        }
+        if ($classe === OwnerProfile::class && $this->acteur !== null) {
+            $profil = OwnerProfile::query()->where('user_id', $this->acteur->id)->first();
+            if ($profil !== null) {
+                return (string) $profil->getRouteKey();
+            }
+        }
+        $attributs = [];
+        if ($this->agence !== null && Schema::hasColumn((new $classe)->getTable(), 'agency_id')) {
+            $attributs['agency_id'] = $this->agence->id;
+        }
 
-                return (string) $modele->getRouteKey();
-            });
+        try {
+            return DB::transaction(fn (): string => (string) $classe::factory()->create($attributs)->getRouteKey());
         } catch (Throwable) {
-            return null;
+            try {
+                return DB::transaction(fn (): string => (string) $classe::factory()->create()->getRouteKey());
+            } catch (Throwable) {
+                return null;
+            }
         }
     }
 

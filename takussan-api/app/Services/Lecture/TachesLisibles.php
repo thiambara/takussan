@@ -59,7 +59,7 @@ final class TachesLisibles
      */
     public static function restreindre(Builder $query, User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 
@@ -97,7 +97,7 @@ final class TachesLisibles
 
     public static function peut(User $user, Task $task): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
         if ($task->parentIsMissing()) {

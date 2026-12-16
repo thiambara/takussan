@@ -594,7 +594,7 @@ class PayoutService
      */
     private function issuingAgency(User $user, array $data): Agency
     {
-        $agencyId = $user->isSuperAdmin() && isset($data['agency_id'])
+        $agencyId = $user->agitEnConsole() && isset($data['agency_id'])
             ? (int) $data['agency_id']
             : $user->agency_id;
 

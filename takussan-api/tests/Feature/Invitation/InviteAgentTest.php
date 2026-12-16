@@ -281,7 +281,11 @@ class InviteAgentTest extends TestCase
         $this->assertSame('agent', data_get($log->properties, 'role'));
     }
 
-    public function test_super_admin_bypass_works(): void
+    /**
+     * ADR-0144 — le super-admin n'invite plus dans une agence depuis `/app` : hors de la console, il est
+     * jugé sur ses seuls profils, et aucun ne l'ouvre ici.
+     */
+    public function test_le_super_admin_n_invite_pas_hors_de_la_console(): void
     {
         Mail::fake();
         $agency = Agency::factory()->create(['kind' => AgencyKind::Standard]);
@@ -292,6 +296,8 @@ class InviteAgentTest extends TestCase
             'role' => 'agent',
             'first_name' => 'A',
             'last_name' => 'B',
-        ])->assertStatus(201);
+        ])->assertForbidden();
+        $this->assertSame(0, Invitation::query()->where('email', 'sa@example.com')->count());
+        Mail::assertNothingQueued();
     }
 }

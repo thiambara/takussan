@@ -7,6 +7,7 @@ use App\Models\Enums\Capability;
 use App\Models\Property;
 use App\Models\User;
 use App\Policies\BasePolicy;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -137,15 +138,29 @@ class BasePolicyTest extends TestCase
         $this->assertFalse($this->policy->delete($user, $property));
     }
 
-    public function test_super_admin_bypasses_all_policy_checks_via_gate_before(): void
+    /**
+     * ADR-0144 — `Gate::before` n'ouvre tout au super-admin que dans la console. Hors requête de la console,
+     * il est jugé sur ses profils : ici le bailleur de l'agence que la fabrique lui donne, verdict pour verdict.
+     */
+    public function test_super_admin_bypasses_policy_checks_via_gate_before_only_in_the_console(): void
     {
         $user = $this->userWithRole('super_admin');
+        $owner = $this->userWithRole('owner');
         $property = new Property;
 
-        $this->assertTrue($user->can('viewAny', Property::class));
-        $this->assertTrue($user->can('create', Property::class));
-        $this->assertTrue($user->can('update', $property));
-        $this->assertTrue($user->can('delete', $property));
+        $verdicts = fn (User $u): array => [
+            $u->can('viewAny', Property::class), $u->can('create', Property::class),
+            $u->can('update', $property), $u->can('delete', $property),
+        ];
+        $this->assertContains(false, $verdicts($owner), 'témoin : le bailleur n\'a pas tout');
+        $this->assertSame($verdicts($owner), $verdicts($user));
+
+        ConsoleCourante::pendant(function () use ($user, $property): void {
+            $this->assertTrue($user->can('viewAny', Property::class));
+            $this->assertTrue($user->can('create', Property::class));
+            $this->assertTrue($user->can('update', $property));
+            $this->assertTrue($user->can('delete', $property));
+        });
     }
 
     public function test_user_without_any_role_is_denied_via_policy(): void

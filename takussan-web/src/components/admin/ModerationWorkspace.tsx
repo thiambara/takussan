@@ -69,12 +69,12 @@ const PAR_PAGE = 20;
 const REQUETE_DEUX_COLONNES = '(width >= 80rem)';
 const PAGE_DES_BIENS = '/app/agency/moderation/properties';
 
+/**
+ * L'admin d'une agence `standard`, que l'API cloisonne à son agence — et qui ne tranche pas les avis portés
+ * sur l'agence elle-même (TCK-597). La variante « toute la plateforme » du super-admin (`platform`) a disparu
+ * (TCK-3091, ADR-0144 § 5) : la plateforme modère par la console.
+ */
 interface ModerationWorkspaceProps {
-  /**
-   * Super-admin : toute la plateforme. Sinon l'admin d'une agence `standard`, que l'API cloisonne
-   * à son agence — et qui ne tranche pas les avis portés sur l'agence elle-même (TCK-597).
-   */
-  readonly platform?: boolean;
   /** Le nom qui signe la réponse publique (`null` : illisible). */
   readonly agencyName?: string | null;
 }
@@ -96,7 +96,7 @@ const publiableParLot = (avis: ModerationReview) => avis.status === 'pending' &&
  * se coche sans attendre que les avis à risque soient tous lus. `meta.risk_counts` est calculé avant
  * le filtre de risque : chaque lecture porte les deux comptes.
  */
-export function ModerationWorkspace({ platform = false, agencyName = null }: ModerationWorkspaceProps = {}) {
+export function ModerationWorkspace({ agencyName = null }: ModerationWorkspaceProps = {}) {
   const t = useTranslations('admin.moderation.workspace');
   const tFile = useTranslations('admin.moderation.file');
   const tPage = useTranslations('admin.pages.moderation');
@@ -541,11 +541,9 @@ export function ModerationWorkspace({ platform = false, agencyName = null }: Mod
               </p>
             )}
             <div className="pt-2">{voirLesSuivants(q, total, groupe.length)}</div>
-            {platform ? null : (
-              <p className="px-4 py-4 text-center text-ui text-muted-foreground" data-testid="moderation-agency-scope">
-                {tFile('notePlateforme')}
-              </p>
-            )}
+            <p className="px-4 py-4 text-center text-ui text-muted-foreground" data-testid="moderation-agency-scope">
+              {tFile('notePlateforme')}
+            </p>
           </>
         )}
         {avecLot && selection.length > 0 ? (
@@ -657,11 +655,9 @@ export function ModerationWorkspace({ platform = false, agencyName = null }: Mod
       />
       <div className="flex flex-wrap items-center gap-2">
         {controlesDesFiltres(false)}
-        {platform ? null : (
-          <p className="ml-auto text-ui text-muted-foreground" data-testid="moderation-agency-scope">
-            {tFile('notePlateforme')}
-          </p>
-        )}
+        <p className="ml-auto text-ui text-muted-foreground" data-testid="moderation-agency-scope">
+          {tFile('notePlateforme')}
+        </p>
       </div>
       {messages}
       {etatDeLaFile ?? (

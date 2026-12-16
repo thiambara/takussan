@@ -20,7 +20,7 @@ class ContactLeadResponseStatsController extends Controller
         ContactLeadResponseStatsService $stats,
     ): JsonResponse {
         $user = $request->user();
-        $agencyId = $user->isSuperAdmin()
+        $agencyId = $user->agitEnConsole()
             ? (int) $request->validated('agency_id')
             : (int) $policy->agencyScopeFor($user);
 

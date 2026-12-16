@@ -77,28 +77,20 @@ class MediaAttachSuperAdminBypassTest extends ApiTestCase
     }
 
     /**
-     * LE test d'ablation. Il échoue en `403` sans le court-circuit super-admin
-     * de `authorizeAttach`, et lui seul : aucune policy, aucune Gate, aucun
-     * `user_id` ne peut le faire passer autrement.
+     * LE test d'ablation (ADR-0144) : hors de la console, le super-admin n'attache rien à une cible sans
+     * policy. Il passerait en `201` si l'étape 0 d'`authorizeAttach` se jugeait sur l'identité seule.
      */
-    public function test_super_admin_can_attach_media_to_a_target_without_policy(): void
+    public function test_hors_console_le_super_admin_n_attache_pas_a_une_cible_sans_policy(): void
     {
         $this->apiActingAsRole('super_admin');
         $dossier = $this->dossierSansPolicy();
 
-        $this->postDocument($dossier)
-            ->assertCreated()
-            ->assertJsonPath('data.model_type', KycDossier::class)
-            ->assertJsonPath('data.model_id', $dossier->id);
+        $this->postDocument($dossier)->assertForbidden();
 
-        $this->assertDatabaseCount('media', 1);
+        $this->assertDatabaseCount('media', 0);
     }
 
-    /**
-     * Le versant refus, sans quoi le test ci-dessus serait satisfait par un
-     * `authorizeAttach` qui autoriserait tout le monde. Le bypass est un
-     * bypass : il ouvre au super-admin, à personne d'autre.
-     */
+    /** Le versant refus pour un compte quelconque : la branche de repli n'ouvre à personne d'autre. */
     public function test_an_unrelated_user_is_still_forbidden(): void
     {
         Sanctum::actingAs(User::factory()->create());
@@ -133,7 +125,7 @@ class MediaAttachSuperAdminBypassTest extends ApiTestCase
         $this->assertFalse(
             Schema::hasColumn($dossier->getTable(), 'user_id'),
             '`kyc_dossiers` porte désormais une colonne `user_id` : la branche de repli '
-            .'autoriserait par propriété et ce test ne prouverait plus rien du bypass super-admin.'
+            .'autoriserait par propriété et ce test ne prouverait plus rien du court-circuit super-admin.'
         );
     }
 

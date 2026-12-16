@@ -30,7 +30,7 @@ class CommissionEntryController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_if(! $user->isSuperAdmin() && $user->staffAgencyId() === null, 403);
+        abort_if(! $user->agitEnConsole() && $user->staffAgencyId() === null, 403);
         $base = CommissionEntry::query()->visibleTo($user);
 
         $totals = (clone $base)

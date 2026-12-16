@@ -91,7 +91,7 @@ class PropertyRewriteModeration
         }
 
         $actor = auth()->user();
-        if (! $actor instanceof User || $actor->isSuperAdmin()) {
+        if (! $actor instanceof User || $actor->agitEnConsole()) {
             return false;
         }
 

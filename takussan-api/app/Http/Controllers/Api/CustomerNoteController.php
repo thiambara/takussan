@@ -55,7 +55,7 @@ class CustomerNoteController extends Controller
         abort_unless($note->customer_id === $customer->id, 404);
 
         $user = $request->user();
-        $ok = $user->isSuperAdmin() || $note->author_id === $user->id;
+        $ok = $user->agitEnConsole() || $note->author_id === $user->id;
         abort_unless($ok, 403);
 
         $note->delete();

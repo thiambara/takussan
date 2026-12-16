@@ -48,8 +48,11 @@ class ValeursEnListeConsolesAdminTest extends ApiTestCase
         }
     }
 
+    /** ADR-0144 — cette file est celle de l'agence dans `/app` : son admin la lit, plus le super-admin. */
     public function test_file_de_moderation_des_biens(): void
     {
+        $this->apiActingAsRole('agency_admin');
+
         $this->apiGet('/api/properties/moderation?filter[search][]=x')->assertOk();
     }
 

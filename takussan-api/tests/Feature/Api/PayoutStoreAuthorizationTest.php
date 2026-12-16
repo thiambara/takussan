@@ -128,7 +128,8 @@ class PayoutStoreAuthorizationTest extends TestCase
         $this->assertDatabaseCount('payouts', 1);
     }
 
-    public function test_a_super_admin_creates(): void
+    /** TCK-3090 (ADR-0144) — hors console, le super-admin sans profil d'agence n'est personnel d'aucune agence. */
+    public function test_a_super_admin_is_refused_outside_the_console(): void
     {
         // Sans agence : `actingAsRole()` en attacherait une, avec un profil owner implicite.
         // TCK-589 (vérification adverse B1) — un profil plateforme porte la 2FA sur toute action
@@ -137,10 +138,10 @@ class PayoutStoreAuthorizationTest extends TestCase
         $this->materializeRoleProfile($admin, 'super_admin');
         Sanctum::actingAs($admin);
 
-        // TCK-594 — sans profil d'agence, le super-admin désigne l'agence au nom de laquelle il verse.
-        $this->postJson('/api/payouts', $this->body() + ['agency_id' => $this->agency->id])->assertCreated();
+        // TCK-594 — il désignait l'agence au nom de laquelle il versait ; ce geste n'est plus le sien hors console.
+        $this->postJson('/api/payouts', $this->body() + ['agency_id' => $this->agency->id])->assertForbidden();
 
-        $this->assertDatabaseCount('payouts', 1);
+        $this->assertDatabaseCount('payouts', 0);
     }
 
     public function test_a_landlord_without_agency_is_refused(): void

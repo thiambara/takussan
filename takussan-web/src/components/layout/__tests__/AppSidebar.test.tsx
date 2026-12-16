@@ -138,7 +138,6 @@ const COMPTES: Record<Persona, Compte> = {
     agencyIsStandard: false,
   },
   prestataire: { roles: ['customer', 'service_provider'], agence: null },
-  plateforme: { roles: ['customer', 'super_admin'], agence: null },
 };
 
 const PERSONAS = Object.keys(COMPTES) as Persona[];
@@ -362,19 +361,7 @@ const MENU_ATTENDU: Record<Persona, { action: string | null; enTete?: string; gr
       ['Plus', true, 'Réservations', 'Visites', 'Mes favoris', 'Recherches sauvegardées', 'Baux', 'Calendrier'],
     ],
   },
-  plateforme: {
-    action: 'Publier un bien',
-    groupes: [
-      [null, false, 'Rapports', 'Messagerie'],
-      ['Activité', false, 'Demandes de contact', 'Visites', 'Réservations', 'Calendrier'],
-      ['Portefeuille', false, 'Biens', 'Propriétaires', 'Clients', 'Baux'],
-      // TCK-2489 (ADR-0090 §4) — le tableau de bord, groupe sans titre après le deuxième groupe titré.
-      [null, false, 'Tableau de bord'],
-      ['Finances', false, "Finances de l'agence", 'Commissions', 'Crédits', 'Abonnement'],
-      ['Agence', true, 'Équipe', 'Rôles', 'Agence', 'KYC agence', 'Modération avis', 'Modération biens', "Journal d'audit", 'Intégrations'],
-      ['Plus', true, 'Maintenance', 'Carnet prestataires', 'États des lieux', 'Documents', 'Avis reçus', 'Mes tâches', 'Mes favoris', 'Recherches sauvegardées'],
-    ],
-  },
+
 };
 
 /**
@@ -659,20 +646,31 @@ describe('TCK-2478 — la carte du client et le lien « Console plateforme »', 
     }
   });
 
-  it('plateforme : « Console plateforme » vers /super-admin, hors du menu', () => {
-    const { container } = renderSidebar('plateforme', '/app');
+  // ADR-0144 § 4 — sans profil d'agence, le super-admin est un client : la barre du client, et la ligne
+  // « Console plateforme », seul chemin vers la vue de toutes les agences.
+  it('un super-admin sans profil d’agence : la barre du client, et « Console plateforme » vers /super-admin, hors du menu', () => {
+    pathname = '/app';
+    const { container } = render(barre({ roles: ['customer', 'super_admin'], agence: null }));
     // TCK-2490 (ADR-0090 §6) — une ligne de statut : son nom est son texte visible, titre d'abord.
     expect(screen.getByRole('link', { name: /^Console plateforme/ })).toHaveAttribute('href', '/super-admin');
     expect(container.querySelector('[data-slot="menu"] a[href="/super-admin"]')).toBeNull();
+    expect(screen.getByRole('link', { name: /Mettre un bien en location/ })).toHaveAttribute('href', '/publish');
+    const hrefs = [...container.querySelectorAll('[data-slot="menu"] a')].map((a) => a.getAttribute('href'));
+    expect(hrefs.filter((h) => /^\/app\/(agency|properties|customers|owners|reports|leads)/.test(h ?? ''))).toEqual([]);
   });
 
-  // Revue de TCK-2478 — la console suit le rôle `super_admin`, pas le persona : un super-admin dont le
-  // profil actif est d'agence reçoit la disposition de l'admin d'agence, et perdait le lien.
-  it('un super-admin au profil actif d’agence garde « Console plateforme »', () => {
+  // Revue de TCK-2478 — la console suit le rôle `super_admin`, pas le persona. ADR-0144 — et rien d'autre :
+  // au profil actif d'admin d'agence, la barre est celle de l'admin, plus la seule ligne de la console.
+  it('un super-admin au profil actif d’agence : le menu de l’admin d’agence, et « Console plateforme »', () => {
     pathname = '/app';
-    render(
-      barre({ roles: ['customer', 'super_admin', 'agency_admin'], typeProfilActif: 'agency_admin', agence: 'standard', agencyIsStandard: true }),
-    );
+    const compte = { typeProfilActif: 'agency_admin' as const, agence: 'standard' as const, agencyIsStandard: true };
+    const menuDe = (container: HTMLElement) =>
+      [...container.querySelectorAll('[data-slot="menu"] a, [data-slot="action-principale"]')].map((a) => a.getAttribute('href'));
+    const admin = render(barre({ roles: ['customer', 'agency_admin'], ...compte }));
+    const attendu = menuDe(admin.container);
+    admin.unmount();
+    const { container } = render(barre({ roles: ['customer', 'super_admin', 'agency_admin'], ...compte }));
+    expect(menuDe(container)).toEqual(attendu);
     expect(screen.getByRole('link', { name: /^Console plateforme/ })).toHaveAttribute('href', '/super-admin');
   });
 
@@ -787,7 +785,7 @@ describe('AC3 — aria-current="page"', () => {
   // sur `/app/agency/moderation/properties`, « Modération avis » et « Modération biens » sont deux
   // préfixes valides, et une seule entrée s'allume (dans « Agence », ouvert par elle).
   it('les pages d’agence n’allument qu’UNE modération sur /app/agency/moderation/properties', () => {
-    renderSidebar('plateforme', '/app/agency/moderation/properties');
+    renderSidebar('admin-agence', '/app/agency/moderation/properties');
     expect(activeLabels()).toEqual(['Modération biens']);
   });
 });
@@ -1092,14 +1090,13 @@ describe('TCK-2490 — « Aujourd’hui » (ADR-0090 §3, reprend la bande de TC
     pendingVisitsMock.mockReturnValue({ data: { meta: { total: 2 } } });
     unhandledLeadsMock.mockReturnValue({ data: { meta: { total: 1 } } });
     // TCK-2479 (revue M5) — les deux files de modération aussi : une entrée qui remonterait selon
-    // elles (admin d'agence, plateforme) laissait l'AC2 verte.
+    // elles (admin d'agence) laissait l'AC2 verte.
     fileAvisMock.mockResolvedValue({ meta: { total: 5, pending_count: 5 } });
     fileBiensMock.mockResolvedValue({ meta: { total: 4, pending_count: 4 } });
   };
   /** Les deux files de modération sont de vraies requêtes : on attend leurs pastilles. */
   const PASTILLES_DE_MODERATION: Partial<Record<Persona, readonly string[]>> = {
     'admin-agence': ['Biens à valider, 4', 'Avis à modérer, 5'],
-    plateforme: ['Biens à valider, 4', 'Avis à modérer, 5'],
   };
 
   it('AC1 — agent, 3 messages et 2 visites : deux lignes, visites d’abord, vers la page filtrée', () => {
@@ -1153,21 +1150,17 @@ describe('TCK-2490 — « Aujourd’hui » (ADR-0090 §3, reprend la bande de TC
     expect(menu(apres)).toEqual(avant);
   });
 
-  it('AC2 — l’épreuve n’est pas vide : les files de modération chargées, l’admin d’agence et la plateforme ont leurs lignes', async () => {
-    chargerLesCompteurs();
-    const { unmount } = renderSidebar('plateforme', '/app');
-    await waitFor(() =>
-      // TCK-2490 — toutes les lignes non nulles : plus de coupe à quatre derrière « +N » (TCK-2489).
-      expect(noms()).toEqual(['Biens à valider, 4', 'Avis à modérer, 5', 'Demandes à traiter, 1', 'Visites à confirmer, 2', 'Conversations à traiter, 3']),
-    );
-    unmount();
+  it('AC2 — l’épreuve n’est pas vide : les files de modération chargées, l’admin d’agence a ses lignes', async () => {
     chargerLesCompteurs();
     renderSidebar('admin-agence', '/app');
-    await waitFor(() => expect(tousLesNoms()).toEqual(expect.arrayContaining(['Biens à valider, 4', 'Avis à modérer, 5'])));
+    await waitFor(() =>
+      // TCK-2490 — toutes les lignes non nulles : plus de coupe à quatre derrière « +N » (TCK-2489).
+      expect(noms()).toEqual(['Demandes à traiter, 1', 'Visites à confirmer, 2', 'Conversations à traiter, 3', 'Biens à valider, 4', 'Avis à modérer, 5']),
+    );
   });
 
   it('I3 — avis : le compteur est le TOTAL de la vue « En attente » où il mène, pas `pending_count`', async () => {
-    // Super-admin : 0 en attente, 2 signalés. `pending_count` (en attente + signalés) vaut 2, la vue
+    // Admin d'agence : 0 en attente, 2 signalés. `pending_count` (en attente + signalés) vaut 2, la vue
     // `?filter[moderation_status]=pending` est vide : aucune pastille.
     fileAvisMock.mockImplementation(async (_token, params) =>
       (params as { status?: string } | undefined)?.status === 'pending'
@@ -1175,7 +1168,7 @@ describe('TCK-2490 — « Aujourd’hui » (ADR-0090 §3, reprend la bande de TC
         : { meta: { total: 2, pending_count: 2 } },
     );
     fileBiensMock.mockResolvedValue({ meta: { total: 1, pending_count: 1 } });
-    const { container } = renderSidebar('plateforme', '/app');
+    const { container } = renderSidebar('admin-agence', '/app');
     // On attend la file des biens (même cadence) : celle des avis est alors revenue elle aussi.
     await waitFor(() => expect(noms()).toEqual(['Biens à valider, 1']));
     expect(fileAvisMock).toHaveBeenCalledWith(expect.anything(), { status: 'pending', perPage: 1 });
@@ -1295,7 +1288,7 @@ describe('TCK-2479 — « Démarrer » dans la barre (AC5)', () => {
   });
 
   // TCK-2614 (AC1, 2a) — l'agent et le prestataire ont désormais « Démarrer » : l'étape « Pièces » (ci-dessous).
-  it.each(['client', 'locataire', 'plateforme'] as const)('%s : ni groupe ni lecture', (persona) => {
+  it.each(['client', 'locataire'] as const)('%s : ni groupe ni lecture', (persona) => {
     demarrageMock.mockReturnValue(etapes('premier_bien', 'kyc', 'equipe'));
     renderSidebar(persona, '/app');
     expect(demarrageMock).not.toHaveBeenCalled();

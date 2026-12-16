@@ -203,7 +203,8 @@ class QuittanceDuBailleurAuSensDeViewTest extends TestCase
             'personnel de l\'agence du bail' => 200,
             'agent créateur en poste' => 200,
             'collaborateur manager encore personnel' => 200,
-            'super-admin' => 200,
+            // ADR-0144 — hors de la console, le super-admin n'a ni la quittance ni la lecture du bail.
+            'super-admin' => 403,
         ], $routes);
         $this->assertSame(['collaborateur manager encore personnel'], $divergences);
     }

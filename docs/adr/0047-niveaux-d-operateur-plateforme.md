@@ -1,6 +1,6 @@
 # ADR-0047 — Un opérateur plateforme agit par `/api/admin` selon son niveau ; toute route qui ne déclare rien reste au `super_admin`
 
-- **Statut** : Accepté, **amendé le 2026-12-03** (cf. § *Amendement du 2026-12-03 — changer le niveau d'un opérateur actif*)
+- **Statut** : Accepté, **amendé le 2026-12-03** (cf. § *Amendement du 2026-12-03 — changer le niveau d'un opérateur actif*) ; **§ 3 amendé le 2026-12-16 par [ADR-0144](0144-le-super-admin-n-a-la-vue-plateforme-que-dans-la-console.md)** : le court-circuit du `super_admin` et `Gate::before` ne valent que sous `/api/admin` (`User::agitEnConsole()`)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 - **Précise** : [ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md) (`Capability`

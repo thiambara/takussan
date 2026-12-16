@@ -229,11 +229,12 @@ class InviteOwnerTest extends TestCase
         $this->assertSame($agency->id, data_get($log->properties, 'agency_id'));
     }
 
-    public function test_super_admin_bypass_works_for_individual_agency_too(): void
+    /**
+     * ADR-0144 — le super-admin n'invite plus dans une agence depuis `/app` : hors de la console, il est
+     * jugé sur ses seuls profils, et aucun ne l'ouvre ici.
+     */
+    public function test_le_super_admin_n_invite_pas_hors_de_la_console(): void
     {
-        // super_admin is gated only by Gate::before bypass, not by the
-        // agency.kind rule (the controller uses $user->can()). This test
-        // documents the current behaviour for a future regression-guard.
         Mail::fake();
         $agency = Agency::factory()->create(['kind' => AgencyKind::Standard]);
         $this->actingAsRole('super_admin');
@@ -243,6 +244,8 @@ class InviteOwnerTest extends TestCase
             'first_name' => 'A',
             'last_name' => 'B',
             'owner_type' => 'individual',
-        ])->assertStatus(201);
+        ])->assertForbidden();
+        $this->assertSame(0, Invitation::query()->where('email', 'sa@example.com')->count());
+        Mail::assertNothingQueued();
     }
 }

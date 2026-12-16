@@ -7,7 +7,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { getToken } from '@/lib/session';
 import { getMeAction } from '@/app/actions/auth';
-import { isAdmin, isAgencyAdmin, isAgent, isSuperAdmin } from '@/lib/roles';
+import { isAdmin, isAgencyAdmin, isAgent } from '@/lib/roles';
 import { ApiError } from '@/lib/api';
 import { exigerRessource, lireClientDuRendu } from '@/lib/detail/ressource-de-detail';
 import {
@@ -56,7 +56,7 @@ export default async function Page({ params }: { params: Params }) {
   const canRevealIdNumber = isAdmin(roles);
   // P15.01 (TCK-2351) — inviter le client à créer son compte : un geste du personnel de l'agence
   // de la fiche, que l'API juge (`CustomerPolicy::invite`) ; le bailleur ne le voit pas.
-  const canInviteToAccount = isAgent(roles) || isAgencyAdmin(roles) || isSuperAdmin(roles);
+  const canInviteToAccount = isAgent(roles) || isAgencyAdmin(roles);
 
   const t = await getTranslations('crm.customerDetail');
 

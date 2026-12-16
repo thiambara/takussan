@@ -43,7 +43,7 @@ class StoreForAgencyReviewRequest extends BaseFormRequest
         // AVANT le passe-droit du super-admin : un super-admin locataire écrit lui aussi son bail.
         $this->proof = app(ReviewEligibility::class)->forAgency($user, $agency);
 
-        return $this->proof !== null || $user->isSuperAdmin();
+        return $this->proof !== null || $user->agitEnConsole();
     }
 
     /** @return array<string, mixed> */

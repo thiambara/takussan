@@ -122,7 +122,6 @@ describe('TCK-2479 — « Démarrer » dans les dispositions et le menu composé
       'admin-agence': 'espace',
       hote: 'espace',
       prestataire: 'espace',
-      plateforme: null,
     });
   });
 

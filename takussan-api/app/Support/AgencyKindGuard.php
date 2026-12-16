@@ -46,7 +46,7 @@ class AgencyKindGuard
      */
     public static function ensureStandardForNonGlobal(User $user, ?int $agencyId): void
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return;
         }
         if ($agencyId === null) {

@@ -30,9 +30,9 @@ use App\Http\Controllers\Api\Admin\PlatformAbilityController;
 use App\Http\Controllers\Api\Admin\PlatformPayoutController;
 use App\Http\Controllers\Api\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\Admin\PrivacyRequestController;
-use App\Http\Controllers\Api\Admin\PropertyCatalogController; // TCK-3053
+use App\Http\Controllers\Api\Admin\PropertyCatalogController;
 use App\Http\Controllers\Api\Admin\PropertyWithdrawController; // TCK-3053
-use App\Http\Controllers\Api\Admin\ReportingController;
+use App\Http\Controllers\Api\Admin\ReportingController; // TCK-3053
 use App\Http\Controllers\Api\Admin\SchedulerController;
 use App\Http\Controllers\Api\Admin\SuperAdminInvitationController;
 use App\Http\Controllers\Api\Admin\SystemMetricsController;
@@ -41,6 +41,8 @@ use App\Http\Controllers\Api\Admin\UserImpersonationController;
 use App\Http\Controllers\Api\Admin\UserLifecycleController;
 use App\Http\Controllers\Api\Admin\UserSupportController;
 use App\Http\Controllers\Api\Admin\WebhookLogController;
+use App\Http\Controllers\Api\DataExportDownloadController;
+use App\Http\Controllers\Api\KycDocumentController;
 use App\Http\Controllers\Api\ReportExportDownloadController;
 use App\Models\Enums\PlatformAbility;
 use Illuminate\Support\Facades\Route;
@@ -202,6 +204,10 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
         ->name('admin.users.impersonate');
     Route::post('users/{user}/data-exports', [DataExportController::class, 'store'])
         ->name('admin.users.data-exports.store');
+    // TCK-3090 (ADR-0144 § 5) — l'opérateur qui a demandé l'export d'un compte le télécharge par la console : sa
+    // branche de `DataExportDownloadController` ne vaut que sous `/api/admin`.
+    Route::get('data-exports/{dataExport}/download', DataExportDownloadController::class)
+        ->name('admin.data-exports.download');
     Route::post('impersonate/stop', [UserImpersonationController::class, 'stop'])
         ->name('admin.impersonate.stop');
 
@@ -276,6 +282,9 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin')->group(funct
     Route::post('properties/{property}/withdraw', PropertyWithdrawController::class)->name('admin.properties.withdraw');
 
     Route::get('kyc', [KycController::class, 'index'])->name('admin.kyc.index');
+    // TCK-3090 (ADR-0144 § 5) — la pièce d'un dossier, lue depuis la console : la vue plateforme ne vaut que sous
+    // `/api/admin`. AVANT `kyc/{dossier}`. Même contrôleur que `kyc.documents.show` (l'agence garde celle-ci).
+    Route::get('kyc/documents/{media}', KycDocumentController::class)->where('media', '[0-9]{1,18}')->name('admin.kyc.documents.show');
     Route::get('kyc/{dossier}', [KycController::class, 'show'])->name('admin.kyc.show');
     Route::post('kyc/{dossier}/verify', [KycController::class, 'verify'])->name('admin.kyc.verify');
     Route::post('kyc/{dossier}/reject', [KycController::class, 'reject'])->name('admin.kyc.reject');

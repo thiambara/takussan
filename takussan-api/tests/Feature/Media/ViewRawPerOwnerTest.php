@@ -6,6 +6,7 @@ use App\Http\Resources\MediaResource;
 use App\Models\Agency;
 use App\Models\Property;
 use App\Models\User;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -83,10 +84,12 @@ class ViewRawPerOwnerTest extends TestCase
         Sanctum::actingAs($nobody);
         $this->assertSigned([$a->id => false, $b->id => false]);
 
+        // ADR-0144 — le super-admin a `viewRaw` partout dans la console, nulle part hors d'elle.
         $root = User::factory()->create();
         $this->materializeRoleProfile($root, 'super_admin');
         Sanctum::actingAs($root);
-        $this->assertSigned([$a->id => true, $b->id => true]);
+        ConsoleCourante::pendant(fn () => $this->assertSigned([$a->id => true, $b->id => true]));
+        $this->assertSigned([$a->id => false, $b->id => false]);
     }
 
     /**
@@ -97,12 +100,13 @@ class ViewRawPerOwnerTest extends TestCase
      */
     public function test_the_decision_does_not_leak_between_users_on_the_same_media_instance(): void
     {
-        $this->photos($this->property($this->agency()), 2);
+        $admin = User::factory()->create();
+        $agence = $this->agency($admin);
+        $this->materializeRoleProfile($admin, 'agency_admin', $agence);
+        $this->photos($this->property($agence), 2);
         $media = Media::query()->orderBy('id')->get();
 
-        $root = User::factory()->create();
-        $this->materializeRoleProfile($root, 'super_admin');
-        Sanctum::actingAs($root);
+        Sanctum::actingAs($admin);
         foreach (MediaResource::collection($media)->resolve(request()) as $row) {
             $this->assertStringContainsString('signature=', (string) $row['url']);
         }
@@ -117,7 +121,10 @@ class ViewRawPerOwnerTest extends TestCase
 
     public function test_the_console_keeps_the_signed_original_for_view_raw_only(): void
     {
-        $property = $this->property($this->agency());
+        $admin = User::factory()->create();
+        $agence = $this->agency($admin);
+        $this->materializeRoleProfile($admin, 'agency_admin', $agence);
+        $property = $this->property($agence);
         $this->photos($property, 2);
 
         Sanctum::actingAs(User::factory()->create());
@@ -125,9 +132,7 @@ class ViewRawPerOwnerTest extends TestCase
             $this->assertStringNotContainsString('signature=', (string) $photo['original']);
         }
 
-        $root = User::factory()->create();
-        $this->materializeRoleProfile($root, 'super_admin');
-        Sanctum::actingAs($root);
+        Sanctum::actingAs($admin);
         foreach ($this->getJson("/api/properties/{$property->id}/media")->assertOk()->json('data') as $photo) {
             $this->assertStringContainsString('signature=', (string) $photo['original']);
         }

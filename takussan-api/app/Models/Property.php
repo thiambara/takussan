@@ -1278,7 +1278,7 @@ class Property extends AbstractModel implements HasMedia
             $viewer = request()->user();
             $profil = $viewer === null ? null : OwnerProfile::query()->find((int) $id, ['id', 'user_id', 'agency_id']);
             $lisible = $profil !== null && (
-                $viewer->isSuperAdmin()
+                $viewer->agitEnConsole()
                 || ($profil->agency_id !== null && (int) $profil->agency_id === $viewer->staffAgencyId())
                 || ($profil->user_id !== null && (int) $profil->user_id === (int) $viewer->id)
             );
@@ -1312,7 +1312,7 @@ class Property extends AbstractModel implements HasMedia
             $agent = $viewer === null ? null : User::query()->find((int) $id, ['id']);
             $lisible = $agent !== null && (
                 ($agencyId !== null && TeamMemberSheet::isMember($agencyId, (int) $agent->id))
-                || ($agencyId === null && $viewer->isSuperAdmin())
+                || ($agencyId === null && $viewer->agitEnConsole())
             );
             if (! $lisible) {
                 $q->whereRaw('1 = 0');

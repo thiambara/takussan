@@ -45,7 +45,7 @@ export default async function Layout({ children }: { readonly children: React.Re
   // TCK-2867 — « 12 mois » : du 1er du mois d'il y a onze mois à la fin du mois en cours.
   const douze = douzeDerniersMois();
   const periodeDouzeMois = t('descriptionPeriode', bornesLisibles(douze.debut, douze.fin, locale));
-  const personnel = contexte.persona === 'admin-agence' || contexte.persona === 'plateforme';
+  const personnel = contexte.persona === 'admin-agence';
   // TCK-2867 — « Agence ▾ » : la portée de l'admin d'agence (maquette e0), le nom de l'espace actif.
   const choixDeLAgence = contexte.persona === 'admin-agence' && nomDeLAgence ? nomDeLAgence : null;
   const exporter = ids.includes('exports') ? t('exporter') : null;

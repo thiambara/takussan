@@ -65,7 +65,7 @@ class DocumentPolicy extends BasePolicy
 
         // P218.06 (TCK-2295) — le téléverseur, selon la règle d'auteur (ADR-0031, amendement du
         // 2026-10-25, D3) : l'agent suspendu ou retiré n'y entre plus par sa seule signature.
-        if ($user->isSuperAdmin() || $this->televerseurGarde($user, $model, writing: false)) {
+        if ($user->agitEnConsole() || $this->televerseurGarde($user, $model, writing: false)) {
             return true;
         }
 
@@ -102,7 +102,7 @@ class DocumentPolicy extends BasePolicy
         }
 
         // P218.06 (TCK-2295) — `landlordWrites` gardé, et la règle d'auteur en écriture.
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || ($this->landlordWrites($user, $model->uploaded_by, $this->agencyOf($model))
                 && $this->televerseurGarde($user, $model, writing: true));
     }
@@ -131,7 +131,7 @@ class DocumentPolicy extends BasePolicy
             return $porteur instanceof Customer && $this->readsInternalOf($user, $porteur);
         }
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || ($this->landlordWrites($user, $model->uploaded_by, $agencyId)
                 && $this->televerseurGarde($user, $model, writing: true))
             || ($porteur && isset($porteur->user_id) && $this->landlordWrites($user, $porteur->user_id, $agencyId))
@@ -194,7 +194,7 @@ class DocumentPolicy extends BasePolicy
             return false;
         }
 
-        return $user->isSuperAdmin() || $this->isStaffOf($user, $customer->agency_id);
+        return $user->agitEnConsole() || $this->isStaffOf($user, $customer->agency_id);
     }
 
     /**
@@ -209,7 +209,7 @@ class DocumentPolicy extends BasePolicy
      */
     public static function restreindreAuxLecteursDInternes(Builder $query, User $user): Builder
     {
-        $superAdmin = $user->isSuperAdmin();
+        $superAdmin = $user->agitEnConsole();
         $agencyId = $superAdmin ? null : $user->staffAgencyId();
         $colonne = $query->getModel()->qualifyColumn('is_internal');
 
@@ -252,7 +252,7 @@ class DocumentPolicy extends BasePolicy
             return $this->readsInternalOf($user, $porteur);
         }
 
-        return $user->isSuperAdmin() || $this->isStaffOf($user, $this->agencyOf($model));
+        return $user->agitEnConsole() || $this->isStaffOf($user, $this->agencyOf($model));
     }
 
     /** L'agence du porteur : sa colonne `agency_id`, ou l'agence elle-même. Nulle pour un `User`. */
@@ -430,7 +430,7 @@ class DocumentPolicy extends BasePolicy
             $query->where('is_internal', false);
         }
 
-        if (! $user->isSuperAdmin() && app(self::class)->readsTarget($user, $target)) {
+        if (! $user->agitEnConsole() && app(self::class)->readsTarget($user, $target)) {
             // TCK-2909 — sur un profil, la branche du porteur n'ouvre pas les pièces KYC (`view`) : le
             // titulaire les liste par la règle d'auteur, jamais le personnel.
             return in_array($target::class, Document::PROFILE_TYPES, true)
@@ -471,7 +471,7 @@ class DocumentPolicy extends BasePolicy
             $autres = [];
             foreach ([$property, ...$baux->all()] as $cible) {
                 // Le super-admin reste sur ses téléversements (TCK-820), comme `listableOn`.
-                if (! $user->isSuperAdmin() && $policy->readsTarget($user, $cible)) {
+                if (! $user->agitEnConsole() && $policy->readsTarget($user, $cible)) {
                     $lisibles[$cible::class][] = (int) $cible->getKey();
                 } else {
                     $autres[$cible::class][] = (int) $cible->getKey();
@@ -510,7 +510,7 @@ class DocumentPolicy extends BasePolicy
      */
     public static function listableOnAgency(Builder $query, User $user): Builder
     {
-        $agencyId = $user->isSuperAdmin() ? null : $user->staffAgencyId();
+        $agencyId = $user->agitEnConsole() ? null : $user->staffAgencyId();
         if ($agencyId === null) {
             return $query->whereRaw('1 = 0');
         }
@@ -539,7 +539,7 @@ class DocumentPolicy extends BasePolicy
         // TCK-1062 (P64.03) — une pièce de profil vérifiée ne se supprime pas par son titulaire :
         // supprimée en douceur, son fichier partirait au bout de 90 jours (`media:cleanup`), contre
         // les 5 ans de la politique. Le super-admin garde le geste (décision du porteur, 2026-10-20).
-        if ($model instanceof Document && $model->is_verified && $model->isProfilePiece() && ! $user->isSuperAdmin()) {
+        if ($model instanceof Document && $model->is_verified && $model->isProfilePiece() && ! $user->agitEnConsole()) {
             return false;
         }
 
@@ -575,7 +575,7 @@ class DocumentPolicy extends BasePolicy
      */
     private function reaches(User $user, Model $documentable, bool $writing): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

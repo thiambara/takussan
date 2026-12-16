@@ -138,11 +138,12 @@ const PAGES: {
 
 /** Les rôles admis, page par page — la table de vérité, écrite une fois. */
 const ADMIS: Record<string, UserRole[]> = {
-  '/app/customers/new': ['agent', 'owner', 'agency_admin', 'super_admin'],
-  '/app/crm/pipeline': ['agent', 'owner', 'agency_admin', 'super_admin'],
+  // ADR-0144 § 4 — le rôle `super_admin` seul n'est admis nulle part dans `/app` : `TOUS` le porte, il est refusé.
+  '/app/customers/new': ['agent', 'owner', 'agency_admin'],
+  '/app/crm/pipeline': ['agent', 'owner', 'agency_admin'],
   // ⚠ Le bailleur est EXCLU ici, et ce n'est pas un oubli : l'écran de relance d'onboarding est
   // interne à l'agence. TCK-378 interdit explicitement d'élargir en factorisant les deux gardes.
-  '/app/leases/onboarding-pending': ['agent', 'agency_admin', 'super_admin'],
+  '/app/leases/onboarding-pending': ['agent', 'agency_admin'],
 };
 
 const TOUS: UserRole[] = ['customer', 'tenant', 'agent', 'agency_admin', 'owner', 'service_provider', 'super_admin'];
@@ -208,15 +209,4 @@ describe('TCK-378 — refus par redirection, jamais par interruption', () => {
       });
     });
   }
-
-  it('le super_admin sans agence est mené à la liste des baux, qui lui rend son écran « pas d’agence »', async () => {
-    // TCK-2644 — l'écran « pas d'agence » vit désormais sur `/app/leases` ((liste)/page.tsx, TCK-115) :
-    // la redirection n'en saute aucun, elle le précède.
-    getMeAction.mockResolvedValue({ id: '1', roles: ['super_admin'] as UserRole[], agency_id: null });
-    const { default: Layout } = await import('../leases/onboarding-pending/layout');
-    const { default: Page } = await import('../leases/onboarding-pending/page');
-    await expect(Layout({ children: null })).resolves.toBeTruthy();
-    await expect(Page()).rejects.toThrow(/NEXT_REDIRECT/);
-    expect(redirect).toHaveBeenCalledWith('/app/leases?vue=en_attente');
-  });
 });

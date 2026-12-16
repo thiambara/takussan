@@ -67,13 +67,14 @@ class PlatformPowerStepUpTest extends TestCase
 
     /**
      * TCK-600 (ADR-0047 §4) — même avec step-up, la route de rôle ne promeut plus : la cooptation
-     * est le seul chemin d'octroi (`SuperAdminGrantOnlyByCooptationTest`).
+     * est le seul chemin d'octroi (`SuperAdminGrantOnlyByCooptationTest`). ADR-0144 — la route est de
+     * `/app`, où le super-admin n'a que ses profils : elle le refuse avant même de lire le rôle demandé.
      */
     public function test_avec_step_up_le_super_admin_debloque_mais_ne_promeut_plus(): void
     {
         $this->actingAsRole('super_admin');
 
-        $this->promouvoir()->assertStatus(422);
+        $this->promouvoir()->assertForbidden();
         $this->debloquer()->assertOk();
         $this->assertFalse(PlatformProfile::query()->where('user_id', $this->cible->id)->exists());
     }

@@ -1,5 +1,4 @@
 import { getMeAction } from '@/app/actions/auth';
-import { isSuperAdmin } from '@/lib/roles';
 import { ModerationWorkspace } from '@/components/admin/ModerationWorkspace';
 import { garderPageAdmin } from '@/lib/access/pages-admin-server';
 import { resolveAgencyOrNull } from '@/lib/access/server-guards';
@@ -30,5 +29,5 @@ export default async function ModerationPage() {
   // Pour peindre une signature : une agence illisible rend « au nom de votre agence », pas une erreur.
   const agence = token && user.agency_id ? await resolveAgencyOrNull(token, user.agency_id, 'agency/moderation', 'affichage') : null;
 
-  return <ModerationWorkspace platform={isSuperAdmin(user.roles)} agencyName={agence?.name ?? null} />;
+  return <ModerationWorkspace agencyName={agence?.name ?? null} />;
 }

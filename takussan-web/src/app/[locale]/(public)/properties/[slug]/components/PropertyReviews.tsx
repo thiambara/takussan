@@ -203,7 +203,7 @@ export function canReplyToReview({
   propertyAgencyId: number | null | undefined;
 }): boolean {
   if (!userId) return false;
-  if (userRoles.includes('super_admin')) return true;
+  // TCK-3090 (ADR-0144) — le rôle `super_admin` n'ouvre rien hors de la console : répondre suit le bien.
   if (ownerId && userId === ownerId) return true;
   if (userAgencyId && propertyAgencyId && userAgencyId === propertyAgencyId) return true;
   return false;

@@ -27,35 +27,26 @@ class SuperAdminGrantOnlyByCooptationTest extends TestCase
     use OperateursPlateforme;
     use RefreshDatabase;
 
-    public function test_la_route_de_role_ne_cree_aucun_profil(): void
+    /**
+     * AC12. TCK-3090 (ADR-0144) — `/api/users/{id}/role` n'est pas une route de la console : le super-admin
+     * y est refusé dès l'autorisation (403, il était 422 à la validation). La règle gardée ne change pas :
+     * ni création, ni réactivation, ni promotion — un test pour les trois cibles.
+     */
+    public function test_la_route_de_role_ne_cree_ni_ne_reactive_ni_ne_promeut_un_profil_plateforme(): void
     {
         $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
         $cible = User::factory()->create();
-
-        $this->putJson("/api/users/{$cible->id}/role", ['role' => 'super_admin'])->assertStatus(422);
-
-        $this->assertSame(0, PlatformProfile::query()->where('user_id', $cible->id)->count());
-    }
-
-    public function test_la_route_de_role_ne_reactive_pas_un_profil_revoque(): void
-    {
-        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
         $revoque = $this->operateur(PlatformProfileLevel::SuperAdmin);
         $revokedAt = now()->subDay()->startOfSecond();
         $revoque->platformProfile->forceFill(['revoked_at' => $revokedAt])->save();
-
-        $this->putJson("/api/users/{$revoque->id}/role", ['role' => 'super_admin'])->assertStatus(422);
-
-        $this->assertTrue($revokedAt->equalTo($revoque->platformProfile()->first()->revoked_at));
-    }
-
-    public function test_la_route_de_role_ne_promeut_pas_un_support(): void
-    {
-        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
         $support = $this->operateur(PlatformProfileLevel::Support);
 
-        $this->putJson("/api/users/{$support->id}/role", ['role' => 'super_admin'])->assertStatus(422);
+        foreach ([$cible, $revoque, $support] as $compte) {
+            $this->putJson("/api/users/{$compte->id}/role", ['role' => 'super_admin'])->assertForbidden();
+        }
 
+        $this->assertSame(0, PlatformProfile::query()->where('user_id', $cible->id)->count());
+        $this->assertTrue($revokedAt->equalTo($revoque->platformProfile()->first()->revoked_at));
         $this->assertSame(PlatformProfileLevel::Support, $support->platformProfile()->first()->level);
     }
 

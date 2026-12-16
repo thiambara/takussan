@@ -24,7 +24,7 @@ class TagController extends Controller
 
         // TCK-633 — hors console : les approuvés, plus les propositions de l'appelant.
         $appelant = $request->user();
-        if (! $appelant?->isSuperAdmin()) {
+        if (! $appelant?->agitEnConsole()) {
             $base->where(fn ($q) => $q
                 ->where('tags.status', ReferentialStatus::Approved->value)
                 ->orWhere(fn ($q) => $q->where('tags.status', ReferentialStatus::Pending->value)->where('tags.created_by_id', $appelant?->id)));
@@ -78,7 +78,7 @@ class TagController extends Controller
         // proposition en attente, que `tag_names` rattachait ensuite à un autre bien.
         $appelant = $request->user();
         abort_unless(
-            $appelant?->isSuperAdmin()
+            $appelant?->agitEnConsole()
                 || $tag->status === ReferentialStatus::Approved
                 || ($tag->status === ReferentialStatus::Pending && $appelant !== null && $tag->created_by_id === $appelant->id),
             404,
@@ -152,7 +152,7 @@ class TagController extends Controller
 
     private function authorizeWrite(Request $request): void
     {
-        abort_unless($request->user()?->isSuperAdmin(), 403);
+        abort_unless($request->user()?->agitEnConsole(), 403);
     }
 
     private function format(Tag $tag, ?int $agencyId = null): array

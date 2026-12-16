@@ -26,8 +26,7 @@ export default async function Page() {
       audience={audience}
       defaultMine={agent}
       persona={persona}
-      // TCK-591 (verif-591 N3, ADR-0034 §2) — le lien est celui du personnel d'une agence ; le
-      // super-admin garde la console, l'API lui refuse le lien.
+      // TCK-591 (verif-591 N3, ADR-0034 §2) — le lien est celui du personnel d'une agence.
       abonnement={isAgent(roles) || isAgencyAdmin(roles)}
     />
   );

@@ -112,7 +112,7 @@ class TaskController extends Controller
      */
     protected function authorizeAssignee(User $user, int $assigneeId, ?Model $parent): void
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             // TCK-1069 (P62.03) — sans `exists:` au FormRequest, un compte absent finirait en violation
             // de clé étrangère (500).
             abort_code_unless(User::query()->whereKey($assigneeId)->exists(), 422, 'task.assignee_not_staff');

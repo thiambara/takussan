@@ -38,7 +38,7 @@ final class InventairesLisibles
      */
     public static function restreindre(Builder $query, User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 
@@ -66,7 +66,7 @@ final class InventairesLisibles
 
     public static function peut(User $user, Inventory $inventory): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

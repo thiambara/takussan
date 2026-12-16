@@ -71,7 +71,7 @@ class PaymentHistory
             ->with('booking.property')
             ->when(in_array('payer', $includes, true), fn ($q) => $q->with(['booking.customer' => fn ($c) => $c->withTrashed()->with('user:id,preferred_language')]))
             ->when(in_array('landlord', $includes, true), fn ($q) => $q->with(['booking.property.owner' => fn ($u) => $u->withTrashed()]))
-            ->when(! $user->isSuperAdmin(), function ($q) use ($user): void {
+            ->when(! $user->agitEnConsole(), function ($q) use ($user): void {
                 // P233.01 (TCK-2241) — l'auteur encore membre de l'agence de la réservation, comme
                 // `BookingController::index` et `BookingPolicy::view` depuis TCK-2196 (ADR-0031, B.2).
                 $memberAgencyIds = app(MembershipCapabilityResolver::class)->memberAgencyIds($user);
@@ -94,7 +94,7 @@ class PaymentHistory
             ->with(['lease.property', 'lease.agency'])
             ->when(in_array('payer', $includes, true), fn ($q) => $q->with(['payer' => fn ($c) => $c->withTrashed()->with('user:id,preferred_language')]))
             ->when(in_array('landlord', $includes, true), fn ($q) => $q->with(['lease.landlord' => fn ($u) => $u->withTrashed()]))
-            ->when(! $user->isSuperAdmin(), function ($q) use ($user): void {
+            ->when(! $user->agitEnConsole(), function ($q) use ($user): void {
                 $q->whereHas('lease', function ($lq) use ($user): void {
                     $lq->where(function ($inner) use ($user): void {
                         // TCK-2181 (P217.03) — le bailleur du bail, comme `LeaseController::index` et la
@@ -624,7 +624,7 @@ class PaymentHistory
         // `LeasePaymentPolicy::remind` (super-admin, ou personnel de l'agence du bail), ligne par
         // ligne : `/lease-payments/{id}/reminders` refuse le bailleur et le locataire, cet include
         // ne leur rend pas davantage. L'agence de personnel se lit une fois pour la page.
-        $seesAll = $user?->isSuperAdmin() === true;
+        $seesAll = $user?->agitEnConsole() === true;
         $staffAgencyId = $seesAll ? null : $user?->staffAgencyId();
         $leasePayments->loadMissing('lease:id,agency_id');
         $readable = $leasePayments

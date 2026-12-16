@@ -121,7 +121,7 @@ class ModerationMoteurInjoignableTest extends TestCase
         $this->moteurInjoignable();
 
         // `type` change la visibilité de l'étiquette dans l'index : les biens sont réindexés.
-        $this->putJson("/api/tags/{$tag->id}", ['type' => TagType::Label->value])->assertStatus(500);
+        $this->putJson("/api/admin/tags/{$tag->id}", ['type' => TagType::Label->value])->assertStatus(500);
 
         $this->assertSame(TagType::Label, $tag->refresh()->type);
         $this->assertSame(1, $this->journalise('super_admin_tag_updated'));

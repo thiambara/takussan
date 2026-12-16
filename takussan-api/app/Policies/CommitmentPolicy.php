@@ -147,7 +147,7 @@ class CommitmentPolicy
     {
         $fil = $commitment->conversation;
 
-        return ! $user->isSuperAdmin()
+        return ! $user->agitEnConsole()
             && $fil instanceof Conversation
             && app(ConversationAccess::class)->allowsWriting($user, $fil);
     }

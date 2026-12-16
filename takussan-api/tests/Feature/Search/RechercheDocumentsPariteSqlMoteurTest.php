@@ -149,7 +149,7 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
     private function selonSql(User $lecteur): array
     {
         $lecteur = $lecteur->fresh();
-        $requete = $lecteur->isSuperAdmin()
+        $requete = $lecteur->agitEnConsole()
             ? DocumentPolicy::restreindreAuxLecteursDInternes(Document::query(), $lecteur)
             : DocumentPolicy::restreindreAuTeleverseur(Document::query(), $lecteur);
 
@@ -240,17 +240,14 @@ class RechercheDocumentsPariteSqlMoteurTest extends TestCase
         ]);
     }
 
+    /** ADR-0144 — hors de la console, le super-admin sans profil d'agence lit ce que lit tout compte : ce qui le concerne. */
     public function test_le_super_admin_sujet_d_une_fiche(): void
     {
         $superAdmin = User::factory()->create();
         $this->materializeRoleProfile($superAdmin, 'super_admin');
         $decor = $this->decor($superAdmin);
 
-        $internesRefuses = [
-            'interne d un bien A', 'interne fiche A dont il est le sujet', 'interne fiche B dont il est le sujet',
-            'interne fiche C dont il est le sujet', 'interne fiche A supprimée',
-        ];
-        $this->assertParite($superAdmin, $decor, array_values(array_diff(array_keys($decor), $internesRefuses)));
+        $this->assertParite($superAdmin, $decor, self::TOUJOURS);
     }
 
     /**

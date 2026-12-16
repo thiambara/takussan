@@ -259,20 +259,6 @@ class LeaseAbilitiesTest extends ApiTestCase
         $this->assertFalse($abilities['leave_review'], 'l\'avis est un geste du locataire');
     }
 
-    /** TCK-2642 — congé et avis sont des gestes de PARTIE : le super-admin, que `Gate::before` laisse tout faire, ne les reçoit pas. */
-    public function test_le_super_admin_ne_donne_ni_conge_ni_avis(): void
-    {
-        $lease = Lease::factory()->active()->create();
-        $operator = User::factory()->create();
-        $this->materializeRoleProfile($operator, 'super_admin');
-        $this->actingAs($operator, 'sanctum');
-
-        $abilities = $this->apiGet("/api/leases/{$lease->id}")->assertOk()->json('data.abilities');
-        $this->assertTrue($abilities['download_contract']);
-        $this->assertFalse($abilities['give_notice']);
-        $this->assertFalse($abilities['leave_review']);
-    }
-
     /** TCK-2642 — le locataire donne congé, joint un document, télécharge son contrat ; l'avis suit le statut que juge le dépôt. */
     public function test_les_gestes_du_locataire(): void
     {

@@ -77,6 +77,15 @@ class AuthorizationPrecedesValidationTest extends ApiTestCase
         $this->materializeRoleProfile($this->intrus, 'agent', Agency::factory()->create());
     }
 
+    /**
+     * L'acteur AUTORISÉ du second volet : l'admin de l'agence des fiches. ADR-0144 — le super-admin, qui
+     * jouait ce rôle, n'a plus de court-circuit hors de la console.
+     */
+    private function adminDeLAgence(): User
+    {
+        return $this->apiActingAsRole('agency_admin', ['agency' => $this->agency]);
+    }
+
     private function intrus(): User
     {
         $this->actingAs($this->intrus, 'sanctum');
@@ -100,7 +109,7 @@ class AuthorizationPrecedesValidationTest extends ApiTestCase
 
     public function test_property_visibility_still_validates_for_an_authorized_caller(): void
     {
-        $this->apiActingAsRole('super_admin');
+        $this->adminDeLAgence();
         $property = Property::factory()->create(['agency_id' => $this->agency->id]);
 
         $this->putJson("/api/properties/{$property->id}/visibility", ['visibility' => 'semi-publique'])
@@ -125,7 +134,7 @@ class AuthorizationPrecedesValidationTest extends ApiTestCase
 
     public function test_property_update_still_validates_for_an_authorized_caller(): void
     {
-        $this->apiActingAsRole('super_admin');
+        $this->adminDeLAgence();
         $property = Property::factory()->create(['agency_id' => $this->agency->id]);
 
         $this->putJson("/api/properties/{$property->id}", ['type' => 'chateau', 'price' => 'cher'])
@@ -190,7 +199,7 @@ class AuthorizationPrecedesValidationTest extends ApiTestCase
     #[DataProvider('routesDeBailEtDAgence')]
     public function test_lease_and_agency_writes_still_validate_for_an_authorized_caller(string $verbe, string $gabarit, array $corps, array $champs): void
     {
-        $this->apiActingAsRole('super_admin');
+        $this->adminDeLAgence();
         $chemin = $this->cheminDe($gabarit);
 
         $this->json(strtoupper($verbe), $chemin, $corps)
@@ -256,7 +265,7 @@ class AuthorizationPrecedesValidationTest extends ApiTestCase
     #[DataProvider('routesAutoriseesDansLeCorps')]
     public function test_policy_called_in_the_body_still_validates_for_an_authorized_caller(string $gabarit, array $corps, array $champs): void
     {
-        $this->apiActingAsRole('super_admin');
+        $this->adminDeLAgence();
         $chemin = $this->cheminAutoriseDansLeCorps($gabarit);
 
         $this->json($this->verbeDe($chemin), $chemin, $corps)
@@ -340,17 +349,17 @@ class AuthorizationPrecedesValidationTest extends ApiTestCase
 
     public function test_tag_creation_denies_before_it_validates(): void
     {
-        // `authorizeWrite()` : super-admin exclusivement.
+        // Le catalogue s'écrit dans la console (ADR-0144) : super-admin exclusivement.
         $this->intrus();
 
-        $this->postJson('/api/tags', [])->assertStatus(403);
+        $this->postJson('/api/admin/tags', [])->assertStatus(403);
     }
 
     public function test_tag_creation_still_validates_for_a_super_admin(): void
     {
         $this->apiActingAsRole('super_admin');
 
-        $this->postJson('/api/tags', [])
+        $this->postJson('/api/admin/tags', [])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['name']);
     }
@@ -404,7 +413,7 @@ class AuthorizationPrecedesValidationTest extends ApiTestCase
 
     public function test_export_still_validates_for_an_authorized_caller(): void
     {
-        $this->apiActingAsRole('super_admin');
+        $this->adminDeLAgence();
 
         $this->getJson('/api/export/payouts?format=docx&limit=0')
             ->assertStatus(422)

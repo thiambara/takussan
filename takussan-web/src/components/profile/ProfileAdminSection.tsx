@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import type { User, UserRole } from '@/types/user';
-import { getPrimaryRole } from '@/lib/roles';
+import { getPrimaryAgencyRole } from '@/lib/roles';
 import { buttonVariants } from '@/components/ui/button';
 import { entreeAdmin, liensDuProfil } from '@/lib/access/pages-admin';
 import { accesAdmin } from '@/lib/access/pages-admin-server';
@@ -35,7 +35,7 @@ export async function ProfileAdminSection({ user }: ProfileAdminSectionProps) {
   const t = await getTranslations('profile.admin');
   const tRoles = await getTranslations('profile.roles');
   const tNav = await getTranslations('nav.admin');
-  const primaryRole = getPrimaryRole(user.roles);
+  const primaryRole = getPrimaryAgencyRole(user.roles);
   const solo = acces.espaceIndividuel;
   // Le lien principal mène déjà à la première page : on ne le répète pas en lien secondaire.
   const liens = liensDuProfil(acces).filter((lien) => lien.chemin !== entree.href);

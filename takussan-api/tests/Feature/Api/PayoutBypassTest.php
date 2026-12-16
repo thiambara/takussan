@@ -552,11 +552,12 @@ class PayoutBypassTest extends TestCase
             ->assertStatus(422)->assertJsonPath('code', 'payout.individual_third_party');
         $this->assertSame(0, Payout::query()->count());
 
-        // L'hôte lui-même, payé par la plateforme, reste permis.
+        // L'hôte lui-même, payé par la plateforme, reste permis. TCK-3090 (ADR-0144) — un autre admin de
+        // l'agence le prépare (le bénéficiaire ne prépare pas le sien) : le super-admin n'émet plus hors console.
         OwnerProfile::factory()->create(['user_id' => $host->id, 'agency_id' => $agency->id]);
         $own = $this->leasePayment($this->leaseOf($agency, $host, 0), 80_000);
-        $this->actingAsRole('super_admin');
-        $this->postJson('/api/payouts', ['landlord_id' => $host->id, 'agency_id' => $agency->id, 'lease_payment_ids' => [$own->id]])
+        $this->actingWithStepUp($this->agencyAdmin($agency));
+        $this->postJson('/api/payouts', ['landlord_id' => $host->id, 'lease_payment_ids' => [$own->id]])
             ->assertCreated();
     }
 

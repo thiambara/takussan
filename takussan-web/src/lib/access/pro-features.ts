@@ -66,8 +66,8 @@ export const PRO_ROUTES: ReadonlySet<string> = new Set([
 
 /**
  * `true` when the user can see the entry in the sidebar but cannot use
- * it yet because the agency hasn't been upgraded. Super-admins are
- * never locked. Roles that don't see the entry at all are unaffected
+ * it yet because the agency hasn't been upgraded. Le super-admin n'en est
+ * plus exempté (TCK-3091, ADR-0144 § 4) : son profil actif décide, comme pour tous. Roles that don't see the entry at all are unaffected
  * (the item isn't pushed by `buildNavItems` in the first place).
  *
  * TCK-284 — le cadenas couvre les `agent` en plus des `agency_admin`, et ce
@@ -88,7 +88,6 @@ export function isProRouteLocked(
   href: string,
 ): boolean {
   if (!PRO_ROUTES.has(href)) return false;
-  if (user.roles.includes('super_admin')) return false;
   if (!user.roles.includes('agency_admin') && !user.roles.includes('agent')) return false;
   return agencyIsStandard !== true;
 }

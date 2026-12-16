@@ -30,7 +30,6 @@ import {
   isCustomerOnly,
   isOwner,
   isServiceProvider,
-  isSuperAdmin,
   isTenant,
 } from '@/lib/roles';
 import type { UserRole } from '@/types/user';
@@ -111,9 +110,9 @@ function personnel(roles: UserRole[]): boolean {
   return isAgent(roles) || isAdmin(roles);
 }
 
-/** P152.03 — « Publier » sous `properties.create` ; le super-admin passe tout, sans lecture. */
+/** P152.03 — « Publier » sous `properties.create`, pour tous (le super-admin compris, TCK-3091, ADR-0144). */
 function peutPublier({ roles, capacites }: ContexteDeMenu): boolean {
-  return personnel(roles) && (isSuperAdmin(roles) || (capacites ?? []).includes('properties.create'));
+  return personnel(roles) && (capacites ?? []).includes('properties.create');
 }
 
 /** TCK-492 — `isCustomerOnly`, jamais `isCustomer` : `customer` est le plancher de tout compte. */
@@ -130,7 +129,7 @@ function client({ roles }: ContexteDeMenu): boolean {
  * (`MembershipCapabilityResolver::resolveAgencyScoped`) : ni l'un ni l'autre ne dit QUEL profil ouvre
  * la page. Seul, ce chemin rangeait donc les pages d'agence sous « Plus » d'un bailleur ou d'un agent
  * qui est aussi admin, au lieu de « Aussi administrateur ». La page revient au profil d'admin :
- *  · le persona admin (ou le super-admin) l'ouvre ;
+ *  · le persona admin l'ouvre ;
  *  · un persona sans rôle d'admin ne l'ouvre que si AUCUN profil d'admin n'est dans l'espace — alors
  *    seule sa propre délégation a pu la mettre dans `cheminsAdmin` (TCK-1412, `ouvertePar`). Sans
  *    cette branche, l'agent délégué perdait « Équipe » : ni lui ni l'union ne sont admins.
@@ -309,7 +308,7 @@ const TABLE = [
   // TCK-379 — aucun tableau de bord pour le prestataire (`docs/features.md` §2.5).
   // TCK-2628 (ADR-0096 § 3) — « Rapports » remplace « Statistiques », « Vue agence », « Indicateurs »,
   // « Alertes » et « Exports », devenus des onglets (`lib/navigation/rapports.ts`). La condition est celle
-  // de la table des onglets : une persona qui a une vue d'ensemble (admin, agent, bailleur, hôte, plateforme)
+  // de la table des onglets : une persona qui a une vue d'ensemble (admin, agent, bailleur, hôte)
   // — la garde de `/app/reports` (`garderLesRapports`) juge la même chose. Le locataire, le client et le
   // prestataire n'en ont pas (AC6).
   { id: 'rapports', href: '/app/reports', cle: 'reports', icone: BarChart3, accessible: ({ roles }) => isAdmin(roles) || isAgent(roles) || isOwner(roles) },

@@ -35,7 +35,7 @@ class PropertyModerationService
     public function approve(Property $property, User $admin): Property
     {
         abort_code_if(
-            $property->isUnderPlatformHold() && ! $admin->isSuperAdmin(),
+            $property->isUnderPlatformHold() && ! $admin->agitEnConsole(),
             403,
             'moderation.platform_hold'
         );

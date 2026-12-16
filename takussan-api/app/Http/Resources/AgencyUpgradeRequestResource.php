@@ -55,7 +55,7 @@ class AgencyUpgradeRequestResource extends BaseResource
             // TCK-601 (C) — au super-admin SEUL : un autre identifiant d'agence qui coïncide est un
             // signal de revue, et l'admin de l'agence n'a pas à savoir qui d'autre porte ce RIB.
             'shared_identifiers' => $this->when(
-                $request->user()?->isSuperAdmin() === true,
+                $request->user()?->agitEnConsole() === true,
                 fn () => SharedLegalIdentifierDetector::forRequestCycle($request)->forRequest($this->resource),
             ),
         ];

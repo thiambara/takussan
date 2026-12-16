@@ -161,7 +161,7 @@ class InvitationController extends Controller
      */
     protected function visibleScope(User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return Invitation::query();
         }
 

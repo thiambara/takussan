@@ -11,8 +11,10 @@ use Tests\TestCase;
 
 /**
  * TCK-633 (AC4) — un indépendant ne facture pas de frais d'agence. Le champ est retiré du
- * formulaire (tâche 21) ET refusé par l'API, à la création comme à la modification, que l'appel
- * vienne de l'agent ou d'un super-admin qui crée pour son compte.
+ * formulaire (tâche 21) ET refusé par l'API, à la création comme à la modification.
+ *
+ * TCK-3090 (ADR-0144) — le cas du super-admin qui nommait l'agence indépendante est parti : hors console,
+ * il ne nomme plus d'agence (`StorePropertyRequest` retient celle de son profil).
  */
 class AgencyFeeIndividualTest extends TestCase
 {
@@ -51,16 +53,6 @@ class AgencyFeeIndividualTest extends TestCase
         $this->actingAsRole('agent', ['agency_id' => Agency::factory()->create(['moderation_required' => false])->id]);
 
         $this->postJson('/api/properties', $this->location(['agency_fee_months' => 1]))->assertCreated();
-    }
-
-    public function test_le_super_admin_qui_cree_pour_un_independant_est_refuse_aussi(): void
-    {
-        $independant = Agency::factory()->individual()->create(['moderation_required' => false]);
-        $this->actingAsRole('super_admin');
-
-        $this->postJson('/api/properties', $this->location(['agency_id' => $independant->id, 'agency_fee_months' => 1]))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('agency_fee_months');
     }
 
     public function test_la_modification_d_un_bien_d_independant_refuse_les_frais(): void

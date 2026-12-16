@@ -63,7 +63,7 @@ class AgencyUpgradeRequestPolicy
      */
     public function approve(User $user, AgencyUpgradeRequest $request): bool
     {
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**
@@ -71,7 +71,7 @@ class AgencyUpgradeRequestPolicy
      */
     public function reject(User $user, AgencyUpgradeRequest $request): bool
     {
-        return $user->isSuperAdmin();
+        return $user->agitEnConsole();
     }
 
     /**

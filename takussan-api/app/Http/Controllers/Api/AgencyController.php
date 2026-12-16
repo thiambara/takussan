@@ -235,7 +235,7 @@ class AgencyController extends Controller
 
     private function visibleAgencyQuery(User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return Agency::query();
         }
 
@@ -246,7 +246,7 @@ class AgencyController extends Controller
 
     private function canViewAgency(User $user, Agency $agency): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

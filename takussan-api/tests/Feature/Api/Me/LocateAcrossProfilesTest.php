@@ -184,13 +184,15 @@ class LocateAcrossProfilesTest extends TestCase
         $this->assertFalse($attributs->has('active_profile'));
     }
 
-    public function test_le_super_admin_n_a_rien_a_localiser(): void
+    /** TCK-3090 (ADR-0144 § 4) — dans `/app`, le super-admin localise comme tout compte : par ses profils. */
+    public function test_le_super_admin_localise_par_ses_profils_comme_tout_compte(): void
     {
-        [$user] = $this->agentDesDeuxAgences();
+        [$user, , $aThies] = $this->agentDesDeuxAgences();
         PlatformProfile::factory()->superAdmin()->create(['user_id' => $user->id]);
         $bien = Property::factory()->create(['agency_id' => $this->thies->id]);
 
-        $this->locate($user, 'bien', $bien->id)->assertNotFound();
+        $this->locate($user, 'bien', $bien->id)->assertOk()->assertJsonPath('data.profile_id', "agent:{$aThies->id}");
+        $this->locate($user, 'bien', Property::factory()->create(['agency_id' => Agency::factory()->create()->id])->id)->assertNotFound();
     }
 
     /** @return array<string, array{0: string, 1: Closure(Agency): Model}> */

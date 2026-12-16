@@ -31,7 +31,7 @@ class UpdateUserRoleRequest extends BaseFormRequest
         if ($actor === null) {
             return false;
         }
-        if ($actor->isSuperAdmin()) {
+        if ($actor->agitEnConsole()) {
             return true;
         }
 

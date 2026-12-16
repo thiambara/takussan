@@ -99,7 +99,7 @@ class PropertyBulkAssignService
             || $user->hasProfileAt($agencyId, AgentProfile::class)
             || $user->hasProfileAt($agencyId, AgencyAdminProfile::class)
         );
-        $admise = $target !== null && ($actor->isSuperAdmin() || $membre($target));
+        $admise = $target !== null && ($actor->agitEnConsole() || $membre($target));
 
         abort_code_unless($admise, 422, 'user.not_in_active_agency');
 

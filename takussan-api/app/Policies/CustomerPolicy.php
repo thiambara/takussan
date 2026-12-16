@@ -55,7 +55,7 @@ class CustomerPolicy extends BasePolicy
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -80,7 +80,7 @@ class CustomerPolicy extends BasePolicy
      */
     public function create(User $user): bool
     {
-        return $user->isSuperAdmin() || $user->staffAgencyId() !== null;
+        return $user->agitEnConsole() || $user->staffAgencyId() !== null;
     }
 
     /**
@@ -109,7 +109,7 @@ class CustomerPolicy extends BasePolicy
      */
     public function viewVisitReports(User $user, Customer $customer): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || ($this->view($user, $customer)
                 && PersonnelDeLAgence::personnelActifDe($user, $customer->agency_id));
     }
@@ -133,7 +133,7 @@ class CustomerPolicy extends BasePolicy
      */
     public function viewAgencyPipeline(User $user): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
         $agencyId = $user->staffAgencyId();

@@ -57,7 +57,7 @@ class SubscriptionController extends Controller
     private function readsTeamQuota(Request $request, mixed $agencyId): bool
     {
         $user = $request->user();
-        if ($user->isSuperAdmin() || ! $agencyId) {
+        if ($user->agitEnConsole() || ! $agencyId) {
             return true;
         }
 

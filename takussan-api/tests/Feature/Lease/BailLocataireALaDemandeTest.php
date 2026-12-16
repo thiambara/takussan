@@ -20,8 +20,9 @@ use Tests\TestCase;
  * `fields[customers]` seulement `id` et les clés demandées. Avant, `show` chargeait `tenant` d'office
  * et rendait `CustomerResource` entier (téléphone, e-mail…) à tout lecteur du bail, `include` ou non.
  *
- * Les quatre lecteurs de `LeasePolicy::view` : le bailleur du bien (ici SUSPENDU, qui garde la
- * lecture), le personnel de l'agence, le locataire du bail et le super-admin. Le locataire compte
+ * Les trois lecteurs de `LeasePolicy::view` dans `/app` : le bailleur du bien (ici SUSPENDU, qui garde la
+ * lecture), le personnel de l'agence et le locataire du bail (le super-admin n'en est plus un hors de la
+ * console, ADR-0144). Le locataire compte
  * double : `LeasePolicy::view` lit `$lease->tenant` pour le reconnaître, ce qui charge la relation
  * avant le rendu — un `show` qui se fierait à `whenLoaded('tenant')` la rendrait sans `include`.
  */
@@ -32,8 +33,6 @@ class BailLocataireALaDemandeTest extends TestCase
     private Lease $lease;
 
     private Customer $tenant;
-
-    private User $superAdmin;
 
     protected function setUp(): void
     {
@@ -61,9 +60,6 @@ class BailLocataireALaDemandeTest extends TestCase
 
         // Le bailleur du bien, suspendu dans l'agence : il garde la lecture de son bail.
         OwnerProfile::query()->where('user_id', $this->landlord->id)->update(['status' => OwnerProfileStatus::Blocked->value]);
-
-        $this->superAdmin = User::factory()->create(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET]);
-        $this->materializeRoleProfile($this->superAdmin, 'super_admin');
     }
 
     /** @return array<string, User> */
@@ -73,7 +69,6 @@ class BailLocataireALaDemandeTest extends TestCase
             'bailleur suspendu' => $this->landlord->fresh(),
             'personnel' => $this->agent->fresh(),
             'locataire' => $this->client->fresh(),
-            'super-admin' => $this->superAdmin->fresh(),
         ];
     }
 
@@ -85,7 +80,7 @@ class BailLocataireALaDemandeTest extends TestCase
         return $this->getJson("/api/leases/{$this->lease->id}{$requete}")->assertOk();
     }
 
-    /** AC1 — sans `include=tenant`, la clé `tenant` est absente, pour chacun des quatre lecteurs. */
+    /** AC1 — sans `include=tenant`, la clé `tenant` est absente, pour chacun des trois lecteurs. */
     public function test_sans_include_la_cle_tenant_est_absente(): void
     {
         foreach ($this->lecteurs() as $qui => $lecteur) {
@@ -173,7 +168,6 @@ class BailLocataireALaDemandeTest extends TestCase
             'bailleur suspendu' => $communes,
             'personnel' => self::CLES_DU_PERSONNEL,
             'locataire' => $communes,
-            'super-admin' => self::CLES_DU_PERSONNEL,
         ];
 
         foreach ($this->lecteurs() as $qui => $lecteur) {

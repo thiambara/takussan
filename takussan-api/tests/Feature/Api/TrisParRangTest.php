@@ -3,10 +3,12 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Agency;
+use App\Models\Customer;
 use App\Models\Enums\TaskPriority;
 use App\Models\Task;
 use App\Models\ThresholdAlert;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Tests\TestCase;
 
 /**
@@ -18,6 +20,23 @@ class TrisParRangTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * ADR-0144 — le tri se lit par l'admin d'une agence, sur ses tâches dans cette agence : dans `/app`, le
+     * super-admin n'est que ses profils.
+     */
+    private function adminEtTaches(TaskPriority ...$priorites): Collection
+    {
+        $agency = Agency::factory()->create();
+        $customer = Customer::factory()->create(['agency_id' => $agency->id]);
+        $admin = $this->actingAsRole('agency_admin', ['agency' => $agency]);
+
+        // « Mes tâches » : celles que l'admin a créées.
+        return collect($priorites)->map(fn (TaskPriority $p) => Task::factory()->create([
+            'priority' => $p, 'taskable_type' => Customer::class, 'taskable_id' => $customer->id,
+            'created_by_id' => $admin->id,
+        ]));
+    }
+
     /** @return array<int,string> */
     private function lire(string $url, string $cle): array
     {
@@ -26,10 +45,7 @@ class TrisParRangTest extends TestCase
 
     public function test_les_taches_se_trient_par_rang_de_priorite(): void
     {
-        foreach ([TaskPriority::Medium, TaskPriority::High, TaskPriority::Low] as $priorite) {
-            Task::factory()->create(['priority' => $priorite]);
-        }
-        $this->actingAsRole('super_admin');
+        $this->adminEtTaches(TaskPriority::Medium, TaskPriority::High, TaskPriority::Low);
 
         $this->assertSame(['low', 'medium', 'high'], $this->lire('/api/tasks?sort=priority', 'priority'));
         $this->assertSame(['high', 'medium', 'low'], $this->lire('/api/tasks?sort=-priority', 'priority'));
@@ -49,7 +65,7 @@ class TrisParRangTest extends TestCase
                 'cooldown_hours' => 24,
             ]);
         }
-        $this->actingAsRole('super_admin');
+        $this->actingAsRole('agency_admin', ['agency' => $agency]);
 
         $this->assertSame(['info', 'warning', 'critical'], $this->lire('/api/threshold-alerts?sort=severity', 'severity'));
         $this->assertSame(['critical', 'warning', 'info'], $this->lire('/api/threshold-alerts?sort=-severity', 'severity'));
@@ -57,9 +73,8 @@ class TrisParRangTest extends TestCase
 
     public function test_les_taches_de_meme_priorite_se_departagent_dans_le_sens_du_tri(): void
     {
-        $taches = collect(range(1, 4))->map(fn () => Task::factory()->create(['priority' => TaskPriority::High]));
+        $taches = $this->adminEtTaches(...array_fill(0, 4, TaskPriority::High));
         $taches->first()->update(['title' => 'Relue']);
-        $this->actingAsRole('super_admin');
 
         $ids = $taches->pluck('id')->sort()->values()->all();
 

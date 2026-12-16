@@ -14,7 +14,7 @@ final class AuditScope
 {
     public static function apply(Builder $query, User $user, ?int $agencyId): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 

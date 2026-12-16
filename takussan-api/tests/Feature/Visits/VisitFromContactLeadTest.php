@@ -9,10 +9,10 @@ use App\Models\Enums\AgencyRoleBaseType;
 use App\Models\Enums\Capability;
 use App\Models\Enums\ContactLeadChannel;
 use App\Models\Enums\VisitStatus;
-use App\Models\Profiles\PlatformProfile;
+use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\PropertyContactLead;
 use App\Models\PropertyVisit;
-use App\Models\User;
 use App\Services\Membership\SystemRoleCapabilities;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -226,21 +226,36 @@ class VisitFromContactLeadTest extends ApiTestCase
         $this->assertNull($lead->fresh()->handled_at);
     }
 
-    /** Le super-admin convertit toute demande, mais pas vers le bien d'une autre agence que la sienne → 403. */
-    public function test_le_bien_doit_etre_de_l_agence_de_la_demande_meme_pour_le_super_admin(): void
+    /**
+     * Même qui peut convertir la demande ET gère le bien donné ne rattache pas à la demande le bien d'une
+     * autre agence : seule l'égalité des agences refuse. L'acteur est personnel de Y (profil actif) et
+     * bailleur, dans X, du bien que vise la demande, qui lui est adressée.
+     */
+    public function test_le_bien_doit_etre_de_l_agence_de_la_demande_meme_pour_qui_peut_convertir(): void
     {
         $x = $this->agence();
-        $lead = PropertyContactLead::factory()->create(['property_id' => $this->bienDe($x)->id, 'agency_id' => $x->id]);
-        $super = User::factory()->create();
-        PlatformProfile::factory()->superAdmin()->create(['user_id' => $super->id]);
-        $this->assertTrue($super->fresh()->can('convert', $lead));
+        $y = $this->agence();
+        $acteur = $this->personnel($y);
+        $profilY = AgentProfile::query()->where('user_id', $acteur->id)->sole();
+        OwnerProfile::factory()->create(['user_id' => $acteur->id, 'agency_id' => $x->id]);
+        $lead = PropertyContactLead::factory()->create([
+            'property_id' => $this->bienDe($x, $acteur->fresh())->id, 'agency_id' => $x->id, 'recipient_user_id' => $acteur->id,
+        ]);
+        $bienDeY = $this->bienDe($y);
+        $enTete = ['X-Profile-Id' => 'agent:'.$profilY->id];
 
-        Sanctum::actingAs($super->fresh());
-        $this->postJson('/api/property-visits', [
-            'contact_lead_id' => $lead->id, 'property_id' => $this->bienDe($this->agence())->id,
-            'scheduled_at' => $this->creneau(), 'create_customer' => true,
-        ])->assertForbidden();
-        $this->assertNull($lead->fresh()->customer_id);
+        Sanctum::actingAs($acteur->fresh());
+        $corps = [
+            'contact_lead_id' => $lead->id, 'scheduled_at' => $this->creneau(),
+            'visitor_name' => 'X', 'visitor_phone' => '+221771234567',
+        ];
+        // Témoins : il peut convertir la demande, et il gère le bien de Y (la même visite, sans la demande, naît).
+        $this->assertTrue($acteur->fresh()->can('convert', $lead));
+        $sansDemande = array_diff_key($corps, ['contact_lead_id' => true]) + ['property_id' => $bienDeY->id];
+        $this->withHeaders($enTete)->postJson('/api/property-visits', $sansDemande)->assertCreated();
+
+        $this->withHeaders($enTete)->postJson('/api/property-visits', $corps + ['property_id' => $bienDeY->id])->assertForbidden();
+        $this->assertNull($lead->fresh()->handled_at);
     }
 
     /** Rattacher depuis la visite suit la route `convert` : un clic ne devient l'origine de rien → 422. */

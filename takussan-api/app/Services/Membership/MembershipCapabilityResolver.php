@@ -18,6 +18,7 @@ use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\RoleDelegation;
 use App\Models\User;
+use App\Support\Plateforme\ConsoleCourante;
 use Closure;
 use Illuminate\Support\Collection;
 
@@ -431,7 +432,10 @@ class MembershipCapabilityResolver
     private function resolvePlatform(User $user, Capability $capability): bool
     {
         // TCK-2739 — `activePlatformLevel()` lit l'amorce ({@see self::niveauPlateformeAmorce()}).
-        return $user->activePlatformLevel() === PlatformProfileLevel::SuperAdmin;
+        // ADR-0144 § 2 — dans la console seulement : dans `/app`, le super-admin n'a que les capacités de
+        // ses propres profils.
+        return ConsoleCourante::estActive()
+            && $user->activePlatformLevel() === PlatformProfileLevel::SuperAdmin;
     }
 
     /**

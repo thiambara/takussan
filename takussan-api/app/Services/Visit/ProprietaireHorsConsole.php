@@ -23,7 +23,7 @@ final class ProprietaireHorsConsole
         return $ownerId !== null
             && $ownerId === (int) $user->getKey()
             && $agencyId !== null
-            && ! $user->isSuperAdmin()
+            && ! $user->agitEnConsole()
             && ! app(MembershipCapabilityResolver::class)->isStaffAt($user, $agencyId);
     }
 }

@@ -67,14 +67,16 @@ class RolesSansEffetRefusesTest extends ApiTestCase
         $this->assertProfilsInchanges();
     }
 
-    #[DataProvider('rolesSansEffet')]
-    public function test_la_route_d_agence_refuse_un_role_sans_effet_meme_au_super_admin(string $role): void
+    /**
+     * TCK-3090 (ADR-0144) — la route d'agence n'est pas une route de la console : le super-admin qui n'est
+     * pas admin de l'agence n'y change aucun rôle (il y obtenait le 422 de validation, comme l'admin).
+     */
+    public function test_la_route_d_agence_refuse_le_super_admin_qui_n_en_est_pas_l_admin(): void
     {
         $this->apiActingAsRole('super_admin');
 
-        $this->putJson("/api/agencies/{$this->agency->id}/members/{$this->membre->id}/role", ['role' => $role])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('role');
+        $this->putJson("/api/agencies/{$this->agency->id}/members/{$this->membre->id}/role", ['role' => 'owner'])
+            ->assertForbidden();
 
         $this->assertProfilsInchanges();
     }
@@ -94,9 +96,8 @@ class RolesSansEffetRefusesTest extends ApiTestCase
     public function test_le_seul_administrateur_recoit_le_refus_de_validation_et_non_celui_du_dernier_admin(): void
     {
         $seulAdmin = $this->agencyAdmin($this->agency);
-        $this->apiActingAsRole('super_admin');
 
-        $this->putJson("/api/agencies/{$this->agency->id}/members/{$seulAdmin->id}/role", ['role' => 'tenant'])
+        $this->actingAsApi($seulAdmin)->putJson("/api/agencies/{$this->agency->id}/members/{$seulAdmin->id}/role", ['role' => 'tenant'])
             ->assertStatus(422)
             ->assertJsonValidationErrors('role')
             ->assertJsonMissing(['code' => 'agency_member.cannot_remove_last_admin']);

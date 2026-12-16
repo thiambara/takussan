@@ -332,8 +332,9 @@ class PropertyReportDecisionTest extends ApiTestCase
         $this->postJson("/api/properties/{$id}/approve")->assertForbidden();
         $this->assertNotNull($this->property->refresh()->platform_hold_at);
 
+        // TCK-3090 (ADR-0144 § 5) — le verrou se lève par la console seule.
         $this->actingAsApi($this->super);
-        $this->postJson("/api/properties/{$id}/approve")->assertOk();
+        $this->postJson("/api/admin/moderation/property:{$id}/decide", ['decision' => 'approve'])->assertOk();
 
         $property = $this->property->refresh();
         $this->assertSame(PropertyStatus::Available, $property->status);

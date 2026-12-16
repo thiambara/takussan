@@ -32,11 +32,13 @@ class AgencyTest extends ApiTestCase
             ->assertJsonPath('data.0.name', 'Takussan Immo');
     }
 
-    public function test_super_admin_can_list_all_agencies_with_sparse_fields(): void
+    /** TCK-3090 (ADR-0144) — la liste de toutes les agences est celle de la console ; ici, un admin de deux agences. */
+    public function test_a_multi_agency_member_lists_his_agencies_with_sparse_fields(): void
     {
-        $this->apiActingAsRole('super_admin');
         $agencyA = Agency::factory()->create(['name' => 'Alpha Scope']);
         $agencyB = Agency::factory()->create(['name' => 'Beta Scope']);
+        $admin = $this->apiActingAsRole('agency_admin', ['agency' => $agencyA]);
+        AgentProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agencyB->id]);
         $this->indexSearchable(Agency::class);
 
         $names = collect($this->getJson('/api/agencies?fields[agencies]=id,name,slug&filter[search]=Scope&sort=name&per_page=50')

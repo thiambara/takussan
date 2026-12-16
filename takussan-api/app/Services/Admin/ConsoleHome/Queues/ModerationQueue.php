@@ -32,7 +32,7 @@ final class ModerationQueue implements ConsoleQueue
 
         return new QueueMeasure(
             count: $total,
-            urgency: $user->isSuperAdmin() ? QueueMeasure::NORMAL : QueueMeasure::LOW,
+            urgency: $user->agitEnConsole() ? QueueMeasure::NORMAL : QueueMeasure::LOW,
             oldestAt: $total > 0 ? QueueMeasure::instant($this->moderation->oldestDossierAt()) : null,
             detail: ['properties' => $counts['property'], 'reviews' => $counts['review']],
         );

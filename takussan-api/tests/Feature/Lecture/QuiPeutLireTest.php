@@ -26,6 +26,7 @@ use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Lecture\ReversementsLisibles;
 use App\Services\Lecture\TachesLisibles;
 use App\Services\Visit\VisitesLisibles;
+use App\Support\Plateforme\ConsoleCourante;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -44,7 +45,9 @@ use Tests\ApiTestCase;
  * profil actif résolu par le middleware) reste à la parité, qui passe par HTTP et la Gate.
  *
  * Lecture d'une table : `'libellé de la ligne' => [ligne, [acteurs qui la lisent]]`. Le
- * super-admin lit tout et n'y est pas écrit ; tout acteur absent de la liste ne lit pas la ligne.
+ * super-admin n'y est pas écrit : il est joué deux fois (ADR-0144), dans la console
+ * (`ConsoleCourante::pendant`), où il lit tout, et hors d'elle, où il ne lit rien — il n'a aucun profil
+ * d'agence. Tout acteur absent de la liste ne lit pas la ligne.
  * Une seule classe, une méthode par module : les tables diffèrent par leurs lignes, et un
  * fournisseur de données aurait éloigné chaque ligne de son verdict.
  *
@@ -328,16 +331,29 @@ class QuiPeutLireTest extends ApiTestCase
         $lecteursInconnus = array_diff(array_merge(...array_column($table, 1)), array_keys($this->acteurs));
         $this->assertSame([], array_values($lecteursInconnus), 'lecteur absent du décor');
 
-        $ecarts = [];
+        // Chaque acteur une fois, hors console ; le super-admin une fois de plus, dans la console.
+        $passes = [];
         foreach ($this->acteurs as $nom => $acteur) {
+            $passes[] = [$nom, $acteur, false];
+            if ($nom === self::SUPER) {
+                $passes[] = [$nom.' (console)', $acteur, true];
+            }
+        }
+
+        $ecarts = [];
+        foreach ($passes as [$nom, $acteur, $console]) {
             $u = $this->sousLeProfilActif($acteur);
-            $requete = $liste($u);
-            $ids = array_map('intval', $requete->pluck($requete->getModel()->getQualifiedKeyName())->all());
+            $jouer = fn (Closure $travail) => $console ? ConsoleCourante::pendant($travail) : $travail();
+            $ids = $jouer(function () use ($liste, $u): array {
+                $requete = $liste($u);
+
+                return array_map('intval', $requete->pluck($requete->getModel()->getQualifiedKeyName())->all());
+            });
 
             foreach ($table as $libelle => [$ligne, $lecteurs]) {
-                $attendu = $nom === self::SUPER || in_array($nom, $lecteurs, true);
+                $attendu = $console || in_array($nom, $lecteurs, true);
                 $relue = $ligne::query()->findOrFail($ligne->getKey());
-                $faces = ['liste' => in_array((int) $ligne->getKey(), $ids, true), 'fiche' => $fiche($u, $relue)];
+                $faces = ['liste' => in_array((int) $ligne->getKey(), $ids, true), 'fiche' => $jouer(fn () => $fiche($u, $relue))];
                 foreach ($faces as $face => $lit) {
                     if ($lit !== $attendu) {
                         $ecarts[] = sprintf('%s / %s / %s : %s, attendu %s', $libelle, $nom, $face, $lit ? 'lit' : 'ne lit pas', $attendu ? 'lit' : 'ne lit pas');

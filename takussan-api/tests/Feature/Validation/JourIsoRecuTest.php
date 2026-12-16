@@ -146,7 +146,8 @@ class JourIsoRecuTest extends ApiTestCase
     /** AC2 — les bornes du journal (et `DateBoundaryFilter`) gardent l'instant, et refusent la forme relue. */
     public function test_ac2_les_bornes_du_journal_gardent_l_instant(): void
     {
-        $this->actingAsRole('super_admin');
+        // L'admin d'agence lit le journal de son agence (ADR-0144 : le super-admin, hors console, n'y entre plus).
+        $this->actingAsRole('agency_admin');
 
         foreach (['99999-01-01', '12/11/2026'] as $forme) {
             $this->getJson('/api/activity-log?filter[date_from]='.rawurlencode($forme))

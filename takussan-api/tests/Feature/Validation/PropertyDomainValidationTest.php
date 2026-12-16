@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Validation;
 
+use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Inventory;
 use App\Models\Lease;
 use App\Models\Payout;
 use App\Models\Property;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
 
@@ -22,10 +24,28 @@ class PropertyDomainValidationTest extends ApiTestCase
 {
     use RefreshDatabase;
 
+    private Agency $agency;
+
+    /**
+     * L'acteur de chaque cas : l'admin de l'agence des fiches, pour qui seule la validation peut refuser.
+     * ADR-0144 — le super-admin, qui jouait ce rôle, n'a plus de court-circuit hors de la console.
+     */
+    private function adminDeLAgence(): User
+    {
+        $this->agency = Agency::factory()->create();
+
+        return $this->apiActingAsRole('agency_admin', ['agency' => $this->agency]);
+    }
+
+    private function bien(): Property
+    {
+        return Property::factory()->create(['agency_id' => $this->agency->id]);
+    }
+
     public function test_property_visibility_requires_a_known_value(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $property = Property::factory()->create();
+        $this->adminDeLAgence();
+        $property = $this->bien();
 
         $this->apiPut("/api/properties/{$property->id}/visibility", [])
             ->assertStatus(422)
@@ -38,8 +58,8 @@ class PropertyDomainValidationTest extends ApiTestCase
 
     public function test_assigning_an_agent_requires_an_existing_user_id(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $property = Property::factory()->create();
+        $this->adminDeLAgence();
+        $property = $this->bien();
 
         $this->apiPut("/api/properties/{$property->id}/assigned-agent", [])
             ->assertStatus(422)
@@ -56,8 +76,8 @@ class PropertyDomainValidationTest extends ApiTestCase
 
     public function test_media_reorder_requires_an_array_of_integers(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $property = Property::factory()->create();
+        $this->adminDeLAgence();
+        $property = $this->bien();
 
         $this->apiPut("/api/properties/{$property->id}/media/reorder", [])
             ->assertStatus(422)
@@ -70,8 +90,8 @@ class PropertyDomainValidationTest extends ApiTestCase
 
     public function test_tag_sync_requires_the_key_to_be_present_and_the_ids_to_exist(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $property = Property::factory()->create();
+        $this->adminDeLAgence();
+        $property = $this->bien();
 
         // `present` — la clé doit être là, même vide : c'est ce qui distingue « ne rien changer »
         // de « tout retirer ».
@@ -86,8 +106,12 @@ class PropertyDomainValidationTest extends ApiTestCase
 
     public function test_inventory_room_photos_require_at_least_one_image_and_a_room_name(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $inventory = Inventory::factory()->create();
+        $this->adminDeLAgence();
+        $bien = $this->bien();
+        $inventory = Inventory::factory()->create([
+            'property_id' => $bien->id,
+            'lease_id' => Lease::factory()->create(['property_id' => $bien->id, 'agency_id' => $this->agency->id])->id,
+        ]);
 
         $this->apiPost("/api/inventories/{$inventory->id}/room-photos", [])
             ->assertStatus(422)
@@ -103,8 +127,8 @@ class PropertyDomainValidationTest extends ApiTestCase
 
     public function test_document_share_link_bounds_its_expiry_downloads_and_password(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $document = Document::factory()->create();
+        $this->adminDeLAgence();
+        $document = Document::factory()->create(['documentable_id' => $this->bien()->id]);
 
         $this->apiPost("/api/documents/{$document->id}/share", [
             'expires_at' => now()->subDay()->toIso8601String(),
@@ -117,8 +141,8 @@ class PropertyDomainValidationTest extends ApiTestCase
 
     public function test_lease_termination_rejects_a_non_string_reason(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $lease = Lease::factory()->create();
+        $this->adminDeLAgence();
+        $lease = Lease::factory()->create(['property_id' => $this->bien()->id, 'agency_id' => $this->agency->id]);
 
         $this->apiPost("/api/leases/{$lease->id}/terminate", ['reason' => ['pas', 'une', 'chaîne']])
             ->assertStatus(422)
@@ -127,8 +151,8 @@ class PropertyDomainValidationTest extends ApiTestCase
 
     public function test_marking_a_payout_failed_requires_a_reason(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $payout = Payout::factory()->create();
+        $this->adminDeLAgence();
+        $payout = Payout::factory()->create(['agency_id' => $this->agency->id]);
 
         $this->apiPost("/api/payouts/{$payout->id}/mark-failed", [])
             ->assertStatus(422)
@@ -141,8 +165,8 @@ class PropertyDomainValidationTest extends ApiTestCase
 
     public function test_setting_a_primary_contact_requires_an_existing_user(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $customer = Customer::factory()->create();
+        $this->adminDeLAgence();
+        $customer = Customer::factory()->create(['agency_id' => $this->agency->id]);
 
         $this->apiPost("/api/customers/{$customer->id}/primary-contact", [])
             ->assertStatus(422)

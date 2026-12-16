@@ -25,7 +25,7 @@ class BookingPaymentPolicy extends BasePolicy
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

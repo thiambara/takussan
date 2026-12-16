@@ -75,7 +75,7 @@ describe('TCK-2801 — AC3 : la pastille d’Impayés', () => {
 
   // Consigne de team-lead (2026-11-14) : la pastille ne s'affiche et ne lit l'API QUE si la persona ouvre l'onglet
   // Impayés, par la même garde que lui — les onglets passent par `ongletsDesRapports`, comme dans le layout.
-  it('même garde que l’onglet : sans Impayés ouvert (page d’origine fermée, agent, bailleur, plateforme), aucune pastille ni lecture', () => {
+  it('même garde que l’onglet : sans Impayés ouvert (page d’origine fermée, agent, bailleur), aucune pastille ni lecture', () => {
     historique.etat = { data: { meta: { total: 16 } }, isError: false };
     const libelles = (ids: readonly string[]) => ids.map((id) => ({ id, libelle: id })) as never;
     const ADMIN_PAGES = ['/app/agency/team', '/app/agency/finances'];
@@ -88,7 +88,6 @@ describe('TCK-2801 — AC3 : la pastille d’Impayés', () => {
       { persona: 'admin-agence' as const, cheminsAdmin: ['/app/agency/team'], capacites: ['reports.view_agency'] },
       { persona: 'agent' as const },
       { persona: 'bailleur' as const },
-      { persona: 'plateforme' as const },
     ]) {
       historique.appels = [];
       const ids = ongletsDesRapports(contexte);

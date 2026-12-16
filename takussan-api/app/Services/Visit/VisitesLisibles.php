@@ -40,7 +40,7 @@ final class VisitesLisibles
      */
     public static function restreindre(Builder $query, User $user, ?array $personnelDe = null): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 
@@ -72,7 +72,7 @@ final class VisitesLisibles
 
     public static function peut(User $user, PropertyVisit $visit): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

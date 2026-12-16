@@ -236,7 +236,6 @@ const REFUS_ARTISANAL = [
   // TCK-649 (ADR-0064) — les deux qui restaient ont DÉMÉNAGÉ sous `/app/agency`, sans changer de
   // nature : même raisonnement que TCK-426 ci-dessus, un inventaire indexé sur des chemins suit
   // le déménagement.
-  'src/app/(dashboard)/app/agency/finances/page.tsx',
   'src/app/(dashboard)/app/agency/layout.tsx',
   'src/app/(dashboard)/app/maintenance/providers/layout.tsx',
   // TCK-2628 (ADR-0096) — les sept refus de `overview` ont QUITTÉ cet inventaire : les vues sont devenues
@@ -252,6 +251,9 @@ const REFUS_ARTISANAL = [
   // devient enfin VISIBLE. *Un inventaire qui ne voit qu'une écriture ne compte pas une
   // population, il compte ses propres regex.*
   'src/app/(dashboard)/app/settings/agency/upgrade/layout.tsx',
+  // TCK-3091 (ADR-0144) — `agency/finances/page.tsx` a QUITTÉ cet inventaire : son refus jugeait
+  // `super_admin` à la main, et le super-admin n'ouvre plus rien dans `/app` ; la page s'en remet
+  // à la garde de son layout. Le plafond descend de 5 à 4.
 ];
 
 /**
@@ -261,7 +263,7 @@ const REFUS_ARTISANAL = [
  * sans un mot. Le chiffre est donc redit ici, et l'écart entre les deux fait échouer la garde :
  * *remonter un plafond doit coûter deux lignes et un argument, pas une.*
  */
-const PLAFOND_MESURE = 5;
+const PLAFOND_MESURE = 4;
 
 const EXTENSIONS = /\.(tsx?|jsx?|mjs|cjs)$/;
 

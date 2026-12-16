@@ -34,8 +34,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const token = await getToken();
   if (!token) redirect('/auth/login?redirect=/app/settings/agency/upgrade');
 
-  const isAdminDeLAgence =
-    user.roles.includes('agency_admin') || user.roles.includes('super_admin');
+  const isAdminDeLAgence = user.roles.includes('agency_admin');
   if (!isAdminDeLAgence) redirect('/app');
 
   const agencyId = user.agency_id;

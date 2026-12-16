@@ -131,14 +131,16 @@ class ReviewAgencyAdminDeleteTest extends ApiTestCase
         $this->assertSame(0, Activity::query()->whereIn('event', ['review.removed', 'review.reports_ignored'])->count());
     }
 
+    /** TCK-3090 (ADR-0144 § 5) — la plateforme retire par la console seule ; la route d'agence ne lui accorde plus rien. */
     public function test_the_platform_deletes_with_the_code_alone_and_is_logged_too(): void
     {
-        $review = $this->reviewOn($this->agencyA);
+        $review = $this->reviewOn($this->agencyA, ReviewStatus::Reported);
         $super = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($super, 'super_admin');
         $this->actingAsApi($super);
 
-        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'delete', 'reason_code' => 'spam'])->assertOk();
+        $this->patchJson("/api/reviews/{$review->id}/moderate", ['decision' => 'delete', 'reason_code' => 'spam'])->assertForbidden();
+        $this->postJson("/api/admin/moderation/review:{$review->id}/decide", ['decision' => 'remove', 'reason_code' => 'spam'])->assertOk();
 
         $log = Activity::query()->where('event', 'review.removed')->where('subject_id', $review->id)->sole();
         $this->assertTrue($log->properties['by_platform']);

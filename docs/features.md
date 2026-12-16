@@ -656,7 +656,7 @@ Une **identité = un User**, qui peut porter plusieurs **profils métier** chez 
 
 #### Navigation de la console selon le profil actif
 
-Le menu de `/app` se compose d'après le **profil actif** de l'espace, et non d'après l'union des rôles du compte ([ADR-0089](adr/0089-le-menu-de-app-se-derive-du-profil-actif.md)). Huit personas : client, locataire, bailleur, agent, admin d'agence (`standard`), hôte (admin d'une agence `individual`, admin et bailleur fusionnés), prestataire, plateforme (super-admin dans `/app`). Le menu choisit l'écran, jamais la donnée : chaque API rejuge.
+Le menu de `/app` se compose d'après le **profil actif** de l'espace, et non d'après l'union des rôles du compte ([ADR-0089](adr/0089-le-menu-de-app-se-derive-du-profil-actif.md)). Sept personas : client, locataire, bailleur, agent, admin d'agence (`standard`), hôte (admin d'une agence `individual`, admin et bailleur fusionnés), prestataire. Le menu choisit l'écran, jamais la donnée : chaque API rejuge. **Dans `/app`, le super-admin est un compte comme un autre** : le persona de son profil actif (`client` sans profil d'agence), les seules données que ce profil lit, et l'entrée « Console plateforme » ; la vue de toutes les agences ne vaut que dans la console `/super-admin`, c'est-à-dire sous `/api/admin/*` (TCK-3090, TCK-3091, [ADR-0144](adr/0144-le-super-admin-n-a-la-vue-plateforme-que-dans-la-console.md)).
 
 Depuis [ADR-0090](adr/0090-la-coque-de-app-sans-barre-du-haut.md), `/app` n'a plus de barre du haut à partir de `md` : une colonne pleine hauteur (« Atelier ») porte la marque, la cloche, l'action principale, « Aller à » (⌘K), le menu et, au pied, le compte.
 
@@ -714,6 +714,7 @@ Cartographie complète des parcours d'entrée dans le système (référence : `d
 | P0 | 🛡️ | Rôles prédéfinis : `super_admin` (porté par `PlatformProfile`, hors agence) ; `agency_admin`, `agent`, `owner`, `tenant`, `customer`, `service_provider` (portés par le profil polymorphe correspondant, scopés par son agence) |
 | P0 | 🛡️ | Permissions granulaires par ressource (view, create, update, delete, update_all…) |
 | P0 | 🛡️ | Distinction « mes ressources » vs « toutes les ressources » |
+| P0 | 🛡️ | **Le super-admin n'a la vue de toutes les agences que dans la console** : partout où ce document dit qu'une fiche, un champ ou un geste est ouvert « au super-admin », c'est par la console `/super-admin`, c'est-à-dire sous `/api/admin/*` (`User::agitEnConsole()`, `Gate::before` compris). Dans `/app`, il est un compte comme un autre : ses seuls profils lui ouvrent des données d'agence (TCK-3090, [ADR-0144](adr/0144-le-super-admin-n-a-la-vue-plateforme-que-dans-la-console.md)) |
 | P0 | 🛡️ | Résolution des permissions au runtime selon le **profil actif** de la requête (header `X-Profile-Id`, cookie, **dernier espace retenu sur le compte** (TCK-2620), ou auto-bascule) — l'auto-bascule ne retient que les profils actifs (TCK-587) |
 | P0 | 🛡️ | Un profil non actif (suspendu, brouillon, inactif, bloqué) ne confère aucune capacité ni aucun périmètre dans son agence ; la suspension prend effet à la requête suivante (TCK-587) |
 | P1 | 🛡️ | Attribution et retrait de rôles à un profil (et non à un user global) |

@@ -273,7 +273,10 @@ class DocumentInterneLectureTest extends TestCase
         $this->assertNotNull($this->interne->fresh());
     }
 
-    /** AC4 — X et un autre agent d'A lisent ; Y non ; X suspendu non plus ; le super-admin lit. */
+    /**
+     * AC4 — X et un autre agent d'A lisent ; Y non ; X suspendu non plus ; le super-admin non plus hors
+     * de la console (ADR-0144 : dans `/app`, il est un compte comme un autre).
+     */
     public function test_ac4_the_active_staff_reads_it(): void
     {
         foreach ([$this->agent, $this->agent2] as $membre) {
@@ -286,7 +289,7 @@ class DocumentInterneLectureTest extends TestCase
         $this->getJson("/api/documents/{$this->interne->id}")->assertForbidden();
 
         $this->connecter($this->superAdmin);
-        $this->getJson("/api/documents/{$this->interne->id}")->assertOk();
+        $this->getJson("/api/documents/{$this->interne->id}")->assertForbidden();
 
         AgentProfile::query()->where('user_id', $this->agent->id)->update(['status' => AgentProfileStatus::Suspended->value]);
         $this->connecter($this->agent);
@@ -295,7 +298,8 @@ class DocumentInterneLectureTest extends TestCase
 
     /**
      * AC5 — la parité d'ADR-0099 § 1, étendue : sur la cible C, ce qui se liste est exactement ce dont
-     * le `show` rend 200, pour U, X, Y et le super-admin ; C porte un document interne et un visible.
+     * le `show` rend 200, pour U, X, Y et le super-admin (qui, dans `/app`, ne lit ni ne liste rien :
+     * ADR-0144) ; C porte un document interne et un visible.
      */
     public function test_ac5_the_list_of_the_fiche_follows_the_read(): void
     {
@@ -307,6 +311,7 @@ class DocumentInterneLectureTest extends TestCase
             [$this->tenant, [$visible, $deU->id]],
             [$this->agent, $tous],
             [$this->etranger, []],
+            [$this->superAdmin, []],
         ];
         foreach ($attendus as [$qui, $attendu]) {
             $this->connecter($qui);
@@ -318,17 +323,6 @@ class DocumentInterneLectureTest extends TestCase
             $this->assertEqualsCanonicalizing($lisibles, $listes, "parité liste ⇔ lecture pour l'utilisateur {$qui->id}");
             $this->assertEqualsCanonicalizing($attendu, $listes, "liste attendue pour l'utilisateur {$qui->id}");
         }
-
-        // Le super-admin lit les trois, et n'en liste aucun par la cible : ADR-0099 § 1 (« il ouvre un
-        // document par son identifiant, journalisé », TCK-820) — `listableOn` le renvoie à la règle
-        // de ses propres téléversements, qui écarte même les siens sur la fiche d'une agence dont il
-        // n'est pas membre (règle d'auteur). Écart à la lettre de l'AC5, antérieur au ticket : la liste
-        // n'y est jamais plus LARGE que la lecture, interne compris.
-        $this->connecter($this->superAdmin);
-        foreach ($tous as $id) {
-            $this->getJson("/api/documents/{$id}")->assertOk();
-        }
-        $this->assertSame([], $this->listeDeLaFiche($this->fiche));
     }
 
     /** AC9 — une ligne insérée sans la colonne vaut `false`, et le sujet la lit ; `down()` puis `up()` passent. */

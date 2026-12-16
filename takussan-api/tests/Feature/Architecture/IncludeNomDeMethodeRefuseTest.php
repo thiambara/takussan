@@ -3,6 +3,8 @@
 namespace Tests\Feature\Architecture;
 
 use App\Models\Agency;
+use App\Models\Profiles\OwnerProfile;
+use App\Models\User;
 use Illuminate\Contracts\Routing\UrlRoutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route as RouteFacade;
+use Illuminate\Support\Facades\Schema;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionClass;
@@ -57,6 +60,11 @@ class IncludeNomDeMethodeRefuseTest extends ApiTestCase
     /** Mesuré le 2026-11-13 ; ne se baisse pas sans dire quelle route sort et pourquoi. */
     private const RETENUES_MIN = 67;
 
+    /** L'agence que l'appelant administre : les fiches du parcours y naissent (ADR-0144, plus bas). */
+    private ?Agency $agence = null;
+
+    private ?User $acteur = null;
+
     /** Les noms de méthode envoyés comme include : chacun détruit, ou lève une protection. */
     private const NOMS_DANGEREUX = ['truncate', 'unguard', 'delete'];
 
@@ -84,6 +92,8 @@ class IncludeNomDeMethodeRefuseTest extends ApiTestCase
         $user = $this->apiActingAsRole('super_admin', ['agency' => $agency]);
         $this->materializeRoleProfile($user, 'agency_admin', $agency);
         $agency->update(['primary_admin_id' => $user->id]);
+        $this->agence = $agency;
+        $this->acteur = $user;
 
         $champs = $this->champsDeToutesLesTables();
         $tables = $this->tables();
@@ -337,10 +347,30 @@ class IncludeNomDeMethodeRefuseTest extends ApiTestCase
             return null;
         }
 
+        // ADR-0144 — dans `/app`, le super-admin n'est que ses profils : la fiche naît dans l'agence qu'il
+        // administre (son profil de bailleur pour `owner_profile`), sinon la route rend 403 avant buildQuery().
+        if ($classe === Agency::class && $this->agence !== null) {
+            return (string) $this->agence->getRouteKey();
+        }
+        if ($classe === OwnerProfile::class && $this->acteur !== null) {
+            $profil = OwnerProfile::query()->where('user_id', $this->acteur->id)->first();
+            if ($profil !== null) {
+                return (string) $profil->getRouteKey();
+            }
+        }
+        $attributs = [];
+        if ($this->agence !== null && Schema::hasColumn((new $classe)->getTable(), 'agency_id')) {
+            $attributs['agency_id'] = $this->agence->id;
+        }
+
         try {
-            return DB::transaction(fn (): string => (string) $classe::factory()->create()->getRouteKey());
+            return DB::transaction(fn (): string => (string) $classe::factory()->create($attributs)->getRouteKey());
         } catch (Throwable) {
-            return null;
+            try {
+                return DB::transaction(fn (): string => (string) $classe::factory()->create()->getRouteKey());
+            } catch (Throwable) {
+                return null;
+            }
         }
     }
 

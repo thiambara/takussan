@@ -64,7 +64,7 @@ class AlertTriggerService
     /** @return list<string> les familles que ce niveau lit */
     public function visibleFamilies(User $user): array
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return AlertableEvents::families();
         }
 
@@ -84,7 +84,7 @@ class AlertTriggerService
     public function scoped(User $user): Builder
     {
         $query = AlertTrigger::query();
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 

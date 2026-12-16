@@ -4,7 +4,7 @@ namespace Tests\Feature\Property;
 
 use App\Models\Agency;
 use App\Models\Enums\AgencyStatus;
-use App\Models\Profiles\PlatformProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,7 +21,7 @@ class PropertyOnlineFlagTest extends ApiTestCase
 {
     use RefreshDatabase;
 
-    private User $root;
+    private User $lecteur;
 
     /** @var array<string, Property> */
     private array $biens = [];
@@ -32,12 +32,16 @@ class PropertyOnlineFlagTest extends ApiTestCase
         Notification::fake();
         $this->travelTo('2026-11-11 10:00:00');
 
-        $this->root = User::factory()->withTwoFactor()->create();
-        PlatformProfile::factory()->superAdmin()->create(['user_id' => $this->root->id]);
-
         $active = Agency::factory()->create(['status' => AgencyStatus::Active]);
         $suspended = Agency::factory()->create(['status' => AgencyStatus::Suspended]);
         $owner = User::factory()->create();
+
+        // Le lecteur : le bailleur de tout le jeu, membre des deux agences — il lit chacun de ses biens,
+        // où qu'il soit. ADR-0144 — le super-admin n'est plus le lecteur universel dans `/app`.
+        foreach ([$active, $suspended] as $agence) {
+            OwnerProfile::query()->create(['user_id' => $owner->id, 'agency_id' => $agence->id]);
+        }
+        $this->lecteur = $owner->fresh();
 
         $bien = fn (string $title, array $attributes = [], ?Agency $agency = null) => $this->biens[$title] = Property::factory()->create($attributes + [
             'title' => $title,
@@ -64,7 +68,7 @@ class PropertyOnlineFlagTest extends ApiTestCase
 
     public function test_ac2_is_online_et_filter_public_designent_les_memes_biens_que_l_oracle(): void
     {
-        $this->actingAsApi($this->root);
+        $this->actingAsApi($this->lecteur);
 
         $rows = $this->getJson('/api/properties?per_page=100&include=online&fields[properties]=id,title')->assertOk()->json('data');
         $this->assertCount(count($this->biens), $rows);
@@ -80,7 +84,7 @@ class PropertyOnlineFlagTest extends ApiTestCase
 
     public function test_la_fiche_et_l_instance_lisent_le_meme_predicat(): void
     {
-        $this->actingAsApi($this->root);
+        $this->actingAsApi($this->lecteur);
 
         foreach ($this->biens as $title => $property) {
             $expected = in_array($title, self::EN_LIGNE, true);
@@ -96,7 +100,7 @@ class PropertyOnlineFlagTest extends ApiTestCase
      */
     public function test_is_online_suit_include_online(): void
     {
-        $this->actingAsApi($this->root);
+        $this->actingAsApi($this->lecteur);
         $id = $this->biens['En ligne']->id;
 
         $this->assertArrayNotHasKey('is_online', $this->getJson('/api/properties?per_page=1')->assertOk()->json('data.0'));

@@ -143,13 +143,14 @@ class KycDocumentAccessTest extends ApiTestCase
         $this->assertSame('r2-private', $media->disk);
     }
 
-    public function test_a_super_admin_gets_the_file(): void
+    /** TCK-3090 (ADR-0144) — le super-admin lit la pièce par la console (`admin.kyc.documents.show`), plus par la route d'agence. */
+    public function test_a_super_admin_gets_the_file_through_the_console_only(): void
     {
         $media = $this->kycMedia($this->agency);
+        $this->actingAsWithStepUp($this->superAdmin());
 
-        $this->actingAs($this->superAdmin(), 'sanctum')
-            ->get($this->signedUrlFor($media->id))
-            ->assertOk();
+        $this->get($this->signedUrlFor($media->id))->assertForbidden();
+        $this->get($this->signedUrlFor($media->id, 'admin.kyc.documents.show'))->assertOk();
     }
 
     public function test_the_agency_admin_of_another_agency_is_refused(): void
@@ -252,10 +253,10 @@ class KycDocumentAccessTest extends ApiTestCase
 
     // ─── Helpers ─────────────────────────────────────────────────
 
-    private function signedUrlFor(int $mediaId): string
+    private function signedUrlFor(int $mediaId, string $route = 'kyc.documents.show'): string
     {
         return RelativeSignedUrl::temporary(
-            'kyc.documents.show',
+            $route,
             now()->addMinutes(15),
             ['media' => $mediaId],
         );
@@ -289,7 +290,7 @@ class KycDocumentAccessTest extends ApiTestCase
 
     private function superAdmin(): User
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($user, 'super_admin');
 
         return $user;

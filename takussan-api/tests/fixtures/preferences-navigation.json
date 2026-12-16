@@ -1,6 +1,6 @@
 {
   "_": "TCK-2480 (ADR-0089 §6) — la FORME de preferences.navigation. Lue par tests/Feature/Api/Me/NavigationPreferencesTest.php (règles de UpdateMeRequest, par PATCH /api/me) ET par takussan-web/src/lib/navigation/__tests__/preferences.parite.test.ts (schéma zod SCHEMA_NAVIGATION). Chaque cas est accepté, ou refusé, des DEUX côtés : un cas qui ne vaut que d'un côté est un écart de contrat. Pas d'identifiant à espace en bord : Laravel le trime avant de valider (TrimStrings), zod non.",
-  "personas": ["client", "locataire", "bailleur", "agent", "admin-agence", "hote", "prestataire", "plateforme"],
+  "personas": ["client", "locataire", "bailleur", "agent", "admin-agence", "hote", "prestataire"],
   "valides": [
     { "nom": "null efface la clé", "navigation": null },
     { "nom": "aucun persona (objet)", "navigation": { "v": 1, "personas": {} } },
@@ -11,7 +11,7 @@
     { "nom": "vingt replis et vingt ouverts", "navigation": { "v": 1, "personas": { "admin-agence": { "replies": ["g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8", "g9", "g10", "g11", "g12", "g13", "g14", "g15", "g16", "g17", "g18", "g19", "g20"], "ouverts": ["o1", "o2", "o3", "o4", "o5", "o6", "o7", "o8", "o9", "o10", "o11", "o12", "o13", "o14", "o15", "o16", "o17", "o18", "o19", "o20"] } } } },
     { "nom": "identifiant de 64 caractères", "navigation": { "v": 1, "personas": { "client": { "epingles": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"] } } } },
     { "nom": "démarrer non masqué", "navigation": { "v": 1, "personas": { "hote": { "demarrer_masque": false } } } },
-    { "nom": "les huit personas", "navigation": { "v": 1, "personas": { "client": {}, "locataire": {}, "bailleur": {}, "agent": {}, "admin-agence": {}, "hote": {}, "prestataire": {}, "plateforme": {} } } }
+    { "nom": "les sept personas", "navigation": { "v": 1, "personas": { "client": {}, "locataire": {}, "bailleur": {}, "agent": {}, "admin-agence": {}, "hote": {}, "prestataire": {} } } }
   ],
   "invalides": [
     { "nom": "navigation en chaîne", "navigation": "menu" },

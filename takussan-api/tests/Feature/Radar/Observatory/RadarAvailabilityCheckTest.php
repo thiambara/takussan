@@ -375,14 +375,18 @@ class RadarAvailabilityCheckTest extends TestCase
         $this->assertSame(0, Activity::query()->where('event', RadarAvailabilityCheck::PROPOSAL_EVENT)->count());
     }
 
-    /** La question se lit avec le bien : l'équipe la voit ouverte, un inconnu est refusé. */
+    /**
+     * La question se lit avec le bien : qui peut le modifier (son titulaire) la voit ouverte, un inconnu est refusé.
+     * ADR-0144 — le super-admin n'est plus, dans `/app`, celui qui peut tout modifier.
+     */
     public function test_la_question_se_lit_avec_le_bien(): void
     {
         [$property] = $this->bienDontLaSourceDisparait();
         $this->observer();
-        $operateur = $this->actingAsRole('super_admin');
+        $titulaire = User::query()->findOrFail($property->user_id);
+        $this->actingAs($titulaire);
 
-        $this->assertTrue($operateur->can('update', $property));
+        $this->assertTrue($titulaire->can('update', $property));
         $this->getJson("/api/properties/{$property->id}/availability-check")->assertOk()->assertJsonPath('data.open', true);
         $this->actingAs(User::factory()->create())->getJson("/api/properties/{$property->id}/availability-check")->assertForbidden();
     }

@@ -31,7 +31,7 @@ final class PayoutPreparationService
     {
         // Comme `PayoutService::create` : le super-admin désigne l'agence ; pour tout autre, c'est celle
         // de son profil actif.
-        $agencyId = $issuer->isSuperAdmin() && $agencyId !== null ? $agencyId : $issuer->agency_id;
+        $agencyId = $issuer->agitEnConsole() && $agencyId !== null ? $agencyId : $issuer->agency_id;
         abort_code_if($agencyId === null, 403, 'payout.agency_required');
         $agency = Agency::query()->findOrFail($agencyId);
 

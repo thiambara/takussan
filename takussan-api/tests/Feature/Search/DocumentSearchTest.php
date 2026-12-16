@@ -195,7 +195,8 @@ class DocumentSearchTest extends TestCase
     // la plage filtre désormais dans le moteur, et le pilote `collection` de cette classe la
     // rejouerait en SQL, où `created_at` est un `timestamp` et non l'entier de l'index.
 
-    public function test_admin_can_see_all_documents(): void
+    /** ADR-0144 — dans `/app`, le super-admin n'est plus le lecteur de tous les documents. */
+    public function test_super_admin_does_not_see_others_documents_outside_the_console(): void
     {
         $admin = User::factory()->create();
         $this->materializeRoleProfile($admin, 'super_admin');
@@ -211,10 +212,13 @@ class DocumentSearchTest extends TestCase
             'type' => DocumentType::Other,
         ]);
 
+        // Témoin : le téléverseur le trouve, la recherche répond.
+        $this->actingAs($other)->getJson('/api/search/documents?q=adminvisible')->assertOk()->assertJsonCount(1, 'data');
+
         $response = $this->actingAs($admin)
             ->getJson('/api/search/documents?q=adminvisible');
 
         $response->assertOk();
-        $response->assertJsonCount(1, 'data');
+        $response->assertJsonCount(0, 'data');
     }
 }

@@ -57,7 +57,7 @@ final class BookingMoneyAccess
      */
     public static function canRefund(User $user, Booking $booking): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || self::isDirectLandlord($user, $booking)
             || self::staffHolding($user, $booking, Capability::BookingsRefund);
     }
@@ -71,7 +71,7 @@ final class BookingMoneyAccess
      */
     public static function canRecordAsCollector(User $user, Booking $booking): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || self::isDirectLandlord($user, $booking)
             || self::staffHolding($user, $booking, Capability::PaymentsRecord);
     }

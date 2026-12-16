@@ -39,7 +39,7 @@ class InventoryPolicy extends BasePolicy
 
         $property = $model->property;
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             // P218.04 (TCK-2198) — `landlordWrites` gardé, et le conducteur encore membre.
             || ($this->landlordWrites($user, $model->conducted_by, $property?->agency_id)
                 && $this->auteurEncoreMembre($user, $model->conducted_by, $property?->agency_id))

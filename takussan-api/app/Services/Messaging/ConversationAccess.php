@@ -59,7 +59,7 @@ class ConversationAccess
 {
     public function allows(User $user, Conversation $conversation): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -150,7 +150,7 @@ class ConversationAccess
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -395,7 +395,7 @@ class ConversationAccess
      */
     public function constrainListing(Builder $query, User $user): Builder
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return $query;
         }
 

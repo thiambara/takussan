@@ -12,8 +12,8 @@ use Tests\TestCase;
 
 /**
  * TCK-965 (P47.05) — `GET /api/settings` rendait à tout membre d'une agence, agent ou bailleur
- * compris, ses lignes d'agence ET toutes les lignes `global` du catalogue, publiques ou non. Hors
- * super-admin, la liste est réservée à l'admin de l'agence, qui n'y lit que les lignes de son
+ * compris, ses lignes d'agence ET toutes les lignes `global` du catalogue, publiques ou non. La
+ * liste est réservée à l'admin de l'agence, qui n'y lit que les lignes de son
  * agence ; les réglages publics passent par `GET /api/settings/public`.
  */
 class SettingIndexAccessTest extends TestCase
@@ -69,10 +69,14 @@ class SettingIndexAccessTest extends TestCase
         $this->assertSame([], array_values(array_filter($lignes, fn (array $l) => $l['scope'] === 'global')));
     }
 
-    public function test_le_super_admin_lit_toutes_les_lignes(): void
+    /**
+     * ADR-0144 — la route est de `/app` : le super-admin n'y est que ses profils (ici, bailleur d'une
+     * agence neuve), refusé comme tout bailleur. Le catalogue plateforme se lit par `/api/admin/settings`.
+     */
+    public function test_le_super_admin_est_refuse_hors_de_la_console(): void
     {
         $this->actingAsRole('super_admin');
 
-        $this->getJson('/api/settings')->assertOk()->assertJsonCount(3, 'data');
+        $this->getJson('/api/settings')->assertForbidden();
     }
 }

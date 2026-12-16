@@ -19,7 +19,7 @@ import { fetchResponsablesDuLot, type ResponsableDuLot } from '@/lib/biens/respo
 import { fetchAbonnement } from '@/lib/queries/offre';
 import { nomAffichable } from '@/lib/identite';
 import { getToken } from '@/lib/session';
-import { isOwner, isSuperAdmin } from '@/lib/roles';
+import { isOwner } from '@/lib/roles';
 import {
   fetchDashboardProperties,
   fetchPortfolioSummary,
@@ -57,7 +57,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * TCK-041 — dashboard agent, liste des biens.
  *
  * Auth gate : enforced by the `(dashboard)` layout (redirects to
- * `/auth/login`). Role gate : agents / agency_admin / super_admin / owner.
+ * `/auth/login`). Role gate : agents / agency_admin / owner.
  * Scoping by agency is handled server-side by the `PropertyPolicy` +
  * controller query in takussan-api.
  */
@@ -253,9 +253,9 @@ function estDeLAgence(roles: Utilisateur['roles']): boolean {
   return roles.includes('agency_admin') || roles.includes('agent');
 }
 
-/** Le bailleur PROPOSE un bien à son agence (TCK-587) ; le personnel et le super-admin publient. */
+/** Le bailleur PROPOSE un bien à son agence (TCK-587) ; le personnel publie. */
 function proposeAuBailleur(roles: Utilisateur['roles']): boolean {
-  return isOwner(roles) && !estDeLAgence(roles) && !isSuperAdmin(roles);
+  return isOwner(roles) && !estDeLAgence(roles);
 }
 
 /**

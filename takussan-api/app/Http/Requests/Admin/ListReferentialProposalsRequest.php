@@ -15,7 +15,7 @@ class ListReferentialProposalsRequest extends BaseFormRequest
 
     public function authorize(): bool
     {
-        return $this->user()?->isSuperAdmin() === true;
+        return $this->user()?->agitEnConsole() === true;
     }
 
     public function rules(): array

@@ -69,7 +69,7 @@ class OwnerProfilePolicy
      */
     public static function isInActorAgency(User $user, OwnerProfile $profile): bool
     {
-        return $user->isSuperAdmin() || $user->staffAgencyId() === (int) $profile->agency_id;
+        return $user->agitEnConsole() || $user->staffAgencyId() === (int) $profile->agency_id;
     }
 
     /**

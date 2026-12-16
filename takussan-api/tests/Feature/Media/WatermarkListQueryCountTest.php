@@ -5,7 +5,9 @@ namespace Tests\Feature\Media;
 use App\Jobs\Media\ApplyWatermarkJob;
 use App\Models\Address;
 use App\Models\Agency;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
+use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Media\WatermarkTrace;
@@ -63,8 +65,14 @@ class WatermarkListQueryCountTest extends TestCase
         ];
     }
 
-    /** @return list<Property> */
-    private function biens(int $nombre, bool $filigrane, string $trace): array
+    /**
+     * `$bailleur` : le propriétaire de tous les biens, avec un profil de bailleur dans chaque agence —
+     * le lecteur de `/app` qui liste des biens de plusieurs agences (ADR-0144 : le super-admin ne les
+     * liste plus hors de la console).
+     *
+     * @return list<Property>
+     */
+    private function biens(int $nombre, bool $filigrane, string $trace, ?User $bailleur = null): array
     {
         $biens = [];
         for ($i = 0; $i < $nombre; $i++) {
@@ -73,7 +81,10 @@ class WatermarkListQueryCountTest extends TestCase
                 'primary_admin_id' => User::factory()->create()->id,
                 'settings' => ['watermark_enabled' => $filigrane],
             ]);
-            $property = Property::factory()->published()->create(['agency_id' => $agency->id]);
+            $property = Property::factory()->published()->create(['agency_id' => $agency->id] + ($bailleur !== null ? ['user_id' => $bailleur->id] : []));
+            if ($bailleur !== null) {
+                OwnerProfile::factory()->create(['user_id' => $bailleur->id, 'agency_id' => $agency->id]);
+            }
             Address::create([
                 'addressable_type' => Property::class,
                 'addressable_id' => $property->id,
@@ -170,10 +181,9 @@ class WatermarkListQueryCountTest extends TestCase
      */
     public function test_a_sparse_fieldset_without_agency_id_does_not_serve_an_unwatermarked_conversion(): void
     {
-        $this->biens(1, true, 'attente');
-        $admin = User::factory()->create();
-        $this->materializeRoleProfile($admin, 'super_admin');
-        Sanctum::actingAs($admin);
+        $bailleur = User::factory()->create();
+        $this->biens(1, true, 'attente', $bailleur);
+        Sanctum::actingAs($bailleur);
 
         $element = $this->getJson('/api/properties?fields[properties]=id,title,slug')->assertOk()->json('data.0');
 
@@ -186,7 +196,7 @@ class WatermarkListQueryCountTest extends TestCase
     {
         return [
             'agent de l\'agence, sans viewRaw' => ['agent'],
-            'super-admin, sans ?raw=1' => ['super_admin'],
+            'admin de l\'agence, avec viewRaw mais sans ?raw=1' => ['agency_admin'],
         ];
     }
 
@@ -199,14 +209,14 @@ class WatermarkListQueryCountTest extends TestCase
     public function test_include_agency_with_a_sparse_fieldset_does_not_serve_an_unwatermarked_conversion(string $acteur): void
     {
         [$property] = $this->biens(1, true, 'attente');
-        $user = User::factory()->create();
+        $user = User::factory()->withTwoFactor()->create();
         $acteur === 'agent'
             ? AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $property->agency_id])
-            : $this->materializeRoleProfile($user, 'super_admin');
+            : AgencyAdminProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $property->agency_id]);
         Sanctum::actingAs($user);
 
         $media = $property->getFirstMedia('photos');
-        $this->assertSame($acteur === 'super_admin', Gate::forUser($user)->allows('viewRaw', $media), 'Précondition : viewRaw.');
+        $this->assertSame($acteur === 'agency_admin', Gate::forUser($user)->allows('viewRaw', $media), 'Précondition : viewRaw.');
 
         foreach ([
             '/api/properties?fields[properties]=id,title,slug&include=agency',
@@ -254,11 +264,9 @@ class WatermarkListQueryCountTest extends TestCase
      */
     public function test_console_sparse_include_agency_reads_the_rule_once_for_the_whole_list(): void
     {
-        $admin = User::factory()->create();
-        $this->materializeRoleProfile($admin, 'super_admin');
-        Sanctum::actingAs($admin);
-
-        $this->biens(7, true, 'attente');
+        $bailleur = User::factory()->create();
+        $this->biens(7, true, 'attente', $bailleur);
+        Sanctum::actingAs($bailleur);
 
         DB::flushQueryLog();
         DB::enableQueryLog();

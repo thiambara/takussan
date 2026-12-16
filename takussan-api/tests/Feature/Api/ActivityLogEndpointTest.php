@@ -32,10 +32,15 @@ class ActivityLogEndpointTest extends TestCase
         $this->agency = Agency::factory()->create();
     }
 
+    /**
+     * TCK-3090 (ADR-0144) — le journal de `/api/activity-log` est celui de l'agence : son admin le lit,
+     * borné aux lignes de son agence (`AuditScope`). Le super-admin n'y a plus de vue globale (la console a
+     * `/api/admin/audit`) : les lignes semées portent donc l'agence.
+     */
     private function actingAsAdmin(): User
     {
         $admin = User::factory()->create(['agency_id' => $this->agency->id]);
-        $this->materializeRoleProfile($admin, 'super_admin');
+        $this->materializeRoleProfile($admin, 'agency_admin', $this->agency);
         Sanctum::actingAs($admin);
 
         return $admin;
@@ -75,7 +80,8 @@ class ActivityLogEndpointTest extends TestCase
         $admin = $this->actingAsAdmin();
         $admin->forceFill(['first_name' => 'Awa', 'last_name' => 'Ndiaye'])->save();
         Activity::create([
-            'log_name' => 'default', 'description' => 'created', 'event' => 'created',
+            'agency_id' => $this->agency->id,
+            'agency_id' => $this->agency->id, 'log_name' => 'default', 'description' => 'created', 'event' => 'created',
             'subject_type' => User::class, 'subject_id' => $admin->id,
             'causer_type' => User::class, 'causer_id' => $admin->id,
         ]);
@@ -93,6 +99,7 @@ class ActivityLogEndpointTest extends TestCase
 
         // Seed two logs with distinct causers.
         Activity::create([
+            'agency_id' => $this->agency->id,
             'log_name' => 'default',
             'description' => 'created',
             'event' => 'created',
@@ -102,6 +109,7 @@ class ActivityLogEndpointTest extends TestCase
             'causer_id' => $admin->id,
         ]);
         Activity::create([
+            'agency_id' => $this->agency->id,
             'log_name' => 'default',
             'description' => 'created',
             'event' => 'created',
@@ -127,6 +135,7 @@ class ActivityLogEndpointTest extends TestCase
         $this->actingAsAdmin();
 
         Activity::create([
+            'agency_id' => $this->agency->id,
             'log_name' => 'default',
             'description' => 'created',
             'event' => 'created',
@@ -136,6 +145,7 @@ class ActivityLogEndpointTest extends TestCase
             'updated_at' => now()->subDays(30),
         ]);
         $recent = Activity::create([
+            'agency_id' => $this->agency->id,
             'log_name' => 'default',
             'description' => 'updated',
             'event' => 'updated',
@@ -169,6 +179,7 @@ class ActivityLogEndpointTest extends TestCase
         // which would silently drop every row from that day.
         $target = now()->startOfMonth()->addDays(15)->setTime(12, 0, 0);
         $seeded = Activity::create([
+            'agency_id' => $this->agency->id,
             'log_name' => 'default',
             'description' => 'updated',
             'event' => 'updated',
@@ -192,6 +203,7 @@ class ActivityLogEndpointTest extends TestCase
         $this->actingAsAdmin();
 
         Activity::create([
+            'agency_id' => $this->agency->id,
             'log_name' => 'default',
             'description' => 'deleted',
             'event' => 'deleted',
@@ -214,16 +226,25 @@ class ActivityLogEndpointTest extends TestCase
         $admin = $this->actingAsAdmin();
 
         Activity::create([
+            'agency_id' => $this->agency->id,
             'log_name' => 'default',
             'description' => 'updated',
             'subject_type' => User::class,
             'subject_id' => $admin->id,
         ]);
+        Activity::create([
+            'agency_id' => $this->agency->id,
+            'log_name' => 'default',
+            'description' => 'updated',
+            'subject_type' => User::class,
+            'subject_id' => $admin->id + 1000,
+        ]);
 
-        // Factory-created admin already has an auto `created` log + seeded one above.
+        // La ligne `created` du compte, écrite avant son profil d'agence, ne porte aucune agence : l'admin
+        // ne lit que la ligne semée, et jamais celle d'un autre sujet.
         $this->getJson("/api/activity-log/user/{$admin->id}")
             ->assertOk()
-            ->assertJsonCount(2, 'data');
+            ->assertJsonCount(1, 'data');
     }
 
     public function test_canonical_entity_route_resolves_multi_word_slug(): void
@@ -236,6 +257,7 @@ class ActivityLogEndpointTest extends TestCase
         // would produce `Booking_payment` and miss `\App\Models\BookingPayment`
         // entirely — `Str::studly` is what maps the slug correctly.
         $seeded = Activity::create([
+            'agency_id' => $this->agency->id,
             'log_name' => 'default',
             'description' => 'created',
             'event' => 'created',
@@ -253,11 +275,10 @@ class ActivityLogEndpointTest extends TestCase
     /** TCK-3017 — ex-AuditLogTest : la route historique `/audit-log`, que lit l'onglet Historique du bail, et son filtre `log_name`. */
     public function test_legacy_route_lists_and_filters_by_log_name(): void
     {
-        $admin = User::factory()->create(['agency_id' => Agency::factory()->create()->id]);
-        $this->materializeRoleProfile($admin, 'super_admin');
-        Sanctum::actingAs($admin);
+        $admin = $this->actingAsAdmin();
 
         Activity::create([
+            'agency_id' => $this->agency->id,
             'log_name' => 'default',
             'description' => 'created',
             'subject_type' => User::class,
@@ -278,9 +299,16 @@ class ActivityLogEndpointTest extends TestCase
                 'meta' => ['total', 'current_page', 'last_page', 'per_page'],
             ]);
 
-        // Two `created` entries exist: one auto-logged by the LogsActivity trait
-        // when the admin factory ran, plus the one manually seeded above. Since
-        // TCK-803 the auto-logged one is written under the `User` log, not `default`.
+        // Since TCK-803 the auto-logged `created` entry of an account is written under the `User` log,
+        // not `default` ; the one the factory wrote carries no agency, so one is seeded here.
+        Activity::create([
+            'agency_id' => $this->agency->id,
+            'log_name' => 'User',
+            'description' => 'created',
+            'subject_type' => User::class,
+            'subject_id' => $admin->id,
+            'event' => 'created',
+        ]);
         $this->getJson('/api/audit-log?log_name=default&event=created')
             ->assertOk()
             ->assertJsonCount(1, 'data');

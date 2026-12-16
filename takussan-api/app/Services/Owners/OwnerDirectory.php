@@ -72,7 +72,7 @@ final class OwnerDirectory
         if ($viewer === null) {
             return false;
         }
-        if ($viewer->isSuperAdmin()) {
+        if ($viewer->agitEnConsole()) {
             return true;
         }
         $agencyId = $viewer->staffAgencyId();

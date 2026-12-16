@@ -30,9 +30,8 @@ describe('TCK-2628 — les onglets par persona', () => {
     expect(ongletsDesRapports({ persona: 'bailleur' })).toEqual(['ensemble', 'reversements', 'exports']);
   });
 
-  it('l’hôte garde « Alertes » (TCK-284, décision 1 a) ; le super-admin, ce qu’il ouvrait', () => {
+  it('l’hôte garde « Alertes » (TCK-284, décision 1 a)', () => {
     expect(ongletsDesRapports({ persona: 'hote' })).toEqual(['ensemble', 'reversements', 'exports', 'alertes']);
-    expect(ongletsDesRapports({ persona: 'plateforme' })).toEqual(['ensemble', 'exports', 'alertes']);
   });
 
   it.each(['locataire', 'client', 'prestataire'] as const)('%s : pas de « Rapports » (AC6)', (persona) => {

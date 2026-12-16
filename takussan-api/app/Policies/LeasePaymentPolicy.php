@@ -19,7 +19,7 @@ class LeasePaymentPolicy extends BasePolicy
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -50,7 +50,7 @@ class LeasePaymentPolicy extends BasePolicy
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

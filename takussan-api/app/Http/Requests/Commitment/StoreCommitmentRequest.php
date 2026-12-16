@@ -32,7 +32,7 @@ class StoreCommitmentRequest extends BaseFormRequest
         $user = $this->user();
 
         return $user !== null
-            && ! $user->isSuperAdmin()
+            && ! $user->agitEnConsole()
             && $conversation instanceof Conversation
             && app(ConversationAccess::class)->allowsWriting($user, $conversation);
     }

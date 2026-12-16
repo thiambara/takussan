@@ -27,7 +27,7 @@ export const dynamic = 'force-dynamic';
  *  - l'agence est `standard` OU `individual` (le carnet est ouvert aux
  *    deux typologies — un host individual a aussi besoin de ses
  *    prestataires) ;
- *  - et l'acteur est admin de l'agence (`agency_admin` / `super_admin`), ou
+ *  - et l'acteur est admin de l'agence (`agency_admin`), ou
  *    tient la capacité `team.invite` dans l'agence du profil actif (P152.01,
  *    lue par `capacitesDuProfilActif`).
  */

@@ -3,7 +3,12 @@
 namespace Tests\Feature\Validation;
 
 use App\Models\Agency;
+use App\Models\Customer;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Lease;
+use App\Models\Property;
 use App\Models\Review;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
 
@@ -21,10 +26,27 @@ class AvisEtEncaissementFieldLengthTest extends ApiTestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Un locataire de l'agence (bail actif) : l'auteur légitime d'un avis d'agence. ADR-0144 — le super-admin,
+     * qui déposait sans bail par le court-circuit, est dans `/app` un compte comme un autre.
+     */
+    private function locataireDe(Agency $agency): User
+    {
+        $client = User::factory()->create();
+        Lease::factory()->create([
+            'property_id' => Property::factory()->published()->create(['agency_id' => $agency->id])->id,
+            'agency_id' => $agency->id,
+            'tenant_id' => Customer::factory()->create(['user_id' => $client->id, 'agency_id' => $agency->id])->id,
+            'status' => LeaseStatus::Active,
+        ]);
+
+        return $client;
+    }
+
     public function test_titre_d_un_avis_d_agence(): void
     {
-        $this->apiActingAsRole('super_admin');
         $agency = Agency::factory()->create();
+        $this->actingAsApi($this->locataireDe($agency));
 
         $this->postJson("/api/agencies/{$agency->id}/reviews", ['rating' => 4, 'title' => str_repeat('a', 256)])
             ->assertStatus(422)

@@ -43,7 +43,7 @@ class StoreSettingRequest extends BaseFormRequest
         }
 
         if ($this->input('scope') === SettingScope::Global->value) {
-            abort_code_unless($user->isSuperAdmin(), 403, 'setting.global_forbidden');
+            abort_code_unless($user->agitEnConsole(), 403, 'setting.global_forbidden');
 
             return true;
         }
@@ -52,7 +52,7 @@ class StoreSettingRequest extends BaseFormRequest
         $targetAgencyId = $this->input('scope_id') ?? $user->agency_id;
         abort_code_unless(
             // TCK-2024 (P116.02) — `AgencyPolicy::configure` : l'admin ET `agency.update`.
-            $user->isSuperAdmin() || ($user->agency_id !== null && (int) $user->agency_id === (int) $targetAgencyId && $user->can('configure', Agency::query()->find($targetAgencyId))),
+            $user->agitEnConsole() || ($user->agency_id !== null && (int) $user->agency_id === (int) $targetAgencyId && $user->can('configure', Agency::query()->find($targetAgencyId))),
             403,
             'setting.other_agency_forbidden'
         );

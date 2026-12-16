@@ -96,15 +96,16 @@ class ExportScopingTest extends ApiTestCase
         $this->payment($leaseB, Customer::factory()->create(['agency_id' => $this->agencyB->id]), self::AMOUNT_B);
     }
 
-    // ─── Super-admin : tout ──────────────────────────────────────
+    // ─── Super-admin : ses profils, rien d'autre (ADR-0144) ──────
 
-    public function test_a_super_admin_exports_every_agency(): void
+    /** `/api/export` est de `/app` : le super-admin n'y emporte aucune agence dont il n'est pas membre. */
+    public function test_a_super_admin_exports_no_agency_he_is_not_a_member_of(): void
     {
         $this->apiActingAsRole('super_admin');
 
         $body = $this->export('payments');
-        $this->assertStringContainsString((string) self::AMOUNT_A, $body);
-        $this->assertStringContainsString((string) self::AMOUNT_B, $body);
+        $this->assertStringNotContainsString((string) self::AMOUNT_A, $body);
+        $this->assertStringNotContainsString((string) self::AMOUNT_B, $body);
     }
 
     // ─── Staff d'agence : son agence, toute son agence ───────────

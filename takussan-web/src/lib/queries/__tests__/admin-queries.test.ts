@@ -58,7 +58,7 @@ describe('admin query builders — spatie conventions', () => {
     const spy = mockFetch({ data: { id: 1, name: 'Piscine', slug: 'piscine', type: 'amenity' } });
     await createTag('tok', { name: 'Piscine', type: 'amenity' });
     const [url, init] = spy.mock.calls[0];
-    expect(String(url)).toContain('/api/tags');
+    expect(String(url)).toContain('/api/admin/tags');
     expect(init?.method).toBe('POST');
     const body = JSON.parse(String(init?.body));
     expect(body).toEqual({ name: 'Piscine', type: 'amenity' });

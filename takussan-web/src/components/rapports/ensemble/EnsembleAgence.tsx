@@ -9,7 +9,6 @@ import { ChoixDeLaPeriode } from '@/components/rapports/ChoixDeLaPeriode';
 import { LienDesIndicateurs } from '@/components/rapports/vues/LienDesIndicateurs';
 import { PeriodeDuRapport } from '@/components/rapports/vues/pieces';
 import { TuilesDuRapport } from '@/components/rapports/TuilesDuRapport';
-import { NoAgencyState } from '@/components/shared/NoAgencyState';
 import { localeDeLaRequete } from '@/i18n/locale-serveur';
 import { resolveAgencyOrNull } from '@/lib/access/server-guards';
 import { bornesLisibles, moisEnCoursDeLaReponse, moisServiDeLaReponse, periodeALire, type PeriodeDesRapports } from '@/lib/rapports/periode';
@@ -22,7 +21,6 @@ import { cleMiseEnService, fetchMiseEnService } from '@/lib/queries/mise-en-serv
 import { chiffresDeLAgence, etatsDuJourAMarquer, seuilsDesAlertes, type ChiffreDuRapport, type SeuilsDesAlertes } from '@/lib/rapports/chiffres';
 import { lireLeContexteDesRapports } from '@/lib/rapports/contexte-serveur';
 import { apercusDuResume } from '@/lib/rapports/indicateurs';
-import { isSuperAdmin } from '@/lib/roles';
 import { getToken } from '@/lib/session';
 
 import { EquipeDuMois } from './EquipeDuMois';
@@ -58,8 +56,6 @@ export async function EnsembleAgence({ periode = 'current_month' }: { readonly p
     localeDeLaRequete(),
   ]);
 
-  // TCK-115 : un super-admin sans agence reçoit un 403 de `/api/dashboard/agency` — on ne le demande pas.
-  if (isSuperAdmin(user.roles) && !user.agency_id) return <NoAgencyState title={t('titre')} />;
   const agencyId = typeof user.agency_id === 'number' ? user.agency_id : null;
 
   const token = agencyId !== null ? await getToken() : undefined;

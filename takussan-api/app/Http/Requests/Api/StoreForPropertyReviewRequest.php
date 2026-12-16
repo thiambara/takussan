@@ -35,7 +35,7 @@ class StoreForPropertyReviewRequest extends BaseFormRequest
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

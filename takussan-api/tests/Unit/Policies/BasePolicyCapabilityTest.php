@@ -11,6 +11,7 @@ use App\Policies\BasePolicy;
 use App\Policies\LeasePolicy;
 use App\Policies\MediaPolicy;
 use App\Policies\PropertyPolicy;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionClass;
 use Tests\TestCase;
@@ -225,10 +226,10 @@ class BasePolicyCapabilityTest extends TestCase
      * qui se contenterait de `return false` pour une capacité nulle
      * retirerait ce bypass en appel direct, sans que rien ne le signale.
      * `BasePolicy::allows()` court-circuite donc explicitement sur
-     * `isSuperAdmin()` — même convention que `PropertyPolicy::update` et
+     * `agitEnConsole()` (ADR-0144 : dans la console seulement) — même convention que `PropertyPolicy::update` et
      * `MediaPolicy::viewRaw`, qui portent déjà ce check en dur.
      */
-    public function test_super_admin_keeps_its_bypass_on_both_paths(): void
+    public function test_super_admin_keeps_its_bypass_on_both_paths_in_the_console_only(): void
     {
         $agency = Agency::factory()->create();
         $lease = Lease::factory()->create(['agency_id' => $agency->id]);
@@ -236,15 +237,20 @@ class BasePolicyCapabilityTest extends TestCase
         $superAdmin = User::factory()->create();
         $this->materializeRoleProfile($superAdmin, 'super_admin');
 
-        $this->assertTrue(
-            (new LeasePolicy)->view($superAdmin, $lease),
-            'appel direct : le court-circuit isSuperAdmin() de BasePolicy',
-        );
+        // ADR-0144 — le court-circuit ne vaut que dans la console, sur les deux chemins.
+        ConsoleCourante::pendant(function () use ($superAdmin, $lease): void {
+            $this->assertTrue(
+                (new LeasePolicy)->view($superAdmin, $lease),
+                'appel direct : le court-circuit agitEnConsole() de BasePolicy',
+            );
+            $this->assertTrue(
+                $superAdmin->can('view', $lease),
+                'via la Gate : Gate::before',
+            );
+        });
 
-        $this->assertTrue(
-            $superAdmin->can('view', $lease),
-            'via la Gate : Gate::before',
-        );
+        $this->assertFalse((new LeasePolicy)->view($superAdmin, $lease), 'hors console, appel direct : aucun court-circuit');
+        $this->assertFalse($superAdmin->can('view', $lease), 'hors console, via la Gate : aucun Gate::before');
     }
 
     /**

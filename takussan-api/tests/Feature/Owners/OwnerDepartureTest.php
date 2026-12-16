@@ -353,14 +353,18 @@ class OwnerDepartureTest extends ApiTestCase
         $this->assertSame(0, Activity::query()->where('event', OwnerDepartureService::EVENEMENT)->count());
     }
 
-    /** AC9 — l'hôte d'une agence `individual`, par le super-admin. */
+    /**
+     * AC9 — l'hôte d'une agence `individual`, par lui-même : la règle de l'agence individuelle passe avant
+     * celle de soi-même (ADR-0144 : le super-admin, qui portait ce cas, n'agit plus dans une agence depuis
+     * `/app`).
+     */
     public function test_ac9_l_hote_d_une_agence_individuelle(): void
     {
         $individuelle = Agency::factory()->individual()->create();
         $hote = $this->agencyAdmin($individuelle);
         $sien = OwnerProfile::factory()->create(['agency_id' => $individuelle->id, 'user_id' => $hote->id, 'status' => OwnerProfileStatus::Active]);
         $this->app['auth']->forgetGuards();
-        $this->actingAsRole('super_admin');
+        $this->actingAs($hote->fresh(), 'sanctum');
 
         $this->deleteJson("/api/owners/{$sien->id}")->assertStatus(422)->assertJsonPath('code', 'owner.departure_individual');
 
