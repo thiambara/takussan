@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
+use Tests\Support\SessionsDImpersonation;
 
 /**
  * TCK-3090 (ADR-0144) — le super-admin n'a la vue de toutes les agences que dans la console
@@ -25,6 +26,7 @@ use Tests\ApiTestCase;
 class VuePlateformeDansLaConsoleSeuleTest extends ApiTestCase
 {
     use RefreshDatabase;
+    use SessionsDImpersonation;
 
     private Agency $agenceA;
 
@@ -142,6 +144,29 @@ class VuePlateformeDansLaConsoleSeuleTest extends ApiTestCase
         $ids = $this->identifiants('properties');
         $this->assertContains($this->fiches['properties']['a'], $ids);
         $this->assertNotContains($this->fiches['properties']['b'], $ids);
+    }
+
+    /**
+     * ADR-0144 § 4 (choix 4a) — agir pour une agence ne passe que par l'impersonation d'ADR-0055, ouverte dans
+     * la console : sous le jeton de la session, le super-admin voit exactement ce que voit l'admin de B, et rien
+     * de A ; la session est en lecture seule (ADR-0055), elle n'ouvre aucune écriture.
+     */
+    public function test_agir_pour_une_agence_passe_par_l_impersonation_ouverte_dans_la_console(): void
+    {
+        $adminB = User::factory()->create();
+        $this->materializeRoleProfile($adminB, 'agency_admin', $this->agenceB);
+
+        ['jeton' => $jeton] = $this->ouvrirUneSession(cible: $adminB);
+        $this->avecLeJeton($jeton);
+
+        foreach (['properties', 'customers', 'leases'] as $route) {
+            $ids = collect($this->getJson('/api/'.$route.'?per_page=100')->assertOk()->json('data'))->pluck('id')->map(fn ($id) => (int) $id);
+            $this->assertContains($this->fiches[$route]['b'], $ids, "sous impersonation de l'admin de B, /api/{$route} rend la fiche de B");
+            $this->assertNotContains($this->fiches[$route]['a'], $ids, "sous impersonation de l'admin de B, /api/{$route} ne rend rien de A");
+        }
+
+        $this->patchJson('/api/properties/'.$this->fiches['properties']['b'], ['title' => 'Écrit sous impersonation'])
+            ->assertForbidden()->assertJsonPath('code', 'impersonation.read_only');
     }
 
     public function test_hors_requete_la_vue_plateforme_ne_vaut_que_dans_l_enrobage_de_la_console(): void

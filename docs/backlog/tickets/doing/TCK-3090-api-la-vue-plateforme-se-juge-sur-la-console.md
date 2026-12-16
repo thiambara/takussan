@@ -61,6 +61,16 @@ et `Gate::before`.
 - [x] Un super-admin titulaire d'un seul profil d'agence est lié à ce profil sans en-tête
       (`/api/auth/me` → `active_profile_id`), et sa liste suit ce profil.
 
+- [x] Agir pour une agence passe par l'impersonation ouverte dans la console (ADR-0144 § 6, choix 4a) : sous le
+      jeton de la session, le super-admin lit les biens, clients et baux de B et rien de A ; l'écriture rend 403
+      `impersonation.read_only` (ADR-0055) — `VuePlateformeDansLaConsoleSeuleTest`.
+
+## Décisions appliquées (recommandations validées par le porteur le 2026-12-16)
+
+- Retirer un avis publié non signalé : la plateforme passe par le signalement, qui le met dans la file de la console
+  (pas de retrait direct d'un avis publié).
+- Les quatre autres gestes ci-dessous restent fermés ; une route `/api/admin` les rouvre si le besoin naît.
+
 ## Conséquences relevées pendant la livraison
 
 Gestes que seul le super-admin atteignait par une route d'agence, que ni la console ni son front
