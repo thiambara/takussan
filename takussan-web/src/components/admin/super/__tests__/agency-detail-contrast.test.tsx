@@ -198,9 +198,10 @@ describe('bandeau « Actions de modération » — encre héritée sur fond repe
       .filter((c) => c.ratio < SEUIL_AA_TEXTE);
 
     expect(fautifs.length, 'le motif reconstruit passe le détecteur : il ne garde rien').toBeGreaterThan(0);
-    // Le chiffre de TCK-471, RECALCULÉ et non recopié : #fcf9f3 sur #fcf9f3.
+    // Le chiffre de TCK-471, RECALCULÉ et non recopié : `--background` sur `--background`.
+    const lin = JETONS_CLAIR.background;
     expect(fautifs.map((c) => `${c.encre} sur ${c.fond} = ${fmt(c.ratio)}`))
-      .toContain('#fcf9f3 sur #fcf9f3 = 1,00:1');
+      .toContain(`${lin} sur ${lin} = 1,00:1`);
   });
 
   it("AC3 — et il ne rougit PAS sur une surface claire ordinaire (pas de faux positif)", () => {

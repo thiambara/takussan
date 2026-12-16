@@ -62,7 +62,6 @@ import {
   contraste,
   fmt,
   pireFondSurMedia,
-  versRvb,
 } from '../contraste-wcag';
 import { type CoupleMesure, cleDuCouple, couplesDesFichiers, couplesDuFichier } from '../couples-de-contraste';
 
@@ -107,6 +106,13 @@ const SURFACE = clotureDImport(ENTREES).filter((f) => f.endsWith('.tsx'));
  *  4. **Aplats de `--primary` sous de l'encre `--primary`** — le même motif que TCK-444 relève sur
  *     `ProfileBadge` : du texte sur un aplat de sa propre couleur. Défaut réel.
  */
+/**
+ * La clé d'une entrée SANS son « pire pixel » : le pixel du sous-jacent inconnu est un résultat du balayage, qui
+ * dépend des valeurs de la palette — une nouvelle palette (ADR-0145) le déplace sans que le couple change. Il
+ * reste écrit dans l'entrée, pour le lecteur ; il ne sert plus à la retrouver.
+ */
+const sansPixel = (cle: string) => cle.replace(/ \(pire pixel \d+\)/, '');
+
 const DETTES: readonly (readonly [string, number, string])[] = [
   // ── 1. Sous-jacent inconnu ────────────────────────────────────────────────────────────────────
   ['app/[locale]/(public)/properties/[slug]/components/PropertyLightbox.tsx · text-white sur bg-white/10 sur un sous-jacent inconnu (pire pixel 255)', 1.00, 'le fond réel est le `bg-scrim/90` du Backdrop, frère de portail — invisible au lecteur statique'],
@@ -214,7 +220,14 @@ const DETTES: readonly (readonly [string, number, string])[] = [
  * `amber`, `sky`, `bg-white`) de la fiche du bien, des cartes, du comparateur, des favoris, de la
  * carte et de la réservation : leurs couples sont désormais MESURÉS au lieu d'être comptés.
  */
-const FICHIERS_HORS_JETONS = 5;
+/*
+ * ⚠ **5 → 1 le 2026-12-16, par un JETON devenu lisible (TCK-3092, ADR-0145).** Les tables de contraste
+ * sont désormais dérivées du module engendré de la palette, qui porte TOUS les jetons de `:root` :
+ * `--popover-foreground`, qu'aucune recopie à la main n'avait pris, y est. `ui/dialog`, `ui/dropdown-menu`,
+ * `ui/popover` et `ui/select` (`text-popover-foreground`) sont MESURÉS au lieu d'être comptés ; reste
+ * `ui/avatar`.
+ */
+const FICHIERS_HORS_JETONS = 1;
 
 /**
  * Idem pour les encres inverses laissées de côté (cf. `couples-de-contraste.ts`).
@@ -595,8 +608,8 @@ describe('surface publique — contraste sur un périmètre dérivé (TCK-458)',
     // Une garde qui n'a plus rien à mesurer rend le même vert qu'une garde satisfaite.
     expect(couples.length).toBeGreaterThan(150);
 
-    const consignees = new Set(DETTES.map(([cle]) => cle));
-    const neufs = sousLeSeuil(couples).filter((c) => !consignees.has(cleDuCouple(c)));
+    const consignees = new Set(DETTES.map(([cle]) => sansPixel(cle)));
+    const neufs = sousLeSeuil(couples).filter((c) => !consignees.has(sansPixel(cleDuCouple(c))));
     expect(neufs.map(decrire), 'couple(s) NEUFS sous le seuil sur la surface publique').toEqual([]);
   });
 
@@ -624,10 +637,13 @@ describe('surface publique — contraste sur un périmètre dérivé (TCK-458)',
 
   it("l'ardoise correspond couple pour couple à la réalité (deux sens)", () => {
     const { couples } = couplesDesFichiers(SURFACE, JETONS_CLAIR, false);
-    const parCle = new Map(couples.map((c) => [cleDuCouple(c), c]));
+    const parCle = new Map(couples.map((c) => [sansPixel(cleDuCouple(c)), c]));
+    // Sans le pixel, deux clés ne doivent pas se confondre : la Map en perdrait une en silence.
+    expect(parCle.size, 'deux couples mesurés partagent une clé sans pixel').toBe(new Set(couples.map(cleDuCouple)).size);
+    expect(new Set(DETTES.map(([cle]) => sansPixel(cle))).size, "deux entrées d'ardoise partagent une clé sans pixel").toBe(DETTES.length);
     const mortes: string[] = [];
     for (const [cle, ratio, motif] of DETTES) {
-      const couple = parCle.get(cle);
+      const couple = parCle.get(sansPixel(cle));
       if (!couple) {
         mortes.push(`« ${cle} » n'existe plus — RETIRER l'entrée (${motif})`);
         continue;
@@ -654,13 +670,21 @@ describe('surface publique — contraste sur un périmètre dérivé (TCK-458)',
     expect(Math.min(...extremites)).toBeGreaterThan(1.18);
     expect(Math.min(...extremites) / balaye.ratio).toBeGreaterThan(1.18);
 
-    // Et sur la pastille AVANT correction : le pire pixel n'est pas le même selon le thème —
-    // 255 en clair (encre quasi blanche), 0 en sombre (encre quasi noire). Même couple.
-    const clair = pireFondSurMedia(versRvb(JETONS_CLAIR['accent-foreground']!), versRvb(JETONS_CLAIR.accent!), 0.9);
-    expect(clair.pixel).toBe(255);
-    expect(clair.ratio).toBeCloseTo(4.223, 2);
-    const sombre = pireFondSurMedia(versRvb(JETONS_SOMBRE['accent-foreground']!), versRvb(JETONS_SOMBRE.accent!), 0.9);
-    expect(sombre.pixel).toBe(0);
+    // Et le pire pixel dépend de l'ENCRE, pas du fond : 255 sous une encre quasi blanche, 0 sous une encre quasi
+    // noire, sur le même aplat (le motif de la pastille avant correction, d'un thème à l'autre). Entrées LITTÉRALES
+    // hors palette : c'est le balayage qui est jugé ici, pas la palette (ADR-0145) ; le ratio est confronté à une
+    // recherche exhaustive au lieu d'être figé.
+    const aplat: [number, number, number] = [190, 120, 70];
+    const exhaustif = (encre: [number, number, number]) => Math.min(...Array.from({ length: 256 }, (_, g) =>
+      contraste(encre, aplat.map((c) => c * 0.9 + g * 0.1) as [number, number, number])));
+    const claire: [number, number, number] = [250, 246, 240];
+    const sombre: [number, number, number] = [30, 25, 20];
+    const sousClaire = pireFondSurMedia(claire, aplat, 0.9);
+    expect(sousClaire.pixel).toBe(255);
+    expect(sousClaire.ratio).toBeCloseTo(exhaustif(claire), 4);
+    const sousSombre = pireFondSurMedia(sombre, aplat, 0.9);
+    expect(sousSombre.pixel).toBe(0);
+    expect(sousSombre.ratio).toBeCloseTo(exhaustif(sombre), 4);
   });
 
   it('AC3 — un couple INVENTÉ, dans un composant neuf, est attrapé par le périmètre', () => {

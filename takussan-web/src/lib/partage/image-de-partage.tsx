@@ -6,6 +6,7 @@ import sharp from 'sharp';
 
 import { RAYONS } from '@/components/brand/Logo';
 import { NOM_DU_SITE } from '@/lib/jsonld-site';
+import { PALETTE_CLAIRE } from '@/lib/palette-de-la-charte';
 
 /**
  * Le générateur commun des images de partage — TCK-3023 (ADR-0141).
@@ -45,9 +46,19 @@ export const TYPE_IMAGE_DE_PARTAGE = 'image/jpeg';
 /** L'image du site (le logo), rendue en PNG comme depuis TCK-759. */
 export const TYPE_IMAGE_DU_SITE = 'image/png';
 
-const ENCRE = '#1f1812';
-const LIN = '#fcf9f3';
-const TERRACOTTA = '#a85332';
+/**
+ * Les couleurs de la carte, celles de la marque sur sa barre d'encre (TCK-621) : Satori ne lit pas les
+ * variables CSS, elles viennent donc du module engendré de la palette (ADR-0145).
+ */
+const ENCRE = PALETTE_CLAIRE.foreground;
+const LIN = PALETTE_CLAIRE.background;
+const TERRACOTTA = PALETTE_CLAIRE.primary;
+
+/** L'encre à l'opacité `alpha`, pour le voile posé sur la photo. */
+function encreA(alpha: number): string {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(ENCRE.slice(i, i + 2), 16));
+  return `rgba(${r},${g},${b},${alpha})`;
+}
 
 /** Le nom en capitales, comme le `Logo` (qui les obtient par `uppercase`). */
 const MARQUE = NOM_DU_SITE.toUpperCase();
@@ -199,7 +210,7 @@ function Carte({
             left: 0,
             width: '100%',
             height: '100%',
-            backgroundImage: 'linear-gradient(180deg, rgba(31,24,18,0.35) 0%, rgba(31,24,18,0.82) 100%)',
+            backgroundImage: `linear-gradient(180deg, ${encreA(0.35)} 0%, ${encreA(0.82)} 100%)`,
           }}
         />
       )}
