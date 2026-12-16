@@ -568,17 +568,21 @@ function autoEpreuve() {
     throw new Error('AUTO-ÉPREUVE ÉCHOUÉE — la composition alpha ne rend plus la couleur mesurée.');
   }
 
-  // Les jetons du défaut, tels que `globals.css` les déclare.
-  for (const [jeton, attendu] of [['foreground', '#1f1812'], ['background', '#fcf9f3']]) {
-    if (JETONS_CLAIR[jeton] !== attendu) {
-      throw new Error(
-        `AUTO-ÉPREUVE ÉCHOUÉE — --${jeton} clair vaut ${JETONS_CLAIR[jeton]} et non ${attendu}.\n`
-        + '  Si le design system a bougé, remesurer AVANT de corriger cette ligne.',
-      );
+  // Les jetons du défaut, tels que `globals.css` les déclare : LUS (hexadécimaux), une encre sombre sur un fond
+  // clair en `:root`, et l'inverse sous `.dark`. Les VALEURS sont celles de la palette (ADR-0145, TCK-3092) : les
+  // figer ici faisait rougir cette garde à chaque changement de palette, sans rien dire du défaut qu'elle garde.
+  for (const [nom, jetons] of [['clair', JETONS_CLAIR], ['sombre', JETONS_SOMBRE]]) {
+    for (const jeton of ['foreground', 'background']) {
+      if (!/^#[0-9a-f]{6}$/i.test(jetons[jeton] ?? '')) {
+        throw new Error(`AUTO-ÉPREUVE ÉCHOUÉE — --${jeton} (${nom}) n'est pas lu dans globals.css : ${jetons[jeton]}.`);
+      }
     }
   }
-  if (JETONS_SOMBRE.foreground !== '#fcf9f3' || JETONS_SOMBRE.background !== '#1f1812') {
-    throw new Error('AUTO-ÉPREUVE ÉCHOUÉE — le bloc `.dark` de globals.css n’est plus lu.');
+  if (luminance(JETONS_CLAIR.foreground) >= luminance(JETONS_CLAIR.background)) {
+    throw new Error('AUTO-ÉPREUVE ÉCHOUÉE — en `:root`, --foreground n’est plus plus sombre que --background.');
+  }
+  if (luminance(JETONS_SOMBRE.foreground) <= luminance(JETONS_SOMBRE.background)) {
+    throw new Error('AUTO-ÉPREUVE ÉCHOUÉE — le bloc `.dark` de globals.css n’est plus lu (encre et fond non inversés).');
   }
 
   // LA recette qui hérite : `outline` pose un fond et PAS d'encre. Si elle en posait une, ce

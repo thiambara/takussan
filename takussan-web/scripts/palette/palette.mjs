@@ -10,6 +10,9 @@
 //   · `src/lib/__tests__/palette-de-la-charte.test.ts`, qui vérifie que c'est à jour ;
 //   · `scripts/check-palette-documentee.mjs` (à la racine), qui fait de même pour `docs/design-guidelines.md`.
 
+/** @typedef {Record<string, string>} Jetons */
+/** @typedef {{ clair: Jetons, sombre: Jetons }} Palette */
+
 /** Les deux blocs sources, dans l'ordre où le module engendré les expose. */
 export const BLOCS = [
   { nom: 'PALETTE_CLAIRE', theme: 'clair', selecteur: ':root' },
@@ -35,11 +38,15 @@ const COULEUR = /^(#[0-9a-fA-F]{3,8}|(?:oklch|oklab|rgba?|hsla?)\([^)]*\))$/;
  * `--radius`, `--floating-dock-base` et les autres valeurs qui ne sont pas des couleurs n'y entrent pas.
  *
  * Lève si un bloc manque ou ne porte aucune couleur : une palette vide n'est pas une palette.
+ *
+ * @param {string} css
+ * @returns {Palette}
  */
 export function lirePalette(css) {
-  const palette = {};
+  const palette = /** @type {Palette} */ ({ clair: {}, sombre: {} });
   for (const { theme, selecteur } of BLOCS) {
     const corps = bloc(css, selecteur).replace(/\/\*[\s\S]*?\*\//g, '');
+    /** @type {Jetons} */
     const jetons = {};
     for (const [, nom, brut] of corps.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/g)) {
       const valeur = brut.trim();
