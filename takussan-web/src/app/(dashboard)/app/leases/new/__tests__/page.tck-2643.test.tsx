@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 /**
- * TCK-2643 — « Rien ne se perd » de la page `/app/leases/new` : l'état « sans agence » (TCK-115) et
- * « Annuler », qui ramène à la fiche du bien quand on en vient, sinon à la liste des baux. Les entrées
+ * TCK-2643 — « Rien ne se perd » de la page `/app/leases/new` : « Annuler », qui ramène à la fiche du bien quand on en vient, sinon à la liste des baux. Les entrées
  * `?property=`, `?customer=` et `?booking_id=` passent au formulaire, lues comme un entier positif.
  */
 const { ME, FORMULAIRE } = vi.hoisted(() => ({
@@ -18,7 +17,6 @@ vi.mock('next-intl/server', () => ({
 vi.mock('@/components/console', () => ({
   PageHeader: ({ actions }: { actions?: React.ReactNode }) => <div data-testid="page-header">{actions}</div>,
 }));
-vi.mock('@/components/shared/NoAgencyState', () => ({ NoAgencyState: () => <div data-testid="no-agency" /> }));
 vi.mock('@/components/leases/CreateLeaseForm', () => ({
   CreateLeaseForm: (props: Record<string, unknown>) => {
     FORMULAIRE(props);
@@ -37,12 +35,14 @@ beforeEach(() => {
 });
 
 describe('/app/leases/new — rien ne se perd (TCK-2643)', () => {
-  it('un super-admin sans agence voit l’état « sans agence », pas le formulaire', async () => {
-    ME.user = { id: '1', roles: ['super_admin'], agency_id: null };
+  // ADR-0144 § 4 — l'écran « sans agence » du super-admin (TCK-115) a disparu : il est un compte comme un autre,
+  // et le rôle ne fait pas de lui du personnel (pas de création rapide du locataire).
+  it('un super-admin sans profil d’agence n’a ni écran à part ni geste du personnel', async () => {
+    ME.user = { id: '1', roles: ['super_admin', 'customer'], agency_id: null };
     await rendre();
 
-    expect(screen.getByTestId('no-agency')).toBeInTheDocument();
-    expect(screen.queryByTestId('formulaire')).toBeNull();
+    expect(screen.getByTestId('formulaire')).toBeInTheDocument();
+    expect(FORMULAIRE).toHaveBeenCalledWith(expect.objectContaining({ personnel: false }));
   });
 
   it('« Annuler » ramène à la fiche du bien quand on en vient, et les entrées passent au formulaire', async () => {

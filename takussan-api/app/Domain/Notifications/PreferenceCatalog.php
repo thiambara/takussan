@@ -23,7 +23,7 @@ use App\Services\Notifications\PreferenceResolver;
 final class PreferenceCatalog
 {
     /** @var list<string> */
-    public const PERSONAS = ['client', 'locataire', 'bailleur', 'agent', 'admin-agence', 'hote', 'prestataire', 'plateforme'];
+    public const PERSONAS = ['client', 'locataire', 'bailleur', 'agent', 'admin-agence', 'hote', 'prestataire'];
 
     private const GESTION = ['bailleur', 'agent', 'admin-agence', 'hote'];
 

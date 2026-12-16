@@ -42,7 +42,7 @@ class UpdateMeRequest extends BaseFormRequest
      *
      * @var list<string>
      */
-    public const PERSONAS_DU_MENU = ['client', 'locataire', 'bailleur', 'agent', 'admin-agence', 'hote', 'prestataire', 'plateforme'];
+    public const PERSONAS_DU_MENU = ['client', 'locataire', 'bailleur', 'agent', 'admin-agence', 'hote', 'prestataire'];
 
     /** TCK-2480 — un identifiant de destination ou de groupe du menu : court, en kebab-case ASCII. */
     private const IDENTIFIANT_DU_MENU = ['string', 'max:64', 'regex:/^[a-z0-9-]+$/'];

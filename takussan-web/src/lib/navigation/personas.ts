@@ -1,9 +1,13 @@
-import { isSuperAdmin, isTenant } from '@/lib/roles';
+import { isTenant } from '@/lib/roles';
 import { PROFILE_TYPES, type ProfileType } from '@/types/profile';
 import type { UserRole } from '@/types/user';
 
 /**
- * TCK-2477 (ADR-0089 §2) — les huit personas du menu de `/app`.
+ * TCK-2477 (ADR-0089 §2) — les sept personas du menu de `/app`.
+ *
+ * TCK-3091 (ADR-0144 § 4) — le persona `plateforme` a disparu : dans `/app`, le super-admin est un compte
+ * comme un autre, `client` sans profil d'agence, et le persona de son profil actif sinon. La vue de toutes
+ * les agences vit dans la console, où mène l'entrée « Console plateforme » (`acces-console.ts`, TCK-610).
  *
  * `hote` est l'admin d'une agence `individual` : l'assistant hôte y crée DEUX profils (admin et
  * bailleur) pour une seule personne, que le sélecteur présente déjà comme un seul espace
@@ -17,7 +21,6 @@ export const PERSONAS = [
   'admin-agence',
   'hote',
   'prestataire',
-  'plateforme',
 ] as const;
 
 export type Persona = (typeof PERSONAS)[number];
@@ -87,7 +90,6 @@ export function resoudrePersona({
   agenceIndividuelle = false,
 }: ContexteDePersona): Persona {
   const actif = typeProfilActif !== null && roles.includes(typeProfilActif) ? typeProfilActif : null;
-  if (actif === null && isSuperAdmin(roles)) return 'plateforme';
   const type = actif ?? TYPE_DOMINANT.find((t) => roles.includes(t)) ?? null;
   switch (type) {
     case 'agency_admin':
@@ -132,14 +134,14 @@ export const TYPES_DU_PERSONA: Record<Persona, readonly ProfileType[]> = {
   'admin-agence': ['agency_admin'],
   hote: ['agency_admin', 'owner'],
   prestataire: ['service_provider'],
-  plateforme: [],
 };
 
-const ROLES_TOUJOURS_GARDES: readonly UserRole[] = ['customer', 'tenant', 'super_admin'];
+const ROLES_TOUJOURS_GARDES: readonly UserRole[] = ['customer', 'tenant'];
 
 /**
  * TCK-2478 (ADR-0089 §2) — les rôles sur lesquels se juge la DISPOSITION : les rôles dérivés
- * (`customer`, `tenant`), le super-admin (global), et les seuls types que le persona représente.
+ * (`customer`, `tenant`) et les seuls types que le persona représente. Le super-admin n'y est plus
+ * (TCK-3091, ADR-0144) : son rôle n'ouvre aucune entrée du menu de `/app`.
  * Le reste de l'union de l'espace nourrit le complément « Aussi … ».
  */
 export function rolesDuPersona(roles: UserRole[], persona: Persona): UserRole[] {

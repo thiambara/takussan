@@ -37,8 +37,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const isAgencySide =
     user.roles.includes('agency_admin') ||
     user.roles.includes('agent') ||
-    isAdmin(user.roles) ||
-    user.roles.includes('super_admin');
+    isAdmin(user.roles);
   if (!isAgencySide) redirect('/app');
 
   // Par agence — mais le `kind` NE GARDE RIEN ici : le carnet est ouvert aux agences

@@ -79,9 +79,10 @@ describe('isProRouteLocked', () => {
     expect(isProRouteLocked(utilisateur(['agency_admin']), undefined, '/app/owners')).toBe(true);
   });
 
-  it('ne cadenasse jamais un super_admin', () => {
+  it('ADR-0144 — le super-admin n’est plus exempté : admin d’une agence individual, il est cadenassé comme elle', () => {
     for (const href of PRO_ROUTES) {
-      expect(isProRouteLocked(utilisateur(['super_admin']), false, href)).toBe(false);
+      expect(isProRouteLocked(utilisateur(['super_admin', 'agency_admin']), false, href)).toBe(true);
+      expect(isProRouteLocked(utilisateur(['super_admin', 'customer']), false, href)).toBe(false);
     }
   });
 

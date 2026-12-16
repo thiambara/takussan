@@ -52,7 +52,7 @@ describe('peutOuvrirMesBiens — d’accord avec la garde de /app/properties', (
 describe('voitLePortefeuille — l’entrée « Crédits » de /app (TCK-633 lot F)', () => {
   it.each([
     [['agency_admin'], true],
-    [['super_admin'], true],
+    [['super_admin'], false],
     [['agent', 'customer'], false],
     [['owner', 'customer'], false],
     [['customer'], false],

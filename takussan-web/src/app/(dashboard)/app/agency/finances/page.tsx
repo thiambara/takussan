@@ -1,8 +1,6 @@
-import { redirect } from 'next/navigation';
 import { getMeAction } from '@/app/actions/auth';
 import { NoAgencyState } from '@/components/shared/NoAgencyState';
 import { accesAdmin, garderPageAdmin } from '@/lib/access/pages-admin-server';
-import { isSuperAdmin } from '@/lib/roles';
 import { AdminFinancesClient } from './AdminFinancesClient';
 import { getTranslations } from 'next-intl/server';
 import type { Metadata } from 'next';
@@ -18,16 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
  * link can't leak the page shell to a non-admin user.
  *
  * Routing logic (cf. ticket "Impact TCK-138 → TCK-146"):
- *   1. super_admin without an active agency context → redirect to
- *      `/super-admin` (no NoAgencyState — the platform view lives there).
- *   2. agency_admin (or super_admin browsing as a profile) without any
- *      resolvable agency → render `NoAgencyState`.
- *   3. otherwise mount the client which fetches KPIs + tables.
+ *   1. agency_admin without any resolvable agency → render `NoAgencyState`.
+ *   2. otherwise mount the client which fetches KPIs + tables.
  *
- * Permissions: `agency_admin` and the super_admin pseudo-role both have
- * the finance permissions in our simplified RBAC. The client component
- * receives a `canViewFinances` flag derived from the role array — keeps
- * the gate purely declarative without prop-drilling the permissions list.
+ * TCK-3091 (ADR-0144 § 4) — le super-admin n'a plus de cas à part (redirection vers la console) : la page
+ * le juge sur son profil actif, comme tout compte.
  */
 export const dynamic = 'force-dynamic';
 
@@ -36,12 +29,7 @@ export default async function Page() {
   const t = await getTranslations('admin.pages.finances');
   const user = await getMeAction();
 
-  const superAdmin = isSuperAdmin(user.roles);
   const agencyId = user.agency_id;
-
-  if (superAdmin && !agencyId) {
-    redirect('/super-admin');
-  }
 
   if (!agencyId) {
     return <NoAgencyState title={t('noAgency')} />;

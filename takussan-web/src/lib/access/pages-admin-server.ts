@@ -4,7 +4,7 @@ import { cache } from 'react';
 import { getMeAction } from '@/app/actions/auth';
 import { ApiError, apiRequest } from '@/lib/api';
 import { ROUTE_VERIF_INDISPONIBLE, resolveAgencyOrNull } from '@/lib/access/server-guards';
-import { isAdmin, isAgencyAdmin, isSuperAdmin } from '@/lib/roles';
+import { isAdmin, isAgencyAdmin } from '@/lib/roles';
 import { adresseDeLArgent, type ParametresDeLaPage } from '@/lib/finances/depuis-les-paiements';
 import { getActiveProfileId, getToken } from '@/lib/session';
 import type { User } from '@/types/user';
@@ -26,7 +26,7 @@ import {
  *
  * Coût : l'agence passe par `resolveAgencyOrNull`, donc par `agenceDuRendu`, `cache()`é par rendu —
  * le layout, la page et la carte du profil partagent UNE requête. Les capacités, de même, par
- * `capacitesDuRendu`. Elles ne sont lues que pour un `agency_admin` (le super-admin passe tout), et
+ * `capacitesDuRendu`. Elles ne sont lues que pour un `agency_admin`, et
  * seulement quand la page en exige une — ou, pour un profil sans rôle d'administration rattaché à
  * une agence, toujours : ce sont elles qui lui ouvrent une page (TCK-1412).
  */
@@ -83,8 +83,6 @@ async function contexteAdmin(
   usage: 'decision' | 'affichage',
 ): Promise<ContexteAdmin> {
   const roles = user.roles;
-  // Le super-admin passe tout : aucune lecture.
-  if (isSuperAdmin(roles)) return { roles, agence: null, capacites: [] };
   // TCK-1412 (P148.01, P148.02) — un profil sans rôle d'administration ouvre les pages que ses
   // capacités ouvrent (`ouvertePar`, délégations comprises) : on les lit, mais seulement s'il est
   // rattaché à une agence. Sans agence, aucune capacité d'agence, donc aucune page.
@@ -114,11 +112,11 @@ async function contexteAdmin(
  * TCK-1278 (P136.02) — la lecture des capacités que ce rendu fait déjà pour un `agency_admin`
  * (`accesAdmin`, même promesse `cache()`ée), rendue au layout pour amorcer la clé
  * `['me','capabilities','active']` du navigateur (`AmorceCapacites`). `null` quand le rendu ne lit
- * pas les capacités (super-admin, non-admin) ou que la lecture n'a pas répondu : le navigateur lit
+ * pas les capacités (non-admin) ou que la lecture n'a pas répondu : le navigateur lit
  * alors comme avant.
  */
 export async function capacitesAmorcees(user: User): Promise<LectureDesCapacites | null> {
-  if (!isAdmin(user.roles) || isSuperAdmin(user.roles)) return null;
+  if (!isAdmin(user.roles)) return null;
   const token = await getToken();
   if (!token) return null;
   return (await capacitesDuRendu(token, await getActiveProfileId()))?.lecture ?? null;
@@ -188,13 +186,12 @@ export async function garderPageAdmin(chemin: CheminAdmin): Promise<void> {
  *  · l'admin qui est AUSSI bailleur dans l'agence y va (TCK-2749) : son relevé de gérance
  *    (`OwnerStatementPanel`) est au registre « Reversements » de « Argent », là où l'onglet
  *    `payouts` de l'ancien écran le lui donnait (`AdminFinancesTabs`) ;
- *  · le super-admin non plus : il n'est pas « l'admin de l'agence active ».
  *
  * L'agence passe par `resolveAgencyOrNull`, `cache()`ée par rendu : le layout de `/app` l'a déjà lue.
  */
 export async function menerALArgent(user: User): Promise<boolean> {
   const roles = user.roles;
-  if (isSuperAdmin(roles) || !isAgencyAdmin(roles)) return false;
+  if (!isAgencyAdmin(roles)) return false;
   if (typeof user.agency_id !== 'number') return false;
   const page = pageAdmin('/app/agency/finances');
   if (page === undefined) return false;

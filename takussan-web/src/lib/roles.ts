@@ -33,13 +33,19 @@ export function isCustomer(roles: UserRole[]): boolean {
  * trois lignes plus bas.
  */
 const DERIVED_ROLES: readonly UserRole[] = ['customer', 'tenant'];
+/**
+ * TCK-3091 (ADR-0144 § 4) — l'identité d'opérateur n'est pas un profil de `/app` : un super-admin sans
+ * profil d'agence y est client, avec les libellés et l'accueil du client.
+ */
+const IDENTITE_DE_LA_CONSOLE: readonly UserRole[] = ['super_admin'];
 const PROFESSIONAL_ROLES: readonly UserRole[] = USER_ROLES.filter(
-  (r) => !DERIVED_ROLES.includes(r),
+  (r) => !DERIVED_ROLES.includes(r) && !IDENTITE_DE_LA_CONSOLE.includes(r),
 );
 
 /**
  * Vrai pour un compte qui n'est QUE client : aucun profil professionnel, ni
- * agence, ni bailleur, ni courtier, ni prestataire, ni plateforme.
+ * agence, ni bailleur, ni courtier, ni prestataire. Le super-admin sans profil
+ * d'agence en est un (TCK-3091, ADR-0144 § 4).
  *
  * ⚠ **C'est ce prédicat, et non `isCustomer`, qui DISCRIMINE depuis TCK-492.**
  * `customer` est devenu le plancher de toute identité authentifiée : `isCustomer`
@@ -58,18 +64,28 @@ export function isCustomerOnly(roles: UserRole[]): boolean {
   return !PROFESSIONAL_ROLES.some((r) => roles.includes(r));
 }
 
+/**
+ * TCK-3091 (ADR-0144 § 4) — l'administration d'une AGENCE : le seul profil `agency_admin`. Ce prédicat
+ * rendait aussi vrai pour `super_admin`, et ouvrait à ce seul rôle, dans `/app`, tous les écrans d'admin
+ * d'agence (une soixantaine d'appelants). Dans `/app`, le super-admin est un compte comme un autre : il
+ * administre une agence s'il en tient le profil. La vue plateforme vit dans la console, et nulle part ailleurs.
+ */
 export function isAdmin(roles: UserRole[]): boolean {
-  return roles.includes('agency_admin') || roles.includes('super_admin');
+  return roles.includes('agency_admin');
 }
 
 /**
- * TCK-270 — Strict agency_admin check (excludes super_admin so the branding
- * banner doesn't pop up when a super-admin impersonates a tenant.).
+ * TCK-270 — le même prédicat qu'`isAdmin` depuis TCK-3091 ; gardé pour ses appelants.
  */
 export function isAgencyAdmin(roles: UserRole[]): boolean {
   return roles.includes('agency_admin');
 }
 
+/**
+ * L'IDENTITÉ d'opérateur de la plateforme (ADR-0144 § 3) : entrer dans la console, le second facteur, l'entrée
+ * « Console plateforme ». Jamais pour ouvrir dans `/app` ce que le profil actif n'ouvre pas — le recensement
+ * `src/lib/navigation/__tests__/le-role-super-admin-n-ouvre-rien-dans-app.test.ts` y veille.
+ */
 export function isSuperAdmin(roles: UserRole[]): boolean {
   return roles.includes('super_admin');
 }
@@ -107,4 +123,13 @@ const RANG: Record<UserRole, number> = {
 export function getPrimaryRole(roles: UserRole[]): UserRole | null {
   const priority = (Object.keys(RANG) as UserRole[]).sort((a, b) => RANG[a] - RANG[b]);
   return priority.find((r) => roles.includes(r)) ?? null;
+}
+
+/**
+ * TCK-3091 (ADR-0144 § 4) — le rôle le plus fort DANS L'AGENCE : `getPrimaryRole` sans l'identité
+ * d'opérateur. La carte d'administration du profil nomme ainsi « Admin agence » chez un super-admin qui
+ * administre une agence, et non le rôle de la console.
+ */
+export function getPrimaryAgencyRole(roles: UserRole[]): UserRole | null {
+  return getPrimaryRole(roles.filter((r) => !isSuperAdmin([r])));
 }

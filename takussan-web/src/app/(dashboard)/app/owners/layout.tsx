@@ -41,11 +41,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const isAgencySide =
     user.roles.includes('agency_admin') ||
     user.roles.includes('agent') ||
-    isAdmin(user.roles) ||
-    user.roles.includes('super_admin');
+    isAdmin(user.roles);
   if (!isAgencySide) redirect('/app');
 
-  // Un super-admin sans contexte d'agence peut naviguer ailleurs ; cette page est par agence.
+  // Cette page est par agence : sans agence active, retour à `/app`.
   const agencyId = user.agency_id;
   if (!agencyId) redirect('/app');
 

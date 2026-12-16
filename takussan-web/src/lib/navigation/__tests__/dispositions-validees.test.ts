@@ -2,7 +2,7 @@ import { Sun, Wallet } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 import { composerMenu } from '../composer-menu';
 import { DISPOSITIONS } from '../dispositions';
-import { PERSONAS, type Persona } from '../personas';
+import { PERSONAS, resoudrePersona, type Persona } from '../personas';
 import { indicateursOuverts, ongletsDesRapports, type IdOnglet } from '../rapports';
 import type { ContexteDeMenu } from '../types';
 
@@ -21,7 +21,6 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
   'admin-agence': { roles: ['customer', 'agency_admin'], capacites: ['properties.create'], cheminsAdmin: TOUTES_LES_PAGES_D_AGENCE },
   hote: { roles: ['customer', 'agency_admin', 'owner'], capacites: ['properties.create'], cheminsAdmin: PAGES_DE_L_HOTE },
   prestataire: { roles: ['customer', 'service_provider'], capacites: [] },
-  plateforme: { roles: ['customer', 'super_admin'], capacites: [], cheminsAdmin: TOUTES_LES_PAGES_D_AGENCE },
 };
 
 /** `[action, carte, [groupe, titre, replié, ids…]…]` — lu sur le menu composé, rien d'autre. */
@@ -136,12 +135,39 @@ describe('TCK-2478 — les dispositions validées par le porteur le 2026-11-05',
     expect(groupes[0]).toEqual(['tete', null, false, 'maintenance', 'messagerie', 'documents', 'tableau-de-bord']);
   });
 
-  it('plateforme : la disposition de l’admin d’agence, le tableau de bord après « Portefeuille » (TCK-2489)', () => {
-    const admin = lecture('admin-agence').groupes.map((g) => g[0]);
-    const plateforme = lecture('plateforme').groupes;
-    expect(plateforme.map((g) => g[0])).toEqual([...admin.slice(0, 3), 'tableau-de-bord', ...admin.slice(3)]);
-    expect(plateforme[0]).toEqual(['tete', null, false, 'rapports', 'messagerie']);
-    expect(plateforme[3]).toEqual(['tableau-de-bord', null, false, 'tableau-de-bord']);
+});
+
+/**
+ * ADR-0144 § 4 — dans `/app`, le super-admin est un compte comme un autre : le persona et le menu de son
+ * profil actif, sans une entrée de plus. La formule de la coque (`resoudrePersona`, puis `composerMenu` sur
+ * les rôles de l'espace), avec et sans le rôle `super_admin`, rend le MÊME menu.
+ */
+describe('le super-admin a le menu de son profil actif (ADR-0144)', () => {
+  function menuDeLaCoque(ctx: ContexteDeMenu, typeProfilActif: 'agency_admin' | null = null) {
+    const persona = resoudrePersona({ roles: ctx.roles, typeProfilActif });
+    return { persona, menu: composerMenu(ctx, persona) };
+  }
+
+  it('sans profil d’agence : le persona `client` et son menu, aucune entrée d’agence', () => {
+    const { persona, menu } = menuDeLaCoque({ roles: ['customer', 'super_admin'], capacites: [], cheminsAdmin: [] });
+    expect(persona).toBe('client');
+    expect(menu).toEqual(menuDeLaCoque({ roles: ['customer'], capacites: [], cheminsAdmin: [] }).menu);
+    const hrefs = menu.groupes.flatMap((g) => g.entrees.map((e) => e.href));
+    expect(hrefs.filter((h) => /^\/app\/(agency|properties|customers|owners|reports|leads)/.test(h))).toEqual([]);
+  });
+
+  it('avec un profil d’admin d’agence actif : exactement le menu d’un admin d’agence', () => {
+    const admin = COMPTES['admin-agence'];
+    const superAdmin = menuDeLaCoque({ ...admin, roles: [...admin.roles, 'super_admin'] }, 'agency_admin');
+    expect(superAdmin.persona).toBe('admin-agence');
+    expect(superAdmin.menu).toEqual(menuDeLaCoque(admin, 'agency_admin').menu);
+  });
+
+  it('avec un profil d’admin mais sans la capacité : pas de « Publier » — le rôle ne la donne plus', () => {
+    const admin = { ...COMPTES['admin-agence'], capacites: [] as string[] };
+    const { menu } = menuDeLaCoque({ ...admin, roles: [...admin.roles, 'super_admin'] }, 'agency_admin');
+    expect(menu).toEqual(menuDeLaCoque(admin, 'agency_admin').menu);
+    expect(menu.action?.id).not.toBe('publier-bien');
   });
 });
 
@@ -203,7 +229,6 @@ describe('TCK-2489 → TCK-2618 — le tableau de bord n’ouvre le menu que pou
       'admin-agence': [null, 'tete', 0],
       hote: ['mes-locations', 'tableau-de-bord', 0],
       prestataire: [null, 'tete', 3],
-      plateforme: ['portefeuille', 'tableau-de-bord', 0],
     });
   });
 
@@ -261,9 +286,8 @@ describe('TCK-2618 — le bailleur : « Loyers » (portefeuille) ; l’admin d�
     expect([loyers.labelKey, loyers.href, loyers.icon]).toEqual(['rents', '/app/payments', Wallet]);
   });
 
-  it('admin d’agence : « Finances de l’agence » au portefeuille ; la plateforme et l’hôte gardent leur icône', () => {
+  it('admin d’agence : « Finances de l’agence » au portefeuille ; l’hôte garde son icône', () => {
     expect(entree('admin-agence', 'agence-finances').icon).toBe(Wallet);
-    expect(entree('plateforme', 'agence-finances').icon).not.toBe(Wallet);
     expect(entree('hote', 'agence-finances').icon).not.toBe(Wallet);
   });
 
@@ -287,7 +311,6 @@ const HREFS_AVANT_TCK_2618: Record<Persona, readonly string[]> = {
   'admin-agence': ['/app', '/app/agency', '/app/agency/audit', '/app/agency/billing', '/app/agency/finances', '/app/agency/integrations', '/app/agency/kyc', '/app/agency/moderation', '/app/agency/moderation/properties', '/app/agency/roles', '/app/agency/team', '/app/bookings', '/app/calendar', '/app/commissions', '/app/credits', '/app/customers', '/app/documents', '/app/favorites', '/app/inventories', '/app/leads', '/app/leases', '/app/maintenance', '/app/maintenance/providers', '/app/messages', '/app/overview', '/app/overview/agency', '/app/overview/alerts', '/app/overview/exports', '/app/overview/kpis', '/app/owners', '/app/profile/reviews', '/app/properties', '/app/properties/new', '/app/saved-searches', '/app/tasks', '/app/visits'],
   hote: ['/app', '/app/agency', '/app/agency/billing', '/app/agency/finances', '/app/agency/integrations', '/app/agency/kyc', '/app/bookings', '/app/calendar', '/app/commissions', '/app/credits', '/app/customers', '/app/documents', '/app/favorites', '/app/inventories', '/app/leads', '/app/leases', '/app/maintenance', '/app/maintenance/providers', '/app/messages', '/app/overview', '/app/overview/agency', '/app/overview/alerts', '/app/overview/exports', '/app/overview/kpis', '/app/owners', '/app/payments', '/app/profile/reviews', '/app/properties', '/app/properties/new', '/app/saved-searches', '/app/tasks', '/app/visits'],
   prestataire: ['/app', '/app/bookings', '/app/calendar', '/app/documents', '/app/favorites', '/app/leases', '/app/maintenance', '/app/messages', '/app/saved-searches', '/app/visits'],
-  plateforme: ['/app', '/app/agency', '/app/agency/audit', '/app/agency/billing', '/app/agency/finances', '/app/agency/integrations', '/app/agency/kyc', '/app/agency/moderation', '/app/agency/moderation/properties', '/app/agency/roles', '/app/agency/team', '/app/bookings', '/app/calendar', '/app/commissions', '/app/credits', '/app/customers', '/app/documents', '/app/favorites', '/app/inventories', '/app/leads', '/app/leases', '/app/maintenance', '/app/maintenance/providers', '/app/messages', '/app/overview', '/app/overview/agency', '/app/overview/alerts', '/app/overview/exports', '/app/overview/kpis', '/app/owners', '/app/profile/reviews', '/app/properties', '/app/properties/new', '/app/saved-searches', '/app/tasks', '/app/visits'],
 };
 
 /**

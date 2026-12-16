@@ -95,7 +95,7 @@ describe('TCK-2478 — la section d’agence se dérive toujours de la table (ex
   it('aucune page accessible : aucune page d’agence au menu, quel que soit le rôle — la table décide', () => {
     const comptes: [Persona, UserRole[]][] = [
       ['admin-agence', ['customer', 'agency_admin']],
-      ['plateforme', ['customer', 'super_admin']],
+      ['client', ['customer', 'super_admin']],
       ['agent', ['customer', 'agent']],
       ['bailleur', ['customer', 'owner']],
     ];
@@ -163,7 +163,9 @@ describe('proposer plutôt que publier (TCK-587) — jugé par le catalogue', ()
     expect(entreeDeCreation(['owner', 'customer'], null)?.cle).toBe('proposeProperty');
   });
 
-  it('le super-admin publie sans lecture des capacités', () => {
-    expect(entreeDeCreation(['super_admin', 'customer'], [])?.cle).toBe('publishProperty');
+  it('le super-admin sans profil d’agence n’a aucune entrée de création (ADR-0144 § 4)', () => {
+    expect(entreeDeCreation(['super_admin', 'customer'], [])).toBeUndefined();
+    expect(entreeDeCreation(['super_admin', 'agency_admin', 'customer'], [])).toBeUndefined();
+    expect(entreeDeCreation(['super_admin', 'agency_admin', 'customer'], ['properties.create'])?.cle).toBe('publishProperty');
   });
 });

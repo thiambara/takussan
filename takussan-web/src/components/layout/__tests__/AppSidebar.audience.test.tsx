@@ -84,7 +84,6 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
   'admin-agence': { roles: ['customer', 'agency_admin'], capacites: ['properties.create'], cheminsAdmin: PAGES_D_AGENCE },
   hote: { roles: ['customer', 'agency_admin', 'owner'], capacites: ['properties.create'], cheminsAdmin: PAGES_DE_L_HOTE },
   prestataire: { roles: ['customer', 'service_provider'], capacites: [] },
-  plateforme: { roles: ['customer', 'super_admin'], capacites: [], cheminsAdmin: PAGES_D_AGENCE },
 };
 
 /**
@@ -103,7 +102,7 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
  * par rôle d'avant TCK-2478 :
  *  - client et locataire : `/publish` est la carte (plus une ligne), `/properties` (« Chercher un
  *    bien », la recherche publique) entre comme action du client et dans « Mes recherches » ;
- *  - bailleur, agent, admin, hôte, plateforme : `/app/tasks` (« Mes tâches », TCK-591), qui était
+ *  - bailleur, agent, admin, hôte : `/app/tasks` (« Mes tâches », TCK-591), qui était
  *    hors menu, et les pages d'agence que la table ouvre (avant : ajoutées par `avecSectionAgence`) ;
  *  - prestataire : le plancher `customer` lui ouvre, sous « Plus », ses réservations, visites,
  *    favoris, recherches et baux (`occupeUnLogement`, TCK-379, inchangé — le menu de `dev` les lui
@@ -115,7 +114,7 @@ const COMPTES: Record<Persona, ContexteDeMenu> = {
  *  - TCK-2625 — client et locataire : `/app/overview` QUITTE leur table. « Ma situation »
  *    (`/app/overview/tenant`) est absorbée par l'accueil, et l'aiguilleur les renvoie sur `/app` :
  *    même raison que M2 pour le prestataire.
- *  - TCK-2628 — bailleur, agent, admin, hôte, plateforme : les cinq vues de pilotage (`/app/overview`,
+ *  - TCK-2628 — bailleur, agent, admin, hôte : les cinq vues de pilotage (`/app/overview`,
  *    `/agency`, `/kpis`, `/alerts`, `/exports`) sont UNE entrée, « Rapports » (`/app/reports`), dont elles
  *    sont les onglets (`dispositions-validees.test.ts` vérifie que chaque onglet est ouvert).
  */
@@ -171,14 +170,6 @@ const ATTENDU: Record<Persona, string[]> = {
   prestataire: [
     '/app', '/app/maintenance', '/app/messages', '/app/documents',
     '/app/bookings', '/app/visits', '/app/favorites', '/app/saved-searches', '/app/leases', '/app/calendar',
-  ],
-  plateforme: [
-    '/app/properties/new',
-    '/app', '/app/reports', '/app/messages', '/app/leads', '/app/visits', '/app/bookings',
-    '/app/calendar', '/app/properties', '/app/owners', '/app/customers', '/app/leases',
-    '/app/commissions', '/app/credits', ...PAGES_D_AGENCE,
-    '/app/maintenance', '/app/maintenance/providers', '/app/inventories', '/app/documents',
-    '/app/profile/reviews', '/app/tasks', '/app/favorites', '/app/saved-searches',
   ],
 };
 

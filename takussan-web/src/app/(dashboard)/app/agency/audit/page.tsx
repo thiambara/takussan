@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * TCK-104 — Admin audit trail page.
- * Requires agency_admin or super_admin role. Standard-only (TCK-633 : `PAGES_ADMIN`) — un admin
+ * Requires the agency_admin role. Standard-only (TCK-633 : `PAGES_ADMIN`) — un admin
  * d'agence `individual` est renvoyé vers sa première page accessible.
  */
 export default async function AuditPage() {

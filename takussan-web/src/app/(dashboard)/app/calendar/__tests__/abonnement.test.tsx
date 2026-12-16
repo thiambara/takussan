@@ -1,7 +1,7 @@
 /**
  * TCK-591 (verif-591 passe 2, N3, ADR-0034 §2) — le lien d'agenda est celui du PERSONNEL d'une
- * agence. Le super-admin n'en tient pas : l'API lui refuse le lien sans agence (403
- * `calendar.feed_not_staff`), l'écran ne le lui propose donc pas, alors qu'il garde la console.
+ * agence. Le super-admin n'en tient pas en tant que tel : l'API lui refuse le lien sans agence (403
+ * `calendar.feed_not_staff`), l'écran ne le lui propose donc pas (ADR-0144 : son profil actif décide).
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -38,10 +38,10 @@ describe('Agenda — abonnement', () => {
     expect(screen.getByTestId('abonnement')).toBeInTheDocument();
   });
 
-  it('ne le propose pas au super-admin, qui garde la console', async () => {
-    await rendre(['super_admin']);
+  it('ADR-0144 — le rôle super-admin n’en fait pas du personnel ; admin d’agence, il l’a comme l’admin', async () => {
+    await rendre(['super_admin', 'customer']);
     expect(screen.queryByTestId('abonnement')).not.toBeInTheDocument();
-    expect(screen.getByTestId('console')).toHaveTextContent('staff');
+    expect(screen.getByTestId('console')).not.toHaveTextContent('staff');
   });
 
   it("TCK-2597 — l'agent voit son agenda, l'admin celui de l'agence, le bailleur et le prestataire le leur", async () => {

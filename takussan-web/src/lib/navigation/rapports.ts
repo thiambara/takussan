@@ -31,15 +31,14 @@ export type IdOnglet = keyof typeof ONGLETS_DES_RAPPORTS;
  * - `hote` garde « Alertes » : l'admin d'une agence `individual` ouvrait Indicateurs et Alertes
  *   (TCK-284, `docs/features.md` § 2.5 : « disponibles aussi en agence individual ») — écart avec la
  *   table d'ADR-0096, validé le 2026-11-13 (décision 1 a de TCK-2628), à porter dans l'ADR.
- * - `plateforme` (super-admin dans `/app`) garde ce qu'il ouvrait : la vue d'agence, Exports et
- *   Alertes ; ni Équipe ni Impayés, deux écrans d'admin d'agence qu'il n'avait pas.
+ * - Le persona `plateforme` a disparu (TCK-3091, ADR-0144 § 4) : un super-admin a les onglets du persona
+ *   de son profil actif ; les rapports de toutes les agences sont dans la console.
  */
 export const ONGLETS_PAR_PERSONA: Readonly<Partial<Record<Persona, readonly IdOnglet[]>>> = {
   'admin-agence': ['ensemble', 'equipe', 'impayes', 'exports', 'alertes'],
   agent: ['ensemble', 'commissions', 'pipeline', 'exports'],
   bailleur: ['ensemble', 'reversements', 'exports'],
   hote: ['ensemble', 'reversements', 'exports', 'alertes'],
-  plateforme: ['ensemble', 'exports', 'alertes'],
 };
 
 /**
@@ -62,7 +61,7 @@ export const MODULE_DE_L_ONGLET: Readonly<Partial<Record<IdOnglet, CodeDeModule>
 // littéral posé sur une ligne qui produit un lien, et la page n'a pas d'autre entrée que « Personnaliser ».
 const INDICATEURS = { href: '/app/reports/indicators' } as const;
 export const PAGE_DES_INDICATEURS = INDICATEURS.href;
-const PERSONAS_DES_INDICATEURS: ReadonlySet<Persona> = new Set<Persona>(['admin-agence', 'hote', 'plateforme']);
+const PERSONAS_DES_INDICATEURS: ReadonlySet<Persona> = new Set<Persona>(['admin-agence', 'hote']);
 
 /**
  * Équipe et Impayés montent le composant d'une page d'administration (décision 2 de TCK-2628) : ils en
