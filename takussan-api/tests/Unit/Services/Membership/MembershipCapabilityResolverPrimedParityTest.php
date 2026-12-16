@@ -18,6 +18,7 @@ use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\RoleDelegation;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
@@ -191,11 +192,21 @@ class MembershipCapabilityResolverPrimedParityTest extends TestCase
         $this->assertFalse($tient('prestataire supprimé', Capability::MaintenanceClose));
         $this->assertFalse($tient('prestataire en pause', Capability::MaintenanceClose));
         $this->assertFalse($tient('prestataire à collaboration supprimée', Capability::MaintenanceClose));
-        $this->assertTrue($tient('super-admin', Capability::TeamInvite, $this->autre));
+        // ADR-0144 § 2 — hors de la console, le super-admin n'a que ses profils.
+        $this->assertFalse($tient('super-admin', Capability::TeamInvite, $this->autre));
         $this->assertFalse($tient('super-admin révoqué', Capability::TeamInvite));
         $this->assertTrue($tient('agent et bailleur', Capability::PropertiesUpdateOwn));
         $this->assertFalse($tient('bailleur bloqué', Capability::PropertiesUpdateOwn));
         $this->assertFalse($tient('bailleur parti', Capability::PropertiesUpdateOwn));
+
+        // Dans la console, la branche plateforme s'ouvre — et juge pareil avec et sans amorce.
+        $console = ConsoleCourante::pendant($juger);
+        $consoleAmorcee = ConsoleCourante::pendant(fn () => MembershipCapabilityResolver::primed(
+            collect($this->membres)->pluck('id'), [$this->agency->id, $this->autre->id], $juger,
+        ));
+        $this->assertSame([], array_keys(array_diff_assoc($consoleAmorcee, $console)), 'verdicts qui changent sous l’amorce, dans la console');
+        $this->assertTrue($console["super-admin @ {$this->autre->id} : ".Capability::TeamInvite->value]);
+        $this->assertFalse($console["super-admin révoqué @ {$this->agency->id} : ".Capability::TeamInvite->value]);
     }
 
     public function test_filter_allowed_et_allows_directly_jugent_pareil_avec_et_sans_amorce(): void

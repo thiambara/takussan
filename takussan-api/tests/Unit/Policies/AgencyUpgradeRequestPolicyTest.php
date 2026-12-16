@@ -9,6 +9,7 @@ use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use App\Policies\AgencyUpgradeRequestPolicy;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -91,14 +92,16 @@ class AgencyUpgradeRequestPolicyTest extends TestCase
         $superAdmin = User::factory()->create();
         $this->materializeRoleProfile($superAdmin, 'super_admin');
 
-        $this->assertTrue($this->policy->approve($superAdmin->fresh(), $request));
+        // ADR-0144 — la décision se prend dans la console seulement.
+        $this->assertTrue(ConsoleCourante::pendant(fn () => $this->policy->approve($superAdmin->fresh(), $request)));
+        $this->assertFalse($this->policy->approve($superAdmin->fresh(), $request), 'hors de la console, le super-admin n\'approuve pas');
     }
 
     public function test_an_agency_admin_can_never_approve_his_own_upgrade(): void
     {
         // Le cas qui compte : sans lui, l'agence se promeut toute seule.
         // La policy est instanciée directement, donc AUCUN `Gate::before` ne
-        // vient masquer le résultat — c'est bien `isSuperAdmin()` qu'on mesure.
+        // vient masquer le résultat — c'est bien `agitEnConsole()` qu'on mesure.
         $request = $this->requestFor($this->agencyA);
 
         $this->assertFalse($this->policy->approve($this->agencyAdminAt($this->agencyA), $request));
@@ -111,7 +114,8 @@ class AgencyUpgradeRequestPolicyTest extends TestCase
         $superAdmin = User::factory()->create();
         $this->materializeRoleProfile($superAdmin, 'super_admin');
 
-        $this->assertTrue($this->policy->reject($superAdmin->fresh(), $request));
+        $this->assertTrue(ConsoleCourante::pendant(fn () => $this->policy->reject($superAdmin->fresh(), $request)));
+        $this->assertFalse($this->policy->reject($superAdmin->fresh(), $request), 'hors de la console, le super-admin ne refuse pas');
         $this->assertFalse($this->policy->reject($this->agencyAdminAt($this->agencyA), $request));
     }
 

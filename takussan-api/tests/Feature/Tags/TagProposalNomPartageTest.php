@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Tags;
 
+use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
@@ -191,7 +192,9 @@ class TagProposalNomPartageTest extends TestCase
      */
     public function test_un_tiers_qui_duplique_ne_publie_pas_la_proposition_de_l_auteur(): void
     {
-        $tiers = $this->actingAsRole('super_admin');
+        // Un tiers qui a le droit de dupliquer le bien de A : l'admin de l'agence qui le gère.
+        $this->bienDeA->forceFill(['agency_id' => Agency::factory()->create()->id])->save();
+        $tiers = $this->actingAsRole('agency_admin', ['agency_id' => $this->bienDeA->agency_id]);
         $id = $this->postJson("/api/properties/{$this->bienDeA->id}/duplicate", [])->assertCreated()->json('data.id');
         $copie = Property::query()->findOrFail($id);
 

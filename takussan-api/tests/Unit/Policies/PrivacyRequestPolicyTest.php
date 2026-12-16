@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\PrivacyRequest;
 use App\Models\User;
 use App\Policies\PrivacyRequestPolicy;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -60,15 +61,21 @@ class PrivacyRequestPolicyTest extends TestCase
         $this->assertTrue($gate->denies('export', PrivacyRequest::class), 'export');
     }
 
-    public function test_la_gate_accorde_tout_au_super_admin(): void
+    /** ADR-0144 — `Gate::before` n'accorde tout au super-admin que dans la console. */
+    public function test_la_gate_accorde_tout_au_super_admin_dans_la_console_seulement(): void
     {
         $gate = Gate::forUser($this->userWithRole('super_admin'));
         $entry = $this->entry();
 
-        $this->assertTrue($gate->allows('viewAny', PrivacyRequest::class), 'viewAny');
-        $this->assertTrue($gate->allows('create', PrivacyRequest::class), 'create');
-        $this->assertTrue($gate->allows('update', $entry), 'update');
-        $this->assertTrue($gate->allows('export', PrivacyRequest::class), 'export');
+        ConsoleCourante::pendant(function () use ($gate, $entry): void {
+            $this->assertTrue($gate->allows('viewAny', PrivacyRequest::class), 'viewAny');
+            $this->assertTrue($gate->allows('create', PrivacyRequest::class), 'create');
+            $this->assertTrue($gate->allows('update', $entry), 'update');
+            $this->assertTrue($gate->allows('export', PrivacyRequest::class), 'export');
+        });
+
+        $this->assertTrue($gate->denies('update', $entry), 'hors de la console : update');
+        $this->assertTrue($gate->denies('export', PrivacyRequest::class), 'hors de la console : export');
     }
 
     private function userWithRole(string $role): User

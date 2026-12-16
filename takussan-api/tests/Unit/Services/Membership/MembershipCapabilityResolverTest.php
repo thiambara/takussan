@@ -14,6 +14,7 @@ use App\Models\Profiles\ServiceProviderAgencyCollaboration;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -36,16 +37,26 @@ class MembershipCapabilityResolverTest extends TestCase
         $this->resolver = app(MembershipCapabilityResolver::class);
     }
 
-    public function test_super_admin_allows_everything(): void
+    /** ADR-0144 § 2 — la branche plateforme ne vaut que dans la console ; dans `/app`, le super-admin n'a que ses profils. */
+    public function test_super_admin_allows_everything_in_the_console_only(): void
     {
         $user = User::factory()->create();
         PlatformProfile::factory()->superAdmin()->create(['user_id' => $user->id]);
         $agency = Agency::factory()->create();
 
+        ConsoleCourante::pendant(function () use ($user, $agency): void {
+            foreach (Capability::cases() as $capability) {
+                $this->assertTrue(
+                    $this->resolver->allows($user, $capability, $agency),
+                    "super_admin doit autoriser {$capability->value} dans la console",
+                );
+            }
+        });
+
         foreach (Capability::cases() as $capability) {
-            $this->assertTrue(
+            $this->assertFalse(
                 $this->resolver->allows($user, $capability, $agency),
-                "super_admin doit autoriser {$capability->value}",
+                "hors de la console, le super_admin sans profil n'autorise pas {$capability->value}",
             );
         }
     }
@@ -456,31 +467,34 @@ class MembershipCapabilityResolverTest extends TestCase
      */
     public function test_l_amorce_se_vide_quand_le_rappel_leve(): void
     {
-        $agency = Agency::factory()->create();
-        $super = User::factory()->create();
-        $profil = PlatformProfile::factory()->superAdmin()->create(['user_id' => $super->id]);
+        // La branche plateforme du résolveur ne vaut que dans la console (ADR-0144 § 2).
+        ConsoleCourante::pendant(function (): void {
+            $agency = Agency::factory()->create();
+            $super = User::factory()->create();
+            $profil = PlatformProfile::factory()->superAdmin()->create(['user_id' => $super->id]);
 
-        try {
-            MembershipCapabilityResolver::primed([$super->id], [$agency->id], function () use ($super, $agency): never {
-                $this->assertTrue($this->resolver->allows($super, Capability::TeamInvite, $agency));
-                $this->assertNotFalse(MembershipCapabilityResolver::niveauPlateformeAmorce($super->id), 'l’amorce est armée dans le rappel');
+            try {
+                MembershipCapabilityResolver::primed([$super->id], [$agency->id], function () use ($super, $agency): never {
+                    $this->assertTrue($this->resolver->allows($super, Capability::TeamInvite, $agency));
+                    $this->assertNotFalse(MembershipCapabilityResolver::niveauPlateformeAmorce($super->id), 'l’amorce est armée dans le rappel');
 
-                throw new \RuntimeException('rappel interrompu');
-            });
-            $this->fail('l’exception du rappel doit traverser primed()');
-        } catch (\RuntimeException $e) {
-            $this->assertSame('rappel interrompu', $e->getMessage());
-        }
+                    throw new \RuntimeException('rappel interrompu');
+                });
+                $this->fail('l’exception du rappel doit traverser primed()');
+            } catch (\RuntimeException $e) {
+                $this->assertSame('rappel interrompu', $e->getMessage());
+            }
 
-        $this->assertFalse(MembershipCapabilityResolver::niveauPlateformeAmorce($super->id), 'plus d’amorce après l’exception');
-        $this->assertNull(MembershipCapabilityResolver::amorce('staff', $super->id, $agency->id));
+            $this->assertFalse(MembershipCapabilityResolver::niveauPlateformeAmorce($super->id), 'plus d’amorce après l’exception');
+            $this->assertNull(MembershipCapabilityResolver::amorce('staff', $super->id, $agency->id));
 
-        $profil->update(['revoked_at' => now()]);
-        $this->assertFalse($this->resolver->allows($super->fresh(), Capability::TeamInvite, $agency), 'la révocation se lit, pas l’amorce périmée');
+            $profil->update(['revoked_at' => now()]);
+            $this->assertFalse($this->resolver->allows($super->fresh(), Capability::TeamInvite, $agency), 'la révocation se lit, pas l’amorce périmée');
 
-        // La prochaine amorce s'arme bien : elle ne se croit pas imbriquée dans la précédente.
-        $autre = User::factory()->create();
-        PlatformProfile::factory()->superAdmin()->create(['user_id' => $autre->id]);
-        $this->assertNotFalse(MembershipCapabilityResolver::primed([$autre->id], [$agency->id], fn () => MembershipCapabilityResolver::niveauPlateformeAmorce($autre->id)));
+            // La prochaine amorce s'arme bien : elle ne se croit pas imbriquée dans la précédente.
+            $autre = User::factory()->create();
+            PlatformProfile::factory()->superAdmin()->create(['user_id' => $autre->id]);
+            $this->assertNotFalse(MembershipCapabilityResolver::primed([$autre->id], [$agency->id], fn () => MembershipCapabilityResolver::niveauPlateformeAmorce($autre->id)));
+        });
     }
 }

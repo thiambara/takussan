@@ -46,7 +46,7 @@ class TagCatalogRenommageTest extends TestCase
         $this->actingAsRole('super_admin');
         $tag = $this->piscine();
 
-        $this->putJson("/api/tags/{$tag->id}", ['name' => 'Piscine chauffée'])
+        $this->putJson("/api/admin/tags/{$tag->id}", ['name' => 'Piscine chauffée'])
             ->assertStatus(409)
             ->assertJsonPath('code', 'tags.catalog_rename_forbidden');
 

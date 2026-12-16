@@ -17,7 +17,7 @@ use Tests\ApiTestCase;
 /**
  * TCK-2577 — un avis d'AGENCE écrit son contexte d'éligibilité (ADR-0043 § 3), comme un avis d'agent
  * (`ReviewContextKindParLaRouteTest`). Tout passe par les routes : dépôt `POST /api/agencies/{id}/reviews`,
- * approbation par la plateforme (un avis d'agence relève d'elle seule, ADR-0043 § 1), lecture sur
+ * approbation par la console de la plateforme (un avis d'agence relève d'elle seule, ADR-0043 § 1), lecture sur
  * `GET /api/public/agencies/{slug}`. Aucun avis fabriqué par la factory pour AC1-AC3.
  */
 class AvisAgenceContexteParLaRouteTest extends ApiTestCase
@@ -62,10 +62,11 @@ class AvisAgenceContexteParLaRouteTest extends ApiTestCase
     /** Approuve par la route (plateforme) et rend l'avis tel que la fiche publique d'agence le sert. */
     private function publieParLaRoute(Review $avis): array
     {
+        // ADR-0144 § 5 — la plateforme approuve par la console.
         $plateforme = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($plateforme, 'super_admin');
-        $this->actingAsApi($plateforme);
-        $this->postJson("/api/reviews/{$avis->id}/approve")->assertOk();
+        $this->actingAsWithStepUp($plateforme);
+        $this->postJson("/api/admin/moderation/review:{$avis->id}/decide", ['decision' => 'approve'])->assertOk();
 
         $this->app['auth']->forgetGuards();
         $public = $this->getJson("/api/public/agencies/{$this->agence->slug}")->assertOk();
@@ -94,19 +95,21 @@ class AvisAgenceContexteParLaRouteTest extends ApiTestCase
     }
 
     /**
-     * Décision TCK-2577 : le super-admin, que `authorize()` laisse passer sans bail, dépose toujours ;
-     * sans preuve, l'avis reste sans contexte et la fiche n'affiche rien — comme un avis antérieur (AC4).
+     * Décision TCK-2577, amendée par ADR-0144 : dans `/app`, le super-admin est un compte comme un autre —
+     * sans bail, il ne dépose pas d'avis d'agence (il ne le déposait que par le court-circuit retiré).
      */
-    public function test_un_super_admin_sans_bail_depose_un_avis_sans_contexte(): void
+    public function test_un_super_admin_sans_bail_ne_depose_pas_d_avis(): void
     {
         $super = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($super, 'super_admin');
+        $this->actingAsApi($super);
 
-        $avis = $this->deposeParLaRoute($super);
-
-        $this->assertNull($avis->context_type);
-        $this->assertNull($avis->context_id);
-        $this->assertNull($this->publieParLaRoute($avis)['context_kind']);
+        $this->postJson("/api/agencies/{$this->agence->id}/reviews", [
+            'rating' => 5,
+            'title' => 'Très bien',
+            'content' => 'Agence sérieuse.',
+        ])->assertForbidden();
+        $this->assertSame(0, Review::query()->count());
     }
 
     public function test_ac4_un_avis_d_agence_anterieur_sans_contexte_reste_sans_contexte_et_n_affiche_rien(): void

@@ -33,6 +33,7 @@ use App\Policies\PayoutPolicy;
 use App\Policies\PropertyPolicy;
 use App\Policies\PropertyVisitPolicy;
 use App\Policies\TaskPolicy;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\MaintenanceActors;
 use Tests\TestCase;
@@ -113,7 +114,8 @@ class MigratedAuthorizationRulesTest extends TestCase
 
         $this->assertTrue($policy->view($proprietaire, $property), 'propriétaire');
         $this->assertTrue($policy->view($this->membre, $property), "périmètre d'agence");
-        $this->assertTrue($policy->view($this->superAdmin, $property), 'super-admin');
+        $this->assertTrue(ConsoleCourante::pendant(fn () => $policy->view($this->superAdmin, $property)), 'super-admin, dans la console');
+        $this->assertFalse($policy->view($this->superAdmin, $property), 'super-admin hors de la console (ADR-0144) : un compte comme un autre');
 
         $this->assertFalse($policy->view($this->etranger, $property), 'agence tierce');
         $this->assertFalse($policy->view($this->quidam(), $property), 'sans profil');
@@ -219,7 +221,7 @@ class MigratedAuthorizationRulesTest extends TestCase
             'l’auteur qui n’est plus de l’agence',
         );
         $this->assertTrue($policy->view($this->membre, $customer), "périmètre d'agence");
-        $this->assertTrue($policy->view($this->superAdmin, $customer), 'super-admin');
+        $this->assertTrue(ConsoleCourante::pendant(fn () => $policy->view($this->superAdmin, $customer)), 'super-admin, dans la console');
         $this->assertFalse($policy->view($this->etranger, $customer), 'agence tierce');
     }
 
@@ -233,7 +235,7 @@ class MigratedAuthorizationRulesTest extends TestCase
         $policy = new GuarantorPolicy;
 
         $this->assertTrue($policy->view($this->membre, $guarantor), 'celui qui l’a ajoutée');
-        $this->assertTrue($policy->view($this->superAdmin, $guarantor), 'super-admin');
+        $this->assertTrue(ConsoleCourante::pendant(fn () => $policy->view($this->superAdmin, $guarantor)), 'super-admin, dans la console');
         $this->assertFalse($policy->view($this->etranger, $guarantor), 'agence tierce');
         $this->assertFalse($policy->view($this->quidam(), $guarantor), 'sans profil');
     }
@@ -436,7 +438,7 @@ class MigratedAuthorizationRulesTest extends TestCase
 
         $this->assertTrue($policy->view($createur, $task), 'créateur');
         $this->assertTrue($policy->view($assigne, $task), 'assigné');
-        $this->assertTrue($policy->view($this->superAdmin, $task), 'super-admin');
+        $this->assertTrue(ConsoleCourante::pendant(fn () => $policy->view($this->superAdmin, $task)), 'super-admin, dans la console');
         $this->assertFalse(
             $policy->view($this->membre, $task),
             "une tâche est PERSONNELLE : l'agence ne la lit pas — seule règle du lot sans clause d'agence",
@@ -555,7 +557,7 @@ class MigratedAuthorizationRulesTest extends TestCase
 
         $this->assertTrue($policy->update($this->membre, $payment), "périmètre d'agence de la réservation");
         $this->assertTrue($policy->update($clientUser, $payment), 'client de la réservation');
-        $this->assertTrue($policy->update($this->superAdmin, $payment), 'super-admin');
+        $this->assertTrue(ConsoleCourante::pendant(fn () => $policy->update($this->superAdmin, $payment)), 'super-admin, dans la console');
         $this->assertFalse($policy->update($this->etranger, $payment), 'agence tierce');
     }
 

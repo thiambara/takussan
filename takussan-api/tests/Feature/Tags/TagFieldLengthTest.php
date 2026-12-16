@@ -25,7 +25,7 @@ class TagFieldLengthTest extends TestCase
         $this->actingAsRole('super_admin');
 
         foreach (['color' => '#ff0000ff00', 'icon' => str_repeat('i', 256)] as $cle => $valeur) {
-            $this->postJson('/api/tags', ['name' => 'Piscine', 'type' => TagType::Amenity->value, $cle => $valeur])
+            $this->postJson('/api/admin/tags', ['name' => 'Piscine', 'type' => TagType::Amenity->value, $cle => $valeur])
                 ->assertStatus(422)
                 ->assertJsonValidationErrors($cle);
         }
@@ -33,7 +33,7 @@ class TagFieldLengthTest extends TestCase
         $this->assertFalse(Tag::query()->where('name', 'Piscine')->exists());
 
         // Témoin : à la borne de la colonne, l'étiquette se crée.
-        $this->postJson('/api/tags', [
+        $this->postJson('/api/admin/tags', [
             'name' => 'Piscine',
             'type' => TagType::Amenity->value,
             'color' => '#ff0000',

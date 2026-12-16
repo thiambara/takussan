@@ -63,7 +63,8 @@ class BaseFormRequestNormalizationTest extends ApiTestCase
     {
         $this->apiActingAsRole('super_admin');
 
-        $this->postJson('/api/tags', [
+        // Le catalogue s'écrit dans la console (ADR-0144).
+        $this->postJson('/api/admin/tags', [
             'name' => 'Piscine',
             'type' => 'amenity',
             'description' => '',

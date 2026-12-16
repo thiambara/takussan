@@ -3,6 +3,7 @@
 namespace Tests\Feature\Search;
 
 use App\Models\Agency;
+use App\Models\Profiles\OwnerProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
 use Tests\Concerns\InteractsWithMeilisearch;
@@ -14,7 +15,7 @@ class AgencySearchTest extends ApiTestCase
 
     /**
      * TCK-462 — **une recherche d'AGENCES est exposée sans qu'aucune agence n'apparaisse dans le
-     * test.** `actingAsRole('super_admin')` — sans clé `agency` — crée une `Agency::factory()`
+     * test.** `actingAsRole(…)` — sans clé `agency` — crée une `Agency::factory()`
      * pour porter l'acteur (`tests/TestCase.php`, résolution d'agence, 3ᵉ cas), et
      * `indexSearchable(Agency::class)` l'indexe avec les cibles. Le nom vient de
      * `fake()->company()`, donc d'un tirage — et d'un tirage dont la locale diffère entre la
@@ -27,13 +28,18 @@ class AgencySearchTest extends ApiTestCase
     private const NOM_AGENCE_HORS_ATTEINTE = 'Wxyzptlk Qzvhmbg';
 
     /**
-     * L'agence de l'acteur, nommée. Passer `agency` court-circuite la fabrique implicite.
+     * L'acteur : membre (bailleur) de l'agence nommée hors d'atteinte et des agences cherchées — la
+     * recherche ne porte que sur les agences visibles (ADR-0144 : le super-admin ne voit plus toutes
+     * les agences dans `/app`, la liste se juge sur l'appartenance).
      */
-    private function actingAsSuperAdminHorsAtteinte(): void
+    private function actingAsMembreDe(Agency ...$agences): void
     {
-        $this->actingAsRole('super_admin', [
+        $user = $this->actingAsRole('owner', [
             'agency' => Agency::factory()->create(['name' => self::NOM_AGENCE_HORS_ATTEINTE]),
         ]);
+        foreach ($agences as $agence) {
+            OwnerProfile::query()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
+        }
     }
 
     /**
@@ -41,11 +47,10 @@ class AgencySearchTest extends ApiTestCase
      * `Immobiliere Teranga` : *« Failed asserting that 2 is identical to 1 »*, le message même
      * de la CI du 2026-08-28.
      */
-    public function test_agency_search_is_typo_tolerant_for_super_admin(): void
+    public function test_agency_search_is_typo_tolerant(): void
     {
-        $this->actingAsSuperAdminHorsAtteinte();
-
         $cible = Agency::factory()->create(['name' => 'Immobiliere Teranga']);
+        $this->actingAsMembreDe($cible);
         $this->indexSearchable(Agency::class);
 
         $this->getJson('/api/agencies?filter[search]=Terenga')
@@ -66,11 +71,10 @@ class AgencySearchTest extends ApiTestCase
      */
     public function test_agency_search_ranks_by_relevance_not_by_date(): void
     {
-        $this->actingAsSuperAdminHorsAtteinte();
-
         $exact = Agency::factory()->create(['name' => 'Ndiayefall', 'created_at' => now()->subDays(3)]);
         $oneTypo = Agency::factory()->create(['name' => 'Ndiayefalt', 'created_at' => now()->subDays(2)]);
         $twoTypos = Agency::factory()->create(['name' => 'Ndiayefaxt', 'created_at' => now()->subDay()]);
+        $this->actingAsMembreDe($exact, $oneTypo, $twoTypos);
         $this->indexSearchable(Agency::class);
 
         $ids = $this->getJson('/api/agencies?filter[search]=Ndiayefall&fields[agencies]=id,name')
@@ -108,9 +112,12 @@ class AgencySearchTest extends ApiTestCase
      */
     public function test_soft_deleted_agency_is_not_searchable(): void
     {
-        $this->actingAsSuperAdminHorsAtteinte();
-
         $agency = Agency::factory()->create(['name' => 'Agence Fantomatique']);
+        $this->actingAsMembreDe($agency);
+        $this->indexSearchable(Agency::class);
+        // Témoin : vivante, son membre la trouve — le 0 qui suit vient de la suppression.
+        $this->getJson('/api/agencies?filter[search]=Fantomatique')->assertOk()->assertJsonPath('meta.total', 1);
+
         $agency->delete();
         $this->indexSearchable(Agency::class);
 

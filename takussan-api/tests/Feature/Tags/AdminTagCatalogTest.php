@@ -90,7 +90,7 @@ class AdminTagCatalogTest extends TestCase
         $this->assertNull($lignes['Sur un bien']['clients_count']);
 
         foreach ([$libre, $surUnBien, $surUnClient] as $tag) {
-            $suppression = $this->deleteJson("/api/tags/{$tag->id}");
+            $suppression = $this->deleteJson("/api/admin/tags/{$tag->id}");
             $this->assertSame($lignes[$tag->name]['deletable'], $suppression->status() === 204, $tag->name);
             if (! $lignes[$tag->name]['deletable']) {
                 $suppression->assertStatus(409)->assertJsonPath('usage', 1);
