@@ -3,7 +3,7 @@
 - **Statut** : Accepté le 2026-12-16 par le porteur (« je veux réduire ce coût au max. fais un ticket et implémente
   tout », après le relevé du coût d'un changement de palette)
 - **Date** : 2026-12-16
-- **Tickets** : [TCK-3092](../backlog/tickets/doing/TCK-3092-la-palette-a-une-seule-source.md)
+- **Tickets** : [TCK-3092](../backlog/tickets/done/TCK-3092-la-palette-a-une-seule-source.md)
 - **Amende** : [`docs/design-guidelines.md`](../design-guidelines.md) § « Palette de couleurs ». La phrase
   *« Changer la palette demain = modifier `globals.css`, rien d'autre »* y était écrite, mais rien ne la rendait
   vraie.
