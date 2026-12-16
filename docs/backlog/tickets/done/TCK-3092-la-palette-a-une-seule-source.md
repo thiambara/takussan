@@ -110,6 +110,22 @@ l'image de partage et les icônes rendent les mêmes couleurs.
   2. `--primary` passé à un bleu (`#2f7fb8`) : 13 rouges, tous des verdicts de contraste (chrome publique,
      colonne de `/app`, pastille de prix, famille `primary`, y compris les corrections de TCK-487, qui tombent
      à 3,67:1). Aucun « expected '#a85332' ».
+  3. chaque valeur décalée de ±6 par canal (les clairs éclaircis, les sombres assombris), pour exposer les
+     ratios figés à deux décimales qu'un décalage d'un cran ne voit pas. Deux copies de plus, corrigées : le
+     « 1,05:1 » de TCK-371 dans `portees-sombres` (désormais recalculé depuis les jetons) et les quatre ratios de
+     `--chart-3` dans `charts/palette-et-locale` (le seuil reste, les ratios vivent dans le bloc engendré de la
+     doc). Le pire pixel du balayage de `surface-publique` se juge désormais sur des entrées hors palette.
+- **Coût restant d'un changement de palette, mesuré par l'épreuve 3** — ce qui rougit et demande une main, sans
+  être une copie :
+  - les **verdicts de seuil** (bord de case vide sur `muted` à 2,97:1 sous l'essai) : la garde fait son travail ;
+  - **l'ardoise** de `surface-publique` (dettes consignées avec leur ratio) : le message donne la valeur à
+    re-consigner ;
+  - les **témoins négatifs**, qui affirment qu'un motif écarté échoue (`StatusBadge` `bg-success/15` sur `muted`,
+    le « soi » de la maquette dans `AppSidebar`, l'auto-épreuve de TCK-487 dans `encre-primary`) : une palette
+    qui les fait passer les rend caducs, et le test le dit ;
+  - les **jetons composés** de `globals.css` (`--encre-douce`, `--encre-douce-inverse`, TCK-2685) : ils se
+    recalculent à la main depuis `--foreground`, `--card` et `--background`, et
+    `jetons-de-l-app.contraste.test.ts` nomme le canal qui dérive.
 - **Hors de `takussan-web/src`**, les seules valeurs de la palette qui restent dans les gardes racine sont des
   contrôles de calcul (`composer('#a85332', '#ffffff', 0.5) === '#d4a999'`) : de l'arithmétique, qu'une autre
   palette ne casse pas.
