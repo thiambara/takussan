@@ -62,7 +62,6 @@ import {
   contraste,
   fmt,
   pireFondSurMedia,
-  versRvb,
 } from '../contraste-wcag';
 import { type CoupleMesure, cleDuCouple, couplesDesFichiers, couplesDuFichier } from '../couples-de-contraste';
 
@@ -639,6 +638,9 @@ describe('surface publique — contraste sur un périmètre dérivé (TCK-458)',
   it("l'ardoise correspond couple pour couple à la réalité (deux sens)", () => {
     const { couples } = couplesDesFichiers(SURFACE, JETONS_CLAIR, false);
     const parCle = new Map(couples.map((c) => [sansPixel(cleDuCouple(c)), c]));
+    // Sans le pixel, deux clés ne doivent pas se confondre : la Map en perdrait une en silence.
+    expect(parCle.size, 'deux couples mesurés partagent une clé sans pixel').toBe(new Set(couples.map(cleDuCouple)).size);
+    expect(new Set(DETTES.map(([cle]) => sansPixel(cle))).size, "deux entrées d'ardoise partagent une clé sans pixel").toBe(DETTES.length);
     const mortes: string[] = [];
     for (const [cle, ratio, motif] of DETTES) {
       const couple = parCle.get(sansPixel(cle));
@@ -668,13 +670,21 @@ describe('surface publique — contraste sur un périmètre dérivé (TCK-458)',
     expect(Math.min(...extremites)).toBeGreaterThan(1.18);
     expect(Math.min(...extremites) / balaye.ratio).toBeGreaterThan(1.18);
 
-    // Et sur la pastille AVANT correction : le pire pixel n'est pas le même selon le thème —
-    // 255 en clair (encre quasi blanche), 0 en sombre (encre quasi noire). Même couple.
-    const clair = pireFondSurMedia(versRvb(JETONS_CLAIR['accent-foreground']!), versRvb(JETONS_CLAIR.accent!), 0.9);
-    expect(clair.pixel).toBe(255);
-    expect(clair.ratio).toBeCloseTo(4.223, 2);
-    const sombre = pireFondSurMedia(versRvb(JETONS_SOMBRE['accent-foreground']!), versRvb(JETONS_SOMBRE.accent!), 0.9);
-    expect(sombre.pixel).toBe(0);
+    // Et le pire pixel dépend de l'ENCRE, pas du fond : 255 sous une encre quasi blanche, 0 sous une encre quasi
+    // noire, sur le même aplat (le motif de la pastille avant correction, d'un thème à l'autre). Entrées LITTÉRALES
+    // hors palette : c'est le balayage qui est jugé ici, pas la palette (ADR-0145) ; le ratio est confronté à une
+    // recherche exhaustive au lieu d'être figé.
+    const aplat: [number, number, number] = [190, 120, 70];
+    const exhaustif = (encre: [number, number, number]) => Math.min(...Array.from({ length: 256 }, (_, g) =>
+      contraste(encre, aplat.map((c) => c * 0.9 + g * 0.1) as [number, number, number])));
+    const claire: [number, number, number] = [250, 246, 240];
+    const sombre: [number, number, number] = [30, 25, 20];
+    const sousClaire = pireFondSurMedia(claire, aplat, 0.9);
+    expect(sousClaire.pixel).toBe(255);
+    expect(sousClaire.ratio).toBeCloseTo(exhaustif(claire), 4);
+    const sousSombre = pireFondSurMedia(sombre, aplat, 0.9);
+    expect(sousSombre.pixel).toBe(0);
+    expect(sousSombre.ratio).toBeCloseTo(exhaustif(sombre), 4);
   });
 
   it('AC3 — un couple INVENTÉ, dans un composant neuf, est attrapé par le périmètre', () => {
