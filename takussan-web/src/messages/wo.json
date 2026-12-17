@@ -29266,5 +29266,63 @@
       "rent": "Location",
       "sale": "Vente (prix au m²)"
     }
+  },
+  "laboDePalettes": {
+    "titre": "Labo de palettes",
+    "titreCourt": "Palette",
+    "sousTitre": "Visible en local et en préproduction seulement",
+    "badge": "Préprod",
+    "ouvrir": "Ouvrir le labo de palettes",
+    "reduire": "Réduire (Alt + P)",
+    "original": "Maintenir pour voir la charte d’origine",
+    "palettes": "Palettes",
+    "maPalette": "Ma palette",
+    "persoDescription": "Composez la vôtre, ou collez des codes",
+    "descriptions": {
+      "lin": "Lin, terracotta et sauge",
+      "apple": "Bleu système, gris perle",
+      "airbnb": "Corail Rausch, blanc franc",
+      "stripe": "Blurple et bleu nuit",
+      "linear": "Indigo doux, gris nordique",
+      "revolut": "Monochrome, lavande"
+    },
+    "champs": {
+      "fond": "Fond",
+      "surface": "Surface",
+      "encre": "Encre",
+      "primaire": "Primaire",
+      "accent": "Accent",
+      "bordure": "Bordure"
+    },
+    "nuancier": "Choisir la couleur « {champ} »",
+    "generer": "Générer depuis le primaire",
+    "partirDe": "Partir de l’active",
+    "coller": "Coller une palette",
+    "collerAide": "Collez le JSON exporté, ou des codes hexadécimaux dans l’ordre fond, surface, encre, primaire, accent, bordure. Un seul code engendre une palette entière.",
+    "collerExemple": "#ff385c ou { \"primaire\": \"#635bff\" }",
+    "collerAppliquer": "Appliquer",
+    "collerErreur": "Aucune couleur reconnue.",
+    "lisibilite": "Lisibilité WCAG — {nom}",
+    "echantillon": "Aa",
+    "controles": {
+      "texte": "Texte sur le fond",
+      "texteSecondaire": "Texte secondaire",
+      "bouton": "Bouton principal",
+      "lien": "Lien sur le fond",
+      "badge": "Pastille d’accent"
+    },
+    "niveaux": {
+      "aaa": "AAA",
+      "aa": "AA",
+      "aaGrand": "AA grand",
+      "echec": "Échec"
+    },
+    "copierCss": "CSS",
+    "copierJson": "JSON",
+    "copie": "Copié",
+    "reinitialiser": "Charte d’origine",
+    "raccourci": "Revenir à la palette Lin de Takussan",
+    "hexExemple": "#RRVVBB",
+    "hexInvalide": "Code hexadécimal invalide : attendu #RRVVBB."
   }
 }
