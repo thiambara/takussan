@@ -103,3 +103,23 @@ describe('le script du <head>', () => {
     expect(feuille()).toBeNull();
   });
 });
+
+describe('stockage refusé', () => {
+  it('le panneau se monte quand même, sans mémoire', () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'localStorage')!;
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('refusé', 'SecurityError');
+      },
+    });
+    try {
+      render(<PanneauDuLabo libelles={libelles} />);
+      fireEvent.click(screen.getByRole('button', { name: libelles.ouvrir }));
+      fireEvent.click(screen.getByRole('radio', { name: /Apple/ }));
+      expect(feuille()?.textContent).toContain('--primary: #0066cc;');
+    } finally {
+      Object.defineProperty(window, 'localStorage', original);
+    }
+  });
+});

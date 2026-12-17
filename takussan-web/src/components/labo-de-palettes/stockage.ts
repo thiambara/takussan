@@ -25,6 +25,18 @@ export interface EtatDuLabo {
   readonly position: { readonly x: number; readonly y: number } | null;
 }
 
+/**
+ * Le `localStorage` du navigateur, ou `null` : y ACCÉDER peut lever (stockage refusé, iframe cloisonnée). Le labo est
+ * monté par le layout racine ; une exception ici ferait tomber la page entière.
+ */
+export function stockageDuNavigateur(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export const ETAT_INITIAL: EtatDuLabo = { choix: 'lin', perso: GRAINES_LIN, replie: true, position: null };
 
 function grainesValides(valeur: unknown): Graines | null {
@@ -45,7 +57,8 @@ function grainesValides(valeur: unknown): Graines | null {
 }
 
 /** Lit l'état ; toute valeur abîmée retombe sur {@link ETAT_INITIAL}, champ par champ. */
-export function lireEtat(stockage: Pick<Storage, 'getItem'>): EtatDuLabo {
+export function lireEtat(stockage: Pick<Storage, 'getItem'> | null): EtatDuLabo {
+  if (!stockage) return ETAT_INITIAL;
   try {
     const brut = stockage.getItem(CLE_ETAT);
     if (!brut) return ETAT_INITIAL;
@@ -66,9 +79,9 @@ export function lireEtat(stockage: Pick<Storage, 'getItem'>): EtatDuLabo {
   }
 }
 
-export function ecrireEtat(stockage: Pick<Storage, 'setItem'>, etat: EtatDuLabo): void {
+export function ecrireEtat(stockage: Pick<Storage, 'setItem'> | null, etat: EtatDuLabo): void {
   try {
-    stockage.setItem(CLE_ETAT, JSON.stringify(etat));
+    stockage?.setItem(CLE_ETAT, JSON.stringify(etat));
   } catch {
     // Stockage plein ou refusé (navigation privée) : le labo marche, il ne se souvient pas.
   }
@@ -83,12 +96,16 @@ export function scriptDuLaboDePalettes(): string {
 }
 
 /** Pose (ou retire, avec `null`) la feuille de la palette, et la mémorise pour le script du `<head>`. */
-export function appliquerFeuille(feuille: string | null, doc: Document = document, stockage: Storage = localStorage): void {
+export function appliquerFeuille(
+  feuille: string | null,
+  doc: Document = document,
+  stockage: Storage | null = stockageDuNavigateur(),
+): void {
   let style = doc.getElementById(ID_FEUILLE);
   if (feuille === null) {
     style?.remove();
     try {
-      stockage.removeItem(CLE_FEUILLE);
+      stockage?.removeItem(CLE_FEUILLE);
     } catch {
       // cf. ecrireEtat
     }
@@ -101,7 +118,7 @@ export function appliquerFeuille(feuille: string | null, doc: Document = documen
   }
   if (style.textContent !== feuille) style.textContent = feuille;
   try {
-    stockage.setItem(CLE_FEUILLE, feuille);
+    stockage?.setItem(CLE_FEUILLE, feuille);
   } catch {
     // cf. ecrireEtat
   }

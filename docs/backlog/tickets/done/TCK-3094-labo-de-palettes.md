@@ -43,5 +43,9 @@ toucher au code. L'outil se montre en local et sur la préproduction, jamais en 
 - `src/lib/__tests__/outils-de-preproduction.test.ts` — la porte, hôtes sosies compris.
 - `src/components/labo-de-palettes/__tests__/` — couverture des jetons de marque, contrastes, collage, panneau,
   script du `<head>`.
-- Au navigateur (`next dev`, 1280 et 390) : bascule, glisser, réduire, rechargement, aucun avertissement
-  d'hydratation.
+- `porte-du-layout.test.ts` — le câblage : composant et script du `<head>` derrière la porte, dans le layout racine.
+- Au navigateur (`next dev`, API éteinte, 2026-12-17) : à 1280, bascule, glisser du panneau ET de la pastille (le clic
+  qui suit un glisser ne déplie pas), dépliage borné à la fenêtre, rechargement sans clignotement, aucun avertissement
+  d'hydratation ; à 390, placement au-dessus de la barre d'onglets publique et panneau tenu dans l'écran.
+- **Non vérifié au navigateur** : `/app` (placement au-dessus de sa barre d'onglets) et les portées `.dark` de
+  `/super-admin`, faute d'API locale.
