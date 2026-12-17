@@ -5,9 +5,9 @@ import dynamic from 'next/dynamic';
 import type { LibellesDuLabo } from './libelles';
 
 /**
- * TCK-3094 — le LABO DE PALETTES, outil de préproduction : un composant flottant, déplaçable,
- * réductible, qui fait basculer la palette de marque du site entier (cinq marques relevées sur
- * Mobbin, la charte Lin, ou une palette personnelle).
+ * TCK-3094, TCK-3095 — le LABO DU DESIGN SYSTEM, outil de préproduction : un composant flottant,
+ * déplaçable, réductible, qui fait basculer le design system du site entier — thèmes complets
+ * (Takussan, Apple, Airbnb, Stripe, Linear, Revolut), couleurs, typographie, formes, densité, ombres.
  *
  * Monté par le layout racine, et SEULEMENT quand `outilsDePreproductionVisibles()` le permet (local,
  * préproduction) : en production, ni ce composant ni son morceau ne sont rendus ni téléchargés.

@@ -29268,11 +29268,11 @@
     }
   },
   "laboDePalettes": {
-    "titre": "Labo de palettes",
-    "titreCourt": "Palette",
+    "titre": "Labo du design system",
+    "titreCourt": "Design system",
     "sousTitre": "Visible en local et en préproduction seulement",
     "badge": "Préprod",
-    "ouvrir": "Ouvrir le labo de palettes",
+    "ouvrir": "Ouvrir le labo du design system",
     "reduire": "Réduire (Alt + P)",
     "original": "Maintenir pour voir la charte d’origine",
     "palettes": "Palettes",
@@ -29321,8 +29321,63 @@
     "copierJson": "JSON",
     "copie": "Copié",
     "reinitialiser": "Charte d’origine",
-    "raccourci": "Revenir à la palette Lin de Takussan",
+    "raccourci": "Revenir à la charte Takussan, sur tous les axes",
     "hexExemple": "#RRVVBB",
-    "hexInvalide": "Code hexadécimal invalide : attendu #RRVVBB."
+    "hexInvalide": "Code hexadécimal invalide : attendu #RRVVBB.",
+    "onglets": {
+      "themes": "Thèmes",
+      "couleurs": "Couleurs",
+      "typographie": "Typo",
+      "forme": "Formes"
+    },
+    "surMesure": "Sur mesure",
+    "themesAide": "Un thème règle tout. Chaque onglet se change ensuite à part : les couleurs d’Apple avec la typographie d’Airbnb.",
+    "themeDescriptions": {
+      "takussan": "La charte : Lin, Bricolage et DM Sans",
+      "apple": "Aéré, doux, police du système",
+      "airbnb": "Rond, chaleureux, porté d’ombres",
+      "stripe": "Net, fin, Inter serré",
+      "linear": "Dense, plat, précis",
+      "revolut": "Monochrome, boutons-pilules"
+    },
+    "typo": {
+      "titres": "Police des titres",
+      "texte": "Police du texte",
+      "charte": "Charte",
+      "echelle": "Taille du texte",
+      "graisse": "Graisse des titres",
+      "interlettrage": "Interlettrage",
+      "interligne": "Interligne",
+      "aide": "Substituts libres des polices de marque, chargés depuis Google Fonts en préproduction seulement.",
+      "systeme": "Système"
+    },
+    "forme": {
+      "rayon": "Arrondi des angles",
+      "densite": "Densité",
+      "profondeur": "Ombres",
+      "bordure": "Épaisseur des bordures",
+      "profondeurs": {
+        "charte": "Charte",
+        "plat": "Plates",
+        "doux": "Douces",
+        "marque": "Marquées"
+      },
+      "rayons": {
+        "droit": "Droit",
+        "charte": "Charte",
+        "doux": "Doux",
+        "pilule": "Pilule"
+      }
+    },
+    "valeurs": {
+      "facteur": "×{valeur}",
+      "px": "{valeur} px",
+      "em": "{valeur} em",
+      "graisse": "{valeur}"
+    },
+    "retablir": "Rétablir",
+    "partager": "Lien",
+    "lienCopie": "Lien copié",
+    "lienAide": "Copier un lien qui applique ces réglages à qui l’ouvre (préproduction)"
   }
 }

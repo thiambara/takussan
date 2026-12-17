@@ -29268,11 +29268,11 @@
     }
   },
   "laboDePalettes": {
-    "titre": "Palette lab",
-    "titreCourt": "Palette",
+    "titre": "Design system lab",
+    "titreCourt": "Design system",
     "sousTitre": "Visible locally and on preview only",
     "badge": "Preview",
-    "ouvrir": "Open the palette lab",
+    "ouvrir": "Open the design system lab",
     "reduire": "Collapse (Alt + P)",
     "original": "Hold to see the original brand palette",
     "palettes": "Palettes",
@@ -29321,8 +29321,63 @@
     "copierJson": "JSON",
     "copie": "Copied",
     "reinitialiser": "Original palette",
-    "raccourci": "Back to the Takussan Linen palette",
+    "raccourci": "Back to the Takussan brand, on every axis",
     "hexExemple": "#RRGGBB",
-    "hexInvalide": "Invalid hex code: expected #RRGGBB."
+    "hexInvalide": "Invalid hex code: expected #RRGGBB.",
+    "onglets": {
+      "themes": "Themes",
+      "couleurs": "Colours",
+      "typographie": "Type",
+      "forme": "Shapes"
+    },
+    "surMesure": "Custom",
+    "themesAide": "A theme sets everything. Each tab then changes on its own: Apple’s colours with Airbnb’s type.",
+    "themeDescriptions": {
+      "takussan": "The brand: Lin, Bricolage and DM Sans",
+      "apple": "Airy, soft, system font",
+      "airbnb": "Round, warm, shadowed",
+      "stripe": "Crisp, light, tight Inter",
+      "linear": "Dense, flat, precise",
+      "revolut": "Monochrome, pill buttons"
+    },
+    "typo": {
+      "titres": "Heading font",
+      "texte": "Body font",
+      "charte": "Brand",
+      "echelle": "Text size",
+      "graisse": "Heading weight",
+      "interlettrage": "Letter spacing",
+      "interligne": "Line height",
+      "aide": "Free stand-ins for brand fonts, loaded from Google Fonts on preview only.",
+      "systeme": "System"
+    },
+    "forme": {
+      "rayon": "Corner radius",
+      "densite": "Density",
+      "profondeur": "Shadows",
+      "bordure": "Border width",
+      "profondeurs": {
+        "charte": "Brand",
+        "plat": "Flat",
+        "doux": "Soft",
+        "marque": "Strong"
+      },
+      "rayons": {
+        "droit": "Square",
+        "charte": "Brand",
+        "doux": "Soft",
+        "pilule": "Pill"
+      }
+    },
+    "valeurs": {
+      "facteur": "×{valeur}",
+      "px": "{valeur} px",
+      "em": "{valeur} em",
+      "graisse": "{valeur}"
+    },
+    "retablir": "Reset",
+    "partager": "Link",
+    "lienCopie": "Link copied",
+    "lienAide": "Copy a link that applies these settings to whoever opens it (preview)"
   }
 }
