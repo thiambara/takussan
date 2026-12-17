@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { estIgnoreParGit } from '../../test/ignores-git.mjs';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -231,6 +232,7 @@ function cheminDeRoute(dossier: string): string {
 function collecter(dossier: string, acc: RoutePublique[] = []): RoutePublique[] {
   for (const entree of readdirSync(dossier, { withFileTypes: true })) {
     const chemin = join(dossier, entree.name);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (entree.isDirectory()) {
       if (entree.name === '__tests__' || entree.name === 'components') continue;
       collecter(chemin, acc);

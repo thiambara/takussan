@@ -36,7 +36,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { RACINE_SRC, nommer, sourcesDe } from '../analyse-statique';
-import { JETONS_CLAIR, JETONS_SOMBRE } from '../contraste-wcag';
+import { JETONS_CLAIR, JETONS_SOMBRE, luminance, versRvb } from '../contraste-wcag';
 import { fichiersSousPorteeSombre, porteesSombres } from '../portees-sombres';
 
 const SOURCES = sourcesDe(RACINE_SRC).filter(
@@ -149,8 +149,8 @@ describe('TCK-452 — les surfaces sombres réelles rendent toujours leurs coule
     const bloc = FEUILLE_SANS_COMMENTAIRES.match(/\n\.dark \{([^}]*)\}/)![1]!;
     const fond = bloc.match(/--background:\s*([^;]+);/)![1]!.trim();
     const encre = bloc.match(/--foreground:\s*([^;]+);/)![1]!.trim();
-    expect(fond).toBe('#1f1812');
-    expect(encre).toBe('#fcf9f3');
+    // Une surface SOMBRE : le fond plus sombre que l'encre (les valeurs sont celles de la palette, ADR-0145).
+    expect(luminance(versRvb(fond))).toBeLessThan(luminance(versRvb(encre)));
     expect(JETONS_SOMBRE.background).toBe(fond);
     expect(JETONS_SOMBRE.background).not.toBe(JETONS_CLAIR.background);
   });

@@ -222,6 +222,7 @@
  * corpus s'élargit. *Un compte de faux positifs sans son corpus est une opinion datée.*
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -805,6 +806,7 @@ const EXTENSIONS = /\.(tsx?|jsx?|mjs|cjs|css|mdx?)$/;
 function fichiersDe(dir, acc = []) {
   for (const entree of readdirSync(dir)) {
     const chemin = join(dir, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) {
       // Les tests ne rendent rien à un visiteur : un fichier de test peut légitimement écrire une
       // classe brute pour éprouver qu'elle est refusée — c'est le cas de ce fichier-ci.

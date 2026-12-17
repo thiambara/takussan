@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { PALETTE_CLAIRE } from '@/lib/palette-de-la-charte';
+
 import manifest from '../manifest';
 
 /** TCK-598 (V18, AC14) — le manifeste, et des icônes qui existent à la taille annoncée. */
@@ -15,8 +17,8 @@ describe('/manifest.webmanifest', () => {
     expect(m.start_url).toBe('/');
     expect(m.scope).toBe('/');
     expect(m.display).toBe('standalone');
-    expect(m.background_color).toBe('#fcf9f3');
-    expect(m.theme_color).toBe('#a85332');
+    expect(m.background_color).toBe(PALETTE_CLAIRE.background);
+    expect(m.theme_color).toBe(PALETTE_CLAIRE.primary);
   });
 
   it('porte 192, 512 et une maskable, et chaque fichier est un PNG de la taille annoncée', () => {

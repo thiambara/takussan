@@ -228,9 +228,11 @@ describe('TwoFactorSection — encre héritée sur fond repeint (TCK-481)', () =
     const fautes = echecs(mesurerTousLesTextes(container.firstElementChild!));
 
     expect(fautes.length, 'le motif reconstruit passe le détecteur : il ne garde rien').toBeGreaterThan(0);
-    // Les deux chiffres du ticket, RECALCULÉS et non recopiés : le repos et le survol.
-    expect(fautes.join('\n')).toContain('#8a5410 sur #decfbc = 4,10:1');
-    expect(fautes.join('\n')).toContain('#8a5410 sur #8a5410 = 1,00:1');
+    // Le survol, RECALCULÉ et non recopié : l'encre `--warning` sur elle-même, 1,00:1 quelle que soit la
+    // palette. Le repos (4,10:1 au relevé du ticket, palette Lin) dépend des valeurs : il n'est pas figé ici
+    // (ADR-0145) — c'est le seuil, jugé sur tout le composant par les tests suivants, qui le garde.
+    const w = JETONS_CLAIR.warning;
+    expect(fautes.join('\n')).toContain(`${w} sur ${w} = 1,00:1`);
   });
 
   it("…et il ne rougit PAS quand le bouton pose son fond et son encre (pas de faux positif)", () => {

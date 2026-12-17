@@ -1852,8 +1852,9 @@
   color: var(--primary-foreground);
   font: 600 12px/1.1 var(--font-sans, system-ui, sans-serif);
   letter-spacing: 0.01em;
-  border: 1.5px solid #fcf9f3;
-  box-shadow: 0 2px 6px rgba(31, 24, 18, 0.18);
+  border: 1.5px solid var(--background);
+  /* TCK-3092 — l'ombre lit `--shadow-color` (TCK-460, ADR-0145), plus une valeur recopiée. */
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--shadow-color) 18%, transparent);
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -1866,7 +1867,7 @@
 .takussan-price-marker__pill:focus-visible {
   transform: translateY(-1px) scale(1.06);
   background: var(--primary-deep);
-  box-shadow: 0 4px 12px rgba(31, 24, 18, 0.28);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow-color) 28%, transparent);
   outline: none;
 }
 
@@ -1897,7 +1898,7 @@
   border: 2px solid var(--background);
   box-shadow:
     0 0 0 4px color-mix(in srgb, var(--foreground) 18%, transparent),
-    0 2px 8px rgba(31, 24, 18, 0.24);
+    0 2px 8px color-mix(in srgb, var(--shadow-color) 24%, transparent);
   cursor: pointer;
   transition:
     transform 120ms ease,
@@ -1909,7 +1910,7 @@
   transform: scale(1.06);
   box-shadow:
     0 0 0 6px color-mix(in srgb, var(--foreground) 22%, transparent),
-    0 4px 12px rgba(31, 24, 18, 0.3);
+    0 4px 12px color-mix(in srgb, var(--shadow-color) 30%, transparent);
   outline: none;
 }
 

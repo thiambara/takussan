@@ -196,8 +196,10 @@ describe('portées `.dark` — la tolérance de TCK-371 est conditionnelle et ga
     expect(fautifs.length, 'placée sous une portée `.dark`, la barre doit être REFUSÉE').toBeGreaterThan(0);
     // Et le chiffre de TCK-371, recalculé plutôt que recopié.
     expect(fautifs.some((f) => f.includes('text-white sur hérité — bg-foreground')), fautifs.join(' | ')).toBe(true);
-    // 1,05:1 — le chiffre exact de TCK-371, recalculé et non recopié.
-    expect(fautifs).toContain('text-white sur hérité — bg-foreground [repos] = 1,05:1');
+    // Le chiffre de TCK-371 (1,05:1 sur la palette Lin), recalculé depuis les jetons et non recopié (ADR-0145).
+    expect(fautifs).toContain(
+      `text-white sur hérité — bg-foreground [repos] = ${fmt(contraste(JETONS_SOMBRE.white!, JETONS_SOMBRE.foreground!))}`,
+    );
     expect(Math.min(...fautifs.map((f) => Number(f.split('= ')[1]!.replace(',', '.').replace(':1', '')))))
       .toBeLessThan(1.1);
   });

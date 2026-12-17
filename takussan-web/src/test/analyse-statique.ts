@@ -35,6 +35,7 @@
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { estIgnoreParGit } from './ignores-git.mjs';
 
 import ts from 'typescript';
 
@@ -52,6 +53,7 @@ export function sourcesDe(racine: string, extensions = /\.tsx?$/): string[] {
     for (const entree of readdirSync(dir)) {
       if (entree === '__tests__' || entree.startsWith('.')) continue;
       const chemin = join(dir, entree);
+      if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
       if (statSync(chemin).isDirectory()) descendre(chemin);
       else if (extensions.test(entree)) out.push(chemin);
     }

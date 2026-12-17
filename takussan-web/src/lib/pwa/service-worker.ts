@@ -27,6 +27,8 @@
  * l'ancien cache au lieu de s'y ajouter.
  */
 
+import { PALETTE_CLAIRE } from '@/lib/palette-de-la-charte';
+
 export interface TextesHorsLigne {
   readonly titre: string;
   readonly message: string;
@@ -160,15 +162,15 @@ function pageHorsLigne(url) {
     + '<meta name="viewport" content="width=device-width,initial-scale=1">'
     + '<meta name="robots" content="noindex">'
     + '<title>' + echappe(t.titre) + ' — Takussan</title></head>'
-    + '<body style="margin:0;background:#fcf9f3;color:#1f1812;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">'
+    + '<body style="margin:0;background:${PALETTE_CLAIRE.background};color:${PALETTE_CLAIRE.foreground};font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">'
     + '<main style="max-width:36rem;margin:0 auto;padding:2.5rem 1rem">'
     + '<h1 style="font-size:1.5rem;margin:0 0 .75rem">' + echappe(t.titre) + '</h1>'
     + '<p style="margin:0 0 1.25rem;line-height:1.5">' + echappe(t.message) + '</p>'
-    + '<button type="button" onclick="location.reload()" style="background:#a85332;color:#fcf9f3;border:0;border-radius:.625rem;padding:.625rem 1rem;font:inherit;cursor:pointer">'
+    + '<button type="button" onclick="location.reload()" style="background:${PALETTE_CLAIRE.primary};color:${PALETTE_CLAIRE['primary-foreground']};border:0;border-radius:.625rem;padding:.625rem 1rem;font:inherit;cursor:pointer">'
     + echappe(t.reessayer) + '</button>'
     + '<h2 style="font-size:1.125rem;margin:2rem 0 .75rem">' + echappe(t.favorisTitre) + '</h2>'
     + '<ul id="favoris" style="list-style:none;margin:0;padding:0"></ul>'
-    + '<p id="favoris-vide" style="color:#5d6e4f">' + echappe(t.favorisVide) + '</p>'
+    + '<p id="favoris-vide" style="color:${PALETTE_CLAIRE.accent}">' + echappe(t.favorisVide) + '</p>'
     + '</main>'
     + '<script id="horsligne-donnees" type="application/json">' + donnees + '</script>'
     + '<script>' + SCRIPT_DE_LA_PAGE + '</script>'
@@ -240,17 +242,17 @@ export const SCRIPT_DE_LA_PAGE = `(function () {
       var bien = trouves[id];
       if (!bien) return;
       var li = document.createElement('li');
-      li.style.cssText = 'padding:.75rem 0;border-bottom:1px solid #ebe5d5';
+      li.style.cssText = 'padding:.75rem 0;border-bottom:1px solid ${PALETTE_CLAIRE.border}';
       var a = document.createElement('a');
       a.href = '/' + donnees.langue + '/properties/' + encodeURIComponent(bien.slug);
       a.textContent = bien.title || bien.slug;
-      a.style.cssText = 'color:#a85332;font-weight:600';
+      a.style.cssText = 'color:${PALETTE_CLAIRE.primary};font-weight:600';
       li.appendChild(a);
       var ville = bien.address && bien.address.city;
       if (ville) {
         var p = document.createElement('div');
         p.textContent = ville;
-        p.style.cssText = 'font-size:.875rem;color:#5d6e4f';
+        p.style.cssText = 'font-size:.875rem;color:${PALETTE_CLAIRE.accent}';
         li.appendChild(p);
       }
       liste.appendChild(li);
