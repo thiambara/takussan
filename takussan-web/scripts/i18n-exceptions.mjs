@@ -461,4 +461,39 @@ export const EXCEPTIONS_JUSTIFIEES = [
   { fichier: 'src/components/playground/PropertyCardLocal.tsx', motif: /^(Retirer des|Ajouter aux) favoris$/, famille: 'PLAYGROUND', raison: R_FAVORIS_POC },
   { fichier: 'src/components/playground/PropertyCardOverlay.tsx', motif: /^(Retirer des|Ajouter aux) favoris$/, famille: 'PLAYGROUND', raison: R_FAVORIS_POC },
   { fichier: 'src/components/playground/PropertyCardWide.tsx', motif: /^(Retirer des|Ajouter aux) favoris$/, famille: 'PLAYGROUND', raison: R_FAVORIS_POC },
+  // TCK-3095 — le labo du design system (outil de préproduction, ADR-0146).
+  {
+    fichier: 'src/components/labo-de-palettes/typographie.ts',
+    motif: /^(Bricolage Grotesque|DM Sans|Inter Tight|Nunito Sans|Plus Jakarta Sans|Space Grotesk|Work Sans|IBM Plex Sans|Playfair Display|Instrument Serif)$/,
+    famille: 'NOM-PROPRE',
+    raison:
+      "Noms des familles de polices du catalogue du labo : affichés tels quels dans le sélecteur, écrits "
+      + "dans leur propre police, et envoyés à Google Fonts qui ne connaît que ce nom-là.",
+  },
+  {
+    fichier: 'src/components/labo-de-palettes/typographie.ts',
+    motif: /^([A-Z][A-Za-z ]+:wght@\d+\.\.\d+|Instrument Serif|system-ui, -apple-system, .*)$/,
+    famille: 'TECHNIQUE',
+    raison:
+      "Paramètre `family=` de l'API Google Fonts (nom et plage de graisses) et pile `font-family` du "
+      + "système : des valeurs CSS ou d'URL, jamais rendues comme texte.",
+  },
+  {
+    fichier: 'src/components/labo-de-palettes/PanneauDuLabo.tsx',
+    motif: /^ui-sans-serif, system-ui, .*$/,
+    famille: 'TECHNIQUE',
+    raison: "Pile `font-family` du chrome du labo, posée en style en ligne : une valeur CSS, jamais rendue comme texte.",
+  },
+  {
+    fichier: 'src/components/labo-de-palettes/OngletForme.tsx',
+    motif: /^0 [0-9 ]+px .*rgb\(.*$/,
+    famille: 'TECHNIQUE',
+    raison: "Valeurs `box-shadow` des aperçus d'ombre de l'onglet des formes : du CSS en style en ligne, jamais du texte.",
+  },
+  {
+    fichier: 'src/components/labo-de-palettes/OngletThemes.tsx',
+    motif: /^0 [0-9 ]+px .*rgb\(.*$/,
+    famille: 'TECHNIQUE',
+    raison: "Valeurs `box-shadow` du spécimen de chaque thème : du CSS en style en ligne, jamais du texte.",
+  },
 ];

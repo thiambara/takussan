@@ -51,7 +51,7 @@ const EXCEPTIONS = new Map([
   ['components/public/AnonymousLeadDialog.tsx', { compte: 1, motif: 'pot de miel hors écran, sans apparence de champ' }],
   ['components/reports/ReportDialog.tsx', { compte: 1, motif: 'pot de miel hors écran, sans apparence de champ' }],
   ['components/labo-de-palettes/EditeurDeGraines.tsx', { compte: 1, motif: 'outil de préproduction (TCK-3094) : chrome hors charte, qui ne lit aucun jeton qu’il pilote' }],
-  ['components/labo-de-palettes/PanneauDuLabo.tsx', { compte: 1, motif: 'outil de préproduction (TCK-3094) : chrome hors charte, qui ne lit aucun jeton qu’il pilote' }],
+  ['components/labo-de-palettes/OngletCouleurs.tsx', { compte: 1, motif: 'outil de préproduction (TCK-3094, TCK-3095) : chrome hors charte, qui ne lit aucun jeton qu’il pilote' }],
   ['components/search/SearchAutocomplete.tsx', { compte: 1, motif: 'combobox sans bordure : la coque porte le champ, thèmes barre de navigation et page' }],
 ]);
 

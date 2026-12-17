@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -113,7 +113,12 @@ describe('polices du layout racine', () => {
         return /\.(m?[jt]sx?|css)$/.test(nom) ? [chemin] : [];
       });
 
+    // La seule exception, ÉCRITE : le labo du design system, outil de préproduction que la production ne rend pas
+    // (ADR-0146 § 2 et § 6) — il charge à la demande les substituts libres des polices de marque. Un dossier, pas un
+    // motif : un fichier du produit qui s'y mettrait rougirait toujours.
+    const LABO = join('components', 'labo-de-palettes');
     const fautifs = tousAvecLesTests(SRC)
+      .filter((c) => !relative(SRC, c).startsWith(LABO + sep))
       .filter((c) => {
         const s = readFileSync(c, 'utf8');
         return s.includes(`'${moduleGoogle}'`) || s.includes(`"${moduleGoogle}"`) || /fonts\.(googleapis|gstatic)\.com/.test(s);
