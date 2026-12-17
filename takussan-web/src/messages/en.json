@@ -29266,5 +29266,63 @@
       "rent": "Rent",
       "sale": "Sale (price per m²)"
     }
+  },
+  "laboDePalettes": {
+    "titre": "Palette lab",
+    "titreCourt": "Palette",
+    "sousTitre": "Visible locally and on preview only",
+    "badge": "Preview",
+    "ouvrir": "Open the palette lab",
+    "reduire": "Collapse (Alt + P)",
+    "original": "Hold to see the original brand palette",
+    "palettes": "Palettes",
+    "maPalette": "My palette",
+    "persoDescription": "Build your own, or paste codes",
+    "descriptions": {
+      "lin": "Linen, terracotta and sage",
+      "apple": "System blue, pearl grey",
+      "airbnb": "Rausch coral, pure white",
+      "stripe": "Blurple and midnight blue",
+      "linear": "Soft indigo, Nordic grey",
+      "revolut": "Monochrome, lavender"
+    },
+    "champs": {
+      "fond": "Background",
+      "surface": "Surface",
+      "encre": "Ink",
+      "primaire": "Primary",
+      "accent": "Accent",
+      "bordure": "Border"
+    },
+    "nuancier": "Pick the “{champ}” colour",
+    "generer": "Generate from primary",
+    "partirDe": "Start from active",
+    "coller": "Paste a palette",
+    "collerAide": "Paste the exported JSON, or hex codes in the order background, surface, ink, primary, accent, border. A single code generates a whole palette.",
+    "collerExemple": "#ff385c or { \"primaire\": \"#635bff\" }",
+    "collerAppliquer": "Apply",
+    "collerErreur": "No colour recognised.",
+    "lisibilite": "WCAG legibility — {nom}",
+    "echantillon": "Aa",
+    "controles": {
+      "texte": "Text on background",
+      "texteSecondaire": "Secondary text",
+      "bouton": "Primary button",
+      "lien": "Link on background",
+      "badge": "Accent badge"
+    },
+    "niveaux": {
+      "aaa": "AAA",
+      "aa": "AA",
+      "aaGrand": "AA large",
+      "echec": "Fail"
+    },
+    "copierCss": "CSS",
+    "copierJson": "JSON",
+    "copie": "Copied",
+    "reinitialiser": "Original palette",
+    "raccourci": "Back to the Takussan Linen palette",
+    "hexExemple": "#RRGGBB",
+    "hexInvalide": "Invalid hex code: expected #RRGGBB."
   }
 }
