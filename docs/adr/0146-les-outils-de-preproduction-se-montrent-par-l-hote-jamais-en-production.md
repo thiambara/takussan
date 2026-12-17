@@ -42,9 +42,11 @@ Une clé d'exécution de plus exigerait une action dans Dokploy et un élargisse
 Le labo de palettes devient le **labo du design system** : couleurs, typographie, formes, densité, profondeur.
 
 5. **Le labo ne recopie aucun jeton : il les relève dans le CSSOM** (`jetons-de-base.ts`) — les jetons de `:root`
-   (bloc `@media` de la densité du bureau compris, ADR-0107), les règles qui posent une ombre, celles qui posent une
-   bordure d'un pixel — et les réécrit par `calc()` dans sa feuille hors couche. Un jeton ajouté à `globals.css` suit
-   sans qu'on touche au labo.
+   (bloc `@media` de la densité du bureau compris, ADR-0107), et les règles de classe de quatre familles que
+   Tailwind n'écrit pas en jetons : ombres, épaisseurs de bordure, tailles de texte, rayons — et les réécrit par
+   `calc()` dans sa feuille hors couche. Hors couche, elle bat toute couche : une famille réglée est donc réémise
+   EN ENTIER, dans l'ordre des sources, règles inchangées comprises, pour qu'une annulation (`md:shadow-none`,
+   `last:border-b-0`) l'emporte encore. Un jeton ajouté à `globals.css` suit sans qu'on touche au labo.
 6. **Un outil de préproduction peut charger des polices de Google Fonts**, à la demande et seulement quand
    l'utilisateur en choisit une : les polices de marque ne sont pas libres, le labo propose des substituts libres.
    La production n'en charge aucune, puisqu'elle ne rend pas le labo (point 2). Les polices de la charte restent

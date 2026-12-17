@@ -1,4 +1,4 @@
-import type { Releve, RegleDeStyle } from './jetons-de-base';
+import type { Famille, Releve, RegleDeStyle } from './jetons-de-base';
 import { feuilleDeLaPalette, GRAINES_LIN, type Graines, paletteParId } from './palettes';
 import { pileDePolice, policeParId, urlDesPolices } from './typographie';
 
@@ -181,8 +181,8 @@ function bloc(selecteur: string, declarations: readonly string[]): string {
   return `${selecteur} {\n${declarations.map((d) => `  ${d}`).join('\n')}\n}`;
 }
 
-function envelopper(medias: readonly string[], corps: string): string {
-  return medias.reduceRight((interieur, m) => `@media ${m} {\n${interieur}\n}`, corps);
+function envelopper(conditions: readonly string[], corps: string): string {
+  return conditions.reduceRight((interieur, c) => `${c} {\n${interieur}\n}`, corps);
 }
 
 /** Le composant du labo — ses descendants gardent la charte : il ne bouge pas sous le curseur qui le règle. */
@@ -190,9 +190,49 @@ export const SELECTEUR_DU_LABO = '[data-outil-de-preproduction]';
 const HORS_DU_LABO = `:not(${SELECTEUR_DU_LABO}, ${SELECTEUR_DU_LABO} *)`;
 
 /** Une règle relevée, réécrite hors couche, sur le document et jamais sur le labo. */
-function regleReecrite(r: RegleDeStyle, declaration: string, isoler: boolean): string {
-  return envelopper(r.medias, `${PORTEE} :is(${r.selecteur})${isoler ? HORS_DU_LABO : ''} { ${declaration} }`);
+function regleReecrite(r: RegleDeStyle, valeur: string, isoler: boolean): string {
+  return envelopper(r.conditions, `${PORTEE} :is(${r.selecteur})${isoler ? HORS_DU_LABO : ''} { ${r.propriete}: ${valeur}; }`);
 }
+
+/** Une ombre que le labo remplace : ni nulle, ni intérieure, ni un simple contour. Les autres sont reprises telles quelles. */
+function estUneOmbreAReecrire(valeur: string): boolean {
+  const v = valeur.trim();
+  return v !== '0 0 #0000' && !v.startsWith('inset') && !v.startsWith('0 0 0 ');
+}
+
+/** Une longueur littérale (`13px`, `0.8125rem`) — pas un `var()`, pas un `em` (relatif au parent, déjà réglé). */
+const LONGUEUR = /^(-?[\d.]+)(px|rem)$/;
+
+/**
+ * Ce que chaque famille de règles de classe devient sous des réglages : `null` si la famille n'est pas réglée (elle
+ * n'est pas réémise du tout) ; sinon, une fonction qui rend la valeur de chaque règle — RÉÉCRITE si elle est
+ * concernée, TELLE QUELLE sinon. Les reprendre toutes, dans l'ordre, garde la cascade de la page : une règle qui
+ * annule (`md:shadow-none`) l'emporte encore sur celle qu'elle annulait, maintenant réécrite hors couche.
+ */
+function transformation(famille: Famille, r: Reglages): ((regle: RegleDeStyle) => string) | null {
+  switch (famille) {
+    case 'ombres': {
+      if (r.profondeur === 'charte') return null;
+      const p = r.profondeur;
+      return (g) => (estUneOmbreAReecrire(g.valeur) ? (ombreReecrite(g.valeur, p) ?? g.valeur) : g.valeur);
+    }
+    case 'bordures':
+      return r.bordure === 1 ? null : (g) => (g.valeur === '1px' ? `${arrondi(r.bordure)}px` : g.valeur);
+    case 'tailles':
+      return r.typo.echelle === 1 ? null : (g) => (LONGUEUR.test(g.valeur) ? `calc(${g.valeur} * ${arrondi(r.typo.echelle)})` : g.valeur);
+    case 'rayons':
+      return r.rayon === 1
+        ? null
+        : (g) => {
+            const m = LONGUEUR.exec(g.valeur);
+            // `rounded-full` (une longueur immense) reste rond, quel que soit le facteur.
+            const pixels = m ? Number(m[1]) * (m[2] === 'rem' ? 16 : 1) : Infinity;
+            return m && pixels < 1000 ? `calc(${g.valeur} * ${arrondi(r.rayon)})` : g.valeur;
+          };
+  }
+}
+
+const FAMILLES: readonly Famille[] = ['ombres', 'bordures', 'tailles', 'rayons'];
 
 const mel = (pourcent: number) => `color-mix(in srgb, var(--shadow-color, #000) ${pourcent}%, transparent)`;
 const px = (n: number) => `${Math.round(n)}px`;
@@ -222,23 +262,23 @@ function reglageHorsCouleurs(r: Reglages): boolean {
   return t.echelle !== 1 || t.graisse !== 0 || t.interlettrage !== 0 || t.interligne !== 1 || r.rayon !== 1 || r.densite !== 1;
 }
 
-function parMedias<T extends { medias: readonly string[] }>(
+function parConditions<T extends { conditions: readonly string[] }>(
   elements: readonly T[],
   declaration: (e: T) => { nom: string; texte: string } | null,
-): { medias: readonly string[]; declarations: string[] }[] {
-  const groupes = new Map<string, { medias: readonly string[]; declarations: string[] }>();
+): { conditions: readonly string[]; declarations: string[] }[] {
+  const groupes = new Map<string, { conditions: readonly string[]; declarations: string[] }>();
   for (const e of elements) {
     const d = declaration(e);
     if (!d) continue;
-    const cle = e.medias.join(' && ');
-    const groupe = groupes.get(cle) ?? { medias: e.medias, declarations: [] };
+    const cle = e.conditions.join(' && ');
+    const groupe = groupes.get(cle) ?? { conditions: e.conditions, declarations: [] };
     // La dernière déclaration d'un même jeton dans un même bloc l'emporte, comme dans la cascade.
     const deja = groupe.declarations.findIndex((x) => x.startsWith(`${d.nom}:`));
     if (deja >= 0) groupe.declarations.splice(deja, 1);
     groupe.declarations.push(`${d.nom}: ${d.texte};`);
     groupes.set(cle, groupe);
   }
-  return [...groupes.values()].sort((a, b) => a.medias.length - b.medias.length);
+  return [...groupes.values()].sort((a, b) => a.conditions.length - b.conditions.length);
 }
 
 /**
@@ -256,29 +296,25 @@ export function feuilleDesReglages(r: Reglages, releve: Releve, { isoler = true 
   if (texte) polices.push(`--font-dm-sans: ${pileDePolice(texte)};`, `--font-dm-sans-ext: ${pileDePolice(texte)};`);
   if (polices.length) parties.push(bloc(PORTEE, polices));
 
-  for (const { medias, declarations } of parMedias(releve.jetons, (j) => {
+  for (const { conditions, declarations } of parConditions(releve.jetons, (j) => {
     const texte = jetonRegle(j.nom, j.valeur, r);
     return texte === null ? null : { nom: j.nom, texte };
   }))
-    parties.push(envelopper(medias, bloc(PORTEE, declarations)));
+    parties.push(envelopper(conditions, bloc(PORTEE, declarations)));
 
   // L'interlettrage vaut aussi pour le texte qui ne porte aucune classe `tracking-*`.
   if (r.typo.interlettrage !== 0) parties.push(`${PORTEE} body { letter-spacing: ${arrondi(r.typo.interlettrage)}em; }`);
 
-  if (r.profondeur !== 'charte') {
-    const profondeur = r.profondeur;
-    for (const o of releve.ombres) {
-      const ombre = ombreReecrite(o.valeur, profondeur);
-      if (ombre) parties.push(regleReecrite(o, `--tw-shadow: ${ombre};`, isoler));
-    }
+  for (const famille of FAMILLES) {
+    const valeur = transformation(famille, r);
+    if (valeur) for (const g of releve.regles[famille]) parties.push(regleReecrite(g, valeur(g), isoler));
   }
-  if (r.bordure !== 1) for (const b of releve.bordures) parties.push(regleReecrite(b, `${b.propriete}: ${arrondi(r.bordure)}px;`, isoler));
 
   // Le labo garde la charte : ses jetons sont redéclarés sur lui, à leur valeur relevée, dans les mêmes blocs — un
   // jeton dérivé (`--radius-md: calc(var(--radius) * .8)`) se résout là où il est déclaré.
   if (isoler && reglageHorsCouleurs(r)) {
-    for (const { medias, declarations } of parMedias(releve.jetons, (j) => ({ nom: j.nom, texte: j.valeur })))
-      parties.push(envelopper(medias, bloc(`${PORTEE} ${SELECTEUR_DU_LABO}`, declarations)));
+    for (const { conditions, declarations } of parConditions(releve.jetons, (j) => ({ nom: j.nom, texte: j.valeur })))
+      parties.push(envelopper(conditions, bloc(`${PORTEE} ${SELECTEUR_DU_LABO}`, declarations)));
   }
   if (isoler && r.typo.interlettrage !== 0) parties.push(`${PORTEE} ${SELECTEUR_DU_LABO} { letter-spacing: normal; }`);
   return parties.join('\n');

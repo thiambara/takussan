@@ -24,7 +24,9 @@ function regle(selectorText: string, decl: Record<string, string>): RegleLue {
   return { selectorText, style: { length: noms.length, item: (i) => noms[i]!, getPropertyValue: (n) => decl[n] ?? '' } };
 }
 const media = (condition: string, regles: RegleLue[]): RegleLue => ({ media: { mediaText: condition }, conditionText: condition, cssRules: regles });
-const couche = (regles: RegleLue[]): RegleLue => ({ cssRules: regles });
+const couche = (regles: RegleLue[]): RegleLue => ({ name: 'utilities', cssRules: regles });
+const depart = (regles: RegleLue[]): RegleLue => ({ cssRules: regles }); // `@starting-style` : ni condition, ni couche
+const conteneur = (condition: string, regles: RegleLue[]): RegleLue => ({ containerQuery: condition, conditionText: condition, cssRules: regles });
 
 const FEUILLE_DU_SITE: RegleLue[] = [
   couche([
@@ -49,7 +51,18 @@ const FEUILLE_DU_SITE: RegleLue[] = [
     regle('*, ::before', { '--tw-shadow': '0 0 #0000' }),
     regle('.border', { 'border-width': '1px' }),
     regle('.border-2', { 'border-width': '2px' }),
-    media('(min-width:48rem)', [regle('.md\\:shadow-2xl', { '--tw-shadow': '0 25px 50px -12px #00000040' })]),
+    regle('.last\\:border-b-0:last-child', { 'border-bottom-width': '0' }),
+    regle('.text-sm', { 'font-size': 'var(--text-sm)' }),
+    regle('.text-\\[13px\\]', { 'font-size': '13px' }),
+    regle('.rounded-full', { 'border-radius': '3.40282e38px' }),
+    regle('.rounded-\\[10px\\]', { 'border-radius': '10px' }),
+    media('(min-width:48rem)', [
+      regle('.md\\:shadow-2xl', { '--tw-shadow': '0 25px 50px -12px #00000040' }),
+      regle('.md\\:shadow-none', { '--tw-shadow': '0 0 #0000' }),
+      regle('.md\\:text-sm', { 'font-size': 'var(--text-sm)' }),
+    ]),
+    conteneur('(min-width: 30rem)', [regle('.\\@md\\:text-\\[15px\\]', { 'font-size': '15px' })]),
+    depart([regle('.starting\\:text-\\[2px\\]', { 'font-size': '2px' })]),
   ]),
 ];
 
@@ -57,19 +70,32 @@ const releve = releverDansLesRegles(FEUILLE_DU_SITE);
 
 describe('le relevé du CSSOM', () => {
   it('lit les jetons de forme de `:root`, dans leurs blocs @media, et rien d’autre', () => {
-    const noms = releve.jetons.map((j) => `${j.medias.join('&')}|${j.nom}`);
+    const noms = releve.jetons.map((j) => `${j.conditions.join('&')}|${j.nom}`);
     expect(noms).toContain('|--spacing');
-    expect(noms).toContain('(min-width:64rem)|--spacing');
+    expect(noms).toContain('@media (min-width:64rem)|--spacing');
     expect(noms).toContain('|--radius');
     expect(noms).not.toContain('|--primary'); // les couleurs ont leur propre chemin (palettes)
     expect(noms).not.toContain('|--color-zinc-950');
     expect(releve.jetons.filter((j) => j.nom === '--radius')).toHaveLength(1); // `.dark` n'est pas la base
   });
 
-  it('lit les ombres de classe, sans les nulles ni les intérieures, et les bordures d’un pixel', () => {
-    expect(releve.ombres.map((o) => o.selecteur)).toEqual(['.shadow-lg', '.md\\:shadow-2xl']);
-    expect(releve.ombres[1]!.medias).toEqual(['(min-width:48rem)']);
-    expect(releve.bordures.map((b) => b.selecteur)).toEqual(['.border']);
+  it('lit TOUTES les règles de classe des quatre familles, annulations comprises, dans l’ordre des sources', () => {
+    expect(releve.regles.ombres.map((o) => o.selecteur)).toEqual([
+      '.shadow-lg',
+      '.shadow-none',
+      '.shadow-\\[inset_2px_0_0_var\\(--primary\\)\\]',
+      '.md\\:shadow-2xl',
+      '.md\\:shadow-none',
+    ]);
+    expect(releve.regles.ombres[3]!.conditions).toEqual(['@media (min-width:48rem)']);
+    expect(releve.regles.bordures.map((b) => b.selecteur)).toEqual(['.border', '.border-2', '.last\\:border-b-0:last-child']);
+    expect(releve.regles.tailles.map((t) => t.selecteur)).toEqual(['.text-sm', '.text-\\[13px\\]', '.md\\:text-sm', '.\\@md\\:text-\\[15px\\]']);
+    expect(releve.regles.tailles[3]!.conditions).toEqual(['@container (min-width: 30rem)']);
+  });
+
+  it('passe le préambule (`*`) et ce qu’il ne sait pas reproduire (`@starting-style`)', () => {
+    expect(releve.regles.ombres.some((o) => o.selecteur.startsWith('*'))).toBe(false);
+    expect(releve.regles.tailles.some((t) => t.selecteur.includes('starting'))).toBe(false);
   });
 });
 
@@ -113,6 +139,29 @@ describe('la feuille des réglages', () => {
     expect(f).toContain('html:root :is(.shadow-lg):not([data-outil-de-preproduction], [data-outil-de-preproduction] *) { --tw-shadow: 0 0 #0000; }');
     expect(f).toMatch(/@media \(min-width:48rem\) \{\nhtml:root :is\(\.md\\:shadow-2xl\)/);
     expect(f).toContain('html:root :is(.border):not([data-outil-de-preproduction], [data-outil-de-preproduction] *) { border-width: 2px; }');
+  });
+
+  it('une règle qui annule est reprise APRÈS celle qu’elle annule : la cascade de la page tient', () => {
+    const f = feuilleDesReglages(avec({ profondeur: 'marque', bordure: 2 }), releve);
+    const ordre = (motif: string) => f.indexOf(motif);
+    expect(ordre(':is(.md\\:shadow-none)')).toBeGreaterThan(ordre(':is(.md\\:shadow-2xl)'));
+    expect(f).toMatch(/:is\(\.md\\:shadow-none\)[^{]*\{ --tw-shadow: 0 0 #0000; \}/);
+    expect(ordre(':is(.last\\:border-b-0:last-child)')).toBeGreaterThan(ordre(':is(.border)'));
+    expect(f).toMatch(/:is\(\.last\\:border-b-0:last-child\)[^{]*\{ border-bottom-width: 0; \}/);
+    expect(f).toMatch(/:is\(\.border-2\)[^{]*\{ border-width: 2px; \}/); // reprise telle quelle
+  });
+
+  it('l’échelle atteint les tailles arbitraires, reprend les autres telles quelles, garde les @container', () => {
+    const f = feuilleDesReglages(avec({ typo: { ...REGLAGES_CHARTE.typo, echelle: 1.1 } }), releve);
+    expect(f).toMatch(/:is\(\.text-\\\[13px\\\]\)[^{]*\{ font-size: calc\(13px \* 1\.1\); \}/);
+    expect(f).toMatch(/:is\(\.md\\:text-sm\)[^{]*\{ font-size: var\(--text-sm\); \}/);
+    expect(f).toMatch(/@container \(min-width: 30rem\) \{\nhtml:root :is\(\.\\@md\\:text-\\\[15px\\\]\)[^{]*\{ font-size: calc\(15px \* 1\.1\); \}/);
+  });
+
+  it('le rayon atteint les rayons arbitraires, et un rond reste rond', () => {
+    const f = feuilleDesReglages(avec({ rayon: 0 }), releve);
+    expect(f).toMatch(/:is\(\.rounded-\\\[10px\\\]\)[^{]*\{ border-radius: calc\(10px \* 0\); \}/);
+    expect(f).toMatch(/:is\(\.rounded-full\)[^{]*\{ border-radius: 3\.40282e38px; \}/);
   });
 
   it('le labo garde la charte : ses jetons de base lui sont redéclarés, dans les mêmes blocs', () => {

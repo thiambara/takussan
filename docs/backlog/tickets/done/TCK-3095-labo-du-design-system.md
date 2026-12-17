@@ -49,15 +49,17 @@ par axe. Toujours en local et sur la préproduction seulement (ADR-0146, amendem
 
 Relevé du 2026-12-17 sur `src/` (`grep -rhoE`), hors du labo :
 
-- **4 684 tailles de texte arbitraires** (`text-[0.8125rem]`…) dans **344 fichiers** : le curseur « Taille du texte »
-  ne les atteint pas, il ne multiplie que l'échelle `--text-*`. C'est la plus grosse limite du labo — et la mesure,
-  en creux, de ce que le site n'écrit pas sur son échelle de jetons.
-- **59 rayons arbitraires** (`rounded-[…]`) ne suivent pas le curseur des angles.
+- **41 % des tailles de texte sont arbitraires** : 4 686 `text-[…]` (dont 1 607 `text-[13px]`) contre 6 791 classes
+  de l'échelle. Une échelle qui ne multipliait que `--text-*` en manquait donc près de la moitié : le labo réémet
+  aussi chaque règle `font-size` de classe, une longueur littérale multipliée, le reste repris tel quel. Mesuré au
+  navigateur : 136 textes arbitraires sur 137 suivent l'échelle à 1280 px, 138 sur 138 à 390 px (`/fr`).
+- Même traitement pour les rayons arbitraires (`rounded-[…]`, 59 usages) ; `rounded-full` reste rond.
+- **Les espacements arbitraires ne suivent pas la densité** : 1 816 `p-[…px]`, `gap-[…px]`, `h-[…px]`, `w-[…px]`,
+  `size-[…px]`… La densité ne multiplie que `--spacing`, donc toute l'échelle `p-4`, `gap-2`, `h-10`.
 - La graisse ne déplace que `semibold`, `bold`, `extrabold` et `black` : le texte courant (400, 500) ne bouge pas,
   c'est voulu — un titre devient plus ou moins appuyé, pas le corps.
 - L'interlettrage s'ajoute aux `tracking-*` et au corps ; un `tracking-[…]` arbitraire ne le reçoit pas en plus.
-- Les ombres et bordures relevées sont celles des classes : un `box-shadow` ou une `border-width` écrits dans une
-  règle CSS de composant (pas une classe utilitaire d'un pixel) ne bougent pas.
+- Une règle de composant écrite hors d'une classe (sélecteur d'élément, `*`, `::before`) ne bouge pas.
 
 ## Vérifié
 
@@ -68,4 +70,10 @@ Relevé du 2026-12-17 sur `src/` (`grep -rhoE`), hors du labo :
   « Charte d'origine » rend des valeurs identiques à celles d'avant ; aucune erreur JS.
 - Le relevé des ombres a été pris dans le CSS construit : 113 règles posent `--tw-shadow` (classes nommées,
   arbitraires, sous variantes), d'où un relevé du CSSOM plutôt qu'une liste de classes écrite à la main.
+- **La cascade de la page tient** : la feuille du labo est hors couche, donc plus forte que toute couche ; une
+  réécriture de `.border-b` battrait `last:border-b-0` (43 règles de bordure à 0 dans le CSS construit) et une ombre
+  réécrite battrait `md:shadow-none`. Le labo réémet donc TOUTES les règles de classe d'une famille réglée, dans
+  l'ordre des sources. Mesuré au navigateur sous ombres marquées, bordures de 2 px et échelle ×1,1, sur `/fr` et
+  `/fr/properties` à 1280 et 390 px (1 045 à 2 367 éléments) : aucun élément ne gagne une ombre ni une bordure qu'il
+  n'avait pas. Ablation : sans la réémission des règles inchangées, trois tests du moteur rougissent.
 - Les 16 familles du catalogue répondent 200 chez Google Fonts, plages de graisse comprises.
