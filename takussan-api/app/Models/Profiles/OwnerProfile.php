@@ -12,6 +12,7 @@ use App\Models\Enums\PaymentMethod;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Services\Owners\OwnerDirectory;
+use App\Services\Payout\OwnerStatementService;
 use App\Sorts\OwnerLastPayoutSort;
 use App\Sorts\OwnerNameSort;
 use App\Sorts\OwnerRemainingToPaySort;
@@ -109,7 +110,7 @@ class OwnerProfile extends AbstractModel
     /**
      * TCK-2640 — la recherche du carnet (nom, téléphone, e-mail, sans casse ni accents) et
      * `filter[has_remaining]=1|0` (un reste à verser positif ou non — TCK-2760 : le solde cumulé
-     * au jour, {@see OwnerDirectory::remainingToPay()}).
+     * au jour, {@see OwnerDirectory::balances()}).
      *
      * @return array<int, AllowedFilter>
      */
@@ -139,10 +140,10 @@ class OwnerProfile extends AbstractModel
 
                     return;
                 }
-                $remaining = app(OwnerDirectory::class)->remainingToPayIn($query);
+                // P268.01 — dans l'une ou l'autre devise.
                 $query->whereIn('owner_profiles.id', array_keys(array_filter(
-                    $remaining,
-                    fn (?float $amount) => $wanted ? $amount !== null && $amount > 0 : $amount === null || $amount <= 0,
+                    app(OwnerDirectory::class)->balancesIn($query),
+                    fn (?array $balance): bool => OwnerStatementService::owes($balance) === $wanted,
                 )));
             }),
         ];

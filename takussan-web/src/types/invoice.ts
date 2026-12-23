@@ -274,6 +274,8 @@ export type PayoutPreparation = {
   };
   /** `platform_fee` (TCK-2074) : la commission de la plateforme sur les pièces qu'elle a encaissées. */
   totals: { gross: number; commission: number; fees: number; net: number; platform_fee: number };
+  /** P268.01 — les pièces d'une autre devise : montrées, jamais reversables ici (devise de l'agence seule). */
+  other_currencies?: AvecAutresDevises<'gross' | 'commission' | 'fees' | 'net'>['other_currencies'];
   requires_approval: boolean;
   approval_threshold: number | null;
   /** VERIF-594 passe 2, N-3 — la fenêtre du cumul, en jours glissants (`PayoutApprovalRule::WINDOW_DAYS`). */
@@ -295,13 +297,16 @@ export type OwnerStatement = {
   period_end: string;
   currency: string;
   totals: { gross: number; commission: number; fees: number; net: number; paid_out: number };
+  /** P268.01 — les mêmes totaux dans les autres devises ; absent quand tout est dans `currency`. */
+  other_currencies?: AvecAutresDevises<CleDuReleve>['other_currencies'];
   /** P206.03 (ADR-0057, amendement du 2026-10-24) — pénalités des échéances de la période non réglées. */
-  late_fees_outstanding?: { count: number; amount: number };
+  late_fees_outstanding?: { count: number; amount: number } & AvecAutresDevises;
   payouts: Array<{
     id: number;
     reference_number: string | null;
     status: PayoutStatus;
     net_amount: number;
+    currency?: string | null;
     transaction_id: string | null;
     processed_at: string | null;
     /** TCK-2651 — versé DANS la période (le « Déjà versé » du mois), pas seulement porteur d'une pièce. */
@@ -326,7 +331,7 @@ export type OwnerStatement = {
    * affiche (TCK-2651). L'écart du mois, `totals.remaining_to_pay`, n'est volontairement pas typé :
    * aucun écran ne doit le lire sous ce libellé.
    */
-  balance?: { remaining_to_pay: number; as_of: string } | null;
+  balance?: ({ remaining_to_pay: number; as_of: string } & AvecAutresDevises<'remaining_to_pay'>) | null;
   /** TCK-2649 — le prochain reversement programmé au bailleur, `null` s'il n'y en a pas. */
   next_payout?: {
     id: number;
@@ -334,6 +339,7 @@ export type OwnerStatement = {
     payment_method: string | null;
     status: PayoutStatus | null;
     net_amount: number;
+    currency?: string | null;
     /** TCK-2915 — le compte du versement, MASQUÉ (« •••• 4521 »), et sa nature (`wave`, `bank_transfer`…). */
     payout_method_kind?: string | null;
     payout_method_masked?: string | null;
@@ -369,7 +375,10 @@ export type OwnerStatementProperty = {
    * retard de la période, de la plus récente à la plus ancienne. Jamais la note interne.
    */
   reminders?: Array<{ at: string | null; channel: 'whatsapp' | 'call' | string | null; by_name: string | null }>;
-};
+} & AvecAutresDevises<'expected_rent' | 'collected' | 'commission' | 'fees' | 'net'>;
+
+/** Les totaux du relevé, dans une devise. */
+export type CleDuReleve = 'gross' | 'commission' | 'fees' | 'net' | 'paid_out' | 'clawback';
 
 export type OwnerStatementTotals = OwnerStatement['totals'] & { clawback?: number };
 
@@ -377,6 +386,7 @@ export type OwnerStatementRectification = {
   as_of: string;
   totals: OwnerStatementTotals;
   delta: Partial<Record<keyof OwnerStatementTotals, number>>;
+  delta_other_currencies?: AvecAutresDevises<CleDuReleve>['other_currencies'];
   lines: { added: Record<string, unknown[]>; removed: Record<string, unknown[]> };
 };
 

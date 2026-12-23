@@ -32,6 +32,7 @@ import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ligneOccupant } from '@/lib/biens/etat-locatif';
 import { nomCompletDe } from '@/lib/identite';
 import { bornesDuMois, dateDuMois, moisPrecedent } from '@/lib/finances/mois';
+import { direLesMontants, direLesRetenues, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { AUCUN, MOYENS_DE_VERSEMENT, changementsDuMandat, jourValide, valeursDuMandat, type ValeursDuMandat } from '@/lib/owners/mandat';
 import { lireLAvisDeVersement, lireLeReleve, remettreLeReleve } from '@/lib/owners/releve';
@@ -513,14 +514,14 @@ function ReleveDuMois({ owner, period, moisCourant, onReverser, className }: { r
     </span>
   );
 
-  const reste = owner.balance ? f.montantCourt(owner.balance.remaining_to_pay, devise) : '—'; // TCK-2760 — le solde cumulé au jour, pas l'écart du mois
+  const reste = owner.balance ? direLesMontants(montantsDe(owner.balance, 'remaining_to_pay', devise), f.montantCourt) : '—'; // TCK-2760 — le solde cumulé au jour, pas l'écart du mois
   const lignes = figures
     ? [
         {
           cle: 'encaisse',
           telephone: t('encaisse'),
           bureau: t('encaisse'),
-          valeur: f.montantCourt(figures.collected, devise),
+          valeur: direLesMontants(montantsDe(figures, 'collected', devise), f.montantCourt),
           // TCK-2910 — « 9 encaissements » : les lignes du même relevé que l'encaissé (TCK-2909).
           detail: typeof figures.collections_count === 'number' ? t('encaissements', { n: figures.collections_count }) : null,
         },
@@ -528,14 +529,14 @@ function ReleveDuMois({ owner, period, moisCourant, onReverser, className }: { r
           cle: 'commission',
           telephone: t('commissionAgence'),
           bureau: t('commission'),
-          valeur: `− ${f.montantCourt(figures.commission, devise)}`,
+          valeur: direLesRetenues(montantsDe(figures, 'commission', devise), f.montantCourt),
           detail: taux !== null ? t('tauxDetail', { taux: f.nombre(taux, { maximumFractionDigits: 2 }) }) : null,
         },
         {
           cle: 'verse',
           telephone: versement ? t('dejaVerseLe', { date: versement }) : t('dejaVerse'),
           bureau: t('dejaVerse'),
-          valeur: `− ${f.montantCourt(figures.paid_out, devise)}`,
+          valeur: direLesRetenues(montantsDe(figures, 'paid_out', devise), f.montantCourt),
           // TCK-2910 — « le 5 nov., par virement » : le moyen du dernier versement, quand l'API le dit.
           detail: versement ? (moyenDuVersement ? t('leDateParMoyen', { date: versement, moyen: moyenDuVersement }) : t('leDate', { date: versement })) : null,
         },
@@ -592,7 +593,7 @@ function ReleveDuMois({ owner, period, moisCourant, onReverser, className }: { r
                 {lignes.map((l, i) => (
                   <div key={l.cle} className={cn('border-border px-5 pt-1 pb-4', i < 2 && 'border-r')}>
                     <p className="text-ui text-muted-foreground">{l.bureau}</p>
-                    <p className="mt-1 text-lg font-semibold whitespace-nowrap tabular-nums">{l.valeur}</p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums">{l.valeur}</p>
                     {l.detail ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{l.detail}</p> : null}
                   </div>
                 ))}
@@ -601,7 +602,7 @@ function ReleveDuMois({ owner, period, moisCourant, onReverser, className }: { r
             <div className="flex items-center gap-4 border-t border-border bg-secondary/50 px-5 py-4 w1440:block w1440:border-t-0 w1440:border-l">
               <div className="min-w-0 flex-1">
                 <p className="text-ui text-muted-foreground">{t('reste')}</p>
-                <p className="mt-1 font-display text-2xl leading-none font-semibold tracking-titre whitespace-nowrap tabular-nums" data-slot="reste-a-verser-bureau">
+                <p className="mt-1 font-display text-2xl leading-none font-semibold tracking-titre tabular-nums" data-slot="reste-a-verser-bureau">
                   {reste}
                 </p>
               </div>

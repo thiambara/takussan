@@ -9,6 +9,7 @@ use App\Models\Enums\PayeeRole;
 use App\Models\LeasePayment;
 use App\Models\PayoutMethod;
 use App\Models\User;
+use App\Services\Payments\AmountsByCurrency;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -52,18 +53,22 @@ final class PayoutPreparationService
             $agency,
         );
 
-        $computation = $this->withPlatformFee($this->calculator->compute(
+        // P268.01 — la préparation est une lecture : les pièces d'une autre devise que celle de l'agence n'y
+        // entrent pas dans les lignes (un reversement les refuse), et leurs totaux suivent à part.
+        $own = PayoutCalculator::agencyCurrency($agency)->value;
+        $computations = $this->calculator->computeByCurrency(
             $agency,
             $leasePayments,
             $bookingPayments,
             $this->calculator->rechargeableBills((int) $agency->id, (int) $landlord->id)->get(),
             [],
             $lateFees,
-        ), $leasePayments, $bookingPayments);
+        );
+        $computation = $this->withPlatformFee($computations[$own], $leasePayments, $bookingPayments);
 
         $threshold = $agency->payout_approval_threshold;
 
-        return array_merge($computation, [
+        return array_merge($computation, AmountsByCurrency::others(array_column($computations, 'totals', 'currency'), $own, ['gross', 'commission', 'fees', 'net']), [
             'agency_id' => $agency->id,
             'landlord_id' => $landlord->id,
             'period_start' => $start->toDateString(),
@@ -81,6 +86,7 @@ final class PayoutPreparationService
                     'booking_id' => (int) $p->booking_id,
                     'booking_reference' => $p->booking?->reference_number,
                     'amount' => (float) $p->amount,
+                    'currency' => PayoutCalculator::currencyCodeOf($p->currency, $agency),
                     'paid_at' => $p->paid_at?->toIso8601String(),
                 ])
                 ->values()

@@ -47,3 +47,13 @@ export function sommerParDevise(montants: readonly MontantEnDevise[], devise?: s
 export function direLesMontants(montants: readonly MontantEnDevise[], dire: (montant: number, devise?: string | null) => string): string {
   return montants.map((m) => dire(m.montant, m.currency)).join(' + ');
 }
+
+/** Des montants retenus ou versés : « − 10 000 F − 100 € », chaque devise avec son signe ; « 0 F » sans signe. */
+export function direLesRetenues(montants: readonly MontantEnDevise[], dire: (montant: number, devise?: string | null) => string): string {
+  return montants.map((m) => (m.montant === 0 ? dire(0, m.currency) : `− ${dire(Math.abs(m.montant), m.currency)}`)).join(' ');
+}
+
+/** Vrai dès qu'une devise porte un montant positif. */
+export function unMontantPositif(montants: readonly MontantEnDevise[]): boolean {
+  return montants.some((m) => m.montant > 0);
+}

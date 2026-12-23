@@ -401,6 +401,14 @@ export function CreatePayoutDialog({ open, onOpenChange, onCreated, bailleurInit
                     <dd className="text-right text-sm font-semibold tabular-nums text-foreground">
                       {money(amount)}
                     </dd>
+                    {/* P268.01 — les pièces d'une autre devise : lues, jamais dans ce reversement. */}
+                    {key === 'platformFeeTotal'
+                      ? null
+                      : (prep.other_currencies ?? []).map((autre) => (
+                          <dd key={autre.currency} className="text-right tabular-nums text-muted-foreground" data-slot="autre-devise">
+                            {formatCurrency(autre[key] ?? 0, locale, { currency: autre.currency })}
+                          </dd>
+                        ))}
                   </div>
                 ))}
               </dl>

@@ -5,6 +5,7 @@ import type {
   SpatieQueryParams,
 } from '@/types/api';
 import { cheminApi, requete } from '@/lib/chemin-api';
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
 
 /**
  * TCK-256 — owners query layer.
@@ -83,6 +84,8 @@ export type OwnerProfileSummary = {
   readonly contact_email?: string | null;
   readonly remaining_to_pay?: number | null;
   readonly collected_this_month?: number | null;
+  /** P268.01 — les deux montants dans les autres devises que celle de l'agence. */
+  readonly other_currencies?: AvecAutresDevises<'remaining_to_pay' | 'collected_this_month'>['other_currencies'];
   readonly last_payout_at?: string | null;
   readonly user?: {
     readonly id: number;
@@ -171,6 +174,7 @@ export interface ResumeDuCarnet {
   readonly owners: number;
   readonly properties: number;
   readonly remaining_to_pay: number | null;
+  readonly other_currencies?: AvecAutresDevises<'remaining_to_pay'>['other_currencies'];
   readonly with_remaining: number | null;
   readonly invitations: number;
 }
@@ -236,6 +240,7 @@ export interface OwnerMonthFigures {
   readonly collections_count?: number;
   readonly remaining_to_pay: number;
   readonly from_snapshot: boolean;
+  readonly other_currencies?: AvecAutresDevises<'collected' | 'commission' | 'fees' | 'net' | 'paid_out' | 'remaining_to_pay'>['other_currencies'];
 }
 
 /**
@@ -243,7 +248,7 @@ export interface OwnerMonthFigures {
  * bailleur, toutes périodes confondues, arrêté à `as_of` (date de Dakar). Il ne dépend pas de `period`,
  * et peut être négatif (trop versé). `null` pour qui ne lit pas le relevé.
  */
-export interface OwnerBalance {
+export interface OwnerBalance extends AvecAutresDevises<'remaining_to_pay'> {
   readonly remaining_to_pay: number;
   readonly as_of: string;
 }

@@ -4,6 +4,10 @@
     // TCK-594 (ADR-0039 §3) — le relevé de gérance d'un bailleur. Les libellés viennent de
     // `money_out.statement.*` ; les mentions légales de l'agence s'impriment quand elles existent.
     $currency = $statement['currency'] ?? 'XOF';
+    // P268.01 — la devise de l'agence, puis les autres : « 200 000 F CFA + 1 000,00 € » ; un montant nul se
+    // tait, sauf à n'avoir que lui (`CurrencyDirective::renderAll`, la règle de l'écran).
+    $money = fn (array $cell, string $key): string => \App\Support\Blade\CurrencyDirective::renderAll($cell, $key, $currency);
+    $totals = $statement['totals'] + array_intersect_key($statement, ['other_currencies' => true]);
     $legal = array_filter([
         __('money_out.legal.ninea') => $agency?->ninea,
         __('money_out.legal.rccm') => $agency?->rccm,
@@ -52,20 +56,20 @@
             @foreach (array_filter($statement['properties'], fn ($row) => $row['has_movements'] ?? true) as $row)
                 <tr>
                     <td>#{{ $row['property_id'] }}</td>
-                    <td class="right amount">@currency($row['collected'], $currency)</td>
-                    <td class="right amount">@currency($row['commission'], $currency)</td>
-                    <td class="right amount">@currency($row['fees'], $currency)</td>
-                    <td class="right amount">@currency($row['net'], $currency)</td>
+                    <td class="right amount">{{ $money($row, 'collected') }}</td>
+                    <td class="right amount">{{ $money($row, 'commission') }}</td>
+                    <td class="right amount">{{ $money($row, 'fees') }}</td>
+                    <td class="right amount">{{ $money($row, 'net') }}</td>
                 </tr>
             @endforeach
         </tbody>
         <tfoot>
             <tr>
                 <td>{{ __('money_out.statement.total') }}</td>
-                <td class="right amount">@currency($statement['totals']['gross'], $currency)</td>
-                <td class="right amount">@currency($statement['totals']['commission'], $currency)</td>
-                <td class="right amount">@currency($statement['totals']['fees'], $currency)</td>
-                <td class="right amount"><strong>@currency($statement['totals']['net'], $currency)</strong></td>
+                <td class="right amount">{{ $money($totals, 'gross') }}</td>
+                <td class="right amount">{{ $money($totals, 'commission') }}</td>
+                <td class="right amount">{{ $money($totals, 'fees') }}</td>
+                <td class="right amount"><strong>{{ $money($totals, 'net') }}</strong></td>
             </tr>
         </tfoot>
     </table>
@@ -85,7 +89,7 @@
                     <tr>
                         <td>{{ $payout['reference_number'] }}@if ($payout['transaction_id']) ({{ $payout['transaction_id'] }})@endif</td>
                         <td>{{ $payout['processed_at'] ? $frDate($payout['processed_at']) : '—' }}</td>
-                        <td class="right amount">@currency($payout['net_amount'], $currency)</td>
+                        <td class="right amount">@currency($payout['net_amount'], $payout['currency'] ?? $currency)</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -93,30 +97,33 @@
     @endif
 
     {{-- P177.03 (TCK-2041) — le versé est celui des reversements versés dans la période (`processed_at`). --}}
-    <p><strong>{{ __($statement['annual'] ? 'money_out.statement.paid_this_year' : 'money_out.statement.paid_this_month') }}</strong> : @currency($statement['totals']['paid_out'], $currency)</p>
+    <p><strong>{{ __($statement['annual'] ? 'money_out.statement.paid_this_year' : 'money_out.statement.paid_this_month') }}</strong> : {{ $money($totals, 'paid_out') }}</p>
 
     @if (($statement['unpaid']['count'] ?? 0) > 0)
         {{-- P177.06 (TCK-1785) — les impayés sont jugés au jour du rendu : le relevé le dit. --}}
-        <p>{{ __('money_out.statement.unpaid') }}@if (! empty($statement['unpaid']['as_of'])) {{ __('money_out.statement.unpaid_as_of', ['date' => \Illuminate\Support\Carbon::parse($statement['unpaid']['as_of'])->format('d/m/Y')]) }}@endif : {{ $statement['unpaid']['count'] }} — @currency($statement['unpaid']['amount'], $currency)</p>
+        <p>{{ __('money_out.statement.unpaid') }}@if (! empty($statement['unpaid']['as_of'])) {{ __('money_out.statement.unpaid_as_of', ['date' => \Illuminate\Support\Carbon::parse($statement['unpaid']['as_of'])->format('d/m/Y')]) }}@endif : {{ $statement['unpaid']['count'] }} — {{ $money($statement['unpaid'], 'amount') }}</p>
     @endif
 
     @if (($statement['late_fees_outstanding']['count'] ?? 0) > 0)
         {{-- P206.03 (ADR-0057, amendement du 2026-10-24) — à part de l'impayé, qui ne les compte pas. --}}
-        <p>{{ __('money_out.statement.late_fees_outstanding') }} : {{ $statement['late_fees_outstanding']['count'] }} — @currency($statement['late_fees_outstanding']['amount'], $currency)</p>
+        <p>{{ __('money_out.statement.late_fees_outstanding') }} : {{ $statement['late_fees_outstanding']['count'] }} — {{ $money($statement['late_fees_outstanding'], 'amount') }}</p>
     @endif
 
     @if (! empty($statement['rectification']))
         {{-- TCK-2321 (P177.05) — ce qui a été écrit depuis l'envoi : l'écart des totaux, puis les lignes. --}}
         <h2>{{ __('money_out.statement.rectification', ['date' => $frDate($statement['rectification']['as_of'])]) }}</h2>
         <p>{{ __('money_out.statement.rectification_intro') }}</p>
-        @if ($statement['rectification']['delta'] !== [])
+        @php($deltas = array_filter([['currency' => $currency] + $statement['rectification']['delta'], ...($statement['rectification']['delta_other_currencies'] ?? [])], fn (array $delta): bool => count($delta) > 1))
+        @if ($deltas !== [])
             <table class="data">
                 <tbody>
-                    @foreach ($statement['rectification']['delta'] as $key => $gap)
-                        <tr>
-                            <td>{{ \Illuminate\Support\Facades\Lang::has('money_out.statement.'.$key) ? __('money_out.statement.'.$key) : $key }}</td>
-                            <td class="right amount">{{ $gap > 0 ? '+' : '' }}@currency($gap, $currency)</td>
-                        </tr>
+                    @foreach ($deltas as $delta)
+                        @foreach (array_diff_key($delta, ['currency' => true]) as $key => $gap)
+                            <tr>
+                                <td>{{ \Illuminate\Support\Facades\Lang::has('money_out.statement.'.$key) ? __('money_out.statement.'.$key) : $key }}</td>
+                                <td class="right amount">{{ $gap > 0 ? '+' : '' }}@currency($gap, $delta['currency'])</td>
+                            </tr>
+                        @endforeach
                     @endforeach
                 </tbody>
             </table>
@@ -139,7 +146,7 @@
                                 <td>{{ $line['reference_number'] ?? ('#'.($line['id'] ?? '')) }}</td>
                                 <td>{{ $date ? $frDate($date) : '—' }}</td>
                                 <td>{{ __('money_out.statement.rectification_'.$side) }}</td>
-                                <td class="right amount">@currency($line['amount'] ?? 0, $currency)</td>
+                                <td class="right amount">@currency($line['amount'] ?? 0, $line['currency'] ?? $currency)</td>
                             </tr>
                         @endforeach
                     @endforeach

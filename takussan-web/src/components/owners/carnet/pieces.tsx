@@ -9,6 +9,7 @@ import { StatusBadge, type StatusTone } from '@/components/console';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
 import { initiales } from '@/lib/fiche-publique';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { nomCompletDe, prenomDe } from '@/lib/identite';
 import { formaterTelephone } from '@/lib/phone';
@@ -152,6 +153,11 @@ function NomDuBailleur({ owner, nom, lien, etire, className }: { readonly owner:
   );
 }
 
+/** P268.01 — les restes à verser positifs, devise par devise ; vide quand tout est versé. */
+function restesAVerser(owner: OwnerProfileSummary) {
+  return montantsDe({ remaining_to_pay: owner.remaining_to_pay ?? 0, other_currencies: owner.other_currencies }, 'remaining_to_pay', null).filter((m) => m.montant > 0);
+}
+
 interface CarteProps {
   readonly owner: OwnerProfileSummary;
   readonly lienVersLaFiche: boolean;
@@ -164,6 +170,7 @@ export function CarteDuBailleur({ owner, lienVersLaFiche }: CarteProps) {
   const occupation = useOccupation();
   const lecture = lireLeBailleur(owner);
   const reste = owner.remaining_to_pay ?? null;
+  const restes = restesAVerser(owner);
   return (
     <article data-slot="carte-du-bailleur" className="relative overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex items-center gap-3 py-3 pr-3 pl-3.5">
@@ -176,11 +183,11 @@ export function CarteDuBailleur({ owner, lienVersLaFiche }: CarteProps) {
       </div>
       {reste !== null ? (
         <div className="flex items-baseline gap-3 border-t border-border bg-background/60 px-3.5 py-2 text-sm">
-          {reste > 0 ? (
+          {restes.length > 0 ? (
             <>
               <span className="min-w-0 flex-1 text-muted-foreground">{t('resteAVerser')}</span>
               <span className="font-semibold tabular-nums" data-slot="reste-a-verser">
-                {f.montantCourt(reste)}
+                {direLesMontants(restes, f.montantCourt)}
               </span>
             </>
           ) : (
@@ -287,7 +294,7 @@ export function TableDesBailleurs({ owners, lienVersLaFiche, maintenant, gestesD
       <tbody className="divide-y divide-border">
         {owners.map((owner) => {
           const lecture = lireLeBailleur(owner);
-          const reste = owner.remaining_to_pay ?? null;
+          const restes = restesAVerser(owner);
           const encaisse = owner.collected_this_month ?? null;
           const dernier = owner.last_payout_at ? f.jourMois(owner.last_payout_at) : null;
           return (
@@ -315,9 +322,9 @@ export function TableDesBailleurs({ owners, lienVersLaFiche, maintenant, gestesD
                 {owner.properties_count ?? 0}{' '}
                 <span className="text-muted-foreground">· {t('occupes', { n: owner.occupied_properties_count ?? 0 })}</span>
               </Td>
-              <Td className="text-right tabular-nums">{encaisse !== null ? f.montantCourt(encaisse) : <span className="text-muted-foreground">—</span>}</Td>
+              <Td className="text-right tabular-nums">{encaisse !== null ? direLesMontants(montantsDe({ collected_this_month: encaisse, other_currencies: owner.other_currencies }, 'collected_this_month', null), f.montantCourt) : <span className="text-muted-foreground">—</span>}</Td>
               <Td className="text-right tabular-nums">
-                {reste !== null && reste > 0 ? <span className="font-semibold">{f.montantCourt(reste)}</span> : <span className="text-muted-foreground">—</span>}
+                {restes.length > 0 ? <span className="font-semibold">{direLesMontants(restes, f.montantCourt)}</span> : <span className="text-muted-foreground">—</span>}
                 {dernier ? <span className="block text-xs text-muted-foreground w1440:hidden">{t('verseLe', { date: dernier })}</span> : null}
               </Td>
               <Td className="hidden text-muted-foreground tabular-nums w1440:table-cell">{dernier ?? '—'}</Td>
