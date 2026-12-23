@@ -62,3 +62,6 @@ supprimer un profil invité révoque son invitation dans la même transaction, e
   lecture les couvre quand même.
 - Ablations rouges : garde du jeton (7), relecture sous verrou (6), révocation à la suppression (1), exception de la
   cooptation (1).
+- Une cible n'a « disparu » que si l'invitation en désignait une : `invitable_type` **et** `invitable_id`. Un type sans
+  identifiant n'est émis par aucun chemin du code, mais rien ne l'interdit en base ; le premier jet le refusait, et c'est
+  `InvitationJugeeParTeamInviteTest` qui l'a dit.

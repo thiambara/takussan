@@ -246,7 +246,7 @@ class Invitation extends AbstractModel
      */
     public function cibleDisparue(): bool
     {
-        return $this->invitable_type !== null && $this->invitable === null;
+        return $this->invitable_type !== null && $this->invitable_id !== null && $this->invitable === null;
     }
 
     public function inviter(): BelongsTo
