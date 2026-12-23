@@ -3039,7 +3039,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un lien d'action qui n'arrive pas reste « Lien envoyé » pour l'agence, ne se replie pas sur le SMS, et a déjà tué le lien précédent
 - Réf : P253.08
-- Statut : validé — l'écran de l'agence dit le statut réel du lien d'action, échec compris, et lui laisse le renvoyer ; l'ancien lien n'est révoqué qu'une fois le nouveau accepté par le canal, si bien qu'un envoi en échec le laisse vivant ; aucun renvoi ni repli automatique ; tests : échec immédiat, échec tardif, opposition, envoi réussi qui révoque l'ancien (ADR-0132, amendement du 2026-12-23)
+- Statut : fait · TCK-3175
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/AccusesDuPont.php:56`, `takussan-api/app/Services/Pont/LiensDAction.php:71-79,169-199`, `takussan-api/app/Http/Resources/MessageResource.php`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:96-124`
 - Constat :
@@ -3052,6 +3052,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `AccusesDuPont::appliquer` (repli réservé à `purpose = message`), `LiensDAction::emettre`, `MessageResource` et `TraceDuLien`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : lien parti puis accusé `failed` → relais `echec`, aucun second envoi, `sent_at` toujours rendu ; premier lien bien envoyé, second envoi en échec ambigu → premier révoqué (410 `action_link.revoked`), second au relais `echec` et `sent_at` nul ; test temporaire du front (retiré, charge 3,04 / 4,46 / 6,28 sur 8 cœurs) : une trace sans `sent_at` ne rend rien → le constat tient. Classement : V7, la piste ajoute à l'écran un état et un texte neufs, et une réémission automatique après échec tardif qu'ADR-0132 n'écrit pas ; garder l'ancien lien vivant tant que le nouveau n'est pas parti touche aussi la règle d'un seul lien vivant.
 - Mesure (2026-12-23, e7c7be552, humain) : reclassement par la session, le porteur garde les droits d'accès (2026-12-23) : le correctif change la règle d'un seul lien d'action vivant. Classement : V2 ; statut précédent : « retenu · à valider — V7 : un état de lien non parti neuf à l'écran, et le renvoi d'un lien échoué ».
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : quand un lien qui agit sans connexion est révoqué ou réémis ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `EchecEtRenvoiDuLienTest` (vrai webhook d'accusé, faux canal) : après un échec tardif l'agence ne lit aucun statut, un second envoi en échec tue le premier lien, aucune route de renvoi → 8 rouges sur 8 ; révocation à l'envoi accepté, `action_links` par destinataire, `POST …/pont/liens` et « Renvoyer le lien » → 8 verts, et 8 verts à l'écran (`TraceDuLien.tck-3175`) ; ablations : révocation sans accord du canal 2 rouges, sans révocation 2, renvoi sans condition 1, « envoyé » malgré l'échec 1. En passant : l'événement de visite n'étant pas une carte chez l'agent, sa trace n'y était jamais affichée ; elle l'est.
 
 ### Un message secouru par SMS reste « envoyé » pour toujours, même refusé par l'opérateur ou retenu pour la nuit
 - Réf : P253.09
