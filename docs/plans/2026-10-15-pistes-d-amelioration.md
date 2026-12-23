@@ -3175,7 +3175,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un onglet chargé avant la session garde le jeton de l'opérateur sous la bannière « lecture seule »
 - Réf : P254.04
-- Statut : validé — pendant une session d'impersonation, le témoin de session l'emporte sur le jeton de la page pour tout appel de l'espace applicatif, dans tous les onglets, et le lien du bandeau charge la page en entier ; test : témoin posé et jeton fourni → le relais, sans `Authorization` (ADR-0055, amendement du 2026-12-23)
+- Statut : fait · TCK-3176
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/api.ts:941-950`, `takussan-web/src/context/AuthContext.tsx:111-142`, `takussan-web/src/components/layout/console/BandeauDImpersonationDeConsole.tsx:60-62`
 - Constat :
@@ -3187,6 +3187,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : le témoin de session l'emporte sur le jeton de la page pour tout appel de l'espace applicatif, et le lien du bandeau charge la page en entier. Test : témoin posé et jeton fourni → le relais, sans `Authorization`.
 - Mesure (2026-12-23, 38edf825f, mesureur) : relu `api.ts` (`!token && relaisImpersonationActif()`), `AuthContext` et `BandeauDImpersonationDeConsole` (`<Link href="/app">`), inchangés ; test temporaire (retiré, charge 10,03 / 10,85 / 8,19 sur 8 cœurs) : témoin posé et jeton fourni, `POST /api/tasks` part à l'API avec le `Bearer` de l'opérateur, pas au relais → le choix du jeton tient. Le parcours à deux onglets n'a pas été rejoué dans un navigateur : il reste déduit. Classement : V2, la piste change quel jeton porte chaque appel du navigateur pendant une impersonation.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : jeton employé pendant une session d'impersonation ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : avant correctif, le jeton l'emporte : règle neutralisée, témoin posé et jeton fourni, `POST /api/tasks` part à `http://localhost:8002` au lieu du relais → `passeParLeRelais` décide seul, pour `apiRequest` et pour les dix `fetch` directs de fichiers (`appelDirect`), sans `Authorization` ; la console `/super-admin` garde le jeton de l'opérateur ; « Ouvrir son espace » est un vrai lien ; ablations rouges (jeton, `next/link`). 561 tests front de voisinage : 560 verts, un dialogue de `DocumentsDeLAgence` en échec sous charge 9, vert rejoué seul (29 sur 29). Parcours à deux onglets non joué au navigateur.
 
 ### 36 contrôleurs gardent une branche « console » qu'aucune route de la console n'atteint
 - Réf : P254.05
