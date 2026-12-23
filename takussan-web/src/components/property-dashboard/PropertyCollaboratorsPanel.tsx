@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Star } from 'lucide-react';
+import { Loader2, PhoneOff, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { ErrorState } from '@/components/feedback';
@@ -40,6 +40,9 @@ const ROLES: readonly CollaboratorRole[] = ['agent', 'manager', 'co_owner', 'vie
  * propriétaire) est énoncé sobrement, sans alerte. Seul un `agent` porte le bouton, et seulement
  * pour qui peut désigner (`can_designate`, la règle de l'endpoint dite par le serveur) ; le serveur
  * refuse le reste de toute façon, et son refus s'affiche tel quel.
+ *
+ * TCK-3308 (P278.07) — quand l'annonce ne sert aucun numéro (`has_phone`), le panneau le signale : la
+ * désignation reste permise et le bien en ligne, mais aucun visiteur ne peut appeler.
  */
 export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaboratorsPanelProps) {
   const t = useTranslations('propertyDashboard.collaborators');
@@ -110,6 +113,13 @@ export function PropertyCollaboratorsPanel({ propertyId }: PropertyCollaborators
               {source === 'designated_unavailable'
                 ? t('source.designated_unavailable', { repli: contact?.collaborator_id != null ? 'agent' : 'owner' })
                 : t(`source.${source}`)}
+            </p>
+          ) : null}
+
+          {contact?.has_phone === false ? (
+            <p role="status" className="mt-2 flex items-start gap-2 text-sm text-foreground">
+              <PhoneOff className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+              <span className="min-w-0 text-pretty">{t('sansNumero')}</span>
             </p>
           ) : null}
 
