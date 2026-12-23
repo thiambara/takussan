@@ -594,6 +594,22 @@ une base hors des trois, et **une quatrième classe de base**.
 > échoue à la connexion — la variable du shell l'emporte. `force` détournerait la CI de son propre
 > service vers un hôte qui n'existe pas chez elle.
 
+### Vitesse du harnais — ce qui l'a donnée, et ce qui la ferait perdre (TCK-3096)
+
+- **La base se CLONE, elle ne se migre plus.** `Tests\Support\TemplateDatabase` tient un gabarit migré par arbre de
+  travail (`takussan_gabarit_<hash>`) ; chaque processus fait `CREATE DATABASE … TEMPLATE` (~0,2 s au lieu de ~2 s). Le
+  gabarit se reconstruit seul dès que changent `database/migrations`, `config/`, `composer.lock`, `phpunit.xml`, `.env` ou un
+  fichier d'`app/` que les migrations chargent. Il **reste** entre deux exécutions, c'est voulu ; le supprimer ne casse rien.
+- **`XDEBUG_MODE=off` devant `php artisan test`** : Xdebug chargé double le temps PHP, même sans débogueur.
+  `bin/impacted-tests.php` le pose ; `./vendor/bin/pint --parallel` en a besoin aussi.
+- **Les requêtes préparées côté serveur sont coupées sous test** (`Tests\TestCase`) : chacune ne sert qu'une fois,
+  et c'était un aller-retour de plus. **Les routes sont en cache** (`WithCachedRoutes`).
+- ⚠ **`WithCachedConfig` est écarté, mesuré** : il gagne 3 ms par test et rend muets les tests qui changent
+  l'environnement avant de démarrer l'application (`ProductionOriginAppEnvTest`, `OtpPreviewTest`).
+- **Une part de la CI se rejoue en local** : `php bin/shard-tests.php 2/6`, puis
+  `php artisan test --configuration=phpunit.shard.xml <fichier>`. La répartition est une fonction de la liste des
+  fichiers (`Tests\Support\TestShard`) : un fichier neuf y entre seul.
+
 ### Déterminisme du harnais — ce qui a été payé, et ce qu'il ne faut pas défaire
 
 La suite **basculait**. Lancée seule : 2056 verts. Lancée pendant qu'une autre tournait : 12 échecs,
@@ -816,8 +832,9 @@ fonctionne encore, mais en un seul processus il n'y a aucune raison de passer pa
 **La forme parallèle est équivalente en local** : ParaTest fusionne les couvertures de ses workers et
 écrit `cov.php` depuis l'objet fusionné. ⚠ **La CI ne l'emploie PAS pour `cov.php`** (ADR-0063 §4,
 amendement du 2026-11-18) : sur la suite entière, cette écriture dépasse 8 Go et meurt après une suite
-verte. La nuit, `cov.php` sort d'un step séquentiel à part (`php artisan test --coverage-php=…`) ; le
-clover du cliquet, lui, reste en `--parallel`.
+verte. La nuit, `cov.php` sort
+du job séquentiel `carte-d-impact` (`php artisan test --coverage-php=…`) ; le clover du cliquet, lui, se réunit depuis
+les relevés bruts des six parts (TCK-3096).
 
 ```bash
 XDEBUG_MODE=coverage php artisan test --parallel --processes=8 --coverage-php=/tmp/cov.php

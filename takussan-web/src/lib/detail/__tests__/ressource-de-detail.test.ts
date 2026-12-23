@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-442 — **la sonde d'existence, et les trois issues qu'elle refuse de confondre.**
  *

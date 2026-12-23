@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-1733 (P167.04) — « Tâches du jour » compte les tâches qui me sont assignées dans l'agence
  * active : la liste qu'ouvre la tuile envoie cette portée à l'API (`filter[assigned_to]=me`), en plus

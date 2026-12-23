@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** TCK-2814 — le point unique où le statut d'une lecture décide de la reprise. */
 import { describe, expect, it } from 'vitest';
 

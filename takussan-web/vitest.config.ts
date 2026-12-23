@@ -5,15 +5,29 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
+    alias: [
+      { find: '@', replacement: path.resolve(__dirname, './src') },
+      // Les versions CJS de deux paquets éclatés en centaines de fichiers ESM, que Node relisait un par
+      // un dans CHAQUE fichier de test qui les touche : 1,3 s par fichier, 0,2 s ainsi (TCK-3096).
+      { find: /^date-fns$/, replacement: path.resolve(__dirname, 'node_modules/date-fns/index.cjs') },
+      { find: /^date-fns\/locale$/, replacement: path.resolve(__dirname, 'node_modules/date-fns/locale.cjs') },
+      { find: /^react-day-picker$/, replacement: path.resolve(__dirname, 'node_modules/react-day-picker/dist/cjs/index.js') },
+    ],
   },
   test: {
-    environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    // `.tsx` = jsdom, `.ts` = Node. Monter jsdom coûte plus que la plupart des tests d'un `.ts` ; celui
+    // qui a besoin du DOM (un hook, `localStorage`, la branche navigateur d'`api.ts`) l'ouvre par
+    // `// @vitest-environment jsdom` en première ligne. ⚠ L'oublier ne rougit pas toujours : sous Node,
+    // `typeof window === 'undefined'`, et le test joue la branche SERVEUR du code (TCK-3096).
+    //
+    // Écartés, mesurés le 2026-12-23 : `isolate: false` (39 fichiers rouges sur 80, puis 8 sur les seuls
+    // `.ts`), `pool: 'threads'` (aucun gain, 2 rouges), `vmThreads` (ne finit pas).
+    projects: [
+      { extends: true, test: { name: 'dom', environment: 'jsdom', include: ['src/**/*.{test,spec}.tsx'] } },
+      { extends: true, test: { name: 'node', environment: 'node', include: ['src/**/*.{test,spec}.ts'] } },
+    ],
     // Plafond par test — VALEUR MESURÉE, pas un réglage de confort (TCK-312, ardoise D-30bis).
     //
     // Les 5000 ms précédents n'avaient jamais été choisis : c'est le défaut de vitest. Il se

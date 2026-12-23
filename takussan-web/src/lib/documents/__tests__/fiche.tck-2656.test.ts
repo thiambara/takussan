@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2656 (lot 3) — la fiche d'un document, sans rendu.
  */
