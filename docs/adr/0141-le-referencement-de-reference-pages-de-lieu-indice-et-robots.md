@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté ; **complété le 2026-11-29** par le porteur (vague de validation Q12 à Q18 : cache de la liste
   et journal déclaré par le navigateur, maquettes retenues, annonces du Radar publiées avec accord, version des documents)
+- **Amendé le 2026-12-23** : l'indice : trois annonceurs par case, rattrapage de trois jours, quartier fusionné (cf. l'amendement en fin de document)
 - **Date** : 2026-11-28
 - **Décision** : interrogatoire du porteur du 2026-11-28 (`/grilling`), deux vagues, toutes les recommandations validées,
   une correction (Q2 : la chambre est un type à part)
@@ -233,3 +234,18 @@ sitemap, et son JSON-LD.
 - **Confiance** : vérifier titre foncier Sénégal ; acheter terrain Sénégal diaspora ; frais de notaire Sénégal ;
   arnaque location Dakar ; bail d'habitation Sénégal préavis.
 - **Anglais** : apartment for rent Dakar ; buy land Senegal.
+
+## Amendement du 2026-12-23 — l'indice : trois annonceurs par case, rattrapage de trois jours, quartier fusionné
+
+Décision de la session, sur délégation du porteur du 2026-12-23, sur les pistes P266.01, P266.02, P266.03, P266.05 et
+P266.08. Amende le § 3.
+
+1. **Version 2 de la méthode**, pour les mois figés ensuite ; aucun mois figé n'est recalculé :
+   - une case demande dix annonces **et trois annonceurs distincts** (l'agence, sinon l'auteur) ; un doublon confirmé
+     compte une fois ;
+   - un bien dont le contrat ou la période de loyer a changé à partir de l'instant de référence est écarté du mois.
+2. **Le mois se fige du 1ᵉʳ au 3**, au premier passage qui aboutit. Au-delà, l'échantillon n'est plus celui du mois : figer
+   à la main demande une option explicite.
+3. **Une case publiée reste dans le CSV et l'historique après la fusion de son quartier**, sous l'ancien nom, en série à
+   part, jamais additionnée à celle de la cible. Les pages, elles, ne montrent pas un quartier fusionné.
+4. **Correction** : un bien passé en privé garde `published_at` et reste compté ; seuls dépublier et archiver l'effacent.
