@@ -4326,7 +4326,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un prestataire bloqué accepte une intervention par son lien, et reçoit l'adresse, le téléphone et le code d'accès du locataire
 - Réf : P263.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ce qu'un compte bloqué peut encore faire par un lien d'action
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:53-99`, `takussan-api/app/Services/Pont/GestesParLien.php:121-130,159-185`, `takussan-api/app/Services/Lecture/InterventionsLisibles.php:110-115`
 - Constat :
@@ -4340,10 +4340,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - P253.05 notait ce geste « non essayé ».
   - Établi comment : lecture, puis test temporaire avec témoin.
 - Piste : refuser au point commun du lien (`show`, `act`, `sendCode`) quand le compte ne peut pas ouvrir de session (`User::canOpenSession()`), avec le 410 d'un lien révoqué. Révoquer aussi les liens vivants au blocage reste possible, mais une réactivation ne les rendrait pas. Test : compte bloqué × chaque geste du registre → 410, rien d'écrit ; compte rétabli → le geste passe.
+- Mesure (2026-12-23, 04e095102, mesureur) : relu `ActionLinkController`, `GestesParLien` et `AccountTokenRevoker` (aucun ne lit `users.status` ni ne révoque le lien) ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif → bloqué comme actif : lecture 200, acceptation 200, `accepted_at` posé, et la réponse porte la rue, le téléphone du demandeur et « Code portail 4521 » ; `revoked_at` du lien reste nul. Le défaut ne vaut pas pour tout le registre : sur `property_visit.confirm`, le bailleur bloqué lit la page (200) mais son geste est refusé (403, `visit.staff_only`), parce que `PropertyVisitPolicy` lit `joignable`. Le constat tient pour l'intervention. Classement : V2, refuser le lien décide de l'accès d'un compte bloqué, que le porteur s'est réservé (P253.05, 2026-12-23) ; ADR-0132 § 5 ne parle pas de ce cas.
 
 ### Un locataire ou un bailleur bloqué signe encore un état des lieux par son lien, code SMS compris
 - Réf : P263.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : la signature par lien d'un compte bloqué, et la voie qui lui resterait
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:71-150`, `takussan-api/app/Services/Pont/GestesParLien.php:188-237`, `takussan-api/app/Services/Inventory/InventorySignatureService.php:429-443`, `takussan-api/app/Services/Lease/LandlordSignatory.php:37`
 - Constat :
@@ -4356,10 +4357,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - ADR-0098 et ADR-0132 ne disent rien du compte bloqué (lu). Le refus laisserait un bail en cours sans signature du locataire bloqué : la voie sur place envoie aussi un code à son compte, et n'a pas été jouée (à vérifier).
   - Établi comment : lecture, puis test temporaire.
 - Piste : la même garde que P263.01, posée avant l'envoi du code. Test : compte bloqué, `code` et signature → 410, aucun SMS, inventaire inchangé.
+- Mesure (2026-12-23, 04e095102, mesureur) : relu `canSignAs`, `LandlordSignatory::allows` et `sendCode` ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif avant toute demande de code, bien d'un particulier → locataire comme bailleur : code 200, signature 200, `tenant_signed` ou `owner_signed` vrai, comme les témoins. Le point « à vérifier » l'est pour l'envoi du code au locataire sur place, bien d'agence : `POST …/sign/onsite-code` rend 202 dans les deux cas, mais un SMS part pour le compte actif et aucun pour le bloqué ; l'agent n'est pas averti. Fermer le lien laisserait donc le locataire bloqué sans code par ces deux voies. Le constat tient. Classement : V2, même décision que P263.01, avec en plus le sort d'un état des lieux dont une partie est bloquée, qu'aucun texte n'écrit.
 
 ### Le résumé du lundi, l'invitation au pont et le rappel d'invitation partent encore vers un compte bloqué
 - Réf : P263.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que l'agence lit quand l'invitation au pont ou le rappel ne part pas
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:60-128,205-250`, `takussan-api/app/Services/Pont/InvitationsDuPont.php:34-85`, `takussan-api/app/Services/Invitation/InvitationService.php:783-834,1480-1489`, `takussan-api/app/Listeners/Notifications/RienPourUnCompteNonJoignable.php:50-63`, `takussan-api/app/Jobs/SendDeferredSmsJob.php:46-75`
 - Constat :
@@ -4372,10 +4374,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `RienPourUnCompteNonJoignableTest` classe les classes de notification, pas ces chemins (lu, docblock de l'écouteur).
   - Établi comment : lecture, puis tests temporaires pour les trois premiers.
 - Piste : juger `PrimaryPropertyContact::joignable` dans `ResumeDuLundi::envoyer`, `InvitationsDuPont::joindre` et `InvitationService::deliver`, et relire le compte au départ d'un SMS reporté. Dire à l'agence que l'invitation n'est pas partie demande un code neuf. Garde : un test par chemin, et un recensement des appels à `envoyerGabarit`, `RelaisSortant::envoyer` et `Mail::to` qui exige qu'ils soient classés.
+- Mesure (2026-12-23, 04e095102, mesureur) : relu `ResumeDuLundi`, `InvitationsDuPont::joindre`, `InvitationService::deliver`, `SendDeferredSmsJob` et l'écouteur ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif → bloqué comme actif : résumé du lundi par WhatsApp, un gabarit parti ; invitation au pont, 201, un envoi, relais `envoye` ; `invitations:remind`, un courriel. Résumé du lundi par e-mail : un courriel pour l'actif, aucun pour le bloqué. Le point « lu, non joué » l'est : un `SendDeferredSmsJob` créé avant le blocage envoie son SMS après. Une voie de plus, absente du constat : le résumé quotidien des notifications (`SendNotificationDigestJob` puis `BuildUserDigestJob`, `Mail::to`) part aussi vers le compte bloqué. Le constat tient. Classement : V7, le refus de l'invitation au pont demande un code et un texte neufs, et celui du rappel dit à l'agence qu'un compte est fermé ; couper le résumé du lundi, le résumé quotidien et le SMS reporté relève seul de A1 (`features.md`, TCK-2363) et peut être validé à part.
 
 ### Une invitation émise par un compte depuis bloqué est encore relancée et fait entrer un agent dans l'agence
 - Réf : P263.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : ce que deviennent les invitations émises par un compte bloqué
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Invitation/InvitationService.php:783-834,845-874`, `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:39-57`, `takussan-api/app/Services/Account/AccountDeletionService.php:300-310`
 - Constat :
@@ -4386,10 +4389,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Aucun texte ne dit ce que deviennent ces invitations. Un autre administrateur peut les révoquer (lu, `InvitationPolicy::revoke`) ; si le bloqué était le seul, il ne reste personne dans l'agence.
   - Établi comment : lecture, puis test temporaire.
 - Piste : trancher entre révoquer au blocage les invitations d'équipe encore ouvertes du compte, et refuser leur acceptation tant que l'invitant est bloqué (réversible). Les montrer au super-admin dans la fiche du compte est une troisième voie. Test : invitant bloqué → ni rappel, ni acceptation.
+- Mesure (2026-12-23, 04e095102, mesureur) : relu `lookupActiveInvitation`, `remindPending`, `block()` et `invitationsOuvertes` (celles adressées au compte, pas celles qu'il a émises) ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif, administrateur qui invite un agent par HTTP, puis trois jours → bloqué comme actif : un rappel envoyé, acceptation sans session 200, profil d'agent `active` dans l'agence. Le retour d'un fraudeur par une adresse invitée d'avance reste déduit. Le constat tient. Classement : V2, la piste laisse trois voies ouvertes (révoquer, suspendre, montrer), et deux d'entre elles ferment une entrée dans l'agence acceptée aujourd'hui.
 
 ### Le lien de partage d'un document créé par un compte bloqué reste ouvert
 - Réf : P263.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : le blocage coupe-t-il les liens de partage du compte, à trancher avec P260.03
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`, `takussan-api/app/Services/Auth/AccountTokenRevoker.php:32-75`
 - Constat :
@@ -4399,10 +4403,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - P260.03 traite le compte effacé, P260.04 le porteur supprimé ; ni l'un ni l'autre ne couvre le blocage.
   - Établi comment : lecture, puis test temporaire pour le blocage seul.
 - Piste : décider si le blocage coupe les liens du compte. Un lien d'agence peut servir un tiers légitime : le couper pour un propriétaire de sa pièce, et laisser l'agence reprendre les siens, est un choix à faire avec P260.03. Test : compte bloqué → 410 ; lien d'un collègue sur le même document → inchangé.
+- Mesure (2026-12-23, 04e095102, mesureur) : relu `DocumentShareLinkService::validate` (ne lit jamais `created_by_id`) et `AccountTokenRevoker` (jetons et agendas seuls) ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif, propriétaire qui a partagé une pièce de son bien → bloqué comme actif : `GET /api/share/{token}` sans session 200 avec le nom de la pièce, `revoked_at` nul. La survie au changement de mot de passe est lue, non jouée. Le constat tient. Classement : V2, couper ces liens ferme un accès public qu'un tiers légitime peut employer, et aucun texte ne le tranche ; V3 aussi, comme P260.03, pour l'exposition de la pièce.
 
 ### L'effacement d'un compte laisse son numéro dans les relais du pont et les liens d'action, jusqu'à 90 jours
 - Réf : P263.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : le numéro d'un compte effacé, gardé par les relais et les liens d'action
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:465-483`, `takussan-api/app/Console/Commands/EffacerLesNumerosDuPont.php:25-45`
 - Constat :
@@ -4411,10 +4416,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La tâche de nuit les efface 90 jours après le dernier envoi, ou après l'expiration du lien (lu). ADR-0132 fixe ce délai pour la rétention ordinaire, sans parler de l'effacement.
   - Établi comment : lecture, puis test temporaire.
 - Piste : vider ces deux colonnes dans `anonymize()`, par `user_id`, sans toucher `updated_at` des relais (voir P253.02). Test : après effacement, aucune ligne des deux tables ne porte le numéro ; le relais d'un autre compte garde le sien.
+- Mesure (2026-12-23, 04e095102, mesureur) : relu `anonymize()` (aucune lecture de `message_relays` ni d'`action_links`) et `EffacerLesNumerosDuPont` ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), relais et lien au nom du bailleur, puis `anonymize()` → `users.phone` nul, le numéro et le `user_id` restent dans les deux tables, et le lien n'est pas révoqué ; `pont:effacer-numeros` les garde à J+89 et les a vidés à J+98. Pour un lien, le délai court depuis son expiration : le numéro peut donc rester 97 jours après l'émission, et non 90. Le constat tient. Classement : V3, effacer à l'effacement du compte change la conservation d'une donnée personnelle, qu'ADR-0132 fixe à 90 jours sans exception.
 
 ### Petites améliorations : trace du résumé et lien d'export
 - Réf : P263.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : qui ouvre encore le lien d'un export de rapport après son retrait ou son blocage
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:74-88,255-263`, `takussan-api/app/Http/Controllers/Api/ReportExportDownloadController.php`
 - Constat :
@@ -4422,3 +4428,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Export de rapport** : le lien signé d'un export de la plateforme sert encore le fichier quand le demandeur est bloqué (mesuré : 200), jusqu'à 7 jours. Le contrôleur vérifie que le demandeur existe, pas qu'il est actif ni encore opérateur (lu). Le fichier porte des agrégats, et un opérateur doit être retiré avant de pouvoir être bloqué (lu).
   - Établi comment : lecture et test temporaire.
 - Piste : ne pas réserver la semaine d'un compte non joignable (se règle avec P263.03) ; exiger au téléchargement que le demandeur soit encore super-admin et actif. Test : demandeur retiré ou bloqué → 404.
+- Mesure (2026-12-23, 04e095102, mesureur) : relu `ResumeDuLundi::envoyer`, `parEmail` et `ReportExportDownloadController` ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs). Trace : bailleur bloqué abonné par e-mail → aucun courriel, mais `owner_weekly_digests` porte `channel = mail` et une date d'envoi. Export : lien signé ouvert sans session → 200 pour un super-admin en poste, 200 une fois son profil de plateforme retiré, 200 une fois retiré puis bloqué ; échéance à 7 jours. Les deux points tiennent. Classement : V2, exiger un demandeur encore super-admin et actif resserre l'autorisation d'un lien qui sert aujourd'hui ; la trace seule relève de A1 et se règle avec le résumé du lundi de P263.03.
