@@ -40,6 +40,7 @@ class SyncMaintenanceConversation
         // TCK-1756 (P154.01) — `assignee` RELUE, jamais `loadMissing` : l'instance de l'événement a
         // pu charger la relation avant que `assigned_to` change, et le fil gardait alors l'ancien
         // prestataire (et remettait celui qui refuse).
+        $event->maintenanceRequest->bienSuivi();
         $mr = $event->maintenanceRequest->loadMissing(['property', 'requester'])->load('assignee');
         // TCK-2372 (P250.03) — le fil se lit par la relation seule, relue (jamais la copie chargée).
         $conversation = $mr->conversation()->first();

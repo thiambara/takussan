@@ -313,13 +313,12 @@ class PropertyObserver
     }
 
     /**
-     * P130.03 (TCK-1330) — une intervention ne survit pas à son bien. La policy et `scopeVisibleTo`
-     * ne laissent passer l'équipe que par le bien, que la suppression douce rend nul : l'agence ne
-     * la voyait plus, le locataire la voyait encore ouverte, et plus personne ne la close.
+     * P130.03 (TCK-1330) — une intervention ouverte ne survit pas à son bien. L'équipe ne la lisait plus,
+     * le locataire la voyait encore ouverte, et plus personne ne la close.
      *
      * Annulées : celles que la machine d'état laisse aller à `cancelled`. Une intervention
      * `completed` n'y va pas (travaux faits, en attente du demandeur) ; la clôture automatique la
-     * ferme. Chaque annulation passe par `transition()` (l'événement prévient prestataire et
+     * ferme, et l'équipe, le bailleur et le prestataire la suivent jusque-là (TCK-3249). Chaque annulation passe par `transition()` (l'événement prévient prestataire et
      * demandeur) et laisse sa trace, motif compris.
      */
     private function cancelOpenMaintenance(Property $property): void

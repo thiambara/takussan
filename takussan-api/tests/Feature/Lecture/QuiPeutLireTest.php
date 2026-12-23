@@ -237,9 +237,9 @@ class QuiPeutLireTest extends ApiTestCase
             'A, demandée par le personnel parti' => [$intervention('A', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
             'A, demandée par le locataire' => [$intervention('A', self::LOCATAIRE), [...self::PERSONNEL_A, self::BAILLEUR, self::LOCATAIRE]],
             'hors agence, demandée par le personnel parti' => [$intervention('hors agence', self::PARTI), [self::PARTI, self::BAILLEUR]],
-            // La corbeille ferme l'intervention : seul le demandeur la garde, hors de l'agence qu'il a quittée.
-            'A en corbeille, demandée par le locataire' => [$intervention('A, en corbeille', self::LOCATAIRE), [self::LOCATAIRE]],
-            'A en corbeille, demandée par le personnel parti' => [$intervention('A, en corbeille', self::PARTI), []],
+            // TCK-3249 (P267.03) — bien supprimé, intervention non terminale : lue comme bien en place.
+            'A en corbeille, demandée par le locataire' => [$intervention('A, en corbeille', self::LOCATAIRE), [...self::PERSONNEL_A, self::BAILLEUR, self::LOCATAIRE]],
+            'A en corbeille, demandée par le personnel parti' => [$intervention('A, en corbeille', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
             // Assigné : personnel de l'agence du bien, quel que soit son profil actif.
             'A (bien saisi par un agent), assignée au double' => [$intervention('A, saisi par un agent', null, self::DOUBLE), [...self::PERSONNEL_A, self::DOUBLE]],
             'B, assignée à l\'agent de A' => [$intervention('B', null, self::AGENT), self::PERSONNEL_B],

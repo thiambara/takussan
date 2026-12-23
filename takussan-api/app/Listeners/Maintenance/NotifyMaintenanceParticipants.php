@@ -46,6 +46,7 @@ class NotifyMaintenanceParticipants implements ShouldQueue
 
     public function handle(MaintenanceStatusChanged $event): void
     {
+        $event->maintenanceRequest->bienSuivi();
         $mr = $event->maintenanceRequest->loadMissing(['property.agency', 'property.owner', 'assignee', 'requester']);
 
         $sends = [];
@@ -72,6 +73,7 @@ class NotifyMaintenanceParticipants implements ShouldQueue
      */
     public function handleScheduleChanged(MaintenanceScheduleChanged $event): void
     {
+        $event->maintenanceRequest->bienSuivi();
         $mr = $event->maintenanceRequest->loadMissing(['property.agency', 'property.owner', 'assignee', 'requester']);
         if ($mr->scheduled_at === null) {
             return;

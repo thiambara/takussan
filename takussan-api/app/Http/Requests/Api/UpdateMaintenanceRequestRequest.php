@@ -111,7 +111,7 @@ class UpdateMaintenanceRequestRequest extends BaseFormRequest
     {
         return [
             // TCK-592 — un compte assignable AU BIEN, plus « un compte qui existe ».
-            'assigned_to' => ['sometimes', 'nullable', 'integer', new AssignableProvider($this->route('maintenanceRequest')?->property)],
+            'assigned_to' => ['sometimes', 'nullable', 'integer', new AssignableProvider($this->route('maintenanceRequest')?->bienSuivi())],
             'access_instructions' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'priority' => ['sometimes', Rule::enum(MaintenancePriority::class)],
             'status' => ['prohibited'],

@@ -67,6 +67,11 @@ class MaintenanceRequestResource extends BaseResource
 
     public function toArray(Request $request): array
     {
+        // TCK-3249 — `refresh()` a pu remettre à nul le bien supprimé d'une intervention encore suivie.
+        if ($this->resource->relationLoaded('property')) {
+            $this->resource->bienSuivi();
+        }
+
         $data = [
             'id' => $this->id,
             'property_id' => $this->property_id,
@@ -156,7 +161,7 @@ class MaintenanceRequestResource extends BaseResource
             // prestataire assigné et aux donneurs d'ordre (tout lecteur de la demande).
             $data['pending_reschedule_request'] = $this->pendingRescheduleBlock();
             // TCK-2917 (ADR-0118 § 5) — le délai de prise en charge médian de l'agence du bien.
-            $data['maintenance_response_minutes'] = app(AgencyResponseTime::class)->minutesFor($this->property?->agency_id);
+            $data['maintenance_response_minutes'] = app(AgencyResponseTime::class)->minutesFor($this->resource->bienSuivi()?->agency_id);
         } elseif ($user !== null && $this->gestes) {
             // TCK-2958 — la carte du fil : les gestes de CE lecteur, le même bloc que le détail.
             $data['abilities'] = $this->abilitiesBlock($user);
@@ -246,7 +251,7 @@ class MaintenanceRequestResource extends BaseResource
     /** @return array<string, mixed> */
     private function accessBlock(): array
     {
-        $address = $this->property?->address;
+        $address = $this->resource->bienSuivi()?->address;
 
         return [
             'street' => $address?->street,
@@ -349,7 +354,7 @@ class MaintenanceRequestResource extends BaseResource
         $request = request();
         $key = 'maintenance_request_resource.staff_agency_id.'.$user->id;
 
-        return MaintenanceRequestPolicy::isPrincipalFor($user, $this->property, function () use ($request, $user, $key): ?int {
+        return MaintenanceRequestPolicy::isPrincipalFor($user, $this->resource->bienSuivi(), function () use ($request, $user, $key): ?int {
             if (! $request->attributes->has($key)) {
                 $request->attributes->set($key, $user->staffAgencyId());
             }
@@ -415,7 +420,7 @@ class MaintenanceRequestResource extends BaseResource
         // personnel actif de l'agence du bien (lecteur du bail à ce titre, règle de TCK-2637), au
         // détail. Clé absente pour le bailleur, un prestataire, une autre agence, et sur une liste.
         if ($summary !== null && $viewer !== null && $detail
-            && MaintenanceRequestPolicy::isTeamPrincipalFor($viewer, $this->property)) {
+            && MaintenanceRequestPolicy::isTeamPrincipalFor($viewer, $this->resource->bienSuivi())) {
             $summary['phone'] = $this->requester?->phone;
         }
 

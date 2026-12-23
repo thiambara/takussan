@@ -6,6 +6,7 @@ use App\Models\MaintenanceRequest;
 use App\Models\Property;
 use App\Models\User;
 use App\Policies\MaintenanceRequestPolicy;
+use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\ProviderEligibility;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
@@ -29,8 +30,10 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
  * Les branches 1 et 2 servent aussi les gestes (`update`, `contribute`, `actorsOf`) : la policy les
  * lit ici ({@see self::estDemandeur()}, {@see self::estPrestataireAssigne()}).
  *
- * Le bien supprimé en douceur ferme ses interventions (`PropertyObserver`, P130.03) : les branches 2
- * et 3 lisent le bien hors corbeille, et seul le demandeur garde la ligne. La borne du demandeur
+ * Le bien supprimé en douceur annule ses interventions ouvertes et laisse les rendues
+ * (`PropertyObserver`, P130.03), que le locataire peut encore contester. TCK-3249 (P267.03) — les
+ * branches 2 et 3 lisent donc le bien CORBEILLE COMPRISE tant que l'intervention n'est pas terminale
+ * ({@see MaintenanceRequest::bienSuivi()}) ; close ou annulée, seul le demandeur garde la ligne. La borne du demandeur
  * (branche 1) lit l'agence du bien CORBEILLE COMPRISE (ADR-0138 § 4, vérification adverse de
  * TCK-3006) : le membre parti, refusé tant que le bien était actif, retrouvait la fiche et la liste
  * dès sa suppression. La liste ne l'appelle pas : seule la fiche relit ce bien.
@@ -63,6 +66,10 @@ final class InterventionsLisibles
         $agencesQuittees = app(MembershipCapabilityResolver::class)->agencesDuPersonnelParti($user);
 
         return $query->where(function (Builder $q) use ($user, $assignableAgencyIds, $staffAgencyId, $agencesQuittees): void {
+            // La face SQL de `MaintenanceRequest::bienSuivi()`.
+            $suivi = fn (Builder $p): Builder => $p->withoutGlobalScope(SoftDeletingScope::class)
+                ->where(fn (Builder $b) => $b->whereNull($p->qualifyColumn('deleted_at'))
+                    ->orWhereNotIn($q->qualifyColumn('status'), MaintenanceStateMachine::TERMINAL));
             // 1.
             $q->where(fn (Builder $requested) => $requested
                 ->where($q->qualifyColumn('requester_id'), $user->id)
@@ -72,12 +79,12 @@ final class InterventionsLisibles
                 // 2.
                 ->orWhere(fn (Builder $assigned) => $assigned
                     ->where($q->qualifyColumn('assigned_to'), $user->id)
-                    ->whereHas('property', fn (Builder $p) => $p->whereIn('agency_id', $assignableAgencyIds)))
+                    ->whereHas('property', fn (Builder $p) => $suivi($p)->whereIn('agency_id', $assignableAgencyIds)))
                 // 3. — le bailleur du bien…
-                ->orWhereHas('property', fn (Builder $p) => BailleurDuBien::restreindre($p, $user));
+                ->orWhereHas('property', fn (Builder $p) => BailleurDuBien::restreindre($suivi($p), $user));
             // …ou le personnel de son agence.
             if ($staffAgencyId !== null) {
-                $q->orWhereHas('property', fn (Builder $p) => $p->where('agency_id', $staffAgencyId));
+                $q->orWhereHas('property', fn (Builder $p) => $suivi($p)->where('agency_id', $staffAgencyId));
             }
         });
     }
@@ -90,7 +97,7 @@ final class InterventionsLisibles
             // 2.
             || self::estPrestataireAssigne($user, $request)
             // 3.
-            || MaintenanceRequestPolicy::isPrincipalFor($user, $request->property);
+            || MaintenanceRequestPolicy::isPrincipalFor($user, $request->bienSuivi());
     }
 
     /** Branche 1 : le demandeur, hors des agences dont il est du personnel parti. */
@@ -111,7 +118,7 @@ final class InterventionsLisibles
     {
         return $request->assigned_to !== null
             && (int) $request->assigned_to === (int) $user->id
-            && app(ProviderEligibility::class)->isAssignable($user, $request->property);
+            && app(ProviderEligibility::class)->isAssignable($user, $request->bienSuivi());
     }
 
     /** Le bien, corbeille comprise : la relation chargée s'il y en a une, sinon relu en base. */
