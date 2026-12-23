@@ -100,6 +100,20 @@ export type Payout = {
   failed_reason: string | null;
   notes: string | null;
   created_at: string | null;
+  /**
+   * TCK-3209 (ADR-0139) — les gestes que ce lecteur peut faire maintenant : au détail, et en liste sur
+   * `include=abilities`. Absent, aucun geste.
+   */
+  abilities?: PayoutAbilities;
+  /** TCK-3209 (ADR-0039 § 4) — le geste que SEULS les quatre yeux retiennent : grisé, avec sa phrase. */
+  held_by_segregation?: 'approve' | 'pay' | null;
+};
+
+export type PayoutAbilities = {
+  readonly approve: boolean;
+  readonly pay: boolean;
+  readonly cancel: boolean;
+  readonly mark_failed: boolean;
 };
 
 /**

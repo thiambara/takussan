@@ -17,8 +17,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-import { useAuth } from '@/context/AuthContext';
-import { useCan } from '@/hooks/useCan';
 import { useTelechargementApi } from '@/hooks/useTelechargementApi';
 import { cheminApi } from '@/lib/chemin-api';
 import { formatCurrency, formatDate } from '@/lib/format';
@@ -82,20 +80,13 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
   const status = (payout?.status ?? 'pending') as PayoutStatus;
   const currency = payout?.currency || 'XOF';
 
-  // TCK-587 (ADR-0031 §2) — les transitions sont un geste du personnel tenant `payouts.create`,
-  // et jamais du bénéficiaire : le serveur refuse les deux (`PayoutPolicy::update`). Cacher les
-  // boutons n'est pas la garde, c'est ne pas proposer un 403.
-  const { user } = useAuth();
-  const { can: canManage } = useCan('payouts.create');
-  const { can: canApprove } = useCan('payouts.approve');
-  const isBeneficiary = user != null && payout?.landlord_id === user.id;
-  const actionable = status === 'pending' || status === 'scheduled' || status === 'processing';
-
-  // TCK-594 (ADR-0039 §4) — les quatre yeux se DISENT plutôt que de se cacher : celui qui a
-  // préparé voit pourquoi il n'approuve pas, celui qui a approuvé pourquoi il ne paie pas. Le
-  // serveur refuse dans les deux cas (`SegregationOfDuties`).
-  const isIssuer = user != null && payout?.issued_by_id === user.id;
-  const isApprover = user != null && payout?.approved_by_id != null && payout.approved_by_id === user.id;
+  // TCK-3209 (ADR-0139) — les gestes sont ceux que l'API rend pour ce lecteur (`GestesDuReversement` :
+  // capacités, état, bénéficiaire, quatre yeux) ; l'écran n'en recalcule aucun.
+  const gestes = payout?.abilities;
+  // TCK-594 (ADR-0039 §4) — les quatre yeux se DISENT plutôt que de se cacher : celui qui a préparé
+  // voit pourquoi il n'approuve pas, celui qui a approuvé pourquoi il ne paie pas.
+  const approbationRetenue = payout?.held_by_segregation === 'approve';
+  const paiementRetenu = payout?.held_by_segregation === 'pay';
 
   const method = paymentMethod || payout?.payment_method || '';
   const isCash = method === 'cash';
@@ -105,8 +96,8 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
   // préparé sans destination — celui d'une facture d'intervention, toujours — ne se payait pas.
   const allowedKinds = DESTINATION_KINDS_BY_METHOD[method as keyof typeof DESTINATION_KINDS_BY_METHOD];
   const needsDestination = allowedKinds !== undefined && payout?.payee_role !== 'tenant';
-  const mayPay = actionable && canManage && !isBeneficiary;
-  const mayApprove = status === 'awaiting_approval' && canApprove && !isBeneficiary;
+  const mayPay = gestes?.pay === true || paiementRetenu;
+  const mayApprove = gestes?.approve === true || approbationRetenue;
   // VERIF-594 N-1 — l'approbateur fixe (ou remplace) la destination en approuvant : approuvé sans
   // destination, un reversement ne se payait plus qu'en espèces ou par chèque. Il ne choisit
   // qu'une destination vérifiée pour l'agence, sous sa forme masquée.
@@ -277,9 +268,9 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
               ) : null}
             </dl>
 
-            {status === 'awaiting_approval' && canApprove && !isBeneficiary ? (
+            {mayApprove ? (
               <div className="space-y-2 rounded-xl border border-border bg-card p-3">
-                {isIssuer ? (
+                {approbationRetenue ? (
                   <p className="text-sm text-muted-foreground">{t('approveSelfRefused')}</p>
                 ) : null}
                 {approvesDestination && approvableDestinations.length > 0 ? (
@@ -312,7 +303,7 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
                 )}
                 <Button
                   type="button"
-                  disabled={isIssuer || approve.isPending}
+                  disabled={approbationRetenue || approve.isPending}
                   onClick={() =>
                     void handleAction(() =>
                       approve.mutateAsync(
@@ -326,138 +317,150 @@ export function PayoutDetailDialog({ payoutId, onClose, sansIdentifiants = false
               </div>
             ) : null}
 
-            {actionable && canManage && !isBeneficiary ? (
+            {mayPay || gestes?.mark_failed || gestes?.cancel ? (
               <div className="space-y-3 rounded-xl border border-border bg-card p-3">
-                {isApprover ? (
-                  <p className="text-sm text-muted-foreground">{t('paySelfRefused')}</p>
-                ) : null}
-                <div>
-                  <Label htmlFor="payout-pay-method" className="mb-1.5 block text-xs font-medium">
-                    {t('method')}
-                  </Label>
-                  <Select
-                    value={method === '' ? AUCUN : method}
-                    onValueChange={(next) => {
-                      if (next !== null) setPaymentMethod(next === AUCUN ? '' : next);
-                    }}
-                    items={optionsMoyen}
-                  >
-                    <SelectTrigger id="payout-pay-method" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {optionsMoyen.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>
-                          {o.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {needsDestination ? (
-                  <div>
-                    <Label htmlFor="payout-pay-destination" className="mb-1.5 block text-xs font-medium">
-                      {t('payDestination')}
-                    </Label>
-                    {destinations.length > 0 ? (
+                {mayPay ? (
+                  <>
+                    {paiementRetenu ? (
+                      <p className="text-sm text-muted-foreground">{t('paySelfRefused')}</p>
+                    ) : null}
+                    <div>
+                      <Label htmlFor="payout-pay-method" className="mb-1.5 block text-xs font-medium">
+                        {t('method')}
+                      </Label>
                       <Select
-                        value={destination ? String(destination.id) : ''}
+                        value={method === '' ? AUCUN : method}
                         onValueChange={(next) => {
-                          if (next !== null) setDestinationId(next);
+                          if (next !== null) setPaymentMethod(next === AUCUN ? '' : next);
                         }}
-                        items={optionsDestination}
+                        items={optionsMoyen}
                       >
-                        <SelectTrigger id="payout-pay-destination" className="w-full">
+                        <SelectTrigger id="payout-pay-method" className="w-full">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {optionsDestination.map((o) => (
+                          {optionsMoyen.map((o) => (
                             <SelectItem key={o.value} value={o.value}>
                               {o.label}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                    ) : beneficiaryMethods.isLoading ? null : (
-                      <p className="text-sm text-muted-foreground">
-                        {approved ? t('approvedDestinationOnly') : t('noVerifiedDestination')}
-                      </p>
-                    )}
-                  </div>
+                    </div>
+                    {needsDestination ? (
+                      <div>
+                        <Label htmlFor="payout-pay-destination" className="mb-1.5 block text-xs font-medium">
+                          {t('payDestination')}
+                        </Label>
+                        {destinations.length > 0 ? (
+                          <Select
+                            value={destination ? String(destination.id) : ''}
+                            onValueChange={(next) => {
+                              if (next !== null) setDestinationId(next);
+                            }}
+                            items={optionsDestination}
+                          >
+                            <SelectTrigger id="payout-pay-destination" className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {optionsDestination.map((o) => (
+                                <SelectItem key={o.value} value={o.value}>
+                                  {o.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : beneficiaryMethods.isLoading ? null : (
+                          <p className="text-sm text-muted-foreground">
+                            {approved ? t('approvedDestinationOnly') : t('noVerifiedDestination')}
+                          </p>
+                        )}
+                      </div>
+                    ) : null}
+                    <div>
+                      <Label htmlFor="transaction-id" className="mb-1.5 block text-xs font-medium">
+                        {isCash ? t('transactionIdOptional') : t('transactionId')}
+                      </Label>
+                      <Input
+                        id="transaction-id"
+                        profil="mots"
+                        value={transactionId}
+                        onChange={(e) => setTransactionId(e.target.value)}
+                        placeholder={t('transactionIdPlaceholder')}
+                      />
+                    </div>
+                    {isCash ? (
+                      <div>
+                        <Label htmlFor="cash-note" className="mb-1.5 block text-xs font-medium">
+                          {t('cashNote')}
+                        </Label>
+                        <Input profil="phrase" id="cash-note" placeholder={t('cashNoteExemple')} value={cashNote} onChange={(e) => setCashNote(e.target.value)} />
+                      </div>
+                    ) : null}
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={markProcessed.isPending || paiementRetenu || !canMarkProcessed}
+                        onClick={() =>
+                          void handleAction(() =>
+                            markProcessed.mutateAsync({
+                              payment_method: method,
+                              transaction_id: transactionId.trim() || undefined,
+                              notes: cashNote.trim() || undefined,
+                              payout_method_id: needsDestination ? destination?.id : undefined,
+                            }),
+                          )
+                        }
+                      >
+                        {markProcessed.isPending ? t('working') : t('markProcessed')}
+                      </Button>
+                    </div>
+                  </>
                 ) : null}
-                <div>
-                  <Label htmlFor="transaction-id" className="mb-1.5 block text-xs font-medium">
-                    {isCash ? t('transactionIdOptional') : t('transactionId')}
-                  </Label>
-                  <Input
-                    id="transaction-id"
-                    profil="mots"
-                    value={transactionId}
-                    onChange={(e) => setTransactionId(e.target.value)}
-                    placeholder={t('transactionIdPlaceholder')}
-                  />
-                </div>
-                {isCash ? (
+                {gestes?.mark_failed ? (
                   <div>
-                    <Label htmlFor="cash-note" className="mb-1.5 block text-xs font-medium">
-                      {t('cashNote')}
+                    <Label htmlFor="failed-reason" className="mb-1.5 block text-xs font-medium">
+                      {t('failedReason')}
                     </Label>
-                    <Input profil="phrase" id="cash-note" placeholder={t('cashNoteExemple')} value={cashNote} onChange={(e) => setCashNote(e.target.value)} />
+                    <Input
+                      id="failed-reason"
+                      profil="phrase"
+                      value={failedReason}
+                      onChange={(e) => setFailedReason(e.target.value)}
+                      placeholder={t('failedReasonPlaceholder')}
+                    />
                   </div>
                 ) : null}
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={markProcessed.isPending || isApprover || !canMarkProcessed}
-                    onClick={() =>
-                      void handleAction(() =>
-                        markProcessed.mutateAsync({
-                          payment_method: method,
-                          transaction_id: transactionId.trim() || undefined,
-                          notes: cashNote.trim() || undefined,
-                          payout_method_id: needsDestination ? destination?.id : undefined,
-                        }),
-                      )
-                    }
-                  >
-                    {markProcessed.isPending ? t('working') : t('markProcessed')}
-                  </Button>
-                </div>
-                <div>
-                  <Label htmlFor="failed-reason" className="mb-1.5 block text-xs font-medium">
-                    {t('failedReason')}
-                  </Label>
-                  <Input
-                    id="failed-reason"
-                    profil="phrase"
-                    value={failedReason}
-                    onChange={(e) => setFailedReason(e.target.value)}
-                    placeholder={t('failedReasonPlaceholder')}
-                  />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={markFailed.isPending || !failedReason.trim()}
-                    onClick={() =>
-                      void handleAction(() =>
-                        markFailed.mutateAsync({ failed_reason: failedReason.trim() }),
-                      )
-                    }
-                  >
-                    {markFailed.isPending ? t('working') : t('markFailed')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={cancel.isPending}
-                    onClick={() => void handleAction(() => cancel.mutateAsync())}
-                  >
-                    {cancel.isPending ? t('working') : t('cancel')}
-                  </Button>
-                </div>
+                {gestes?.mark_failed || gestes?.cancel ? (
+                  <div className="flex flex-wrap gap-2">
+                    {gestes.mark_failed ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={markFailed.isPending || !failedReason.trim()}
+                        onClick={() =>
+                          void handleAction(() =>
+                            markFailed.mutateAsync({ failed_reason: failedReason.trim() }),
+                          )
+                        }
+                      >
+                        {markFailed.isPending ? t('working') : t('markFailed')}
+                      </Button>
+                    ) : null}
+                    {gestes.cancel ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={cancel.isPending}
+                        onClick={() => void handleAction(() => cancel.mutateAsync())}
+                      >
+                        {cancel.isPending ? t('working') : t('cancel')}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             ) : null}
 

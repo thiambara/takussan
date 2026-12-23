@@ -498,7 +498,7 @@ export function AFaireEtDerniers(ctx: ContexteDuPoint) {
   const { synthese, gestes, periodeDansLUrl: periode } = ctx;
   const { du, au } = bornesDuMois(ctx.mois);
   const anciens = usePaymentsHistory({ agency_id: ctx.agencyId, days_late_min: 1, sort: '-days_late', per_page: 5, include: ['payer', 'property', 'reminders'] });
-  const aApprouver = usePayouts({ status: 'awaiting_approval', per_page: 3, enabled: gestes.peutApprouver && (synthese?.payouts_awaiting_approval.count ?? 0) > 0 });
+  const aApprouver = usePayouts({ status: 'awaiting_approval', per_page: 3, avecGestes: true, enabled: gestes.peutApprouver && (synthese?.payouts_awaiting_approval.count ?? 0) > 0 });
   const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 8, include: ['payer', 'property'] });
   const lignesAnciennes = anciens.data?.data ?? [];
   const reversements = aApprouver.data?.data ?? [];

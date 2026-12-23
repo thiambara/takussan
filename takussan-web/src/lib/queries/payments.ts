@@ -303,6 +303,8 @@ export type UsePayoutsParams = {
   readonly landlord_id?: number;
   readonly page?: number;
   readonly per_page?: number;
+  /** TCK-3209 (ADR-0139 § 5) — `include=abilities` : chaque ligne porte les gestes de ce lecteur. */
+  readonly avecGestes?: boolean;
   /** TCK-2659 — `false` : la file ne se lit pas (« À approuver » sans `payouts.approve`, ou vide). */
   readonly enabled?: boolean;
 };
@@ -315,6 +317,7 @@ export function usePayouts(params: UsePayoutsParams = {}) {
   const query: SpatieQueryParams = {
     fields: { payouts: PAYOUT_LIST_FIELDS },
     filter,
+    ...(params.avecGestes ? { include: ['abilities'] } : {}),
     sort: '-created_at',
     page: params.page ?? 1,
     per_page: params.per_page ?? 20,
