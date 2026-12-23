@@ -86,8 +86,9 @@ class AiUsageController extends Controller
                 default => AiModelRole::Redaction,
             };
             abort_code_unless($this->providers->servesRole($data['forced_provider'], $role), 422, 'ai.provider_role_mismatch');
-            // P274.04 — le même cliquet qu'à l'affectation d'un rôle, sur chaque rôle que l'usage joue ; jamais évalué, il se force.
             $link = new ModelLink($data['forced_provider'], $data['forced_model']);
+            abort_code_unless($link->fits($role), 422, 'ai.model_kind_mismatch');
+            // P274.04 — le même cliquet qu'à l'affectation d'un rôle, sur chaque rôle que l'usage joue ; jamais évalué, il se force.
             $sousLaReference = collect($this->registry->rolesOf($usageJoue))->contains(fn (AiModelRole $joue): bool => AiEvaluationRun::latestFor($joue, $link)?->below_baseline === true);
             abort_code_if($sousLaReference && blank($motif), 422, 'ai.evaluation_below_baseline');
         }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\Admin;
 
+use App\Ai\Usages\FilTranscriptionUsage;
 use App\Models\AiCall;
 use App\Models\AiModel;
 use App\Models\AiRoleAssignment;
@@ -16,9 +17,11 @@ use App\Services\Ai\Evaluation\EvaluationRunner;
 use App\Services\Ai\Evaluation\FieldScorer;
 use App\Services\Ai\ModelResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
@@ -99,6 +102,53 @@ class AdminAiModelsTest extends TestCase
     }
 
     /** AC2 */
+    /** P274.08 — la nature se saisit, se corrige, et décide de ce que le modèle peut jouer. */
+    public function test_the_kind_of_a_model_is_set_corrected_and_decides_what_it_plays(): void
+    {
+        $this->actingAsRole('super_admin');
+        $this->avecUnJeuDeCas();
+        config(['ai.providers.openai.key' => 'cle-de-test']);
+        $nature = fn (string $modele): string => collect($this->getJson('/api/admin/ai/models')->json('data'))->firstWhere('model', $modele)['kind'];
+
+        $this->postJson('/api/admin/ai/models', ['provider' => 'openai', 'model' => 'modele-t', 'kind' => 'transcription', ...self::TARIFS])->assertOk();
+        $this->postJson('/api/admin/ai/models', ['provider' => 'openai', 'model' => 'modele-x', ...self::TARIFS])->assertOk();
+        $this->assertSame(['transcription', 'text', 'text'], [$nature('modele-t'), $nature('modele-x'), $nature('modele-libre')]);
+        $this->assertSame('transcription', collect($this->getJson('/api/admin/ai/providers')->json('data'))->firstWhere('key', 'openai')['model_kinds']['modele-t']);
+
+        $transcription = ['provider' => 'openai', 'model' => 'modele-t'];
+        $this->putJson('/api/admin/ai/roles/redaction', ['chain' => [$transcription]])->assertStatus(422)->assertJsonPath('code', 'ai.model_kind_mismatch');
+        $this->patchJson('/api/admin/ai/usages/'.UsageDEssai::KEY, ['forced_provider' => 'openai', 'forced_model' => 'modele-t'])->assertStatus(422)->assertJsonPath('code', 'ai.model_kind_mismatch');
+        $this->postJson('/api/admin/ai/evaluations', ['role' => 'extraction', ...$transcription])->assertStatus(422)->assertJsonPath('code', 'ai.model_kind_mismatch');
+        $this->putJson('/api/admin/ai/roles/transcription', ['chain' => [['provider' => 'openai', 'model' => 'modele-x']]])->assertStatus(422)->assertJsonPath('code', 'ai.model_kind_mismatch');
+        $this->putJson('/api/admin/ai/roles/transcription', ['chain' => [$transcription]])->assertOk();
+
+        $this->patchJson('/api/admin/ai/models/'.$this->ligne('modele-t')->id, ['kind' => 'text'])->assertOk();
+        $this->assertSame('text', $nature('modele-t'));
+        // Le réglage en place n'est pas coupé : la chaîne garde son maillon.
+        $this->assertSame('modele-t', collect($this->getJson('/api/admin/ai/roles')->json('data.roles'))->firstWhere('role', 'transcription')['chain'][0]['model']);
+        $this->patchJson('/api/admin/ai/models/'.$this->ligne('modele-t')->id, ['kind' => 'image'])->assertStatus(422);
+    }
+
+    /** P274.08 — à la migration, une ligne déjà posée prend la nature de son emploi, et `down()` retire la colonne. */
+    public function test_the_migration_gives_each_line_the_kind_of_its_use(): void
+    {
+        $migration = require database_path('migrations/2026_12_23_329000_add_kind_to_ai_models.php');
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('ai_models', 'kind'));
+        foreach ([['voyageai', 'modele-v'], ['openai', 'modele-role'], ['openai', 'modele-force'], ['openai', 'modele-texte']] as [$fournisseur, $modele]) {
+            DB::table('ai_models')->insert(['provider' => $fournisseur, 'model' => $modele, ...self::TARIFS]);
+        }
+        AiRoleAssignment::query()->create(['role' => 'transcription', 'chain' => [['provider' => 'openai', 'model' => 'modele-role']]]);
+        AiUsageSetting::query()->create(['usage_key' => FilTranscriptionUsage::KEY, 'enabled' => true, 'forced_provider' => 'openai', 'forced_model' => 'modele-force']);
+
+        $migration->up();
+
+        $this->assertEquals(
+            ['modele-v' => 'embedding', 'modele-role' => 'transcription', 'modele-force' => 'transcription', 'modele-texte' => 'text'],
+            DB::table('ai_models')->pluck('kind', 'model')->all(),
+        );
+    }
+
     public function test_a_model_of_the_configuration_withdrawn_is_refused_and_stays_shown_as_withdrawn(): void
     {
         $this->avecUnJeuDeCas();

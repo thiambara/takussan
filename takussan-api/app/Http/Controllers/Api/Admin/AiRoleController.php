@@ -58,6 +58,7 @@ class AiRoleController extends Controller
             abort_code_unless($link->isPriced(), 422, 'ai.model_unpriced');
             // TCK-2979 — embeddings, transcription et texte : un seul juge.
             abort_code_unless($this->providers->servesRole($link->provider, $aiRole), 422, 'ai.provider_role_mismatch');
+            abort_code_unless($link->fits($aiRole), 422, 'ai.model_kind_mismatch');
         }
 
         $before = $this->resolver->chainForRole($aiRole);

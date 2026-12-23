@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\Admin;
 
 use App\Http\Requests\BaseFormRequest;
+use App\Models\Enums\AiModelKind;
 use App\Rules\FournisseurSelectionnable;
 use App\Rules\IdentifiantDeModele;
 use App\Rules\MontantIa;
@@ -40,6 +41,7 @@ class StoreAiModelRequest extends BaseFormRequest
             'cache_read' => ['required', new MontantIa],
             'cache_write' => ['required', new MontantIa],
             'active' => ['sometimes', 'boolean'],
+            'kind' => ['sometimes', 'required', Rule::enum(AiModelKind::class)],
         ];
     }
 

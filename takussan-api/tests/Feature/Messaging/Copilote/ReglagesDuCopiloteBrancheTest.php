@@ -5,6 +5,7 @@ namespace Tests\Feature\Messaging\Copilote;
 use App\Ai\Usages\FilTranscriptionUsage;
 use App\Models\Agency;
 use App\Models\AiCall;
+use App\Models\AiModel;
 use App\Models\AiUsageSetting;
 use App\Services\Ai\AiBudget;
 use App\Services\Ai\AiProviderCatalogue;
@@ -58,6 +59,7 @@ class ReglagesDuCopiloteBrancheTest extends TestCase
             'ai.providers.openai.key' => 'cle-de-test',
             'ai.pricing.openai' => ['modele-t' => ['input' => '1', 'output' => '1', 'cache_read' => '0', 'cache_write' => '0']],
         ]);
+        AiModel::factory()->create(['provider' => 'openai', 'model' => 'modele-t', 'kind' => 'transcription']);
     }
 
     public function test_coupee_a_la_console_chaque_fonction_est_refusee_par_la_plateforme(): void

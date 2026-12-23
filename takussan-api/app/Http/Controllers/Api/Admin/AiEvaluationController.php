@@ -31,6 +31,7 @@ class AiEvaluationController extends Controller
         $role = AiModelRole::from($request->validated('role'));
         $link = new ModelLink($request->validated('provider'), $request->validated('model'), $request->validated('max_tokens'));
         abort_code_unless($link->isPriced(), 422, 'ai.model_unpriced');
+        abort_code_unless($link->fits($role), 422, 'ai.model_kind_mismatch');
         // TCK-2386 — un rôle s'évalue sur les cas qui se jouent sur lui (les captures en `vision`).
         $usages = $this->runner->usagesForRole($role);
         abort_code_if($usages === [], 422, 'ai.eval.no_cases');

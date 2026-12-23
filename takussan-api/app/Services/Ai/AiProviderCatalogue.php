@@ -2,6 +2,7 @@
 
 namespace App\Services\Ai;
 
+use App\Models\Enums\AiModelKind;
 use App\Models\Enums\AiModelRole;
 use Illuminate\Support\Str;
 use Laravel\Ai\AiManager;
@@ -40,12 +41,13 @@ final class AiProviderCatalogue
         );
     }
 
-    /** @return list<array{key: string, legal_name: string, key_present: bool, selectable: bool, reason: string|null, host: string|null, models: list<string>}> */
+    /** @return list<array{key: string, legal_name: string, key_present: bool, selectable: bool, reason: string|null, host: string|null, models: list<string>, model_kinds: object}> */
     public function describe(): array
     {
         $providers = [];
         foreach (self::declared() as $key => $provider) {
             $reason = $this->unselectableReason($key);
+            $kinds = $this->models->assignableKinds($key);
             $providers[] = [
                 'key' => $key,
                 'legal_name' => (string) ($provider['legal_name'] ?? $key),
@@ -53,7 +55,9 @@ final class AiProviderCatalogue
                 'selectable' => $reason === null,
                 'reason' => $reason,
                 'host' => $this->hostOf($key),
-                'models' => $this->models->assignableModels($key),
+                'models' => array_map(strval(...), array_keys($kinds)),
+                // P274.08 — un objet, même vide : la console n'y propose que les modèles de la nature d'un rôle.
+                'model_kinds' => (object) $kinds,
             ];
         }
 
@@ -199,9 +203,10 @@ final class AiProviderCatalogue
         return $this->selectable($provider) && strtolower((string) ($this->addressParts($provider)['scheme'] ?? '')) === 'https';
     }
 
-    public function cheapestModel(string $provider): ?string
+    /** P274.08 — le modèle que joue le test de connexion : du texte, ou des vecteurs chez un fournisseur d'embeddings. */
+    public function modelToTest(string $provider): ?string
     {
-        return $this->models->cheapestModel($provider);
+        return $this->models->cheapestModel($provider, $this->servesEmbeddings($provider) ? AiModelKind::Embedding : AiModelKind::Text);
     }
 
     /** L'hôte de l'adresse, le seul détail qui en sorte, avec son port s'il n'est pas celui du schéma. Une adresse illisible n'en a pas. */
