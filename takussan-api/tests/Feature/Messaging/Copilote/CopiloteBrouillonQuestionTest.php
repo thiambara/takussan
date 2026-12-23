@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Messaging\Copilote;
 
+use App\Models\AiCall;
 use App\Models\AiSuggestion;
 use App\Models\Commitment;
 use App\Models\Conversation;
@@ -107,6 +108,31 @@ final class CopiloteBrouillonQuestionTest extends TestCase
         $this->sortieDuModele = null;
         $this->demander('brouillon', [])->assertStatus(202);
         $this->assertSame('prete', $this->etatDuCopilote($this->auteur)->json('data.sortes.brouillon.statut'));
+    }
+
+    /** TCK-3161 (P261.06) — au-delà de 300 messages, la coupe se dit au modèle et se garde ; le brouillon ne change pas. */
+    public function test_un_fil_plus_long_que_la_lecture_dit_sa_coupe_a_la_question_et_pas_au_brouillon(): void
+    {
+        $premier = $this->ecrireDesMessages(300, $this->locataire);
+        $this->demander('question', ['question' => 'Quel loyer ?'])->assertStatus(202);
+        $this->assertStringNotContainsString('ne sont pas fournis', $this->entreesRecues[0]);
+        $complete = $this->derniere('fil.question')->proposal;
+        $this->assertSame([300, (int) $premier->id, false], [$complete['messages_lus'], $complete['premier_message_lu_id'], $complete['plus_anciens_non_lus']]);
+
+        $this->ecrireDesMessages(1, $this->locataire);
+        $this->demander('question', ['question' => 'Quel loyer ?'])->assertStatus(202);
+        $consigne = strstr($this->entreesRecues[1], 'Des messages plus anciens', false);
+        $this->assertNotFalse($consigne);
+        $this->assertStringContainsString('ne sont pas fournis', $consigne);
+        $this->assertStringContainsString('300 derniers', $consigne);
+        $coupee = $this->derniere('fil.question')->proposal;
+        $deuxieme = (int) Message::query()->where('conversation_id', $this->fil->id)->where('id', '>', $premier->id)->min('id');
+        $this->assertSame([300, $deuxieme, true], [$coupee['messages_lus'], $coupee['premier_message_lu_id'], $coupee['plus_anciens_non_lus']]);
+        $this->assertSame(2, (int) AiCall::query()->latest('id')->value('prompt_version'));
+
+        $this->demander('brouillon', [])->assertStatus(202);
+        $this->assertStringNotContainsString('ne sont pas fournis', $this->entreesRecues[2]);
+        $this->assertArrayNotHasKey('messages_lus', $this->derniere('fil.brouillon')->proposal);
     }
 
     public function test_la_question_est_requise_et_bornee_le_ton_ferme(): void

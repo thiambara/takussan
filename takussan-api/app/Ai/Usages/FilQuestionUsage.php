@@ -35,7 +35,7 @@ final class FilQuestionUsage implements AiUsage
 
     public function promptVersion(): int
     {
-        return 1;
+        return 2; // TCK-3161 — v2 : une lecture coupée ne fait pas dire que la conversation est muette.
     }
 
     public function maxDataClass(): AiDataClass

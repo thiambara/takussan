@@ -126,7 +126,10 @@ final class DemanderAuCopilote implements ShouldQueue
      * L'entrée de la sorte. **Le brouillon ne lit jamais une note d'équipe** (`avecNotes: false`) : il partira au
      * fil entier (ADR-0131 § 2). La question les lit, et sa saisie est délimitée à part du fil.
      *
-     * @return array{prompt: string, ids: list<int>, objets: list<array{type: string, id: int}>}
+     * Le résumé et la question disent leur coupe, HORS des blocs de contenu externe (TCK-3161) : sans elle, le modèle
+     * prend la fin du fil pour le fil entier.
+     *
+     * @return array{prompt: string, ids: list<int>, objets: list<array{type: string, id: int}>, lecture: array{messages_lus: int, premier_message_lu_id: int|null, plus_anciens_non_lus: bool}}
      */
     private function entree(LectureDuFilPourIa $lecture, User $lecteur, Conversation $fil, Request $requete): array
     {
@@ -147,14 +150,24 @@ final class DemanderAuCopilote implements ShouldQueue
             default => $lu['texte'],
         };
 
-        return ['prompt' => $prompt, 'ids' => $lu['ids'], 'objets' => array_merge($lu['objets'], $engagements['objets'] ?? [])];
+        if ($lu['coupee'] && in_array($this->sorte, [SortesDuCopilote::RESUME, SortesDuCopilote::QUESTION], true)) {
+            $prompt = "Des messages plus anciens ne sont pas fournis : la `fenetre` ne contient que les {$lu['lus']} derniers.\n\n".$prompt;
+        }
+
+        return [
+            'prompt' => $prompt,
+            'ids' => $lu['ids'],
+            'objets' => array_merge($lu['objets'], $engagements['objets'] ?? []),
+            'lecture' => ['messages_lus' => $lu['lus'], 'premier_message_lu_id' => $lu['premier'], 'plus_anciens_non_lus' => $lu['coupee']],
+        ];
     }
 
     /**
-     * La proposition enregistrée, ses citations filtrées AVANT écriture.
+     * La proposition enregistrée, ses citations filtrées AVANT écriture. `depuis_message_id` reste la fenêtre DEMANDÉE
+     * (l'écran et l'idempotence s'y fient) ; ce qui a été lu se garde à côté (TCK-3161).
      *
      * @param  array<string, mixed>  $sortie
-     * @param  array{ids: list<int>, objets: list<array{type: string, id: int}>}  $entree
+     * @param  array{ids: list<int>, objets: list<array{type: string, id: int}>, lecture: array<string, mixed>}  $entree
      * @return array<string, mixed>
      */
     private function proposition(array $sortie, array $entree): array
@@ -164,11 +177,13 @@ final class DemanderAuCopilote implements ShouldQueue
                 'points' => self::pointsCites($sortie['points'] ?? [], $entree['ids']),
                 'depuis_message_id' => $this->fenetre['depuis_message_id'],
                 'jusqu_a_message_id' => $this->fenetre['jusqu_a_message_id'],
+                ...$entree['lecture'],
             ],
             SortesDuCopilote::QUESTION => [
                 'question' => (string) ($this->demande['question'] ?? ''),
                 'reponse' => is_string($sortie['reponse'] ?? null) ? trim($sortie['reponse']) : '',
                 'sources' => AppuisDuFil::garder($sortie['sources'] ?? [], $entree['ids'], $entree['objets']),
+                ...$entree['lecture'],
             ],
             SortesDuCopilote::BROUILLON => [
                 'texte' => is_string($sortie['texte'] ?? null) ? trim($sortie['texte']) : '',

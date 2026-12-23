@@ -138,6 +138,32 @@ class CopiloteResumeTest extends TestCase
         $this->etatDuCopilote($this->auteur)->assertJsonPath('data.sortes.resume.statut', 'prete');
     }
 
+    /** TCK-3161 (P261.06) — la fenêtre demandée reste celle du lecteur ; la proposition dit à côté ce qui a été lu. */
+    public function test_une_fenetre_de_plus_de_200_messages_dit_sa_coupe(): void
+    {
+        $avant = $this->ecrireDesMessages(8, $this->locataire);
+        $depuis = (int) $this->ecrireDesMessages(203, $this->locataire)->id;
+        $this->demanderUnResume($this->auteur, $depuis)->assertStatus(202);
+
+        $this->assertStringContainsString('ne sont pas fournis', $this->entreesRecues[0]);
+        $this->assertStringContainsString('200 derniers', $this->entreesRecues[0]);
+        $proposition = $this->etatDuCopilote($this->auteur)->assertOk()->json('data.sortes.resume.proposition');
+        $ids = Message::query()->where('conversation_id', $this->fil->id)->where('id', '>=', $depuis)->orderBy('id')->pluck('id')->all();
+        $this->assertSame($depuis, $proposition['depuis_message_id']);
+        $this->assertSame([200, $ids[3], true], [$proposition['messages_lus'], $proposition['premier_message_lu_id'], $proposition['plus_anciens_non_lus']]);
+
+        // La même fenêtre ne se paie pas deux fois.
+        $this->demanderUnResume($this->auteur, $depuis)->assertOk()->assertJsonPath('data.proposition.plus_anciens_non_lus', true);
+        $this->assertCount(1, $this->entreesRecues);
+
+        // Des messages déjà lus avant la fenêtre ne sont pas une coupe.
+        $this->sortieDuModele = null;
+        $court = $ids[100];
+        $this->demanderUnResume($this->auteur, $court)->assertStatus(202);
+        $this->assertStringNotContainsString('ne sont pas fournis', $this->entreesRecues[1]);
+        $this->assertGreaterThan((int) $avant->id, $court);
+    }
+
     public function test_ac5_budget_epuise_puis_aucun_le_lendemain_et_une_nouvelle_demande_repart(): void
     {
         $depuis = $this->ecrireDesMessages(12, $this->locataire)->id;

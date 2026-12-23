@@ -50,9 +50,10 @@ final class LectureDuFilPourIa
 
     /**
      * La fenêtre `[$depuisId, $jusquaId]` (les `$max` derniers au plus) et les `$contexte` messages qui la
-     * précèdent.
+     * précèdent. `lus` et `premier` : combien de messages de la fenêtre sont lus, et le premier d'entre eux ; `coupee` :
+     * d'autres, plus anciens, ont été laissés de côté par `$max` (TCK-3161).
      *
-     * @return array{texte: string, ids: list<int>, objets: list<array{type: string, id: int}>}
+     * @return array{texte: string, ids: list<int>, objets: list<array{type: string, id: int}>, lus: int, premier: int|null, coupee: bool}
      */
     public function lire(
         User $lecteur,
@@ -67,7 +68,9 @@ final class LectureDuFilPourIa
     ): array {
         $fenetre = $this->lisibles($lecteur, $fil, $avecNotes, $horsSourcesDEngagement)
             ->whereBetween('messages.id', [$depuisId, $jusquaId])
-            ->orderByDesc('messages.id')->limit($max)->get()->reverse()->values();
+            ->orderByDesc('messages.id')->limit($max + 1)->get();
+        $coupee = $fenetre->count() > $max;
+        $fenetre = $fenetre->take($max)->reverse()->values();
         $avant = $this->lisibles($lecteur, $fil, $avecNotes, $horsSourcesDEngagement)
             ->where('messages.id', '<', $depuisId)
             ->orderByDesc('messages.id')->limit($contexte)->get()->reverse()->values();
@@ -116,6 +119,9 @@ final class LectureDuFilPourIa
         return [
             'texte' => ExternalContent::wrap('fil', $json),
             'ids' => $avant->concat($fenetre)->map(fn (Message $m): int => (int) $m->id)->values()->all(),
+            'lus' => $fenetre->count(),
+            'premier' => $fenetre->isEmpty() ? null : (int) $fenetre->first()->id,
+            'coupee' => $coupee,
             // TCK-2975 — les objets (sujet et cartes) que le lecteur lit : seuls appuis `objet` admis.
             'objets' => $avant->concat($fenetre)->when($sujet !== null, fn (Collection $c) => $c->push($sujet))
                 ->filter(fn (Message $m) => ObjetsDesMessages::porteUnObjet($m) && $objets->objetDe($m) !== ObjetsDesMessages::INDISPONIBLE)
