@@ -5988,7 +5988,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un modèle forcé échappe à l'évaluation : il se pose malgré un score sous la référence, et l'évaluation complète note un autre modèle que celui qui répond
 - Réf : P274.04
-- Statut : validé — l'évaluation complète note le modèle forcé de l'usage, celui que joue la passerelle ; forcer un modèle évalué sous la référence exige le même motif que l'affecter au rôle (422 `ai.evaluation_below_baseline` sans motif), et le motif se garde de la même façon ; un modèle jamais évalué se force comme aujourd'hui, ce que l'ADR prévoit pour l'essayer ; tests : forcé sous la référence sans motif → 422, avec motif → 200, modèle noté égal au modèle joué ; spec : ADR-0076, amendée par la session
+- Statut : fait · TCK-3282
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AiUsageController.php:66-76`, `takussan-api/app/Services/Ai/Evaluation/EvaluationRunner.php:103-110`, `takussan-api/app/Jobs/Ai/RunAiEvaluation.php:107-130`
 - Constat :
@@ -6000,6 +6000,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : l'évaluation complète lit le modèle forcé de l'usage. Pour le forçage, au porteur de choisir entre le même motif exigé et un simple avertissement. Test : usage forcé → le modèle noté est celui que joue `AiGateway`.
 - Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiUsageController::update`, `ModelResolver::chainFor`, `EvaluationRunner::run`, `RunAiEvaluation::suite` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs) → `modele-b` évalué sous la référence : l'affecter rend 422 `ai.evaluation_below_baseline`, le forcer rend 200 sans motif ; l'évaluation complète note ensuite `modele-a`, verdict nul, `below_baseline` faux, et l'appel réel suivant part chez `modele-b`. Le constat tient en entier. L'évaluation complète seule serait A1 : le job écrit jouer chaque usage « sur sa chaîne en place », il suffit de passer le réglage de l'usage à `chainFor`. Classement : V7 pour le forçage, ADR-0076 § 4 le prévoit pour essayer un modèle et aucun texte ne lui applique le cliquet.
 - Mesure (2026-12-23, 4dcdfac83, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; console du super-admin, ni argent des agences, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : motif exigé ou simple avertissement pour forcer un modèle sous la référence ».
+- Mesure (2026-12-23, 8429e200c, implementeur) : reproduit avant correctif : forçage d'un modèle sous la référence accepté (200) sans motif, et évaluation complète qui note `modele-a` quand la passerelle joue `modele-b` → deux tests d'API et un du front ; ablation : les trois rougissent
 
 ### L'évaluation d'un candidat ne se retrouve plus une fois le dialogue fermé, alors qu'elle peut durer trente minutes
 - Réf : P274.05
