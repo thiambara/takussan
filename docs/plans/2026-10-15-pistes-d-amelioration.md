@@ -4986,7 +4986,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un seul loyer encaissé en euros rend la liste des bailleurs illisible pour toute l'agence
 - Réf : P268.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : total par devise au relevé et au carnet
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payout/PayoutCalculator.php:480-494`, `takussan-api/app/Services/Payout/OwnerStatementService.php:192,248-257`, `takussan-api/app/Services/Owners/OwnerDirectory.php:262-280,336-345`, `takussan-api/app/Services/Owners/OwnerDeparture.php:62`
 - Constat :
@@ -4996,10 +4996,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La liste échoue parce qu'elle calcule le solde cumulé de tous les bailleurs depuis l'origine : attendre le mois suivant n'y change rien (lu).
   - Établi comment : lecture, puis test temporaire HTTP, avant et après l'encaissement.
 - Piste : séparer la lecture de la garde d'écriture. Le relevé et le carnet rendent un total par devise, comme décidé pour P258.03, et le refus ne reste qu'à la création d'un reversement. Garde : un loyer en EUR encaissé chez un bailleur → la liste, la fiche, le relevé et le départ rendent 200.
+- Mesure (2026-12-23, 16c8393fe, mesureur) : relu `PayoutCalculator::currencyOf()` et ses lecteurs (`OwnerStatementService::figures()`, `OwnerDirectory::remainingToPayIn()`, `OwnerDeparture::inventory()`) ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, bailleur A en XOF, bailleur B avec un bail en EUR créé par `POST /api/leases` (201, `currency` EUR) → avant l'encaissement, tout rend 200 ; après `mark-paid` (200), `GET /api/owners` rend 422 `payout.mixed_currencies`, et encore 422 deux mois plus tard ; pour B, la fiche, le relevé (admin et bailleur), la préparation et l'écran de départ rendent 422 ; pour A, les mêmes lectures restent à 200. Le constat tient en entier. Classement : V1, le relevé et le solde deviendraient des totaux par devise, un calcul de montants ; la décision de P258.03 ne nomme ni le relevé ni le carnet, et ce que juge le départ d'un bailleur à deux soldes reste à choisir.
 
 ### Le même loyer en euros arrête l'envoi mensuel des relevés, y compris pour les autres agences
 - Réf : P268.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Console/Commands/Payouts/SendOwnerStatements.php:63-79`, `takussan-api/routes/console.php:236` (`payouts:send-owner-statements`, le 1er du mois à 08:00)
 - Constat :
@@ -5009,10 +5010,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La tâche est mensuelle : sans relance à la main, les bailleurs restants n'ont ni avis ni instantané du mois (lu).
   - Établi comment : lecture, puis test temporaire, commande jouée deux fois.
 - Piste : isoler chaque bailleur (échec signalé, boucle poursuivie, code de sortie en échec à la fin) et ne garder la marque qu'après un envoi réussi. Garde : un bailleur qui lève au milieu → les autres sont servis, et lui l'est à la relance.
+- Mesure (2026-12-23, 16c8393fe, mesureur) : relu `SendOwnerStatements::handle()` (aucun `try` dans la boucle, `Cache::add` posé avant `record()` et `send()`) et sa planification mensuelle ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), deux agences, un loyer en EUR dans la première, un loyer en XOF dans l'autre, commande jouée deux fois → premier passage : `ApiError payout.mixed_currencies`, aucun instantané ; second passage : code 0, le bailleur en XOF a son instantané, celui en EUR ne l'a toujours pas, alors que la commande sort en succès. Les bailleurs passés avant l'échec gardent leur avis (lu, l'ordre n'est pas fixé). Le constat tient. Classement : A1, TCK-594 et le docblock de la commande écrivent que chaque bailleur encaissé le mois précédent est avisé ; isoler l'échec, le signaler, rendre la marque et sortir en échec ne change aucun montant ni aucun texte, et `ExecuteScheduledAccountDeletions` isole déjà ainsi. Le relevé en EUR lui-même reste à P268.01.
 
 ### Le formulaire de bail offre l'euro et le dollar, mais les loyers d'un tel bail ne se reversent jamais
 - Réf : P268.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 et V7 : refuser le bail hors devise, ou reverser dans sa devise
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:101`, `takussan-api/app/Services/Payout/PayoutCalculator.php:480-494`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1228-1233`
 - Constat :
@@ -5021,10 +5023,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le reversement prend toujours la devise de l'agence : il n'existe pas d'autre voie pour ce loyer (lu). Le bien, lui, est toujours enregistré en XOF (lu, `StorePropertyRequest.php:166`, TCK-633).
   - Établi comment : lecture, puis test temporaire HTTP.
 - Piste : deux voies, au choix du porteur. Refuser à la création un bail dont la devise n'est pas celle de l'agence, ou accepter un reversement dont toutes les pièces partagent une même devise, quelle qu'elle soit. Garde : le bail accepté est reversable, ou il est refusé.
+- Mesure (2026-12-23, 16c8393fe, mesureur) : relu `StoreLeaseRequest` (`Rule::enum(Currency::class)` seul), `CreateLeaseForm.tsx` (le choix XOF, EUR, USD, XAF est affiché), `currencyOf()` et le contrôle de devise de `BookingService` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, bail en EUR créé par l'API dans une agence en XOF (201), loyer encaissé → `POST /api/payouts` avec cette seule pièce : 422 `payout.mixed_currencies` ; le loyer en XOF d'un autre bailleur : 201. Le constat tient, message inexact compris. Classement : V1, accepter un reversement dans une autre devise écrit de l'argent, et V7, refuser le bail retire un choix visible ; la piste propose les deux voies. TCK-084 écrit qu'un loyer reste dans sa devise jusqu'au reversement, mais pour une agence elle-même dans cette devise.
 
 ### Passer une agence en euros bloque ses relevés et ses reversements, et affiche ses anciens francs en euros
 - Réf : P268.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 et V1 : refuser ou retirer le changement de devise d’une agence
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Requests/AgencyUpdateRequest.php:114`, `takussan-api/app/Services/Payout/PayoutCalculator.php:480-494`, `takussan-api/app/Services/Reporting/FinanceSummaryService.php:73`, `takussan-api/app/Services/Model/LeaseService.php:106`, `takussan-api/app/Http/Requests/Api/StorePropertyRequest.php:166`, `takussan-web/src/components/admin-agency/fiche/SectionFacturation.tsx:92-109`
 - Constat :
@@ -5034,10 +5037,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'écran promet : « Le changement de devise ne s'applique qu'aux nouveaux biens, baux et paiements » (lu, `fr.json:2423`). Or un bien créé ensuite avec `currency: EUR` est enregistré en XOF, et un bail créé sans devise naît en XOF ; `leases/defaults` propose XOF (mesuré). L'agence en euros continue donc de produire des pièces qu'elle ne peut pas reverser.
   - Établi comment : lecture, puis test temporaire HTTP.
 - Piste : tant que les biens se publient en francs CFA (TCK-633, `docs/features.md:86`), refuser ou retirer le changement de devise d'une agence qui a des pièces d'argent, et corriger la phrase de l'écran. Garde : agence avec un loyer encaissé, changement de devise → refus nommé, relevé toujours lisible.
+- Mesure (2026-12-23, 16c8393fe, mesureur) : relu `AgencyUpdateRequest` (`supportedCurrencies()`, sans regard sur les pièces), `FinanceSummaryService`, `LeaseService::attributsDuBien()` (`?? 'XOF'`), `StorePropertyRequest::prepareForValidation()`, `SectionFacturation.tsx` et `fr.json:2423` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, loyer de 600 000 XOF encaissé puis `PATCH` de l'agence vers EUR → 200 ; la liste des bailleurs, le relevé (admin et bailleur) et `POST /api/payouts` rendent 422 `payout.mixed_currencies` ; la synthèse rend `currency` EUR et 600 000 encaissés ; le seuil reste à 500 000 ; un bien créé ensuite avec `currency: EUR` naît en XOF (201), un bail sans devise naît en XOF (201), `leases/defaults` propose XOF. Le constat tient en entier. Classement : V7, le refus ou le retrait et la phrase de l'écran sont des choix de produit, contre `docs/features.md:1034` et TCK-084, qui font de la devise un réglage de l'agence ; V1 pour les montants relus dans l'autre devise.
 
 ### Le seuil d'approbation compare des euros à des francs : 3 000 € sortent sans second regard
 - Réf : P268.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : seuil d’approbation d’une sortie dans une autre devise
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payout/PayoutApprovalRule.php:35-69`, `takussan-api/app/Services/Lease/DepositRefundService.php:138-143`, `takussan-api/app/Services/Model/PayoutService.php:176-191`
 - Constat :
@@ -5046,10 +5050,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le reversement au bailleur n'est pas touché : il est refusé hors devise (P268.03). La facture d'un prestataire passe par la même règle avec sa propre devise (lu, non joué).
   - Établi comment : lecture, puis test temporaire HTTP sur la restitution de caution.
 - Piste : sans conversion, une sortie dans une autre devise que celle de l'agence demande toujours une approbation quand un seuil existe, et le cumul ne compte que la devise du seuil. Garde : caution en EUR sous un seuil en XOF → `awaiting_approval`.
+- Mesure (2026-12-23, 16c8393fe, mesureur) : relu `PayoutApprovalRule` (ni `requiresApproval()` ni `unapprovedRecentNet()` ne lisent la devise), `DepositRefundService` et `PayoutService::createForBill()` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, agence en XOF, seuil à 500 000, bail terminé → caution de 1 967 000 XOF : reversement `awaiting_approval` ; caution de 3 000 EUR : `pending`, et le cumul du locataire passe à 3 000. Le point « non joué » l'est : une facture de prestataire de 3 000 EUR, payée par `POST /api/service-provider-bills/{id}/pay`, crée aussi un reversement `pending` en EUR. Le constat tient, facture comprise. Classement : V1, la règle décide de ce qui sort sans second regard ; ADR-0039 § 4 ne dit rien d'une autre devise que celle de l'agence.
 
 ### Les tableaux de bord additionnent euros et francs, et la console plateforme aussi
 - Réf : P268.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : totaux par devise aux tableaux de bord et à la console
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Dashboard/PortfolioMetrics.php:302-560`, `takussan-api/app/Services/Dashboard/DashboardOwnerService.php:74,209-215`, `takussan-api/app/Services/Dashboard/AgencyRevenue.php:28-47`, `takussan-api/app/Services/Reporting/PlatformMetricsSnapshotter.php:43-88`
 - Constat :
@@ -5061,10 +5066,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La décision de P258.03 nomme le registre et la synthèse, pas ces tableaux (lu).
   - Établi comment : lecture, puis test temporaire HTTP et appel des services.
 - Piste : étendre la décision de P258.03 à ces sommes, par une forme commune (un total par devise, celle de l'agence d'abord), sans dépasser le budget de requêtes de l'accueil. Garde : un loyer en EUR ne change aucun total en XOF.
+- Mesure (2026-12-23, 16c8393fe, mesureur) : relu `PortfolioMetrics`, `DashboardOwnerService`, `AgencyRevenue` et `PlatformMetricsSnapshotter` (aucune somme ne lit la devise) ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), 100 000 XOF et 1 000 EUR encaissés, impayés de 50 000 XOF et 700 EUR → accueil de l'agence : `revenue_month` 101 000, `overdue_amount` 50 700, `unpaid_rate_percent` 14,33 sur ces sommes mêlées, aucune devise rendue ; bailleur au seul bail en EUR : `cashflow_month` et `expected_monthly` 1 000, sans devise ; `revenue_30d` 101 000 et encaissé de la plateforme 101 000. Deux points « non joués » le sont : cautions de 200 000 XOF et 2 000 EUR, `deposits_held` 202 000 ; versés de 90 000 XOF et 900 EUR, `net_paid_out_month` 90 900. Les séries mensuelles restent lues, non jouées. Le constat tient. Classement : V1, calcul de montants ; la décision de P258.03 ne nomme pas ces tableaux, et la place des autres devises, comme un taux d'impayés à deux devises, reste à choisir.
 
 ### Les commissions dues à un agent mêlent les devises, du relevé au rapport d'équipe
 - Réf : P268.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : commissions dues par devise, et paiement groupé à deux devises
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Commission/CommissionSummaryService.php:34-43`, `takussan-api/app/Http/Controllers/Api/CommissionEntryController.php:36-40`, `takussan-api/app/Services/Reporting/TeamPerformanceService.php:92-99,140-144`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:248-267`, `takussan-web/src/components/commissions/Payer.tsx:114`
 - Constat :
@@ -5074,10 +5080,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Même somme sans devise dans `TeamMemberSummary.php:54` et `DashboardAgentService.php:153,354` (lu).
   - Établi comment : lecture, puis test temporaire HTTP.
 - Piste : grouper par devise dans le résumé, le relevé et le rapport d'équipe, et refuser ou séparer un paiement groupé à deux devises. Garde : une ligne en EUR ne change pas le dû en XOF.
+- Mesure (2026-12-23, 16c8393fe, mesureur) : relu `CommissionSummaryService`, `CommissionEntryController::index()`, `TeamPerformanceService`, `CommissionLedgerService::notifyPaid()`, `TeamMemberSummary`, `DashboardAgentService` et `Payer.tsx` (devise de la première ligne) ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, un agent avec 60 000 XOF et 300 EUR dus → `meta.totals.due`, `due_amount` et `commissions_earned` de l'équipe valent 60 300. Le point « non joué » l'est côté API : `POST /api/commissions/settle` sur les deux lignes rend 200, et l'avis `commission.paid` porte 60 300 XOF. L'écran de paiement et les sommes de `TeamMemberSummary` et de `DashboardAgentService` restent lus. Le constat tient. Classement : V1, calcul de montants dus, et le sort d'un paiement groupé à deux devises (refuser ou séparer) est à choisir.
 
 ### Le résumé du lundi et le bilan des travaux disent au bailleur « XOF » pour des euros
 - Réf : P268.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 et V7 : montants par devise au résumé du lundi et au bilan des travaux
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:157-190`, `takussan-api/app/Http/Controllers/Api/OwnerMaintenanceSummaryController.php:51-77`
 - Constat :
@@ -5086,6 +5093,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La devise d'une facture d'intervention est celle du bail, sinon celle de l'agence (lu, `MaintenanceQuoteWorkflow.php:319-329`) : une facture en EUR est donc un cas prévu.
   - Établi comment : lecture, puis test temporaire (service du résumé, HTTP pour le bilan).
 - Piste : grouper par devise dans les deux, et rendre la devise lue sur les pièces. Garde : un bailleur dont la seule facture est en EUR lit EUR.
+- Mesure (2026-12-23, 16c8393fe, mesureur) : relu `ResumeDuLundi::contenu()` (`max(currency)`), `OwnerMaintenanceSummaryController` (`'currency' => 'XOF'` en dur) et `MaintenanceQuoteWorkflow::resolveCurrency()` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs) → 100 000 XOF et 1 000 EUR encaissés : le résumé rend 101 000 XOF ; un bailleur dont tous les loyers sont en EUR y lit bien 1 000 EUR, le défaut ne vaut donc que pour des devises mêlées ; bilan des travaux par HTTP, une seule facture de 250 EUR à sa charge : `charged_amount` 250, `currency` XOF, même sans mélange. Le constat tient, avec cette précision. Classement : V1, calcul de montants, et V7, le résumé part dans un gabarit de message à un seul montant : la forme à deux devises est à choisir.
 
 ### L'accueil et les rapports affichent tout en francs, quelle que soit la devise de l'agence
 - Réf : P268.09
