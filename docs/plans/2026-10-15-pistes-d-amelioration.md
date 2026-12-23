@@ -3581,7 +3581,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : listes dont les gestes ne lisent pas d'aptitude
 - Réf : P257.12
-- Statut : retenu · autonome
+- Statut : fait · TCK-3135
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/reservations/appel-du-client.ts:63`, `takussan-web/src/components/visits/client/MesVisites.tsx`, `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx`
 - Constat :
@@ -3594,6 +3594,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des conditions de rendu.
 - Piste : servir les aptitudes dans ces listes au prochain passage sur chacune, sans chantier dédié.
 - Mesure (2026-12-23, 92f329147, mesureur) : relu les quatre écrans, `GestesDeLaReservation::annulable`, `GestesDeLaVisite`, `PropertyVisitPolicy::gere` et `PayoutService::createForBill` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs) → réservation, client : la règle de `clientPeutAnnuler` et l'API s'accordent sur 18 cas (six statuts, début passé, du jour, à venir) ; visite confirmée à venir : annuler et proposer permis au demandeur, par son compte comme par sa fiche ; fiche client : `manage` vrai et `confirm` 200 pour l'admin, `manage` vrai pour l'agent ; factures d'intervention, **deux refus constatés** : après « Payer le prestataire » (201), la ligne reste `validated`, `imputed_payout_id` nul, donc le bouton reste offert et le second appel rend 409 `service_provider_bill.already_in_payout` ; et le membre du personnel qui est aussi le prestataire se voit offrir « Valider », que l'API refuse (403 `segregation.approve`) ; rendu lu, non joué. Le constat tient pour les quatre listes, avec un défaut visible pour la seule table des factures. Classement : A1, l'ADR-0139 § 5 écrit qu'une liste ne porte un geste que si sa ressource sert `abilities` à la demande ; ne disparaissent que des gestes que l'API refuse, sans droit ni montant changé ; commencer par la facture (`validate`, `reject`, `pay`, reversement en cours compris).
+- Mesure (2026-12-23, 76a1da5c4, implementeur) : tests écrits d'abord : `include=abilities` refusé (400) sur les factures d'intervention et les réservations, aucune aptitude `confirm` sur `upcoming_visits`, et 17 cas du front rouges, dont « Payer » offert sur une facture en reversement → les quatre listes servent l'aptitude à la demande et les écrans la lisent ; elle est comparée au verdict de la fiche ou de l'écriture par `GestesDeLaFactureDInterventionTest`, `BookingGestesTest`, `PropertyVisitAbilitiesTest` et `CustomerUpcomingVisitsManageTest`, verts ; sept ablations côté API, sept rouges. Aucun droit changé : payer une facture refacturable, que l'API accepte, reste absent de l'écran.
 
 ## Angle 258 — Finances et rapprochement
 
