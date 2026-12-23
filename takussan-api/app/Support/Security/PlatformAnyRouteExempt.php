@@ -361,6 +361,7 @@ final class PlatformAnyRouteExempt
         PropertyController::class.'@update' => self::NON_GARDE,
         PropertyController::class.'@updateStatus' => self::NON_GARDE,
         PropertyController::class.'@updateVisibility' => self::NON_GARDE,
+        PropertyIcalTokenController::class.'@destroy' => self::NON_GARDE,
         PropertyIcalTokenController::class.'@store' => self::NON_GARDE,
         PropertyMediaController::class.'@destroy' => self::NON_GARDE,
         PropertyMediaController::class.'@reorder' => self::NON_GARDE,
