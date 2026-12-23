@@ -354,9 +354,10 @@ describe('TCK-2639 — les onglets', () => {
 });
 
 describe('TCK-2639 — la barre du téléphone (AC5)', () => {
+  const vacant: OccupationDuBien = { state: 'vacant', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
+  const vente: OccupationDuBien = { state: 'not_rental', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
+
   it('jamais plus de deux gestes, quel que soit le bien et l’appelant', () => {
-    const vacant: OccupationDuBien = { state: 'vacant', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
-    const vente: OccupationDuBien = { state: 'not_rental', vacant_since: null, lease: null, tenant: null, rent: null, current_month: null };
     const injoignable = { ...occupe({}), tenant: { id: 3, first_name: 'Mariama', last_name: 'Sow', phone: null } };
     const masque = { ...occupe({}), tenant: null };
     expect(gestesDeLaBarre(bien(occupe({})), true)).toEqual(['signaler', 'contacter']);
@@ -368,6 +369,19 @@ describe('TCK-2639 — la barre du téléphone (AC5)', () => {
     for (const o of [occupe({}), vacant, vente, injoignable, masque, null]) {
       for (const p of [true, false]) expect(gestesDeLaBarre(bien(o), p).length).toBeLessThanOrEqual(2);
     }
+  });
+
+  // P257.04 (ADR-0139) — la barre n'ouvre que l'étape que l'appelant peut finir.
+  it('« Publier l’annonce » et « Modifier l’annonce » ne sont offerts qu’à qui peut les faire', () => {
+    expect(gestesDeLaBarre(bien(vacant, { abilities: { update: true } }), false)).toEqual(['creerUnBail']);
+    expect(gestesDeLaBarre(bien(vacant, { abilities: { publish: true } }), false)).toEqual(['publier', 'creerUnBail']);
+    expect(gestesDeLaBarre(bien(vente, { abilities: { publish: true } }), true)).toEqual(['planifier']);
+    expect(gestesDeLaBarre(bien(vente, { abilities: undefined }), false)).toEqual([]);
+  });
+
+  it('sans aucun geste, la barre n’est pas rendue', () => {
+    render(withIntl(<BarreDuBien property={bien(vente, { abilities: {} })} onOuvrirLAnnonce={() => {}} />));
+    expect(screen.queryByTestId('barre-du-bien')).toBeNull();
   });
 
   it('bien occupé : « Signaler un problème » + « Contacter le locataire », qui ouvre Appeler et WhatsApp', async () => {

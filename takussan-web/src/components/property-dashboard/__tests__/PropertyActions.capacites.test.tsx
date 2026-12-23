@@ -79,6 +79,15 @@ describe.each(Object.entries(MENUS))('menu « %s »', (nom, menu) => {
     expect(enLigne).not.toContain(A.publish);
   });
 
+  it('P257.04 — un bien loué : ni « Publier » ni « Dépublier », et « Disponible » le remet au catalogue', async () => {
+    rendre(menu({ abilities: { ...TOUS_LES_GESTES_DU_BIEN, publish: false, unpublish: false }, status: 'rented' }));
+
+    const items = await entrees();
+    expect(items).not.toContain(A.publish);
+    expect(items).not.toContain(A.unpublish);
+    expect(items).toContain(STATUT.available);
+  });
+
   it.each([['aucun geste accordé', {}], ['aptitudes non servies', undefined]])('%s : pas de menu', (_cas, abilities) => {
     rendre(menu({ abilities }));
     expect(screen.queryByRole('button', { name: NOM_DU_MENU })).toBeNull();
