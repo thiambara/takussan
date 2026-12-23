@@ -45,10 +45,10 @@ function DialogOverlay({
 
 /**
  * ADR-0133 § 11 et 15 (TCK-3149, TCK-3252) — au-dessus du clavier. Ouvert, le dialogue s'abonne à la mesure de la
- * fenêtre ; pendant la saisie, à toute largeur (téléphone couché, tablette), il se centre dans la fenêtre VISIBLE et ne la dépasse pas : son contenu défile, et le champ
- * focalisé y est ramené en vue. Un dialogue plein écran la remplit donc exactement. Un appelant qui pose son propre
- * `saisie:top-*` pose aussi `saisie:translate-y-0`, sous la même borne, et un appelant qui défait le centrage le défait par axe
- * (`translate-x-0 translate-y-0`) : `translate-none` serait rétabli sur les deux par le `-translate-y-1/2` de la saisie.
+ * fenêtre ; pendant la saisie, à toute largeur (téléphone couché, tablette), il se centre dans la fenêtre VISIBLE et ne
+ * la dépasse pas : son contenu défile, et le champ focalisé y est ramené en vue. Un dialogue plein écran la remplit donc
+ * exactement. Un appelant qui pose son propre `saisie:top-*` pose aussi `saisie:translate-y-0`, sous la même borne, et un
+ * appelant qui défait le centrage le défait par axe (`translate-x-0 translate-y-0`) : `translate-none` serait rétabli sur les deux par le `-translate-y-1/2` de la saisie.
  */
 function DialogContent({
   className,

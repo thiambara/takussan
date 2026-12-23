@@ -82,8 +82,8 @@ function SheetDescription({ className, ...props }: React.HTMLAttributes<HTMLPara
 
 /**
  * ADR-0133 § 11 et 15 (TCK-3149, TCK-3252) — au-dessus du clavier. Ouverte, la `Sheet` s'abonne à la mesure de la
- * fenêtre ; pendant la saisie, à toute largeur, elle garde son côté et sa largeur et tient dans la fenêtre VISIBLE (celle du bas se pose sur le clavier, comme `FeuilleDuBas`),
- * son contenu défile, et le champ focalisé y est ramené en vue.
+ * fenêtre ; pendant la saisie, à toute largeur, elle garde son côté et sa largeur et tient dans la fenêtre VISIBLE
+ * (celle du bas se pose sur le clavier, comme `FeuilleDuBas`), son contenu défile, et le champ focalisé y est ramené en vue.
  */
 function SheetContent({
   className,
