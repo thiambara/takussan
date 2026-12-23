@@ -137,8 +137,8 @@ class DashboardAgentService
             ->count();
 
         if ($agency) {
-            $commissionsMonth = DashboardAgencyService::commissionBetween($agencyId, $monthStart, $monthEnd);
-            $commissionsYear = DashboardAgencyService::commissionBetween($agencyId, $yearStart, $yearEnd);
+            $commissionsMonth = array_sum(DashboardAgencyService::commissionByCurrency($agencyId, $monthStart, $monthEnd));
+            $commissionsYear = array_sum(DashboardAgencyService::commissionByCurrency($agencyId, $yearStart, $yearEnd));
         } else {
             $commissionsMonth = $this->ledgerTotal($agent, $agencyId, $monthStart, $monthEnd);
             $commissionsYear = $this->ledgerTotal($agent, $agencyId, $yearStart, $yearEnd);

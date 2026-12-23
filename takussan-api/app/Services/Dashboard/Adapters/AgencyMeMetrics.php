@@ -5,11 +5,13 @@ namespace App\Services\Dashboard\Adapters;
 use App\Contracts\DashboardMetrics;
 use App\Models\Agency;
 use App\Models\User;
+use App\Services\Dashboard\DashboardAgencyService;
 use App\Services\Dashboard\KpiResolver;
+use App\Services\Payments\AmountsByCurrency;
 
 class AgencyMeMetrics implements DashboardMetrics
 {
-    public function __construct(private readonly KpiResolver $kpis) {}
+    public function __construct(private readonly DashboardAgencyService $agencyService) {}
 
     public function role(): string
     {
@@ -31,10 +33,12 @@ class AgencyMeMetrics implements DashboardMetrics
             return [];
         }
 
-        $metrics = $this->kpis->forAgency($agency);
+        $summary = $this->agencyService->summary($agency);
+        $metrics = KpiResolver::flatten($summary);
 
         return $user->can('viewReports', $agency)
-            ? $metrics
+            // P268.06 — la devise de ces montants ; une autre devise suit dans `other_currencies`.
+            ? $metrics + ['currency' => $summary['finance']['currency'], ...AmountsByCurrency::only($summary['finance'], KpiResolver::MONTANTS)]
             : array_diff_key($metrics, array_flip(self::CONSOLIDATED_KEYS));
     }
 

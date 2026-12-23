@@ -100,7 +100,7 @@ class PartialRefundStaysPaidTest extends TestCase
         $rent = $this->rentSettledByPlatform(150_000);
         $this->refundEvent($rent, 40_000);
 
-        $this->assertEquals(110_000, app(PlatformMetricsSnapshotter::class)->collectedTotal());
+        $this->assertEquals(110_000, app(PlatformMetricsSnapshotter::class)->collectedTotal()['collected_total']);
     }
 
     public function test_collected_counts_a_partially_refunded_deposit_net(): void
@@ -108,7 +108,7 @@ class PartialRefundStaysPaidTest extends TestCase
         $deposit = $this->deposit(50_000);
         app(BookingPaymentService::class)->refund($deposit, ['refund_amount' => '20000']);
 
-        $this->assertEquals(30_000, app(PlatformMetricsSnapshotter::class)->collectedTotal());
+        $this->assertEquals(30_000, app(PlatformMetricsSnapshotter::class)->collectedTotal()['collected_total']);
     }
 
     // ── Lecteur 2 : la clôture de la plateforme ─────────────────────────────────────────────────

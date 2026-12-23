@@ -40,6 +40,8 @@ class DashboardOwnerController extends Controller
 
         $data = $this->service->summary($user, $periode);
 
+        $currency = $data['finance']['currency'];
+
         $fieldsParam = $request->input('fields.summary');
         if (is_string($fieldsParam) && $fieldsParam !== '') {
             $keep = array_map('trim', explode(',', $fieldsParam));
@@ -56,7 +58,7 @@ class DashboardOwnerController extends Controller
 
         if (in_array('timeseries', $includes, true)) {
             $months = (int) $request->input('months', 12);
-            $payload['timeseries'] = $this->service->monthlyTimeseries($user, $months);
+            $payload['timeseries'] = $this->service->monthlyTimeseries($user, $months, $currency);
         }
 
         return $this->json($payload);

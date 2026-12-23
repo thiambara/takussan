@@ -84,6 +84,72 @@ final class AmountsByCurrency
     }
 
     /**
+     * P268.06 — des montants nommés lus chacun par devise (`clé → devise → montant`), rangés par devise ;
+     * `$into` porte déjà cette forme (`devise → clé → montant`).
+     *
+     * @param  array<string, array<string, int|float>>  $amounts
+     * @param  array<string, array<string, int|float>>  $into
+     * @return array<string, array<string, int|float>>
+     */
+    public static function byKey(array $amounts, array $into = []): array
+    {
+        foreach ($amounts as $key => $byCurrency) {
+            foreach ($byCurrency as $currency => $amount) {
+                $into[$currency][$key] = $amount;
+            }
+        }
+
+        return $into;
+    }
+
+    /**
+     * P268.06 — plusieurs tables `devise → clé → montant` additionnées, chaque devise de son côté.
+     *
+     * @param  array<string, array<string, int|float>>  ...$tables
+     * @return array<string, array<string, int|float>>
+     */
+    public static function sum(array ...$tables): array
+    {
+        $sum = [];
+        foreach ($tables as $table) {
+            foreach ($table as $currency => $amounts) {
+                foreach ($amounts as $key => $amount) {
+                    $sum[$currency][$key] = ($sum[$currency][$key] ?? 0.0) + $amount;
+                }
+            }
+        }
+
+        return $sum;
+    }
+
+    /**
+     * P268.06 — des séries nommées (`nom → devise → étiquette → montant`), à étaler : `currency`, une liste par
+     * nom dans cette devise, et `other_currencies` si une autre devise porte un montant non nul.
+     *
+     * @param  array<string, array<string, array<string, int|float>>>  $series
+     * @param  list<string>  $labels
+     * @return array<string, mixed>
+     */
+    public static function series(array $series, array $labels, string $currency): array
+    {
+        $points = fn (string $code): array => array_map(
+            fn (array $byCurrency): array => array_map(fn (string $label): float => self::of($byCurrency, $code, $label), $labels),
+            $series,
+        );
+
+        $others = [];
+        foreach (array_keys(array_merge(...array_values($series))) as $code) {
+            $lists = $points($code);
+            if ($code !== $currency && array_filter(array_merge(...array_values($lists)), fn (float $amount): bool => $amount !== 0.0) !== []) {
+                $others[$code] = ['currency' => $code, ...$lists];
+            }
+        }
+        ksort($others);
+
+        return ['currency' => $currency, ...$points($currency), ...($others === [] ? [] : ['other_currencies' => array_values($others)])];
+    }
+
+    /**
      * Les lignes SQL d'une requête groupée par devise (`currency`), indexées par elle.
      *
      * @param  iterable<object>  $rows
