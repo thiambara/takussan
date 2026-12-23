@@ -2991,7 +2991,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un compte bloqué continue d'écrire dans le fil par WhatsApp et d'y recevoir les messages de l'agence
 - Réf : P253.05
-- Statut : validé — un compte bloqué est coupé du pont dans les deux sens jusqu'à son rétablissement : son message entrant n'entre ni dans un fil ni en prospect, et ne laisse qu'une trace sans le texte ; aucun relais, SMS du pont ni lien d'action ne part vers lui ; STOP et START restent lus ; rétabli, les trois reprennent sans rejouer ce qui a été écarté ; test : compte bloqué, compte rétabli et témoin actif (ADR-0132, amendement du 2026-12-23)
+- Statut : fait · TCK-3173
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/RoutageEntrant.php:36-52`, `takussan-api/app/Jobs/RelayerMessageAuPont.php:55-64`, `takussan-api/app/Services/Messaging/ConversationAccess.php`
 - Constat :
@@ -3004,6 +3004,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `RoutageEntrant::compte`, `RelayerMessageAuPont::handle` et `ConversationAccess` (aucun ne lit `users.status`), inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal`, avec un témoin sur le même compte actif : actif → message écrit dans le fil, message de l'agent relayé, lien de visite émis ; bloqué → message encore écrit dans le fil, message de l'agent encore relayé, mais aucun lien de visite émis → le constat tient pour l'entrée et le relais ; pour les liens, l'émission est déjà arrêtée sur la confirmation d'une visite, les deux autres gestes n'ont pas été essayés. Classement : V7, la piste laisse ouvert le sort du message entrant (prospect ou rien), qu'aucune spec n'écrit ; l'arrêt du relais seul suivrait la règle de TCK-1350, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, e7c7be552, humain) : reclassement par la session, le porteur garde les droits d'accès (2026-12-23) : le correctif décide de l'accès d'un compte bloqué à un fil. Classement : V2 ; statut précédent : « retenu · à valider — V7 : ce que devient le message d'un compte bloqué, prospect ou rien ».
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : ce qu'un compte bloqué peut encore écrire et recevoir par WhatsApp ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `CompteBloqueAuPontTest` (témoin actif, même compte bloqué puis rétabli) : message du compte bloqué écrit dans le fil, relais, SMS retenu et lien d'un prestataire encore partis, accord encore pris ; STOP et START déjà lus → 5 rouges sur 6 ; `PersonneDuPont::coupee` lu à l'entrée, à l'accord, au relais, au SMS retenu et au lien → 7 verts ; ablation de chaque garde : 1, 1, 2, 1 et 1 rouge.
 
 ### Retirée du fil avant d'accepter, la personne reçoit quand même les messages en attente
 - Réf : P253.06
