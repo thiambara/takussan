@@ -3,6 +3,7 @@
 namespace App\Services\Messaging\Copilote;
 
 use App\Ai\Usages\FilTranscriptionUsage;
+use App\Jobs\Copilote\TranscrireLaNoteVocale;
 use App\Models\Agency;
 use App\Models\AiCall;
 use App\Models\AiSuggestion;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Services\Messaging\EquipeDuFil;
 use App\Support\ImpersonationContext;
 use Illuminate\Support\Facades\Cache;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * TCK-2976 (ADR-0131 § 7) — l'état de la transcription des notes vocales d'un fil, DÉRIVÉ, sans table neuve, et EN LOT
@@ -24,6 +26,8 @@ use Illuminate\Support\Facades\Cache;
  *  - `indisponible` / `ai.role_unassigned` ou `copilote.coupe` : lus sur les RÉGLAGES à chaque lecture
  *    ({@see ReglagesDuCopilote::etat()}), jamais sur un appel passé — le rôle affecté ou la fonction rallumée, les notes
  *    repassent à `aucune` ;
+ *  - `indisponible` / `copilote.echec` aussi : la note n'a pas de fichier transcriptible
+ *    ({@see TranscrireLaNoteVocale::transcriptible()}) ; aucun appel ne part, aucun ne partira (TCK-3163) ;
  *  - `indisponible` / `copilote.budget_epuise` ou `copilote.echec` : le dernier `ai_calls` du message, s'il n'est pas un
  *    succès et a été journalisé le jour civil courant ;
  *  - sinon `aucune`.
@@ -79,6 +83,10 @@ final class TranscriptionsDuFil
             ->where('is_evaluation', false)
             ->where('created_at', '>=', now()->startOfDay())
             ->orderByDesc('id')->get()->unique('subject_id')->keyBy('subject_id');
+        $fichiers = Media::query()
+            ->where('model_type', $morph)->whereIn('model_id', $ids)
+            ->where('collection_name', 'attachments')
+            ->orderBy('order_column')->orderBy('id')->get()->unique('model_id')->keyBy('model_id');
         $marques = Cache::many(array_map(self::cleDeLaMarque(...), $ids));
 
         $etats = [];
@@ -90,6 +98,8 @@ final class TranscriptionsDuFil
                 $etats[$id] = ['etat' => self::EN_COURS];
             } elseif (! $reglage['active']) {
                 $etats[$id] = ['etat' => self::INDISPONIBLE, 'code' => $reglage['raison'] === ReglagesDuCopilote::NON_CONFIGUREE ? 'ai.role_unassigned' : 'copilote.coupe'];
+            } elseif (! TranscrireLaNoteVocale::transcriptible($fichiers->get($id))) {
+                $etats[$id] = ['etat' => self::INDISPONIBLE, 'code' => 'copilote.echec'];
             } else {
                 $code = self::codeDeLAppel($appels->get($id));
                 $etats[$id] = $code === null ? ['etat' => self::AUCUNE] : ['etat' => self::INDISPONIBLE, 'code' => $code];

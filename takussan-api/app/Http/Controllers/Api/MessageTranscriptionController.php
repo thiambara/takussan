@@ -17,7 +17,7 @@ use Illuminate\Http\JsonResponse;
  *
  * Le message doit être lisible par le lecteur DANS CE FIL (`messagesLisiblesPar`) et de type `audio`, sinon 404.
  * Une seule transcription par message : prête ou en cours, `200` avec l'état, sans job. Fonction non servie (rôle
- * vide, coupée) : `200` `indisponible`, sans job ni ligne `ai_calls` — le fichier ne quitte pas la plateforme.
+ * vide, coupée) ou note sans fichier transcriptible : `200` `indisponible`, sans job ni ligne `ai_calls` — le fichier ne quitte pas la plateforme.
  * Sinon marque « en cours », job de la file `ai`, `202`. Un refus ou un échec passé ne bloque pas une nouvelle demande.
  */
 class MessageTranscriptionController extends Controller
@@ -34,7 +34,7 @@ class MessageTranscriptionController extends Controller
         $etat = $transcriptions->etats($conversation, [(int) $note->id])[(int) $note->id];
         $servie = in_array($etat['etat'], [TranscriptionsDuFil::AUCUNE], true)
             || ($etat['etat'] === TranscriptionsDuFil::INDISPONIBLE && in_array($etat['code'] ?? null, ['copilote.budget_epuise', 'copilote.echec'], true));
-        if (! $servie) {
+        if (! $servie || ! TranscrireLaNoteVocale::transcriptible($note->getFirstMedia('attachments'))) {
             return $this->json(['data' => $etat]);
         }
 
