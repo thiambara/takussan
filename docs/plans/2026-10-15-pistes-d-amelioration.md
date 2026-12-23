@@ -330,7 +330,7 @@ voie d'écriture (angle 13, puis 47).
 | 251 | Gardes d'existence et dédoublonnages écrits sur l'e-mail seul (`where email`, `lookup*ForEmail`, `assertNoActive*`, `firstOrCreate(['email' => …])`) hors des invitations — fiches client, garants, contacts, rattachement de compte — face aux comptes et fiches créés par numéro depuis TCK-589 (`PHONE_LOGIN_ENABLED`) : doublon créé, ou contrainte heurtée en 500 — né de P234.02 et P234.03 | fait |
 | 252 | Fil de messagerie et temps réel (`takussan-api/app/Services/Messaging`, `takussan-web/src/components/messages`, ADR-0128 à ADR-0130) : canaux Reverb, droits de lecture, engagements et compteurs de non-lus face à un participant retiré, suspendu ou reconnecté après une coupure | fait |
 | 253 | Pont WhatsApp et SMS et liens d'action (`takussan-api/app/Services/Pont`, ADR-0132) : signature et expiration des liens, rejeu d'un même geste, message entrant rattaché au mauvais fil, échec d'envoi que l'écran ne dit pas | fait |
-| 254 | Console `/super-admin` refondue (`takussan-web/src/components/admin/super`, `takussan-api/app/Services/Admin`, ADR-0142 et ADR-0144) : gestes montrés à un niveau que l'API refuse, routes de la console atteignables hors d'elle, impersonation en lecture seule et ses écritures | à faire |
+| 254 | Console `/super-admin` refondue (`takussan-web/src/components/admin/super`, `takussan-api/app/Services/Admin`, ADR-0142 et ADR-0144) : gestes montrés à un niveau que l'API refuse, routes de la console atteignables hors d'elle, impersonation en lecture seule et ses écritures | fait |
 | 255 | Collecte et réclamations du radar (`takussan-api/app/Services/Radar`, `takussan-api/app/Jobs/Radar`, ADR-0143) : reprise d'un job interrompu, doublons d'annonces, rétention des données collectées, relances envoyées deux fois ou après un refus | à faire |
 | 256 | Référencement et pages de lieu (`takussan-api/app/Services/Seo`, `takussan-api/app/Services/Places`, `takussan-web/src/app/[locale]/(public)`, ADR-0141) : canoniques, `hreflang`, plan du site, indexation des pages vides et biens dépubliés encore exposés | à faire |
 | 257 | Listes et fiches qui partagent la règle « qui peut lire » (ADR-0138) et gestes de fiche lus sur l'API (ADR-0139) : contrôleurs et écrans restés hors des deux patrons, bouton offert puis refusé, ou geste permis que la fiche ne montre pas | à faire |
@@ -340,6 +340,7 @@ voie d'écriture (angle 13, puis 47).
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | à faire |
 | 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | à faire |
 | 263 | Compte bloqué ou supprimé face aux voies qui n'emploient ni session ni jeton d'API : liens porteurs (`GestesParLien`, `LeasePaymentLinkService`, invitations, alertes), jobs et balayages planifiés qui agissent ou écrivent en son nom, règles qui lisent le profil sans lire `users.status` (`PrimaryPropertyContact::joignable`, `AccountTokenRevoker`), hors du pont : geste encore accepté, envoi encore fait — né de P253.05 | à faire |
+| 264 | Routes `GET` qui écrivent hors journal de consultation et jeton (`firstOrCreate`, `updateOrCreate`, `increment`, `save` atteints depuis `index` ou `show` sous `takussan-api/app/Http/Controllers` et `takussan-api/app/Services`), sous un jeton ordinaire, un lien porteur ou sans session : ligne créée par une simple ouverture, compte faussé, écriture par un robot ou un préchargement, deux lectures simultanées en conflit — né de P254.01 | à faire |
 
 
 ---
@@ -8504,3 +8505,90 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, e7c7be552, mesureur) : relu les cinq fichiers cités, inchangés ; test temporaire (retiré, charge 7,27 / 5,71 / 5,86 sur 8 cœurs) sur `SceneDuPont` : message daté du 2025-11-18 → la fenêtre passe de fermée à ouverte ; intervention avec `scheduled_at` → projection sans créneau (titre, catégorie, priorité, quartier, ville) ; invitation d'un bailleur en anglais par un agent en français → texte anglais, bouton « Accepter les messages » (ce point était lu) ; `NotificationCode::mobile()` → faux pour `MessageReceived` et `MessageMention`, et `CodedNotification::via` n'ouvre le mobile que si ce code l'est (lu) ; `php -r` → 21 caractères, coupés à « Accepter les message » ; `ForgotPasswordPasswordResetRequest` exige `email` (lu) → les cinq points tiennent. Deux précisions : la coupe ne vaut que pour l'invitation envoyée dans la fenêtre, le gabarit n'envoyant pas de libellé ; la page du mot de passe oublié propose déjà le code SMS, mais seulement si `phone_login` est ouvert, et il est fermé par défaut. Le refus de Meta après un webhook en retard n'a pas été mesuré. Classement : V7, un libellé neuf, une sortie neuve après le geste, et le choix entre corriger l'ADR et rendre ces codes mobiles ; le créneau (ADR-0132 § 5) relèverait de A1 seul, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, 0873f6f2c, delegue) : relu l'entrée et la `Mesure` du mesureur, ADR-0132 § 4 et § 5, `WhatsappCloud.php:74,412`, `GestesParLien` (projection sans créneau), `PageDuLienDAction.tsx:334,434`, `MotDePasseOublie.tsx`, `config/auth.php:155` (`phone_login` fermé par défaut), `lang/{fr,en}/pont.php` ; aucun test lancé → les cinq points tiennent par lecture ; la sortie d'un compte sans e-mail touche V2, que le mesureur n'avait pas cité : elle mène à la connexion par numéro, fermée par défaut. Recommandation : valider les quatre points sans accès au compte et garder la sortie pour le porteur : (1) dater la fenêtre par l'horodatage du fournisseur, borné à maintenant et sans jamais reculer ; (2) rendre `scheduled_at` dans la projection de l'intervention (ADR-0132 § 5, « une intervention et son créneau ») ; (3) libellé « Accepter » en français, « Accept messages » en anglais, dans la langue du destinataire ; (4) corriger le contexte de l'ADR-0132 et l'AC5 de TCK-2981 plutôt que rendre ces codes mobiles, ce qui enverrait des SMS et des WhatsApp neufs ; (5) V2 : ne montrer « Créer mon mot de passe » qu'à un compte qui a un e-mail, et la connexion par numéro aux autres seulement si `phone_login` est ouvert ; il manque la décision du porteur sur (5), et son accord sur le libellé (3).
 - Mesure (2026-12-23, 0873f6f2c, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; trois points sur cinq ; la sortie d'un compte sans e-mail touche à la connexion et reste au porteur.
+
+## Angle 254 — Console `/super-admin` refondue et impersonation
+
+*Exploré le 2026-12-23 sur `pre-dev` 0873f6f2c, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : ADR-0142 § 1 à 8, ADR-0144, ADR-0055 § 1 à 6, `PlatformAbility`, `EnsurePlatformAbility`, `ConsoleCourante`, `ImpersonationService`, `EnforceImpersonationReadOnly`, `UserSupportService`, `UserLifecycleController`, `SuperAdminCooptationService`, `KycController` et `AgencyDetailController` de la console, l'inventaire de navigation, `Geste`, la fiche d'un utilisateur, les route handlers d'impersonation et `AuthContext`. Mesures : tests temporaires, retirés, sur la base de test (charge 5 à 7 sur 8 cœurs), et `php artisan route:list`. Rien n'a été essayé dans un vrai navigateur. Les écrans du Radar, des finances et de l'IA n'ont été lus que pour leur geste déclaré (angles 255, 258 et 261).*
+
+*Sans défaut relevé : sous un jeton `viewer`, les `GET` de `/api/admin` au plus paramétrés par `{agency}` et `{user}` ne rendent ni nom, ni e-mail, ni téléphone d'une personne du jeu de test (seuls sortent ceux de l'agence), et aucun niveau n'y reçoit de 500 (mesuré).*
+
+### Consulter le dossier KYC d'une agence le crée : une session d'impersonation en lecture seule écrit au nom de la cible
+- Réf : P254.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Kyc/KycWorkflowService.php:83-91`, `takussan-api/app/Http/Controllers/Api/Agency/KycController.php:18-25`, `takussan-api/app/Http/Controllers/Api/Admin/KycController.php:112-121`, `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php`
+- Constat :
+  - ADR-0055 § 3 : « Aucune écriture permise ». La garde refuse les méthodes d'écriture, pas un `GET` qui écrit (lu).
+  - `GET /api/agencies/{agency}/kyc` et `GET /api/admin/agencies/{agency}/kyc` passent par `dossierForAgency()`, un `firstOrCreate` (lu).
+  - mesuré, test temporaire bâti sur `ImpersonationReadSweepTest` : une session ouverte sur un admin d'agence lit les routes `GET` dont le balayage sait remplir les paramètres (186 réponses 200), en écoutant les requêtes SQL. Hors `personal_access_tokens`, une seule route écrit : `api/agencies/{agency}/kyc`, avec un `insert` dans `kyc_dossiers` et un autre dans `activity_log`.
+  - mesuré : au jeton du `super_admin`, `GET /api/admin/agencies/{agency}/kyc` sur une agence sans dossier en crée un ; `meta.counts.pending` de `GET /api/admin/kyc` vaut ensuite 1. Ouvrir l'onglet KYC d'une fiche ajoute donc l'agence à « À compléter ». Le filtre `missing` des agences, lui, ne change pas : il prend aussi les dossiers `pending` (lu).
+  - `AgencySetupStatus` évite déjà cette fonction, avec ce motif écrit : « une lecture n'écrit rien » (lu, l. 26-28).
+  - Établi comment : lu, puis mesuré. Limite : le balayage ne lit pas les routes à paramètre non rempli.
+- Piste : faire lire les deux `GET` sans créer (dossier existant, ou un dossier `pending` non enregistré rendu sous la même forme, `id` nul), et garder la création pour l'envoi et la soumission. Garde : le balayage d'impersonation rougit sur toute écriture hors `personal_access_tokens`.
+
+### Quand le serveur ferme la session d'impersonation, la bannière disparaît et l'opérateur reste devant les données de la cible
+- Réf : P254.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/ImpersonationBanner.tsx:32-49`, `takussan-web/src/hooks/useImpersonation.ts:27-46`, `takussan-web/src/app/api/impersonation/current/route.ts:31-34`
+- Constat :
+  - ADR-0055 § 6 : « À l'expiration, le relais efface le cookie et l'opérateur revient à la console. »
+  - Le retour ne tient qu'à la minuterie de la bannière. Elle est annulée dès que la lecture courante rend `null`, et la bannière rend alors `null` sans mener nulle part (lu).
+  - mesuré, test temporaire sur la bannière et `createQueryClient()` : si `current` rend 404 à la relecture de la minute, la bannière disparaît, aucune navigation n'a lieu en 15 minutes et le cache garde ce qui a été lu de la cible. Même résultat si le témoin échoit avant la minuterie. Témoin : session laissée ouverte, la minuterie mène à `/super-admin/users/42`.
+  - Le cas est ordinaire : bloquer la cible, ou révoquer ses sessions, supprime le jeton. mesuré : après suppression des jetons de la cible, `GET /api/impersonation/current` → 401.
+  - La page reste ensuite sans jeton ni relais : ses lectures partent sans identité (lu, `lib/api.ts:941-950`, `layout.tsx:123-124`).
+  - Établi comment : lu, puis mesuré, hors navigateur réel.
+- Piste : dans la bannière de `/app`, traiter le passage de « session ouverte » à « plus de session » comme une fin : retour à la fiche de la cible par un chargement complet, qui vide aussi le cache. Tests : 404 à la relecture, et témoin échu avant la minuterie.
+
+### Le support voit « Fermer les sessions » sur la fiche d'un opérateur, et l'API le lui refuse toujours
+- Réf : P254.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/super/user-detail.tsx:557-568,799-803`, `takussan-api/app/Http/Middleware/EnsurePlatformAbility.php:33-37`, `takussan-api/app/Services/Admin/UserSupportService.php` (`guardTarget`)
+- Constat :
+  - ADR-0142 § 2 : « Rien de ce que la console affiche ne mène à un refus. »
+  - L'API refuse au-dessous du `super_admin` toute écriture qui vise un opérateur actif (lu). `gestesDeDepannage` ne vide sa liste que si la cible est `super_admin` (lu).
+  - mesuré : `gestesDeDepannage` d'une cible `viewer` ou `support` → `['revoke-sessions']`. Au jeton `support`, sur ces deux cibles, `POST …/revoke-sessions` et `DELETE …/sessions/{id}` → 403 `platform.target_is_operator`.
+  - Le bouton « Fermer » de chaque session et « Débloquer » ne lisent que le geste `platform.users.support`, jamais la cible (lu). Sur un autre `super_admin`, même le `super_admin` reçoit un refus : mesuré, `DELETE …/sessions/{id}` → 409 `support.target_super_admin`.
+  - Établi comment : lu, puis mesuré des deux côtés ; le rendu des boutons par session et de « Débloquer » est lu.
+- Piste : une seule règle pour tous les gestes de dépannage de la fiche, sessions et déverrouillage compris : rien sur un `super_admin`, rien sur un opérateur quand le lecteur n'est pas `super_admin`. Mieux, la faire rendre par l'API, comme `can_impersonate`. Test : la table niveau du lecteur × niveau de la cible.
+
+### Un onglet chargé avant la session garde le jeton de l'opérateur sous la bannière « lecture seule »
+- Réf : P254.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/api.ts:941-950`, `takussan-web/src/context/AuthContext.tsx:111-142`, `takussan-web/src/components/layout/console/BandeauDImpersonationDeConsole.tsx:60-62`
+- Constat :
+  - `apiRequest` ne passe par le relais que si l'appelant n'a pas de jeton (`!token && relaisImpersonationActif()`, lu). mesuré, test temporaire : témoin posé et jeton fourni, un `POST /api/tasks` part à l'API avec `Bearer` de l'opérateur.
+  - `AuthContext` ne perd ce jeton que si la mise en page racine se rend de nouveau (lu). L'onglet où la session s'ouvre recharge la page (lu, `user-detail.tsx:543`) ; les autres onglets, non.
+  - Or les cookies sont communs : dans un autre onglet de la console, le bandeau paraît en une minute au plus et propose « Ouvrir son espace », un lien de navigation interne (lu). `/app` y serait rendu en tant que la cible côté serveur, et lu ou écrit en tant que l'opérateur côté navigateur (déduit, à vérifier au navigateur).
+  - Portée bornée par ADR-0144 : hors de la console, l'opérateur n'a que ses propres profils (lu).
+  - Établi comment : lu ; le choix du jeton est mesuré ; le parcours entier est à vérifier.
+- Piste : le témoin de session l'emporte sur le jeton de la page pour tout appel de l'espace applicatif, et le lien du bandeau charge la page en entier. Test : témoin posé et jeton fourni → le relais, sans `Authorization`.
+
+### 36 contrôleurs gardent une branche « console » qu'aucune route de la console n'atteint
+- Réf : P254.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/IntegrationController.php`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php:49-64`, `takussan-api/app/Http/Controllers/Api/SettingController.php:26,93-96`, `takussan-api/app/Http/Controllers/Api/KpiConfigController.php`, et 32 autres
+- Constat :
+  - `agitEnConsole()` n'est vrai que sous `/api/admin` ou dans `ConsoleCourante::pendant()` (lu). `grep` : `pendant()` n'a aucun appelant dans `app/`, seulement dans les tests.
+  - mesuré, `php artisan route:list --json` croisé avec `grep -rl agitEnConsole app/Http/Controllers` : 36 contrôleurs routés n'ont aucune route sous `api/admin` ; ils portent 55 appels, toujours faux.
+  - TCK-3090 en nommait quelques-uns (« branches de code devenues inatteignables »), sans les retirer, et aucune piste ne les suit (mesuré : `grep` d'`agitEnConsole` et `TCK-3090` dans les pistes → l'intitulé de cet angle seulement).
+  - Le risque : ces branches se lisent comme un pouvoir du super-admin sur les routes d'agence, qu'ADR-0144 a retiré.
+  - Les services, policies et ressources n'ont pas été comptés : certains servent aussi la console.
+  - Établi comment : mesuré pour le compte ; chaque branche reste à lire avant retrait.
+- Piste : retirer ces branches contrôleur par contrôleur, avec leurs commentaires, sans changer une réponse. Garde : un test refuse `agitEnConsole()` dans un contrôleur dont aucune route n'est sous `api/admin`.
+
+### Petites améliorations
+- Réf : P254.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/UserLifecycleController.php:45-63`, `takussan-api/app/Services/Admin/ImpersonationService.php:60-99`, `takussan-api/app/Services/Auth/AccountTokenRevoker.php`, `takussan-web/src/components/admin/super/ImpersonationBanner.tsx:37-46`
+- Constat :
+  - Bloquer un compte déjà bloqué est accepté. mesuré : deux `POST …/block` → 200 et 200, deux activités `super_admin_user_blocked` ; l'avis au compte part à chaque appel (lu). `reactivate` juge, lui, le statut sous verrou (P211.07). L'écran cache le bouton : le cas demande deux opérateurs ou deux onglets.
+  - Révoquer les sessions de la cible coupe l'impersonation sans fermer sa ligne. mesuré : `ended_at` reste nul après la révocation ; le balayage la ferme ensuite en `expired`, avec une heure de fin postérieure à la coupure. Le journal et l'avis à la cible annoncent donc une consultation plus longue qu'elle ne l'a été.
+  - `start` ferme les sessions précédentes hors transaction et sans verrou, et aucune unicité ne borne les sessions ouvertes par opérateur (lu). Deux ouvertures simultanées en laisseraient deux, et `stop` ne ferme que la plus récente (à vérifier).
+  - La fin de la bannière se calcule sur l'horloge du poste : `Math.max(0, fin - Date.now())` (lu). Un poste en avance de plus de 15 minutes quitterait la session dès l'ouverture (déduit, à vérifier).
+  - Établi comment : lu, et mesuré là où c'est écrit.
+- Piste : refuser en 422 le blocage d'un compte déjà bloqué, sous verrou ; fermer la session d'impersonation avec sa propre cause quand son jeton est révoqué ; verrouiller la ligne de l'opérateur à l'ouverture ; compter la durée restante plutôt que l'heure du poste.
