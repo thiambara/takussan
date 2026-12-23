@@ -139,7 +139,7 @@ class DepositRefundService
                 ? Agency::query()->whereKey($lease->agency_id)->lockForUpdate()->first()
                 : null;
             $status = $agency === null ? PayoutStatus::Pending : app(PayoutService::class)->initialStatus(
-                $agency, $amount, null, PayeeRole::Tenant, $lease->tenant_id !== null ? (int) $lease->tenant_id : null,
+                $agency, $amount, $currency, null, PayeeRole::Tenant, $lease->tenant_id !== null ? (int) $lease->tenant_id : null,
             );
 
             $payout = Payout::create([
