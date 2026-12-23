@@ -3142,7 +3142,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le support voit « Fermer les sessions » sur la fiche d'un opérateur, et l'API le lui refuse toujours
 - Réf : P254.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3134
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/user-detail.tsx:557-568,799-803`, `takussan-api/app/Http/Middleware/EnsurePlatformAbility.php:33-37`, `takussan-api/app/Services/Admin/UserSupportService.php` (`guardTarget`)
 - Constat :
@@ -3153,6 +3153,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré des deux côtés ; le rendu des boutons par session et de « Débloquer » est lu.
 - Piste : une seule règle pour tous les gestes de dépannage de la fiche, sessions et déverrouillage compris : rien sur un `super_admin`, rien sur un opérateur quand le lecteur n'est pas `super_admin`. Mieux, la faire rendre par l'API, comme `can_impersonate`. Test : la table niveau du lecteur × niveau de la cible.
 - Mesure (2026-12-23, 38edf825f, mesureur) : relu `gestesDeDepannage`, l'en-tête et `UserSessionsTable` dans `user-detail.tsx`, `EnsurePlatformAbility` et `guardTarget`, inchangés ; tests temporaires des deux côtés (retirés, charge 9 à 14 sur 8 cœurs) : la fiche d'une cible verrouillée, lue par un `support`, rend « Débloquer » et « Fermer la session … » sur un `viewer`, un `support` et un `super_admin`, et « Fermer toutes les sessions » sur les deux premiers ; l'API rend 403 `platform.target_is_operator` aux trois gestes sur les trois cibles ; lue par un `super_admin` sur un autre `super_admin`, la fiche rend « Débloquer » et « Fermer la session … », et l'API 409 `support.target_super_admin` ; un `super_admin` ferme les sessions d'un `viewer` ou d'un `support` (200) → le constat tient, rendu des boutons compris, qui n'était que lu. Classement : A1, ADR-0142 § 2 écrit que rien d'affiché ne mène à un refus ; le correctif tient au front, avec `fiche.operator` et `peut('super_admin')` déjà lus : aucun de ces gestes sur un `super_admin`, ni sur un opérateur pour un lecteur qui n'est pas `super_admin` ; aucun droit ne change dans l'API.
+- Mesure (2026-12-23, 76a1da5c4, implementeur) : avant correctif, `fiche.test.tsx` sur la table lecteur (`support`, `super_admin`) × cible (aucun niveau, `viewer`, `support`, `super_admin`), au bureau et au téléphone : 8 cas rouges sur 16, « Fermer toutes les sessions », « Fermer la session … » ou « Débloquer » rendus là où l'API refuse → une seule règle pour les trois gestes, 42 tests verts ; quatre mutants (chaque clause de la règle, l'ancienne condition sur « Fermer » et sur « Débloquer »), tous rouges. L'API n'a pas changé.
 
 ### Un onglet chargé avant la session garde le jeton de l'opérateur sous la bannière « lecture seule »
 - Réf : P254.04
