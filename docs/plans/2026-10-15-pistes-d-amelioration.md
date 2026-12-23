@@ -5276,7 +5276,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Ma journée » de l'agent annonce « Rien de prévu aujourd'hui » quand ses lectures ont échoué
 - Réf : P269.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3271
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/journee/MaJournee.tsx:82-89,115-123,134,148-158,199,239`
 - Constat :
@@ -5288,6 +5288,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : tests temporaires.
 - Piste : `libre` exige que les quatre lectures aient réussi ; « À régler » et la bande de la semaine disent leur échec. Garde : API en 500, ni « Rien de prévu » ni « Journée libre ».
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `MaJournee.tsx` (`libre` ne regarde que `isPending` et des comptes à zéro) ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs) → tout en 500 : « Rien de prévu aujourd'hui. », « Ni visite, ni tâche, rien à régler », « Toute la journée est libre », « Journée libre », et « Libre » sur les sept jours, aucune alerte ; seules les demandes en 500 : le même écran, identique au témoin où tout répond vide. Le constat tient en entier. Classement : A1, l'écran a déjà son bloc d'erreur et ses textes (`journee.erreur`, `journee.reessayer`), que `libre` masque à tort ; un jour de la semaine non lu n'affiche rien au lieu de « Libre », sans texte neuf.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur l'écran d'avant, 4 tests neufs rouges sur 4 (tout en 500, demandes seules, comptes rendus seuls, agenda seul) → l'échec se dit, aucun texte « libre » sans lecture ; 4 verts et 27 voisins.
 
 ### Quand les commissions ne se lisent pas, l'écran affirme « 0 F, rien n'est dû » à l'admin et « On vous doit 0 » à l'agent
 - Réf : P269.05
