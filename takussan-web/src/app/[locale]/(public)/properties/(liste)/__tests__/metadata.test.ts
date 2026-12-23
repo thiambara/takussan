@@ -75,6 +75,8 @@ vi.mock('@/lib/queries/facettes', async () => {
           : null,
     }),
     FRAICHEUR_DOMAINE_VILLES: 3600,
+    // TCK-3130 — ce que l'API dit du nom : Thiès joue ici la ville homonyme.
+    nomDeVillePartage: async (ville: string) => ville === 'Thiès',
     // TCK-841 (P35.03) — le compte du lieu, pris au domaine : 198 biens à Dakar, 4 à Mermoz.
     compteDuLieu: async (ville: string, quartier?: string) =>
       ville === 'Dakar' ? (quartier === 'Mermoz' ? 4 : quartier ? undefined : 198) : undefined,
@@ -411,6 +413,25 @@ describe('TCK-3126 (P256.02, ADR-0141 § 2) — un type hors des types regroupé
 
   it('une sélection multiple n’est pas retenue : la page se replie sur la liste nue, sans `robots`', async () => {
     expect((await metadonnee({ type: 'warehouse,garage' })).robots).toBeUndefined();
+  });
+});
+
+describe('TCK-3130 (P256.05) — une ville dont le nom est partagé n’a pas de page de lieu à désigner', () => {
+  it.each<Record<string, string>>([
+    { city: 'Thiès' },
+    { city: 'Thiès', location: 'Centre' },
+    { city: 'Thiès', contract_type: 'rent' },
+    { city: 'Thiès', contract_type: 'rent', type: 'villa' },
+  ])('%o : `noindex, follow`, canonique gardée sur `/properties`', async (requete) => {
+    const meta = await metadonnee(requete);
+    expect(meta.robots).toEqual({ index: false, follow: true });
+    const canonique = new URL(String(meta.alternates!.canonical));
+    expect(canonique.pathname).toBe('/fr/properties');
+    expect(canonique.searchParams.get('city')).toBe('Thiès');
+  });
+
+  it('une ville que l’API ne résout pas sans dire son nom partagé (hors référentiel, panne) : aucun `robots`', async () => {
+    expect((await metadonnee({ city: 'Ziguinchor' })).robots).toBeUndefined();
   });
 });
 

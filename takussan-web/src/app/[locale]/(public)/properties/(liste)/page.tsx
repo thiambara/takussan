@@ -13,7 +13,7 @@ import {
   pageDemandee,
   versParametres,
 } from '@/lib/canonique';
-import { compteDuLieu, domainesDeLaListe } from '@/lib/queries/facettes';
+import { compteDuLieu, domainesDeLaListe, nomDeVillePartage } from '@/lib/queries/facettes';
 import { liensDesQuartiers } from '@/lib/liens-de-lieu';
 import { cheminDuLieu, groupeDuType } from '@/lib/places/lieux';
 import { resoudreLieuParNoms } from '@/lib/queries/places';
@@ -63,6 +63,9 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   // redirigée en 301 par le proxy ; avec d'autres filtres (ou atteinte par une navigation client), elle
   // reste servie ici, `noindex`, canonique vers le chemin du lieu.
   const lieu = ville ? await resoudreLieuParNoms(ville, retenus.get('location')) : null;
+  // TCK-3130 (P256.05) — un nom porté par plusieurs villes n'a pas de page de lieu à désigner, et la recherche par
+  // le texte mêle leurs biens : servie sous sa canonique, sans redirection, en `noindex`.
+  const villeHomonyme = ville !== undefined && !lieu && (await nomDeVillePartage(ville));
   const contrat = retenus.get('contract_type');
   const type = retenus.get('type');
   const groupe = type ? groupeDuType(type) : null;
@@ -103,7 +106,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     // `follow` reste vrai : les liens de la page (filtres, autres facettes) mènent à des pages
     // réelles. Omettre la clé laisse la valeur par défaut, `index, follow` (TCK-915 a retiré la
     // déclaration explicite du layout).
-    ...(vide || auDela || lieu || typeHorsIndex ? { robots: { index: false, follow: true } } : {}),
+    ...(vide || auDela || lieu || typeHorsIndex || villeHomonyme ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
