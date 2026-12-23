@@ -225,6 +225,8 @@ final class PontEntrant
             'business_number_id' => $message->numeroDEntreprise,
             'provider_message_id' => $message->identifiant,
             'status' => MessageRelay::STATUS_RECU,
+            // TCK-3113 — l'heure du fournisseur : la fenêtre du canal se lit sur elle (`COALESCE(sent_at, created_at)`).
+            'sent_at' => $message->envoyeLe(),
             ...$liens,
         ]);
     }

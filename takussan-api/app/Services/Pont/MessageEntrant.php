@@ -2,6 +2,8 @@
 
 namespace App\Services\Pont;
 
+use Carbon\CarbonImmutable;
+
 /**
  * TCK-2980 (ADR-0132 § 0) — un message reçu, en FORME NEUTRE : tout ce que le pont lit d'un message entrant, quel que
  * soit le canal. Le pilote la produit ({@see CanalDuPont::lireWebhook()}) ; {@see PontEntrant} et
@@ -31,4 +33,15 @@ final class MessageEntrant
         /** L'horodatage du fournisseur (secondes Unix), s'il en donne un. */
         public readonly ?int $horodatage = null,
     ) {}
+
+    /**
+     * TCK-3113 — l'instant du message selon le fournisseur, jamais après maintenant ; `null` s'il n'en donne pas. La
+     * fenêtre de 24 h part de lui : un webhook livré en retard, ou rejoué du journal, n'en ouvre pas une neuve.
+     */
+    public function envoyeLe(): ?CarbonImmutable
+    {
+        return $this->horodatage === null || $this->horodatage <= 0
+            ? null
+            : CarbonImmutable::createFromTimestamp($this->horodatage, config('app.timezone'))->min(CarbonImmutable::now());
+    }
 }

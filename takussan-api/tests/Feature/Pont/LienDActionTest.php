@@ -7,6 +7,7 @@ use App\Models\Activity;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\VisitStatus;
 use App\Services\Pont\LiensDAction;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -210,6 +211,22 @@ class LienDActionTest extends ApiTestCase
         $this->assertNotNull($reponse->json('data.object.property'));
     }
 
+    /** TCK-3113 (ADR-0132 § 5) — « une intervention et son créneau » : le prestataire lit l'heure qu'il accepte. */
+    public function test_le_lien_d_une_intervention_montre_son_creneau_et_l_accepte(): void
+    {
+        ['mr' => $mr, 'provider' => $prestataire] = $this->maintenanceScenario(MaintenanceStatus::Assigned);
+        $creneau = now()->addDays(3)->setTime(9, 0)->utc();
+        $mr->forceFill(['scheduled_at' => $creneau])->save();
+        [$jeton] = $this->lien($prestataire, 'maintenance_request.accept', $mr);
+
+        $lu = $this->getJson("/api/a/{$jeton}")->assertOk()->json('data.object.scheduled_at');
+        $this->assertTrue($creneau->equalTo(Carbon::parse($lu)));
+
+        $this->postJson("/api/a/{$jeton}", ['scheduled_at' => $lu])->assertOk();
+        $this->assertNotNull($mr->fresh()->accepted_at);
+        $this->assertTrue($creneau->equalTo($mr->fresh()->scheduled_at));
+    }
+
     public function test_un_prestataire_qui_n_est_plus_assigne_est_refuse_sans_consommer(): void
     {
         ['mr' => $mr, 'provider' => $prestataire, 'agency' => $agence] = $this->maintenanceScenario(MaintenanceStatus::Assigned);
@@ -232,7 +249,8 @@ class LienDActionTest extends ApiTestCase
 
         $reponse = $this->getJson("/api/a/{$jeton}")->assertOk();
 
-        $this->assertSame(['title', 'category', 'priority', 'quarter', 'city'], array_keys($reponse->json('data.object')));
+        $this->assertSame(['scheduled_at', 'title', 'category', 'priority', 'quarter', 'city'], array_keys($reponse->json('data.object')));
+        $this->assertNull($reponse->json('data.object.scheduled_at'));
         $this->assertSame('Medina', $reponse->json('data.object.quarter'));
         $corps = (string) $reponse->getContent();
         foreach (['Peytavin', '4521', '+221770004455', '770004455', 'amount', 'phone', 'street'] as $interdit) {

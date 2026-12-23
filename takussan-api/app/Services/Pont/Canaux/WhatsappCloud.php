@@ -75,7 +75,7 @@ final class WhatsappCloud implements CanalDuPont
     {
         $bouton = $contexte['bouton_reponse'] ?? null;
         $message = is_string($bouton) && $bouton !== ''
-            ? WhatsappMessage::interactive($texte, [['id' => $bouton, 'title' => (string) __('pont.bouton_accepter')]])
+            ? WhatsappMessage::interactive($texte, [['id' => $bouton, 'title' => (string) __('pont.bouton_accepter', locale: $contexte['langue'] ?? null)]])
             : WhatsappMessage::text($texte);
 
         return $this->envoyer($destinataire, $message, $contexte);
@@ -123,7 +123,7 @@ final class WhatsappCloud implements CanalDuPont
         $derniers = $numero === null ? [] : MessageRelay::query()
             ->where('channel', self::NOM)->where('direction', MessageRelay::DIRECTION_IN)
             ->whereIn('phone', $telephones)->where('business_number_id', $numero)
-            ->groupBy('phone')->selectRaw('phone, max(created_at) as dernier')
+            ->groupBy('phone')->selectRaw('phone, max(COALESCE(sent_at, created_at)) as dernier')
             ->pluck('dernier', 'phone')->all();
 
         $etats = [];
@@ -412,8 +412,10 @@ final class WhatsappCloud implements CanalDuPont
     public function noterEntrant(MessageEntrant $message): void
     {
         $contact = $this->contact($message->telephone);
+        $recu = $message->envoyeLe() ?? now();
         $contact->forceFill(array_filter([
-            'last_inbound_at' => now(),
+            // TCK-3113 — sans jamais reculer : un message plus ancien peut être livré après.
+            'last_inbound_at' => $contact->last_inbound_at?->greaterThan($recu) ? null : $recu,
             'display_name' => $contact->display_name ?? $message->nomDeProfil,
         ], fn ($v) => $v !== null))->save();
     }

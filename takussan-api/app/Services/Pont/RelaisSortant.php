@@ -13,7 +13,7 @@ use App\Models\MessageRelay;
  * **Une opposition sur l'un des canaux du repli arrête tout** (ADR-0132 § 3) : le pont ne se replie pas sur le SMS
  * vers un numéro qui a dit STOP.
  *
- * `$exigeBoutons` : un canal sans la capacité « boutons » est sauté (l'invitation porte « Accepter les messages » ;
+ * `$exigeBoutons` : un canal sans la capacité « boutons » est sauté (l'invitation porte « Accepter » ;
  * un SMS ne la porte pas, et une personne ne peut pas accepter par SMS).
  */
 final class RelaisSortant
@@ -98,7 +98,7 @@ final class RelaisSortant
         if ($this->oppose($telephone)) {
             return null;
         }
-        $contexte = ['agency_id' => $agence, 'bouton_reponse' => $boutonReponse, 'bouton_url' => $boutonUrl];
+        $contexte = ['agency_id' => $agence, 'bouton_reponse' => $boutonReponse, 'bouton_url' => $boutonUrl, 'langue' => $langue];
         $dernier = null;
         foreach ($apres === null ? $this->canaux() : $this->canauxApres($apres) as $canal) {
             $capacites = $canal->capacites();

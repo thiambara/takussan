@@ -64,7 +64,8 @@ trait SceneDuPont
         return array_merge([
             'from' => ltrim($tel, '+'),
             'id' => $wamid,
-            'timestamp' => '1763500000',
+            // TCK-3113 — l'horodatage date la fenêtre de 24 h : un message reçu maintenant.
+            'timestamp' => (string) now()->timestamp,
             'type' => 'text',
             'text' => ['body' => $texte],
         ], $cite === null ? [] : ['context' => ['from' => '221700000000', 'id' => $cite]], $extra);

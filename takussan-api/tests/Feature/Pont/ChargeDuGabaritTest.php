@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Pont;
 
+use App\Models\MessageRelay;
 use App\Models\NotificationTemplate;
 use App\Services\Pont\Canaux\WhatsappCloud;
 use App\Services\Pont\RegistreDesCanaux;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
 use Tests\ApiTestCase;
 use Tests\Support\SceneDuPont;
 
@@ -78,5 +80,29 @@ class ChargeDuGabaritTest extends ApiTestCase
             ['type' => 'button', 'sub_type' => 'quick_reply', 'index' => '0', 'parameters' => [['type' => 'payload', 'payload' => 'pont-invitation:7']]],
             $this->chargeEnvoyee()['template']['components'][1],
         );
+    }
+
+    /** TCK-3113 — dans la fenêtre, le bouton parle la langue du destinataire, et tient dans les 20 caractères de Meta. */
+    public function test_le_bouton_de_l_invitation_est_dans_la_langue_du_destinataire_et_entier(): void
+    {
+        $boutons = [];
+        foreach (['fr' => 'en', 'en' => 'fr'] as $langueDeLAgent => $langueDuDestinataire) {
+            MessageRelay::query()->where('purpose', MessageRelay::PURPOSE_INVITATION)->delete();
+            MessageRelay::query()->create([
+                'purpose' => MessageRelay::PURPOSE_MESSAGE, 'direction' => MessageRelay::DIRECTION_IN, 'channel' => WhatsappCloud::NOM,
+                'phone' => self::TEL_BAILLEUR, 'business_number_id' => self::NUMERO_A, 'status' => MessageRelay::STATUS_RECU,
+            ]);
+            $this->bailleur->forceFill(['preferred_language' => $langueDuDestinataire])->save();
+            Sanctum::actingAs($this->auteur);
+            $this->withHeaders(['Accept-Language' => $langueDeLAgent])
+                ->postJson('/api/conversations/'.$this->fil->id.'/pont/invitations', ['user_id' => $this->bailleur->id])->assertCreated();
+        }
+        Http::assertSent(function (Request $r) use (&$boutons): bool {
+            $boutons[] = $r->data()['interactive']['action']['buttons'][0]['reply']['title'] ?? null;
+
+            return true;
+        });
+
+        $this->assertSame(['Accept messages', 'Accepter'], $boutons);
     }
 }
