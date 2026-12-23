@@ -4683,6 +4683,7 @@
         "autre": "Posez une autre question…",
         "envoyer": "Demander",
         "enCours": "L’assistant lit le fil…",
+        "dejaEnCours": "Une question est déjà en cours.",
         "echec": "L’assistant n’a pas pu répondre. Vous pouvez reposer la question."
       },
       "etat": {

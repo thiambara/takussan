@@ -1,4 +1,4 @@
-/** « Ce que vous avez manqué » : ce que le résumé dit de sa lecture (TCK-3161, P261.06). */
+/** « Ce que vous avez manqué » : ce que le résumé dit de sa lecture (TCK-3161), et l'avis déjà donné (TCK-3165). */
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { doublerLApi } from '@/test/api-simulee';
@@ -54,5 +54,19 @@ describe('TCK-3161 — une lecture coupée se dit sous le résumé', () => {
     servirLeResume({ messages_lus: 20, premier_message_lu_id: 3, plus_anciens_non_lus: false });
     ouvrir();
     expect((await screen.findByTestId('resume-de-l-assistant')).textContent).not.toContain('n’a lu que');
+  });
+});
+
+describe('TCK-3165 — l’avis déjà donné ne se redemande pas', () => {
+  it('décidé : « Merci », aucun bouton ; en attente : « Utile »', async () => {
+    servirLeResume({}, { decision: 'rejected' });
+    const { unmount } = ouvrir();
+    expect((await screen.findByTestId('resume-de-l-assistant')).textContent).toContain('Merci pour votre avis');
+    expect(screen.queryByRole('button', { name: 'Utile' })).toBeNull();
+    unmount();
+
+    servirLeResume({}, { decision: null });
+    ouvrir();
+    expect(await screen.findByRole('button', { name: 'Utile' })).toBeTruthy();
   });
 });

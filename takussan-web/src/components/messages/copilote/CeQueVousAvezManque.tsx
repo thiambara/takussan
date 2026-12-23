@@ -104,7 +104,7 @@ export function CeQueVousAvezManque({ conversationId, fenetre, heureDe, onAllerA
             </Button>
             {resume?.suggestionId != null ? (
               <AvisSurLaProposition
-                donne={avisDonne}
+                donne={avisDonne || resume.decidee}
                 enCours={decider.isPending}
                 onAvis={(decision) => {
                   setAvisDonne(true);

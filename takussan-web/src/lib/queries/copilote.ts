@@ -70,6 +70,8 @@ export type EtatDeSorte<P> = {
   readonly portee: PorteeDeLaCoupure | null;
   readonly suggestionId: number | null;
   readonly proposition: P | null;
+  /** TCK-3165 — la suggestion est déjà décidée : son avis ne se redemande pas (l'API le refuserait, 409). */
+  readonly decidee: boolean;
 };
 
 export type EtatDuCopilote = {
@@ -98,7 +100,7 @@ export type PromesseRepere = {
   readonly echeance: string | null;
 };
 
-const AUCUN: EtatDeSorte<never> = { etat: 'aucun', code: null, portee: null, suggestionId: null, proposition: null };
+const AUCUN: EtatDeSorte<never> = { etat: 'aucun', code: null, portee: null, suggestionId: null, proposition: null, decidee: false };
 
 const ETATS: readonly EtatDUneSorte[] = ['aucun', 'en_cours', 'prete', 'refusee', 'echec'];
 
@@ -167,6 +169,7 @@ export function lireEtatDeSorte<P>(brut: unknown, lireProposition: (b: unknown) 
     portee,
     suggestionId: entier(o.suggestion_id) ?? entier(objet(o.suggestion)?.id),
     proposition,
+    decidee: texte(o.decision) !== null,
   };
 }
 
@@ -326,6 +329,9 @@ export function demanderLaTranscription(
 /** « Demander au fil » : la question, 500 caractères au plus (TCK-2975). */
 export const LONGUEUR_MAX_DE_LA_QUESTION = 500;
 
+/** Le refus d'une question posée pendant qu'une autre est en cours (409, TCK-3165). */
+export const QUESTION_EN_COURS = 'copilote.question_en_cours';
+
 export function usePoserUneQuestion(conversationId: number, utilisateurId: number | null | undefined) {
   return useApiMutation<unknown, { question: string }>(
     { path: cheminApi`/api/conversations/${conversationId}/copilote/question`, method: 'POST' },
@@ -336,7 +342,7 @@ export function usePoserUneQuestion(conversationId: number, utilisateurId: numbe
 /** « Utile » → `accepted`, « Pas utile » → `rejected` (TCK-2975, `SuggestionRecorder`). */
 export type AvisSurLaSuggestion = 'accepted' | 'rejected';
 
-/** TCK-2978 — `edited` porte `final` : le texte envoyé (brouillon) ou les champs de l'engagement créé (promesse). */
+/** TCK-2978 — `edited` porte `final` : le texte envoyé (brouillon) ou les champs de l'engagement créé (promesse), sans autre clé. */
 export type DecisionSurLaSuggestion =
   | { readonly suggestionId: number; readonly decision: AvisSurLaSuggestion }
   | { readonly suggestionId: number; readonly decision: 'edited'; readonly final: Record<string, unknown> };

@@ -4726,6 +4726,7 @@
         "autre": "Ask another question…",
         "envoyer": "Ask",
         "enCours": "The assistant is reading the thread…",
+        "dejaEnCours": "A question is already in progress.",
         "echec": "The assistant could not answer. You can ask again."
       },
       "etat": {
