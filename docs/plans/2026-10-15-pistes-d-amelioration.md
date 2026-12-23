@@ -6349,7 +6349,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'indemnité de départ anticipé s'engage et le bail se résilie sans le second facteur que « Résilier » exige
 - Réf : P276.04
-- Statut : validé — le personnel de l'agence engage (`early-termination`) et confirme (`early-termination/confirm`) une résiliation anticipée sous le même second facteur que `terminate` (403 `two_factor_required` sans 2FA), et le contrôleur entre dans la famille de la garde ; l'annulation, le locataire et le bailleur : inchangés ; tests : admin sans 2FA → 403 sur les deux gestes, avec → 201 et 200, locataire et bailleur sans 2FA → 201 ; spec : ADR-0033 § 8, amendée par la session
+- Statut : fait · TCK-3318
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Support/Security/ProtectedActions.php:128-149`, `takussan-api/app/Support/Security/PlatformAnyRouteExempt.php:290-292`, `takussan-api/routes/api/leases.php:39,57-59`, `takussan-api/app/Services/Lease/EarlyTerminationService.php`
 - Constat :
@@ -6365,6 +6365,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : étendre la règle aux gestes du personnel d'agence sur `early-termination`, et déclarer le contrôleur dans la famille. Le préavis du **locataire** passe par la même route et doit rester sans second facteur. Test : admin sans 2FA → 403, avec → 201 ; locataire et bailleur sans 2FA → 201.
 - Mesure (2026-12-23, 700d094c5, mesureur) : relu `FAMILY_CONTROLLERS` et `AGENCY_TWO_FACTOR` (sans `LeaseEarlyTerminationController`), `PlatformAnyRouteExempt` (ses trois actions en `NON_GARDE`), l'amendement de l'ADR-0033 § 8 et `features.md` ligne 245 ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), admin d'agence sans 2FA → `terminate` 403 `two_factor_required` ; sur le même bail `early-termination` 201, bail `terminating`, indemnité de 800 000 (loyer de 400 000) et sa facture ; à la date d'effet, facture passée à payée en base, `confirm` 200, bail `terminated`. Le constat tient ; l'indemnité dépend du bail, d'où l'écart avec les 400 000 du constat. Classement : V2, un admin sans 2FA emploie aujourd'hui ce chemin ; l'ADR ne nomme que `terminate` et la révision forcée, et il faut choisir quels gestes (`store`, `confirm`, annulation) et quels acteurs y entrent.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 83 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : exiger la 2FA sur un geste ouvert aujourd'hui sans elle ».
+- Mesure (2026-12-23, 7c022ea29, implementeur) : test écrit puis joué sur l'ancien code, admin sans second facteur → 201 sur `early-termination` au lieu de 403 ; après `LeaseEarlyTerminationEndpointTest` 10 verts, `ProtectedActionsCoverageTest` et sept classes voisines vertes ; quatre mutants rouges
 
 ### Pendant une fenêtre de maintenance, la confirmation d'un loyer payé est refusée au fournisseur, sans trace
 - Réf : P276.05
