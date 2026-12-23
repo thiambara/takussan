@@ -6388,7 +6388,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : le registre des routes de la plateforme décrit un pouvoir qui n'existe plus
 - Réf : P276.09
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Support/Security/PlatformAnyRouteExempt.php:115-147`, `takussan-api/app/Providers/AppServiceProvider.php:967-971`, `docs/adr/0033-le-telephone-verifie-est-un-identifiant-de-connexion.md` § 8
 - Constat :
@@ -6397,3 +6397,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Ce registre a aussi servi à ranger `LeaseEarlyTerminationController` sans que la question de l'agence soit posée (P276.04).
   - Établi comment : lecture et `grep`.
 - Piste : réécrire le motif pour dire ce que le code fait, ou retirer le registre si la garde n'a plus d'objet depuis l'ADR-0144.
+- Mesure (2026-12-23, 78074031f, mesureur) : relu `PlatformAnyRouteExempt` (motif et docblock), `Gate::before` et `User::agitEnConsole()` ; `tinker` en lecture croisant les 213 actions `NON_GARDE` avec les routes → 219 routes mutantes hors `api/admin`, où `Gate::before` ne vaut plus, et 3 dessous (`TagController@store`, `@update`, `@destroy`), où `RequireTwoFactor` juge déjà tout profil plateforme (lu) : le motif n'est donc exact pour aucune. `VuePlateformeDansLaConsoleSeuleTest` (7 verts : le super-admin sans profil reçoit 403 en modifiant un bien hors console) et `ProtectedActionsCoverageTest` (10 verts : seul un motif non vide est exigé, pas son texte), charge 8 sur 8 cœurs. L'ADR-0033 § 8 et le docblock de cette garde portent la même phrase périmée. Le constat tient ; l'autorisation propre à chaque route n'a pas été relue. Classement : A6, un texte contredit le code et l'ADR-0144 ; correctif : réécrire le motif et les docblocks (hors console, `Gate::before` n'ouvre plus rien au super-admin, et l'entrée ne prouve pas que la route est bien autorisée), avec une note datée à l'ADR-0033 § 8, sans changer ni les listes ni la garde. Retirer le registre, l'autre option de la piste, est exclu : ce serait défaire la décision (b) du porteur (V6).
