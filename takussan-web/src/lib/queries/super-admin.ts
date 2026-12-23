@@ -1426,6 +1426,12 @@ export async function postAdminAiEvaluationSuite(): Promise<AdminAiEvaluationRes
   return appelBff<AdminAiEvaluationResponse>('/api/super-admin/ai/evaluations/suite', { method: 'POST' });
 }
 
+/** P274.05 — l'évaluation à montrer d'un candidat : en cours, sinon la dernière terminée ; `null` s'il n'y en a pas. */
+export async function fetchAdminAiEvaluationLatest(role: AiModelRole, provider: string, model: string): Promise<AdminAiEvaluationSuiteResponse> {
+  const qs = new URLSearchParams({ role, provider, model });
+  return appelBff<AdminAiEvaluationSuiteResponse>(cheminApi`/api/super-admin/ai/evaluations/latest${requete(qs)}`);
+}
+
 export async function fetchAdminAiEvaluation(id: number): Promise<AdminAiEvaluationResponse> {
   return appelBff<AdminAiEvaluationResponse>(cheminApi`/api/super-admin/ai/evaluations/${id}`);
 }

@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
-import { fetchAdminAiEvaluation, postAdminAiEvaluation, putAdminAiRole } from '@/lib/queries/super-admin';
+import { fetchAdminAiEvaluation, fetchAdminAiEvaluationLatest, postAdminAiEvaluation, putAdminAiRole } from '@/lib/queries/super-admin';
 import { SUPER_ADMIN } from '@/test/habilitations';
 import { rendre } from '@/test/rendu';
 import type { AiEvaluationRun, AiProvider, AiRoleRow } from '@/types/super-admin';
@@ -12,6 +12,7 @@ vi.mock('@/lib/queries/super-admin', () => ({
   putAdminAiRole: vi.fn(),
   postAdminAiEvaluation: vi.fn(),
   fetchAdminAiEvaluation: vi.fn(),
+  fetchAdminAiEvaluationLatest: vi.fn(),
 }));
 
 const run: AiEvaluationRun = {
@@ -42,6 +43,7 @@ describe('chaîne d’un rôle (TCK-2385)', () => {
     vi.mocked(postAdminAiEvaluation).mockReset();
     vi.mocked(fetchAdminAiEvaluation).mockReset();
     vi.mocked(putAdminAiRole).mockReset();
+    vi.mocked(fetchAdminAiEvaluationLatest).mockReset().mockResolvedValue({ data: null });
   });
 
   it('sans fournisseur sélectionnable à ajouter, le maillon ne s’ajoute pas (TCK-2450)', () => {
@@ -73,6 +75,40 @@ describe('chaîne d’un rôle (TCK-2385)', () => {
 
     await userEvent.type(screen.getByLabelText('Motif de la dérogation'), 'Panne prolongée');
     expect(appliquer).toBeEnabled();
+  });
+
+  it('rouvert, relit la dernière évaluation du candidat, avec sa date, sans la relancer (P274.05)', async () => {
+    vi.mocked(fetchAdminAiEvaluationLatest).mockResolvedValue({ data: { ...run, created_at: '2026-11-01T02:30:00+00:00' } });
+    renderDialog();
+
+    expect(await screen.findByText('Le candidat est sous la référence.')).toBeInTheDocument();
+    expect(screen.getByText(/^Lancée le 1 nov\. 2026/)).toBeInTheDocument();
+    expect(fetchAdminAiEvaluationLatest).toHaveBeenCalledWith('extraction', 'anthropic', 'modele-a');
+    expect(postAdminAiEvaluation).not.toHaveBeenCalled();
+    // Ce modèle est déjà en place : l'API ne le rejuge pas, l'écran non plus.
+    expect(screen.getByRole('button', { name: 'Appliquer' })).toBeEnabled();
+  });
+
+  it('rouvert pendant l’évaluation, dit qu’elle tourne et bloque un second lancement (P274.05)', async () => {
+    vi.mocked(fetchAdminAiEvaluationLatest).mockResolvedValue({ data: { ...run, status: 'running', below_baseline: null, report: null } });
+    renderDialog();
+
+    expect(await screen.findByText('Évaluation en cours…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Évaluer le premier maillon' })).toBeDisabled();
+  });
+
+  it('un secours retiré garde le résultat du premier maillon (P274.05)', async () => {
+    vi.mocked(postAdminAiEvaluation).mockResolvedValue({ data: run });
+    vi.mocked(fetchAdminAiEvaluation).mockResolvedValue({ data: run });
+    renderDialog(undefined, undefined, { chain: [{ provider: 'anthropic', model: 'modele-a', max_tokens: 1000 }, { provider: 'anthropic', model: 'modele-b', max_tokens: null }] });
+    await userEvent.click(screen.getByRole('button', { name: 'Évaluer le premier maillon' }));
+    expect(await screen.findByText('Le candidat est sous la référence.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retirer' })[1]);
+
+    expect(screen.getByText('Le candidat est sous la référence.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Motif de la dérogation')).toBeInTheDocument();
+    expect(postAdminAiEvaluation).toHaveBeenCalledTimes(1);
   });
 
   it('dit le délai laissé à chaque maillon, et avertit sous 10 s sans bloquer (P274.03)', async () => {

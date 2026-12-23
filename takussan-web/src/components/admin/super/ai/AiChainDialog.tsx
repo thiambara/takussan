@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { usePeutAgir } from '@/components/admin/super/briques/Geste';
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
-import { fetchAdminAiEvaluation, postAdminAiEvaluation, putAdminAiRole } from '@/lib/queries/super-admin';
+import { fetchAdminAiEvaluation, fetchAdminAiEvaluationLatest, postAdminAiEvaluation, putAdminAiRole } from '@/lib/queries/super-admin';
 import type { AiEvaluationStatus, AiModelLink, AiProvider, AiRoleRow } from '@/types/super-admin';
 import { lireNombre } from '@/lib/clavier';
 import { cn } from '@/lib/utils';
@@ -43,6 +43,8 @@ const ERREURS_CONNUES = { 'ai.eval.job_lost': 'jobLost', 'ai.eval.job_failed': '
 /** P274.03 — sous ce délai, une réponse ordinaire risque d'être coupée : on avertit, sans rien interdire. */
 const DELAI_COURT_SECONDES = 10;
 
+const memeModele = (a: AiModelLink | undefined, b: AiModelLink | undefined) => a?.provider === b?.provider && a?.model === b?.model;
+
 /**
  * TCK-2385 — la chaîne d'un rôle se réordonne ici, et changer de modèle n'est jamais un simple menu :
  * le premier maillon s'évalue (« en place / candidat »), et le bouton d'application suit le verdict.
@@ -52,6 +54,8 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   const tAi = useTranslations('superAdmin.pages.ai');
   const tRoles = useTranslations('superAdmin.pages.ai.roles');
   const fmt = useFormatteurs();
+  const format = useFormatter();
+  const tSuite = useTranslations('superAdmin.pages.ai.suite');
   const libelleDUsage = useLibelleDUsage();
   const messageErreur = useMessageErreurApi();
   const garde = useGardeDoubleFacteur();
@@ -78,9 +82,19 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
     enabled: runId !== null,
     refetchInterval: (q) => (q.state.data && ['queued', 'running'].includes(q.state.data.data.status) ? 2000 : false),
   });
+  // P274.05 — sans évaluation lancée ici, celle que l'API garde pour ce candidat : fermer le dialogue ne la perd pas, et
+  // le refus d'affectation (`latestFor`) la lit. Toujours relue à l'ouverture : elle a pu finir entre-temps.
+  const premier = chain[0];
+  const gardee = useQuery({
+    queryKey: ['super-admin', 'ai', 'evaluation', 'latest', row.role, premier?.provider, premier?.model],
+    queryFn: () => fetchAdminAiEvaluationLatest(row.role, premier.provider, premier.model),
+    enabled: runId === null && Boolean(premier?.provider && premier.model),
+    staleTime: 0,
+    refetchInterval: (q) => (q.state.data?.data && ['queued', 'running'].includes(q.state.data.data.status) ? 2000 : false),
+  });
   // Une évaluation qui n'est plus celle du premier maillon (le maillon a changé pendant qu'elle
   // tournait, ou sa réponse est arrivée après coup) ne dit rien du candidat affiché : on l'ignore.
-  const brute = evaluation.data?.data;
+  const brute = runId !== null ? evaluation.data?.data : gardee.data?.data;
   const run = brute && brute.candidate?.provider === chain[0]?.provider && brute.candidate?.model === chain[0]?.model ? brute : undefined;
   const enCours = run !== undefined && ['queued', 'running'].includes(run.status);
   const nombre = (valeur: number) => fmt.nombre(valeur, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -89,13 +103,16 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   const nonEvalues = run?.status === 'done' ? (run.report?.not_evaluated ?? []) : [];
   const nommer = (coupes: boolean) => nonEvalues.filter((u) => (u.error_code === 'ai.evaluation_usage_disabled') === coupes).map((u) => libelleDUsage(u.usage)).join(', ');
   const below = run?.status === 'done' && run.below_baseline === true;
-  const motifRequis = below || motifExige;
+  // Une évaluation relue n'exige rien d'un premier maillon déjà en place : l'API ne le rejuge pas.
+  const dejaEnPlace = memeModele(chain[0], row.chain[0]);
+  const motifRequis = motifExige || (below && (runId !== null || !dejaEnPlace));
 
   const evaluate = useMutation({
     mutationFn: () => avecGardeDoubleFacteur(() => postAdminAiEvaluation({ role: row.role, ...chain[0], chain_length: Math.max(1, maillonsJoues) }), garde),
     onSuccess: (response) => {
       setError(null);
       setRunId(response.data.id);
+      void queryClient.invalidateQueries({ queryKey: ['super-admin', 'ai', 'evaluation', 'latest', row.role] });
     },
     onError: (e) => setError(messageErreur(e)),
   });
@@ -117,24 +134,23 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
   });
   const canSave = chain.length > 0 && !save.isPending && (!motifRequis || overrideReason.trim() !== '');
 
-  // Toute modification du premier maillon rend l'évaluation (et le refus qu'elle a pu valoir) caduque.
-  const oublierEvaluation = () => {
-    setRunId(null);
-    setMotifExige(false);
+  // Un premier maillon d'un autre modèle rend l'évaluation (et le refus qu'elle a pu valoir) caduque ; toucher aux secours,
+  // non (P274.05). Le plafond de jetons n'y change rien : le refus d'affectation ne le lit pas.
+  const changer = (next: AiModelLink[]) => {
+    setError(null);
+    setChain(next);
+    if (!memeModele(chain[0], next[0])) {
+      setRunId(null);
+      setMotifExige(false);
+    }
   };
   const update = (index: number, patch: Partial<AiModelLink>) => {
-    setError(null);
-    setChain((current) => current.map((link, i) => (i === index ? { ...link, ...patch } : link)));
-    if (index === 0) oublierEvaluation();
+    changer(chain.map((link, i) => (i === index ? { ...link, ...patch } : link)));
   };
   const move = (index: number, delta: number) => {
-    setError(null);
-    setChain((current) => {
-      const next = [...current];
-      [next[index], next[index + delta]] = [next[index + delta], next[index]];
-      return next;
-    });
-    oublierEvaluation();
+    const next = [...chain];
+    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    changer(next);
   };
 
   const libelleVerdict = !below
@@ -210,7 +226,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
                     size="sm"
                     variant="ghost"
                     disabled={chain.length === 1}
-                    onClick={() => { setError(null); setChain((c) => c.filter((_, i) => i !== index)); oublierEvaluation(); }}
+                    onClick={() => changer(chain.filter((_, i) => i !== index))}
                     aria-label={t('remove')}
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
@@ -226,8 +242,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
           disabled={chain.length >= 5 || premierSelectionnable === undefined}
           onClick={() => {
             if (!premierSelectionnable) return;
-            setError(null);
-            setChain((c) => [...c, { provider: premierSelectionnable.key, model: premierSelectionnable.models[0] ?? '', max_tokens: null }]);
+            changer([...chain, { provider: premierSelectionnable.key, model: premierSelectionnable.models[0] ?? '', max_tokens: null }]);
           }}
         >
           <Plus className="size-4" aria-hidden="true" /> {t('add')}
@@ -242,6 +257,7 @@ export function AiChainDialog({ open, onOpenChange, row, providers }: Props) {
           </div>
           {run ? <StatusBadge label={tAi(`evaluationStatus.${run.status}`)} tone={TON_PAR_STATUT[run.status]} /> : null}
           {run ? <p className="text-xs text-muted-foreground">{t('evaluatedCandidate', { model: `${run.candidate?.provider} · ${run.candidate?.model}` })}</p> : null}
+          {run?.created_at ? <p className="text-xs text-muted-foreground">{tSuite('startedAt', { date: format.dateTime(new Date(run.created_at), { dateStyle: 'medium', timeStyle: 'short' }) })}</p> : null}
           {enCours ? <p className="text-sm text-muted-foreground" role="status">{t('evaluating')}</p> : null}
           {evaluation.isError ? <p className="text-sm text-destructive" role="alert">{messageErreur(evaluation.error)}</p> : null}
           {run?.status === 'failed' ? (
