@@ -3957,7 +3957,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Bien supprimé : les liens publics de ses documents répondent toujours, et l'agence ne peut plus les révoquer
 - Réf : P260.04
-- Statut : validé — supprimer un bien, un bail ou une fiche client révoque les liens publics de ses documents, et un lien dont le porteur est déjà supprimé rend 410 ; la restauration ne les rouvre pas ; l'agence lit et révoque les liens d'un document au porteur supprimé ; test : les trois porteurs, un collègue qui liste et révoque, puis la restauration → toujours 410
+- Statut : fait · TCK-3202
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:119-141,172-178,259-268`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`
 - Constat :
@@ -3969,6 +3969,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : lire le porteur corbeille comprise pour lister et révoquer, et décider si un lien se ferme avec son porteur. Test : bien supprimé, un collègue révoque → 204, puis le lien rend 410.
 - Mesure (2026-12-23, 822e27c89, mesureur) : relu `share`, `agencyOf` et `validate` ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs), lien d'un admin, puis porteur supprimé → lecture et téléchargement publics 200 ; un autre admin 403 à la liste et à la révocation ; le téléverseur 200 et 204 ; le bailleur 403 et 403. Le point « à vérifier » l'est : un bail et une fiche client supprimés rendent exactement les mêmes codes. Classement : V3, aucun texte ne dit si l'accès public survit au porteur, et le correctif change qui atteint les liens d'un document au porteur supprimé, comme P257.02.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : un lien public doit-il se fermer avec son bien, son bail ou sa fiche ».
+- Mesure (2026-12-23, 1e157108e, implementeur) : tests écrits d'abord, sur un bien, un bail et une fiche client : porteur supprimé → lien 200, collègue 403 à la liste (12 rouges). Après correctif : la suppression révoque les liens ; un porteur déjà supprimé rend 410 à la lecture et au téléchargement ; la restauration laisse 410 dans les deux cas ; un collègue liste et révoque, et personne ne crée plus de lien vers un document au porteur supprimé ; une autre agence et le téléverseur parti restent à 403. `LiensDuPorteurSupprimeTest` : 12 verts, et 90 tests voisins des liens et des documents ; six ablations, six rouges.
 
 ### Restaurer une ancienne version garde l'échéance de la version remplacée : une pièce qui expire dans 5 jours s'affiche valable un an
 - Réf : P260.05
