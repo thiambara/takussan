@@ -1,7 +1,7 @@
 ---
 id: TCK-3237
 title: "La reprise d'un bien qui porte un document ou une tâche passe par le support"
-status: todo
+status: done
 phase: P1
 family: bug
 estimate: S
@@ -42,14 +42,14 @@ Réf : **P265.07** du fichier de pistes. Règle : ADR-0079, amendement du 2026-1
 
 ## Delta à produire
 
-- [ ] Documents et tâches dans `RadarMandateTakeBack::transferable()`.
-- [ ] Garde : toute table liée à un bien est classée.
+- [x] Documents et tâches dans `RadarMandateTakeBack::transferable()`.
+- [x] Garde : toute table liée à un bien est classée.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Un document seul, une tâche seule → 409 avant tout SMS, et les biens restent sous mandat.
-- [ ] AC2 — Un bien sans gestion se reprend.
-- [ ] AC3 — Une table neuve liée à un bien, par clé, par nom de colonne ou par lien polymorphe, rougit tant qu'elle n'est pas classée.
+- [x] AC1 — Un document seul, une tâche seule → 409 avant tout SMS, et les biens restent sous mandat.
+- [x] AC2 — Un bien sans gestion se reprend.
+- [x] AC3 — Une table neuve liée à un bien, par clé, par nom de colonne ou par lien polymorphe, rougit tant qu'elle n'est pas classée.
 
 ## Hors périmètre
 
@@ -57,4 +57,7 @@ Réf : **P265.07** du fichier de pistes. Règle : ADR-0079, amendement du 2026-1
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- La garde lit le schéma de la base de test : clés étrangères vers `properties`, colonnes en `property_id(s)`, et tout couple
+  `x_type` / `x_id`. Ce qui renvoie au support se lit dans les constantes du service, pas dans une seconde liste.
+- Un document ou une tâche supprimés (corbeille) comptent aussi, comme les autres tables de gestion, lues sans filtre.
+- Ablation : `documents` retiré de `MANAGEMENT_MORPHS`, le cas « un document » et la garde rougissent.

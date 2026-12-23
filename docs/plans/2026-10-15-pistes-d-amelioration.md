@@ -4724,7 +4724,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La reprise laisse les tâches sans lecteur et donne à l'annonceur les documents internes du bien
 - Réf : P265.07
-- Statut : validé — un bien qui porte un document ou une tâche renvoie la reprise au support, comme le reste de la gestion (409 `radar.claim.mandate_support_required`, avant l'envoi du code) ; rien n'est transmis ni perdu ; garde : un test énumère les tables liées à un bien, colonnes polymorphes comprises, et exige que chacune soit classée ; tests : document seul, tâche seule → 409, bien sans gestion → reprise ; spec : ADR-0079, amendée par la session
+- Statut : fait · TCK-3237
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/RadarMandateTakeBack.php:53,65-80,100-150`
 - Constat :
@@ -4736,6 +4736,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : décider pour chacun des deux : renvoyer au support comme le reste de la gestion, ou écrire ce que deviennent la tâche et le document. Garde : un test qui énumère les tables liées à un bien, colonnes polymorphes comprises, et exige que chacune soit classée.
 - Mesure (2026-12-23, 550d100e1, mesureur) : relu `takeBack()` et `MANAGEMENT_TABLES` : ni `tasks` ni `documents` ; test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), tâche et document posés sur le bien par un agent de l'espace des mandats : avant, 200 pour l'agent et le gérant sur les deux ; après la reprise, tâche 403 pour l'agent, le gérant et l'annonceur, absente de leurs trois listes ; document 200 pour l'annonceur, 403 pour l'agent qui l'a déposé et pour le gérant → le constat tient. Classement : V3, le correctif décide qui lit ces documents, et ADR-0079 (amendement, § 3 et § 4) ne dit rien de ces deux objets : renvoyer au support ou écrire leur sort est un choix (V7).
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 54 de la liste ; statut précédent : « retenu · à valider — V3 : des documents internes passent à l'annonceur ; le sort des tâches et des documents est à décider (V7) ».
+- Mesure (2026-12-23, c02c1a316, implementeur) : avant correctif, un document seul ou une tâche seule sur un bien sous mandat → page `new` et reprise ouverte (2 tests rouges) → `transferable()` les compte : page `mandate_support`, envoi du code 409 `radar.claim.mandate_support_required`, aucun SMS, biens toujours sous mandat ; la garde classe chaque colonne du schéma liée à un bien, liens polymorphes compris. `RadarMandateLinkedTablesTest` : 4 tests verts, 2 rouges par ablation de `documents` ; `RadarMandateTakeBackTest` : 32 verts.
 
 ### Une demande de contact en cours pendant la reprise reste dans l'espace des mandats
 - Réf : P265.08
