@@ -3539,7 +3539,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Tout le personnel lit les factures d'intervention, alors que la policy écrit que seuls les détenteurs de `payouts.create` les lisent
 - Réf : P257.09
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ServiceProviderBillController.php:150-170`, `takussan-api/app/Policies/ServiceProviderBillPolicy.php`, `takussan-api/app/Services/Lecture/ReversementsLisibles.php`
 - Constat :
@@ -3548,10 +3548,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Liste et fiche sont cohérentes entre elles ; ADR-0039 § 8 ne dit pas qui lit. On ne sait donc pas lequel, du code ou du commentaire, est faux (lu).
   - Établi comment : lecture des deux règles, puis requêtes HTTP avec un rôle personnalisé.
 - Piste : trancher la règle, puis l'écrire dans un module `FacturesDInterventionLisibles` à deux faces, au test de parité. À défaut, corriger le commentaire.
+- Mesure (2026-12-23, 92f329147, mesureur) : relu `ServiceProviderBillController::visibleTo` (tout le personnel de l'agence, hors brouillon), le docblock de `ServiceProviderBillPolicy` et `ReversementsLisibles` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), facture à valider → agent réduit à `properties.create` : liste 1 ligne, fiche 200, PDF 200, `validate` 403, reversement de la même agence 403 ; bailleur et agent parti : liste vide, fiche et PDF 404. Le constat tient, mais la règle est écrite, contrairement à ce qu'il dit : l'ADR-0099 (amendement du 2026-11-15, point 4) nomme lecteurs de la fiche « le prestataire de la facture, brouillon compris ; le personnel de l'agence, hors brouillon », le docblock de `downloadPdf` la répète, et l'ADR-0138 dit que la liste et la fiche partagent déjà une seule règle. C'est donc la phrase d'en-tête de la policy (« qui détient `payouts.create` les lit ») qui est fausse. Classement : A6, corriger ce seul commentaire : le personnel lit hors brouillon, `payouts.create` garde la validation, le rejet et le paiement ; aucun droit ne change, et restreindre la lecture serait une autre piste (V2).
 
 ### Biens, demandes de contact, invitations et bailleurs écrivent leur règle de lecture deux fois, hors du test de parité
 - Réf : P257.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : qui lit une invitation sans agence, que la fiche ouvre à tout admin d'agence
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Property/PropertyListScope.php`, `takussan-api/app/Policies/PropertyPolicy.php`, `takussan-api/app/Policies/PropertyContactLeadPolicy.php:87`, `takussan-api/app/Http/Controllers/Api/InvitationController.php:162`, `takussan-api/app/Policies/InvitationPolicy.php`, `takussan-api/app/Http/Controllers/Api/OwnerProfileController.php:295`, `takussan-api/tests/Feature/Lecture/ListeEtFicheParityTest.php`
 - Constat :
@@ -3560,10 +3561,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - C'est donc une garde qui manque, pas un défaut.
   - Établi comment : liste et fiche de chaque ligne demandées par chaque compte, verdicts comparés.
 - Piste : ajouter d'abord ces modèles au test de parité ; ne les passer en module `…Lisibles` que lorsqu'une règle change.
+- Mesure (2026-12-23, 92f329147, mesureur) : relu `PropertyListScope`, `PropertyPolicy::view`, `PropertyContactLeadPolicy`, `InvitationController::visibleScope`, `InvitationPolicy::view`, `OwnerProfileController` et `OwnerProfilePolicy` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), dix comptes, liste et fiche par HTTP → biens (22, archivés demandés, hors corbeille) et demandes de contact (18) : aucun écart ; invitations (18, dont 9 sans agence) : **9 écarts**, l'admin d'agence ouvre en fiche toute invitation sans agence, que sa liste ne rend pas ; rejoué sur une invitation `super_admin` émise par un super-admin, sa fiche rend 200 avec l'adresse de l'invité à l'admin de A, et 403 aux autres comptes d'agence ; bailleurs : l'agent les liste et leur fiche lui rend 403, écart voulu et écrit dans `OwnerProfilePolicy::viewDetail`, donc hors d'une parité simple. L'absence de garde tient, mais « aucun écart sur les trois premiers » est inexact. Classement : V3, le test de parité rougirait sur les invitations tant qu'on n'a pas dit qui lit l'adresse d'un invité de la plateforme, et `InvitationPolicyTest` fige l'ouverture actuelle en écrivant que la resserrer doit être une décision ; l'ajout des biens et des demandes de contact au test serait A5 seul, mais l'entrée ne se scinde pas ici.
 
 ### Le reversement ne sert aucune aptitude, et son écran recalcule des droits qui ne sont pas tout à fait ceux de l'API
 - Réf : P257.11
-- Statut : à mesurer
+- Statut : retenu · à valider — V7, V1 : quels gestes le dialogue du reversement offre, et à qui
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/PayoutDetailDialog.tsx:89-109`, `takussan-api/app/Policies/PayoutPolicy.php:47-67`, `takussan-api/app/Services/Model/PayoutService.php:386-408`
 - Constat :
@@ -3572,10 +3574,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Second écart : l'API annule tout reversement ni payé ni déjà annulé, donc aussi `awaiting_approval` et `failed` ; ce dialogue n'agit que sur `pending`, `scheduled` et `processing` (lu, non joué). L'écran « Argent » offre un refus (`takussan-web/src/components/admin/finances/argent/gestes.tsx:34`) : qu'il couvre les deux statuts reste à vérifier.
   - Établi comment : lecture comparée de l'écran, de la policy et du service ; rien n'a été joué.
 - Piste : `abilities` du reversement (approuver, payer, annuler, marquer en échec), quatre yeux compris, et l'écran les lit ; test « aptitude = verdict du geste ».
+- Mesure (2026-12-23, 92f329147, mesureur) : relu `PayoutDetailDialog.tsx`, `ReversementsAApprouver.tsx`, `PayoutPolicy`, `PayoutService` (`markProcessed`, `markFailed`, `cancel`) et `PayoutResource` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), reversement de l'agence dans chacun des sept statuts → aucune clé `abilities` ; l'émetteur resté agent, sans `payouts.create`, reçoit les mêmes réponses que l'admin : `cancel` 200 sur `awaiting_approval`, `pending`, `scheduled`, `processing` et `failed`, 422 sur `completed` et `cancelled` ; `mark-failed` et `mark-processed` 200 sur `pending`, `scheduled` et `processing` ; `mark-failed` rend aussi 200 sur un reversement déjà `failed`. Les deux écarts, « non joués » jusqu'ici côté API, le sont ; écrans lus, non joués. « À vérifier » levé en partie : la file « À approuver » offre « Refuser » sur `awaiting_approval`, à l'émetteur compris ; je n'ai pas trouvé de geste d'agence pour annuler un `failed`. Classement : V7 et V1, l'ADR-0139 donne la forme, mais lire telles quelles les réponses de l'API ouvrirait dans ce dialogue des gestes d'argent neufs (annuler un échec, agir sans `payouts.create`), et le dialogue explique aujourd'hui les quatre yeux par un bouton grisé et une phrase au lieu de le cacher : ce choix reste à trancher.
 
 ### Petites améliorations : listes dont les gestes ne lisent pas d'aptitude
 - Réf : P257.12
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/reservations/appel-du-client.ts:63`, `takussan-web/src/components/visits/client/MesVisites.tsx`, `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx`
 - Constat :
@@ -3587,3 +3590,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Aucun refus n'a été constaté sur ces écrans : à vérifier cas par cas.
   - Établi comment : lecture des conditions de rendu.
 - Piste : servir les aptitudes dans ces listes au prochain passage sur chacune, sans chantier dédié.
+- Mesure (2026-12-23, 92f329147, mesureur) : relu les quatre écrans, `GestesDeLaReservation::annulable`, `GestesDeLaVisite`, `PropertyVisitPolicy::gere` et `PayoutService::createForBill` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs) → réservation, client : la règle de `clientPeutAnnuler` et l'API s'accordent sur 18 cas (six statuts, début passé, du jour, à venir) ; visite confirmée à venir : annuler et proposer permis au demandeur, par son compte comme par sa fiche ; fiche client : `manage` vrai et `confirm` 200 pour l'admin, `manage` vrai pour l'agent ; factures d'intervention, **deux refus constatés** : après « Payer le prestataire » (201), la ligne reste `validated`, `imputed_payout_id` nul, donc le bouton reste offert et le second appel rend 409 `service_provider_bill.already_in_payout` ; et le membre du personnel qui est aussi le prestataire se voit offrir « Valider », que l'API refuse (403 `segregation.approve`) ; rendu lu, non joué. Le constat tient pour les quatre listes, avec un défaut visible pour la seule table des factures. Classement : A1, l'ADR-0139 § 5 écrit qu'une liste ne porte un geste que si sa ressource sert `abilities` à la demande ; ne disparaissent que des gestes que l'API refuse, sans droit ni montant changé ; commencer par la facture (`validate`, `reject`, `pay`, reversement en cours compris).
