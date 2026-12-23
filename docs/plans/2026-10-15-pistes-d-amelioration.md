@@ -3732,7 +3732,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un filtre « Du / Au » rend des paiements ni dus ni payés dans la période
 - Réf : P258.06
-- Statut : validé — « Du / Au » borne un paiement encaissé, même en partie, par sa date de paiement, et un paiement en attente ou en échec par son échéance ; les deux bornes portent sur la même date ; garde : le loyer de septembre payé en décembre reste hors de novembre, et l'échéance due le 5 novembre y entre
+- Statut : fait · TCK-3194
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentHistory.php:138-161`, `takussan-web/src/components/payments/PaymentsHistoryTable.tsx:65-79`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:112-124`
 - Constat :
@@ -3744,6 +3744,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : juger les deux bornes sur la même date, `(paiement entre) OU (période entre)`. Dire ensuite si les statuts non payés se bornent par `due_date`. Garde : le loyer de septembre payé en décembre reste hors de novembre.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentHistory::select` et `bornesSelonLeStatut` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), filtre du 1er au 30 novembre → le loyer de septembre payé le 10 décembre sort, en `paid` comme en `partially_paid` ; en `pending`, l'échéance due le 5 décembre (période de novembre) sort et celle due le 5 novembre (période d'octobre) manque ; l'acompte de réservation, lu seulement par l'explorateur, est joué : créé en septembre et payé en décembre, il sort aussi. Classement : V1, le correctif change les lignes et les totaux « En attente » et « Échoué », et la piste laisse ouvert le choix entre `due_date` et `period_start`.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : quelles échéances entrent dans les totaux d'une période, et par quelle date borner les statuts non payés ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : loyer de septembre payé en décembre présent en novembre, échéance due le 5 novembre absente, 4 rouges sur 10 → les deux bornes jugent la même date, `paid_at` pour un paiement encaissé même en partie, `due_date` pour le reste (création pour une réservation en attente) ; 28 tests verts, `TimestampDayRangeTest` compris.
 
 ### Deux confirmations simultanées peuvent rapprocher deux lignes de banque du même paiement
 - Réf : P258.07
