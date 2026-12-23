@@ -7,6 +7,7 @@
  * Column names follow `docs/models-spec.md §21` (spec is source of truth) —
  * `requester_id`, `assigned_to`, `actual_cost`.
  */
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
 
 export type MaintenanceStatus =
   | 'open'
@@ -278,7 +279,7 @@ export interface MaintenanceRescheduleRequest {
 }
 
 /** TCK-2919 — `GET /api/owner/maintenance-summary` (ADR-0120 § 4), un bien de `by_property`. */
-export interface BilanDUnBien {
+export interface BilanDUnBien extends AvecAutresDevises<'charged_amount'> {
   readonly property: { readonly id: number; readonly title: string | null };
   readonly total: number;
   readonly closed: number;
@@ -289,7 +290,7 @@ export interface BilanDUnBien {
  * TCK-2919 — le bilan « Depuis janvier » du bailleur : les interventions signalées depuis `since`
  * (hors annulées), les closes, et ce qui lui a été imputé (factures refacturables validées ou payées).
  */
-export interface BilanDesInterventionsDuBailleur {
+export interface BilanDesInterventionsDuBailleur extends AvecAutresDevises<'charged_amount'> {
   readonly since: string;
   readonly total: number;
   readonly closed: number;

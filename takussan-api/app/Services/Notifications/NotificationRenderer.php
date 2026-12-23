@@ -163,6 +163,26 @@ class NotificationRenderer
         ];
     }
 
+    /**
+     * TCK-3240 (P268.08) — plusieurs montants dans UN paramètre `money` : `$first` d'abord, puis les autres
+     * devises par code, sans conversion ni somme (« 100 000 F et 1 000 € ») ; un montant nul se tait, sauf à
+     * n'avoir que lui.
+     *
+     * @param  array<string, float>  $byCurrency  devise → montant
+     * @return array{amount: string, currency: string, others?: list<array{amount: string, currency: string}>}
+     */
+    public static function moneyByCurrency(array $byCurrency, string $first): array
+    {
+        ksort($byCurrency);
+        $amounts = array_filter([$first => $byCurrency[$first] ?? 0.0] + $byCurrency, fn (float $amount): bool => round($amount, 2) !== 0.0);
+        if ($amounts === []) {
+            return self::money(0, $first);
+        }
+        $money = array_map(fn (string $currency): array => self::money($amounts[$currency], $currency), array_keys($amounts));
+
+        return array_shift($money) + ($money === [] ? [] : ['others' => $money]);
+    }
+
     private function key(NotificationCode $code, array $params, string $locale, string $surface): string
     {
         $base = 'notifications.codes.'.$code->value.'.';
@@ -346,7 +366,12 @@ class NotificationRenderer
         }
         $currency = Currency::tryFrom((string) ($value['currency'] ?? '')) ?? Currency::XOF;
 
-        return $this->currency->format((float) $value['amount'], $currency, $locale);
+        $amount = $this->currency->format((float) $value['amount'], $currency, $locale);
+        foreach ($value['others'] ?? [] as $other) {
+            $amount = __('notifications.amounts_and', ['first' => $amount, 'second' => $this->formatMoney($other, $locale)], $locale);
+        }
+
+        return $amount;
     }
 
     /**
