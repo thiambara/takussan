@@ -29005,6 +29005,7 @@
     "guideOf": "Lire le guide de {place}",
     "allNeighbourhoods": "Tous les quartiers de {city}",
     "metaDescription": "{count, plural, =0 {Le guide de {place}} one {# annonce en ligne à {place}} other {# annonces en ligne à {place}}} : prix, quartiers et agences actives.",
+    "facetMetaDescription": "{count, plural, =1 {{title} : # annonce en ligne.} other {{title} : # annonces en ligne.}}",
     "heading": {
       "none": "Immobilier à {place}",
       "rent": {

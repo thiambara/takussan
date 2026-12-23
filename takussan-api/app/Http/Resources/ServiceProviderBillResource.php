@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Services\Maintenance\GestesDeLaFactureDIntervention;
 use App\Services\Media\PrivateMediaAccess;
 use Illuminate\Http\Request;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -10,6 +11,22 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 /** TCK-594 (ADR-0039 §8) — la facture d'intervention. */
 class ServiceProviderBillResource extends BaseResource
 {
+    /** @var array<string, bool>|null */
+    private ?array $gestes = null;
+
+    /**
+     * P257.12 (TCK-3135, ADR-0139) — les gestes du lecteur, jugés par le contrôleur
+     * ({@see GestesDeLaFactureDIntervention}) : la fiche toujours, une ligne de liste sur `include=abilities`.
+     *
+     * @param  array<string, bool>|null  $gestes
+     */
+    public function avecGestes(?array $gestes): static
+    {
+        $this->gestes = $gestes;
+
+        return $this;
+    }
+
     public function toArray(Request $request): array
     {
         return [
@@ -46,6 +63,7 @@ class ServiceProviderBillResource extends BaseResource
                 'id' => $this->property->id,
                 'title' => $this->property->title,
             ]),
+            'abilities' => $this->when($this->gestes !== null, fn (): ?array => $this->gestes),
         ];
     }
 

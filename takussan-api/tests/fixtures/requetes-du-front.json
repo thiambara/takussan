@@ -109,7 +109,7 @@
         "fields[bookings]": "id,reference_number,status,start_date,end_date,total_amount,deposit_amount,currency,created_at,property_id,customer_id,agency_id,kind,list_price_at_booking,expires_at,expired_at,security_deposit_months",
         "fields[properties]": "id,title,slug,price,currency,contract_type,rent_period",
         "filter[status]": "pending,confirmed",
-        "include": "property",
+        "include": "property,abilities",
         "sort": "-created_at",
         "page": "1",
         "per_page": "30"
@@ -124,6 +124,19 @@
         "filter[search]": "Sarr",
         "filter[property_id]": "1",
         "filter[customer_id]": "1"
+      }
+    },
+    {
+      "source": "useServiceProviderBills(agence, gestes)",
+      "acteur": "agence",
+      "chemin": "/api/service-provider-bills",
+      "parametres": {
+        "fields[service_provider_bills]": "id,maintenance_request_id,agency_id,property_id,provider_id,reference_number,provider_reference,amount,currency,exceeds_quote,status,validated_at,rejection_reason,rechargeable_to_landlord,imputed_payout_id,created_at",
+        "filter[agency_id]": "1",
+        "include": "abilities",
+        "sort": "-created_at",
+        "page": "1",
+        "per_page": "20"
       }
     },
     {

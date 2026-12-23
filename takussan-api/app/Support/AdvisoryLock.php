@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
  * l'instruction se valide seule et le verrou tombe aussitôt. `acquire()` le refuse donc.
  * Le verrou se prend en dernier, après les verrous de ligne, un seul par transaction (règle 4).
  *
- * Les deux verrous antérieurs (`SuperAdminCooptationService`, `IntegrationController::store`)
- * gardent leur `crc32` tant qu'on ne les touche pas (ADR-0073 § 4).
+ * Le verrou antérieur de `SuperAdminCooptationService` garde son `crc32` tant qu'on ne le touche pas
+ * (ADR-0073 § 4).
  */
 final class AdvisoryLock
 {

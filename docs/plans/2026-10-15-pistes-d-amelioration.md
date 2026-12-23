@@ -3143,7 +3143,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le support voit « Fermer les sessions » sur la fiche d'un opérateur, et l'API le lui refuse toujours
 - Réf : P254.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3134
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/super/user-detail.tsx:557-568,799-803`, `takussan-api/app/Http/Middleware/EnsurePlatformAbility.php:33-37`, `takussan-api/app/Services/Admin/UserSupportService.php` (`guardTarget`)
 - Constat :
@@ -3154,6 +3154,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré des deux côtés ; le rendu des boutons par session et de « Débloquer » est lu.
 - Piste : une seule règle pour tous les gestes de dépannage de la fiche, sessions et déverrouillage compris : rien sur un `super_admin`, rien sur un opérateur quand le lecteur n'est pas `super_admin`. Mieux, la faire rendre par l'API, comme `can_impersonate`. Test : la table niveau du lecteur × niveau de la cible.
 - Mesure (2026-12-23, 38edf825f, mesureur) : relu `gestesDeDepannage`, l'en-tête et `UserSessionsTable` dans `user-detail.tsx`, `EnsurePlatformAbility` et `guardTarget`, inchangés ; tests temporaires des deux côtés (retirés, charge 9 à 14 sur 8 cœurs) : la fiche d'une cible verrouillée, lue par un `support`, rend « Débloquer » et « Fermer la session … » sur un `viewer`, un `support` et un `super_admin`, et « Fermer toutes les sessions » sur les deux premiers ; l'API rend 403 `platform.target_is_operator` aux trois gestes sur les trois cibles ; lue par un `super_admin` sur un autre `super_admin`, la fiche rend « Débloquer » et « Fermer la session … », et l'API 409 `support.target_super_admin` ; un `super_admin` ferme les sessions d'un `viewer` ou d'un `support` (200) → le constat tient, rendu des boutons compris, qui n'était que lu. Classement : A1, ADR-0142 § 2 écrit que rien d'affiché ne mène à un refus ; le correctif tient au front, avec `fiche.operator` et `peut('super_admin')` déjà lus : aucun de ces gestes sur un `super_admin`, ni sur un opérateur pour un lecteur qui n'est pas `super_admin` ; aucun droit ne change dans l'API.
+- Mesure (2026-12-23, 76a1da5c4, implementeur) : avant correctif, `fiche.test.tsx` sur la table lecteur (`support`, `super_admin`) × cible (aucun niveau, `viewer`, `support`, `super_admin`), au bureau et au téléphone : 8 cas rouges sur 16, « Fermer toutes les sessions », « Fermer la session … » ou « Débloquer » rendus là où l'API refuse → une seule règle pour les trois gestes, 42 tests verts ; quatre mutants (chaque clause de la règle, l'ancienne condition sur « Fermer » et sur « Débloquer »), tous rouges. L'API n'a pas changé.
 
 ### Un onglet chargé avant la session garde le jeton de l'opérateur sous la bannière « lecture seule »
 - Réf : P254.04
@@ -3171,7 +3172,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### 36 contrôleurs gardent une branche « console » qu'aucune route de la console n'atteint
 - Réf : P254.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3136
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/IntegrationController.php`, `takussan-api/app/Http/Controllers/Api/UserRoleController.php:49-64`, `takussan-api/app/Http/Controllers/Api/SettingController.php:26,93-96`, `takussan-api/app/Http/Controllers/Api/KpiConfigController.php`, et 32 autres
 - Constat :
@@ -3183,6 +3184,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : mesuré pour le compte ; chaque branche reste à lire avant retrait.
 - Piste : retirer ces branches contrôleur par contrôleur, avec leurs commentaires, sans changer une réponse. Garde : un test refuse `agitEnConsole()` dans un contrôleur dont aucune route n'est sous `api/admin`.
 - Mesure (2026-12-23, 38edf825f, mesureur) : `php artisan route:list --json` croisé avec `grep -rl agitEnConsole app/Http/Controllers` → 42 contrôleurs, dont 36 sans aucune route sous `api/admin`, qui portent 55 appels ; les 6 autres ont au moins une route de console et restent hors du retrait ; `grep` de `pendant(` → aucun appelant dans `app/` ; `grep` de `app(…Controller::class)` et `new …Controller` → aucun des 36 n'est appelé depuis un autre code ; lu `User::agitEnConsole` et `ConsoleCourante::estActive` : faux hors de `/api/admin` → le constat tient, au compte près. Deux des 36 sont rangés sous `Api/Admin` (`BookingController`, `PropertyModerationController`) sans route de console : la garde doit juger la route, pas le dossier. Classement : A3, branches jamais atteintes, retirées en remplaçant l'appel par faux, sans changer une réponse ni un droit utilisé ; la garde ajoutée relève de A5.
+- Mesure (2026-12-23, 76a1da5c4, implementeur) : `php artisan route:list --json` croisé avec les sources → toujours 36 contrôleurs sans route sous `api/admin`, 55 appels ; garde `VueConsoleHorsDeLaConsoleTest` écrite d'abord : rouge, elle nomme les 36 → branches et commentaires retirés, avec ce qui n'avait plus d'usage (`agencyFilter` de l'agenda, le code `user.no_active_agency`, le verrou consultatif des intégrations et son test, qui forçait la vue console sur une route de `/app`) ; garde verte, et 529 tests verts sur 67 classes choisies pour les contrôleurs touchés, sans autre test modifié ; ablation : une branche remise → rouge, une mention en commentaire → vert. Services, policies et ressources non touchés.
 
 ### Petites améliorations
 - Réf : P254.06
@@ -3336,7 +3338,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un lieu dont seul le texte anglais est publié est annoncé au sitemap en trois langues, alors que deux de ses pages sont en `noindex`
 - Réf : P256.01
-- Statut : validé (délégué) — par langue : `GET /api/public/places` rend, pour chaque lieu, les langues où sa page est indexable, par la même règle que la page (texte publié dans la langue ou son repli français, ou au moins 3 annonces), et la source `quartiers-et-villes` du sitemap n'annonce la page du lieu que dans ces langues (`PageIndexable.langues`, comme les guides) ; les pages de contrat et de type gardent leurs trois langues ; `indexable` d'une tuile de quartier dans la ville suit la langue servie ; la page elle-même garde ses trois `hreflang` (ADR-0141 § 5)
+- Statut : fait · TCK-3124
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Public/PublicPlaceController.php:75-150`, `takussan-api/app/Http/Controllers/Public/PublicPlaceController.php:178-210`, `takussan-api/app/Models/PlaceText.php:122-133`, `takussan-web/src/lib/sources-du-sitemap.ts` (source `quartiers-et-villes`)
 - Constat :
@@ -3350,10 +3352,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : une seule règle de « texte qui rend la page indexable », par langue, pour la page, le sitemap et les tuiles. Soit l'API énumère les langues indexables de chaque lieu et le front s'y limite (`PageIndexable.langues` existe, les guides s'en servent), `hreflang` de la page compris ; soit seul un texte français compte. Test : texte `en` seul → le sitemap n'annonce que des pages dont `indexable` est vrai.
 - Mesure (2026-12-23, 81899178a, mesureur) : tests temporaires (retirés, charge 6 à 7 sur 8 cœurs), quartier sans annonce dont seul le texte `en` est publié : `GET /api/public/places` le rend avec `text_locales: ["en"]` ; `indexable` de sa page vaut `false` en `fr`, `true` en `en`, `false` en `wo` ; sa tuile dans la ville vaut `true` dans les trois langues ; `fichiersDuSitemap()` du front, nourri de cette réponse, produit les trois URL, chacune avec `fr`, `en`, `wo` et `x-default` (ce point n'était que lu) → le constat tient en entier. Classement : V7, la règle « le sitemap ne liste que des pages indexables » est écrite (TCK-3021), mais TCK-3026 écrit aussi qu'un texte publié « toute langue » fait entrer le lieu, et la piste laisse deux issues ; la première borne le `hreflang` d'une page à qui l'ADR-0141 § 5 garde ses trois langues, la seconde n'indexe plus un lieu sur son seul texte anglais. Recommandation : la première, par langue.
 - Mesure (2026-12-23, e35ef8b48, delegue) : relu `PublicPlaceController`, `PlaceText::serviPour()`, `sources-du-sitemap.ts`, `entreesLocalisees()`, `alternates.ts`, ADR-0141 § 2 et § 5, TCK-3021, TCK-3026, TCK-3028 et `docs/features.md` (référencement) ; aucun test lancé → le constat tient par lecture : la page juge par langue, l'énumération et les tuiles non ; `PageIndexable.langues` sert déjà aux guides et à l'indice ; `x-default` reste le français, comme `alternates.ts` l'écrit ; la phrase « toute langue » de TCK-3026 est une note de livraison sur la présence du lieu dans la liste, et le lieu y reste. Délégation : V7, l'issue suit des règles écrites : « en dessous : `noindex, follow`, absente du sitemap » (ADR-0141 § 2, `docs/features.md`), « le sitemap ne liste que des pages indexables » (TCK-3021), et les trois `hreflang` de la page (ADR-0141 § 5, TCK-3028), que la décision ne touche pas ; l'autre issue retirerait de l'index une page anglaise que l'ADR admet ; ni migration ni texte neuf, un commit la défait.
+- Mesure (2026-12-23, 4191d88f7, implementeur) : tests écrits avant le correctif : `GET /api/public/places` ne disait pas les langues indexables, et le front annonçait un lieu au seul texte `en` sous `/fr`, `/en` et `/wo` → `indexable_locales` par lieu, jugé par la règle de la page ; le sitemap n'annonce que `/en`, les facettes gardent trois langues ; la tuile suit la langue servie. `PublicPlaceTest`, `PlaceTextTest` et `sitemap.route.test.ts` verts ; trois ablations, 1 rouge chacune.
 
 ### La recherche par un type hors liste blanche (entrepôt, garage, ferme…) s'indexe, contre l'ADR-0141
 - Réf : P256.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3126
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/canonique.ts:256-261`, `takussan-web/src/lib/canonique.ts:329-356`, `takussan-web/src/app/[locale]/(public)/properties/(liste)/page.tsx:65-102`
 - Constat :
@@ -3366,10 +3369,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : `noindex, follow` quand le type retenu n'a pas de groupe (`groupeDuType` rend `null`), sans toucher à la recherche. Dire dans l'ADR ce que valent le contrat et le type sans lieu. Test : chaque type hors `TYPES_REGROUPES` → `noindex`.
 - Mesure (2026-12-23, 81899178a, mesureur) : test temporaire sur `generateMetadata` de la liste (retiré), recherche doublée à 7 résultats : les huit types `warehouse`, `factory`, `farm`, `hotel`, `resort`, `garage`, `parking` et `other`, et `contract_type=rent&type=farm`, sont chacun canoniques d'eux-mêmes, sans `robots` ; ADR-0141 § 2 relu : ces huit types « se cherchent sur `/properties` et ne s'indexent pas » ; base de dev (`SELECT`) : 38 entrepôts et 30 garages publiés et publics → le constat tient. Classement : A1 pour le seul `noindex, follow` d'une liste dont le type retenu n'a pas de groupe (`groupeDuType` rend `null`), que l'ADR écrit mot pour mot, sans toucher à la recherche ni à la canonique ; ce que valent le contrat seul et un type regroupé sans lieu (`?contract_type=rent`, `?type=villa`, sans `robots` eux aussi), et la phrase d'ADR qui le dirait, sont une décision (V6), hors de ce classement.
+- Mesure (2026-12-23, 4191d88f7, implementeur) : test écrit avant le correctif : les huit types hors groupes, seuls ou avec `contract_type=rent`, sans `robots` (8 rouges) → `noindex, follow` pour chacun, canonique inchangée, aucun `robots` pour les types regroupés. `metadata.test.ts` vert ; sans le correctif, 8 rouges. Le contrat seul et le type regroupé sans lieu restent hors de ce classement (V6).
 
 ### Le fil d'Ariane d'une location à la nuit mène à une page qui exclut ce bien
 - Réf : P256.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3128
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/fil-d-ariane-quartier.ts:29-35`, à comparer à `takussan-api/app/Services/Places/CompteursDuLieu.php:40-47`
 - Constat :
@@ -3382,6 +3386,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : choisir le segment par la période (`daily` et `weekly` → `short-stay`), avec le repli existant vers la page de la ville. Test : pour chaque période, le lien mène à une facette qui compte ce bien.
 - Mesure (2026-12-23, 81899178a, mesureur) : test temporaire de `hrefDeLaVille` (retiré), ville dont `rent` et `short-stay` sont indexables : `daily`, `weekly`, `monthly`, `yearly` et sans période rendent tous `/places/dakar/rent` ; `CompteursDuLieu::definitions()` relu : `rent` n'admet que mois, année ou période absente, `short-stay` jour et semaine ; base de dev (`SELECT`) : 432 locations publiées et publiques, toutes au mois → le constat tient, sans bien touché en dev. Classement : A1, l'ADR-0141 § 2 écrit quelle période va à quel segment et le lien garde déjà le contrat du bien (P35.05) : `daily` et `weekly` visent `short-stay`, avec le repli existant vers la page de la ville puis le libellé quand la facette n'est pas indexable, sans texte ni choix neuf.
+- Mesure (2026-12-23, 4191d88f7, implementeur) : test écrit avant le correctif : `daily` et `weekly` menaient à `/places/dakar/rent` (2 rouges) → `/places/dakar/short-stay`, avec le repli vers la page de la ville puis le libellé ; mois, année et période absente restent à `/rent`, une vente à `/sale`. `jsonld-fil-d-ariane.test.tsx` vert ; sans le correctif, 2 rouges.
 
 ### Modifier un brouillon, un bien privé ou un bien de test enverrait son adresse à IndexNow
 - Réf : P256.04
@@ -3400,7 +3405,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une ville homonyme garde deux pages indexables, et son ancienne adresse ne redirige pas
 - Réf : P256.05
-- Statut : validé (délégué) — quand la ville retenue porte un nom partagé par plusieurs villes du référentiel, `/properties?city=…` (avec ou sans quartier, contrat ou type) passe en `noindex, follow`, sans redirection, et garde sa canonique et ses résultats ; l'API dit au front que le nom est partagé, le front ne le déduit pas d'un 404 : une ville hors référentiel et une panne de l'API gardent leur comportement actuel ; reste : une page de choix entre les villes du même nom
+- Statut : fait · TCK-3130 — reste : une page de choix entre les villes du même nom
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/places/redirections.ts:28-35`, `takussan-web/src/lib/queries/places.ts:98-107`, `takussan-web/src/app/[locale]/(public)/properties/(liste)/page.tsx:65-102`, `takussan-api/app/Services/Places/SlugPublicDeLieu.php:81-86`
 - Constat :
@@ -3412,10 +3417,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : pour un nom porté par plusieurs villes, ne pas deviner : `noindex, follow` sur la recherche libre, sans redirection. Test : ville homonyme au-dessus du seuil → `noindex`.
 - Mesure (2026-12-23, 81899178a, mesureur) : test temporaire (retiré), API doublée en 404 pour `velingara` : `cibleDeLAncienneUrl` ne demande que ce slug et rend `null` ; `/properties?city=Vélingara` est canonique d'elle-même, sans `robots` ; `test_une_ville_homonyme_est_suffixee_de_sa_region` relu (404 au slug nu, page sous `velingara-kolda`) ; base de dev (`SELECT`) : trois slugs portés par deux villes chacun (dinguiraye, missirah, velingara), et aucun bien publié et public sous ces noms → le constat tient, sans page touchée en dev ; le mélange des biens des deux villes n'a pas été rejoué. Classement : V7, l'ADR-0141 § 1 ne prévoit qu'une redirection vers un chemin unique, qui n'existe pas pour un homonyme : `noindex`, page de choix entre les deux villes ou recherche laissée à l'index est un choix ; de plus le front reçoit le même 404 pour un homonyme et pour une ville hors référentiel, qu'il faudrait distinguer. Recommandation : `noindex, follow` sans redirection, comme la piste.
 - Mesure (2026-12-23, e35ef8b48, delegue) : relu `redirections.ts`, `resoudreLieuParNoms()`, `facettes.ts`, `generateMetadata` de la liste, `SlugPublicDeLieu`, ADR-0141 § 1 et § 2, TCK-3028 et `docs/features.md` (référencement) ; aucun test lancé → le constat tient par lecture : 404 au slug nu, donc `lieu` nul, donc ni `noindex` ni redirection ; un homonyme, une ville hors référentiel et une panne rendent tous `null` à la page, d'où le signal demandé à l'API. Délégation : V7, l'ADR-0141 § 2 borne l'index à une liste blanche de pages de lieu (« Rien d'autre ne s'indexe ») et son § 1 garde `/properties` pour la recherche libre : `noindex` sans redirection applique les deux, et aucune cible unique n'existe pour rediriger ; trois noms en cause, aucun bien publié sous eux en base de dev (mesure du mesureur), rien ne change pour le visiteur, un commit la défait ; la page de choix serait un parcours neuf, laissée au porteur.
+- Mesure (2026-12-23, 4191d88f7, implementeur) : tests écrits avant le correctif : l’API ne disait pas qu’un nom est partagé (1 rouge), et `/properties?city=…` d’une ville homonyme n’avait aucun `robots`, avec ou sans quartier, contrat ou type (4 rouges) → `shared_name` sur le domaine des villes, `noindex, follow` sans redirection, canonique gardée ; ville hors référentiel et panne inchangées. `PropertyCitiesTest`, `facettes.test.ts` et `metadata.test.ts` verts ; trois ablations : 1, 1 et 4 rouges.
 
 ### Petites améliorations
 - Réf : P256.06
-- Statut : validé (délégué) — les quatre points : (1) une fusion de quartiers dont la source portait un texte publié notifie IndexNow du chemin de la source et de celui de la cible, après validation de la transaction ; (2) l'auteur du JSON-LD d'un lieu est une `Organization` quand la signature est l'une des deux signatures par défaut de la rédaction (`AdminPlaceTextController::SIGNATURE_PAR_DEFAUT`), une `Person` sinon ; (3) le chapô des pages de contrat et de type porte `lang` de son texte ; (4) la description de ces pages reprend leur titre et leur compte : « {titre} : {N} annonces en ligne. », en anglais « {title}: {N} listings online. », avec le singulier, et le texte français sous `wo` ; à zéro annonce, la description actuelle reste
+- Statut : fait · TCK-3132
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:85-160`, `takussan-web/src/lib/jsonld-lieu.ts:46`, `takussan-web/src/components/public/lieu/PageDuLieu.tsx:345-352`, `takussan-web/src/lib/places/metadonnees-du-lieu.ts:46-48`
 - Constat :
@@ -3427,6 +3433,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : notifier les deux chemins après une fusion validée ; poser `lang={lieu.text.locale}` sur le chapô ; choisir le type de l'auteur selon la signature ; une description qui reprend le titre de la facette (texte à valider).
 - Mesure (2026-12-23, 81899178a, mesureur) : tests temporaires (retirés) et lecture : (1) fusion d'un quartier dont le texte `fr` est publié : la cible sert le texte et devient indexable, 0 appel au service `IndexNow` (doublé) ; (2) `jsonLdLieu` rend `{"@type":"Person","name":"Rédaction Takussan"}`, et `jsonld-guide.ts` pose une `Organization` ; (3) sur `/places/dakar/mermoz/rent`, le chapô français n'a aucun attribut `lang`, ni sur lui ni sur un parent rendu par la page, sous `/fr`, `/en` et `/wo` ; (4) la description du lieu, du contrat et du type sort du même gabarit, alors que leurs titres diffèrent → les quatre points tiennent. Classement : V7 pour le point 4, texte à valider ; les points 1 (ADR-0141 § 4) et 3 (A4) seraient autonomes seuls, le point 2 demande comment reconnaître une signature de rédaction, le champ étant libre, mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, e35ef8b48, delegue) : relu `GeoNeighborhoodModeration::fusionner()` et `deplacerLesTextes()`, `NotifierLaPageDuLieu`, `AdminPlaceTextController`, `jsonld-lieu.ts`, `jsonld-guide.ts`, `PageDuLieu.tsx`, `metadonnees-du-lieu.ts` et les clés `places.heading` et `places.metaDescription` des trois langues ; aucun test lancé → les quatre points tiennent par lecture ; la description actuelle annonce « quartiers et agences actives », alors que le bloc des agences n'est rendu que hors des pages de contrat et de type : la phrase retenue ne dit que le titre et le compte. Délégation : V7, le seul texte neuf assemble le titre et le compte que la page affiche déjà, sans promesse ; (1) suit l'ADR-0141 § 4 (notifier chaque publication d'un texte de lieu, et l'ancienne adresse redirige) ; (2) suit `docs/models-spec.md` § 137 (« Rédaction Takussan » ou une personne) et la forme des guides ; (3) suit ce que `TexteDuLieu` fait déjà ; le tout se défait en un commit.
+- Mesure (2026-12-23, 4191d88f7, implementeur) : tests écrits avant le correctif, les quatre points reproduits : fusion sans notification (2 rouges), auteur `Person` pour la rédaction, chapô sans `lang` (3), même description pour le lieu, le contrat et le type (2) → les deux chemins notifiés après la transaction (celui d’une cible en attente, sans page, ne part pas), `Organization`, `lang` du texte, « Locations à Mermoz, Dakar : 7 annonces en ligne. » avec le singulier. `PlaceTextTest`, `PublicPlaceTest`, `AdminPlaceTextTest`, `GeoNeighborhoodModerationTest` et les trois fichiers du front verts ; six ablations, au moins 1 rouge chacune.
 
 ## Angle 257 — Qui peut lire, et gestes de la fiche
 
@@ -3546,7 +3553,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Tout le personnel lit les factures d'intervention, alors que la policy écrit que seuls les détenteurs de `payouts.create` les lisent
 - Réf : P257.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3133
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ServiceProviderBillController.php:150-170`, `takussan-api/app/Policies/ServiceProviderBillPolicy.php`, `takussan-api/app/Services/Lecture/ReversementsLisibles.php`
 - Constat :
@@ -3556,6 +3563,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des deux règles, puis requêtes HTTP avec un rôle personnalisé.
 - Piste : trancher la règle, puis l'écrire dans un module `FacturesDInterventionLisibles` à deux faces, au test de parité. À défaut, corriger le commentaire.
 - Mesure (2026-12-23, 92f329147, mesureur) : relu `ServiceProviderBillController::visibleTo` (tout le personnel de l'agence, hors brouillon), le docblock de `ServiceProviderBillPolicy` et `ReversementsLisibles` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), facture à valider → agent réduit à `properties.create` : liste 1 ligne, fiche 200, PDF 200, `validate` 403, reversement de la même agence 403 ; bailleur et agent parti : liste vide, fiche et PDF 404. Le constat tient, mais la règle est écrite, contrairement à ce qu'il dit : l'ADR-0099 (amendement du 2026-11-15, point 4) nomme lecteurs de la fiche « le prestataire de la facture, brouillon compris ; le personnel de l'agence, hors brouillon », le docblock de `downloadPdf` la répète, et l'ADR-0138 dit que la liste et la fiche partagent déjà une seule règle. C'est donc la phrase d'en-tête de la policy (« qui détient `payouts.create` les lit ») qui est fausse. Classement : A6, corriger ce seul commentaire : le personnel lit hors brouillon, `payouts.create` garde la validation, le rejet et le paiement ; aucun droit ne change, et restreindre la lecture serait une autre piste (V2).
+- Mesure (2026-12-23, 76a1da5c4, implementeur) : l'en-tête de la policy liait encore la lecture à `payouts.create` ; agent sans cette capacité : brouillon 404, facture envoyée lue en liste et en fiche, `validate`, `reject` et `pay` 403 → en-tête corrigé, aucun droit changé ; le cas est gardé par `ServiceProviderBillTest` (9 verts, vert avant comme après) ; ablation : lecture soumise à la capacité, rouge.
 
 ### Biens, demandes de contact, invitations et bailleurs écrivent leur règle de lecture deux fois, hors du test de parité
 - Réf : P257.10
@@ -3585,7 +3593,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : listes dont les gestes ne lisent pas d'aptitude
 - Réf : P257.12
-- Statut : retenu · autonome
+- Statut : fait · TCK-3135
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/reservations/appel-du-client.ts:63`, `takussan-web/src/components/visits/client/MesVisites.tsx`, `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx`
 - Constat :
@@ -3598,6 +3606,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des conditions de rendu.
 - Piste : servir les aptitudes dans ces listes au prochain passage sur chacune, sans chantier dédié.
 - Mesure (2026-12-23, 92f329147, mesureur) : relu les quatre écrans, `GestesDeLaReservation::annulable`, `GestesDeLaVisite`, `PropertyVisitPolicy::gere` et `PayoutService::createForBill` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs) → réservation, client : la règle de `clientPeutAnnuler` et l'API s'accordent sur 18 cas (six statuts, début passé, du jour, à venir) ; visite confirmée à venir : annuler et proposer permis au demandeur, par son compte comme par sa fiche ; fiche client : `manage` vrai et `confirm` 200 pour l'admin, `manage` vrai pour l'agent ; factures d'intervention, **deux refus constatés** : après « Payer le prestataire » (201), la ligne reste `validated`, `imputed_payout_id` nul, donc le bouton reste offert et le second appel rend 409 `service_provider_bill.already_in_payout` ; et le membre du personnel qui est aussi le prestataire se voit offrir « Valider », que l'API refuse (403 `segregation.approve`) ; rendu lu, non joué. Le constat tient pour les quatre listes, avec un défaut visible pour la seule table des factures. Classement : A1, l'ADR-0139 § 5 écrit qu'une liste ne porte un geste que si sa ressource sert `abilities` à la demande ; ne disparaissent que des gestes que l'API refuse, sans droit ni montant changé ; commencer par la facture (`validate`, `reject`, `pay`, reversement en cours compris).
+- Mesure (2026-12-23, 76a1da5c4, implementeur) : tests écrits d'abord : `include=abilities` refusé (400) sur les factures d'intervention et les réservations, aucune aptitude `confirm` sur `upcoming_visits`, et 17 cas du front rouges, dont « Payer » offert sur une facture en reversement → les quatre listes servent l'aptitude à la demande et les écrans la lisent ; elle est comparée au verdict de la fiche ou de l'écriture par `GestesDeLaFactureDInterventionTest`, `BookingGestesTest`, `PropertyVisitAbilitiesTest` et `CustomerUpcomingVisitsManageTest`, verts ; sept ablations côté API, sept rouges. Aucun droit changé : payer une facture refacturable, que l'API accepte, reste absent de l'écran.
 
 ## Angle 258 — Finances et rapprochement
 
@@ -3732,7 +3741,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Au téléphone, « Enregistrer les modifications » d'un bien reste caché derrière la barre d'onglets, puis sous le clavier
 - Réf : P259.01
-- Statut : à mesurer
+- Statut : validé (délégué) — au téléphone (sous `md`), dans la section Édition du bien, la règle de `PiedDEnregistrement` (TCK-2635) : tant qu'il y a des modifications non enregistrées, « Enregistrer les modifications » est dans la barre d'action, à la place des deux gestes du bien et de la barre d'onglets, le compte et « Annuler » restant sous le formulaire ; sans modification, les deux gestes du bien et les onglets restent, et le pied est sous le formulaire, non collant ; un seul « Enregistrer » rendu ; rien ne change dès `md`
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyForm.tsx:575-578`, `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx:229-234,267`, `takussan-web/src/app/globals.css:408-420,482-484`
 - Constat :
@@ -3742,10 +3751,12 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le bouton ne se voit qu'en arrivant à la fin du formulaire (mesuré : de 635 à 679 au bas de la page, contacts sur place non montés).
   - Établi comment : `PropertyForm` réel dans la coque, avec une barre d'action à deux boutons à la place de `BarreDuBien`.
 - Piste : au téléphone, rendre ce pied par `BarreDAction`, à la place de la barre du bien pendant l'édition, comme `PiedDEnregistrement`. Garde : aucun `sticky bottom-0` visible sous `md` dans une page de `/app` en mode document.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `PropertyForm.tsx`, `PropertyDetailTabs.tsx`, `BarreDuBien.tsx` et `globals.css` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), `PropertyDetailTabs` monté sur la section Édition avec la vraie barre du bien → page défilée de 400 px, le bouton est de 784 à 828 et la barre d'onglets de 780 à 844, dont le rendu couvre son centre (680 à 724 sous 676 à 740 en petit) ; clavier simulé de 336 px, la barre du bien monte à 439-508 et le bouton reste à 784-828 ; au bas de la page en 360 × 740 il est visible, de 427 à 471. Le constat tient. Classement : V7, ADR-0136 veut bien une barre d'action posée sur le clavier pour une édition, mais TCK-2639 donne cette place aux deux gestes du bien, et la piste les retire pendant l'édition.
+- Mesure (2026-12-23, a8cea9543, delegue) : relu `PropertyForm.tsx`, `PropertyDetailTabs.tsx`, `BarreDuBien.tsx`, `PiedDEnregistrement.tsx`, `ReglagesDeBail.tsx`, `FicheDeLAgence.tsx`, TCK-2635, TCK-2639 et ADR-0136 ; aucun test lancé → le constat tient par lecture : le pied est toujours en `sticky bottom-0`, et la barre du bien est rendue quelle que soit la section. Trois écrans de `/app` (profil, fiche de l'agence, réglages de bail) mettent déjà « Enregistrer » dans la barre d'action tant qu'il y a des modifications, et rendent la navigation ensuite ; `PropertyForm` compte déjà les siennes (`dirtyCount`), mais son `<form>` n'a pas d'`id`, que le bouton rendu en portail doit nommer. Délégation : V7, la règle est écrite (TCK-2635, arbitrage du 2026-11-12 : la barre d'onglets ne s'efface que devant un enregistrement à faire ; ADR-0136 : la barre d'action d'une édition se pose sur le clavier) ; les deux gestes de TCK-2639 restent hors saisie et reviennent après l'enregistrement, aucun texte neuf, un commit la défait.
 
 ### Les dialogues et les anciens panneaux de `/app` ne suivent pas le clavier : leur bouton d'envoi reste dessous
 - Réf : P259.02
-- Statut : à mesurer
+- Statut : validé — `DialogContent` et `SheetContent` suivent le clavier partout (`/app`, site public, console), par le seul variant `saisie:` sous `md` : la surface tient dans la fenêtre visible, son corps défile, `SuiviDeLaFenetre` ramène le champ en vue ; rien ne change hors saisie ni dès `md`, et aucun geste n'est retiré ; une surface qui a déjà son propre réglage le garde ; ADR-0133, amendement du 2026-12-23 ; reste : l'essai sur l'iPhone du porteur, où Safari décale la fenêtre visible
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/ui/dialog.tsx:45-69`, `takussan-web/src/components/ui/sheet.tsx:82-117`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:178`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:188`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:170-173`, `takussan-web/src/components/property-dashboard/PropertyListFilters.tsx:552-555`
 - Constat :
@@ -3758,10 +3769,13 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - À vérifier sur un téléphone : Safari peut décaler la fenêtre visible, et laisser atteindre le bouton en glissant l'écran.
   - Établi comment : les deux dialogues réels, ouverts dans la coque.
 - Piste : donner à `DialogContent` et `SheetContent` le réglage des deux autres primitives sous `md` (fenêtre visible, champ ramené en vue). Garde : le pendant de `saisie-des-surfaces.tck-2995.test.tsx`.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `dialog.tsx`, `sheet.tsx` et ADR-0133 (amendement) ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), clavier simulé de 336 px, surface défilée au bout → « Créer la facture » de 768 à 812 pour un clavier à 508 (664 à 708 pour 404) ; renouvellement, étape des montants : « Suivant » de 610 à 654 (558 à 602) ; « Envoyer l'invitation » d'un bailleur, seulement lu par l'explorateur, de 526 à 570 (546 à 590). Précision : la première étape du renouvellement, que cite le constat, n'a que des sélecteurs de date ; c'est à la deuxième que le clavier s'ouvre. Caution rendue, reversement, dépôt de document et filtres non joués ; le décalage que Safari peut imposer reste à voir sur un téléphone. Classement : V7, ADR-0133 énumère les primitives qui suivent le clavier, sans les dialogues, et écrit que les `SheetContent` du bas n'en héritent pas ; le changement touche tous les dialogues, site public et console compris.
+- Mesure (2026-12-23, a8cea9543, delegue) : relu `dialog.tsx`, `sheet.tsx`, `feuille-du-bas.tsx`, ADR-0133 et son amendement ; `grep -rl` hors tests → 103 fichiers rendent `<DialogContent`, 16 `<SheetContent`, site public et console `/super-admin` compris ; `DialogContent` borne sa hauteur sur `100dvh`, que le clavier d'iPhone ne réduit pas, et aucune des deux primitives n'a de réglage `saisie:`. Aucune décision écrite ne les couvre : l'amendement énumère les surfaces, et exclut les feuilles `side="bottom"` d'avant. Recommandation : donner à `DialogContent` et à `SheetContent` le réglage de `FeuilleDuBas` et `PanneauDroit`, par le seul variant `saisie:` sous `md` (surface dans la fenêtre visible, corps défilant, champ ramené en vue par `SuiviDeLaFenetre`), rien ne changeant hors saisie, et l'écrire en amendement d'ADR-0133, parce qu'une correction dans les primitives vaut mieux qu'un réglage par dialogue et que le motif est déjà éprouvé ; elle touche tous les dialogues de l'application et demande un amendement d'ADR (V6), donc au porteur ; manque : son accord sur la portée (partout, ou `/app` d'abord), et un essai sur son iPhone, où Safari décale la fenêtre visible.
+- Mesure (2026-12-23, a8cea9543, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; suit la recommandation du délégué, portée entière puisque le réglage vit dans les primitives ; statut précédent : « retenu · à valider — V7 : étendre aux dialogues et aux anciens panneaux le réglage de saisie d'ADR-0133, qui ne les cite pas ».
 
 ### État des lieux au téléphone : « Pièce suivante » ouvre la pièce sans remonter, là où la précédente était défilée
 - Réf : P259.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:141-145`
 - Constat :
@@ -3771,10 +3785,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - C'est le seul `scrollTo` de `/app` qui vise le `<main>`, et aucun test de l'état des lieux ne porte sur lui (`grep`).
   - Établi comment : l'écran réel dans la coque, l'appel rejoué dans Chrome ; l'enchaînement de deux pièces n'a pas été joué.
 - Piste : remonter ce qui défile vraiment, document ou `<main>`, par une aide partagée. Garde : au téléphone, changer de pièce remonte le document.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `allerA` et ses deux appelants ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), `InventoryDetail` sur un brouillon de trois pièces, page défilée au bout, puis « Pièce suivante » réellement touché → le `PATCH` part, le titre passe de « Séjour » à « Cuisine » et `scrollY` reste à 201 (305 en 360 × 740) ; la flèche « pièce précédente », jouée à 390 × 844, laisse aussi 201. L'enchaînement que l'explorateur n'avait pas joué est donc établi. Classement : A1, le code demande déjà la remontée en haut à chaque changement de pièce, il vise seulement le `<main>` qui ne défile plus sous `md` depuis ADR-0134.
 
 ### État des lieux au téléphone : l'en-tête de la pièce colle 56 px trop bas, et la page défile dans la bande laissée au-dessus
 - Réf : P259.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:356-357`, `takussan-web/src/components/layout/AppShell.tsx:247-254`, `takussan-web/src/app/globals.css:376-378`
 - Constat :
@@ -3784,10 +3799,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le parcours est le seul écran hors messagerie qui déclare `conversation` (`grep`).
   - Établi comment : `InventoryDetail` réel, brouillon de trois pièces, dans la coque.
 - Piste : `--haut-colle` à 0 quand la coque ne rend pas d'en-tête (`:has([data-slot="en-tete-mobile"])`). Garde : la règle dans `CoqueHauteur.test.tsx`, et l'en-tête de la pièce à 0.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `ParcoursDeTerrain.tsx`, `AppShell.tsx` et `globals.css` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) → aucun en-tête de coque dans le document, `--haut-colle` à 3,5 rem, en-tête de la pièce de 56 à 129 px, à l'ouverture comme page défilée, aux deux tailles ; page défilée de 150 px, la zone des photos se voit au-dessus de lui (capture). Le récapitulatif à signer, lui, garde l'en-tête de la coque : il n'est pas touché. Classement : A1, ADR-0134 § 2 définit `--haut-colle` comme la hauteur de l'en-tête visible, 0 quand il n'y est pas.
 
 ### Sous une barre d'action plus haute que 69 px, la fin de la page reste cachée : note d'une pièce, mention d'une signature, récapitulatif d'un bail
 - Réf : P259.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/globals.css:400-402,697-720`, `takussan-web/src/components/ui/barre-d-action.tsx:29-32`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:382-401`, `takussan-web/src/components/inventory/terrain/RecapEtSignatures.tsx:266-280`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1327-1332`
 - Constat :
@@ -3800,10 +3816,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `BarreDeSelectionDeLaCoque` publie déjà sa hauteur mesurée (lu).
   - Établi comment : les deux écrans d'état des lieux réels ; pour le bail, sa barre recopiée dans une page d'essai.
 - Piste : faire publier sa hauteur réelle à `BarreDAction`, comme la barre de sélection, la valeur écrite restant le repli. Garde : une barre à deux lignes pose sa hauteur dans `--barre-d-action-hauteur`.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `globals.css`, `barre-d-action.tsx` et `BarreDeSelectionDeLaCoque.tsx` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), page défilée au bout → parcours : barre de 108 à 109 px pour 69 réservés, le champ de note finit 19 px dessous, aux deux tailles ; récapitulatif à signer : la mention finit 23 px dessous, aux deux tailles ; dernière étape du bail, jouée cette fois sur le vrai formulaire : barre de 129 px pour 73 réservés, le formulaire passe 32 px dessous, mais 24 sont sa marge vide, et c'est la dernière ligne sur les garants qui perd 8 px, pas le récapitulatif lui-même. Le constat tient, moins fort pour le bail. Classement : A1, ADR-0134 § 2 veut que le `<main>` réserve la hauteur de la barre d'action, et la barre de sélection publie déjà la sienne.
 
 ### Sur trois écrans pleins sans barre d'action, l'en-tête et son « ✕ » s'effacent sans la pastille qui les rappelle
 - Réf : P259.06
-- Statut : à mesurer
+- Statut : validé (délégué) — ne plus effacer l'en-tête quand l'écran n'a pas de barre d'onglets : l'effacement s'active à la même condition que la pastille (mode document ET barre d'onglets rendue), donc l'en-tête et son « ✕ » restent sur `/app/inventories/new`, `/app/maintenance/new` et « Et maintenant ? » ; pas de pastille sur ces écrans ; les pages qui portent la barre d'onglets ne changent pas
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/layout/AppShell.tsx:158,377-390`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:214`, `takussan-web/src/app/(dashboard)/app/inventories/new/page.tsx`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:530-536`
 - Constat :
@@ -3813,10 +3830,12 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Il reste à remonter de 24 px, puis l'en-tête repart après 2,5 s (lu). ADR-0134 § 3 prévoit la pastille dès que les barres sont effacées.
   - Établi comment : test temporaire sur trois routes.
 - Piste : rendre la pastille dès que l'effacement est actif, ou ne pas effacer un en-tête « ✕ » (ADR-0136 ne cite l'effacement que pour le profil `liste`). Garde : aucune route n'efface ses barres sans moyen de les rappeler.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu `AppShell.tsx`, `useEffacementDesBarres.ts`, `SuiteDeLaVisite.tsx`, ADR-0134 § 3 et ADR-0136 ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) à 360 × 740, page longue d'essai défilée de 300 px → sur `/app/inventories/new` et `/app/maintenance/new`, en-tête sorti de l'écran, ni onglets ni pastille ; remonter de 20 px ne le rend pas, de 30 px oui, et il repart 2,9 s plus tard ; témoin `/app/leases` : pastille présente. Limite : le formulaire du personnel seul, sans le choix du bien, ne défile que de 38 px et n'efface rien ; le défaut demande donc une page plus longue. « Et maintenant ? » est lu, non joué. Classement : V7, la piste laisse deux options et les textes n'en tranchent aucune : ADR-0134 attache une pastille aux barres effacées, ADR-0136 ne prévoit l'effacement que pour le profil `liste`.
+- Mesure (2026-12-23, a8cea9543, delegue) : relu `AppShell.tsx` (`barreDOnglets`, `documentDefile`), `useEffacementDesBarres.ts`, `plein-ecran.ts`, ADR-0134 (décision et § 3), ADR-0136 et TCK-2990 ; aucun test lancé → le constat tient par lecture : l'effacement dépend de `documentDefile`, la pastille de `documentDefile && barreDOnglets`, d'où l'écart sur tout écran `plein-ecran` sans barre d'action. Délégation : V7, les textes portent l'option retenue : la décision d'ADR-0134 vise « toute page de `/app` qui porte la barre d'onglets », ADR-0136 ne donne l'effacement qu'au profil `liste` et retire déjà les onglets au `formulaire` ; les écrans pleins qui ont une barre d'action gardent déjà leur en-tête (« jamais effacées : barre d'action présente »), ceux-ci font donc comme eux ; aucun texte ni élément neuf, une condition à défaire ; le coût est de 56 px d'en-tête qui restent.
 
 ### Refermer une feuille du bas efface l'en-tête et la barre d'onglets, sans que personne n'ait défilé
 - Réf : P259.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/hooks/useVerrouDeDefilement.ts:75-92`, `takussan-web/src/components/layout/useEffacementDesBarres.ts:113-137`
 - Constat :
@@ -3826,3 +3845,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le focus rendu au bouton « ⋯ » de l'en-tête finirait donc dans une barre sortie de l'écran (à vérifier, l'ordre des deux événements n'a pas été joué).
   - Établi comment : ouverture, attente, fermeture, état lu sur `<html>`.
 - Piste : ignorer le défilement que le verrou produit (`ATTRIBUT_POSITION_VERROUILLEE` et `positionVerticale()` existent déjà). Garde : ouvrir puis refermer laisse les barres dans leur état.
+- Mesure (2026-12-23, 8277c0fea, mesureur) : relu les deux crochets ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) à 390 × 844 seulement, vraie `FeuilleDuBas` sur `/app/leases`, page à 600 px, barres visibles → feuille ouverte, `scrollY` vaut 0 ; 200 ms après la fermeture, `data-barres-effacees` est posé et l'en-tête sort (de −56 à 0 à la fin) ; témoin sans feuille, même position et même attente : barres toujours visibles. Le point laissé « à vérifier » est joué : un bouton de l'en-tête qui avait le focus à l'ouverture le retrouve, dans une barre sortie de l'écran. `PanneauDroit` pose le même verrou (lu). Classement : A1, ADR-0134 § 3 n'efface les barres qu'au défilement vers le bas ou après 2,5 s de repos, et `useVerrouDeDefilement` publie déjà la position réelle à lire.

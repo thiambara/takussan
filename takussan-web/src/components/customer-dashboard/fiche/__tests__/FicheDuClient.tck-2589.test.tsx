@@ -151,7 +151,7 @@ const MARIAMA: CustomerDetail = {
   metadata: null,
   agency_id: 4,
   origin: { contact_lead_id: 5, received_at: '2026-11-03T14:31:00Z', message: 'Une visite samedi est-elle possible ?', property: { id: 9, title: 'Studio meublé · Mermoz', slug: 's' } },
-  upcoming_visits: [{ id: 3, property_id: 9, status: 'scheduled', scheduled_at: '2030-11-14T10:00:00Z', preferred_window: null, manage: true }],
+  upcoming_visits: [{ id: 3, property_id: 9, status: 'scheduled', scheduled_at: '2030-11-14T10:00:00Z', preferred_window: null, abilities: { confirm: true } }],
   visits_count: 1,
   bookings_count: 0,
   leases_count: 0,
@@ -228,14 +228,14 @@ describe('TCK-2589 — la tête et le résumé de la fiche client', () => {
     expect(visites.detail).not.toHaveBeenCalled();
   });
 
-  it('1a — sans le droit de gérer la visite, aucun « Confirmer »', () => {
-    rendu({ ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], manage: false }] });
+  it('1a — sans l’aptitude à confirmer la visite, aucun « Confirmer »', () => {
+    rendu({ ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], abilities: { confirm: false } }] });
     expect(screen.queryByRole('button', { name: 'Confirmer' })).toBeNull();
     expect(screen.getByText('À confirmer')).toBeInTheDocument();
   });
 
   it('a-3 « la veille » — une visite confirmée se montre sans « À confirmer » ni « Confirmer »', () => {
-    rendu({ ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], status: 'confirmed' }] });
+    rendu({ ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], status: 'confirmed', abilities: { confirm: false } }] });
     const prochaine = document.querySelector('[data-slot="prochaine-action"]') as HTMLElement;
     expect(within(prochaine).getByText(/^Visite .+ · \d{2}:\d{2}$/)).toBeInTheDocument();
     expect(within(prochaine).getByText('Studio meublé · Mermoz')).toBeInTheDocument();
@@ -340,7 +340,7 @@ describe('TCK-2589 — la tête et le résumé de la fiche client', () => {
 });
 
 describe('TCK-2589 (a-3, groupe 2) — la fiche, la veille de la visite', () => {
-  const CONFIRMEE: CustomerDetail = { ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], status: 'confirmed' }] };
+  const CONFIRMEE: CustomerDetail = { ...MARIAMA, upcoming_visits: [{ ...MARIAMA.upcoming_visits![0], status: 'confirmed', abilities: { confirm: false } }] };
   const prochaine = () => document.querySelector('[data-slot="prochaine-action"]') as HTMLElement;
   // Seule l'horloge est simulée : les minuteurs restent réels pour userEvent et React Query.
   const fixerMaintenant = (iso: string) => {

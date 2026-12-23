@@ -13,7 +13,7 @@ import {
   pageDemandee,
   versParametres,
 } from '@/lib/canonique';
-import { compteDuLieu, domainesDeLaListe } from '@/lib/queries/facettes';
+import { compteDuLieu, domainesDeLaListe, nomDeVillePartage } from '@/lib/queries/facettes';
 import { liensDesQuartiers } from '@/lib/liens-de-lieu';
 import { cheminDuLieu, groupeDuType } from '@/lib/places/lieux';
 import { resoudreLieuParNoms } from '@/lib/queries/places';
@@ -63,8 +63,15 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   // redirigée en 301 par le proxy ; avec d'autres filtres (ou atteinte par une navigation client), elle
   // reste servie ici, `noindex`, canonique vers le chemin du lieu.
   const lieu = ville ? await resoudreLieuParNoms(ville, retenus.get('location')) : null;
+  // TCK-3130 (P256.05) — un nom porté par plusieurs villes n'a pas de page de lieu à désigner, et la recherche par
+  // le texte mêle leurs biens : servie sous sa canonique, sans redirection, en `noindex`.
+  const villeHomonyme = ville !== undefined && !lieu && (await nomDeVillePartage(ville));
   const contrat = retenus.get('contract_type');
-  const groupe = contrat ? groupeDuType(retenus.get('type') ?? '') : null;
+  const type = retenus.get('type');
+  const groupe = type ? groupeDuType(type) : null;
+  // TCK-3126 (ADR-0141 § 2) — les types hors des cinq groupes (entrepôt, garage, ferme…) « se cherchent sur
+  // `/properties` et ne s'indexent pas » : la page reste servie, sous sa canonique, en `noindex`.
+  const typeHorsIndex = type !== undefined && groupe === null;
   const chemin = lieu
     ? cheminDuLieu({
         ville: lieu.ville.slug,
@@ -99,7 +106,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     // `follow` reste vrai : les liens de la page (filtres, autres facettes) mènent à des pages
     // réelles. Omettre la clé laisse la valeur par défaut, `index, follow` (TCK-915 a retiré la
     // déclaration explicite du layout).
-    ...(vide || auDela || lieu ? { robots: { index: false, follow: true } } : {}),
+    ...(vide || auDela || lieu || typeHorsIndex || villeHomonyme ? { robots: { index: false, follow: true } } : {}),
   };
 }
 

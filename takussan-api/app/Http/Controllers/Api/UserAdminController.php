@@ -29,25 +29,19 @@ class UserAdminController extends Controller
         // délégations comprises (`canActAt`) : celui qui invite, attribue un rôle ou suspend lit
         // les membres sur lesquels il agit.
         abort_unless(
-            $actor->agitEnConsole()
-                || ($agencyId !== null && $actor->isAgencyAdminAt((int) $agencyId))
-                || ($agencyId !== null && $this->tientUneCapaciteDEquipe($actor, (int) $agencyId)),
+            $agencyId !== null
+                && ($actor->isAgencyAdminAt((int) $agencyId) || $this->tientUneCapaciteDEquipe($actor, (int) $agencyId)),
             403,
         );
 
-        // TCK-147 — `super_admin` keeps the cross-tenant scope.
-        // `agency_admin` is restricted to users attached to the **active
+        // TCK-147 — the listing is restricted to users attached to the **active
         // profile's** agency (resolved by `ResolveActiveProfile`) via any
         // of the polymorphic profile types.
         //
         // TCK-277 — `agencyAdminProfiles` added to the OR list so pure
         // agency admins (no agent/owner profile) appear in the listing.
-        $base = null;
-        if (! $actor->agitEnConsole()) {
-            AgencyKindGuard::ensureStandardForNonGlobal($actor, $agencyId);
-
-            $base = $this->teamBase((int) $agencyId);
-        }
+        AgencyKindGuard::ensureStandardForNonGlobal($actor, $agencyId);
+        $base = $this->teamBase((int) $agencyId);
 
         // `filter[role]` is delegated to a spatie/laravel-QUERY-BUILDER
         // callback on User (TCK-147) so it's whitelisted and applies even with
@@ -57,13 +51,11 @@ class UserAdminController extends Controller
         // TCK-281 — `defaultSortsWithRelevance()` doit être évalué APRÈS
         // `buildQuery()`, qui est ce qui interroge Meilisearch.
         //
-        // TCK-665 (piste P03.02) — hors super-admin, les `include=…Profiles` et `filter[role]`
+        // TCK-665 (piste P03.02) — les `include=…Profiles` et `filter[role]`
         // sont bornés à l'agence active, et `include=platformProfile` est refusé : la base bornée
         // ci-dessus ne suffisait pas, les relations chargées sortaient les profils des autres
         // agences de la personne listée.
-        $query = $base === null
-            ? User::buildQuery(null, $request)
-            : User::buildAgencyTeamQuery($base, $request, (int) $agencyId);
+        $query = User::buildAgencyTeamQuery($base, $request, (int) $agencyId);
 
         $paginator = $query
             ->defaultSorts(...User::defaultSortsWithRelevance('-created_at'))
@@ -81,7 +73,7 @@ class UserAdminController extends Controller
         // `commissions_due_amount` ne sort que pour qui lit l'argent de l'agence (`payouts.approve`
         // ou `reports.view_agency`) ; sinon la clé est absente.
         $resumes = [];
-        if ($base !== null && in_array('team_summary', $this->includes($request), true)) {
+        if (in_array('team_summary', $this->includes($request), true)) {
             $agence = Agency::query()->findOrFail($agencyId);
             $resumes = $summary->for(
                 (int) $agencyId,
@@ -114,9 +106,9 @@ class UserAdminController extends Controller
         // TCK-1770 (P136.04) — sur demande, les affectations de rôle des lignes de la page, jugées
         // par la règle de `GET /api/agencies/{agency}/role-assignments` (`AgencyRolePolicy::viewAny`,
         // `team.assign_role`). Un lecteur de la liste qui ne la tient pas ne les reçoit pas, comme il
-        // reçoit 403 là-bas. Hors agence active (super-admin sans profil d'agence) : rien à rendre.
+        // reçoit 403 là-bas.
         $extra = [];
-        $agence = $agencyId !== null && $request->boolean('with_role_assignments')
+        $agence = $request->boolean('with_role_assignments')
             ? Agency::query()->find($agencyId)
             : null;
         if ($agence !== null && $actor->can('viewAny', [AgencyRole::class, $agence])) {
@@ -128,18 +120,16 @@ class UserAdminController extends Controller
 
         // TCK-2665 — les pastilles de l'équipe : comptes par rôle et absents, sur l'ensemble filtré
         // HORS `filter[role]` (la liste des collaborateurs garde le compte des bailleurs), pas sur la page.
-        if ($base !== null) {
-            $sansRole = $request->duplicate(Arr::except($request->query(), []));
-            $filtres = $sansRole->query('filter');
-            if (is_array($filtres)) {
-                unset($filtres['role']);
-                $sansRole->query->set('filter', $filtres);
-            }
-            $ensemble = User::buildAgencyTeamQuery($this->teamBase((int) $agencyId), $sansRole, (int) $agencyId)
-                ->getEloquentBuilder()
-                ->reorder();
-            $extra['counts'] = $summary->counts($ensemble, (int) $agencyId);
+        $sansRole = $request->duplicate(Arr::except($request->query(), []));
+        $filtres = $sansRole->query('filter');
+        if (is_array($filtres)) {
+            unset($filtres['role']);
+            $sansRole->query->set('filter', $filtres);
         }
+        $ensemble = User::buildAgencyTeamQuery($this->teamBase((int) $agencyId), $sansRole, (int) $agencyId)
+            ->getEloquentBuilder()
+            ->reorder();
+        $extra['counts'] = $summary->counts($ensemble, (int) $agencyId);
 
         return $this->paginated($paginator, $items, $extra);
     }

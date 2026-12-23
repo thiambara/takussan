@@ -271,17 +271,13 @@ class AgentProfileController extends Controller
     }
 
     /**
-     * Authorize : only the Agent profile owner (or super_admin) may write.
+     * Authorize : only the Agent profile owner may write.
      */
     protected function assertOwner(Request $request, AgentProfile $agent_profile): void
     {
         $user = $request->user();
         if ($user === null) {
             abort(401);
-        }
-
-        if (method_exists($user, 'agitEnConsole') && $user->agitEnConsole()) {
-            return;
         }
 
         if ((int) $agent_profile->user_id !== (int) $user->id) {

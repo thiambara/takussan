@@ -76,6 +76,8 @@ export type UseBookingsParams = FiltresDesReservations & {
   per_page?: number;
   /** TCK-2594 — inclure le client (nom, téléphone) : la liste du personnel. */
   avecClient?: boolean;
+  /** TCK-3135 (ADR-0139 § 5) — `include=abilities` : la liste sert `cancel` pour ce lecteur. */
+  avecGestes?: boolean;
   /** `false` : la lecture attend (la nature ou le statut ouvert dépend encore des compteurs). */
   enabled?: boolean;
 };
@@ -94,7 +96,7 @@ export function useBookings(params: UseBookingsParams = {}) {
       ...(params.status ? { status: params.status } : {}),
       ...filtresCommuns(params),
     },
-    include: params.avecClient ? ['property', 'customer'] : ['property'],
+    include: ['property', ...(params.avecClient ? ['customer'] : []), ...(params.avecGestes ? ['abilities'] : [])],
     sort: ['-created_at'],
     page: params.page ?? 1,
     per_page: params.per_page ?? 20,

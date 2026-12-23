@@ -66,7 +66,7 @@ class CustomerController extends Controller
         // page quand `fields[customers]` ne l'a pas lue (règle des visites et de l'origine).
         CustomerResource::primeFiches($request, $paginator->getCollection());
 
-        // TCK-2589 (lot C2) — `upcoming_visits[].manage` jugé pour la page entière.
+        // TCK-2589 (lot C2) — `upcoming_visits[].abilities` jugé pour la page entière.
         return $this->paginated($paginator, CustomerResource::avecVisitesAmorcees(
             $request,
             $paginator->getCollection(),
@@ -83,7 +83,7 @@ class CustomerController extends Controller
 
         $user = $request->user();
         // TCK-591 — la fiche entre dans le CRM de l'agence où l'appelant est PERSONNEL
-        // (`CustomerPolicy::create` l'a établi ; `null` pour le super-admin hors agence).
+        // (`CustomerPolicy::create` l'a établi).
         $agencyId = $user->staffAgencyId();
 
         // TCK-2716 — la visite d'origine : refusée AVANT toute écriture (403/422), puis rejugée sous
@@ -157,7 +157,7 @@ class CustomerController extends Controller
     ): void {
         // TCK-591 (verif-591 m1) — la détection sonde tout le CRM de l'agence : réservée à son
         // personnel. Un bailleur auteur d'une fiche s'en servait d'oracle (409 sur un numéro présent).
-        if ($agencyId !== null && ! $user->agitEnConsole()
+        if ($agencyId !== null
             && ! app(MembershipCapabilityResolver::class)->isStaffAt($user, $agencyId)) {
             return;
         }

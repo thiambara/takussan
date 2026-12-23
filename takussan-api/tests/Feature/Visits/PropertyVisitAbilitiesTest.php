@@ -5,6 +5,8 @@ namespace Tests\Feature\Visits;
 use App\Models\Enums\VisitStatus;
 use App\Models\PropertyVisit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\ApiTestCase;
@@ -66,5 +68,73 @@ class PropertyVisitAbilitiesTest extends ApiTestCase
         Sanctum::actingAs($visiteur);
         $this->getJson("/api/property-visits/{$visite->id}")->assertOk()
             ->assertJsonPath('data.abilities.manage', false);
+    }
+
+    /**
+     * P257.12 (TCK-3135, ADR-0139 § 5) — « Mes visites » lit « Annuler » et « Proposer » dans la liste, au
+     * verdict de la fiche, sans les colonnes dont il dépend et sans requête par ligne.
+     */
+    public function test_la_liste_sert_annuler_et_proposer_au_verdict_de_la_fiche(): void
+    {
+        $agence = $this->agence();
+        [$bailleur, $agent, $visiteur, $clientDeLaFiche, $particulier] = [$this->bailleur($agence), $this->personnel($agence), $this->client(), $this->client(), $this->client()];
+        $fiche = $this->ficheClient($agence, $clientDeLaFiche);
+        $dAgence = $this->bienDe($agence, $bailleur);
+        $sansAgence = $this->bienDe(null, $particulier);
+        $supprime = $this->bienDe($agence, $bailleur);
+
+        $visites = [];
+        foreach ([VisitStatus::Scheduled, VisitStatus::Confirmed, VisitStatus::Completed, VisitStatus::Cancelled, VisitStatus::NoShow] as $i => $statut) {
+            foreach ([
+                ['property_id' => $dAgence->id, 'visitor_id' => $visiteur->id, 'agent_id' => $agent->id],
+                ['property_id' => $dAgence->id, 'visitor_id' => null, 'customer_id' => $fiche->id],
+                ['property_id' => $sansAgence->id, 'visitor_id' => $visiteur->id],
+                ['property_id' => $supprime->id, 'visitor_id' => $visiteur->id, 'agent_id' => $agent->id],
+            ] as $j => $attributs) {
+                $visites[] = PropertyVisit::factory()->create($attributs + ['status' => $statut, 'scheduled_at' => Carbon::parse($this->creneau())->addDays($i)->addHours($j)]);
+            }
+        }
+        $supprime->delete();
+
+        $permis = 0;
+        foreach ([$visiteur, $clientDeLaFiche, $agent, $bailleur, $particulier] as $n => $lecteur) {
+            Sanctum::actingAs($lecteur);
+            $liste = collect($this->getJson('/api/property-visits?fields[property_visits]=id,abilities&per_page=50')->assertOk()->json('data'))->pluck('abilities', 'id');
+            $this->assertNotEmpty($liste);
+            foreach ($visites as $visite) {
+                if (! $liste->has($visite->id)) {
+                    continue;
+                }
+                $detail = $this->getJson("/api/property-visits/{$visite->id}")->assertOk()->json('data.abilities');
+                $this->assertSame(['cancel' => $detail['cancel'], 'propose' => $detail['propose']], $liste[$visite->id], "lecteur {$n}, visite {$visite->id}");
+                $permis += (int) $detail['cancel'] + (int) $detail['propose'];
+            }
+        }
+        $this->assertGreaterThan(0, $permis);
+        $this->assertArrayNotHasKey('abilities', $this->getJson('/api/property-visits')->assertOk()->json('data.0'));
+    }
+
+    public function test_les_aptitudes_de_la_liste_ne_coutent_aucune_requete(): void
+    {
+        $agence = $this->agence();
+        $visiteur = $this->client();
+        $bien = $this->bienDe($agence, $this->bailleur($agence));
+        foreach (range(1, 4) as $i) {
+            PropertyVisit::factory()->create(['property_id' => $bien->id, 'visitor_id' => $visiteur->id, 'status' => VisitStatus::Confirmed, 'scheduled_at' => Carbon::parse($this->creneau())->addDays($i)]);
+        }
+        foreach ([$visiteur, $this->personnel($agence)] as $lecteur) {
+            Sanctum::actingAs($lecteur);
+            $requetes = function (string $champs): int {
+                DB::flushQueryLog();
+                DB::enableQueryLog();
+                $this->getJson("/api/property-visits?fields[property_visits]={$champs}")->assertOk()->assertJsonCount(4, 'data');
+                $n = count(DB::getQueryLog());
+                DB::disableQueryLog();
+
+                return $n;
+            };
+            $requetes('id,abilities');
+            $this->assertSame($requetes('id'), $requetes('id,abilities'));
+        }
     }
 }

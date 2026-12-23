@@ -69,8 +69,8 @@ class OwnerProfileController extends Controller
         // TCK-2760 (suivi) — les soldes du périmètre du résumé, le plus large de la requête, d'abord : le
         // filtre `has_remaining`, le tri, la ligne et la somme de tête les relisent ensuite sans les
         // recalculer ({@see OwnerDirectory::remainingToPay()}), une passe par agence au lieu de trois.
-        if (OwnerDirectory::readsMoney($user) && ($perimeter = $this->summaryPerimeter($user, $request)) !== null) {
-            $this->directory->remainingToPayIn($perimeter);
+        if (OwnerDirectory::readsMoney($user)) {
+            $this->directory->remainingToPayIn($this->summaryPerimeter($user, $request));
         }
 
         $base = $this->visibleScope($user, $request);
@@ -250,34 +250,26 @@ class OwnerProfileController extends Controller
      * TCK-2641 (décision 4a) — le résumé du carnet ({@see OwnerDirectory::summary()}) : le périmètre
      * de lecture des lignes (`visibleScope`) et l'agence que filtre `filter[agency_id]` — c'est le
      * périmètre, pas une vue —, sans la recherche, ni le statut, ni `has_remaining`, ni la page.
-     * Le super-admin qui ne filtre pas UNE agence lit toute la plateforme : il n'a pas de résumé
-     * (`null`), le reste à verser s'y calculerait agence par agence sur tout le parc.
      *
      * ⚠ Un périmètre NEUF : `buildQuery()` filtre, trie et sélectionne sur le builder même qu'il
      * reçoit — celui des lignes porte déjà la recherche et la vue.
      *
-     * @return array<string, int|float|null>|null
+     * @return array<string, int|float|null>
      */
-    private function summary(User $user, Request $request, bool $readsMoney): ?array
+    private function summary(User $user, Request $request, bool $readsMoney): array
     {
-        $perimeter = $this->summaryPerimeter($user, $request);
-
-        return $perimeter === null ? null : $this->directory->summary($perimeter, $readsMoney);
+        return $this->directory->summary($this->summaryPerimeter($user, $request), $readsMoney);
     }
 
     /**
-     * Le périmètre du résumé ({@see self::summary()}), `null` pour le super-admin qui ne filtre pas UNE
-     * agence. Un périmètre neuf à chaque appel.
+     * Le périmètre du résumé ({@see self::summary()}), neuf à chaque appel.
      *
-     * @return Builder<OwnerProfile>|null
+     * @return Builder<OwnerProfile>
      */
-    private function summaryPerimeter(User $user, Request $request): ?Builder
+    private function summaryPerimeter(User $user, Request $request): Builder
     {
         $filtered = ParametreUnique::valeur($request->input('filter.agency_id'));
         $agencyId = $filtered !== null && ctype_digit($filtered) ? (int) $filtered : null;
-        if ($agencyId === null && $user->agitEnConsole()) {
-            return null;
-        }
 
         $perimeter = $this->visibleScope($user, $request);
         if ($agencyId !== null) {
@@ -288,16 +280,11 @@ class OwnerProfileController extends Controller
     }
 
     /**
-     * super_admin sees everything; agency-side roles see their agency
-     * only; everyone else sees nothing (defensive — `viewAny` already
-     * filters out non-agency roles).
+     * Agency-side roles see their agency only; everyone else sees nothing (defensive —
+     * `viewAny` already filters out non-agency roles).
      */
     protected function visibleScope(User $user, Request $request): Builder
     {
-        if ($user->agitEnConsole()) {
-            return OwnerProfile::query();
-        }
-
         $agencyId = $user->agency_id;
 
         return OwnerProfile::query()->where('agency_id', $agencyId);

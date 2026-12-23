@@ -83,7 +83,7 @@ class TaskController extends Controller
         $data = $request->validatedAvecInstants();
 
         // Resolve & authorize the polymorphic parent: a user may only attach a
-        // task to a record their agency owns / they created (superadmin bypass).
+        // task to a record their agency owns / they created.
         // Previously the parent was persisted unchecked — a cross-tenant IDOR.
         // TCK-1069 (P62.03) — un parent interdit rend le 404 d'un parent introuvable, comme
         // `DocumentController::store()` (TCK-732) : un 403 dirait qu'une fiche d'une autre agence existe.
@@ -119,14 +119,6 @@ class TaskController extends Controller
      */
     protected function authorizeAssignee(User $user, int $assigneeId, ?Model $parent): void
     {
-        if ($user->agitEnConsole()) {
-            // TCK-1069 (P62.03) — sans `exists:` au FormRequest, un compte absent finirait en violation
-            // de clé étrangère (500).
-            abort_code_unless(User::query()->whereKey($assigneeId)->exists(), 422, 'task.assignee_not_staff');
-
-            return;
-        }
-
         // TCK-591 (verif-591 M1) — « soi-même » ne court-circuite le contrôle que sur un parent hors
         // agence ; ailleurs, l'appelant est jugé comme tout assigné. Un retiré se réassignait la
         // tâche que la passation venait de donner à son repreneur.

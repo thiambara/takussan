@@ -52,6 +52,7 @@ use App\Services\Lead\ContactLeadService;
 use App\Services\Media\PublicPhotoUrl;
 use App\Services\Messaging\PropertyConversationResolver;
 use App\Services\Model\CustomerService;
+use App\Services\Places\SlugPublicDeLieu;
 use App\Services\Privacy\ConsentLedger;
 use App\Services\Property\EtatPublicDuBien;
 use App\Services\Property\HomepageDiscoveryService;
@@ -231,8 +232,11 @@ class PublicPropertyController extends Controller
      * réellement atteignables par une fiche publique — une ville dont toutes les annonces sont
      * retirées quitte le domaine, et sa page de facette cesse d'être canonique d'elle-même.
      * C'est le comportement voulu.
+     *
+     * TCK-3130 (P256.05) — `shared_name` dit que plusieurs villes du référentiel portent ce nom : le front n'indexe
+     * pas une recherche qui mêle leurs biens. Une ville hors du référentiel rend `false`.
      */
-    public function cities(): JsonResponse
+    public function cities(SlugPublicDeLieu $slugs): JsonResponse
     {
         // P35.04 — les variantes de casse d'une ville sont UNE entrée, comptée une fois, sous sa
         // graphie la plus fréquente : le même repli que `neighborhoods()`. Groupée sur la valeur
@@ -274,6 +278,7 @@ class PublicPropertyController extends Controller
                 'contracts' => collect(ContractType::cases())
                     ->mapWithKeys(fn (ContractType $contrat) => [$contrat->value => (int) $l->{'compte_'.$contrat->value}])
                     ->all(),
+                'shared_name' => $slugs->nomPartage((string) $l->valeur),
             ])
             ->values()
             ->all();
@@ -1041,7 +1046,7 @@ class PublicPropertyController extends Controller
         // propriétaire ne réserve pas (et ne fait pas d'offre sur) son propre bien. Avant tout
         // calcul et toute écriture, pour ne pas lui créer de fiche client.
         abort_code_if(
-            $property->user_id === $user->id && ! $user->agitEnConsole(),
+            $property->user_id === $user->id,
             403,
             'booking.own_property'
         );

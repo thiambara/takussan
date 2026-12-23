@@ -94,19 +94,19 @@ export function gestesDeLaReservation(booking: Booking): GestesDeLaFiche {
   const sejourConfirme = booking.kind === 'stay' && booking.status === 'confirmed';
 
   return {
-    accepter: a.confirm,
-    refuser: a.reject,
-    contreProposer: a.counter_offer,
-    annuler: a.cancel,
-    creerLeBail: a.create_lease,
+    accepter: a.confirm === true,
+    refuser: a.reject === true,
+    contreProposer: a.counter_offer === true,
+    annuler: a.cancel === true,
+    creerLeBail: a.create_lease === true,
     encaisser: a.record_payment ? (sejourConfirme ? 'principal' : 'second') : null,
-    rembourserLeSejour: a.refund && sejourConfirme && paiementsRemboursables(booking).length > 0,
-    rembourser: a.refund,
-    payer: a.pay,
-    repondreALaContreOffre: a.answer_counter_offer,
-    deposerUnePiece: a.upload_dossier_piece && !a.request_dossier_piece,
-    demanderUnePiece: a.request_dossier_piece,
-    gererLesGarants: a.manage_guarantors,
-    laisserUnAvis: a.leave_review,
+    rembourserLeSejour: a.refund === true && sejourConfirme && paiementsRemboursables(booking).length > 0,
+    rembourser: a.refund === true,
+    payer: a.pay === true,
+    repondreALaContreOffre: a.answer_counter_offer === true,
+    deposerUnePiece: a.upload_dossier_piece === true && !a.request_dossier_piece,
+    demanderUnePiece: a.request_dossier_piece === true,
+    gererLesGarants: a.manage_guarantors === true,
+    laisserUnAvis: a.leave_review === true,
   };
 }

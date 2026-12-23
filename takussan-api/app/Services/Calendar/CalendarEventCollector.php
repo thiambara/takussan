@@ -98,7 +98,6 @@ class CalendarEventCollector
         bool $mine = false,
         ?int $propertyId = null,
         array $propertyIds = [],
-        ?int $agencyFilter = null,
     ): Collection {
         $isAdmin = $user->agitEnConsole();
         $userId = (int) $user->id;
@@ -123,15 +122,12 @@ class CalendarEventCollector
             ? app(ProviderEligibility::class)->agencyIdsWhereAssignable($user)
             : $staffAgencyIds;
 
-        $restrict = function (Builder $q, string $propertyKey = 'property_id') use ($propertyId, $propertyIds, $agencyFilter, $isAdmin, $userId, $staffAgencyId, $staffAgencyIds): void {
+        $restrict = function (Builder $q, string $propertyKey = 'property_id') use ($propertyId, $propertyIds, $isAdmin, $userId, $staffAgencyId, $staffAgencyIds): void {
             if ($propertyId) {
                 $q->where($propertyKey, $propertyId);
             }
             if ($propertyIds !== []) {
                 $q->whereIn($propertyKey, $propertyIds);
-            }
-            if ($agencyFilter !== null) {
-                $q->whereHas('property', fn (Builder $p) => $p->where('agency_id', $agencyFilter));
             }
             if (! $isAdmin) {
                 $q->whereHas('property', fn (Builder $p) => self::scopeVisibleProperties($p, $userId, $staffAgencyId, $staffAgencyIds));
@@ -153,7 +149,7 @@ class CalendarEventCollector
             $events = $events->merge($this->leaseEvents($start, $end, $restrict));
         }
         if (in_array('maintenance', $types, true)) {
-            $events = $events->merge($this->maintenance($start, $end, $restrict, $mine, $user, $staffAgencyId, $propertyId, $propertyIds, $agencyFilter, $assignableAgencyIds));
+            $events = $events->merge($this->maintenance($start, $end, $restrict, $mine, $user, $staffAgencyId, $propertyId, $propertyIds, $assignableAgencyIds));
         }
 
         return $events->sortBy('start')->values();
@@ -486,7 +482,6 @@ class CalendarEventCollector
         ?int $staffAgencyId,
         ?int $propertyId,
         array $propertyIds,
-        ?int $agencyFilter,
         array $assignableAgencyIds = [],
     ): Collection {
         $userId = (int) $user->id;

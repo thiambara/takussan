@@ -231,6 +231,33 @@ describe('AC1 — le fil balisé ⇔ le fil affiché', () => {
     expect(hrefDeLaVille(p, { ville: dakar({ indexable: false, indexable_facets: [] }), quartier: null })).toBeNull();
   });
 
+  /**
+   * TCK-3128 (P256.03) — la période du loyer choisit la page, comme `CompteursDuLieu::definitions()` : la nuit et la
+   * semaine vont à `short-stay`, le reste à `rent`. Un lien vers `/rent` mènerait à une liste qui exclut ce bien.
+   */
+  it.each([
+    ['daily', 'short-stay'],
+    ['weekly', 'short-stay'],
+    ['monthly', 'rent'],
+    ['yearly', 'rent'],
+    [null, 'rent'],
+  ] as const)('TCK-3128 — une location « %s » mène à `/%s`, avec le repli existant', (rent_period, segment) => {
+    const p = bien({ contract_type: 'rent', rent_period });
+    const facettes = (['rent', 'short-stay'] as const).map((contract) => ({ contract, type: null, count: 7 }));
+    const ville = (surcharges: Parameters<typeof dakar>[0]) => ({ ville: dakar(surcharges), quartier: null });
+
+    expect(hrefDeLaVille(p, ville({ indexable_facets: facettes }))).toBe(`/places/dakar/${segment}`);
+    // La facette de l'AUTRE période, seule indexable, ne contient pas ce bien : la page de la ville.
+    const autre = facettes.filter((f) => f.contract !== segment);
+    expect(hrefDeLaVille(p, ville({ indexable_facets: autre }))).toBe('/places/dakar');
+    expect(hrefDeLaVille(p, ville({ indexable: false, indexable_facets: autre }))).toBeNull();
+  });
+
+  it('TCK-3128 — un bien à vendre reste à `/sale`, même avec une période renseignée', () => {
+    const p = bien({ contract_type: 'sale', rent_period: 'daily' });
+    expect(hrefDeLaVille(p, { ville: dakar({ indexable_facets: [{ contract: 'sale', type: null, count: 7 }] }), quartier: null })).toBe('/places/dakar/sale');
+  });
+
   it('P35.05 — une ville que l’API ne résout pas reste un libellé', () => {
     const p = bien({ location: { ...bien().location, quarter: null } });
     const hors = hrefDeLaVille(p, null);

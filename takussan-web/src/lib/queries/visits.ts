@@ -502,6 +502,8 @@ export const VISIT_CLIENT_FIELDS: string[] = [
   'duration_minutes',
   'rating',
   'created_at',
+  // TCK-3135 (ADR-0139) — « Annuler » et « Proposer un autre créneau » : servis en liste à qui les nomme.
+  'abilities',
 ];
 
 /**

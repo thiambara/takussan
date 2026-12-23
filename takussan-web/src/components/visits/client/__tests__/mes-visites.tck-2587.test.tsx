@@ -87,6 +87,8 @@ const ANCIENNE = visite({
 
 const STUDIO = visite({
   id: 910,
+  // TCK-3135 (ADR-0139) — les gestes que la liste sert à qui nomme `abilities`.
+  abilities: { cancel: true, propose: true },
   scheduled_at: '2026-11-12T10:00:00Z',
   property: {
     id: 53,
@@ -230,6 +232,22 @@ describe('la prochaine visite et les demandes', () => {
     expect(l.some((p) => p.get('filter[status]') === 'scheduled' && p.get('filter[scheduled_at_min]') === borne)).toBe(true);
     expect(l.some((p) => !p.get('filter[status]') && p.get('filter[scheduled_at_max]') === borne)).toBe(true);
     expect(l.every((p) => p.get('fields[property_visits]')?.includes('rating'))).toBe(true);
+  });
+
+  it('TCK-3135 — « Proposer » et « Annuler » suivent `abilities`, une clé chacun, demandées à la liste', async () => {
+    etat.confirmees = [{ ...STUDIO, abilities: { cancel: false, propose: true } }];
+    const { unmount } = monter();
+    const carte = async () => (await screen.findByText('Jeudi 12 nov. · 10:00')).closest('[data-slot="prochaine-visite-client"]') as HTMLElement;
+    let c = await carte();
+    expect(within(c).queryByRole('button', { name: 'Annuler la visite' })).toBeNull();
+    expect(within(c).getByRole('button', { name: 'Proposer un autre créneau' })).toBeInTheDocument();
+    unmount();
+
+    etat.confirmees = [{ ...STUDIO, abilities: { cancel: true, propose: false } }];
+    monter();
+    c = await carte();
+    expect(within(c).getByRole('button', { name: 'Annuler la visite' })).toBeInTheDocument();
+    expect(within(c).queryByRole('button', { name: 'Proposer un autre créneau' })).toBeNull();
   });
 
   it('« Annuler la visite » demande le motif et le poste', async () => {

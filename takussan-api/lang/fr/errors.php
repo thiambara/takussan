@@ -876,7 +876,6 @@ return [
     'user' => [
         'cannot_block_self' => 'Vous ne pouvez pas bloquer votre propre compte.',
         'cannot_erase_self' => 'Vous ne pouvez pas effacer votre propre compte depuis la console : passez par votre espace personnel.',
-        'no_active_agency' => 'L’utilisateur cible n’a pas de contexte d’agence résolu. Activez un profil pour lui ou précisez l’agence cible avant d’attribuer un rôle scoping-agence.',
         'not_blocked' => 'Ce compte n\'est pas bloqué.',
         'not_in_active_agency' => 'L’utilisateur cible n’appartient pas à votre agence active.',
         'role_change_self' => 'Vous ne pouvez pas changer votre propre rôle.',

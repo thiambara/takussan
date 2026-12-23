@@ -28,13 +28,9 @@ class CalendarController extends Controller
 
         $validated = $request->validated();
 
-        // Cross-agency filter is admin-only so a tenant of agency A cannot
-        // probe agency B's agenda by passing `agency_id=B`.
-        $agencyFilter = null;
-        if (array_key_exists('agency_id', $validated)) {
-            abort_code_unless($user->agitEnConsole(), 403, 'calendar.other_agency_forbidden');
-            $agencyFilter = (int) $validated['agency_id'];
-        }
+        // L'agenda est celui de l'appelant : une agence nommée est toujours refusée, sans quoi un
+        // membre de A sonderait l'agenda de B par `agency_id=B`.
+        abort_code_if(array_key_exists('agency_id', $validated), 403, 'calendar.other_agency_forbidden');
 
         $events = $this->collector->collect(
             user: $user,
@@ -45,7 +41,6 @@ class CalendarController extends Controller
             mine: (bool) ($validated['mine'] ?? false),
             propertyId: isset($validated['property_id']) ? (int) $validated['property_id'] : null,
             propertyIds: collect($validated['property_ids'] ?? [])->filter()->map(fn ($id) => (int) $id)->values()->all(),
-            agencyFilter: $agencyFilter,
         );
 
         return $this->json([

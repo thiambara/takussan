@@ -10,6 +10,8 @@
  * recopié divergerait le jour où le seuil bouge, et la page dirait `index` à ce que le sitemap tait.
  */
 
+import type { Locale } from '@/i18n/config';
+
 /** Les segments de contrat, dans l'ordre de l'ADR-0141 § 2 — ils priment sur un slug de quartier. */
 export const CONTRATS_DE_LIEU = ['rent', 'sale', 'short-stay'] as const;
 export type ContratDeLieu = (typeof CONTRATS_DE_LIEU)[number];
@@ -94,6 +96,8 @@ export type TexteDuLieu = {
   readonly intro: string | null;
   readonly body: string;
   readonly author_name: string | null;
+  /** TCK-3132 — la signature est celle de la rédaction (`PlaceText::signeParLaRedaction()`), pas d'une personne. */
+  readonly signed_by_editorial_team: boolean;
   readonly reviewed_by: string | null;
   readonly reviewed_at: string | null;
   readonly published_at: string | null;
@@ -145,6 +149,8 @@ export type LieuDuSitemap = {
   readonly city: string;
   readonly neighborhood: string | null;
   readonly text_locales: readonly string[];
+  /** TCK-3124 — les langues où la page DU LIEU est indexable, jugées par l'API ; les facettes les ont toutes. */
+  readonly indexable_locales: readonly Locale[];
   readonly listings_count: number;
   readonly lastmod: string | null;
   readonly indexable_facets: readonly FacetteIndexable[];

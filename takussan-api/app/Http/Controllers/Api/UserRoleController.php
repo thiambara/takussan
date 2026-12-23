@@ -32,8 +32,7 @@ use Illuminate\Support\Facades\DB;
  *     flux dédiés (invitation, réservation, bail).
  *
  * Rules :
- *   - Only `agency_admin` (within the target user's agency) or
- *     `super_admin` may change roles.
+ *   - Only `agency_admin` (within the target user's agency) may change roles.
  */
 class UserRoleController extends Controller
 {
@@ -42,29 +41,20 @@ class UserRoleController extends Controller
         // TCK-305 — l'autorisation court dans UpdateUserRoleRequest::authorize(), donc AVANT la
         // validation : un appel non autorisé ET mal formé doit rendre 403, pas 422.
         $actor = $request->user();
-        $actorAgencyId = $request->activeProfile()?->agency_id ?? $actor->agency_id;
+        $targetAgencyId = $request->activeProfile()?->agency_id ?? $actor->agency_id;
 
         $data = $request->validated();
 
         // Agency admins can only manage users within their own agency. The
         // actor's scope is driven by the active profile; the target must
         // hold a profile in that same agency.
-        if (! $actor->agitEnConsole()) {
-            if ($actorAgencyId === null
-                // TCK-587 — APPARTENANCE de la cible, sans filtre de statut.
-                || (! $user->hasProfileAt((int) $actorAgencyId, AgentProfile::class)
-                    && ! $user->hasProfileAt((int) $actorAgencyId, OwnerProfile::class)
-                    && ! $user->hasProfileAt((int) $actorAgencyId, AgencyAdminProfile::class))
-            ) {
-                abort_code(403, 'user.not_in_active_agency');
-            }
-        }
-
-        // Pour les rôles agence-scopés, déterminer l'agence cible.
-        $targetAgencyId = $actor->agitEnConsole() ? $user->agency_id : $actorAgencyId;
-
-        if ($targetAgencyId === null) {
-            abort_code(422, 'user.no_active_agency');
+        if ($targetAgencyId === null
+            // TCK-587 — APPARTENANCE de la cible, sans filtre de statut.
+            || (! $user->hasProfileAt((int) $targetAgencyId, AgentProfile::class)
+                && ! $user->hasProfileAt((int) $targetAgencyId, OwnerProfile::class)
+                && ! $user->hasProfileAt((int) $targetAgencyId, AgencyAdminProfile::class))
+        ) {
+            abort_code(403, 'user.not_in_active_agency');
         }
 
         $this->assertRoleChangeable($actor, $user, $data['role'], (int) $targetAgencyId);

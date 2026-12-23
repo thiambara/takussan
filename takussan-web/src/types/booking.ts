@@ -150,9 +150,10 @@ export type Booking = {
   refund_status?: 'pending' | 'refunded' | null;
   /**
    * TCK-3007 (ADR-0139) — les gestes de CE lecteur, policy ET état compris (`GestesDeLaReservation`) :
-   * servis par le `show` et par les écritures, jamais par une liste. Absent, aucun geste.
+   * servis par le `show` et par les écritures. Une liste n'en sert que `cancel`, à qui le demande
+   * (`include=abilities`, TCK-3135) : les autres clés sont absentes. Absent, aucun geste.
    */
-  abilities?: BookingAbilities;
+  abilities?: Pick<BookingAbilities, 'cancel'> & Partial<BookingAbilities>;
   // ── TCK-2875 — les clés de TCK-2870, 2872 et 2893 (ADR-0110), lues par la fiche et la liste ──
   /**
    * TCK-2870 — la dernière visite terminée de ce client sur ce bien : son jour et le verdict de son

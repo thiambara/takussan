@@ -33,8 +33,8 @@ export interface ProchaineVisite {
   readonly aConfirmer: boolean;
   /** `confirmed` : la visite est confirmée (maquette a-3, « la veille »). */
   readonly confirmee: boolean;
-  /** Le lecteur la gère (confirmer, fixer l'heure) : `upcoming_visits[].manage` de l'API. */
-  readonly gere: boolean;
+  /** TCK-3135 — le lecteur peut la confirmer maintenant (ou en fixer l'heure) : `upcoming_visits[].abilities.confirm`. */
+  readonly confirmable: boolean;
   /** Une tranche demandée : l'heure se fixe sur la page de la visite. */
   readonly aTranche: boolean;
   /** TCK-2761 — « Rue OU-48 » : la rue du bien, à défaut son quartier ; `null` si l'API ne l'a pas servie. */
@@ -63,7 +63,7 @@ export function prochaineVisite(customer: Pick<CustomerDetail, 'next_action' | '
     bien: a.label,
     aConfirmer: v?.status === 'scheduled',
     confirmee: v?.status === 'confirmed',
-    gere: v?.manage === true,
+    confirmable: v?.abilities?.confirm === true,
     aTranche: Boolean(v?.preferred_window),
     adresse: v?.address?.line?.trim() || v?.address?.neighborhood?.trim() || null,
     itineraire: itineraireVersLesCoordonnees(v?.address),
