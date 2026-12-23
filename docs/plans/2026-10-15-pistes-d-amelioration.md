@@ -4372,7 +4372,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un prestataire bloqué accepte une intervention par son lien, et reçoit l'adresse, le téléphone et le code d'accès du locataire
 - Réf : P263.01
-- Statut : validé — tout lien d'action d'un compte qui ne peut pas ouvrir de session (`User::canOpenSession()`) rend le 410 d'un lien révoqué, à la lecture, au geste et à la demande de code, sans rien écrire ni montrer ; le lien n'est pas révoqué : il resert si le compte est rétabli avant son échéance ; test : compte bloqué × chaque geste du registre, puis rétabli (ADR-0132, amendement du 2026-12-23)
+- Statut : fait · TCK-3179
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:53-99`, `takussan-api/app/Services/Pont/GestesParLien.php:121-130,159-185`, `takussan-api/app/Services/Lecture/InterventionsLisibles.php:110-115`
 - Constat :
@@ -4388,6 +4388,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : refuser au point commun du lien (`show`, `act`, `sendCode`) quand le compte ne peut pas ouvrir de session (`User::canOpenSession()`), avec le 410 d'un lien révoqué. Révoquer aussi les liens vivants au blocage reste possible, mais une réactivation ne les rendrait pas. Test : compte bloqué × chaque geste du registre → 410, rien d'écrit ; compte rétabli → le geste passe.
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `ActionLinkController`, `GestesParLien` et `AccountTokenRevoker` (aucun ne lit `users.status` ni ne révoque le lien) ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif → bloqué comme actif : lecture 200, acceptation 200, `accepted_at` posé, et la réponse porte la rue, le téléphone du demandeur et « Code portail 4521 » ; `revoked_at` du lien reste nul. Le défaut ne vaut pas pour tout le registre : sur `property_visit.confirm`, le bailleur bloqué lit la page (200) mais son geste est refusé (403, `visit.staff_only`), parce que `PropertyVisitPolicy` lit `joignable`. Le constat tient pour l'intervention. Classement : V2, refuser le lien décide de l'accès d'un compte bloqué, que le porteur s'est réservé (P253.05, 2026-12-23) ; ADR-0132 § 5 ne parle pas de ce cas.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : ce qu'un compte bloqué peut encore faire par un lien d'action ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `LienDUnCompteBloqueTest` (chaque geste du registre, compte `blocked` puis `deleted`) : lecture, geste et demande de code en 200 → 4 rouges sur 4 ; `LiensDAction::lienVivant` lit `canOpenSession` → 410 `action_link.revoked` partout, objet et lien inchangés, geste accepté une fois le compte rétabli → 4 verts ; ablation : garde retirée 4 rouges.
 
 ### Un locataire ou un bailleur bloqué signe encore un état des lieux par son lien, code SMS compris
 - Réf : P263.02
