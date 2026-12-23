@@ -360,3 +360,20 @@ describe('TCK-3166 — la fiche se relit quand un bloc est refusé', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('P269.10 (TCK-3283) — derniers reversements non lus', () => {
+  it('le disent et se relancent, sans « Aucun reversement »', async () => {
+    apiRequest.mockImplementation(async (chemin: string) => {
+      if (chemin.startsWith('/api/payouts')) throw new ApiError(500, {});
+      return vide;
+    });
+    monter();
+    const carte = (await screen.findByText('Derniers reversements')).closest('section') as HTMLElement;
+    const reessayer = await within(carte).findByRole('button', { name: 'Réessayer' });
+    expect(within(carte).queryByText('Aucun reversement pour l’instant.')).toBeNull();
+    const lectures = () => apiRequest.mock.calls.filter(([c]) => String(c).startsWith('/api/payouts')).length;
+    const avant = lectures();
+    await userEvent.click(reessayer);
+    await waitFor(() => expect(lectures()).toBe(avant + 1));
+  });
+});

@@ -69,6 +69,8 @@ function releveDe(period: string): Releve {
 }
 
 const APPELS = vi.hoisted(() => ({ releve: [] as unknown[][], historique: [] as Record<string, unknown>[] }));
+// P269.10 (TCK-3283) — les versements en échec.
+const VERSEMENTS = vi.hoisted(() => ({ enEchec: false, relire: vi.fn() }));
 const { requete, mutation } = vi.hoisted(() => ({
   requete: <T,>(data: T) => ({ data, isLoading: false, isError: false, error: null, refetch: () => undefined }),
   mutation: () => ({ mutateAsync: async () => undefined, mutate: () => undefined, isPending: false }),
@@ -93,6 +95,7 @@ vi.mock('@/lib/queries/payments', () => ({
     });
   },
   usePayouts: () =>
+    VERSEMENTS.enEchec ? { data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch: VERSEMENTS.relire } :
     requete({
       data: [
         { id: 70, reference_number: null, lease_id: 63, booking_id: null, agency_id: 3, landlord_id: 41, issued_by_id: 5, status: 'completed', period_start: '2026-10-01', period_end: '2026-10-31',
@@ -128,6 +131,7 @@ describe('LoyersDuBailleur — la page « Loyers » du bailleur (TCK-2651)', () 
     vi.setSystemTime(new Date('2026-11-14T10:00:00Z'));
     ADRESSE.courante = '';
     BIENS_EN_PLUS.liste = [];
+    VERSEMENTS.enEchec = false;
     APPELS.releve.length = 0;
     APPELS.historique.length = 0;
     ROUTEUR.replace.mockReset();
@@ -135,6 +139,15 @@ describe('LoyersDuBailleur — la page « Loyers » du bailleur (TCK-2651)', () 
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it('P269.10 — derniers versements non lus : l’échec et « Réessayer », sans « Aucun versement »', () => {
+    VERSEMENTS.enEchec = true;
+    rendre();
+    const bloc = document.querySelector<HTMLElement>('[data-slot="derniers-versements"]')!;
+    expect(within(bloc).queryByText(/Aucun versement/)).toBeNull();
+    fireEvent.click(within(bloc).getByRole('button', { name: 'Réessayer' }));
+    expect(VERSEMENTS.relire).toHaveBeenCalledTimes(1);
   });
 
   it('AC1 — le reste à verser est balance.remaining_to_pay, pas l’écart du mois, et ne suit pas le mois', () => {

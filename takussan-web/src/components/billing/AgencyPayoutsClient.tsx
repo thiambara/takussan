@@ -2,6 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+
+import { EchecDeLecture } from '@/components/feedback';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { fetchMyPlatformPayouts } from '@/lib/queries/super-admin';
 import { PayoutTable } from './PayoutTable';
 
@@ -14,6 +17,9 @@ export function AgencyPayoutsClient() {
     queryKey: ['me', 'payouts'],
     queryFn: fetchMyPlatformPayouts,
   });
+
+  // P269.10 (TCK-3283) — des reversements non lus ne sont pas « aucun reversement ».
+  if (lectureManquante(query)) return <EchecDeLecture lectures={[query]} />;
 
   return (
     <PayoutTable

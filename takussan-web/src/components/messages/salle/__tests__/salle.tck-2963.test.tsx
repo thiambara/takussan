@@ -193,3 +193,17 @@ describe('<LectureSeuleDeLaSalle> — la raison, composée par le front (AC3)', 
     expect(screen.getByRole('status')).toHaveTextContent('Ce fil est fermé');
   });
 });
+
+describe('P269.10 (TCK-3283) — les documents du bail, une lecture en échec', () => {
+  it.each([
+    ['déposés', (c: string) => c.startsWith('/api/documents') && !c.startsWith('/api/documents/generated')],
+    ['générés', (c: string) => c.startsWith('/api/documents/generated')],
+  ])('%s : l’échec se dit, sans « Aucun document » ni total partiel', async (_nom, enPanne) => {
+    apiRequest.mockImplementation((chemin: string) => (enPanne(chemin) ? Promise.reject(new Error('panne')) : repondre(chemin)));
+    monter(<DossierDuFil conversation={salleDuBail()} forme="colonne" />);
+    const documents = await screen.findByTestId('documents-de-la-salle');
+    expect(within(documents).getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    expect(within(documents).queryByText('Aucun document pour l’instant.')).toBeNull();
+    expect(within(documents).queryByText(/Tout voir/)).toBeNull();
+  });
+});

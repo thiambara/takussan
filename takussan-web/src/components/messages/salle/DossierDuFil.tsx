@@ -5,9 +5,11 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, FileText, FolderOpen } from 'lucide-react';
 
+import { EchecDeLecture } from '@/components/feedback';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { useBooking } from '@/lib/queries/bookings';
 import { useConversationContext } from '@/lib/queries/conversations';
 import { useDocuments, useDocumentsGeneres, type DocumentGenere } from '@/lib/queries/documents';
@@ -164,6 +166,8 @@ function DocumentsDuBail({ id }: { readonly id: number }) {
   const deposes = useDocuments({ documentable_type: 'lease', documentable_id: id, per_page: PIECES_DU_DOSSIER });
   const generes = useDocumentsGeneres({ type: 'lease', id });
   if (deposes.isPending || generes.isPending) return null;
+  // P269.10 (TCK-3283) — une des deux lectures manque : ni « Aucun document », ni un total partiel.
+  const incomplet = [deposes, generes].some(lectureManquante);
   const listeGeneres: readonly DocumentGenere[] = generes.data?.data ?? [];
   const listeDeposes = deposes.data?.data ?? [];
   const total = listeGeneres.length + (deposes.data?.meta?.total ?? listeDeposes.length);
@@ -182,14 +186,15 @@ function DocumentsDuBail({ id }: { readonly id: number }) {
       titre={t('documents')}
       testId="documents-de-la-salle"
       action={
-        total > 0 ? (
+        total > 0 && !incomplet ? (
           <Link href={versLOnglet} className="flex-none text-xs font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
             {t('toutVoir', { n: total })}
           </Link>
         ) : undefined
       }
     >
-      {lignes.length === 0 ? (
+      <EchecDeLecture lectures={[deposes, generes]} className="my-2" />
+      {lignes.length === 0 ? incomplet ? null : (
         <p className="py-2 text-ui text-muted-foreground">{t('aucunDocument')}</p>
       ) : (
         lignes.map((l) => (

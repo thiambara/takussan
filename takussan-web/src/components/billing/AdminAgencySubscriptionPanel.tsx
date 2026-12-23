@@ -14,7 +14,9 @@ import {
   updateAdminAgencySubscriptionOverrides,
 } from '@/lib/queries/super-admin';
 import { lireNombre } from '@/lib/clavier';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { cn } from '@/lib/utils';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -74,6 +76,10 @@ export function AdminAgencySubscriptionPanel({ agencyId, agencyName }: { agencyI
   const [ouvert, setOuvert] = useState<'derogations' | 'plan' | 'clore' | null>(null);
 
   if (subscriptionQuery.isLoading) return <Skeleton className="h-72 rounded-xl" />;
+
+  // P269.10 (TCK-3283) — l'API rend 200 et `data: null` à une agence sans abonnement : un échec n'en est pas une, et
+  // aucun geste d'argent ne s'offre sur un abonnement non lu.
+  if (lectureManquante(subscriptionQuery)) return <EchecDeLecture lectures={[subscriptionQuery]} />;
 
   const subscription = subscriptionQuery.data?.data ?? null;
 

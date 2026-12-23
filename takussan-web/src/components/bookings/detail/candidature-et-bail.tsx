@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { BellRing, Check, CheckCircle2, TrendingUp } from 'lucide-react';
 
 import { Entree } from '@/components/customer-dashboard/fiche/FilDuClient';
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { useFormatteurs, type Formatteurs } from '@/lib/format/useFormatteurs';
@@ -13,6 +14,7 @@ import { useVisitesDuClient } from '@/lib/queries/booking-dossier';
 import { useAnnulerLePassageDEtape } from '@/lib/queries/candidature-et-bail';
 import type { EntreeDuFil } from '@/lib/queries/customer-timeline';
 import { cleDeLEntree } from '@/lib/crm/fil-du-client';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { jourADakar } from '@/lib/visites/par-le-temps';
 import type { Booking } from '@/types/booking';
 
@@ -192,6 +194,8 @@ export function FilDeLaCandidature({
           <Entree key={cleDeLEntree(e)} entree={e} dernier={i === montrees.length - 1} />
         ))}
       </ol>
+    ) : lectureManquante(fil) ? (
+      <EchecDeLecture lectures={[fil]} />
     ) : (
       <p className="text-sm text-muted-foreground">{fil.isLoading ? t('chargement') : t('vide')}</p>
     );
