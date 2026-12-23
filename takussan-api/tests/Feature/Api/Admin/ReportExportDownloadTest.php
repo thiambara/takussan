@@ -3,6 +3,8 @@
 namespace Tests\Feature\Api\Admin;
 
 use App\Jobs\Reporting\GenerateReportExport;
+use App\Models\Enums\PlatformProfileLevel;
+use App\Models\Enums\UserStatus;
 use App\Models\ReportExport;
 use App\Models\User;
 use App\Notifications\ReportExportReadyNotification;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\UrlSigneeDerriereTraefik;
 use Tests\TestCase;
 
@@ -154,5 +157,37 @@ class ReportExportDownloadTest extends TestCase
         );
 
         $this->ouvrir($url)->assertNotFound();
+    }
+
+    /**
+     * P263.07 (TCK-3263) — le lien sert tant que le demandeur est actif et détient encore le geste qui permet l'export
+     * (`platform.reports.view`, ouvert à tout niveau d'opérateur).
+     */
+    #[DataProvider('demandeurs')]
+    public function test_le_lien_suit_le_droit_du_demandeur(PlatformProfileLevel $niveau, ?string $apres, int $attendu): void
+    {
+        $this->demandeur->platformProfile->forceFill(['level' => $niveau])->save();
+        [, $url] = $this->exportPret();
+
+        match ($apres) {
+            'retiré' => $this->demandeur->platformProfile()->delete(),
+            'bloqué' => $this->demandeur->forceFill(['status' => UserStatus::Blocked])->save(),
+            null => null,
+        };
+
+        $this->ouvrir($url)->assertStatus($attendu);
+    }
+
+    /** @return array<string, array{PlatformProfileLevel, ?string, int}> */
+    public static function demandeurs(): array
+    {
+        return [
+            'super-admin en poste' => [PlatformProfileLevel::SuperAdmin, null, 200],
+            'support en poste' => [PlatformProfileLevel::Support, null, 200],
+            'viewer en poste' => [PlatformProfileLevel::Viewer, null, 200],
+            'super-admin retiré' => [PlatformProfileLevel::SuperAdmin, 'retiré', 404],
+            'viewer retiré' => [PlatformProfileLevel::Viewer, 'retiré', 404],
+            'super-admin bloqué' => [PlatformProfileLevel::SuperAdmin, 'bloqué', 404],
+        ];
     }
 }
