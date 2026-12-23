@@ -127,7 +127,10 @@ describe('RadarPublication — sous mandat (TCK-2394)', () => {
 
     const section = screen.getByTestId('radar-publication-mandat');
     expect(within(section).getByText(/Espace des mandats du Radar/)).toBeInTheDocument();
-    expect(within(section).getByText(/Aucun espace des mandats n’est désigné/)).toBeInTheDocument();
+    expect(within(section).getByText(
+      // TCK-3197 — chaque état que l'API refuse sous ce code.
+      'Aucun espace des mandats n’est désigné, ou il n’est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter : rien ne se publie sous mandat.',
+    )).toBeInTheDocument();
     expect(publierSousMandat()).toBeDisabled();
     // Ni le compte ni le mandat : rien ne se coche.
     expect(screen.getByRole('checkbox', { name: 'Publier l’annonce n° 12' })).toBeDisabled();

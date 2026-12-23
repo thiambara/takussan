@@ -4,9 +4,11 @@ namespace Tests\Feature\Radar;
 
 use App\Domain\Features\Flag;
 use App\Models\Agency;
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\PropertyVisibility;
 use App\Models\Enums\RadarListingStage;
+use App\Models\Enums\UserStatus;
 use App\Models\FeatureFlag;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
@@ -19,6 +21,7 @@ use App\Services\Billing\QuotaResolver;
 use App\Services\Radar\RadarMandate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\FixturesDePublicationRadar;
 use Tests\Support\OperateursPlateforme;
@@ -206,6 +209,50 @@ class RadarMandateTest extends TestCase
         $this->apercu()->assertOk()->assertJsonPath('data.mandate.blocking', ['radar.mandate.space_missing']);
         $this->sousMandat([$annonce->id])->assertStatus(422)->assertJsonPath('code', 'radar.mandate.space_missing');
         $this->assertSame(0, Property::query()->count());
+    }
+
+    /** @return array<string, array{\Closure(Agency, User): void}> les états où un bien né dans l'espace ne serait pas en ligne, ou sans destinataire */
+    public static function espacesQuiNePublientPas(): array
+    {
+        return [
+            'suspendu' => [fn (Agency $espace) => $espace->forceFill(['status' => AgencyStatus::Suspended])->save()],
+            'inactif' => [fn (Agency $espace) => $espace->forceFill(['status' => AgencyStatus::Inactive])->save()],
+            'jamais vérifié' => [fn (Agency $espace) => $espace->forceFill(['self_opened_at' => now(), 'is_verified' => false, 'verified_at' => null])->save()],
+            'soumis à validation' => [fn (Agency $espace) => $espace->forceFill(['moderation_required' => true])->save()],
+            'sans administrateur principal' => [fn (Agency $espace) => $espace->forceFill(['primary_admin_id' => null])->save()],
+            'administrateur supprimé' => [fn (Agency $espace, User $gerant) => $gerant->delete()],
+            'administrateur bloqué' => [fn (Agency $espace, User $gerant) => $gerant->forceFill(['status' => UserStatus::Blocked])->save()],
+        ];
+    }
+
+    /** TCK-3197 (P265.03) — l'aperçu bloque et la publication refuse, par le même code, sans rien écrire. */
+    #[DataProvider('espacesQuiNePublientPas')]
+    public function test_un_espace_des_mandats_qui_ne_publie_pas_bloque_l_apercu_et_la_publication(\Closure $changer): void
+    {
+        $this->allumer();
+        $annonce = $this->annonceConsentie();
+        $changer($this->espace, $this->gerant);
+
+        $this->apercu()->assertOk()
+            ->assertJsonPath('data.mandate.space', null)
+            ->assertJsonPath('data.mandate.blocking', ['radar.mandate.space_missing']);
+        $this->sousMandat([$annonce->id])->assertStatus(422)->assertJsonPath('code', 'radar.mandate.space_missing');
+
+        $this->assertSame(0, Property::query()->count());
+        $this->assertSame(RadarListingStage::Consented, $annonce->fresh()->stage);
+        $this->assertNull($this->annonceur->fresh()->mandate_at);
+    }
+
+    /** Ouvert en libre-service puis vérifié : il publie. */
+    public function test_un_espace_des_mandats_verifie_publie(): void
+    {
+        $this->allumer();
+        $annonce = $this->annonceConsentie();
+        $this->espace->forceFill(['self_opened_at' => now(), 'is_verified' => true, 'verified_at' => now()])->save();
+
+        $this->apercu()->assertOk()->assertJsonPath('data.mandate.blocking', []);
+        $this->sousMandat([$annonce->id])->assertCreated();
+        $this->assertSame(1, Property::query()->public()->count());
     }
 
     public function test_ac2b_un_annonceur_deja_rattache_a_un_compte_ne_se_publie_pas_sous_mandat(): void

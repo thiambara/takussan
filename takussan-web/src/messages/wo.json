@@ -17188,7 +17188,7 @@
             "inProgress": "Une publication est déjà en cours pour cet annonceur : réessayez dans un instant.",
             "underMandate": "Cet annonceur est publié sous mandat Takussan : ses annonces se publient sous mandat, pas dans un compte.",
             "mandateDisabled": "La publication sous mandat est éteinte dans cet environnement.",
-            "mandateSpaceMissing": "Aucun espace des mandats n’est désigné, ou il est suspendu ou sans administrateur principal : rien ne se publie sous mandat.",
+            "mandateSpaceMissing": "Aucun espace des mandats n’est désigné, ou il n’est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter : rien ne se publie sous mandat.",
             "mandateAccountExists": "Un compte est déjà rattaché à cet annonceur : ses annonces se publient dans son espace, pas sous mandat.",
             "activationAlreadyActive": "Le compte de l’annonceur est déjà activé : il n’y a rien à relancer.",
             "activationRevoked": "L’accord de l’annonceur a été retiré ou son numéro purgé : aucune relance ne part.",

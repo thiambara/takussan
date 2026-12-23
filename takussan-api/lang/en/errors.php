@@ -1103,7 +1103,7 @@ return [
         ],
         'mandate' => [
             'disabled' => 'Publication under mandate is switched off (ADR-0079 proposed): nothing is published under mandate.',
-            'space_missing' => 'No mandate space is designated, or it is suspended: designate one in the platform settings.',
+            'space_missing' => 'No mandate space is designated, or it is not active, not verified yet, subject to approval, or has no primary admin able to sign in: designate one in the platform settings.',
             'account_exists' => 'An account is already linked to this advertiser: publish for them in their space, not under mandate.',
         ],
     ],

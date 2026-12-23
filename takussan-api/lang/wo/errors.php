@@ -1103,7 +1103,7 @@ return [
         ],
         'mandate' => [
             'disabled' => 'La publication sous mandat est éteinte (ADR-0079 proposé) : rien ne se publie sous mandat.',
-            'space_missing' => 'Aucun espace des mandats n\'est désigné, ou il est suspendu : désignez-en un dans les paramètres de la plateforme.',
+            'space_missing' => 'Aucun espace des mandats n\'est désigné, ou il n\'est pas actif, pas encore vérifié, soumis à validation ou sans administrateur principal en mesure de se connecter : désignez-en un dans les paramètres de la plateforme.',
             'account_exists' => 'Un compte est déjà rattaché à cet annonceur : publiez pour lui dans son espace, pas sous mandat.',
         ],
     ],

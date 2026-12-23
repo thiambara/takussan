@@ -17778,7 +17778,7 @@
             "inProgress": "A publication is already running for this advertiser: try again in a moment.",
             "underMandate": "This advertiser is published under a Takussan mandate: their listings are published under mandate, not in an account.",
             "mandateDisabled": "Publishing under mandate is turned off in this environment.",
-            "mandateSpaceMissing": "No mandate space is set, or it is suspended or has no primary admin: nothing is published under mandate.",
+            "mandateSpaceMissing": "No mandate space is set, or it is not active, not verified yet, subject to approval, or has no primary admin able to sign in: nothing is published under mandate.",
             "mandateAccountExists": "An account is already linked to this advertiser: their listings are published in their space, not under mandate.",
             "activationAlreadyActive": "The advertiser’s account is already activated: there is nothing to remind.",
             "activationRevoked": "The advertiser’s consent was withdrawn or their number purged: no reminder is sent.",
