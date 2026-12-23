@@ -20,9 +20,11 @@ use App\Models\Property;
 use App\Models\ThresholdAlert;
 use App\Models\User;
 use App\Services\Lease\DepositRefundService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesAgencyMembers;
@@ -145,9 +147,21 @@ class ImpersonationReadSweepTest extends TestCase
 
         $fuites = [];
         $lues = 0;
+        // TCK-3172 (P254.01) — une lecture n'écrit rien (ADR-0055 §3) : un `GET` qui insère passe la
+        // garde des méthodes, et signe son écriture du nom de la cible.
+        $lecture = null;
+        $ecritures = [];
+        DB::listen(function (QueryExecuted $requete) use (&$lecture, &$ecritures): void {
+            $table = self::tableEcrite($requete->sql);
+            if ($lecture !== null && $table !== null && $table !== 'personal_access_tokens') {
+                $ecritures["GET {$lecture} : {$table}"] = true;
+            }
+        });
         foreach ($this->routesLisibles() as $route) {
             $this->avecLeJeton($session['jeton']);
+            $lecture = $route->uri();
             $reponse = $this->get('/'.$this->remplir($route->uri()), ['Accept' => 'application/json']);
+            $lecture = null;
             if ($reponse->getStatusCode() !== 200) {
                 continue;
             }
@@ -162,6 +176,8 @@ class ImpersonationReadSweepTest extends TestCase
         // transaction du test, et toutes les routes suivantes seraient sorties du compte en silence.
         $this->avecLeJeton($session['jeton'])->getJson('/api/auth/me')->assertOk();
         $this->assertGreaterThan(50, $lues, "{$lues} lectures 200 seulement : le balayage n'a rien lu");
+
+        $this->assertSame([], array_keys($ecritures), 'Sous impersonation, ces lectures écrivent en base (ADR-0055 §3).');
 
         $neuves = [];
         foreach ($fuites as $uri => $marques) {
@@ -181,6 +197,20 @@ class ImpersonationReadSweepTest extends TestCase
             }
         }
         $this->assertSame([], $corrigees, 'Ces fuites tolérées ne fuient plus : les retirer de FUITES_TOLEREES.');
+    }
+
+    /** Le détecteur d'écriture du balayage : la table visée par la requête, ou `null` pour une lecture. */
+    public function test_le_detecteur_reconnait_une_ecriture(): void
+    {
+        $this->assertSame('kyc_dossiers', self::tableEcrite('insert into "kyc_dossiers" ("id") values (?) returning "id"'));
+        $this->assertSame('users', self::tableEcrite('update "users" set "name" = ?'));
+        $this->assertSame('media', self::tableEcrite('delete from "media" where "id" = ?'));
+        $this->assertNull(self::tableEcrite('select * from "users" for update'));
+    }
+
+    private static function tableEcrite(string $sql): ?string
+    {
+        return preg_match('/^\s*(?:insert\s+into|update|delete\s+from)\s+"?(\w+)"?/i', $sql, $m) === 1 ? $m[1] : null;
     }
 
     /** Sans ce témoin, une fixture qui ne garnit plus la cible rendrait la garde verte à vide. */

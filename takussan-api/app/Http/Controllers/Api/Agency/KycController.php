@@ -20,7 +20,7 @@ class KycController extends Controller
         $this->authorizeAgencyAdmin($request, $agency);
 
         return $this->json([
-            'data' => (new KycDossierResource($this->kyc->dossierForAgency($agency)))->resolve($request),
+            'data' => (new KycDossierResource($this->kyc->readDossierForAgency($agency)))->resolve($request),
         ]);
     }
 
