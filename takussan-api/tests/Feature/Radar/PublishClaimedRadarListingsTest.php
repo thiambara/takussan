@@ -17,6 +17,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
@@ -105,6 +106,25 @@ class PublishClaimedRadarListingsTest extends TestCase
         $this->assertTrue($journal->properties['claimed']);
     }
 
+    /** TCK-3123 (P255.08) — une erreur imprévue durable : sans `backoff()`, un worker sans délai rejouerait le job en boucle. */
+    public function test_une_erreur_imprevue_espace_les_reprises(): void
+    {
+        config(['queue.default' => 'database']);
+        $this->freezeSecond();
+        $annonce = $this->annonce();
+        PublishClaimedRadarListings::dispatch($this->annonceur->id, $this->compte->id, $this->espace->id, [$annonce->id]);
+        RadarListing::retrieved(fn () => throw new RuntimeException('panne durable'));
+
+        $attentes = [];
+        for ($i = 0; $i < 4; $i++) {
+            $this->artisan('queue:work', ['--once' => true, '--sleep' => 0]);
+            $attentes[] = $attente = (int) DB::table('jobs')->sole()->available_at - now()->getTimestamp();
+            $this->travel($attente)->seconds();
+        }
+
+        $this->assertSame([10, 60, 300, 300], $attentes);
+    }
+
     public function test_ce_qui_n_est_pas_pret_reste_a_l_operateur(): void
     {
         $prete = $this->annonce();
@@ -174,7 +194,7 @@ class PublishClaimedRadarListingsTest extends TestCase
         $publiee->forceFill(['stage' => RadarListingStage::Published])->save();
         $job = new PublishClaimedRadarListings($this->annonceur->id, $this->compte->id, $this->espace->id, [$enPreparation->id, $prete->id, $dejaLaissee->id, $publiee->id]);
 
-        $job->failed(new \RuntimeException('fenêtre écoulée'));
+        $job->failed(new RuntimeException('fenêtre écoulée'));
 
         $this->assertSame('radar.publish.photos_pending', $enPreparation->fresh()->stage_reason);
         $this->assertSame(PublishClaimedRadarListings::FAILED, $prete->fresh()->stage_reason);
