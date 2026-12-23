@@ -104,10 +104,10 @@ describe('<DocumentDetailClient> — les gestes au verdict de l’API', () => {
     expect(screen.getByText('ajout ouvert · restauration ouverte')).toHaveAttribute('data-echeance', '2026-12-22');
   });
 
-  it('une pièce de profil ne propose pas de nouvelle version (422 de l’API), mais se restaure', () => {
+  it('TCK-3204 — une pièce de profil ne propose ni nouvelle version ni restauration (422 de l’API)', () => {
     etat.document = piece({ update: true, share: false, delete: false }, { type: 'id_card', documentable_type: 'App\\Models\\OwnerProfile' });
     render(withIntl(<DocumentDetailClient documentId={7} />));
-    expect(screen.getByText('ajout fermé · restauration ouverte')).toBeInTheDocument();
+    expect(screen.getByText('ajout fermé · restauration fermée')).toBeInTheDocument();
   });
 
   it('le lecteur sans droit de gestion télécharge le fichier, et rien d’autre', () => {
