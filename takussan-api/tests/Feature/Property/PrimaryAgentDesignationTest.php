@@ -334,10 +334,23 @@ class PrimaryAgentDesignationTest extends ApiTestCase
 
         $this->designer($this->ligneSecond)->assertOk();
         Queue::assertPushed(RevalidatePublicPropertyPage::class, 1);
-        Queue::assertPushed(RevalidatePublicPropertyPage::class, fn ($job) => $job->slugs === [$this->property->slug]);
+        Queue::assertPushed(RevalidatePublicPropertyPage::class, fn ($job) => $job->slugs === [$this->property->slug]
+            && $job->slugsPublics === [$this->property->slug]);
 
         $this->designer($this->ligneSecond)->assertOk();
         Queue::assertPushed(RevalidatePublicPropertyPage::class, 1);
+    }
+
+    /** TCK-3296 (P256.04) — bien privé : la fiche est revalidée, son adresse ne part pas aux moteurs. */
+    public function test_la_designation_sur_un_bien_prive_ne_livre_pas_son_adresse(): void
+    {
+        $this->property->update(['visibility' => 'private']);
+        Queue::fake();
+
+        $this->designer($this->ligneSecond)->assertOk();
+
+        Queue::assertPushed(RevalidatePublicPropertyPage::class, fn ($job) => $job->slugs === [$this->property->slug]
+            && $job->slugsPublics === []);
     }
 
     /**

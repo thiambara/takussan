@@ -83,7 +83,7 @@ class AgencyObserver
         $publiqueApres = $agency->status === AgencyStatus::Active;
 
         if ($publiqueAvant !== $publiqueApres) {
-            SyncAgencyPropertiesSearchIndex::dispatch($agency->id)->afterCommit();
+            SyncAgencyPropertiesSearchIndex::dispatch($agency->id, $publiqueAvant)->afterCommit();
         }
     }
 
@@ -94,7 +94,7 @@ class AgencyObserver
      */
     public function deleted(Agency $agency): void
     {
-        SyncAgencyPropertiesSearchIndex::dispatch($agency->id)->afterCommit();
+        SyncAgencyPropertiesSearchIndex::dispatch($agency->id, $agency->status === AgencyStatus::Active)->afterCommit();
     }
 
     public function restored(Agency $agency): void

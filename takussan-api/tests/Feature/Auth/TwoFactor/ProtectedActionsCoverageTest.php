@@ -222,9 +222,10 @@ class ProtectedActionsCoverageTest extends TestCase
     }
 
     /**
-     * TCK-609 AC2-bis (ADR-0033 §8, amendement du 2026-11-16 ; option (b) du porteur) — `Gate::before`
-     * ouvre au super-admin TOUTE route : chaque route mutante sous `/api` servie par un contrôleur
-     * est soit couverte par la console (`/api/admin/*`) ou par l'exemption structurelle de
+     * TCK-609 AC2-bis (ADR-0033 §8, amendement du 2026-11-16 ; option (b) du porteur) — un compte
+     * plateforme peut appeler toute route (depuis l'ADR-0144, `Gate::before` ne lui ouvre que la
+     * console ; ailleurs, ses propres profils décident). Chaque route mutante sous `/api` servie par
+     * un contrôleur est soit couverte par la console (`/api/admin/*`) ou par l'exemption structurelle de
      * `/api/auth/*` (le middleware n'y juge rien : on s'y enrôle), soit gardée par une liste, soit
      * rangée dans une exemption MOTIVÉE. Une liste qu'on oublie de compléter rougit ici, avec le
      * nom de la route.
