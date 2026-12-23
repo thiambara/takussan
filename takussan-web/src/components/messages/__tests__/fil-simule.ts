@@ -31,21 +31,24 @@ export interface FilSimule {
   messages: MessageServi[];
   /** L'API refuse tout le fil : le lecteur n'en est plus participant. */
   refuse: boolean;
+  /** Le temps que met le détail du fil à répondre : ce que l'écran montre pendant une relecture. */
+  latenceDuDetail: number;
   /** Joué au serveur juste avant l'écriture d'un envoi : ce qui arrive entre le dernier relevé et lui. */
   avantLEnvoi: () => void;
   prochainId: number;
 }
 
 export function servirLeFil(api: ApiSimulee, messages: MessageServi[]): FilSimule {
-  const fil: FilSimule = { messages, refuse: false, avantLEnvoi: () => {}, prochainId: 0 };
+  const fil: FilSimule = { messages, refuse: false, latenceDuDetail: 0, avantLEnvoi: () => {}, prochainId: 0 };
   const ouRefus = <T extends object>(corps: T): T => {
     if (fil.refuse) throw new ApiError(403, { code: 'forbidden', message: 'Refusé.' });
     return corps;
   };
 
   api.parDefaut({ data: [], meta: { total: 0 } });
-  api.sur('GET', `/api/conversations/${FIL}`, () =>
-    ouRefus({
+  api.sur('GET', `/api/conversations/${FIL}`, async () => {
+    if (fil.latenceDuDetail > 0) await new Promise((r) => setTimeout(r, fil.latenceDuDetail));
+    return ouRefus({
       data: {
         id: FIL,
         type: 'direct',
@@ -55,8 +58,8 @@ export function servirLeFil(api: ApiSimulee, messages: MessageServi[]): FilSimul
           { user_id: AUTRE, left_at: null, role: 'member', is_muted: false, last_read_at: null, user: { id: AUTRE, full_name: 'Fatou Wade' } },
         ],
       },
-    }),
-  );
+    });
+  });
   api.sur('GET', `/api/conversations/${FIL}/context`, () => ouRefus({ data: {} }));
   api.sur('GET', `/api/conversations/${FIL}/messages`, ({ requete }) => {
     const apres = requete.get('after_id');

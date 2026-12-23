@@ -21,6 +21,7 @@ import {
 import { sujetDuFil } from '@/lib/queries/conversations-cles';
 import { useIntervalleDeRelecture, usePresenceDuSujet } from '@/lib/temps-reel/hooks';
 import { useEcritureDuSujet } from '@/lib/temps-reel/ecriture';
+import { AccesPerdu, useAccesPerdu } from './AccesPerdu';
 import { useFilEnDirect } from './useFilEnDirect';
 import { messageErreurApi } from '@/lib/api';
 import { isAgencyAdmin, isAgent } from '@/lib/roles';
@@ -113,6 +114,11 @@ interface ChatViewProps {
    */
   readonly onBack?: () => void;
   /**
+   * P252.06 (TCK-3108) — quitter un fil auquel on n'a plus accès. Donné par la page au bureau aussi, où `onBack`
+   * n'existe pas (il mettrait un bouton dans l'en-tête) ; à défaut, `onBack`.
+   */
+  readonly onQuitter?: () => void;
+  /**
    * TCK-2632 — la colonne de contexte du bureau (page seulement) : le bouton de l'en-tête qui la
    * replie, et la largeur du fil, plus étroite quand elle est ouverte (maquette : 620 / 760).
    */
@@ -144,6 +150,19 @@ interface ChatViewProps {
 export const RELECTURE_DE_LA_COCHE_MS = 15_000;
 
 /**
+ * P252.06 (TCK-3108) — le fil, ou l'état qui le remplace quand le lecteur n'en est plus participant. Deux
+ * composants : `FilOuvert` est démonté, et avec lui ses requêtes, ses abonnements et sa saisie.
+ */
+export function ChatView({ onQuitter, ...props }: ChatViewProps) {
+  const { conversationId, onBack } = props;
+  return useAccesPerdu(conversationId) ? (
+    <AccesPerdu conversationId={conversationId} onQuitter={onQuitter ?? onBack} />
+  ) : (
+    <FilOuvert {...props} />
+  );
+}
+
+/**
  * Realtime strategy: `useMessagesInfinite` loads 30 newest messages on mount
  * and pages older history on « Charger les messages précédents » (TCK-2861 — un bouton, plus le
  * défilement infini : on remonte un fil à son rythme); `useNewMessagesPolling`
@@ -151,7 +170,7 @@ export const RELECTURE_DE_LA_COCHE_MS = 15_000;
  * so polling never re-downloads loaded history. Polling pauses while the tab
  * is hidden (visibility listener below). See TCK-045 / pagination plan.
  */
-export function ChatView({ conversationId, variant = 'page', onBack, contexte, onPlusDActions, gestes, salle }: ChatViewProps) {
+function FilOuvert({ conversationId, variant = 'page', onBack, contexte, onPlusDActions, gestes, salle }: Omit<ChatViewProps, 'onQuitter'>) {
   const isWidget = variant === 'widget';
   const t = useTranslations('messaging');
   const tRacine = useTranslations();
