@@ -4232,11 +4232,14 @@
           "enCours": "Préparation de l’archive…",
           "enPreparation": "Préparation en cours…",
           "telechargerLArchive": "Télécharger l’archive",
+          "preparerANouveau": "Préparer à nouveau",
+          "preparerANouveauAria": "Préparer à nouveau l’archive de vos quittances",
           "reessayer": "Réessayer",
           "nomDuFichier": "quittances.zip",
           "notes": {
             "preparation": "Vos quittances sont nombreuses : l’archive se prépare. Nous vous préviendrons dès qu’elle sera prête, vous pouvez quitter cette page.",
             "prete": "L’archive de vos quittances est prête. Elle reste disponible 24 heures.",
+            "preteLe": "L’archive de vos quittances, préparée le {date} à {heure}, est prête. Elle reste disponible 24 heures.",
             "echec": "L’archive de vos quittances n’a pas pu être préparée. Réessayez."
           },
           "errors": {
@@ -12186,6 +12189,8 @@
         },
         "enPreparation": "Préparation en cours…",
         "telechargerLArchive": "Télécharger l’archive",
+        "preparerANouveau": "Préparer à nouveau",
+        "preparerANouveauNomme": "Préparer à nouveau : {nom}",
         "telechargerLArchiveZip": "Télécharger l’archive (.zip)",
         "telechargerLArchiveNomme": "Télécharger l’archive : {nom}",
         "reessayer": "Réessayer",
@@ -12193,6 +12198,7 @@
         "preparee": {
           "preparation": "L’archive « {nom} » se prépare. Nous vous préviendrons dès qu’elle sera prête : vous pouvez quitter cette page.",
           "prete": "L’archive « {nom} » est prête. Elle reste disponible 24 heures.",
+          "preteLe": "L’archive « {nom} », préparée le {date} à {heure}, est prête. Elle reste disponible 24 heures.",
           "echec": "L’archive « {nom} » n’a pas pu être préparée. Réessayez.",
           "demandeEchouee": "La préparation de l’archive n’a pas pu être demandée. Réessayez."
         }

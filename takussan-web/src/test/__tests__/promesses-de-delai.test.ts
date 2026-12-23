@@ -236,6 +236,11 @@ const REGISTRE: Readonly<Record<string, string>> = {
     'idem — DocumentVaultArchive.php:49, posé à BatirLArchiveDuCoffreJob.php:127',
   // TCK-2916 — l'archive préparée des quittances du locataire : le même modèle, la même durée.
   'payments.locataire.historique.archive.notes.prete': 'idem — DocumentVaultArchive.php:49',
+  // TCK-3152 — les deux mêmes phrases, datées de la demande : la durée et son mécanisme ne changent pas.
+  'documents.coffre.archive.preparee.preteLe':
+    'idem — DocumentVaultArchive.php:49, posé à BatirLArchiveDuCoffreJob.php:127',
+  'payments.locataire.historique.archive.notes.preteLe':
+    'idem — DocumentVaultArchive.php:49, posé à BatirLArchiveDuCoffreJob.php:127',
   // TCK-2872 — une pièce du dossier ne se redemande pas avant 24 h.
   'bookings.fiche.dossier.erreurs.throttled':
     'takussan-api/app/Services/Booking/BookingDossierService.php:45 — REQUEST_COOLDOWN_HOURS = 24, appliqué à :174',
@@ -284,6 +289,8 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'documents.coffre.archive.preparee.prete': 24,
   'notifications.codes.document.archive_ready.body': 24,
   'payments.locataire.historique.archive.notes.prete': 24,
+  'documents.coffre.archive.preparee.preteLe': 24, // TCK-3152
+  'payments.locataire.historique.archive.notes.preteLe': 24, // TCK-3152
   'bookings.fiche.dossier.erreurs.throttled': 24,
 };
 

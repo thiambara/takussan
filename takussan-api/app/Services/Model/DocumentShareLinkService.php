@@ -5,6 +5,7 @@ namespace App\Services\Model;
 use App\Models\Document;
 use App\Models\DocumentShareLink;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -68,10 +69,19 @@ class DocumentShareLinkService
         return $link;
     }
 
+    /**
+     * TCK-3154 (P260.09) — prend une place, à appeler AVANT de servir le fichier. Le plafond lu par
+     * {@see validate()} peut être atteint entre-temps par un autre téléchargement : c'est cette mise à jour
+     * conditionnelle, en une seule instruction, qui décide.
+     */
     public function recordDownload(DocumentShareLink $link): void
     {
-        $link->increment('downloads_count');
-        $link->update(['last_accessed_at' => now()]);
+        $prises = DocumentShareLink::query()
+            ->whereKey($link->getKey())
+            ->where(fn (Builder $q) => $q->whereNull('max_downloads')->orWhereColumn('downloads_count', '<', 'max_downloads'))
+            ->increment('downloads_count', 1, ['last_accessed_at' => now()]);
+
+        abort_code_if($prises === 0, 410, 'share_link.download_limit');
     }
 
     public function revoke(DocumentShareLink $link): void
