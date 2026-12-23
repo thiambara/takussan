@@ -78,15 +78,7 @@ const LEASE_TYPES = ['residential_rent', 'commercial_rent', 'seasonal_rent', 'sa
 
 const PAYMENT_FREQUENCIES = ['monthly', 'quarterly', 'yearly'] as const;
 
-// TCK-084 — share the centralised currency catalogue.
 import { CURRENCY_METADATA } from '@/lib/format/currency';
-
-const CURRENCY_OPTIONS = (['XOF', 'EUR', 'USD', 'XAF'] as const).map((code) => ({
-  value: code,
-  label: `${code} (${CURRENCY_METADATA[code].symbol})`,
-}));
-
-const DEVISES = ['XOF', 'XAF', 'EUR', 'USD'] as const;
 
 /**
  * TCK-2643 — les quatre étapes du téléphone, et les champs que « Continuer » valide avant de passer
@@ -107,7 +99,6 @@ const CHAMPS_DES_ETAPES: readonly (readonly FieldPath<CreateLeaseFormValues>[])[
     'sale_price',
     'monthly_charges',
     'deposit_amount',
-    'currency',
     'payment_frequency',
     'payment_day',
     'late_fee_percent',
@@ -244,8 +235,6 @@ function CreateLeaseFormDepuisReservation({ bookingId, ...commun }: { readonly b
 
 function valeursDeLaReservation(reservation: Booking): Partial<CreateLeaseFormValues> {
   const bien = reservation.property;
-  // TCK-2878 — la devise de la réservation d'abord (celle de son montant), sinon celle du bien.
-  const devise = DEVISES.find((code) => code === (reservation.currency ?? bien?.currency));
   /**
    * TCK-2878 (ADR-0102 § 3, TCK-2894) — une CANDIDATURE donne au bail SON loyer (le prix du bien à sa
    * création, pas le prix courant), sa caution et la fin de son terme. Le formulaire envoyait toujours
@@ -259,7 +248,6 @@ function valeursDeLaReservation(reservation: Booking): Partial<CreateLeaseFormVa
     start_date: reservation.start_date?.slice(0, 10) ?? '',
     end_date: reservation.end_date?.slice(0, 10) ?? '',
     ...(bien?.contract_type === 'rent' && typeof bien.price === 'number' ? { monthly_rent: bien.price } : {}),
-    ...(devise ? { currency: devise } : {}),
     ...termes,
   };
 }
@@ -286,7 +274,6 @@ const MONTANTS_VIDES: Record<(typeof MONTANTS_DU_BIEN)[number], number | undefin
  * — la valeur du formulaire vierge —, jamais par celle du bien précédent.
  */
 function valeursPreremplies(d: LeaseDefaults): [FieldPath<CreateLeaseFormValues>, unknown][] {
-  const devise = DEVISES.find((code) => code === d.currency);
   const valeurs: [FieldPath<CreateLeaseFormValues>, unknown][] = [
     ['type', d.type],
     ['monthly_rent', d.monthly_rent?.value ?? MONTANTS_VIDES.monthly_rent],
@@ -300,7 +287,6 @@ function valeursPreremplies(d: LeaseDefaults): [FieldPath<CreateLeaseFormValues>
   ];
   // TCK-2912 — le préavis (TCK-2906 : 30 jours de la plateforme, aucun réglage d'agence).
   if (d.notice_period_days) valeurs.push(['notice_period_days', d.notice_period_days.value]);
-  if (devise) valeurs.push(['currency', devise]);
   return valeurs;
 }
 
@@ -371,7 +357,6 @@ function FormulaireDuBail({
       end_date: '',
       monthly_rent: 0,
       deposit_amount: 0,
-      currency: 'XOF',
       payment_frequency: 'monthly',
       payment_day: 1,
       terms: '',
@@ -461,7 +446,6 @@ function FormulaireDuBail({
     type,
     selectedPropertyId,
     selectedTenantId,
-    currency,
     loyer,
     charges,
     caution,
@@ -479,7 +463,6 @@ function FormulaireDuBail({
       'type',
       'property_id',
       'tenant_id',
-      'currency',
       'monthly_rent',
       'monthly_charges',
       'deposit_amount',
@@ -494,8 +477,6 @@ function FormulaireDuBail({
     ],
   });
   const isSale = type === 'sale';
-  const devise = currency ?? 'XOF';
-  const symbole = symboleCourt(devise);
 
   const properties = useMemo(() => {
     // TCK-2643 — les biens VACANTS d'abord (TCK-2637), dans l'ordre du titre.
@@ -537,6 +518,10 @@ function FormulaireDuBail({
   // rendu n'en dépend, le pas-à-pas relit les mois sur les montants.
   const defaultsQuery = useLeaseDefaults(selectedPropertyId);
   const defauts = defaultsQuery.data?.data?.property_id === selectedPropertyId ? defaultsQuery.data.data : null;
+  // P268.03 (TCK-3238) — la devise du bail est celle de l'agence : l'API la dit et l'écrit, le formulaire ne
+  // la propose ni ne l'envoie.
+  const devise = defauts?.currency ?? selectedProperty?.currency ?? 'XOF';
+  const symbole = symboleCourt(devise);
   const bienDesDefauts = useRef<number | null>(null);
   // TCK-2643 (r1-bis) — le bien CHOISI, pas celui dont les défauts sont arrivés : si ceux du premier
   // bien n'arrivent jamais (lecture en échec, réseau lent), la caution tapée pour lui ne part pas avec
@@ -617,6 +602,7 @@ function FormulaireDuBail({
     const bien = aReprendre.valeurs.property_id;
     if (typeof bien === 'number' && bien > 0) bienChoisi.current = bien;
     for (const [nom, valeur] of Object.entries(aReprendre.valeurs)) {
+      if (nom === 'currency') continue; // Un brouillon d'avant TCK-3238 la portait encore.
       form.setValue(nom as FieldPath<CreateLeaseFormValues>, valeur as never, { shouldDirty: true });
     }
     dernierEnregistre.current = serialiserEtatBrouillon(aReprendre.etape, { valeurs: aReprendre.valeurs });
@@ -1222,15 +1208,8 @@ function FormulaireDuBail({
                   </div>
                 )}
               </div>
-              {/* Décision 12 — la devise reste au choix (la maquette ne la dessine pas) ; avec la fréquence,
-                  après les règles du bail : ce que la maquette montre garde sa place à l'écran. */}
+              {/* La fréquence après les règles du bail : ce que la maquette montre garde sa place à l'écran. */}
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-                <FormSelect<CreateLeaseFormValues>
-                  control={form.control}
-                  name="currency"
-                  label={t('currency')}
-                  options={CURRENCY_OPTIONS}
-                />
                 <FormSelect<CreateLeaseFormValues>
                   control={form.control}
                   name="payment_frequency"

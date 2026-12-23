@@ -200,6 +200,8 @@ return [
         'not_due' => 'Seule une commission due peut être marquée versée ou annulée.',
         // TCK-2661 — le solde groupé et la date du paiement.
         'settle_mismatch' => 'Ces commissions ne peuvent pas être soldées ensemble : elles doivent toutes appartenir au même bénéficiaire, dans votre agence.',
+        // P268.07 — un solde groupé est dans une seule devise.
+        'mixed_currencies' => 'Ces commissions sont dans des devises différentes : payez-les séparément.',
         'paid_before_earned' => 'La date de paiement précède la date à laquelle une commission a été acquise.',
     ],
     'credits' => [
@@ -451,6 +453,7 @@ return [
         'cannot_terminate' => 'Seuls les baux actifs ou en attente de signature peuvent être résiliés.',
         'commission_forbidden' => 'Seul le personnel de l\'agence autorisé à ouvrir des baux fixe la commission et le négociateur.',
         'commission_locked' => 'La commission et le négociateur se fixent sur un bail en brouillon : une fois activé, sa commission est déjà répartie.',
+        'currency_mismatch' => 'Le bail doit être dans la devise de l\'agence.',
         'guarantor_already_attached' => 'Ce garant est déjà rattaché au bail.',
         // TCK-607 (n3) — ADR-0042, amendement du 2026-11-16.
         'guarantors_frozen' => 'Les garants d\'un bail signé sont figés : seul un bail renouvelé qui n\'a encore aucun garant peut en recevoir un.',

@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Policies\DocumentPolicy;
 use App\Services\Audit\AuditScope;
 use App\Services\Documents\DocumentVault;
+use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\LeaseAttention;
 use App\Services\Lease\LeaseDueSummary;
 use App\Services\Lease\LeaseSignatureService;
@@ -196,6 +197,9 @@ class LeaseController extends Controller
         $this->authorize('update', $lease);
 
         $data = $request->validated();
+        // TCK-3238 (P268.03) — la devise d'un bail se juge, elle ne se réécrit pas.
+        DeviseDuBail::aLaModification($data['currency'] ?? null, $lease);
+        unset($data['currency']);
         // TCK-595 (verif-595 B1) — la base de commission et le négociateur : le personnel de l'agence
         // du bail sous `leases.create`, jamais le bailleur (403) ; et seulement en brouillon (422 plus
         // bas) : un bail activé a déjà ventilé sa commission dans le grand livre (ADR-0049 §3).
@@ -224,7 +228,7 @@ class LeaseController extends Controller
             );
             // TCK-1924 (P170.06) — une commission saisie s'arrondit à la devise du bail.
             if (array_key_exists('commission_amount', $data)) {
-                $data['commission_amount'] = LeaseService::roundCommission($data['commission_amount'], $data['currency'] ?? $locked->currency);
+                $data['commission_amount'] = LeaseService::roundCommission($data['commission_amount'], $locked->currency);
             }
             if ($data !== []) {
                 $locked->fill($data)->save();

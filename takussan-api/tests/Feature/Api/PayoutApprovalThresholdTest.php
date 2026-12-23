@@ -2,8 +2,20 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Agency;
+use App\Models\Customer;
 use App\Models\Enums\Capability;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Enums\MaintenanceStatus;
+use App\Models\Enums\PayeeRole;
+use App\Models\Enums\PayoutStatus;
+use App\Models\Lease;
+use App\Models\MaintenanceRequest;
+use App\Models\Payout;
+use App\Models\Property;
+use App\Models\ServiceProviderBill;
 use App\Models\User;
+use App\Services\Payout\PayoutApprovalRule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Activitylog\Models\Activity;
@@ -100,5 +112,94 @@ class PayoutApprovalThresholdTest extends TestCase
         $agency->fill(['payout_approval_threshold' => 1])->save();
 
         $this->assertNull($agency->fresh()->payout_approval_threshold);
+    }
+
+    /**
+     * TCK-3236 (P268.05) — un seuil en francs ne se compare pas à des euros : toute sortie dans une autre
+     * devise que celle de l'agence attend une approbation, et le cumul ne compte que celle de l'agence.
+     */
+    public function test_a_deposit_refund_in_another_currency_waits_under_an_xof_threshold(): void
+    {
+        [$agency, $lease] = $this->terminatedLease('EUR');
+        $agency->forceFill(['payout_approval_threshold' => 500_000])->save();
+
+        $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 3_000])->assertCreated();
+
+        $payout = Payout::query()->where('lease_id', $lease->id)->sole();
+        $this->assertSame('EUR', $payout->currency->value);
+        $this->assertSame(PayoutStatus::AwaitingApproval, $payout->status);
+    }
+
+    public function test_a_provider_bill_in_another_currency_waits_under_an_xof_threshold(): void
+    {
+        $agency = $this->moneyAgency();
+        $agency->forceFill(['payout_approval_threshold' => 500_000])->save();
+        $this->actingWithStepUp($this->agencyAdmin($agency));
+
+        $this->postJson('/api/service-provider-bills/'.$this->bill($agency, 'EUR', 250)->id.'/pay')->assertCreated()
+            ->assertJsonPath('data.currency', 'EUR')
+            ->assertJsonPath('data.status', 'awaiting_approval');
+        // Dans la devise de l'agence, sous le seuil : rien n'attend.
+        $this->postJson('/api/service-provider-bills/'.$this->bill($agency, 'XOF', 250)->id.'/pay')->assertCreated()
+            ->assertJsonPath('data.status', 'pending');
+    }
+
+    public function test_without_a_threshold_another_currency_does_not_wait(): void
+    {
+        [, $lease] = $this->terminatedLease('EUR');
+
+        $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 3_000])->assertCreated();
+
+        $this->assertSame(PayoutStatus::Pending, Payout::query()->where('lease_id', $lease->id)->sole()->status);
+    }
+
+    public function test_the_running_total_ignores_another_currency(): void
+    {
+        [$agency, $lease] = $this->terminatedLease('EUR');
+        $this->postJson("/api/leases/{$lease->id}/deposit-refund", ['amount' => 3_000])->assertCreated();
+        $rule = app(PayoutApprovalRule::class);
+
+        $this->assertSame(0.0, $rule->unapprovedRecentNet($agency, PayeeRole::Tenant, (int) $lease->tenant_id));
+
+        Payout::query()->where('lease_id', $lease->id)->update(['currency' => 'XOF']);
+        $this->assertSame(3_000.0, $rule->unapprovedRecentNet($agency, PayeeRole::Tenant, (int) $lease->tenant_id));
+    }
+
+    /** @return array{0: Agency, 1: Lease} un bail terminé, sa caution de 3 000 encaissée */
+    private function terminatedLease(string $currency): array
+    {
+        $agency = $this->moneyAgency();
+        $admin = $this->agencyAdmin($agency);
+        $lease = Lease::factory()->withCollectedDeposit()->create([
+            'agency_id' => $agency->id,
+            'landlord_id' => $this->landlordOf($agency)->id,
+            'tenant_id' => Customer::factory()->create(['agency_id' => $agency->id])->id,
+            'status' => LeaseStatus::Terminated,
+            'deposit_amount' => 3_000,
+            'currency' => $currency,
+        ]);
+        $this->actingWithStepUp($admin);
+
+        return [$agency, $lease];
+    }
+
+    private function bill(Agency $agency, string $currency, float $amount): ServiceProviderBill
+    {
+        $provider = User::factory()->create();
+        $property = Property::factory()->create(['agency_id' => $agency->id]);
+
+        return ServiceProviderBill::query()->create([
+            'maintenance_request_id' => MaintenanceRequest::factory()->create([
+                'property_id' => $property->id, 'assigned_to' => $provider->id, 'status' => MaintenanceStatus::Completed,
+            ])->id,
+            'agency_id' => $agency->id,
+            'property_id' => $property->id,
+            'provider_id' => $provider->id,
+            'reference_number' => 'FP-'.$currency,
+            'amount' => $amount,
+            'currency' => $currency,
+            'status' => 'validated',
+            'validated_at' => now(),
+        ]);
     }
 }

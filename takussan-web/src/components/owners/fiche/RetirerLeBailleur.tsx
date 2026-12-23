@@ -15,6 +15,7 @@ import { useApiQuery } from '@/hooks/useApiQuery';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import {
   cheminDuDepart,
@@ -82,14 +83,16 @@ export function RetirerLeBailleur({
     },
   });
 
+  // P268.01 — un solde par devise : ce qui reste à verser et ce qui est à recouvrer ne se compensent pas.
+  const soldes = montantsDe(inventaire?.balance ?? {}, 'remaining_to_pay', devise);
+  const aRecouvrer = soldes.filter((s) => s.montant < 0).map((s) => ({ ...s, montant: -s.montant }));
   const raisons = inventaire
     ? RAISONS_DU_DEPART.filter((raison) => inventaire.blocking[raison] > 0).map((raison) =>
         raison === 'positive_balance'
-          ? t('bloque.positive_balance', { montant: f.montantCourt(inventaire.balance?.remaining_to_pay ?? 0, devise) })
+          ? t('bloque.positive_balance', { montant: direLesMontants(soldes.filter((s) => s.montant > 0), f.montantCourt) })
           : t(`bloque.${raison}`, { count: inventaire.blocking[raison] }),
       )
     : [];
-  const solde = inventaire?.balance?.remaining_to_pay ?? 0;
 
   return (
     <Dialog
@@ -127,7 +130,7 @@ export function RetirerLeBailleur({
         ) : (
           <div className="space-y-2 text-sm">
             <p>{t('historique')}</p>
-            {solde < 0 ? <p>{t('aRecouvrer', { montant: f.montantCourt(-solde, devise) })}</p> : null}
+            {aRecouvrer.length > 0 ? <p>{t('aRecouvrer', { montant: direLesMontants(aRecouvrer, f.montantCourt) })}</p> : null}
           </div>
         )}
 

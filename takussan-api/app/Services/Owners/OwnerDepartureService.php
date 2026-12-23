@@ -68,6 +68,10 @@ final class OwnerDepartureService
             $landlord = User::withTrashed()->findOrFail((int) $locked->user_id);
             $reprise = round((float) $this->clawbacks->outstanding($agencyId, (int) $landlord->id)->sum('remaining'), 2);
             $solde = (float) $inventaire['balance']['remaining_to_pay'];
+            $autresSoldes = array_values(array_filter(
+                $inventaire['balance']['other_currencies'] ?? [],
+                fn (array $autre): bool => $autre['remaining_to_pay'] < 0,
+            ));
 
             // L'audit du modèle (`OwnerProfile::AUDIT_ONLY`) écrit le changement de statut.
             $locked->forceFill(['status' => OwnerProfileStatus::Inactive])->save();
@@ -90,6 +94,8 @@ final class OwnerDepartureService
                     // le reliquat des reprises non imputées, et le trop-versé (le solde, négatif).
                     'outstanding_clawback' => $reprise > 0 ? $reprise : null,
                     'negative_balance' => $solde < 0 ? $solde : null,
+                    // P268.01 — le trop-versé des autres devises que celle de l'agence.
+                    ...($autresSoldes === [] ? [] : ['negative_balance_other_currencies' => $autresSoldes]),
                     'tokens_revoked' => $revoked,
                 ])
                 ->event(self::EVENEMENT)

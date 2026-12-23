@@ -367,6 +367,67 @@ final class PayoutCalculator
     {
         $lateFees ??= collect();
         $currency = $this->currencyOf($agency, $leasePayments, $bookingPayments, $bills, $lateFees);
+
+        return $this->computeIn($currency, $agency, $leasePayments, $bookingPayments, $bills, $retainedRates, $lateFees, $retainedAmounts);
+    }
+
+    /**
+     * P268.01 (ADR-0039, amendement du 2026-12-23) — la LECTURE du même calcul : une computation par devise,
+     * celle de l'agence d'abord et toujours là, sans conversion ni somme commune. Le refus
+     * `payout.mixed_currencies` de {@see self::compute()} ne vaut que pour l'écriture d'un reversement.
+     *
+     * @param  Collection<int, LeasePayment>  $leasePayments
+     * @param  Collection<int, BookingPayment>  $bookingPayments
+     * @param  Collection<int, ServiceProviderBill>  $bills
+     * @param  array<string, array<int, float>>  $retainedRates
+     * @param  Collection<int, LeasePayment>|null  $lateFees
+     * @param  array<string, array<int, float>>  $retainedAmounts
+     * @return array<string, array<string, mixed>> par code de devise
+     */
+    public function computeByCurrency(Agency $agency, Collection $leasePayments, Collection $bookingPayments, Collection $bills, array $retainedRates = [], ?Collection $lateFees = null, array $retainedAmounts = []): array
+    {
+        $own = self::agencyCurrency($agency)->value;
+        $sets = array_map(
+            fn (Collection $set): Collection => $set->groupBy(fn (LeasePayment|BookingPayment|ServiceProviderBill $item): string => self::currencyCodeOf($item->currency, $agency)),
+            [$leasePayments, $bookingPayments, $bills, $lateFees ?? collect()],
+        );
+        $others = collect($sets)->flatMap(fn (Collection $set) => $set->keys())->unique()->reject(fn (string $code) => $code === $own)->sort();
+
+        $byCurrency = [];
+        foreach ([$own, ...$others] as $code) {
+            [$leases, $bookings, $billed, $fees] = array_map(fn (Collection $set): Collection => $set->get($code, collect()), $sets);
+            $byCurrency[$code] = $this->computeIn(Currency::from($code), $agency, $leases, $bookings, $billed, $retainedRates, $fees, $retainedAmounts);
+        }
+
+        return $byCurrency;
+    }
+
+    public static function agencyCurrency(Agency $agency): Currency
+    {
+        return $agency->currency instanceof Currency ? $agency->currency : Currency::default();
+    }
+
+    /** Le code de la devise d'une pièce, castée ou non ; absente ou inconnue, elle vaut celle de l'agence. */
+    public static function currencyCodeOf(Currency|string|null $currency, Agency $agency): string
+    {
+        $case = $currency instanceof Currency ? $currency : Currency::tryFrom((string) $currency);
+
+        return ($case ?? self::agencyCurrency($agency))->value;
+    }
+
+    /**
+     * Le calcul lui-même, sur des pièces qui sont toutes dans `$currency`.
+     *
+     * @param  Collection<int, LeasePayment>  $leasePayments
+     * @param  Collection<int, BookingPayment>  $bookingPayments
+     * @param  Collection<int, ServiceProviderBill>  $bills
+     * @param  array<string, array<int, float>>  $retainedRates
+     * @param  Collection<int, LeasePayment>  $lateFees
+     * @param  array<string, array<int, float>>  $retainedAmounts
+     * @return array<string, mixed>
+     */
+    private function computeIn(Currency $currency, Agency $agency, Collection $leasePayments, Collection $bookingPayments, Collection $bills, array $retainedRates, Collection $lateFees, array $retainedAmounts): array
+    {
         $places = $currency->decimalPlaces();
         $agencyRate = $agency->commission_rate !== null ? (float) $agency->commission_rate : 0.0;
 
@@ -479,12 +540,11 @@ final class PayoutCalculator
      */
     private function currencyOf(Agency $agency, Collection ...$sets): Currency
     {
-        $agencyCurrency = $agency->currency instanceof Currency ? $agency->currency : Currency::default();
+        $agencyCurrency = self::agencyCurrency($agency);
 
         foreach ($sets as $set) {
             foreach ($set as $item) {
-                $currency = $item->currency instanceof Currency ? $item->currency : Currency::tryFrom((string) $item->currency);
-                if ($currency !== null && $currency !== $agencyCurrency) {
+                if (self::currencyCodeOf($item->currency, $agency) !== $agencyCurrency->value) {
                     abort_code(422, 'payout.mixed_currencies');
                 }
             }

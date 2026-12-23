@@ -209,7 +209,7 @@ class OwnerProfileListFiguresTest extends ApiTestCase
 
     /**
      * TCK-2760 (suivi, t1) — la mémoire des soldes est rangée PAR AGENCE : le même bailleur, servi par deux
-     * agences, a deux soldes. Sur un périmètre qui porte les deux agences (`remainingToPayIn`), chaque
+     * agences, a deux soldes. Sur un périmètre qui porte les deux agences (`balancesIn`), chaque
      * ligne garde le solde de son agence ; dans `/app`, chaque admin lit, trie et filtre `has_remaining`
      * sur les soldes de SON agence (ADR-0144 : le super-admin, qui lisait les deux agences d'une requête,
      * ne le fait plus hors de la console, et la console n'a pas de carnet). Un second bailleur n'a rien à
@@ -227,11 +227,11 @@ class OwnerProfileListFiguresTest extends ApiTestCase
         OwnerProfile::factory()->create(['user_id' => $second->id, 'agency_id' => $b->id]);
         $this->leasePayment($this->leaseOf($a, $second, 10), 100_000);
 
-        $soldes = app(OwnerDirectory::class)->remainingToPayIn(OwnerProfile::query()->whereIn('agency_id', [$a->id, $b->id]));
-        $this->assertEquals(90000, $soldes[$this->profileOf($landlord, $a)->id]);
-        $this->assertEquals(270000, $soldes[$this->profileOf($landlord, $b)->id]);
-        $this->assertEquals(90000, $soldes[$this->profileOf($second, $a)->id]);
-        $this->assertEquals(0, $soldes[$this->profileOf($second, $b)->id]);
+        $soldes = app(OwnerDirectory::class)->balancesIn(OwnerProfile::query()->whereIn('agency_id', [$a->id, $b->id]));
+        $this->assertEquals(90000, $soldes[$this->profileOf($landlord, $a)->id]['remaining_to_pay']);
+        $this->assertEquals(270000, $soldes[$this->profileOf($landlord, $b)->id]['remaining_to_pay']);
+        $this->assertEquals(90000, $soldes[$this->profileOf($second, $a)->id]['remaining_to_pay']);
+        $this->assertEquals(0, $soldes[$this->profileOf($second, $b)->id]['remaining_to_pay']);
 
         $this->apiActingAsRole('agency_admin', ['agency' => $b]);
         $rows = $this->rows();

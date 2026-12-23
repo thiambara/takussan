@@ -9,7 +9,8 @@ import { lireLeTableauDeLAgent } from '@/lib/rapports/tableau-de-l-agent';
 import { DetailParBail } from './DetailParBail';
 import { GraphiquesDuRapport } from './GraphiquesDuRapport';
 import { BasculePortee } from './PiecesDeLAgent';
-import { serieDe } from './series';
+import { devisesDeLaSerie, serieDe } from './series';
+import { direLaCle } from '@/lib/format/par-devise';
 
 /**
  * TCK-2628 (L2) — l'onglet « Commissions » de l'agent : ce mois, le cumul de l'année, et les deux graphiques sur
@@ -28,16 +29,19 @@ export async function OngletDesCommissions({ scope }: { readonly scope?: string 
   const ts = payload.timeseries;
   const commissions = serieDe(ts, 'commissions');
   const bauxSignes = serieDe(ts, 'signed_leases');
+  // P268.07 — un montant par devise, celle de l'agence d'abord.
+  const commission = (cle: 'commissions_month' | 'commissions_year') =>
+    direLaCle(data.finance, cle, (n, devise) => formatCurrency(n, locale, { currency: devise ?? 'XOF' }));
 
   return (
     <div className="space-y-6">
       {peutVoirAgence ? <BasculePortee agence={agence} t={t} onglet="commissions" /> : null}
 
       <BlocDeRapport title={agence ? t('commissionsAgency') : t('commissions')}>
-        <p className="text-2xl font-semibold text-foreground tabular-nums">{formatCurrency(data.finance?.commissions_month ?? 0, locale)}</p>
+        <p className="text-2xl font-semibold text-foreground tabular-nums">{commission('commissions_month')}</p>
         <p className="text-sm text-muted-foreground">{t('thisMonth')}</p>
         <p className="mt-4 text-sm text-foreground">
-          {t('yearToDate')} <span className="font-semibold tabular-nums">{formatCurrency(data.finance?.commissions_year ?? 0, locale)}</span>
+          {t('yearToDate')} <span className="font-semibold tabular-nums">{commission('commissions_year')}</span>
         </p>
       </BlocDeRapport>
 
@@ -47,7 +51,7 @@ export async function OngletDesCommissions({ scope }: { readonly scope?: string 
         <GraphiquesDuRapport
           moisEnCours={moisEnCoursDeLaReponse(data.period)}
           series={[
-            ...(commissions ? [{ id: 'commissions' as const, mois: ts.months, valeurs: commissions }] : []),
+            ...(commissions ? [{ id: 'commissions' as const, mois: ts.months, valeurs: commissions, ...devisesDeLaSerie(ts, 'commissions') }] : []),
             ...(bauxSignes ? [{ id: 'bauxSignes' as const, mois: ts.months, valeurs: bauxSignes }] : []),
           ]}
         />

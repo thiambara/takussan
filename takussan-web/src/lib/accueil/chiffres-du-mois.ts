@@ -1,3 +1,4 @@
+import { montantsLus, unMontantPositif, type MontantEnDevise } from '@/lib/format/par-devise';
 import type { Persona } from '@/lib/navigation/personas';
 import type { DashboardMeNextPayment, DashboardMeRole } from '@/lib/queries/dashboard-me';
 
@@ -27,6 +28,8 @@ export interface ContexteDuChiffre {
   readonly n?: number;
   readonly libres?: number;
   readonly montant?: number;
+  /** TCK-3246 (P268.09) — `montant` par devise, quand l'API dit la sienne. */
+  readonly montants?: readonly MontantEnDevise[];
   readonly jour?: string;
 }
 
@@ -37,6 +40,8 @@ export interface ChiffreDuMois {
   readonly libelle?: string;
   readonly valeur: number | null;
   readonly forme: FormeDuChiffre;
+  /** TCK-3246 (P268.09) — un montant par devise, celle de l'agence d'abord ; absent si l'API ne dit pas la sienne. */
+  readonly montants?: readonly MontantEnDevise[];
   readonly contexte?: ContexteDuChiffre;
   readonly ton?: 'danger';
   readonly href: string;
@@ -67,6 +72,12 @@ export const CHIFFRES_AU_PLUS = 4;
 
 const nombre = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
+/** `montants` à étaler : la clé `cle` d'un bloc de l'API, par devise. */
+const parDevise = (bloc: object | null, cle: string): { readonly montants?: readonly MontantEnDevise[] } => {
+  const montants = montantsLus(bloc, cle);
+  return montants ? { montants } : {};
+};
+
 /** Les listes que comptent les chiffres. Chaque paramètre est LU par la page qu'il vise. */
 export const LISTES = {
   biens: '/app/properties',
@@ -93,7 +104,7 @@ function chiffresDeLAgence(m: Record<string, unknown>, standard: boolean): Chiff
   // TCK-595 (verif-595 M1) — les chiffres consolidés n'arrivent que sous `reports.view_agency` : sans
   // la clé, le chiffre n'est pas rendu (un « — » laisserait croire à une donnée absente).
   if ('revenue_month' in m) {
-    liste.push({ cle: 'encaisse', valeur: nombre(m.revenue_month), forme: 'montant', href: standard ? LISTES.argent : LISTES.encaissements });
+    liste.push({ cle: 'encaisse', valeur: nombre(m.revenue_month), forme: 'montant', ...parDevise(m, 'revenue_month'), href: standard ? LISTES.argent : LISTES.encaissements });
   }
   if ('overdue_amount' in m) {
     const n = nombre(m.overdue_count) ?? 0;
@@ -101,6 +112,7 @@ function chiffresDeLAgence(m: Record<string, unknown>, standard: boolean): Chiff
       cle: 'impayes',
       valeur: nombre(m.overdue_amount),
       forme: 'montant',
+      ...parDevise(m, 'overdue_amount'),
       contexte: { cle: 'echeances', n },
       ...(n > 0 ? { ton: 'danger' as const } : {}),
       href: standard ? LISTES.impayesDeLAgence : LISTES.enRetard,
@@ -163,12 +175,14 @@ function chiffresConfigures(m: Record<string, unknown>, kpis: readonly KpiDeLAge
       libelle: k.label,
       valeur: nombre(m[k.metric]),
       forme: FORMES[k.format] ?? 'nombre',
+      ...(k.format === 'currency' ? parDevise(m, k.metric) : {}),
       href: listeDeLaMetrique(k.metric, standard),
     }));
 }
 
 function chiffresDuBailleur(m: Record<string, unknown>): ChiffreDuMois[] {
   const n = nombre(m.overdue_count) ?? 0;
+  const attendus = parDevise(m, 'expected_monthly');
   return [
     {
       cle: 'biens',
@@ -182,13 +196,17 @@ function chiffresDuBailleur(m: Record<string, unknown>): ChiffreDuMois[] {
       cle: 'encaisse',
       valeur: nombre(m.cashflow_month),
       forme: 'montant',
-      ...(nombre(m.expected_monthly) ? { contexte: { cle: 'surAttendus' as const, montant: nombre(m.expected_monthly) ?? 0 } } : {}),
+      ...parDevise(m, 'cashflow_month'),
+      ...(nombre(m.expected_monthly) || unMontantPositif(attendus.montants ?? [])
+        ? { contexte: { cle: 'surAttendus' as const, montant: nombre(m.expected_monthly) ?? 0, ...attendus } }
+        : {}),
       href: LISTES.encaissements,
     },
     {
       cle: 'enRetard',
       valeur: nombre(m.overdue_amount),
       forme: 'montant',
+      ...parDevise(m, 'overdue_amount'),
       contexte: { cle: 'echeances', n },
       ...(n > 0 ? { ton: 'danger' as const } : {}),
       href: LISTES.enRetard,
@@ -205,6 +223,7 @@ function chiffresDuLocataire(m: Record<string, unknown>): ChiffreDuMois[] {
       cle: 'prochaineEcheance',
       valeur: prochaine ? nombre(prochaine.amount) : null,
       forme: 'montant',
+      ...parDevise(prochaine, 'amount'),
       ...(prochaine?.due_date ? { contexte: { cle: 'leJour' as const, jour: prochaine.due_date } } : {}),
       href: LISTES.paiements,
     },
@@ -212,6 +231,7 @@ function chiffresDuLocataire(m: Record<string, unknown>): ChiffreDuMois[] {
       cle: 'enRetard',
       valeur: nombre(m.overdue_amount),
       forme: 'montant',
+      ...parDevise(m, 'overdue_amount'),
       contexte: { cle: 'echeances', n },
       ...(n > 0 ? { ton: 'danger' as const } : {}),
       href: LISTES.paiements,

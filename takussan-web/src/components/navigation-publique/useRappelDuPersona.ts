@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useApiQuery } from '@/hooks/useApiQuery';
+import { direLeChiffre, montantsLus, type MontantEnDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { debutDeLaMinute } from '@/components/visits/onglet-des-visites';
 import type { Persona } from '@/lib/navigation/personas';
@@ -27,6 +28,9 @@ interface VueDuLocataire {
       readonly next_payment?: EcheanceDuLocataire | null;
       readonly overdue_count?: number;
       readonly overdue_amount?: number;
+      /** P268.10 — la devise de l'impayé ; une autre devise suit dans `other_currencies`. */
+      readonly currency?: string | null;
+      readonly other_currencies?: readonly { readonly currency: string; readonly overdue_amount?: number }[];
       readonly visits_upcoming?: readonly VisiteDuLocataire[];
     };
   };
@@ -36,7 +40,7 @@ export interface Rappel {
   /** Le loyer dû (le prochain), quand il y en a un. */
   readonly loyer: { readonly montant: number; readonly devise: string | null; readonly echeance: string | null } | null;
   /** Les échéances passées et non soldées. */
-  readonly retard: { readonly nombre: number; readonly montant: number } | null;
+  readonly retard: { readonly nombre: number; readonly montant: number; readonly montants?: readonly MontantEnDevise[] } | null;
   /** La prochaine visite (confirmée pour le personnel, à venir pour le client). */
   readonly visite: { readonly date: string; readonly bien: string | null } | null;
 }
@@ -89,7 +93,7 @@ export function useRappelDuPersona(persona: Persona | null, { actif = true }: { 
     const visite = m.visits_upcoming?.find((v) => v.scheduled_at) ?? null;
     return {
       loyer: prochaine ? { montant: prochaine.amount, devise: prochaine.currency, echeance: prochaine.due_date } : null,
-      retard: (m.overdue_count ?? 0) > 0 ? { nombre: m.overdue_count ?? 0, montant: m.overdue_amount ?? 0 } : null,
+      retard: (m.overdue_count ?? 0) > 0 ? { nombre: m.overdue_count ?? 0, montant: m.overdue_amount ?? 0, montants: montantsLus(m, 'overdue_amount') } : null,
       visite: visite?.scheduled_at ? { date: visite.scheduled_at, bien: visite.property?.title ?? null } : null,
     };
   }
@@ -107,7 +111,7 @@ export function useRappelDuPersona(persona: Persona | null, { actif = true }: { 
 export function useDetailDuLoyer(rappel: Rappel): string | null {
   const t = useTranslations('navigationPublique.rappel.loyer');
   const f = useFormatteurs();
-  if (rappel.retard) return t('retardLigne', { montant: f.montant(rappel.retard.montant) });
+  if (rappel.retard) return t('retardLigne', { montant: direLeChiffre(rappel.retard.montant, rappel.retard.montants, f.montant) });
   if (rappel.loyer) {
     return t('detail', {
       montant: f.montant(rappel.loyer.montant, rappel.loyer.devise),

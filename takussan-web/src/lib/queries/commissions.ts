@@ -15,6 +15,7 @@
  * ⚠️ Les chemins portent `/api` : `useApiQuery` et `useApiMutation` ne l'ajoutent PAS.
  */
 
+import { sommerParDevise, type AvecAutresDevises, type EnDevises } from '@/lib/format/par-devise';
 import { useApiMutation, useApiQuery } from '@/hooks/useApiQuery';
 import type { ApiResponse, PaginationMeta } from '@/types/api';
 import { cheminApi } from '@/lib/chemin-api';
@@ -69,7 +70,7 @@ export interface CommissionEntry {
 
 export interface CommissionLedgerResponse {
   readonly data: CommissionEntry[];
-  readonly meta: PaginationMeta & { readonly totals: Record<CommissionEntryStatus, number> };
+  readonly meta: PaginationMeta & { readonly totals: Record<CommissionEntryStatus, number> & EnDevises<CommissionEntryStatus> };
 }
 
 export interface UseCommissionEntriesParams {
@@ -102,6 +103,9 @@ export interface PointDUnBeneficiaire {
   readonly paid_month: number;
   readonly paid_year: number;
   readonly last_paid: { readonly at: string; readonly method: string | null } | null;
+  /** P268.07 — la devise des montants (celle de l'agence) ; une autre devise suit dans `other_currencies`. */
+  readonly currency?: string;
+  readonly other_currencies?: AvecAutresDevises<'due_amount' | 'paid_month' | 'paid_year'>['other_currencies'];
 }
 
 export interface CommissionSummaryResponse {
@@ -188,8 +192,8 @@ export function useAnnulees({ enabled = true, ...params }: Omit<UseCommissionEnt
   if (!data) return undefined;
   return {
     compte: data.meta.total,
-    montant: data.data.reduce((somme, e) => somme + e.amount, 0),
-    devise: data.data[0]?.currency || 'XOF',
+    // P268.07 — une somme par devise.
+    montants: sommerParDevise(data.data.map((e) => ({ currency: e.currency, montant: e.amount })), data.data[0]?.currency),
     tronque: data.meta.total > data.data.length,
   } as const;
 }

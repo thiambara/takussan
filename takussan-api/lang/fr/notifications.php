@@ -4,6 +4,8 @@ return [
 
     'salutation' => 'L\'équipe Takussan',
     // P235.03 (TCK-2369) — une personne sans nom dans un avis (`NotificationCode::PARAM_PERSON`).
+    // TCK-3240 — deux montants de devises différentes dans la même variable.
+    'amounts_and' => ':first et :second',
     'unnamed_person' => '(sans nom)',
 
     // TCK-249 — Invitation lifecycle emails (initial + reminder + inviter

@@ -12,13 +12,14 @@ import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { ApiError } from '@/lib/api';
 import { appelDirect } from '@/lib/appel-direct';
 import { formatCurrency } from '@/lib/format';
+import { direLesMontants, montantsDe, unMontantPositif, type MontantEnDevise } from '@/lib/format/par-devise';
 import { DATE_COURTE, useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useOwnerStatement } from '@/lib/queries/payments';
 import type { Locale } from '@/i18n/config';
-import type { OwnerStatementTotals } from '@/types/invoice';
+import type { CleDuReleve } from '@/types/invoice';
 
 /** TCK-2321 — le libellé de chaque total que le rectificatif peut faire bouger. */
-const LIBELLE_DU_TOTAL: Record<keyof OwnerStatementTotals, string> = {
+const LIBELLE_DU_TOTAL: Record<CleDuReleve, string> = {
   gross: 'gross',
   commission: 'commission',
   fees: 'fees',
@@ -58,7 +59,13 @@ export function OwnerStatementPanel({ landlordId, initialMonth }: OwnerStatement
   const period = annual ? month.slice(0, 4) : month;
   const { data, isLoading, isError, error } = useOwnerStatement(period, landlordId);
   const statement = data?.data;
-  const money = (amount: number) => formatCurrency(amount, locale, { currency: statement?.currency || 'XOF' });
+  const currency = statement?.currency || 'XOF';
+  const dire = (amount: number, devise?: string | null) => formatCurrency(amount, locale, { currency: devise || currency });
+  // P268.01 — un montant par devise, celle de l'agence d'abord.
+  const money = (amounts: readonly MontantEnDevise[]) => direLesMontants(amounts, dire);
+  const total = (key: CleDuReleve) => montantsDe({ ...statement?.totals, other_currencies: statement?.other_currencies }, key, currency);
+  const retained = (key: CleDuReleve) => money(total(key).map((m) => ({ ...m, montant: -m.montant })));
+  const lateFees = montantsDe(statement?.late_fees_outstanding ?? {}, 'amount', currency);
 
   const download = async (format: 'pdf' | 'csv') => {
     setDownloading(format);
@@ -135,14 +142,14 @@ export function OwnerStatementPanel({ landlordId, initialMonth }: OwnerStatement
       {statement ? (
         <>
           <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
-            <Total label={t('gross')} value={money(statement.totals.gross)} />
-            <Total label={t('commission')} value={money(-statement.totals.commission)} />
-            <Total label={t('fees')} value={money(-statement.totals.fees)} />
-            <Total label={t('net')} value={money(statement.totals.net)} strong />
-            <Total label={t('paidOut')} value={money(statement.totals.paid_out)} />
+            <Total label={t('gross')} value={money(total('gross'))} />
+            <Total label={t('commission')} value={retained('commission')} />
+            <Total label={t('fees')} value={retained('fees')} />
+            <Total label={t('net')} value={money(total('net'))} strong />
+            <Total label={t('paidOut')} value={money(total('paid_out'))} />
             {/* P206.03 (ADR-0057, amendement du 2026-10-24) — à part de l'impayé, qui ne les compte pas. */}
-            {(statement.late_fees_outstanding?.amount ?? 0) > 0 ? (
-              <Total label={t('lateFeesOutstanding')} value={money(statement.late_fees_outstanding?.amount ?? 0)} />
+            {unMontantPositif(lateFees) ? (
+              <Total label={t('lateFeesOutstanding')} value={money(lateFees)} />
             ) : null}
           </dl>
           {/* TCK-2321 (P177.05) — un mois envoyé se lit tel qu'il a été envoyé, et ce qui a été
@@ -159,12 +166,16 @@ export function OwnerStatementPanel({ landlordId, initialMonth }: OwnerStatement
               </p>
               <p className="text-xs text-muted-foreground">{t('rectificationIntro')}</p>
               <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
-                {(Object.keys(LIBELLE_DU_TOTAL) as (keyof OwnerStatementTotals)[])
-                  .filter((key) => (statement.rectification?.delta[key] ?? 0) !== 0)
-                  .map((key) => {
-                    const gap = statement.rectification?.delta[key] ?? 0;
-                    return <Total key={key} label={t(LIBELLE_DU_TOTAL[key])} value={`${gap > 0 ? '+' : ''}${money(gap)}`} />;
-                  })}
+                {(Object.keys(LIBELLE_DU_TOTAL) as CleDuReleve[]).map((key) => {
+                  const gaps = montantsDe(
+                    { ...statement.rectification?.delta, other_currencies: statement.rectification?.delta_other_currencies },
+                    key,
+                    currency,
+                  ).filter((gap) => gap.montant !== 0);
+                  if (gaps.length === 0) return null;
+                  const value = gaps.map((gap) => `${gap.montant > 0 ? '+' : ''}${dire(gap.montant, gap.currency)}`).join(' ');
+                  return <Total key={key} label={t(LIBELLE_DU_TOTAL[key])} value={value} />;
+                })}
               </dl>
             </div>
           ) : null}

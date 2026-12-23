@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Owners;
 
+use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Enums\PaymentStatus;
@@ -17,6 +18,7 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Notifications\OwnerWeeklyDigestNotification;
+use App\Services\Notifications\NotificationRenderer;
 use App\Services\Notifications\PreferenceResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -76,13 +78,13 @@ class ResumeDuLundiTest extends ApiTestCase
         );
     }
 
-    private function encaisse(Property $bien, int $montant, string $quand): void
+    private function encaisse(Property $bien, int $montant, string $quand, string $devise = 'XOF'): void
     {
         $bail = Lease::factory()->create([
             'property_id' => $bien->id, 'agency_id' => $bien->agency_id, 'landlord_id' => $this->bailleur->id, 'status' => LeaseStatus::Active,
         ]);
         LeasePayment::factory()->create([
-            'lease_id' => $bail->id, 'amount' => $montant, 'status' => PaymentStatus::Paid, 'paid_at' => Carbon::parse($quand, 'Africa/Dakar'),
+            'lease_id' => $bail->id, 'amount' => $montant, 'currency' => $devise, 'status' => PaymentStatus::Paid, 'paid_at' => Carbon::parse($quand, 'Africa/Dakar'),
         ]);
     }
 
@@ -115,6 +117,28 @@ class ResumeDuLundiTest extends ApiTestCase
         $this->assertSame('100000.00', $parAgence['Agence Almadies']['paid_total']['amount']);
         $this->assertSame(2, $parAgence['Agence Baobab']['paid_count']);
         $this->assertSame('300000.00', $parAgence['Agence Baobab']['paid_total']['amount']);
+    }
+
+    /** TCK-3240 (P268.08) — deux devises se suivent dans la même variable, sans s'additionner. */
+    public function test_un_montant_par_devise_dans_la_meme_variable(): void
+    {
+        $this->activer($this->bailleur);
+        $this->encaisse($this->bienA, 100000, '2026-11-18 10:00:00');
+        $this->encaisse($this->bienA, 1000, '2026-11-19 10:00:00', 'EUR');
+        $this->encaisse($this->bienB, 250, '2026-11-19 10:00:00', 'EUR');
+
+        $this->artisan('owners:weekly-digest')->assertSuccessful();
+
+        $parAgence = collect($this->resumes())->keyBy('agency');
+        $this->assertSame(2, $parAgence['Agence Almadies']['paid_count']);
+        $dire = fn (string $agence, string $langue): string => str_replace(["\u{202F}", "\u{00A0}"], ' ', app(NotificationRenderer::class)
+            ->format(NotificationCode::OwnerWeeklyDigest, $parAgence[$agence], $langue, 'Africa/Dakar')['paid_total']);
+        $this->assertSame('100 000 F CFA et 1 000,00 €', $dire('Agence Almadies', 'fr'));
+        $this->assertStringContainsString(' and ', $dire('Agence Almadies', 'en'));
+        // Des euros seuls : le montant est en euros, sans « 0 F ».
+        $this->assertSame('250,00 €', $dire('Agence Baobab', 'fr'));
+        // Rien en retard : « 0 » dans la devise de l'agence.
+        $this->assertSame(['amount' => '0.00', 'currency' => 'XOF'], $parAgence['Agence Baobab']['late_total']);
     }
 
     /** Le bien d'un AUTRE bailleur dans la même agence ne compte pas. */

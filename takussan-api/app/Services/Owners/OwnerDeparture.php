@@ -26,7 +26,7 @@ use App\Services\Payout\PiecesNonReversees;
  *    cours ou en préavis, MÊME sur un bien supprimé : la suppression d'un bien ne regarde pas ses baux
  *    (§ 2). Un brouillon abandonné (supprimé, TCK-2764) ne compte plus ;
  *  - `positive_balance` : 1 si le SOLDE cumulé au jour lui est dû (`OwnerStatementService::balance()`,
- *    TCK-2760), jamais le reste d'une période (§ 3) ;
+ *    TCK-2760), jamais le reste d'une période (§ 3), dans l'une ou l'autre devise (P268.01) ;
  *  - `upcoming_payouts` : ses reversements de l'agence en cours (`PayoutStatus::upcoming()`) ;
  *  - `unpaid_out_pieces` : ses pièces reversables qu'aucun reversement ne porte
  *    ({@see PiecesNonReversees}, la règle de l'effacement d'un compte).
@@ -52,7 +52,7 @@ final class OwnerDeparture
      * mémo de requête du carnet (`OwnerDirectory::soldesDeLaRequete`, réservé aux `GET`) : la garde
      * recompte dans la transaction du geste.
      *
-     * @return array{blocking: array{properties: int, leases: int, positive_balance: int, upcoming_payouts: int, unpaid_out_pieces: int}, balance: array{remaining_to_pay: float, as_of: string}}
+     * @return array{blocking: array{properties: int, leases: int, positive_balance: int, upcoming_payouts: int, unpaid_out_pieces: int}, balance: array{remaining_to_pay: float, as_of: string, other_currencies?: list<array{currency: string, remaining_to_pay: float}>}}
      */
     public function inventory(OwnerProfile $profile): array
     {
@@ -72,7 +72,7 @@ final class OwnerDeparture
                     ->where('landlord_id', $landlord->id)
                     ->whereIn('status', array_map(fn (LeaseStatus $s): string => $s->value, self::BAUX_EN_COURS))
                     ->count(),
-                'positive_balance' => round((float) $balance['remaining_to_pay'], 2) > 0 ? 1 : 0,
+                'positive_balance' => OwnerStatementService::owes($balance) ? 1 : 0,
                 'upcoming_payouts' => Payout::query()
                     ->where('agency_id', $agencyId)
                     ->where('landlord_id', $landlord->id)
@@ -81,10 +81,7 @@ final class OwnerDeparture
                     ->count(),
                 'unpaid_out_pieces' => $this->pieces->compte($landlord, $agencyId),
             ],
-            'balance' => [
-                'remaining_to_pay' => round((float) $balance['remaining_to_pay'], 2),
-                'as_of' => $balance['as_of'],
-            ],
+            'balance' => $balance,
         ];
     }
 

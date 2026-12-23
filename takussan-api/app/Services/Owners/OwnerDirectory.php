@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Policies\OwnerStatementPolicy;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Invitation\InvitationService;
+use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payout\OwnerStatementService;
 use App\Services\Payout\OwnerStatementSnapshots;
 use App\Services\Property\Occupation;
@@ -162,15 +163,14 @@ final class OwnerDirectory
      * est vivant : un relevé envoyé ne le fige pas. Négatif s'il a été trop versé. Un profil sans
      * compte (brouillon d'invitation) n'a pas de relevé : `null`.
      *
+     * P268.01 — le solde est celui de la devise de l'agence ; les autres suivent dans `other_currencies`.
+     *
      * @param  Collection<int, OwnerProfile>  $profiles  avec `id`, `user_id`, `agency_id`
-     * @return array<int, float|null> par id de profil
+     * @return array<int, array{remaining_to_pay: float, as_of: string, other_currencies?: list<array{currency: string, remaining_to_pay: float}>}|null> par id de profil
      */
-    public function remainingToPay(Collection $profiles): array
+    public function balances(Collection $profiles): array
     {
-        return $this->byAgency($profiles, fn (Agency $agency, array $landlordIds): array => array_map(
-            fn (array $balance): float => $balance['remaining_to_pay'],
-            $this->soldesDeLaRequete($agency, $landlordIds),
-        ));
+        return $this->byAgency($profiles, fn (Agency $agency, array $landlordIds): array => $this->soldesDeLaRequete($agency, $landlordIds));
     }
 
     /**
@@ -188,13 +188,13 @@ final class OwnerDirectory
      * ⚠ Hors HTTP, c'est l'inverse (réserve r2 de la vérification de 5f26092e4) : la requête factice
      * d'une commande ou d'un worker de file vit tout le processus, ses attributs avec elle — alors
      * que le worker oublie les instances `scoped` entre deux jobs (`QueueServiceProvider`,
-     * `forgetScopedInstances()`). Un job ou une commande qui appellerait un jour `remainingToPay()`,
-     * `remainingToPayIn()` ou `monthFigures()` relirait les soldes du job précédent. Aujourd'hui,
+     * `forgetScopedInstances()`). Un job ou une commande qui appellerait un jour `balances()`,
+     * `balancesIn()` ou `monthFigures()` relirait les soldes du job précédent. Aujourd'hui,
      * seuls `OwnerProfileController` (`GET /api/owners`) et le filtre `has_remaining` du modèle
      * les appellent.
      *
      * @param  list<int>  $landlordIds
-     * @return array<int, array{remaining_to_pay: float, as_of: string}> par bailleur
+     * @return array<int, array{remaining_to_pay: float, as_of: string, other_currencies?: list<array{currency: string, remaining_to_pay: float}>}> par bailleur
      */
     private function soldesDeLaRequete(Agency $agency, array $landlordIds): array
     {
@@ -250,30 +250,33 @@ final class OwnerDirectory
      *
      * - `collected` : l'encaissé DU MOIS (`gross` du relevé servi de `$period`, le mois courant par
      *   défaut ; celui que la fiche rend en `figures.collected`) ;
-     * - `remaining_to_pay` : TCK-2760 — le solde cumulé AU JOUR ({@see self::remainingToPay()}),
+     * - `remaining_to_pay` : TCK-2760 — le solde cumulé AU JOUR ({@see self::balances()}),
      *   que `$period` ne change pas ; plus le reste du mois.
+     *
+     * P268.01 — dans la devise de l'agence ; `other_currencies` porte ceux de chaque autre devise.
      *
      * Le relevé est celui de l'agence du profil : un loyer encaissé par une autre agence n'y entre
      * pas. Un profil sans compte (brouillon d'invitation) n'a pas de relevé : `null`.
      *
      * @param  Collection<int, OwnerProfile>  $profiles  avec `id`, `user_id`, `agency_id`
-     * @return array<int, array{remaining_to_pay: float, collected: float}|null> par id de profil
+     * @return array<int, array{remaining_to_pay: float, collected: float, other_currencies?: list<array<string, string|float>>}|null> par id de profil
      */
     public function monthFigures(Collection $profiles, ?string $period = null): array
     {
         $period ??= self::currentPeriod();
         $collected = $this->byAgency($profiles, fn (Agency $agency, array $landlordIds): array => array_map(
-            fn (array $totals): float => (float) ($totals['gross'] ?? 0),
+            fn (array $totals): array => ['collected' => (float) ($totals['gross'] ?? 0)] + AmountsByCurrency::only($totals, ['gross' => 'collected_this_month']),
             $this->statements->servedTotals($agency, $landlordIds, $period),
         ));
-        $remaining = $this->remainingToPay($profiles);
+        $remaining = $this->balances($profiles);
 
         $figures = [];
         foreach ($profiles as $profile) {
             $id = (int) $profile->id;
             $figures[$id] = $remaining[$id] === null || $collected[$id] === null ? null : [
-                'remaining_to_pay' => (float) $remaining[$id],
-                'collected' => (float) $collected[$id],
+                'remaining_to_pay' => (float) $remaining[$id]['remaining_to_pay'],
+                'collected' => $collected[$id]['collected'],
+                ...AmountsByCurrency::merge(['remaining_to_pay', 'collected_this_month'], $remaining[$id], $collected[$id]),
             ];
         }
 
@@ -286,14 +289,14 @@ final class OwnerDirectory
      * pas la page).
      *
      * @param  Builder<OwnerProfile>  $scope
-     * @return array<int, float|null>
+     * @return array<int, array{remaining_to_pay: float, as_of: string, other_currencies?: list<array{currency: string, remaining_to_pay: float}>}|null>
      */
-    public function remainingToPayIn(Builder $scope): array
+    public function balancesIn(Builder $scope): array
     {
         $ids = (clone $scope)->reorder()->select('owner_profiles.id');
         $profiles = OwnerProfile::query()->whereIn('id', $ids)->get(['id', 'user_id', 'agency_id']);
 
-        return $this->remainingToPay($profiles);
+        return $this->balances($profiles);
     }
 
     /**
@@ -305,13 +308,14 @@ final class OwnerDirectory
      * - `properties` : la somme des `properties_count` des lignes (biens ni archivés ni supprimés
      *   du bailleur, dans l'agence du profil) ;
      * - `remaining_to_pay` : la somme des restes à verser POSITIFS — TCK-2760 : les soldes cumulés au
-     *   jour ({@see self::remainingToPay()}), plus les restes du mois — (un trop-versé ne diminue
+     *   jour ({@see self::balances()}), plus les restes du mois — (un trop-versé ne diminue
      *   pas ce qui reste à verser aux autres), `with_remaining` : le nombre de bailleurs qui en ont
      *   un — la règle de `filter[has_remaining]=1`. Tous deux `null` pour qui ne lit pas le
-     *   relevé ({@see self::readsMoney()}), comme les chiffres de la ligne.
+     *   relevé ({@see self::readsMoney()}), comme les chiffres de la ligne. P268.01 — la somme est par
+     *   devise (`other_currencies`), et un bailleur à qui il reste l'une d'elles compte une fois.
      *
      * @param  Builder<OwnerProfile>  $perimeter
-     * @return array{owners: int, properties: int, remaining_to_pay: float|null, with_remaining: int|null, invitations: int}
+     * @return array{owners: int, properties: int, remaining_to_pay: float|null, with_remaining: int|null, invitations: int, other_currencies?: list<array{currency: string, remaining_to_pay: float}>}
      */
     public function summary(Builder $perimeter, bool $readsMoney): array
     {
@@ -338,10 +342,16 @@ final class OwnerDirectory
 
         $remaining = null;
         $withRemaining = null;
+        $others = [];
         if ($readsMoney) {
-            $due = array_filter($this->remainingToPayIn($perimeter), fn (?float $amount) => $amount !== null && $amount > 0);
-            $remaining = round(array_sum($due), 2);
+            $due = array_filter($this->balancesIn($perimeter), OwnerStatementService::owes(...));
+            $remaining = round(array_sum(array_map(fn (array $balance): float => max(0.0, $balance['remaining_to_pay']), $due)), 2);
             $withRemaining = count($due);
+            foreach ($due as $balance) {
+                foreach ($balance['other_currencies'] ?? [] as $other) {
+                    $others[$other['currency']]['remaining_to_pay'] = ($others[$other['currency']]['remaining_to_pay'] ?? 0.0) + max(0.0, $other['remaining_to_pay']);
+                }
+            }
         }
 
         return [
@@ -350,6 +360,7 @@ final class OwnerDirectory
             'remaining_to_pay' => $remaining,
             'with_remaining' => $withRemaining,
             'invitations' => (int) ($counts->invitations ?? 0),
+            ...AmountsByCurrency::others($others, '', ['remaining_to_pay']),
         ];
     }
 
@@ -464,7 +475,7 @@ final class OwnerDirectory
             ->whereNotNull('processed_at')
             ->orderByDesc('processed_at')
             ->orderByDesc('id')
-            ->first(['id', 'processed_at', 'net_amount', 'payment_method']);
+            ->first(['id', 'processed_at', 'net_amount', 'currency', 'payment_method']);
 
         $agencyRate = $agency?->commission_rate !== null ? (float) $agency->commission_rate : null;
         $leaseRates = $landlord === null ? [] : Lease::query()
@@ -521,6 +532,7 @@ final class OwnerDirectory
                 'collections_count' => count($statement['lines']['lease_payments'] ?? []) + count($statement['lines']['booking_payments'] ?? []),
                 // L'écart DU MOIS (`net − paid_out` de la période) : le reste à verser est `balance`.
                 'remaining_to_pay' => (float) ($totals['remaining_to_pay'] ?? 0),
+                ...AmountsByCurrency::only($statement, ['gross' => 'collected', 'commission', 'fees', 'net', 'paid_out', 'remaining_to_pay']),
                 'from_snapshot' => ($statement['snapshot'] ?? null) !== null,
             ],
             // TCK-2760 — le solde cumulé au jour, le même que le relevé et la ligne du carnet ;
@@ -530,6 +542,7 @@ final class OwnerDirectory
                 'id' => $lastPayout->id,
                 'processed_at' => $lastPayout->processed_at,
                 'net_amount' => (float) $lastPayout->net_amount,
+                'currency' => $lastPayout->currency?->value,
                 'payment_method' => $lastPayout->payment_method?->value,
             ],
             'next_payout' => $statement['next_payout'] ?? null,

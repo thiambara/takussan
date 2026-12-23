@@ -68,9 +68,9 @@ class OwnerProfileController extends Controller
 
         // TCK-2760 (suivi) — les soldes du périmètre du résumé, le plus large de la requête, d'abord : le
         // filtre `has_remaining`, le tri, la ligne et la somme de tête les relisent ensuite sans les
-        // recalculer ({@see OwnerDirectory::remainingToPay()}), une passe par agence au lieu de trois.
+        // recalculer ({@see OwnerDirectory::balances()}), une passe par agence au lieu de trois.
         if (OwnerDirectory::readsMoney($user)) {
-            $this->directory->remainingToPayIn($this->summaryPerimeter($user, $request));
+            $this->directory->balancesIn($this->summaryPerimeter($user, $request));
         }
 
         $base = $this->visibleScope($user, $request);
@@ -121,6 +121,10 @@ class OwnerProfileController extends Controller
         foreach ($profiles as $profile) {
             $profile->setAttribute('remaining_to_pay', $figures[(int) $profile->id]['remaining_to_pay'] ?? null);
             $profile->setAttribute('collected_this_month', $figures[(int) $profile->id]['collected'] ?? null);
+            // P268.01 — absent quand tout est dans la devise de l'agence.
+            if (isset($figures[(int) $profile->id]['other_currencies'])) {
+                $profile->setAttribute('other_currencies', $figures[(int) $profile->id]['other_currencies']);
+            }
             if (! $readsMoney) {
                 $profile->setAttribute('last_payout_at', null);
             }

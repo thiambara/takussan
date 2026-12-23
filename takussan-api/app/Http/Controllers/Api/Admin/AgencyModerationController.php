@@ -218,15 +218,18 @@ class AgencyModerationController extends Controller
     {
         $ids = $agencies->pluck('id')->all();
         $abonnements = AgencyAttention::currentSubscriptions($ids);
+        // P268.06 — le revenu des autres devises, en une requête pour la page.
+        $autresDevises = AgencyRevenue::otherCurrencies($ids, now()->subDays(30), 'revenue_30d');
         $passages = $superAdmin ? AgencyAttention::pendingUpgrades($ids) : collect();
 
-        return $agencies->map(function (Agency $agency) use ($request, $litKyc, $superAdmin, $abonnements, $passages): array {
+        return $agencies->map(function (Agency $agency) use ($request, $litKyc, $superAdmin, $abonnements, $passages, $autresDevises): array {
             $ligne = (new AgencyResource($agency))->resolve($request) + [
                 'kyc' => $litKyc
                     ? AgencyKycState::full($agency->kyc_dossier_id, $agency->kyc_status, $agency->kyc_submitted_at, $agency->kyc_expires_at)
                     : AgencyKycState::reduced((bool) $agency->is_verified, $agency->kyc_expires_at),
                 'plan' => AgencyAttention::plan($abonnements->get($agency->id)),
                 'revenue_30d' => AgencyRevenue::decimal($agency->revenue_30d),
+                ...($autresDevises[$agency->id] ?? []),
                 'city' => $agency->city,
             ];
             if ($superAdmin) {

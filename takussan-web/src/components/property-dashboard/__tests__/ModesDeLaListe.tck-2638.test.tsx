@@ -174,6 +174,11 @@ describe('TuilesGestion', () => {
     expect(nav).toHaveClass('grid-cols-4');
   });
 
+  it('TCK-3248 (P268.10) : des loyers en retard en francs et en euros, deux montants', () => {
+    render(withIntl(<TuilesGestion resume={{ ...RESUME, rent_late: 2, rent_late_amount: 50_000, currency: 'XOF', other_currencies: [{ currency: 'EUR', rent_late_amount: 700 }] }} />));
+    expect(screen.getByText(/50\s000\sF \+ 700,00\s€/)).toBeInTheDocument();
+  });
+
   it('sans retard, la tuile le dit au lieu d’un montant nul', () => {
     render(withIntl(<TuilesGestion resume={{ ...RESUME, rent_late: 0, rent_late_amount: 0 }} />));
     expect(screen.getByText('Tous les loyers sont à jour')).toBeInTheDocument();

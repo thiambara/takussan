@@ -4,6 +4,7 @@ namespace App\Services\Owners;
 
 use App\Domain\Notifications\NotificationCode;
 use App\Models\Agency;
+use App\Models\Enums\Currency;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\OwnerProfileStatus;
 use App\Models\Enums\PaymentStatus;
@@ -14,12 +15,14 @@ use App\Models\User;
 use App\Notifications\OwnerWeeklyDigestNotification;
 use App\Services\Notifications\NotificationRenderer;
 use App\Services\Notifications\PreferenceResolver;
+use App\Services\Payout\PayoutCalculator;
 use App\Services\Pont\EtatDAccord;
 use App\Services\Pont\PersonneDuPont;
 use App\Services\Pont\RegistreDesCanaux;
 use App\Services\Pont\RoutageEntrant;
 use App\Services\Property\PrimaryPropertyContact;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -87,7 +90,7 @@ final class ResumeDuLundi
             }
             $trace = OwnerWeeklyDigest::query()->where(['user_id' => $userId, 'agency_id' => $agencyId, 'week' => $semaine])->firstOrFail();
 
-            $params = $this->contenu($biens, $debut, $fin) + ['agency' => (string) $agence->name];
+            $params = $this->contenu($biens, $debut, $fin, PayoutCalculator::agencyCurrency($agence)->value) + ['agency' => (string) $agence->name];
             $canal = $this->parLePont($user, $agence, $params) ?? $this->parEmail($user, $params);
             $trace->forceFill(['channel' => $canal, 'sent_at' => $canal === null ? null : now()])->save();
             $envoyes += $canal === null ? 0 : 1;
@@ -143,10 +146,12 @@ final class ResumeDuLundi
     /**
      * Le contenu d'un résumé : les biens donnés, la semaine donnée. Paramètres BRUTS du code `owner.weekly_digest`.
      *
+     * TCK-3240 (P268.08) — un montant par devise, `$devise` (celle de l'agence) d'abord, jamais leur somme.
+     *
      * @param  list<int>  $biens
      * @return array<string, mixed>
      */
-    public function contenu(array $biens, CarbonImmutable $debut, CarbonImmutable $fin): array
+    public function contenu(array $biens, CarbonImmutable $debut, CarbonImmutable $fin, string $devise = Currency::XOF->value): array
     {
         $paiements = fn () => DB::table('lease_payments')
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
@@ -158,15 +163,17 @@ final class ResumeDuLundi
             ->where('lease_payments.status', PaymentStatus::Paid->value)
             ->where('lease_payments.paid_at', '>=', $debut->utc())
             ->where('lease_payments.paid_at', '<', $fin->utc())
-            ->selectRaw('count(*) as n, coalesce(sum(lease_payments.amount), 0) as total, max(lease_payments.currency) as devise')
-            ->first();
+            ->groupBy('lease_payments.currency')
+            ->selectRaw('lease_payments.currency, count(*) as n, coalesce(sum(lease_payments.amount), 0) as total')
+            ->get();
 
         // En retard au dimanche soir : une échéance non soldée dont la date est passée.
         $enRetard = $paiements()
             ->whereIn('lease_payments.status', [PaymentStatus::Late->value, PaymentStatus::Pending->value, PaymentStatus::PartiallyPaid->value])
             ->where('lease_payments.due_date', '<', $fin->toDateString())
-            ->selectRaw('count(*) as n, coalesce(sum(lease_payments.amount), 0) as total, max(lease_payments.currency) as devise')
-            ->first();
+            ->groupBy('lease_payments.currency')
+            ->selectRaw('lease_payments.currency, count(*) as n, coalesce(sum(lease_payments.amount), 0) as total')
+            ->get();
 
         $interventions = fn () => DB::table('maintenance_requests')->whereIn('property_id', $biens)->whereNull('deleted_at');
         $ouvertes = $interventions()->where('created_at', '>=', $debut->utc())->where('created_at', '<', $fin->utc())->count();
@@ -181,13 +188,16 @@ final class ResumeDuLundi
             ->where('confirmed_at', '>=', $debut->utc())->where('confirmed_at', '<', $fin->utc())
             ->count();
 
-        $devise = $encaisses->devise ?? $enRetard->devise ?? 'XOF';
+        $total = fn (Collection $lignes): array => NotificationRenderer::moneyByCurrency(
+            $lignes->mapWithKeys(fn (object $l): array => [(string) $l->currency => (float) $l->total])->all(),
+            $devise,
+        );
 
         return [
-            'paid_count' => (int) $encaisses->n,
-            'paid_total' => NotificationRenderer::money($encaisses->total, $encaisses->devise ?? $devise),
-            'late_count' => (int) $enRetard->n,
-            'late_total' => NotificationRenderer::money($enRetard->total, $enRetard->devise ?? $devise),
+            'paid_count' => (int) $encaisses->sum('n'),
+            'paid_total' => $total($encaisses),
+            'late_count' => (int) $enRetard->sum('n'),
+            'late_total' => $total($enRetard),
             'maintenance_opened' => $ouvertes,
             'maintenance_closed' => $closes,
             'visits' => $visites,

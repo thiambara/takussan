@@ -3,6 +3,7 @@
 namespace App\Services\Payout;
 
 use App\Models\Agency;
+use App\Models\Enums\Currency;
 use App\Models\Enums\PayeeRole;
 use App\Models\Enums\PayoutStatus;
 use App\Models\Payout;
@@ -20,6 +21,9 @@ use App\Models\Payout;
  * Le bénéficiaire est l'utilisateur de `landlord_id` pour un bailleur ou un prestataire, et le
  * locataire du bail (`leases.tenant_id`) pour une caution rendue.
  *
+ * TCK-3236 (P268.05) — le seuil est dans la devise de l'agence, sans conversion : une sortie dans une autre
+ * devise attend toujours une approbation dès qu'un seuil existe, et le cumul ne compte que la devise de l'agence.
+ *
  * ⚠ L'appelant tient le verrou de la LIGNE AGENCE : deux créations concurrentes vers le même
  * bénéficiaire lisent sinon chacune un cumul qui ignore l'autre.
  */
@@ -32,12 +36,15 @@ final class PayoutApprovalRule
      */
     public const WINDOW_DAYS = 27;
 
-    public function requiresApproval(Agency $agency, float $net, PayeeRole $role, ?int $beneficiaryKey): bool
+    public function requiresApproval(Agency $agency, float $net, Currency|string|null $currency, PayeeRole $role, ?int $beneficiaryKey): bool
     {
         // ADR-0039 §4 — pas de seuil par défaut (porteur, 2026-10-06) : `null` ⇒ jamais d'attente.
         $threshold = $agency->payout_approval_threshold;
         if ($threshold === null) {
             return false;
+        }
+        if (PayoutCalculator::currencyCodeOf($currency, $agency) !== PayoutCalculator::agencyCurrency($agency)->value) {
+            return true;
         }
 
         return $net + $this->unapprovedRecentNet($agency, $role, $beneficiaryKey) >= (float) $threshold;
@@ -52,6 +59,7 @@ final class PayoutApprovalRule
         $query = Payout::query()
             ->where('agency_id', $agency->id)
             ->where('payee_role', $role->value)
+            ->where('currency', PayoutCalculator::agencyCurrency($agency)->value)
             ->whereNull('approved_by_id')
             // TCK-2052 (ADR-0039, amendement du 2026-10-23, n° 1) — le `Payout` constaté d'un
             // remboursement déjà sorti n'a rien eu à approuver : il ne gonfle pas le cumul.

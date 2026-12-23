@@ -1,5 +1,6 @@
 import type { AgencyRoleAssignment } from '@/types/agency-role';
 import type { UserRole, UserStatus } from './user';
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
 
 /**
  * TCK-133 — row shape for the agency-scoped users table. The backend
@@ -44,6 +45,9 @@ export type AdminAgencyUserRow = {
    */
   properties_followed_count?: number;
   commissions_due_amount?: number;
+  /** P268.07 — la devise de ce dû ; une autre devise suit dans `other_currencies`. */
+  currency?: string | null;
+  other_currencies?: AvecAutresDevises<'commissions_due_amount'>['other_currencies'];
   current_absence?: AdminAgencyCurrentAbsence | null;
   /** La création de son premier profil dans l'agence : « Dans l'équipe depuis ». */
   joined_at?: string | null;

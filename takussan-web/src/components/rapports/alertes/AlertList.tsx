@@ -19,6 +19,8 @@ import { Label } from '@/components/ui/label';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { direLesMontants } from '@/lib/format/par-devise';
+import type { Apercus } from '@/lib/rapports/indicateurs';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { pourcentMesure, pourcentSaisi } from '@/lib/rapports/pourcentages';
 import { CANAUX_D_ALERTE, type AlertChannel, type ThresholdAlert } from '@/types/alert';
@@ -58,7 +60,7 @@ interface AlertListProps {
    * TCK-2629 (AC-F3) — la valeur actuelle de chaque métrique, lue du résumé de l'agence (`apercusDuResume`) :
    * « Nouvelle alerte » la dit sous la métrique choisie (maquette a-6). Absent (hôte, lecture en échec) : rien.
    */
-  readonly apercus?: Readonly<Record<string, number | null>>;
+  readonly apercus?: Apercus;
 }
 
 /** Les lectures d'une alerte, dans la langue de la page. */
@@ -70,7 +72,8 @@ function useLectureDAlerte() {
   const metrique = (code: string) => ((METRIQUES_D_ALERTE as readonly string[]).includes(code) ? tMetric(code) : code);
   // TCK-2801 — la valeur MESURÉE à une décimale (« 3,9 % », comme la tuile), plus si l'arrondi tombait de l'autre
   // côté du seuil (`pourcentMesure(f, n, seuil)`) ; le seuil SAISI tel quel.
-  const chiffre = (metric: string, v: number | string | null | undefined, { saisi = false, seuil }: { saisi?: boolean; seuil?: number | string } = {}) => {
+  const chiffre = (metric: string, v: Apercus[string] | string | undefined, { saisi = false, seuil, devise }: { saisi?: boolean; seuil?: number | string; devise?: string | null } = {}) => {
+    if (typeof v === 'object' && v !== null) return direLesMontants(v, f.montantAbrege);
     if (v === null || v === undefined || v === '') return '—';
     const n = Number(v);
     if (!Number.isFinite(n)) return '—';
@@ -78,7 +81,7 @@ function useLectureDAlerte() {
     return forme === 'pourcent'
       ? (saisi ? pourcentSaisi(f, n) : pourcentMesure(f, n, seuil === undefined ? undefined : Number(seuil)))
       : forme === 'montant'
-        ? f.montantAbrege(n, 'XOF')
+        ? f.montantAbrege(n, devise)
         : f.nombre(n);
   };
   const quand = (a: ThresholdAlert) => {
@@ -110,9 +113,9 @@ function useLectureDAlerte() {
     nomDuCanal,
     severite,
     ton,
-    titre: (a: ThresholdAlert) => `${metrique(a.metric)} ${SYMBOLE[a.operator] ?? a.operator} ${chiffre(a.metric, a.threshold, { saisi: true })}`,
-    actuel: (a: ThresholdAlert) => chiffre(a.metric, a.current_value, { seuil: a.threshold }),
-    seuil: (a: ThresholdAlert) => t('seuil', { valeur: chiffre(a.metric, a.threshold, { saisi: true }) }),
+    titre: (a: ThresholdAlert) => `${metrique(a.metric)} ${SYMBOLE[a.operator] ?? a.operator} ${chiffre(a.metric, a.threshold, { saisi: true, devise: a.currency })}`,
+    actuel: (a: ThresholdAlert) => chiffre(a.metric, a.current_value, { seuil: a.threshold, devise: a.currency }),
+    seuil: (a: ThresholdAlert) => t('seuil', { valeur: chiffre(a.metric, a.threshold, { saisi: true, devise: a.currency }) }),
     delai: (a: ThresholdAlert) => t('delai', { h: a.cooldown_hours }),
   };
 }
@@ -312,7 +315,7 @@ export function AlertList({ initialAlerts, apercus }: AlertListProps) {
               <li key={`${r.alerte.id}-${r.at}`} className="flex min-h-11 items-center gap-4 px-4">
                 <span className="w-28 flex-none tabular-nums text-muted-foreground">{f.jourMois(r.at)}</span>
                 <span className="w-56 min-w-0 shrink truncate font-medium">{l.titre(r.alerte)}</span>
-                <span className="w-24 flex-none text-right font-semibold tabular-nums">{l.chiffre(r.alerte.metric, r.value, { seuil: r.alerte.threshold })}</span>
+                <span className="w-24 flex-none text-right font-semibold tabular-nums">{l.chiffre(r.alerte.metric, r.value, { seuil: r.alerte.threshold, devise: r.alerte.currency })}</span>
                 {/* TCK-2868 — ce qui est parti : le canal et le nombre de personnes prévenues (journal du déclenchement). */}
                 <span className="min-w-0 flex-1 truncate text-muted-foreground" data-slot="suite-du-declenchement">
                   {r.channel && (CANAUX_D_ALERTE as readonly string[]).includes(r.channel)
@@ -359,7 +362,7 @@ function FormulaireDAlerte({
   onEnregistree,
 }: {
   readonly alerte: ThresholdAlert | null;
-  readonly apercus?: Readonly<Record<string, number | null>>;
+  readonly apercus?: Apercus;
   readonly onEnregistree: (a: ThresholdAlert) => void;
 }) {
   const l = useLectureDAlerte();

@@ -5,10 +5,13 @@ import { useTranslations } from 'next-intl';
 
 import { BlocGraphique, type VariationDuBloc } from '@/components/rapports/graphiques/BlocGraphique';
 import { GraphiqueDuMois, type UniteDuGraphique } from '@/components/rapports/graphiques/GraphiqueDuMois';
+import { direLesMontants, sommerParDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { pourcentMesure } from '@/lib/rapports/pourcentages';
 import { variationDuMoisClos } from '@/lib/rapports/chiffres';
 import { cn } from '@/lib/utils';
+
+import type { SerieEnAutreDevise } from './series';
 
 /** Ce que mesure un graphique : la clé de son titre (`rapports.graphiques.titres.<id>`) et sa lecture. */
 export type IdDuGraphique = 'encaisse' | 'occupation' | 'commissions' | 'bauxSignes' | 'cashflow' | 'impayes';
@@ -22,6 +25,12 @@ export interface SerieDuRapport {
    * « Encaissé · Attendu », et la part de l'attendu encaissée à côté du total.
    */
   readonly attendu?: readonly (number | null)[];
+  /**
+   * TCK-3246 (P268.09) — la devise d'une série d'argent. Le tracé reste dans celle-ci : deux devises n'ont pas
+   * d'échelle commune. Les autres se lisent au total et dans le tableau.
+   */
+  readonly devise?: string;
+  readonly autresDevises?: readonly SerieEnAutreDevise[];
   /** TCK-2867 — au téléphone seulement, dans le segment (« Impayés » de la maquette) ; le bureau ne le dessine pas. */
   readonly telephoneSeulement?: boolean;
 }
@@ -71,12 +80,23 @@ export function GraphiquesDuRapport({ series, moisEnCours, className }: Graphiqu
     });
 
   const valeurLue = (v: number, unite: UniteDuGraphique) =>
-    unite === 'montant' ? f.montantAbrege(v, 'XOF') : unite === 'pourcent' ? pourcentMesure(f, v) : f.nombre(v);
+    unite === 'montant' ? f.montantAbrege(v) : unite === 'pourcent' ? pourcentMesure(f, v) : f.nombre(v);
   const moisLong = (m: string) => f.date(`${m}-15T12:00:00Z`, { month: 'long' });
 
   const lire = (s: SerieDuRapport): { readonly total: string; readonly variation: VariationDuBloc | null } => {
     const { unite } = LECTURE[s.id];
     const valeurs = mesurees(s.valeurs);
+    // Un montant dit chaque devise de la série ; un compte ou un taux n'en a pas.
+    const dire = (lireLes: (points: readonly (number | null)[]) => number) =>
+      unite === 'montant'
+        ? direLesMontants(
+            sommerParDevise(
+              [{ currency: s.devise, montant: lireLes(s.valeurs) }, ...(s.autresDevises ?? []).map((a) => ({ currency: a.devise, montant: lireLes(a.valeurs) }))],
+              s.devise,
+            ),
+            f.montantAbrege,
+          )
+        : valeurLue(lireLes(s.valeurs), unite);
     if (unite === 'pourcent') {
       const dernier = valeurs.at(-1);
       const ecart = valeurs.length > 1 && dernier !== undefined ? Math.round(dernier - valeurs[0]) : null;
@@ -93,7 +113,7 @@ export function GraphiquesDuRapport({ series, moisEnCours, className }: Graphiqu
       const dernier = valeurs.at(-1);
       const v = variationDuMoisClos(s.mois, s.valeurs, moisEnCours);
       return {
-        total: dernier === undefined ? '—' : valeurLue(dernier, unite),
+        total: dernier === undefined ? '—' : dire((points) => mesurees(points).at(-1) ?? 0),
         variation: v
           ? {
               texte: t('variationMois', { mois: moisLong(v.mois), pourcent: signe(v.pourcent, f.nombre), precedent: moisLong(v.precedent) }),
@@ -103,7 +123,7 @@ export function GraphiquesDuRapport({ series, moisEnCours, className }: Graphiqu
           : null,
       };
     }
-    const total = valeurLue(valeurs.reduce((a, b) => a + b, 0), unite);
+    const total = dire((points) => mesurees(points).reduce((a, b) => a + b, 0));
     if (s.attendu) {
       // L'encaissé face à l'attendu : la part encaissée sur les douze mois ; rien sans attendu (jamais ÷ 0).
       const attendu = mesurees(s.attendu).reduce((a, b) => a + b, 0);
@@ -112,8 +132,8 @@ export function GraphiquesDuRapport({ series, moisEnCours, className }: Graphiqu
     }
     if (s.id === 'commissions') {
       const annee = s.mois.at(-1)?.slice(0, 4);
-      const depuisJanvier = s.mois.reduce((a, m, i) => (m.slice(0, 4) === annee ? a + (s.valeurs[i] ?? 0) : a), 0);
-      return { total, variation: { texte: t('depuisJanvier', { montant: valeurLue(depuisJanvier, unite) }), ton: 'neutre' } };
+      const depuisJanvier = dire((points) => s.mois.reduce((a, m, i) => (m.slice(0, 4) === annee ? a + (points[i] ?? 0) : a), 0));
+      return { total, variation: { texte: t('depuisJanvier', { montant: depuisJanvier }), ton: 'neutre' } };
     }
     const v = variationDuMoisClos(s.mois, s.valeurs, moisEnCours);
     return {
@@ -181,6 +201,7 @@ export function GraphiquesDuRapport({ series, moisEnCours, className }: Graphiqu
                   mois={s.mois}
                   valeurs={s.valeurs}
                   unite={unite}
+                  devise={s.devise}
                   forme={forme}
                   libelle={titre}
                   {...(s.attendu ? { reperes: { libelle: t('attendu'), valeurs: s.attendu } } : {})}
@@ -202,12 +223,16 @@ export function GraphiquesDuRapport({ series, moisEnCours, className }: Graphiqu
 function TableauDuGraphique({ serie, titre, unite }: { readonly serie: SerieDuRapport; readonly titre: string; readonly unite: UniteDuGraphique }) {
   const t = useTranslations('rapports.graphiques');
   const f = useFormatteurs();
-  const lue = (v: number | null | undefined) =>
-    typeof v !== 'number' ? '—' : unite === 'montant' ? f.montantAbrege(v, 'XOF') : unite === 'pourcent' ? pourcentMesure(f, v) : f.nombre(v);
+  const lue = (v: number | null | undefined, devise: string | undefined) =>
+    typeof v !== 'number' ? '—' : unite === 'montant' ? f.montantAbrege(v, devise) : unite === 'pourcent' ? pourcentMesure(f, v) : f.nombre(v);
   const moisCourt = (m: string) => f.date(`${m}-15T12:00:00Z`, { month: 'short', year: '2-digit' });
-  const lignes: { readonly cle: string; readonly libelle: string; readonly valeurs: readonly (number | null)[] }[] = [
-    { cle: 'serie', libelle: t(`courts.${serie.id}`), valeurs: serie.valeurs },
-    ...(serie.attendu ? [{ cle: 'attendu', libelle: t('attendu'), valeurs: serie.attendu }] : []),
+  const lignes: { readonly cle: string; readonly libelle: string; readonly valeurs: readonly (number | null)[]; readonly devise?: string }[] = [
+    { cle: 'serie', libelle: t(`courts.${serie.id}`), valeurs: serie.valeurs, devise: serie.devise },
+    ...(serie.attendu ? [{ cle: 'attendu', libelle: t('attendu'), valeurs: serie.attendu, devise: serie.devise }] : []),
+    ...(serie.autresDevises ?? []).flatMap((a) => [
+      { cle: `serie:${a.devise}`, libelle: `${t(`courts.${serie.id}`)} (${a.devise})`, valeurs: a.valeurs, devise: a.devise },
+      ...(a.attendu ? [{ cle: `attendu:${a.devise}`, libelle: `${t('attendu')} (${a.devise})`, valeurs: a.attendu, devise: a.devise }] : []),
+    ]),
   ];
   return (
     <div className="overflow-x-auto" data-slot="tableau-du-graphique">
@@ -233,7 +258,7 @@ function TableauDuGraphique({ serie, titre, unite }: { readonly serie: SerieDuRa
               </th>
               {serie.mois.map((m, i) => (
                 <td key={m} className="whitespace-nowrap px-2 py-2 text-right">
-                  {lue(l.valeurs[i])}
+                  {lue(l.valeurs[i], l.devise)}
                 </td>
               ))}
             </tr>

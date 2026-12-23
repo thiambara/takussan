@@ -11,6 +11,7 @@ use App\Notifications\ThresholdAlertTriggered;
 use App\Policies\AgencyIndicatorPolicy;
 use App\Services\Dashboard\Adapters\AgencyMeMetrics;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Payout\PayoutCalculator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -89,6 +90,7 @@ final class ThresholdAlertReading
         $recipients = [];
         $nameOf = [];
         $readsMoney = [];
+        $currencies = [];
         $readsNames = [];
         foreach ($agencyIds as $agencyId) {
             $agency = Agency::query()->find($agencyId);
@@ -101,6 +103,7 @@ final class ThresholdAlertReading
                 $sample->setRelation('agency', $agency);
             }
             $readsNames[$agencyId] = $reader === null || $reader->can('update', $sample);
+            $currencies[$agencyId] = $agency !== null ? PayoutCalculator::agencyCurrency($agency)->value : null;
             $metrics[$agencyId] = $agency !== null ? $this->resolver->forAgency($agency) : [];
             $readsMoney[$agencyId] = $reader === null
                 || ($agency !== null && $reader->can('viewReports', $agency));
@@ -139,6 +142,8 @@ final class ThresholdAlertReading
             $reads = $readsNames[$agencyId] ?? false;
             $named = ($nameOf[$agencyId])($effective);
             $row = [
+                // P268.06 — le montant et son seuil sont dans la devise de l'agence.
+                'currency' => $currencies[$agencyId] ?? null,
                 'current_value' => $value === null || $hidden ? null : (float) $value,
                 // TCK-2723 — la clé reste, la liste est vide ; `count` ne dépend pas du lecteur.
                 'recipients' => $reads ? $named : ['count' => $named['count'], 'users' => []],

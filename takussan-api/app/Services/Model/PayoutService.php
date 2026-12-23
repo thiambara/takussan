@@ -186,7 +186,7 @@ class PayoutService
                 'payee_role' => PayeeRole::ServiceProvider->value,
                 'issued_by_id' => $user->id,
                 'reference_number' => ReferenceNumberGenerator::payout(),
-                'status' => $this->initialStatus($agency, $amount, $data['scheduled_at'] ?? null, PayeeRole::ServiceProvider, (int) $locked->provider_id)->value,
+                'status' => $this->initialStatus($agency, $amount, $locked->currency, $data['scheduled_at'] ?? null, PayeeRole::ServiceProvider, (int) $locked->provider_id)->value,
                 'gross_amount' => $amount,
                 'commission_amount' => 0,
                 'net_amount' => $amount,
@@ -515,7 +515,7 @@ class PayoutService
             'nature' => $nature->value,
             'issued_by_id' => $user->id,
             'reference_number' => ReferenceNumberGenerator::payout(),
-            'status' => $this->initialStatus($agency, $net, $data['scheduled_at'] ?? null, PayeeRole::Landlord, (int) $landlord->id)->value,
+            'status' => $this->initialStatus($agency, $net, $agency->currency, $data['scheduled_at'] ?? null, PayeeRole::Landlord, (int) $landlord->id)->value,
             'period_start' => $data['period_start'] ?? $this->dateOf($paidAt->min()),
             'period_end' => $periodEnd,
             'gross_amount' => $totals['gross'],
@@ -914,9 +914,9 @@ class PayoutService
      * L'état de naissance d'une sortie d'argent : `awaiting_approval` quand {@see PayoutApprovalRule}
      * l'exige, sinon `scheduled` ou `pending`. `$agency` est la ligne relue sous verrou.
      */
-    public function initialStatus(Agency $agency, float $net, mixed $scheduledAt, PayeeRole $role, ?int $beneficiaryKey): PayoutStatus
+    public function initialStatus(Agency $agency, float $net, Currency|string|null $currency, mixed $scheduledAt, PayeeRole $role, ?int $beneficiaryKey): PayoutStatus
     {
-        if ($this->approvalRule->requiresApproval($agency, $net, $role, $beneficiaryKey)) {
+        if ($this->approvalRule->requiresApproval($agency, $net, $currency, $role, $beneficiaryKey)) {
             return PayoutStatus::AwaitingApproval;
         }
 

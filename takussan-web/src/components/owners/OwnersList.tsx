@@ -45,6 +45,7 @@ import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { ApiError } from '@/lib/api';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { parametresDuCarnet, triEffectif, triParDefaut, trisOfferts, type EtatDuCarnet, type TriDuCarnet, type VueDuCarnet } from '@/lib/owners/carnet';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { fetchOwners, resendInvitation, revokeInvitation, type OwnerProfileSummary, type PageDuCarnet } from '@/lib/queries/owners';
 import { cn } from '@/lib/utils';
@@ -130,7 +131,10 @@ export function OwnersList({
           bailleurs: resume.owners,
           biens: resume.properties,
           argent: resume.remaining_to_pay !== null ? 'oui' : 'non',
-          montant: f.montantCourt(resume.remaining_to_pay),
+          montant: direLesMontants(
+            montantsDe({ remaining_to_pay: resume.remaining_to_pay ?? 0, other_currencies: resume.other_currencies }, 'remaining_to_pay', null),
+            f.montantCourt,
+          ),
           mois: f.date(maintenant, { month: 'long' }),
         })
       : null;

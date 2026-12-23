@@ -1,6 +1,7 @@
 import { ApiError, apiRequest } from '@/lib/api';
 import { getToken } from '@/lib/session';
 import { cheminApi } from '@/lib/chemin-api';
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
 import type { PeriodeDesRapports } from '@/lib/rapports/periode';
 
 /**
@@ -22,6 +23,9 @@ export type DashboardAgencyKpi = {
   label: string;
   format: 'number' | 'percent' | 'currency';
   value: number | null;
+  /** P268.06 — la devise d'un montant ; une autre devise suit dans `other_currencies`. */
+  currency?: string | null;
+  other_currencies?: AvecAutresDevises<'value'>['other_currencies'];
   /** TCK-2791 — la tuile dit l'état du jour, pas le mois servi. */
   as_of_today?: boolean;
 };
@@ -46,6 +50,9 @@ export type DashboardAgencySummary = {
   bookings: { pending: number };
   maintenance: { open: number };
   finance: {
+    /** P268.06 — la devise des montants ; une autre devise suit dans `other_currencies`. */
+    currency?: string;
+    other_currencies?: AvecAutresDevises<'revenue_month' | 'commission_month' | 'overdue_amount' | 'late_fees_outstanding_amount'>['other_currencies'];
     revenue_month: number;
     commission_month: number;
     overdue_count: number;
@@ -65,6 +72,9 @@ export type DashboardAgencySummary = {
 
 export type DashboardAgencyTimeseries = {
   months: string[];
+  /** P268.06 — la devise de `revenue` et d'`overdue` ; les mêmes séries dans chaque autre devise. */
+  currency?: string;
+  other_currencies?: readonly { readonly currency: string; readonly revenue?: number[]; readonly overdue?: number[] }[];
   revenue: number[];
   /** TCK-2865 — l'impayé en fin de mois, au reste dû (le mois en cours : à aujourd'hui). */
   overdue?: number[];

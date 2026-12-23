@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useAuth } from '@/context/AuthContext';
 import { useCompteursDuMenu } from '@/components/layout/useCompteursDuMenu';
 import { buttonVariants } from '@/components/ui/button';
+import { direLeChiffre } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 import type { User } from '@/types/user';
@@ -50,7 +51,7 @@ function RappelDuCompte({ user }: { readonly user: User }) {
       return {
         icone: CreditCard,
         titre: t('loyer.retardTitre'),
-        detail: t('loyer.retardDetail', { count: rappel.retard.nombre, montant: f.montant(rappel.retard.montant) }),
+        detail: t('loyer.retardDetail', { count: rappel.retard.nombre, montant: direLeChiffre(rappel.retard.montant, rappel.retard.montants, f.montant) }),
         action: t('loyer.action'),
         href: '/app/payments',
       };

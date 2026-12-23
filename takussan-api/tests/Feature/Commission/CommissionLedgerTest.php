@@ -313,6 +313,8 @@ class CommissionLedgerTest extends ApiTestCase
         $this->patchJson("/api/leases/{$lease->id}", ['commission_amount' => 999.6])->assertOk();
         $this->assertSame('1000.00', $lease->fresh()->commission_amount);
 
+        // TCK-3238 — un bail est dans la devise de son agence.
+        $this->agency->update(['currency' => 'EUR']);
         $eur = $this->createLease([
             'type' => 'sale',
             'monthly_rent' => null,
@@ -567,6 +569,7 @@ class CommissionLedgerTest extends ApiTestCase
         $this->activate($xof);
         $this->assertSame('30000.00', (string) CommissionEntry::query()->where('lease_id', $xof->id)->sole()->amount);
 
+        $this->agency->update(['currency' => 'EUR']);
         $eur = $this->createLease(['commission_amount' => 100001, 'agent_id' => $a->id, 'currency' => 'EUR']);
         $this->activate($eur);
         $this->assertSame('30000.30', (string) CommissionEntry::query()->where('lease_id', $eur->id)->sole()->amount);

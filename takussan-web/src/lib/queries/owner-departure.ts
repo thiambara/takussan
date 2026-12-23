@@ -1,5 +1,6 @@
 import { apiRequest } from '@/lib/api';
 import { cheminApi } from '@/lib/chemin-api';
+import type { AvecAutresDevises } from '@/lib/format/par-devise';
 
 /**
  * TCK-2753 (ADR-0108) — le départ d'un bailleur de l'agence.
@@ -16,7 +17,7 @@ export type RaisonDuDepart = (typeof RAISONS_DU_DEPART)[number];
 export interface OwnerDepartureInventory {
   readonly blocking: Readonly<Record<RaisonDuDepart, number>>;
   /** Le solde cumulé au jour (TCK-2760) ; `null` pour un brouillon d'invitation. */
-  readonly balance: { readonly remaining_to_pay: number; readonly as_of: string } | null;
+  readonly balance: ({ readonly remaining_to_pay: number; readonly as_of: string } & AvecAutresDevises<'remaining_to_pay'>) | null;
   /** Vide, et ni brouillon, ni déjà parti, ni soi-même, ni l'hôte d'une agence individuelle. */
   readonly can_depart: boolean;
 }

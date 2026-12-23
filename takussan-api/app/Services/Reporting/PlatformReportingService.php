@@ -77,9 +77,10 @@ class PlatformReportingService
      * Historique : 1 = forme d'origine (TCK-227) ; 2 = `days` / `partial` par ligne (TCK-388) ;
      * 3 = MRR sans les essais, `mrr_trialing` par ligne et `latest_mrr_trialing` (TCK-595, ADR-0057) ;
      * 4 = revenu ventilé par ligne (`commissions`, `collected`, `subscriptions`, `credits_sold`, `revenue`) et
-     * parcours emboîté (`rate_from_previous`) — TCK-3047.
+     * parcours emboîté (`rate_from_previous`) — TCK-3047 ;
+     * 5 = `commissions` et `collected` dans la devise de la plateforme, `other_currencies` par ligne — P268.06.
      */
-    private const ROW_SCHEMA_VERSION = 4;
+    private const ROW_SCHEMA_VERSION = 5;
 
     /**
      * Bumped every time an Agency is created (see AppServiceProvider). Lets
@@ -182,6 +183,7 @@ class PlatformReportingService
                     'subscriptions' => MonthlyFigures::amount($row['mrr']),
                     'credits_sold' => null,
                     'revenue' => MonthlyFigures::amount($flows['fees'] + $row['mrr']),
+                    ...MonthlyFigures::otherCurrencies($flows),
                 ]);
             }
 

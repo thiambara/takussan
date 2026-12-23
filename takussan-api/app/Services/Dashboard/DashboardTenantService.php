@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Enums\BookingStatus;
+use App\Models\Enums\Currency;
 use App\Models\Enums\VisitStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
@@ -14,6 +15,7 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
 use App\Policies\PropertyVisitPolicy;
+use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payments\TenantRentSummary;
 use App\Services\Visit\VisitSchedulingService;
 
@@ -53,8 +55,8 @@ class DashboardTenantService
         $pendingBookings = 0;
         $nextDue = null;
         $upcoming = [];
-        $overdue = null;
-        $lateFees = null;
+        $overdue = collect();
+        $lateFees = collect();
         $visits = [];
 
         if ($customerIds !== []) {
@@ -86,15 +88,17 @@ class DashboardTenantService
             $overdue = $owed()
                 ->whereDate('lease_payments.due_date', '<', $today)
                 ->toBase()
-                ->selectRaw('COUNT(*) AS n, COALESCE(SUM('.CollectedPayments::OWED_REMAINING_SQL.'), 0) AS total')
-                ->first();
+                ->selectRaw('lease_payments.currency, COUNT(*) AS n, COALESCE(SUM('.CollectedPayments::OWED_REMAINING_SQL.'), 0) AS total')
+                ->groupBy('lease_payments.currency')
+                ->get();
 
             // P206.03 (ADR-0057, amendement du 2026-10-24) — les pénalités à recouvrer, à part.
             $lateFees = CollectedPayments::lateFeesOutstanding()
                 ->whereIn('lease_payments.payer_id', $customerIds)
                 ->toBase()
-                ->selectRaw('COUNT(*) AS n, COALESCE(SUM('.CollectedPayments::LATE_FEE_OUTSTANDING_SQL.'), 0) AS total')
-                ->first();
+                ->selectRaw('lease_payments.currency, COUNT(*) AS n, COALESCE(SUM('.CollectedPayments::LATE_FEE_OUTSTANDING_SQL.'), 0) AS total')
+                ->groupBy('lease_payments.currency')
+                ->get();
 
             $visits = PropertyVisit::query()
                 ->whereIn('customer_id', $customerIds)
@@ -141,6 +145,16 @@ class DashboardTenantService
                 'created_at' => $d->created_at?->toIso8601String(),
             ])->all();
 
+        // P268.10 — un montant par devise. Ses baux sont chez plusieurs agences : aucune ne donne la sienne. C'est
+        // celle de la plateforme, ou celle de ce qui est dû quand rien ne l'est dans celle-là.
+        $owedAmounts = AmountsByCurrency::byKey([
+            'overdue_amount' => $overdue->pluck('total', 'currency')->map(fn ($total): float => (float) $total)->all(),
+            'late_fees_outstanding_amount' => $lateFees->pluck('total', 'currency')->map(fn ($total): float => (float) $total)->all(),
+        ]);
+        ksort($owedAmounts);
+        $default = Currency::default()->value;
+        $currency = $owedAmounts === [] || isset($owedAmounts[$default]) ? $default : (string) array_key_first($owedAmounts);
+
         return [
             'tenant_id' => $user->id,
             'has_customer_profile' => $customerIds !== [],
@@ -149,10 +163,12 @@ class DashboardTenantService
             'payments' => [
                 'next_due' => $nextDue,
                 'upcoming_30d' => $upcoming,
-                'overdue_count' => (int) ($overdue->n ?? 0),
-                'overdue_amount' => round((float) ($overdue->total ?? 0), 2),
-                'late_fees_outstanding_count' => (int) ($lateFees->n ?? 0),
-                'late_fees_outstanding_amount' => round((float) ($lateFees->total ?? 0), 2),
+                'currency' => $currency,
+                'overdue_count' => (int) $overdue->sum('n'),
+                'overdue_amount' => AmountsByCurrency::of($owedAmounts, $currency, 'overdue_amount'),
+                'late_fees_outstanding_count' => (int) $lateFees->sum('n'),
+                'late_fees_outstanding_amount' => AmountsByCurrency::of($owedAmounts, $currency, 'late_fees_outstanding_amount'),
+                ...AmountsByCurrency::others($owedAmounts, $currency, ['overdue_amount', 'late_fees_outstanding_amount']),
             ],
             'visits' => ['upcoming' => $visits],
             'maintenance' => ['open' => $openMaintenance],

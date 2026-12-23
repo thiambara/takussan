@@ -117,4 +117,35 @@ class DashboardTenantTest extends ApiTestCase
         $this->assertNotEmpty($data['documents']['recent']);
         $this->assertSame('contrat.pdf', $data['documents']['recent'][0]['name']);
     }
+
+    /** P268.10 (TCK-3248) — deux baux en retard, en francs et en euros : deux impayés et deux pénalités, jamais leur somme. */
+    public function test_overdue_and_late_fees_are_split_by_currency(): void
+    {
+        $user = $this->apiActingAsRole('customer');
+        $enRetard = function (string $devise, int $montant, int $penalite) use ($user): void {
+            $fiche = Customer::factory()->create(['user_id' => $user->id]);
+            $bail = Lease::factory()->active()->create(['tenant_id' => $fiche->id, 'currency' => $devise]);
+            LeasePayment::factory()->create([
+                'lease_id' => $bail->id, 'payer_id' => $fiche->id, 'amount' => $montant, 'currency' => $devise,
+                'status' => PaymentStatus::Late, 'due_date' => now()->subDays(10)->toDateString(),
+                'late_fee_amount' => $penalite, 'late_fee_applied_at' => now()->subDays(5),
+            ]);
+        };
+
+        // Rien qu'en euros : la devise est celle de ce qui est dû.
+        $enRetard('EUR', 700, 70);
+        $seul = $this->apiGet('/api/dashboard/tenant')->assertOk()->json('data.payments');
+        $this->assertEquals(['EUR', 700, 70], [$seul['currency'], $seul['overdue_amount'], $seul['late_fees_outstanding_amount']]);
+        $this->assertArrayNotHasKey('other_currencies', $seul);
+
+        $enRetard('XOF', 50_000, 5_000);
+        $deux = $this->apiGet('/api/dashboard/tenant')->assertOk()->json('data.payments');
+        $this->assertEquals(['XOF', 50_000, 5_000], [$deux['currency'], $deux['overdue_amount'], $deux['late_fees_outstanding_amount']]);
+        $this->assertSame([2, 2], [$deux['overdue_count'], $deux['late_fees_outstanding_count']]);
+        $this->assertEquals([['currency' => 'EUR', 'overdue_amount' => 700, 'late_fees_outstanding_amount' => 70]], $deux['other_currencies']);
+
+        $moi = $this->apiGet('/api/dashboard/me')->assertOk()->json('data.metrics');
+        $this->assertEquals(['XOF', 50_000], [$moi['currency'], $moi['overdue_amount']]);
+        $this->assertEquals([['currency' => 'EUR', 'overdue_amount' => 700]], $moi['other_currencies']);
+    }
 }

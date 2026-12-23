@@ -111,7 +111,7 @@ class PayoutClawbackTest extends TestCase
             CarbonImmutable::parse('2026-11-30'),
         );
         $this->assertSame([198000, -45000, 180000], array_map('intval', array_values(array_intersect_key(
-            $paidOut, array_flip(['2026-09', '2026-10', '2026-11']),
+            $paidOut['XOF'], array_flip(['2026-09', '2026-10', '2026-11']),
         ))));
     }
 

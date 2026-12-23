@@ -6,10 +6,10 @@ use App\Models\Booking;
 use App\Models\BookingPayment;
 use App\Models\Enums\BookingPaymentType;
 use App\Models\Enums\Capability;
-use App\Models\Enums\Currency;
 use App\Models\Enums\LeasePaymentType;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Lease;
+use App\Models\LeasePayment;
 use App\Models\Payout;
 use App\Models\Property;
 use App\Models\ServiceProviderBill;
@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Tests\Concerns\BuildsMoneyOut;
 use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
@@ -205,7 +206,7 @@ class OwnerStatementTest extends TestCase
 
     /**
      * TCK-3230 (P268.02) — la commande est mensuelle et passe sur toutes les agences : un relevé qui ne se calcule pas
-     * (ici, un loyer dans une autre devise que celle de l'agence) n'arrête pas les autres, fait sortir la commande en
+     * (ici, une pièce dont la lecture échoue : une autre devise n'est plus un échec depuis P268.01) n'arrête pas les autres, fait sortir la commande en
      * échec, et ce bailleur est servi à la relance.
      */
     public function test_un_bailleur_en_echec_n_arrete_pas_les_autres_et_sera_servi_a_la_relance(): void
@@ -217,7 +218,10 @@ class OwnerStatementTest extends TestCase
         [$loyer] = $this->septemberOf($this->leaseOf($agence, $enEchec));
         $this->septemberOf($this->leaseOf($agence, $voisin));
         $this->septemberOf($this->leaseOf($autreAgence, $ailleurs));
-        $loyer->forceFill(['currency' => Currency::EUR])->save();
+        $panne = true;
+        LeasePayment::retrieved(function (LeasePayment $piece) use (&$panne, $loyer): void {
+            throw_if($panne && $piece->id === $loyer->id, new RuntimeException('pièce illisible'));
+        });
         $releves = fn (): array => DB::table('owner_statement_snapshots')->orderBy('landlord_id')->pluck('landlord_id')->all();
 
         foreach (range(1, 2) as $passage) {
@@ -226,7 +230,7 @@ class OwnerStatementTest extends TestCase
             Notification::assertNotSentTo($enEchec, CodedNotification::class);
         }
 
-        $loyer->forceFill(['currency' => Currency::XOF])->save();
+        $panne = false;
         $this->artisan('payouts:send-owner-statements', ['--period' => '2026-09'])->assertSuccessful();
 
         $this->assertSame([$enEchec->id, $voisin->id, $ailleurs->id], $releves());

@@ -15,6 +15,7 @@ import type { AgencyRoleAssignment } from '@/types/agency-role';
 
 import { etatDuMembre, nomOuTiret, roleDuMembre } from './etat-de-l-equipe';
 import { DeuxFacteurs, PuceDEtat, PuceVous, TexteConnexion } from './pieces';
+import { cleEstPositive, direLaCle } from '@/lib/format/par-devise';
 
 /**
  * TCK-2667 — le tableau des membres au bureau (maquette `app-equipe`, a, « Liste » : `TableMembres`) :
@@ -122,6 +123,7 @@ export function TableDesMembres({
             const etat = etatDuMembre(m, agencyId);
             const role = roleDuMembre(m, agencyId);
             const aff = affectations.get(m.id) ?? [];
+            const du = cleEstPositive(m, 'commissions_due_amount');
             const nomDuRole = aff.find((a) => a.profile_type === role)?.agency_role_name ?? t(`role.${role}`);
             const taux = aff.find((a) => a.profile_type === 'agent')?.commission_rate;
             const suspension = suspensionDe(m);
@@ -176,8 +178,8 @@ export function TableDesMembres({
                   {m.properties_followed_count ? m.properties_followed_count : '—'}
                 </span>
                 {avecDues ? (
-                  <span role="cell" className={cn('text-right tabular-nums', m.commissions_due_amount ? 'font-semibold' : 'text-muted-foreground')}>
-                    {m.commissions_due_amount ? montantCourt(m.commissions_due_amount) : '—'}
+                  <span role="cell" className={cn('text-right tabular-nums', du ? 'font-semibold' : 'text-muted-foreground')}>
+                    {du ? direLaCle(m, 'commissions_due_amount', montantCourt) : '—'}
                   </span>
                 ) : null}
                 <span role="cell" className="truncate text-ui text-muted-foreground">

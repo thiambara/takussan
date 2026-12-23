@@ -26,6 +26,7 @@ use App\Models\Property;
 use App\Models\User;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Booking\BookingNotificationParams;
+use App\Services\Lease\DeviseDuBail;
 use App\Services\Lease\EarlyTerminationService;
 use App\Services\Lease\GestesDuBail;
 use App\Services\Lease\LeaseExitScheduleService;
@@ -101,11 +102,18 @@ class LeaseService
     {
         return [
             'landlord_id' => $property->user_id,
-            'agency_id' => $property->agency_id ?? $user->agency_id,
+            'agency_id' => self::agenceDuBail($property, $user),
             'status' => LeaseStatus::Draft->value,
-            'currency' => $data['currency'] ?? 'XOF',
             'payment_frequency' => $data['payment_frequency'] ?? 'monthly',
         ];
+    }
+
+    /** L'agence que le bail reçoit : celle du bien, sinon celle de l'appelant. */
+    public static function agenceDuBail(Property $property, User $user): ?int
+    {
+        $id = $property->agency_id ?? $user->agency_id;
+
+        return $id !== null ? (int) $id : null;
     }
 
     /**
@@ -121,6 +129,10 @@ class LeaseService
         // `leases.create`. TCK-2643 — la règle vit dans `LeasePolicy::createOn()`, que lit aussi
         // `GET /api/leases/defaults` : le préremplissage juge comme la création.
         abort_unless($user->can('createOn', [Lease::class, $property]), 403);
+
+        // TCK-3238 (P268.03) — la devise de l'agence, et aucune autre.
+        $devise = DeviseDuBail::aLaCreation($data['currency'] ?? null, self::agenceDuBail($property, $user), $property);
+        $data['currency'] = $devise->value;
 
         // TCK-587 (vérification adverse, B2) — le locataire et le garant doivent être dans le
         // périmètre de l'émetteur (`view`), comme le client d'une réservation (`BookingService`).
@@ -187,7 +199,7 @@ class LeaseService
         }
         // TCK-1924 (P170.06, décision du porteur) — dérivée ou saisie, la commission s'arrondit à
         // l'unité de la devise du bail : `round(…, 2)` laissait 30 864,18 XOF (ADR-0009).
-        $data['commission_amount'] = self::roundCommission($data['commission_amount'] ?? null, $data['currency'] ?? 'XOF');
+        $data['commission_amount'] = self::roundCommission($data['commission_amount'] ?? null, $devise);
 
         return [$data, $garantsRepris];
     }
@@ -199,7 +211,8 @@ class LeaseService
      * la fin (début du bail + `term_months`, veille comprise : la convention de continuité de
      * `LeaseRenewalService`). « Envoyé » se juge par la présence de la clé : `deposit_amount: 0` ou
      * `null` envoyés l'emportent — la requête a dit « pas de caution », la reprise ne la contredit pas.
-     * Un séjour ou une offre ne reprend rien : leur montant n'est pas un loyer.
+     * Un séjour ou une offre ne reprend rien : leur montant n'est pas un loyer. Un montant dans une autre
+     * devise que celle du bail non plus (TCK-3238).
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -210,10 +223,11 @@ class LeaseService
             return $data;
         }
 
-        if (! array_key_exists('monthly_rent', $data) && $reservation->total_amount !== null) {
+        $memeDevise = ($reservation->currency?->value ?? $data['currency']) === $data['currency'];
+        if ($memeDevise && ! array_key_exists('monthly_rent', $data) && $reservation->total_amount !== null) {
             $data['monthly_rent'] = (string) $reservation->total_amount;
         }
-        if (! array_key_exists('deposit_amount', $data) && $reservation->security_deposit_amount !== null) {
+        if ($memeDevise && ! array_key_exists('deposit_amount', $data) && $reservation->security_deposit_amount !== null) {
             $data['deposit_amount'] = (string) $reservation->security_deposit_amount;
         }
         if (! array_key_exists('end_date', $data) && $reservation->term_months !== null && ! empty($data['start_date'])) {

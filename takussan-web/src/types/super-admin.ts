@@ -25,6 +25,9 @@ export type AdminAgency = {
   pending_upgrade?: { id: number; submitted_at: string | null } | null;
   /** Chaîne décimale (principe 3). */
   revenue_30d?: string | null;
+  /** P268.06 — la devise de l'agence, celle de `revenue_30d` ; le revenu des autres devises suit. */
+  currency?: string;
+  other_currencies?: readonly { readonly currency: string; readonly revenue_30d: string }[];
   city?: string | null;
 };
 
@@ -122,8 +125,10 @@ export type AdminAgencyHistoryResponse = {
   meta: { total: number; current_page: number; last_page: number; per_page: number };
 };
 export type AdminAgencyMoney = {
-  payments_30d: { count: number; amount: string | number };
-  payouts: { pending_amount: string | number; last_paid_at: string | null };
+  /** P268.06 — la devise de l'agence ; dans chaque bloc, une autre devise suit dans `other_currencies`. */
+  currency?: string;
+  payments_30d: { count: number; amount: string | number; other_currencies?: readonly { readonly currency: string; readonly amount: string }[] };
+  payouts: { pending_amount: string | number; last_paid_at: string | null; other_currencies?: readonly { readonly currency: string; readonly pending_amount: string }[] };
   credits_balance: number;
   active_boosts: number;
 };
@@ -321,6 +326,8 @@ export type AdminAgencyHealth = {
   properties_in_moderation: number;
   transactions_30d: number;
   revenue_30d: number;
+  currency?: string;
+  other_currencies?: readonly { readonly currency: string; readonly revenue_30d: string }[];
   last_platform_payment_at: string | null;
   open_complaints: number;
 };
@@ -462,6 +469,8 @@ export type SystemMetrics = {
     mrr_trialing?: number;
     active_subscriptions?: number;
     currency: string;
+    /** P268.06 — les mêmes flux dans chaque autre devise. */
+    other_currencies?: readonly { readonly currency: string; readonly collected_total?: string | number; readonly gmv_30d?: string | number; readonly platform_fees_30d?: string | number }[];
   };
   /**
    * TCK-360 — le point de comparaison à J-30, jamais la variation elle-même.
@@ -1212,7 +1221,11 @@ export type RevenueRow = GrowthRow & {
   subscriptions: string;
   credits_sold: string | null;
   revenue: string;
+  other_currencies?: FluxEnAutreDevise[];
 };
+
+/** P268.06 — l'encaissé et les commissions d'une autre devise que celle de la plateforme : jamais dans `revenue`. */
+export type FluxEnAutreDevise = { readonly currency: string; readonly collected: string; readonly commissions: string };
 
 export type CohortCell = { month: number; active: number | null; rate: number | null };
 export type CohortRow = { cohort: string; cohort_size: number; cells: CohortCell[] };
@@ -1227,6 +1240,7 @@ export type MonthReportSide = {
   partial: boolean;
   revenue: { total: string | null; commissions: string | null; subscriptions: string | null; credits_sold: string | null };
   collected: string | null;
+  other_currencies?: FluxEnAutreDevise[];
   agencies: { total: number | null; verified: number | null; trialing: number | null };
   properties_published: number | null;
   users: number | null;

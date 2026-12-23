@@ -13,6 +13,7 @@ import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import { jourDeLInstant } from '@/lib/commissions/vue';
+import { direLesMontants, sommerParDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import {
   SOLDE_MAX,
@@ -110,12 +111,13 @@ export function Solder({
 
   const lignes = query.data?.data ?? [];
   const cochees = lignes.filter((e) => !decochees.has(e.id));
-  const total = cochees.reduce((s, e) => s + e.amount, 0);
-  const devise = lignes[0]?.currency || 'XOF';
-  const montant = f.montantCourt(total, devise);
+  // P268.07 — un paiement est dans une devise : deux se paient séparément (422 `commission.mixed_currencies`).
+  const totaux = sommerParDevise(cochees.map((e) => ({ currency: e.currency, montant: e.amount })), lignes[0]?.currency);
+  const devisesMelees = new Set(cochees.map((e) => e.currency || 'XOF')).size > 1;
+  const montant = direLesMontants(totaux, f.montantCourt);
   const tronque = (query.data?.meta.total ?? 0) > lignes.length;
   const min = premierJourPossible(cochees);
-  const pret = cochees.length > 0 && preuveComplete(etat, min) && !solder.isPending;
+  const pret = cochees.length > 0 && !devisesMelees && preuveComplete(etat, min) && !solder.isPending;
   const champs = erreursDeChamp(erreur);
   const nbDues = query.data?.meta.total ?? lignes.length;
 
@@ -157,6 +159,11 @@ export function Solder({
     <>
       {!bureau ? <p className="mb-2 text-sm font-medium">{t('payer.lignesPayees')}</p> : null}
       <LignesASolder lignes={lignes} decochees={decochees} basculer={basculer} bureau={bureau} />
+      {devisesMelees ? (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {t('payer.devisesMelees')}
+        </p>
+      ) : null}
       {tronque ? <p className="mt-2 text-ui text-muted-foreground">{t('payer.tronque', { max: SOLDE_MAX })}</p> : null}
       <div className="mt-5">
         <ChampsDeLaPreuve etat={etat} poser={poser} min={min} erreurs={champs} bureau={bureau} />

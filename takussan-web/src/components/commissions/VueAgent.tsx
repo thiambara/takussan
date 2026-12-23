@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { useAuth } from '@/context/AuthContext';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { anneesProposees, bornesDeLAnnee, jourDeDakar, statutAEcrire, statutAffiche, vueDesCommissions } from '@/lib/commissions/vue';
+import { direLaCle, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { buildExportUrl } from '@/lib/queries/exports';
 import { useCommissionEntries, useCommissionSummary, type CommissionEntry } from '@/lib/queries/commissions';
@@ -224,11 +225,11 @@ export function VueAgent({ telephone }: { readonly telephone: boolean }) {
   const releve = buildExportUrl({ entity: 'commissions', format: 'csv', from: annee.du, to: annee.au });
   const anneeCourante = vue.annee === aujourdhui.slice(0, 4);
   const payeLibelle = anneeCourante ? t('agent.payeCetteAnnee') : t('agent.payeEn', { annee: vue.annee });
-  const paye = f.montantCourt(moi?.paid_year ?? 0);
+  const paye = direLaCle(moi, 'paid_year', f.montantCourt);
   const lignes = liste.data?.data ?? [];
   const surStatut = (s: typeof statut) => remplacer({ status: statutAEcrire(s), page: null });
 
-  const carteDuDu = <CarteDuDu montant={moi?.due_amount ?? 0} baux={moi?.due_count ?? 0} plusAncienne={moi?.oldest_due_earned_at ?? null} />;
+  const carteDuDu = <CarteDuDu montants={montantsDe(moi ?? {}, 'due_amount', moi?.currency)} baux={moi?.due_count ?? 0} plusAncienne={moi?.oldest_due_earned_at ?? null} />;
   const naissance = <p className="text-ui leading-snug text-muted-foreground">{t('agent.naissance')}</p>;
 
   if (telephone) {

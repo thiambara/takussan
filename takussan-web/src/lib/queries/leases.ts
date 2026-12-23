@@ -365,7 +365,6 @@ export type CreateLeasePayload = {
   monthly_rent?: number;
   sale_price?: number;
   deposit_amount: number;
-  currency?: string;
   payment_frequency?: 'monthly' | 'quarterly' | 'yearly';
   payment_day?: number;
   terms?: string;

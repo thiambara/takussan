@@ -8,6 +8,8 @@ use App\Models\Customer;
 use App\Models\Lease;
 use App\Models\Property;
 use App\Services\Dashboard\DashboardAgencyService;
+use App\Services\Payments\AmountsByCurrency;
+use App\Services\Payout\PayoutCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -40,7 +42,10 @@ class AgencyStatsController extends Controller
             ->count();
 
         // TCK-595 (ADR-0049 §5) — la même règle que la tuile du tableau de bord d'agence.
-        $commissionMonth = DashboardAgencyService::commissionMonth((int) $agency->id);
+        $commissions = AmountsByCurrency::byKey([
+            'commission_month' => DashboardAgencyService::commissionByCurrency((int) $agency->id, $monthStart, $monthEnd),
+        ]);
+        $currency = PayoutCalculator::agencyCurrency($agency)->value;
 
         return $this->json([
             'data' => [
@@ -53,7 +58,9 @@ class AgencyStatsController extends Controller
                 'members_count' => $membersCount,
                 'customers_count' => $customersCount,
                 'active_leases_count' => $activeLeasesCount,
-                'commission_month' => $commissionMonth,
+                'currency' => $currency,
+                'commission_month' => AmountsByCurrency::of($commissions, $currency, 'commission_month'),
+                ...AmountsByCurrency::others($commissions, $currency, ['commission_month']),
             ],
         ]);
     }

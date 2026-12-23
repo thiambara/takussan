@@ -2,8 +2,10 @@
 
 namespace App\Services\Dashboard;
 
+use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Enums\BookingStatus;
+use App\Models\Enums\Currency;
 use App\Models\Enums\PaymentStatus;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\VisitStatus;
@@ -14,9 +16,11 @@ use App\Models\PropertyVisit;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\Maintenance\MaintenanceStateMachine;
+use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payments\PaymentHistory;
+use App\Services\Payout\PayoutCalculator;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
 
 /**
  * Owner-facing dashboard — portfolio KPIs scoped to the landlord's user id.
@@ -45,6 +49,14 @@ class DashboardOwnerService
         'maintenance.quotes_pending', 'visits.to_confirm', 'reviews.unanswered',
     ];
 
+    /** P268.06 — les montants de `finance`, puis de `finance.rent_month`, rendus aussi dans leur `other_currencies`. */
+    private const MONTANTS = [
+        'cashflow_month', 'lease_income_month', 'booking_income_month', 'net_paid_out_month', 'deposits_held',
+        'expected_monthly', 'overdue_amount',
+    ];
+
+    private const MONTANTS_DES_LOYERS = ['received_amount', 'overdue_amount', 'upcoming_amount', 'refunded_amount'];
+
     public function summary(User $owner, ?PeriodeDuTableauDeBord $periode = null): array
     {
         $periode ??= PeriodeDuTableauDeBord::moisEnCours();
@@ -65,17 +77,14 @@ class DashboardOwnerService
             ))
             ->selectRaw('COUNT(*) FILTER (WHERE status = ?) AS rented', [PropertyStatus::Rented->value])
             ->selectRaw('COUNT(*) FILTER (WHERE status = ?) AS available', [PropertyStatus::Available->value])
+            // P268.06 — la devise de son agence active, lue dans cette requête (budget de l'accueil).
+            ->selectSub(Agency::query()->select('currency')->whereKey($owner->agency_id)->toBase(), 'currency')
             ->first();
 
-        $leases = $scope->leases(Lease::query())
-            // P162.02 (TCK-1714) — le bail en préavis reste en cours, son loyer est dû.
-            ->whereIn('status', Lease::ONGOING_STATUSES)
-            ->toBase()
-            ->selectRaw('COUNT(*) AS active, COALESCE(SUM(monthly_rent), 0) AS expected')
-            // TCK-2623 — les loyers du mois, lus DANS cette requête (sous-requêtes scalaires) : le budget
-            // de requêtes de l'accueil du bailleur (`DashboardQueryBudgetTest`) ne bouge pas.
-            ->tap(fn ($query) => $this->loyersDuMois($query, $scope, $periode))
-            ->first();
+        // TCK-2623 — les baux en cours et les loyers du mois sortent d'UNE requête : le budget de requêtes de
+        // l'accueil du bailleur (`DashboardQueryBudgetTest`) ne bouge pas. P268.06 — une ligne par devise.
+        $loyers = $this->bauxEtLoyersDuMois($scope, $periode);
+        $compte = fn (string $colonne): int => (int) $loyers->sum($colonne);
 
         $pendingBookings = Booking::query()
             ->whereIn('property_id', $propertyIds)
@@ -90,9 +99,25 @@ class DashboardOwnerService
         $occupancyToday = $this->metrics->longStayOccupancyToday($scope);
         $overdue = $this->metrics->overdue($scope);
 
+        $currency = (Currency::tryFrom((string) $portfolio->currency) ?? Currency::default())->value;
+
+        // P268.06 — chaque montant dans sa devise : celle de son agence garde les clés, les autres suivent.
         // TCK-2865 — la somme des mois servis : un mois, ou douze sous `last_12_months`.
-        $leaseIncomeMonth = $periode->somme($leaseIncome);
-        $bookingIncomeMonth = $periode->somme($bookingIncome);
+        $amounts = AmountsByCurrency::byKey([
+            'lease_income_month' => array_map($periode->somme(...), $leaseIncome),
+            'booking_income_month' => array_map($periode->somme(...), $bookingIncome),
+            'net_paid_out_month' => array_map($periode->somme(...), $netPaidOut),
+            'deposits_held' => $this->metrics->depositsHeldByCurrency($scope),
+        ], AmountsByCurrency::sum(
+            array_map(fn (array $row): array => ['overdue_amount' => $row['overdue_amount']], $overdue['amounts']),
+            AmountsByCurrency::fromRows($loyers, ['expected_monthly' => 'expected_monthly']),
+        ));
+        foreach ($amounts as $code => $row) {
+            $amounts[$code]['cashflow_month'] = ($row['lease_income_month'] ?? 0.0) + ($row['booking_income_month'] ?? 0.0);
+        }
+        $own = fn (string $key): float => AmountsByCurrency::of($amounts, $currency, $key);
+        $rentAmounts = AmountsByCurrency::fromRows($loyers, array_combine(self::MONTANTS_DES_LOYERS, self::MONTANTS_DES_LOYERS));
+        $ownRent = fn (string $key): float => AmountsByCurrency::of($rentAmounts, $currency, $key);
 
         return [
             'owner_id' => $owner->id,
@@ -103,32 +128,36 @@ class DashboardOwnerService
                 'available' => (int) $portfolio->available,
             ],
             'leases' => [
-                'active' => (int) $leases->active,
+                'active' => $compte('active'),
             ],
             'bookings' => [
                 'pending' => $pendingBookings,
             ],
             'finance' => [
-                'cashflow_month' => round($leaseIncomeMonth + $bookingIncomeMonth, 2),
-                'lease_income_month' => $leaseIncomeMonth,
-                'booking_income_month' => $bookingIncomeMonth,
-                'net_paid_out_month' => $periode->somme($netPaidOut),
-                'deposits_held' => $this->metrics->depositsHeld($scope),
-                'expected_monthly' => round((float) $leases->expected, 2),
+                'currency' => $currency,
+                'cashflow_month' => $own('cashflow_month'),
+                'lease_income_month' => $own('lease_income_month'),
+                'booking_income_month' => $own('booking_income_month'),
+                'net_paid_out_month' => $own('net_paid_out_month'),
+                'deposits_held' => $own('deposits_held'),
+                'expected_monthly' => $own('expected_monthly'),
                 'overdue_count' => $overdue['count'],
-                'overdue_amount' => $overdue['amount'],
+                'overdue_amount' => $own('overdue_amount'),
+                ...AmountsByCurrency::others($amounts, $currency, self::MONTANTS),
                 'rent_month' => [
-                    'received_count' => (int) $leases->rent_received_count,
-                    'expected_count' => (int) $leases->rent_expected_count,
-                    'received_amount' => round((float) $leases->rent_received_amount, 2),
-                    // TCK-2774 — les non soldées du même mois, en retard ou à venir (`loyersDuMois`).
-                    'overdue_count' => (int) $leases->rent_overdue_count,
-                    'overdue_amount' => round((float) $leases->rent_overdue_amount, 2),
-                    'upcoming_count' => (int) $leases->rent_upcoming_count,
-                    'upcoming_amount' => round((float) $leases->rent_upcoming_amount, 2),
+                    'currency' => $currency,
+                    'received_count' => $compte('received_count'),
+                    'expected_count' => $compte('expected_count'),
+                    'received_amount' => $ownRent('received_amount'),
+                    // TCK-2774 — les non soldées du même mois, en retard ou à venir (`bauxEtLoyersDuMois`).
+                    'overdue_count' => $compte('overdue_count'),
+                    'overdue_amount' => $ownRent('overdue_amount'),
+                    'upcoming_count' => $compte('upcoming_count'),
+                    'upcoming_amount' => $ownRent('upcoming_amount'),
                     // TCK-2820 — les remboursées échues du même mois : reçues puis rendues, pas en retard.
-                    'refunded_count' => (int) $leases->rent_refunded_count,
-                    'refunded_amount' => round((float) $leases->rent_refunded_amount, 2),
+                    'refunded_count' => $compte('refunded_count'),
+                    'refunded_amount' => $ownRent('refunded_amount'),
+                    ...AmountsByCurrency::others($rentAmounts, $currency, self::MONTANTS_DES_LOYERS),
                 ],
             ],
             // TCK-2626 — le taux du jour rendu avec sa base ; les clés d'avant gardent nom et sens.
@@ -183,18 +212,18 @@ class DashboardOwnerService
      *
      * Ni caution, ni restitution de caution (règle de « Ma situation »), ni charges ou régularisation :
      * ce sont des échéances, pas des loyers.
+     *
+     * P268.06 — une ligne par devise pour les baux, une par devise pour les loyers : les comptes s'additionnent
+     * (toutes devises), les montants se lisent par devise.
+     *
+     * @return Collection<int, object>
      */
-    private function loyersDuMois(QueryBuilder $query, PortfolioScope $scope, PeriodeDuTableauDeBord $periode): void
+    private function bauxEtLoyersDuMois(PortfolioScope $scope, PeriodeDuTableauDeBord $periode): Collection
     {
         // TCK-2791 — le mois servi, au calendrier de Dakar. TCK-2865 — la période servie : du premier jour de son
         // premier mois au dernier jour de son dernier (douze mois sous `last_12_months`).
         $debut = $periode->debut->setTimezone(self::TIMEZONE)->startOfMonth();
         $fin = $periode->fin->setTimezone(self::TIMEZONE)->endOfMonth();
-        // TCK-2865 — la règle des loyers attendus, partagée avec `timeseries.expected`.
-        $loyers = fn () => CollectedPayments::rentExpected()
-            ->whereBetween('lease_payments.due_date', [$debut->toDateString(), $fin->toDateString()])
-            ->whereIn('lease_payments.lease_id', $scope->leases(Lease::query()->select('leases.id')))
-            ->toBase();
         $paye = PaymentStatus::Paid->value;
         // TCK-2774 — « aujourd'hui » au calendrier de Dakar, comme le mois.
         $aujourdhui = CarbonImmutable::now(self::TIMEZONE)->toDateString();
@@ -204,19 +233,41 @@ class DashboardOwnerService
         $aVenir = 'lease_payments.status != ? AND lease_payments.due_date >= ?::date';
         $rembourseEchu = 'lease_payments.status = ? AND lease_payments.due_date < ?::date';
 
-        $query->selectSub($loyers()->selectRaw('COUNT(*)'), 'rent_expected_count')
-            ->selectSub($loyers()->selectRaw('COUNT(*) FILTER (WHERE lease_payments.status = ?)', [$paye]), 'rent_received_count')
-            ->selectSub($loyers()->selectRaw('COALESCE(SUM('.CollectedPayments::LEASE_NET_SQL.') FILTER (WHERE lease_payments.status = ?), 0)', [$paye]), 'rent_received_amount')
-            ->selectSub($loyers()->selectRaw("COUNT(*) FILTER (WHERE {$enRetard})", [$paye, $rembourse, $aujourdhui]), 'rent_overdue_count')
-            ->selectSub($loyers()->selectRaw("COALESCE(SUM({$resteDu}) FILTER (WHERE {$enRetard}), 0)", [$paye, $rembourse, $aujourdhui]), 'rent_overdue_amount')
-            ->selectSub($loyers()->selectRaw("COUNT(*) FILTER (WHERE {$aVenir})", [$paye, $aujourdhui]), 'rent_upcoming_count')
-            ->selectSub($loyers()->selectRaw("COALESCE(SUM({$resteDu}) FILTER (WHERE {$aVenir}), 0)", [$paye, $aujourdhui]), 'rent_upcoming_amount')
-            ->selectSub($loyers()->selectRaw("COUNT(*) FILTER (WHERE {$rembourseEchu})", [$rembourse, $aujourdhui]), 'rent_refunded_count')
-            ->selectSub($loyers()->selectRaw("COALESCE(SUM(COALESCE(lease_payments.refund_amount, 0)) FILTER (WHERE {$rembourseEchu}), 0)", [$rembourse, $aujourdhui]), 'rent_refunded_amount');
+        // TCK-2865 — la règle des loyers attendus, partagée avec `timeseries.expected`.
+        $loyers = CollectedPayments::rentExpected()
+            ->whereBetween('lease_payments.due_date', [$debut->toDateString(), $fin->toDateString()])
+            ->whereIn('lease_payments.lease_id', $scope->leases(Lease::query()->select('leases.id')))
+            ->toBase()
+            ->selectRaw('lease_payments.currency, 0 AS active, 0 AS expected_monthly, COUNT(*) AS expected_count')
+            ->selectRaw('COUNT(*) FILTER (WHERE lease_payments.status = ?) AS received_count', [$paye])
+            ->selectRaw('COALESCE(SUM('.CollectedPayments::LEASE_NET_SQL.') FILTER (WHERE lease_payments.status = ?), 0) AS received_amount', [$paye])
+            ->selectRaw("COUNT(*) FILTER (WHERE {$enRetard}) AS overdue_count", [$paye, $rembourse, $aujourdhui])
+            ->selectRaw("COALESCE(SUM({$resteDu}) FILTER (WHERE {$enRetard}), 0) AS overdue_amount", [$paye, $rembourse, $aujourdhui])
+            ->selectRaw("COUNT(*) FILTER (WHERE {$aVenir}) AS upcoming_count", [$paye, $aujourdhui])
+            ->selectRaw("COALESCE(SUM({$resteDu}) FILTER (WHERE {$aVenir}), 0) AS upcoming_amount", [$paye, $aujourdhui])
+            ->selectRaw("COUNT(*) FILTER (WHERE {$rembourseEchu}) AS refunded_count", [$rembourse, $aujourdhui])
+            ->selectRaw("COALESCE(SUM(COALESCE(lease_payments.refund_amount, 0)) FILTER (WHERE {$rembourseEchu}), 0) AS refunded_amount", [$rembourse, $aujourdhui])
+            ->groupBy('lease_payments.currency');
+
+        return $scope->leases(Lease::query())
+            // P162.02 (TCK-1714) — le bail en préavis reste en cours, son loyer est dû.
+            ->whereIn('status', Lease::ONGOING_STATUSES)
+            ->toBase()
+            ->selectRaw('currency, COUNT(*) AS active, COALESCE(SUM(monthly_rent), 0) AS expected_monthly, '
+                .'0 AS expected_count, 0 AS received_count, 0 AS received_amount, 0 AS overdue_count, 0 AS overdue_amount, '
+                .'0 AS upcoming_count, 0 AS upcoming_amount, 0 AS refunded_count, 0 AS refunded_amount')
+            ->groupBy('currency')
+            ->unionAll($loyers)
+            ->get();
     }
 
-    public function monthlyTimeseries(User $owner, int $months = 12): array
+    /**
+     * P268.06 — les montants sont dans la devise de l'agence active (`currency`) ; chaque autre suit dans
+     * `other_currencies`, absent sans autre devise. `$currency` évite de relire ce que `summary()` a rendu.
+     */
+    public function monthlyTimeseries(User $owner, int $months = 12, ?string $currency = null): array
     {
+        $currency ??= PayoutCalculator::agencyCurrency(Agency::query()->find($owner->agency_id) ?? new Agency)->value;
         $months = max(1, min($months, 36));
         $from = now()->subMonthsNoOverflow($months - 1)->startOfMonth();
         $to = now()->endOfMonth();
@@ -229,19 +280,18 @@ class DashboardOwnerService
         $netPaidOut = $this->metrics->netPaidOutByMonth($scope, $from, $to);
         $expected = $this->metrics->expectedRentByMonth($scope, $from, $to);
 
-        $labels = array_keys($leaseIncome);
+        $labels = $this->metrics->months($from, $to);
 
         return [
             'months' => $labels,
-            'cashflow' => array_map(
-                static fn (string $m): float => round($leaseIncome[$m] + ($bookingIncome[$m] ?? 0.0), 2),
-                $labels,
-            ),
+            ...AmountsByCurrency::series([
+                'cashflow' => AmountsByCurrency::sum($leaseIncome, $bookingIncome),
+                'net_paid_out' => $netPaidOut,
+                // TCK-2865 — les loyers attendus du mois (échéances de loyer échéant dans le mois), face à `cashflow`.
+                'expected' => $expected,
+            ], $labels, $currency),
             'occupancy' => array_map(static fn (string $m): ?float => $occupancy[$m] ?? null, $labels),
             'short_stay_occupancy' => array_map(static fn (string $m): ?float => $shortStay[$m] ?? null, $labels),
-            'net_paid_out' => array_map(static fn (string $m): float => $netPaidOut[$m] ?? 0.0, $labels),
-            // TCK-2865 — les loyers attendus du mois (échéances de loyer échéant dans le mois), face à `cashflow`.
-            'expected' => array_map(static fn (string $m): float => $expected[$m] ?? 0.0, $labels),
         ];
     }
 }

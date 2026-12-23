@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Base\Controller;
+use App\Models\Agency;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Lease;
 use App\Models\LeasePayment;
 use App\Models\Property;
+use App\Services\Payments\AmountsByCurrency;
 use App\Services\Payments\PaymentGatewayService;
 use App\Services\Payments\RentMonthStatus;
+use App\Services\Payout\PayoutCalculator;
 use App\Services\Property\PropertyListScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -44,7 +47,8 @@ use Illuminate\Http\Request;
  *
  * `vacant_over_60_days` (vacants dont le dernier bail a pris fin il y a 60 jours ou plus ; un bien
  * jamais loué n'y entre pas) et `rent_late_amount` (la somme des `current_month.amount_due` des
- * biens en retard, le calcul de l'historique des paiements) n'ont pas de liste correspondante.
+ * biens en retard, le calcul de l'historique des paiements, par devise : `currency`, `other_currencies`)
+ * n'ont pas de liste correspondante.
  */
 class PropertyPortfolioController extends Controller
 {
@@ -64,6 +68,12 @@ class PropertyPortfolioController extends Controller
                 ->select('leases.id'))
             ->with('lease.agency')
             ->get();
+        // P268.10 — le reste dû dans la devise de l'agence active ; chaque autre suit dans `other_currencies`.
+        $currency = PayoutCalculator::agencyCurrency(Agency::query()->find($user->agency_id) ?? new Agency)->value;
+        $late = AmountsByCurrency::byKey(['rent_late_amount' => $latePayments
+            ->groupBy(fn (LeasePayment $p): string => $p->currency->value)
+            ->map(fn ($payments): float => (float) $payments->sum(fn (LeasePayment $p) => $this->gateway->amountDue($p) ?? 0))
+            ->all()]);
 
         return $this->json(['data' => [
             'total' => $count(),
@@ -73,7 +83,9 @@ class PropertyPortfolioController extends Controller
             'notice' => $count(fn (Builder $q) => $q->occupancyState('notice')),
             'for_sale' => $count(fn (Builder $q) => $q->occupancyState('not_rental')),
             'rent_late' => $count(fn (Builder $q) => $q->rentLate($user)),
-            'rent_late_amount' => round((float) $latePayments->sum(fn (LeasePayment $p) => $this->gateway->amountDue($p) ?? 0), 2),
+            'rent_late_amount' => AmountsByCurrency::of($late, $currency, 'rent_late_amount'),
+            'currency' => $currency,
+            ...AmountsByCurrency::others($late, $currency, ['rent_late_amount']),
             'online' => $count(fn (Builder $q) => $q->public()),
             // TCK-2638 (lot B) — le mode Annonces.
             'pending_validation' => $count(fn (Builder $q) => $q->listingState('pending')),

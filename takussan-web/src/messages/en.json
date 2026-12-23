@@ -5938,7 +5938,6 @@
       "salePrice": "Sale price",
       "monthlyRent": "Monthly rent",
       "deposit": "Deposit",
-      "currency": "Currency",
       "frequency": "Frequency",
       "paymentDay": "Payment day",
       "clauses": "Clauses",
@@ -25816,6 +25815,7 @@
       "total": "Total · {count, plural, one {# line} other {# lines}}",
       "confirmer": "Confirm payment of {montant}",
       "fermer": "Close",
+      "devisesMelees": "These commissions are in different currencies: pay them separately.",
       "tronque": "The {max} oldest are shown: settle them, then reopen for the rest.",
       "aucune": "No commission due.",
       "dateHorsBornes": "Choose a day between {min} and today."

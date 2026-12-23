@@ -21,6 +21,7 @@ import { LigneDeListe } from '@/components/ui/ligne-de-liste';
 import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useVueDansLUrl, pageDeLUrl } from '@/hooks/useVueDansLUrl';
+import { montantsLus } from '@/lib/format/par-devise';
 import { useFormatteurs, VALEUR_ABSENTE, type Formatteurs } from '@/lib/format/useFormatteurs';
 import { gesteDeLaRoute, type Autorisation } from '@/lib/navigation/inventaire-console';
 import { fetchAdminAgencies, TRIS_DES_AGENCES, type TriDesAgences } from '@/lib/queries/super-admin';
@@ -311,6 +312,7 @@ export function ListeDesAgences() {
     },
     {
       id: 'revenu', header: t('colonnes.revenu'), kind: 'montant', valeur: (a) => a.revenue_30d,
+      montants: (a) => montantsLus(a, 'revenue_30d'),
       sortKey: 'revenue_30d', sortLabel: t('tri.revenue'), className: 'w-[10%]',
     },
     {

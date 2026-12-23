@@ -7,6 +7,7 @@ import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import type { ChiffreDuMois } from '@/lib/accueil/chiffres-du-mois';
+import { direLeChiffre } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 import { ErreurDeBloc, SqueletteDesChiffres } from './EtatsDeBloc';
@@ -40,7 +41,7 @@ function useTexteDuChiffre() {
       c.valeur === null
         ? '—'
         : c.forme === 'montant'
-          ? f.montantAbrege(c.valeur, 'XOF')
+          ? direLeChiffre(c.valeur, c.montants, f.montantAbrege)
           : c.forme === 'pourcent'
             ? f.pourcentage(c.valeur / 100)
             : f.nombre(c.valeur);
@@ -49,7 +50,7 @@ function useTexteDuChiffre() {
       ? t(`contextes.${x.cle}`, {
           n: x.n ?? 0,
           libres: x.libres ?? 0,
-          montant: x.montant !== undefined ? f.montantAbrege(x.montant, 'XOF') : '',
+          montant: x.montant !== undefined ? direLeChiffre(x.montant, x.montants, f.montantAbrege) : '',
           jour: x.jour ? f.jourMois(x.jour) : '',
         })
       : null;

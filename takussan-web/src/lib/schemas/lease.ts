@@ -54,7 +54,6 @@ export const createLeaseSchema = z
     deposit_amount: z
       .number({ error: msgValidation('lease.depositRequired') })
       .nonnegative(msgValidation('lease.depositNonNegative')),
-    currency: z.enum(['XOF', 'XAF', 'EUR', 'USD']).default('XOF'),
     payment_frequency: paymentFrequencySchema.default('monthly'),
     payment_day: z
       .number()

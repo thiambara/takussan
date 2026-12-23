@@ -8,10 +8,13 @@ use App\Http\Requests\Api\Commissions\CommissionSummaryRequest;
 use App\Http\Requests\Api\Commissions\MarkCommissionPaidRequest;
 use App\Http\Requests\Api\Commissions\SettleCommissionsRequest;
 use App\Http\Resources\CommissionEntryResource;
+use App\Models\Agency;
 use App\Models\CommissionEntry;
 use App\Models\Enums\CommissionEntryStatus;
 use App\Services\Commission\CommissionLedgerService;
 use App\Services\Commission\CommissionSummaryService;
+use App\Services\Payments\AmountsByCurrency;
+use App\Services\Payout\PayoutCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -35,9 +38,15 @@ class CommissionEntryController extends Controller
 
         $totals = (clone $base)
             ->toBase()
-            ->selectRaw('status, COALESCE(SUM(amount), 0) AS total')
-            ->groupBy('status')
-            ->pluck('total', 'status');
+            ->selectRaw('status, currency, COALESCE(SUM(amount), 0) AS total')
+            ->groupBy('status', 'currency')
+            ->get();
+        // P268.07 — `meta.totals` est dans la devise de l'agence ; chaque autre suit dans `other_currencies`.
+        $statuses = array_column(CommissionEntryStatus::cases(), 'value');
+        $amounts = AmountsByCurrency::byKey(
+            $totals->groupBy('status')->map(fn ($rows) => $rows->pluck('total', 'currency')->map(fn ($total): float => (float) $total)->all())->all(),
+        );
+        $currency = PayoutCalculator::agencyCurrency(Agency::query()->findOrFail($user->staffAgencyId()))->value;
 
         $paginator = CommissionEntry::buildQuery($base, $request)
             ->defaultSort('-earned_at')
@@ -51,9 +60,11 @@ class CommissionEntryController extends Controller
         return $this->paginated(
             $paginator,
             CommissionEntryResource::collection($paginator)->toArray($request),
-            ['totals' => collect(CommissionEntryStatus::cases())
-                ->mapWithKeys(fn (CommissionEntryStatus $s) => [$s->value => round((float) ($totals[$s->value] ?? 0), 2)])
-                ->all()],
+            ['totals' => [
+                ...array_combine($statuses, array_map(fn (string $status): float => AmountsByCurrency::of($amounts, $currency, $status), $statuses)),
+                'currency' => $currency,
+                ...AmountsByCurrency::others($amounts, $currency, $statuses),
+            ]],
         );
     }
 

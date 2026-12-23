@@ -14,10 +14,11 @@ import { Label } from '@/components/ui/label';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
 import { Switch } from '@/components/ui/switch';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { direLesMontants } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { pourcentMesure } from '@/lib/rapports/pourcentages';
 import type { KpiConfig } from '@/lib/queries/kpis';
-import { deplacer, ecrituresDuReglage, formatParDefaut, inverse, ordonner, type ChiffreRegle, type Ecriture } from '@/lib/rapports/indicateurs';
+import { deplacer, ecrituresDuReglage, formatParDefaut, inverse, ordonner, type Apercus, type ChiffreRegle, type Ecriture } from '@/lib/rapports/indicateurs';
 import { cn } from '@/lib/utils';
 
 import { Segmente } from '../Segmente';
@@ -36,7 +37,7 @@ interface ReglageProps {
   readonly configs: readonly KpiConfig[];
   readonly catalog: readonly string[];
   /** L'aperçu de la valeur de chaque métrique (`apercusDuResume`) ; absent : pas d'aperçu. */
-  readonly apercus?: Readonly<Record<string, number | null>>;
+  readonly apercus?: Apercus;
 }
 
 /** Écrire une liste d'écritures ; en cas d'échec d'UNE, rendre aux autres ce qu'elles étaient. */
@@ -143,7 +144,8 @@ export function ListeDuReglage({ reglage, catalog, apercus }: { readonly reglage
     const v = apercus?.[metric];
     if (apercus === undefined || v === undefined) return null;
     if (v === null) return '—';
-    return format === 'currency' ? f.montantAbrege(v, 'XOF') : format === 'percent' ? pourcentMesure(f, v) : f.nombre(v);
+    if (typeof v !== 'number') return direLesMontants(v, f.montantAbrege);
+    return format === 'currency' ? f.montantAbrege(v) : format === 'percent' ? pourcentMesure(f, v) : f.nombre(v);
   };
   const affiches = lignes.filter((c) => c.is_enabled).length;
   const configurees = new Set(lignes.map((c) => c.metric));

@@ -25,6 +25,7 @@ use App\Services\Credits\CreditLedger;
 use App\Services\Dashboard\AgencyRevenue;
 use App\Services\Dashboard\CollectedPayments;
 use App\Services\Kyc\AgencyKycState;
+use App\Services\Payout\PayoutCalculator;
 use App\Services\Privacy\PersonalDataAccessLogger;
 use App\Support\Http\ParametreUnique;
 use App\Support\Masking;
@@ -188,7 +189,10 @@ class AgencyDetailController extends Controller
                 'transactions_30d' => $this->transactionsDepuis($agencyId, $since),
                 // TCK-3080 — la MÊME fonction que la colonne `revenue_30d` de la liste des agences ({@see AgencyRevenue}) :
                 // loyers, réservations et pénalités réglées (P206.02), une seule définition.
+                // P268.06 — dans la devise de l'agence ; une autre devise suit dans `other_currencies`.
+                'currency' => PayoutCalculator::agencyCurrency($agency)->value,
                 'revenue_30d' => round((float) AgencyRevenue::last30DaysOf($agencyId), 2),
+                ...(AgencyRevenue::otherCurrencies([$agencyId], $since, 'revenue_30d')[$agencyId] ?? []),
                 // TCK-1116 (P94.01) — `MAX(paid_at)` sort de PostgreSQL sans fuseau (`2026-10-18 21:54:01`),
                 // que le front lirait dans le fuseau du navigateur : un instant ADR-0018.
                 'last_platform_payment_at' => $lastPaidAt?->utc()->format(DATE_ATOM),
@@ -228,17 +232,25 @@ class AgencyDetailController extends Controller
         $enAttente = PlatformPayout::query()
             ->where('agency_id', $agencyId)
             ->whereIn('status', [PlatformPayoutStatus::Pending->value, PlatformPayoutStatus::Approved->value, PlatformPayoutStatus::Processing->value])
-            ->sum('net_amount');
+            ->toBase()
+            ->selectRaw('currency, SUM(net_amount) AS total')
+            ->groupBy('currency')
+            ->pluck('total', 'currency');
+        $currency = PayoutCalculator::agencyCurrency($agency)->value;
         $dernierVersement = PlatformPayout::query()->where('agency_id', $agencyId)->paid()->max('processed_at');
 
         return $this->json([
             'data' => [
+                // P268.06 — chaque montant dans la devise de l'agence ; une autre devise suit dans `other_currencies`.
+                'currency' => $currency,
                 'payments_30d' => [
                     'count' => $this->transactionsDepuis($agencyId, $since),
                     'amount' => AgencyRevenue::last30DaysOf($agencyId),
+                    ...(AgencyRevenue::otherCurrencies([$agencyId], $since, 'amount')[$agencyId] ?? []),
                 ],
                 'payouts' => [
-                    'pending_amount' => AgencyRevenue::decimal($enAttente),
+                    'pending_amount' => AgencyRevenue::decimal($enAttente[$currency] ?? 0),
+                    ...AgencyRevenue::others($enAttente->all(), $currency, 'pending_amount'),
                     'last_paid_at' => $this->instant($dernierVersement ? Carbon::parse($dernierVersement) : null),
                 ],
                 'credits_balance' => app(CreditLedger::class)->balance($agency),

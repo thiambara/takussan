@@ -5,8 +5,9 @@ import { useTranslations } from 'next-intl';
 
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
-import type { MonthReport } from '@/types/super-admin';
+import type { MonthReport, MonthReportSide } from '@/types/super-admin';
 
+import { avecLesAutresDevises } from './autres-devises';
 import { useLibelleDeMois } from './mois';
 
 /** Variation d'un montant en pourcentage entier, `null` sans base (une variation sur zéro n'est pas une variation). */
@@ -82,7 +83,8 @@ export function BandeauDuMois({ mois, comparer }: { readonly mois: MonthReport; 
   const libelleDeMois = useLibelleDeMois();
   const avant = mois.previous;
 
-  const montant = (valeur: string | null) => (valeur === null ? t('unmeasured') : fmt.montantCourt(Number(valeur), 'XOF'));
+  const montant = (valeur: string | null, cote?: MonthReportSide, flux: 'collected' | 'commissions' = 'commissions') =>
+    valeur === null ? t('unmeasured') : avecLesAutresDevises(valeur, cote?.other_currencies, flux, fmt.montantCourt);
   const compte = (valeur: number | null) => (valeur === null ? t('unmeasured') : fmt.nombre(valeur));
   const pct = (v: number | null) => (v === null ? '' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt.nombre(Math.abs(v))} %`);
   const ecart = (v: number | null) => (v === null ? '' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt.nombre(Math.abs(v))}`);
@@ -94,7 +96,7 @@ export function BandeauDuMois({ mois, comparer }: { readonly mois: MonthReport; 
   const vUtilisateurs = variationCompte(mois.users, avant.users);
 
   const ventilation: readonly (readonly [string, string])[] = [
-    [t('commissions'), montant(mois.revenue.commissions)],
+    [t('commissions'), montant(mois.revenue.commissions, mois)],
     [t('subscriptions'), montant(mois.revenue.subscriptions)],
     [t('credits'), mois.revenue.credits_sold === null ? t('creditsNotForSale') : montant(mois.revenue.credits_sold)],
   ];
@@ -110,9 +112,9 @@ export function BandeauDuMois({ mois, comparer }: { readonly mois: MonthReport; 
       <div className="grid rounded-xl border border-border bg-card lg:grid-cols-[1.55fr_1.1fr_0.7fr_0.7fr] lg:divide-x lg:divide-border">
         <Bloc
           libelle={t('revenue')}
-          valeur={montant(mois.revenue.total)}
+          valeur={montant(mois.revenue.total, mois)}
           variation={<Variation valeur={vRevenu} texte={pct(vRevenu)} />}
-          precedent={precedent(montant(avant.revenue.total))}
+          precedent={precedent(montant(avant.revenue.total, avant))}
         >
           <dl className="mt-2.5 space-y-0.5 text-ui lg:text-[0.75rem]">
             {ventilation.map(([libelle, valeur]) => (
@@ -127,10 +129,10 @@ export function BandeauDuMois({ mois, comparer }: { readonly mois: MonthReport; 
         <Bloc
           className="max-lg:hidden"
           libelle={t('collected')}
-          valeur={montant(mois.collected)}
+          valeur={montant(mois.collected, mois, 'collected')}
           variation={<Variation valeur={vEncaisse} texte={pct(vEncaisse)} />}
           detail={t('collectedDetail')}
-          precedent={precedent(montant(avant.collected))}
+          precedent={precedent(montant(avant.collected, avant, 'collected'))}
         />
         <Bloc
           className="max-lg:hidden"
@@ -151,7 +153,7 @@ export function BandeauDuMois({ mois, comparer }: { readonly mois: MonthReport; 
       <div className="grid grid-cols-2 gap-2 lg:hidden" data-testid="bandeau-du-mois-telephone">
         {(
           [
-            [t('collectedShort'), montant(mois.collected), pct(vEncaisse)],
+            [t('collectedShort'), montant(mois.collected, mois, 'collected'), pct(vEncaisse)],
             [t('agencies'), compte(mois.agencies.total), detailAgences ?? ''],
             [t('properties'), compte(mois.properties_published), ecart(vBiens)],
             [t('usersShort'), compte(mois.users), ecart(vUtilisateurs)],
