@@ -4963,7 +4963,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Bien supprimé : son bailleur perd ses réservations, et un annonceur sans agence ne peut plus ni refuser ni rembourser
 - Réf : P267.04
-- Statut : validé — le bailleur garde ses droits sur les réservations de son bien supprimé, avec ou sans agence : lire (liste et fiche), refuser, annuler, rembourser ; la confirmation reste refusée (P267.06) ; un autre bailleur reste refusé ; tests : bailleur et annonceur sans agence × les quatre gestes × bien supprimé ; spec : ADR-0138, amendée par la session
+- Statut : fait · TCK-3243
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/BookingPolicy.php:178`, `takussan-api/app/Services/Booking/BookingMoneyAccess.php:32-42`, `takussan-api/app/Services/Lecture/ReservationsLisibles.php:46-64`
 - Constat :
@@ -4975,6 +4975,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : lire le bien corbeille comprise dans la branche du bailleur, en lecture (liste et fiche) et en écriture. Test : bailleur et annonceur sans agence × lire, refuser, annuler, rembourser × bien supprimé ; un autre bailleur reste refusé.
 - Mesure (2026-12-23, b93823559, mesureur) : relu `BookingPolicy::landlordOf`, `BookingMoneyAccess::isDirectLandlord` et `ReservationsLisibles` (tous par `property`, sans corbeille) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204), par l'admin pour le bien d'agence et par l'annonceur pour le bien sans agence → bailleur d'agence comme annonceur sans agence : lire, refuser, annuler et rembourser rendent 200 bien en place, 403 bien supprimé, et leur liste passe de 3 réservations à 0 ; un autre bailleur reste refusé au remboursement (403) dans tous les cas. Le constat tient, et il est plus large : l'annulation, que le constat ne citait pas, est perdue aussi. Classement : V2, le correctif rouvre des écritures au bailleur sur un bien supprimé, et V1, l'une d'elles est un remboursement ; l'amendement d'ADR-0138 du 2026-12-23 énonce la règle générale, mais ne nomme que la visite et l'état des lieux.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 58 de la liste ; statut précédent : « retenu · à valider — V2 et V1 : gestes et remboursement du bailleur sur un bien supprimé ».
+- Mesure (2026-12-23, c02c1a316, implementeur) : rouge avant correctif, par HTTP, bien supprimé : 3 tests sur 9 (bailleur d'agence, annonceur sans agence, bailleur suspendu qui lit), 403 au lieu de 200 → `ReservationsDUnBienEnCorbeilleTest`, 9 verts ; un autre bailleur reste refusé, le bailleur suspendu lit sans agir ; ablation de la lecture en corbeille : 3 rouges. La table de `QuiPeutLireTest` suit la décision.
 
 ### Envoyer en signature le bail d'un bien supprimé rend une erreur 500, et la signature sur papier l'active sans rien dire
 - Réf : P267.05
