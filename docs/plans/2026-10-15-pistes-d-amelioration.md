@@ -5847,7 +5847,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un agent à qui la boîte des demandes est fermée s'attribue n'importe quelle demande de l'agence, et en lit le nom, le téléphone et l'e-mail
 - Réf : P273.01
-- Statut : validé — `assign` exige `view` ; `view` et la liste ouvrent les demandes sans destinataire à qui tient `crm.assign`, pour que la vue « Non attribuées » serve ; tests : agent sans `crm.view_all` et avec `crm.assign` → demande d'un autre 403 sans donnée, la sienne 200, sans destinataire lue et attribuée 200 ; sans `crm.assign` → 403 ; spec : ADR-0031, amendée par la session
+- Statut : fait · TCK-3319
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/PropertyContactLeadPolicy.php:31-40`, `takussan-api/app/Policies/PropertyContactLeadPolicy.php:132-144`, `takussan-api/app/Http/Controllers/Api/ContactLeadController.php:74-81`
 - Constat :
@@ -5860,6 +5860,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : exiger `view` dans `assign`, comme pour le référent d'une fiche client. À décider : si qui tient `crm.assign` doit voir les demandes sans destinataire, le dire dans `view` et dans la liste. Test : agent sans `crm.view_all`, demande d'un autre → 403 ; sa propre demande → 200.
 - Mesure (2026-12-23, f4cd5cbfe, mesureur) : relu `PropertyContactLeadPolicy::view` et `assign`, `AssignContactLeadRequest`, `ContactLeadService::assign` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 7 à 9 sur 8 cœurs), agent sans `crm.view_all` et avec `crm.assign`, demande adressée à un collègue → absente de la liste, fiche 403, `assign` à lui-même 200 avec nom, téléphone, e-mail et message, puis fiche 200 ; `assign` à un collègue 200, téléphone compris ; sans `crm.assign`, 403. Demande sans destinataire, mêmes résultats, et `filter[unassigned]=1` lui rend 0 ligne : exiger `view` lui fermerait aussi ces demandes, alors que TCK-2584 destine la vue « Non attribuées » au personnel qui tient `crm.assign`. Le constat tient en entier. Classement : V2, le correctif retire un geste à un titulaire de `crm.assign`, et le sort des demandes sans destinataire (les lui ouvrir, ou les lui fermer) n'est écrit nulle part.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 68 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : attribuer sans tout lire, demandes sans destinataire comprises ».
+- Mesure (2026-12-23, 4e5ea3597, implementeur) : test rejoué avant correctif, agent sans `crm.view_all` et avec `crm.assign` → la demande d'un collègue s'attribue en 200 et les demandes sans destinataire lui restent invisibles (2 rouges sur 12) → après, 403 sans donnée sur celle du collègue, 200 sur la sienne, les demandes sans destinataire lues, listées et attribuées (40 verts sur 3 classes) ; quatre ablations, chacune rouge.
 
 ### Qui approuve les reversements sans pouvoir en créer reçoit l'avis, trouve la file « À approuver » vide, et approuve pourtant par l'API sans rien lire
 - Réf : P273.02
