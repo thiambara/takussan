@@ -345,7 +345,7 @@ voie d'écriture (angle 13, puis 47).
 | 266 | Indice des prix demandés (`takussan-api/app/Services/Market/IndiceDesPrix.php`, `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php`, `takussan-web/src/components/public/indice`, ADR-0141 § 3) : cases sous le seuil révélées par recoupement, mois figé avant ses dernières annonces ou jamais rattrapé, biens de test, doublons ou loyers à la nuit comptés, quartier fusionné ou refusé après coup, écart entre la page, l'historique et le CSV — né de l'angle 256, qui ne l'a pas relevé | fait |
 | 267 | Écritures jugées sur un parent mis en corbeille : policies et services qui lisent `->property?->agency_id`, `->lease?->` ou `->booking?->` sous la portée `SoftDeletes` et rabattent leur règle sur l'auteur ou l'assigné quand le parent est nul (`MaintenanceRequestPolicy.php:441`, `DocumentPolicy.php:642`, `MediaPolicy`, `ReviewPolicy`, et leurs pareilles sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors visites et états des lieux : geste encore accepté d'un membre parti, ou refusé à l'agence en place — né de P257.01 | fait |
 | 268 | Agrégats d'argent qui somment `amount` sans lire `currency` (`PortfolioMetrics`, `DashboardAgencyService`, `DashboardOwnerService`, `AgingBalanceService`, `TeamPerformanceService`, `OwnerStatementService`, `PayoutCalculator`, sous `takussan-api/app/Services`), face à un bail ou une réservation dans une autre devise que celle de l'agence, que l'API accepte : total faux, devise affichée d'office, seuil d'approbation ou relevé jugé sur une somme mêlée — né de P258.03 | fait |
-| 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | à faire |
+| 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | fait |
 | 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | à faire |
 | 271 | Liens porteurs dont l'objet est supprimé en douceur ou sort de l'agence (`GestesParLien`, `LeasePaymentLinkService`, favoris partagés, agenda, invitations, désinscriptions, hors du partage de document) : 500 sur une relation nulle, objet supprimé encore servi, lien que plus personne ne peut révoquer — né de P260.02 et P260.04 | à faire |
 | 272 | Lignes créées avant leur fichier, hors transaction (`BookingDossierService`, `KycWorkflowService`, `BankStatementController`, `PayoutMethodService`, contrôleurs de profil sous `takussan-api/app/Http/Controllers/Api/Me`), et fichiers écrits dans une transaction défaite, quand le disque des médias échoue : ligne sans fichier, doublon au nouvel essai, fichier sans ligne que `media:cleanup` ne voit pas — né de P260.06 | à faire |
@@ -360,6 +360,9 @@ voie d'écriture (angle 13, puis 47).
 | 281 | Écrans de préparation face à l'écriture qui les suit (`GET /api/payouts/preparation`, `leases/defaults`, `leases/contract-preview`, `suggested-providers`, suggestions du rapprochement bancaire sous `takussan-api/app/Services/Accounting`) : ligne proposée par une requête, refusée par une autre règle à l'enregistrement (statut, agence, bailleur, date), ou acceptée sans avoir été proposée, hors du bien supprimé de P267.01 — né de P267.01 | à faire |
 | 282 | Balayages planifiés dont la boucle n'isole pas un élément en échec (`EscalateUrgentMaintenanceJob`, `ApplyLateFeesJob`, `SendLeasePaymentReminders`, `ExpireEndedLeasesJob`, `ProcessRoleDelegationsJob`, `RemindDuePayouts`, et leurs pareils sans `try` sous `takussan-api/app/Console/Commands` et `takussan-api/app/Jobs`), hors de l'envoi des relevés de P268.02 et des écritures concurrentes de l'angle 229 : un bail ou un compte qui lève prive toutes les agences suivantes, marque posée avant l'envoi qui l'écarte de la reprise — né de P268.02 | à faire |
 | 283 | Réglage d'argent d'une agence changé alors que des pièces sont ouvertes (`commission_rate`, `default_tax_rate`, `payout_approval_threshold`, jour de versement, pénalités, sous `takussan-api/app/Services/Payout`, `Lease` et `Model`), hors de la devise de P268.04 et des PDF de l'angle 140 : loyer déjà encaissé, relevé d'un mois passé ou reversement en attente jugés au réglage du jour, face à ce que promet l'écran de réglage — né de P268.04 | à faire |
+| 284 | Composants qui montrent un squelette tant qu'une lecture est `isLoading` et dont l'enfant, monté ensuite, relit la même clé (parents d'aiguillage et de préchoix sous `takussan-web/src/components`, fiches ouvertes depuis une liste), hors du bail de P269.01 : lecture en échec relancée à chaque montage, enfant démonté puis remonté, requêtes sans fin et saisie perdue — né de P269.01 | à faire |
+| 285 | Écritures dont le corps dépend d'une lecture en échec (formulaires de réglages et de fiche montés sur leurs valeurs par défaut quand la lecture manque, `?? 0`, `length === 0` ou `?? false` envoyés à l'API, sous `takussan-web/src/components`), hors des écrans de l'angle 269 : réglage écrasé, drapeau posé à tort, liste remplacée par une liste vide — né de P269.02 et P269.08 | à faire |
+| 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | à faire |
 
 
 ---
@@ -5124,3 +5127,177 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture seule, aucun de ces deux points n'a été joué.
 - Piste : reprendre la forme par devise de P268.06.
 - Mesure (2026-12-23, 7dfe7dcbb, mesureur) : relu `PropertyPortfolioController::summary()` et `DashboardTenantService` (aucune somme ne lit la devise) ; test temporaire (retiré, base de test, charge 4 à 7 sur 8 cœurs), par HTTP, deux baux en retard, 50 000 XOF et 700 EUR, pénalités de 5 000 XOF et 70 EUR → `rent_late_amount` 50 700 sans devise ; le locataire des deux baux, dont les fiches sont dans deux agences, lit `overdue_amount` 50 700 et `late_fees_outstanding_amount` 5 070, sans devise, et `GET /api/dashboard/me` rend le même 50 700. Les deux points, non joués jusqu'ici, le sont. À l'écran (lu) : `ModesDeLaListe.tsx:144` écrit le premier en francs, et le rappel du menu « Mon espace » (`useRappelDuPersona.ts:110`) écrit le second sans passer de devise, donc en francs. Le constat tient en entier. Classement : V1, calcul de montants dus, et la forme par devise attend la décision de P268.06, que celle de P258.03 ne nomme pas.
+
+## Angle 269 — Lectures en échec rendues comme un vide ou un chargement
+
+*Exploré le 2026-12-23 sur `pre-dev` 7dfe7dcbb, par l'explorateur, sans sous-agent. Relevé par le vérificateur de types de TypeScript : tout appel d'un hook qui rend une lecture React Query, sous `src/components` et `src/app`, dont le composant ne lit ni `isError`, ni `error`, ni `status`. Puis lecture des composants les plus lourds de conséquence, et rendu de vingt-huit écrans ou états dans des tests Vitest temporaires (retirés), API en 500, charge 5 à 7 sur 8 cœurs. « Mesuré » veut dire : ce que ces tests ont rendu. Aucun écran n'a été joué dans un navigateur.*
+
+### « Nouveau bail » depuis la fiche d'un bien boucle sans fin quand la lecture des biens échoue
+- Réf : P269.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:212-219,342`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:109`
+- Constat :
+  - `CreateLeaseFormDepuisBien` montre un squelette tant que `useLeasePropertyOptions()` est `isLoading`, puis monte `FormulaireDuBail`, qui appelle le même hook, donc la même clé (lu).
+  - Une lecture en échec sans donnée est relancée quand un nouvel observateur se monte. Elle redevient `isLoading`, le parent démonte le formulaire, elle échoue, il le remonte, et ainsi de suite (déduit du code et de la mesure qui suit).
+  - Mesuré sur 10 s, avec le vrai `createQueryClient()` et une réponse simulée en 50 ms, `propertyId` donné :
+    - en 403 : 49 `GET /api/properties`, 48 `GET` du brouillon, 48 `GET /api/customers` ;
+    - en 500 : 18, 8 et 8 ;
+    - le squelette est resté à l'écran pendant toute la mesure, sans erreur ni « Réessayer ».
+  - Témoins : sans `propertyId`, ou avec `customerId` seul, 1 ou 2 requêtes par route, et le formulaire s'affiche (mesuré).
+  - Trois liens de la fiche d'un bien y mènent : `BarreDuBien.tsx:109`, `OngletLocation.tsx:193`, `CarteOccupation.tsx:136` (lu).
+  - Établi comment : lecture, puis test temporaire hors de `act()`, qui bride la boucle.
+- Piste : ne plus démonter le formulaire sur la relecture (garder le premier verdict, ou passer les biens lus au formulaire), et dire l'échec avec « Réessayer ». Garde : un test qui compte les `GET /api/properties` en échec et en refuse plus de deux.
+
+### Quand la lecture de ses moyens de versement échoue, le titulaire qui en ajoute un remplace sans le savoir son moyen par défaut
+- Réf : P269.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/profile/PayoutMethodsSection.tsx:55,71,88-97,120,130`, `takussan-api/app/Services/Payout/PayoutMethodService.php:33-44,172-179`, `takussan-api/app/Services/Model/PayoutService.php:792-800`
+- Constat :
+  - Lecture en 500 : la section écrit « Aucune destination enregistrée. » et ouvre d'emblée le formulaire d'ajout, sans alerte ni « Réessayer » (mesuré).
+  - L'ajout envoie alors `is_default: true`, car l'écran calcule `methods.length === 0` (mesuré : corps du `POST /api/me/payout-methods`).
+  - L'API obéit : `is_default` reçu à vrai retire le défaut aux autres destinations (lu, `clearOtherDefaults`). Sans ce champ, elle ne poserait le défaut que si le titulaire n'a aucune destination (lu, l. 38).
+  - La destination neuve n'est pas vérifiée. Un reversement créé ensuite sans destination citée n'en prend plus aucune : seule la destination par défaut **vérifiée** est prise (lu, `defaultVerifiedDestination`).
+  - Établi comment : test temporaire pour l'écran et le corps envoyé, lecture pour l'API. La chaîne complète n'a pas été jouée.
+- Piste : dire l'erreur avec « Réessayer » et ne pas ouvrir l'ajout sans liste lue ; ne plus envoyer `is_default` à l'ajout, l'API sachant déjà le décider. Garde : lecture en 500, aucun « Aucune destination » et aucun `is_default: true` envoyé.
+
+### L'approbateur d'un reversement lit « Aucune destination n'est prévue » quand la lecture des destinations a échoué, et peut approuver ainsi
+- Réf : P269.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/payments/PayoutDetailDialog.tsx:114-134,284-330,360-386`, `takussan-api/app/Services/Model/PayoutService.php:210-253`
+- Constat :
+  - Reversement `awaiting_approval` sans destination citée, `GET /api/payout-methods` en 500 : le choix de la destination disparaît, et l'écran écrit « Aucune destination n'est prévue : une fois approuvé, ce reversement ne se paiera qu'en espèces ou par chèque. » (mesuré).
+  - Le bouton « Approuver » reste actif, et le `POST /api/payouts/7/approve` part sans `payout_method_id` (mesuré). Quand la liste est lue, l'écran présélectionne la destination vérifiée (lu, l. 127-132).
+  - L'approbation fige la destination, absente comprise (lu, `PayoutService::approve` et le commentaire VERIF-594 N-1).
+  - Au paiement, le même échec écrit « Ce bénéficiaire n'a aucune destination vérifiée pour ce moyen » (lu, l. 381-384, non joué).
+  - Établi comment : test temporaire, capacités simulées ; l'API a été lue.
+- Piste : si la lecture échoue, dire l'erreur avec « Réessayer » et tenir « Approuver » fermé jusqu'à une liste lue. Garde : lecture en 500, aucun `POST` d'approbation possible.
+
+### « Ma journée » de l'agent annonce « Rien de prévu aujourd'hui » quand ses lectures ont échoué
+- Réf : P269.04
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/journee/MaJournee.tsx:82-89,115-123,134,148-158,199,239`
+- Constat :
+  - `libre` se calcule sur `!isPending` et des comptes à zéro, et une lecture en échec donne ces deux valeurs (lu, l. 115-123).
+  - Seules les demandes en 500, le reste vide : « Rien de prévu aujourd'hui. Ni visite, ni tâche, rien à régler. » (mesuré).
+  - Toutes les lectures en 500 : le même texte, et « Toute la journée est libre » (mesuré). Le bloc d'erreur « La journée n'a pas pu être chargée » existe (l. 148-158), mais `libre` prend sa place.
+  - La bande de la semaine écrit « Libre » sur les sept jours (mesuré).
+  - Les comptes rendus à faire (`aClore`) et les demandes en attente ne disent jamais leur échec (lu).
+  - Établi comment : tests temporaires.
+- Piste : `libre` exige que les quatre lectures aient réussi ; « À régler » et la bande de la semaine disent leur échec. Garde : API en 500, ni « Rien de prévu » ni « Journée libre ».
+
+### Quand les commissions ne se lisent pas, l'écran affirme « 0 F, rien n'est dû » à l'admin et « On vous doit 0 » à l'agent
+- Réf : P269.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/commissions/VueAdmin.tsx:145-170,274,326,402,541-542`, `takussan-web/src/components/commissions/VueAgent.tsx:49-56,215-231,259,349`, `takussan-web/src/components/commissions/Payer.tsx:105,147-155`
+- Constat :
+  - API en 500, vue de l'admin : « 0 F », « rien n'est dû · payé en décembre : 0 F », « 0 agent », « Aucune commission » (mesuré, bureau et téléphone).
+  - Vue de l'agent : « On vous doit 0 CFA », « Aucun bail », « Payé cette année 0 F », « Aucun paiement reçu en 2026. » (mesuré, bureau et téléphone).
+  - Le dialogue « Solder » écrit « 0 commission due » et « Aucune commission due. » (mesuré). « Confirmer le paiement de 0 F » y est désactivé, sans ligne cochée (lu, l. 118).
+  - Aucune alerte ni « Réessayer » dans les cinq rendus (mesuré).
+  - C'est le défaut de P258.05 (« Argent »), corrigé depuis, sur un écran voisin.
+  - Établi comment : tests temporaires.
+- Piste : reprendre la forme de TCK-3138 (`PointDuMois`) : chaque bloc dit son erreur avec « Réessayer », et aucun montant ne s'affiche sans réponse. Garde : le même test, en 500, qui refuse « rien n'est dû » et « 0 CFA ».
+
+### Une lecture en échec montre comme libres des nuits prises : calendrier du bien, décision d'une réservation, occupation
+- Réf : P269.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/property-dashboard/PropertyCalendarPanel.tsx:55-64,77-95,118-120`, `takussan-web/src/components/bookings/detail/nuits-du-bien.tsx:101-116,120`, `takussan-web/src/components/agenda/OccupationDesBiens.tsx:127-147,199,240`
+- Constat :
+  - Calendrier du bien, tout en 500 : un mois sans aucune nuit réservée, bloquée ni importée, et « Aucune date bloquée sur les douze prochains mois. » (mesuré).
+  - Fiche d'une réservation, seules les indisponibilités en 500 : la carte annonce « 29 nuits libres ce mois-ci. » (mesuré). L'échec des séjours, lui, est dit (`sejours.isError`, l. 120) : seul celui des blocages est oublié.
+  - Occupation des biens, tout en 500 : « Aucun séjour en cours · aucun bien libre ce soir », « Aucun bien en location à montrer. » (mesuré).
+  - À la confirmation, le serveur rejuge les nuits sous verrou et refuse un conflit (lu, `GestesDeLaReservation.php:307-312`, appelé par `BookingService::confirm`). Le risque est donc une réponse fausse donnée à un client d'après l'écran, pas une double réservation.
+  - Établi comment : tests temporaires.
+- Piste : ne dessiner la grille que si toutes ses sources sont lues, sinon l'erreur avec « Réessayer ». Garde : une source en 500 à la fois, aucune nuit dite libre.
+
+### Si l'état du lien d'agenda ne se lit pas, l'écran propose « Créer mon lien », et ce geste coupe le lien déjà installé sur le téléphone
+- Réf : P269.07
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/crm/CalendarSubscription.tsx:54-58,78,146-150`, `takussan-api/app/Services/Calendar/CalendarFeedService.php:36-64`
+- Constat :
+  - Lecture en 500 : l'écran ne montre que « Créer mon lien », actif, sans alerte (mesuré). Le clic envoie `POST /api/me/calendar-feed` (mesuré).
+  - `issue()` révoque les liens vivants de la personne avant d'en créer un (lu, l. 52).
+  - Quand l'état est lu, le même geste s'appelle « Générer un nouveau lien », avec l'avertissement « Générer un nouveau lien éteint l'ancien. » (lu, l. 137-143). Ici, rien ne prévient.
+  - L'agenda du téléphone, abonné à l'ancien lien, cesse alors de se mettre à jour (déduit, à vérifier).
+  - Établi comment : test temporaire pour l'écran, lecture pour l'API.
+- Piste : sur échec, « Réessayer » et aucun bouton de création. Garde : lecture en 500, aucun `POST` possible.
+
+### État des lieux de sortie : si l'entrée signée ne se lit pas, l'écran repart du modèle de logement sans le dire
+- Réf : P269.08
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/inventory/terrain/Demarrer.tsx:64-88,150-180`, `takussan-api/app/Services/Model/InventoryService.php:44-71`, `takussan-api/app/Services/Inventory/InventoryExitPrefill.php:41-60`
+- Constat :
+  - `entree.isError` et `detailDeLEntree.isError` ne sont pas lus ; seul l'échec du modèle l'est (lu, l. 85).
+  - Bail résilié, `GET /api/inventories` en 500 : l'écran propose les pièces du modèle, sans alerte. « Commencer » envoie un `move_out` sans `from_inventory_id`, avec les pièces du modèle, des éléments sans état et `general_condition: good` (mesuré).
+  - Le serveur retrouve quand même la dernière entrée signée et y rattache les états, mais seulement pour les pièces et éléments du même nom (lu, `attach()`). Il garde les pièces envoyées : une pièce propre à l'entrée manque à la sortie.
+  - L'enjeu est la comparaison entrée/sortie, qui sert à la caution.
+  - Établi comment : test temporaire pour l'écran, lecture pour l'API.
+- Piste : en sortie, une entrée illisible bloque « Commencer » et dit l'erreur avec « Réessayer ». Garde : lecture en 500, aucun `POST /api/inventories`.
+
+### Bail : « Aucune échéance en attente », « Échéancier (0) », état des lieux « Pas encore établi » et garants tus quand la lecture a échoué
+- Réf : P269.09
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/leases/LeasePaymentDialog.tsx:46-58,103-104`, `takussan-web/src/components/leases/LeaseDetail.tsx:135,247,264,882-914`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:94,318-321`
+- Constat :
+  - « Enregistrer un paiement », échéances en 500 : « Aucune échéance en attente sur ce bail. », et « Enregistrer » fermé (mesuré). On ne peut pas encaisser, pour une raison fausse.
+  - Fiche du bail, tout sauf le bail en 500 : le dossier écrit « Échéancier (0) » et « État des lieux d'entrée · Pas encore établi » (mesuré). La carte « Échéancier », plus bas sur la même page, dit bien « Impossible de charger l'échéancier. » avec « Réessayer ».
+  - Garants en 500 : la carte « Parties » n'en montre aucun et propose « Ajouter un garant » (mesuré).
+  - Renouvellement, garants en 500 : le récapitulatif ne dit pas que les garants ne sont pas reportés (mesuré). C'est l'avertissement ajouté par P231.01 (TCK-2316), qui se tait en silence.
+  - Établi comment : tests temporaires.
+- Piste : lire l'erreur dans les trois composants ; au renouvellement, avertir aussi quand le nombre de garants n'est pas connu. Garde : les mêmes rendus, en 500.
+
+### Listes qui affirment « Aucun… » pendant une panne : reversements, relances, abonnement, engagements, exports
+- Réf : P269.10
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/billing/AgencyPayoutsClient.tsx:13-26`, `takussan-web/src/components/billing/AdminAgencySubscriptionPanel.tsx:66-108`, `takussan-web/src/components/admin/finances/impayes/DossierDImpaye.tsx:48-55,140-143`, `takussan-web/src/components/messages/engagements/EngagementsDeLaMessagerie.tsx:83-111`, `takussan-web/src/components/bookings/detail/candidature-et-bail.tsx:182-197`, `takussan-web/src/components/privacy/DataExportsPanel.tsx:67-124`, `takussan-web/src/components/owners/fiche/FicheDuBailleur.tsx:922-937`, `takussan-web/src/components/payments/bailleur/RevenusDuBailleur.tsx:597-613`, `takussan-web/src/components/messages/salle/DossierDuFil.tsx:164-193`
+- Constat :
+  - Mesuré, lecture en 500, sans alerte ni « Réessayer » :
+    - reversements de la plateforme à l'agence : « Aucun reversement plateforme reçu pour le moment. » ;
+    - abonnement d'une agence, dans la console : « Aucun abonnement actif. » ;
+    - dossier d'un impayé : « Aucune relance », la caution détenue disparaît, et les échéances dues se réduisent à la ligne ouverte. On peut relancer deux fois le même locataire ;
+    - engagements de la messagerie : « Aucun engagement » ;
+    - fil d'une candidature : « Rien dans le fil pour l'instant. » ;
+    - exports de données : « Aucun export demandé. »
+  - Lu seulement, même forme : les derniers reversements de la fiche du bailleur, les derniers versements vus par le bailleur, les documents du bail dans la messagerie.
+  - Établi comment : tests temporaires pour les six premiers.
+- Piste : `QueryBoundary` ou `ErrorState`, que `docs/design-guidelines.md` prescrit pour une erreur. Garde : un test paramétré qui rend chacun de ces composants en 500.
+
+### Sélecteurs et choix qui prennent une panne pour une absence : bien, locataire, bailleur, bénéficiaire, prestataire, remplaçant
+- Réf : P269.11
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leases/CreateLeaseForm.tsx:199-209,506-507,917,988`, `takussan-web/src/components/property-form/ChoixDuBailleur.tsx:95,130-133`, `takussan-web/src/components/admin/roles/CreateDelegationDialog.tsx:114,213`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:386-394`, `takussan-web/src/components/admin/equipe/CouvrirUneAbsence.tsx:209-220`, `takussan-web/src/components/admin/super/kyc/FileKyc.tsx:81-93,231-233`
+- Constat :
+  - Mesuré, en 500, sans alerte :
+    - bail neuf : « Aucun bien ne peut encore recevoir de bail : un bien vendu, loué ou archivé n'est pas proposé. », avec « Créer un bien », et « Aucun locataire ne correspond. ». On invite à recréer ce qui existe ;
+    - bail neuf avec `?customer=` : le locataire choisi est abandonné sans un mot ;
+    - saisie d'un bien : « Aucun bailleur actif ne correspond. », et le bien reste à l'agence ;
+    - délégation : « Aucun autre membre de l'agence ne peut recevoir de délégation. »
+  - Lu seulement :
+    - relance d'un prestataire : « n'est pas dans le carnet actif : aucun numéro à relancer » si le carnet ne se lit pas ;
+    - remplaçant d'une absence : si les absences ne se lisent pas, un membre lui-même absent n'est plus signalé ;
+    - dossier KYC ouvert par son adresse, hors de la page : « Ce dossier est introuvable. » pour toute erreur, 500 compris.
+  - Établi comment : tests temporaires, puis lecture.
+- Piste : dans ces champs, une ligne d'erreur avec « Réessayer » à la place du texte vide, une fois pour toutes dans un composant commun. Garde : ces composants rendus en 500.
+
+### Rien ne garde contre une lecture dont l'échec n'est pas lu : 383 appels sur 736
+- Réf : P269.12
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components`, `takussan-web/src/app`, `takussan-web/src/components/feedback/`, `takussan-web/src/lib/query-client.ts:26-60`
+- Constat :
+  - Relevé par types : 736 appels de hooks de lecture, dont 383 où le composant ne lit ni `isError`, ni `error`, ni `status`, ni `isSuccess` (mesuré). Le relevé compte les appels, pas les défauts. Une partie est légitime : un compte de menu, un bandeau ou un résumé qui se tait, ou un échec dit par un autre lecteur de la même clé.
+  - Il laisse aussi de côté 83 lectures passées telles quelles à une fonction ou à un composant (mesuré, non classées).
+  - La faute revient écran par écran : P258.05 pour « Argent », puis dix entrées ici. Les mutations, elles, ont une garde statique depuis P228.06 (`mutations-chemin-d-erreur.p228-06.test.ts`) ; les lectures n'en ont aucune (lu).
+  - Établi comment : script temporaire sur l'API du compilateur (hors du dépôt), `getProperty('fetchStatus')` sur le type rendu par chaque appel `use…`.
+- Piste : le pendant de la garde de P228.06, borné au cas dangereux : une lecture sans erreur lue dans un composant qui rend un état vide ou un compte. Avec une liste d'exceptions motivées, qui ne peut que baisser. À poser après les entrées ci-dessus.
