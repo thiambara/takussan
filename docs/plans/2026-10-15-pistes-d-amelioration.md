@@ -8265,7 +8265,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un membre ajouté à un groupe reçoit tout l'historique en « non lu », et un membre qui revient retrouve son ancien rappel et sa sourdine
 - Réf : P252.05
-- Statut : validé — un arrivant de groupe voit l'historique, déjà marqué lu à son arrivée ; un membre qui revient, dans un groupe ou une salle, repart à neuf : `last_read_at` à l'heure du retour, et rappel, « Traité », sourdine et archivage levés ; un fil de prospect transmis reste non lu pour qui le reprend, avec les mêmes quatre états levés ; une seule méthode porte la règle pour les trois chemins
+- Statut : fait · TCK-3102
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Messaging/GroupConversationService.php:204-225`, `takussan-api/app/Services/Messaging/SallesDuFil.php:271-291`, `takussan-api/app/Services/Messaging/PropertyConversationResolver.php:166-179`, `takussan-api/app/Services/Messaging/FileDuFil.php`
 - Constat :
@@ -8277,6 +8277,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : une seule méthode « entrer ou revenir dans un fil », appelée par les trois chemins, qui dit quoi faire de `last_read_at`, `handled_at`, `snoozed_until`, `is_muted` et `archived_at`. Test : un cas neuf et un cas de retour par chemin.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `GroupConversationService::addParticipants`, `SallesDuFil` (l. 279-291) et `PropertyConversationResolver::transmitLocked`, inchangés ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs), cinq messages puis ajout d'un collègue → `unread_count` 5, mais file « En attente » et `gestes` 0, car l'auteur est de son équipe (« À vous » ne vaut que si le dernier message vient de l'autre côté) ; locataire avec rappel à cinq jours et sourdine, retiré, message, ré-invité → `unread_count` 0, file « Rappel », sourdine gardée ; rappel retiré → « À vous » → le constat tient, sauf que la file de l'arrivant dépend de son côté. Lu en plus : la transmission d'un prospect remet `last_read_at` à nul, le groupe et la salle à l'heure du retour ; salle et prospect non rejoués. Classement : V7, aucune spec ne dit ce que voit un arrivant de groupe, ni si le rappel, « Traité » et la sourdine survivent à un départ.
 - Mesure (2026-12-23, db8a6f4d6, humain) : validation du porteur (2026-12-23) sur la recommandation de la session ; statut précédent : « retenu · à valider — V7 : ce que retrouve un arrivant, et un membre qui revient ».
+- Mesure (2026-12-23, 3c21af78b, implementeur) : `EntreeDansLeFilTest` avant correctif, 4 rouges sur 6 : 5 non-lus pour l'arrivant de groupe, rappel gardé au retour dans un groupe, une salle et un fil de prospect → `EntreeDansLeFil::entrer` porte la règle pour les trois chemins ; 69 tests verts avec les cinq classes voisines ; ablations : prospect marqué lu 1 rouge, arrivant de groupe non marqué 1, quatre états non levés 3. Le nouveau membre d'une salle garde l'historique non lu, la décision n'en parle pas.
 
 ### Le participant retiré garde le fil ouvert à l'écran, messages et champ de saisie compris, sans aucun avis
 - Réf : P252.06
