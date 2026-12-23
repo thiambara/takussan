@@ -204,7 +204,7 @@ export default async function Page({ params, searchParams }: Props) {
   // TCK-633 (lot C, tour 3) — aucun numéro principal non vérifié n'est publié : la page ne le publie
   // qu'à `phone_verified === true` — un champ absent vaut « non ». TCK-2523 (1b) — et JAMAIS celui
   // d'un propriétaire : sa fiche ne porte aucun numéro personnel, vérifié ou non.
-  const telephone = estAgent && agent.phone_verified === true ? agent.phone : null;
+  const telephone = estAgent && agent.phone_verified === true ? (agent.phone ?? null) : null;
   // TCK-2576 — WhatsApp au premier rang, sur CE numéro publié et seulement si l'API le dit sur WhatsApp
   // (`phone_whatsapp`, servi avec `phone` seulement) : jamais pour un propriétaire, jamais sans numéro.
   const whatsapp = telephone && agent.phone_whatsapp === true ? telephone : null;
