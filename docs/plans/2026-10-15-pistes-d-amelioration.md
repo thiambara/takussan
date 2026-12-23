@@ -4037,7 +4037,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations du partage et de la publication des documents
 - Réf : P260.09
-- Statut : validé — le reste de TCK-3154 : le partage d'une pièce d'état des lieux reste fermé à tous, et l'écran n'offre pas ce geste ; la section des documents de la fiche publique et sa route, que rien n'alimente, sont retirées avec leurs textes ; test : la fiche publique ne rend aucun document
+- Statut : fait · TCK-3206
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Model/DocumentShareLinkService.php:42-47,69-73`, `takussan-api/app/Policies/DocumentPolicy.php:140`, `takussan-api/app/Http/Resources/PropertyResource.php:652-680`, `takussan-api/app/Http/Controllers/Public/PublicPropertyDocumentController.php:38`
 - Constat :
@@ -4050,6 +4050,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 9c00a83b7, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; le plafond seul, les deux autres points ouvrent des documents à des tiers et restent au porteur ; statut précédent : « retenu · à valider — V7 : offrir la publication d'un document de bien ou en retirer la lecture ; V3 : qui partage une pièce d'état des lieux ».
 - Mesure (2026-12-23, e365dabe1, implementeur) : test écrit d'abord, lien à 1 téléchargement, un autre téléchargement compté entre la lecture du lien et l'incrément → 200, le fichier sort au-delà du plafond ; après correctif (mise à jour conditionnelle), 410 `share_link.download_limit` et compteur à 1, et deux téléchargements croisés sous le plafond ou sans plafond restent servis et comptés. `DocumentShareLinkDownloadTest` : 13 verts ; trois ablations, trois rouges. Entrelacement simulé, pas deux connexions.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « fait · TCK-3154 — reste : V3, qui partage une pièce d'état des lieux ; et V7, offrir la publication d'un document de bien ou en retirer la lecture ».
+- Mesure (2026-12-23, 1e157108e, implementeur) : tests écrits d'abord → le déposant d'une pièce d'état des lieux pouvait la partager (`share` vrai), et la fiche publique rendait la clé `documents` ; après correctif, admin, bailleur et déposant reçoivent `share` faux et 403, un ancien lien se révoque encore, et la fiche publique ne rend aucun document, même marqué `metadata.public`. 10 classes API : 142 verts ; fiche publique et comparateur côté front : 686 verts ; deux ablations, deux rouges.
 
 ## Angle 261 — Copilote du fil et services d'IA
 
