@@ -467,6 +467,25 @@ et cela relève la priorité de TCK-288.
 > périmé plutôt que de le supposer juste. Ce paragraphe a été faux deux fois, de la même manière —
 > [dont une fois DANS la correction qui l'énonçait](#j-06).
 
+### <a id="j-46"></a>J-46 — Ce que `CLAUDE.md` racontait de ses versions passées
+
+Récits sortis du `CLAUDE.md` racine et d'`AGENTS.md` le 2026-12-23 ; les règles, elles, y sont restées.
+
+- **Le « squelette ».** `CLAUDE.md` a décrit le dépôt comme un *« skeleton vierge »* pendant 118 jours et 308 commits.
+  *Un document d'entrée qui ment coûte plus cher que l'absence de document : on ne s'en méfie pas.* `AGENTS.md` en
+  portait une copie, plus ancienne encore, d'où le simple renvoi d'aujourd'hui.
+- **Le compte des tests.** Le tableau d'état a annoncé ~2 740 tests (relevé du 2026-08-22) quand la suite en comptait
+  ~14 300 au 2026-11-28 ([ADR-0140](adr/0140-une-classe-de-tests-par-module-la-livraison-qui-approfondit-retire-ce-qu-elle-absorbe.md)).
+  Le temps de référence de 470 à 610 s datait du même relevé et n'a jamais été re-mesuré en séquentiel.
+- **Vercel.** Jusqu'au 2026-10-15, un merge vers `master` mettait le front en production
+  ([ADR-0017](adr/0017-deploiement-du-front-pilote-par-vercel.md), remplacé par
+  [ADR-0028](adr/0028-auto-hebergement-conteneurise-sur-le-vps.md), comme `deploy.yml` et `scripts/deploy.sh`). Vercel a
+  été supprimé avant que la production auto-hébergée existe : dernier déploiement le 2026-10-15 à 13:32 Z. Ce front
+  appelait une API absente ([TCK-332](backlog/tickets/obsolete/TCK-332-front-public-appelle-une-api-absente.md)).
+- **Le moteur.** Le principe n°4 disait l'inverse jusqu'au 2026-08-21 — *« une migration se pense pour MySQL, jamais
+  pour SQLite »* —, la suite tournant sur SQLite et la production visant MySQL 8.0
+  ([ADR-0020](adr/0020-postgresql-sur-tous-les-environnements.md)).
+
 ---
 
 ## Backend — `takussan-api/CLAUDE.md`
