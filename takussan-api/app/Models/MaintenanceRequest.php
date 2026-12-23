@@ -15,6 +15,7 @@ use App\Models\Enums\MaintenancePriority;
 use App\Models\Enums\MaintenanceStatus;
 use App\Services\Lecture\InterventionsLisibles;
 use App\Services\Maintenance\MaintenanceQueue;
+use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Sorts\MaintenancePrioritySort;
 use App\Support\Http\ParametreUnique;
 use App\Support\InstantRecu;
@@ -379,6 +380,47 @@ class MaintenanceRequest extends AbstractModel implements HasAuditAgency, HasMed
     }
 
     /**
+     * TCK-3249 (P267.03, ADR-0138) — le bien sur lequel se jugent les droits et les règles : corbeille
+     * comprise tant que l'intervention n'est pas terminale, nul ensuite. Une intervention rendue survit à
+     * la suppression du bien et le locataire peut la contester : il faut encore quelqu'un pour la finir.
+     *
+     * Pose la relation, pour que la suite de la requête lise le même bien sans le relire. `refresh()`
+     * la remet à nul : rappeler cette méthode, jamais `$this->property`, partout où une règle en dépend.
+     */
+    public function bienSuivi(): ?Property
+    {
+        if ($this->property !== null || $this->property_id === null || ! self::suitLeBienSupprime($this->status)) {
+            return $this->property;
+        }
+
+        $this->setRelation('property', Property::withTrashed()->find($this->property_id));
+
+        return $this->property;
+    }
+
+    /**
+     * La même chose pour une page de liste, en une requête au plus.
+     *
+     * @param  iterable<int, self>  $requests
+     */
+    public static function chargerLesBiensSuivis(iterable $requests): void
+    {
+        $orphelines = collect($requests)->filter(fn (self $mr): bool => $mr->property_id !== null
+            && $mr->relationLoaded('property') && $mr->property === null && self::suitLeBienSupprime($mr->status));
+        if ($orphelines->isEmpty()) {
+            return;
+        }
+
+        $biens = Property::withTrashed()->findMany($orphelines->pluck('property_id')->unique()->all())->keyBy('id');
+        $orphelines->each(fn (self $mr) => $mr->setRelation('property', $biens->get($mr->property_id)));
+    }
+
+    private static function suitLeBienSupprime(?MaintenanceStatus $status): bool
+    {
+        return $status !== null && ! app(MaintenanceStateMachine::class)->isTerminal($status);
+    }
+
+    /**
      * TCK-600 (ADR-0048 §3, verif-600 O2) — une agence suspendue ne reçoit plus de travail : le
      * prestataire ASSIGNÉ n'écrit plus sur une intervention d'un bien de cette agence. Il ne porte
      * aucun profil d'agence, et le verrou des membres ({@see EnsureAgencyWritable}) ne le voyait
@@ -390,7 +432,7 @@ class MaintenanceRequest extends AbstractModel implements HasAuditAgency, HasMed
             return false;
         }
 
-        $agencyId = $this->property?->agency_id;
+        $agencyId = $this->bienSuivi()?->agency_id;
 
         return $agencyId !== null
             && Agency::query()->whereKey($agencyId)->where('status', AgencyStatus::Suspended)->exists();

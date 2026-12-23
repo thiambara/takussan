@@ -98,6 +98,17 @@ describe('MesReservations — gestes du client (TCK-2879)', () => {
     expect(within(c).queryByRole('link', { name: fr.bookings.client.actions.voir })).toBeNull();
   });
 
+  it('bien supprimé (TCK-3245) : la carte le dit, sans paiement, dossier ni acceptation', () => {
+    const supprime = { property: null as unknown as undefined, property_deleted: true, status: 'pending' as const };
+    etat.reservations = [{ ...duplex, ...supprime }, { ...deuxPieces, ...supprime }, { ...appartement, ...supprime }];
+    rendre();
+    const a = fr.bookings.client.actions;
+    expect(screen.getAllByText(fr.bookings.client.bienSupprime)).toHaveLength(3);
+    for (const nom of [a.payerAcompte, a.completerDossier]) expect(screen.queryByRole('link', { name: nom })).toBeNull();
+    expect(screen.queryByRole('button', { name: a.accepter })).toBeNull();
+    expect(screen.getByRole('button', { name: a.decliner })).toBeInTheDocument();
+  });
+
   it('arrivée au-delà de six jours : « avant le 28 nov. »', () => {
     etat.reservations = [{ ...duplex, start_date: '2026-11-28', end_date: '2026-11-30' }];
     rendre();

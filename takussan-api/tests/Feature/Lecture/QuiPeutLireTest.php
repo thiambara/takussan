@@ -196,8 +196,8 @@ class QuiPeutLireTest extends ApiTestCase
             'A (bien saisi par un agent), du client' => [$reservation('A, saisi par un agent', self::ADMIN, $this->ficheDuClient), [...self::PERSONNEL_A, self::CLIENT]],
             // Le créateur du bien n'en est le bailleur que s'il tient un profil de bailleur dans l'agence.
             'A (bien saisi par le personnel parti)' => [$reservation('A, saisi par le parti', self::ADMIN), self::PERSONNEL_A],
-            // Le bailleur lit par le bien, que la corbeille lui retire ; l'agence reste sur la ligne.
-            'A, bien en corbeille, créée par le personnel parti' => [$reservation('A, en corbeille', self::PARTI), self::PERSONNEL_A],
+            // TCK-3243 — supprimer le bien ne retire pas sa réservation au bailleur.
+            'A, bien en corbeille, créée par le personnel parti' => [$reservation('A, en corbeille', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
             'B, créée par le double, actif dans B' => [$reservation('B', self::DOUBLE), self::PERSONNEL_B],
             'B, créée par le bailleur de A' => [$reservation('B', self::BAILLEUR), self::PERSONNEL_B],
         ], fn (User $u) => ReservationsLisibles::restreindre(Booking::query(), $u), ReservationsLisibles::peut(...));
@@ -237,9 +237,9 @@ class QuiPeutLireTest extends ApiTestCase
             'A, demandée par le personnel parti' => [$intervention('A', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
             'A, demandée par le locataire' => [$intervention('A', self::LOCATAIRE), [...self::PERSONNEL_A, self::BAILLEUR, self::LOCATAIRE]],
             'hors agence, demandée par le personnel parti' => [$intervention('hors agence', self::PARTI), [self::PARTI, self::BAILLEUR]],
-            // La corbeille ferme l'intervention : seul le demandeur la garde, hors de l'agence qu'il a quittée.
-            'A en corbeille, demandée par le locataire' => [$intervention('A, en corbeille', self::LOCATAIRE), [self::LOCATAIRE]],
-            'A en corbeille, demandée par le personnel parti' => [$intervention('A, en corbeille', self::PARTI), []],
+            // TCK-3249 (P267.03) — bien supprimé, intervention non terminale : lue comme bien en place.
+            'A en corbeille, demandée par le locataire' => [$intervention('A, en corbeille', self::LOCATAIRE), [...self::PERSONNEL_A, self::BAILLEUR, self::LOCATAIRE]],
+            'A en corbeille, demandée par le personnel parti' => [$intervention('A, en corbeille', self::PARTI), [...self::PERSONNEL_A, self::BAILLEUR]],
             // Assigné : personnel de l'agence du bien, quel que soit son profil actif.
             'A (bien saisi par un agent), assignée au double' => [$intervention('A, saisi par un agent', null, self::DOUBLE), [...self::PERSONNEL_A, self::DOUBLE]],
             'B, assignée à l\'agent de A' => [$intervention('B', null, self::AGENT), self::PERSONNEL_B],

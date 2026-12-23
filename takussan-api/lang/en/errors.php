@@ -156,6 +156,8 @@ return [
         'own_property' => 'You cannot book your own property.',
         // TCK-2747 (décision 6 du porteur, 2026-11-12)
         'property_already_leased' => 'This property is let, or a lease is being prepared, for the requested move-in date: the application can only be accepted for a move-in after the lease ends.',
+        // TCK-3245 (P267.06, décision du porteur)
+        'property_deleted' => 'This property has been deleted: the request can no longer be accepted. Decline it to let the client know.',
         'property_unavailable' => 'This property is not available for booking.',
     ],
     'booking_payment' => [
@@ -722,6 +724,7 @@ return [
         'not_accessible' => 'This profile is not accessible to you.',
     ],
     'property' => [
+        'advertiser_opted_out' => 'This advertiser asked for their listings to be taken down.',
         'cannot_publish' => 'Sold or rented properties cannot be published.',
         'cannot_unpublish' => 'Only available properties can be unpublished.',
         'collaborator_exists' => 'This collaborator is already added to this property.',
@@ -729,6 +732,7 @@ return [
         'collaborator_not_found' => 'This collaborator is not part of this property.',
         'has_confirmed_booking' => 'This property has a confirmed booking: cancel it before deleting the property.',
         'has_upcoming_visit' => 'This property has an upcoming visit: cancel it before deleting the property.',
+        'mandate_not_duplicable' => 'This property is published under mandate: it cannot be duplicated.',
         'not_found' => 'Property not found.',
         'not_pending_moderation' => 'The property is not awaiting moderation.',
         'owner_designation_forbidden' => 'The landlord cannot be chosen here: only the staff of a standard agency saves a property in the name of one of its landlords.',

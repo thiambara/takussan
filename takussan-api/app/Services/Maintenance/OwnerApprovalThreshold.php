@@ -25,7 +25,7 @@ class OwnerApprovalThreshold
     /** Le plafond du couple (bailleur du bien, agence du bien). Nul : pas d'accord requis. */
     public function of(MaintenanceRequest $mr): ?string
     {
-        $property = $mr->property;
+        $property = $mr->bienSuivi();
         if ($property === null || $property->agency_id === null || $property->user_id === null) {
             return null;
         }
@@ -40,7 +40,9 @@ class OwnerApprovalThreshold
 
     public function isLandlord(MaintenanceRequest $mr, int $userId): bool
     {
-        return $mr->property !== null && (int) $mr->property->user_id === $userId;
+        $property = $mr->bienSuivi();
+
+        return $property !== null && (int) $property->user_id === $userId;
     }
 
     /** Le montant dépasse-t-il strictement le plafond ? Égal au plafond : non. */

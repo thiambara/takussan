@@ -156,6 +156,8 @@ return [
         'own_property' => 'Mënuloo woote sa kër boppam.',
         // TCK-2747 (décision 6 du porteur, 2026-11-12)
         'property_already_leased' => 'Ce logement est loué, ou un bail est en préparation, pour la date d\'entrée demandée : la candidature ne peut être acceptée que pour une entrée après la fin du bail.',
+        // TCK-3245 (P267.06, décision du porteur)
+        'property_deleted' => 'Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.',
         'property_unavailable' => 'Kër gii nekkul ci woote.',
     ],
     'booking_payment' => [
@@ -722,6 +724,7 @@ return [
         'not_accessible' => 'Profil bii, sañuloo ko jëfandikoo.',
     ],
     'property' => [
+        'advertiser_opted_out' => 'Cet annonceur a demandé le retrait de ses annonces.',
         'cannot_publish' => 'Mbaar yi ñu jaay walla ñu luwé du ñu mën a siiwal.',
         'cannot_unpublish' => 'Mbaar yi ñu mën a jël rekk la ñu mën a xëccu.',
         'collaborator_exists' => 'Jàngalekat bi ci mbaar mi nekk na.',
@@ -729,6 +732,7 @@ return [
         'collaborator_not_found' => 'Jàngalekat bii bokkul ci kër gii.',
         'has_confirmed_booking' => 'Ce bien porte une réservation confirmée : annulez-la avant de supprimer le bien.',
         'has_upcoming_visit' => 'Ce bien porte une visite à venir : annulez-la avant de supprimer le bien.',
+        'mandate_not_duplicable' => 'Ce bien est publié sous mandat : il ne peut pas être copié.',
         'not_found' => 'Kër gi gisuñu ko.',
         'not_pending_moderation' => 'Kër gi nekkul ci xaar modération.',
         'owner_designation_forbidden' => 'Le bailleur ne se désigne pas ici : seul le personnel d\'une agence standard saisit un bien au nom d\'un de ses bailleurs.',

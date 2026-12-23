@@ -23,9 +23,21 @@ export type AppelDuClient =
   | { readonly geste: 'acompte'; readonly montant: number; readonly avant: string | null }
   | { readonly geste: 'dossier'; readonly recues: number; readonly total: number; readonly manquante: DossierPiece }
   | { readonly geste: 'solde'; readonly montant: number; readonly acomptePaye: boolean }
-  | { readonly geste: null; readonly dossierComplet?: { readonly recues: number; readonly total: number } };
+  | { readonly geste: null; readonly bienSupprime: true; readonly dossierComplet?: undefined }
+  | { readonly geste: null; readonly bienSupprime?: undefined; readonly dossierComplet?: { readonly recues: number; readonly total: number } };
 
 const ouverte = (b: Booking) => b.status === 'pending' || b.status === 'confirmed';
+
+/** TCK-3245 — une demande en attente dont le bien est supprimé : elle ne s'accepte ni ne se paie plus. */
+export function demandeSansBien(b: Pick<Booking, 'status' | 'property_deleted'>): boolean {
+  return b.status === 'pending' && b.property_deleted === true;
+}
+
+/**
+ * TCK-3245 — le refus de l'API tel que le CLIENT le lit (clé sous `bookings.client` et `payments.gateway`) : le message de l'API
+ * s'adresse à l'agence (« Refusez-la pour prévenir le client »).
+ */
+export const REFUS_DITS_AU_CLIENT: Readonly<Record<string, string>> = { 'booking.property_deleted': 'bienSupprime' };
 
 /** La contre-offre qui attend la réponse du client (même règle que la fiche, TCK-2876). */
 export function contreOffreARepondre(b: Booking): BookingCounterOffer | null {
@@ -38,6 +50,9 @@ export function appelDuClient(b: Booking): AppelDuClient {
 
   const co = contreOffreARepondre(b);
   if (co) return { geste: 'contre_offre', contreOffre: co };
+
+  // TCK-3245 — ni acompte, ni solde, ni dossier à compléter pour un bien qui n'existe plus.
+  if (demandeSansBien(b)) return { geste: null, bienSupprime: true };
 
   const sejour = b.kind === 'stay';
   const total = Number(b.total_amount ?? 0);

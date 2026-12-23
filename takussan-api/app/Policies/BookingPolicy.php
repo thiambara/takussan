@@ -50,7 +50,7 @@ class BookingPolicy extends BasePolicy
             return false;
         }
 
-        $property = $model->property;
+        $property = ReservationsLisibles::bien($model);
 
         return $user->agitEnConsole()
             || $this->ownerOfProperty($user, $property)
@@ -174,10 +174,12 @@ class BookingPolicy extends BasePolicy
      *
      * TCK-1722 (P160.03) — « propriétaire » au sens de `bailleurEcrit` : l'agent qui a saisi le bien
      * confirme et annule au titre du personnel, sous `bookings.validate` et `bookings.cancel`.
+     *
+     * TCK-3243 — bien supprimé compris : sans agence, personne d'autre ne refuserait la demande.
      */
     private function landlordOf(User $user, Booking $booking): bool
     {
-        $property = $booking->property;
+        $property = ReservationsLisibles::bien($booking);
 
         return $property !== null
             && $this->bailleurEcrit($user, $property->user_id, $booking->agency_id ?? $property->agency_id);

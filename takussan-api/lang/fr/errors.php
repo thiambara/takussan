@@ -156,6 +156,8 @@ return [
         'own_property' => 'Vous ne pouvez pas réserver votre propre bien.',
         // TCK-2747 (décision 6 du porteur, 2026-11-12)
         'property_already_leased' => 'Ce logement est loué, ou un bail est en préparation, pour la date d\'entrée demandée : la candidature ne peut être acceptée que pour une entrée après la fin du bail.',
+        // TCK-3245 (P267.06, décision du porteur)
+        'property_deleted' => 'Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client.',
         'property_unavailable' => 'Ce bien n\'est pas disponible à la réservation.',
     ],
     'booking_payment' => [
@@ -722,6 +724,7 @@ return [
         'not_accessible' => 'Ce profil ne vous est pas accessible.',
     ],
     'property' => [
+        'advertiser_opted_out' => 'Cet annonceur a demandé le retrait de ses annonces.',
         'cannot_publish' => 'Les biens vendus ou loués ne peuvent pas être publiés.',
         'cannot_unpublish' => 'Seuls les biens disponibles peuvent être dépubliés.',
         'collaborator_exists' => 'Ce collaborateur est déjà ajouté à ce bien.',
@@ -729,6 +732,7 @@ return [
         'collaborator_not_found' => 'Ce collaborateur ne fait pas partie de ce bien.',
         'has_confirmed_booking' => 'Ce bien porte une réservation confirmée : annulez-la avant de supprimer le bien.',
         'has_upcoming_visit' => 'Ce bien porte une visite à venir : annulez-la avant de supprimer le bien.',
+        'mandate_not_duplicable' => 'Ce bien est publié sous mandat : il ne peut pas être copié.',
         'not_found' => 'Bien introuvable.',
         'not_pending_moderation' => 'Le bien n\'est pas en attente de modération.',
         'owner_designation_forbidden' => 'Le bailleur ne se désigne pas ici : seul le personnel d\'une agence standard saisit un bien au nom d\'un de ses bailleurs.',

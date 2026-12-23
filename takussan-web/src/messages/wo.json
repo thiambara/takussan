@@ -3725,6 +3725,7 @@
   },
   "payments": {
     "gateway": {
+      "bienSupprime": "Ce bien n’est plus disponible.",
       "button": {
         "payOnline": "Fey ci internet",
         "payAmount": "Fey {amount}"
@@ -12847,7 +12848,8 @@
         "contreOffreDeclinee": "Contre-offre déclinée : l’agence en est prévenue.",
         "annulee": "Réservation annulée."
       },
-      "sousTitreAcompte": "{count, plural, one {# en cours} other {# en cours}}, dont {n, plural, one {un acompte à payer} other {# acomptes à payer}} {forme, select, semaine {avant {jour}} date {avant le {jour}} other {dès maintenant}}"
+      "sousTitreAcompte": "{count, plural, one {# en cours} other {# en cours}}, dont {n, plural, one {un acompte à payer} other {# acomptes à payer}} {forme, select, semaine {avant {jour}} date {avant le {jour}} other {dès maintenant}}",
+      "bienSupprime": "Ce bien n’est plus disponible."
     },
     "fiche": {
       "enTete": {
@@ -13127,7 +13129,8 @@
           "phone": "77 123 45 67",
           "relationship_to_tenant": "Ex. : Père, employeur"
         }
-      }
+      },
+      "bienSupprime": "Ce bien a été supprimé : la demande ne peut plus être acceptée. Refusez-la pour prévenir le client."
     },
     "feuilles": {
       "paiement": {
@@ -26102,7 +26105,7 @@
     "fieldTitle": "Titre",
     "fieldPrice": "Prix (FCFA)",
     "fieldDescription": "Description",
-    "phoneHint": "Votre numéro n'apparaît pas sur l'annonce : les visiteurs vous joignent par Takussan.",
+    "phoneHint": "Votre numéro ne s'écrit pas dans le texte de l'annonce : les visiteurs l'obtiennent par le bouton de contact.",
     "noListings": "Aucune annonce n'attend votre confirmation.",
     "spaceTitle": "Votre espace",
     "fieldFirstName": "Votre prénom",
@@ -26371,7 +26374,7 @@
       "lienPersonnel": "Lien personnel",
       "demande": "<strong>{count, plural, one {# recherche} other {# recherches}}</strong> à {quartier} ces 30 derniers jours.",
       "avantageGratuit": "Gratuit : publier vos annonces ne vous coûte rien.",
-      "avantageNumero": "Votre numéro n’apparaît pas : les visiteurs vous joignent par Takussan.",
+      "avantageNumero": "Votre numéro ne s’écrit pas dans le texte de l’annonce : les visiteurs l’obtiennent par le bouton de contact.",
       "avantageCorriger": "Corrigez le titre, le prix ou la description avant la mise en ligne.",
       "aPublierTitre": "À publier",
       "voir": "Voir",
@@ -28235,7 +28238,9 @@
       "deleteBodyRow": "Kër gi <b>{title}</b> dañu koy far, te du feeñati ci sit bi. Jëf bii mënatul dellu.",
       "deleteBodyDetail": "Kër gi <b>{title}</b> dañu koy dindi ci sa portfey, te du feeñati ci sit bi. Jëf bii mënatul dellu.",
       "cancel": "Neenal",
-      "sentForReview": "Yónnee nañ ko administrateur agence bi ngir mu nangu ko : kër gi dina feeñ su ko nanguwee."
+      "sentForReview": "Yónnee nañ ko administrateur agence bi ngir mu nangu ko : kër gi dina feeñ su ko nanguwee.",
+      "deletePending": "{count, plural, one {# demande en attente porte sur ce bien. Elle ne pourra plus être acceptée : refusez-la pour prévenir le client.} other {# demandes en attente portent sur ce bien. Elles ne pourront plus être acceptées : refusez-les pour prévenir les clients.}}",
+      "deletePendingUnread": "Le nombre de demandes en attente sur ce bien n’a pas pu être lu."
     },
     "calendar": {
       "title": "Arminaatu kër gi",

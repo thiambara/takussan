@@ -618,7 +618,11 @@ class PayoutService
         }
 
         $bookingTypes = array_map(fn ($t) => $t->value, PayoutCalculator::BOOKING_TYPES);
-        $bookingPayments = BookingPayment::query()->with('booking:id,agency_id,property_id', 'booking.property:id,user_id')
+        $bookingPayments = BookingPayment::query()->with([
+            'booking:id,agency_id,property_id',
+            // TCK-3247 — le bien supprimé compris, comme la préparation : ses encaissements restent dus à son bailleur.
+            'booking.property' => fn ($q) => $q->withTrashed()->select(['id', 'user_id']),
+        ])
             ->whereIn('id', $bookingIds)->get()->keyBy('id');
         foreach ($bookingIds as $id) {
             $payment = $bookingPayments->get($id);
@@ -639,7 +643,8 @@ class PayoutService
         // TCK-2154 (P200.02) — un acompte à rembourser au client ne se reverse pas au bailleur.
         $this->assertNotHeldForRefund($bookingIds);
 
-        $bills = ServiceProviderBill::query()->with('property:id,user_id')->whereIn('id', $billIds)->get()->keyBy('id');
+        $bills = ServiceProviderBill::query()
+            ->with(['property' => fn ($q) => $q->withTrashed()->select(['id', 'user_id'])])->whereIn('id', $billIds)->get()->keyBy('id');
         foreach ($billIds as $id) {
             $bill = $bills->get($id);
             if ($bill === null

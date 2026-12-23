@@ -4991,6 +4991,7 @@
   },
   "payments": {
     "gateway": {
+      "bienSupprime": "This property is no longer available.",
       "button": {
         "payOnline": "Pay online",
         "payAmount": "Pay {amount}"
@@ -13437,7 +13438,8 @@
         "contreOffreDeclinee": "Counter-offer declined: the agency has been notified.",
         "annulee": "Booking cancelled."
       },
-      "sousTitreAcompte": "{count, plural, one {# in progress} other {# in progress}}, including {n, plural, one {a deposit to pay} other {# deposits to pay}} {forme, select, semaine {before {jour}} date {before {jour}} other {now}}"
+      "sousTitreAcompte": "{count, plural, one {# in progress} other {# in progress}}, including {n, plural, one {a deposit to pay} other {# deposits to pay}} {forme, select, semaine {before {jour}} date {before {jour}} other {now}}",
+      "bienSupprime": "This property is no longer available."
     },
     "fiche": {
       "enTete": {
@@ -13717,7 +13719,8 @@
           "phone": "77 123 45 67",
           "relationship_to_tenant": "e.g. Father, employer"
         }
-      }
+      },
+      "bienSupprime": "This property has been deleted: the request can no longer be accepted. Decline it to let the client know."
     },
     "feuilles": {
       "paiement": {
@@ -26102,7 +26105,7 @@
     "fieldTitle": "Title",
     "fieldPrice": "Price (FCFA)",
     "fieldDescription": "Description",
-    "phoneHint": "Your number doesn't appear on the listing: visitors reach you through Takussan.",
+    "phoneHint": "Your number isn't written in the listing text: visitors get it from the contact button.",
     "noListings": "No listing is waiting for your confirmation.",
     "spaceTitle": "Your space",
     "fieldFirstName": "Your first name",
@@ -26371,7 +26374,7 @@
       "lienPersonnel": "Personal link",
       "demande": "<strong>{count, plural, one {# search} other {# searches}}</strong> in {quartier} over the last 30 days.",
       "avantageGratuit": "Free: publishing your listings costs you nothing.",
-      "avantageNumero": "Your number is not shown: visitors reach you through Takussan.",
+      "avantageNumero": "Your number isn't written in the listing text: visitors get it from the contact button.",
       "avantageCorriger": "Fix the title, price or description before going live.",
       "aPublierTitre": "To publish",
       "voir": "View",
@@ -28235,7 +28238,9 @@
       "deleteBodyRow": "The property <b>{title}</b> will be deleted and taken off the site. This action cannot be undone.",
       "deleteBodyDetail": "The property <b>{title}</b> will be removed from your portfolio and taken off the site. This action cannot be undone.",
       "cancel": "Cancel",
-      "sentForReview": "Sent for approval to the agency administrator: the listing goes online once approved."
+      "sentForReview": "Sent for approval to the agency administrator: the listing goes online once approved.",
+      "deletePending": "{count, plural, one {# pending request concerns this property. It can no longer be accepted: decline it to let the client know.} other {# pending requests concern this property. They can no longer be accepted: decline them to let the clients know.}}",
+      "deletePendingUnread": "The number of pending requests for this property could not be read."
     },
     "calendar": {
       "title": "Property calendar",

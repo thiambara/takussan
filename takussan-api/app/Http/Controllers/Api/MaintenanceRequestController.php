@@ -68,6 +68,8 @@ class MaintenanceRequestController extends Controller
         $paginator = $query
             ->defaultSorts(...MaintenanceRequest::defaultSortsWithRelevance(...MaintenanceRequest::triParDefaut()))
             ->paginate();
+        // TCK-3249 — les biens supprimés des interventions encore suivies, en une requête pour la page.
+        MaintenanceRequest::chargerLesBiensSuivis($paginator->getCollection());
 
         // TCK-592 (P17) — « Mes interventions » montre le quartier et l'agence : comme `show()`, le
         // bien inclus vient avec son adresse, et ici avec l'agence (le front demande `agency_id`).
@@ -330,7 +332,7 @@ class MaintenanceRequestController extends Controller
         // création : sans elle, l'escalade arrivait la première, ou personne n'était prévenu.
         if ($becameUrgent) {
             $maintenanceRequest->refresh();
-            $this->sendUrgentAlert($maintenanceRequest, $maintenanceRequest->property, becameUrgent: true);
+            $this->sendUrgentAlert($maintenanceRequest, $maintenanceRequest->bienSuivi(), becameUrgent: true);
         }
 
         return $this->json([

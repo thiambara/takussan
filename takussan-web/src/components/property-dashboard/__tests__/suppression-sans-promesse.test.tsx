@@ -37,6 +37,8 @@ vi.mock('@/components/ui/toast', async (original) => ({
   useToast: () => toast,
 }));
 vi.mock('@/components/documents/AddDocumentButton', () => ({ AddDocumentButton: () => null }));
+// TCK-3245 — les demandes en attente se lisent à l'ouverture : leur propre fichier les éprouve.
+vi.mock('../DemandesEnAttenteDuBien', () => ({ DemandesEnAttenteDuBien: () => null }));
 // Le membre tient `properties.delete` : le cloisonnement a son propre fichier (TCK-587).
 vi.mock('@/hooks/useCan', () => ({ useCan: () => ({ can: true, isLoading: false }) }));
 

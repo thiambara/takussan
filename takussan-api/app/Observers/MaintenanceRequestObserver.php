@@ -76,7 +76,8 @@ class MaintenanceRequestObserver implements ShouldHandleEventsAfterCommit
             return;
         }
 
-        $property = $request->property()->first(['id', 'agency_id']);
+        // TCK-3249 — corbeille comprise : la facture d'un bien supprimé garde son agence.
+        $property = $request->property()->withTrashed()->first(['id', 'agency_id']);
         $now = now();
         $currency = $request->quote_currency ?? 'XOF';
 

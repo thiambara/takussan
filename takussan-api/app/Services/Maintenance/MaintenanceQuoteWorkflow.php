@@ -322,7 +322,7 @@ class MaintenanceQuoteWorkflow
             return $mr->lease->currency->value;
         }
 
-        if ($mr->property?->agency?->currency) {
+        if ($mr->bienSuivi()?->agency?->currency) {
             return $mr->property->agency->currency->value;
         }
 

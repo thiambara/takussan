@@ -18,7 +18,7 @@ import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useBookingCounts, useBookings, useCancelBooking } from '@/lib/queries/bookings';
-import { acomptesDus, appelDuClient, formeDeLEcheance, type AppelDuClient } from '@/lib/reservations/appel-du-client';
+import { acomptesDus, appelDuClient, demandeSansBien, formeDeLEcheance, type AppelDuClient } from '@/lib/reservations/appel-du-client';
 import { compteDuGroupe, groupeDeLUrl, GROUPES_DU_CLIENT, type GroupeDuClient, montantDansLaNature, STATUTS_DU_GROUPE } from '@/lib/reservations/liste-des-reservations';
 import { cn } from '@/lib/utils';
 import type { Booking } from '@/types/booking';
@@ -217,7 +217,7 @@ function CarteDeReservation({ b, onAnnuler }: { readonly b: Booking; readonly on
       </div>
       {appel.geste === 'contre_offre' ? (
         // La contre-offre porte ses deux gestes ; « Annuler » reste dans la fiche (trois gestes ne tiennent pas à 390).
-        <ReponseALaContreOffre bookingId={b.id} co={appel.contreOffre} devise={b.currency} className="mt-3" />
+        <ReponseALaContreOffre bookingId={b.id} co={appel.contreOffre} devise={b.currency} bienSupprime={demandeSansBien(b)} className="mt-3" />
       ) : (
         <>
           <EncartDAppel appel={appel} devise={b.currency} />
@@ -244,6 +244,7 @@ function CarteDeReservation({ b, onAnnuler }: { readonly b: Booking; readonly on
 /** L'encart d'appel : sur fond d'alerte quand un paiement presse (l'acompte), en sourdine sinon (maquette). */
 function EncartDAppel({ appel, devise }: { readonly appel: AppelDuClient; readonly devise: string | null | undefined }) {
   const t = useTranslations('bookings.client.appel');
+  const tClient = useTranslations('bookings.client');
   const f = useFormatteurs();
   const jour = useJourDeLEcheance();
   const montant = (v: number) => f.montantCourt(v, devise ?? 'XOF');
@@ -255,6 +256,8 @@ function EncartDAppel({ appel, devise }: { readonly appel: AppelDuClient; readon
     texte = t('solde', { montant: montant(appel.montant), acompte: appel.acomptePaye ? 'oui' : 'non' });
   } else if (appel.geste === 'dossier') {
     texte = t('dossier', { recues: appel.recues, total: appel.total, piece: t(`pieces.${appel.manquante}`) });
+  } else if (appel.geste === null && appel.bienSupprime) {
+    texte = tClient('bienSupprime');
   } else if (appel.geste === null && appel.dossierComplet) {
     texte = t('dossierComplet', { recues: appel.dossierComplet.recues, total: appel.dossierComplet.total });
   }

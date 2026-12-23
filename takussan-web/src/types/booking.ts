@@ -137,6 +137,8 @@ export type Booking = {
     check_in_from?: string | null;
     check_out_before?: string | null;
   };
+  /** TCK-3245 — le bien est supprimé (`property` est alors `null`) ; servi avec le bien. */
+  property_deleted?: boolean;
   customer?: {
     id: number;
     user_id?: number | null;

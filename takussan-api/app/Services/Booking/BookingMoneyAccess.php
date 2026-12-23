@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Enums\Capability;
 use App\Models\User;
+use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
 
@@ -15,7 +16,7 @@ use App\Services\Property\BailleurDuBien;
  *
  * Trois voies, et le client n'en est aucune pour le remboursement :
  *
- *   - le **bailleur direct** du bien (`properties.user_id`, s'il y est propriétaire :
+ *   - le **bailleur direct** du bien, supprimé compris (`properties.user_id`, s'il y est propriétaire :
  *     {@see BailleurDuBien}), sauf s'il est suspendu ou parti (TCK-2753) dans l'agence du bien : il
  *     reste partie, il perd les écritures (ADR-0031 §2, ADR-0108 § 5) ;
  *   - le **personnel de l'agence de la réservation** (prédicat TCK-587 `isStaffAt`, jamais
@@ -31,7 +32,7 @@ final class BookingMoneyAccess
 {
     public static function isDirectLandlord(User $user, Booking $booking): bool
     {
-        $property = $booking->property;
+        $property = ReservationsLisibles::bien($booking);
         $agencyId = self::agencyId($booking);
 
         // TCK-1718 (P160.01) — le créateur du bien n'en est bailleur que s'il y est propriétaire :
@@ -90,7 +91,7 @@ final class BookingMoneyAccess
 
     private static function agencyId(Booking $booking): ?int
     {
-        $id = $booking->agency_id ?? $booking->property?->agency_id;
+        $id = $booking->agency_id ?? ReservationsLisibles::bien($booking)?->agency_id;
 
         return $id !== null ? (int) $id : null;
     }

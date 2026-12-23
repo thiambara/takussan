@@ -7,6 +7,7 @@ import { rememberProviderPreference, useInitiatePayment, type GatewayPaymentType
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
 import type { Locale } from '@/i18n/config';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { REFUS_DITS_AU_CLIENT } from '@/lib/reservations/appel-du-client';
 
 import { checkoutEnCours } from './checkout-en-cours';
 
@@ -19,7 +20,9 @@ import { checkoutEnCours } from './checkout-en-cours';
 export function useLancerLePaiement(paymentType: GatewayPaymentType, paymentId: number) {
   const t = useTranslations('payments.gateway');
   const locale = useLocale() as Locale;
-  const messageErreur = useMessageErreurApi();
+  // TCK-3245 — le payeur d'une réservation lit que le bien n'est plus disponible, pas la consigne donnée à l'agence.
+  // La phrase est aussi dans `payments.gateway` : lire `bookings` ici l'enverrait à quatre sections qui n'en ont pas l'usage.
+  const messageErreur = useMessageErreurApi({ tables: [{ t, codes: REFUS_DITS_AU_CLIENT }] });
   const initiate = useInitiatePayment(paymentType, paymentId);
   const [erreur, setErreur] = useState<string | null>(null);
 

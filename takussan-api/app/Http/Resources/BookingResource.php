@@ -137,6 +137,11 @@ class BookingResource extends BaseResource
             ),
             'notes' => $this->notes,
             'property' => $this->whenLoaded('property', fn () => PropertyResource::make($this->property)),
+            // TCK-3245 — le bien est supprimé : `property` est alors `null`, et l'écran dit pourquoi. Jamais une requête par ligne.
+            'property_deleted' => $this->when(
+                $this->resource instanceof Booking && $this->resource->relationLoaded('property'),
+                fn (): bool => $this->property_id !== null && $this->property === null,
+            ),
             // TCK-2593 — le téléphone et l'étape de la fiche ne sortent que vers le personnel de
             // l'agence ({@see BookingCustomerFacts}) ; le client ne lit plus ni l'un ni l'autre.
             'customer' => $this->whenLoaded('customer', fn (): ?array => $this->customerCard($request)),

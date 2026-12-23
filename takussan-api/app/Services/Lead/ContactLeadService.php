@@ -28,6 +28,7 @@ use App\Services\Model\CustomerService;
 use App\Services\Model\NotificationService;
 use App\Services\Notifications\ContactSansCompte;
 use App\Services\Property\PrimaryPropertyContact;
+use App\Services\Radar\RadarMandateTakeBack;
 use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -162,16 +163,19 @@ class ContactLeadService
      */
     public function forProperty(Property $property, array $data, Request $request): PropertyContactLead
     {
-        $recipients = $this->recipientsFor($property);
-        if ($recipients->isEmpty()) {
-            $this->refuseUnavailable();
-        }
+        [$lead, $recipients] = DB::transaction(function () use ($property, $data, $request): array {
+            $property = self::relireSousVerrou($property);
+            $recipients = $this->recipientsFor($property);
+            if ($recipients->isEmpty()) {
+                $this->refuseUnavailable();
+            }
 
-        $lead = PropertyContactLead::create($this->attributes($data, $request) + [
-            'property_id' => $property->id,
-            'agency_id' => $property->agency_id,
-            'recipient_user_id' => PrimaryPropertyContact::for($property)?->id,
-        ]);
+            return [PropertyContactLead::create($this->attributes($data, $request) + [
+                'property_id' => $property->id,
+                'agency_id' => $property->agency_id,
+                'recipient_user_id' => PrimaryPropertyContact::for($property)?->id,
+            ]), $recipients];
+        });
 
         $this->dispatch($lead, $recipients);
 
@@ -201,17 +205,32 @@ class ContactLeadService
      */
     public function recordClick(Property $property, ContactLeadChannel $channel, ?string $source, ?string $medium, Request $request): PropertyContactLead
     {
-        return PropertyContactLead::create([
-            'property_id' => $property->id,
-            'agency_id' => $property->agency_id,
-            'recipient_user_id' => PrimaryPropertyContact::for($property)?->id,
-            'channel' => $channel,
-            'source' => $source,
-            'medium' => $medium,
-            'locale' => app()->getLocale(),
-            'ip' => $request->ip(),
-            'user_agent' => mb_substr((string) $request->userAgent(), 0, 255), // P124.03 (TCK-1256) : en caractères, jamais au milieu d'un UTF-8
-        ]);
+        return DB::transaction(function () use ($property, $channel, $source, $medium, $request): PropertyContactLead {
+            $property = self::relireSousVerrou($property);
+
+            return PropertyContactLead::create([
+                'property_id' => $property->id,
+                'agency_id' => $property->agency_id,
+                'recipient_user_id' => PrimaryPropertyContact::for($property)?->id,
+                'channel' => $channel,
+                'source' => $source,
+                'medium' => $medium,
+                'locale' => app()->getLocale(),
+                'ip' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 255), // P124.03 (TCK-1256) : en caractères, jamais au milieu d'un UTF-8
+            ]);
+        });
+    }
+
+    /**
+     * TCK-3239 (ADR-0079, amendement du 2026-10-30, § 3) — le bien tel qu'il est au moment d'écrire, et non au début de la
+     * requête : la reprise d'un mandat ({@see RadarMandateTakeBack}) change son espace et son titulaire, et ne réécrit que les
+     * demandes déjà en base. Le verrou partagé attend une reprise en cours ; celle qui commence attend notre commit, et voit la
+     * demande. À appeler dans une transaction.
+     */
+    private static function relireSousVerrou(Property $property): Property
+    {
+        return Property::withTrashed()->with(PrimaryPropertyContact::eagerLoads())->whereKey($property->getKey())->sharedLock()->firstOrFail();
     }
 
     public function markHandled(PropertyContactLead $lead, User $actor): PropertyContactLead

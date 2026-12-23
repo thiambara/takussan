@@ -18,6 +18,7 @@ use App\Services\Model\MaintenanceRequestService;
 use App\Services\Property\PropertyModerationNotifier;
 use App\Services\Property\PropertyRewriteModeration;
 use App\Services\Property\SimilarPropertiesService;
+use App\Services\Radar\MandatedProperty;
 
 class PropertyObserver
 {
@@ -123,6 +124,8 @@ class PropertyObserver
      */
     public function updating(Property $property): void
     {
+        // TCK-3233 — avant l'exemption de la modération : approuver un bien ne lève pas le STOP de son annonceur.
+        $this->guardAdvertiserOptOut($property);
         $this->guardListingQuota($property);
 
         if (Property::moderationGateBypassed()) {
@@ -155,6 +158,12 @@ class PropertyObserver
         }
 
         app(QuotaResolver::class)->assertCanCreateActiveListing($property->agency_id);
+    }
+
+    /** TCK-3233 (ADR-0079 amendé) — le bien sous mandat d'un annonceur qui a dit STOP ne se rapproche plus de l'affichage. */
+    private function guardAdvertiserOptOut(Property $property): void
+    {
+        abort_code_if($this->movesTowardPublic($property) && MandatedProperty::optedOut([$property]) !== [], 422, MandatedProperty::OPTED_OUT);
     }
 
     private function guardPlatformHold(Property $property): void
@@ -304,13 +313,12 @@ class PropertyObserver
     }
 
     /**
-     * P130.03 (TCK-1330) — une intervention ne survit pas à son bien. La policy et `scopeVisibleTo`
-     * ne laissent passer l'équipe que par le bien, que la suppression douce rend nul : l'agence ne
-     * la voyait plus, le locataire la voyait encore ouverte, et plus personne ne la close.
+     * P130.03 (TCK-1330) — une intervention ouverte ne survit pas à son bien. L'équipe ne la lisait plus,
+     * le locataire la voyait encore ouverte, et plus personne ne la close.
      *
      * Annulées : celles que la machine d'état laisse aller à `cancelled`. Une intervention
      * `completed` n'y va pas (travaux faits, en attente du demandeur) ; la clôture automatique la
-     * ferme. Chaque annulation passe par `transition()` (l'événement prévient prestataire et
+     * ferme, et l'équipe, le bailleur et le prestataire la suivent jusque-là (TCK-3249). Chaque annulation passe par `transition()` (l'événement prévient prestataire et
      * demandeur) et laisse sa trace, motif compris.
      */
     private function cancelOpenMaintenance(Property $property): void

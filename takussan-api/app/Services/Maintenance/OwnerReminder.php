@@ -117,7 +117,7 @@ class OwnerReminder
      */
     private function reachableOwner(MaintenanceRequest $mr): ?User
     {
-        $property = $mr->property;
+        $property = $mr->bienSuivi();
         $owner = $property?->owner;
         if ($property === null || $owner === null || ! BailleurDuBien::est($owner, $property->user_id, $property->agency_id)) {
             return null;

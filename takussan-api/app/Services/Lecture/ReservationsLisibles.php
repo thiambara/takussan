@@ -3,6 +3,7 @@
 namespace App\Services\Lecture;
 
 use App\Models\Booking;
+use App\Models\Property;
 use App\Models\User;
 use App\Policies\BasePolicy;
 use App\Services\Membership\MembershipCapabilityResolver;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
  *  1. le créateur, tant que la réservation est hors agence ou qu'il est encore membre de son agence
  *     (P218.03, TCK-2196) — le client du tunnel public garde la sienne par la branche 3 ;
  *  2. le bailleur du bien, de tout statut ({@see BailleurDuBien}, TCK-1930 : plus l'agent qui l'a
- *     saisi, jugé au titre du personnel) ;
+ *     saisi, jugé au titre du personnel), bien supprimé compris (TCK-3243, ADR-0138 amendé) ;
  *  3. le client rattaché (le compte de la fiche `customer_id`) ;
  *  4. le personnel de l'agence de la réservation, celle de son profil actif (TCK-587).
  */
@@ -43,7 +44,7 @@ final class ReservationsLisibles
             $q->where(fn (Builder $a) => $a->where($q->qualifyColumn('created_by_id'), $user->id)
                 ->where(fn (Builder $m) => $m->whereNull($agence)->orWhereIn($agence, $memberAgencyIds)))
                 // 2.
-                ->orWhereHas('property', fn (Builder $p) => BailleurDuBien::restreindre($p, $user))
+                ->orWhereHas('property', fn (Builder $p) => BailleurDuBien::restreindre($p->withTrashed(), $user))
                 // 3.
                 ->orWhereHas('customer', fn (Builder $c) => $c->where('user_id', $user->id));
             // 4.
@@ -55,7 +56,7 @@ final class ReservationsLisibles
 
     public static function peut(User $user, Booking $booking): bool
     {
-        $property = $booking->property;
+        $property = self::bien($booking);
 
         return $user->agitEnConsole()
             // 1.
@@ -66,5 +67,20 @@ final class ReservationsLisibles
             || ($booking->customer !== null && (int) $booking->customer->user_id === (int) $user->id)
             // 4.
             || AgenceDuLecteur::personnel($user, $booking->agency_id);
+    }
+
+    /**
+     * TCK-3243 (ADR-0138, amendement du 2026-12-23) — le bien de la réservation, corbeille comprise : la forme de
+     * {@see InventairesLisibles}. Chargée à `null` (un bien en corbeille, sous `SoftDeletes`) ou absente, la relation se relit
+     * sans être reposée sur le modèle. `BookingPolicy` et `BookingMoneyAccess` lisent le bien par ici aussi.
+     */
+    public static function bien(Booking $booking): ?Property
+    {
+        if ($booking->property_id === null) {
+            return null;
+        }
+
+        return ($booking->relationLoaded('property') ? $booking->property : null)
+            ?? Property::withTrashed()->find($booking->property_id);
     }
 }

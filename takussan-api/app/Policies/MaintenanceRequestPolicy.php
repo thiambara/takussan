@@ -51,7 +51,7 @@ class MaintenanceRequestPolicy extends BasePolicy
 
         return $user->agitEnConsole()
             || $this->isAssignedProvider($user, $model)
-            || $this->principalWrites($user, $model->property);
+            || $this->principalWrites($user, $model->bienSuivi());
     }
 
     /**
@@ -66,7 +66,7 @@ class MaintenanceRequestPolicy extends BasePolicy
         return $user->agitEnConsole()
             || $this->requesterMayAct($user, $request)
             || $this->isAssignedProvider($user, $request)
-            || self::isPrincipalFor($user, $request->property);
+            || self::isPrincipalFor($user, $request->bienSuivi());
     }
 
     /**
@@ -125,7 +125,7 @@ class MaintenanceRequestPolicy extends BasePolicy
             return false;
         }
 
-        return ($this->requesterMayAct($user, $request) || $this->principalWrites($user, $request->property))
+        return ($this->requesterMayAct($user, $request) || $this->principalWrites($user, $request->bienSuivi()))
             && $this->transitionTo($user, $request, $target);
     }
 
@@ -162,7 +162,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function viewQuote(User $user, MaintenanceRequest $request): bool
     {
-        return $this->actAsProvider($user, $request) || self::isPrincipalFor($user, $request->property);
+        return $this->actAsProvider($user, $request) || self::isPrincipalFor($user, $request->bienSuivi());
     }
 
     /**
@@ -175,12 +175,12 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function viewCompletionReport(User $user, MaintenanceRequest $request): Response
     {
-        if ($this->actAsProvider($user, $request) || self::isTeamPrincipalFor($user, $request->property)) {
+        if ($this->actAsProvider($user, $request) || self::isTeamPrincipalFor($user, $request->bienSuivi())) {
             return Response::allow();
         }
 
         $inTheCircle = $this->view($user, $request)
-            || app(ProviderEligibility::class)->isAssignable($user, $request->property);
+            || app(ProviderEligibility::class)->isAssignable($user, $request->bienSuivi());
 
         return $inTheCircle ? Response::deny() : Response::denyAsNotFound();
     }
@@ -194,9 +194,9 @@ class MaintenanceRequestPolicy extends BasePolicy
     {
         if ($request->status === MaintenanceStatus::AwaitingOwner) {
             return $user->agitEnConsole()
-                || ($request->property !== null
-                    && BailleurDuBien::est($user, $request->property->user_id, $request->property->agency_id)
-                    && $this->landlordWrites($user, $request->property->user_id, $request->property->agency_id));
+                || ($request->bienSuivi() !== null
+                    && BailleurDuBien::est($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id)
+                    && $this->landlordWrites($user, $request->bienSuivi()->user_id, $request->bienSuivi()->agency_id));
         }
 
         return $this->manageQuotes($user, $request);
@@ -212,8 +212,8 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function remindOwner(User $user, MaintenanceRequest $request): bool
     {
-        return self::isTeamPrincipalFor($user, $request->property)
-            && $user->canActAt(Capability::MaintenanceAssign, $request->property->agency);
+        return self::isTeamPrincipalFor($user, $request->bienSuivi())
+            && $user->canActAt(Capability::MaintenanceAssign, $request->bienSuivi()->agency);
     }
 
     /**
@@ -224,8 +224,8 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function manageQuoteAlternatives(User $user, MaintenanceRequest $request): bool
     {
-        return self::isTeamPrincipalFor($user, $request->property)
-            && $user->canActAt(Capability::MaintenanceAssign, $request->property->agency);
+        return self::isTeamPrincipalFor($user, $request->bienSuivi())
+            && $user->canActAt(Capability::MaintenanceAssign, $request->bienSuivi()->agency);
     }
 
     /**
@@ -235,7 +235,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function viewJournal(User $user, MaintenanceRequest $request): bool
     {
-        return self::isTeamPrincipalFor($user, $request->property);
+        return self::isTeamPrincipalFor($user, $request->bienSuivi());
     }
 
     /**
@@ -250,7 +250,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function actAsPrincipal(User $user, MaintenanceRequest $request): bool
     {
-        $property = $request->property;
+        $property = $request->bienSuivi();
         if (! $this->principalWrites($user, $property)) {
             return false;
         }
@@ -291,8 +291,8 @@ class MaintenanceRequestPolicy extends BasePolicy
 
             if ($actor === MaintenanceStateMachine::ACTOR_PRINCIPAL
                 && $target === MaintenanceStatus::Closed
-                && self::isTeamPrincipalFor($user, $request->property)
-                && ! $user->canActAt(Capability::MaintenanceClose, $request->property->agency)) {
+                && self::isTeamPrincipalFor($user, $request->bienSuivi())
+                && ! $user->canActAt(Capability::MaintenanceClose, $request->bienSuivi()->agency)) {
                 continue;
             }
 
@@ -313,7 +313,7 @@ class MaintenanceRequestPolicy extends BasePolicy
         if ($this->isAssignedProvider($user, $request)) {
             $actors[] = MaintenanceStateMachine::ACTOR_PROVIDER;
         }
-        if ($this->principalWrites($user, $request->property)) {
+        if ($this->principalWrites($user, $request->bienSuivi())) {
             $actors[] = MaintenanceStateMachine::ACTOR_PRINCIPAL;
         }
         // P248.01 (TCK-2374) — le demandeur au bail fini n'est plus acteur : la matrice ne lui donne
