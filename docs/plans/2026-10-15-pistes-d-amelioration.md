@@ -3340,7 +3340,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations
 - Réf : P255.08
-- Statut : validé — le reste de TCK-3123 : le texte des relances de réclamation s'efface au même moment que celui du message d'accord ; test : après le passage qui vide l'accord, aucune relance de l'annonceur ne garde son texte
+- Statut : fait · TCK-3189
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Radar/PublishClaimedRadarListings.php:72-81`, `takussan-api/app/Services/Radar/RadarPurger.php`, `takussan-api/app/Services/Radar/RadarListingIntake.php:221-245`
 - Constat :
@@ -3353,6 +3353,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 9d55e4841, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; points 1 et 3 seulement, le point 2 touche à des données personnelles et reste au porteur ; statut précédent : « retenu · à valider — V3 : effacement du texte des relances, qui porte un lien personnel ».
 - Mesure (2026-12-23, 4c33ff331, implementeur) : tests écrits avant le correctif : erreur imprévue durable → job remis en file sans attente ; même annonce d'Expat-Dakar avec et sans `www.` → deux fiches, à la saisie comme à la collecte → reprises à 10, 60 puis 300 s ; une seule fiche, les empreintes déjà écrites restent reconnues sous les deux formes et ne changent pas ; la page se lit à l'hôte saisi. `PublishClaimedRadarListingsTest`, `RadarListingStoreTest`, `RadarCrawlTest` et `RadarSitemapCrawlTest` verts ; six ablations, au moins 1 rouge chacune.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « fait · TCK-3123 — reste : (2) V3, l'effacement du texte des relances de réclamation, au porteur ».
+- Mesure (2026-12-23, aa5809671, implementeur) : tests écrits avant le correctif : après la purge qui vide l'accord, le texte des relances reste → il s'efface au même passage, et celui d'un message déjà vidé est rattrapé. `RadarPurgeTest` et `RadarPurgePublishedTest` : 40 verts ; trois ablations, au moins 1 rouge chacune.
 
 ## Angle 256 — Référencement et pages de lieu
 
