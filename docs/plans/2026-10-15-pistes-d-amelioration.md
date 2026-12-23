@@ -5902,7 +5902,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Évaluer un modèle pour un usage coupé n'appelle aucun modèle, conclut à un échec, et bloque ensuite l'affectation de ce modèle
 - Réf : P274.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : refuser l'évaluation d'un usage coupé, ou la laisser passer outre la coupure
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Ai/AiGateway.php:474-476`, `takussan-api/app/Services/Ai/Evaluation/EvaluationRunner.php:127-140`, `takussan-api/app/Http/Controllers/Api/Admin/AiRoleController.php:51-61`, `takussan-web/src/components/admin/super/ai/AiChainDialog.tsx`
 - Constat :
@@ -5914,10 +5914,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'évaluation complète passe par le même code : un usage coupé y sortirait « Sous la référence » (déduit, à vérifier).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : refuser l'évaluation d'un usage coupé avec un code qui le dit, ou laisser l'évaluation passer outre le coupe-circuit. Dans les deux cas, un refus de la passerelle ne doit pas devenir un verdict. Test : usage coupé → aucune évaluation « sous la référence ».
+- Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiGateway::admit`, `EvaluationRunner::run`, `AiRoleController::update` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs) → usage coupé, `modele-b` évalué : 202, `done`, `below_baseline` vrai, verdict `ai.eval.failures`, score 0, une ligne `refused` / `kill_switch` sans modèle ; l'affectation rend 422 `ai.evaluation_below_baseline`, et encore après rétablissement. Le « à vérifier » est tranché : l'évaluation complète rend le même verdict pour l'usage coupé (`below_baseline` vrai, score 0). Une nuance : un autre usage du rôle, non coupé, est bien joué et payé ; un seul usage coupé suffit à condamner le candidat. Tout le constat tient. Classement : V7, ADR-0076 § 5 place la coupure avant tout appel sans dire ce que devient une évaluation ; refuser avec un code et un texte neufs, ou jouer un usage que quelqu'un a coupé, est un choix.
 
 ### Une seule erreur 500 du fournisseur fait perdre toute l'évaluation complète, scores et coûts déjà payés compris
 - Réf : P274.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Ai/RunAiEvaluation.php:71-81,115-130`, `takussan-api/app/Services/Ai/Evaluation/EvaluationRunner.php:128-133`, `takussan-api/app/Console/Commands/AiEval.php:92-99`
 - Constat :
@@ -5928,10 +5929,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La confirmation suivante annonce « environ 1 $ par passage » au lieu du dernier coût, faute de rapport (lu).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : compter l'erreur d'un cas comme un échec de ce cas, ou au moins garder les usages déjà joués, comme la commande. Test : le second usage lève → le rapport du premier et son coût restent lisibles.
+- Mesure (2026-12-23, 1a9025f40, mesureur) : relu `RunAiEvaluation::suite` et `handle`, `EvaluationRunner::run`, `AiEval::handle`, `HandlesFailoverErrors` du SDK et `AiEvaluationSuitePanel` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs) → deux usages, le premier réussi à 2 $, le second en erreur : `failed`, rapport nul, coût nul, avec `ai.provider_unavailable` sur 500, `ai.request_rejected` sur 400, `ai.provider_auth` sur 401 ; l'appel payé reste au journal. `ai:eval --all`, sur le même cas, imprime le rapport et le coût du premier, nomme le second en erreur et sort en échec. Une nuance : 502, 503, 504 et 429 ne perdent rien, le SDK les rend rattrapables et le cas compte comme échoué. Le constat tient. Classement : A1, le job écrit jouer « ce que joue `ai:eval --all` » et TCK-2459 veut lire le score, la référence et le coût de chaque usage ; le correctif attendu fait comme la commande : `suite()` attrape l'erreur usage par usage et joue les suivants, l'évaluation finit `failed` avec le premier `error_code`, mais garde le rapport des usages joués, que l'écran affiche sous son message d'échec actuel ; la confirmation ne cite un dernier coût que pour un passage `done` ; ni texte neuf, ni changement pour l'évaluation d'un candidat.
 
 ### Chaque modèle de secours ajouté raccourcit le temps de tous les maillons, jusqu'à 5 secondes, sans que la console le dise
 - Réf : P274.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : afficher le délai par maillon, ou borner la longueur de la chaîne
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Ai/Agents/FilResume.php:29-35`, `takussan-api/app/Ai/Agents/PlaceTextDraft.php:29-35`, `takussan-api/app/Ai/Agents/RadarConsentMessage.php:35-41`, `takussan-api/app/Ai/Agents/RadarExtraction.php:61-67`, `takussan-api/app/Http/Requests/Api/Admin/UpdateAiRoleRequest.php:25`
 - Constat :
@@ -5946,10 +5948,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Pour les deux usages joués dans une requête web, cinq maillons avec attente feraient 75 s, au-delà des 60 s de PHP (déduit, à vérifier).
   - Établi comment : lecture, puis calcul des délais par les vraies classes ; aucun appel lent n'a été joué.
 - Piste : afficher dans la chaîne le délai laissé à chaque maillon, ou borner la longueur par rôle selon un délai utile. Donner à l'évaluation le délai de la chaîne visée. Test : aucune chaîne acceptée ne laisse à un maillon moins que ce délai.
+- Mesure (2026-12-23, 1a9025f40, mesureur) : relu `timeout()` des dix agents qui le bornent et `UpdateAiRoleRequest` ; délais recalculés par les vraies classes de 1 à 5 maillons, `PUT` d'une chaîne de cinq, `SELECT` sur `ai_calls` de la base de dev → 60, 25, 13, 7, 5 s pour les quatre agents du fil ; 30, 10, 5, 5, 5 s pour le texte d'un lieu et le message d'accord ; 65, 27, 15, 8, 5 s pour l'extraction, la lecture des accords, les cibles de la demande et les alias de recherche, que le constat ne citait pas ; cinq maillons : 200, sans avertissement. Résumés réussis : 2, 8,8 s en moyenne, 13,7 s au plus, donc trois maillons coupent déjà le plus long. Le « à vérifier » reste un calcul : 5 × (5 + 10) = 75 s au pire, face à `max_execution_time = 60` (lu, `docker/php.ini`) ; aucun appel lent joué. Le partage et le plancher de 5 s sont voulus et écrits dans `RadarExtraction::timeout` ; c'est le silence de la console qui tient. Classement : V7, un délai affiché est un texte neuf, une borne retire un réglage permis, et le délai utile de chaque rôle n'est écrit nulle part.
 
 ### Un modèle forcé échappe à l'évaluation : il se pose malgré un score sous la référence, et l'évaluation complète note un autre modèle que celui qui répond
 - Réf : P274.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : motif exigé ou simple avertissement pour forcer un modèle sous la référence
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AiUsageController.php:66-76`, `takussan-api/app/Services/Ai/Evaluation/EvaluationRunner.php:103-110`, `takussan-api/app/Jobs/Ai/RunAiEvaluation.php:107-130`
 - Constat :
@@ -5959,10 +5962,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - ADR-0076 § 4 prévoit de forcer un modèle « par exemple pour en essayer un » (lu). Passer outre le score peut donc être voulu ; noter un autre modèle, non.
   - Établi comment : lecture, puis requêtes HTTP et un appel de la passerelle.
 - Piste : l'évaluation complète lit le modèle forcé de l'usage. Pour le forçage, au porteur de choisir entre le même motif exigé et un simple avertissement. Test : usage forcé → le modèle noté est celui que joue `AiGateway`.
+- Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiUsageController::update`, `ModelResolver::chainFor`, `EvaluationRunner::run`, `RunAiEvaluation::suite` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs) → `modele-b` évalué sous la référence : l'affecter rend 422 `ai.evaluation_below_baseline`, le forcer rend 200 sans motif ; l'évaluation complète note ensuite `modele-a`, verdict nul, `below_baseline` faux, et l'appel réel suivant part chez `modele-b`. Le constat tient en entier. L'évaluation complète seule serait A1 : le job écrit jouer chaque usage « sur sa chaîne en place », il suffit de passer le réglage de l'usage à `chainFor`. Classement : V7 pour le forçage, ADR-0076 § 4 le prévoit pour essayer un modèle et aucun texte ne lui applique le cliquet.
 
 ### L'évaluation d'un candidat ne se retrouve plus une fois le dialogue fermé, alors qu'elle peut durer trente minutes
 - Réf : P274.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : relire à l'ouverture une évaluation passée, par une lecture neuve de l'API
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/super/ai/AiChainDialog.tsx:65,91-94,116-133,203`, `takussan-web/src/components/admin/super/ai/AiRolesPanel.tsx:167-169`, `takussan-api/routes/api/admin-ai.php:28-29`
 - Constat :
@@ -5973,10 +5977,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'API, elle, s'en souvient : elle refuse l'affectation au nom d'un score que l'écran ne sait plus montrer (lu, `AiEvaluationRun::latestFor`).
   - Établi comment : lecture ; écran non joué.
 - Piste : rendre la dernière évaluation d'un couple rôle et candidat, et la relire à l'ouverture. N'oublier le résultat que si le premier maillon change. Test : évaluer, fermer, rouvrir → le résultat est là, sans nouvel appel.
+- Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiChainDialog`, `AiRolesPanel`, `AiEvaluationController`, `routes/api/admin-ai.php` ; test Vitest temporaire (retiré) sur le vrai dialogue, API doublée → verdict affiché, maillon de secours retiré : le verdict disparaît alors que le premier maillon n'a pas changé ; dialogue fermé puis rouvert : aucun verdict, aucune relecture. Relancer pendant l'évaluation rend 409 (lu, et tenu par `AdminAiEvaluationsTest`). Le constat tient. L'effacement au retrait d'un secours serait A1 seul : le commentaire du code n'annonce caduque que l'évaluation d'un premier maillon modifié. Classement : V7, rouvrir sur un résultat passé est un comportement visible neuf, et il faut dire jusqu'à quel âge et pour quel plafond de jetons ce résultat vaut encore.
 
 ### Un modèle réglé dans la console puis sorti de la configuration continue d'être appelé, coûte zéro au plafond, et aucun écran ne le signale
 - Réf : P274.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : signaler un modèle sans tarif, ou refuser de l'appeler
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Ai/AiGateway.php:242-250`, `takussan-api/app/Services/Ai/AiBudget.php:63-70`, `takussan-api/app/Http/Controllers/Api/Admin/AiDashboardController.php:41`, `takussan-api/app/Services/Ai/AiModelCatalogue.php:51-70`
 - Constat :
@@ -5987,10 +5992,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Aucune chaîne n'est réglée en base de dev (mesuré). Le cas attend donc le premier réglage.
   - Établi comment : lecture, puis test sur la base de test.
 - Piste : compter `model_unpriced` au tableau de bord et marquer le rôle ou l'usage en alerte. Au porteur de dire si la passerelle doit refuser un tel maillon. Test : maillon sans tarif → la console le signale.
+- Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiGateway::spendWarning`, `AiBudget`, `AiDashboardController`, `AiModelCatalogue` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs) → chaîne en base sur un modèle sans tarif, plafond global 0,01 $, trois appels d'un million de jetons : trois `success`, coût nul, avertissement `model_unpriced`, dépense du jour « 0 », `provider_rejections` 0 ; le rôle rend le modèle sans marque, et le catalogue ne le contient pas. Base de dev : aucune chaîne réglée, aucun modèle ajouté ni forcé. Le constat tient. Classement : V7, `AdminAiDashboardTest` fige que `model_unpriced` ne compte pas comme un défaut du fournisseur ; il faut donc une alerte et un texte neufs, et refuser le maillon couperait un usage qui répond.
 
 ### L'extraction du Radar et la lecture des accords passent par le rôle Vision, mais la console ne le montre pas et reste au vert quand il ne peut pas marcher
 - Réf : P274.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire dans la console qu'un usage échoue sur ses seules captures
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AiUsageController.php:37-49`, `takussan-api/app/Services/Ai/AiGateway.php:528-533`, `takussan-web/src/components/admin/super/ai/incoherences.ts:36-68`
 - Constat :
@@ -5999,10 +6005,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Rôle `vision` sur un fournisseur sans clé : l'usage reste « Actif », le bandeau et le point de l'onglet restent muets, alors que chaque capture échouerait. Seule la colonne État du rôle dit « Fournisseur sans clé » (lu).
   - Établi comment : lecture, et la réponse de `GET /api/admin/ai/usages` avec un rôle `vision` sans clé.
 - Piste : rendre avec chaque usage tous les rôles qu'il peut jouer, et y appliquer l'alerte. Test : rôle `vision` sans fournisseur prêt → l'usage à captures est signalé.
+- Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiGateway::roleFor`, `AiUsageController::index`, `incoherences.ts`, `EnTeteDeLIa`, et cherché `AttachmentsUseVision` sous `app/Ai` (deux usages : extraction et lecture des accords) ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs), et appel des fonctions pures du front dans un test Vitest temporaire (retiré) → rôle `vision` sur un fournisseur sans clé : l'usage à captures rend `role` `extraction` et sa seule chaîne de texte, sans mention de `vision` ; une capture échoue en `ai.providers_unavailable`, journal `vision` / `ai.provider_key_missing` ; usages en incohérence 0, rôles en incohérence 0, alors que la chaîne `vision` est reconnue sans fournisseur prêt. Le constat tient. Classement : V7, la phrase du bandeau dit que l'usage « échoue à chaque appel », ce qui serait faux ici puisque le texte passe ; il faut une phrase neuve et décider si le point d'alerte s'allume pour une panne partielle.
 
 ### « Tester la connexion » envoie du texte au modèle le moins cher, même si c'est un modèle de transcription
 - Réf : P274.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V4 et V7 : dire ce que fait un modèle demande une colonne, ou un autre test de la clé
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/AiProviderController.php:30-54`, `takussan-api/app/Services/Ai/AiModelCatalogue.php:81-91`, `takussan-api/app/Services/Ai/AiProviderCatalogue.php:150-166`
 - Constat :
@@ -6012,6 +6019,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le même modèle s'affecte aussi au rôle Rédaction, sans refus (mesuré : 200). Le contrôle porte sur le fournisseur, pas sur le modèle ; c'est écrit dans le code.
   - Établi comment : lecture, puis requêtes HTTP de test ; aucun appel réel.
 - Piste : dire au catalogue ce que fait un modèle (texte, transcription, embeddings), et choisir le modèle du test en conséquence. À défaut, tester la clé sans jouer de modèle. Test : seul un modèle de transcription au catalogue → pas d'appel de texte.
+- Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiProviderController::test`, `AiModelCatalogue::cheapestModel`, `AiProviderCatalogue::servesRole`, `config/ai.php` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs) → seul modèle d'OpenAI au catalogue, prévu pour transcrire : le test lui envoie « OK ? » par un agent de texte, ligne `socle.test_connexion` / `redaction` ; avec un modèle de texte plus cher à côté, il choisit encore le premier ; ce modèle s'affecte au rôle Rédaction, 200. Le refus par un vrai modèle de transcription reste non vérifié : aucun appel réel n'est permis ici. Le reste du constat tient. Classement : V4, `ai_models` ne dit pas ce que fait un modèle, il faudrait une colonne ; et V7, tester la clé sans jouer de modèle change ce que le bouton prouve.
 
 ### L'argent des évaluations n'entre ni dans un plafond ni dans l'onglet Coûts, et le coût affiché oublie les réponses payées mais inexploitables
 - Réf : P274.09
