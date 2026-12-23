@@ -4,7 +4,7 @@ title: "Le lien de paiement nomme le logement même quand le bien est supprimé"
 status: done
 phase: P1
 family: back
-estimate: XS
+estimate: S
 wave: null
 created: 2026-12-23
 updated: 2026-12-23

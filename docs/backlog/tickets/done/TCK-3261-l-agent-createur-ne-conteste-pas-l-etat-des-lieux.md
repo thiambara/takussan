@@ -4,7 +4,7 @@ title: "L'agent qui a saisi le bien ne conteste pas l'état des lieux au nom du 
 status: done
 phase: P1
 family: back
-estimate: XS
+estimate: S
 wave: null
 created: 2026-12-23
 updated: 2026-12-23

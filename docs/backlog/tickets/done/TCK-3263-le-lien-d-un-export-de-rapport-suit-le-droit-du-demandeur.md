@@ -4,7 +4,7 @@ title: "Le lien d'un export de rapport se ferme quand le demandeur perd son droi
 status: done
 phase: P1
 family: back
-estimate: XS
+estimate: S
 wave: null
 created: 2026-12-23
 updated: 2026-12-23
