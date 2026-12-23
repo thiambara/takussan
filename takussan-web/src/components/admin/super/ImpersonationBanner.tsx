@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Eye } from 'lucide-react';
 
@@ -18,7 +18,10 @@ function ficheDeLaCible(id: number | null | undefined): string {
  * la cible). Non masquable : cible, « lecture seule », heure de fin, « Quitter ».
  *
  * À l'échéance, la session se termine d'elle-même : les cookies tombent et l'opérateur revient à
- * la console. La session est lue sur `GET /api/impersonation/current` — jamais dans un stockage du
+ * la console. TCK-3174 (P254.02) — il y revient aussi quand la session finit ailleurs (cible bloquée,
+ * sessions révoquées, témoin échu) : la lecture courante passe d'une session à `null`, et rester
+ * laisserait ses données à l'écran sans la bannière. Le retour est un chargement complet : il vide le
+ * cache de requêtes. La session est lue sur `GET /api/impersonation/current` — jamais dans un stockage du
  * navigateur.
  */
 export function ImpersonationBanner() {
@@ -28,20 +31,32 @@ export function ImpersonationBanner() {
   const quitter = useQuitterImpersonation();
 
   const fin = session ? new Date(session.expires_at).getTime() : Number.NaN;
-  const cible = session?.target.id;
+
+  // La session vue ouverte par cette page, tant que l'opérateur n'en est pas revenu.
+  const suivie = useRef<{ readonly cible: number | null } | null>(null);
+  const revenir = () => {
+    if (!suivie.current) return;
+    const { cible: id } = suivie.current;
+    suivie.current = null;
+    window.location.assign(ficheDeLaCible(id));
+  };
+  const terminer = () => quitter.mutate(undefined, { onSettled: revenir });
+
+  useEffect(() => {
+    if (session) suivie.current = { cible: session.target.id };
+    else if (session === null) revenir();
+  }, [session]);
 
   useEffect(() => {
     if (!Number.isFinite(fin)) return;
     const minuterie = window.setTimeout(
-      () => {
-        quitter.mutate(undefined, { onSettled: () => window.location.assign(ficheDeLaCible(cible)) });
-      },
+      terminer,
       Math.max(0, fin - Date.now()),
     );
     return () => window.clearTimeout(minuterie);
-    // `quitter` change d'identité à chaque rendu : la minuterie ne dépend que de l'échéance.
+    // `terminer` change d'identité à chaque rendu : la minuterie ne dépend que de l'échéance.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fin, cible]);
+  }, [fin]);
 
   if (!session) return null;
 
@@ -62,9 +77,7 @@ export function ImpersonationBanner() {
       </div>
       <button
         type="button"
-        onClick={() =>
-          quitter.mutate(undefined, { onSettled: () => window.location.assign(ficheDeLaCible(cible)) })
-        }
+        onClick={terminer}
         disabled={quitter.isPending}
         // Pastille PLEINE et inversée : l'encre du bandeau posée en fond, l'ocre en texte (5,95:1,
         // mesuré le 2026-08-27 ; le voile `warning-foreground/15` mesurait 4,32:1).
