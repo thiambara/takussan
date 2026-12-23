@@ -348,7 +348,7 @@ voie d'écriture (angle 13, puis 47).
 | 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | fait |
 | 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | fait |
 | 271 | Liens porteurs dont l'objet est supprimé en douceur ou sort de l'agence (`GestesParLien`, `LeasePaymentLinkService`, favoris partagés, agenda, invitations, désinscriptions, hors du partage de document) : 500 sur une relation nulle, objet supprimé encore servi, lien que plus personne ne peut révoquer — né de P260.02 et P260.04 | fait |
-| 272 | Lignes créées avant leur fichier, hors transaction (`BookingDossierService`, `KycWorkflowService`, `BankStatementController`, `PayoutMethodService`, contrôleurs de profil sous `takussan-api/app/Http/Controllers/Api/Me`), et fichiers écrits dans une transaction défaite, quand le disque des médias échoue : ligne sans fichier, doublon au nouvel essai, fichier sans ligne que `media:cleanup` ne voit pas — né de P260.06 | à faire |
+| 272 | Lignes créées avant leur fichier, hors transaction (`BookingDossierService`, `KycWorkflowService`, `BankStatementController`, `PayoutMethodService`, contrôleurs de profil sous `takussan-api/app/Http/Controllers/Api/Me`), et fichiers écrits dans une transaction défaite, quand le disque des médias échoue : ligne sans fichier, doublon au nouvel essai, fichier sans ligne que `media:cleanup` ne voit pas — né de P260.06 | fait |
 | 273 | Écriture accordée à qui la lecture est refusée : dans chaque policy de `takussan-api/app/Policies`, gestes (`update`, `delete`, et abilities propres) dont une branche est plus large que `view`, dont celles qui passent `properties.user_id` à `landlordWrites` (`MaintenanceRequestPolicy.php:199,391`, `PropertyVisitPolicy.php:54`), hors parent en corbeille de l'angle 267 : agent parti, compte d'une autre agence — né de P260.01 | à faire |
 | 274 | Console IA du super-admin (`AiRoleController`, `AiUsageController`, `AiDashboardController`, évaluations et catalogue de modèles sous `takussan-api/app/Services/Ai`, `takussan-web/src/components/admin/super/ai`) : chaîne de modèles acceptée mais que le job n'a pas le temps de jouer, modèle sans tarif compté à zéro face au plafond, réglage affiché différent de ce que la passerelle joue, évaluation lancée deux fois — né de P261.09 | à faire |
 | 275 | Ce qu'un membre suspendu ou retiré de l'agence a émis et qui vit après lui (`TeamMemberSuspensionService`, `AgencyMemberRemovalService` face aux invitations d'équipe par `invited_by`, aux liens de partage par `created_by_id`, aux demandes de renouvellement d'invitation et aux délégations programmées), hors du compte bloqué de l'angle 263 et de l'objet supprimé de l'angle 271 : accès encore donné en son nom, rappel encore envoyé, geste que plus personne ne peut reprendre — né de P263.04 | à faire |
@@ -365,6 +365,7 @@ voie d'écriture (angle 13, puis 47).
 | 286 | Pages et mises en page serveur qui avalent une lecture en échec (`.catch(() => null)`, `.catch(() => [])` sous `takussan-web/src/app`, dont `agency/billing`, `settings/agency/upgrade`, `owners/[id]`, `onboarding`), hors des lectures du navigateur de l'angle 269 : absence affirmée, choix ou geste caché, donnée initiale vide tenue pour fraîche par React Query — né de P269.12 | à faire |
 | 287 | Échecs dits par un toast seul pendant qu'un dialogue, une feuille ou un panneau reste ouvert (`toast.add` de type `error` sous `takussan-web/src/components`, hors du contact sans compte de P270.03 et des erreurs non rattrapées de l'angle 210) : raison du refus partie avant d'être lue, toast annoncé ou atteint ou non quand le reste de la page est inerte, champ fautif jamais désigné — né de P270.03 | à faire |
 | 288 | Téléphone couché et tablette, de 768 à 1024 px de large ou 390 px de haut (`/app`, site public, `takussan-web/src/app/globals.css`, seuils `md` et `lg` lus par `useMatchesMedia`), hors du clavier de P270.06 : barres et en-têtes collés qui mangent la hauteur, panneau ou assistant sans place pour son contenu, seuil CSS et seuil JavaScript qui se contredisent — né de P270.06 | à faire |
+| 289 | Lecteurs d'un fichier absent ou illisible sur le disque (`PrivateMediaAccess`, `PdfImageEmbedder::reducedOriginal`, `DocumentVersionService` à la copie de l'original, `KycDocumentController`, pages de partage public, relais de `takussan-web/src/app/api`), hors de l'archive du coffre de P272.04 : 500 nu, PDF entier refusé pour une photo, URL présignée rendue vers un objet qui n'existe pas, écran qui ne dit pas quoi redéposer — né de P272.04 et P272.09 | à faire |
 
 
 ---
@@ -5573,3 +5574,153 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : rendre au personnel du bien un booléen « lien actif », prévenir avant de générer, et offrir de couper.
 - Mesure (2026-12-23, c63ed7482, mesureur) : relu `PropertyIcalTokenController` (`store` seul), `IcalExportController` et `ExportLinkSection` (`exportOnce` rendu sous `url !== null`, rien sur un lien déjà actif) ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), bien loué à la nuit → lien 200, puis 404 après une nouvelle génération ; dernier lien 404 bien supprimé, 200 bien restauré ; `DELETE …/ical-token` 405 ; aucune mention d'iCal dans la fiche rendue au personnel. Le constat tient. Classement : V7, couper le lien, dire qu'il est actif et prévenir avant de générer sont des comportements et des textes neufs ; ADR-0041 § 3 n'écrit que « régénérer tue l'ancien ».
 - Mesure (2026-12-23, 70c6949db, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; statut précédent : « retenu · à valider — V7 : un bouton pour couper le lien et un avertissement neufs ».
+
+## Angle 272 — Ligne sans fichier, fichier perdu : ce qui reste quand le disque des médias échoue
+
+*Exploré le 2026-12-23 sur `pre-dev` c02c1a316, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : tous les appels `addMedia*` et `Storage::disk()` de `takussan-api/app`, `FileAdder::processMediaItem` et `Filesystem::copyToMediaLibrary` de la médiathèque, `media:cleanup`, `RadarOrphanFiles`, `ParseBankStatementJob`. Mesures : un fichier de test PHP temporaire, retiré, par requêtes HTTP sur la base de test (charge 3 à 4 sur 8 cœurs). La panne est simulée : un adaptateur local, posé sous `r2-private` et `r2-media`, dont l'écriture lève. Limites : aucune panne réelle de R2 jouée, aucun écran joué dans un navigateur.*
+
+*La cause commune : la médiathèque enregistre la ligne `media`, puis écrit le fichier. Elle ne retire la ligne que si l'écriture rend `false`. Or les disques R2 sont en `'throw' => true` (lu, `config/filesystems.php`) : l'exception sort avant ce retrait. Hors transaction, la ligne reste.*
+
+*Ce qui tient (lu) : le dépôt de document (P260.06), les versions, la demande de passage en agence, le devis et ses alternatives, la facture du prestataire, la restitution de caution, la note vocale, les messages, les photos d'état des lieux et les PDF rangés sont en transaction. Un fichier privé écrit dans une transaction défaite est effacé chaque nuit par `radar:purge` (`RadarOrphanFiles::sweep`), qui balaie tout le disque privé et non les seules pièces du radar.*
+
+### Une agence passe « vérifiée » avec trois pièces KYC dont aucun fichier n'a été écrit
+- Réf : P272.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Kyc/KycWorkflowService.php:121-131` (`upload()`), `:175-182` (`attach()`), `:338-351` (`assertRequiredDocuments()`)
+- Constat :
+  - Le premier dépôt d'une pièce se fait sans transaction ; seul le renouvellement d'un dossier vérifié en a une (lu).
+  - `assertRequiredDocuments()` compte les lignes `media`, jamais les fichiers (lu).
+  - Disque en panne, trois dépôts (`rccm`, `ninea`, `director_id`) → 500 chacun, et trois lignes sans fichier. Le disque revenu (mesuré) :
+    - le dossier liste les trois pièces ;
+    - `POST …/kyc/submit` → 200, `submitted` ;
+    - la pièce ouverte par son lien → 500 ;
+    - `POST /api/admin/kyc/{dossier}/verify` → 200, et l'agence passe `is_verified = true`.
+  - L'examinateur qui ouvre chaque pièce voit qu'elle manque ; rien ne l'y oblige côté API (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test, disque simulé.
+- Piste : mettre `attach()` dans une transaction, comme `renew()`. Test : disque en échec → aucune ligne `media`, et `submit` rend 422 `documents_missing`. Les lignes déjà en base relèvent de P272.09.
+
+### Un relevé bancaire dont le fichier ne s'écrit pas reste « Analyse en cours » pour toujours, et le même fichier est refusé comme déjà importé
+- Réf : P272.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/Accounting/BankStatementController.php:53-85`, `takussan-api/app/Jobs/Accounting/ParseBankStatementJob.php:50-56`, `takussan-api/app/Http/Requests/Accounting/StoreBankStatementRequest.php:78-81`
+- Constat :
+  - La ligne `processing` est validée en base, puis le fichier est rangé, puis le job est mis en file (lu).
+  - Disque en panne → 500, relevé `processing`, média sans fichier, aucun job en file (mesuré).
+  - Disque revenu, même fichier → 422 « Ce relevé a déjà été importé » (mesuré). Seul un relevé `failed` se remplace, et rien ne fait passer celui-ci à `failed` : c'est le job qui le fait, et il n'est jamais parti (lu).
+  - Aucune route ne supprime un relevé (lu, `routes/api/accounting.php`) : l'agence ne peut pas s'en sortir seule.
+  - Le job, joué sur un relevé sans aucun média, sort sans rien écrire et le laisse aussi `processing` (mesuré). Sur un média sans fichier, il le passe bien à `failed` (mesuré).
+  - P43.01 avait fermé la même impasse pour un job tué ; ici le job n'existe pas.
+  - Établi comment : lecture, requêtes HTTP de test, et le job joué à la main.
+- Piste : ranger le fichier dans la transaction qui crée le relevé, et mettre le job en file après le commit. Dans le job, passer à `failed` un relevé sans média. Tests : disque en échec → aucun relevé, et le ré-import passe ; relevé sans média → `failed`.
+
+### Remplacer sa pièce de profil par un envoi qui échoue lui retire sa vérification et donne à l'ancien fichier le nom du nouveau
+- Réf : P272.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Kyc/ProfilePieces.php:25-44`, `takussan-api/app/Http/Controllers/Api/Me/OwnerProfileController.php:66-77`, `takussan-api/app/Http/Controllers/Api/Me/AgentProfileController.php:71-82`, `takussan-api/app/Http/Controllers/Api/Me/ServiceProviderProfileController.php:75-86`, `takussan-api/app/Services/Kyc/PiecesDuProfil.php:92-96`
+- Constat :
+  - `ProfilePieces::upsert()` a sa propre transaction : le nom et la vérification sont écrits avant que le fichier soit rangé (lu, les trois contrôleurs).
+  - Pièce d'un bailleur, vérifiée, remplacement en panne → 500 (mesuré) :
+    - `is_verified` faux, `verified_by` vide ;
+    - la pièce s'appelle `remplacante.pdf`, son fichier est toujours `bonne.pdf` ;
+    - une seconde ligne de média, sans fichier, s'ajoute.
+  - Premier dépôt en panne → 500, mais la pièce est rendue `sent` avec un nom de fichier, et la soumission du dossier la compte (`docs: ["cni"]`, 200) (mesuré).
+  - P64.05 a fait que l'ancien fichier ne se perde plus ; la ligne, elle, change quand même.
+  - Agent et prestataire : même code, lus et non joués.
+  - Établi comment : lecture, puis requêtes HTTP de test sur le profil bailleur.
+- Piste : une seule transaction autour de `upsert()` et de `addMedia()`. Tests, pour les trois profils : remplacement en échec → nom, vérification et fichier inchangés ; premier dépôt en échec → pièce `missing`.
+
+### Une seule pièce sans fichier fait échouer le téléchargement de tout le dossier du coffre
+- Réf : P272.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Documents/ArchiveDuCoffre.php:124-152`
+- Constat :
+  - Un document sans ligne de média est sauté ; un média dont le fichier manque fait lever `readStream()`, et l'archive entière tombe (lu).
+  - Coffre d'un bailleur avec un RIB : `GET /api/me/document-vault/archive?folder=pieces` → 200. Après un dépôt de CNI en panne → 500 (mesuré).
+  - La réponse ne nomme pas la pièce en cause. Le 500 dure tant que la pièce n'est pas déposée à nouveau ou retirée (déduit, à vérifier).
+  - Au-delà du seuil synchrone, la préparation appelle la même construction (lu) ; son échec n'a pas été joué.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : rendre un refus qui nomme la pièce illisible, ou l'archive sans elle avec une mention : c'est un choix. Test : une pièce saine et une sans fichier → la réponse choisie, jamais 500.
+
+### Dossier de candidature : chaque dépôt en panne laisse un document sans fichier dans les documents de la réservation
+- Réf : P272.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Booking/BookingDossierService.php:126-146`
+- Constat :
+  - Le document est créé, le fichier rangé, puis la pièce rattachée, sans transaction (lu). C'est le cas que P260.06 laissait hors de son ticket.
+  - Deux dépôts en panne, puis un réussi → trois documents en base, dont deux sans fichier ; `GET /api/documents` de la réservation rend les trois, chacun avec une `file_url` (mesuré).
+  - La pièce du dossier, elle, n'est marquée reçue qu'au dépôt réussi (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test par l'agent de l'agence.
+- Piste : une transaction autour des trois écritures, comme `DocumentController::store`. Test : disque en échec → ni document ni média, pièce toujours manquante.
+
+### Renvoyer un bail en signature efface l'ancien contrat du disque avant que le nouveau soit validé en base
+- Réf : P272.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:77-102` (`request()`)
+- Constat :
+  - `signed_contract` ne garde qu'un fichier : l'ajout du nouveau supprime l'ancien, disque compris, tout de suite (lu, `MediaObserver::deleted`). Viennent ensuite l'écriture du bail et la clôture des candidatures, qui peuvent lever (lu).
+  - La base revient alors en arrière, le disque non. Erreur provoquée à l'écriture du bail, sur un second envoi (mesuré) :
+    - envoi → 500, bail toujours `pending_signature` ;
+    - la ligne de l'ancien contrat est revenue, son fichier n'existe plus ;
+    - `GET …/contract/pdf` et la demande de code → 409 `lease_signature.contract_missing`, « contactez le support ».
+  - Un troisième envoi réussi répare (200, contrat lisible) (mesuré). Le message ne le dit pas.
+  - La signature sur papier range son fichier en dernier, pour ce motif exact (lu, commentaire « M-F »). L'envoi en signature ne suit pas la règle.
+  - Cause réelle non observée : l'erreur est provoquée par le test. Un interblocage à la clôture des candidatures en serait une (déduit, à vérifier).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : ranger le fichier après l'écriture du bail et la clôture des candidatures. Test : une erreur à la clôture → l'ancien contrat se lit encore.
+
+### Photos d'un bien : une panne du disque est annoncée comme une image illisible, et n'est signalée nulle part
+- Réf : P272.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/PropertyMediaController.php:94-105`
+- Constat :
+  - `catch (\Throwable)` rend `null` sans `report()` : toute erreur, disque compris, devient « Cette image ne peut pas être traitée. Vérifiez le fichier puis réessayez. » (lu).
+  - Deux photos saines, disque en panne → 422 sur `photos.0` et `photos.1` avec ce message, zéro exception rapportée (mesuré). Aucune ligne ne reste : le nettoyage de P10.01 tient (mesuré).
+  - La personne cherche un défaut dans ses photos, et l'équipe n'apprend pas que R2 refuse les écritures (déduit).
+  - Établi comment : lecture, puis requête HTTP de test.
+- Piste : ne rendre `photo_unprocessable` que pour une image que GD ne décode pas ; rapporter et laisser sortir le reste en erreur du serveur, une fois la ligne retirée. Tests : image tronquée → 422 ; disque en échec → 5xx, exception rapportée, aucune ligne.
+
+### Registre des demandes de droits : la demande est close « répondue » et sa preuve citée dans l'export, alors que la preuve n'a pas été enregistrée
+- Réf : P272.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/Admin/PrivacyRequestController.php:138-150`, `:177`
+- Constat :
+  - Le statut est enregistré, puis la preuve rangée, sans transaction (lu).
+  - `PATCH` avec `status=answered` et une preuve, disque en panne → 500, mais la demande est `answered`, `answered_at` posé (mesuré).
+  - L'export CSV du registre porte `reponse.pdf` en colonne `proof` ; ce fichier n'existe pas (mesuré).
+  - Une demande close ne se rouvre pas ; renvoyer la preuve avec le même statut reste permis (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : une transaction autour des deux écritures. Test : disque en échec → demande encore ouverte, colonne `proof` vide.
+
+### Rien ne retrouve une ligne de média dont le fichier manque
+- Réf : P272.09
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Console/Commands/MediaCleanup.php:56-82`, `takussan-api/app/Services/Radar/RadarOrphanFiles.php:51-74`
+- Constat :
+  - `media:cleanup` ne juge que le modèle porteur, jamais le fichier (lu). Avatar sans fichier, trois jours plus tard, après la commande : la ligne est toujours là (mesuré).
+  - `RadarOrphanFiles` fait l'inverse : des dossiers sans ligne (lu). Une ligne sans fichier n'est vue par aucun balayage (lu, `routes/console.php`).
+  - Corriger P272.01 à P272.05 arrête d'en créer ; celles déjà en base restent, et chacune peut rendre 500 à l'ouverture.
+  - Nombre de lignes concernées en préproduction : non mesuré.
+  - Établi comment : lecture, et la commande jouée en test.
+- Piste : une commande en lecture seule qui compte et nomme les lignes dont le fichier manque, avant toute décision d'effacer. Test : une ligne saine et une sans fichier → seule la seconde est nommée.
+
+### Petites améliorations : RIB, avatar, photos d'intervention et couverture de quartier
+- Réf : P272.10
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Payout/PayoutMethodService.php:112-115`, `takussan-api/app/Http/Controllers/Api/Auth/AuthController.php:227-242`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:498-513`, `takussan-api/app/Http/Controllers/Api/Admin/GeoNeighborhoodCoverController.php:45-50,82-93`
+- Constat :
+  - RIB : dépôt en panne → 500, la destination reste « à confirmer » mais rend un identifiant et une URL de relevé ; l'URL rend 500. Un dépôt réussi nettoie (mesuré).
+  - Avatar : dépôt en panne → 500, ligne sans fichier, aucune URL cassée servie ; le prénom envoyé avec n'est pas enregistré (mesuré).
+  - Photos d'intervention : lot de trois, panne à la deuxième → 500, la première reste, plus une ligne sans fichier ; le même lot renvoyé donne cinq photos (mesuré). Le formulaire de signalement envoie les photos une à une (lu, `MaintenanceForm.tsx`) : il ne laisse que la ligne sans fichier.
+  - Couverture de quartier, envoi et import : même forme (lu, non joué).
+  - Établi comment : lecture, puis requêtes HTTP de test pour les trois premiers.
+- Piste : la même transaction que P272.01, geste par geste. Garde possible : un test d'architecture qui refuse `toMediaCollection()` hors d'une transaction, avec ses exemptions nommées.
