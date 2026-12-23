@@ -6021,7 +6021,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un modèle réglé dans la console puis sorti de la configuration continue d'être appelé, coûte zéro au plafond, et aucun écran ne le signale
 - Réf : P274.06
-- Statut : validé — la console signale un modèle réglé ou forcé qui n'a pas de tarif : marque sur le rôle ou l'usage, et compte à part au tableau de bord, sans le mêler aux refus du fournisseur ; la passerelle continue de l'appeler, pour ne pas couper un usage qui répond ; texte, en `fr` : « Modèle sans tarif : son coût n'est pas compté dans le plafond. », en `en` : « Model without a price: its cost is not counted in the cap. », et le texte français en `wo` ; tests : maillon sans tarif → signalé au rôle, à l'usage et au tableau de bord, `provider_rejections` inchangé ; spec : ADR-0085, amendée par la session
+- Statut : fait · TCK-3286
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Ai/AiGateway.php:242-250`, `takussan-api/app/Services/Ai/AiBudget.php:63-70`, `takussan-api/app/Http/Controllers/Api/Admin/AiDashboardController.php:41`, `takussan-api/app/Services/Ai/AiModelCatalogue.php:51-70`
 - Constat :
@@ -6034,6 +6034,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : compter `model_unpriced` au tableau de bord et marquer le rôle ou l'usage en alerte. Au porteur de dire si la passerelle doit refuser un tel maillon. Test : maillon sans tarif → la console le signale.
 - Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiGateway::spendWarning`, `AiBudget`, `AiDashboardController`, `AiModelCatalogue` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 5 à 7 sur 8 cœurs) → chaîne en base sur un modèle sans tarif, plafond global 0,01 $, trois appels d'un million de jetons : trois `success`, coût nul, avertissement `model_unpriced`, dépense du jour « 0 », `provider_rejections` 0 ; le rôle rend le modèle sans marque, et le catalogue ne le contient pas. Base de dev : aucune chaîne réglée, aucun modèle ajouté ni forcé. Le constat tient. Classement : V7, `AdminAiDashboardTest` fige que `model_unpriced` ne compte pas comme un défaut du fournisseur ; il faut donc une alerte et un texte neufs, et refuser le maillon couperait un usage qui répond.
 - Mesure (2026-12-23, 4dcdfac83, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; console du super-admin, ni argent des agences, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : signaler un modèle sans tarif, ou refuser de l'appeler ».
+- Mesure (2026-12-23, 8429e200c, implementeur) : reproduit avant correctif : ni `unpriced` au rôle et à l'usage, ni compte au tableau de bord → trois tests d'API et deux du front, d'abord rouges ; ablation du front : les deux rougissent
 
 ### L'extraction du Radar et la lecture des accords passent par le rôle Vision, mais la console ne le montre pas et reste au vert quand il ne peut pas marcher
 - Réf : P274.07
