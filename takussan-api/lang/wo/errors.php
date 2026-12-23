@@ -94,6 +94,7 @@ return [
             'suite_already_running' => 'Une évaluation complète est déjà en cours.',
         ],
         'evaluation_below_baseline' => "Ce modèle a été évalué sous la référence : indiquez un motif pour l'affecter quand même.",
+        'evaluation_usage_disabled' => 'Cet usage est coupé : rétablissez-le pour évaluer un modèle.',
         'model_in_use' => 'Ce modèle est encore employé. Chaînes en base : :roles. Modèles forcés : :usages. Chaînes de repli de la configuration : :fallback_roles.',
         'model_not_in_config' => "Ce modèle n'a pas d'entrée dans la configuration : il se retire, il ne s'efface pas.",
         'model_unpriced' => "Ce modèle n'a pas de tarif : il ne peut pas être affecté.",

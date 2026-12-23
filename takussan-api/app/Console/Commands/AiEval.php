@@ -6,6 +6,7 @@ use App\Models\Enums\AiModelRole;
 use App\Services\Ai\AiProviderCatalogue;
 use App\Services\Ai\AiUsageRegistry;
 use App\Services\Ai\Evaluation\EvaluationRunner;
+use App\Services\Ai\Exceptions\EvaluationInterrupted;
 use App\Services\Ai\ModelLink;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
@@ -92,7 +93,13 @@ class AiEval extends Command
             try {
                 $report = $runner->run($key, $candidate, $role);
             } catch (Throwable $e) {
-                $this->components->error($key.' : '.class_basename($e));
+                // P274.01 — un usage coupé n'est pas évalué : sous `--all`, ce n'est pas un échec.
+                if ($this->option('all') && $e instanceof EvaluationInterrupted && $e->getMessage() === EvaluationInterrupted::USAGE_DISABLED) {
+                    $this->components->warn($key.' : usage coupé, non évalué.');
+
+                    continue;
+                }
+                $this->components->error($key.' : '.($e instanceof EvaluationInterrupted ? $e->getMessage() : class_basename($e)));
                 $status = self::FAILURE;
 
                 continue;

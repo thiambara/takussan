@@ -7,6 +7,8 @@ use App\Models\AiEvaluationRun;
 use App\Models\Enums\AiEvaluationStatus;
 use App\Services\Ai\AiErrorCode;
 use App\Services\Ai\Evaluation\EvaluationRunner;
+use App\Services\Ai\Exceptions\AiUnavailable;
+use App\Services\Ai\Exceptions\EvaluationInterrupted;
 use App\Services\Ai\ModelLink;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -68,9 +70,13 @@ class RunAiEvaluation implements ShouldQueue
         $run->refresh();
 
         try {
-            [$reports, $below] = $run->isSuite() ? $this->suite($runner) : $this->candidat($runner, $run);
+            [$reports, $below, $notEvaluated] = $run->isSuite() ? $this->suite($runner) : $this->candidat($runner, $run);
+            // P274.01 — un candidat qu'aucun usage n'a jugé (tous coupés depuis le lancement) n'a pas de verdict.
+            if (! $run->isSuite() && $reports === [] && $notEvaluated !== []) {
+                throw new AiUnavailable($notEvaluated[0]['error_code']);
+            }
             $this->leave($run, [
-                'status' => AiEvaluationStatus::Done, 'report' => ['usages' => $reports],
+                'status' => AiEvaluationStatus::Done, 'report' => ['usages' => $reports, 'not_evaluated' => $notEvaluated],
                 'below_baseline' => $below, 'finished_at' => now(),
             ], [AiEvaluationStatus::Running]);
         } catch (Throwable $e) {
@@ -81,16 +87,23 @@ class RunAiEvaluation implements ShouldQueue
         }
     }
 
-    /** @return array{0: array<string, array<string, mixed>>, 1: bool} */
+    /** @return array{0: array<string, array<string, mixed>>, 1: bool, 2: list<array{usage: string, error_code: string}>} */
     private function candidat(EvaluationRunner $runner, AiEvaluationRun $run): array
     {
         $link = ModelLink::fromArray($run->candidate);
         $reports = [];
         $below = false;
+        $notEvaluated = [];
         // TCK-2386 — les usages dont un cas se joue sur ce rôle (les captures d'un usage
         // `AttachmentsUseVision` en `vision`), et de chacun les seuls cas de ce rôle.
         foreach ($runner->usagesForRole($run->role) as $key) {
-            $report = $runner->run($key, $link, $run->role);
+            try {
+                $report = $runner->run($key, $link, $run->role);
+            } catch (EvaluationInterrupted $e) {
+                $notEvaluated[] = ['usage' => $key, 'error_code' => $e->getMessage()];
+
+                continue;
+            }
             $baseline = $runner->baseline($key);
             // La console compare « en place / candidat » sur le même rôle : la section de ce rôle,
             // `null` quand ce rôle n'a pas encore de référence.
@@ -103,21 +116,28 @@ class RunAiEvaluation implements ShouldQueue
             $reports[$key] = $report;
         }
 
-        return [$reports, $below];
+        return [$reports, $below, $notEvaluated];
     }
 
     /**
      * TCK-2459 — ce que joue `ai:eval --all` : chaque usage qui a un jeu de cas, sur sa chaîne en place,
      * comparé à sa référence entière. Rien n'écrit la référence : seul `--update-baseline` le fait.
      *
-     * @return array{0: array<string, array<string, mixed>>, 1: bool}
+     * @return array{0: array<string, array<string, mixed>>, 1: bool, 2: list<array{usage: string, error_code: string}>}
      */
     private function suite(EvaluationRunner $runner): array
     {
         $reports = [];
         $below = false;
+        $notEvaluated = [];
         foreach ($runner->evaluableUsages() as $key) {
-            $report = $runner->run($key);
+            try {
+                $report = $runner->run($key);
+            } catch (EvaluationInterrupted $e) {
+                $notEvaluated[] = ['usage' => $key, 'error_code' => $e->getMessage()];
+
+                continue;
+            }
             $baseline = $runner->baseline($key);
             $report['baseline'] = $baseline;
             $report['verdict'] = $runner->verdict($report, $baseline);
@@ -126,7 +146,7 @@ class RunAiEvaluation implements ShouldQueue
             $reports[$key] = $report;
         }
 
-        return [$reports, $below];
+        return [$reports, $below, $notEvaluated];
     }
 
     /**

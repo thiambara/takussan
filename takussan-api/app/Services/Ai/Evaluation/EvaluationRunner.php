@@ -2,7 +2,9 @@
 
 namespace App\Services\Ai\Evaluation;
 
+use App\Models\AiUsageSetting;
 use App\Models\Enums\AiModelRole;
+use App\Models\Enums\AiRefusalReason;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiMoney;
 use App\Services\Ai\AiRequest;
@@ -11,6 +13,7 @@ use App\Services\Ai\AiUsageRegistry;
 use App\Services\Ai\AttachmentsUseVision;
 use App\Services\Ai\Exceptions\AiRefused;
 use App\Services\Ai\Exceptions\AiUnavailable;
+use App\Services\Ai\Exceptions\EvaluationInterrupted;
 use App\Services\Ai\ModelLink;
 use App\Services\Ai\ModelResolver;
 use Illuminate\Support\Facades\File;
@@ -83,10 +86,18 @@ final class EvaluationRunner
         }));
     }
 
+    /** P274.01 — le coupe-circuit de l'usage est posé : la passerelle refuserait chaque cas. */
+    public function isCut(string $usageKey): bool
+    {
+        return AiUsageSetting::query()->where('usage_key', $usageKey)->where('enabled', false)->exists();
+    }
+
     /**
      * @param  ModelLink|null  $candidate  remplace le premier maillon de `$role`
      * @param  AiModelRole|null  $role  ne joue que les cas de ce rôle ; avec un candidat, défaut : le rôle de l'usage
      * @return array<string, mixed>
+     *
+     * @throws EvaluationInterrupted l'usage est coupé, avant le premier cas ou pendant : aucun score ne se rend
      */
     public function run(string $usageKey, ?ModelLink $candidate = null, ?AiModelRole $role = null): array
     {
@@ -98,6 +109,9 @@ final class EvaluationRunner
         ));
         if ($cases === []) {
             throw new InvalidArgumentException('ai.eval.no_cases');
+        }
+        if ($this->isCut($usageKey)) {
+            throw new EvaluationInterrupted($usageKey, EvaluationInterrupted::USAGE_DISABLED);
         }
         $links = [];
         $linkFor = function (AiModelRole $caseRole) use ($usage, $candidate, &$links): ModelLink {
@@ -129,7 +143,10 @@ final class EvaluationRunner
                 $result = $this->gateway->run(new AiRequest($usageKey, (string) $case['input'], attachments: $attachments, link: $link, evaluation: true));
                 $actual = $result->structured;
                 $cost = AiMoney::add($cost, $result->call->cost_estimate_usd ?? AiMoney::ZERO);
-            } catch (AiUnavailable|AiRefused) {
+            } catch (AiRefused $e) {
+                // Un refus de la passerelle ne dit rien du modèle : il ne devient jamais un score.
+                throw new EvaluationInterrupted($usageKey, $e->reason === AiRefusalReason::KillSwitch ? EvaluationInterrupted::USAGE_DISABLED : $e->getMessage(), $e);
+            } catch (AiUnavailable) {
             }
             // Un cas sans réponse ne vaut jamais 1.0, même sur un champ attendu nul ou vide.
             $scored[] = [

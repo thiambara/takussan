@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\Admin;
 
 use App\Jobs\Ai\RunAiEvaluation;
 use App\Models\AiEvaluationRun;
+use App\Models\AiUsageSetting;
 use App\Models\Enums\AiEvaluationStatus;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiUsageRegistry;
@@ -95,6 +96,21 @@ class AdminAiEvaluationSuiteTest extends TestCase
         $this->postJson('/api/admin/ai/evaluations/suite')->assertStatus(202);
 
         $this->getJson('/api/admin/ai/evaluations/suite')->assertJsonPath('data.below_baseline', true);
+    }
+
+    /** P274.01 — un usage coupé est « non évalué », jamais « sous la référence ». */
+    public function test_the_suite_leaves_a_cut_usage_unevaluated(): void
+    {
+        $this->actingAsRole('super_admin');
+        AiUsageSetting::query()->create(['usage_key' => UsageDEssai::KEY, 'enabled' => false]);
+
+        $this->postJson('/api/admin/ai/evaluations/suite')->assertStatus(202);
+
+        $this->getJson('/api/admin/ai/evaluations/suite')->assertOk()
+            ->assertJsonPath('data.status', 'done')
+            ->assertJsonPath('data.below_baseline', false)
+            ->assertJsonPath('data.report.usages', [])
+            ->assertJsonPath('data.report.not_evaluated.0.usage', UsageDEssai::KEY);
     }
 
     public function test_two_suites_do_not_run_together(): void

@@ -10,6 +10,7 @@ use App\Models\Enums\AiEvaluationStatus;
 use App\Models\Enums\AiModelRole;
 use App\Services\Ai\AiProviderCatalogue;
 use App\Services\Ai\Evaluation\EvaluationRunner;
+use App\Services\Ai\Exceptions\EvaluationInterrupted;
 use App\Services\Ai\ModelLink;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,10 @@ class AiEvaluationController extends Controller
         $link = new ModelLink($request->validated('provider'), $request->validated('model'), $request->validated('max_tokens'));
         abort_code_unless($link->isPriced(), 422, 'ai.model_unpriced');
         // TCK-2386 — un rôle s'évalue sur les cas qui se jouent sur lui (les captures en `vision`).
-        abort_code_if($this->runner->usagesForRole($role) === [], 422, 'ai.eval.no_cases');
+        $usages = $this->runner->usagesForRole($role);
+        abort_code_if($usages === [], 422, 'ai.eval.no_cases');
+        // P274.01 — la passerelle refuserait chaque cas : aucun appel ne partirait, donc aucun verdict à rendre.
+        abort_code_if(array_filter($usages, fn (string $usage): bool => ! $this->runner->isCut($usage)) === [], 422, EvaluationInterrupted::USAGE_DISABLED);
 
         // Deux évaluations du même candidat sur le même rôle se doubleraient en coût et en verdicts.
         // Le contrôle et la création tiennent sous un verrou : sans lui, deux POST simultanés (double clic)
