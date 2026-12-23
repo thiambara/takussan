@@ -331,7 +331,14 @@ function Geste({
             className="h-12 w-full text-base"
             disabled={envoi}
             aria-busy={envoi || undefined}
-            onClick={() => void agir(lien.gesture === 'maintenance_request.accept' && objet.scheduled_at ? { scheduled_at: objet.scheduled_at } : {})}
+            // TCK-3113 — le créneau lu part avec l'acceptation ; passé, l'API le refuserait (`after:now`) : on accepte sans lui.
+            onClick={() =>
+              void agir(
+                lien.gesture === 'maintenance_request.accept' && objet.scheduled_at && Date.parse(objet.scheduled_at) > Date.now()
+                  ? { scheduled_at: objet.scheduled_at }
+                  : {},
+              )
+            }
           >
             {envoi ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
             {t(`gestes.${cle}.bouton`)}
