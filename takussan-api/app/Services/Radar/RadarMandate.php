@@ -16,8 +16,8 @@ use App\Services\Features\FeatureFlagEvaluator;
  * dans son propre espace. Deux interrupteurs, tous deux de la console, par environnement :
  *  - le drapeau `radar_mandate`, ÉTEINT tant qu'aucune ligne ne l'allume (aucune migration ne l'allume) — rien ne se publie
  *    sous mandat avant l'acceptation de l'ADR ;
- *  - le réglage `radar.mandate_agency_id`, l'espace des mandats (0 : aucun). Il doit exister, n'être pas suspendu, et avoir
- *    un administrateur principal : les biens naissent avec lui pour auteur.
+ *  - le réglage `radar.mandate_agency_id`, l'espace des mandats (0 : aucun). Il doit exister et pouvoir
+ *    publier ({@see self::space()}) ; les biens naissent avec son administrateur principal pour auteur.
  *
  * Les gardes de la publication elle-même (accord relu sous verrou, étape, photos, champs, plafond, quota, STOP, prise en
  * charge) sont celles de « publier pour lui » ({@see RadarPublisher::publishUnderMandate()}).
@@ -41,7 +41,12 @@ final class RadarMandate
         return $this->flags->isEnabled(Flag::RadarMandate->value);
     }
 
-    /** L'espace des mandats, s'il est désigné et ouvert aux écritures ; `null` sinon. */
+    /**
+     * L'espace des mandats, s'il est désigné et qu'un bien y naîtrait en ligne, avec quelqu'un pour recevoir les demandes ; `null` sinon.
+     *
+     * TCK-3197 — un lien donné à l'annonceur ne doit pas mener à une page introuvable : l'espace est actif, il n'attend pas sa
+     * première vérification (ADR-0125 § 5), il ne modère pas ses biens, et son administrateur principal peut ouvrir une session.
+     */
     public function space(): ?Agency
     {
         $id = (int) $this->settings->getValue('radar.mandate_agency_id');
@@ -50,7 +55,15 @@ final class RadarMandate
         }
         $agency = Agency::query()->find($id);
 
-        return $agency === null || $agency->status === AgencyStatus::Suspended || $agency->primary_admin_id === null ? null : $agency;
+        if ($agency === null
+            || $agency->status !== AgencyStatus::Active
+            || $agency->awaitsFirstVerification()
+            || $agency->moderation_required
+            || User::query()->find($agency->primary_admin_id)?->canOpenSession() !== true) {
+            return null;
+        }
+
+        return $agency;
     }
 
     /** L'auteur des biens sous mandat : l'administrateur principal de l'espace. */

@@ -128,10 +128,13 @@ class RadarAdvertiserResource extends BaseResource
             // TCK-3063 (ADR-0143) — les relances de réclamation de l'accord dont le lien court : dans « Accord reçu » seule.
             'claim_reminders' => $this->when(
                 array_key_exists('claim_reminders_sent', $this->resource->getAttributes()),
-                fn () => app(RadarClaimReminders::class)->summary(
+                fn () => ($reminders = app(RadarClaimReminders::class))->summary(
                     (int) $this->resource->getAttribute('claim_reminders_sent'),
                     $this->resource->claim_reminders_last_at === null ? null : CarbonImmutable::parse($this->resource->claim_reminders_last_at),
-                    $this->resource->claim_link_issued_at === null ? null : CarbonImmutable::parse($this->resource->claim_link_issued_at),
+                    $reminders->usableUntil(
+                        $this->resource->claim_link_issued_at === null ? null : CarbonImmutable::parse($this->resource->claim_link_issued_at),
+                        $this->resource->claim_reminders_purge_at === null ? null : CarbonImmutable::parse($this->resource->claim_reminders_purge_at),
+                    ),
                 ),
             ),
         ];

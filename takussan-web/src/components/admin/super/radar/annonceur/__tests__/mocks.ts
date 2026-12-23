@@ -148,6 +148,8 @@ export function reponse(partiel: Partial<RadarConsent> = {}): RadarConsent {
     confirmed_at: null,
     confirmation_reason: null,
     revoked_at: null,
+    settled_at: null,
+    settled_by: null,
     created_at: '2026-10-28T11:00:00+00:00',
     ...partiel,
   };

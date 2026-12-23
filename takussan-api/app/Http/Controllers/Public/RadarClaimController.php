@@ -49,11 +49,12 @@ class RadarClaimController extends Controller
     /**
      * TCK-2511 — « Ce n'est pas moi » / « Ne plus me contacter » : l'effet d'un STOP ({@see ClaimDecline}). Délibérément
      * HORS de {@see RadarClaims::ensureAvailable()} : le droit d'opposition ne se ferme pas avec la connexion par téléphone.
-     * Un lien mort rend ce que rendent les autres routes (404 `radar.claim.invalid`, 410 `expired` / `revoked`).
+     * Un lien mort rend ce que rendent les autres routes (404 `radar.claim.invalid`, 410 `expired` / `revoked`) ; un numéro
+     * purgé ne ferme que les autres routes (410 `radar.claim.purged`), pas celle-ci (TCK-3185).
      */
     public function decline(DeclineRadarClaimRequest $request, string $token, ClaimDecline $decline): JsonResponse
     {
-        $decline->decline($this->links->resolve($token), (string) $request->validated('reason'));
+        $decline->decline($this->links->resolveForRefusal($token), (string) $request->validated('reason'));
 
         return $this->json(['data' => ['status' => 'declined']]);
     }

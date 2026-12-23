@@ -987,6 +987,10 @@ return [
         'consent' => [
             'reply_required' => 'No reply has been added to this message: add the advertiser\'s captures before confirming the consent.',
             'reason_required' => 'The AI verdict does not point to a consent (:discordances): write the reason for confirming it.',
+            // TCK-3191 (ADR-0143 amendé) — trancher une réponse reçue après l'issue.
+            'already_settled' => 'This reply has already been settled.',
+            'outcome_required' => 'This message has no final outcome yet: record its outcome to settle the reply.',
+            'refusal_reason_required' => 'The AI read this reply as a refusal: settle it as STOP, or write why it needs no follow-up.',
         ],
         'message' => [
             'generation_incomplete' => 'The model did not write the greeting and the summary: write them yourself.',
@@ -1027,6 +1031,7 @@ return [
             'invalid' => 'This link does not exist.',
             'expired' => 'This link has expired. Reply to the message you received to ask for a new one.',
             'revoked' => 'This link is no longer valid.',
+            'purged' => 'This link is no longer valid: it can only be used to stop being contacted.',
             'unavailable' => 'This page is not available right now. Please try again later.',
             'account_unavailable' => 'The account linked to this number cannot be opened here. Write to us to recover it.',
             'terms_outdated' => 'The terms of use have changed since this page was opened: reload it to read the current version.',
@@ -1043,6 +1048,10 @@ return [
             'mandate_support_required' => 'Your listings published by Takussan cannot be taken back from this page: write to us and we will move them into your space.',
             // TCK-2421 — l'espace de l'annonceur n'est pas actif (suspendu ou inactif) : ses biens restent sous mandat, en ligne.
             'space_suspended' => 'Your Takussan space is not active: your listings stay published by Takussan on your behalf, and you can take them back once your space is restored.',
+            // TCK-3193 — son agence attend sa première vérification : ses biens restent sous mandat, en ligne.
+            'space_unverified' => 'Your agency is not verified yet: your listings stay published by Takussan on your behalf, and you can take them back once your agency is verified.',
+            // TCK-3195 — hors mandat, son agence attend sa première vérification : rien ne s'y publie encore.
+            'agency_unverified' => 'Your agency is not verified yet: your listings cannot be published there for now.',
             // TCK-2446 — hors mandat, l'espace du compte n'est pas actif : rien ne s'y publie, la réclamation est refusée.
             'space_unavailable' => 'Your Takussan space is not active: your listings cannot be published there for now. Write to us to reactivate it.',
         ],
@@ -1098,7 +1107,7 @@ return [
         ],
         'mandate' => [
             'disabled' => 'Publication under mandate is switched off (ADR-0079 proposed): nothing is published under mandate.',
-            'space_missing' => 'No mandate space is designated, or it is suspended: designate one in the platform settings.',
+            'space_missing' => 'No mandate space is designated, or it is not active, not verified yet, subject to approval, or has no primary admin able to sign in: designate one in the platform settings.',
             'account_exists' => 'An account is already linked to this advertiser: publish for them in their space, not under mandate.',
         ],
     ],

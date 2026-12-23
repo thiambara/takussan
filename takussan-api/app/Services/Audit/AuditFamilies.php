@@ -107,7 +107,8 @@ final class AuditFamilies
             'radar_account_released', 'radar_activation_reminder_sent', 'radar_advertiser_revoked',
             'radar_availability_answered', 'radar_claim_declined', 'radar_claim_reminder_sent', // TCK-3063
             'radar_claimed', 'radar_consent_reply_deposited',
-            'radar_consent_reply_received', 'radar_crawl_source_updated', 'radar_demand_refreshed',
+            'radar_consent_reply_received', 'radar_consent_reply_settled', // TCK-3191
+            'radar_crawl_source_updated', 'radar_demand_refreshed',
             'radar_demand_updated', 'radar_listing_auto_merged', 'radar_listing_photos',
             'radar_listing_source_added', // TCK-3066
             'radar_listing_unmerged',

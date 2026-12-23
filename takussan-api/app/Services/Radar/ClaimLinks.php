@@ -23,8 +23,9 @@ use Carbon\CarbonInterface;
  * l'aperçu de la console sur une seule chaîne, quand `émis_à` est le `created_at` du message.
  *
  * Jeton illisible, signature fausse, annonceur inconnu : 404 `radar.claim.invalid`, sans distinction (rien ne s'énumère).
- * Lien expiré : 410 `radar.claim.expired`. Annonceur qui a dit STOP, dont un accord est révoqué ou dont le numéro est
- * purgé : 410 `radar.claim.revoked`.
+ * Lien expiré : 410 `radar.claim.expired`. Annonceur qui a dit STOP ou dont un accord est révoqué : 410
+ * `radar.claim.revoked`. Numéro purgé : 410 `radar.claim.purged`, et le lien ne sert plus qu'au refus
+ * ({@see self::resolveForRefusal()}, ADR-0143 amendé le 2026-12-23).
  */
 final class ClaimLinks
 {
@@ -66,6 +67,18 @@ final class ClaimLinks
     /** L'annonceur du lien, s'il sert encore ; 404 ou 410 sinon. */
     public function resolve(string $token): RadarAdvertiser
     {
+        $advertiser = $this->resolveForRefusal($token);
+        abort_code_if($advertiser->phone === null, 410, 'radar.claim.purged');
+
+        return $advertiser;
+    }
+
+    /**
+     * TCK-3185 — l'annonceur du lien pour le REFUS, et lui seul : le numéro purgé ne ferme pas le droit d'opposition. Un lien
+     * faux, expiré, ou dont le refus est déjà enregistré se refuse comme ailleurs.
+     */
+    public function resolveForRefusal(string $token): RadarAdvertiser
+    {
         $parts = self::signedParts($token);
         abort_code_if($parts === null, 404, 'radar.claim.invalid');
 
@@ -74,7 +87,7 @@ final class ClaimLinks
 
         $issuedAt = CarbonImmutable::createFromTimestamp((int) $parts[1]);
         abort_code_if($issuedAt->getTimestamp() > now()->getTimestamp() + self::CLOCK_SKEW_SECONDS, 404, 'radar.claim.invalid');
-        abort_code_if(self::revoked($advertiser), 410, 'radar.claim.revoked');
+        abort_code_if(self::withdrawn($advertiser), 410, 'radar.claim.revoked');
         abort_code_if(now()->greaterThanOrEqualTo($this->expiresAt($issuedAt)), 410, 'radar.claim.expired');
 
         return $advertiser;
@@ -86,8 +99,13 @@ final class ClaimLinks
      */
     public static function revoked(RadarAdvertiser $advertiser): bool
     {
+        return $advertiser->phone === null || self::withdrawn($advertiser);
+    }
+
+    /** L'annonceur s'est retiré : STOP ou révocation, ou un accord retiré. Il n'y a plus rien à refuser. */
+    public static function withdrawn(RadarAdvertiser $advertiser): bool
+    {
         return $advertiser->do_not_contact_at !== null
-            || $advertiser->phone === null
             || RadarConsent::query()->where('radar_advertiser_id', $advertiser->getKey())->whereNotNull('revoked_at')->exists();
     }
 

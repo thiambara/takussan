@@ -81,6 +81,20 @@ final class RadarAdvertiserDirectory
     }
 
     /**
+     * TCK-3185 (ADR-0143, amendement du 2026-12-23) — l'annonceur dont le numéro est PURGÉ et qui n'a pas refusé, retrouvé par
+     * l'empreinte. Pour enregistrer son refus, et rien d'autre : ni réafficher ni rétablir le numéro.
+     */
+    public function purgedWithoutRefusal(string $e164): ?RadarAdvertiser
+    {
+        // Un refus sous une autre clé vaut déjà pour ce numéro : la même règle que `refusedAmong()`.
+        if ($this->refusedAmong([$e164]) !== null) {
+            return null;
+        }
+
+        return RadarAdvertiser::query()->whereIn('phone_hmac', RadarPhone::hmacs($e164))->whereNull('phone')->orderBy('id')->first();
+    }
+
+    /**
      * TCK-2414 — l'annonceur déjà connu de ce numéro. Sous la seule clé courante, l'unicité de `phone_hmac` n'en laisse qu'un.
      * Avec d'anciennes clés ({@see RadarPhone::hmacs()}), plusieurs lignes peuvent répondre (une ancienne clé oubliée pendant
      * une rotation, puis relistée) : **un refus gagne toujours**, puis la clé courante, puis la plus ancienne ligne. Retrouvée

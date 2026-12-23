@@ -140,6 +140,47 @@ class RadarClaimReminderTest extends TestCase
         $this->assertStringContainsString('20 December 2026', $texte);
     }
 
+    /**
+     * TCK-3187 (P255.03, ADR-0143 amendé) — l'annonce se purge avant l'échéance du lien : c'est cette date que la relance
+     * annonce, dans le texte, dans l'aperçu et au gabarit de Meta ; et après elle, plus rien ne se relance.
+     */
+    public function test_la_relance_annonce_la_purge_quand_elle_precede_l_echeance_du_lien(): void
+    {
+        $this->accordRecu();
+        $this->ouvrirLApi();
+        Http::fake(['graph.exemple.test/*' => Http::response(['messages' => [['id' => 'wamid.RAPPEL-1']]])]);
+        $this->annonceur->listings()->update(['purge_at' => '2026-12-05 09:00:00']);
+
+        $apercu = $this->getJson($this->url())->assertOk()->json('data');
+        $this->assertSame('2026-12-05T09:00:00+00:00', $apercu['claim_expires_at']);
+        $this->assertStringContainsString('jusqu\'au 5 décembre 2026', $apercu['text']);
+
+        // La prochaine relance tomberait après la purge : la console, fiche et file, n'en annonce aucune.
+        $envoi = $this->relancer(['channel' => 'api'])->assertCreated()->json('data');
+        $this->assertNull($envoi['reminders']['next_possible_at']);
+        $file = collect($this->getJson('/api/admin/radar/advertisers?filter[queue]=consented')->json('data'))->firstWhere('id', $this->annonceur->id);
+        $this->assertSame($envoi['reminders'], $file['claim_reminders']);
+        $this->assertSame($apercu['text'], RadarClaimReminder::query()->sole()->message);
+        Http::assertSent(fn ($requete) => str_contains((string) json_encode($requete->data(), JSON_UNESCAPED_UNICODE), '5 décembre 2026'));
+
+        // L'échéance passée, avant même le passage de la purge (une fois par jour) : la relance n'a plus de date vraie à donner.
+        $this->travelTo('2026-12-08 10:00:00');
+        $this->prendre();
+        $this->relancer()->assertStatus(410)->assertJsonPath('code', RadarClaimReminders::EXPIRED);
+    }
+
+    /** TCK-3187 — plusieurs annonces : la première purge à venir ; une annonce déjà échue ne compte plus, elle n'est plus promise. */
+    public function test_avec_plusieurs_annonces_la_relance_annonce_la_premiere_purge_a_venir(): void
+    {
+        $this->accordRecu();
+        foreach (['2026-11-29 09:00:00', '2026-12-10 09:00:00', '2026-12-06 09:00:00'] as $purge) {
+            $this->annonceConsentie(['purge_at' => $purge], photos: 0);
+        }
+
+        $this->assertSame('2026-12-06T09:00:00+00:00', $this->getJson($this->url())->assertOk()->json('data.claim_expires_at'));
+        $this->assertStringContainsString('6 décembre 2026', $this->getJson($this->url())->json('data.text'));
+    }
+
     public function test_ac2_lien_expire(): void
     {
         $this->accordRecu();
