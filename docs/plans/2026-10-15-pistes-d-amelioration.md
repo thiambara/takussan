@@ -4714,7 +4714,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations
 - Réf : P265.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : places restantes affichées dans l’aperçu, et texte neuf pour le quota de l’espace des mandats
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Radar/RadarMandate.php:101-120`, `takussan-api/app/Services/Radar/RadarPublisher.php:104-165`, `takussan-api/app/Domain/Settings/EditablePlatformSettings.php:196-199`
 - Constat :
@@ -4722,3 +4722,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Espace des mandats non vérifié à la saisie** : le réglage `radar.mandate_agency_id` n'accepte qu'une règle d'entier positif (lu). Un numéro qui ne désigne aucune agence est accepté, et ne se voit qu'à la publication.
   - Établi comment : lecture et test temporaire.
 - Piste : donner dans l'aperçu les places restantes de l'espace ; refuser à la saisie une agence inconnue. Tests : quota atteint → blocage dans l'aperçu ; identifiant inconnu → 422.
+- Mesure (2026-12-23, 99019f5eb, mesureur) : test temporaire (retiré, base de test, charge 5 sur 8 cœurs). Quota : espace des mandats plein → aperçu 200 sans blocage, puis `publish-mandate` 422 `quota.listings_exceeded` ; une place pour deux annonces → même aperçu, 422, aucun bien créé ; « publier pour lui » dans un compte existant plein → aperçu sans blocage, puis 422, ce que l'entrée donnait pour lu. Réglage : `PATCH /api/admin/settings` avec un identifiant inconnu, une agence suspendue ou une agence sans administrateur principal → 200, valeur enregistrée → les deux constats tiennent, à une nuance près : la mauvaise valeur se voit dès l'aperçu d'un annonceur (`radar.mandate.space_missing`), pas seulement à la publication, mais rien ne la signale à la saisie. Classement : V7, ADR-0079 écrit que le quota s'applique, pas qu'il s'annonce : montrer les places restantes, et bloquer ou seulement prévenir quand la sélection les dépasse, est un choix, et le libellé existant (`quotaExceeded`) nomme l'espace de l'annonceur, pas celui des mandats ; le refus à la saisie, séparable, laisse aussi à décider si une agence suspendue ou sans administrateur est refusée comme une inconnue.
