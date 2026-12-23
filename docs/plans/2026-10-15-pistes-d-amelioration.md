@@ -6567,7 +6567,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La fiche d'un propriétaire affirme « aucun numéro personnel », et l'API publique de cette même fiche rend son numéro
 - Réf : P278.02
-- Statut : validé — la fiche publique d'une personne ne rend `phone` et `phone_whatsapp` que pour `public_role = agent` ; pour un propriétaire, les deux sont absents ; `…/contact` de l'annonce ne change pas ; le cas « particulier » de `NumeroPublieVerifieTest` est retourné, sur cette décision ; tests : propriétaire vérifié → son numéro nulle part dans la réponse, agent vérifié → servi
+- Statut : fait · TCK-3324
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Public/PublicAgentController.php:333-338`, `takussan-api/routes/api/public.php:131-135,231`, `takussan-api/app/Providers/AppServiceProvider.php:516`, `takussan-web/src/app/[locale]/(public)/agents/[slug]/page.tsx:205-210,410`, `takussan-web/src/messages/fr.json:8536`, `takussan-api/tests/Feature/Public/NumeroPublieVerifieTest.php` (`test_la_fiche_d_un_compte_sert_son_numero_verifie`)
 - Constat :
@@ -6580,6 +6580,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : ne rendre `phone` et `phone_whatsapp` que pour `public_role = agent`, et corriger le cas « particulier » du test. Test : fiche d'un propriétaire vérifié → aucune écriture de son numéro dans la réponse.
 - Mesure (2026-12-23, c054be064, mesureur) : relu `PublicAgentController.php:333-338` (aucune condition sur `$role`), `page.tsx:205-207` (le front seul l’écarte), TCK-2523 l. 34 et 90 (« aucun numéro personnel ») et `NumeroPublieVerifieTest.php:109` (exige le numéro du particulier) ; test PHPUnit temporaire (retiré), particulier vérifié hors annuaire → la fiche rend `public_role: owner`, `phone: +221771230001`, `phone_whatsapp: true` ; 26 appels à chaque route → `…/contact` 20 fois 200 puis 6 fois 429, la fiche 26 fois 200. Le constat tient. Classement : V3, le correctif change ce qui est exposé d’une donnée personnelle, et un test existant fixe aujourd’hui le contraire.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 93 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V3 : numéro d'un particulier servi sans session ».
+- Mesure (2026-12-23, 865aa8bdb, implementeur) : test avant correctif : particulier vérifié, et compte inscrit à l'annuaire sans annonce → la fiche portait `phone` (2 rouges). `phone` et `phone_whatsapp` ne sont plus rendus que pour `public_role = agent` ; l'annonce du particulier révèle toujours son numéro par `…/contact`. `NumeroPublieVerifieTest` : 9 verts ; deux ablations, toutes rouges (2, 2).
 
 ### « Les demandes arrivent sur WhatsApp au … » : une demande de contact n'est jamais envoyée sur WhatsApp
 - Réf : P278.03
