@@ -566,3 +566,56 @@ describe('TCK-3244 — les commissions de deux devises', () => {
     expect(await screen.findByText(/^Annulé : 360\s000\sF \+ 50,00\s€$/)).toBeInTheDocument();
   });
 });
+
+// P269.05 (TCK-3273) — `/api/commissions*` en 500 : aucun montant, aucun « rien n'est dû », et « Réessayer ».
+describe('les commissions ne se lisent pas', () => {
+  /** Les capacités se lisent, les commissions non — jusqu'à `reparer()`. */
+  function enPanne(capacites: string[]) {
+    routeur(capacites);
+    const sain = globalThis.fetch;
+    let repare = false;
+    vi.stubGlobal('fetch', (entree: RequestInfo | URL, init?: RequestInit) => {
+      if (repare || !String(entree).includes('/api/commissions')) return sain(entree, init);
+      const corps = { message: 'Panne.' };
+      return Promise.resolve({ ok: false, status: 500, headers: new Headers(), json: async () => corps, text: async () => JSON.stringify(corps) });
+    });
+    return () => {
+      repare = true;
+    };
+  }
+  const AFFIRMATIONS = /\b0\s?(F|CFA)\b|rien n.est dû|0 agent|0 commission|Aucune commission|Aucun bail|Aucun paiement reçu/;
+
+  it.each([
+    ['admin, par agent, bureau', false, '', true],
+    ['admin, par agent, téléphone', true, '', true],
+    ['admin, par ligne, bureau', false, 'vue=lignes', true],
+    ['admin, par ligne, téléphone', true, 'vue=lignes', true],
+    ['admin, un agent, téléphone', true, 'agent=2', true],
+    ['admin, « Solder », bureau', false, 'solder=2', true],
+    ['admin, « Solder », téléphone', true, 'solder=2', true],
+    ['agent, bureau', false, '', false],
+    ['agent, téléphone', true, '', false],
+  ])('%s : l’échec, sans aucun montant', async (_nom, telephone, query, admin) => {
+    Object.assign(etat, { telephone, query, moi: admin ? 1 : 2 });
+    enPanne(admin ? ['reports.view_agency', 'payouts.approve'] : []);
+    rendre();
+
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
+    // Toutes les lectures ont rendu leur échec : plus aucun squelette.
+    await waitFor(() => expect(document.querySelector('[data-slot="skeleton"]')).toBeNull());
+    expect(document.body.textContent).not.toMatch(AFFIRMATIONS);
+    expect(screen.queryByRole('button', { name: /Confirmer le paiement/ })).toBeNull();
+  });
+
+  it('« Réessayer » relit le dû de l’agent', async () => {
+    etat.moi = 2;
+    etat.telephone = true;
+    const reparer = enPanne([]);
+    rendre();
+    const boutons = await screen.findAllByRole('button', { name: 'Réessayer' });
+
+    reparer();
+    await userEvent.setup().click(boutons[0]);
+    expect((await screen.findByText(T.agent.onVousDoit)).parentElement).toHaveTextContent(/1\s204\s000/);
+  });
+});
