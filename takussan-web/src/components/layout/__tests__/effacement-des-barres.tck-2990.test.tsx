@@ -7,9 +7,11 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { act, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useVerrouDeDefilement } from '@/hooks/useVerrouDeDefilement';
 
 import { DELAI_DE_DEPART_MS, FIN_DE_DEFILEMENT_MS, useEffacementDesBarres } from '../useEffacementDesBarres';
 
@@ -176,6 +178,66 @@ describe('ADR-0134 § 3 — quand les barres s’effacent', () => {
     expect(effacees()).toBe(true);
     rerender(<Sonde cle="/app/leases" />);
     expect(effacees()).toBe(false);
+  });
+
+  // TCK-3143 (P259.07) — le verrou d'une feuille ramène `scrollY` à 0, puis le rend : personne n'a défilé.
+  describe('une feuille ouverte puis refermée laisse les barres dans leur état', () => {
+    function AvecFeuille({ ouverte, cle }: { readonly ouverte: boolean; readonly cle?: string }) {
+      useVerrouDeDefilement(ouverte);
+      return <Sonde cle={cle} />;
+    }
+    // Le navigateur, sous `position: fixed` : le document n'a plus de hauteur, et chaque saut émet un `scroll`.
+    const rendreLeDefilement = (o: ScrollToOptions) => defiler(o.top ?? 0);
+    const sautDuVerrou = () => {
+      Object.defineProperty(racine, 'scrollHeight', { configurable: true, get: () => 844 });
+      act(() => defiler(0));
+    };
+    const rendreLaHauteur = () => Object.defineProperty(racine, 'scrollHeight', { configurable: true, get: () => 4000 });
+    beforeEach(() => void vi.stubGlobal('scrollTo', rendreLeDefilement));
+    afterEach(() => {
+      cleanup();
+      vi.unstubAllGlobals();
+    });
+
+    it('visibles, elles le restent ; puis le repos et un vrai défilement les effacent comme avant', () => {
+      const { rerender } = render(<AvecFeuille ouverte={false} />);
+      rerender(<AvecFeuille ouverte />);
+      sautDuVerrou();
+      rendreLaHauteur();
+      rerender(<AvecFeuille ouverte={false} />);
+      expect(y).toBe(400);
+      expect(effacees()).toBe(false);
+
+      act(() => void vi.advanceTimersByTime(FIN_DE_DEFILEMENT_MS + DELAI_DE_DEPART_MS - 1));
+      expect(effacees()).toBe(false);
+      act(() => void vi.advanceTimersByTime(1));
+      expect(effacees()).toBe(true);
+      glisser(-30);
+      expect(effacees()).toBe(false);
+      glisser(50);
+      expect(effacees()).toBe(true);
+    });
+
+    it('effacées, elles le restent, feuille ouverte comme refermée', () => {
+      const { rerender } = render(<AvecFeuille ouverte={false} />);
+      glisser(60);
+      expect(effacees()).toBe(true);
+      rerender(<AvecFeuille ouverte />);
+      sautDuVerrou();
+      expect(effacees()).toBe(true);
+      rendreLaHauteur();
+      rerender(<AvecFeuille ouverte={false} />);
+      expect(effacees()).toBe(true);
+    });
+
+    it('abonnées feuille ouverte (une navigation), elles partent de la position réelle', () => {
+      const { rerender } = render(<AvecFeuille ouverte />);
+      sautDuVerrou();
+      rerender(<AvecFeuille ouverte cle="/app/leases" />);
+      rendreLaHauteur();
+      rerender(<AvecFeuille ouverte={false} cle="/app/leases" />);
+      expect(effacees()).toBe(false);
+    });
   });
 
   it('démonté, `<html>` ne garde rien', () => {
