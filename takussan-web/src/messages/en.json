@@ -1456,7 +1456,7 @@
     },
     "contacts": {
       "title": "On-site contacts",
-      "hint": "Up to three numbers (caretaker, neighbour…). They are only revealed with “Call”.",
+      "hint": "Up to three numbers (caretaker, neighbour…). They are only revealed with “Call” or “WhatsApp”.",
       "labelLabel": "Who?",
       "phoneLabel": "Number",
       "whatsapp": "WhatsApp",
@@ -23074,7 +23074,7 @@
     "whatsapp": {
       "error": "Could not retrieve the contact details. Please try again.",
       "cta": "Contact on WhatsApp",
-      "aria": "Contact the owner of {title} on WhatsApp",
+      "aria": "Contact on WhatsApp about {title}",
       "connecting": "Connecting…"
     }
   },

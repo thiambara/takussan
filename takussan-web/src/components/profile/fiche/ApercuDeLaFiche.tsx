@@ -15,6 +15,8 @@ export interface CompteDeLaFiche {
   readonly photo: string | null;
   readonly presentation: string | null;
   readonly telephoneVerifie: boolean;
+  /** Le numéro est déclaré WhatsApp ; jamais répondu vaut « non », comme sur la fiche en ligne. */
+  readonly surWhatsApp: boolean;
 }
 
 interface ApercuDeLaFicheProps {
@@ -34,14 +36,16 @@ interface ApercuDeLaFicheProps {
  * délai de réponse et biens en ligne sont ceux de la fiche publique listée ; non listée, une ligne les
  * remplace : « Visible après publication de votre fiche ».
  *
- * « WhatsApp » ne paraît que si le numéro est vérifié : la fiche publique ne publie que celui-là. Les
- * deux boutons sont une image de la carte, pas des gestes (`aria-hidden`).
+ * « WhatsApp » ne paraît que si le numéro est vérifié ET déclaré WhatsApp, la règle de la fiche en ligne
+ * (TCK-3310) ; la jauge, elle, ne demande que le numéro vérifié. Les deux boutons sont une image de la
+ * carte, pas des gestes (`aria-hidden`).
  */
 export function ApercuDeLaFiche({ compte, agence, langues, quartiers, faitsPublics, className }: ApercuDeLaFicheProps) {
   const t = useTranslations('profile.apercu');
   const locale = useLocale();
   const delai = faitsPublics ? delaiDeReponse(faitsPublics.delaiMinutes) : null;
   const arrondie = Math.round(faitsPublics?.note?.moyenne ?? 0);
+  const whatsapp = compte.telephoneVerifie && compte.surWhatsApp;
   const sousTitre = [t('agent'), agence].filter(Boolean).join(' · ');
 
   return (
@@ -121,7 +125,7 @@ export function ApercuDeLaFiche({ compte, agence, langues, quartiers, faitsPubli
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-2" aria-hidden="true">
-        {compte.telephoneVerifie ? (
+        {whatsapp ? (
           <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-border bg-card text-sm font-medium">
             <IconeWhatsApp className="size-4" />
             {t('whatsapp')}
@@ -130,7 +134,7 @@ export function ApercuDeLaFiche({ compte, agence, langues, quartiers, faitsPubli
         <span
           className={cn(
             'inline-flex h-10 items-center justify-center rounded-lg bg-foreground text-sm font-medium text-background',
-            compte.telephoneVerifie ? null : 'col-span-2',
+            whatsapp ? null : 'col-span-2',
           )}
         >
           {t('voirSesBiens')}

@@ -1413,7 +1413,7 @@
     },
     "contacts": {
       "title": "Contacts sur place",
-      "hint": "Jusqu’à trois numéros (gardien, voisin…). Ils ne sont révélés qu’au geste « Appeler ».",
+      "hint": "Jusqu’à trois numéros (gardien, voisin…). Ils ne sont révélés qu’au geste « Appeler » ou « WhatsApp ».",
       "labelLabel": "Qui ?",
       "phoneLabel": "Numéro",
       "whatsapp": "WhatsApp",
@@ -23074,7 +23074,7 @@
     "whatsapp": {
       "error": "Impossible de récupérer les infos de contact. Veuillez réessayer.",
       "cta": "Contacter via WhatsApp",
-      "aria": "Contacter le propriétaire de {title} via WhatsApp",
+      "aria": "Contacter via WhatsApp à propos de {title}",
       "connecting": "Connexion..."
     }
   },
