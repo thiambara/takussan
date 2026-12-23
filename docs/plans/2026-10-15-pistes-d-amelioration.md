@@ -5041,7 +5041,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : réponse à un avis, documents internes, équipe d'un groupe
 - Réf : P267.07
-- Statut : validé — les trois points : la réponse à l'avis (écrire, retirer) se juge sur `reviews.agency_id` quand le bien est supprimé ; un document interne d'une fiche client supprimée garde ses lecteurs d'avant, avec P267.02, l'agent parti refusé ; le groupe de messagerie lit l'agence du bien corbeille comprise ; tests : chaque point, supprimé et en place, et un compte d'une autre agence refusé ; spec : ADR-0138, amendée par la session
+- Statut : fait · TCK-3253
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Policies/ReviewPolicy.php:79-93`, `takussan-api/app/Policies/DocumentPolicy.php:206-225`, `takussan-api/app/Services/Messaging/MessagingReach.php:372-380`
 - Constat :
@@ -5052,6 +5052,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : juger la réponse à l'avis sur `reviews.agency_id` quand le bien est supprimé ; écrire le sort des documents internes d'une fiche supprimée, avec P267.02 ; lire le bien corbeille comprise pour le contexte du groupe.
 - Mesure (2026-12-23, b93823559, mesureur) : relu `ReviewPolicy::reply` (par `reviewable`), `readsInternalOf` et `MessagingReach::contextAgencyId()` ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204) pour l'avis et le groupe, fiche supprimée par le modèle pour le document → avis : l'admin répond et retire sa réponse, 200 et 200 puis 403 et 403 ; document interne : l'admin et le téléverseur en place passent de 200 à 403. Le point « à vérifier » l'est : `MessagingReach::query()`, pour un compte hors de l'agence et un groupe rattaché au bien, propose l'agent de l'agence bien en place, et ne le propose plus bien supprimé. Les trois points tiennent. Classement : V2, la réponse à l'avis et l'équipe du groupe rouvrent un droit, et V3, le sort d'une pièce interne d'une fiche client supprimée n'est écrit nulle part.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 61 de la liste ; statut précédent : « retenu · à valider — V2 et V3 : réponse à l’avis, pièce interne d’une fiche supprimée, équipe d’un groupe ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit avant correctif : admin 403 pour répondre à l'avis d'un bien supprimé, agent de l'agence refusé (422) dans le groupe, document interne en 403 → les trois points livrés (le document par TCK-3251) ; `ReviewModerationScopeTest`, `ParticipantManagementTest` et `GestesSurUnPorteurEnCorbeilleTest` verts, ablations rouges.
 
 ## Angle 268 — Sommes d'argent qui ignorent la devise
 
