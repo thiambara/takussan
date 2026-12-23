@@ -11581,7 +11581,8 @@
       },
       "contact": {
         "title": "Contact",
-        "description": "Coordonnées utilisées dans les e-mails transactionnels et sur les fiches biens publiées."
+        "description": "Affichées sur votre fiche publique. Vos locataires voient aussi le téléphone pour régler leur loyer. Vos annonces donnent le numéro de leur contact, pas celui de l’agence.",
+        "descriptionIndividuelle": "Vos locataires voient ce téléphone pour régler leur loyer. Vos annonces donnent le numéro de leur contact, pas celui-ci."
       },
       "logo": {
         "title": "Logo",
@@ -11858,7 +11859,8 @@
         },
         "identite": {
           "titre": "Identité et contact",
-          "texte": "Le nom et les coordonnées que voient vos clients : repris par vos e-mails, vos annonces et votre fiche publique.",
+          "texte": "Le nom que voient vos clients, et les coordonnées de votre fiche publique.",
+          "texteIndividuelle": "Le nom que voient vos clients, et le téléphone donné à vos locataires.",
           "adresse": "Adresse de votre fiche publique",
           "adresseAide": "Identifiant « {slug} » : il ne se modifie pas, vos annonces partagées y mènent.",
           "licenceAide": "Votre carte professionnelle d’agent immobilier.",

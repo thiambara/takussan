@@ -36,7 +36,7 @@ export function SectionIdentite() {
   // grille de deux colonnes de la maquette le réordonne (`md:order-*`) — sans dupliquer un champ.
   return (
     <section aria-labelledby="titre-section-identite" data-section="identite">
-      <TitreDeSection id="titre-section-identite" titre={tFiche('titre')} texte={tFiche('texte')} texteAuBureauSeulement />
+      <TitreDeSection id="titre-section-identite" titre={tFiche('titre')} texte={individuelle ? tFiche('texteIndividuelle') : tFiche('texte')} texteAuBureauSeulement />
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start md:gap-x-5">
         <div className="mb-1 md:order-8 md:col-span-2 md:mb-0">
           <BlocDuLogo />
@@ -69,7 +69,13 @@ export function SectionIdentite() {
           aide={tFiche('descriptionAide')}
           className="md:order-7 md:col-span-2"
         />
-        <EnTeteDeGroupe titre={t('contact.title')} texte={t('contact.description')} separe />
+        {/* TCK-3306 — où ces coordonnées paraissent vraiment : ni dans les e-mails, ni sur les annonces, qui donnent
+            le numéro de leur contact. Une agence `individual` n'a pas de fiche publique d'agence. */}
+        <EnTeteDeGroupe
+          titre={t('contact.title')}
+          texte={individuelle ? t('contact.descriptionIndividuelle') : t('contact.description')}
+          separe
+        />
         <ChampDeLaFiche name="email" libelle={t('fields.email')} profil="courriel" placeholder={tExemple('courriel')} className="md:order-4" />
         <ChampDeLaFiche name="phone" libelle={t('fields.phone')} profil="telephone" autoComplete="tel" placeholder="+221 77 123 45 67" className="md:order-5" />
         {/* TCK-2576 — le numéro que la fiche publique offre en WhatsApp, au premier rang ; vide, pas de bouton.

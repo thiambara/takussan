@@ -11581,7 +11581,8 @@
       },
       "contact": {
         "title": "Contact",
-        "description": "Contact details used in transactional emails and on published property listings."
+        "description": "Shown on your public profile. Your tenants also see the phone number, to pay their rent. Your listings give the number of their contact, not the agency’s.",
+        "descriptionIndividuelle": "Your tenants see this phone number, to pay their rent. Your listings give the number of their contact, not this one."
       },
       "logo": {
         "title": "Logo",
@@ -11858,7 +11859,8 @@
         },
         "identite": {
           "titre": "Identity and contact",
-          "texte": "The name and contact details your clients see, used in your emails, listings and public profile.",
+          "texte": "The name your clients see, and the contact details on your public profile.",
+          "texteIndividuelle": "The name your clients see, and the phone number given to your tenants.",
           "adresse": "Your public profile address",
           "adresseAide": "Identifier “{slug}”: it cannot be changed, your shared listings lead to it.",
           "licenceAide": "Your professional real estate agent card.",
