@@ -340,7 +340,7 @@ voie d'écriture (angle 13, puis 47).
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | fait |
 | 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | fait |
 | 263 | Compte bloqué ou supprimé face aux voies qui n'emploient ni session ni jeton d'API : liens porteurs (`GestesParLien`, `LeasePaymentLinkService`, invitations, alertes), jobs et balayages planifiés qui agissent ou écrivent en son nom, règles qui lisent le profil sans lire `users.status` (`PrimaryPropertyContact::joignable`, `AccountTokenRevoker`), hors du pont : geste encore accepté, envoi encore fait — né de P253.05 | fait |
-| 264 | Routes `GET` qui écrivent hors journal de consultation et jeton (`firstOrCreate`, `updateOrCreate`, `increment`, `save` atteints depuis `index` ou `show` sous `takussan-api/app/Http/Controllers` et `takussan-api/app/Services`), sous un jeton ordinaire, un lien porteur ou sans session : ligne créée par une simple ouverture, compte faussé, écriture par un robot ou un préchargement, deux lectures simultanées en conflit — né de P254.01 | à faire |
+| 264 | Routes `GET` qui écrivent hors journal de consultation et jeton (`firstOrCreate`, `updateOrCreate`, `increment`, `save` atteints depuis `index` ou `show` sous `takussan-api/app/Http/Controllers` et `takussan-api/app/Services`), sous un jeton ordinaire, un lien porteur ou sans session : ligne créée par une simple ouverture, compte faussé, écriture par un robot ou un préchargement, deux lectures simultanées en conflit — né de P254.01 | fait |
 | 265 | Publication pour l'annonceur et mandat du radar (`RadarPublisher`, `RadarMandate`, `RadarMandateTakeBack`, `AdvertiserProvisioner`, `RadarPhotoReserve` sous `takussan-api/app/Services/Radar`, ADR-0079) : double publication d'un même bien, photos copiées puis transaction défaite, compte ou espace créé à moitié, reprise des biens par l'annonceur pendant qu'un visiteur réserve ou écrit, bien resté en ligne après un refus — né de l'angle 255, qui ne les a pas relevés | à faire |
 | 266 | Indice des prix demandés (`takussan-api/app/Services/Market/IndiceDesPrix.php`, `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php`, `takussan-web/src/components/public/indice`, ADR-0141 § 3) : cases sous le seuil révélées par recoupement, mois figé avant ses dernières annonces ou jamais rattrapé, biens de test, doublons ou loyers à la nuit comptés, quartier fusionné ou refusé après coup, écart entre la page, l'historique et le CSV — né de l'angle 256, qui ne l'a pas relevé | à faire |
 | 267 | Écritures jugées sur un parent mis en corbeille : policies et services qui lisent `->property?->agency_id`, `->lease?->` ou `->booking?->` sous la portée `SoftDeletes` et rabattent leur règle sur l'auteur ou l'assigné quand le parent est nul (`MaintenanceRequestPolicy.php:441`, `DocumentPolicy.php:642`, `MediaPolicy`, `ReviewPolicy`, et leurs pareilles sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors visites et états des lieux : geste encore accepté d'un membre parti, ou refusé à l'agence en place — né de P257.01 | à faire |
@@ -352,6 +352,8 @@ voie d'écriture (angle 13, puis 47).
 | 273 | Écriture accordée à qui la lecture est refusée : dans chaque policy de `takussan-api/app/Policies`, gestes (`update`, `delete`, et abilities propres) dont une branche est plus large que `view`, dont celles qui passent `properties.user_id` à `landlordWrites` (`MaintenanceRequestPolicy.php:199,391`, `PropertyVisitPolicy.php:54`), hors parent en corbeille de l'angle 267 : agent parti, compte d'une autre agence — né de P260.01 | à faire |
 | 274 | Console IA du super-admin (`AiRoleController`, `AiUsageController`, `AiDashboardController`, évaluations et catalogue de modèles sous `takussan-api/app/Services/Ai`, `takussan-web/src/components/admin/super/ai`) : chaîne de modèles acceptée mais que le job n'a pas le temps de jouer, modèle sans tarif compté à zéro face au plafond, réglage affiché différent de ce que la passerelle joue, évaluation lancée deux fois — né de P261.09 | à faire |
 | 275 | Ce qu'un membre suspendu ou retiré de l'agence a émis et qui vit après lui (`TeamMemberSuspensionService`, `AgencyMemberRemovalService` face aux invitations d'équipe par `invited_by`, aux liens de partage par `created_by_id`, aux demandes de renouvellement d'invitation et aux délégations programmées), hors du compte bloqué de l'angle 263 et de l'objet supprimé de l'angle 271 : accès encore donné en son nom, rappel encore envoyé, geste que plus personne ne peut reprendre — né de P263.04 | à faire |
+| 276 | Gardes tenues par une liste de chemins écrite à la main, face aux routes ajoutées depuis (`EnforceImpersonationReadOnly::REFUSED_READS`, `EnsureAgencyWritable::WHITELIST`, `ProtectedActions`, listes d'exemption des tests d'architecture sous `takussan-api/tests`), hors des trois routes de l'angle 264 : préfixe qui ne couvre plus une route de la même famille, paramètre déclaré « non rempli » qui cache une route au balayage, exemption devenue trop large — né de P264.01 et P264.02 | à faire |
+| 277 | Requêtes venues d'un autre site vers les route handlers de Next (`takussan-web/src/app/api`, cookie `auth_token` et son `SameSite`) : `GET` qui efface ou écrit (`auth/session-expired`, relais d'export et de la console), `POST` sans contrôle d'origine, navigation de premier niveau sous la session de la personne — né de P264.06 | à faire |
 
 
 ---
@@ -4431,3 +4433,89 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture et test temporaire.
 - Piste : ne pas réserver la semaine d'un compte non joignable (se règle avec P263.03) ; exiger au téléchargement que le demandeur soit encore super-admin et actif. Test : demandeur retiré ou bloqué → 404.
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `ResumeDuLundi::envoyer`, `parEmail` et `ReportExportDownloadController` ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs). Trace : bailleur bloqué abonné par e-mail → aucun courriel, mais `owner_weekly_digests` porte `channel = mail` et une date d'envoi. Export : lien signé ouvert sans session → 200 pour un super-admin en poste, 200 une fois son profil de plateforme retiré, 200 une fois retiré puis bloqué ; échéance à 7 jours. Les deux points tiennent. Classement : V2, exiger un demandeur encore super-admin et actif resserre l'autorisation d'un lien qui sert aujourd'hui ; la trace seule relève de A1 et se règle avec le résumé du lundi de P263.03.
+
+## Angle 264 — Routes `GET` qui écrivent
+
+*Exploré le 2026-12-23 sur `pre-dev` f22eaf0aa, par l'explorateur, sans sous-agent. Méthode : les 434 routes `GET` de `route:list`, puis un graphe d'appels bâti par script (hors dépôt) depuis chaque action jusqu'aux écritures, sur 9 niveaux ; chaque écriture retenue a été relue à la main. Mesures : un test temporaire (retiré), base de test, Wave simulé, charge 2,0 à 3,0 sur 8 cœurs. Limites : le graphe ne suit ni les événements, ni les observateurs, ni un appel dont le type n'est pas déductible ; aucun écran n'a été joué au navigateur. La création du dossier KYC par une lecture est déjà en P254.01. Écartés parce que la règle est écrite ou que l'effet est sans conséquence : `opened_at` du lien d'action (lu par le navigateur seul, jamais au rendu serveur), le journal de recherche et les vues de fiche (en `POST`), l'ouverture d'un fil depuis une fiche (n'écrit rien), le désabonnement du résumé (en `POST` depuis TCK-1243), les lignes de réglage recréées par `insertOrIgnore`, l'évaluation IA perdue marquée en échec.*
+
+### Une session d'impersonation « en lecture seule » solde une échéance de loyer : la vérification d'un paiement est un `GET`
+- Réf : P264.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/routes/api/payments.php:23`, `takussan-api/app/Http/Controllers/Api/PaymentGatewayController.php:54-80`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:489-533`, `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:46-68`, `takussan-api/tests/Feature/Admin/Platform/ImpersonationReadSweepTest.php`
+- Constat :
+  - ADR-0055 § 3 : « Aucune écriture permise ». La garde refuse les méthodes d'écriture et les chemins de `REFUSED_READS` ; `{paymentType}/{paymentId}/verify` n'y est pas (lu).
+  - Cette route interroge le fournisseur, puis applique le statut reçu à la ligne, sous verrou (lu).
+  - mesuré, locataire avec un checkout Wave ouvert, puis réglé chez Wave, session ouverte sur lui : `POST …/initiate` → 403, `GET …/verify` → 200, échéance `late` → `paid`, `paid_at` posé. La même requête insère deux avis (`app_notifications`), deux messages de fil et une activité au nom de la cible, `impersonator_id` renseigné.
+  - Le règlement est vrai : c'est la lecture seule qui est fausse, pas le montant. Le webhook aurait soldé la même échéance.
+  - Le balayage de P254.01 ne pouvait pas le voir : `paymentType` et `paymentId` sont déclarés « non remplis » (lu). Le lien de paiement public, lui, vérifie en `POST` (lu).
+  - Établi comment : lu, puis mesuré.
+- Piste : passer la vérification en `POST` (l'écran de retour de paiement l'appelle par `useVerifyPayment`), ou la refuser sous impersonation. Garde : le balayage remplit ces deux paramètres et rougit sur toute écriture hors `personal_access_tokens`, comme le demande P254.01.
+
+### Sous impersonation, un export refusé se retélécharge quand même depuis « Mes derniers exports »
+- Réf : P264.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Middleware/EnforceImpersonationReadOnly.php:46-68`, `takussan-api/app/Http/Controllers/Api/Me/MeExportsController.php:102-150`
+- Constat :
+  - ADR-0055 § 3 refuse « les téléchargements d'export ». `REFUSED_READS` nomme `api/export/*`, `api/me/data-exports*` et `api/data-exports/*`, pas `api/me/exports/*`, arrivée ensuite avec TCK-2866 (lu).
+  - mesuré, admin d'agence qui a exporté ses clients, puis session ouverte sur lui : `GET /api/export/customers` → 403 ; `GET /api/me/exports` → 200 ; `GET /api/me/exports/{id}/download` → 200, et le fichier porte le prénom et le téléphone du client.
+  - Le fichier reste chez l'opérateur après les 15 minutes de la session. La trace existe : `data_export_redownloaded`, avec `impersonator_id` (mesuré).
+  - Le balayage d'impersonation ne lit pas cette route : son paramètre `id` est déclaré « non rempli » (lu).
+  - Établi comment : lu, puis mesuré.
+- Piste : ajouter `api/me/exports/*` à `REFUSED_READS` (la liste `api/me/exports` peut rester lisible). Test : 403 `impersonation.read_only` sous session, 200 pour l'auteur.
+
+### Ouvrir la page d'un document protégé compte comme un mot de passe faux : à la cinquième ouverture, le bon mot de passe est refusé
+- Réf : P264.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Model/DocumentShareLinkService.php:50-67`, `takussan-web/src/components/share/ShareReception.tsx:32-38,72-84`, `takussan-web/src/lib/queries/share-reception.ts`
+- Constat :
+  - La page lit d'abord le lien sans mot de passe, et c'est le 401 qui lui fait afficher le formulaire (lu). L'API compte cet appel comme un essai, avant de juger, et ne le rend jamais (lu).
+  - ADR-0051 § 7 : « Les mots de passe **faux** sont comptés par lien », 5 par 15 minutes. Une ouverture n'envoie aucun mot de passe.
+  - mesuré, cinq ouvertures depuis cinq adresses, puis le bon mot de passe depuis une sixième : 401 ×5, puis **429** `share_link.too_many_attempts`.
+  - mesuré, un seul destinataire qui rouvre la page et tape le bon mot de passe à chaque fois : 200 quatre fois, 429 à la cinquième. Seize minutes après la première série, le bon mot de passe passe de nouveau.
+  - Le compteur est celui du lien : plusieurs destinataires d'un même lien se bloquent entre eux.
+  - L'écran ne connaît pas le 429 : il affiche « Le document n'a pas pu être chargé. Réessayez dans un instant. » (lu, `etatDeLErreur` rend `null`, puis l'état `error`). « Réessayer » relance une lecture sans mot de passe, donc un essai de plus (lu).
+  - Établi comment : lu, puis mesuré côté API ; l'écran est lu seulement.
+- Piste : sans mot de passe envoyé, rendre 401 sans compter d'essai (et garder le 429 si le lien est déjà verrouillé, ou non : à trancher) ; dire à l'écran que les essais sont épuisés et quand revenir. Tests : dix ouvertures puis le bon mot de passe → 200 ; cinq mots de passe faux → 429, inchangé.
+
+### Un robot qui ouvre les liens d'un courriel vérifie l'adresse à la place de son titulaire
+- Réf : P264.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/routes/api/auth.php:49`, `takussan-api/app/Http/Controllers/Api/Auth/EmailVerificationController.php:14-27`, `takussan-web/src/app/(auth)/auth/verify-email/[id]/[hash]/page.tsx:20-40`, `takussan-api/app/Services/Model/CustomerService.php:109-134`
+- Constat :
+  - La page du lien appelle l'API pendant son rendu serveur : une simple requête vers la page, sans JavaScript ni clic, vérifie l'adresse (lu).
+  - mesuré, côté API : une requête `HEAD` sans session, sous un agent de robot, sur le lien signé → 200 et `email_verified_at` posé.
+  - Une adresse vérifiée ouvre un droit : la candidature du compte se rattache à la fiche client que l'agence a déjà pour cette adresse (lu). mesuré : pour un compte à l'adresse d'un client connu, `ficheARattacher` ne rend rien avant cette requête, et rend la fiche du client après.
+  - Scénario : une personne s'inscrit avec l'adresse d'autrui, et la passerelle de messagerie de celui-ci ouvre le lien pour l'inspecter. Que les passerelles des destinataires réels le fassent est à vérifier.
+  - Le dépôt a déjà réglé ce cas deux fois : le désabonnement du résumé est passé en `POST` (TCK-1243), et le lien d'action n'est jamais lu au rendu serveur, « l'aperçu d'un lien par WhatsApp ne doit pas l'« ouvrir » » (lu, `fil/a/[token]/page.tsx`).
+  - Établi comment : lu, puis mesuré côté API ; la page n'a pas été servie.
+- Piste : la page n'écrit rien à son rendu ; la vérification part d'un `POST`, sur un bouton « Confirmer mon adresse ». Un envoi automatique au montage écarterait les robots sans JavaScript seulement. Test : rendre la page ne fait aucun appel d'écriture ; `GET` et `HEAD` sur l'API ne vérifient plus.
+
+### Vérifier un paiement connecté appelle le fournisseur sans aucune limite de débit, alors que le lien public est borné à 6 par minute
+- Réf : P264.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/routes/api/payments.php:23`, `takussan-api/app/Providers/AppServiceProvider.php:603-609`, `takussan-api/app/Services/Payments/PaymentGatewayService.php:504-517`
+- Constat :
+  - Le limiteur `pay-link-verify` porte son motif : la vérification « déclenche un appel sortant chez le fournisseur avec la clé de l'agence » (lu). La route connectée fait le même appel et n'a que `auth:sanctum` (mesuré : `route:list`).
+  - mesuré : 40 `GET /api/lease-payments/{id}/verify` de suite par le locataire → 40 réponses 200 et 40 appels chez Wave. Un `HEAD` en fait un de plus.
+  - Un locataire connecté peut donc épuiser le quota de l'agence chez son fournisseur. Le quota réel des fournisseurs est à vérifier.
+  - L'écran de retour réinterroge à intervalle fixe pendant 2 minutes au plus (lu, `PaymentReturnClient.tsx`) : la borne doit lui laisser la place.
+  - Établi comment : lu, puis mesuré.
+- Piste : un limiteur par compte et par paiement, réglé au-dessus du rythme de l'écran de retour. Se livre avec P264.01, sur la même route. Test : au-delà de la borne, 429 et aucun appel sortant.
+
+### Petites améliorations : `HEAD`, compteurs sans lecteur, déconnexion par une adresse
+- Réf : P264.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:94-112`, `takussan-api/app/Http/Controllers/Api/ExportController.php:39-79`, `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:119-126`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:75-85`, `takussan-web/src/app/api/auth/session-expired/route.ts`
+- Constat :
+  - **`HEAD` écrit comme `GET`** : mesuré, lien de partage limité à un téléchargement, `HEAD …/download` → 200, puis `GET` → 410 : la place est prise sans que personne ait reçu le fichier. mesuré : `HEAD /api/export/customers` → 200, et un fichier d'export de plus est gardé. L'adresse de l'API n'est pas celle qu'on partage : le cas demande un client qui sonde avant de télécharger (lu).
+  - **Compteurs que rien ne lit** : `lease_payment_links.access_count` et `last_accessed_at` sont écrits à chaque ouverture du lien de paiement, et aucun écran ni aucune ressource ne les rend (mesuré : `grep` sous `takussan-api/app` et `takussan-web/src`).
+  - **Date trompeuse** : `document_share_links.last_accessed_at` est décrite « Dernière consultation » dans `docs/models-spec.md`, mais n'est écrite qu'au téléchargement (lu). Rien ne la lit non plus.
+  - **Déconnexion par une adresse** : `GET /api/auth/session-expired` efface le cookie de session sans vérifier que la session est expirée (lu). Un lien posé sur un autre site déconnecterait la personne : à vérifier au navigateur.
+  - Établi comment : lecture et test temporaire.
+- Piste : ne pas compter sur `HEAD` (`$request->isMethod('HEAD')`) ; montrer « Ouvert le … » à l'agence sur le lien de paiement, ou retirer les deux colonnes ; corriger la spec ; relire la session avant d'effacer le cookie. Tests : `HEAD` puis `GET` sur un lien à une place → 200.
