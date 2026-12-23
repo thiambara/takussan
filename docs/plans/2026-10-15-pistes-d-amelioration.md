@@ -4392,7 +4392,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un locataire ou un bailleur bloqué signe encore un état des lieux par son lien, code SMS compris
 - Réf : P263.02
-- Statut : validé — la garde de P263.01, posée avant l'envoi du code : aucun SMS, aucune signature ; pour la voie sur place aussi, l'agent lit « Cette personne ne peut pas signer pour le moment. », sans que le blocage soit nommé, et l'état des lieux attend sa signature jusqu'au rétablissement ; test : locataire et bailleur bloqués, par le lien et sur place
+- Statut : fait · TCK-3181
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:71-150`, `takussan-api/app/Services/Pont/GestesParLien.php:188-237`, `takussan-api/app/Services/Inventory/InventorySignatureService.php:429-443`, `takussan-api/app/Services/Lease/LandlordSignatory.php:37`
 - Constat :
@@ -4407,6 +4407,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : la même garde que P263.01, posée avant l'envoi du code. Test : compte bloqué, `code` et signature → 410, aucun SMS, inventaire inchangé.
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `canSignAs`, `LandlordSignatory::allows` et `sendCode` ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif avant toute demande de code, bien d'un particulier → locataire comme bailleur : code 200, signature 200, `tenant_signed` ou `owner_signed` vrai, comme les témoins. Le point « à vérifier » l'est pour l'envoi du code au locataire sur place, bien d'agence : `POST …/sign/onsite-code` rend 202 dans les deux cas, mais un SMS part pour le compte actif et aucun pour le bloqué ; l'agent n'est pas averti. Fermer le lien laisserait donc le locataire bloqué sans code par ces deux voies. Le constat tient. Classement : V2, même décision que P263.01, avec en plus le sort d'un état des lieux dont une partie est bloquée, qu'aucun texte n'écrit.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : la signature par lien d'un compte bloqué, et la voie qui lui resterait ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : rejoué avant correctif par `InventoryPartieBloqueeTest`, locataire et bailleur : sur place, le code d'une partie bloquée répond 202 → 2 rouges ; par le lien, déjà fermé par TCK-3179 (2 verts, 2 rouges si l'on retire sa garde) → 422 `inventory_signature.signatory_unavailable` au code et à la signature, code non consommé, signature acceptée une fois le compte rétabli → 4 verts, avec les deux classes de la voie sur place ; ablations : 2 rouges pour chaque garde.
 
 ### Le résumé du lundi, l'invitation au pont et le rappel d'invitation partent encore vers un compte bloqué
 - Réf : P263.03
