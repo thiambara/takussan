@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Api\Admin\AiDashboardRequest;
 use App\Models\AiCall;
+use App\Models\Enums\AiCallOutcome;
 use App\Services\Ai\AiBudget;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiMoney;
@@ -17,7 +18,7 @@ use Illuminate\Http\JsonResponse;
 /**
  * TCK-2385 (ADR-0076 §12) — ce qui tourne et ce que ça coûte : par usage et par jour, hors
  * évaluations. `calls` compte les appels servis (réponse ou cache) ; refus, bascules et erreurs ont
- * leur colonne. `provider_rejections` compte les défauts d'un fournisseur que rien d'autre ne montre : les maillons
+ * leur colonne. `evaluations` (P274.09) rend à part leur dépense sur la période. `provider_rejections` compte les défauts d'un fournisseur que rien d'autre ne montre : les maillons
  * refusés que le secours a effacés (TCK-2449), et les réponses sans décompte de jetons, comptées à zéro (TCK-2450).
  * `unpriced_calls` (P274.06) compte à part les réponses d'un modèle sans tarif : le fournisseur n'y est pour rien.
  */
@@ -58,6 +59,14 @@ class AiDashboardController extends Controller
                 'unpriced_calls' => (int) $row->unpriced_calls,
             ])->all();
 
+        // P274.09 — hors des jours et des plafonds, mais dépensée : un appel refusé n'est pas parti, il ne compte pas.
+        $evaluations = AiCall::query()
+            ->where('is_evaluation', true)
+            ->whereNot('outcome', AiCallOutcome::Refused)
+            ->whereBetween('created_at', [$from, $to])
+            ->selectRaw('count(*) as calls, coalesce(sum(cost_estimate_usd), 0) as cost')
+            ->toBase()->first();
+
         $baselines = [];
         foreach (array_keys($registry->all()) as $key) {
             if (($baseline = $runner->baseline($key)) === null) {
@@ -78,6 +87,7 @@ class AiDashboardController extends Controller
 
         return $this->json(['data' => [
             'days' => $days,
+            'evaluations' => ['cost_usd' => AiMoney::canonical((string) $evaluations->cost), 'calls' => (int) $evaluations->calls],
             'acceptance' => $suggestions->acceptanceRates($from, $to),
             'baselines' => $baselines,
             'today' => ['spent_usd' => $budget->spentToday(), 'daily_budget_usd' => $global === null ? null : AiMoney::canonical((string) $global)],

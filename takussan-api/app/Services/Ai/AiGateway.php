@@ -113,6 +113,8 @@ final class AiGateway
 
         $instructions = $this->prompts->load($usage->key(), $usage->promptVersion());
         $last = null;
+        // P274.09 — les réponses inexploitables sont payées : l'échec final dit combien.
+        $paid = AiMoney::ZERO;
         // TCK-2450 — un maillon refusé ne part pas : il ne prend pas sa part du délai des autres.
         $reachable = max(1, $request->chainLength ?? $this->reachableLinks($chain));
         foreach ($chain as $rank => $link) {
@@ -160,6 +162,7 @@ final class AiGateway
             }
 
             $cost = $this->costs->estimate($link->provider, $link->model, $response->usage);
+            $paid = AiMoney::add($paid, $cost ?? AiMoney::ZERO);
             $stop = $response->steps->last()?->finishReason;
             $spent = $this->linkColumns($link) + [
                 'stop_reason' => $stop?->value,
@@ -206,7 +209,7 @@ final class AiGateway
             return new AiResult($response->text, $structured, $call, false);
         }
 
-        throw new AiUnavailable('ai.providers_unavailable', $last);
+        throw new AiUnavailable('ai.providers_unavailable', $last, $paid);
     }
 
     /**

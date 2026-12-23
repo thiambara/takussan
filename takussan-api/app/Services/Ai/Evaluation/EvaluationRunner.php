@@ -155,7 +155,9 @@ final class EvaluationRunner
             } catch (AiRefused $e) {
                 // Un refus de la passerelle ne dit rien du modèle : il ne devient jamais un score.
                 throw new EvaluationInterrupted($usageKey, $e->reason === AiRefusalReason::KillSwitch ? EvaluationInterrupted::USAGE_DISABLED : $e->getMessage(), $e, $cost);
-            } catch (AiUnavailable) {
+            } catch (AiUnavailable $e) {
+                // P274.09 — sans réponse exploitable, le cas échoue ; ce qu'il a coûté reste dû.
+                $cost = AiMoney::add($cost, $e->costUsd);
             } catch (Throwable $e) {
                 throw new EvaluationInterrupted($usageKey, AiErrorCode::fromThrowable($e), $e, $cost);
             }

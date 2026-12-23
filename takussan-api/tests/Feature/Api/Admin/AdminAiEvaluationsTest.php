@@ -10,6 +10,7 @@ use App\Models\AiModel;
 use App\Models\AiUsageSetting;
 use App\Models\Enums\AiEvaluationStatus;
 use App\Services\Ai\AiGateway;
+use App\Services\Ai\AiMoney;
 use App\Services\Ai\AiUsageRegistry;
 use App\Services\Ai\Evaluation\EvaluationRunner;
 use App\Services\Ai\Evaluation\FieldScorer;
@@ -23,12 +24,14 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Prompts\AgentPrompt;
+use Laravel\Ai\Responses\Data\FinishReason;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
 use Laravel\Ai\Responses\StructuredTextResponse;
 use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\Ai\AgentDEssai;
+use Tests\Support\Ai\AgentFinDEssai;
 use Tests\Support\Ai\SocleIaDEssai;
 use Tests\Support\Ai\UsageAgenceDEssai;
 use Tests\Support\Ai\UsageDEssai;
@@ -235,6 +238,25 @@ class AdminAiEvaluationsTest extends TestCase
         $this->assertSame([[UsageDEssai::KEY, 'ai.evaluation_usage_disabled']], array_map(fn (array $u): array => [$u['usage'], $u['error_code']], $rapport['not_evaluated']));
         $this->assertSame(0, AiCall::query()->where('outcome', 'refused')->count());
         $this->putJson('/api/admin/ai/roles/extraction', ['chain' => [['provider' => 'anthropic', 'model' => 'modele-b']]])->assertOk();
+    }
+
+    /** P274.09 — une réponse coupée est payée : le rapport et le total égalent la somme du journal. */
+    public function test_the_cost_of_an_unusable_answer_is_in_the_report_and_the_total(): void
+    {
+        $this->actingAsRole('super_admin');
+        File::copy($this->racine.'/'.UsageDEssai::KEY.'/cases/01.json', $this->racine.'/'.UsageDEssai::KEY.'/cases/02.json');
+        $joues = 0;
+        $this->app->bind(AgentDEssai::class, function () use (&$joues) {
+            return new AgentFinDEssai(++$joues === 1 ? ['modele-b' => FinishReason::Length] : []);
+        });
+
+        $reponse = $this->getJson('/api/admin/ai/evaluations/'.$this->evaluer())->assertOk()->assertJsonPath('data.status', 'done');
+
+        $this->assertSame(['failed_over', 'success'], AiCall::query()->orderBy('id')->get()->map(fn (AiCall $a): string => $a->outcome->value)->all());
+        $journal = AiMoney::canonical((string) AiCall::query()->sum('cost_estimate_usd'));
+        $this->assertSame('0.004', $journal);
+        $this->assertSame($journal, $reponse->json('data.report.usages')[UsageDEssai::KEY]['cost_usd']);
+        $this->assertSame($journal, $reponse->json('data.total_cost_usd'));
     }
 
     /** P274.01 — coupé entre deux cas : la passerelle refuse le suivant, et ce refus n'est pas un verdict. */
