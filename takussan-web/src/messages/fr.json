@@ -29253,7 +29253,7 @@
         },
         "listings": {
           "title": "Les annonces retenues",
-          "body": "Toutes les annonces en ligne à un moment quelconque des 90 jours qui précèdent la fin du mois, à leur dernier prix de la fenêtre. Seules les annonces publiées sur Takussan comptent. Une annonce dans une autre devise que le franc CFA est exclue ; la location de courte durée aussi. Une annonce dont le contrat (location ou vente) ou la période de loyer a changé depuis la fin du mois, ou depuis sa sortie du site, est écartée."
+          "body": "Les annonces en ligne à un moment quelconque des 90 jours qui précèdent la fin du mois, à leur dernier prix de la fenêtre. Une annonce louée ou vendue pendant ces 90 jours compte encore. En revanche, une annonce qui, au moment du calcul, est dépubliée, archivée, supprimée, retirée par la modération, republiée depuis la fin du mois ou dont l’agence est suspendue ne compte pas, même si elle a été en ligne pendant ces 90 jours. Seules les annonces publiées sur Takussan comptent. Une annonce dans une autre devise que le franc CFA est exclue ; la location de courte durée aussi. Une annonce dont le contrat (location ou vente) ou la période de loyer a changé depuis la fin du mois, ou depuis sa sortie du site, est écartée."
         },
         "cells": {
           "title": "Les cases",

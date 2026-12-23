@@ -311,6 +311,19 @@ describe('La méthode', () => {
     for (const col of COLONNES_DU_CSV) expect(d.querySelector('main')!.textContent).toContain(col);
   });
 
+  /** TCK-3222 (P266.04) — les limites que le calcul accepte (`IndiceDesPrix::annonces()`) se disent au lecteur, au lieu de « toutes ». */
+  it('dit quelles annonces manquent au calcul : dépubliée, archivée, supprimée, modérée, republiée, agence suspendue', async () => {
+    const attendus = {
+      fr: 'Une annonce louée ou vendue pendant ces 90 jours compte encore. En revanche, une annonce qui, au moment du calcul, est dépubliée, archivée, supprimée, retirée par la modération, republiée depuis la fin du mois ou dont l’agence est suspendue ne compte pas',
+      en: 'A listing rented or sold during those 90 days still counts. However, a listing that, when the index is computed, is unpublished, archived, deleted, removed by moderation, republished since the end of the month or held by a suspended agency does not count',
+    };
+    for (const locale of ['fr', 'en'] as const) {
+      const texte = lisible(doc(await PageDeLaMethode({ locale })).querySelector('main')!.textContent);
+      expect(texte).toContain(attendus[locale]);
+      expect(texte).not.toMatch(/Toutes les annonces en ligne|Every listing online/u);
+    }
+  });
+
   /** TCK-3218 — la version annoncée est celle du calcul (`IndiceDesPrix`), et chaque version y a sa ligne. */
   it('annonce la version en vigueur dans l’API, ses trois annonceurs, et l’écart des contrats changés', async () => {
     const calcul = readFileSync(join(process.cwd(), '../takussan-api/app/Services/Market/IndiceDesPrix.php'), 'utf8');

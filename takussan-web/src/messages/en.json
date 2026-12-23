@@ -29253,7 +29253,7 @@
         },
         "listings": {
           "title": "The listings counted",
-          "body": "Every listing online at any time during the 90 days before the end of the month, at its last price within that window. Only listings published on Takussan count. A listing in a currency other than the CFA franc is excluded, and so are short stays. A listing whose contract (rent or sale) or rent period has changed since the end of the month, or since it left the site, is left out."
+          "body": "Listings online at any time during the 90 days before the end of the month, at their last price within that window. A listing rented or sold during those 90 days still counts. However, a listing that, when the index is computed, is unpublished, archived, deleted, removed by moderation, republished since the end of the month or held by a suspended agency does not count, even if it was online during those 90 days. Only listings published on Takussan count. A listing in a currency other than the CFA franc is excluded, and so are short stays. A listing whose contract (rent or sale) or rent period has changed since the end of the month, or since it left the site, is left out."
         },
         "cells": {
           "title": "The cells",
