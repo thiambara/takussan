@@ -15,6 +15,7 @@ import {
 } from '@/lib/queries/bookings';
 import { ErrorState } from '@/components/feedback';
 import { ApiError } from '@/lib/api';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { PageHeader, StatusBadge } from '@/components/console';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
@@ -166,7 +167,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   const libelleDuFinancement = useLibelleDuFinancement();
   const evenementsDeLaContreOffre = useEvenementsDeLaContreOffre();
   const bookingQuery = useBooking(bookingId);
-  const { data, isLoading, isError } = bookingQuery;
+  const { data, isLoading } = bookingQuery;
   // TCK-2879 — `#dossier` et `#paiement` (les gestes de la carte du client) : la section n'existe qu'une
   // fois la réservation lue ; on y descend alors.
   useAncreDeLaFiche(Boolean(data));
@@ -195,7 +196,7 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
     return <Skeleton className="h-48 rounded-xl" />;
   }
 
-  if (isError || !data) {
+  if (erreurRemplaceLEcran(bookingQuery) || !data) {
     // Un 403 n'est pas une panne : « réessayer » n'y changerait rien.
     const forbidden = bookingQuery.error instanceof ApiError && bookingQuery.error.status === 403;
     // Le seul titre de la page est celui de la réservation : l'écran d'erreur garde un h1.

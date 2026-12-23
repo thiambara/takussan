@@ -51,6 +51,7 @@ import { usePaymentProviders } from '@/hooks/usePaymentProviders';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { initialesDe, nomCompletDe } from '@/lib/identite';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useDocumentsGeneres } from '@/lib/queries/documents';
 import { useGenerateSchedule, useLease, useLeaseGuarantors, useLeasePayments, type LeaseGuarantor, type LeaseWithRelations } from '@/lib/queries/leases';
 import { cn } from '@/lib/utils';
@@ -151,7 +152,7 @@ export function LeaseDetail({ leaseId, historique = false }: LeaseDetailProps) {
       </div>
     );
   }
-  if (isError || !lease) {
+  if (erreurRemplaceLEcran(leaseQuery) || !lease) {
     // TCK-2807, TCK-2814 — trois cas, jugés par `natureDeLErreur` comme dans `QueryBoundary` : un 403 dit
     // le refus sans rien nommer du bail, un 404 dit « Bail introuvable. », et ni l'un ni l'autre ne
     // propose « Réessayer ». Seule une panne (5xx, réseau) garde sa reprise — et ne se dit plus introuvable.

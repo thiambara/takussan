@@ -22,7 +22,7 @@ import { echeanceDe } from '@/lib/documents/coffre';
 import { formatDuFichier, seVersionne, tailleDuFichier } from '@/lib/documents/fiche';
 import { CLE_DE_LA_PROMESSE, estDeMesPieces, rappelAVenir } from '@/lib/documents/rappel-d-expiration';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
+import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { useDocumentWithVersions } from '@/lib/queries/documents';
 import { cn } from '@/lib/utils';
 import { jourADakar } from '@/lib/visites/par-le-temps';
@@ -66,11 +66,11 @@ export function DocumentDetailClient({ documentId }: DocumentDetailClientProps) 
   const tPage = useTranslations('dashboard.pages.documentDetail');
   const messageErreur = useMessageErreurApi();
   const documentQuery = useDocumentWithVersions(documentId);
-  const { data, isLoading, isError } = documentQuery;
+  const { data, isLoading } = documentQuery;
   const document = data?.data;
   // TCK-3150 — la fiche se relit d'elle-même avant que son lien signé expire : une relecture en panne la
   // laisse à l'écran, avec le formulaire ouvert dessus. Un refus ou une absence la remplace.
-  const enErreur = isError && !(document && natureDeLErreur(documentQuery.error) === 'panne');
+  const enErreur = erreurRemplaceLEcran(documentQuery);
 
   if (isLoading) {
     return (
