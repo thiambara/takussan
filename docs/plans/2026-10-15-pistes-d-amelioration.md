@@ -3239,7 +3239,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Relire N annonces d'un site fait environ N²/2 passages sur la file `default`
 - Réf : P255.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3117 — reste : étaler de même les annonces neuves d'un passage (`ExtractRadarListing`, file `ai`)
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/Crawl/RadarCrawler.php:343-352`, `takussan-api/app/Jobs/Radar/RefreshRadarListing.php:122-129`, `takussan-api/app/Services/Radar/UrlFetcher.php` (`hold`), `deploy/takussan/compose.api.yml:154`
 - Constat :
@@ -3251,6 +3251,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu ; la progression est mesurée, l'extrapolation est déduite.
 - Piste : étaler les jobs à la mise en file (rang × délai du domaine), ou enchaîner les relectures d'un même site. Test : pour N relectures, le nombre de passages reste proche de N.
 - Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarCrawler` (`RefreshRadarListing::dispatch()` en boucle, sans délai) et `UrlFetcher::hold()` ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs), file `database`, un worker, horloge simulée, pages servies en 404 : 10 relectures → 55 passages, 20 → 210, 40 → 820 ; les 40 mêmes mises en file avec un délai de rang × 5 s → 40 passages, pour la même durée simulée (195 s) → le constat tient, et l'étalement le corrige. Les 300 relectures n'ont pas été jouées ; `ExtractRadarListing` se relâche de même (lu, non mesuré). Classement : A2, moins de passages sans changer ce qui est lu : dans `RadarCrawler`, donner à chaque relecture un délai de rang × `radar.fetch.min_delay_seconds` ; 300 × 5 s = 25 min, sous la fenêtre de 6 h du job. Les annonces neuves, sur la file `ai`, restent hors de ce correctif.
+- Mesure (2026-12-23, 9d55e4841, implementeur) : test écrit avant le correctif, vraie file `database`, worker qui regarde une file vide toutes les 3 s, 40 relectures → 860 passages, pages instantanées ou de 2 s. Avec le délai de rang × 5 s proposé → 213 et 370 : le créneau se compte depuis la fin de la lecture, et le retard s'accumule. Avec rang × 10 s → 41 et 42, chaque annonce lue. `RadarSitemapCrawlTest` : 22 verts ; sans le délai, les 2 cas neufs rouges.
 
 ### Une relance que Meta n'a pas remise reste « acceptée » et consomme une des deux relances permises
 - Réf : P255.05
