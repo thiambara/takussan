@@ -4367,7 +4367,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations des écrans restés ouverts
 - Réf : P262.09
-- Statut : validé — le reste de TCK-3168 : la route `PATCH /api/profiles/{id}/suspend` reste, mais passe par le même service que `team/{user}/suspend` : jetons coupés, et mêmes refus pour soi-même et pour l'administrateur principal ; test de parité entre les deux routes
+- Statut : fait · TCK-3214
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/hooks/useCan.ts:62-80`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:221-233`, `takussan-web/src/lib/nature-de-l-erreur.ts:10-12`, `takussan-api/app/Services/Invitation/AgentInvitationService.php:192`
 - Constat :
@@ -4381,6 +4381,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, a7ef8a56e, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; les trois points d'écran, la route reste au porteur ; statut précédent : « retenu · à valider — V2 : la route `PATCH …/suspend`, à fermer ou à aligner sur l'autre (jetons coupés, refus neufs) ».
 - Mesure (2026-12-23, 5980c2efe, implementeur) : 11 rouges avant correctif, vrais composants et réseau simulé : un geste en 403 ne relisait aucune capacité ; le formulaire du bail tombait sur une relecture en 503, 429, 403 et 404, et son premier chargement n'offrait aucune reprise ; visite et réservation en 404 offraient « Réessayer », et la réservation en 503 se disait « introuvable » → relecture par le `MutationCache` du client, une seule même pour deux refus simultanés ; formulaire gardé dès qu'une réservation est lue ; les deux fiches par `ErreurDeLecture`. Tests verts, sept ablations rouges. Hors de portée : les gestes passés par une action serveur, qui rendent un résultat sans statut.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « fait · TCK-3168 — reste : V2, la route `PATCH /api/profiles/{id}/suspend`, à aligner sur l'autre ou à retirer, au porteur ».
+- Mesure (2026-12-23, 5f9473f56, implementeur) : la route `PATCH` alignée sur `team/{user}/suspend` : tests de parité joués sur les deux routes, 3 rouges avant correctif sur `PATCH` seule (jeton gardé, 200 pour soi-même et pour un administrateur) → même service, jetons coupés, 422 pour soi-même et l'administrateur principal, 403 réservé aux administrateurs, même journal ; un profil sans compte garde l'ancien chemin. 102 tests verts sur les neuf classes qui touchent la suspension. Écart laissé : `PATCH` exige `team.invite`, l'autre route `team.suspend`.
 
 ## Angle 263 — Compte bloqué ou supprimé, hors session
 
