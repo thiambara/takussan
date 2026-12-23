@@ -23,9 +23,10 @@ final class DeviseDuBail
         return $source instanceof Currency ? $source : Currency::default();
     }
 
-    /** La devise d'un bail à créer ; 422 si la requête en nomme une autre. */
-    public static function aLaCreation(?string $demandee, ?int $agencyId, Property $property): Currency
+    /** La devise d'un bail à créer ; 422 si l'appelant en nomme une autre, en code (requête) ou en enum (service). */
+    public static function aLaCreation(Currency|string|null $demandee, ?int $agencyId, Property $property): Currency
     {
+        $demandee = $demandee instanceof Currency ? $demandee->value : $demandee;
         $attendue = self::attendue($agencyId, $property);
         abort_code_if($demandee !== null && $demandee !== $attendue->value, 422, 'lease.currency_mismatch');
 
