@@ -26,7 +26,7 @@ export function cleDuCanal(canal: string | null | undefined): CanalConnu | 'autr
 
 /** Les états de relais que ce front sait dire ; un autre rend `autre`. */
 /** TCK-2981 — `relays[].status`, des codes de l'API. */
-export const ETATS_DE_RELAIS = ['en_attente_accord', 'envoye', 'remis', 'lu', 'echec', 'non_envoye'] as const;
+export const ETATS_DE_RELAIS = ['en_attente_accord', 'programme', 'envoye', 'remis', 'lu', 'echec', 'non_envoye', 'non_relaye'] as const;
 export function cleDeLEtat(etat: string | null | undefined): (typeof ETATS_DE_RELAIS)[number] | 'autre' {
   return (ETATS_DE_RELAIS as readonly string[]).includes(etat ?? '') ? (etat as (typeof ETATS_DE_RELAIS)[number]) : 'autre';
 }
@@ -86,6 +86,9 @@ export const REFUS_D_INVITATION = [
   'pont.already_joined',
   'pont.customer_not_in_room',
   'pont.numero_deja_a_un_compte',
+  // TCK-3105 — rien n'est confirmé. Le refus du canal (`pont.invitation_refused`) se dit par `inconnu`, son texte.
+  'pont.invitation_uncertain',
+  'pont.invitation_unavailable',
 ] as const;
 
 export function cleDuRefus(err: unknown): string {
@@ -93,9 +96,15 @@ export function cleDuRefus(err: unknown): string {
   return code !== undefined && (REFUS_D_INVITATION as readonly string[]).includes(code) ? code.slice('pont.'.length) : 'inconnu';
 }
 
+/** TCK-3105 — aucun gabarit approuvé : réessayer n'y change rien, l'écran ne propose plus « Joindre ». */
+export function invitationsIndisponibles(err: unknown): boolean {
+  return codeMetierDe(err) === 'pont.invitation_unavailable';
+}
+
 /**
  * « Joindre par WhatsApp » : un seul appel (le bouton se désactive pendant l'envoi), puis la relecture du
- * contexte, dont `pont.joint` dit « jointe » (déjà d'accord sur ce numéro) ou non (« invitation envoyée »).
+ * contexte, attendue avant de rendre le bouton : `joint` (déjà d'accord sur ce numéro) ou `invitation_en_attente` y
+ * disent ce qui s'est passé, jamais le seul succès de l'appel (TCK-3105).
  */
 export type CibleDInvitation = { readonly user_id: number } | { readonly customer_id: number };
 

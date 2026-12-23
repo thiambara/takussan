@@ -2,6 +2,7 @@
 
 namespace App\Services\Pont;
 
+use App\Jobs\EmettreLesLiensALaJonction;
 use App\Models\Conversation;
 use App\Models\Enums\MessageType;
 use App\Models\MessageRelay;
@@ -24,7 +25,8 @@ use Illuminate\Support\Facades\DB;
  *  - **STOP / ARRET / START exacts** ({@see MotsDuConsentement}) : l'opposition ou l'accord, un avis `team` dans les
  *    fils où ce numéro a un relais rattaché, ni message ni prospect ;
  *  - **un numéro connu** ({@see RoutageEntrant}) écrit dans son fil, par `ConversationWriter::post`, au nom de son
- *    compte, `channel` = le canal ; un média n'est pas téléchargé : l'avis `pont.media_non_relaye` le dit ;
+ *    compte, `channel` = le canal ; un média n'est pas téléchargé : l'avis `pont.media_non_relaye` le dit, en plus
+ *    de sa légende, écrite comme un texte (TCK-3111) ;
  *  - **sinon un prospect** (`property_contact_leads`, au canal que déclare le pilote) : un seul non traité par
  *    numéro et par agence, le message suivant s'ajoute à son texte.
  */
@@ -40,6 +42,7 @@ final class PontEntrant
         private readonly SystemMessageFactory $avis,
         // TCK-2981
         private readonly AccordDuPont $accord,
+        private readonly JointsParLePont $joints,
     ) {}
 
     /**
@@ -116,12 +119,18 @@ final class PontEntrant
     {
         $ecrit = null;
         if ($message->texte !== null) {
+            $dejaJointe = $this->joints->etat($fil, (int) $compte->id) === JointsParLePont::JOINT;
             $ecrit = $this->writer->post($compte, $fil, [
                 'content' => $message->texte,
                 'type' => MessageType::Text->value,
                 'channel' => $canal->nom(),
             ]);
-        } else {
+            if (! $dejaJointe) {
+                // TCK-3107 (ADR-0132 § 4, § 5) — ce message la joint : les gestes que ce fil attend d'elle émettent leur lien.
+                EmettreLesLiensALaJonction::dispatch((int) $fil->id, (int) $compte->id)->afterCommit();
+            }
+        }
+        if ($message->media !== null || $ecrit === null) {
             // Un média n'est pas téléchargé (ADR-0132, « Ce que ça ne règle pas ») : l'équipe sait qu'il est arrivé.
             $this->avis->avisDuPont($fil, SystemMessageFactory::AVIS_PONT_MEDIA_NON_RELAYE, [
                 'user_id' => (int) $compte->id,
@@ -216,6 +225,8 @@ final class PontEntrant
             'business_number_id' => $message->numeroDEntreprise,
             'provider_message_id' => $message->identifiant,
             'status' => MessageRelay::STATUS_RECU,
+            // TCK-3113 — l'heure du fournisseur : la fenêtre du canal se lit sur elle (`COALESCE(sent_at, created_at)`).
+            'sent_at' => $message->envoyeLe(),
             ...$liens,
         ]);
     }

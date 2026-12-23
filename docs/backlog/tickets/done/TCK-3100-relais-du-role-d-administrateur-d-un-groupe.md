@@ -62,7 +62,7 @@ validé — au retrait d'un membre de l'agence qui administrait seul un groupe, 
 - L'avis de départ s'écrit pour tout groupe que le retrait fait quitter, que le membre l'ait
   administré seul ou non : c'est le même départ.
 - Un co-administrateur suspendu ne compte pas comme administrateur et n'hérite pas : il ne lit plus le
-  fil (TCK-3096). Un compte bloqué non plus.
+  fil (TCK-3114). Un compte bloqué non plus.
 - À la suspension, le rôle est transmis, pas partagé : le suspendu redevient membre, et le reste à sa
   réactivation. Aucun avis n'est écrit : la décision n'en demande que pour le départ.
 - Un suspendu qui lit encore le fil (partie au bail) garde son rôle : il peut toujours l'exercer.

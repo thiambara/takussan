@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2601 — ce que `/publish` sait du brouillon local avant de décider : rien encore (`null`), une
  * annonce à reprendre sans compte (`true`), rien (`false`), ou une annonce déjà versée au brouillon

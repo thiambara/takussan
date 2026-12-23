@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-551, tour 2 — le verrou de défilement du menu mobile.
  *

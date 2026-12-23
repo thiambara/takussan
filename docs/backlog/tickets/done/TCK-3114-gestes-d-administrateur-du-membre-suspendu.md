@@ -1,5 +1,5 @@
 ---
-id: TCK-3096
+id: TCK-3114
 title: "Un agent suspendu ne fait plus aucun geste d'administrateur dans un groupe"
 status: done
 phase: P1
@@ -52,3 +52,5 @@ TCK-2023 (P191.03) a posé cette garde sur le seul `ConversationPolicy::addParti
 
 - Avant correctif : `can('promote')` vrai pour l'agent suspendu (1 rouge).
 - Ablation : la garde retirée d'`isActiveAdmin` → 2 rouges, ce test et celui de P191.03 ; remise → verts.
+- Renuméroté le 2026-12-23 à la fusion de `pre-dev` : `TCK-3096` y était pris entre-temps par les suites de
+  tests rapides. Les commits antérieurs à cette fusion citent encore `TCK-3096`.

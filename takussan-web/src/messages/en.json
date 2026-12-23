@@ -4908,13 +4908,16 @@
         "etat": {
           "autre": "in progress",
           "en_attente_accord": "awaiting consent",
+          "programme": "Will be sent when the night ends",
           "envoye": "sent",
           "remis": "delivered",
           "lu": "read",
           "echec": "failed",
-          "non_envoye": "not sent"
+          "non_envoye": "not sent",
+          "non_relaye": "not sent"
         },
-        "destinataire": "{nom} {canal}"
+        "destinataire": "{nom} {canal}",
+        "piece": "File visible in Takussan only, not sent {canal}"
       },
       "lien": {
         "envoye": "Link sent at {heure}",
@@ -4943,6 +4946,8 @@
         "opted_out": "This person turned off WhatsApp: they cannot be reached this way.",
         "already_joined": "This person is already reached.",
         "customer_not_in_room": "This customer is not in this thread.",
+        "invitation_uncertain": "We don't know whether the invitation was sent. Wait a few minutes before sending it again.",
+        "invitation_unavailable": "WhatsApp invitations are not available yet.",
         "numero_deja_a_un_compte": "This number already belongs to another account.",
         "inconnu": "The invitation could not be sent. Please try again."
       },

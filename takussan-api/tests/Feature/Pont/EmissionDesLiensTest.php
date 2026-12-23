@@ -226,6 +226,33 @@ class EmissionDesLiensTest extends ApiTestCase
         $this->assertCount(1, $this->relaisDeLiens());
     }
 
+    /** TCK-3107 (ADR-0132 § 4, § 5) — écrire par le canal joint la personne : le geste attendu part à ce passage, une fois. */
+    public function test_qui_rejoint_le_fil_en_ecrivant_par_le_canal_recoit_le_lien_une_fois(): void
+    {
+        $this->bailleur->forceFill(['phone' => self::TEL_BAILLEUR, 'phone_verified_at' => now()])->save();
+        app(EvenementsDuFil::class)->ecrire($this->fil, $this->visite(), 'visit.rescheduled', ['scheduled_at' => null], [$this->bailleur]);
+        $this->assertSame(0, ActionLink::query()->count(), 'pas encore jointe : rien');
+
+        $this->ecrireParLeCanal('faux-in-1');
+
+        $lien = ActionLink::query()->sole();
+        $this->assertSame([$this->bailleur->id, 'property_visit.confirm'], [$lien->user_id, $lien->gesture]);
+        $this->assertCount(1, $this->relaisDeLiens());
+
+        // Déjà jointe : ni second lien, ni passage (le lien révoqué par ailleurs n'est pas réémis par un simple message).
+        $lien->forceFill(['revoked_at' => now()])->save();
+        $this->ecrireParLeCanal('faux-in-2');
+        $this->assertSame(1, ActionLink::query()->count());
+    }
+
+    private function ecrireParLeCanal(string $id): void
+    {
+        $this->withHeaders(['X-Faux-Signature' => 'ok'])->postJson('/api/webhooks/messagerie/faux/'.FauxCanal::JETON, [
+            'messages' => [['de' => self::TEL_BAILLEUR, 'vers' => 'FAUX-A', 'id' => $id, 'texte' => 'Bonjour.']],
+        ])->assertOk();
+        $this->assertDatabaseHas('message_relays', ['provider_message_id' => $id, 'conversation_id' => $this->fil->id]);
+    }
+
     public function test_a_l_accord_un_geste_deja_fait_n_emet_pas_de_lien(): void
     {
         [$mr, $prestataire] = $this->interventionAssignee();
@@ -236,6 +263,19 @@ class EmissionDesLiensTest extends ApiTestCase
         $this->inviterEtAccepter($prestataire, self::TEL_PRESTATAIRE);
 
         $this->assertSame(0, ActionLink::query()->count());
+    }
+
+    /** TCK-3103 (ADR-0132 § 4) — on ne joint qu'un participant ACTIF : retirée du fil avant d'accepter, pas de lien. */
+    public function test_a_l_accord_une_personne_retiree_du_fil_ne_recoit_pas_de_lien(): void
+    {
+        [$mr, $prestataire] = $this->interventionAssignee();
+        $prestataire->forceFill(['phone' => self::TEL_PRESTATAIRE, 'phone_verified_at' => now()])->save();
+        app(EvenementsDuFil::class)->ecrire($this->fil, $mr, 'maintenance.assigned');
+
+        $this->inviterEtAccepter($prestataire, self::TEL_PRESTATAIRE, fn () => $this->fil->participants()->updateExistingPivot($prestataire->id, ['left_at' => now()]));
+
+        $this->assertSame(0, ActionLink::query()->count());
+        $this->assertSame([], $this->relaisDeLiens());
     }
 
     public function test_la_trace_du_lien_au_seul_personnel_actif_de_l_agence_du_fil(): void
@@ -279,10 +319,14 @@ class EmissionDesLiensTest extends ApiTestCase
         return [$mr, $prestataire];
     }
 
-    private function inviterEtAccepter(User $compte, string $telephone): void
+    /** @param  (callable(): mixed)|null  $entreLesDeux  ce qui arrive entre l'invitation et l'accord */
+    private function inviterEtAccepter(User $compte, string $telephone, ?callable $entreLesDeux = null): void
     {
         Sanctum::actingAs($this->auteur);
         $this->postJson('/api/conversations/'.$this->fil->id.'/pont/invitations', ['user_id' => $compte->id])->assertCreated();
+        if ($entreLesDeux !== null) {
+            $entreLesDeux();
+        }
         $this->app['auth']->forgetGuards();
         $invitation = MessageRelay::query()->where('purpose', MessageRelay::PURPOSE_INVITATION)->latest('id')->firstOrFail();
         $this->withHeaders(['X-Faux-Signature' => 'ok'])->postJson('/api/webhooks/messagerie/faux/'.FauxCanal::JETON, [

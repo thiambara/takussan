@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * P120.02 (TCK-1244) — `GET /api/agencies/{id}/members` rend aussi les administrateurs de
  * l'agence, y compris l'admin seul (un membre promu `agency_admin` perd ses profils d'agent et de

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2580 — la règle de nature (miroir de `BookingKind::forProperty`), l'écart au prix, le corps
  * que l'API admet, et la pose des deux formes de 422 sur un champ.

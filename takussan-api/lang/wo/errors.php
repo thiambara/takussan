@@ -1145,6 +1145,9 @@ return [
         'already_joined' => 'Cette personne est déjà jointe dans cette conversation.',
         'customer_not_in_room' => "Cette fiche n'appartient pas au bail de cette conversation.",
         'numero_deja_a_un_compte' => 'Ce numéro est déjà porté par un autre compte.',
+        'invitation_refused' => "L'invitation n'a pas pu partir. Réessayez.",
+        'invitation_uncertain' => "Nous ne savons pas si l'invitation est partie. Attendez quelques minutes avant de la renvoyer.",
+        'invitation_unavailable' => 'Les invitations WhatsApp ne sont pas encore disponibles.',
     ],
     // TCK-2982 (ADR-0132 § 5) — le lien d'action signé.
     'action_link' => [

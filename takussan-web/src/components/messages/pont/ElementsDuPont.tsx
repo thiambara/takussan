@@ -16,6 +16,7 @@ import {
   destinatairesEnMessageType,
   destinatairesFenetreOuverte,
   fenetreOuverte,
+  invitationsIndisponibles,
   relaye,
   useInvitationAuPont,
   type ParticipantDuPont,
@@ -41,11 +42,13 @@ const TON_DE_LA_PUCE: Readonly<Record<'opposition' | 'ouverte' | 'fermee' | 'app
 /** Le ton de l'état d'un relais : la couleur se décide dans `StatusBadge`, jamais ici. */
 const TON_DU_RELAIS: Readonly<Record<ReturnType<typeof cleDeLEtat>, StatusTone>> = {
   en_attente_accord: 'attention',
+  programme: 'neutral',
   envoye: 'neutral',
   remis: 'info',
   lu: 'success',
   echec: 'danger',
   non_envoye: 'danger',
+  non_relaye: 'neutral',
   autre: 'neutral',
 };
 
@@ -72,11 +75,19 @@ export function PontDuMessage({ message, noms, className }: { readonly message: 
   // Une note d'équipe ne part jamais par le pont : rien ne s'y affiche (TCK-2968).
   if (message.visibility === 'team') return null;
   const recu = typeof message.channel === 'string' && message.channel !== 'app';
-  const relais = Array.isArray(message.relays) ? message.relays : [];
-  if (!recu && relais.length === 0) return null;
+  const relays = Array.isArray(message.relays) ? message.relays : [];
+  const relais = relays.filter((r) => cleDeLEtat(r.status) !== 'non_relaye');
+  // TCK-3111 — une pièce n'est jamais envoyée : une phrase par canal, sans nommer personne.
+  const nonEnvoyee = [...new Set(relays.filter((r) => cleDeLEtat(r.status) === 'non_relaye').map((r) => cleDuCanal(r.channel)))];
+  if (!recu && relays.length === 0) return null;
   return (
     <div data-testid="pont-du-message" className={cn('mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground', className)}>
       {recu ? <PuceDeCanal canal={message.channel as string} /> : null}
+      {nonEnvoyee.map((canal) => (
+        <span key={canal} data-testid="piece-non-envoyee">
+          {t('relais.piece', { canal: t(`canal.${canal}`) })}
+        </span>
+      ))}
       {relais.map((r) => {
         const etat = cleDeLEtat(r.status);
         return (
@@ -84,7 +95,8 @@ export function PontDuMessage({ message, noms, className }: { readonly message: 
             {t('relais.destinataire', { nom: noms[r.user_id] ?? t('quelquUn'), canal: t(`canal.${cleDuCanal(r.channel)}`) })}
             <StatusBadge label={t(`relais.etat.${etat}`)} tone={TON_DU_RELAIS[etat]} data-testid="etat-du-relais" />
             {r.form === 'template' ? <span className="opacity-80">· {t('relais.messageType')}</span> : null}
-            {r.at ? <span className="opacity-80">· {f.heure(r.at)}</span> : null}
+            {/* TCK-3109 — programmé : `at` n'est que l'heure d'écriture, pas celle du départ. */}
+            {r.at && etat !== 'programme' ? <span className="opacity-80">· {f.heure(r.at)}</span> : null}
           </span>
         );
       })}
@@ -259,7 +271,7 @@ function LigneDeLaFiche({ conversationId, fiche, f }: { readonly conversationId:
   const t = useTranslations('messaging.pont');
   const invitation = useInvitationAuPont(conversationId);
   const enVol = useRef(false);
-  const enAttente = fiche.invitation_en_attente || invitation.isSuccess;
+  const enAttente = fiche.invitation_en_attente;
   return (
     <li className="flex flex-col gap-1 text-sm" data-testid="ligne-fiche" data-customer-id={fiche.customer_id}>
       <span className="font-medium">{fiche.full_name}</span>
@@ -274,7 +286,7 @@ function LigneDeLaFiche({ conversationId, fiche, f }: { readonly conversationId:
           <span data-testid="etat-fiche" data-etat="sans-compte">{t('panneau.sansCompte')}</span>
         )}
       </span>
-      {fiche.invitable && !enAttente && !fiche.opposition_at ? (
+      {fiche.invitable && !enAttente && !fiche.opposition_at && !invitationsIndisponibles(invitation.error) ? (
         <Button
           type="button"
           size="sm"
@@ -335,7 +347,7 @@ function LigneDuParticipant({
           : t('panneau.fenetreFermee')}
       </span>
     );
-  } else if (invitation.isSuccess || pont.invitation_en_attente) {
+  } else if (pont.invitation_en_attente) {
     etat = <span data-testid="etat-pont" data-etat="invite">{t('panneau.invitationEnvoyee')}</span>;
   } else {
     etat = <span data-testid="etat-pont" data-etat="app">{t('panneau.litDansTakussan')}</span>;
@@ -344,7 +356,7 @@ function LigneDuParticipant({
     <li className="flex flex-col gap-1 text-sm" data-testid="ligne-pont" data-user-id={participant.user_id}>
       <span className="font-medium">{nom}</span>
       <span className="text-xs text-muted-foreground">{etat}</span>
-      {pont.invitable && !pont.joint && !pont.opposition_at && !invitation.isSuccess && !pont.invitation_en_attente ? (
+      {pont.invitable && !pont.joint && !pont.opposition_at && !pont.invitation_en_attente && !invitationsIndisponibles(invitation.error) ? (
         <Button
           type="button"
           size="sm"

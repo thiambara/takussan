@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
 import { voirLeCoffre, voirLesTrouvees, type CoffreDeDocuments, type DossierDuCoffre, type EntreeDuCoffre, type EntreeTrouvee } from '../coffre';

@@ -54,6 +54,8 @@ Relevé sur `feat/le-fil-lots-3-5` (`6a26d9701`) le 2026-11-19 :
   (`2026_10_07_150200`). Le second numéro vérifié se lit par `User::secondary_phone*` (`User.php:550`).
 - **La notification d'un message part déjà par WhatsApp et SMS** pour qui l'a activée
   (`NotifyNewMessageJob`, événement `message_received`, préférence `whatsapp` éteinte par défaut).
+  *Corrigé le 2026-12-23 (P253.12) : c'est faux. `message.received` et `message.mention` ne sont pas des codes
+  mobiles (`NotificationCode::mobile()`) : même préférence allumée, seuls l'application et l'e-mail partent.*
 - **Les gestes des objets passent par des routes authentifiées** qui lisent `$request->user()` :
   `POST property-visits/{visit}/confirm` (`PropertyVisitPolicy::peutConfirmer`, le bailleur s'y voit
   autorisé par ADR-0112), `POST maintenance-requests/{id}/accept` (le prestataire, avec `scheduled_at`),
@@ -218,6 +220,8 @@ le geste « convertir » de l'agence.
 - **Le relais remplace la notification `message.received` sur les canaux mobiles** pour un destinataire joint
   par le pont dans ce fil : il ne reçoit pas deux fois le même message. L'application et l'e-mail restent
   ceux de ses préférences.
+  *Précision du 2026-12-23 (P253.12) : `message.received` n'étant pas un code mobile, ce retrait est aujourd'hui
+  sans effet ; il protège du doublon si le code le devenait.*
 - **Ce qui ne sort jamais** : le numéro d'un participant vers un autre participant ; le canal d'un message
   (`messages.channel`), l'état de ses relais et le bloc `pont` d'un participant vers un lecteur qui n'est ni
   personnel de l'agence du fil, ni l'auteur du message.

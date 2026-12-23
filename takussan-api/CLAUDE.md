@@ -10,14 +10,12 @@ Chaque convention ci-dessous porte son **fichier exemplaire** : en cas de doute,
 
 ## Réponse JSON — `Base\Controller::json()`
 
-Tout contrôleur étend `app/Http/Controllers/Base/Controller.php` (147 des 161 le font) et répond par
-`$this->json(...)`. La convention est massive et sans ambiguïté : **465 `$this->json(...)` contre 8
-`response()->json(...)`**.
+Tout contrôleur étend `app/Http/Controllers/Base/Controller.php` et répond par
+`$this->json(...)`, pas par `response()->json(...)`.
 
-L'erreur métier est `['message' => …]` — 50 occurrences. `['error' => …]` n'apparaît **qu'une fois**
-et `['errors' => …]` **jamais** : ne pas en introduire.
+L'erreur métier est `['message' => …]`. Ne pas introduire `['error' => …]` ni `['errors' => …]`.
 
-L'enveloppe HTTP globale est dans `bootstrap/app.php:57-74` — toute `HttpExceptionInterface` sur une
+L'enveloppe HTTP globale est dans `bootstrap/app.php` — toute `HttpExceptionInterface` sur une
 route `api/*` devient `{message}` avec son statut.
 
 > ⚠️ Un second `app/Http/Controllers/Controller.php` coexiste, presque inutilisé. Étendre
@@ -25,7 +23,7 @@ route `api/*` devient `{message}` avec son statut.
 
 ## Le filtrage/tri/include passe par `HasQueryBuilder`
 
-**Fichier exemplaire : `app/Models/Property.php:29-99`.** Le cœur est
+**Fichier exemplaire : `app/Models/Property.php`.** Le cœur est
 `app/Models/Concerns/HasQueryBuilder.php` — `static::buildQuery(?Builder, ?Request): QueryBuilder`,
 piloté par **7 propriétés statiques déclaratives** sur le modèle :
 
@@ -40,19 +38,17 @@ piloté par **7 propriétés statiques déclaratives** sur le modèle :
 | `$requestCountable` | `include=relationCount` |
 | `$queryFields` | `fields[table]=` — les sparse fieldsets |
 
-Point d'extension : `customQueryFilters()`. Override complet quand il faut un sort maison — seul
-précédent : `app/Models/MaintenanceRequest.php:70-83` avec `app/Sorts/MaintenancePrioritySort.php`.
+Point d'extension : `customQueryFilters()`. Override complet quand il faut un sort maison —
+précédent : `MaintenanceRequest::buildQuery()` avec `app/Sorts/MaintenancePrioritySort.php`.
 
 **Deux contraintes d'ordre, déjà payées et documentées dans le code :**
 
 1. `allowedFields` **doit** être appelé avant `allowedIncludes`, sinon spatie lève
-   `UnknownIncludedFieldsQuery` (`HasQueryBuilder.php:26-29`).
+   `UnknownIncludedFieldsQuery` (`HasQueryBuilder.php`).
 2. Les colonnes des relations chargeables sont préfixées du nom de table (`properties.id`), sinon
-   `fields[properties]=… + include=property` lève `InvalidFieldQuery` (`HasQueryBuilder.php:49-58`).
+   `fields[properties]=… + include=property` lève `InvalidFieldQuery` (`HasQueryBuilder.php`).
 
-**Adoption réelle sur 72 modèles** : `$queryFields` 35, `$requestFilterable` 35, `$requestSortable`
-34, `$requestLoadable` 31, `$requestSearchFields` 15, `$requestRangeFilters` 8, `$requestCountable`
-6. Un modèle neuf exposé en liste les déclare — c'est ce qui rend la règle des sparse fieldsets
+Un modèle neuf exposé en liste les déclare — c'est ce qui rend la règle des sparse fieldsets
 tenable côté front.
 
 > ✅ **Il n'y a plus qu'un mécanisme de filtrage** (TCK-307) : `HasQueryBuilder`. Le DSL maison
@@ -66,27 +62,26 @@ tenable côté front.
 > `scripts/check-filtering-single-mechanism.mjs` (Repo CI) garde la suppression **y compris sous un
 > autre nom** : son contrôle C refuse tout scope à paramètre `array` qui déroule des `where()` en
 > boucle. ⚠ Il ne voit **pas** le filtrage ad hoc en contrôleur ; il y en a, et certains sont
-> délibérés (TCK-281, « Hors périmètre »). [Détail](docs/journal-des-corrections.md#j-20).
+> délibérés (TCK-281, « Hors périmètre »). [Détail](../docs/journal-des-corrections.md#j-20).
 
 ## Modèles — `AbstractModel`
 
 `app/Models/Bases/AbstractModel.php` = `Model` + `HasQueryBuilder`, **et rien d'autre depuis
 TCK-326** : le second trait, `BaseModelTrait`, ne portait plus que du code mort et a été supprimé
-avec son fichier (cf. § *Recherche*). **68 modèles sur 70 l'étendent.** Les deux exceptions sont
-justifiées par leur classe parente : `User` (extends `Authenticatable`) et
+avec son fichier (cf. § *Recherche*). **Tous les modèles l'étendent, sauf quatre** :
+`PlatformMetricDaily` et `Embedding` (extends `Model`), et deux exceptions justifiées par leur classe parente : `User` (extends `Authenticatable`) et
 `ConversationParticipant` (extends `Pivot`).
 
 Il y en avait une troisième — `NotificationPreference` étendait `Model` **sans justification**, et
 perdait donc tout le pipeline. Elle a été ramenée sur `AbstractModel`. Un écart non documenté ne
 reste pas un écart : le suivant le lit comme un précédent.
 
-Les enums vivent dans **`app/Models/Enums/`** (72 fichiers) — il n'existe **pas** de `app/Enums/`.
+Les enums vivent dans **`app/Models/Enums/`** — il n'existe **pas** de `app/Enums/`.
 
-Traits partagés : `app/Models/Concerns/` en contient exactement 4 — `HasQueryBuilder`, `HasProfiles`,
-`HasMediaConversions`, `HasPaymentAttributes`.
+Traits partagés : `app/Models/Concerns/` (`ls` avant d'en écrire un).
 
-Audit : `app/Models/Bases/Auditable.php` (`LogsActivity` + `logFillable()->logOnlyDirty()`). Seuls 3
-modèles le portent ; `User` redéfinit ses propres options avec une whitelist excluant password et 2FA.
+Audit : `app/Models/Bases/Auditable.php` (`LogsActivity` + `logFillable()->logOnlyDirty()`). Les modèles
+audités le portent ; `User` redéfinit ses propres options avec une whitelist excluant password et 2FA.
 
 ## Autorisation — capacités et profils polymorphes (TCK-278)
 
@@ -107,7 +102,7 @@ L'API publique côté identité est le trait `app/Models/Concerns/HasProfiles.ph
 `hasProfileAt()`, `isOwnerAt()`, `isAgentAt()`, `isAgencyAdminAt()`, `profileTypes()` (remplace
 l'ancien `getRoleNames()`), `canActAt(Capability, ?Agency)`.
 
-**Pont de rétrocompatibilité** : `AppServiceProvider::bootGatesAndPolicies()` (ligne 415) enregistre
+**Pont de rétrocompatibilité** : `AppServiceProvider::bootGatesAndPolicies()` enregistre
 une `Gate::define()` par capacité — c'est ce qui fait que `$user->can('leases.terminate')` fonctionne
 encore. La Gate dérive l'agence dans l'ordre : 2ᵉ argument de `can()` → `request()->activeProfile()`
 → `$user->agency_id`.
@@ -117,7 +112,7 @@ encore. La Gate dérive l'agence dans l'ordre : 2ᵉ argument de `can()` → `re
 se juge sur `agitEnConsole()`, jamais sur `isSuperAdmin()`**, qui ne garde que l'identité (entrer dans la console,
 jetons, cooptation, une cible) — ses appelants sont recensés par `tests/Unit/Architecture/IsSuperAdminRecensementTest.php`.
 Dans `/app`, le super-admin est un compte comme un autre. Le bypass est enregistré une seule fois
-(`AppServiceProvider.php:362`).
+(`AppServiceProvider::bootGatesAndPolicies()`).
 
 > ✅ **Une policy DÉSIGNE ses capacités, elle ne les nomme plus** (TCK-297) : `viewCapability()` /
 > `createCapability()` / `updateCapability()` / `deleteCapability()`, typées `?Capability` — la
@@ -126,7 +121,7 @@ Dans `/app`, le super-admin est un compte comme un autre. Le bypass est enregist
 >
 > ⚠️ **Une ability non définie ne lève pas, elle REFUSE** — tout le monde sauf le super-admin, sans
 > trace. Même chose pour une policy jamais liée dans `AppServiceProvider::bootGatesAndPolicies()`.
-> C'est la panne la plus silencieuse de cette couche. [Ce qu'elle a coûté](docs/journal-des-corrections.md#j-21).
+> C'est la panne la plus silencieuse de cette couche. [Ce qu'elle a coûté](../docs/journal-des-corrections.md#j-21).
 >
 > ⚠️ `BasePolicy::view()`/`update()` sans capacité déclarée **refusent** : une policy qui doit
 > ouvrir la lecture au propriétaire et à l'agence écrit sa règle explicitement.
@@ -140,7 +135,7 @@ Dans `/app`, le super-admin est un compte comme un autre. Le bypass est enregist
 > *Un inventaire qui cherche des noms mesure les noms qu'il connaît* — elle a trouvé 19 helpers
 > sous 19 noms différents que le grep d'origine ne voyait pas. Ces 19 sont hors périmètre et
 > inscrits dans les exemptions justifiées : la dette est comptable, plus invisible.
-> [Les deux pièges à connaître avant d'en déplacer une de plus](docs/journal-des-corrections.md#j-22).
+> [Les deux pièges à connaître avant d'en déplacer une de plus](../docs/journal-des-corrections.md#j-22).
 >
 > ℹ️ Les trois docblocks qui décrivaient encore spatie sont corrigés. Le package n'existe plus
 > depuis TCK-278 ; si un commentaire le mentionne ailleurs, il décrit un mécanisme supprimé.
@@ -157,7 +152,7 @@ prestataire, sans agence — TCK-2800) → rien. L'ordre et ses raisons :
 `/api/auth/me` rend le profil lié (`active_profile_id`).
 
 Le profil est stocké dans `$request->attributes['active_profile']` et lu par la macro
-`request()->activeProfile()` (`AppServiceProvider.php:260`). Le middleware est **append** sur le
+`request()->activeProfile()` (`AppServiceProvider`). Le middleware est **append** sur le
 groupe `api` — donc après l'authentification — et résout Sanctum manuellement pour les endpoints à
 auth optionnelle.
 
@@ -174,7 +169,7 @@ Il n'y a plus de validation en ligne dans un contrôleur, et `scripts/check-inli
 > ⚠️ **Une convention qui n'existe que dans un document est lue une fois, par ceux qui la
 > respectaient déjà.** Cette section disait déjà « deux conventions, et laquelle choisir » et n'a
 > rien freiné — 120 `validate()` inline dans 58 contrôleurs. C'est la garde qui tient la règle.
-> [Détail : TCK-305, ardoise D-32](docs/journal-des-corrections.md#j-23).
+> [Détail : TCK-305, ardoise D-32](../docs/journal-des-corrections.md#j-23).
 
 ⚠️ **Deux pièges payés pendant la convergence, à connaître avant d'en déplacer une de plus :**
 
@@ -247,9 +242,8 @@ Il n'y a plus de validation en ligne dans un contrôleur, et `scripts/check-inli
   Le contrat est épinglé par `tests/Feature/Validation/BaseFormRequestNormalizationTest.php`, qui
   vise la **propriété observable** et non l'une des deux implémentations.
 
-La validation d'enum passe par `Rule::enum(XEnum::class)`. `app/Rules/` contient 4 règles
-réutilisables (`PhoneRule`, `StrongPasswordRule`, `DateRangeRule`, `CurrencyRule`) — peu utilisées,
-mais elles existent : ne pas en réécrire une cinquième variante inline.
+La validation d'enum passe par `Rule::enum(XEnum::class)`. `app/Rules/` contient les règles
+réutilisables (`PhoneRule`, `StrongPasswordRule`…) : y chercher avant d'en écrire une inline.
 
 ## Pagination — la forme canonique
 
@@ -275,7 +269,7 @@ le paginateur fait foi.
 > ⚠️ **Ces quatre clés, et elles seules.** Cette section a énoncé la règle pendant des mois en la
 > voyant se dégrader sous elle : *une convention qui n'existe que dans un document est lue une
 > fois, par ceux qui la respectaient déjà.* C'est la garde qui la tient, pas ce paragraphe.
-> [Ce que la convergence a coûté, et les deux symptômes muets](docs/journal-des-corrections.md#j-23).
+> [Ce que la convergence a coûté, et les deux symptômes muets](../docs/journal-des-corrections.md#j-23).
 
 ## Ressources — `BaseResource`
 
@@ -291,7 +285,7 @@ passe par `calendarDate()` et sort en `2026-08-17`. Rien d'autre :
 `toDateString`, `toDateTimeString` **et `->format(`** dans ces fichiers, et
 `tests/Unit/Http/Resources/DateRepresentationTest.php` fige les chaînes exactes.
 
-**Les 44 ressources l'étendent** (TCK-308), et `scripts/check-resources-extend-base.mjs` (Repo CI)
+**Toutes les ressources l'étendent** (TCK-308), et `scripts/check-resources-extend-base.mjs` (Repo CI)
 casse sur la première qui ne le ferait plus. Elles n'étaient que **7, puis 7, puis 8** aux mesures
 des 12, 16 et 17 août — le profil d'une convention écrite que rien ne mesure : elle n'était pas
 violée par malveillance, elle était **invisible** au moment d'écrire le fichier suivant, parce que
@@ -307,7 +301,7 @@ violée par malveillance, elle était **invisible** au moment d'écrire le fichi
 >
 > Les dates sont converties et gardées (ADR-0018, `check-resource-date-format.mjs`,
 > `DateRepresentationTest.php`). **Restent non gardés** : `enumValue`, `enumLabel`, `mediaUrl` —
-> même famille, coût de contrat non mesuré. [Le détail du chantier](docs/journal-des-corrections.md#j-24).
+> même famille, coût de contrat non mesuré. [Le détail du chantier](../docs/journal-des-corrections.md#j-24).
 
 Pour du code neuf : `BaseResource`, et employer ses helpers plutôt que refaire la conversion.
 
@@ -342,8 +336,8 @@ file `media`** : l'API retombe `full → preview → thumbnail → null` par
 
 ## Routes
 
-`routes/api.php` fait un `glob(__DIR__.'/api/*.php')` — **43 fichiers, 1510 lignes, 535 routes**. Un
-fichier par domaine métier. **Fichier exemplaire : `routes/api/properties.php:16-70`.**
+`routes/api.php` fait un `glob(__DIR__.'/api/*.php')`. Un
+fichier par domaine métier ; le compte se prend par `php artisan route:list --json | jq length`. **Fichier exemplaire : `routes/api/properties.php:16-70`.**
 
 Conventions : groupe `Route::middleware('auth:sanctum')` (38 occurrences), nommage systématique
 `->name('domaine.action')`, et **les routes littérales se déclarent avant les paramétrées** (des
@@ -359,21 +353,19 @@ reste du dépôt avait déjà tranché (139 contrôleurs sous `Api/`, 26 hors).
 
 > ⚠️ **Un namespace qui bouge et une route qui bouge se ressemblent dans un diff, et seule la
 > seconde casse les clients.** Prouver un déplacement par comparaison de `php artisan route:list`
-> avant/après, jamais par relecture. *[516 routes, diff vide](docs/journal-des-corrections.md#j-25).*
+> avant/après, jamais par relecture. *[516 routes, diff vide](../docs/journal-des-corrections.md#j-25).*
 
 Le namespace `/api/admin/*` est gardé par le middleware alias `super-admin`
 (`app/Http/Middleware/EnsureSuperAdmin.php`) : 401 si non authentifié, 403 si non super-admin.
 
 **Il n'y a pas de `throttle:api` global.** Le rate limiting est nommé, défini dans
-`AppServiceProvider::bootRateLimiters()` (ligne 269) : `search-suggest` 300/min, `public-read` 90/min,
-`public-report` 5/h, `public-visit-request` 10/h, `public-contact-lead` 5/10min, `auth-register`
-10/min, `auth-password` 5/min. Le helper `visitorRateLimitKey()` résout le token Sanctum
+`AppServiceProvider::bootRateLimiters()` : la liste et les seuils s'y lisent. Le helper `visitorRateLimitKey()` résout le token Sanctum
 *directement* via `PersonalAccessToken::findToken()` — parce que le throttle tourne **avant**
 `ResolveActiveProfile`.
 
 ## Câblage — tout passe par `AppServiceProvider`
 
-~600 lignes, structurées en helpers privés nommés (`bootRateLimiters`, `bootObservers`,
+Structuré en helpers privés nommés (`bootRateLimiters`, `bootObservers`,
 `bootGatesAndPolicies`, `bootAuthEventListeners`, `registerSmsServices`…). Il n'y a pas
 d'`EventServiceProvider`.
 
@@ -405,8 +397,8 @@ registry). Un nouveau fournisseur suit ce patron, sans exception.
 
 ## Services
 
-148 fichiers, 33 sous-domaines. **Aucune classe de base ni interface commune** — ce sont des classes
-PHP simples résolues par le container. `app/Services/Model/` (16 fichiers) est le fourre-tout
+**Aucune classe de base ni interface commune** — ce sont des classes
+PHP simples résolues par le container. `app/Services/Model/` est le fourre-tout
 historique CRUD ; les domaines récents ont leur propre dossier (`Accounting`, `Membership`,
 `Permissions`, `Privacy`, `Reporting`, `Profiles`). **Un service neuf va dans un dossier de domaine,
 pas dans `Model/`.**
@@ -419,7 +411,7 @@ pas dans `Model/`.**
 
 **7 modèles** sont `Searchable` : `Property`, `Document`, `Message`, et — depuis TCK-281 —
 `Customer`, `MaintenanceRequest`, `Agency`, `User`. **Ne pas recopier cette liste ailleurs** : elle
-se dérive du code (`Tests\Support\SearchableModels`, et `grep -rl 'use Laravel\Scout\Searchable'
+se dérive du code (`App\Support\Search\SearchableModels`, et `grep -rl 'use Laravel\Scout\Searchable'
 app/Models`). Le driver est `SCOUT_DRIVER` (`meilisearch` en développement docker, en CI et en
 production ; `collection` est un défaut historique qui ne prouve rien — il filtre en PHP sur une
 collection Eloquent).
@@ -432,7 +424,7 @@ collection Eloquent).
 > `scripts/check-filtering-single-mechanism.mjs` **contrôle D** garde la suppression par FORME
 > autant que par nom : un scope de `app/` qui entre par Scout (`::search(`) et recompose dans
 > Eloquent (`whereIn`/`whereRaw`/`keys`) casse la CI, **même renommé**.
-> [Pourquoi c'était un doublon *inférieur*, et non inerte](docs/journal-des-corrections.md#j-20).
+> [Pourquoi c'était un doublon *inférieur*, et non inerte](../docs/journal-des-corrections.md#j-20).
 
 Sur le chemin survivant, le callback mémorise l'ordre des ids rendus par Meilisearch
 (`HasQueryBuilder::$searchRelevanceIds`) et le contrôleur le rejoue via
@@ -515,7 +507,7 @@ rendre le même état qu'une seule. C'est cette idempotence, dite par le comment
 l'entrée, qui tient lieu de verrou. Un job planifié qui ne peut pas l'être prend le middleware
 `WithoutOverlapping` (ou `ShouldBeUnique`) dans le même changement, et le dit dans son commentaire.
 
-16 commandes maison, signature `{domaine}:{verbe-kebab}` — **le préfixe est un DOMAINE, jamais le
+Commandes maison : signature `{domaine}:{verbe-kebab}` — **le préfixe est un DOMAINE, jamais le
 nom du produit**. `scripts/check-command-prefixes.mjs` (Repo CI) le garde. **Fichier exemplaire :
 `app/Console/Commands/MediaCleanup.php`.**
 
@@ -526,7 +518,7 @@ nom du produit**. `scripts/check-command-prefixes.mjs` (Repo CI) le garde. **Fic
 > ⚠️ **L'ancien nom reste un alias déprécié, et ce n'est pas de la prudence** : `docs/features.md`
 > §2.1 le prescrit encore. Il se retire dans cet ordre — mettre `docs/features.md` à jour, retirer
 > `$aliases`, puis vider `ALIAS_DEPRECIES_TOLERES` dans la garde, **qui rougit si l'alias disparaît
-> sans qu'on l'y ait déclaré**. [Pourquoi](docs/journal-des-corrections.md#j-26).
+> sans qu'on l'y ait déclaré**. [Pourquoi](../docs/journal-des-corrections.md#j-26).
 
 ## Tests
 
@@ -574,9 +566,9 @@ l'API — `app/`, `config/`, `routes/`, `database/`, `tests/fixtures/` — la d�
 
 | Étendre | Quand | Ce que ça apporte |
 |---|---|---|
-| `PHPUnit\Framework\TestCase` | test **unitaire pur** : ni base, ni conteneur, ni HTTP | rien — et c'est le but : l'application ne démarre pas (10 classes) |
-| `Tests\TestCase` | tout ce qui a besoin de **l'application** : modèles, services, commandes, jobs, policies | coupure Scout, `actingAsRole()`, `materializeRoleProfile()`, `assertJsonError()`, `assertJsonStructurePaginated()` (304 classes) |
-| `Tests\ApiTestCase` | tout ce qui frappe une route **`/api/*`** | + `apiActingAsRole()` et les verbes `apiGet/apiPost/…`, qui authentifient par le garde **`sanctum`** (38 classes) |
+| `PHPUnit\Framework\TestCase` | test **unitaire pur** : ni base, ni conteneur, ni HTTP | rien — et c'est le but : l'application ne démarre pas |
+| `Tests\TestCase` | tout ce qui a besoin de **l'application** : modèles, services, commandes, jobs, policies | coupure Scout, `actingAsRole()`, `materializeRoleProfile()`, `assertJsonError()`, `assertJsonStructurePaginated()` |
+| `Tests\ApiTestCase` | tout ce qui frappe une route **`/api/*`** | + `apiActingAsRole()` et les verbes `apiGet/apiPost/…`, qui authentifient par le garde **`sanctum`** |
 
 ⚠️ **Ne jamais étendre `Illuminate\Foundation\Testing\TestCase` en direct.** C'est
 `Tests\TestCase::setUp()` qui coupe la synchronisation Scout ; l'éviter rallume l'indexation
@@ -588,12 +580,12 @@ une base hors des trois, et **une quatrième classe de base**.
 > propre. *Deux emplacements également plausibles ne restent pas deux : le suivant lit le désordre
 > comme un précédent, et la quatrième base arrive sans que personne n'ait rien décidé.* Une
 > quatrième se justifie par un quatrième **usage**, et se déclare alors dans `BASES_CANONIQUES`,
-> sinon la CI casse. [Détail](docs/journal-des-corrections.md#j-27).
+> sinon la CI casse. [Détail](../docs/journal-des-corrections.md#j-27).
 
 > ✅ **Les tests visent le conteneur du dépôt, et c'est épinglé** : `phpunit.xml` déclare
 > `MEILISEARCH_HOST=http://127.0.0.1:7701` et `MEILISEARCH_KEY=masterKey`, pour la même raison que
 > `DB_HOST`/`DB_PORT` — *une suite qui dépend du `.env` ne mesure pas le code, elle mesure la
-> machine.* [Ce que le `.env` faisait vraiment pointer](docs/journal-des-corrections.md#j-27).
+> machine.* [Ce que le `.env` faisait vraiment pointer](../docs/journal-des-corrections.md#j-27).
 >
 > ⚠ **Ne jamais ajouter `force="true"` à ces deux lignes.** La CI pose ses propres
 > `MEILISEARCH_HOST`/`MEILISEARCH_KEY` en variables de job, et PHPUnit ne les écrase qu'avec
@@ -601,6 +593,22 @@ une base hors des trois, et **une quatrième classe de base**.
 > par exécution : `MEILISEARCH_HOST=http://127.0.0.1:9999 php artisan test tests/Feature/Search/…`
 > échoue à la connexion — la variable du shell l'emporte. `force` détournerait la CI de son propre
 > service vers un hôte qui n'existe pas chez elle.
+
+### Vitesse du harnais — ce qui l'a donnée, et ce qui la ferait perdre (TCK-3096)
+
+- **La base se CLONE, elle ne se migre plus.** `Tests\Support\TemplateDatabase` tient un gabarit migré par arbre de
+  travail (`takussan_gabarit_<hash>`) ; chaque processus fait `CREATE DATABASE … TEMPLATE` (~0,2 s au lieu de ~2 s). Le
+  gabarit se reconstruit seul dès que changent `database/migrations`, `config/`, `composer.lock`, `phpunit.xml`, `.env` ou un
+  fichier d'`app/` que les migrations chargent. Il **reste** entre deux exécutions, c'est voulu ; le supprimer ne casse rien.
+- **`XDEBUG_MODE=off` devant `php artisan test`** : Xdebug chargé double le temps PHP, même sans débogueur.
+  `bin/impacted-tests.php` le pose ; `./vendor/bin/pint --parallel` en a besoin aussi.
+- **Les requêtes préparées côté serveur sont coupées sous test** (`Tests\TestCase`) : chacune ne sert qu'une fois,
+  et c'était un aller-retour de plus. **Les routes sont en cache** (`WithCachedRoutes`).
+- ⚠ **`WithCachedConfig` est écarté, mesuré** : il gagne 3 ms par test et rend muets les tests qui changent
+  l'environnement avant de démarrer l'application (`ProductionOriginAppEnvTest`, `OtpPreviewTest`).
+- **Une part de la CI se rejoue en local** : `php bin/shard-tests.php 2/6`, puis
+  `php artisan test --configuration=phpunit.shard.xml <fichier>`. La répartition est une fonction de la liste des
+  fichiers (`Tests\Support\TestShard`) : un fichier neuf y entre seul.
 
 ### Déterminisme du harnais — ce qui a été payé, et ce qu'il ne faut pas défaire
 
@@ -774,8 +782,8 @@ chemins inertes — <!-- garde:chemins-inertes -->
 `docs/`, `storage/`, `vendor/`, `node_modules/`
 et `public/build/` <!-- /garde:chemins-inertes --> —, les fichiers Markdown étant exclus séparément,
 sous n'importe quel répertoire. C'est une
-correction de la revue finale : le défaut était « ignorer », et modifier `tests/BaseTestCase.php` —
-dont **89** classes héritent — ou `.env.example` — qui **est** l'environnement de test de la CI —
+correction de la revue finale : le défaut était « ignorer », et modifier la classe de
+base des tests ou `.env.example` — qui **est** l'environnement de test de la CI —
 rendait « rien à lancer » et sortie 0. *Une sélection trop large coûte des secondes ; une sélection
 trop étroite produit un vert qui ne prouve rien.*
 
@@ -796,13 +804,13 @@ Mesuré par ablation le 2026-08-17 (un ajout de ligne vide dans
 repos. Le gain vient de l'évitement, pas d'une suite plus rapide : la carte ne modifie aucun test.
 
 **Qui lance quoi.** Un agent délégué lance les tests pertinents pour **son** travail — cette
-commande, ou les classes qu'il touche. **Il ne lance jamais la suite entière** : c'est la session qui
-l'a délégué qui la lance, une fois, à la fin. Le motif est mesuré et il tient en une ligne : la suite
+commande, ou les classes qu'il touche. **Il ne lance jamais la suite entière** : c'est la CI de la PR
+qui la joue, jamais un poste local. Le motif est mesuré et il tient en une ligne : la suite
 occupe 0,73 cœur sur 8, donc N agents qui la lancent ne se partagent pas la machine, ils la saturent
 (×11 entre repos et saturation). Détail : `CLAUDE.md` racine, § *« Qui lance quoi »*.
 
 ⚠ **Un vert de cette commande ne dit RIEN de la suite.** C'est une boucle de retour rapide, pas une
-garde. La CI et le rituel de fin de branche continuent de jouer la suite entière. Quand la commande
+garde. La CI continue de jouer la suite entière. Quand la commande
 répond `SUITE ENTIÈRE`, elle a raison — c'est le comportement voulu, pas un repli par prudence.
 
 La carte (`tests/impact-map.json`) est **dérivée, jamais éditée à la main** — même règle que
@@ -824,8 +832,9 @@ fonctionne encore, mais en un seul processus il n'y a aucune raison de passer pa
 **La forme parallèle est équivalente en local** : ParaTest fusionne les couvertures de ses workers et
 écrit `cov.php` depuis l'objet fusionné. ⚠ **La CI ne l'emploie PAS pour `cov.php`** (ADR-0063 §4,
 amendement du 2026-11-18) : sur la suite entière, cette écriture dépasse 8 Go et meurt après une suite
-verte. La nuit, `cov.php` sort d'un step séquentiel à part (`php artisan test --coverage-php=…`) ; le
-clover du cliquet, lui, reste en `--parallel`.
+verte. La nuit, `cov.php` sort
+du job séquentiel `carte-d-impact` (`php artisan test --coverage-php=…`) ; le clover du cliquet, lui, se réunit depuis
+les relevés bruts des six parts (TCK-3096).
 
 ```bash
 XDEBUG_MODE=coverage php artisan test --parallel --processes=8 --coverage-php=/tmp/cov.php

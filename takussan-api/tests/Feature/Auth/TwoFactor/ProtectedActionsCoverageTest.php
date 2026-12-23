@@ -309,7 +309,8 @@ class ProtectedActionsCoverageTest extends TestCase
     public function test_les_alias_sans_nom_sont_couverts(): void
     {
         $sansNom = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn (RouteDefinition $r) => $r->getName() === null)
+            // `generated::…` : le nom que le cache de routes donne à une route sans nom (la suite le charge, TCK-3096).
+            ->filter(fn (RouteDefinition $r) => $r->getName() === null || str_starts_with($r->getName(), 'generated::'))
             ->filter(fn (RouteDefinition $r) => in_array($r->uri(), [
                 'api/integrations/{integration}',
                 'api/agencies/{agency}',

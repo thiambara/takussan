@@ -11,10 +11,7 @@ Monorepo **Takussan** — plateforme de gestion immobilière (Sénégal, XOF, fr
 
 ## État courant
 
-**Le projet n'est pas un squelette.** Cette précision ouvre le fichier parce que la version
-précédente de ce document affirmait le contraire — *« skeleton vierge »*, *« scaffold vierge
-(create-next-app) »* — **pendant 118 jours** et 308 commits. *Un document d'entrée qui ment coûte
-plus cher que l'absence de document : on ne s'en méfie pas.*
+**Le projet n'est pas un squelette** : les deux applications sont complètes.
 
 Ce qui existe réellement — **ordres de grandeur**, non des comptes à tenir à jour :
 
@@ -25,12 +22,9 @@ Ce qui existe réellement — **ordres de grandeur**, non des comptes à tenir �
 | Données | ~390 migrations · ~55 factories · ~80 fichiers de seeders | — |
 | Tests | ~2 170 fichiers · **~14 300 tests** · ~380 000 lignes *(2026-11-28)* | ~2 000 fichiers · **~13 000 cas** *(2026-11-28)* |
 
-> ⚠ **Ce tableau a sous-compté les tests d'un facteur cinq pendant trois mois** (« ~380 fichiers · ~2 740 tests »,
-> relevé du 2026-08-22, alors que la suite en comptait ~14 300 au 2026-11-28). Le relevé des tests du back
-> ([ADR-0140](docs/adr/0140-une-classe-de-tests-par-module-la-livraison-qui-approfondit-retire-ce-qu-elle-absorbe.md))
-> l'a montré : 379 000 lignes de tests pour 250 000 dans `app/`, et une suite qui grossit par accrétion. Les commandes :
-> `find takussan-api/app -name '*.php' | wc -l`, `grep -rhoE 'public function test_|#\[Test\]' takussan-api/tests | wc -l`,
-> `php artisan route:list --json | jq length`.
+> Les commandes : `find takussan-api/app -name '*.php' | wc -l`,
+> `grep -rhoE 'public function test_|#\[Test\]' takussan-api/tests | wc -l`, `php artisan route:list --json | jq length`
+> ([J-46](docs/journal-des-corrections.md#j-46)).
 
 > **Le compte exact se prend à la source**, jamais ici : `php artisan test`, `npm run test`,
 > `find … | wc -l`. *Une précision qu'on ne peut pas tenir n'est pas de la rigueur, c'est une dette
@@ -48,11 +42,9 @@ node docs/backlog/check-backlog.mjs --report   # compte par statut + la liste de
 **Ce qui est vert.** Backend : Pint propre, suite entière verte sur PostgreSQL. Frontend : ESLint
 0 erreur, `tsc --noEmit` propre, suite verte.
 
-**Temps de référence de la suite backend, séquentielle : 470 à 610 s — PÉRIMÉ** (relevé du 2026-08-22, sur ~2 740 tests ;
-la suite en compte ~14 300 au 2026-11-28 et n'a pas été re-mesurée en séquentiel : la référence est le job CI, cf. plus bas ; 8 cœurs,
-**machine au repos**). Sous charge, le facteur mesuré est d'environ ×11 : relever les trois moyennes
-d'`uptime` et `sysctl -n hw.ncpu` à côté de tout chiffre, sans se fier à la moyenne à 1 minute
-([les quatre références successives, qui ne se soustraient pas](docs/journal-des-corrections.md#j-09)).
+**Le temps de référence de la suite backend est celui du job CI** (cf. plus bas), pas une mesure locale. Sous charge,
+une même commande met environ ×11 : relever les trois moyennes d'`uptime` et `sysctl -n hw.ncpu` à côté de tout
+chiffre ([les références successives, qui ne se soustraient pas](docs/journal-des-corrections.md#j-09)).
 
 **La couverture est gardée par un cliquet à 92 %** sur les lignes de `app/`, évalué par
 `bin/coverage-gate.php` sur le clover (TCK-331 ; resserré de 86 à 92 % le 2026-10-25 sur 95,6 % en
@@ -65,16 +57,12 @@ CI, P12.05, TCK-2360 — [historique](docs/journal-des-corrections.md#j-02)).
   mesuré la couverture* ([J-10](docs/journal-des-corrections.md#j-10)).
 
 **`--parallel` est validé, y compris lancé par deux agents en même temps** (TCK-321, TCK-322,
-TCK-334), mais c'est le **rituel de fin de branche**, machine au repos — deux exécutions demandent
+TCK-334), mais **jamais en local** (la CI joue la suite) — deux exécutions demandent
 16 cœurs à une machine qui en a 8. La boucle quotidienne reste `php bin/impacted-tests.php --run`.
-**Il est activé en CI depuis TCK-637** ([ADR-0063](docs/adr/0063-attestation-de-ci-par-arbre.md) §4
-amendé) : `lint-and-test` joue la suite en `--parallel` **sans couverture** et juge les tests ; le job
-`couverture` la rejoue **en `--parallel` sous PCOV** (TCK-2951), à côté, et tient le cliquet. *PCOV
-n'agrège pas mal entre processus* : la phrase qui le disait n'avait jamais été mesurée, et la mesure,
-même arbre, l'a démentie — `Total: 96.9 %` des deux côtés
-([J-12](docs/journal-des-corrections.md#j-12)). Relevé du 2026-11-16 (runner à 4 processus) :
-`lint-and-test` 18 à 20 min au lieu de 54 à 90, `couverture` **~42 min** au lieu de 77 — c'est elle
-qui reste le chemin critique du « tout vert ».
+**En CI, la suite tourne UNE fois par arbre, en six parts** (TCK-3096, [ADR-0063](docs/adr/0063-attestation-de-ci-par-arbre.md)
+§4 amendé) : le job `tests` la partage entre six runners, chacun en `--parallel` ; `lint-and-test` rend le verdict
+des tests et du style ; `couverture` réunit les relevés PCOV bruts des six parts et tient le cliquet. Relevé du
+2026-12-23, runner à 4 cœurs : ~8 min pour les deux verdicts, au lieu de 23 et 40.
 
 **L'ardoise est ouverte et écrite.** `docs/ardoise.md` porte l'inventaire des manquements mesurés,
 chacun sourcé, classé et priorisé — dont quatre qui touchent la **production** et ne se voient pas
@@ -97,9 +85,9 @@ php artisan test                    # ⚠ PostgreSQL, plus SQLite (ADR-0020) : `
                                     #   `pgsql` SANS REPLI. `docker compose up -d postgres` est un
                                     #   prérequis dur, au même titre que Meilisearch. La base est
                                     #   créée PAR PROCESSUS (`Tests\Support\TestDatabase`).
-                                    #   Référence : 470-610 s au repos (cf. § État courant).
+                                    #   Suite entière : par la CI, jamais en local.
 php artisan test --filter=Foo
-php artisan test --parallel         # RITUEL DE FIN DE BRANCHE, machine au repos — pas la boucle
+php artisan test --parallel         # joué par la CI, jamais en local — pas la boucle
                                     #   quotidienne. Deux agents peuvent la lancer en même temps
                                     #   (TCK-322, TCK-334). En CI depuis TCK-637 ; la couverture
                                     #   aussi, dans son job, depuis TCK-2951 : cf. § État courant.
@@ -108,15 +96,14 @@ php bin/impacted-tests.php --run    # ← LA commande du quotidien : ne lance qu
                                     #   rapport de couverture, jamais éditée à la main). Mesuré par
                                     #   ablation : 4 classes en 16,7 s.
                                     #   ⚠ Un vert ici NE DIT RIEN de la suite : c'est une boucle de
-                                    #   retour, pas une garde. La CI et le rituel de fin de branche
-                                    #   jouent la suite entière, toujours.
+                                    #   retour, pas une garde. La CI de la PR
+                                    #   joue la suite entière, toujours.
 XDEBUG_MODE=coverage php vendor/phpunit/phpunit/phpunit \
   --coverage-clover=storage/coverage/clover.xml
 php bin/coverage-gate.php storage/coverage/clover.xml --min=92
-                                    # le CLIQUET de la CI (TCK-302, TCK-331). La CI produit le
-                                    #   clover par `php artisan test --parallel --processes=N
-                                    #   --coverage-clover=…` (TCK-2951) — `--parallel` EN PREMIER,
-                                    #   jamais `--coverage` ; même `Total:` que la forme ci-dessus.
+                                    # le CLIQUET de la CI (TCK-302, TCK-331). La CI réunit le clover
+                                    #   depuis six parts (`COUVERTURE_BRUTE`, `bin/merge-coverage.php`,
+                                    #   TCK-3096) ; même dénominateur que la forme ci-dessus.
                                     #   Exige un pilote de couverture : PCOV en CI, Xdebug en local.
                                     #   ⚠ Xdebug local : `RadarWhatsappReceiptGuardTest::test_i1_…`
                                     #   fait segfault (139) sous couverture, séquentiel comme
@@ -182,7 +169,7 @@ node docs/gen-features-by-actor.mjs --check
 ## Qui lance quoi — la règle des tests quand plusieurs agents travaillent
 
 **Un agent délégué lance les tests qu'il juge pertinents pour SON travail. Il ne lance jamais la
-suite entière. C'est la session qui l'a délégué qui la lance, une fois, à la fin.**
+suite entière. La session qui l'a délégué non plus : c'est la CI de la PR qui la joue.**
 
 La règle vaut pour les deux suites — `php artisan test` et `npm run test`.
 
@@ -190,7 +177,7 @@ La règle vaut pour les deux suites — `php artisan test` et `npm run test`.
 |---|---|---|
 | Agent délégué | la ou les classes qu'il touche, `php artisan test <fichier>` | pendant son travail, autant de fois qu'il veut |
 | Agent délégué | `php bin/impacted-tests.php --run` | s'il ne sait pas quoi lancer |
-| Session déléguante | **`php artisan test` en entier** | **une seule fois, à la fin**, avant de proposer le merge |
+| Session déléguante | les mêmes tests ciblés, `tsc`, lint et gardes ; **la suite entière par la CI** (push, PR, `gh pr checks`) | avant de proposer le merge |
 
 **Trois raisons, toutes mesurées, et la troisième est la plus coûteuse :**
 
@@ -212,7 +199,7 @@ Un passage sous couverture (~890 s), une épreuve répétée, un build long : la
 lance elle-même, puis redonne l'artefact à l'agent.
 
 **Ce que ça ne change pas** : la suite entière reste la seule garde. Un vert de
-`bin/impacted-tests.php` ne dit rien d'elle, et le rituel de fin de branche l'exige toujours.
+`bin/impacted-tests.php` ne dit rien d'elle, et le merge attend toujours la CI verte.
 
 ## Environnement de développement
 
@@ -255,27 +242,20 @@ qui meurt.
 
 **`dev` est la branche d'intégration** et la branche par défaut du dépôt : toutes les PR la ciblent.
 
-**Il n'y a plus de site public, et `master` ne déploie plus rien.** Jusqu'au 2026-10-15, un merge
-vers `master` mettait le front en production par l'intégration Git Vercel
-([ADR-0017](docs/adr/0017-deploiement-du-front-pilote-par-vercel.md)). **Vercel a été supprimé
-avant que la production auto-hébergée existe** : dernier déploiement de `vercel[bot]` le
-2026-10-15 à 13:32 Z, et au 2026-10-18 `www.takussan.com` et `takussan.com` n'ont **aucun
-enregistrement DNS**. `master` reste un ancêtre strict de `dev` (un merge y est un
-*fast-forward*), mais aucun workflow ne se déclenche sur elle. Elle redeviendra une **action
-sortante** en phase F du plan (TCK-517), qui se décide par une personne.
+**Il n'y a pas de site public, et `master` ne déploie rien** : aucun workflow ne se déclenche sur elle, et
+`takussan.com` n'avait aucun enregistrement DNS au 2026-10-18. `master` reste un ancêtre strict de `dev` (un merge y
+est un *fast-forward*). Elle redeviendra une **action sortante** en phase F du plan (TCK-517), qui se décide par une
+personne ([la suppression de Vercel](docs/journal-des-corrections.md#j-46)).
 
-> ⚠️ **Depuis le 2026-09-13, [ADR-0028](docs/adr/0028-auto-hebergement-conteneurise-sur-le-vps.md)
-> remplace ADR-0017 et la chaîne `deploy.yml` / `scripts/deploy.sh`** : l'API et le front tournent
-> en conteneurs sur le VPS, sous Dokploy. Un push sur **`preview`** construit les images, les pousse
-> sur GHCR et déploie la préproduction par `.github/workflows/images.yml` — vert seulement quand
+> ⚠️ **L'API et le front tournent en conteneurs sur le VPS, sous Dokploy**
+> ([ADR-0028](docs/adr/0028-auto-hebergement-conteneurise-sur-le-vps.md)). Un push sur **`preview`** construit les
+> images, les pousse sur GHCR et déploie la préproduction par `.github/workflows/images.yml` — vert seulement quand
 > l'URL publique rend le commit dans `X-Build-Sha`. **La préproduction est aujourd'hui le seul
 > environnement servi.** Runbook et relevé : [`docs/infra/hebergement.md`](docs/infra/hebergement.md).
 
 **L'API n'a jamais servi en production.** `api.takussan.com` pointe sur le VPS sans service
-derrière et **échoue sur la poignée de main TLS** (re-mesuré le 2026-09-14, TCK-523). Le front de
-Vercel qui l'appelait quand même
-([TCK-332](docs/backlog/tickets/obsolete/TCK-332-front-public-appelle-une-api-absente.md)) a disparu avec
-Vercel : le front et l'API de production arrivent ensemble en phase F (TCK-517). Relevé et
+derrière et **échoue sur la poignée de main TLS** (mesuré le 2026-09-14, TCK-523) :
+le front et l'API de production arrivent ensemble en phase F (TCK-517). Relevé et
 commande : [`docs/infra/hebergement.md`](docs/infra/hebergement.md), « Ce qui sert quoi ».
 
 > ⚠️ **Une mesure sans sa date devient une croyance.** Ce paragraphe a été faux à plusieurs
@@ -305,11 +285,12 @@ gh api repos/thiambara/takussan/branches/preview/protection -q .required_status_
 TCK-636) : `lint-and-test`, `couverture` (TCK-637) et, pour le front, l'agrégateur `quality`
 (TCK-2950) déposent un artefact `ci-vert-<suite>-<clé>`, la clé étant le `ls-tree` de ce que la
 suite **lit** ; le job `attestation` qui les précède fait sauter les jobs lourds quand il le trouve
-(`lint-and-test`, `couverture`, et côté front `statique` et les 4 shards Vitest), et nomme le run
+(API : `tests`, `style` et les deux verdicts ; front : `statique`, `lint`, `construction` et les 6 shards Vitest), et nomme le run
 qui a attesté. Le push du merge sur `dev` et la promotion sautent donc d'ordinaire ces jobs — sauté
 par `if:` vaut réussi pour un check requis, et c'est pourquoi `quality`, qui porte le check requis
 du front, n'est **jamais** sauté : il tourne sous `!cancelled()`, constate le saut ou juge, et
-échoue si un shard ou le job `statique` n'est pas vert. Toute incertitude rejoue. Images, rollback des migrations et gardes tournent toujours.
+échoue si un seul job lourd n'est pas vert. Côté API, `lint-and-test` et `couverture` lisent de même le
+résultat de `tests` : une part rouge les rend rouges, jamais sautés. Toute incertitude rejoue. Images, rollback des migrations et gardes tournent toujours.
 
 ⚠ **`dev` n'est PAS protégée, et c'est voulu** : le step « Régénérer la carte d'impact »
 d'`api-ci.yml` (TCK-479), qui tourne **la nuit** depuis ADR-0063, y pousse un commit avec le `GITHUB_TOKEN`, ce qu'une protection avec
@@ -412,8 +393,7 @@ Décidés délibérément. Les violer est une régression, pas un choix de style
    [ADR-0030](docs/adr/0030-le-courtier-quitte-le-code-et-la-base.md)), une enum
    `Capability` de cas `<domaine>.<verbe>`, et `MembershipCapabilityResolver` — table de vérité
    définie en code, additive (OR entre profils). Une garde CI casse sur tout import
-   `Spatie\Permission\`. *Des docblocks décrivent encore le mécanisme supprimé : ne pas les croire
-   (dette D-21).*
+   `Spatie\Permission\`.
 
 2. **L'agence est la frontière d'isolation.** Une capacité se juge toujours pour un couple
    *(utilisateur, agence)*. Le profil actif est résolu par `ResolveActiveProfile` et lu via
@@ -426,22 +406,14 @@ Décidés délibérément. Les violer est une régression, pas un choix de style
 
 4. **Une migration se pense pour PostgreSQL, et il n'y a plus qu'un moteur.**
 
-   ⚠ **Ce principe disait l'inverse jusqu'au 2026-08-21** — *« une migration se pense pour MySQL,
-   jamais pour SQLite »*, la suite tournant sur SQLite et la production sur MySQL 8.0. Il est
-   **révoqué par [ADR-0020](docs/adr/0020-postgresql-sur-tous-les-environnements.md)**, qui pose
-   PostgreSQL 17 sur *tous* les environnements, **suite de tests comprise**. SQLite et MySQL ne
-   sont plus des variantes supportées ; `phpunit.xml` force `pgsql` sans repli, comme il force
-   déjà `SCOUT_DRIVER`.
-
-   **Le gain principal n'est pas PostgreSQL, c'est que la base de test EST celle de la
-   production.** La divergence « tests permissifs, production stricte » que le bloc de pièges
-   de l'API existait pour compenser **n'existe plus** : ce que la suite éprouve est ce
-   que la production exécutera. Le job CI qui rejouait le DDL sur le moteur réel a donc changé de
-   raison d'être — il ne garde plus que les `down()` (voir plus bas).
+   PostgreSQL 17 sert *tous* les environnements, **suite de tests comprise**
+   ([ADR-0020](docs/adr/0020-postgresql-sur-tous-les-environnements.md)) : la base de test EST celle de la production.
+   SQLite et MySQL ne sont pas des variantes supportées ; `phpunit.xml` force `pgsql` sans repli, comme il force
+   déjà `SCOUT_DRIVER` ([le principe inverse, révoqué](docs/journal-des-corrections.md#j-46)).
 
    Écrire un `down()` juste n'est pas une politesse : c'est le seul code dont on ait besoin le jour
    où un déploiement tourne mal, et **la suite de tests n'en exécute toujours aucun**. Le job
-   `migrations-pgsql` en couvre **15 sur 135** — ceux au-dessus de la borne TCK-278, dont le
+   `migrations-pgsql` n'en couvre qu'une partie — ceux au-dessus de la borne TCK-278, dont le
    `down()` est délibérément irréversible. *Ne pas lire ce job comme « les `down()` sont
    couverts ».* Il affiche son compte à chaque exécution, et la ligne qui le recompte est dans son
    propre commentaire.

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-2671 — la couche de données de la vérification, de l'offre et du passage en pro.
  *

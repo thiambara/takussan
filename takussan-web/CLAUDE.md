@@ -14,9 +14,9 @@ Il y a **trois** façons d'appeler l'API, et elles ne traitent pas le préfixe d
 
 | Primitive | Base | Qui écrit `/api` | Usage |
 |---|---|---|---|
-| `apiFetch(path)` | `API_BASE` = `…/api` | **la fonction** | endpoints publics uniquement (10 appels, tous en `/public/…`) |
-| `apiRequest(path)` | `API_URL` (sans `/api`) | **l'appelant** | tout le reste — 173 appels, **100 % commencent par `/api`** |
-| `useApiQuery` / `useApiMutation` | via `apiRequest` | **l'appelant** | hooks React Query (25 et 14 fichiers) |
+| `apiFetch(path)` | `API_BASE` = `…/api` | **la fonction** | endpoints publics uniquement (tous en `/public/…`) |
+| `apiRequest(path)` | `API_URL` (sans `/api`) | **l'appelant** | tout le reste — **le chemin commence toujours par `/api`** |
+| `useApiQuery` / `useApiMutation` | via `apiRequest` | **l'appelant** | hooks React Query |
 
 **Oublier `/api` avec `apiRequest` ou `useApiQuery` ne produit pas un 404 propre.** L'URL sort du
 périmètre CORS de Laravel (qui n'expose que `api/*`), et le navigateur rend un `net::ERR_FAILED` — un
@@ -40,21 +40,21 @@ normalisation `.replace(/\/api$/, '')` dans une constante de module.
 `NEXT_LOCALE` — puis, côté serveur (server actions, SSR), de la locale next-intl de la requête
 (TCK-536 : sans ce repli, toute action serveur recevait les erreurs de l'API en anglais) —, header `X-Active-Profile-Hint` pour le scope multi-profil, et `X-Forwarded-For`
 reconstitué depuis `next/headers` en SSR — **sans quoi le rate-limit Laravel verrait toutes les
-requêtes serveur venir d'une seule IP** (`src/lib/api.ts:103-120`).
+requêtes serveur venir d'une seule IP** (`src/lib/api.ts`).
 
-`ApiError` (`src/lib/api.ts:55-90`) est la classe d'erreur canonique : porte `status` + `data`, expose
+`ApiError` (`src/lib/api.ts`) est la classe d'erreur canonique : porte `status` + `data`, expose
 `displayMessage` et `validationErrors` (typage des 422 Laravel). `apiFetch`, elle, lève un `Error`
 générique — c'est une des raisons de la réserver aux endpoints publics.
 
-`buildQueryString(SpatieQueryParams)` (`src/lib/api.ts:182-230`) est le **sérialiseur canonique**
-spatie : `fields[table]`, `filter[]`, `include`, `sort`, `page`, `per_page`. 26 fichiers l'importent,
-et **32 constantes `*_FIELDS = [...]`** matérialisent les sparse fieldsets par vue dans
+`buildQueryString(SpatieQueryParams)` (`src/lib/api.ts`) est le **sérialiseur canonique**
+spatie : `fields[table]`, `filter[]`, `include`, `sort`, `page`, `per_page`. Les
+constantes `*_FIELDS = [...]` matérialisent les sparse fieldsets par vue dans
 `src/lib/queries/`. Une vue neuve déclare sa constante — c'est ce qui rend la règle des sparse
 fieldsets tenable.
 
 ## Modules de queries par domaine
 
-**42 modules dans `src/lib/queries/`** — c'est la colonne vertébrale data. Chacun exporte ses
+**`src/lib/queries/`** est la colonne vertébrale data. Chaque module exporte ses
 `*_FIELDS`, ses fonctions serveur (token explicite) et/ou ses hooks React Query.
 
 > ⚠️ **Piège Next 16 déjà payé.** Marquer un module de queries `'use client'` transforme tous ses
@@ -63,22 +63,19 @@ fieldsets tenable.
 > symboles depuis `properties-server.ts` (sans directive). Voir le commentaire
 > `src/lib/queries/properties.ts:34-65`. Reproduire ce patron, ne pas en inventer un autre.
 
-> ⚠️ Le pattern « query key factory » n'est appliqué qu'à **9 modules sur 42** ; les 33 autres
+> ⚠️ Le pattern « query key factory » n'est appliqué qu'à une partie des modules ; les autres
 > composent leurs `queryKey` en ligne, ce qui rend l'invalidation croisée fragile et non typée. Pour
 > du code neuf : factory.
 
 ## Route handlers BFF
 
-Les route handlers de `src/app/api/` (37 le 2026-10-18 : `find src/app/api -name route.ts | wc -l`)
+Les route handlers de `src/app/api/` (compte : `find src/app/api -name route.ts | wc -l`)
 servent de BFF same-origin : ils lisent le cookie httpOnly
 et forwardent vers Laravel avec un Bearer. **Fichier exemplaire :
 `src/app/api/super-admin/[...path]/route.ts:16-47`.**
 
-Namespaces couverts : `auth/{me,logout,set-token,session-expired}`, `me/*` (17 routes),
-`agencies/[[...path]]`, `admin-users/[[...path]]`, `super-admin/[...path]`, `announcements`,
-`data-exports`, `export/[entity]`, `feature-flags/me`, `maintenance/status`, `impersonation/*`,
-`revalidation/fiche`, et `sante` — qui, seule, ne relaie rien : elle joint `/up` de l'API et rend
-200 ou 503 (TCK-948).
+La liste des namespaces se prend par la même commande. Un seul ne relaie rien : `sante`, qui joint `/up` de l'API et
+rend 200 ou 503 (TCK-948).
 
 ## Auth & permissions
 
@@ -123,7 +120,7 @@ ouvre la console à tout opérateur portant le geste `platform.console.access` (
 par requête via `cache()` de React et redirige vers `/api/auth/session-expired` sur 401 — **les
 cookies sont read-only en RSC**, c'est pourquoi l'effacement passe par un route handler.
 
-`useAuth()` **ne lève pas** hors provider : il rend un objet no-op (`src/context/AuthContext.tsx:301-316`).
+`useAuth()` **ne lève pas** hors provider : il rend un objet no-op (`useAuth` dans `src/context/AuthContext.tsx`).
 Un composant qui en dépend doit donc gérer `user === null` — le silence n'est pas une garantie de
 montage.
 
@@ -137,32 +134,31 @@ Prédicats de rôle : `src/lib/roles.ts:14-64`. Verrouillage des routes pro :
 ## Structure
 
 ```
-src/app/         217 fichiers — 4 route groups : (auth) (dashboard)→/app (public) (super-admin)
-                 + segments /onboarding /maintenance /publish · 111 page.tsx · 31 route.ts
-src/app/actions/ 20 modules de server actions
-src/components/  451 fichiers
-src/lib/         126 — dont queries/ (42), schemas/ (17), access/
-src/hooks/       47
-src/types/ 28 · src/context/ 4 · src/i18n/ 4 · src/messages/ 3 · src/data/ 1
+src/app/         route groups (auth) (dashboard)→/app (super-admin), site public sous [locale]
+                 + segments /onboarding /maintenance /publish /invitations · route handlers dans api/
+src/app/actions/ server actions
+src/components/  composants, dont ui/ (primitives)
+src/lib/         dont queries/, schemas/, access/
+src/hooks/ · src/types/ · src/context/ · src/i18n/ · src/messages/ · src/data/
 ```
 
-**Il n'existe pas de dossier `features/`.** 383 fichiers sur 875 portent `'use client'` — mais
-seulement **29 des 111 pages** : l'essentiel des pages est RSC et délègue à des composants client.
+**Il n'existe pas de dossier `features/`.** Presque toutes les pages sont
+RSC et délèguent à des composants client (`'use client'`).
 
 ## Conventions de nommage — mesurées
 
-- Composants en **PascalCase** (264 fichiers), **sauf les primitives `ui/` en kebab-case** (20/20).
+- Composants en **PascalCase**, **sauf les primitives `ui/` en kebab-case**.
 - Hooks en `useXxx` (seule exception : `src/hooks/pipelineKeys.ts`).
-- Props typées par **`interface XxxProps`** (178 occurrences) plutôt que `type Props` (27).
-- Champs de props marqués **`readonly`** (717 occurrences dans `components/`).
+- Props typées par **`interface XxxProps`** plutôt que `type Props`.
+- Champs de props marqués **`readonly`** dans `components/`.
 - Tests colocalisés en `__tests__/` adjacent, suffixe `.test.ts(x)` — **0 fichier `.spec`**.
 
-> ⚠️ 15 fichiers hors `ui/` sont en kebab-case, tous concentrés dans `src/components/admin/super/`.
+> ⚠️ Des fichiers hors `ui/` sont en kebab-case (surtout `src/components/admin/super/`).
 > C'est un écart, pas un précédent.
 
 ## Design system
 
-**Fichier exemplaire : `src/app/globals.css`** (272 lignes) — Tailwind v4 pur (`@import "tailwindcss"`,
+**Fichier exemplaire : `src/app/globals.css`** — Tailwind v4 pur (`@import "tailwindcss"`,
 `@theme inline`, `@custom-variant dark`). Palette **« Lin »** sur `:root` (`--background`, `--foreground`, `--primary`,
 `--accent`, `--border`) : **ses valeurs ne s'écrivent que dans les deux blocs de jetons de ce fichier**
 ([ADR-0145](../docs/adr/0145-la-palette-a-une-seule-source-globals-css-tout-le-reste-en-derive.md)). Ce qui ne
@@ -184,7 +180,7 @@ px), et un seuil de requête de conteneur en `rem` de chaque côté de `lg`. Dé
 `docs/design-guidelines.md`, « La densité du bureau ».
 
 Les primitives sont **shadcn style `base-nova` sur `@base-ui/react`** — **aucune dépendance Radix**
-dans ce projet (`components.json`, et `grep radix package.json` → 0). 20 composants dans
+dans ce projet (`components.json`, et `grep radix package.json` → 0). Composants dans
 `src/components/ui/`, variantes via `class-variance-authority`, fusion par `cn()` = `twMerge(clsx())`.
 
 **4 variantes de cartes** : `PropertyCardStandard` / `PropertyCardCover` / `PropertyCardListing` /
@@ -210,8 +206,7 @@ raison : son contenu de bureau mesure 869 px.
 
 Règles complètes : `docs/design-guidelines.md`.
 
-> ⚠️ Deux affirmations de `docs/design-guidelines.md` sont fausses aujourd'hui : les 6 familles de
-> fontes « réservées au /playground » sont bien déclarées et appliquées sur `<html>`, et la règle
+> ⚠️ Une affirmation de `docs/design-guidelines.md` est plus large que sa garde : la règle
 > « zéro valeur hex arbitraire » n'est gardée que pour les valeurs de la PALETTE (ADR-0145) : un hexadécimal
 > hors palette, ou une classe `blue-*`, n'est vu par aucune garde.
 
@@ -242,7 +237,7 @@ pas ce qu'un visiteur télécharge) · re-rendu d'une grille de 200 cartes **≈
 — `staleTime` 5 min, `gcTime` 30 min, **pas de retry sur 4xx** (via `instanceof ApiError`), mutations
 sans retry. `QueryProvider` instancie un client par session via `useState`.
 
-**2 contexts React seulement** — `AuthContext` et `CompareContext`. Le reste de
+**Peu de contexts React** — `AuthContext`, `CompareContext`, `ChatDraftContext`. Le reste de
 l'état partagé passe par TanStack Query ou par des stores localStorage maison :
 `favoritesStore.ts`, `recently-viewed.ts`, `wizard-drafts.ts`, `compare.ts`.
 
@@ -313,8 +308,13 @@ pour les composants serveur. `vitest.setup.ts` ne monte **aucun** provider, et u
 
 ## Tests & gardes
 
-vitest 4 + jsdom + @testing-library, alias `@` → `./src`, setup global qui polyfille
-`ResizeObserver` et `matchMedia` (`vitest.setup.ts`). **~1 900 fichiers, ~17 000 tests, tous verts** (arrondi : cf. la note du `CLAUDE.md` racine ; le compte se prend par `npx vitest list`).
+vitest 4 + @testing-library, alias `@` → `./src`, setup global qui polyfille
+`ResizeObserver` et `matchMedia` (`vitest.setup.ts`). Le compte des tests se prend par `npx vitest list`.
+
+**`.test.tsx` tourne sous jsdom, `.test.ts` sous Node** (TCK-3096) : monter jsdom coûtait plus que la plupart des tests
+d'un `.ts`. Un `.test.ts` qui a besoin du DOM — un hook, `localStorage`, la branche navigateur d'`api.ts` — s'ouvre par
+`// @vitest-environment jsdom`, **en première ligne**. ⚠ L'oublier ne rougit pas toujours : sous Node,
+`typeof window === 'undefined'`, et le test joue la branche **serveur** du code.
 
 **Ce qu'ignore git ne compte pour aucune garde** (TCK-3093) : les maquettes locales du porteur
 (`playground/maquettes*/`, exclues par `.git/info/exclude`) ne sont pas du dépôt. Tout balayage de `src/` — test, garde
@@ -322,9 +322,9 @@ de `scripts/` ou garde racine — écarte les chemins par `estIgnoreParGit` de `
 la même liste (`motifsIgnoresParGit`). Un fichier non suivi mais non ignoré reste jugé. **Une garde neuve qui parcourt
 `src/` fait de même** : sinon elle rougit en local sur des fichiers que la CI n'a pas.
 
-En CI, Vitest tourne en **4 shards** (`npx vitest run --shard=<i>/4`, un runner chacun) et ESLint, `tsc`,
-les gardes et le build dans un job `statique` en parallèle ; le check requis `Web (ESLint + tsc + Vitest +
-build)` est l'agrégateur (TCK-2950). Un shard rouge se reproduit en local par la même commande.
+En CI, Vitest tourne en **6 shards** (`npx vitest run --shard=<i>/6`, un runner chacun), à côté de trois jobs :
+`statique` (`tsc` et gardes), `lint` (ESLint) et `construction` (build) ; le check requis `Web (ESLint + tsc + Vitest +
+build)` est l'agrégateur (TCK-2950, TCK-3096). Un shard rouge se reproduit en local par la même commande.
 
 **Le harnais de test (TCK-3010).** Un test neuf, ou un test qu'un ticket modifie, monte par `rendre` /
 `rendreLeHook` (`src/test/rendu.tsx`) et double le réseau par `doublerLApi()` (`src/test/api-simulee.ts`).

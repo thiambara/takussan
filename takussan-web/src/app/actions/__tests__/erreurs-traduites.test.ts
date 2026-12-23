@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * ════════════════════════════════════════════════════════════════════════════════════════════════
  * GARDE — un module `'use server'` ne renvoie JAMAIS une clé i18n ni « API error <n> »

@@ -1,6 +1,3 @@
-import '@testing-library/jest-dom/vitest';
-import { configure } from '@testing-library/react';
-
 // Délai propre des utilités asynchrones de Testing Library — `waitFor` et tous les `findBy*`.
 // VALEUR MESURÉE (TCK-313), et le second des deux plafonds de cette suite : `testTimeout`
 // (20 s, TCK-312) borne le TEST, celui-ci borne CHAQUE ATTENTE à l'intérieur.
@@ -52,7 +49,12 @@ import { configure } from '@testing-library/react';
 //
 // ⚠ Ne pas relever ce délai sans refaire cette mesure, et ne pas le lire comme une licence à
 // écrire des attentes lentes : au repos, 95 % des attentes de la suite tiennent en 150 ms.
-configure({ asyncUtilTimeout: 3000 });
+// Sous `environment: node` (les `.test.ts` sans DOM), rien de tout cela ne sert (TCK-3096).
+if (typeof window !== 'undefined') {
+  await import('@testing-library/jest-dom/vitest');
+  const { configure } = await import('@testing-library/react');
+  configure({ asyncUtilTimeout: 3000 });
+}
 
 class ResizeObserverMock {
   observe() {}
@@ -78,3 +80,5 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
       dispatchEvent: () => false,
     }) as unknown as MediaQueryList;
 }
+
+export {};

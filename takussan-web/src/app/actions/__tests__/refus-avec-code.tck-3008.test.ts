@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * TCK-3008 — une server action en échec rend le CODE métier et les paramètres du refus à côté du message : sans eux,
  * l'écran qui reçoit `{ok: false, message}` ne peut choisir un geste que par la prose. Deux formes de module :
