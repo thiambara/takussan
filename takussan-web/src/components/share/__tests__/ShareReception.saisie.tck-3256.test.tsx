@@ -2,7 +2,7 @@
  * TCK-3256 (P270.05, ADR-0133 § 13) — le document partagé protégé : le champ prend le focus à l'arrivée, clavier ouvert,
  * et « Ouvrir le document » se pose sur le clavier au lieu de rester dessous.
  */
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -41,7 +41,8 @@ describe('TCK-3256 — le document protégé au-dessus du clavier', () => {
 
     const champ = await screen.findByLabelText(T.passwordLabel);
     expect(champ).toHaveFocus();
-    expect(racine.dataset.saisie).toBe('ouvert');
+    // Le focus vient au rendu, l'abonnement dans l'effet qui suit : `findBy…` peut rendre la main entre les deux.
+    await waitFor(() => expect(racine.dataset.saisie).toBe('ouvert'));
     const barre = screen.getByRole('button', { name: T.submit }).parentElement!;
     // Hors saisie, sous le pouce (TCK-2514) ; en saisie, sur le clavier.
     expect(barre).toHaveClass('sticky', 'bottom-0', ...EN_SAISIE);
@@ -51,6 +52,6 @@ describe('TCK-3256 — le document protégé au-dessus du clavier', () => {
     expect(await screen.findByText('Bail signé.pdf')).toBeInTheDocument();
     expect(api.appels('/api/share/jeton-abc').at(-1)).toMatchObject({ methode: 'POST', corps: { password: 'secret1234' } });
     // Le document ouvert, plus rien à taper : `<html>` est rendu propre.
-    expect(racine.dataset.saisie).toBeUndefined();
+    await waitFor(() => expect(racine.dataset.saisie).toBeUndefined());
   });
 });
