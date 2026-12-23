@@ -96,6 +96,7 @@ export interface AffinageDesDemandes {
 }
 
 export const contactLeadsQueryKeys = {
+  all: ['contact-leads'] as const,
   list: (filtre: FiltreDesDemandes, page: number, affinage: AffinageDesDemandes = {}) =>
     ['contact-leads', 'list', filtre, page, affinage] as const,
   detail: (id: number) => ['contact-leads', 'detail', id] as const,

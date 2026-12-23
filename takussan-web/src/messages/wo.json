@@ -24310,7 +24310,9 @@
       "rentPrice": "{price}/mois",
       "openKnownDetail": "La fiche qui porte déjà ces coordonnées",
       "fromNotification": "Ouverte depuis la notification · {n} sur {total}",
-      "fromNotificationAlone": "Ouverte depuis la notification"
+      "fromNotificationAlone": "Ouverte depuis la notification",
+      "gone": "Cette demande n’est plus dans votre boîte.",
+      "backToList": "Retour à la liste"
     },
     "return": {
       "question": "Vous avez répondu à {name} ?",

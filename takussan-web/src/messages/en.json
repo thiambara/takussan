@@ -24310,7 +24310,9 @@
       "rentPrice": "{price}/month",
       "openKnownDetail": "The record that already has these contact details",
       "fromNotification": "Opened from the notification · {n} of {total}",
-      "fromNotificationAlone": "Opened from the notification"
+      "fromNotificationAlone": "Opened from the notification",
+      "gone": "This request is no longer in your inbox.",
+      "backToList": "Back to the list"
     },
     "return": {
       "question": "Did you reply to {name}?",
