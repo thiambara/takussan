@@ -347,7 +347,7 @@ voie d'écriture (angle 13, puis 47).
 | 268 | Agrégats d'argent qui somment `amount` sans lire `currency` (`PortfolioMetrics`, `DashboardAgencyService`, `DashboardOwnerService`, `AgingBalanceService`, `TeamPerformanceService`, `OwnerStatementService`, `PayoutCalculator`, sous `takussan-api/app/Services`), face à un bail ou une réservation dans une autre devise que celle de l'agence, que l'API accepte : total faux, devise affichée d'office, seuil d'approbation ou relevé jugé sur une somme mêlée — né de P258.03 | fait |
 | 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | fait |
 | 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | fait |
-| 271 | Liens porteurs dont l'objet est supprimé en douceur ou sort de l'agence (`GestesParLien`, `LeasePaymentLinkService`, favoris partagés, agenda, invitations, désinscriptions, hors du partage de document) : 500 sur une relation nulle, objet supprimé encore servi, lien que plus personne ne peut révoquer — né de P260.02 et P260.04 | à faire |
+| 271 | Liens porteurs dont l'objet est supprimé en douceur ou sort de l'agence (`GestesParLien`, `LeasePaymentLinkService`, favoris partagés, agenda, invitations, désinscriptions, hors du partage de document) : 500 sur une relation nulle, objet supprimé encore servi, lien que plus personne ne peut révoquer — né de P260.02 et P260.04 | fait |
 | 272 | Lignes créées avant leur fichier, hors transaction (`BookingDossierService`, `KycWorkflowService`, `BankStatementController`, `PayoutMethodService`, contrôleurs de profil sous `takussan-api/app/Http/Controllers/Api/Me`), et fichiers écrits dans une transaction défaite, quand le disque des médias échoue : ligne sans fichier, doublon au nouvel essai, fichier sans ligne que `media:cleanup` ne voit pas — né de P260.06 | à faire |
 | 273 | Écriture accordée à qui la lecture est refusée : dans chaque policy de `takussan-api/app/Policies`, gestes (`update`, `delete`, et abilities propres) dont une branche est plus large que `view`, dont celles qui passent `properties.user_id` à `landlordWrites` (`MaintenanceRequestPolicy.php:199,391`, `PropertyVisitPolicy.php:54`), hors parent en corbeille de l'angle 267 : agent parti, compte d'une autre agence — né de P260.01 | à faire |
 | 274 | Console IA du super-admin (`AiRoleController`, `AiUsageController`, `AiDashboardController`, évaluations et catalogue de modèles sous `takussan-api/app/Services/Ai`, `takussan-web/src/components/admin/super/ai`) : chaîne de modèles acceptée mais que le job n'a pas le temps de jouer, modèle sans tarif compté à zéro face au plafond, réglage affiché différent de ce que la passerelle joue, évaluation lancée deux fois — né de P261.09 | à faire |
@@ -5450,3 +5450,103 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Un agrandissement au pincement est pris pour un clavier. `BoutonCollant` seul, sans champ actif, agrandi 1,6 fois par un vrai geste dans Chrome (mesuré) : `--clavier` passe à 279 px, et le bouton remonte de 800 à 529, sur le texte qu'on agrandit. La mesure ne lit pas `visualViewport.scale` (lu). Sont concernés la connexion et les invitations (lu).
 - Piste : corriger les deux phrases ; ne pas compter de clavier quand `visualViewport.scale` dépasse 1 sans champ actif, avec un cas dans `fenetre.tck-2988.test.tsx`.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu ADR-0133 § 2, l'en-tête de `fenetre.ts` et `useDecalageDuClavier.ts` → les deux premiers disent que le clavier d'Android réduit la fenêtre de mise en page, le troisième dit l'inverse depuis Chrome 108, et la note de Chrome citée le confirme (page relue). Pincement : banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), 390 × 844, `BoutonCollant` seul, aucun champ actif, geste synthétisé à 1,6 → `visualViewport.height` passe de 844 à 528, `--clavier` de 0 à 242 px, et le bouton remonte de 776 à 542. Le constat tient ; la valeur dépend du point pincé (279 px au constat). À savoir : `BoutonCollant` lit `cache`, par `useDecalageDuClavier`, et non `--clavier` ; le correctif doit donc couvrir les deux. Classement : A6 pour les deux phrases, et A1 pour le pincement, le contrat écrit de `--clavier` étant « ce que le clavier cache en bas ».
+
+## Angle 271 — Liens porteurs dont l'objet a disparu
+
+*Exploré le 2026-12-23 sur `pre-dev` 46698faf6, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `LeasePaymentLinkService`, `LiensDAction`, `GestesParLien`, leurs contrôleurs, `CalendarFeedService`, `CalendarEventCollector`, l'export iCal, `InvitationService` et son aperçu public, les alertes sans compte, le désabonnement du résumé, `ClaimLinks`, et au front les pages du lien d'action, du paiement, de l'alerte et de la sélection partagée. Mesures : un fichier de test PHP temporaire, retiré, sur la base de test (charge 7 à 9 sur 8 cœurs) ; courriels simulés. Limites : aucun écran joué dans un navigateur, voie SMS des invitations lue seulement. Le partage de document est hors de l'angle (P260.02, P260.04).*
+
+*Sans défaut relevé : aucun lien de l'angle n'a rendu 500 (mesuré sur les cas ci-dessous). Une visite supprimée rend 410 (lu, `LienDActionTest`). Une échéance ou un bail supprimés rendent 410 au lien de paiement (lu). L'agenda suit le retrait de l'agence (lu, `CalendarFeedService::resolve`). Le flux iCal d'un bien supprimé rend 404 (mesuré). La sélection de favoris n'est qu'une liste d'identifiants, et un bien retiré y disparaît par choix écrit (lu). Une invitation dont l'agence est supprimée rend 410 (lu), et aucune route ne supprime plus une agence.*
+
+### Fiche client supprimée : l'invitation à créer un compte reste ouverte, un rappel part encore, et le refus n'arrive qu'au dernier écran
+- Réf : P271.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/CustomerController.php:261-284`, `takussan-api/app/Services/Invitation/InvitationService.php:783-835` (`remindPending()`), `takussan-api/app/Services/Invitation/InvitationService.php:614` (`resend()`), `takussan-api/app/Services/Invitation/InvitationService.php:845-875` (`lookupActiveInvitation()`), `takussan-api/app/Services/Invitation/InvitationService.php:1028`
+- Constat :
+  - Supprimer la fiche ne ferme pas son invitation (lu). Seule l'acceptation regarde si la fiche existe : « Supprimée depuis l'envoi, l'invitation ne lie plus rien : elle vaut révoquée » (lu, commentaire l. 1025-1027).
+  - Fiche invitée par courriel, puis `DELETE /api/customers/{id}` → 204 (mesuré) :
+    - l'invitation reste `sent`, et la liste de l'agence la rend avec `resend: true` ;
+    - `remindPending()` joué trois jours plus tard envoie un second courriel à la personne supprimée ;
+    - `POST /api/invitations/{id}/resend` → 200, et un troisième courriel part ;
+    - `GET /api/public/invitations/{jeton}` → 200, avec le nom de l'agence et le prénom et le nom de la fiche supprimée en préremplissage ;
+    - `POST /api/invitations/{jeton}/accept` → 410 `invitation.token_revoked`, aucun compte créé.
+  - L'invité remplit donc son nom et son mot de passe avant d'apprendre que l'invitation est révoquée.
+  - Établi comment : lecture, puis requêtes HTTP de test ; le rappel est joué par le service.
+- Piste : révoquer l'invitation ouverte d'une fiche dans la transaction qui la supprime, et juger la cible dans `lookupActiveInvitation()`, qui sert l'aperçu et l'acceptation, comme l'agence supprimée. Le rappel et le renvoi écartent une cible disparue. Test : fiche supprimée → aucun courriel de plus, aperçu et acceptation en 410, renvoi refusé.
+
+### Le lien d'action s'ouvre sur un geste que la personne n'a plus à faire, et montre l'objet à qui n'y a plus droit
+- Réf : P271.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:55-69`, `takussan-api/app/Services/Pont/LiensDAction.php:321-328` (`objetVivant()`), `takussan-api/app/Services/Pont/GestesParLien.php:121-129` (`attendEncore()`), `takussan-api/app/Services/Pont/GestesParLien.php:239`, `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:285-303`
+- Constat :
+  - La lecture du lien ne vérifie que l'état du lien et l'existence de l'objet. `attendEncore()`, qui dit si le geste est encore attendu de ce compte, ne sert qu'à l'émission et au renvoi (lu).
+  - `GET /api/a/{jeton}` rend 200, `state: open`, dans tous ces cas (mesuré), puis le geste est refusé :
+    - visite annulée, ou déjà confirmée ailleurs : 422 `visit.not_scheduled_confirm` ;
+    - intervention confiée à un autre prestataire : 403 ;
+    - bien transféré à un autre bailleur : 403 ;
+    - bien supprimé : 403, avec titre et quartier vides pour la visite, et une intervention annulée encore proposée ;
+    - état des lieux déjà signé par la partie, ou bail supprimé : 409 `action_link.nothing_to_sign` à la demande du code.
+  - La projection est lue au présent. L'ancien prestataire et l'ancien bailleur ont lu le titre écrit après leur départ (mesuré), et le prestataire le nouveau créneau, jusqu'à la fin des 7 jours du lien.
+  - La page montre le bouton, puis le refus sous le récapitulatif ; le bouton reste (lu, écran non joué).
+  - ADR-0132 § 5 dit : « Un compte qui a perdu le droit voit le refus de l'objet, sans plus. » Il ne dit rien de la lecture (lu).
+  - Établi comment : lecture, puis requêtes HTTP de test. `LienDActionTest` ne couvre que le refus du geste.
+- Piste : juger `attendEncore()` à la lecture. Droit perdu : 410 `action_link.revoked`, sans projection. Geste déjà fait ou sans objet : un état que la page sait dire, sans bouton. Ne pas consommer le lien, puisqu'une réassignation peut revenir. Test : chaque geste du registre × annulé, réassigné, transféré, bien supprimé, déjà signé.
+
+### Le lien de désinscription d'une alerte rattachée à un compte répond « désinscrit » et ne coupe rien
+- Réf : P271.03
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/SavedSearchController.php:77-114` (`claim()`), `takussan-api/app/Http/Controllers/Api/PublicSearchAlertController.php:91-99`, `takussan-api/app/Http/Controllers/Api/PublicSearchAlertController.php:137-151`, `takussan-api/app/Notifications/SavedSearchMatchesNotification.php:109-110`
+- Constat :
+  - Le rattachement déplace la recherche vers le compte et supprime la ligne de l'abonné, donc l'empreinte du jeton que portent les courriels déjà partis (lu).
+  - Alerte quotidienne confirmée, puis rattachée (mesuré), avec le jeton d'un courriel d'avant :
+    - `POST …/unsubscribe` → 200 `unsubscribed` ;
+    - `POST …/frequency` → 200 `weekly` ;
+    - la recherche reste active, `notification_frequency` à `daily`.
+  - Le balayage retient toute recherche active d'un compte (lu, `SendSavedSearchAlerts::handle`) : les alertes continuent.
+  - Le bouton de désinscription de la messagerie appelle ce même `POST` (lu, en-tête `List-Unsubscribe`) : il annonce un succès. La page du front, elle, lit d'abord le jeton, reçoit 404 (mesuré), et dit que le lien ne fonctionne plus (lu).
+  - Portée : aucun écran n'appelle `POST /api/saved-searches/claim` (mesuré : `grep -rn "saved-searches/claim" takussan-web --include='*.ts' --include='*.tsx'` → rien). Le cas n'arrive que par l'API, tant que le rattachement promis par `docs/features.md:163` n'a pas d'écran.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : garder sur la recherche rattachée l'empreinte du jeton d'origine, et faire agir la désinscription et l'espacement sur elle. À livrer avant de brancher le rattachement au front. Test : alerte rattachée, désinscription par l'ancien jeton → fréquence `off` ; un jeton inconnu garde la réponse neutre d'aujourd'hui.
+
+### Profil d'agent invité supprimé : l'invitation s'accepte quand même et crée un compte sans aucune agence
+- Réf : P271.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Invitation/AgentInvitationService.php:232-263` (`remove()`), `takussan-api/app/Services/Invitation/InvitationService.php:1016-1130` (`finalizeAccept()`), `takussan-api/routes/api/profiles.php:18`
+- Constat :
+  - `DELETE /api/profiles/{agent_profile}` sur un profil jamais accepté le supprime sans révoquer son invitation (lu).
+  - À l'acceptation, une cible nulle n'est refusée que pour un locataire. Pour les autres rôles, chaque étape du profil est sautée (lu).
+  - Agent invité, profil supprimé (204), invitation toujours `sent`, aperçu 200, acceptation 200 `accepted` (mesuré). Le compte existe, avec aucun profil d'agent, supprimés compris. L'invitant est prévenu d'une acceptation (lu).
+  - Portée : aucun appel à cette route n'a été trouvé au front, qui révoque l'invitation ou passe par `DELETE /api/agencies/{agency}/members/{user}` (lu). Le cas demande un appel direct à l'API.
+  - Même cause que P271.01, effet inverse : ici, l'acceptation passe.
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : révoquer l'invitation avec le profil, et refuser toute acceptation dont la cible attendue n'existe plus (410 `invitation.token_revoked`), hors cooptation du super-admin, qui n'a pas de cible. À livrer avec P271.01. Test : chaque rôle à cible × cible supprimée → 410, aucun compte créé.
+
+### Bien supprimé : le lien de paiement réclame un loyer sans dire de quel logement
+- Réf : P271.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:94`, `takussan-api/app/Http/Controllers/Api/PublicPaymentLinkController.php:114-165` (`present()`), `takussan-web/src/components/pay/PayLinkReception.tsx:204`
+- Constat :
+  - Le lien charge le bien sans la corbeille (lu). La quittance du même lien, elle, le lit corbeille comprise depuis P130.02 (lu, `DocumentPdfController::streamRentReceipt`).
+  - Loyer en retard, bien supprimé par `DELETE /api/properties/{id}` → 204, bail en cours comme bail terminé (mesuré) :
+    - `GET /api/pay/{jeton}` → 200, 150 000 XOF dus, `property.title` et `neighborhood` nuls ;
+    - `initiate` → 200, avec une adresse de paiement ;
+    - l'agence révoque encore le lien (200).
+  - La page retire alors la ligne du bien (lu, écran non joué). Restent la période, le montant et l'agence : un locataire de deux logements de la même agence ne sait pas lequel il paie.
+  - Que la dette reste payable n'est pas en cause : le bail existe toujours. Refuser la suppression d'un bien sous bail est le reste de P130.02, au porteur.
+  - Établi comment : lecture, puis requêtes HTTP de test, fournisseur simulé.
+- Piste : charger le bien corbeille comprise dans `resolve()`, pour ce seul affichage. Test : bien supprimé → titre et quartier rendus, montant et fournisseurs inchangés.
+
+### Le lien d'export iCal d'un bien ne se coupe pas, et l'écran ne dit qu'après coup que générer désactive l'ancien
+- Réf : P271.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Http/Controllers/Api/PropertyIcalTokenController.php:16-28`, `takussan-web/src/components/property-dashboard/PropertyCalendarPanel.tsx:388-443`, `takussan-web/src/messages/fr.json:28231-28236`
+- Constat :
+  - Couper un lien donné à une plateforme demande d'en générer un autre, que personne n'utilisera (lu : la route n'a que `POST`).
+  - Rien n'indique qu'un lien est déjà actif. La phrase « En générer un nouveau désactive le précédent » ne s'affiche qu'une fois le nouveau lien créé, donc l'ancien déjà coupé (lu, `exportOnce` rendu sous `url !== null`).
+  - Bien supprimé puis restauré : l'ancien lien répond de nouveau, 200 (mesuré).
+- Piste : rendre au personnel du bien un booléen « lien actif », prévenir avant de générer, et offrir de couper.
