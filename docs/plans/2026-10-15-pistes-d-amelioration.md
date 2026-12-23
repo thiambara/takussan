@@ -5474,7 +5474,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Téléphone couché et tablette : les dialogues et les feuilles du site public ignorent le clavier dès 768 px de large
 - Réf : P270.06
-- Statut : validé — le réglage de saisie de `DialogContent`, `SheetContent`, `FeuilleDuBas` et `FeuilleDeLien` ne se borne plus à `md` : il vaut à toute largeur, puisqu'il ne joue qu'en saisie tactile ; rien ne change à la souris ni hors saisie ; un panneau latéral se cale sur la fenêtre visible sans changer de côté ni de largeur ; tests : chaque primitive porte son réglage sans borne de largeur ; à juger ensuite sur un téléphone couché et une tablette ; spec : ADR-0133, amendée par la session
+- Statut : fait · TCK-3252
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/ui/dialog.tsx:74`, `takussan-web/src/components/ui/sheet.tsx:120-127`, `takussan-web/src/components/lien-public/FeuilleDeLien.tsx:35-55`
 - Constat :
@@ -5488,6 +5488,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : borner le réglage sur le clavier mesuré plutôt que sur la largeur (il ne joue déjà qu'en saisie tactile), ou étendre la borne à `lg` ; amendement d'ADR-0133. Garde : la feuille de lien porte son réglage à toute largeur où elle est une feuille.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `dialog.tsx`, `sheet.tsx` (`max-md:saisie:`) et `FeuilleDeLien.tsx` (feuille sous `lg`), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs) → `data-saisie` est posé, mais aucune surface ne bouge. À 844 × 390, clavier supposé de 210 px, donc à 180 : contact, message de 194 à 258 et bouton de 318 à 358 (champ focalisé par script) ; visite, e-mail de 257 à 297 et bouton de 314 à 358 ; `FeuilleDeLien` à trois champs d'essai, bouton de 326 à 374. À 820 × 1180, clavier supposé à 780 : la feuille va de 779 à 1180, tout entière dessous. Le constat tient, à des positions de champ près ; la feuille « Publier » de la réclamation n'a pas été rejouée elle-même, et la hauteur de ces claviers reste supposée. Classement : V6, l'ADR borne ce réglage à `md` ; l'étendre demande un amendement, comme la piste l'écrit.
 - Mesure (2026-12-23, 46698faf6, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; choix d'affichage au téléphone, ni argent, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V6 : ADR-0133 § 11 écrit que rien ne change dès `md` ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit (banc temporaire, retiré : composants rendus, Chrome en tactile, clavier simulé) : `FeuilleDeLien` à 820 × 1180, clavier à 780, bouton de 1116 à 1164 → borne à `md` levée dans les primitives, bouton de 716 à 764 ; dialogue, `Sheet` et `FeuilleDuBas` dans la fenêtre visible à 844 × 390, 820 × 1180 et 1180 × 820, géométrie hors saisie identique ; `saisie-des-surfaces.tck-2995.test.tsx` : primitives d'avant remises, 9 rouges, puis vert. Un vrai téléphone couché et une tablette restent à essayer.
 
 ### Petites améliorations
 - Réf : P270.07
