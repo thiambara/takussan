@@ -9,12 +9,14 @@ use App\Models\Enums\AiEvaluationStatus;
 use App\Models\Enums\AiRefusalReason;
 use App\Services\Ai\AiGateway;
 use App\Services\Ai\AiRequest;
+use App\Services\Ai\AiUsageRegistry;
 use App\Services\Ai\Exceptions\AiRefused;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\Ai\AgentDEssai;
 use Tests\Support\Ai\SocleIaDEssai;
 use Tests\Support\Ai\UsageDEssai;
+use Tests\Support\Ai\UsageVisionDEssai;
 use Tests\TestCase;
 
 /** TCK-2385 — coupe-circuit, modèle forcé et plafond d'un usage, depuis la console. */
@@ -69,6 +71,22 @@ class AdminAiUsagesTest extends TestCase
         $this->assertSame([['provider' => 'anthropic', 'model' => 'modele-b', 'max_tokens' => 1000]], $usage['chain']);
         $this->assertSame('250', $usage['daily_budget_usd']);
         $this->assertSame('250', AiUsageSetting::query()->sole()->daily_budget_usd);
+    }
+
+    /** P274.07 — un usage à captures joue aussi `vision` : la console doit le savoir pour dire qu'une capture échoue. */
+    public function test_each_usage_names_every_role_it_can_play_with_its_chain(): void
+    {
+        $this->actingAsRole('super_admin');
+        $this->app->instance(AiUsageRegistry::class, new AiUsageRegistry([UsageDEssai::class, UsageVisionDEssai::class]));
+        config(['ai.roles.vision' => [['provider' => 'openai', 'model' => 'modele-v', 'max_tokens' => 500]]]);
+        $lire = fn (): array => collect($this->getJson('/api/admin/ai/usages')->assertOk()->json('data'))
+            ->mapWithKeys(fn (array $u): array => [$u['key'] => array_map(fn (array $r): array => [$r['role'], $r['chain'][0]['model']], $u['played_roles'])])->all();
+
+        $this->assertSame([UsageDEssai::KEY => [['extraction', 'modele-a']], UsageVisionDEssai::KEY => [['extraction', 'modele-a'], ['vision', 'modele-v']]], $lire());
+
+        // Un modèle forcé l'emporte sur les deux rôles, comme à la passerelle.
+        AiUsageSetting::query()->create(['usage_key' => UsageVisionDEssai::KEY, 'enabled' => true, 'forced_provider' => 'anthropic', 'forced_model' => 'modele-b']);
+        $this->assertSame([['extraction', 'modele-b'], ['vision', 'modele-b']], $lire()[UsageVisionDEssai::KEY]);
     }
 
     /** P274.06 — un modèle forcé sans tarif se signale sur son usage ; la passerelle continue de l'appeler. */

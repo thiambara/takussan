@@ -51,6 +51,11 @@ class AiUsageController extends Controller
                 'default_daily_budget_usd' => $this->amount($usage->dailyBudgetUsd()),
                 'spent_today_usd' => $this->budget->spentToday($usage->key()),
                 'chain' => array_map(fn (ModelLink $link): array => $link->toArray(), $chains[$usage->key()]),
+                // P274.07 — tous les rôles que l'usage peut jouer, `vision` compris pour ses captures, et la chaîne de chacun.
+                'played_roles' => array_map(fn (AiModelRole $role): array => [
+                    'role' => $role->value,
+                    'chain' => array_map(fn (ModelLink $link): array => $link->toArray(), $this->resolver->chainFor($usage, $setting, $role)),
+                ], $this->registry->rolesOf($usage)),
                 // P274.06 — les modèles de cette chaîne qui n'ont pas de tarif : leur coût n'entre pas dans le plafond.
                 'unpriced' => $unpriced[$usage->key()],
             ];
