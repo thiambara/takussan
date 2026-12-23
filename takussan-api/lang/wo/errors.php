@@ -757,6 +757,10 @@ return [
         'responsible_agent_co_owner' => 'Ku bokk moom kër gi mënul a nekk ajaa bi ko yor.',
         'resubmit_not_rejected' => 'Kër gu ñu bañ rekk lañu mën a yónniwaat.',
     ],
+    // TCK-3328 (P278.06) — remplacer l'ancien numéro d'un contact sur place.
+    'property_contact' => [
+        'phone_unverified' => 'Vérifiez d\'abord votre nouveau numéro : il prendra ensuite la place de l\'ancien.',
+    ],
     'quota' => [
         'agents_exceeded' => 'Quota agent yi ci sa offre yegg na.',
         'listings_exceeded' => 'Quota annonce yuy dox ci sa offre yegg na.',

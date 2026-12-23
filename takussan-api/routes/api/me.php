@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Me\AgentProfileController as MeAgentProfileController;
 use App\Http\Controllers\Api\Me\DataExportController;
 use App\Http\Controllers\Api\Me\EspaceDemarrageController;
+use App\Http\Controllers\Api\Me\FormerPhoneContactController;
 use App\Http\Controllers\Api\Me\InviteSummaryController;
 use App\Http\Controllers\Api\Me\MeAgencyController;
 use App\Http\Controllers\Api\Me\MeCapabilityController;
@@ -44,6 +45,10 @@ Route::middleware('auth:sanctum')->prefix('me')->group(function () {
     Route::get('capabilities', [MeCapabilityController::class, 'index'])->name('me.capabilities.index');
     // TCK-2479 (ADR-0089 §5) — les étapes du groupe « Démarrer » du menu, jugées sur le profil actif.
     Route::get('espace/demarrage', EspaceDemarrageController::class)->name('me.espace.demarrage');
+    // TCK-3328 (P278.06) — les contacts sur place qui portent encore l'ancien numéro du compte : remplacer, ou garder.
+    Route::get('former-phone-contacts', [FormerPhoneContactController::class, 'index'])->name('me.former-phone-contacts.index');
+    Route::post('former-phone-contacts/replace', [FormerPhoneContactController::class, 'replace'])->name('me.former-phone-contacts.replace');
+    Route::delete('former-phone-contacts', [FormerPhoneContactController::class, 'destroy'])->name('me.former-phone-contacts.destroy');
     // TCK-2612 — les pièces du profil actif (bailleur, agent, prestataire) et leur état, lues par l'étape « Pièces ».
     Route::get('pieces', MePiecesController::class)->name('me.pieces');
     // TCK-597 — ce que l'acteur peut noter (bien, agent, agence, prestataire), avec la preuve.

@@ -21,6 +21,7 @@ use App\Services\Auth\AccessTokenGate;
 use App\Services\Auth\SessionTokenIssuer;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Profiles\ActiveProfileResolver;
+use App\Services\Property\FormerAccountPhoneContacts;
 use App\Services\Property\PropertyContactNumbers;
 use App\Services\Public\PublicProfileFacts;
 use App\Services\Public\PublicSlugService;
@@ -703,6 +704,14 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Mus
         static::saving(function (self $user): void {
             if ($user->isDirty('two_factor_enabled') && ! $user->isDirty('two_factor_enabled_at')) {
                 $user->two_factor_enabled_at = $user->two_factor_enabled ? now() : null;
+            }
+        });
+
+        // TCK-3328 (P278.06) — les contacts sur place de ses annonces suivent son numéro, quel que soit l'écrivain.
+        // `getOriginal()` porte encore l'ancien ici : le modèle ne se synchronise qu'après `updated`.
+        static::updated(function (self $user): void {
+            if ($user->wasChanged(['phone', 'phone_verified_at'])) {
+                app(FormerAccountPhoneContacts::class)->follow($user, $user->getOriginal('phone'));
             }
         });
 
