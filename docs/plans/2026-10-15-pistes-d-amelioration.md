@@ -4468,7 +4468,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le lien de partage d'un document créé par un compte bloqué reste ouvert
 - Réf : P263.05
-- Statut : validé — tant que son créateur est bloqué, un lien de partage rend 410 s'il a été créé par un particulier ; un lien créé par un membre du personnel de l'agence du document reste ouvert, et l'agence peut le révoquer ; test : compte bloqué, rétabli, lien d'un collègue inchangé
+- Statut : fait · TCK-3227
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`, `takussan-api/app/Services/Auth/AccountTokenRevoker.php:32-75`
 - Constat :
@@ -4480,6 +4480,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : décider si le blocage coupe les liens du compte. Un lien d'agence peut servir un tiers légitime : le couper pour un propriétaire de sa pièce, et laisser l'agence reprendre les siens, est un choix à faire avec P260.03. Test : compte bloqué → 410 ; lien d'un collègue sur le même document → inchangé.
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `DocumentShareLinkService::validate` (ne lit jamais `created_by_id`) et `AccountTokenRevoker` (jetons et agendas seuls) ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs), compte bloqué par `POST /api/admin/users/{id}/block` et témoin actif, propriétaire qui a partagé une pièce de son bien → bloqué comme actif : `GET /api/share/{token}` sans session 200 avec le nom de la pièce, `revoked_at` nul. La survie au changement de mot de passe est lue, non jouée. Le constat tient. Classement : V2, couper ces liens ferme un accès public qu'un tiers légitime peut employer, et aucun texte ne le tranche ; V3 aussi, comme P260.03, pour l'exposition de la pièce.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : le blocage coupe-t-il les liens de partage du compte, à trancher avec P260.03 ».
+- Mesure (2026-12-23, 817d2f812, implementeur) : rejoué avant correctif par `DocumentShareLinkTest`, créateur bloqué : `GET /api/share/{token}` rend 200 pour un propriétaire dont le bien est en agence, pour un bien sans agence et pour un agent d'une autre agence → 3 rouges, témoin (agent de l'agence du document) vert ; après : 410 `share_link.revoked` à la lecture et au téléchargement, `revoked_at` nul, 200 une fois rétabli, lien d'un collègue inchangé, lien d'un agent bloqué ouvert puis révoqué par l'agence → 17 verts ; ablations : trois, chacune rouge sur son cas.
 
 ### L'effacement d'un compte laisse son numéro dans les relais du pont et les liens d'action, jusqu'à 90 jours
 - Réf : P263.06
