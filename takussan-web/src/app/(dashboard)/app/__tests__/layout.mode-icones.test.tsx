@@ -38,6 +38,10 @@ vi.mock('@/i18n/messages', () => ({ messagesPour: async () => ({}) }));
 vi.mock('@/i18n/IntlProvider', () => ({
   IntlProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
+// TCK-3210 — l'espace n'est jamais perdu ici : `EspaceAccessible` (toasts, cache, compte) a son propre fichier de test.
+vi.mock('@/components/layout/EspaceAccessible', () => ({
+  EspaceAccessible: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock('@/components/layout/AppShell', () => ({
   AppShell: (props: { modeIcones?: unknown }) => {
     sonde(props.modeIcones);
