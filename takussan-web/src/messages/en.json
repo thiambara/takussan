@@ -12976,6 +12976,7 @@
   "bookings": {
     "detail": {
       "error": "Booking not found.",
+      "panne": "The booking could not be loaded.",
       "back": "← Back to bookings",
       "dates": "Dates",
       "createdAt": "Created on",

@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ErrorState } from '@/components/feedback';
+import { ErreurDeLecture } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import {
   Select,
@@ -221,13 +221,23 @@ function CreateLeaseFormDepuisBien({ propertyId, ...commun }: { readonly propert
 /** `useBooking` ne s'appelle que sur ce chemin : le formulaire vierge ne lit aucune réservation. */
 function CreateLeaseFormDepuisReservation({ bookingId, ...commun }: { readonly bookingId: number } & Commun) {
   const t = useTranslations('lease.form');
+  const tCommon = useTranslations('common');
   const query = useBooking(bookingId);
   if (query.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />;
   }
+  // TCK-3168 (P262.09) — une réservation déjà lue garde le formulaire, quel que soit l'échec de sa relecture :
+  // il porte la saisie, et l'API juge le bail à l'envoi.
   const reservation = query.data?.data;
-  if (query.isError || !reservation) {
-    return <ErrorState message={t('fromBookingError')} />;
+  if (!reservation) {
+    return (
+      <ErreurDeLecture
+        erreur={query.error}
+        message={t('fromBookingError')}
+        onRetry={() => void query.refetch()}
+        retryLabel={tCommon('actions.retry')}
+      />
+    );
   }
   return <FormulaireDuBail reservation={reservation} {...commun} />;
 }

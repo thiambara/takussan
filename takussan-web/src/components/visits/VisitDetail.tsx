@@ -16,7 +16,7 @@ import {
 import { heureMuraleADakar, instantADakar } from '@/lib/visites/heure-de-dakar';
 import { smsRetenu } from '@/lib/visites/sort-du-sms';
 import { useAuth } from '@/context/AuthContext';
-import { ErrorState } from '@/components/feedback';
+import { ErreurDeLecture } from '@/components/feedback';
 import { ApiError } from '@/lib/api';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -82,22 +82,18 @@ export function VisitDetail({ id }: { id: number }) {
   }
 
   if (erreurRemplaceLEcran(visitQuery) || !data) {
-    // Un 403 n'est pas une panne : « réessayer » n'y changerait rien.
-    const forbidden = visitQuery.error instanceof ApiError && visitQuery.error.status === 403;
     // La page n'a pas d'autre titre que celui de la visite : sans lui, l'écran d'erreur n'a
     // aucun h1 (mesuré sur une visite d'une autre agence, 403).
     return (
       <>
         <h1 className="sr-only">{tVisits('fallbackTitle', { id: String(id) })}</h1>
-        {forbidden ? (
-          <ErrorState message={t('forbidden')} />
-        ) : (
-          <ErrorState
-            message={t('error')}
-            onRetry={() => void visitQuery.refetch()}
-            retryLabel={tCommon('actions.retry')}
-          />
-        )}
+        <ErreurDeLecture
+          erreur={visitQuery.error}
+          message={t('error')}
+          refus={t('forbidden')}
+          onRetry={() => void visitQuery.refetch()}
+          retryLabel={tCommon('actions.retry')}
+        />
       </>
     );
   }
