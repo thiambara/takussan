@@ -103,9 +103,7 @@ class PropertyController extends Controller
     {
         $data = $request->validated();
 
-        if (! $request->user()->agitEnConsole()) {
-            $data['agency_id'] = $request->user()->agency_id;
-        }
+        $data['agency_id'] = $request->user()->agency_id;
 
         if (! empty($data['agency_id'])) {
             app(QuotaResolver::class)->assertCanCreateActiveListing((int) $data['agency_id']);

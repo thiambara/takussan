@@ -225,7 +225,7 @@ class DocumentPdfController extends Controller
     /**
      * Quittance : accessible au locataire, au bailleur au sens de `LeasePolicy::view`
      * ({@see BailleurDuBien::est()}, TCK-2809), au personnel de l'agence du bail, aux
-     * collaborateurs `agent`/`manager` du bien encore personnel de l'agence, plus super-admin.
+     * collaborateurs `agent`/`manager` du bien encore personnel de l'agence.
      * La règle vit dans {@see self::mayReadReceipts()}.
      */
     protected function authorizeReceipt(Request $request, Lease $lease): void
@@ -252,7 +252,7 @@ class DocumentPdfController extends Controller
         // TCK-2655 (vérification adverse) — la même disjonction, évaluée paresseusement : le coffre la
         // juge pour chaque bail du locataire, et la branche collaborateur coûte une requête.
         $isTenant = $lease->tenant && $lease->tenant->user_id === $user->id;
-        if ($user->agitEnConsole() || $isTenant || BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id)) {
+        if ($isTenant || BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id)) {
             return true;
         }
         // TCK-587 — le PERSONNEL de l'agence du bail (ADR-0031) : un autre bailleur de l'agence

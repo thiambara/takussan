@@ -58,7 +58,7 @@ class ReviewController extends Controller
      * Supports `filter[moderation_status]=pending|flagged|approved|rejected`, `filter[reported]=1`,
      * `filter[subject_type]=…`, `filter[author_id]=me`, sort by `-reported_count`, `-created_at`.
      *
-     * TCK-597 (ADR-0043 §1) — la file est CLOISONNÉE : le super-admin voit tout, l'admin d'agence
+     * TCK-597 (ADR-0043 §1) — la file est CLOISONNÉE : l'admin d'agence voit
      * les seuls avis dont `reviews.agency_id` est l'agence de son profil actif, et `pending_count`
      * compte le même périmètre. `filter[author_id]=me` reste ouvert à tout auteur, sur ses seuls avis.
      */
@@ -118,8 +118,8 @@ class ReviewController extends Controller
         // pas (sur l'agence elle-même, par exemple) : la ressource leur retire `reported_count` et
         // `risk`, donc le filtre, le tri et les comptes par signalement ou par risque ne portent que
         // sur les types qu'elle modère — sans quoi l'ordre ou le filtre trahirait le compte tu. La
-        // liste elle-même est inchangée. Le super-admin modère tout : aucune borne.
-        $moderatedTypes = $isSelfFilter || $user->agitEnConsole() ? null : Review::AGENCY_MODERATED_TYPES;
+        // liste elle-même est inchangée.
+        $moderatedTypes = $isSelfFilter ? null : Review::AGENCY_MODERATED_TYPES;
         $reported = $request->query('filter.reported')
             ?? data_get($request->query('filter', []), 'reported');
         if (! $isSelfFilter && in_array($reported, [1, '1', true, 'true'], true)) {

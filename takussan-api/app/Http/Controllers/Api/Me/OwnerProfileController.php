@@ -218,17 +218,13 @@ class OwnerProfileController extends Controller
     }
 
     /**
-     * Authorize : only the Owner profile owner (or super_admin) may write.
+     * Authorize : only the Owner profile owner may write.
      */
     protected function assertOwner(Request $request, OwnerProfile $owner_profile): void
     {
         $user = $request->user();
         if ($user === null) {
             abort(401);
-        }
-
-        if (method_exists($user, 'agitEnConsole') && $user->agitEnConsole()) {
-            return;
         }
 
         if ((int) $owner_profile->user_id !== (int) $user->id) {

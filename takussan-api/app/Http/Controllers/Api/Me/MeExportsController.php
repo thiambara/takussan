@@ -125,7 +125,7 @@ class MeExportsController extends Controller
         $ownLinesOnly = ShowExportRequest::judge($user, $file->entity);
         abort_code_unless(! $ownLinesOnly || $file->own_lines_only, 403, 'export.forbidden');
         abort_code_unless(
-            $user->agitEnConsole() || (int) ($user->staffAgencyId() ?? $user->agency_id) === (int) $file->agency_id,
+            (int) ($user->staffAgencyId() ?? $user->agency_id) === (int) $file->agency_id,
             403,
             'export.forbidden',
         );

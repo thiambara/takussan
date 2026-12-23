@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 /**
  * TCK-101 — Admin endpoints for booking management.
  *
- * Routes require `bookings.cancel` at the booking's agency, or `super_admin` (TCK-1494).
+ * Routes require `bookings.cancel` at the booking's agency (TCK-1494).
  */
 class BookingController extends Controller
 {
@@ -23,7 +23,7 @@ class BookingController extends Controller
      * POST /api/admin/bookings/{booking}/expire-now
      *
      * Manually expire a pending booking immediately.
-     * Requires `bookings.cancel` at the booking's agency (`BookingPolicy::expire`) or super_admin.
+     * Requires `bookings.cancel` at the booking's agency (`BookingPolicy::expire`).
      */
     public function expireNow(Request $request, Booking $booking): JsonResponse
     {
@@ -36,14 +36,12 @@ class BookingController extends Controller
         // Staff can only expire bookings from the agency they are
         // *currently* acting under. A multi-agency admin must explicitly
         // switch profile to expire bookings from a different tenant.
-        if (! $user->agitEnConsole()) {
-            abort_code_unless(
-                $booking->agency_id !== null
-                    && $request->activeProfile()?->agency_id === $booking->agency_id,
-                403,
-                'booking.not_in_active_agency',
-            );
-        }
+        abort_code_unless(
+            $booking->agency_id !== null
+                && $request->activeProfile()?->agency_id === $booking->agency_id,
+            403,
+            'booking.not_in_active_agency',
+        );
 
         // Check if booking can be expired
         if (! $this->expirationService->canBeExpired($booking)) {

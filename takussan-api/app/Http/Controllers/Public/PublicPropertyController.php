@@ -1041,7 +1041,7 @@ class PublicPropertyController extends Controller
         // propriétaire ne réserve pas (et ne fait pas d'offre sur) son propre bien. Avant tout
         // calcul et toute écriture, pour ne pas lui créer de fiche client.
         abort_code_if(
-            $property->user_id === $user->id && ! $user->agitEnConsole(),
+            $property->user_id === $user->id,
             403,
             'booking.own_property'
         );

@@ -17,9 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * `GET /api/agencies/{agency}/tenant-onboarding-pending`
  *
- * Réservée au PERSONNEL de l'agence — `agent` / `agency_admin` — et aux
- * super-admins. Le bailleur (`OwnerProfile`) en est exclu : c'est une file
- * de relance interne, et c'est ce que déclarent la route (TCK-266), le menu
+ * Réservée au PERSONNEL de l'agence — `agent` / `agency_admin`.
+ * Le bailleur (`OwnerProfile`) en est exclu : c'est une file de relance interne, et c'est ce que déclarent la route (TCK-266), le menu
  * et la garde de page du front. Cf. TCK-378 (revue).
  *
  * Filtré par agence (jointure `leases.agency_id`) et par retard
@@ -47,9 +46,8 @@ class TenantOnboardingPendingController extends Controller
         // un simple `OwnerProfile` sur l'agence obtenait 200 et les lignes de la file.
         $isStaff = $user->isAgentAt($agency->id)
             || $user->agencyAdminProfiles()->where('agency_id', $agency->id)->exists();
-        $isAdmin = $user->agitEnConsole();
 
-        abort_unless($isStaff || $isAdmin, Response::HTTP_FORBIDDEN);
+        abort_unless($isStaff, Response::HTTP_FORBIDDEN);
 
         // TCK-2642 — la règle « en attente » vit dans `TenantOnboardingChecklist::scopePending()`, que
         // lit aussi `filter[onboarding_pending]` de la liste des baux.

@@ -152,10 +152,6 @@ class ServiceProviderBillController extends Controller
         $user = $request->user();
         $query = ServiceProviderBill::query();
 
-        if ($user->agitEnConsole()) {
-            return $query;
-        }
-
         $staffAgencyId = $user->staffAgencyId();
 
         return $query->where(function (Builder $q) use ($user, $staffAgencyId): void {

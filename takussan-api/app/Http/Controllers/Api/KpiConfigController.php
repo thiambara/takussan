@@ -25,12 +25,9 @@ class KpiConfigController extends Controller
         $user = $request->user();
         // TCK-587 — configuration de l'agence : son PERSONNEL (ADR-0031), plus tout membre.
         $staffAgencyId = $user->staffAgencyId();
-        abort_code_unless($staffAgencyId !== null || $user->agitEnConsole(), 403, 'agency.staff_only');
+        abort_code_unless($staffAgencyId !== null, 403, 'agency.staff_only');
 
-        $base = KpiConfig::query();
-        if (! $user->agitEnConsole()) {
-            $base->where('agency_id', $staffAgencyId);
-        }
+        $base = KpiConfig::query()->where('agency_id', $staffAgencyId);
 
         $paginator = KpiConfig::buildQuery($base, $request)
             ->defaultSort('sort_order')
@@ -49,9 +46,7 @@ class KpiConfigController extends Controller
         $agencyId = $validated['agency_id'] ?? $user->agency_id;
         abort_code_unless($agencyId, 422, 'agency.id_required');
 
-        if (! $user->agitEnConsole()) {
-            abort_unless((int) $agencyId === (int) $user->agency_id, 403);
-        }
+        abort_unless((int) $agencyId === (int) $user->agency_id, 403);
 
         $validated['agency_id'] = $agencyId;
 
