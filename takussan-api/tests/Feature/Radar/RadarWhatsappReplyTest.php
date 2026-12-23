@@ -23,9 +23,12 @@ use App\Models\User;
 use App\Services\Ai\AiUsageRegistry;
 use App\Services\Ai\PromptRepository;
 use App\Services\Radar\ConsentMessageComposer;
+use App\Services\Radar\RadarAdvertiserDirectory;
 use App\Services\Radar\RadarFollowUps;
+use App\Services\Radar\RadarPurger;
 use App\Services\Radar\Whatsapp\RadarWhatsappInbox;
 use App\Services\Webhooks\WebhookReplayer;
+use App\Support\RadarPhone;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -275,6 +278,61 @@ class RadarWhatsappReplyTest extends TestCase
         $this->recevoir($this->corps([$this->texte('STOP', 'wamid.STOP-1')]))->assertOk();
         $this->assertEquals($date, $this->annonceur->fresh()->do_not_contact_at);
         $this->assertSame(1, Activity::query()->where('event', 'radar_stop_received')->count());
+    }
+
+    // --- TCK-3185 (P255.01, ADR-0143 amendé) : après la purge de 90 jours ---------------------------
+
+    private function purgerParLEcheance(): void
+    {
+        $this->annonce->forceFill(['purge_at' => now()->subMinute()])->save();
+        $this->app->make(RadarPurger::class)->run();
+        $this->assertNull($this->annonceur->fresh()->phone);
+        $this->assertNull($this->annonceur->fresh()->do_not_contact_at);
+    }
+
+    public function test_un_stop_recu_apres_la_purge_se_rattache_par_l_empreinte_du_numero(): void
+    {
+        $this->purgerParLEcheance();
+        // L'opérateur ne pourrait pas trancher un STOP dont le numéro est effacé : il s'applique, réglage ou non.
+        config(['radar_whatsapp.auto_stop' => false]);
+
+        $this->recevoir($this->corps([$this->texte('STOP', 'wamid.STOP-TARDIF')]))->assertOk();
+
+        $annonceur = $this->annonceur->fresh();
+        $this->assertNotNull($annonceur->do_not_contact_at);
+        $this->assertSame([null, RadarPhone::hmac(self::NUMERO)], [$annonceur->phone, $annonceur->phone_hmac]);
+        $this->assertSame(RadarOutreachOutcome::Stop, $this->message->fresh()->outcome);
+        $this->assertSame(1, Activity::query()->where('event', 'radar_stop_received')->count());
+        $this->assertSame(0, RadarConsent::query()->count());
+
+        // Ce que lit la prochaine annonce de ce numéro : un refus, et le numéro ne revient pas sur la ligne (l'annonce saisie
+        // elle-même : `RadarClaimDeclineTest`).
+        $annuaire = $this->app->make(RadarAdvertiserDirectory::class);
+        $this->assertSame($annonceur->id, $annuaire->refusedAmong([self::NUMERO])?->id);
+        $this->assertNull($annuaire->findOrCreate(self::NUMERO)->phone);
+    }
+
+    /** L'empreinte ne sert qu'à enregistrer le refus : une autre réponse ne ranime ni le numéro ni une conversation. */
+    public function test_une_autre_reponse_recue_apres_la_purge_ne_laisse_rien(): void
+    {
+        $this->purgerParLEcheance();
+
+        $this->recevoir($this->corps([$this->texte('OUI', 'wamid.TARDIF')]))->assertOk();
+
+        $this->assertSame(0, RadarConsent::query()->count());
+        $this->assertSame([null, null], [$this->annonceur->fresh()->phone, $this->annonceur->fresh()->do_not_contact_at]);
+    }
+
+    /** Une empreinte écrite sous une clé remplacée depuis reste reconnue (TCK-2414). */
+    public function test_un_stop_tardif_reconnait_une_empreinte_d_une_ancienne_cle(): void
+    {
+        $this->purgerParLEcheance();
+        $ancienne = config('app.key');
+        config(['radar.phone_hmac_key' => 'cle-neuve-du-radar', 'app.previous_keys' => [$ancienne]]);
+
+        $this->recevoir($this->corps([$this->texte('STOP', 'wamid.STOP-ANCIEN', null)]))->assertOk();
+
+        $this->assertNotNull($this->annonceur->fresh()->do_not_contact_at);
     }
 
     /** Exactement STOP, aux espaces, à la casse et à la ponctuation finale près ; tout autre texte reste une réponse à trancher. */

@@ -633,6 +633,18 @@ describe('<RadarClaimReception> — TCK-2512', () => {
     expect(appels[1].url).toMatch(/\/api\/radar\/claims\/.+\/decline$/);
   });
 
+  it('numéro purgé (410 purged) : le lien est mort, le refus reste ouvert (TCK-3185)', async () => {
+    bouchonner(reponse(410, { code: 'radar.claim.purged', message: 'x' }), reponse(200, { data: { status: 'declined' } }));
+    const user = userEvent.setup();
+    render(withIntl(<RadarClaimReception token={JETON} />));
+
+    expect(await screen.findByTestId('claim-purged')).toHaveTextContent(T.revokedTitle);
+    await user.click(screen.getByRole('button', { name: L.opposition.neplus }));
+    await user.click(screen.getByRole('button', { name: L.refus.confirmer }));
+    expect(await screen.findByTestId('claim-declined')).toBeInTheDocument();
+    expect(appels[1].url).toMatch(/\/api\/radar\/claims\/.+\/decline$/);
+  });
+
   it('un refus sur un lien mort entre-temps (410) : l’état du lien mort, avec ses deux issues', async () => {
     bouchonner(reponse(200, reclamation()), reponse(410, { code: 'radar.claim.revoked', message: 'x' }));
     const user = userEvent.setup();

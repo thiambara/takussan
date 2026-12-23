@@ -1023,6 +1023,7 @@ return [
             'invalid' => 'This link does not exist.',
             'expired' => 'This link has expired. Reply to the message you received to ask for a new one.',
             'revoked' => 'This link is no longer valid.',
+            'purged' => 'This link is no longer valid: it can only be used to stop being contacted.',
             'unavailable' => 'This page is not available right now. Please try again later.',
             'account_unavailable' => 'The account linked to this number cannot be opened here. Write to us to recover it.',
             'terms_outdated' => 'The terms of use have changed since this page was opened: reload it to read the current version.',

@@ -45,6 +45,7 @@ type Etat =
   | { readonly kind: 'ready'; readonly claim: RadarClaim }
   | { readonly kind: 'expired' }
   | { readonly kind: 'revoked' }
+  | { readonly kind: 'purged' }
   | { readonly kind: 'notFound' }
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'error' };
@@ -80,7 +81,10 @@ function champsDuRefus(err: unknown): ChampDeNom[] {
 function etatDeLErreur(err: unknown): Etat | null {
   if (!(err instanceof ApiError)) return null;
   const code = codeMetierDe(err);
-  if (err.status === 410) return { kind: code === 'radar.claim.revoked' ? 'revoked' : 'expired' };
+  if (err.status === 410) {
+    if (code === 'radar.claim.purged') return { kind: 'purged' };
+    return { kind: code === 'radar.claim.revoked' ? 'revoked' : 'expired' };
+  }
   if (err.status === 404) return { kind: 'notFound' };
   if (err.status === 503 && code === 'radar.claim.unavailable') return { kind: 'unavailable' };
   // Un jeton que `cheminApi` refuse (`/`, `?`, `#`, `..`) ne désigne aucun lien : aucun appel n'est parti.
@@ -371,6 +375,19 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
         <LienMort data-testid={`claim-${etat.kind}`} titre={t(`${etat.kind}Title`)}>
           {t(`${etat.kind}Description`)}
         </LienMort>
+      </>
+    );
+  }
+
+  if (etat.kind === 'purged') {
+    // TCK-3185 — les annonces et le numéro sont effacés, le refus reste ouvert : il empêche un prochain message.
+    return (
+      <>
+        {enTete}
+        <LienMort data-testid="claim-purged" titre={t('revokedTitle')}>
+          {t('revokedDescription')}
+        </LienMort>
+        <div className="mx-auto w-full max-w-88 px-5 pb-6 pt-6 lg:text-center">{opposition}</div>
       </>
     );
   }

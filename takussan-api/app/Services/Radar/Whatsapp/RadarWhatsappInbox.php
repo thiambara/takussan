@@ -12,6 +12,7 @@ use App\Models\RadarConsent;
 use App\Models\RadarListing;
 use App\Models\RadarOutreach;
 use App\Services\Radar\AdvertiserRevocation;
+use App\Services\Radar\RadarAdvertiserDirectory;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,6 +37,8 @@ use Illuminate\Support\Facades\DB;
  *   `radar_whatsapp.auto_stop` est vrai (défaut) : le droit d'opposition « en répondant STOP » n'attend pas qu'un
  *   opérateur lise la réponse (ADR-0081). Le message auquel il répond prend l'issue `stop`, sans auteur ; aucune réponse
  *   n'est créée, la purge part en file. Tout autre texte, refus compris, reste une réponse que l'opérateur tranche.
+ * - **Après la purge de 90 jours**, un STOP se rattache par l'empreinte du numéro (TCK-3185, ADR-0143 amendé le
+ *   2026-12-23) ; tout autre message de ce numéro est ignoré.
  */
 final class RadarWhatsappInbox
 {
@@ -45,7 +48,11 @@ final class RadarWhatsappInbox
     /** Combien de fois le STOP reprend quand une annonce rejoint l'annonceur pendant sa lecture. */
     private const STOP_ATTEMPTS = 3;
 
-    public function __construct(private readonly RadarWhatsappNumber $number, private readonly AdvertiserRevocation $revocation) {}
+    public function __construct(
+        private readonly RadarWhatsappNumber $number,
+        private readonly AdvertiserRevocation $revocation,
+        private readonly RadarAdvertiserDirectory $directory,
+    ) {}
 
     /**
      * @param  array<array-key, mixed>  $entries  `entry` du webhook de Meta
@@ -107,11 +114,17 @@ final class RadarWhatsappInbox
         }
         // Meta écrit le numéro sans `+` ; le Radar le garde en E.164.
         $advertiser = RadarAdvertiser::query()->where('phone', '+'.$from)->first();
-        if ($advertiser === null || $advertiser->do_not_contact_at !== null) {
-            return false;
-        }
         $text = self::text($message);
         $contextId = is_string($message['context']['id'] ?? null) ? $message['context']['id'] : null;
+        if ($advertiser === null) {
+            // Le numéro purgé : son STOP seul s'entend, quel que soit `auto_stop` — aucun opérateur ne pourrait le trancher.
+            $purged = $text !== null && self::isStop($text) ? $this->directory->purgedWithoutRefusal('+'.$from) : null;
+
+            return $purged !== null && $this->stop($purged, $id, $contextId);
+        }
+        if ($advertiser->do_not_contact_at !== null) {
+            return false;
+        }
         if ($text !== null && self::isStop($text) && (bool) config('radar_whatsapp.auto_stop', true)) {
             return $this->stop($advertiser, $id, $contextId);
         }
