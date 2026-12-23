@@ -4914,7 +4914,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Bien supprimé : l'acompte encaissé et la facture d'intervention sont proposés au reversement, puis refusés comme « étrangers » à l'agence
 - Réf : P267.01
-- Statut : validé — la création d'un reversement accepte tout ce que sa préparation propose, bien supprimé compris : `assertItemsInScope()` lit le bien corbeille comprise ; une pièce d'un autre bailleur ou d'une autre agence reste refusée ; tests : bien supprimé, acompte seul, facture avec loyer, tout ensemble → 201 aux montants de la préparation ; autre bailleur → 422
+- Statut : fait · TCK-3247
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/PayoutService.php:614-665` (`assertItemsInScope()`), `takussan-api/app/Services/Payout/PayoutCalculator.php:244-263`, `takussan-api/app/Services/Payout/PayoutCalculator.php:335-349`
 - Constat :
@@ -4927,6 +4927,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : relire le bien corbeille comprise dans `assertItemsInScope()`, comme la préparation. Test : bien supprimé, tout ce que la préparation propose se crée ; une pièce d'un autre bailleur reste refusée.
 - Mesure (2026-12-23, b93823559, mesureur) : relu `assertItemsInScope()` (relations `booking.property` et `property`, sans corbeille) et `PayoutCalculator` (jointures SQL sur `properties`, corbeille comprise) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204) → préparation identique dans les deux cas (brut 60 000, commission 6 000, frais 3 800, net 50 200) ; `POST /api/payouts` avec l'acompte et la facture : 201, puis 422 « does not belong to this agency or this landlord » ; bien supprimé, l'acompte seul rend 422, un loyer avec la facture 422, le loyer seul 201 ; l'acompte cité pour un autre bailleur de l'agence rend 422 dans les deux cas. Le constat tient. Classement : V1, le correctif décide quelles pièces entrent dans un reversement et donc ce qui est versé au bailleur, même si l'accord avec la préparation est la seule option de la piste.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 55 de la liste ; statut précédent : « retenu · à valider — V1 : quelles pièces d’un bien supprimé se reversent au bailleur ».
+- Mesure (2026-12-23, c02c1a316, implementeur) : rouge avant correctif, par HTTP, bien supprimé : la préparation propose les trois pièces, `POST /api/payouts` rend 422 pour l'acompte seul, le loyer avec la facture, et le tout → `ReversementDUnBienSupprimeTest`, 7 verts : 201 aux montants de la préparation, autre bailleur et autre agence 422 sans écriture ; ablation de chacune des deux lectures : 2 rouges.
 
 ### Bien ou fiche client supprimés : l'agent parti relit, remplace, partage et supprime les documents qu'il y avait déposés, et l'agence ne les ouvre plus
 - Réf : P267.02
