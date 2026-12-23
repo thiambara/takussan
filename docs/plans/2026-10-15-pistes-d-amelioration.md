@@ -4029,7 +4029,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le brouillon demandé reste « L'assistant prépare un brouillon… » sans fin si le signal d'arrivée se perd
 - Réf : P261.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3157
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/copilote.ts:250-253`, `takussan-web/src/components/messages/copilote/BrouillonDuComposeur.tsx:61-68`
 - Constat :
@@ -4040,6 +4040,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test de composant avec horloge simulée.
 - Piste : relire tant qu'une sorte quelconque est en cours, et traiter `aucun` après une demande confirmée comme un échec. Test : brouillon en cours sans signal → l'état est relu, puis le brouillon arrive.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `useEtatDuCopilote` et `BrouillonDuComposeur` ; test temporaire du front (retiré, composant seul, horloge simulée, trois minutes) : brouillon `en_cours` → 1 lecture de l'état et la phrase d'attente reste ; brouillon `aucun` → pareil ; témoin avec une question `en_cours` → 37 lectures. Le point « à vérifier » est joué : un retour du focus relit l'état et l'échec s'affiche ; l'attente n'est donc sans fin que si la page garde le focus. Classement : A1, le commentaire de `useEtatDuCopilote` promet la relecture « tant qu'une sorte est en cours » ; le correctif attendu relit aussi pour le brouillon et les promesses, et rend la phrase d'échec existante quand l'état lu après la réponse à la demande est `aucun`, jamais avant cette réponse.
+- Mesure (2026-12-23, 6a0afc07b, implementeur) : reproduit avant correctif dans `BrouillonDuComposeur.test.tsx` (horloge simulée) et `ChatView.copilote-brouillon.tck-2978.test.tsx` : brouillon ou promesses en cours sans signal → une seule lecture ; `aucun` après la réponse → la phrase d'attente reste. Après : l'état est relu, le brouillon arrive, et `aucun` lu après la réponse affiche l'échec existant, jamais avant ; la suggestion d'avant encore rendue par l'état prend la même fin. Ablation : sans la relecture, deux rouges ; sans la fin d'attente, trois ; sans la date de lecture, deux ; 13 tests verts avec le correctif.
 
 ### Les appuis d'un brouillon s'affichent tous « Objet du fil » : ni bail, ni paiement, ni engagement n'est nommé
 - Réf : P261.04
