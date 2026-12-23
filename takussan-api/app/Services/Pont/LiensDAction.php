@@ -40,6 +40,7 @@ class LiensDAction
     public function __construct(
         private readonly JointsParLePont $joints,
         private readonly RelaisSortant $relais,
+        private readonly PersonneDuPont $personnes,
     ) {}
 
     public const JOURS = 7;
@@ -171,8 +172,9 @@ class LiensDAction
      */
     private function emettreEtRelayer(Conversation $fil, User $destinataire, string $geste, Model $objet, Message $porteur): void
     {
-        $telephone = (string) $destinataire->phone;
-        if ($telephone === '') {
+        // TCK-3171 — le code de signature part au numéro du lien : celui-ci.
+        $telephone = $this->personnes->numero($destinataire);
+        if ($telephone === null) {
             return;
         }
         $emis = $this->emettre($destinataire, $geste, $objet, $porteur, $telephone);
@@ -193,7 +195,7 @@ class LiensDAction
         ];
         // Le corps du gabarit : l'agence, le geste ({{1}}, {{2}}). Le jeton est le suffixe du bouton d'URL (TCK-2981),
         // jamais une variable du corps ; l'URL en clair ne part que dans le texte libre (fenêtre, SMS).
-        $envoi = $this->relais->envoyer($telephone, $agence, $texte, self::GABARIT, $langue, [$nomDAgence, $libelle], boutonUrl: $emis['jeton']);
+        $envoi = $this->personnes->oppose($destinataire) ? null : $this->relais->envoyer($telephone, $agence, $texte, self::GABARIT, $langue, [$nomDAgence, $libelle], boutonUrl: $emis['jeton']);
         $relais = MessageRelay::query()->create($base + ['status' => $envoi === null ? MessageRelay::STATUS_NON_ENVOYE : MessageRelay::STATUS_ECHEC]);
         if ($envoi !== null) {
             $this->relais->tracer($relais, $envoi['canal'], $envoi['resultat']);

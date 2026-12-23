@@ -12,6 +12,7 @@ use App\Services\Messaging\ConversationAccess;
 use App\Services\Messaging\EquipeDuFil;
 use App\Services\Pont\AccordDuPont;
 use App\Services\Pont\JointsParLePont;
+use App\Services\Pont\PersonneDuPont;
 use App\Services\Pont\RelaisSortant;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -69,7 +70,7 @@ class RelayerMessageAuPont implements ShouldQueue
             && EquipeDuFil::tiersLitLesNotes($auteur, $fil);
     }
 
-    public function handle(JointsParLePont $joints, RelaisSortant $relais): void
+    public function handle(JointsParLePont $joints, RelaisSortant $relais, PersonneDuPont $personnes): void
     {
         $message = Message::with(['conversation', 'sender'])->find($this->messageId);
         $destinataire = User::query()->find($this->userId);
@@ -97,6 +98,8 @@ class RelayerMessageAuPont implements ShouldQueue
             return;
         }
         $agence = EquipeDuFil::agence($message->conversation);
+        // TCK-3171 — le numéro qui a accepté ou écrit en dernier ; nul avant l'accord.
+        $telephone = $personnes->numero($destinataire);
         $base = [
             'purpose' => MessageRelay::PURPOSE_MESSAGE,
             'direction' => MessageRelay::DIRECTION_OUT,
@@ -104,7 +107,7 @@ class RelayerMessageAuPont implements ShouldQueue
             'conversation_id' => $message->conversation_id,
             'agency_id' => $agence,
             'user_id' => $destinataire->id,
-            'phone' => $destinataire->phone,
+            'phone' => $telephone,
         ];
         if (self::signalable($message)) {
             $canal = $etat === JointsParLePont::JOINT ? $this->canalDe($message, $destinataire, $relais) : null;
@@ -119,7 +122,7 @@ class RelayerMessageAuPont implements ShouldQueue
 
             return;
         }
-        if ((string) $destinataire->phone === '') {
+        if ($telephone === null) {
             return;
         }
 
@@ -128,7 +131,7 @@ class RelayerMessageAuPont implements ShouldQueue
         $nomDAgence = $agence === null ? 'Takussan' : (string) (Agency::query()->whereKey($agence)->value('name') ?? 'Takussan');
         $texte = __('pont.relais', ['nom' => $nom, 'agence' => $nomDAgence, 'texte' => (string) $message->content], $langue);
 
-        $envoi = $relais->envoyer((string) $destinataire->phone, $agence, $texte, 'pont_nouveau_message', $langue, [$nom, $nomDAgence, mb_strimwidth((string) $message->content, 0, 500, '…')], apres: $this->apres);
+        $envoi = $personnes->oppose($destinataire) ? null : $relais->envoyer($telephone, $agence, $texte, 'pont_nouveau_message', $langue, [$nom, $nomDAgence, mb_strimwidth((string) $message->content, 0, 500, '…')], apres: $this->apres);
         if ($envoi === null) {
             // Opposition, ou aucun canal : rien ne part, et la trace le dit sans numéro de plus.
             MessageRelay::query()->create($base + ['status' => MessageRelay::STATUS_NON_ENVOYE]);

@@ -115,11 +115,14 @@ class FenetreEtRetentionDuPontTest extends ApiTestCase
     public function test_l_effacement_des_numeros_ne_change_qui_est_joint_pour_personne(): void
     {
         $joints = app(JointsParLePont::class);
+        // TCK-3171 — chacun accepte par SON numéro ; passé l'effacement, l'accord du canal dit encore lequel.
+        $this->locataire->forceFill(['phone' => '+221770000001', 'phone_verified_at' => now()])->save();
         foreach ([$this->bailleur, $this->locataire] as $personne) {
+            app(WhatsappCloud::class)->accorder((string) $personne->phone, 'pont_invitation', $personne->id);
             MessageRelay::query()->create([
                 'purpose' => MessageRelay::PURPOSE_INVITATION, 'direction' => MessageRelay::DIRECTION_OUT,
                 'conversation_id' => $this->fil->id, 'agency_id' => $this->agence->id, 'user_id' => $personne->id,
-                'channel' => 'whatsapp', 'phone' => self::TEL_BAILLEUR, 'status' => MessageRelay::STATUS_ACCEPTE, 'sent_at' => now(),
+                'channel' => 'whatsapp', 'phone' => $personne->phone, 'status' => MessageRelay::STATUS_ACCEPTE, 'sent_at' => now(),
             ]);
         }
         $this->travel(1)->days();

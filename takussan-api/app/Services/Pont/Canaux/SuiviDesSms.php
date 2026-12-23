@@ -8,6 +8,7 @@ use App\Services\Notifications\Sms\DeliveryAttemptUpdater;
 use App\Services\Notifications\Sms\SmsResult;
 use App\Services\Pont\AccuseEntrant;
 use App\Services\Pont\AccusesDuPont;
+use App\Services\Pont\PersonneDuPont;
 use App\Services\Pont\RelaisSortant;
 use App\Services\Pont\ResultatDEnvoi;
 use Illuminate\Support\Facades\Log;
@@ -30,6 +31,7 @@ final class SuiviDesSms
         private readonly AccusesDuPont $accuses,
         private readonly RelaisSortant $relais,
         private readonly Sms $canal,
+        private readonly PersonneDuPont $personnes,
     ) {}
 
     public static function reference(): string
@@ -54,7 +56,8 @@ final class SuiviDesSms
 
             return false;
         }
-        if ($this->relais->oppose((string) $programme->phone)) {
+        $personne = $programme->user;
+        if ($this->relais->oppose((string) $programme->phone) || ($personne !== null && $this->personnes->oppose($personne))) {
             $programme->forceFill(['status' => MessageRelay::STATUS_NON_ENVOYE, 'provider_message_id' => null])->save();
 
             return false;

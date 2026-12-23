@@ -157,7 +157,9 @@ final class PontEntrant
 
         $fils = MessageRelay::query()
             ->where('channel', $canal->nom())
-            ->where('phone', $message->telephone)
+            // TCK-3171 — un STOP vaut pour la personne : l'avis va aussi aux fils relayés à un autre de ses numéros.
+            ->where(fn ($q) => $q->where('phone', $message->telephone)
+                ->when($compte !== null, fn ($w) => $w->orWhere(fn ($x) => $x->where('user_id', $compte->id)->where('direction', MessageRelay::DIRECTION_OUT))))
             ->whereNotNull('conversation_id')
             ->distinct()
             ->pluck('conversation_id');
@@ -168,7 +170,10 @@ final class PontEntrant
             ]);
         }
 
-        $this->tracer($canal, $message, $agence, ['user_id' => $compte?->id]);
+        $this->tracer($canal, $message, $agence, [
+            'purpose' => $effet === MotsDuConsentement::STOP ? MessageRelay::PURPOSE_STOP : MessageRelay::PURPOSE_START,
+            'user_id' => $compte?->id,
+        ]);
     }
 
     private function prospect(CanalDuPont $canal, MessageEntrant $message, ?int $agence, ?User $compte): bool
@@ -213,7 +218,7 @@ final class PontEntrant
         return true;
     }
 
-    /** @param  array<string, int|null>  $liens */
+    /** @param  array<string, int|string|null>  $liens */
     private function tracer(CanalDuPont $canal, MessageEntrant $message, ?int $agence, array $liens): void
     {
         MessageRelay::query()->create([
