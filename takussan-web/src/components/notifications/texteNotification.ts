@@ -159,6 +159,11 @@ export function valeursDeNotification(
       valeurs[nom] = valeur;
     }
   }
+  // TCK-3301 — un compte ajouté au code après l'envoi manque aux avis déjà stockés : `0`, comme
+  // `NotificationRenderer::format()`. Sans lui, ICU lève et la cloche affiche la clé brute.
+  for (const [nom, nature] of Object.entries(natures ?? {})) {
+    if (nature === 'count' && !(nom in valeurs)) valeurs[nom] = 0;
+  }
 
   return valeurs;
 }

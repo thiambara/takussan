@@ -25,10 +25,11 @@ vi.mock('@/lib/queries/agent-crm', async (original) => ({
   handOverPortfolio: (...a: unknown[]) => handOverPortfolio(...a),
 }));
 
-const TOUT = ['tasks', 'visits', 'maintenance', 'responsible_properties', 'held_properties', 'collaborations', 'customers', 'contact_leads'];
+const TOUT = ['tasks', 'visits', 'maintenance', 'responsible_properties', 'held_properties', 'collaborations', 'customers', 'contact_leads', 'owner_referents'];
 const PORTEFEUILLE = {
   tasks: 0, visits: 0, maintenance: 0, responsible_properties: 0, held_properties: 1, collaborations: 0, customers: 0,
   contact_leads: 0,
+  owner_referents: 0,
 };
 
 async function transmettre(leases: { moved: number; to_review: number[] }) {
