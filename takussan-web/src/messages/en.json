@@ -979,6 +979,11 @@
       "backToLogin": "← Back to sign in"
     },
     "verifyEmailLink": {
+      "confirmTitle": "Confirm your address",
+      "confirmBody": "Tap the button below to verify your email address.",
+      "confirmCta": "Confirm my address",
+      "confirming": "Confirming…",
+      "confirmError": "Your address could not be confirmed. Try again in a moment.",
       "successTitle": "Email address verified",
       "successBody": "Your address is confirmed.",
       "successCta": "Continue",

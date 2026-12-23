@@ -92,7 +92,6 @@ class ValeursEnListeParcoursDesRoutesTest extends ApiTestCase
         'api/report-exports/{reportExport}/download' => '{reportExport} : sans liaison de modèle',
         'api/audit-log/{entity}/{id}' => '{entity} : sans liaison de modèle',
         'api/activity-log/{entity}/{id}' => '{entity} : sans liaison de modèle',
-        'api/auth/verify-email/{id}/{hash}' => '{id} : sans liaison de modèle',
         'api/auth/oauth/{provider}/redirect' => '{provider} : sans liaison de modèle',
         'api/auth/oauth/{provider}/callback' => '{provider} : sans liaison de modèle',
         'api/calendar-feed/{token}.ics' => '{token} : sans liaison de modèle',

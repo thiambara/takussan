@@ -919,6 +919,11 @@
       "backToLogin": "← Dellu ci dugg bi"
     },
     "verifyEmailLink": {
+      "confirmTitle": "Confirmez votre adresse",
+      "confirmBody": "Touchez le bouton ci-dessous pour vérifier votre adresse email.",
+      "confirmCta": "Confirmer mon adresse",
+      "confirming": "Confirmation…",
+      "confirmError": "L’adresse n’a pas pu être confirmée. Réessayez dans un instant.",
       "successTitle": "Email bi seetlu nañu ko",
       "successBody": "Sa email dëggal nañu ko.",
       "successCta": "Kontine",
