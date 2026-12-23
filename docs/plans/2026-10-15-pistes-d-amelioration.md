@@ -5110,7 +5110,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Les commissions dues à un agent mêlent les devises, du relevé au rapport d'équipe
 - Réf : P268.07
-- Statut : validé — les commissions dues, gagnées et payées se rendent par devise dans le résumé, le relevé, le rapport d'équipe et le tableau de l'agent ; payer ensemble des lignes de deux devises est refusé (422 `commission.mixed_currencies`), rien n'est payé ; message, en `fr` : « Ces commissions sont dans des devises différentes : payez-les séparément. », en `en` : « These commissions are in different currencies: pay them separately. », et le texte français en `wo` ; tests : une ligne en EUR ne change pas le dû en XOF, paiement mêlé → 422 et lignes inchangées
+- Statut : fait · TCK-3244
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Commission/CommissionSummaryService.php:34-43`, `takussan-api/app/Http/Controllers/Api/CommissionEntryController.php:36-40`, `takussan-api/app/Services/Reporting/TeamPerformanceService.php:92-99,140-144`, `takussan-api/app/Services/Commission/CommissionLedgerService.php:248-267`, `takussan-web/src/components/commissions/Payer.tsx:114`
 - Constat :
@@ -5122,6 +5122,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : grouper par devise dans le résumé, le relevé et le rapport d'équipe, et refuser ou séparer un paiement groupé à deux devises. Garde : une ligne en EUR ne change pas le dû en XOF.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `CommissionSummaryService`, `CommissionEntryController::index()`, `TeamPerformanceService`, `CommissionLedgerService::notifyPaid()`, `TeamMemberSummary`, `DashboardAgentService` et `Payer.tsx` (devise de la première ligne) ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, un agent avec 60 000 XOF et 300 EUR dus → `meta.totals.due`, `due_amount` et `commissions_earned` de l'équipe valent 60 300. Le point « non joué » l'est côté API : `POST /api/commissions/settle` sur les deux lignes rend 200, et l'avis `commission.paid` porte 60 300 XOF. L'écran de paiement et les sommes de `TeamMemberSummary` et de `DashboardAgentService` restent lus. Le constat tient. Classement : V1, calcul de montants dus, et le sort d'un paiement groupé à deux devises (refuser ou séparer) est à choisir.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : commissions dues par devise, et paiement groupé à deux devises ».
+- Mesure (2026-12-23, 70c6949db, implementeur) : reproduit : 60 300 pour 60 000 XOF et 300 EUR, et paiement mêlé accepté (4 rouges sur 5) → un montant par devise partout, 422 `commission.mixed_currencies` sans rien payer ; `CommissionsParDeviseTest` 5 verts, écrans compris (`commissions.tck-2662`, ablation : 3 rouges).
 
 ### Le résumé du lundi et le bilan des travaux disent au bailleur « XOF » pour des euros
 - Réf : P268.08
