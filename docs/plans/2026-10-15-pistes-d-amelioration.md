@@ -4000,7 +4000,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une promesse écrite pendant que l'assistant lit le fil n'est jamais repérée
 - Réf : P261.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3151
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Messaging/Copilote/PromessesDuFil.php:34-54`, `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:80-119`
 - Constat :
@@ -4011,6 +4011,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis demandes par HTTP avec un faux modèle qui écrit un message pendant l'appel.
 - Piste : borner sur le dernier message réellement lu (son identifiant, gardé avec l'appel ou relevé au départ du job), et non sur l'heure de fin de l'appel. Test : le scénario ci-dessus → le message est dans la `fenetre` du deuxième appel.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `PromessesDuFil::premierNouveau` et `AiGateway::run` ; test temporaire de l'API (retiré, faux modèle, base de test, charge 6 sur 8 cœurs) : un message écrit 3 s après le départ d'un appel de 12 s, nouvelle demande cinq minutes après → 200 et aucun appel ; au message suivant, 202, et le message manqué n'est que dans `contexte`, jamais dans `fenetre`. Le constat tient en entier. `ai_calls` porte `duration_ms` pour chaque maillon, échoués compris : la borne peut se ramener au départ de l'appel sans migration. Classement : A1, le code écrit qu'un message n'est « jamais manqué » et TCK-2978 veut un appel dès qu'il y a de nouveaux messages ; le correctif attendu borne sur le moment où le fil a été lu, et non sur la fin de l'appel ; s'il fallait une colonne neuve, l'entrée reviendrait au porteur (V4).
+- Mesure (2026-12-23, 6a0afc07b, implementeur) : reproduit avant correctif dans `CopilotePromessesTest` : un message écrit pendant un appel de 2 s, nouvelle demande cinq minutes après → 200 sans appel. Après : 202, et le message est dans la `fenetre` du deuxième appel, puis plus aucun appel. La borne est le départ de l'appel (`created_at` moins `duration_ms`), maillons échoués de la même chaîne compris, sans migration. Ablation : sans la durée, deux rouges ; sans la remontée des maillons, un rouge ; 7 tests verts avec le correctif.
 
 ### Le numéro ou l'adresse électronique tapés dans « Demander au fil » partent en clair chez le fournisseur d'IA
 - Réf : P261.02
