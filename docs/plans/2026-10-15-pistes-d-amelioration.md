@@ -3467,7 +3467,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Publier » est offert sur un bien loué ou vendu, alors que l'API refuse toujours
 - Réf : P257.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3131
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx`, `takussan-web/src/components/property-dashboard/fiche/BarreDuBien.tsx:49-54`
 - Constat :
@@ -3477,6 +3477,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture de la condition, puis publication refusée en test ; le rendu n'a pas été joué.
 - Piste : `abilities.publish` = policy et état publiable (P257.03) ; la barre ne propose l'étape qu'à qui peut la finir.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu les deux menus (« Publier » si `canPublish` et bien non public, statut non lu), `PropertyController::publish` (refus sur `sold` et `rented`), `BarreDuBien.tsx` (hors personnel, bien vacant hors ligne : « Publier l'annonce » ouvre l'aperçu) et `PropertyOverviewPanel.tsx` (aucun geste de publication) ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), agent sur son propre bien → `POST …/publish` 422 `property.cannot_publish` sur `rented` comme sur `sold`, et `PUT …/visibility` à `public` 422 de même ; `SystemRoleCapabilities.php:97` ne donne au bailleur que `properties.update_own` ; rendu lu, non joué. Le constat tient, cas voisin compris. Classement : A1, la règle est écrite dans l'API et dans ADR-0139 (policy et état), et le docblock de la barre dit déjà que « ce que l'appelant ne peut pas faire n'est pas rendu » ; à faire avec P257.03, qui sert la même aptitude.
+- Mesure (2026-12-23, 92f329147, implementeur) : avant correctif, la barre offrait « Publier l'annonce » au bailleur sans `publish` et « Modifier l'annonce » sans `update` ; les menus ne lisaient pas le statut → `abilities.publish` faux sur un bien loué ou vendu (`GestesDuBienTest`), menus et barre testés ; ablations rouges (état retiré de l'aptitude, ancienne barre) ; rendu non joué au navigateur.
 
 ### Le remplaçant d'un agent absent voit ses tâches, mais l'écran l'empêche de les cocher alors que l'API l'accepte
 - Réf : P257.05
