@@ -3763,7 +3763,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations d'« Argent » et du rapprochement
 - Réf : P258.08
-- Statut : validé — le reste de TCK-3142 : ignorer un paiement libère la ligne de banque qui lui était proposée, et une confirmation, seule ou par lot, refuse un paiement ignoré ; test : la ligne redevient `unmatched`, `confirm-batch` ne la prend plus
+- Statut : fait · TCK-3198
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/admin/reconciliation/reste/pieces.tsx:113-116`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-api/app/Services/Accounting/ReconciliationManager.php:317-353`, `takussan-api/app/Services/Accounting/IgnoredPaymentService.php:72-115`
 - Constat :
@@ -3777,6 +3777,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 76a1da5c4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; trois points d'affichage et de nettoyage sur quatre, le point 3 change ce qui peut être rapproché et reste au porteur ; statut précédent : « retenu · à valider — V7 : la phrase et la jauge d'un mois aux paiements ignorés, l'avis de plafond ; V1 : la ligne proposée d'un paiement ignoré ».
 - Mesure (2026-12-23, 8277c0fea, implementeur) : tests écrits d'abord : 7 rouges (60 % au lieu de 75 % avec 2 ignorés sur 10, « 0 % » pour un mois aux seuls ignorés, aucun avis de plafond dans les quatre places du registre, `match_confidence` à 95 après avoir délié) → les points 1, 2 et 4 tiennent, le compte du mois est inchangé ; 119 tests front et 6 tests API verts ; ablations séparées : 2, 4 et 1 rouges.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « fait · TCK-3142 — reste : (3) V1, la ligne de banque encore proposée d'un paiement ignoré, au porteur ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : la ligne proposée reste `suggested` après l'ignorance et la confirmation passe (200), 2 rouges sur 9 → ignorer rend la ligne `unmatched`, la confirmation seule ou par lot refuse un paiement ignoré (422), qui n'est plus reproposé ni trouvé par la recherche ; 167 tests du rapprochement verts ; ablation de l'exclusion : 1 rouge.
 
 ## Angle 259 — Espace au téléphone de `/app`
 
