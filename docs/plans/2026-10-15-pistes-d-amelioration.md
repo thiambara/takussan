@@ -5960,7 +5960,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : trois gestes plus larges que la lecture, sans effet grave
 - Réf : P273.08
-- Statut : validé — le sujet d'une fiche client ne peut pas la supprimer ; le bailleur titulaire lit sa propre pièce de profil, même téléversée par un autre ; `PropertyVisitPolicy::update` est ramené à `agitPourLeBien` ; tests : un par cas, plus un témoin inchangé (autre auteur de fiche, autre bailleur, agent en place) ; spec : ADR-0099, amendée par la session
+- Statut : fait · TCK-3325
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Policies/PropertyVisitPolicy.php:52-55`, `takussan-api/app/Policies/CustomerPolicy.php:52-74`, `takussan-api/app/Policies/DocumentPolicy.php:140`
 - Constat :
@@ -5971,6 +5971,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : ramener `PropertyVisitPolicy::update` à `agitPourLeBien` ; refuser au sujet la suppression de sa fiche ; exiger `view` au partage avec P273.04. Un cas par ligne dans le test de P273.07.
 - Mesure (2026-12-23, f4cd5cbfe, mesureur) : relu `PropertyVisitPolicy::update` et `agitPourLeBien`, `CustomerPolicy::delete`, `ClientsLisibles`, `DocumentPolicy::manageShareLinks` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 7 à 9 sur 8 cœurs) → visite, agent retiré : `update` vrai, `view` faux, `PATCH` et `confirm` 403 `visit.staff_only` ; client, agent sans `crm.view_all`, auteur et sujet de sa fiche : fiche 403, suppression 204 ; pièce de profil (CNI, RIB, NINEA) déposée par un autre, bailleur titulaire : fiche 403, liens 200, et `share` 201, que le constat n'avait que lu. Les trois lignes tiennent. La visite seule serait A1 : aucun code de réponse accordé ne change, `GestesDeLaVisite` refuse déjà. Classement : V2 et V3 pour les deux autres, refuser au sujet la suppression de sa fiche et au titulaire le partage de sa pièce retire un geste sur leurs propres données ; l'autre voie, lui ouvrir la lecture de cette pièce, est aussi un choix.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 73 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2, V3 : suppression de sa propre fiche, partage d'une pièce de profil ».
+- Mesure (2026-12-23, 4e5ea3597, implementeur) : tests écrits avant correctif → le sujet supprime sa fiche (204), le bailleur titulaire prend 403 sur sa pièce téléversée par un autre, l'agent parti garde `can('update')` sur la visite (3 rouges) → après, 403, 200 et faux, témoins inchangés ; cinq ablations, chacune rouge ; environ 470 tests voisins verts, une assertion de code de refus alignée.
 
 ## Angle 274 — Console IA du super-admin : réglage, évaluation et coût face à ce que joue la passerelle
 
