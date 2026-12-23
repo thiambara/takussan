@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Admin\Platform;
 
+use App\Http\Middleware\EnforceImpersonationReadOnly;
 use App\Models\Agency;
 use App\Models\AppNotification;
 use App\Models\Booking;
 use App\Models\Conversation;
 use App\Models\Customer;
 use App\Models\Document;
+use App\Models\Enums\BookingKind;
 use App\Models\Enums\DocumentType;
 use App\Models\Enums\LeaseStatus;
 use App\Models\Guarantor;
@@ -19,6 +21,7 @@ use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\ThresholdAlert;
 use App\Models\User;
+use App\Services\Booking\BookingDossierService;
 use App\Services\Lease\DepositRefundService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,6 +29,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesAgencyMembers;
 use Tests\Support\LeaseDueFixture;
@@ -39,9 +43,10 @@ use Tests\TestCase;
  * GET qui rend un secret durable ou une pièce d'identité entre ici, le jour où elle est créée. Rien
  * d'autre ne l'attrape. » Cette garde l'attrape : elle ouvre une session sur une cible garnie (une
  * pièce de profil, une fiche client avec un numéro de pièce, une retenue sur caution avec sa photo
- * et sa notification) et lit chaque route `GET /api/*` dont elle sait remplir les paramètres.
- * Toute réponse 200 qui rend l'un des quatre marqueurs ci-dessous rougit, sauf les fuites connues
- * de {@see self::FUITES_TOLEREES}.
+ * et sa notification, une candidature et sa pièce) et lit chaque route `GET /api/*` dont elle sait
+ * remplir les paramètres. Toute réponse 200 qui rend l'un des marqueurs ci-dessous rougit, sauf les
+ * fuites connues de {@see self::FUITES_TOLEREES}. Une route qu'elle n'atteint pas se nomme, avec sa
+ * raison, dans {@see self::LECTURES_NON_ATTEINTES} : elle ne passe plus en silence.
  *
  * Un secret « durable » se lit ici comme l'ADR l'écrit : ce qui ouvre encore quelque chose APRÈS
  * la fin de la session. Une URL signée qui expire avant la session n'en est pas un.
@@ -66,6 +71,11 @@ class ImpersonationReadSweepTest extends TestCase
 
     private const PIECE_DE_PROFIL = 'pièce de profil';
 
+    /** TCK-3298 (P276.07) — la pièce d'identité qu'un candidat dépose dans son dossier (TCK-2872). */
+    private const NOM_DE_PIECE_DU_DOSSIER = 'piece-dossier-tck3298.pdf';
+
+    private const PIECE_DU_DOSSIER = 'pièce du dossier d\'une candidature';
+
     private const JETON = 'jeton';
 
     private const URL_SIGNEE_DURABLE = 'URL signée qui survit à la session';
@@ -85,56 +95,114 @@ class ImpersonationReadSweepTest extends TestCase
     private const FUITES_TOLEREES = [
         // Relevé par cette garde (TCK-920) — `documents.recent` liste les pièces des profils de la
         // cible (nom, type), que TCK-697 retire de `GET /api/documents` sous impersonation.
-        'api/dashboard/tenant' => [self::PIECE_DE_PROFIL],
+        'api/dashboard/tenant' => [self::PIECE_DE_PROFIL, self::PIECE_DU_DOSSIER],
+        // P276.03, vue par cette garde depuis TCK-3298 — la pièce d'identité déposée dans une
+        // candidature n'est pas une pièce de PROFIL : TCK-697 ne la retire d'aucune de ces lectures.
+        'api/bookings/{booking}/dossier' => [self::PIECE_DU_DOSSIER],
+        'api/documents' => [self::PIECE_DU_DOSSIER, self::URL_SIGNEE_DURABLE],
+        'api/documents/{document}' => [self::PIECE_DU_DOSSIER, self::URL_SIGNEE_DURABLE],
+        'api/me/document-vault' => [self::PIECE_DU_DOSSIER],
         // Relevé par cette garde (TCK-920) — les photos d'une retenue sur caution sont signées pour
         // `PrivateMediaAccess::SIGNED_ROUTE_TTL_MINUTES` (30 min), plus que la session (15 min).
         'api/leases/{lease}/deposit-refund' => [self::URL_SIGNEE_DURABLE],
         'api/notifications' => [self::URL_SIGNEE_DURABLE],
     ];
 
+    private const LIEN_PORTEUR = 'ouverte par le seul jeton de son adresse ou sa signature : elle ne lit pas la session';
+
+    private const SANS_FICHE = 'la cible n\'en a pas : le balayage n\'a pas d\'identifiant à lire';
+
     /**
-     * Les paramètres de route que la garde ne remplit pas : ces routes ne sont pas lues. Une route
-     * neuve dont un paramètre n'est ni ici ni dans `$valeurs` fait rougir
-     * `test_chaque_parametre_de_route_est_rempli_ou_declare` : la décision se prend à sa création.
+     * TCK-3298 (P276.07) — les lectures dont le balayage n'obtient jamais de 200, chacune avec sa
+     * raison. La liste est EXACTE : une route neuve que la garde n'atteint pas rougit jusqu'à ce
+     * qu'on garnisse la cible ou qu'on l'écrive ici ; une route atteinte en sort. Avant elle, 43
+     * lectures étaient écartées sans le dire, dont le dossier d'une candidature.
+     *
+     * Trois familles n'y figurent pas, parce que leur silence est prouvé : ce que
+     * `EnforceImpersonationReadOnly` refuse (`REFUSED_READS`, ou le code `impersonation.read_only`),
+     * les pages publiques ({@see self::SANS_SESSION}), et ce qui dépend de la machine
+     * ({@see self::SELON_L_ENVIRONNEMENT}).
+     *
+     * @var array<string, string>
      */
-    private const PARAMETRES_NON_REMPLIS = [
-        'slug', 'token', 'id', 'integration', 'entity', 'key', 'media', 'payout', 'provider',
-        // TCK-2980 — `{canal}` du webhook de la messagerie (jeton d'URL, hors session : rien à lire en impersonation).
-        'canal',
-        'statement', 'payment', 'inventory', 'invoice', 'agent_profile',
-        'upgradeRequest', 'dossier', 'event', 'channel', 'report', 'webhookLog', 'role', 'hash',
-        'lead', 'dataExport', 'versionId', 'invitation', 'sp_profile', 'visit', 'city',
-        'review', 'bill', 'tag', 'task',
-        // TCK-1051 — route `signed`, liée au demandeur : sans la signature du courriel, 403.
-        'reportExport',
-        // TCK-2385 — console IA des opérateurs de la plateforme : un opérateur n'est jamais une cible
-        // d'impersonation (`impersonation.target_operator`), la route n'est donc pas lisible sous session.
-        'evaluation',
-        // TCK-2386 — le Radar, console des opérateurs de la plateforme : même motif.
-        'listing',
-        // TCK-2388 — la fiche annonceur du Radar : même motif.
-        'advertiser',
-        // TCK-2468 — les cibles du Radar : même motif.
-        'target',
-        // TCK-2812 — route signée, liée au demandeur, et dans `REFUSED_READS` : refusée sous session
-        // (`ArchiveAsynchroneDuCoffreTest`).
-        'archive',
-        // TCK-2844 — les propositions de photo d'un quartier : console super-admin (un opérateur
-        // n'est jamais une cible d'impersonation), et la route appelle Wikimedia Commons, que la
-        // suite ne doit jamais joindre.
-        'neighborhood',
-        // TCK-3027 — les textes d'un lieu (`admin/places/{type}/{id}/texts/{locale}`) : console super-admin,
-        // même motif ; la route porte aussi `{id}`, déjà non rempli.
-        'type', 'locale',
-        // TCK-3081 — l'activité d'une demande de droits (`admin/privacy-requests/{privacyRequest}/activity`) : console
-        // super-admin, même motif.
-        'privacyRequest',
+    private const LECTURES_NON_ATTEINTES = [
+        'api/a/{token}' => self::LIEN_PORTEUR,
+        'api/activity-log/{entity}/{id}' => '{entity} et {id} : deux paramètres sans valeur dans la garde',
+        'api/agencies/{agency}/response-time' => '204 : l\'agence n\'a pas assez de réponses mesurées',
+        'api/agencies/{agency}/roles/{role}' => self::SANS_FICHE,
+        'api/audit-log/{entity}/{id}' => '{entity} et {id} : deux paramètres sans valeur dans la garde',
+        'api/bank-statements/{statement}' => self::SANS_FICHE,
+        'api/bank-statements/{statement}/lines' => self::SANS_FICHE,
+        'api/booking-payments/{payment}/receipt' => self::SANS_FICHE,
+        'api/calendar-feed/{token}.ics' => self::LIEN_PORTEUR,
+        'api/contact-leads/{lead}' => self::SANS_FICHE,
+        'api/conversations/{conversation}/copilote' => '`CopiloteRequest` refuse toute session d\'impersonation, sous son propre code',
+        'api/documents/{document}/versions/{versionId}/download' => self::SANS_FICHE,
+        'api/enums/{key}' => 'un catalogue de valeurs, le même pour tous',
+        'api/inventories/{inventory}' => self::SANS_FICHE.' ; elle signe ses photos 30 minutes (lu)',
+        'api/inventories/{inventory}/pdf' => self::SANS_FICHE,
+        'api/invitations/{invitation}' => self::SANS_FICHE,
+        'api/invitations/{token}/prefill' => self::LIEN_PORTEUR,
+        'api/invoices/{invoice}' => self::SANS_FICHE,
+        'api/invoices/{invoice}/pdf' => self::SANS_FICHE,
+        'api/lease-payments/{payment}/reminders' => self::SANS_FICHE,
+        'api/leases/{lease}/receipts/{payment}/pdf' => self::SANS_FICHE,
+        'api/maintenance-requests/{maintenanceRequest}/completion-report/pdf' => 'réservée à l\'équipe de l\'agence, dont le bailleur du bien est exclu ; la cible en est la bailleresse',
+        'api/maintenance-requests/{maintenanceRequest}/journal' => 'réservée à l\'équipe de l\'agence, dont le bailleur du bien est exclu ; la cible en est la bailleresse',
+        'api/maintenance-requests/{maintenanceRequest}/quote/pdf' => '404 : la demande de la garde n\'a pas de devis',
+        'api/me/agent-profiles/{agent_profile}/first-lead' => 'la cible n\'a pas de profil d\'agent',
+        'api/me/agent-profiles/{agent_profile}/role-capabilities' => 'la cible n\'a pas de profil d\'agent',
+        'api/me/leases/{lease}/onboarding-checklist' => 'réservée au locataire du bail ; la cible en est la bailleresse',
+        'api/me/payouts/{payout}' => self::SANS_FICHE,
+        'api/me/profiles/{sp_profile}' => 'la cible n\'a pas de profil de prestataire',
+        'api/me/profiles/{sp_profile}/intervention-d-origine' => 'la cible n\'a pas de profil de prestataire',
+        'api/me/upgrade-offer' => 'réservée à l\'agence d\'un bailleur indépendant ; celle de la cible est une agence ordinaire',
+        'api/me/wizard-drafts/{key}' => '{key} : la cible n\'a pas de brouillon d\'assistant',
+        'api/media/{media}/file' => self::LIEN_PORTEUR,
+        'api/pay/{token}' => self::LIEN_PORTEUR,
+        'api/pay/{token}/receipt' => self::LIEN_PORTEUR,
+        'api/payouts/{payout}' => self::SANS_FICHE,
+        'api/payouts/{payout}/notice/pdf' => self::SANS_FICHE,
+        'api/properties/{property}/owner-transfer' => '422 : le bien appartient déjà à un bailleur de l\'agence',
+        'api/property-visits/{visit}' => self::SANS_FICHE,
+        'api/radar/claims/{token}' => self::LIEN_PORTEUR,
+        'api/report-exports/{reportExport}/download' => self::LIEN_PORTEUR,
+        'api/reviews/{review}/reports' => self::SANS_FICHE,
+        'api/reviews/{review}/subject-summary' => self::SANS_FICHE,
+        'api/search/documents' => 'le moteur est coupé sous ce test, son index n\'existe pas',
+        'api/search/messages' => 'le moteur est coupé sous ce test, son index n\'existe pas',
+        'api/service-provider-bills/{bill}' => self::SANS_FICHE.' ; elle signe son fichier 30 minutes (lu)',
+        'api/service-provider-bills/{bill}/pdf' => self::SANS_FICHE,
+        'api/share/{token}' => self::LIEN_PORTEUR,
+        'api/share/{token}/download' => self::LIEN_PORTEUR,
+        'api/tags/{tag}' => self::SANS_FICHE,
+        'api/tasks/{task}' => self::SANS_FICHE,
+        'api/webhooks/messagerie/{canal}/{token}' => self::LIEN_PORTEUR,
+        'api/webhooks/sms/lafricamobile/status/{token}/{notification}' => self::LIEN_PORTEUR,
+        'api/webhooks/whatsapp/radar/{token}' => self::LIEN_PORTEUR,
+        'api/webhooks/whatsapp/status/{token}' => self::LIEN_PORTEUR,
     ];
+
+    /** Servies de même à un visiteur : la session n'y ajoute rien. */
+    private const SANS_SESSION = 'api/public/*';
+
+    /** Leur statut suit les clés OAuth posées ou non sur la machine ; elles n'ouvrent aucune donnée de la cible. */
+    private const SELON_L_ENVIRONNEMENT = 'api/auth/oauth/*';
 
     private User $cible;
 
     /** @var array<string, int> */
     private array $valeurs = [];
+
+    /**
+     * Les autres valeurs d'un paramètre : la route est lue une fois de plus pour chacune.
+     *
+     * @var array<string, list<int>>
+     */
+    private array $variantes = [];
+
+    /** @var array<string, array<string, mixed>> la requête qu'une route exige, par adresse */
+    private array $requetes = [];
 
     protected function setUp(): void
     {
@@ -159,18 +227,30 @@ class ImpersonationReadSweepTest extends TestCase
                 $ecritures["GET {$lecture} : {$table}"] = true;
             }
         });
-        foreach ($this->routesLisibles() as $route) {
-            $this->avecLeJeton($session['jeton']);
-            $lecture = $route->uri();
-            $reponse = $this->get('/'.$this->remplir($route->uri()), ['Accept' => 'application/json']);
-            $lecture = null;
-            if ($reponse->getStatusCode() !== 200) {
-                continue;
+        $nonAtteintes = [];
+        foreach ($this->routesGet() as $route) {
+            $uri = $route->uri();
+            $atteinte = $refusee = false;
+            foreach ($this->adresses($route) as $adresse) {
+                $this->avecLeJeton($session['jeton']);
+                $lecture = $uri;
+                $reponse = $this->get($adresse, ['Accept' => 'application/json']);
+                $lecture = null;
+                $refusee = $refusee || $reponse->getStatusCode() === 403
+                    && str_contains((string) $reponse->getContent(), 'impersonation.read_only');
+                if ($reponse->getStatusCode() !== 200) {
+                    continue;
+                }
+                $atteinte = true;
+                $marques = $this->marques((string) $reponse->getContent(), $finDeSession);
+                if ($marques !== []) {
+                    $fuites[$uri] = array_values(array_unique([...$fuites[$uri] ?? [], ...$marques]));
+                }
             }
-            $lues++;
-            $marques = $this->marques((string) $reponse->getContent(), $finDeSession);
-            if ($marques !== []) {
-                $fuites[$route->uri()] = $marques;
+            if ($atteinte) {
+                $lues++;
+            } elseif (! $refusee && ! Str::is([...EnforceImpersonationReadOnly::REFUSED_READS, self::SANS_SESSION, self::SELON_L_ENVIRONNEMENT], $uri)) {
+                $nonAtteintes[] = $uri;
             }
         }
 
@@ -178,6 +258,11 @@ class ImpersonationReadSweepTest extends TestCase
         // transaction du test, et toutes les routes suivantes seraient sorties du compte en silence.
         $this->avecLeJeton($session['jeton'])->getJson('/api/auth/me')->assertOk();
         $this->assertGreaterThan(50, $lues, "{$lues} lectures 200 seulement : le balayage n'a rien lu");
+
+        $this->assertSame([], array_values(array_diff($nonAtteintes, array_keys(self::LECTURES_NON_ATTEINTES))),
+            'La garde ne lit pas ces routes : garnir la cible, ou les écrire dans LECTURES_NON_ATTEINTES avec leur raison.');
+        $this->assertSame([], array_values(array_diff(array_keys(self::LECTURES_NON_ATTEINTES), $nonAtteintes)),
+            'Ces routes sont lues, refusées ou disparues : les retirer de LECTURES_NON_ATTEINTES.');
 
         $this->assertSame([], array_keys($ecritures), 'Sous impersonation, ces lectures écrivent en base (ADR-0055 §3).');
 
@@ -238,6 +323,7 @@ class ImpersonationReadSweepTest extends TestCase
             ->assertJsonPath('data.declared_monthly_income_masked', '••••')
             ->assertJsonPath('data.has_guarantor', true);
         $this->assertContains(self::PIECE_DE_PROFIL, $this->marquesDe('/api/documents', $finDeSession));
+        $this->assertContains(self::PIECE_DU_DOSSIER, $this->marquesDe("/api/bookings/{$this->variantes['booking'][0]}/dossier", $finDeSession));
         $this->assertContains(self::URL_SIGNEE_DURABLE, $this->marquesDe("/api/leases/{$this->valeurs['lease']}/deposit-refund", $finDeSession));
         $this->assertContains(self::URL_SIGNEE_DURABLE, $this->marquesDe('/api/notifications', $finDeSession));
 
@@ -252,20 +338,6 @@ class ImpersonationReadSweepTest extends TestCase
         $this->assertSame([], $this->marques('{"data":{"token":null}}', $finDeSession));
         $avant = $finDeSession - 60;
         $this->assertSame([], $this->marques("{\"url\":\"https:\\/\\/x\\/f?expires={$avant}&signature=ab\"}", $finDeSession));
-    }
-
-    public function test_chaque_parametre_de_route_est_rempli_ou_declare(): void
-    {
-        $inconnus = [];
-        foreach ($this->routesGet() as $route) {
-            foreach ($route->parameterNames() as $nom) {
-                if (! array_key_exists($nom, $this->valeurs) && ! in_array($nom, self::PARAMETRES_NON_REMPLIS, true)) {
-                    $inconnus[] = "{$nom} ({$route->uri()})";
-                }
-            }
-        }
-
-        $this->assertSame([], $inconnus, 'Paramètres ni remplis par la garde ni déclarés dans PARAMETRES_NON_REMPLIS.');
     }
 
     /** @return list<string> */
@@ -287,6 +359,9 @@ class ImpersonationReadSweepTest extends TestCase
         }
         if (str_contains($corps, self::NOM_DE_PIECE)) {
             $marques[] = self::PIECE_DE_PROFIL;
+        }
+        if (str_contains($corps, self::NOM_DE_PIECE_DU_DOSSIER)) {
+            $marques[] = self::PIECE_DU_DOSSIER;
         }
         if (preg_match('/"token"\s*:\s*"/', $corps)) {
             $marques[] = self::JETON;
@@ -319,18 +394,27 @@ class ImpersonationReadSweepTest extends TestCase
         ));
     }
 
-    /** @return list<Route> les routes dont chaque paramètre est rempli */
-    private function routesLisibles(): array
+    /** @return list<string> les adresses à lire : aucune si un paramètre de la route n'a pas de valeur */
+    private function adresses(Route $route): array
     {
-        return array_values(array_filter(
-            $this->routesGet(),
-            fn (Route $r) => array_diff($r->parameterNames(), array_keys($this->valeurs)) === [],
-        ));
-    }
+        $noms = $route->parameterNames();
+        if (array_diff($noms, array_keys($this->valeurs)) !== []) {
+            return [];
+        }
 
-    private function remplir(string $uri): string
-    {
-        return (string) preg_replace_callback('/\{(\w+)\??\}/', fn (array $m) => (string) $this->valeurs[$m[1]], $uri);
+        $jeux = [$this->valeurs];
+        foreach (array_intersect($noms, array_keys($this->variantes)) as $nom) {
+            foreach ($this->variantes[$nom] as $valeur) {
+                $jeux[] = [$nom => $valeur] + $this->valeurs;
+            }
+        }
+        $requete = isset($this->requetes[$route->uri()]) ? '?'.http_build_query($this->requetes[$route->uri()]) : '';
+
+        return array_map(fn (array $valeurs) => '/'.preg_replace_callback(
+            '/\{(\w+)\??\}/',
+            fn (array $m) => (string) $valeurs[$m[1]],
+            $route->uri(),
+        ).$requete, $jeux);
     }
 
     private function garnirLaCible(): void
@@ -360,6 +444,27 @@ class ImpersonationReadSweepTest extends TestCase
             'property_id' => $property->id,
             'customer_id' => $client->id,
             'created_by_id' => $this->cible->id,
+        ]);
+
+        // TCK-3298 (P276.07) — une candidature et sa pièce d'identité, déposée par la voie réelle ;
+        // et un document ordinaire du bien, sans lequel `documents/{document}` n'était jamais lu.
+        $candidature = Booking::factory()->create([
+            'kind' => BookingKind::Application,
+            'agency_id' => $agence->id,
+            'property_id' => $property->id,
+            'customer_id' => $client->id,
+            'created_by_id' => $this->cible->id,
+        ]);
+        app(BookingDossierService::class)->seed($candidature);
+        $this->post("/api/bookings/{$candidature->id}/dossier/identity/document", [
+            'file' => UploadedFile::fake()->create(self::NOM_DE_PIECE_DU_DOSSIER, 12, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertCreated();
+        $pieceDuDossier = Document::query()->where('documentable_type', Booking::class)->sole();
+        $ordinaire = Document::factory()->create([
+            'documentable_type' => Property::class,
+            'documentable_id' => $property->id,
+            'uploaded_by' => $this->cible->id,
+            'type' => DocumentType::Other,
         ]);
 
         // Une retenue sur caution avec sa photo : la cible est la bailleresse (`deposit-refund`) et la
@@ -412,7 +517,7 @@ class ImpersonationReadSweepTest extends TestCase
             'lease' => $bail->id,
             'customer' => $client->id,
             'guarantor' => $caution->id,
-            'document' => $piece->id,
+            'document' => $ordinaire->id,
             'user' => $this->cible->id,
             'booking' => $booking->id,
             'notification' => (int) AppNotification::query()->where('user_id', $this->cible->id)->value('id'),
@@ -427,6 +532,32 @@ class ImpersonationReadSweepTest extends TestCase
                 'agency_id' => $agence->id, 'metric' => 'overdue_count', 'operator' => '>',
                 'threshold' => 0, 'severity' => 'warning', 'is_enabled' => true, 'cooldown_hours' => 24,
             ])->id,
+        ];
+        $this->variantes = [
+            'document' => [$piece->id, $pieceDuDossier->id],
+            'booking' => [$candidature->id],
+        ];
+        $periode = ['period' => now()->format('Y-m')];
+        $this->requetes = [
+            'api/owner-statements' => $periode,
+            'api/owner-statements/csv' => $periode,
+            'api/owner-statements/pdf' => $periode,
+            'api/calendar' => ['start_date' => now()->startOfMonth()->toDateString(), 'end_date' => now()->endOfMonth()->toDateString()],
+            'api/customers/duplicates' => ['email' => 'garde@example.test'],
+            'api/documents/generated' => ['target' => 'lease:'.$bail->id],
+            'api/inventory-templates' => ['property_id' => $property->id],
+            'api/leases/defaults' => ['property_id' => $property->id],
+            'api/me/locate' => ['type' => 'bail', 'id' => $bail->id],
+            'api/payout-methods' => ['filter' => ['user_id' => $this->cible->id]],
+            'api/payouts/preparation' => [
+                'landlord_id' => $this->cible->id,
+                'period_start' => now()->startOfMonth()->toDateString(),
+                'period_end' => now()->endOfMonth()->toDateString(),
+            ],
+            'api/properties/{property}/owner-transfer' => ['owner_id' => $this->cible->id],
+            'api/property-visits/slots' => ['property_id' => $property->id, 'date' => now()->addDays(2)->toDateString()],
+            'api/agencies/{agency}/role-assignments' => ['user_ids' => [$this->cible->id]],
+            'api/threshold-alerts/recipient-candidates' => ['metric' => 'overdue_count'],
         ];
     }
 
