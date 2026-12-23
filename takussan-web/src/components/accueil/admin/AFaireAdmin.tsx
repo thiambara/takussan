@@ -11,6 +11,7 @@ import { AttribuerDialog } from '@/components/leads/boite/AttribuerDialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { anciennete, aUneLigne, totalDe, tranchesNonVides, type Anciennete } from '@/lib/accueil/a-faire';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import type { ContactLead } from '@/lib/queries/contact-leads';
 import type { ModerationProperty } from '@/lib/queries/property-moderation';
@@ -256,7 +257,7 @@ function CartesDuTelephone({ files, gestes }: { readonly files: FilesDeLAdmin; r
           danger
           icone={Wallet}
           titre={t('impayes.carte', { n: etats.impayes.total })}
-          detail={f.montantCourt(files.impayes.total.amount, 'XOF')}
+          detail={direLesMontants(montantsDe(files.impayes.total, 'amount', files.impayes.currency), f.montantCourt)}
           action={
             <Link href={DESTINATIONS.relancerTout} className={cn(buttonVariants({ variant: 'outline' }), ACTION_DANGER)}>
               {t('impayes.relancer')}
@@ -413,7 +414,7 @@ function GroupesDuBureau({ files, gestes }: { readonly files: FilesDeLAdmin; rea
           <RangeeAFaire
             danger
             icone={Wallet}
-            titre={t('impayes.total', { n: impayes.total.count, montant: f.montantCourt(impayes.total.amount, 'XOF') })}
+            titre={t('impayes.total', { n: impayes.total.count, montant: direLesMontants(montantsDe(impayes.total, 'amount', impayes.currency), f.montantCourt) })}
             detail={tranchesNonVides(impayes)
               .map((tr) => tTranches(tr.cle, { n: tr.n }))
               .join(' · ')}

@@ -47,7 +47,7 @@ final class CollectedPayments
     /**
      * TCK-2733 — la caution versée par le locataire : hors revenu, elle reste dans le registre des
      * encaissements (`GET /api/payments/history`), qui en dit la part dans ses totaux. La caution
-     * RENDUE (`deposit_refund`) n'en est pas.
+     * RENDUE (`deposit_refund`) n'en est pas : elle sort du total (`PaymentHistoryTotals`).
      */
     public const DEPOSIT_TYPES = [LeasePaymentType::Deposit];
 

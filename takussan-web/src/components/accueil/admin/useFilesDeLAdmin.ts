@@ -40,7 +40,7 @@ export function useFilesDeLAdmin(agencyId: number) {
   const kyc = useQuery(agencyKycQueryOptions(agencyId));
   const invitations = useQuery(pendingInvitationsCountQueryOptions(token ?? null, true));
   const impayes = useAgingBalance(agencyId, 'tenant');
-  const echeance = useEcheanceLaPlusEnRetard(true);
+  const echeance = useEcheanceLaPlusEnRetard(agencyId, true);
 
   const etats = {
     bien: etatDeLaRequete(bien, (d) => d.meta.total),

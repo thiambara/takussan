@@ -25,6 +25,7 @@ return [
         'settled_by_platform' => 'Ce paiement a été encaissé par la plateforme : il arrive sur votre compte avec son reversement, pas seul.',
         // TCK-2793 — la pénalité payée seule d'une échéance, sa seconde part.
         'late_fee_not_reconcilable' => 'Cette échéance n\'a pas de pénalité payée seule en ligne, encaissée par votre agence, à rapprocher.',
+        'payment_ignored' => 'Ce paiement est sorti du reste à rapprocher : remettez-le avant de le confirmer.',
         'platform_payout_not_paid' => 'Seul un reversement de la plateforme payé peut être rapproché d\'un crédit.',
         'file_not_utf8' => 'Le fichier n\'est pas encodé en UTF-8 : réexportez-le en UTF-8 depuis votre banque ou votre tableur.',
     ],

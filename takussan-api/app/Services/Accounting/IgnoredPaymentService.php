@@ -3,7 +3,9 @@
 namespace App\Services\Accounting;
 
 use App\Models\Agency;
+use App\Models\BankStatementLine;
 use App\Models\BookingPayment;
+use App\Models\Enums\BankStatementLineMatchStatus;
 use App\Models\Enums\IgnoredPaymentReason;
 use App\Models\Enums\PaymentStatus;
 use App\Models\LeasePayment;
@@ -19,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  *
  * **Rien d'autre ne change** : le paiement n'est ni écrit ni touché (aucun `update`, aucun `touch`,
  * donc aucun observateur), ni sa quittance, ni un reversement, ni un solde. Seule la ligne de
- * `reconciliation_ignored_payments` naît ou disparaît, et chaque geste est journalisé SUR LE
+ * `reconciliation_ignored_payments` naît ou disparaît (et la ligne de banque proposée se libère, TCK-3198), et chaque geste est journalisé SUR LE
  * PAIEMENT (`payment_ignored`, `payment_unignored`) : qui, quand, motif. Le classement qui en
  * découle est lu par {@see ReconciliationOverviewService::paidInPeriod()}.
  */
@@ -70,7 +72,7 @@ final class IgnoredPaymentService
                 abort_code(404, 'reconciliation.payment_not_found');
             }
 
-            if (ReconciliationIgnoredPayment::query()->where('payable_type', $payment::class)->where('payable_id', $payment->getKey())->exists()) {
+            if (ReconciliationIgnoredPayment::covers($payment)) {
                 abort_code(422, 'reconciliation.payment_already_ignored');
             }
 
@@ -86,6 +88,20 @@ final class IgnoredPaymentService
                 'note' => $note,
                 'ignored_by_id' => $caller->id,
             ]);
+
+            // TCK-3198 (P258.08) — la ligne de banque qui lui était proposée redevient libre : elle restait
+            // `suggested`, et « Confirmer les N » le rapprochait. Celle de sa pénalité payée seule reste.
+            BankStatementLine::query()
+                ->where('match_status', BankStatementLineMatchStatus::Suggested)
+                ->where('matched_payment_type', $payment::class)
+                ->where('matched_payment_id', $payment->getKey())
+                ->whereNull('matched_part')
+                ->update([
+                    'match_status' => BankStatementLineMatchStatus::Unmatched,
+                    'matched_payment_type' => null,
+                    'matched_payment_id' => null,
+                    'match_confidence' => null,
+                ]);
 
             activity($this->logName($payment))
                 ->causedBy($caller)

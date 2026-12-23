@@ -3652,7 +3652,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un admin d'agence voit ses loyers personnels d'une autre agence dans les encaissements et les impayés de la sienne
 - Réf : P258.01
-- Statut : validé — les écrans d'argent d'une agence et leur export envoient l'agence affichée, et l'API vérifie que l'appelant y a le droit de lire les paiements (403 sinon) avant de n'y rendre que ceux de cette agence ; « Mes paiements » ne change pas ; garde : registre et tuile égaux pour un administrateur locataire ou bailleur ailleurs
+- Statut : fait · TCK-3188
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentHistory.php:60-110`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-web/src/components/admin/finances/impayes/Impayes.tsx`
 - Constat :
@@ -3666,10 +3666,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : un filtre d'agence sur l'historique, jugé par l'API et envoyé par les écrans d'agence et leur export. « Mes paiements » garde la lecture d'aujourd'hui. Garde : registre et tuile égaux pour un admin locataire ou bailleur ailleurs.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentHistory::select` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), admin de l'agence A, locataire dans B → encaissé de novembre 877 000 au registre (2 lignes) contre 100 000 à la tuile ; impayés : 1 ligne de 888 000 contre 0 à la synthèse ; le compte de l'export rend les 2 mêmes lignes ; en plus bailleur dans B, profil d'admin de A envoyé en `X-Profile-Id`, le registre gagne les 555 000 de ce bail et la tuile reste à 100 000. `filter[agency_id]` est ignoré sans erreur (mêmes lignes). « Relancer », non joué par l'explorateur : l'API donne à l'admin le lien de paiement de sa propre dette (200), puis refuse d'en noter la relance (403) ; écran non joué. Classement : V1, le correctif change des totaux d'argent affichés et exportés, et il faut choisir comment l'agence est donnée (filtre envoyé par l'écran ou profil actif).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : le correctif change les totaux d'encaissés et d'impayés, et l'agence de référence d'un compte à plusieurs profils est à fixer ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : admin de A, locataire et bailleur dans B, 1 432 000 au registre contre 100 000 à la tuile, export de 2 lignes au lieu d'une, aucun 403 → `filter[agency_id]`, jugé par `AgencyPolicy::viewPayments`, est envoyé par « Argent », les impayés de Rapports, la pastille, l'accueil et l'export ; registre et tuile égaux, sans le filtre la lecture ne change pas ; 5 tests API et 68 tests front verts ; ablations : droit retiré 1 rouge, filtre non envoyé 8 rouges.
 
 ### Une caution rendue au locataire s'ajoute au total encaissé du registre au lieu d'en sortir
 - Réf : P258.02
-- Statut : validé — une caution rendue sort du total encaissé et s'affiche à part, sous sa propre clé ; la caution de séjour compte avec les cautions (`deposits_*`) ; garde : registre moins cautions égal à la tuile, avec ces deux types dans le décor
+- Statut : fait · TCK-3190
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Services/Dashboard/CollectedPayments.php:60-65,186-195`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:193-250`, `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx`
 - Constat :
@@ -3682,10 +3683,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : sortir la restitution de `paid_amount`, ou la servir dans une clé à part que l'écran affiche en moins ; compter la caution de séjour dans `deposits_*`. Garde : registre moins cautions égal à la tuile, avec ces deux types dans le décor.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentController::history`, `CollectedPayments` et TCK-2733 ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs) → loyer de 100 000 et caution rendue de 300 000 : registre 400 000, tuile 100 000, `deposits_amount` 0 ; avec une caution de séjour de 50 000 en plus : registre 450 000, tuile 100 000, `deposits_amount` toujours 0. TCK-2733 écrit que la caution rendue n'entre pas dans `deposits_amount`, sans dire ce que devient le total. « Derniers encaissements » lit la même route sans filtre de type (lu, non joué). Classement : V1, la piste change un total d'argent et laisse deux options (retirer la restitution, ou la montrer en moins).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : ce que le total « Payé » compte d'une caution rendue et d'une caution de séjour ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : loyers, cautions, caution de séjour et caution rendue de 300 000, 1 100 000 au registre au lieu de 800 000, et 300 000 « en attente » pour une caution à rendre → `PaymentHistoryTotals` sort la caution rendue des trois montants, la sert dans `deposit_refunds_*`, compte `security_deposit` dans `deposits_*` ; registre moins cautions égal à la tuile ; l'écran dit « hors cautions rendues » ; 9 tests API et 25 tests front verts ; ablation du front : 2 rouges.
 
 ### Un encaissement en euros est additionné aux francs, et le total s'affiche en XOF
 - Réf : P258.03
-- Statut : validé — aucune somme ne mêle deux devises : un total par devise, celle de l'agence d'abord, les autres à la suite, sans conversion ; vaut pour le registre, la tuile, les impayés, la balance âgée, les reversements et les factures de la synthèse ; garde : un loyer en EUR ne change pas le total en XOF
+- Statut : fait · TCK-3192
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Reporting/FinanceSummaryService.php:73-126`, `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:101`
 - Constat :
@@ -3697,6 +3699,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : grouper par devise et rendre le total de la devise de l'agence, avec les autres à part ; `PaymentSupervisionService` groupe déjà ainsi. Garde : un loyer EUR ne change pas le total XOF.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `FinanceSummaryService` et `StoreLeaseRequest` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), agence en XOF, bail en EUR créé par la factory → 100 000 XOF et 1 000 EUR encaissés : 101 000 au registre et à la tuile, `currency` XOF ; joué aussi pour le reste de la synthèse : un impayé de 700 EUR compte 700, un reversement de 300 EUR compte 300, une facture brouillon de 200 EUR compte 200 ; la balance âgée rend de même 700, sans devise. La règle `currency` du bail accepte EUR (règle jouée seule, sans créer de bail par l'API). Nombre d'agences concernées : non mesuré. Classement : V1, calcul de montants, et la place des autres devises à l'écran est un choix de produit.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : somme de montants de devises différentes, et présentation des autres devises à choisir ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : agence en XOF, bail en EUR, 301 050 encaissés au lieu de 300 000, 7 rouges sur 7 (synthèse, balance âgée, PDF, registre) → un montant par devise, celle de l'agence sous les clés d'avant et les autres dans `other_currencies`, sans conversion ; les écrans disent « 300 000 F + 1 000,00 € » ; 7 tests API et 65 tests front verts ; ablation du front : 4 rouges sur 4. Les tableaux de bord restent à l'angle 268.
 
 ### « Encaisser un paiement » depuis « Impayés » laisse l'ancien total dû en tête d'écran
 - Réf : P258.04
@@ -3731,7 +3734,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un filtre « Du / Au » rend des paiements ni dus ni payés dans la période
 - Réf : P258.06
-- Statut : validé — « Du / Au » borne un paiement encaissé, même en partie, par sa date de paiement, et un paiement en attente ou en échec par son échéance ; les deux bornes portent sur la même date ; garde : le loyer de septembre payé en décembre reste hors de novembre, et l'échéance due le 5 novembre y entre
+- Statut : fait · TCK-3194
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payments/PaymentHistory.php:138-161`, `takussan-web/src/components/payments/PaymentsHistoryTable.tsx:65-79`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:112-124`
 - Constat :
@@ -3743,10 +3746,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : juger les deux bornes sur la même date, `(paiement entre) OU (période entre)`. Dire ensuite si les statuts non payés se bornent par `due_date`. Garde : le loyer de septembre payé en décembre reste hors de novembre.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PaymentHistory::select` et `bornesSelonLeStatut` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), filtre du 1er au 30 novembre → le loyer de septembre payé le 10 décembre sort, en `paid` comme en `partially_paid` ; en `pending`, l'échéance due le 5 décembre (période de novembre) sort et celle due le 5 novembre (période d'octobre) manque ; l'acompte de réservation, lu seulement par l'explorateur, est joué : créé en septembre et payé en décembre, il sort aussi. Classement : V1, le correctif change les lignes et les totaux « En attente » et « Échoué », et la piste laisse ouvert le choix entre `due_date` et `period_start`.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : quelles échéances entrent dans les totaux d'une période, et par quelle date borner les statuts non payés ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : loyer de septembre payé en décembre présent en novembre, échéance due le 5 novembre absente, 4 rouges sur 10 → les deux bornes jugent la même date, `paid_at` pour un paiement encaissé même en partie, `due_date` pour le reste (création pour une réservation en attente) ; 28 tests verts, `TimestampDayRangeTest` compris.
 
 ### Deux confirmations simultanées peuvent rapprocher deux lignes de banque du même paiement
 - Réf : P258.07
-- Statut : validé — la confirmation relit le paiement sous `lockForUpdate`, dans un ordre de verrous fixe, et refuse la seconde (`already_reconciled`) ; délier ou ignorer une ligne ne libère le paiement que s'il désigne cette ligne ; garde : ordre des requêtes, et `unmatch` sur l'état double
+- Statut : fait · TCK-3196
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Accounting/ReconciliationManager.php:165-205,328-353,438-460`
 - Constat :
@@ -3757,10 +3761,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : relire le paiement sous `lockForUpdate` dans un ordre fixe, et ne libérer que si le paiement désigne bien la ligne. Garde : l'ordre des requêtes, comme `DoubleEnvoiVerrouilleLaLigneMereTest`, et `unmatch` sur l'état double.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `confirmMatch`, `unmatch`, `ignore` et `releasePayment` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), la confirmation de la ligne B jouée entre la relecture du paiement par A et son écriture (entrelacement simulé dans un seul processus, pas une course entre deux) → les deux passent, les deux lignes restent `confirmed` sur le même paiement, qui désigne A ; les seuls `for update` relevés portent sur `bank_statement_lines` ; délier B met ensuite à nul le rapprochement du paiement alors que A reste `confirmed`. Une course à deux processus reste à jouer. Classement : V1 par prudence, le refus attendu est déjà écrit (`already_reconciled`), mais le verrou et la libération portent sur l'écriture d'un paiement, et la confirmation d'une facture la marque payée.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : le correctif change l'écriture du rapprochement d'un paiement, et d'une facture qu'il solde ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : aucun verrou sur le paiement, délier la seconde ligne de l'état double libère le paiement de la première, 4 rouges sur 5 → confirmation, lot, « délier » et « ignorer » verrouillent les paiements puis les lignes, et une ligne ne libère que le paiement qui la désigne ; 82 tests du rapprochement verts ; trois ablations séparées, 1 rouge chacune. Course à deux processus non jouée.
 
 ### Petites améliorations d'« Argent » et du rapprochement
 - Réf : P258.08
-- Statut : validé — le reste de TCK-3142 : ignorer un paiement libère la ligne de banque qui lui était proposée, et une confirmation, seule ou par lot, refuse un paiement ignoré ; test : la ligne redevient `unmatched`, `confirm-batch` ne la prend plus
+- Statut : fait · TCK-3198
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/admin/reconciliation/reste/pieces.tsx:113-116`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-api/app/Services/Accounting/ReconciliationManager.php:317-353`, `takussan-api/app/Services/Accounting/IgnoredPaymentService.php:72-115`
 - Constat :
@@ -3774,6 +3779,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 76a1da5c4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; trois points d'affichage et de nettoyage sur quatre, le point 3 change ce qui peut être rapproché et reste au porteur ; statut précédent : « retenu · à valider — V7 : la phrase et la jauge d'un mois aux paiements ignorés, l'avis de plafond ; V1 : la ligne proposée d'un paiement ignoré ».
 - Mesure (2026-12-23, 8277c0fea, implementeur) : tests écrits d'abord : 7 rouges (60 % au lieu de 75 % avec 2 ignorés sur 10, « 0 % » pour un mois aux seuls ignorés, aucun avis de plafond dans les quatre places du registre, `match_confidence` à 95 après avoir délié) → les points 1, 2 et 4 tiennent, le compte du mois est inchangé ; 119 tests front et 6 tests API verts ; ablations séparées : 2, 4 et 1 rouges.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « fait · TCK-3142 — reste : (3) V1, la ligne de banque encore proposée d'un paiement ignoré, au porteur ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : la ligne proposée reste `suggested` après l'ignorance et la confirmation passe (200), 2 rouges sur 9 → ignorer rend la ligne `unmatched`, la confirmation seule ou par lot refuse un paiement ignoré (422), qui n'est plus reproposé ni trouvé par la recherche ; 167 tests du rapprochement verts ; ablation de l'exclusion : 1 rouge.
 
 ## Angle 259 — Espace au téléphone de `/app`
 

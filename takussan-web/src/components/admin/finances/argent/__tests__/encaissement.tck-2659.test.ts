@@ -31,6 +31,7 @@ describe('periodeDe (TCK-2659)', () => {
 });
 
 describe('grouperParJour (TCK-2659)', () => {
+  const francs = (montant: number) => [{ currency: 'XOF', montant }];
   const rows = [
     ligne({ date: '2026-11-11T00:00:00Z', paid_amount: 100 }),
     ligne({ date: '2026-11-11T00:00:00Z', paid_amount: 50 }),
@@ -41,16 +42,29 @@ describe('grouperParJour (TCK-2659)', () => {
   it('groupe les lignes consécutives d’un même jour et somme ce qui est encaissé', () => {
     const jours = grouperParJour(rows, { courante: 1, derniere: 1 });
     expect(jours.map((j) => [j.jour, j.lignes.length, j.total])).toEqual([
-      ['2026-11-11', 2, 150],
-      ['2026-11-10', 1, 30],
-      ['2026-11-09', 1, 20],
+      ['2026-11-11', 2, francs(150)],
+      ['2026-11-10', 1, francs(30)],
+      ['2026-11-09', 1, francs(20)],
+    ]);
+  });
+
+  it('une caution rendue reste dans son jour, pas dans son total (P258.02)', () => {
+    const jours = grouperParJour([...rows.slice(0, 2), ligne({ date: '2026-11-11T00:00:00Z', paid_amount: 300, payment_type: 'deposit_refund' })], { courante: 1, derniere: 1 });
+    expect(jours.map((j) => [j.lignes.length, j.total])).toEqual([[3, francs(150)]]);
+  });
+
+  it('le total d’un jour ne mêle pas deux devises, celle de l’agence d’abord (P258.03)', () => {
+    const euros = ligne({ date: '2026-11-11T00:00:00Z', paid_amount: 1_000, currency: 'EUR' });
+    expect(grouperParJour([euros, ...rows.slice(0, 2)], { courante: 1, derniere: 1 }, 'XOF')[0]?.total).toEqual([
+      { currency: 'XOF', montant: 150 },
+      { currency: 'EUR', montant: 1_000 },
     ]);
   });
 
   it('un jour peut-être coupé par la pagination n’a pas de total', () => {
     const jours = grouperParJour(rows, { courante: 2, derniere: 3 });
     expect(jours[0]?.total).toBeNull();
-    expect(jours[1]?.total).toBe(30);
+    expect(jours[1]?.total).toEqual(francs(30));
     expect(jours[2]?.total).toBeNull();
   });
 });

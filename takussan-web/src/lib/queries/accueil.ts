@@ -127,8 +127,8 @@ const ECHEANCES_EN_RETARD = {
 } as const satisfies UsePaymentsHistoryParams;
 
 /** L'échéance la plus en retard : la rangée d'exemple sous le total des impayés. */
-export function useEcheanceLaPlusEnRetard(enabled: boolean) {
-  return usePaymentsHistory({ ...ECHEANCES_EN_RETARD, page: 1, per_page: 1, enabled });
+export function useEcheanceLaPlusEnRetard(agencyId: number, enabled: boolean) {
+  return usePaymentsHistory({ ...ECHEANCES_EN_RETARD, agency_id: agencyId, page: 1, per_page: 1, enabled });
 }
 
 // TCK-2775 — « Relancer tout » lisait ici les échéances à relancer : la lecture vit désormais avec

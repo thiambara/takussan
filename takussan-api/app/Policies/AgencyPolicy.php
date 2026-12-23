@@ -136,6 +136,16 @@ class AgencyPolicy
     }
 
     /**
+     * TCK-3188 (P258.01) — lire les paiements de CETTE agence (`filter[agency_id]` de l'historique et de
+     * l'export du registre) : son personnel, sous un profil actif de cette agence (ADR-0031 § 1) — la
+     * règle qui ouvre déjà ces lignes sans le filtre. Aucune capacité nouvelle.
+     */
+    public function viewPayments(User $user, Agency $agency): bool
+    {
+        return $user->staffAgencyId() === (int) $agency->id;
+    }
+
+    /**
      * TCK-591 §8 — retirer un membre de l'équipe : la capacité `team.remove` DANS l'agence de la
      * route, sous le profil actif de cette agence (contrat strict TCK-146, cf. le docblock de la
      * classe), plus le court-circuit de l'administrateur principal, qui ne peut pas s'enfermer
