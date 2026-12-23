@@ -51,6 +51,8 @@ class ParseBankStatementJob implements ShouldQueue
 
         if (! $media) {
             Log::error("ParseBankStatementJob: no media file for statement #{$this->statementId}");
+            // TCK-3266 (P272.02) — `failed`, et non `processing` à vie : le même fichier se ré-importe.
+            $statement->update(['status' => BankStatementStatus::Failed]);
 
             return;
         }

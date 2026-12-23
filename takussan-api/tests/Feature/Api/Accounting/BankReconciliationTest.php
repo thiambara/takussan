@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\Accounting;
 
 use App\Jobs\Accounting\MatchBankStatementJob;
+use App\Jobs\Accounting\ParseBankStatementJob;
 use App\Models\Agency;
 use App\Models\BankStatement;
 use App\Models\BankStatementLine;
@@ -26,7 +27,10 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\DisqueEnPanne;
 use Tests\Support\LeaseDueFixture;
 use Tests\TestCase;
 
@@ -99,6 +103,66 @@ class BankReconciliationTest extends TestCase
             ]);
 
         $response->assertStatus(422);
+    }
+
+    /**
+     * TCK-3266 (P272.02) — le relevé restait `processing` sans job, et le même fichier était refusé
+     * comme déjà importé : l'agence ne pouvait pas en sortir.
+     */
+    public function test_a_statement_whose_file_is_not_written_can_be_imported_again(): void
+    {
+        Queue::fake();
+
+        $panne = DisqueEnPanne::prive();
+        $this->importerLeReleve()->assertServerError();
+        $this->assertDatabaseCount('bank_statements', 0);
+        $this->assertDatabaseCount('media', 0);
+        Queue::assertNothingPushed();
+
+        $panne->reparer();
+        $this->importerLeReleve()->assertStatus(202);
+        Queue::assertPushed(ParseBankStatementJob::class, 1);
+    }
+
+    /** TCK-3266 — le relevé en échec qu'un ré-import remplace garde son fichier tant que le nouveau n'est pas rangé. */
+    public function test_a_failed_reimport_keeps_the_failed_statement_and_its_file(): void
+    {
+        Queue::fake();
+        $this->importerLeReleve()->assertStatus(202);
+        $ancien = BankStatement::query()->sole();
+        $ancien->update(['status' => BankStatementStatus::Failed]);
+        $fichier = $ancien->getFirstMedia('statement');
+
+        $panne = DisqueEnPanne::prive();
+        $this->importerLeReleve()->assertServerError();
+        $this->assertSame($ancien->id, BankStatement::query()->sole()->id);
+        Storage::disk($fichier->disk)->assertExists($fichier->getPathRelativeToRoot());
+
+        $panne->reparer();
+        $this->importerLeReleve()->assertStatus(202);
+        $this->assertNotSame($ancien->id, BankStatement::query()->sole()->id);
+        $this->assertDatabaseCount('media', 1);
+        Storage::disk($fichier->disk)->assertMissing($fichier->getPathRelativeToRoot());
+    }
+
+    /** TCK-3266 — un relevé sans média (il en reste d'avant) sort de `processing`, donc se ré-importe. */
+    public function test_a_statement_without_media_fails_instead_of_processing_forever(): void
+    {
+        $statement = BankStatement::factory()->create([
+            'agency_id' => $this->agency->id, 'uploaded_by' => $this->admin->id, 'status' => BankStatementStatus::Processing,
+        ]);
+
+        $this->app->call([new ParseBankStatementJob($statement->id), 'handle']);
+
+        $this->assertSame(BankStatementStatus::Failed, $statement->fresh()->status);
+    }
+
+    private function importerLeReleve(): TestResponse
+    {
+        return $this->actingAs($this->admin)->postJson("/api/agencies/{$this->agency->id}/bank-statements", [
+            'file' => UploadedFile::fake()->createWithContent('s.csv', (string) file_get_contents(base_path('tests/fixtures/bank/sample.csv'))),
+            'source_format' => 'csv',
+        ]);
     }
 
     // ─── List & Show ─────────────────────────────────────────────
