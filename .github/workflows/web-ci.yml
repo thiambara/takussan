@@ -166,7 +166,7 @@ jobs:
   #   · `statique`     — tsc et les gardes `check:*` ;
   #   · `lint`         — ESLint, qui durait à lui seul plus de la moitié de l'ancien job unique ;
   #   · `construction` — le build et le poids des routes ;
-  #   · `tests`        — Vitest en matrice de 4 shards, chacun sur son runner ;
+  #   · `tests`        — Vitest en matrice de 6 shards, chacun sur son runner ;
   # les quatre ne dépendent que d'`attestation` et tournent EN MÊME TEMPS. Puis
   #   · `quality`  — l'AGRÉGATEUR, qui porte le nom du check requis de `preview`/`master`
   #     (« Front / Web (ESLint + tsc + Vitest + build) », au caractère près) et rend le verdict.
@@ -335,7 +335,7 @@ jobs:
         # Exactement 1..N : le dénominateur est `strategy.job-total`, pas un chiffre recopié — une
         # liste et un `/4` qui divergent laisseraient un quart des fichiers sans runner, en vert.
         # Le découpage est celui de Vitest (hachage des chemins) : ~480 fichiers par shard.
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     defaults:
       run:
         working-directory: takussan-web
@@ -382,7 +382,7 @@ jobs:
             fi
           done
 
-      # ADR-0063 — lint, types, gardes, build et les 4 shards sont verts sur cet arbre : le nom de
+      # ADR-0063 — lint, types, gardes, build et les shards sont verts sur cet arbre : le nom de
       # l'artefact en est la preuve, son contenu dit qui l'a déposé. Sans nom (attestation en échec),
       # rien à déposer ; sur un arbre déjà attesté, rien non plus — redéposer prolongerait sans fin
       # la validité de 7 jours qui borne la dérive. `if:` sans fonction de statut = `success()` :

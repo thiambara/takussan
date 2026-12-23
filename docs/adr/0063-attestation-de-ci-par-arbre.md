@@ -228,6 +228,39 @@ ni `--coverage` (la forme que `check-ci-attestation.mjs` laisse passer). Prix : 
 de la suite, la nuit seulement. Écartés : 12 Go (repousse une limite qui grandit avec la suite), et
 laisser la carte vieillir.
 
+#### Amendement du 2026-12-23 (TCK-3096) — une seule exécution, en six parts, et deux verdicts
+
+**Contexte.** Au 2026-12-23, `lint-and-test` dure 23 min et `couverture` 39 min 43 (run 49877605709) : la même suite
+de 18 527 tests, jouée deux fois, chacune sur un runner. Deux coûts dominaient sans rien éprouver : PHPUnit relève et
+range PCOV après **chaque test**, alors que le cliquet ne lit qu'un total ; et chaque processus rejouait ~400 migrations.
+
+- **`tests`** joue la suite **une fois**, en matrice `part: [1..6]`. `bin/shard-tests.php` répartit les fichiers, chaque
+  runner les joue en `--parallel`. Il tourne dès que l'**un** des deux volets manque d'attestation.
+- **La couverture se relève une fois par processus** (`Tests\Support\RawCoverage`, variable `COUVERTURE_BRUTE`) et se
+  réunit dans `couverture` par `bin/merge-coverage.php`, qui sort en 1 si une part manque ou est vide. Les lignes
+  exécutables viennent de l'analyse statique de PHPUnit : le dénominateur est le même, à l'ordre de chargement des classes près (mesure plus bas).
+- **`lint-and-test`** devient l'agrégateur de `tests` et de `style` (Pint, garde Spatie) ; **`couverture`** ne joue plus de
+  test. Les deux gardent leur nom, requis par la protection, et leur attestation. Les deux tournent sous
+  `!cancelled()` et lisent `needs.tests.result` : une part rouge les rend rouges, jamais *skipped*.
+- **`carte-d-impact`** reprend l'exécution séquentielle de la nuit, seule à savoir quel test joue quelle ligne.
+
+**Ce que ça remplace plus haut.** « `couverture` rejoue la suite » (amendements TCK-637 et TCK-2951) n'est plus vrai. Le
+prix : une suite rouge ne rend plus de couverture, et le cliquet attend les tests.
+
+**Mesure** (PR #1757) : run 51218027432, runners à 4 cœurs, contre 49877605709.
+
+| | Avant | Après |
+|---|---|---|
+| `lint-and-test` rendu après | 23 min | 7 min |
+| `couverture` rendue après | 40 min | 8 min |
+| Tests joués | 18 527 | 18 540 (les 13 ajoutés par le ticket) |
+| Couverture | 97,0 % (83 962 / 86 592) | 97,0 % (83 958 / 86 590) |
+
+Les quatre lignes couvertes d'écart, comparées clover à clover : deux sont une constante de classe que PHP replie ou non
+selon que sa classe est déjà chargée ; une ne se joue que hors des heures calmes, et les deux runs n'avaient pas la même
+heure ; une dépend de l'ordre, lu sur le disque, de deux écouteurs du même événement. L'ancien harnais, joué à la même
+heure sur les mêmes classes, rend les mêmes comptes que le nouveau.
+
 ### 5. Le front : Vitest en shards, un agrégateur qui juge et atteste
 
 #### Amendement du 2026-11-16 (TCK-2950) — quatre shards et un job statique en parallèle, le check requis devient l'agrégateur
@@ -285,6 +318,17 @@ parts égales : 480/480/480/479 fichiers au 2026-11-16 ; rapporté aux durées p
 43921607586, le temps de tests par shard va de 284 à 335 s (écart max/moyenne ≈ 6 %). La mise en place,
 qui domine, suit le nombre de fichiers. Le chemin critique attendu est `statique` (~8-9 min), non un
 shard. **À mesurer en CI (TCK-2950, AC1)**, et cette mesure tranche, pas ce paragraphe.
+
+#### Amendement du 2026-12-23 (TCK-3096) — `statique` se sépare en trois
+
+`statique` durait 12 min (run 50056181773), dont ESLint 325 s, le build 238 s et `tsc` 120 s, l'un après l'autre : il était
+le chemin critique, pas les shards. **`lint`** (ESLint, `--concurrency=auto`) et **`construction`** (build, poids des routes)
+en sortent, en parallèle ; `statique` garde `tsc` et les gardes. L'agrégateur `quality` juge les quatre. Lire « `statique` et
+`tests` », plus haut, comme « les quatre jobs lourds ».
+
+**Mesure** (PR #1757) : run 51218027537 contre 50056181773. Verdict du front en 8 min 30 au lieu de 12 min 35 ; ESLint 3 min 44, build
+4 min 11, `tsc` et gardes 2 min 07, installation comprise. 18 919 tests avant et après, part pour part. Les shards Vitest
+(5 min 20 à 7 min 45) étant devenus le chemin critique, la matrice passe de quatre à **six**.
 
 ## Conséquences
 

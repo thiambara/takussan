@@ -19,8 +19,8 @@ use SebastianBergmann\CodeCoverage\Filter;
  * (1 220 s sans, 2 334 s avec, run 49877605709). Ici, PCOV démarre à l'amorçage, son relevé brut s'écrit à
  * l'extinction du processus, et `bin/merge-coverage.php` réunit ceux de tous les runners.
  *
- * L'analyse des lignes exécutables reste celle de php-code-coverage : même dénominateur qu'avant. Le
- * numérateur compte en plus ce qui tourne hors d'un test (`setUpBeforeClass`, fournisseurs de données).
+ * L'analyse des lignes exécutables reste celle de php-code-coverage : 86 590 lignes au lieu de 86 592 (une
+ * constante de classe repliée à la compilation selon que sa classe est déjà chargée). Le numérateur compte en plus ce qui tourne hors d'un test (`setUpBeforeClass`, fournisseurs de données).
  *
  * La carte d'impact, elle, a besoin de l'attribution : elle garde son exécution séquentielle, la nuit.
  */
