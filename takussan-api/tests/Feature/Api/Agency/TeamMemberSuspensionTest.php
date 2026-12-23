@@ -24,6 +24,7 @@ use App\Services\Model\DocumentShareLinkService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Activitylog\Models\Activity;
 use Tests\ApiTestCase;
 use Tests\Concerns\CreatesAgencyMembers;
@@ -124,6 +125,78 @@ class TeamMemberSuspensionTest extends ApiTestCase
             ->assertOk()
             ->assertJsonPath('data.profiles.0.status', 'active');
         $this->assertSame('active', $profile->fresh()->status->value);
+    }
+
+    /** @return list<array{0: string}> */
+    public static function routesDeSuspension(): array
+    {
+        return [['agencies.team.suspend'], ['profiles.agent.suspend']];
+    }
+
+    /** TCK-3214 (P262.09) — les deux routes de suspension d'un agent, jugées par le même service. */
+    private function suspendreParLaRoute(string $route, User $target): TestResponse
+    {
+        $profile = AgentProfile::query()->where('user_id', $target->id)->where('agency_id', $this->agencyA->id)->sole();
+
+        return $route === 'profiles.agent.suspend'
+            ? $this->patchJson("/api/profiles/{$profile->id}/suspend")
+            : $this->suspend($target);
+    }
+
+    #[DataProvider('routesDeSuspension')]
+    public function test_les_deux_routes_coupent_les_jetons_et_ecrivent_le_meme_journal(string $route): void
+    {
+        $agent = $this->agencyAgent($this->agencyA);
+        $agent->createToken('session');
+
+        $this->actingAsApi($this->adminA);
+        $this->suspendreParLaRoute($route, $agent)->assertOk();
+
+        $this->assertSame('suspended', AgentProfile::query()->where('user_id', $agent->id)->sole()->status->value);
+        $this->assertSame(0, $agent->tokens()->count());
+        $this->assertSame(1, Activity::query()->where('event', 'team_member_suspended')->sole()->properties['tokens_revoked']);
+
+        // Une seconde fois : rien à suspendre, sur l'une comme sur l'autre.
+        $this->suspendreParLaRoute($route, $agent)->assertStatus(422)->assertJsonPath('code', 'team.nothing_to_suspend');
+    }
+
+    #[DataProvider('routesDeSuspension')]
+    public function test_les_deux_routes_gardent_les_jetons_qui_servent_une_autre_agence(string $route): void
+    {
+        $agent = $this->agencyAgent($this->agencyA);
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $this->agencyB->id, 'status' => 'active']);
+        $agent->createToken('session');
+
+        $this->actingAsApi($this->adminA);
+        $this->suspendreParLaRoute($route, $agent)->assertOk();
+
+        $this->assertSame(1, $agent->tokens()->count());
+    }
+
+    #[DataProvider('routesDeSuspension')]
+    public function test_les_deux_routes_refusent_soi_meme_et_l_administrateur_principal(string $route): void
+    {
+        $principal = $this->agencyAdmin($this->agencyA);
+        $this->agencyA->update(['primary_admin_id' => $principal->id]);
+        foreach ([$principal, $this->adminA] as $membre) {
+            AgentProfile::factory()->create(['user_id' => $membre->id, 'agency_id' => $this->agencyA->id, 'status' => 'active']);
+        }
+
+        $this->actingAsApi($this->adminA);
+        $this->suspendreParLaRoute($route, $this->adminA)->assertStatus(422)->assertJsonPath('code', 'team.suspension_self');
+        $this->suspendreParLaRoute($route, $principal)->assertStatus(422)->assertJsonPath('code', 'team.suspension_primary_admin');
+
+        $this->assertSame(0, AgentProfile::query()->where('agency_id', $this->agencyA->id)->where('status', 'suspended')->count());
+    }
+
+    #[DataProvider('routesDeSuspension')]
+    public function test_les_deux_routes_reservent_la_suspension_d_un_admin_aux_admins(string $route): void
+    {
+        $coAdmin = $this->agencyAdmin($this->agencyA);
+        AgentProfile::factory()->create(['user_id' => $coAdmin->id, 'agency_id' => $this->agencyA->id, 'status' => 'active']);
+
+        $this->actingAsApi($this->agentWith($this->agencyA, Capability::TeamSuspend, Capability::TeamInvite));
+        $this->suspendreParLaRoute($route, $coAdmin)->assertForbidden()->assertJsonPath('code', 'team.admin_suspension_reserved');
     }
 
     public function test_un_membre_d_une_autre_agence_ne_se_suspend_pas_ici(): void
