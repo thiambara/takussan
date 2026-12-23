@@ -6369,7 +6369,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Pendant une fenêtre de maintenance, la confirmation d'un loyer payé est refusée au fournisseur, sans trace
 - Réf : P276.05
-- Statut : validé — en lecture seule, `api/webhooks/*` des fournisseurs passe et se traite comme d'ordinaire ; en arrêt complet, l'appel est refusé en 503 mais écrit au journal des webhooks, marqué refusé pour maintenance, pour être rejoué par le geste existant une fois la fenêtre levée ; un nouvel essai du fournisseur et un rejeu du même appel ne soldent qu'une fois ; tests, par mode : webhook signé → échéance soldée, ou 503 et ligne rejouable, puis rejeu → soldée une seule fois, signature fausse toujours refusée
+- Statut : fait · TCK-3320
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Admin/MaintenanceService.php:144-165`, `takussan-api/bootstrap/app.php` (`MaintenanceMode` en tête du groupe `api`), `takussan-api/routes/api/payments.php:50`
 - Constat :
@@ -6383,6 +6383,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : laisser passer `api/webhooks/*`, ou au moins journaliser l'appel refusé pour le rejouer. À trancher : une maintenance en `down` peut vouloir figer la base. Test, par mode : webhook signé pendant la fenêtre → échéance soldée, ou ligne rejouable.
 - Mesure (2026-12-23, 700d094c5, mesureur) : relu `shouldBlock`, `JournalizeIncomingWebhook` (posé sur la route, donc après la fenêtre) et les appelants de `verifyTransaction` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 8 à 10 sur 8 cœurs), checkout Wave simulé ouvert avant la fenêtre, puis webhook signé → en `read_only` et en `down` 503, échéance toujours `late`, zéro ligne dans `integration_webhook_logs` ; sans fenêtre 200, `paid`, une ligne. L'état d'envoi des SMS rend 503 aussi. `WebhookReplayer::replay` part d'une ligne du journal (lu) : rien à rejouer, ce qui lève le « à vérifier ». La vérification n'est appelée que par des contrôleurs (`grep`), jamais par une tâche. Le nouvel essai du fournisseur n'est pas mesuré. Le constat tient. Classement : V1, laisser passer le webhook écrit un paiement pendant la maintenance ; passer ou journaliser pour rejouer reste à trancher, et TCK-218 veut 503 hors `api/admin/*`.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 84 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V1 : solder une échéance pendant une fenêtre, et en `down`, choix d'exploitation ».
+- Mesure (2026-12-23, 7c022ea29, implementeur) : test écrit puis joué sur l'ancien code, checkout Wave ouvert avant la fenêtre → 503 dans les deux modes, aucune ligne au journal (5 rouges) ; après `WebhookPendantUneMaintenanceTest` 5 verts (42 assertions), 165 tests voisins verts ; quatre mutants rouges ; front `paiements` 17 verts
 
 ### Un membre écarté d'une agence se voit refuser aussi ses gestes personnels, loyer compris, tant que l'écran garde l'ancien espace
 - Réf : P276.06
