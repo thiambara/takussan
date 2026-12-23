@@ -20063,6 +20063,7 @@
           "rattachee": "{count, plural, =0 {Traitée} one {Traitée, # paiement rattaché} other {Traitée, # paiements rattachés}}",
           "rejetee": "Refusée à la vérification",
           "echec": "Erreur au traitement",
+          "maintenance": "Refusée pendant une maintenance, à rejouer",
           "recue": "Reçue, pas encore traitée",
           "code": "Code renvoyé : {code}"
         },

@@ -2,6 +2,8 @@
 
 namespace App\Services\Admin;
 
+use App\Exceptions\ApiError;
+use App\Http\Middleware\MaintenanceMode;
 use App\Http\Resources\Bases\BaseResource;
 use App\Models\MaintenanceWindow;
 use App\Models\User;
@@ -145,6 +147,14 @@ class MaintenanceService
      */
     private const AUTH_EXEMPT = ['POST api/auth/login', 'GET api/auth/me', 'POST api/auth/two-factor/step-up'];
 
+    /** Les appels des fournisseurs : un paiement confirmé, un message remis. Aucun n'est une écriture d'utilisateur. */
+    private const WEBHOOKS = 'api/webhooks/';
+
+    /**
+     * P276.05 (TCK-3320) — en lecture seule, un webhook se traite comme d'ordinaire : le locataire a payé, refuser la
+     * nouvelle ne ferait que la perdre. En arrêt complet il est refusé, mais après son écriture au journal
+     * ({@see MaintenanceMode}).
+     */
     public function shouldBlock(string $method, string $path): bool
     {
         if ($path === 'api/maintenance/status' || str_starts_with($path, 'api/admin')) {
@@ -164,7 +174,15 @@ class MaintenanceService
             return true;
         }
 
-        return $window->mode === 'read_only' && in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true);
+        return $window->mode === 'read_only'
+            && in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+            && ! str_starts_with($path, self::WEBHOOKS);
+    }
+
+    /** Le refus d'une fenêtre, le même pour un utilisateur et pour un fournisseur. */
+    public function refusal(): ApiError
+    {
+        return (new ApiError(503, 'maintenance.in_progress'))->with(['maintenance' => $this->status()]);
     }
 
     /**
