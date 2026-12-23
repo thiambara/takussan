@@ -30,7 +30,7 @@ Réf : **P258.08** du fichier de pistes, `validé` en partie (V7).
 
 ## Décision du porteur
 
-validé — (1) la part rapprochée se calcule sans les paiements ignorés, et un mois qui n'a que des ignorés n'affiche pas de pourcentage mais leur nombre ; (2) le registre d'« Argent » affiche, quand `meta.truncated` est vrai, le même avis de plafond que `PaymentsHistoryTable` ; (4) délier une ligne vide son `match_confidence` ; aucun montant ni total ne change
+validé — (1) la part rapprochée se calcule sans les paiements ignorés, et un mois qui n'a que des ignorés n'affiche pas de pourcentage mais leur nombre ; (2) le registre d'« Argent » affiche, quand `meta.truncated` est vrai, le même avis de plafond que `PaymentsHistoryTable` ; (4) délier une ligne vide son `match_confidence` ; aucun montant ni total ne change ; reste : (3) V1, la ligne de banque encore proposée d'un paiement ignoré, au porteur
 
 ## Reste à faire
 
