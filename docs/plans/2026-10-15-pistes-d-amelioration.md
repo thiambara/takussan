@@ -8441,7 +8441,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un message secouru par SMS reste « envoyé » pour toujours, même refusé par l'opérateur ou retenu pour la nuit
 - Réf : P253.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : l'état qu'un SMS retenu pour la nuit prend à l'écran
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Pont/Canaux/Sms.php:38-62,91-94`, `takussan-api/app/Services/Notifications/Sms/Dlr/DlrReportApplier.php`, `takussan-api/app/Services/Pont/AccusesDuPont.php`
 - Constat :
@@ -8451,10 +8451,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `SendDeferredSmsJob` ne relit pas l'opposition (lu) : un STOP reçu dans la nuit n'arrête pas ce SMS (déduit, à vérifier).
   - Établi comment : lu ; le report de nuit est mesuré.
 - Piste : appliquer les accusés SMS aux relais par (fournisseur, identifiant), donner au report un statut propre, et relire l'opposition au départ différé. Test : accusé `failed` d'un SMS du pont → relais `echec`.
+- Mesure (2026-12-23, e7c7be552, mesureur) : relu `Canaux/Sms.php`, `DeliveryAttemptUpdater`, `AccusesDuPont` et `SendDeferredSmsJob`, inchangés ; test temporaire (retiré, charge 7,27 / 5,71 / 5,86 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` en échec sûr, puis le vrai routeur SMS sur le pilote `log` : de jour, l'accusé `failed` appliqué par `DeliveryAttemptUpdater`, l'écrivain commun des routes d'accusés SMS → tentative `failed`, relais toujours `envoye` ; à 23 h 30 → relais `envoye`, `sent_at` 23:30, ni identifiant ni motif ; STOP dans la nuit, puis `SendDeferredSmsJob` joué à 6 h 30 → le SMS part (ce point était déduit), le relais ne change pas → le constat tient en entier. Relevé en plus (lu) : un `failed` appliqué à un relais SMS par `AccusesDuPont` lancerait le repli « après `sms` », qui n'a plus de canal et écrirait un second relais `non_envoye`. Classement : V7, le statut propre au report est un état et un texte neufs à l'écran de l'agent ; les deux autres parties suivent ADR-0132 (§ 4, le statut du relais suit les accusés et rien ne part vers un numéro opposé) et relèveraient de A1 seules, mais l'entrée ne se scinde pas ici.
 
 ### Qui rejoint le fil en écrivant sur WhatsApp ne reçoit pas le lien du geste que le fil attend de lui
 - Réf : P253.10
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/PontEntrant.php:115-138`, `takussan-api/app/Services/Pont/LiensDAction.php:124-161`
 - Constat :
@@ -8464,10 +8465,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Une fois jointe ainsi, « Joindre » lui est refusé (`pont.already_joined`, lu) : l'agence ne peut pas provoquer le lien.
   - Établi comment : lu, puis mesuré.
 - Piste : mettre le job en file quand un message entrant fait passer la personne à « jointe » ; il est déjà idempotent (un lien vivant n'est pas réémis). Test : ce cas, puis un second message sans second lien.
+- Mesure (2026-12-23, e7c7be552, mesureur) : relu `PontEntrant::dansLeFil` et `LiensDAction::aLaJonction`, inchangés ; `grep` d'`EmettreLesLiensALaJonction::dispatch` dans `app/` → deux appels, `AccordDuPont` et `InvitationsDuPont` ; test temporaire (retiré, charge 7,27 / 5,71 / 5,86 sur 8 cœurs) sur `SceneDuPont`, par le webhook WhatsApp signé : `visit.rescheduled` attend le bailleur, non joint → 0 lien ; son message WhatsApp entre dans ce fil → `joint`, toujours 0 lien ; « Joindre » → 422 `pont.already_joined` ; témoin, le même job lancé à la main → 1 lien, et toujours 1 après un second lancement → le constat tient. Classement : A1, ADR-0132 § 4 dit jointe la personne dont le dernier message est arrivé par WhatsApp, et § 5 émet le lien « à l'accord ou à la jonction » ; le correctif attendu met ce job en file, après le COMMIT, quand un message entrant fait passer la personne de non jointe à jointe dans ce fil, et à ce passage seulement. Le numéro auquel part le lien reste celui d'aujourd'hui : c'est l'objet de P253.04, pas de celle-ci.
 
 ### La légende d'une photo reçue est perdue, une réaction crée un prospect vide, et la photo envoyée par l'agent ne part pas sans qu'on le lui dise
 - Réf : P253.11
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que l'écran dit d'une pièce non relayée, et le sort d'une réaction
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Pont/Canaux/WhatsappCloud.php:455-476`, `takussan-api/app/Services/Pont/PontEntrant.php:115-138,165-205`, `takussan-api/app/Http/Resources/MessageResource.php:224`
 - Constat :
@@ -8476,10 +8478,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - En sortie, seul un `text` est relayé (ADR-0132 § 4). mesuré : une photo de l'agent vers une personne jointe → aucun envoi, et le message ne porte pas la clé `relays`. Rien à l'écran ne dit qu'elle n'est pas partie (lu), alors que l'ADR annonce des médias « signalés, pas relayés ».
   - Établi comment : lu, puis mesuré ; l'effet dans un fil est lu.
 - Piste : lire la légende comme texte du message et garder l'avis pour la pièce ; ignorer les réactions ; dire sous une pièce envoyée qu'elle n'est lisible que dans Takussan pour les personnes jointes (texte à valider). Relayer les médias reste hors sujet.
+- Mesure (2026-12-23, e7c7be552, mesureur) : relu `WhatsappCloud::normaliser`, `PontEntrant` et `MessageResource`, inchangés ; test temporaire (retiré, charge 7,27 / 5,71 / 5,86 sur 8 cœurs) sur `SceneDuPont`, par le webhook WhatsApp signé : image avec légende d'un numéro inconnu → prospect au message `null` ; réaction d'un autre inconnu → second prospect au message `null`, les deux comptés « à traiter » ; les mêmes d'un bailleur connu → deux avis `pont.media_non_relaye` (`image`, `reaction`), sans la légende (l'effet dans un fil était seulement lu) ; en sortie, sur `FauxCanal`, une personne jointe : un texte part, une photo légendée envoyée par la route (201) → aucun envoi, et pas de clé `relays` dans la page de l'agent ; `PontDuMessage` ne rend alors rien (lu) → le constat tient. Classement : V7, la mention sous une pièce envoyée est un texte neuf que la piste donne elle-même « à valider » ; ADR-0132 § 1 ne dit rien ni de la légende ni des réactions.
 
 ### Petites améliorations
 - Réf : P253.12
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : le libellé du bouton, la sortie d'un compte sans e-mail, et si un message devient un code mobile
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Pont/Canaux/WhatsappCloud.php:74,412`, `takussan-api/app/Services/Pont/GestesParLien.php:253-264`, `takussan-api/app/Services/Notifications/Whatsapp/CloudApiWhatsappDriver.php:160`, `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:334`, `takussan-api/app/Jobs/NotifyNewMessageJob.php`
 - Constat :
@@ -8490,3 +8493,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le retrait des canaux mobiles pour une personne jointe est sans effet : `MessageReceived` et `MessageMention` ne sont pas des codes mobiles (lu, `NotificationCode::mobile()`). mesuré : préférences WhatsApp et SMS allumées, personne non jointe → `mail` seul. Le contexte d'ADR-0132 et l'AC5 de TCK-2981 affirment l'inverse.
   - Établi comment : lu, et mesuré là où c'est écrit.
 - Piste : dater la fenêtre par l'horodatage du fournisseur, borné à maintenant ; ajouter le créneau à la projection ; raccourcir le libellé et le rendre dans la langue du destinataire ; proposer à un compte sans e-mail la connexion par son numéro ; corriger l'ADR, ou décider que ces codes deviennent mobiles.
+- Mesure (2026-12-23, e7c7be552, mesureur) : relu les cinq fichiers cités, inchangés ; test temporaire (retiré, charge 7,27 / 5,71 / 5,86 sur 8 cœurs) sur `SceneDuPont` : message daté du 2025-11-18 → la fenêtre passe de fermée à ouverte ; intervention avec `scheduled_at` → projection sans créneau (titre, catégorie, priorité, quartier, ville) ; invitation d'un bailleur en anglais par un agent en français → texte anglais, bouton « Accepter les messages » (ce point était lu) ; `NotificationCode::mobile()` → faux pour `MessageReceived` et `MessageMention`, et `CodedNotification::via` n'ouvre le mobile que si ce code l'est (lu) ; `php -r` → 21 caractères, coupés à « Accepter les message » ; `ForgotPasswordPasswordResetRequest` exige `email` (lu) → les cinq points tiennent. Deux précisions : la coupe ne vaut que pour l'invitation envoyée dans la fenêtre, le gabarit n'envoyant pas de libellé ; la page du mot de passe oublié propose déjà le code SMS, mais seulement si `phone_login` est ouvert, et il est fermé par défaut. Le refus de Meta après un webhook en retard n'a pas été mesuré. Classement : V7, un libellé neuf, une sortie neuve après le geste, et le choix entre corriger l'ADR et rendre ces codes mobiles ; le créneau (ADR-0132 § 5) relèverait de A1 seul, mais l'entrée ne se scinde pas ici.
