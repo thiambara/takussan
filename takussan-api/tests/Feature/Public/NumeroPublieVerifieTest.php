@@ -154,6 +154,7 @@ class NumeroPublieVerifieTest extends TestCase
         $user = User::factory()->make(['phone' => self::NUMERO, 'phone_verified_at' => null]);
         $user->secondary_phone = self::SECOND;
         $user->secondary_phone_verified_at = null;
+        $user->secondary_phone_on_listings = true;
         $this->assertNull($user->numeroPrincipalPublic());
         $this->assertNull($user->numeroSecondairePublic());
 
@@ -161,6 +162,10 @@ class NumeroPublieVerifieTest extends TestCase
         $user->secondary_phone_verified_at = now();
         $this->assertSame(self::NUMERO, $user->numeroPrincipalPublic());
         $this->assertSame(self::SECOND, $user->numeroSecondairePublic());
+
+        // TCK-3326 — vérifié mais non choisi pour les annonces : il n'est pas servi.
+        $user->secondary_phone_on_listings = false;
+        $this->assertNull($user->numeroSecondairePublic());
 
         $user->phone = '';
         $this->assertNull($user->numeroPrincipalPublic());
@@ -250,7 +255,7 @@ class NumeroPublieVerifieTest extends TestCase
             'phone_verified_at' => null,
             'phone_whatsapp' => true,
         ]);
-        $user->forceFill(['secondary_phone' => self::SECOND, 'secondary_phone_verified_at' => null, 'secondary_phone_whatsapp' => true])->save();
+        $user->forceFill(['secondary_phone' => self::SECOND, 'secondary_phone_verified_at' => null, 'secondary_phone_whatsapp' => true, 'secondary_phone_on_listings' => true])->save();
         AgentProfile::factory()->create(['user_id' => $user->id, 'agency_id' => $agence->id]);
 
         $commun = ['user_id' => $user->id, 'type' => 'apartment', 'contract_type' => 'rent', 'price' => 350000];
