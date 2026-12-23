@@ -332,7 +332,7 @@ voie d'écriture (angle 13, puis 47).
 | 253 | Pont WhatsApp et SMS et liens d'action (`takussan-api/app/Services/Pont`, ADR-0132) : signature et expiration des liens, rejeu d'un même geste, message entrant rattaché au mauvais fil, échec d'envoi que l'écran ne dit pas | fait |
 | 254 | Console `/super-admin` refondue (`takussan-web/src/components/admin/super`, `takussan-api/app/Services/Admin`, ADR-0142 et ADR-0144) : gestes montrés à un niveau que l'API refuse, routes de la console atteignables hors d'elle, impersonation en lecture seule et ses écritures | fait |
 | 255 | Collecte et réclamations du radar (`takussan-api/app/Services/Radar`, `takussan-api/app/Jobs/Radar`, ADR-0143) : reprise d'un job interrompu, doublons d'annonces, rétention des données collectées, relances envoyées deux fois ou après un refus | fait |
-| 256 | Référencement et pages de lieu (`takussan-api/app/Services/Seo`, `takussan-api/app/Services/Places`, `takussan-web/src/app/[locale]/(public)`, ADR-0141) : canoniques, `hreflang`, plan du site, indexation des pages vides et biens dépubliés encore exposés | à faire |
+| 256 | Référencement et pages de lieu (`takussan-api/app/Services/Seo`, `takussan-api/app/Services/Places`, `takussan-web/src/app/[locale]/(public)`, ADR-0141) : canoniques, `hreflang`, plan du site, indexation des pages vides et biens dépubliés encore exposés | fait |
 | 257 | Listes et fiches qui partagent la règle « qui peut lire » (ADR-0138) et gestes de fiche lus sur l'API (ADR-0139) : contrôleurs et écrans restés hors des deux patrons, bouton offert puis refusé, ou geste permis que la fiche ne montre pas | à faire |
 | 258 | Finances et rapprochement (`takussan-web/src/components/admin/finances`, `takussan-web/src/components/admin/reconciliation`, `takussan-api/app/Services/Payments`) : totaux de l'écran face à ceux de l'API, écritures concurrentes, arrondis XOF et rapprochement rejoué | à faire |
 | 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | à faire |
@@ -342,6 +342,7 @@ voie d'écriture (angle 13, puis 47).
 | 263 | Compte bloqué ou supprimé face aux voies qui n'emploient ni session ni jeton d'API : liens porteurs (`GestesParLien`, `LeasePaymentLinkService`, invitations, alertes), jobs et balayages planifiés qui agissent ou écrivent en son nom, règles qui lisent le profil sans lire `users.status` (`PrimaryPropertyContact::joignable`, `AccountTokenRevoker`), hors du pont : geste encore accepté, envoi encore fait — né de P253.05 | à faire |
 | 264 | Routes `GET` qui écrivent hors journal de consultation et jeton (`firstOrCreate`, `updateOrCreate`, `increment`, `save` atteints depuis `index` ou `show` sous `takussan-api/app/Http/Controllers` et `takussan-api/app/Services`), sous un jeton ordinaire, un lien porteur ou sans session : ligne créée par une simple ouverture, compte faussé, écriture par un robot ou un préchargement, deux lectures simultanées en conflit — né de P254.01 | à faire |
 | 265 | Publication pour l'annonceur et mandat du radar (`RadarPublisher`, `RadarMandate`, `RadarMandateTakeBack`, `AdvertiserProvisioner`, `RadarPhotoReserve` sous `takussan-api/app/Services/Radar`, ADR-0079) : double publication d'un même bien, photos copiées puis transaction défaite, compte ou espace créé à moitié, reprise des biens par l'annonceur pendant qu'un visiteur réserve ou écrit, bien resté en ligne après un refus — né de l'angle 255, qui ne les a pas relevés | à faire |
+| 266 | Indice des prix demandés (`takussan-api/app/Services/Market/IndiceDesPrix.php`, `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php`, `takussan-web/src/components/public/indice`, ADR-0141 § 3) : cases sous le seuil révélées par recoupement, mois figé avant ses dernières annonces ou jamais rattrapé, biens de test, doublons ou loyers à la nuit comptés, quartier fusionné ou refusé après coup, écart entre la page, l'historique et le CSV — né de l'angle 256, qui ne l'a pas relevé | à faire |
 
 
 ---
@@ -3311,3 +3312,94 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : poser le même `backoff()` que les voisins ; vider le texte des relances en même temps que celui de leur message d'accord ; replier `www.` pour les seuls hôtes que les adaptateurs déclarent, sans rendre méconnaissables les empreintes déjà écrites.
 - Mesure (2026-12-23, 9cea0e286, mesureur) : trois points relus et mesurés, test temporaire (retiré, charge 6 à 11 sur 8 cœurs) : (1) `PublishClaimedRadarListings` a `retryUntil()` sans `backoff()`, les cinq autres jobs à fenêtre l'ont ; une panne durable forcée, avec un worker sans délai → 25 exécutions sur 25 essais sans que l'horloge avance, job toujours en file, malgré trois essais au plus (ce point était déduit) ; (2) après un refus par le lien puis `radar:purge`, le texte de la relance reste ; celui de l'accord reste aussi tant que sa preuve est gardée, et il est vidé au passage joué 1 200 jours plus tard, pas celui de la relance ; (3) `canonicalUrl()` rend deux URL avec et sans `www.`, et l'adaptateur d'Expat-Dakar déclare les deux hôtes ; que le site serve les deux n'a pas été vérifié → les trois points tiennent. Classement : V3 pour le point 2 ; le point 1 relèverait de A1 seul (motif écrit dans `PrepareRadarListingPhotos`), mais l'entrée ne se scinde pas ici.
 - Mesure (2026-12-23, 9d55e4841, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; points 1 et 3 seulement, le point 2 touche à des données personnelles et reste au porteur ; statut précédent : « retenu · à valider — V3 : effacement du texte des relances, qui porte un lien personnel ».
+
+## Angle 256 — Référencement et pages de lieu
+
+*Exploré le 2026-12-23 sur `pre-dev` 4c33ff331, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : ADR-0141, TCK-3021, TCK-3022, TCK-3026 et TCK-3028 ; côté API, `app/Services/Places` (sauf `BrouillonDeTexteDeLieu`), `app/Services/Seo`, `PublicPlaceController`, `AdminPlaceTextController`, `GeoNeighborhoodModeration`, `EtatPublicDuBien`, `PropertyPublicCacheObserver` et les deux jobs de notification ; côté front, les pages `/places`, la fiche publique, la liste, `proxy.ts`, `robots.ts`, les sources du sitemap, `canonique.ts`, `alternates.ts`, `fil-d-ariane*.ts` et `jsonld-lieu.ts`. Mesures : trois tests PHP et un test vitest temporaires, retirés, sur la base de test (charge 4 à 5 sur 8 cœurs) ; API doublée dans le test du front. Limites : aucun appel à IndexNow n'a été joué, même simulé ; aucune page n'a été servie par un serveur Next ; la base de dev n'a aucun texte de lieu ni aucune location à la nuit publiée. Non relevés : le calcul de l'indice des prix, le contenu des guides, les pages d'agence et d'agent au-delà de leur métadonnée.*
+
+*Sans défaut relevé (lu) : la fiche d'un brouillon, d'un bien privé, de test ou en attente rend 404 (mesuré) ; la canonique et les `hreflang` d'une page de lieu dérivent du même chemin ; les seuils d'indexation ne sont écrits que dans l'API ; l'hôte de préproduction pose `noindex` sur toute page que voit le proxy ; un bien remis en ligne peut répondre 410 pendant 5 minutes au plus, limite déjà écrite dans TCK-3022.*
+
+### Un lieu dont seul le texte anglais est publié est annoncé au sitemap en trois langues, alors que deux de ses pages sont en `noindex`
+- Réf : P256.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Public/PublicPlaceController.php:75-150`, `takussan-api/app/Http/Controllers/Public/PublicPlaceController.php:178-210`, `takussan-api/app/Models/PlaceText.php:122-133`, `takussan-web/src/lib/sources-du-sitemap.ts` (source `quartiers-et-villes`)
+- Constat :
+  - L'énumération du sitemap compte un texte publié dans n'importe quelle langue. La page, elle, ne compte que le texte servi dans sa langue : la sienne, sinon le français (lu). Un texte anglais seul ne sert donc que `/en`.
+  - mesuré, test temporaire, quartier sans annonce avec un seul texte publié, en `en` : `GET /api/public/places` rend le quartier avec `text_locales: ["en"]` ; sa page rend `indexable` à `false` en `fr`, `true` en `en`, `false` en `wo`.
+  - Le front ne lit pas `text_locales` : il écrit trois URL par lieu, avec leurs `hreflang` (lu). `/fr` et `/wo` sont donc annoncées, puis déclarées `noindex, follow`.
+  - Même écart dans la ville : lue en français, elle donne ce quartier pour indexable (mesuré) et pose sa tuile parmi les quartiers qui ont une page (lu).
+  - TCK-3021 : « le sitemap ne liste que des pages indexables ».
+  - Portée : un lieu sous 3 annonces, dont le texte anglais est publié avant le français, ou dont le français est repassé en brouillon par une modification. La base de dev n'a aucun texte (mesuré : `select locale, count(*) from place_texts` → vide).
+  - Établi comment : lu, puis mesuré ; la sortie du sitemap du front est lue, pas jouée.
+- Piste : une seule règle de « texte qui rend la page indexable », par langue, pour la page, le sitemap et les tuiles. Soit l'API énumère les langues indexables de chaque lieu et le front s'y limite (`PageIndexable.langues` existe, les guides s'en servent), `hreflang` de la page compris ; soit seul un texte français compte. Test : texte `en` seul → le sitemap n'annonce que des pages dont `indexable` est vrai.
+
+### La recherche par un type hors liste blanche (entrepôt, garage, ferme…) s'indexe, contre l'ADR-0141
+- Réf : P256.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/canonique.ts:256-261`, `takussan-web/src/lib/canonique.ts:329-356`, `takussan-web/src/app/[locale]/(public)/properties/(liste)/page.tsx:65-102`
+- Constat :
+  - ADR-0141 § 2 : les types `warehouse`, `factory`, `farm`, `hotel`, `resort`, `garage`, `parking`, `other` « se cherchent sur `/properties` et ne s'indexent pas ».
+  - Le domaine canonique de la liste contient tous les types, et la page ne pose `noindex` que pour une liste vide, une page au-delà de la dernière ou un lieu résolu (lu).
+  - mesuré, test temporaire, recherche doublée à 7 résultats : `?type=warehouse`, `?type=garage` et `?contract_type=rent&type=farm` sont chacune canoniques d'elles-mêmes, sans aucun `robots`.
+  - Avec une ville résolue, la page est bien en `noindex` et vise la page du lieu (lu) : seul le type sans ville est en cause.
+  - Portée : la base de dev a des biens publiés et de visibilité publique dans chacun de ces huit types, dont 38 entrepôts et 30 garages (mesuré, `SELECT` sur `published_at` et `visibility`, sans le statut ni l'agence). Ces URL ne sont pas au sitemap ; un moteur ne les trouve que par un lien.
+  - Le même ADR ne dit pas ce que devient `?type=villa` ou `?contract_type=rent` sans lieu, canoniques aussi (lu).
+  - Établi comment : lu, puis mesuré.
+- Piste : `noindex, follow` quand le type retenu n'a pas de groupe (`groupeDuType` rend `null`), sans toucher à la recherche. Dire dans l'ADR ce que valent le contrat et le type sans lieu. Test : chaque type hors `TYPES_REGROUPES` → `noindex`.
+
+### Le fil d'Ariane d'une location à la nuit mène à une page qui exclut ce bien
+- Réf : P256.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/lib/fil-d-ariane-quartier.ts:29-35`, à comparer à `takussan-api/app/Services/Places/CompteursDuLieu.php:40-47`
+- Constat :
+  - Le maillon de ville prend `rent` pour toute location, sans lire la période (lu).
+  - `/places/{ville}/rent` ne liste que les locations au mois, à l'année ou sans période ; la nuit et la semaine vont à `/short-stay` (lu, une seule définition pour le compteur et la liste).
+  - mesuré, test temporaire, ville dont `rent` et `short-stay` sont indexables : une location à la nuit, à la semaine ou au mois mène toujours à `/places/dakar/rent`.
+  - Le visiteur d'un séjour court arrive donc sur des loyers mensuels, et le fil balisé (`BreadcrumbList`) dit la même chose aux moteurs. La page `/short-stay` ne reçoit pas ce lien.
+  - Suite de P35.05, qui avait ajouté le contrat à ce lien : TCK-3028 a depuis séparé le séjour court.
+  - Portée : aucune location à la nuit ou à la semaine publiée en base de dev (mesuré : 432 locations publiées, toutes au mois).
+  - Établi comment : lu, puis mesuré.
+- Piste : choisir le segment par la période (`daily` et `weekly` → `short-stay`), avec le repli existant vers la page de la ville. Test : pour chaque période, le lien mène à une facette qui compte ce bien.
+
+### Modifier un brouillon, un bien privé ou un bien de test enverrait son adresse à IndexNow
+- Réf : P256.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Observers/PropertyPublicCacheObserver.php:44-68`, `takussan-api/app/Jobs/Property/RevalidatePublicPropertyPage.php:53-61`, `takussan-api/app/Services/Seo/IndexNow.php:76-85`
+- Constat :
+  - L'observateur met le job en file à toute modification de bien, sans regarder si le bien est ou était en ligne. Le job revalide le front, puis notifie IndexNow de tous les slugs reçus ; ni lui ni le service ne filtrent (lu). Ce déclencheur large était juste pour vider un cache ; TCK-3021 y a branché un envoi à un tiers.
+  - mesuré, test temporaire, prix modifié : brouillon, bien privé, bien de test et bien en attente rendent 404 sur la fiche publique, et chacun met en file un job qui porte son slug, comme le bien en ligne.
+  - Le slug contient le titre du bien (lu, `Property::booted()`). L'adresse d'une annonce jamais publiée partirait donc aux moteurs, en trois langues, vers une page 404.
+  - ADR-0141 § 4 : IndexNow est notifié « à chaque changement public d'un bien ».
+  - Portée : IndexNow est éteint partout aujourd'hui, et ne part que de l'origine de production, qui n'existe pas encore (lu). Le défaut apparaîtra le jour où la clé sera posée.
+  - Établi comment : mise en file mesurée ; envoi lu, non joué.
+- Piste : garder la revalidation telle quelle, et ne notifier que les slugs d'un bien en ligne, ou qui vient de quitter le public (`left_public_at`, une agence suspendue ou une suppression demandent leur propre règle). Test : brouillon modifié → revalidation, aucune notification ; bien en ligne dépublié → une notification.
+
+### Une ville homonyme garde deux pages indexables, et son ancienne adresse ne redirige pas
+- Réf : P256.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/places/redirections.ts:28-35`, `takussan-web/src/lib/queries/places.ts:98-107`, `takussan-web/src/app/[locale]/(public)/properties/(liste)/page.tsx:65-102`, `takussan-api/app/Services/Places/SlugPublicDeLieu.php:81-86`
+- Constat :
+  - Le front devine le slug d'une ville par son nom. Pour un homonyme, l'API n'a pas de page sous le slug nu : elle rend 404 pour `velingara`, et 200 pour `velingara-kolda` (lu, `PublicPlaceTest::test_une_ville_homonyme_est_suffixee_de_sa_region`).
+  - mesuré, test temporaire avec cette réponse : `/properties?city=Vélingara` n'a aucune cible de redirection ; la page est canonique d'elle-même, sans `robots`.
+  - Elle s'indexe donc à côté de `/places/velingara-kolda`, et mêle les biens des deux villes du même nom, puisqu'elle filtre par le texte de la ville (lu dans TCK-3028).
+  - Portée : trois noms sur le référentiel (mesuré en base de dev : Dinguiraye, Missirah, Vélingara), et seulement à partir de 3 annonces publiques sous ce nom (lu, `SEUIL_VILLE_INDEXABLE`).
+  - Établi comment : lu, puis mesuré avec l'API doublée.
+- Piste : pour un nom porté par plusieurs villes, ne pas deviner : `noindex, follow` sur la recherche libre, sans redirection. Test : ville homonyme au-dessus du seuil → `noindex`.
+
+### Petites améliorations
+- Réf : P256.06
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php:85-160`, `takussan-web/src/lib/jsonld-lieu.ts:46`, `takussan-web/src/components/public/lieu/PageDuLieu.tsx:345-352`, `takussan-web/src/lib/places/metadonnees-du-lieu.ts:46-48`
+- Constat :
+  - Une fusion de quartiers déplace le texte publié vers la cible sans notifier IndexNow, alors que publier, dépublier et modifier ce texte le font (mesuré, test temporaire : la cible sert le texte `fr`, 0 job de notification).
+  - Les données structurées d'un lieu déclarent l'auteur comme une personne (`Person`). La signature par défaut d'un brouillon est « Rédaction Takussan » (lu, `AdminPlaceTextController.php:40`) ; les guides déclarent, eux, une `Organization` (lu, `src/lib/guides/jsonld-guide.ts:31`).
+  - Sur une page de contrat ou de type, le chapô français s'affiche sous `/wo`, et sous `/en` sans texte anglais, sans attribut `lang` (lu). La page du lieu le pose sur son article (lu, `TexteDuLieu.tsx:80`).
+  - La description d'une page de contrat ou de type est la même phrase que celle du lieu, au compte près : « 7 annonces en ligne à Mermoz : prix, quartiers et agences actives ». Elle ne nomme ni le contrat ni le type (lu, clé `places.metaDescription`).
+  - Établi comment : lu, et mesuré là où c'est écrit.
+- Piste : notifier les deux chemins après une fusion validée ; poser `lang={lieu.text.locale}` sur le chapô ; choisir le type de l'auteur selon la signature ; une description qui reprend le titre de la facette (texte à valider).
