@@ -1,6 +1,7 @@
 # ADR-0138 — « Qui peut lire » s'écrit une fois, dans un module à deux faces que la liste et la fiche partagent
 
 - **Statut** : Accepté le 2026-11-27 (relevé d'architecture du 2026-11-27, recommandations validées par le porteur : « corrige tout de A à Z »)
+- **Amendé le 2026-12-23** : les gestes lisent le bien corbeille comprise (cf. l'amendement en fin de document)
 - **Date** : 2026-11-27
 - **Tickets** : TCK-3006
 - **Prolonge** : [ADR-0099](0099-le-coffre-de-documents-la-liste-suit-la-lecture.md) (« une liste ne montre que ce qu'un `show` ouvrirait, par un seul prédicat »), étendu du coffre de documents à tous les modèles lus par liste et par fiche
@@ -48,3 +49,12 @@ Le relevé a trouvé trois divergences réelles, vérifiées en lisant le code :
 - Les policies `view` des modèles migrés délèguent à `<Modèle>Lisibles::peut()`.
 - Garde : `tests/Feature/Lecture/ListeEtFicheParityTest.php`, qui énumère les modèles migrés.
 - Modèles migrés par TCK-3006 : Inventory, PropertyVisit, Guarantor, Invoice, Payout, Booking, Task, Lease, Customer, MaintenanceRequest. CommissionEntry (sans route `show`) et Document (ADR-0099) restent dans leur forme actuelle ; ServiceProviderBill partage déjà une seule règle entre liste et fiche.
+
+## Amendement du 2026-12-23 — les gestes lisent le bien corbeille comprise
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P257.01 et P257.02.
+
+**Supprimer un bien ne change pas qui agit sur ses lignes.** Les policies d'écriture de la visite et de l'état des lieux
+lisent le bien corbeille comprise, comme les modules de lecture (§ 4) : l'agent parti reste refusé, le personnel et le
+bailleur gardent leurs droits. Un bien réellement absent vaut refus. La pièce d'un état des lieux se lit par la règle de sa
+fiche porteuse, et s'y ajoute par sa règle d'écriture.

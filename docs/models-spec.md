@@ -2687,7 +2687,7 @@ Chaque pivot porte aussi la **copie figée de la ligne** : `amount` decimal(14,2
 | downloads_count | integer | | 0 | Nombre de téléchargements effectués |
 | created_by_id | FK users | oui | null | Utilisateur ayant généré le lien (`nullOnDelete`) |
 | revoked_at | timestamp | oui | null | Date de révocation manuelle |
-| last_accessed_at | timestamp | oui | null | Dernière consultation |
+| last_accessed_at | timestamp | oui | null | Dernier téléchargement (une simple ouverture de la page ne l'écrit pas) |
 | created_at | datetime | | auto | |
 | updated_at | datetime | | auto | |
 

@@ -1,6 +1,7 @@
 # ADR-0055 — L'impersonation est une session de lecture de 15 minutes, dont le jeton ne quitte jamais le serveur du front
 
 - **Statut** : Accepté
+- **Amendé le 2026-12-23** : une session par opérateur, dans tous les onglets (cf. l'amendement en fin de document)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 - **Précise** : [ADR-0010](0010-auth-token-sanctum-en-cookie.md) (le jeton porté par cookie httpOnly)
@@ -158,3 +159,16 @@ l'un n'avale jamais celle de l'autre (verif-600 passe 4, G).
 - Tests : `ImpersonationStartTest`, `ImpersonationReadOnlyTest`, `ImpersonationLifecycleTest`,
   `ImpersonationAttributionTest`, `UserImpersonationTest` ; côté front, les route handlers, le refus
   du proxy générique et la bannière.
+
+## Amendement du 2026-12-23 — une session par opérateur, dans tous les onglets
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P254.02, P254.04, P254.06 et P264.01.
+
+1. **Une seule session ouverte par opérateur**, sa ligne verrouillée à l'ouverture.
+2. **Le témoin de session l'emporte sur le jeton de la page**, dans tous les onglets : pendant la session, aucun appel de
+   l'espace applicatif ne porte le jeton de l'opérateur.
+3. **Un jeton révoqué ferme la session aussitôt**, à sa vraie heure et avec sa propre cause. L'écran revient à la fiche de
+   la cible par un chargement complet.
+4. **La durée restante vient du serveur**, jamais de l'horloge du poste.
+5. **Une lecture n'écrit pas.** La vérification d'un paiement, qui peut solder une échéance, passe en `POST` et tombe donc
+   sous la garde du § 3.

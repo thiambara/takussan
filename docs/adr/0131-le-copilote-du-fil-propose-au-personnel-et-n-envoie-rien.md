@@ -1,6 +1,7 @@
 # ADR-0131 — Le copilote du fil : il propose au seul personnel de l'agence, lit ce que son lecteur lit, passe par le socle IA et n'envoie rien
 
 - **Statut** : Accepté le 2026-11-19 (décisions du porteur, sur les recommandations de la session : copilote réservé au personnel actif de l'agence ; lecture bornée à celle du lecteur, notes d'équipe comprises ; coût au budget IA ; transcription par le fournisseur que la passerelle sait appeler, sinon contrat seul ; rien n'est envoyé ni créé sans un geste) ; amendé le même jour par le porteur (décisions 4 et 5) : interrupteurs à la plateforme et à l'agence, modèle paramétrable par fonction, transcription configurable et désactivée sans fournisseur audio (§ 8)
+- **Amendé le 2026-12-23** : les liens sont masqués, une transcription purgée ne repart que sur un geste (cf. l'amendement en fin de document)
 - **Date** : 2026-11-19
 - **Tickets** : TCK-2974 à TCK-2979 (vague 97)
 - **Maquette retenue** : `fil-copilote`, approche A « Au fil de la lecture » (choix du porteur du 2026-11-17)
@@ -347,3 +348,14 @@ mécanisme neuf n'est donc créé.
     modèle ;
   - la règle de combinaison plateforme × agence, testée dans les deux ordres et par ablation.
 - Tickets TCK-2974 à TCK-2979 ; les réglages sont TCK-2979.
+
+## Amendement du 2026-12-23 — les liens sont masqués, une transcription purgée ne repart que sur un geste
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P261.02, P261.08, P261.10 et P261.11.
+
+1. **§ 2 : les liens se masquent** avant l'envoi au fournisseur, comme les numéros et les adresses électroniques. Un lien
+   peut porter un jeton d'accès.
+2. **§ 2 vaut aussi pour la question** tapée dans « Demander au fil ».
+3. **§ 7 : après la purge à 30 jours, une transcription ne repart plus à la lecture**, seulement sur un geste de la personne.
+4. **La politique de confidentialité dit ce que fait le code** : des messages partent d'office à l'ouverture d'un fil, et
+   l'audio d'une note vocale part pour être transcrit. Le texte est corrigé avant que le rôle `transcription` soit affecté.

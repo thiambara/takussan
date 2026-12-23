@@ -5,6 +5,7 @@
   7a ; maquette `fil-pont` approche D, choisie le 2026-11-17 ; le numéro des notifications ouvert en entrée,
   décision du 2026-11-17) — modalités : les questions restées ouvertes à l'écriture sont tranchées par la
   session (§ 8), sur délégation du porteur
+- **Amendé le 2026-12-23** : à quel numéro écrire, et ce que perd un compte bloqué ou effacé (cf. l'amendement en fin de document)
 - **Date** : 2026-11-19
 - **Tickets** : TCK-2980 à TCK-2985 (lot 5 du [plan « Le Fil »](../plans/2026-11-17-le-fil.md), vague 98)
 - **Va avec** : [ADR-0128](0128-le-fil-est-l-interface-des-objets.md) (le fil est l'interface des objets),
@@ -378,3 +379,20 @@ Les questions restées ouvertes à l'écriture, tranchées par la recommandation
     vérifiée par ablation : aucune note d'équipe, aucun numéro, aucun montant d'un autre lecteur ;
   - un lien mort ne rend que son code ;
   - un message entrant rejoué ne s'écrit qu'une fois.
+
+## Amendement du 2026-12-23 — à quel numéro écrire, et ce que perd un compte bloqué ou effacé
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P253.04, P253.05, P253.08, P263.01, P263.02, P263.03 et P263.06.
+
+1. **§ 3 et § 4 : le pont écrit au numéro qui a accepté**, ou à celui du dernier message reçu s'il est plus récent, liens et
+   codes de signature compris. Un numéro remplacé n'hérite pas de l'accord : la personne est à réinviter. **Un STOP vaut
+   pour toute la personne**, quel que soit celui de ses numéros qui l'envoie.
+2. **Un compte bloqué est coupé dans les deux sens** jusqu'à son rétablissement : son message n'entre ni dans un fil ni en
+   prospect et ne laisse qu'une trace sans texte ; aucun relais, SMS, invitation, rappel ni lien ne part vers lui. STOP et
+   START restent lus. L'agence lit que la personne ne peut pas être jointe, jamais qu'elle est bloquée.
+3. **§ 5 : le lien d'action d'un compte bloqué rend 410**, à la lecture, au geste et à la demande de code. Il n'est pas
+   révoqué : il resert si le compte est rétabli avant l'échéance.
+4. **§ 5 : l'ancien lien n'est révoqué qu'une fois le nouveau accepté par le canal.** L'échec d'un envoi se dit à l'agence ;
+   rien ne repart tout seul.
+5. **Rétention : l'effacement d'un compte n'attend pas les 90 jours.** Son numéro quitte aussitôt les relais et les liens,
+   et ses liens sont révoqués.
