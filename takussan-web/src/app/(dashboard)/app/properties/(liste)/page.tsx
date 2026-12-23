@@ -352,7 +352,11 @@ function CoqueDeLaListe({
       {/* TCK-633 (lot C, tour 2) — un numéro non vérifié n'est pas servi sur les annonces en ligne ; le
           compte « en ligne » est celui du résumé (`is_online`, ADR-0097). */}
       <div className="px-4 empty:hidden md:px-0">
-        <AvertissementNumeroNonVerifie phoneVerifiedAt={user.phone_verified_at} annoncesEnLigne={resume.online} />
+        <AvertissementNumeroNonVerifie
+          phoneVerifiedAt={user.phone_verified_at}
+          annoncesEnLigne={resume.online}
+          annoncesOuIlEstSurPlace={resume.unverified_phone_on_site ?? 0}
+        />
       </div>
       {children}
     </PagePleineLargeur>

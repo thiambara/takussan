@@ -1480,7 +1480,8 @@
           "onSite": "On site"
         }
       },
-      "labelPlaceholder": "e.g. Caretaker"
+      "labelPlaceholder": "e.g. Caretaker",
+      "unverifiedWarningOnSite": "Your number is not verified: it is only shown on the listings where it is also an on-site contact."
     },
     "visibility": {
       "public": "Published",
@@ -22498,7 +22499,15 @@
       "bioCompte": "{n} / 500",
       "bioAide": "Shown on your public profile.",
       "emailIdentifiant": "This is your sign-in identifier: it can’t be changed here.",
-      "phonePublie": "Once verified, it is also shown to visitors who ask to reach you on your listings and, if you are an agent, on your public profile."
+      "phonePublie": "Once verified, it is also shown to visitors who ask to reach you on your listings and, if you are an agent, on your public profile.",
+      "formerPhone": {
+        "title": "{n, plural, one {One listing still has} other {# listings still have}} your old number as an on-site contact",
+        "replace": "Replace with {phone}",
+        "keep": "Keep the old number",
+        "waiting": "Verify your new number to put it in place of the old one.",
+        "replaced": "Number replaced on your listings.",
+        "failed": "The change was not saved. Try again."
+      }
     },
     "searchPreferences": {
       "defaultName": "My preferences",
