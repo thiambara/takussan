@@ -287,6 +287,7 @@ export const documentVersionsQueryKeys = {
 
 /**
  * Fetch a document with its full version list (include=versions).
+ * TCK-3150 (P260.08) — `file_url` est une URL signée de 30 min, que « Télécharger » et l'aperçu ouvrent.
  */
 export function useDocumentWithVersions(id: number | null | undefined) {
   return useApiQuery<ApiResponse<DocumentWithVersions>>(
@@ -295,6 +296,7 @@ export function useDocumentWithVersions(id: number | null | undefined) {
     {
       params: { include: 'versions' },
       enabled: Boolean(id),
+      ...rafraichirAvantExpiration(DUREE_URL_SIGNEE_MEDIA_MS),
     },
   );
 }

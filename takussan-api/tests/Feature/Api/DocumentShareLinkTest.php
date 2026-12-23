@@ -103,6 +103,28 @@ class DocumentShareLinkTest extends TestCase
         $this->getJson("/api/share/{$link->token}")->assertStatus(410);
     }
 
+    /**
+     * TCK-3146 (P260.02) — `Document` se supprime en douceur : le lien survit à son document. Il rend
+     * 410 comme un lien révoqué (que la page de réception sait dire), à la lecture comme au
+     * téléchargement, et avant de demander un mot de passe.
+     */
+    public function test_a_link_to_a_deleted_document_returns_410(): void
+    {
+        $owner = User::factory()->create();
+        $document = $this->createDocument($owner);
+        Sanctum::actingAs($owner);
+        $token = $this->postJson("/api/documents/{$document->id}/share")->json('data.token');
+        $protege = $this->postJson("/api/documents/{$document->id}/share", ['password' => 'secret1234'])->json('data.token');
+        $this->getJson("/api/share/{$token}")->assertOk();
+
+        $this->deleteJson("/api/documents/{$document->id}")->assertNoContent();
+
+        foreach ([$token, $protege] as $jeton) {
+            $this->getJson("/api/share/{$jeton}")->assertStatus(410)->assertJsonPath('code', 'share_link.revoked');
+            $this->getJson("/api/share/{$jeton}/download")->assertStatus(410)->assertJsonPath('code', 'share_link.revoked');
+        }
+    }
+
     public function test_unknown_token_returns_404(): void
     {
         $this->getJson('/api/share/nonexistent-token')->assertStatus(404);

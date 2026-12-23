@@ -8,13 +8,14 @@
  */
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { withIntl } from '@/test/intl';
 import { DocumentDetailClient } from '../DocumentDetailClient';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 11 }, token: 'jeton-du-lecteur' }) }));
 
 const fetchMock = vi.fn();
@@ -23,7 +24,8 @@ const lecturesDuDocument = () => fetchMock.mock.calls.filter(([url]) => /\/api\/
 function rendre() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const avecClient = (ui: ReactNode) => <QueryClientProvider client={client}>{ui}</QueryClientProvider>;
-  return render(withIntl(avecClient(<DocumentDetailClient documentId={7} />)));
+  render(withIntl(avecClient(<DocumentDetailClient documentId={7} />)));
+  return client;
 }
 
 const reponse = (status: number, corps: unknown) =>
@@ -62,5 +64,47 @@ describe('<DocumentDetailClient> sur une lecture en erreur (TCK-2807)', () => {
     expect(lecturesDuDocument()).toBe(1);
     await userEvent.click(reessayer);
     await vi.waitFor(() => expect(lecturesDuDocument()).toBe(2));
+  });
+});
+
+/**
+ * TCK-3150 (P260.08) — la fiche se relit d'elle-même avant que son lien signé expire. Une relecture qui
+ * tombe en panne ne retire pas la fiche déjà lue, ni le formulaire ouvert dessus ; un refus ou une
+ * absence, si : la personne ne lit plus ce document.
+ */
+describe('<DocumentDetailClient> sur une relecture en erreur', () => {
+  const FICHE = {
+    id: 7, documentable_id: 3, documentable_type: 'App\\Models\\Property', uploaded_by: 1, name: 'Titre foncier', type: null,
+    description: null, is_verified: false, verified_by: null, verified_at: null, expiry_date: null,
+    file_url: 'https://media.test/signe/titre.pdf', file_name: 'titre.pdf', file_size: 1024, mime_type: 'application/pdf',
+    created_at: '2026-06-28T10:00:00Z', active_version: null, versions: [],
+  };
+
+  async function relireEn(status: number) {
+    let statut = 200;
+    fetchMock.mockImplementation((url: unknown) =>
+      Promise.resolve(
+        /\/api\/documents\/7(\?|$)/.test(String(url))
+          ? reponse(statut, statut === 200 ? { data: FICHE } : { message: 'Erreur' })
+          : reponse(200, { data: [] }),
+      ));
+    const client = rendre();
+    expect((await screen.findAllByText('Titre foncier')).length).toBeGreaterThan(0);
+
+    statut = status;
+    await act(() => client.refetchQueries({ queryKey: ['documents', 'detail-with-versions', 7] }));
+    expect(lecturesDuDocument()).toBe(2);
+  }
+
+  it('une panne (500) laisse la fiche à l\'écran', async () => {
+    await relireEn(500);
+    expect(screen.getAllByText('Titre foncier').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+  });
+
+  it('un refus (403) la remplace', async () => {
+    await relireEn(403);
+    expect(await screen.findByText('Votre profil actif ne permet pas d\'ouvrir ce document.')).toBeInTheDocument();
+    expect(screen.queryByText('Titre foncier')).toBeNull();
   });
 });

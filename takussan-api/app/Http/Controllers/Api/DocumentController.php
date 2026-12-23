@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class DocumentController extends Controller
 {
@@ -189,19 +190,27 @@ class DocumentController extends Controller
             'document.profile_piece_by_kyc'
         );
 
-        $document = Document::create([
-            'documentable_id' => $model->getKey(),
-            'documentable_type' => $fqcn,
-            'uploaded_by' => $user->id,
-            'is_internal' => $this->internalAtUpload($request, $user, $model),
-            'name' => $data['name'],
-            'type' => $data['type'],
-            'description' => $data['description'] ?? null,
-            'expiry_date' => $data['expiry_date'] ?? null,
-            'is_verified' => false,
-        ]);
+        $interne = $this->internalAtUpload($request, $user, $model);
 
-        $document->addMediaFromRequest('file')->toMediaCollection('file');
+        // TCK-3148 (P260.06) — la ligne et son fichier vont ensemble : un fichier refusé, ou que le disque
+        // n'écrit pas, ne laisse ni document ni média en base.
+        $document = DB::transaction(function () use ($data, $fqcn, $interne, $model, $user): Document {
+            $document = Document::create([
+                'documentable_id' => $model->getKey(),
+                'documentable_type' => $fqcn,
+                'uploaded_by' => $user->id,
+                'is_internal' => $interne,
+                'name' => $data['name'],
+                'type' => $data['type'],
+                'description' => $data['description'] ?? null,
+                'expiry_date' => $data['expiry_date'] ?? null,
+                'is_verified' => false,
+            ]);
+
+            $document->addMediaFromRequest('file')->toMediaCollection('file');
+
+            return $document;
+        });
 
         return $this->json([
             // TCK-2773 — un document seul : ses auteurs nommés selon le lecteur.

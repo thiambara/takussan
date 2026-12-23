@@ -8,10 +8,16 @@ use App\Models\Enums\DocumentType;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use League\Flysystem\Config;
+use League\Flysystem\Filesystem as Flysystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use League\Flysystem\UnableToWriteFile;
 use Tests\TestCase;
 
 class DocumentTest extends TestCase
@@ -263,5 +269,55 @@ class DocumentTest extends TestCase
             'file' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf'),
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['type']);
+    }
+
+    private function deposer(Property $property): TestResponse
+    {
+        return $this->postJson('/api/documents', [
+            'documentable_type' => 'property',
+            'documentable_id' => $property->id,
+            'name' => 'Titre foncier',
+            'type' => DocumentType::Other->value,
+            'file' => UploadedFile::fake()->create('titre.pdf', 100, 'application/pdf'),
+        ]);
+    }
+
+    /**
+     * TCK-3148 (P260.06) — un dépôt refusé ne crée rien : la ligne et son fichier vont ensemble. Avant,
+     * la ligne restait sans fichier dans la liste, et chaque nouvel essai en ajoutait une.
+     */
+    public function test_a_refused_file_leaves_no_document(): void
+    {
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+        Sanctum::actingAs($owner);
+        config(['media-library.disk_name' => 'disque-absent']);
+
+        $this->deposer($property)->assertUnprocessable()->assertJsonPath('code', 'media.file_rejected');
+
+        $this->assertSame(0, Document::withTrashed()->count());
+        $this->assertDatabaseCount('media', 0);
+    }
+
+    /** TCK-3148 (P260.06) — le disque existe et son écriture lève, comme R2 en panne : rien ne reste non plus. */
+    public function test_a_failed_write_leaves_neither_document_nor_media(): void
+    {
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+        Sanctum::actingAs($owner);
+        $enPanne = new class(storage_path('framework/testing/disks')) extends LocalFilesystemAdapter
+        {
+            public function writeStream(string $path, $contents, Config $config): void
+            {
+                throw UnableToWriteFile::atLocation($path, 'panne simulée');
+            }
+        };
+        Storage::set('disque-en-panne', new FilesystemAdapter(new Flysystem($enPanne), $enPanne, ['throw' => true]));
+        config(['filesystems.disks.disque-en-panne' => ['driver' => 'local'], 'media-library.disk_name' => 'disque-en-panne']);
+
+        $this->deposer($property)->assertServerError();
+
+        $this->assertSame(0, Document::withTrashed()->count());
+        $this->assertDatabaseCount('media', 0);
     }
 }

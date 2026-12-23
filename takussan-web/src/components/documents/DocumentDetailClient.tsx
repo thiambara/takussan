@@ -22,6 +22,7 @@ import { echeanceDe } from '@/lib/documents/coffre';
 import { formatDuFichier, seVersionne, tailleDuFichier } from '@/lib/documents/fiche';
 import { CLE_DE_LA_PROMESSE, estDeMesPieces, rappelAVenir } from '@/lib/documents/rappel-d-expiration';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
 import { useDocumentWithVersions } from '@/lib/queries/documents';
 import { cn } from '@/lib/utils';
 import { jourADakar } from '@/lib/visites/par-le-temps';
@@ -67,6 +68,9 @@ export function DocumentDetailClient({ documentId }: DocumentDetailClientProps) 
   const documentQuery = useDocumentWithVersions(documentId);
   const { data, isLoading, isError } = documentQuery;
   const document = data?.data;
+  // TCK-3150 — la fiche se relit d'elle-même avant que son lien signé expire : une relecture en panne la
+  // laisse à l'écran, avec le formulaire ouvert dessus. Un refus ou une absence la remplace.
+  const enErreur = isError && !(document && natureDeLErreur(documentQuery.error) === 'panne');
 
   if (isLoading) {
     return (
@@ -80,7 +84,7 @@ export function DocumentDetailClient({ documentId }: DocumentDetailClientProps) 
     );
   }
 
-  if (isError || !document) {
+  if (enErreur || !document) {
     // TCK-2807 — trois cas, comme `QueryBoundary` (TCK-2751) : un 403 dit le refus (jamais
     // « introuvable »), un 404 dit « introuvable », et ni l'un ni l'autre ne propose « Réessayer », qui
     // n'y changerait rien. Seule une panne (5xx, réseau) garde sa reprise, avec le message de l'API.
@@ -89,7 +93,7 @@ export function DocumentDetailClient({ documentId }: DocumentDetailClientProps) 
     return (
       <div className="mx-auto max-w-2xl">
         <h1 className="sr-only">{tPage('metaTitle')}</h1>
-        {isError ? (
+        {enErreur ? (
           <ErreurDeLecture
             erreur={documentQuery.error}
             message={messageErreur(documentQuery.error, tCommon('status.error'))}

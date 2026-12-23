@@ -115,6 +115,9 @@ class DocumentPolicy extends BasePolicy
      *
      * TCK-587 (ADR-0031 §2, passe 2 N2) — publier un lien est une écriture : un bailleur suspendu
      * dans l'agence du porteur ne publie plus de lien vers un document de cette agence.
+     *
+     * TCK-3144 (P260.01) — le « propriétaire du porteur » d'un bien est son BAILLEUR, pas l'agent qui
+     * l'a saisi ({@see self::titulairePartage()}).
      */
     public function share(User $user, Model $model): bool
     {
@@ -134,10 +137,22 @@ class DocumentPolicy extends BasePolicy
         return $user->agitEnConsole()
             || ($this->landlordWrites($user, $model->uploaded_by, $agencyId)
                 && $this->televerseurGarde($user, $model, writing: true))
-            || ($porteur && isset($porteur->user_id) && $this->landlordWrites($user, $porteur->user_id, $agencyId))
+            || ($porteur && isset($porteur->user_id) && $this->titulairePartage($user, $porteur, $agencyId))
             // TCK-2909 — jamais une pièce KYC de profil (CNI, RIB, NINEA) par la branche du personnel :
             // elle publiait un lien public vers la pièce d'identité d'un bailleur, que `view` lui refuse.
             || (! $model->isProfilePiece() && $porteur && isset($porteur->agency_id) && $this->isStaffOf($user, $porteur->agency_id));
+    }
+
+    /**
+     * TCK-3144 (P260.01) — le titulaire du porteur (`user_id`) partage. Sur un bien, la colonne désigne
+     * aussi bien l'agent qui l'a saisi : `bailleurEcrit`, comme `reaches`. Une fiche client ou un profil
+     * désigne son sujet : l'identité suffit.
+     */
+    private function titulairePartage(User $user, Model $porteur, ?int $agencyId): bool
+    {
+        return $porteur instanceof Property
+            ? $this->bailleurEcrit($user, $porteur->user_id, $agencyId)
+            : $this->landlordWrites($user, $porteur->user_id, $agencyId);
     }
 
     /**

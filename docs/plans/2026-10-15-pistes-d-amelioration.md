@@ -3860,7 +3860,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'agent suspendu ou retiré partage encore les documents du bien qu'il a saisi : il crée un lien public, lit les jetons des autres et télécharge le fichier que la fiche lui refuse
 - Réf : P260.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3144
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:119-141`, `takussan-api/app/Policies/BasePolicy.php` (`landlordWrites`), `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:29-59`
 - Constat :
@@ -3875,10 +3875,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test après `TeamMemberSuspensionService::suspend` et `AgencyMemberRemovalService::remove`.
 - Piste : juger cette branche par `bailleurEcrit` quand le porteur est un bien, et garder l'identité pour une fiche client ou un profil. Test : agent suspendu et agent retiré × lister, créer, révoquer un lien → 403 ; le bailleur du bien et le sujet d'une fiche gardent le geste.
 - Mesure (2026-12-23, 822e27c89, mesureur) : relu `DocumentPolicy::share` (la branche du titulaire passe par `landlordWrites`) et `BasePolicy::bailleurEcrit` ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs), document déposé par l'admin sur le bien saisi par l'agent → agent suspendu et agent retiré, mêmes résultats : fiche 403, liste des liens 200 avec le jeton de l'admin, création 201, téléchargement par ce lien 200, révocation du lien de l'admin 204 ; témoins qui passent partout : agent actif (branche du personnel), bailleur du bien, sujet d'une fiche client. Le constat tient en entier. Classement : A1, ADR-0031 dit que `properties.user_id` est une colonne de bailleur, lue par `BailleurDuBien`, et que l'agent suspendu ou retiré « n'est plus rien pour ces lignes » ; aucun appelant légitime ne perd le geste.
+- Mesure (2026-12-23, 9c00a83b7, implementeur) : test écrit d'abord : document déposé par l'admin sur le bien saisi par l'agent, agent suspendu et agent retiré, liste des liens 200 au lieu de 403 → sur un bien, la branche du titulaire de `share` passe par `bailleurEcrit` ; lister, créer et révoquer rendent 403, et le bailleur, le propriétaire d'un bien sans agence et le sujet d'une fiche client gardent les trois gestes. `AgentCreateurDocumentsDuBienTest` : 8 verts ; correctif retiré : 2 rouges ; règle étendue à tout porteur : le témoin de la fiche rougit.
 
 ### Le lien de partage d'un document supprimé rend une erreur 500, et la page du destinataire propose de réessayer
 - Réf : P260.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3146
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:71-111`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`, `takussan-web/src/components/share/ShareReception.tsx:31-37,175-190`
 - Constat :
@@ -3888,6 +3889,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : rendre 410 quand le document n'existe plus, comme un lien révoqué ; la page sait déjà le dire. Test : lien, suppression, `show` et `download` → 410.
 - Mesure (2026-12-23, 822e27c89, mesureur) : relu `DocumentShareLinkService::validate`, le contrôleur et `ShareReception` ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs) → lien 200, `DELETE` du document 204, puis lecture 500 « Server Error », téléchargement 500, `revoked_at` nul. La page de réception n'a pas été jouée : lu, 410 mène à « Ce lien n'est plus valide », tout autre code à une erreur avec reprise. Classement : A1, le contrat existe des deux côtés (410 pour un lien qui ne vaut plus, `DocumentShareLinkTest` pour l'expiré et le révoqué, et la page qui le lit) ; ni texte ni écran neuf.
+- Mesure (2026-12-23, 9c00a83b7, implementeur) : test écrit d'abord : document supprimé, lecture du lien 500 → `validate` rend 410 `share_link.revoked` quand le document n'existe plus, à la lecture et au téléchargement, et avant la demande de mot de passe. `DocumentShareLinkTest`, `DocumentShareLinkDownloadTest` et `DocumentShareLinkPasswordTransportTest` : 30 verts ; contrôle retiré : 500 ; contrôle placé après le mot de passe : 401 pour le lien protégé. Page de réception inchangée, non rejouée dans un navigateur.
 
 ### Un compte effacé laisse « Mes pièces » intactes, et son lien de partage sert encore sa carte d'identité sous son nom
 - Réf : P260.03
@@ -3939,7 +3941,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un dépôt dont le fichier ne s'écrit pas rend 422 mais laisse le document en base, sans fichier, et un nouvel essai en crée un second
 - Réf : P260.06
-- Statut : retenu · autonome
+- Statut : fait · TCK-3148
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentController.php:192-204`
 - Constat :
@@ -3949,6 +3951,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requête HTTP de test avec un disque absent de la configuration.
 - Piste : créer la ligne et ranger le fichier dans une transaction, ou retirer la ligne si le fichier échoue. Test : disque en échec → aucun document créé.
 - Mesure (2026-12-23, 822e27c89, mesureur) : relu `DocumentController::store` (création, puis fichier, sans transaction) ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs) → disque absent de la configuration : 422 `media.file_rejected` et une ligne sans média, un second essai en laisse une seconde, la liste du bien rend deux « Titre foncier » au `file_url` nul (le point « à vérifier » l'est, côté API) ; disque configuré dont l'écriture échoue, cas non relevé par le constat : 500, et restent en base le document ET sa ligne de média, sans fichier. Panne réelle de R2 non jouée. Classement : A1, une création refusée ne doit rien créer : c'est ce que la réponse d'erreur annonce à l'appelant ; aucun choix de produit, la transaction couvre les deux cas.
+- Mesure (2026-12-23, 9c00a83b7, implementeur) : tests écrits d'abord : disque absent (422) et disque dont l'écriture lève (500), un document reste en base dans les deux cas → la ligne et son fichier sont créés dans une même transaction ; mêmes codes de réponse, ni document ni média en base. `DocumentTest`, `DocumentInterneEcritureTest` et `DocumentVersionTest` : 36 verts ; transaction retirée : les 2 cas rougissent. Panne simulée par un adaptateur, R2 réel non joué. Le dossier de réservation (`BookingDossierService::upload`) crée aussi la ligne avant le fichier sans transaction (lu) : hors de ce ticket.
 
 ### Une archive déjà préparée reste servie 24 heures même si le dossier a changé, et l'écran n'offre pas de la refaire
 - Réf : P260.07
@@ -3968,7 +3971,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La fiche d'un document, ouverte plus de 30 minutes, garde un bouton « Télécharger » dont le lien a expiré
 - Réf : P260.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3150
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/queries/documents.ts:291-300`, `takussan-web/src/components/documents/DocumentDetailClient.tsx:67`, `takussan-web/src/components/documents/agence/ListeDeLAgence.tsx:350`, `takussan-api/app/Services/Media/PrivateMediaAccess.php` (`SIGNED_ROUTE_TTL_MINUTES`)
 - Constat :
@@ -3979,6 +3982,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des trois requêtes et de leurs appelants.
 - Piste : même réglage sur `useDocumentWithVersions`, et l'ajouter au test `url-signee.tck-1024`.
 - Mesure (2026-12-23, 822e27c89, mesureur) : relu `useDocumentWithVersions` et ses deux lecteurs, dont les boutons ouvrent `document.file_url` ; test temporaire (retiré), copie de `url-signee.tck-1024` étendue à cette requête → rouge : ni `refetchInterval` ni `staleTime` propres, alors que la liste et les versions passent ; l'API signe pour 30 min (`SIGNED_ROUTE_TTL_MINUTES`). TCK-1024 l'avait écartée parce que la fiche n'affichait alors aucun lien signé depuis cette requête, ce qui n'est plus vrai. Clic sur un lien expiré non joué. Classement : A1, la règle est écrite (TCK-1024, `rafraichirAvantExpiration`) et il ne reste qu'à l'appliquer à cette requête.
+- Mesure (2026-12-23, 9c00a83b7, implementeur) : test écrit d'abord : `useDocumentWithVersions` ajoutée à `url-signee.tck-1024`, aucun `refetchInterval` → même réglage que la liste et les versions. Relevé au passage : la fiche déjà lue disparaissait derrière l'erreur dès qu'une relecture tombait en panne (test rouge) ; elle reste désormais à l'écran sur une panne, et un refus ou une absence la remplace. `url-signee.tck-1024` et les tests des documents : 94 verts ; trois ablations, trois rouges. Clic sur un lien expiré non joué dans un navigateur.
 
 ### Petites améliorations du partage et de la publication des documents
 - Réf : P260.09
