@@ -8293,7 +8293,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Deux administrateurs qui quittent un groupe en même temps peuvent le laisser sans administrateur
 - Réf : P252.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3098
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Messaging/GroupConversationService.php:279-318,325-365`
 - Constat :
@@ -8302,6 +8302,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu.
 - Piste : compter dans la transaction, après `lockForUpdate` sur la conversation, comme `addParticipants`. Test à deux connexions, sur le patron de `CreateDirectConversationRaceTest`.
 - Mesure (2026-12-23, db8a6f4d6, mesureur) : relu `GroupConversationService::removeParticipant` et `setRole` (compte des administrateurs avant la transaction, sans verrou ; `addParticipants` verrouille la conversation), inchangés ; test temporaire (retiré, charge 3,08 / 3,93 / 3,49 sur 8 cœurs) à deux connexions, sur le patron de `CreateDirectConversationRaceTest` : B verrouille la conversation, quitte le groupe et commite une seconde plus tard, pendant que A, l'autre administrateur, quitte ou se rétrograde → les deux gestes de A passent, après 1,02 s d'attente sur l'écriture de la conversation, et il reste 0 administrateur actif → le constat, qui était déduit, est confirmé. Classement : A1, l'invariant est écrit (`docs/features.md`, « Quitter » refusé à la dernière personne qui administre ; refus `promote_admin_before_leaving` et `cannot_demote_last_admin`) et le verrou existe dans la même classe (TCK-1492).
+- Mesure (2026-12-23, 3c21af78b, implementeur) : `DernierAdministrateurDuGroupeRaceTest` (neuf, deux connexions PostgreSQL), rouge avant correctif : 0 administrateur actif, que A quitte ou se rétrograde → `removeParticipant` et `setRole` lisent le rôle et comptent sous le verrou de la conversation ; A attend, puis reçoit le refus et reste administrateur. Ablation : verrou retiré, compte laissé dans la transaction → 2 rouges.
 
 ### Petites améliorations
 - Réf : P252.08
