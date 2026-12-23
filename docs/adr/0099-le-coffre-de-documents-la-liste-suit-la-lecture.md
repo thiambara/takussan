@@ -1,6 +1,7 @@
 # ADR-0099 — Le coffre de documents : la liste suit la lecture, et les documents générés sont listés depuis leur source, jamais copiés
 
 - **Statut** : Accepté le 2026-11-10 (recommandation de la famille 4 validée par le porteur, « je valide tes recommandations ») — modalités : décisions de la session, à revoir ; **amendé le 2026-11-12** (cf. § *Amendement du 2026-11-12 — le document interne de la fiche client*), **validé par le porteur le 2026-11-12** pour l'export des métadonnées, le défaut « interne » au téléversement du personnel et l'existant non migré ; **amendé le 2026-11-13** (cf. § *Amendement du 2026-11-13 — le nom des auteurs d'un document, selon le lecteur*), décisions de la session appliquées par défaut, sur la liste du porteur ; **amendé le 2026-11-14** (cf. § *Amendement du 2026-11-14 — l'archive préparée d'un dossier du coffre*), décisions de la session appliquées par défaut ; **amendé le 2026-11-14** (cf. § *Amendement du 2026-11-14 — un bien et ses baux, en une lecture*), décision de la session appliquée par défaut ; **amendé le 2026-11-15** (cf. § *Amendement du 2026-11-15 — le coffre de l'agence*), demandé par le porteur (« implémente tout », audit des maquettes, app-documents e4/e5), modalités : décisions de la session, à revoir ; **amendé le 2026-11-15** (cf. § *Amendement du 2026-11-15 — toutes les quittances en une archive*, TCK-2915)
+- **Amendé aussi le 2026-12-23** : qui partage une pièce, et ce qu'un partant laisse ouvert (cf. le dernier amendement)
 - **Date** : 2026-11-10
 - **Tickets** : TCK-2655 (API), TCK-2656 (coffre par dossier) ; la partie « Documents » de TCK-2639 (fiche bien) et de TCK-2641 (fiche bailleur) ; TCK-2759 (document interne, amendement du 2026-11-12) ; TCK-2773 (noms des auteurs, amendement du 2026-11-13) ; TCK-2812 (archive préparée, amendement du 2026-11-14) ; TCK-2841 (un bien et ses baux, amendement du 2026-11-14) ; TCK-2895 (le coffre de l'agence, amendement du 2026-11-15)
 - **Amende** : la règle posée par TCK-820 (liste restreinte aux téléversements de l'appelant), **sans la révoquer**
@@ -415,3 +416,15 @@ Les entrées sont celles que le coffre a **déjà jugées** : la règle « la li
 
 L'archive, directe ou préparée, se livre sans la pièce dont le fichier manque, et contient alors un fichier texte qui nomme
 chaque pièce manquante. L'exception est rapportée. Si aucune pièce n'est lisible : 422 `document.archive_no_readable_file`.
+
+## Amendement du 2026-12-23 — partager exige de lire, et ce qu'un partant laisse ouvert
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), pistes P273.04, P273.08, P275.02 et P275.07.*
+
+1. **Partager une pièce, ou lire ses liens, exige de pouvoir la lire.** Les pièces d'une demande de passage en agence se
+   lisent par les administrateurs de l'agence seulement.
+2. **Le bailleur lit sa propre pièce de profil**, même téléversée par un autre.
+3. **Une archive préparée, comme un export du journal, rejuge le droit du demandeur au téléchargement** : un membre
+   suspendu ou retiré n'en tire plus rien.
+4. **Le lien d'un partant reste ouvert** (TCK-3227), mais la passation en montre le nombre et propose de les révoquer. La
+   case est décochée par défaut.

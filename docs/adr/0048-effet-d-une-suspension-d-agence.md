@@ -3,6 +3,7 @@
 - **Statut** : Accepté, **amendé le 2026-10-22, le 2026-10-24 et le 2026-10-25** (cf. § *Amendement
   du 2026-10-24 — l'effacement du dernier administrateur* et § *Amendement du 2026-10-25 — le titre
   d'administrateur principal ne se transmet par aucun geste*)
+- **Amendé aussi le 2026-12-23** : le verrou juge l'agence de l'objet écrit (§ 3 et § 5) (cf. le dernier amendement)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-600](../backlog/tickets/done/TCK-600-console-plateforme-gouvernance-et-exploitation.md)
 
@@ -363,3 +364,15 @@ la limite est écrite dans ADR-0048 ». Prise avec P225.04 et P225.06, livrées 
 - Un geste de transmission par la console seule, journalisé (`primary_admin_id` est déjà dans
   `Agency::AUDIT_ONLY`), reste la voie si un cas réel se présente. Il demanderait son propre
   amendement de cet ADR.
+
+## Amendement du 2026-12-23 — le verrou juge l'agence de l'objet écrit (§ 3 et § 5)
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), piste P276.02.*
+
+Le § 5 suppose qu'« un locataire n'a pas de profil d'agence ». C'est faux d'un agent ou d'un bailleur qui loue ailleurs.
+
+1. **Le verrou juge l'agence de l'objet écrit** quand la route le désigne, et celle du profil actif sinon.
+2. **Les gestes de la personne passent toujours**, par la liste partagée avec
+   [ADR-0004](0004-profil-actif-resolu-par-middleware.md) (amendement du même jour).
+3. **Toute écriture dans l'agence suspendue rend toujours 423.** Le paiement du locataire reste la seule exception, et vaut
+   aussi pour un locataire qui est du personnel d'une agence.

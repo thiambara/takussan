@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté, **§ Application amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le front porte l'indice sur tout appel authentifié*), **§ Décision amendé le 2026-11-10** (cf. § *Amendement du 2026-11-10 — le dernier espace retenu sur le compte*) ; **niveau 5 amendé le 2026-12-16 par [ADR-0144](0144-le-super-admin-n-a-la-vue-plateforme-que-dans-la-console.md)** : le super-admin n'a plus de résolution à part, il est résolu comme tout compte ; la vue plateforme se juge sur la console (`User::agitEnConsole()`), jamais sur le profil
 - **Amendé le 2026-12-23** : une écriture sous un profil perdu est refusée (cf. l'amendement en fin de document)
+- **Amendé aussi le 2026-12-23** : les gestes de la personne passent sous un profil perdu (cf. le dernier amendement)
 - **Date de la décision** : 2026-05 · **Rédigé rétroactivement** : 2026-08-12
 - **Tickets** : TCK-138→142
 
@@ -266,3 +267,14 @@ L'écran dit que l'accès à cet espace a pris fin ; il ne bascule jamais en sil
 **Conséquences.** La phrase de l'amendement du 2026-10-23, « un profil retiré ou suspendu ne produit pas de 403 », ne vaut
 plus que pour les lectures. L'asymétrie de la § Décision tient : ranger une écriture au mauvais endroit n'est pas une
 optimisation ratée.
+
+## Amendement du 2026-12-23 — les gestes de la personne ne sont pas refusés
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), piste P276.06.*
+
+1. **Une seule liste nomme les gestes de la personne**, lue par `ResolveActiveProfile` et par `EnsureAgencyWritable`
+   ([ADR-0048](0048-effet-d-une-suspension-d-agence.md)) : compte, notifications, favoris, recherches enregistrées,
+   marques personnelles d'un fil, routes publiques, ouverture d'un espace, acceptation d'une invitation.
+2. **Payer, donner son préavis et écrire dans un fil passent selon l'objet**, quand l'appelant en est le payeur, le
+   locataire ou un participant à titre personnel. La règle d'accès de la route juge ensuite.
+3. **Toute autre écriture garde son 409.** Une route neuve qui n'est rangée nulle part est refusée, et rougit la garde.

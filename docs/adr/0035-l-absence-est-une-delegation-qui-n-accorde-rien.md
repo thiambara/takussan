@@ -1,6 +1,7 @@
 # ADR-0035 — L'absence d'un agent est une délégation qui nomme l'absent et n'accorde aucun droit
 
 - **Statut** : Accepté, **amendé le 2026-11-10** (cf. § *Amendement du 2026-11-10 — l'absence peut porter une délégation liée*) et **le 2026-11-12** (cf. § *Amendement du 2026-11-12 — une délégation n'accorde jamais `team.delegate_role`*), cet amendement **validé par le porteur le 2026-11-12**
+- **Amendé le 2026-12-23** : ce que deviennent les délégations d'un membre retiré ou suspendu (cf. le dernier amendement)
 - **Date** : 2026-10-07
 - **Tickets** : [TCK-591](../backlog/tickets/done/TCK-591-crm-agenda-agent-et-passation.md)
 
@@ -208,3 +209,11 @@ par ablation), refus sans `team.delegate_role`, absence sans délégation inchan
   - La liste et la création de délégations rendent 403.
   - Le témoin se vérifie par ablation : retirer la condition du résolveur doit le rendre rouge.
 
+## Amendement du 2026-12-23 — le départ de l'auteur
+
+*Décisions du porteur du 2026-12-23 (« 1: ok »), piste P275.03, avec P275.04 ([ADR-0031](0031-personnel-de-l-agence-et-cloisonnement-des-bailleurs.md)).*
+
+1. **Au retrait d'un membre, les délégations de rôle qu'il a accordées dans l'agence sont révoquées**, programmées ou
+   actives, celle liée à une absence comprise. Le bénéficiaire est averti, pas l'ancien membre.
+2. **Les absences qu'il a déclarées restent** : elles n'accordent rien et valent pour l'agence.
+3. **À la suspension, rien n'est révoqué** : la délégation se montre sans effet, et reprend à la réactivation.
