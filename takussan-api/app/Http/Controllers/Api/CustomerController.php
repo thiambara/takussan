@@ -66,7 +66,7 @@ class CustomerController extends Controller
         // page quand `fields[customers]` ne l'a pas lue (règle des visites et de l'origine).
         CustomerResource::primeFiches($request, $paginator->getCollection());
 
-        // TCK-2589 (lot C2) — `upcoming_visits[].manage` jugé pour la page entière.
+        // TCK-2589 (lot C2) — `upcoming_visits[].abilities` jugé pour la page entière.
         return $this->paginated($paginator, CustomerResource::avecVisitesAmorcees(
             $request,
             $paginator->getCollection(),

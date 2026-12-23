@@ -17,9 +17,11 @@ use App\Models\Property;
 use App\Services\Booking\BookingCustomerFacts;
 use App\Services\Booking\BookingDossierService;
 use App\Services\Booking\BookingGuarantorFacts;
+use App\Services\Booking\GestesDeLaReservation;
 use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Model\BookingService;
 use App\Services\Privacy\PersonalDataAccessLogger;
+use App\Support\Http\ParametreUnique;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -60,7 +62,14 @@ class BookingController extends Controller
         // TCK-2893 — garants et revenus de la page, au seul personnel.
         BookingGuarantorFacts::prime($request, $paginator->getCollection());
 
-        return $this->paginated($paginator, BookingResource::collection($paginator)->toArray($request));
+        // P257.12 (TCK-3135, ADR-0139 § 5) — une liste ne porte les gestes que demandés, jugés pour toute la page.
+        $gestes = in_array('abilities', array_map('trim', explode(',', ParametreUnique::chaine($request, 'include') ?? '')), true)
+            ? app(GestesDeLaReservation::class)->pourLaPage($request->user(), $paginator->getCollection()->map(fn (Booking $b): int => (int) $b->id)->all())
+            : [];
+        $lignes = BookingResource::collection($paginator);
+        $lignes->collection->each(fn (BookingResource $ligne) => $ligne->avecGestesDeLaListe($gestes[(int) $ligne->resource->id] ?? null));
+
+        return $this->paginated($paginator, $lignes->toArray($request));
     }
 
     /**

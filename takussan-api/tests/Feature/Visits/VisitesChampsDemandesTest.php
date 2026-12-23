@@ -299,13 +299,16 @@ class VisitesChampsDemandesTest extends ApiTestCase
         $this->assertSame('+221775556677', $bailleur[$sansFiche->id]['visitor_display']['phone'] ?? null);
     }
 
-    public function test_un_nom_inconnu_reste_refuse_et_abilities_ne_sort_pas_d_une_liste(): void
+    public function test_un_nom_inconnu_reste_refuse_et_abilities_ne_sort_d_une_liste_que_nommee(): void
     {
         Sanctum::actingAs($this->agent);
         $this->getJson('/api/property-visits?fields[property_visits]=id,nexistepas')->assertStatus(400);
 
         $ligne = $this->ligne($this->agent, 'fields[property_visits]=id,abilities');
-        $this->assertSame(['id'], self::cles($ligne));
+        // TCK-3135 (ADR-0139 § 5) — nommée, elle ne porte que les deux gestes de « Mes visites ».
+        $this->assertSame(['abilities', 'id'], self::cles($ligne));
+        $this->assertSame(['cancel', 'propose'], array_keys($ligne['abilities']));
+        $this->assertSame(['id'], self::cles($this->ligne($this->agent, 'fields[property_visits]=id')));
     }
 
     public function test_le_detail_suit_fields_et_rend_abilities_nomme(): void

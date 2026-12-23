@@ -10,11 +10,11 @@ use App\Models\PropertyVisit;
 use App\Models\User;
 use App\Policies\CustomerPolicy;
 use App\Policies\DocumentPolicy;
-use App\Policies\PropertyVisitPolicy;
 use App\Rules\PersonnelDeLAgence;
 use App\Services\Crm\CustomerCommercialAttributes;
 use App\Services\Documents\DocumentVisibility;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Services\Visit\GestesDeLaVisite;
 use App\Support\Http\ParametreUnique;
 use App\Support\Masking;
 use Illuminate\Database\Eloquent\Collection;
@@ -228,9 +228,10 @@ class CustomerResource extends BaseResource
                     'scheduled_at' => $this->iso($v->scheduled_at),
                     // TCK-2589 — « Confirmer » de la fiche : la tranche demandée (une demande par
                     // tranche se confirme sur sa page, où l'heure se choisit), et la règle même
-                    // d'`abilities.manage` du show de visite. Rien du visiteur ni de la fiche.
+                    // d'`abilities.confirm` du show de visite, état compris (P257.12, TCK-3135,
+                    // ADR-0139). Rien du visiteur ni de la fiche.
                     'preferred_window' => $this->enumValue($v->preferred_window),
-                    'manage' => PropertyVisitPolicy::gere($request->user(), $v),
+                    'abilities' => ['confirm' => GestesDeLaVisite::peutConfirmer($request->user(), $v)],
                     // TCK-2761 — l'adresse du bien (« Rue OU-48 », « Itinéraire ») : demandée
                     // (`fields[customers]=visit_places`, chargée pour la page par
                     // `avecVisitesAmorcees`), et au seul lecteur de l'adresse AU TITRE DU BIEN.
@@ -409,7 +410,7 @@ class CustomerResource extends BaseResource
     /**
      * TCK-2589 (lot C2) — rend `$render` sous une amorce des profils de l'appelant dans les agences
      * des biens des visites à venir chargées ({@see MembershipCapabilityResolver::primed()}) :
-     * `upcoming_visits[].manage` ({@see PropertyVisitPolicy::gere()}) jugeait sinon le personnel et le
+     * `upcoming_visits[].abilities` ({@see GestesDeLaVisite::peutConfirmer()}) jugeait sinon le personnel et le
      * bailleur de chaque visite par ses propres requêtes. Sans visite à venir chargée, rien.
      *
      * @template T

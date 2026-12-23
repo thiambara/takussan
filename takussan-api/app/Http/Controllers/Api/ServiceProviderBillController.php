@@ -12,7 +12,9 @@ use App\Http\Resources\ServiceProviderBillResource;
 use App\Models\Enums\Currency;
 use App\Models\Enums\ServiceProviderBillStatus;
 use App\Models\ServiceProviderBill;
+use App\Services\Maintenance\GestesDeLaFactureDIntervention;
 use App\Services\Model\PayoutService;
+use App\Support\Http\ParametreUnique;
 use App\Support\SegregationOfDuties;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +27,10 @@ use Illuminate\Support\Facades\DB;
  */
 class ServiceProviderBillController extends Controller
 {
-    public function __construct(private readonly PayoutService $payouts) {}
+    public function __construct(
+        private readonly PayoutService $payouts,
+        private readonly GestesDeLaFactureDIntervention $gestes,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -33,7 +38,22 @@ class ServiceProviderBillController extends Controller
             ->defaultSort('-created_at')
             ->paginate($this->tailleDePage($request, 20));
 
-        return $this->paginated($bills, ServiceProviderBillResource::collection($bills->items())->resolve($request));
+        // P257.12 (ADR-0139 § 5) — une liste ne porte les gestes que demandés, jugés pour toute la page.
+        $lignes = collect($bills->items());
+        $gestes = in_array('abilities', array_map('trim', explode(',', ParametreUnique::chaine($request, 'include') ?? '')), true)
+            ? $this->gestes->pourLaPage($request->user(), $lignes->map(fn (ServiceProviderBill $b): int => (int) $b->id)->all())
+            : [];
+
+        return $this->paginated($bills, $lignes->map(
+            fn (ServiceProviderBill $b): array => ServiceProviderBillResource::make($b)->avecGestes($gestes[(int) $b->id] ?? null)->resolve($request),
+        )->all());
+    }
+
+    /** Une facture seule — la fiche, et la réponse d'un geste — avec les gestes de son lecteur. */
+    private function fiche(ServiceProviderBill $bill, Request $request): JsonResponse
+    {
+        return $this->json(['data' => ServiceProviderBillResource::make($bill)
+            ->avecGestes($this->gestes->pour($request->user(), $bill))->resolve($request)]);
     }
 
     public function show(Request $request, int $bill): JsonResponse
@@ -41,7 +61,7 @@ class ServiceProviderBillController extends Controller
         $found = $this->visibleTo($request)->whereKey($bill)->firstOrFail();
         $found->load('media');
 
-        return $this->json(['data' => ServiceProviderBillResource::make($found)->resolve($request)]);
+        return $this->fiche($found, $request);
     }
 
     /**
@@ -79,7 +99,7 @@ class ServiceProviderBillController extends Controller
             return $locked->refresh()->load('media');
         });
 
-        return $this->json(['data' => ServiceProviderBillResource::make($bill)->resolve($request)]);
+        return $this->fiche($bill, $request);
     }
 
     /** Le devis approuvé de l'intervention de la facture, 0 s'il n'y en a pas (la règle de l'observateur). */
@@ -105,7 +125,7 @@ class ServiceProviderBillController extends Controller
             ]);
         });
 
-        return $this->json(['data' => ServiceProviderBillResource::make($bill)->resolve($request)]);
+        return $this->fiche($bill, $request);
     }
 
     public function reject(RejectServiceProviderBillRequest $request, ServiceProviderBill $serviceProviderBill): JsonResponse
@@ -117,7 +137,7 @@ class ServiceProviderBillController extends Controller
             'validated_at' => now(),
         ]);
 
-        return $this->json(['data' => ServiceProviderBillResource::make($bill)->resolve($request)]);
+        return $this->fiche($bill, $request);
     }
 
     public function pay(PayServiceProviderBillRequest $request, ServiceProviderBill $serviceProviderBill): JsonResponse

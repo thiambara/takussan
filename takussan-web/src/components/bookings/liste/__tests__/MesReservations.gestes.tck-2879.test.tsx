@@ -40,14 +40,17 @@ vi.mock('@/lib/queries/booking-gestes-du-client', () => ({
 const texte = (el: HTMLElement) => (el.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ');
 const bien = (id: number, title: string, quarter: string) => ({ id, title, slug: `b-${id}`, main_photo_url: null, price: 0, currency: 'XOF' as const, contract_type: 'rent' as const, location: { quarter } });
 
+/** TCK-3135 (ADR-0139) — « Annuler » est l'aptitude que la liste sert, jamais un statut relu ici. */
+const ANNULABLE = { cancel: true };
+
 /** Séjour confirmé, acompte de 33 000 F dû, arrivée jeudi 19. */
 const duplex: Partial<Booking> = {
-  id: 1, kind: 'stay', status: 'confirmed', total_amount: 110_000, deposit_amount: 33_000, amount_paid: 0, currency: 'XOF',
+  id: 1, abilities: ANNULABLE, kind: 'stay', status: 'confirmed', total_amount: 110_000, deposit_amount: 33_000, amount_paid: 0, currency: 'XOF',
   start_date: '2026-11-19', end_date: '2026-11-21', created_at: '2026-11-01T10:00:00Z', property: bien(1, 'Duplex vue mer', 'Ngor'),
 };
 /** Séjour confirmé, acompte payé, solde de 147 000 F. */
 const villa: Partial<Booking> = {
-  id: 2, kind: 'stay', status: 'confirmed', total_amount: 210_000, deposit_amount: 63_000, amount_paid: 63_000, currency: 'XOF',
+  id: 2, abilities: ANNULABLE, kind: 'stay', status: 'confirmed', total_amount: 210_000, deposit_amount: 63_000, amount_paid: 63_000, currency: 'XOF',
   start_date: '2026-12-05', end_date: '2026-12-08', created_at: '2026-11-02T10:00:00Z', property: bien(2, 'Villa blanche', 'Yoff'),
 };
 /** Candidature 3/4, il manque l'attestation de travail. */
@@ -146,8 +149,8 @@ describe('MesReservations — gestes du client (TCK-2879)', () => {
     expect(within(confirmee).queryByRole('button', { name: fr.bookings.client.actions.accepter })).toBeNull();
   });
 
-  it('« Annuler » absent d’un séjour commencé et d’une réservation terminée', () => {
-    etat.reservations = [{ ...duplex, start_date: '2026-11-15' }, { ...villa, status: 'completed' }];
+  it('TCK-3135 — « Annuler » suit `abilities.cancel` : ni statut ni date relus ici, rien sans aptitude servie', () => {
+    etat.reservations = [{ ...duplex, abilities: { cancel: false } }, { ...villa, abilities: undefined }];
     rendre();
     expect(screen.queryAllByRole('button', { name: /^Annuler la réservation/ })).toHaveLength(0);
   });

@@ -57,16 +57,6 @@ export function appelDuClient(b: Booking): AppelDuClient {
 }
 
 /**
- * Le client annule-t-il ? Comme la fiche (TCK-1301) : une réservation en attente ou confirmée, sauf un
- * séjour confirmé dont le premier jour est arrivé (`booking.cannot_cancel`), jugé au jour de l'API.
- */
-export function clientPeutAnnuler(b: Pick<Booking, 'status' | 'start_date'>, maintenant: Date = new Date()): boolean {
-  if (b.status !== 'pending' && b.status !== 'confirmed') return false;
-  const commence = b.status === 'confirmed' && !!b.start_date && b.start_date.slice(0, 10) <= jourDeLApi(maintenant);
-  return !commence;
-}
-
-/**
  * « avant jeudi » ou « avant le 21 nov. » : le nom du jour dans les six jours qui viennent, la date
  * au-delà ; `maintenant` quand le jour est arrivé ou passé.
  */

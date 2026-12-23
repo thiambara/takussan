@@ -85,7 +85,7 @@ describe('TCK-2750 — l’agence : la page dans l’adresse', () => {
     etat.recherche = 'tab=interventions';
     render(withIntl(<ServiceProviderBillsTable mode="agency" titreMasque />));
 
-    expect(PARAMS.at(-1)).toEqual({ agency_id: 1, page: 1, per_page: 20 });
+    expect(PARAMS.at(-1)).toEqual({ agency_id: 1, page: 1, per_page: 20, avecGestes: true });
     expect(screen.getAllByText(/^SPB-\d+$/)).toHaveLength(20);
     expect(screen.getByText(/37 résultats/)).toBeInTheDocument();
     expect(screen.queryByText(/20 résultats/)).toBeNull();
@@ -99,7 +99,7 @@ describe('TCK-2750 — l’agence : la page dans l’adresse', () => {
     page37(2);
     render(withIntl(<ServiceProviderBillsTable mode="agency" />));
 
-    expect(PARAMS.at(-1)).toEqual({ agency_id: 1, page: 2, per_page: 20 });
+    expect(PARAMS.at(-1)).toEqual({ agency_id: 1, page: 2, per_page: 20, avecGestes: true });
     expect(screen.getAllByText(/^SPB-\d+$/)).toHaveLength(17);
     expect(screen.getByText('SPB-37')).toBeInTheDocument();
     expect(screen.getByText('Page 2 sur 2 · 37 résultats')).toBeInTheDocument();

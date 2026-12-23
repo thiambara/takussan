@@ -18,7 +18,7 @@ import { useMinuteCourante } from '@/hooks/useMinuteCourante';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { useBookingCounts, useBookings, useCancelBooking } from '@/lib/queries/bookings';
-import { acomptesDus, appelDuClient, clientPeutAnnuler, formeDeLEcheance, type AppelDuClient } from '@/lib/reservations/appel-du-client';
+import { acomptesDus, appelDuClient, formeDeLEcheance, type AppelDuClient } from '@/lib/reservations/appel-du-client';
 import { compteDuGroupe, groupeDeLUrl, GROUPES_DU_CLIENT, type GroupeDuClient, montantDansLaNature, STATUTS_DU_GROUPE } from '@/lib/reservations/liste-des-reservations';
 import { cn } from '@/lib/utils';
 import type { Booking } from '@/types/booking';
@@ -53,7 +53,7 @@ export function MesReservations() {
   const aucune = total === 0;
   // TCK-2879 — « 3 en cours, dont un acompte à payer avant jeudi » : la première page des réservations en
   // cours (la même lecture que la liste du groupe « En cours » : une seule requête quand il est ouvert).
-  const enCours = useBookings({ status: STATUTS_DU_GROUPE.en_cours.join(','), per_page: 30, page: 1 });
+  const enCours = useBookings({ status: STATUTS_DU_GROUPE.en_cours.join(','), per_page: 30, page: 1, avecGestes: true });
   const sousTitre = useSousTitre(comptes ? compteDuGroupe(comptes, 'en_cours') : null, enCours.data?.data ?? []);
 
   return (
@@ -117,7 +117,7 @@ function ListeDuGroupe({ groupe }: { readonly groupe: GroupeDuClient }) {
   const t = useTranslations('bookings.client');
   const tCommon = useTranslations('common');
   const [page, setPage] = useState(1);
-  const lecture = useBookings({ status: STATUTS_DU_GROUPE[groupe].join(','), per_page: 30, page });
+  const lecture = useBookings({ status: STATUTS_DU_GROUPE[groupe].join(','), per_page: 30, page, avecGestes: true });
   const reservations = lecture.data?.data ?? [];
   // TCK-2879 — « Annuler » passe par la confirmation de la fiche (`FeuilleDeDecision`), montée pour la seule carte visée.
   const [aAnnuler, setAAnnuler] = useState<Booking | null>(null);
@@ -200,7 +200,7 @@ function CarteDeReservation({ b, onAnnuler }: { readonly b: Booking; readonly on
   // Le séjour dit son total nu (« 110 000 F ») : ses nuits sont déjà sur la ligne du dessus.
   const montant = m.forme === 'nuits' || m.forme === 'montant' ? f.montantCourt(m.montant, b.currency) : mots.montant(b);
   const appel = appelDuClient(b);
-  const annulable = clientPeutAnnuler(b, maintenant);
+  const annulable = b.abilities?.cancel === true;
   return (
     <li data-slot="carte-de-reservation" className="rounded-xl border border-border bg-card p-3.5">
       <div className="flex gap-3">
