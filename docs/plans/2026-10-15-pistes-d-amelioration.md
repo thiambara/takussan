@@ -334,7 +334,7 @@ voie d'écriture (angle 13, puis 47).
 | 255 | Collecte et réclamations du radar (`takussan-api/app/Services/Radar`, `takussan-api/app/Jobs/Radar`, ADR-0143) : reprise d'un job interrompu, doublons d'annonces, rétention des données collectées, relances envoyées deux fois ou après un refus | fait |
 | 256 | Référencement et pages de lieu (`takussan-api/app/Services/Seo`, `takussan-api/app/Services/Places`, `takussan-web/src/app/[locale]/(public)`, ADR-0141) : canoniques, `hreflang`, plan du site, indexation des pages vides et biens dépubliés encore exposés | fait |
 | 257 | Listes et fiches qui partagent la règle « qui peut lire » (ADR-0138) et gestes de fiche lus sur l'API (ADR-0139) : contrôleurs et écrans restés hors des deux patrons, bouton offert puis refusé, ou geste permis que la fiche ne montre pas | fait |
-| 258 | Finances et rapprochement (`takussan-web/src/components/admin/finances`, `takussan-web/src/components/admin/reconciliation`, `takussan-api/app/Services/Payments`) : totaux de l'écran face à ceux de l'API, écritures concurrentes, arrondis XOF et rapprochement rejoué | à faire |
+| 258 | Finances et rapprochement (`takussan-web/src/components/admin/finances`, `takussan-web/src/components/admin/reconciliation`, `takussan-api/app/Services/Payments`) : totaux de l'écran face à ceux de l'API, écritures concurrentes, arrondis XOF et rapprochement rejoué | fait |
 | 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | à faire |
 | 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | à faire |
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | à faire |
@@ -344,6 +344,8 @@ voie d'écriture (angle 13, puis 47).
 | 265 | Publication pour l'annonceur et mandat du radar (`RadarPublisher`, `RadarMandate`, `RadarMandateTakeBack`, `AdvertiserProvisioner`, `RadarPhotoReserve` sous `takussan-api/app/Services/Radar`, ADR-0079) : double publication d'un même bien, photos copiées puis transaction défaite, compte ou espace créé à moitié, reprise des biens par l'annonceur pendant qu'un visiteur réserve ou écrit, bien resté en ligne après un refus — né de l'angle 255, qui ne les a pas relevés | à faire |
 | 266 | Indice des prix demandés (`takussan-api/app/Services/Market/IndiceDesPrix.php`, `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php`, `takussan-web/src/components/public/indice`, ADR-0141 § 3) : cases sous le seuil révélées par recoupement, mois figé avant ses dernières annonces ou jamais rattrapé, biens de test, doublons ou loyers à la nuit comptés, quartier fusionné ou refusé après coup, écart entre la page, l'historique et le CSV — né de l'angle 256, qui ne l'a pas relevé | à faire |
 | 267 | Écritures jugées sur un parent mis en corbeille : policies et services qui lisent `->property?->agency_id`, `->lease?->` ou `->booking?->` sous la portée `SoftDeletes` et rabattent leur règle sur l'auteur ou l'assigné quand le parent est nul (`MaintenanceRequestPolicy.php:441`, `DocumentPolicy.php:642`, `MediaPolicy`, `ReviewPolicy`, et leurs pareilles sous `takussan-api/app/Policies` et `takussan-api/app/Services`), hors visites et états des lieux : geste encore accepté d'un membre parti, ou refusé à l'agence en place — né de P257.01 | à faire |
+| 268 | Agrégats d'argent qui somment `amount` sans lire `currency` (`PortfolioMetrics`, `DashboardAgencyService`, `DashboardOwnerService`, `AgingBalanceService`, `TeamPerformanceService`, `OwnerStatementService`, `PayoutCalculator`, sous `takussan-api/app/Services`), face à un bail ou une réservation dans une autre devise que celle de l'agence, que l'API accepte : total faux, devise affichée d'office, seuil d'approbation ou relevé jugé sur une somme mêlée — né de P258.03 | à faire |
+| 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | à faire |
 
 
 ---
@@ -3591,3 +3593,116 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des conditions de rendu.
 - Piste : servir les aptitudes dans ces listes au prochain passage sur chacune, sans chantier dédié.
 - Mesure (2026-12-23, 92f329147, mesureur) : relu les quatre écrans, `GestesDeLaReservation::annulable`, `GestesDeLaVisite`, `PropertyVisitPolicy::gere` et `PayoutService::createForBill` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs) → réservation, client : la règle de `clientPeutAnnuler` et l'API s'accordent sur 18 cas (six statuts, début passé, du jour, à venir) ; visite confirmée à venir : annuler et proposer permis au demandeur, par son compte comme par sa fiche ; fiche client : `manage` vrai et `confirm` 200 pour l'admin, `manage` vrai pour l'agent ; factures d'intervention, **deux refus constatés** : après « Payer le prestataire » (201), la ligne reste `validated`, `imputed_payout_id` nul, donc le bouton reste offert et le second appel rend 409 `service_provider_bill.already_in_payout` ; et le membre du personnel qui est aussi le prestataire se voit offrir « Valider », que l'API refuse (403 `segregation.approve`) ; rendu lu, non joué. Le constat tient pour les quatre listes, avec un défaut visible pour la seule table des factures. Classement : A1, l'ADR-0139 § 5 écrit qu'une liste ne porte un geste que si sa ressource sert `abilities` à la demande ; ne disparaissent que des gestes que l'API refuse, sans droit ni montant changé ; commencer par la facture (`validate`, `reject`, `pay`, reversement en cours compris).
+
+## Angle 258 — Finances et rapprochement
+
+*Exploré le 2026-12-23 sur `pre-dev` 46484f796, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : les écrans « Argent », « Impayés » et « Reste à rapprocher », `PaymentHistory`, `FinanceSummaryService`, `CollectedPayments`, `ReconciliationManager`, `ReconciliationMatcher`, `ReconciliationOverviewService`, `IgnoredPaymentService`. Mesures : un test PHP et un test Vitest temporaires, retirés, sur la base de test (charge 9,5 sur 8 cœurs au premier lancement). Limites : aucun navigateur ; aucune course jouée entre deux processus ; `PaymentGatewayService` et les pilotes de paiement n'ont pas été relus, ils l'ont été par d'autres angles. Les angles 25, 110, 141 et 157 couvrent déjà le rapprochement ligne à ligne : rien n'en est repris.*
+
+*Sans défaut relevé (mesuré) : l'encaissé d'un mois compte la pénalité au mois de son règlement ; un paiement ignoré, rapproché, puis délié redevient ignoré.*
+
+### Un admin d'agence voit ses loyers personnels d'une autre agence dans les encaissements et les impayés de la sienne
+- Réf : P258.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/PaymentHistory.php:60-110`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-web/src/components/admin/finances/impayes/Impayes.tsx`
+- Constat :
+  - `GET /api/payments/history` ajoute aux lignes de l'agence celles où le lecteur est bailleur ou locataire, dans n'importe quelle agence. Les écrans d'agence la lisent sans dire quelle agence ils montrent (lu).
+  - Admin de l'agence A, locataire dans l'agence B (mesuré) :
+    - encaissé de novembre : 877 000 au registre, 100 000 à la tuile « Encaissé » ;
+    - impayés : 1 ligne de 888 000 dans la liste, 0 au point du mois.
+  - Admin de A, bailleur dans B, profil d'admin de A envoyé en `X-Profile-Id` : 555 000 au registre, 0 à la tuile (mesuré).
+  - L'écran « Impayés » offre donc « Relancer » sur la dette personnelle de l'admin (lu, non joué). L'export du registre emploie la même sélection (lu, non joué).
+  - Établi comment : test temporaire, registre et `finance/summary` lus par le même compte.
+- Piste : un filtre d'agence sur l'historique, jugé par l'API et envoyé par les écrans d'agence et leur export. « Mes paiements » garde la lecture d'aujourd'hui. Garde : registre et tuile égaux pour un admin locataire ou bailleur ailleurs.
+
+### Une caution rendue au locataire s'ajoute au total encaissé du registre au lieu d'en sortir
+- Réf : P258.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Services/Dashboard/CollectedPayments.php:60-65,186-195`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:193-250`, `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx`
+- Constat :
+  - Le registre somme toutes les lignes payées, restitutions de caution (`deposit_refund`) comprises, alors que c'est de l'argent qui sort (lu).
+  - Un loyer de 100 000 et une caution rendue de 300 000 (mesuré) : « Payé » vaut 400 000, la tuile 100 000, et `deposits_amount` vaut 0. L'écran ne dit donc rien de l'écart.
+  - La caution d'un séjour (`security_deposit`) crée le même écart muet : 150 000 au registre, 100 000 à la tuile, `deposits_amount` à 0 (mesuré). TCK-2733 n'a prévu que la caution de bail ; celle du séjour est arrivée avec TCK-2892.
+  - « Derniers encaissements » lit la même liste sans filtre de type : la caution rendue y paraît comme un encaissement (lu).
+  - TCK-2733 a voulu que la restitution n'entre pas dans `deposits_amount` ; il ne dit pas qu'elle doive grossir le total.
+  - Établi comment : test temporaire, les deux totaux lus sur le même décor.
+- Piste : sortir la restitution de `paid_amount`, ou la servir dans une clé à part que l'écran affiche en moins ; compter la caution de séjour dans `deposits_*`. Garde : registre moins cautions égal à la tuile, avec ces deux types dans le décor.
+
+### Un encaissement en euros est additionné aux francs, et le total s'affiche en XOF
+- Réf : P258.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Reporting/FinanceSummaryService.php:73-126`, `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:101`
+- Constat :
+  - L'API accepte un bail dans toute devise de `Currency` (XOF, XAF, EUR, USD), quelle que soit celle de l'agence (lu, `StoreLeaseRequest`).
+  - Agence en XOF, un loyer de 100 000 XOF et un de 1 000 EUR payés en novembre (mesuré) : la tuile rend `currency: XOF`, `amount: 101000` ; le registre rend aussi 101 000.
+  - Les impayés, les reversements et les factures en brouillon de la même synthèse sont sommés sans lire la devise non plus (lu, non joué).
+  - Combien d'agences ont un bail dans une autre devise : à vérifier.
+  - Établi comment : test temporaire, bail en EUR créé par la factory et non par le formulaire.
+- Piste : grouper par devise et rendre le total de la devise de l'agence, avec les autres à part ; `PaymentSupervisionService` groupe déjà ainsi. Garde : un loyer EUR ne change pas le total XOF.
+
+### « Encaisser un paiement » depuis « Impayés » laisse l'ancien total dû en tête d'écran
+- Réf : P258.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/admin/finances/impayes/Impayes.tsx:397-409,883`, `takussan-web/src/lib/queries/leases.ts:511-525`, `takussan-web/src/lib/queries/agency-reporting.ts:82-97`, `takussan-web/src/lib/queries/payments.ts:226-260,376-443`, `takussan-web/src/lib/query-client.ts:23`
+- Constat :
+  - Après l'encaissement, l'écran relit `['payments', 'history']` et les clés du bail, pas la balance âgée ni la synthèse (`['agencies', id, 'finance', …]`) (lu).
+  - La ligne quitte donc la liste, mais « X F dus sur N échéances », la vue « Par bailleur » et le compte de l'onglet gardent l'ancienne valeur. La balance âgée reste fraîche cinq minutes, la synthèse trente secondes (lu).
+  - Même manque pour les gestes de facture et de reversement (créer, envoyer, marquer payé, verser) : ils ne relisent que `['invoices']` ou `['payouts']`. Seuls « Approuver » et « Refuser » en ligne relisent la synthèse (lu, `ReversementsAApprouver.tsx:20,69,131`).
+  - Établi comment : lecture des clés de chaque mutation ; l'écran n'a pas été joué, à vérifier.
+- Piste : ajouter la famille `finance` de l'agence aux clés relues par ces mutations, écrite une seule fois. Garde : encaisser, puis lire le nouveau total sans recharger.
+
+### Quand l'API est en panne, « Argent » affirme « Aucun encaissement ce mois-ci »
+- Réf : P258.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx:187-201,335-338,380-400,420-435,570-574`, `takussan-web/src/app/(dashboard)/app/agency/finances/AdminFinancesClient.tsx:114-115`
+- Constat :
+  - Toutes les lectures en 500 (mesuré, test Vitest) :
+    - « Derniers encaissements » écrit « Aucun encaissement ce mois-ci. », au téléphone comme au bureau ;
+    - la carte des impayés les plus anciens disparaît sans un mot ;
+    - aucune alerte n'est rendue.
+  - Les tuiles restent en squelette sans fin : seul un 403 est traité comme un refus. `syntheseEnCours` est transmis, mais aucun composant ne le lit (lu ; squelettes comptés au test, synthèse absente).
+  - Le registre des encaissements, lui, dit l'erreur (lu, `EncaissementsAgence.tsx`).
+  - Établi comment : les trois composants rendus avec un `fetch` qui répond 500.
+- Piste : distinguer erreur et vide dans chaque bloc, avec « Réessayer », comme `ResteARapprocher`. Garde : ce même test à 500, qui refuse « Aucun encaissement ».
+
+### Un filtre « Du / Au » rend des paiements ni dus ni payés dans la période
+- Réf : P258.06
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Payments/PaymentHistory.php:138-161`, `takussan-web/src/components/payments/PaymentsHistoryTable.tsx:65-79`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx:112-124`
+- Constat :
+  - `date_from` et `date_to` testent chacun « date de paiement OU début de période », séparément : une borne peut passer par une date, l'autre par l'autre (lu).
+  - Loyer de septembre payé le 10 décembre, filtre du 1er au 30 novembre : la ligne sort (mesuré, statuts `paid` et `partially_paid`).
+  - Les acomptes de réservation ont la même forme, avec `created_at` (lu).
+  - Second écart : le registre dit borner « En attente » et « Échoué » par l'échéance (commentaire D2), mais l'API lit le début de période. En novembre, une échéance due le 5 décembre sort, et une due le 5 novembre pour la période d'octobre manque (mesuré, statut `pending`).
+  - Établi comment : test temporaire, quatre échéances et trois statuts.
+- Piste : juger les deux bornes sur la même date, `(paiement entre) OU (période entre)`. Dire ensuite si les statuts non payés se bornent par `due_date`. Garde : le loyer de septembre payé en décembre reste hors de novembre.
+
+### Deux confirmations simultanées peuvent rapprocher deux lignes de banque du même paiement
+- Réf : P258.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Accounting/ReconciliationManager.php:165-205,328-353,438-460`
+- Constat :
+  - `confirmMatch` verrouille la ligne de relevé, puis relit le paiement sans verrou (mesuré : un seul `for update`, sur `bank_statement_lines`). Deux gestes sur deux lignes différentes ne s'attendent donc pas (à vérifier par une course).
+  - Les index uniques portent sur la ligne désignée par le paiement ; ils n'empêchent pas deux lignes `confirmed` de désigner le même paiement (lu, migrations).
+  - Une fois dans cet état, délier la seconde ligne efface le rapprochement de la première : `bank_reconciled_at` redevient nul, et la première ligne reste `confirmed` (mesuré, état posé à la main). `releasePayment` ne vérifie sa ligne que pour la pénalité seule (lu).
+  - Établi comment : requêtes SQL relevées pendant une confirmation, puis `unmatch` sur l'état double.
+- Piste : relire le paiement sous `lockForUpdate` dans un ordre fixe, et ne libérer que si le paiement désigne bien la ligne. Garde : l'ordre des requêtes, comme `DoubleEnvoiVerrouilleLaLigneMereTest`, et `unmatch` sur l'état double.
+
+### Petites améliorations d'« Argent » et du rapprochement
+- Réf : P258.08
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/components/admin/reconciliation/reste/pieces.tsx:113-116`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-api/app/Services/Accounting/ReconciliationManager.php:317-353`, `takussan-api/app/Services/Accounting/IgnoredPaymentService.php:72-115`
+- Constat :
+  - **Jauge** : les paiements ignorés comptent dans le total, pas dans la part rapprochée. Un mois au seul paiement ignoré rend `payments_total` 1 et `to_reconcile` 0 (mesuré) : l'écran dit « Rien à rapprocher » et « 0 % déjà rapprochés » (lu).
+  - **Plafond** : au-delà de 5 000 lignes, les totaux ne portent que sur les lignes gardées. L'API le dit (`meta.truncated`) et `PaymentsHistoryTable` l'affiche, pas le registre d'« Argent » (lu).
+  - **Paiement ignoré** : sa ligne de banque reste `suggested`, et `confirm-batch` l'accepte (mesuré : 200). L'écran du reste ne la propose plus, la fiche du relevé si (lu).
+  - **Délier** laisse `match_confidence` sur la ligne redevenue `unmatched` (lu).
+  - Établi comment : lecture, et test temporaire là où c'est dit.
+- Piste : sortir les ignorés du dénominateur ou les nommer dans la phrase ; afficher le plafond ; libérer la ligne proposée quand on ignore ; vider la confiance quand on délie.
