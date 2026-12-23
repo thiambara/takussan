@@ -141,7 +141,7 @@ mentions légales (`takussan-web/src/content/legal/`) **n'ont pas été relues**
   comportement fait à une personne (donnée exposée, geste impossible, argent faux). Appuie-le sur cette source, pas sur le
   texte légal.
 - **N'explore pas ces textes pour eux-mêmes** : ni angle, ni entrée sur leur contenu. Ils seront relus à part.
-- Une piste déjà validée qui corrige le **texte** pour qu'il décrive le code (P278.04) reste à faire : elle va dans ce sens.
+- **Aucune piste ne réécrit ces textes**, même pour qu'ils décrivent le code.
 
 ## Ce qui est déjà pris
 
