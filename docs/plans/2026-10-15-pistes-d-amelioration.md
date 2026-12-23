@@ -4000,7 +4000,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une promesse écrite pendant que l'assistant lit le fil n'est jamais repérée
 - Réf : P261.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Messaging/Copilote/PromessesDuFil.php:34-54`, `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:80-119`
 - Constat :
@@ -4010,10 +4010,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le commentaire du code dit qu'un message n'est « jamais manqué ». Il ne traite que la même seconde.
   - Établi comment : lecture, puis demandes par HTTP avec un faux modèle qui écrit un message pendant l'appel.
 - Piste : borner sur le dernier message réellement lu (son identifiant, gardé avec l'appel ou relevé au départ du job), et non sur l'heure de fin de l'appel. Test : le scénario ci-dessus → le message est dans la `fenetre` du deuxième appel.
+- Mesure (2026-12-23, 718e760be, mesureur) : relu `PromessesDuFil::premierNouveau` et `AiGateway::run` ; test temporaire de l'API (retiré, faux modèle, base de test, charge 6 sur 8 cœurs) : un message écrit 3 s après le départ d'un appel de 12 s, nouvelle demande cinq minutes après → 200 et aucun appel ; au message suivant, 202, et le message manqué n'est que dans `contexte`, jamais dans `fenetre`. Le constat tient en entier. `ai_calls` porte `duration_ms` pour chaque maillon, échoués compris : la borne peut se ramener au départ de l'appel sans migration. Classement : A1, le code écrit qu'un message n'est « jamais manqué » et TCK-2978 veut un appel dès qu'il y a de nouveaux messages ; le correctif attendu borne sur le moment où le fil a été lu, et non sur la fin de l'appel ; s'il fallait une colonne neuve, l'entrée reviendrait au porteur (V4).
 
 ### Le numéro ou l'adresse électronique tapés dans « Demander au fil » partent en clair chez le fournisseur d'IA
 - Réf : P261.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : la question part en clair chez un fournisseur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:141`, `takussan-api/app/Services/Messaging/Copilote/LectureDuFilPourIa.php:219-230`, `takussan-api/app/Services/Ai/AiDataGuard.php:31-34`
 - Constat :
@@ -4023,10 +4024,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les noms du bloc `participants` ne passent pas non plus par ce masquage, mais par `nameWithoutContact()` (lu).
   - Établi comment : lecture, puis demande par HTTP et relevé de l'entrée du faux modèle.
 - Piste : masquer la question avant l'envoi, par la même fonction que le fil, rendue partageable. Test : `LectureDuFilPourIaTest` ou `CopiloteBrouillonQuestionTest`, une question avec numéro et adresse → ni l'un ni l'autre dans l'entrée.
+- Mesure (2026-12-23, 718e760be, mesureur) : relu `DemanderAuCopilote::entree`, `LectureDuFilPourIa::masquer` (privée) et `AiDataGuard::prepare` (masque les seuls usages publics) ; test temporaire de l'API (retiré, faux modèle) : même numéro et même adresse dans un message et dans la question → le message arrive « [TELEPHONE] ou [EMAIL] », la question les porte en clair. Le constat tient. Le prompt `fil.question` dit pourtant au modèle que numéros et adresses sont masqués, et la politique de confidentialité ne promet le masquage que pour les messages du fil. Classement : V3, le correctif change une donnée personnelle transmise à un tiers ; il est mécanique et déjà écrit par ADR-0131 § 2 (masquer la question par la même fonction que le fil), mais le doute sur V3 classe à valider.
 
 ### Le brouillon demandé reste « L'assistant prépare un brouillon… » sans fin si le signal d'arrivée se perd
 - Réf : P261.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/copilote.ts:250-253`, `takussan-web/src/components/messages/copilote/BrouillonDuComposeur.tsx:61-68`
 - Constat :
@@ -4036,10 +4038,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Un retour du focus peut relire l'état ; ce cas n'a pas été joué (à vérifier).
   - Établi comment : lecture, puis test de composant avec horloge simulée.
 - Piste : relire tant qu'une sorte quelconque est en cours, et traiter `aucun` après une demande confirmée comme un échec. Test : brouillon en cours sans signal → l'état est relu, puis le brouillon arrive.
+- Mesure (2026-12-23, 718e760be, mesureur) : relu `useEtatDuCopilote` et `BrouillonDuComposeur` ; test temporaire du front (retiré, composant seul, horloge simulée, trois minutes) : brouillon `en_cours` → 1 lecture de l'état et la phrase d'attente reste ; brouillon `aucun` → pareil ; témoin avec une question `en_cours` → 37 lectures. Le point « à vérifier » est joué : un retour du focus relit l'état et l'échec s'affiche ; l'attente n'est donc sans fin que si la page garde le focus. Classement : A1, le commentaire de `useEtatDuCopilote` promet la relecture « tant qu'une sorte est en cours » ; le correctif attendu relit aussi pour le brouillon et les promesses, et rend la phrase d'échec existante quand l'état lu après la réponse à la demande est `aucun`, jamais avant cette réponse.
 
 ### Les appuis d'un brouillon s'affichent tous « Objet du fil » : ni bail, ni paiement, ni engagement n'est nommé
 - Réf : P261.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/copilote.ts:167-172`, `takussan-web/src/components/messages/copilote/BrouillonDuComposeur.tsx:28-33,113-123`, `takussan-api/app/Services/Messaging/Copilote/AppuisDuFil.php:41-45`
 - Constat :
@@ -4049,10 +4052,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le test du front est vert parce qu'il double l'API avec `{type: 'lease', id: 3}`, une forme qu'elle ne rend pas (lu, `ChatView.copilote-brouillon.tck-2978.test.tsx:96`).
   - Établi comment : lecture des deux côtés, réponse HTTP relevée, puis test de composant sur cette réponse.
 - Piste : lire `objet_type` et s'en servir pour le libellé, l'icône et la clé. Test : la forme réelle de l'API, « Bail » à l'écran.
+- Mesure (2026-12-23, 718e760be, mesureur) : relu `AppuisDuFil::garder`, `lirePropositionDeBrouillon` et `PuceDAppui` ; test temporaire de l'API (retiré) : appui sur le bail → `{"type": "objet", "id": 3, "objet_type": "lease"}` ; test temporaire du front (retiré) sur cette forme, avec un bail et un engagement de même identifiant → `objet_type` perdu, deux puces « Objet du fil », et React signale une clé en double. Le constat tient en entier. Classement : A1, TCK-2978 veut des puces « bail, paiement, engagement » et leurs libellés existent déjà ; le correctif attendu lit `objet_type` pour le libellé, l'icône et la clé, garde « Objet du fil » pour les autres types, et aligne le double du test sur la forme réelle.
 
 ### Une réponse vide du modèle est enregistrée comme « prête »
 - Réf : P261.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:111,160-180`, `takussan-api/app/Services/Messaging/Copilote/EtatDuCopilote.php:99-106`
 - Constat :
@@ -4062,10 +4066,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - ADR-0131 § 4 range une « réponse coupée ou invalide » sous `copilote.echec`. La passerelle ne refuse qu'une sortie sans aucune clé (lu). La fréquence chez un vrai modèle est inconnue.
   - Établi comment : lecture, puis demandes par HTTP avec des sorties vides du faux modèle.
 - Piste : ne rien enregistrer quand la proposition est vide après filtrage, et rendre l'état `echec`. Il faut choisir où l'échec s'écrit, puisque l'appel est déjà journalisé réussi. Test : les trois sorties vides → `echec`, et une nouvelle demande repart.
+- Mesure (2026-12-23, 718e760be, mesureur) : relu `DemanderAuCopilote::proposition`, `EtatDuCopilote::de` et `resumeDeLaFenetre` ; test temporaire de l'API (retiré, sorties vides du faux modèle) : brouillon d'espaces, réponse vide, résumé au seul point inventé → trois états `prete`, texte vide ou zéro point ; le même résumé redemandé → 200 `prete` sans nouvel appel. À l'écran, lu et non joué : `onArrive` écrit le texte vide dans le champ, la réponse rend un cadre vide, le résumé rien. Classement : A1, ADR-0131 § 4 range une réponse invalide sous `copilote.echec` ; le correctif attendu tient dans l'état, qui est dérivé : une dernière proposition vide du jour se lit `echec`, et un résumé vide ne compte plus comme prêt pour sa fenêtre, sans réécrire `ai_calls` ; une liste de promesses vide reste normale.
 
 ### Sur un fil long, l'assistant ne lit que la fin et ne le dit ni au modèle ni à l'écran
 - Réf : P261.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : dire à l'écran qu'un fil long n'est lu qu'en partie
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:133-138`, `takussan-api/app/Services/Messaging/Copilote/LectureDuFilPourIa.php:57-74`
 - Constat :
@@ -4076,10 +4081,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Aucun plafond ne porte sur la longueur : un message va jusqu'à 5 000 caractères (lu), soit 1,5 million au plus pour une question. Le plafond de 1,00 $ par jour est jugé avant l'appel et vaut pour toutes les agences (lu) ; un seul fil très long pourrait le dépasser (déduit, à vérifier).
   - Établi comment : lecture, puis demandes par HTTP et relevé de l'entrée du faux modèle.
 - Piste : dire la coupe au modèle et à l'écran (« lu depuis le … »), enregistrer la fenêtre réellement lue, et borner aussi en caractères. Test : fil de 307 messages → l'entrée et la proposition portent la coupe.
+- Mesure (2026-12-23, 718e760be, mesureur) : relu les plafonds de `DemanderAuCopilote::entree` et `LectureDuFilPourIa::lire` ; test temporaire de l'API (retiré) sur un fil de 307 messages, loyer écrit dans le premier → question : 300 messages dans l'entrée, loyer absent ; résumé : 200 messages, et la proposition annonce la fenêtre depuis le premier ; promesses : 200 messages, le premier absent ; aucune des trois entrées ne dit la coupe (clés `fil`, `contexte`, `fenetre` seulement). Non joués : la perte définitive des promesses du début de fenêtre, et le dépassement du plafond de 1,00 $ par un seul fil. Classement : V7, avertir à l'écran demande un texte neuf, et la `Piste` laisse ouverts la borne en caractères et ce que le résumé annonce.
 
 ### Limite du jour atteinte : le brouillon dit une panne au lieu de dire que l'assistant revient demain
 - Réf : P261.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/copilote/BrouillonDuComposeur.tsx:69-75`, `takussan-web/src/components/messages/copilote/CopiloteDuFil.tsx`
 - Constat :
@@ -4088,10 +4094,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le même message sert si l'assistant est coupé par l'agence ou la plateforme pendant que le fil est ouvert (lu). Le bouton « Proposer une réponse » ne lit pas la coupure du brouillon (lu, `ChatView.tsx`).
   - Établi comment : lecture, puis test de composant.
 - Piste : employer `raisonDuSilence` et les phrases existantes de `messaging.copilote.etat` pour le brouillon. Test : budget épuisé → la phrase de la limite du jour.
+- Mesure (2026-12-23, 718e760be, mesureur) : relu `BrouillonDuComposeur`, `raisonDuSilence` et ses emplois ; test temporaire du front (retiré) : brouillon refusé par `copilote.budget_epuise`, puis par `copilote.coupe` de portée `agence` → dans les deux cas « L'assistant n'a pas pu proposer de brouillon. ». Le résumé et la question passent déjà par `raisonDuSilence` et `EtatDeLAssistant`, et les phrases existent en français et en anglais (`messaging.copilote.etat`). Le bouton « Proposer une réponse » ne lit pas la coupure (lu). Classement : A1, ADR-0131 § 4 écrit la phrase de la limite du jour ; le correctif attendu rend `EtatDeLAssistant` pour le brouillon quand `raisonDuSilence` donne une raison, la phrase d'échec restant pour les vraies pannes, sans texte neuf et sans toucher au bouton.
 
 ### Une note vocale déjà transcrite est renvoyée au fournisseur et repayée après 30 jours
 - Réf : P261.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : combien de temps garder une transcription, et la redemander ou non
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/MessagingPurgeCopilotProposals.php:23-27`, `takussan-api/app/Services/Messaging/Copilote/TranscriptionsDuFil.php:72-95`, `takussan-web/src/components/messages/copilote/TranscriptionDeLaNote.tsx`
 - Constat :
@@ -4101,6 +4108,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Limite : aucun fournisseur n'est affecté au rôle `transcription` par défaut (lu, `config/ai.php`). Le défaut attend donc cette affectation.
   - Établi comment : lecture, puis transcription, voyage dans le temps, purge et relecture par HTTP.
 - Piste : trancher entre garder la transcription aussi longtemps que la note, ou l'effacer sans la redemander d'office. Test : après la purge, relire le fil ne déclenche aucun appel.
+- Mesure (2026-12-23, 718e760be, mesureur) : relu la purge (planifiée chaque nuit à 04:25), `TranscriptionsDuFil::etats` et `TranscriptionDeLaNote` ; test temporaire de l'API (retiré, rôle affecté à un faux fournisseur) : note transcrite, seconde demande → 200 sans appel ; 31 jours, purge, relecture → `aucune`, demande → 202, texte neuf, deux lignes `ai_calls`. Le constat tient. TCK-2976 veut à la fois une seule transcription par message et la purge à 30 jours, et la politique de confidentialité annonce l'effacement à 30 jours. Le rôle `transcription` reste vide par défaut (`config/ai.php:105`), donc rien n'est payé avant son affectation. Classement : V3, garder la transcription plus longtemps ou l'effacer sans la redemander est un choix de conservation que les textes ne tranchent pas.
 
 ### La transcription accepte une chaîne de modèles plus longue que le temps du job, et une note sans fichier ne dit jamais son échec
 - Réf : P261.09
