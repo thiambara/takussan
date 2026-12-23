@@ -5531,6 +5531,12 @@
         "redirection": "Redirection…",
         "payerAvec": "Payer {montant} avec {fournisseur}",
         "payer": "Payer {montant}"
+      },
+      "factures": {
+        "titre": "Mes factures",
+        "description": "Le détail de votre facture.",
+        "echeanceLe": "échéance le {date}",
+        "erreur": "Impossible de charger vos factures."
       }
     },
     "bailleur": {

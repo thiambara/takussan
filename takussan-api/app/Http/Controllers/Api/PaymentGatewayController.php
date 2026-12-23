@@ -56,7 +56,8 @@ class PaymentGatewayController extends Controller
     {
         $payment = $this->resolvePayment($paymentType, $paymentId);
         abort_if($request->user() === null, 401);
-        $this->authorize('update', $payment);
+        // TCK-3205 (P257.07) — le payeur vérifie ce qu'il a ouvert, sans gérer le paiement : la page de retour.
+        $this->authorize($request->user()->can('pay', $payment) ? 'pay' : 'update', $payment);
 
         $status = $this->gateway->verify($payment);
         $payment->refresh();

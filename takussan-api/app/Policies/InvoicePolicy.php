@@ -54,10 +54,13 @@ class InvoicePolicy extends BasePolicy
             || $this->isStaffOf($user, $model->agency_id);
     }
 
-    /** Ouvrir le paiement en ligne d'une facture (TCK-3203) : la règle d'`update`. */
+    /**
+     * TCK-3205 (P257.07, décision du porteur) — ouvrir le paiement en ligne : le client facturé seul.
+     * `update`, qui ne l'admet pas, l'ouvrait au personnel et à l'émetteur ; ils enregistrent (`markPaid`).
+     */
     public function pay(User $user, Invoice $invoice): bool
     {
-        return $this->update($user, $invoice);
+        return $invoice->customer?->user_id !== null && (int) $invoice->customer->user_id === (int) $user->id;
     }
 
     /**

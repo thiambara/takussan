@@ -5574,6 +5574,12 @@
         "redirection": "Redirecting…",
         "payerAvec": "Pay {montant} with {fournisseur}",
         "payer": "Pay {montant}"
+      },
+      "factures": {
+        "titre": "My invoices",
+        "description": "Your invoice in detail.",
+        "echeanceLe": "due on {date}",
+        "erreur": "We could not load your invoices."
       }
     },
     "bailleur": {

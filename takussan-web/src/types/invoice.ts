@@ -46,7 +46,7 @@ export type InvoiceAbilities = {
   readonly send: boolean;
   readonly mark_paid: boolean;
   readonly cancel: boolean;
-  /** Payer en ligne : une facture émise ou échue (`PaymentGatewayService::isPayable`), à qui la gère. */
+  /** Payer en ligne : une facture émise ou échue (`PaymentGatewayService::isPayable`), au client facturé seul (TCK-3205). */
   readonly pay: boolean;
 };
 
