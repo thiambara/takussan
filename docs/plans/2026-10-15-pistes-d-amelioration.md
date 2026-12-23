@@ -4095,7 +4095,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le numéro ou l'adresse électronique tapés dans « Demander au fil » partent en clair chez le fournisseur d'IA
 - Réf : P261.02
-- Statut : validé — la question de « Demander au fil » passe par le même masquage que les messages du fil avant l'envoi (ADR-0131 § 2) ; la personne garde sa question entière à l'écran ; test : une question avec numéro et adresse → ni l'un ni l'autre dans l'entrée du modèle
+- Statut : fait · TCK-3215
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:141`, `takussan-api/app/Services/Messaging/Copilote/LectureDuFilPourIa.php:219-230`, `takussan-api/app/Services/Ai/AiDataGuard.php:31-34`
 - Constat :
@@ -4107,6 +4107,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : masquer la question avant l'envoi, par la même fonction que le fil, rendue partageable. Test : `LectureDuFilPourIaTest` ou `CopiloteBrouillonQuestionTest`, une question avec numéro et adresse → ni l'un ni l'autre dans l'entrée.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `DemanderAuCopilote::entree`, `LectureDuFilPourIa::masquer` (privée) et `AiDataGuard::prepare` (masque les seuls usages publics) ; test temporaire de l'API (retiré, faux modèle) : même numéro et même adresse dans un message et dans la question → le message arrive « [TELEPHONE] ou [EMAIL] », la question les porte en clair. Le constat tient. Le prompt `fil.question` dit pourtant au modèle que numéros et adresses sont masqués, et la politique de confidentialité ne promet le masquage que pour les messages du fil. Classement : V3, le correctif change une donnée personnelle transmise à un tiers ; il est mécanique et déjà écrit par ADR-0131 § 2 (masquer la question par la même fonction que le fil), mais le doute sur V3 classe à valider.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : la question part en clair chez un fournisseur ».
+- Mesure (2026-12-23, 53826ffcb, implementeur) : reproduit avant correctif dans `CopiloteBrouillonQuestionTest` : « Le 77 123 45 67 ou awa.diop@exemple.sn a-t-il répondu ? » arrive en clair dans l'entrée du faux modèle. Après : « Le [TELEPHONE] ou [EMAIL] a-t-il répondu ? », et l'état rend la question entière. Ablation : sans l'appel à `LectureDuFilPourIa::masquer()`, le test rougit ; 16 tests verts avec le correctif.
 
 ### Le brouillon demandé reste « L'assistant prépare un brouillon… » sans fin si le signal d'arrivée se perd
 - Réf : P261.03
@@ -4186,7 +4187,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une note vocale déjà transcrite est renvoyée au fournisseur et repayée après 30 jours
 - Réf : P261.08
-- Statut : validé — la transcription reste effacée à 30 jours ; après la purge, relire le fil ne redemande rien, et une nouvelle transcription ne part que sur un geste de la personne ; test : après la purge, relire ne déclenche aucun appel, le geste en déclenche un (ADR-0131, amendement du 2026-12-23)
+- Statut : fait · TCK-3219
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/MessagingPurgeCopilotProposals.php:23-27`, `takussan-api/app/Services/Messaging/Copilote/TranscriptionsDuFil.php:72-95`, `takussan-web/src/components/messages/copilote/TranscriptionDeLaNote.tsx`
 - Constat :
@@ -4198,6 +4199,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : trancher entre garder la transcription aussi longtemps que la note, ou l'effacer sans la redemander d'office. Test : après la purge, relire le fil ne déclenche aucun appel.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu la purge (planifiée chaque nuit à 04:25), `TranscriptionsDuFil::etats` et `TranscriptionDeLaNote` ; test temporaire de l'API (retiré, rôle affecté à un faux fournisseur) : note transcrite, seconde demande → 200 sans appel ; 31 jours, purge, relecture → `aucune`, demande → 202, texte neuf, deux lignes `ai_calls`. Le constat tient. TCK-2976 veut à la fois une seule transcription par message et la purge à 30 jours, et la politique de confidentialité annonce l'effacement à 30 jours. Le rôle `transcription` reste vide par défaut (`config/ai.php:105`), donc rien n'est payé avant son affectation. Classement : V3, garder la transcription plus longtemps ou l'effacer sans la redemander est un choix de conservation que les textes ne tranchent pas.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : combien de temps garder une transcription, et la redemander ou non ».
+- Mesure (2026-12-23, 53826ffcb, implementeur) : reproduit avant correctif dans `TranscriptionDuFilTest` : note transcrite, 31 jours, purge → état `aucune`, que l'écran transcrit d'office. Après : `effacee`, aucun appel à la relecture, par deux lecteurs ; le geste rend 202 et fait un second appel ; une note jamais transcrite reste `aucune`. À l'écran, « Transcription effacée » et « Transcrire à nouveau ». Ablation : `effacee` retiré de la route, un rouge ; demande d'office remise à l'écran, un rouge ; bouton sans effet, deux rouges. Tests verts avec le correctif, sur un faux fournisseur.
 
 ### La transcription accepte une chaîne de modèles plus longue que le temps du job, et une note sans fichier ne dit jamais son échec
 - Réf : P261.09
@@ -4216,7 +4218,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La politique de confidentialité dit qu'aucune pièce jointe n'est transmise et que tout part à la demande : le code fait autrement
 - Réf : P261.10
-- Statut : validé — corriger la politique de confidentialité, sans changer le fonctionnement : elle dit que des messages récents partent aussi d'office à l'ouverture d'un fil (résumé, promesses), et que l'audio d'une note vocale part pour être transcrit ; en français et en anglais, le wolof reprenant le français ; à livrer avant que le rôle `transcription` soit affecté
+- Statut : fait · TCK-3221 — reste : avancer la date de version des documents légaux (`VERSION_DOCUMENTS` et `TERMS_VERSION`), au porteur, avec une exception dans `takussan-web/scripts/i18n-exceptions.mjs` pour un mois accentué
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/copilote/PromessesDuMessage.tsx` (`DemandeDesPromesses`), `takussan-web/src/components/messages/ChatView.tsx:757`, `takussan-api/app/Jobs/Copilote/TranscrireLaNoteVocale.php:83-92`, `takussan-web/src/content/legal/privacy.ts:126`
 - Constat :
@@ -4228,10 +4230,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : corriger le texte dans les trois langues (le wolof reprenant le français), ou attendre un geste avant l'envoi. Au porteur de choisir.
 - Mesure (2026-12-23, 6a0afc07b, mesureur) : relu la politique en français et en anglais (`privacy.ts:126` et `:323`), qui disent « à la demande d'un membre du personnel » et « aucune pièce jointe n'est transmise » ; relu `DemandeDesPromesses` (un effet au montage, sans geste), `CeQueVousAvezManque` (le résumé demandé par un effet dès le seuil de non-lus), `TranscriptionDeLaNote` (demande à l'affichage) et `TranscrireLaNoteVocale` (le fichier de la collection `attachments` est passé à `transcribe()`) → le constat tient dans les deux langues. ADR-0131 § 2 n'exclut que « image, document », et son § 7 fait partir la transcription à la première lecture : le code suit l'ADR, le texte publié non. L'envoi de l'audio attend l'affectation du rôle `transcription`, celui des messages a déjà lieu si l'assistant est servi. Aucun appel réel n'a été joué. Classement : V3, corriger la promesse faite aux personnes ou attendre un geste avant l'envoi est un choix sur leurs données.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V3 : ce que la politique publiée promet sur l'envoi des messages et de l'audio au fournisseur ».
+- Mesure (2026-12-23, 53826ffcb, implementeur) : reproduit avant correctif dans `textes.test.ts` : les trois tests neufs rougissent sur l'ancien texte, en français et en anglais. Après : le § 4.3 dit l'envoi d'office à l'ouverture (engagements, et résumé dès 10 non-lus, seuil lu sur la constante du code), l'audio transmis tel quel, les liens et la question masqués, la transcription effacée à 30 jours. Tests verts avec le correctif ; `check-ai-providers-privacy` vert. La date de version n'avance pas : essayée au 23 décembre, elle rougit `check:i18n` (accent), et l'exception vit dans `takussan-web/scripts/`, chemin fermé ; la dernière avance était une décision du porteur (`f8a0ba878`). Le fonctionnement n'a pas changé.
 
 ### Petites améliorations du copilote du fil
 - Réf : P261.11
-- Statut : validé — le reste de TCK-3165 : les liens des messages et de la question sont masqués avant l'envoi au fournisseur, comme les numéros et les adresses, ce que le prompt dit déjà ; test : une adresse web avec jeton n'arrive pas au modèle (ADR-0131, amendement du 2026-12-23)
+- Statut : fait · TCK-3217
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:90`, `takussan-api/app/Http/Requests/Conversation/DeciderUneSuggestionRequest.php`, `takussan-api/app/Services/Messaging/Copilote/EtatDuCopilote.php:86-88`, `takussan-api/app/Http/Controllers/Api/ConversationCopiloteController.php` (`lancer`)
 - Constat :
@@ -4246,6 +4249,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 203e522a4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; quatre points sur cinq, aucun n'envoie de donnée de plus au fournisseur ; les liens restent au porteur ; statut précédent : « retenu · à valider — V3 : masquer ou non les liens envoyés au fournisseur ; V7 : ce que voit la personne dont la seconde question est refusée ».
 - Mesure (2026-12-23, be2772d17, implementeur) : reproduit avant correctif dans `CopiloteBrouillonQuestionTest` et `CopiloteDecisionTest` (huit rouges) : assistant coupé après la demande → le modèle est appelé ; différentiel sur `ton` et `appuis` ; clé inconnue de 200 000 caractères acceptée ; état sans décision ; seconde question en 202. Après : aucun appel ; seuls les champs de la sorte sont acceptés, bornés et comparés, ceux d’une promesse ramenés aux noms de la proposition ; l’état rend `decision` et l’écran dit « Merci pour votre avis » ; 409 `copilote.question_en_cours`, la phrase s’affiche et la saisie reste. Ablation : chaque point retiré seul fait rougir ses tests, à l’API comme à l’écran ; 45 tests de l’API et 20 du front verts avec le correctif. Les liens envoyés au fournisseur n’ont pas été touchés.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « fait · TCK-3165 — reste : V3, masquer les liens envoyés au fournisseur ou corriger le prompt, au porteur ».
+- Mesure (2026-12-23, 53826ffcb, implementeur) : le reste, les liens, reproduit avant correctif dans `LectureDuFilPourIaTest` et `CopiloteBrouillonQuestionTest` : un lien avec jeton, dans un message puis dans la question, arrive au faux modèle. Après : `[LIEN]`, avec ou sans `https://`, avant le masquage des numéros et des adresses ; un domaine seul reste. Le prompt du brouillon passe en v2 pour ne pas recopier la marque. Ablation : sans `LinkMasker`, les deux tests rougissent ; 39 tests verts avec le correctif. Aucun fournisseur réel n'a été joué.
 
 ## Angle 262 — Écran resté ouvert quand le droit tombe ou que la relecture échoue
 

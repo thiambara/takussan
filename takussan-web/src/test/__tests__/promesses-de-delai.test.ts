@@ -241,6 +241,10 @@ const REGISTRE: Readonly<Record<string, string>> = {
     'idem — DocumentVaultArchive.php:49, posé à BatirLArchiveDuCoffreJob.php:127',
   'payments.locataire.historique.archive.notes.preteLe':
     'idem — DocumentVaultArchive.php:49, posé à BatirLArchiveDuCoffreJob.php:127',
+  // TCK-3219 — la transcription d'une note vocale, vidée à 30 jours par la purge quotidienne (04:25, Dakar) ; la ligne
+  // vidée rend l'état `effacee` (`TranscriptionsDuFil`), et la note elle-même n'est pas touchée.
+  'messaging.copilote.transcription.effaceeTexte':
+    'takussan-api/app/Console/Commands/MessagingPurgeCopilotProposals.php:25 — subDays(retentionEnJours()), config/ai.php:169 `copilote.retention_en_jours` = 30, planifiée à routes/console.php:275',
   // TCK-2872 — une pièce du dossier ne se redemande pas avant 24 h.
   'bookings.fiche.dossier.erreurs.throttled':
     'takussan-api/app/Services/Booking/BookingDossierService.php:45 — REQUEST_COOLDOWN_HOURS = 24, appliqué à :174',
@@ -292,6 +296,7 @@ const CHIFFRE_TENU: Readonly<Record<string, number | readonly number[]>> = {
   'documents.coffre.archive.preparee.preteLe': 24, // TCK-3152
   'payments.locataire.historique.archive.notes.preteLe': 24, // TCK-3152
   'bookings.fiche.dossier.erreurs.throttled': 24,
+  'messaging.copilote.transcription.effaceeTexte': 30, // TCK-3219
 };
 
 /**

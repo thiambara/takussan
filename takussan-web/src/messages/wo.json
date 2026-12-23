@@ -3492,7 +3492,10 @@
         "pause": "En pause jusqu’à demain.",
         "desactivee": "Désactivée.",
         "francaisSeulement": "Seules les notes en français sont transcrites.",
-        "echec": "La transcription a échoué."
+        "echec": "La transcription a échoué.",
+        "effacee": "Transcription effacée",
+        "effaceeTexte": "Une transcription est effacée au bout de 30 jours. La note vocale reste.",
+        "transcrireANouveau": "Transcrire à nouveau"
       },
       "brouillon": {
         "proposer": "Proposer une réponse",

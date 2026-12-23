@@ -4758,7 +4758,10 @@
         "pause": "Paused until tomorrow.",
         "desactivee": "Turned off.",
         "francaisSeulement": "Only voice notes in French are transcribed.",
-        "echec": "Transcription failed."
+        "echec": "Transcription failed.",
+        "effacee": "Transcription deleted",
+        "effaceeTexte": "A transcription is deleted after 30 days. The voice note stays.",
+        "transcrireANouveau": "Transcribe again"
       },
       "brouillon": {
         "proposer": "Suggest a reply",
