@@ -5461,7 +5461,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Document partagé protégé : « Ouvrir le document » est 320 px sous le champ du mot de passe, donc sous le clavier
 - Réf : P270.05
-- Statut : validé — `BasDeLien` se pose sur le clavier en saisie, et la page du document protégé s'abonne à la mesure ; le bouton reste sous le pouce hors saisie (TCK-2514) ; les cinq autres écrans qui emploient `BasDeLien` ne changent pas hors saisie ; tests : page protégée en saisie, barre portant son réglage, envoi par Entrée gardé ; spec : ADR-0133, amendée par la session
+- Statut : fait · TCK-3256
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/share/ShareReception.tsx:189-228`, `takussan-web/src/components/lien-public/BasDeLien.tsx:21-25`
 - Constat :
@@ -5472,6 +5472,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : poser `BasDeLien` sur le clavier en saisie et abonner la page, ou rendre le bouton sous le champ. Garde : un test de la page protégée, saisie ouverte.
 - Mesure (2026-12-23, 53826ffcb, mesureur) : relu `ShareReception.tsx` (`autoFocus`, bouton relié par `form` dans `BasDeLien`) et `BasDeLien.tsx` (`sticky bottom-0`), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), vraie page `/fr/share/…`, lecture du lien en 401, clavier de 336 px → le champ a le focus dès l'arrivée, de 309 à 349 ; « Ouvrir le document » de 672 à 720 pour un clavier à 508 (568 à 616 pour 404) ; document de la hauteur de l'écran, donc rien à défiler ; `data-saisie` absent. Six écrans emploient `BasDeLien` (`grep`). L'envoi par Entrée est lu, non joué. Le constat tient. Classement : V7, la piste propose deux dispositions, et TCK-2514 a posé ce bouton sous le pouce.
 - Mesure (2026-12-23, 46698faf6, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; choix d'affichage au téléphone, ni argent, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : poser la barre sur le clavier, ou le bouton sous le champ ».
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit (banc temporaire, retiré : page rendue dans sa coque, Chrome en tactile, clavier simulé de 336 px) : `data-saisie` absent, « Ouvrir le document » de 672 à 720 pour un clavier à 508, de 568 à 616 pour 404 → de 448 à 496 et de 344 à 392, champ au-dessus ; `ShareReception.saisie.tck-3256.test.tsx` rouge avant, vert après, envoi par Entrée joué.
 
 ### Téléphone couché et tablette : les dialogues et les feuilles du site public ignorent le clavier dès 768 px de large
 - Réf : P270.06
