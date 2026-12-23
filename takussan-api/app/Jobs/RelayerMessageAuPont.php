@@ -77,6 +77,10 @@ class RelayerMessageAuPont implements ShouldQueue
         if ($message === null || $destinataire === null || ! (self::relayable($message) || self::signalable($message)) || (int) $message->sender_id === $destinataire->id) {
             return;
         }
+        // TCK-3173 (ADR-0132, amendement du 2026-12-23) — rien ne part vers un compte bloqué, ni n'attend son rétablissement.
+        if (PersonneDuPont::coupee($destinataire)) {
+            return;
+        }
         // TCK-3109 — l'échec tardif du dernier canal de l'ordre de repli : il n'y a plus rien à tenter, ni à écrire.
         if ($this->apres !== null && $relais->canauxApres($this->apres) === []) {
             return;

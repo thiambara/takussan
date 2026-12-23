@@ -172,6 +172,10 @@ class LiensDAction
      */
     private function emettreEtRelayer(Conversation $fil, User $destinataire, string $geste, Model $objet, Message $porteur): void
     {
+        // TCK-3173 — aucun lien vers un compte bloqué ; les gestes ne lisent pas tous l'état du compte.
+        if (PersonneDuPont::coupee($destinataire)) {
+            return;
+        }
         // TCK-3171 — le code de signature part au numéro du lien : celui-ci.
         $telephone = $this->personnes->numero($destinataire);
         if ($telephone === null) {

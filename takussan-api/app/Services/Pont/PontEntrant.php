@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
  *  - **la fenêtre** du canal s'ouvre ({@see CanalDuPont::noterEntrant()}) ;
  *  - **STOP / ARRET / START exacts** ({@see MotsDuConsentement}) : l'opposition ou l'accord, un avis `team` dans les
  *    fils où ce numéro a un relais rattaché, ni message ni prospect ;
+ *  - **un compte bloqué** : écarté, une trace sans le texte (TCK-3173) ;
  *  - **un numéro connu** ({@see RoutageEntrant}) écrit dans son fil, par `ConversationWriter::post`, au nom de son
  *    compte, `channel` = le canal ; un média n'est pas téléchargé : l'avis `pont.media_non_relaye` le dit, en plus
  *    de sa légende, écrite comme un texte (TCK-3111) ;
@@ -86,8 +87,9 @@ final class PontEntrant
             $canal->noterEntrant($message);
 
             // TCK-2981 (ADR-0132 § 3) — la réponse au bouton d'une invitation : l'accord, puis l'attente vidée.
-            if ($message->reponseBouton !== null && $this->accord->lire($canal, $message)) {
-                $this->tracer($canal, $message, $agence, []);
+            $liens = $message->reponseBouton === null ? null : $this->accord->lire($canal, $message);
+            if ($liens !== null) {
+                $this->tracer($canal, $message, $agence, $liens);
 
                 return true;
             }
@@ -97,6 +99,13 @@ final class PontEntrant
             $effet = MotsDuConsentement::effet($message->texte);
             if ($effet !== null) {
                 $this->consentement($canal, $message, $agence, $compte, $effet);
+
+                return true;
+            }
+
+            if ($compte !== null && PersonneDuPont::coupee($compte)) {
+                // TCK-3173 — un compte bloqué : ni fil, ni prospect. La trace, sans le texte, l'écarte aussi d'un rejeu.
+                $this->tracer($canal, $message, $agence, ['user_id' => $compte->id]);
 
                 return true;
             }

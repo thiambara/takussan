@@ -4,6 +4,7 @@ namespace App\Services\Pont;
 
 use App\Models\MessageRelay;
 use App\Models\User;
+use App\Services\Property\PrimaryPropertyContact;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
@@ -19,10 +20,19 @@ use Illuminate\Support\Carbon;
  * **Son opposition** ({@see self::oppositions()}) : un STOP reçu d'un de ses numéros vaut pour tous, jusqu'à un START ou
  * un nouvel accord. Il se lit sur les relais rattachés à son compte ({@see MessageRelay::PURPOSE_STOP}) : le retrait du
  * numéro qui l'a envoyé, ou l'effacement des numéros, ne le lève pas.
+ *
+ * **Coupée** ({@see self::coupee()}, TCK-3173, § 2 du même amendement) : un compte bloqué ne passe par le pont dans aucun
+ * sens jusqu'à son rétablissement.
  */
 final class PersonneDuPont
 {
     public function __construct(private readonly RelaisSortant $relais) {}
+
+    /** Bloqué ou supprimé : rien n'entre de lui, rien ne part vers lui. STOP et START restent lus ({@see PontEntrant}). */
+    public static function coupee(User $personne): bool
+    {
+        return ! PrimaryPropertyContact::joignable($personne);
+    }
 
     public function numero(User $personne): ?string
     {
