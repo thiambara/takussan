@@ -5661,7 +5661,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Réf : P272.06
 - Statut : à mesurer
 - Gravité : 🟠 risque ou dette
-- Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:77-102` (`requestSignature()`)
+- Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:77-102` (`request()`)
 - Constat :
   - `signed_contract` ne garde qu'un fichier : l'ajout du nouveau supprime l'ancien, disque compris, tout de suite (lu, `MediaObserver::deleted`). Viennent ensuite l'écriture du bail et la clôture des candidatures, qui peuvent lever (lu).
   - La base revient alors en arrière, le disque non. Erreur provoquée à l'écriture du bail, sur un second envoi (mesuré) :
