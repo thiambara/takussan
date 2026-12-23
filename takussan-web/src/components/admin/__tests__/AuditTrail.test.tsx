@@ -453,6 +453,17 @@ describe('<AuditTrail> — membre et acteur système (TCK-601 · AC18b)', () => 
     expect(within(lignes[3]).getByTitle('evenement_sans_description')).toBeInTheDocument();
   });
 
+  it('TCK-3301 — les bailleurs passés au repreneur se lisent par leur libellé', async () => {
+    mockFetchLogs.mockResolvedValue(reponse([
+      makeLog({ event: 'owner_referents', description: 'agent_handover.owner_referents', subject_type: 'App\\Models\\User', subject_id: 7 }),
+    ]));
+    apiRequestMock.mockResolvedValue(MEMBRES);
+    render(wrap(<AuditTrail />));
+
+    const lignes = await screen.findAllByRole('row');
+    expect(within(lignes[1]).getAllByRole('cell')[2]).toHaveTextContent(/^Bailleurs transmis à un autre agent$/);
+  });
+
   it('P06.09 — la description brute quitte l’écran : plus de colonne « Description »', async () => {
     mockFetchLogs.mockResolvedValue(reponse([
       makeLog({ id: 1, event: 'exported', description: 'Exported audit trail' }),

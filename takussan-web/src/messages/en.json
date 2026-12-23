@@ -3805,7 +3805,8 @@
         "customers": "Customers they are the lead contact for",
         "responsible_properties": "Properties they are the responsible agent for",
         "held_properties": "Properties registered in their name",
-        "contact_leads": "Unhandled contact requests"
+        "contact_leads": "Unhandled contact requests",
+        "owner_referents": "Landlords they are the lead contact for"
       },
       "notTransferable": "not transferable yet",
       "successor": "Successor",
@@ -10764,6 +10765,7 @@
         "collaborations": "Collaborations handed over to another agent",
         "customers": "Customers handed over to another agent",
         "contact_leads": "Contact requests handed over to another agent",
+        "owner_referents": "Landlords handed over to another agent",
         "invitations_expired_purged": "Expired invitations deleted",
         "owner_tax_id_set": "Landlord's tax ID entered",
         "absence_updated": "Absence updated",
@@ -25106,7 +25108,7 @@
         },
         "member_deletion_requested": {
           "title": "Account deletion requested: {member}",
-          "body": "{member} has requested the deletion of their account, effective {scheduled_for}. Their portfolio in the agency: {tasks, plural, one {# task} other {# tasks}}, {visits, plural, one {# visit} other {# visits}}, {maintenance, plural, one {# maintenance request} other {# maintenance requests}}, {responsible_properties, plural, one {# property as lead agent} other {# properties as lead agent}}, {held_properties, plural, one {# property entered} other {# properties entered}}, {collaborations, plural, one {# collaboration} other {# collaborations}}, {customers, plural, one {# client followed} other {# clients followed}}, {contact_leads, plural, one {# unhandled contact request} other {# unhandled contact requests}}. Hand it over to a colleague before that date from the team page: {url}"
+          "body": "{member} has requested the deletion of their account, effective {scheduled_for}. Their portfolio in the agency: {tasks, plural, one {# task} other {# tasks}}, {visits, plural, one {# visit} other {# visits}}, {maintenance, plural, one {# maintenance request} other {# maintenance requests}}, {responsible_properties, plural, one {# property as lead agent} other {# properties as lead agent}}, {held_properties, plural, one {# property entered} other {# properties entered}}, {collaborations, plural, one {# collaboration} other {# collaborations}}, {customers, plural, one {# client followed} other {# clients followed}}, {contact_leads, plural, one {# unhandled contact request} other {# unhandled contact requests}}, {owner_referents, plural, one {# landlord they are the lead contact for} other {# landlords they are the lead contact for}}. Hand it over to a colleague before that date from the team page: {url}"
         },
         "upgrade_requested": {
           "title": "New agency upgrade request: {agency}",

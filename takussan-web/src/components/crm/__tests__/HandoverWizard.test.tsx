@@ -30,8 +30,9 @@ vi.mock('@/lib/queries/agent-crm', async (original) => ({
 const VIDE = {
   tasks: 0, visits: 0, maintenance: 0, responsible_properties: 0, held_properties: 0, collaborations: 0, customers: 0,
   contact_leads: 0,
+  owner_referents: 0,
 };
-const TOUT = ['tasks', 'visits', 'maintenance', 'responsible_properties', 'held_properties', 'collaborations', 'customers', 'contact_leads'];
+const TOUT = ['tasks', 'visits', 'maintenance', 'responsible_properties', 'held_properties', 'collaborations', 'customers', 'contact_leads', 'owner_referents'];
 const partant = { id: 7, first_name: 'Moussa', last_name: 'Fall' };
 
 function rendu(membre: { id: number; first_name: string; last_name: string; email?: string | null } = partant) {
@@ -140,6 +141,18 @@ describe('HandoverWizard', () => {
 
     const portefeuille = await screen.findByTestId('handover-portfolio');
     expect(portefeuille).toHaveTextContent('Demandes de contact non traitées2');
+    expect(portefeuille).not.toHaveTextContent('pas encore transmissible');
+  });
+
+  /** TCK-3301 (P275.08) — les bailleurs dont il est le référent sont une catégorie du portefeuille. */
+  it('compte les bailleurs dont le partant est le référent', async () => {
+    fetchMemberPortfolio.mockResolvedValue({
+      user_id: 7, portfolio: { ...VIDE, owner_referents: 3 }, transferable: TOUT, pending: [],
+    });
+    rendu();
+
+    const portefeuille = await screen.findByTestId('handover-portfolio');
+    expect(portefeuille).toHaveTextContent('Bailleurs dont il est le référent3');
     expect(portefeuille).not.toHaveTextContent('pas encore transmissible');
   });
 
