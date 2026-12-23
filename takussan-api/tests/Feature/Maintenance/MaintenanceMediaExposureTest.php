@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\DisqueEnPanne;
 use Tests\Support\MaintenanceActors;
 use Tests\TestCase;
 
@@ -91,5 +92,23 @@ class MaintenanceMediaExposureTest extends TestCase
         $mr->addMedia(UploadedFile::fake()->create('devis.pdf', 50, 'application/pdf'))->toMediaCollection('quotes');
 
         return $scenario;
+    }
+
+    /** TCK-3264 (P272.10) — le lot de photos est entier ou rien : renvoyé, il ne double pas la première. */
+    public function test_a_batch_whose_second_photo_fails_leaves_nothing(): void
+    {
+        ['mr' => $mr, 'tenant' => $tenant] = $this->maintenanceScenario(MaintenanceStatus::Open);
+        Sanctum::actingAs($tenant);
+        $envoyer = fn () => $this->post("/api/maintenance-requests/{$mr->id}/photos", [
+            'photos' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg'), UploadedFile::fake()->image('c.jpg')],
+        ], ['Accept' => 'application/json']);
+
+        $panne = DisqueEnPanne::prive(fn (string $chemin) => str_ends_with($chemin, '/b.jpg'));
+        $envoyer()->assertServerError();
+        $this->assertDatabaseCount('media', 0);
+
+        $panne->reparer();
+        $envoyer()->assertCreated();
+        $this->assertCount(3, $mr->fresh()->getMedia('photos'));
     }
 }

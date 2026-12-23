@@ -72,18 +72,8 @@ class ServiceProviderProfileController extends Controller
         // by hand to keep `Document::activeVersion()` semantics intact and
         // avoid orphan medialibrary files across re-uploads.
         // TCK-1063 (P64.04) — vide aussi `verified_by`/`verified_at`, et journalise la vérification remplacée.
-        $document = app(ProfilePieces::class)->upsert($sp_profile, $type, $request->user(), [
-            'name' => $file->getClientOriginalName() ?: ucfirst($kind),
-            'description' => null,
-            'metadata' => ['kind' => $kind, 'source' => 'sp_onboarding_wizard'],
-        ]);
-
-        // TCK-1026 (P64.05) — la collection `singleFile` retire l'ancien fichier APRÈS l'ajout du
-        // nouveau : un ajout qui échoue garde la pièce, et rien ne s'accumule sur le disque.
-        $media = $document->addMedia($file->getRealPath())
-            ->usingFileName($file->hashName())
-            ->usingName($file->getClientOriginalName() ?: $kind)
-            ->toMediaCollection('file');
+        // TCK-3264 (P272.03) — la pièce et son fichier en une transaction.
+        [$document, $media] = app(ProfilePieces::class)->deposer($sp_profile, $type, $request->user(), $file, $kind, ['kind' => $kind, 'source' => 'sp_onboarding_wizard']);
 
         // TCK-1325 (P117.06) — plus de `metadata.has_insurance` : le badge « Assuré » se dérive de
         // la pièce vivante (`ServiceProviderProfile::liveInsuranceDocuments()`). Le drapeau n'avait

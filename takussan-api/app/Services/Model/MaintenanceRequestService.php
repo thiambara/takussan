@@ -493,22 +493,27 @@ class MaintenanceRequestService
     }
 
     /**
+     * TCK-3264 (P272.10) — le lot entier, ou rien : une panne à la deuxième photo gardait la première,
+     * et le même lot renvoyé la doublait.
+     *
      * @param  array<int,UploadedFile>  $photos
      */
     public function addPhotos(MaintenanceRequest $mr, array $photos, string $collection = 'photos'): array
     {
-        $added = [];
-        foreach ($photos as $photo) {
-            $media = $mr->addMedia($photo)->toMediaCollection($collection);
-            $added[] = [
-                'id' => $media->id,
-                // URL d'API signée (TCK-538) : `photos` et `completion_photos` sont privées,
-                // `getUrl()` ne serait servie par personne. Émise dans une réponse autorisée.
-                'url' => $this->privateMedia->signedUrl($media),
-                'collection' => $collection,
-            ];
-        }
+        return DB::transaction(function () use ($mr, $photos, $collection): array {
+            $added = [];
+            foreach ($photos as $photo) {
+                $media = $mr->addMedia($photo)->toMediaCollection($collection);
+                $added[] = [
+                    'id' => $media->id,
+                    // URL d'API signée (TCK-538) : `photos` et `completion_photos` sont privées,
+                    // `getUrl()` ne serait servie par personne. Émise dans une réponse autorisée.
+                    'url' => $this->privateMedia->signedUrl($media),
+                    'collection' => $collection,
+                ];
+            }
 
-        return $added;
+            return $added;
+        });
     }
 }

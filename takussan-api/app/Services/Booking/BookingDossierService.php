@@ -128,21 +128,25 @@ final class BookingDossierService
         $this->assertOpen($booking);
         $item = $this->item($booking, $piece);
 
-        $nom = trim((string) $file->getClientOriginalName());
-        $document = Document::create([
-            'documentable_id' => $booking->getKey(),
-            'documentable_type' => Booking::class,
-            'uploaded_by' => $user->id,
-            'is_internal' => false,
-            'name' => mb_substr($nom !== '' ? $nom : $piece->value, 0, 255),
-            'type' => $piece->documentType()->value,
-            'is_verified' => false,
-        ]);
-        $document->addMedia($file)->toMediaCollection('file');
+        // TCK-3264 (P272.05) — le document, son fichier et la pièce vont ensemble, comme au dépôt d'un
+        // document (TCK-3148) : un fichier que le disque n'écrit pas ne laisse rien sur la réservation.
+        return DB::transaction(function () use ($booking, $piece, $file, $user, $item): BookingDossierItem {
+            $nom = trim((string) $file->getClientOriginalName());
+            $document = Document::create([
+                'documentable_id' => $booking->getKey(),
+                'documentable_type' => Booking::class,
+                'uploaded_by' => $user->id,
+                'is_internal' => false,
+                'name' => mb_substr($nom !== '' ? $nom : $piece->value, 0, 255),
+                'type' => $piece->documentType()->value,
+                'is_verified' => false,
+            ]);
+            $document->addMedia($file)->toMediaCollection('file');
 
-        $item->forceFill(['document_id' => $document->id, 'received_at' => now()])->save();
+            $item->forceFill(['document_id' => $document->id, 'received_at' => now()])->save();
 
-        return $item->setRelation('document', $document);
+            return $item->setRelation('document', $document);
+        });
     }
 
     /**
