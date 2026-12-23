@@ -5464,7 +5464,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Fiche client supprimée : l'invitation à créer un compte reste ouverte, un rappel part encore, et le refus n'arrive qu'au dernier écran
 - Réf : P271.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/CustomerController.php:261-284`, `takussan-api/app/Services/Invitation/InvitationService.php:783-835` (`remindPending()`), `takussan-api/app/Services/Invitation/InvitationService.php:614` (`resend()`), `takussan-api/app/Services/Invitation/InvitationService.php:845-875` (`lookupActiveInvitation()`), `takussan-api/app/Services/Invitation/InvitationService.php:1028`
 - Constat :
@@ -5478,10 +5478,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'invité remplit donc son nom et son mot de passe avant d'apprendre que l'invitation est révoquée.
   - Établi comment : lecture, puis requêtes HTTP de test ; le rappel est joué par le service.
 - Piste : révoquer l'invitation ouverte d'une fiche dans la transaction qui la supprime, et juger la cible dans `lookupActiveInvitation()`, qui sert l'aperçu et l'acceptation, comme l'agence supprimée. Le rappel et le renvoi écartent une cible disparue. Test : fiche supprimée → aucun courriel de plus, aperçu et acceptation en 410, renvoi refusé.
+- Mesure (2026-12-23, c63ed7482, mesureur) : relu `CustomerController::destroy`, `remindPending`, `resend`, `lookupActiveInvitation` et `finalizeAccept`, inchangés ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), fiche invitée puis supprimée, et fiche témoin → suppression 204, invitation toujours `sent`, aperçu 200 avec prénom et nom préremplis, `remindPending()` à J+3 envoie le 2e courriel, renvoi 200 et 3e courriel, acceptation 410 `invitation.token_revoked`, aucun compte ; témoin : acceptation 200, un compte. La liste de l'agence n'a pas été relue, mais le renvoi rend `abilities.resend: true`. Le constat tient. Correctif attendu : révoquer l'invitation `sent` de la fiche dans la transaction de `destroy`, et, pour une cible `Customer` disparue seulement, 410 `invitation.token_revoked` dès `lookupActiveInvitation`, sans rappel ni renvoi ; les autres rôles restent à P271.04. Classement : A1, `finalizeAccept` écrit déjà qu'une fiche supprimée vaut invitation révoquée, et le code comme l'état d'écran existent.
 
 ### Le lien d'action s'ouvre sur un geste que la personne n'a plus à faire, et montre l'objet à qui n'y a plus droit
 - Réf : P271.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que la page dit d'un geste qui n'est plus attendu, et ADR-0132 § 5 muet sur la lecture
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:55-69`, `takussan-api/app/Services/Pont/LiensDAction.php:321-328` (`objetVivant()`), `takussan-api/app/Services/Pont/GestesParLien.php:121-129` (`attendEncore()`), `takussan-api/app/Services/Pont/GestesParLien.php:239`, `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:285-303`
 - Constat :
@@ -5497,10 +5498,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - ADR-0132 § 5 dit : « Un compte qui a perdu le droit voit le refus de l'objet, sans plus. » Il ne dit rien de la lecture (lu).
   - Établi comment : lecture, puis requêtes HTTP de test. `LienDActionTest` ne couvre que le refus du geste.
 - Piste : juger `attendEncore()` à la lecture. Droit perdu : 410 `action_link.revoked`, sans projection. Geste déjà fait ou sans objet : un état que la page sait dire, sans bouton. Ne pas consommer le lien, puisqu'une réassignation peut revenir. Test : chaque geste du registre × annulé, réassigné, transféré, bien supprimé, déjà signé.
+- Mesure (2026-12-23, c63ed7482, mesureur) : relu `ActionLinkController::show`, `objetVivant`, `attendEncore` (appelé à l'émission, à la jonction et au renvoi, jamais à la lecture) et `PageDuLienDAction.tsx` ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs) → `GET /api/a/{jeton}` rend 200 `open` dans tous les cas, puis : visite annulée ou déjà confirmée, 422 `visit.not_scheduled_confirm` ; bien transféré, 403, et l'ancien bailleur lit le titre écrit après son départ ; bien supprimé, 403, titre et quartier nuls ; intervention réassignée, 403, et l'ancien prestataire lit le nouveau titre et le nouveau créneau ; intervention annulée, 403 ; état des lieux signé ou bail supprimé, 409 `action_link.nothing_to_sign` à la demande du code. Aucun refus ne consomme le lien (vérifié sur la visite) ; témoins : visite confirmée 200, code envoyé 200. Changements d'état posés en base, écran lu et non joué. Le constat tient. Classement : V7, « geste déjà fait » demande un état et un texte neufs sur la page ; la part « droit perdu → 410 » touche aussi V3, ce qu'un ancien ayant droit peut lire.
 
 ### Le lien de désinscription d'une alerte rattachée à un compte répond « désinscrit » et ne coupe rien
 - Réf : P271.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V4 : garder l'empreinte du jeton sur la recherche rattachée demande une colonne
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/SavedSearchController.php:77-114` (`claim()`), `takussan-api/app/Http/Controllers/Api/PublicSearchAlertController.php:91-99`, `takussan-api/app/Http/Controllers/Api/PublicSearchAlertController.php:137-151`, `takussan-api/app/Notifications/SavedSearchMatchesNotification.php:109-110`
 - Constat :
@@ -5514,10 +5516,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée : aucun écran n'appelle `POST /api/saved-searches/claim` (mesuré : `grep -rn "saved-searches/claim" takussan-web --include='*.ts' --include='*.tsx'` → rien). Le cas n'arrive que par l'API, tant que le rattachement promis par `docs/features.md:163` n'a pas d'écran.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : garder sur la recherche rattachée l'empreinte du jeton d'origine, et faire agir la désinscription et l'espacement sur elle. À livrer avant de brancher le rattachement au front. Test : alerte rattachée, désinscription par l'ancien jeton → fréquence `off` ; un jeton inconnu garde la réponse neutre d'aujourd'hui.
+- Mesure (2026-12-23, c63ed7482, mesureur) : relu `SavedSearchController::claim` (l'abonné est supprimé, donc l'empreinte) et `PublicSearchAlertController` ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), alerte quotidienne rattachée et témoin → rattachée : `by-token` 404, `frequency` 200 `weekly`, `unsubscribe` 200 `unsubscribed`, et la recherche reste active à `daily` ; témoin : passe à `weekly`, puis disparaît à la désinscription. `grep -rn "saved-searches/claim" takussan-web` (`.ts`, `.tsx`) → rien : le cas n'arrive que par l'API. L'envoi suivant n'a pas été joué. Le constat tient. Classement : V4, la piste garde une empreinte sur `saved_searches`, donc une migration autre qu'un index ; la conserver après le rattachement touche aussi V3.
 
 ### Profil d'agent invité supprimé : l'invitation s'accepte quand même et crée un compte sans aucune agence
 - Réf : P271.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 : refuser une acceptation qui passe aujourd'hui
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Invitation/AgentInvitationService.php:232-263` (`remove()`), `takussan-api/app/Services/Invitation/InvitationService.php:1016-1130` (`finalizeAccept()`), `takussan-api/routes/api/profiles.php:18`
 - Constat :
@@ -5528,10 +5531,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Même cause que P271.01, effet inverse : ici, l'acceptation passe.
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : révoquer l'invitation avec le profil, et refuser toute acceptation dont la cible attendue n'existe plus (410 `invitation.token_revoked`), hors cooptation du super-admin, qui n'a pas de cible. À livrer avec P271.01. Test : chaque rôle à cible × cible supprimée → 410, aucun compte créé.
+- Mesure (2026-12-23, c63ed7482, mesureur) : relu `AgentInvitationService::remove` (supprime le profil sans compte, sans toucher à l'invitation) et `finalizeAccept` (cible nulle refusée pour `tenant` seul) ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), agent invité par l'API, profil supprimé par `DELETE /api/profiles/{id}`, et témoin → 204, invitation toujours `sent`, aperçu 200, acceptation 200 `accepted`, compte créé avec zéro profil d'agent, corbeille comprise ; témoin : un profil. Au front, aucun appel `DELETE` à cette route (`grep` de `/api/profiles/` : `agency-role` et `commission-rate` seulement). Les autres rôles à cible n'ont pas été joués. Le constat tient. Classement : V2, la piste ferme pour tous les rôles une création de compte acceptée aujourd'hui ; `ROLES_WITHOUT_INVITABLE` n'admet l'absence de cible que pour `super_admin`, mais il parle de l'émission, pas d'une cible supprimée ensuite, et le doute classe à valider.
 
 ### Bien supprimé : le lien de paiement réclame un loyer sans dire de quel logement
 - Réf : P271.05
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:94`, `takussan-api/app/Http/Controllers/Api/PublicPaymentLinkController.php:114-165` (`present()`), `takussan-web/src/components/pay/PayLinkReception.tsx:204`
 - Constat :
@@ -5544,10 +5548,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Que la dette reste payable n'est pas en cause : le bail existe toujours. Refuser la suppression d'un bien sous bail est le reste de P130.02, au porteur.
   - Établi comment : lecture, puis requêtes HTTP de test, fournisseur simulé.
 - Piste : charger le bien corbeille comprise dans `resolve()`, pour ce seul affichage. Test : bien supprimé → titre et quartier rendus, montant et fournisseurs inchangés.
+- Mesure (2026-12-23, c63ed7482, mesureur) : relu `LeasePaymentLinkService::resolve` (`lease.property.address`, sans la corbeille) et `present()` ; `DocumentPdfController` lit bien le bien `withTrashed()` ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), loyer en retard d'un bail en cours, fournisseur simulé → avant : titre et quartier rendus ; `DELETE /api/properties/{id}` 204 ; après : `GET /api/pay/{jeton}` 200, 150 000 XOF, `property.title` et `neighborhood` nuls, `initiate` 200 avec une adresse de paiement. Le bail terminé et la révocation par l'agence n'ont pas été rejoués, l'écran est lu. Le constat tient. Correctif attendu : charger `lease.property` corbeille comprise dans `resolve()`, sans toucher au montant, aux fournisseurs ni à la durée du lien. Classement : A1, ADR-0051 § 1 écrit que la page révèle le titre du bien et son quartier ; seul un affichage change, aucun montant.
 
 ### Le lien d'export iCal d'un bien ne se coupe pas, et l'écran ne dit qu'après coup que générer désactive l'ancien
 - Réf : P271.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un bouton pour couper le lien et un avertissement neufs
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyIcalTokenController.php:16-28`, `takussan-web/src/components/property-dashboard/PropertyCalendarPanel.tsx:388-443`, `takussan-web/src/messages/fr.json:28231-28236`
 - Constat :
@@ -5555,3 +5560,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Rien n'indique qu'un lien est déjà actif. La phrase « En générer un nouveau désactive le précédent » ne s'affiche qu'une fois le nouveau lien créé, donc l'ancien déjà coupé (lu, `exportOnce` rendu sous `url !== null`).
   - Bien supprimé puis restauré : l'ancien lien répond de nouveau, 200 (mesuré).
 - Piste : rendre au personnel du bien un booléen « lien actif », prévenir avant de générer, et offrir de couper.
+- Mesure (2026-12-23, c63ed7482, mesureur) : relu `PropertyIcalTokenController` (`store` seul), `IcalExportController` et `ExportLinkSection` (`exportOnce` rendu sous `url !== null`, rien sur un lien déjà actif) ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), bien loué à la nuit → lien 200, puis 404 après une nouvelle génération ; dernier lien 404 bien supprimé, 200 bien restauré ; `DELETE …/ical-token` 405 ; aucune mention d'iCal dans la fiche rendue au personnel. Le constat tient. Classement : V7, couper le lien, dire qu'il est actif et prévenir avant de générer sont des comportements et des textes neufs ; ADR-0041 § 3 n'écrit que « régénérer tue l'ancien ».
