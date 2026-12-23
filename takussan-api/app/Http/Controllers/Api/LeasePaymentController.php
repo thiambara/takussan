@@ -43,6 +43,7 @@ class LeasePaymentController extends Controller
         [$colonne, $sens] = ($tri !== null ? self::TRIS[$tri] ?? null : null) ?? ['period_start', 'desc'];
 
         $payments = $lease->payments()
+            ->with('activeLink')
             ->orderBy($colonne, $sens)
             ->orderBy('id', $sens)
             ->paginate($this->tailleDePage($request, 20));

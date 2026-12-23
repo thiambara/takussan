@@ -5128,6 +5128,7 @@
         "videLocataireDetail": "Vos échéances apparaîtront ici dès qu’elle l’aura établi.",
         "marquerPenalite": "Marquer la pénalité réglée",
         "copierLien": "Copier le lien de paiement",
+        "lienOuvertLe": "Ouvert le {date}",
         "periode": "{type} · {mois}",
         "colPenalite": "Pénalité",
         "echeanceLe": "<l>Échéance : </l>{date}",

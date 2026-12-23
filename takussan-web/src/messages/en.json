@@ -6394,6 +6394,7 @@
         "videLocataireDetail": "Your instalments will appear here as soon as it is ready.",
         "marquerPenalite": "Mark the late fee as paid",
         "copierLien": "Copy the payment link",
+        "lienOuvertLe": "Opened on {date}",
         "periode": "{type} · {mois}",
         "colPenalite": "Late fee",
         "echeanceLe": "<l>Due: </l>{date}",
