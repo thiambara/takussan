@@ -3575,7 +3575,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sur une réservation, « Payer en ligne » suit le statut du paiement et non l'aptitude que l'API envoie
 - Réf : P257.08
-- Statut : validé — seul le client de la réservation ouvre le paiement en ligne : le bouton lit `abilities.pay`, et l'API refuse par la même règle le personnel et le bailleur, qui gardent l'enregistrement des paiements reçus ; test : les quatre rôles, aptitude égale au verdict du geste
+- Statut : fait · TCK-3203
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/bookings/BookingDetail.tsx:175-178`, `takussan-web/src/components/bookings/BookingDetail.tsx:513`, `takussan-web/src/components/bookings/BookingDetail.tsx:1049-1061`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:67`
 - Constat :
@@ -3586,6 +3586,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : le bouton lit `abilities.pay` ; décider si l'ouverture par le personnel est voulue et, sinon, la refuser dans l'API par la même règle.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu `GesteDuPaiement` (`BookingDetail.tsx`, affiché sur `p.status === 'pending'`), `GestesDeLaReservation::peutPayer` (client payeur seul) et `BookingPaymentPolicy::update` (personnel, bailleur du bien, client) ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), séjour confirmé, acompte en attente, fournisseur Wave factice actif → `abilities.pay` vrai pour le client, faux pour l'admin, l'agent et le bailleur ; `providers` rend `wave` et `initiate` rend 200 aux quatre : l'« à vérifier » est levé, tous peuvent ouvrir un paiement ; rendu lu, non joué. Le constat tient. Classement : V7 et V1, lire `abilities.pay` retirerait au personnel et au bailleur un bouton qui fonctionne aujourd'hui, et fermer l'API est un choix sur l'ouverture d'un paiement ; ADR-0139 seul ne dit pas lequel des deux côtés a raison.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1, V7 : le personnel et le bailleur peuvent-ils ouvrir le paiement en ligne d'une réservation ».
+- Mesure (2026-12-23, 669e63b31, implementeur) : avant correctif : `initiate` rendait 200 au client, à l'agent, à l'administrateur et au bailleur, et la ligne ne portait aucune aptitude → `BookingPaymentPolicy::pay` (le client seul), jugée par `initiate` et `providers` ; la fiche lit `booking_payments[].abilities.pay` ; `QuiOuvreLePaiementEnLigneTest` : quatre rôles, aptitude égale au verdict sur quatre statuts de réservation et tous les statuts de paiement ; trois ablations rouges.
 
 ### Tout le personnel lit les factures d'intervention, alors que la policy écrit que seuls les détenteurs de `payouts.create` les lisent
 - Réf : P257.09
