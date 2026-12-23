@@ -3685,7 +3685,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un encaissement en euros est additionné aux francs, et le total s'affiche en XOF
 - Réf : P258.03
-- Statut : validé — aucune somme ne mêle deux devises : un total par devise, celle de l'agence d'abord, les autres à la suite, sans conversion ; vaut pour le registre, la tuile, les impayés, la balance âgée, les reversements et les factures de la synthèse ; garde : un loyer en EUR ne change pas le total en XOF
+- Statut : fait · TCK-3192
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Reporting/FinanceSummaryService.php:73-126`, `takussan-api/app/Http/Controllers/Api/PaymentController.php:72-84`, `takussan-api/app/Http/Requests/Api/StoreLeaseRequest.php:101`
 - Constat :
@@ -3697,6 +3697,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : grouper par devise et rendre le total de la devise de l'agence, avec les autres à part ; `PaymentSupervisionService` groupe déjà ainsi. Garde : un loyer EUR ne change pas le total XOF.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `FinanceSummaryService` et `StoreLeaseRequest` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs), agence en XOF, bail en EUR créé par la factory → 100 000 XOF et 1 000 EUR encaissés : 101 000 au registre et à la tuile, `currency` XOF ; joué aussi pour le reste de la synthèse : un impayé de 700 EUR compte 700, un reversement de 300 EUR compte 300, une facture brouillon de 200 EUR compte 200 ; la balance âgée rend de même 700, sans devise. La règle `currency` du bail accepte EUR (règle jouée seule, sans créer de bail par l'API). Nombre d'agences concernées : non mesuré. Classement : V1, calcul de montants, et la place des autres devises à l'écran est un choix de produit.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V1 : somme de montants de devises différentes, et présentation des autres devises à choisir ».
+- Mesure (2026-12-23, c458e09d4, implementeur) : test écrit d'abord : agence en XOF, bail en EUR, 301 050 encaissés au lieu de 300 000, 7 rouges sur 7 (synthèse, balance âgée, PDF, registre) → un montant par devise, celle de l'agence sous les clés d'avant et les autres dans `other_currencies`, sans conversion ; les écrans disent « 300 000 F + 1 000,00 € » ; 7 tests API et 65 tests front verts ; ablation du front : 4 rouges sur 4. Les tableaux de bord restent à l'angle 268.
 
 ### « Encaisser un paiement » depuis « Impayés » laisse l'ancien total dû en tête d'écran
 - Réf : P258.04
