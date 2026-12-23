@@ -14,11 +14,11 @@ spec_refs:
   features:
     - "docs/features.md#12-recherche--découverte-publique"
   models:
-    - "docs/models-spec.md#26-savedsearch"
+    - "docs/models-spec.md#23-savedsearch-"
   pistes:
     - "docs/plans/2026-10-15-pistes-d-amelioration.md#angle-271--liens-porteurs-dont-lobjet-a-disparu"
   adr:
-    - "docs/adr/0050-alertes-de-recherche.md"
+    - "docs/adr/0050-alertes-de-recherche-un-seul-moteur-et-des-abonnes-sans-compte.md"
 tags: [back, search, alertes, pistes]
 ---
 
