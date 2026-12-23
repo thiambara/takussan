@@ -156,7 +156,7 @@ export function NouvelleConversation({ open, onClose, onOuvrir, onBrouillon, gro
       <DialogContent
         data-testid="nouvelle-conversation"
         showCloseButton={false}
-        className="flex flex-col gap-0 overflow-hidden p-0 max-lg:inset-0 max-lg:h-dvh max-lg:max-h-none max-lg:w-full max-lg:max-w-none max-lg:translate-none max-lg:rounded-none max-lg:saisie:top-[var(--vue-top,0px)] max-lg:saisie:bottom-auto max-lg:saisie:h-[var(--vue-h,100dvh)] lg:max-h-[min(40rem,calc(100dvh-var(--spacing)*16))] lg:max-w-[32.5rem]"
+        className="flex flex-col gap-0 overflow-hidden p-0 max-lg:inset-0 max-lg:h-dvh max-lg:max-h-none max-lg:w-full max-lg:max-w-none max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-none max-lg:saisie:top-[var(--vue-top,0px)] max-lg:saisie:bottom-auto max-lg:saisie:h-[var(--vue-h,100dvh)] lg:max-h-[min(40rem,calc(100dvh-var(--spacing)*16))] lg:max-w-[32.5rem]"
       >
         {/* ADR-0133, amendement (TCK-2996) — en saisie, l'écran se cale sur la fenêtre visible : la liste s'arrête au
             haut du clavier, et le pied (« Démarrer ») reste au-dessus. */}
