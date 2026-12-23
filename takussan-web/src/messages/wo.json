@@ -29266,7 +29266,7 @@
         },
         "threshold": {
           "title": "Le seuil",
-          "body": "Une case n’est publiée qu’à partir de 10 annonces, venues d’au moins trois annonceurs différents (une agence, ou un particulier sans agence). Deux annonces confirmées comme doublons comptent une fois. En dessous du seuil, elle n’apparaît pas au quartier, ni son chiffre ni son nombre d’annonces ; la ville publie la sienne si elle atteint le seuil."
+          "body": "Une case n’est publiée qu’à partir de 10 annonces, venues d’au moins trois annonceurs différents (une agence, ou un particulier sans agence). Deux annonces confirmées comme doublons comptent une fois. En dessous du seuil, elle n’apparaît pas, et aucun prix n’en est donné ; la ville publie la sienne si elle atteint le seuil."
         },
         "publication": {
           "title": "La publication",

@@ -341,6 +341,16 @@ describe('La méthode', () => {
     }
   });
 
+  /** TCK-3226 (P266.07) — le nombre d'annonces d'une case cachée se déduit de ses voisines : la page ne promet plus le contraire. */
+  it('une case sous le seuil n’apparaît pas et n’a pas de prix ; rien n’est promis de son nombre d’annonces', async () => {
+    const seuil = async (locale: 'fr' | 'en') => lisible(doc(await PageDeLaMethode({ locale })).querySelectorAll('ol[data-points] > li')[4]!.textContent);
+    const [enFr, enEn] = [await seuil('fr'), await seuil('en')];
+    expect(enFr).toContain('En dessous du seuil, elle n’apparaît pas, et aucun prix n’en est donné ; la ville publie la sienne si elle atteint le seuil.');
+    expect(enEn).toContain('Below the threshold, it does not appear, and no price is given for it; the city publishes its own if it reaches the threshold.');
+    expect(enFr).not.toContain('ni son nombre d’annonces');
+    expect(enEn).not.toContain('nor its number of listings');
+  });
+
   /** TCK-3218 — la version annoncée est celle du calcul (`IndiceDesPrix`), et chaque version y a sa ligne. */
   it('annonce la version en vigueur dans l’API, ses trois annonceurs, et l’écart des contrats changés', async () => {
     const calcul = readFileSync(join(process.cwd(), '../takussan-api/app/Services/Market/IndiceDesPrix.php'), 'utf8');

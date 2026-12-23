@@ -29266,7 +29266,7 @@
         },
         "threshold": {
           "title": "The threshold",
-          "body": "A cell is published only from 10 listings, from at least three different advertisers (an agency, or an individual without one). Two listings confirmed as duplicates count once. Below the threshold, it does not appear for the neighbourhood, neither its figure nor its number of listings; the city publishes its own if it reaches the threshold."
+          "body": "A cell is published only from 10 listings, from at least three different advertisers (an agency, or an individual without one). Two listings confirmed as duplicates count once. Below the threshold, it does not appear, and no price is given for it; the city publishes its own if it reaches the threshold."
         },
         "publication": {
           "title": "Publication",
