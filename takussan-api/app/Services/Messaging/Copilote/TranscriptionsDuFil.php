@@ -30,7 +30,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  *    ({@see TranscrireLaNoteVocale::transcriptible()}) ; aucun appel ne part, aucun ne partira (TCK-3163) ;
  *  - `indisponible` / `copilote.budget_epuise` ou `copilote.echec` : le dernier `ai_calls` du message, s'il n'est pas un
  *    succès et a été journalisé le jour civil courant ;
- *  - sinon `aucune`.
+ *  - `effacee` : la note a été transcrite, puis sa transcription purgée à 30 jours (`messaging:purge-copilot-proposals`
+ *    vide la ligne et la garde). L'écran ne redemande rien à la lecture : une nouvelle transcription part sur un geste (ADR-0131, amendement du 2026-12-23, TCK-3219) ;
+ *  - sinon `aucune` : jamais transcrite, elle se demande à la première lecture.
  *
  * Qui le lit : le seul lecteur servi par la garde du copilote ({@see self::sertLeLecteur()}).
  */
@@ -43,6 +45,8 @@ final class TranscriptionsDuFil
     public const PRETE = 'prete';
 
     public const INDISPONIBLE = 'indisponible';
+
+    public const EFFACEE = 'effacee';
 
     public const DUREE_DE_LA_MARQUE = 120;
 
@@ -75,7 +79,6 @@ final class TranscriptionsDuFil
         $suggestions = AiSuggestion::query()
             ->where('usage_key', FilTranscriptionUsage::KEY)
             ->where('subject_type', $morph)->whereIn('subject_id', $ids)
-            ->whereRaw("proposal <> '[]'::jsonb")
             ->orderByDesc('id')->get()->unique('subject_id')->keyBy('subject_id');
         $appels = AiCall::query()
             ->where('usage_key', FilTranscriptionUsage::KEY)
@@ -92,7 +95,9 @@ final class TranscriptionsDuFil
         $etats = [];
         foreach ($ids as $id) {
             $suggestion = $suggestions->get($id);
-            if ($suggestion !== null) {
+            // Une ligne vidée par la purge n'est plus une transcription, mais elle dit qu'il y en a eu une.
+            $effacee = $suggestion !== null && $suggestion->proposal === [];
+            if ($suggestion !== null && ! $effacee) {
                 $etats[$id] = ['etat' => self::PRETE, 'texte' => (string) ($suggestion->proposal['texte'] ?? ''), 'langue' => $suggestion->proposal['langue'] ?? null];
             } elseif (! empty($marques[self::cleDeLaMarque($id)])) {
                 $etats[$id] = ['etat' => self::EN_COURS];
@@ -102,7 +107,7 @@ final class TranscriptionsDuFil
                 $etats[$id] = ['etat' => self::INDISPONIBLE, 'code' => 'copilote.echec'];
             } else {
                 $code = self::codeDeLAppel($appels->get($id));
-                $etats[$id] = $code === null ? ['etat' => self::AUCUNE] : ['etat' => self::INDISPONIBLE, 'code' => $code];
+                $etats[$id] = $code === null ? ['etat' => $effacee ? self::EFFACEE : self::AUCUNE] : ['etat' => self::INDISPONIBLE, 'code' => $code];
             }
         }
 
