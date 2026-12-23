@@ -4126,7 +4126,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La transcription accepte une chaîne de modèles plus longue que le temps du job, et une note sans fichier ne dit jamais son échec
 - Réf : P261.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3163
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Ai/AiGateway.php:50-51,379-382`, `takussan-api/app/Http/Requests/Api/Admin/UpdateAiRoleRequest.php:25`, `takussan-api/app/Jobs/Copilote/TranscrireLaNoteVocale.php:41,79-82`
 - Constat :
@@ -4137,6 +4137,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture ; la note sans fichier par HTTP ; la chaîne longue n'a pas été jouée.
 - Piste : partager le délai entre les maillons comme pour les usages de texte, et rendre « La transcription a échoué » quand le fichier manque. Tests : trois maillons → somme des délais sous 80 s ; note sans fichier → `indisponible`.
 - Mesure (2026-12-23, 6a0afc07b, mesureur) : test temporaire de l'API (retiré) : cinq maillons `openai` muets → cinq appels de délai 30, soit 150 s demandées à un job arrêté à 80 s ; note sans fichier, puis note dont le média pèse 2 100 Ko → deux demandes, deux fois 202, état `aucune`, zéro ligne `ai_calls`. Le job tué n'a pas été joué dans un vrai worker : lu, `Worker::kill()` envoie SIGKILL, et un script PHP tué ainsi par son alarme sort en 137 sans exécuter son `finally` (mesuré). Précision au constat : l'état retombe après les 120 s de la marque, et les maillons déjà échoués ont leur ligne, donc `copilote.echec` se lirait alors, sans signal (lu). Le cas « plus de 2 Mo » est surtout théorique, la route d'envoi bornant la note (ADR-0038). Classement : A1, le code dit que la chaîne tient sous le `$timeout` du job, ADR-0131 § 3 borne ce délai, et TCK-2976 prévoit `indisponible` / `copilote.echec` avec sa phrase déjà écrite ; le correctif attendu partage le budget d'appel entre les maillons comme `FilResume::timeout`, et rend cet état quand le fichier manque ou dépasse la taille, sans texte neuf ni appel.
+- Mesure (2026-12-23, be2772d17, implementeur) : reproduit avant correctif : dans `TranscriptionDuFilTest`, note sans fichier et note de plus de 2 Mo → état `aucune` ; dans `AiGatewayTranscriptionTest`, le délai de chaque maillon reste à 30 s dès deux maillons. Après : 30 s pour un maillon, 25 pour deux, 5 pour cinq, attentes de nouvelle tentative comprises sous les 80 s du job ; sans fichier transcriptible, `indisponible` / `copilote.echec` en 200, ni job ni ligne `ai_calls`, et une note déjà transcrite garde son texte. Ablation : sans le partage du délai, un rouge ; sans l’état, un rouge ; sans le refus de la route, un rouge ; 17 tests verts avec le correctif. Aucun vrai worker ni fournisseur n’a été joué.
 
 ### La politique de confidentialité dit qu'aucune pièce jointe n'est transmise et que tout part à la demande : le code fait autrement
 - Réf : P261.10
