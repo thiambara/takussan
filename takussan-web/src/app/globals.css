@@ -689,15 +689,17 @@
    16. Deux règles : en liste, celle de la barre publique est plus spécifique et doit être battue ; en
    carte plein écran, la barre est retirée et la règle courte s'applique. La hauteur de la barre
    d'action n'y est pas ajoutée une seconde fois : la base du dock la porte déjà (TCK-2712 (5)).
+   TCK-3260 (ADR-0133 § 14) — chaque formule ajoute `--clavier` : le toast levé pendant une saisie se pose au-dessus du
+   clavier. Le terme vaut 0 sans clavier mesuré, et sur un écran qui n'est pas abonné à la mesure (`src/lib/fenetre.ts`).
    Gardé par `primitives-existantes-tck-2688.test.tsx`, `primitives-neuves-tck-2689.test.tsx` et
    `suites-point-porteur-1.tck-2712.test.ts`. */
 :root {
   --barre-d-action-hauteur: 0px;
-  --toast-bas: calc(var(--spacing) * 4 + var(--barre-d-action-hauteur));
+  --toast-bas: calc(var(--spacing) * 4 + var(--barre-d-action-hauteur) + var(--clavier, 0px));
 }
 @media (width >= 40rem) {
   :root {
-    --toast-bas: calc(var(--spacing) * 6 + var(--barre-d-action-hauteur));
+    --toast-bas: calc(var(--spacing) * 6 + var(--barre-d-action-hauteur) + var(--clavier, 0px));
   }
 }
 @media (width < 48rem) {
@@ -725,18 +727,18 @@
     --barre-d-action-hauteur: calc(var(--spacing-controle-action) + var(--spacing) * 6 + 1px + env(safe-area-inset-bottom));
   }
   :root:has([data-barre-onglets]) {
-    --toast-bas: calc(var(--spacing) * 4 + var(--barre-onglets-hauteur) + var(--barre-d-action-hauteur));
+    --toast-bas: calc(var(--spacing) * 4 + var(--barre-onglets-hauteur) + var(--barre-d-action-hauteur) + var(--clavier, 0px));
   }
 }
 @media (width < 64rem) {
   :root:has([data-barre-onglets-publique]):not(:has(.takussan-carte-plein-ecran)) {
-    --toast-bas: calc(var(--spacing) * 4 + var(--barre-publique-hauteur) + var(--barre-d-action-hauteur));
+    --toast-bas: calc(var(--spacing) * 4 + var(--barre-publique-hauteur) + var(--barre-d-action-hauteur) + var(--clavier, 0px));
   }
   :root:has([data-outils-flottants-de-liste]) {
-    --toast-bas: calc(var(--floating-dock-base) + var(--spacing) * 12 + var(--spacing) * 4);
+    --toast-bas: calc(var(--floating-dock-base) + var(--spacing) * 12 + var(--spacing) * 4 + var(--clavier, 0px));
   }
   :root:has([data-barre-onglets-publique]):not(:has(.takussan-carte-plein-ecran)):has([data-outils-flottants-de-liste]) {
-    --toast-bas: calc(var(--floating-dock-base) + var(--spacing) * 12 + var(--spacing) * 4);
+    --toast-bas: calc(var(--floating-dock-base) + var(--spacing) * 12 + var(--spacing) * 4 + var(--clavier, 0px));
   }
 }
 

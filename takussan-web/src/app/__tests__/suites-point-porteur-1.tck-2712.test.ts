@@ -28,7 +28,7 @@ describe('TCK-2712 (3) — le toast se pose au-dessus de la pastille du site pub
   // La base du dock (où se pose la pastille, qui est au sol du dock), + la pastille (h-12), + 16 px.
   // Sans `+ var(--barre-d-action-hauteur)` : la base du dock la porte déjà (5) — l'ajouter ici la
   // compterait deux fois.
-  const FORMULE = '--toast-bas: calc(var(--floating-dock-base) + var(--spacing) * 12 + var(--spacing) * 4);';
+  const FORMULE = '--toast-bas: calc(var(--floating-dock-base) + var(--spacing) * 12 + var(--spacing) * 4 + var(--clavier, 0px));';
 
   it('carte plein écran (sans barre publique) : `:root:has(pastille)` sous lg', () => {
     const m = css.match(/@media \(width < 64rem\) \{[^@]*?(:root:has\(\[data-outils-flottants-de-liste\]\)) \{([^}]*)\}/);
