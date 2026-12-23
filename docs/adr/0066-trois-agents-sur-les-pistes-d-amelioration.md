@@ -1177,3 +1177,10 @@ sur #1771) : la sélection de la carte d'impact n'avait pas de borne.
 
 **Au-delà de 100 fichiers de tests, l'implémenteur ne lance pas la sélection** : il joue les tests qu'il nomme lui-même, le
 dit dans le corps de PR, et la CI joue le reste. Vaut pour l'implémentation comme pour la réparation, à l'API comme au front.
+
+## Second amendement du 2026-12-23 — les textes légaux ne sont pas une référence
+
+Décision du porteur du 2026-12-23. Les conditions générales, la politique de confidentialité et les mentions légales n'ont pas
+été relues. **Jusqu'à nouvel ordre, aucun agent ne tient un écart entre elles et le code pour un défaut du code**, et
+l'explorateur n'ouvre ni angle ni entrée sur leur contenu. Un défaut qui s'établit sans elles se relève comme avant. La règle
+est écrite dans `.agent/agents/pistes/commun.md`.

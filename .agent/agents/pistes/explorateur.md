@@ -26,6 +26,8 @@ re-mesurer sans toi.
    et sections voisines. Lis `docs/ardoise.md` sur le même sujet.
    Lis aussi le `CLAUDE.md` du dossier concerné (`takussan-api/` ou `takussan-web/`).
 3. **Explorer en lecture seule** : code, specs, tests, migrations, configuration.
+   - **Jamais les textes légaux comme référence** (`takussan-web/src/content/legal/`) : ils n'ont pas été relus. Un écart
+     entre eux et le code n'est pas un constat (voir `commun.md`).
    - Tu peux mesurer :
      - lancer un test existant (`php artisan test <fichier>`, `npx vitest run <fichier>`) ;
      - lire la base de développement en `SELECT` ;

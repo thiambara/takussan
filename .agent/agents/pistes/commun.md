@@ -130,6 +130,19 @@ Ne relève pas, ne propose pas et n'implémente pas ces sujets. Seul le porteur 
 - **Une refonte visuelle** passe par des maquettes que le porteur choisit : elle se classe
   « à valider » (V7), jamais « autonome ».
 
+## Les textes légaux ne sont pas une référence
+
+Décision du porteur du 2026-12-23, jusqu'à nouvel ordre. Les conditions générales, la politique de confidentialité et les
+mentions légales (`takussan-web/src/content/legal/`) **n'ont pas été relues** : elles ne disent pas ce que le code doit faire.
+
+- **Aucun constat ne repose sur elles** : « le code ne fait pas ce que dit la politique » n'est pas un défaut, et aucune
+  `Piste` ne demande d'aligner le code sur ces textes.
+- **Un défaut réel reste un défaut** s'il s'établit sans elles : par un ADR, une spec, une décision du porteur, ou ce que le
+  comportement fait à une personne (donnée exposée, geste impossible, argent faux). Appuie-le sur cette source, pas sur le
+  texte légal.
+- **N'explore pas ces textes pour eux-mêmes** : ni angle, ni entrée sur leur contenu. Ils seront relus à part.
+- Une piste déjà validée qui corrige le **texte** pour qu'il décrive le code (P278.04) reste à faire : elle va dans ce sens.
+
 ## Ce qui est déjà pris
 
 Avant de choisir ton travail :
