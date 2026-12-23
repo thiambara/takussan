@@ -92,7 +92,8 @@ const reservations: DescriptionDeRessource = {
   inclusions: {},
   calculees: [
     'created_by', 'recorded_by_staff', 'response_deadline', 'refund_status', 'booking_payments', 'amount_paid',
-    'property', 'customer', 'visits_on_property', 'last_visit_on_property', 'other_pending_on_property',
+    // TCK-3245 — `property_deleted` : servie dès que le bien est chargé, quoi que dise `fields[bookings]`.
+    'property', 'property_deleted', 'customer', 'visits_on_property', 'last_visit_on_property', 'other_pending_on_property',
     'property_visits_count', 'offer_rank', 'entry_amount', 'dossier', 'has_guarantor', 'guarantors',
     'declared_monthly_income_masked', 'income_to_rent_ratio', 'counter_offer', 'awaiting', 'stage_change', 'abilities',
   ],

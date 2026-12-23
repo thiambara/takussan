@@ -60,7 +60,8 @@ const EN_ATTENTE = {
   booking_payments: [], counter_offer: null, awaiting: null, property_id: 9, property: null, property_deleted: true,
 };
 const SEJOUR = { ...EN_ATTENTE, id: 1, kind: 'stay', total_amount: 110_000, deposit_amount: 33_000, start_date: '2026-11-19', end_date: '2026-11-21' };
-const ACOMPTE = { id: 77, amount: 33_000, currency: 'XOF', payment_type: 'deposit', status: 'pending', created_at: '2026-11-15T09:00:00Z' };
+// TCK-3203 — la ligne porte son aptitude ; accordée dans les deux cas, pour que l'écran seul réponde du bien supprimé.
+const ACOMPTE = { id: 77, amount: 33_000, currency: 'XOF', payment_type: 'deposit', status: 'pending', created_at: '2026-11-15T09:00:00Z', abilities: { pay: true } };
 const EN_PLACE = {
   property_deleted: false,
   property: { id: 9, title: 'Duplex vue mer', slug: 'duplex', price: 55_000, currency: 'XOF', contract_type: 'rent', location: null, main_photo_url: null },
