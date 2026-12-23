@@ -5635,7 +5635,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une agence passe « vérifiée » avec trois pièces KYC dont aucun fichier n'a été écrit
 - Réf : P272.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3264
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Kyc/KycWorkflowService.php:121-131` (`upload()`), `:175-182` (`attach()`), `:338-351` (`assertRequiredDocuments()`)
 - Constat :
@@ -5650,6 +5650,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test, disque simulé.
 - Piste : mettre `attach()` dans une transaction, comme `renew()`. Test : disque en échec → aucune ligne `media`, et `submit` rend 422 `documents_missing`. Les lignes déjà en base relèvent de P272.09.
 - Mesure (2026-12-23, 1241dae97, mesureur) : relu `KycWorkflowService::upload` (`attach()` sans transaction hors renouvellement) et `assertRequiredDocuments` (lignes `media` seules) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs) → trois dépôts en 500, trois lignes sans fichier ; disque revenu : `submit` 200 `submitted`, `verify` 200 et `agencies.is_verified` vrai. L'ouverture d'une pièce par son lien n'a pas été rejouée. Le constat tient. Correctif attendu : `attach()` dans une transaction sur le chemin du dépôt ordinaire, rien d'autre. Classement : A1, un dépôt refusé ne doit rien créer, règle déjà appliquée par TCK-3148 (P260.06) ; ni les pièces exigées ni les droits ne changent.
+- Mesure (2026-12-23, 4dcdfac83, implementeur) : disque dont l'écriture lève, trois dépôts par HTTP → 500 et trois lignes `media` avant correctif → `attach()` en transaction ; `DepotDePieceEnPanneTest` : aucune ligne, puis `submit` 422 `kyc.documents_missing` ; ablation rouge.
 
 ### Un relevé bancaire dont le fichier ne s'écrit pas reste « Analyse en cours » pour toujours, et le même fichier est refusé comme déjà importé
 - Réf : P272.02
@@ -5669,7 +5670,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Remplacer sa pièce de profil par un envoi qui échoue lui retire sa vérification et donne à l'ancien fichier le nom du nouveau
 - Réf : P272.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3264
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Kyc/ProfilePieces.php:25-44`, `takussan-api/app/Http/Controllers/Api/Me/OwnerProfileController.php:66-77`, `takussan-api/app/Http/Controllers/Api/Me/AgentProfileController.php:71-82`, `takussan-api/app/Http/Controllers/Api/Me/ServiceProviderProfileController.php:75-86`, `takussan-api/app/Services/Kyc/PiecesDuProfil.php:92-96`
 - Constat :
@@ -5684,6 +5685,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test sur le profil bailleur.
 - Piste : une seule transaction autour de `upsert()` et de `addMedia()`. Tests, pour les trois profils : remplacement en échec → nom, vérification et fichier inchangés ; premier dépôt en échec → pièce `missing`.
 - Mesure (2026-12-23, 1241dae97, mesureur) : relu `ProfilePieces::upsert` et les trois `uploadKyc` (fichier rangé après la transaction) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), joué pour le bailleur, l'agent ET le prestataire (les deux derniers n'étaient que lus) → pièce vérifiée, remplacement 500 : `is_verified` faux, `verified_by` vide, nom `remplacante.pdf`, l'ancien fichier toujours là plus une ligne sans fichier ; premier dépôt 500 : le document reste avec une ligne sans fichier, et la soumission rend 200 avec `docs: ["cni"]` (bailleur et agent). Le constat tient, pour les trois profils. Correctif attendu : une seule transaction autour de `upsert()` et de `addMedia()`, dans les trois contrôleurs. Classement : A1, TCK-1026 (P64.05) écrit qu'un ajout qui échoue garde la pièce ; la remise à zéro d'un remplacement réussi (TCK-1063) ne change pas.
+- Mesure (2026-12-23, 4dcdfac83, implementeur) : remplacement en panne d'une pièce vérifiée, bailleur, agent et prestataire → vérification perdue avant correctif, et une pièce créée au premier dépôt en panne → `ProfilePieces::deposer()`, une transaction pour les trois ; `DepotDePieceEnPanneTest`, six cas ; ablation, six rouges.
 
 ### Une seule pièce sans fichier fait échouer le téléchargement de tout le dossier du coffre
 - Réf : P272.04
@@ -5702,7 +5704,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Dossier de candidature : chaque dépôt en panne laisse un document sans fichier dans les documents de la réservation
 - Réf : P272.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3264
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Booking/BookingDossierService.php:126-146`
 - Constat :
@@ -5712,6 +5714,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test par l'agent de l'agence.
 - Piste : une transaction autour des trois écritures, comme `DocumentController::store`. Test : disque en échec → ni document ni média, pièce toujours manquante.
 - Mesure (2026-12-23, 1241dae97, mesureur) : relu `BookingDossierService::upload` (document, fichier, puis pièce rattachée, sans transaction) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), agent de l'agence → deux dépôts 500, pièce `identity` toujours manquante, puis un dépôt 201 : trois documents sur la réservation, dont deux sans fichier. La liste `GET /api/documents` n'a pas été rejouée. Le constat tient. Correctif attendu : une transaction autour des trois écritures. Classement : A1, même règle que TCK-3148 (P260.06), qui nommait ce cas et le laissait hors de son ticket.
+- Mesure (2026-12-23, 4dcdfac83, implementeur) : dépôt en panne → un document sans fichier avant correctif → une transaction autour des trois écritures ; `BookingDossierTest` : ni document ni média, pièce toujours manquante, dépôt suivant 201 ; ablation rouge.
 
 ### Renvoyer un bail en signature efface l'ancien contrat du disque avant que le nouveau soit validé en base
 - Réf : P272.06
@@ -5747,7 +5750,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Registre des demandes de droits : la demande est close « répondue » et sa preuve citée dans l'export, alors que la preuve n'a pas été enregistrée
 - Réf : P272.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3264
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/Admin/PrivacyRequestController.php:138-150`, `:177`
 - Constat :
@@ -5758,6 +5761,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : une transaction autour des deux écritures. Test : disque en échec → demande encore ouverte, colonne `proof` vide.
 - Mesure (2026-12-23, 1241dae97, mesureur) : relu `PrivacyRequestController::update` (`save()`, puis la preuve, sans transaction) et `export` ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), `PATCH` `answered` avec preuve → 500, demande `answered` et `answered_at` posé, colonne `proof` de l'export à `reponse.pdf`, fichier absent ; `in_progress` ensuite → 422 `privacy.request_closed` ; preuve renvoyée avec le même statut, disque revenu → 200, fichier présent. Le constat tient. Correctif attendu : une transaction autour de `save()` et de la preuve. Classement : A1, une requête refusée ne doit rien écrire et le registre (ADR-0044 § 4) atteste d'une réponse ; aucune donnée personnelle n'est exposée, conservée ou supprimée autrement.
+- Mesure (2026-12-23, 4dcdfac83, implementeur) : preuve en panne → demande `answered` avant correctif → une transaction, fichier en dernier ; `PrivacyRequestRegistryTest` : demande `received`, `answered_at` nul, export sans la preuve ; ablation rouge.
 
 ### Rien ne retrouve une ligne de média dont le fichier manque
 - Réf : P272.09
@@ -5775,7 +5779,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : RIB, avatar, photos d'intervention et couverture de quartier
 - Réf : P272.10
-- Statut : retenu · autonome
+- Statut : fait · TCK-3264 — reste : un test d'architecture qui refuse `toMediaCollection()` hors d'une transaction, avec ses exemptions nommées
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Payout/PayoutMethodService.php:112-115`, `takussan-api/app/Http/Controllers/Api/Auth/AuthController.php:227-242`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:498-513`, `takussan-api/app/Http/Controllers/Api/Admin/GeoNeighborhoodCoverController.php:45-50,82-93`
 - Constat :
@@ -5786,6 +5790,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test pour les trois premiers.
 - Piste : la même transaction que P272.01, geste par geste. Garde possible : un test d'architecture qui refuse `toMediaCollection()` hors d'une transaction, avec ses exemptions nommées.
 - Mesure (2026-12-23, 6d8c6e81f, mesureur) : relu les quatre gestes, tous sans transaction ; test temporaire (retiré ; base de test, disques simulés dont l'écriture lève, charge 9 sur 8 cœurs), requêtes HTTP. RIB : 500, destination `to_confirm` avec identifiant et URL de relevé, URL → 500 ; un dépôt réussi nettoie. Avatar : 500, prénom inchangé, `avatarUrl()` nul, une ligne sans fichier. Photos : lot de trois, panne à la deuxième → 500, une photo et une ligne sans fichier ; même lot renvoyé → 201 et cinq lignes, dont quatre photos et la ligne sans fichier (le constat écrit « cinq photos »). Couverture, envoi et import (le constat ne les avait que lus) : 500 et une ligne sans fichier, et sur un quartier sans photo `cover_url` rend une adresse sans fichier ; après l'envoi en panne, `GET /api/public/places/dakar/mermoz` la sert au public, et la console aussi. Remplacement en panne (RIB et couverture envoyée) : l'ancien fichier reste, une ligne sans fichier s'ajoute. Le constat tient, pour les quatre gestes. Correctif attendu : une transaction par geste, le lot de photos entier compris ; pour l'avatar et la couverture, effacer aussi du disque public un original déjà écrit quand la suite échoue (miniature), car `RadarOrphanFiles::sweep` ne balaie que le disque privé : l'avatar en panne à la miniature a laissé son original sur le disque (joué). Codes de réponse inchangés ; la garde d'architecture est facultative. Classement : A1, un dépôt refusé ne laisse rien en base (TCK-3148), et `complete` et `contestResolution` rangent déjà leurs photos dans leur transaction ; ni texte, ni droit, ni montant ne change.
+- Mesure (2026-12-23, 4dcdfac83, implementeur) : les quatre gestes en panne laissent une ligne avant correctif (deux pour le lot de photos) → une transaction par geste, lot de photos entier compris ; avatar et couverture (envoi et import) effacent aussi du disque public l'original écrit avant l'échec de la miniature (`DepotEnTransaction`) ; tests dans `PayoutMethodBankStatementTest`, `AuthProfileTest`, `MaintenanceMediaExposureTest`, `GeoNeighborhoodCoverTest` ; ablation de la transaction et de l'effacement, rouges.
 
 ## Angle 273 — Écrire sans pouvoir lire : gestes plus larges que `view`
 
