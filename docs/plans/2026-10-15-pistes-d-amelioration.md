@@ -5739,7 +5739,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Photos d'un bien : une panne du disque est annoncée comme une image illisible, et n'est signalée nulle part
 - Réf : P272.07
-- Statut : validé — une panne d'enregistrement se distingue d'une image illisible, dans la même réponse 422 par photo (contrat de TCK-676 gardé) : code `photo_storage_failed`, exception rapportée, aucune ligne laissée, photos saines du lot gardées ; message, en `fr` : « Cette photo n'a pas pu être enregistrée. Réessayez dans un moment. », en `en` : « This photo could not be saved. Please try again in a moment. », et le texte français en `wo` ; `photo_unprocessable` ne reste que pour une image que le décodeur refuse ; tests : image tronquée → `photo_unprocessable`, disque en échec → `photo_storage_failed` et une exception rapportée, lot mêlé → les bonnes photos restent
+- Statut : fait · TCK-3272
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/PropertyMediaController.php:94-105`
 - Constat :
@@ -5750,6 +5750,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : ne rendre `photo_unprocessable` que pour une image que GD ne décode pas ; rapporter et laisser sortir le reste en erreur du serveur, une fois la ligne retirée. Tests : image tronquée → 422 ; disque en échec → 5xx, exception rapportée, aucune ligne.
 - Mesure (2026-12-23, 1241dae97, mesureur) : relu `PropertyMediaController::addPhoto` (`catch (\Throwable)` sans `report()`) et `store` ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), deux photos saines → 422 sur `photos.0` et `photos.1` avec « image illisible », zéro exception rapportée, aucune ligne `media`. Le constat tient. Une part serait sans choix : rapporter l'exception. Le reste ne l'est pas : TCK-676 (P10.01, décision du porteur) garde les photos lisibles d'un lot et nomme chaque échec en 422 ; laisser sortir un 5xx au milieu d'un lot ne dirait plus quelles photos sont restées, et sauterait le retour en modération (`afterOffColumnRewrite`) pour celles déjà ajoutées. Classement : V7, la réponse et le message d'une panne changent pour la personne, contre un contrat que le porteur a validé.
 - Mesure (2026-12-23, 6d8c6e81f, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; aucun droit ni aucune donnée ne change ; statut précédent : « retenu · à valider — V7 : ce que la personne lit quand le disque échoue, et le sort du lot ».
+- Mesure (2026-12-23, 4dcdfac83, implementeur) : disque en échec sur une photo saine → « image illisible » et rien de rapporté avant correctif → message de `photo_storage_failed`, une exception rapportée, aucune ligne ; lot mêlé (saine, en panne, tronquée) : la saine reste, chaque échec a son message ; miniature en panne, même réponse ; `PropertyMediaTest` ; ablation rouge.
 
 ### Registre des demandes de droits : la demande est close « répondue » et sa preuve citée dans l'export, alors que la preuve n'a pas été enregistrée
 - Réf : P272.08
