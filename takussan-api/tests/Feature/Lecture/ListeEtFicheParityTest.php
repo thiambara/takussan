@@ -460,6 +460,11 @@ class ListeEtFicheParityTest extends ApiTestCase
             ]));
         }
 
+        // P273.01 (TCK-3319) — sans destinataire : qui peut l'attribuer la lit.
+        foreach ($this->agences() as $agence) {
+            $lignes->push(PropertyContactLead::factory()->create(['recipient_user_id' => null, 'agency_id' => $agence]));
+        }
+
         $this->assertParite('/api/contact-leads', $lignes);
     }
 
