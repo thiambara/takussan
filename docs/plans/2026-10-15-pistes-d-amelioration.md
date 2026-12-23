@@ -5690,7 +5690,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une seule pièce sans fichier fait échouer le téléchargement de tout le dossier du coffre
 - Réf : P272.04
-- Statut : validé — l'archive, directe ou préparée, se livre sans la pièce dont le fichier manque, et contient alors un fichier texte qui nomme chaque pièce manquante, dans la langue de la requête ; l'exception est rapportée à l'équipe ; si aucune pièce n'est lisible, refus 422 `document.archive_no_readable_file` ; texte, en `fr` : « Ces pièces n'ont pas pu être jointes. Déposez-les à nouveau : », en `en` : « These documents could not be included. Please upload them again: », et le texte français en `wo` ; tests : une pièce saine et une sans fichier → 200, la saine et la liste ; aucune lisible → 422 ; toutes saines → aucun fichier ajouté ; spec : ADR-0099, amendée par la session
+- Statut : fait · TCK-3270
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Documents/ArchiveDuCoffre.php:124-152`
 - Constat :
@@ -5702,6 +5702,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : rendre un refus qui nomme la pièce illisible, ou l'archive sans elle avec une mention : c'est un choix. Test : une pièce saine et une sans fichier → la réponse choisie, jamais 500.
 - Mesure (2026-12-23, 1241dae97, mesureur) : relu `ArchiveDuCoffre::construire` (`readStream()` lève, tout tombe) et ADR-0099 (muet sur une pièce dont le fichier manque) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés, charge 5 sur 8 cœurs), fichier d'une pièce retiré du disque → archive directe 200 avant, 500 après, sans code ni nom de pièce ; archive préparée du même dossier (non jouée par le constat) : préparation `failed`, code `document.archive_render_failed` ; pièce supprimée → 200 (le point « à vérifier » l'est pour le retrait). Le constat tient, et vaut aussi pour l'archive préparée. Classement : V7, refuser en nommant la pièce ou livrer l'archive incomplète avec une mention sont deux comportements visibles, avec un texte neuf, qu'aucune spec ne tranche.
 - Mesure (2026-12-23, 6d8c6e81f, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; une pièce perdue ne doit pas priver du reste, et l'archive dit ce qui manque ; statut précédent : « retenu · à valider — V7 : refuser en nommant la pièce, ou livrer l'archive sans elle ».
+- Mesure (2026-12-23, 4dcdfac83, implementeur) : fichier d'une pièce retiré du disque → archive directe 500 et préparation en échec avant correctif → 200 avec la pièce saine et « Pièces manquantes.txt », liste en français et en anglais, exception rapportée ; aucune lisible 422 `document.archive_no_readable_file` ; disque injoignable, toujours 500 ; `DocumentVaultArchiveTest`, `ArchiveAsynchroneDuCoffreTest` ; ablation rouge.
 
 ### Dossier de candidature : chaque dépôt en panne laisse un document sans fichier dans les documents de la réservation
 - Réf : P272.05
