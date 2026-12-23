@@ -40,6 +40,8 @@ class DocumentShareLinkService
         abort_if(! hash_equals((string) $link->token_hash, $hash), 404);
 
         abort_code_if($link->revoked_at !== null, 410, 'share_link.revoked');
+        // TCK-3146 (P260.02) — le document supprimé (en douceur) ne supprime pas ses liens : ils ne valent plus.
+        abort_code_if($link->document === null, 410, 'share_link.revoked');
         abort_code_if($link->expires_at !== null && $link->expires_at->isPast(), 410, 'share_link.expired');
         abort_code_if(
             $link->max_downloads !== null && $link->downloads_count >= $link->max_downloads,
