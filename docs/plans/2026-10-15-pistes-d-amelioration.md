@@ -5654,7 +5654,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un relevé bancaire dont le fichier ne s'écrit pas reste « Analyse en cours » pour toujours, et le même fichier est refusé comme déjà importé
 - Réf : P272.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3266
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/Accounting/BankStatementController.php:53-85`, `takussan-api/app/Jobs/Accounting/ParseBankStatementJob.php:50-56`, `takussan-api/app/Http/Requests/Accounting/StoreBankStatementRequest.php:78-81`
 - Constat :
@@ -5667,6 +5667,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, requêtes HTTP de test, et le job joué à la main.
 - Piste : ranger le fichier dans la transaction qui crée le relevé, et mettre le job en file après le commit. Dans le job, passer à `failed` un relevé sans média. Tests : disque en échec → aucun relevé, et le ré-import passe ; relevé sans média → `failed`.
 - Mesure (2026-12-23, 1241dae97, mesureur) : relu `BankStatementController::store` (relevé validé, puis fichier, puis job), `StoreBankStatementRequest` et `ParseBankStatementJob::handle` (sort sans rien écrire quand il n'y a pas de média) ; test temporaire (retiré ; requêtes HTTP, base de test, disques simulés dont l'écriture lève, charge 5 sur 8 cœurs), file simulée → envoi 500, relevé `processing`, une ligne sans fichier, zéro job ; même fichier, disque revenu → 422 déjà importé ; job joué sur un relevé sans média → toujours `processing`. Le job sur un média sans fichier n'a pas été rejoué. Aucune route ne supprime un relevé (relu, `routes/api/accounting.php`). Le constat tient. Correctif attendu : fichier rangé dans la transaction qui crée le relevé, job mis en file après le commit, et `failed` pour un relevé sans média. Classement : A1, TCK-593 écrit qu'un import raté se remplace par le même fichier et TCK-932 (P43.01) ferme déjà la même impasse ; aucun montant n'est touché.
+- Mesure (2026-12-23, 4dcdfac83, implementeur) : disque en panne → relevé `processing` sans job avant correctif, et un relevé sans média laissé `processing` par le job → fichier rangé dans la transaction, job après, `failed` sans média ; `BankReconciliationTest`, trois cas : rien en base puis ré-import 202 ; relevé `failed` remplacé et son fichier gardés tant que le nouveau n'est pas rangé ; ablation, trois rouges.
 
 ### Remplacer sa pièce de profil par un envoi qui échoue lui retire sa vérification et donne à l'ancien fichier le nom du nouveau
 - Réf : P272.03
