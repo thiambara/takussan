@@ -18,7 +18,7 @@ import { nuitsDuMois } from '../detail/nuits-du-bien';
 
 const ecran = vi.hoisted(() => ({ telephone: true }));
 const appels = vi.hoisted(() => ({ refus: vi.fn(), remboursement: vi.fn() }));
-const nuits = vi.hoisted(() => ({ sejours: [] as unknown[], bloquees: [] as unknown[] }));
+const nuits = vi.hoisted(() => ({ sejours: [] as unknown[], bloquees: [] as unknown[], enEchec: '', relire: vi.fn() }));
 // TCK-2963 — le bloc de la salle ouvre sa conversation (React Query) : hors du propos de ce test.
 vi.mock('@/components/messages/salle/BlocDeLaSalle', () => ({ BlocDeLaSalle: () => null }));
 vi.mock('@/hooks/useMatchesMedia', () => ({ useMatchesMedia: () => ecran.telephone }));
@@ -27,9 +27,13 @@ vi.mock('@/hooks/useMinuteCourante', () => ({ useMinuteCourante: () => new Date(
 vi.mock('@/lib/jour-de-l-api', async (importOriginal) => ({ ...(await importOriginal<object>()), jourDeLApi: () => '2026-11-10' }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('@/hooks/usePaymentProviders', () => ({ usePaymentProviders: () => ({ providers: [] }) }));
+const lectureDesNuits = (nom: string, data: unknown[]) =>
+  nuits.enEchec === nom
+    ? { data: undefined, isLoading: false, isError: true, error: new Error('panne'), refetch: () => nuits.relire(nom) }
+    : { data: { data }, isLoading: false, isError: false };
 vi.mock('@/lib/queries/nuits-du-bien', () => ({
-  useSejoursDuBien: () => ({ data: { data: nuits.sejours }, isLoading: false, isError: false }),
-  useNuitsBloqueesDuBien: () => ({ data: { data: nuits.bloquees }, isLoading: false, isError: false }),
+  useSejoursDuBien: () => lectureDesNuits('sejours', nuits.sejours),
+  useNuitsBloqueesDuBien: () => lectureDesNuits('bloquees', nuits.bloquees),
 }));
 vi.mock('@/lib/queries/bookings', () => ({
   useBooking: vi.fn(),
@@ -85,6 +89,8 @@ function rendre(booking: Record<string, unknown>, userId = 3) {
 beforeEach(() => {
   ecran.telephone = true;
   nuits.sejours = [];
+  nuits.enEchec = '';
+  nuits.relire.mockReset();
   nuits.bloquees = [];
   appels.refus.mockReset().mockResolvedValue({});
   appels.remboursement.mockReset().mockResolvedValue({});
@@ -207,6 +213,18 @@ describe('TCK-2877 — la carte « Nuits du bien » au bureau', () => {
     expect(etats.filter((e) => e === 'enAttente')).toHaveLength(2);
     expect(texte(carte)).toContain('20 nuits libres ce mois-ci.');
     expect(within(carte as HTMLElement).getByText('En attente')).toBeInTheDocument();
+  });
+
+  it.each(['sejours', 'bloquees'])('P269.06 (TCK-3275) — %s non lues : aucune nuit dite libre, l’échec et « Réessayer »', (source) => {
+    ecran.telephone = false;
+    nuits.enEchec = source;
+    rendre(SEJOUR);
+    const carte = within(document.querySelector<HTMLElement>('[data-slot="nuits-du-bien"]')!);
+    expect(carte.getByRole('alert')).toHaveTextContent('Les nuits du bien n');
+    expect(carte.queryByText(/nuits libres/)).toBeNull();
+    expect(carte.queryByRole('listitem')).toBeNull();
+    fireEvent.click(carte.getByRole('button', { name: 'Réessayer' }));
+    expect(nuits.relire.mock.calls).toEqual([[source]]);
   });
 
   it('jamais au téléphone', () => {
