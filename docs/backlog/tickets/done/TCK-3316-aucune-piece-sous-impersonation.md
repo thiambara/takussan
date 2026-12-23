@@ -25,7 +25,7 @@ Que l'opérateur en session ne lise ni la pièce d'un candidat, ni celle de son 
 
 ## Contexte
 
-Réf : **P276.03** du fichier de pistes. TCK-697 ne retirait que les pièces de PROFIL. Celles d'un dossier de réservation, portées par la réservation, s'ouvraient. La règle est celle d'[ADR-0055](../../../adr/0055-l-impersonation-ouvre-une-session-en-lecture-seule-et-journalisee.md) § 3, amendée le 2026-12-23.
+Réf : **P276.03** du fichier de pistes. TCK-697 ne retirait que les pièces de PROFIL. Celles d'un dossier de réservation, portées par la réservation, s'ouvraient. La règle est celle d'[ADR-0055](../../../adr/0055-impersonation-en-lecture-seule-sans-jeton-dans-la-page.md) § 3, amendée le 2026-12-23.
 
 ## Décision du porteur
 
