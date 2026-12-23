@@ -3829,7 +3829,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Refermer une feuille du bas efface l'en-tête et la barre d'onglets, sans que personne n'ait défilé
 - Réf : P259.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3143
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/hooks/useVerrouDeDefilement.ts:75-92`, `takussan-web/src/components/layout/useEffacementDesBarres.ts:113-137`
 - Constat :
@@ -3840,3 +3840,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : ouverture, attente, fermeture, état lu sur `<html>`.
 - Piste : ignorer le défilement que le verrou produit (`ATTRIBUT_POSITION_VERROUILLEE` et `positionVerticale()` existent déjà). Garde : ouvrir puis refermer laisse les barres dans leur état.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu les deux crochets ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) à 390 × 844 seulement, vraie `FeuilleDuBas` sur `/app/leases`, page à 600 px, barres visibles → feuille ouverte, `scrollY` vaut 0 ; 200 ms après la fermeture, `data-barres-effacees` est posé et l'en-tête sort (de −56 à 0 à la fin) ; témoin sans feuille, même position et même attente : barres toujours visibles. Le point laissé « à vérifier » est joué : un bouton de l'en-tête qui avait le focus à l'ouverture le retrouve, dans une barre sortie de l'écran. `PanneauDroit` pose le même verrou (lu). Classement : A1, ADR-0134 § 3 n'efface les barres qu'au défilement vers le bas ou après 2,5 s de repos, et `useVerrouDeDefilement` publie déjà la position réelle à lire.
+- Mesure (2026-12-23, a8cea9543, implementeur) : les deux crochets réels dans un banc Chrome temporaire (retiré, page à 600 px, 390 × 844 et 360 × 740) → avant correctif, barres effacées 200 ms après la fermeture. Après, visibles à 200 ms puis parties au repos, et des barres déjà effacées le restent, feuille ouverte comme refermée. Trois tests avec le vrai verrou ; sans la garde, deux rougissent, sans la position réelle à l'abonnement, le troisième.
