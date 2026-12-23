@@ -16,6 +16,7 @@ use App\Http\Resources\MaintenanceJournalEntryResource;
 use App\Http\Resources\MediaResource;
 use App\Http\Resources\OwnerProfileDetailResource;
 use App\Http\Resources\PayoutMethodResource;
+use App\Http\Resources\PayoutResource;
 use App\Http\Resources\PropertyResource;
 use App\Http\Resources\PropertyVisitResource;
 use App\Models\Agency;
@@ -239,6 +240,12 @@ final class ResourceSubjects
         // (`avecLocataire`) : sans cet appel il n'est jamais rendu. Ouvert ici sans `fields[customers]`, le bloc entier.
         if ($instance instanceof LeaseResource) {
             return $instance->avecLocataire(true, null);
+        }
+
+        // TCK-3209 — `PayoutController::show` (et la réponse de chaque geste) pose le lecteur (`forViewer`), qui ouvre
+        // `abilities` (des booléens) et `held_by_segregation` (`approve`, `pay` ou nul) : aucune date.
+        if ($instance instanceof PayoutResource && $instance->resource instanceof Payout) {
+            return $instance->forViewer(User::factory()->create());
         }
 
         // TCK-3186 — `LeasePaymentController::index` pose le lecteur (`avecGestes`), qui ouvre `abilities` et, pour qui

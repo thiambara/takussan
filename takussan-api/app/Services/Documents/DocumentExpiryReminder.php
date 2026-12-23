@@ -10,6 +10,7 @@ use App\Models\Inventory;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
+use App\Services\Lecture\InventairesLisibles;
 use App\Services\Model\NotificationService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -101,7 +102,7 @@ class DocumentExpiryReminder
         $porteur = $document->documentable;
         $agence = match (true) {
             $porteur instanceof Agency => $porteur->id,
-            $porteur instanceof Inventory => $porteur->property?->agency_id,
+            $porteur instanceof Inventory => InventairesLisibles::bien($porteur)?->agency_id,
             default => $porteur?->agency_id ?? null,
         };
 

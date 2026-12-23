@@ -33,7 +33,8 @@ class PaymentGatewayController extends Controller
         // TCK-306 — le `instanceof` sur trois types est devenu trois policies ;
         // Laravel choisit celle qui s'applique sur la classe reelle du paiement.
         abort_if($request->user() === null, 401);
-        $this->authorize('update', $payment);
+        // TCK-3203 (P257.08) — `pay` : ouvrir un paiement est le geste du payeur, distinct d'`update`.
+        $this->authorize('pay', $payment);
 
         $provider = PaymentProvider::from($request->validated()['provider']);
 
@@ -55,7 +56,8 @@ class PaymentGatewayController extends Controller
     {
         $payment = $this->resolvePayment($paymentType, $paymentId);
         abort_if($request->user() === null, 401);
-        $this->authorize('update', $payment);
+        // TCK-3205 (P257.07) — le payeur vérifie ce qu'il a ouvert, sans gérer le paiement : la page de retour.
+        $this->authorize($request->user()->can('pay', $payment) ? 'pay' : 'update', $payment);
 
         $status = $this->gateway->verify($payment);
         $payment->refresh();
@@ -154,7 +156,7 @@ class PaymentGatewayController extends Controller
     {
         $payment = $this->resolvePayment($paymentType, $paymentId);
         abort_if($request->user() === null, 401);
-        $this->authorize('update', $payment);
+        $this->authorize('pay', $payment);
 
         return $this->json([
             'data' => [

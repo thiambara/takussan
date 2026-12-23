@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api;
 use App\Http\Requests\BaseFormRequest;
 use App\Models\PropertyVisit;
 use App\Rules\PersonnelDeLAgence;
+use App\Services\Visit\VisitesLisibles;
 
 /**
  * TCK-590 — « Prendre en charge » une visite : réservé au personnel de l'agence du bien.
@@ -22,7 +23,7 @@ class ClaimPropertyVisitRequest extends BaseFormRequest
 
         return $user !== null && $visit instanceof PropertyVisit && (
             $user->agitEnConsole()
-            || PersonnelDeLAgence::personnelActifDe($user, $visit->property?->agency_id)
+            || PersonnelDeLAgence::personnelActifDe($user, VisitesLisibles::bien($visit)?->agency_id)
         );
     }
 

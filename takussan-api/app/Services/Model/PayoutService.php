@@ -8,6 +8,7 @@ use App\Domain\Notifications\NotificationTarget;
 use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\BookingPayment;
+use App\Models\Enums\Capability;
 use App\Models\Enums\Currency;
 use App\Models\Enums\InvoiceStatus;
 use App\Models\Enums\LeasePaymentType;
@@ -28,6 +29,7 @@ use App\Models\ServiceProviderBill;
 use App\Models\User;
 use App\Services\Notifications\NotificationRenderer;
 use App\Services\Payout\BeneficiaireDuReversement;
+use App\Services\Payout\GestesDuReversement;
 use App\Services\Payout\PayoutApprovalRule;
 use App\Services\Payout\PayoutApprovers;
 use App\Services\Payout\PayoutCalculator;
@@ -213,7 +215,7 @@ class PayoutService
             /** @var Payout $locked */
             $locked = Payout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
 
-            abort_code_unless($locked->status === PayoutStatus::AwaitingApproval, 422, 'payout.not_awaiting_approval');
+            abort_code_unless(GestesDuReversement::approuvable($locked), 422, 'payout.not_awaiting_approval');
             $this->assertItemsStillPaid($locked);
 
             SegregationOfDuties::assertDistinct(
@@ -282,11 +284,7 @@ class PayoutService
             $locked = Payout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
 
             abort_code_if($locked->status === PayoutStatus::AwaitingApproval, 422, 'payout.awaiting_approval');
-            abort_code_unless(
-                in_array($locked->status, [PayoutStatus::Pending, PayoutStatus::Scheduled, PayoutStatus::Processing], true),
-                422,
-                'payout.cannot_process',
-            );
+            abort_code_unless(GestesDuReversement::payable($locked), 422, 'payout.cannot_process');
             $this->assertItemsStillPaid($locked);
 
             SegregationOfDuties::assertDistinct(
@@ -360,11 +358,7 @@ class PayoutService
             $locked = Payout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
 
             abort_code_if($locked->status === PayoutStatus::AwaitingApproval, 422, 'payout.awaiting_approval');
-            abort_code_if(
-                in_array($locked->status, [PayoutStatus::Completed, PayoutStatus::Cancelled], true),
-                422,
-                'payout.cannot_fail',
-            );
+            abort_code_unless(GestesDuReversement::echouable($locked), 422, 'payout.cannot_fail');
             abort_code_if($reason === '', 422, 'payout.failure_reason_required');
 
             $previous = $locked->status;
@@ -390,11 +384,7 @@ class PayoutService
             /** @var Payout $locked */
             $locked = Payout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
 
-            abort_code_if(
-                in_array($locked->status, [PayoutStatus::Completed, PayoutStatus::Cancelled], true),
-                422,
-                'payout.cannot_cancel'
-            );
+            abort_code_unless(GestesDuReversement::annulable($locked), 422, 'payout.cannot_cancel');
 
             $previous = $locked->status;
             $locked->update(['status' => PayoutStatus::Cancelled]
@@ -1057,7 +1047,10 @@ class PayoutService
 
         $excluded = array_filter([(int) $payout->issued_by_id, $payout->beneficiaryUserId()]);
         $recipients = $this->approvers->holders($agency)
-            ->reject(fn (User $user): bool => in_array((int) $user->id, $excluded, true));
+            ->reject(fn (User $user): bool => in_array((int) $user->id, $excluded, true))
+            // P257.11 (TCK-3209) — `PayoutPolicy::approve` demande aussi `payouts.create` : l'avis ne part
+            // pas à qui n'ouvrirait pas la fiche.
+            ->filter(fn (User $user): bool => $user->canActAt(Capability::PayoutsCreate, $agency));
 
         foreach ($recipients as $recipient) {
             $this->notifications()->send($recipient, NotificationCode::PayoutAwaitingApproval, self::notificationParams($payout), NotificationTarget::of('payout_approvals')->forAgency($agency->id));

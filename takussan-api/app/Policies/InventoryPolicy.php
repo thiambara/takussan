@@ -37,12 +37,13 @@ class InventoryPolicy extends BasePolicy
             return false;
         }
 
-        $property = $model->property;
+        // P257.01 (ADR-0138, amendement du 2026-12-23) — le bien corbeille comprise ; absent, il refuse.
+        $property = InventairesLisibles::bien($model);
 
         return $user->agitEnConsole()
             // P218.04 (TCK-2198) — `landlordWrites` gardé, et le conducteur encore membre.
-            || ($this->landlordWrites($user, $model->conducted_by, $property?->agency_id)
-                && $this->auteurEncoreMembre($user, $model->conducted_by, $property?->agency_id))
+            || ($property && $this->landlordWrites($user, $model->conducted_by, $property->agency_id)
+                && $this->auteurEncoreMembre($user, $model->conducted_by, $property->agency_id))
             // TCK-1928 (P190.01) — `bailleurEcrit` : le bailleur non bloqué, jamais l'agent créateur.
             || ($property && $this->bailleurEcrit($user, $property->user_id, $property->agency_id))
             || ($property && $this->isStaffOf($user, $property->agency_id));

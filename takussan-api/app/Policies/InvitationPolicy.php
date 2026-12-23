@@ -70,12 +70,21 @@ class InvitationPolicy
         return $this->invitesAt($user, $user->staffAgencyId());
     }
 
+    /**
+     * Lire la fiche d'une invitation, qui porte l'adresse d'un tiers. La liste
+     * (`InvitationController::visibleScope`) dit la même règle en SQL ; `ListeEtFicheParityTest` les tient.
+     */
     public function view(User $user, Invitation $invitation): bool
     {
+        // TCK-3207 (P257.10, décision du porteur) — sans agence, l'invitation n'est qu'à la plateforme
+        // (`Gate::before`, dans la console) et à son émetteur : tout admin d'agence l'ouvrait.
+        if ($invitation->agency_id === null) {
+            return $invitation->invited_by === $user->id;
+        }
+
         if ($this->invitesAt($user, $user->staffAgencyId())) {
             // TCK-587 — un admin actif est personnel : le prédicat unique (ADR-0031 §1).
-            return $invitation->agency_id === null
-                || $invitation->agency_id === $user->staffAgencyId();
+            return $invitation->agency_id === $user->staffAgencyId();
         }
 
         // Non-admin actors can only see invitations they emitted (so the
@@ -85,8 +94,7 @@ class InvitationPolicy
         // invitation's agency, as `revoke` and `resend` since TCK-429: the
         // suspended or removed emitter read the invitee's address.
         return $invitation->invited_by === $user->id
-            && ($invitation->agency_id === null
-                || app(MembershipCapabilityResolver::class)->isMemberAt($user, (int) $invitation->agency_id));
+            && app(MembershipCapabilityResolver::class)->isMemberAt($user, (int) $invitation->agency_id);
     }
 
     /**

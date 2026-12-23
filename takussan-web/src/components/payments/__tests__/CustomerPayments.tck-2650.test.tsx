@@ -23,6 +23,8 @@ import { CustomerPayments, echeancesAVenir } from '../CustomerPayments';
 
 const usePaymentsHistory = vi.fn();
 const useResumeDuLoyer = vi.fn();
+// TCK-3205 — « Mes factures » a son propre test (`FacturesDuClient.test.tsx`).
+vi.mock('../locataire/FacturesDuClient', () => ({ FacturesDuClient: () => null }));
 vi.mock('@/lib/queries/payments', () => ({
   usePaymentsHistory: (...args: unknown[]) => usePaymentsHistory(...args),
   useResumeDuLoyer: () => useResumeDuLoyer(),

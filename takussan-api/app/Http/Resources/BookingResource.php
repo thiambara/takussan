@@ -52,7 +52,8 @@ class BookingResource extends BaseResource
     /**
      * Les paiements de la réservation ; avec les gestes (fiche, carte du fil), chacun dit s'il se
      * rembourse à la main (`refundable`, TCK-3007) — la règle reste à l'API
-     * (`GestesDeLaReservation::seRembourseALaMain`), le panneau de remboursement la lit.
+     * (`GestesDeLaReservation::seRembourseALaMain`), le panneau de remboursement la lit — et s'il se paie
+     * en ligne par ce lecteur (`abilities.pay`, TCK-3203).
      *
      * @return list<array<string, mixed>>
      */
@@ -66,7 +67,11 @@ class BookingResource extends BaseResource
         $gestes = app(GestesDeLaReservation::class);
 
         return array_map(
-            fn (array $servi, BookingPayment $paiement): array => [...$servi, 'refundable' => $gestes->seRembourseALaMain($paiement)],
+            fn (array $servi, BookingPayment $paiement): array => [
+                ...$servi,
+                'refundable' => $gestes->seRembourseALaMain($paiement),
+                'abilities' => ['pay' => $gestes->peutPayerEnLigne($this->lecteurDesGestes, $this->resource, $paiement)],
+            ],
             $servis,
             $this->payments->values()->all(),
         );

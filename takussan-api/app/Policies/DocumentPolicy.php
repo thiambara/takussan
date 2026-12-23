@@ -17,11 +17,13 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lecture\InventairesLisibles;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
 use App\Support\ImpersonationContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 /**
  * TCK-306 — reprise EXACTE de `DocumentController::authorizeAccess()` / `authorizeManage()` /
@@ -334,7 +336,7 @@ class DocumentPolicy extends BasePolicy
     {
         $porteur = $document->documentable;
         if ($porteur instanceof Inventory) {
-            $agencyId = $porteur->property?->agency_id;
+            $agencyId = InventairesLisibles::bien($porteur)?->agency_id;
 
             return $agencyId !== null ? (int) $agencyId : null;
         }
@@ -350,7 +352,7 @@ class DocumentPolicy extends BasePolicy
      * P218.06 (TCK-2295) — la forme SQL de {@see self::televerseurGarde()} en lecture, pour la liste
      * de `DocumentController::index` (« ses propres téléversements ») : sont retirés les documents
      * dont le porteur est d'une agence où l'appelant n'est ni membre ni propriétaire de tout statut,
-     * sauf s'il atteint le porteur par une branche qui n'est pas d'auteur (locataire du bail, client
+     * sauf s'il atteint le porteur par une branche qui n'est pas d'auteur (locataire du bail ou de l'état des lieux, client
      * de la réservation ou de la fiche, titulaire du profil). Un porteur supprimé ne retire rien :
      * `view` le juge sans agence.
      *
@@ -381,7 +383,11 @@ class DocumentPolicy extends BasePolicy
             ], function (Builder $q, string $type) use ($user, $horsAgence): void {
                 match ($type) {
                     Agency::class => $horsAgence($q, 'id'),
-                    Inventory::class => $q->whereHas('property', fn (Builder $p) => $horsAgence($p)),
+                    // P257.02 — le bien corbeille comprise, comme {@see self::agenceDeLaRegle()} ; le
+                    // locataire lit la fiche, donc la pièce qu'il y a jointe.
+                    Inventory::class => $q
+                        ->whereHas('property', fn (Builder $p) => $horsAgence($p->withoutGlobalScope(SoftDeletingScope::class)))
+                        ->whereDoesntHave('tenant', fn (Builder $t) => $t->where('user_id', $user->id)),
                     Lease::class => $horsAgence($q)
                         ->whereDoesntHave('tenant', fn (Builder $t) => $t->where('user_id', $user->id)),
                     Booking::class => $horsAgence($q)
@@ -651,21 +657,11 @@ class DocumentPolicy extends BasePolicy
         }
 
         if ($documentable instanceof Inventory) {
-            // P218.06 (TCK-2295) — le conducteur selon l'exception de l'état des lieux (B.3), la forme
-            // d'`InventoryPolicy` : en écriture `landlordWrites` et encore membre ; en lecture encore
-            // membre, ou propriétaire de tout statut dans l'agence du bien.
-            $agencyId = $documentable->property?->agency_id;
-            $conducteur = $writing
-                ? $this->landlordWrites($user, $documentable->conducted_by, $agencyId)
-                    && self::auteurEncoreMembre($user, $documentable->conducted_by, $agencyId)
-                : self::auteurEncoreMembre($user, $documentable->conducted_by, $agencyId)
-                    || ($agencyId !== null && $documentable->conducted_by === $user->id
-                        // TCK-2655 (vérification adverse) — la même requête, jugée en mémoire sous amorce.
-                        && BailleurDuBien::tientUnProfil($user, (int) $agencyId));
-
-            return $conducteur
-                || ($documentable->property && $bailleur($documentable->property->user_id, $documentable->property->agency_id))
-                || ($documentable->property && $this->isStaffOf($user, $documentable->property->agency_id));
+            // P257.02 (ADR-0138, amendement du 2026-12-23) — la pièce suit sa fiche porteuse : qui lit
+            // l'état des lieux la lit (locataire compris), qui l'écrit en joint une ; bien en corbeille compris.
+            return $writing
+                ? app(InventoryPolicy::class)->update($user, $documentable)
+                : InventairesLisibles::peut($user, $documentable);
         }
 
         return false;

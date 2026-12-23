@@ -13,12 +13,14 @@ use App\Models\Payout;
 use App\Models\User;
 use App\Services\Lecture\ReversementsLisibles;
 use App\Services\Model\PayoutService;
+use App\Services\Payout\GestesDuReversement;
+use App\Support\Http\ParametreUnique;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PayoutController extends Controller
 {
-    public function __construct(protected PayoutService $payouts) {}
+    public function __construct(protected PayoutService $payouts, private readonly GestesDuReversement $gestes) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -34,7 +36,15 @@ class PayoutController extends Controller
             ->defaultSort('-created_at')
             ->paginate();
 
-        return $this->paginated($paginator, PayoutResource::collection($paginator)->toArray($request));
+        // P257.11 (ADR-0139 § 5) — une liste ne porte les gestes que demandés, jugés pour toute la page.
+        $lignes = collect($paginator->items());
+        $gestes = in_array('abilities', array_map('trim', explode(',', ParametreUnique::chaine($request, 'include') ?? '')), true)
+            ? $this->gestes->pourLaPage($user, $lignes->map(fn (Payout $p): int => (int) $p->id)->all())
+            : [];
+
+        return $this->paginated($paginator, $lignes->map(
+            fn (Payout $p): array => PayoutResource::make($p)->avecGestes($gestes[(int) $p->id] ?? null)->resolve($request),
+        )->all());
     }
 
     public function store(StorePayoutRequest $request): JsonResponse
@@ -115,6 +125,7 @@ class PayoutController extends Controller
     private function presenter(Payout $payout, Request $request): array
     {
         // TCK-594 — l'approbateur lit qui a préparé avant d'engager l'argent.
-        return PayoutResource::make($payout->load(['issuer', 'payoutMethod:id,masked_identifier']))->resolve($request);
+        return PayoutResource::make($payout->load(['issuer', 'payoutMethod:id,masked_identifier']))
+            ->forViewer($request->user())->resolve($request);
     }
 }

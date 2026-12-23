@@ -121,6 +121,8 @@ function reversement(id: number, extra: Partial<Payout> = {}): Payout {
     issuer: { id: 3, name: 'Ibou Fall' },
     payee_role: 'landlord',
     payout_method_masked: '77 *** 12',
+    abilities: { approve: true, pay: false, cancel: true, mark_failed: false },
+    held_by_segregation: null,
     ...extra,
   } as Payout;
 }
@@ -168,7 +170,6 @@ beforeEach(() => {
     emetReversement: true,
     peutApprouver: true,
     peutPayerLesPrestataires: true,
-    peutAnnulerUnReversement: true,
     capacitesEnCours: false,
     canEmit: true,
     nouvelleFacture: vi.fn(),
@@ -260,7 +261,9 @@ describe('TCK-2922 — « Approuver » / « Refuser » en ligne', () => {
   });
 
   it('les quatre yeux — celui qui a préparé le reversement ne peut pas l’approuver en ligne', async () => {
-    etat.reversements = [reversement(77, { issued_by_id: 9, issuer: { id: 9, name: 'Moi' } })];
+    etat.reversements = [
+      reversement(77, { abilities: { approve: false, pay: false, cancel: true, mark_failed: false }, held_by_segregation: 'approve' }),
+    ];
     rendre();
 
     const bouton = await screen.findByRole('button', { name: 'Approuver le reversement PO-77' });
@@ -304,12 +307,17 @@ describe('TCK-2922 — « Approuver » / « Refuser » en ligne', () => {
     expect(screen.queryByRole('button', { name: /Approuver|Refuser/ })).not.toBeInTheDocument();
   });
 
-  it('sans payouts.create (l’annulation, `PayoutPolicy::update`), « Refuser » n’est pas proposé ; « Approuver » reste', async () => {
-    gestes = { ...gestes, peutAnnulerUnReversement: false };
-    etat.reversements = [reversement(77)];
+  it('TCK-3209 — la file demande `include=abilities`, et une ligne n’offre que les gestes que l’API lui rend', async () => {
+    const aucun = { approve: false, pay: false, cancel: false, mark_failed: false };
+    etat.reversements = [reversement(77, { abilities: { ...aucun, approve: true } }), reversement(78, { issued_by_id: 9, abilities: aucun })];
     rendre();
 
     expect(await screen.findByRole('button', { name: 'Approuver le reversement PO-77' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Refuser le reversement PO-77' })).not.toBeInTheDocument();
+    // L'émetteur sans aptitude n'a plus « Refuser » : il lit, il n'agit pas.
+    expect(screen.queryByRole('button', { name: /(Approuver|Refuser) le reversement PO-78/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Examiner le reversement PO-78' })).toBeInTheDocument();
+    const lecture = reseau.appels.find((a) => a.chemin.startsWith('/api/payouts?'));
+    expect(new URL(lecture?.chemin ?? '', 'http://api.test').searchParams.get('include')).toBe('abilities');
   });
 });
