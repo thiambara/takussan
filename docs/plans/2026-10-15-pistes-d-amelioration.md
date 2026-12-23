@@ -5338,7 +5338,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### État des lieux de sortie : si l'entrée signée ne se lit pas, l'écran repart du modèle de logement sans le dire
 - Réf : P269.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3279
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/Demarrer.tsx:64-88,150-180`, `takussan-api/app/Services/Model/InventoryService.php:44-71`, `takussan-api/app/Services/Inventory/InventoryExitPrefill.php:41-60`
 - Constat :
@@ -5349,6 +5349,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : test temporaire pour l'écran, lecture pour l'API.
 - Piste : en sortie, une entrée illisible bloque « Commencer » et dit l'erreur avec « Réessayer ». Garde : lecture en 500, aucun `POST /api/inventories`.
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `Demarrer.tsx`, `InventoryService` et `InventoryExitPrefill` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), bail résilié → liste des entrées en 500, ou détail de l'entrée en 500 : les pièces du modèle, aucune alerte, et « Commencer » envoie un `move_out` sans `from_inventory_id`, états nuls, `general_condition: good`. Côté API, test temporaire (retiré, base de test) : entrée signée Séjour et Cuisine, sortie envoyée avec Séjour et Chambre 1 → 201, l'entrée est rattachée et « Murs » du Séjour reçoit son `entry_state`, mais la Cuisine et son évier endommagé manquent à la sortie. Le constat tient en entier, et vaut aussi pour l'échec du seul détail. Classement : A1, TCK-2647 (AC6) veut qu'une sortie dont l'entrée est signée montre chaque état d'entrée, et l'écran dit déjà l'échec du modèle ; ni retenue ni caution n'est calculée ici.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur l'écran d'avant, 3 tests neufs rouges sur 3 (liste en échec, détail en échec, lecture en cours) → « Commencer » fermé, échec dit avec « Réessayer » ; verts, avec les voisins.
 
 ### Bail : « Aucune échéance en attente », « Échéancier (0) », état des lieux « Pas encore établi » et garants tus quand la lecture a échoué
 - Réf : P269.09
