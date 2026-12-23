@@ -91,6 +91,7 @@ export function useRelanceDemandeeParLAdresse() {
 export function useOuvrirLaRelanceDemandee(
   demande: DemandeDeRelance | null | undefined,
   onPrise: (() => void) | undefined,
+  agencyId: number | undefined,
   gestes: {
     readonly ouvrir: (row: PaymentHistoryRow) => void;
     readonly demarrerLaFile: (rows: readonly PaymentHistoryRow[]) => void;
@@ -98,7 +99,7 @@ export function useOuvrirLaRelanceDemandee(
 ) {
   const t = useTranslations('admin.finances.impayes.adresse');
   const toast = useToast();
-  const lire = useLireLesEcheancesARelancer();
+  const lire = useLireLesEcheancesARelancer(agencyId);
   const executee = useRef<number | null>(null);
   const monte = useRef(true);
   // Les gestes du rendu courant : la lecture revient après, et ouvre avec l'état de l'écran d'alors.

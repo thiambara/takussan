@@ -113,7 +113,7 @@ function bornesSelonLeStatut(du: string | undefined, au: string | undefined, sta
 }
 
 /** Les paramètres de la lecture, tirés de l'adresse — la même pour la liste et pour ses totaux. */
-export function parametresDesEncaissements(recherche: { get(nom: string): string | null }, courant: string): UsePaymentsHistoryParams {
+export function parametresDesEncaissements(recherche: { get(nom: string): string | null }, courant: string, agencyId: number | undefined): UsePaymentsHistoryParams {
   const { du, au } = bornesDesEncaissements(recherche, courant);
   const entityType = recherche.get('entity_type') as PaymentHistoryEntity | null;
   const moyen = recherche.get('moyen');
@@ -122,6 +122,7 @@ export function parametresDesEncaissements(recherche: { get(nom: string): string
   const statutLu = recherche.get('status');
   const statut = statutLu && (PAYMENT_STATUS_VALUES as readonly string[]).includes(statutLu) ? statutLu : undefined;
   return {
+    agency_id: agencyId,
     page: entier(recherche.get('page')) ?? 1,
     per_page: PAR_PAGE,
     status: statut,
@@ -155,7 +156,7 @@ export function EncaissementsAgence({
   const tHistorique = useTranslations('payments.history.table');
   const f = useFormatteurs();
   const { recherche, poser } = useAdresse();
-  const params = parametresDesEncaissements(recherche, courant);
+  const params = parametresDesEncaissements(recherche, courant, agencyId);
   const { mois, du: duBorne, au: auBorne } = bornesDesEncaissements(recherche, courant);
   const query = usePaymentsHistory(params);
   const avecTotaux = !telephone && variante === 'registre' && !params.status;

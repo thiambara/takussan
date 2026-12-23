@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Http\Filters\DateBoundaryFilter;
+use App\Models\Agency;
 use App\Models\BookingPayment;
 use App\Models\Customer;
 use App\Models\Enums\LeasePaymentType;
@@ -11,6 +12,7 @@ use App\Models\Enums\PaymentStatus;
 use App\Models\LeasePayment;
 use App\Models\Property;
 use App\Models\User;
+use App\Policies\AgencyPolicy;
 use App\Services\Dashboard\CollectedPayments;
 use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Property\BailleurDuBien;
@@ -60,6 +62,7 @@ class PaymentHistory
     {
         // TCK-2657 — les paramètres neufs, lus et refusés AVANT toute requête. Une valeur en liste
         // vaut une valeur absente (ADR-0075).
+        $agencyId = $this->agencyFilter($user, $filters['agency_id'] ?? null);
         $payerId = $this->idFilter($filters['payer_id'] ?? null);
         $landlordId = $this->idFilter($filters['landlord_id'] ?? null);
         $methods = $this->paymentMethodFilter($filters['payment_method'] ?? null);
@@ -107,6 +110,13 @@ class PaymentHistory
                     });
                 });
             });
+
+        // TCK-3188 (P258.01) — l'agence s'AJOUTE au cloisonnement ci-dessus, elle ne l'ouvre jamais : les
+        // lignes personnelles du lecteur (locataire ou bailleur ailleurs) en sortent.
+        if ($agencyId !== null) {
+            $leaseQuery->whereHas('lease', fn ($q) => $q->where('agency_id', $agencyId));
+            $bookingQuery->whereHas('booking', fn ($q) => $q->where('agency_id', $agencyId));
+        }
 
         // Entity-scoped filtering
         // P216.02 (TCK-2122) — un type en liste vaut un type absent (TCK-1407), et n'est plus casté.
@@ -455,6 +465,21 @@ class PaymentHistory
         abort_code_unless(ctype_digit($value), 422, 'payment.filter_id_invalid');
 
         return (int) $value;
+    }
+
+    /**
+     * TCK-3188 (P258.01) — `filter[agency_id]` : l'agence dont on lit les paiements, jugée par
+     * {@see AgencyPolicy::viewPayments()}. Une agence inconnue est refusée comme une agence interdite.
+     */
+    private function agencyFilter(User $user, mixed $value): ?int
+    {
+        $agencyId = $this->idFilter($value);
+        if ($agencyId !== null) {
+            $agency = Agency::query()->find($agencyId);
+            abort_code_unless($agency !== null && $user->can('viewPayments', $agency), 403, 'payment.agency_forbidden');
+        }
+
+        return $agencyId;
     }
 
     /** Un nombre de jours de retard (`filter[days_late_min]`, `filter[days_late_max]`) : entier ≥ 0, sinon 422. */

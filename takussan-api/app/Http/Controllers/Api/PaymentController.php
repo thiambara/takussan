@@ -27,6 +27,7 @@ class PaymentController extends Controller
      * Supported filters:
      *   - filter[entity_type]={property|lease|customer|booking}
      *   - filter[entity_id]=<id>
+     *   - filter[agency_id]=<id> — les paiements d'UNE agence, pour son personnel (403 sinon, TCK-3188)
      *   - filter[status]=<PaymentStatus>
      *   - filter[date_from]=YYYY-MM-DD
      *   - filter[date_to]=YYYY-MM-DD — avec `date_from` : `paid_at` OU `period_start` dans la borne

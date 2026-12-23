@@ -59,6 +59,8 @@ import type { OngletArgent } from '@/lib/finances/vue-argent';
  */
 
 export interface ContexteDuPoint {
+  /** L'agence affichée : chaque lecture du point du mois porte sur elle seule (P258.01). */
+  readonly agencyId: number | undefined;
   readonly mois: string;
   /** `?period=` tel que l'adresse le porte : les liens vers un registre le gardent. */
   readonly periodeDansLUrl: string | null;
@@ -161,7 +163,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
   const { synthese, gestes, periodeDansLUrl: periode } = ctx;
   const variation = useVariation(synthese, ctx.mois, 0);
   const { du, au } = bornesDuMois(ctx.mois);
-  const derniers = usePaymentsHistory({ status: 'paid', paid_from: du, paid_to: au, per_page: 4, include: ['payer', 'property'] });
+  const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 4, include: ['payer', 'property'] });
   const montant = (n: number) => f.montantCourt(n, synthese?.currency);
 
   const lignesAFaire = synthese
@@ -493,9 +495,9 @@ export function AFaireEtDerniers(ctx: ContexteDuPoint) {
   const l = useLectureDEncaissement();
   const { synthese, gestes, periodeDansLUrl: periode } = ctx;
   const { du, au } = bornesDuMois(ctx.mois);
-  const anciens = usePaymentsHistory({ days_late_min: 1, sort: '-days_late', per_page: 5, include: ['payer', 'property', 'reminders'] });
+  const anciens = usePaymentsHistory({ agency_id: ctx.agencyId, days_late_min: 1, sort: '-days_late', per_page: 5, include: ['payer', 'property', 'reminders'] });
   const aApprouver = usePayouts({ status: 'awaiting_approval', per_page: 3, enabled: gestes.peutApprouver && (synthese?.payouts_awaiting_approval.count ?? 0) > 0 });
-  const derniers = usePaymentsHistory({ status: 'paid', paid_from: du, paid_to: au, per_page: 8, include: ['payer', 'property'] });
+  const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 8, include: ['payer', 'property'] });
   const lignesAnciennes = anciens.data?.data ?? [];
   const reversements = aApprouver.data?.data ?? [];
   // TCK-2922 — la relance d'une ligne (la feuille de l'écran Impayés, en panneau dès `md`), et le refus d'un reversement.

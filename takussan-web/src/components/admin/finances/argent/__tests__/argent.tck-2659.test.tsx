@@ -333,6 +333,8 @@ describe('vérification adverse de TCK-2659', () => {
     expect(parametresDuLien(lien)).toEqual({
       chemin: '/api/export/payment_history',
       format: 'csv',
+      // TCK-3188 — l'agence affichée.
+      'filter[agency_id]': '1',
       'filter[entity_type]': 'lease',
       'filter[entity_id]': '7',
       'filter[paid_from]': '2026-10-01',

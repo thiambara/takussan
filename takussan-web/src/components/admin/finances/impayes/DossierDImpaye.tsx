@@ -46,6 +46,7 @@ export function DossierDImpaye({
   const payee = row.status === 'paid';
   const fiche = row.payer?.id ? `/app/customers/${row.payer.id}` : null;
   const echeances = usePaymentsHistory({
+    agency_id: agencyId,
     payer_id: row.payer?.id,
     days_late_min: 1,
     sort: '-days_late',

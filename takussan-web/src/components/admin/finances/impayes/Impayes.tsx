@@ -62,9 +62,10 @@ interface Filtres {
   readonly tri: Tri;
 }
 
-function parametres(filtres: Filtres, page: number, perPage: number = IMPAYES_PAR_PAGE): UsePaymentsHistoryParams {
+function parametres(agencyId: number | undefined, filtres: Filtres, page: number, perPage: number = IMPAYES_PAR_PAGE): UsePaymentsHistoryParams {
   const { min, max } = tranche(filtres.tranche);
   return {
+    agency_id: agencyId,
     days_late_min: min,
     ...(max !== undefined ? { days_late_max: max } : {}),
     sort: filtres.tri,
@@ -166,7 +167,7 @@ export function Impayes({
   });
   // TCK-2775 — la relance que l'adresse demande : le geste même de l'écran (feuille au téléphone,
   // dossier en mode relance au bureau), ou la file guidée.
-  useOuvrirLaRelanceDemandee(relanceDemandee, onRelancePrise, {
+  useOuvrirLaRelanceDemandee(relanceDemandee, onRelancePrise, agencyId, {
     ouvrir: (row) => {
       if (bureau) setDossier({ row, relancer: true, ouvert: true });
       else setARelancer({ row, ouverte: true });
@@ -191,13 +192,13 @@ export function Impayes({
     setPagesTelephone(1);
   };
 
-  const premiere = usePaymentsHistory(parametres(actifs, bureau ? pageBureau : 1));
+  const premiere = usePaymentsHistory(parametres(agencyId, actifs, bureau ? pageBureau : 1));
   // Les comptes ne dépendent pas de l'ordre : un changement de tri ne les relit pas.
-  const comptes = useComptesDesTranches({ ...actifs, tri: '-days_late' }, jeu);
+  const comptes = useComptesDesTranches(agencyId, { ...actifs, tri: '-days_late' }, jeu);
 
   // Les échéances affichées : la page du tableau, ou les pages 1 à n des cartes.
   const pagesAffichees = vue !== 'locataire' ? [] : bureau ? [pageBureau] : Array.from({ length: pagesTelephone }, (_, i) => i + 1);
-  const affichees = useEcheancesAffichees(pagesAffichees.map((p) => paymentsQueryKeys.history(parametres(actifs, p))));
+  const affichees = useEcheancesAffichees(pagesAffichees.map((p) => paymentsQueryKeys.history(parametres(agencyId, actifs, p))));
   const nonAffiches = [...selection.lignes.keys()].filter((id) => !affichees.ids.has(id)).length;
   const montantDeLaSelection = f.montantCourt([...selection.lignes.values()].reduce((somme, row) => somme + Number(l.du(row) ?? 0), 0));
   const toutesCochees = affichees.ids.size > 0 && [...affichees.ids].every((id) => selection.coche(id));
@@ -362,6 +363,7 @@ export function Impayes({
                   </div>
                 ) : (
                   <ListeDeCartes
+                    agencyId={agencyId}
                     premiere={reponse.data}
                     total={reponse.meta.total}
                     pages={pagesTelephone}
@@ -476,12 +478,12 @@ function ResumeDesImpayes({ agencyId, className }: { readonly agencyId: number |
  * Quatre emplacements fixes (l'ordre des hooks ne change pas) ; celui qu'un jeu n'occupe pas ne lit rien.
  */
 
-function useComptesDesTranches(filtres: Filtres, jeu: JeuDeTranches) {
+function useComptesDesTranches(agencyId: number | undefined, filtres: Filtres, jeu: JeuDeTranches) {
   const f = useFormatteurs();
   const bornees = JEUX_DE_TRANCHES[jeu].filter((tr) => tr.cle !== 'tous');
   const lecture = (i: 0 | 1 | 2 | 3) => {
     const tr = bornees[i];
-    return { ...parametres({ ...filtres, tranche: tr?.cle ?? 'tous' }, 1, 1), include: undefined, enabled: tr !== undefined };
+    return { ...parametres(agencyId, { ...filtres, tranche: tr?.cle ?? 'tous' }, 1, 1), include: undefined, enabled: tr !== undefined };
   };
   const q0 = usePaymentsHistory(lecture(0));
   const q1 = usePaymentsHistory(lecture(1));
@@ -642,6 +644,7 @@ function cartesGroupees(
 
 /** Le téléphone : la première page, puis une page de plus à chaque « Voir plus ». */
 function ListeDeCartes({
+  agencyId,
   premiere,
   total,
   pages,
@@ -651,6 +654,7 @@ function ListeDeCartes({
   selection,
   groupes,
 }: {
+  readonly agencyId: number | undefined;
   readonly premiere: readonly PaymentHistoryRow[];
   readonly total: number;
   readonly pages: number;
@@ -671,7 +675,7 @@ function ListeDeCartes({
         null,
       )}
       {Array.from({ length: pages - 1 }, (_, i) => (
-        <PageDeCartes key={i + 2} page={i + 2} filtres={filtres} onRelancer={onRelancer} selection={selection} groupes={groupes} />
+        <PageDeCartes key={i + 2} agencyId={agencyId} page={i + 2} filtres={filtres} onRelancer={onRelancer} selection={selection} groupes={groupes} />
       ))}
       {affichees < total ? (
         <button
@@ -687,21 +691,23 @@ function ListeDeCartes({
 }
 
 function PageDeCartes({
+  agencyId,
   page,
   filtres,
   onRelancer,
   selection,
   groupes,
 }: {
+  readonly agencyId: number | undefined;
   readonly page: number;
   readonly filtres: Filtres;
   readonly onRelancer: (row: PaymentHistoryRow) => void;
   readonly selection?: SelectionDesImpayes;
   readonly groupes?: Groupes;
 }) {
-  const requete = usePaymentsHistory(parametres(filtres, page));
+  const requete = usePaymentsHistory(parametres(agencyId, filtres, page));
   // TCK-2868 — la page d'avant (déjà en cache) dit la tranche de sa dernière échéance : pas de second en-tête au raccord.
-  const avant = usePaymentsHistory({ ...parametres(filtres, page - 1), enabled: groupes !== undefined });
+  const avant = usePaymentsHistory({ ...parametres(agencyId, filtres, page - 1), enabled: groupes !== undefined });
   if (requete.isPending) return <Skeleton className="h-40 rounded-xl" aria-hidden="true" />;
   const derniere = avant.data?.data.at(-1);
   return (
