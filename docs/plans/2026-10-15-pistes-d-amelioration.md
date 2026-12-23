@@ -8458,7 +8458,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Qui rejoint le fil en écrivant sur WhatsApp ne reçoit pas le lien du geste que le fil attend de lui
 - Réf : P253.10
-- Statut : retenu · autonome
+- Statut : fait · TCK-3107
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/PontEntrant.php:115-138`, `takussan-api/app/Services/Pont/LiensDAction.php:124-161`
 - Constat :
@@ -8469,6 +8469,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : mettre le job en file quand un message entrant fait passer la personne à « jointe » ; il est déjà idempotent (un lien vivant n'est pas réémis). Test : ce cas, puis un second message sans second lien.
 - Mesure (2026-12-23, e7c7be552, mesureur) : relu `PontEntrant::dansLeFil` et `LiensDAction::aLaJonction`, inchangés ; `grep` d'`EmettreLesLiensALaJonction::dispatch` dans `app/` → deux appels, `AccordDuPont` et `InvitationsDuPont` ; test temporaire (retiré, charge 7,27 / 5,71 / 5,86 sur 8 cœurs) sur `SceneDuPont`, par le webhook WhatsApp signé : `visit.rescheduled` attend le bailleur, non joint → 0 lien ; son message WhatsApp entre dans ce fil → `joint`, toujours 0 lien ; « Joindre » → 422 `pont.already_joined` ; témoin, le même job lancé à la main → 1 lien, et toujours 1 après un second lancement → le constat tient. Classement : A1, ADR-0132 § 4 dit jointe la personne dont le dernier message est arrivé par WhatsApp, et § 5 émet le lien « à l'accord ou à la jonction » ; le correctif attendu met ce job en file, après le COMMIT, quand un message entrant fait passer la personne de non jointe à jointe dans ce fil, et à ce passage seulement. Le numéro auquel part le lien reste celui d'aujourd'hui : c'est l'objet de P253.04, pas de celle-ci.
+- Mesure (2026-12-23, abc2b15c3, implementeur) : rejoué avant correctif par le webhook du faux pilote (`EmissionDesLiensTest` : `visit.rescheduled` attend le bailleur non joint, puis son message) → aucun lien ; `PontEntrant::dansLeFil` met `EmettreLesLiensALaJonction` en file quand l'état lu avant l'écriture n'est pas `joint` → 1 lien, aucun de plus au second message, 37 tests verts ; ablations : job retiré → 1 rouge, job à chaque message → 1 rouge.
 
 ### La légende d'une photo reçue est perdue, une réaction crée un prospect vide, et la photo envoyée par l'agent ne part pas sans qu'on le lui dise
 - Réf : P253.11
