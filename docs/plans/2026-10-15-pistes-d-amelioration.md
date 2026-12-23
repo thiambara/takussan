@@ -8382,7 +8382,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un compte bloqué continue d'écrire dans le fil par WhatsApp et d'y recevoir les messages de l'agence
 - Réf : P253.05
-- Statut : retenu · à valider — V7 : ce que devient le message d'un compte bloqué, prospect ou rien
+- Statut : retenu · à valider — V2 : ce qu'un compte bloqué peut encore écrire et recevoir par WhatsApp
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/RoutageEntrant.php:36-52`, `takussan-api/app/Jobs/RelayerMessageAuPont.php:55-64`, `takussan-api/app/Services/Messaging/ConversationAccess.php`
 - Constat :
@@ -8393,6 +8393,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : juger `PrimaryPropertyContact::joignable` à l'entrée (dire ce que devient le message : prospect ou rien), au départ du relais et à l'émission d'un lien. Test : compte bloqué → ni message, ni relais, ni lien ; compte rétabli → les trois.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `RoutageEntrant::compte`, `RelayerMessageAuPont::handle` et `ConversationAccess` (aucun ne lit `users.status`), inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal`, avec un témoin sur le même compte actif : actif → message écrit dans le fil, message de l'agent relayé, lien de visite émis ; bloqué → message encore écrit dans le fil, message de l'agent encore relayé, mais aucun lien de visite émis → le constat tient pour l'entrée et le relais ; pour les liens, l'émission est déjà arrêtée sur la confirmation d'une visite, les deux autres gestes n'ont pas été essayés. Classement : V7, la piste laisse ouvert le sort du message entrant (prospect ou rien), qu'aucune spec n'écrit ; l'arrêt du relais seul suivrait la règle de TCK-1350, mais l'entrée ne se scinde pas ici.
+- Mesure (2026-12-23, e7c7be552, humain) : reclassement par la session, le porteur garde les droits d'accès (2026-12-23) : le correctif décide de l'accès d'un compte bloqué à un fil. Classement : V2 ; statut précédent : « retenu · à valider — V7 : ce que devient le message d'un compte bloqué, prospect ou rien ».
 
 ### Retirée du fil avant d'accepter, la personne reçoit quand même les messages en attente
 - Réf : P253.06
@@ -8409,7 +8410,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Invitation envoyée » s'affiche alors que rien n'est parti
 - Réf : P253.07
-- Statut : retenu · à valider — V7 : ce que l'écran dit d'un envoi refusé, d'un échec ambigu et d'un gabarit absent
+- Statut : validé — l'écran ne dit « Invitation envoyée, en attente d'accord » que si le contexte rend `invitation_en_attente` ; l'API distingue par un code trois cas où rien n'est confirmé : refus du canal → texte existant « L'invitation n'a pas pu partir. Réessayez. », bouton gardé ; échec ambigu → « Nous ne savons pas si l'invitation est partie. Attendez quelques minutes avant de la renvoyer. », bouton gardé ; aucun gabarit approuvé → « Les invitations WhatsApp ne sont pas encore disponibles. », sans bouton
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/InvitationsDuPont.php:78-81,119-139`, `takussan-api/app/Http/Controllers/Api/PontInvitationController.php:31`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:262,338,347`
 - Constat :
@@ -8421,10 +8422,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré côté API ; le front est lu seulement.
 - Piste : rendre un refus à code quand rien n'est parti, distinct de l'échec ambigu ; côté écran, ne dire « envoyée » que sur `invitation_en_attente`. Tests : les deux cas côté API, et l'écran sur ce refus.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `InvitationsDuPont::envoyerLInvitation`, `PontInvitationController::store` et `ElementsDuPont.tsx`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : refus du canal → 201 `{statut: ok}`, invitation `echec` ; échec ambigu → même réponse, `echec` aussi ; fenêtre fermée sans gabarit → 201, `non_envoye` ; dans les trois cas le contexte rend `invitation_en_attente: false`, `invitable: true` ; test temporaire du front (retiré, charge 3,04 / 4,46 / 6,28 sur 8 cœurs), API doublée sur ces valeurs → « Invitation envoyée, en attente d'accord » sans bouton, puis, au remontage, « Lit dans Takussan » et le bouton, sans un mot de l'échec (ce point était déduit) → le constat tient. Classement : V7, il faut choisir ce que l'écran dit dans chaque cas : « Réessayez. » existe, mais ne convient ni à l'échec ambigu (une seconde invitation peut partir), ni au gabarit absent (réessayer n'y change rien).
+- Mesure (2026-12-23, e7c7be552, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; statut précédent : « retenu · à valider — V7 : ce que l'écran dit d'un envoi refusé, d'un échec ambigu et d'un gabarit absent ».
 
 ### Un lien d'action qui n'arrive pas reste « Lien envoyé » pour l'agence, ne se replie pas sur le SMS, et a déjà tué le lien précédent
 - Réf : P253.08
-- Statut : retenu · à valider — V7 : un état de lien non parti neuf à l'écran, et le renvoi d'un lien échoué
+- Statut : retenu · à valider — V2 : quand un lien qui agit sans connexion est révoqué ou réémis
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/AccusesDuPont.php:56`, `takussan-api/app/Services/Pont/LiensDAction.php:71-79,169-199`, `takussan-api/app/Http/Resources/MessageResource.php`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:96-124`
 - Constat :
@@ -8435,6 +8437,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lu, puis mesuré.
 - Piste : rendre le statut du relais avec la trace et le dire à l'écran ; ne révoquer l'ancien lien qu'une fois le nouveau parti ; replier un lien en échec tardif par une émission neuve, puisque le jeton en clair n'est pas gardé. Tests : échec immédiat, échec tardif, opposition.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `AccusesDuPont::appliquer` (repli réservé à `purpose = message`), `LiensDAction::emettre`, `MessageResource` et `TraceDuLien`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : lien parti puis accusé `failed` → relais `echec`, aucun second envoi, `sent_at` toujours rendu ; premier lien bien envoyé, second envoi en échec ambigu → premier révoqué (410 `action_link.revoked`), second au relais `echec` et `sent_at` nul ; test temporaire du front (retiré, charge 3,04 / 4,46 / 6,28 sur 8 cœurs) : une trace sans `sent_at` ne rend rien → le constat tient. Classement : V7, la piste ajoute à l'écran un état et un texte neufs, et une réémission automatique après échec tardif qu'ADR-0132 n'écrit pas ; garder l'ancien lien vivant tant que le nouveau n'est pas parti touche aussi la règle d'un seul lien vivant.
+- Mesure (2026-12-23, e7c7be552, humain) : reclassement par la session, le porteur garde les droits d'accès (2026-12-23) : le correctif change la règle d'un seul lien d'action vivant. Classement : V2 ; statut précédent : « retenu · à valider — V7 : un état de lien non parti neuf à l'écran, et le renvoi d'un lien échoué ».
 
 ### Un message secouru par SMS reste « envoyé » pour toujours, même refusé par l'opérateur ou retenu pour la nuit
 - Réf : P253.09
