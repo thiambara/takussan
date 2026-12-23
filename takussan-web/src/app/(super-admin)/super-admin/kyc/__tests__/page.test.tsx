@@ -533,6 +533,17 @@ describe('KYC — téléphone et `?dossier=` (AC3, AC7)', () => {
     expect(screen.queryByRole('button', { name: 'Vérifier…' })).not.toBeInTheDocument();
   });
 
+  it('P269.11 (TCK-3285) — `?dossier=<id>` en panne : l’échec et « Réessayer », jamais « introuvable », même file vide', async () => {
+    api.sur('GET', '/api/admin/kyc', page([]));
+    api.refuser('GET', '/api/admin/kyc/99', 500, { message: 'panne' });
+    monter('dossier=99');
+    const reessayer = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(screen.queryByTestId('kyc-dossier-introuvable')).not.toBeInTheDocument();
+    api.sur('GET', '/api/admin/kyc/99', { data: dossier({ id: 99, subject: { id: 20, type: 'Agency', name: 'Saly Location', slug: 'saly' } }) });
+    await userEvent.setup().click(reessayer);
+    await waitFor(() => expect(within(panneau()).getAllByText('Saly Location').length).toBeGreaterThan(0));
+  });
+
   it('`?dossier=<id>` en cours de lecture : un squelette, pas le premier dossier de la file', async () => {
     api.sur('GET', '/api/admin/kyc/99', () => new Promise(() => {}));
     monter('dossier=99');

@@ -31,7 +31,7 @@ import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { whatsappHref } from '@/components/crm/contact';
 import { BoutonTelechargement } from '@/components/documents/BoutonTelechargement';
 import { DocumentUploadDialog } from '@/components/documents/DocumentUploadDialog';
-import { ErreurDeLecture, ErrorState } from '@/components/feedback';
+import { EchecDeLecture, ErreurDeLecture, ErrorState } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
@@ -51,7 +51,7 @@ import { usePaymentProviders } from '@/hooks/usePaymentProviders';
 import { useVueDansLUrl } from '@/hooks/useVueDansLUrl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { initialesDe, nomCompletDe } from '@/lib/identite';
-import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
+import { erreurRemplaceLEcran, lectureManquante } from '@/lib/nature-de-l-erreur';
 import { useDocumentsGeneres } from '@/lib/queries/documents';
 import { useGenerateSchedule, useLease, useLeaseGuarantors, useLeasePayments, type LeaseGuarantor, type LeaseWithRelations } from '@/lib/queries/leases';
 import { cn } from '@/lib/utils';
@@ -244,7 +244,11 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
   }, [echeancierDeLUrl]);
   // TCK-2762 — les garants se lisent une fois, pour « Parties » (bureau), le dossier (téléphone) et leur
   // feuille : le dossier est rendu deux fois (`xl:hidden`, `max-xl:hidden`), l'état n'y vit donc pas.
-  const garants = useLeaseGuarantors(lease.id).data?.data ?? [];
+  const lectureDesGarants = useLeaseGuarantors(lease.id);
+  const garants = lectureDesGarants.data?.data ?? [];
+  // P269.09 (TCK-3281) — « Ajouter un garant » ne s'offre que sur une liste lue et vide.
+  const sansGarant = lectureDesGarants.data !== undefined && garants.length === 0;
+  const garantsNonLus = lectureManquante(lectureDesGarants);
   const [feuilleGarants, setFeuilleGarants] = useState<'liste' | 'ajout' | null>(null);
   const etatDeLaPiece = useEtatDeLaPiece();
   // TCK-2818 — « Relancer » un impayé mène à l'écran Impayés (TCK-2775), au personnel qui l'ouvre.
@@ -369,7 +373,10 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
       lignes={lignes}
       peutTelechargerLeContrat={peutTelechargerLeContrat}
       onDocuments={() => choisirOnglet('documents')}
+      echeancierLu={paiements !== undefined}
       garants={garants}
+      sansGarant={sansGarant}
+      echecDesGarants={garantsNonLus ? <EchecDeLecture lectures={[lectureDesGarants]} message={tLease('guarantor.lectureEchouee')} /> : null}
       peutGererLesGarants={peutGererLesGarants}
       onGarants={setFeuilleGarants}
     />
@@ -521,7 +528,7 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
           <aside className="contents xl:sticky xl:top-6 xl:block xl:space-y-4">
             {/* TCK-2963 (maquette `fil-salle-bail` A, « fiche ») — avant les parties, au téléphone comme au bureau. */}
             <BlocDeLaSalle nature="lease" id={lease.id} className="order-2" />
-            {parties.length > 0 || garants.length > 0 || peutGererLesGarants ? (
+            {parties.length > 0 || garants.length > 0 || peutGererLesGarants || garantsNonLus ? (
               <Carte
                 titre={t('parties.titre')}
                 enteteClassName="max-md:hidden"
@@ -549,7 +556,12 @@ function FicheDuBail({ lease, paiements, locataire, principal, secondaires, ongl
                     onClick={() => setFeuilleGarants('liste')}
                   />
                 ))}
-                {garants.length === 0 && peutGererLesGarants ? (
+                {garantsNonLus ? (
+                  <div className="p-4 max-md:hidden">
+                    <EchecDeLecture lectures={[lectureDesGarants]} message={tLease('guarantor.lectureEchouee')} />
+                  </div>
+                ) : null}
+                {sansGarant && peutGererLesGarants ? (
                   <LigneDeListe
                     className="max-md:hidden"
                     debut={
@@ -864,7 +876,10 @@ function DossierDuBail({
   lignes,
   peutTelechargerLeContrat,
   onDocuments,
+  echeancierLu,
   garants,
+  sansGarant,
+  echecDesGarants,
   peutGererLesGarants,
   onGarants,
 }: {
@@ -872,7 +887,11 @@ function DossierDuBail({
   readonly lignes: readonly LeasePayment[];
   readonly peutTelechargerLeContrat: boolean;
   readonly onDocuments: () => void;
+  /** `false` : les échéances ne sont pas lues, leur nombre est inconnu. */
+  readonly echeancierLu: boolean;
   readonly garants: readonly LeaseGuarantor[];
+  readonly sansGarant: boolean;
+  readonly echecDesGarants: ReactNode;
   readonly peutGererLesGarants: boolean;
   readonly onGarants: (vue: 'liste' | 'ajout') => void;
 }) {
@@ -902,13 +921,13 @@ function DossierDuBail({
         href="#echeancier"
         chevron
         debut={icone(CalendarClock)}
-        titre={t('echeancier', { n: lignes.length })}
+        titre={echeancierLu ? t('echeancier', { n: lignes.length }) : tLease('fiche.echeancier.titre')}
         detail={[payees ? t('payees', { n: payees }) : null, retards ? t('enRetard', { n: retards }) : null, aVenir ? t('aVenir', { n: aVenir }) : null].filter(Boolean).join(' · ')}
       />
       <LigneDeListe
         debut={icone(ClipboardCheck)}
         titre={t('edl')}
-        detail={edl?.date ? t('edlEtabli', { date: f.jourMois(edl.date) }) : t('edlAbsent')}
+        detail={edl?.date ? t('edlEtabli', { date: f.jourMois(edl.date) }) : generes.data ? t('edlAbsent') : undefined}
         fin={
           edl ? (
             <BoutonTelechargement chemin={edl.download_path} nomFichier={`${t('edl')}.pdf`} size="sm" variant="ghost">
@@ -918,6 +937,11 @@ function DossierDuBail({
           ) : undefined
         }
       />
+      {lectureManquante(generes) ? (
+        <div className="border-b border-border p-4">
+          <EchecDeLecture lectures={[generes]} message={tLease('fiche.documents.erreur')} />
+        </div>
+      ) : null}
       <LigneDeListe
         className="md:hidden"
         debut={icone(FileText)}
@@ -985,7 +1009,9 @@ function DossierDuBail({
           chevron
           onClick={() => onGarants('liste')}
         />
-      ) : peutGererLesGarants ? (
+      ) : echecDesGarants ? (
+        <div className="border-b border-border p-4 md:hidden">{echecDesGarants}</div>
+      ) : sansGarant && peutGererLesGarants ? (
         <LigneDeListe className="md:hidden" debut={icone(ShieldCheck)} titre={tLease('guarantor.add')} chevron onClick={() => onGarants('ajout')} />
       ) : null}
       <LigneDeListe className="md:hidden" debut={icone(FolderOpen)} titre={t('documents')} detail={t('documentsDetail')} chevron onClick={onDocuments} />

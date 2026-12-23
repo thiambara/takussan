@@ -263,6 +263,7 @@ return [
     'document' => [
         // TCK-2770 — l'archive d'un dossier du coffre
         'archive_empty' => 'Ce dossier ne contient aucun document à archiver.',
+        'archive_no_readable_file' => 'Aucune pièce de ce dossier n\'a pu être jointe. Déposez-les à nouveau.',
         'archive_too_large' => 'Ce dossier dépasse ce qu\'une archive peut réunir (:max_files documents, :max_mb Mo) : téléchargez ses documents un par un.',
         'archive_unavailable' => 'Les documents de ce dossier ne se téléchargent pas en archive.',
         'archive_render_busy' => 'Le service qui produit les documents est saturé : réessayez dans une minute.',
@@ -543,6 +544,7 @@ return [
     'media' => [
         'evidence_locked' => 'Fichier bii seede la : kenn mënu koo far.',
         'file_rejected' => 'Ce fichier ne peut pas être ajouté : vérifiez sa taille et son format.',
+        'photo_storage_failed' => 'Cette photo n\'a pas pu être enregistrée. Réessayez dans un moment.',
         'photo_unprocessable' => 'Nataal bii mënuñu ko liggéeyal. Seetal fichier bi te jéemaat.',
         'unsupported_target' => 'Mbir mii mënul am média.',
     ],

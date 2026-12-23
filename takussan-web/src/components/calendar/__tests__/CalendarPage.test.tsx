@@ -25,7 +25,12 @@ const etat = vi.hoisted(() => ({
   biensIndex: [] as { id: number; title: string }[],
   locatifs: [] as { id: number; title: string }[],
   concernes: [] as { id: number; title: string }[],
+  /** P269.06 — les biens de l'occupation dont la lecture échoue, et leur relance. */
+  biensEnEchec: '',
+  relire: vi.fn(),
 }));
+const biensLus = (nom: string, lecture: object) =>
+  etat.biensEnEchec === nom ? { data: undefined, isPending: false, isError: true, error: new Error('panne'), refetch: () => etat.relire(nom) } : lecture;
 
 const { useCalendarMock } = vi.hoisted(() => ({ useCalendarMock: vi.fn() }));
 vi.mock('@/lib/queries/calendar', () => ({
@@ -37,8 +42,9 @@ const { useBiensDeLAgendaMock } = vi.hoisted(() => ({ useBiensDeLAgendaMock: vi.
 vi.mock('@/lib/queries/agenda', () => ({
   useBiensDeLAgenda: useBiensDeLAgendaMock,
   useBienDeLAgenda: (id: number | null) => ({ data: id === null ? undefined : { data: [{ id, title: `Bien ${id}` }] }, isPending: false }),
-  useBiensParIdentifiants: () => ({ data: { data: etat.concernes }, isPending: false }),
-  useBiensLocatifs: () => ({ data: { pages: [{ data: etat.locatifs }] }, isPending: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn() }),
+  useBiensParIdentifiants: () => biensLus('concernes', { data: { data: etat.concernes }, isPending: false }),
+  useBiensLocatifs: () =>
+    biensLus('locatifs', { data: { pages: [{ data: etat.locatifs }] }, isPending: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: vi.fn() }),
 }));
 
 vi.mock('@/lib/queries/visits', async (importOriginal) => ({
@@ -128,6 +134,8 @@ beforeEach(() => {
   etat.biensIndex = [];
   etat.locatifs = [];
   etat.concernes = [];
+  etat.biensEnEchec = '';
+  etat.relire.mockReset();
   useCalendarMock.mockReset();
   useCalendarMock.mockImplementation((p: Appel): Resultat => {
     const duJour = p.types.length === 1 && p.types[0] === 'booking' && p.start_date === p.end_date;
@@ -264,6 +272,23 @@ describe('<CalendarPage> — l’admin et le bailleur (TCK-2597)', () => {
     expect(screen.getAllByTestId('occupation-sejour-900')).toHaveLength(1);
     // Au bureau, le résumé est la ligne de la tête de page.
     expect(screen.getByText('1 séjour en cours · 1 bien libre ce soir')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['bureau', 1440, 'locatifs'],
+    ['téléphone', 390, 'locatifs'],
+    ['bureau', 1440, 'concernes'],
+  ])('P269.06 (TCK-3275) — « Occupation » au %s (%i), biens non lus (%s) : ni « libre ce soir », ni « Aucun bien »', async (_nom, px, source) => {
+    largeur(px);
+    navigationDeTest.reinitialiser('date=2026-11-10&mode=occupation');
+    etat.evenements = [sejour()];
+    etat.biensEnEchec = source;
+    monte({ persona: 'admin', audience: 'staff' });
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/libres? ce soir|Aucun séjour en cours|Aucun bien en location/);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(etat.relire.mock.calls).toEqual([[source]]);
   });
 
   it('le filtre « Bien » liste l’index des biens par leur titre, y compris un bien sans événement', async () => {

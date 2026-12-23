@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ErrorState } from '@/components/feedback';
+import { EchecDeLecture, ErrorState } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import { lireNombre } from '@/lib/clavier';
 import { Input } from '@/components/ui/input';
@@ -86,12 +86,15 @@ export function LeaseRenewalDialog({
   onRenewed,
 }: LeaseRenewalDialogProps) {
   const t = useTranslations('lease.renewal');
+  const tGarant = useTranslations('lease.guarantor');
   const fmt = useFormatteurs();
   const messageErreur = useMessageErreurApi();
   const renew = useRenewLease(parent.id);
   // P231.01 (TCK-2316) — le bail renouvelé naît sans garant (l'API le dit aussi, dans
   // `meta.guarantors_not_carried_over`) : le récapitulatif l'annonce avant la confirmation.
-  const garantsDuParent = useLeaseGuarantors(parent.id).data?.data.length ?? 0;
+  // P269.09 (TCK-3281) — leur lecture en échec se dit aussi : le silence y vaudrait « aucun garant ».
+  const lectureDesGarants = useLeaseGuarantors(parent.id);
+  const garantsDuParent = lectureDesGarants.data?.data.length ?? 0;
   const [step, setStep] = useState<Step>(1);
   const [error, setError] = useState<string | null>(null);
   const initialStart = useMemo(() => defaultStartDate(parent), [parent]);
@@ -315,6 +318,7 @@ export function LeaseRenewalDialog({
 
         {step === 3 && (
           <div className="space-y-3">
+            <EchecDeLecture lectures={[lectureDesGarants]} message={tGarant('lectureEchouee')} />
             {garantsDuParent > 0 && (
               <WarningBanner>
                 {t('guarantors_not_carried_over', { count: garantsDuParent })}

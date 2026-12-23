@@ -8,6 +8,7 @@ import { ChevronRight, MapPin, Phone } from 'lucide-react';
 
 import { PageHeader } from '@/components/console';
 import { StatusBadge } from '@/components/console/StatusBadge';
+import { EchecDeLecture } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { RetenirLaFiche } from '@/components/layout/RetenirLaFiche';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
@@ -27,6 +28,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { formaterTelephone } from '@/lib/phone';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { gestePrincipal, type GestePrincipal } from '@/lib/maintenance/fiche';
 import { attenteDe, type InterventionEnFile } from '@/lib/maintenance/files';
 import { useMaintenanceRequest } from '@/lib/queries/maintenance';
@@ -389,6 +391,8 @@ function Relancer({ request }: { readonly request: InterventionEnFile }) {
   const nom = personne(request.assignee) ?? '';
   if (request.assigned_to === null) return null;
   if (carnet.isPending) return <Button type="button" variant="outline" className="h-11 flex-1" disabled>{t('relancer')}</Button>;
+  // P269.11 (TCK-3285) — carnet non lu : ni « hors du carnet », ni « sans numéro ».
+  if (lectureManquante(carnet)) return <EchecDeLecture lectures={[carnet]} className="basis-full" />;
   if (!isReachable(telephone)) {
     return <p data-slot="relance-impossible" className="basis-full text-ui text-muted-foreground">{ligne ? t('sansNumero', { nom }) : t('horsCarnet', { nom })}</p>;
   }

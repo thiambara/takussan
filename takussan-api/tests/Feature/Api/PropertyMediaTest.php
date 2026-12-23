@@ -6,9 +6,12 @@ use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use League\Flysystem\UnableToWriteFile;
+use Tests\Support\DisqueEnPanne;
 use Tests\Support\ImageEnTete;
 use Tests\TestCase;
 
@@ -112,6 +115,55 @@ class PropertyMediaTest extends TestCase
         $this->assertSame([], glob($temp.'/*') ?: []);
 
         File::deleteDirectory($temp);
+    }
+
+    /**
+     * TCK-3272 (P272.07) — une panne du disque ne se dit plus « image illisible » : son message est à
+     * elle, l'équipe l'apprend, et les photos saines du lot restent.
+     */
+    public function test_a_storage_failure_is_told_apart_from_an_unreadable_image(): void
+    {
+        Exceptions::fake();
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+        Sanctum::actingAs($owner);
+        DisqueEnPanne::prive(fn (string $chemin) => str_ends_with($chemin, '/panne.jpg'));
+
+        $this->postJson("/api/properties/{$property->id}/media", [
+            'photos' => [
+                UploadedFile::fake()->image('good.jpg'),
+                UploadedFile::fake()->image('panne.jpg'),
+                $this->truncatedPng('broken.png'),
+            ],
+        ], ['Accept-Language' => 'fr'])
+            ->assertStatus(422)
+            ->assertJsonMissingValidationErrors(['photos.0'])
+            ->assertJsonValidationErrors([
+                'photos.1' => "Cette photo n'a pas pu être enregistrée. Réessayez dans un moment.",
+                'photos.2' => 'Cette image ne peut pas être traitée. Vérifiez le fichier puis réessayez.',
+            ]);
+
+        $this->assertSame(['good.jpg'], $property->refresh()->getMedia('photos')->pluck('file_name')->all());
+        $this->assertDatabaseCount('media', 1);
+        Exceptions::assertReported(UnableToWriteFile::class);
+        Exceptions::assertReportedCount(1);
+    }
+
+    /** TCK-3272 — la miniature s'écrit sur le disque public : en panne lui aussi, c'est un enregistrement en échec. */
+    public function test_a_thumbnail_that_cannot_be_written_is_a_storage_failure(): void
+    {
+        Exceptions::fake();
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+        Sanctum::actingAs($owner);
+        DisqueEnPanne::public();
+
+        $this->postJson("/api/properties/{$property->id}/media", ['photos' => [UploadedFile::fake()->image('a.jpg')]], ['Accept-Language' => 'en'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photos.0' => 'This photo could not be saved. Please try again in a moment.']);
+
+        $this->assertDatabaseCount('media', 0);
+        Exceptions::assertReportedCount(1);
     }
 
     /** En-tête PNG valide (signature + IHDR 64×64), corps à zéro : `image` passe, GD échoue. */

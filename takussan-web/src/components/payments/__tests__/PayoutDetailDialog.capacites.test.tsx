@@ -8,6 +8,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '@/lib/api';
 import fr from '@/messages/fr.json';
 import { withIntl } from '@/test/intl';
 import type { Payout, PayoutAbilities } from '@/types/invoice';
@@ -329,5 +330,78 @@ describe("PayoutDetailDialog — l'approbateur fixe la destination (VERIF-594 N-
     rendre();
 
     expect(screen.queryByRole('combobox', { name: CHOIX })).not.toBeInTheDocument();
+  });
+});
+
+// P269.03 (TCK-3269) — décision du porteur : tant que les destinations ne sont pas lues, l'approbation est fermée.
+describe('PayoutDetailDialog — destinations non lues (P269.03)', () => {
+  const SANS = fr.payments.payoutDetail.approveWithoutDestination;
+  const relire = vi.fn();
+  const lecture = (etat: object) => {
+    DESTINATIONS.current = { isLoading: false, data: undefined, ...etat } as unknown as typeof DESTINATIONS.current;
+  };
+  const EN_ECHEC = { isError: true, error: new ApiError(500, {}), refetch: relire };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    PAYOUT.current = {
+      ...PAYOUT.current, status: 'awaiting_approval', approved_by_id: null, payment_method: null, payee_role: 'landlord',
+      payout_method_id: null, payout_method_masked: null, approved_destination_masked: null,
+    };
+  });
+
+  it('lecture en échec : « Approuver » est fermé, l’échec se dit et se relance, rien n’est affirmé', () => {
+    lecture(EN_ECHEC);
+    gestes(['approve', 'cancel']);
+    rendre();
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText(SANS)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: APPROUVER })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: APPROUVER }));
+    expect(mutation.mutateAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(relire).toHaveBeenCalledTimes(1);
+  });
+
+  it('lecture en cours : « Approuver » est fermé, sans alerte ni « Aucune destination »', () => {
+    lecture({ isLoading: true });
+    gestes(['approve', 'cancel']);
+    rendre();
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(SANS)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: APPROUVER })).toBeDisabled();
+  });
+
+  it('liste lue et vide : le texte et l’approbation d’aujourd’hui', async () => {
+    lecture({ data: { data: [] } });
+    gestes(['approve', 'cancel']);
+    rendre();
+
+    expect(screen.getByText(SANS)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: APPROUVER }));
+    await waitFor(() => expect(mutation.mutateAsync).toHaveBeenCalledWith(undefined));
+  });
+
+  it('la caution d’un locataire n’a pas de destination : elle s’approuve sans cette lecture', () => {
+    lecture({});
+    PAYOUT.current = { ...PAYOUT.current, payee_role: 'tenant' };
+    gestes(['approve', 'cancel']);
+    rendre();
+
+    expect(screen.getByRole('button', { name: APPROUVER })).toBeEnabled();
+  });
+
+  it('au paiement, un échec ne dit pas « aucune destination vérifiée », et rien ne part', () => {
+    lecture(EN_ECHEC);
+    PAYOUT.current = { ...PAYOUT.current, status: 'pending', payment_method: 'wave' };
+    gestes(['pay', 'cancel', 'mark_failed']);
+    rendre();
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText(fr.payments.payoutDetail.noVerifiedDestination)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(fr.payments.payoutDetail.transactionId), { target: { value: 'WAVE-778' } });
+    expect(screen.getByRole('button', { name: MARQUER })).toBeDisabled();
   });
 });

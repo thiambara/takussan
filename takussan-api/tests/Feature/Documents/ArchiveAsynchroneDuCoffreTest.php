@@ -174,6 +174,25 @@ class ArchiveAsynchroneDuCoffreTest extends TestCase
         return $noms;
     }
 
+    /** TCK-3270 (P272.04) — l'archive préparée suit la même règle : livrée sans la pièce perdue, qu'elle nomme. */
+    public function test_a_prepared_archive_is_ready_without_the_lost_piece(): void
+    {
+        Exceptions::fake();
+        $this->avecFichier($this->insurance, 'assurance.pdf', 'SAINE');
+        $media = $this->avecFichier($this->idCard, 'cni.jpg', 'PERDUE')->getFirstMedia('file');
+        Storage::disk($media->disk)->delete($media->getPathRelativeToRoot());
+        $this->connecter($this->tenant);
+
+        $this->executer($this->archiveDe($this->demander('pieces'))->id);
+
+        $etat = $this->etat($this->tenant, 'pieces');
+        $this->assertSame('ready', $etat['status']);
+        $files = $this->contenu($this->get($etat['download_path']));
+        $this->assertEqualsCanonicalizing(['Assurance habitation.pdf', 'Pièces manquantes.txt'], array_keys($files));
+        $this->assertStringContainsString('- CNI.jpg', $files['Pièces manquantes.txt']);
+        Exceptions::assertReportedCount(1);
+    }
+
     /**
      * AC1 — 41 quittances : la demande rend 202 (le téléchargement direct, 422) ; le travail exécuté, le
      * `.zip` porte exactement les 41 entrées que le coffre liste dans ce dossier, noms comparés un à un.

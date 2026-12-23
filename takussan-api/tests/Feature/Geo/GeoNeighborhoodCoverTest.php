@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\DisqueEnPanne;
 use Tests\Support\FauxCommons;
 use Tests\TestCase;
 
@@ -356,5 +357,37 @@ class GeoNeighborhoodCoverTest extends TestCase
             ->assertJsonPath('data.1.cover.source', 'upload');
         $this->assertStringContainsString('-display.webp', (string) $reponse->json('data.1.cover.url'));
         $this->assertSame(['url', 'source'], array_keys($reponse->json('data.1.cover')));
+    }
+
+    /**
+     * TCK-3264 (P272.10) — une couverture en panne, à l'original ou à sa conversion, ne laisse ni ligne
+     * (son adresse était servie au public) ni fichier sur le disque public.
+     */
+    #[DataProvider('pannesDeDepot')]
+    public function test_une_couverture_en_panne_ne_laisse_rien(string $voie, bool $aLaConversion): void
+    {
+        $this->actingAsRole('super_admin');
+        $this->commonsRend($this->pageCommons('File:Mermoz.jpg'));
+
+        DisqueEnPanne::public($aLaConversion ? fn (string $chemin) => str_contains($chemin, 'conversions') : null);
+        $reponse = $voie === 'envoi'
+            ? $this->post($this->url($this->mermoz), ['file' => UploadedFile::fake()->image('mermoz.jpg', 900, 900)], ['Accept' => 'application/json'])
+            : $this->postJson($this->url($this->mermoz, '/import'), ['source' => 'wikimedia', 'title' => 'File:Mermoz.jpg']);
+
+        $reponse->assertServerError();
+        $this->assertDatabaseCount('media', 0);
+        $this->assertNull($this->mermoz->fresh()->cover_url);
+        $this->assertSame([], Storage::disk(config('media-library.public_disk_name'))->allFiles());
+    }
+
+    /** @return array<string, array{0: string, 1: bool}> */
+    public static function pannesDeDepot(): array
+    {
+        return [
+            'envoi, original' => ['envoi', false],
+            'envoi, conversion' => ['envoi', true],
+            'import, original' => ['import', false],
+            'import, conversion' => ['import', true],
+        ];
     }
 }

@@ -16,6 +16,7 @@ use App\Services\Export\ExportWriter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -143,11 +144,15 @@ class PrivacyRequestController extends Controller
                 $privacyRequest->answered_at = now();
             }
         }
-        $privacyRequest->save();
+        // TCK-3264 (P272.08) — la réponse et sa preuve, ou rien : une demande close ne se rouvre pas, et
+        // l'export citait une preuve jamais enregistrée. Le fichier en dernier : le disque ne revient pas en arrière.
+        DB::transaction(function () use ($privacyRequest, $request): void {
+            $privacyRequest->save();
 
-        if ($request->hasFile('proof')) {
-            $privacyRequest->addMediaFromRequest('proof')->toMediaCollection('proof');
-        }
+            if ($request->hasFile('proof')) {
+                $privacyRequest->addMediaFromRequest('proof')->toMediaCollection('proof');
+            }
+        });
 
         // TCK-3081 — la même ligne que l'index : personne reconnue, obligations de l'effacement lues, pas supposées.
         $privacyRequest->refresh()->load(['handler', 'media', 'user', 'dataExport', 'accountDeletionRequest']);

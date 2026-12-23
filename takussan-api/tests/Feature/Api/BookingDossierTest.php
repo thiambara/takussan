@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\DisqueEnPanne;
 use Tests\TestCase;
 
 /**
@@ -282,5 +283,21 @@ class BookingDossierTest extends TestCase
             ['identity', 'payslips', 'employment_certificate', 'guarantor_identity'],
             $service->items($booking)->pluck('piece')->map->value->all(),
         );
+    }
+
+    /** TCK-3264 (P272.05) — chaque dépôt en panne laissait un document sans fichier sur la réservation. */
+    public function test_un_depot_en_panne_ne_laisse_ni_document_ni_media(): void
+    {
+        $booking = $this->application();
+
+        $panne = DisqueEnPanne::prive();
+        $this->upload($booking, 'identity')->assertServerError();
+        $this->assertSame(0, Document::withTrashed()->count());
+        $this->assertDatabaseCount('media', 0);
+        $this->assertNull($booking->dossierItems()->where('piece', 'identity')->sole()->document_id);
+
+        $panne->reparer();
+        $this->upload($booking, 'identity')->assertCreated();
+        $this->assertSame(1, Document::query()->count());
     }
 }

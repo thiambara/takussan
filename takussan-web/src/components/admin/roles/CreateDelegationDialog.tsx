@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 
+import { EchecDeLecture } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -210,7 +211,8 @@ export function CreateDelegationDialog({
                 ))}
               </SelectContent>
             </Select>
-            {!candidatsQuery.isLoading && candidats.length === 0 ? (
+            <EchecDeLecture lectures={[candidatsQuery]} />
+            {candidatsQuery.data !== undefined && candidats.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('create.no_member')}</p>
             ) : null}
           </div>

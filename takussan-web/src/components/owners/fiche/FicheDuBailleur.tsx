@@ -12,6 +12,7 @@ import { Banknote, ChevronLeft, ChevronRight, Download, FileText, Loader2, Mail,
 import { PageHeader, StatusBadge } from '@/components/console';
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { isReachable, telHref, whatsappHref } from '@/components/crm/contact';
+import { EchecDeLecture } from '@/components/feedback';
 import { FormInput, FormSelect } from '@/components/forms';
 import { FormAmountInput } from '@/components/forms/FormAmountInput';
 import { FormDatePicker } from '@/components/forms/FormDatePicker';
@@ -34,6 +35,7 @@ import { nomCompletDe } from '@/lib/identite';
 import { bornesDuMois, dateDuMois, moisPrecedent } from '@/lib/finances/mois';
 import { direLesMontants, direLesRetenues, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { AUCUN, MOYENS_DE_VERSEMENT, changementsDuMandat, jourValide, valeursDuMandat, type ValeursDuMandat } from '@/lib/owners/mandat';
 import { lireLAvisDeVersement, lireLeReleve, remettreLeReleve } from '@/lib/owners/releve';
 import { useAssignableStaff } from '@/lib/queries/maintenance';
@@ -934,7 +936,9 @@ function DerniersReversements({ landlordId, className }: { readonly landlordId: 
         </Link>
       }
     >
-      {lignes.length === 0 ? (
+      {lectureManquante(payouts) ? (
+        <EchecDeLecture lectures={[payouts]} className="m-4" />
+      ) : lignes.length === 0 ? (
         <p className="px-4 py-4 text-sm text-muted-foreground">{payouts.isLoading ? t('chargement') : t('aucun')}</p>
       ) : (
         <ul className="divide-y divide-border" data-slot="derniers-reversements">
