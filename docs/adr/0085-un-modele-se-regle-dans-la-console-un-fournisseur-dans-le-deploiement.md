@@ -210,3 +210,12 @@ budget n'en est pas informé : elle y vaut zéro.
 **Limite connue.** Derrière un dernier maillon sans clé, la cause d'un 400 se perd : l'exception est
 `ai.providers_unavailable`, avec pour cause `ai.provider_key_missing` au lieu de `ai.request_rejected`. La ligne du journal garde
 la bonne cause.
+
+## Amendement du 2026-12-23 — un modèle sans tarif se voit, et un modèle dit ce qu'il fait
+
+*Validé par la session, sur la délégation du porteur du même jour (pistes P274.06 et P274.08).*
+
+1. **Un modèle réglé qui n'a plus de tarif reste appelé, et la console le signale** : son coût n'entre dans aucun plafond.
+   Le refuser couperait un usage qui répond.
+2. **Un modèle porte sa nature** (`ai_models.kind` : `text`, `transcription`, `embedding`). Il ne s'affecte qu'à un rôle de
+   cette nature, et « Tester la connexion » ne joue qu'un modèle de texte. Un réglage déjà en place n'est pas coupé.
