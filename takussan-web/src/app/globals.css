@@ -366,7 +366,7 @@
      au-dessus d'elle (en bas quand elle s'est retirée) ;
    - le `<main>` réserve en bas la hauteur de ce qui y est fixé : le dernier focalisable reste atteignable
      (le critère de TCK-503, tenu par une réserve et non plus par une boîte) ;
-   - `--haut-colle` : là où colle ce qui colle en haut d'une page (sous l'en-tête). 0 hors de ce mode.
+   - `--haut-colle` : là où colle ce qui colle en haut d'une page (sous l'en-tête). 0 hors de ce mode, ou sans en-tête.
    Gardé par `CoqueHauteur.test.tsx`. */
 :root {
   --haut-colle: 0px;
@@ -374,8 +374,12 @@
 }
 @media (width < 48rem) {
   :root:has([data-defilement="document"]) {
-    --haut-colle: 3.5rem;
     scroll-padding-top: var(--haut-colle);
+  }
+  /* TCK-3139 — la hauteur de l'en-tête VISIBLE : une page qui déclare une conversation (le parcours d'un état des
+     lieux) n'en reçoit pas de la coque, et colle au bord. */
+  :root:has([data-defilement="document"] > [data-slot="en-tete-mobile"]) {
+    --haut-colle: 3.5rem;
   }
   /* TCK-2804 — des onglets de page collent sous l'en-tête : une ancre ou un focus s'arrête sous eux. */
   :root:has([data-defilement="document"] [data-onglets-de-page]) {

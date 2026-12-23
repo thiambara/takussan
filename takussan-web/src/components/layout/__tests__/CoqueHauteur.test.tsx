@@ -28,6 +28,7 @@ import { ToastProvider } from '@/components/ui/toast';
 import { BarreDAction, EMPLACEMENT_BARRE_D_ACTION } from '@/components/ui/barre-d-action';
 import type { User } from '@/types/user';
 import { AppShell } from '../AppShell';
+import { DeclarerEnTete } from '../en-tete-de-la-coque';
 import { REQUETE_DE_LA_BARRE } from '../plein-ecran';
 import { SuperAdminShell } from '../SuperAdminShell';
 
@@ -305,7 +306,21 @@ describe('ADR-0134 — au téléphone, la page de la console défile', () => {
 
   it('ce qui colle en haut d’une page colle sous l’en-tête (`--haut-colle`, 0 hors du mode document)', () => {
     expect(css).toMatch(/:root \{\s*--haut-colle: 0px;/);
-    expect(regle(':root:has([data-defilement="document"])')).toMatch(/--haut-colle: 3\.5rem; scroll-padding-top: var\(--haut-colle\);/);
+    expect(regle(':root:has([data-defilement="document"])')).toMatch(/scroll-padding-top: var\(--haut-colle\);/);
+  });
+
+  // TCK-3139 (P259.04) — « la hauteur de l'en-tête VISIBLE » (ADR-0134 § 2) : le sélecteur est joué sur la coque montée.
+  it.each([
+    ['avec son en-tête', null, true],
+    ['sans en-tête (le parcours d’un état des lieux déclare une conversation)', <DeclarerEnTete key="d" conversation />, false],
+  ])('`--haut-colle` ne vaut les 56 px de l’en-tête que si la coque en rend un : %s', (_cas, declaration, attendu) => {
+    navigation.chemin = '/app/inventories/7';
+    const regles = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{\s*--haut-colle: 3\.5rem;/g)];
+    expect(regles).toHaveLength(1);
+    const coque = monter(<AppShell user={user}>{declaration}<p>contenu</p></AppShell>);
+    expect(coque).toHaveAttribute('data-defilement', 'document');
+    expect(coque.querySelector('[data-slot="en-tete-mobile"]') !== null).toBe(attendu);
+    expect(document.documentElement.matches(regles[0][1].trim())).toBe(attendu);
   });
 });
 
