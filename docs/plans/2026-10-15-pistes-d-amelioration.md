@@ -4499,7 +4499,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : trace du résumé et lien d'export
 - Réf : P263.07
-- Statut : validé — le téléchargement d'un export de rapport exige que son demandeur soit encore super-admin et actif, 404 sinon ; la trace du résumé est réglée par TCK-3169 ; test : demandeur en poste, retiré, bloqué
+- Statut : retenu · à valider — V7 : exiger « super-admin » retirerait aux opérateurs `support` et `viewer`, qui ont le droit d'exporter un rapport, le téléchargement de leur propre export ; exiger le droit de lire les rapports, ou le seul super-admin ?
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Owners/ResumeDuLundi.php:74-88,255-263`, `takussan-api/app/Http/Controllers/Api/ReportExportDownloadController.php`
 - Constat :
@@ -4509,6 +4509,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : ne pas réserver la semaine d'un compte non joignable (se règle avec P263.03) ; exiger au téléchargement que le demandeur soit encore super-admin et actif. Test : demandeur retiré ou bloqué → 404.
 - Mesure (2026-12-23, 04e095102, mesureur) : relu `ResumeDuLundi::envoyer`, `parEmail` et `ReportExportDownloadController` ; test temporaire (retiré, base de test, charge 4 à 5 sur 8 cœurs). Trace : bailleur bloqué abonné par e-mail → aucun courriel, mais `owner_weekly_digests` porte `channel = mail` et une date d'envoi. Export : lien signé ouvert sans session → 200 pour un super-admin en poste, 200 une fois son profil de plateforme retiré, 200 une fois retiré puis bloqué ; échéance à 7 jours. Les deux points tiennent. Classement : V2, exiger un demandeur encore super-admin et actif resserre l'autorisation d'un lien qui sert aujourd'hui ; la trace seule relève de A1 et se règle avec le résumé du lundi de P263.03.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : qui ouvre encore le lien d'un export de rapport après son retrait ou son blocage ».
+- Mesure (2026-12-23, 817d2f812, implementeur) : reproduit avant correctif, lien signé ouvert sans session → 200 pour un demandeur retiré, 200 pour un demandeur bloqué : le défaut tient. La décision, écrite telle quelle puis retirée (aucun code livré), le ferme (404 dans les deux cas, 200 en poste), mais elle ferme aussi autre chose : `reports/{report}/export` porte le geste `ReportsView`, ouvert à TOUT niveau d'opérateur (`routes/api/admin.php`, `PlatformAbility::forLevel`, ADR-0047). Test temporaire, opérateur `viewer` en poste : export 200, son lien 200 aujourd'hui, 404 avec la décision. Classement : V7, retrait d'une fonction à des opérateurs qui l'ont ; il diffère du V2 accordé, qui portait sur le demandeur retiré ou bloqué. Recommandation : exiger un compte actif qui détient encore `ReportsView` (`hasPlatformAbility`), 404 sinon ; tests : super-admin et `viewer` en poste → 200, retiré → 404, bloqué → 404. Le lien n'est envoyé qu'au-delà de 10 000 lignes.
 
 ## Angle 264 — Routes `GET` qui écrivent
 
