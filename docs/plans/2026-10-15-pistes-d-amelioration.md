@@ -3193,7 +3193,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un STOP reçu après la purge de 90 jours est ignoré, et le numéro redevient démarchable
 - Réf : P255.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : retrouver par son empreinte une personne dont le numéro est effacé, et lui rouvrir un lien
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/Whatsapp/RadarWhatsappInbox.php:108-112`, `takussan-api/app/Services/Radar/RadarPurger.php:403-443`, `takussan-api/app/Services/Radar/ClaimLinks.php:87-92`, `takussan-api/app/Services/Radar/RadarAdvertiserDirectory.php:56-63`
 - Constat :
@@ -3203,10 +3203,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `privacy.ts` § 6 et le texte des messages promettent l'effet du STOP, sans limite de temps (lu). Le `context.id` du message reçu désigne pourtant encore l'annonceur (lu : `radar_outreaches.provider_message_id` n'est pas purgé).
   - Établi comment : lu, puis mesuré.
 - Piste : dans le webhook, chercher aussi par les empreintes (`RadarPhone::hmacs()`), et accepter le refus depuis un lien bien signé même quand le numéro est purgé. Tests : STOP et refus par le lien après la purge, puis une nouvelle annonce du même numéro naît `do_not_contact`.
+- Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarWhatsappInbox::record()`, `RadarPurger::clearAdvertisers()`, `ClaimLinks::revoked()`, inchangés ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs) : annonce échue, `radar:purge`, puis « STOP » en réponse → webhook 200, `do_not_contact_at` nul ; refus par le lien → 410 `radar.claim.revoked`, rien d'enregistré ; `refusedAmong()` → aucun ; `findOrCreate()` rend le numéro à la même ligne, sans refus ; l'empreinte et le `provider_message_id` du message restent en base après la purge → le constat tient en entier. Classement : V3, l'opposition est promise par `privacy.ts`, mais le correctif change l'usage de données gardées après effacement (empreinte, lien d'un annonceur purgé) ; dans le doute, au porteur.
 
 ### Une réponse reçue après l'accord n'entre dans aucune file et ne bloque pas la relance suivante
 - Réf : P255.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un geste neuf pour trancher une réponse reçue après l'accord
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/Whatsapp/RadarWhatsappInbox.php:124-127,199-214`, `takussan-api/app/Services/Radar/RadarOutreachWorkflow.php:236-244`, `takussan-api/app/Services/Radar/RadarFollowUps.php:73-80`, `takussan-api/app/Services/Radar/RadarConsentWorkflow.php:154`
 - Constat :
@@ -3219,10 +3220,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Connu à la livraison de TCK-3063 (« Écarts » : « donc hors du verrou d'ADR-0081 »), suivi par aucune piste (mesuré : `grep` dans le fichier et l'archive).
   - Établi comment : lu, puis mesuré.
 - Piste : juger « non tranchée » sur la réponse elle-même et non sur l'issue de son message, avec un geste pour la trancher après un accord ; rattacher aussi une réponse par l'identifiant d'une relance. Tests : les deux parcours mesurés, file et verrou compris.
+- Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarOutreachWorkflow::replyPending()` et `RadarFollowUps::pendingReplies()` : tous deux exigent un message sans issue ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs) : accord confirmé et relance posés en base, « Non merci, retirez mes annonces » reçu en réponse à la relance → réponse enregistrée sur le message d'accord, absente de la file `replied`, issue `refused` → 409 `radar.outreach.outcome_final`, huit jours après aperçu sans blocage et relance (manuelle ici) → 201 ; même parcours avec un accord envoyé à la main → webhook 200, aucune réponse enregistrée → le constat tient. Le défaut vaut donc aussi pour une relance manuelle après un accord par l'API. Classement : V7, le verrou est écrit (ADR-0081 § 2, ADR-0143 § 3), mais le poser seul bloquerait l'annonceur sans issue : il faut un geste de console neuf.
 
 ### La relance promet un lien valable jusqu'à une date, et la purge le coupe avant
 - Réf : P255.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : durée de conservation des annonces, ou date promise à l'annonceur, au choix du porteur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/RadarPurger.php:203-211,436`, `takussan-api/app/Services/Radar/ClaimLinks.php:87-92`, `takussan-api/app/Services/Radar/RadarClaimReminders.php:88-109`, `takussan-api/resources/radar/clauses/reclamation.v1.fr.md`
 - Constat :
@@ -3233,10 +3235,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La date de 90 jours est promise par `privacy.ts` § 6 : la purge suit sa règle, c'est la date annoncée qui est fausse.
   - Établi comment : lu, puis mesuré.
 - Piste : au choix du porteur, soit l'échéance annoncée et celle du lien deviennent la plus proche des deux dates, soit une annonce couverte par un accord valide attend la fin de son lien, avec `privacy.ts` mis à jour. Test : aucune relance n'annonce une date postérieure à la purge.
+- Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarPurger::dueListings()` (seules `published` et `purged` exclues) et `RadarClaimReminders::text()` (échéance du lien seule, `purge_at` jamais lu) ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs) : relance du 30 novembre, texte « 20 décembre 2026 », annonce échue le 2 décembre, `radar:purge` → annonce `purged`, numéro nul, page du lien → 410 `radar.claim.revoked` → le constat tient. Classement : V3, une des deux options allonge la conservation et change `privacy.ts` ; l'autre change la date annoncée, qu'ADR-0143 § 2 fixe à celle du lien (V7).
 
 ### Relire N annonces d'un site fait environ N²/2 passages sur la file `default`
 - Réf : P255.04
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/Crawl/RadarCrawler.php:343-352`, `takussan-api/app/Jobs/Radar/RefreshRadarListing.php:122-129`, `takussan-api/app/Services/Radar/UrlFetcher.php` (`hold`), `deploy/takussan/compose.api.yml:154`
 - Constat :
@@ -3247,10 +3250,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée : les sources sont éteintes par défaut, et le sitemap ne concerne qu'Expat-Dakar (lu).
   - Établi comment : lu ; la progression est mesurée, l'extrapolation est déduite.
 - Piste : étaler les jobs à la mise en file (rang × délai du domaine), ou enchaîner les relectures d'un même site. Test : pour N relectures, le nombre de passages reste proche de N.
+- Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarCrawler` (`RefreshRadarListing::dispatch()` en boucle, sans délai) et `UrlFetcher::hold()` ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs), file `database`, un worker, horloge simulée, pages servies en 404 : 10 relectures → 55 passages, 20 → 210, 40 → 820 ; les 40 mêmes mises en file avec un délai de rang × 5 s → 40 passages, pour la même durée simulée (195 s) → le constat tient, et l'étalement le corrige. Les 300 relectures n'ont pas été jouées ; `ExtractRadarListing` se relâche de même (lu, non mesuré). Classement : A2, moins de passages sans changer ce qui est lu : dans `RadarCrawler`, donner à chaque relecture un délai de rang × `radar.fetch.min_delay_seconds` ; 300 × 5 s = 25 min, sous la fenêtre de 6 h du job. Les annonces neuves, sur la file `ai`, restent hors de ce correctif.
 
 ### Une relance que Meta n'a pas remise reste « acceptée » et consomme une des deux relances permises
 - Réf : P255.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V4 : une colonne neuve pour le jeton de la relance ; et V7, ce qu'un échec rend à l'annonceur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/Whatsapp/RadarWhatsappReceipts.php:95-144`, `takussan-api/app/Services/Radar/RadarClaimReminders.php:307-326`
 - Constat :
@@ -3259,10 +3263,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée : ce canal est fermé tant que le gabarit `reclamation.v1` n'a pas de nom (lu, `config/radar_whatsapp.php`). Le défaut apparaîtra le jour de son ouverture.
   - Établi comment : lu, puis mesuré.
 - Piste : étendre la lecture des accusés aux relances, garder le jeton sur la ligne, et montrer l'échec sur la fiche. Que l'échec rende ou non la relance est un choix à écrire. À faire avant l'action de déploiement du gabarit.
+- Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarWhatsappReceipts::apply()` (ne cherche que dans `radar_outreaches`), `RadarClaimReminders::dispatch()` (jeton tiré au hasard, écrit nulle part) et la migration de `radar_claim_reminders` (ni colonne de jeton, ni code d'erreur) ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs) : relance par l'API, puis accusé `failed` 131026 sur son identifiant, remis au service des accusés → reçu 1, appliqué 0, `provider_status` toujours `accepted`, compteur 1 sur 2, prochaine possible sept jours après → le constat tient ; canal toujours fermé (`templates['reclamation.v1']` vide). Classement : V4 additif (jeton, code d'erreur), et V7 : décider si un échec rend la relance.
 
 ### Une écriture qui échoue après l'envoi laisse partir la même relance deux fois
 - Réf : P255.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/RadarClaimReminders.php:126-175`, à comparer à `takussan-api/app/Services/Radar/Whatsapp/RadarWhatsappOutreach.php:74-89`
 - Constat :
@@ -3272,10 +3277,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Écart assumé à la livraison de TCK-3063, parce que le canal est fermé (lu) ; aucune piste ne le suit.
   - Établi comment : lu, puis mesuré.
 - Piste : reprendre le repli de `RadarWhatsappOutreach::send()` : marquer la relance envoyée et ambiguë, sans rappeler Meta. Test : écriture défaite après l'envoi → une ligne, un seul appel.
+- Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarClaimReminders::send()` (appel à Meta dans la transaction, aucun repli) et `RadarWhatsappOutreach::send()` (repli après une écriture défaite) ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs), exception forcée à la première création de la ligne → 500 et aucune relance en base, second envoi → 201, une ligne, deux appels à Meta → le constat tient ; canal encore fermé, et l'écart est écrit dans la livraison de TCK-3063. Classement : A1, ADR-0081 § 3 écrit le comportement (écriture défaite après l'acceptation : marqué envoyé, ambigu, avec l'identifiant de Meta, sans le rappeler) et ADR-0143 § 5 l'étend à la relance ; les colonnes existent, aucune migration.
 
 ### Le support peut relancer un annonceur qui a déjà réclamé ses annonces
 - Réf : P255.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un refus de plus, absent des conditions d'ADR-0143 § 3
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/RadarAdvertiserQueues.php:64-67`, `takussan-api/app/Services/Radar/RadarClaimReminders.php:198-224`, `takussan-api/app/Services/Radar/RadarClaims.php:644-661`
 - Constat :
@@ -3285,10 +3291,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée : d'ordinaire quelques minutes, au plus la fenêtre du job (7 h, lu), qui attend la lecture des photos.
   - Établi comment : lu, puis mesuré.
 - Piste : retirer de la relance les annonces déjà couvertes par une preuve `otp` (`RadarConsentCoverage::coveredByOtpOf()` existe), et refuser `nothing_to_claim` s'il n'en reste aucune. Test : après une réclamation, avant la publication.
+- Mesure (2026-12-23, 9cea0e286, mesureur) : relu `RadarAdvertiserQueues` (file « Accord reçu » : accord valide et annonce `consented` sans motif) et `RadarClaims::claimable()` ; test temporaire (retiré, charge 6 à 11 sur 8 cœurs), preuve `otp` confirmée posée sur le message → page du lien : 0 annonce à réclamer, 1 en cours de publication ; aperçu de la relance sans blocage, envoi → 201 → le constat tient. Classement : V7, ADR-0143 § 3 permet la relance dès qu'une annonce consentie n'est pas publiée, ce qui est le cas ici ; seul le docblock de `RadarClaimReminders` parle d'annonces « pas réclamées » : resserrer la règle est un choix, dans le doute au porteur.
 
 ### Petites améliorations
 - Réf : P255.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : effacement du texte des relances, qui porte un lien personnel
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Radar/PublishClaimedRadarListings.php:72-81`, `takussan-api/app/Services/Radar/RadarPurger.php`, `takussan-api/app/Services/Radar/RadarListingIntake.php:221-245`
 - Constat :
@@ -3297,3 +3304,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La même annonce saisie avec et sans `www.` donne deux URL canoniques (mesuré : `canonicalUrl()` d'`https://www.expat-dakar.com/annonce/x-1` et d'`https://expat-dakar.com/annonce/x-1`), donc deux empreintes, deux fiches et deux extractions (lu). Que le site serve les deux adresses reste à vérifier.
   - Établi comment : lu, et mesuré là où c'est écrit.
 - Piste : poser le même `backoff()` que les voisins ; vider le texte des relances en même temps que celui de leur message d'accord ; replier `www.` pour les seuls hôtes que les adaptateurs déclarent, sans rendre méconnaissables les empreintes déjà écrites.
+- Mesure (2026-12-23, 9cea0e286, mesureur) : trois points relus et mesurés, test temporaire (retiré, charge 6 à 11 sur 8 cœurs) : (1) `PublishClaimedRadarListings` a `retryUntil()` sans `backoff()`, les cinq autres jobs à fenêtre l'ont ; une panne durable forcée, avec un worker sans délai → 25 exécutions sur 25 essais sans que l'horloge avance, job toujours en file, malgré trois essais au plus (ce point était déduit) ; (2) après un refus par le lien puis `radar:purge`, le texte de la relance reste ; celui de l'accord reste aussi tant que sa preuve est gardée, et il est vidé au passage joué 1 200 jours plus tard, pas celui de la relance ; (3) `canonicalUrl()` rend deux URL avec et sans `www.`, et l'adaptateur d'Expat-Dakar déclare les deux hôtes ; que le site serve les deux n'a pas été vérifié → les trois points tiennent. Classement : V3 pour le point 2 ; le point 1 relèverait de A1 seul (motif écrit dans `PrepareRadarListingPhotos`), mais l'entrée ne se scinde pas ici.
