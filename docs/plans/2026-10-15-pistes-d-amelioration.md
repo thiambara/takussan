@@ -4875,7 +4875,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Bien supprimé : l'acompte encaissé et la facture d'intervention sont proposés au reversement, puis refusés comme « étrangers » à l'agence
 - Réf : P267.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V1 : quelles pièces d’un bien supprimé se reversent au bailleur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Model/PayoutService.php:614-665` (`assertItemsInScope()`), `takussan-api/app/Services/Payout/PayoutCalculator.php:244-263`, `takussan-api/app/Services/Payout/PayoutCalculator.php:335-349`
 - Constat :
@@ -4886,10 +4886,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le cas s'atteint sans contourner de garde : une réservation `completed` ne retient pas la suppression du bien (lu, `GestesDuBien::refusDeSupprimer()`).
   - Établi comment : lecture, puis test temporaire HTTP avec et sans suppression.
 - Piste : relire le bien corbeille comprise dans `assertItemsInScope()`, comme la préparation. Test : bien supprimé, tout ce que la préparation propose se crée ; une pièce d'un autre bailleur reste refusée.
+- Mesure (2026-12-23, b93823559, mesureur) : relu `assertItemsInScope()` (relations `booking.property` et `property`, sans corbeille) et `PayoutCalculator` (jointures SQL sur `properties`, corbeille comprise) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204) → préparation identique dans les deux cas (brut 60 000, commission 6 000, frais 3 800, net 50 200) ; `POST /api/payouts` avec l'acompte et la facture : 201, puis 422 « does not belong to this agency or this landlord » ; bien supprimé, l'acompte seul rend 422, un loyer avec la facture 422, le loyer seul 201 ; l'acompte cité pour un autre bailleur de l'agence rend 422 dans les deux cas. Le constat tient. Classement : V1, le correctif décide quelles pièces entrent dans un reversement et donc ce qui est versé au bailleur, même si l'accord avec la préparation est la seule option de la piste.
 
 ### Bien ou fiche client supprimés : l'agent parti relit, remplace, partage et supprime les documents qu'il y avait déposés, et l'agence ne les ouvre plus
 - Réf : P267.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : qui lit et modifie les documents d’un porteur supprimé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:122-141`, `takussan-api/app/Policies/DocumentPolicy.php:274`, `takussan-api/app/Policies/DocumentPolicy.php:300-348`, `takussan-api/app/Policies/DocumentPolicy.php:363`
 - Constat :
@@ -4901,10 +4902,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - P257.02 couvre la pièce d'un état des lieux, P260.04 les liens publics existants : ni l'une ni l'autre ne couvre ces gestes sur un document de bien ou de fiche client. Le bail et la réservation suivent le même code (à vérifier).
   - Établi comment : lecture, puis test temporaire HTTP avec trois comptes, avant et après suppression.
 - Piste : lire le porteur corbeille comprise en un seul endroit, d'où `agencyOf()`, `agenceDeLaRegle()` et `reaches()` tirent l'agence, et aligner la forme SQL. À livrer avec P257.02 et P260.04. Test : chaque geste × porteur supprimé × agent parti, admin, téléverseur en place, et parité liste et fiche.
+- Mesure (2026-12-23, b93823559, mesureur) : relu `DocumentPolicy` (`televerseurGarde`, `agenceDeLaRegle`, `agencyOf`, `restreindreAuTeleverseur`, toutes par `documentable`, sans corbeille) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), gestes joués par HTTP, porteurs supprimés par le modèle → agent parti, porteur en place : lire, déposer une version, partager et supprimer rendent 403, document hors de sa liste ; porteur supprimé : 200, 201, 201, 204, et document dans sa liste ; l'admin passe de 200 à 403 en lecture ; le téléverseur en place garde 200. Le point « à vérifier » l'est : le bail et la réservation rendent les mêmes codes que le bien et la fiche client. En plus du constat, le bailleur perd aussi la lecture des documents du bien, du bail et de la réservation (200 puis 403). Classement : V3, le correctif change qui lit, partage et supprime des pièces de tiers, et il contredit un choix écrit au docblock de `restreindreAuTeleverseur()` ; à trancher avec P257.02 et P260.04, déjà validées, sur la même cause.
 
 ### Bien supprimé après des travaux rendus : si le locataire conteste, l'intervention repart « en cours » et plus personne ne peut la terminer ni l'annuler
 - Réf : P267.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V7 : rendre les droits sur le bien supprimé, ou clore à la suppression
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/MaintenanceRequestPolicy.php:122`, `takussan-api/app/Policies/MaintenanceRequestPolicy.php:435`, `takussan-api/app/Observers/PropertyObserver.php:316`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:454`
 - Constat :
@@ -4915,10 +4917,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Même sans contestation, l'admin ne peut plus clore une intervention rendue : 403, contre 200 bien en place (mesuré).
   - Établi comment : lecture, puis test temporaire HTTP, quatre comptes.
 - Piste : soit l'équipe, le bailleur et le prestataire gardent leurs droits, bien lu corbeille comprise (règle de l'amendement d'ADR-0138), soit une intervention rendue se clôt à la suppression et la contestation est refusée. Test : bien supprimé, intervention rendue puis contestée → un acteur peut encore la mener à un état final.
+- Mesure (2026-12-23, b93823559, mesureur) : relu `respondToResolution`, `actorsOf`, `principalWrites` et `PropertyObserver::cancelOpenMaintenance` (une intervention `completed` est laissée à la clôture automatique) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204), intervention rendue → bien supprimé, le locataire conteste : 200, statut `in_progress` ; ensuite l'admin, le bailleur et le prestataire reçoivent 403 à la lecture, le prestataire 403 pour terminer, l'admin et le locataire 403 pour annuler ; l'admin qui clôt une intervention rendue passe de 200 à 403. Après 60 jours et `maintenance:auto-close`, la contestée est toujours `in_progress`, une rendue non contestée est `closed`. Témoin, bien en place : les trois lisent (200) et le prestataire termine (200). Le constat tient. `InterventionsLisibles` écrit que le bien supprimé « ferme ses interventions » et que seul le demandeur garde la ligne : la contestation contredit cette prémisse. Classement : V2 et V7, la piste laisse deux options, l'une rouvre des droits à l'équipe, au bailleur et au prestataire, l'autre retire la contestation au locataire.
 
 ### Bien supprimé : son bailleur perd ses réservations, et un annonceur sans agence ne peut plus ni refuser ni rembourser
 - Réf : P267.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V1 : gestes et remboursement du bailleur sur un bien supprimé
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/BookingPolicy.php:178`, `takussan-api/app/Services/Booking/BookingMoneyAccess.php:32-42`, `takussan-api/app/Services/Lecture/ReservationsLisibles.php:46-64`
 - Constat :
@@ -4928,10 +4931,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Seule une réservation confirmée retient la suppression : une demande en attente et un acompte d'une réservation close y survivent (lu).
   - Établi comment : lecture, puis test temporaire HTTP.
 - Piste : lire le bien corbeille comprise dans la branche du bailleur, en lecture (liste et fiche) et en écriture. Test : bailleur et annonceur sans agence × lire, refuser, annuler, rembourser × bien supprimé ; un autre bailleur reste refusé.
+- Mesure (2026-12-23, b93823559, mesureur) : relu `BookingPolicy::landlordOf`, `BookingMoneyAccess::isDirectLandlord` et `ReservationsLisibles` (tous par `property`, sans corbeille) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204), par l'admin pour le bien d'agence et par l'annonceur pour le bien sans agence → bailleur d'agence comme annonceur sans agence : lire, refuser, annuler et rembourser rendent 200 bien en place, 403 bien supprimé, et leur liste passe de 3 réservations à 0 ; un autre bailleur reste refusé au remboursement (403) dans tous les cas. Le constat tient, et il est plus large : l'annulation, que le constat ne citait pas, est perdue aussi. Classement : V2, le correctif rouvre des écritures au bailleur sur un bien supprimé, et V1, l'une d'elles est un remboursement ; l'amendement d'ADR-0138 du 2026-12-23 énonce la règle générale, mais ne nomme que la visite et l'état des lieux.
 
 ### Envoyer en signature le bail d'un bien supprimé rend une erreur 500, et la signature sur papier l'active sans rien dire
 - Réf : P267.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : refuser la signature du bail d’un bien supprimé, ou la permettre
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Lease/LeaseSignatureService.php:287-302` (`renderContract()`), `takussan-api/resources/views/pdf/leases/contract.blade.php:81`, `takussan-api/app/Services/Model/LeaseService.php:266`
 - Constat :
@@ -4941,10 +4945,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le renouvellement, lui, refuse par `422 lease.renewal_property_deleted` (mesuré) : la règle existe pour un geste voisin.
   - Établi comment : lecture, puis test temporaire HTTP, exception lue sans le gestionnaire d'erreurs.
 - Piste : refuser l'envoi en signature et la signature papier d'un bail dont le bien est supprimé par un 422, comme le renouvellement. Test : les deux gestes, bien supprimé → 422 et bail toujours en brouillon.
+- Mesure (2026-12-23, b93823559, mesureur) : relu `renderContract()` (`$lease->property`), `contract.blade.php:81`, `signOnPaper()` (aucun contrôle du bien) et `LeaseRenewalService::guardParties()` (422 `lease.renewal_property_deleted`) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204), bail en brouillon → `signature-request` : 200 puis 500, « Attempt to read property "id" on null » dans `contract.blade.php`, bail resté `draft` ; `activate` avec le contrat papier : 200 dans les deux cas, et le bail devient `active` sur le bien supprimé. Le refus du renouvellement est lu, non rejoué. Le constat tient. Classement : V7, refuser la signature papier retire un geste qui passe aujourd'hui, avec un message neuf ; la règle n'est écrite que pour le renouvellement, et l'autre voie (rendre le contrat du bien supprimé, comme TCK-1250) supprimerait aussi le 500.
 
 ### Une demande en attente sur un bien supprimé se confirme et s'encaisse encore
 - Réf : P267.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : refuser la confirmation sur un bien supprimé, et prévenir à la suppression
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Model/BookingService.php:300`, `takussan-api/app/Services/Booking/GestesDeLaReservation.php:307-329`, `takussan-api/app/Services/Property/GestesDuBien.php:75-88`
 - Constat :
@@ -4954,10 +4959,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'acceptation d'une contre-offre sur un bien supprimé n'a pas été jouée (à vérifier).
   - Établi comment : lecture, puis test temporaire HTTP.
 - Piste : refuser la confirmation par un 422 qui nomme le bien supprimé, et dire à l'agence, au moment de supprimer, combien de demandes en attente il porte. Test : demande en attente, bien supprimé → confirmation 422, refus et annulation toujours possibles.
+- Mesure (2026-12-23, b93823559, mesureur) : relu `BookingService::confirm()` (le bien est verrouillé, mais son absence n'est pas jugée), `conflitALaConfirmation()` et `refusDeSupprimer()` (seules les réservations confirmées et les visites à venir retiennent) ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204) → bien supprimé, l'admin confirme la demande en attente : 200, statut `confirmed`, puis enregistre un acompte payé : 201, comme bien en place. Le point « à vérifier » l'est : le client accepte une contre-offre sur un bien supprimé, 200, et l'offre passe `confirmed`. Le constat tient, contre-offre comprise. Classement : V7, le refus et l'avertissement à la suppression sont des comportements visibles et des textes neufs ; aucune règle écrite ne dit ce que devient une demande en attente, et P130.04 a laissé en reste le sort des réservations d'un bien supprimé.
 
 ### Petites améliorations : réponse à un avis, documents internes, équipe d'un groupe
 - Réf : P267.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V2 et V3 : réponse à l’avis, pièce interne d’une fiche supprimée, équipe d’un groupe
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Policies/ReviewPolicy.php:79-93`, `takussan-api/app/Policies/DocumentPolicy.php:206-225`, `takussan-api/app/Services/Messaging/MessagingReach.php:372-380`
 - Constat :
@@ -4966,3 +4972,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Groupe de messagerie.** L'agence du contexte se lit par `$conversation->property?->agency_id` : pour un groupe sur un bien supprimé, la règle « l'équipe de l'agence du bien » n'ouvre plus personne (lu ; effet à vérifier).
   - Établi comment : lecture, et test temporaire HTTP pour les deux premiers.
 - Piste : juger la réponse à l'avis sur `reviews.agency_id` quand le bien est supprimé ; écrire le sort des documents internes d'une fiche supprimée, avec P267.02 ; lire le bien corbeille comprise pour le contexte du groupe.
+- Mesure (2026-12-23, b93823559, mesureur) : relu `ReviewPolicy::reply` (par `reviewable`), `readsInternalOf` et `MessagingReach::contextAgencyId()` ; test temporaire (retiré, base de test, charge 7 à 8 sur 8 cœurs), par HTTP, bien en place puis supprimé par `DELETE /api/properties/{id}` (204) pour l'avis et le groupe, fiche supprimée par le modèle pour le document → avis : l'admin répond et retire sa réponse, 200 et 200 puis 403 et 403 ; document interne : l'admin et le téléverseur en place passent de 200 à 403. Le point « à vérifier » l'est : `MessagingReach::query()`, pour un compte hors de l'agence et un groupe rattaché au bien, propose l'agent de l'agence bien en place, et ne le propose plus bien supprimé. Les trois points tiennent. Classement : V2, la réponse à l'avis et l'équipe du groupe rouvrent un droit, et V3, le sort d'une pièce interne d'une fiche client supprimée n'est écrit nulle part.
