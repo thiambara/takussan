@@ -5017,7 +5017,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un seul loyer encaissé en euros rend la liste des bailleurs illisible pour toute l'agence
 - Réf : P268.01
-- Statut : validé — la lecture se sépare de la garde d'écriture : le relevé, le carnet des bailleurs, la fiche, la préparation et l'écran de départ rendent un total par devise, celle de l'agence d'abord, sans conversion ni addition entre devises ; un départ n'est soldé que si chaque devise l'est ; `payout.mixed_currencies` ne reste qu'à la création d'un reversement ; tests : un loyer en EUR encaissé → ces lectures rendent 200, les totaux en XOF inchangés ; spec : ADR-0039, amendée par la session
+- Statut : fait · TCK-3234
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payout/PayoutCalculator.php:480-494`, `takussan-api/app/Services/Payout/OwnerStatementService.php:192,248-257`, `takussan-api/app/Services/Owners/OwnerDirectory.php:262-280,336-345`, `takussan-api/app/Services/Owners/OwnerDeparture.php:62`
 - Constat :
@@ -5029,6 +5029,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : séparer la lecture de la garde d'écriture. Le relevé et le carnet rendent un total par devise, comme décidé pour P258.03, et le refus ne reste qu'à la création d'un reversement. Garde : un loyer en EUR encaissé chez un bailleur → la liste, la fiche, le relevé et le départ rendent 200.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `PayoutCalculator::currencyOf()` et ses lecteurs (`OwnerStatementService::figures()`, `OwnerDirectory::remainingToPayIn()`, `OwnerDeparture::inventory()`) ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, bailleur A en XOF, bailleur B avec un bail en EUR créé par `POST /api/leases` (201, `currency` EUR) → avant l'encaissement, tout rend 200 ; après `mark-paid` (200), `GET /api/owners` rend 422 `payout.mixed_currencies`, et encore 422 deux mois plus tard ; pour B, la fiche, le relevé (admin et bailleur), la préparation et l'écran de départ rendent 422 ; pour A, les mêmes lectures restent à 200. Le constat tient en entier. Classement : V1, le relevé et le solde deviendraient des totaux par devise, un calcul de montants ; la décision de P258.03 ne nomme ni le relevé ni le carnet, et ce que juge le départ d'un bailleur à deux soldes reste à choisir.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : total par devise au relevé et au carnet ».
+- Mesure (2026-12-23, 70c6949db, implementeur) : reproduit avant correctif par HTTP : liste, fiche, relevé, préparation et départ rendent 422 `payout.mixed_currencies` après l'encaissement d'un loyer en EUR (6 tests rouges sur 6) → `RelevesEnPlusieursDevisesTest` vert (6 tests), voisins verts (150 tests), et côté écrans `devises-du-bailleur.test.tsx` ; ablation des autres devises côté front : 5 rouges sur 5. Le refus ne reste qu'à la création d'un reversement.
 
 ### Le même loyer en euros arrête l'envoi mensuel des relevés, y compris pour les autres agences
 - Réf : P268.02
