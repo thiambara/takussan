@@ -445,4 +445,35 @@ class RelaisSortantTest extends ApiTestCase
         $this->assertCount(1, FauxCanal::$envois);
         $this->assertStringEndsWith('En attente.', (string) FauxCanal::$envois[0]['texte']);
     }
+
+    private function retirerLeBailleur(): void
+    {
+        $this->fil->participants()->updateExistingPivot($this->bailleur->id, ['left_at' => now()]);
+    }
+
+    /** TCK-3103 (ADR-0132 § 4) — on ne joint qu'un participant ACTIF : le job rejuge la participation au départ. */
+    public function test_retiree_du_fil_avant_l_accord_la_personne_ne_recoit_rien(): void
+    {
+        $this->inviter()->assertCreated();
+        $m = $this->ecrireUnMessage('Écrit avant le retrait.');
+        $this->retirerLeBailleur();
+        FauxCanal::$envois = [];
+
+        $this->accepter();
+
+        $this->assertSame([], FauxCanal::$envois);
+        $this->assertSame([MessageRelay::STATUS_REPRIS], array_column($this->relaisDe($m->id), 'status'));
+    }
+
+    /** TCK-3103 — le repli d'un échec tardif passe par le même job. */
+    public function test_un_echec_tardif_apres_le_retrait_ne_repart_pas(): void
+    {
+        $this->joindre();
+        $m = $this->ecrireUnMessage('Tardif.');
+        $this->retirerLeBailleur();
+
+        $this->accuses([['id' => (string) $this->relaisDe($m->id)[0]['provider_message_id'], 'statut' => 'failed']]);
+
+        $this->assertSame([MessageRelay::STATUS_ECHEC], array_column($this->relaisDe($m->id), 'status'));
+    }
 }

@@ -8,6 +8,7 @@ use App\Models\Enums\MessageVisibility;
 use App\Models\Message;
 use App\Models\MessageRelay;
 use App\Models\User;
+use App\Services\Messaging\ConversationAccess;
 use App\Services\Messaging\EquipeDuFil;
 use App\Services\Pont\AccordDuPont;
 use App\Services\Pont\JointsParLePont;
@@ -57,6 +58,11 @@ class RelayerMessageAuPont implements ShouldQueue
         $message = Message::with(['conversation', 'sender'])->find($this->messageId);
         $destinataire = User::query()->find($this->userId);
         if ($message === null || $destinataire === null || ! self::relayable($message) || (int) $message->sender_id === $destinataire->id) {
+            return;
+        }
+        // TCK-3103 (ADR-0132 § 4) — on ne joint qu'un participant ACTIF, rejugé au départ : l'attente d'accord et le repli
+        // tardif arrivent ici bien après l'écriture du message.
+        if (! in_array((int) $destinataire->id, ConversationAccess::idsDesParticipantsActifs((int) $message->conversation_id), true)) {
             return;
         }
         $etat = $joints->etat($message->conversation, $destinataire->id);
