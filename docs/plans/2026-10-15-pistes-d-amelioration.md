@@ -6153,7 +6153,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'administrateur suspendu ou retiré reçoit encore, par courriel, l'adresse de chaque personne qu'il avait invitée, et l'agence n'est prévenue de rien
 - Réf : P275.01
-- Statut : validé — les avis d'invitation acceptée et expirée vont aux destinataires d'`InvitationRenewalRequests::recipients()` : l'émetteur s'il peut encore renvoyer l'invitation, sinon le personnel qui le peut ; jamais à un membre suspendu ou retiré ; tests : émetteur actif, suspendu, retiré × acceptée, expirée
+- Statut : fait · TCK-3317
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Invitation/InvitationService.php:772-778,1184-1188`, `takussan-api/app/Notifications/InvitationAcceptedNotification.php`, `takussan-api/app/Notifications/InvitationExpiredNotification.php`
 - Constat :
@@ -6165,6 +6165,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : faire servir aux deux avis les destinataires d'`InvitationRenewalRequests::recipients()` (l'émetteur s'il peut encore renvoyer, sinon le personnel qui le peut). Test : émetteur actif, suspendu, retiré, pour l'acceptation et l'expiration ; l'ancien membre ne reçoit rien, un administrateur actif reçoit l'avis.
 - Mesure (2026-12-23, 92d7eb694, mesureur) : relu `InvitationService::expire` et `finalizeAccept` (l'avis part à l'émetteur, sans lire son appartenance), les deux avis, `InvitationRenewalRequests::recipients` et `InvitationPolicy::view` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 4 à 5 sur 8 cœurs ; suspension et retrait faits par un second administrateur, témoin actif), deux agents invités par l'API, l'un accepte, l'autre laisse expirer → émetteur actif, suspendu ou retiré : il reçoit les deux courriels, objets « un@example.com accepted your invitation » et « Your invitation to deux@example.com has expired » ; l'autre administrateur n'en reçoit aucun. Le constat tient. Classement : V3, la piste change à qui l'adresse d'un tiers est envoyée ; la règle de TCK-2726 est écrite pour la demande de nouveau lien, pas pour ces deux avis, et le doute classe à valider.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 74 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V3 : à qui va l'avis qui porte l'adresse de l'invité quand l'émetteur n'est plus de l'agence ».
+- Mesure (2026-12-23, 4e5ea3597, implementeur) : reproduit avant correctif : émetteur suspendu ou retiré, invitation acceptée puis expirée → l'avis part à lui, aucun à l'autre administrateur (4 rouges, émetteur actif vert) → `expire()` et `finalizeAccept()` servent `InvitationRenewalRequests::recipients()`, jugé avant les écritures de l'acceptation. `InvitationRenewalRecipientsTest` : 22 verts, 2 ablations rouges (2 et 2). Trois tests voisins avaient un émetteur étranger à l'agence : leur décor en fait un administrateur, leurs assertions ne changent pas. Le texte de l'avis dit toujours « votre invitation » au collègue qui le reçoit à la place de l'émetteur.
 
 ### L'export du journal d'activité demandé par un administrateur est encore construit et servi après sa suspension ou son retrait
 - Réf : P275.02
