@@ -4543,7 +4543,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La page de réclamation affirme que le numéro de l'annonceur n'apparaît pas sur l'annonce, alors qu'il est servi à tout visiteur
 - Réf : P265.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : deux phrases à réécrire pour l'annonceur, sur l'exposition de son numéro (V3)
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/messages/fr.json:26048,26313` (et `en.json`, `wo.json`), `takussan-web/src/components/radar-claim/ClaimListingCard.tsx:174`, `takussan-web/src/components/radar-claim/RadarClaimReception.tsx:792`, `takussan-api/app/Services/Radar/RadarPublisher.php` (`createProperty()`), `takussan-api/routes/api/public.php:144`
 - Constat :
@@ -4554,10 +4554,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'annonceur confirme donc sur une affirmation fausse, à propos d'une donnée personnelle. Hors mandat, ce parcours ne dépend pas du drapeau `radar_mandate`.
   - Établi comment : lu, puis mesuré.
 - Piste : dire ce que fait le code : le numéro ne s'écrit pas dans le texte, parce que les visiteurs l'obtiennent par le bouton de contact de l'annonce. Corriger les deux phrases en `fr` et `en` ; `wo` porte le texte français. Test : le libellé ne nie plus l'affichage du numéro tant que la publication pose un contact sur place.
+- Mesure (2026-12-23, 550d100e1, mesureur) : relu `phoneHint` et `avantageNumero` en `fr`, `en` et `wo`, leurs deux affichages (`ClaimListingCard.tsx:174`, `RadarClaimReception.tsx:792`, ce dernier masqué lors d'une reprise de mandat) et `accord.v3.fr.md` point 4 (« les visiteurs vous contactent directement à ce numéro ») ; test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs) : `GET /api/public/properties/{slug}/contact` sans session → 200 et `+221771234567`, WhatsApp, sous mandat (`on_site`) comme après la reprise (`primary`) → le constat tient. Classement : V7, le texte de remplacement est neuf et porte sur l'exposition d'un numéro personnel (V3) ; aucune spec ne l'écrit, et masquer le numéro serait l'autre option.
 
 ### Après un STOP, l'espace des mandats peut remettre en ligne le bien de l'annonceur, avec son numéro
 - Réf : P265.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : remise en ligne du numéro d'un annonceur qui a dit STOP ; refus neuf à nommer (V7)
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/AdvertiserRevocation.php` (`retireProperties()`), `takussan-api/app/Http/Controllers/Api/PropertyController.php:415-445`, `takussan-api/app/Services/Property/GestesDuBien.php:56-59`
 - Constat :
@@ -4568,10 +4569,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée : espace des mandats, donc drapeau `radar_mandate`. Dans un compte que l'annonceur tient, republier est son propre geste.
   - Établi comment : lu, puis mesuré.
 - Piste : au point commun des sauvegardes (`PropertyObserver`), refuser qu'un bien `radar_mandate` redevienne public quand son annonceur est `do_not_contact`, avec un code que l'écran nomme. Test : révocation, puis `publish`, `PUT …/status` et `PATCH` → refus, bien hors ligne.
+- Mesure (2026-12-23, 550d100e1, mesureur) : test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), gérant de l'espace des mandats avec un numéro vérifié : révocation → `archived`, `private`, fiche 404 ; puis `POST …/publish` → 200, fiche 200, `GET …/contact` rend `+221771234567` à côté du numéro du gérant ; `radar:purge` ensuite → toujours en ligne ; sur l'autre bien, `PATCH` (`available`, `public`) → 200 et fiche 200 ; la fiche de la console ne porte ni `metadata` ni mention du refus → le constat tient. Précision : si le gérant n'a pas de numéro vérifié, `publish` et `PUT …/visibility` répondent 422 `property.publish_contact_incomplete`, garde sans rapport avec le STOP. Classement : V3, le « définitif » du STOP est écrit (ADR-0077 § 8, `docs/features.md`), mais le correctif touche l'exposition d'un numéro personnel et demande un refus neuf, avec son texte, à un geste permis aujourd'hui (V7).
 
 ### L'espace des mandats inactif ou modéré : « publié », lien donné à l'opérateur, et la fiche rend 404
 - Réf : P265.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : quels états de l'espace des mandats ferment la publication, et sous quel texte
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/RadarMandate.php:45-60,68-120`, `takussan-api/app/Observers/PropertyObserver.php` (`creating()`), `takussan-api/app/Services/Radar/RadarPublisher.php` (`publishLocked()`)
 - Constat :
@@ -4584,10 +4586,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée : drapeau `radar_mandate`.
   - Établi comment : lu, puis mesuré.
 - Piste : `space()` exige un espace `active`, sans file de modération ni première vérification en attente, et un administrateur principal qui peut ouvrir une session ; sinon l'aperçu et la publication rendent le même code. Test : un cas par état, aperçu et `publish-mandate`.
+- Mesure (2026-12-23, 550d100e1, mesureur) : test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), aperçu puis `publish-mandate` : `inactive` → aucun blocage, 201 avec lien, annonce `published`, fiche 404, second message 422 `radar.publish.nothing_published` ; `moderation_required` → de même, bien `pending_review` ; administrateur supprimé → aucun blocage, puis 404 `http.not_found`, annonce restée `consented` ; jamais vérifié → aucun blocage, puis 422 `agency.unverified_publication`, code absent de `codes-publication.ts` ; témoins : actif → fiche 200, `suspended` → `radar.mandate.space_missing` dès l'aperçu → le constat tient. Point laissé à vérifier, mesuré : administrateur bloqué → 201 et fiche 200, mais le formulaire du visiteur répond 409 `lead.contact_unavailable`, donc personne ne reçoit la demande. Classement : V7, ADR-0079 n'écrit la règle « actif » que pour les autres portes ; refuser un espace modéré ou jamais vérifié est un choix, et le texte de `mandateSpaceMissing` (« suspendu ou sans administrateur principal ») ne le couvre pas.
 
 ### Reprendre ses biens dans une agence pas encore vérifiée : le SMS part, puis la confirmation est refusée
 - Réf : P265.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un état et un texte neufs sur la page de réclamation
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Radar/RadarClaims.php:584-603`, `takussan-api/app/Services/Radar/RadarMandateTakeBack.php:86-122`, `takussan-api/app/Observers/PropertyObserver.php:71-87`, `takussan-web/src/components/radar-claim/codes-reclamation.ts`
 - Constat :
@@ -4598,10 +4601,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée : drapeau `radar_mandate`, ou un bien publié sous mandat avant qu'on l'éteigne. Le même oubli hors mandat est en P265.05.
   - Établi comment : lu, puis mesuré.
 - Piste : juger cette attente avec l'espace inactif, avant le SMS et dans l'état de la page, avec un texte qui dit d'attendre la vérification. Test : aucun SMS, code nommé, biens toujours en ligne sous mandat.
+- Mesure (2026-12-23, 550d100e1, mesureur) : test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), titulaire connecté dont l'agence attend sa première vérification : page → `space_unavailable: false` ; envoi du code → 202 ; confirmation → 422 `agency.unverified_publication`, bien toujours `available` et public dans l'espace des mandats ; même code réessayé → 422 `phone_code_invalid` ; le code `agency.unverified_publication` n'est pas dans `codes-reclamation.ts` (lu) → le constat tient. Classement : V7, le refus lui-même est écrit (ADR-0125 § 5), mais l'annoncer avant le SMS demande un texte neuf : celui de `spaceSuspended` parle d'un espace à rétablir, pas d'une vérification à attendre.
 
 ### Une annonce réclamée dans une agence modérée ou pas encore vérifiée est promise « en ligne d'ici quelques minutes » et ne l'est pas
 - Réf : P265.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : états et textes neufs sur la page, et reprise de la publication à la vérification
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/RadarPublisher.php:317-342`, `takussan-api/app/Services/Radar/RadarClaims.php` (`show()`), `takussan-api/app/Jobs/Radar/PublishClaimedRadarListings.php`, `takussan-web/src/messages/fr.json` (`radarClaim.doneBody`)
 - Constat :
@@ -4611,10 +4615,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - mesuré, même forme pour « publier pour lui » : espace du compte passé en `moderation_required` → aperçu sans blocage, `publish` → 201, bien `pending_review`.
   - Établi comment : lu, puis mesuré.
 - Piste : rendre l'état attendu de l'espace avec la page et l'aperçu, et montrer les biens en file de modération comme « en attente de validation par votre agence ». Pour l'agence pas encore vérifiée, reprendre la publication à la vérification, ou le dire. Tests : les deux états, page et récapitulatif.
+- Mesure (2026-12-23, 550d100e1, mesureur) : test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), titulaire connecté : agence `moderation_required` → confirmation 200, annonce `published`, bien `pending_review`, page rechargée à 0 dans `listings`, `publishing`, `awaiting_review` et `published` ; agence jamais vérifiée → confirmation 200, annonce `consented` avec le motif `agency.unverified_publication`, 1 en `awaiting_review` ; `radarClaim.doneBody` promet « en ligne d'ici quelques minutes » dès qu'une annonce est retenue (lu) → le constat tient. Non rejoué : le cas « publier pour lui » dans un espace modéré. Classement : V7, l'état « en attente de validation », son texte et le choix entre reprendre la publication à la vérification ou seulement le dire ne sont écrits nulle part.
 
 ### La copie d'un bien sous mandat échappe au STOP et à la reprise
 - Réf : P265.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : refuser la copie d'un bien sous mandat, ou la retirer avec l'original ; V3
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Property/PropertyDuplicationService.php:50-90`, `takussan-api/app/Services/Radar/AdvertiserRevocation.php` (`retireProperties()`), `takussan-api/app/Services/Radar/RadarMandateTakeBack.php:56-61`
 - Constat :
@@ -4624,10 +4629,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée : drapeau `radar_mandate`, et un geste humain de copie.
   - Établi comment : lu, puis mesuré.
 - Piste : refuser la copie d'un bien sous mandat, ou retirer aussi du public les biens dont `metadata.radar_listing_id` désigne une annonce de l'annonceur. Dans un cas comme dans l'autre, une copie dans un compte de l'annonceur reste libre. Test : copie publiée, puis STOP, puis reprise.
+- Mesure (2026-12-23, 550d100e1, mesureur) : test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), bien copié avec ses médias puis publié par le gérant, au numéro vérifié : la copie porte `radar_listing_id` et `radar_mandate` vrai ; après révocation, original `archived` et fiche 404, copie toujours en ligne (fiche 200, 2 médias, seul le numéro du gérant en contact) ; après reprise, original en ligne dans l'espace de l'annonceur et copie en ligne dans l'espace des mandats → le constat tient. Classement : V7, la piste laisse deux options (interdire la copie, ou la retirer au STOP), et le sort de la copie à la reprise n'est pas écrit ; le contenu d'une personne qui a dit STOP reste exposé (V3).
 
 ### La reprise laisse les tâches sans lecteur et donne à l'annonceur les documents internes du bien
 - Réf : P265.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : des documents internes passent à l'annonceur ; le sort des tâches et des documents est à décider (V7)
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Radar/RadarMandateTakeBack.php:53,65-80,100-150`
 - Constat :
@@ -4637,10 +4643,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée : drapeau `radar_mandate`, et un bien sur lequel l'équipe a travaillé.
   - Établi comment : lu, puis mesuré.
 - Piste : décider pour chacun des deux : renvoyer au support comme le reste de la gestion, ou écrire ce que deviennent la tâche et le document. Garde : un test qui énumère les tables liées à un bien, colonnes polymorphes comprises, et exige que chacune soit classée.
+- Mesure (2026-12-23, 550d100e1, mesureur) : relu `takeBack()` et `MANAGEMENT_TABLES` : ni `tasks` ni `documents` ; test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), tâche et document posés sur le bien par un agent de l'espace des mandats : avant, 200 pour l'agent et le gérant sur les deux ; après la reprise, tâche 403 pour l'agent, le gérant et l'annonceur, absente de leurs trois listes ; document 200 pour l'annonceur, 403 pour l'agent qui l'a déposé et pour le gérant → le constat tient. Classement : V3, le correctif décide qui lit ces documents, et ADR-0079 (amendement, § 3 et § 4) ne dit rien de ces deux objets : renvoyer au support ou écrire leur sort est un choix (V7).
 
 ### Une demande de contact en cours pendant la reprise reste dans l'espace des mandats
 - Réf : P265.08
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Lead/ContactLeadService.php:163-181`, `takussan-api/app/Services/Radar/RadarMandateTakeBack.php:130-135`
 - Constat :
@@ -4651,6 +4658,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Portée : drapeau `radar_mandate` ; la fenêtre est d'une requête. Deux processus réels n'ont pas été joués.
   - Établi comment : lu ; l'entrelacement est simulé.
 - Piste : relire l'agence et le contact sous un verrou partagé du bien au moment d'écrire la demande. Test : l'entrelacement mesuré → demande dans l'espace de l'annonceur.
+- Mesure (2026-12-23, 550d100e1, mesureur) : relu `forProperty()`, `recordClick()` et `takeBack()` : le bien lu en début de requête sert à l'écriture, sans verrou ni relecture ; test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), entrelacement simulé dans un seul processus (bien lu, reprise confirmée, puis écriture depuis le bien lu) : la demande et le clic portent l'agence des mandats et son gérant pour destinataire, alors que le bien est dans l'espace de l'annonceur → le constat tient, `recordClick()` compris, que l'entrée donnait pour lu. Non mesuré : deux processus réels, et la demande de visite. Classement : A1, ADR-0079 (amendement, § 3) écrit que les demandes et les clics suivent le bien, avec l'annonceur pour destinataire ; correctif : dans une transaction, relire le bien sous verrou partagé, en tirer agence, destinataire et destinataires de l'avis, puis écrire, avec le refus 409 `lead.contact_unavailable` existant si personne ne lit, et notifier après le commit.
 
 ### Petites améliorations
 - Réf : P265.09
