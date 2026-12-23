@@ -4221,7 +4221,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations du copilote du fil
 - Réf : P261.11
-- Statut : validé — le reste de TCK-3165 : les liens des messages et de la question sont masqués avant l'envoi au fournisseur, comme les numéros et les adresses, ce que le prompt dit déjà ; test : une adresse web avec jeton n'arrive pas au modèle (ADR-0131, amendement du 2026-12-23)
+- Statut : fait · TCK-3217
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:90`, `takussan-api/app/Http/Requests/Conversation/DeciderUneSuggestionRequest.php`, `takussan-api/app/Services/Messaging/Copilote/EtatDuCopilote.php:86-88`, `takussan-api/app/Http/Controllers/Api/ConversationCopiloteController.php` (`lancer`)
 - Constat :
@@ -4236,6 +4236,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 203e522a4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; quatre points sur cinq, aucun n'envoie de donnée de plus au fournisseur ; les liens restent au porteur ; statut précédent : « retenu · à valider — V3 : masquer ou non les liens envoyés au fournisseur ; V7 : ce que voit la personne dont la seconde question est refusée ».
 - Mesure (2026-12-23, be2772d17, implementeur) : reproduit avant correctif dans `CopiloteBrouillonQuestionTest` et `CopiloteDecisionTest` (huit rouges) : assistant coupé après la demande → le modèle est appelé ; différentiel sur `ton` et `appuis` ; clé inconnue de 200 000 caractères acceptée ; état sans décision ; seconde question en 202. Après : aucun appel ; seuls les champs de la sorte sont acceptés, bornés et comparés, ceux d’une promesse ramenés aux noms de la proposition ; l’état rend `decision` et l’écran dit « Merci pour votre avis » ; 409 `copilote.question_en_cours`, la phrase s’affiche et la saisie reste. Ablation : chaque point retiré seul fait rougir ses tests, à l’API comme à l’écran ; 45 tests de l’API et 20 du front verts avec le correctif. Les liens envoyés au fournisseur n’ont pas été touchés.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « fait · TCK-3165 — reste : V3, masquer les liens envoyés au fournisseur ou corriger le prompt, au porteur ».
+- Mesure (2026-12-23, 53826ffcb, implementeur) : le reste, les liens, reproduit avant correctif dans `LectureDuFilPourIaTest` et `CopiloteBrouillonQuestionTest` : un lien avec jeton, dans un message puis dans la question, arrive au faux modèle. Après : `[LIEN]`, avec ou sans `https://`, avant le masquage des numéros et des adresses ; un domaine seul reste. Le prompt du brouillon passe en v2 pour ne pas recopier la marque. Ablation : sans `LinkMasker`, les deux tests rougissent ; 39 tests verts avec le correctif. Aucun fournisseur réel n'a été joué.
 
 ## Angle 262 — Écran resté ouvert quand le droit tombe ou que la relecture échoue
 
