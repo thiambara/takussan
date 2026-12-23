@@ -3620,7 +3620,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le reversement ne sert aucune aptitude, et son écran recalcule des droits qui ne sont pas tout à fait ceux de l'API
 - Réf : P257.11
-- Statut : validé — tous les gestes du reversement (approuver, payer, annuler, marquer en échec) exigent `payouts.create`, émetteur compris, et les quatre yeux ne changent pas ; l'API rend ces aptitudes et l'écran les lit ; le geste retenu par les quatre yeux reste un bouton grisé avec sa phrase ; un reversement en échec s'annule, mais ne se marque pas en échec une seconde fois (422) ; test : aptitude égale au verdict du geste, sur chacun des sept statuts
+- Statut : fait · TCK-3209
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/payments/PayoutDetailDialog.tsx:89-109`, `takussan-api/app/Policies/PayoutPolicy.php:47-67`, `takussan-api/app/Services/Model/PayoutService.php:386-408`
 - Constat :
@@ -3631,6 +3631,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : `abilities` du reversement (approuver, payer, annuler, marquer en échec), quatre yeux compris, et l'écran les lit ; test « aptitude = verdict du geste ».
 - Mesure (2026-12-23, 92f329147, mesureur) : relu `PayoutDetailDialog.tsx`, `ReversementsAApprouver.tsx`, `PayoutPolicy`, `PayoutService` (`markProcessed`, `markFailed`, `cancel`) et `PayoutResource` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), reversement de l'agence dans chacun des sept statuts → aucune clé `abilities` ; l'émetteur resté agent, sans `payouts.create`, reçoit les mêmes réponses que l'admin : `cancel` 200 sur `awaiting_approval`, `pending`, `scheduled`, `processing` et `failed`, 422 sur `completed` et `cancelled` ; `mark-failed` et `mark-processed` 200 sur `pending`, `scheduled` et `processing` ; `mark-failed` rend aussi 200 sur un reversement déjà `failed`. Les deux écarts, « non joués » jusqu'ici côté API, le sont ; écrans lus, non joués. « À vérifier » levé en partie : la file « À approuver » offre « Refuser » sur `awaiting_approval`, à l'émetteur compris ; je n'ai pas trouvé de geste d'agence pour annuler un `failed`. Classement : V7 et V1, l'ADR-0139 donne la forme, mais lire telles quelles les réponses de l'API ouvrirait dans ce dialogue des gestes d'argent neufs (annuler un échec, agir sans `payouts.create`), et le dialogue explique aujourd'hui les quatre yeux par un bouton grisé et une phrase au lieu de le cacher : ce choix reste à trancher.
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V7, V1 : quels gestes le dialogue du reversement offre, et à qui ».
+- Mesure (2026-12-23, 669e63b31, implementeur) : avant correctif, le test des sept statuts rougit : l'émetteur sans `payouts.create` tient ses gestes (7 cas), et un reversement en échec se marque de nouveau en échec (200) → `abilities` et `held_by_segregation` rendus par `GestesDuReversement`, lus par la fiche et la file ; `GestesDuReversementTest` vert (neuf lecteurs, sept statuts), 5 ablations côté API et 3 côté écran, toutes rouges.
 
 ### Petites améliorations : listes dont les gestes ne lisent pas d'aptitude
 - Réf : P257.12
