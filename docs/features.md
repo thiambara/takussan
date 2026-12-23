@@ -1031,7 +1031,7 @@ hors spec*. Ouvrir un ticket avant d'en construire un.
 | P1 | Tous | Fuseau horaire utilisateur (par défaut Africa/Dakar) |
 | P1 | Tous | Format de date et nombre localisé — **les montants (cartes, puces de prix, carte, comparateur, réservation, historique de prix, baux) et le calendrier des sélecteurs de date suivent la langue active : `fr` → `fr-SN`, `en` → `en-GB`, `wo` → `fr-SN`** (TCK-347) ; **les libellés des codes d'un bien (type, contrat, période, statut, titre, état) sont rendus par le front : l'API n'émet plus de `*_label`** (TCK-351, [ADR-0021](adr/0021-sparse-fieldsets-au-niveau-ressource.md) amendé le 2026-11-16) |
 | P1 | Tous | Erreurs de l'API : un code stable + un message dans la langue négociée de la requête ; jamais le message brut d'une exception du framework (TCK-588) |
-| P2 | Tous | Devise configurable par agence (XOF par défaut, EUR, USD) |
+| P2 | Tous | Une seule devise par agence, XOF par défaut, **qui ne se change pas** tant que les biens se publient en francs CFA ; un bail dans une autre devise est refusé (décision du 2026-12-23, P268.03 et P268.04, [ADR-0039](adr/0039-les-sorties-d-argent.md)) |
 | P3 | Tous | Conversion multi-devises avec taux de change |
 | P3 | Tous | Traduction automatique des contenus utilisateurs |
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
-import { CalendarClock, Download, FileText, Loader2, Lock, SearchX } from 'lucide-react';
+import { CalendarClock, Download, FileText, Hourglass, Loader2, Lock, SearchX } from 'lucide-react';
 
 import { ErrorState } from '@/components/feedback';
 import { BasDeLien } from '@/components/lien-public/BasDeLien';
@@ -24,6 +24,7 @@ type Etat =
   | { readonly kind: 'loading' }
   | { readonly kind: 'ready'; readonly doc: SharedDocument }
   | { readonly kind: 'password'; readonly wrong: boolean }
+  | { readonly kind: 'locked'; readonly rouvreA: Date }
   | { readonly kind: 'gone' }
   | { readonly kind: 'notFound' }
   | { readonly kind: 'error' };
@@ -32,6 +33,10 @@ type Etat =
 function etatDeLErreur(err: unknown, motDePasseEnvoye: boolean): Etat | null {
   if (!(err instanceof ApiError)) return null;
   if (err.status === 401) return { kind: 'password', wrong: motDePasseEnvoye };
+  // TCK-3182 (P264.03) — l'attente vient du serveur ; arrondie à la minute au-dessus, l'heure dite suffit toujours.
+  if (err.codeMetier === 'share_link.too_many_attempts' && err.retryAfter !== undefined) {
+    return { kind: 'locked', rouvreA: new Date(Math.ceil((Date.now() + err.retryAfter * 1000) / 60_000) * 60_000) };
+  }
   if (err.status === 410) return { kind: 'gone' };
   if (err.status === 404) return { kind: 'notFound' };
   return null;
@@ -146,6 +151,17 @@ export function ShareReception({ token }: ShareReceptionProps) {
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           {t('loading')}
         </p>
+      </>
+    );
+  }
+
+  if (etat.kind === 'locked') {
+    return (
+      <>
+        {enTete}
+        <CarteDeLien data-testid="share-locked" className="pb-8" ton="alerte" icone={<Hourglass />} titre={t('lockedTitle')}>
+          <p role="status">{t('lockedDescription', { heure: fmt.heure(etat.rouvreA) })}</p>
+        </CarteDeLien>
       </>
     );
   }

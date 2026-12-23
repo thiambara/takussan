@@ -1,26 +1,15 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import VerifyEmailHashPage from '../verify-email/[id]/[hash]/page';
 import ResetPasswordPage from '../reset-password/page';
 import { FormulaireDeConnexion as LoginPage } from '../login/FormulaireDeConnexion';
-// TCK-286 — `withIntl` pour les pages CLIENT ; `mockTraductionsServeur` pour la page de
-// vérification, qui est un composant serveur : `getTranslations` y résout la locale via
-// `next/headers`, absent sous jsdom. Les assertions sont inchangées.
 import { withIntl } from '@/test/intl';
 import { ApiError } from '@/lib/api';
 
 const apiRequestMock = vi.fn();
-const getTokenMock = vi.fn();
 const resetPasswordMock = vi.fn();
 const pushMock = vi.fn();
 let searchParams = new URLSearchParams();
-
-vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraductionsServeur());
-
-vi.mock('@/lib/session', () => ({
-  getToken: () => getTokenMock(),
-}));
 
 // La VRAIE `ApiError` (TCK-3008) : l'écran lit `codeMetier` et `proseServeur`, qu'une classe
 // recopiée ici n'avait pas — le test restait sur une forme que l'API ne lève plus.
@@ -48,50 +37,9 @@ vi.mock('next/navigation', () => ({
 describe('transactional auth links', () => {
   beforeEach(() => {
     apiRequestMock.mockReset();
-    getTokenMock.mockReset();
     resetPasswordMock.mockReset();
     pushMock.mockReset();
     searchParams = new URLSearchParams();
-  });
-
-  it('consumes the frontend email verification link through the signed API path', async () => {
-    getTokenMock.mockResolvedValue('token-123');
-    apiRequestMock.mockResolvedValue({ message: 'Email verified successfully.' });
-
-    render(
-      await VerifyEmailHashPage({
-        params: Promise.resolve({ id: '42', hash: 'abc123' }),
-        searchParams: Promise.resolve({
-          expires: '1778246400',
-          signature: 'signed',
-        }),
-      }),
-    );
-
-    expect(apiRequestMock).toHaveBeenCalledWith(
-      '/api/auth/verify-email/42/abc123?expires=1778246400&signature=signed',
-      { token: 'token-123' },
-    );
-    expect(screen.getByText('Adresse email vérifiée')).toBeInTheDocument();
-  });
-
-  it('TCK-624 — sans session, le lien se vérifie quand même et propose de se connecter', async () => {
-    getTokenMock.mockResolvedValue(undefined);
-    apiRequestMock.mockResolvedValue({ message: 'Email verified successfully.' });
-
-    render(
-      await VerifyEmailHashPage({
-        params: Promise.resolve({ id: '42', hash: 'abc123' }),
-        searchParams: Promise.resolve({ expires: '1778246400', signature: 'signed' }),
-      }),
-    );
-
-    expect(apiRequestMock).toHaveBeenCalledWith(
-      '/api/auth/verify-email/42/abc123?expires=1778246400&signature=signed',
-      {},
-    );
-    expect(screen.getByText('Adresse email vérifiée')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/auth/login');
   });
 
   it('submits a reset link and redirects to the login success message', async () => {

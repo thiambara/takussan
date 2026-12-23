@@ -111,9 +111,12 @@ class KycController extends Controller
 
     public function agency(Request $request, Agency $agency): JsonResponse
     {
-        $dossier = $this->kyc->dossierForAgency($agency);
-        // TCK-601 (ADR-0044 §4) — un dossier KYC ouvert depuis la console est une consultation.
-        $this->accessLog->record($request->user(), $dossier, PersonalDataAccessLogger::SURFACE_KYC_DOSSIER);
+        $dossier = $this->kyc->readDossierForAgency($agency);
+        // TCK-601 (ADR-0044 §4) — un dossier KYC ouvert depuis la console est une consultation. Sans
+        // dossier enregistré, il n'y a rien à consulter, donc rien à journaliser (P254.01).
+        if ($dossier->exists) {
+            $this->accessLog->record($request->user(), $dossier, PersonalDataAccessLogger::SURFACE_KYC_DOSSIER);
+        }
 
         return $this->json([
             'data' => (new KycDossierResource($dossier))->resolve($request),

@@ -919,6 +919,11 @@
       "backToLogin": "← Dellu ci dugg bi"
     },
     "verifyEmailLink": {
+      "confirmTitle": "Confirmez votre adresse",
+      "confirmBody": "Touchez le bouton ci-dessous pour vérifier votre adresse email.",
+      "confirmCta": "Confirmer mon adresse",
+      "confirming": "Confirmation…",
+      "confirmError": "L’adresse n’a pas pu être confirmée. Réessayez dans un instant.",
       "successTitle": "Email bi seetlu nañu ko",
       "successBody": "Sa email dëggal nañu ko.",
       "successCta": "Kontine",
@@ -5138,6 +5143,7 @@
         "videLocataireDetail": "Vos échéances apparaîtront ici dès qu’elle l’aura établi.",
         "marquerPenalite": "Marquer la pénalité réglée",
         "copierLien": "Copier le lien de paiement",
+        "lienOuvertLe": "Ouvert le {date}",
         "periode": "{type} · {mois}",
         "colPenalite": "Pénalité",
         "echeanceLe": "<l>Échéance : </l>{date}",
@@ -24533,6 +24539,8 @@
     "passwordLabel": "Baatu jàll",
     "submit": "Ubbi dokimaa bi",
     "wrongPassword": "Baatu jàll bi baaxul.",
+    "lockedTitle": "Trop d’essais",
+    "lockedDescription": "Trop de mots de passe incorrects ont été saisis pour ce document. Rouvrez ce lien à partir de {heure}.",
     "goneTitle": "Lien bii doxatul",
     "goneDescription": "Jamono ji jeex na, dañu ko neenal, walla yebal yi mu war a am jeex nañu. Laajal ki la ko yónnee benn lien bu bees.",
     "notFoundTitle": "Gisuñu lien bi",

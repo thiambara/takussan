@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
-import { origineApi } from '@/lib/config-publique';
+import { appelDirect } from '@/lib/appel-direct';
 import { cheminApi } from '@/lib/chemin-api';
 import type { ArchivePreparee } from '@/lib/documents/coffre';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
@@ -57,8 +57,9 @@ export function useArchiveDesQuittances() {
 
   /** Le fichier de l'API, porteur du jeton ; rend la réponse refusée pour qu'on en lise le code. */
   const recevoir = async (chemin: string, nomDuFichier: string): Promise<Response | null> => {
-    const reponse = await fetch(`${origineApi()}${chemin}`, {
-      headers: { Accept: 'application/zip', 'Accept-Language': locale, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    const { url: adresse, autorisation } = appelDirect(chemin, token);
+    const reponse = await fetch(adresse, {
+      headers: { Accept: 'application/zip', 'Accept-Language': locale, ...autorisation },
     });
     if (!reponse.ok) return reponse;
     const url = URL.createObjectURL(await reponse.blob());

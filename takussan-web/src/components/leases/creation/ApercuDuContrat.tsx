@@ -7,7 +7,7 @@ import { ExternalLink } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
-import { origineApi } from '@/lib/config-publique';
+import { appelDirect } from '@/lib/appel-direct';
 import { cn } from '@/lib/utils';
 
 /**
@@ -53,13 +53,14 @@ export function ApercuDuContrat({ corps, className }: { readonly corps: Record<s
       setEtat((e) => ({ forme: 'lecture', url: e.forme === 'pret' || e.forme === 'lecture' ? e.url : null }));
       void (async () => {
         try {
-          const reponse = await fetch(`${origineApi()}/api/leases/contract-preview`, {
+          const { url: adresse, autorisation } = appelDirect('/api/leases/contract-preview', token);
+          const reponse = await fetch(adresse, {
             method: 'POST',
             headers: {
               Accept: 'application/pdf',
               'Content-Type': 'application/json',
               'Accept-Language': locale,
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              ...autorisation,
             },
             body: cle,
           });
