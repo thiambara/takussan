@@ -15,12 +15,13 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PuceDeFiltre, RangeeDePuces } from '@/components/ui/puce-de-filtre';
 import { Skeleton } from '@/components/ui/skeleton';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { bornesDesEncaissements, libelleDesBornes } from '@/lib/finances/vue-argent';
 import { dateDuMois } from '@/lib/finances/mois';
 import { usePaymentsHistory, type PaymentHistoryEntity, type UsePaymentsHistoryParams } from '@/lib/queries/payments';
 import { cn } from '@/lib/utils';
-import type { PaymentHistoryRow } from '@/types/invoice';
+import type { PaymentHistoryRow, PaymentHistoryTotals } from '@/types/invoice';
 
 import { ChoixAvecRecherche, ChoixDansUneListe, useEtatDeRecherche, type OptionDeChoix } from './choix';
 import { grouperParJour, joursRecents } from './encaissement';
@@ -140,6 +141,13 @@ export function parametresDesEncaissements(recherche: { get(nom: string): string
   };
 }
 
+type MontantDuRegistre = 'amount' | 'paid_amount' | 'deposits_amount' | 'deposit_refunds_amount';
+
+/** Ce montant existe-t-il, dans une devise au moins ? */
+function porte(totals: PaymentHistoryTotals | undefined, cle: MontantDuRegistre): boolean {
+  return Boolean(totals?.[cle]) || Boolean(totals?.other_currencies?.some((autre) => autre[cle]));
+}
+
 export function EncaissementsAgence({
   courant,
   telephone,
@@ -192,12 +200,14 @@ export function EncaissementsAgence({
   const rows = query.data?.data ?? [];
   const meta = query.data?.meta;
   const totals = meta?.totals;
+  // TCK-3192 (P258.03) — jamais deux devises dans une somme : « 300 000 F + 1 000 € ».
+  const dire = (de: PaymentHistoryTotals | undefined, cle: MontantDuRegistre) => (de ? direLesMontants(montantsDe(de, cle, de.currency), f.montantCourt) : f.montantCourt(0));
   // TCK-2733 — le registre garde les cautions, que la tuile « Encaissé » exclut : il dit leur part,
   // seulement quand il y en a.
-  const cautions = totals?.deposits_amount ? { montant: f.montantCourt(totals.deposits_amount), count: totals.deposits_count ?? 0 } : null;
+  const cautions = porte(totals, 'deposits_amount') ? { montant: dire(totals, 'deposits_amount'), count: totals?.deposits_count ?? 0 } : null;
   // TCK-3190 (P258.02) — la caution rendue est au registre, pas dans ses totaux : il dit ce qui en est sorti.
-  const cautionsRendues = totals?.deposit_refunds_amount
-    ? { montant: f.montantCourt(totals.deposit_refunds_amount), count: totals.deposit_refunds_count ?? 0 }
+  const cautionsRendues = porte(totals, 'deposit_refunds_amount')
+    ? { montant: dire(totals, 'deposit_refunds_amount'), count: totals?.deposit_refunds_count ?? 0 }
     : null;
   // TCK-3142 — au plafond de lignes de l'API, comptes et totaux ne portent que sur les lignes gardées : l'avis de
   // `PaymentsHistoryTable`, à côté du compte.
@@ -236,7 +246,7 @@ export function EncaissementsAgence({
             // Des bornes « Du / Au » posées se disent telles quelles : ce ne sont pas « toutes dates ».
             mois: nomDuMois ? nomDuMois.charAt(0).toLocaleUpperCase() + nomDuMois.slice(1) : (libelleDesBornes(duBorne, auBorne, (iso) => f.jourMois(iso)) ?? t('toutesDates')),
             count: meta.total,
-            montant: f.montantCourt(totals?.paid_amount ?? 0),
+            montant: dire(totals, 'paid_amount'),
             fort: (morceau) => <span className="font-semibold text-foreground tabular-nums">{morceau}</span>,
           })}
           {plafond ? <span> {plafond}</span> : null}
@@ -255,18 +265,18 @@ export function EncaissementsAgence({
         <div className="grid grid-cols-4 divide-x divide-border rounded-xl border border-border bg-card max-xl:grid-cols-2">
           <CelluleDeTotal
             libelle={t('totaux.total')}
-            valeur={f.montantCourt(totals.amount)}
+            valeur={dire(totals, 'amount')}
             detail={[t('totaux.lignes', { count: totals.count }), plafond].filter(Boolean).join(' ')}
             complements={[cautions ? t('totaux.dontCautions', cautions) : null, cautionsRendues ? t('totaux.cautionsRendues', cautionsRendues) : null]}
           />
           <CelluleDeTotal
             libelle={t('totaux.paye')}
-            valeur={f.montantCourt(totals.paid_amount)}
+            valeur={dire(totals, 'paid_amount')}
             detail={payes.data ? t('totaux.paiements', { count: payes.data.meta.total }) : null}
           />
           <CelluleDeTotal
             libelle={t('totaux.enAttente')}
-            valeur={enAttente.data?.meta.totals ? f.montantCourt(enAttente.data.meta.totals.amount) : '—'}
+            valeur={enAttente.data?.meta.totals ? dire(enAttente.data.meta.totals, 'amount') : '—'}
             detail={
               nombreEnAttente === undefined || (moyenChoisi === null && nombreEnAttente > 0 && !virementsEnAttente.data)
                 ? null
@@ -277,7 +287,7 @@ export function EncaissementsAgence({
           />
           <CelluleDeTotal
             libelle={t('totaux.echoue')}
-            valeur={echoues.data?.meta.totals ? f.montantCourt(echoues.data.meta.totals.amount) : '—'}
+            valeur={echoues.data?.meta.totals ? dire(echoues.data.meta.totals, 'amount') : '—'}
             detail={echoues.data ? t('totaux.aReprendre', { count: echoues.data.meta.total }) : null}
           />
         </div>
@@ -296,7 +306,7 @@ export function EncaissementsAgence({
       ) : rows.length === 0 ? (
         <EmptyState icon={<Wallet className="size-8" aria-hidden="true" />} title={t('videTitre')} description={t('videDetail')} />
       ) : telephone ? (
-        <JoursDEncaissements rows={rows} page={meta?.current_page ?? 1} derniere={meta?.last_page ?? 1} onPage={(p) => poser({ page: String(p) })} />
+        <JoursDEncaissements rows={rows} page={meta?.current_page ?? 1} derniere={meta?.last_page ?? 1} devise={totals?.currency} onPage={(p) => poser({ page: String(p) })} />
       ) : (
         <TableDesEncaissements rows={rows} meta={meta} onPage={(p) => poser({ page: p > 1 ? String(p) : null })} />
       )}
@@ -519,11 +529,13 @@ function JoursDEncaissements({
   rows,
   page,
   derniere,
+  devise,
   onPage,
 }: {
   readonly rows: readonly PaymentHistoryRow[];
   readonly page: number;
   readonly derniere: number;
+  readonly devise: string | undefined;
   readonly onPage: (page: number) => void;
 }) {
   const t = useTranslations('admin.finances.argent');
@@ -539,11 +551,11 @@ function JoursDEncaissements({
 
   return (
     <div className="pb-8">
-      {grouperParJour(rows, { courante: page, derniere }).map((groupe, i) => (
+      {grouperParJour(rows, { courante: page, derniere }, devise).map((groupe, i) => (
         <section key={`${groupe.jour ?? 'sans-date'}-${i}`} aria-label={nomDuJour(groupe.jour)}>
           <div className="flex items-baseline justify-between px-1 pb-2 pt-4">
             <h2 className="text-sm font-semibold">{nomDuJour(groupe.jour)}</h2>
-            {groupe.total !== null ? <span className="text-ui tabular-nums text-muted-foreground">{f.montantCourt(groupe.total)}</span> : null}
+            {groupe.total !== null ? <span className="text-ui tabular-nums text-muted-foreground">{direLesMontants(groupe.total, f.montantCourt)}</span> : null}
           </div>
           <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
             {groupe.lignes.map((row) => (

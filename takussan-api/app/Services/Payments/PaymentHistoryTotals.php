@@ -3,6 +3,7 @@
 namespace App\Services\Payments;
 
 use App\Models\Enums\BookingPaymentType;
+use App\Models\Enums\Currency;
 use App\Models\Enums\LeasePaymentType;
 use App\Services\Dashboard\CollectedPayments;
 use Illuminate\Support\Collection;
@@ -18,25 +19,52 @@ use Illuminate\Support\Collection;
  */
 final class PaymentHistoryTotals
 {
+    private const AMOUNTS = ['amount', 'paid_amount', 'remaining_amount', 'deposits_amount', 'deposit_refunds_amount'];
+
     /**
+     * TCK-3192 (P258.03) — un total par devise : `$currency` (celle de l'agence lue) tient les montants,
+     * les autres suivent dans `other_currencies`. Sans agence, la devise la plus fréquente de la sélection.
+     * Les comptes portent sur toutes les devises.
+     *
      * @param  Collection<int, array<string, mixed>>  $rows  les lignes de {@see PaymentHistory::select()}
-     * @return array<string, int|float>
+     * @return array<string, mixed>
      */
-    public static function of(Collection $rows): array
+    public static function of(Collection $rows, ?string $currency = null): array
     {
-        [$refunds, $incoming] = $rows->partition(self::isDepositRefund(...));
-        $deposits = $incoming->filter(self::isDeposit(...));
-        $sum = fn (Collection $of, string $key): float => round((float) $of->sum($key), 2);
+        $currency ??= (string) ($rows->countBy('currency')->sortKeys()->sortDesc()->keys()->first() ?? Currency::default()->value);
+        $byCurrency = $rows->groupBy('currency')->map(self::amounts(...))->all();
+        $of = fn (string $key): float => AmountsByCurrency::of($byCurrency, $currency, $key);
 
         return [
+            'currency' => $currency,
             'count' => $rows->count(),
-            'amount' => $sum($incoming, 'amount'),
-            'paid_amount' => $sum($incoming, 'paid_amount'),
-            'remaining_amount' => $sum($incoming, 'remaining_amount'),
-            'deposits_count' => $deposits->count(),
-            'deposits_amount' => $sum($deposits, 'paid_amount'),
-            'deposit_refunds_count' => $refunds->count(),
-            'deposit_refunds_amount' => $sum($refunds, 'paid_amount'),
+            'amount' => $of('amount'),
+            'paid_amount' => $of('paid_amount'),
+            'remaining_amount' => $of('remaining_amount'),
+            'deposits_count' => $rows->filter(self::isDeposit(...))->count(),
+            'deposits_amount' => $of('deposits_amount'),
+            'deposit_refunds_count' => $rows->filter(self::isDepositRefund(...))->count(),
+            'deposit_refunds_amount' => $of('deposit_refunds_amount'),
+            ...AmountsByCurrency::others($byCurrency, $currency, self::AMOUNTS),
+        ];
+    }
+
+    /**
+     * Les montants des lignes d'UNE devise.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return array<string, float>
+     */
+    private static function amounts(Collection $rows): array
+    {
+        [$refunds, $incoming] = $rows->partition(self::isDepositRefund(...));
+
+        return [
+            'amount' => (float) $incoming->sum('amount'),
+            'paid_amount' => (float) $incoming->sum('paid_amount'),
+            'remaining_amount' => (float) $incoming->sum('remaining_amount'),
+            'deposits_amount' => (float) $incoming->filter(self::isDeposit(...))->sum('paid_amount'),
+            'deposit_refunds_amount' => (float) $refunds->sum('paid_amount'),
         ];
     }
 

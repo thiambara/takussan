@@ -27,11 +27,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardHeader, CardTitle } from '@/components/ui/card';
 import { IconeDeLigne, LigneDeListe, MontantDeLigne } from '@/components/ui/ligne-de-liste';
 import { Skeleton } from '@/components/ui/skeleton';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { bornesDuMois, dateDuMois, moisPrecedent } from '@/lib/finances/mois';
 import { usePaymentsHistory, usePayouts } from '@/lib/queries/payments';
 import { natureDeLErreur } from '@/lib/nature-de-l-erreur';
-import type { FinanceSummary } from '@/lib/queries/agency-reporting';
+import type { CompteEtMontant, FinanceSummary } from '@/lib/queries/agency-reporting';
 import { cn } from '@/lib/utils';
 import type { PaymentHistoryRow, Payout } from '@/types/invoice';
 
@@ -90,7 +91,8 @@ function useVariation(synthese: FinanceSummary | undefined, mois: string, chiffr
   const f = useFormatteurs();
   const nomDuMois = useNomDuMois();
   if (!synthese) return null;
-  const v = variationSurLeMoisPrecedent(synthese.collected.amount, synthese.collected.previous_amount);
+  // TCK-3192 — avec plusieurs devises, un pourcentage n'en dirait qu'une sous un montant qui en porte deux : le compte.
+  const v = synthese.collected.other_currencies ? null : variationSurLeMoisPrecedent(synthese.collected.amount, synthese.collected.previous_amount);
   if (v === null) return <span>{t('paiements', { count: synthese.collected.count })}</span>;
   const Fleche = v >= 0 ? TrendingUp : TrendingDown;
   return (
@@ -164,7 +166,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
   const variation = useVariation(synthese, ctx.mois, 0);
   const { du, au } = bornesDuMois(ctx.mois);
   const derniers = usePaymentsHistory({ agency_id: ctx.agencyId, status: 'paid', paid_from: du, paid_to: au, per_page: 4, include: ['payer', 'property'] });
-  const montant = (n: number) => f.montantCourt(n, synthese?.currency);
+  const montant = (de: CompteEtMontant) => direLesMontants(montantsDe(de, 'amount', synthese?.currency), f.montantCourt);
 
   const lignesAFaire = synthese
     ? [
@@ -180,7 +182,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
               </IconeDeLigne>
             }
             titre={t('aFaire.impayes', { count: synthese.overdue.count })}
-            detail={t('aFaire.impayesDetail', { montant: montant(synthese.overdue.amount), jamais: synthese.overdue.never_reminded_count })}
+            detail={t('aFaire.impayesDetail', { montant: montant(synthese.overdue), jamais: synthese.overdue.never_reminded_count })}
           />
         ) : null,
         gestes.peutApprouver && synthese.payouts_awaiting_approval.count > 0 ? (
@@ -196,7 +198,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
             }
             titre={t('aFaire.reversements', { count: synthese.payouts_awaiting_approval.count })}
             detail={t('aFaire.reversementsDetail', {
-              montant: montant(synthese.payouts_awaiting_approval.amount),
+              montant: montant(synthese.payouts_awaiting_approval),
               bailleurs: synthese.payouts_awaiting_approval.landlords_count,
             })}
           />
@@ -213,7 +215,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
               </IconeDeLigne>
             }
             titre={t('aFaire.factures', { count: synthese.invoices_draft.count })}
-            detail={t('aFaire.facturesDetail', { montant: montant(synthese.invoices_draft.amount) })}
+            detail={t('aFaire.facturesDetail', { montant: montant(synthese.invoices_draft) })}
           />
         ) : null,
       ].filter(Boolean)
@@ -230,7 +232,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
             <Link href={lienDOnglet('encaissements', periode)} className="rounded-xl border border-border bg-card p-3.5 outline-none focus-visible:ring-3 focus-visible:ring-ring">
               <p className="text-ui text-muted-foreground">{t('tuiles.encaisse')}</p>
               <div className="mt-1.5 font-display text-affiche-26 font-semibold leading-none tracking-titre tabular-nums">
-                {synthese ? f.montantAbrege(synthese.collected.amount, synthese.currency) : <Skeleton className="h-6 w-20" />}
+                {synthese ? direLesMontants(montantsDe(synthese.collected, 'amount', synthese.currency), f.montantAbrege) : <Skeleton className="h-6 w-20" />}
               </div>
               {/* `inline-flex` comme la maquette : la ligne prend la hauteur de la ligne du parent (24 px), pas 19 px. */}
               <p className="mt-2.5 inline-flex items-center text-xs">{variation}</p>
@@ -243,7 +245,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
                 {t('tuiles.impayes')} <TriangleAlert className="size-4" strokeWidth={1.75} aria-hidden="true" />
               </p>
               <div className="mt-1.5 font-display text-affiche-26 font-semibold leading-none tracking-titre tabular-nums">
-                {synthese ? f.montantAbrege(synthese.overdue.amount, synthese.currency) : <Skeleton className="h-6 w-20" />}
+                {synthese ? direLesMontants(montantsDe(synthese.overdue, 'amount', synthese.currency), f.montantAbrege) : <Skeleton className="h-6 w-20" />}
               </div>
               <p className="mt-2.5 text-xs font-medium text-encre-douce">
                 {synthese ? t('tuiles.bauxEnRetard', { count: synthese.overdue.leases_count }) : null}
@@ -341,7 +343,7 @@ export function PointDuMoisTelephone(ctx: ContexteDuPoint) {
                   titre={t('creer.facture')}
                   detail={
                     synthese && synthese.invoices_draft.count > 0
-                      ? t('creer.factureDetail', { count: synthese.invoices_draft.count, montant: montant(synthese.invoices_draft.amount) })
+                      ? t('creer.factureDetail', { count: synthese.invoices_draft.count, montant: montant(synthese.invoices_draft) })
                       : undefined
                   }
                 />
@@ -433,7 +435,7 @@ export function TuilesDuMois(ctx: ContexteDuPoint) {
   const nomDuMois = useNomDuMois();
   const { synthese, periodeDansLUrl: periode } = ctx;
   const variation = useVariation(synthese, ctx.mois, 1);
-  const montant = (n: number) => f.montantCourt(n, synthese?.currency);
+  const montant = (de: CompteEtMontant) => direLesMontants(montantsDe(de, 'amount', synthese?.currency), f.montantCourt);
   const attente = <Skeleton className="h-7 w-40" />;
   // TCK-2720 — « N bailleurs · M à approuver » (la maquette), lus sur l'UNION des deux files : un
   // bailleur qui attend un reversement à approuver ET un autre à verser n'y compte qu'une fois. Sans
@@ -450,14 +452,14 @@ export function TuilesDuMois(ctx: ContexteDuPoint) {
       <TuileBureau
         href={lienDOnglet('encaissements', periode)}
         libelle={t('kpis.collectedIn', { mois: nomDuMois(ctx.mois) })}
-        valeur={synthese ? montant(synthese.collected.amount) : attente}
+        valeur={synthese ? montant(synthese.collected) : attente}
         detail={variation}
       />
       <TuileBureau
         danger
         href={lienDOnglet('impayes', periode)}
         libelle={t('kpis.overdue')}
-        valeur={synthese ? montant(synthese.overdue.amount) : attente}
+        valeur={synthese ? montant(synthese.overdue) : attente}
         detail={
           synthese
             ? t('argent.tuiles.bauxEtAnciens', { baux: synthese.overdue.leases_count, anciens: synthese.overdue.by_age.over_30.count })
@@ -467,14 +469,14 @@ export function TuilesDuMois(ctx: ContexteDuPoint) {
       <TuileBureau
         href={lienDOnglet('reversements', periode)}
         libelle={t('kpis.pendingPayouts')}
-        valeur={synthese ? montant(synthese.payouts_open.amount) : attente}
+        valeur={synthese ? montant(synthese.payouts_open) : attente}
         detail={synthese ? detailDesReversements(synthese) : null}
       />
       <TuileBureau
         href={lienDOnglet('factures', periode)}
         libelle={t('kpis.invoicesToIssue')}
         valeur={synthese ? f.nombre(synthese.invoices_draft.count) : attente}
-        detail={synthese ? t('argent.tuiles.facturesDetail', { montant: montant(synthese.invoices_draft.amount) }) : null}
+        detail={synthese ? t('argent.tuiles.facturesDetail', { montant: montant(synthese.invoices_draft) }) : null}
       />
     </div>
   );

@@ -23,9 +23,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useFermeAuRetour } from '@/hooks/useFermeAuRetour';
 import { useMatchesMedia } from '@/hooks/useMatchesMedia';
+import { direLesMontants, montantsDe, sommerParDevise, type MontantEnDevise } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { cheminApi } from '@/lib/chemin-api';
-import { useAgingBalance } from '@/lib/queries/agency-reporting';
+import { cautionsDetenues, useAgingBalance } from '@/lib/queries/agency-reporting';
 import { paymentsQueryKeys, usePaymentsHistory, type UsePaymentsHistoryParams } from '@/lib/queries/payments';
 import { cn } from '@/lib/utils';
 import type { PaymentHistoryRow } from '@/types/invoice';
@@ -200,7 +201,10 @@ export function Impayes({
   const pagesAffichees = vue !== 'locataire' ? [] : bureau ? [pageBureau] : Array.from({ length: pagesTelephone }, (_, i) => i + 1);
   const affichees = useEcheancesAffichees(pagesAffichees.map((p) => paymentsQueryKeys.history(parametres(agencyId, actifs, p))));
   const nonAffiches = [...selection.lignes.keys()].filter((id) => !affichees.ids.has(id)).length;
-  const montantDeLaSelection = f.montantCourt([...selection.lignes.values()].reduce((somme, row) => somme + Number(l.du(row) ?? 0), 0));
+  const montantDeLaSelection = direLesMontants(
+    sommerParDevise([...selection.lignes.values()].map((row) => ({ currency: row.currency, montant: Number(l.du(row) ?? 0) })), premiere.data?.meta.totals?.currency),
+    f.montantCourt,
+  );
   const toutesCochees = affichees.ids.size > 0 && [...affichees.ids].every((id) => selection.coche(id));
   const relancerLaSelection = () => {
     // La ligne la plus fraîche quand elle est affichée (dernière relance, numéro) ; la file la fige.
@@ -440,8 +444,8 @@ export function useResumeDesImpayes(
   const aging = useAgingBalance(agencyId, 'tenant');
   const data = aging.data?.data;
   if (!data) return null;
-  const total = f.montantCourt(data.total.amount);
-  const valeurs = { count: data.total.count, cautions: f.montantCourt(data.deposits_held.total) };
+  const total = direLesMontants(montantsDe(data.total, 'amount', data.currency), f.montantCourt);
+  const valeurs = { count: data.total.count, cautions: direLesMontants(montantsDe(cautionsDetenues(data), 'amount', data.currency), f.montantCourt) };
   return {
     total,
     phrase: t('resume', valeurs),
@@ -478,6 +482,11 @@ function ResumeDesImpayes({ agencyId, className }: { readonly agencyId: number |
  * Quatre emplacements fixes (l'ordre des hooks ne change pas) ; celui qu'un jeu n'occupe pas ne lit rien.
  */
 
+interface CompteDeTranche {
+  readonly n: number;
+  readonly montants: readonly MontantEnDevise[] | null;
+}
+
 function useComptesDesTranches(agencyId: number | undefined, filtres: Filtres, jeu: JeuDeTranches) {
   const f = useFormatteurs();
   const bornees = JEUX_DE_TRANCHES[jeu].filter((tr) => tr.cle !== 'tous');
@@ -489,17 +498,23 @@ function useComptesDesTranches(agencyId: number | undefined, filtres: Filtres, j
   const q1 = usePaymentsHistory(lecture(1));
   const q2 = usePaymentsHistory(lecture(2));
   const q3 = usePaymentsHistory(lecture(3));
-  const lu = (q: typeof q0) => (q.data ? { n: q.data.meta.total, montant: q.data.meta.totals?.remaining_amount ?? null } : null);
-  const parTranche: Partial<Record<CleDeTranche, { n: number; montant: number | null } | null>> = {};
+  // TCK-3192 (P258.03) — le montant d'une tranche, devise par devise.
+  const lu = (q: typeof q0): CompteDeTranche | null => {
+    if (!q.data) return null;
+    const { total, totals } = q.data.meta;
+    return { n: total, montants: totals ? montantsDe(totals, 'remaining_amount', totals.currency) : null };
+  };
+  const devise = q0.data?.meta.totals?.currency;
+  const parTranche: Partial<Record<CleDeTranche, CompteDeTranche | null>> = {};
   const lus = [q0, q1, q2, q3].slice(0, bornees.length).map(lu);
   bornees.forEach((tr, i) => {
     parTranche[tr.cle] = lus[i] ?? null;
   });
   if (lus.every((b) => b !== null)) {
-    const montants = lus.map((b) => b!.montant);
+    const montants = lus.map((b) => b!.montants);
     parTranche.tous = {
       n: lus.reduce((s, b) => s + b!.n, 0),
-      montant: montants.every((m) => m !== null) ? montants.reduce<number>((s, m) => s + (m ?? 0), 0) : null,
+      montants: montants.every((m) => m !== null) ? sommerParDevise(montants.flat(), devise) : null,
     };
   }
   return {
@@ -508,11 +523,11 @@ function useComptesDesTranches(agencyId: number | undefined, filtres: Filtres, j
       const c = parTranche[cle];
       if (!c) return undefined;
       // « Tous » ne porte que son compte (maquette) : son montant est déjà le titre de la page.
-      return avecMontant && cle !== 'tous' && c.montant !== null && c.n > 0 ? `${f.nombre(c.n)} · ${f.montantAbrege(c.montant)}` : f.nombre(c.n);
+      return avecMontant && cle !== 'tous' && c.montants !== null && c.n > 0 ? `${f.nombre(c.n)} · ${direLesMontants(c.montants, f.montantAbrege)}` : f.nombre(c.n);
     },
     montantDe: (cle: CleDeTranche) => {
       const c = parTranche[cle];
-      return c && c.montant !== null ? f.montantCourt(c.montant) : null;
+      return c && c.montants !== null ? direLesMontants(c.montants, f.montantCourt) : null;
     },
     /** TCK-2868 — le compte et le montant d'une tranche (sous les filtres de l'écran), pour l'en-tête de son groupe. */
     de: (cle: CleDeTranche) => parTranche[cle] ?? null,
@@ -604,7 +619,7 @@ function trancheDeLaLigne(row: PaymentHistoryRow, jeu: JeuDeTranches): CleDeTran
 
 interface Groupes {
   readonly jeu: JeuDeTranches;
-  readonly de: (cle: CleDeTranche) => { n: number; montant: number | null } | null;
+  readonly de: (cle: CleDeTranche) => CompteDeTranche | null;
 }
 
 /** TCK-2868 — l'en-tête d'un groupe au téléphone : « > 90 j · 2 échéances », et le montant de la tranche à droite. */
@@ -619,7 +634,7 @@ function EnTeteDeTranche({ cle, groupes }: { readonly cle: CleDeTranche; readonl
         {t(`tranches.${cle}`)}
         {c ? ` · ${t('anciennete.echeances', { count: c.n })}` : null}
       </span>
-      {c && c.montant !== null ? <span className="flex-none tabular-nums text-muted-foreground">{f.montantCourt(c.montant)}</span> : null}
+      {c && c.montants !== null ? <span className="flex-none tabular-nums text-muted-foreground">{direLesMontants(c.montants, f.montantCourt)}</span> : null}
     </h3>
   );
 }

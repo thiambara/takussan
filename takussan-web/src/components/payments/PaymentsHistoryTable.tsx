@@ -13,6 +13,7 @@ import { QueryBoundary } from '@/components/shared/QueryBoundary';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PropertyPagination } from '@/components/property-dashboard/PropertyPagination';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { cn } from '@/lib/utils';
 import {
   usePaymentsHistory,
@@ -91,6 +92,9 @@ export function PaymentsHistoryTable({ bailleur }: PaymentsHistoryTableProps = {
       {(data) => {
         const rows = data.data ?? [];
         const totals = data.meta.totals;
+        // TCK-3192 (P258.03) — un total par devise.
+        const dire = (cle: 'amount' | 'paid_amount' | 'remaining_amount' | 'deposit_refunds_amount') =>
+          totals ? direLesMontants(montantsDe(totals, cle, totals.currency), (n, devise) => formatCurrency(n, locale, { currency: devise ?? 'XOF' })) : '';
 
         // TCK-2805 — une page au-delà de la dernière n'est pas une liste vide.
         if (data.meta && estAuDelaDeLaDernierePage(rows.length, data.meta)) {
@@ -243,16 +247,16 @@ export function PaymentsHistoryTable({ bailleur }: PaymentsHistoryTableProps = {
               <div>
                 <dt>{tTable('total')}</dt>
                 <dd className="text-sm font-semibold text-foreground">
-                  {formatCurrency(totals.amount, locale)}
+                  {dire('amount')}
                 </dd>
               </div>
               <div>
                 <dt>{tTable('paid')}</dt>
                 <dd className="text-sm font-semibold text-foreground">
-                  {formatCurrency(totals.paid_amount, locale)}
-                  {totals.deposit_refunds_amount ? (
+                  {dire('paid_amount')}
+                  {totals.deposit_refunds_count ? (
                     <span className="block text-xs font-normal text-muted-foreground">
-                      {tTable('depositRefunds', { amount: formatCurrency(totals.deposit_refunds_amount, locale) })}
+                      {tTable('depositRefunds', { amount: dire('deposit_refunds_amount') })}
                     </span>
                   ) : null}
                 </dd>
@@ -260,7 +264,7 @@ export function PaymentsHistoryTable({ bailleur }: PaymentsHistoryTableProps = {
               <div>
                 <dt>{tTable('remaining')}</dt>
                 <dd className="text-sm font-semibold text-foreground">
-                  {formatCurrency(totals.remaining_amount, locale)}
+                  {dire('remaining_amount')}
                 </dd>
               </div>
               <div>

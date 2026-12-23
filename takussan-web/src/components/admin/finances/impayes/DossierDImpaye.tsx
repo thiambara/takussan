@@ -7,6 +7,7 @@ import { MessageSquareText, Phone } from 'lucide-react';
 
 import { IconeWhatsApp } from '@/components/crm/IconeWhatsApp';
 import { Skeleton } from '@/components/ui/skeleton';
+import { direLesMontants, montantsDe } from '@/lib/format/par-devise';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
 import { AGING_BUCKETS, useAgingBalance } from '@/lib/queries/agency-reporting';
 import { useDepositRefundState } from '@/lib/queries/leases';
@@ -116,7 +117,7 @@ export function DossierDImpaye({
       <p className="mt-6 mb-2 text-sm font-semibold">{t('relances')}</p>
       <HistoriqueDesRelances paymentId={row.id} />
 
-      <AncienneteDuDu agencyId={agencyId} clientId={row.payer?.id ?? null} devise={row.currency} />
+      <AncienneteDuDu agencyId={agencyId} clientId={row.payer?.id ?? null} />
     </div>
   );
 }
@@ -183,11 +184,9 @@ function jalon(t: ReturnType<typeof useTranslations<'admin.finances.impayes.doss
 function AncienneteDuDu({
   agencyId,
   clientId,
-  devise,
 }: {
   readonly agencyId: number | undefined;
   readonly clientId: number | null;
-  readonly devise: string | null | undefined;
 }) {
   const t = useTranslations('admin.finances.impayes.dossier');
   const tAge = useTranslations('admin.finances.aging');
@@ -201,7 +200,7 @@ function AncienneteDuDu({
       <div className="divide-y divide-border text-sm" data-slot="anciennete-du-du">
         {AGING_BUCKETS.map((tranche) => (
           <LigneCle key={tranche} libelle={tAge(`buckets.${tranche}`)}>
-            {ligne.buckets[tranche].count > 0 ? f.montantCourt(ligne.buckets[tranche].amount, devise) : '—'}
+            {ligne.buckets[tranche].count > 0 ? direLesMontants(montantsDe(ligne.buckets[tranche], 'amount', aging.data?.data.currency), f.montantCourt) : '—'}
           </LigneCle>
         ))}
       </div>

@@ -236,7 +236,7 @@ class PaymentHistoryDepositsTotalsTest extends ApiTestCase
 
         $totaux = $this->octobre()->json('meta.totals');
 
-        $this->assertSame(['count', 'amount', 'paid_amount', 'remaining_amount', 'deposits_count', 'deposits_amount', 'deposit_refunds_count', 'deposit_refunds_amount'], array_keys($totaux));
+        $this->assertSame(['currency', 'count', 'amount', 'paid_amount', 'remaining_amount', 'deposits_count', 'deposits_amount', 'deposit_refunds_count', 'deposit_refunds_amount'], array_keys($totaux));
         $this->assertEquals(750_000, $totaux['amount']);
         $this->assertEquals(0, $totaux['remaining_amount']);
         $this->assertEquals(450_000, $totaux['deposits_amount']);

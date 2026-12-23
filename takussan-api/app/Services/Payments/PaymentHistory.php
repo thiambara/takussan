@@ -482,6 +482,20 @@ class PaymentHistory
         return $agencyId;
     }
 
+    /**
+     * TCK-3192 (P258.03) — la devise qui tient les totaux : celle de l'agence filtrée, sinon de l'agence dont
+     * le lecteur est le personnel. `null` sans agence (locataire, bailleur). Après {@see self::select()},
+     * qui a jugé `filter[agency_id]`.
+     *
+     * @param  array<array-key, mixed>  $filters
+     */
+    public function agencyCurrency(User $user, array $filters): ?string
+    {
+        $agencyId = $this->idFilter($filters['agency_id'] ?? null) ?? $user->staffAgencyId();
+
+        return $agencyId !== null ? Agency::query()->find($agencyId, ['id', 'currency'])?->currency?->value : null;
+    }
+
     /** Un nombre de jours de retard (`filter[days_late_min]`, `filter[days_late_max]`) : entier ≥ 0, sinon 422. */
     private function daysLateFilter(mixed $value): ?int
     {

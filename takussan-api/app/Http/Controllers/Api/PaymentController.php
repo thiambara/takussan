@@ -71,7 +71,7 @@ class PaymentController extends Controller
         }
 
         // Sur la sélection entière, plafond compris.
-        $totals = PaymentHistoryTotals::of($merged);
+        $totals = PaymentHistoryTotals::of($merged, $this->history->agencyCurrency($request->user(), (array) $request->input('filter', [])));
 
         $paginator = new LengthAwarePaginator(
             items: $items,
