@@ -3855,7 +3855,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'agent suspendu ou retiré partage encore les documents du bien qu'il a saisi : il crée un lien public, lit les jetons des autres et télécharge le fichier que la fiche lui refuse
 - Réf : P260.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:119-141`, `takussan-api/app/Policies/BasePolicy.php` (`landlordWrites`), `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:29-59`
 - Constat :
@@ -3869,10 +3869,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - P218.06 (TCK-2295) a fermé la branche du téléverseur et testé `share` sur ses propres documents, pas celle du titulaire du bien.
   - Établi comment : lecture, puis requêtes HTTP de test après `TeamMemberSuspensionService::suspend` et `AgencyMemberRemovalService::remove`.
 - Piste : juger cette branche par `bailleurEcrit` quand le porteur est un bien, et garder l'identité pour une fiche client ou un profil. Test : agent suspendu et agent retiré × lister, créer, révoquer un lien → 403 ; le bailleur du bien et le sujet d'une fiche gardent le geste.
+- Mesure (2026-12-23, 822e27c89, mesureur) : relu `DocumentPolicy::share` (la branche du titulaire passe par `landlordWrites`) et `BasePolicy::bailleurEcrit` ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs), document déposé par l'admin sur le bien saisi par l'agent → agent suspendu et agent retiré, mêmes résultats : fiche 403, liste des liens 200 avec le jeton de l'admin, création 201, téléchargement par ce lien 200, révocation du lien de l'admin 204 ; témoins qui passent partout : agent actif (branche du personnel), bailleur du bien, sujet d'une fiche client. Le constat tient en entier. Classement : A1, ADR-0031 dit que `properties.user_id` est une colonne de bailleur, lue par `BailleurDuBien`, et que l'agent suspendu ou retiré « n'est plus rien pour ces lignes » ; aucun appelant légitime ne perd le geste.
 
 ### Le lien de partage d'un document supprimé rend une erreur 500, et la page du destinataire propose de réessayer
 - Réf : P260.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:71-111`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`, `takussan-web/src/components/share/ShareReception.tsx:31-37,175-190`
 - Constat :
@@ -3881,10 +3882,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La page de réception traite 401, 410 et 404. Un 500 tombe dans l'erreur générique, avec une reprise qui ne peut pas aboutir (lu, écran non joué).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : rendre 410 quand le document n'existe plus, comme un lien révoqué ; la page sait déjà le dire. Test : lien, suppression, `show` et `download` → 410.
+- Mesure (2026-12-23, 822e27c89, mesureur) : relu `DocumentShareLinkService::validate`, le contrôleur et `ShareReception` ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs) → lien 200, `DELETE` du document 204, puis lecture 500 « Server Error », téléchargement 500, `revoked_at` nul. La page de réception n'a pas été jouée : lu, 410 mène à « Ce lien n'est plus valide », tout autre code à une erreur avec reprise. Classement : A1, le contrat existe des deux côtés (410 pour un lien qui ne vaut plus, `DocumentShareLinkTest` pour l'expiré et le révoqué, et la page qui le lit) ; ni texte ni écran neuf.
 
 ### Un compte effacé laisse « Mes pièces » intactes, et son lien de partage sert encore sa carte d'identité sous son nom
 - Réf : P260.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : sort des pièces déposées sur le compte et de leurs liens à l'effacement
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Account/AccountDeletionService.php:341-470,845-870`, `takussan-api/app/Console/Commands/PruneEndedKycPieces.php:47-62`, `takussan-api/app/Http/Requests/Api/StoreDocumentShareLinkRequest.php` (`rules`), `takussan-web/src/content/legal/privacy.ts` (§ 6)
 - Constat :
@@ -3898,10 +3900,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La politique dit les données d'identification du compte « effacées ou anonymisées » après le délai (lu, § 6).
   - Établi comment : lecture, puis dépôt et partage par HTTP, effacement par le service.
 - Piste : à l'effacement, révoquer les liens créés par le compte vers ses propres pièces, et décider du sort de celles-ci (suppression, ou conservation datée et renommée comme les pièces de profil). Test : après effacement, aucun lien du compte vers ses pièces ne répond, et aucun `Document` du compte ne porte le nom d'origine.
+- Mesure (2026-12-23, 822e27c89, mesureur) : relu `anonymize`, `endProfiles` et `PruneEndedKycPieces` (profils et dossiers d'agence seuls) ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs), compte sans profil, `id_card` déposée sur soi par HTTP, lien à cinq ans accepté (201), puis `anonymize()` → sans session, lecture 200 avec « CNI_Aminata_Diop » et téléchargement 200 ; document non supprimé, nom du document, du média et du fichier inchangés ; six ans plus tard, après `kyc:prune-ended-pieces` et `media:cleanup`, il est toujours en base. Le constat tient. Classement : V3, supprimer ou conserver ces pièces, et pour combien de temps, est une décision de conservation de données personnelles.
 
 ### Bien supprimé : les liens publics de ses documents répondent toujours, et l'agence ne peut plus les révoquer
 - Réf : P260.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : un lien public doit-il se fermer avec son bien, son bail ou sa fiche
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Policies/DocumentPolicy.php:119-141,172-178,259-268`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`
 - Constat :
@@ -3911,10 +3914,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Aucun texte ne dit si le lien doit survivre à la suppression du bien.
   - Établi comment : lecture, puis requêtes HTTP de test, trois comptes.
 - Piste : lire le porteur corbeille comprise pour lister et révoquer, et décider si un lien se ferme avec son porteur. Test : bien supprimé, un collègue révoque → 204, puis le lien rend 410.
+- Mesure (2026-12-23, 822e27c89, mesureur) : relu `share`, `agencyOf` et `validate` ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs), lien d'un admin, puis porteur supprimé → lecture et téléchargement publics 200 ; un autre admin 403 à la liste et à la révocation ; le téléverseur 200 et 204 ; le bailleur 403 et 403. Le point « à vérifier » l'est : un bail et une fiche client supprimés rendent exactement les mêmes codes. Classement : V3, aucun texte ne dit si l'accès public survit au porteur, et le correctif change qui atteint les liens d'un document au porteur supprimé, comme P257.02.
 
 ### Restaurer une ancienne version garde l'échéance de la version remplacée : une pièce qui expire dans 5 jours s'affiche valable un an
 - Réf : P260.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : échéance et vérification d'une version restaurée
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Document/DocumentVersionService.php:119-159`, `takussan-api/app/Services/Documents/DocumentExpiryReminder.php:58-75`
 - Constat :
@@ -3925,10 +3929,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La restauration ne prend pas non plus le verrou que prend l'envoi (lu) : deux gestes simultanés pourraient laisser deux versions actives (à vérifier).
   - Établi comment : lecture, puis envoi, restauration et relecture par HTTP.
 - Piste : garder l'échéance dans les propriétés de chaque version et la reposer à la restauration ; pour une version qui n'en porte pas, la vider, comme TCK-2300 à l'envoi. Prendre le même verrou. Test : le scénario ci-dessus rend 2026-12-28.
+- Mesure (2026-12-23, 822e27c89, mesureur) : relu `restoreVersion` (ni échéance, ni vérification, ni verrou) et `uploadVersion` ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs), échéance au 2026-12-28, version 2 au 2027-12-23, restauration de la version 1 → 200, version active 1, échéance rendue 2027-12-23 ; les propriétés des deux versions ne portent aucune échéance, celle d'origine est donc perdue. Les deux gestes simultanés n'ont pas été joués. Classement : V7, la décision du porteur sur P231.03 ne vise que la nouvelle version et TCK-2300 laisse la restauration de côté par écrit ; reste à choisir ce qu'affiche une version sans échéance connue (le cas de toutes celles d'aujourd'hui) et ce que devient la vérification.
 
 ### Un dépôt dont le fichier ne s'écrit pas rend 422 mais laisse le document en base, sans fichier, et un nouvel essai en crée un second
 - Réf : P260.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentController.php:192-204`
 - Constat :
@@ -3937,10 +3942,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'écran dit l'échec, la personne recommence : la ligne vide reste à côté de la bonne (déduit, à vérifier). Une panne réelle de R2 n'a pas été jouée.
   - Établi comment : lecture, puis requête HTTP de test avec un disque absent de la configuration.
 - Piste : créer la ligne et ranger le fichier dans une transaction, ou retirer la ligne si le fichier échoue. Test : disque en échec → aucun document créé.
+- Mesure (2026-12-23, 822e27c89, mesureur) : relu `DocumentController::store` (création, puis fichier, sans transaction) ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs) → disque absent de la configuration : 422 `media.file_rejected` et une ligne sans média, un second essai en laisse une seconde, la liste du bien rend deux « Titre foncier » au `file_url` nul (le point « à vérifier » l'est, côté API) ; disque configuré dont l'écriture échoue, cas non relevé par le constat : 500, et restent en base le document ET sa ligne de média, sans fichier. Panne réelle de R2 non jouée. Classement : A1, une création refusée ne doit rien créer : c'est ce que la réponse d'erreur annonce à l'appelant ; aucun choix de produit, la transaction couvre les deux cas.
 
 ### Une archive déjà préparée reste servie 24 heures même si le dossier a changé, et l'écran n'offre pas de la refaire
 - Réf : P260.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : refaire l'archive d'office, ou offrir « Préparer à nouveau »
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/documents/coffre/CoffreDeDocuments.tsx:164-188`, `takussan-api/app/Http/Controllers/Api/DocumentVaultArchiveController.php` (`store`, `index`), `takussan-api/app/Models/DocumentVaultArchive.php` (`DUREE_EN_HEURES`)
 - Constat :
@@ -3950,10 +3956,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - ADR-0099 fixe la durée de 24 h et le jugement à la construction ; il ne parle pas d'un dossier modifié depuis.
   - Établi comment : lecture des deux côtés, non joué.
 - Piste : comparer `entries_count` ou la date de l'archive au dossier affiché, et redemander quand ils diffèrent, ou offrir « Préparer à nouveau ». Test de composant : archive prête, dossier plus grand → une demande part.
+- Mesure (2026-12-23, 822e27c89, mesureur) : relu `CoffreDeDocuments`, `DocumentVaultArchiveController::store` (une demande remplace bien l'archive terminée) et ADR-0099 (§ 5 à 8 de l'amendement du 2026-11-14) ; test de composant temporaire (retiré), dossier de 41 entrées et archive prête de 12 → un clic télécharge l'ancienne archive, aucune demande ne part, et l'écran dit seulement « est prête. Elle reste disponible 24 heures ». Même forme dans `ToutTelechargerLesQuittances.tsx` (page des paiements), absente du constat (lu). Classement : V7, la durée de 24 h est décidée et le cas du dossier modifié ne l'est pas ; les deux options changent ce que voit la personne, la seconde avec un texte neuf.
 
 ### La fiche d'un document, ouverte plus de 30 minutes, garde un bouton « Télécharger » dont le lien a expiré
 - Réf : P260.08
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/queries/documents.ts:291-300`, `takussan-web/src/components/documents/DocumentDetailClient.tsx:67`, `takussan-web/src/components/documents/agence/ListeDeLAgence.tsx:350`, `takussan-api/app/Services/Media/PrivateMediaAccess.php` (`SIGNED_ROUTE_TTL_MINUTES`)
 - Constat :
@@ -3963,6 +3970,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Un retour du focus relit la fiche (réglage par défaut, lu) : le cas demande un onglet resté au premier plan. L'effet au clic est déduit, à vérifier.
   - Établi comment : lecture des trois requêtes et de leurs appelants.
 - Piste : même réglage sur `useDocumentWithVersions`, et l'ajouter au test `url-signee.tck-1024`.
+- Mesure (2026-12-23, 822e27c89, mesureur) : relu `useDocumentWithVersions` et ses deux lecteurs, dont les boutons ouvrent `document.file_url` ; test temporaire (retiré), copie de `url-signee.tck-1024` étendue à cette requête → rouge : ni `refetchInterval` ni `staleTime` propres, alors que la liste et les versions passent ; l'API signe pour 30 min (`SIGNED_ROUTE_TTL_MINUTES`). TCK-1024 l'avait écartée parce que la fiche n'affichait alors aucun lien signé depuis cette requête, ce qui n'est plus vrai. Clic sur un lien expiré non joué. Classement : A1, la règle est écrite (TCK-1024, `rafraichirAvantExpiration`) et il ne reste qu'à l'appliquer à cette requête.
 
 ### Petites améliorations du partage et de la publication des documents
 - Réf : P260.09
