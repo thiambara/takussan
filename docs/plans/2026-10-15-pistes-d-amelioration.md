@@ -5812,7 +5812,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'agent qui a saisi le bien conteste l'état des lieux au nom du bailleur, même après avoir quitté l'agence
 - Réf : P273.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3261 — reste : le sort du bailleur bloqué dans l'agence, qui conteste encore, est un choix du porteur
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Policies/InventoryPolicy.php:60-71`, `takussan-api/app/Services/Inventory/GestesDeLEtatDesLieux.php:44`, `takussan-api/app/Services/Model/InventoryService.php:151-167`
 - Constat :
@@ -5825,6 +5825,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : juger la branche du bailleur par `BailleurDuBien::est($user, $lease->landlord_id, $lease->agency_id)`. Tests : agent créateur, en poste puis retiré → 403 et `abilities.dispute` faux ; bailleur et locataire → 200. Le sort du bailleur bloqué est un choix du porteur.
 - Mesure (2026-12-23, f4cd5cbfe, mesureur) : relu `InventoryPolicy::dispute` (compare `leases.landlord_id` à l'appelant, sans `BailleurDuBien`), `GestesDeLEtatDesLieux`, `InventoryService::dispute` et `LandlordSignatory::isLandlord` ; test temporaire (retiré ; requêtes HTTP, base de test, charge 7 à 9 sur 8 cœurs), état des lieux signé dont le bail nomme l'agent créateur → en poste, fiche 200, `abilities.dispute` vrai, contestation 200 ; retiré de l'agence, fiche 403, bail 403, contestation 200, statut `disputed`, pièces et notes dans la réponse ; bailleur bloqué, `update` faux, `dispute` vrai, contestation 200. `SELECT` en base de dev : 78 baux d'agence sur 344 nomment un compte sans profil propriétaire. Le constat tient en entier. Correctif attendu : la branche du bailleur de `dispute` passe par `BailleurDuBien::est(…, landlord_id, agency_id du bail)` ; l'agent créateur, en poste ou retiré, reçoit 403 et `abilities.dispute` faux ; locataire, bailleur et bail sans agence inchangés. Le bailleur bloqué garde le geste, comme aujourd'hui : son sort reste au porteur, en reste de la piste. Classement : A1, ADR-0031 (amendement du 2026-10-25, D1) impose `BailleurDuBien` à tous les lecteurs de `leases.landlord_id` et dit que l'agent actif n'est pas le bailleur de ce qu'il a saisi, et ADR-0098 § 7 refuse la contestation au personnel : aucun appelant légitime ne perd le geste.
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit avant correctif : agent créateur en poste, `abilities.dispute` vrai → la branche du bailleur de `InventoryPolicy::dispute` passe par `BailleurDuBien::est()` sur l'agence du bail ; agent en poste ou retiré 403, bailleur bloqué et bailleur sans agence 200 ; `InventoryDisputeAuthorizationTest` : 1 rouge puis 8 verts, 2 ablations rouges.
 
 ### Tout agent de l'agence publie un lien public vers les statuts joints à la demande de passage en agence, que la fiche lui refuse
 - Réf : P273.04
