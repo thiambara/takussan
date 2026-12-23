@@ -17,6 +17,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CONTENU_PRINCIPAL_ID } from '@/components/shared/contenu-principal';
 import { ApiError } from '@/lib/api';
 import { withIntl } from '@/test/intl';
 import type { Inventory, InventoryRoom } from '@/types/inventory';
@@ -215,6 +216,33 @@ describe('TCK-2647 — enregistrer avant d’avancer, et reprendre (AC5)', () =>
       const { unmount } = ouvrir(brouillon({ rooms: [piece('Séjour', true), piece('Cuisine', false), piece('Chambre 1', false)] }), demandee);
       expect(titreDeLaPiece()).toBe('Cuisine');
       unmount();
+    }
+  });
+
+  // TCK-3137 (P259.03) — sous `md`, c'est le document qui défile (ADR-0134) ; au bureau, le `<main>`.
+  it('changer de pièce, par « Pièce suivante » ou par la flèche, remonte ce qui défile : le document et le `<main>`', async () => {
+    const user = userEvent.setup();
+    let y = 0;
+    const haut = (o: ScrollToOptions) => void (y = o.top ?? y);
+    vi.stubGlobal('scrollTo', haut);
+    const main = document.createElement('main');
+    main.id = CONTENU_PRINCIPAL_ID;
+    main.scrollTo = ((o: ScrollToOptions) => void (main.scrollTop = o.top ?? 0)) as typeof main.scrollTo;
+    document.body.append(main);
+    try {
+      ouvrir(brouillon());
+      y = 305;
+      main.scrollTop = 305;
+      await user.click(screen.getByRole('button', { name: /Pièce suivante : Cuisine/ }));
+      await waitFor(() => expect(titreDeLaPiece()).toBe('Cuisine'));
+      expect([y, main.scrollTop]).toEqual([0, 0]);
+
+      y = 201;
+      await user.click(screen.getByRole('button', { name: 'Pièce précédente' }));
+      expect(titreDeLaPiece()).toBe('Séjour');
+      expect(y).toBe(0);
+    } finally {
+      main.remove();
     }
   });
 

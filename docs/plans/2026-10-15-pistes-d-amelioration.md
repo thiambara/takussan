@@ -3775,7 +3775,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### État des lieux au téléphone : « Pièce suivante » ouvre la pièce sans remonter, là où la précédente était défilée
 - Réf : P259.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3137
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:141-145`
 - Constat :
@@ -3786,10 +3786,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : l'écran réel dans la coque, l'appel rejoué dans Chrome ; l'enchaînement de deux pièces n'a pas été joué.
 - Piste : remonter ce qui défile vraiment, document ou `<main>`, par une aide partagée. Garde : au téléphone, changer de pièce remonte le document.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `allerA` et ses deux appelants ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), `InventoryDetail` sur un brouillon de trois pièces, page défilée au bout, puis « Pièce suivante » réellement touché → le `PATCH` part, le titre passe de « Séjour » à « Cuisine » et `scrollY` reste à 201 (305 en 360 × 740) ; la flèche « pièce précédente », jouée à 390 × 844, laisse aussi 201. L'enchaînement que l'explorateur n'avait pas joué est donc établi. Classement : A1, le code demande déjà la remontée en haut à chaque changement de pièce, il vise seulement le `<main>` qui ne défile plus sous `md` depuis ADR-0134.
+- Mesure (2026-12-23, a8cea9543, implementeur) : test de « Pièce suivante » puis de la flèche sur `ParcoursDeTerrain` → avant correctif, la position du document reste à 305 quand la pièce change, le `<main>` seul revient à 0. Après, `remonterEnHaut()` remonte les deux ; ablation de chacun des deux appels : rouge à chaque fois.
 
 ### État des lieux au téléphone : l'en-tête de la pièce colle 56 px trop bas, et la page défile dans la bande laissée au-dessus
 - Réf : P259.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3139
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:356-357`, `takussan-web/src/components/layout/AppShell.tsx:247-254`, `takussan-web/src/app/globals.css:376-378`
 - Constat :
@@ -3800,10 +3801,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : `InventoryDetail` réel, brouillon de trois pièces, dans la coque.
 - Piste : `--haut-colle` à 0 quand la coque ne rend pas d'en-tête (`:has([data-slot="en-tete-mobile"])`). Garde : la règle dans `CoqueHauteur.test.tsx`, et l'en-tête de la pièce à 0.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `ParcoursDeTerrain.tsx`, `AppShell.tsx` et `globals.css` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) → aucun en-tête de coque dans le document, `--haut-colle` à 3,5 rem, en-tête de la pièce de 56 à 129 px, à l'ouverture comme page défilée, aux deux tailles ; page défilée de 150 px, la zone des photos se voit au-dessus de lui (capture). Le récapitulatif à signer, lui, garde l'en-tête de la coque : il n'est pas touché. Classement : A1, ADR-0134 § 2 définit `--haut-colle` comme la hauteur de l'en-tête visible, 0 quand il n'y est pas.
+- Mesure (2026-12-23, a8cea9543, implementeur) : `AppShell` montée sur une route d'état des lieux avec `conversation` déclarée, et banc Chrome temporaire (retiré, coque réduite, CSS du dépôt, 390 × 844 et 360 × 740) → avant correctif, la règle des 3,5 rem s'applique sans en-tête et la pièce colle à 56 px. Après, elle colle à 0, et reste à 56 quand la coque a son en-tête ; ancienne règle remise : le test rougit.
 
 ### Sous une barre d'action plus haute que 69 px, la fin de la page reste cachée : note d'une pièce, mention d'une signature, récapitulatif d'un bail
 - Réf : P259.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3141
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/globals.css:400-402,697-720`, `takussan-web/src/components/ui/barre-d-action.tsx:29-32`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:382-401`, `takussan-web/src/components/inventory/terrain/RecapEtSignatures.tsx:266-280`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1327-1332`
 - Constat :
@@ -3817,6 +3819,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : les deux écrans d'état des lieux réels ; pour le bail, sa barre recopiée dans une page d'essai.
 - Piste : faire publier sa hauteur réelle à `BarreDAction`, comme la barre de sélection, la valeur écrite restant le repli. Garde : une barre à deux lignes pose sa hauteur dans `--barre-d-action-hauteur`.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `globals.css`, `barre-d-action.tsx` et `BarreDeSelectionDeLaCoque.tsx` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), page défilée au bout → parcours : barre de 108 à 109 px pour 69 réservés, le champ de note finit 19 px dessous, aux deux tailles ; récapitulatif à signer : la mention finit 23 px dessous, aux deux tailles ; dernière étape du bail, jouée cette fois sur le vrai formulaire : barre de 129 px pour 73 réservés, le formulaire passe 32 px dessous, mais 24 sont sa marge vide, et c'est la dernière ligne sur les garants qui perd 8 px, pas le récapitulatif lui-même. Le constat tient, moins fort pour le bail. Classement : A1, ADR-0134 § 2 veut que le `<main>` réserve la hauteur de la barre d'action, et la barre de sélection publie déjà la sienne.
+- Mesure (2026-12-23, a8cea9543, implementeur) : banc Chrome temporaire (retiré : vraie `BarreDAction` dans une coque réduite, CSS du dépôt, 390 × 844 et 360 × 740) → avant correctif, sous une barre de 109 px, les 40 derniers px de la page restent cachés. Après, la barre publie 109 px et le dernier champ finit au ras d'elle ; à 69 px, rien ne change. Les écrans du bail et des signatures n'ont pas été rejoués. Test de la hauteur publiée, suivie et retirée ; sans la publication : rouge.
 
 ### Sur trois écrans pleins sans barre d'action, l'en-tête et son « ✕ » s'effacent sans la pastille qui les rappelle
 - Réf : P259.06
@@ -3835,7 +3838,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Refermer une feuille du bas efface l'en-tête et la barre d'onglets, sans que personne n'ait défilé
 - Réf : P259.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3143
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/hooks/useVerrouDeDefilement.ts:75-92`, `takussan-web/src/components/layout/useEffacementDesBarres.ts:113-137`
 - Constat :
@@ -3846,6 +3849,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : ouverture, attente, fermeture, état lu sur `<html>`.
 - Piste : ignorer le défilement que le verrou produit (`ATTRIBUT_POSITION_VERROUILLEE` et `positionVerticale()` existent déjà). Garde : ouvrir puis refermer laisse les barres dans leur état.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu les deux crochets ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) à 390 × 844 seulement, vraie `FeuilleDuBas` sur `/app/leases`, page à 600 px, barres visibles → feuille ouverte, `scrollY` vaut 0 ; 200 ms après la fermeture, `data-barres-effacees` est posé et l'en-tête sort (de −56 à 0 à la fin) ; témoin sans feuille, même position et même attente : barres toujours visibles. Le point laissé « à vérifier » est joué : un bouton de l'en-tête qui avait le focus à l'ouverture le retrouve, dans une barre sortie de l'écran. `PanneauDroit` pose le même verrou (lu). Classement : A1, ADR-0134 § 3 n'efface les barres qu'au défilement vers le bas ou après 2,5 s de repos, et `useVerrouDeDefilement` publie déjà la position réelle à lire.
+- Mesure (2026-12-23, a8cea9543, implementeur) : les deux crochets réels dans un banc Chrome temporaire (retiré, page à 600 px, 390 × 844 et 360 × 740) → avant correctif, barres effacées 200 ms après la fermeture. Après, visibles à 200 ms puis parties au repos, et des barres déjà effacées le restent, feuille ouverte comme refermée. Trois tests avec le vrai verrou ; sans la garde, deux rougissent, sans la position réelle à l'abonnement, le troisième.
 
 ## Angle 260 — Coffre de documents
 

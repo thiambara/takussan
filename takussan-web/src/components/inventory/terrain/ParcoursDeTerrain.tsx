@@ -10,7 +10,7 @@ import { FilDAriane } from '@/components/console/PageHeader';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import { PagePleineLargeur } from '@/components/layout/PagePleineLargeur';
 import { BoutonFlecheDeRetour } from '@/components/navigation-publique/FlecheDeRetour';
-import { CONTENU_PRINCIPAL_ID } from '@/components/shared/contenu-principal';
+import { remonterEnHaut } from '@/components/shared/contenu-principal';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -141,7 +141,7 @@ function Parcours({
   const allerA = (i: number) => {
     setCourant(i);
     setEchec(false);
-    document.getElementById(CONTENU_PRINCIPAL_ID)?.scrollTo({ top: 0 });
+    remonterEnHaut();
   };
 
   const pieceSuivante = async () => {
