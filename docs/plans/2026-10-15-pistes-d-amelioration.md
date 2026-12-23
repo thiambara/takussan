@@ -5354,7 +5354,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le champ qu'on remplit reste sous le clavier dans un dialogue ou une feuille du bas : il est ramené en vue avant que la surface ait fini de rétrécir
 - Réf : P270.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/fenetre.ts:184-194`, `takussan-web/src/components/ui/dialog.tsx:73-74`, `takussan-web/src/components/ui/feuille-du-bas.tsx:117-120`, `takussan-web/src/components/ui/sheet.tsx:108`, `takussan-web/src/app/[locale]/(public)/properties/[slug]/components/PropertyVisitDialog.tsx`
 - Constat :
@@ -5369,10 +5369,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les tests de TCK-3149 jouent sous jsdom, sans transition ni géométrie (lu).
   - À vérifier sur un téléphone : le navigateur peut ramener le champ en vue de lui-même.
 - Piste : borner la transition de ces surfaces à ce qu'elles animent vraiment, ou aucune en saisie (`saisie:transition-none`), dans les primitives. Garde : aucune surface qui monte `SuiviDeLaFenetre` n'anime sa hauteur ni sa place en saisie.
+- Mesure (2026-12-23, 53826ffcb, mesureur) : relu `fenetre.ts` (un seul `scrollIntoView` par changement de `--vue-h`) et les quatre primitives, inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), clavier de 336 px, relevé 900 ms après → `transition-property` vaut `all` partout ; e-mail de la visite de 404 à 444, pour un pied qui commence à 431 (390 × 844) et à 327 (360 × 740, champ entièrement caché) ; son message de 703 à 767 et de 599 à 663, pour un clavier à 508 et à 404 ; septième champ de `FeuilleDuBas` de 556 à 596 aux deux tailles ; message du contact de 374 à 440, visible à 390, 36 px cachés à 360. Transition retirée, tous finissent au-dessus du pied ou du clavier. Le constat tient, avec une correction : `PanneauDroit` est touché aussi, son neuvième champ d'essai va de 712 à 752 pour un pied à 435 (627 à 667 pour 331), et de 395 à 435 (291 à 331) sans transition. Pas de champ caché dans la `Sheet` essayée, qui porte la même transition. Le comportement d'un vrai téléphone reste à voir. Classement : A1, ADR-0133 (§ 6, 7 et 11) écrit que le champ focalisé est ramené en vue ; seule la transition de hauteur et de place en saisie change, dans les quatre primitives, `PanneauDroit` compris.
 
 ### Réservation au téléphone : le code SMS se tape avec « Confirmer et envoyer la demande » caché sous le clavier
 - Réf : P270.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : la forme de la barre du tunnel en saisie n'est écrite nulle part
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/bookings/BookingTunnel.tsx:658,690-700,823-829`, `takussan-web/src/lib/navigation/barre-publique.ts` (`PREMIERS_SEGMENTS_SANS_BARRE`)
 - Constat :
@@ -5381,10 +5382,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le champ du code prend le focus de lui-même, au-dessus d'un pavé numérique (lu) : le visiteur doit refermer le clavier pour trouver le bouton.
   - ADR-0133 demande à un formulaire plein écran hors de la coque d'entrée de s'abonner. La connexion par téléphone, même geste, pose son bouton sur le clavier (lu, `BoutonCollant`).
 - Piste : abonner le tunnel, et poser sa barre basse sur le clavier en saisie (`saisie:`). Garde : un test du tunnel, saisie ouverte.
+- Mesure (2026-12-23, 53826ffcb, mesureur) : relu `BookingTunnel.tsx` (`BarreBasse` en `sticky bottom-0`, aucun abonnement) et `barre-publique.ts` (`bookings` sans barre d'onglets), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), `phone_login` ouvert, clavier de 336 px → `data-saisie` jamais posé ; « Recevoir le code » de 780 à 828 pour un clavier à 508 (676 à 724 pour 404) ; code demandé, le champ `booking-code` a le focus et « Confirmer et envoyer la demande » est de 766 à 814 (662 à 710), page défilée au bout comprise, et actif une fois les six chiffres saisis. Le constat tient. Classement : V7, ADR-0133 demande à un tel écran de s'abonner, mais son profil « formulaire plein écran » ne nomme que la coque d'entrée et `WizardShell` ; poser la seule barre sur le clavier, prix compris, ou caler tout le cadre est un choix.
 
 ### Un message sans compte refusé ne le dit que dans un toast, affiché sous le clavier
 - Réf : P270.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : où dire le refus, et la place de tous les toasts en saisie
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/public/AnonymousLeadDialog.tsx:134-148`, `takussan-web/src/components/ui/toast.tsx` (`Toaster`), `takussan-web/src/app/globals.css:694-740` (`--toast-bas`)
 - Constat :
@@ -5394,10 +5396,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - À vérifier sur un téléphone : toucher le bouton peut fermer le clavier avant la réponse. Safari laisse d'ordinaire le focus au champ, Chrome Android le déplace.
   - Tout toast levé pendant une saisie est au même endroit (lu), `/app` compris.
 - Piste : dire le refus dans le dialogue, au-dessus du bouton, comme le signalement et la demande de visite ; et ajouter `--clavier` à `--toast-bas` en saisie. Garde : un refus de l'API s'affiche dans le dialogue.
+- Mesure (2026-12-23, 53826ffcb, mesureur) : relu `AnonymousLeadDialog.tsx` (échec : `toast.add` seul) et `--toast-bas` (aucun terme `--clavier`), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), formulaire rempli, envoi refusé, clavier de 336 px laissé ouvert → dialogue toujours ouvert, raison absente de son texte, et lue dans le toast de 796 à 816 pour un clavier à 508 (692 à 712 pour 404). Le constat tient ; que le toucher du bouton ferme le clavier reste à voir sur un téléphone. Classement : V7, la demande de visite dit son refus dans la boîte, mais le guide de design ne fixe la place du toast que hors saisie ; garder ou retirer le toast, et remonter tous ceux de l'application, `/app` compris, est un choix visible.
 
 ### Le tiroir des filtres ne suit pas le clavier : « Voir N biens » passe dessous pendant qu'on tape un budget
 - Réf : P270.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : passer le tiroir par `FeuilleDuBas` ou le régler à part
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/search/FilterSidebar.tsx:1173-1192`, appelé par `takussan-web/src/components/property/PropertiesDiscoveryPage.tsx:505` et `takussan-web/src/components/public/fiche/RechercheDuPortefeuille.tsx:287`
 - Constat :
@@ -5406,10 +5409,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le budget se saisit au pavé numérique, et ne s'applique qu'en quittant le champ ou par Entrée (lu).
   - Sur la fiche d'une agence ou d'un agent, la barre d'onglets n'est pas montée (lu) : l'écran n'y est même pas abonné à la mesure.
 - Piste : passer le tiroir par `FeuilleDuBas`, en gardant son retour arrière (TCK-556), ou lui donner le même réglage et l'abonnement. À faire après P270.01, dont il hériterait. Garde : le tiroir tient dans la fenêtre visible en saisie.
+- Mesure (2026-12-23, 53826ffcb, mesureur) : relu `TiroirMobile` (`FilterSidebar.tsx`, `max-h-[90dvh]`, aucun variant `saisie:`), inchangé ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), un montant en cours de frappe, clavier de 336 px → « Voir 48 biens » de 780 à 828 pour un clavier à 508 (676 à 724 pour 404), avec ou sans abonnement à la mesure ; sans abonné, `data-saisie` n'est pas posé. Le tiroir va de 84 à 844, puis de 74 à 740. Le champ, lui, reste visible (305 à 345). Le constat tient. Classement : V7, la piste laisse deux voies, et `FeuilleDuBas` change la forme du tiroir (en-tête, poignée, panneau latéral dès `md`, quand le tiroir y est centré).
 
 ### Document partagé protégé : « Ouvrir le document » est 320 px sous le champ du mot de passe, donc sous le clavier
 - Réf : P270.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : poser la barre sur le clavier, ou le bouton sous le champ
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/share/ShareReception.tsx:189-228`, `takussan-web/src/components/lien-public/BasDeLien.tsx:21-25`
 - Constat :
@@ -5418,10 +5422,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La touche Entrée envoie quand même le formulaire (lu : bouton relié par `form`).
   - `BasDeLien` sert six écrans par lien ; celui-ci est le seul où l'on tape juste avant d'employer sa barre (lu).
 - Piste : poser `BasDeLien` sur le clavier en saisie et abonner la page, ou rendre le bouton sous le champ. Garde : un test de la page protégée, saisie ouverte.
+- Mesure (2026-12-23, 53826ffcb, mesureur) : relu `ShareReception.tsx` (`autoFocus`, bouton relié par `form` dans `BasDeLien`) et `BasDeLien.tsx` (`sticky bottom-0`), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), vraie page `/fr/share/…`, lecture du lien en 401, clavier de 336 px → le champ a le focus dès l'arrivée, de 309 à 349 ; « Ouvrir le document » de 672 à 720 pour un clavier à 508 (568 à 616 pour 404) ; document de la hauteur de l'écran, donc rien à défiler ; `data-saisie` absent. Six écrans emploient `BasDeLien` (`grep`). L'envoi par Entrée est lu, non joué. Le constat tient. Classement : V7, la piste propose deux dispositions, et TCK-2514 a posé ce bouton sous le pouce.
 
 ### Téléphone couché et tablette : les dialogues et les feuilles du site public ignorent le clavier dès 768 px de large
 - Réf : P270.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V6 : ADR-0133 § 11 écrit que rien ne change dès `md`
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/ui/dialog.tsx:74`, `takussan-web/src/components/ui/sheet.tsx:120-127`, `takussan-web/src/components/lien-public/FeuilleDeLien.tsx:35-55`
 - Constat :
@@ -5433,13 +5438,15 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - `FeuilleDeLien` reste une feuille du bas jusqu'à 1024 px (lu). Sur une tablette de 820 × 1180, clavier de 400 px, donc à 780 (mesuré) : la feuille va de 765 à 1180, champs et bouton compris, presque toute sous le clavier.
   - Les hauteurs de clavier de ces deux formats sont supposées, non relevées sur un appareil.
 - Piste : borner le réglage sur le clavier mesuré plutôt que sur la largeur (il ne joue déjà qu'en saisie tactile), ou étendre la borne à `lg` ; amendement d'ADR-0133. Garde : la feuille de lien porte son réglage à toute largeur où elle est une feuille.
+- Mesure (2026-12-23, 53826ffcb, mesureur) : relu `dialog.tsx`, `sheet.tsx` (`max-md:saisie:`) et `FeuilleDeLien.tsx` (feuille sous `lg`), inchangés ; banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs) → `data-saisie` est posé, mais aucune surface ne bouge. À 844 × 390, clavier supposé de 210 px, donc à 180 : contact, message de 194 à 258 et bouton de 318 à 358 (champ focalisé par script) ; visite, e-mail de 257 à 297 et bouton de 314 à 358 ; `FeuilleDeLien` à trois champs d'essai, bouton de 326 à 374. À 820 × 1180, clavier supposé à 780 : la feuille va de 779 à 1180, tout entière dessous. Le constat tient, à des positions de champ près ; la feuille « Publier » de la réclamation n'a pas été rejouée elle-même, et la hauteur de ces claviers reste supposée. Classement : V6, l'ADR borne ce réglage à `md` ; l'étendre demande un amendement, comme la piste l'écrit.
 
 ### Petites améliorations
 - Réf : P270.07
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `docs/adr/0133-une-mesure-de-la-fenetre-et-le-mode-saisie-des-formulaires-plein-ecran.md:64`, `takussan-web/src/lib/fenetre.ts:12,21,84-85,101-112`, `takussan-web/src/components/entree/useDecalageDuClavier.ts:8-9`, `takussan-web/src/components/auth/BoutonCollant.tsx:24`
 - Constat :
   - ADR-0133 § 2 et `fenetre.ts` disent que le clavier d'Android réduit la fenêtre de mise en page. `useDecalageDuClavier.ts` dit l'inverse pour Chrome depuis la version 108 (lu), et la note de Chrome sur ce changement lui donne raison (recherche web : https://developer.chrome.com/blog/viewport-resize-behavior). La formule reste juste, mais les défauts de cet angle touchent donc aussi Chrome Android, pas seulement l'iPhone.
   - Un agrandissement au pincement est pris pour un clavier. `BoutonCollant` seul, sans champ actif, agrandi 1,6 fois par un vrai geste dans Chrome (mesuré) : `--clavier` passe à 279 px, et le bouton remonte de 800 à 529, sur le texte qu'on agrandit. La mesure ne lit pas `visualViewport.scale` (lu). Sont concernés la connexion et les invitations (lu).
 - Piste : corriger les deux phrases ; ne pas compter de clavier quand `visualViewport.scale` dépasse 1 sans champ actif, avec un cas dans `fenetre.tck-2988.test.tsx`.
+- Mesure (2026-12-23, 53826ffcb, mesureur) : relu ADR-0133 § 2, l'en-tête de `fenetre.ts` et `useDecalageDuClavier.ts` → les deux premiers disent que le clavier d'Android réduit la fenêtre de mise en page, le troisième dit l'inverse depuis Chrome 108, et la note de Chrome citée le confirme (page relue). Pincement : banc temporaire (retiré : composants réels servis par `next dev`, API doublée, Chrome sans fenêtre en tactile, clavier simulé, aucun téléphone ; charge 7 à 12 sur 8 cœurs), 390 × 844, `BoutonCollant` seul, aucun champ actif, geste synthétisé à 1,6 → `visualViewport.height` passe de 844 à 528, `--clavier` de 0 à 242 px, et le bouton remonte de 776 à 542. Le constat tient ; la valeur dépend du point pincé (279 px au constat). À savoir : `BoutonCollant` lit `cache`, par `useDecalageDuClavier`, et non `--clavier` ; le correctif doit donc couvrir les deux. Classement : A6 pour les deux phrases, et A1 pour le pincement, le contrat écrit de `--clavier` étant « ce que le clavier cache en bas ».
