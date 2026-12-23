@@ -240,6 +240,18 @@ class AdminAiEvaluationsTest extends TestCase
         $this->putJson('/api/admin/ai/roles/extraction', ['chain' => [['provider' => 'anthropic', 'model' => 'modele-b']]])->assertOk();
     }
 
+    /** P274.10 — ce que l'affectation refuse, l'évaluation le refuse aussi, avant de créer quoi que ce soit. */
+    public function test_a_provider_that_cannot_play_the_role_is_not_evaluated(): void
+    {
+        $this->actingAsRole('super_admin');
+        config(['ai.providers.voyageai.key' => 'cle-de-test', 'ai.providers.voyageai.training_opt_out' => true, 'ai.pricing.voyageai' => ['modele-v' => ['input' => '1', 'output' => '0', 'cache_read' => '0', 'cache_write' => '0']]]);
+
+        $this->postJson('/api/admin/ai/evaluations', ['role' => 'extraction', 'provider' => 'voyageai', 'model' => 'modele-v'])
+            ->assertStatus(422)->assertJsonPath('code', 'ai.provider_role_mismatch');
+
+        $this->assertSame(0, AiEvaluationRun::query()->count());
+    }
+
     /** P274.09 — une réponse coupée est payée : le rapport et le total égalent la somme du journal. */
     public function test_the_cost_of_an_unusable_answer_is_in_the_report_and_the_total(): void
     {
