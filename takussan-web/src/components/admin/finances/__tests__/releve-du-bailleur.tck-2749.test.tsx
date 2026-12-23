@@ -28,7 +28,9 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ token: 't', user: { id: 2, roles: etat.roles, agency_id: 1 } }) }));
 
-vi.mock('@/lib/queries/agency-reporting', () => ({
+// Le vrai `payments.ts` (plus bas) lit `agencyReportingKeys` dès son chargement : seul le hook est remplacé.
+vi.mock('@/lib/queries/agency-reporting', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/queries/agency-reporting')>()),
   useFinanceSummary: () => ({ data: undefined, isLoading: false, error: null }),
 }));
 vi.mock('@/lib/queries/payments', async (importOriginal) => ({

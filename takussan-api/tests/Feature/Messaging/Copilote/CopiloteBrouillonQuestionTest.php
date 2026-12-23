@@ -2,14 +2,18 @@
 
 namespace Tests\Feature\Messaging\Copilote;
 
+use App\Jobs\Copilote\DemanderAuCopilote;
+use App\Models\AiCall;
 use App\Models\AiSuggestion;
 use App\Models\Commitment;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Support\TempsReel\TempsReel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\SceneDuCopilote;
 use Tests\TestCase;
 
@@ -107,6 +111,69 @@ final class CopiloteBrouillonQuestionTest extends TestCase
         $this->sortieDuModele = null;
         $this->demander('brouillon', [])->assertStatus(202);
         $this->assertSame('prete', $this->etatDuCopilote($this->auteur)->json('data.sortes.brouillon.statut'));
+    }
+
+    /** TCK-3161 (P261.06) — au-delà de 300 messages, la coupe se dit au modèle et se garde ; le brouillon ne change pas. */
+    public function test_un_fil_plus_long_que_la_lecture_dit_sa_coupe_a_la_question_et_pas_au_brouillon(): void
+    {
+        $premier = $this->ecrireDesMessages(300, $this->locataire);
+        $this->demander('question', ['question' => 'Quel loyer ?'])->assertStatus(202);
+        $this->assertStringNotContainsString('ne sont pas fournis', $this->entreesRecues[0]);
+        $complete = $this->derniere('fil.question')->proposal;
+        $this->assertSame([300, (int) $premier->id, false], [$complete['messages_lus'], $complete['premier_message_lu_id'], $complete['plus_anciens_non_lus']]);
+
+        $this->ecrireDesMessages(1, $this->locataire);
+        $this->demander('question', ['question' => 'Quel loyer ?'])->assertStatus(202);
+        $consigne = strstr($this->entreesRecues[1], 'Des messages plus anciens', false);
+        $this->assertNotFalse($consigne);
+        $this->assertStringContainsString('ne sont pas fournis', $consigne);
+        $this->assertStringContainsString('300 derniers', $consigne);
+        $coupee = $this->derniere('fil.question')->proposal;
+        $deuxieme = (int) Message::query()->where('conversation_id', $this->fil->id)->where('id', '>', $premier->id)->min('id');
+        $this->assertSame([300, $deuxieme, true], [$coupee['messages_lus'], $coupee['premier_message_lu_id'], $coupee['plus_anciens_non_lus']]);
+        $this->assertSame(2, (int) AiCall::query()->latest('id')->value('prompt_version'));
+
+        $this->demander('brouillon', [])->assertStatus(202);
+        $this->assertStringNotContainsString('ne sont pas fournis', $this->entreesRecues[2]);
+        $this->assertArrayNotHasKey('messages_lus', $this->derniere('fil.brouillon')->proposal);
+    }
+
+    /** TCK-3165 (P261.11) — une seconde question ne se perd plus en silence ; un second brouillon attend le premier. */
+    public function test_une_question_pendant_une_autre_est_refusee_sans_second_job(): void
+    {
+        $this->ecrireUnMessage('Bonjour', $this->locataire);
+        Queue::fake();
+
+        $this->demander('question', ['question' => 'Première ?'])->assertStatus(202);
+        $this->demander('question', ['question' => 'Seconde ?'])->assertStatus(409)->assertJsonPath('code', 'copilote.question_en_cours');
+        $this->demander('brouillon', [])->assertStatus(202);
+        $this->demander('brouillon', [])->assertStatus(202)->assertJsonPath('data.statut', 'en_cours');
+
+        Queue::assertPushed(DemanderAuCopilote::class, 2);
+        Queue::assertPushed(DemanderAuCopilote::class, fn (DemanderAuCopilote $job) => ($job->demande['question'] ?? null) === 'Première ?');
+    }
+
+    /** TCK-3165 — l'agence (ou la configuration) coupe l'assistant entre la demande et le job : rien ne part. */
+    #[TestWith(['agence'])]
+    #[TestWith(['plateforme'])]
+    public function test_un_assistant_coupe_avant_le_job_ne_transmet_rien(string $portee): void
+    {
+        $this->ecrireUnMessage('Bonjour', $this->locataire);
+        Queue::fake();
+        $this->demander('question', ['question' => 'Quoi ?'])->assertStatus(202);
+        /** @var DemanderAuCopilote $job */
+        $job = Queue::pushed(DemanderAuCopilote::class)->sole();
+
+        if ($portee === 'agence') {
+            $this->agence->forceFill(['settings' => ['copilot_enabled' => false] + (array) $this->agence->settings])->save();
+        } else {
+            config(['ai.copilote.actif' => false]);
+        }
+        app()->call([$job, 'handle']);
+
+        $this->assertSame([], $this->entreesRecues);
+        $this->assertSame(0, AiCall::query()->count());
+        $this->assertSame($portee, $this->etatDuCopilote($this->auteur)->json('data.sortes.question.portee'));
     }
 
     public function test_la_question_est_requise_et_bornee_le_ton_ferme(): void

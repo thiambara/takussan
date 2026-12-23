@@ -2,7 +2,9 @@
 
 namespace App\Services\Ai;
 
+use App\Ai\Agents\FilResume;
 use App\Ai\Agents\SocleAgent;
+use App\Jobs\Copilote\TranscrireLaNoteVocale;
 use App\Models\AiCall;
 use App\Models\AiUsageSetting;
 use App\Models\Enums\AiCallOutcome;
@@ -47,7 +49,7 @@ final class AiGateway
     /** Délai d'un appel d'embeddings : un lot tient sous le `$timeout` du job (`EmbedRadarListings`). */
     private const EMBEDDING_TIMEOUT_SECONDS = 30;
 
-    /** TCK-2976 — délai d'un appel de transcription (60 s d'audio au plus, ADR-0038) : la chaîne tient sous le `$timeout` du job. */
+    /** TCK-2976 — délai au plus d'un appel de transcription (60 s d'audio au plus, ADR-0038) : {@see self::transcriptionTimeout()}. */
     private const TRANSCRIPTION_TIMEOUT_SECONDS = 30;
 
     /** TCK-2976 — la langue imposée à toute transcription : le français (le wolof est en pause). */
@@ -365,6 +367,7 @@ final class AiGateway
         }
 
         $last = null;
+        $timeout = self::transcriptionTimeout(count($chain));
         foreach ($chain as $rank => $link) {
             $refusal = $this->providers->refusalCode($link->provider);
             if ($refusal !== null) {
@@ -378,7 +381,7 @@ final class AiGateway
             try {
                 $response = $this->withoutFollowingRedirects(fn () => Transcription::of($audio)
                     ->language(self::TRANSCRIPTION_LANGUAGE)
-                    ->timeout(self::TRANSCRIPTION_TIMEOUT_SECONDS)
+                    ->timeout($timeout)
                     ->generate($link->provider, $link->model));
             } catch (AiUnavailable $e) {
                 $this->journal($usage, $request, $this->linkColumns($link) + [
@@ -430,6 +433,17 @@ final class AiGateway
         }
 
         throw new AiUnavailable('ai.providers_unavailable', $last);
+    }
+
+    /**
+     * TCK-3163 — le délai d'UN maillon : le budget d'appel du job, moins l'attente de nouvelle tentative du SDK, partagé
+     * entre les maillons, comme {@see FilResume::timeout()}. Un job tué par son `$timeout` n'écrit rien et ne signale rien.
+     */
+    private static function transcriptionTimeout(int $links): int
+    {
+        $share = intdiv(TranscrireLaNoteVocale::AI_CALL_BUDGET_SECONDS - FilResume::SDK_RETRY_WAIT_SECONDS * $links, $links);
+
+        return max(FilResume::MIN_TIMEOUT_SECONDS, min(self::TRANSCRIPTION_TIMEOUT_SECONDS, $share));
     }
 
     /** @param  array<int, array<float>>  $vectors */

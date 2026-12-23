@@ -26,7 +26,6 @@ import { lienDExportDuRegistre } from '@/lib/queries/exports';
 import { usePaymentsHistory } from '@/lib/queries/payments';
 import { useResumeDesImpayes } from '@/components/admin/finances/impayes/Impayes';
 import { useRelanceDemandeeParLAdresse } from '@/components/admin/finances/impayes/relance-de-l-adresse';
-import { ApiError } from '@/lib/api';
 
 interface AdminFinancesClientProps {
   /**
@@ -111,8 +110,8 @@ export function AdminFinancesClient({ canViewFinances, canEmitFinances, rapproch
     mois,
     periodeDansLUrl,
     synthese: donnees,
-    syntheseEnCours: synthese.isLoading,
-    syntheseRefusee: synthese.error instanceof ApiError && synthese.error.status === 403,
+    erreurDeLaSynthese: donnees ? null : synthese.error,
+    relireLaSynthese: () => void synthese.refetch(),
     gestes,
     rapprochement,
     lienExport,

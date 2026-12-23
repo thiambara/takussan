@@ -4657,6 +4657,7 @@
       "indisponible": "Assistant indisponible",
       "proposeParLAssistant": "Proposé par l’assistant",
       "pourVousSeul": "Visible par vous seulement · rien n’est envoyé",
+      "lectureCoupee": "L’assistant n’a lu que les {n} derniers messages.",
       "utile": "Utile",
       "pasUtile": "Pas utile",
       "merci": "Merci pour votre avis",
@@ -4682,6 +4683,7 @@
         "autre": "Posez une autre question…",
         "envoyer": "Demander",
         "enCours": "L’assistant lit le fil…",
+        "dejaEnCours": "Une question est déjà en cours.",
         "echec": "L’assistant n’a pas pu répondre. Vous pouvez reposer la question."
       },
       "etat": {
@@ -12217,6 +12219,7 @@
           "etAutres": "{liste} et {count, plural, one {# autre} other {# autres}}",
           "phrase": "{mois} · {total, plural, one {# paiement} other {# paiements}} · <fort>{pct} déjà rapprochés</fort>{sansReleve, select, oui {, sans relevé} other {}}",
           "phraseVide": "{mois} · aucun paiement encaissé",
+          "phraseIgnores": "{mois} · {count, plural, one {# paiement ignoré} other {# paiements ignorés}}",
           "jauge": "Part des paiements du mois déjà rapprochés"
         },
         "filtres": {

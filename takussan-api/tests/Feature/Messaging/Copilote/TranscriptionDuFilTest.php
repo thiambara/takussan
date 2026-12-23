@@ -3,6 +3,7 @@
 namespace Tests\Feature\Messaging\Copilote;
 
 use App\Ai\Usages\FilTranscriptionUsage;
+use App\Jobs\Copilote\TranscrireLaNoteVocale;
 use App\Models\AiCall;
 use App\Models\AiSuggestion;
 use App\Models\Enums\AiCallOutcome;
@@ -20,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Transcription;
@@ -195,6 +197,40 @@ class TranscriptionDuFilTest extends TestCase
             ->assertJsonPath('data.etat', 'indisponible')->assertJsonPath('data.code', 'copilote.coupe');
         $this->assertSame(0, AiCall::query()->count());
         Transcription::assertNothingGenerated();
+    }
+
+    /** TCK-3163 (P261.09) — sans fichier transcriptible, l'échec se dit ; aucun job, aucun appel, même redemandé. */
+    public function test_une_note_sans_fichier_ou_trop_lourde_dit_son_echec_sans_appel(): void
+    {
+        $this->affecterLeRole();
+        $sansFichier = $this->noteVocale();
+        $sansFichier->clearMediaCollection('attachments');
+        $tropLourde = $this->noteVocale();
+        $tropLourde->getFirstMedia('attachments')->forceFill(['size' => TranscrireLaNoteVocale::TAILLE_MAX_OCTETS + 1])->save();
+        $echec = ['etat' => 'indisponible', 'code' => 'copilote.echec'];
+        Queue::fake();
+
+        foreach ([$sansFichier, $tropLourde] as $note) {
+            $this->assertSame($echec, $this->transcriptionLuePar($this->auteur, $note)['valeur']);
+            $this->transcrire($this->auteur, $note)->assertOk()->assertExactJson(['data' => $echec]);
+        }
+        Queue::assertNothingPushed();
+        $this->assertSame(0, AiCall::query()->count());
+
+        // À la limite exacte, la note part.
+        $tropLourde->getFirstMedia('attachments')->forceFill(['size' => TranscrireLaNoteVocale::TAILLE_MAX_OCTETS])->save();
+        $this->transcrire($this->auteur, $tropLourde)->assertStatus(202);
+        Queue::assertPushed(TranscrireLaNoteVocale::class, 1);
+    }
+
+    public function test_une_note_deja_transcrite_puis_privee_de_son_fichier_garde_son_texte(): void
+    {
+        $this->affecterLeRole();
+        $note = $this->noteVocale();
+        $this->transcrire($this->auteur, $note)->assertStatus(202);
+        $note->clearMediaCollection('attachments');
+
+        $this->assertSame('prete', $this->transcriptionLuePar($this->auteur, $note)['valeur']['etat']);
     }
 
     public function test_ac4_requetes_de_la_page_constantes_de_1_a_20_notes(): void

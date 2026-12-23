@@ -195,4 +195,18 @@ describe('TCK-2978 — les promesses repérées', () => {
     await waitFor(() => expect(appels('/api/copilote/suggestions/61/decision')).toHaveLength(1));
     expect(appels('/api/copilote/suggestions/61/decision')[0]![1]).toMatchObject({ body: { decision: 'accepted' } });
   });
+
+  it('un engagement corrigé → `edited`, aux seuls champs que l’API accepte (TCK-3165)', async () => {
+    sortes = { ...sortes, promesses: { statut: 'prete', promesses: [PROMESSE] } };
+    monter();
+    fireEvent.click(await screen.findByRole('button', { name: 'Noter l’engagement' }));
+    const formulaire = await screen.findByTestId('noter-un-engagement');
+    fireEvent.change(within(formulaire).getByDisplayValue('Repasser changer le siphon'), { target: { value: 'Repasser jeudi' } });
+    fireEvent.submit(formulaire);
+    await waitFor(() => expect(appels('/api/copilote/suggestions/61/decision')).toHaveLength(1));
+    expect((appels('/api/copilote/suggestions/61/decision')[0]![1] as { body: unknown }).body).toEqual({
+      decision: 'edited',
+      final: { holder_id: 9, title: 'Repasser jeudi', due_at: '2026-11-26T10:00:00+00:00' },
+    });
+  });
 });

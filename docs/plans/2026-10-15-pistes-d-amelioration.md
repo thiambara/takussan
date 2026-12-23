@@ -3666,7 +3666,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Encaisser un paiement » depuis « Impayés » laisse l'ancien total dû en tête d'écran
 - Réf : P258.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3140
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/finances/impayes/Impayes.tsx:397-409,883`, `takussan-web/src/lib/queries/leases.ts:511-525`, `takussan-web/src/lib/queries/agency-reporting.ts:82-97`, `takussan-web/src/lib/queries/payments.ts:226-260,376-443`, `takussan-web/src/lib/query-client.ts:23`
 - Constat :
@@ -3676,10 +3676,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des clés de chaque mutation ; l'écran n'a pas été joué, à vérifier.
 - Piste : ajouter la famille `finance` de l'agence aux clés relues par ces mutations, écrite une seule fois. Garde : encaisser, puis lire le nouveau total sans recharger.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu les clés de `useMarkLeasePaymentPaid`, des mutations de facture et de reversement, et les deux `onEncaisse` d'`Impayes.tsx` ; test Vitest temporaire (retiré), bureau, faux serveur à deux échéances de 250 000, dialogue d'encaissement simulé → la ligne payée quitte la liste et la puce « Tous » passe de 2 à 1, mais l'en-tête garde « 500 000 F dus sur 2 échéances » : la balance âgée n'est pas relue (1 lecture avant, 1 après). Le « à vérifier » est levé pour l'en-tête ; la vue « Par bailleur », le compte de l'onglet et les gestes de facture et de reversement sont lus, non joués. Classement : A1, `ReversementsAApprouver.tsx` écrit déjà la règle (le geste abouti, la file et la synthèse se relisent) ; étendre cette relecture de la famille `finance` aux autres mutations ne change aucun montant ni aucune écriture.
+- Mesure (2026-12-23, 8277c0fea, implementeur) : deux tests écrits d'abord, 14 rouges sur 14 : le vrai dialogue d'encaissement laisse « 500 000 F dus sur 2 échéances », et aucun des 13 gestes (échéance, pénalité, facture, reversement, facture d'intervention) ne relit la synthèse ni la balance âgée → la famille `agencyReportingKeys.finance` est relue par chaque mutation, le total passe à 250 000 F sans recharger ; 189 tests ciblés verts ; ablation (famille renommée) : 14 rouges.
 
 ### Quand l'API est en panne, « Argent » affirme « Aucun encaissement ce mois-ci »
 - Réf : P258.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3138
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx:187-201,335-338,380-400,420-435,570-574`, `takussan-web/src/app/(dashboard)/app/agency/finances/AdminFinancesClient.tsx:114-115`
 - Constat :
@@ -3692,6 +3693,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : les trois composants rendus avec un `fetch` qui répond 500.
 - Piste : distinguer erreur et vide dans chaque bloc, avec « Réessayer », comme `ResteARapprocher`. Garde : ce même test à 500, qui refuse « Aucun encaissement ».
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PointDuMois.tsx`, `AdminFinancesClient.tsx`, `QueryBoundary` et `docs/design-guidelines.md` ; test Vitest temporaire (retiré), historique en 500 et synthèse absente → « Aucun encaissement ce mois-ci » au bureau comme au téléphone, aucune alerte, pas de « Réessayer », carte des plus anciens absente ; 4 squelettes aux tuiles du bureau, 2 au téléphone. `syntheseEnCours` n'est lu par aucun composant (lu). Classement : A1, le guide de design prescrit `ErrorState` avec « Réessayer » pour une erreur, et les textes existent (`argent.encaissements.erreur`, `reconciliation.reste.erreurCompteurs`, le défaut de `QueryBoundary`) : aucun texte neuf, aucun montant touché.
+- Mesure (2026-12-23, 8277c0fea, implementeur) : test `PointDuMois.test.tsx` écrit d'abord, API en 500 : 6 rouges sur 9 (« Aucun encaissement ce mois-ci » au bureau et au téléphone, tuiles en squelette, cartes « À faire » absentes) → chaque bloc dit son erreur avec « Réessayer », un 403 garde sa phrase sans reprise ; 80 tests verts sur « Argent » ; ablation des deux fichiers : les 6 mêmes rouges.
 
 ### Un filtre « Du / Au » rend des paiements ni dus ni payés dans la période
 - Réf : P258.06
@@ -3722,7 +3724,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations d'« Argent » et du rapprochement
 - Réf : P258.08
-- Statut : validé — (1) la part rapprochée se calcule sans les paiements ignorés, et un mois qui n'a que des ignorés n'affiche pas de pourcentage mais leur nombre ; (2) le registre d'« Argent » affiche, quand `meta.truncated` est vrai, le même avis de plafond que `PaymentsHistoryTable` ; (4) délier une ligne vide son `match_confidence` ; aucun montant ni total ne change ; reste : (3) V1, la ligne de banque encore proposée d'un paiement ignoré, au porteur
+- Statut : fait · TCK-3142 — reste : (3) V1, la ligne de banque encore proposée d'un paiement ignoré, au porteur
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/components/admin/reconciliation/reste/pieces.tsx:113-116`, `takussan-web/src/components/admin/finances/argent/EncaissementsAgence.tsx`, `takussan-api/app/Services/Accounting/ReconciliationManager.php:317-353`, `takussan-api/app/Services/Accounting/IgnoredPaymentService.php:72-115`
 - Constat :
@@ -3734,6 +3736,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : sortir les ignorés du dénominateur ou les nommer dans la phrase ; afficher le plafond ; libérer la ligne proposée quand on ignore ; vider la confiance quand on délie.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `CompteursDuReste`, `EncaissementsAgence.tsx`, `ReconciliationManager` et `IgnoredPaymentService` ; test temporaire (retiré, base de test, charge 6 à 7 sur 8 cœurs) → un mois au seul paiement ignoré : `payments_total` 1, `to_reconcile` 0, `ignored` 1, donc une part de 0 % (écran lu) ; sa ligne de banque reste `suggested` et `confirm-batch` l'accepte (200) ; déliée, la ligne est `unmatched` avec `match_confidence` 95. Le plafond : `PaymentsHistoryTable` lit `meta.truncated`, aucun fichier d'« Argent » ne le lit (lu). Les quatre constats tiennent. Classement : V7, la piste laisse deux options pour la jauge et demande un avis neuf au registre ; V1, libérer la ligne à l'ignorance change ce qui peut être rapproché. Seul le vidage de `match_confidence` serait autonome.
 - Mesure (2026-12-23, 76a1da5c4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; trois points d'affichage et de nettoyage sur quatre, le point 3 change ce qui peut être rapproché et reste au porteur ; statut précédent : « retenu · à valider — V7 : la phrase et la jauge d'un mois aux paiements ignorés, l'avis de plafond ; V1 : la ligne proposée d'un paiement ignoré ».
+- Mesure (2026-12-23, 8277c0fea, implementeur) : tests écrits d'abord : 7 rouges (60 % au lieu de 75 % avec 2 ignorés sur 10, « 0 % » pour un mois aux seuls ignorés, aucun avis de plafond dans les quatre places du registre, `match_confidence` à 95 après avoir délié) → les points 1, 2 et 4 tiennent, le compte du mois est inchangé ; 119 tests front et 6 tests API verts ; ablations séparées : 2, 4 et 1 rouges.
 
 ## Angle 259 — Espace au téléphone de `/app`
 
@@ -4082,7 +4085,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sur un fil long, l'assistant ne lit que la fin et ne le dit ni au modèle ni à l'écran
 - Réf : P261.06
-- Statut : validé (délégué) — quand un fil dépasse ce que l'assistant lit, il le dit : (écran) sous le résumé et sous la réponse de « Demander au fil », et seulement si des messages plus anciens ont été laissés de côté, une ligne discrète « L'assistant n'a lu que les {n} derniers messages. » (« The assistant only read the last {n} messages. ») ; (modèle) l'entrée du résumé et celle de la question disent que des messages plus anciens ne sont pas fournis, et une version neuve du prompt de la question fait alors répondre que les messages lus ne le disent pas, et non que la conversation ne le dit pas ; (enregistrement) la proposition garde, dans son JSON et sans migration, le nombre de messages lus et le premier message réellement lu, à côté de `depuis_message_id`, qui reste la fenêtre demandée ; les plafonds de 300, 200 et 50 messages ne changent pas et rien ne s'ajoute au brouillon ; reste : une borne en caractères de l'entrée, et la relecture des promesses du début d'une fenêtre de plus de 200 messages
+- Statut : fait · TCK-3161 — reste : une borne en caractères de l'entrée, et la relecture des promesses du début d'une fenêtre de plus de 200 messages
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:133-138`, `takussan-api/app/Services/Messaging/Copilote/LectureDuFilPourIa.php:57-74`
 - Constat :
@@ -4095,6 +4098,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : dire la coupe au modèle et à l'écran (« lu depuis le … »), enregistrer la fenêtre réellement lue, et borner aussi en caractères. Test : fil de 307 messages → l'entrée et la proposition portent la coupe.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu les plafonds de `DemanderAuCopilote::entree` et `LectureDuFilPourIa::lire` ; test temporaire de l'API (retiré) sur un fil de 307 messages, loyer écrit dans le premier → question : 300 messages dans l'entrée, loyer absent ; résumé : 200 messages, et la proposition annonce la fenêtre depuis le premier ; promesses : 200 messages, le premier absent ; aucune des trois entrées ne dit la coupe (clés `fil`, `contexte`, `fenetre` seulement). Non joués : la perte définitive des promesses du début de fenêtre, et le dépassement du plafond de 1,00 $ par un seul fil. Classement : V7, avertir à l'écran demande un texte neuf, et la `Piste` laisse ouverts la borne en caractères et ce que le résumé annonce.
 - Mesure (2026-12-23, 6a0afc07b, delegue) : relu `DemanderAuCopilote::entree` et `proposition`, `LectureDuFilPourIa::lire`, `EtatDuCopilote::resumeDeLaFenetre`, `CeQueVousAvezManque.tsx`, `DemanderAuFil.tsx`, les quatre prompts `fil.*`, TCK-2974, TCK-2975 et ADR-0131 ; cherché les décisions sur les coupures → rien n'a changé depuis la mesure : la coupe n'est dite ni dans l'entrée ni à l'écran. Les plafonds sont écrits (TCK-2974 : 200 ; TCK-2975 : 300 et 50), leur silence ne l'est pas. `depuis_message_id` sert à l'écran (le résumé ne s'affiche que s'il égale le premier non-lu) et à ne pas payer deux fois la même fenêtre : le remplacer par le premier message lu ferait disparaître le résumé, d'où une donnée à côté. Le prompt du brouillon dit déjà « les derniers messages ». Aucun jeu d'évaluation `fil.*` n'existe, donc aucun score ne juge la version neuve du prompt. Délégation : V7, un avis d'une ligne sur un comportement déjà en vigueur, réversible, sans fonction neuve ni donnée de plus chez le fournisseur ; le porteur a tranché de même pour P112.03 (TCK-1308, 2026-10-22 : signaler la coupure et dire le plafond à l'écran), et la même sorte d'avis existe pour les visites et la carte ; la borne en caractères et les promesses, que rien d'écrit ne tranche, restent hors de la décision.
+- Mesure (2026-12-23, be2772d17, implementeur) : reproduit avant correctif dans `CopiloteBrouillonQuestionTest` et `CopiloteResumeTest` : 301 messages pour une question, fenêtre de 203 pour un résumé → rien dans l'entrée ni dans la proposition. Après : l'entrée dit, hors des blocs de contenu externe, que des messages plus anciens ne sont pas fournis ; la proposition garde `messages_lus`, `premier_message_lu_id` et `plus_anciens_non_lus` à côté de `depuis_message_id` ; la question joue la v2 de son prompt ; la ligne s'affiche sous le résumé et sous la réponse (`CeQueVousAvezManque.test.tsx`, `DemanderAuFil.test.tsx`), et le brouillon ne change pas. Ablation : sans la phrase dans l'entrée, deux rouges ; sans la ligne à l'écran, trois rouges ; 34 tests de l'API et 6 du front verts avec le correctif. Aucun vrai modèle n'a joué la v2.
 
 ### Limite du jour atteinte : le brouillon dit une panne au lieu de dire que l'assistant revient demain
 - Réf : P261.07
@@ -4126,7 +4130,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La transcription accepte une chaîne de modèles plus longue que le temps du job, et une note sans fichier ne dit jamais son échec
 - Réf : P261.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3163
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Ai/AiGateway.php:50-51,379-382`, `takussan-api/app/Http/Requests/Api/Admin/UpdateAiRoleRequest.php:25`, `takussan-api/app/Jobs/Copilote/TranscrireLaNoteVocale.php:41,79-82`
 - Constat :
@@ -4137,6 +4141,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture ; la note sans fichier par HTTP ; la chaîne longue n'a pas été jouée.
 - Piste : partager le délai entre les maillons comme pour les usages de texte, et rendre « La transcription a échoué » quand le fichier manque. Tests : trois maillons → somme des délais sous 80 s ; note sans fichier → `indisponible`.
 - Mesure (2026-12-23, 6a0afc07b, mesureur) : test temporaire de l'API (retiré) : cinq maillons `openai` muets → cinq appels de délai 30, soit 150 s demandées à un job arrêté à 80 s ; note sans fichier, puis note dont le média pèse 2 100 Ko → deux demandes, deux fois 202, état `aucune`, zéro ligne `ai_calls`. Le job tué n'a pas été joué dans un vrai worker : lu, `Worker::kill()` envoie SIGKILL, et un script PHP tué ainsi par son alarme sort en 137 sans exécuter son `finally` (mesuré). Précision au constat : l'état retombe après les 120 s de la marque, et les maillons déjà échoués ont leur ligne, donc `copilote.echec` se lirait alors, sans signal (lu). Le cas « plus de 2 Mo » est surtout théorique, la route d'envoi bornant la note (ADR-0038). Classement : A1, le code dit que la chaîne tient sous le `$timeout` du job, ADR-0131 § 3 borne ce délai, et TCK-2976 prévoit `indisponible` / `copilote.echec` avec sa phrase déjà écrite ; le correctif attendu partage le budget d'appel entre les maillons comme `FilResume::timeout`, et rend cet état quand le fichier manque ou dépasse la taille, sans texte neuf ni appel.
+- Mesure (2026-12-23, be2772d17, implementeur) : reproduit avant correctif : dans `TranscriptionDuFilTest`, note sans fichier et note de plus de 2 Mo → état `aucune` ; dans `AiGatewayTranscriptionTest`, le délai de chaque maillon reste à 30 s dès deux maillons. Après : 30 s pour un maillon, 25 pour deux, 5 pour cinq, attentes de nouvelle tentative comprises sous les 80 s du job ; sans fichier transcriptible, `indisponible` / `copilote.echec` en 200, ni job ni ligne `ai_calls`, et une note déjà transcrite garde son texte. Ablation : sans le partage du délai, un rouge ; sans l’état, un rouge ; sans le refus de la route, un rouge ; 17 tests verts avec le correctif. Aucun vrai worker ni fournisseur n’a été joué.
 
 ### La politique de confidentialité dit qu'aucune pièce jointe n'est transmise et que tout part à la demande : le code fait autrement
 - Réf : P261.10
@@ -4154,7 +4159,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations du copilote du fil
 - Réf : P261.11
-- Statut : validé — (1) le job relit le réglage de l'agence avant l'appel et ne transmet rien si l'assistant est coupé ; (2) la décision « corrigée » ne compare et n'accepte que les clés utiles de chaque sorte, avec une taille bornée ; (3) l'état rend la décision déjà prise, et l'écran ne repropose pas l'avis ; (4) une question posée pendant qu'une autre est en cours est refusée en 409 avec un code propre, et l'écran garde le texte saisi et dit « Une question est déjà en cours. » (« A question is already in progress. ») ; reste : V3, masquer les liens envoyés au fournisseur ou corriger le prompt, au porteur
+- Statut : fait · TCK-3165 — reste : V3, masquer les liens envoyés au fournisseur ou corriger le prompt, au porteur
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:90`, `takussan-api/app/Http/Requests/Conversation/DeciderUneSuggestionRequest.php`, `takussan-api/app/Services/Messaging/Copilote/EtatDuCopilote.php:86-88`, `takussan-api/app/Http/Controllers/Api/ConversationCopiloteController.php` (`lancer`)
 - Constat :
@@ -4167,6 +4172,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : relire le réglage dans le job ; comparer et valider les seules clés utiles de chaque sorte ; rendre la décision dans l'état ; refuser la seconde question en 409 ; masquer les liens, ou corriger le prompt.
 - Mesure (2026-12-23, 6a0afc07b, mesureur) : test temporaire de l'API (retiré), les cinq points tiennent. Coupure : `copilot_enabled` mis à faux entre la demande et le job → la route rend 409, le job appelle quand même le modèle avec le message du fil. Décision : `edited` avec le seul `texte` → différentiel sur `texte`, `ton` et `appuis` ; `final` de 200 000 caractères sous une clé inconnue → 200 et enregistré. Avis : après `accepted`, l'état reste `prete` sans la décision, un second avis rend 409 `copilote.deja_decidee`. Seconde question : 202 `en_cours`, un seul job, qui porte la première. Liens : `https://exemple.test/partage/abcDEF?jeton=…` arrive entier au modèle, `wa.me/` suivi d'un numéro devient `wa.me/[TELEPHONE]`, alors que `fil.resume/v1.md:19` dit les liens masqués ; ADR-0131 § 2 ne masque que téléphones et adresses électroniques. Classement : V3, masquer les liens ou corriger le prompt décide de ce qui part chez le fournisseur, et V7 pour le refus de la seconde question ; la relecture du réglage dans le job, les clés de `final` et la décision dans l'état relèveraient de A1 si elles étaient seules.
 - Mesure (2026-12-23, 203e522a4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; quatre points sur cinq, aucun n'envoie de donnée de plus au fournisseur ; les liens restent au porteur ; statut précédent : « retenu · à valider — V3 : masquer ou non les liens envoyés au fournisseur ; V7 : ce que voit la personne dont la seconde question est refusée ».
+- Mesure (2026-12-23, be2772d17, implementeur) : reproduit avant correctif dans `CopiloteBrouillonQuestionTest` et `CopiloteDecisionTest` (huit rouges) : assistant coupé après la demande → le modèle est appelé ; différentiel sur `ton` et `appuis` ; clé inconnue de 200 000 caractères acceptée ; état sans décision ; seconde question en 202. Après : aucun appel ; seuls les champs de la sorte sont acceptés, bornés et comparés, ceux d’une promesse ramenés aux noms de la proposition ; l’état rend `decision` et l’écran dit « Merci pour votre avis » ; 409 `copilote.question_en_cours`, la phrase s’affiche et la saisie reste. Ablation : chaque point retiré seul fait rougir ses tests, à l’API comme à l’écran ; 45 tests de l’API et 20 du front verts avec le correctif. Les liens envoyés au fournisseur n’ont pas été touchés.
 
 ## Angle 262 — Écran resté ouvert quand le droit tombe ou que la relecture échoue
 
@@ -4294,7 +4300,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations des écrans restés ouverts
 - Réf : P262.09
-- Statut : retenu · à valider — V2 : la route `PATCH …/suspend`, à fermer ou à aligner sur l'autre (jetons coupés, refus neufs)
+- Statut : validé — les trois points du front : (1) un geste refusé en 403 fait relire les capacités, une seule fois ; (2) sur le bail créé depuis une réservation, une relecture en échec garde la réservation déjà lue et la saisie, et un premier chargement en échec offre « Réessayer » ; (3) les fiches de visite et de réservation passent par `natureDeLErreur`, sans « Réessayer » sur un 404 ; reste : V2, la route `PATCH /api/profiles/{id}/suspend`, à aligner sur l'autre ou à retirer, au porteur
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/hooks/useCan.ts:62-80`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:221-233`, `takussan-web/src/lib/nature-de-l-erreur.ts:10-12`, `takussan-api/app/Services/Invitation/AgentInvitationService.php:192`
 - Constat :
@@ -4305,6 +4311,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, et le test temporaire de l'API pour le dernier point.
 - Piste : relire les capacités sur un 403 d'un geste ; donner « Réessayer » au formulaire et garder la réservation déjà lue ; passer les deux fiches par `natureDeLErreur` ; faire passer la route `PATCH` par le même service, ou la retirer (voir P61.04).
 - Mesure (2026-12-23, d630f5b46, mesureur) : tests temporaires (retirés), les quatre points tiennent. Capacités, sonde montée sur les vrais `useCan` et `useApiMutation`, geste en 403 → une seule lecture de `/api/me/capabilities`, le bouton reste ; seules les mutations d'`agency-roles.ts` et de `role-delegations.ts` invalident la clé (lu). Bail depuis une réservation, vrai `createQueryClient()`, relecture provoquée en 503 puis en 404 → le formulaire est démonté pour « La réservation n'a pas pu être chargée. », sans « Réessayer » ; témoin réussi : la saisie reste ; la reprise par le brouillon n'a pas été jouée. Fiches en 404 → « Impossible de charger cette visite. » et « Réservation introuvable. », toutes deux avec « Réessayer » ; en 403, un refus sans reprise. Deux suspensions, agent sans autre profil actif, vrai jeton → `PATCH` : 200, un jeton gardé, `/api/auth/me` rend 200 ; `team/{user}/suspend` : 200, aucun jeton, 401. Écart de plus : `PATCH` accepte aussi (200) de suspendre son propre profil d'agent et celui de l'administrateur principal, que l'autre route refuse en 422 (`team.suspension_self`, `team.suspension_primary_admin`). Le front n'appelle pas `PATCH` (`grep`). Classement : V2, aligner la route coupe des sessions et refuse des gestes acceptés aujourd'hui, et la retirer revient sur « routes gardées », décidé par le porteur le 2026-10-23 (TCK-2045) ; les trois points du front relèvent seuls de A1 (règle de TCK-2814 et TCK-3150) et peuvent être validés sans la route.
+- Mesure (2026-12-23, a7ef8a56e, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; les trois points d'écran, la route reste au porteur ; statut précédent : « retenu · à valider — V2 : la route `PATCH …/suspend`, à fermer ou à aligner sur l'autre (jetons coupés, refus neufs) ».
 
 ## Angle 263 — Compte bloqué ou supprimé, hors session
 

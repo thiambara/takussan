@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Ai\Agents\FilResume;
 use App\Ai\Usages\FilTranscriptionUsage;
+use App\Jobs\Copilote\TranscrireLaNoteVocale;
 use App\Models\AiCall;
 use App\Models\AiUsageSetting;
 use App\Models\Enums\AiCallOutcome;
@@ -14,6 +16,7 @@ use App\Services\Ai\AiRequest;
 use App\Services\Ai\Exceptions\AiRefused;
 use App\Services\Ai\Exceptions\AiUnavailable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Files\Base64Audio;
 use Laravel\Ai\Transcription;
 use LogicException;
@@ -105,6 +108,29 @@ class AiGatewayTranscriptionTest extends TestCase
         $this->assertSame('transcription', $appels[1]->role instanceof \BackedEnum ? $appels[1]->role->value : $appels[1]->role);
         // Le faux ne rend aucun jeton : coût nul, avertissement `usage_missing`, comme pour `run()`.
         $this->assertSame(AiGateway::WARNING_USAGE_MISSING, $appels[1]->warning);
+    }
+
+    /** TCK-3163 (P261.09) — des maillons muets ne doivent pas faire tuer le job avant la fin de la chaîne. */
+    public function test_les_maillons_se_partagent_le_temps_du_job(): void
+    {
+        foreach ([1 => 30, 2 => 25, 5 => 5] as $maillons => $attendu) {
+            $delais = [];
+            Transcription::fake(function ($prompt) use (&$delais): never {
+                $delais[] = $prompt->timeout;
+                throw new ProviderConnectionException('muet');
+            });
+            $this->affecter(array_fill(0, $maillons, ['provider' => 'openai', 'model' => 'modele-t']));
+
+            try {
+                $this->transcrire();
+                $this->fail('attendu : AiUnavailable');
+            } catch (AiUnavailable $e) {
+                $this->assertSame('ai.providers_unavailable', $e->getMessage());
+            }
+            $this->assertSame(array_fill(0, $maillons, $attendu), $delais);
+            $attentes = FilResume::SDK_RETRY_WAIT_SECONDS * $maillons;
+            $this->assertLessThan(TranscrireLaNoteVocale::TIMEOUT_SECONDS, array_sum($delais) + $attentes);
+        }
     }
 
     public function test_run_refuse_un_usage_de_transcription(): void
