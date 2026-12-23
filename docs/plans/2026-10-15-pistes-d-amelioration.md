@@ -5723,7 +5723,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Rien ne retrouve une ligne de média dont le fichier manque
 - Réf : P272.09
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Console/Commands/MediaCleanup.php:56-82`, `takussan-api/app/Services/Radar/RadarOrphanFiles.php:51-74`
 - Constat :
@@ -5733,10 +5733,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Nombre de lignes concernées en préproduction : non mesuré.
   - Établi comment : lecture, et la commande jouée en test.
 - Piste : une commande en lecture seule qui compte et nomme les lignes dont le fichier manque, avant toute décision d'effacer. Test : une ligne saine et une sans fichier → seule la seconde est nommée.
+- Mesure (2026-12-23, 6d8c6e81f, mesureur) : relu `MediaCleanup::isOrphan` (modèle porteur seul), `RadarOrphanFiles::sweepUnder` (dossiers sans ligne), `MediaMoveDisk` et les entrées de `routes/console.php` qui touchent des fichiers ; aucune ne part d'une ligne pour vérifier son fichier ; test temporaire (retiré ; base de test, disques simulés dont l'écriture lève, charge 9 sur 8 cœurs), avatar sans fichier vieilli de trois jours → la ligne est toujours là après `media:cleanup`, puis après `RadarOrphanFiles::sweep` (0 dossier effacé). Le nombre de lignes en préproduction reste non mesuré. Le constat tient. Correctif attendu : une commande Artisan neuve, lancée à la main, qui vérifie le fichier original de chaque ligne `media` sur son disque, compte les absents et les nomme par identifiant, modèle, collection et disque, sans nom de fichier ni adresse ; une erreur de lecture du disque se compte à part, jamais comme une absence ; ni effacement, ni planification. Classement : A5, un contrôle ajouté en lecture seule, sans seuil existant ; effacer ou réparer les lignes trouvées serait V3 ou V4 et reste hors du correctif.
 
 ### Petites améliorations : RIB, avatar, photos d'intervention et couverture de quartier
 - Réf : P272.10
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Payout/PayoutMethodService.php:112-115`, `takussan-api/app/Http/Controllers/Api/Auth/AuthController.php:227-242`, `takussan-api/app/Services/Model/MaintenanceRequestService.php:498-513`, `takussan-api/app/Http/Controllers/Api/Admin/GeoNeighborhoodCoverController.php:45-50,82-93`
 - Constat :
@@ -5746,3 +5747,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Couverture de quartier, envoi et import : même forme (lu, non joué).
   - Établi comment : lecture, puis requêtes HTTP de test pour les trois premiers.
 - Piste : la même transaction que P272.01, geste par geste. Garde possible : un test d'architecture qui refuse `toMediaCollection()` hors d'une transaction, avec ses exemptions nommées.
+- Mesure (2026-12-23, 6d8c6e81f, mesureur) : relu les quatre gestes, tous sans transaction ; test temporaire (retiré ; base de test, disques simulés dont l'écriture lève, charge 9 sur 8 cœurs), requêtes HTTP. RIB : 500, destination `to_confirm` avec identifiant et URL de relevé, URL → 500 ; un dépôt réussi nettoie. Avatar : 500, prénom inchangé, `avatarUrl()` nul, une ligne sans fichier. Photos : lot de trois, panne à la deuxième → 500, une photo et une ligne sans fichier ; même lot renvoyé → 201 et cinq lignes, dont quatre photos et la ligne sans fichier (le constat écrit « cinq photos »). Couverture, envoi et import (le constat ne les avait que lus) : 500 et une ligne sans fichier, et sur un quartier sans photo `cover_url` rend une adresse sans fichier ; après l'envoi en panne, `GET /api/public/places/dakar/mermoz` la sert au public, et la console aussi. Remplacement en panne (RIB et couverture envoyée) : l'ancien fichier reste, une ligne sans fichier s'ajoute. Le constat tient, pour les quatre gestes. Correctif attendu : une transaction par geste, le lot de photos entier compris ; pour l'avatar et la couverture, effacer aussi du disque public un original déjà écrit quand la suite échoue (miniature), car `RadarOrphanFiles::sweep` ne balaie que le disque privé : l'avatar en panne à la miniature a laissé son original sur le disque (joué). Codes de réponse inchangés ; la garde d'architecture est facultative. Classement : A1, un dépôt refusé ne laisse rien en base (TCK-3148), et `complete` et `contestResolution` rangent déjà leurs photos dans leur transaction ; ni texte, ni droit, ni montant ne change.
