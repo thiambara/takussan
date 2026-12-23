@@ -5510,7 +5510,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Fiche client supprimée : l'invitation à créer un compte reste ouverte, un rappel part encore, et le refus n'arrive qu'au dernier écran
 - Réf : P271.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3259
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/CustomerController.php:261-284`, `takussan-api/app/Services/Invitation/InvitationService.php:783-835` (`remindPending()`), `takussan-api/app/Services/Invitation/InvitationService.php:614` (`resend()`), `takussan-api/app/Services/Invitation/InvitationService.php:845-875` (`lookupActiveInvitation()`), `takussan-api/app/Services/Invitation/InvitationService.php:1028`
 - Constat :
@@ -5525,6 +5525,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test ; le rappel est joué par le service.
 - Piste : révoquer l'invitation ouverte d'une fiche dans la transaction qui la supprime, et juger la cible dans `lookupActiveInvitation()`, qui sert l'aperçu et l'acceptation, comme l'agence supprimée. Le rappel et le renvoi écartent une cible disparue. Test : fiche supprimée → aucun courriel de plus, aperçu et acceptation en 410, renvoi refusé.
 - Mesure (2026-12-23, c63ed7482, mesureur) : relu `CustomerController::destroy`, `remindPending`, `resend`, `lookupActiveInvitation` et `finalizeAccept`, inchangés ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), fiche invitée puis supprimée, et fiche témoin → suppression 204, invitation toujours `sent`, aperçu 200 avec prénom et nom préremplis, `remindPending()` à J+3 envoie le 2e courriel, renvoi 200 et 3e courriel, acceptation 410 `invitation.token_revoked`, aucun compte ; témoin : acceptation 200, un compte. La liste de l'agence n'a pas été relue, mais le renvoi rend `abilities.resend: true`. Le constat tient. Correctif attendu : révoquer l'invitation `sent` de la fiche dans la transaction de `destroy`, et, pour une cible `Customer` disparue seulement, 410 `invitation.token_revoked` dès `lookupActiveInvitation`, sans rappel ni renvoi ; les autres rôles restent à P271.04. Classement : A1, `finalizeAccept` écrit déjà qu'une fiche supprimée vaut invitation révoquée, et le code comme l'état d'écran existent.
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit avant correctif : fiche supprimée, invitation `sent`, rappel envoyé, renvoi 200 → révocation dans la transaction de suppression, et `Invitation::ficheDisparue()` lu par l'aperçu et l'acceptation (410 `invitation.token_revoked`), le renvoi (422), le rappel, la demande de nouveau lien et le SMS retenu la nuit ; `InvitationDuLocataireTest` : 3 rouges puis 11 verts, 7 ablations rouges.
 
 ### Le lien d'action s'ouvre sur un geste que la personne n'a plus à faire, et montre l'objet à qui n'y a plus droit
 - Réf : P271.02
