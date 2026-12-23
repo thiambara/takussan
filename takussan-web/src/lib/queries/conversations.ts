@@ -21,6 +21,7 @@ import type {
   PropertyConversationResolution,
 } from '@/types/message';
 import { cheminApi, requete } from '@/lib/chemin-api';
+import { dernierLuAuServeur } from '@/lib/messages/ancreDuReleve';
 import { useIntervalleDeRelecture } from '@/lib/temps-reel/hooks';
 // TCK-2955 — les clés d'un fil vivent dans un module sans hook ; réexportées pour les appelants d'avant.
 import {
@@ -330,10 +331,13 @@ export function useNewMessagesPolling(
  * lecture. La liste est ensuite invalidée : la pastille globale (`useUnreadCount`) suit.
  *
  * Un seul appel par couple (fil, dernier message) ; un échec le laisse rejouable au prochain rendu.
+ *
+ * P252.04 (TCK-3106) — « Lu » veut dire affiché : l'appel dit jusqu'où (`last_seen_message_id`). Un message arrivé
+ * depuis reste non lu, et son auteur ne voit pas « Lu ».
  */
 export function useMarkConversationRead(
   conversationId: number | null | undefined,
-  newestMessageId: number | null,
+  dernierAffiche: number | null,
   options: { enabled?: boolean } = {},
 ) {
   const { token } = useAuth();
@@ -343,16 +347,21 @@ export function useMarkConversationRead(
   const enabled = options.enabled ?? true;
 
   useEffect(() => {
-    if (!enabled || !conversationId || newestMessageId == null || !token) return;
-    const cle = `${conversationId}:${newestMessageId}`;
+    if (!enabled || !conversationId || dernierAffiche == null || !token) return;
+    const cle = `${conversationId}:${dernierAffiche}`;
     if (dejaMarque.current === cle) return;
     dejaMarque.current = cle;
-    apiRequest(cheminApi`/api/conversations/${conversationId}/read`, { method: 'PUT', token, locale })
+    apiRequest(cheminApi`/api/conversations/${conversationId}/read`, {
+      method: 'PUT',
+      token,
+      locale,
+      body: { last_seen_message_id: dernierAffiche },
+    })
       .then(() => queryClient.invalidateQueries({ queryKey: ['conversations', 'list'] }))
       .catch(() => {
         if (dejaMarque.current === cle) dejaMarque.current = null;
       });
-  }, [conversationId, enabled, locale, newestMessageId, queryClient, token]);
+  }, [conversationId, dernierAffiche, enabled, locale, queryClient, token]);
 }
 
 export type SendMessagePayload = {
@@ -366,12 +375,37 @@ export type SendMessagePayload = {
   mentions?: number[];
 };
 
+/**
+ * P252.04 (TCK-3106) — jusqu'où répondre marque le fil lu : le dernier message affiché au PREMIER essai, gardé tant
+ * que l'envoi n'a pas réussi. La clé d'idempotence l'est aussi, et l'API refuse (422 `idempotency.key_reused`) une
+ * clé rejouée avec un autre corps : un message arrivé entre deux essais ferait perdre le second. `undefined` (rien
+ * lu au serveur) : le champ ne part pas.
+ */
+function useDernierAfficheDeLEssai(conversationId: number) {
+  const queryClient = useQueryClient();
+  const essai = useRef<{ readonly fil: number; readonly id: number | undefined } | null>(null);
+  return {
+    lire: (): number | undefined => {
+      if (essai.current?.fil !== conversationId) {
+        const pages = queryClient.getQueryData<InfiniteData<MessagesPage>>(messagesInfiniteQueryKey(conversationId));
+        essai.current = { fil: conversationId, id: dernierLuAuServeur(pages) ?? undefined };
+      }
+      return essai.current.id;
+    },
+    clore: () => {
+      essai.current = null;
+    },
+  };
+}
+
 export function useSendMessage(conversationId: number) {
   const queryClient = useQueryClient();
+  const affiche = useDernierAfficheDeLEssai(conversationId);
   return useApiMutation<ApiResponse<Message>, SendMessagePayload>(
     {
       path: cheminApi`/api/conversations/${conversationId}/messages`,
       method: 'POST',
+      body: (message) => ({ ...message, last_seen_message_id: affiche.lire() }),
     },
     {
       // We deliberately do NOT invalidate the infinite messages query — that
@@ -384,6 +418,7 @@ export function useSendMessage(conversationId: number) {
       // TCK-1398 (ADR-0072) — renvoyé après une réponse perdue, le message ne s'écrit qu'une fois.
       idempotence: true,
       onSuccess: (response) => {
+        affiche.clore();
         queryClient.setQueryData<InfiniteData<MessagesPage>>(
           messagesInfiniteQueryKey(conversationId),
           (cache) => mergeNewMessages(cache, [response.data], { envoi: true }),
@@ -391,6 +426,10 @@ export function useSendMessage(conversationId: number) {
       },
     },
   );
+}
+
+function poserLeDernierAffiche(corps: FormData, id: number | undefined): void {
+  if (id !== undefined) corps.append('last_seen_message_id', String(id));
 }
 
 /**
@@ -404,6 +443,7 @@ export type SendVoiceNotePayload = {
 
 export function useSendVoiceNote(conversationId: number) {
   const queryClient = useQueryClient();
+  const affiche = useDernierAfficheDeLEssai(conversationId);
   return useApiMutation<ApiResponse<Message>, SendVoiceNotePayload>(
     {
       path: cheminApi`/api/conversations/${conversationId}/messages`,
@@ -414,6 +454,7 @@ export function useSendVoiceNote(conversationId: number) {
         fd.append('type', 'audio');
         fd.append('audio', audio, `note-vocale.${extensionAudio(audio.type)}`);
         fd.append('duration', String(duration));
+        poserLeDernierAffiche(fd, affiche.lire());
         return fd;
       },
     },
@@ -425,6 +466,7 @@ export function useSendVoiceNote(conversationId: number) {
       // TCK-1398 (ADR-0072) — renvoyé après une réponse perdue, le message ne s'écrit qu'une fois.
       idempotence: true,
       onSuccess: (response) => {
+        affiche.clore();
         queryClient.setQueryData<InfiniteData<MessagesPage>>(
           messagesInfiniteQueryKey(conversationId),
           (cache) => mergeNewMessages(cache, [response.data], { envoi: true }),
@@ -745,6 +787,7 @@ export type SendAttachmentPayload = {
 
 export function useSendAttachment(conversationId: number) {
   const queryClient = useQueryClient();
+  const affiche = useDernierAfficheDeLEssai(conversationId);
   return useApiMutation<ApiResponse<Message>, SendAttachmentPayload>(
     {
       path: cheminApi`/api/conversations/${conversationId}/messages`,
@@ -756,6 +799,7 @@ export function useSendAttachment(conversationId: number) {
         fd.append('file', file, file.name);
         const legende = content?.trim();
         if (legende) fd.append('content', legende);
+        poserLeDernierAffiche(fd, affiche.lire());
         return fd;
       },
     },
@@ -766,6 +810,7 @@ export function useSendAttachment(conversationId: number) {
       ],
       idempotence: true,
       onSuccess: (response) => {
+        affiche.clore();
         queryClient.setQueryData<InfiniteData<MessagesPage>>(
           messagesInfiniteQueryKey(conversationId),
           (cache) => mergeNewMessages(cache, [response.data], { envoi: true }),

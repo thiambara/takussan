@@ -71,7 +71,7 @@ import { participantsDuPont } from './pont/pont';
 import { VoiceNoteRecorder } from './VoiceNoteRecorder';
 import { urlDeLaPiece, type RelirePiece } from './PieceJointeDuFil';
 import { LecteurDeNoteVocale } from './NoteVocale';
-import { ancreDuReleve } from '@/lib/messages/ancreDuReleve';
+import { ancreDuReleve, dernierLuAuServeur } from '@/lib/messages/ancreDuReleve';
 import { groupMessagesByDay } from '@/lib/messages/groupByDay';
 import type { Locale } from '@/i18n/config';
 import type { Message } from '@/types/message';
@@ -202,10 +202,11 @@ export function ChatView({ conversationId, variant = 'page', onBack, contexte, o
   }, [messages]);
 
   // P252.01 (TCK-3104) — le relevé a son ancre à lui, qui n'avance que par une lecture du serveur ; `anchorId`, le
-  // plus récent à l'écran, sert à la lecture, à la coche et au défilement.
+  // plus récent à l'écran, sert à la coche et au défilement.
   const ancreLue = ancreDuReleve(infiniteData);
   useNewMessagesPolling(conversationId, ancreLue, { enabled: isVisible });
-  useMarkConversationRead(conversationId, anchorId, { enabled: isVisible });
+  // P252.04 (TCK-3106) — lu jusqu'au dernier message AFFICHÉ, pas jusqu'à mon envoi, qu'un autre peut précéder.
+  useMarkConversationRead(conversationId, dernierLuAuServeur(infiniteData), { enabled: isVisible });
 
   /**
    * TCK-2860 (AC5) — mon dernier message attend-il sa coche « Lu » ? Seulement s'il est le plus
