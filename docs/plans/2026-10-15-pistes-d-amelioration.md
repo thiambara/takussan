@@ -338,7 +338,7 @@ voie d'écriture (angle 13, puis 47).
 | 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | fait |
 | 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | fait |
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | fait |
-| 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | à faire |
+| 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | fait |
 | 263 | Compte bloqué ou supprimé face aux voies qui n'emploient ni session ni jeton d'API : liens porteurs (`GestesParLien`, `LeasePaymentLinkService`, invitations, alertes), jobs et balayages planifiés qui agissent ou écrivent en son nom, règles qui lisent le profil sans lire `users.status` (`PrimaryPropertyContact::joignable`, `AccountTokenRevoker`), hors du pont : geste encore accepté, envoi encore fait — né de P253.05 | à faire |
 | 264 | Routes `GET` qui écrivent hors journal de consultation et jeton (`firstOrCreate`, `updateOrCreate`, `increment`, `save` atteints depuis `index` ou `show` sous `takussan-api/app/Http/Controllers` et `takussan-api/app/Services`), sous un jeton ordinaire, un lien porteur ou sans session : ligne créée par une simple ouverture, compte faussé, écriture par un robot ou un préchargement, deux lectures simultanées en conflit — né de P254.01 | à faire |
 | 265 | Publication pour l'annonceur et mandat du radar (`RadarPublisher`, `RadarMandate`, `RadarMandateTakeBack`, `AdvertiserProvisioner`, `RadarPhotoReserve` sous `takussan-api/app/Services/Radar`, ADR-0079) : double publication d'un même bien, photos copiées puis transaction défaite, compte ou espace créé à moitié, reprise des biens par l'annonceur pendant qu'un visiteur réserve ou écrit, bien resté en ligne après un refus — né de l'angle 255, qui ne les a pas relevés | à faire |
@@ -3742,7 +3742,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Au téléphone, « Enregistrer les modifications » d'un bien reste caché derrière la barre d'onglets, puis sous le clavier
 - Réf : P259.01
-- Statut : validé (délégué) — au téléphone (sous `md`), dans la section Édition du bien, la règle de `PiedDEnregistrement` (TCK-2635) : tant qu'il y a des modifications non enregistrées, « Enregistrer les modifications » est dans la barre d'action, à la place des deux gestes du bien et de la barre d'onglets, le compte et « Annuler » restant sous le formulaire ; sans modification, les deux gestes du bien et les onglets restent, et le pied est sous le formulaire, non collant ; un seul « Enregistrer » rendu ; rien ne change dès `md`
+- Statut : fait · TCK-3145 — reste : la garde générale de la piste, aucun `sticky bottom-0` visible sous `md` dans une page de `/app` en mode document
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyForm.tsx:575-578`, `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx:229-234,267`, `takussan-web/src/app/globals.css:408-420,482-484`
 - Constat :
@@ -3754,10 +3754,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : au téléphone, rendre ce pied par `BarreDAction`, à la place de la barre du bien pendant l'édition, comme `PiedDEnregistrement`. Garde : aucun `sticky bottom-0` visible sous `md` dans une page de `/app` en mode document.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `PropertyForm.tsx`, `PropertyDetailTabs.tsx`, `BarreDuBien.tsx` et `globals.css` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), `PropertyDetailTabs` monté sur la section Édition avec la vraie barre du bien → page défilée de 400 px, le bouton est de 784 à 828 et la barre d'onglets de 780 à 844, dont le rendu couvre son centre (680 à 724 sous 676 à 740 en petit) ; clavier simulé de 336 px, la barre du bien monte à 439-508 et le bouton reste à 784-828 ; au bas de la page en 360 × 740 il est visible, de 427 à 471. Le constat tient. Classement : V7, ADR-0136 veut bien une barre d'action posée sur le clavier pour une édition, mais TCK-2639 donne cette place aux deux gestes du bien, et la piste les retire pendant l'édition.
 - Mesure (2026-12-23, a8cea9543, delegue) : relu `PropertyForm.tsx`, `PropertyDetailTabs.tsx`, `BarreDuBien.tsx`, `PiedDEnregistrement.tsx`, `ReglagesDeBail.tsx`, `FicheDeLAgence.tsx`, TCK-2635, TCK-2639 et ADR-0136 ; aucun test lancé → le constat tient par lecture : le pied est toujours en `sticky bottom-0`, et la barre du bien est rendue quelle que soit la section. Trois écrans de `/app` (profil, fiche de l'agence, réglages de bail) mettent déjà « Enregistrer » dans la barre d'action tant qu'il y a des modifications, et rendent la navigation ensuite ; `PropertyForm` compte déjà les siennes (`dirtyCount`), mais son `<form>` n'a pas d'`id`, que le bouton rendu en portail doit nommer. Délégation : V7, la règle est écrite (TCK-2635, arbitrage du 2026-11-12 : la barre d'onglets ne s'efface que devant un enregistrement à faire ; ADR-0136 : la barre d'action d'une édition se pose sur le clavier) ; les deux gestes de TCK-2639 restent hors saisie et reviennent après l'enregistrement, aucun texte neuf, un commit la défait.
+- Mesure (2026-12-23, 553fc0800, implementeur) : test sur `PropertyForm`, téléphone simulé → avant correctif, le pied est `sticky bottom-0`, la barre d'action ne reçoit rien et « Enregistrer » reste dans le pied après une modification ; `BarreDuBien` rend ses gestes même quand un formulaire à enregistrer est déclaré. Après, le bouton, seul, passe dans la barre et enregistre, les gestes du bien cèdent la place, et tout revient quand la valeur est rendue à l'identique ; dès `md`, le pied colle comme avant. Les cinq tests étaient rouges sans le correctif. Aucun navigateur joué.
 
 ### Les dialogues et les anciens panneaux de `/app` ne suivent pas le clavier : leur bouton d'envoi reste dessous
 - Réf : P259.02
-- Statut : validé — `DialogContent` et `SheetContent` suivent le clavier partout (`/app`, site public, console), par le seul variant `saisie:` sous `md` : la surface tient dans la fenêtre visible, son corps défile, `SuiviDeLaFenetre` ramène le champ en vue ; rien ne change hors saisie ni dès `md`, et aucun geste n'est retiré ; une surface qui a déjà son propre réglage le garde ; ADR-0133, amendement du 2026-12-23 ; reste : l'essai sur l'iPhone du porteur, où Safari décale la fenêtre visible
+- Statut : fait · TCK-3149 — reste : l'essai sur l'iPhone du porteur, où Safari décale la fenêtre visible
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/ui/dialog.tsx:45-69`, `takussan-web/src/components/ui/sheet.tsx:82-117`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:178`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:188`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:170-173`, `takussan-web/src/components/property-dashboard/PropertyListFilters.tsx:552-555`
 - Constat :
@@ -3773,6 +3774,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `dialog.tsx`, `sheet.tsx` et ADR-0133 (amendement) ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), clavier simulé de 336 px, surface défilée au bout → « Créer la facture » de 768 à 812 pour un clavier à 508 (664 à 708 pour 404) ; renouvellement, étape des montants : « Suivant » de 610 à 654 (558 à 602) ; « Envoyer l'invitation » d'un bailleur, seulement lu par l'explorateur, de 526 à 570 (546 à 590). Précision : la première étape du renouvellement, que cite le constat, n'a que des sélecteurs de date ; c'est à la deuxième que le clavier s'ouvre. Caution rendue, reversement, dépôt de document et filtres non joués ; le décalage que Safari peut imposer reste à voir sur un téléphone. Classement : V7, ADR-0133 énumère les primitives qui suivent le clavier, sans les dialogues, et écrit que les `SheetContent` du bas n'en héritent pas ; le changement touche tous les dialogues, site public et console compris.
 - Mesure (2026-12-23, a8cea9543, delegue) : relu `dialog.tsx`, `sheet.tsx`, `feuille-du-bas.tsx`, ADR-0133 et son amendement ; `grep -rl` hors tests → 103 fichiers rendent `<DialogContent`, 16 `<SheetContent`, site public et console `/super-admin` compris ; `DialogContent` borne sa hauteur sur `100dvh`, que le clavier d'iPhone ne réduit pas, et aucune des deux primitives n'a de réglage `saisie:`. Aucune décision écrite ne les couvre : l'amendement énumère les surfaces, et exclut les feuilles `side="bottom"` d'avant. Recommandation : donner à `DialogContent` et à `SheetContent` le réglage de `FeuilleDuBas` et `PanneauDroit`, par le seul variant `saisie:` sous `md` (surface dans la fenêtre visible, corps défilant, champ ramené en vue par `SuiviDeLaFenetre`), rien ne changeant hors saisie, et l'écrire en amendement d'ADR-0133, parce qu'une correction dans les primitives vaut mieux qu'un réglage par dialogue et que le motif est déjà éprouvé ; elle touche tous les dialogues de l'application et demande un amendement d'ADR (V6), donc au porteur ; manque : son accord sur la portée (partout, ou `/app` d'abord), et un essai sur son iPhone, où Safari décale la fenêtre visible.
 - Mesure (2026-12-23, a8cea9543, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; suit la recommandation du délégué, portée entière puisque le réglage vit dans les primitives ; statut précédent : « retenu · à valider — V7 : étendre aux dialogues et aux anciens panneaux le réglage de saisie d'ADR-0133, qui ne les cite pas ».
+- Mesure (2026-12-23, 553fc0800, implementeur) : banc Chrome sans fenêtre temporaire (retiré : primitives réelles avec les classes de leurs appelants et un contenu d'essai, CSS du dépôt, clavier simulé de 336 px, 390 × 844 et 360 × 740) → avant correctif, à 390, le bouton d'un dialogue long est de 768 à 812 pour un clavier à 508, celui du panneau d'invitation de 776 à 820. Après, onze formes de dialogue et de `Sheet` tiennent dans la fenêtre visible avec leur bouton, fenêtre décalée de 150 px comprise ; hors saisie, rien ne bouge. Le banc a montré que « Nouvelle conversation » sortait à moitié de l'écran à cause du correctif : réparé et gardé. Sans le suivi de la fenêtre, huit tests rougissent. Aucun téléphone employé.
 
 ### État des lieux au téléphone : « Pièce suivante » ouvre la pièce sans remonter, là où la précédente était défilée
 - Réf : P259.03
@@ -3824,7 +3826,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sur trois écrans pleins sans barre d'action, l'en-tête et son « ✕ » s'effacent sans la pastille qui les rappelle
 - Réf : P259.06
-- Statut : validé (délégué) — ne plus effacer l'en-tête quand l'écran n'a pas de barre d'onglets : l'effacement s'active à la même condition que la pastille (mode document ET barre d'onglets rendue), donc l'en-tête et son « ✕ » restent sur `/app/inventories/new`, `/app/maintenance/new` et « Et maintenant ? » ; pas de pastille sur ces écrans ; les pages qui portent la barre d'onglets ne changent pas
+- Statut : fait · TCK-3147
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/layout/AppShell.tsx:158,377-390`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:214`, `takussan-web/src/app/(dashboard)/app/inventories/new/page.tsx`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:530-536`
 - Constat :
@@ -3836,6 +3838,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : rendre la pastille dès que l'effacement est actif, ou ne pas effacer un en-tête « ✕ » (ADR-0136 ne cite l'effacement que pour le profil `liste`). Garde : aucune route n'efface ses barres sans moyen de les rappeler.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `AppShell.tsx`, `useEffacementDesBarres.ts`, `SuiteDeLaVisite.tsx`, ADR-0134 § 3 et ADR-0136 ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) à 360 × 740, page longue d'essai défilée de 300 px → sur `/app/inventories/new` et `/app/maintenance/new`, en-tête sorti de l'écran, ni onglets ni pastille ; remonter de 20 px ne le rend pas, de 30 px oui, et il repart 2,9 s plus tard ; témoin `/app/leases` : pastille présente. Limite : le formulaire du personnel seul, sans le choix du bien, ne défile que de 38 px et n'efface rien ; le défaut demande donc une page plus longue. « Et maintenant ? » est lu, non joué. Classement : V7, la piste laisse deux options et les textes n'en tranchent aucune : ADR-0134 attache une pastille aux barres effacées, ADR-0136 ne prévoit l'effacement que pour le profil `liste`.
 - Mesure (2026-12-23, a8cea9543, delegue) : relu `AppShell.tsx` (`barreDOnglets`, `documentDefile`), `useEffacementDesBarres.ts`, `plein-ecran.ts`, ADR-0134 (décision et § 3), ADR-0136 et TCK-2990 ; aucun test lancé → le constat tient par lecture : l'effacement dépend de `documentDefile`, la pastille de `documentDefile && barreDOnglets`, d'où l'écart sur tout écran `plein-ecran` sans barre d'action. Délégation : V7, les textes portent l'option retenue : la décision d'ADR-0134 vise « toute page de `/app` qui porte la barre d'onglets », ADR-0136 ne donne l'effacement qu'au profil `liste` et retire déjà les onglets au `formulaire` ; les écrans pleins qui ont une barre d'action gardent déjà leur en-tête (« jamais effacées : barre d'action présente »), ceux-ci font donc comme eux ; aucun texte ni élément neuf, une condition à défaire ; le coût est de 56 px d'en-tête qui restent.
+- Mesure (2026-12-23, 553fc0800, implementeur) : `AppShell` montée, téléphone simulé, défilée de 300 px → avant correctif, `data-barres-effacees` est posé sans pastille sur `/app/inventories/new`, `/app/maintenance/new` et sur un écran plein déclaré par la page (le cas de « Et maintenant ? ») : trois tests rouges. Après, l'en-tête reste et aucune pastille n'est rendue ; sur `/app/leases`, les barres s'effacent et la pastille les rappelle, avant comme après.
 
 ### Refermer une feuille du bas efface l'en-tête et la barre d'onglets, sans que personne n'ait défilé
 - Réf : P259.07
@@ -4006,7 +4009,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une promesse écrite pendant que l'assistant lit le fil n'est jamais repérée
 - Réf : P261.01
-- Statut : retenu · autonome
+- Statut : fait · TCK-3151
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Messaging/Copilote/PromessesDuFil.php:34-54`, `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:80-119`
 - Constat :
@@ -4017,6 +4020,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis demandes par HTTP avec un faux modèle qui écrit un message pendant l'appel.
 - Piste : borner sur le dernier message réellement lu (son identifiant, gardé avec l'appel ou relevé au départ du job), et non sur l'heure de fin de l'appel. Test : le scénario ci-dessus → le message est dans la `fenetre` du deuxième appel.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `PromessesDuFil::premierNouveau` et `AiGateway::run` ; test temporaire de l'API (retiré, faux modèle, base de test, charge 6 sur 8 cœurs) : un message écrit 3 s après le départ d'un appel de 12 s, nouvelle demande cinq minutes après → 200 et aucun appel ; au message suivant, 202, et le message manqué n'est que dans `contexte`, jamais dans `fenetre`. Le constat tient en entier. `ai_calls` porte `duration_ms` pour chaque maillon, échoués compris : la borne peut se ramener au départ de l'appel sans migration. Classement : A1, le code écrit qu'un message n'est « jamais manqué » et TCK-2978 veut un appel dès qu'il y a de nouveaux messages ; le correctif attendu borne sur le moment où le fil a été lu, et non sur la fin de l'appel ; s'il fallait une colonne neuve, l'entrée reviendrait au porteur (V4).
+- Mesure (2026-12-23, 6a0afc07b, implementeur) : reproduit avant correctif dans `CopilotePromessesTest` : un message écrit pendant un appel de 2 s, nouvelle demande cinq minutes après → 200 sans appel. Après : 202, et le message est dans la `fenetre` du deuxième appel, puis plus aucun appel. La borne est le départ de l'appel (`created_at` moins `duration_ms`), maillons échoués de la même chaîne compris, sans migration. Ablation : sans la durée, deux rouges ; sans la remontée des maillons, un rouge ; 7 tests verts avec le correctif.
 
 ### Le numéro ou l'adresse électronique tapés dans « Demander au fil » partent en clair chez le fournisseur d'IA
 - Réf : P261.02
@@ -4034,7 +4038,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le brouillon demandé reste « L'assistant prépare un brouillon… » sans fin si le signal d'arrivée se perd
 - Réf : P261.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3157
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/copilote.ts:250-253`, `takussan-web/src/components/messages/copilote/BrouillonDuComposeur.tsx:61-68`
 - Constat :
@@ -4045,10 +4049,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test de composant avec horloge simulée.
 - Piste : relire tant qu'une sorte quelconque est en cours, et traiter `aucun` après une demande confirmée comme un échec. Test : brouillon en cours sans signal → l'état est relu, puis le brouillon arrive.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `useEtatDuCopilote` et `BrouillonDuComposeur` ; test temporaire du front (retiré, composant seul, horloge simulée, trois minutes) : brouillon `en_cours` → 1 lecture de l'état et la phrase d'attente reste ; brouillon `aucun` → pareil ; témoin avec une question `en_cours` → 37 lectures. Le point « à vérifier » est joué : un retour du focus relit l'état et l'échec s'affiche ; l'attente n'est donc sans fin que si la page garde le focus. Classement : A1, le commentaire de `useEtatDuCopilote` promet la relecture « tant qu'une sorte est en cours » ; le correctif attendu relit aussi pour le brouillon et les promesses, et rend la phrase d'échec existante quand l'état lu après la réponse à la demande est `aucun`, jamais avant cette réponse.
+- Mesure (2026-12-23, 6a0afc07b, implementeur) : reproduit avant correctif dans `BrouillonDuComposeur.test.tsx` (horloge simulée) et `ChatView.copilote-brouillon.tck-2978.test.tsx` : brouillon ou promesses en cours sans signal → une seule lecture ; `aucun` après la réponse → la phrase d'attente reste. Après : l'état est relu, le brouillon arrive, et `aucun` lu après la réponse affiche l'échec existant, jamais avant ; la suggestion d'avant encore rendue par l'état prend la même fin. Ablation : sans la relecture, deux rouges ; sans la fin d'attente, trois ; sans la date de lecture, deux ; 13 tests verts avec le correctif.
 
 ### Les appuis d'un brouillon s'affichent tous « Objet du fil » : ni bail, ni paiement, ni engagement n'est nommé
 - Réf : P261.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3155
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/lib/queries/copilote.ts:167-172`, `takussan-web/src/components/messages/copilote/BrouillonDuComposeur.tsx:28-33,113-123`, `takussan-api/app/Services/Messaging/Copilote/AppuisDuFil.php:41-45`
 - Constat :
@@ -4059,10 +4064,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des deux côtés, réponse HTTP relevée, puis test de composant sur cette réponse.
 - Piste : lire `objet_type` et s'en servir pour le libellé, l'icône et la clé. Test : la forme réelle de l'API, « Bail » à l'écran.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `AppuisDuFil::garder`, `lirePropositionDeBrouillon` et `PuceDAppui` ; test temporaire de l'API (retiré) : appui sur le bail → `{"type": "objet", "id": 3, "objet_type": "lease"}` ; test temporaire du front (retiré) sur cette forme, avec un bail et un engagement de même identifiant → `objet_type` perdu, deux puces « Objet du fil », et React signale une clé en double. Le constat tient en entier. Classement : A1, TCK-2978 veut des puces « bail, paiement, engagement » et leurs libellés existent déjà ; le correctif attendu lit `objet_type` pour le libellé, l'icône et la clé, garde « Objet du fil » pour les autres types, et aligne le double du test sur la forme réelle.
+- Mesure (2026-12-23, 6a0afc07b, implementeur) : reproduit avant correctif dans `BrouillonDuComposeur.test.tsx`, sur la forme de l'API : bail, paiement et engagement de même identifiant → trois puces « Objet du fil ». Après : « Bail », « Paiement », « Engagement », un bien gardant « Objet du fil », et aucune clé React en double. Le double de `ChatView.copilote-brouillon.tck-2978.test.tsx` prend la forme réelle et attend « Bail ». Ablation : sans la lecture du type, cinq rouges ; sans le type dans la clé, un rouge ; 33 tests verts avec le correctif.
 
 ### Une réponse vide du modèle est enregistrée comme « prête »
 - Réf : P261.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3153
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:111,160-180`, `takussan-api/app/Services/Messaging/Copilote/EtatDuCopilote.php:99-106`
 - Constat :
@@ -4073,6 +4079,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis demandes par HTTP avec des sorties vides du faux modèle.
 - Piste : ne rien enregistrer quand la proposition est vide après filtrage, et rendre l'état `echec`. Il faut choisir où l'échec s'écrit, puisque l'appel est déjà journalisé réussi. Test : les trois sorties vides → `echec`, et une nouvelle demande repart.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `DemanderAuCopilote::proposition`, `EtatDuCopilote::de` et `resumeDeLaFenetre` ; test temporaire de l'API (retiré, sorties vides du faux modèle) : brouillon d'espaces, réponse vide, résumé au seul point inventé → trois états `prete`, texte vide ou zéro point ; le même résumé redemandé → 200 `prete` sans nouvel appel. À l'écran, lu et non joué : `onArrive` écrit le texte vide dans le champ, la réponse rend un cadre vide, le résumé rien. Classement : A1, ADR-0131 § 4 range une réponse invalide sous `copilote.echec` ; le correctif attendu tient dans l'état, qui est dérivé : une dernière proposition vide du jour se lit `echec`, et un résumé vide ne compte plus comme prêt pour sa fenêtre, sans réécrire `ai_calls` ; une liste de promesses vide reste normale.
+- Mesure (2026-12-23, 6a0afc07b, implementeur) : reproduit avant correctif dans `CopiloteBrouillonQuestionTest` et `CopiloteResumeTest` : brouillon d'espaces, réponse vide et résumé au seul point inventé → `prete`. Après : `echec` avec `copilote.echec` le jour même, `aucun` le lendemain, et une nouvelle demande refait un appel, même fenêtre comprise pour le résumé. `ai_calls` n'est pas réécrit. Ablation : sans la lecture du vide, deux rouges ; sans le filtre de la fenêtre, un rouge ; 19 tests verts avec le correctif.
 
 ### Sur un fil long, l'assistant ne lit que la fin et ne le dit ni au modèle ni à l'écran
 - Réf : P261.06
@@ -4092,7 +4099,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Limite du jour atteinte : le brouillon dit une panne au lieu de dire que l'assistant revient demain
 - Réf : P261.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3159
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/copilote/BrouillonDuComposeur.tsx:69-75`, `takussan-web/src/components/messages/copilote/CopiloteDuFil.tsx`
 - Constat :
@@ -4102,6 +4109,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis test de composant.
 - Piste : employer `raisonDuSilence` et les phrases existantes de `messaging.copilote.etat` pour le brouillon. Test : budget épuisé → la phrase de la limite du jour.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `BrouillonDuComposeur`, `raisonDuSilence` et ses emplois ; test temporaire du front (retiré) : brouillon refusé par `copilote.budget_epuise`, puis par `copilote.coupe` de portée `agence` → dans les deux cas « L'assistant n'a pas pu proposer de brouillon. ». Le résumé et la question passent déjà par `raisonDuSilence` et `EtatDeLAssistant`, et les phrases existent en français et en anglais (`messaging.copilote.etat`). Le bouton « Proposer une réponse » ne lit pas la coupure (lu). Classement : A1, ADR-0131 § 4 écrit la phrase de la limite du jour ; le correctif attendu rend `EtatDeLAssistant` pour le brouillon quand `raisonDuSilence` donne une raison, la phrase d'échec restant pour les vraies pannes, sans texte neuf et sans toucher au bouton.
+- Mesure (2026-12-23, 6a0afc07b, implementeur) : reproduit avant correctif dans `BrouillonDuComposeur.test.tsx` : limite du jour, coupure par l'agence et coupure par la plateforme → « L'assistant n'a pas pu proposer de brouillon. ». Après : les phrases existantes de `messaging.copilote.etat`, aussi quand on redemande un brouillon, le brouillon reçu restant en place ; un droit perdu garde la phrase d'échec. Le bouton n'est pas touché. Ablation : sans la lecture de la raison, quatre rouges ; 18 tests verts avec le correctif.
 
 ### Une note vocale déjà transcrite est renvoyée au fournisseur et repayée après 30 jours
 - Réf : P261.08
@@ -4119,7 +4127,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La transcription accepte une chaîne de modèles plus longue que le temps du job, et une note sans fichier ne dit jamais son échec
 - Réf : P261.09
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Ai/AiGateway.php:50-51,379-382`, `takussan-api/app/Http/Requests/Api/Admin/UpdateAiRoleRequest.php:25`, `takussan-api/app/Jobs/Copilote/TranscrireLaNoteVocale.php:41,79-82`
 - Constat :
@@ -4129,10 +4137,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Même limite que P261.08 : le rôle est vide par défaut.
   - Établi comment : lecture ; la note sans fichier par HTTP ; la chaîne longue n'a pas été jouée.
 - Piste : partager le délai entre les maillons comme pour les usages de texte, et rendre « La transcription a échoué » quand le fichier manque. Tests : trois maillons → somme des délais sous 80 s ; note sans fichier → `indisponible`.
+- Mesure (2026-12-23, 6a0afc07b, mesureur) : test temporaire de l'API (retiré) : cinq maillons `openai` muets → cinq appels de délai 30, soit 150 s demandées à un job arrêté à 80 s ; note sans fichier, puis note dont le média pèse 2 100 Ko → deux demandes, deux fois 202, état `aucune`, zéro ligne `ai_calls`. Le job tué n'a pas été joué dans un vrai worker : lu, `Worker::kill()` envoie SIGKILL, et un script PHP tué ainsi par son alarme sort en 137 sans exécuter son `finally` (mesuré). Précision au constat : l'état retombe après les 120 s de la marque, et les maillons déjà échoués ont leur ligne, donc `copilote.echec` se lirait alors, sans signal (lu). Le cas « plus de 2 Mo » est surtout théorique, la route d'envoi bornant la note (ADR-0038). Classement : A1, le code dit que la chaîne tient sous le `$timeout` du job, ADR-0131 § 3 borne ce délai, et TCK-2976 prévoit `indisponible` / `copilote.echec` avec sa phrase déjà écrite ; le correctif attendu partage le budget d'appel entre les maillons comme `FilResume::timeout`, et rend cet état quand le fichier manque ou dépasse la taille, sans texte neuf ni appel.
 
 ### La politique de confidentialité dit qu'aucune pièce jointe n'est transmise et que tout part à la demande : le code fait autrement
 - Réf : P261.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : ce que la politique publiée promet sur l'envoi des messages et de l'audio au fournisseur
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/messages/copilote/PromessesDuMessage.tsx` (`DemandeDesPromesses`), `takussan-web/src/components/messages/ChatView.tsx:757`, `takussan-api/app/Jobs/Copilote/TranscrireLaNoteVocale.php:83-92`, `takussan-web/src/content/legal/privacy.ts:126`
 - Constat :
@@ -4142,10 +4151,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - ADR-0131 § 3 et § 7 décident ces deux comportements (lu, le résumé et la transcription ; l'extraction à l'ouverture vient de TCK-2978). C'est le texte qui retarde, ou le choix qui se rediscute.
   - Établi comment : lecture du texte français, du front et des jobs.
 - Piste : corriger le texte dans les trois langues (le wolof reprenant le français), ou attendre un geste avant l'envoi. Au porteur de choisir.
+- Mesure (2026-12-23, 6a0afc07b, mesureur) : relu la politique en français et en anglais (`privacy.ts:126` et `:323`), qui disent « à la demande d'un membre du personnel » et « aucune pièce jointe n'est transmise » ; relu `DemandeDesPromesses` (un effet au montage, sans geste), `CeQueVousAvezManque` (le résumé demandé par un effet dès le seuil de non-lus), `TranscriptionDeLaNote` (demande à l'affichage) et `TranscrireLaNoteVocale` (le fichier de la collection `attachments` est passé à `transcribe()`) → le constat tient dans les deux langues. ADR-0131 § 2 n'exclut que « image, document », et son § 7 fait partir la transcription à la première lecture : le code suit l'ADR, le texte publié non. L'envoi de l'audio attend l'affectation du rôle `transcription`, celui des messages a déjà lieu si l'assistant est servi. Aucun appel réel n'a été joué. Classement : V3, corriger la promesse faite aux personnes ou attendre un geste avant l'envoi est un choix sur leurs données.
 
 ### Petites améliorations du copilote du fil
 - Réf : P261.11
-- Statut : à mesurer
+- Statut : validé — (1) le job relit le réglage de l'agence avant l'appel et ne transmet rien si l'assistant est coupé ; (2) la décision « corrigée » ne compare et n'accepte que les clés utiles de chaque sorte, avec une taille bornée ; (3) l'état rend la décision déjà prise, et l'écran ne repropose pas l'avis ; (4) une question posée pendant qu'une autre est en cours est refusée en 409 avec un code propre, et l'écran garde le texte saisi et dit « Une question est déjà en cours. » (« A question is already in progress. ») ; reste : V3, masquer les liens envoyés au fournisseur ou corriger le prompt, au porteur
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:90`, `takussan-api/app/Http/Requests/Conversation/DeciderUneSuggestionRequest.php`, `takussan-api/app/Services/Messaging/Copilote/EtatDuCopilote.php:86-88`, `takussan-api/app/Http/Controllers/Api/ConversationCopiloteController.php` (`lancer`)
 - Constat :
@@ -4156,3 +4166,130 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Liens** : le prompt du résumé dit au modèle que les liens sont masqués. Ils ne le sont pas : seule la suite de chiffres d'un lien devient `[TELEPHONE]` (mesuré). Un lien porteur collé dans un fil part donc chez le fournisseur.
   - Établi comment : lecture, puis le test temporaire de l'API.
 - Piste : relire le réglage dans le job ; comparer et valider les seules clés utiles de chaque sorte ; rendre la décision dans l'état ; refuser la seconde question en 409 ; masquer les liens, ou corriger le prompt.
+- Mesure (2026-12-23, 6a0afc07b, mesureur) : test temporaire de l'API (retiré), les cinq points tiennent. Coupure : `copilot_enabled` mis à faux entre la demande et le job → la route rend 409, le job appelle quand même le modèle avec le message du fil. Décision : `edited` avec le seul `texte` → différentiel sur `texte`, `ton` et `appuis` ; `final` de 200 000 caractères sous une clé inconnue → 200 et enregistré. Avis : après `accepted`, l'état reste `prete` sans la décision, un second avis rend 409 `copilote.deja_decidee`. Seconde question : 202 `en_cours`, un seul job, qui porte la première. Liens : `https://exemple.test/partage/abcDEF?jeton=…` arrive entier au modèle, `wa.me/` suivi d'un numéro devient `wa.me/[TELEPHONE]`, alors que `fil.resume/v1.md:19` dit les liens masqués ; ADR-0131 § 2 ne masque que téléphones et adresses électroniques. Classement : V3, masquer les liens ou corriger le prompt décide de ce qui part chez le fournisseur, et V7 pour le refus de la seconde question ; la relecture du réglage dans le job, les clés de `final` et la décision dans l'état relèveraient de A1 si elles étaient seules.
+- Mesure (2026-12-23, 203e522a4, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; quatre points sur cinq, aucun n'envoie de donnée de plus au fournisseur ; les liens restent au porteur ; statut précédent : « retenu · à valider — V3 : masquer ou non les liens envoyés au fournisseur ; V7 : ce que voit la personne dont la seconde question est refusée ».
+
+## Angle 262 — Écran resté ouvert quand le droit tombe ou que la relecture échoue
+
+*Exploré le 2026-12-23 sur `pre-dev` 3e8eab67a, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : `useApiQuery`, `query-client.ts`, `QueryBoundary`, `nature-de-l-erreur.ts`, les fiches de `/app` (réservation, visite, bail, intervention, état des lieux, document, client, bailleur), la boîte des demandes, les cartes d'intervention du bailleur et du prestataire, `AuthContext`, `useProfiles`, `ResolveActiveProfile`, et les gestes de suspension et de retrait d'un membre. Mesures : des tests temporaires du front (vrais composants, vrai `createQueryClient()`, réseau doublé) et un de l'API (vraies routes, vrais jetons, base de test), tous retirés ; charge 4 à 6 sur 8 cœurs. Limites : aucun écran joué dans un navigateur ; le coffre de documents, la console et les écrans d'argent n'ont été lus que par leur branche d'erreur. Le fil de messagerie (P252.06) est hors de l'angle. Les lectures en échec dès le premier chargement relèvent de l'angle 269.*
+
+### Le membre écarté d'une agence, encore actif dans une autre, y crée sans le savoir les clients et les biens qu'il croit saisir dans la première
+- Réf : P262.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Middleware/ResolveActiveProfile.php:98-154`, `takussan-web/src/lib/api.ts:910-917`, `takussan-web/src/context/AuthContext.tsx:145-170`, `takussan-api/app/Services/Membership/TeamMemberSuspensionService.php:96-109`
+- Constat :
+  - Le navigateur envoie le profil actif en indice (`X-Active-Profile-Hint`). Quand ce profil n'est plus actif, l'API ignore l'indice sans le dire. S'il ne reste qu'une agence, elle prend le profil de celle-là (lu).
+  - Mesuré par les vraies routes, agent des agences A et B, jeton et indice de A inchangés, après sa suspension ou son retrait de A : `POST /api/customers` → 201, client rangé dans **B** ; `POST /api/properties` → 201, bien rangé dans **B**. La liste des clients passe à celle de B, et la fiche d'un client de A rend 403.
+  - Les jetons ne sont pas coupés dans ce cas, exprès : ils servent l'autre agence (lu, commentaire du service).
+  - Côté écran, `AuthContext` garde le profil de A tant que la mise en page n'est pas rendue de nouveau (lu). `useMyProfiles`, relu au retour sur l'onglet, reçoit pourtant l'agence B dans `active_profile_id` : personne ne compare les deux, et le cache n'est oublié que par une bascule voulue ou un profil neuf venu de la mise en page (lu, `cache-d-espace.ts`).
+  - ADR-0004 veut un indice invalide muet, comme « une optimisation ratée ». Il visait un cache périmé, et cite lui-même le risque de « scopes silencieusement faux ». `ResolveActiveProfileTest` garde ce silence.
+  - Établi comment : lecture, puis test temporaire de l'API sur `team/{user}/suspend`, `profiles/{id}/suspend` et `DELETE members/{user}`. L'écran n'a pas été joué.
+- Piste : refuser une écriture dont l'indice désigne un profil qui n'est plus actif, avec un code propre, ou rendre le profil réellement appliqué dans un en-tête que le front compare au sien. Côté front, un écart oublie le cache et dit le changement d'espace. Test : suspendu de A, `POST` sous l'indice de A → aucune ligne dans B.
+
+### Sur l'état des lieux de terrain, une relecture qui échoue efface la pièce en cours et les photos en attente
+- Réf : P262.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/inventory/InventoryDetail.tsx:53-73`, `takussan-web/src/components/shared/QueryBoundary.tsx:81`, `takussan-web/src/lib/queries/inventory.ts:213`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:78-90`, `takussan-web/src/components/inventory/terrain/useFileDePhotos.ts:51-60`
+- Constat :
+  - `QueryBoundary` remplace son contenu par l'erreur dès que `isError` est vrai, même si la dernière réponse est encore là (lu). Le parcours est alors démonté, avec les pièces saisies et la file de photos, qui ne vivent qu'en mémoire (lu).
+  - Chaque photo envoyée relit la fiche (`invalidate`, lu). Sur le terrain, une connexion faible peut donc laisser passer la photo et perdre la relecture. Le retour sur l'onglet relit aussi, après 5 minutes.
+  - Mesuré, retour sur l'onglet puis relecture en 503 : l'élément qualifié « Usé » et non enregistré disparaît ; après « Réessayer », l'écran revient sans lui. Témoin, relecture réussie : « Usé » est gardé.
+  - Mesuré, deux photos, la première acceptée, sa relecture en 503, la seconde en 503 : l'écran d'erreur prend la place du parcours, et après « Réessayer » la seconde photo n'est plus en attente. Témoin, relecture réussie : elle y est toujours.
+  - Hors ligne franchement, TanStack suspend la relecture : le défaut touche la connexion faible, le 5xx et le 429.
+  - Établi comment : lecture, puis test temporaire sur `InventoryDetail` et le vrai parcours.
+- Piste : garder la dernière réponse à l'écran quand la relecture tombe en panne, et ne la remplacer que sur un refus ou une absence. C'est la règle de TCK-3150 pour la fiche du document. Test : relecture en 503 → la saisie et la photo en attente restent.
+
+### Une panne passagère au retour sur l'onglet efface la fiche et le texte en cours de saisie : visite, réservation, bail, intervention
+- Réf : P262.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-web/src/components/visits/VisitDetail.tsx:83`, `takussan-web/src/components/bookings/BookingDetail.tsx:198`, `takussan-web/src/components/leases/LeaseDetail.tsx:154`, `takussan-web/src/components/maintenance/fiche/FicheDIntervention.tsx:59`, `takussan-web/src/components/maintenance/MaintenanceDetail.tsx:45`, `takussan-web/src/components/kyc/VerificationDeLAgence.tsx:82`
+- Constat :
+  - Même cause que P262.02 : la branche d'erreur ne regarde pas si une réponse est déjà affichée (lu, chacun des six fichiers). Un 429 n'est même pas réessayé (lu, `query-client.ts`).
+  - Mesuré sur la visite : note du compte rendu tapée, retour sur l'onglet, relecture en 503 → « Impossible de charger cette visite. » à la place de la fiche ; après « Réessayer », le champ est vide. Témoin sain : la note reste.
+  - L'intervention et la vérification de l'agence se relisent d'elles-mêmes, toutes les 15 et 7,5 minutes, pour leurs liens signés (lu, `url-signee.ts`). La fiche peut donc tomber sans aucun geste.
+  - Ce qui se perdrait ailleurs : motif d'un refus de réservation, révision de loyer, choix d'un prestataire (lu : états locaux des feuilles montées sous la fiche, non joués).
+  - Seule la fiche du document a la règle inverse (lu, `DocumentDetailClient.tsx:71-73`, TCK-3150).
+  - Établi comment : lecture des six, test temporaire sur `VisitDetail` seul.
+- Piste : écrire la règle une fois, à côté de `natureDeLErreur` (« panne avec une donnée : on garde »), et l'employer dans `QueryBoundary` et les quatre fiches qui recopient la branche. Garde : un test qui refuse `isError ||` devant une donnée déjà lue sur une fiche.
+
+### Retiré de son agence, le membre voit ses listes se vider (« Aucun bail pour le moment ») au lieu d'apprendre qu'il n'y a plus accès
+- Réf : P262.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Services/Agency/AgencyMemberRemovalService.php`, `takussan-web/src/context/AuthContext.tsx:245-275`, `takussan-web/src/hooks/useProfiles.ts:58-66`, `takussan-web/src/components/leases/liste/ListeDesBauxDeLAgence.tsx:258-261`
+- Constat :
+  - Mesuré, agent d'une seule agence, retiré par `DELETE members/{user}`, même jeton : la liste des clients rend **200 et zéro ligne**, la fiche 403, les créations 403. Aucune erreur ne permet donc à une liste de dire le refus.
+  - Mesuré, profil passé à `suspended` en base : neuf listes sur neuf répondent 200 sans ligne (biens, clients, demandes, réservations, baux, visites, interventions, états des lieux, paiements). Les trois premières avaient une ligne avant.
+  - L'écran rend alors ses états vides ordinaires, comme « Aucun bail pour le moment. Créez votre premier bail… » (lu, non joué). La personne peut croire ses données effacées.
+  - `/api/auth/me` dit pourtant le changement (rôles réduits à `customer`, agence nulle, mesuré), mais le navigateur ne le relit qu'à certains gestes (lu, `refreshUser`). Le menu garde les anciennes entrées.
+  - La suspension par `team/{user}/suspend` ne passe pas par là : sans autre profil actif, elle coupe les jetons (voir P262.08).
+  - Établi comment : tests temporaires de l'API, écrans lus.
+- Piste : quand `useMyProfiles` ne rend plus le profil que tient `AuthContext`, oublier le cache, relire le compte et remplacer l'écran par un état « Vous n'avez plus accès à cet espace ». Le texte est à valider. Même point de détection que P262.01.
+
+### La demande de contact ouverte reste affichée, téléphone et message compris, après un 403 ou un 404
+- Réf : P262.05
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/leads/ContactLeadsInbox.tsx:132-134`
+- Constat :
+  - La demande désignée par `?ouverte=` et absente de la liste se lit à part (`ouverteLue`). Son erreur n'est jamais lue, alors que la même lecture pour `?lead=` l'est, l. 96 (lu).
+  - Mesuré au bureau, demande lue puis relue en 403, et de même en 404 : le message, le lien WhatsApp et le lien d'appel restent. « Proposer une visite », « Convertir en client » et « Marquer traitée » restent offerts, sans aucune alerte.
+  - Cas visé : une demande attribuée à un collègue pendant qu'un agent sans vue d'ensemble l'a ouverte (déduit, à vérifier : le test simule le refus, il n'a pas rejoué l'attribution).
+  - Les gestes seraient refusés par l'API (à vérifier). Rien ne fuit de neuf : la personne agit sur une demande qui n'est plus la sienne.
+  - Établi comment : lecture, puis test temporaire sur `ContactLeadsInbox`.
+- Piste : traiter `ouverteLue.isError` comme `designee.isError` pour un refus ou une absence, garder la demande sur une panne, et dire « Cette demande n'est plus dans votre boîte » (texte à valider). Test : 403 → ni numéro ni geste.
+
+### Les cartes du devis et de la tournée gardent leurs gestes et l'adresse quand la fiche devient interdite
+- Réf : P262.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/maintenance/acteurs/DecisionDuDevis.tsx:53-66`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuPrestataire.tsx:196-206,310-321`, `takussan-web/src/components/maintenance/acteurs/InterventionsDuBailleur.tsx:127-133`
+- Constat :
+  - Ces cartes lisent la fiche de l'intervention pour les gestes et l'adresse, et ignorent son erreur (lu). La fiche se relit toutes les 15 minutes ; un 403 laisse donc la réponse d'avant en place.
+  - Mesuré sur `DecisionDuDevis`, fiche relue en 403 : « Approuver 50 000 F CFA » et « Refuser » restent, aucune alerte. Un clic serait refusé, et le message d'erreur est bien prévu (lu).
+  - Chez le prestataire, la rue et l'itinéraire du logement restent de même après le retrait de l'intervention (lu, non joué), jusqu'à la relecture de la liste, qui n'a pas d'intervalle propre (à vérifier).
+  - Un 404 ou un échec au premier chargement cache les gestes sans rien dire ; ce cas relève de l'angle 269.
+  - Établi comment : lecture, puis test temporaire sur `DecisionDuDevis`.
+- Piste : sur un refus ou une absence de la fiche, retirer gestes et adresse, et relire la liste, d'où la ligne sort. Test : 403 → aucun bouton d'approbation.
+
+### Les fiches du client, du bailleur et du bien ne se relisent jamais : l'accès perdu n'y paraît que bloc par bloc
+- Réf : P262.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/app/(dashboard)/app/customers/[id]/page.tsx:71-115`, `takussan-web/src/app/(dashboard)/app/owners/[id]/page.tsx`, `takussan-web/src/app/(dashboard)/app/properties/[id]/page.tsx`, `takussan-web/src/components/customer-dashboard/fiche/FicheDuClient.tsx:364-420`
+- Constat :
+  - Ces trois fiches sont lues au serveur et passées en propriétés (lu). Aucune requête du navigateur ne relit l'objet lui-même : ni retour sur l'onglet, ni intervalle. Seuls un rechargement ou un `router.refresh()` la rejouent.
+  - Sur la fiche du client, les blocs lus au navigateur (tâches, biens correspondants) passeraient en erreur au retour sur l'onglet, pendant que le nom, le téléphone, la recherche, les notes et les gestes restent (lu, non joué).
+  - Le refus existe pourtant au rendu serveur, avec son écran et l'oubli de la fiche dans les récents (lu, `customers/[id]/page.tsx`).
+  - C'est aussi une fraîcheur : un client modifié par un collègue reste l'ancien tant que la page n'est pas rouverte.
+  - Établi comment : lecture seule.
+- Piste : sur un 403 d'un bloc de la fiche, ou au retour sur l'onglet après la durée de fraîcheur, appeler `router.refresh()`, qui rend l'écran de refus déjà écrit. À peser : une saisie en cours ne doit pas s'y perdre. Test : bloc en 403 → la page est relue.
+
+### Session coupée pendant qu'un écran est ouvert : la fiche dit une panne et propose « Réessayer », qui ne peut pas aboutir
+- Réf : P262.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/nature-de-l-erreur.ts:16-23`, `takussan-web/src/lib/query-client.ts:20-39`, `takussan-web/src/components/bookings/BookingDetail.tsx:198-216`, `takussan-web/src/components/visits/VisitDetail.tsx:83-101`
+- Constat :
+  - Mesuré : la suspension par `team/{user}/suspend` d'un membre sans autre profil actif coupe ses jetons ; ses lectures suivantes rendent 401. Une réinitialisation de mot de passe ou « Fermer les sessions » passe par le même point (lu, `AccountTokenRevoker`).
+  - `natureDeLErreur` ne connaît que 403 et 404 : un 401 est une « panne », avec « Réessayer » (lu). Visite et réservation affichent alors leur texte fixe, « Impossible de charger cette visite. », sans parler de session (lu, non joué).
+  - `QueryBoundary` dit bien « Votre session a expiré. Reconnectez-vous. », mais avec « Réessayer » et sans lien de connexion (lu).
+  - Aucun `QueryCache` ni gestionnaire commun ne réagit au 401 d'une lecture (mesuré : `grep` de `QueryCache` et `onError` dans `components/providers` et `query-client.ts` → rien). Seul `refreshUser` ferme le compte, et rien ne l'appelle ici.
+  - Établi comment : test temporaire de l'API pour le 401, écrans lus.
+- Piste : une nature `session` pour le 401, et un seul point, le `QueryCache`, qui relit le compte au premier 401 d'une lecture authentifiée ; la garde de session prend la suite. Test : 401 au retour sur l'onglet → l'invite à se reconnecter, sans « Réessayer ».
+
+### Petites améliorations des écrans restés ouverts
+- Réf : P262.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-web/src/hooks/useCan.ts:62-80`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:221-233`, `takussan-web/src/lib/nature-de-l-erreur.ts:10-12`, `takussan-api/app/Services/Invitation/AgentInvitationService.php:192`
+- Constat :
+  - **Capacités** : `useMyCapabilities` garde sa réponse 5 minutes et n'est invalidée que par les gestes de rôle faits dans le même navigateur (lu). Après un 403 dû à une capacité retirée, aucun code ne la relit (lu) : le bouton reste offert.
+  - **Bail depuis une réservation** : une relecture de la réservation en échec remplace tout le formulaire par une phrase, sans « Réessayer » (lu). Un brouillon des champs saisis existe (TCK-2912), donc la perte est limitée ; l'impasse demeure.
+  - **Commentaire** : `nature-de-l-erreur.ts` annonce depuis TCK-2814 que `BookingDetail` et `VisitDetail` restent à y faire passer. Ils jugent toujours le seul 403 en ligne : un 404 y est une panne avec « Réessayer » (lu).
+  - **Deux suspensions** : `PATCH /api/profiles/{id}/suspend` laisse vivre les jetons du membre sans autre profil, alors que `team/{user}/suspend` les coupe (mesuré : 200 contre 401 ensuite). Le front n'appelle que la seconde (lu).
+  - Établi comment : lecture, et le test temporaire de l'API pour le dernier point.
+- Piste : relire les capacités sur un 403 d'un geste ; donner « Réessayer » au formulaire et garder la réservation déjà lue ; passer les deux fiches par `natureDeLErreur` ; faire passer la route `PATCH` par le même service, ou la retirer (voir P61.04).

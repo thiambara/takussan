@@ -106,7 +106,7 @@ export function PaletteDeConsole({ ouverte, onOuverteChange, comptes, retourDuFo
         // T3 : sous `md`, plein écran ; K9 : dès `md`, 640 px à 96 px du haut, sur le voile.
         className={cn(
           'inset-0 flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-card p-0 ring-0 sm:max-w-none',
-          'max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:h-[var(--vue-h,100dvh)]',
+          'max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:translate-y-0 max-md:saisie:h-[var(--vue-h,100dvh)]',
           'md:inset-auto md:top-[6rem] md:left-1/2 md:h-auto md:max-h-[calc(100dvh-8rem)] md:w-[40rem] md:max-w-[calc(100%-2rem)] md:-translate-x-1/2 md:rounded-xl md:border md:border-border md:shadow-2xl',
         )}
       >

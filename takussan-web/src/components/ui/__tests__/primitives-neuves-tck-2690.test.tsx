@@ -216,13 +216,15 @@ describe('<FeuilleDuBas> (TCK-2690)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('AC6 — `SheetContent side="bottom"` garde ses classes d’avant au caractère près (les huit feuilles existantes)', () => {
+  it('AC6 — `SheetContent side="bottom"` garde ses classes d’avant hors saisie (les huit feuilles existantes)', () => {
     render(
       <Sheet open>
         <SheetContent side="bottom" data-testid="ancienne" />
       </Sheet>,
     );
-    expect(screen.getByTestId('ancienne').className).toBe(
+    // TCK-3149 (ADR-0133 § 11) — en saisie seulement, elle suit le clavier : `saisie-des-surfaces.tck-2995.test.tsx`.
+    const horsSaisie = classes(screen.getByTestId('ancienne')).filter((c) => !c.startsWith('max-md:saisie:'));
+    expect(horsSaisie.join(' ')).toBe(
       'fixed z-50 flex flex-col bg-card shadow-[0_0_40px_0_color-mix(in_srgb,var(--foreground)_4%,transparent)] outline-none duration-200 data-open:animate-in motion-reduce:data-open:animate-none data-closed:animate-out motion-reduce:data-closed:animate-none inset-x-0 w-full max-h-[90dvh] bottom-0 data-open:slide-in-from-bottom data-closed:slide-out-to-bottom',
     );
     expect(document.querySelector('[data-slot="sheet-overlay"]')!.className).toContain('bg-scrim/30');

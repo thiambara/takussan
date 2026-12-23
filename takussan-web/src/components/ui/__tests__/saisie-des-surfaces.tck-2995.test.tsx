@@ -12,8 +12,10 @@ import { join } from 'node:path';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { FeuilleDuBas } from '@/components/ui/feuille-du-bas';
 import { PanneauDroit } from '@/components/ui/panneau-droit';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { withIntl } from '@/test/intl';
 
 const racine = document.documentElement;
@@ -138,5 +140,90 @@ describe('TCK-2996 — la conversation ouverte au téléphone (`globals.css`)', 
     const debut = css.indexOf('[data-cadre-de-conversation] {');
     const media = css.lastIndexOf('@media', debut);
     expect(css.slice(media, media + 30)).toContain('@media (width < 48rem)');
+  });
+});
+
+/**
+ * TCK-3149 (P259.02, ADR-0133 § 11-12) — `DialogContent` et `SheetContent` : la surface tient dans la fenêtre visible,
+ * sous `md`, en saisie seulement.
+ */
+describe('TCK-3149 — les dialogues et les `Sheet` suivent le clavier', () => {
+  const champ = <input aria-label="Montant" placeholder="Ex. : 150 000" />;
+  function Dialogue({ ouvert = true, ...props }: { readonly ouvert?: boolean; readonly className?: string; readonly 'data-slot'?: string }) {
+    return withIntl(
+      <Dialog open={ouvert}>
+        <DialogContent {...props}>
+          <DialogTitle>Créer la facture</DialogTitle>
+          {champ}
+        </DialogContent>
+      </Dialog>,
+    );
+  }
+  function Panneau({ cote }: { readonly cote: 'left' | 'right' | 'top' | 'bottom' }) {
+    return withIntl(
+      <Sheet open>
+        <SheetContent side={cote}>
+          <SheetTitle>Inviter un bailleur</SheetTitle>
+          {champ}
+        </SheetContent>
+      </Sheet>,
+    );
+  }
+  const surface = (slot: string) => document.querySelector(`[data-slot="${slot}"]`) as HTMLElement;
+
+  it('le dialogue ouvert s’abonne à la mesure ; fermé, `<html>` est rendu propre', () => {
+    const { rerender } = render(<Dialogue />);
+    expect(racine.style.getPropertyValue('--vue-h')).toBe('844px');
+    rerender(<Dialogue ouvert={false} />);
+    expect(racine.style.getPropertyValue('--vue-h')).toBe('');
+  });
+
+  it('le dialogue : centré dans la fenêtre visible et borné par elle ; hors saisie, la place d’avant', () => {
+    render(<Dialogue />);
+    expect(surface('dialog-content')).toHaveClass(
+      'max-md:saisie:top-[calc(var(--vue-top,0px)+var(--vue-h,100dvh)/2)]',
+      'max-md:saisie:-translate-y-1/2',
+      'max-md:saisie:max-h-[var(--vue-h,100dvh)]',
+    );
+    expect(surface('dialog-content')).toHaveClass('top-haut-dialogue', 'translate-y-decalage-dialogue', 'max-h-hauteur-max-dialogue', 'overflow-y-auto');
+  });
+
+  it.each([
+    ['right', ['max-md:saisie:top-[var(--vue-top,0px)]', 'max-md:saisie:bottom-auto', 'max-md:saisie:h-[var(--vue-h,100dvh)]'], 'inset-y-0'],
+    ['left', ['max-md:saisie:top-[var(--vue-top,0px)]', 'max-md:saisie:bottom-auto', 'max-md:saisie:h-[var(--vue-h,100dvh)]'], 'inset-y-0'],
+    ['bottom', ['max-md:saisie:bottom-[var(--clavier,0px)]', 'max-md:saisie:max-h-[min(90dvh,calc(var(--vue-h,90dvh)-var(--spacing)*2))]'], 'bottom-0'],
+    ['top', ['max-md:saisie:top-[var(--vue-top,0px)]', 'max-md:saisie:max-h-[var(--vue-h,90dvh)]'], 'top-0'],
+  ] as const)('la `Sheet` de côté %s : dans la fenêtre visible, son contenu défile', (cote, enSaisie, avant) => {
+    render(<Panneau cote={cote} />);
+    expect(racine.style.getPropertyValue('--vue-h')).toBe('844px');
+    expect(surface('sheet-content')).toHaveClass(...enSaisie, 'max-md:saisie:overflow-y-auto', avant);
+  });
+
+  it.each([
+    ['un dialogue', <Dialogue key="d" />],
+    ['un dialogue qui renomme son `data-slot`', <Dialogue key="n" data-slot="autre-heure" />],
+    ['une `Sheet`', <Panneau key="s" cote="right" />],
+  ])('le champ focalisé est ramené en vue : %s', (_cas, ui) => {
+    pointeurGrossier();
+    const vers = vi.fn();
+    HTMLElement.prototype.scrollIntoView = vers;
+    render(ui);
+    act(() => screen.getByLabelText('Montant').blur());
+    vers.mockClear();
+    act(() => screen.getByLabelText('Montant').focus());
+    expect(racine.dataset.saisie).toBe('ouvert');
+    expect(vers).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
+  // Relevé dans Chrome : `translate-none` défait par le `-translate-y-1/2` de la saisie rendait aussi le décalage
+  // horizontal, et « Nouvelle conversation » sortait à moitié de l'écran.
+  it('les écrans pleins gardent leur place en saisie : le centrage se défait par axe', () => {
+    const lire = (fichier: string) => readFileSync(join(process.cwd(), 'src', 'components', fichier), 'utf8');
+    const nouvelle = lire('messages/NouvelleConversation.tsx');
+    expect(nouvelle).toContain('max-lg:translate-x-0 max-lg:translate-y-0');
+    expect(nouvelle).not.toContain('translate-none');
+    for (const palette of ['layout/PaletteDeCommandes.tsx', 'layout/console/PaletteDeConsole.tsx']) {
+      expect(lire(palette)).toContain('max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:translate-y-0');
+    }
   });
 });

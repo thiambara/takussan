@@ -88,6 +88,27 @@ final class CopiloteBrouillonQuestionTest extends TestCase
         $this->assertSame('aucun', $this->etatDuCopilote($this->collegue)->json('data.sortes.question.statut'));
     }
 
+    /** TCK-3153 (P261.05) — ADR-0131 § 4 : une réponse invalide est un `copilote.echec`, jamais une proposition prête. */
+    public function test_une_sortie_vide_se_lit_echec_le_jour_meme_et_une_nouvelle_demande_repart(): void
+    {
+        $this->ecrireUnMessage('Bonjour', $this->locataire);
+        $this->sortieDuModele = ['reponse' => '', 'texte' => "  \n ", 'sources' => [], 'appuis' => []];
+        $this->demander('question', ['question' => 'Quoi ?'])->assertStatus(202);
+        $this->demander('brouillon', [])->assertStatus(202);
+
+        $etat = $this->etatDuCopilote($this->auteur)->assertOk();
+        foreach (['question', 'brouillon'] as $sorte) {
+            $this->assertSame(['statut' => 'echec', 'code' => 'copilote.echec'], $etat->json('data.sortes.'.$sorte));
+        }
+
+        $this->travelTo(now()->addDay()->startOfDay()->addHours(8));
+        $this->assertSame('aucun', $this->etatDuCopilote($this->auteur)->json('data.sortes.brouillon.statut'));
+
+        $this->sortieDuModele = null;
+        $this->demander('brouillon', [])->assertStatus(202);
+        $this->assertSame('prete', $this->etatDuCopilote($this->auteur)->json('data.sortes.brouillon.statut'));
+    }
+
     public function test_la_question_est_requise_et_bornee_le_ton_ferme(): void
     {
         $this->demander('question', [])->assertStatus(422);
