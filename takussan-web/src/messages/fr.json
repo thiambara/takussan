@@ -29161,6 +29161,7 @@
     "title": "Les prix demandés, quartier par quartier",
     "lead": "Le loyer mensuel médian et le prix médian au m² demandés dans les annonces publiées sur Takussan, par ville, quartier et type de bien.",
     "snapshot": "Instantané de {period}, sur les annonces en ligne dans les {days} jours qui précèdent la fin du mois.",
+    "snapshotEmpty": "Le dernier instantané ({latest}) n’a publié aucun chiffre : cette page garde le dernier mois publié ({period}).",
     "csv": "Télécharger les données (CSV)",
     "contracts": {
       "rent": "Location · loyer mensuel",

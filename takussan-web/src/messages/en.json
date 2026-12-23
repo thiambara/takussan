@@ -29161,6 +29161,7 @@
     "title": "Asking prices, neighbourhood by neighbourhood",
     "lead": "The median asking monthly rent and median asking price per m² in listings published on Takussan, by city, neighbourhood and type of property.",
     "snapshot": "Snapshot for {period}, from listings online during the {days} days before the end of the month.",
+    "snapshotEmpty": "The latest snapshot ({latest}) published no figures: this page keeps the last published month ({period}).",
     "csv": "Download the data (CSV)",
     "contracts": {
       "rent": "Rent · monthly rent",

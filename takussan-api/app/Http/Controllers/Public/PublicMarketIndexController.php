@@ -50,6 +50,9 @@ class PublicMarketIndexController extends Controller
         // porte toute la suite, un intervalle ouvert à gauche n'est pas une forme que schema.org documente. D'où la
         // portée du CSV ; sans période servie, rien n'est publié et il n'y a pas de couverture.
         $premiere = $periode !== null ? MarketIndexSnapshot::query()->conservee()->min('period') : null;
+        // TCK-3224 — le dernier mois FIGÉ, publié ou non : son nom seul, pour que la page dise que le mois servi n'est pas
+        // le dernier. Hors de `servie()` à dessein : ni case, ni compte, ni échantillon n'en sort.
+        $dernierFige = MarketIndexSnapshot::query()->max('period');
         $cases = collect();
         if ($periode !== null) {
             $version = MarketIndexSnapshot::query()->servie()->whereDate('period', $periode)->max('method_version');
@@ -64,6 +67,7 @@ class PublicMarketIndexController extends Controller
             'meta' => $this->meta() + [
                 'period' => $periode !== null ? substr((string) $periode, 0, 7) : null,
                 'first_period' => $premiere !== null ? substr((string) $premiere, 0, 7) : null,
+                'latest_snapshot_period' => $dernierFige !== null ? substr((string) $dernierFige, 0, 7) : null,
             ],
         ]);
     }

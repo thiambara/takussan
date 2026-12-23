@@ -100,6 +100,23 @@ describe('AC1 — /fr/price-index rend les cases publiées de la dernière péri
     expect(d.querySelector(`a[href="${urlApiPublique('/public/market-index.csv')}"]`)).not.toBeNull();
   });
 
+  /** TCK-3224 (P266.06) — le dernier mois figé n'a rien publié : la page garde le mois servi, et le dit. */
+  it('un dernier instantané sans chiffre se dit à la suite de la période ; sinon, aucune phrase', async () => {
+    const avec = (dernier: string | null | undefined, period: string | null = '2026-07') => trouve({ ...REPONSE, meta: { ...REPONSE.meta, period, latest_snapshot_period: dernier } });
+    etat.resultat = avec('2026-10');
+    expect(lisible(doc(await PageDeLIndice({ locale: 'fr' })).querySelector('header')!.textContent)).toContain(
+      'la fin du mois. Le dernier instantané (octobre 2026) n’a publié aucun chiffre : cette page garde le dernier mois publié (juillet 2026).',
+    );
+    expect(lisible(doc(await PageDeLIndice({ locale: 'en' })).querySelector('header')!.textContent)).toContain(
+      'The latest snapshot (October 2026) published no figures: this page keeps the last published month (July 2026).',
+    );
+    // Dernier mois publié, ou API antérieure au champ : rien à dire.
+    for (const dernier of ['2026-07', null, undefined]) {
+      etat.resultat = avec(dernier);
+      expect(lisible(doc(await PageDeLIndice({ locale: 'fr' })).body.textContent)).not.toContain('Le dernier instantané');
+    }
+  });
+
   it('rien de publié : le message de seuil, aucun chiffre ni période, pas de citation', async () => {
     etat.resultat = trouve(REPONSE_VIDE);
     const d = doc(await PageDeLIndice({ locale: 'fr' }));

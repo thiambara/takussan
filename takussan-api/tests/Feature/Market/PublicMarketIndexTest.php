@@ -206,4 +206,28 @@ class PublicMarketIndexTest extends TestCase
         $this->getJson('/api/public/market-index?place=dakar/mermoz')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.place.slug', 'ouakam');
     }
+
+    /**
+     * TCK-3224 (P266.06) — un mois figé sans case servie ne devient pas la période, mais il se NOMME : sans lui, un chiffre
+     * de juillet lu en novembre passerait pour le dernier. Rien d'autre de ce mois ne sort.
+     */
+    public function test_le_dernier_mois_fige_se_distingue_de_la_periode_servie(): void
+    {
+        $this->getJson('/api/public/market-index')->assertOk()->assertJsonPath('meta.period', null)->assertJsonPath('meta.latest_snapshot_period', null);
+
+        $publiee = MarketIndexSnapshot::factory()->forPlace($this->mermoz)->published();
+        $publiee->create(['period' => '2026-07-01', 'median' => 240000]);
+        $this->getJson('/api/public/market-index')->assertOk()->assertJsonPath('meta.period', '2026-07')->assertJsonPath('meta.latest_snapshot_period', '2026-07');
+
+        MarketIndexSnapshot::factory()->forPlace($this->mermoz)->create(['period' => '2026-10-01', 'median' => 987654, 'sample_size' => 9]);
+        foreach (['', '?place=dakar/mermoz'] as $requete) {
+            $reponse = $this->getJson('/api/public/market-index'.$requete)->assertOk()
+                ->assertJsonPath('meta.period', '2026-07')
+                ->assertJsonPath('meta.latest_snapshot_period', '2026-10')
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.period', '2026-07');
+            $this->assertStringNotContainsString('987654', $reponse->getContent());
+            $this->assertStringNotContainsString('sample_size":9', $reponse->getContent());
+        }
+    }
 }
