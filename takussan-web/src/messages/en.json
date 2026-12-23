@@ -22080,7 +22080,8 @@
           "j30": "Last 30 days",
           "j90": "Last 90 days",
           "dates": "Chosen dates"
-        }
+        },
+        "evaluations": "Evaluations over the period: {montant}, not counted in the total or the ceiling."
       },
       "usage": {
         "socle": {

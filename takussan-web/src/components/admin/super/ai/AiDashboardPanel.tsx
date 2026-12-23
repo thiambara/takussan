@@ -13,11 +13,12 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { formaterMontantIa } from '@/lib/format/montant-ia';
 import { jourDeLIa, optionsDeLIa, periodeParDefautDeLIa } from '@/lib/queries/super-admin-ia';
 import type { AdminAiDashboardResponse, AiDashboardDay, AiEvalBaseline } from '@/types/super-admin';
 
 import { Jauge, partDuPlafond } from './EnTeteDeLIa';
-import { MontantIa, useLibelleDUsage } from './pieces';
+import { MontantIa, libelleMontantIa, useLibelleDUsage } from './pieces';
 
 /**
  * La période de l'onglet Coûts, une liste comme celle du journal d'audit : les 7, 30 ou 90 derniers jours, ou deux
@@ -211,6 +212,11 @@ export function AiDashboardPanel() {
             <DataTable caption={t('caption')} columns={columns} rows={data?.days ?? []} rowKey={(row) => `${row.date}-${row.usage_key}`} density="compact" />
           </div>
         )}
+        {data?.evaluations && data.evaluations.calls > 0 ? (
+          <p className="text-[0.8125rem] text-muted-foreground" title={formaterMontantIa(data.evaluations.cost_usd)}>
+            {tIa('evaluations', { montant: libelleMontantIa(data.evaluations.cost_usd, taux) })}
+          </p>
+        ) : null}
         {acceptance.length > 0 ? (
           <DataTable caption={t('acceptanceCaption')} columns={colonnesAcceptation} rows={acceptance} rowKey={([key]) => key} density="compact" />
         ) : null}

@@ -1607,6 +1607,8 @@ export type AiDashboardDay = {
 export type AdminAiDashboardResponse = {
   data: {
     days: AiDashboardDay[];
+    /** P274.09 — la dépense des évaluations sur la période : hors des jours, du total et du plafond. */
+    evaluations?: { cost_usd: string; calls: number };
     acceptance: Record<string, { decided: number; accepted: number; edited: number; rejected: number; rate: number | null }>;
     /** `EvaluationRunner::writeBaseline` : la dernière référence d'évaluation de chaque usage qui en a une. */
     baselines: Record<string, AiEvalBaseline>;

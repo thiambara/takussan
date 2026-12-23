@@ -21490,7 +21490,8 @@
           "j30": "30 derniers jours",
           "j90": "90 derniers jours",
           "dates": "Dates choisies"
-        }
+        },
+        "evaluations": "Évaluations sur la période : {montant}, hors total et hors plafond."
       },
       "usage": {
         "socle": {
