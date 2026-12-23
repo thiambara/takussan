@@ -215,7 +215,15 @@ class MessageResource extends BaseResource
             // pour tout autre lecteur, et pour un message sans lien.
             'action_links' => $this->when(
                 $this->liens !== null && isset($this->liens[(int) $this->resource->getKey()]),
-                fn (): array => array_values($this->liens[(int) $this->resource->getKey()]),
+                fn (): array => array_map(fn (array $lien): array => [
+                    'user_id' => $lien['user_id'],
+                    'status' => $lien['status'],
+                    'resendable' => $lien['resendable'],
+                    'sent_at' => $this->iso($lien['envoye_le']),
+                    'opened_at' => $this->iso($lien['opened_at']),
+                    'used_at' => $this->iso($lien['used_at']),
+                    'expires_at' => $this->iso($lien['expires_at']),
+                ], array_values($this->liens[(int) $this->resource->getKey()])),
             ),
             // TCK-2981 (ADR-0132 § 4) — par où le message est parti, destinataire par destinataire : au SEUL personnel
             // actif de l'agence du fil (page de messages) ; absente pour tout autre lecteur. Sans numéro.
@@ -287,14 +295,10 @@ class MessageResource extends BaseResource
                 }
                 $envoye = $lien->getAttribute('relais_envoye_le');
                 $statut = $lien->getAttribute('relais_statut');
-                $liens[(int) $lien->message_id][(int) $lien->user_id] = [
-                    'user_id' => (int) $lien->user_id,
+                $liens[(int) $lien->message_id][(int) $lien->user_id] = $lien->only(['user_id', 'opened_at', 'used_at', 'expires_at']) + [
                     'status' => $statut,
                     'resendable' => LiensDAction::renvoyable($lien, $statut),
-                    'sent_at' => self::instantOnWire($envoye === null ? null : Carbon::parse($envoye)),
-                    'opened_at' => self::instantOnWire($lien->opened_at),
-                    'used_at' => self::instantOnWire($lien->used_at),
-                    'expires_at' => self::instantOnWire($lien->expires_at),
+                    'envoye_le' => $envoye === null ? null : Carbon::parse($envoye),
                 ];
             });
 
