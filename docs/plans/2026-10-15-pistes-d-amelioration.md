@@ -5933,7 +5933,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Aucun test ne compare ce qu'un acteur peut faire à ce qu'il peut lire
 - Réf : P273.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3303
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/tests/Feature/Lecture/ActeursDeLecture.php`, `takussan-api/tests/Feature/Lecture/QuiPeutLireTest.php`, `takussan-api/tests/Feature/Lecture/ListeEtFicheParityTest.php`
 - Constat :
@@ -5942,6 +5942,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture et `grep`.
 - Piste : un test qui, pour chaque modèle et chaque acteur du décor, refuse un geste accordé quand `view` est faux, avec des exceptions nommées et motivées. Ajouter au décor un rôle par couple de capacités (lire, agir).
 - Mesure (2026-12-23, f4cd5cbfe, mesureur) : relu `ActeursDeLecture` (neuf acteurs, aucun rôle personnalisé), `QuiPeutLireTest` (ajoute un agent sans `crm.view_all` ni `payouts.create`, et ne juge que la lecture) et `ListeEtFicheParityTest` ; `grep` de `update` et `delete` dans `tests/Feature/Lecture` → des gestes n'y sont jugés que dans `GestesSurUnBienEnCorbeilleTest`, pour la visite et l'état des lieux d'un bien en corbeille ; aucun test de ce dossier ne compare un geste à `view` pour tous les modèles. Des tests par module le font en partie (`GestesDuReversementTest`). Le constat tient. Correctif attendu : un test qui, pour chaque modèle et chaque acteur du décor, refuse un geste de policy accordé quand `view` est faux ; un rôle personnalisé par couple « lire, agir » ; et une liste d'exceptions nommées, chacune avec sa raison ou la Réf encore ouverte (P273.01, P273.04 à P273.06, P273.08), qui rougit quand une exception ne sert plus. Aucune policy ne change. Classement : A5, un test ajouté, sans seuil existant.
+- Mesure (2026-12-23, eeef9a310, implementeur) : aucun test ne comparait un geste à la fiche ; joué sans exception déclarée, le test neuf nomme seul P273.01, P273.04, P273.05, P273.06 et P273.08 → `GesteEtFicheParityTest` : gestes relevés par réflexion dans `app/Policies`, un admin privé de la seule capacité de lecture du modèle jugé, un admin de A sous l'espace de B ; exceptions déclarées avec leur Réf ou la règle écrite, et comparées exactement ; ablations rouges : `InventoryPolicy::dispute` rendue à `landlord_id`, `payouts.create` retiré de `PayoutPolicy::approve`, lecture exigée dans `PropertyContactLeadPolicy::assign` (l'exception ne sert plus), modèle écarté retiré de sa liste. Aucune policy ne change. Relevé en passant, sans Réf : `GuarantorPolicy::viewSensitive` ouvre à l'admin de l'agence de son auteur une caution sans agence dont la fiche lui est refusée.
 
 ### Petites améliorations : trois gestes plus larges que la lecture, sans effet grave
 - Réf : P273.08
