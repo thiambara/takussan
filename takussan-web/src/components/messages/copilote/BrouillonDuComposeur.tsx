@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { FileText, Handshake, MessageSquare, RotateCcw, Trash2, Wallet } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useEtatDuCopilote, type AppuiDuBrouillon, type PropositionDeBrouillon } from '@/lib/queries/copilote';
+import { EtatDeLAssistant, raisonDuSilence } from './EtatDeLAssistant';
 import { CadreDeLAssistant, MarqueDeLAssistant } from './GrammaireDeLAssistant';
 
 /** TCK-2978 — un brouillon reçu, tel que le composeur le tient jusqu'à l'envoi ou au jet. */
@@ -73,18 +74,25 @@ export function BrouillonDuComposeur({ conversationId, attente, brouillon, intac
       </p>
     );
   }
-  if (attente !== null && !brouillon && echec) {
+  // Une limite ou une coupure n'est pas une panne : redemander n'y change rien (ADR-0131 § 4, TCK-3159).
+  const raison = attente !== null ? raisonDuSilence(sorte) : null;
+  const silence = raison ? (
+    <div className="pb-2">
+      <EtatDeLAssistant raison={raison} />
+    </div>
+  ) : null;
+  if (attente !== null && !brouillon && echec && !silence) {
     return (
       <p role="status" className="px-1 pb-1.5 text-xs text-muted-foreground">
         {t('brouillon.echec')}
       </p>
     );
   }
-  if (!brouillon || !intact) return null;
+  if (!brouillon || !intact) return silence;
 
   const geste =
     'inline-flex size-11 flex-none items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring';
-  return (
+  const recu = (
     <div className="pb-2" data-testid="brouillon-de-l-assistant">
       <CadreDeLAssistant className="rounded-2xl">
         <MarqueDeLAssistant texte={t('brouillon.titre')} />
@@ -115,6 +123,12 @@ export function BrouillonDuComposeur({ conversationId, attente, brouillon, intac
         </button>
       </div>
     </div>
+  );
+  return (
+    <>
+      {silence}
+      {recu}
+    </>
   );
 }
 

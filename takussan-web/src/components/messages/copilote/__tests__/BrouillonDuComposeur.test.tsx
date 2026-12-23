@@ -1,5 +1,6 @@
 /**
  * TCK-3157 (P261.03) — l'attente d'un brouillon a toujours une fin, même si le signal `copilote.updated` se perd.
+ * TCK-3159 (P261.07) — un silence qui a une raison (limite du jour, coupure) la dit, comme le résumé et la question.
  * TCK-3155 (P261.04) — les appuis du brouillon, sur la forme que rend l'API (`AppuisDuFil::garder`) : un objet du fil
  * arrive en `{type: 'objet', id, objet_type}`.
  */
@@ -142,5 +143,36 @@ describe('TCK-3157 — l’attente d’un brouillon a une fin', () => {
     expect(screen.queryByTestId('brouillon-en-cours')).toBeNull();
     expect(screen.getByRole('status').textContent).toBe('L’assistant n’a pas pu proposer de brouillon.');
     expect(onArrive).not.toHaveBeenCalled();
+  });
+});
+
+describe('TCK-3159 — le brouillon dit pourquoi l’assistant se tait', () => {
+  const ATTENTE = { n: 1, avant: null, repondueA: null };
+  const rendre = async (brouillon: Record<string, unknown>, props: Partial<Props> = {}) => {
+    apiRequest.mockImplementation(async () => ({ data: { conversation_id: 42, sortes: { brouillon } } }));
+    render(arbre({ attente: ATTENTE, ...props }));
+  };
+  const ECHEC = 'L’assistant n’a pas pu proposer de brouillon.';
+
+  it.each([
+    ['limite du jour', { statut: 'refusee', code: 'copilote.budget_epuise' }, 'Il revient demain à 00:00.'],
+    ['coupé par l’agence', { statut: 'refusee', code: 'copilote.coupe', portee: 'agence' }, 'Désactivé par l’agence'],
+    ['coupé par la plateforme', { statut: 'refusee', code: 'copilote.coupe', portee: 'plateforme' }, 'L’assistant de la messagerie est désactivé.'],
+  ])('%s : la phrase existante, pas une panne', async (_cas, brouillon, phrase) => {
+    await rendre(brouillon);
+    expect((await screen.findByTestId('etat-de-l-assistant')).textContent).toContain(phrase);
+    expect(screen.queryByText(ECHEC)).toBeNull();
+  });
+
+  it('limite atteinte en demandant un autre brouillon : la raison se dit, et le brouillon reçu reste', async () => {
+    await rendre({ statut: 'refusee', code: 'copilote.budget_epuise' }, { brouillon: { texte: 'Bonjour.', appuis: [], suggestionId: 88 }, intact: true });
+    expect(await screen.findByTestId('etat-de-l-assistant')).toBeTruthy();
+    expect(screen.getByTestId('brouillon-de-l-assistant')).toBeTruthy();
+  });
+
+  it('une vraie panne, ou un droit perdu, garde la phrase d’échec', async () => {
+    await rendre({ statut: 'refusee', code: 'copilote.indisponible' });
+    expect(await screen.findByText(ECHEC)).toBeTruthy();
+    expect(screen.queryByTestId('etat-de-l-assistant')).toBeNull();
   });
 });
