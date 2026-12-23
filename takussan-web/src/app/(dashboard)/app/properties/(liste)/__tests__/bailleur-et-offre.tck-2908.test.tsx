@@ -125,7 +125,7 @@ describe('TCK-2908 (AC2, AC3) — le mode Annonces', () => {
 
   it('demande `stats30d`, et passe « Pro » aux deux jauges', async () => {
     await rendre({ mode: 'annonces' });
-    expect(listes()[0]).toContain('include=address,owner,collaborators,online,offlineReasons,stats30d');
+    expect(listes()[0]).toContain('include=address,owner,collaborators,online,offlineReasons,stats30d,abilities');
     expect(recus.jauges.map((j) => [j.presentation, j.offre])).toEqual([
       ['bureau', 'Pro'],
       ['telephone', 'Pro'],

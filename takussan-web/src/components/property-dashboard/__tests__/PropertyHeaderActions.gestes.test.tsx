@@ -13,6 +13,7 @@ import {
 } from '@/app/actions/dashboard-properties';
 import { changePropertyStatusAction, publishPropertyAction } from '@/app/actions/publish-property';
 import { DELAI_DU_CLIC_FANTOME_MS } from '@/lib/clic-fantome';
+import { TOUS_LES_GESTES_DU_BIEN } from '@/test/gestes-du-bien';
 import { withIntl } from '@/test/intl';
 import type { PropertyDetail, PropertyListItem } from '@/types/property';
 
@@ -58,7 +59,7 @@ vi.mock('@/app/actions/publish-property', () => ({
 }));
 vi.mock('@/components/documents/AddDocumentButton', () => ({ AddDocumentButton: () => null }));
 
-const EN_LIGNE = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'available', visibility: 'public' };
+const EN_LIGNE = { id: 47, title: 'Studio à Ouakam', slug: 'studio-ouakam', status: 'available', visibility: 'public', abilities: TOUS_LES_GESTES_DU_BIEN };
 const HORS_LIGNE = { ...EN_LIGNE, visibility: 'private' };
 
 /** L'échec réseau d'une action serveur, tel que `fetchServerAction` le lève. */

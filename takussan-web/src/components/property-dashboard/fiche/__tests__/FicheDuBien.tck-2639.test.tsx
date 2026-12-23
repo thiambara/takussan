@@ -112,6 +112,7 @@ const bien = (occupancy: OccupationDuBien | null, extra: Partial<PropertyDetail>
     owner_profile_id: 31,
     agency: { id: 3, name: 'Agence Teranga' },
     is_online: false,
+    abilities: { update: true, publish: true },
     occupancy,
     ...extra,
   }) as unknown as PropertyDetail;
@@ -394,5 +395,29 @@ describe('TCK-2639 (TCK-603) — l’agent responsable, sous le bailleur', () =>
 
     const { container } = render(withIntl(<BlocResponsable property={bien(occupe({}))} />));
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('P257.03 — la section « Annonce » de qui ne modifie pas le bien', () => {
+  const lecture = (extra: Partial<PropertyDetail> = {}) => bien(null, { contract_type: 'sale', abilities: { publish: true }, ...extra });
+  const sections = () => within(screen.getByRole('group', { name: 'Sections de l’annonce' })).getAllByRole('button').map((b) => b.textContent);
+
+  it('« Modifier » est absent, « Médias » montre les photos sans aucun geste', () => {
+    etat.search = 'tab=media';
+    const photo = { preview: 'https://exemple.test/p.jpg' } as PropertyDetail['photos'][number];
+    render(withIntl(<PropertyDetailTabs property={lecture({ photos: [photo, photo] })} tags={[]} />));
+
+    expect(sections()).toEqual(['Aperçu', 'Médias (2)']);
+    const photos = screen.getByRole('region', { name: 'Photos du bien' });
+    expect(photos.querySelectorAll('img')).toHaveLength(2);
+    expect(within(photos).queryByRole('button')).toBeNull();
+  });
+
+  it('un lien `?tab=edit` retombe sur l’aperçu ; sans photo, pas de « Médias »', () => {
+    etat.search = 'tab=edit';
+    render(withIntl(<PropertyDetailTabs property={lecture()} tags={[]} />));
+
+    expect(sections()).toEqual(['Aperçu']);
+    expect(screen.getByTestId('apercu-annonce')).toBeInTheDocument();
   });
 });

@@ -13,6 +13,7 @@ import { OngletLocation } from '@/components/property-dashboard/fiche/OngletLoca
 import { OngletDocuments, useDocumentsDuBien } from '@/components/property-dashboard/fiche/OngletDocuments';
 import { BarreDuBien } from '@/components/property-dashboard/fiche/BarreDuBien';
 import { MotifsHorsLigne } from '@/components/property-dashboard/fiche/MotifsHorsLigne';
+import { ToutesLesPhotos } from '@/components/property-dashboard/fiche/PhotosDuBien';
 import { phrasesDesMotifs } from '@/lib/biens/motifs-hors-ligne';
 import { useMaintenanceHistoryForProperty } from '@/lib/queries/maintenance';
 import type { PropertyDetail } from '@/types/property';
@@ -114,7 +115,15 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
   const depuisLUrl = positionDeLUrl(searchParams.get('tab'), searchParams.get('section'), parDefaut, hasCalendar);
   const [cle, setCle] = useStateSyncedWith<string>(`${depuisLUrl.onglet}:${depuisLUrl.section}`);
   const [ongletCourant, sectionCourante] = cle.split(':') as [OngletDuBien, SectionDeLAnnonce];
-  const position: Position = { onglet: ongletCourant, section: sectionCourante };
+  // P257.03 (ADR-0139) — « Modifier » n'existe que pour qui modifie le bien ; « Médias » reste à qui le lit, sans ses
+  // gestes, dès qu'il y a une photo à voir (TCK-587, M1). Une section absente retombe sur l'aperçu, lien direct compris.
+  const modifiable = property.abilities?.update === true;
+  const sections: Readonly<Record<SectionDeLAnnonce, boolean>> = {
+    apercu: true,
+    edit: modifiable,
+    media: modifiable || (property.photos?.length ?? 0) > 0,
+  };
+  const position: Position = { onglet: ongletCourant, section: sections[sectionCourante] ? sectionCourante : 'apercu' };
   const setPosition = (suivante: Position) => setCle(`${suivante.onglet}:${suivante.section}`);
 
   // Pas de `useCallback` : le React Compiler mémoïse (ADR-0015).
@@ -198,8 +207,8 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
       <TabsContent value="annonce" className="space-y-5">
         <div role="group" aria-label={t('sections')} className="flex flex-wrap gap-2">
           {section('apercu', t('overview'))}
-          {section('edit', t('edit'))}
-          {section('media', t('media', { count: property.photos?.length ?? 0 }))}
+          {sections.edit ? section('edit', t('edit')) : null}
+          {sections.media ? section('media', t('media', { count: property.photos?.length ?? 0 })) : null}
         </div>
         {position.section === 'apercu' ? (
           <div className="space-y-6">
@@ -224,7 +233,7 @@ export function PropertyDetailTabs({ property, tags, personnel = false, lienVers
             <ContactsSurPlaceDuBien propertyId={property.id} />
           </div>
         ) : null}
-        {position.section === 'media' ? <PropertyMediaPanel propertyId={property.id} /> : null}
+        {position.section === 'media' ? modifiable ? <PropertyMediaPanel propertyId={property.id} /> : <ToutesLesPhotos property={property} /> : null}
       </TabsContent>
 
       <TabsContent value="interventions">

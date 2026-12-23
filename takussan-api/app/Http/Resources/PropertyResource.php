@@ -21,6 +21,7 @@ use App\Services\Membership\MembershipCapabilityResolver;
 use App\Services\Places\SlugPublicDeLieu;
 use App\Services\Property\BailleurDuBien;
 use App\Services\Property\CoutDEntree;
+use App\Services\Property\GestesDuBien;
 use App\Services\Property\HeuresDuSejour;
 use App\Services\Property\PrimaryPropertyContact;
 use App\Services\Property\PropertyContactNumbers;
@@ -97,6 +98,7 @@ class PropertyResource extends BaseResource
         // et la fiche ne pouvait pas entrer dans un cache partagé.
         $surfacePublique = $request->routeIs('public.*');
         $appelantConnu = $request->user() !== null && ! $surfacePublique;
+        $gestesDuBien = $this->resource instanceof Property ? $this->resource->gestes() : null;
         // TCK-603 — la liste pro et la réponse de « Changer l'agent responsable » rendent le contact
         // principal à côté de `owner`, seulement si `agency_id` et `user_id` sont chargés : sans eux, la
         // règle jugerait un bien d'agence comme celui d'un particulier.
@@ -323,10 +325,13 @@ class PropertyResource extends BaseResource
             // TCK-999 (P15.06, Q5) — la fiche pro offre « Changer le titulaire » à qui le geste est
             // permis (`PropertyPolicy::transferOwner`) sur un bien que le personnel tient encore : la
             // même règle que l'API applique au geste (`PropertyOwnerTransfer::refus`, hors cible).
+            // P257.03 (ADR-0139) — et les gestes du bien ({@see GestesDuBien}) que `PropertyController` a posés : avec
+            // les deux premiers sur la fiche, seuls sur une ligne de liste (`include=abilities`), jamais sur la carte du fil.
             'abilities' => $this->when(
                 // TCK-2964 — ou la carte du fil (`avecGestes()`), pour un lecteur connecté.
-                ($isDetail || $this->gestes) && $appelantConnu,
-                fn (): array => [
+                ($isDetail || $this->gestes || $gestesDuBien !== null) && $appelantConnu,
+                fn (): array => ! $isDetail && ! $this->gestes ? $gestesDuBien : [
+                    ...($gestesDuBien ?? []),
                     'transfer_owner' => $request->user()->can('transferOwner', $this->resource)
                         && ! TitulaireALaSaisie::tenuParUnBailleur($this->resource),
                     // TCK-2964 — « Demander une visite » : au lecteur qui lit le bien sans le gérer (ni

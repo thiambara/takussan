@@ -17,9 +17,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { PROPERTY_ENUM_NAMESPACES } from '@/components/property-form/options';
-import { propertyStatusValues } from '@/lib/enums/property';
+import { gestesDuBien } from '@/lib/biens/gestes-du-bien';
 import { avalerLeClicFantome } from '@/lib/clic-fantome';
-import { STATUTS_DE_PUBLICATION, useGestesDuBien } from './useGestesDuBien';
 import { useGestesRapides } from './useGestesRapides';
 import type { PropertyListItem } from '@/types/property';
 import { BoostDialog } from '@/components/boost/BoostDialog';
@@ -53,7 +52,8 @@ export function PropertyRowActions({ property, layout = 'row' }: PropertyRowActi
   const tBoost = useTranslations('boost');
   const tStatus = useTranslations(PROPERTY_ENUM_NAMESPACES.status);
   const router = useRouter();
-  const { canPublish, canDelete } = useGestesDuBien();
+  // P257.03 (ADR-0139) — les gestes que l'API accorde sur CE bien, jamais déduits du rôle.
+  const offerts = gestesDuBien(property);
   // TCK-633 lot F — « Booster » : capacité `boost.spend`, bien public ; le dialogue vit HORS du menu.
   const { can: canBoost } = useCan('boost.spend');
   const [boostOpen, setBoostOpen] = useState(false);
@@ -67,13 +67,13 @@ export function PropertyRowActions({ property, layout = 'row' }: PropertyRowActi
   const pending = gestes.enVol;
 
   const isPublic = property.visibility === 'public';
-  const statusActions = propertyStatusValues.filter(
-    (status) =>
-      status !== property.status &&
-      status !== 'draft' &&
-      status !== 'archived' &&
-      (canPublish || !STATUTS_DE_PUBLICATION.has(status)),
-  );
+  const boostable = canBoost && isPublic;
+  // Une section sans entrée n'a ni titre ni séparateur ; un menu sans entrée n'a pas de bouton.
+  const aModifier = layout === 'menu' && offerts.modifier;
+  const aDesActions = offerts.publier || offerts.depublier || offerts.dupliquer || boostable;
+  const aDesStatuts = offerts.statuts.length > 0;
+  const aUneFin = offerts.archiver || offerts.supprimer;
+  const avecMenu = aModifier || aDesActions || aDesStatuts || aUneFin;
 
   return (
     <div
@@ -83,7 +83,7 @@ export function PropertyRowActions({ property, layout = 'row' }: PropertyRowActi
         layout === 'menu' && 'relative justify-end',
       )}
     >
-      {layout === 'menu' ? null : (
+      {layout === 'menu' || !offerts.modifier ? null : (
         <Link
           href={`/app/properties/${property.id}`}
           className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }))}
@@ -92,93 +92,96 @@ export function PropertyRowActions({ property, layout = 'row' }: PropertyRowActi
           {t('edit')}
         </Link>
       )}
-      <DropdownMenu
-        // Contre-vérification de f02583f76 — au toucher, le second appui d'un double appui sur une
-        // entrée traversait la place libérée par le menu jusqu'au lien étiré de la carte du dessous
-        // (la fiche d'un AUTRE bien). Après un choix au pointeur, le clic qui suit est avalé.
-        onOpenChange={(ouvert, details) => {
-          if (!ouvert && details.reason === 'item-press' && !(details.event instanceof KeyboardEvent)) {
-            avalerLeClicFantome();
-          }
-        }}
-      >
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              // TCK-1035 (P68.08) — une icône par ligne : le nom porte le bien visé.
-              aria-label={t('moreFor', { title: property.title })}
-              disabled={pending}
-              // TCK-2638 — en `menu`, la cible de 44 px autour du rendu de 32 (`before:`, comme la puce).
-              className={layout === 'menu' ? 'relative before:absolute before:-inset-1.5' : undefined}
-            >
-              {pending ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : (
-                <MoreHorizontal aria-hidden="true" />
-              )}
-            </Button>
-          }
-        />
-        <DropdownMenuContent align="end">
-          {layout === 'menu' ? (
-            <>
+      {avecMenu ? (
+        <DropdownMenu
+          // Contre-vérification de f02583f76 — au toucher, le second appui d'un double appui sur une
+          // entrée traversait la place libérée par le menu jusqu'au lien étiré de la carte du dessous
+          // (la fiche d'un AUTRE bien). Après un choix au pointeur, le clic qui suit est avalé.
+          onOpenChange={(ouvert, details) => {
+            if (!ouvert && details.reason === 'item-press' && !(details.event instanceof KeyboardEvent)) {
+              avalerLeClicFantome();
+            }
+          }}
+        >
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                // TCK-1035 (P68.08) — une icône par ligne : le nom porte le bien visé.
+                aria-label={t('moreFor', { title: property.title })}
+                disabled={pending}
+                // TCK-2638 — en `menu`, la cible de 44 px autour du rendu de 32 (`before:`, comme la puce).
+                className={layout === 'menu' ? 'relative before:absolute before:-inset-1.5' : undefined}
+              >
+                {pending ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <MoreHorizontal aria-hidden="true" />
+                )}
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end">
+            {aModifier ? (
               <DropdownMenuItem render={<Link href={`/app/properties/${property.id}`} />}>
                 {t('edit')}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-            </>
-          ) : null}
-          <DropdownMenuLabel>{t('quickActions')}</DropdownMenuLabel>
-          {!canPublish ? null : isPublic ? (
-            <DropdownMenuItem onClick={() => gestes.demanderConfirmation('unpublish')} disabled={pending}>
-              {t('unpublish')}
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem onClick={gestes.publier} disabled={pending}>
-              {t('publish')}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem onClick={gestes.dupliquer} disabled={pending}>
-            <Copy className="size-4" aria-hidden="true" />
-            {t('duplicate')}
-          </DropdownMenuItem>
-          {canBoost && isPublic ? (
-            <DropdownMenuItem onClick={() => setBoostOpen(true)} disabled={pending}>
-              <Rocket className="size-4" aria-hidden="true" />
-              {tBoost('menuItem')}
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>{t('statusHeading')}</DropdownMenuLabel>
-          {statusActions.map((status) => (
-            <DropdownMenuItem
-              key={status}
-              disabled={pending}
-              onClick={() => gestes.changerStatut(status)}
-            >
-              {tStatus(status)}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          {property.status !== 'archived' ? (
-            <DropdownMenuItem onClick={() => gestes.demanderConfirmation('archive')} disabled={pending}>
-              <Archive className="size-4" aria-hidden="true" />
-              {t('archive')}
-            </DropdownMenuItem>
-          ) : null}
-          {canDelete ? (
-            <DropdownMenuItem
-              onClick={gestes.demanderSuppression}
-              disabled={pending}
-              className="text-destructive focus:text-destructive"
-            >
-              {t('delete')}
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            ) : null}
+            {aModifier && aDesActions ? <DropdownMenuSeparator /> : null}
+            {aDesActions ? <DropdownMenuLabel>{t('quickActions')}</DropdownMenuLabel> : null}
+            {offerts.depublier ? (
+              <DropdownMenuItem onClick={() => gestes.demanderConfirmation('unpublish')} disabled={pending}>
+                {t('unpublish')}
+              </DropdownMenuItem>
+            ) : null}
+            {offerts.publier ? (
+              <DropdownMenuItem onClick={gestes.publier} disabled={pending}>
+                {t('publish')}
+              </DropdownMenuItem>
+            ) : null}
+            {offerts.dupliquer ? (
+              <DropdownMenuItem onClick={gestes.dupliquer} disabled={pending}>
+                <Copy className="size-4" aria-hidden="true" />
+                {t('duplicate')}
+              </DropdownMenuItem>
+            ) : null}
+            {boostable ? (
+              <DropdownMenuItem onClick={() => setBoostOpen(true)} disabled={pending}>
+                <Rocket className="size-4" aria-hidden="true" />
+                {tBoost('menuItem')}
+              </DropdownMenuItem>
+            ) : null}
+            {aDesStatuts && (aModifier || aDesActions) ? <DropdownMenuSeparator /> : null}
+            {aDesStatuts ? <DropdownMenuLabel>{t('statusHeading')}</DropdownMenuLabel> : null}
+            {offerts.statuts.map((status) => (
+              <DropdownMenuItem
+                key={status}
+                disabled={pending}
+                onClick={() => gestes.changerStatut(status)}
+              >
+                {tStatus(status)}
+              </DropdownMenuItem>
+            ))}
+            {aUneFin && (aModifier || aDesActions || aDesStatuts) ? <DropdownMenuSeparator /> : null}
+            {offerts.archiver ? (
+              <DropdownMenuItem onClick={() => gestes.demanderConfirmation('archive')} disabled={pending}>
+                <Archive className="size-4" aria-hidden="true" />
+                {t('archive')}
+              </DropdownMenuItem>
+            ) : null}
+            {offerts.supprimer ? (
+              <DropdownMenuItem
+                onClick={gestes.demanderSuppression}
+                disabled={pending}
+                className="text-destructive focus:text-destructive"
+              >
+                {t('delete')}
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
 
       {gestes.dialogues}
 
