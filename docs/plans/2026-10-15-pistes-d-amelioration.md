@@ -5576,7 +5576,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le lien d'action s'ouvre sur un geste que la personne n'a plus à faire, et montre l'objet à qui n'y a plus droit
 - Réf : P271.02
-- Statut : validé — un compte qui a perdu le droit sur l'objet (bien transféré ou supprimé, intervention réassignée) et qui ouvre son lien reçoit 410 `action_link.revoked`, sans aucune projection de l'objet ; le lien n'est pas consommé et se rouvre si le droit revient ; « geste plus attendu » (TCK-3289) ne change pas ; tests : chaque geste du registre × réassigné, transféré, bien supprimé → 410 sans titre, quartier ni créneau ; droit rendu → 200 ; spec : ADR-0132 § 5, amendée par la session
+- Statut : fait · TCK-3311
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/ActionLinkController.php:55-69`, `takussan-api/app/Services/Pont/LiensDAction.php:321-328` (`objetVivant()`), `takussan-api/app/Services/Pont/GestesParLien.php:121-129` (`attendEncore()`), `takussan-api/app/Services/Pont/GestesParLien.php:239`, `takussan-web/src/components/lien-d-action/PageDuLienDAction.tsx:285-303`
 - Constat :
@@ -5596,6 +5596,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Mesure (2026-12-23, 70c6949db, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; la part « droit perdu » lui est réservée ; statut précédent : « retenu · à valider — V7 : ce que la page dit d'un geste qui n'est plus attendu, et ADR-0132 § 5 muet sur la lecture ».
 - Mesure (2026-12-23, 92d7eb694, implementeur) : reproduit avant correctif : visite annulée, confirmée ou faite, intervention annulée, acceptée ou rendue, état des lieux signé ou contesté → `GET /api/a/{jeton}` rend `open` (9 rouges) → `GestesParLien::plusAttendu()` rend `not_expected` au compte qui garde son droit, lien non consommé et rouvert si la visite redevient à confirmer ; droit perdu : lecture inchangée ; la page le dit sans bouton. `LienDActionTest` et `SignatureParLienTest` : 39 verts, 4 ablations rouges ; page : 20 verts, 1 ablation rouge. Un bail supprimé reste `open` : plus personne n'y est partie.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 65 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « fait · TCK-3289 — reste : ce que lit un compte qui a perdu le droit sur l'objet (bien transféré ou supprimé, intervention réassignée) (V2, V3), au porteur ».
+- Mesure (2026-12-23, 4e5ea3597, implementeur) : reproduit avant correctif : visite d'un bien transféré ou supprimé, intervention réassignée ou dont le bien change d'agence, état des lieux dont la partie, le bail ou le bien a disparu → `GET /api/a/{jeton}` rend 200 et la projection (14 rouges) → `GestesParLien::aLeDroit()` jugé avant toute projection : 410 `action_link.revoked` seul, lien ni consommé, ni révoqué, ni marqué ouvert, et rouvert quand le droit revient ; le bail supprimé, qui restait `open` après TCK-3289, rend 410 aussi. `LienDActionTest` et `SignatureParLienTest` : 52 verts, 4 ablations rouges.
 
 ### Le lien de désinscription d'une alerte rattachée à un compte répond « désinscrit » et ne coupe rien
 - Réf : P271.03
