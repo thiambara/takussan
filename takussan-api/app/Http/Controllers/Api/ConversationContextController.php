@@ -99,21 +99,19 @@ class ConversationContextController extends Controller
         $user = $request->user();
 
         $base = Lease::query();
-        if (! $user->agitEnConsole()) {
-            // {@see LeasePolicy::view()} : bailleur, personnel de l'agence, ou locataire.
-            $base->where(function (Builder $q) use ($user) {
-                // TCK-2240 (P232.04) — le bailleur au sens de la policy (`BailleurDuBien`), pas le seul
-                // `landlord_id` : il désigne aussi l'agent qui a saisi le bail, que la policy juge
-                // par la branche du personnel une fois suspendu ou retiré.
-                $q->where(fn (Builder $b) => BailleurDuBien::restreindre($b, $user, 'leases.landlord_id', 'leases.agency_id'))
-                    ->orWhereHas('tenant', fn (Builder $t) => $t->where('user_id', $user->id));
-                // TCK-587 — le personnel de l'agence, comme la policy (ADR-0031) : un bailleur de l'agence
-                // se voyait proposer les baux des autres comme contexte de conversation.
-                if (($staffAgencyId = $user->staffAgencyId()) !== null) {
-                    $q->orWhere('leases.agency_id', $staffAgencyId);
-                }
-            });
-        }
+        // {@see LeasePolicy::view()} : bailleur, personnel de l'agence, ou locataire.
+        $base->where(function (Builder $q) use ($user) {
+            // TCK-2240 (P232.04) — le bailleur au sens de la policy (`BailleurDuBien`), pas le seul
+            // `landlord_id` : il désigne aussi l'agent qui a saisi le bail, que la policy juge
+            // par la branche du personnel une fois suspendu ou retiré.
+            $q->where(fn (Builder $b) => BailleurDuBien::restreindre($b, $user, 'leases.landlord_id', 'leases.agency_id'))
+                ->orWhereHas('tenant', fn (Builder $t) => $t->where('user_id', $user->id));
+            // TCK-587 — le personnel de l'agence, comme la policy (ADR-0031) : un bailleur de l'agence
+            // se voyait proposer les baux des autres comme contexte de conversation.
+            if (($staffAgencyId = $user->staffAgencyId()) !== null) {
+                $q->orWhere('leases.agency_id', $staffAgencyId);
+            }
+        });
 
         // TCK-2753 (r1 de 8d4d0f5f9) — ni le bail d'une agence fermée au bailleur parti ou suspendu,
         // sauf celui dont il est le locataire : la règle que la création applique.
@@ -150,10 +148,6 @@ class ConversationContextController extends Controller
      */
     private function visiblePropertiesOnly(Builder $base, User $user): void
     {
-        if ($user->agitEnConsole()) {
-            return;
-        }
-
         $base->where(function (Builder $q) use ($user) {
             // TCK-2240 (P232.04) — le bailleur au sens de la policy (`BailleurDuBien`) : `user_id`
             // est aussi l'agent qui a saisi le bien. L'auteur encore personnel ACTIF de l'agence est

@@ -113,9 +113,6 @@ class PropertyVisitController extends Controller
     private function indexScope(Request $request): Builder
     {
         $user = $request->user();
-        if ($user->agitEnConsole()) {
-            return VisitesLisibles::restreindre(PropertyVisit::query(), $user);
-        }
         // La ressource lit les agences du personnel pour décider de la fiche client de chaque ligne.
         $personnelDe = PersonnelDeLAgence::agencesOuPersonnelActif($user);
         $request->attributes->set('visits.staff_agencies', $personnelDe);
@@ -205,15 +202,12 @@ class PropertyVisitController extends Controller
     /**
      * TCK-2587 — la borne d'« À clore » en SQL, celle du filtre `filter[to_close]` : une visite n'est à
      * clore que pour qui peut la clore (`PropertyVisitPolicy::report`), le personnel actif de l'agence
-     * du bien, ou le super-admin. Le client, le bailleur et le prestataire comptent 0.
+     * du bien. Le client, le bailleur et le prestataire comptent 0.
      *
      * @return array{0: string, 1: list<int>}
      */
     private function closableBound(User $user): array
     {
-        if ($user->agitEnConsole()) {
-            return ['true', []];
-        }
         $staff = PersonnelDeLAgence::agencesOuPersonnelActif($user);
         if ($staff === []) {
             return ['false', []];
@@ -695,8 +689,7 @@ class PropertyVisitController extends Controller
             || ($visit->customer && $visit->customer->user_id === $user->id);
         // TCK-590 — le personnel de l'agence DU BIEN, plus « l'agence du profil actif » : un
         // bailleur de l'agence déposait l'avis « agent » sur les visites des biens d'un autre.
-        $isAgent = $user->agitEnConsole()
-            || $visit->agent_id === $user->id
+        $isAgent = $visit->agent_id === $user->id
             || ($property && PrimaryPropertyContact::estProprietaire($user, $property))
             || ($property && PersonnelDeLAgence::personnelActifDe($user, $property->agency_id));
 

@@ -235,10 +235,6 @@ class AgencyController extends Controller
 
     private function visibleAgencyQuery(User $user): Builder
     {
-        if ($user->agitEnConsole()) {
-            return Agency::query();
-        }
-
         $ids = $this->visibleAgencyIds($user);
 
         return Agency::query()->whereIn('id', $ids);
@@ -246,10 +242,6 @@ class AgencyController extends Controller
 
     private function canViewAgency(User $user, Agency $agency): bool
     {
-        if ($user->agitEnConsole()) {
-            return true;
-        }
-
         return in_array($agency->id, $this->visibleAgencyIds($user), true);
     }
 

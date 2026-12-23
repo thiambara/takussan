@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 /**
  * TCK-098 — Admin-only moderation queue for properties.
  *
- * All routes require `agency_admin` or `super_admin`.
+ * All routes require `agency_admin`.
  */
 class PropertyModerationController extends Controller
 {
@@ -35,7 +35,7 @@ class PropertyModerationController extends Controller
     {
         $user = $request->user();
         // TCK-2022 (P116.05) — l'admin de l'agence ET `properties.publish`, la règle de l'approbation.
-        abort_unless($user->agitEnConsole() || ($user->agency_id !== null && app(PropertyModerationPolicy::class)->moderatesAt($user, (int) $user->agency_id)), 403);
+        abort_unless($user->agency_id !== null && app(PropertyModerationPolicy::class)->moderatesAt($user, (int) $user->agency_id), 403);
 
         $query = Property::query()
             ->with(['owner', 'agency', 'address'])
@@ -44,11 +44,9 @@ class PropertyModerationController extends Controller
         // An agency_admin only sees their own agency's queue. We read the
         // agency from the active profile (set by ResolveActiveProfile) so a
         // multi-agency admin who switched profiles gets the correct slice.
-        if (! $user->agitEnConsole()) {
-            $activeAgencyId = $request->activeProfile()?->agency_id ?? $user->agency_id;
-            AgencyKindGuard::ensureStandardForNonGlobal($user, $activeAgencyId);
-            $query->where('agency_id', $activeAgencyId);
-        }
+        $activeAgencyId = $request->activeProfile()?->agency_id ?? $user->agency_id;
+        AgencyKindGuard::ensureStandardForNonGlobal($user, $activeAgencyId);
+        $query->where('agency_id', $activeAgencyId);
 
         // P216.01 (TCK-2120) — une valeur en liste vaut une valeur absente (TCK-1407), et n'est plus castée.
         if ($search = trim(ParametreUnique::chaine($request, 'filter.search') ?? '')) {

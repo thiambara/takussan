@@ -25,10 +25,8 @@ class IntegrationController extends Controller
         $base = Integration::query();
 
         abort_unless($this->mayListIntegrations($user), 403);
-        if (! $user->agitEnConsole()) {
-            // TCK-587 — un admin actif est personnel : le prédicat unique (ADR-0031 §1).
-            $base->where('agency_id', $user->staffAgencyId());
-        }
+        // TCK-587 — un admin actif est personnel : le prédicat unique (ADR-0031 §1).
+        $base->where('agency_id', $user->staffAgencyId());
 
         $paginator = Integration::buildQuery($base, $request)
             ->defaultSort('-created_at')
@@ -78,30 +76,26 @@ class IntegrationController extends Controller
         $agencyId = isset($data['agency_id']) ? (int) $data['agency_id'] : $user->agency_id;
 
         abort_code_unless(
-            $user->agitEnConsole() || ($user->agency_id !== null && $user->agency_id === $agencyId && $user->can('configure', Agency::query()->find($agencyId))),
+            $user->agency_id !== null && $user->agency_id === $agencyId && $user->can('configure', Agency::query()->find($agencyId)),
             403,
             'integration.other_agency_forbidden'
         );
 
-        // TCK-640 — un couple (fournisseur, agence) n'a qu'une intégration vivante, celle de la plateforme
-        // (`agency_id` nul) comprise : l'index `integrations_provider_agency_live_unique` le garantit, ce
-        // contrôle le rend en 422 lisible plutôt qu'en 500. Il court APRÈS l'autorisation, pour ne pas
+        // TCK-640 — un couple (fournisseur, agence) n'a qu'une intégration vivante : l'index
+        // `integrations_provider_agency_live_unique` le garantit, ce contrôle le rend en 422 lisible
+        // plutôt qu'en 500. Il court APRÈS l'autorisation, pour ne pas
         // apprendre à un tiers qu'une agence a configuré tel fournisseur.
         //
         // TCK-1492 (P92.07) — le contrôle et la création courent sous un verrou, sinon deux envois
         // simultanés passaient tous deux le contrôle et le second heurtait l'index en 500. Le verrou
-        // porte sur la ligne de l'agence ; une intégration de plateforme n'a pas de ligne mère, d'où
-        // un verrou consultatif par fournisseur (`pg_advisory_xact_lock`, la voie de la cooptation plateforme).
+        // porte sur la ligne de l'agence. Une intégration de plateforme (`agency_id` nul) ne se crée pas
+        // ici : aucune route de la console ne la crée (ADR-0144 § 5, TCK-3090).
         $integration = DB::transaction(function () use ($data, $agencyId): Integration {
-            if ($agencyId === null) {
-                DB::selectOne('select pg_advisory_xact_lock(?)', [crc32('integration_platform:'.$data['provider'])]);
-            } else {
-                Agency::query()->whereKey($agencyId)->lockForUpdate()->first();
-            }
+            Agency::query()->whereKey($agencyId)->lockForUpdate()->first();
 
             if (Integration::query()
                 ->where('provider', $data['provider'])
-                ->when($agencyId === null, fn ($q) => $q->whereNull('agency_id'), fn ($q) => $q->where('agency_id', $agencyId))
+                ->where('agency_id', $agencyId)
                 ->exists()) {
                 throw ValidationException::withMessages([
                     'provider' => __('validation.unique', ['attribute' => 'provider']),
@@ -192,12 +186,11 @@ class IntegrationController extends Controller
 
     /**
      * TCK-2024 (P116.02) — `AgencyPolicy::configure` : l'admin ET `agency.update`, sur l'agence du
-     * profil actif ; le super-admin voit tout. Lu par `index` et `paymentProviders` (TCK-2260).
+     * profil actif. Lu par `index` et `paymentProviders` (TCK-2260).
      */
     private function mayListIntegrations(User $user): bool
     {
-        return $user->agitEnConsole()
-            || ($user->agency_id !== null && $user->can('configure', Agency::query()->find($user->agency_id)));
+        return $user->agency_id !== null && $user->can('configure', Agency::query()->find($user->agency_id));
     }
 
     /** @return array{integration_id: int, provider: string, url: ?string} */
@@ -215,7 +208,7 @@ class IntegrationController extends Controller
         $user = $request->user();
 
         abort_unless(
-            $user->agitEnConsole() || ($user->agency_id !== null && $user->agency_id === $integration->agency_id && $user->isAgencyAdminAt((int) $integration->agency_id) && $user->can('configure', $integration->agency)),
+            $user->agency_id !== null && $user->agency_id === $integration->agency_id && $user->isAgencyAdminAt((int) $integration->agency_id) && $user->can('configure', $integration->agency),
             403
         );
 
@@ -237,7 +230,7 @@ class IntegrationController extends Controller
         $user = $request->user();
 
         abort_unless(
-            $user->agitEnConsole() || ($user->agency_id !== null && $user->agency_id === $integration->agency_id && $user->isAgencyAdminAt((int) $integration->agency_id) && $user->can('configure', $integration->agency)),
+            $user->agency_id !== null && $user->agency_id === $integration->agency_id && $user->isAgencyAdminAt((int) $integration->agency_id) && $user->can('configure', $integration->agency),
             403
         );
 

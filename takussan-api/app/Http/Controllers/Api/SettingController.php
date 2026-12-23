@@ -18,17 +18,13 @@ class SettingController extends Controller
     {
         $user = $request->user();
 
-        $base = Setting::query();
-
-        // TCK-965 (P47.05) — hors super-admin, la liste est à l'admin de l'agence, et ne rend que
-        // les lignes de son agence : jamais les lignes `global`, dont les publiques passent par
-        // `GET /api/settings/public`.
-        if (! $user->agitEnConsole()) {
-            // TCK-2024 (P116.02) — `AgencyPolicy::configure` : l'admin ET `agency.update`.
-            abort_unless($user->agency_id !== null && $user->can('configure', Agency::query()->find($user->agency_id)), 403);
-            $base->where('scope', SettingScope::Agency)
-                ->where('scope_id', $user->agency_id);
-        }
+        // TCK-965 (P47.05) — la liste est à l'admin de l'agence, et ne rend que les lignes de son
+        // agence : jamais les lignes `global`, dont les publiques passent par `GET /api/settings/public`.
+        // TCK-2024 (P116.02) — `AgencyPolicy::configure` : l'admin ET `agency.update`.
+        abort_unless($user->agency_id !== null && $user->can('configure', Agency::query()->find($user->agency_id)), 403);
+        $base = Setting::query()
+            ->where('scope', SettingScope::Agency)
+            ->where('scope_id', $user->agency_id);
 
         $paginator = Setting::buildQuery($base, $request)
             ->defaultSort('-created_at')
@@ -89,18 +85,13 @@ class SettingController extends Controller
     {
         $user = $request->user();
 
-        if ($setting->scope === SettingScope::Global) {
-            abort_unless($user->agitEnConsole(), 403);
-        } else {
-            abort_unless(
-                $user->agitEnConsole() || ($user->agency_id !== null && $user->agency_id === $setting->scope_id && $user->can('configure', Agency::query()->find($setting->scope_id))),
-                403
-            );
-        }
-
         // TCK-600 — supprimer une ligne de catalogue la remettait à son défaut sans règle ni trace ;
-        // TCK-651 (ADR-0065) — aucune ligne globale ne s'efface plus d'ici.
-        abort_code_if($setting->scope === SettingScope::Global, 422, 'setting.global_not_writable');
+        // TCK-651 (ADR-0065) — aucune ligne globale ne s'efface d'ici.
+        abort_if($setting->scope === SettingScope::Global, 403);
+        abort_unless(
+            $user->agency_id !== null && $user->agency_id === $setting->scope_id && $user->can('configure', Agency::query()->find($setting->scope_id)),
+            403
+        );
 
         $setting->delete();
 

@@ -37,7 +37,6 @@ class InvitationController extends Controller
      * GET /api/invitations
      *
      * Visibility:
-     *  - super_admin: every invitation across tenants.
      *  - `team.invite` in the active agency (admin included, TCK-1748):
      *    every invitation in their agency.
      *  - everyone else: only invitations they emitted (so per-role wizards
@@ -161,10 +160,6 @@ class InvitationController extends Controller
      */
     protected function visibleScope(User $user): Builder
     {
-        if ($user->agitEnConsole()) {
-            return Invitation::query();
-        }
-
         // TCK-1748 (P116.03) — la portée suit la règle de la policy : `team.invite`, admin compris.
         if ($user->can('viewAny', Invitation::class)) {
             return Invitation::query()->where('agency_id', $user->staffAgencyId());

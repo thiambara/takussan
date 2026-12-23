@@ -876,7 +876,6 @@ return [
     'user' => [
         'cannot_block_self' => 'You cannot block your own account.',
         'cannot_erase_self' => 'You cannot erase your own account from the console: use your personal space.',
-        'no_active_agency' => 'The target user has no resolvable agency context. Activate a profile for them or specify the target agency before assigning an agency-scoped role.',
         'not_blocked' => 'This account is not blocked.',
         'not_in_active_agency' => 'The target user does not belong to your active agency.',
         'role_change_self' => 'You cannot change your own role.',

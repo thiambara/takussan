@@ -75,7 +75,7 @@ class DocumentController extends Controller
         $filter = $request->query('filter');
         $agencyTarget = is_array($filter) && array_key_exists('agency', $filter);
         $currentAgency = $agencyTarget && ParametreUnique::valeur($filter['agency']) === 'current'
-            && ! $user->agitEnConsole() && $user->staffAgencyId() !== null;
+            && $user->staffAgencyId() !== null;
         $generated = is_array($filter) && array_key_exists('generated', $filter)
             && in_array(ParametreUnique::valeur($filter['generated']), ['1', 'true'], true);
         if ($generated && $currentAgency) {
@@ -268,24 +268,13 @@ class DocumentController extends Controller
         ]);
     }
 
-    public function verify(Request $request, Document $document): JsonResponse
+    /**
+     * Toujours refusé : vérifier un document est un geste de plateforme, que cette route d'agence n'accorde
+     * à personne (ADR-0144 § 5). Il se rouvre par une route `/api/admin`, si le besoin naît (TCK-3090).
+     */
+    public function verify(Document $document): never
     {
-        abort_code_unless(
-            $request->user()->agitEnConsole(),
-            403,
-            'document.verify_forbidden'
-        );
-
-        $document->update([
-            'is_verified' => true,
-            'verified_by' => $request->user()->id,
-            'verified_at' => now(),
-        ]);
-
-        return $this->json([
-            // TCK-2773
-            'data' => DocumentResource::make($document->refresh())->avecAuteurs()->resolve($request),
-        ]);
+        abort_code(403, 'document.verify_forbidden');
     }
 
     public function destroy(Request $request, Document $document): JsonResponse

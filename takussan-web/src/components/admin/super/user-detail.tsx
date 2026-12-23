@@ -158,7 +158,7 @@ function FicheDeLaPersonne({
       <div className="space-y-4" data-testid="fiche-de-la-personne">
         <title>{titre}</title>
         <FicheDuTelephone fiche={fiche} activiteSelf={activiteSelf} activiteTeam={activiteTeam} activiteEnCours={activiteEnCours} />
-        <UserSessionsTable userId={fiche.id} sessions={sessions} loading={sessionsEnCours} />
+        <UserSessionsTable fiche={fiche} sessions={sessions} loading={sessionsEnCours} />
         <UserProfilesSection user={fiche} />
       </div>
     );
@@ -174,7 +174,7 @@ function FicheDeLaPersonne({
           <ActiviteEnDeuxOnglets userId={fiche.id} self={activiteSelf} team={activiteTeam} chargement={activiteEnCours} />
         </div>
         <div className="min-w-0 space-y-4">
-          <UserSessionsTable userId={fiche.id} sessions={sessions} loading={sessionsEnCours} />
+          <UserSessionsTable fiche={fiche} sessions={sessions} loading={sessionsEnCours} />
           <UserProfilesSection user={fiche} />
         </div>
       </div>
@@ -218,9 +218,8 @@ function FicheDuTelephone({
   const peut = useAutorisation();
   const nom = nomDeLaPersonne(fiche);
   const [action, setAction] = useState<UserSupportAction | null>(null);
-  const support = peut('platform.users.support');
-  const gestes = support ? gestesDeDepannage(fiche) : [];
-  const debloquer = Boolean(fiche.locked_until) && support;
+  const gestes = gestesDeDepannage(fiche, peut);
+  const debloquer = Boolean(fiche.locked_until) && peutDepanner(fiche, peut);
   const telephoneNonVerifie = Boolean(fiche.phone) && fiche.phone_verified_at === null;
   const operateurs = lienPermis('/super-admin/super-admins', peut);
   const lignes: [string, ReactNode][] = [
@@ -402,7 +401,7 @@ function EnTeteDEtat({ fiche }: { readonly fiche: FicheDePersonne }) {
           </p>
         </div>
         <div className="flex flex-none items-center gap-2 max-md:w-full">
-          {fiche.locked_until && peut('platform.users.support') ? (
+          {fiche.locked_until && peutDepanner(fiche, peut) ? (
             <Button type="button" size="sm" className="max-md:h-11 max-md:flex-1" onClick={() => setDebloquer(true)}>
               <Unlock className="size-3.5 stroke-2" aria-hidden="true" />
               {t('depannage.unlock.label')}
@@ -553,10 +552,19 @@ function MenuDesGestes({ fiche }: { readonly fiche: FicheDePersonne }) {
 
 /* ──────────────────────────────────────────── Dépannage ──────────────────────────────────────────── */
 
+/**
+ * La règle de TOUS les gestes de dépannage, « Débloquer » et la fermeture d'une session compris : celle de l'API, qui les
+ * refuse sur un `super_admin` quel que soit le lecteur (`support.target_super_admin`), et sur tout opérateur au-dessous du
+ * `super_admin` (`platform.target_is_operator`). Rien d'affiché ne mène à un refus (ADR-0142 § 2, TCK-3134).
+ */
+function peutDepanner(fiche: Pick<FicheDePersonne, 'operator'>, peut: ReturnType<typeof useAutorisation>): boolean {
+  if (!peut('platform.users.support') || fiche.operator?.level === 'super_admin') return false;
+  return !fiche.operator || peut('super_admin');
+}
+
 /** Les gestes réversibles du quotidien (7a), dans l'ordre de la fiche ; « Débloquer » est dans l'en-tête. */
-export function gestesDeDepannage(fiche: FicheDePersonne): UserSupportAction[] {
-  // L'API refuse tout geste de support sur un super-administrateur (`support.target_super_admin`).
-  if (fiche.operator?.level === 'super_admin') return [];
+export function gestesDeDepannage(fiche: FicheDePersonne, peut: ReturnType<typeof useAutorisation>): UserSupportAction[] {
+  if (!peutDepanner(fiche, peut)) return [];
   const gestes: UserSupportAction[] = [];
   // « Renvoyer l'accès » (= `force-password-reset`) : refusé sans e-mail (`support.no_email`) ; un opérateur se gère
   // dans Opérateurs.
@@ -587,7 +595,7 @@ function Depannage({ fiche }: { readonly fiche: FicheDePersonne }) {
   const peut = useAutorisation();
   const [action, setAction] = useState<UserSupportAction | null>(null);
   if (!peut('platform.users.support')) return null;
-  const gestes = gestesDeDepannage(fiche);
+  const gestes = gestesDeDepannage(fiche, peut);
   const telephoneNonVerifie = Boolean(fiche.phone) && fiche.phone_verified_at === null;
   if (gestes.length === 0 && !fiche.locked_until) return null;
   return (
@@ -613,7 +621,7 @@ function Depannage({ fiche }: { readonly fiche: FicheDePersonne }) {
             })}
           </div>
         ) : null}
-        <p className="text-detail text-muted-foreground">{t('depannage.pied')}</p>
+        {gestes.length ? <p className="text-detail text-muted-foreground">{t('depannage.pied')}</p> : null}
       </div>
       {action ? <DialogueDeDepannage userId={fiche.id} action={action} onClose={() => setAction(null)} /> : null}
     </section>
@@ -765,10 +773,10 @@ function DataExportReasonDialog({ userId, open, onOpenChange }: { readonly userI
 
 /* ──────────────────────────────────────────── Sessions ──────────────────────────────────────────── */
 
-export function UserSessionsTable({ userId, sessions, loading }: { userId: number; sessions: AdminUserSession[]; loading: boolean }) {
+export function UserSessionsTable({ fiche, sessions, loading }: { readonly fiche: FicheDePersonne; readonly sessions: AdminUserSession[]; readonly loading: boolean }) {
   const t = useTranslations('superAdmin.personnes.fiche.sessions');
   const fmt = useFormatteurs();
-  const peut = useAutorisation();
+  const fermable = peutDepanner(fiche, useAutorisation());
   const queryClient = useQueryClient();
   const toast = useToast();
   const [aFermer, setAFermer] = useState<AdminUserSession | null>(null);
@@ -796,7 +804,7 @@ export function UserSessionsTable({ userId, sessions, loading }: { userId: numbe
                   {i === 0 ? ` · ${t('plusRecente')}` : ''}
                 </span>
               </span>
-              {peut('platform.users.support') ? (
+              {fermable ? (
                 <Button type="button" variant="ghost" size="sm" className="flex-none text-primary max-md:h-11" onClick={() => setAFermer(s)} aria-label={t('fermerAria', { appareil: appareil(s) })}>
                   {t('fermer')}
                 </Button>
@@ -809,10 +817,10 @@ export function UserSessionsTable({ userId, sessions, loading }: { userId: numbe
         <SessionRevokeDialog
           session={aFermer}
           appareil={appareil(aFermer)}
-          userId={userId}
+          userId={fiche.id}
           onOpenChange={(open) => !open && setAFermer(null)}
           onSuccess={async () => {
-            await queryClient.invalidateQueries({ queryKey: cleDeLaFiche(userId) });
+            await queryClient.invalidateQueries({ queryKey: cleDeLaFiche(fiche.id) });
             toast.add({ title: t('toast'), type: 'success' });
             setAFermer(null);
           }}

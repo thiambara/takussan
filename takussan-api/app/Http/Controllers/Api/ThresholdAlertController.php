@@ -29,12 +29,9 @@ class ThresholdAlertController extends Controller
         $user = $request->user();
         // TCK-587 — configuration de l'agence : son PERSONNEL (ADR-0031), plus tout membre.
         $staffAgencyId = $user->staffAgencyId();
-        abort_code_unless($staffAgencyId !== null || $user->agitEnConsole(), 403, 'agency.staff_only');
+        abort_code_unless($staffAgencyId !== null, 403, 'agency.staff_only');
 
-        $base = ThresholdAlert::query();
-        if (! $user->agitEnConsole()) {
-            $base->where('agency_id', $staffAgencyId);
-        }
+        $base = ThresholdAlert::query()->where('agency_id', $staffAgencyId);
 
         $paginator = ThresholdAlert::buildQuery($base, $request)
             ->defaultSort('-created_at')
@@ -92,9 +89,7 @@ class ThresholdAlertController extends Controller
 
         $agencyId = $validated['agency_id'] ?? $user->agency_id;
         abort_code_unless($agencyId, 422, 'agency.id_required');
-        if (! $user->agitEnConsole()) {
-            abort_unless((int) $agencyId === (int) $user->agency_id, 403);
-        }
+        abort_unless((int) $agencyId === (int) $user->agency_id, 403);
         $validated['agency_id'] = $agencyId;
 
         // TCK-2866 — les destinataires choisis : ceux de la mesure seulement.
