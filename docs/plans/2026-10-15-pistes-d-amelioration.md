@@ -8324,7 +8324,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un accusé « lu » ou « remis » arrivé après l'accord efface l'accord : la personne redevient « en attente » et plus rien ne lui est relayé
 - Réf : P253.01
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/AccusesDuPont.php:27,33-75`, `takussan-api/app/Services/Pont/JointsParLePont.php:72-86`
 - Constat :
@@ -8335,10 +8335,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La fréquence dépend de l'ordre de livraison des webhooks de Meta (déduit, à vérifier) : l'accusé et la réponse au bouton sont deux appels distincts.
   - Établi comment : lu, puis mesuré.
 - Piste : ne jamais appliquer un accusé au `status` d'une invitation acceptée (n'écrire que `delivered_at` et `read_at`), ou tenir l'accord dans une colonne à part. Test : accord puis `delivered`, `read` et `failed` → toujours joint.
+- Mesure (2026-12-23, a3731bba4, mesureur) : relu `AccusesDuPont::avance` et `JointsParLePont::juger`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : invitation, accord, puis un accusé de l'invitation → `delivered` et `read` : `joint` devient `en_attente`, l'invitation passe à `remis` / `lu`, le message suivant reste `en_attente_accord` ; `failed` : `joint` devient aucun état et le message suivant n'a même pas de relais → le constat tient ; l'ordre de livraison réel des webhooks de Meta n'a pas été mesuré. Classement : A1, ADR-0132 § 4 écrit qu'une personne est jointe quand elle a accepté l'invitation et ne cesse de l'être qu'en écrivant depuis l'application ; le correctif attendu, sans migration, laisse `accepte` en place quel que soit l'accusé, n'écrit que `delivered_at` et `read_at`, et sans toucher `updated_at`, que `juger` compare au dernier message (P253.02).
 
 ### L'effacement des numéros à 90 jours rejoint de force qui était revenu dans l'application
 - Réf : P253.02
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Console/Commands/EffacerLesNumerosDuPont.php:25-28`, `takussan-api/app/Services/Pont/JointsParLePont.php:76-79`
 - Constat :
@@ -8348,10 +8349,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La commande est planifiée chaque nuit (lu, `routes/console.php:327`).
   - Établi comment : lu, puis mesuré.
 - Piste : comparer à une date d'acceptation propre, que rien d'autre n'écrit ; à défaut, ne pas toucher `updated_at` dans la commande. Test : la commande ne change l'état de personne.
+- Mesure (2026-12-23, a3731bba4, mesureur) : relu `EffacerLesNumerosDuPont::handle` (`updated_at = now()` sur les relais effacés), `JointsParLePont::juger` (`created_at > updated_at`) et `routes/console.php:327`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : accord, message depuis l'application le lendemain → plus joint, et toujours pas 95 jours plus tard ; `pont:effacer-numeros` passe → `joint`, et le message suivant de l'agent part au numéro → le constat tient. Classement : A1, ADR-0132 § 4 écrit que la personne cesse d'être jointe dès qu'elle écrit depuis l'application, et sa « Rétention » n'efface que le numéro ; le correctif attendu est l'option sans migration de la piste : la commande ne touche plus `updated_at` des relais. Une colonne de date d'acceptation serait un V4 et n'est pas ce qui est classé ici.
 
 ### Invitée dans deux fils, la personne accepte une fois : les messages en attente de l'autre fil ne partent jamais
 - Réf : P253.03
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/AccordDuPont.php:71-84,129-143`, `takussan-api/app/Services/Pont/InvitationsDuPont.php:65-76`
 - Constat :
@@ -8362,10 +8364,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Seul le bouton de la seconde invitation la débloque (déduit, à vérifier).
   - Établi comment : lu, puis mesuré.
 - Piste : à l'accord, marquer acceptées les autres invitations en attente du même compte et du même numéro ; vider aussi l'attente dans la branche « joint d'emblée ». Test : les deux chemins, avec un message en attente dans chaque fil.
+- Mesure (2026-12-23, a3731bba4, mesureur) : relu `AccordDuPont::lire` et `viderLAttente`, et la branche « joint d'emblée » d'`InvitationsDuPont::joindre`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : invitée dans A et B, un message en attente dans B, accord dans A → A `joint`, B `en_attente`, relais `repris` puis `en_attente_accord`, rien n'est parti ; « Joindre » de nouveau dans B → 201, B `joint`, le message n'est toujours pas parti ; dans une autre sonde, le bouton de la seconde invitation le fait partir (ce point était déduit) → le constat tient. Classement : A1, ADR-0132 § 3 écrit que l'accord vaut pour le numéro et non pour un fil, et que les messages en attente partent à l'accord ; le correctif attendu marque acceptées les autres invitations en attente du même compte, du même numéro et du même canal, avec l'avis et les liens que la branche « joint d'emblée » émet déjà, et vide l'attente dans cette branche.
 
 ### Le pont écrit au numéro principal du compte, pas à celui qui a accepté ou qui a écrit, et le STOP de ce dernier ne l'arrête pas
 - Réf : P253.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V3 : à quel numéro écrire, et que faire d'un numéro qui n'a pas accepté
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/RelayerMessageAuPont.php:81-97`, `takussan-api/app/Services/Pont/LiensDAction.php:169-175`, `takussan-api/app/Services/Pont/JointsParLePont.php`
 - Constat :
@@ -8375,10 +8378,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Les liens d'action prennent le même numéro (lu), et le code de signature suit celui du lien (lu, `ActionLinkController::sendCode`).
   - Établi comment : lu, puis mesuré ; les liens sont lus seulement.
 - Piste : tenir pour joint un couple (compte, numéro) : envoyer au numéro de l'invitation acceptée ou du dernier message reçu, et n'écrire à un autre qu'après son accord. Tests : second numéro, numéro remplacé, STOP depuis le second numéro.
+- Mesure (2026-12-23, a3731bba4, mesureur) : relu `RelayerMessageAuPont::handle` et `LiensDAction::emettreEtRelayer` (tous deux sur `users.phone`), inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : la personne écrit depuis son second numéro vérifié → `joint`, la réponse part au numéro principal ; STOP depuis le second → seul le second est opposé, le message suivant part encore au principal ; numéro principal remplacé en base après l'accord → le relais et le lien d'action (qui était seulement lu) partent au nouveau numéro, sans accord → le constat tient. Classement : V3, le correctif décide à quel numéro partent les messages et les liens d'une personne ; ADR-0132 tient l'accord par numéro mais ne dit ni lequel des deux numéros prendre, ni s'il faut réinviter après un remplacement, et le lien de signature envoie son code à ce même numéro.
 
 ### Un compte bloqué continue d'écrire dans le fil par WhatsApp et d'y recevoir les messages de l'agence
 - Réf : P253.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que devient le message d'un compte bloqué, prospect ou rien
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/RoutageEntrant.php:36-52`, `takussan-api/app/Jobs/RelayerMessageAuPont.php:55-64`, `takussan-api/app/Services/Messaging/ConversationAccess.php`
 - Constat :
@@ -8388,10 +8392,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le lien d'action, lui, a rendu 403 sur la confirmation d'une visite (mesuré, sans témoin sur un compte actif dans la même sonde) ; les deux autres gestes n'ont pas été essayés.
   - Établi comment : lu, puis mesuré.
 - Piste : juger `PrimaryPropertyContact::joignable` à l'entrée (dire ce que devient le message : prospect ou rien), au départ du relais et à l'émission d'un lien. Test : compte bloqué → ni message, ni relais, ni lien ; compte rétabli → les trois.
+- Mesure (2026-12-23, a3731bba4, mesureur) : relu `RoutageEntrant::compte`, `RelayerMessageAuPont::handle` et `ConversationAccess` (aucun ne lit `users.status`), inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal`, avec un témoin sur le même compte actif : actif → message écrit dans le fil, message de l'agent relayé, lien de visite émis ; bloqué → message encore écrit dans le fil, message de l'agent encore relayé, mais aucun lien de visite émis → le constat tient pour l'entrée et le relais ; pour les liens, l'émission est déjà arrêtée sur la confirmation d'une visite, les deux autres gestes n'ont pas été essayés. Classement : V7, la piste laisse ouvert le sort du message entrant (prospect ou rien), qu'aucune spec n'écrit ; l'arrêt du relais seul suivrait la règle de TCK-1350, mais l'entrée ne se scinde pas ici.
 
 ### Retirée du fil avant d'accepter, la personne reçoit quand même les messages en attente
 - Réf : P253.06
-- Statut : à mesurer
+- Statut : retenu · autonome
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Jobs/RelayerMessageAuPont.php:55-72`, `takussan-api/app/Services/Pont/AccordDuPont.php:44-84`
 - Constat :
@@ -8400,10 +8405,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Dans l'application, ce fil lui est refusé (lu, `ConversationAccess::allows`).
   - Établi comment : lu, puis mesuré.
 - Piste : rejuger la participation active au départ, dans le job même, comme il rejuge déjà la visibilité. Test : retrait avant l'accord → aucun envoi.
+- Mesure (2026-12-23, a3731bba4, mesureur) : relu `RelayerMessageAuPont::handle` et `AccordDuPont::lire` (`left_at` lu nulle part), inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : invitation, message de l'agent, retrait du fil, puis accord → le message part à la personne retirée, alors que la lecture du fil lui rend 403 ; un message écrit après le retrait n'a pas de relais → le constat tient. Relevé en plus : une visite reprogrammée avant le retrait émet et envoie son lien d'action à l'accord (`LiensDAction::aLaJonction` ne lit pas non plus `left_at`). Classement : A1, ADR-0132 § 4 ne joint qu'un « participant actif » ; le correctif attendu rejuge `left_at` nul dans le job au départ, et dans `aLaJonction`, sans changer qui est joint par ailleurs.
 
 ### « Invitation envoyée » s'affiche alors que rien n'est parti
 - Réf : P253.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que l'écran dit d'un envoi refusé, d'un échec ambigu et d'un gabarit absent
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/InvitationsDuPont.php:78-81,119-139`, `takussan-api/app/Http/Controllers/Api/PontInvitationController.php:31`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:262,338,347`
 - Constat :
@@ -8414,10 +8420,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Le cas « aucun gabarit approuvé » est celui d'un environnement où l'action de déploiement d'ADR-0132 § 7 n'est pas faite (lu).
   - Établi comment : lu, puis mesuré côté API ; le front est lu seulement.
 - Piste : rendre un refus à code quand rien n'est parti, distinct de l'échec ambigu ; côté écran, ne dire « envoyée » que sur `invitation_en_attente`. Tests : les deux cas côté API, et l'écran sur ce refus.
+- Mesure (2026-12-23, a3731bba4, mesureur) : relu `InvitationsDuPont::envoyerLInvitation`, `PontInvitationController::store` et `ElementsDuPont.tsx`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : refus du canal → 201 `{statut: ok}`, invitation `echec` ; échec ambigu → même réponse, `echec` aussi ; fenêtre fermée sans gabarit → 201, `non_envoye` ; dans les trois cas le contexte rend `invitation_en_attente: false`, `invitable: true` ; test temporaire du front (retiré, charge 3,04 / 4,46 / 6,28 sur 8 cœurs), API doublée sur ces valeurs → « Invitation envoyée, en attente d'accord » sans bouton, puis, au remontage, « Lit dans Takussan » et le bouton, sans un mot de l'échec (ce point était déduit) → le constat tient. Classement : V7, il faut choisir ce que l'écran dit dans chaque cas : « Réessayez. » existe, mais ne convient ni à l'échec ambigu (une seconde invitation peut partir), ni au gabarit absent (réessayer n'y change rien).
 
 ### Un lien d'action qui n'arrive pas reste « Lien envoyé » pour l'agence, ne se replie pas sur le SMS, et a déjà tué le lien précédent
 - Réf : P253.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : un état de lien non parti neuf à l'écran, et le renvoi d'un lien échoué
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/AccusesDuPont.php:56`, `takussan-api/app/Services/Pont/LiensDAction.php:71-79,169-199`, `takussan-api/app/Http/Resources/MessageResource.php`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:96-124`
 - Constat :
@@ -8427,6 +8434,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Aucun geste ne renvoie un lien (lu, ADR-0132 § 8, point 4).
   - Établi comment : lu, puis mesuré.
 - Piste : rendre le statut du relais avec la trace et le dire à l'écran ; ne révoquer l'ancien lien qu'une fois le nouveau parti ; replier un lien en échec tardif par une émission neuve, puisque le jeton en clair n'est pas gardé. Tests : échec immédiat, échec tardif, opposition.
+- Mesure (2026-12-23, a3731bba4, mesureur) : relu `AccusesDuPont::appliquer` (repli réservé à `purpose = message`), `LiensDAction::emettre`, `MessageResource` et `TraceDuLien`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : lien parti puis accusé `failed` → relais `echec`, aucun second envoi, `sent_at` toujours rendu ; premier lien bien envoyé, second envoi en échec ambigu → premier révoqué (410 `action_link.revoked`), second au relais `echec` et `sent_at` nul ; test temporaire du front (retiré, charge 3,04 / 4,46 / 6,28 sur 8 cœurs) : une trace sans `sent_at` ne rend rien → le constat tient. Classement : V7, la piste ajoute à l'écran un état et un texte neufs, et une réémission automatique après échec tardif qu'ADR-0132 n'écrit pas ; garder l'ancien lien vivant tant que le nouveau n'est pas parti touche aussi la règle d'un seul lien vivant.
 
 ### Un message secouru par SMS reste « envoyé » pour toujours, même refusé par l'opérateur ou retenu pour la nuit
 - Réf : P253.09
