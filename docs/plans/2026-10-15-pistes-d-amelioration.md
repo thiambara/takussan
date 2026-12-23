@@ -4541,7 +4541,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Un robot qui ouvre les liens d'un courriel vérifie l'adresse à la place de son titulaire
 - Réf : P264.04
-- Statut : validé — la page du lien n'écrit rien à son rendu : un bouton « Confirmer mon adresse » envoie un `POST` signé, et `GET` comme `HEAD` ne vérifient plus rien sur l'API ; les liens déjà envoyés mènent à ce bouton ; test : rendre la page ne fait aucun appel d'écriture
+- Statut : fait · TCK-3184
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/routes/api/auth.php:49`, `takussan-api/app/Http/Controllers/Api/Auth/EmailVerificationController.php:14-27`, `takussan-web/src/app/(auth)/auth/verify-email/[id]/[hash]/page.tsx:20-40`, `takussan-api/app/Services/Model/CustomerService.php:109-134`
 - Constat :
@@ -4554,6 +4554,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : la page n'écrit rien à son rendu ; la vérification part d'un `POST`, sur un bouton « Confirmer mon adresse ». Un envoi automatique au montage écarterait les robots sans JavaScript seulement. Test : rendre la page ne fait aucun appel d'écriture ; `GET` et `HEAD` sur l'API ne vérifient plus.
 - Mesure (2026-12-23, 8ed7cc35a, mesureur) : relu la route, `EmailVerificationController::verify`, la page et `CustomerService::ficheARattacher` ; test temporaire (retiré, base de test, charge 2,4 sur 8 cœurs) : `HEAD` sans session sur le lien signé → 200 et `email_verified_at` posé ; `ficheARattacher`, pour une fiche client de même adresse, rend rien avant et cette fiche après ; page du lien appelée en test temporaire, comme à son rendu serveur → un `GET` vers `/api/auth/verify-email/…`, sans aucun geste → le constat tient. Non mesuré : qu'une passerelle de messagerie réelle ouvre ces liens. Classement : V2, le correctif change la preuve d'adresse d'un compte et le sort des liens déjà envoyés, et ajoute un bouton et son texte (V7).
 - Mesure (2026-12-23, 550d100e1, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), sur la recommandation de la session ; statut précédent : « retenu · à valider — V2 : un clic de confirmation avant de vérifier l'adresse ».
+- Mesure (2026-12-23, 0bee5ff06, implementeur) : avant correctif, `GET` sur le lien signé → 200 et adresse vérifiée (test rouge) → la route n'accepte que `POST` : `GET` et `HEAD` → 405, sans effet, et le même lien confirmé vérifie ; la page rend le bouton « Confirmer mon adresse » sans aucun appel, avec ou sans session ; appel remis au rendu → le test rougit. 42 tests backend sur 5 classes et 96 tests front sur 6 fichiers verts. Non joué au navigateur.
 
 ### Vérifier un paiement connecté appelle le fournisseur sans aucune limite de débit, alors que le lien public est borné à 6 par minute
 - Réf : P264.05
