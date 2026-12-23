@@ -5582,7 +5582,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Bien supprimé : le lien de paiement réclame un loyer sans dire de quel logement
 - Réf : P271.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3257
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Payments/LeasePaymentLinkService.php:94`, `takussan-api/app/Http/Controllers/Api/PublicPaymentLinkController.php:114-165` (`present()`), `takussan-web/src/components/pay/PayLinkReception.tsx:204`
 - Constat :
@@ -5596,6 +5596,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test, fournisseur simulé.
 - Piste : charger le bien corbeille comprise dans `resolve()`, pour ce seul affichage. Test : bien supprimé → titre et quartier rendus, montant et fournisseurs inchangés.
 - Mesure (2026-12-23, c63ed7482, mesureur) : relu `LeasePaymentLinkService::resolve` (`lease.property.address`, sans la corbeille) et `present()` ; `DocumentPdfController` lit bien le bien `withTrashed()` ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), loyer en retard d'un bail en cours, fournisseur simulé → avant : titre et quartier rendus ; `DELETE /api/properties/{id}` 204 ; après : `GET /api/pay/{jeton}` 200, 150 000 XOF, `property.title` et `neighborhood` nuls, `initiate` 200 avec une adresse de paiement. Le bail terminé et la révocation par l'agence n'ont pas été rejoués, l'écran est lu. Le constat tient. Correctif attendu : charger `lease.property` corbeille comprise dans `resolve()`, sans toucher au montant, aux fournisseurs ni à la durée du lien. Classement : A1, ADR-0051 § 1 écrit que la page révèle le titre du bien et son quartier ; seul un affichage change, aucun montant.
+- Mesure (2026-12-23, 866025c9f, implementeur) : reproduit avant correctif : bien supprimé, `GET /api/pay/{jeton}` 200 avec titre et quartier nuls → `resolve()` lit le bien corbeille comprise ; la réponse entière est identique avant et après la suppression, montant et fournisseurs compris ; `PublicPaymentLinkTest` et 5 classes voisines : 50 verts.
 
 ### Le lien d'export iCal d'un bien ne se coupe pas, et l'écran ne dit qu'après coup que générer désactive l'ancien
 - Réf : P271.06
