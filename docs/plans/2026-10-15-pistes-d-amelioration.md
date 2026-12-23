@@ -3963,7 +3963,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La fiche d'un document, ouverte plus de 30 minutes, garde un bouton « Télécharger » dont le lien a expiré
 - Réf : P260.08
-- Statut : retenu · autonome
+- Statut : fait · TCK-3150
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/lib/queries/documents.ts:291-300`, `takussan-web/src/components/documents/DocumentDetailClient.tsx:67`, `takussan-web/src/components/documents/agence/ListeDeLAgence.tsx:350`, `takussan-api/app/Services/Media/PrivateMediaAccess.php` (`SIGNED_ROUTE_TTL_MINUTES`)
 - Constat :
@@ -3974,6 +3974,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des trois requêtes et de leurs appelants.
 - Piste : même réglage sur `useDocumentWithVersions`, et l'ajouter au test `url-signee.tck-1024`.
 - Mesure (2026-12-23, 822e27c89, mesureur) : relu `useDocumentWithVersions` et ses deux lecteurs, dont les boutons ouvrent `document.file_url` ; test temporaire (retiré), copie de `url-signee.tck-1024` étendue à cette requête → rouge : ni `refetchInterval` ni `staleTime` propres, alors que la liste et les versions passent ; l'API signe pour 30 min (`SIGNED_ROUTE_TTL_MINUTES`). TCK-1024 l'avait écartée parce que la fiche n'affichait alors aucun lien signé depuis cette requête, ce qui n'est plus vrai. Clic sur un lien expiré non joué. Classement : A1, la règle est écrite (TCK-1024, `rafraichirAvantExpiration`) et il ne reste qu'à l'appliquer à cette requête.
+- Mesure (2026-12-23, 9c00a83b7, implementeur) : test écrit d'abord : `useDocumentWithVersions` ajoutée à `url-signee.tck-1024`, aucun `refetchInterval` → même réglage que la liste et les versions. Relevé au passage : la fiche déjà lue disparaissait derrière l'erreur dès qu'une relecture tombait en panne (test rouge) ; elle reste désormais à l'écran sur une panne, et un refus ou une absence la remplace. `url-signee.tck-1024` et les tests des documents : 94 verts ; trois ablations, trois rouges. Clic sur un lien expiré non joué dans un navigateur.
 
 ### Petites améliorations du partage et de la publication des documents
 - Réf : P260.09
