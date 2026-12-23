@@ -26,6 +26,7 @@ import {
   type LienDAction,
   type ObjetDuLien,
   type ParametresDuGeste,
+  type VoieDeConnexion,
 } from '@/lib/queries/lien-d-action';
 import { cn } from '@/lib/utils';
 
@@ -44,7 +45,7 @@ import { cn } from '@/lib/utils';
 type Etat =
   | { readonly kind: 'chargement' }
   | { readonly kind: 'geste'; readonly lien: LienDAction }
-  | { readonly kind: 'fait'; readonly geste: GesteDuLien; readonly objet: ObjetDuLien }
+  | { readonly kind: 'fait'; readonly geste: GesteDuLien; readonly objet: ObjetDuLien; readonly voie: VoieDeConnexion | null }
   | { readonly kind: 'mort'; readonly cause: CauseDuLienMort }
   | { readonly kind: 'tropDeTentatives' }
   | { readonly kind: 'erreur' };
@@ -187,7 +188,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
     return (
       <>
         <EnTeteDeLien mention={mention} />
-        <GesteFait geste={etat.geste} objet={etat.objet} />
+        <GesteFait geste={etat.geste} objet={etat.objet} voie={etat.voie} />
       </>
     );
   }
@@ -198,7 +199,7 @@ export function PageDuLienDAction({ jeton }: { readonly jeton: string }) {
       <Geste
         jeton={jeton}
         lien={etat.lien}
-        onFait={(objet) => setEtat({ kind: 'fait', geste: etat.lien.gesture, objet })}
+        onFait={(objet, voie) => setEtat({ kind: 'fait', geste: etat.lien.gesture, objet, voie })}
         onMort={(cause) => setEtat({ kind: 'mort', cause })}
       />
     </>
@@ -269,7 +270,7 @@ function Geste({
 }: {
   readonly jeton: string;
   readonly lien: LienDAction;
-  readonly onFait: (objet: ObjetDuLien) => void;
+  readonly onFait: (objet: ObjetDuLien, voie: VoieDeConnexion | null) => void;
   readonly onMort: (cause: CauseDuLienMort) => void;
 }) {
   const t = useTranslations('lienPublic.action');
@@ -288,7 +289,7 @@ function Geste({
     setErreur(null);
     try {
       const rendu = await faireLeGeste(jeton, parametres);
-      onFait(rendu.object ?? {});
+      onFait(rendu.object ?? {}, rendu.sign_in ?? null);
     } catch (err) {
       const cause = lienMortDe(err);
       if (cause) return onMort(cause);
@@ -425,23 +426,35 @@ function Signature({ jeton, envoi, onSigner }: { readonly jeton: string; readonl
   );
 }
 
-/** Le geste fait : une coche, ce que la réponse rend, et l'invitation douce à créer son mot de passe. */
-function GesteFait({ geste, objet }: { readonly geste: GesteDuLien; readonly objet: ObjetDuLien }) {
+/**
+ * La suite selon la voie que ce compte peut prendre (TCK-3177). Les parcours existants (hors `[locale]`) ; le jeton ne
+ * part jamais dans un `redirect=`.
+ */
+const SUITE: Readonly<Record<VoieDeConnexion, { readonly href: string; readonly texte: 'compteTexte' | 'numeroTexte'; readonly bouton: 'compteBouton' | 'numeroBouton' }>> = {
+  password: { href: '/auth/forgot-password', texte: 'compteTexte', bouton: 'compteBouton' },
+  phone: { href: '/auth/login', texte: 'numeroTexte', bouton: 'numeroBouton' },
+};
+
+/** Le geste fait : une coche, ce que la réponse rend, et l'invitation douce à se connecter, s'il le peut. */
+function GesteFait({ geste, objet, voie }: { readonly geste: GesteDuLien; readonly objet: ObjetDuLien; readonly voie: VoieDeConnexion | null }) {
   const t = useTranslations('lienPublic.action');
+  // Une voie que ce front ne connaît pas, ou absente : rien.
+  const suite = voie === null ? undefined : SUITE[voie];
   return (
     <div className="px-5 pb-6" data-testid="geste-fait">
       <CarteDeLien ton="succes" icone={<CircleCheck />} titre={t('fait.titre')} className="px-0 pt-8">
         {t(`gestes.${CLE_DU_GESTE[geste]}.fait`)}
       </CarteDeLien>
       <Recapitulatif objet={objet} apres />
-      <div className="mt-5 rounded-xl bg-secondary p-4" data-testid="invitation-compte">
-        <p className="text-[0.9375rem] font-semibold">{t('fait.compteTitre')}</p>
-        <p className="mt-1 bg-secondary text-[0.8125rem] leading-snug text-muted-foreground">{t('fait.compteTexte')}</p>
-        {/* Le parcours existant (hors `[locale]`) ; le jeton ne part jamais dans un `redirect=`. */}
-        <NextLink href="/auth/forgot-password" className={cn(buttonVariants({ variant: 'default' }), 'mt-3')}>
-          {t('fait.compteBouton')}
-        </NextLink>
-      </div>
+      {suite ? (
+        <div className="mt-5 rounded-xl bg-secondary p-4" data-testid="invitation-compte">
+          <p className="text-[0.9375rem] font-semibold">{t('fait.compteTitre')}</p>
+          <p className="mt-1 bg-secondary text-[0.8125rem] leading-snug text-muted-foreground">{t(`fait.${suite.texte}`)}</p>
+          <NextLink href={suite.href} className={cn(buttonVariants({ variant: 'default' }), 'mt-3')}>
+            {t(`fait.${suite.bouton}`)}
+          </NextLink>
+        </div>
+      ) : null}
       <p className="mt-5 bg-background text-[0.8125rem] leading-relaxed text-muted-foreground">{t('fait.pied')}</p>
     </div>
   );

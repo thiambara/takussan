@@ -59,7 +59,7 @@ afterEach(() => {
 
 describe('<PageDuLienDAction> (TCK-2983)', () => {
   it('confirmer une visite : la lecture part sans session, le récapitulatif ne montre que la réponse, puis « C’est fait »', async () => {
-    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(200, { data: { state: 'done', object: { scheduled_at: OBJET.scheduled_at } } }));
+    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(200, { data: { state: 'done', object: { scheduled_at: OBJET.scheduled_at }, sign_in: 'password' } }));
     render(withIntl(<PageDuLienDAction jeton={JETON} />));
     await screen.findByText('Confirmez-vous cette visite ?');
     expect(appels[0].url).toMatch(new RegExp(`/api/a/${JETON}$`));
@@ -77,6 +77,21 @@ describe('<PageDuLienDAction> (TCK-2983)', () => {
     expect(appels[1]).toMatchObject({ method: 'POST', body: '{}' });
     expect(texte()).toContain('La visite est confirmée');
     expect(screen.getByRole('link', { name: 'Créer mon mot de passe' }).getAttribute('href')).toBe('/auth/forgot-password');
+  });
+
+  // TCK-3177 — sans adresse électronique, « Créer mon mot de passe » mènerait à un écran qui en exige une.
+  it.each([
+    ['phone', 'Me connecter avec mon numéro', '/auth/login'],
+    [null, null, null],
+  ])('après le geste, un compte sans adresse électronique (sign_in = %s)', async (sign_in, nom, href) => {
+    bouchonner(reponse(200, lien('property_visit.confirm')), reponse(200, { data: { state: 'done', object: {}, sign_in } }));
+    render(withIntl(<PageDuLienDAction jeton={JETON} />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmer la visite' }));
+    await screen.findByText('C’est fait');
+    expect(screen.queryByRole('link', { name: 'Créer mon mot de passe' })).toBeNull();
+    expect(texte()).not.toContain('Créez votre mot de passe');
+    if (nom === null) expect(screen.queryByTestId('invitation-compte')).toBeNull();
+    else expect(screen.getByRole('link', { name: nom }).getAttribute('href')).toBe(href);
   });
 
   it('le geste est désactivé pendant l’envoi, et deux clics du même instant n’envoient qu’une requête', async () => {

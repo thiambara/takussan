@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\ApiTestCase;
 use Tests\Support\MaintenanceActors;
 use Tests\Support\SceneDuLienDAction;
@@ -55,6 +56,30 @@ class LienDActionTest extends ApiTestCase
         $journal = Activity::query()->where('event', 'visit.confirmed_by_owner')->where('subject_id', $parLeLien->id)->sole();
         $this->assertSame($this->bailleur->id, (int) $journal->causer_id);
         $this->assertNotNull($lien->fresh()->used_at);
+    }
+
+    /** TCK-3177 (P253.12) — la suite offerte après le geste : une voie de connexion que ce compte peut prendre, ou rien. */
+    #[DataProvider('suites')]
+    public function test_la_suite_offerte_apres_le_geste(?string $courriel, bool $parNumero, ?string $attendue): void
+    {
+        config()->set('auth.phone_login.enabled', $parNumero);
+        $this->bailleur->forceFill(['email' => $courriel])->save();
+        [$jeton] = $this->lien($this->bailleur, 'property_visit.confirm', $this->visiteAConfirmer());
+
+        $data = $this->postJson("/api/a/{$jeton}")->assertOk()->json('data');
+
+        $this->assertArrayHasKey('sign_in', $data);
+        $this->assertSame($attendue, $data['sign_in']);
+    }
+
+    /** @return array<string, array{0: ?string, 1: bool, 2: ?string}> */
+    public static function suites(): array
+    {
+        return [
+            'une adresse électronique' => ['awa@exemple.sn', true, 'password'],
+            'sans adresse, connexion par numéro ouverte' => [null, true, 'phone'],
+            'sans adresse, connexion par numéro fermée' => [null, false, null],
+        ];
     }
 
     public function test_ac1_le_droit_retire_apres_l_emission_refuse_le_geste_sans_consommer_le_lien(): void

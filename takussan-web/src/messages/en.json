@@ -26419,6 +26419,8 @@
         "compteTitre": "Everything in one place",
         "compteTexte": "A Takussan account keeps your appointments and your exchanges with agencies. Create your password in a minute.",
         "compteBouton": "Create my password",
+        "numeroTexte": "A Takussan account keeps your appointments and your exchanges with agencies. Sign in with your number, no password needed.",
+        "numeroBouton": "Sign in with my number",
         "pied": "This link has been used: it allows no further action. For anything else, reply to the agency in your WhatsApp conversation."
       },
       "mort": {
