@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { BarreDAction } from '@/components/ui/barre-d-action';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ErreurDeLecture } from '@/components/feedback';
+import { EchecDeLecture, ErreurDeLecture } from '@/components/feedback';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
 import {
   Select,
@@ -42,6 +42,7 @@ import {
 import { useBooking } from '@/lib/queries/bookings';
 import { createLeaseSchema, type CreateLeaseFormValues } from '@/lib/schemas/lease';
 import { messageErreurApi } from '@/lib/api';
+import { lectureManquante } from '@/lib/nature-de-l-erreur';
 import { totalALEntreeDuBail } from '@/lib/cout-d-entree';
 import { formatCurrency } from '@/lib/format';
 import type { FormatDateOptions } from '@/lib/format';
@@ -204,6 +205,11 @@ function CreateLeaseFormDepuisBien({ propertyId, ...commun }: { readonly propert
   const query = useLeasePropertyOptions();
   if (query.isLoading) {
     return <Skeleton className="h-48 rounded-xl" />;
+  }
+  // P269.01 (TCK-3265) — sans les biens lus, le formulaire ne se monte pas : il lit la même clé, et son montage
+  // relançait la lecture en échec, qui le démontait, sans fin.
+  if (lectureManquante(query)) {
+    return <EchecDeLecture lectures={[query]} />;
   }
   const propose = (query.data?.data ?? []).some((bien) => bien.id === propertyId);
   return <FormulaireDuBail reservation={null} bienPrechoisi={propose ? propertyId : undefined} {...commun} />;
