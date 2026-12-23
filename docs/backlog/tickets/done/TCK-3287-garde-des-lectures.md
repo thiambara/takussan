@@ -3,7 +3,7 @@ id: TCK-3287
 title: "Une garde refuse une lecture en échec rendue comme un état vide"
 status: done
 phase: P1
-family: tests
+family: technique
 estimate: S
 wave: null
 created: 2026-12-23
