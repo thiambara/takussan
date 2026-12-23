@@ -3652,7 +3652,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Encaisser un paiement » depuis « Impayés » laisse l'ancien total dû en tête d'écran
 - Réf : P258.04
-- Statut : retenu · autonome
+- Statut : fait · TCK-3140
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/finances/impayes/Impayes.tsx:397-409,883`, `takussan-web/src/lib/queries/leases.ts:511-525`, `takussan-web/src/lib/queries/agency-reporting.ts:82-97`, `takussan-web/src/lib/queries/payments.ts:226-260,376-443`, `takussan-web/src/lib/query-client.ts:23`
 - Constat :
@@ -3662,6 +3662,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des clés de chaque mutation ; l'écran n'a pas été joué, à vérifier.
 - Piste : ajouter la famille `finance` de l'agence aux clés relues par ces mutations, écrite une seule fois. Garde : encaisser, puis lire le nouveau total sans recharger.
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu les clés de `useMarkLeasePaymentPaid`, des mutations de facture et de reversement, et les deux `onEncaisse` d'`Impayes.tsx` ; test Vitest temporaire (retiré), bureau, faux serveur à deux échéances de 250 000, dialogue d'encaissement simulé → la ligne payée quitte la liste et la puce « Tous » passe de 2 à 1, mais l'en-tête garde « 500 000 F dus sur 2 échéances » : la balance âgée n'est pas relue (1 lecture avant, 1 après). Le « à vérifier » est levé pour l'en-tête ; la vue « Par bailleur », le compte de l'onglet et les gestes de facture et de reversement sont lus, non joués. Classement : A1, `ReversementsAApprouver.tsx` écrit déjà la règle (le geste abouti, la file et la synthèse se relisent) ; étendre cette relecture de la famille `finance` aux autres mutations ne change aucun montant ni aucune écriture.
+- Mesure (2026-12-23, 8277c0fea, implementeur) : deux tests écrits d'abord, 14 rouges sur 14 : le vrai dialogue d'encaissement laisse « 500 000 F dus sur 2 échéances », et aucun des 13 gestes (échéance, pénalité, facture, reversement, facture d'intervention) ne relit la synthèse ni la balance âgée → la famille `agencyReportingKeys.finance` est relue par chaque mutation, le total passe à 250 000 F sans recharger ; 189 tests ciblés verts ; ablation (famille renommée) : 14 rouges.
 
 ### Quand l'API est en panne, « Argent » affirme « Aucun encaissement ce mois-ci »
 - Réf : P258.05
