@@ -5323,7 +5323,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Si l'état du lien d'agenda ne se lit pas, l'écran propose « Créer mon lien », et ce geste coupe le lien déjà installé sur le téléphone
 - Réf : P269.07
-- Statut : retenu · autonome
+- Statut : fait · TCK-3277
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/crm/CalendarSubscription.tsx:54-58,78,146-150`, `takussan-api/app/Services/Calendar/CalendarFeedService.php:36-64`
 - Constat :
@@ -5334,6 +5334,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : test temporaire pour l'écran, lecture pour l'API.
 - Piste : sur échec, « Réessayer » et aucun bouton de création. Garde : lecture en 500, aucun `POST` possible.
 - Mesure (2026-12-23, 693b42b58, mesureur) : relu `CalendarSubscription.tsx` et `CalendarFeedService::issue()` ; test Vitest temporaire (retiré, API simulée, charge 6 à 12 sur 8 cœurs), état du lien en 500 → « Créer mon lien » seul et actif, aucune alerte, et le clic envoie `POST /api/me/calendar-feed`. Le point « à vérifier » l'est : test temporaire de l'API (retiré, base de test), l'ancien lien rend 200, puis 404 dès qu'un second est créé ; un agenda abonné ne se met donc plus à jour. Le constat tient en entier. Classement : A1, l'écran promet ailleurs d'avertir que « Générer un nouveau lien éteint l'ancien », et le guide de design prescrit `ErrorState` ; le correctif retire un bouton proposé à tort et reprend les textes communs.
+- Mesure (2026-12-23, c6eec3293, implementeur) : reproduit par ablation : sur l'écran d'avant, le test neuf rougit (« Créer mon lien » offert, aucune alerte) → échec et « Réessayer » seuls ; vert, avec les 10 voisins.
 
 ### État des lieux de sortie : si l'entrée signée ne se lit pas, l'écran repart du modèle de logement sans le dire
 - Réf : P269.08
