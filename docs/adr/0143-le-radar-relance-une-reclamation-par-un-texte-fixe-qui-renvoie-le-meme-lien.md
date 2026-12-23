@@ -3,6 +3,7 @@
 - **Statut** : Accepté le 2026-12-03 par délégation du porteur (« valide tes propres recommandations après mûre
   réflexion », objectif de la refonte de la console) ; révocable : refusé, TCK-3063 passe `obsolete` et rien d'autre
   ne change
+- **Amendé le 2026-12-23** : la date annoncée, le refus tardif et la réponse après l'accord (cf. l'amendement en fin de document)
 - **Date** : 2026-12-03
 - **Source** : [audit UX de la console, famille 12](../qa/audit-ux-2026-11/12-console-radar.md), décision 3a ;
   ticket [TCK-3063](../backlog/tickets/done/TCK-3063-radar-relancer-la-reclamation.md)
@@ -56,3 +57,14 @@ ADR-0081 encadre l'envoi par l'API. Un nouveau texte ne peut donc pas naître da
 - Texte : à côté de `accord.v3`, test « le message préparé est le texte fixe, mot pour mot » (comme ADR-0077).
 - Route et refus : TCK-3063 (`radar.claim_reminder.expired`, `.limit_reached`, `.too_soon`, `.reply_pending`,
   `.not_claimed_by_you`), `RadarClaimReminderTest` avec un cas par refus.
+
+## Amendement du 2026-12-23 — la date annoncée, le refus tardif et la réponse après l'accord
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P255.01, P255.02 et P255.03.
+
+1. **La relance annonce la plus proche des deux dates**, échéance du lien ou purge de l'annonce. La conservation ne
+   s'allonge pas.
+2. **Un refus s'entend même après la purge** : STOP rattaché par l'empreinte du numéro, ou refus depuis un lien bien signé.
+   L'empreinte ne sert qu'à enregistrer ce refus.
+3. **Une réponse reçue après l'accord bloque tout envoi tant qu'elle n'est pas tranchée** par le `support` : « Lue, sans
+   suite » ou « STOP ». Un refus clair vaut STOP.

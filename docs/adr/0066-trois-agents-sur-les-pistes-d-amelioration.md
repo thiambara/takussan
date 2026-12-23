@@ -1,6 +1,7 @@
 # ADR-0066 — Trois agents planifiés traitent le fichier de pistes : l'explorateur relève, le mesureur re-mesure et classe, l'implémenteur corrige ce qui est classé autonome ; tout passe par une PR vers `pre-dev`, vérifiée avant le push par un script et non par l'agent
 
 - **Statut** : Accepté (2026-10-15), amendé trois fois le 2026-10-17 (l'implémenteur livre par lot, puis par famille ; `impacted-tests` filtré et parallèle)
+- **Amendé le 2026-12-23** : plafond de 100 fichiers de tests en local (cf. l'amendement en fin de document)
 - **Date** : 2026-10-15
 - **Tickets** : aucun (outillage du porteur)
 
@@ -1168,3 +1169,11 @@ pid vit encore. Une PR qu'un autre passage répare :
   - deux écritures dont le texte citait un chemin protégé.
 
   Les quatre ont été corrigées et ajoutées aux cas d'ablation, qui sont 67 depuis.
+
+## Amendement du 2026-12-23 — plafond de 100 fichiers de tests en local
+
+Décision du porteur du 2026-12-23. Un passage de l'implémenteur 1 a joué 920 fichiers de tests pour réparer une PR (67 min
+sur #1771) : la sélection de la carte d'impact n'avait pas de borne.
+
+**Au-delà de 100 fichiers de tests, l'implémenteur ne lance pas la sélection** : il joue les tests qu'il nomme lui-même, le
+dit dans le corps de PR, et la CI joue le reste. Vaut pour l'implémentation comme pour la réparation, à l'API comme au front.

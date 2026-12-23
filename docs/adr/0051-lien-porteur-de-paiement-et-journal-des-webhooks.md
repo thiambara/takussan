@@ -1,6 +1,7 @@
 # ADR-0051 — Un lien porteur paie UNE échéance sans compte, et tout webhook entrant laisse une trace chiffrée, expurgée et rejouable
 
 - **Statut** : Accepté
+- **Amendé le 2026-12-23** : § 7 : seul un mot de passe faux compte (cf. l'amendement en fin de document)
 - **Date** : 2026-10-08
 - **Tickets** : [TCK-602](../backlog/tickets/done/TCK-602-paiement-sans-compte-journal-webhooks.md)
 - **Lit** : [ADR-0046](0046-un-webhook-de-paiement-par-integration.md) (l'intégration qui valide un
@@ -238,3 +239,11 @@ défait sans migration.
   console `Admin\WebhookLogController`, `Admin\PaymentSupervisionController`.
 - Gardes : les tests de TCK-602 (journal, rejeu, expurgation, lien public, quittance unique, liens
   de partage), chacun prouvé par ablation (Notes d'implémentation du ticket).
+
+## Amendement du 2026-12-23 — § 7 : seul un mot de passe faux compte
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P264.03.
+
+La page d'un lien protégé s'ouvre d'abord sans mot de passe, et cette ouverture était comptée comme un essai : à la
+cinquième, le bon mot de passe était refusé. **Seul un mot de passe envoyé et faux compte.** Le verrou ne change pas (5 par
+15 minutes, par lien) ; un lien verrouillé rend 429 à toute ouverture, et l'écran dit quand revenir.

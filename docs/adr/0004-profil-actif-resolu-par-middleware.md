@@ -1,6 +1,7 @@
 # ADR-0004 — Le profil actif est résolu par middleware, avec cinq niveaux de repli
 
 - **Statut** : Accepté, **§ Application amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — le front porte l'indice sur tout appel authentifié*), **§ Décision amendé le 2026-11-10** (cf. § *Amendement du 2026-11-10 — le dernier espace retenu sur le compte*) ; **niveau 5 amendé le 2026-12-16 par [ADR-0144](0144-le-super-admin-n-a-la-vue-plateforme-que-dans-la-console.md)** : le super-admin n'a plus de résolution à part, il est résolu comme tout compte ; la vue plateforme se juge sur la console (`User::agitEnConsole()`), jamais sur le profil
+- **Amendé le 2026-12-23** : une écriture sous un profil perdu est refusée (cf. l'amendement en fin de document)
 - **Date de la décision** : 2026-05 · **Rédigé rétroactivement** : 2026-08-12
 - **Tickets** : TCK-138→142
 
@@ -249,3 +250,19 @@ reste du niveau ne change pas : un compte d'une seule agence prend le premier pr
 profil était déjà liable par cookie ou par `X-Profile-Id` ; l'état par défaut rejoint celui du parcours
 d'accueil. Gardes : `tests/Feature/Middleware/PrestataireSeulProfilParDefautTest.php`, chacune
 vérifiée par ablation.
+
+## Amendement du 2026-12-23 — une écriture sous un profil perdu est refusée
+
+Décision du porteur du 2026-12-23 (« ok, valide tout selon tes recommandations »), sur les pistes P262.01 et P262.04 (angle 262 du fichier de pistes).
+
+**Contexte.** Un membre suspendu ou retiré de l'agence A, encore actif dans B, gardait à l'écran l'indice de A. L'API
+l'ignorait et retombait sur B : le client ou le bien saisi « dans A » se rangeait dans B (mesuré, 201).
+
+**Décision.** Le niveau 2 reste muet, **sauf pour une écriture** : si `X-Active-Profile-Hint` désigne un profil du compte
+qui n'est plus actif, la requête est refusée en 409 par un code propre, et rien n'est écrit. Restent muets : les lectures,
+un indice illisible ou étranger au compte, et les routes `auth`, `me` et publiques, qui n'écrivent pas dans une agence.
+L'écran dit que l'accès à cet espace a pris fin ; il ne bascule jamais en silence vers une autre agence.
+
+**Conséquences.** La phrase de l'amendement du 2026-10-23, « un profil retiré ou suspendu ne produit pas de 403 », ne vaut
+plus que pour les lectures. L'asymétrie de la § Décision tient : ranger une écriture au mauvais endroit n'est pas une
+optimisation ratée.
