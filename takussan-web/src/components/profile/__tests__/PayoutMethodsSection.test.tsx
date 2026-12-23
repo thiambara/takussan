@@ -51,7 +51,7 @@ describe('PayoutMethodsSection — où recevoir ses versements (TCK-594)', () =>
     expect(screen.getByText('En attente de vérification')).toBeInTheDocument();
   });
 
-  it('enregistre la première destination comme destination par défaut', async () => {
+  it('enregistre la première destination, sans décider du défaut : l’API le lui donne', async () => {
     CREATE.mutateAsync.mockResolvedValue({ data: { id: 3 } });
     render(withIntl(<PayoutMethodsSection />));
 
@@ -63,7 +63,6 @@ describe('PayoutMethodsSection — où recevoir ses versements (TCK-594)', () =>
       kind: 'wave',
       account_identifier: '+221 77 123 45 67',
       account_holder_name: null,
-      is_default: true,
     });
   });
 
@@ -78,7 +77,7 @@ describe('PayoutMethodsSection — où recevoir ses versements (TCK-594)', () =>
   });
 
   // TCK-2635 — avec une destination, le formulaire se déplie sous « Ajouter un moyen de versement »,
-  // et envoie la même requête qu'avant (AC4) ; la destination suivante n'est pas « par défaut ».
+  // et envoie la même requête qu'avant (AC4). P269.02 (TCK-3267) — jamais d'`is_default` : l'API le décide.
   it('déplie le formulaire d’ajout quand une destination existe déjà', async () => {
     LISTE.current = {
       isLoading: false,
@@ -97,8 +96,29 @@ describe('PayoutMethodsSection — où recevoir ses versements (TCK-594)', () =>
       kind: 'wave',
       account_identifier: '+221 76 000 00 00',
       account_holder_name: null,
-      is_default: false,
     });
     await waitFor(() => expect(screen.queryByLabelText('Numéro de téléphone')).toBeNull());
+  });
+
+  // P269.02 (TCK-3267) — une liste non lue n'est pas une liste vide.
+  it('liste en échec : l’erreur et « Réessayer », ni « Aucune destination », ni ajout possible', () => {
+    const refetch = vi.fn();
+    LISTE.current = { isLoading: false, isError: true, error: new ApiError(500, {}), data: undefined, refetch } as unknown as typeof LISTE.current;
+    render(withIntl(<PayoutMethodsSection />));
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('Aucune destination enregistrée.')).toBeNull();
+    expect(screen.queryByLabelText('Numéro de téléphone')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ajouter un moyen de versement' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('liste en cours de lecture : aucun ajout possible non plus', () => {
+    LISTE.current = { isLoading: true, data: undefined } as unknown as typeof LISTE.current;
+    render(withIntl(<PayoutMethodsSection />));
+
+    expect(screen.queryByRole('button', { name: 'Ajouter un moyen de versement' })).toBeNull();
+    expect(screen.queryByLabelText('Numéro de téléphone')).toBeNull();
   });
 });
