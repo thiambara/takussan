@@ -9,6 +9,7 @@ use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\ApiTestCase;
 use Tests\Support\RemoteDiskFake;
@@ -122,6 +123,36 @@ class DocumentShareLinkDownloadTest extends ApiTestCase
         $this->assertSame(2, $link->refresh()->downloads_count);
     }
 
+    /**
+     * TCK-3154 (P260.09) — un autre téléchargement prend la dernière place APRÈS que celui-ci a lu le lien :
+     * le plafond se juge à l'incrément, pas à la lecture. L'entrelacement est joué par l'événement
+     * `retrieved`, donc entre le SELECT de `validate()` et l'écriture de `recordDownload()`.
+     */
+    public function test_a_download_that_loses_the_last_slot_is_refused_and_not_counted(): void
+    {
+        $link = $this->link(['max_downloads' => 1]);
+        $this->unAutreTelechargementPasseApresLaLecture();
+
+        $this->getJson("/api/share/{$link->token}/download")
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'share_link.download_limit');
+
+        $this->assertSame(1, $link->refresh()->downloads_count);
+    }
+
+    /** Le témoin : sans plafond, ou sous le plafond, deux téléchargements croisés comptent tous les deux. */
+    public function test_crossed_downloads_under_the_ceiling_are_both_served_and_counted(): void
+    {
+        foreach ([null, 2] as $plafond) {
+            $link = $this->link(['max_downloads' => $plafond]);
+            $this->unAutreTelechargementPasseApresLaLecture();
+
+            $this->getJson("/api/share/{$link->token}/download")->assertOk();
+
+            $this->assertSame(2, $link->refresh()->downloads_count);
+        }
+    }
+
     public function test_a_link_already_at_its_ceiling_is_closed(): void
     {
         $link = $this->link(['max_downloads' => 1, 'downloads_count' => 1]);
@@ -194,6 +225,18 @@ class DocumentShareLinkDownloadTest extends ApiTestCase
     }
 
     // ─── Helpers ─────────────────────────────────────────────────
+
+    private function unAutreTelechargementPasseApresLaLecture(): void
+    {
+        $passe = false;
+        DocumentShareLink::retrieved(function (DocumentShareLink $lu) use (&$passe): void {
+            if ($passe) {
+                return;
+            }
+            $passe = true;
+            DB::table('document_share_links')->where('id', $lu->id)->increment('downloads_count');
+        });
+    }
 
     /** @param array<string,mixed> $attributes */
     private function link(array $attributes = []): DocumentShareLink
