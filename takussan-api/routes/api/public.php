@@ -267,8 +267,9 @@ Route::prefix('public')->name('public.')->middleware('throttle:public-read')->gr
         ->name('places.show');
 
     // TCK-3031 (ADR-0141 § 3) — l'indice des prix demandés : cases publiées seulement. Le corps ne varie ni avec
-    // l'appelant ni avec la langue. Cinq minutes, comme `property-types` : une fusion ou un refus de quartier retire ses
-    // cases à la lecture suivante. Un 404 (lieu inconnu) sort en `no-cache, private` (mesuré, PublicMarketIndexTest).
+    // l'appelant ni avec la langue. Cinq minutes, comme `property-types` : une fusion de quartier retire ses
+    // cases de l'indice à la lecture suivante ; l'historique et le CSV les gardent (TCK-3216). Un 404 (lieu inconnu)
+    // sort en `no-cache, private` (mesuré, PublicMarketIndexTest).
     Route::get('market-index', [PublicMarketIndexController::class, 'index'])
         ->middleware('cache.headers:public;max_age=300;etag')
         ->name('market-index.index');

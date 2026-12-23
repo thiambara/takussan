@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  *
  * **Ajout seul** : écrite par {@see IndiceDesPrix::figer()}, jamais réécrite.
  * Une case sous le seuil est écrite (`sample_size` le dit) mais `is_published = false` — et elle ne
- * sort JAMAIS de l'API publique : toute lecture publique passe par {@see self::scopeServie()}.
+ * sort JAMAIS de l'API publique : toute lecture publique passe par {@see self::scopeServie()} (ce que
+ * montrent les pages) ou {@see self::scopeConservee()} (ce que gardent le CSV et l'historique).
  *
  * `place_type` porte les alias de `PlaceText` (`geo_city`, `geo_neighborhood`), pas une morph map.
  */
@@ -45,15 +46,38 @@ class MarketIndexSnapshot extends AbstractModel
     ];
 
     /**
-     * LE prédicat « servie au public », le seul que lisent le JSON, l'historique et le CSV :
-     * une case publiée (`sample_size >= 10`), d'une ville, ou d'un quartier qui a une page
-     * (approuvé, non fusionné — {@see SlugPublicDeLieu::etatDuQuartier()}).
-     * Un quartier en attente, refusé ou fusionné ne fait pas sortir son nom par l'indice.
+     * Ce que montrent les PAGES (l'indice, le bloc d'un lieu, le brouillon de son texte) : une case
+     * publiée (`is_published`), d'une ville, ou d'un quartier qui a une page (approuvé, non fusionné —
+     * {@see SlugPublicDeLieu::etatDuQuartier()}).
+     * Un quartier en attente, refusé ou fusionné n'y sort pas.
      *
      * @param  Builder<MarketIndexSnapshot>  $query
      * @return Builder<MarketIndexSnapshot>
      */
     public function scopeServie(Builder $query): Builder
+    {
+        return $this->publieeDUnLieu($query, avecFusionnes: false);
+    }
+
+    /**
+     * TCK-3216 (ADR-0141, amendement du 2026-12-23) — ce que gardent le CSV et l'historique : les cases
+     * servies, plus celles d'un quartier APPROUVÉ puis fusionné. Un chiffre publié sous CC BY 4.0 reste
+     * dans sa source, sous l'ancien nom. Une fusion ne change pas le statut de sa source : un quartier
+     * fusionné alors qu'il était en attente n'a jamais été public, et n'y entre pas.
+     *
+     * @param  Builder<MarketIndexSnapshot>  $query
+     * @return Builder<MarketIndexSnapshot>
+     */
+    public function scopeConservee(Builder $query): Builder
+    {
+        return $this->publieeDUnLieu($query, avecFusionnes: true);
+    }
+
+    /**
+     * @param  Builder<MarketIndexSnapshot>  $query
+     * @return Builder<MarketIndexSnapshot>
+     */
+    private function publieeDUnLieu(Builder $query, bool $avecFusionnes): Builder
     {
         return $query
             ->where($query->qualifyColumn('is_published'), true)
@@ -63,7 +87,7 @@ class MarketIndexSnapshot extends AbstractModel
                     ->where($quartier->qualifyColumn('place_type'), PlaceText::TYPE_NEIGHBORHOOD)
                     ->whereIn($quartier->qualifyColumn('place_id'), GeoNeighborhood::query()
                         ->where('status', ReferentialStatus::Approved)
-                        ->whereNull('merged_into_id')
+                        ->when(! $avecFusionnes, fn (Builder $q) => $q->whereNull('merged_into_id'))
                         ->select('id'))));
     }
 }
