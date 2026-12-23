@@ -3797,7 +3797,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sous une barre d'action plus haute que 69 px, la fin de la page reste cachée : note d'une pièce, mention d'une signature, récapitulatif d'un bail
 - Réf : P259.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3141
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/app/globals.css:400-402,697-720`, `takussan-web/src/components/ui/barre-d-action.tsx:29-32`, `takussan-web/src/components/inventory/terrain/ParcoursDeTerrain.tsx:382-401`, `takussan-web/src/components/inventory/terrain/RecapEtSignatures.tsx:266-280`, `takussan-web/src/components/leases/CreateLeaseForm.tsx:1327-1332`
 - Constat :
@@ -3811,6 +3811,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : les deux écrans d'état des lieux réels ; pour le bail, sa barre recopiée dans une page d'essai.
 - Piste : faire publier sa hauteur réelle à `BarreDAction`, comme la barre de sélection, la valeur écrite restant le repli. Garde : une barre à deux lignes pose sa hauteur dans `--barre-d-action-hauteur`.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `globals.css`, `barre-d-action.tsx` et `BarreDeSelectionDeLaCoque.tsx` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), page défilée au bout → parcours : barre de 108 à 109 px pour 69 réservés, le champ de note finit 19 px dessous, aux deux tailles ; récapitulatif à signer : la mention finit 23 px dessous, aux deux tailles ; dernière étape du bail, jouée cette fois sur le vrai formulaire : barre de 129 px pour 73 réservés, le formulaire passe 32 px dessous, mais 24 sont sa marge vide, et c'est la dernière ligne sur les garants qui perd 8 px, pas le récapitulatif lui-même. Le constat tient, moins fort pour le bail. Classement : A1, ADR-0134 § 2 veut que le `<main>` réserve la hauteur de la barre d'action, et la barre de sélection publie déjà la sienne.
+- Mesure (2026-12-23, a8cea9543, implementeur) : banc Chrome temporaire (retiré : vraie `BarreDAction` dans une coque réduite, CSS du dépôt, 390 × 844 et 360 × 740) → avant correctif, sous une barre de 109 px, les 40 derniers px de la page restent cachés. Après, la barre publie 109 px et le dernier champ finit au ras d'elle ; à 69 px, rien ne change. Les écrans du bail et des signatures n'ont pas été rejoués. Test de la hauteur publiée, suivie et retirée ; sans la publication : rouge.
 
 ### Sur trois écrans pleins sans barre d'action, l'en-tête et son « ✕ » s'effacent sans la pastille qui les rappelle
 - Réf : P259.06
