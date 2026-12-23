@@ -17,7 +17,7 @@ import { ACTIONS, reinitialiserLesDoublures } from './doublures';
 import { AGENCE, INDIVIDUELLE, champ, enregistrer, rendreLaFiche } from './outils';
 
 /**
- * TCK-2670 — la section « Facturation et mentions légales » : la devise (TCK-571), les taux vides
+ * TCK-2670 — la section « Facturation et mentions légales » : la devise (P268.04), les taux vides
  * (TCK-1729), les mentions légales (TCK-594) et la commission de la colonne (TCK-962) — portés de
  * `AgencyConfigForm`.
  */
@@ -31,37 +31,27 @@ beforeEach(() => {
 });
 
 /**
- * TCK-571 — l'aperçu de la devise et l'avertissement SUIVENT le choix (`useWatch`, jamais `watch()`
- * pendant le rendu). ⚠ Sans le React Compiler, ce test est vert avec ou sans le correctif : la garde
- * du motif est `src/test/__tests__/watch-pendant-le-rendu.test.ts`.
+ * P268.04 (TCK-3232) — la devise d'une agence se lit et ne se choisit plus : passée en euros, son
+ * relevé et ses reversements se fermaient sur ses loyers en francs.
  */
-describe('la devise choisie se reflète tout de suite (TCK-571)', () => {
-  it('l’aperçu passe à la devise choisie, l’avertissement apparaît, et la devise part seule', async () => {
-    const user = userEvent.setup();
-    ouvrir(AGENCE);
-    const apercu = () => screen.getByText(/sera affiché/);
-    expect(sansEspaces(apercu().textContent)).toBe('100000seraaffiché:100000FCFA');
-    expect(screen.queryByText(/Le changement de devise/)).toBeNull();
-
-    await user.click(screen.getByRole('combobox', { name: 'Devise' }));
-    await user.click(await screen.findByRole('option', { name: 'EUR (€)' }));
-
-    expect(sansEspaces(apercu().textContent)).toBe('100000seraaffiché:100000,00€');
-    expect(screen.getByText(/Le changement de devise/)).toBeInTheDocument();
-    expect(await enregistrer(user)).toEqual({ currency: 'EUR' });
+describe('la devise se montre sans se choisir (P268.04)', () => {
+  it.each([
+    [AGENCE, 'XOF (F CFA)', '100000seraaffiché:100000FCFA'],
+    [{ ...AGENCE, currency: 'EUR' } as Agency, 'EUR (€)', '100000seraaffiché:100000,00€'],
+    [{ ...AGENCE, currency: 'XAF' } as Agency, 'XAF (F CFA)', '100000seraaffiché:100000FCFA'],
+  ])('la devise de l’agence, son aperçu, et aucune liste (%#)', (agence, devise, apercu) => {
+    ouvrir(agence);
+    expect(screen.getByText('Devise').parentElement).toHaveTextContent(devise);
+    expect(sansEspaces(screen.getByText(/sera affiché/).textContent)).toBe(apercu);
+    expect(screen.queryByRole('combobox', { name: 'Devise' })).toBeNull();
+    expect(screen.queryByText(/changement de devise/)).toBeNull();
   });
 
-  it('revenir à la devise d’origine retire l’avertissement, et la modification', async () => {
+  it('un autre champ modifié part sans la devise', async () => {
     const user = userEvent.setup();
     ouvrir(AGENCE);
-    await user.click(screen.getByRole('combobox', { name: 'Devise' }));
-    await user.click(await screen.findByRole('option', { name: 'USD ($)' }));
-    expect(screen.getByText(/Le changement de devise/)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('combobox', { name: 'Devise' }));
-    await user.click(await screen.findByRole('option', { name: 'XOF (F CFA)' }));
-    expect(screen.queryByText(/Le changement de devise/)).toBeNull();
-    expect(document.querySelector('[data-slot="barre-de-la-fiche"]')).toBeNull();
+    await user.type(champ('default_tax_rate'), '18');
+    expect(await enregistrer(user)).toEqual({ default_tax_rate: 18 });
   });
 });
 
@@ -121,7 +111,7 @@ describe('colonnes seules, sans fuseau (TCK-962)', () => {
     ouvrir(ANCIENNE);
     expect(champ('commission_rate')).toHaveValue('5');
     expect(screen.queryByLabelText('Fuseau horaire')).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'Devise' })).not.toHaveTextContent(/EUR/);
+    expect(screen.getByText('Devise').parentElement).toHaveTextContent('XOF (F CFA)');
 
     await user.type(champ('default_tax_rate'), '18');
     expect(await enregistrer(user)).toEqual({ default_tax_rate: 18 });

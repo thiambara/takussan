@@ -81,13 +81,6 @@ export const agencyFormSchema = z.object({
       },
       msgValidation('agency.commissionRange'),
     ),
-  currency: z
-    .string()
-    .trim()
-    .refine(
-      (v) => v === '' || /^[A-Z]{3}$/.test(v),
-      msgValidation('agency.currencyInvalid'),
-    ),
   moderation_required: z.boolean(),
   /** TCK-589 — `settings.require_team_two_factor` : second facteur exigé de toute l'équipe. */
   require_team_two_factor: z.boolean(),
@@ -258,8 +251,6 @@ export interface AgencyFormPayload {
   /** TCK-3033 — vidé, `null` le retire du `sameAs` de la fiche publique. */
   google_business_url?: string | null;
   commission_rate?: number | null;
-  /** TCK-084 — first-class column, not nested under `settings`. */
-  currency?: string;
   settings?: Record<string, unknown>;
   /** TCK-098 — whether new property publications require admin approval. */
   moderation_required?: boolean;
@@ -306,8 +297,8 @@ function emptyToNull(v: string | undefined): string | null {
 
 /**
  * Normalise the UI-friendly form values into the backend payload. Empty
- * strings become `null`; the commission rate is parsed to a number. La commission et la devise
- * partent sur leurs seules colonnes (TCK-962) : `AgencyUpdateRequest` n'accepte plus les miroirs
+ * strings become `null`; the commission rate is parsed to a number. La commission
+ * part sur sa seule colonne (TCK-962), la devise ne part plus (P268.04) : `AgencyUpdateRequest` n'accepte plus les miroirs
  * `settings.default_commission_rate` et `settings.currency`, ni `settings.timezone`, et
  * `validated()` les retirait sans erreur.
  *
@@ -336,7 +327,6 @@ export function normaliseAgencyForm(
 ): AgencyFormPayload {
   const commission = values.commission_rate.trim() === '' ? null : lireTaux(values.commission_rate);
   const settings: Record<string, unknown> = {};
-  const currency = emptyToNull(values.currency);
   // TCK-2486 — chaque clé gérée ne part que si elle a changé (patron de M5, TCK-2483) ; alors `false`
   // compris : décocher doit lever le réglage (TCK-589), pas le laisser en place faute d'avoir été envoyé.
   const initial = reglagesDeLaFiche(context.initialSettings);
@@ -391,7 +381,6 @@ export function normaliseAgencyForm(
     website: emptyToNull(values.website),
     google_business_url: emptyToNull(values.google_business_url),
     commission_rate: commission,
-    ...(currency !== null ? { currency: currency.toUpperCase() } : {}),
     // TCK-2486 — rien de modifié : pas de `settings` du tout.
     ...(Object.keys(settings).length > 0 ? { settings } : {}),
     // TCK-686 — l'API refuse la modération à une agence `individual` (422) : la clé ne part pas.

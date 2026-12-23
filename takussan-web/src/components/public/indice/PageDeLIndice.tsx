@@ -294,6 +294,9 @@ export async function PageDeLIndice({ locale }: { readonly locale: Locale }) {
   const meta = reponse?.meta ?? null;
   const periode = meta?.period ? libelleDePeriode(meta.period, locale) : null;
   const seuil = meta?.threshold ?? 10;
+  // TCK-3224 — le dernier mois figé n'a rien publié : la page garde le mois servi, et le dit. `AAAA-MM` se compare tel quel.
+  const dernierFige = meta?.latest_snapshot_period ?? null;
+  const dernierSansChiffre = meta?.period && dernierFige && dernierFige > meta.period ? libelleDePeriode(dernierFige, locale) : null;
 
   const maillons: MaillonDuFil[] = [{ libelle: t('breadcrumb.home'), href: '/' }, { libelle: t('breadcrumb.index') }];
   const selection = periode ? panneauxDeLIndice(cases, t, locale, periode) : null;
@@ -328,7 +331,13 @@ export async function PageDeLIndice({ locale }: { readonly locale: Locale }) {
               <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{t('title')}</h1>
               <p className="mt-3 text-base leading-relaxed text-encre-douce">
                 {t('lead')}
-                {periode && cases.length > 0 ? <> {t('snapshot', { period: periode, days: meta?.window_days ?? 90 })}</> : null}
+                {periode && cases.length > 0 ? (
+                  <>
+                    {' '}
+                    {t('snapshot', { period: periode, days: meta?.window_days ?? 90 })}
+                    {dernierSansChiffre ? <> {t('snapshotEmpty', { latest: dernierSansChiffre, period: periode })}</> : null}
+                  </>
+                ) : null}
               </p>
             </div>
             {cases.length > 0 ? <BoutonCsv libelle={t('csv')} /> : null}

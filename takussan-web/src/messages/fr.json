@@ -2423,9 +2423,7 @@
   "agency": {
     "currency": {
       "label": "Devise",
-      "placeholder": "Sélectionner une devise",
-      "preview": "100 000 sera affiché : {example}",
-      "warningOnChange": "Le changement de devise ne s’applique qu’aux nouveaux biens, baux et paiements. Les enregistrements existants conservent leur devise d’origine."
+      "preview": "100 000 sera affiché : {example}"
     },
     "branding": {
       "banner": {
@@ -11704,7 +11702,6 @@
         "champ": {
           "modifie": "modifié",
           "aRemplir": "à remplir",
-          "devise": "Devise",
           "vitrine": {
             "tagline": "Accroche",
             "highlights": "Pourquoi nous",
@@ -23276,7 +23273,6 @@
       "descriptionTooLong": "La description est trop longue (2000 caractères max).",
       "websiteInvalid": "URL invalide. Exemple : https://exemple.sn",
       "commissionRange": "La commission doit être comprise entre 0 et 100.",
-      "currencyInvalid": "Code devise invalide (ex : XOF, EUR).",
       "logoTooLarge": "Le logo dépasse 2 Mo.",
       "logoUnsupportedFormat": "Format non supporté. Utilisez JPG, PNG ou WEBP.",
       "taxRateRange": "La TVA doit être comprise entre 0 et 100.",
@@ -29161,6 +29157,7 @@
     "title": "Les prix demandés, quartier par quartier",
     "lead": "Le loyer mensuel médian et le prix médian au m² demandés dans les annonces publiées sur Takussan, par ville, quartier et type de bien.",
     "snapshot": "Instantané de {period}, sur les annonces en ligne dans les {days} jours qui précèdent la fin du mois.",
+    "snapshotEmpty": "Le dernier instantané ({latest}) n’a publié aucun chiffre : cette page garde le dernier mois publié ({period}).",
     "csv": "Télécharger les données (CSV)",
     "contracts": {
       "rent": "Location · loyer mensuel",
@@ -29177,11 +29174,11 @@
       "median": "médiane",
       "range": "moitié centrale des annonces (Q1–Q3)",
       "count": "nombre d’annonces",
-      "empty": "case vide : moins de {threshold} annonces, non publiée"
+      "empty": "case vide : moins de {threshold} annonces, ou trop peu d’annonceurs, non publiée"
     },
     "column": {
       "type": {
-        "apartment": "Appartement",
+        "apartment": "Appartement ou studio",
         "room": "Chambre",
         "house": "Maison ou villa",
         "land": "Terrain",
@@ -29253,11 +29250,11 @@
         },
         "listings": {
           "title": "Les annonces retenues",
-          "body": "Toutes les annonces en ligne à un moment quelconque des 90 jours qui précèdent la fin du mois, à leur dernier prix de la fenêtre. Seules les annonces publiées sur Takussan comptent. Une annonce dans une autre devise que le franc CFA est exclue ; la location de courte durée aussi."
+          "body": "Les annonces en ligne à un moment quelconque des 90 jours qui précèdent la fin du mois, à leur dernier prix de la fenêtre. Une annonce louée ou vendue pendant ces 90 jours compte encore. En revanche, une annonce qui, au moment du calcul, est dépubliée, archivée, supprimée, retirée par la modération, republiée depuis la fin du mois ou dont l’agence est suspendue ne compte pas, même si elle a été en ligne pendant ces 90 jours. Seules les annonces publiées sur Takussan comptent. Une annonce dans une autre devise que le franc CFA est exclue ; la location de courte durée aussi. Une annonce dont le contrat (location ou vente) ou la période de loyer a changé depuis la fin du mois, ou depuis sa sortie du site, est écartée."
         },
         "cells": {
           "title": "Les cases",
-          "body": "Location : le loyer mensuel (un loyer annuel est divisé par 12), par lieu, type de logement et nombre de chambres (1, 2, 3, 4 et plus ; sans objet pour une chambre ou un local commercial). Vente : le prix au m², pour les biens dont la surface est renseignée, par lieu et type de bien."
+          "body": "Location : le loyer mensuel (un loyer annuel est divisé par 12), par lieu, type de logement et nombre de chambres (1, 2, 3, 4 et plus ; sans objet pour une chambre ou un local commercial). Les appartements comprennent les studios. Vente : le prix au m², pour les biens dont la surface est renseignée, par lieu et type de bien."
         },
         "computation": {
           "title": "Le calcul",
@@ -29265,7 +29262,7 @@
         },
         "threshold": {
           "title": "Le seuil",
-          "body": "Une case n’est publiée qu’à partir de 10 annonces. En dessous, elle n’apparaît pas au quartier, ni son chiffre ni son nombre d’annonces ; la ville publie la sienne si elle atteint le seuil."
+          "body": "Une case n’est publiée qu’à partir de 10 annonces, venues d’au moins trois annonceurs différents (une agence, ou un particulier sans agence). Deux annonces confirmées comme doublons comptent une fois. En dessous du seuil, elle n’apparaît pas, et aucun prix n’en est donné ; la ville publie la sienne si elle atteint le seuil."
         },
         "publication": {
           "title": "La publication",
@@ -29301,7 +29298,8 @@
       },
       "versions": {
         "title": "Versions de la méthode",
-        "v1": "Première version : prix demandés, médiane et quartiles, fenêtre de 90 jours, seuil de 10 annonces par case."
+        "v1": "Première version : prix demandés, médiane et quartiles, fenêtre de 90 jours, seuil de 10 annonces par case.",
+        "v2": "Deuxième version, pour les mois figés après son entrée en vigueur : au moins trois annonceurs par case, un doublon confirmé compté une fois, et les annonces dont le contrat ou la période de loyer a changé depuis écartées. Les mois déjà figés ne sont pas recalculés."
       },
       "privacy": "Aucune donnée personnelle n’est publiée : ni adresse, ni annonceur."
     },

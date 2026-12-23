@@ -57,6 +57,14 @@ class AgencyController extends Controller
 
         $data = $request->validated();
 
+        // P268.04 (TCK-3232, ADR-0039) — la devise ne se change plus ; la valeur courante renvoyée
+        // passe. Jugé avant toute écriture, le seuil compris.
+        abort_code_if(
+            isset($data['currency']) && $data['currency'] !== $agency->currency->value,
+            422,
+            'agency.currency_locked',
+        );
+
         // TCK-594 (ADR-0039 §4) — le seuil ne passe jamais par `fill()` : il a sa propre capacité,
         // sa règle des deux approbateurs et sa trace. Jugé AVANT l'écriture du reste : un 422 sur le
         // seuil n'enregistre rien.

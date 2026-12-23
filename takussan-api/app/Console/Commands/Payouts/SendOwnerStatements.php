@@ -13,8 +13,11 @@ use App\Services\Payout\BeneficiaireDuReversement;
 use App\Services\Payout\OwnerStatementService;
 use App\Services\Payout\OwnerStatementSnapshots;
 use App\Services\Payout\PayoutCalculator;
+use App\Support\Logging\SafeExceptionContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * TCK-594 (ADR-0039 §3) — le 1er du mois, chaque bailleur qui a eu des encaissements le mois
@@ -25,6 +28,9 @@ use Illuminate\Support\Facades\Cache;
  * envoyé, que le mois clos sert ensuite ; le premier reste ({@see OwnerStatementSnapshots::record()}).
  * L'idempotence d'une relance tient au cache (`Cache::add`, 40 jours) : un cache vidé entre deux
  * exécutions du même mois renverrait l'avis — c'est un avis, pas l'argent — mais pas l'instantané.
+ *
+ * TCK-3230 (P268.02) — la commande est mensuelle et passe sur toutes les agences : un bailleur dont le relevé
+ * échoue n'arrête pas les autres. Sa marque est rendue, donc une relance le reprend, et la commande sort en échec.
  */
 class SendOwnerStatements extends Command
 {
@@ -37,6 +43,7 @@ class SendOwnerStatements extends Command
         $period = $this->option('period') ?: now()->subMonthNoOverflow()->format('Y-m');
         [$start, $end] = OwnerStatementService::period($period);
         $sent = 0;
+        $failures = 0;
 
         $pairs = LeasePayment::query()
             ->join('leases', 'leases.id', '=', 'lease_payments.lease_id')
@@ -69,17 +76,28 @@ class SendOwnerStatements extends Command
                 continue;
             }
 
-            if (! Cache::add("owner-statement-notified:{$period}:{$agency->id}:{$landlord->id}", true, now()->addDays(40))) {
+            $marque = "owner-statement-notified:{$period}:{$agency->id}:{$landlord->id}";
+            if (! Cache::add($marque, true, now()->addDays(40))) {
                 continue;
             }
 
-            $snapshots->record($agency, $landlord, $period, now());
-            $notifications->send($landlord, NotificationCode::OwnerStatementAvailable, ['period' => $period]);
+            try {
+                $snapshots->record($agency, $landlord, $period, now());
+                $notifications->send($landlord, NotificationCode::OwnerStatementAvailable, ['period' => $period]);
+            } catch (Throwable $e) {
+                $failures++;
+                Cache::forget($marque);
+                Log::error('[owner-statements] relevé en échec', [
+                    'agency_id' => $agency->id, 'landlord_id' => $landlord->id, 'period' => $period,
+                ] + SafeExceptionContext::of($e));
+
+                continue;
+            }
             $sent++;
         }
 
-        $this->info("{$sent} avis envoyé(s) pour {$period}.");
+        $this->info("{$sent} avis envoyé(s) pour {$period}, {$failures} en échec.");
 
-        return self::SUCCESS;
+        return $failures === 0 ? self::SUCCESS : self::FAILURE;
     }
 }
