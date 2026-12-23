@@ -19,7 +19,6 @@ use App\Support\LienFront;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * TCK-2609 (ADR-0094 §3) — l'invité dont le lien a expiré demande un nouveau lien : l'invitant en
@@ -90,7 +89,7 @@ class InvitationRenewalRequests
     }
 
     /**
-     * TCK-2726 — qui peut encore renvoyer l'invitation : la règle de {@see InvitationPolicy::resend()}
+     * TCK-2726 — qui peut encore renvoyer l'invitation : la règle de {@see InvitationPolicy::tientLesGestes()}
      * (l'admin principal, ou `team.invite` dans l'agence ; sans agence, l'invitant lui-même), doublée,
      * pour une invitation d'agence, du contrôle de personnel actif
      * ({@see PersonnelDeLAgence::estPersonnel()}, le prédicat d'un TIERS : l'invitant n'est pas
@@ -118,7 +117,7 @@ class InvitationRenewalRequests
         // invitation d'agence, `estPersonnel` le juge déjà ; sans agence, rien d'autre ne le jugerait.
         $peutRenvoyer = fn (User $user): bool => PrimaryPropertyContact::joignable($user)
             && ($agencyId === null || PersonnelDeLAgence::estPersonnel($user, $agencyId))
-            && Gate::forUser($user)->allows('resend', $invitation);
+            && app(InvitationPolicy::class)->tientLesGestes($user, $invitation);
 
         if ($inviter !== null && $peutRenvoyer($inviter)) {
             return collect([$inviter]);

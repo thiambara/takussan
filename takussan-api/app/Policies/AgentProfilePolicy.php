@@ -72,7 +72,10 @@ class AgentProfilePolicy
     {
         $agency = $profile->agency;
 
-        return $agency !== null && $user->canActAt(Capability::TeamAssignRole, $agency);
+        // TCK-3327 (P273.05) — depuis l'espace de cette agence.
+        return $agency !== null
+            && BasePolicy::dansLEspaceDe($user, $agency->getKey())
+            && $user->canActAt(Capability::TeamAssignRole, $agency);
     }
 
     /**
