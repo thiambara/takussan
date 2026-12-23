@@ -3665,7 +3665,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Quand l'API est en panne, « Argent » affirme « Aucun encaissement ce mois-ci »
 - Réf : P258.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3138
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/admin/finances/argent/PointDuMois.tsx:187-201,335-338,380-400,420-435,570-574`, `takussan-web/src/app/(dashboard)/app/agency/finances/AdminFinancesClient.tsx:114-115`
 - Constat :
@@ -3678,6 +3678,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : les trois composants rendus avec un `fetch` qui répond 500.
 - Piste : distinguer erreur et vide dans chaque bloc, avec « Réessayer », comme `ResteARapprocher`. Garde : ce même test à 500, qui refuse « Aucun encaissement ».
 - Mesure (2026-12-23, d0b7ca9f1, mesureur) : relu `PointDuMois.tsx`, `AdminFinancesClient.tsx`, `QueryBoundary` et `docs/design-guidelines.md` ; test Vitest temporaire (retiré), historique en 500 et synthèse absente → « Aucun encaissement ce mois-ci » au bureau comme au téléphone, aucune alerte, pas de « Réessayer », carte des plus anciens absente ; 4 squelettes aux tuiles du bureau, 2 au téléphone. `syntheseEnCours` n'est lu par aucun composant (lu). Classement : A1, le guide de design prescrit `ErrorState` avec « Réessayer » pour une erreur, et les textes existent (`argent.encaissements.erreur`, `reconciliation.reste.erreurCompteurs`, le défaut de `QueryBoundary`) : aucun texte neuf, aucun montant touché.
+- Mesure (2026-12-23, 8277c0fea, implementeur) : test `PointDuMois.test.tsx` écrit d'abord, API en 500 : 6 rouges sur 9 (« Aucun encaissement ce mois-ci » au bureau et au téléphone, tuiles en squelette, cartes « À faire » absentes) → chaque bloc dit son erreur avec « Réessayer », un 403 garde sa phrase sans reprise ; 80 tests verts sur « Argent » ; ablation des deux fichiers : les 6 mêmes rouges.
 
 ### Un filtre « Du / Au » rend des paiements ni dus ni payés dans la période
 - Réf : P258.06
