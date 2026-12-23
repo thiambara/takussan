@@ -132,9 +132,15 @@ use Illuminate\Broadcasting\BroadcastController;
  * décision (b) explicite route par route. Une route ajoutée demain qui n'est rangée nulle part
  * rougit avec son nom : on la garde (une liste) ou on l'écrit ici, avec son motif.
  *
- * `NON_GARDE` dit ce qu'il est — un pouvoir plateforme que `Gate::before` ouvre encore au
- * super-admin sans second facteur — et n'est pas une exemption de confort : pour garder l'une de
- * ces routes, la retirer d'ici et l'inscrire dans `PLATFORM_TWO_FACTOR`.
+ * `NON_GARDE` dit une seule chose : aucune liste n'exige le second facteur d'un profil plateforme
+ * sur cette route. Il ne dit ni que la route lui est ouverte, ni qu'elle est bien autorisée. Depuis
+ * l'ADR-0144, `Gate::before` ne vaut que sous `/api/admin/*` : ailleurs, le super-admin passe par les
+ * règles de tout compte, sur ses propres profils (`VuePlateformeDansLaConsoleSeuleTest`). Les actions
+ * de la console rangées ici (`TagController`) sont gardées par ailleurs : {@see RequireTwoFactor}
+ * exige le second facteur de tout profil plateforme sous `/api/admin/*`.
+ *
+ * Ranger une route neuve ici n'est donc pas répondre à la question « qui y a droit ? ». Pour exiger
+ * le second facteur sur l'une d'elles, la retirer d'ici et l'inscrire dans `PLATFORM_TWO_FACTOR`.
  */
 final class PlatformAnyRouteExempt
 {
@@ -144,7 +150,7 @@ final class PlatformAnyRouteExempt
 
     public const SANS_ECRITURE = 'aperçu ou résolution sans écriture : rien n\'est changé';
 
-    public const NON_GARDE = 'pouvoir plateforme NON gardé, décision (b) du porteur du 2026-11-16 (ADR-0033 §8) : Gate::before l\'ouvre au super-admin sans second facteur';
+    public const NON_GARDE = 'aucune liste n\'exige le second facteur ici, décision (b) du porteur du 2026-11-16 (ADR-0033 §8) ; hors console, Gate::before n\'ouvre rien au super-admin (ADR-0144), et ce motif ne dit rien de l\'autorisation de la route';
 
     /** @var array<string, string> */
     public const ACTIONS = [
