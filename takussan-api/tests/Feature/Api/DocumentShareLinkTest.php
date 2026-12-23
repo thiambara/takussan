@@ -2,17 +2,22 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Agency;
 use App\Models\Document;
 use App\Models\DocumentShareLink;
 use App\Models\Enums\DocumentType;
+use App\Models\Enums\UserStatus;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Model\DocumentShareLinkService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesAgencyMembers;
 use Tests\TestCase;
 
 class DocumentShareLinkTest extends TestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
     private function createDocument(User $owner): Document
@@ -255,5 +260,88 @@ class DocumentShareLinkTest extends TestCase
         $lien = DocumentShareLink::query()->where('document_id', $document->id)->sole();
         $this->assertSame('2026-11-12 10:30:00', $lien->getRawOriginal('expires_at'));
         $this->assertFalse($lien->expires_at->isPast(), 'le lien n\'est pas né expiré');
+    }
+
+    /**
+     * TCK-3227 (P263.05) — bloquer un particulier ferme les liens qu'il a créés, le temps du blocage :
+     * rien n'est écrit sur le lien, qui resert au rétablissement. Le lien d'un collègue sur la même pièce ne bouge pas.
+     */
+    public function test_le_lien_d_un_particulier_bloque_rend_410_jusqu_a_son_retablissement(): void
+    {
+        $agence = Agency::factory()->create();
+        $proprietaire = User::factory()->create();
+        $document = $this->documentDeLAgence($agence, $proprietaire);
+        $lien = $this->lienDe($document, $proprietaire);
+        $protege = $this->lienDe($document, $proprietaire, 'secret1234');
+        $duCollegue = $this->lienDe($document, $this->agencyAgent($agence));
+        $this->getJson("/api/share/{$lien->token}")->assertOk();
+
+        $proprietaire->forceFill(['status' => UserStatus::Blocked])->save();
+
+        foreach ([$lien, $protege] as $ferme) {
+            $this->getJson("/api/share/{$ferme->token}")->assertStatus(410)->assertJsonPath('code', 'share_link.revoked');
+            $this->getJson("/api/share/{$ferme->token}/download")->assertStatus(410)->assertJsonPath('code', 'share_link.revoked');
+        }
+        $this->getJson("/api/share/{$duCollegue->token}")->assertOk();
+        $this->assertNull($lien->fresh()->revoked_at);
+
+        $proprietaire->forceFill(['status' => UserStatus::Active])->save();
+
+        $this->getJson("/api/share/{$lien->token}")->assertOk();
+    }
+
+    /** TCK-3227 (P263.05) — sans agence, il n'y a pas de personnel : le créateur est un particulier. */
+    public function test_le_lien_d_un_bien_sans_agence_suit_son_createur_bloque(): void
+    {
+        $proprietaire = User::factory()->create();
+        $document = $this->createDocument($proprietaire);
+        $document->documentable->forceFill(['agency_id' => null])->save();
+        $lien = $this->lienDe($document, $proprietaire);
+
+        $proprietaire->forceFill(['status' => UserStatus::Blocked])->save();
+
+        $this->getJson("/api/share/{$lien->token}")->assertStatus(410);
+    }
+
+    /** TCK-3227 (P263.05) — le lien d'un membre du personnel appartient à l'agence : ouvert, et révocable par elle. */
+    public function test_le_lien_d_un_agent_bloque_reste_ouvert_et_l_agence_le_revoque(): void
+    {
+        $agence = Agency::factory()->create();
+        $agent = $this->agencyAgent($agence);
+        $document = $this->documentDeLAgence($agence, User::factory()->create());
+        $lien = $this->lienDe($document, $agent);
+
+        $agent->forceFill(['status' => UserStatus::Blocked])->save();
+
+        $this->getJson("/api/share/{$lien->token}")->assertOk();
+
+        Sanctum::actingAs($this->agencyAdmin($agence));
+        $this->deleteJson("/api/documents/{$document->id}/share/{$lien->id}")->assertNoContent();
+        $this->getJson("/api/share/{$lien->token}")->assertStatus(410);
+    }
+
+    /** TCK-3227 (P263.05) — être du personnel d'une AUTRE agence ne garde pas le lien ouvert. */
+    public function test_le_personnel_d_une_autre_agence_est_ici_un_particulier(): void
+    {
+        $proprietaire = $this->agencyAgent(Agency::factory()->create());
+        $document = $this->documentDeLAgence(Agency::factory()->create(), $proprietaire);
+        $lien = $this->lienDe($document, $proprietaire);
+
+        $proprietaire->forceFill(['status' => UserStatus::Blocked])->save();
+
+        $this->getJson("/api/share/{$lien->token}")->assertStatus(410);
+    }
+
+    private function documentDeLAgence(Agency $agence, User $proprietaire): Document
+    {
+        $document = $this->createDocument($proprietaire);
+        $document->documentable->forceFill(['agency_id' => $agence->id])->save();
+
+        return $document;
+    }
+
+    private function lienDe(Document $document, User $createur, ?string $motDePasse = null): DocumentShareLink
+    {
+        return app(DocumentShareLinkService::class)->create($document, $createur, array_filter(['password' => $motDePasse]));
     }
 }
