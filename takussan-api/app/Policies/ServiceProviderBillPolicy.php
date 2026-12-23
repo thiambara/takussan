@@ -12,8 +12,10 @@ use App\Services\Property\BailleurDuBien;
 use Illuminate\Auth\Access\Response;
 
 /**
- * TCK-594 (ADR-0039 §8) — la facture d'intervention : le prestataire lit les siennes ; le
- * personnel de l'agence qui détient `payouts.create` les lit, les valide, les rejette, les paie.
+ * TCK-594 (ADR-0039 §8) — la facture d'intervention. **Lire** : le prestataire, les siennes, brouillon
+ * compris ; tout le personnel de l'agence, hors brouillon, quelle que soit sa capacité (ADR-0099,
+ * amendement du 2026-11-15 ; ADR-0138). **Valider, rejeter, payer** : le personnel de l'agence qui détient
+ * `payouts.create` ({@see self::manage()}). TCK-3133 — cet en-tête réservait la lecture à la capacité.
  *
  * La LECTURE d'une facture d'autrui rend 404, pas 403 : `ServiceProviderBillController` résout la
  * facture dans le périmètre du lecteur avant toute policy. Les gestes se jugent ici.

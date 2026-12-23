@@ -42,7 +42,7 @@ function fiche(visite: Partial<CustomerUpcomingVisit> | null, extra: Partial<Cus
     phone: '+221778103538',
     visits_count: 1,
     next_action: visite ? { type: 'visit', id: 31, at: DEMAIN, label: 'Pièce indépendante' } : null,
-    upcoming_visits: visite ? [{ id: 31, property_id: 4, status: 'confirmed', scheduled_at: DEMAIN, manage: true, ...visite }] : [],
+    upcoming_visits: visite ? [{ id: 31, property_id: 4, status: 'confirmed', scheduled_at: DEMAIN, abilities: { confirm: false }, ...visite }] : [],
     ...extra,
   } as unknown as CustomerDetail;
 }

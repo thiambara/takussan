@@ -27,9 +27,9 @@ use Illuminate\Support\Collection;
  * {@see self::dossierOuvert()}, {@see self::refusDuPaiementDuClient()}, {@see self::refusDeLaContreOffre()},
  * {@see self::conflitALaConfirmation()}) : une règle d'état n'a qu'une définition.
  *
- * Coût : `abilities` n'est servi que par le `show` et la carte du fil (un objet distinct par carte), jamais en
- * liste (ADR-0139 § 5). Les jugements qui lisent la base (conflits de la confirmation, avis déjà déposé,
- * paiements à rendre) ne s'évaluent qu'après les gardes gratuites qui les rendent pertinents : une requête
+ * Coût : `abilities` n'est servi en entier que par le `show` et la carte du fil (un objet distinct par carte) ; une
+ * liste n'en reçoit que « Annuler », et sur demande ({@see self::pourLaPage()}, ADR-0139 § 5). Les jugements qui
+ * lisent la base (conflits de la confirmation, avis déjà déposé, paiements à rendre) ne s'évaluent qu'après les gardes gratuites qui les rendent pertinents : une requête
  * par règle, pour le lecteur qui pourrait faire le geste, et aucune sinon.
  *
  * Le rôle sur l'objet (bailleur, client, personnel) reste jugé par `BookingPolicy`,
@@ -70,6 +70,37 @@ final class GestesDeLaReservation
             'manage_guarantors' => $this->peutGererLesGarants($lecteur, $booking),
             'leave_review' => $this->peutLaisserUnAvis($lecteur, $booking),
         ];
+    }
+
+    /**
+     * P257.12 (TCK-3135, ADR-0139 § 5) — les gestes d'une LISTE (`include=abilities`) : « Annuler » seul, celui que
+     * porte la carte de « Mes réservations ». Les réservations sont relues par leur clé, en un nombre fixe de
+     * requêtes : une ligne réduite (`fields[bookings]=…`, `fields[properties]=…`) ne porte pas forcément les
+     * colonnes dont le verdict dépend.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array{cancel: bool}>
+     */
+    public function pourLaPage(User $lecteur, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $moi = (int) $lecteur->id;
+        // `BookingPolicy::cancel` ne juge que l'agence, et si le lecteur est le client ou le titulaire du bien :
+        // un verdict par combinaison, pas par réservation.
+        $permis = [];
+
+        return Booking::query()->whereKey($ids)->with(['property', 'customer'])->get()
+            ->mapWithKeys(function (Booking $b) use ($lecteur, $moi, &$permis): array {
+                $qui = implode('|', [
+                    $b->agency_id, $b->property?->agency_id,
+                    (int) ($b->property?->user_id === $moi), (int) ($b->customer?->user_id === $moi),
+                ]);
+
+                return [(int) $b->id => ['cancel' => self::annulable($b) && ($permis[$qui] ??= $lecteur->can('cancel', $b))]];
+            })
+            ->all();
     }
 
     /**

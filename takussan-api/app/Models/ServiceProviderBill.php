@@ -7,13 +7,16 @@ use App\Models\Bases\AbstractModel;
 use App\Models\Enums\Currency;
 use App\Models\Enums\MaintenanceStatus;
 use App\Models\Enums\ServiceProviderBillStatus;
+use App\Services\Maintenance\GestesDeLaFactureDIntervention;
 use App\Services\Payout\PayoutCalculator;
+use App\Support\Query\InclusionLueParLeControleur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\QueryBuilder\AllowedInclude;
 
 /**
  * TCK-594 (ADR-0039 §8) — la facture d'intervention : pièce REÇUE d'un prestataire, quand `Invoice`
@@ -67,6 +70,17 @@ class ServiceProviderBill extends AbstractModel implements HasMedia
     protected static array $requestSortable = ['id', 'created_at', 'amount', 'validated_at'];
 
     protected static array $requestLoadable = ['maintenanceRequest', 'property', 'provider', 'payouts'];
+
+    /**
+     * P257.12 (TCK-3135, ADR-0139 § 5) — `include=abilities` : les gestes du lecteur sur chaque ligne, jugés
+     * par le contrôleur pour toute la page ({@see GestesDeLaFactureDIntervention::pourLaPage()}).
+     *
+     * @return array<int, AllowedInclude>
+     */
+    protected static function getAllowedQueryIncludes(): array
+    {
+        return [...parent::getAllowedQueryIncludes(), AllowedInclude::custom('abilities', new InclusionLueParLeControleur)];
+    }
 
     protected static array $queryFields = [
         'id', 'maintenance_request_id', 'agency_id', 'property_id', 'provider_id',

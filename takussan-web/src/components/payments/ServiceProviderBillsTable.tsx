@@ -61,7 +61,7 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
   const { user } = useAuth();
   const filtre = mode === 'provider' ? { provider_id: user?.id } : { agency_id: user?.agency_id ?? undefined };
   const page = usePageDesFactures(mode);
-  const query = useServiceProviderBills({ ...filtre, page: page.page, per_page: page.parPage }, Boolean(user?.id));
+  const query = useServiceProviderBills({ ...filtre, page: page.page, per_page: page.parPage, ...(mode === 'agency' ? { avecGestes: true } : {}) }, Boolean(user?.id));
   const validate = useValidateServiceProviderBill();
   const reject = useRejectServiceProviderBill();
   const pay = usePayServiceProviderBill();
@@ -83,9 +83,11 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
   };
 
   const actions = (bill: ServiceProviderBill) => {
-    if (mode !== 'agency') return null;
-    if (bill.status === 'pending_validation') {
-      if (rejecting === bill.id) {
+    // TCK-3135 (ADR-0139) — chaque geste se lit dans `abilities` ; sans elle, aucun.
+    const peut = bill.abilities;
+    if (mode !== 'agency' || !peut) return null;
+    if (peut.validate || peut.reject) {
+      if (peut.reject && rejecting === bill.id) {
         return (
           <div className="flex min-w-64 flex-col gap-2">
             <Textarea
@@ -120,34 +122,41 @@ export function ServiceProviderBillsTable({ mode, onPaid, titreMasque = false }:
       }
       return (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <label className="flex items-center gap-1.5 text-xs text-foreground">
-            <input
-              type="checkbox"
-              checked={rechargeable[bill.id] ?? false}
-              onChange={(e) => setRechargeable((prev) => ({ ...prev, [bill.id]: e.target.checked }))}
-              className="size-4 rounded border-input accent-primary"
-            />
-            {t('rechargeable')}
-          </label>
-          <Button
-            type="button"
-            size="sm"
-            disabled={validate.isPending}
-            onClick={() =>
-              void act(() =>
-                validate.mutateAsync({ id: bill.id, rechargeable_to_landlord: rechargeable[bill.id] ?? false }),
-              )
-            }
-          >
-            {t('validate')}
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => setRejecting(bill.id)}>
-            {t('reject')}
-          </Button>
+          {peut.validate ? (
+            <>
+              <label className="flex items-center gap-1.5 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  checked={rechargeable[bill.id] ?? false}
+                  onChange={(e) => setRechargeable((prev) => ({ ...prev, [bill.id]: e.target.checked }))}
+                  className="size-4 rounded border-input accent-primary"
+                />
+                {t('rechargeable')}
+              </label>
+              <Button
+                type="button"
+                size="sm"
+                disabled={validate.isPending}
+                onClick={() =>
+                  void act(() =>
+                    validate.mutateAsync({ id: bill.id, rechargeable_to_landlord: rechargeable[bill.id] ?? false }),
+                  )
+                }
+              >
+                {t('validate')}
+              </Button>
+            </>
+          ) : null}
+          {peut.reject ? (
+            <Button type="button" size="sm" variant="outline" onClick={() => setRejecting(bill.id)}>
+              {t('reject')}
+            </Button>
+          ) : null}
         </div>
       );
     }
-    if (bill.status === 'validated' && !bill.rechargeable_to_landlord && bill.imputed_payout_id === null) {
+    // Une facture refacturée s'impute sur le reversement du bailleur : l'écran n'offre pas de la payer à part.
+    if (peut.pay && !bill.rechargeable_to_landlord && bill.imputed_payout_id === null) {
       return (
         <Button
           type="button"

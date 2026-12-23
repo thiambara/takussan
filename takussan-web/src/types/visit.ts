@@ -126,9 +126,11 @@ export interface PropertyVisit {
    * visiteur, ou le client de la fiche) — celui dont l'API accepte l'avis visiteur et un autre créneau.
    * Il ne reçoit ni `customer` ni `visitor` (fiche masquée, TCK-2585) : sans ce drapeau, le front ne
    * peut pas le reconnaître. Détail seulement, comme `manage`.
+   *
+   * TCK-3135 — une liste n'en sert que `cancel` et `propose`, quand `fields[property_visits]` nomme `abilities`.
    */
   abilities?: {
-    readonly manage: boolean;
+    readonly manage?: boolean;
     readonly feedback_customer?: boolean;
     /**
      * TCK-2716 — « Créer sa fiche » : vrai exactement quand `POST /api/customers` avec

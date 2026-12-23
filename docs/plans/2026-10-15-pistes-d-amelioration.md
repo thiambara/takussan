@@ -336,7 +336,7 @@ voie d'écriture (angle 13, puis 47).
 | 257 | Listes et fiches qui partagent la règle « qui peut lire » (ADR-0138) et gestes de fiche lus sur l'API (ADR-0139) : contrôleurs et écrans restés hors des deux patrons, bouton offert puis refusé, ou geste permis que la fiche ne montre pas | fait |
 | 258 | Finances et rapprochement (`takussan-web/src/components/admin/finances`, `takussan-web/src/components/admin/reconciliation`, `takussan-api/app/Services/Payments`) : totaux de l'écran face à ceux de l'API, écritures concurrentes, arrondis XOF et rapprochement rejoué | fait |
 | 259 | Espace au téléphone de `/app` : clavier, feuilles du bas, barres qui s'effacent et profils d'espace (ADR-0133 à ADR-0136, `takussan-web/src/components/layout`) : pages ou formulaires hors du patron, champ masqué, focus perdu, action inatteignable à 360 px | fait |
-| 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | à faire |
+| 260 | Coffre de documents (`takussan-api/app/Services/Documents`, `takussan-web/src/components/documents/coffre`) : droits après la fin d'un bail ou le retrait d'un membre, liens de téléchargement encore valides, fichier orphelin après une suppression | fait |
 | 261 | Copilote du fil et services d'IA (`takussan-api/app/Services/Ai`, ADR-0131) : données personnelles envoyées au fournisseur, consigne injectée par un message entrant, quota et panne du fournisseur, proposition fondée sur un objet que le lecteur ne peut pas voir | à faire |
 | 262 | Écran resté ouvert quand le droit tombe : relectures périodiques, signaux et retours de focus qui rendent 403 ou 404 alors que React Query garde la dernière réponse (fiches de `/app`, listes, coffre de documents, sous `takussan-web/src/lib/queries` et `takussan-web/src/hooks/useApiQuery.ts`), hors du fil de messagerie : contenu encore affiché, geste offert puis refusé, aucun avis — né de P252.06 | à faire |
 | 263 | Compte bloqué ou supprimé face aux voies qui n'emploient ni session ni jeton d'API : liens porteurs (`GestesParLien`, `LeasePaymentLinkService`, invitations, alertes), jobs et balayages planifiés qui agissent ou écrivent en son nom, règles qui lisent le profil sans lire `users.status` (`PrimaryPropertyContact::joignable`, `AccountTokenRevoker`), hors du pont : geste encore accepté, envoi encore fait — né de P253.05 | à faire |
@@ -347,6 +347,9 @@ voie d'écriture (angle 13, puis 47).
 | 268 | Agrégats d'argent qui somment `amount` sans lire `currency` (`PortfolioMetrics`, `DashboardAgencyService`, `DashboardOwnerService`, `AgingBalanceService`, `TeamPerformanceService`, `OwnerStatementService`, `PayoutCalculator`, sous `takussan-api/app/Services`), face à un bail ou une réservation dans une autre devise que celle de l'agence, que l'API accepte : total faux, devise affichée d'office, seuil d'approbation ou relevé jugé sur une somme mêlée — né de P258.03 | à faire |
 | 269 | Lectures en échec que l'écran rend comme un vide ou un chargement (`useApiQuery` et `useQuery` dont ni `isError` ni `error` n'est lu, `data?.data ?? []` suivi d'un état vide, squelette gardé tant que `data` manque, sous `takussan-web/src/components`), hors des mutations de l'angle 228 : « aucun » affirmé pendant une panne, squelette sans fin, aucun « Réessayer » — né de P258.05 | à faire |
 | 270 | Site public au téléphone pendant la saisie : tunnel de réservation, liens porteurs (`BasDeLien`), demande de visite, filtres et dialogues (`takussan-web/src/components/bookings/BookingTunnel.tsx`, `takussan-web/src/components/lien-public`, `PropertyVisitDialog`, `FilterSidebar`, `AnonymousLeadDialog`, `ReportDialog`) face à la mesure de la fenêtre d'ADR-0133 : pied collé en `bottom: 0` ou dialogue centré resté sous le clavier, bouton d'envoi masqué, écran non abonné — né de P259.02 | à faire |
+| 271 | Liens porteurs dont l'objet est supprimé en douceur ou sort de l'agence (`GestesParLien`, `LeasePaymentLinkService`, favoris partagés, agenda, invitations, désinscriptions, hors du partage de document) : 500 sur une relation nulle, objet supprimé encore servi, lien que plus personne ne peut révoquer — né de P260.02 et P260.04 | à faire |
+| 272 | Lignes créées avant leur fichier, hors transaction (`BookingDossierService`, `KycWorkflowService`, `BankStatementController`, `PayoutMethodService`, contrôleurs de profil sous `takussan-api/app/Http/Controllers/Api/Me`), et fichiers écrits dans une transaction défaite, quand le disque des médias échoue : ligne sans fichier, doublon au nouvel essai, fichier sans ligne que `media:cleanup` ne voit pas — né de P260.06 | à faire |
+| 273 | Écriture accordée à qui la lecture est refusée : dans chaque policy de `takussan-api/app/Policies`, gestes (`update`, `delete`, et abilities propres) dont une branche est plus large que `view`, dont celles qui passent `properties.user_id` à `landlordWrites` (`MaintenanceRequestPolicy.php:199,391`, `PropertyVisitPolicy.php:54`), hors parent en corbeille de l'angle 267 : agent parti, compte d'une autre agence — né de P260.01 | à faire |
 
 
 ---
@@ -3553,7 +3556,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Tout le personnel lit les factures d'intervention, alors que la policy écrit que seuls les détenteurs de `payouts.create` les lisent
 - Réf : P257.09
-- Statut : retenu · autonome
+- Statut : fait · TCK-3133
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Api/ServiceProviderBillController.php:150-170`, `takussan-api/app/Policies/ServiceProviderBillPolicy.php`, `takussan-api/app/Services/Lecture/ReversementsLisibles.php`
 - Constat :
@@ -3563,6 +3566,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des deux règles, puis requêtes HTTP avec un rôle personnalisé.
 - Piste : trancher la règle, puis l'écrire dans un module `FacturesDInterventionLisibles` à deux faces, au test de parité. À défaut, corriger le commentaire.
 - Mesure (2026-12-23, 92f329147, mesureur) : relu `ServiceProviderBillController::visibleTo` (tout le personnel de l'agence, hors brouillon), le docblock de `ServiceProviderBillPolicy` et `ReversementsLisibles` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), facture à valider → agent réduit à `properties.create` : liste 1 ligne, fiche 200, PDF 200, `validate` 403, reversement de la même agence 403 ; bailleur et agent parti : liste vide, fiche et PDF 404. Le constat tient, mais la règle est écrite, contrairement à ce qu'il dit : l'ADR-0099 (amendement du 2026-11-15, point 4) nomme lecteurs de la fiche « le prestataire de la facture, brouillon compris ; le personnel de l'agence, hors brouillon », le docblock de `downloadPdf` la répète, et l'ADR-0138 dit que la liste et la fiche partagent déjà une seule règle. C'est donc la phrase d'en-tête de la policy (« qui détient `payouts.create` les lit ») qui est fausse. Classement : A6, corriger ce seul commentaire : le personnel lit hors brouillon, `payouts.create` garde la validation, le rejet et le paiement ; aucun droit ne change, et restreindre la lecture serait une autre piste (V2).
+- Mesure (2026-12-23, 76a1da5c4, implementeur) : l'en-tête de la policy liait encore la lecture à `payouts.create` ; agent sans cette capacité : brouillon 404, facture envoyée lue en liste et en fiche, `validate`, `reject` et `pay` 403 → en-tête corrigé, aucun droit changé ; le cas est gardé par `ServiceProviderBillTest` (9 verts, vert avant comme après) ; ablation : lecture soumise à la capacité, rouge.
 
 ### Biens, demandes de contact, invitations et bailleurs écrivent leur règle de lecture deux fois, hors du test de parité
 - Réf : P257.10
@@ -3592,7 +3596,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Petites améliorations : listes dont les gestes ne lisent pas d'aptitude
 - Réf : P257.12
-- Statut : retenu · autonome
+- Statut : fait · TCK-3135
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/lib/reservations/appel-du-client.ts:63`, `takussan-web/src/components/visits/client/MesVisites.tsx`, `takussan-web/src/components/payments/ServiceProviderBillsTable.tsx`, `takussan-web/src/components/customer-dashboard/fiche/ResumeDuClient.tsx`
 - Constat :
@@ -3605,6 +3609,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des conditions de rendu.
 - Piste : servir les aptitudes dans ces listes au prochain passage sur chacune, sans chantier dédié.
 - Mesure (2026-12-23, 92f329147, mesureur) : relu les quatre écrans, `GestesDeLaReservation::annulable`, `GestesDeLaVisite`, `PropertyVisitPolicy::gere` et `PayoutService::createForBill` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs) → réservation, client : la règle de `clientPeutAnnuler` et l'API s'accordent sur 18 cas (six statuts, début passé, du jour, à venir) ; visite confirmée à venir : annuler et proposer permis au demandeur, par son compte comme par sa fiche ; fiche client : `manage` vrai et `confirm` 200 pour l'admin, `manage` vrai pour l'agent ; factures d'intervention, **deux refus constatés** : après « Payer le prestataire » (201), la ligne reste `validated`, `imputed_payout_id` nul, donc le bouton reste offert et le second appel rend 409 `service_provider_bill.already_in_payout` ; et le membre du personnel qui est aussi le prestataire se voit offrir « Valider », que l'API refuse (403 `segregation.approve`) ; rendu lu, non joué. Le constat tient pour les quatre listes, avec un défaut visible pour la seule table des factures. Classement : A1, l'ADR-0139 § 5 écrit qu'une liste ne porte un geste que si sa ressource sert `abilities` à la demande ; ne disparaissent que des gestes que l'API refuse, sans droit ni montant changé ; commencer par la facture (`validate`, `reject`, `pay`, reversement en cours compris).
+- Mesure (2026-12-23, 76a1da5c4, implementeur) : tests écrits d'abord : `include=abilities` refusé (400) sur les factures d'intervention et les réservations, aucune aptitude `confirm` sur `upcoming_visits`, et 17 cas du front rouges, dont « Payer » offert sur une facture en reversement → les quatre listes servent l'aptitude à la demande et les écrans la lisent ; elle est comparée au verdict de la fiche ou de l'écriture par `GestesDeLaFactureDInterventionTest`, `BookingGestesTest`, `PropertyVisitAbilitiesTest` et `CustomerUpcomingVisitsManageTest`, verts ; sept ablations côté API, sept rouges. Aucun droit changé : payer une facture refacturable, que l'API accepte, reste absent de l'écran.
 
 ## Angle 258 — Finances et rapprochement
 
@@ -3736,7 +3741,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Au téléphone, « Enregistrer les modifications » d'un bien reste caché derrière la barre d'onglets, puis sous le clavier
 - Réf : P259.01
-- Statut : retenu · à valider — V7 : pendant l'édition d'un bien au téléphone, « Enregistrer » prend-il la place des deux gestes de la barre du bien
+- Statut : validé (délégué) — au téléphone (sous `md`), dans la section Édition du bien, la règle de `PiedDEnregistrement` (TCK-2635) : tant qu'il y a des modifications non enregistrées, « Enregistrer les modifications » est dans la barre d'action, à la place des deux gestes du bien et de la barre d'onglets, le compte et « Annuler » restant sous le formulaire ; sans modification, les deux gestes du bien et les onglets restent, et le pied est sous le formulaire, non collant ; un seul « Enregistrer » rendu ; rien ne change dès `md`
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-form/PropertyForm.tsx:575-578`, `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx:229-234,267`, `takussan-web/src/app/globals.css:408-420,482-484`
 - Constat :
@@ -3747,10 +3752,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : `PropertyForm` réel dans la coque, avec une barre d'action à deux boutons à la place de `BarreDuBien`.
 - Piste : au téléphone, rendre ce pied par `BarreDAction`, à la place de la barre du bien pendant l'édition, comme `PiedDEnregistrement`. Garde : aucun `sticky bottom-0` visible sous `md` dans une page de `/app` en mode document.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `PropertyForm.tsx`, `PropertyDetailTabs.tsx`, `BarreDuBien.tsx` et `globals.css` ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), `PropertyDetailTabs` monté sur la section Édition avec la vraie barre du bien → page défilée de 400 px, le bouton est de 784 à 828 et la barre d'onglets de 780 à 844, dont le rendu couvre son centre (680 à 724 sous 676 à 740 en petit) ; clavier simulé de 336 px, la barre du bien monte à 439-508 et le bouton reste à 784-828 ; au bas de la page en 360 × 740 il est visible, de 427 à 471. Le constat tient. Classement : V7, ADR-0136 veut bien une barre d'action posée sur le clavier pour une édition, mais TCK-2639 donne cette place aux deux gestes du bien, et la piste les retire pendant l'édition.
+- Mesure (2026-12-23, a8cea9543, delegue) : relu `PropertyForm.tsx`, `PropertyDetailTabs.tsx`, `BarreDuBien.tsx`, `PiedDEnregistrement.tsx`, `ReglagesDeBail.tsx`, `FicheDeLAgence.tsx`, TCK-2635, TCK-2639 et ADR-0136 ; aucun test lancé → le constat tient par lecture : le pied est toujours en `sticky bottom-0`, et la barre du bien est rendue quelle que soit la section. Trois écrans de `/app` (profil, fiche de l'agence, réglages de bail) mettent déjà « Enregistrer » dans la barre d'action tant qu'il y a des modifications, et rendent la navigation ensuite ; `PropertyForm` compte déjà les siennes (`dirtyCount`), mais son `<form>` n'a pas d'`id`, que le bouton rendu en portail doit nommer. Délégation : V7, la règle est écrite (TCK-2635, arbitrage du 2026-11-12 : la barre d'onglets ne s'efface que devant un enregistrement à faire ; ADR-0136 : la barre d'action d'une édition se pose sur le clavier) ; les deux gestes de TCK-2639 restent hors saisie et reviennent après l'enregistrement, aucun texte neuf, un commit la défait.
 
 ### Les dialogues et les anciens panneaux de `/app` ne suivent pas le clavier : leur bouton d'envoi reste dessous
 - Réf : P259.02
-- Statut : retenu · à valider — V7 : étendre aux dialogues et aux anciens panneaux le réglage de saisie d'ADR-0133, qui ne les cite pas
+- Statut : validé — `DialogContent` et `SheetContent` suivent le clavier partout (`/app`, site public, console), par le seul variant `saisie:` sous `md` : la surface tient dans la fenêtre visible, son corps défile, `SuiviDeLaFenetre` ramène le champ en vue ; rien ne change hors saisie ni dès `md`, et aucun geste n'est retiré ; une surface qui a déjà son propre réglage le garde ; ADR-0133, amendement du 2026-12-23 ; reste : l'essai sur l'iPhone du porteur, où Safari décale la fenêtre visible
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/ui/dialog.tsx:45-69`, `takussan-web/src/components/ui/sheet.tsx:82-117`, `takussan-web/src/components/payments/CreateInvoiceDialog.tsx:178`, `takussan-web/src/components/leases/LeaseRenewalDialog.tsx:188`, `takussan-web/src/components/owners/InviteOwnerSheet.tsx:170-173`, `takussan-web/src/components/property-dashboard/PropertyListFilters.tsx:552-555`
 - Constat :
@@ -3764,6 +3770,8 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : les deux dialogues réels, ouverts dans la coque.
 - Piste : donner à `DialogContent` et `SheetContent` le réglage des deux autres primitives sous `md` (fenêtre visible, champ ramené en vue). Garde : le pendant de `saisie-des-surfaces.tck-2995.test.tsx`.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `dialog.tsx`, `sheet.tsx` et ADR-0133 (amendement) ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone), clavier simulé de 336 px, surface défilée au bout → « Créer la facture » de 768 à 812 pour un clavier à 508 (664 à 708 pour 404) ; renouvellement, étape des montants : « Suivant » de 610 à 654 (558 à 602) ; « Envoyer l'invitation » d'un bailleur, seulement lu par l'explorateur, de 526 à 570 (546 à 590). Précision : la première étape du renouvellement, que cite le constat, n'a que des sélecteurs de date ; c'est à la deuxième que le clavier s'ouvre. Caution rendue, reversement, dépôt de document et filtres non joués ; le décalage que Safari peut imposer reste à voir sur un téléphone. Classement : V7, ADR-0133 énumère les primitives qui suivent le clavier, sans les dialogues, et écrit que les `SheetContent` du bas n'en héritent pas ; le changement touche tous les dialogues, site public et console compris.
+- Mesure (2026-12-23, a8cea9543, delegue) : relu `dialog.tsx`, `sheet.tsx`, `feuille-du-bas.tsx`, ADR-0133 et son amendement ; `grep -rl` hors tests → 103 fichiers rendent `<DialogContent`, 16 `<SheetContent`, site public et console `/super-admin` compris ; `DialogContent` borne sa hauteur sur `100dvh`, que le clavier d'iPhone ne réduit pas, et aucune des deux primitives n'a de réglage `saisie:`. Aucune décision écrite ne les couvre : l'amendement énumère les surfaces, et exclut les feuilles `side="bottom"` d'avant. Recommandation : donner à `DialogContent` et à `SheetContent` le réglage de `FeuilleDuBas` et `PanneauDroit`, par le seul variant `saisie:` sous `md` (surface dans la fenêtre visible, corps défilant, champ ramené en vue par `SuiviDeLaFenetre`), rien ne changeant hors saisie, et l'écrire en amendement d'ADR-0133, parce qu'une correction dans les primitives vaut mieux qu'un réglage par dialogue et que le motif est déjà éprouvé ; elle touche tous les dialogues de l'application et demande un amendement d'ADR (V6), donc au porteur ; manque : son accord sur la portée (partout, ou `/app` d'abord), et un essai sur son iPhone, où Safari décale la fenêtre visible.
+- Mesure (2026-12-23, a8cea9543, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; suit la recommandation du délégué, portée entière puisque le réglage vit dans les primitives ; statut précédent : « retenu · à valider — V7 : étendre aux dialogues et aux anciens panneaux le réglage de saisie d'ADR-0133, qui ne les cite pas ».
 
 ### État des lieux au téléphone : « Pièce suivante » ouvre la pièce sans remonter, là où la précédente était défilée
 - Réf : P259.03
@@ -3815,7 +3823,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sur trois écrans pleins sans barre d'action, l'en-tête et son « ✕ » s'effacent sans la pastille qui les rappelle
 - Réf : P259.06
-- Statut : retenu · à valider — V7 : sur un écran plein sans barre d'action, rappeler l'en-tête par la pastille ou ne plus l'effacer
+- Statut : validé (délégué) — ne plus effacer l'en-tête quand l'écran n'a pas de barre d'onglets : l'effacement s'active à la même condition que la pastille (mode document ET barre d'onglets rendue), donc l'en-tête et son « ✕ » restent sur `/app/inventories/new`, `/app/maintenance/new` et « Et maintenant ? » ; pas de pastille sur ces écrans ; les pages qui portent la barre d'onglets ne changent pas
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/layout/AppShell.tsx:158,377-390`, `takussan-web/src/components/maintenance/MaintenanceForm.tsx:214`, `takussan-web/src/app/(dashboard)/app/inventories/new/page.tsx`, `takussan-web/src/components/visits/compte-rendu/EtMaintenant.tsx:530-536`
 - Constat :
@@ -3826,6 +3834,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : test temporaire sur trois routes.
 - Piste : rendre la pastille dès que l'effacement est actif, ou ne pas effacer un en-tête « ✕ » (ADR-0136 ne cite l'effacement que pour le profil `liste`). Garde : aucune route n'efface ses barres sans moyen de les rappeler.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu `AppShell.tsx`, `useEffacementDesBarres.ts`, `SuiteDeLaVisite.tsx`, ADR-0134 § 3 et ADR-0136 ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) à 360 × 740, page longue d'essai défilée de 300 px → sur `/app/inventories/new` et `/app/maintenance/new`, en-tête sorti de l'écran, ni onglets ni pastille ; remonter de 20 px ne le rend pas, de 30 px oui, et il repart 2,9 s plus tard ; témoin `/app/leases` : pastille présente. Limite : le formulaire du personnel seul, sans le choix du bien, ne défile que de 38 px et n'efface rien ; le défaut demande donc une page plus longue. « Et maintenant ? » est lu, non joué. Classement : V7, la piste laisse deux options et les textes n'en tranchent aucune : ADR-0134 attache une pastille aux barres effacées, ADR-0136 ne prévoit l'effacement que pour le profil `liste`.
+- Mesure (2026-12-23, a8cea9543, delegue) : relu `AppShell.tsx` (`barreDOnglets`, `documentDefile`), `useEffacementDesBarres.ts`, `plein-ecran.ts`, ADR-0134 (décision et § 3), ADR-0136 et TCK-2990 ; aucun test lancé → le constat tient par lecture : l'effacement dépend de `documentDefile`, la pastille de `documentDefile && barreDOnglets`, d'où l'écart sur tout écran `plein-ecran` sans barre d'action. Délégation : V7, les textes portent l'option retenue : la décision d'ADR-0134 vise « toute page de `/app` qui porte la barre d'onglets », ADR-0136 ne donne l'effacement qu'au profil `liste` et retire déjà les onglets au `formulaire` ; les écrans pleins qui ont une barre d'action gardent déjà leur en-tête (« jamais effacées : barre d'action présente »), ceux-ci font donc comme eux ; aucun texte ni élément neuf, une condition à défaire ; le coût est de 56 px d'en-tête qui restent.
 
 ### Refermer une feuille du bas efface l'en-tête et la barre d'onglets, sans que personne n'ait défilé
 - Réf : P259.07
@@ -3841,3 +3850,132 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : ignorer le défilement que le verrou produit (`ATTRIBUT_POSITION_VERROUILLEE` et `positionVerticale()` existent déjà). Garde : ouvrir puis refermer laisse les barres dans leur état.
 - Mesure (2026-12-23, 8277c0fea, mesureur) : relu les deux crochets ; banc temporaire (retiré : composants réels dans la vraie `AppShell`, React vivant, données simulées, CSS du dépôt, Chrome sans fenêtre en émulation mobile, 390 × 844 et 360 × 740 ; polices de repli, aucun téléphone) à 390 × 844 seulement, vraie `FeuilleDuBas` sur `/app/leases`, page à 600 px, barres visibles → feuille ouverte, `scrollY` vaut 0 ; 200 ms après la fermeture, `data-barres-effacees` est posé et l'en-tête sort (de −56 à 0 à la fin) ; témoin sans feuille, même position et même attente : barres toujours visibles. Le point laissé « à vérifier » est joué : un bouton de l'en-tête qui avait le focus à l'ouverture le retrouve, dans une barre sortie de l'écran. `PanneauDroit` pose le même verrou (lu). Classement : A1, ADR-0134 § 3 n'efface les barres qu'au défilement vers le bas ou après 2,5 s de repos, et `useVerrouDeDefilement` publie déjà la position réelle à lire.
 - Mesure (2026-12-23, a8cea9543, implementeur) : les deux crochets réels dans un banc Chrome temporaire (retiré, page à 600 px, 390 × 844 et 360 × 740) → avant correctif, barres effacées 200 ms après la fermeture. Après, visibles à 200 ms puis parties au repos, et des barres déjà effacées le restent, feuille ouverte comme refermée. Trois tests avec le vrai verrou ; sans la garde, deux rougissent, sans la position réelle à l'abonnement, le troisième.
+
+## Angle 260 — Coffre de documents
+
+*Exploré le 2026-12-23 sur `pre-dev` c6757d592, par l'explorateur, sans sous-agent. Relu par l'explorateur lui-même : ADR-0099 (par extraits), `DocumentPolicy`, `app/Services/Documents` (coffre, coffre de l'agence, archive, recherche, visibilité, rappels, auteurs), les contrôleurs des documents, des versions, des liens et des archives, `DocumentVersionService`, `MediaCleanup`, `PruneEndedKycPieces`, l'effacement d'un compte, et au front `CoffreDeDocuments`, la fiche et leurs requêtes. Mesures : un test temporaire (retiré), base de test, charge 5 à 7 sur 8 cœurs. Limites : disque simulé, jamais R2 ; aucun écran joué dans un navigateur.*
+
+*Sans défaut relevé : le locataire garde la lecture de son bail terminé, le coffre et l'archive passent par les mêmes règles, et la purge des archives efface leurs fichiers (lu).*
+
+### L'agent suspendu ou retiré partage encore les documents du bien qu'il a saisi : il crée un lien public, lit les jetons des autres et télécharge le fichier que la fiche lui refuse
+- Réf : P260.01
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Policies/DocumentPolicy.php:119-141`, `takussan-api/app/Policies/BasePolicy.php` (`landlordWrites`), `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:29-59`
+- Constat :
+  - `share` accorde le partage au titulaire du porteur (`$porteur->user_id`) par `landlordWrites`, qui ne refuse que le bailleur bloqué ou parti (lu). Pour un bien saisi par un agent, `properties.user_id` est cet agent.
+  - `reaches`, que lit `view`, passe par `BailleurDuBien`, qui exige un profil propriétaire (lu). Les deux règles divergent donc.
+  - Document déposé par l'admin sur le bien de l'agent, puis agent suspendu, et de même agent retiré (mesuré, mêmes résultats) :
+    - `GET /api/documents/{id}` → 403 ;
+    - `GET …/share-links` → 200, avec le jeton du lien de l'admin ;
+    - `POST …/share` → 201, et le lien rend le contenu du fichier ;
+    - `DELETE …/share/{lien de l'admin}` → 204.
+  - P218.06 (TCK-2295) a fermé la branche du téléverseur et testé `share` sur ses propres documents, pas celle du titulaire du bien.
+  - Établi comment : lecture, puis requêtes HTTP de test après `TeamMemberSuspensionService::suspend` et `AgencyMemberRemovalService::remove`.
+- Piste : juger cette branche par `bailleurEcrit` quand le porteur est un bien, et garder l'identité pour une fiche client ou un profil. Test : agent suspendu et agent retiré × lister, créer, révoquer un lien → 403 ; le bailleur du bien et le sujet d'une fiche gardent le geste.
+
+### Le lien de partage d'un document supprimé rend une erreur 500, et la page du destinataire propose de réessayer
+- Réf : P260.02
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:71-111`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`, `takussan-web/src/components/share/ShareReception.tsx:31-37,175-190`
+- Constat :
+  - `Document` est supprimé en douceur : `$link->document` devient nul, et ni `validate` ni le contrôleur ne le vérifient (lu). La suppression ne révoque pas les liens (lu).
+  - Document supprimé par `DELETE /api/documents/{id}` (204), puis `GET /api/share/{token}` → 500, `GET …/download` → 500, `revoked_at` toujours nul (mesuré).
+  - La page de réception traite 401, 410 et 404. Un 500 tombe dans l'erreur générique, avec une reprise qui ne peut pas aboutir (lu, écran non joué).
+  - Établi comment : lecture, puis requêtes HTTP de test.
+- Piste : rendre 410 quand le document n'existe plus, comme un lien révoqué ; la page sait déjà le dire. Test : lien, suppression, `show` et `download` → 410.
+
+### Un compte effacé laisse « Mes pièces » intactes, et son lien de partage sert encore sa carte d'identité sous son nom
+- Réf : P260.03
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Account/AccountDeletionService.php:341-470,845-870`, `takussan-api/app/Console/Commands/PruneEndedKycPieces.php:47-62`, `takussan-api/app/Http/Requests/Api/StoreDocumentShareLinkRequest.php` (`rules`), `takussan-web/src/content/legal/privacy.ts` (§ 6)
+- Constat :
+  - L'effacement renomme les pièces des profils (P64.02, TCK-1061). Il ne lit ni les documents rattachés au compte lui-même (`documentable_type = User`, la cible par défaut de l'ajout au coffre), ni les liens de partage (lu).
+  - Compte sans profil, pièce `id_card` nommée « CNI_Aminata_Diop » déposée sur soi, lien partagé, puis `anonymize()` (mesuré) :
+    - document non supprimé, nom du document, du média et du fichier inchangés ;
+    - `GET /api/share/{token}` sans session → 200, avec « CNI_Aminata_Diop » ; `download` → 200 ;
+    - `media:cleanup` ne retire rien.
+  - `kyc:prune-ended-pieces` ne parcourt que les profils et les dossiers d'agence (lu) : rien ne supprime jamais ces pièces.
+  - Le front borne un lien à 30 jours ; l'API accepte une échéance à cinq ans (mesuré : 201).
+  - La politique dit les données d'identification du compte « effacées ou anonymisées » après le délai (lu, § 6).
+  - Établi comment : lecture, puis dépôt et partage par HTTP, effacement par le service.
+- Piste : à l'effacement, révoquer les liens créés par le compte vers ses propres pièces, et décider du sort de celles-ci (suppression, ou conservation datée et renommée comme les pièces de profil). Test : après effacement, aucun lien du compte vers ses pièces ne répond, et aucun `Document` du compte ne porte le nom d'origine.
+
+### Bien supprimé : les liens publics de ses documents répondent toujours, et l'agence ne peut plus les révoquer
+- Réf : P260.04
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Policies/DocumentPolicy.php:119-141,172-178,259-268`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`
+- Constat :
+  - Lien créé par un admin, puis bien supprimé : `GET /api/share/{token}` et `download` → 200 (mesuré).
+  - Un autre admin de l'agence : liste des liens 403, révocation 403 (mesuré). Le porteur supprimé se lit nul, donc la branche du personnel ne vaut plus (lu). Le téléverseur, lui, liste encore : 200 (mesuré).
+  - Même cause que P257.02, qui porte sur la lecture d'une pièce d'état des lieux ; ici, c'est un accès public qui reste ouvert. Un bail ou une fiche client supprimés suivent le même code (à vérifier).
+  - Aucun texte ne dit si le lien doit survivre à la suppression du bien.
+  - Établi comment : lecture, puis requêtes HTTP de test, trois comptes.
+- Piste : lire le porteur corbeille comprise pour lister et révoquer, et décider si un lien se ferme avec son porteur. Test : bien supprimé, un collègue révoque → 204, puis le lien rend 410.
+
+### Restaurer une ancienne version garde l'échéance de la version remplacée : une pièce qui expire dans 5 jours s'affiche valable un an
+- Réf : P260.05
+- Statut : à mesurer
+- Gravité : 🔴 défaut avéré
+- Où : `takussan-api/app/Services/Document/DocumentVersionService.php:119-159`, `takussan-api/app/Services/Documents/DocumentExpiryReminder.php:58-75`
+- Constat :
+  - `restoreVersion` ne change que `is_active` et le journal (lu). L'échéance vit sur le document, pas sur la version : celle du fichier d'origine est perdue au premier remplacement (lu).
+  - Document à échéance du 2026-12-28, version 2 avec une échéance au 2027-12-23, puis restauration de la version 1 → version active 1, `expiry_date` 2027-12-23 (mesuré).
+  - La marque « expire dans N jours », le compte du coffre et les rappels à J-60 et J-7 lisent cette colonne (lu) : aucun ne partira pour la vraie date.
+  - P231.03 (TCK-2300) a traité l'envoi d'une version, pas la restauration. La vérification, vidée à l'envoi, ne revient pas à la restauration (lu).
+  - La restauration ne prend pas non plus le verrou que prend l'envoi (lu) : deux gestes simultanés pourraient laisser deux versions actives (à vérifier).
+  - Établi comment : lecture, puis envoi, restauration et relecture par HTTP.
+- Piste : garder l'échéance dans les propriétés de chaque version et la reposer à la restauration ; pour une version qui n'en porte pas, la vider, comme TCK-2300 à l'envoi. Prendre le même verrou. Test : le scénario ci-dessus rend 2026-12-28.
+
+### Un dépôt dont le fichier ne s'écrit pas rend 422 mais laisse le document en base, sans fichier, et un nouvel essai en crée un second
+- Réf : P260.06
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-api/app/Http/Controllers/Api/DocumentController.php:192-204`
+- Constat :
+  - `Document::create()` précède `addMediaFromRequest()`, sans transaction (lu).
+  - Disque des médias inexistant, `POST /api/documents` → 422 `media.file_rejected`, une ligne créée ; la liste du bien rend « Titre foncier » avec `file_url` nul (mesuré).
+  - L'écran dit l'échec, la personne recommence : la ligne vide reste à côté de la bonne (déduit, à vérifier). Une panne réelle de R2 n'a pas été jouée.
+  - Établi comment : lecture, puis requête HTTP de test avec un disque absent de la configuration.
+- Piste : créer la ligne et ranger le fichier dans une transaction, ou retirer la ligne si le fichier échoue. Test : disque en échec → aucun document créé.
+
+### Une archive déjà préparée reste servie 24 heures même si le dossier a changé, et l'écran n'offre pas de la refaire
+- Réf : P260.07
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/components/documents/coffre/CoffreDeDocuments.tsx:164-188`, `takussan-api/app/Http/Controllers/Api/DocumentVaultArchiveController.php` (`store`, `index`), `takussan-api/app/Models/DocumentVaultArchive.php` (`DUREE_EN_HEURES`)
+- Constat :
+  - Au-delà de 40 entrées, « Tout télécharger » passe par une archive préparée, gardée 24 h (lu).
+  - Tant qu'elle est `ready`, le bouton la télécharge et ne fait plus de demande (lu). L'API, elle, remplacerait l'archive terminée à une nouvelle demande (lu).
+  - Une quittance ajoutée entre-temps manque donc dans le fichier, sans que l'écran le dise : il annonce seulement « prête » (lu, `fr.json`).
+  - ADR-0099 fixe la durée de 24 h et le jugement à la construction ; il ne parle pas d'un dossier modifié depuis.
+  - Établi comment : lecture des deux côtés, non joué.
+- Piste : comparer `entries_count` ou la date de l'archive au dossier affiché, et redemander quand ils diffèrent, ou offrir « Préparer à nouveau ». Test de composant : archive prête, dossier plus grand → une demande part.
+
+### La fiche d'un document, ouverte plus de 30 minutes, garde un bouton « Télécharger » dont le lien a expiré
+- Réf : P260.08
+- Statut : à mesurer
+- Gravité : 🟠 risque ou dette
+- Où : `takussan-web/src/lib/queries/documents.ts:291-300`, `takussan-web/src/components/documents/DocumentDetailClient.tsx:67`, `takussan-web/src/components/documents/agence/ListeDeLAgence.tsx:350`, `takussan-api/app/Services/Media/PrivateMediaAccess.php` (`SIGNED_ROUTE_TTL_MINUTES`)
+- Constat :
+  - « Télécharger » et l'aperçu lisent `file_url`, une URL signée de 30 min (lu).
+  - `useDocumentWithVersions` ne pose pas `rafraichirAvantExpiration`, alors que la liste, le coffre de l'agence et les versions le posent (lu).
+  - P63.03 (TCK-1024) a traité cette famille ; cette requête, que lisent la fiche et l'aperçu de l'agence, y échappe.
+  - Un retour du focus relit la fiche (réglage par défaut, lu) : le cas demande un onglet resté au premier plan. L'effet au clic est déduit, à vérifier.
+  - Établi comment : lecture des trois requêtes et de leurs appelants.
+- Piste : même réglage sur `useDocumentWithVersions`, et l'ajouter au test `url-signee.tck-1024`.
+
+### Petites améliorations du partage et de la publication des documents
+- Réf : P260.09
+- Statut : à mesurer
+- Gravité : 🟢 amélioration
+- Où : `takussan-api/app/Services/Model/DocumentShareLinkService.php:42-47,69-73`, `takussan-api/app/Policies/DocumentPolicy.php:140`, `takussan-api/app/Http/Resources/PropertyResource.php:652-680`, `takussan-api/app/Http/Controllers/Public/PublicPropertyDocumentController.php:38`
+- Constat :
+  - **Plafond de téléchargements** : il se lit avant l'incrément, sans verrou (lu). Lien à 1 téléchargement, deux validations puis deux enregistrements → compteur à 2 (mesuré par le service, l'entrelacement est simulé).
+  - **Pièce d'un état des lieux** : l'admin de l'agence la lit, mais ne peut pas la partager (mesuré : `view` vrai, `share` faux ; sur un bail, `share` vrai). `Inventory` n'a pas d'`agency_id`, que cette branche lit.
+  - **Document publié d'un bien** : la fiche publique et sa route exigent `metadata.public`. Aucune écriture de cette clé n'a été trouvée dans `app/`, les seeders ni les écrans de documents (mesuré : `grep`). Aucun document ne peut donc être publié par l'application.
+  - Établi comment : lecture, puis le test temporaire pour les deux premiers.
+- Piste : incrémenter par une mise à jour conditionnelle qui refuse au plafond ; lire l'agence de l'état des lieux par son bien, comme `agenceDeLaRegle` ; pour la publication, offrir le geste ou retirer la lecture, au choix du porteur.

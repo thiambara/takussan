@@ -13,7 +13,9 @@ use App\Models\Enums\OfferFinancing;
 use App\Models\Enums\PaymentStatus;
 use App\Services\Booking\BookingDossierService;
 use App\Services\Booking\BookingSearch;
+use App\Services\Booking\GestesDeLaReservation;
 use App\Support\Http\ParametreUnique;
+use App\Support\Query\InclusionLueParLeControleur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedInclude;
 
 class Booking extends AbstractModel
 {
@@ -162,6 +165,17 @@ class Booking extends AbstractModel
 
     // TCK-807 (P21.05) — `agency` n'est pas émis par `BookingResource`. `RequestLoadableEmittedTest` le garde.
     protected static array $requestLoadable = ['property', 'customer'];
+
+    /**
+     * P257.12 (TCK-3135, ADR-0139 § 5) — `include=abilities` : « Annuler » sur chaque ligne, jugé par le
+     * contrôleur pour toute la page ({@see GestesDeLaReservation::pourLaPage()}).
+     *
+     * @return array<int, AllowedInclude>
+     */
+    protected static function getAllowedQueryIncludes(): array
+    {
+        return [...parent::getAllowedQueryIncludes(), AllowedInclude::custom('abilities', new InclusionLueParLeControleur)];
+    }
 
     protected static array $requestCountable = ['payments'];
 
