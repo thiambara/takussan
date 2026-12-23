@@ -8410,7 +8410,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### « Invitation envoyée » s'affiche alors que rien n'est parti
 - Réf : P253.07
-- Statut : validé — l'écran ne dit « Invitation envoyée, en attente d'accord » que si le contexte rend `invitation_en_attente` ; l'API distingue par un code trois cas où rien n'est confirmé : refus du canal → texte existant « L'invitation n'a pas pu partir. Réessayez. », bouton gardé ; échec ambigu → « Nous ne savons pas si l'invitation est partie. Attendez quelques minutes avant de la renvoyer. », bouton gardé ; aucun gabarit approuvé → « Les invitations WhatsApp ne sont pas encore disponibles. », sans bouton
+- Statut : fait · TCK-3105
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Pont/InvitationsDuPont.php:78-81,119-139`, `takussan-api/app/Http/Controllers/Api/PontInvitationController.php:31`, `takussan-web/src/components/messages/pont/ElementsDuPont.tsx:262,338,347`
 - Constat :
@@ -8423,6 +8423,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : rendre un refus à code quand rien n'est parti, distinct de l'échec ambigu ; côté écran, ne dire « envoyée » que sur `invitation_en_attente`. Tests : les deux cas côté API, et l'écran sur ce refus.
 - Mesure (2026-12-23, a3731bba4, mesureur) : relu `InvitationsDuPont::envoyerLInvitation`, `PontInvitationController::store` et `ElementsDuPont.tsx`, inchangés ; test temporaire (retiré, charge 2,72 / 4,77 / 6,51 sur 8 cœurs) sur `SceneDuPont` et `FauxCanal` : refus du canal → 201 `{statut: ok}`, invitation `echec` ; échec ambigu → même réponse, `echec` aussi ; fenêtre fermée sans gabarit → 201, `non_envoye` ; dans les trois cas le contexte rend `invitation_en_attente: false`, `invitable: true` ; test temporaire du front (retiré, charge 3,04 / 4,46 / 6,28 sur 8 cœurs), API doublée sur ces valeurs → « Invitation envoyée, en attente d'accord » sans bouton, puis, au remontage, « Lit dans Takussan » et le bouton, sans un mot de l'échec (ce point était déduit) → le constat tient. Classement : V7, il faut choisir ce que l'écran dit dans chaque cas : « Réessayez. » existe, mais ne convient ni à l'échec ambigu (une seconde invitation peut partir), ni au gabarit absent (réessayer n'y change rien).
 - Mesure (2026-12-23, e7c7be552, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; statut précédent : « retenu · à valider — V7 : ce que l'écran dit d'un envoi refusé, d'un échec ambigu et d'un gabarit absent ».
+- Mesure (2026-12-23, abc2b15c3, implementeur) : rejoué avant correctif (`RelaisSortantTest` : refus, échec ambigu, fenêtre fermée sans gabarit → 201 au lieu d'un code ; `InvitationAuPont.test.tsx` : « envoyée » sur un contexte qui ne le dit pas) → 1 rouge côté API, 6 côté écran ; trois codes 422 (`pont.invitation_refused`, `invitation_uncertain`, `invitation_unavailable`), et l'état lu du seul contexte → 27 tests d'API et 44 du front verts ; ablation : code d'avant remis → les mêmes rouges.
 
 ### Un lien d'action qui n'arrive pas reste « Lien envoyé » pour l'agence, ne se replie pas sur le SMS, et a déjà tué le lien précédent
 - Réf : P253.08
