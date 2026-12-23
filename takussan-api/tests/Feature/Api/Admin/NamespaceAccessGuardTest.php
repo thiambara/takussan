@@ -25,6 +25,7 @@ use App\Models\PrivacyRequest;
 use App\Models\Property;
 use App\Models\PropertyBoost;
 use App\Models\RadarAdvertiser;
+use App\Models\RadarConsent;
 use App\Models\RadarListing;
 use App\Models\RadarOutreach;
 use App\Models\RadarTarget;
@@ -152,6 +153,8 @@ class NamespaceAccessGuardTest extends TestCase
         $advertiser = RadarAdvertiser::factory()->create();
         // Idem, sur le message d'accord (`radar/outreaches/{outreach}`).
         $outreach = RadarOutreach::factory()->create();
+        // TCK-3191 — idem, sur une réponse reçue (`radar/consents/{consent}/settle`).
+        $consent = RadarConsent::factory()->create();
 
         // TCK-2448 — le catalogue des modèles (`ai/models/{model}`).
         $aiModel = AiModel::factory()->create();
@@ -179,6 +182,7 @@ class NamespaceAccessGuardTest extends TestCase
 
                 $resolved = '/'.strtr($route->uri(), [
                     '{outreach}' => (string) $outreach->id,
+                    '{consent}' => (string) $consent->id,
                     '{agency}' => (string) $agency->id,
                     '{alertRule}' => (string) $alertRule->id,
                     '{alertTrigger}' => (string) $alertTrigger->id,
