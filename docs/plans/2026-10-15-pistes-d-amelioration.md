@@ -6040,7 +6040,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'argent des évaluations n'entre ni dans un plafond ni dans l'onglet Coûts, et le coût affiché oublie les réponses payées mais inexploitables
 - Réf : P274.09
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : où montrer la dépense des évaluations, et leur donner ou non un plafond
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Ai/AiBudget.php:11-17,63-70`, `takussan-api/app/Http/Controllers/Api/Admin/AiDashboardController.php:30-32`, `takussan-api/app/Services/Ai/Evaluation/EvaluationRunner.php:128-133`
 - Constat :
@@ -6049,10 +6049,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Une réponse inexploitable est payée et journalisée à 2 $, mais le rapport n'en compte rien : 2 $ affichés pour 4 $ dépensés (mesuré). Ce total sert d'estimation avant le lancement suivant (lu).
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : montrer la dépense des évaluations à part dans Coûts, et additionner tous les appels de l'évaluation. Un plafond propre aux évaluations est au choix du porteur. Test : un cas coupé → son coût est dans le total.
+- Mesure (2026-12-23, 4dcdfac83, mesureur) : relu `AiBudget::spent`, `AiGateway::admit` et `run`, `AiDashboardController`, `EvaluationRunner::run`, `AiEvaluationSuitePanel` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 7 à 11 sur 8 cœurs) → plafond global à 0,01 $, trois évaluations du même candidat : 202 trois fois, 3 $ au journal (`is_evaluation`), dépense du jour « 0 », aucune ligne dans Coûts ; l'évaluation complète part aussi (202). Deux cas dont un coupé (`ai.response_truncated`) : 0,004 $ au journal, 0,002 $ au rapport et au total. Ce total est bien celui que cite la confirmation de l'évaluation complète suivante (lu). Tout le constat tient. Le total seul serait A1 : TCK-2459 veut lire « le coût de chaque usage », et `AiGateway` écrit qu'une réponse coupée « a été payée ». Classement : V7, montrer à part la dépense des évaluations est un affichage et un texte neufs, et l'exclusion des plafonds est un choix écrit dans `AiBudget`, que seul le porteur peut revoir.
 
 ### Petites améliorations de la console IA
 - Réf : P274.10
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : états neufs des usages, longueur de la chaîne d'embeddings, plafond du jour passé
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Radar/Embeddings/RadarEmbeddingTarget.php:33-45`, `takussan-api/app/Http/Controllers/Api/Admin/AiEvaluationController.php:26-32`, `takussan-api/app/Models/AiEvaluationRun.php:48-57`, `takussan-web/src/components/admin/super/ai/AiUsagesPanel.tsx:97-104`, `takussan-web/src/components/admin/super/ai/AiRolesPanel.tsx:107-113`, `takussan-web/src/components/admin/super/ai/AiDashboardPanel.tsx`
 - Constat :
@@ -6064,3 +6065,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Coûts : la part du plafond d'un jour passé se calcule sur le plafond d'aujourd'hui (lu).
   - Établi comment : lecture, et requêtes HTTP de test pour les deux faits mesurés.
 - Piste : borner la chaîne d'embeddings à un maillon ou le dire ; appliquer `servesRole` à l'évaluation ; comparer aussi le plafond de jetons ; ajouter les états « plafond atteint » et « aucun modèle » ; reprendre dans Rôles la raison du fournisseur. Un cas de test par ligne.
+- Mesure (2026-12-23, 4dcdfac83, mesureur) : relu `RadarEmbeddingTarget::current`, `AiEvaluationController::store`, `AiEvaluationRun::latestFor`, `AiUsagesPanel`, `AiRolesPanel`, `AiDashboardPanel` ; test temporaire (retiré ; requêtes HTTP, base de test, faux modèles, charge 7 à 11 sur 8 cœurs), et test Vitest temporaire (retiré) sur les vrais panneaux, API doublée → les six lignes tiennent. Chaîne d'embeddings de cinq maillons : 200, et l'écran dit « + 4 modèles de repli ». Voyage évalué pour `extraction` : 202, puis `failed` / `ai.unexpected`, sans verdict ; l'affecter : 422 `ai.provider_role_mismatch`. Évalué à 1 jeton, affecté à 9 000 : 422 `ai.evaluation_below_baseline`. Usage à 1 200 F sur 600 F, et usage de transcription sans modèle : « Actif » tous deux. Voyage sans déclaration : « Fournisseur sans clé » dans Rôles et dans le bandeau, « Refus de l'entraînement non déclaré » dans Fournisseurs, alors que l'API rend la raison à Rôles aussi. Part d'un jour passé : calculée sur `today.daily_budget_usd`. Deux lignes seraient A1 seules : `servesRole`, écrit comme le seul juge de ce refus, à appliquer à l'évaluation ; et la raison du fournisseur, dont le texte existe déjà. Classement : V7, « plafond atteint » et « aucun modèle » sont des états et des textes neufs, borner la chaîne retire un réglage permis, et rien n'écrit quel plafond de jetons périme un score.
