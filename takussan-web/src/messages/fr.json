@@ -12982,6 +12982,7 @@
   "bookings": {
     "detail": {
       "error": "Réservation introuvable.",
+      "panne": "La réservation n'a pas pu être chargée.",
       "back": "← Retour aux réservations",
       "dates": "Dates",
       "createdAt": "Créée le",

@@ -12392,6 +12392,7 @@
   "bookings": {
     "detail": {
       "error": "Gisuñu réservasioŋ bi.",
+      "panne": "La réservation n'a pas pu être chargée.",
       "back": "← Dellu ci réservasioŋ yi",
       "dates": "Bés yi",
       "createdAt": "Sos ci",

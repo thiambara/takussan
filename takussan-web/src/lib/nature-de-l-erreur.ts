@@ -8,8 +8,7 @@ import { ApiError } from '@/lib/api';
  *  · `panne` : tout le reste — 5xx, réseau, délai, erreur qui n'est pas une `ApiError`.
  *
  * Seule une panne se répare en réessayant. `QueryBoundary` (TCK-2751), `DataState`, `ErreurDeLecture` et
- * les fiches du bail et du document (TCK-2807) en jugent tous ici. Restent des copies en ligne, hors
- * TCK-2814 : `BookingDetail` et `VisitDetail` (403 seul) — à faire passer par ici, pas à recopier.
+ * les fiches du bail, du document (TCK-2807), de la visite et de la réservation (TCK-3168) en jugent tous ici.
  */
 export type NatureDeLErreur = 'panne' | 'refus' | 'introuvable';
 

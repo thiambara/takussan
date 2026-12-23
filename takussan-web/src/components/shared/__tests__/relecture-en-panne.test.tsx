@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingDetail } from '@/components/bookings/BookingDetail';
 import { InventoryDetail } from '@/components/inventory/InventoryDetail';
 import { VerificationDeLAgence } from '@/components/kyc/VerificationDeLAgence';
+import { CreateLeaseForm } from '@/components/leases/CreateLeaseForm';
 import { LeaseDetail } from '@/components/leases/LeaseDetail';
 import { FicheDIntervention } from '@/components/maintenance/fiche/FicheDIntervention';
 import { MaintenanceDetail } from '@/components/maintenance/MaintenanceDetail';
@@ -177,5 +178,69 @@ describe('les autres fiches (P262.03)', () => {
     servirLaFiche(chemin, donnee).statut = 503;
     ouvrir(ui);
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+});
+
+describe('la visite et la réservation qui ne s’ouvrent pas (P262.09, TCK-3168)', () => {
+  const REPRISE = { name: 'Réessayer' };
+
+  it.each([
+    ['la visite', 503, '/api/property-visits/228', 'Impossible de charger cette visite.', true, <VisitDetail key="v" id={228} />],
+    ['la visite', 404, '/api/property-visits/228', 'Ce contenu est introuvable.', false, <VisitDetail key="v" id={228} />],
+    ['la visite', 403, '/api/property-visits/228', "Cette visite relève d'une autre agence : vous n'y avez pas accès.", false, <VisitDetail key="v" id={228} />],
+    ['la réservation', 503, '/api/bookings/7', "La réservation n'a pas pu être chargée.", true, <BookingDetail key="r" bookingId={7} />],
+    ['la réservation', 404, '/api/bookings/7', 'Réservation introuvable.', false, <BookingDetail key="r" bookingId={7} />],
+    ['la réservation', 403, '/api/bookings/7', "Cette réservation relève d'une autre agence : vous n'y avez pas accès.", false, <BookingDetail key="r" bookingId={7} />],
+  ] as const)('%s en %i', async (_nom, statut, chemin, texte, reprise, ui) => {
+    servirLaFiche(chemin, {}).statut = statut;
+    ouvrir(ui);
+    expect(await screen.findByText(texte)).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', REPRISE)).toHaveLength(reprise ? 1 : 0);
+  });
+});
+
+describe('le bail tiré d’une réservation (P262.09, TCK-3168)', () => {
+  const CHEMIN = '/api/bookings/7';
+  const CANDIDATURE = {
+    ...RESERVATION, kind: 'application', status: 'confirmed', property_id: 9, start_date: '2099-01-01', end_date: '2099-12-31',
+    property: { ...RESERVATION.property, price: 250_000, contract_type: 'rent' },
+  };
+  const clauses = () => screen.findByLabelText('Conditions particulières');
+  /** Aucun défaut servi pour le bien, aucun brouillon : seule la réservation est jugée ici. */
+  const servir = () => {
+    const fiche = servirLaFiche(CHEMIN, CANDIDATURE);
+    api.refuser('GET', '/api/leases/defaults', 404, {});
+    api.refuser('GET', /^\/api\/me\/wizard-drafts/, 404, {});
+    return fiche;
+  };
+
+  it.each([503, 429, 403, 404])('une relecture en %i garde la réservation et la saisie', async (statut) => {
+    const fiche = servir();
+    const { relire } = ouvrir(<CreateLeaseForm bookingId={7} />);
+    await userEvent.type(await clauses(), 'Pas de travaux');
+
+    fiche.statut = statut;
+    await relire();
+    expect(await clauses()).toHaveValue('Pas de travaux');
+    expect(screen.getByText(/OFF-0007/)).toBeInTheDocument();
+  });
+
+  it('un premier chargement en panne se réessaie, et le formulaire s’ouvre', async () => {
+    const fiche = servir();
+    fiche.statut = 503;
+    ouvrir(<CreateLeaseForm bookingId={7} />);
+    const reprise = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(screen.getByText("La réservation n'a pas pu être chargée.")).toBeInTheDocument();
+
+    fiche.statut = 200;
+    await userEvent.click(reprise);
+    expect(await clauses()).toBeInTheDocument();
+  });
+
+  it('un premier chargement en 404 dit l’absence, sans reprise', async () => {
+    servir().statut = 404;
+    ouvrir(<CreateLeaseForm bookingId={7} />);
+    expect(await screen.findByText('Ce contenu est introuvable.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
   });
 });

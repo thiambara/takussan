@@ -13,8 +13,7 @@ import {
   useCreateBookingPayment,
   useRejectBooking,
 } from '@/lib/queries/bookings';
-import { ErrorState } from '@/components/feedback';
-import { ApiError } from '@/lib/api';
+import { ErreurDeLecture } from '@/components/feedback';
 import { erreurRemplaceLEcran } from '@/lib/nature-de-l-erreur';
 import { PageHeader, StatusBadge } from '@/components/console';
 import { DeclarerEnTete } from '@/components/layout/en-tete-de-la-coque';
@@ -197,21 +196,18 @@ export function BookingDetail({ bookingId }: BookingDetailProps) {
   }
 
   if (erreurRemplaceLEcran(bookingQuery) || !data) {
-    // Un 403 n'est pas une panne : « réessayer » n'y changerait rien.
-    const forbidden = bookingQuery.error instanceof ApiError && bookingQuery.error.status === 403;
     // Le seul titre de la page est celui de la réservation : l'écran d'erreur garde un h1.
     return (
       <>
         <h1 className="sr-only">{tBookings('fallbackTitle', { id: String(bookingId) })}</h1>
-        {forbidden ? (
-          <ErrorState message={t('forbidden')} />
-        ) : (
-          <ErrorState
-            message={t('error')}
-            onRetry={() => void bookingQuery.refetch()}
-            retryLabel={tCommon('actions.retry')}
-          />
-        )}
+        <ErreurDeLecture
+          erreur={bookingQuery.error}
+          message={t('panne')}
+          refus={t('forbidden')}
+          introuvable={t('error')}
+          onRetry={() => void bookingQuery.refetch()}
+          retryLabel={tCommon('actions.retry')}
+        />
       </>
     );
   }
