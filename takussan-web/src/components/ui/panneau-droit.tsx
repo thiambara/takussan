@@ -108,6 +108,8 @@ function PanneauDroit({
           data-formulaire={plein ? "" : undefined}
           className={cn(
             "fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-card text-card-foreground outline-none duration-200 xl:w-panneau xl:border-l xl:border-border xl:shadow-panneau",
+            // TCK-3250 — sans transition en saisie : le champ est ramené en vue dans la géométrie finale.
+            "saisie:transition-none",
             // ADR-0133 (TCK-2995) — en saisie, sous `xl`, calé sur la fenêtre visible.
             "max-xl:saisie:top-[var(--vue-top,0px)] max-xl:saisie:bottom-auto max-xl:saisie:h-[var(--vue-h,100dvh)]",
             plein && "bg-background text-foreground",

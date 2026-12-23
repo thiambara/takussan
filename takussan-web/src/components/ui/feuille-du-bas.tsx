@@ -116,6 +116,8 @@ function FeuilleDuBas({
           className={cn(
             "fixed z-50 flex flex-col bg-card text-card-foreground shadow-feuille outline-none duration-200",
             "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-2xl",
+            // TCK-3250 — sans transition en saisie : le champ est ramené en vue dans la géométrie finale.
+            "saisie:transition-none",
             // ADR-0133 (TCK-2995) — en saisie, posée sur le clavier, bornée par la fenêtre visible.
             "max-md:saisie:bottom-[var(--clavier,0px)] max-md:saisie:max-h-[min(90dvh,calc(var(--vue-h,90dvh)-var(--spacing)*2))]",
             "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none",

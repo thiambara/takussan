@@ -116,6 +116,8 @@ function SheetContent({
             "bottom-0 data-open:slide-in-from-bottom data-closed:slide-out-to-bottom",
           side === "top" &&
             "top-0 data-open:slide-in-from-top data-closed:slide-out-to-top",
+          // TCK-3250 — sans transition en saisie : le champ est ramené en vue dans la géométrie finale.
+          "saisie:transition-none",
           "max-md:saisie:overflow-y-auto",
           (side === "left" || side === "right") &&
             "max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:h-[var(--vue-h,100dvh)]",
