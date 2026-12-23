@@ -5620,7 +5620,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Profil d'agent invité supprimé : l'invitation s'accepte quand même et crée un compte sans aucune agence
 - Réf : P271.04
-- Statut : validé — supprimer un profil invité révoque son invitation dans la même transaction, et toute acceptation dont la cible attendue n'existe plus est refusée (410 `invitation.token_revoked`), sans compte créé ni avis à l'invitant, hors cooptation du super-admin, qui n'a pas de cible ; tests : chaque rôle à cible × cible supprimée → 410 et aucun compte, super-admin → 200
+- Statut : fait · TCK-3315
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Invitation/AgentInvitationService.php:232-263` (`remove()`), `takussan-api/app/Services/Invitation/InvitationService.php:1016-1130` (`finalizeAccept()`), `takussan-api/routes/api/profiles.php:18`
 - Constat :
@@ -5633,6 +5633,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : révoquer l'invitation avec le profil, et refuser toute acceptation dont la cible attendue n'existe plus (410 `invitation.token_revoked`), hors cooptation du super-admin, qui n'a pas de cible. À livrer avec P271.01. Test : chaque rôle à cible × cible supprimée → 410, aucun compte créé.
 - Mesure (2026-12-23, c63ed7482, mesureur) : relu `AgentInvitationService::remove` (supprime le profil sans compte, sans toucher à l'invitation) et `finalizeAccept` (cible nulle refusée pour `tenant` seul) ; test temporaire (retiré ; requêtes HTTP, base de test, courriels simulés, charge 4 à 5 sur 8 cœurs), agent invité par l'API, profil supprimé par `DELETE /api/profiles/{id}`, et témoin → 204, invitation toujours `sent`, aperçu 200, acceptation 200 `accepted`, compte créé avec zéro profil d'agent, corbeille comprise ; témoin : un profil. Au front, aucun appel `DELETE` à cette route (`grep` de `/api/profiles/` : `agency-role` et `commission-rate` seulement). Les autres rôles à cible n'ont pas été joués. Le constat tient. Classement : V2, la piste ferme pour tous les rôles une création de compte acceptée aujourd'hui ; `ROLES_WITHOUT_INVITABLE` n'admet l'absence de cible que pour `super_admin`, mais il parle de l'émission, pas d'une cible supprimée ensuite, et le doute classe à valider.
 - Mesure (2026-12-23, d6eaf3248, humain) : validé par le porteur le 2026-12-23 (« 1: ok »), décision 67 de la liste ; recommandation de la session acceptée telle quelle, précisée ici par elle ; statut précédent : « retenu · à valider — V2 : refuser une acceptation qui passe aujourd'hui ».
+- Mesure (2026-12-23, 4e5ea3597, implementeur) : reproduit avant correctif, pour chaque rôle à cible hors locataire : profil supprimé → aperçu 200, acceptation 200 et compte créé (14 rouges, dont la suppression pendant l'acceptation et la route `DELETE /api/profiles/{id}` qui laissait l'invitation `sent`) → `AgentInvitationService::remove()` révoque dans sa transaction, `Invitation::cibleDisparue()` remplace `ficheDisparue()` chez ses six lecteurs, et `finalizeAccept()` relit la cible sous verrou : 410 `invitation.token_revoked`, aucun compte, aucun avis ; cooptation du super-admin 200. `CibleDInvitationDisparueTest` : 23 verts, 4 ablations rouges.
 
 ### Bien supprimé : le lien de paiement réclame un loyer sans dire de quel logement
 - Réf : P271.05
