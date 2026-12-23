@@ -4708,7 +4708,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### La copie d'un bien sous mandat échappe au STOP et à la reprise
 - Réf : P265.06
-- Statut : validé — copier un bien publié sous mandat est refusé (422 `property.mandate_not_duplicable`), et l'écran n'offre plus le geste ; message, en `fr` : « Ce bien est publié sous mandat : il ne peut pas être copié. », en `en` : « This property is published under mandate: it cannot be duplicated. », et le texte français en `wo` ; une fois repris par son annonceur, le bien se copie librement dans son compte ; tests : sous mandat → 422 et aucun bien créé, repris → copie permise ; spec : ADR-0079, amendée par la session
+- Statut : fait · TCK-3235
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Property/PropertyDuplicationService.php:50-90`, `takussan-api/app/Services/Radar/AdvertiserRevocation.php` (`retireProperties()`), `takussan-api/app/Services/Radar/RadarMandateTakeBack.php:56-61`
 - Constat :
@@ -4720,6 +4720,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : refuser la copie d'un bien sous mandat, ou retirer aussi du public les biens dont `metadata.radar_listing_id` désigne une annonce de l'annonceur. Dans un cas comme dans l'autre, une copie dans un compte de l'annonceur reste libre. Test : copie publiée, puis STOP, puis reprise.
 - Mesure (2026-12-23, 550d100e1, mesureur) : test temporaire (retiré, base de test, charge 5 à 7 sur 8 cœurs), bien copié avec ses médias puis publié par le gérant, au numéro vérifié : la copie porte `radar_listing_id` et `radar_mandate` vrai ; après révocation, original `archived` et fiche 404, copie toujours en ligne (fiche 200, 2 médias, seul le numéro du gérant en contact) ; après reprise, original en ligne dans l'espace de l'annonceur et copie en ligne dans l'espace des mandats → le constat tient. Classement : V7, la piste laisse deux options (interdire la copie, ou la retirer au STOP), et le sort de la copie à la reprise n'est pas écrit ; le contenu d'une personne qui a dit STOP reste exposé (V3).
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 53 de la liste ; statut précédent : « retenu · à valider — V7 : refuser la copie d'un bien sous mandat, ou la retirer avec l'original ; V3 ».
+- Mesure (2026-12-23, c02c1a316, implementeur) : avant correctif, le gérant de l'espace des mandats voit `abilities.duplicate` vraie sur la fiche et dans la liste (test rouge), et la route rend 201 (relevé par ablation du seul refus) → 422 `property.mandate_not_duplicable` avant toute écriture, aptitude fausse, donc geste absent des deux menus du bien ; repris par son annonceur, le bien se copie dans son compte. `RadarMandateDuplicationTest` : 2 tests verts ; `PropertyDuplicationTest`, `GestesDuBienTest` et `LangGroupParityTest` verts (17).
 
 ### La reprise laisse les tâches sans lecteur et donne à l'annonceur les documents internes du bien
 - Réf : P265.07

@@ -1,7 +1,7 @@
 ---
 id: TCK-3235
 title: "Un bien publié sous mandat ne se copie pas"
-status: todo
+status: done
 phase: P2
 family: bug
 estimate: S
@@ -43,15 +43,15 @@ Réf : **P265.06** du fichier de pistes. Règle : ADR-0079, amendement du 2026-1
 
 ## Delta à produire
 
-- [ ] Refus dans `PropertyDuplicationService`.
-- [ ] Aptitude `duplicate`, fiche et liste.
-- [ ] Message dans les trois langues.
+- [x] Refus dans `PropertyDuplicationService`.
+- [x] Aptitude `duplicate`, fiche et liste.
+- [x] Message dans les trois langues.
 
 ## Critères d'acceptation
 
-- [ ] AC1 — Sous mandat : 422, aucun bien créé.
-- [ ] AC2 — L'aptitude est fausse sur la fiche et dans la liste.
-- [ ] AC3 — Repris par son annonceur : la copie est permise, et l'aptitude vraie.
+- [x] AC1 — Sous mandat : 422, aucun bien créé.
+- [x] AC2 — L'aptitude est fausse sur la fiche et dans la liste.
+- [x] AC3 — Repris par son annonceur : la copie est permise, et l'aptitude vraie.
 
 ## Hors périmètre
 
@@ -59,4 +59,6 @@ Réf : **P265.06** du fichier de pistes. Règle : ADR-0079, amendement du 2026-1
 
 ## Notes d'implémentation
 
-_(à remplir par implementing-specs)_
+- Aucun code front : les deux menus du bien n'offrent « Dupliquer » que si `abilities.duplicate` est vraie, et le message du
+  refus vient de l'API.
+- Ablation : le refus du service retiré, la route rend 201 et le test rougit. Avant le correctif, l'aptitude était vraie.
