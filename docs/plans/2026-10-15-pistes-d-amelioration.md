@@ -6004,7 +6004,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### L'évaluation d'un candidat ne se retrouve plus une fois le dialogue fermé, alors qu'elle peut durer trente minutes
 - Réf : P274.05
-- Statut : validé — l'API rend la dernière évaluation d'un couple rôle et candidat, sous le même droit que l'évaluation, et le dialogue la relit à l'ouverture, avec sa date et son état, y compris en cours ; le résultat montré est celui que le refus d'affectation lit (`AiEvaluationRun::latestFor`), sans autre règle d'âge ; il ne s'efface que si le premier maillon change ; tests : évaluer, fermer, rouvrir → même résultat sans nouvel appel au modèle, secours retiré → résultat gardé
+- Statut : fait · TCK-3284
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/components/admin/super/ai/AiChainDialog.tsx:65,91-94,116-133,203`, `takussan-web/src/components/admin/super/ai/AiRolesPanel.tsx:167-169`, `takussan-api/routes/api/admin-ai.php:28-29`
 - Constat :
@@ -6017,6 +6017,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : rendre la dernière évaluation d'un couple rôle et candidat, et la relire à l'ouverture. N'oublier le résultat que si le premier maillon change. Test : évaluer, fermer, rouvrir → le résultat est là, sans nouvel appel.
 - Mesure (2026-12-23, 1a9025f40, mesureur) : relu `AiChainDialog`, `AiRolesPanel`, `AiEvaluationController`, `routes/api/admin-ai.php` ; test Vitest temporaire (retiré) sur le vrai dialogue, API doublée → verdict affiché, maillon de secours retiré : le verdict disparaît alors que le premier maillon n'a pas changé ; dialogue fermé puis rouvert : aucun verdict, aucune relecture. Relancer pendant l'évaluation rend 409 (lu, et tenu par `AdminAiEvaluationsTest`). Le constat tient. L'effacement au retrait d'un secours serait A1 seul : le commentaire du code n'annonce caduque que l'évaluation d'un premier maillon modifié. Classement : V7, rouvrir sur un résultat passé est un comportement visible neuf, et il faut dire jusqu'à quel âge et pour quel plafond de jetons ce résultat vaut encore.
 - Mesure (2026-12-23, 4dcdfac83, humain) : validé par la session, sur la délégation que le porteur lui a donnée le 2026-12-23 ; console du super-admin, ni argent des agences, ni droits, ni données personnelles ; statut précédent : « retenu · à valider — V7 : relire à l'ouverture une évaluation passée, par une lecture neuve de l'API ».
+- Mesure (2026-12-23, 8429e200c, implementeur) : reproduit avant correctif : aucune route « dernière » (404), dialogue rouvert vide, et secours retiré → résultat effacé → un test d'API et trois du front ; ablation : les quatre rougissent
 
 ### Un modèle réglé dans la console puis sorti de la configuration continue d'être appelé, coûte zéro au plafond, et aucun écran ne le signale
 - Réf : P274.06
