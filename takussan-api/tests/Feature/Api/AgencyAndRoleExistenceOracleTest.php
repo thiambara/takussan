@@ -20,6 +20,7 @@ use Tests\ApiTestCase;
  *
  * Décision du porteur (2026-10-20) : même traitement que P62.01, et 404 quand `assign` refuse.
  * Le super-admin, seul à pouvoir nommer une autre agence, garde son 422 (AgenceSupprimeeNonCibleeTest).
+ * TCK-3090 (ADR-0144) — dans la console seulement : sur `/api/calendar`, il reçoit la réponse de tous.
  *
  * Les deux cas de l'invitation sont partis avec la création générique (P208.01, TCK-2190).
  */
@@ -60,12 +61,14 @@ class AgencyAndRoleExistenceOracleTest extends ApiTestCase
         $this->assertSame($tierce, $this->verdict($this->calendrier(self::ABSENT)));
     }
 
-    public function test_le_super_admin_garde_le_422_d_une_agence_absente_au_calendrier(): void
+    /** ADR-0144 — hors console, le super-admin ne nomme plus d'agence tierce, et l'absente lui répond pareil. */
+    public function test_hors_console_le_super_admin_recoit_la_reponse_de_tous_au_calendrier(): void
     {
         $this->apiActingAsRole('super_admin');
 
-        $this->calendrier(self::ABSENT)->assertStatus(422)->assertJsonValidationErrors(['agency_id']);
-        $this->calendrier($this->tierce->id)->assertOk();
+        $tierce = $this->verdict($this->calendrier($this->tierce->id));
+        $this->assertSame(403, $tierce[0]);
+        $this->assertSame($tierce, $this->verdict($this->calendrier(self::ABSENT)));
     }
 
     public function test_l_integration_rend_la_meme_reponse_pour_une_agence_absente(): void

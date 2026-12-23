@@ -10,6 +10,7 @@ use App\Models\KycDossier;
 use App\Models\User;
 use App\Services\Membership\AdminsDeLAgence;
 use App\Services\Model\NotificationService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -73,6 +74,59 @@ class KycExpiryService
             });
 
         return $counts;
+    }
+
+    /** TCK-3080 — l'écart minimal entre deux « Prévenir l'agence » d'un même dossier. */
+    public const MANUAL_REMINDER_COOLDOWN_HOURS = 24;
+
+    /**
+     * TCK-3080 (audit 09, chantier E) — « Prévenir l'agence », à la main : même avis (`KycExpiringSoon`) et même
+     * cible que le rappel automatique, aux mêmes admins actifs. N'écrit PAS `metadata.expiry_reminders` — les jalons
+     * J-30 / J-7 gardent leur sens et partent toujours au passage suivant — mais `metadata.manual_reminders[]`.
+     * Refusé sous 24 h du précédent (`kyc.remind_too_soon`), et pour un dossier sans échéance de vérification
+     * (`kyc.remind_without_expiry` : l'avis dit une date). Journalisé `super_admin_kyc_reminded`.
+     */
+    public function remindManually(KycDossier $dossier, User $actor): Carbon
+    {
+        $dossier = DB::transaction(function () use ($dossier, $actor): KycDossier {
+            $locked = KycDossier::query()->whereKey($dossier->getKey())->lockForUpdate()->firstOrFail();
+            abort_code_if(
+                $locked->subject_type !== Agency::class || $locked->status !== KycDossierStatus::Verified || $locked->expires_at === null,
+                422,
+                'kyc.remind_without_expiry',
+            );
+
+            $metadata = $locked->metadata ?? [];
+            $manuels = array_values(array_filter((array) ($metadata['manual_reminders'] ?? []), 'is_string'));
+            $dernier = $manuels === [] ? null : Carbon::parse(end($manuels));
+            abort_code_if(
+                $dernier !== null && $dernier->gt(now()->subHours(self::MANUAL_REMINDER_COOLDOWN_HOURS)),
+                422,
+                'kyc.remind_too_soon',
+            );
+
+            $locked->forceFill(['metadata' => ['manual_reminders' => [...$manuels, now()->toIso8601String()]] + $metadata])->save();
+
+            activity('KYC')
+                ->causedBy($actor)
+                ->performedOn($locked)
+                ->event('super_admin_kyc_reminded')
+                ->withProperties(['expires_at' => $locked->expires_at->toIso8601String()])
+                ->log('super_admin_kyc_reminded');
+
+            return $locked;
+        });
+
+        foreach ($this->activeAdmins((int) $dossier->subject_id) as $admin) {
+            $this->notifications->send(
+                $admin,
+                NotificationCode::KycExpiringSoon,
+                ['expires_at' => $dossier->expires_at->toDateString()],
+                NotificationTarget::of('agency_kyc')->forAgency($dossier->subject_id),
+            );
+        }
+
+        return now();
     }
 
     private function remind(KycDossier $dossier): bool

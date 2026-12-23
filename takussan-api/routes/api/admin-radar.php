@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Admin\RadarActivationReminderController;
 use App\Http\Controllers\Api\Admin\RadarAdvertiserAccountController;
 use App\Http\Controllers\Api\Admin\RadarAdvertiserController;
+use App\Http\Controllers\Api\Admin\RadarClaimReminderController; // TCK-3063
 use App\Http\Controllers\Api\Admin\RadarCrawlController;
 use App\Http\Controllers\Api\Admin\RadarDashboardController;
 use App\Http\Controllers\Api\Admin\RadarDemandController;
@@ -34,6 +35,8 @@ Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbilit
         Route::post('listings', [RadarListingController::class, 'store'])->name('admin.radar.listings.store');
         Route::get('listings', [RadarListingController::class, 'index'])->name('admin.radar.listings.index');
         Route::get('listings/{listing}', [RadarListingController::class, 'show'])->name('admin.radar.listings.show');
+        // TCK-3066 — la source ajoutée à une annonce en échec d'extraction (texte ou captures), sur la même fiche.
+        Route::post('listings/{listing}/source', [RadarListingController::class, 'source'])->name('admin.radar.listings.source');
         // TCK-2387 — la relecture : corriger, valider, et les rapprochements (calculés à l'ouverture).
         Route::patch('listings/{listing}', [RadarListingReviewController::class, 'update'])->name('admin.radar.listings.update');
         Route::post('listings/{listing}/review', [RadarListingReviewController::class, 'review'])->name('admin.radar.listings.review');
@@ -47,6 +50,8 @@ Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbilit
         Route::delete('listings/{listing}/photos/{media}', [RadarListingPhotoController::class, 'destroy'])->name('admin.radar.listings.photos.destroy');
         // TCK-2388 — le démarchage : les files et la fiche annonceur (lecture libre), la prise en charge de 10 minutes.
         Route::get('advertisers', [RadarAdvertiserController::class, 'index'])->name('admin.radar.advertisers.index');
+        // TCK-3060 — le compte par file (l'ordre des onglets) ; ⚠ littérale, donc AVANT `advertisers/{advertiser}`.
+        Route::get('advertisers/queue-counts', [RadarAdvertiserController::class, 'queueCounts'])->name('admin.radar.advertisers.queue-counts');
         Route::get('advertisers/{advertiser}', [RadarAdvertiserController::class, 'show'])->name('admin.radar.advertisers.show');
         Route::post('advertisers/{advertiser}/claim', [RadarAdvertiserController::class, 'claim'])->name('admin.radar.advertisers.claim');
         Route::delete('advertisers/{advertiser}/claim', [RadarAdvertiserController::class, 'release'])->name('admin.radar.advertisers.release');
@@ -94,6 +99,8 @@ Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbilit
     ->group(function () {
         Route::get('crawl/sources', [RadarCrawlController::class, 'sources'])->name('admin.radar.crawl.sources.index');
         Route::get('crawl/runs', [RadarCrawlController::class, 'runs'])->name('admin.radar.crawl.runs.index');
+        // TCK-3064 — la synthèse de la collecte sur `days` jours (1 à 30), au total et par site : lecture seule.
+        Route::get('crawl/summary', [RadarCrawlController::class, 'summary'])->name('admin.radar.crawl.summary');
         Route::post('listings/{listing}/unmerge', [RadarListingReviewController::class, 'unmerge'])->name('admin.radar.listings.unmerge');
     });
 Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbility::RadarPublish->value])
@@ -137,6 +144,18 @@ Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbilit
     ->group(function () {
         Route::get('advertisers/{advertiser}/activation-reminder', [RadarActivationReminderController::class, 'show'])->name('admin.radar.advertisers.activation-reminder');
         Route::post('advertisers/{advertiser}/activation-reminder/sent', [RadarActivationReminderController::class, 'sent'])->name('admin.radar.advertisers.activation-reminder.sent');
+    });
+
+/*
+| TCK-3063 (ADR-0143) — « Relancer la réclamation » : le texte fixe `reclamation.v1` qui renvoie le lien du message d'accord,
+| sans le renouveler. `platform.radar.operate`, du `support` au `super_admin` : relancer n'est pas publier (ADR-0047).
+| L'envoi exige la prise en charge.
+*/
+Route::middleware(['auth:sanctum', 'super-admin', 'platform-can:'.PlatformAbility::RadarOperate->value])
+    ->prefix('admin/radar')
+    ->group(function () {
+        Route::get('advertisers/{advertiser}/claim-reminder', [RadarClaimReminderController::class, 'show'])->name('admin.radar.advertisers.claim-reminder');
+        Route::post('advertisers/{advertiser}/claim-reminder', [RadarClaimReminderController::class, 'store'])->name('admin.radar.advertisers.claim-reminder.store');
     });
 
 /*

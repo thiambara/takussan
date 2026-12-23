@@ -95,7 +95,8 @@ class InventoryFicheNommeeTest extends TestCase
     {
         $superAdmin = User::factory()->create();
         $this->materializeRoleProfile($superAdmin, 'super_admin');
-        $personnel = [$this->agent, $this->agencyAdmin($this->agency), $superAdmin];
+        // TCK-3090 (ADR-0144) — hors console, le super-admin ne lit plus la fiche : seul le personnel s'y juge.
+        $personnel = [$this->agent, $this->agencyAdmin($this->agency)];
 
         foreach ([InventoryStatus::PendingSignature, InventoryStatus::Signed] as $status) {
             $this->statut($status);
@@ -114,7 +115,7 @@ class InventoryFicheNommeeTest extends TestCase
             }
         }
 
-        // Ce que l'offre dit est ce que la route fait : le super-admin, à qui elle ne s'offre pas, est refusé.
+        // Le super-admin, qui n'est pas partie, reste refusé à la route.
         $this->statut(InventoryStatus::PendingSignature);
         Sanctum::actingAs($superAdmin);
         $this->postJson("/api/inventories/{$this->inventory->id}/dispute", ['reason' => 'Le sol était rayé.'])->assertForbidden();

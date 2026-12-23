@@ -91,13 +91,14 @@ describe('/app/crm/pipeline — le lien n’élargit aucun accès (TCK-379)', ()
     vi.resetModules();
   });
 
-  for (const role of ['customer', 'tenant', 'service_provider'] as UserRole[]) {
+  // ADR-0144 § 4 — le rôle `super_admin` seul n'ouvre rien dans `/app`.
+  for (const role of ['customer', 'tenant', 'service_provider', 'super_admin'] as UserRole[]) {
     it(`refuse toujours un ${role}`, async () => {
       expect(await ouvrePipeline([role])).toBe('refuse');
     });
   }
 
-  for (const role of ['agent', 'owner', 'agency_admin', 'super_admin'] as UserRole[]) {
+  for (const role of ['agent', 'owner', 'agency_admin'] as UserRole[]) {
     it(`laisse toujours entrer un ${role}`, async () => {
       // Le pendant : un garde qui refuserait TOUT LE MONDE cocherait les trois tests ci-dessus.
       expect(await ouvrePipeline([role])).toBe('rendu');

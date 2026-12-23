@@ -35,6 +35,11 @@ class CreditMovementResource extends BaseResource
                 'starts_at' => $this->iso($this->spotlight->starts_at),
                 'ends_at' => $this->iso($this->spotlight->ends_at),
             ] : null),
+            // TCK-3049 — la console seule : le solde de l'agence après ce mouvement (fenêtre SQL du contrôleur), l'auteur
+            // nommé et l'origine du lot (le détail d'une expiration).
+            'balance_after' => $this->whenHas('balance_after', fn () => (int) $this->balance_after),
+            'actor' => $this->whenLoaded('actor', fn () => $this->actor ? ['id' => $this->actor->id, 'name' => $this->actor->nameWithoutContact()] : null),
+            'lot' => $this->whenLoaded('lot', fn () => $this->lot ? ['id' => $this->lot->id, 'origin' => $this->lot->origin?->value] : null),
             'created_at' => $this->iso($this->created_at),
         ];
     }

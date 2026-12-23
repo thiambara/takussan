@@ -1,0 +1,36 @@
+{
+ "page": "console-f12-observatoire",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "Annonceurs (super-admin)",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Marché",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Marché vide",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Téléphone (lisible)",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Annonceurs (support : piste sans lien)",
+   "sansBureau": null
+  }
+ ]
+}

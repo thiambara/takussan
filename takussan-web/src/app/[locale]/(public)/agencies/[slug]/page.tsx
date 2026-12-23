@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import Image from 'next/image';
 import { BadgeCheck, Building2, Check, Clock, Mail, MapPin, Phone, ShieldCheck, Star, Store } from 'lucide-react';
@@ -19,9 +19,12 @@ import { LogoDeFiche } from '@/components/public/fiche/LogoDeFiche';
 import { EnTeteDeFiche } from '@/components/public/fiche/EnTeteDeFiche';
 import { alternatesPubliques } from '@/lib/alternates';
 import { resumePourMeta } from '@/lib/resume-pour-meta';
+import { LOCALE_OPEN_GRAPH } from '@/lib/partage/locale-open-graph';
 import { isLocale } from '@/i18n/config';
 import { DonneesStructurees } from '@/lib/jsonld';
 import { jsonLdAgence } from '@/lib/jsonld-profil';
+import { jsonLdFilDAriane } from '@/lib/fil-d-ariane';
+import { maillonsDuProfil } from '@/lib/jsonld-liste';
 import { getAgency, type AgencyDto } from '@/lib/queries/public-agency';
 import { chargerPortefeuilleDeFiche } from '@/lib/queries/portefeuille-de-fiche';
 import { delaiDeReponse, initiales } from '@/lib/fiche-publique';
@@ -96,10 +99,14 @@ export async function generateMetadata({ params }: Props) {
     // Canonique + hreflang, dérivés du même chemin (TCK-433). Un profil public n'a pas de
     // variante d'URL à replier ; sans canonique explicite, Next n'en émet simplement aucune.
     alternates: alternatesPubliques(`/agencies/${slug}`, locale),
+    // TCK-3023 — l'image vient d'`opengraph-image.tsx` voisin (nom, note, biens, logo ou photo) ;
+    // cet objet REMPLACE celui du layout public, d'où `type`, `siteName` et `og:locale` reposés.
     openGraph: {
       title,
       description,
-      images: agency.logo_url ? [agency.logo_url] : undefined,
+      type: 'website',
+      siteName: 'Takussan',
+      locale: LOCALE_OPEN_GRAPH[locale],
     },
   };
 }
@@ -172,6 +179,7 @@ export default async function Page({ params, searchParams }: Props) {
   const t = await getTranslations('agency.publicPage');
   const tProfil = await getTranslations('publicProfile');
   const tIndex = await getTranslations('publicProfileIndex');
+  const tFil = await getTranslations('propertyDetail.breadcrumb');
   const { slug } = await params;
   const brutLocale = await getLocale();
   const locale = isLocale(brutLocale) ? brutLocale : 'fr';
@@ -183,6 +191,16 @@ export default async function Page({ params, searchParams }: Props) {
   if (resultat.etat === 'indisponible') return agenceIndisponible();
 
   const agency: AgencyDto = resultat.agence;
+
+  // TCK-3022 (ADR-0141 § 4) — un ancien slug (TCK-1004 permet un changement) mène à la fiche au slug
+  // courant ; `canonical_slug` n'est servi que dans ce cas, et la comparaison au segment garde de
+  // toute boucle. ⚠ 308 et non 301, comme la fiche d'agent (TCK-2519) : c'est le seul code permanent
+  // que Next rende depuis une page ; un 301 exigerait un appel à l'API dans `src/proxy.ts` pour
+  // CHAQUE fiche d'agence servie. Les moteurs traitent les deux à l'identique.
+  if (agency.canonical_slug && agency.canonical_slug !== slug) {
+    permanentRedirect(`/${locale}/agencies/${encodeURIComponent(agency.canonical_slug)}`);
+  }
+
   const stats = agency.stats;
   const reviews = agency.reviews;
   const portefeuille = await chargerPortefeuilleDeFiche({ agency: agency.slug }, (await searchParams) ?? {}, brutLocale);
@@ -362,6 +380,17 @@ export default async function Page({ params, searchParams }: Props) {
         contact ne dépasse pas ce que la page publie déjà.
       */}
       <DonneesStructurees donnees={jsonLdAgence(agency, locale)} />
+      {/* TCK-3020 — accueil → « Agences » (l'onglet de l'annuaire) → le nom affiché en `<h1>`. */}
+      <DonneesStructurees
+        donnees={jsonLdFilDAriane(
+          maillonsDuProfil('/agencies', agency.slug, {
+            accueil: tFil('home'),
+            onglet: tIndex('tabs.agencies'),
+            nom: agency.name,
+          }),
+          locale,
+        )}
+      />
       {/* TCK-2568 — au téléphone, PAS de barre du site : la fiche porte son en-tête (retour et
           partager sur la couverture, `EnTeteDeFiche` ; puis les onglets collés à `top-0`), comme la
           maquette FicheDBiens. La règle centrale (`enTeteAuTelephone`) le dit aussi depuis la vague 3 ;

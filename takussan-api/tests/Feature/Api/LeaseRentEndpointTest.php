@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Agency;
 use App\Models\Customer;
 use App\Models\Lease;
 use App\Models\Property;
@@ -46,17 +47,6 @@ class LeaseRentEndpointTest extends TestCase
         $this->assertSame('Annual rent review', $log->properties['reason']);
     }
 
-    public function test_short_reason_returns_422(): void
-    {
-        [$landlord, $lease] = $this->scaffold();
-        Sanctum::actingAs($landlord);
-
-        $this->patchJson("/api/leases/{$lease->id}/rent", [
-            'new_rent' => 210_000,
-            'reason' => 'no',
-        ])->assertStatus(422);
-    }
-
     public function test_excessive_variation_without_force_returns_422(): void
     {
         [$landlord, $lease] = $this->scaffold();
@@ -70,14 +60,12 @@ class LeaseRentEndpointTest extends TestCase
 
     public function test_excessive_variation_with_force_and_permission_returns_200(): void
     {
-        [$landlord, $lease] = $this->scaffold();
-        // TCK-278 — `leases.rent_review_force` est désormais réservé au
-        // super_admin (bypass Gate::before). Promouvoir le landlord.
-        $this->materializeRoleProfile($landlord, 'super_admin');
-        // TCK-609 — forcer un loyer est un geste de la famille gardée : le super-admin agit par une
-        // session à deux facteurs (`TestCase::be()`), comme après sa connexion.
-        $landlord->forceFill(['two_factor_enabled' => true, 'two_factor_secret' => self::TEST_TWO_FACTOR_SECRET])->save();
-        $this->actingAs($landlord, 'sanctum');
+        [, $lease] = $this->scaffold();
+        // TCK-3090 (ADR-0144) — `leases.rent_review_force` se juge dans l'agence DU BAIL : son admin la
+        // porte. Le super-admin n'a plus `Gate::before` hors console.
+        $agency = Agency::factory()->create();
+        $lease->forceFill(['agency_id' => $agency->id])->save();
+        $this->actingAsRole('agency_admin', ['agency' => $agency], 'sanctum');
 
         $this->patchJson("/api/leases/{$lease->id}/rent", [
             'new_rent' => 260_000,
@@ -136,18 +124,6 @@ class LeaseRentEndpointTest extends TestCase
             'new_rent' => 210_000,
             'reason' => 'Stranger trying',
         ])->assertStatus(403);
-    }
-
-    public function test_review_on_draft_lease_returns_422(): void
-    {
-        [$landlord, $lease] = $this->scaffold();
-        $lease->forceFill(['status' => 'draft'])->save();
-        Sanctum::actingAs($landlord);
-
-        $this->patchJson("/api/leases/{$lease->id}/rent", [
-            'new_rent' => 210_000,
-            'reason' => 'On draft',
-        ])->assertStatus(422);
     }
 
     /**

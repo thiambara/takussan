@@ -67,7 +67,7 @@ class TagModerationSearchTest extends TestCase
     }
 
     /**
-     * La page catalogue du super-admin renomme par `PATCH /api/tags/{id}` (`TagController`), pas
+     * La page catalogue du super-admin renomme par `PUT /api/admin/tags/{id}` (`TagController`), pas
      * par la file de modération : même effet attendu sur l'index (re-vérification 3 du lot D).
      */
     public function test_un_renommage_par_le_catalogue_reindexe_aussi(): void
@@ -78,7 +78,7 @@ class TagModerationSearchTest extends TestCase
         $this->indexProperties();
         $this->assertSame($biens, $this->biensEquipesDe('Piscinne'));
 
-        $this->patchJson("/api/tags/{$tag->id}", ['name' => 'Piscine chauffée'])->assertOk();
+        $this->putJson("/api/admin/tags/{$tag->id}", ['name' => 'Piscine chauffée'])->assertOk();
         $this->waitForMeilisearch();
 
         $this->assertSame($biens, $this->biensEquipesDe('Piscine chauffée'));
@@ -91,7 +91,7 @@ class TagModerationSearchTest extends TestCase
         Tag::factory()->create(['name' => 'Jacuzzi', 'type' => TagType::Amenity]);
         $tag = Tag::factory()->create(['name' => 'Jacuzi', 'type' => TagType::Amenity]);
 
-        $this->patchJson("/api/tags/{$tag->id}", ['name' => 'JACUZZI'])->assertStatus(409);
+        $this->putJson("/api/admin/tags/{$tag->id}", ['name' => 'JACUZZI'])->assertStatus(409);
         $this->assertSame('Jacuzi', $tag->refresh()->name);
     }
 

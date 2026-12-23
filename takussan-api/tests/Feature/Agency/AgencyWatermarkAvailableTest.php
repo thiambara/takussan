@@ -21,7 +21,8 @@ class AgencyWatermarkAvailableTest extends TestCase
     private function lireLAgence(): array
     {
         $agence = Agency::factory()->create();
-        $this->actingAsRole('super_admin');
+        // ADR-0144 — l'écran de configuration est celui de l'admin de l'agence.
+        $this->actingAsRole('agency_admin', ['agency' => $agence]);
 
         return $this->getJson("/api/agencies/{$agence->id}")->assertOk()->json('data');
     }

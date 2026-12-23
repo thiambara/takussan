@@ -8,6 +8,7 @@ import {
   PRIMITIVES_DE_L_APP,
   OMBRES,
   POINTS_DE_RUPTURE,
+  PORTEE_DE_LA_CONSOLE,
   TAILLES_DE_TEXTE,
   TAILLES_FIXES,
 } from "./jetons-de-l-app"
@@ -20,19 +21,21 @@ import {
  * rend `h-11` seul, la hauteur de l'appelant l'emporte sur celle de la portée `/app`.
  * TCK-2687 — et ceux des primitives (`PRIMITIVES_DE_L_APP`) : le repli de l'avatar.
  * TCK-2690 — et le bord/la piste des contrôles neufs (`controle-vide`), le rayon de la case (`rounded-case`).
+ * ADR-0142 (amendement du 2026-12-03) — et ceux de la portée de la console (`PORTEE_DE_LA_CONSOLE`).
  */
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: [...Object.keys(TAILLES_DE_TEXTE), ...DENSITE_DE_L_APP.text, ...PRIMITIVES_DE_L_APP.text],
-      tracking: [...ESPACEMENTS_DE_LETTRES],
-      spacing: [...TAILLES_FIXES, ...DENSITE_DE_L_APP.spacing, ...PRIMITIVES_DE_L_APP.spacing],
+      text: [...Object.keys(TAILLES_DE_TEXTE), ...DENSITE_DE_L_APP.text, ...PRIMITIVES_DE_L_APP.text, ...PORTEE_DE_LA_CONSOLE.text],
+      tracking: [...ESPACEMENTS_DE_LETTRES, ...PORTEE_DE_LA_CONSOLE.tracking],
+      spacing: [...TAILLES_FIXES, ...DENSITE_DE_L_APP.spacing, ...PRIMITIVES_DE_L_APP.spacing, ...PORTEE_DE_LA_CONSOLE.spacing],
       shadow: [...OMBRES],
       breakpoint: [...POINTS_DE_RUPTURE],
-      radius: [...DENSITE_DE_L_APP.radius, ...PRIMITIVES_DE_L_APP.radius],
-      leading: [...DENSITE_DE_L_APP.leading],
-      color: [...DENSITE_DE_L_APP.color, ...PRIMITIVES_DE_L_APP.color],
-      "font-weight": [...DENSITE_DE_L_APP["font-weight"]],
+      radius: [...DENSITE_DE_L_APP.radius, ...PRIMITIVES_DE_L_APP.radius, ...PORTEE_DE_LA_CONSOLE.radius],
+      leading: [...DENSITE_DE_L_APP.leading, ...PORTEE_DE_LA_CONSOLE.leading],
+      blur: [...PORTEE_DE_LA_CONSOLE.blur],
+      color: [...DENSITE_DE_L_APP.color, ...PRIMITIVES_DE_L_APP.color, ...PORTEE_DE_LA_CONSOLE.color],
+      "font-weight": [...DENSITE_DE_L_APP["font-weight"], ...PORTEE_DE_LA_CONSOLE["font-weight"]],
     },
   },
 })

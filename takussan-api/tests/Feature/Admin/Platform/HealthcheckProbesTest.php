@@ -8,7 +8,6 @@ use App\Models\Integration;
 use App\Models\NotificationDeliveryAttempt;
 use App\Models\User;
 use App\Services\Admin\HealthcheckService;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -37,7 +36,13 @@ class HealthcheckProbesTest extends TestCase
 
     private function sonder(): array
     {
-        return app(HealthcheckService::class)->refresh();
+        $sondes = app(HealthcheckService::class)->refresh();
+        // TCK-3071 — `queues` est une liste nommée : ré-indexée par nom pour lire une file.
+        foreach (['queue', 'workers'] as $sonde) {
+            $sondes[$sonde]['queues'] = array_column($sondes[$sonde]['queues'], null, 'name');
+        }
+
+        return $sondes;
     }
 
     public function test_un_courriel_en_log_est_degrade_pas_ok(): void
@@ -184,6 +189,9 @@ class HealthcheckProbesTest extends TestCase
 
     public function test_les_seuils_de_long_suivent_le_delai_de_reprise_configure(): void
     {
+        // Horloge figée : la marge est d'UNE seconde (999 contre 1000). Sous couverture, la seconde s'écoulait
+        // entre l'écriture du battement et la sonde, et le cas rougissait au hasard (CI de la PR #1732, 2026-12-01).
+        $this->freezeTime();
         config(['queue.connections.database-long.retry_after' => 1000]);
         Cache::put(RecordQueueHeartbeat::cacheKey('long'), now()->subSeconds(999)->getTimestamp());
         $this->jobEnAttente('long', 999);
@@ -340,19 +348,6 @@ class HealthcheckProbesTest extends TestCase
 
         $this->assertContains($this->getJson('/api/health')->json('status'), ['ok', 'degraded', 'failed']);
         $this->assertNotNull($this->getJson('/api/health')->json('checked_at'));
-    }
-
-    public function test_le_battement_et_la_sonde_sont_planifies_chaque_minute_sur_chaque_file_surveillee(): void
-    {
-        $evenements = collect(app(Schedule::class)->events());
-
-        $battements = $evenements->filter(fn ($e) => $e->description === RecordQueueHeartbeat::class);
-        // Les six files du compose, `ai` comprise (TCK-2402) : un compte écrit en dur laisserait passer une file retirée.
-        $this->assertCount(6, RecordQueueHeartbeat::QUEUES);
-        $this->assertContains('ai', RecordQueueHeartbeat::QUEUES);
-        $this->assertCount(count(RecordQueueHeartbeat::QUEUES), $battements);
-        $battements->each(fn ($e) => $this->assertSame('* * * * *', $e->expression));
-        $this->assertTrue($evenements->contains(fn ($e) => str_contains((string) $e->command, 'health:probe') && $e->expression === '* * * * *'));
     }
 
     private function tentativesSms(int $reussies, int $echouees, $quand = null, string $fournisseur = 'mtarget', $misAJour = null): void

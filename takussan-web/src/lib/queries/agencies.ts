@@ -22,6 +22,8 @@ export const AGENCY_ADMIN_FIELDS = [
   // TCK-2576 — le numéro WhatsApp de l'agence, saisi dans « Identité et contact ».
   'phone_whatsapp',
   'website',
+  // TCK-3033 — le profil Google Business, saisi dans « Identité et contact ».
+  'google_business_url',
   'commission_rate',
   'status',
   // TCK-248 / TCK-256 — `kind` gates owner-invitation features in /app/owners.

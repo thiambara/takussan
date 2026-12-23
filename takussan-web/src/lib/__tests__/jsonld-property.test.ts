@@ -191,3 +191,83 @@ describe('jsonLdRealEstateListing', () => {
     expect(entite).not.toHaveProperty('numberOfBedrooms');
   });
 });
+
+/** TCK-3020 — l'annonce enrichie : toutes les photos, la disponibilité, le vendeur affiché. */
+describe('jsonLdRealEstateListing — TCK-3020', () => {
+  function photo(n: number) {
+    return {
+      id: n,
+      thumbnail: `https://media.exemple.test/${n}-t.webp`,
+      preview: `https://media.exemple.test/${n}-p.webp`,
+      full: `https://media.exemple.test/${n}-f.webp`,
+      original: `https://media.exemple.test/${n}-o.jpg`,
+      order: n,
+    };
+  }
+
+  it('`image` = les photos de la galerie, dans son ordre, en taille `full`, au plus 10', () => {
+    const photos = Array.from({ length: 12 }, (_, i) => photo(i + 1));
+    const image = mainEntity(bien({ photos })).image as string[];
+
+    expect(image).toHaveLength(10);
+    expect(image[0]).toBe('https://media.exemple.test/1-f.webp');
+    expect(image[9]).toBe('https://media.exemple.test/10-f.webp');
+    // Jamais le fichier source : `original` n'est pas une image publique (TCK-106).
+    expect(JSON.stringify(image)).not.toContain('-o.jpg');
+  });
+
+  it('sans photo, `image` retombe sur la photo principale ; sans rien, la clé est absente', () => {
+    expect(mainEntity(bien({ photos: [], main_photo_url: 'https://media.exemple.test/m.webp' })).image).toEqual([
+      'https://media.exemple.test/m.webp',
+    ]);
+    expect(mainEntity(bien({ photos: [], main_photo_url: null }))).not.toHaveProperty('image');
+  });
+
+  it.each([
+    ['available', 'https://schema.org/InStock'],
+    ['published', 'https://schema.org/InStock'],
+    ['sold', 'https://schema.org/SoldOut'],
+    ['rented', 'https://schema.org/OutOfStock'],
+  ])('`availability` dérive du statut « %s »', (status, attendu) => {
+    expect(offer(bien({ status })).availability).toBe(attendu);
+  });
+
+  it.each([['pending'], [null], ['statut-inconnu']])(
+    'un statut sans équivalent sûr (« %s ») n’émet AUCUNE disponibilité — jamais une constante',
+    (status) => {
+      expect(offer(bien({ status }))).not.toHaveProperty('availability');
+    },
+  );
+
+  it('vendeur = l’agence affichée, avec l’URL de sa fiche', () => {
+    const agency = { id: 3, name: 'Dakar Immo', slug: 'dakar-immo', logo_url: null, verified: true, rating: null };
+    expect(offer(bien({ agency })).seller).toEqual({
+      '@type': 'RealEstateAgent',
+      name: 'Dakar Immo',
+      url: 'https://www.takussan.com/fr/agencies/dakar-immo'.replace('https://www.takussan.com', origine()),
+    });
+  });
+
+  it('un espace « individual » n’a pas de fiche d’agence : le vendeur est la personne de contact', () => {
+    const agency = {
+      id: 3, name: 'Espace de Fatou', slug: 'espace-fatou', logo_url: null, verified: false, rating: null,
+      kind: 'individual' as const,
+    };
+    const contact = { id: 9, name: 'Fatou Diop', slug: 'fatou-diop', avatar_url: null, is_agent: true, member_since: null };
+    expect(offer(bien({ agency, primary_contact: contact })).seller).toEqual({
+      '@type': 'RealEstateAgent',
+      name: 'Fatou Diop',
+      url: `${origine()}/fr/agents/fatou-diop`,
+    });
+  });
+
+  it('sans agence, un particulier est une `Person`, sans URL quand il n’a pas de fiche — jamais de téléphone', () => {
+    const owner = { id: 1, name: 'Awa', avatar_url: null, is_agent: false, member_since: null, has_phone: true };
+    const seller = offer(bien({ agency: null, primary_contact: null, owner })).seller as Noeud;
+    expect(seller).toEqual({ '@type': 'Person', name: 'Awa' });
+  });
+});
+
+function origine(): string {
+  return new URL(jsonLdRealEstateListing(bien(), 'fr').url as string).origin;
+}

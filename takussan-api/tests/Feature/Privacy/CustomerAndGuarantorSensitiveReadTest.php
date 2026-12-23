@@ -18,9 +18,9 @@ use Tests\Support\SessionsDImpersonation;
 
 /**
  * TCK-955 (ADR-0070 § 5 et 6, amendé le 2026-10-19) — la pièce du client, et la pièce et le revenu
- * de la caution, se lisent en clair par une route dédiée : l'admin de l'agence du sujet (et le
- * super-admin, par `Gate::before`), sous step-up, journalisée ; jamais l'agent, le bailleur ni une
- * session d'impersonation.
+ * de la caution, se lisent en clair par une route dédiée : l'admin de l'agence du sujet, sous step-up,
+ * journalisée ; jamais l'agent, le bailleur, une session d'impersonation, ni le super-admin hors de la
+ * console (ADR-0144).
  */
 class CustomerAndGuarantorSensitiveReadTest extends ApiTestCase
 {
@@ -123,19 +123,19 @@ class CustomerAndGuarantorSensitiveReadTest extends ApiTestCase
         $this->assertSame(0, $this->lignes());
     }
 
-    /** AC3, amendement d'ADR-0070 — le super-admin lit sous step-up, client sans agence compris, et c'est journalisé. */
-    public function test_le_super_admin_lit_par_gate_before_et_c_est_journalise(): void
+    /**
+     * AC3, amendé par ADR-0144 — hors de la console, le super-admin ne lit pas les pièces sensibles d'un
+     * client ni d'une caution, même sous step-up ; rien n'est journalisé.
+     */
+    public function test_le_super_admin_hors_console_ne_lit_pas_et_rien_n_est_journalise(): void
     {
         $sansAgence = Customer::factory()->create(['agency_id' => null, 'id_number' => 'X-1']);
         $superAdmin = $this->apiActingAsRole('super_admin');
 
-        $this->comme($superAdmin)->getJson("/api/customers/{$sansAgence->id}/sensitive")
-            ->assertOk()->assertJsonPath('data.id_number', 'X-1');
-        $this->getJson("/api/guarantors/{$this->caution->id}/sensitive")
-            ->assertOk()->assertJsonPath('data.id_number', self::NUMERO_CAUTION);
+        $this->comme($superAdmin)->getJson("/api/customers/{$sansAgence->id}/sensitive")->assertForbidden();
+        $this->getJson("/api/guarantors/{$this->caution->id}/sensitive")->assertForbidden();
 
-        $this->assertSame(1, $this->lignes(PersonalDataAccessLogger::SURFACE_CUSTOMER_SENSITIVE));
-        $this->assertSame(1, $this->lignes(PersonalDataAccessLogger::SURFACE_GUARANTOR_SENSITIVE));
+        $this->assertSame(0, $this->lignes());
     }
 
     /** AC4 — la caution : mêmes règles, revenu en nombre, ligne rattachée à l'agence validée. */

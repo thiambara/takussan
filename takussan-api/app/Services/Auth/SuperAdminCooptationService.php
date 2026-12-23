@@ -310,6 +310,79 @@ class SuperAdminCooptationService
     }
 
     /**
+     * TCK-3081 (ADR-0047, amendement du 2026-12-03) — changer le niveau d'un opérateur ACTIF, en place : le
+     * même `PlatformProfile`, ni retrait, ni invitation, ni jeton supprimé (les gestes se lisent par requête,
+     * l'effet est immédiat). `granted_by_id` et `granted_at` gardent le coopteur d'origine.
+     *
+     * Sous le verrou du retrait ({@see self::revokeOperator()}) : deux descentes concurrentes des deux derniers
+     * `super_admin` se sérialisent, et la seconde ne trouve plus qu'une ligne.
+     */
+    public function changeLevel(User $actor, User $target, PlatformProfileLevel $level, string $reason): PlatformProfile
+    {
+        abort_code_if((int) $actor->id === (int) $target->id, 422, 'platform.operator_self_level');
+
+        [$profile, $from] = DB::transaction(function () use ($actor, $target, $level, $reason): array {
+            $actifs = PlatformProfile::query()
+                ->active()
+                ->where('level', PlatformProfileLevel::SuperAdmin->value)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            /** @var PlatformProfile|null $profile */
+            $profile = PlatformProfile::query()
+                ->where('user_id', $target->id)
+                ->lockForUpdate()
+                ->first();
+            abort_code_if($profile === null || ! $profile->isActive(), 404, 'platform.operator_not_found');
+            abort_code_if($profile->level === $level, 422, 'platform.operator_level_unchanged');
+            // Même ordre que le retrait : deux descentes croisées des deux derniers `super_admin`, la seconde relit
+            // sous le verrou et ne trouve plus qu'une ligne.
+            abort_code_if(
+                $profile->level === PlatformProfileLevel::SuperAdmin && $actifs->count() <= 1,
+                422,
+                'platform.last_super_admin',
+            );
+            // L'acteur n'agit que s'il est encore, sous verrou, un `super_admin` actif (retrait ou descente croisés).
+            abort_code_unless($actifs->contains('user_id', $actor->id), 403, 'platform.ability_missing');
+
+            $from = $profile->level;
+            $profile->forceFill(['level' => $level])->save();
+
+            activity('User')
+                ->performedOn($target)
+                ->causedBy($actor)
+                ->withProperties([
+                    'from' => $from->value,
+                    'to' => $level->value,
+                    'reason' => $reason,
+                ])
+                ->event('super_admin_operator_level_changed')
+                ->log('super_admin_operator_level_changed');
+
+            return [$profile, $from];
+        });
+
+        // Un `super_admin` descendu n'a plus le geste qui a ouvert ses impersonations : elles se ferment, et
+        // leurs cibles en sont prévenues (ADR-0055 § 4).
+        if ($from === PlatformProfileLevel::SuperAdmin) {
+            app(ImpersonationService::class)->closeForOperator($target, ImpersonationEndReason::OperatorLevelChanged);
+        }
+
+        $operateur = trim($target->first_name.' '.$target->last_name) ?: (string) $target->email;
+        foreach ($this->otherSuperAdmins($actor) as $pair) {
+            app(NotificationService::class)->send($pair, NotificationCode::PlatformOperatorLevelChanged, [
+                'operator' => $operateur,
+                'from' => $from->value,
+                'to' => $level->value,
+                'reason' => $reason,
+            ]);
+        }
+
+        return $profile;
+    }
+
+    /**
      * TCK-600 — les opérateurs ACTIFS, tout niveau : ce que la console liste et peut retirer.
      *
      * @return Collection<int, User>
@@ -317,7 +390,8 @@ class SuperAdminCooptationService
     public function operators(): Collection
     {
         return User::query()
-            ->with(['platformProfile' => fn ($q) => $q->whereNull('revoked_at')])
+            // TCK-3081 — le coopteur, pour l'index (`granted_by`).
+            ->with(['platformProfile' => fn ($q) => $q->whereNull('revoked_at'), 'platformProfile.grantedBy'])
             ->whereHas('platformProfile', fn ($q) => $q->whereNull('revoked_at'))
             ->get();
     }
@@ -421,8 +495,8 @@ class SuperAdminCooptationService
 
     /**
      * Throws 409 if the target email already maps to a User holding an ACTIVE
-     * platform profile, of any level (TCK-600 : changer le niveau d'un opérateur
-     * actif = le retirer puis le recoopter, ADR-0047). A user that is *invited
+     * platform profile, of any level (TCK-600 ; TCK-3081 : le niveau d'un opérateur
+     * actif se change en place, `changeLevel()`, ADR-0047 amendé). A user that is *invited
      * but not yet confirmed* is fine — they'll accept under the same flow.
      */
     protected function assertTargetIsNotAlreadySuperAdmin(string $email): void

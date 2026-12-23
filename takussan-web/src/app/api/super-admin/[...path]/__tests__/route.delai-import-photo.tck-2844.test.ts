@@ -36,6 +36,18 @@ describe('BFF super-admin — délai de l’import d’une photo de quartier', (
     expect(options.delaiMs).toBe(DELAI_RELAIS_FICHIER_MS);
   });
 
+  // TCK-3027 — le brouillon d'un texte de lieu appelle un modèle dans la requête (budget de 40 s).
+  it('le brouillon d’un texte de lieu attend le délai des fichiers ; sa publication, non', async () => {
+    await POST(requete('places/neighborhood/41/texts/fr/draft'), ctx(['places', 'neighborhood', '41', 'texts', 'fr', 'draft']));
+    const [, chemin, options] = relayer.mock.calls[0] as unknown as [unknown, string, { delaiMs?: number }];
+    expect(chemin).toBe('/admin/places/neighborhood/41/texts/fr/draft');
+    expect(options.delaiMs).toBe(DELAI_RELAIS_FICHIER_MS);
+
+    await POST(requete('places/neighborhood/41/texts/fr/publish'), ctx(['places', 'neighborhood', '41', 'texts', 'fr', 'publish']));
+    const [, , suite] = relayer.mock.calls[1] as unknown as [unknown, string, { delaiMs?: number }];
+    expect(suite.delaiMs).toBeUndefined();
+  });
+
   it('une autre écriture du référentiel garde le délai par défaut', async () => {
     await POST(requete('geo/neighborhoods/41/approve'), ctx(['geo', 'neighborhoods', '41', 'approve']));
     const [, , options] = relayer.mock.calls[0] as unknown as [unknown, string, { delaiMs?: number }];

@@ -22,6 +22,13 @@ const PUBLICATION_DU_RADAR = /^radar\/advertisers\/\d+\/publish(-mandate)?$/;
 const IMPORT_DE_PHOTO_DE_QUARTIER = /^geo\/neighborhoods\/\d+\/cover\/import$/;
 
 /**
+ * TCK-3027 (ADR-0141 § 5) — le brouillon d'un texte de lieu appelle un modèle DANS la requête, sous un budget de
+ * 40 s partagé entre les maillons (`PlaceTextDraft::REQUEST_BUDGET_SECONDS`) : au-delà des 30 s du relais, la
+ * réponse se perdrait alors que l'API enregistre le brouillon. Même délai que l'import d'une photo.
+ */
+const BROUILLON_DE_TEXTE_DE_LIEU = /^places\/(city|neighborhood)\/\d+\/texts\/(fr|en)\/draft$/;
+
+/**
  * TCK-145 — Same-origin proxy for the super-admin namespace. Forwards every
  * request to the backend at `/api/admin/<path>` with the auth bearer pulled
  * from the httpOnly cookie. Lives behind the `/super-admin/*` URL space on
@@ -52,7 +59,7 @@ async function forward(request: NextRequest, segments: string[]): Promise<NextRe
     jeton: token,
     enTetes,
     accepteDeLaRequete: true,
-    ...(request.method === 'POST' && (PUBLICATION_DU_RADAR.test(chemin) || IMPORT_DE_PHOTO_DE_QUARTIER.test(chemin))
+    ...(request.method === 'POST' && (PUBLICATION_DU_RADAR.test(chemin) || IMPORT_DE_PHOTO_DE_QUARTIER.test(chemin) || BROUILLON_DE_TEXTE_DE_LIEU.test(chemin))
       ? { delaiMs: DELAI_RELAIS_FICHIER_MS }
       : {}),
   });

@@ -26,6 +26,9 @@ class CreditLotResource extends BaseResource
             'reason' => $this->whenHas('reason'),
             'created_at' => $this->whenHas('created_at', fn () => $this->iso($this->created_at)),
             'state' => $this->whenHas('state'),
+            // TCK-3049 — la console (`GET admin/credit-wallets/{agency}`) seule : `state` y vaut `active` | `consumed` |
+            // `expired`, et `expired_credits` dit les crédits perdus à l'expiration.
+            'expired_credits' => $this->whenHas('expired_credits', fn () => (int) $this->expired_credits),
         ];
     }
 }

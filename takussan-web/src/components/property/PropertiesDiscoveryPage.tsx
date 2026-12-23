@@ -27,6 +27,7 @@ import { CLES_DE_RECHERCHE, type SearchFilters } from '@/types/search';
 import { CARD_SIZES_SEARCH_GRID } from '@/components/property/card-image-sizes';
 import { ArriveeSponsorisee } from '@/components/boost/arrivee-sponsorisee';
 import { useEmplacementAffiche } from '@/components/boost/impressions-affichees';
+import { useDeclarationDeRecherche } from '@/components/search/journal-de-recherche';
 import { badgeDe, lireEmplacements, placementDe } from '@/components/boost/lecture-recherche';
 import { CONTENU_PRINCIPAL_ID } from '@/components/shared/contenu-principal';
 import { LienLocalise } from '@/components/shared/LienLocalise';
@@ -305,6 +306,9 @@ export function PropertiesDiscoveryPage({ titre, graine = null, liensDeLieu = nu
 
   const properties = data?.data ?? [];
   const meta = data?.meta;
+  // TCK-3019 (ADR-0088 § 8) — la recherche affichée se déclare au journal par le jeton de sa réponse,
+  // qu'elle vienne de la graine du serveur ou d'un appel du client (une fois par document et par jeton).
+  useDeclarationDeRecherche(error ? null : meta?.journal);
   // TCK-2499 — « Voir N biens de plus » : les pages suivantes de la requête AFFICHÉE.
   const suite = useSuiteDeLaListe(error ? null : data, cleDesResultats);
   // TCK-2500 — la suite des cartes, page après page : chaque page insère SES emplacements à la

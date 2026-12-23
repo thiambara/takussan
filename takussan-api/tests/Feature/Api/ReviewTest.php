@@ -6,6 +6,7 @@ use App\Models\Agency;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Enums\BookingStatus;
+use App\Models\Lease;
 use App\Models\Property;
 use App\Models\Review;
 use App\Models\User;
@@ -87,9 +88,13 @@ class ReviewTest extends TestCase
             'customer_id' => $customer->id,
             'status' => BookingStatus::Completed,
         ]);
-        $super = User::factory()->withTwoFactor()->create();
-        $this->materializeRoleProfile($super, 'super_admin');
+        // L'avis d'agence demande un bail dans l'agence (ADR-0144 : le super-admin n'en est plus dispensé dans /app).
         $agency = Agency::factory()->create();
+        Lease::factory()->create([
+            'agency_id' => $agency->id,
+            'property_id' => Property::factory()->create(['agency_id' => $agency->id])->id,
+            'tenant_id' => $customer->id,
+        ]);
 
         $locked = [];
         DB::listen(function ($query) use (&$locked): void {
@@ -101,7 +106,6 @@ class ReviewTest extends TestCase
 
         Sanctum::actingAs($user);
         $this->postJson("/api/properties/{$property->id}/reviews", ['rating' => 4])->assertCreated();
-        Sanctum::actingAs($super);
         $this->postJson("/api/agencies/{$agency->id}/reviews", ['rating' => 4])->assertCreated();
 
         $this->assertSame(['properties', 'agencies'], $locked);
@@ -145,9 +149,14 @@ class ReviewTest extends TestCase
     public function test_admin_can_approve_review(): void
     {
         $agency = Agency::factory()->create();
-        $admin = User::factory()->withTwoFactor()->create(['agency_id' => $agency->id]);
-        $this->materializeRoleProfile($admin, 'super_admin');
-        $review = Review::factory()->create(['is_approved' => false]);
+        $admin = User::factory()->withTwoFactor()->create();
+        $this->materializeRoleProfile($admin, 'agency_admin', $agency);
+        $review = Review::factory()->create([
+            'reviewable_type' => Property::class,
+            'reviewable_id' => Property::factory()->create(['agency_id' => $agency->id])->id,
+            'agency_id' => $agency->id,
+            'is_approved' => false,
+        ]);
 
         Sanctum::actingAs($admin);
 

@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Base\Controller;
 use App\Http\Requests\Admin\GeoMergeRequest;
 use App\Http\Requests\Admin\GeoRenameRequest;
-use App\Models\Enums\ReferentialStatus;
 use App\Models\GeoNeighborhood;
+use App\Models\Property;
+use App\Services\Geo\EtatEditorialDesQuartiers;
 use App\Services\Geo\GeoNeighborhoodModeration;
-use App\Services\Geo\GeoNeighborhoodResolver;
+use App\Services\Geo\QuartiersProches;
+use App\Services\Places\SlugPublicDeLieu;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
+use Spatie\QueryBuilder\AllowedFilter;
 
 /**
  * TCK-633 (AC5) — la file des quartiers proposés. Les routes sont sous `admin/` et le middleware
@@ -29,48 +32,62 @@ class GeoNeighborhoodAdminController extends Controller
             ->with(['city.region', 'createdBy', 'media'])
             ->withCount('addresses');
 
-        $paginator = GeoNeighborhood::buildQuery($base, $request)->defaultSort('-created_at')->paginate();
-        $proches = $this->prochesApprouves($paginator->getCollection());
+        // TCK-3056 — « sans photo », « sans texte » : la définition du résumé, pas une seconde.
+        $paginator = GeoNeighborhood::buildQuery($base, $request, [
+            AllowedFilter::callback('photo', fn (Builder $q, mixed $v) => $v === 'none' ? EtatEditorialDesQuartiers::sansPhoto($q) : null),
+            AllowedFilter::callback('text', fn (Builder $q, mixed $v) => $v === 'none' ? EtatEditorialDesQuartiers::sansTexte($q) : null),
+        ])->defaultSort('-created_at')->paginate();
+        $lignes = $paginator->getCollection();
+        $proches = QuartiersProches::pour($lignes);
+        $textes = EtatEditorialDesQuartiers::textes($lignes->map(fn (GeoNeighborhood $q) => (int) $q->id)->values()->all());
 
-        return $this->paginated($paginator, $paginator->getCollection()->map(fn (GeoNeighborhood $q) => $this->ligne($q) + [
+        $ville = $request->input('filter.geo_city_id');
+
+        return $this->paginated($paginator, $lignes->map(fn (GeoNeighborhood $q) => $this->ligne($q) + [
             'similar' => $proches[$q->id] ?? [],
-        ])->values());
+            // TCK-3056 — ce qui manque à sa page publique.
+            'photo' => EtatEditorialDesQuartiers::photo($q),
+            'text' => $textes[$q->id],
+        ])->values(), [
+            // TCK-3056 — la ville entière, jamais la page : « 48 quartiers à Dakar · 19 sans texte ».
+            'summary' => EtatEditorialDesQuartiers::resume(is_numeric($ville) ? (int) $ville : null),
+        ]);
     }
 
     /**
-     * TCK-788 (P17.02) — pour chaque proposition de la page, les quartiers APPROUVÉS de sa ville dont
-     * la clé repliée sans accents ni ponctuation coïncide : le double probable, à fusionner. Le
-     * résolveur, lui, garde les accents (ADR-0062 § 1) ; c'est ici seulement qu'on les ignore.
-     * Une requête pour la page, et non une par ligne.
-     *
-     * @param  Collection<int, GeoNeighborhood>  $lignes
-     * @return array<int, list<array{id: int, name: string}>>
+     * TCK-3056 — la fiche d'un quartier : identité, usage, photo, état des textes, dernières annonces et
+     * chemin de sa page publique.
      */
-    private function prochesApprouves(Collection $lignes): array
+    public function show(GeoNeighborhood $neighborhood, SlugPublicDeLieu $slugs): JsonResponse
     {
-        $propositions = $lignes->filter(fn (GeoNeighborhood $q) => $q->status === ReferentialStatus::Pending);
-        if ($propositions->isEmpty()) {
-            return [];
-        }
+        $q = $neighborhood;
+        $photo = $q->getFirstMedia('cover');
+        $biens = fn () => Property::query()->whereHas('address', fn (Builder $a) => $a->where('geo_neighborhood_id', $q->id));
 
-        $parVille = GeoNeighborhood::query()
-            ->whereIn('geo_city_id', $propositions->pluck('geo_city_id')->unique()->values())
-            ->where('status', ReferentialStatus::Approved)
-            ->whereNull('merged_into_id')
-            // TCK-1119 (P87.03) — l'ordre ICU du référentiel public.
-            ->orderByRaw('name COLLATE "und-x-icu"')
-            ->get(['id', 'geo_city_id', 'name'])
-            ->groupBy(fn (GeoNeighborhood $q) => $q->geo_city_id.'|'.GeoNeighborhoodResolver::cleSansAccents($q->name));
+        $derniers = $biens()
+            ->with('agency:id,name')
+            ->latest('created_at')
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get(['id', 'title', 'reference_number', 'agency_id', 'created_at']);
 
-        $proches = [];
-        foreach ($propositions as $q) {
-            $proches[$q->id] = ($parVille[$q->geo_city_id.'|'.GeoNeighborhoodResolver::cleSansAccents($q->name)] ?? collect())
-                ->map(fn (GeoNeighborhood $a) => ['id' => (int) $a->id, 'name' => $a->name])
-                ->values()
-                ->all();
-        }
-
-        return $proches;
+        return $this->json(['data' => $this->ligne($q) + [
+            'properties_count' => $biens()->count(),
+            'photo' => [
+                'state' => EtatEditorialDesQuartiers::photo($q),
+                'url' => $photo?->getUrl('display'),
+                'added_at' => $this->instant($photo?->created_at),
+            ],
+            'text' => EtatEditorialDesQuartiers::textes([(int) $q->id])[$q->id],
+            'latest_properties' => $derniers->map(fn (Property $p) => [
+                'id' => $p->id,
+                'title' => $p->title,
+                'reference' => $p->reference_number,
+                'agency' => $p->agency !== null ? ['id' => $p->agency->id, 'name' => $p->agency->name] : null,
+                'created_at' => $this->instant($p->created_at),
+            ])->values(),
+            'public_path' => '/places/'.$slugs->deLaVille($q->city).'/'.$slugs->duQuartier($q),
+        ]]);
     }
 
     public function approve(Request $request, GeoNeighborhood $neighborhood): JsonResponse

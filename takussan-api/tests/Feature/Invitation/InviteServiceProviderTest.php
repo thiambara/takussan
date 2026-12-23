@@ -252,48 +252,6 @@ class InviteServiceProviderTest extends TestCase
         ])->assertStatus(201);
     }
 
-    public function test_resend_works_via_generic_invitation_endpoint(): void
-    {
-        Mail::fake();
-        [$agency] = $this->standardAgencyWithAdmin();
-
-        $this->postJson("/api/agencies/{$agency->id}/service-providers/invite", [
-            'email' => 'resend@example.com',
-            'first_name' => 'A',
-            'last_name' => 'B',
-        ])->assertStatus(201);
-
-        $invitation = Invitation::query()->where('email', 'resend@example.com')->firstOrFail();
-        $originalToken = $invitation->token;
-
-        $this->postJson("/api/invitations/{$invitation->id}/resend")->assertStatus(200);
-
-        $invitation->refresh();
-        $this->assertNotSame($originalToken, $invitation->token);
-        Mail::assertSent(
-            InvitationMailable::class,
-            fn (InvitationMailable $m) => $m->hasTo('resend@example.com'),
-        );
-    }
-
-    public function test_revoke_works_via_generic_invitation_endpoint(): void
-    {
-        Mail::fake();
-        [$agency] = $this->standardAgencyWithAdmin();
-
-        $this->postJson("/api/agencies/{$agency->id}/service-providers/invite", [
-            'email' => 'revoke@example.com',
-            'first_name' => 'A',
-            'last_name' => 'B',
-        ])->assertStatus(201);
-
-        $invitation = Invitation::query()->where('email', 'revoke@example.com')->firstOrFail();
-
-        $this->postJson("/api/invitations/{$invitation->id}/revoke")->assertStatus(200);
-
-        $this->assertSame(InvitationStatus::Revoked, $invitation->fresh()->status);
-    }
-
     public function test_index_returns_only_service_providers_attached_to_this_agency(): void
     {
         Mail::fake();
@@ -352,7 +310,11 @@ class InviteServiceProviderTest extends TestCase
         $this->assertSame($agency->id, data_get($log->properties, 'agency_id'));
     }
 
-    public function test_super_admin_bypass_works(): void
+    /**
+     * ADR-0144 — le super-admin n'invite plus dans une agence depuis `/app` : hors de la console, il est
+     * jugé sur ses seuls profils, et aucun ne l'ouvre ici.
+     */
+    public function test_le_super_admin_n_invite_pas_hors_de_la_console(): void
     {
         Mail::fake();
         $agency = Agency::factory()->create(['kind' => AgencyKind::Standard]);
@@ -362,6 +324,8 @@ class InviteServiceProviderTest extends TestCase
             'email' => 'sa@example.com',
             'first_name' => 'A',
             'last_name' => 'B',
-        ])->assertStatus(201);
+        ])->assertForbidden();
+        $this->assertSame(0, Invitation::query()->where('email', 'sa@example.com')->count());
+        Mail::assertNothingQueued();
     }
 }

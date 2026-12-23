@@ -21,4 +21,16 @@ return [
             ],
         ],
     ],
+    // TCK-3081 — le libellé d'une demande de droits dans le journal des alertes : jamais le nom ni le contact du
+    // demandeur, son type et sa date de réception.
+    'privacy_request_label' => [
+        'label' => 'Demande :type reçue le :date',
+        'types' => [
+            'access' => 'd\'accès',
+            'rectification' => 'de rectification',
+            'opposition' => 'd\'opposition',
+            'erasure' => 'd\'effacement',
+            'portability' => 'de portabilité',
+        ],
+    ],
 ];

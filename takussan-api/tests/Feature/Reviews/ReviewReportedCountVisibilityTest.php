@@ -160,7 +160,7 @@ class ReviewReportedCountVisibilityTest extends ApiTestCase
      * Reprise (décision de la session) — la file d'agence liste aussi l'avis SUR l'agence, qu'elle ne
      * modère pas (la ressource lui retire compte et risque) : le filtre, le tri et les comptes par
      * signalement ou par risque n'en tiennent pas compte. La liste, elle, est inchangée. Le
-     * super-admin, qui modère tout, le compte.
+     * super-admin le modère dans la console (ADR-0144), pas dans cette file.
      */
     public function test_filtre_tri_et_comptes_ne_portent_que_sur_les_avis_moderes(): void
     {
@@ -183,17 +183,18 @@ class ReviewReportedCountVisibilityTest extends ApiTestCase
         $this->actingAsApi($this->moderateur);
         $this->assertSame(['high' => 1, 'low' => 1], $this->getJson('/api/reviews')->assertOk()->json('meta.risk_counts'));
 
-        $superAdmin = User::factory()->create();
+        // ADR-0144 — l'avis sur l'agence se modère dans la console ; dans `/app`, le super-admin sans profil
+        // ne lit pas la file des avis.
+        $superAdmin = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($superAdmin, 'super_admin');
-        $this->assertSame($surLAgence->id, $this->idsDeLaFile($superAdmin, '&sort=-reported_count')[0]);
         $this->actingAsApi($superAdmin);
-        $this->assertSame(['high' => 2, 'low' => 1], $this->getJson('/api/reviews')->assertOk()->json('meta.risk_counts'));
+        $this->getJson('/api/reviews?per_page=50')->assertForbidden();
     }
 
     /**
      * Contre-vérification de la reprise (m1) — la borne vaut aussi du côté « sans risque » : un avis
      * CALME sur l'agence (aucun signalement), que la ressource prive de `risk`, n'entre ni dans
-     * `risk_counts.low` ni dans `filter[risk]=low` ; le super-admin le compte. L'avis sur l'agence
+     * `risk_counts.low` ni dans `filter[risk]=low`. L'avis sur l'agence
      * du test précédent, signalé deux fois, tombait toujours du côté « à risque ».
      */
     public function test_un_avis_calme_sur_l_agence_n_est_pas_compte_sans_risque(): void
@@ -214,11 +215,5 @@ class ReviewReportedCountVisibilityTest extends ApiTestCase
         $this->assertArrayNotHasKey('risk', $ligne);
         $this->assertArrayNotHasKey('reported_count', $ligne);
         $this->assertSame([$calme->id], $this->idsDeLaFile($this->moderateur, '&filter[risk]=low'));
-
-        $superAdmin = User::factory()->create();
-        $this->materializeRoleProfile($superAdmin, 'super_admin');
-        $this->assertEqualsCanonicalizing([$calme->id, $surLAgence->id], $this->idsDeLaFile($superAdmin, '&filter[risk]=low'));
-        $this->actingAsApi($superAdmin);
-        $this->assertSame(['high' => 0, 'low' => 2], $this->getJson('/api/reviews')->assertOk()->json('meta.risk_counts'));
     }
 }

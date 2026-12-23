@@ -108,7 +108,7 @@ function mockAgencies() {
   return spy;
 }
 
-function renderFilters(props: { total?: number; busy?: boolean } = {}) {
+function renderFilters(props: { busy?: boolean } = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     withIntl(
@@ -197,27 +197,26 @@ describe('<SuperAdminPropertiesFilters>', () => {
     );
   });
 
-  it('affiche le compte de résultats et vide l’URL à la réinitialisation — AC5 TCK-363', async () => {
+  // TCK-3053 — le compte des résultats a quitté la barre pour l'en-tête de la page (« 572 biens ») ; « Réinitialiser »
+  // devient « Effacer les filtres » (maquette `console-biens`).
+  it('vide l’URL à l’effacement des filtres — AC5 TCK-363', async () => {
     const user = userEvent.setup();
     mockAgencies();
     mockSearchParams.get.mockImplementation((key: string) =>
       key === 'filter[status]' ? 'available' : null,
     );
     mockSearchParams.toString.mockReturnValue('filter%5Bstatus%5D=available');
-    renderFilters({ total: 128 });
+    renderFilters();
 
-    expect(screen.getByText('128 résultats')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Réinitialiser' }));
+    await user.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
     expect(mockReplace).toHaveBeenLastCalledWith('?');
   });
 
   it('« réinitialiser » est inerte tant qu’aucun filtre n’est posé — AC5 TCK-363', () => {
     mockAgencies();
-    renderFilters({ total: 0 });
+    renderFilters();
 
-    expect(screen.getByRole('button', { name: 'Réinitialiser' })).toBeDisabled();
-    expect(screen.getByText('Aucun résultat')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Effacer les filtres' })).toBeDisabled();
   });
 
   /**
@@ -231,20 +230,22 @@ describe('<SuperAdminPropertiesFilters>', () => {
     ['filter[type]', 'apartment'],
     ['filter[visibility]', 'public'],
     ['filter[agency_id]', '63'],
+    ['filter[public]', '1'], // TCK-3053 — la tuile « Biens publiés » (TCK-2087)
+    ['filter[trust]', 'hold'], // TCK-3053
   ])('un %s posé SEUL active « Réinitialiser » — AC5 D6 TCK-363', (cle, valeur) => {
     mockAgencies();
     mockSearchParams.get.mockImplementation((k: string) => (k === cle ? valeur : null));
-    renderFilters({ total: 3 });
+    renderFilters();
 
-    expect(screen.getByRole('button', { name: 'Réinitialiser' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Effacer les filtres' })).toBeEnabled();
   });
 
   /** TCK-363, D8 — la remise à zéro vide l'URL, pagination comprise : le bouton doit le dire. */
   it('« réinitialiser » est actif sur ?page=4 sans aucun filtre — D8 TCK-363', () => {
     mockAgencies();
     mockSearchParams.get.mockImplementation((k: string) => (k === 'page' ? '4' : null));
-    renderFilters({ total: 3 });
+    renderFilters();
 
-    expect(screen.getByRole('button', { name: 'Réinitialiser' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Effacer les filtres' })).toBeEnabled();
   });
 });

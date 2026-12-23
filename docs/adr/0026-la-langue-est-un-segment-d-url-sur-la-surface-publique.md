@@ -1,6 +1,7 @@
 # ADR-0026 — La langue est un segment d'URL, toujours présent, et seulement sur la surface publique
 
-- **Statut** : Accepté ; § 3 amendé le 2026-10-17
+- **Statut** : Accepté ; § 3 amendé le 2026-10-17 ; § 1 amendé le 2026-11-28 par [ADR-0141](0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md)
+- **Amendement du 2026-11-28 ([ADR-0141](0141-le-referencement-de-reference-pages-de-lieu-indice-et-robots.md) § 1)** : le schéma gagne les pages de lieu, `/<locale>/places/<ville>[/<quartier>][/<contrat>[/<type>]]`, segments en anglais dans les trois langues ; les anciennes URL de lieu à paramètres (`/properties?city=…&location=…`) redirigent en 301 vers leur chemin.
 - **Amendement du 2026-10-17 (pistes P09.07 et P34.01)** : les URL sans préfixe redirigent en **308 vers `/fr`**, sans négociation, à partir de la phase F (tâche F2) et à une condition : plus aucun lien interne ne rend un chemin localisable sans préfixe. Jusque-là, le § 3 reste en vigueur et le code rend 307. Voir [§ Amendement du 2026-10-17](#amendement-du-2026-10-17--les-url-sans-préfixe-redirigent-en-308-vers-fr).
 - **Date de la décision** : 2026-08-27
 - **Tickets** : TCK-434 (implémente), TCK-431 (sitemap : consomme les alternatives), TCK-433

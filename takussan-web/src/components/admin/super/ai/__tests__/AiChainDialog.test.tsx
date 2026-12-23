@@ -1,10 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
 import { fetchAdminAiEvaluation, postAdminAiEvaluation, putAdminAiRole } from '@/lib/queries/super-admin';
-import { withIntl } from '@/test/intl';
+import { SUPER_ADMIN } from '@/test/habilitations';
+import { rendre } from '@/test/rendu';
 import type { AiEvaluationRun, AiProvider } from '@/types/super-admin';
 import { AiChainDialog } from '../AiChainDialog';
 
@@ -26,17 +26,15 @@ const run: AiEvaluationRun = {
 const SANS_CLE = { key: 'openai', legal_name: 'OpenAI', key_present: false, selectable: false, reason: 'key_missing' as const, host: 'api.openai.com', models: ['modele-o'] };
 
 function renderDialog(onOpenChange: (open: boolean) => void = () => {}, providers: AiProvider[] = [{ key: 'anthropic', legal_name: 'Anthropic', key_present: true, selectable: true, reason: null, host: 'api.anthropic.com', models: ['modele-a', 'modele-b'] }]) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(withIntl(
-    <QueryClientProvider client={queryClient}>
-      <AiChainDialog
-        open
-        onOpenChange={onOpenChange}
-        row={{ role: 'extraction', source: 'config', updated_at: null, chain: [{ provider: 'anthropic', model: 'modele-a', max_tokens: 1000 }] }}
-        providers={providers}
-      />
-    </QueryClientProvider>,
-  ));
+  rendre(
+    <AiChainDialog
+      open
+      onOpenChange={onOpenChange}
+      row={{ role: 'extraction', source: 'config', updated_at: null, chain: [{ provider: 'anthropic', model: 'modele-a', max_tokens: 1000 }] }}
+      providers={providers}
+    />,
+    { compte: { utilisateur: { id: 1, roles: ['super_admin'] } }, gestes: SUPER_ADMIN },
+  );
 }
 
 describe('chaîne d’un rôle (TCK-2385)', () => {
@@ -155,7 +153,8 @@ describe('chaîne d’un rôle (TCK-2385)', () => {
     expect(global[0]).toHaveTextContent('0,90');
     expect(global[1]).toHaveTextContent('0,50');
     const cout = screen.getByRole('row', { name: /^Coût de l’évaluation/ }).querySelectorAll('td');
-    expect(cout[1]).toHaveTextContent(/^\$0\.00000000004 \(≈ 0,000000024\s*F\s*CFA\)$/);
+    // TCK-3078 — F CFA d'abord (l'équivalent exact, jamais lu 0).
+    expect(cout[1]).toHaveTextContent(/^0,000000024\s*F\s*CFA$/);
     expect(screen.getByText(/Candidat évalué : anthropic · modele-a/)).toBeInTheDocument();
   });
 

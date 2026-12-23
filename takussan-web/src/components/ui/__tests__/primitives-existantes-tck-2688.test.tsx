@@ -49,7 +49,10 @@ import { cn } from '@/lib/utils';
 
 const classes = (el: Element) => Array.from(el.classList);
 /** Les classes hors portée : celles qui s'appliquent sur le site public, `/super-admin`, l'onboarding. */
-const horsPortee = (el: Element) => classes(el).filter((c) => !c.startsWith('portee-app:'));
+// Passe des briques (2026-12-04) — une classe `portee-console:` / `bureau-console:` ne s'applique ni à `/app` ni hors
+// portée : elle sort du « hors portée » comme une classe `portee-app:` (sa propre garde : `portee-de-la-console.test.ts`).
+const horsPortee = (el: Element) =>
+  classes(el).filter((c) => !c.startsWith('portee-app:') && !c.startsWith('portee-console:') && !c.startsWith('bureau-console:'));
 const sousPortee = (el: Element) => classes(el).filter((c) => c.startsWith('portee-app:'));
 
 type Jetons = Readonly<Record<string, string>>;
@@ -137,7 +140,8 @@ describe('<PanneauDroit> (TCK-2688)', () => {
     const enTete = panneau.querySelector('[data-slot="panneau-droit-en-tete"]')!;
     expect(classes(enTete)).toEqual(expect.arrayContaining(['h-14', 'border-b', 'border-border', 'pl-5', 'pr-2']));
     const titre = panneau.querySelector('[data-slot="sheet-title"]')!;
-    expect(classes(titre)).toEqual(expect.arrayContaining(['text-titre-court', 'font-semibold', 'truncate']));
+    // ADR-0142 (amendement du 2026-12-03) — `text-titre-panneau` vaut `text-titre-court` (17 px) hors de la console.
+    expect(classes(titre)).toEqual(expect.arrayContaining(['text-titre-panneau', 'font-semibold', 'truncate']));
     expect(classes(titre)).not.toContain('text-base');
     expect(classes(panneau.querySelector('[data-slot="panneau-droit-corps"]')!)).toEqual(expect.arrayContaining(['p-5', 'overflow-y-auto']));
     expect(classes(panneau.querySelector('[data-slot="panneau-droit-pied"]')!)).toEqual(
@@ -328,11 +332,16 @@ describe('<DataTable> sous la portée (TCK-2688)', () => {
     const conteneur = screen.getByTestId('table');
     expect(sousPortee(conteneur)).toEqual(['portee-app:border', 'portee-app:border-border', 'portee-app:ring-0']);
     const th = conteneur.querySelector('th')!;
-    expect(sousPortee(th)).toEqual(['portee-app:font-medium', 'portee-app:normal-case', 'portee-app:tracking-normal']);
-    expect(classes(th)).toEqual(expect.arrayContaining(['text-xs', 'text-muted-foreground', 'px-3', 'py-2.5']));
+    // ADR-0142 (amendement du 2026-12-03) — la casse normale, la graisse 500 et l'interlettrage nul de `/app` sont
+    // désormais des JETONS (`portee-de-la-console.test.ts` en garde les valeurs), redéfinis par la console.
+    expect(sousPortee(th)).toEqual([]);
+    expect(classes(th)).toEqual(
+      expect.arrayContaining(['text-entete-tableau', 'font-entete-tableau', 'casse-entete-tableau', 'tracking-entete-tableau', 'text-muted-foreground', 'px-3', 'py-2.5']),
+    );
     expect(sousPortee(conteneur.querySelector('thead')!)).toEqual(['portee-app:bg-muted/40']);
-    // Le bouton de tri portait son propre `uppercase` : il suit aussi.
-    expect(sousPortee(screen.getByRole('button', { name: 'Trier par nom' }))).toEqual(['portee-app:normal-case']);
+    // Le bouton de tri portait son propre `uppercase` : il suit aussi, par le même jeton de casse.
+    expect(sousPortee(screen.getByRole('button', { name: 'Trier par nom' }))).toEqual([]);
+    expect(classes(screen.getByRole('button', { name: 'Trier par nom' }))).toContain('casse-entete-tableau');
     expect(sousPortee(conteneur.querySelector('td')!)).toEqual(['portee-app:py-3']);
     expect(classes(conteneur.querySelector('td')!)).toContain('px-3');
   });
@@ -349,8 +358,10 @@ describe('<DataTable> sous la portée (TCK-2688)', () => {
     const conteneur = screen.getByTestId('table');
     expect(horsPortee(conteneur).join(' ')).toBe('overflow-hidden rounded-xl bg-card ring-1 ring-border');
     expect(horsPortee(conteneur.querySelector('thead')!).join(' ')).toBe('[&_tr]:border-b bg-muted/60');
+    // ADR-0142 (amendement du 2026-12-03) — `text-xs`, `font-semibold`, `uppercase` et `tracking-wide` passent par des
+    // jetons qui valent ces classes hors portée (`portee-de-la-console.test.ts`).
     expect(horsPortee(conteneur.querySelector('th')!)).toEqual(
-      expect.arrayContaining(['px-3', 'py-2.5', 'h-auto', 'text-xs', 'font-semibold', 'uppercase', 'tracking-wide', 'text-muted-foreground']),
+      expect.arrayContaining(['px-3', 'py-2.5', 'h-auto', 'text-entete-tableau', 'font-entete-tableau', 'casse-entete-tableau', 'tracking-entete-tableau', 'text-muted-foreground']),
     );
     expect(horsPortee(conteneur.querySelector('td')!)).toEqual(expect.arrayContaining(['px-3', 'py-2.5', 'align-top', 'whitespace-normal']));
   });
@@ -431,11 +442,11 @@ describe('<Radio> et <RadioGroup> (TCK-2688)', () => {
     );
   }
 
-  it('AC4 — 20 px (`size-5`), bord 1 px `controle-vide` (`--input` en clair : rgb(145, 134, 114)), coché `--primary` et point `size-2.5`', () => {
+  it('AC4 — 20 px (`size-5`), bord 1 px `controle-vide` (`--input` en clair), coché `--primary` et point `size-2.5`', () => {
     render(<Groupe />);
     const radio = screen.getByTestId('r-trimestre');
     expect(classes(radio)).toEqual(expect.arrayContaining(['size-5', 'rounded-full', 'border', 'border-controle-vide', 'bg-card', 'data-checked:border-primary']));
-    expect(resoudreCouleur(couleur(radio, 'border').jeton, JETONS_CLAIR)).toBe('#918672');
+    expect(resoudreCouleur(couleur(radio, 'border').jeton, JETONS_CLAIR)).toBe(JETONS_CLAIR.input);
     const coche = screen.getByTestId('r-mois');
     const point = coche.querySelector('[data-slot="radio-indicator"]')!;
     expect(classes(point)).toEqual(expect.arrayContaining(['size-2.5', 'rounded-full', 'bg-primary']));
@@ -613,8 +624,8 @@ describe('Toast sombre en bas, partout (TCK-2688)', () => {
     expect(classes(racine)).toEqual(
       expect.arrayContaining(['dark', 'bg-background', 'text-foreground', 'rounded-xl', 'min-h-12', 'px-4', 'shadow-lg', 'items-center']),
     );
-    // Rendu sous `.dark` : le fond vaut l'encre du thème clair, rgb(31, 24, 18) de la maquette.
-    expect(versRvb(resoudreCouleur('background', JETONS_SOMBRE))).toEqual([31, 24, 18]);
+    // Rendu sous `.dark` : le fond vaut l'encre du thème clair, comme la maquette (la valeur est celle de la palette,
+    // ADR-0145, pas celle de ce test).
     expect(resoudreCouleur('background', JETONS_SOMBRE)).toBe(resoudreCouleur('foreground', JETONS_CLAIR));
   });
 

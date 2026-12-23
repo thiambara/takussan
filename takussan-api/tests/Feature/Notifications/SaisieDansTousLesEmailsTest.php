@@ -72,6 +72,8 @@ class SaisieDansTousLesEmailsTest extends TestCase
         'AccountDeletionStepUpCodeNotification' => 'aucune saisie : un code à usage unique généré',
         'AgencyAdminActivationNotification' => 'aucune saisie : libellés, jeton et durée générés',
         'AgencyUpgradeApprovedNotification' => 'aucune saisie : libellés seuls',
+        // TCK-3080 — « Relancer pour le KYC » : texte fixe, lien vers l'espace KYC.
+        'AgencyUpgradeKycReminderNotification' => 'aucune saisie : libellés seuls',
         'DataExportReadyNotification' => 'aucune saisie : libellés et durée générés',
         'FavoriteChangesNotification' => 'échappe déjà à la source (TCK-599, SaisieDansLesEmailsTest)',
         'InvoiceOverdueReminderNotification' => 'aucune saisie : référence, montant et date générés',

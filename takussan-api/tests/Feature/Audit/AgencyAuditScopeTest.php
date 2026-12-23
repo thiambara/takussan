@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Audit;
 
+use App\Http\Controllers\Api\ActivityLogExportController;
 use App\Jobs\Audit\ExportActivityLogJob;
 use App\Models\Activity;
 use App\Models\Agency;
@@ -65,6 +66,21 @@ class AgencyAuditScopeTest extends ApiTestCase
     private function exportCsv(array $headers = []): string
     {
         return $this->apiGet('/api/activity-logs/export?format=csv', $headers)->assertOk()->streamedContent();
+    }
+
+    /**
+     * ADR-0144 — l'export de la plateforme est celui de la console (`/api/admin/audit/export`), qui range
+     * le fichier et rend un lien ; `/api/activity-logs/export` est celui de l'agence. Exige `Storage::fake()`.
+     */
+    private function exportConsole(): string
+    {
+        $disk = Storage::disk(ActivityLogExportController::DISK);
+        $avant = $disk->allFiles();
+        $this->apiGet('/api/admin/audit/export')->assertOk();
+        $neufs = array_values(array_diff($disk->allFiles(), $avant));
+        $this->assertCount(1, $neufs, 'la console range un seul fichier');
+
+        return (string) $disk->get($neufs[0]);
     }
 
     /** AC10 — l'acte d'un admin qui n'a QU'un profil d'admin est visible de l'autre admin. */
@@ -311,9 +327,11 @@ class AgencyAuditScopeTest extends ApiTestCase
         $this->assertSame('[REDACTED]', collect($byEntity->json('data'))->firstWhere('id', $temoin->id)['properties']['attributes']['rib']);
         $agencyExport = $this->exportCsv();
 
+        Storage::fake();
         $this->apiActingAsRole('super_admin');
         $platform = $this->apiGet('/api/admin/audit')->assertOk();
-        $platformExport = $this->exportCsv();
+        $platformExport = $this->exportConsole();
+        $this->assertStringContainsString('temoin-expurge', $platformExport, 'témoin : la ligne est bien exportée');
 
         foreach ([$list->getContent(), $byEntity->getContent(), $agencyExport, $platform->getContent(), $platformExport] as $i => $body) {
             foreach ($temoins as $temoin) {
@@ -329,7 +347,8 @@ class AgencyAuditScopeTest extends ApiTestCase
         $this->assertSame('[REDACTED]', $properties['changes']['ninea']);
         $this->assertSame('Villa conservée', $attributes['title']);
         $this->assertSame('conservee', $attributes['distribution']);
-        $this->assertSame('[REDACTED]', collect($platform->json('data'))->firstWhere('description', 'temoin-expurge')['properties']['attributes']['iban']);
+        // TCK-3077 — l'index de la console ne rend plus la `description` : la ligne témoin se lit par son id.
+        $this->assertSame('[REDACTED]', collect($platform->json('data'))->firstWhere('id', Activity::query()->where('description', 'temoin-expurge')->value('id'))['properties']['attributes']['iban']);
     }
 
     /** verif-601 m3 — les deux exports du journal neutralisent une cellule qui serait une formule. */
@@ -340,8 +359,9 @@ class AgencyAuditScopeTest extends ApiTestCase
 
         $admin = $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
         $agencyExport = $this->exportCsv();
+        Storage::fake();
         $this->apiActingAsRole('super_admin');
-        $platformExport = $this->exportCsv();
+        $platformExport = $this->exportConsole();
 
         // Le chemin différé (plus de 5 000 lignes) écrit son fichier par le job.
         Storage::fake();

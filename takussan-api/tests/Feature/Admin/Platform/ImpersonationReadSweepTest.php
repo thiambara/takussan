@@ -119,6 +119,12 @@ class ImpersonationReadSweepTest extends TestCase
         // n'est jamais une cible d'impersonation), et la route appelle Wikimedia Commons, que la
         // suite ne doit jamais joindre.
         'neighborhood',
+        // TCK-3027 — les textes d'un lieu (`admin/places/{type}/{id}/texts/{locale}`) : console super-admin,
+        // même motif ; la route porte aussi `{id}`, déjà non rempli.
+        'type', 'locale',
+        // TCK-3081 — l'activité d'une demande de droits (`admin/privacy-requests/{privacyRequest}/activity`) : console
+        // super-admin, même motif.
+        'privacyRequest',
     ];
 
     private User $cible;

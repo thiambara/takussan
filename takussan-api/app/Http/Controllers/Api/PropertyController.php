@@ -103,7 +103,7 @@ class PropertyController extends Controller
     {
         $data = $request->validated();
 
-        if (! $request->user()->isSuperAdmin()) {
+        if (! $request->user()->agitEnConsole()) {
             $data['agency_id'] = $request->user()->agency_id;
         }
 

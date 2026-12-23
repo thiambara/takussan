@@ -1,6 +1,6 @@
 # ADR-0005 — Le contrat HTTP conserve `roles[]`, désormais dérivé des profils
 
-- **Statut** : Accepté — **avec une dette assumée et nommée** ; **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — `roles` ne compte que les profils actifs de l'agence en jeu*)
+- **Statut** : Accepté — **avec une dette assumée et nommée** ; **amendé le 2026-10-23** (cf. § *Amendement du 2026-10-23 — `roles` ne compte que les profils actifs de l'agence en jeu*) ; **amendé le 2026-12-03** (cf. § *Amendement du 2026-12-03 — le ciblage des annonces : un public, que les agences et la part progressive restreignent*)
 - **Date de la décision** : 2026-05-17 · **Rédigé rétroactivement** : 2026-08-12
 - **Tickets** : TCK-278
 
@@ -173,3 +173,52 @@ n'est toujours pas ouvert.
     `service_provider`, `tenant` et `customer`, sans type d'agence ;
   - agent suspendu de A : `/members` de A le rend avec `agent` et son statut `suspended` ;
   - membre actif de A et de B, profil actif dans B : une annonce ciblée sur A l'atteint.
+
+## Amendement du 2026-12-03 — le ciblage des annonces : un public, que les agences et la part progressive restreignent
+
+**Statut** : accepté par délégation du porteur, validé par la session le 2026-12-03 (TCK-3054 ;
+audit [11 § 7](../qa/audit-ux-2026-11/11-console-confiance.md#7-annonces--super-adminannouncements),
+décision 8a ; [ADR-0142](0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md)).
+
+**Constat.** Le point 2 de l'amendement du 2026-10-23 fait juger à `AnnouncementResolver::matches()`
+trois critères **en OU** : rôles, agences, part progressive. Une part progressive **élargit** donc
+le public au lieu de le restreindre (`roles:[agent]` + 50 % atteint aussi la moitié des
+non-agents), et une agence cochée **ajoute** ses membres au lieu de borner les rôles cochés
+(`roles:[agent]` + `agency_ids:[A]` atteint un agent de B). La console affirme l'inverse
+(« 50 % des comptes, toujours les mêmes », « Locataires · toutes les agences · 100 % »). Aucun
+critère ne désigne non plus les locataires ni les clients : un public qu'aucun profil ne porte.
+
+**Décision — pour les annonces seulement.** `FeatureFlagEvaluator` garde le OU du 2026-10-23 :
+un drapeau n'a ni compte d'audience ni phrase de confirmation, et ce changement ne le vise pas.
+
+1. **Le public** = (rôles cochés) **∪** (critères de public cochés). Aucun des deux → tout le monde.
+   - Un rôle se juge sur les profils **actifs** (point 2 du 2026-10-23, inchangé).
+   - Deux critères, liste fermée `segment.audiences` : `tenants` = compte titulaire d'un bail
+     **en cours** (`Lease::ONGOING_STATUSES`, la règle de `hasActiveTenantLease()`) ; `clients` =
+     compte qui a une **réservation** (par sa fiche client) ou une **visite** (comme visiteur ou
+     par sa fiche client), sans borne de date **ni de statut** (une réservation annulée, une visite
+     annulée comptent). Une ligne supprimée en douceur ne compte pas.
+2. **Les agences cochées restreignent ce public**, jamais ne l'élargissent :
+   - un **rôle d'agence** (`agency_admin`, `agent`, `owner`) n'est retenu que **tenu, actif, dans
+     une agence cochée** : un agent de B, propriétaire dans A, n'est pas atteint par
+     `roles:[agent]` + `agency_ids:[A]` (lecture prudente) ;
+   - un **rôle sans agence** (`super_admin`, `service_provider`, `customer`, `tenant`) n'est retenu
+     que si le compte a **aussi** un profil actif dans une agence cochée ;
+   - un **critère** n'est retenu que par un bail, une réservation ou une visite **sur un bien d'une
+     agence cochée** ;
+   - sans rôle ni critère, le public restreint est l'ensemble des comptes qui ont un profil actif
+     dans une agence cochée (le sens d'aujourd'hui pour une annonce ciblée sur une agence seule).
+3. **La part progressive restreint le résultat** : `bucket(annonce, compte) < %`, stable par
+   annonce et par compte (« toujours les mêmes »). `null`, `0` et `100` valent **tout le public
+   choisi**.
+   Les drapeaux (`FeatureFlagEvaluator`) lisent toujours `activeProfileTypes()` et `activeAgencyIds()` ;
+   les annonces lisent la portée SQL, qui en reprend la règle (un oracle de test les confronte).
+4. **Un seul prédicat.** Le public restreint par les agences est **une portée SQL** sur `users`
+   (`AnnouncementAudienceScope`) ; `matches()` la lit pour un compte, et le compte d'audience
+   (`POST /api/admin/announcements/audience`) la compte, puis applique la même part. Une clé de
+   segment inconnue reste *fail-closed* (TCK-366).
+
+**Conséquence assumée.** Une annonce existante dont le segment combine plusieurs critères change
+de public. Il n'y a pas de production (CLAUDE.md, « L'API n'a jamais servi en production ») ; la
+commande `announcements:segments-combines` les liste en lecture avant la bascule.
+

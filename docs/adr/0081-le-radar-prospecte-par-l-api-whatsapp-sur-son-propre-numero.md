@@ -3,6 +3,7 @@
 - **Statut** : Accepté
 - **Date** : 2026-10-30
 - **Tickets** : TCK-2395 (lot 5 du [plan Radar et socle IA](../plans/2026-10-26-radar-et-socle-ia.md)) ; suites TCK-2426, TCK-2427
+- **Amendé par** : [ADR-0143](0143-le-radar-relance-une-reclamation-par-un-texte-fixe-qui-renvoie-le-meme-lien.md) (2026-12-03) — un gabarit de plus sur le numéro du Radar, la relance de réclamation, sous les mêmes verrous.
 - **Dépend de** : [ADR-0077](0077-le-radar.md) § 5 (deux canaux ; le numéro des notifications ne prospecte jamais),
   [ADR-0051](0051-lien-porteur-de-paiement-et-journal-des-webhooks.md) (journal des webhooks)
 

@@ -58,17 +58,13 @@ describe('layout /app/agency (TCK-649)', () => {
     expect(container.querySelector('aside, nav, main, header')).toBeNull();
   });
 
-  it('le super-admin passe la garde du segment', async () => {
-    getMe.mockResolvedValue({ id: 3, roles: ['super_admin'], agency_id: null });
-    await expect(AgencyLayout({ children: null })).resolves.toBeTruthy();
-    expect(redirect).not.toHaveBeenCalled();
-  });
-
   it.each([
     ['client', ['customer']],
     ['agent', ['agent', 'customer']],
     ['bailleur', ['owner', 'customer']],
     ['locataire', ['tenant', 'customer']],
+    // ADR-0144 § 4 — le rôle seul n'ouvre plus la section.
+    ['super-admin sans profil d’agence', ['super_admin', 'customer']],
   ])('éjecte un %s vers /app, sans servir le dictionnaire', async (_profil, roles) => {
     getMe.mockResolvedValue({ id: 2, roles, agency_id: 7 });
     await expect(AgencyLayout({ children: null })).rejects.toThrow('NEXT_REDIRECT /app');

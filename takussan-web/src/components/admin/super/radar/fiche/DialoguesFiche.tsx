@@ -1,13 +1,17 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { usePeutAgir } from '@/components/admin/super/briques/Geste';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { fetchRadarListings, radarKeys } from '@/lib/queries/radar';
+import { fetchGlobalSearch } from '@/lib/queries/super-admin-coque';
 import { cn } from '@/lib/utils';
 import {
   RADAR_DISCARD_REASONS,
@@ -55,6 +59,9 @@ export function ErreurDialogue({ erreur }: { readonly erreur: unknown }) {
 interface DialogueDoublonProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  /** L'annonce qu'on ferme : son titre pour la question, son numéro pour ne pas se proposer elle-même. */
+  readonly listingId: number;
+  readonly titre: string;
   readonly matches: readonly RadarMatch[];
   /** « Doublon de celui-ci » : ce rapprochement est déjà choisi. */
   readonly prefill: RadarMatch | null;
@@ -63,44 +70,106 @@ interface DialogueDoublonProps {
   readonly onConfirm: (cible: RadarDuplicateTarget) => void;
 }
 
+/** Au moins deux caractères avant de chercher ; 300 ms de calme entre deux frappes. */
+const RECHERCHE_MIN = 2;
+/** La recherche globale refuse moins de 3 caractères (422, `AdminGlobalSearchService::FREE_TEXT_MIN`). */
+const RECHERCHE_BIENS_MIN = 3;
+const RECHERCHE_DELAI_MS = 300;
+
+interface Trouve {
+  readonly cle: string;
+  readonly cible: RadarDuplicateTarget;
+  readonly libelle: string;
+}
+
 /**
- * TCK-2387 — « doublon de » : la cible se choisit parmi les rapprochements, ou se saisit (identifiant d'une
- * autre annonce du Radar ou d'un bien du catalogue). Exactement UNE cible part, jamais les deux. Le
- * composant se monte à l'ouverture (`key` chez l'appelant) : son état repart du rapprochement prérempli.
+ * TCK-3066 (audit 12, chantier D) — « Une autre annonce ou un autre bien » : une recherche par titre ou numéro, plus
+ * d'identifiant à saisir. Les annonces du Radar par `filter[search]` (titre, quartier, numéro de l'annonce), les biens
+ * du catalogue par la recherche globale de la console (`platform.search.global`, référence `PR-…` ou titre) — sous son
+ * geste seulement.
  */
-export function DialogueDoublon({ open, onOpenChange, matches, prefill, pending, erreur, onConfirm }: DialogueDoublonProps) {
+function useRechercheDeDoublon(q: string, listingId: number) {
+  const t = useTranslations('superAdmin.pages.radar.listing.fiche.duplicateSearch');
+  const cherche = q.trim();
+  const actif = cherche.length >= RECHERCHE_MIN;
+  const chercheLesBiens = usePeutAgir('platform.search.global');
+  const annonces = useQuery({
+    queryKey: [...radarKeys.all, 'duplicate-search', cherche] as const,
+    queryFn: () => fetchRadarListings({ search: cherche, perPage: 6, sort: '-created_at' }),
+    enabled: actif,
+    staleTime: 30_000,
+  });
+  const biens = useQuery({
+    queryKey: ['super-admin', 'search', cherche] as const,
+    queryFn: ({ signal }) => fetchGlobalSearch(cherche, signal),
+    enabled: cherche.length >= RECHERCHE_BIENS_MIN && chercheLesBiens,
+    staleTime: 30_000,
+  });
+  const trouves: Trouve[] = [
+    ...(annonces.data?.data ?? [])
+      .filter((l) => l.id !== listingId && l.stage !== 'duplicate')
+      .slice(0, 5)
+      .map((l) => ({
+        cle: `listing:${l.id}`,
+        cible: { of_listing_id: l.id } as RadarDuplicateTarget,
+        libelle: t('listing', { id: l.id, title: l.extracted?.title?.value || '—' }),
+      })),
+    ...(biens.data?.data ?? [])
+      .filter((hit) => hit.type === 'property')
+      .slice(0, 5)
+      .map((hit) => ({
+        cle: `property:${hit.id}`,
+        cible: { of_property_id: hit.id } as RadarDuplicateTarget,
+        libelle: t('property', { title: hit.label, reference: hit.sublabel ?? `#${hit.id}` }),
+      })),
+  ];
+  return { actif, trouves, enCours: annonces.isFetching || biens.isFetching };
+}
+
+/**
+ * TCK-2387, TCK-3066 — « doublon de » : la cible se choisit parmi les rapprochements, ou se cherche (titre ou numéro
+ * d'une autre annonce du Radar, référence ou titre d'un bien du catalogue). Exactement UNE cible part, jamais les deux.
+ * Le composant se monte à l'ouverture : son état repart du rapprochement prérempli.
+ */
+export function DialogueDoublon({ open, onOpenChange, listingId, titre, matches, prefill, pending, erreur, onConfirm }: DialogueDoublonProps) {
   const t = useTranslations('superAdmin.pages.radar.listing');
+  const tRecherche = useTranslations('superAdmin.pages.radar.listing.fiche.duplicateSearch');
   const fmt = useFormatteurs();
   const nom = useId();
   const [choix, setChoix] = useState<string>(prefill ? cleDe(prefill) : matches.length === 0 ? MANUEL : '');
-  const [genre, setGenre] = useState<'listing' | 'property'>('listing');
-  const [identifiant, setIdentifiant] = useState('');
+  const [saisie, setSaisie] = useState('');
+  const [q, setQ] = useState('');
+  const [trouve, setTrouve] = useState<Trouve | null>(null);
+  const recherche = useRechercheDeDoublon(q, listingId);
 
-  const numero = Number(identifiant);
-  const manuelValide = identifiant.trim() !== '' && Number.isInteger(numero) && numero > 0;
+  useEffect(() => {
+    const minuterie = setTimeout(() => setQ(saisie), RECHERCHE_DELAI_MS);
+    return () => clearTimeout(minuterie);
+  }, [saisie]);
+
   const choisi = matches.find((m) => cleDe(m) === choix);
-  const valide = choix === MANUEL ? manuelValide : choisi !== undefined;
+  const valide = choix === MANUEL ? trouve !== null : choisi !== undefined;
 
   const confirmer = () => {
     if (choix === MANUEL) {
-      onConfirm(genre === 'listing' ? { of_listing_id: numero } : { of_property_id: numero });
+      if (trouve) onConfirm(trouve.cible);
     } else if (choisi) {
       onConfirm(choisi.kind === 'listing' ? { of_listing_id: choisi.id } : { of_property_id: choisi.id });
     }
   };
 
   const libelle = (m: RadarMatch) => {
-    const titre = m.target.title || t('matches.untitled');
+    const titreCible = m.target.title || t('matches.untitled');
     const prix = m.target.price == null ? '' : ` · ${fmt.montant(m.target.price, 'XOF')}`;
-    return `${titre}${prix} (${t(`matches.kinds.${m.kind}`)} n° ${m.id})`;
+    return `${titreCible}${prix} (${t(`matches.kinds.${m.kind}`)} n° ${m.id})`;
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('dialogs.duplicate.title')}</DialogTitle>
-          <DialogDescription>{t('dialogs.duplicate.description')}</DialogDescription>
+          <DialogDescription>{tRecherche('question', { title: titre })}</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-3"
@@ -110,7 +179,7 @@ export function DialogueDoublon({ open, onOpenChange, matches, prefill, pending,
           }}
         >
           <fieldset className="space-y-2">
-            <legend className="mb-1 text-xs font-medium text-muted-foreground">{t('dialogs.duplicate.matches')}</legend>
+            <legend className="mb-1 text-detail font-medium text-muted-foreground">{t('dialogs.duplicate.matches')}</legend>
             {matches.map((m) => (
               <Radio
                 key={cleDe(m)}
@@ -131,36 +200,37 @@ export function DialogueDoublon({ open, onOpenChange, matches, prefill, pending,
 
           {choix === MANUEL ? (
             <div className="space-y-2 rounded-md bg-muted/40 p-3">
-              <fieldset className="flex flex-wrap gap-4 text-sm">
-                <legend className="mb-1 text-xs font-medium text-muted-foreground">{t('dialogs.duplicate.manualKind')}</legend>
-                {(['listing', 'property'] as const).map((valeur) => (
-                  <label key={valeur} className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      name={`${nom}-genre`}
-                      checked={genre === valeur}
-                      onChange={() => setGenre(valeur)}
-                      className="accent-primary"
-                    />
-                    {valeur === 'listing' ? t('dialogs.duplicate.kindListing') : t('dialogs.duplicate.kindProperty')}
-                  </label>
-                ))}
-              </fieldset>
-              <div className="space-y-1.5">
-                <Label htmlFor={`${nom}-id`}>{t('dialogs.duplicate.manualId')}</Label>
-                <Input
-                  profil="entier"
-                  enterKeyHint="done"
-                  placeholder={t('dialogs.duplicate.manualIdPlaceholder')}
-                  id={`${nom}-id`}
-                  min={1}
-                  value={identifiant}
-                  onChange={(event) => setIdentifiant(event.target.value)}
-                />
-              </div>
+              <Label htmlFor={`${nom}-q`} className="sr-only">{tRecherche('label')}</Label>
+              <Input
+                profil="recherche"
+                id={`${nom}-q`}
+                placeholder={tRecherche('label')}
+                value={saisie}
+                onChange={(event) => {
+                  setSaisie(event.target.value);
+                  setTrouve(null);
+                }}
+              />
+              {!recherche.actif ? (
+                saisie.trim() !== '' ? <p className="text-detail text-muted-foreground">{tRecherche('short')}</p> : null
+              ) : recherche.trouves.length > 0 ? (
+                <fieldset className="space-y-1.5" aria-busy={recherche.enCours}>
+                  <legend className="sr-only">{tRecherche('results')}</legend>
+                  {recherche.trouves.map((r) => (
+                    <Radio key={r.cle} name={`${nom}-trouve`} value={r.cle} checked={trouve?.cle === r.cle} onChange={() => setTrouve(r)}>
+                      {r.libelle}
+                    </Radio>
+                  ))}
+                </fieldset>
+              ) : (
+                <p className="text-detail text-muted-foreground" role="status">
+                  {recherche.enCours ? tRecherche('searching') : tRecherche('none')}
+                </p>
+              )}
             </div>
           ) : null}
 
+          <p className="text-detail text-muted-foreground">{tRecherche('next')}</p>
           <ErreurDialogue erreur={erreur} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('dialogs.cancel')}</Button>

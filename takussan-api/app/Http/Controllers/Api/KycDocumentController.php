@@ -40,7 +40,7 @@ class KycDocumentController extends Controller
         $subject = $dossier->subject;
 
         abort_unless(
-            $request->user()->isSuperAdmin()
+            $request->user()->agitEnConsole()
             || ($subject instanceof Agency && $request->user()->can('updateKyc', $subject)),
             403,
         );

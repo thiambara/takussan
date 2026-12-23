@@ -73,7 +73,7 @@ export async function fetchAllTags(
 }
 
 export async function createTag(token: string, payload: TagFormPayload): Promise<Tag> {
-  const res = await apiRequest<ApiResponse<Tag>>(`/api/tags`, {
+  const res = await apiRequest<ApiResponse<Tag>>(`/api/admin/tags`, {
     method: 'POST',
     body: payload,
     token,
@@ -86,8 +86,9 @@ export async function updateTag(
   tagId: number,
   payload: Partial<TagFormPayload>,
 ): Promise<Tag> {
-  const res = await apiRequest<ApiResponse<Tag>>(cheminApi`/api/tags/${tagId}`, {
-    method: 'PATCH',
+  // TCK-3090 (ADR-0144 § 5) — la modification complète est `PUT admin/tags/{tag}` : `PATCH` y est le renommage.
+  const res = await apiRequest<ApiResponse<Tag>>(cheminApi`/api/admin/tags/${tagId}`, {
+    method: 'PUT',
     body: payload,
     token,
   });
@@ -95,7 +96,7 @@ export async function updateTag(
 }
 
 export async function deleteTag(token: string, tagId: number): Promise<void> {
-  await apiRequest<unknown>(cheminApi`/api/tags/${tagId}`, {
+  await apiRequest<unknown>(cheminApi`/api/admin/tags/${tagId}`, {
     method: 'DELETE',
     token,
   });

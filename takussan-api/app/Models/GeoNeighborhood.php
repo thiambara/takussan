@@ -17,6 +17,7 @@ use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
 use Spatie\QueryBuilder\QueryBuilder;
 
@@ -88,12 +89,16 @@ class GeoNeighborhood extends AbstractModel implements HasMedia
      * référentiel public donne déjà aux quartiers (`GeoReferentialController::TRI`) : les cibles de
      * fusion de la console les demandent par `sort=name`, et « Île Nord » passait après « Zone B ».
      *
+     * TCK-3056 — `$filtresEnPlus` : les filtres que seule la console déclare (`photo`, `text`), AJOUTÉS
+     * aux filtres déclarés, jamais à leur place.
+     *
      * @param  Builder<static>|null  $baseQuery
+     * @param  list<AllowedFilter>  $filtresEnPlus
      */
-    public static function buildQuery(?Builder $baseQuery = null, ?Request $request = null): QueryBuilder
+    public static function buildQuery(?Builder $baseQuery = null, ?Request $request = null, array $filtresEnPlus = []): QueryBuilder
     {
         return DepartageQueryBuilder::for($baseQuery ?? static::class, $request)
-            ->allowedFilters(...static::getAllowedQueryFilters())
+            ->allowedFilters(...static::getAllowedQueryFilters(), ...$filtresEnPlus)
             ->allowedFields(...static::getAllAllowedQueryFields())
             ->allowedSorts(...static::$requestSortable, ...[AllowedSort::custom('name', new CollatedNameSort, 'geo_neighborhoods.name')])
             ->allowedIncludes(...static::getAllowedQueryIncludes());

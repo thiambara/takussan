@@ -66,7 +66,7 @@ class PropertyVisit extends AbstractModel
         // TCK-2502 — la tranche demandée quand l'heure reste à fixer (`VisitWindow`).
         'preferred_window',
         'completed_at', 'cancelled_at', 'cancellation_reason',
-        // TCK-2871 — qui a annulé (`VisitCancelledBy`), posé par `VisitSchedulingService::cancelOrFail`.
+        // TCK-2871 — qui a annulé (`VisitCancelledBy`), posé par `GestesDeLaVisite::annuler` (TCK-3005).
         'cancelled_by',
         'feedback', 'rating', 'notes', 'metadata',
         // TCK-590 — d'où vient la demande, et dans quelle langue prévenir un visiteur sans compte.
@@ -203,7 +203,7 @@ class PropertyVisit extends AbstractModel
             if (filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
                 $q->toClose();
                 $viewer = request()->user();
-                if ($viewer?->isSuperAdmin() !== true) {
+                if ($viewer?->agitEnConsole() !== true) {
                     $staff = $viewer === null ? [] : PersonnelDeLAgence::agencesOuPersonnelActif($viewer);
                     $q->whereHas('property', fn (Builder $p) => $p->whereIn('agency_id', $staff));
                 }
@@ -238,7 +238,7 @@ class PropertyVisit extends AbstractModel
                 fn (string $c) => strlen($c) >= 3,
             )));
             $viewer = request()->user();
-            $toutVoir = $viewer?->isSuperAdmin() === true;
+            $toutVoir = $viewer?->agitEnConsole() === true;
             $staff = $viewer === null ? [] : PersonnelDeLAgence::agencesOuPersonnelActif($viewer);
 
             $q->where(function (Builder $w) use ($motif, $mots, $chiffres, $toutVoir, $staff) {

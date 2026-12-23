@@ -128,7 +128,7 @@ export function TimeSeriesChart({
         )}
       >
         <p className="text-sm font-medium text-foreground">{t('empty')}</p>
-        <p className="text-xs text-muted-foreground">{t('emptyHint')}</p>
+        <p className="text-[0.75rem] text-muted-foreground">{t('emptyHint')}</p>
       </div>
     );
   }
@@ -346,7 +346,7 @@ export function TimeSeriesChart({
           <div
             role="tooltip"
             data-testid="timeseries-tooltip"
-            className="pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-md border border-border bg-popover px-3 py-2 text-xs shadow-md"
+            className="pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-md border border-border bg-popover px-3 py-2 text-[0.75rem] shadow-md"
           >
             <p className="font-medium text-foreground tabular-nums">{etiquette(pointActif)}</p>
             <p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
@@ -366,7 +366,7 @@ export function TimeSeriesChart({
         )}
       </div>
 
-      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.75rem] text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-0.5 w-4 rounded-full bg-chart-1" aria-hidden="true" />
           {seriesLabel}
@@ -387,7 +387,7 @@ export function TimeSeriesChart({
         <p
           role="note"
           data-testid="durees-inegales"
-          className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-foreground"
+          className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-[0.75rem] text-foreground"
         >
           {t('unequalDurations', { count: dureesInegales })}
         </p>

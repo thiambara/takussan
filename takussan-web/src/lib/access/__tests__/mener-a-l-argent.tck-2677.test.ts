@@ -53,6 +53,11 @@ describe('TCK-2677 — menerALArgent', () => {
     expect(await menerALArgent(moi(['agency_admin']))).toBe(false);
   });
 
+  // ADR-0144 § 4 — le super-admin qui administre l'agence y va comme tout admin : ni plus, ni moins.
+  it('le super-admin admin d’une agence standard y va, comme un autre admin', async () => {
+    expect(await menerALArgent(moi(['super_admin', 'agency_admin']))).toBe(true);
+  });
+
   // TCK-2749 — il y va aussi : son relevé de gérance est dans « Argent », registre « Reversements ».
   it('l’admin qui est aussi bailleur y va', async () => {
     expect(await menerALArgent(moi(['agency_admin', 'owner']))).toBe(true);
@@ -68,7 +73,7 @@ describe('TCK-2677 — menerALArgent', () => {
     ['le locataire', ['tenant', 'customer'], 7],
     ['le bailleur', ['owner', 'customer'], 7],
     ['le client', ['customer'], null],
-    ['le super-admin, même dans une agence', ['super_admin', 'agency_admin'], 7],
+    ['le super-admin sans profil d’agence', ['super_admin', 'customer'], null],
     ['un admin sans agence', ['agency_admin'], null],
   ])('%s n’y va pas', async (_nom, roles, agence) => {
     expect(await menerALArgent(moi(roles, agence))).toBe(false);

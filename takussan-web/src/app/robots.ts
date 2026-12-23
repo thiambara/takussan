@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 import { origineSite } from '@/lib/alternates';
-import { CHEMINS_INTERDITS_AUX_ROBOTS } from '@/lib/sitemap';
+import { CHEMINS_INTERDITS_AUX_ROBOTS, ROBOTS_NOMMES } from '@/lib/sitemap';
 
 /**
  * `/robots.txt` — TCK-431.
@@ -33,13 +33,13 @@ export const dynamic = 'force-dynamic';
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [
-      {
-        userAgent: '*',
-        allow: '/',
-        disallow: [...CHEMINS_INTERDITS_AUX_ROBOTS],
-      },
-    ],
+    // TCK-3021 — `*`, puis un bloc par robot nommé (`ROBOTS_NOMMES`) : un robot qui trouve son
+    // nom n'applique QUE son bloc, d'où les mêmes `Disallow` répétés dans chacun.
+    rules: ['*', ...ROBOTS_NOMMES].map((userAgent) => ({
+      userAgent,
+      allow: '/',
+      disallow: [...CHEMINS_INTERDITS_AUX_ROBOTS],
+    })),
     // Absolu, sur l'origine que décide `src/lib/config-publique.ts`. Un `Sitemap:` relatif n'est
     // pas suivi.
     sitemap: `${origineSite()}/sitemap.xml`,

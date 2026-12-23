@@ -326,6 +326,12 @@ return [
                 'body' => 'The platform console access of :operator has been removed. Reason: :reason.',
                 'sms' => 'Takussan: console access of :operator removed.',
             ],
+            // TCK-3081 — le niveau d'un opérateur a changé (ADR-0047, amendement du 2026-12-03).
+            'level_changed' => [
+                'title' => 'Operator level changed: :operator',
+                'body' => 'The platform console level of :operator changes from :from to :to. Reason: :reason.',
+                'sms' => 'Takussan: :operator is now :to on the console.',
+            ],
         ],
         'lease_payment' => [
             'due_soon' => [

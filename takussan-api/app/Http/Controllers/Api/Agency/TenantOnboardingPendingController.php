@@ -47,7 +47,7 @@ class TenantOnboardingPendingController extends Controller
         // un simple `OwnerProfile` sur l'agence obtenait 200 et les lignes de la file.
         $isStaff = $user->isAgentAt($agency->id)
             || $user->agencyAdminProfiles()->where('agency_id', $agency->id)->exists();
-        $isAdmin = $user->isSuperAdmin();
+        $isAdmin = $user->agitEnConsole();
 
         abort_unless($isStaff || $isAdmin, Response::HTTP_FORBIDDEN);
 

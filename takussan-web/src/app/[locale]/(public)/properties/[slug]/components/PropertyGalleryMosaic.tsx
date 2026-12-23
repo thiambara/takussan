@@ -1,5 +1,6 @@
 'use client';
-import Image from 'next/image';
+import Image, { getImageProps } from 'next/image';
+import { preload } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { Grid3x3, ImageOff } from 'lucide-react';
 import type { PropertyPhoto } from '@/types/property';
@@ -20,12 +21,14 @@ interface TileProps {
 }
 
 /**
- * TCK-1088 (P69.06) — aucune tuile n'est `priority`. La fiche monte AUSSI `PropertyMobileGallery`
+ * TCK-1088 (P69.06) — aucune tuile n'est `priority` (TCK-3019 : la première est préchargée au bureau
+ * seulement, cf. `prechargerAuBureau`). La fiche monte AUSSI `PropertyMobileGallery`
  * (`md:hidden`), qui précharge sa première photo : avec la mosaïque, le `<head>` portait deux
  * préchargements de la même photo, demandée deux fois. Un seul par fiche, sur la galerie mobile
  * (décision du porteur) ; la mosaïque garde le chargement ordinaire.
  */
 function Tile({ photo, alt, index, sizes, className, onOpen }: TileProps) {
+  if (index === 0) prechargerAuBureau(photo, alt, sizes);
   return (
     <button
       type="button"
@@ -84,6 +87,32 @@ const TUILE_PETITE = '(max-width: 1279px) 24vw, 298px';
 /** Disposition à deux photos : `grid-cols-[60fr_40fr]`, soit 725 px / 483 px au plafond. */
 const TUILE_60 = '(max-width: 1279px) 58vw, 725px';
 const TUILE_40 = '(max-width: 1279px) 39vw, 483px';
+
+/** Le seuil `md` de Tailwind (48rem, racine à 16 px à toute largeur) : celui du `hidden md:block` qui monte la mosaïque. */
+const AU_BUREAU = '(min-width: 768px)';
+
+/**
+ * TCK-3019 (ADR-0141, AC3) — la photo principale est l'image PRIORITAIRE au bureau, sans rien coûter au
+ * téléphone ni revenir sur TCK-1088.
+ *
+ * Ni `priority` ni `loading="eager"` sur la tuile : la mosaïque est rendue aussi sur téléphone, cachée
+ * (`hidden md:block`). `priority` y ajouterait un second préchargement sans condition (celui de
+ * `next/image` ne porte pas de `media`), et une image `eager` cachée est téléchargée quand même. Le
+ * préchargement est donc posé à la main, borné par `media` : le `<link rel="preload" fetchpriority="high">`
+ * du `<head>` ne part qu'au-delà de `md`, avec le `srcset` et les `sizes` que `next/image` calcule pour la
+ * tuile (même loader) — l'image affichée, chargée ensuite, reprend la même réponse. Au téléphone, seule
+ * la galerie du téléphone précharge, comme avant.
+ */
+function prechargerAuBureau(photo: PropertyPhoto, alt: string, sizes: string): void {
+  const { props } = getImageProps({ src: photo.full, alt, fill: true, sizes });
+  preload(props.src, {
+    as: 'image',
+    imageSrcSet: props.srcSet,
+    imageSizes: props.sizes,
+    fetchPriority: 'high',
+    media: AU_BUREAU,
+  });
+}
 
 /**
  * Photo unique : la tuile occupe TOUTE la largeur du conteneur et, contrairement à

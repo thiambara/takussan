@@ -36,6 +36,8 @@ class AgencyDetailResource extends BaseResource
                 'id' => $primaryAdmin->id,
                 'full_name' => $primaryAdmin->full_name,
                 'email' => $primaryAdmin->email,
+                // TCK-3080 — joindre l'administrateur principal d'un geste (lecture journalisée par le contrôleur).
+                'phone' => $primaryAdmin->phone,
             ] : null,
             'address' => $address ? [
                 'line1' => $address->line1,

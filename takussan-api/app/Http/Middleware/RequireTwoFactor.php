@@ -56,7 +56,14 @@ class RequireTwoFactor
             return $next($request);
         }
 
-        return $this->requiresTwoFactor($request, $user) ? $this->refuse($user) : $next($request);
+        if (! $this->requiresTwoFactor($request, $user)) {
+            return $next($request);
+        }
+
+        // TCK-3040 (ADR-0142) — refusée à l'ENTRÉE de la console, la réponse dit à l'appelant SON niveau
+        // (`level`) : c'est ce middleware, pas `EnsureSuperAdmin`, qui répond le premier sur `/api/admin/*`.
+        // Les autres refus (familles d'agence, réinitialisation) gardent leur forme.
+        return $this->refuse($user, $request->is('api/admin', 'api/admin/*') ? AuthRefusal::niveauDeConsole($user) : []);
     }
 
     private function requiresTwoFactor(Request $request, User $user): bool
@@ -102,10 +109,11 @@ class RequireTwoFactor
         return $agencyId !== null ? (int) $agencyId : null;
     }
 
-    private function refuse(?User $user = null): Response
+    /** @param  array<string, mixed>  $extra */
+    private function refuse(?User $user = null, array $extra = []): Response
     {
         return $user?->two_factor_enabled
-            ? AuthRefusal::response(403, 'two_factor_step_up_required', 'auth.two_factor.step_up_required')
-            : AuthRefusal::response(403, 'two_factor_required', 'auth.two_factor.required');
+            ? AuthRefusal::response(403, 'two_factor_step_up_required', 'auth.two_factor.step_up_required', $extra)
+            : AuthRefusal::response(403, 'two_factor_required', 'auth.two_factor.required', $extra);
     }
 }

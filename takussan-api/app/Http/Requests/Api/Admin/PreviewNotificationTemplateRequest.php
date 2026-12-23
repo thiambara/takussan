@@ -30,6 +30,10 @@ class PreviewNotificationTemplateRequest extends BaseFormRequest
         return [
             'locale' => ['required', 'string', 'in:fr,en,wo'],
             'sample_data' => ['sometimes', 'array'],
+            // TCK-3058 — la saisie de l'éditeur, facultative : la borne du sujet est celle de sa colonne (`string`),
+            // celles du corps (variables, SMS ≤ 960) sont jugées par le service, comme à l'enregistrement.
+            'subject' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'body' => ['sometimes', 'nullable', 'string', 'max:65535'],
         ];
     }
 }

@@ -57,6 +57,6 @@ class RadarListingReviewController extends Controller
     /** La fiche, avec le quartier rattaché et les provenances lus une fois (la liste n'en a pas besoin). */
     private function card(RadarListing $listing): JsonResponse
     {
-        return $this->json(['data' => (new RadarListingResource($listing->load(['advertiser', 'media'])))->withNeighborhoodLink()->withProvenances()]);
+        return $this->json(['data' => (new RadarListingResource($listing->load(['advertiser', 'media'])))->withNeighborhoodLink()->withProvenances()->withClosure()]);
     }
 }

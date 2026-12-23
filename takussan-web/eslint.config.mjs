@@ -4,6 +4,8 @@ import nextTs from "eslint-config-next/typescript";
 
 import { createRequire } from "node:module";
 
+import { motifsIgnoresParGit } from "./src/test/ignores-git.mjs";
+
 // Version de React, LUE dans `node_modules` — pas recopiée à la main.
 //
 // ⚠️ Pourquoi cette ligne existe (PR #172, bump ESLint 9 → 10).
@@ -84,6 +86,10 @@ const eslintConfig = defineConfig([
   // ajouter `--pass-on-unpruned-suppressions` à un script : c'est rouvrir le cliquet.
   {
     name: "takussan/a11y-en-erreur",
+    // TCK-3093 — les MÊMES fichiers que ceux pour lesquels `eslint-config-next` enregistre le plugin `jsx-a11y`.
+    // Sans `files:`, ce bloc s'appliquait à tout fichier lu, et ESLint s'arrêtait sur un `.cjs` (« could not find
+    // plugin "jsx-a11y" ») : la règle sans son plugin. Le jeu de Next est relu, pas recopié.
+    files: nextVitals.find((config) => config.plugins?.["jsx-a11y"]).files,
     rules: {
       ...jsxA11y.flatConfigs.recommended.rules,
       ...reglesA11yDeNext,
@@ -129,6 +135,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // TCK-3093 : ce qu'ignore git (`.gitignore` ET `.git/info/exclude`) n'est pas du dépôt — les maquettes locales du
+    // porteur, les artefacts de `.fidelite/` et `.impeccable/`. La liste est LUE à git, jamais écrite ici : la CI,
+    // qui n'a aucun de ces fichiers, lint exactement la même chose qu'avant.
+    ...motifsIgnoresParGit(import.meta.dirname),
     // TCK-2899 : moteur d'OCR minifié, copié depuis node_modules par scripts/copier-moteur-ocr.mjs
     // (predev / prebuild) et ignoré par git — ce n'est pas notre code.
     "public/ocr/**",

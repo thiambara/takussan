@@ -3,6 +3,7 @@
 namespace App\Services\Billing;
 
 use App\Exceptions\ApiError;
+use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
 use App\Models\BookingPayment;
 use App\Models\Enums\AgencyKind;
@@ -50,9 +51,16 @@ class PlatformPayoutService
      *
      * @return array{created: list<PlatformPayout>, excluded: list<array{agency_id: int, reason: string}>}
      */
-    public function closePeriod(?Agency $agency, Carbon $periodEnd, User $actor): array
+    public function closePeriod(?Agency $agency, Carbon $periodEnd, User $actor, ?string $expectedFingerprint = null): array
     {
         $periodEnd = $periodEnd->copy()->endOfDay();
+
+        // TCK-3043 — la clôture confirmée sur un aperçu : si le plan recalculé n'est plus celui que
+        // l'opérateur a lu, rien n'est écrit. Jugé AVANT la première transaction : la clôture
+        // globale écrit agence par agence, un refus tardif aurait déjà écrit.
+        if ($expectedFingerprint !== null && ! hash_equals($this->planClose($agency, $periodEnd)['fingerprint'], $expectedFingerprint)) {
+            abort_code(409, 'platform_payout.preview_stale');
+        }
 
         if ($agency !== null) {
             abort_code_unless($agency->status === AgencyStatus::Active, 422, 'platform_payout.agency_frozen');
@@ -105,6 +113,231 @@ class PlatformPayoutService
     }
 
     /**
+     * TCK-3043 — ce que `closePeriod` écrirait, calculé sans RIEN écrire (ni reversement, ni
+     * rattachement, ni journal) ni verrouiller : le calcul même de la clôture
+     * ({@see self::planForAgency()}), qui l'écrit, lui, sous verrou. Les agences écartées portent le
+     * motif de la clôture globale ; une agence désignée et non active y figure aussi, quand la
+     * clôture la refuserait en 422.
+     *
+     * @return array{plans: list<array<string, mixed>>, excluded: list<array{agency_id: int, reason: string}>, fingerprint: string}
+     */
+    public function planClose(?Agency $agency, Carbon $periodEnd): array
+    {
+        $periodEnd = $periodEnd->copy()->endOfDay();
+        $agencyIds = $agency !== null ? [(int) $agency->id] : $this->agenciesWithUnpaidEligiblePayments($periodEnd);
+        $statuses = Agency::query()->whereKey($agencyIds)->get(['id', 'status'])->keyBy('id');
+
+        $plans = [];
+        $excluded = [];
+        foreach ($agencyIds as $agencyId) {
+            if ($statuses->get($agencyId)?->status !== AgencyStatus::Active) {
+                $excluded[] = ['agency_id' => $agencyId, 'reason' => 'agency_not_active'];
+
+                continue;
+            }
+
+            try {
+                $plan = $this->planForAgency($agencyId, $periodEnd, lock: false);
+            } catch (ApiError $e) {
+                $excluded[] = ['agency_id' => $agencyId, 'reason' => match ($e->errorCode) {
+                    'platform_payout.already_exists' => 'already_closed',
+                    'payout.mixed_currencies' => 'mixed_currencies',
+                    default => throw $e,
+                }];
+
+                continue;
+            }
+
+            if ($plan !== null) {
+                $plans[] = $plan;
+            }
+        }
+
+        return ['plans' => $plans, 'excluded' => $excluded, 'fingerprint' => $this->fingerprint($periodEnd, $plans, $excluded)];
+    }
+
+    /**
+     * L'empreinte d'un plan : les lignes prises (identifiants triés), les montants arrondis et les
+     * agences écartées. Ni l'acteur ni l'heure : deux lectures des mêmes données la rendent égale.
+     *
+     * @param  list<array<string, mixed>>  $plans
+     * @param  list<array{agency_id: int, reason: string}>  $excluded
+     */
+    private function fingerprint(Carbon $periodEnd, array $plans, array $excluded): string
+    {
+        $canon = [
+            'period_end' => $periodEnd->toDateString(),
+            'plans' => array_map(fn (array $plan): array => [
+                $plan['agency_id'],
+                $plan['period_start']->toDateString(),
+                $plan['currency'],
+                self::decimal($plan['gross']),
+                self::decimal($plan['fee']),
+                self::decimal($plan['net']),
+                $plan['booking_ids'],
+                $plan['lease_ids'],
+                $plan['late_fee_alone_ids'],
+            ], $plans),
+            'excluded' => $excluded,
+        ];
+
+        return hash('sha256', (string) json_encode($canon));
+    }
+
+    /** Un montant sur le fil, en chaîne décimale (principe 3 : la forme cible des champs neufs). */
+    public static function decimal(float|int|string|null $amount): string
+    {
+        return number_format((float) $amount, 2, '.', '');
+    }
+
+    /**
+     * TCK-3043 (ADR-0039 §4) — la règle des quatre yeux de la chaîne plateforme, côté ACTEUR, écrite
+     * une fois : `approve` et `markPaid` l'appellent en levant, le résumé des étapes en comptant
+     * (`actionable_by_me`). Jamais le geste précédent (la clôture pour approuver, l'approbation pour
+     * payer), jamais le bénéficiaire (l'administrateur principal ou un membre de l'agence).
+     *
+     * @param  (callable(int): bool)|null  $isStaffAt  mémoïsation de l'appartenance par agence
+     */
+    public function mayHold(User $actor, PlatformPayout $payout, Agency $agency, string $step, ?callable $isStaffAt = null): bool
+    {
+        $prior = match ($step) {
+            SegregationOfDuties::STEP_APPROVE => $payout->closed_by_id,
+            SegregationOfDuties::STEP_PAY => $payout->approved_by,
+        };
+
+        foreach ([$prior, $agency->primary_admin_id] as $id) {
+            if ($id !== null && (int) $id === (int) $actor->id) {
+                return false;
+            }
+        }
+
+        $isStaffAt ??= fn (int $agencyId): bool => app(MembershipCapabilityResolver::class)->isStaffAt($actor, $agencyId);
+
+        return ! $isStaffAt((int) $agency->id);
+    }
+
+    /**
+     * TCK-3043 — les comptes par étape et ce qui attend le geste de l'opérateur. Les sommes nettes
+     * sont par devise, en liste (vide quand l'étape est vide).
+     *
+     * @return array{stages: array<string, array{count: int, net_total: list<array{currency: string, net: string}>}>, actionable_by_me: array{to_approve: int, to_pay: int}}
+     */
+    public function summary(User $actor): array
+    {
+        $stages = [
+            'to_approve' => PlatformPayoutStatus::Pending,
+            'to_pay' => PlatformPayoutStatus::Approved,
+            'paid' => PlatformPayoutStatus::Paid,
+            'cancelled' => PlatformPayoutStatus::Cancelled,
+        ];
+
+        $rows = PlatformPayout::query()
+            ->whereIn('status', array_map(fn (PlatformPayoutStatus $s) => $s->value, array_values($stages)))
+            ->groupBy('status', 'currency')
+            ->orderBy('currency')
+            ->selectRaw('status, currency, COUNT(*) as n, COALESCE(SUM(net_amount), 0) as net')
+            ->get();
+
+        $out = [];
+        foreach ($stages as $key => $status) {
+            $mine = $rows->filter(fn ($row) => $row->status === $status);
+            $out[$key] = [
+                'count' => (int) $mine->sum('n'),
+                'net_total' => $mine->map(fn ($row) => ['currency' => (string) $row->currency, 'net' => self::decimal($row->net)])->values()->all(),
+            ];
+        }
+
+        $staff = [];
+        $isStaffAt = function (int $agencyId) use ($actor, &$staff): bool {
+            return $staff[$agencyId] ??= app(MembershipCapabilityResolver::class)->isStaffAt($actor, $agencyId);
+        };
+        $actionable = ['to_approve' => 0, 'to_pay' => 0];
+        $open = PlatformPayout::query()
+            ->whereIn('status', [PlatformPayoutStatus::Pending->value, PlatformPayoutStatus::Approved->value])
+            ->with(['agency' => fn ($q) => $q->withTrashed()->select(['id', 'primary_admin_id'])])
+            ->get(['id', 'agency_id', 'status', 'closed_by_id', 'approved_by']);
+        foreach ($open as $payout) {
+            if ($payout->agency === null) {
+                continue;
+            }
+            [$key, $step] = $payout->status === PlatformPayoutStatus::Pending
+                ? ['to_approve', SegregationOfDuties::STEP_APPROVE]
+                : ['to_pay', SegregationOfDuties::STEP_PAY];
+            if ($this->mayHold($actor, $payout, $payout->agency, $step, $isStaffAt)) {
+                $actionable[$key]++;
+            }
+        }
+
+        return ['stages' => $out, 'actionable_by_me' => $actionable];
+    }
+
+    /**
+     * TCK-3043 — les lignes qui composent le reversement, par date de paiement, bornées à `$limit`
+     * (`count` dit combien il y en a en tout). Le net d'une ligne est celui de la clôture : payé moins
+     * rendu, plus la pénalité que la plateforme a encaissée avec, moins la commission arrondie ligne
+     * à ligne. Une pénalité payée seule que ce reversement a prise est une ligne `late_fee_only`.
+     *
+     * @return array{items: list<array<string, mixed>>, count: int}
+     */
+    public function payments(PlatformPayout $payout, int $limit = 200): array
+    {
+        $property = fn ($q) => $q->withTrashed()->select(['id', 'title']);
+        $bookingRows = BookingPayment::query()->where('platform_payout_id', $payout->id)
+            ->with(['booking' => fn ($q) => $q->withTrashed()->select(['id', 'property_id']), 'booking.property' => $property])
+            ->orderBy('paid_at')->orderBy('id')->limit($limit)->get();
+        $leaseRows = LeasePayment::query()->where('platform_payout_id', $payout->id)
+            ->with(['lease' => fn ($q) => $q->withTrashed()->select(['id', 'property_id']), 'lease.property' => $property])
+            ->orderBy('paid_at')->orderBy('id')->limit($limit)->get();
+        $lateFeeAloneQuery = LeasePayment::query()->where('late_fee_platform_payout_id', $payout->id)
+            ->where(fn ($q) => $q->whereNull('platform_payout_id')->orWhere('platform_payout_id', '!=', $payout->id));
+        $lateFeeRows = (clone $lateFeeAloneQuery)
+            ->with(['lease' => fn ($q) => $q->withTrashed()->select(['id', 'property_id']), 'lease.property' => $property])
+            ->orderBy('late_fee_paid_at')->orderBy('id')->limit($limit)->get();
+
+        $count = BookingPayment::query()->where('platform_payout_id', $payout->id)->count()
+            + LeasePayment::query()->where('platform_payout_id', $payout->id)->count()
+            + (clone $lateFeeAloneQuery)->count();
+
+        $currency = $payout->currency;
+        $global = $this->globalIntegrationIds($bookingRows->concat($leaseRows)->concat($lateFeeRows));
+        $line = function (string $type, BookingPayment|LeasePayment $row, mixed $paidAt, float $base, float $lateFee, bool $lateFeeOnly) use ($currency): array {
+            $pct = (float) ($row->platform_fee_pct_at_payment ?? 0);
+            $fee = Currency::roundAmount($base * $pct / 100, $currency) + Currency::roundAmount($lateFee * $pct / 100, $currency);
+            $gross = $base + $lateFee;
+            $property = $row instanceof BookingPayment ? $row->booking?->property : $row->lease?->property;
+
+            return [
+                'type' => $type,
+                'id' => (int) $row->id,
+                'reference_number' => $row->reference_number,
+                'property' => $property === null ? null : ['id' => (int) $property->id, 'title' => $property->title],
+                'paid_at' => BaseResource::instantOnWire($paidAt === null ? null : Carbon::parse($paidAt)),
+                'late_fee_only' => $lateFeeOnly,
+                'gross' => self::decimal(Currency::roundAmount($gross, $currency)),
+                'fee' => self::decimal($fee),
+                'net' => self::decimal(Currency::roundAmount($gross - $fee, $currency)),
+                'currency' => $row->currency instanceof Currency ? $row->currency->value : (string) ($row->currency ?? $currency),
+            ];
+        };
+
+        $items = [];
+        foreach ($bookingRows as $row) {
+            $items[] = $line('booking_payment', $row, $row->paid_at, max(0.0, (float) $row->amount - (float) ($row->refund_amount ?? 0)), 0.0, false);
+        }
+        foreach ($leaseRows as $row) {
+            $lateFee = $this->lateFeeSettledWith($row, $this->settledBy($row, $global));
+            $items[] = $line('lease_payment', $row, $row->paid_at, max(0.0, (float) $row->amount - (float) ($row->refund_amount ?? 0)), $lateFee, false);
+        }
+        foreach ($lateFeeRows as $row) {
+            $items[] = $line('lease_payment', $row, $row->late_fee_paid_at, 0.0, $this->lateFeeAloneNet($row, $this->lateFeeAloneByPlatform($row, $global)), true);
+        }
+
+        usort($items, fn (array $a, array $b) => [$a['paid_at'] ?? '', $a['type'], $a['id']] <=> [$b['paid_at'] ?? '', $b['type'], $b['id']]);
+
+        return ['items' => array_slice($items, 0, $limit), 'count' => $count];
+    }
+
+    /**
      * TCK-594 (ADR-0039 §4) — the second gesture. Never the super-admin who closed the period,
      * never a member of the agency being paid; and only for an agency that is active (frozen
      * otherwise, even when it was active at closing) and, if `standard`, verified.
@@ -123,8 +356,10 @@ class PlatformPayoutService
                 'platform_payout.agency_unverified',
             );
 
-            $this->assertNotBeneficiary($actor, $agency, SegregationOfDuties::STEP_APPROVE);
-            SegregationOfDuties::assertDistinct($actor, [$locked->closed_by_id], SegregationOfDuties::STEP_APPROVE);
+            // TCK-3043 — la règle que le résumé des étapes compte (`actionable_by_me`), écrite une fois.
+            if (! $this->mayHold($actor, $locked, $agency, SegregationOfDuties::STEP_APPROVE)) {
+                SegregationOfDuties::refuse(SegregationOfDuties::STEP_APPROVE);
+            }
 
             $locked->update([
                 'status' => PlatformPayoutStatus::Approved,
@@ -153,8 +388,9 @@ class PlatformPayoutService
             $this->assertItemsStillPaid($locked);
             $agency = $this->payableAgency($locked);
 
-            $this->assertNotBeneficiary($actor, $agency, SegregationOfDuties::STEP_PAY);
-            SegregationOfDuties::assertDistinct($actor, [$locked->approved_by], SegregationOfDuties::STEP_PAY);
+            if (! $this->mayHold($actor, $locked, $agency, SegregationOfDuties::STEP_PAY)) {
+                SegregationOfDuties::refuse(SegregationOfDuties::STEP_PAY);
+            }
 
             $reference = trim($reference);
             abort_code_if($reference === '', 422, 'payout.reference_required');
@@ -293,11 +529,69 @@ class PlatformPayoutService
 
     private function closeForAgency(int $agencyId, Carbon $periodEnd, User $actor): ?PlatformPayout
     {
+        // TCK-3043 — le plan, recalculé ici sous verrou, est celui que l'aperçu lit sans verrou.
+        $plan = $this->planForAgency($agencyId, $periodEnd, lock: true);
+        if ($plan === null) {
+            return null;
+        }
+
+        // TCK-594 — la course perdue sur l'index unique partiel n'est PAS attrapée ici : PostgreSQL
+        // a déjà abandonné la transaction (piège n° 1). Elle remonte, et `closePeriod` la range.
+        $payout = PlatformPayout::query()->create([
+            'agency_id' => $agencyId,
+            'period_start' => $plan['period_start']->toDateString(),
+            'period_end' => $periodEnd->toDateString(),
+            'gross_amount' => $plan['gross'],
+            'platform_fee_amount' => $plan['fee'],
+            'net_amount' => $plan['net'],
+            'currency' => $plan['currency'],
+            'status' => PlatformPayoutStatus::Pending,
+            'closed_by_id' => $actor->id,
+            'metadata' => [
+                'booking_payments_count' => count($plan['booking_ids']),
+                'lease_payments_count' => count($plan['lease_ids']),
+                'late_fees_gross' => $plan['late_fees_gross'],
+                'late_fees_fee' => $plan['late_fees_fee'],
+                'late_fee_alone_count' => count($plan['late_fee_alone_ids']),
+            ],
+        ]);
+
+        BookingPayment::query()
+            ->whereIn('id', $plan['booking_ids'])
+            ->update(['platform_payout_id' => $payout->id]);
+        LeasePayment::query()
+            ->whereIn('id', $plan['lease_ids'])
+            ->update(['platform_payout_id' => $payout->id]);
+        LeasePayment::query()
+            ->whereIn('id', $plan['late_fee_alone_ids'])
+            ->whereNull('late_fee_platform_payout_id')
+            ->update(['late_fee_platform_payout_id' => $payout->id]);
+
+        $this->logAction($payout, $actor, 'super_admin_payout_period_closed', [
+            'period_end' => $periodEnd->toDateString(),
+            'agency_id' => $agencyId,
+            'gross' => $plan['raw_gross'],
+            'fees' => $plan['raw_fee'],
+            'net' => $plan['net'],
+        ]);
+
+        return $payout;
+    }
+
+    /**
+     * TCK-3043 — le calcul de la clôture d'une agence, PUR : il lit, il n'écrit rien. Sous verrou
+     * (`$lock`) quand la clôture l'écrit, sans verrou pour l'aperçu. `null` : rien à reverser. Lève
+     * `platform_payout.already_exists` (409) et `payout.mixed_currencies` (422).
+     *
+     * @return array{agency_id: int, period_start: Carbon, currency: string, gross: float, fee: float, net: float, raw_gross: float, raw_fee: float, late_fees_gross: float, late_fees_fee: float, booking_ids: list<int>, lease_ids: list<int>, late_fee_alone_ids: list<int>, payments_count: int}|null
+     */
+    private function planForAgency(int $agencyId, Carbon $periodEnd, bool $lock): ?array
+    {
         $existing = PlatformPayout::query()
             ->where('agency_id', $agencyId)
             ->whereDate('period_end', $periodEnd->toDateString())
             ->where('status', '!=', PlatformPayoutStatus::Cancelled)
-            ->lockForUpdate()
+            ->when($lock, fn ($q) => $q->lockForUpdate())
             ->first();
 
         if ($existing !== null) {
@@ -310,7 +604,7 @@ class PlatformPayoutService
             ->whereNotNull('paid_at')
             ->where('paid_at', '<=', $periodEnd)
             ->whereNull('platform_payout_id')
-            ->lockForUpdate()
+            ->when($lock, fn ($q) => $q->lockForUpdate())
             ->get(['id', 'amount', 'refund_amount', 'platform_fee_pct_at_payment', 'paid_at', 'currency', 'transaction_id', 'metadata']);
 
         // VERIF-594 passe 3, P3-2 — une ligne `deposit_refund` payée est une caution RENDUE au
@@ -322,7 +616,7 @@ class PlatformPayoutService
             ->whereNotNull('paid_at')
             ->where('paid_at', '<=', $periodEnd)
             ->whereNull('platform_payout_id')
-            ->lockForUpdate()
+            ->when($lock, fn ($q) => $q->lockForUpdate())
             ->get(['id', 'amount', 'refund_amount', 'platform_fee_pct_at_payment', 'paid_at', 'currency', 'transaction_id', 'metadata', 'late_fee_amount', 'late_fee_refund_amount']);
 
         // TCK-733 (P04.05) — la plateforme ne reverse que ce qu'elle a encaissé : un paiement soldé
@@ -340,7 +634,7 @@ class PlatformPayoutService
             ->where('late_fee_paid_at', '<=', $periodEnd)
             ->whereNull('late_fee_platform_payout_id')
             ->whereRaw("(metadata->'gateway'->>'late_fee_settled_by') IS NOT NULL")
-            ->lockForUpdate()
+            ->when($lock, fn ($q) => $q->lockForUpdate())
             ->get(['id', 'platform_fee_pct_at_payment', 'late_fee_paid_at', 'currency', 'metadata', 'late_fee_amount', 'late_fee_refund_amount']);
 
         $globalIntegrations = $this->globalIntegrationIds($bookingPayments->concat($leasePayments)->concat($lateFeeAlone));
@@ -402,47 +696,24 @@ class PlatformPayoutService
             ? Carbon::parse($firstDate)->startOfDay()
             : $periodEnd->copy()->startOfMonth();
 
-        // TCK-594 — la course perdue sur l'index unique partiel n'est PAS attrapée ici : PostgreSQL
-        // a déjà abandonné la transaction (piège n° 1). Elle remonte, et `closePeriod` la range.
-        $payout = PlatformPayout::query()->create([
+        $ids = fn ($rows): array => $rows->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+
+        return [
             'agency_id' => $agencyId,
-            'period_start' => $periodStart->toDateString(),
-            'period_end' => $periodEnd->toDateString(),
-            'gross_amount' => Currency::roundAmount($gross, $currencyValue),
-            'platform_fee_amount' => Currency::roundAmount($fees, $currencyValue),
-            'net_amount' => $net,
+            'period_start' => $periodStart,
             'currency' => $currencyValue,
-            'status' => PlatformPayoutStatus::Pending,
-            'closed_by_id' => $actor->id,
-            'metadata' => [
-                'booking_payments_count' => $bookingPayments->count(),
-                'lease_payments_count' => $leasePayments->count(),
-                'late_fees_gross' => Currency::roundAmount($lateFeesGross, $currencyValue),
-                'late_fees_fee' => Currency::roundAmount($lateFeesFee, $currencyValue),
-                'late_fee_alone_count' => $lateFeeAlone->count(),
-            ],
-        ]);
-
-        BookingPayment::query()
-            ->whereIn('id', $bookingPayments->pluck('id'))
-            ->update(['platform_payout_id' => $payout->id]);
-        LeasePayment::query()
-            ->whereIn('id', $leasePayments->pluck('id'))
-            ->update(['platform_payout_id' => $payout->id]);
-        LeasePayment::query()
-            ->whereIn('id', $lateFeeAlone->pluck('id'))
-            ->whereNull('late_fee_platform_payout_id')
-            ->update(['late_fee_platform_payout_id' => $payout->id]);
-
-        $this->logAction($payout, $actor, 'super_admin_payout_period_closed', [
-            'period_end' => $periodEnd->toDateString(),
-            'agency_id' => $agencyId,
-            'gross' => $gross,
-            'fees' => $fees,
+            'gross' => Currency::roundAmount($gross, $currencyValue),
+            'fee' => Currency::roundAmount($fees, $currencyValue),
             'net' => $net,
-        ]);
-
-        return $payout;
+            'raw_gross' => $gross,
+            'raw_fee' => $fees,
+            'late_fees_gross' => Currency::roundAmount($lateFeesGross, $currencyValue),
+            'late_fees_fee' => Currency::roundAmount($lateFeesFee, $currencyValue),
+            'booking_ids' => $ids($bookingPayments),
+            'lease_ids' => $ids($leasePayments),
+            'late_fee_alone_ids' => $ids($lateFeeAlone),
+            'payments_count' => $bookingPayments->count() + $leasePayments->count() + $lateFeeAlone->count(),
+        ];
     }
 
     /**
@@ -713,7 +984,8 @@ class PlatformPayoutService
             ->distinct()
             ->pluck('leases.agency_id');
 
-        return $bookingAgencies->concat($leaseAgencies)->concat($lateFeeAloneAgencies)->unique()->values()->all();
+        // TCK-3043 — triées : l'aperçu et la clôture parcourent les agences dans le même ordre.
+        return $bookingAgencies->concat($leaseAgencies)->concat($lateFeeAloneAgencies)->map(fn ($id) => (int) $id)->unique()->sort()->values()->all();
     }
 
     private function assertTransition(PlatformPayout $payout, PlatformPayoutStatus $next): void
@@ -739,15 +1011,6 @@ class PlatformPayoutService
         abort_code_unless($agency->status === AgencyStatus::Active, 422, 'platform_payout.agency_frozen');
 
         return $agency;
-    }
-
-    /** Le bénéficiaire d'un reversement plateforme est l'agence : aucun de ses membres ne le tient. */
-    private function assertNotBeneficiary(User $actor, Agency $agency, string $step): void
-    {
-        SegregationOfDuties::assertDistinct($actor, [$agency->primary_admin_id], $step);
-        if (app(MembershipCapabilityResolver::class)->isStaffAt($actor, (int) $agency->id)) {
-            SegregationOfDuties::refuse($step);
-        }
     }
 
     private function logAction(PlatformPayout $payout, User $actor, string $event, array $properties = []): void

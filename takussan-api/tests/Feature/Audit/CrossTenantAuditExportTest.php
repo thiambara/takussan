@@ -86,10 +86,11 @@ class CrossTenantAuditExportTest extends ApiTestCase
         $this->seedLogs();
         $this->apiActingAsRole('super_admin');
 
-        $descriptions = collect($this->apiGet('/api/admin/audit?filter[sensitive]=1')->assertOk()->json('data'))->pluck('description');
+        // TCK-3077 — l'index ne rend plus la `description` (le front écrit la phrase) : le témoin se lit par son journal.
+        $journaux = collect($this->apiGet('/api/admin/audit?filter[sensitive]=1')->assertOk()->json('data'))->pluck('log_name');
 
-        $this->assertContains('temoin-sensible', $descriptions);
-        $this->assertNotContains('temoin-ordinaire', $descriptions);
+        $this->assertContains(PersonalDataAccessLogger::LOG_NAME, $journaux);
+        $this->assertNotContains('Property', $journaux);
     }
 
     public function test_un_admin_d_agence_est_refuse(): void

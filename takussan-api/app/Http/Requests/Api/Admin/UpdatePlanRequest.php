@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Api\Admin;
 
 use App\Http\Requests\BaseFormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdatePlanRequest extends BaseFormRequest
 {
@@ -14,10 +13,10 @@ class UpdatePlanRequest extends BaseFormRequest
 
     public function rules(): array
     {
-        $plan = $this->route('plan');
-
         return [
-            'code' => ['sometimes', 'string', 'max:64', 'alpha_dash', Rule::unique('plans', 'code')->ignore($plan?->id)],
+            // TCK-3045 (audit 10, décision 8a) — le code est la clé que lisent l'API et les rapports :
+            // fixé à la création, il ne se modifie plus (422 `validation`).
+            'code' => ['prohibited'],
             'label' => ['sometimes', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'monthly_price_xof' => ['sometimes', 'numeric', 'min:0'],

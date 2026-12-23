@@ -18,9 +18,8 @@ use Tests\Support\FabriqueDemandesEtVisites;
  *
  *   · le repli de casse ICU sur une majuscule ACCENTUÉE EN BASE : un `LOWER(col)` nu, sous
  *     `--locale=C`, rend « nDIAYÉ » et ne trouve plus « ndiayé » (ADR-0025) ;
- *   · le super-admin cherche la fiche de toutes les agences (`PropertyVisit`, `$toutVoir`) ;
- *   · le super-admin a « À clore » sur toutes les agences, au compte comme dans la liste
- *     (`PropertyVisitController::closableBound`) ;
+ *   · le super-admin cherchait la fiche et avait « À clore » sur toutes les agences — TCK-3090
+ *     (ADR-0144) : hors console, il n'a plus ni l'un ni l'autre, au compte comme dans la liste ;
  *   · le compte d'« À clore » écarte le bien supprimé, comme le filtre de liste (`whereHas`
  *     sur un modèle à `SoftDeletes`) : le compte et la liste concordent.
  */
@@ -89,20 +88,13 @@ class PropertyVisitSearchFicheContreTest extends ApiTestCase
         $this->assertSame([], $this->ids($agent, ['search' => 'ndiaye']));
     }
 
-    public function test_le_super_admin_cherche_la_fiche_dans_toutes_les_agences(): void
-    {
-        [$deX, $deY] = $this->deuxAgences();
-        $superAdmin = $this->superAdmin();
-
-        $this->assertSame([$deX->id, $deY->id], $this->ids($superAdmin, ['search' => 'Mariama']));
-        $this->assertSame([$deX->id, $deY->id], $this->ids($superAdmin, ['search' => 'ndiayé mariama']));
-    }
-
-    public function test_le_super_admin_a_a_clore_dans_toutes_les_agences(): void
+    public function test_hors_console_le_super_admin_ne_cherche_ni_ne_clot_dans_aucune_agence(): void
     {
         $this->deuxAgences();
+        $superAdmin = $this->superAdmin();
 
-        $this->assertSame([2, 2], $this->aClore($this->superAdmin()));
+        $this->assertSame([], $this->ids($superAdmin, ['search' => 'Mariama']));
+        $this->assertSame([0, 0], $this->aClore($superAdmin));
     }
 
     public function test_le_compte_a_clore_ecarte_le_bien_supprime_comme_la_liste(): void

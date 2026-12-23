@@ -262,7 +262,7 @@ describe('politique de confidentialité — le journal des recherches', () => {
 
   it('la version des documents avance avec le journal', () => {
     // Avancée par TCK-2482 (le journal y entrait le 4 novembre 2026), puis par TCK-2511, puis par TCK-2603.
-    expect(VERSION_DOCUMENTS).toEqual({ date: '16 novembre 2026', dateEn: 'November 16, 2026' });
+    expect(VERSION_DOCUMENTS).toEqual({ date: '28 novembre 2026', dateEn: 'November 28, 2026' });
   });
 });
 
@@ -281,7 +281,7 @@ describe('politique de confidentialité — la demande du quartier montrée à l
 
   it('la version des documents avance avec elle', () => {
     // Avancée depuis par TCK-2603.
-    expect(VERSION_DOCUMENTS).toEqual({ date: '16 novembre 2026', dateEn: 'November 16, 2026' });
+    expect(VERSION_DOCUMENTS).toEqual({ date: '28 novembre 2026', dateEn: 'November 28, 2026' });
   });
 });
 
@@ -303,7 +303,7 @@ describe('politique de confidentialité — la demande d’une ville montrée au
   });
 
   it('la version des documents avance avec elle', () => {
-    expect(VERSION_DOCUMENTS).toEqual({ date: '16 novembre 2026', dateEn: 'November 16, 2026' });
+    expect(VERSION_DOCUMENTS).toEqual({ date: '28 novembre 2026', dateEn: 'November 28, 2026' });
   });
 });
 
@@ -337,7 +337,7 @@ describe('politique de confidentialité — ce que le stockage local garde de la
 
   it('la version des documents avance avec elles', () => {
     // Avancée depuis par TCK-2511, puis par TCK-2603.
-    expect(VERSION_DOCUMENTS).toEqual({ date: '16 novembre 2026', dateEn: 'November 16, 2026' });
+    expect(VERSION_DOCUMENTS).toEqual({ date: '28 novembre 2026', dateEn: 'November 28, 2026' });
   });
 });
 
@@ -416,7 +416,7 @@ describe('politique de confidentialité — les écarts fermés par TCK-537', ()
   });
 
   it('la version des documents avance avec eux', () => {
-    expect(VERSION_DOCUMENTS).toEqual({ date: '16 novembre 2026', dateEn: 'November 16, 2026' });
+    expect(VERSION_DOCUMENTS).toEqual({ date: '28 novembre 2026', dateEn: 'November 28, 2026' });
   });
 });
 

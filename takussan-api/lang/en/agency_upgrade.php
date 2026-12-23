@@ -39,5 +39,11 @@ return [
             'body' => 'Your upgrade request has been rejected. Reason: :comment',
             'action' => 'Submit a new request',
         ],
+        // TCK-3080 — « Relancer pour le KYC » (vouvoiement, lien vers l'espace KYC).
+        'kyc_reminder' => [
+            'subject' => 'Complete your KYC dossier for your upgrade to a professional agency',
+            'body' => 'Your request to become a professional agency is pending: before we can approve it, your KYC dossier must be complete and verified. Upload the missing documents from your KYC space.',
+            'action' => 'Complete my KYC dossier',
+        ],
     ],
 ];

@@ -16,7 +16,10 @@ class AnnouncementController extends Controller
     public function active(Request $request): JsonResponse
     {
         return $this->json([
-            'data' => AnnouncementResource::collection($this->resolver->activeFor($request->user()))->resolve(),
+            // TCK-3054 — le bandeau : une langue absente reprend le français (wolof en pause).
+            'data' => $this->resolver->activeFor($request->user())
+                ->map(fn (Announcement $announcement) => AnnouncementResource::make($announcement)->avecRepliFrancais()->resolve())
+                ->all(),
         ]);
     }
 

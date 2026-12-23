@@ -27,57 +27,48 @@
  *    rendre une valeur de repli. Un `bg-emerald-100` neuf fait donc rougir avec son nom, au lieu
  *    d'être mesuré contre du blanc imaginaire et déclaré conforme.
  *
- * ⚠ Les jetons sont recopiés de `src/app/globals.css` à dessein, comme dans
- * `ui/__tests__/tabs.contrast.test.tsx` : jsdom ne charge aucune feuille, et un test qui lirait
- * la feuille COMPILÉE mesurerait ce que Tailwind a bien voulu émettre. Celui-ci mesure ce que le
- * design system DÉCLARE.
+ * ⚠ Les jetons sont ceux que `src/app/globals.css` DÉCLARE, lus dans le module engendré de la
+ * palette (`@/lib/palette-de-la-charte`, ADR-0145) : jsdom ne charge aucune feuille, et un test qui
+ * lirait la feuille COMPILÉE mesurerait ce que Tailwind a bien voulu émettre. Ils ne sont plus
+ * recopiés ici : une valeur recopiée était une copie de plus à changer avec la palette, et la
+ * suite du front refuse désormais toute copie (`src/lib/__tests__/palette-de-la-charte.test.ts`).
  *
  * ⚠ **`JETONS_SOMBRE` n'est PAS « pour le jour où » : il mesure une surface RENDUE.** Cette
  * ligne a affirmé le contraire, avec un « (vérifié) » qui la rendait crédible — cf.
  * {@link JETONS_SOMBRE}, dont l'en-tête porte le détail et l'angle mort qui a produit l'erreur.
  */
 
-import { DENSITE_DE_L_APP, PRIMITIVES_DE_L_APP, TAILLES_DE_TEXTE } from '@/lib/jetons-de-l-app';
+import { DENSITE_DE_L_APP, PORTEE_DE_LA_CONSOLE, PRIMITIVES_DE_L_APP, TAILLES_DE_TEXTE } from '@/lib/jetons-de-l-app';
+import { PALETTE_CLAIRE, PALETTE_SOMBRE } from '@/lib/palette-de-la-charte';
 
 /** Seuil WCAG 1.4.11 — indicateur non textuel (anneau de focus, bordure porteuse de sens). */
 export const SEUIL_NON_TEXTUEL = 3;
 /** Seuil WCAG 1.4.3 AA — texte normal (< 18,66 px gras / < 24 px). */
 export const SEUIL_AA_TEXTE = 4.5;
 
-/** `:root` de `src/app/globals.css`. Recopié, pas lu — cf. l'avertissement en tête. */
+/**
+ * `:root` de `src/app/globals.css`, LU dans le module engendré de la palette (ADR-0145) — cf.
+ * l'avertissement en tête. S'y ajoutent des NOMS que la feuille ne déclare pas tels quels, et qui
+ * sont chacun une RÉFÉRENCE à un jeton, jamais une valeur :
+ *
+ *   · TCK-2686 — les teintes opaques de l'échelle de densité, HORS portée `/app` (`globals.css`, bloc
+ *     `densite-de-l-app`) : le contour peint `background`, le bouton doux écrit
+ *     `secondary-foreground`. Sous la portée claire, elles deviennent `card` et `primary-deep`
+ *     (mesurées au navigateur sur la vitrine, TCK-2686, AC3) ;
+ *   · TCK-2687 — le repli de l'avatar, HORS portée (bloc `primitives-de-l-app`) : `muted` et
+ *     `muted-foreground`. Sous la portée : `secondary` et `primary-deep` ;
+ *   · TCK-2690 — le bord de la case vide et la piste de l'interrupteur éteint (bloc
+ *     `primitives-de-l-app`) : `--input` en clair, `--muted-foreground` en sombre ;
+ *   · les couleurs nommées de Tailwind que la garde de chrome distingue des jetons (`white`, `black`,
+ *     `transparent`).
+ */
 export const JETONS_CLAIR: Readonly<Record<string, string>> = {
-  background: '#fcf9f3',
-  foreground: '#1f1812',
-  card: '#ffffff',
-  'card-foreground': '#1f1812',
-  popover: '#ffffff',
-  primary: '#a85332',
-  'primary-foreground': '#fcf9f3',
-  'primary-deep': '#823c20',
-  secondary: '#f3ead8',
-  'secondary-foreground': '#1f1812',
-  muted: '#f1ece0',
-  'muted-foreground': '#6e655a',
-  // TCK-2685 — l'encre douce de la partie connectée, et son inverse (opaques, cf. `globals.css`).
-  'encre-douce': '#4c4641',
-  'encre-douce-inverse': '#bab6b0',
-  // TCK-2686 — les teintes OPAQUES de l'échelle de densité, à leur valeur HORS portée `/app`
-  // (`globals.css`, bloc `densite-de-l-app`) : le contour peint `background`, le bouton doux écrit
-  // `secondary-foreground`. Sous la portée claire, elles deviennent `card` (#ffffff) et
-  // `primary-deep` (#823c20) — mesurées au navigateur sur la vitrine (TCK-2686, AC3).
-  'fond-contour': '#fcf9f3',
-  'encre-bouton-doux': '#1f1812',
-  // TCK-2687 — le repli de l'avatar, HORS portée (`globals.css`, bloc `primitives-de-l-app`) :
-  // `muted` et `muted-foreground`. Sous la portée : `secondary` et `primary-deep` (6,72:1).
-  'fond-avatar': '#f1ece0',
-  'encre-avatar': '#6e655a',
-  // TCK-2690 — le bord de la case vide et la piste de l'interrupteur éteint (`globals.css`, bloc
-  // `primitives-de-l-app`) : `--input` en clair, `--muted-foreground` en sombre (1,44:1 sinon).
-  'controle-vide': '#918672',
-  accent: '#5d6e4f',
-  'accent-foreground': '#fcf9f3',
-  warning: '#8a5410',
-  'warning-foreground': '#fcf9f3',
+  ...PALETTE_CLAIRE,
+  'fond-contour': PALETTE_CLAIRE.background,
+  'encre-bouton-doux': PALETTE_CLAIRE['secondary-foreground'],
+  'fond-avatar': PALETTE_CLAIRE.muted,
+  'encre-avatar': PALETTE_CLAIRE['muted-foreground'],
+  'controle-vide': PALETTE_CLAIRE.input,
   /*
    * ⚠ LES JETONS AJOUTÉS LE 2026-08-29 (TCK-458/444), ET POURQUOI LEUR ABSENCE ÉTAIT UN DÉFAUT.
    *
@@ -87,7 +78,7 @@ export const JETONS_CLAIR: Readonly<Record<string, string>> = {
    * dérivé, la même absence devient un TROU — le couple n'est pas mesuré à faux, il n'est pas
    * mesuré du tout, et c'est le mode d'échec silencieux que ce fichier existe pour refuser.
    *
-   * Les valeurs sont recopiées de `globals.css`, comme les précédentes. `--radius`,
+   * Elles viennent désormais toutes du module engendré (ADR-0145). `--radius`,
    * `--floating-dock-base` et consorts n'y sont pas : ce ne sont pas des couleurs.
    *
    * ⚠ `--destructive` A ÉTÉ ABSENT DE CETTE TABLE, ET LE TROU PORTAIT SUR LE JETON QUI ÉCHOUAIT.
@@ -102,36 +93,9 @@ export const JETONS_CLAIR: Readonly<Record<string, string>> = {
    *
    * *Un trou déclaré reste un trou : il dit où l'on ne regarde pas, il n'empêche pas que ce soit
    * là que ça casse.* TCK-480 a converti le jeton en hexadécimal DANS `globals.css` — une fois,
-   * à la source, la conversion confrontée au relevé pris au moteur de rendu — et il se recopie
+   * à la source, la conversion confrontée au relevé pris au moteur de rendu — et il arrive
    * ici comme les autres.
    */
-  destructive: '#b70110',
-  success: '#3f6b45',
-  'success-foreground': '#fcf9f3',
-  info: '#3f5a6b',
-  'info-foreground': '#fcf9f3',
-  'chart-1': '#a85332',
-  'chart-2': '#5d6e4f',
-  'chart-3': '#ad8034',
-  'chart-4': '#6e655a',
-  'chart-5': '#1f1812',
-  'shadow-color': '#1f1812',
-  'sidebar-foreground': '#1f1812',
-  'sidebar-primary': '#a85332',
-  'sidebar-primary-foreground': '#fcf9f3',
-  'sidebar-accent-foreground': '#1f1812',
-  'sidebar-border': '#ebe5d5',
-  'sidebar-ring': '#a85332',
-  surface: '#fcf9f3',
-  'surface-container': '#f1ece0',
-  'on-surface': '#1f1812',
-  'on-surface-variant': '#6e655a',
-  outline: '#ebe5d5',
-  border: '#ebe5d5',
-  input: '#918672',
-  ring: '#a85332',
-  sidebar: '#ffffff',
-  'sidebar-accent': '#f1ece0',
   white: '#ffffff',
   black: '#000000',
   /*
@@ -144,7 +108,6 @@ export const JETONS_CLAIR: Readonly<Record<string, string>> = {
    * `grep -c -- '--scrim:' globals.css` → **1**, ligne 158, dans `:root`, jamais sous `.dark`.
    * Un voile qui s'éclaircirait en thème sombre cesserait d'être un voile.
    */
-  scrim: '#000000',
   transparent: 'transparent',
 };
 
@@ -261,73 +224,41 @@ export const JETONS_CLAIR: Readonly<Record<string, string>> = {
  */
 export const JETONS_SOMBRE: Readonly<Record<string, string>> = {
   ...JETONS_CLAIR,
-  background: '#1f1812',
-  foreground: '#fcf9f3',
-  card: '#2a2018',
-  'card-foreground': '#fcf9f3',
-  popover: '#2a2018',
-  'popover-foreground': '#fcf9f3',
-  primary: '#c87a52',
-  'primary-foreground': '#1f1812',
-  // Survol du bouton plein : plus CLAIR que `primary` ici, l'encre étant sombre (revue 2026-09-16).
-  'primary-deep': '#d6916b',
-  secondary: '#3a2e23',
-  'secondary-foreground': '#fcf9f3',
-  // TCK-2686 — mêmes alias qu'en clair (`background`, `secondary-foreground`), sur les jetons sombres.
-  'fond-contour': '#1f1812',
-  'encre-bouton-doux': '#fcf9f3',
-  muted: '#3a2e23',
-  'muted-foreground': '#b8aa97',
-  // TCK-2687 — mêmes alias qu'en clair (`muted`, `muted-foreground`), sur les jetons sombres.
-  'fond-avatar': '#3a2e23',
-  'encre-avatar': '#b8aa97',
-  // TCK-2690 — `--muted-foreground` sombre : `--input` sombre (#413b36) rendrait 1,44:1 sur `--card`.
-  'controle-vide': '#b8aa97',
-  // TCK-2685 — même composition qu'en clair, sur les jetons sombres.
-  'encre-douce': '#d2cec7',
-  'encre-douce-inverse': '#615c56',
-  accent: '#7d8d6e',
-  'accent-foreground': '#1f1812',
-  // TCK-480 — cf. la note de `JETONS_CLAIR` : le jeton est hexadécimal des deux côtés
-  // depuis ce ticket, il n'est donc plus « compté et non mesuré » ici non plus.
-  destructive: '#ff7f7d',
-  warning: '#e0a458',
-  'warning-foreground': '#1f1812',
-  ring: '#c87a52',
-  sidebar: '#2a2018',
-  'sidebar-accent': '#3a2e23',
-  success: '#8fbf87',
-  'success-foreground': '#1f1812',
-  info: '#8fb2c8',
-  'info-foreground': '#1f1812',
-  'chart-1': '#c87a52',
-  'chart-2': '#7d8d6e',
-  'chart-3': '#d6b66c',
-  'chart-4': '#b8aa97',
-  'chart-5': '#fcf9f3',
-  'sidebar-foreground': '#fcf9f3',
-  'sidebar-primary': '#c87a52',
-  'sidebar-primary-foreground': '#1f1812',
-  'sidebar-accent-foreground': '#fcf9f3',
-  /*
-   * ⚠ `--sidebar-border` rejoint `--border` et `--input` : `oklch(1 0 0 / 10%)` sous `.dark`,
-   * donc du blanc translucide. La valeur ci-dessous est ce blanc COMPOSÉ sur `--background`, la
-   * même approximation assumée que pour les deux autres — cf. leur commentaire.
-   */
-  'sidebar-border': '#352f2a',
-  'sidebar-ring': '#c87a52',
+  ...Object.fromEntries(
+    Object.entries(PALETTE_SOMBRE).map(([nom, valeur]) => [nom, opaqueSurFond(valeur, PALETTE_SOMBRE.background)]),
+  ),
+  // TCK-2686, TCK-2687 — mêmes alias qu'en clair, sur les jetons sombres.
+  'fond-contour': PALETTE_SOMBRE.background,
+  'encre-bouton-doux': PALETTE_SOMBRE['secondary-foreground'],
+  'fond-avatar': PALETTE_SOMBRE.muted,
+  'encre-avatar': PALETTE_SOMBRE['muted-foreground'],
+  // TCK-2690 — `--muted-foreground` sombre : `--input` sombre rendrait 1,44:1 sur `--card`.
+  'controle-vide': PALETTE_SOMBRE['muted-foreground'],
   /*
    * ⚠ `--border` et `--input` sont les DEUX seuls jetons du bloc `.dark` qui ne sont pas des hex :
    * `oklch(1 0 0 / 10%)` et `oklch(1 0 0 / 15%)`, c'est-à-dire du blanc translucide. Les valeurs
-   * ci-dessous sont ces blancs COMPOSÉS sur `--background` #1f1812, la seule composition qu'ils
+   * ci-dessous sont ces blancs COMPOSÉS sur `--background`, la seule composition qu'ils
    * subissent en pratique — les recopier translucides ferait lever `versRvb()`, et les laisser à
    * leur valeur claire (ce que faisait le `...JETONS_CLAIR`) mesurerait une bordure crème sur un
    * fond sombre, c'est-à-dire rien de réel. C'est une APPROXIMATION assumée : posée sur `--card`
-   * (#2a2018), la vraie bordure serait un cran plus claire.
+   * sombre, la vraie bordure serait un cran plus claire. `--sidebar-border` les rejoint.
    */
-  border: '#352f2a',
-  input: '#413b36',
 };
+
+/**
+ * La valeur OPAQUE d'un jeton : un hexadécimal tel quel ; un blanc ou un gris translucide
+ * (`oklch(L 0 H / A%)`, chroma nulle — `--border` et `--input` sous `.dark`) composé sur `fond`.
+ * Toute autre forme LÈVE : la convertir se fait à la source, dans `globals.css`, contre un relevé
+ * du moteur de rendu (TCK-480), jamais ici.
+ */
+function opaqueSurFond(valeur: string, fond: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(valeur)) return valeur;
+  const m = /^oklch\(\s*([\d.]+)\s+0\s+[\d.]+\s*\/\s*([\d.]+)%\s*\)$/.exec(valeur);
+  if (!m) throw new Error(`jeton non mesurable ici : « ${valeur} » — le convertir à la source (globals.css)`);
+  const lineaire = Number(m[1]) ** 3;
+  const gris = 255 * (lineaire <= 0.0031308 ? 12.92 * lineaire : 1.055 * lineaire ** (1 / 2.4) - 0.055);
+  return versHex(composer([gris, gris, gris], versRvb(fond), Number(m[2]) / 100));
+}
 
 export type Rvb = readonly [number, number, number];
 
@@ -393,6 +324,8 @@ const NON_COULEURS: Readonly<Record<string, ReadonlySet<string>>> = {
     'encre-discrete',
     // TCK-2687 — la police du repli de l'avatar (`text-avatar-28`…) : des tailles.
     ...PRIMITIVES_DE_L_APP.text,
+    // ADR-0142 (amendement du 2026-12-03) — les tailles de la portée de la console (`text-pastille-statut`…).
+    ...PORTEE_DE_LA_CONSOLE.text,
   ]),
   bg: new Set([
     'auto', 'cover', 'contain', 'none', 'fixed', 'local', 'scroll', 'clip-text', 'clip-border',
@@ -401,6 +334,10 @@ const NON_COULEURS: Readonly<Record<string, ReadonlySet<string>>> = {
     'top', 'bottom', 'left', 'right', 'center', 'blend-normal', 'blend-multiply',
     // TCK-2686 — le fond des champs : transparent hors portée `/app` (un fond qui ne repeint rien).
     'fond-champ',
+    // Clôture du 2026-12-04 (ADR-0142, amendement) — le voile de `ui/Dialog` (`scrim/10` hors de la console,
+    // `foreground/30` sous elle) : translucide, et AUCUN texte ne s'y pose (le dialogue est son frère, pas son
+    // enfant). Il ne fait pas un couple, comme `bg-scrim/10` avant lui n'en faisait pas.
+    'voile-dialogue',
   ]),
   outline: new Set(['none', 'hidden', 'solid', 'dashed', 'dotted', 'double']),
   border: new Set([

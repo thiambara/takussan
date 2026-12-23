@@ -19,20 +19,15 @@ class UpdateAnnouncementRequest extends StoreAnnouncementRequest
             'title' => ['sometimes', 'array'],
             'title.fr' => ['required_with:title', 'string', 'max:160'],
             'title.en' => ['required_with:title', 'string', 'max:160'],
-            'title.wo' => ['required_with:title', 'string', 'max:160'],
+            // TCK-3054 (décision 7a) — le wolof est facultatif.
+            'title.wo' => ['nullable', 'string', 'max:160'],
             'body' => ['sometimes', 'array'],
             'body.fr' => ['required_with:body', 'string', 'max:4000'],
             'body.en' => ['required_with:body', 'string', 'max:4000'],
-            'body.wo' => ['required_with:body', 'string', 'max:4000'],
+            'body.wo' => ['nullable', 'string', 'max:4000'],
             'severity' => ['sometimes', Rule::in(['info', 'success', 'warning', 'critical'])],
-            'segment' => ['nullable', 'array'],
-            // TCK-2488 — borne technique : 5 cases dans `announcements.tsx`, et `profileTypes()` rend au plus 7 slugs.
-            'segment.roles' => ['nullable', 'array', 'max:100'],
-            'segment.roles.*' => ['string', 'max:80'],
-            // TCK-2488 — borne technique : sélection multiple sans limite dans `announcements.tsx` (une requête SQL par élément).
-            'segment.agency_ids' => ['nullable', 'array', 'max:1000'],
-            'segment.agency_ids.*' => ['integer', Rule::exists('agencies', 'id')->withoutTrashed()],
-            'segment.rollout_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
+            // TCK-3054 — les règles du segment, partagées avec le compte d'audience.
+            ...self::reglesDuSegment(),
             'starts_at' => ['sometimes', 'date', new InstantIso],
             'ends_at' => ['nullable', 'date', new InstantIso, 'after:starts_at'],
             'is_active' => ['sometimes', 'boolean'],

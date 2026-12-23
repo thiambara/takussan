@@ -28,16 +28,18 @@ class IntegrationUniquenessTest extends TestCase
         $this->assertSame(1, Integration::query()->where('provider', 'stripe')->count());
     }
 
-    public function test_a_second_platform_integration_of_the_same_provider_is_a_422(): void
+    /**
+     * TCK-3090 (ADR-0144) — `/api/integrations` n'est pas une route de la console : le super-admin sans
+     * profil d'agence n'y crée plus d'intégration de plateforme (il en créait, puis recevait le 422 du double).
+     */
+    public function test_outside_the_console_the_platform_creates_no_integration(): void
     {
         $admin = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($admin, 'super_admin');
         Sanctum::actingAs($admin);
 
-        $this->store()->assertCreated()->assertJsonPath('data.agency_id', null);
-
-        $this->store()->assertUnprocessable()->assertJsonValidationErrors('provider');
-        $this->assertSame(1, Integration::query()->whereNull('agency_id')->count());
+        $this->store()->assertForbidden();
+        $this->assertSame(0, Integration::query()->count());
     }
 
     public function test_a_deleted_integration_can_be_recreated(): void

@@ -143,6 +143,11 @@ class AdminAgencySpotlightController extends Controller
             'price_credits' => $place->price_credits,
             'cancelled_at' => $this->instant($place->cancelled_at),
             'refunded_credits' => $place->refunded_credits,
+            // TCK-3048 — ce que le retrait d'une place ACHETÉE rendrait maintenant (jours pleins, au prorata du prix
+            // figé : {@see SpotlightPurchaseService::prorata()}) ; nul pour une place offerte, libérée ou finie.
+            'refundable_credits' => $place->isPurchased() && $place->cancelled_at === null && $place->ends_at->isFuture()
+                ? SpotlightPurchaseService::prorata($place, now())
+                : null,
             'purchased_by' => $place->purchasedBy === null ? null : [
                 'id' => $place->purchasedBy->id,
                 'name' => trim($place->purchasedBy->first_name.' '.$place->purchasedBy->last_name),

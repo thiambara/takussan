@@ -15,6 +15,7 @@ use App\Notifications\AccountDeletionReminderNotification;
 use App\Notifications\AccountDeletionRequestedNotification;
 use App\Notifications\AgencyAdminActivationNotification;
 use App\Notifications\AgencyUpgradeApprovedNotification;
+use App\Notifications\AgencyUpgradeKycReminderNotification;
 use App\Notifications\AgencyUpgradeRejectedNotification;
 use App\Notifications\AgencyUpgradeRequestSubmittedNotification;
 use App\Notifications\AgentTenantInventoryReminderNotification;
@@ -75,6 +76,8 @@ class LiensDesCourrielsTest extends TestCase
         'AgencyAdminActivationNotification' => '/auth/reset-password',
         'AgencyUpgradeApprovedNotification' => '/app',
         'AgencyUpgradeRejectedNotification' => '/app/settings/agency/upgrade',
+        // TCK-3080 — la relance mène à l'espace KYC.
+        'AgencyUpgradeKycReminderNotification' => '/app/agency/kyc',
         'AgencyUpgradeRequestSubmittedNotification' => '/super-admin/agency-upgrade-requests/{id}',
         'AgentTenantInventoryReminderNotification' => '/app/leases/onboarding-pending',
         'CodedNotification' => '/app/messages',
@@ -116,6 +119,7 @@ class LiensDesCourrielsTest extends TestCase
             'AgencyAdminActivationNotification' => [fn (User $u) => [new AgencyAdminActivationNotification('jeton'), $u]],
             'AgencyUpgradeApprovedNotification' => [fn (User $u) => [new AgencyUpgradeApprovedNotification(AgencyUpgradeRequest::factory()->create()), $u]],
             'AgencyUpgradeRejectedNotification' => [fn (User $u) => [new AgencyUpgradeRejectedNotification(AgencyUpgradeRequest::factory()->create()), $u]],
+            'AgencyUpgradeKycReminderNotification' => [fn (User $u) => [new AgencyUpgradeKycReminderNotification(AgencyUpgradeRequest::factory()->create()), $u]],
             'AgencyUpgradeRequestSubmittedNotification' => [fn (User $u) => [new AgencyUpgradeRequestSubmittedNotification(AgencyUpgradeRequest::factory()->create(), $u), $u]],
             'AgentTenantInventoryReminderNotification' => [fn (User $u) => [new AgentTenantInventoryReminderNotification($lease()), $u]],
             'CodedNotification' => [fn (User $u) => [new CodedNotification(NotificationCode::VisitRequested, [], NotificationTarget::of('conversation', 42)->toArray()), $u]],

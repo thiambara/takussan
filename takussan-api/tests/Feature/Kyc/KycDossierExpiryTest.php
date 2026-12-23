@@ -143,6 +143,51 @@ class KycDossierExpiryTest extends ApiTestCase
     }
 
     /**
+     * TCK-3080 (AC7) — « Prévenir l'agence » : avertit les admins actifs à la main, n'écrit pas les jalons automatiques
+     * (le rappel J-7 part toujours au passage suivant), et refuse un second envoi sous 24 h. `filter[expiring_within]`
+     * rend un dossier qui expire dans 12 jours et pas un dossier à 45 jours ; les comptes des onglets suivent.
+     */
+    public function test_prevenir_l_agence_a_la_main(): void
+    {
+        $this->travelTo(now()->setDate(2026, 10, 28)->setTime(9, 0));
+        $agency = Agency::factory()->create(['status' => AgencyStatus::Active, 'is_verified' => true]);
+        $admin = User::factory()->create();
+        AgencyAdminProfile::factory()->create(['user_id' => $admin->id, 'agency_id' => $agency->id]);
+        $proche = $this->verifiedDossier($agency, now()->addDays(12)->startOfDay()->toDateTimeString());
+        $lointain = $this->verifiedDossier(Agency::factory()->create(), now()->addDays(45)->toDateTimeString());
+        $operateur = $this->apiActingAsRole('super_admin');
+
+        $file = $this->apiGet('/api/admin/kyc?filter[expiring_within]=30')->assertOk();
+        $this->assertSame([$proche->id], array_column($file->json('data'), 'id'));
+        $file->assertJsonPath('meta.counts.expiring_30', 1)->assertJsonPath('meta.counts.decided', 2)
+            ->assertJsonPath('data.0.waiting_since', null)
+            ->assertJsonPath('data.0.documents_required', 3);
+        $this->apiGet('/api/admin/kyc?filter[expiring_within]=500')->assertStatus(422);
+        $this->assertNotContains($lointain->id, array_column($file->json('data'), 'id'));
+
+        $this->apiPost("/api/admin/kyc/{$proche->id}/remind")->assertOk()->assertJsonPath('data.last_reminded_at', now()->utc()->format(DATE_ATOM));
+        $this->assertSame(1, $this->remindersFor($admin));
+        $this->assertArrayNotHasKey('expiry_reminders', $proche->fresh()->metadata);
+        $this->assertCount(1, $proche->fresh()->metadata['manual_reminders']);
+        $this->assertSame($operateur->id, Activity::query()->where('event', 'super_admin_kyc_reminded')->sole()->causer_id);
+
+        $this->travel(50)->minutes();
+        $this->apiPost("/api/admin/kyc/{$proche->id}/remind")->assertStatus(422)->assertJsonPath('code', 'kyc.remind_too_soon');
+        $this->assertSame(1, $this->remindersFor($admin));
+
+        // Le jalon automatique (J-30 franchi, J-7 non encore) part toujours au passage suivant.
+        $this->artisan('kyc:expire-dossiers')->assertSuccessful();
+        $this->assertSame(2, $this->remindersFor($admin));
+        $this->travelTo(now()->addDays(6));
+        $this->artisan('kyc:expire-dossiers')->assertSuccessful();
+        $this->assertSame(3, $this->remindersFor($admin));
+
+        // Un dossier sans échéance de vérification n'a rien à rappeler.
+        $pendant = KycDossier::query()->create(['subject_type' => Agency::class, 'subject_id' => Agency::factory()->create()->id, 'status' => KycDossierStatus::Pending]);
+        $this->apiPost("/api/admin/kyc/{$pendant->id}/remind")->assertStatus(422)->assertJsonPath('code', 'kyc.remind_without_expiry');
+    }
+
+    /**
      * P207.04 (TCK-2073) — le jalon ne se consomme qu'une fois l'avis reçu par au moins un
      * administrateur : sans destinataire joignable, ni jalon posé ni rappel compté, et le rappel
      * part au passage suivant quand un administrateur arrive.

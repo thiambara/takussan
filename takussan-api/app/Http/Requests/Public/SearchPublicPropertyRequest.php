@@ -10,6 +10,7 @@ use App\Models\Enums\RentPeriod;
 use App\Models\Enums\TitleType;
 use App\Rules\InstantIso;
 use App\Rules\JourIso;
+use App\Services\Places\CompteursDuLieu;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -215,6 +216,13 @@ class SearchPublicPropertyRequest extends BaseFormRequest
                 },
             ],
             'contract_type' => 'nullable|in:sale,rent',
+            // TCK-3028 (suite) — les annonces d'une page de lieu `/places/{ville}[/{quartier}][/{contrat}]`, filtrées
+            // EXACTEMENT comme son compteur (`CompteursDuLieu`) : le lieu par son slug PUBLIC (référentiel, jamais le
+            // texte de l'adresse), le contrat par son segment — `rent` (mensuel, annuel ou sans période), `short-stay`
+            // (journalier OU hebdomadaire), `sale`. `rent_period` ne prend qu'une valeur et ne dit pas « sans période ».
+            'place_city' => ['nullable', 'required_with:place_neighborhood', 'string', 'regex:/^[a-z0-9-]{1,200}$/'],
+            'place_neighborhood' => ['nullable', 'string', 'regex:/^[a-z0-9-]{1,200}$/'],
+            'place_contract' => ['nullable', Rule::in(array_keys(CompteursDuLieu::contrats()))],
             // TCK-1853 (P187.06) — une enum, comme `title_type` (TCK-491).
             'rent_period' => ['nullable', Rule::enum(RentPeriod::class)],
             'furnished' => 'nullable|boolean',

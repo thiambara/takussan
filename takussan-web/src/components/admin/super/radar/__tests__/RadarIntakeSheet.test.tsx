@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
 import { postRadarListings, radarKeys } from '@/lib/queries/radar';
 import { withIntl } from '@/test/intl';
+// TCK-3037 — les actions de ces écrans se jugent par le geste de l'opérateur : un `super_admin` les porte toutes.
+import { PlatformAbilitiesProvider } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { SUPER_ADMIN } from '@/test/habilitations';
 import { RadarIntakeSheet } from '../RadarIntakeSheet';
 
 vi.mock('@/lib/queries/radar', async (importOriginal) => ({
@@ -32,9 +35,9 @@ function renderSheet() {
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
   const onOpenChange = vi.fn();
   render(withIntl(
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClient}><PlatformAbilitiesProvider value={SUPER_ADMIN}>
       <Harnais onOpenChange={onOpenChange} />
-    </QueryClientProvider>,
+    </PlatformAbilitiesProvider></QueryClientProvider>,
   ));
   return { invalidate, onOpenChange };
 }

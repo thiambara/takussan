@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/api';
+import { appelBff } from '@/lib/bff';
 import { cheminApi } from '@/lib/chemin-api';
 import type {
   AdminModerationResponse,
@@ -7,7 +7,14 @@ import type {
   KycDossiersResponse,
   ModerationItemStatus,
   ModerationItemType,
+  PlatformHealthResponse,
+  PaymentSummaryResponse, // TCK-3042
+  PaymentWindow, // TCK-3042
 } from '@/types/super-admin';
+import type { RadarDashboardResponse } from '@/types/radar';
+// TCK-3036 — la lecture des espaces du compte, sans `hooks/useProfiles` (qui tire l'espace `profile` dans la console).
+import { CLE_PROFILS } from '@/lib/cache-d-espace';
+import type { MyProfilesResponse } from '@/types/profile';
 
 /**
  * Ce que la COQUE de la console super-admin lit sur chaque écran — TCK-1202 (P104.05), méthode de
@@ -21,15 +28,6 @@ import type {
  *
  * ⚠ N'ajouter ici que ce que la coque monte : chaque export y est payé par tous les écrans.
  */
-
-/** Le corps JSON d'une réponse, ou une `ApiError` qui porte son statut. Partagé avec `super-admin.ts`. */
-export async function jsonOrThrow<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new ApiError(res.status, data);
-  }
-  return res.json() as Promise<T>;
-}
 
 /** Colonnes d'un dossier KYC — partagées avec `fetchAdminAgencyKyc` de `super-admin.ts`. */
 export const KYC_DOSSIER_FIELDS = [
@@ -60,10 +58,7 @@ export async function fetchAdminKycQueue(params: {
   page?: number;
   perPage?: number;
 } = {}): Promise<KycDossiersResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/kyc?${requeteFileKyc(params).toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<KycDossiersResponse>(res);
+  return appelBff<KycDossiersResponse>(cheminApi`/api/super-admin/kyc?${requeteFileKyc(params).toString()}`);
 }
 
 /** TCK-1828 — la requête de la file KYC, lue par le navigateur et par l'accueil serveur. */
@@ -96,11 +91,7 @@ export type GlobalSearchHit = {
 
 /** TCK-600 — `GET /api/admin/search?q=` : correspondances exactes d'abord, puis texte libre. */
 export async function fetchGlobalSearch(q: string, signal?: AbortSignal): Promise<{ data: GlobalSearchHit[] }> {
-  const res = await fetch(cheminApi`/api/super-admin/search?${new URLSearchParams({ q }).toString()}`, {
-    credentials: 'include',
-    signal,
-  });
-  return jsonOrThrow<{ data: GlobalSearchHit[] }>(res);
+  return appelBff<{ data: GlobalSearchHit[] }>(cheminApi`/api/super-admin/search?${new URLSearchParams({ q }).toString()}`, { signal });
 }
 
 export async function fetchModerationQueue(params: {
@@ -111,10 +102,7 @@ export async function fetchModerationQueue(params: {
   page?: number;
   perPage?: number;
 } = {}): Promise<AdminModerationResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/moderation?${requeteFileModeration(params).toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AdminModerationResponse>(res);
+  return appelBff<AdminModerationResponse>(cheminApi`/api/super-admin/moderation?${requeteFileModeration(params).toString()}`);
 }
 
 /** TCK-1828 — la requête de la file de modération, lue par le navigateur et par l'accueil serveur. */
@@ -140,10 +128,7 @@ export function requeteFileModeration(params: {
 }
 
 export async function fetchFailedJobs(params: { page?: number; perPage?: number } = {}): Promise<FailedJobsResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/jobs/failed?${requeteJobsEchoues(params).toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<FailedJobsResponse>(res);
+  return appelBff<FailedJobsResponse>(cheminApi`/api/super-admin/jobs/failed?${requeteJobsEchoues(params).toString()}`);
 }
 
 /** TCK-1828 — la requête des jobs échoués, lue par le navigateur et par l'accueil serveur. */
@@ -155,9 +140,85 @@ export function requeteJobsEchoues(params: { page?: number; perPage?: number } =
 }
 
 export async function fetchAdminAgencyUpgradePendingCount(): Promise<number> {
-  const res = await fetch('/api/super-admin/agency-upgrade-requests/pending-count', {
-    credentials: 'include',
-  });
-  const json = await jsonOrThrow<{ count: number }>(res);
+  const json = await appelBff<{ count: number }>('/api/super-admin/agency-upgrade-requests/pending-count');
   return json.count;
+}
+
+/* ───────────────────────── TCK-3036 — la coque de la console (rail, colonne, onglets, « Aller à ») ───────────────────────── */
+
+/**
+ * TCK-3036 — les espaces du compte (« Ouvrir mon espace Takussan · … »), sous la clé de `useMyProfiles` : la même
+ * lecture, le même cache, sans importer `hooks/useProfiles` — dont la bascule lit `profile.switcher`, un espace de
+ * messages que la console n'a pas à servir.
+ */
+export const CLE_ESPACES_DU_COMPTE = CLE_PROFILS;
+export function fetchEspacesDuCompte(): Promise<MyProfilesResponse> {
+  return appelBff<MyProfilesResponse>('/api/me/profiles');
+}
+
+/**
+ * TCK-3036 — la santé, pour le POINT de la coque (rail « Plateforme », entrée « Santé », onglet « Santé ») : la même
+ * clé que la page Santé (`HealthDashboard`), donc une seule requête quand les deux sont montées. L'API sert un
+ * instantané en cache 60 s (`HealthcheckService::SNAPSHOT_KEY`) : aucune sonde n'est relancée par appel.
+ * `fetchPlatformHealth` de `super-admin.ts` reste celui de la page : l'importer ici ferait entrer ce module entier
+ * dans la coque (TCK-1202).
+ */
+export const CLE_SANTE_DE_LA_PLATEFORME = ['super-admin', 'health'] as const;
+
+export async function fetchSanteDeLaCoque(): Promise<PlatformHealthResponse> {
+  return appelBff<PlatformHealthResponse>('/api/super-admin/health');
+}
+
+/**
+ * TCK-3036 — les relances Radar dues (pastille d'« Annonceurs » et de l'onglet « Radar »), lues comme
+ * `NavigationDuRadar` les lit : même clé (`radarKeys.dashboard()`), même route. `lib/queries/radar.ts` n'est pas
+ * importé pour la même raison que ci-dessus.
+ */
+export const CLE_TABLEAU_DU_RADAR = ['super-admin', 'radar', 'dashboard'] as const;
+
+export async function fetchTableauDuRadarDeLaCoque(): Promise<RadarDashboardResponse> {
+  return appelBff<RadarDashboardResponse>('/api/super-admin/radar/dashboard');
+}
+
+/**
+ * TCK-3042 — le résumé des paiements (`GET admin/payments/summary`) : la page « Paiements » (chiffres-filtres, comptes
+ * des onglets) ET la pastille de l'entrée « Paiements » de la colonne lisent la MÊME clé — le nombre de la colonne est
+ * celui qu'on trouve en cliquant. Sous `['super-admin', …]` : un rejeu (qui invalide `['super-admin']`) le relit.
+ */
+export const CLE_RESUME_DES_PAIEMENTS = ['super-admin', 'payments', 'summary'] as const;
+
+export async function fetchResumeDesPaiements(): Promise<PaymentSummaryResponse> {
+  return appelBff<PaymentSummaryResponse>('/api/super-admin/payments/summary');
+}
+
+/** TCK-3042 — « À suivre » d'une fenêtre : en retard + en échec (les restitutions échues sont comptées à part). */
+export function aSuivreDuResume(resume: PaymentSummaryResponse | undefined, fenetre: PaymentWindow = 'last_30_days'): number | undefined {
+  const totaux = resume?.data.totals?.[fenetre];
+  return totaux ? totaux.late.count + totaux.failed.count : undefined;
+}
+
+/** TCK-3036 — une agence trouvée par « Aller à » : nom, ville et état, jamais le slug. */
+export type AgenceDeLaPalette = {
+  id: number;
+  name: string;
+  city?: string | null;
+  status: 'active' | 'inactive' | 'suspended' | null;
+  is_verified: boolean;
+};
+
+/**
+ * TCK-3036 — les agences de « Aller à » (`GET /api/admin/agencies`, geste `platform.agencies.view`) : la seule
+ * source d'agences de la palette, à tout niveau — la recherche globale rend le slug en sous-ligne, et une agence ne
+ * s'y montre jamais par son slug. Cinq au plus.
+ */
+export async function fetchAgencesDeLaPalette(q: string, signal?: AbortSignal): Promise<{ data: AgenceDeLaPalette[] }> {
+  return appelBff<{ data: AgenceDeLaPalette[] }>('/api/super-admin/agencies', {
+    signal,
+    params: {
+      fields: { agencies: 'id,name,city,status,is_verified' },
+      filter: { search: q },
+      sort: 'name',
+      per_page: 5,
+    },
+  });
 }

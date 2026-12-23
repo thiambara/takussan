@@ -27,6 +27,35 @@ class EditableNotificationEvents
         return $mobile ? ['email', 'sms'] : ['email'];
     }
 
+    /**
+     * TCK-3058 — la portée de l'éditeur, en CODES de notification (une seule unité) : `editable` compte les codes dont
+     * {@see NotificationCode::templateEvent()} désigne un événement ouvert ici, `total` tous les codes. Dérivée, jamais
+     * une constante : un cas ajouté à l'énumération change le chiffre sans autre modification.
+     *
+     * @return array{editable: int, total: int}
+     */
+    public static function scope(): array
+    {
+        return self::scopeOf(array_map(
+            fn (NotificationCode $code): ?string => $code->templateEvent(),
+            NotificationCode::cases(),
+        ));
+    }
+
+    /**
+     * Le calcul de {@see scope()}, sur la liste des événements de gabarit de chaque code (`null` : texte fixe).
+     *
+     * @param  list<?string>  $templateEvents
+     * @return array{editable: int, total: int}
+     */
+    public static function scopeOf(array $templateEvents): array
+    {
+        return [
+            'editable' => count(array_filter($templateEvents, fn (?string $event): bool => $event !== null && self::has($event))),
+            'total' => count($templateEvents),
+        ];
+    }
+
     public static function all(): array
     {
         return [

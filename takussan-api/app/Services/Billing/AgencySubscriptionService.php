@@ -116,9 +116,13 @@ class AgencySubscriptionService
         });
     }
 
-    public function cancel(Agency $agency, User $actor): ?AgencySubscription
+    /**
+     * TCK-3080 — la clôture est motivée : `$reason` est journalisé dans `super_admin_subscription_cancelled`.
+     * Elle ne fait que clore la ligne (aucun bien dépublié) : le récapitulatif de la console ne dit rien d'autre.
+     */
+    public function cancel(Agency $agency, User $actor, ?string $reason = null): ?AgencySubscription
     {
-        return DB::transaction(function () use ($agency, $actor): ?AgencySubscription {
+        return DB::transaction(function () use ($agency, $actor, $reason): ?AgencySubscription {
             $subscription = AgencySubscription::query()
                 ->where('agency_id', $agency->id)
                 ->whereNull('ended_at')
@@ -138,11 +142,59 @@ class AgencySubscriptionService
                 ->causedBy($actor)
                 ->performedOn($subscription)
                 ->event('super_admin_subscription_cancelled')
-                ->withProperties(['agency_id' => $agency->id])
+                ->withProperties(array_filter(['agency_id' => $agency->id, 'reason' => $reason], fn ($v) => $v !== null))
                 ->log('Agency subscription cancelled');
 
             return $subscription->refresh()->load('plan');
         });
+    }
+
+    /**
+     * TCK-3080 (audit 09, chantier F) — ce que {@see self::assign()} FERAIT pour ce plan, sans rien écrire : la ligne
+     * neuve n'est pas enregistrée, et ses quotas et sa commission se lisent par les MÊMES fonctions que celles qui
+     * jugeront l'agence ensuite (`QuotaResolver::effectiveLimits`, `effectivePlatformFeePct`). `assign()` sans
+     * dérogation ouvre une ligne au plan nu : l'aperçu aussi. `over_quota` = biens occupant le quota d'annonces et
+     * agents actifs au-delà des quotas du plan cible (`listingUsage` / `agentUsage`, les comptes du contrôle).
+     *
+     * @return array{from: array<string, mixed>|null, to: array<string, mixed>, over_quota: array{properties: int, agents: int}}
+     */
+    public function preview(Agency $agency, Plan $plan): array
+    {
+        $quotas = app(QuotaResolver::class);
+        $courant = $quotas->currentSubscription($agency);
+
+        $cible = new AgencySubscription(['agency_id' => $agency->id, 'plan_id' => $plan->id]);
+        $cible->setRelation('plan', $plan);
+        $limitesCibles = $quotas->effectiveLimits($cible);
+
+        $depassement = function (?int $limite, int $utilise): int {
+            return $limite === null ? 0 : max(0, $utilise - $limite);
+        };
+        $biens = $quotas->listingUsage($agency)['used'];
+        $agents = $quotas->agentUsage($agency)['used'];
+
+        return [
+            'from' => $courant ? $this->apercuDe($courant, $quotas) : null,
+            'to' => $this->apercuDe($cible, $quotas),
+            'over_quota' => [
+                'properties' => $depassement(isset($limitesCibles['max_active_listings']) ? (int) $limitesCibles['max_active_listings'] : null, $biens),
+                'agents' => $depassement(isset($limitesCibles['max_agents']) ? (int) $limitesCibles['max_agents'] : null, $agents),
+            ],
+        ];
+    }
+
+    /** @return array{plan: array{id: int, code: string, label: string}|null, monthly_amount: string|null, fee_pct: string, limits: array<string, mixed>} */
+    private function apercuDe(AgencySubscription $subscription, QuotaResolver $quotas): array
+    {
+        $plan = $subscription->plan;
+
+        return [
+            'plan' => $plan ? ['id' => (int) $plan->id, 'code' => (string) $plan->code, 'label' => (string) $plan->label] : null,
+            // Principe 3 — un montant décimal sort en chaîne.
+            'monthly_amount' => $plan?->monthly_price_xof === null ? null : (string) $plan->monthly_price_xof,
+            'fee_pct' => number_format($quotas->effectivePlatformFeePct($subscription), 2, '.', ''),
+            'limits' => $quotas->effectiveLimits($subscription),
+        ];
     }
 
     /**

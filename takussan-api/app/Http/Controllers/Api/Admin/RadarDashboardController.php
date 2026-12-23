@@ -6,10 +6,12 @@ use App\Ai\Usages\RadarExtractionUsage;
 use App\Http\Controllers\Base\Controller;
 use App\Models\AiUsageSetting;
 use App\Models\Enums\RadarListingStage;
+use App\Models\RadarAdvertiser;
 use App\Models\RadarListing;
 use App\Services\Ai\AiBudget;
 use App\Services\Ai\AiMoney;
 use App\Services\Ai\AiUsageRegistry;
+use App\Services\Radar\RadarAdvertiserQueues;
 use App\Services\Radar\RadarFollowUps;
 use Illuminate\Http\JsonResponse;
 
@@ -22,7 +24,7 @@ use Illuminate\Http\JsonResponse;
  */
 class RadarDashboardController extends Controller
 {
-    public function __invoke(AiBudget $budget, AiUsageRegistry $registry, RadarFollowUps $followUps): JsonResponse
+    public function __invoke(AiBudget $budget, AiUsageRegistry $registry, RadarFollowUps $followUps, RadarAdvertiserQueues $queues): JsonResponse
     {
         $counts = RadarListing::query()
             ->selectRaw('stage, count(*) as total')
@@ -47,6 +49,12 @@ class RadarDashboardController extends Controller
             // TCK-2388 (décision 4) — annonceurs distincts à relancer, et messages envoyés qui attendent encore.
             'follow_ups_due' => $followUps->due()->distinct()->count('radar_outreaches.radar_advertiser_id'),
             'outreaches_awaiting' => $followUps->awaiting()->count(),
+            // TCK-3060 (décision 1a) — les annonceurs qui ont répondu (sortis des deux comptes ci-dessus), et ceux dont
+            // l'accord reçu n'a encore rien publié : les `total` de `filter[queue]=replied` et `=consented`.
+            'replies_to_read' => $queues->apply(RadarAdvertiser::query(), RadarAdvertiserQueues::REPLIED)->count(),
+            'consented_awaiting_claim' => $queues->apply(RadarAdvertiser::query(), RadarAdvertiserQueues::CONSENTED)->count(),
+            // TCK-3064 (décision 6a) — les sources disparues de biens encore publics : le total de `filter[source_gone]=1`.
+            'source_gone_online' => RadarListing::query()->sourceGoneOnline()->count(),
             'ai' => [
                 'spent_today_usd' => $budget->spentTodayForPrefix('radar.'),
                 'daily_budget_usd' => $cap === null ? null : AiMoney::canonical((string) $cap),

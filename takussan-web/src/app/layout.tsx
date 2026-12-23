@@ -18,6 +18,10 @@ import { IndicateurDeNavigation } from '@/components/shared/IndicateurDeNavigati
 import { MemoireDeLaPagePublique } from '@/components/auth/MemoireDeLaPagePublique';
 import { ChatDraftProvider } from '@/context/ChatDraftContext';
 import { FloatingDockProvider } from '@/components/floating-dock';
+import { LaboDePalettes } from '@/components/labo-de-palettes/LaboDePalettes';
+import { libellesDuLaboDePalettes } from '@/components/labo-de-palettes/libelles-serveur';
+import { scriptDuLaboDePalettes } from '@/components/labo-de-palettes/stockage';
+import { outilsDePreproductionVisibles } from '@/lib/outils-de-preproduction';
 import { IntlProviderRacine } from '@/i18n/IntlProvider';
 import { messagesPour } from '@/i18n/messages';
 import './globals.css';
@@ -145,6 +149,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // que la chrome racine et les frontières d'erreur adressent ; chaque groupe de routes ajoute
   // le sien (`src/i18n/messages.ts`, TCK-337).
   const messages = await messagesPour('.');
+  // TCK-3094 — le labo de palettes : en local et en préproduction seulement, jamais en production.
+  const libellesDuLabo = outilsDePreproductionVisibles() ? await libellesDuLaboDePalettes() : null;
 
   return (
     <html lang={locale} className={`${bricolage.variable} ${bricolageExt.variable} ${dmSans.variable} ${dmSansExt.variable}`}>
@@ -154,6 +160,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             pendant l'analyse du document, les bundles de Next sont différés. Le seul lecteur est
             `src/lib/config-publique.ts`. Rien de secret : cf. son en-tête. */}
         <script id="config-publique" dangerouslySetInnerHTML={{ __html: scriptDeConfigPublique() }} />
+        {/* TCK-3094 — repose la palette du labo AVANT la peinture, pour qu'elle ne clignote pas en Lin. */}
+        {libellesDuLabo && (
+          <script id="labo-de-palettes-script" dangerouslySetInnerHTML={{ __html: scriptDuLaboDePalettes() }} />
+        )}
       </head>
       <body className="font-sans antialiased">
         <IntlProviderRacine locale={locale} messages={messages}>
@@ -186,6 +196,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                           à z égal c'est l'ordre du document qui pose le panneau sur la barre.
                           Garde : `ChatWidget.test.tsx`. */}
                       <ChatWidget />
+                      {libellesDuLabo && <LaboDePalettes libelles={libellesDuLabo} />}
                     </ChatDraftProvider>
                   </FloatingDockProvider>
                 </UserLocationProvider>

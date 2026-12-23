@@ -22,6 +22,10 @@ use Tests\Support\FabriqueDemandesEtVisites;
  *
  * L'admin d'agence, sur la portée `agency`, n'est pas concerné : `PLATFORM_TWO_FACTOR` ne vise que
  * les profils plateforme.
+ *
+ * TCK-3090 (ADR-0144) — `/api/settings` n'est pas une route de la console : même sous une session à deux
+ * facteurs, le super-admin n'y écrit plus le réglage d'une agence dont il n'est pas l'admin. Le second
+ * facteur reste exigé d'abord (le refus le nomme), puis l'autorisation refuse.
  */
 class PlatformSettingsTwoFactorTest extends ApiTestCase
 {
@@ -57,8 +61,8 @@ class PlatformSettingsTwoFactorTest extends ApiTestCase
         $this->assertSame([1, 3, 7], $existant->refresh()->value['value']);
     }
 
-    /** Témoin : sous une session à deux facteurs, le même geste passe. */
-    public function test_une_session_a_deux_facteurs_ecrit_le_reglage_d_une_agence(): void
+    /** ADR-0144 — sous une session à deux facteurs, le geste reste refusé : hors console, aucune vue plateforme. */
+    public function test_une_session_a_deux_facteurs_n_ecrit_pas_le_reglage_d_une_autre_agence(): void
     {
         $agence = Agency::factory()->create();
         $super = User::factory()->withTwoFactor()->create();
@@ -66,7 +70,8 @@ class PlatformSettingsTwoFactorTest extends ApiTestCase
         $this->actingAsWithStepUp($super);
 
         $this->postJson('/api/settings', ['key' => self::CLE, 'scope' => 'agency', 'scope_id' => $agence->id, 'value' => ['value' => true]])
-            ->assertCreated();
+            ->assertForbidden();
+        $this->assertFalse(Setting::query()->where('key', self::CLE)->exists());
     }
 
     /** Second chemin : l'admin d'agence, sans 2FA, règle toujours SA portée. */

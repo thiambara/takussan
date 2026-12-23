@@ -1,0 +1,66 @@
+{
+ "page": "console-alertes",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "Déclenchées",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Une alerte ouverte",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Règles (une désactivée, deux échecs d’envoi)",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Nouvelle règle (au téléphone : sans édition)",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Test envoyé",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Test refusé",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Rien n’a sonné",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Aucune règle",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Chargement",
+   "sansBureau": null
+  },
+  {
+   "e": 9,
+   "nom": "Niveau Lecture",
+   "sansBureau": null
+  },
+  {
+   "e": 10,
+   "nom": "Niveau Support",
+   "sansBureau": null
+  }
+ ]
+}

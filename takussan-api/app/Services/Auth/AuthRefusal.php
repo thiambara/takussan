@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -24,5 +25,20 @@ final class AuthRefusal
     public static function response(int $status, string $code, string $messageKey, array $extra = []): JsonResponse
     {
         return new JsonResponse(['message' => __($messageKey), 'code' => $code] + $extra, $status);
+    }
+
+    /**
+     * TCK-3040 (ADR-0142) — le refus de second facteur à l'ENTRÉE de la console dit à l'appelant SON
+     * niveau (`level`), celui de son `PlatformProfile` actif : l'écran de preuve l'annonce avant d'entrer.
+     * Jamais le niveau d'un autre, jamais la matrice des gestes. Sans profil actif, rien : le refus garde
+     * sa forme d'avant.
+     *
+     * @return array{level?: string}
+     */
+    public static function niveauDeConsole(User $user): array
+    {
+        $niveau = $user->activePlatformLevel();
+
+        return $niveau !== null ? ['level' => $niveau->value] : [];
     }
 }

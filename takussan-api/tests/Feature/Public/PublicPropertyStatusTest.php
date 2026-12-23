@@ -113,4 +113,103 @@ class PublicPropertyStatusTest extends TestCase
 
         $this->getJson("/api/public/properties/{$loue->slug}/status")->assertOk()->assertJsonCount(0, 'data.similar');
     }
+
+    /**
+     * TCK-3022 (ADR-0141 § 4, AC1) — la sortie du public est DATÉE, et `gone` dit si elle remonte à
+     * plus de 30 jours : 29 jours → non (le front sert la page en 200 `noindex`), 31 → oui (410).
+     */
+    public function test_la_sortie_du_public_est_datee_et_le_bien_part_apres_trente_jours(): void
+    {
+        $this->travelTo('2026-10-01 10:00:00');
+        $loue = $this->bien();
+        $loue->update(['status' => PropertyStatus::Rented]);
+        $this->assertSame('2026-10-01 10:00:00', $loue->fresh()->left_public_at?->format('Y-m-d H:i:s'));
+
+        $this->travelTo('2026-10-30 10:00:00');
+        $this->getJson("/api/public/properties/{$loue->slug}/status")
+            ->assertOk()
+            ->assertJsonPath('data.state', 'rented')
+            ->assertJsonPath('data.left_public_at', '2026-10-01T10:00:00+00:00')
+            ->assertJsonPath('data.gone', false);
+
+        $this->travelTo('2026-11-01 10:00:00');
+        $this->getJson("/api/public/properties/{$loue->slug}/status")
+            ->assertOk()
+            ->assertJsonPath('data.state', 'rented')
+            ->assertJsonPath('data.gone', true);
+    }
+
+    /** Loué puis vendu : le bien était déjà sorti, la date ne bouge pas. */
+    public function test_un_second_statut_retire_ne_redate_pas_la_sortie(): void
+    {
+        $this->travelTo('2026-10-01 10:00:00');
+        $bien = $this->bien();
+        $bien->update(['status' => PropertyStatus::Rented]);
+
+        $this->travelTo('2026-10-20 10:00:00');
+        $bien->update(['status' => PropertyStatus::Sold]);
+
+        $this->assertSame('2026-10-01 10:00:00', $bien->fresh()->left_public_at?->format('Y-m-d H:i:s'));
+    }
+
+    /**
+     * AC2 — redevenu public, le bien perd sa date : sa fiche est servie et `/status` ne dit jamais
+     * `gone`, même avec une date ancienne restée sur la ligne (une agence réactivée n'écrit pas le bien).
+     */
+    public function test_un_bien_redevenu_public_n_est_jamais_parti(): void
+    {
+        $this->travelTo('2026-08-01 10:00:00');
+        $bien = $this->bien();
+        $bien->update(['status' => PropertyStatus::Rented]);
+
+        $this->travelTo('2026-11-01 10:00:00');
+        $bien->update(['status' => PropertyStatus::Available]);
+        $this->assertNull($bien->fresh()->left_public_at);
+
+        Property::query()->whereKey($bien->id)->toBase()->update(['left_public_at' => '2026-08-01 10:00:00']);
+
+        $this->getJson("/api/public/properties/{$bien->slug}")->assertOk();
+        $this->getJson("/api/public/properties/{$bien->slug}/status")
+            ->assertOk()
+            ->assertJsonPath('data.state', 'available')
+            ->assertJsonPath('data.gone', false);
+    }
+
+    /** Sans date de sortie (bien loué dès sa création), jamais `gone` : le doute sert la page. */
+    public function test_un_bien_retire_sans_date_de_sortie_n_est_pas_parti(): void
+    {
+        $bien = $this->bien(['status' => PropertyStatus::Rented]);
+        $this->assertNull($bien->fresh()->left_public_at);
+
+        $this->travel(400)->days();
+        $this->getJson("/api/public/properties/{$bien->slug}/status")
+            ->assertOk()
+            ->assertJsonPath('data.left_public_at', null)
+            ->assertJsonPath('data.gone', false);
+    }
+
+    /** Une copie d'un bien loué (`replicate()`) n'hérite pas de sa date de sortie. */
+    public function test_une_copie_n_herite_pas_de_la_date_de_sortie(): void
+    {
+        $loue = $this->bien();
+        $loue->update(['status' => PropertyStatus::Rented]);
+        $this->assertNotNull($loue->fresh()->left_public_at);
+
+        $copie = $loue->fresh()->replicate(['slug', 'reference_number']);
+        $copie->save();
+
+        $this->assertNull($copie->fresh()->left_public_at);
+    }
+
+    /** `?similar=0` — la question du proxy du front : l'état sans le calcul des similaires. */
+    public function test_l_etat_se_lit_sans_similaires_sur_demande(): void
+    {
+        $loue = $this->bien(['status' => PropertyStatus::Rented]);
+        $this->bien();
+
+        $this->getJson("/api/public/properties/{$loue->slug}/status?similar=0")
+            ->assertOk()
+            ->assertJsonPath('data.state', 'rented')
+            ->assertJsonCount(0, 'data.similar');
+    }
 }

@@ -173,6 +173,8 @@ export function requeteAvecFixes(
 export const CLES_PROPRES_A_LA_LISTE = [
   'q', 'search', 'sort', 'page', 'per_page', 'lat_min', 'lat_max', 'lng_min', 'lng_max', 'placements',
   'seed_hour', 'published_after', 'agency', 'agent', 'facets',
+  // TCK-3028 (suite) — les annonces d'une page de lieu, filtrées comme son compteur ; la page de lieu n'a pas de carte.
+  'place_city', 'place_neighborhood', 'place_contract',
 ] as const;
 
 /**

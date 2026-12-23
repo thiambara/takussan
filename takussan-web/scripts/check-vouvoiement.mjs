@@ -59,8 +59,9 @@ export const EXCEPTIONS = [
     raison: '« Choisis sur Takussan et partagés avec vous » : participe passé (des biens choisis), pas un impératif.',
   },
   {
-    cle: 'superAdmin.userDetail.support.forcePasswordReset.description',
-    raison: '« Envoie un email de reset… » : description d’un geste de la console à la 3ᵉ personne (le geste envoie).',
+    // TCK-3087 — la clé a suivi le geste dans la fiche de dépannage (« Renvoyer l’accès »).
+    cle: 'superAdmin.personnes.fiche.depannage.forcePasswordReset.description',
+    raison: '« Envoie à son adresse e-mail un lien… » : description d’un geste de la console à la 3ᵉ personne (le geste envoie).',
   },
   {
     cle: 'superAdmin.operatorLevels.viewer.hint',

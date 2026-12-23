@@ -25,7 +25,7 @@ export const dynamic = 'force-dynamic';
  * TCK-267 — agency upgrade page (`individual → standard`).
  *
  * Visibility:
- *  - Reachable only by the active agency's `agency_admin` (or super_admin).
+ *  - Reachable only by the active agency's `agency_admin`.
  *  - When the agency is already `standard`: TCK-2671, the « Offre » screen — « déjà
  *    professionnelle », the plan's price and gauges, what going pro unlocked.
  *  - When `individual`: the latest request's state first (a declined one is taken up again by

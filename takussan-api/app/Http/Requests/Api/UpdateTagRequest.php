@@ -30,7 +30,7 @@ class UpdateTagRequest extends BaseFormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->isSuperAdmin() === true;
+        return $this->user()?->agitEnConsole() === true;
     }
 
     /** @return array<string, mixed> */

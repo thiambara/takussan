@@ -14,6 +14,8 @@ enum ImpersonationEndReason: string
     case Expired = 'expired';
     /** L'opérateur a été retiré ou bloqué. */
     case OperatorRevoked = 'operator_revoked';
+    /** TCK-3081 (ADR-0047, amendement du 2026-12-03) — l'opérateur a été descendu : il n'a plus le geste. */
+    case OperatorLevelChanged = 'operator_level_changed';
     /** Le compte visé a été bloqué. */
     case TargetBlocked = 'target_blocked';
 }

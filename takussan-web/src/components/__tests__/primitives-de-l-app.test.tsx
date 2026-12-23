@@ -40,7 +40,7 @@ const AVANT = {
   cardHeader: "@container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-4 group-data-[size=sm]/card:px-3 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-4 group-data-[size=sm]/card:[.border-b]:pb-3",
   cardTitle: "font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm",
   cardAction: "col-start-2 row-span-2 row-start-1 self-start justify-self-end",
-  avatar: "group/avatar relative flex size-8 shrink-0 overflow-hidden rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
+  avatar: "group/avatar relative flex size-8 shrink-0 overflow-hidden rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6", // TCK-3036 — `dark:after:mix-blend-lighten` retiré : plus aucune portée `.dark` ne monte d'avatar
   avatarFallback: "flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs",
   tabsList: "group/tabs-list inline-flex w-fit max-w-full items-center justify-center-safe rounded-lg p-[3px] text-muted-foreground group-data-horizontal/tabs:h-8 plancher-onglets-liste group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none",
   tabsTrigger: "relative inline-flex h-[calc(100%-1px)] flex-1 plancher-onglets-declencheur items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 py-0.5 text-sm font-medium whitespace-nowrap text-foreground/70 transition-[color,background-color,border-color,box-shadow] group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/30 dark:data-active:text-foreground after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100",
@@ -52,9 +52,12 @@ const AVANT = {
 const classes = (el: Element) => Array.from(el.classList);
 const ensemble = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
 
-/** Les classes neuves INERTES hors portée : variante `portee-app:`, ou attribut que seul un prop neuf pose. */
+/**
+ * Les classes neuves INERTES hors portée : variante `portee-app:` (ou `portee-console:`, clôture du 2026-12-04 : les tons
+ * de `StatusBadge` sous la console), ou attribut que seul un prop neuf pose.
+ */
 const INERTE =
-  /^(portee-app:|has-data-filet:|in-data-filet:|data-filet:|data-\[size=(28|32|36|40|44|48)\]:|group-data-\[size=(28|32|36|40|44|48)\]\/avatar:)/;
+  /^(portee-app:|portee-console:|has-data-filet:|in-data-filet:|data-filet:|data-\[size=(28|32|36|40|44|48)\]:|group-data-\[size=(28|32|36|40|44|48)\]\/avatar:)/;
 const horsPortee = (el: Element) => new Set(classes(el).filter((c) => !INERTE.test(c)));
 
 describe('TCK-2687 — hors de la portée `/app`, les primitives rendent les classes d’avant (AC6)', () => {
@@ -155,8 +158,14 @@ describe('TCK-2687 — hors de la portée `/app`, les primitives rendent les cla
       info: 'bg-info/10 text-info',
     };
     render(<StatusBadge tone={tone} label="X" data-testid="p" />);
+    // ADR-0142 (amendement du 2026-12-03) — la hauteur, le texte et le bord passent par des jetons dont la
+    // valeur hors portée est celle d'avant (`h-auto`, `text-xs`, 1 px) : `portee-de-la-console.test.ts` les garde.
     const attendu = ensemble(
-      cn(badgeVariants({ variant: 'outline' }), 'h-auto gap-1 border-transparent py-0.5', TON_AVANT[tone]),
+      cn(
+        badgeVariants({ variant: 'outline' }),
+        'h-pastille-statut gap-1 border-(length:--epaisseur-pastille-statut) border-transparent py-0.5 text-pastille-statut',
+        TON_AVANT[tone],
+      ),
     );
     expect(horsPortee(screen.getByTestId('p'))).toEqual(attendu);
   });

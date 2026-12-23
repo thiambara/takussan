@@ -16,6 +16,12 @@
  *
  * Une persona invitée n'a pas de compte : on relit le jeton de son invitation encore utilisable
  * (`sent`, non expirée), semée par `PersonasDeFideliteSeeder`.
+ *
+ * Passe de fidélité de la famille 08 de la console — une persona `secondFacteur` (FIDELITE_SECOND_FACTEUR, liste JSON
+ * de personas) reçoit un jeton qui PORTE LA PREUVE du second facteur (`two_factor_verified_at`, comme
+ * `SessionTokenIssuer` après un TOTP) : sans elle, la console s'arrête à « Confirmez que c'est bien vous ». Son jeton
+ * porte un nom à part (`fidelite-pixel-2fa`) : frapper `console-support` ne révoque pas `console-support-sans-preuve`,
+ * le même compte. Comme après une vraie connexion, la preuve vaut step-up dix minutes (`step_up_minutes`), puis session à deux facteurs seulement : un geste protégé relevé après ces dix minutes ouvre la boîte de code.
  */
 
 use App\Models\Enums\InvitationStatus;
@@ -25,6 +31,7 @@ use App\Models\User;
 $comptes = json_decode((string) getenv('FIDELITE_COMPTES'), true) ?: [];
 $invitations = json_decode((string) getenv('FIDELITE_INVITATIONS'), true) ?: [];
 $sortie = (string) getenv('FIDELITE_SORTIE');
+$secondFacteur = json_decode((string) getenv('FIDELITE_SECOND_FACTEUR'), true) ?: [];
 if ($sortie === '' || ($comptes === [] && $invitations === [])) {
     echo "jetons : FIDELITE_COMPTES (ou FIDELITE_INVITATIONS) et FIDELITE_SORTIE requis\n";
 
@@ -41,11 +48,14 @@ foreach ($comptes as $persona => $email) {
 
         continue;
     }
-    $user->tokens()->where('name', 'fidelite-pixel')->delete();
-    $entrees[$persona] = [
-        'email' => $email,
-        'token' => $user->createToken('fidelite-pixel', ['*'], now()->addDays(30))->plainTextToken,
-    ];
+    $preuve = in_array($persona, $secondFacteur, true);
+    $nom = $preuve ? 'fidelite-pixel-2fa' : 'fidelite-pixel';
+    $user->tokens()->where('name', $nom)->delete();
+    $jeton = $user->createToken($nom, ['*'], now()->addDays(30));
+    if ($preuve) {
+        $jeton->accessToken->forceFill(['two_factor_verified_at' => now()])->save();
+    }
+    $entrees[$persona] = ['email' => $email, 'token' => $jeton->plainTextToken];
     $frappes[] = $persona;
 }
 

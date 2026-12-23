@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useIsMutating } from '@tanstack/react-query';
@@ -32,7 +32,9 @@ import { cn } from '@/lib/utils';
 import { useCompteursDuMenu } from './useCompteursDuMenu';
 import { useMenuDeLEspace } from './useMenuDeLEspace';
 import { useRetenirLaPageRecente } from './usePaletteDeCommandes';
+import { focusFinalDeLaPalette, useListeDeLaPalette } from './useListeDeLaPalette';
 import { useSurApple } from './useSurApple';
+import { SuiviDeLaFenetre } from '@/lib/fenetre';
 
 /** La clé de titre de chaque groupe, sous `nav.palette.groupes`. */
 const TITRES: Record<GroupeDeLaPalette, string> = {
@@ -81,14 +83,8 @@ export function PaletteDeCommandes({ ouverte, onOuverteChange, retourDuFocus, co
       <DialogContent
         data-slot="palette-de-commandes"
         initialFocus={champ}
-        finalFocus={() => {
-          if (fermeeParUnChoix.current) {
-            fermeeParUnChoix.current = false;
-            return false; // ne rien forcer : la page choisie prend la main
-          }
-          const element = retourDuFocus?.current ?? null;
-          return element !== null && element.isConnected ? element : true;
-        }}
+        // TCK-3036 — le moteur partagé avec « Aller à » de la console (`useListeDeLaPalette`).
+        finalFocus={() => focusFinalDeLaPalette(fermeeParUnChoix, retourDuFocus)}
         showCloseButton={false}
         // TCK-2845 — la maquette (app-coque e4) : sous `md`, la palette COUVRE l'écran (fond de page, ni
         // fenêtre ni coins) ; dès `md`, une fenêtre de 520 px (`w-130`) à 112 px du haut (`top-28`) sur
@@ -96,9 +92,13 @@ export function PaletteDeCommandes({ ouverte, onOuverteChange, retourDuFocus, co
         // neutralisées ici, `ui/dialog.tsx` n'en sait rien.
         className={cn(
           'inset-0 flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-background p-0 ring-0 sm:max-w-none',
+          // ADR-0133, amendement (TCK-2997) — sous `md`, en saisie, calée sur la fenêtre visible : les résultats
+          // s'arrêtent au haut du clavier.
+          'max-md:saisie:top-[var(--vue-top,0px)] max-md:saisie:bottom-auto max-md:saisie:h-[var(--vue-h,100dvh)]',
           'md:inset-auto md:top-28 md:left-1/2 md:h-auto md:max-h-[calc(100dvh-var(--spacing)*36)] md:w-130 md:max-w-[calc(100%-var(--spacing)*8)] md:-translate-x-1/2 md:rounded-2xl md:border md:border-border md:bg-popover md:shadow-feuille',
         )}
       >
+        <SuiviDeLaFenetre />
         <DialogTitle className="sr-only">{t('titre')}</DialogTitle>
         <DialogDescription className="sr-only">{t('description')}</DialogDescription>
         <ContenuDeLaPalette
@@ -205,11 +205,7 @@ function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuD
   const surApple = useSurApple();
   const router = useRouter();
   const locale = useCurrentLocale();
-  const idListe = useId();
   const [saisie, setSaisie] = useState('');
-  // Revue M1 — l'option active est retenue par sa CLÉ, pas par son rang : une pastille qui arrive (ou
-  // disparaît) palette ouverte décale les rangs, jamais la cible d'Entrée. `null` : la première.
-  const [cleActive, setCleActive] = useState<string | null>(null);
   // A8 — lus une fois par ouverture (le contenu est démonté à la fermeture).
   const [recents] = useState(() => lirePagesRecentes(contexteDuMenu.user.id, contexteDuMenu.espaceActif));
   const options = useOptionsDeLaPalette(contexteDuMenu, { actif: ouverte, recents });
@@ -225,9 +221,6 @@ function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuD
     sitePublic: t('precisions.sitePublic'),
     avecTexte: (q) => t('annonces.avecTexte', { q }),
   });
-  // Une clé disparue (compteur retombé à 0, saisie qui l'écarte) rend la main à la première option.
-  const indexActif = resultats.length === 0 ? -1 : Math.max(0, resultats.findIndex((o) => o.cle === cleActive));
-  const idOption = (index: number) => `${idListe}-option-${index}`;
   const requete = saisie.trim();
   const parGroupe = GROUPES_DE_LA_PALETTE.map((g) => [g, resultats.filter((o) => o.groupe === g)] as const).filter(
     ([, liste]) => liste.length > 0,
@@ -248,32 +241,8 @@ function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuD
     fermer();
   };
 
-  const activer = (index: number) => {
-    setCleActive(resultats[index]?.cle ?? null);
-    document.getElementById(idOption(index))?.scrollIntoView?.({ block: 'nearest' });
-  };
-  const deplacer = (pas: 1 | -1) => {
-    if (resultats.length === 0) return;
-    activer((indexActif + pas + resultats.length) % resultats.length);
-  };
-
-  const surTouche = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      deplacer(1);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      deplacer(-1);
-    } else if ((event.key === 'Home' || event.key === 'End') && resultats.length > 0) {
-      // Début / Fin : la première ou la dernière option (le curseur du champ se déplace aux flèches
-      // gauche et droite).
-      event.preventDefault();
-      activer(event.key === 'Home' ? 0 : resultats.length - 1);
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      choisir(resultats[indexActif]);
-    }
-  };
+  // TCK-3036 — le moteur (option active par sa clé, flèches, Début, Fin, Entrée) : `useListeDeLaPalette`.
+  const { idListe, idOption, indexActif, setCleActive, proprietesDuChamp } = useListeDeLaPalette(resultats, choisir);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -289,12 +258,8 @@ function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuD
           <Input
             profil="recherche"
             ref={champ}
-            role="combobox"
+            {...proprietesDuChamp}
             aria-label={t('champ')}
-            aria-expanded={resultats.length > 0}
-            aria-controls={resultats.length > 0 ? idListe : undefined}
-            aria-autocomplete="list"
-            aria-activedescendant={indexActif >= 0 ? idOption(indexActif) : undefined}
             placeholder={t('placeholder')}
             value={saisie}
             maxLength={80}
@@ -303,7 +268,6 @@ function ContenuDeLaPalette({ contexteDuMenu, ouverte, champ, fermer }: ContenuD
               setSaisie(event.target.value);
               setCleActive(null);
             }}
-            onKeyDown={surTouche}
             // Hauteur et texte de la primitive (TCK-2460 : 44 px et 16 px sous le pouce, iOS ne zoome pas).
             // Téléphone : un champ bordé ; bureau : le champ EST l'en-tête de la fenêtre (son conteneur fait
             // 52 px), sans bord ni anneau — le curseur et le filet du dessous le désignent.

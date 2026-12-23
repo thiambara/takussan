@@ -43,6 +43,9 @@ Route::middleware(['auth:sanctum', 'super-admin'])->prefix('admin/geo')->name('a
     Route::patch('neighborhoods/{neighborhood}', [GeoNeighborhoodAdminController::class, 'rename'])->name('neighborhoods.rename');
     Route::post('neighborhoods/{neighborhood}/merge', [GeoNeighborhoodAdminController::class, 'merge'])->name('neighborhoods.merge');
 
+    // TCK-3056 — la fiche d'un quartier (photo, textes, dernières annonces, page publique).
+    Route::get('neighborhoods/{neighborhood}', [GeoNeighborhoodAdminController::class, 'show'])->where('neighborhood', '[0-9]+')->name('neighborhoods.show');
+
     // TCK-2844 (ADR-0109) — la photo d'un quartier, sur les tuiles de l'accueil. L'import nomme un
     // fichier de Commons par son TITRE ; le limiteur borne les requêtes sortantes.
     Route::get('neighborhoods/{neighborhood}/cover/suggestions', [GeoNeighborhoodCoverController::class, 'suggestions'])->middleware('throttle:30,1')->name('neighborhoods.cover.suggestions');

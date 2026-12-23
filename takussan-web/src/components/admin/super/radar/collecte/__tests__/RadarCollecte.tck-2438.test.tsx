@@ -16,6 +16,21 @@ vi.mock('@/lib/queries/radar', async (importOriginal) => ({
   fetchRadarCrawlRuns: vi.fn(),
   patchRadarCrawlSource: vi.fn(),
   startRadarCrawlRun: vi.fn(),
+  // TCK-3067 — la tête de Collecte et la synthèse lisent aussi la demande, les comptes de cibles et des révisions.
+  fetchRadarCrawlSummary: vi.fn(async () => ({
+    data: { days: 7, since: '2026-11-27T00:00:00Z', runs: 0, runs_failed: 0, pages: 0, cards: 0, new: 0, known: 0, out_of_scope: 0, published_from_new: 0, sites: [] },
+  })),
+  fetchRadarTargetCount: vi.fn(async () => 0),
+  fetchRadarTargetRevisions: vi.fn(async () => ({ data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0, from: null, to: null } })),
+  fetchRadarDemand: vi.fn(async () => ({
+    data: { enabled: false, operator: null, enabled_at: null, blocked_reason: 'radar.demand.disabled', last_run_at: null, last_run_outcome: null, last_revision_at: null, max_demand: 12 },
+  })),
+}));
+
+// TCK-3067 — la tête de Collecte lit l'adresse (onglets de l'inventaire).
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  usePathname: () => '/super-admin/radar/collecte',
 }));
 
 const SUPPORT: PlatformAbilities = { level: 'support', abilities: ['platform.console.access', 'platform.radar.operate'] };
@@ -33,6 +48,11 @@ const COIN: RadarCrawlSource = {
   start_urls: [APPARTEMENTS.replace('www.expat-dakar.com', 'sn.coinafrique.com')],
   default_start_url: 'https://sn.coinafrique.com/categorie/immobilier', start_hosts: ['sn.coinafrique.com'],
 };
+
+/** TCK-3067 — les réglages d'un site se déplient sous sa ligne, au super-administrateur. */
+async function deplier(user: ReturnType<typeof userEvent.setup>, site: string) {
+  await user.click(await screen.findByTestId(`radar-collecte-deplier-${site}`));
+}
 
 function rendre(gestes?: PlatformAbilities) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -54,6 +74,7 @@ describe('RadarCollecte — URL de départ (TCK-2438)', () => {
     vi.mocked(patchRadarCrawlSource).mockResolvedValue({ data: { ...EXPAT, start_urls: [APPARTEMENTS, TERRAINS] } });
     const user = rendre();
 
+    await deplier(user, 'expat_dakar');
     const champ = await screen.findByTestId('radar-collecte-urls-expat_dakar');
     expect(champ).toHaveValue('');
     expect(champ).toHaveAttribute('placeholder', DEFAUT);
@@ -78,6 +99,7 @@ describe('RadarCollecte — URL de départ (TCK-2438)', () => {
     vi.mocked(patchRadarCrawlSource).mockResolvedValue({ data: { ...COIN, start_urls: null } });
     const user = rendre();
 
+    await deplier(user, 'coinafrique');
     const champ = await screen.findByTestId('radar-collecte-urls-coinafrique');
     expect(champ).toHaveValue(COIN.start_urls?.[0]);
 
@@ -96,6 +118,7 @@ describe('RadarCollecte — URL de départ (TCK-2438)', () => {
     );
     const user = rendre();
 
+    await deplier(user, 'expat_dakar');
     const champ = await screen.findByTestId('radar-collecte-urls-expat_dakar');
     await user.type(champ, `${APPARTEMENTS}{enter}https://ailleurs.example/liste`);
     const carte = screen.getByTestId('radar-collecte-source-expat_dakar');
@@ -106,13 +129,13 @@ describe('RadarCollecte — URL de départ (TCK-2438)', () => {
     );
   });
 
-  it('AC5 — le support lit les URL de départ, ou celle de la configuration, sans champ pour les modifier', async () => {
+  // TCK-3067 (AC2) — au support, aucun dépli de réglage : ni champ, ni URL de départ (un réglage du super-administrateur).
+  it('AC5 — le support n\'a aucun champ pour modifier les URL de départ, ni dépli', async () => {
     rendre(SUPPORT);
 
-    const lues = await screen.findByTestId('radar-collecte-urls-lues-coinafrique');
-    expect(lues).toHaveTextContent('Pages de départ :');
-    expect(lues).toHaveTextContent('https://sn.coinafrique.com/appartements-a-louer');
-    expect(screen.getByTestId('radar-collecte-urls-lues-expat_dakar')).toHaveTextContent(`Page de départ : ${DEFAUT} (configuration)`);
+    await screen.findByTestId('radar-collecte-source-coinafrique');
     expect(screen.queryByTestId('radar-collecte-urls-expat_dakar')).toBeNull();
+    expect(screen.queryByTestId('radar-collecte-urls-coinafrique')).toBeNull();
+    expect(screen.queryByTestId('radar-collecte-deplier-expat_dakar')).toBeNull();
   });
 });

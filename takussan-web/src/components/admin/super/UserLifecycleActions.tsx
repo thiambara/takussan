@@ -1,102 +1,95 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ban, Trash2, UserCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useAutorisation } from '@/components/admin/super/briques';
 import { useToast } from '@/components/ui/toast';
 import { useGardeDoubleFacteur } from '@/components/auth/garde-double-facteur-contexte';
 import { avecGardeDoubleFacteur } from '@/lib/double-facteur';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import type { Autorisation } from '@/lib/navigation/inventaire-console';
 import { postUserLifecycleAction, type UserLifecycleAction } from '@/lib/queries/super-admin';
 import type { PlatformAbility } from '@/lib/platform-abilities';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
-import { usePlatformAbilities } from './PlatformAbilitiesProvider';
 
 /** La phrase à retaper (jeton technique, comparé à la frappe), le geste exigé, le rendu. */
-const GESTES: Record<UserLifecycleAction, { phrase: string; ability: PlatformAbility; icon: typeof Ban; destructive: boolean }> = {
-  block: { phrase: 'BLOQUER', ability: 'platform.users.block', icon: Ban, destructive: true },
-  reactivate: { phrase: 'REACTIVER', ability: 'platform.users.block', icon: UserCheck, destructive: false },
-  erase: { phrase: 'EFFACER', ability: 'platform.users.erase', icon: Trash2, destructive: true },
+const GESTES: Record<UserLifecycleAction, { phrase: string; ability: PlatformAbility; destructive: boolean }> = {
+  block: { phrase: 'BLOQUER', ability: 'platform.users.block', destructive: true },
+  reactivate: { phrase: 'REACTIVER', ability: 'platform.users.block', destructive: false },
+  erase: { phrase: 'EFFACER', ability: 'platform.users.erase', destructive: true },
 };
 
 /**
- * TCK-600 (sous-partie 3) — bloquer, réactiver, effacer un compte depuis sa fiche. Chaque geste
- * exige un motif et la phrase retapée ; seuls ceux que le statut et le niveau permettent sont
- * proposés. Un effacement refusé liste les obligations ouvertes (dans la modale).
+ * TCK-600, TCK-3087 — les gestes graves que le statut ET le niveau permettent, dans l'ordre du menu « ⋯ » : bloquer
+ * (ou réactiver un compte bloqué), puis effacer. Rien sur un compte effacé, ni sur un opérateur (l'API le refuse :
+ * `platform.revoke_operator_first`).
  */
-export function UserLifecycleActions({ userId, status }: { userId: number; status: string | null }) {
+export function gestesDuCycleDeVie(status: string | null, peut: Autorisation, operateur = false): UserLifecycleAction[] {
+  if (status === 'deleted' || operateur) return [];
+  return ([status === 'blocked' ? 'reactivate' : 'block', 'erase'] as const).filter((action) => peut(GESTES[action].ability));
+}
+
+/**
+ * TCK-600 (sous-partie 3), TCK-3087 — le dialogue d'un geste grave sur un compte (bloquer, réactiver, effacer), ouvert
+ * depuis le menu « ⋯ » de la fiche. Chaque geste exige un motif, la phrase retapée et, sur un refus de step-up, le
+ * second facteur (TCK-1203). Un effacement refusé liste les obligations ouvertes (dans la modale) ; accepté, le toast
+ * annonce sa date planifiée.
+ */
+export function UserLifecycleActions({
+  userId,
+  action,
+  onClose,
+}: {
+  readonly userId: number;
+  readonly action: UserLifecycleAction | null;
+  readonly onClose: () => void;
+}) {
   const t = useTranslations('superAdmin.userDetail.lifecycle');
   const fmt = useFormatteurs();
   const toast = useToast();
   const garde = useGardeDoubleFacteur();
   const queryClient = useQueryClient();
-  const { can } = usePlatformAbilities();
-  const [pending, setPending] = useState<UserLifecycleAction | null>(null);
+  // TCK-3037 — le dialogue juge lui-même son geste : un appelant qui l'ouvre sur une action que l'opérateur ne porte
+  // pas n'ouvre rien (le menu « ⋯ » filtre déjà, par `gestesDuCycleDeVie`).
+  const peut = useAutorisation();
 
   const mutation = useMutation({
     // TCK-1203 — bloquer, réactiver, effacer exigent un step-up : la garde, puis le rejeu.
-    mutationFn: ({ action, reason }: { action: UserLifecycleAction; reason: string }) =>
-      avecGardeDoubleFacteur(() => postUserLifecycleAction(userId, action, reason), garde),
-    onSuccess: async (reponse, { action }) => {
+    mutationFn: ({ action: geste, reason }: { action: UserLifecycleAction; reason: string }) =>
+      avecGardeDoubleFacteur(() => postUserLifecycleAction(userId, geste, reason), garde),
+    onSuccess: async (reponse, { action: geste }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['super-admin', 'user', userId] }),
         queryClient.invalidateQueries({ queryKey: ['super-admin', 'users'] }),
       ]);
-      const planifie = action === 'erase' ? (reponse.data as { scheduled_for?: string | null }).scheduled_for : null;
+      const planifie = geste === 'erase' ? (reponse.data as { scheduled_for?: string | null }).scheduled_for : null;
       toast.add({
         title: planifie ? t('toastErasureScheduled', { date: fmt.date(planifie) }) : t('toastDone'),
         type: 'success',
       });
-      setPending(null);
+      onClose();
     },
   });
 
-  if (status === 'deleted') return null;
-  const actions = ([status === 'blocked' ? 'reactivate' : 'block', 'erase'] as const).filter((action) =>
-    can(GESTES[action].ability),
-  );
-  if (actions.length === 0) return null;
-
+  if (action === null || !peut(GESTES[action].ability)) return null;
   return (
-    <div className="flex flex-wrap gap-2">
-      {actions.map((action) => {
-        const { icon: Icon, destructive } = GESTES[action];
-        return (
-          <Button
-            key={action}
-            type="button"
-            size="sm"
-            variant={destructive ? 'destructive' : 'default'}
-            onClick={() => setPending(action)}
-            disabled={mutation.isPending}
-          >
-            <Icon className="size-4" aria-hidden="true" />
-            {t(`${action}.label`)}
-          </Button>
-        );
-      })}
-      {pending ? (
-        <ConfirmActionDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) {
-              setPending(null);
-              mutation.reset();
-            }
-          }}
-          title={t(`${pending}.title`)}
-          description={t(`${pending}.description`)}
-          confirmPhrase={GESTES[pending].phrase}
-          confirmLabel={t(`${pending}.label`)}
-          destructive={GESTES[pending].destructive}
-          pending={mutation.isPending}
-          reason={{ label: t('reasonLabel') }}
-          error={mutation.error}
-          onConfirm={(reason) => mutation.mutate({ action: pending, reason })}
-        />
-      ) : null}
-    </div>
+    <ConfirmActionDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+          mutation.reset();
+        }
+      }}
+      title={t(`${action}.title`)}
+      description={t(`${action}.description`)}
+      confirmPhrase={GESTES[action].phrase}
+      confirmLabel={t(`${action}.label`)}
+      destructive={GESTES[action].destructive}
+      pending={mutation.isPending}
+      reason={{ label: t('reasonLabel') }}
+      error={mutation.error}
+      onConfirm={(reason) => mutation.mutate({ action, reason })}
+    />
   );
 }

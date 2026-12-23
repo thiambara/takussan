@@ -85,10 +85,10 @@ describe('TCK-2628 — la vue d’ensemble garde les gardes des vues qu’elle r
     expect(await redirection(gardes.garderLaVueDEnsemble())).toBe('/app');
   });
 
-  it('super-admin sans agence : passe (la vue dit qu’il n’en a pas)', async () => {
-    etat.contexte = { ...ADMIN, persona: 'plateforme', user: { id: 9, roles: ['super_admin'], agency_id: null } as never };
-    etat.agence = null;
-    expect(await redirection(gardes.garderLaVueDEnsemble())).toBeNull();
+  it('ADR-0144 — le super-admin admin d’agence : la même garde que l’admin (individuelle → /app)', async () => {
+    etat.contexte = { ...ADMIN, user: { ...ADMIN.user, roles: ['super_admin', 'agency_admin'] } as never };
+    etat.agence = { kind: 'individual' };
+    expect(await redirection(gardes.garderLaVueDEnsemble())).toBe('/app');
   });
 
   it('bailleur : `vueBailleurOuverte` — fermée → le repli, illisible → vérification indisponible', async () => {

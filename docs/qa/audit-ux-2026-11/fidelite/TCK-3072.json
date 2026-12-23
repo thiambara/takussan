@@ -1,0 +1,306 @@
+{
+  "ticket": "TCK-3072",
+  "coque": false,
+  "ecrans": [
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 0,
+      "id": "etat-incident",
+      "nom": "État — SMS dégradé depuis 13:50",
+      "route": "/super-admin/system/health",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-0-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-0-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-0-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 1,
+      "id": "etat-ok",
+      "nom": "État — tout fonctionne",
+      "route": "/super-admin/system/health",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-1-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-1-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-1-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 2,
+      "id": "etat-lecture",
+      "nom": "État — niveau Lecture",
+      "route": "/super-admin/system/health",
+      "persona": "console-viewer",
+      "references": {
+        "telephone": "references/console-f13-sante/a-2-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-2-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-2-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 3,
+      "id": "etat-chargement",
+      "nom": "État — chargement",
+      "route": "/super-admin/system/health",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-3-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-3-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-3-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 4,
+      "id": "etat-panne",
+      "nom": "État — lecture en échec",
+      "route": "/super-admin/system/health",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-4-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-4-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-4-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 5,
+      "id": "taches",
+      "nom": "Tâches en échec — par type",
+      "route": "/super-admin/system/jobs",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-5-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-5-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-5-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 6,
+      "id": "taches-panneau",
+      "nom": "Tâches en échec — détail ouvert",
+      "route": "/super-admin/system/jobs",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-6-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-6-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-6-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 7,
+      "id": "taches-rejouer",
+      "nom": "Rejouer une tâche sûre",
+      "route": "/super-admin/system/jobs",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-7-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-7-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-7-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 8,
+      "id": "taches-rejouer-non-sure",
+      "nom": "Rejouer quand même une tâche non sûre",
+      "route": "/super-admin/system/jobs",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-8-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-8-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-8-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 9,
+      "id": "taches-tout",
+      "nom": "Rejouer les tâches sûres (masse)",
+      "route": "/super-admin/system/jobs",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-9-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-9-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-9-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 10,
+      "id": "taches-aucune",
+      "nom": "Aucune tâche en échec",
+      "route": "/super-admin/system/jobs",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-10-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-10-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-10-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 11,
+      "id": "planificateur",
+      "nom": "Planificateur — à regarder",
+      "route": "/super-admin/system/scheduler",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-11-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-11-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-11-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 12,
+      "id": "planificateur-lecture",
+      "nom": "Planificateur — niveau Lecture",
+      "route": "/super-admin/system/scheduler",
+      "persona": "console-viewer",
+      "references": {
+        "telephone": "references/console-f13-sante/a-12-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-12-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-12-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-f13-sante",
+      "approche": "a",
+      "ecran": 13,
+      "id": "planificateur-vide",
+      "nom": "Planificateur — aucune tâche",
+      "route": "/super-admin/system/scheduler",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-f13-sante/a-13-telephone.json",
+        "bureau-1440": "references/console-f13-sante/a-13-bureau-1440.json",
+        "bureau-1280": "references/console-f13-sante/a-13-bureau-1280.json"
+      },
+      "gele_le": "2026-12-03"
+    }
+  ],
+  "produit": {
+    "route": "/super-admin/system/health (État) · /super-admin/system/jobs (Tâches en échec) · /super-admin/system/scheduler (Planificateur)",
+    "persona": "console-super-admin ; console-viewer (écrans 2 et 12) — jetons à preuve du second facteur",
+    "etat": "Base de dev : l’instantané de santé que pose `health:probe` (chaque minute), les échecs réels de `failed_jobs`, le planificateur lu de l’instantané (TCK-3071). Écrans 6 à 9 : un clic (« Détail », « Rejouer… », « Rejouer quand même… », « Rejouer N tâches sûres… ») ; écrans 3, 4, 10, 13 : lecture retenue, perturbée ou table vidée — couverts par `sante-etat`, `taches-en-echec` et `planificateur.tck-3072.test.tsx`."
+  },
+  "zones": [
+    {
+      "appareil": "desktop",
+      "nom": "tête de page (titre et sous-titre)",
+      "x": 300,
+      "y": 20,
+      "w": 560,
+      "h": 64
+    },
+    {
+      "appareil": "desktop",
+      "nom": "onglets (SousNavigation, TCK-3037)",
+      "x": 300,
+      "y": 96,
+      "w": 700,
+      "h": 37
+    }
+  ],
+  "alias": {
+    "Rejouer 1 tâche sûre…": "Rejouer <n> tâches sûres…",
+    "1 service dégradé : SMS": "<n> service dégradé : <noms>"
+  },
+  "ancres": [],
+  "ignorer": [],
+  "ecarts_acceptes": [
+    {
+      "ecran": "a-*",
+      "element": "point de santé de la colonne",
+      "propriete": "couleur",
+      "exception": "technique",
+      "motif": "La coque (TCK-3036) garde vert/rouge ; la nuance ambre/rouge et « éteint » se lisent dans la page (verdict, À regarder)."
+    },
+    {
+      "ecran": "a-5-*, a-6-*",
+      "element": "heure de chaque échec dans un type déplié",
+      "propriete": "absent",
+      "exception": "donnée",
+      "motif": "L’API des groupes ne rend que `latest_ids` (≤ 50), sans date par échec : « Échec n° <id> », l’heure au détail ouvert."
+    },
+    {
+      "ecran": "a-6-*",
+      "element": "champ « Objet » et « Voir les envois »",
+      "propriete": "absent",
+      "exception": "donnée",
+      "motif": "Exceptions du ticket : aucune page de la console ne liste les envois, le payload ne porte pas d’objet lisible."
+    }
+  ],
+  "etend": "TCK-3036.json",
+  "roles_css": [
+    {
+      "nom": "ligne de type en échec",
+      "produit": "[data-testid^=type-]",
+      "maquette": "tbody tr"
+    },
+    {
+      "nom": "ligne planifiée",
+      "produit": "[data-testid=ligne-planifiee]",
+      "maquette": "tbody tr"
+    },
+    {
+      "nom": "panneau d’un échec",
+      "produit": "[data-testid=panneau-d-echec]",
+      "maquette": "aside"
+    },
+    {
+      "nom": "ligne à regarder",
+      "produit": "[data-testid^=a-regarder-]",
+      "maquette": "li"
+    }
+  ],
+  "roles": [
+    {
+      "appareil": "desktop",
+      "nom": "verdict",
+      "maquette": {
+        "boiteDe": "fonctionnent",
+        "min": 200
+      },
+      "produit": {
+        "boiteDe": "fonctionnent",
+        "min": 200
+      },
+      "contenu": false
+    }
+  ]
+}

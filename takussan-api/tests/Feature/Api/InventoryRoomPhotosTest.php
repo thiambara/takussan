@@ -132,22 +132,22 @@ class InventoryRoomPhotosTest extends TestCase
     /**
      * VERIF-596 B1 — second chemin : la route générique `DELETE /api/media/{id}` ne retire pas une photo
      * d'un état des lieux sorti du brouillon, super-admin compris (`Gate::before` passait la policy).
+     * TCK-3090 (ADR-0144) — hors console le super-admin n'a plus `Gate::before`, et lui seul passait la
+     * policy de la route générique pour une photo d'état des lieux (ni `user_id` ni `agency_id` sur la fiche) :
+     * le témoin « en brouillon » est parti avec lui. Reste la règle : le verrou de la preuve est jugé avant la
+     * policy, pour le bailleur qui a conduit l'état des lieux comme pour tout compte.
      */
     public function test_the_generic_media_route_cannot_remove_a_photo_of_a_submitted_inventory(): void
     {
-        [, $inventory] = $this->scaffold();
+        [$owner, $inventory] = $this->scaffold();
         $media = $inventory->addMedia(UploadedFile::fake()->image('k.jpg'))
             ->withCustomProperties(['room_name' => 'Kitchen'])
             ->toMediaCollection('room_photos');
         $inventory->update(['status' => InventoryStatus::Signed]);
 
-        $this->actingAsRole('super_admin');
+        Sanctum::actingAs($owner);
         $this->deleteJson("/api/media/{$media->id}")->assertForbidden()->assertJsonPath('code', 'media.evidence_locked');
         $this->assertCount(1, $inventory->refresh()->getMedia('room_photos'));
-
-        // En brouillon, la route générique reste ce qu'elle était.
-        $inventory->update(['status' => InventoryStatus::Draft]);
-        $this->deleteJson("/api/media/{$media->id}")->assertNoContent();
     }
 
     /** Un média d'un AUTRE état des lieux, ou d'une autre collection → 404, et il reste. */

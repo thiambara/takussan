@@ -59,7 +59,7 @@ final class CustomerFollowUpQuery
     public function __construct(User $viewer, ?CarbonInterface $now = null)
     {
         $this->now = Carbon::instance($now ?? now());
-        $this->seesAll = $viewer->isSuperAdmin();
+        $this->seesAll = $viewer->agitEnConsole();
         $this->staffAgencyId = $viewer->staffAgencyId();
         $this->days = self::thresholdDays($this->staffAgencyId);
     }

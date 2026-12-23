@@ -178,7 +178,8 @@ class BailLocataireDeLaListeEtDesGestesTest extends TestCase
         foreach ($cas as $qui => [$fabrique, $bail]) {
             $user = $fabrique();
             $bail = $bail->fresh();
-            $voit = app(LeasePolicy::class)->view($user, $bail) || $user->isSuperAdmin();
+            // ADR-0144 — le super-admin n'a plus de lecture à part dans `/app` : `view` le juge comme les autres.
+            $voit = app(LeasePolicy::class)->view($user, $bail);
             foreach (self::portes() as $porte => $admet) {
                 if ($admet($user, $bail->fresh()) && ! $voit) {
                     $fuites[] = "{$porte} admet « {$qui} », que view refuse";
@@ -228,7 +229,6 @@ class BailLocataireDeLaListeEtDesGestesTest extends TestCase
             'bailleur' => $this->landlord->fresh(),
             'personnel' => $this->agent->fresh(),
             'locataire' => $this->client->fresh(),
-            'super-admin' => $this->superAdmin->fresh(),
         ];
     }
 
@@ -314,7 +314,6 @@ class BailLocataireDeLaListeEtDesGestesTest extends TestCase
             'bailleur' => self::CLES_COMMUNES,
             'personnel' => self::CLES_DU_PERSONNEL,
             'locataire' => self::CLES_COMMUNES,
-            'super-admin' => self::CLES_DU_PERSONNEL,
         ];
 
         foreach ($this->lecteurs() as $qui => $lecteur) {

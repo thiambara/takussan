@@ -8,6 +8,8 @@ use App\Models\Conversation;
 use App\Models\Customer;
 use App\Models\Enums\BookingStatus;
 use App\Models\Enums\CustomerPipelineStage;
+use App\Models\Enums\LeaseStatus;
+use App\Models\Lease;
 use App\Models\Message;
 use App\Models\Property;
 use App\Models\Review;
@@ -26,6 +28,23 @@ use Tests\TestCase;
 class TextesLongsBornesTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * Un locataire de l'agence (bail actif) : l'auteur légitime d'un avis d'agence. ADR-0144 — le super-admin,
+     * qui déposait sans bail par le court-circuit, est dans `/app` un compte comme un autre.
+     */
+    private function locataireDe(Agency $agency): User
+    {
+        $client = User::factory()->create();
+        Lease::factory()->create([
+            'property_id' => Property::factory()->published()->create(['agency_id' => $agency->id])->id,
+            'agency_id' => $agency->id,
+            'tenant_id' => Customer::factory()->create(['user_id' => $client->id, 'agency_id' => $agency->id])->id,
+            'status' => LeaseStatus::Active,
+        ]);
+
+        return $client;
+    }
 
     private function voyageurDuBien(Property $property): User
     {
@@ -56,10 +75,8 @@ class TextesLongsBornesTest extends TestCase
 
     public function test_le_contenu_d_un_avis_d_agence_est_borne_a_2000(): void
     {
-        $super = User::factory()->withTwoFactor()->create();
-        $this->materializeRoleProfile($super, 'super_admin');
         $agency = Agency::factory()->create();
-        Sanctum::actingAs($super);
+        Sanctum::actingAs($this->locataireDe($agency));
 
         $this->postJson("/api/agencies/{$agency->id}/reviews", ['rating' => 4, 'content' => str_repeat('a', 2001)])
             ->assertUnprocessable()

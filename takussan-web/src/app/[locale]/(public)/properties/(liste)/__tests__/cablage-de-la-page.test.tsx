@@ -189,3 +189,42 @@ describe('TCK-432 · AC3 — la page passe un titre non vide au `<h1>`', () => {
     expect(titreVu).toBeTruthy();
   });
 });
+
+/** Rend la page et rend les blocs `ld+json` du HTML, PARSÉS — l'AC2 de TCK-3020. */
+async function blocsJsonLd(searchParams: Record<string, string | string[]>): Promise<Record<string, unknown>[]> {
+  const flux = await renderToReadableStream(await PageDeLaListe({ searchParams: Promise.resolve(searchParams) }));
+  await flux.allReady;
+  const html = await new Response(flux).text();
+  return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(
+    (m) => JSON.parse(m[1]!) as Record<string, unknown>,
+  );
+}
+
+describe('TCK-3020 — `ItemList` des biens affichés et fil des facettes', () => {
+  it('le HTML porte un `ItemList` valide des fiches de la graine', async () => {
+    const blocs = await blocsJsonLd({ type: 'villa' });
+    const liste = blocs.find((b) => b['@type'] === 'ItemList');
+    const items = liste?.itemListElement as { position: number; url: string }[];
+
+    expect(items).toHaveLength(1);
+    expect(items[0]?.position).toBe(1);
+    expect(items[0]?.url).toMatch(/\/fr\/properties\/un-bien-Ab12$/);
+  });
+
+  it('aucun `ItemList` quand l’API n’a pas répondu', async () => {
+    reponsePour = () => {
+      throw new Error('API éteinte');
+    };
+    const blocs = await blocsJsonLd({ type: 'villa' });
+    expect(blocs.some((b) => b['@type'] === 'ItemList')).toBe(false);
+  });
+
+  it('un contrat retenu produit un `BreadcrumbList` ; la liste nue n’en a pas', async () => {
+    const avec = await blocsJsonLd({ contract_type: 'rent' });
+    const fil = avec.find((b) => b['@type'] === 'BreadcrumbList');
+    expect((fil?.itemListElement as { item?: string }[])[1]?.item).toMatch(/\/fr\/properties\?contract_type=rent$/);
+
+    const nue = await blocsJsonLd({});
+    expect(nue.some((b) => b['@type'] === 'BreadcrumbList')).toBe(false);
+  });
+});

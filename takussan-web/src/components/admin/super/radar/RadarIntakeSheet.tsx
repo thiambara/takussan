@@ -14,7 +14,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useMessageErreurApi } from '@/hooks/useMessageErreurApi';
-import { ApiError } from '@/lib/api';
+import type { ApiError } from '@/lib/api';
 import { postRadarListings, radarKeys } from '@/lib/queries/radar';
 import {
   RADAR_SOURCE_SITES,
@@ -25,6 +25,7 @@ import {
 } from '@/types/radar';
 import { CAPTURES_ACCEPT, refusCaptures, type RefusCaptures } from './captures';
 import { ERREURS_SAISIE_RADAR } from './codes-radar';
+import { Geste } from '@/components/admin/super/briques/Geste';
 
 type Onglet = 'urls' | 'text' | 'captures';
 
@@ -50,16 +51,9 @@ function lignesNonVides(valeur: string): string[] {
   return valeur.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '');
 }
 
-function codeDe(erreur: unknown): string | undefined {
-  if (!(erreur instanceof ApiError) || !erreur.data || typeof erreur.data !== 'object') return undefined;
-  const code = (erreur.data as { code?: unknown }).code;
-  return typeof code === 'string' ? code : undefined;
-}
-
 /** Le rang de l'URL refusée d'un lot (`params.field` = `urls.N`), s'il est donné. */
-function rangUrlRefusee(erreur: unknown): number | undefined {
-  if (!(erreur instanceof ApiError) || !erreur.data || typeof erreur.data !== 'object') return undefined;
-  const champ = (erreur.data as { params?: { field?: unknown } }).params?.field;
+function rangUrlRefusee(erreur: ApiError): number | undefined {
+  const champ = erreur.params.field;
   const rang = typeof champ === 'string' ? /^urls\.(\d+)$/.exec(champ)?.[1] : undefined;
   return rang === undefined ? undefined : Number(rang);
 }
@@ -73,9 +67,19 @@ function rangUrlRefusee(erreur: unknown): number | undefined {
  *
  * Les listes du tableau de bord sont invalidées après chaque envoi réussi.
  */
-export function RadarIntakeSheet({ open, onOpenChange }: RadarIntakeSheetProps) {
+/** TCK-3037 (ADR-0142 § 2) — `POST radar/listings` : `platform.radar.operate`. Sans le geste, rien n'est rendu. */
+export function RadarIntakeSheet(props: RadarIntakeSheetProps) {
+  return (
+    <Geste geste="platform.radar.operate">
+      <RadarIntakeSheetAutorise {...props} />
+    </Geste>
+  );
+}
+
+function RadarIntakeSheetAutorise({ open, onOpenChange }: RadarIntakeSheetProps) {
   const t = useTranslations('superAdmin.pages.radar');
-  const messageErreur = useMessageErreurApi();
+  const tErreurs = useTranslations('superAdmin.pages.radar.intake.errors');
+  const messageErreur = useMessageErreurApi({ tables: [{ t: tErreurs, codes: ERREURS_SAISIE_RADAR }], validation: true });
   const queryClient = useQueryClient();
 
   const [onglet, setOnglet] = useState<Onglet>('urls');
@@ -106,22 +110,16 @@ export function RadarIntakeSheet({ open, onOpenChange }: RadarIntakeSheetProps) 
     },
   });
 
+  // TCK-3008 — la cascade (code de la saisie → validation → message de l'API → repli) est celle du hook ; restent ici
+  // les deux cas propres à la saisie : le 413, et l'URL refusée d'un lot nommée après le libellé de son code.
   const messageEchec = (erreur: ApiError): string => {
-    const code = codeDe(erreur);
     // Le 413 de l'image de l'API (`post_max_size`) : la cause et le geste propres au Radar.
-    if (erreur.status === 413 || code === 'payload_too_large') return t('intake.errors.payloadTooLarge');
-    if (code && ERREURS_SAISIE_RADAR[code]) {
-      const libelle = t(`intake.errors.${ERREURS_SAISIE_RADAR[code]}`);
-      const rang = rangUrlRefusee(erreur);
-      const url = rang !== undefined && mutation.variables?.kind === 'urls' ? mutation.variables.urls[rang] : undefined;
-      return url ? `${libelle} ${t('intake.errors.refusedUrl', { url })}` : libelle;
-    }
-    const validation = erreur.validationErrors;
-    if (validation) {
-      const messages = Object.values(validation).flat().filter(Boolean);
-      if (messages.length > 0) return messages.join(' ');
-    }
-    return messageErreur(erreur, t('intake.failed'));
+    if (erreur.status === 413 || erreur.codeMetier === 'payload_too_large') return tErreurs('payloadTooLarge');
+    const libelle = messageErreur(erreur, t('intake.failed'));
+    const code = erreur.codeMetier;
+    const rang = code && ERREURS_SAISIE_RADAR[code] ? rangUrlRefusee(erreur) : undefined;
+    const url = rang !== undefined && mutation.variables?.kind === 'urls' ? mutation.variables.urls[rang] : undefined;
+    return url ? `${libelle} ${t('intake.errors.refusedUrl', { url })}` : libelle;
   };
 
   const lignes = lignesNonVides(urls);
@@ -205,7 +203,7 @@ export function RadarIntakeSheet({ open, onOpenChange }: RadarIntakeSheetProps) 
                   aria-describedby="radar-intake-urls-hint"
                   autoComplete="off"
                 />
-                <p id="radar-intake-urls-hint" className="text-xs text-muted-foreground">{t('intake.urlsHint')}</p>
+                <p id="radar-intake-urls-hint" className="text-detail text-muted-foreground">{t('intake.urlsHint')}</p>
               </TabsContent>
 
               <TabsContent value="text" className="space-y-4 pt-3">
@@ -222,7 +220,7 @@ export function RadarIntakeSheet({ open, onOpenChange }: RadarIntakeSheetProps) 
                     className="min-h-40"
                     aria-describedby="radar-intake-text-hint"
                   />
-                  <p id="radar-intake-text-hint" className="text-xs text-muted-foreground">{t('intake.textHint')}</p>
+                  <p id="radar-intake-text-hint" className="text-detail text-muted-foreground">{t('intake.textHint')}</p>
                 </div>
                 {choixDuSite}
               </TabsContent>
@@ -243,7 +241,7 @@ export function RadarIntakeSheet({ open, onOpenChange }: RadarIntakeSheetProps) 
                       setRefusLocal(null);
                     }}
                   />
-                  <p id="radar-intake-captures-hint" className="text-xs text-muted-foreground">
+                  <p id="radar-intake-captures-hint" className="text-detail text-muted-foreground">
                     {t('intake.capturesHint')} {t('intake.capturesSelected', { count: captures.length })}
                   </p>
                 </div>
@@ -258,7 +256,7 @@ export function RadarIntakeSheet({ open, onOpenChange }: RadarIntakeSheetProps) 
             <div role="status" aria-label={t('intake.resultsTitle')}>
             {dernier ? (
               <section className="space-y-2 rounded-xl border border-border bg-muted/40 p-3">
-                <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{t('intake.resultsTitle')}</h3>
+                <h3 className="text-detail font-medium uppercase tracking-[0.12em] text-muted-foreground">{t('intake.resultsTitle')}</h3>
                 <ul className="space-y-1.5 text-sm">
                   {dernier.rows.map((row, index) => (
                     <li key={`${row.id}-${index}`} className="flex items-start gap-2">
@@ -274,7 +272,7 @@ export function RadarIntakeSheet({ open, onOpenChange }: RadarIntakeSheetProps) 
                             : row.existing ? t('intake.existing', { id: row.id }) : t('intake.created', { id: row.id })}
                         </span>
                         {dernier.urls?.[index] ? (
-                          <span className="block truncate text-xs text-muted-foreground">{dernier.urls[index]}</span>
+                          <span className="block truncate text-detail text-muted-foreground">{dernier.urls[index]}</span>
                         ) : null}
                       </span>
                     </li>

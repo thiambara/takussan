@@ -1,0 +1,66 @@
+{
+ "page": "console-f09-kyc",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "À instruire · Keur Immo Mbour ouvert",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Le dossier (téléphone : écran du dossier)",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Visionneuse d’une pièce",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Vérifier : la conséquence en une ligne",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Rejeter : le motif déplié",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Expirent sous 30 j · prévenir l’agence",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Décidé ailleurs pendant la lecture",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Rien à instruire",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Chargement",
+   "sansBureau": null
+  },
+  {
+   "e": 9,
+   "nom": "Niveau Support : réservé",
+   "sansBureau": null
+  },
+  {
+   "e": 10,
+   "nom": "Niveau Lecture : réservé",
+   "sansBureau": null
+  }
+ ]
+}

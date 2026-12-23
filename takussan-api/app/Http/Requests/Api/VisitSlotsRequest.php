@@ -32,7 +32,7 @@ class VisitSlotsRequest extends BaseFormRequest
         $property = $this->property();
 
         return $user !== null && $property !== null && (
-            $user->isSuperAdmin()
+            $user->agitEnConsole()
             || PersonnelDeLAgence::personnelActifDe($user, $property->agency_id)
             // TCK-2869 (ADR-0112) — le bailleur à qui l'agence confie ses visites propose « Autre
             // créneau » : il lit la grille de l'agent de SES biens, sous le prédicat de `confirm`.

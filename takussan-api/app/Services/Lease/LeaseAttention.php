@@ -298,7 +298,7 @@ final class LeaseAttention
         $pending = TenantOnboardingChecklist::query()->pending()
             ->whereColumn('tenant_onboarding_checklists.lease_id', "{$table}.id")
             ->selectRaw('MIN(tenant_onboarding_checklists.created_at)::date');
-        if (! $this->viewer->isSuperAdmin()) {
+        if (! $this->viewer->agitEnConsole()) {
             $staffAgencyId = $this->viewer->staffAgencyId();
             if ($staffAgencyId === null) {
                 return 'NULL::date';

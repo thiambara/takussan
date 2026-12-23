@@ -162,7 +162,7 @@ class ReviewModerationService
                 'reason' => $reason,
                 'status_before' => $before?->value,
                 'agency_id' => $review->agency_id,
-                'by_platform' => $actor->isSuperAdmin(),
+                'by_platform' => $actor->agitEnConsole(),
             ])
             ->event($event)
             ->log($description);

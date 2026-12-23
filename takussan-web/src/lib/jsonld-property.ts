@@ -1,5 +1,5 @@
 import type { Locale } from '@/i18n/config';
-import type { PropertyDetail, PropertyType, RentPeriod } from '@/types/property';
+import type { PropertyAgencyLite, PropertyDetail, PropertyOwnerLite, PropertyType, RentPeriod } from '@/types/property';
 
 import { urlAbsolue } from './jsonld';
 
@@ -48,6 +48,72 @@ const FONCTION_COMMERCIALE = {
   sale: 'http://purl.org/goodrelations/v1#Sell',
   rent: 'http://purl.org/goodrelations/v1#LeaseOut',
 } as const;
+
+/**
+ * TCK-3020 — `Offer.availability`, DÉRIVÉE du statut public du bien, jamais une constante.
+ *
+ * Seuls les statuts dont l'équivalent est sûr sont traduits. `pending` (« En attente » à l'écran)
+ * n'en a pas : réservé ? sous offre ? en revue ? L'affirmer serait inventer — la clé est omise, comme
+ * pour tout statut inconnu ou nul. Une fiche servie n'a, au 2026-11-28, que `available`, `published`
+ * ou `pending` (`Property::NON_PUBLIC_STATUSES`) ; les autres cas sont écrits pour qu'un statut
+ * public de plus demain ne mente pas.
+ */
+const DISPONIBILITE: Readonly<Record<string, string>> = {
+  available: 'https://schema.org/InStock',
+  published: 'https://schema.org/InStock',
+  sold: 'https://schema.org/SoldOut',
+  rented: 'https://schema.org/OutOfStock',
+  unavailable: 'https://schema.org/OutOfStock',
+  under_maintenance: 'https://schema.org/OutOfStock',
+  archived: 'https://schema.org/OutOfStock',
+};
+
+/** TCK-3020 — plafond de `image` : les dix premières photos de la galerie. */
+export const PHOTOS_MAX_JSONLD = 10;
+
+/**
+ * TCK-3020 — les photos de la GALERIE, dans l'ordre où elle les montre (celui de l'API), en `full`
+ * — la plus grande image filigranée servie au public. Jamais `original` : pour un visiteur ce n'est
+ * pas un fichier distinct, et pour un appelant autorisé ce serait le fichier source.
+ */
+function imagesDuBien(property: PropertyDetail): string[] | undefined {
+  const photos = (property.photos ?? [])
+    .map((p) => p.full)
+    .filter((u): u is string => typeof u === 'string' && u !== '')
+    .slice(0, PHOTOS_MAX_JSONLD);
+  if (photos.length > 0) return photos;
+  return property.main_photo_url ? [property.main_photo_url] : undefined;
+}
+
+/**
+ * TCK-3020 — le vendeur, tel que la carte de contact l'AFFICHE (`PropertyAgentCard`) :
+ *
+ * · une agence (hors espace `individual`, qui n'a pas de fiche — TCK-1313) → `RealEstateAgent`
+ *   avec l'URL de sa fiche ;
+ * · sinon la personne de contact (`primary_contact ?? owner`, TCK-502) → `RealEstateAgent` pour un
+ *   professionnel, `Person` pour un particulier (TCK-573), avec l'URL de sa fiche quand elle en a une.
+ *
+ * Ni téléphone ni courriel : la fiche ne les publie qu'au geste (TCK-590).
+ */
+function vendeur(
+  agency: PropertyAgencyLite | null,
+  contact: PropertyOwnerLite | null | undefined,
+  locale: Locale,
+): Noeud | undefined {
+  if (agency && agency.kind !== 'individual' && agency.name) {
+    return {
+      '@type': 'RealEstateAgent',
+      name: agency.name,
+      url: urlAbsolue(`/agencies/${encodeURIComponent(agency.slug)}`, locale),
+    };
+  }
+  if (!contact?.name) return undefined;
+  return sansVides({
+    '@type': contact.is_agent ? 'RealEstateAgent' : 'Person',
+    name: contact.name,
+    url: contact.slug ? urlAbsolue(`/agents/${encodeURIComponent(contact.slug)}`, locale) : undefined,
+  });
+}
 
 /** Retire les clés `undefined` — un JSON-LD ne doit porter que ce qu'on sait vraiment. */
 function sansVides(noeud: Noeud): Noeud {
@@ -104,7 +170,7 @@ export function jsonLdRealEstateListing(property: PropertyDetail, locale: Locale
     name: property.title,
     description: property.description ?? undefined,
     url,
-    image: property.main_photo_url ?? undefined,
+    image: imagesDuBien(property),
     address: sansVides({
       '@type': 'PostalAddress',
       streetAddress: property.location.street ?? undefined,
@@ -135,6 +201,9 @@ export function jsonLdRealEstateListing(property: PropertyDetail, locale: Locale
     price,
     priceCurrency,
     businessFunction: property.contract_type ? FONCTION_COMMERCIALE[property.contract_type] : undefined,
+    availability:
+      property.status && Object.hasOwn(DISPONIBILITE, property.status) ? DISPONIBILITE[property.status] : undefined,
+    seller: vendeur(property.agency, property.primary_contact ?? property.owner, locale),
     priceSpecification:
       property.contract_type === 'rent' && property.rent_period
         ? {

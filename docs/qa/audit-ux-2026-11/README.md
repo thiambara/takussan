@@ -132,6 +132,12 @@ recommandations, sauf là où c'est dit :
 | 4 | Patrimoine et location : biens, baux, états des lieux, paiements, documents, maintenance | [04-patrimoine-et-location.md](04-patrimoine-et-location.md) | audit du 2026-11-10 ; maquettes choisies le 2026-11-10 (les recommandations, retouchées) ; tickets à écrire |
 | 5 | Commercial : CRM, pipeline, prospects, clients, visites, réservations, tâches, agenda | [05-commercial.md](05-commercial.md) | audit du 2026-11-10 ; maquettes choisies le 2026-11-10 (les recommandations, retouchées) ; tickets à écrire |
 | 6 | Agence : équipe, rôles, finances, rapprochement, KYC, modération, intégrations, crédits | [06-agence.md](06-agence.md) | audit du 2026-11-10 ; maquettes choisies le 2026-11-10 (les recommandations, retouchées) ; tickets à écrire |
+| 8 | Console — coque, accueil, alertes, entrée | [08-console-coque-et-accueil.md](08-console-coque-et-accueil.md) | audit du 2026-11-23 ; maquettes choisies le 2026-12-03 (les recommandations : coque c, accueil a, alertes a, entrée a) ; décisions 1a → 12a ; [ADR-0142](../../adr/0142-la-console-se-range-en-six-familles-et-ne-montre-que-les-gestes-du-niveau.md) ; tickets TCK-3034 → TCK-3040 (vague 101) |
+| 9 | Console — comptes et agences (agences, passages, KYC, utilisateurs, opérateurs, demandes de droits) | [09-console-comptes-et-agences.md](09-console-comptes-et-agences.md) | audit du 2026-12-03 ; choix délégués le 2026-12-03 (1a, 2a, 3b, 4a, 5a, 6a, 7a) ; maquettes et tickets (vague 102) en cours |
+| 10 | Console — argent (paiements, reversements, abonnements, crédits, mise en avant, rapports) | [10-console-argent.md](10-console-argent.md) | audit du 2026-12-03 ; choix délégués (1a → 8a) ; maquettes retenues ; tickets TCK-3041 → TCK-3049 (vague 102) |
+| 11 | Console — contenu et confiance (modération, biens, annonces, référentiels, modèles) | [11-console-confiance.md](11-console-confiance.md) | audit du 2026-12-03 ; choix délégués (1a, 2a ajustée, 3a → 8a) ; maquettes retenues ; tickets TCK-3050 → TCK-3059 (vague 102) |
+| 12 | Console — Radar | [12-console-radar.md](12-console-radar.md) | audit du 2026-12-03 ; choix délégués (1a → 7a, quatre entrées) ; maquettes retenues ; tickets TCK-3060 → TCK-3068 (vague 102), ADR-0143 |
+| 13 | Console — plateforme (santé, maintenance, paramètres, IA, journal, vitesse du site) | [13-console-plateforme.md](13-console-plateforme.md) | audit du 2026-12-03 ; choix délégués (1a → 10a) ; maquettes retenues ; tickets TCK-3070 → TCK-3079 (vague 102) |
 
 ## Méthode
 

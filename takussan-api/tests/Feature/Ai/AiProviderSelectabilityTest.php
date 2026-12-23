@@ -401,7 +401,7 @@ class AiProviderSelectabilityTest extends TestCase
 
         $sonde = app(HealthcheckService::class)->refresh()['ai_providers'];
         $this->assertSame('ok', $sonde['status'], 'une clé absente n\'est pas un défaut');
-        $this->assertArrayNotHasKey('reason', $sonde);
+        $this->assertNull($sonde['reason']); // TCK-3071 — `reason` toujours présent, `null` sans motif.
 
         $this->openaiAvecCle('https://proxy.example.test/chemin-prive');
         $sonde = app(HealthcheckService::class)->refresh()['ai_providers'];

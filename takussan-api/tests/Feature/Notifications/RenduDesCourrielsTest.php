@@ -33,6 +33,7 @@ use App\Notifications\AccountDeletionStepUpCodeNotification;
 use App\Notifications\ActivityLogExportReadyNotification;
 use App\Notifications\AgencyAdminActivationNotification;
 use App\Notifications\AgencyUpgradeApprovedNotification;
+use App\Notifications\AgencyUpgradeKycReminderNotification;
 use App\Notifications\AgencyUpgradeRejectedNotification;
 use App\Notifications\AgencyUpgradeRequestSubmittedNotification;
 use App\Notifications\AgentTenantInventoryReminderNotification;
@@ -210,6 +211,10 @@ class RenduDesCourrielsTest extends TestCase
             ],
             AgencyUpgradeRejectedNotification::class => fn (string $l) => [
                 new AgencyUpgradeRejectedNotification(AgencyUpgradeRequest::factory()->create()),
+                $destinataire($l),
+            ],
+            AgencyUpgradeKycReminderNotification::class => fn (string $l) => [
+                new AgencyUpgradeKycReminderNotification(AgencyUpgradeRequest::factory()->create()),
                 $destinataire($l),
             ],
             AgencyUpgradeRequestSubmittedNotification::class => fn (string $l) => [

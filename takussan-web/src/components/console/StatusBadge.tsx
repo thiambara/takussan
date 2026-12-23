@@ -184,6 +184,20 @@ const TONE_CLASSES_APP: Partial<Record<StatusTone, string>> = {
  * `kyc/kyc-components.tsx` : garder le nom, importer celui-ci sous alias, ne traduire que le
  * SENS. `scripts/check-status-badge-unique.mjs` refuse toute autre forme.
  */
+/**
+ * Clôture du 2026-12-04 (ADR-0142, amendement) — les tons des maquettes de la console (`Pastille` de `f10-pieces`,
+ * `f11-pieces`, `f12-pieces`) : aplat `foreground/7` pour le neutre (son encre reste `encre-douce`, opaque —
+ * TCK-658), `success/12`, `warning/12` et encre `warning` (5,03:1 sur `background`), `primary/12` ; pastille ronde
+ * (`rounded-full`) sans marge verticale (sa hauteur est fixe). Variantes `portee-console:`, déclarées APRÈS
+ * `portee-app:` dans `globals.css` : à spécificité égale, elles l'emportent ; `/app` ne les voit pas.
+ */
+const TONE_CLASSES_CONSOLE: Partial<Record<StatusTone, string>> = {
+  neutral: 'portee-console:bg-foreground/7',
+  success: 'portee-console:bg-success/12',
+  attention: 'portee-console:bg-warning/12 portee-console:text-warning',
+  primary: 'portee-console:bg-primary/12',
+};
+
 export function StatusBadge({
   label,
   tone = 'neutral',
@@ -198,10 +212,15 @@ export function StatusBadge({
       data-testid={dataTestId}
       // TCK-2687 — 24 px sous la portée `/app` (`h-6`, 21,6 au bureau), 22 ailleurs (`h-auto` :
       // 16 de texte, `py-0.5`, le bord transparent).
+      // ADR-0142 (amendement du 2026-12-03) — hauteur, texte et bord par les jetons du bloc
+      // `portee-de-la-console` : hors portée `h-auto`, `text-xs` et le bord de 1 px de `Badge` ; sous
+      // `/app`, `h-6` ; sous la console, 22 px, 12 px, sans bord (sa maquette) — ronds d'étape compris.
       className={cn(
-        'h-auto gap-1 border-transparent py-0.5 portee-app:h-6',
+        'h-pastille-statut gap-1 border-(length:--epaisseur-pastille-statut) border-transparent py-0.5 text-pastille-statut',
+        'portee-console:rounded-full portee-console:py-0',
         TONE_CLASSES[tone],
         TONE_CLASSES_APP[tone],
+        TONE_CLASSES_CONSOLE[tone],
         className,
       )}
     >

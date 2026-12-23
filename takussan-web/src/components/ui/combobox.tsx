@@ -63,8 +63,10 @@ function optionsAffichees(
   return trouvees;
 }
 
+// Passe des briques (2026-12-04) — sous la console, au bureau, la `Liste` de filtre de ses maquettes : 32 px,
+// `rounded-md`, bord `border`, 13 px, `px-2.5`, chevron de 14 px (`size-3.5`). Hors de la console, rien ne change.
 const CLASSE_SAISIE =
-  'h-11 min-h-11 w-full rounded-lg border border-input bg-transparent py-2 pr-11 pl-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm';
+  'h-11 min-h-11 w-full rounded-lg border border-input bg-transparent py-2 pr-11 pl-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm bureau-console:h-[2rem] bureau-console:min-h-0 bureau-console:rounded-md bureau-console:border-border bureau-console:pr-8 bureau-console:pl-2.5 bureau-console:text-ui bureau-console:leading-normal';
 const CLASSE_POPUP =
   'max-h-[min(var(--available-height),var(--spacing)*80)] w-(--anchor-width) min-w-56 overflow-y-auto rounded-lg bg-popover py-1 text-popover-foreground shadow-md ring-1 ring-border';
 const CLASSE_ITEM =
@@ -189,9 +191,9 @@ export function Combobox({
           (`openOnInputClick`, vrai par défaut), et un bouton de plus par champ portait un
           `aria-expanded` que les tests du parcours prennent pour la bascule des détails d'adresse.
         */}
-        <div className="pointer-events-none absolute right-3 flex h-full items-center gap-1 text-muted-foreground">
+        <div className="pointer-events-none absolute right-3 flex h-full items-center gap-1 text-muted-foreground bureau-console:right-2.5">
           {chargement ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
-          <ChevronDown aria-hidden className="size-4" />
+          <ChevronDown aria-hidden className="size-4 bureau-console:size-3.5" />
         </div>
       </Base.InputGroup>
       <Deroulant aucunResultat={aucunResultat} chargement={chargement} />

@@ -5,6 +5,7 @@ namespace App\Services\Geo;
 use App\Models\Address;
 use App\Models\Enums\ReferentialStatus;
 use App\Models\GeoNeighborhood;
+use App\Models\PlaceText;
 use App\Models\Property;
 use App\Models\User;
 use App\Support\CaseInsensitive;
@@ -103,6 +104,7 @@ final class GeoNeighborhoodModeration
             $src->forceFill(['merged_into_id' => $cbl->getKey()])->save();
             $biens = $this->reecrireAdresses($src, $cbl);
             $this->deplacerLaPhoto($src, $cbl);
+            $this->deplacerLesTextes($src, $cbl);
 
             return $biens;
         });
@@ -131,6 +133,20 @@ final class GeoNeighborhoodModeration
         }
         $photo->forceFill(['model_type' => $cible->getMorphClass(), 'model_id' => $cible->getKey()])->save();
         $source->unsetRelation('media');
+    }
+
+    /**
+     * TCK-3026 (ADR-0141 § 5, sur le patron de la photo) — chaque texte de lieu de la source passe à
+     * la cible qui n'en a pas dans sa langue ; un texte dont la cible a déjà la langue reste sur la
+     * source fusionnée, qui n'a plus de page (elle redirige vers la cible) : il n'est plus servi, mais
+     * n'est pas perdu. `updated_at` est touché : la page de la cible change (`lastmod`).
+     */
+    private function deplacerLesTextes(GeoNeighborhood $source, GeoNeighborhood $cible): void
+    {
+        $prises = PlaceText::query()->duLieu($cible)->pluck('locale')->all();
+        PlaceText::query()->duLieu($source)
+            ->whereNotIn('locale', $prises)
+            ->update(['place_id' => $cible->getKey(), 'updated_at' => now()]);
     }
 
     private function verrouiller(GeoNeighborhood $quartier): GeoNeighborhood

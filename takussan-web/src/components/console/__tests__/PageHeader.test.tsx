@@ -46,4 +46,19 @@ describe('<PageHeader>', () => {
     expect(container.querySelector('p')).toBeNull();
     expect(container.querySelectorAll('div')).toHaveLength(1);
   });
+
+  it('coque gelée (2026-12-04) — sous la console, l’en-tête et ses emplacements sont marqués ; hors d’elle, aucun attribut', () => {
+    const { container, rerender } = render(
+      <PageHeader title="Biens" actions={<span className="max-md:hidden">582 biens</span>} dessous={<p>filtres</p>} console={{ titreSousLaBarre: true }} />,
+    );
+    expect(container.querySelector('header')).toHaveAttribute('data-tete-sous-la-barre', '');
+    expect(container.querySelector('[data-actions-de-la-tete]')).toHaveTextContent('582 biens');
+    expect(container.querySelector('[data-dessous-de-la-tete]')).toHaveTextContent('filtres');
+    // `/app` (sans forme console) : le DOM d'avant, au nœud près.
+    rerender(<PageHeader title="Biens" actions={<span className="max-md:hidden">582 biens</span>} dessous={<p>filtres</p>} />);
+    expect(container.querySelector('[data-tete-sous-la-barre], [data-actions-de-la-tete], [data-dessous-de-la-tete]')).toBeNull();
+    // Un titre que la barre ne porte pas : rien à sortir du flux.
+    rerender(<PageHeader title="Biens" actions={<span>582 biens</span>} console={{ titreSousLaBarre: false }} />);
+    expect(container.querySelector('[data-tete-sous-la-barre]')).toBeNull();
+  });
 });

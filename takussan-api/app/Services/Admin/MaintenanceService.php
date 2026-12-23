@@ -74,6 +74,66 @@ class MaintenanceService
         return $this->status();
     }
 
+    /** TCK-3074 — le nombre de fenêtres passées que la console relit. */
+    public const HISTORY_LIMIT = 10;
+
+    /**
+     * TCK-3074 — ce que la console seule lit, jamais mis en cache (l'auteur et l'histoire changent au geste) :
+     *  · `current` : la fenêtre en cours ou programmée, avec son état, le début du bandeau et son auteur ;
+     *  · `history` : les {@see self::HISTORY_LIMIT} dernières fenêtres terminées ou annulées, la plus récente
+     *    (par début) d'abord, avec leur issue — `completed`, `cancelled` (annulée après son début : terminée plus tôt),
+     *    `cancelled_before_start` (annulée, ou remplacée par `schedule()`, avant son début).
+     *
+     * @return array{current: array<string,mixed>|null, history: list<array<string,mixed>>}
+     */
+    public function consoleView(): array
+    {
+        $now = now();
+        $window = MaintenanceWindow::query()
+            ->with('createdBy:id,first_name,last_name,username')
+            ->whereNull('cancelled_at')
+            ->where('ends_at', '>', $now)
+            ->latest('starts_at')
+            ->first();
+
+        $history = MaintenanceWindow::query()
+            ->with(['createdBy:id,first_name,last_name,username', 'cancelledBy:id,first_name,last_name,username'])
+            ->where(fn ($q) => $q->whereNotNull('cancelled_at')->orWhere('ends_at', '<=', $now))
+            ->orderByDesc('starts_at')
+            ->orderByDesc('id')
+            ->limit(self::HISTORY_LIMIT)
+            ->get();
+
+        return [
+            'current' => $window ? [
+                ...$this->payload($window),
+                'state' => $window->starts_at <= $now ? 'active' : 'scheduled',
+                'banner_from' => BaseResource::instantOnWire($window->starts_at->copy()->subMinutes($window->banner_lead_minutes)),
+                'messages' => ['fr' => $window->messages['fr'] ?? '', 'en' => $window->messages['en'] ?? null],
+                'created_by' => $this->author($window->createdBy),
+                'created_at' => BaseResource::instantOnWire($window->created_at),
+            ] : null,
+            'history' => $history->map(fn (MaintenanceWindow $w) => [
+                'id' => $w->id,
+                'starts_at' => BaseResource::instantOnWire($w->starts_at),
+                'ends_at' => BaseResource::instantOnWire($w->ends_at),
+                'mode' => $w->mode,
+                'created_by' => $this->author($w->createdBy),
+                'outcome' => $w->cancelled_at === null
+                    ? 'completed'
+                    : ($w->cancelled_at < $w->starts_at ? 'cancelled_before_start' : 'cancelled'),
+                'cancelled_by' => $this->author($w->cancelledBy),
+                'cancelled_at' => BaseResource::instantOnWire($w->cancelled_at),
+            ])->values()->all(),
+        ];
+    }
+
+    /** @return array{id: int, name: string}|null */
+    private function author(?User $user): ?array
+    {
+        return $user ? ['id' => $user->id, 'name' => $user->nameWithoutContact()] : null;
+    }
+
     /**
      * P98.09 (TCK-1174) — la connexion et `GET /auth/me` échappent à la fenêtre : l'opérateur qui
      * doit la lever se connecte, et la console, qui lit `/auth/me` avant de se rendre, se charge

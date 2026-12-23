@@ -76,7 +76,7 @@ export function ChampQuartier({ detail, choisi, modifie, desactive, onChoisir, s
 
           {suggestions.length > 0 ? (
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">{t('neighborhood.suggestions')}</p>
+              <p className="text-detail font-medium text-muted-foreground">{t('neighborhood.suggestions')}</p>
               <div className="flex flex-wrap gap-2">
                 {suggestions.map((s) => {
                   const actif = choisi === s.id;

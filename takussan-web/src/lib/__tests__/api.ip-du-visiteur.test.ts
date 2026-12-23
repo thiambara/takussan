@@ -133,8 +133,9 @@ describe('AC19 — une IP forgée à gauche ne passe ni par apiFetch ni par apiR
 
 describe('AC17 — chaque appel rendu POUR le visiteur porte SON IP', () => {
   const appels: readonly (readonly [string, (n: number) => Promise<unknown>])[] = [
-    ['accueil', (n) => decouverteDeLAccueil('fr', `Ville-${n}`)],
-    ['liste', (n) => rechercherBiensPublics(`page=${n}`, 'fr')],
+    // TCK-3019 — la liste n'est rendue pour le visiteur que sur une saisie libre ou une géométrie (espace
+    // de clés sans borne) ; l'accueil et la liste à critères lisent le cache partagé (AC18 ci-dessous).
+    ['liste à saisie libre', (n) => rechercherBiensPublics(`q=ville-${n}`, 'fr')],
     ['page agent', (n) => getAgent(`agent-${n}`, 'fr')],
     ['page agence', (n) => getAgency(`agence-${n}`, 'fr')],
     ['index des profils', (n) => listerProfilsPublics('agents', { page: n }, 'fr')],
@@ -158,6 +159,11 @@ describe('AC18 — un appel PARTAGÉ ne lit pas les en-têtes entrants et n’en
     ['sitemap du catalogue', () => listerBiensDuSitemap()],
     ['pagination des profils pour le sitemap', () => listerSlugsDeProfils('agents')],
     ['fiche en cache', () => getProperty('fiche-partagee', 'fr')],
+    // TCK-3019 — l'accueil et la liste non journalisée lisent dans le cache de données.
+    ['accueil', () => decouverteDeLAccueil('fr')],
+    ['liste au-delà de la page 1', () => rechercherBiensPublics('city=Dakar&page=2', 'fr')],
+    // TCK-3019, seconde passe (ADR-0088 § 8) — la page 1 à critères : le navigateur déclare le journal.
+    ['liste à critères, page 1', () => rechercherBiensPublics('city=Dakar', 'fr')],
   ];
 
   for (const [nom, appelle] of partages) {

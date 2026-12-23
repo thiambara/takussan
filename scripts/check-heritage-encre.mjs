@@ -81,6 +81,7 @@
  *   node scripts/check-heritage-encre.mjs --report   # + tous les couples mesurés
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -134,10 +135,12 @@ const TOLERES = new Set([]);
  * porte sept conteneurs de plus sur 398 ; le dépôt avait déjà crû de 299 à 398 sans que le chiffre
  * bouge), puis le 2026-11-12 (548 : les écrans de l'audit UX de /app, lots 1 et 2 — la fiche d'une
  * visite de TCK-2587 franchit la marge ; croissance du code, la lecture n'a pas changé de forme), puis le
- * 2026-11-13 (740 : l'ajout au coffre de TCK-2656, lot 2, franchit la marge ; même croissance, même forme).
+ * 2026-11-13 (740 : l'ajout au coffre de TCK-2656, lot 2, franchit la marge ; même croissance, même forme), puis le
+ * 2026-12-03 (1 013 : la console refaite, familles 8 à 13 d'ADR-0142 — 919 sur `dev` avant elle ; même forme, la
+ * mesure rend 22 couples comme avant).
  * S'il bouge pour de bon, corriger ICI, avec la date.
  */
-const CONTENEURS_ATTENDUS = 740;
+const CONTENEURS_ATTENDUS = 1013;
 /** Marge de respiration : le dépôt bouge, la lecture non. En dehors, il faut regarder. */
 const TOLERANCE_CONTENEURS = 0.35;
 
@@ -346,6 +349,7 @@ function sourcesTsx(racine) {
   const out = [];
   for (const entree of readdirSync(racine)) {
     const chemin = join(racine, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) out.push(...sourcesTsx(chemin));
     else if (/\.tsx$/.test(entree)) out.push(chemin);
   }
@@ -566,17 +570,21 @@ function autoEpreuve() {
     throw new Error('AUTO-ÉPREUVE ÉCHOUÉE — la composition alpha ne rend plus la couleur mesurée.');
   }
 
-  // Les jetons du défaut, tels que `globals.css` les déclare.
-  for (const [jeton, attendu] of [['foreground', '#1f1812'], ['background', '#fcf9f3']]) {
-    if (JETONS_CLAIR[jeton] !== attendu) {
-      throw new Error(
-        `AUTO-ÉPREUVE ÉCHOUÉE — --${jeton} clair vaut ${JETONS_CLAIR[jeton]} et non ${attendu}.\n`
-        + '  Si le design system a bougé, remesurer AVANT de corriger cette ligne.',
-      );
+  // Les jetons du défaut, tels que `globals.css` les déclare : LUS (hexadécimaux), une encre sombre sur un fond
+  // clair en `:root`, et l'inverse sous `.dark`. Les VALEURS sont celles de la palette (ADR-0145, TCK-3092) : les
+  // figer ici faisait rougir cette garde à chaque changement de palette, sans rien dire du défaut qu'elle garde.
+  for (const [nom, jetons] of [['clair', JETONS_CLAIR], ['sombre', JETONS_SOMBRE]]) {
+    for (const jeton of ['foreground', 'background']) {
+      if (!/^#[0-9a-f]{6}$/i.test(jetons[jeton] ?? '')) {
+        throw new Error(`AUTO-ÉPREUVE ÉCHOUÉE — --${jeton} (${nom}) n'est pas lu dans globals.css : ${jetons[jeton]}.`);
+      }
     }
   }
-  if (JETONS_SOMBRE.foreground !== '#fcf9f3' || JETONS_SOMBRE.background !== '#1f1812') {
-    throw new Error('AUTO-ÉPREUVE ÉCHOUÉE — le bloc `.dark` de globals.css n’est plus lu.');
+  if (luminance(JETONS_CLAIR.foreground) >= luminance(JETONS_CLAIR.background)) {
+    throw new Error('AUTO-ÉPREUVE ÉCHOUÉE — en `:root`, --foreground n’est plus plus sombre que --background.');
+  }
+  if (luminance(JETONS_SOMBRE.foreground) <= luminance(JETONS_SOMBRE.background)) {
+    throw new Error('AUTO-ÉPREUVE ÉCHOUÉE — le bloc `.dark` de globals.css n’est plus lu (encre et fond non inversés).');
   }
 
   // LA recette qui hérite : `outline` pose un fond et PAS d'encre. Si elle en posait une, ce

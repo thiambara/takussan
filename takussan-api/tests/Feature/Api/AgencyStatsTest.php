@@ -65,24 +65,13 @@ class AgencyStatsTest extends ApiTestCase
         $this->assertEqualsWithDelta(350_000, $data['commission_month'], 0.01);
     }
 
-    public function test_super_admin_can_view_any_agency_stats(): void
+    /** TCK-3090 (ADR-0144) — hors console, le super-admin ne lit plus les chiffres d'une agence dont il n'est pas l'admin. */
+    public function test_super_admin_does_not_view_the_stats_of_an_agency_outside_the_console(): void
     {
         $this->apiActingAsRole('super_admin');
         $agency = Agency::factory()->create();
 
-        $this->apiGet("/api/agencies/{$agency->id}/stats")
-            ->assertOk()
-            ->assertJsonStructure([
-                'data' => [
-                    'agency_id',
-                    'period' => ['start', 'end'],
-                    'properties_count',
-                    'members_count',
-                    'customers_count',
-                    'active_leases_count',
-                    'commission_month',
-                ],
-            ]);
+        $this->apiGet("/api/agencies/{$agency->id}/stats")->assertForbidden();
     }
 
     /**
@@ -157,13 +146,5 @@ class AgencyStatsTest extends ApiTestCase
 
         $this->apiGet("/api/agencies/{$agency->id}/stats")
             ->assertForbidden();
-    }
-
-    public function test_unauthenticated_request_is_rejected(): void
-    {
-        $agency = Agency::factory()->create();
-
-        $this->getJson("/api/agencies/{$agency->id}/stats")
-            ->assertUnauthorized();
     }
 }

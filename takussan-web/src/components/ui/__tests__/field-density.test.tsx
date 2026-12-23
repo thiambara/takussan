@@ -49,8 +49,10 @@ describe('les primitives de champ portent la variante de densité', () => {
     const declencheur = screen.getByLabelText('devise');
     // Revue 2026-09-16 : la base est nue (`h-10` depuis TCK-2460), jamais `data-[size=default]:…`,
     // qui l'emporterait sur la portée de densité.
-    expect(declencheur.className.split(' ')).toContain('h-controle'); // TCK-2686 : jeton, `h-10` hors portée
-    expect(declencheur.className.split(' ')).not.toContain('data-[size=default]:h-controle');
+    // TCK-2686 : jeton, `h-10` hors portée ; ADR-0142 (amendement du 2026-12-03) : le jeton propre du sélecteur,
+    // qui vaut `h-controle` hors de la console.
+    expect(declencheur.className.split(' ')).toContain('h-selecteur');
+    expect(declencheur.className.split(' ')).not.toContain('data-[size=default]:h-selecteur');
     expect(declencheur.className).toContain(FIELD_DENSITY_HEIGHT_SIZED);
   });
 

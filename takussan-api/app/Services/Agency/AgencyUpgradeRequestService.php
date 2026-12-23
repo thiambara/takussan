@@ -197,7 +197,7 @@ class AgencyUpgradeRequestService
      */
     protected function assertSubmitterIsAgencyAdmin(User $submitter, Agency $agency): void
     {
-        if ($submitter->isSuperAdmin()) {
+        if ($submitter->agitEnConsole()) {
             return;
         }
 

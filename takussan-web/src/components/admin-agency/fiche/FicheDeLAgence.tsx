@@ -132,6 +132,7 @@ const LIBELLES_DES_CHAMPS: Readonly<Record<string, CleDeLibelle>> = {
   phone: ['config', 'fields.phone'],
   phone_whatsapp: ['config', 'fields.phoneWhatsapp'],
   website: ['config', 'fields.website'],
+  google_business_url: ['config', 'fields.googleBusiness'],
   commission_rate: ['config', 'fields.commission'],
   currency: ['fiche', 'champ.devise'],
   moderation_required: ['config', 'moderation.label'],

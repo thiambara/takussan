@@ -103,6 +103,7 @@
  *   node scripts/check-status-badge-unique.mjs --report   # imprime le relevé complet
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -163,6 +164,11 @@ const TABLES_DE_TONS_CONNUES = new Map([
     + 'semaine — un aplat PLEIN, un bord en tirets, un fond éteint —, que `StatusBadge` ne rend pas : '
     + 'ni pastille ni statut de l’API ; le bloc porte son titre, et nomme son genre en texte (« à accepter », '
     + '« fait ») : la teinte n’est pas le seul canal'],
+  // TCK-3037 — la pastille de NIVEAU d'un opérateur dans la console (maquette `chrome-console.tsx`).
+  ['takussan-web/src/components/admin/super/briques/PastilleDeNiveau.tsx',
+    "trois NIVEAUX d'opérateur (super-admin, support, lecture), jamais un statut : un rang de droits "
+    + "qui ne se range pas sur l'axe succès/attention/danger, et la teinte `support` est l'accent "
+    + '(olive), que `StatusBadge` n’a pas — la pastille porte son libellé, la teinte n’est pas le seul canal'],
 ]);
 
 /** Les lignes de MESSAGE qui tombent dans la forme du contrôle B sans être des statuts. */
@@ -203,6 +209,7 @@ function fichiers(repertoire) {
   const sortie = [];
   for (const entree of readdirSync(repertoire)) {
     const chemin = join(repertoire, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) {
       if (entree === '__tests__' || entree === 'node_modules') continue;
       sortie.push(...fichiers(chemin));

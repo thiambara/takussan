@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\Admin;
 
 use App\Http\Resources\Bases\BaseResource;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Services\Auth\LoginLock;
@@ -52,6 +53,13 @@ class UserDetailResource extends BaseResource
                     'agency_name' => $profile->agency?->name,
                     'status' => $profile->status?->value,
                 ])->values()->all(),
+                // TCK-3081 — l'administration d'agence (« Aucun profil agence » se lisait pour un admin).
+                'agency_admin' => $this->agencyAdminProfiles->map(fn (AgencyAdminProfile $profile) => [
+                    'agency_id' => $profile->agency_id,
+                    'agency_name' => $profile->agency?->name,
+                    'status' => $profile->status?->value,
+                    'since' => $this->iso($profile->created_at),
+                ])->values()->all(),
                 'service_provider' => $this->serviceProviderProfile ? [
                     'id' => $this->serviceProviderProfile->id,
                     'status' => $this->serviceProviderProfile->status?->value,
@@ -59,6 +67,12 @@ class UserDetailResource extends BaseResource
             ],
             'agencies' => $this->profileAgencies(),
             'mfa_enabled' => (bool) $this->two_factor_enabled,
+            // TCK-3081 — opérateur ou non ; rattachements (registre au seul `super_admin`) ; consultation possible.
+            'operator' => $this->admin_operator ?? null,
+            'attachments' => $this->admin_attachments ?? ['leases' => []],
+            // Clés ABSENTES (pas nulles) hors `super_admin` : le contrôleur ne les calcule que pour lui.
+            'can_impersonate' => $this->when(is_array($this->admin_impersonation ?? null), fn () => (bool) $this->admin_impersonation['can']),
+            'impersonation_refusal' => $this->when(is_array($this->admin_impersonation ?? null), fn () => $this->admin_impersonation['refusal']),
         ];
     }
 

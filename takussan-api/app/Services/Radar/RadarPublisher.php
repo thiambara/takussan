@@ -103,14 +103,7 @@ final class RadarPublisher
      */
     public function preview(RadarAdvertiser $advertiser): array
     {
-        $covered = $this->coverage->coveredListingIds($advertiser);
-        $listings = $covered === [] ? new Collection : RadarListing::query()
-            ->where('radar_advertiser_id', $advertiser->id)
-            ->where('stage', RadarListingStage::Consented->value)
-            ->whereIn('id', $covered)
-            ->with('media')
-            ->orderBy('id')
-            ->get();
+        $listings = $this->coveredConsentedListings($advertiser);
 
         $blocking = [];
         if ($this->provisioner->phoneRegistered($advertiser)) {
@@ -164,6 +157,96 @@ final class RadarPublisher
             // TCK-2394 (ADR-0079) — la publication sous mandat : drapeau éteint, `enabled` faux et rien d'autre.
             'mandate' => $this->mandate->preview($advertiser, $listings->isEmpty()),
         ];
+    }
+
+    /**
+     * TCK-3060 (décision 7a) — la préparation résumée de la publication, lisible au niveau `operate` : combien d'annonces
+     * couvertes par l'accord sont prêtes, et ce qui manque à chacune, en trois familles (`photos`, `fields`, `neighborhood`).
+     * **Aucune donnée du compte à créer** (ni nom, ni numéro, ni espace : ils restent sous `platform.radar.publish`, dans
+     * {@see self::preview()}). Mêmes annonces et MÊME règle des blocages que l'aperçu ({@see self::listingBlocking()}).
+     *
+     * @return array{ready: int, total: int, listings: list<array{id: int, ready: bool, missing: list<string>}>}
+     */
+    public function readiness(RadarAdvertiser $advertiser): array
+    {
+        $rows = $this->coveredConsentedListings($advertiser)->map(function (RadarListing $listing): array {
+            $missing = self::missingFamilies($this->listingBlocking($listing), self::missingFields($listing));
+
+            return ['id' => (int) $listing->id, 'ready' => $missing === [], 'missing' => $missing];
+        })->values()->all();
+
+        return [
+            'ready' => count(array_filter($rows, fn (array $row): bool => $row['ready'])),
+            'total' => count($rows),
+            'listings' => $rows,
+        ];
+    }
+
+    /**
+     * Les familles de manque d'une annonce, dérivées de ses blocages : `photos` (aucune photo, ou réserve en préparation),
+     * `fields` (un champ requis manque), `neighborhood` (le quartier manque, ou n'est pas publiable).
+     *
+     * @param  list<string>  $blocking  {@see self::listingBlocking()}
+     * @param  list<string>  $missingFields  {@see self::missingFields()}
+     * @return list<string>
+     */
+    public static function missingFamilies(array $blocking, array $missingFields): array
+    {
+        $families = [];
+        if (array_intersect($blocking, ['radar.publish.no_photo', 'radar.publish.photos_pending']) !== []) {
+            $families[] = 'photos';
+        }
+        if (in_array('radar.publish.missing_field', $blocking, true)) {
+            if (array_diff($missingFields, ['neighborhood_id']) !== []) {
+                $families[] = 'fields';
+            }
+            if (in_array('neighborhood_id', $missingFields, true)) {
+                $families[] = 'neighborhood';
+            }
+        }
+
+        return $families;
+    }
+
+    /**
+     * LA règle des blocages d'une annonce, lue par l'aperçu et par la préparation résumée (TCK-3060) ; `publishLocked()` la
+     * rejuge sous verrou.
+     *
+     * @return list<string>
+     */
+    public function listingBlocking(RadarListing $listing): array
+    {
+        $blocking = [];
+        if ($this->reserve->ordered($listing)->isEmpty()) {
+            $blocking[] = 'radar.publish.no_photo';
+        }
+        if ($listing->photoPreparationStatus()['status'] === 'pending') {
+            $blocking[] = 'radar.publish.photos_pending';
+        }
+        if (self::missingFields($listing) !== []) {
+            $blocking[] = 'radar.publish.missing_field';
+        }
+
+        return $blocking;
+    }
+
+    /**
+     * Les annonces `consented` de l'annonceur couvertes par un accord valide ({@see RadarConsentCoverage}) : celles de
+     * l'aperçu et de la préparation résumée.
+     *
+     * @return Collection<int, RadarListing>
+     */
+    private function coveredConsentedListings(RadarAdvertiser $advertiser): Collection
+    {
+        $covered = $this->coverage->coveredListingIds($advertiser);
+
+        return $covered === [] ? new Collection : RadarListing::query()
+            ->where('radar_advertiser_id', $advertiser->id)
+            ->where('stage', RadarListingStage::Consented->value)
+            ->whereIn('id', $covered)
+            ->with('media')
+            ->orderBy('id')
+            ->get();
     }
 
     /**
@@ -452,16 +535,7 @@ final class RadarPublisher
         $neighborhood = self::neighborhoodName($values['neighborhood_id']);
         $title = RadarListingTitle::resolve($values, $neighborhood);
 
-        $blocking = [];
-        if ($photos->isEmpty()) {
-            $blocking[] = 'radar.publish.no_photo';
-        }
-        if ($status['status'] === 'pending') {
-            $blocking[] = 'radar.publish.photos_pending';
-        }
-        if (self::missingFields($listing) !== []) {
-            $blocking[] = 'radar.publish.missing_field';
-        }
+        $blocking = $this->listingBlocking($listing);
 
         return [
             'id' => $listing->id,

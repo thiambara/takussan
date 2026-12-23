@@ -25,6 +25,25 @@ dépendances du front.
 Total : 270 540 octets de `.woff2` (264 Kio). Une route publique en précharge 78 276 (les deux
 fichiers `latin` du layout racine).
 
+## Les `.woff` statiques des images de partage — TCK-3023
+
+Satori (`next/og`) ne lit ni le `woff2` ni une fonte variable : les images de partage
+(`src/lib/partage/image-de-partage.tsx`) lisent quatre `.woff` **statiques**, des paquets
+**Fontsource non variables** (`@fontsource/bricolage-grotesque` et `@fontsource/dm-sans`, version
+**5.3.0**, mêmes révisions Google que ci-dessus, même licence : `OFL-*.txt` est identique octet pour
+octet). Ils ne sont lus que par le serveur, à la génération d'une image, et jamais servis au navigateur.
+
+| Fichier | Paquet | Révision Google | Octets |
+|---|---|---|---:|
+| `bricolage-grotesque-latin-700-normal.woff` | `@fontsource/bricolage-grotesque` | v9 | 27 044 |
+| `bricolage-grotesque-latin-ext-700-normal.woff` | idem | v9 | 13 704 |
+| `dm-sans-latin-500-normal.woff` | `@fontsource/dm-sans` | v17 | 18 520 |
+| `dm-sans-latin-ext-500-normal.woff` | idem | v17 | 10 068 |
+
+`latin-ext` y est pour le « ŋ » du wolof (un quartier comme « Ŋgor » s'y rend). Mise à jour : même
+procédure que ci-dessous, avec `npm pack @fontsource/<famille>` et les fichiers
+`package/files/<famille>-latin(-ext)-<graisse>-normal.woff`.
+
 ## Ce qui a été choisi, et pourquoi
 
 - **Fichiers variables à axe `wght` seul** (les fichiers `*-wght-*` de Fontsource), pas les

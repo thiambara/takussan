@@ -57,6 +57,17 @@ return [
         'revalidate_secret' => env('PUBLIC_CACHE_REVALIDATE_SECRET', ''),
     ],
 
+    /*
+    | TCK-3021 (ADR-0141 § 4) — IndexNow, notifié par le job de revalidation (`App\Services\Seo\IndexNow`).
+    | Éteint par défaut ; même allumé, rien ne part si `app.frontend_url` n'est pas exactement
+    | https://www.takussan.com. La clé est la MÊME que `INDEXNOW_KEY` du front, qui la sert à
+    | `/indexnow-key.txt`.
+    */
+    'indexnow' => [
+        'enabled' => (bool) env('INDEXNOW_ENABLED', false),
+        'key' => env('INDEXNOW_KEY', ''),
+    ],
+
     // TCK-2940 (ADR-0126 § 1) — l'appel qui dicte un code (LAfricaMobile, API TTS « Push A TTS Call »). L'URL de base
     // n'est pas publiée : LAM la donne à l'ouverture du compte voix. Une des trois premières clés vide : voie éteinte.
     'lafricamobile_voice' => [

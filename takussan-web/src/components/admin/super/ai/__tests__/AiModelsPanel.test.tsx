@@ -1,15 +1,16 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
 import { deleteAdminAiModel, fetchAdminAiModels, fetchAdminAiProviders, patchAdminAiModel, postAdminAiModel } from '@/lib/queries/super-admin';
-import { withIntl } from '@/test/intl';
+import { SUPER_ADMIN } from '@/test/habilitations';
+import { rendre } from '@/test/rendu';
 import type { AiCatalogueModel } from '@/types/super-admin';
 import { AiModelsPanel } from '../AiModelsPanel';
 
 vi.mock('@/lib/queries/super-admin', () => ({
   fetchAdminAiModels: vi.fn(),
+  fetchAdminAiRoles: vi.fn().mockResolvedValue({ data: { roles: [], providers: [] } }),
   fetchAdminAiProviders: vi.fn(),
   postAdminAiModel: vi.fn(),
   patchAdminAiModel: vi.fn(),
@@ -24,8 +25,7 @@ const remplace: AiCatalogueModel = { ...configuration, id: 9, model: 'modele-b',
 const reponse = (...data: AiCatalogueModel[]) => ({ data, meta: { usd_to_xof: '600' } });
 
 function renderPanel() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(withIntl(<QueryClientProvider client={queryClient}><AiModelsPanel /></QueryClientProvider>));
+  rendre(<AiModelsPanel />, { compte: { utilisateur: { id: 1, roles: ['super_admin'] } }, gestes: SUPER_ADMIN });
 }
 
 const ligne = (modele: string) => screen.findByRole('row', { name: new RegExp(modele) });
@@ -69,8 +69,11 @@ describe('modèles IA (TCK-2448)', () => {
     renderPanel();
 
     await userEvent.click(within(await ligne('modele-a')).getByRole('button', { name: 'Retirer modele-a' }));
+    // TCK-3078 — par le récapitulatif : rien ne part avant « Retirer ».
+    expect(postAdminAiModel).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByTestId('recapitulatif-confirmer'));
 
-    expect(postAdminAiModel).toHaveBeenCalledWith({ provider: 'anthropic', model: 'modele-a', ...tarifs, active: false });
+    await waitFor(() => expect(postAdminAiModel).toHaveBeenCalledWith({ provider: 'anthropic', model: 'modele-a', ...tarifs, active: false }));
     expect(patchAdminAiModel).not.toHaveBeenCalled();
   });
 
@@ -82,8 +85,10 @@ describe('modèles IA (TCK-2448)', () => {
     renderPanel();
 
     await userEvent.click(within(await ligne('modele-neuf')).getByRole('button', { name: 'Retirer modele-neuf' }));
+    await userEvent.click(await screen.findByTestId('recapitulatif-confirmer'));
 
-    const alerte = await screen.findByRole('alert');
+    // TCK-3078 — le refus se lit DANS le récapitulatif, qui reste ouvert.
+    const alerte = await screen.findByTestId('retrait-refuse');
     expect(alerte).toHaveTextContent('il ne peut pas être retiré');
     expect(alerte).toHaveTextContent('Chaînes réglées ici : Rédaction.');
     expect(alerte).toHaveTextContent('Modèle forcé de : radar.extraction.');
@@ -158,7 +163,7 @@ describe('modèles IA (TCK-2448)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un modèle' }));
 
     expect(screen.getByText(/L’identifiant exact du fournisseur/)).toBeInTheDocument();
-    expect(screen.getByText(/« gratuit au token », et non « inconnu »/)).toBeInTheDocument();
+    expect(screen.getByText(/« gratuit au jeton », et non « inconnu »/)).toBeInTheDocument();
   });
 
   it('un tarif absent bloque l’ajout, un tarif nul passe, en chaînes jamais arrondies', async () => {
@@ -166,12 +171,12 @@ describe('modèles IA (TCK-2448)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter un modèle' }));
 
     await userEvent.type(screen.getByLabelText('Identifiant du modèle'), 'editeur/modele:gratuit');
-    await userEvent.type(screen.getByLabelText('Entrée ($/M tokens)'), '0,00000000004');
-    await userEvent.type(screen.getByLabelText('Sortie ($/M tokens)'), '0');
-    await userEvent.type(screen.getByLabelText('Lecture en cache ($/M tokens)'), '0');
+    await userEvent.type(screen.getByLabelText('Entrée ($/M jetons)'), '0,00000000004');
+    await userEvent.type(screen.getByLabelText('Sortie ($/M jetons)'), '0');
+    await userEvent.type(screen.getByLabelText('Lecture en cache ($/M jetons)'), '0');
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
 
-    await userEvent.type(screen.getByLabelText('Écriture en cache ($/M tokens)'), '0');
+    await userEvent.type(screen.getByLabelText('Écriture en cache ($/M jetons)'), '0');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(postAdminAiModel).toHaveBeenCalledWith({
@@ -184,7 +189,7 @@ describe('modèles IA (TCK-2448)', () => {
     await userEvent.click(within(await ligne('modele-neuf')).getByRole('button', { name: 'Corriger le tarif de modele-neuf' }));
 
     expect(screen.queryByLabelText('Identifiant du modèle')).not.toBeInTheDocument();
-    const entree = screen.getByLabelText('Entrée ($/M tokens)');
+    const entree = screen.getByLabelText('Entrée ($/M jetons)');
     expect(entree).toHaveValue('0.00000000004');
     await userEvent.clear(entree);
     await userEvent.type(entree, '1.5');
@@ -197,7 +202,7 @@ describe('modèles IA (TCK-2448)', () => {
     renderPanel();
     await userEvent.click(within(await ligne('modele-a')).getByRole('button', { name: 'Corriger le tarif de modele-a' }));
 
-    const entree = screen.getByLabelText('Entrée ($/M tokens)');
+    const entree = screen.getByLabelText('Entrée ($/M jetons)');
     await userEvent.clear(entree);
     await userEvent.type(entree, '3');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));

@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { estIgnoreParGit } from '../ignores-git.mjs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -25,6 +26,7 @@ const ANNEAU_TRANSLUCIDE = /\b(?:ring|outline)-ring\/\d+/g;
 function sources(dir: string, acc: string[] = []): string[] {
   for (const entree of readdirSync(dir)) {
     const chemin = join(dir, entree);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) {
       if (entree !== '__tests__') sources(chemin, acc);
     } else if (/\.(tsx?|css)$/.test(entree) && !/\.test\.tsx?$/.test(entree)) {

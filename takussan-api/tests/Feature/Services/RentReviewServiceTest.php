@@ -13,6 +13,7 @@ use App\Models\Property;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Lease\RentReviewService;
+use App\Support\Plateforme\ConsoleCourante;
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -90,15 +91,20 @@ class RentReviewServiceTest extends TestCase
     public function test_review_accepts_excessive_variation_when_forced_with_permission(): void
     {
         [$service, $lease, $actor] = $this->scaffold();
-        // TCK-278 — `leases.rent_review_force` reste réservé au super_admin
-        // (bypass via Gate::before). Promouvoir l'actor.
+        // TCK-278 — sur un bail sans agence, forcer le plafond reste réservé au super_admin — et,
+        // depuis ADR-0144, dans la console seulement. Promouvoir l'actor.
         $this->materializeRoleProfile($actor, 'super_admin');
+        $corps = ['new_rent' => 260_000, 'reason' => 'Substantial increase', 'force' => true];
 
-        $result = $service->review($lease, $actor, [
-            'new_rent' => 260_000,
-            'reason' => 'Substantial increase',
-            'force' => true,
-        ]);
+        try {
+            $service->review($lease, $actor->fresh(), $corps);
+            $this->fail('hors de la console, le super-admin ne force pas le plafond');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('force', $e->errors());
+        }
+        $this->assertSame(200_000.0, (float) $lease->fresh()->monthly_rent);
+
+        $result = ConsoleCourante::pendant(fn () => $service->review($lease->fresh(), $actor->fresh(), $corps));
 
         $this->assertSame(260_000.0, (float) $result->monthly_rent);
 
@@ -114,9 +120,12 @@ class RentReviewServiceTest extends TestCase
         $lease->forceFill(['status' => LeaseStatus::Draft])->save();
 
         $this->expectException(ValidationException::class);
+        // TCK-3017 — un motif VALIDE : « Test » (4 caractères) levait l'exception du motif trop court,
+        // et le test restait vert sans que le statut soit jamais jugé (mesuré par ablation).
+        $this->expectExceptionMessage(__('messages.lease_rent_review_status_not_reviewable'));
         $service->review($lease->fresh(), $actor, [
             'new_rent' => 210_000,
-            'reason' => 'Test',
+            'reason' => 'Révision sur un brouillon',
         ]);
     }
 

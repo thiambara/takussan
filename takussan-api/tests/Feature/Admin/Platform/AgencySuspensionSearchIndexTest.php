@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin\Platform;
 
+use App\Models\Enums\AgencyStatus;
 use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Property;
@@ -79,7 +80,7 @@ class AgencySuspensionSearchIndexTest extends TestCase
         $this->assertSame([], $this->moteur->retires);
     }
 
-    /** Toute sortie d'`active` compte, pas seulement la suspension — `unverify` aussi. */
+    /** Toute sortie d'`active` compte, pas seulement la suspension — le passage à `inactive` aussi (TCK-3080 : par le modèle, `unverify` est retirée). */
     public function test_desactiver_retire_aussi_et_un_changement_sans_effet_ne_touche_pas_l_index(): void
     {
         $agence = $this->agence();
@@ -89,8 +90,7 @@ class AgencySuspensionSearchIndexTest extends TestCase
         $agence->update(['name' => 'Nouveau nom']);
         $this->assertSame([], [...$this->moteur->retires, ...$this->moteur->indexes]);
 
-        $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
-        $this->postJson("/api/admin/agencies/{$agence->id}/unverify")->assertOk();
+        $agence->update(['status' => AgencyStatus::Inactive]);
 
         $this->assertSame([$bien->id], $this->moteur->retires);
     }

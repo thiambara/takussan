@@ -246,7 +246,7 @@ final class BookingCustomerFacts
         if ($user === null) {
             return false;
         }
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

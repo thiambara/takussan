@@ -82,7 +82,8 @@ const RELAIS = {
   announcements: 'announcements',
   'impersonation/proxy': '',
   'super-admin': 'admin',
-  'super-admin-properties': 'properties',
+  // 2026-12-03 — TCK-3053 : le relais du catalogue des biens vise l'espace de la console, plus la route de l'agence.
+  'super-admin-properties': 'admin/properties',
 };
 
 /**
@@ -429,7 +430,11 @@ const handlers = handlersDuBff();
 let juges = 0;
 let invérifiables = 0;
 const ecarts = new Map();
+// `src/test/` est le harnais de test (TCK-3010) : sa table des relais nomme des PRÉFIXES du BFF
+// (`/api/super-admin/`), pas des appels, au même titre que les `__tests__` exclus par `fichiers`.
+const HARNAIS = join(SRC, 'test') + sep;
 for (const f of fichiers(SRC, (n) => /\.(ts|tsx)$/.test(n) && !/\.test\.tsx?$/.test(n) && !/\.d\.ts$/.test(n))) {
+  if (f.startsWith(HARNAIS)) continue;
   const source = readFileSync(f, 'utf8');
   const fichier = relative(WEB, f);
   const usurpe = source.includes('_method');

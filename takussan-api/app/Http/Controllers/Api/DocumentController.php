@@ -75,7 +75,7 @@ class DocumentController extends Controller
         $filter = $request->query('filter');
         $agencyTarget = is_array($filter) && array_key_exists('agency', $filter);
         $currentAgency = $agencyTarget && ParametreUnique::valeur($filter['agency']) === 'current'
-            && ! $user->isSuperAdmin() && $user->staffAgencyId() !== null;
+            && ! $user->agitEnConsole() && $user->staffAgencyId() !== null;
         $generated = is_array($filter) && array_key_exists('generated', $filter)
             && in_array(ParametreUnique::valeur($filter['generated']), ['1', 'true'], true);
         if ($generated && $currentAgency) {
@@ -271,7 +271,7 @@ class DocumentController extends Controller
     public function verify(Request $request, Document $document): JsonResponse
     {
         abort_code_unless(
-            $request->user()->isSuperAdmin(),
+            $request->user()->agitEnConsole(),
             403,
             'document.verify_forbidden'
         );

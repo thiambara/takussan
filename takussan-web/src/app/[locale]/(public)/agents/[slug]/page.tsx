@@ -15,9 +15,12 @@ import { EnTeteDeFiche } from '@/components/public/fiche/EnTeteDeFiche';
 import { RechercheDuPortefeuille } from '@/components/public/fiche/RechercheDuPortefeuille';
 import { alternatesPubliques } from '@/lib/alternates';
 import { resumePourMeta } from '@/lib/resume-pour-meta';
+import { LOCALE_OPEN_GRAPH } from '@/lib/partage/locale-open-graph';
 import { isLocale } from '@/i18n/config';
 import { DonneesStructurees } from '@/lib/jsonld';
 import { jsonLdAgent } from '@/lib/jsonld-profil';
+import { jsonLdFilDAriane } from '@/lib/fil-d-ariane';
+import { maillonsDuProfil } from '@/lib/jsonld-liste';
 import { getAgent, type AgentDto } from '@/lib/queries/public-agent';
 import { chargerPortefeuilleDeFiche } from '@/lib/queries/portefeuille-de-fiche';
 import { aUneRecherche, delaiDeReponse, initiales, nomAbrege } from '@/lib/fiche-publique';
@@ -86,10 +89,14 @@ export async function generateMetadata({ params }: Props) {
     // TCK-2519 — le slug CANONIQUE servi par l'API, jamais celui de l'URL : une ancienne adresse
     // redirige (cf. la page), et ses métadonnées ne doivent pas se déclarer canoniques.
     alternates: alternatesPubliques(`/agents/${agent.slug}`, locale),
+    // TCK-3023 — l'image vient d'`opengraph-image.tsx` voisin (nom, note, biens, logo ou photo) ;
+    // cet objet REMPLACE celui du layout public, d'où `type`, `siteName` et `og:locale` reposés.
     openGraph: {
       title,
       description,
-      images: agent.avatar_url ? [agent.avatar_url] : undefined,
+      type: 'website',
+      siteName: 'Takussan',
+      locale: LOCALE_OPEN_GRAPH[locale],
     },
     // TCK-2506 — un propriétaire qui n'a pas choisi l'annuaire garde sa fiche (ses annonces y
     // mènent) mais elle n'est pas indexée. `follow` reste : ses annonces, elles, sont publiques.
@@ -305,6 +312,20 @@ export default async function Page({ params, searchParams }: Props) {
       */}
       {agent.indexable !== false && (
         <DonneesStructurees donnees={jsonLdAgent({ ...agent, full_name: nom, phone: telephone }, locale)} />
+      )}
+      {/* TCK-3020 — accueil → « Agents » (l'onglet de l'annuaire) → le nom affiché ; comme le nœud
+          du dessus, seulement pour une fiche indexable (TCK-2506). */}
+      {agent.indexable !== false && (
+        <DonneesStructurees
+          donnees={jsonLdFilDAriane(
+            maillonsDuProfil('/agents', agent.slug, {
+              accueil: (await getTranslations('propertyDetail.breadcrumb'))('home'),
+              onglet: (await getTranslations('publicProfileIndex.tabs'))('agents'),
+              nom,
+            }),
+            locale,
+          )}
+        />
       )}
       {/* TCK-2568 — au téléphone, PAS de barre du site : la fiche porte sa rangée « ← [partager] »
           (maquette `EnTete`). La règle centrale le dit aussi depuis la vague 3 ; la surcharge reste écrite ici. */}

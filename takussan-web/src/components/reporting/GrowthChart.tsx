@@ -14,8 +14,9 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { fetchAdminReportGrowth } from '@/lib/queries/super-admin';
 import type { GrowthMetric, ReportPeriod } from '@/types/super-admin';
+import { useDeclarerExport } from './ExportDuRapport';
+import { useLibelleDeMois } from './mois';
 import { ReportError } from './ReportError';
-import { ReportExportButton } from './ReportExportButton';
 import { ReportWindowControls } from './ReportWindowControls';
 import { TimeSeriesChart } from './TimeSeriesChart';
 import {
@@ -45,6 +46,11 @@ export function GrowthChart() {
   const metriques = METRICS.map((value) => ({ value, label: t(`metrics.${value}`) }));
 
   const parametres = parametresFenetre(fenetre);
+  // TCK-3047 — « Exporter » est dans l'en-tête : il porte EXACTEMENT la fenêtre affichée (AC5 de TCK-361), même source
+  // que la requête.
+  useDeclarerExport('growth', { metric, granularity: GRANULARITE, ...parametres });
+  // TCK-3047 — le mois en clair (« nov. 2026 »), jamais la clé `2026-11`.
+  const libelleDeMois = useLibelleDeMois();
 
   const query = useQuery({
     queryKey: ['super-admin', 'reports', 'growth', metric, parametres],
@@ -68,13 +74,13 @@ export function GrowthChart() {
   // TCK-388 — la DURÉE voyage avec le point : c'est elle, et non l'étiquette, qui dit si deux
   // points alignés par index sont comparables.
   const points = rows.map((row) => ({
-    bucket: row.bucket,
+    bucket: libelleDeMois(row.bucket),
     value: row.count,
     jours: row.days,
     partiel: row.partial,
   }));
   const pointsComparaison = (queryComparaison.data?.data.rows ?? []).map((row) => ({
-    bucket: row.bucket,
+    bucket: libelleDeMois(row.bucket),
     value: row.count,
     jours: row.days,
     partiel: row.partial,
@@ -106,17 +112,9 @@ export function GrowthChart() {
             onComparaisonChange={setComparaison}
           />
           <div className="ml-auto flex items-center gap-3">
-            <span className="text-xs whitespace-nowrap text-muted-foreground">
+            <span className="text-[0.75rem] whitespace-nowrap text-muted-foreground">
               {t('growth.total')} <span className="font-semibold text-foreground tabular-nums">{query.data?.data.totals.total ?? 0}</span>
             </span>
-            {/*
-              L'export porte EXACTEMENT la fenêtre affichée (AC5) : `parametresFenetre` est la même
-              source pour la requête et pour le téléchargement, donc les deux ne peuvent pas diverger.
-            */}
-            <ReportExportButton
-              report="growth"
-              params={{ metric, granularity: GRANULARITE, ...parametres }}
-            />
           </div>
         </CardContent>
       </Card>
@@ -124,7 +122,7 @@ export function GrowthChart() {
       {query.isLoading ? (
         <Skeleton className="h-72 rounded-xl" />
       ) : query.error ? (
-        <ReportError erreur={query.error} />
+        <ReportError erreur={query.error} onReset={() => setFenetre({ period: '12m' })} onRetry={() => void query.refetch()} />
       ) : (
         <Card>
           <CardContent className="p-4">

@@ -1,13 +1,19 @@
 import { ApiError } from '@/lib/api';
 import type { PlatformLevel } from '@/lib/platform-abilities';
-import type { BulkFailure } from '@/types/agent-crm';
+import type { ActiviteNommee } from '@/lib/audit-events';
 import type { AgencyUpgradeRequestStatus } from '@/types/agency-upgrade';
 import type {
   AdminAgenciesResponse,
   AdminAgencyDetailResponse,
   AdminAgencyHealthResponse,
   AdminAgencyTeamResponse,
+  // TCK-3084 — l'historique, l'argent et l'aperçu d'un changement de plan de la fiche d'agence.
+  AdminAgencyHistoryResponse,
+  AdminAgencyMoneyResponse,
+  AdminSubscriptionPreviewResponse,
   KycDossierResponse,
+  AdminSubscriptionStatus, // TCK-3046
+  AdminSubscriptionsResponse, // TCK-3046
   PlanPayload,
   PlanResponse,
   PlansResponse,
@@ -22,15 +28,16 @@ import type {
   PlatformSettingsResponse,
   PlatformSettingValue,
   AdminIntegrationsResponse,
+  AdminIntegrationsFilters, // TCK-3076
   AdminIntegrationResponse,
   AdminIntegrationSchemaResponse,
   IntegrationTestResponse,
   IntegrationWebhooksResponse,
   PaymentSupervisionResponse,
-  PaymentSummaryResponse,
   WebhookLog,
   WebhookLogsResponse,
   MaintenanceStatusResponse,
+  MaintenanceDeLaConsoleResponse, // TCK-3074
   MaintenanceMode,
   MaintenanceSeverity,
   AdminFeatureFlagsResponse,
@@ -47,6 +54,8 @@ import type {
   AnnouncementsResponse,
   AnnouncementPayload,
   AnnouncementSegment,
+  Announcement, // TCK-3055
+  AnnouncementAudienceCount, // TCK-3055
   DataExport,
   PlatformHealthResponse,
   FailedJobDetailResponse,
@@ -54,10 +63,13 @@ import type {
   PlatformPayoutsResponse,
   PlatformPayoutResponse,
   PlatformPayoutClosePeriodResponse,
+  PlatformPayoutClosePreview, // TCK-3044
+  PlatformPayoutsSummaryResponse, // TCK-3044
   GrowthResponse,
   RevenueResponse,
   CohortsResponse,
   FunnelResponse,
+  MonthReportResponse,
   GrowthMetric,
   ReportGranularity,
   ReportPeriod,
@@ -75,7 +87,8 @@ import type {
   AiProviderTestResponse,
 } from '@/types/super-admin';
 import { cheminApi, requete } from '@/lib/chemin-api';
-import { jsonOrThrow, KYC_DOSSIER_FIELDS } from '@/lib/queries/super-admin-coque';
+import { appelBff } from '@/lib/bff';
+import { KYC_DOSSIER_FIELDS } from '@/lib/queries/super-admin-coque';
 
 /**
  * TCK-1202 (P104.05) — la recherche globale et les quatre lecteurs des files vivent dans
@@ -93,6 +106,14 @@ export {
 } from '@/lib/queries/super-admin-coque';
 
 
+// TCK-3083 — les tris qu'accepte `AgencyModerationController::index` (TCK-3080) ; tout autre rend 422.
+export const TRIS_DES_AGENCES = [
+  'attention',
+  'created_at', '-created_at', 'name', '-name', 'members_count', '-members_count', 'properties_count', '-properties_count',
+  'revenue_30d', '-revenue_30d', 'last_activity_at', '-last_activity_at',
+] as const;
+export type TriDesAgences = (typeof TRIS_DES_AGENCES)[number];
+
 export async function fetchAdminAgencies(params: {
   status?: string;
   /**
@@ -103,43 +124,53 @@ export async function fetchAdminAgencies(params: {
   search?: string;
   createdFrom?: string;
   createdTo?: string;
-  sort?: 'created_at' | '-created_at' | 'name' | '-name' | 'members_count' | '-members_count' | 'properties_count' | '-properties_count';
+  // TCK-3083 — les tris de TCK-3080 (`attention`, revenu, activité) ; le défaut reste `-created_at` pour les autres appelants.
+  sort?: TriDesAgences;
+  // TCK-3083 — les filtres d'attention de TCK-3080 (jetons de la liste) : `kyc`, `upgrade`, `trial_ending`.
+  kyc?: 'to_review' | 'expiring' | 'missing';
+  upgrade?: 'pending';
+  trialEnding?: number;
   page?: number;
   perPage?: number;
 } = {}): Promise<AdminAgenciesResponse> {
-  const qs = new URLSearchParams();
-  // P100.05 (TCK-1186) — `fields` inerte : `Admin\AgencyModerationController::index` est une liste écrite à la main.
-  qs.set('fields[agencies]', 'id,name,slug,status,is_verified,verified_at,primary_admin_id,license_number,email,phone,logo_url,properties_count,members_count,last_activity_at,created_at');
-  if (params.status) qs.set('filter[status]', params.status);
-  if (params.isVerified !== undefined) qs.set('filter[is_verified]', params.isVerified ? '1' : '0');
-  if (params.search) qs.set('filter[search]', params.search);
-  if (params.createdFrom) qs.set('filter[created_from]', params.createdFrom);
-  if (params.createdTo) qs.set('filter[created_to]', params.createdTo);
-  qs.set('sort', params.sort ?? '-created_at');
-  if (params.page) qs.set('page', String(params.page));
-  if (params.perPage) qs.set('per_page', String(params.perPage));
-  const query = qs.toString();
-  const res = await fetch(cheminApi`/api/super-admin/agencies${requete(query)}`, {
-    credentials: 'include',
+  return appelBff<AdminAgenciesResponse>('/api/super-admin/agencies', {
+    params: {
+      // P100.05 (TCK-1186) — `fields` inerte : `Admin\AgencyModerationController::index` est une liste écrite à la main.
+      // TCK-3083 — avec les clés de TCK-3080 (`kyc`, `plan`, `pending_upgrade`, `revenue_30d`, `city`), pour qu'il dise ce que la liste lit.
+      fields: { agencies: 'id,name,slug,status,is_verified,verified_at,primary_admin_id,license_number,email,phone,logo_url,properties_count,members_count,last_activity_at,created_at,kyc,plan,pending_upgrade,revenue_30d,city' },
+      filter: {
+        status: params.status,
+        // TCK-390 — `'0'` et `'1'`, pas le booléen : `buildQueryString` écrirait `false`.
+        is_verified: params.isVerified === undefined ? undefined : params.isVerified ? '1' : '0',
+        search: params.search,
+        created_from: params.createdFrom,
+        created_to: params.createdTo,
+        // TCK-3083 — les jetons de la liste.
+        kyc: params.kyc,
+        upgrade: params.upgrade,
+        trial_ending: params.trialEnding === undefined ? undefined : String(params.trialEnding),
+      },
+      sort: params.sort ?? '-created_at',
+      // `0` n'est pas une page : l'ancien `if (params.page)` ne l'envoyait pas.
+      page: params.page || undefined,
+      per_page: params.perPage || undefined,
+    },
   });
-  return jsonOrThrow<AdminAgenciesResponse>(res);
 }
 
-export async function fetchAdminAgencyDetail(agencyId: number): Promise<AdminAgencyDetailResponse> {
+export async function fetchAdminAgencyDetail(
+  agencyId: number,
+  // TCK-3084 — non-fuite : l'administrateur principal (une personne) n'est DEMANDÉ qu'au niveau qui lit les personnes.
+  { litLesPersonnes = true }: { readonly litLesPersonnes?: boolean } = {},
+): Promise<AdminAgencyDetailResponse> {
   const qs = new URLSearchParams();
   // P60.03 — pas de `fields[agencies]` : un `show` rend la ressource de détail entière.
-  qs.set('include', 'primaryAdmin,address');
-  const res = await fetch(cheminApi`/api/super-admin/agencies/${agencyId}?${qs.toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AdminAgencyDetailResponse>(res);
+  qs.set('include', litLesPersonnes ? 'primaryAdmin,address' : 'address');
+  return appelBff<AdminAgencyDetailResponse>(cheminApi`/api/super-admin/agencies/${agencyId}?${qs.toString()}`);
 }
 
 export async function fetchAdminAgencyHealth(agencyId: number): Promise<AdminAgencyHealthResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/agencies/${agencyId}/health`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AdminAgencyHealthResponse>(res);
+  return appelBff<AdminAgencyHealthResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/health`);
 }
 
 export async function fetchAdminAgencyTeam(agencyId: number): Promise<AdminAgencyTeamResponse> {
@@ -150,10 +181,42 @@ export async function fetchAdminAgencyTeam(agencyId: number): Promise<AdminAgenc
   // non déclaré. Le backend renvoie déjà `roles` dans le payload.
   qs.set('fields[users]', 'id,first_name,last_name,email,status,last_login_at');
   qs.set('per_page', '10');
-  const res = await fetch(cheminApi`/api/super-admin/agencies/${agencyId}/team?${qs.toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AdminAgencyTeamResponse>(res);
+  return appelBff<AdminAgencyTeamResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/team?${qs.toString()}`);
+}
+
+// TCK-3084 — la frise de l'agence (TCK-3080) : chronologique, paginée ; `causer` absent hors `super_admin`.
+export async function fetchAdminAgencyHistory(
+  agencyId: number,
+  { page = 1, perPage = 20 }: { readonly page?: number; readonly perPage?: number } = {},
+): Promise<AdminAgencyHistoryResponse> {
+  const qs = new URLSearchParams({ page: String(page), per_page: String(perPage) });
+  return appelBff<AdminAgencyHistoryResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/history?${qs.toString()}`);
+}
+
+/**
+ * TCK-3084 — les derniers événements de l'agence, du plus récent au plus ancien. La frise de l'API est chronologique
+ * et n'accepte pas de tri : la page 1 porte les PLUS ANCIENS. On lit donc le total, puis les deux dernières pages.
+ */
+export async function fetchAdminAgencyRecentHistory(agencyId: number, n = 5): Promise<AdminAgencyHistoryResponse> {
+  const premiere = await fetchAdminAgencyHistory(agencyId, { page: 1, perPage: n });
+  const derniere = premiere.meta?.last_page ?? 1;
+  if (derniere <= 1) return { ...premiere, data: [...premiere.data].reverse() };
+  const pages = await Promise.all(
+    [derniere - 1, derniere].filter((p) => p > 1).map((page) => fetchAdminAgencyHistory(agencyId, { page, perPage: n })),
+  );
+  const tout = [...(derniere - 1 === 1 ? premiere.data : []), ...pages.flatMap((p) => p.data)];
+  return { ...premiere, data: tout.slice(-n).reverse() };
+}
+
+// TCK-3084 — l'argent de l'agence (TCK-3080) : `super_admin` seul.
+export async function fetchAdminAgencyMoney(agencyId: number): Promise<AdminAgencyMoneyResponse> {
+  return appelBff<AdminAgencyMoneyResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/money`);
+}
+
+// TCK-3084 — ce que l'attribution d'un plan ferait, sans rien écrire (TCK-3080, `super_admin`).
+export async function fetchAdminAgencySubscriptionPreview(agencyId: number, planId: number): Promise<AdminSubscriptionPreviewResponse> {
+  const qs = new URLSearchParams({ plan_id: String(planId) });
+  return appelBff<AdminSubscriptionPreviewResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription/preview?${qs.toString()}`);
 }
 
 export async function fetchAdminAgencyProperties(agencyId: number): Promise<AdminPropertiesResponse> {
@@ -162,10 +225,7 @@ export async function fetchAdminAgencyProperties(agencyId: number): Promise<Admi
   qs.set('include', 'address,agency');
   qs.set('sort', '-created_at');
   qs.set('per_page', '8');
-  const res = await fetch(cheminApi`/api/super-admin/agencies/${agencyId}/properties?${qs.toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AdminPropertiesResponse>(res);
+  return appelBff<AdminPropertiesResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/properties?${qs.toString()}`);
 }
 
 
@@ -173,10 +233,7 @@ export async function fetchAdminAgencyKyc(agencyId: number): Promise<KycDossierR
   const qs = new URLSearchParams();
   qs.set('fields[kyc_dossiers]', KYC_DOSSIER_FIELDS);
   qs.set('include', 'subject,reviewer');
-  const res = await fetch(cheminApi`/api/super-admin/agencies/${agencyId}/kyc?${qs.toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<KycDossierResponse>(res);
+  return appelBff<KycDossierResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/kyc?${qs.toString()}`);
 }
 
 export async function postKycReview(
@@ -184,59 +241,51 @@ export async function postKycReview(
   action: 'verify' | 'reject',
   reason?: string,
 ): Promise<KycDossierResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/kyc/${dossierId}/${action}`, {
+  return appelBff<KycDossierResponse>(cheminApi`/api/super-admin/kyc/${dossierId}/${action}`, {
     method: 'POST',
-    credentials: 'include',
-    headers: action === 'reject' ? { 'Content-Type': 'application/json' } : undefined,
-    body: action === 'reject' ? JSON.stringify({ reason }) : undefined,
+    body: action === 'reject' ? { reason } : undefined,
   });
-  return jsonOrThrow<KycDossierResponse>(res);
 }
 
 export async function fetchAdminPlans(): Promise<PlansResponse> {
   const qs = new URLSearchParams();
   qs.set('fields[plans]', 'id,code,label,description,monthly_price_xof,platform_fee_pct,trial_days,limits,is_active,sort_order,created_at,updated_at');
   qs.set('sort', 'sort_order');
-  const res = await fetch(cheminApi`/api/super-admin/plans?${qs.toString()}`, { credentials: 'include' });
-  return jsonOrThrow<PlansResponse>(res);
+  return appelBff<PlansResponse>(cheminApi`/api/super-admin/plans?${qs.toString()}`);
 }
 
 export async function createAdminPlan(payload: Required<Pick<PlanPayload, 'code' | 'label' | 'monthly_price_xof' | 'platform_fee_pct'>> & PlanPayload): Promise<PlanResponse> {
-  const res = await fetch('/api/super-admin/plans', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<PlanResponse>(res);
+  return appelBff<PlanResponse>('/api/super-admin/plans', { method: 'POST', body: payload });
 }
 
 export async function updateAdminPlan(planId: number, payload: PlanPayload): Promise<PlanResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/plans/${planId}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<PlanResponse>(res);
+  return appelBff<PlanResponse>(cheminApi`/api/super-admin/plans/${planId}`, { method: 'PATCH', body: payload });
 }
 
 export async function deleteAdminPlan(planId: number): Promise<unknown> {
-  const res = await fetch(cheminApi`/api/super-admin/plans/${planId}`, {
-    method: 'DELETE',
-    credentials: 'include',
-  });
-  return jsonOrThrow<unknown>(res);
+  return appelBff<unknown>(cheminApi`/api/super-admin/plans/${planId}`, { method: 'DELETE' });
 }
+
+// TCK-3046 — la liste transverse des abonnements (TCK-3045) : filtres et tri en liste blanche côté API, 25 par page.
+export async function fetchAdminSubscriptions(filtres: {
+  readonly status?: AdminSubscriptionStatus | null;
+  readonly search?: string;
+  readonly page?: number;
+}): Promise<AdminSubscriptionsResponse> {
+  const qs = new URLSearchParams();
+  if (filtres.status) qs.set('filter[status]', filtres.status);
+  if (filtres.search?.trim()) qs.set('filter[search]', filtres.search.trim());
+  qs.set('sort', 'status');
+  if (filtres.page && filtres.page > 1) qs.set('page', String(filtres.page));
+  return appelBff<AdminSubscriptionsResponse>(cheminApi`/api/super-admin/subscriptions?${qs.toString()}`);
+}
+// fin TCK-3046
 
 export async function fetchAdminAgencySubscription(agencyId: number): Promise<AgencySubscriptionResponse> {
   const qs = new URLSearchParams();
   qs.set('fields[agency_subscriptions]', 'id,agency_id,plan_id,status,trial_ends_at,current_period_start,current_period_end,ended_at,platform_fee_pct_override,limits_override,created_at,updated_at');
   qs.set('include', 'plan');
-  const res = await fetch(cheminApi`/api/super-admin/agencies/${agencyId}/subscription?${qs.toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AgencySubscriptionResponse>(res);
+  return appelBff<AgencySubscriptionResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription?${qs.toString()}`);
 }
 
 export async function assignAdminAgencySubscription(
@@ -247,13 +296,7 @@ export async function assignAdminAgencySubscription(
     overrides?: { platform_fee_pct?: number | null; limits?: Record<string, number> };
   },
 ): Promise<AgencySubscriptionResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/agencies/${agencyId}/subscription`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AgencySubscriptionResponse>(res);
+  return appelBff<AgencySubscriptionResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription`, { method: 'POST', body: payload });
 }
 
 /**
@@ -267,24 +310,17 @@ export async function updateAdminAgencySubscriptionOverrides(
     limits: { max_active_listings: number | null; max_agents: number | null; max_branches: number | null };
   },
 ): Promise<AgencySubscriptionResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/agencies/${agencyId}/subscription/overrides`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AgencySubscriptionResponse>(res);
+  return appelBff<AgencySubscriptionResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription/overrides`, { method: 'PATCH', body: payload });
 }
 
-export async function cancelAdminAgencySubscription(agencyId: number): Promise<AgencySubscriptionResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/agencies/${agencyId}/subscription/cancel`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-  return jsonOrThrow<AgencySubscriptionResponse>(res);
+// TCK-3080 — la clôture d'un abonnement est motivée : `reason` (5 à 500 caractères) est exigé par l'API et journalisé.
+export async function cancelAdminAgencySubscription(agencyId: number, reason: string): Promise<AgencySubscriptionResponse> {
+  return appelBff<AgencySubscriptionResponse>(cheminApi`/api/super-admin/agencies/${agencyId}/subscription/cancel`, { method: 'POST', body: { reason } });
 }
 
-export type AgencyModerationAction = 'verify' | 'suspend' | 'unverify' | 'reinstate';
+// TCK-3080 — la vérification n'a qu'une porte, la décision KYC (décision 1a) : `verify` et `unverify` ne sont plus des
+// transitions de modération (routes retirées de l'API).
+export type AgencyModerationAction = 'suspend' | 'reinstate';
 
 /**
  * TCK-600 (ADR-0048) — `suspend` et `reinstate` exigent un motif (422 sans) : il part dans le
@@ -295,13 +331,7 @@ export async function postAgencyAction(
   action: AgencyModerationAction,
   reason?: string,
 ): Promise<unknown> {
-  const res = await fetch(cheminApi`/api/super-admin/agencies/${agencyId}/${action}`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(reason ? { reason } : {}),
-  });
-  return jsonOrThrow<unknown>(res);
+  return appelBff<unknown>(cheminApi`/api/super-admin/agencies/${agencyId}/${action}`, { method: 'POST', body: reason ? { reason } : {} });
 }
 
 export type AgencyOnboardingPayload = {
@@ -334,26 +364,16 @@ export type AgencyOnboardingPayload = {
 export async function postAgencyOnboarding(
   payload: AgencyOnboardingPayload,
 ): Promise<AgencyProvisioningResponse> {
-  const res = await fetch('/api/super-admin/agencies', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AgencyProvisioningResponse>(res);
+  return appelBff<AgencyProvisioningResponse>('/api/super-admin/agencies', { method: 'POST', body: payload });
 }
 
 export async function fetchSystemMetrics(): Promise<SystemMetricsResponse> {
-  const res = await fetch('/api/super-admin/system/metrics', { credentials: 'include' });
-  return jsonOrThrow<SystemMetricsResponse>(res);
+  return appelBff<SystemMetricsResponse>('/api/super-admin/system/metrics');
 }
 
 export async function fetchAdminUserDetail(userId: number): Promise<AdminUserDetailResponse> {
   // P60.03 — ni `fields[users]` ni `include` : un `show` rend la ressource de détail entière.
-  const res = await fetch(cheminApi`/api/super-admin/users/${userId}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AdminUserDetailResponse>(res);
+  return appelBff<AdminUserDetailResponse>(cheminApi`/api/super-admin/users/${userId}`);
 }
 
 export async function fetchAdminUserSessions(userId: number): Promise<AdminUserSessionsResponse> {
@@ -361,20 +381,14 @@ export async function fetchAdminUserSessions(userId: number): Promise<AdminUserS
   // P100.05 (TCK-1186) — `fields` inerte : `Admin\UserDetailController::sessions` est une liste écrite à la main.
   qs.set('fields[personal_access_tokens]', 'id,name,last_used_at,created_at,expires_at');
   qs.set('per_page', '20');
-  const res = await fetch(cheminApi`/api/super-admin/users/${userId}/sessions?${qs.toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AdminUserSessionsResponse>(res);
+  return appelBff<AdminUserSessionsResponse>(cheminApi`/api/super-admin/users/${userId}/sessions?${qs.toString()}`);
 }
 
 export async function fetchAdminUserActivity(userId: number): Promise<AuditLogResponse> {
   const qs = new URLSearchParams();
   qs.set('sort', '-created_at');
   qs.set('per_page', '20');
-  const res = await fetch(cheminApi`/api/super-admin/users/${userId}/activity?${qs.toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AuditLogResponse>(res);
+  return appelBff<AuditLogResponse>(cheminApi`/api/super-admin/users/${userId}/activity?${qs.toString()}`);
 }
 
 export type UserSupportAction =
@@ -388,13 +402,7 @@ export async function postUserSupportAction(
   action: UserSupportAction,
   reason: string,
 ): Promise<{ success: true; action_id: number }> {
-  const res = await fetch(cheminApi`/api/super-admin/users/${userId}/${action}`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reason }),
-  });
-  return jsonOrThrow<{ success: true; action_id: number }>(res);
+  return appelBff<{ success: true; action_id: number }>(cheminApi`/api/super-admin/users/${userId}/${action}`, { method: 'POST', body: { reason } });
 }
 
 export type UserLifecycleAction = 'block' | 'reactivate' | 'erase';
@@ -408,13 +416,7 @@ export async function postUserLifecycleAction(
   action: UserLifecycleAction,
   reason: string,
 ): Promise<{ data: unknown }> {
-  const res = await fetch(cheminApi`/api/super-admin/users/${userId}/${action}`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reason }),
-  });
-  return jsonOrThrow<{ data: unknown }>(res);
+  return appelBff<{ data: unknown }>(cheminApi`/api/super-admin/users/${userId}/${action}`, { method: 'POST', body: { reason } });
 }
 
 export async function deleteAdminUserSession(
@@ -422,17 +424,12 @@ export async function deleteAdminUserSession(
   tokenId: number,
   reason: string,
 ): Promise<{ success: true; action_id: number }> {
-  const res = await fetch(cheminApi`/api/super-admin/users/${userId}/sessions/${tokenId}`, {
-    method: 'DELETE',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reason }),
-  });
-  return jsonOrThrow<{ success: true; action_id: number }>(res);
+  return appelBff<{ success: true; action_id: number }>(cheminApi`/api/super-admin/users/${userId}/sessions/${tokenId}`, { method: 'DELETE', body: { reason } });
 }
 
 /**
- * TCK-132 — sparse fields for the super-admin property table. Driven by
+ * TCK-132 — sparse fields for the super-admin property list of an agency (TCK-3053 : le catalogue a les siens,
+ * `CATALOGUE_FIELDS`). Driven by
  * `fields[properties]=...` so the API only ships columns the UI renders.
  * Computed attributes (e.g. `main_photo_url`, `location`, `*_label`) are not
  * real DB columns and must NOT appear here — spatie rejects them with HTTP
@@ -445,8 +442,8 @@ export async function deleteAdminUserSession(
  * l'équivalent `user_id` : `fields[properties]=id,title&include=owner` rend
  * `owner: null`, `id,user_id,title` rend l'objet. La FK n'est pas décorative.
  *
- * TCK-336 — cette liste et les clés que `SuperAdminPropertiesTable` / `agency-detail`
- * lisent réellement sont comparées par
+ * TCK-336 — cette liste et les clés que `agency-detail` (le seul lecteur depuis TCK-3053)
+ * lit réellement sont comparées par
  * `queries/__tests__/property-fields.coverage.test.ts`. Deux points MESURÉS le 2026-08-21,
  * contre ce que TCK-336 affirmait :
  *   · ce tableau n'a AUCUNE vignette — ni `<img>`, ni `next/image`, ni `main_photo_url`
@@ -473,76 +470,9 @@ export const ADMIN_PROPERTY_FIELDS = [
   'created_at',
 ] as const;
 
-export interface FetchAdminPropertiesParams {
-  readonly search?: string;
-  readonly status?: string;
-  readonly type?: string;
-  readonly visibility?: string;
-  /** P167.07 (TCK-2087) — « publiés » au sens du catalogue : `filter[public]=1` (TCK-2036). */
-  readonly public?: boolean;
-  readonly agencyId?: number;
-  readonly sort?: string;
-  readonly page?: number;
-  readonly perPage?: number;
-}
-
-export async function fetchAdminProperties(
-  params: FetchAdminPropertiesParams = {},
-): Promise<AdminPropertiesResponse> {
-  const qs = new URLSearchParams();
-  qs.set('fields[properties]', ADMIN_PROPERTY_FIELDS.join(','));
-  qs.set('include', 'address,agency');
-  if (params.search) qs.set('filter[search]', params.search);
-  if (params.status) qs.set('filter[status]', params.status);
-  if (params.type) qs.set('filter[type]', params.type);
-  if (params.visibility) qs.set('filter[visibility]', params.visibility);
-  if (params.public) qs.set('filter[public]', '1');
-  if (typeof params.agencyId === 'number') qs.set('filter[agency_id]', String(params.agencyId));
-  qs.set('sort', params.sort ?? '-created_at');
-  qs.set('page', String(params.page ?? 1));
-  qs.set('per_page', String(params.perPage ?? 20));
-
-  const res = await fetch(cheminApi`/api/super-admin-properties?${qs.toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AdminPropertiesResponse>(res);
-}
-
-export async function postPropertyAction(
-  propertyId: number,
-  action: 'publish' | 'unpublish',
-): Promise<unknown> {
-  const res = await fetch(cheminApi`/api/super-admin-properties/${propertyId}/${action}`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-  return jsonOrThrow<unknown>(res);
-}
-
-/** TCK-952 — `failed` est la liste des refus `{ id, reason }` de `PropertyBulkArchiveService`. */
-type ArchivageEnMasse = { archived: number; failed: BulkFailure[]; archived_ids: number[] };
-
-export async function archiveProperties(
-  propertyIds: number[],
-  reason?: string,
-): Promise<ArchivageEnMasse> {
-  const res = await fetch('/api/super-admin-properties/bulk-archive', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ property_ids: propertyIds, reason }),
-  });
-  return jsonOrThrow<ArchivageEnMasse>(res);
-}
-
-export async function deleteProperty(propertyId: number): Promise<unknown> {
-  const res = await fetch(cheminApi`/api/super-admin-properties/${propertyId}`, {
-    method: 'DELETE',
-    credentials: 'include',
-  });
-  if (res.status === 204) return null;
-  return jsonOrThrow<unknown>(res);
-}
+// TCK-3053 — la lecture du catalogue, la publication, l'archivage en lot et la suppression du bien
+// ont quitté ce module : `lib/queries/catalogue-des-biens.ts` (`/api/admin/properties`). Ni « Publier »,
+// ni « Dépublier », ni « Supprimer » seul ne restent dans la console (décision 3a).
 
 export interface AuditLogFilterParams {
   event?: string;
@@ -556,6 +486,26 @@ export interface AuditLogFilterParams {
    * liste des journaux vit côté API, nommée en constante ; le front ne la recopie pas.
    */
   sensitive?: boolean;
+  // TCK-3077 — la famille (`App\Services\Audit\AuditFamilies`), l'objet par sa clé stable et son id, les actions
+  // faites en consultant le compte d'une personne.
+  family?: string;
+  subjectId?: number;
+  impersonated?: boolean;
+}
+
+/** TCK-3077 — une page du journal d'audit, au contrat des noms (`ActivityLabels`). */
+export interface PageDuJournalDAudit {
+  readonly data: ActiviteNommee[];
+  readonly meta: {
+    readonly total: number;
+    readonly current_page: number;
+    readonly last_page: number;
+    readonly per_page: number;
+    /** Le journal entier, pour « N entrées sur M » quand un filtre est posé. */
+    readonly journal_total?: number;
+    /** La table des familles de l'API : les événements nommés, par famille (« Plus de filtres »). */
+    readonly events_by_family?: Readonly<Record<string, readonly string[]>>;
+  };
 }
 
 /** Les filtres de l'audit plateforme, sérialisés À L'IDENTIQUE pour la liste et pour l'export. */
@@ -564,6 +514,9 @@ function auditFilterQuery(params: AuditLogFilterParams): URLSearchParams {
   if (params.event) qs.set('filter[event]', params.event);
   if (params.causerId) qs.set('filter[causer_id]', String(params.causerId));
   if (params.subjectType) qs.set('filter[subject_type]', params.subjectType);
+  if (params.subjectId) qs.set('filter[subject_id]', String(params.subjectId));
+  if (params.family) qs.set('filter[family]', params.family);
+  if (params.impersonated) qs.set('filter[impersonated]', '1');
   if (params.dateFrom) qs.set('filter[date_from]', params.dateFrom);
   if (params.dateTo) qs.set('filter[date_to]', params.dateTo);
   if (params.sensitive) qs.set('filter[sensitive]', '1');
@@ -573,11 +526,8 @@ function auditFilterQuery(params: AuditLogFilterParams): URLSearchParams {
 export async function fetchAuditLog(params: AuditLogFilterParams & {
   page?: number;
   perPage?: number;
-} = {}): Promise<AuditLogResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/audit?${requeteJournalAudit(params).toString()}`, {
-    credentials: 'include',
-  });
-  return jsonOrThrow<AuditLogResponse>(res);
+} = {}): Promise<PageDuJournalDAudit> {
+  return appelBff<PageDuJournalDAudit>(cheminApi`/api/super-admin/audit?${requeteJournalAudit(params).toString()}`);
 }
 
 /** TCK-1828 — la requête du journal d'audit, lue par le navigateur et par l'accueil serveur. */
@@ -588,7 +538,7 @@ export function requeteJournalAudit(params: AuditLogFilterParams & {
   const qs = auditFilterQuery(params);
   if (params.page) qs.set('page', String(params.page));
   if (params.perPage) qs.set('per_page', String(params.perPage));
-  qs.set('include', 'causer');
+  // TCK-3077 — plus d'`include=causer` : l'API nomme l'auteur et l'objet par lot (`ActivityLabels`).
   return qs;
 }
 
@@ -605,10 +555,7 @@ export interface AuditLogExport {
  */
 export async function exportAuditLog(params: AuditLogFilterParams = {}): Promise<AuditLogExport> {
   const qs = auditFilterQuery(params).toString();
-  const res = await fetch(cheminApi`/api/super-admin/audit/export${requete(qs)}`, {
-    credentials: 'include',
-  });
-  const json = await jsonOrThrow<{ data: AuditLogExport }>(res);
+  const json = await appelBff<{ data: AuditLogExport }>(cheminApi`/api/super-admin/audit/export${requete(qs)}`);
   return json.data;
 }
 
@@ -640,13 +587,7 @@ export async function postModerationDecision(
   itemId: string,
   payload: ModerationDecisionPayload,
 ): Promise<{ data: { id: string; decision: ModerationDecision; subject_type: string; subject_id: number } }> {
-  const res = await fetch(cheminApi`/api/super-admin/moderation/${itemId}/decide`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<{ data: { id: string; decision: ModerationDecision; subject_type: string; subject_id: number } }>(res);
+  return appelBff<{ data: { id: string; decision: ModerationDecision; subject_type: string; subject_id: number } }>(cheminApi`/api/super-admin/moderation/${itemId}/decide`, { method: 'POST', body: payload });
 }
 
 /** TCK-597 (ADR-0043 §7) — une décision et un motif communs à au plus 50 éléments ; un résultat par élément. */
@@ -654,46 +595,27 @@ export async function postModerationDecisionBatch(
   ids: string[],
   payload: ModerationDecisionPayload,
 ): Promise<{ data: ModerationBatchResult[] }> {
-  const res = await fetch('/api/super-admin/moderation/decide-batch', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ids, ...payload }),
-  });
-  return jsonOrThrow<{ data: ModerationBatchResult[] }>(res);
+  return appelBff<{ data: ModerationBatchResult[] }>('/api/super-admin/moderation/decide-batch', { method: 'POST', body: { ids, ...payload } });
 }
 
 /** TCK-597 — prendre l'élément en charge pour dix minutes ; tenu par un autre : 409. */
 export async function claimModerationItem(
   itemId: string,
 ): Promise<{ data: { id: string; by: { id: number; name: string | null }; claimed_at: string; expires_at: string } }> {
-  const res = await fetch(cheminApi`/api/super-admin/moderation/${itemId}/claim`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-  return jsonOrThrow(res);
+  return appelBff(cheminApi`/api/super-admin/moderation/${itemId}/claim`, { method: 'POST' });
 }
 
 /** TCK-597 — rendre sa prise. L'API répond 204, sans corps. */
 export async function releaseModerationItem(itemId: string): Promise<void> {
-  const res = await fetch(cheminApi`/api/super-admin/moderation/${itemId}/claim`, {
-    method: 'DELETE',
-    credentials: 'include',
-  });
-  if (!res.ok) {
-    const data = await res.json().catch(() => null);
-    throw new ApiError(res.status, data);
-  }
+  await appelBff<null>(cheminApi`/api/super-admin/moderation/${itemId}/claim`, { method: 'DELETE' });
 }
 
 export async function fetchBusinessEnums(): Promise<BusinessEnumsResponse> {
-  const res = await fetch('/api/super-admin/enums', { credentials: 'include' });
-  return jsonOrThrow<BusinessEnumsResponse>(res);
+  return appelBff<BusinessEnumsResponse>('/api/super-admin/enums');
 }
 
 export async function fetchNotificationTemplates(): Promise<NotificationTemplatesResponse> {
-  const res = await fetch('/api/super-admin/notification-templates', { credentials: 'include' });
-  return jsonOrThrow<NotificationTemplatesResponse>(res);
+  return appelBff<NotificationTemplatesResponse>('/api/super-admin/notification-templates');
 }
 
 export async function patchNotificationTemplate(
@@ -704,87 +626,71 @@ export async function patchNotificationTemplate(
     templates: Record<NotificationTemplateLocale, { subject?: string | null; body: string }>;
   },
 ): Promise<NotificationTemplateResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/notification-templates/${event}/${channel}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<NotificationTemplateResponse>(res);
+  return appelBff<NotificationTemplateResponse>(cheminApi`/api/super-admin/notification-templates/${event}/${channel}`, { method: 'PATCH', body: payload });
 }
 
+// TCK-3058 — `saisie` : le sujet et le corps en cours d'édition, rendus à la place de la version enregistrée ; `signal`
+// annule l'aperçu dépassé par la frappe suivante.
 export async function previewNotificationTemplate(
   event: string,
   channel: NotificationTemplateChannel,
   locale: NotificationTemplateLocale,
+  saisie: { subject?: string | null; body?: string } = {},
+  signal?: AbortSignal,
 ): Promise<NotificationTemplatePreviewResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/notification-templates/${event}/${channel}/preview`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ locale }),
-  });
-  return jsonOrThrow<NotificationTemplatePreviewResponse>(res);
+  return appelBff<NotificationTemplatePreviewResponse>(cheminApi`/api/super-admin/notification-templates/${event}/${channel}/preview`, { method: 'POST', body: { locale, ...saisie }, signal });
 }
 
 export async function fetchPlatformSettings(): Promise<PlatformSettingsResponse> {
-  const res = await fetch('/api/super-admin/settings', { credentials: 'include' });
-  return jsonOrThrow<PlatformSettingsResponse>(res);
+  return appelBff<PlatformSettingsResponse>('/api/super-admin/settings');
 }
 
 export async function patchPlatformSettings(
   payload: Record<string, PlatformSettingValue>,
 ): Promise<PlatformSettingsResponse> {
-  const res = await fetch('/api/super-admin/settings', {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<PlatformSettingsResponse>(res);
+  return appelBff<PlatformSettingsResponse>('/api/super-admin/settings', { method: 'PATCH', body: payload });
 }
 
-export async function fetchAdminIntegrations(): Promise<AdminIntegrationsResponse> {
-  const res = await fetch('/api/super-admin/integrations', { credentials: 'include' });
-  return jsonOrThrow<AdminIntegrationsResponse>(res);
+// TCK-3076 — filtrée par agence et fournisseur côté serveur (`filter[agency_id]`, `filter[provider]`).
+export async function fetchAdminIntegrations(filtres: AdminIntegrationsFilters = {}): Promise<AdminIntegrationsResponse> {
+  const filter = {
+    ...(filtres.agencyId ? { agency_id: filtres.agencyId } : {}),
+    ...(filtres.provider ? { provider: filtres.provider } : {}),
+  };
+  return appelBff<AdminIntegrationsResponse>('/api/super-admin/integrations', {
+    params: Object.keys(filter).length > 0 ? { filter } : undefined,
+  });
 }
 
 export async function fetchAdminIntegrationSchema(id: number): Promise<AdminIntegrationSchemaResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/integrations/${id}/schema`, { credentials: 'include' });
-  return jsonOrThrow<AdminIntegrationSchemaResponse>(res);
+  return appelBff<AdminIntegrationSchemaResponse>(cheminApi`/api/super-admin/integrations/${id}/schema`);
 }
 
 export async function patchAdminIntegration(
   id: number,
   payload: { credentials?: Record<string, string>; is_active?: boolean; metadata?: Record<string, unknown> },
 ): Promise<AdminIntegrationResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/integrations/${id}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AdminIntegrationResponse>(res);
+  return appelBff<AdminIntegrationResponse>(cheminApi`/api/super-admin/integrations/${id}`, { method: 'PATCH', body: payload });
 }
 
 export async function testAdminIntegration(id: number): Promise<IntegrationTestResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/integrations/${id}/test`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-  return jsonOrThrow<IntegrationTestResponse>(res);
+  return appelBff<IntegrationTestResponse>(cheminApi`/api/super-admin/integrations/${id}/test`, { method: 'POST' });
 }
 
 export async function fetchIntegrationWebhooks(id: number): Promise<IntegrationWebhooksResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/integrations/${id}/webhooks`, { credentials: 'include' });
-  return jsonOrThrow<IntegrationWebhooksResponse>(res);
+  return appelBff<IntegrationWebhooksResponse>(cheminApi`/api/super-admin/integrations/${id}/webhooks`);
 }
 
 // ─── TCK-602 — console « Paiements » et journal des webhooks ───────────────────────────────
 
 export type PaymentSupervisionFilters = {
-  status?: 'failed' | 'late' | 'refund_due';
+  // TCK-3042 — `failed,late` : « tout ce qui est à suivre » (sans les restitutions, comptées à part).
+  status?: 'failed' | 'late' | 'refund_due' | 'failed,late';
+  /** `none` : « sans fournisseur ». */
   provider?: string;
+  // TCK-3042 — la fenêtre des chiffres-filtres (les bornes de `summary`), et le tri de la liste blanche.
+  days?: 7 | 30;
+  sort?: '-days_late' | '-amount' | '-event_at';
   page?: number;
   perPage?: number;
 };
@@ -795,14 +701,13 @@ export async function fetchPaymentSupervision(filters: PaymentSupervisionFilters
   if (filters.page) qs.set('page', String(filters.page));
   if (filters.status) qs.set('filter[status]', filters.status);
   if (filters.provider) qs.set('filter[provider]', filters.provider);
-  const res = await fetch(cheminApi`/api/super-admin/payments${requete(qs)}`, { credentials: 'include' });
-  return jsonOrThrow<PaymentSupervisionResponse>(res);
+  if (filters.days) qs.set('filter[days]', String(filters.days)); // TCK-3042
+  if (filters.sort) qs.set('sort', filters.sort); // TCK-3042
+  return appelBff<PaymentSupervisionResponse>(cheminApi`/api/super-admin/payments${requete(qs)}`);
 }
 
-export async function fetchPaymentSummary(): Promise<PaymentSummaryResponse> {
-  const res = await fetch('/api/super-admin/payments/summary', { credentials: 'include' });
-  return jsonOrThrow<PaymentSummaryResponse>(res);
-}
+// TCK-3042 — le résumé des paiements est lu par la coque (pastille de la colonne) : `fetchResumeDesPaiements` de
+// `super-admin-coque.ts`, sous `CLE_RESUME_DES_PAIEMENTS`.
 
 export type WebhookLogFilters = {
   channel?: string;
@@ -813,8 +718,10 @@ export type WebhookLogFilters = {
 };
 
 /** Les seules colonnes que la table lit — jamais `body` ni `headers`, que l'API refuse. */
+// TCK-3042 — `payload` : la vue EXPURGÉE (liste blanche de `WebhookPayloadRedactor`), lue par le dialogue de rejeu
+// (« Ce que Wave a annoncé ») ; jamais le corps reçu.
 const WEBHOOK_LOG_FIELDS =
-  'id,channel,provider,status,event_type,http_status,error_code,external_id,matched_count,attempts,authenticated_at,body_truncated,replayed_at,created_at';
+  'id,channel,provider,status,event_type,payload,http_status,error_code,external_id,matched_count,attempts,authenticated_at,body_truncated,replayed_at,created_at';
 
 export async function fetchWebhookLogs(filters: WebhookLogFilters = {}): Promise<WebhookLogsResponse> {
   const qs = new URLSearchParams();
@@ -824,19 +731,17 @@ export async function fetchWebhookLogs(filters: WebhookLogFilters = {}): Promise
   if (filters.channel) qs.set('filter[channel]', filters.channel);
   if (filters.status) qs.set('filter[status]', filters.status);
   if (filters.unmatched) qs.set('filter[unmatched]', '1');
-  const res = await fetch(cheminApi`/api/super-admin/webhook-logs${requete(qs)}`, { credentials: 'include' });
-  return jsonOrThrow<WebhookLogsResponse>(res);
+  return appelBff<WebhookLogsResponse>(cheminApi`/api/super-admin/webhook-logs${requete(qs)}`);
 }
 
 export async function replayWebhookLog(id: number): Promise<{ data: WebhookLog }> {
   if (!Number.isSafeInteger(id) || id <= 0) throw new RangeError(String(id));
-  const res = await fetch(cheminApi`/api/super-admin/webhook-logs/${id}/replay`, { method: 'POST', credentials: 'include' });
-  return jsonOrThrow<{ data: WebhookLog }>(res);
+  return appelBff<{ data: WebhookLog }>(cheminApi`/api/super-admin/webhook-logs/${id}/replay`, { method: 'POST' });
 }
 
-export async function fetchMaintenance(): Promise<MaintenanceStatusResponse> {
-  const res = await fetch('/api/super-admin/maintenance', { credentials: 'include' });
-  return jsonOrThrow<MaintenanceStatusResponse>(res);
+// TCK-3074 — la console lit la fenêtre courante avec son auteur, et l'histoire.
+export async function fetchMaintenance(): Promise<MaintenanceDeLaConsoleResponse> {
+  return appelBff<MaintenanceDeLaConsoleResponse>('/api/super-admin/maintenance');
 }
 
 export async function scheduleMaintenance(payload: {
@@ -847,54 +752,30 @@ export async function scheduleMaintenance(payload: {
   messages: { fr: string; en?: string; wo?: string };
   banner_lead_minutes?: number;
 }): Promise<MaintenanceStatusResponse> {
-  const res = await fetch('/api/super-admin/maintenance', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<MaintenanceStatusResponse>(res);
+  return appelBff<MaintenanceStatusResponse>('/api/super-admin/maintenance', { method: 'POST', body: payload });
 }
 
 export async function cancelMaintenance(): Promise<MaintenanceStatusResponse> {
-  const res = await fetch('/api/super-admin/maintenance', {
-    method: 'DELETE',
-    credentials: 'include',
-  });
-  return jsonOrThrow<MaintenanceStatusResponse>(res);
+  return appelBff<MaintenanceStatusResponse>('/api/super-admin/maintenance', { method: 'DELETE' });
 }
 
 export async function fetchAdminFeatureFlags(): Promise<AdminFeatureFlagsResponse> {
-  const res = await fetch('/api/super-admin/feature-flags', { credentials: 'include' });
-  return jsonOrThrow<AdminFeatureFlagsResponse>(res);
+  return appelBff<AdminFeatureFlagsResponse>('/api/super-admin/feature-flags');
 }
 
 export async function patchAdminFeatureFlag(
   key: string,
   payload: { enabled: boolean; segments?: { roles?: string[]; agency_ids?: number[]; rollout_percentage?: number } },
 ): Promise<AdminFeatureFlagsResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/feature-flags/${key}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AdminFeatureFlagsResponse>(res);
+  return appelBff<AdminFeatureFlagsResponse>(cheminApi`/api/super-admin/feature-flags/${key}`, { method: 'PATCH', body: payload });
 }
 
 export async function overrideAdminFeatureFlag(key: string, enabled: boolean): Promise<{ data: { key: string; enabled: boolean } }> {
-  const res = await fetch(cheminApi`/api/super-admin/feature-flags/${key}/override`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ enabled }),
-  });
-  return jsonOrThrow<{ data: { key: string; enabled: boolean } }>(res);
+  return appelBff<{ data: { key: string; enabled: boolean } }>(cheminApi`/api/super-admin/feature-flags/${key}/override`, { method: 'POST', body: { enabled } });
 }
 
 export async function fetchAlertRules(): Promise<AlertRulesResponse> {
-  const res = await fetch('/api/super-admin/alert-rules', { credentials: 'include' });
-  return jsonOrThrow<AlertRulesResponse>(res);
+  return appelBff<AlertRulesResponse>('/api/super-admin/alert-rules');
 }
 
 export async function createAlertRule(payload: {
@@ -903,37 +784,22 @@ export async function createAlertRule(payload: {
   recipients: { emails?: string[]; webhooks?: string[] };
   is_active: boolean;
 }): Promise<AlertRuleResponse> {
-  const res = await fetch('/api/super-admin/alert-rules', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AlertRuleResponse>(res);
+  return appelBff<AlertRuleResponse>('/api/super-admin/alert-rules', { method: 'POST', body: payload });
 }
 
 export async function patchAlertRule(
   id: number,
   payload: Partial<{ event: string; channels: string[]; recipients: { emails?: string[]; webhooks?: string[] }; is_active: boolean }>,
 ): Promise<AlertRuleResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/alert-rules/${id}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AlertRuleResponse>(res);
+  return appelBff<AlertRuleResponse>(cheminApi`/api/super-admin/alert-rules/${id}`, { method: 'PATCH', body: payload });
 }
 
 export async function deleteAlertRule(id: number): Promise<unknown> {
-  const res = await fetch(cheminApi`/api/super-admin/alert-rules/${id}`, { method: 'DELETE', credentials: 'include' });
-  if (res.status === 204) return null;
-  return jsonOrThrow<unknown>(res);
+  return appelBff<unknown>(cheminApi`/api/super-admin/alert-rules/${id}`, { method: 'DELETE' });
 }
 
 export async function testAlertRule(id: number): Promise<{ data: { queued: boolean } }> {
-  const res = await fetch(cheminApi`/api/super-admin/alert-rules/${id}/test`, { method: 'POST', credentials: 'include' });
-  return jsonOrThrow<{ data: { queued: boolean } }>(res);
+  return appelBff<{ data: { queued: boolean } }>(cheminApi`/api/super-admin/alert-rules/${id}/test`, { method: 'POST' });
 }
 
 export async function fetchAdminAnnouncements(params: {
@@ -942,63 +808,68 @@ export async function fetchAdminAnnouncements(params: {
   perPage?: number;
 } = {}): Promise<AnnouncementsResponse> {
   const qs = new URLSearchParams();
-  qs.set('fields[announcements]', 'id,title,body,severity,segment,starts_at,ends_at,is_active,created_by,created_at,updated_at');
+  // TCK-3055 — `stopped_at` : `state` (TCK-3054) n'est rendu que si les quatre colonnes qu'il lit sont lues ; « Fermée par »
+  // vient de `include=dismissalsCount`.
+  qs.set('fields[announcements]', ANNOUNCEMENT_FIELDS.join(','));
+  qs.set('include', 'dismissalsCount');
   qs.set('sort', '-starts_at');
   if (typeof params.isActive === 'boolean') qs.set('filter[is_active]', String(params.isActive ? 1 : 0));
   if (params.page) qs.set('page', String(params.page));
   if (params.perPage) qs.set('per_page', String(params.perPage));
 
-  const res = await fetch(cheminApi`/api/super-admin/announcements?${qs.toString()}`, { credentials: 'include' });
-  return jsonOrThrow<AnnouncementsResponse>(res);
+  return appelBff<AnnouncementsResponse>(cheminApi`/api/super-admin/announcements?${qs.toString()}`);
 }
 
 export async function createAdminAnnouncement(payload: AnnouncementPayload): Promise<{ data: AnnouncementPayload & { id: number } }> {
-  const res = await fetch('/api/super-admin/announcements', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<{ data: AnnouncementPayload & { id: number } }>(res);
+  return appelBff<{ data: AnnouncementPayload & { id: number } }>('/api/super-admin/announcements', { method: 'POST', body: payload });
 }
 
 export async function patchAdminAnnouncement(
   id: number,
   payload: Partial<AnnouncementPayload> & { segment?: AnnouncementSegment },
 ): Promise<{ data: AnnouncementPayload & { id: number } }> {
-  const res = await fetch(cheminApi`/api/super-admin/announcements/${id}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<{ data: AnnouncementPayload & { id: number } }>(res);
+  return appelBff<{ data: AnnouncementPayload & { id: number } }>(cheminApi`/api/super-admin/announcements/${id}`, { method: 'PATCH', body: payload });
 }
 
 export async function deactivateAdminAnnouncement(id: number): Promise<{ data: AnnouncementPayload & { id: number } }> {
-  const res = await fetch(cheminApi`/api/super-admin/announcements/${id}/deactivate`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-  return jsonOrThrow<{ data: AnnouncementPayload & { id: number } }>(res);
+  return appelBff<{ data: AnnouncementPayload & { id: number } }>(cheminApi`/api/super-admin/announcements/${id}/deactivate`, { method: 'POST' });
 }
+
+// TCK-3055 — les colonnes de la liste des annonces : les quatre que lit `state` (TCK-3054) y sont toutes.
+export const ANNOUNCEMENT_FIELDS = [
+  'id', 'title', 'body', 'severity', 'segment', 'starts_at', 'ends_at', 'is_active', 'stopped_at', 'stopped_by_id',
+  'created_by', 'created_at', 'updated_at',
+] as const;
+
+// TCK-3055 — « Relancer » une annonce arrêtée (`POST …/resume`, 409 `announcement.not_stopped` hors arrêt).
+export async function resumeAdminAnnouncement(id: number): Promise<{ data: Announcement }> {
+  return appelBff<{ data: Announcement }>(cheminApi`/api/super-admin/announcements/${id}/resume`, { method: 'POST' });
+}
+
+// TCK-3055 — combien de comptes un segment atteint, par le prédicat de la diffusion (TCK-3054). Jamais calculé au front.
+export async function fetchAnnouncementAudience(
+  segment: AnnouncementSegment,
+  announcementId?: number | null,
+): Promise<{ data: AnnouncementAudienceCount }> {
+  return appelBff<{ data: AnnouncementAudienceCount }>('/api/super-admin/announcements/audience', {
+    method: 'POST',
+    body: announcementId ? { segment, announcement_id: announcementId } : { segment },
+  });
+}
+
+// TCK-3055 — `fetchAnnoncesEnDiffusion` vit dans `annonces-en-diffusion.ts` : la coque l'importe, et ce module-ci ne doit
+// pas entrer dans son graphe client (TCK-1202).
+export { fetchAnnoncesEnDiffusion } from './annonces-en-diffusion';
 
 export async function requestAdminUserDataExport(
   userId: number,
   reason: 'support' | 'legal_request' | 'user_inquiry' | 'other',
 ): Promise<{ data: DataExport }> {
-  const res = await fetch(cheminApi`/api/super-admin/users/${userId}/data-exports`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reason }),
-  });
-  return jsonOrThrow<{ data: DataExport }>(res);
+  return appelBff<{ data: DataExport }>(cheminApi`/api/super-admin/users/${userId}/data-exports`, { method: 'POST', body: { reason } });
 }
 
 export async function fetchPlatformHealth(): Promise<PlatformHealthResponse> {
-  const res = await fetch('/api/super-admin/health', { credentials: 'include' });
-  return jsonOrThrow<PlatformHealthResponse>(res);
+  return appelBff<PlatformHealthResponse>('/api/super-admin/health');
 }
 
 /**
@@ -1009,28 +880,31 @@ export async function fetchPlatformHealth(): Promise<PlatformHealthResponse> {
  * et c'est aussi pourquoi il n'est pas préchargé pour chaque ligne.
  */
 export async function fetchFailedJob(id: number): Promise<FailedJobDetailResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/jobs/failed/${id}`, { credentials: 'include' });
-  return jsonOrThrow<FailedJobDetailResponse>(res);
+  return appelBff<FailedJobDetailResponse>(cheminApi`/api/super-admin/jobs/failed/${id}`);
 }
 
-export async function retryFailedJob(id: number): Promise<{ data: { retried: boolean } }> {
-  const res = await fetch(cheminApi`/api/super-admin/jobs/failed/${id}/retry`, { method: 'POST', credentials: 'include' });
-  return jsonOrThrow<{ data: { retried: boolean } }>(res);
+// TCK-3073 — `force` : « Rejouer quand même » après un refus 409 `failed_job.replay_unsafe` (code introduit par
+// TCK-3071). Sans lui, aucun corps : l'appel d'avant, à l'octet près.
+export async function retryFailedJob(id: number, options: { force?: boolean } = {}): Promise<{ data: { retried: boolean } }> {
+  return appelBff<{ data: { retried: boolean } }>(cheminApi`/api/super-admin/jobs/failed/${id}/retry`, {
+    method: 'POST',
+    ...(options.force ? { body: { force: true } } : {}),
+  });
 }
 
 export async function deleteFailedJob(id: number): Promise<{ data: { deleted: boolean } }> {
-  const res = await fetch(cheminApi`/api/super-admin/jobs/failed/${id}`, { method: 'DELETE', credentials: 'include' });
-  return jsonOrThrow<{ data: { deleted: boolean } }>(res);
+  return appelBff<{ data: { deleted: boolean } }>(cheminApi`/api/super-admin/jobs/failed/${id}`, { method: 'DELETE' });
 }
 
-export async function retryAllFailedJobs(): Promise<{ data: { queued: number } }> {
-  const res = await fetch('/api/super-admin/jobs/failed/retry-all', { method: 'POST', credentials: 'include' });
-  return jsonOrThrow<{ data: { queued: number } }>(res);
+// TCK-3071 — tout rejouer n'emporte que les tâches sûres : `skipped_unsafe` compte celles laissées (`unsafe`, `unknown`).
+export async function retryAllFailedJobs(): Promise<{ data: { retried: number; skipped_unsafe: number } }> {
+  return appelBff<{ data: { retried: number; skipped_unsafe: number } }>('/api/super-admin/jobs/failed/retry-all', {
+    method: 'POST',
+  });
 }
 
 export async function fetchScheduler(): Promise<SchedulerResponse> {
-  const res = await fetch('/api/super-admin/scheduler', { credentials: 'include' });
-  return jsonOrThrow<SchedulerResponse>(res);
+  return appelBff<SchedulerResponse>('/api/super-admin/scheduler');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1055,34 +929,37 @@ export async function fetchAdminPlatformPayouts(params: {
   if (params.periodEndMin) qs.set('filter[period_end_min]', params.periodEndMin);
   if (params.page) qs.set('page', String(params.page));
   if (params.perPage) qs.set('per_page', String(params.perPage));
-  const res = await fetch(cheminApi`/api/super-admin/payouts?${qs.toString()}`, { credentials: 'include' });
-  return jsonOrThrow<PlatformPayoutsResponse>(res);
+  return appelBff<PlatformPayoutsResponse>(cheminApi`/api/super-admin/payouts?${qs.toString()}`);
 }
 
 export async function fetchAdminPlatformPayout(payoutId: number): Promise<PlatformPayoutResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/payouts/${payoutId}`, { credentials: 'include' });
-  return jsonOrThrow<PlatformPayoutResponse>(res);
+  return appelBff<PlatformPayoutResponse>(cheminApi`/api/super-admin/payouts/${payoutId}`);
 }
 
 export async function closeAdminPlatformPayoutPeriod(payload: {
   agency_id?: number | null;
   period_end: string;
+  // TCK-3044 — l'empreinte de l'aperçu lu : un plan qui a changé depuis rend 409 `platform_payout.preview_stale`.
+  expected_fingerprint?: string;
 }): Promise<PlatformPayoutClosePeriodResponse> {
-  const res = await fetch('/api/super-admin/payouts/close-period', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<PlatformPayoutClosePeriodResponse>(res);
+  return appelBff<PlatformPayoutClosePeriodResponse>('/api/super-admin/payouts/close-period', { method: 'POST', body: payload });
 }
 
+// TCK-3044 — l'aperçu de la clôture (une LECTURE en POST : rien n'est écrit) et les comptes par étape (TCK-3043).
+export async function previewAdminPlatformPayoutClose(payload: {
+  agency_id?: number | null;
+  period_end: string;
+}): Promise<PlatformPayoutClosePreview> {
+  return appelBff<PlatformPayoutClosePreview>('/api/super-admin/payouts/close-period/preview', { method: 'POST', body: payload });
+}
+
+export async function fetchAdminPlatformPayoutsSummary(): Promise<PlatformPayoutsSummaryResponse> {
+  return appelBff<PlatformPayoutsSummaryResponse>('/api/super-admin/payouts/summary');
+}
+// fin TCK-3044
+
 export async function approveAdminPlatformPayout(payoutId: number): Promise<PlatformPayoutResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/payouts/${payoutId}/approve`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-  return jsonOrThrow<PlatformPayoutResponse>(res);
+  return appelBff<PlatformPayoutResponse>(cheminApi`/api/super-admin/payouts/${payoutId}/approve`, { method: 'POST' });
 }
 
 export async function markAdminPlatformPayoutPaid(
@@ -1090,26 +967,14 @@ export async function markAdminPlatformPayoutPaid(
   // TCK-594 (ADR-0039 §4) — l'argent parti se prouve : `payment_reference` est exigé par l'API.
   payload: { processed_at: string; payment_reference: string; metadata?: { bank_ref?: string; batch_id?: string } },
 ): Promise<PlatformPayoutResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/payouts/${payoutId}/mark-paid`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<PlatformPayoutResponse>(res);
+  return appelBff<PlatformPayoutResponse>(cheminApi`/api/super-admin/payouts/${payoutId}/mark-paid`, { method: 'POST', body: payload });
 }
 
 export async function cancelAdminPlatformPayout(
   payoutId: number,
   reason: string,
 ): Promise<PlatformPayoutResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/payouts/${payoutId}/cancel`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reason }),
-  });
-  return jsonOrThrow<PlatformPayoutResponse>(res);
+  return appelBff<PlatformPayoutResponse>(cheminApi`/api/super-admin/payouts/${payoutId}/cancel`, { method: 'POST', body: { reason } });
 }
 
 export async function fetchMyPlatformPayouts(): Promise<PlatformPayoutsResponse> {
@@ -1117,8 +982,7 @@ export async function fetchMyPlatformPayouts(): Promise<PlatformPayoutsResponse>
   qs.set('fields[platform_payouts]', PLATFORM_PAYOUT_FIELDS);
   qs.set('sort', '-period_end');
   qs.set('per_page', '20');
-  const res = await fetch(cheminApi`/api/me/payouts?${qs.toString()}`, { credentials: 'include' });
-  return jsonOrThrow<PlatformPayoutsResponse>(res);
+  return appelBff<PlatformPayoutsResponse>(cheminApi`/api/me/payouts?${qs.toString()}`);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1141,8 +1005,7 @@ export async function fetchAdminReportGrowth(params: {
     qs.set('starts_at', params.starts_at);
     qs.set('ends_at', params.ends_at);
   }
-  const res = await fetch(cheminApi`/api/super-admin/reports/growth?${qs.toString()}`, { credentials: 'include' });
-  return jsonOrThrow<GrowthResponse>(res);
+  return appelBff<GrowthResponse>(cheminApi`/api/super-admin/reports/growth?${qs.toString()}`);
 }
 
 export async function fetchAdminReportRevenue(params: {
@@ -1159,22 +1022,26 @@ export async function fetchAdminReportRevenue(params: {
     qs.set('starts_at', params.starts_at);
     qs.set('ends_at', params.ends_at);
   }
-  const res = await fetch(cheminApi`/api/super-admin/reports/revenue?${qs.toString()}`, { credentials: 'include' });
-  return jsonOrThrow<RevenueResponse>(res);
+  return appelBff<RevenueResponse>(cheminApi`/api/super-admin/reports/revenue?${qs.toString()}`);
+}
+
+/** TCK-3047 — le rapport du mois ; sans `month`, le mois courant (heure de Dakar). */
+export async function fetchAdminReportMonth(month?: string): Promise<MonthReportResponse> {
+  const qs = new URLSearchParams();
+  if (month) qs.set('month', month);
+  return appelBff<MonthReportResponse>(cheminApi`/api/super-admin/reports/month?${qs.toString()}`);
 }
 
 export async function fetchAdminReportCohorts(params: { depth?: number } = {}): Promise<CohortsResponse> {
   const qs = new URLSearchParams();
   if (params.depth) qs.set('depth', String(params.depth));
-  const res = await fetch(cheminApi`/api/super-admin/reports/cohorts?${qs.toString()}`, { credentials: 'include' });
-  return jsonOrThrow<CohortsResponse>(res);
+  return appelBff<CohortsResponse>(cheminApi`/api/super-admin/reports/cohorts?${qs.toString()}`);
 }
 
 export async function fetchAdminReportFunnel(params: { period?: ReportPeriod } = {}): Promise<FunnelResponse> {
   const qs = new URLSearchParams();
   if (params.period) qs.set('period', params.period);
-  const res = await fetch(cheminApi`/api/super-admin/reports/funnel?${qs.toString()}`, { credentials: 'include' });
-  return jsonOrThrow<FunnelResponse>(res);
+  return appelBff<FunnelResponse>(cheminApi`/api/super-admin/reports/funnel?${qs.toString()}`);
 }
 
 type AdminReportExportResult =
@@ -1246,6 +1113,10 @@ export interface SuperAdminEntry {
   force_2fa_at_first_login: boolean;
   last_login_at: string | null;
   created_at: string | null;
+  // TCK-3088 — servis par TCK-3081 : depuis quand, coopté par qui, et la ligne de l'appelant.
+  granted_at?: string | null;
+  granted_by?: { id: number; name: string | null } | null;
+  is_self?: boolean;
 }
 
 export interface SuperAdminPendingInvitation {
@@ -1273,8 +1144,7 @@ export interface SuperAdminCooptationListing {
 }
 
 export async function fetchSuperAdminListing(): Promise<SuperAdminCooptationListing> {
-  const res = await fetch('/api/super-admin/super-admins', { credentials: 'include' });
-  const json = await jsonOrThrow<{ data: SuperAdminCooptationListing }>(res);
+  const json = await appelBff<{ data: SuperAdminCooptationListing }>('/api/super-admin/super-admins');
   return json.data;
 }
 
@@ -1285,13 +1155,7 @@ export async function inviteSuperAdmin(payload: {
   /** TCK-600 — le niveau du coopté (l'API retient `super_admin` sans lui). */
   level?: PlatformLevel;
 }): Promise<SuperAdminPendingInvitation> {
-  const res = await fetch('/api/super-admin/super-admins/invite', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  const json = await jsonOrThrow<{ data: SuperAdminPendingInvitation }>(res);
+  const json = await appelBff<{ data: SuperAdminPendingInvitation }>('/api/super-admin/super-admins/invite', { method: 'POST', body: payload });
   return json.data;
 }
 
@@ -1305,11 +1169,7 @@ export async function inviteSuperAdmin(payload: {
 export async function resendSuperAdminInvitation(
   invitationId: number,
 ): Promise<SuperAdminPendingInvitation> {
-  const res = await fetch(cheminApi`/api/super-admin/super-admins/invitations/${invitationId}/resend`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-  const json = await jsonOrThrow<{ data: SuperAdminPendingInvitation }>(res);
+  const json = await appelBff<{ data: SuperAdminPendingInvitation }>(cheminApi`/api/super-admin/super-admins/invitations/${invitationId}/resend`, { method: 'POST' });
   return json.data;
 }
 
@@ -1318,24 +1178,20 @@ export async function resendSuperAdminInvitation(
  * d'impersonation fermées, pairs alertés. Motif requis.
  */
 export async function revokePlatformOperator(userId: number, reason: string): Promise<unknown> {
-  const res = await fetch(cheminApi`/api/super-admin/super-admins/${userId}/revoke`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reason }),
-  });
-  return jsonOrThrow<unknown>(res);
+  return appelBff<unknown>(cheminApi`/api/super-admin/super-admins/${userId}/revoke`, { method: 'POST', body: { reason } });
+}
+
+// TCK-3088 — « Changer le niveau » (TCK-3081, ADR-0047 amendé) : UN appel, sans retrait ni nouvelle invitation.
+/** Change le niveau d'un opérateur actif, en place. Motif requis (5 à 500 caractères), step-up. */
+export async function changePlatformOperatorLevel(userId: number, level: PlatformLevel, reason: string): Promise<unknown> {
+  return appelBff<unknown>(cheminApi`/api/super-admin/super-admins/${userId}/level`, { method: 'POST', body: { level, reason } });
 }
 
 /** TCK-367 — annulation d'une invitation de cooptation. */
 export async function revokeSuperAdminInvitation(
   invitationId: number,
 ): Promise<SuperAdminPendingInvitation> {
-  const res = await fetch(cheminApi`/api/super-admin/super-admins/invitations/${invitationId}/revoke`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-  const json = await jsonOrThrow<{ data: SuperAdminPendingInvitation }>(res);
+  const json = await appelBff<{ data: SuperAdminPendingInvitation }>(cheminApi`/api/super-admin/super-admins/invitations/${invitationId}/revoke`, { method: 'POST' });
   return json.data;
 }
 
@@ -1346,7 +1202,13 @@ export async function revokeSuperAdminInvitation(
 // TCK-1270 (P146.05) — déclaré une seule fois, dans `types/agency-upgrade.ts`.
 export type { AgencyUpgradeRequestStatus } from '@/types/agency-upgrade';
 
-export interface AdminAgencyUpgradeRequestRow {
+// TCK-3086 — la file des passages (TCK-3080 § 6) : le demandeur NOMMÉ, l'agence, l'état KYC et l'attente, lus par
+// ligne sans seconde lecture ; le détail, ses propres formes (`submitter` et `agency` y sont plus riches).
+/** L'état KYC de l'agence, dans l'énumération de la liste des agences (`AgencyKycState`). */
+export type EtatKycDuPassage = 'missing' | 'pending' | 'submitted' | 'verified' | 'rejected' | 'expiring';
+
+/** TCK-3086 — la demande telle que la ressource la rend (réponse d'`approve` et de `reject`). */
+export interface AdminAgencyUpgradeRequestBase {
   id: number;
   agency_id: number;
   submitted_by: number;
@@ -1363,30 +1225,53 @@ export interface AdminAgencyUpgradeRequestRow {
   review_comment: string | null;
   created_at: string | null;
   updated_at: string | null;
-  agency?: {
-    id: number;
-    name: string | null;
-    slug: string | null;
-    kind: string | null;
-    status: string | null;
-    /** TCK-1003 — état du dossier KYC de l'agence (détail seulement) ; `null` sans dossier. */
-    kyc_status?: string | null;
-    created_at: string | null;
-  } | null;
-  submitter?: {
-    id: number;
-    first_name: string | null;
-    last_name: string | null;
-    email: string | null;
-  } | null;
 }
 
-export interface AdminAgencyUpgradeRequestDetail extends AdminAgencyUpgradeRequestRow {
+export interface AdminAgencyUpgradeRequestRow extends AdminAgencyUpgradeRequestBase {
+  submitter: { id: number; name: string; city: string | null } | null;
+  agency: { id: number; name: string | null } | null;
+  kyc_state: EtatKycDuPassage;
+  /** `null` pour une demande tranchée : elle n'attend plus. */
+  waiting_days: number | null;
+  /** TCK-3086 — le dossier KYC de l'agence (« Voir le KYC soumis » → `/super-admin/kyc?dossier=<id>`). */
+  kyc_dossier_id: number | null;
+  kyc_submitted_at: string | null;
+}
+
+export interface AdminAgencyUpgradeRequestDetail extends AdminAgencyUpgradeRequestBase {
   /**
    * TCK-601 — les autres agences qui portent le même NINEA / RIB pro (super-admin seulement ;
    * absent sinon). Un signal pour la revue, jamais un refus.
    */
   shared_identifiers?: SharedLegalIdentifiers;
+  agency: {
+    id: number;
+    name: string | null;
+    slug: string | null;
+    kind: string | null;
+    status: string | null;
+    /** TCK-1003 — état du dossier KYC de l'agence ; `null` sans dossier. */
+    kyc_status: string | null;
+    /** TCK-3086 — « KYC vérifié le … par … ». */
+    kyc_reviewed_at?: string | null;
+    kyc_reviewer_name?: string | null;
+    created_at: string | null;
+  } | null;
+  submitter: {
+    id: number;
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
+  /** TCK-3080 — l'offre que l'approbation pose ; `null` si le plan est indisponible (l'approbation serait refusée). */
+  offer: {
+    plan: { code: string; label: string | null };
+    monthly_amount: string;
+    currency: string;
+    starts: 'on_approval';
+  } | null;
+  last_kyc_reminder_at: string | null;
   reviewer: {
     id: number;
     first_name: string | null;
@@ -1412,14 +1297,22 @@ export interface AdminAgencyUpgradeRequestListResponse {
     current_page: number;
     last_page: number;
     per_page: number;
+    /** TCK-3080 — les comptes des deux onglets, quel que soit le filtre. */
+    counts?: { pending: number; decided: number };
   };
 }
 
+/** TCK-3086 — « Décidées » : toutes les issues d'une demande tranchée. */
+export const STATUTS_DECIDES: readonly AgencyUpgradeRequestStatus[] = ['approved', 'rejected', 'revoked'];
+
 export async function fetchAdminAgencyUpgradeRequests(
   params: {
-    status?: AgencyUpgradeRequestStatus | 'all';
+    // TCK-3086 — `decided` : les trois issues (`filter[status]=approved,rejected,revoked`).
+    status?: AgencyUpgradeRequestStatus | 'decided' | 'all';
     submittedFrom?: string;
     submittedTo?: string;
+    // TCK-3086 — « plus ancienne d'abord » pour la file à décider ; défaut inchangé.
+    sort?: 'submitted_at' | '-submitted_at' | '-reviewed_at';
     page?: number;
     perPage?: number;
   } = {},
@@ -1430,173 +1323,114 @@ export async function fetchAdminAgencyUpgradeRequests(
     'id,agency_id,submitted_by,company_legal_name,planned_agents_count,status,submitted_at,reviewed_at,review_comment',
   );
   qs.set('include', 'agency,submitter');
-  qs.set('sort', '-submitted_at');
-  if (params.status && params.status !== 'all') qs.set('filter[status]', params.status);
+  qs.set('sort', params.sort ?? '-submitted_at');
+  if (params.status === 'decided') qs.set('filter[status]', STATUTS_DECIDES.join(','));
+  else if (params.status && params.status !== 'all') qs.set('filter[status]', params.status);
   if (params.submittedFrom) qs.set('filter[submitted_from]', params.submittedFrom);
   if (params.submittedTo) qs.set('filter[submitted_to]', params.submittedTo);
   if (params.page) qs.set('page', String(params.page));
   if (params.perPage) qs.set('per_page', String(params.perPage));
 
-  const res = await fetch(
-    cheminApi`/api/super-admin/agency-upgrade-requests?${qs.toString()}`,
-    { credentials: 'include' },
-  );
-  return jsonOrThrow<AdminAgencyUpgradeRequestListResponse>(res);
+  return appelBff<AdminAgencyUpgradeRequestListResponse>(cheminApi`/api/super-admin/agency-upgrade-requests?${qs.toString()}`);
 }
 
 export async function fetchAdminAgencyUpgradeRequest(
   requestId: number,
 ): Promise<AdminAgencyUpgradeRequestDetail> {
-  const res = await fetch(cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}`, {
-    credentials: 'include',
-  });
-  const json = await jsonOrThrow<{ data: AdminAgencyUpgradeRequestDetail }>(res);
+  const json = await appelBff<{ data: AdminAgencyUpgradeRequestDetail }>(cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}`);
   return json.data;
 }
 
 export async function approveAdminAgencyUpgradeRequest(
   requestId: number,
   comment: string | null,
-): Promise<AdminAgencyUpgradeRequestRow> {
-  const res = await fetch(
-    cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}/approve`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ comment: comment ?? '' }),
-    },
-  );
-  const json = await jsonOrThrow<{ data: AdminAgencyUpgradeRequestRow }>(res);
+): Promise<AdminAgencyUpgradeRequestBase> {
+  const json = await appelBff<{ data: AdminAgencyUpgradeRequestBase }>(cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}/approve`, { method: 'POST', body: { comment: comment ?? '' } });
+  return json.data;
+}
+
+/** TCK-3086 — « Relancer pour le KYC » (TCK-3080) : rend l'instant de la relance. */
+export async function remindKycAdminAgencyUpgradeRequest(requestId: number): Promise<{ last_kyc_reminder_at: string | null }> {
+  const json = await appelBff<{ data: { last_kyc_reminder_at: string | null } }>(cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}/remind-kyc`, { method: 'POST' });
   return json.data;
 }
 
 export async function rejectAdminAgencyUpgradeRequest(
   requestId: number,
   comment: string,
-): Promise<AdminAgencyUpgradeRequestRow> {
-  const res = await fetch(
-    cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}/reject`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ comment }),
-    },
-  );
-  const json = await jsonOrThrow<{ data: AdminAgencyUpgradeRequestRow }>(res);
+): Promise<AdminAgencyUpgradeRequestBase> {
+  const json = await appelBff<{ data: AdminAgencyUpgradeRequestBase }>(cheminApi`/api/super-admin/agency-upgrade-requests/${requestId}/reject`, { method: 'POST', body: { comment } });
   return json.data;
 }
 
 // TCK-2385 (ADR-0076 §12) — la console IA. Aucune de ces routes ne rend ni n'accepte une clé.
 export async function fetchAdminAiRoles(): Promise<AdminAiRolesResponse> {
-  const res = await fetch('/api/super-admin/ai/roles', { credentials: 'include' });
-  return jsonOrThrow<AdminAiRolesResponse>(res);
+  return appelBff<AdminAiRolesResponse>('/api/super-admin/ai/roles');
 }
 
 export async function putAdminAiRole(role: AiModelRole, chain: AiModelLink[], overrideReason?: string): Promise<AdminAiRolesResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/ai/roles/${role}`, {
-    method: 'PUT',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chain, ...(overrideReason ? { override_reason: overrideReason } : {}) }),
-  });
-  return jsonOrThrow<AdminAiRolesResponse>(res);
+  return appelBff<AdminAiRolesResponse>(cheminApi`/api/super-admin/ai/roles/${role}`, { method: 'PUT', body: { chain, ...(overrideReason ? { override_reason: overrideReason } : {}) } });
 }
 
 export async function deleteAdminAiRole(role: AiModelRole): Promise<AdminAiRolesResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/ai/roles/${role}`, { method: 'DELETE', credentials: 'include' });
-  return jsonOrThrow<AdminAiRolesResponse>(res);
+  return appelBff<AdminAiRolesResponse>(cheminApi`/api/super-admin/ai/roles/${role}`, { method: 'DELETE' });
 }
 
 export async function fetchAdminAiUsages(): Promise<AdminAiUsagesResponse> {
-  const res = await fetch('/api/super-admin/ai/usages', { credentials: 'include' });
-  return jsonOrThrow<AdminAiUsagesResponse>(res);
+  return appelBff<AdminAiUsagesResponse>('/api/super-admin/ai/usages');
 }
 
 export async function patchAdminAiUsage(
   key: string,
   payload: { enabled?: boolean; forced_provider?: string | null; forced_model?: string | null; daily_budget_usd?: string | null },
 ): Promise<AdminAiUsagesResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/ai/usages/${key}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AdminAiUsagesResponse>(res);
+  return appelBff<AdminAiUsagesResponse>(cheminApi`/api/super-admin/ai/usages/${key}`, { method: 'PATCH', body: payload });
 }
 
 export async function fetchAdminAiModels(): Promise<AdminAiModelsResponse> {
-  const res = await fetch('/api/super-admin/ai/models', { credentials: 'include' });
-  return jsonOrThrow<AdminAiModelsResponse>(res);
+  return appelBff<AdminAiModelsResponse>('/api/super-admin/ai/models');
 }
 
 export async function postAdminAiModel(payload: AiModelPrices & { provider: string; model: string; active?: boolean }): Promise<AdminAiModelsResponse> {
-  const res = await fetch('/api/super-admin/ai/models', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AdminAiModelsResponse>(res);
+  return appelBff<AdminAiModelsResponse>('/api/super-admin/ai/models', { method: 'POST', body: payload });
 }
 
 export async function patchAdminAiModel(id: number, payload: Partial<AiModelPrices> & { active?: boolean }): Promise<AdminAiModelsResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/ai/models/${id}`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AdminAiModelsResponse>(res);
+  return appelBff<AdminAiModelsResponse>(cheminApi`/api/super-admin/ai/models/${id}`, { method: 'PATCH', body: payload });
 }
 
 /** Efface la ligne qui remplace un modèle de la configuration : le tarif de la configuration s'applique de nouveau. */
 export async function deleteAdminAiModel(id: number): Promise<AdminAiModelsResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/ai/models/${id}`, { method: 'DELETE', credentials: 'include' });
-  return jsonOrThrow<AdminAiModelsResponse>(res);
+  return appelBff<AdminAiModelsResponse>(cheminApi`/api/super-admin/ai/models/${id}`, { method: 'DELETE' });
 }
 
 export async function fetchAdminAiProviders(): Promise<AdminAiProvidersResponse> {
-  const res = await fetch('/api/super-admin/ai/providers', { credentials: 'include' });
-  return jsonOrThrow<AdminAiProvidersResponse>(res);
+  return appelBff<AdminAiProvidersResponse>('/api/super-admin/ai/providers');
 }
 
 export async function testAdminAiProvider(provider: string): Promise<AiProviderTestResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/ai/providers/${provider}/test`, { method: 'POST', credentials: 'include' });
-  return jsonOrThrow<AiProviderTestResponse>(res);
+  return appelBff<AiProviderTestResponse>(cheminApi`/api/super-admin/ai/providers/${provider}/test`, { method: 'POST' });
 }
 
 export async function postAdminAiEvaluation(payload: { role: AiModelRole; provider: string; model: string; max_tokens?: number | null }): Promise<AdminAiEvaluationResponse> {
-  const res = await fetch('/api/super-admin/ai/evaluations', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return jsonOrThrow<AdminAiEvaluationResponse>(res);
+  return appelBff<AdminAiEvaluationResponse>('/api/super-admin/ai/evaluations', { method: 'POST', body: payload });
 }
 
 /** TCK-2459 — la dernière évaluation complète, `null` s'il n'y en a jamais eu. */
 export async function fetchAdminAiEvaluationSuite(): Promise<AdminAiEvaluationSuiteResponse> {
-  const res = await fetch('/api/super-admin/ai/evaluations/suite', { credentials: 'include' });
-  return jsonOrThrow<AdminAiEvaluationSuiteResponse>(res);
+  return appelBff<AdminAiEvaluationSuiteResponse>('/api/super-admin/ai/evaluations/suite');
 }
 
 /** TCK-2459 — lance l'évaluation complète : de vrais appels, à la charge du compte. */
 export async function postAdminAiEvaluationSuite(): Promise<AdminAiEvaluationResponse> {
-  const res = await fetch('/api/super-admin/ai/evaluations/suite', { method: 'POST', credentials: 'include' });
-  return jsonOrThrow<AdminAiEvaluationResponse>(res);
+  return appelBff<AdminAiEvaluationResponse>('/api/super-admin/ai/evaluations/suite', { method: 'POST' });
 }
 
 export async function fetchAdminAiEvaluation(id: number): Promise<AdminAiEvaluationResponse> {
-  const res = await fetch(cheminApi`/api/super-admin/ai/evaluations/${id}`, { credentials: 'include' });
-  return jsonOrThrow<AdminAiEvaluationResponse>(res);
+  return appelBff<AdminAiEvaluationResponse>(cheminApi`/api/super-admin/ai/evaluations/${id}`);
 }
 
 export async function fetchAdminAiDashboard(from: string, to: string): Promise<AdminAiDashboardResponse> {
   const qs = new URLSearchParams({ from, to });
-  const res = await fetch(cheminApi`/api/super-admin/ai/dashboard${requete(qs)}`, { credentials: 'include' });
-  return jsonOrThrow<AdminAiDashboardResponse>(res);
+  return appelBff<AdminAiDashboardResponse>(cheminApi`/api/super-admin/ai/dashboard${requete(qs)}`);
 }

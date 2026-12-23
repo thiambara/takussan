@@ -1,0 +1,31 @@
+{
+ "page": "console-f12-publication",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "Aperçu : une prête, une à compléter",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Confirmation",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Récapitulatif",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Réservé (support)",
+   "sansBureau": null
+  }
+ ]
+}

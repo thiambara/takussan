@@ -32,7 +32,8 @@ const relais: Array<{ nom: string; handler: Handler; url: string; cookie: string
   { nom: 'super-admin', handler: superAdmin.POST as Handler, url: '/api/super-admin/privacy-requests/3', cookie: 'auth_token=1|abc', path: ['privacy-requests', '3'], amont: /\/api\/admin\/privacy-requests\/3$/ },
   { nom: 'agencies', handler: agencies.POST as Handler, url: '/api/agencies/5/kyc/documents', cookie: 'auth_token=1|abc', path: ['5', 'kyc', 'documents'], amont: /\/api\/agencies\/5\/kyc\/documents$/ },
   { nom: 'admin-users', handler: adminUsers.POST as Handler, url: '/api/admin-users/7', cookie: 'auth_token=1|abc', path: ['7'], amont: /\/api\/users\/7$/ },
-  { nom: 'super-admin-properties', handler: superAdminProperties.POST as Handler, url: '/api/super-admin-properties/12', cookie: 'auth_token=1|abc', path: ['12'], amont: /\/api\/properties\/12$/ },
+  // TCK-3053 — le catalogue de la console lit et écrit par `/api/admin/properties`, plus par la route d'agence.
+  { nom: 'super-admin-properties', handler: superAdminProperties.POST as Handler, url: '/api/super-admin-properties/12/withdraw', cookie: 'auth_token=1|abc', path: ['12', 'withdraw'], amont: /\/api\/admin\/properties\/12\/withdraw$/ },
   { nom: 'announcements', handler: announcements.POST as Handler, url: '/api/announcements/3/dismiss', cookie: 'auth_token=1|abc', path: ['3', 'dismiss'], amont: /\/api\/announcements\/3\/dismiss$/ },
   { nom: 'impersonation/proxy', handler: impersonationProxy.POST as Handler, url: '/api/impersonation/proxy/properties/12', cookie: 'impersonation_token=imp|xyz', path: ['properties', '12'], amont: /\/api\/properties\/12$/ },
 ];

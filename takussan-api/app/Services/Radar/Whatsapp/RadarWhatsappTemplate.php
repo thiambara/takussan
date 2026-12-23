@@ -38,7 +38,8 @@ final class RadarWhatsappTemplate
         $rank = 0;
 
         return (string) preg_replace_callback(
-            ConsentMessageComposer::PLACEHOLDER,
+            // TCK-3063 — la relance de réclamation a ses propres marqueurs (le lien, l'échéance), dans l'ordre de ses paramètres.
+            $version === ConsentMessageComposer::CLAIM_REMINDER_VERSION ? ConsentMessageComposer::CLAIM_REMINDER_PLACEHOLDER : ConsentMessageComposer::PLACEHOLDER,
             function () use (&$rank): string {
                 $rank++;
 

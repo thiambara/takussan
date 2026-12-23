@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
 import { fetchRadarActivationReminder, markRadarActivationReminderSent, radarKeys } from '@/lib/queries/radar';
 import { withIntl } from '@/test/intl';
+// TCK-3037 — les actions de ces écrans se jugent par le geste de l'opérateur : un `super_admin` les porte toutes.
+import { PlatformAbilitiesProvider } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { SUPER_ADMIN } from '@/test/habilitations';
 import type { RadarActivationReminder } from '@/types/radar';
 import { RelanceActivation } from '../RelanceActivation';
 import { relance, SANS_RELANCE, TEXTE_ACTIVATION } from './mocks';
@@ -19,9 +22,9 @@ function monter(apercu: RadarActivationReminder, { mienne = true, desactive = fa
   vi.mocked(fetchRadarActivationReminder).mockResolvedValue({ data: apercu });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const rendu = render(withIntl(
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClient}><PlatformAbilitiesProvider value={SUPER_ADMIN}>
       <RelanceActivation advertiserId={7} mienne={mienne} desactive={desactive} />
-    </QueryClientProvider>,
+    </PlatformAbilitiesProvider></QueryClientProvider>,
   ));
   return { ...rendu, queryClient, utilisateur: userEvent.setup() };
 }

@@ -1,26 +1,15 @@
 import { render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { withIntl } from '@/test/intl';
 import type { PlatformPayout } from '@/types/super-admin';
 
 /**
  * TCK-2320 (P39.07) — un reversement de la plateforme déjà versé dont une ligne a été remboursée
- * depuis est signalé à la console : une pastille dans la liste, et les références dans le détail.
- * Aucun montant : la compensation n'est pas décidée.
+ * depuis est signalé : une pastille dans la liste (`PayoutTable`, console d'agence). Aucun montant :
+ * la compensation n'est pas décidée. TCK-3044 : le cas de la console (pastille et références dans le
+ * panneau) vit dans `admin/super/reversements/__tests__/reversements.test.tsx`.
  */
-const API = vi.hoisted(() => ({
-  fetchAdminPlatformPayout: vi.fn(),
-  approveAdminPlatformPayout: vi.fn(),
-  markAdminPlatformPayoutPaid: vi.fn(),
-  cancelAdminPlatformPayout: vi.fn(),
-}));
-vi.mock('@/lib/queries/super-admin', () => API);
-vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ user: { id: 3 } }) }));
-vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ add: vi.fn() }) }));
-
-import { PayoutDetailPanel } from '../PayoutDetailPanel';
 import { PayoutTable } from '../PayoutTable';
 
 const VERSE: PlatformPayout = {
@@ -46,29 +35,9 @@ const VERSE: PlatformPayout = {
 };
 
 describe('Reversement remboursé depuis son versement', () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
-  });
-
   it('la liste porte une pastille sur le seul reversement signalé', () => {
     render(withIntl(<PayoutTable payouts={[VERSE, { ...VERSE, id: 8, refunded_since_paid: [] }]} />));
 
     expect(screen.getAllByText('Remboursé depuis')).toHaveLength(1);
-  });
-
-  it('le détail cite les références, sans montant', async () => {
-    API.fetchAdminPlatformPayout.mockResolvedValue({ data: VERSE });
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      withIntl(
-        <QueryClientProvider client={client}>
-          <PayoutDetailPanel payoutId={7} onClose={vi.fn()} />
-        </QueryClientProvider>,
-      ),
-    );
-
-    const avis = await screen.findByRole('status');
-    expect(avis).toHaveTextContent('2 lignes ont été remboursées depuis le versement : LPY-AAA, BPY-BBB.');
-    expect(avis).toHaveTextContent("Aucun montant n'est retenu automatiquement.");
   });
 });

@@ -22,8 +22,15 @@ import { withIntl } from '@/test/intl';
 
 const RACINE = process.cwd();
 
+/**
+ * Lot fidélité 5 (ADR-0142) — la hauteur maximale passe par le jeton `--spacing-hauteur-max-dialogue` (la console
+ * le redéfinit) : la feuille de test déclare sa valeur PAR DÉFAUT, lue dans `globals.css`.
+ */
+const GLOBALS = fs.readFileSync(path.join(RACINE, 'src/app/globals.css'), 'utf8');
+const HAUTEUR_MAX = /--spacing-hauteur-max-dialogue:\s*([^;]+);/.exec(GLOBALS)?.[1]?.trim();
+
 async function cssCompile(classes: string[]): Promise<string> {
-  const compilateur = await compile('@import "tailwindcss";', {
+  const compilateur = await compile(`@import "tailwindcss";\n@theme { --spacing-hauteur-max-dialogue: ${HAUTEUR_MAX}; }`, {
     base: RACINE,
     loadStylesheet: async () => {
       const p = path.join(RACINE, 'node_modules/tailwindcss/index.css');
@@ -50,7 +57,9 @@ describe('DialogContent — hauteur bornée à l’écran', () => {
     expect(popup).not.toBeNull();
 
     const css = await cssCompile(popup!.className.split(/\s+/));
-    expect(css, 'aucune hauteur maximale compilée').toMatch(/max-height\s*:\s*calc\(100dvh - var\(--spacing\) \* 8\)/);
+    // La première valeur du jeton (`@theme`, hors de la console) est la classe d'avant.
+    expect(HAUTEUR_MAX, 'jeton de hauteur absent de globals.css').toBe('calc(100dvh - var(--spacing) * 8)');
+    expect(css, 'aucune hauteur maximale compilée').toMatch(/max-height\s*:\s*var\(--spacing-hauteur-max-dialogue\)/);
     expect(css, 'aucun défilement vertical compilé').toMatch(/overflow-y\s*:\s*auto/);
   });
 });

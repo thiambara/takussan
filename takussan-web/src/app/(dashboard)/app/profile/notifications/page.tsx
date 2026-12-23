@@ -15,14 +15,14 @@ export async function generateMetadata(): Promise<Metadata> {
  * titre au bureau à droite du sommaire, au téléphone l'en-tête de détail et sa flèche unique.
  *
  * TCK-2864 — l'écran ne montre que les événements que la persona de la coque reçoit (catalogue de
- * l'API). Le super-admin (`plateforme`) voit tout : la table de l'API ne lui en attribue presque
- * aucun, et un écran vide ne lui dirait rien de vrai.
+ * l'API). Le super-admin a la persona de son profil actif (TCK-3091, ADR-0144 § 4), `client` sans profil
+ * d'agence, comme tout compte.
  */
 export default async function ProfileNotificationsPage() {
   const persona = personaDuProfil(await faitsDuSommaire());
   return (
     <SectionDuProfil section="notifications">
-      <NotificationPreferencesMatrix persona={persona === 'plateforme' ? null : persona} />
+      <NotificationPreferencesMatrix persona={persona} />
     </SectionDuProfil>
   );
 }

@@ -17,7 +17,7 @@ import {
  * chemins vivent sous `/app/agency` (ADR-0064 §1) ; aucune exigence n'a bougé.
  *
  * Chaque propriété est écrite pour rougir sur la régression qu'elle garde : une ligne qui perd son
- * exigence `standard`, un super-admin qui cesse de tout ouvrir, un « je ne sais pas » lu comme « oui ».
+ * exigence `standard`, un super-admin dont le rôle rouvrirait tout, un « je ne sais pas » lu comme « oui ».
  */
 const SOLO: ContexteAdmin = {
   roles: ['agency_admin', 'owner', 'customer'],
@@ -91,8 +91,8 @@ describe('PAGES_ADMIN', () => {
   // TCK-648 (ADR-0064 §1) — les deux pages du super-admin ont quitté la table : l'éditeur de la
   // table `settings` (supprimé depuis, TCK-651), la liste transverse des biens à
   // `/super-admin/properties`. Plus aucune ligne de la table n'exige `super_admin`.
-  it("ne porte plus aucune page du super-admin (TCK-648)", () => {
-    expect(PAGES_ADMIN.filter((p) => p.exige.role === 'super_admin')).toEqual([]);
+  it("ne porte que des pages d'admin d'agence (TCK-648, ADR-0144)", () => {
+    expect(PAGES_ADMIN.filter((p) => p.exige.role !== 'admin')).toEqual([]);
   });
 });
 
@@ -111,7 +111,7 @@ describe('pageAccessible / accesDepuis', () => {
     expect(accesDepuis(SOLO)).toEqual({ chemins: PAGES_DU_SOLO, espaceIndividuel: true });
   });
 
-  it("un admin standard garde toutes les pages d'admin, sauf celles du super-admin", () => {
+  it("un admin standard garde toutes les pages d'admin", () => {
     const acces = accesDepuis(STANDARD);
     expect(acces.chemins).toEqual(
       PAGES_ADMIN.filter((p) => p.exige.role === 'admin').map((p) => p.chemin),
@@ -119,11 +119,11 @@ describe('pageAccessible / accesDepuis', () => {
     expect(acces.espaceIndividuel).toBe(false);
   });
 
-  it('le super-admin ouvre tout, même rattaché à une agence individual (comme AgencyKindGuard)', () => {
-    expect(accesDepuis(SUPER_ADMIN).chemins).toEqual(PAGES_ADMIN.map((p) => p.chemin));
-    const dansUnSolo = accesDepuis({ ...SUPER_ADMIN, agence: { kind: 'individual' } });
-    expect(dansUnSolo.chemins).toEqual(PAGES_ADMIN.map((p) => p.chemin));
-    expect(dansUnSolo.espaceIndividuel).toBe(false);
+  // ADR-0144 § 4 — le rôle n'ouvre plus rien : sans profil d'admin aucune page, avec, celles de l'admin.
+  it('le super-admin a les pages de son profil, ni plus ni moins', () => {
+    expect(accesDepuis(SUPER_ADMIN).chemins).toEqual([]);
+    expect(accesDepuis({ ...SOLO, roles: [...SOLO.roles, 'super_admin'] })).toEqual(accesDepuis(SOLO));
+    expect(accesDepuis({ ...STANDARD, roles: [...STANDARD.roles, 'super_admin'] })).toEqual(accesDepuis(STANDARD));
   });
 
   it('kind inconnu : les pages « standard » sont refusées (fail-closed)', () => {

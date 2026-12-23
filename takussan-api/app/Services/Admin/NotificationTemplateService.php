@@ -38,6 +38,9 @@ class NotificationTemplateService
             'placeholders' => $definition['placeholders'],
             'sample_data' => $definition['sample_data'],
             'is_active' => (bool) ($rows->first()?->is_active ?? true),
+            // TCK-3058 — « Texte personnalisé » : un gabarit ACTIF existe pour ce couple, celui que
+            // `renderActive()` préfère à `lang/`. `is_active` seul ne le dit pas : il vaut `true` sans ligne.
+            'customized' => $rows->contains(fn (NotificationTemplate $row) => (bool) $row->is_active),
             'templates' => collect(self::LOCALES)
                 ->mapWithKeys(fn (string $locale) => [
                     $locale => [
@@ -104,11 +107,27 @@ class NotificationTemplateService
         return $this->get($event, $channel);
     }
 
-    public function preview(string $event, string $channel, string $locale, array $sampleData = []): array
+    /**
+     * TCK-3058 — `$draft` porte la SAISIE de l'éditeur (`subject`, `body`, chacun facultatif) : une clé présente est
+     * rendue à la place de la version enregistrée, une clé absente laisse la version enregistrée. Rien n'est écrit :
+     * l'aperçu montre ce que `renderActive()` enverrait si l'on enregistrait maintenant.
+     *
+     * @param  array{subject?: ?string, body?: ?string}  $draft
+     */
+    public function preview(string $event, string $channel, string $locale, array $sampleData = [], array $draft = []): array
     {
         $detail = $this->get($event, $channel);
         $data = array_replace_recursive($detail['sample_data'], $sampleData);
         $template = $detail['templates'][$locale] ?? $detail['templates']['fr'];
+        foreach (['subject', 'body'] as $field) {
+            if (array_key_exists($field, $draft)) {
+                $template[$field] = (string) ($draft[$field] ?? '');
+            }
+        }
+        if ($draft !== []) {
+            // Les bornes de l'enregistrement (variables connues, SMS ≤ 960) : l'erreur se lit sous le champ dès la saisie.
+            $this->checkTemplate($event, $channel, $locale, $template);
+        }
 
         return [
             'event' => $event,
@@ -153,19 +172,25 @@ class NotificationTemplateService
         if (! isset($templates['fr']['body']) || trim((string) $templates['fr']['body']) === '') {
             throw ValidationException::withMessages(['templates.fr.body' => 'required']);
         }
-        $allowed = EditableNotificationEvents::get($event)['placeholders'];
         foreach ($templates as $locale => $template) {
-            foreach (['subject', 'body'] as $field) {
-                $content = (string) ($template[$field] ?? '');
-                preg_match_all('/{{\s*([a-zA-Z0-9_.]+)\s*}}/', $content, $matches);
-                foreach ($matches[1] ?? [] as $placeholder) {
-                    if (! in_array($placeholder, $allowed, true)) {
-                        throw ValidationException::withMessages(["templates.{$locale}.{$field}" => "unknown_placeholder:{$placeholder}"]);
-                    }
+            $this->checkTemplate($event, $channel, (string) $locale, (array) $template);
+        }
+    }
+
+    /** Les bornes d'une langue d'un gabarit, communes à l'enregistrement et à l'aperçu de la saisie (TCK-3058). */
+    private function checkTemplate(string $event, string $channel, string $locale, array $template): void
+    {
+        $allowed = EditableNotificationEvents::get($event)['placeholders'];
+        foreach (['subject', 'body'] as $field) {
+            $content = (string) ($template[$field] ?? '');
+            preg_match_all('/{{\s*([a-zA-Z0-9_.]+)\s*}}/', $content, $matches);
+            foreach ($matches[1] ?? [] as $placeholder) {
+                if (! in_array($placeholder, $allowed, true)) {
+                    throw ValidationException::withMessages(["templates.{$locale}.{$field}" => "unknown_placeholder:{$placeholder}"]);
                 }
-                if ($channel === 'sms' && $field === 'body' && mb_strlen($content) > 960) {
-                    throw ValidationException::withMessages(["templates.{$locale}.body" => 'sms_too_long']);
-                }
+            }
+            if ($channel === 'sms' && $field === 'body' && mb_strlen($content) > 960) {
+                throw ValidationException::withMessages(["templates.{$locale}.body" => 'sms_too_long']);
             }
         }
     }

@@ -50,7 +50,7 @@ describe('canReplyToReview', () => {
     ).toBe(false);
   });
 
-  it('returns true for super_admin regardless of ownership', () => {
+  it('le rôle super_admin seul n\'ouvre pas la réponse hors de la console (TCK-3090, ADR-0144)', () => {
     expect(
       canReplyToReview({
         userId: 1,
@@ -59,19 +59,7 @@ describe('canReplyToReview', () => {
         ownerId: 99,
         propertyAgencyId: 42,
       }),
-    ).toBe(true);
-  });
-
-  it('returns true for super_admin regardless of ownership (matches backend reply policy)', () => {
-    expect(
-      canReplyToReview({
-        userId: 2,
-        userRoles: ['super_admin'],
-        userAgencyId: null,
-        ownerId: 99,
-        propertyAgencyId: 42,
-      }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it('returns true for agency_admin whose agency matches the listing', () => {

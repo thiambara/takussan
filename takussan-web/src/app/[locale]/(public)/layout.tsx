@@ -10,17 +10,19 @@ import { BarreDOngletsPublique } from '@/components/navigation-publique/BarreDOn
 import { ToastProvider, Toaster } from '@/components/ui/toast';
 import { RetenirArrivee } from '@/components/shared/RetenirArrivee';
 import { EnregistrerServiceWorker } from '@/components/shared/EnregistrerServiceWorker';
-import { isLocale, type Locale } from '@/i18n/config';
+// Core Web Vitals des visiteurs, sans identifiant (TCK-3025, ADR-0141 § 6).
+import { SignauxWebDesVisiteurs } from '@/components/shared/SignauxWebDesVisiteurs';
+import { isLocale } from '@/i18n/config';
 import { DonneesStructurees } from '@/lib/jsonld';
 import { jsonLdOrganisation, jsonLdSiteWeb } from '@/lib/jsonld-site';
+// `og:locale` de chaque langue servie (TCK-759) — partagé avec les fiches et profils (TCK-3023).
+import { LOCALE_OPEN_GRAPH } from '@/lib/partage/locale-open-graph';
+// Mesure d'audience sans cookie (TCK-3024, ADR-0141 § 6) — clés d'exécution du serveur, absentes = rien.
+import { MesureAudience } from '@/components/shared/MesureAudience';
+import { configurationMesureAudience } from '@/lib/mesure-audience/configuration';
+import { origineSite } from '@/lib/alternates';
 
 type LocaleParams = { readonly params: Promise<{ locale: string }> };
-
-/**
- * `og:locale` de chaque langue servie (TCK-759). Le site sert le Sénégal : `fr_SN` et `wo_SN` ;
- * l'anglais n'y a pas de variante d'usage, d'où `en_US`.
- */
-const LOCALE_OPEN_GRAPH: Record<Locale, string> = { fr: 'fr_SN', en: 'en_US', wo: 'wo_SN' };
 
 /**
  * Public route group layout.
@@ -91,6 +93,7 @@ export default async function PublicLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
+  const mesure = configurationMesureAudience();
 
   return (
     <IntlProvider messages={await messagesPour('[locale]/(public)')}>
@@ -105,6 +108,11 @@ export default async function PublicLayout({
       <DonneesStructurees donnees={jsonLdSiteWeb(locale)} />
       <RetenirArrivee />
       <EnregistrerServiceWorker />
+      <SignauxWebDesVisiteurs />
+      {/* TCK-3024 — le composant décide page par page : jamais sous une page à jeton ni hors du groupe. */}
+      {mesure && (
+        <MesureAudience src={mesure.src} siteId={mesure.siteId} domaine={new URL(origineSite()).hostname} />
+      )}
       <ToastProvider>
         <CompareProvider>
           {children}

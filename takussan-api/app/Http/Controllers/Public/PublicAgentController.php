@@ -18,6 +18,7 @@ use App\Services\Lead\ContactLeadService;
 use App\Services\Public\AgentDirectoryFacts;
 use App\Services\Public\AgentPublic;
 use App\Services\Public\PublicProfileFacts;
+use App\Services\Seo\DatesDeProfil;
 use App\Support\CaseInsensitive;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -175,10 +176,12 @@ class PublicAgentController extends Controller
         $agences = PublicProfileFacts::agences($ids);
         $avis = PublicProfileFacts::avis(User::class, $ids);
         $roles = PublicProfileFacts::rolesPublics($ids);
+        // TCK-3021 — le `<lastmod>` du sitemap, tiré du portefeuille et JAMAIS de `users.updated_at` (cf. `DatesDeProfil`).
+        $datesDuPortefeuille = DatesDeProfil::duPortefeuille('user_id', $ids);
 
         $quartiers = AgentDirectoryFacts::quartiers($agents->getCollection()->flatMap(fn (User $u) => $u->agentProfiles));
 
-        $data = $agents->getCollection()->map(function (User $agent) use ($portefeuilles, $agences, $avis, $roles, $quartiers) {
+        $data = $agents->getCollection()->map(function (User $agent) use ($portefeuilles, $agences, $avis, $roles, $quartiers, $datesDuPortefeuille) {
             $id = (int) $agent->id;
             $portefeuille = $portefeuilles[$id];
             $agence = $agences[$id] ?? null;
@@ -225,6 +228,7 @@ class PublicAgentController extends Controller
                 'rent_count' => $portefeuille['rent_count'],
                 'sale_count' => $portefeuille['sale_count'],
                 'reviews' => $avis[$id],
+                'updated_at' => DatesDeProfil::iso($datesDuPortefeuille[$id] ?? null),
                 // TCK-2518 — langues (codes), quartiers (identifiants et noms du référentiel) et délai
                 // de réponse du profil d'agent retenu ; `[]` / `null` sans profil.
                 ...AgentDirectoryFacts::pour($profil, $quartiers),

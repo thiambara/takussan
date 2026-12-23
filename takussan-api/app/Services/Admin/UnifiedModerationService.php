@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Exceptions\ApiError;
+use App\Http\Resources\Bases\BaseResource;
 use App\Models\Agency;
 use App\Models\DuplicateSuspicion;
 use App\Models\Enums\PropertyStatus;
@@ -22,6 +23,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Spatie\Activitylog\Models\Activity;
 use Throwable;
 
 class UnifiedModerationService
@@ -31,7 +33,169 @@ class UnifiedModerationService
     public function __construct(
         private readonly PropertyModerationService $propertyModeration,
         private readonly ReviewModerationService $reviewModeration,
+        private readonly ModerationDossierPresenter $dossierPresenter,
     ) {}
+
+    /** TCK-3050 — un dossier est EN RETARD quand sa plus ancienne source ouverte a plus de 7 jours. */
+    public const OVERDUE_DAYS = 7;
+
+    public const DOSSIER_SORTS = ['oldest', '-oldest', 'flagged', 'suspicious'];
+
+    /** Le filtre « Source » de l'onglet Biens : la colonne de compte qui le porte. */
+    private const SOURCE_COUNT_COLUMNS = [
+        'pending_review' => 'pending_review_count',
+        'report' => 'reports_count',
+        'duplicate' => 'duplicates_count',
+    ];
+
+    /**
+     * TCK-3050 — la file en DOSSIERS : un par objet jugé (un bien, toutes ses sources ouvertes ; un
+     * avis). Le regroupement se fait en SQL sur l'union des sources : une requête pour la page, une
+     * pour ses sources, puis l'hydratation en lots ({@see ModerationDossierPresenter}).
+     *
+     * @param  array<string,mixed>  $filters
+     */
+    public function paginateDossiers(array $filters = [], string $sort = 'oldest', int $perPage = 20): LengthAwarePaginator
+    {
+        $query = $this->dossierQuery($filters);
+
+        match ($sort) {
+            '-oldest' => $query->orderByDesc('oldest_at'),
+            'flagged' => $query->orderByRaw('(reports_count > 0 OR review_reported) DESC')->orderBy('oldest_at'),
+            'suspicious' => $query->orderByDesc('suspicious')->orderBy('oldest_at'),
+            default => $query->orderBy('oldest_at'),
+        };
+
+        $paginator = $query->orderBy('type')->orderBy('subject_id')->paginate(max(1, min($perPage, 100)));
+        $rows = $paginator->getCollection();
+
+        $propertyIds = $rows->where('type', 'property')->pluck('subject_id')->all();
+        $reviewIds = $rows->where('type', 'review')->pluck('subject_id')->all();
+        $sources = $rows->isEmpty() ? collect() : DB::query()->fromSub($this->unionQuery(), 'moderation_items')
+            ->where(fn (Builder $w) => $w
+                ->where(fn (Builder $p) => $p->where('type', 'property')->whereIn('subject_id', $propertyIds ?: [0]))
+                ->orWhere(fn (Builder $r) => $r->where('type', 'review')->whereIn('subject_id', $reviewIds ?: [0])))
+            ->orderBy('reported_at')
+            ->orderBy('source_id')
+            ->get();
+
+        $paginator->setCollection($this->dossierPresenter->present($rows, $sources));
+
+        return $paginator;
+    }
+
+    /**
+     * TCK-3050 — les compteurs de la file de dossiers : `counts` par onglet (tous les filtres sauf
+     * l'onglet lui-même, pour que chaque onglet porte son compte), `overdue` sur la file filtrée
+     * ENTIÈRE (pas la page), et la dernière décision lue au journal.
+     *
+     * @param  array<string,mixed>  $filters
+     * @return array{counts:array{property:int,review:int},overdue:int,last_decision:array<string,mixed>|null}
+     */
+    public function dossierMeta(array $filters = []): array
+    {
+        return [
+            'counts' => $this->countDossiers($filters),
+            'overdue' => $this->dossierQuery($filters)
+                ->where('oldest_at', '<', now()->subDays(self::OVERDUE_DAYS))
+                ->count(),
+            'last_decision' => $this->lastDecision(),
+        ];
+    }
+
+    /**
+     * TCK-3050 — le nombre de DOSSIERS par onglet, sous les filtres donnés (l'onglet `type` mis à
+     * part). Le calcul que l'accueil de la console (TCK-3038, file `moderation`) lit.
+     *
+     * @param  array<string,mixed>  $filters
+     * @return array{property:int,review:int}
+     */
+    public function countDossiers(array $filters = []): array
+    {
+        $counts = $this->dossierQuery($filters, byType: false)
+            ->reorder()
+            ->select('type')
+            ->selectRaw('COUNT(*) as aggregate')
+            ->groupBy('type')
+            ->pluck('aggregate', 'type');
+
+        return [
+            'property' => (int) ($counts['property'] ?? 0),
+            'review' => (int) ($counts['review'] ?? 0),
+        ];
+    }
+
+    /** TCK-3038 — le signalement le plus ancien de la file (le « plus ancien » de la file `moderation` de l'accueil). */
+    public function oldestDossierAt(): ?string
+    {
+        $oldest = $this->dossierQuery([], byType: false)->reorder()->min('oldest_at');
+
+        return $oldest === null ? null : (string) $oldest;
+    }
+
+    /**
+     * Les dossiers de la file : l'union des sources, groupée par objet jugé, puis filtrée.
+     * `filter[source]` ne porte que sur les biens, `filter[status]` que sur les avis : chacun est le
+     * filtre d'un onglet et laisse passer l'autre type.
+     *
+     * @param  array<string,mixed>  $filters
+     */
+    private function dossierQuery(array $filters, bool $byType = true): Builder
+    {
+        $grouped = DB::query()->fromSub($this->unionQuery(), 'moderation_items')
+            ->select('type', 'subject_id')
+            ->selectRaw('MIN(reported_at) as oldest_at')
+            ->selectRaw('MAX(agency_id) as agency_id')
+            ->selectRaw("COUNT(*) FILTER (WHERE source_type = 'property') as pending_review_count")
+            ->selectRaw("COUNT(*) FILTER (WHERE source_type = 'property_report') as reports_count")
+            ->selectRaw("COUNT(*) FILTER (WHERE source_type = 'suspected_duplicate') as duplicates_count")
+            ->selectRaw("BOOL_OR(source_type = 'review' AND status = 'flagged') as review_reported")
+            ->selectRaw("BOOL_OR(source_type = 'review' AND status = 'pending') as review_pending")
+            ->selectRaw('BOOL_OR(suspicious) as suspicious')
+            ->groupBy('type', 'subject_id');
+
+        $query = DB::query()->fromSub($grouped, 'dossiers');
+
+        if ($byType && ($type = $filters['type'] ?? null)) {
+            $query->where('type', $type);
+        }
+
+        if ($agencyId = $filters['agency_id'] ?? null) {
+            $query->where('agency_id', (int) $agencyId);
+        }
+
+        if ($column = self::SOURCE_COUNT_COLUMNS[$filters['source'] ?? ''] ?? null) {
+            $query->where(fn (Builder $w) => $w->where('type', '<>', 'property')->orWhere($column, '>', 0));
+        }
+
+        if ($status = $filters['status'] ?? null) {
+            $column = $status === 'flagged' ? 'review_reported' : 'review_pending';
+            $query->where(fn (Builder $w) => $w->where('type', '<>', 'review')->orWhere($column, true));
+        }
+
+        return $query;
+    }
+
+    /** @return array{by:array{id:int,name:string}|null,at:string|null}|null */
+    private function lastDecision(): ?array
+    {
+        $activity = Activity::query()
+            ->where('event', 'super_admin_moderation_decision')
+            ->latest('id')
+            ->with('causer')
+            ->first();
+
+        if ($activity === null) {
+            return null;
+        }
+
+        $causer = $activity->causer;
+
+        return [
+            'by' => $causer instanceof User ? ['id' => $causer->id, 'name' => $causer->nameWithoutContact()] : null,
+            'at' => BaseResource::instantOnWire($activity->created_at),
+        ];
+    }
 
     /**
      * TCK-597 (ADR-0054 §6) — un avis est SUSPECT quand l'un de ces faits se mesure à la lecture :
@@ -39,17 +203,35 @@ class UnifiedModerationService
      * avant le dépôt), une empreinte d'adresse partagée avec un autre auteur sur le même sujet. Le
      * drapeau sert au TRI de la file ; il ne déclenche rien.
      */
-    public const SUSPICIOUS_REVIEW_SQL = <<<'SQL'
+    public const SUSPICIOUS_BURST_SQL = <<<'SQL'
         (SELECT COUNT(*) FROM reviews rb
             WHERE rb.reviewable_type = r.reviewable_type AND rb.reviewable_id = r.reviewable_id
               AND rb.deleted_at IS NULL
               AND rb.created_at BETWEEN r.created_at - INTERVAL '24 hours' AND r.created_at + INTERVAL '24 hours') >= 3
-        OR EXISTS (SELECT 1 FROM users ua WHERE ua.id = r.author_id AND ua.created_at > r.created_at - INTERVAL '7 days')
-        OR EXISTS (SELECT 1 FROM reviews ri
+        SQL;
+
+    public const SUSPICIOUS_NEW_ACCOUNT_SQL = <<<'SQL'
+        EXISTS (SELECT 1 FROM users ua WHERE ua.id = r.author_id AND ua.created_at > r.created_at - INTERVAL '7 days')
+        SQL;
+
+    public const SUSPICIOUS_SHARED_IP_SQL = <<<'SQL'
+        EXISTS (SELECT 1 FROM reviews ri
             WHERE ri.reviewable_type = r.reviewable_type AND ri.reviewable_id = r.reviewable_id
               AND ri.author_id <> r.author_id AND ri.deleted_at IS NULL
               AND r.metadata->>'ip_hash' IS NOT NULL AND ri.metadata->>'ip_hash' = r.metadata->>'ip_hash')
         SQL;
+
+    /**
+     * TCK-3050 — les trois faits, un par code, pour que le dossier d'un avis dise LEQUEL le rend
+     * suspect (`suspicious.signals`). Le drapeau de la file en est la disjonction.
+     */
+    public const SUSPICIOUS_SIGNALS = [
+        'burst' => self::SUSPICIOUS_BURST_SQL,
+        'new_account' => self::SUSPICIOUS_NEW_ACCOUNT_SQL,
+        'shared_ip' => self::SUSPICIOUS_SHARED_IP_SQL,
+    ];
+
+    public const SUSPICIOUS_REVIEW_SQL = '('.self::SUSPICIOUS_BURST_SQL.') OR ('.self::SUSPICIOUS_NEW_ACCOUNT_SQL.') OR ('.self::SUSPICIOUS_SHARED_IP_SQL.')';
 
     /**
      * @param  array<string,mixed>  $filters
@@ -172,7 +354,10 @@ class UnifiedModerationService
     {
         return DB::transaction(function () use ($queueId, $sourceType, $sourceId, $actor, $decision, $reason, $reasonCode): array {
             abort_code_unless($this->lockSource($sourceType, $sourceId), 409, 'moderation.already_decided');
-            $this->assertNotClaimedByOther($queueId, $actor);
+            [$subjectType, $subjectId] = $this->subjectOf($sourceType, $sourceId);
+            $dossierKey = self::dossierKey($subjectType, $subjectId);
+            $this->assertNotClaimedByOther([$queueId, $dossierKey], $actor);
+            $openBefore = $this->openSourceKeysOf($subjectType, $subjectId);
 
             $subject = match ($sourceType) {
                 'property' => $this->decideProperty(Property::findOrFail($sourceId), $actor, $decision, $reason ?? $reasonCode),
@@ -181,7 +366,14 @@ class UnifiedModerationService
                 'suspected_duplicate' => $this->propertyModeration->resolveDuplicate(DuplicateSuspicion::findOrFail($sourceId), $actor, $decision, $reason, $reasonCode),
             };
 
-            ModerationClaim::query()->where('item_key', $queueId)->delete();
+            // TCK-3050 — une décision vaut pour l'OBJET : ce qu'elle a fermé, la source décidée et
+            // les sources sœurs, se lit en comparant les sources ouvertes avant et après.
+            $openAfter = $this->openSourceKeysOf($subjectType, $subjectId);
+            $closed = array_values(array_unique([$queueId, ...array_diff($openBefore, $openAfter)]));
+
+            ModerationClaim::query()
+                ->whereIn('item_key', $openAfter === [] ? [...$closed, $dossierKey] : $closed)
+                ->delete();
 
             activity('Admin')
                 ->performedOn($subject)
@@ -193,6 +385,8 @@ class UnifiedModerationService
                     'reason' => $reason,
                     'reason_code' => $reasonCode,
                     'moderation_item_id' => $queueId,
+                    'moderation_dossier' => $dossierKey,
+                    'closed' => $closed,
                 ])
                 ->event('super_admin_moderation_decision')
                 ->log('Décision de modération super-admin');
@@ -202,6 +396,8 @@ class UnifiedModerationService
                 'decision' => $decision,
                 'subject_type' => $subject->getMorphClass(),
                 'subject_id' => $subject->getKey(),
+                'dossier' => $dossierKey,
+                'closed' => $closed,
             ];
         });
     }
@@ -216,9 +412,23 @@ class UnifiedModerationService
      */
     public function decideBatch(array $queueIds, User $actor, string $decision, ?string $reason, ?string $reasonCode = null): array
     {
-        return collect($queueIds)->unique()->values()->map(function (string $queueId) use ($actor, $decision, $reason, $reasonCode): array {
+        // TCK-3050 — une décision vaut pour l'objet : une source déjà fermée par un élément
+        // précédent du MÊME lot (quatre soupçons d'un bien masqué) est rendue réussie, avec l'élément
+        // qui l'a fermée, au lieu d'un 409 `already_decided` trompeur.
+        $closedBy = [];
+
+        return collect($queueIds)->unique()->values()->map(function (string $queueId) use ($actor, $decision, $reason, $reasonCode, &$closedBy): array {
+            if (isset($closedBy[$queueId])) {
+                return ['id' => $queueId, 'ok' => true, 'decision' => $decision, 'closed_by' => $closedBy[$queueId]];
+            }
+
             try {
-                return ['ok' => true] + $this->decide($queueId, $actor, $decision, $reason, $reasonCode);
+                $result = $this->decide($queueId, $actor, $decision, $reason, $reasonCode);
+                foreach ($result['closed'] as $closed) {
+                    $closedBy[$closed] ??= $queueId;
+                }
+
+                return ['ok' => true] + $result;
             } catch (ApiError $e) {
                 return ['id' => $queueId, 'ok' => false, 'status' => $e->getStatusCode(), 'code' => $e->errorCode];
             } catch (ModelNotFoundException) {
@@ -235,10 +445,17 @@ class UnifiedModerationService
      */
     public function claim(string $queueId, User $actor): ModerationClaim
     {
-        [$sourceType, $sourceId] = $this->parseQueueId($queueId);
+        // TCK-3050 — une clé de DOSSIER (`subject:property:12`) se prend comme une clé de source :
+        // la prise protège alors toutes les sources de l'objet.
+        $dossier = self::parseDossierKey($queueId);
+        [$sourceType, $sourceId] = $dossier === null ? $this->parseQueueId($queueId) : [null, null];
 
-        return DB::transaction(function () use ($queueId, $sourceType, $sourceId, $actor): ModerationClaim {
-            abort_code_unless($this->lockSource($sourceType, $sourceId), 409, 'moderation.already_decided');
+        return DB::transaction(function () use ($queueId, $dossier, $sourceType, $sourceId, $actor): ModerationClaim {
+            abort_code_unless(
+                $dossier === null ? $this->lockSource($sourceType, $sourceId) : $this->lockSubject(...$dossier),
+                409,
+                'moderation.already_decided'
+            );
 
             $now = now();
             // Deux prises simultanées : l'unicité de `item_key` en garde une, la relecture
@@ -272,7 +489,9 @@ class UnifiedModerationService
     /** Rendre sa prise. Celle d'un autre, encore active, ne se rend pas : 409. */
     public function release(string $queueId, User $actor): void
     {
-        $this->parseQueueId($queueId);
+        if (self::parseDossierKey($queueId) === null) {
+            $this->parseQueueId($queueId);
+        }
 
         DB::transaction(function () use ($queueId, $actor): void {
             $claim = ModerationClaim::query()->where('item_key', $queueId)->lockForUpdate()->first();
@@ -324,15 +543,94 @@ class UnifiedModerationService
         };
     }
 
-    private function assertNotClaimedByOther(string $queueId, User $actor): void
+    /**
+     * TCK-3050 — la prise de la SOURCE et celle de son DOSSIER protègent toutes deux la décision :
+     * un dossier tenu par un autre l'est pour chacune de ses sources.
+     *
+     * @param  list<string>  $keys
+     */
+    private function assertNotClaimedByOther(array $keys, User $actor): void
     {
-        $claim = ModerationClaim::query()->where('item_key', $queueId)->lockForUpdate()->first();
+        $claims = ModerationClaim::query()->whereIn('item_key', $keys)->orderBy('id')->lockForUpdate()->get();
 
         abort_code_if(
-            $claim !== null && $claim->isActive() && $claim->claimed_by_id !== $actor->id,
+            $claims->contains(fn (ModerationClaim $claim): bool => $claim->isActive() && $claim->claimed_by_id !== $actor->id),
             409,
             'moderation.claimed_by_other'
         );
+    }
+
+    /** TCK-3050 — la clé du dossier d'un objet jugé : `subject:property:12`, `subject:review:7`. */
+    public static function dossierKey(string $subjectType, int $subjectId): string
+    {
+        return "subject:{$subjectType}:{$subjectId}";
+    }
+
+    /** @return array{0:string,1:int}|null */
+    public static function parseDossierKey(string $key): ?array
+    {
+        if (preg_match('/^subject:(property|review):(\d+)$/', $key, $m) !== 1) {
+            return null;
+        }
+
+        return [$m[1], (int) $m[2]];
+    }
+
+    /**
+     * L'objet jugé d'une source : le bien d'un signalement ou d'un soupçon, l'avis lui-même.
+     *
+     * @return array{0:string,1:int}
+     */
+    private function subjectOf(string $sourceType, int $sourceId): array
+    {
+        return match ($sourceType) {
+            'property' => ['property', $sourceId],
+            'property_report' => ['property', (int) PropertyReport::query()->whereKey($sourceId)->value('property_id')],
+            'suspected_duplicate' => ['property', (int) DuplicateSuspicion::query()->whereKey($sourceId)->value('property_id')],
+            'review' => ['review', $sourceId],
+        };
+    }
+
+    /**
+     * Les clés des sources OUVERTES d'un objet, aux mêmes conditions que {@see unionQuery()} : un
+     * bien supprimé n'a plus de source ouverte.
+     *
+     * @return list<string>
+     */
+    private function openSourceKeysOf(string $subjectType, int $subjectId): array
+    {
+        if ($subjectType === 'review') {
+            $open = Review::query()->whereKey($subjectId)
+                ->whereIn('status', [ReviewStatus::Pending->value, ReviewStatus::Reported->value])
+                ->exists();
+
+            return $open ? ["review:{$subjectId}"] : [];
+        }
+
+        $property = Property::query()->whereKey($subjectId)->first(['id', 'status']);
+        if ($property === null) {
+            return [];
+        }
+
+        return [
+            ...($property->status === PropertyStatus::PendingReview ? ["property:{$subjectId}"] : []),
+            ...PropertyReport::query()->where('property_id', $subjectId)->whereNull('resolved_at')->orderBy('id')
+                ->pluck('id')->map(fn ($id) => 'property_report:'.$id)->all(),
+            ...DuplicateSuspicion::query()->where('property_id', $subjectId)->whereNull('resolved_at')->orderBy('id')
+                ->pluck('id')->map(fn ($id) => 'suspected_duplicate:'.$id)->all(),
+        ];
+    }
+
+    /** Verrouille l'objet d'un dossier (le bien d'abord, ADR-0043 § 7) et dit s'il porte une source ouverte. Absent : 404. */
+    private function lockSubject(string $subjectType, int $subjectId): bool
+    {
+        if ($subjectType === 'property') {
+            Property::withTrashed()->whereKey($subjectId)->lockForUpdate()->firstOrFail();
+        } else {
+            Review::withTrashed()->whereKey($subjectId)->lockForUpdate()->firstOrFail();
+        }
+
+        return $this->openSourceKeysOf($subjectType, $subjectId) !== [];
     }
 
     private function unionQuery(): mixed
@@ -346,7 +644,10 @@ class UnifiedModerationService
             ->selectRaw('p.id as subject_id')
             ->selectRaw('p.agency_id as agency_id')
             ->selectRaw('p.user_id as reporter_id')
-            ->selectRaw("COALESCE(p.rejection_reason, 'Bien en attente de validation') as reason")
+            // TCK-3050 — un CODE, jamais un texte écrit par l'API (principe n° 5).
+            ->selectRaw("COALESCE(p.rejection_reason, 'pending_review') as reason")
+            ->selectRaw("'pending_review' as reason_code")
+            ->selectRaw('NULL::text as details')
             ->selectRaw('COALESCE(p.submitted_at, p.created_at) as reported_at')
             ->selectRaw('p.created_at as created_at')
             ->selectRaw('false as suspicious')
@@ -364,6 +665,8 @@ class UnifiedModerationService
             ->selectRaw('p.agency_id as agency_id')
             ->selectRaw('pr.reporter_user_id as reporter_id')
             ->selectRaw('COALESCE(pr.details, pr.reason) as reason')
+            ->selectRaw('pr.reason as reason_code')
+            ->selectRaw('pr.details as details')
             ->selectRaw('pr.created_at as reported_at')
             ->selectRaw('pr.created_at as created_at')
             ->selectRaw('false as suspicious')
@@ -382,6 +685,8 @@ class UnifiedModerationService
             ->selectRaw('p.agency_id as agency_id')
             ->selectRaw('NULL::bigint as reporter_id')
             ->selectRaw('ds.signal as reason')
+            ->selectRaw('ds.signal as reason_code')
+            ->selectRaw('NULL::text as details')
             ->selectRaw('ds.created_at as reported_at')
             ->selectRaw('ds.created_at as created_at')
             ->selectRaw('false as suspicious')
@@ -405,7 +710,9 @@ class UnifiedModerationService
             ->selectRaw('r.id as subject_id')
             ->selectRaw('COALESCE(rp.agency_id, ra.id) as agency_id')
             ->selectRaw('r.author_id as reporter_id')
-            ->selectRaw("COALESCE(r.title, 'Avis en attente de validation') as reason")
+            ->selectRaw("COALESCE(r.title, CASE WHEN r.status = 'reported' THEN 'reported' ELSE 'pending' END) as reason")
+            ->selectRaw("CASE WHEN r.status = 'reported' THEN 'reported' ELSE 'pending' END as reason_code")
+            ->selectRaw('NULL::text as details')
             ->selectRaw('COALESCE(r.updated_at, r.created_at) as reported_at')
             ->selectRaw('r.created_at as created_at')
             ->selectRaw('('.self::SUSPICIOUS_REVIEW_SQL.') as suspicious')
@@ -560,7 +867,7 @@ class UnifiedModerationService
         $reports = collect($review?->metadata['reports'] ?? []);
         $last = $reports->last();
 
-        return (string) (($last['reason'] ?? null) ?: $fallback ?: 'Avis en attente de validation');
+        return (string) (($last['reason'] ?? null) ?: $fallback);
     }
 
     /**

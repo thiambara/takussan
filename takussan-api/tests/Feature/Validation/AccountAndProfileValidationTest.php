@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Validation;
 
+use App\Models\Agency;
 use App\Models\Conversation;
 use App\Models\Integration;
 use App\Models\Profiles\ServiceProviderProfile;
@@ -34,8 +35,10 @@ class AccountAndProfileValidationTest extends ApiTestCase
 
     public function test_changing_a_user_role_requires_a_role_from_the_allowed_list(): void
     {
-        $this->apiActingAsRole('super_admin');
+        // L'admin de l'agence de la cible : l'acteur légitime (ADR-0144 — plus le super-admin, hors console).
+        $admin = $this->apiActingAsRole('agency_admin');
         $target = User::factory()->create();
+        $this->materializeRoleProfile($target, 'agent', Agency::query()->findOrFail($admin->agency_id));
 
         $this->apiPut("/api/users/{$target->id}/role", [])
             ->assertStatus(422)
@@ -164,7 +167,7 @@ class AccountAndProfileValidationTest extends ApiTestCase
 
     public function test_creating_an_integration_requires_a_provider_and_credentials(): void
     {
-        $this->apiActingAsRole('super_admin');
+        $this->apiActingAsRole('agency_admin');
 
         $this->apiPost('/api/integrations', [])
             ->assertStatus(422)
@@ -173,7 +176,7 @@ class AccountAndProfileValidationTest extends ApiTestCase
         $this->apiPost('/api/integrations', [
             'provider' => str_repeat('a', 256),
             'credentials' => 'pas-un-tableau',
-            'agency_id' => 999999,
+            'agency_id' => 'pas-un-entier',
             'is_active' => 'peut-être',
             'metadata' => 'pas-un-tableau',
         ])
@@ -183,8 +186,8 @@ class AccountAndProfileValidationTest extends ApiTestCase
 
     public function test_updating_an_integration_rejects_scalars_where_arrays_are_expected(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $integration = Integration::factory()->create();
+        $admin = $this->apiActingAsRole('agency_admin');
+        $integration = Integration::factory()->create(['agency_id' => $admin->agency_id]);
 
         $this->apiPut("/api/integrations/{$integration->id}", [
             'credentials' => 'pas-un-tableau',

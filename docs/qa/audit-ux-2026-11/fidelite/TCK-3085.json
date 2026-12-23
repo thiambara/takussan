@@ -1,0 +1,291 @@
+{
+ "ticket": "TCK-3085",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "À instruire · Keur Immo Mbour ouvert",
+   "route": "/super-admin/kyc",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-0-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Le dossier (téléphone : écran du dossier)",
+   "route": "/super-admin/kyc?dossier=<id>",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-1-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Visionneuse d’une pièce",
+   "route": "/super-admin/kyc?dossier=<id> (vignette)",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-2-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Vérifier : la conséquence en une ligne",
+   "route": "/super-admin/kyc?dossier=<id>",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-3-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Rejeter : le motif déplié",
+   "route": "/super-admin/kyc?dossier=<id>",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-4-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Expirent sous 30 j · prévenir l’agence",
+   "route": "/super-admin/kyc?file=expirent",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-5-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Décidé ailleurs pendant la lecture",
+   "route": "/super-admin/kyc",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-6-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Rien à instruire",
+   "route": "/super-admin/kyc",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-7-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 8,
+   "nom": "Chargement",
+   "route": "/super-admin/kyc",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-8-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-8-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-8-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 9,
+   "nom": "Niveau Support : réservé",
+   "route": "/super-admin/kyc",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-9-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-9-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-9-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f09-kyc",
+   "approche": "a",
+   "ecran": 10,
+   "nom": "Niveau Lecture : réservé",
+   "route": "/super-admin/kyc",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f09-kyc/a-10-telephone.json",
+    "bureau-1440": "references/console-f09-kyc/a-10-bureau-1440.json",
+    "bureau-1280": "references/console-f09-kyc/a-10-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/kyc (file=a-instruire|expirent|a-completer|decides, page, dossier=<id>)",
+  "persona": "console-super-admin ; console-support (écran 9) ; console-viewer (écran 10)",
+  "etat": "Base de dev préparée par TCK-3085 (sauvegarde : scratchpad abl3085/kyc-dev-avant.json) : dossier 1 soumis il y a 3 j, dossier 2 soumis il y a 5 h, dossier 3 vérifié expirant dans 12 j (pièce du dirigeant, rappel automatique J-30). Écran 1 : `?dossier=1` à 390. Écran 2 : clic sur la vignette RCCM. Écran 3 : « Vérifier… ». Écran 4 : « Rejeter… ». Écran 5 : `?file=expirent`. Écran 6 : `verify` refusé 422 `kyc.not_transitionable` (`--perturber`). Écran 7 : aucun dossier soumis. Écran 8 : lecture retenue. Écrans 9-10 : garde de page de la coque.",
+  "defiler": null,
+  "perturber": null
+ },
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 500,
+   "h": 40
+  },
+  {
+   "appareil": "mobile",
+   "nom": "coque · barre du haut (titre de la page)",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 56
+  }
+ ],
+ "alias": {
+  "Mbour · soumis il y a 3 j par Mamadou Thiaw, gérant · essai jusqu’au 30 nov.": "<ville> · soumis le <date> · Dossier #<id>",
+  "Pièce du dirigeant · CNI": "Pièce dirigeant",
+  "Dossier complet : 3 pièces sur 3, toutes lisibles.": "Dossier complet : 3 pièces sur 3.",
+  "Ce dossier vient d’être décidé par Cheikh Ba à 14:05 : vérifié.": "Ce dossier vient d’être décidé à <heure> : vérifié.",
+  "Keur Immo Mbour deviendra vérifiée : elle pourra publier et être reversée. Prochaine échéance : 12 mars 2027.": "<agence> deviendra vérifiée : elle pourra publier et être reversée.",
+  "Le dernier dossier a été vérifié par Cheikh Ba à 11:20.": "Aucun dossier soumis n’attend de décision.",
+  "Glissez pour la pièce suivante · pincez pour zoomer": "(boutons « Pièce précédente » / « Pièce suivante »)"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-0-*, a-1-*",
+   "element": "« Nom du gérant identique sur le RCCM et la pièce du dirigeant » (conditions)",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "Aucune comparaison n’est calculée ; l’opérateur compare dans la visionneuse — tranché à la rédaction (exception du ticket)."
+  },
+  {
+   "ecran": "a-0-*, a-6-*, a-7-*",
+   "element": "auteur de la décision (« par Cheikh Ba »), auteur du dépôt (« par Mamadou Thiaw, gérant »), plan (« essai jusqu’au … »)",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "`KycDossierResource` ne sert que `reviewed_by` (un identifiant) et pas le déposant ; le contrat d’API est TCK-3080, hors périmètre."
+  },
+  {
+   "ecran": "a-3-*",
+   "element": "« Prochaine échéance : 12 mars 2027 »",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "L’échéance n’est calculée qu’à la vérification (`KycWorkflowService::expiryOf`) ; le front ne recopie pas la règle."
+  },
+  {
+   "ecran": "a-5-*",
+   "element": "« Message envoyé à l’agence » (texte de l’avis)",
+   "propriete": "absent",
+   "exception": "donnée",
+   "motif": "Le texte de la notification `KycExpiringSoon` n’est pas servi à la console ; le canal et le dernier rappel le sont."
+  },
+  {
+   "ecran": "a-0-*, a-1-*, a-2-*",
+   "element": "vignettes et visionneuse d’un PDF",
+   "propriete": "rendu",
+   "exception": "donnée",
+   "motif": "Une vignette de PDF est une icône « PDF » (aucun rendu de page côté front) ; la visionneuse lit le PDF par le lecteur du navigateur (`PdfViewer`)."
+  },
+  {
+   "ecran": "a-1-telephone, a-3-telephone, a-4-telephone",
+   "element": "barre d’onglets de la coque sur l’écran du dossier ; récapitulatif et motif en feuille du bas",
+   "propriete": "forme",
+   "exception": "coque",
+   "motif": "La coque (TCK-3036) garde sa barre d’onglets ; le récapitulatif et le motif se déplient DANS la barre de décision collante, au bas de l’écran du dossier."
+  }
+ ],
+ "etend": "TCK-3036.json",
+ "roles": [
+  {
+   "nom": "ligne de la file (la première)",
+   "maquette": {
+    "boiteDe": "pièces ·",
+    "min": 50
+   },
+   "produit": {
+    "boiteDe": "pièces ·",
+    "min": 50
+   }
+  },
+  {
+   "appareil": "desktop",
+   "nom": "panneau du dossier",
+   "maquette": {
+    "boiteDe": "Pièces ·",
+    "min": 400
+   },
+   "produit": {
+    "boiteDe": "Pièces ·",
+    "min": 400
+   },
+   "contenu": false
+  },
+  {
+   "appareil": "desktop",
+   "nom": "barre de décision",
+   "maquette": {
+    "boiteDe": "Dossier complet",
+    "min": 50
+   },
+   "produit": {
+    "boiteDe": "Dossier complet",
+    "min": 50
+   }
+  },
+  {
+   "appareil": "mobile",
+   "nom": "barre de décision (téléphone)",
+   "maquette": {
+    "boiteDe": "Rejeter",
+    "min": 60
+   },
+   "produit": {
+    "boiteDe": "Rejeter",
+    "min": 60
+   }
+  }
+ ]
+}

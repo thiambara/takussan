@@ -1,0 +1,216 @@
+// @vitest-environment node
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import { LANGUES_DES_GUIDES } from '../langues';
+import { GuideInvalide, RACINE_DES_GUIDES, lireLeGuide, lireLesGuides } from '../contenu';
+
+/**
+ * LA GARDE DES GUIDES — TCK-3029 (ADR-0141 § 5).
+ *
+ * Deux moitiés :
+ *
+ * 1. **Les guides du dépôt** (`content/guides/`), lus par le MÊME chargeur que les pages et le build
+ *    (`lireLesGuides`) : chaque guide a ses deux langues, sa signature (`author`, `reviewedBy`), sa
+ *    date, et ses liens internes mènent à des routes qui existent.
+ * 2. **Les refus**, éprouvés sur des sources écrites ici : un guide sans `reviewedBy`, un composant
+ *    hors liste, une expression, un `import`, une balise HTML, un lien vers une langue… chacun lève
+ *    en NOMMANT le fichier. Sans cette moitié, un chargeur devenu permissif laisserait la première
+ *    verte : les guides du dépôt sont, par construction, valides.
+ */
+
+// ── Les routes publiques, lues dans l'arborescence ────────────────────────────────────────────────
+
+const RACINE_PUBLIQUE = join(process.cwd(), 'src/app/[locale]/(public)');
+
+/** Chaque `page.tsx` de la surface publique, en motif : `/guides/[slug]` → `^/guides/[^/]+$`. */
+function routesPubliques(dossier = RACINE_PUBLIQUE, acc: string[] = []): string[] {
+  for (const nom of readdirSync(dossier)) {
+    const chemin = join(dossier, nom);
+    if (statSync(chemin).isDirectory()) {
+      if (nom !== '__tests__' && nom !== 'playground') routesPubliques(chemin, acc);
+    } else if (nom === 'page.tsx') {
+      const segments = relative(RACINE_PUBLIQUE, dossier)
+        .split('/')
+        .filter((s) => s !== '' && !(s.startsWith('(') && s.endsWith(')')));
+      acc.push(`/${segments.join('/')}`);
+    }
+  }
+  return acc;
+}
+
+/**
+ * ⚠ **Les pages de lieu (`/places/<ville>[/<quartier>]`) sont ADMISES PAR LEUR FORME**, que leur
+ * dossier existe ou non : elles arrivent par TCK-3028, livré en parallèle de ce ticket, et leur
+ * existence est une DONNÉE de l'API (un lieu indexable), pas un fichier — la garde ne peut pas la
+ * juger sans réseau. La forme, elle, est jugée : deux segments au plus, en minuscules et tirets.
+ */
+const FORMES_ADMISES = [/^\/places\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/];
+
+function routeExiste(chemin: string, routes: readonly string[]): boolean {
+  const nu = chemin.split(/[?#]/)[0]!;
+  if (FORMES_ADMISES.some((f) => f.test(nu))) return true;
+  return routes.some((route) => {
+    const motif = route === '/' ? '^/$' : `^${route.replace(/\[[^\]]+\]/g, '[^/]+')}$`;
+    return new RegExp(motif).test(nu);
+  });
+}
+
+describe('les guides du dépôt', async () => {
+  const guides = await lireLesGuides();
+  const routes = routesPubliques();
+
+  it('il y en a au moins un — sinon tout ce qui suit est vert sur zéro guide', () => {
+    expect(guides.size).toBeGreaterThan(0);
+    expect(routes).toContain('/guides/[slug]');
+  });
+
+  it('chaque guide existe dans les deux langues, signé et daté', () => {
+    for (const [slug, versions] of guides) {
+      for (const langue of LANGUES_DES_GUIDES) {
+        const g = versions[langue];
+        expect(g, `${slug} (${langue})`).toBeDefined();
+        expect(g.author.length, g.fichier).toBeGreaterThan(0);
+        expect(g.reviewedBy.length, g.fichier).toBeGreaterThan(0);
+        expect(g.updated, g.fichier).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(g.sommaire.length, g.fichier).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('aucun dossier de langue hors de fr et en (le wolof est en pause)', () => {
+    expect(readdirSync(RACINE_DES_GUIDES).sort()).toEqual([...LANGUES_DES_GUIDES].sort());
+  });
+
+  it('chaque lien interne mène à une route qui existe', () => {
+    const casses: string[] = [];
+    for (const versions of guides.values()) {
+      for (const g of Object.values(versions)) {
+        for (const lien of [...g.liens, ...g.related.places, ...g.related.guides.map((s) => `/guides/${s}`)]) {
+          if (!routeExiste(lien, routes)) casses.push(`${g.fichier} → ${lien}`);
+        }
+      }
+    }
+    expect(casses).toEqual([]);
+  });
+
+  it('la vérification des routes refuse bien une route absente', () => {
+    expect(routeExiste('/properties', routes)).toBe(true);
+    expect(routeExiste('/guides/un-guide', routes)).toBe(true);
+    expect(routeExiste('/places/dakar/point-e', routes)).toBe(true);
+    expect(routeExiste('/places/dakar/point-e/rent/apartment/x', routes)).toBe(false);
+    expect(routeExiste('/n-existe-pas', routes)).toBe(false);
+  });
+});
+
+// ── Les refus ─────────────────────────────────────────────────────────────────────────────────
+
+const EN_TETE = `---
+title: "Titre"
+description: "Description"
+slug: essai
+theme: louer
+author: "Rédaction Takussan"
+reviewedBy: "Une Personne"
+updated: 2026-12-01
+related:
+  places: []
+  guides: []
+---
+`;
+const CORPS = '\n## Partie\n\nTexte.\n';
+const FICHIER = 'content/guides/fr/essai.mdx';
+
+async function refus(source: string): Promise<string> {
+  const erreur = await lireLeGuide(source, FICHIER, 'fr').then(
+    () => null,
+    (e: unknown) => e,
+  );
+  expect(erreur, 'le guide aurait dû être refusé').toBeInstanceOf(GuideInvalide);
+  const message = (erreur as Error).message;
+  expect(message.startsWith(`${FICHIER} : `), message).toBe(true);
+  return message;
+}
+
+describe('les refus nomment le fichier', () => {
+  it('un guide valide passe — le témoin des refus qui suivent', async () => {
+    const g = await lireLeGuide(`${EN_TETE}${CORPS}\n<Essentiel>\n\n- a\n\n</Essentiel>\n`, FICHIER, 'fr');
+    expect(g.reviewedBy).toBe('Une Personne');
+    expect(g.sommaire).toEqual([{ ancre: 'partie-1', titre: 'Partie' }]);
+  });
+
+  it('AC3 — sans `reviewedBy`, le guide ne se construit pas', async () => {
+    const message = await refus(`${EN_TETE.replace('reviewedBy: "Une Personne"\n', '')}${CORPS}`);
+    expect(message).toContain('reviewedBy');
+  });
+
+  it.each([
+    ['reviewedBy vide', EN_TETE.replace('"Une Personne"', '""'), 'reviewedBy'],
+    ['sans auteur', EN_TETE.replace('author: "Rédaction Takussan"\n', ''), 'author'],
+    ['sans date', EN_TETE.replace('updated: 2026-12-01\n', ''), 'updated'],
+    ['date mal formée', EN_TETE.replace('2026-12-01', '1er décembre'), 'updated'],
+  ])('%s', async (_, enTete, cle) => {
+    expect(await refus(`${enTete}${CORPS}`)).toContain(cle);
+  });
+
+  it.each([
+    ['un composant hors liste', '<Inconnu />', 'Inconnu'],
+    ['une balise HTML (minuscule)', '<iframe src="https://exemple.org" />', 'iframe'],
+    ['un script', '<script>alert(1)</script>', 'script'],
+    ['une expression de flux', '{1 + 1}', 'expression'],
+    ['une expression dans le texte', 'Total : {globalThis.process}.', 'expression'],
+    ['un export', 'export const x = 1', 'export'],
+    ['un import', "import fs from 'node:fs'", 'import'],
+    ['un attribut calculé', '<AVerifier titre={1}>\n\n- a\n\n</AVerifier>', 'attribut'],
+    ['un attribut étalé', '<AVerifier {...{ a: 1 }}>\n\n- a\n\n</AVerifier>', 'attribut'],
+    ['une image', '![x](https://exemple.org/x.png)', 'image'],
+    ['un lien vers une langue', '[x](/fr/properties)', 'langue'],
+    ['un lien vers la console', '[x](/app/leases)', 'page publique'],
+    ['un lien http non sûr', '[x](http://exemple.org)', 'lien'],
+    ['un titre de premier niveau', '# Titre', 'premier niveau'],
+  ])('refuse %s', async (_, ajout, attendu) => {
+    expect(await refus(`${EN_TETE}${CORPS}\n${ajout}\n`)).toContain(attendu);
+  });
+
+  it('refuse un guide sans sa seconde langue, en nommant le fichier présent', async () => {
+    const racine = mkdtempSync(join(tmpdir(), 'guides-'));
+    mkdirSync(join(racine, 'fr'));
+    mkdirSync(join(racine, 'en'));
+    writeFileSync(join(racine, 'fr', 'essai.mdx'), `${EN_TETE}${CORPS}`);
+    await expect(lireLesGuides(racine)).rejects.toThrow(/^content\/guides\/fr\/essai\.mdx : la version « en » manque/);
+  });
+
+  it('refuse deux langues à des dates ou des relecteurs différents', async () => {
+    const racine = mkdtempSync(join(tmpdir(), 'guides-'));
+    mkdirSync(join(racine, 'fr'));
+    mkdirSync(join(racine, 'en'));
+    writeFileSync(join(racine, 'fr', 'essai.mdx'), `${EN_TETE}${CORPS}`);
+    writeFileSync(join(racine, 'en', 'essai.mdx'), `${EN_TETE.replace('2026-12-01', '2026-11-30')}${CORPS}`);
+    await expect(lireLesGuides(racine)).rejects.toThrow(/^content\/guides\/en\/essai\.mdx : « updated »/);
+  });
+
+  it('refuse un fichier dont le nom n’est pas son slug', async () => {
+    const racine = mkdtempSync(join(tmpdir(), 'guides-'));
+    mkdirSync(join(racine, 'fr'));
+    mkdirSync(join(racine, 'en'));
+    writeFileSync(join(racine, 'fr', 'autre-nom.mdx'), `${EN_TETE}${CORPS}`);
+    await expect(lireLesGuides(racine)).rejects.toThrow(/^content\/guides\/fr\/autre-nom\.mdx : le fichier doit s’appeler « essai\.mdx »/);
+  });
+
+  it('un dossier de langue absent lève au lieu de rendre « aucun guide »', async () => {
+    const racine = mkdtempSync(join(tmpdir(), 'guides-'));
+    mkdirSync(join(racine, 'fr'));
+    await expect(lireLesGuides(racine)).rejects.toThrow(/^content\/guides\/en\/ : dossier illisible/);
+  });
+
+  it('les vrais guides du dépôt ne portent aucun marqueur « à relire »', () => {
+    for (const langue of LANGUES_DES_GUIDES) {
+      for (const nom of readdirSync(join(RACINE_DES_GUIDES, langue))) {
+        const source = readFileSync(join(RACINE_DES_GUIDES, langue, nom), 'utf8');
+        expect(source, nom).not.toMatch(/à relire|TODO|to be reviewed/i);
+      }
+    }
+  });
+});

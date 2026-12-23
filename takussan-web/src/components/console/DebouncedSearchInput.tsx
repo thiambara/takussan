@@ -123,10 +123,12 @@ export function DebouncedSearchInput({
       {/* TCK-2688 — sous la portée `/app`, la recherche de la maquette : icône au jeton de 18 px
           (`size-icone`, fixe ; son trait suit la portée, 1,75 puis 1,5 dès `md`), texte à 12 px +
           18 px + 8 px du bord (`px-3 gap-2`), bouton « effacer » à droite. Le contour reste
-          `border-input` et la hauteur suit l'échelle (`h-controle` : 44 / 36), ADR-0106 § 2. */}
+          `border-input` et la hauteur suit l'échelle (`h-controle` : 44 / 36), ADR-0106 § 2.
+          Passe des briques (2026-12-04) — sous la console, au bureau, la `Recherche` de ses maquettes (32 px :
+          la hauteur reste celle de la primitive, `h-controle`, 32,4 au bureau), `rounded-md`, bord `border`, 13 px, loupe de 15 px au trait 1,75 à 10 px du bord, texte à 9 + 15 + 7,2 px. */}
       <Search
         aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground portee-app:size-icone"
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground portee-app:size-icone bureau-console:left-[calc(var(--spacing)*2.5+1px)] bureau-console:size-[0.9375rem] bureau-console:stroke-[1.75]"
       />
       <Input
         ref={champ}
@@ -142,7 +144,7 @@ export function DebouncedSearchInput({
         // cliquer « réinitialiser » ferait repartir la recherche après la remise à zéro.
         onBlur={() => commit.flush()}
         placeholder={placeholder}
-        className="pl-9 pr-9 portee-app:pl-[calc(var(--spacing)*5+var(--spacing-icone))] portee-app:[&::-webkit-search-cancel-button]:appearance-none"
+        className="pl-9 pr-9 portee-app:pl-[calc(var(--spacing)*5+var(--spacing-icone))] portee-app:[&::-webkit-search-cancel-button]:appearance-none bureau-console:rounded-md bureau-console:border-border bureau-console:pl-[calc(var(--spacing)*4.5+0.9375rem)] bureau-console:text-ui bureau-console:leading-normal"
       />
       {enAttente ? (
         <span

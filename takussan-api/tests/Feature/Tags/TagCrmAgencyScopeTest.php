@@ -88,13 +88,16 @@ class TagCrmAgencyScopeTest extends TestCase
         $this->getJson("/api/tags/{$this->crmA->id}")->assertNotFound();
     }
 
+    /** ADR-0144 — la console lit les étiquettes CRM de toutes les agences ; dans `/app`, le super-admin n'en lit aucune hors de ses profils. */
     public function test_la_console_lit_toutes_les_etiquettes_crm(): void
     {
-        $operateur = User::factory()->create();
-        $this->materializeRoleProfile($operateur, 'super_admin');
-        Sanctum::actingAs($operateur);
+        $this->actingAsRole('super_admin');
 
-        $this->assertSame(['Client fidèle A', 'Mauvais payeur B'], $this->nomsListes('&filter[type]=crm'));
-        $this->getJson("/api/tags/{$this->crmB->id}")->assertOk();
+        $console = collect($this->getJson('/api/admin/tags?filter[kind]=label&per_page=100')->assertOk()->json('data'))
+            ->pluck('name')->sort()->values()->all();
+        $this->assertSame(['Client fidèle A', 'Mauvais payeur B'], $console);
+
+        $this->assertSame([], $this->nomsListes('&filter[type]=crm'));
+        $this->getJson("/api/tags/{$this->crmB->id}")->assertNotFound();
     }
 }

@@ -55,15 +55,19 @@ export async function comparerImages(fichierMaquette, fichierProduit, dossier, z
     .png()
     .toFile(join(dossier, 'cote-a-cote.png'));
 
+  // `sauf` (comparer.mjs) : sous-rectangles à contenu de donnée, retirés du numérateur ET du dénominateur.
   const parZone = zones.map((z) => {
+    const sauf = z.sauf ?? [];
+    const exclu = (x, y) => sauf.some((s) => x >= s.x * dpr && x < (s.x + s.w) * dpr && y >= s.y * dpr && y < (s.y + s.h) * dpr);
     let tot = 0;
     let dz = 0;
     for (let y = Math.max(0, Math.round(z.y * dpr)); y < Math.min(H, Math.round((z.y + z.h) * dpr)); y++)
       for (let x = Math.max(0, Math.round(z.x * dpr)); x < Math.min(L, Math.round((z.x + z.w) * dpr)); x++) {
+        if (sauf.length && exclu(x, y)) continue;
         tot++;
         dz += different[y * L + x];
       }
-    return { zone: z.nom, part: tot ? +((100 * dz) / tot).toFixed(2) : null };
+    return { zone: z.nom, part: tot ? +((100 * dz) / tot).toFixed(2) : null, ...(sauf.length ? { sauf } : {}) };
   });
   return { partTotale: +((100 * n) / (L * H)).toFixed(2), parZone };
 }

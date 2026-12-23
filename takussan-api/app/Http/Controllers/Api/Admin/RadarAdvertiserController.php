@@ -7,7 +7,11 @@ use App\Http\Resources\Api\Admin\RadarAdvertiserResource;
 use App\Models\Enums\RadarListingStage;
 use App\Models\RadarAdvertiser;
 use App\Services\Radar\AdvertiserClaim;
+use App\Services\Radar\RadarAdvertiserQueues;
+use App\Services\Radar\RadarClaimReminders;
 use App\Services\Radar\RadarFollowUps;
+use App\Support\Http\ParametreUnique;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,8 +24,11 @@ use Illuminate\Http\Response;
  */
 class RadarAdvertiserController extends Controller
 {
-    /** Les files : `filter[queue]=to_contact|awaiting|follow_up|left_to_operator`, `filter[search]`, `filter[nature]`. */
-    public function index(Request $request, RadarFollowUps $followUps): JsonResponse
+    /**
+     * Les files : `filter[queue]=` une de {@see RadarAdvertiserQueues::QUEUES}, `filter[search]`, `filter[nature]`.
+     * TCK-3060 : chaque file ne charge que la colonne qu'elle montre ({@see self::queueColumns()}).
+     */
+    public function index(Request $request, RadarFollowUps $followUps, RadarAdvertiserQueues $queues): JsonResponse
     {
         $query = RadarAdvertiser::buildQuery(null, $request);
 
@@ -49,11 +56,53 @@ class RadarAdvertiserController extends Controller
                 // Le message ouvert : celui de la file « à relancer », jamais un second calcul de la définition.
                 'outreaches' => fn ($q) => $followUps->constrainOpen($q),
             ])
+            ->tap(fn (Builder $q) => $this->queueColumns($q, ParametreUnique::valeur($request->input('filter.queue')), $followUps, $queues))
             ->defaultSort('-updated_at')
             ->paginate()
             ->withQueryString();
 
         return $this->paginated($paginator, RadarAdvertiserResource::collection($paginator)->toArray($request));
+    }
+
+    /**
+     * TCK-3060 — le compte de chaque file, dans l'ordre des onglets : chacun égal au `total` de `index` sous la même
+     * `filter[queue]` (une seule définition, {@see RadarAdvertiserQueues::apply()}).
+     */
+    public function queueCounts(RadarAdvertiserQueues $queues): JsonResponse
+    {
+        return $this->json(['data' => $queues->counts()]);
+    }
+
+    /**
+     * TCK-3060 (« la liste ne calcule pas ce qu'elle ne montre pas ») — la colonne propre à la file : la réponse à lire
+     * (`replied`), la plus ancienne annonce relue (`to_contact`), l'accord et l'émission du lien (`consented`). Une requête
+     * de plus au plus, quelle que soit la page.
+     *
+     * @param  Builder<RadarAdvertiser>  $query
+     */
+    private function queueColumns(Builder $query, ?string $queue, RadarFollowUps $followUps, RadarAdvertiserQueues $queues): void
+    {
+        match ($queue) {
+            RadarAdvertiserQueues::REPLIED => $query->with([
+                'consents' => fn ($q) => $q->whereIn('radar_consents.id', $followUps->pendingReplies()->select('radar_consents.id')),
+                // TCK-3061 (clôture) — qui a déposé les captures, et l'annonce du message (« Duplex 4 chambres · Ouakam ») :
+                // deux chargements groupés, quel que soit le nombre de lignes.
+                'consents.depositor:id,first_name,last_name,username',
+                'consents.outreach:id',
+                'consents.outreach.listings:id,stage,extracted',
+            ]),
+            RadarAdvertiserQueues::TO_CONTACT => $query->withMin([
+                'listings as oldest_reviewed_at' => fn ($q) => $q->where('stage', RadarListingStage::Reviewed->value),
+            ], 'created_at'),
+            RadarAdvertiserQueues::CONSENTED => $query
+                ->addSelect(['claim_link_issued_at' => $queues->claimLinkIssuedAt(), 'consent_confirmed_at' => $queues->latestConfirmedAt()])
+                // TCK-3063 — les relances de réclamation de l'accord dont le lien court (`claim_reminders` de la ressource).
+                ->addSelect(RadarClaimReminders::listColumns())
+                ->withCount([
+                    'listings as consented_open_count' => fn ($q) => $q->where('stage', RadarListingStage::Consented->value)->whereNull('stage_reason'),
+                ]),
+            default => null,
+        };
     }
 
     public function show(Request $request, RadarAdvertiser $advertiser): JsonResponse

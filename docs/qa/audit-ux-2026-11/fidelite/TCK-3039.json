@@ -1,0 +1,365 @@
+{
+  "ticket": "TCK-3039",
+  "coque": false,
+  "ecrans": [
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 0,
+      "nom": "Déclenchées",
+      "route": "/super-admin/alerts",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-alertes/a-0-telephone.json",
+        "bureau-1440": "references/console-alertes/a-0-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03",
+      "etat": "base de dev semée ; `--fixtures fx/alertes-deux-a-voir.json` (les deux premières alertes du journal remises « à voir », comme la maquette)"
+    },
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 1,
+      "nom": "Une alerte ouverte",
+      "route": "/super-admin/alerts",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-alertes/a-1-telephone.json",
+        "bureau-1440": "references/console-alertes/a-1-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03",
+      "etat": "`--perturber ouvrir-alerte.js` (clic sur la première alerte) `--bloquer '*/acknowledge,*/acknowledge-all'`"
+    },
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 2,
+      "nom": "Règles (une désactivée, deux échecs d’envoi)",
+      "route": "/super-admin/alerts/rules",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-alertes/a-2-telephone.json",
+        "bureau-1440": "references/console-alertes/a-2-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 3,
+      "nom": "Nouvelle règle (au téléphone : sans édition)",
+      "route": "/super-admin/alerts/rules",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-alertes/a-3-telephone.json",
+        "bureau-1440": "references/console-alertes/a-3-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03",
+      "etat": "`--perturber nouvelle-regle.js` (ouvre le dialogue « Nouvelle règle »)"
+    },
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 4,
+      "nom": "Test envoyé",
+      "route": "/super-admin/alerts/rules",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-alertes/a-4-telephone.json",
+        "bureau-1440": "references/console-alertes/a-4-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03",
+      "etat": "`--perturber tester-envoye.js --bloquer '*/test'` (dialogue de modification, `fetch` du test doublé : 200 `{data:{queued:true}}`)"
+    },
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 5,
+      "nom": "Test refusé",
+      "route": "/super-admin/alerts/rules",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-alertes/a-5-telephone.json",
+        "bureau-1440": "references/console-alertes/a-5-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03",
+      "etat": "`--perturber tester-refuse.js --bloquer '*/test'` (même dialogue, test doublé en 500 : « Test refusé : Le serveur a rencontré une erreur »)"
+    },
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 6,
+      "nom": "Rien n’a sonné",
+      "route": "/super-admin/alerts",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-alertes/a-6-telephone.json",
+        "bureau-1440": "references/console-alertes/a-6-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03",
+      "etat": "`--fixtures fx/alertes-rien.json` (journal vide)"
+    },
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 7,
+      "nom": "Aucune règle",
+      "route": "/super-admin/alerts/rules",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-alertes/a-7-telephone.json",
+        "bureau-1440": "references/console-alertes/a-7-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03",
+      "etat": "`--fixtures fx/alertes-aucune-regle.json` (règles vides)"
+    },
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 8,
+      "nom": "Chargement",
+      "route": "/super-admin/alerts",
+      "persona": "console-super-admin",
+      "references": {
+        "telephone": "references/console-alertes/a-8-telephone.json",
+        "bureau-1440": "references/console-alertes/a-8-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03",
+      "etat": "`--perturber chargement-journal.js` (lecture du journal suspendue)"
+    },
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 9,
+      "nom": "Niveau Lecture",
+      "route": "/super-admin/alerts",
+      "persona": "console-viewer",
+      "references": {
+        "telephone": "references/console-alertes/a-9-telephone.json",
+        "bureau-1440": "references/console-alertes/a-9-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-alertes",
+      "approche": "a",
+      "ecran": 10,
+      "nom": "Niveau Support",
+      "route": "/super-admin/alerts",
+      "persona": "console-support",
+      "references": {
+        "telephone": "references/console-alertes/a-10-telephone.json",
+        "bureau-1440": "references/console-alertes/a-10-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    }
+  ],
+  "produit": {
+    "route": "/super-admin/alerts (Déclenchées) · /super-admin/alerts/rules (Règles)",
+    "persona": "console-super-admin ; console-viewer (écran 9) ; console-support (écran 10) — jetons à preuve du second facteur",
+    "etat": "Base de dev semée par TCK-3039 (scratchpad tck3039/seed.php) : 6 règles (rafale e-mail + Slack, file à l’arrêt, santé, impersonation, reversement approuvé, webhook Discord désactivé à 2 échecs `http_404`) et 5 déclenchements (rafale « à voir » il y a 12 min, santé dégradée « à voir », agence suspendue vue hier 18:22, file à l’arrêt réglée, webhook vu il y a 25 j). Écran 1 : clic sur l’événement de la première ligne. Écrans 3 à 5 : « Nouvelle règle » (3), « Modifier » d’une règle puis « Envoyer un test » (4 : réponse 200 ; 5 : refus de l’API). Écran 6 : `alert_triggers` vide. Écran 7 : `alert_rules` vide. Écran 8 : lecture retenue (`--perturber` qui suspend `alert-triggers`). Zones identiques (en-tête, onglets, puces) à déclarer quand la coque de TCK-3036 est fusionnée : avant, tout l’écran est décalé par la coque.",
+    "defiler": null,
+    "perturber": "scratchpad du lot CLO-08b, clo08b/ (fx/*.json, ouvrir-alerte.js, nouvelle-regle.js, tester-envoye.js, tester-refuse.js, chargement-journal.js)"
+  },
+  "zones": [],
+  "alias": {
+    "Plus de 20 échecs en 10 minutes sur une même file.": "20 échecs de tâches ou plus en une heure.",
+    "47 échecs en 10 min · file des paiements": "47 échecs sur l’heure",
+    "Mariama Diallo → Awa Ndiaye · motif « ticket de support n° 4821 »": "Mariama Diallo → Awa Ndiaye",
+    "Voir les tâches en échec": "Voir les tâches",
+    "E-mail · adresses prévenues": "Adresses e-mail",
+    "Slack #astreinte": "Slack",
+    "Discord #technique": "Discord",
+    "Test envoyé à 2 destinataires.": "Test envoyé à <n> destinataires.",
+    "L’adresse du webhook Discord ne répond pas.": "Test refusé : <raison rendue par l’API>",
+    "6 règles veillent. Vous serez prévenu ici et sur leurs canaux.": "<n> règles veillent. Vous serez prévenu ici et sur leurs canaux.",
+    "2 envois refusés le 8 nov. : l’adresse du webhook Discord est introuvable. Vérifiez-la, puis réactivez la règle.": "2 envois refusés, le dernier le 8 nov. : l’adresse du webhook Discord est introuvable. Vérifiez le destinataire dans « Modifier »."
+  },
+  "ancres": [],
+  "ignorer": [],
+  "ecarts_acceptes": [
+    {
+      "ecran": "a-9-*, a-10-*",
+      "element": "impersonation, reversement, agence suspendue au niveau Lecture",
+      "propriete": "absent",
+      "exception": "donnée",
+      "motif": "L’API ne rend que l’exploitation au `viewer`, et le Radar en plus au `support` (ADR-0047 § 1, TCK-3034) ; validé par le porteur sur le rideau (exception du ticket)."
+    },
+    {
+      "ecran": "a-9-*, a-10-*",
+      "element": "onglet seul « Déclenchées 2 »",
+      "propriete": "absent",
+      "exception": "technique",
+      "motif": "`SousNavigation` (TCK-3037) ne rend pas une rangée d’un seul onglet ouvert ; le compte « à voir » reste sur la puce « À voir » et dans la colonne."
+    },
+    {
+      "ecran": "a-1-*",
+      "element": "phrase « Cause la plus fréquente : … »",
+      "propriete": "absent",
+      "exception": "donnée",
+      "motif": "Le journal ne garde de `detail` que la liste blanche de `AlertableEvents::detailKeys()` : aucune cause d’échec."
+    },
+    {
+      "ecran": "a-1-bureau-1440",
+      "element": "panneau droit",
+      "propriete": "largeur 440 → 480",
+      "exception": "technique",
+      "motif": "`PanneauDroit` (TCK-2688), le panneau de la partie connectée : 480 px fixes dès `xl`, plein écran dessous."
+    },
+    {
+      "ecran": "a-3-bureau-1440",
+      "element": "« Envoyer un test à ces destinataires »",
+      "propriete": "absent",
+      "exception": "technique",
+      "motif": "`POST admin/alert-rules/{id}/test` ne teste qu’une règle ENREGISTRÉE : le lien n’existe que dans « Modifier la règle »."
+    },
+    {
+      "ecran": "a-4-*, a-5-*",
+      "element": "issue du test",
+      "propriete": "texte",
+      "exception": "donnée",
+      "motif": "Le test est mis en file (`{queued: true}`) : « Test envoyé » compte les destinataires enregistrés ; un refus synchrone n’est que celui de l’API (le refus d’un webhook se lit ensuite dans « Échecs d’envoi »)."
+    },
+    {
+      "ecran": "a-3-*",
+      "element": "« Groupés par famille : … »",
+      "propriete": "absent",
+      "exception": "technique",
+      "motif": "Les familles sont les en-têtes de groupe de la liste elle-même (`SelectGroup`)."
+    },
+    {
+      "ecran": "a-*-telephone",
+      "element": "titre « Alertes » et sous-titre de la page sous l’en-tête",
+      "propriete": "absent de la maquette",
+      "exception": "technique",
+      "motif": "`PageDeConsole` (brique de TCK-3037, partagée par toutes les pages de la console) rend toujours `PageHeader` ; la maquette n’en dessine pas au téléphone (l’en-tête de la coque porte « Alertes »). À trancher pour toutes les pages dans la brique, pas dans celle-ci."
+    },
+    {
+      "ecran": "a-*",
+      "element": "comptes des onglets « Déclenchées », « Règles »",
+      "propriete": "pastille au lieu d’un chiffre nu",
+      "exception": "technique",
+      "motif": "`SousNavigation` (TCK-3037), partagée : un seul dessin des comptes d’onglet dans la console."
+    },
+    {
+      "ecran": "a-*-bureau-1440",
+      "element": "puces, en-têtes et cellules de la table, « Tout marquer vu », « Marquer vu »",
+      "propriete": "taille 13/12/11 px → 12,6/10,8 px ; hauteur 30 → 32,4 ; rayon 7,2 → 9 ; y +16",
+      "exception": "incoherence",
+      "motif": "Briques partagées de `/app` (`PuceDeFiltre`, `DataTable`, `Button`, `PageHeader`) à densité ×0,9 (ADR-0107), quand la maquette écrit en px fixes ; la valeur des briques (toutes les pages) l’emporte."
+    },
+    {
+      "ecran": "a-*-bureau-1440",
+      "element": "largeurs des colonnes « Événement », « Détail », « État »",
+      "propriete": "largeur",
+      "exception": "donnee",
+      "motif": "Colonnes à la largeur des données (`DataTable`) ; la base de dev porte des destinataires et des détails plus longs."
+    },
+    {
+      "ecran": "a-5-*",
+      "element": "raison du refus du test",
+      "propriete": "texte",
+      "exception": "donnée",
+      "motif": "l'API met le test en file (`queued`) : un refus ne se montre que sur une erreur synchrone, simulée en 500"
+    },
+    {
+      "ecran": "a-1-telephone",
+      "element": "alerte ouverte",
+      "propriete": "disposition",
+      "exception": "choix écrit",
+      "motif": "`PanneauDroit` plein écran au téléphone (Livraison), pas une page « Alerte » à flèche de retour"
+    },
+    {
+      "ecran": "a-1-bureau-*",
+      "element": "panneau",
+      "propriete": "largeur",
+      "exception": "choix écrit",
+      "motif": "480 px (`PanneauDroit`) au lieu de 440 (Livraison)"
+    },
+    {
+      "ecran": "a-3-*, a-4-*, a-5-*",
+      "element": "voile et position du dialogue",
+      "propriete": "pixels",
+      "exception": "brique",
+      "motif": "`Dialog` partagé avec /app (ADR-0142, amendement)"
+    },
+    {
+      "ecran": "a-*-bureau-*",
+      "element": "onglets « Déclenchées · Règles »",
+      "propriete": "taille de police",
+      "exception": "brique",
+      "motif": "`SousNavigation` 14 px contre 12,6 : décale puces et table de 15,6 px — signalé (TCK-3037)"
+    },
+    {
+      "ecran": "a-*-bureau-*",
+      "element": "cellules de la table",
+      "propriete": "hauteur",
+      "exception": "brique",
+      "motif": "`DataTable` `portee-app:py-3` : lignes ~58 contre 52, 1re colonne −3,6 — signalé"
+    },
+    {
+      "ecran": "a-*-bureau-*",
+      "element": "compte des puces de filtre",
+      "propriete": "largeur",
+      "exception": "brique",
+      "motif": "`PuceDeFiltre` −3,2 px, interligne 18,6 contre 19,5 — signalé"
+    }
+  ],
+  "etend": "TCK-3036.json",
+  "roles_css": [
+    {
+      "nom": "ligne d’alerte",
+      "produit": "[data-testid^=alerte-]",
+      "maquette": "tbody tr"
+    },
+    {
+      "nom": "carte d’alerte (téléphone)",
+      "produit": "[data-testid=carte-alerte]",
+      "maquette": ".rounded-xl.border.bg-card.p-4"
+    },
+    {
+      "nom": "ligne de règle",
+      "produit": "[data-testid^=regle-]",
+      "maquette": "tbody tr"
+    },
+    {
+      "nom": "panneau d’une alerte",
+      "produit": "[data-slot=panneau-droit]",
+      "maquette": ".w-\\[440px\\]"
+    },
+    {
+      "nom": "dialogue de règle",
+      "produit": "[data-testid=dialogue-de-regle]",
+      "maquette": ".w-\\[560px\\]"
+    }
+  ],
+  "roles": [
+    {
+      "appareil": "desktop",
+      "nom": "table des alertes",
+      "maquette": {
+        "boiteDe": "Quand",
+        "min": 200
+      },
+      "produit": {
+        "boiteDe": "Quand",
+        "min": 200
+      },
+      "contenu": false
+    },
+    {
+      "appareil": "mobile",
+      "nom": "carte d’alerte (première)",
+      "maquette": {
+        "boiteDe": "Prévenus",
+        "min": 80
+      },
+      "produit": {
+        "boiteDe": "Prévenus",
+        "min": 80
+      }
+    }
+  ],
+  "_passe_08": "Passe de fidélité 08 (2026-12-03) : écrans 0, 2, 9, 10 relevés (téléphone 390, bureau 1440) sur la base de dev semée par TCK-3039 ; écrans 1, 3 à 8 (panneau ouvert, dialogue, test envoyé/refusé, vides, chargement) non relevés : ils exigent une interaction ou une base vidée, couverts par `alertes.test.tsx`. Corrigés : en-tête du téléphone « Alertes » (l’entrée, plus l’onglet), « Menu » en avant, puces retirées au téléphone, haut de page à 25,2 px au bureau.",
+  "_cloture_08b": "Clôture du 2026-12-04 (CLO-08b) : les 11 écrans relevés (390 et 1440), états par doublure ou perturbateur, aucune écriture en base."
+}

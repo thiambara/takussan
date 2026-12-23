@@ -4,9 +4,7 @@ namespace Tests\Feature\Tags;
 
 use App\Models\Enums\TagType;
 use App\Models\Tag;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -22,14 +20,13 @@ class TagCreationNomPrisTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $admin = User::factory()->create();
-        $this->materializeRoleProfile($admin, 'super_admin');
-        Sanctum::actingAs($admin);
+        // La création du catalogue vit dans la console (ADR-0144) : jeton à 2FA et step-up.
+        $this->actingAsRole('super_admin');
     }
 
     private function creer(string $nom)
     {
-        return $this->postJson('/api/tags', ['name' => $nom, 'type' => TagType::Amenity->value]);
+        return $this->postJson('/api/admin/tags', ['name' => $nom, 'type' => TagType::Amenity->value]);
     }
 
     public function test_un_nom_deja_pris_rend_409(): void

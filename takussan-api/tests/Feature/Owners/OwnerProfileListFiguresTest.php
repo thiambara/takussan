@@ -17,6 +17,7 @@ use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\OwnerProfile;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Owners\OwnerDirectory;
 use App\Services\Payout\OwnerStatementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -207,11 +208,12 @@ class OwnerProfileListFiguresTest extends ApiTestCase
     }
 
     /**
-     * TCK-2760 (suivi, t1) — la mémoire des soldes de la requête est rangée PAR AGENCE : le même
-     * bailleur, servi par deux agences, a deux soldes. Le super-admin lit le carnet sans filtre
-     * d'agence — les deux lignes dans la même requête : chacune garde le solde de son agence, à la
-     * lecture, au tri et sous `filter[has_remaining]`. Un second bailleur n'a rien à verser dans B :
-     * sa ligne de B ne prend pas le solde de A.
+     * TCK-2760 (suivi, t1) — la mémoire des soldes est rangée PAR AGENCE : le même bailleur, servi par deux
+     * agences, a deux soldes. Sur un périmètre qui porte les deux agences (`remainingToPayIn`), chaque
+     * ligne garde le solde de son agence ; dans `/app`, chaque admin lit, trie et filtre `has_remaining`
+     * sur les soldes de SON agence (ADR-0144 : le super-admin, qui lisait les deux agences d'une requête,
+     * ne le fait plus hors de la console, et la console n'a pas de carnet). Un second bailleur n'a rien à
+     * verser dans B : sa ligne de B ne prend pas le solde de A.
      */
     public function test_le_meme_bailleur_dans_deux_agences_garde_deux_soldes(): void
     {
@@ -225,27 +227,26 @@ class OwnerProfileListFiguresTest extends ApiTestCase
         OwnerProfile::factory()->create(['user_id' => $second->id, 'agency_id' => $b->id]);
         $this->leasePayment($this->leaseOf($a, $second, 10), 100_000);
 
-        $this->apiActingAsRole('super_admin');
-        $rows = $this->rows();
-        $this->assertEquals(90000, $rows[$this->profileOf($landlord, $a)->id]['remaining_to_pay']);
-        $this->assertEquals(270000, $rows[$this->profileOf($landlord, $b)->id]['remaining_to_pay']);
-        $this->assertEquals(90000, $rows[$this->profileOf($second, $a)->id]['remaining_to_pay']);
-        $this->assertEquals(0, $rows[$this->profileOf($second, $b)->id]['remaining_to_pay']);
+        $soldes = app(OwnerDirectory::class)->remainingToPayIn(OwnerProfile::query()->whereIn('agency_id', [$a->id, $b->id]));
+        $this->assertEquals(90000, $soldes[$this->profileOf($landlord, $a)->id]);
+        $this->assertEquals(270000, $soldes[$this->profileOf($landlord, $b)->id]);
+        $this->assertEquals(90000, $soldes[$this->profileOf($second, $a)->id]);
+        $this->assertEquals(0, $soldes[$this->profileOf($second, $b)->id]);
 
+        $this->apiActingAsRole('agency_admin', ['agency' => $b]);
+        $rows = $this->rows();
+        $this->assertEquals(270000, $rows[$this->profileOf($landlord, $b)->id]['remaining_to_pay']);
+        $this->assertEquals(0, $rows[$this->profileOf($second, $b)->id]['remaining_to_pay']);
         $ids = collect($this->apiGet('/api/owners?per_page=100&sort=-remaining_to_pay')->assertOk()->json('data'))->pluck('id')->all();
         $this->assertSame($this->profileOf($landlord, $b)->id, $ids[0], 'la ligne de B (270 000) passe devant');
-        $this->assertLessThan(
-            array_search($this->profileOf($second, $b)->id, $ids, true),
-            array_search($this->profileOf($landlord, $a)->id, $ids, true),
-            'la ligne de A (90 000) passe devant celle de B à zéro',
-        );
-
         $with = $this->rows('&filter[has_remaining]=1');
-        $this->assertArrayHasKey($this->profileOf($landlord, $a)->id, $with);
         $this->assertArrayHasKey($this->profileOf($landlord, $b)->id, $with);
-        $this->assertArrayHasKey($this->profileOf($second, $a)->id, $with);
         $this->assertArrayNotHasKey($this->profileOf($second, $b)->id, $with, 'B n\'a rien à lui verser');
-        $this->assertEquals(270000, $with[$this->profileOf($landlord, $b)->id]['remaining_to_pay']);
+
+        $this->apiActingAsRole('agency_admin', ['agency' => $a]);
+        $with = $this->rows('&filter[has_remaining]=1');
+        $this->assertEquals(90000, $with[$this->profileOf($landlord, $a)->id]['remaining_to_pay']);
+        $this->assertEquals(90000, $with[$this->profileOf($second, $a)->id]['remaining_to_pay']);
     }
 
     /** AC5 — « sene » trouve « Mouhamed SÈNE » ; le nom saisi à l'invitation et le téléphone aussi. */
@@ -441,5 +442,59 @@ class OwnerProfileListFiguresTest extends ApiTestCase
         $row = $this->rows()[$this->profileOf($big, $agency)->id];
         $this->assertNotNull($row['remaining_to_pay']);
         $this->assertSame('2026-09-10T09:00:00+00:00', $row['last_payout_at']);
+    }
+
+    // Tri par dernier versement (TCK-3017 : ex-OwnerLastPayoutSortTest).
+
+    /** @return list<int> */
+    private function ids(string $sort): array
+    {
+        return collect($this->getJson('/api/owners?per_page=100&sort='.$sort)->assertOk()->json('data'))->pluck('id')->all();
+    }
+
+    public function test_le_tri_par_dernier_versement(): void
+    {
+        $agency = $this->moneyAgency();
+        $old = $this->landlordOf($agency);
+        $recent = $this->landlordOf($agency);
+        $never = $this->landlordOf($agency);
+        $payout = fn (User $landlord, array $a) => Payout::factory()->create($a + ['agency_id' => $agency->id, 'landlord_id' => $landlord->id, 'payee_role' => PayeeRole::Landlord, 'status' => PayoutStatus::Completed]);
+        $payout($old, ['processed_at' => '2026-08-05 09:00:00']);
+        $payout($recent, ['processed_at' => '2026-09-05 09:00:00']);
+        // Ne comptent pas : en attente, à un locataire, dans une autre agence.
+        $payout($old, ['status' => PayoutStatus::Pending, 'processed_at' => '2026-09-18 09:00:00']);
+        $payout($old, ['payee_role' => PayeeRole::Tenant, 'processed_at' => '2026-09-19 09:00:00']);
+        Payout::factory()->create(['agency_id' => $this->moneyAgency()->id, 'landlord_id' => $old->id, 'payee_role' => PayeeRole::Landlord, 'status' => PayoutStatus::Completed, 'processed_at' => '2026-09-19 09:00:00']);
+
+        $profile = fn (User $u) => OwnerProfile::query()->where('user_id', $u->id)->where('agency_id', $agency->id)->value('id');
+
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+        // Les seuls trois bailleurs du test (les fabriques de reversement en posent d'autres).
+        $mine = [$profile($old), $profile($recent), $profile($never)];
+        $only = fn (array $ids) => array_values(array_intersect($ids, $mine));
+        $this->assertSame([$profile($recent), $profile($old), $profile($never)], $only($this->ids('-last_payout_at')));
+        $this->assertSame([$profile($old), $profile($recent), $profile($never)], $only($this->ids('last_payout_at')));
+    }
+
+    public function test_sans_payouts_create_le_tri_ne_range_que_par_id(): void
+    {
+        $agency = $this->moneyAgency();
+        $first = $this->landlordOf($agency);
+        $second = $this->landlordOf($agency);
+        Payout::factory()->create(['agency_id' => $agency->id, 'landlord_id' => $first->id, 'payee_role' => PayeeRole::Landlord, 'status' => PayoutStatus::Completed, 'processed_at' => '2026-08-01 09:00:00']);
+        Payout::factory()->create(['agency_id' => $agency->id, 'landlord_id' => $second->id, 'payee_role' => PayeeRole::Landlord, 'status' => PayoutStatus::Completed, 'processed_at' => '2026-09-01 09:00:00']);
+
+        $role = AgencyRole::factory()->ofType(AgencyRoleBaseType::Agent)
+            ->withCapabilities([Capability::PaymentsRecord, Capability::CrmViewAll])
+            ->create(['agency_id' => $agency->id]);
+        $agent = User::factory()->withTwoFactor()->create();
+        AgentProfile::factory()->create(['user_id' => $agent->id, 'agency_id' => $agency->id, 'agency_role_id' => $role->id]);
+        $agent = $agent->fresh();
+        $this->assertFalse($agent->canActAt(Capability::PayoutsCreate, $agency));
+        Sanctum::actingAs($agent);
+
+        $parId = OwnerProfile::query()->where('agency_id', $agency->id)->orderBy('id')->pluck('id')->all();
+        $this->assertSame($parId, $this->ids('-last_payout_at'));
+        $this->assertSame($parId, $this->ids('last_payout_at'));
     }
 }

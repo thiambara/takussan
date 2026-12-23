@@ -24,6 +24,11 @@ class PlatformAbilityController extends Controller
                     fn (PlatformAbility $ability) => $ability->value,
                     $level !== null ? PlatformAbility::forLevel($level) : [],
                 ),
+                // TCK-3037 (ADR-0142 § 2) — le plus bas niveau qui porte chaque geste : la console nomme le niveau requis
+                // d'une page réservée sans recopier la matrice. Un geste ajouté à l'énum y apparaît seul.
+                'minimum_levels' => collect(PlatformAbility::cases())
+                    ->mapWithKeys(fn (PlatformAbility $ability) => [$ability->value => $ability->minimumLevel()->value])
+                    ->all(),
             ],
         ]);
     }

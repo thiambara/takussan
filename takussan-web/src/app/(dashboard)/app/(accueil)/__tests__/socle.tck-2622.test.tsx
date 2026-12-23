@@ -268,13 +268,13 @@ describe('TCK-2622 — le socle', () => {
     expect(container.textContent).not.toMatch(/Raccourcis|Vue d'ensemble de votre activité/);
   });
 
-  it('un compte sans chiffres ni blocs de son persona (opérateur sans agence active) garde son état vide', async () => {
-    ETAT.user = { id: 5, roles: ['super_admin', 'customer'], agency_id: 3, first_name: 'Astou' };
-    ETAT.agence = { ok: true, data: { id: 3, kind: 'standard', logo_url: 'x.png' } };
+  it('ADR-0144 § 4 — le super-admin sans profil d’agence a l’accueil du client, ni état vide ni « Ce mois »', async () => {
+    ETAT.user = { id: 5, roles: ['super_admin', 'customer'], agency_id: null, first_name: 'Astou' };
     ETAT.lecture = { data: { role: 'tenant', metrics: { has_customer_profile: false }, sections: [] } };
     const { container } = await monter();
 
-    expect(screen.getByTestId('etat-vide')).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="chercher-un-bien"]')).not.toBeNull();
+    expect(screen.queryByTestId('etat-vide')).toBeNull();
     expect(container.querySelector('[data-slot="ce-mois"]')).toBeNull();
   });
 });

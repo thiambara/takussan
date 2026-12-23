@@ -41,8 +41,10 @@ function LigneDeListe({ titre, detail, debut, fin, chevron = false, href, onClic
   const contenu = (
     <>
       {debut}
-      <span className="min-w-0 flex-1 leading-snug">
-        <span data-slot="ligne-de-liste-titre" className="block truncate text-corps font-medium">
+      {/* Clôture du 2026-12-04 — interligne et graisse du titre par jetons (`leading-snug` et 500 hors de la
+          console ; 1,5 et 600 sous elle, `LigneTel` de ses maquettes). */}
+      <span className="min-w-0 flex-1 leading-ligne">
+        <span data-slot="ligne-de-liste-titre" className="block truncate text-corps font-titre-ligne">
           {titre}
         </span>
         {detail ? (
@@ -97,12 +99,16 @@ function IconeDeLigne({ className, ...props }: React.ComponentProps<"span">) {
   )
 }
 
-/** Le montant de fin de ligne : `text-sm` 500, chiffres tabulaires, jamais coupé. */
+/**
+ * Le montant de fin de ligne : `text-sm` 500, chiffres tabulaires, jamais coupé, centré dans la ligne.
+ * Clôture du 2026-12-04 (ADR-0142, amendement) — taille, graisse et alignement par jetons : sous la console, 15/600
+ * en HAUT de la ligne, sur la ligne du titre (même interligne de 1,5), comme `LigneTel` de ses maquettes.
+ */
 function MontantDeLigne({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="ligne-de-liste-montant"
-      className={cn("flex-none whitespace-nowrap text-sm font-medium tabular-nums", className)}
+      className={cn("flex-none whitespace-nowrap text-montant-ligne font-montant-ligne tabular-nums [align-self:var(--alignement-montant-ligne)]", className)}
       {...props}
     />
   )

@@ -389,13 +389,15 @@ class NoteDEquipeNonFuiteTest extends ApiTestCase
 
     // ── AC6 bis — le super-admin, hors et sous impersonation ─────────────────────────────────────────
 
-    public function test_ac6_bis_le_super_admin_lit_la_note_hors_impersonation_pas_sous_celle_du_locataire(): void
+    /** ADR-0144 — hors de la console, le super-admin n'ouvre pas le fil ; sous impersonation, il lit ce que lit la cible. */
+    public function test_ac6_bis_le_super_admin_ne_lit_la_note_ni_hors_console_ni_sous_impersonation_du_locataire(): void
     {
         $this->ecrireUneNote(self::NOTE);
         $operateur = User::factory()->create();
         $this->materializeRoleProfile($operateur, 'super_admin');
 
-        $this->assertStringContainsString(self::NOTE, $this->lire($operateur, "/api/conversations/{$this->fil->id}/messages"));
+        Sanctum::actingAs($operateur);
+        $this->getJson("/api/conversations/{$this->fil->id}/messages")->assertForbidden();
 
         ['token' => $jeton] = app(ImpersonationService::class)->start($operateur, $this->locataire, 'Ticket support 4821 : relecture.');
         $this->app['auth']->forgetGuards();

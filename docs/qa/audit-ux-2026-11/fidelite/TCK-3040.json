@@ -1,0 +1,116 @@
+{
+  "ticket": "TCK-3040",
+  "coque": false,
+  "ecrans": [
+    {
+      "page": "console-entree",
+      "approche": "a",
+      "ecran": 0,
+      "nom": "Confirmez que c’est bien vous",
+      "references": {
+        "telephone": "references/console-entree/a-0-telephone.json",
+        "bureau-1440": "references/console-entree/a-0-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    },
+    {
+      "page": "console-entree",
+      "approche": "a",
+      "ecran": 1,
+      "nom": "Première activation (Support)",
+      "references": {
+        "telephone": "references/console-entree/a-1-telephone.json",
+        "bureau-1440": "references/console-entree/a-1-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    }
+  ],
+  "produit": {
+    "route": "/super-admin",
+    "persona": "console-support-sans-preuve",
+    "etat": "Écran 0 : opérateur `support` dont le jeton n’a pas vu le second facteur (jeton de l’outil, sans `two_factor_verified_at`) — l’API refuse `me/abilities` en 403 `two_factor_step_up_required` avec `level: support`. Écran 1 : `/onboarding/super-admin`, compte coopté (`force_2fa_at_first_login`) dont l’invitation acceptée porte `metadata.level = support`, après « Configurer maintenant » (étape « Scannez le QR code ») ; aucune persona semée ne porte cet état.",
+    "defiler": null,
+    "perturber": null
+  },
+  "roles": [],
+  "zones": [],
+  "alias": {
+    "Pape Ndiaye": "<nom de l’opérateur connecté>",
+    "pape.ndiaye@takussan.sn": "<adresse de l’opérateur connecté>",
+    "Saisissez le code à 6 chiffres de votre application d’authentification. Il vous sera redemandé dans 12 heures.": "Saisissez le code à 6 chiffres de votre application d’authentification."
+  },
+  "ancres": [],
+  "ignorer": [],
+  "ecarts_acceptes": [
+    {
+      "ecran": "a-0-*",
+      "element": "« Utiliser un code de récupération »",
+      "propriete": "absent",
+      "exception": "technique",
+      "motif": "`POST /api/auth/two-factor/step-up` n’accepte qu’un code TOTP de 6 chiffres (`TwoFactorService::verifyCodeForUser`) : le lien ne mènerait nulle part. Un code de récupération ne s’accepte qu’à la connexion."
+    },
+    {
+      "ecran": "a-0-*",
+      "element": "« Il vous sera redemandé dans 12 heures. »",
+      "propriete": "texte",
+      "exception": "technique",
+      "motif": "Aucune durée de 12 h dans le code : la preuve vaut pour le jeton (session), le step-up 10 min (`auth.sessions.step_up_minutes`). Une phrase fausse n’est pas reprise."
+    },
+    {
+      "ecran": "a-0-*",
+      "element": "cases « 418 » et bouton actif",
+      "propriete": "contenu",
+      "exception": "incohérence des maquettes (ADR-0106 § 2)",
+      "motif": "La maquette dessine un code en cours de saisie ; le relevé du produit est pris à l’arrivée (cases vides, bouton désactivé tant que 6 chiffres ne sont pas saisis)."
+    },
+    {
+      "ecran": "a-0-*",
+      "element": "bouton flottant « Messagerie »",
+      "propriete": "présent",
+      "exception": "technique",
+      "motif": "Monté par le layout racine (`ChatWidget`) sur tout `/super-admin` ; sa place dans la console relève de la coque (TCK-3036), pas de cet écran."
+    },
+    {
+      "ecran": "a-1-*",
+      "element": "liste des 4 étapes et colonne « Étape 2 sur 4 » (QR à droite)",
+      "propriete": "absent",
+      "exception": "technique",
+      "motif": "Le ticket garde « l’assistant actuel » après l’en-tête (Direction UX) : QR, clé, codes de récupération et code de confirmation dans la carte existante."
+    },
+    {
+      "ecran": "a-1-*",
+      "element": "« Invitation de Mariama Diallo · 23 nov. »",
+      "propriete": "absent",
+      "exception": "technique",
+      "motif": "Ni l’inviteur ni la date ne sont dans le contrat d’`enroll` (TCK-3040 : `level` seul)."
+    },
+    {
+      "ecran": "a-1-*",
+      "element": "titre et encadré du niveau avant « Configurer maintenant »",
+      "propriete": "contenu",
+      "exception": "technique",
+      "motif": "Le niveau n’est connu qu’à la réponse d’`enroll` ; avant, le titre neutre « Activation de votre accès à la console », sans encadré."
+    },
+    {
+      "ecran": "a-0-bureau-1440",
+      "element": "positions verticales, titre 30 → 28, « Annuler » 14 → 12,6, pastille de niveau 20 → 18",
+      "propriete": "taille, y",
+      "exception": "technique",
+      "motif": "Densité ×0,9 du bureau (ADR-0107) : le produit écrit en rem (jetons `affiche-28`, `text-sm`, `h-16`, `pt-22`), la maquette en px fixes ; l’écart est proportionnel et cumulé en y."
+    },
+    {
+      "ecran": "a-0-telephone",
+      "element": "bouton et « Annuler » plus hauts de 23 px",
+      "propriete": "y",
+      "exception": "technique",
+      "motif": "Conséquence de la phrase « 12 heures » non reprise (une ligne de moins)."
+    },
+    {
+      "ecran": "a-0-*",
+      "element": "pastille de niveau « Support » (11 → 12 px, largeur +4)",
+      "propriete": "taille de police",
+      "exception": "technique",
+      "motif": "`PastilleDeNiveau` est la brique partagée de TCK-3037 (`text-xs`) ; la reprise ici n’en fait pas une variante."
+    }
+  ]
+}

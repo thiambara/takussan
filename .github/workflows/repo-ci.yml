@@ -53,6 +53,9 @@ on:
       - 'takussan-api/routes/**'
       - 'takussan-api/database/**'
       - 'takussan-web/src/**'
+      # `check-palette-documentee` lit le lecteur de la palette qui vit là (ADR-0145) : la garde le lit,
+      # le déclencheur le couvre.
+      - 'takussan-web/scripts/palette/**'
       - 'scripts/**'
       - 'dev.sh'
       - 'docs/**'
@@ -112,6 +115,10 @@ on:
       # arbre ajouté ; un motif, jamais.*
       - '**/skills/**'
       - '**/SKILL.md'
+      # Les deux étages de relais que `check-skills-dir` suit depuis TCK-3002 (commande → workflow →
+      # compétence) : un relais se casse sans toucher un seul `SKILL.md`.
+      - '.claude/commands/**'
+      - '.agent/workflows/**'
       # `check-infra-versions` confronte `docs/infra/versions.json` à TOUS les workflows (elle
       # liste le dossier plutôt que d'énumérer) et à `composer.json`. Le préfixe, pas
       # l'énumération : les deux lignes ci-dessus sont donc redondantes, et c'est voulu — une
@@ -177,6 +184,9 @@ on:
       - 'takussan-api/routes/**'
       - 'takussan-api/database/**'
       - 'takussan-web/src/**'
+      # `check-palette-documentee` lit le lecteur de la palette qui vit là (ADR-0145) : la garde le lit,
+      # le déclencheur le couvre.
+      - 'takussan-web/scripts/palette/**'
       - 'scripts/**'
       - 'dev.sh'
       - 'docs/**'
@@ -224,6 +234,10 @@ on:
       # déclenchée d'un seul côté ne voit qu'une moitié de l'écart qu'elle cherche.
       - '**/skills/**'
       - '**/SKILL.md'
+      # Les deux étages de relais que `check-skills-dir` suit depuis TCK-3002 (commande → workflow →
+      # compétence) : un relais se casse sans toucher un seul `SKILL.md`.
+      - '.claude/commands/**'
+      - '.agent/workflows/**'
       # `check-infra-versions` confronte `docs/infra/versions.json` à TOUS les workflows (elle
       # liste le dossier plutôt que d'énumérer) et à `composer.json`. Le préfixe, pas
       # l'énumération : les deux lignes ci-dessus sont donc redondantes, et c'est voulu — une
@@ -716,6 +730,14 @@ jobs:
         # périmètre, valeur de contrôle, cliquet à 28 mesures qui échoue dans les deux sens).
         # Vérifiée par ablation : 14 mutations, 14 rouges.
         run: node scripts/check-chart-contrast.mjs --report
+      - name: La doc ne recopie pas la palette, elle en est engendrée (ADR-0145, TCK-3092)
+        # Les tableaux de `design-guidelines.md` recopiaient les valeurs de `globals.css` à la main ; celui des
+        # couleurs sémantiques donnait encore `--destructive` en `oklch(…)` quand la source portait `#b70110`
+        # depuis TCK-480. Deux blocs entre marqueurs y sont désormais ENGENDRÉS (`npm run gen:palette`) : les
+        # valeurs de chaque jeton, et les séries de graphiques avec leurs rapports calculés. Cette garde rougit
+        # sur un bloc édité à la main ou laissé périmé. Elle vit ici et pas dans Web CI : la doc est hors du
+        # périmètre attesté de la suite du front, qui garde le reste (module engendré, icônes, copies).
+        run: node scripts/check-palette-documentee.mjs
       - name: Le couple RENDU par ProfileBadge atteint 4,5:1 (texte, deux thèmes, deux surfaces)
         # TCK-444. Garde SŒUR de la précédente, et la distinction est tout le sujet :
         # `check-chart-contrast` mesure les jetons `--chart-*` NUS au seuil de 3:1 (objet
@@ -1083,6 +1105,17 @@ jobs:
         # P71.01 : F3 faisait générer l'APP_KEY de production sans `base64:`, et Laravel la refuse
         # (`Unsupported cipher or incorrect key length`). Rien ne le voyait avant le déploiement.
         run: node scripts/check-app-key-base64.mjs --report
+
+      - name: Le lecteur unique des tickets lit chaque forme admise
+        # `gen-index`, `check-backlog` et `ranger-tickets` lisent les tickets par le seul
+        # `docs/backlog/tickets.mjs` (TCK-3003) : deux parseurs écrits séparément avaient divergé
+        # trois fois sur le même format. Ses tests fabriquent une forme YAML par cas — liste en
+        # bloc, `wave:` vide, sous-clés de `spec_refs` — et vérifient qu'aucun des trois outils
+        # ne relit le format pour son compte. Les deux `paths` couvrent déjà `docs/**`.
+        #
+        # ⚠ Le GLOB entre guillemets, pas le dossier : sous Node 24, `node --test <dossier>` prend
+        # le dossier pour un fichier et échoue sans lancer un seul test (mesuré le 2026-11-27).
+        run: node --test 'docs/backlog/__tests__/*.test.mjs'
 
       - name: La source du backlog se rend en index sans erreur
         # INDEX.md n'est plus versionné (ADR-0067) : il n'y a plus de copie à juger périmée. Reste

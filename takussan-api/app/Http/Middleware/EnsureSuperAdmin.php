@@ -43,15 +43,16 @@ class EnsureSuperAdmin
         }
 
         // TCK-589 — la console plateforme exige la 2FA (ADR-0033, contrainte 7), à TOUS les
-        // niveaux (TCK-600). Redondant avec `RequireTwoFactor` sur `/api/admin/*` : ce bloc tient
+        // niveaux (TCK-600). TCK-3040 — les deux refus disent à l'appelant SON niveau : l'écran de
+        // preuve annonce « Vous entrez dans la console en tant que Support ». Redondant avec `RequireTwoFactor` sur `/api/admin/*` : ce bloc tient
         // même si la route quitte un jour ce préfixe.
         if (! $user->two_factor_enabled) {
-            return AuthRefusal::response(403, 'two_factor_required', 'auth.two_factor.required');
+            return AuthRefusal::response(403, 'two_factor_required', 'auth.two_factor.required', AuthRefusal::niveauDeConsole($user));
         }
         // Vérification adverse B2 — et saisie POUR CE JETON : un jeton émis sans second
         // facteur (OAuth) n'ouvre pas la console, même d'un compte à 2FA.
         if (! TwoFactorSession::verified($user)) {
-            return AuthRefusal::response(403, 'two_factor_step_up_required', 'auth.two_factor.step_up_required');
+            return AuthRefusal::response(403, 'two_factor_step_up_required', 'auth.two_factor.step_up_required', AuthRefusal::niveauDeConsole($user));
         }
 
         // TCK-600 — refus par défaut : sans geste déclaré, la route est au `super_admin`.

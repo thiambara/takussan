@@ -13,18 +13,23 @@
  * Une opacité rabaissée rougit avec le chiffre qui la condamne, et un jour où `--muted` bougerait
  * dans `globals.css`, c'est ce test qui le dirait — pas une revue à l'œil.
  *
- * ⚠ `tabs.tsx` est une primitive PARTAGÉE (12 consommateurs) : les jetons ci-dessous sont recopiés
- * de `src/app/globals.css` à dessein. Un test qui lirait la feuille compilée mesurerait ce que
- * Tailwind a bien voulu émettre ; celui-ci mesure ce que le design system DÉCLARE.
+ * ⚠ `tabs.tsx` est une primitive PARTAGÉE (12 consommateurs) : les jetons ci-dessous sont ceux que
+ * `src/app/globals.css` DÉCLARE, lus dans le module engendré de la palette (ADR-0145) — jamais la
+ * feuille compilée, qui mesurerait ce que Tailwind a bien voulu émettre.
  */
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
+
+import { PALETTE_CLAIRE } from '@/lib/palette-de-la-charte';
 
 import { Tabs, TabsList, TabsTrigger } from '../tabs';
 
 /** Jetons de `src/app/globals.css` — `:root`. */
 const JETONS = {
-  clair: { foreground: '#1f1812', fonds: { '--background': '#fcf9f3', '--card': '#ffffff', '--muted': '#f1ece0' } },
+  clair: {
+    foreground: PALETTE_CLAIRE.foreground,
+    fonds: { '--background': PALETTE_CLAIRE.background, '--card': PALETTE_CLAIRE.card, '--muted': PALETTE_CLAIRE.muted },
+  },
 } as const;
 
 const SEUIL_AA_TEXTE_NORMAL = 4.5;

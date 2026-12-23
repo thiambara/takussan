@@ -4,8 +4,7 @@ namespace App\Models;
 
 use App\Models\Bases\AbstractModel;
 use App\Models\Enums\RadarAdvertiserNature;
-use App\Models\Enums\RadarListingStage;
-use App\Services\Radar\RadarFollowUps;
+use App\Services\Radar\RadarAdvertiserQueues;
 use App\Services\Radar\RadarMandateTakeBack;
 use App\Services\Radar\RadarPublisher;
 use App\Sorts\RadarAdvertiserListingsSort;
@@ -44,6 +43,10 @@ class RadarAdvertiser extends AbstractModel
         // TCK-2413 — pas une colonne : l'agrégat `withMin` de la liste (`RadarAdvertiserController::index`), l'échéance de
         // purge de la première annonce laissée. Casté ici, il arrive en instant à la ressource, quel que soit le pilote.
         'left_purge_at' => 'datetime',
+        // TCK-3060 — pas des colonnes : les agrégats de la liste par file (`RadarAdvertiserController::index`).
+        'oldest_reviewed_at' => 'datetime',
+        'claim_link_issued_at' => 'datetime',
+        'consent_confirmed_at' => 'datetime',
         // TCK-2394 — la relance d'activation et le mandat (ADR-0079), écrits par `forceFill` (hors `$fillable`, hors
         // `$queryFields`) : `RadarActivationReminders` et `RadarPublisher::publishUnderMandate()`.
         'activation_reminded_at' => 'datetime',
@@ -63,27 +66,19 @@ class RadarAdvertiser extends AbstractModel
     protected static array $requestSortable = ['updated_at', 'created_at', 'display_name'];
 
     /**
-     * TCK-2388 — `filter[queue]` : les files du démarchage ; `filter[search]` : le nom affiché (repli de casse,
+     * TCK-2388 — `filter[queue]` : les files du démarchage (TCK-3060 : `RadarAdvertiserQueues::QUEUES`) ; `filter[search]` : le nom affiché (repli de casse,
      * piège n° 9) ou le numéro, écrit comme on veut (`RadarPhone::canonical()`, égalité sur `phone`).
      * Une file inconnue ne rend rien : elle ne dit pas « tout ».
      */
     protected static function customQueryFilters(): array
     {
         return [
+            // TCK-3060 — les files se définissent dans `RadarAdvertiserQueues`, la seule définition (liste, comptes, tableau de
+            // bord, fiche, accueil) ; `replied` et `consented` y portent aussi leur tri.
             AllowedFilter::callback('queue', function (Builder $query, mixed $value): void {
-                $followUps = app(RadarFollowUps::class);
-
-                match (ParametreUnique::valeur($value)) {
-                    'to_contact' => $query->whereNull('radar_advertisers.do_not_contact_at')
-                        ->whereHas('listings', fn (Builder $q) => $q->where('stage', RadarListingStage::Reviewed->value)),
-                    'awaiting' => $query->whereIn('radar_advertisers.id', $followUps->awaiting()->select('radar_outreaches.radar_advertiser_id')),
-                    'follow_up' => $query->whereIn('radar_advertisers.id', $followUps->due()->select('radar_outreaches.radar_advertiser_id')),
-                    // TCK-2413 — une annonce réclamée que la publication a laissée à l'opérateur : `consented`, avec le code
-                    // de la raison (`PublishClaimedRadarListings`) ; celle que le job n'a pas encore vue n'en a pas.
-                    'left_to_operator' => $query->whereNull('radar_advertisers.do_not_contact_at')
-                        ->whereHas('listings', fn (Builder $q) => $q->where('stage', RadarListingStage::Consented->value)->whereNotNull('stage_reason')),
-                    default => $query->whereRaw('1 = 0'),
-                };
+                $queues = app(RadarAdvertiserQueues::class);
+                $queue = ParametreUnique::valeur($value);
+                $queues->order($queues->apply($query, $queue), $queue);
             })->delimiter(''),
             AllowedFilter::callback('search', function (Builder $query, mixed $value): void {
                 $text = trim(ParametreUnique::valeur($value) ?? '');

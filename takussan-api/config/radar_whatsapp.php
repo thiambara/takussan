@@ -57,6 +57,9 @@ return [
     'templates' => [
         'accord.v3' => 'takussan_radar_accord_v3',
         'accord.v4' => env('RADAR_WHATSAPP_ACCORD_V4_TEMPLATE', ''),
+        // TCK-3063 (ADR-0143 §5) — la relance de réclamation : VIDE tant que Meta n'a pas approuvé son gabarit
+        // (`docs/deploiement/actions/2026-12-03-gabarit-whatsapp-relance-de-reclamation.md`) ; vide, elle part par `wa.me` seul.
+        'reclamation.v1' => '',
     ],
 
     /** La langue Meta du gabarit, par langue du message. */

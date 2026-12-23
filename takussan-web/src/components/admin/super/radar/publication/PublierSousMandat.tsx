@@ -36,7 +36,7 @@ export function PublierSousMandat({ mandat, depuis, reprisLe, nbCochees, desacti
       <h2 className="font-display text-base font-semibold text-foreground">{t('heading')}</h2>
       <p className="text-sm text-foreground">{mandat.space ? t('body', { space: mandat.space.name }) : t('bodyNoSpace')}</p>
       {depuis ? (
-        <p className="text-xs text-muted-foreground" data-testid="radar-publication-mandat-depuis">
+        <p className="text-detail text-muted-foreground" data-testid="radar-publication-mandat-depuis">
           {reprisLe ? t('takenBack', { date: fmt.date(reprisLe) }) : t('already', { date: fmt.date(depuis) })}
         </p>
       ) : null}

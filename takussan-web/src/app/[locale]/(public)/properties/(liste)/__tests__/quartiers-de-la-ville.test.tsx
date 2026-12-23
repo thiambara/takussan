@@ -37,6 +37,15 @@ vi.mock('@/lib/queries/facettes', async (importOriginal) => {
   };
 });
 
+// TCK-3028 — les liens visent les pages de quartier `/places/…` que l'API des lieux déclare indexables.
+vi.mock('@/lib/queries/places', async () => {
+  const { dakar, quartierDeVille } = await import('@/lib/places/__tests__/fixtures');
+  return {
+    resoudreLieuParNoms: async (ville: string) =>
+      ville === 'Dakar' ? { ville: dakar({ neighborhoods: [quartierDeVille('Mermoz', 'mermoz')] }), quartier: null } : null,
+  };
+});
+
 vi.mock('@/lib/queries/public-search', () => ({
   rechercherBiensPublics: async () =>
     ({ data: [], meta: { current_page: 1, last_page: 1, per_page: 30, total: 4 } }) as unknown as SearchResult,
@@ -68,7 +77,7 @@ describe('TCK-916 — les quartiers de la ville, passés à la liste', () => {
       await rendre(requete);
       expect(liensVus?.props.ville).toBe('Dakar');
       expect(liensVus?.props.liens).toEqual([
-        { libelle: 'Mermoz', href: '/properties?city=Dakar&location=Mermoz' },
+        { libelle: 'Mermoz', href: '/places/dakar/mermoz' },
       ]);
     },
   );

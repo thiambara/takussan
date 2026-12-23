@@ -4,6 +4,10 @@ import {
   fetchFailedJobs,
   fetchModerationQueue,
 } from '@/lib/queries/super-admin-coque';
+// TCK-3039 — le compte « à voir » des alertes, pastille de l'entrée « Alertes » de la colonne.
+import { clesDesAlertes, fetchCompteDAlertesAVoir } from '@/lib/queries/alertes';
+// TCK-3059 — le compte des fils signalés « à traiter », pastille de l'onglet « Conversations » de la modération.
+import { clesDesConversationsSignalees, fetchCompteDesFilsATraiter } from '@/lib/queries/conversation-reports';
 
 /**
  * TCK-360 — LES quatre files d'attente de la console super-admin, et le seul endroit où leur
@@ -98,8 +102,26 @@ export const SUPER_ADMIN_QUEUE_ORDER: readonly SuperAdminQueueKey[] = [
   'failed-jobs',
 ];
 
-export function queueCountQueryOptions(queue: SuperAdminQueueKey) {
-  const definition = SUPER_ADMIN_QUEUES[queue];
+// TCK-3039 (ADR-0142 § 7) — un compteur de la colonne qui n'est pas une file de l'accueil : les alertes « à voir »
+// (`GET admin/alert-triggers/summary`, à la portée du niveau). Sa clé est SOUS `['super-admin', 'alert-triggers']`,
+// que « Marquer vu » invalide : la pastille baisse sans rechargement. La page « Alertes » lit la MÊME clé.
+export type CompteurDeColonne =
+  | SuperAdminQueueKey
+  | 'alerts-to-see'
+  // TCK-3059 — `meta.counts.open` de `GET admin/conversation-reports`, sous `['super-admin', 'conversation-reports']`,
+  // que « Marquer traité » invalide.
+  | 'conversation-reports-open';
+
+const COMPTEURS_HORS_FILES: Record<Exclude<CompteurDeColonne, SuperAdminQueueKey>, Omit<QueueDefinition, 'href'>> = {
+  'alerts-to-see': { queryKey: clesDesAlertes.aVoir, queryFn: fetchCompteDAlertesAVoir },
+  'conversation-reports-open': { queryKey: clesDesConversationsSignalees.compte, queryFn: fetchCompteDesFilsATraiter }, // TCK-3059
+};
+
+export function queueCountQueryOptions(queue: CompteurDeColonne) {
+  // TCK-3059 — tout compteur hors des files de l'accueil se lit dans `COMPTEURS_HORS_FILES` (pas seulement les alertes).
+  const definition = queue in SUPER_ADMIN_QUEUES
+    ? SUPER_ADMIN_QUEUES[queue as SuperAdminQueueKey]
+    : COMPTEURS_HORS_FILES[queue as Exclude<CompteurDeColonne, SuperAdminQueueKey>];
 
   return {
     queryKey: definition.queryKey,

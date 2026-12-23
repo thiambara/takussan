@@ -60,6 +60,8 @@ class AgencyResource extends BaseResource
             'median_response_minutes' => $this->whenHas('median_response_minutes'),
             // TCK-2576 — le numéro WhatsApp de l'agence, relu par l'écran de saisie.
             'phone_whatsapp' => $this->whenHas('phone_whatsapp'),
+            // TCK-3033 — le profil Google Business, relu par l'écran de saisie.
+            'google_business_url' => $this->whenHas('google_business_url'),
             'is_verified' => (bool) $this->is_verified,
             'status' => $this->status?->value,
             'properties_count' => $this->properties_count,

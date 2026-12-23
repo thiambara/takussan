@@ -37,6 +37,18 @@ export const navigationDeTest = {
   },
 };
 
+// TCK-3052 — Next accorde `useSearchParams` à l'historique natif (`history.replaceState`, `pushState`) : la doublure aussi,
+// pour qu'un écran qui change sa requête sans relire le serveur se teste comme il tourne.
+if (typeof window !== 'undefined') {
+  for (const nom of ['replaceState', 'pushState'] as const) {
+    const natif = window.history[nom].bind(window.history);
+    window.history[nom] = (etat: unknown, titre: string, url?: string | URL | null) => {
+      natif(etat, titre, url);
+      if (url !== undefined && url !== null) changer(String(url));
+    };
+  }
+}
+
 const routeur = {
   replace: (href: string, options?: unknown) => navigationDeTest.replace(href, options),
   push: (href: string, options?: unknown) => navigationDeTest.push(href, options),

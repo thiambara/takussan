@@ -224,7 +224,11 @@ class ReviewModerationScopeTest extends ApiTestCase
         $super = User::factory()->withTwoFactor()->create();
         $this->materializeRoleProfile($super, 'super_admin');
         $this->actingAsApi($super);
-        $this->postJson("/api/reviews/{$onAgencyA->id}/approve")->assertOk();
+        // ADR-0144 § 5 — la plateforme, c'est la console : la route d'agence ne lui accorde rien.
+        $this->postJson("/api/reviews/{$onAgencyA->id}/approve")->assertForbidden();
+        $this->assertSame(ReviewStatus::Pending, $onAgencyA->refresh()->status);
+        $this->postJson("/api/admin/moderation/review:{$onAgencyA->id}/decide", ['decision' => 'approve'])->assertOk();
+        $this->assertSame(ReviewStatus::Approved, $onAgencyA->refresh()->status);
     }
 
     public function test_a_suspended_admin_loses_the_queue(): void

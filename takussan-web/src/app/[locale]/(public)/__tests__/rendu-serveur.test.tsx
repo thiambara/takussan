@@ -117,6 +117,12 @@ vi.mock('@/lib/api', async (importOriginal) => {
       if (path.startsWith('/public/properties/cities')) {
         return { data: [{ value: 'Dakar', count: 12 }, { value: 'Thiès', count: 3 }], meta: { truncated: false } };
       }
+      // Même raison, TCK-3028 : la liste résout la ville du filtre en page de lieu (`liensDesQuartiers`) et
+      // demande `/public/places/<ville>`. Servie par `reponsePour`, une doublure « une charge pour toutes les
+      // URL » lui rendait un résultat de recherche, sans `name` : la page levait au lieu de rendre son `<h1>`.
+      if (path.startsWith('/public/places/')) {
+        return { data: { name: 'Dakar', slug: 'dakar', neighborhoods: [] } };
+      }
       return reponsePour(path);
     }),
   };

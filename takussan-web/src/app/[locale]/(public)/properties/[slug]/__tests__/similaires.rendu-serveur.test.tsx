@@ -42,7 +42,8 @@ vi.mock('@/components/shared/LienLocalise', () => ({
 vi.mock('@/components/home/Navbar', () => ({ Navbar: () => <nav /> }));
 vi.mock('@/components/home/Footer', () => ({ Footer: () => <footer /> }));
 vi.mock('../components/CompteurDeVue', () => ({ CompteurDeVue: () => null }));
-vi.mock('@/lib/queries/facettes', () => ({ domainesDeLaListe: async () => null }));
+// TCK-3028 — le fil d'Ariane lit le lieu résolu par l'API des lieux (et plus le domaine des facettes).
+vi.mock('@/lib/queries/places', () => ({ resoudreLieuDuBien: async () => null }));
 vi.mock('@/lib/queries/public-property', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/queries/public-property')>()),
   getProperty: async () => ({ etat: 'trouve', bien: lecture.bien }),

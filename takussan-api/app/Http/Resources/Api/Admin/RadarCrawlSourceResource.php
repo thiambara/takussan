@@ -44,11 +44,25 @@ class RadarCrawlSourceResource extends BaseResource
             'default_start_url' => $this->whenHas('site', fn () => $this->adapter()?->startUrl()),
             'start_hosts' => $this->whenHas('site', fn () => $this->adapter()?->startHosts() ?? []),
             'max_new_per_run' => $this->whenHas('site', fn () => max(0, (int) config('radar.crawl.max_new_per_run', 200))),
+            // TCK-3064 — le rendement du site, posé par `RadarCrawlController::sources()` (absent des autres réponses).
+            ...$this->yieldOf(),
             'operator' => $this->whenLoaded('operator', fn () => $this->operator === null ? null : [
                 'id' => $this->operator->id,
                 'name' => $this->operator->nameWithoutContact(),
             ]),
         ];
+    }
+
+    /**
+     * TCK-3064 — `last_run` (`{id, started_at, status, stop_reason}` ou null), `new_last_7_days`, `active_targets_reading`.
+     *
+     * @return array<string, mixed>
+     */
+    private function yieldOf(): array
+    {
+        $attributes = $this->resource->getAttributes();
+
+        return array_intersect_key($attributes, array_flip(['last_run', 'new_last_7_days', 'active_targets_reading']));
     }
 
     /** L'adaptateur du site ; null pour un site que la configuration ne collecte plus. */

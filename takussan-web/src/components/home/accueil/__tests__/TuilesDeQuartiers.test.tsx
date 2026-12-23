@@ -83,3 +83,23 @@ describe('<TuilesDeQuartiers /> — TCK-2844', () => {
     expect(tuile('Ngor').querySelector('img')).toBeNull();
   });
 });
+
+describe('<TuilesDeQuartiers /> — TCK-3028, les pages de lieu', () => {
+  it('une tuile vise la page du quartier quand l’API la sert, sinon la liste filtrée ; « voir tout », la ville', () => {
+    render(
+      withIntl(
+        <TuilesDeQuartiers
+          ville="Dakar"
+          cheminDeLaVille="/places/dakar"
+          quartiers={[
+            { nom: 'Mermoz', compte: 12, photo: null, chemin: '/places/dakar/mermoz' },
+            { nom: 'Ngor', compte: 9, photo: null, chemin: null },
+          ]}
+        />,
+      ),
+    );
+    expect(tuile('Mermoz')).toHaveAttribute('href', '/fr/places/dakar/mermoz');
+    expect(tuile('Ngor')).toHaveAttribute('href', '/fr/properties?city=Dakar&location=Ngor');
+    expect(screen.getAllByRole('link').some((a) => a.getAttribute('href') === '/fr/places/dakar')).toBe(true);
+  });
+});

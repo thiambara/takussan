@@ -10,6 +10,7 @@ use App\Models\Lease;
 use App\Models\MaintenanceRequest;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lecture\InterventionsLisibles;
 use App\Services\Maintenance\MaintenanceStateMachine;
 use App\Services\Maintenance\ProviderEligibility;
 use App\Services\Membership\MembershipCapabilityResolver;
@@ -26,24 +27,16 @@ use Illuminate\Database\Eloquent\Model;
 class MaintenanceRequestPolicy extends BasePolicy
 {
     /**
-     * Lire une demande : super-admin, DEMANDEUR, prestataire assigné (collaboration et profil
-     * actifs), ou donneur d'ordre (bailleur du bien, personnel de l'agence du bien).
+     * Lire une demande : la règle de {@see InterventionsLisibles}, que la liste
+     * (`MaintenanceRequest::scopeVisibleTo`) applique aussi (TCK-3006, ADR-0138) — super-admin,
+     * DEMANDEUR, prestataire assigné (collaboration et profil actifs), ou donneur d'ordre.
      *
-     * TCK-592 — le périmètre d'agence lisait `$user->agency_id === $property->agency_id` sans
-     * regarder le type de profil : un bailleur invité porte un `OwnerProfile` de l'agence, et lisait
-     * donc les interventions des AUTRES bailleurs (O1). Et `assigned_to === $user->id` suffisait :
-     * une collaboration finie ne retirait rien.
+     * TCK-592 — un bailleur invité lisait les interventions des AUTRES bailleurs de l'agence (O1), et
+     * une collaboration finie ne retirait rien au prestataire.
      */
     public function view(User $user, Model $model): bool
     {
-        if (! $model instanceof MaintenanceRequest) {
-            return false;
-        }
-
-        return $user->isSuperAdmin()
-            || $this->isRequester($user, $model)
-            || $this->isAssignedProvider($user, $model)
-            || self::isPrincipalFor($user, $model->property);
+        return $model instanceof MaintenanceRequest && InterventionsLisibles::peut($user, $model);
     }
 
     /**
@@ -56,7 +49,7 @@ class MaintenanceRequestPolicy extends BasePolicy
             return false;
         }
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || $this->isAssignedProvider($user, $model)
             || $this->principalWrites($user, $model->property);
     }
@@ -70,7 +63,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function contribute(User $user, MaintenanceRequest $request): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || $this->requesterMayAct($user, $request)
             || $this->isAssignedProvider($user, $request)
             || self::isPrincipalFor($user, $request->property);
@@ -96,7 +89,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function openRequests(User $user): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -200,7 +193,7 @@ class MaintenanceRequestPolicy extends BasePolicy
     public function decideQuote(User $user, MaintenanceRequest $request): bool
     {
         if ($request->status === MaintenanceStatus::AwaitingOwner) {
-            return $user->isSuperAdmin()
+            return $user->agitEnConsole()
                 || ($request->property !== null
                     && BailleurDuBien::est($user, $request->property->user_id, $request->property->agency_id)
                     && $this->landlordWrites($user, $request->property->user_id, $request->property->agency_id));
@@ -339,18 +332,12 @@ class MaintenanceRequestPolicy extends BasePolicy
      * ({@see MembershipCapabilityResolver::agencesDuPersonnelParti()}). La règle d'auteur ne vise que
      * le personnel : le locataire et le client demandeurs gardent tout, l'agent actif sans capacité
      * garde sa demande ; l'agent suspendu ou retiré ne la lit, ne la liste ni ne la tranche plus.
-     * Forme SQL : {@see MaintenanceRequest::scopeVisibleTo()}.
+     * Écrite dans {@see InterventionsLisibles::estDemandeur()}, à côté de sa forme SQL.
      */
     private function isRequester(User $user, MaintenanceRequest $request): bool
     {
-        if ($request->requester_id === null || (int) $request->requester_id !== $user->id) {
-            return false;
-        }
-
-        $agencyId = $request->property?->agency_id;
-
-        return $agencyId === null
-            || ! in_array((int) $agencyId, app(MembershipCapabilityResolver::class)->agencesDuPersonnelParti($user), true);
+        // TCK-3006 — la branche de lecture, écrite une fois avec sa forme SQL.
+        return InterventionsLisibles::estDemandeur($user, $request);
     }
 
     /**
@@ -397,7 +384,7 @@ class MaintenanceRequestPolicy extends BasePolicy
             return false;
         }
 
-        if ($user->isSuperAdmin() || ! BailleurDuBien::est($user, $property->user_id, $property->agency_id)) {
+        if ($user->agitEnConsole() || ! BailleurDuBien::est($user, $property->user_id, $property->agency_id)) {
             return true;
         }
 
@@ -414,7 +401,7 @@ class MaintenanceRequestPolicy extends BasePolicy
     public static function isTeamPrincipalFor(User $user, ?Property $property): bool
     {
         return $property !== null
-            && ! $user->isSuperAdmin()
+            && ! $user->agitEnConsole()
             && ! BailleurDuBien::est($user, $property->user_id, $property->agency_id)
             && self::isPrincipalFor($user, $property);
     }
@@ -447,7 +434,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public static function isPrincipalFor(User $user, ?Property $property, ?\Closure $staffAgencyId = null): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -475,7 +462,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     public function actAsProvider(User $user, MaintenanceRequest $request): bool
     {
-        return $user->isSuperAdmin() || $this->isAssignedProvider($user, $request);
+        return $user->agitEnConsole() || $this->isAssignedProvider($user, $request);
     }
 
     /**
@@ -485,8 +472,7 @@ class MaintenanceRequestPolicy extends BasePolicy
      */
     private function isAssignedProvider(User $user, MaintenanceRequest $request): bool
     {
-        return $request->assigned_to !== null
-            && $request->assigned_to === $user->id
-            && app(ProviderEligibility::class)->isAssignable($user, $request->property);
+        // TCK-3006 — la branche de lecture, écrite une fois avec sa forme SQL.
+        return InterventionsLisibles::estPrestataireAssigne($user, $request);
     }
 }

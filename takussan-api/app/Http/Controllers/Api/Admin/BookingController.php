@@ -36,7 +36,7 @@ class BookingController extends Controller
         // Staff can only expire bookings from the agency they are
         // *currently* acting under. A multi-agency admin must explicitly
         // switch profile to expire bookings from a different tenant.
-        if (! $user->isSuperAdmin()) {
+        if (! $user->agitEnConsole()) {
             abort_code_unless(
                 $booking->agency_id !== null
                     && $request->activeProfile()?->agency_id === $booking->agency_id,

@@ -6,10 +6,14 @@ use App\Models\Agency;
 use App\Models\AgencyUpgradeRequest;
 use App\Models\AiModel;
 use App\Models\AlertRule;
+use App\Models\AlertTrigger;
 use App\Models\Announcement;
 use App\Models\BoostProduct;
+use App\Models\Conversation;
+use App\Models\DataExport;
 use App\Models\Enums\BoostKind;
 use App\Models\Enums\BoostStatus;
+use App\Models\Enums\DataExportStatus;
 use App\Models\GeoNeighborhood;
 use App\Models\Integration;
 use App\Models\IntegrationWebhookLog;
@@ -30,6 +34,7 @@ use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -38,14 +43,29 @@ use Tests\TestCase;
  * authenticated `agency_admin` is rejected with 403, regardless of the
  * specific endpoint. New routes added under the prefix automatically join
  * the guarded set — no per-route test maintenance.
+ *
+ * TCK-3015 (ADR-0140 § 4) — le recensement du refus par espace : il balaie aussi l'agent, le bailleur et le
+ * locataire, et remplace les « l'admin d'agence reçoit 403 » recopiés route par route dans `Api/Admin/*`.
  */
 class NamespaceAccessGuardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_agency_admin_is_rejected_on_every_admin_route(): void
+    /** @return array<string, array{string}> */
+    public static function acteursHorsPlateforme(): array
     {
-        $this->actingAsRole('agency_admin');
+        return [
+            'admin d\'agence' => ['agency_admin'],
+            'agent' => ['agent'],
+            'bailleur' => ['owner'],
+            'locataire' => ['tenant'],
+        ];
+    }
+
+    #[DataProvider('acteursHorsPlateforme')]
+    public function test_un_acteur_hors_plateforme_est_refuse_sur_chaque_route_admin(string $role): void
+    {
+        $this->actingAsRole($role);
 
         $agency = Agency::factory()->create();
         $alertRule = AlertRule::create([
@@ -55,6 +75,8 @@ class NamespaceAccessGuardTest extends TestCase
             'is_active' => true,
         ]);
         $user = User::factory()->create();
+        // TCK-3034 — le journal des alertes.
+        $alertTrigger = AlertTrigger::factory()->create();
         $integration = Integration::factory()->create();
         $dossier = KycDossier::create([
             'subject_type' => Agency::class,
@@ -139,6 +161,10 @@ class NamespaceAccessGuardTest extends TestCase
         $radarRevision = RadarTargetRevision::query()->create(['signals_signature' => str_repeat('b', 64)]);
         // TCK-2476 — une variante d'écriture (`search/aliases/{alias}`), liée avant la garde.
         $searchAlias = SearchAlias::query()->create(['alias' => 'wakam', 'target_kind' => 'neighborhood', 'target_value' => 'Ouakam']);
+        // TCK-3051 — un fil signalé (`conversation-reports/conversations/{conversation}/handle`), lié avant la garde.
+        $conversation = Conversation::factory()->create();
+        // TCK-3090 — le téléchargement d'un export par la console (`data-exports/{dataExport}/download`), lié avant la garde.
+        $dataExport = DataExport::query()->create(['user_id' => $user->id, 'requested_by' => $user->id, 'status' => DataExportStatus::Ready, 'requested_at' => now()]);
 
         $routes = collect(Route::getRoutes())
             ->filter(fn ($r) => str_starts_with($r->uri(), 'api/admin'));
@@ -155,6 +181,7 @@ class NamespaceAccessGuardTest extends TestCase
                     '{outreach}' => (string) $outreach->id,
                     '{agency}' => (string) $agency->id,
                     '{alertRule}' => (string) $alertRule->id,
+                    '{alertTrigger}' => (string) $alertTrigger->id,
                     '{integration}' => (string) $integration->id,
                     '{user}' => (string) $user->id,
                     '{dossier}' => (string) $dossier->id,
@@ -177,6 +204,13 @@ class NamespaceAccessGuardTest extends TestCase
                     '{alias}' => (string) $searchAlias->id,
                     '{target}' => (string) $radarTarget->id,
                     '{revision}' => (string) $radarRevision->id,
+                    // TCK-3051
+                    '{conversation}' => (string) $conversation->id,
+                    // TCK-3090
+                    '{dataExport}' => (string) $dataExport->id,
+                    // TCK-3027 — les textes d'un lieu : `{type}` et `{locale}` sont contraints par la route.
+                    '{type}' => 'neighborhood',
+                    '{locale}' => 'fr',
                 ]);
 
                 // Replace any remaining unresolved {param} with a dummy id so
@@ -190,7 +224,7 @@ class NamespaceAccessGuardTest extends TestCase
                 $this->assertSame(
                     403,
                     $response->status(),
-                    "Expected 403 from $method $resolved, got {$response->status()}: {$response->getContent()}",
+                    "Expected 403 for $role from $method $resolved, got {$response->status()}: {$response->getContent()}",
                 );
             }
         }

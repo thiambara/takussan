@@ -35,5 +35,8 @@ export function usePlatformAbilities() {
     [gestes, level],
   );
 
-  return { level, can };
+  // TCK-3037 — le plus bas niveau de chaque geste, lu sur l'API (`minimum_levels`) : l'état « Réservé » le nomme.
+  const niveauxMinimaux = valeur?.minimum_levels;
+
+  return { level, can, niveauxMinimaux };
 }

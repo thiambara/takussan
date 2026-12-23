@@ -1,12 +1,13 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useFormatteurs } from '@/lib/format/useFormatteurs';
+import { cn } from '@/lib/utils';
 import { RADAR_PROPERTY_TYPES, type RadarExtracted, type RadarListingDetail } from '@/types/radar';
 import { ChampFiche } from './ChampFiche';
 import type { SurPassage } from './passage';
@@ -14,7 +15,9 @@ import { ChampQuartier } from './ChampQuartier';
 import { ChampChoix, ChampListe, ChampNombre } from './controles';
 import { PanneauNature } from './PanneauNature';
 import { RadarDroppedPhones } from './RadarDroppedPhones';
-import { useMessageEchecFiche } from './useMessageEchecFiche';
+import { estClose, PhraseDeValidation } from './BandeauxDeFiche';
+import { LIGNES_DU_RESUME, ResumeDesChamps, type LigneDuResume } from './ResumeDesChamps';
+import { SectionDeFiche } from './SectionDeFiche';
 import type { CleCorrigeable, CorrectionsFiche } from './useCorrectionsFiche';
 
 const CONTRATS = ['rent', 'sale'] as const;
@@ -24,12 +27,10 @@ interface FormulaireFicheProps {
   readonly detail: RadarListingDetail;
   readonly corrections: CorrectionsFiche;
   readonly surPassage: SurPassage;
-  /** La barre des trois gestes (valider, doublon, écarter) : elle partage la barre d'actions collante. */
-  readonly gestes: ReactNode;
-  /** L'échec d'un geste : affiché avec celui de l'enregistrement. */
-  readonly erreurGeste?: unknown;
-  /** Un geste s'est arrêté sans être refusé (de nouveaux rapprochements sont apparus) : dit à côté des boutons. */
-  readonly avertissementGeste?: string;
+  /** TCK-3066 — l'identifiant du formulaire : « Enregistrer » vit dans la barre de la fiche, hors du formulaire. */
+  readonly id: string;
+  /** TCK-3066 — ce qui suit « L’annonceur » dans la colonne : les rapprochements, les provenances. */
+  readonly apres?: ReactNode;
 }
 
 /**
@@ -39,17 +40,30 @@ interface FormulaireFicheProps {
  * « Enregistrer » — les seuls champs modifiés. Un refus se lit par son code (409 d'étape, 422), jamais
  * par une phrase de l'API.
  */
-export function FormulaireFiche({ detail, corrections, surPassage, gestes, erreurGeste, avertissementGeste }: FormulaireFicheProps) {
+export function FormulaireFiche({ detail, corrections, surPassage, id: idFormulaire, apres }: FormulaireFicheProps) {
   const t = useTranslations('superAdmin.pages.radar.listing');
   const tRadar = useTranslations('superAdmin.pages.radar');
   const tTypes = useTranslations('property.types');
-  const messageDEchec = useMessageEchecFiche();
   const fmt = useFormatteurs();
 
   const extracted: RadarExtracted = detail.extracted ?? {};
   const editable = detail.stage === 'extracted';
   const desactive = !editable || corrections.enCours;
   const texteSource = detail.raw_text;
+
+  // TCK-3066 (clôture, maquette `FicheTelephone`) — au téléphone, le résumé compact d'abord ; toucher une ligne ouvre
+  // les champs complets (les seuls contrôles) et y met le focus. Au bureau, rien ne change : les champs sont toujours là.
+  const [champsOuverts, setChampsOuverts] = useState(false);
+  const ouvrirSur = (ligne: LigneDuResume) => {
+    // Les champs se montrent d'abord (rendu synchrone), puis le focus va au premier champ de la ligne touchée.
+    flushSync(() => setChampsOuverts(true));
+    const cle = LIGNES_DU_RESUME[ligne][0];
+    const nom = cle === 'neighborhood_id' ? 'neighborhood' : cle;
+    const cible = document.getElementById(idFormulaire)
+      ?.querySelector<HTMLElement>(`[data-champ="${nom}"] :is(input, select, textarea, button, [tabindex]):not([disabled])`);
+    cible?.focus();
+    cible?.scrollIntoView({ block: 'center' });
+  };
 
   /**
    * TCK-2466 — la valeur que le modèle proposait (`model_value`), dite dans le vocabulaire du champ : un type, un contrat
@@ -129,35 +143,55 @@ export function FormulaireFiche({ detail, corrections, surPassage, gestes, erreu
 
   return (
     <form
-      className="space-y-6"
+      id={idFormulaire}
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         void corrections.enregistrer();
       }}
       data-testid="radar-fiche-form"
     >
-      {!editable ? (
+      {/* TCK-3066 — une fiche close a son bandeau (BandeauClose) : la lecture seule ne s'y redit pas. */}
+      {!editable && !estClose(detail) ? (
         <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground" data-testid="radar-fiche-lecture-seule">
           {t('readOnly', { stage: tRadar(`stages.${detail.stage}`) })}
+          <PhraseDeValidation detail={detail} />
         </p>
       ) : null}
 
-      <fieldset className="space-y-3" disabled={!editable}>
-        <legend className="mb-2 font-display text-base font-semibold text-foreground">{t('sections.listing')}</legend>
+      {champsOuverts ? null : (
+        <ResumeDesChamps
+          detail={detail}
+          corrections={corrections}
+          onOuvrir={ouvrirSur}
+        />
+      )}
+      {/* Au téléphone, le résumé caché : il ne dit pas tous les champs (ville, meublé, équipements, description…). */}
+      <button
+        type="button"
+        onClick={() => setChampsOuverts((ouverts) => !ouverts)}
+        id={`${idFormulaire}-tous-les-champs`}
+        aria-expanded={champsOuverts}
+        aria-controls={`${idFormulaire}-champs`}
+        className="rounded-sm text-ui font-medium text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring md:hidden"
+        data-testid="radar-fiche-tous-les-champs"
+      >
+        {champsOuverts ? t('compact.replier') : t('compact.tousLesChamps')}
+      </button>
+
+      <div
+        id={`${idFormulaire}-champs`}
+        className={cn('space-y-4', !champsOuverts && 'max-md:hidden')}
+        data-deplie-par={`${idFormulaire}-tous-les-champs`}
+        data-testid="radar-fiche-champs"
+      >
+      {/* TCK-3066 — la grille de la maquette : Titre, puis les champs courts deux par deux ; la description en dernier.
+          Chaque champ porte déjà son retrait (`p-3`, le cadre d'alerte) : la section ne l'ajoute pas une seconde fois. */}
+      <SectionDeFiche titre={t('sections.listing')} id={`${idFormulaire}-bien`} titreAuTelephone={false}>
+      <fieldset className="-m-3" disabled={!editable}>
+        <legend className="sr-only">{t('sections.listing')}</legend>
         {texte('title')}
-        {champ('description', ({ id, decritPar }) => (
-          <Textarea
-            profil="texte-long"
-            placeholder={t('placeholders.description')}
-            id={id}
-            aria-describedby={decritPar}
-            disabled={desactive}
-            rows={5}
-            value={(corrections.valeur('description') as string | null) ?? ''}
-            onChange={(event) => corrections.corriger('description', event.target.value === '' ? null : event.target.value)}
-          />
-        ))}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid sm:grid-cols-2">
           {choix('property_type', RADAR_PROPERTY_TYPES.map((v) => ({ value: v, label: tTypes(v) })))}
           {choix('contract', CONTRATS.map((v) => ({ value: v, label: t(`options.contracts.${v}`) })))}
           {nombre('price', prixLu ? t('hints.priceRead', { raw: prixLu }) : undefined, 1, 1)}
@@ -190,10 +224,24 @@ export function FormulaireFiche({ detail, corrections, surPassage, gestes, erreu
             onChange={(valeur) => corrections.corriger('amenities', valeur)}
           />
         ), t('hints.amenities'))}
+        {champ('description', ({ id, decritPar }) => (
+          <Textarea
+            profil="texte-long"
+            placeholder={t('placeholders.description')}
+            id={id}
+            aria-describedby={decritPar}
+            disabled={desactive}
+            rows={5}
+            value={(corrections.valeur('description') as string | null) ?? ''}
+            onChange={(event) => corrections.corriger('description', event.target.value === '' ? null : event.target.value)}
+          />
+        ))}
       </fieldset>
+      </SectionDeFiche>
 
+      <SectionDeFiche titre={t('sections.place')} id={`${idFormulaire}-lieu`}>
       <fieldset className="space-y-3" disabled={!editable}>
-        <legend className="mb-2 font-display text-base font-semibold text-foreground">{t('sections.place')}</legend>
+        <legend className="sr-only">{t('sections.place')}</legend>
         {texte('city')}
         <ChampQuartier
           detail={detail}
@@ -204,45 +252,19 @@ export function FormulaireFiche({ detail, corrections, surPassage, gestes, erreu
           surPassage={surPassage}
         />
       </fieldset>
+      </SectionDeFiche>
 
+      <SectionDeFiche titre={t('sections.advertiser')} id={`${idFormulaire}-annonceur`}>
       <fieldset className="space-y-3" disabled={!editable}>
-        <legend className="mb-2 font-display text-base font-semibold text-foreground">{t('sections.advertiser')}</legend>
+        <legend className="sr-only">{t('sections.advertiser')}</legend>
         <PanneauNature detail={detail} corrections={corrections} desactive={desactive} surPassage={surPassage} />
       </fieldset>
       {/* Hors du `fieldset` : rattacher un annonceur reste permis sur une fiche relue, que le fieldset désactive. */}
       <RadarDroppedPhones detail={detail} corrections={corrections} />
-
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-3 border-t bg-card px-1 py-3 lg:pr-40" data-testid="radar-fiche-actions">
-        {editable ? (
-          <>
-            <Button type="submit" disabled={corrections.nombre === 0 || corrections.enCours}>
-              {corrections.enCours ? t('actions.saving') : t('actions.save')}
-            </Button>
-            {corrections.nombre > 0 ? (
-              <>
-                <Button type="button" variant="ghost" disabled={corrections.enCours} onClick={corrections.abandonner}>
-                  {t('actions.discard')}
-                </Button>
-                <span className="text-sm text-muted-foreground">{t('actions.dirty', { count: corrections.nombre })}</span>
-              </>
-            ) : null}
-          </>
-        ) : null}
-        {gestes}
-        {corrections.erreur || erreurGeste ? (
-          <p role="alert" className="basis-full text-sm text-destructive">
-            {corrections.erreur ? messageDEchec(corrections.erreur) : messageDEchec(erreurGeste, t('errors.gestureFailed'))}
-          </p>
-        ) : null}
-        {avertissementGeste ? (
-          <p role="status" className="basis-full text-sm font-medium text-warning" data-testid="radar-geste-avertissement">
-            {avertissementGeste}
-          </p>
-        ) : null}
-        {corrections.enregistre && corrections.nombre === 0 && !erreurGeste ? (
-          <p role="status" className="basis-full text-sm text-muted-foreground">{t('actions.saved')}</p>
-        ) : null}
+      </SectionDeFiche>
       </div>
+
+      {apres}
     </form>
   );
 }

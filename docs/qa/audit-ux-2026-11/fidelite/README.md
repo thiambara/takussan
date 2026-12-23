@@ -133,7 +133,10 @@ La première ligne est celle qu'AC-F5 demande dans la PR : `conformes · écarts
 - **Absents** : un libellé ou une icône d'un seul côté. Un libellé renommé (vouvoiement) s'aligne par
   un `alias` de la fiche.
 - **Pixels** : l'écran entier (indicatif : les données diffèrent) et les **zones** à contenu identique
-  (coque, tête de page, barre de filtres), seules jugées.
+  (coque, tête de page, barre de filtres), seules jugées. Une sous-zone dont le **contenu** est une donnée
+  (le nom et les initiales de l'opérateur au pied de la colonne de la console) se retire du compte par
+  `"sauf": [{ "nom", "x", "y", "w", "h" }]` sur la zone (relatif à son coin, numérateur et dénominateur),
+  avec son motif — **une fois**, dans la fiche que les autres étendent (`TCK-3036.json`), jamais toute la zone.
 - **Rideau** (`rideau.html`) : maquette à gauche, produit à droite, rideau glissant et opacité — c'est
   là que le porteur valide.
 

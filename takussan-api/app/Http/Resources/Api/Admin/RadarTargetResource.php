@@ -25,6 +25,11 @@ class RadarTargetResource extends BaseResource
             'demand_count' => $this->whenHas('demand_count'),
             'matches_count' => $this->whenHas('matches_count'),
             'last_matched_at' => $this->whenHas('last_matched_at', fn () => $this->iso($this->last_matched_at)),
+            // TCK-3064 — l'entonnoir, posé par `RadarTargetFunnel::attach()` (liste et fiche) : quatre entiers.
+            'funnel' => $this->when(
+                array_key_exists('funnel', $this->resource->getAttributes()),
+                fn () => $this->resource->getAttributes()['funnel'],
+            ),
             'created_at' => $this->whenHas('created_at', fn () => $this->iso($this->created_at)),
             'updated_at' => $this->whenHas('updated_at', fn () => $this->iso($this->updated_at)),
         ];

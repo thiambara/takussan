@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Authorization;
 
-use App\Models\Lease;
+use App\Models\Property;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -18,13 +18,18 @@ class PlatformProfileLuUneFoisParRequeteTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_une_liste_de_baux_lue_par_un_super_admin_ne_relit_pas_le_profil_plateforme(): void
+    /**
+     * ADR-0144 — la question (« chaque ligne relit-elle le profil ? ») ne se pose que dans la console : dans
+     * `/app`, `agitEnConsole()` s'arrête à la requête avant de lire l'identité. La liste est donc celle des
+     * biens de la console.
+     */
+    public function test_une_liste_lue_par_un_super_admin_dans_la_console_ne_relit_pas_le_profil_plateforme(): void
     {
         $this->actingAsRole('super_admin');
-        Lease::factory()->count(3)->create();
+        Property::factory()->count(3)->create();
 
         $lectures = $this->compterLecturesDuProfilPlateforme(
-            fn () => $this->getJson('/api/leases')->assertOk()->assertJsonCount(3, 'data'),
+            fn () => $this->getJson('/api/admin/properties?per_page=100')->assertOk()->assertJsonCount(3, 'data'),
         );
 
         $this->assertSame(1, $lectures, 'Le profil plateforme doit être lu une seule fois par requête.');

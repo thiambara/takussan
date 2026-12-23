@@ -3,9 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 
-import { ApiError, messageErreurApi } from '@/lib/api';
+import { ApiError, refusDAction, type RefusDAction } from '@/lib/api';
 import { getOperatorToken } from '@/lib/session';
-import { createTag, deleteTag, fetchAllTags, updateTag, type FetchTagsParams } from '@/lib/queries/tags';
+import { createTag, deleteTag, updateTag } from '@/lib/queries/tags';
+import { fetchAllConsoleTags, type EquipementDeConsole } from '@/lib/queries/referentiels-serveur'; // TCK-3057
 import type { TagFormPayload } from '@/lib/schemas/tag';
 import type { Tag } from '@/types/tag';
 import type { PaginatedResponse } from '@/types/api';
@@ -34,12 +35,14 @@ import { journaliserErreurInattendue } from '@/lib/journal-erreur-action';
 
 type ActionResult<T = void> =
   | { ok: true; data?: T }
-  | { ok: false; status?: number; message: string; errors?: Record<string, string[]> };
+  | ({ ok: false; status?: number; errors?: Record<string, string[]> } & RefusDAction);
 
 async function mapError(e: unknown): Promise<{
   status?: number;
   message: string;
   errors?: Record<string, string[]>;
+  code?: string;
+  params?: Readonly<Record<string, unknown>>;
 }> {
   journaliserErreurInattendue('console', e);
   const [tRacine, t] = await Promise.all([
@@ -50,7 +53,7 @@ async function mapError(e: unknown): Promise<{
   if (e instanceof ApiError) {
     return {
       status: e.status,
-      message: messageErreurApi(e, tRacine, repli),
+      ...refusDAction(e, tRacine, repli),
       errors: e.validationErrors,
     };
   }
@@ -73,14 +76,15 @@ async function requireOperatorToken(): Promise<
 
 // ── Étiquettes — `/super-admin/tags` (TCK-066) ─────────────────────────────────────────────────
 
-/** TCK-1749 — toutes les pages : `TagsManager` filtre et cherche côté client, sur la liste entière. */
-export async function fetchConsoleTagsAction(
-  params: Omit<FetchTagsParams, 'page' | 'perPage'> = {},
-): Promise<ActionResult<PaginatedResponse<Tag>>> {
+/**
+ * TCK-1749 — toutes les pages : `TagsManager` filtre et cherche côté client, sur la liste entière.
+ * TCK-3057 — lue sur `GET /api/admin/tags` (TCK-3056) : comptes, `in_catalog`, `mergeable`, `deletable`.
+ */
+export async function fetchConsoleTagsAction(): Promise<ActionResult<PaginatedResponse<EquipementDeConsole>>> {
   const auth = await requireOperatorToken();
   if (!auth.ok) return auth.result;
   try {
-    const data = await fetchAllTags(auth.token, params);
+    const data = await fetchAllConsoleTags(auth.token);
     return { ok: true, data };
   } catch (e) {
     return { ok: false, ...(await mapError(e)) };

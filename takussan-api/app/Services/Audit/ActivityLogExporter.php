@@ -58,7 +58,7 @@ class ActivityLogExporter
 
         $from = $filters['date_from'] ?? now()->subDays(30)->toDateString();
         $to = $filters['date_to'] ?? now()->toDateString();
-        $agencyName = $agencyId !== null && ! $user->isSuperAdmin() ? Agency::query()->whereKey($agencyId)->value('name') : null;
+        $agencyName = $agencyId !== null && ! $user->agitEnConsole() ? Agency::query()->whereKey($agencyId)->value('name') : null;
         $agency = $agencyName
             ? preg_replace('/[^a-z0-9]+/i', '-', strtolower($agencyName))
             : 'platform';

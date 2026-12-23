@@ -1,0 +1,46 @@
+{
+ "page": "console-f09-utilisateur",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "Support · Awa verrouillée",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Support · menu « ⋯ » réduit",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Super-admin · menu « ⋯ » ouvert",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Dialogue « Consulter en tant qu’Awa Ndiaye »",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Admin d’agence (Moussa Diop)",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Opérateur visé (Pape Ndiaye)",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Aucune session (Bineta Faye)",
+   "sansBureau": null
+  }
+ ]
+}

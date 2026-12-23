@@ -9,6 +9,9 @@ use App\Models\Enums\DocumentType;
 use App\Models\Profiles\AgentProfile;
 use App\Models\Profiles\ServiceProviderProfile;
 use App\Models\User;
+use App\Services\Document\DocumentVersionService;
+use App\Services\Documents\AuteurDuDocument;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
@@ -53,12 +56,22 @@ class NomsDesAuteursParActeurTest extends TestCase
 
         // Le document du bail : déposé par l'agent, une version de l'agent puis une de l'opérateur, et
         // vérifié par l'opérateur (après : une version neuve remet la vérification à zéro, TCK-2300).
+        // Les gestes de l'opérateur s'écrivent par le service et en base : ADR-0144, il n'agit plus sur le
+        // document d'une agence depuis `/app` ; seul compte ici ce que chaque lecteur lit de ses traces.
         $this->connecter($this->agent);
         $this->surLeBail = Document::query()->findOrFail($this->televerser('lease', $this->lease->id)->json('data.id'));
         $this->versionner($this->surLeBail);
-        $this->connecter($this->operateur);
-        $this->versionner($this->surLeBail);
-        $this->postJson("/api/documents/{$this->surLeBail->id}/verify")->assertOk();
+        app(DocumentVersionService::class)->uploadVersion(
+            $this->surLeBail,
+            UploadedFile::fake()->create('piece-v.pdf', 12, 'application/pdf'),
+            $this->operateur,
+        );
+        $this->verifierParLOperateur($this->surLeBail);
+    }
+
+    private function verifierParLOperateur(Document $document): void
+    {
+        $document->forceFill(['is_verified' => true, 'verified_by' => $this->operateur->id, 'verified_at' => now()])->save();
     }
 
     private function nommer(User $user, string $prenom, string $nom): void
@@ -146,12 +159,18 @@ class NomsDesAuteursParActeurTest extends TestCase
         $this->assertAucunNom($versions, ['Awa', 'Diop']);
     }
 
-    /** La console : le super-admin lit tous les noms, l'opérateur compris. */
-    public function test_le_super_admin_lit_tous_les_noms(): void
+    /**
+     * ADR-0144 — le super-admin lit tous les noms dans la console seule. Dans `/app`, il n'ouvre pas le
+     * document d'une agence, et le juge ne lui sert qu'un rôle.
+     */
+    public function test_le_super_admin_lit_tous_les_noms_dans_la_console_seule(): void
     {
-        $this->fiche($this->operateur, $this->surLeBail)
-            ->assertJsonPath('data.uploaded_by_person', self::nom('Ousmane Niang'))
-            ->assertJsonPath('data.verified_by_person', self::nom('Awa Diop'));
+        $this->connecter($this->operateur);
+        $this->getJson("/api/documents/{$this->surLeBail->id}")->assertForbidden();
+
+        $juge = fn () => AuteurDuDocument::pour($this->surLeBail->fresh(), $this->operateur->fresh());
+        $this->assertSame(self::nom('Ousmane Niang'), ConsoleCourante::pendant(fn () => $juge()->de($this->agent->id)));
+        $this->assertSame(self::role('agency'), $juge()->de($this->agent->id));
     }
 
     /** AC1 — le locataire lit `agency` et `platform`, jamais un nom ; le personnel, apparié, lit le nom. */
@@ -250,8 +269,7 @@ class NomsDesAuteursParActeurTest extends TestCase
         $prestataire = User::factory()->create(['first_name' => 'Ibrahima', 'last_name' => 'Kane']);
         $profil = ServiceProviderProfile::query()->create(['user_id' => $prestataire->id]);
         $piece = $this->document($profil, $prestataire, DocumentType::IdCard, 'CNI du prestataire');
-        $this->connecter($this->operateur);
-        $this->postJson("/api/documents/{$piece->id}/verify")->assertOk();
+        $this->verifierParLOperateur($piece);
 
         $lu = $this->fiche($prestataire, $piece)
             ->assertJsonPath('data.uploaded_by_person', self::nom('Ibrahima Kane'))

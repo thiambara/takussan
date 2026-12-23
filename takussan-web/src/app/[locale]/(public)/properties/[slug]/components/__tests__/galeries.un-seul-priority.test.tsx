@@ -15,7 +15,9 @@ import { PropertyMobileGallery } from '../PropertyMobileGallery';
  * 640w), demandée deux fois (mesuré par l'explorateur, 2,1 s puis 4,1 s). `priority` ne paraît pas
  * dans le DOM sous jsdom : `next/image` est remplacé par une image qui l'expose.
  */
-vi.mock('next/image', () => ({
+vi.mock('next/image', async (original) => ({
+  // TCK-3019 — la mosaïque calcule son préchargement de bureau par `getImageProps` : le vrai.
+  getImageProps: (await original<typeof import('next/image')>()).getImageProps,
   default: ({ priority, fill: _fill, ...props }: ComponentProps<'img'> & { priority?: boolean; fill?: boolean }) => (
     // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
     <img {...props} data-priority={priority ? 'true' : 'false'} />

@@ -42,10 +42,10 @@ class UpdateSettingRequest extends BaseFormRequest
         }
 
         if ($setting->scope === SettingScope::Global) {
-            return $user->isSuperAdmin();
+            return $user->agitEnConsole();
         }
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             // TCK-2024 (P116.02) — `AgencyPolicy::configure` : l'admin ET `agency.update`.
             || ($user->agency_id !== null && $user->agency_id === $setting->scope_id && $user->can('configure', Agency::query()->find($setting->scope_id)));
     }

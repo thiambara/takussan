@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Admin\ChangePlatformOperatorLevelRequest;
 use App\Http\Requests\Admin\InviteSuperAdminRequest;
 use App\Http\Requests\Admin\RevokePlatformOperatorRequest;
 use App\Http\Resources\InvitationResource;
 use App\Models\Enums\InvitationStatus;
+use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Services\Auth\SuperAdminCooptationService;
@@ -42,6 +44,13 @@ class SuperAdminInvitationController extends Controller
             ->map(fn ($user) => [
                 'id' => $user->id,
                 'level' => $user->platformProfile?->level?->value,
+                // TCK-3081 — depuis quand, coopté par qui, et la ligne de l'appelant (qui ne change pas son niveau).
+                'granted_at' => $this->instant($user->platformProfile?->granted_at),
+                'granted_by' => ($coopteur = $user->platformProfile?->grantedBy) === null ? null : [
+                    'id' => $coopteur->id,
+                    'name' => $coopteur->full_name,
+                ],
+                'is_self' => (int) $user->id === (int) $request->user()->id,
                 'first_name' => $user->first_name,
                 'last_name' => $user->last_name,
                 'email' => $user->email,
@@ -109,6 +118,29 @@ class SuperAdminInvitationController extends Controller
                 'user_id' => $user->id,
                 'level' => $profile->level->value,
                 'revoked_at' => $this->instant($profile->revoked_at),
+            ],
+        ]);
+    }
+
+    /**
+     * POST /api/admin/super-admins/{user}/level
+     *
+     * TCK-3081 (ADR-0047, amendement du 2026-12-03) — changer le niveau d'un opérateur actif, en place.
+     */
+    public function changeLevel(ChangePlatformOperatorLevelRequest $request, User $user): JsonResponse
+    {
+        $profile = $this->cooptation->changeLevel(
+            $request->user(),
+            $user,
+            PlatformProfileLevel::from((string) $request->validated('level')),
+            (string) $request->validated('reason'),
+        );
+
+        return $this->json([
+            'data' => [
+                'user_id' => $user->id,
+                'level' => $profile->level->value,
+                'granted_at' => $this->instant($profile->granted_at),
             ],
         ]);
     }

@@ -23,26 +23,35 @@ class ValeursEnListeIncludeLuALaMainTest extends ApiTestCase
     use OperateursPlateforme;
     use RefreshDatabase;
 
+    /** ADR-0144 — l'admin de l'agence du bien : dans `/app`, le super-admin n'est que ses profils. */
+    private function bienDUneAgenceEtSonAdmin(): Property
+    {
+        $agence = Agency::factory()->create();
+        $this->apiActingAsRole('agency_admin', ['agency' => $agence]);
+
+        return Property::factory()->create(['agency_id' => $agence->id]);
+    }
+
     public function test_liste_des_interventions(): void
     {
-        $this->apiActingAsRole('super_admin');
-        MaintenanceRequest::factory()->create();
+        $bien = $this->bienDUneAgenceEtSonAdmin();
+        MaintenanceRequest::factory()->create(['property_id' => $bien->id]);
 
         $this->apiGet('/api/maintenance-requests?include[]=property')->assertOk();
     }
 
     public function test_fiche_d_une_intervention(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $intervention = MaintenanceRequest::factory()->create();
+        $bien = $this->bienDUneAgenceEtSonAdmin();
+        $intervention = MaintenanceRequest::factory()->create(['property_id' => $bien->id]);
 
         $this->apiGet("/api/maintenance-requests/{$intervention->id}?include[]=property")->assertOk();
     }
 
     public function test_fiche_d_un_document(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $document = Document::factory()->create();
+        $bien = $this->bienDUneAgenceEtSonAdmin();
+        $document = Document::factory()->create(['documentable_id' => $bien->id]);
 
         $this->apiGet("/api/documents/{$document->id}?include[]=versions")
             ->assertOk()

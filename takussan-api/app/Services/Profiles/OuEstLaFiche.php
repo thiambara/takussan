@@ -42,7 +42,7 @@ final class OuEstLaFiche
     {
         // ADR-0116 § 4 — `Gate::before` accorde tout au super-admin : sous n'importe quel profil, la
         // réponse nommerait un espace au hasard.
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return null;
         }
 

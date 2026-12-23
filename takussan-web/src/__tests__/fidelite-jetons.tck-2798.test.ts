@@ -69,4 +69,18 @@ describe('personas.json', () => {
     // Un invité n'a pas de compte : il ne doit pas être frappé comme un compte.
     for (const n of Object.keys(personas.invitations)) expect(personas.comptes[n]).toBeUndefined();
   });
+
+  // Famille 08 de la console : un opérateur par niveau, dont le jeton porte la preuve du second facteur — et un
+  // support SANS elle, pour relever l'écran « Confirmez que c'est bien vous ».
+  it('déclare un opérateur de console par niveau avec la preuve du second facteur', () => {
+    const personas = JSON.parse(readFileSync(join(__dirname, '../../scripts/fidelite/personas.json'), 'utf8'));
+    const avecPreuve = Object.entries<{ secondFacteur?: boolean }>(personas.comptes)
+      .filter(([, c]) => c.secondFacteur)
+      .map(([n]) => n)
+      .sort();
+    expect(avecPreuve).toEqual(['console-super-admin', 'console-support', 'console-viewer']);
+    expect(personas.comptes['console-support-sans-preuve'].secondFacteur).toBeUndefined();
+    const php = readFileSync(join(__dirname, '../../scripts/fidelite/jetons.php'), 'utf8');
+    expect(php).toContain("forceFill(['two_factor_verified_at' => now()])");
+  });
 });

@@ -15,6 +15,8 @@ use Tests\ApiTestCase;
  * TCK-597 (ADR-0043 §6, AC12) — la moyenne et le nombre d'avis STOCKÉS d'une agence ne comptent
  * que les avis publiés, et suivent chaque approbation ou rejet.
  *
+ * ADR-0144 § 5 — un avis visant l'agence ne se tranche que par la console (`/api/admin/moderation`).
+ *
  * Avant : le recompte ne se faisait qu'à la création et à la suppression, sur TOUS les avis — un
  * avis 1 en attente faisait tomber la moyenne à 3.0 ; l'approuver ou le rejeter ne changeait rien.
  */
@@ -45,17 +47,21 @@ class ReviewAggregateTest extends ApiTestCase
         $this->assertAggregate($admin, $agency, 5.0, 1);
 
         $this->actingAsApi($super);
-        $this->postJson("/api/reviews/{$one->id}/approve")->assertOk();
+        // ADR-0144 § 5 — l'avis visant l'agence se tranche par la console, seule.
+        $this->postJson("/api/admin/moderation/review:{$one->id}/decide", ['decision' => 'approve'])->assertOk();
         $this->assertAggregate($admin, $agency, 3.0, 2);
 
-        $this->actingAsApi($super);
-        $this->postJson("/api/reviews/{$five->id}/reject")->assertOk();
-        $this->assertAggregate($admin, $agency, 1.0, 1);
-
-        // Un signalement anonyme range l'avis dans la file : il ne touche pas la moyenne.
+        // Un signalement anonyme range l'avis publié dans la file : il ne touche pas la moyenne.
         $this->app['auth']->forgetGuards();
-        $this->postJson("/api/public/reviews/{$one->id}/report", ['reason' => 'fraud'])->assertOk();
-        $this->assertSame(ReviewStatus::Reported, $one->refresh()->status);
+        $this->postJson("/api/public/reviews/{$five->id}/report", ['reason' => 'fraud'])->assertOk();
+        $this->assertSame(ReviewStatus::Reported, $five->refresh()->status);
+        $this->assertAggregate($admin, $agency, 3.0, 2);
+
+        // Le masquer, par la console, le retire de la moyenne.
+        $this->actingAsApi($super);
+        $this->postJson("/api/admin/moderation/review:{$five->id}/decide", [
+            'decision' => 'hide', 'reason_code' => 'offensive',
+        ])->assertOk();
         $this->assertAggregate($admin, $agency, 1.0, 1);
     }
 

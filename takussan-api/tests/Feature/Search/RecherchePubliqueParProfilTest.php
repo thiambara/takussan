@@ -210,11 +210,12 @@ class RecherchePubliqueParProfilTest extends TestCase
 
     public function test_la_recherche_d_une_fiche_n_est_pas_journalisee(): void
     {
-        $this->getJson($this->url.'?agency=dakar-immo&type=villa')->assertOk();
-        $this->getJson($this->url.'?agent=sokhna-gueye&type=villa')->assertOk();
-        $this->assertSame(0, SearchQueryStat::query()->count());
-
-        $this->getJson($this->url.'?type=villa')->assertOk();
+        // TCK-3019 (ADR-0088 § 8) — le journal passe par le jeton de la réponse, que le navigateur déclare.
+        $this->getJson($this->url.'?agency=dakar-immo&type=villa')->assertOk()->assertJsonMissingPath('meta.journal');
+        $this->getJson($this->url.'?agent=sokhna-gueye&type=villa')->assertOk()->assertJsonMissingPath('meta.journal');
+        $jeton = $this->getJson($this->url.'?type=villa')->assertOk()->json('meta.journal');
+        $this->assertIsString($jeton);
+        $this->post('/api/public/properties/search-journal', ['jeton' => $jeton])->assertNoContent();
         $this->assertSame(1, SearchQueryStat::query()->count());
     }
 

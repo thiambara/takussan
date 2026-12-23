@@ -146,3 +146,27 @@ describe('la regénération des filigranes (TCK-370, TCK-633)', () => {
     expect(screen.queryByRole('button', { name: BOUTON })).toBeNull();
   });
 });
+
+describe('le profil Google Business (TCK-3033)', () => {
+  it('une adresse g.page part seule à l’enregistrement', async () => {
+    const user = userEvent.setup();
+    rendreLaFiche(AGENCE);
+    await user.type(champ('google_business_url'), 'https://g.page/dakar-immo');
+    expect(await enregistrer(user)).toEqual({ google_business_url: 'https://g.page/dakar-immo' });
+  });
+
+  it('une adresse hors des hôtes Google est refusée avant tout envoi', async () => {
+    const user = userEvent.setup();
+    rendreLaFiche(AGENCE);
+    await user.type(champ('google_business_url'), 'https://exemple.com');
+    const barre = barreDuBureau();
+    await user.click(within(barre!).getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findAllByText(fr.validation.agency.googleBusinessInvalid)).not.toHaveLength(0);
+    expect(ACTIONS.updateAgencyAction).not.toHaveBeenCalled();
+  });
+
+  it('absent pour une agence `individual` : elle n’a pas de fiche publique d’agence', () => {
+    rendreLaFiche({ ...AGENCE, kind: 'individual' });
+    expect(document.getElementById('field-google_business_url')).toBeNull();
+  });
+});

@@ -2,6 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SuperAdminRadarTargetPage, { generateMetadata } from '../page';
 
+// TCK-3037 — la garde de page serveur juge les gestes de l'opérateur ; ce fichier éprouve la page derrière elle.
+vi.mock('@/lib/navigation/garde-de-page-de-console-server', () => ({ garderPageDeConsole: async () => null }));
+
+
 /** TCK-2469 — la page d'une cible : un identifiant qui n'est pas un entier positif est un 404, avant tout appel. */
 const notFoundMock = vi.fn(() => {
   throw new Error('NEXT_NOT_FOUND');

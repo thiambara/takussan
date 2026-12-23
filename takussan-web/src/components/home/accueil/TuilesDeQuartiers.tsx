@@ -33,9 +33,12 @@ export function hrefDeQuartier(ville: string, quartier: string): string {
 export function TuilesDeQuartiers({
   ville,
   quartiers,
+  cheminDeLaVille,
 }: {
   readonly ville: string;
   readonly quartiers: readonly QuartierDeLAccueil[];
+  /** TCK-3028 — la page de la ville (`/places/dakar`) quand l'API la sert ; sinon la liste filtrée. */
+  readonly cheminDeLaVille?: string | null;
 }) {
   const t = useTranslations('homepage.quartiers');
   const idTitre = useId();
@@ -44,7 +47,7 @@ export function TuilesDeQuartiers({
     <section aria-labelledby={idTitre}>
       <EnTeteDeRangee idTitre={idTitre} title={t('title', { city: ville })}>
         <LienLocalise
-          href={`/properties?${parametreDe('city')}=${encodeURIComponent(ville)}`}
+          href={cheminDeLaVille ?? `/properties?${parametreDe('city')}=${encodeURIComponent(ville)}`}
           prefetch={false}
           className="inline-flex min-h-11 items-center gap-0.5 whitespace-nowrap text-[0.875rem] font-semibold text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
         >
@@ -61,7 +64,8 @@ export function TuilesDeQuartiers({
               nom={quartier.nom}
               compte={t('count', { count: quartier.compte })}
               photo={quartier.photo}
-              href={hrefDeQuartier(ville, quartier.nom)}
+              // TCK-3028 — la page du quartier (`/places/…`) quand l'API la sert, sinon la liste filtrée.
+              href={quartier.chemin ?? hrefDeQuartier(ville, quartier.nom)}
               sizes={TAILLES_DE_TUILE}
             />
           </li>

@@ -1,9 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchAdminAiProviders, fetchAdminAiUsages, patchAdminAiUsage } from '@/lib/queries/super-admin';
-import { withIntl } from '@/test/intl';
+import { SUPER_ADMIN } from '@/test/habilitations';
+import { rendre } from '@/test/rendu';
 import type { AiUsageRow } from '@/types/super-admin';
 import { AiUsagesPanel } from '../AiUsagesPanel';
 
@@ -21,8 +21,7 @@ const usage: AiUsageRow = {
 const providers = [{ key: 'anthropic', legal_name: 'Anthropic', key_present: true, selectable: true, reason: null, host: 'api.anthropic.com', models: ['modele-a', 'modele-b'] }];
 
 function renderPanel() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(withIntl(<QueryClientProvider client={queryClient}><AiUsagesPanel /></QueryClientProvider>));
+  rendre(<AiUsagesPanel />, { compte: { utilisateur: { id: 1, roles: ['super_admin'] } }, gestes: SUPER_ADMIN });
 }
 
 async function ouvrirLesReglages() {
@@ -53,7 +52,7 @@ describe('usages IA (TCK-2385)', () => {
     renderPanel();
     await ouvrirLesReglages();
     expect(await screen.findByLabelText('Plafond journalier (USD)')).toHaveValue('');
-    expect(screen.getByText(/Défaut : \$0\.50 \(≈ 300\s*F\s*CFA\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Défaut : 300\s*F\s*CFA/)).toBeInTheDocument(); // TCK-3078 — F CFA d'abord
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Modèle forcé' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Anthropic · modele-b' }));
@@ -121,11 +120,12 @@ describe('usages IA (TCK-2385)', () => {
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   });
 
-  it('AC10 — la dépense se lit en dollars, avec son équivalent, sans se lire 0', async () => {
+  it('AC10 — la dépense se lit sans se lire 0 ; TCK-3078 : en F CFA d’abord, le dollar en infobulle', async () => {
     renderPanel();
 
     const ligne = await screen.findByRole('row', { name: /essai\.extraction/ });
-    expect(ligne).toHaveTextContent(/\$0\.00000000004 \(≈ 0,000000024\s*F\s*CFA\) \/ \$0\.50 \(≈ 300\s*F\s*CFA\)/);
+    expect(ligne).toHaveTextContent(/0,000000024\s*F\s*CFA\s*\/\s*300\s*F\s*CFA/);
+    expect(within(ligne).getByText(/^0,000000024\s*F\s*CFA$/)).toHaveAttribute('title', '$0.00000000004');
   });
 
   it('une lecture des fournisseurs en échec s’affiche au lieu de vider le menu en silence', async () => {

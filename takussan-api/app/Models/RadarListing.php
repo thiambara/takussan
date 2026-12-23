@@ -7,11 +7,17 @@ use App\Models\Bases\AbstractModel;
 use App\Models\Enums\RadarListingStage;
 use App\Models\Enums\RadarSourceKind;
 use App\Models\Enums\RadarSourceSite;
+use App\Services\Radar\Observatory\RadarGoneSources;
+use App\Support\CaseInsensitive;
+use App\Support\Http\ParametreUnique;
+use App\Support\RadarPhone;
 use App\Support\RadarSimilarityText;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\QueryBuilder\AllowedFilter;
@@ -70,9 +76,11 @@ class RadarListing extends AbstractModel implements HasMedia
         'withdrawal_proposed_at' => 'datetime',
     ];
 
-    protected static array $requestFilterable = ['stage', 'source_site', 'radar_advertiser_id'];
+    // TCK-3064 — `discovered_by_run_id` : les annonces neuves d'un passage (identifiant : 400 sur une valeur non entière).
+    protected static array $requestFilterable = ['stage', 'source_site', 'radar_advertiser_id', 'discovered_by_run_id'];
 
-    protected static array $requestSortable = ['created_at', 'stage'];
+    // TCK-3064 — `source_gone_at` : l'ordre de la file des sources disparues.
+    protected static array $requestSortable = ['created_at', 'stage', 'source_gone_at'];
 
     // `raw_text` est lisible : la fiche de l'opérateur en a besoin. La liste du front ne le demande simplement pas.
     protected static array $queryFields = [
@@ -95,10 +103,61 @@ class RadarListing extends AbstractModel implements HasMedia
     // se résout à null.
     protected static array $requestLoadable = ['advertiser'];
 
-    /** `filter[advertiser_id]` : le nom que lit la console, alias de la colonne `radar_advertiser_id`. */
+    /**
+     * `filter[advertiser_id]` : le nom que lit la console, alias de la colonne `radar_advertiser_id`.
+     *
+     * TCK-3064 — `filter[search]` : le titre lu, le quartier lu (repli de casse, piège n° 9), ou un numéro écrit comme on veut
+     * (`RadarPhone::canonical()`) : égal à celui de l'annonceur ou à un numéro retenu par la lecture (`extracted.phones`).
+     * Une annonce purgée n'a plus de numéro : elle ne se retrouve pas par celui de son annonceur. `filter[target_id]` : les
+     * annonces liées à la cible ; `filter[source_gone]=1` : la file des sources disparues de biens encore publics.
+     */
     protected static function customQueryFilters(): array
     {
-        return [AllowedFilter::custom('advertiser_id', new ExactIdentifierFilter, 'radar_advertiser_id')];
+        return [
+            AllowedFilter::custom('advertiser_id', new ExactIdentifierFilter, 'radar_advertiser_id'),
+            AllowedFilter::callback('search', function (Builder $query, mixed $value): void {
+                $text = trim(ParametreUnique::valeur($value) ?? '');
+                if ($text === '') {
+                    return;
+                }
+                $e164 = RadarPhone::canonical($text);
+                $motif = '%'.addcslashes(CaseInsensitive::fold($text), '\\%_').'%';
+                // TCK-3066 — le numéro de l'annonce (« 1039 », « n° 1039 ») : le doublon se cherche par lui.
+                $numero = preg_match('/^(?:n\s*[°o]\.?\s*)?(\d{1,9})$/iu', $text, $lu) === 1 ? (int) $lu[1] : null;
+
+                $query->where(function (Builder $inner) use ($e164, $motif, $numero): void {
+                    $inner->whereRaw(CaseInsensitive::sqlCheminJson('radar_listings.extracted', 'title', 'value').' like ?', [$motif])
+                        ->orWhereRaw(CaseInsensitive::sqlCheminJson('radar_listings.extracted', 'neighborhood', 'value').' like ?', [$motif]);
+                    if ($numero !== null) {
+                        $inner->orWhere('radar_listings.id', $numero);
+                    }
+                    if ($e164 !== null) {
+                        $inner->orWhere(fn (Builder $phone) => $phone
+                            ->where('radar_listings.stage', '!=', RadarListingStage::Purged->value)
+                            ->where(fn (Builder $either) => $either
+                                ->whereIn('radar_listings.radar_advertiser_id', RadarAdvertiser::query()->select('id')->where('phone', $e164))
+                                ->orWhereRaw("radar_listings.extracted->'phones' @> ?::jsonb", [json_encode([$e164])])));
+                    }
+                });
+            })->delimiter(''),
+            AllowedFilter::callback('target_id', function (Builder $query, mixed $value): void {
+                ExactIdentifierFilter::exiger($value, 'target_id');
+                $query->whereIn('radar_listings.id', DB::table('radar_listing_target')
+                    ->select('radar_listing_id')
+                    ->where('radar_target_id', (int) ParametreUnique::valeur($value)));
+            })->delimiter(''),
+            AllowedFilter::callback('source_gone', function (Builder $query, mixed $value): void {
+                if (filter_var(ParametreUnique::valeur($value), FILTER_VALIDATE_BOOLEAN)) {
+                    $query->sourceGoneOnline();
+                }
+            })->delimiter(''),
+        ];
+    }
+
+    /** TCK-3064 (décision 6a) — la source a disparu et l'annonce représente un bien encore public ({@see RadarGoneSources}). */
+    public function scopeSourceGoneOnline(Builder $query): Builder
+    {
+        return $query->whereIn($query->qualifyColumn('id'), RadarGoneSources::online()->select('l.id'));
     }
 
     /** ADR-0077 §9 — posé à la création : collecte + 90 jours, sauf date explicite. */

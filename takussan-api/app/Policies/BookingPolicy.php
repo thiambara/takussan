@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Enums\Capability;
 use App\Models\Property;
 use App\Models\User;
+use App\Services\Lecture\ReservationsLisibles;
 use App\Services\Property\BailleurDuBien;
 use Illuminate\Database\Eloquent\Model;
 
@@ -19,27 +20,15 @@ use Illuminate\Database\Eloquent\Model;
 class BookingPolicy extends BasePolicy
 {
     /**
-     * Lire une réservation : super-admin, celui qui l'a créée, le propriétaire du bien, le
-     * personnel de l'agence (TCK-587 : plus tout membre), ou le CLIENT rattaché.
+     * Lire une réservation : la règle de {@see ReservationsLisibles}, que la liste applique aussi
+     * (TCK-3006, ADR-0138) — créateur encore membre, bailleur du bien, personnel de l'agence, CLIENT.
      *
      * ⚠ Deux clauses sont ici et **pas** dans `update()` : le créateur et le client. Un client
      * consulte sa réservation, il ne l'administre pas.
      */
     public function view(User $user, Model $model): bool
     {
-        if (! $model instanceof Booking) {
-            return false;
-        }
-
-        $property = $model->property;
-
-        return $user->isSuperAdmin()
-            // P218.03 (TCK-2196) — le créateur encore membre de l'agence (ADR-0031, amendement du
-            // 2026-10-24) ; le client du tunnel public garde la lecture par la branche du client.
-            || $this->auteurEncoreMembre($user, $model->created_by_id, $model->agency_id)
-            || $this->ownerOfProperty($user, $property)
-            || $this->isStaffOf($user, $model->agency_id)
-            || ($model->customer && $model->customer->user_id === $user->id);
+        return $model instanceof Booking && ReservationsLisibles::peut($user, $model);
     }
 
     /**
@@ -51,7 +40,7 @@ class BookingPolicy extends BasePolicy
      */
     public function recordForCustomer(User $user, Property $property): bool
     {
-        return $user->isSuperAdmin() || $this->isStaffOf($user, $property->agency_id);
+        return $user->agitEnConsole() || $this->isStaffOf($user, $property->agency_id);
     }
 
     /** Administrer une réservation : super-admin, propriétaire du bien, ou périmètre d'agence. */
@@ -63,7 +52,7 @@ class BookingPolicy extends BasePolicy
 
         $property = $model->property;
 
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || $this->ownerOfProperty($user, $property)
             || $this->isStaffOf($user, $model->agency_id);
     }
@@ -75,7 +64,7 @@ class BookingPolicy extends BasePolicy
      */
     public function validate(User $user, Booking $booking): bool
     {
-        if ($user->isSuperAdmin() || $this->landlordOf($user, $booking)) {
+        if ($user->agitEnConsole() || $this->landlordOf($user, $booking)) {
             return true;
         }
 
@@ -90,7 +79,7 @@ class BookingPolicy extends BasePolicy
      */
     public function cancel(User $user, Booking $booking): bool
     {
-        if ($user->isSuperAdmin()
+        if ($user->agitEnConsole()
             || $this->landlordOf($user, $booking)
             || ($booking->customer && $booking->customer->user_id === $user->id)) {
             return true;
@@ -108,7 +97,7 @@ class BookingPolicy extends BasePolicy
      */
     public function expire(User $user, Booking $booking): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 
@@ -123,7 +112,7 @@ class BookingPolicy extends BasePolicy
      */
     public function uploadDossierPiece(User $user, Booking $booking): bool
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             || $this->isStaffOf($user, $booking->agency_id)
             || ($booking->customer !== null && $booking->customer->user_id !== null
                 && (int) $booking->customer->user_id === (int) $user->id);
@@ -132,7 +121,7 @@ class BookingPolicy extends BasePolicy
     /** TCK-2872 (ADR-0110 § 2) — « Demander » une pièce : le personnel de l'agence du bien seul. */
     public function requestDossierPiece(User $user, Booking $booking): bool
     {
-        return $user->isSuperAdmin() || $this->isStaffOf($user, $booking->agency_id);
+        return $user->agitEnConsole() || $this->isStaffOf($user, $booking->agency_id);
     }
 
     /**
@@ -153,7 +142,7 @@ class BookingPolicy extends BasePolicy
      */
     public function proposeCounterOffer(User $user, Booking $booking): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

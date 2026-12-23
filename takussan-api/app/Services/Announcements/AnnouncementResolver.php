@@ -11,6 +11,8 @@ use Illuminate\Support\Collection;
 
 class AnnouncementResolver
 {
+    public function __construct(private readonly AnnouncementAudienceScope $audience) {}
+
     /**
      * @return Collection<int, Announcement>
      */
@@ -55,35 +57,101 @@ class AnnouncementResolver
         );
     }
 
+    /**
+     * TCK-3054 (ADR-0005, amendement du 2026-12-03) — LA règle de ciblage d'une annonce :
+     *
+     * - le **public** = (rôles cochés) ∪ (critères `audiences` cochés) ; aucun des deux → tout le monde ;
+     * - les **agences** cochées RESTREIGNENT ce public (rôle tenu dans l'agence ; bail, réservation ou
+     *   visite sur un bien de l'agence pour un critère) ;
+     * - la **part progressive** restreint le résultat : `bucket(annonce, compte) < %`, stable ;
+     *   `null`, `0` et `100` valent tout le public choisi.
+     *
+     * Avant : un OU entre rôles, agences et part — une part ou une agence ÉLARGISSAIT le public.
+     * Le public restreint est UNE portée SQL ({@see AnnouncementAudienceScope}) : le compte d'audience
+     * la compte, ce prédicat la lit pour un compte. Jamais une seconde règle.
+     */
     public function matches(Announcement $announcement, User $user): bool
     {
         $segment = $announcement->segment ?? [];
+        if (! $this->segmentConnu($segment)) {
+            return false;
+        }
         if ($this->declaresNoRestriction($segment)) {
             return true;
         }
 
-        $matched = false;
-
-        // TCK-2006 (P176.05 ; ADR-0005, amendement du 2026-10-23, point 2) — les profils ACTIFS
-        // seulement : une annonce ciblée par rôle n'atteint plus un profil suspendu.
-        $roles = $segment['roles'] ?? [];
-        if (is_array($roles) && $roles !== []) {
-            $matched = collect($roles)->intersect($user->activeProfileTypes())->isNotEmpty();
+        $part = $this->restrictingPercentage($segment);
+        if ($part !== null && $this->bucket((int) $announcement->id, (int) $user->id) >= $part) {
+            return false;
         }
 
-        // TCK-2006 — toutes les agences où le compte a un profil actif, quel que soit l'en-tête de
-        // profil de la requête (avant : `$user->agency_id`, l'agence active seule, ou `null`).
-        $agencyIds = $segment['agency_ids'] ?? [];
-        if (! $matched && is_array($agencyIds) && $agencyIds !== []) {
-            $matched = array_intersect($user->activeAgencyIds(), array_map('intval', $agencyIds)) !== [];
+        return $this->audience->users($segment)->whereKey($user->getKey())->exists();
+    }
+
+    /**
+     * TCK-3054 — le compte d'audience : LE prédicat de {@see self::matches()}, compté. La portée SQL
+     * donne le public restreint par les agences ; la part se tire ensuite par `bucket()`, sur les
+     * identifiants lus par paquets de 1 000. Aucune donnée personnelle ne sort : des nombres.
+     *
+     * Sans annonce enregistrée, la part ne peut pas se tirer (`bucket()` lit l'identifiant de
+     * l'annonce) : le compte est alors `public × %`, arrondi, et `exact` le dit.
+     *
+     * @param  array<string,mixed>  $segment
+     * @return array{count:int, public_count:int, exact:bool}
+     */
+    public function audienceCount(array $segment, ?int $announcementId = null): array
+    {
+        if (! $this->segmentConnu($segment)) {
+            return ['count' => 0, 'public_count' => 0, 'exact' => true];
         }
 
-        $percentage = (int) ($segment['rollout_percentage'] ?? 0);
-        if (! $matched && $percentage > 0) {
-            $matched = $this->bucket($announcement->id, $user->id) < min($percentage, 100);
+        $public = $this->audience->users($segment);
+        $total = (clone $public)->count();
+        $part = $this->restrictingPercentage($segment);
+
+        if ($part === null) {
+            return ['count' => $total, 'public_count' => $total, 'exact' => true];
+        }
+        if ($announcementId === null) {
+            return ['count' => (int) round($total * $part / 100), 'public_count' => $total, 'exact' => false];
         }
 
-        return $matched;
+        $compte = 0;
+        $public->select('users.id')->chunkById(1000, function ($comptes) use (&$compte, $announcementId, $part): void {
+            foreach ($comptes as $user) {
+                if ($this->bucket($announcementId, (int) $user->id) < $part) {
+                    $compte++;
+                }
+            }
+        }, 'users.id', 'id');
+
+        return ['count' => $compte, 'public_count' => $total, 'exact' => true];
+    }
+
+    /**
+     * TCK-3054 — la part progressive qui RESTREINT, ou `null` : `null`, `0` et `100` (et au-delà)
+     * ne restreignent rien.
+     *
+     * @param  array<string,mixed>  $segment
+     */
+    public function restrictingPercentage(array $segment): ?int
+    {
+        $valeur = $segment['rollout_percentage'] ?? null;
+        if ($valeur === null) {
+            return null;
+        }
+        $part = (int) $valeur;
+
+        return $part > 0 && $part < 100 ? $part : null;
+    }
+
+    /** Les clés que le ciblage sait juger ; une autre rend le segment fail-closed (TCK-366). */
+    public const SEGMENT_KEYS = ['roles', 'agency_ids', 'audiences', 'rollout_percentage'];
+
+    /** @param  array<string,mixed>  $segment */
+    public function segmentConnu(array $segment): bool
+    {
+        return array_diff(array_keys($segment), self::SEGMENT_KEYS) === [];
     }
 
     /**
@@ -102,14 +170,16 @@ class AnnouncementResolver
      * fail-closed. Diffuser à tout le monde un segment qu'on ne sait pas juger serait le défaut
      * symétrique, et le plus cher des deux.
      *
+     * TCK-3054 — `audiences` s'y ajoute, et une part de 100 % ne restreint pas plus que 0 %.
+     *
      * @param  array<string,mixed>  $segment
      */
-    private function declaresNoRestriction(array $segment): bool
+    public function declaresNoRestriction(array $segment): bool
     {
         foreach ($segment as $cle => $valeur) {
             $vide = match ($cle) {
-                'roles', 'agency_ids' => ! is_array($valeur) || $valeur === [],
-                'rollout_percentage' => $valeur === null || (int) $valeur <= 0,
+                'roles', 'agency_ids', 'audiences' => ! is_array($valeur) || $valeur === [],
+                'rollout_percentage' => $this->restrictingPercentage($segment) === null,
                 default => false,
             };
 

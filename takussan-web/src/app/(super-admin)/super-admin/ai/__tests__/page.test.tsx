@@ -1,65 +1,77 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+/**
+ * TCK-3078 — l'IA en quatre onglets adressables (AC2), et le geste avant le lien (AC6).
+ *
+ * Remplace le test des onglets internes (TCK-2385) : `Tabs defaultValue="roles"` a laissé place à quatre routes.
+ */
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { fetchAdminAiProviders, fetchAdminAiRoles } from '@/lib/queries/super-admin';
-import { withIntl } from '@/test/intl';
-import SuperAdminAiPage from '../page';
 
-vi.mock('@/lib/queries/super-admin', () => ({
-  fetchAdminAiRoles: vi.fn(),
-  putAdminAiRole: vi.fn(),
-  deleteAdminAiRole: vi.fn(),
-  fetchAdminAiUsages: vi.fn().mockResolvedValue({ data: [], meta: { usd_to_xof: '600' } }),
-  patchAdminAiUsage: vi.fn(),
-  fetchAdminAiProviders: vi.fn(),
-  testAdminAiProvider: vi.fn(),
-  postAdminAiEvaluation: vi.fn(),
-  fetchAdminAiEvaluation: vi.fn(),
-  fetchAdminAiDashboard: vi.fn().mockResolvedValue({ data: { days: [], acceptance: {}, baselines: {}, today: { spent_usd: '0', daily_budget_usd: '8.33' }, usd_to_xof: '600' } }),
-  fetchAdminAiModels: vi.fn().mockResolvedValue({ data: [], meta: { usd_to_xof: '600' } }),
-  postAdminAiModel: vi.fn(),
-  patchAdminAiModel: vi.fn(),
+import { SUPPORT, VIEWER } from '@/components/layout/__tests__/niveaux-de-console';
+import { doublerLApi } from '@/test/api-simulee';
+import { SUPER_ADMIN } from '@/test/habilitations';
+import { rendre } from '@/test/rendu';
+
+let chemin = '/super-admin/ai/usages';
+const redirect = vi.fn((url: string) => {
+  throw new Error(`REDIRECT ${url}`);
+});
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation-url')).moduleNavigation,
+  usePathname: () => chemin,
+  redirect: (url: string) => redirect(url),
 }));
+vi.mock('next-intl/server', async () => (await import('@/test/intl')).mockTraductionsServeur());
+vi.mock('@/lib/session', () => ({ getOperatorToken: async () => 'jeton-operateur' }));
 
-const providers = [{ key: 'anthropic', legal_name: 'Anthropic', key_present: true, selectable: true, reason: null, host: 'api.anthropic.com', models: ['modele-a', 'modele-b'] }];
+const { default: Redirection } = await import('@/app/(super-admin)/super-admin/ai/page');
+const Roles = await import('@/app/(super-admin)/super-admin/ai/roles/page');
+const Usages = await import('@/app/(super-admin)/super-admin/ai/usages/page');
+const Couts = await import('@/app/(super-admin)/super-admin/ai/costs/page');
 
-function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(withIntl(
-    <QueryClientProvider client={queryClient}>
-      <SuperAdminAiPage />
-    </QueryClientProvider>,
-  ));
-}
+const api = doublerLApi();
 
-describe('console IA (TCK-2385)', () => {
-  it('lit la chaîne d’un rôle comme un ordre de bascule', async () => {
-    vi.mocked(fetchAdminAiRoles).mockResolvedValue({
-      data: {
-        roles: [{ role: 'extraction', source: 'config', updated_at: null, chain: [
-          { provider: 'anthropic', model: 'modele-a', max_tokens: 1000 },
-          { provider: 'anthropic', model: 'modele-b', max_tokens: 1000 },
-        ] }],
-        providers,
-      },
-    });
-    renderPage();
-
-    expect(await screen.findByText('1. anthropic · modele-a')).toBeInTheDocument();
-    expect(screen.getByText('2. anthropic · modele-b')).toBeInTheDocument();
-    expect(screen.getByText('Configuration par défaut')).toBeInTheDocument();
+describe('AC2 — un onglet = une route', () => {
+  it('/super-admin/ai?x=1 redirige vers /super-admin/ai/roles?x=1', async () => {
+    await expect(Redirection({ searchParams: Promise.resolve({ x: '1' }) })).rejects.toThrow('REDIRECT /super-admin/ai/roles?x=1');
+    await expect(Redirection({ searchParams: Promise.resolve({}) })).rejects.toThrow('REDIRECT /super-admin/ai/roles');
   });
 
-  it('montre la présence d’une clé, jamais un champ pour la saisir', async () => {
-    vi.mocked(fetchAdminAiRoles).mockResolvedValue({ data: { roles: [], providers } });
-    vi.mocked(fetchAdminAiProviders).mockResolvedValue({ data: providers });
-    renderPage();
+  it('/super-admin/ai/costs rechargé reste sur Coûts', async () => {
+    chemin = '/super-admin/ai/costs';
+    api
+      .sur('GET', '/api/admin/me/abilities', { data: SUPER_ADMIN })
+      .sur('GET', '/api/admin/ai/usages', { data: [], meta: { usd_to_xof: '600' } })
+      .sur('GET', '/api/admin/ai/providers', { data: [] })
+      .sur('GET', /^\/api\/admin\/ai\/dashboard$/, {
+        data: { days: [], acceptance: {}, baselines: {}, today: { spent_usd: '0', daily_budget_usd: '8.33' }, usd_to_xof: '600' },
+      });
+    rendre(await Couts.default(), { compte: { utilisateur: { id: 1, roles: ['super_admin'] } }, gestes: SUPER_ADMIN });
 
-    await userEvent.click(await screen.findByRole('tab', { name: 'Fournisseurs' }));
+    expect(await screen.findByTestId('onglet-couts')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Intelligence artificielle' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Coûts' })).toHaveAttribute('aria-current', 'page');
+    for (const onglet of ['Rôles', 'Usages', 'Fournisseurs et modèles']) expect(screen.getByRole('link', { name: new RegExp(`^${onglet}`) })).toBeInTheDocument();
+  });
 
-    expect(await screen.findByText('Prêt')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tester la connexion' })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/clé/i)).not.toBeInTheDocument();
+  it('le titre de l’onglet', async () => {
+    expect((await Roles.generateMetadata()).title).toBe('Intelligence artificielle · Console Takussan');
+    expect((await Couts.generateMetadata()).title).toBe('Coûts · Intelligence artificielle · Console Takussan');
+  });
+});
+
+describe('AC6 — « Réservé », sans onglet et sans lecture', () => {
+  it.each([
+    ['viewer', VIEWER],
+    ['support', SUPPORT],
+  ])('%s sur /super-admin/ai/usages : « Réservé », aucun onglet, zéro lecture de admin/ai/*', async (_, gestes) => {
+    chemin = '/super-admin/ai/usages';
+    api.sur('GET', '/api/admin/me/abilities', { data: gestes });
+    rendre(await Usages.default(), { compte: { utilisateur: { id: 178, roles: [] } }, gestes });
+
+    expect(screen.getByTestId('page-reservee')).toBeInTheDocument();
+    await api.auRepos();
+    expect(api.appels().filter((a) => a.chemin.startsWith('/api/admin/ai'))).toEqual([]);
+    for (const onglet of ['Rôles', 'Usages', 'Fournisseurs et modèles', 'Coûts']) expect(screen.queryByRole('link', { name: onglet })).toBeNull();
+    expect(screen.queryByTestId('bandeau-de-l-ia')).toBeNull();
   });
 });

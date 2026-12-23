@@ -7,6 +7,7 @@ use App\Listeners\Media\ApplyWatermarkOnConversionListener;
 use App\Models\Agency;
 use App\Models\Enums\PropertyStatus;
 use App\Models\Enums\PropertyVisibility;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -256,12 +257,13 @@ class PropertyMediaConversionsTest extends TestCase
         $agency = $this->agenceFiligranee(false);
         [, $property, $media] = $this->bienAvecPhoto($agency);
 
-        $superAdmin = User::factory()->create();
-        $this->materializeRoleProfile($superAdmin, 'super_admin');
+        // `viewRaw` : l'admin de l'agence du bien (ADR-0144 : le super-admin ne l'a plus hors console).
+        $admin = User::factory()->withTwoFactor()->create();
+        AgencyAdminProfile::query()->create(['user_id' => $admin->id, 'agency_id' => $agency->id]);
 
         // TCK-598 (contrainte 2) — par la route AUTHENTIFIÉE : une route `public.*` rend le même
         // corps à tous, et l'original n'y sort pour personne.
-        $reponse = $this->actingAs($superAdmin)
+        $reponse = $this->actingAs($admin)
             ->getJson('/api/properties/'.$property->id)
             ->assertOk();
 

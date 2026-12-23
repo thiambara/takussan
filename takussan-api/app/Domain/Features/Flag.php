@@ -50,7 +50,18 @@ enum Flag: string
     }
 
     /**
-     * @return array<int,array{key:string,client_visible:bool}>
+     * TCK-3075 — la fonction est lue SANS compte (`isEnabled($key)` sans utilisateur) : elle s'ouvre à tout le monde
+     * ou à personne. Un segment la ferme pour tous (`evaluate()` rend faux sans utilisateur dès qu'un segment est
+     * posé), et la bascule de session de l'opérateur n'y change rien. La console ne propose donc ni ciblage ni
+     * « Essayer pour moi » sur ces lignes.
+     */
+    public function readWithoutUser(): bool
+    {
+        return in_array($this, [self::MediaWatermark, self::RadarMandate], true);
+    }
+
+    /**
+     * @return array<int,array{key:string,client_visible:bool,global_only:bool}>
      */
     public static function catalogue(): array
     {
@@ -58,6 +69,7 @@ enum Flag: string
             ->map(fn (self $flag) => [
                 'key' => $flag->value,
                 'client_visible' => $flag->clientVisible(),
+                'global_only' => $flag->readWithoutUser(), // TCK-3075
             ])
             ->all();
     }

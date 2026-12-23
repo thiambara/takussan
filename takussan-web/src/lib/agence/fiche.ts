@@ -85,6 +85,7 @@ const SECTION_DE_LA_CLE: Readonly<Record<string, SectionDeLaFiche>> = {
   phone: 'identite',
   phone_whatsapp: 'identite',
   website: 'identite',
+  google_business_url: 'identite',
   logo: 'identite',
   tagline: 'publique',
   highlights: 'publique',
@@ -332,6 +333,7 @@ export function valeursDeLAgence(agence: Agency): ValeursDeLaFiche {
     phone: agence.phone ?? '',
     phone_whatsapp: agence.phone_whatsapp ?? '',
     website: agence.website ?? '',
+    google_business_url: agence.google_business_url ?? '',
     // TCK-962 — la commission et la devise se lisent sur leurs colonnes.
     commission_rate: nombre(agence.commission_rate),
     currency: (agence.currency ?? '').toUpperCase(),

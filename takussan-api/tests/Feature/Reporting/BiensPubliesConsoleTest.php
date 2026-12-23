@@ -14,7 +14,8 @@ use Tests\TestCase;
 /**
  * P167.07 (TCK-2087) — « Biens publiés » de la console plateforme compte le prédicat du catalogue
  * (`Property::public()`, TCK-1115), et non le seul `status = published` : la tuile, l'instantané
- * et la liste que la tuile ouvre (`filter[public]=1`, TCK-2036) disent le même nombre.
+ * et la liste que la tuile ouvre (`filter[public]=1`, TCK-2036) disent le même nombre. La liste est celle de la
+ * console (`/api/admin/properties`) : dans `/app`, le super-admin ne lit plus toutes les agences (ADR-0144).
  */
 class BiensPubliesConsoleTest extends TestCase
 {
@@ -49,7 +50,7 @@ class BiensPubliesConsoleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.properties.published', 3);
 
-        $ids = collect($this->getJson('/api/properties?filter[public]=1&fields[properties]=id&per_page=50')
+        $ids = collect($this->getJson('/api/admin/properties?filter[public]=1&per_page=50')
             ->assertOk()
             ->assertJsonPath('meta.total', 3)
             ->json('data'))->pluck('id')->sort()->values()->all();

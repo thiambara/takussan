@@ -132,6 +132,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -164,7 +165,9 @@ const PERIMETRES = [
 const TEMOINS_PERIMETRE = [
   'app/(super-admin)/super-admin/payouts/page.tsx',
   'components/admin/super/system-health.tsx',
-  'components/super-admin/InviteSuperAdminModal.tsx',
+  // 2026-12-03 — TCK-3088 a supprimé InviteSuperAdminModal.tsx (remplacé hors de ce répertoire par
+  // components/admin/super/operateurs/InviterUnOperateur.tsx) : le témoin de `components/super-admin` est un fichier vivant du même répertoire.
+  'components/super-admin/ReviewActionsModal.tsx',
   'components/reporting/RevenueChart.tsx',
   'components/console/StatCard.tsx',
   'components/billing/PayoutTable.tsx',
@@ -521,6 +524,7 @@ function fichiers(racine) {
   const marche = (d) => {
     for (const e of readdirSync(d)) {
       const p = join(d, e);
+      if (estIgnoreParGit(p)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
       if (statSync(p).isDirectory()) marche(p);
       else if (EXT.test(p) && !EST_TEST(p)) out.push(p);
     }

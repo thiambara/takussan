@@ -93,6 +93,10 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       className={cn(
         "relative flex cursor-pointer select-none items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-muted data-highlighted:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+        // Coque gelée (2026-12-04, ADR-0142) — sous la console, l'élément de ses maquettes (`MenuGestes`, `MenuSite`) :
+        // 13 px sur un interligne de 1,5 (19,5), et l'élément survolé sur `primary/6` au lieu de `muted`. Hors de la
+        // console, rien ne change (la variante ne s'y applique pas).
+        "portee-console:text-ui portee-console:leading-normal portee-console:data-highlighted:bg-primary/6",
         className
       )}
       {...props}

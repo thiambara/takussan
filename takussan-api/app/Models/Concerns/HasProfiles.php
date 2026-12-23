@@ -350,6 +350,8 @@ trait HasProfiles
     /**
      * TCK-2006 (P176.05 ; ADR-0005, amendement du 2026-10-23, point 2) — la variante « actifs
      * seulement », toutes agences : le critère `roles` du ciblage des annonces et des drapeaux.
+     * TCK-3054 — les annonces lisent désormais la portée SQL `AnnouncementAudienceScope`, qui reprend
+     * cette règle (confrontée à elle par `AnnouncementTargetingRuleTest`) ; les drapeaux la lisent ici.
      *
      * @return Collection<int,string>
      */
@@ -362,6 +364,7 @@ trait HasProfiles
      * TCK-2006 (P176.05 ; ADR-0005, amendement du 2026-10-23, point 2) — les agences où le compte
      * tient un profil ACTIF, toutes : le critère `agency_ids` du ciblage, qui ne dépend plus du profil
      * actif de la requête.
+     * TCK-3054 — pour les drapeaux ; les annonces le jugent par `AnnouncementAudienceScope`.
      *
      * @return list<int>
      */

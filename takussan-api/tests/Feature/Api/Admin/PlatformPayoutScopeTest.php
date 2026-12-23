@@ -108,7 +108,7 @@ class PlatformPayoutScopeTest extends TestCase
         $response = $this->postJson('/api/admin/payouts/close-period', ['period_end' => '2026-09-30'])->assertCreated();
 
         $this->assertSame([$clean->id], array_column($response->json('data'), 'agency_id'));
-        $this->assertContains(['agency_id' => $mixed->id, 'reason' => 'mixed_currencies'], $response->json('excluded'));
+        $this->assertContains(['agency_id' => $mixed->id, 'reason' => 'mixed_currencies'], array_map(fn (array $e) => ['agency_id' => $e['agency_id'], 'reason' => $e['reason']], $response->json('excluded')));
         $this->assertSame(0, PlatformPayout::query()->where('agency_id', $mixed->id)->count());
     }
 

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { RadarPublication } from '@/components/admin/super/radar/publication/RadarPublication';
+import { garderPageDeConsole } from '@/lib/navigation/garde-de-page-de-console-server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('superAdmin.pages.radar.publication');
@@ -16,6 +17,9 @@ type Params = Promise<{ id: string }>;
  * `platform.radar.publish` (`super_admin`), et l'API refuse (403) sans lui.
  */
 export default async function SuperAdminRadarPublishPage({ params }: { params: Params }) {
+  // TCK-3037 (ADR-0142 § 2) — avant toute lecture : sans le geste de la page, « Réservé » et rien de lu.
+  const reservee = await garderPageDeConsole('/super-admin/radar/advertisers/[id]/publish');
+  if (reservee) return reservee;
   const { id } = await params;
   const advertiserId = Number(id);
 

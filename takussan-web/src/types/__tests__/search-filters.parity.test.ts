@@ -66,11 +66,13 @@ const TYPES = join(RACINE, 'takussan-web', 'src', 'types', 'search.ts');
  * est l'heure de graine que la pagination renvoie (TCK-1008), pas un filtre non plus.
  * `published_after` compte les biens nouveaux depuis la dernière visite (TCK-2496) ; `agency` et
  * `agent` restreignent au portefeuille d'une fiche publique, et `facets` demande ses comptes
- * (TCK-2517) : aucun n'est un critère du panneau de la liste.
+ * (TCK-2517) : aucun n'est un critère du panneau de la liste. `place_city`, `place_neighborhood` et
+ * `place_contract` lisent les annonces d'une page de lieu `/places/…` comme son compteur (TCK-3028) : la page
+ * de lieu les écrit, le panneau ne les propose pas.
  */
 const HORS_INTERFACE = [
   'search', 'lat_min', 'lat_max', 'lng_min', 'lng_max', 'placements', 'seed_hour',
-  'published_after', 'agency', 'agent', 'facets',
+  'published_after', 'agency', 'agent', 'facets', 'place_city', 'place_neighborhood', 'place_contract',
 ];
 
 /** Clés de contrôle de la requête : elles ne produisent pas de clause de filtre moteur. */

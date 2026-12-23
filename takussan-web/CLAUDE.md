@@ -163,10 +163,16 @@ seulement **29 des 111 pages** : l'essentiel des pages est RSC et délègue à d
 ## Design system
 
 **Fichier exemplaire : `src/app/globals.css`** (272 lignes) — Tailwind v4 pur (`@import "tailwindcss"`,
-`@theme inline`, `@custom-variant dark`). Palette **« Lin »** sur `:root` : `--background #fcf9f3`,
-`--foreground #1f1812`, `--primary #a85332`, `--accent #5d6e4f`, `--border #ebe5d5`. Échelle de rayons
+`@theme inline`, `@custom-variant dark`). Palette **« Lin »** sur `:root` (`--background`, `--foreground`, `--primary`,
+`--accent`, `--border`) : **ses valeurs ne s'écrivent que dans les deux blocs de jetons de ce fichier**
+([ADR-0145](../docs/adr/0145-la-palette-a-une-seule-source-globals-css-tout-le-reste-en-derive.md)). Ce qui ne
+lit pas le CSS — manifeste, service worker, image de partage, tables de contraste des tests — importe
+`PALETTE_CLAIRE` / `PALETTE_SOMBRE` de `src/lib/palette-de-la-charte.ts`, module ENGENDRÉ ; les icônes du site et
+les valeurs de `docs/design-guidelines.md` sont engendrées aussi. Changer une couleur : éditer `globals.css`,
+puis `npm run gen:palette`. `src/lib/__tests__/palette-de-la-charte.test.ts` refuse toute valeur de la palette
+recopiée dans le code (commentaires exceptés : `npm run gen:palette -- --report` les liste). Échelle de rayons
 calculée depuis `--radius 0.625rem`. **Pas de thème sombre** (TCK-452) : `.dark` est une
-SURFACE locale posée par un conteneur (chrome super-admin, bandeau de modération, toast) ; une
+SURFACE locale posée par un conteneur (bandeau de modération, toast ; plus le chrome super-admin depuis TCK-3036) ; une
 variante `dark:` ne s'écrit que dans un fichier qu'une portée monte (garde
 `src/test/__tests__/sombre-local.tck-452.test.ts`).
 
@@ -193,8 +199,9 @@ seuil où `/app` montre sa colonne : un **rail de 60 px** de 768 à 1023 px (TCK
 **272 px** dès `lg` (TCK-2490). Largeur utile mesurée sur `/app/leases` le 2026-11-11 (TCK-2691, marge
 de 24 px puis `px-8` dès `lg`) : **660 px à 768** (768 − 60 − 48), **694 à 1024** (1024 − 272 − 57,6),
 1110 à 1440. Le passage de `lg` est la largeur la plus défavorable : la largeur utile y tombe de près de
-900 à 694 px au moment où `lg:` pose les colonnes. La barre de `/super-admin` (`w-64`) est à re-mesurer
-avant d'être citée. Mesuré le 2026-09-02 sur 135 écrans : 55 pages faisaient défiler le document à 768, **aucune** à 360, 390 ou
+900 à 694 px au moment où `lg:` pose les colonnes. La coque de `/super-admin` (TCK-3036) : **rail de 56 px** dès `md`, plus la **colonne de 224 px** dès
+`lg` (ADR-0142) — largeur utile mesurée sur `/super-admin/agencies` le 2026-12-03 : **1101 px à 1440**
+(1440 − 56 − 224 − 2 × 28,8), et de 768 à 1023 px le rail seul, la colonne s'ouvrant en panneau superposé. Mesuré le 2026-09-02 sur 135 écrans : 55 pages faisaient défiler le document à 768, **aucune** à 360, 390 ou
 1366 (TCK-505, `docs/qa/responsive-2026-09-02.md`). La règle : dans ces coques, ce qui se pose en
 colonnes se pose **dès `lg`** (`sm:grid-cols-2 lg:grid-cols-4`), une table large défile dans son
 conteneur (`overflow-x-auto`, jamais `overflow-hidden`), et une barre du haut cache ce qui n'a pas
@@ -205,8 +212,8 @@ Règles complètes : `docs/design-guidelines.md`.
 
 > ⚠️ Deux affirmations de `docs/design-guidelines.md` sont fausses aujourd'hui : les 6 familles de
 > fontes « réservées au /playground » sont bien déclarées et appliquées sur `<html>`, et la règle
-> « zéro valeur hex arbitraire » compte 27 hex à 6 chiffres dans 8 `.tsx` plus 27 classes `blue-*`
-> alors que le bleu a été retiré du DS (TCK-129).
+> « zéro valeur hex arbitraire » n'est gardée que pour les valeurs de la PALETTE (ADR-0145) : un hexadécimal
+> hors palette, ou une classe `blue-*`, n'est vu par aucune garde.
 
 ## Mémoïsation — le React Compiler est ACTIVÉ
 
@@ -309,9 +316,23 @@ pour les composants serveur. `vitest.setup.ts` ne monte **aucun** provider, et u
 vitest 4 + jsdom + @testing-library, alias `@` → `./src`, setup global qui polyfille
 `ResizeObserver` et `matchMedia` (`vitest.setup.ts`). **~1 900 fichiers, ~17 000 tests, tous verts** (arrondi : cf. la note du `CLAUDE.md` racine ; le compte se prend par `npx vitest list`).
 
+**Ce qu'ignore git ne compte pour aucune garde** (TCK-3093) : les maquettes locales du porteur
+(`playground/maquettes*/`, exclues par `.git/info/exclude`) ne sont pas du dépôt. Tout balayage de `src/` — test, garde
+de `scripts/` ou garde racine — écarte les chemins par `estIgnoreParGit` de `src/test/ignores-git.mjs`, et ESLint lit
+la même liste (`motifsIgnoresParGit`). Un fichier non suivi mais non ignoré reste jugé. **Une garde neuve qui parcourt
+`src/` fait de même** : sinon elle rougit en local sur des fichiers que la CI n'a pas.
+
 En CI, Vitest tourne en **4 shards** (`npx vitest run --shard=<i>/4`, un runner chacun) et ESLint, `tsc`,
 les gardes et le build dans un job `statique` en parallèle ; le check requis `Web (ESLint + tsc + Vitest +
 build)` est l'agrégateur (TCK-2950). Un shard rouge se reproduit en local par la même commande.
+
+**Le harnais de test (TCK-3010).** Un test neuf, ou un test qu'un ticket modifie, monte par `rendre` /
+`rendreLeHook` (`src/test/rendu.tsx`) et double le réseau par `doublerLApi()` (`src/test/api-simulee.ts`).
+Jamais de `new QueryClient`, ni de `vi.mock('@/lib/api')` ou de `stubGlobal('fetch')` locaux. Le harnais fait
+échouer un test qui lit une clé absente de `fields[]` ou qui lance une requête non doublée, et il porte la seule
+table des relais du BFF. Une assertion d'absence (« aucune requête ») s'écrit après `await api.auRepos()` :
+sans cette attente, elle est verte quoi que fasse le code. Les ~1 900 fichiers d'avant migrent quand un ticket
+les touche : remplacer, ne pas empiler ([ADR-0140](../docs/adr/0140-une-classe-de-tests-par-module-la-livraison-qui-approfondit-retire-ce-qu-elle-absorbe.md)).
 
 > **Deux plafonds, deux valeurs MESURÉES, et aucune des deux ne se rabaisse sans refaire la
 > mesure** : `testTimeout` à **20 s** (`vitest.config.ts`, TCK-312) et le délai des attentes à

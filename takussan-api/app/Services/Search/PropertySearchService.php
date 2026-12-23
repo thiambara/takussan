@@ -10,6 +10,8 @@ use App\Models\Property;
 use App\Rules\JourIso;
 use App\Services\Boost\BoostSettings;
 use App\Services\Boost\SponsoredRotation;
+use App\Services\Places\CompteursDuLieu;
+use App\Services\Places\SlugPublicDeLieu;
 use App\Support\Search\CleDeQuartier;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -572,11 +574,11 @@ class PropertySearchService
 
     /** TCK-2517 — les paramètres de la liste qu'une facette ignore pour se compter. */
     private const FILTRES_D_UNE_FACETTE = [
-        'contract_type' => ['contract_type', 'rent_period'],
+        'contract_type' => ['contract_type', 'rent_period', 'place_contract'],
         'type' => ['type'],
         'bedrooms' => ['bedrooms'],
         // TCK-2607 — la facette des quartiers se compte sans le quartier ni la liste de quartiers.
-        'neighborhood' => ['location', 'locations'],
+        'neighborhood' => ['location', 'locations', 'place_neighborhood'],
     ];
 
     /**
@@ -669,6 +671,39 @@ class PropertySearchService
         }
 
         return array_values(array_unique($noms));
+    }
+
+    /**
+     * TCK-3028 (suite) — les clauses d'une page de lieu `/places/…`, celles de son compteur (`CompteursDuLieu`) :
+     * le lieu par l'identifiant du RÉFÉRENTIEL que désigne son slug public (`SlugPublicDeLieu`) — `geo_city_id` pour
+     * une ville, `geo_neighborhood_id` pour un quartier, jamais le texte de l'adresse —, et le contrat par la même
+     * définition que le compteur ({@see CompteursDuLieu::filtreMoteurDuContrat()}). Un slug qui ne désigne aucun lieu
+     * ne rend RIEN (`id = 0`), jamais le catalogue entier.
+     *
+     * @param  array<string,mixed>  $p
+     * @return list<string>
+     */
+    private function clausesDuLieu(array $p): array
+    {
+        $clauses = [];
+        if (! empty($p['place_city']) && is_string($p['place_city'])) {
+            $slugs = app(SlugPublicDeLieu::class);
+            $ville = $slugs->ville($p['place_city']);
+            $quartier = $ville !== null && ! empty($p['place_neighborhood']) && is_string($p['place_neighborhood'])
+                ? $slugs->quartier($ville, $p['place_neighborhood'])
+                : null;
+            $clauses[] = match (true) {
+                $ville === null => 'id = 0',
+                empty($p['place_neighborhood']) => 'geo_city_id = '.(int) $ville->getKey(),
+                $quartier === null => 'id = 0',
+                default => 'geo_neighborhood_id = '.(int) $quartier->getKey(),
+            };
+        }
+        if (! empty($p['place_contract']) && is_string($p['place_contract'])) {
+            $clauses[] = CompteursDuLieu::filtreMoteurDuContrat($p['place_contract']) ?? 'id = 0';
+        }
+
+        return $clauses;
     }
 
     /**
@@ -806,6 +841,8 @@ class PropertySearchService
         if (! empty($p['rent_period'])) {
             $filter[] = 'rent_period = '.self::quote((string) $p['rent_period']);
         }
+        // TCK-3028 (suite) — les annonces d'une page de lieu, filtrées comme son compteur.
+        array_push($filter, ...$this->clausesDuLieu($p));
         if (array_key_exists('furnished', $p) && $p['furnished'] !== null && $p['furnished'] !== '') {
             $filter[] = 'furnished = '.(filter_var($p['furnished'], FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false');
         }

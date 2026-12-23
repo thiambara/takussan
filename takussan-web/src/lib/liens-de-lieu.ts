@@ -1,31 +1,23 @@
-import { cheminCanoniqueDeLaListe, domainesStatiques } from '@/lib/canonique';
-import { quartiersDeLaVille } from '@/lib/queries/facettes';
+import { cheminDuLieu } from '@/lib/places/lieux';
+import { resoudreLieuParNoms } from '@/lib/queries/places';
 
 export type LienDeLieu = { readonly libelle: string; readonly href: string };
 
 /**
- * Les liens « Quartiers de <ville> » d'une page de ville — TCK-916 (P35.02).
+ * Les liens « Quartiers de <ville> » d'une page de ville de la liste — TCK-916 (P35.02), puis TCK-3028.
  *
- * Décision du porteur : chaque lien vise « une canonique présente au sitemap ». Le domaine est donc
- * celui que le sitemap lit (`quartiersDeLaVille`, seuil compris, en cache de données), et le chemin
- * sort de `cheminCanoniqueDeLaListe` avec ce domaine, comme dans `app/sitemap.ts` : un lien ne
- * peut pas désigner une variante que la page désavouerait.
+ * Décision du porteur : chaque lien vise « une canonique présente au sitemap ». Depuis TCK-3028, ce sont les
+ * pages de quartier `/places/{ville}/{quartier}` que l'API déclare indexables (`neighborhoods[].indexable`),
+ * c'est-à-dire exactement celles que la source « lieux » du sitemap annonce — et plus `/properties?city=…`,
+ * qui redirige désormais en 301 vers elles.
  *
- * `villes` est le domaine des villes de la page (`villesDuCatalogue`). Domaine des quartiers
- * indisponible (`null`) ou vide : aucun lien, le bloc n'est pas rendu.
+ * Ville non résolue par l'API, ou sans quartier indexable : aucun lien, le bloc n'est pas rendu.
  */
-export async function liensDesQuartiers(
-  ville: string,
-  villes: ReadonlyMap<string, string> | null,
-): Promise<readonly LienDeLieu[]> {
-  const quartiers = await quartiersDeLaVille(ville);
-  if (!quartiers || quartiers.size === 0) return [];
-
-  const domaines = { ...domainesStatiques(), villes, quartiers };
-  return [...quartiers.values()]
-    .sort((a, b) => a.localeCompare(b, 'fr'))
-    .map((quartier) => ({
-      libelle: quartier,
-      href: cheminCanoniqueDeLaListe(new URLSearchParams({ city: ville, location: quartier }), domaines),
-    }));
+export async function liensDesQuartiers(ville: string): Promise<readonly LienDeLieu[]> {
+  const lieu = await resoudreLieuParNoms(ville);
+  if (!lieu) return [];
+  return (lieu.ville.neighborhoods ?? [])
+    .filter((q) => q.indexable)
+    .map((q) => ({ libelle: q.name, href: cheminDuLieu({ ville: lieu.ville.slug, quartier: q.slug }) }))
+    .sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
 }

@@ -71,6 +71,8 @@ describe('TCK-633 — parametresDeLaCarte', () => {
     expect([...CLES_PROPRES_A_LA_LISTE]).toEqual([
       'q', 'search', 'sort', 'page', 'per_page', 'lat_min', 'lat_max', 'lng_min', 'lng_max', 'placements',
       'seed_hour', 'published_after', 'agency', 'agent', 'facets',
+      // TCK-3028 — les filtres des annonces d'une page de lieu ; la page de lieu n'a pas de carte.
+      'place_city', 'place_neighborhood', 'place_contract',
     ]);
   });
 });

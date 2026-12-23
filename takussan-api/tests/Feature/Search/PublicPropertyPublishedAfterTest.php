@@ -76,10 +76,11 @@ class PublicPropertyPublishedAfterTest extends TestCase
         Property::factory()->published()->create(['type' => 'villa']);
         $this->indexProperties();
 
-        $this->getJson($this->url.'?type=villa&published_after=2026-01-01')->assertOk();
-        $this->assertSame(0, SearchQueryStat::query()->count());
-
-        $this->getJson($this->url.'?type=villa')->assertOk();
+        // TCK-3019 (ADR-0088 § 8) — le journal passe par le jeton de la réponse, que le navigateur déclare.
+        $this->getJson($this->url.'?type=villa&published_after=2026-01-01')->assertOk()->assertJsonMissingPath('meta.journal');
+        $jeton = $this->getJson($this->url.'?type=villa')->assertOk()->json('meta.journal');
+        $this->assertIsString($jeton);
+        $this->post('/api/public/properties/search-journal', ['jeton' => $jeton])->assertNoContent();
         $this->assertSame(1, SearchQueryStat::query()->count());
     }
 }

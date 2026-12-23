@@ -170,6 +170,27 @@ class ProtectedActionsCoverageTest extends TestCase
     }
 
     /**
+     * TCK-3070 (audit 13, décision 6a) — le geste qui touche toute la plateforme : maintenance, tâches en échec, et
+     * (relevé de TCK-3045) l'abonnement d'une agence. Une entrée retirée de `STEP_UP` rougit ici ;
+     * `PlatformWideGestureStepUpTest` en éprouve l'effet, route par route.
+     */
+    public function test_les_gestes_de_toute_la_plateforme_exigent_le_step_up(): void
+    {
+        foreach ([
+            'App\\Http\\Controllers\\Api\\Admin\\MaintenanceController@store',
+            'App\\Http\\Controllers\\Api\\Admin\\MaintenanceController@destroy',
+            'App\\Http\\Controllers\\Api\\Admin\\FailedJobController@retry',
+            'App\\Http\\Controllers\\Api\\Admin\\FailedJobController@retryAll',
+            'App\\Http\\Controllers\\Api\\Admin\\FailedJobController@destroy',
+            'App\\Http\\Controllers\\Api\\Admin\\AgencySubscriptionController@store',
+            'App\\Http\\Controllers\\Api\\Admin\\AgencySubscriptionController@cancel',
+            'App\\Http\\Controllers\\Api\\Admin\\AgencySubscriptionController@updateOverrides',
+        ] as $action) {
+            $this->assertTrue(ProtectedActions::requiresStepUp($action), "{$action} sans step-up");
+        }
+    }
+
+    /**
      * TCK-597 (verif-597 passe 3, M5) — la modération plateforme hors de `/api/admin/*` : toute
      * route mutante d'un contrôleur de `PLATFORM_TWO_FACTOR` y figure, ou dans
      * `PLATFORM_TWO_FACTOR_EXEMPT` avec sa raison. Retirer une entrée de la liste la fait tomber

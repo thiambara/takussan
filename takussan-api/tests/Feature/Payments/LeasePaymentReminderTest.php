@@ -257,27 +257,20 @@ class LeasePaymentReminderTest extends ApiTestCase
     }
 
     /**
-     * Contre-vérification de TCK-2658 (B4) — le super-admin, qui lit `/lease-payments/{id}/reminders`
-     * par `Gate::before`, lit aussi les relances dans l'historique, sans aucun profil dans l'agence du
-     * bail. Retirer sa branche laissait la suite verte : il perdait ses relances sans qu'un test rougisse.
+     * ADR-0144 — hors de la console, le super-admin sans profil dans l'agence du bail ne lit ni les relances
+     * de l'échéance ni sa ligne d'historique (il les lisait par `Gate::before`, TCK-2658 B4).
      */
-    public function test_history_include_reminders_is_read_by_the_super_admin(): void
+    public function test_hors_console_le_super_admin_ne_lit_pas_les_relances(): void
     {
         $this->remind($this->overdue, ['channel' => 'call'])->assertCreated();
         $superAdmin = User::factory()->create();
         $this->materializeRoleProfile($superAdmin, 'super_admin');
-        $this->assertNull($superAdmin->staffAgencyId(), 'sans agence de personnel : seule sa branche le laisse lire');
 
         $this->actingAsApi($superAdmin);
-        $this->getJson("/api/lease-payments/{$this->overdue->id}/reminders")->assertOk();
+        $this->getJson("/api/lease-payments/{$this->overdue->id}/reminders")->assertForbidden();
         $row = collect($this->getJson('/api/payments/history?per_page=100&include=reminders')->assertOk()->json('data'))
             ->firstWhere('id', $this->overdue->id);
-
-        $this->assertNotNull($row, 'la ligne est lue');
-        $this->assertSame(1, $row['reminders_count']);
-        $this->assertSame('manual', $row['last_reminder']['source']);
-        $this->assertSame('call', $row['last_reminder']['channel']);
-        $this->assertSame($this->admin->id, $row['last_reminder']['by']['id']);
+        $this->assertNull($row, 'la ligne n\'est pas lue');
     }
 
     public function test_ac5_recording_a_reminder_sends_nothing(): void

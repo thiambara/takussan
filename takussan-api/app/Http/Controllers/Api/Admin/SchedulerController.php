@@ -12,6 +12,7 @@ class SchedulerController extends Controller
 
     public function __invoke(): JsonResponse
     {
-        return $this->json(['data' => $this->inspector->all()]);
+        // TCK-3071 — `data` (événements planifiés joints aux passages) et `meta` (comptes par état, âge de l'instantané).
+        return $this->json($this->inspector->all());
     }
 }

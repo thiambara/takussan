@@ -63,20 +63,23 @@ class FicheDuBienProfilDuBailleurTest extends ApiTestCase
         $this->assertNull($this->profilLu($this->bailleur));
     }
 
-    /** Le super-admin ouvre toute fiche : seul le profil de l'agence DU BIEN se nomme, jamais un autre. */
+    /**
+     * L'admin de l'agence du bien, quand le bailleur n'y a plus de profil : seul le profil de l'agence DU
+     * BIEN se nomme, jamais celui d'une autre (ADR-0144 : le super-admin, qui portait ce cas, n'ouvre
+     * plus toute fiche hors de la console).
+     */
     public function test_un_profil_d_une_autre_agence_n_est_jamais_nomme(): void
     {
         OwnerProfile::query()->where('agency_id', $this->agency->id)->where('user_id', $this->bailleur->id)->delete();
-        $this->apiActingAsRole('super_admin');
 
-        $this->assertNull($this->apiGet("/api/properties/{$this->bien->id}")->assertOk()->json('data.owner_profile_id'));
+        $this->assertNull($this->profilLu($this->agencyAdmin($this->agency)));
     }
 
+    /** Un bien sans agence, lu par son titulaire (son seul lecteur dans `/app`) : aucun profil nommé. */
     public function test_un_bien_sans_agence_n_a_pas_de_profil_de_bailleur(): void
     {
         $this->bien->forceFill(['agency_id' => null])->save();
-        $this->apiActingAsRole('super_admin');
 
-        $this->assertNull($this->apiGet("/api/properties/{$this->bien->id}")->assertOk()->json('data.owner_profile_id'));
+        $this->assertNull($this->profilLu($this->bailleur));
     }
 }

@@ -105,37 +105,6 @@ class DocumentTest extends TestCase
         ])->assertStatus(422);
     }
 
-    public function test_missing_file_returns_422(): void
-    {
-        $owner = User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $owner->id]);
-
-        Sanctum::actingAs($owner);
-
-        $this->postJson('/api/documents', [
-            'documentable_type' => 'property',
-            'documentable_id' => $property->id,
-            'name' => 'Test',
-            'type' => DocumentType::Other->value,
-        ])->assertStatus(422);
-    }
-
-    public function test_invalid_type_returns_422(): void
-    {
-        $owner = User::factory()->create();
-        $property = Property::factory()->create(['user_id' => $owner->id]);
-
-        Sanctum::actingAs($owner);
-
-        $this->postJson('/api/documents', [
-            'documentable_type' => 'property',
-            'documentable_id' => $property->id,
-            'name' => 'Test',
-            'type' => 'not_a_type',
-            'file' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf'),
-        ])->assertStatus(422);
-    }
-
     public function test_owner_sees_own_documents_only_by_default(): void
     {
         $userA = User::factory()->create();
@@ -222,7 +191,11 @@ class DocumentTest extends TestCase
         $this->assertSoftDeleted('documents', ['id' => $nonVerifiee->id]);
     }
 
-    public function test_admin_can_verify_document(): void
+    /**
+     * TCK-3090 (ADR-0144) — vérifier une pièce était un geste du seul super-admin, sur une route qui n'est
+     * pas celle de la console : hors d'elle, il est refusé comme tout compte.
+     */
+    public function test_super_admin_cannot_verify_document_outside_the_console(): void
     {
         $agency = Agency::factory()->create();
         $admin = User::factory()->create(['agency_id' => $agency->id]);
@@ -239,8 +212,9 @@ class DocumentTest extends TestCase
         Sanctum::actingAs($admin);
 
         $this->postJson("/api/documents/{$document->id}/verify")
-            ->assertOk()
-            ->assertJsonPath('data.is_verified', true);
+            ->assertForbidden()
+            ->assertJsonPath('code', 'document.verify_forbidden');
+        $this->assertFalse((bool) $document->fresh()->is_verified);
     }
 
     public function test_non_admin_cannot_verify_document(): void
@@ -256,5 +230,38 @@ class DocumentTest extends TestCase
         Sanctum::actingAs($user);
 
         $this->postJson("/api/documents/{$document->id}/verify")->assertForbidden();
+    }
+
+    public function test_missing_file_returns_422(): void
+    {
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+
+        Sanctum::actingAs($owner);
+
+        $this->postJson('/api/documents', [
+            'documentable_type' => 'property',
+            'documentable_id' => $property->id,
+            'name' => 'Test',
+            'type' => DocumentType::Other->value,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['file']);
+    }
+
+    public function test_invalid_type_returns_422(): void
+    {
+        $owner = User::factory()->create();
+        $property = Property::factory()->create(['user_id' => $owner->id]);
+
+        Sanctum::actingAs($owner);
+
+        $this->postJson('/api/documents', [
+            'documentable_type' => 'property',
+            'documentable_id' => $property->id,
+            'name' => 'Test',
+            'type' => 'not_a_type',
+            'file' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf'),
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['type']);
     }
 }

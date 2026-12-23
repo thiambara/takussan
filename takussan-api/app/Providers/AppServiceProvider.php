@@ -519,6 +519,12 @@ class AppServiceProvider extends ServiceProvider
         // TCK-2569 — `POST /public/properties/sponsored-impressions`, la déclaration groupée des emplacements affichés.
         // Le compteur déduplique par (visiteur, bien) sur 30 min ; ce limiteur borne les appels, pas le compte.
         RateLimiter::for('public-sponsored-impressions', fn (Request $request) => Limit::perMinute(30)->by($this->visitorRateLimitKey($request)));
+        // TCK-3025 (ADR-0141 § 6) — `POST /public/web-vitals` : au plus cinq balises par page vue (LCP, INP, CLS, FCP,
+        // TTFB). Hors du groupe `public-read` (90/min), qu'elles videraient ; borné par visiteur, en cache seulement.
+        RateLimiter::for('public-web-vitals', fn (Request $request) => Limit::perMinute(60)->by('web-vitals:'.$this->visitorRateLimitKey($request)));
+        // TCK-3019 (ADR-0088 § 8) — `POST /public/properties/search-journal` : une déclaration par recherche affichée. Le
+        // journal compte un visiteur par IP, jour et recherche ; ce limiteur borne les appels, pas le compte.
+        RateLimiter::for('public-search-journal', fn (Request $request) => Limit::perMinute(30)->by('search-journal:'.$this->visitorRateLimitKey($request)));
         // TCK-2599 (ADR-0093) — `POST /public/geo/resolve-link` : un lien collé SANS compte déclenche
         // une requête SORTANTE. Par IP (réseau /64 en IPv6), et plus serré que la route connectée
         // (20/min par compte) ; préfixe propre, pour ne partager aucun compteur avec elle.
@@ -948,11 +954,9 @@ class AppServiceProvider extends ServiceProvider
 
     private function bootGatesAndPolicies(): void
     {
-        // TCK-144 — Probe under team_id=null. Without `isSuperAdmin()` here a
-        // super-admin acting under an agency context (e.g. via `X-Profile-Id`)
-        // would silently lose the gate-bypass — `Gate::before` runs at whatever
-        // team the registrar happens to be on at policy-check time.
-        Gate::before(fn (?User $user) => $user?->isSuperAdmin() ? true : null);
+        // ADR-0144 § 2 — le court-circuit du super-admin ne vaut que dans la console (`/api/admin/*`) : dans
+        // `/app`, il est jugé comme tout compte, sur ses propres profils.
+        Gate::before(fn (?User $user) => $user?->agitEnConsole() ? true : null);
 
         // Spatie Media lives outside App\Models so auto-discovery misses it.
         Gate::policy(Media::class, MediaPolicy::class);

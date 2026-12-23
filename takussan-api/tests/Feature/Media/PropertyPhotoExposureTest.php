@@ -6,6 +6,7 @@ use App\Http\Resources\PropertyResource;
 use App\Jobs\Media\ApplyWatermarkJob;
 use App\Models\Address;
 use App\Models\Agency;
+use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Media\WatermarkService;
@@ -75,12 +76,17 @@ class PropertyPhotoExposureTest extends TestCase
         return $this->getJson('/api/public/properties/'.$property->slug)->assertOk()->json('data');
     }
 
-    private function superAdmin(): User
+    /**
+     * Le titulaire de `viewRaw` : l'admin principal de l'agence du bien (ADR-0144 : le super-admin ne
+     * l'a plus hors de la console).
+     */
+    private function titulaireDeViewRaw(Property $property): User
     {
-        $user = User::factory()->create();
-        $this->materializeRoleProfile($user, 'super_admin');
+        $agence = $property->agency;
+        $user = User::query()->findOrFail($agence->primary_admin_id);
+        AgencyAdminProfile::query()->firstOrCreate(['user_id' => $user->id, 'agency_id' => $agence->id]);
 
-        return $user;
+        return $user->fresh();
     }
 
     /** Joue les `ApplyWatermarkJob` retenus par `Queue::fake([ApplyWatermarkJob::class])`. */
@@ -142,10 +148,10 @@ class PropertyPhotoExposureTest extends TestCase
 
     public function test_view_raw_receives_a_signed_url_that_leads_to_the_private_original(): void
     {
-        $property = $this->bien();
+        $property = $this->bien($this->agence(false));
         $media = $this->photo($property);
 
-        Sanctum::actingAs($this->superAdmin());
+        Sanctum::actingAs($this->titulaireDeViewRaw($property));
         // TCK-598 (contrainte 2) — par la route AUTHENTIFIÉE : sur une route `public.*`, le corps ne
         // dépend plus de l'appelant, et l'original signé n'y sort pour personne.
         $original = $this->getJson('/api/properties/'.$property->id)->assertOk()->json('data.photos.0.original');
@@ -239,7 +245,7 @@ class PropertyPhotoExposureTest extends TestCase
         $this->assertNull($quelconque['full']);
         $this->assertNull($quelconque['original'], 'Un compte quelconque ne reçoit jamais l\'original (TCK-106).');
 
-        Sanctum::actingAs($this->superAdmin());
+        Sanctum::actingAs($this->titulaireDeViewRaw($property));
         $brut = $this->getJson("/api/properties/{$property->id}/media")->assertOk()->json('data.0');
         $this->assertSame($media->getUrl('full'), $brut['full']);
         $this->assertStringContainsString("/api/media/{$media->id}/file", $brut['original']);

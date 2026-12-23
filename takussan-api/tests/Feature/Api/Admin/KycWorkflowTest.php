@@ -18,18 +18,45 @@ class KycWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_agency_cannot_be_verified_without_verified_kyc(): void
+    /**
+     * TCK-3080 (audit 09, décision 1a) — la vérification d'une agence n'a qu'une porte, la décision KYC :
+     * `POST admin/agencies/{id}/verify` et `/unverify` n'existent plus (une route qui reste est une seconde
+     * porte, même sans bouton).
+     */
+    public function test_la_verification_d_une_agence_n_a_qu_une_porte_le_kyc(): void
     {
         $this->actingAsRole('super_admin');
-        $agency = Agency::factory()->create([
-            'status' => AgencyStatus::Inactive,
-            'is_verified' => false,
-            'verified_at' => null,
-        ]);
+        $agency = Agency::factory()->create(['status' => AgencyStatus::Inactive, 'is_verified' => false, 'verified_at' => null]);
 
-        $this->postJson("/api/admin/agencies/{$agency->id}/verify")
-            ->assertStatus(422)
-            ->assertJsonPath('code', 'agency.kyc_not_verified');
+        foreach (['verify', 'unverify'] as $geste) {
+            $this->postJson("/api/admin/agencies/{$agency->id}/{$geste}")->assertNotFound();
+        }
+        $this->assertFalse((bool) $agency->fresh()->is_verified);
+    }
+
+    /**
+     * TCK-3080 (AC1) — le KYC vérifié ne lève pas une suspension (ADR-0048 : `reinstate` est la seule sortie de
+     * `suspended`) : l'agence suspendue devient vérifiée et RESTE suspendue ; une agence `inactive` passe `active`.
+     */
+    public function test_le_kyc_verifie_ne_leve_pas_une_suspension(): void
+    {
+        $this->actingAsRole('super_admin');
+        $suspendue = Agency::factory()->create(['status' => AgencyStatus::Suspended, 'is_verified' => false, 'verified_at' => null]);
+        $inactive = Agency::factory()->create(['status' => AgencyStatus::Inactive, 'is_verified' => false, 'verified_at' => null]);
+
+        foreach ([$suspendue, $inactive] as $agence) {
+            $dossier = $this->submittedDossierWithDocuments($agence);
+            $this->postJson("/api/admin/kyc/{$dossier->id}/verify")->assertOk()->assertJsonPath('data.status', 'verified');
+        }
+
+        $suspendue->refresh();
+        $this->assertSame(AgencyStatus::Suspended, $suspendue->status);
+        $this->assertTrue((bool) $suspendue->is_verified);
+        $this->assertNotNull($suspendue->verified_at);
+
+        $inactive->refresh();
+        $this->assertSame(AgencyStatus::Active, $inactive->status);
+        $this->assertTrue((bool) $inactive->is_verified);
     }
 
     public function test_super_admin_cannot_verify_kyc_when_required_documents_are_missing(): void
@@ -203,7 +230,12 @@ class KycWorkflowTest extends TestCase
             ->assertJsonPath('data.0.id', $dossier->id)
             ->assertJsonPath('data.0.subject.id', $agency->id)
             ->assertJsonPath('data.0.subject.type', 'Agency')
-            ->assertJsonPath('data.0.subject.name', 'Dakar Immo Sarl');
+            ->assertJsonPath('data.0.subject.name', 'Dakar Immo Sarl')
+            // TCK-3080 — la ligne dit depuis quand le dossier attend et combien des pièces exigées il porte.
+            ->assertJsonPath('data.0.waiting_since', $dossier->submitted_at->utc()->format(DATE_ATOM))
+            ->assertJsonPath('data.0.documents_count', 3)
+            ->assertJsonPath('data.0.documents_required', 3)
+            ->assertJsonPath('meta.counts.submitted', 1);
 
         // UNE seule requête sur `agencies` pour un dossier — le `morphTo` groupé.
         $this->assertSame(1, $requetesAgences);

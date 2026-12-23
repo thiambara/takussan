@@ -1,5 +1,5 @@
 {
-  "_lisez-moi": "Personas de l'outil de fidélité (TCK-2684). Ni jeton ni mot de passe ici : les jetons sont frappés par `fidelite.mjs jetons`, hors du dépôt. `disposition` est la persona de la coque que le compte doit rendre (src/lib/navigation/dispositions.ts) ; le relevé la vérifie par les liens visibles (`dispositions` ci-dessous) avant de comparer. Les preuves ne lisent que les liens de la navigation (`nav`) : un locataire garde « Mes recherches » (favoris, visites) dans sa barre latérale, repliée ; ce qui le distingue d'un client, ce sont ses paiements et sa maintenance. Les personas `personas-*` (TCK-2798) sont semées par `PersonasDeFideliteSeeder` (takussan-api, `php artisan db:seed --class='Database\\\\Seeders\\\\Demo\\\\PersonasDeFideliteSeeder'`) : rôle et écran servi de chacune au ticket TCK-2798, § « Personas ». `invitations` : des invités SANS compte — pas de jeton, mais l'invitation encore utilisable, relue par `jetons` et posée par `--invitation <nom>` à la place de `{invitation}` dans la requête de `--url` (avec `--persona aucune`, ou un compte pour l'écran « connecté »).",
+  "_lisez-moi": "Personas de l'outil de fidélité (TCK-2684). Ni jeton ni mot de passe ici : les jetons sont frappés par `fidelite.mjs jetons`, hors du dépôt. `disposition` est la persona de la coque que le compte doit rendre (src/lib/navigation/dispositions.ts) ; le relevé la vérifie par les liens visibles (`dispositions` ci-dessous) avant de comparer. Les preuves ne lisent que les liens de la navigation (`nav`) : un locataire garde « Mes recherches » (favoris, visites) dans sa barre latérale, repliée ; ce qui le distingue d'un client, ce sont ses paiements et sa maintenance. Les personas `personas-*` (TCK-2798) sont semées par `PersonasDeFideliteSeeder` (takussan-api, `php artisan db:seed --class='Database\\\\Seeders\\\\Demo\\\\PersonasDeFideliteSeeder'`) : rôle et écran servi de chacune au ticket TCK-2798, § « Personas ». `invitations` : des invités SANS compte — pas de jeton, mais l'invitation encore utilisable, relue par `jetons` et posée par `--invitation <nom>` à la place de `{invitation}` dans la requête de `--url` (avec `--persona aucune`, ou un compte pour l'écran « connecté »). Console (`/super-admin`) : `console-super-admin`, `console-support` et `console-viewer` — un opérateur par niveau (comptes de la base de dev) — portent `secondFacteur` : leur jeton porte la preuve du second facteur (`two_factor_verified_at`), sans laquelle la console s'arrête à « Confirmez que c'est bien vous » ; `console-support-sans-preuve` relève justement cet écran.",
   "comptes": {
     "admin": {
       "email": "admin@dakarimmo.sn",
@@ -59,6 +59,21 @@
     },
     "personas-orientation-awa": {
       "email": "orientation-awa@personas.takussan.test"
+    },
+    "console-support-sans-preuve": {
+      "email": "support@audit.takussan.sn"
+    },
+    "console-support": {
+      "email": "support@audit.takussan.sn",
+      "secondFacteur": true
+    },
+    "console-super-admin": {
+      "email": "super@takussan.sn",
+      "secondFacteur": true
+    },
+    "console-viewer": {
+      "email": "viewer@audit.takussan.sn",
+      "secondFacteur": true
     },
     "personas-orientation-sans-prenom": {
       "email": "orientation-sans-prenom@personas.takussan.test"

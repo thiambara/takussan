@@ -17,11 +17,14 @@ class UserAdminTest extends TestCase
     use InteractsWithMeilisearch;
     use RefreshDatabase;
 
+    private Agency $agency;
+
+    /** ADR-0144 — `/api/users` est la liste de l'admin d'agence ; celle du super-admin est la console. */
     protected function createAdmin(): User
     {
-        $agency = Agency::factory()->create();
-        $admin = User::factory()->withTwoFactor()->create(['agency_id' => $agency->id]);
-        $this->materializeRoleProfile($admin, 'super_admin');
+        $this->agency = Agency::factory()->create();
+        $admin = User::factory()->withTwoFactor()->create();
+        $this->materializeRoleProfile($admin, 'agency_admin', $this->agency);
 
         return $admin;
     }
@@ -29,7 +32,7 @@ class UserAdminTest extends TestCase
     public function test_admin_can_list_users(): void
     {
         $admin = $this->createAdmin();
-        User::factory()->count(5)->create();
+        User::factory()->count(5)->create(['agency_id' => $this->agency->id]);
 
         $this->actingAsWithStepUp($admin);
 
@@ -41,8 +44,8 @@ class UserAdminTest extends TestCase
     public function test_admin_can_search_users_by_name(): void
     {
         $admin = $this->createAdmin();
-        User::factory()->create(['first_name' => 'Amadou', 'last_name' => 'Diop']);
-        User::factory()->create(['first_name' => 'Fatou', 'last_name' => 'Sall']);
+        User::factory()->create(['first_name' => 'Amadou', 'last_name' => 'Diop', 'agency_id' => $this->agency->id]);
+        User::factory()->create(['first_name' => 'Fatou', 'last_name' => 'Sall', 'agency_id' => $this->agency->id]);
         $this->indexSearchable(User::class);
 
         $this->actingAsWithStepUp($admin);
@@ -69,7 +72,7 @@ class UserAdminTest extends TestCase
     // rôles : `AccountBlockSingleRouteTest` ; bloquer et réactiver passent par la console.
 
     // TCK-600 — `DELETE /users/{user}` et `DELETE /auth/account` ont été retirés :
-    // `OwnAccountImmediateDeletionRemovedTest` éprouve leur absence, `AdminUserLifecycleTest`
+    // `Routes\RoutesEnDoubleRetireesTest` éprouve leur absence, `AdminUserLifecycleTest`
     // l'effacement par la console.
 
     public function test_unpublish_available_property(): void

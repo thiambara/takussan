@@ -22,7 +22,7 @@ import { EtiquetteDuChamp, LogoDeLAgence, TitreDeSection } from './pieces';
 
 /**
  * TCK-2670 — « Identité et contact » : nom, adresse de la fiche publique (l'identifiant, en lecture
- * seule sauf la fois où il s'édite, TCK-1004), licence, description, e-mail, téléphone, WhatsApp (TCK-2576), site ; le
+ * seule sauf la fois où il s'édite, TCK-1004), licence, description, e-mail, téléphone, WhatsApp (TCK-2576), site, profil Google (TCK-3033) ; le
  * logo (déposé sur-le-champ, hors de l'enregistrement) et les filigranes.
  */
 export function SectionIdentite() {
@@ -92,6 +92,18 @@ export function SectionIdentite() {
           placeholder={t('fields.websitePlaceholder')}
           className="md:order-6"
         />
+        {/* TCK-3033 (ADR-0141 § 7) — le profil Google Business, émis en `sameAs` de la fiche publique.
+            Pas pour une agence `individual` : elle n'a pas de fiche publique d'agence. */}
+        {individuelle ? null : (
+          <ChampDeLaFiche
+            name="google_business_url"
+            libelle={t('fields.googleBusiness')}
+            profil="url"
+            placeholder={t('fields.googleBusinessPlaceholder')}
+            aide={t('fields.googleBusinessHint')}
+            className="md:order-6"
+          />
+        )}
         {filigranes ? (
           <div className="mt-1 md:order-9 md:col-span-2 md:mt-0">
             <RegenerateWatermarksCard agencyId={agence.id} />

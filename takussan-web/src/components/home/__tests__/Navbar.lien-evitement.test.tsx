@@ -12,6 +12,7 @@
 import React from 'react';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { estIgnoreParGit } from '../../../test/ignores-git.mjs';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -62,6 +63,7 @@ function rendre() {
 function fichiers(dossier: string): string[] {
   return readdirSync(dossier).flatMap((nom) => {
     const chemin = join(dossier, nom);
+    if (estIgnoreParGit(chemin)) return []; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (statSync(chemin).isDirectory()) return nom === '__tests__' ? [] : fichiers(chemin);
     return /\.tsx$/.test(nom) ? [chemin] : [];
   });

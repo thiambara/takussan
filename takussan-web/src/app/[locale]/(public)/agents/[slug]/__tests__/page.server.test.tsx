@@ -240,6 +240,18 @@ describe("fiche d'agent — l'introuvable et l'indisponible", () => {
     expect(meta.robots).toBeUndefined();
     expect(meta.title).toContain('Awa Ndiaye');
   });
+
+  it('TCK-3023 — openGraph repose og:locale et siteName, et ne nomme plus la photo brute', async () => {
+    // L'image vient d'`opengraph-image.tsx` voisin ; un `images` posé ici ne la remplacerait pas, mais
+    // l'`openGraph` de la page REMPLACE celui du layout public : sans ces clés, la langue se perdait.
+    getAgentMock.mockResolvedValue({ etat: 'trouve', agent: agent() });
+
+    // Le type rendu est une union dont seule la branche « trouvé » porte `openGraph`.
+    const meta = (await generateMetadata({ params: params() })) as import('next').Metadata;
+
+    expect(meta.openGraph).toMatchObject({ locale: 'fr_SN', siteName: 'Takussan', type: 'website' });
+    expect(meta.openGraph).not.toHaveProperty('images');
+  });
 });
 
 describe('TCK-915 — la biographie résumée pour la méta', () => {
@@ -304,7 +316,13 @@ describe('fiche d’un propriétaire sous /agents — TCK-573', () => {
     const ld = [...container.querySelectorAll('script[type="application/ld+json"]')].map(
       (e) => JSON.parse(e.textContent ?? '{}') as Record<string, unknown>,
     );
-    expect(ld.map((n) => n['@type'])).toEqual(['Person']);
+    // TCK-3020 — et son fil : Accueil → Agents → le nom affiché.
+    expect(ld.map((n) => n['@type'])).toEqual(['Person', 'BreadcrumbList']);
+    expect((ld[1]?.itemListElement as { name: string }[]).map((i) => i.name)).toEqual([
+      'Accueil',
+      'Agents',
+      ld[0]?.name,
+    ]);
     // TCK-2523 (1b) — l'agence qui gère ses biens est connue : le contact y est renvoyé.
     expect(screen.getByTestId('contact')).toHaveAttribute('data-role', 'agence:dakar-immo');
   });
@@ -457,7 +475,8 @@ describe("TCK-2506 — la fiche d'un propriétaire hors annuaire n'est pas index
 
     expect((await generateMetadata({ params: params() })).robots).toBeUndefined();
     const { container } = render(withIntl(await Page({ params: params() })));
-    expect(container.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(1);
+    // TCK-3020 — le nœud du profil, puis son fil d'Ariane.
+    expect(container.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(2);
   });
 });
 

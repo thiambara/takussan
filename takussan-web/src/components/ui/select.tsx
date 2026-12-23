@@ -58,10 +58,17 @@ function SelectTrigger({
         // (0,2,0) et `data-[size=sm]:h-7` gagnent toujours sur elle.
         FIELD_DENSITY_HEIGHT_SIZED,
         // TCK-2686 — hauteur, texte et fond par les jetons de l'échelle de densité (cf. `input.tsx`).
+        // ADR-0142 (amendement du 2026-12-03) — hauteurs, rayon, bord et texte par les jetons PROPRES du
+        // sélecteur (`h-selecteur`, `rounded-selecteur`, `border-bord-selecteur`, `text-selecteur`) : hors de
+        // la console ils valent `h-controle`, `h-8`, `rounded-lg`, `border-input` et `text-declencheur`, que
+        // les champs et les dates gardent ; sous elle, 32 px, `rounded-md`, `border`, 13 px.
+        // Passe des briques (2026-12-04) — `pl-selecteur-gauche` : le `pl-3` d'avant, `px-2.5` de `Liste` sous la console au bureau.
         // Plancher tactile sous `sm` (`@layer components`, cf. `button.tsx`).
         size === "sm" ? "plancher-tactile-9" : "plancher-tactile-10",
-        "flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-fond-champ py-2 pr-2.5 pl-3 text-declencheur whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground h-controle data-[size=sm]:h-8 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between gap-1.5 rounded-selecteur border border-bord-selecteur bg-fond-champ py-2 pr-2.5 pl-selecteur-gauche text-selecteur whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground h-selecteur data-[size=sm]:h-selecteur-petit data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         variante === "filtre" && "font-medium",
+        // ADR-0142 (amendement du 2026-12-03) — sous la console, la graisse 500 de sa maquette, quel que soit le rôle.
+        "portee-console:font-medium",
         className
       )}
       {...props}
@@ -69,7 +76,9 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon
         render={
-          <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
+          // ADR-0142 (amendement du 2026-12-03) — le chevron de la maquette de la console : `size-3.5`, au
+          // trait 2 (la portée `/app` passe le trait par défaut des icônes à 1,5 dès md).
+          <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground portee-console:size-3.5 portee-console:stroke-2" />
         }
       />
     </SelectPrimitive.Trigger>

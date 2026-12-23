@@ -30,3 +30,15 @@ describe('noindex des passages interdits — TCK-926', () => {
     expect(metadonnees?.robots).toEqual({ index: false, follow: false });
   });
 });
+
+/**
+ * TCK-3028 (ADR-0141 § 1) — l'envers de la garde : les pages de lieu ne sont PAS des passages interdits. Fermées aux
+ * robots par `robots.txt`, elles ne pourraient être ni lues ni désindexées sous le seuil (le `noindex` d'une page
+ * interdite n'est jamais vu) : `/places` et `/properties` restent hors de `CHEMINS_INTERDITS_AUX_ROBOTS`.
+ */
+describe('les pages de lieu restent ouvertes aux robots — TCK-3028', () => {
+  it('ni /places ni /properties ne sont des chemins interdits', async () => {
+    const { CHEMINS_INTERDITS_AUX_ROBOTS } = await import('@/lib/sitemap');
+    expect(CHEMINS_INTERDITS_AUX_ROBOTS.some((c) => /^\/(places|properties)(\/|$)/.test(c))).toBe(false);
+  });
+});

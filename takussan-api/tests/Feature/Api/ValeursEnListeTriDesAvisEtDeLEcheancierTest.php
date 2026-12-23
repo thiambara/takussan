@@ -19,7 +19,8 @@ class ValeursEnListeTriDesAvisEtDeLEcheancierTest extends ApiTestCase
 
     public function test_file_des_avis(): void
     {
-        $this->apiActingAsRole('super_admin');
+        // ADR-0144 — la file des avis de `/app` est celle de l'admin d'agence.
+        $this->apiActingAsRole('agency_admin');
 
         $this->apiGet('/api/reviews?sort[]=rating')->assertOk();
     }

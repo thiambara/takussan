@@ -1,0 +1,178 @@
+{
+ "ticket": "TCK-3077",
+ "coque": false,
+ "ecrans": [
+  {
+   "page": "console-f13-journal",
+   "approche": "a",
+   "ecran": 0,
+   "nom": "Le journal en phrases",
+   "route": "/super-admin/audit",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-journal/a-0-telephone.json",
+    "bureau-1440": "references/console-f13-journal/a-0-bureau-1440.json",
+    "bureau-1280": "references/console-f13-journal/a-0-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-journal",
+   "approche": "a",
+   "ecran": 1,
+   "nom": "Panneau · avant → après",
+   "route": "/super-admin/audit",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-journal/a-1-telephone.json",
+    "bureau-1440": "references/console-f13-journal/a-1-bureau-1440.json",
+    "bureau-1280": "references/console-f13-journal/a-1-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-journal",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Panneau · fait en consultant un compte",
+   "route": "/super-admin/audit",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-journal/a-2-telephone.json",
+    "bureau-1440": "references/console-f13-journal/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f13-journal/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-journal",
+   "approche": "a",
+   "ecran": 3,
+   "nom": "Gestes sensibles",
+   "route": "/super-admin/audit",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-journal/a-3-telephone.json",
+    "bureau-1440": "references/console-f13-journal/a-3-bureau-1440.json",
+    "bureau-1280": "references/console-f13-journal/a-3-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-journal",
+   "approche": "a",
+   "ecran": 4,
+   "nom": "Vide après filtre",
+   "route": "/super-admin/audit",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-journal/a-4-telephone.json",
+    "bureau-1440": "references/console-f13-journal/a-4-bureau-1440.json",
+    "bureau-1280": "references/console-f13-journal/a-4-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-journal",
+   "approche": "a",
+   "ecran": 5,
+   "nom": "Lecture en échec",
+   "route": "/super-admin/audit",
+   "persona": "console-super-admin",
+   "references": {
+    "telephone": "references/console-f13-journal/a-5-telephone.json",
+    "bureau-1440": "references/console-f13-journal/a-5-bureau-1440.json",
+    "bureau-1280": "references/console-f13-journal/a-5-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-journal",
+   "approche": "a",
+   "ecran": 6,
+   "nom": "Niveau Support : réservé",
+   "route": "/super-admin/audit",
+   "persona": "console-support",
+   "references": {
+    "telephone": "references/console-f13-journal/a-6-telephone.json",
+    "bureau-1440": "references/console-f13-journal/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f13-journal/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-journal",
+   "approche": "a",
+   "ecran": 7,
+   "nom": "Niveau Lecture : réservé",
+   "route": "/super-admin/audit",
+   "persona": "console-viewer",
+   "references": {
+    "telephone": "references/console-f13-journal/a-7-telephone.json",
+    "bureau-1440": "references/console-f13-journal/a-7-bureau-1440.json",
+    "bureau-1280": "references/console-f13-journal/a-7-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "produit": {
+  "route": "/super-admin/audit",
+  "persona": "console-super-admin (écrans 0 à 5) ; console-support (6) ; console-viewer (7)",
+  "etat": "Base de dev semée (journal d’activité réel, ~11 600 entrées). Écrans 1 et 2 : clic sur une entrée de réglage / d’une consultation ; 3 : puce « Gestes sensibles » ; 4 : un filtre sans résultat ; 5 : API refusée. Les écrans 1 à 7 sont couverts par JournalDAudit.test.tsx ; seul l’écran 0 a été relevé au navigateur (390, 1280, 1440)."
+ },
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "tête de page (titre et sous-titre)",
+   "x": 300,
+   "y": 20,
+   "w": 560,
+   "h": 64
+  }
+ ],
+ "alias": {
+  "Frais de retard": "Pénalité de retard d’un bail neuf",
+  "Période : 30 derniers jours": "Période : Toute la période",
+  "Objet : agence, bien, personne…": "Objet : agence, bien, personne…"
+ },
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": [
+  {
+   "ecran": "a-*-*",
+   "element": "nom du réglage",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Le réglage se nomme par son libellé du catalogue (superAdmin.platformSettings), pas par le nom inventé de la maquette."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "période par défaut",
+   "propriete": "texte",
+   "exception": "technique",
+   "motif": "Défaut « Toute la période » : une période bornée par défaut masquerait l’entrée qu’on vient chercher depuis une fiche (« Voir les entrées de cet objet »)."
+  },
+  {
+   "ecran": "a-0-*",
+   "element": "phrases des événements sans gabarit",
+   "propriete": "texte",
+   "exception": "donnée",
+   "motif": "Les événements de modèle (création, modification d’un bail…) rendent « <auteur> — <libellé> · <objet> » : la maquette ne montre que des gestes nommés."
+  }
+ ],
+ "etend": "TCK-3036.json",
+ "roles_css": [
+  {
+   "nom": "ligne du journal",
+   "produit": "[data-testid^=entree-]",
+   "maquette": "li"
+  },
+  {
+   "nom": "panneau d’une entrée",
+   "produit": "[data-testid=panneau-entree]",
+   "maquette": ".w-\\[440px\\]"
+  }
+ ],
+ "roles": [],
+ "_releve": "Relevé du 2026-12-03 par capture CDP (port 9574) : écran 0 à 1440, 1280 et 390, débordement X nul aux trois largeurs. Comparaison nœud à nœud (fidelite.mjs compare) NON faite : AC-F2 à AC-F5 restent ouverts."
+}

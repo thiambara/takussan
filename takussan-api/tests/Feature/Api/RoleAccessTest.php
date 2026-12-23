@@ -10,16 +10,17 @@ use Tests\ApiTestCase;
 /**
  * Role access matrix for protected admin endpoints (TCK-014 AC).
  *
- * Walks each protected endpoint with admin / agent / customer and confirms
+ * Walks each protected endpoint with agency admin / agent / customer and confirms
  * the expected access pattern (grant vs 403).
  */
 class RoleAccessTest extends ApiTestCase
 {
     use RefreshDatabase;
 
+    /** ADR-0144 — dans `/app`, l'admin, c'est l'admin d'agence : le super-admin n'y est plus que ses profils. */
     public function test_admin_can_access_users_list(): void
     {
-        $this->apiActingAsRole('super_admin');
+        $this->apiActingAsRole('agency_admin');
 
         $this->apiGet('/api/users')->assertOk();
     }
@@ -42,15 +43,14 @@ class RoleAccessTest extends ApiTestCase
     // rôles : `AccountBlockSingleRouteTest` ; bloquer et réactiver passent par la console.
 
     // TCK-600 — `DELETE /api/users/{user}` (effacement immédiat) est retiré, pour tous les rôles :
-    // `OwnAccountImmediateDeletionRemovedTest` ; l'effacement passe par la console
+    // `Routes\RoutesEnDoubleRetireesTest` ; l'effacement passe par la console
     // (`AdminUserLifecycleTest`).
 
-    public function test_super_admin_can_set_user_role(): void
+    public function test_agency_admin_can_set_user_role(): void
     {
-        $this->apiActingAsRole('super_admin');
-        $target = User::factory()->create([
-            'agency_id' => Agency::factory()->create()->id,
-        ]);
+        $agency = Agency::factory()->create();
+        $this->apiActingAsRole('agency_admin', ['agency' => $agency]);
+        $target = User::factory()->create(['agency_id' => $agency->id]);
 
         $this->apiPut("/api/users/{$target->id}/role", ['role' => 'agent'])
             ->assertOk();

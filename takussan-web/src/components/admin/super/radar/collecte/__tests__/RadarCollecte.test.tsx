@@ -16,6 +16,21 @@ vi.mock('@/lib/queries/radar', async (importOriginal) => ({
   fetchRadarCrawlRuns: vi.fn(),
   patchRadarCrawlSource: vi.fn(),
   startRadarCrawlRun: vi.fn(),
+  // TCK-3067 — la tête de Collecte et la synthèse lisent aussi la demande, les comptes de cibles et des révisions.
+  fetchRadarCrawlSummary: vi.fn(async () => ({
+    data: { days: 7, since: '2026-11-27T00:00:00Z', runs: 0, runs_failed: 0, pages: 0, cards: 0, new: 0, known: 0, out_of_scope: 0, published_from_new: 0, sites: [] },
+  })),
+  fetchRadarTargetCount: vi.fn(async () => 0),
+  fetchRadarTargetRevisions: vi.fn(async () => ({ data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0, from: null, to: null } })),
+  fetchRadarDemand: vi.fn(async () => ({
+    data: { enabled: false, operator: null, enabled_at: null, blocked_reason: 'radar.demand.disabled', last_run_at: null, last_run_outcome: null, last_revision_at: null, max_demand: 12 },
+  })),
+}));
+
+// TCK-3067 — la tête de Collecte lit l'adresse (onglets de l'inventaire).
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<typeof import('next/navigation')>()),
+  usePathname: () => '/super-admin/radar/collecte',
 }));
 
 const SUPPORT: PlatformAbilities = { level: 'support', abilities: ['platform.console.access', 'platform.radar.operate'] };
@@ -58,7 +73,8 @@ describe('RadarCollecte (TCK-2392)', () => {
 
     const eteinte = await screen.findByTestId('radar-collecte-source-expat_dakar');
     expect(eteinte).toHaveTextContent('Éteint');
-    expect(eteinte).toHaveTextContent('Aucun opérateur');
+    // TCK-3067 — un site éteint : « Personne ne le fait tourner » (maquette console-f12-collecte).
+    expect(eteinte).toHaveTextContent('Personne ne le fait tourner');
     const allumee = screen.getByTestId('radar-collecte-source-coinafrique');
     expect(allumee).toHaveTextContent('Allumé');
     expect(allumee).toHaveTextContent('Au nom de Awa Fictive');
@@ -87,6 +103,8 @@ describe('RadarCollecte (TCK-2392)', () => {
     vi.mocked(startRadarCrawlRun).mockRejectedValue(new ApiError(409, { code: 'radar.crawl.active' }));
     const user = rendre();
 
+    // TCK-3067 — « Lancer un passage » est dans le menu du site allumé.
+    await user.click(await screen.findByTestId('radar-collecte-menu-coinafrique'));
     await user.click(await screen.findByTestId('radar-collecte-lancer-coinafrique'));
 
     const carte = screen.getByTestId('radar-collecte-source-coinafrique');
@@ -116,6 +134,11 @@ describe('RadarCollecte (TCK-2392)', () => {
     await screen.findByTestId('radar-collecte-source-expat_dakar');
     expect(screen.queryByTestId('radar-collecte-bascule-expat_dakar')).toBeNull();
     expect(screen.queryByTestId('radar-collecte-lancer-expat_dakar')).toBeNull();
+    // TCK-3067 — sur le site ALLUMÉ non plus : ni menu, ni « Lancer », ni « Éteindre », ni dépli.
+    expect(screen.queryByTestId('radar-collecte-menu-coinafrique')).toBeNull();
+    expect(screen.queryByTestId('radar-collecte-lancer-coinafrique')).toBeNull();
+    expect(screen.queryByTestId('radar-collecte-bascule-coinafrique')).toBeNull();
+    expect(screen.queryByTestId('radar-collecte-deplier-coinafrique')).toBeNull();
     expect(screen.getByText(/Seul le super-administrateur allume un site/)).toBeInTheDocument();
   });
 });

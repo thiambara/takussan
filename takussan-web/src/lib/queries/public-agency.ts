@@ -28,6 +28,11 @@ export interface AgencyStats {
 export interface AgencyDto {
   id: number;
   slug: string;
+  /**
+   * TCK-3022 — présent seulement quand l'adresse demandée est un ANCIEN slug de l'agence : la page
+   * redirige, de façon permanente, vers `/agencies/<canonical_slug>`.
+   */
+  canonical_slug?: string;
   name: string;
   description: string | null;
   license_number: string | null;
@@ -39,6 +44,8 @@ export interface AgencyDto {
   phone_whatsapp?: string;
   city?: string | null;
   logo_url: string | null;
+  /** TCK-3033 — le profil Google Business de l'agence ; absent sinon. Émis en `sameAs` de la fiche. */
+  google_business_url?: string;
   /** TCK-2518 — l'accroche de la vitrine ; `null` = pas de bloc. */
   tagline?: string | null;
   /** TCK-2518 — « Pourquoi nous » : trois chaînes au plus, `[]` quand vide. */

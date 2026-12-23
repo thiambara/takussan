@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * TCK-633 lot F (ADR-0061 §10) — impressions, clics et taux de clic des emplacements, par jour.
+ * TCK-3048 — une ligne par jour de la plage (zéros compris), et les crédits des annonces dans `totals`.
  * TCK-2525 (amendement du 2026-11-16) — et la place « Mise en avant » des agences sur la période :
  * places achetées et offertes (par date de création), crédits dépensés et remboursés pour elles.
  */
@@ -16,12 +17,17 @@ class AdminBoostStatsController extends Controller
 {
     public function index(BoostStatsRequest $request): JsonResponse
     {
-        $rows = DB::table('property_boost_daily_stats')
-            ->whereBetween('date', [$request->input('from'), $request->input('to')])
-            ->groupBy('date')
-            ->orderBy('date')
-            ->select('date', DB::raw('SUM(impressions) AS impressions'), DB::raw('SUM(clicks) AS clicks'))
-            ->get()
+        // TCK-3048 — UNE ligne par jour de la plage, zéros compris : la série se génère en SQL (`generate_series`), et
+        // les statistiques s'y joignent ; un jour sans impression reste une ligne à zéro, il ne disparaît plus.
+        $rows = collect(DB::select(<<<'SQL'
+            SELECT jours.jour::date AS date,
+                   COALESCE(SUM(s.impressions), 0) AS impressions,
+                   COALESCE(SUM(s.clicks), 0) AS clicks
+            FROM generate_series(?::date, ?::date, interval '1 day') AS jours(jour)
+            LEFT JOIN property_boost_daily_stats s ON s.date = jours.jour::date
+            GROUP BY jours.jour
+            ORDER BY jours.jour
+            SQL, [$request->input('from'), $request->input('to')]))
             ->map(fn ($r) => [
                 'date' => substr((string) $r->date, 0, 10),
                 'impressions' => (int) $r->impressions,
@@ -45,6 +51,13 @@ class AdminBoostStatsController extends Controller
             ->selectRaw("COALESCE(-SUM(amount) FILTER (WHERE type = 'spend'), 0) AS spent, COALESCE(SUM(amount) FILTER (WHERE type = 'refund'), 0) AS refunded")
             ->first();
 
+        // TCK-3048 — les crédits des mises en avant d'ANNONCES sur la période (à côté des places, inchangées).
+        $annonces = DB::table('credit_movements')
+            ->whereNotNull('property_boost_id')
+            ->whereRaw('created_at::date BETWEEN ?::date AND ?::date', [$du, $au])
+            ->selectRaw("COALESCE(-SUM(amount) FILTER (WHERE type = 'spend'), 0) AS spent, COALESCE(SUM(amount) FILTER (WHERE type = 'refund'), 0) AS refunded")
+            ->first();
+
         return $this->json([
             'data' => $rows->all(),
             'spotlights' => [
@@ -57,6 +70,8 @@ class AdminBoostStatsController extends Controller
                 'impressions' => $impressions,
                 'clicks' => $clicks,
                 'ctr' => $impressions > 0 ? round($clicks / $impressions, 4) : 0.0,
+                'credits_spent' => (int) ($annonces->spent ?? 0),
+                'credits_refunded' => (int) ($annonces->refunded ?? 0),
             ],
         ]);
     }

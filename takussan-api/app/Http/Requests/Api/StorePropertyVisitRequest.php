@@ -124,7 +124,7 @@ class StorePropertyVisitRequest extends BaseFormRequest
         $property = $this->property();
 
         return $user !== null && $property !== null && (
-            $user->isSuperAdmin()
+            $user->agitEnConsole()
             || PersonnelDeLAgence::personnelActifDe($user, $property->agency_id)
         );
     }

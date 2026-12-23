@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/toast';
 import { postAgencyOnboarding } from '@/lib/queries/super-admin';
 import { withIntl } from '@/test/intl';
+// TCK-3037 — les actions de ces écrans se jugent par le geste de l'opérateur : un `super_admin` les porte toutes.
+import { PlatformAbilitiesProvider } from '@/components/admin/super/PlatformAbilitiesProvider';
+import { SUPER_ADMIN } from '@/test/habilitations';
 import { AgencyOnboardingDialog } from '../AgencyOnboardingDialog';
 
 vi.mock('@/lib/queries/super-admin', () => ({
@@ -18,9 +21,9 @@ function renderDialog() {
 
   return render(withIntl(
     <ToastProvider>
-      <QueryClientProvider client={queryClient}>
+      <QueryClientProvider client={queryClient}><PlatformAbilitiesProvider value={SUPER_ADMIN}>
         <AgencyOnboardingDialog />
-      </QueryClientProvider>
+      </PlatformAbilitiesProvider></QueryClientProvider>
     </ToastProvider>,
   ));
 }

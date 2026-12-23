@@ -16,6 +16,32 @@ export type AdminAgency = {
   members_count: number;
   last_activity_at: string | null;
   created_at: string | null;
+  // TCK-3083 — les clés de TCK-3080, servies par la seule liste (`AgencyModerationController::index`) : optionnelles,
+  // la fiche et les sélecteurs d'agence ne les lisent pas.
+  /** Complet au geste `platform.kyc.view` ; réduit en dessous (`state` ∈ verified|expiring|not_verified, sans `dossier_id`). */
+  kyc?: AdminAgencyKyc;
+  plan?: AdminAgencyPlan | null;
+  /** `super_admin` seul : clé ABSENTE sinon. */
+  pending_upgrade?: { id: number; submitted_at: string | null } | null;
+  /** Chaîne décimale (principe 3). */
+  revenue_30d?: string | null;
+  city?: string | null;
+};
+
+// TCK-3083 — l'état KYC d'une agence dans la liste (TCK-3080, `AgencyKycState`).
+export type AdminAgencyKycState = 'missing' | 'pending' | 'submitted' | 'verified' | 'rejected' | 'expiring' | 'not_verified';
+export type AdminAgencyKyc = {
+  state: AdminAgencyKycState;
+  expires_at: string | null;
+  /** Forme complète seulement. */
+  dossier_id?: number | null;
+  submitted_at?: string | null;
+};
+export type AdminAgencyPlan = {
+  code: string | null;
+  label: string | null;
+  status: 'trialing' | 'active' | 'past_due' | 'suspended' | null;
+  trial_ends_at: string | null;
 };
 
 export type AdminAgenciesResponse = {
@@ -25,6 +51,14 @@ export type AdminAgenciesResponse = {
     current_page: number;
     last_page: number;
     per_page: number;
+    // TCK-3083 — les comptes des jetons (TCK-3080) ; `kyc_to_review` absent sans `platform.kyc.view`, `upgrade_pending` hors `super_admin`.
+    counts?: {
+      kyc_to_review?: number;
+      kyc_expiring?: number;
+      upgrade_pending?: number;
+      suspended?: number;
+      trial_ending?: number;
+    };
   };
 };
 
@@ -42,6 +76,8 @@ export type AdminAgencyDetail = AdminAgency & {
     id: number;
     full_name: string;
     email: string;
+    // TCK-3084 — servi avec `primary_admin` (`platform.users.view`, lecture journalisée par l'API, TCK-3080).
+    phone?: string | null;
   } | null;
   address: {
     line1: string | null;
@@ -50,7 +86,60 @@ export type AdminAgencyDetail = AdminAgency & {
     region: string | null;
     country: string | null;
   } | null;
+  // TCK-3084 — ce que la fiche dit d'un coup d'œil (TCK-3080, `AgencyDetailController::attention`).
+  plan?: AdminAgencyDetailPlan | null;
+  pending_decisions?: AdminAgencyDecision[];
+  legal?: AdminAgencyLegal;
 };
+
+// TCK-3084 — les formes de la fiche d'agence (TCK-3080).
+export type AdminAgencyDetailPlan = AdminAgencyPlan & {
+  /** Chaîne décimale (« 3.00 »), dérogation comprise. */
+  fee_pct_effective?: string;
+  current_period_end?: string | null;
+};
+/** Une décision qui attend Takussan, déjà FILTRÉE par geste par l'API (jamais un élément refusé). */
+export type AdminAgencyDecision =
+  | { kind: 'kyc_submitted'; since: string | null; target: { type: 'kyc_dossier'; id: number } }
+  | { kind: 'kyc_expiring'; due_at: string | null; target: { type: 'kyc_dossier'; id: number } }
+  | { kind: 'upgrade_pending'; since: string | null; target: { type: 'agency_upgrade_request'; id: number } };
+export type AdminAgencyLegal = {
+  legal_name: string | null;
+  rccm: string | null;
+  ninea_masked: string | null;
+  /** `super_admin` seul : clé ABSENTE sinon. */
+  ninea?: string | null;
+};
+export type AdminAgencyHistoryEvent = {
+  event: string;
+  at: string | null;
+  /** `super_admin` seul : clé ABSENTE sinon. */
+  causer?: { id: number; name: string | null } | null;
+  detail: { reason?: string; plan_id?: number; expires_at?: string };
+};
+export type AdminAgencyHistoryResponse = {
+  data: AdminAgencyHistoryEvent[];
+  meta: { total: number; current_page: number; last_page: number; per_page: number };
+};
+export type AdminAgencyMoney = {
+  payments_30d: { count: number; amount: string | number };
+  payouts: { pending_amount: string | number; last_paid_at: string | null };
+  credits_balance: number;
+  active_boosts: number;
+};
+export type AdminAgencyMoneyResponse = { data: AdminAgencyMoney };
+export type AdminSubscriptionPreviewSide = {
+  plan: { id: number; code: string; label: string } | null;
+  monthly_amount: string | null;
+  fee_pct: string;
+  limits: Record<string, number | null>;
+};
+export type AdminSubscriptionPreview = {
+  from: AdminSubscriptionPreviewSide | null;
+  to: AdminSubscriptionPreviewSide;
+  over_quota: { properties: number; agents: number };
+};
+export type AdminSubscriptionPreviewResponse = { data: AdminSubscriptionPreview };
 
 export type AdminAgencyDetailResponse = { data: AdminAgencyDetail };
 
@@ -158,6 +247,13 @@ export type Plan = {
   limits: Record<string, number>;
   is_active: boolean;
   sort_order: number;
+  // TCK-3046 — l'impact d'une modification, posé par `PlanController` (TCK-3045) : absent d'un plan inclus ailleurs.
+  agencies_count?: number;
+  trialing_count?: number;
+  past_due_count?: number;
+  fee_override_count?: number;
+  /** Chaîne décimale (`numeric(14,2)`), XOF. */
+  monthly_revenue?: string;
   created_at: string | null;
   updated_at: string | null;
 };
@@ -172,7 +268,8 @@ export type PlanPayload = {
   monthly_price_xof?: number;
   platform_fee_pct?: number;
   trial_days?: number;
-  limits?: Record<string, number>;
+  /** TCK-3046 — au `PATCH`, une clé à `null` retire la borne (l'API fusionne clé par clé). */
+  limits?: Record<string, number | null>;
   is_active?: boolean;
   sort_order?: number;
 };
@@ -197,6 +294,27 @@ export type AgencySubscription = {
 
 export type AgencySubscriptionResponse = { data: AgencySubscription | null };
 
+// TCK-3046 — une ligne de la liste transverse des abonnements (`GET admin/subscriptions`, TCK-3045).
+export type AdminSubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'suspended';
+export type AdminSubscriptionRow = {
+  id: number;
+  agency: { id: number; name: string | null };
+  plan: { id: number; code: string | null; label: string | null };
+  status: AdminSubscriptionStatus;
+  started_at: string | null;
+  trial_ends_at: string | null;
+  current_period_end: string | null;
+  /** Chaîne décimale : le prix du plan. */
+  monthly_amount: string;
+  currency: string;
+  fee_pct_effective: number;
+};
+export type AdminSubscriptionsResponse = {
+  data: AdminSubscriptionRow[];
+  meta: { current_page: number; last_page: number; per_page: number; total: number; counts: Record<AdminSubscriptionStatus, number> };
+};
+// fin TCK-3046
+
 export type AdminAgencyHealth = {
   active_properties: number;
   properties_in_moderation: number;
@@ -217,6 +335,8 @@ export type AdminAgencyTeamMember = {
   status: string | null;
   roles: string[];
   last_login_at: string | null;
+  // TCK-3084 — la colonne « Double authentification » de l'équipe (TCK-3080).
+  two_factor_enabled?: boolean;
 };
 
 export type AdminAgencyTeamResponse = {
@@ -512,10 +632,13 @@ export type NotificationTemplateDetail = {
   placeholders: string[];
   sample_data: Record<string, unknown>;
   is_active: boolean;
+  // TCK-3058 — un gabarit actif existe : « Texte personnalisé » (sinon « Texte par défaut »).
+  customized: boolean;
   templates: Record<NotificationTemplateLocale, { subject: string | null; body: string }>;
 };
 
-export type NotificationTemplatesResponse = { data: NotificationTemplateDetail[] };
+// TCK-3058 — `meta` : la portée de la page, en codes de notification (`editable` sur `total`).
+export type NotificationTemplatesResponse = { data: NotificationTemplateDetail[]; meta: { editable: number; total: number } };
 export type NotificationTemplateResponse = { data: NotificationTemplateDetail };
 export type NotificationTemplatePreviewResponse = {
   data: {
@@ -571,11 +694,21 @@ export type AdminIntegration = {
   agency_id: number | null;
   is_active: boolean;
   status: IntegrationStatus | string;
+  // TCK-3076 — l'agence nommée (nulle : une intégration de la plateforme), l'environnement borné (`metadata.environment`).
+  agency: { id: number; name: string; city: string | null } | null;
+  environment: 'sandbox' | 'production' | null;
   last_used_at: string | null;
   last_health_check_at: string | null;
   metadata: Record<string, unknown>;
-  masked_credentials: Record<string, string>;
+  // TCK-3076 — les identifiants sous les champs du schéma, dans son ordre ; `masked: null` = non renseigné.
+  masked_credentials: IntegrationMaskedCredential[];
 };
+
+// TCK-3076 — un identifiant masqué : jamais la valeur entière (`••••` et, au-delà de douze caractères, les quatre derniers).
+export type IntegrationMaskedCredential = { field: string; label: string; secret: boolean; masked: string | null };
+
+// TCK-3076 — les filtres de `GET admin/integrations`.
+export type AdminIntegrationsFilters = { agencyId?: number | null; provider?: string | null };
 
 export type IntegrationSchemaField = {
   name: string;
@@ -592,7 +725,8 @@ export type IntegrationSchema = {
   fields: IntegrationSchemaField[];
 };
 
-export type AdminIntegrationsResponse = { data: AdminIntegration[] };
+// TCK-3076 — `meta.failing` compte les échecs de toute la plateforme, filtres ignorés (le signe ⚠ de l'onglet).
+export type AdminIntegrationsResponse = { data: AdminIntegration[]; meta: { total: number; failing: number } };
 export type AdminIntegrationResponse = { data: AdminIntegration };
 export type AdminIntegrationSchemaResponse = { data: IntegrationSchema };
 export type IntegrationTestResponse = { data: { success: boolean; latency_ms: number; error: string | null } };
@@ -643,21 +777,58 @@ export type MaintenanceStatus = {
 
 export type MaintenanceStatusResponse = { data: MaintenanceStatus };
 
+// TCK-3074 — ce que la console seule lit en plus (`GET admin/maintenance`) : la fenêtre courante et son auteur,
+// l'histoire. Le statut public (`MaintenanceStatus`) ne nomme personne.
+export type MaintenanceAuteur = { id: number; name: string };
+export type MaintenanceCourante = {
+  id: number;
+  state: 'scheduled' | 'active';
+  starts_at: string;
+  ends_at: string;
+  mode: MaintenanceMode;
+  severity: MaintenanceSeverity;
+  banner_lead_minutes: number;
+  banner_from: string;
+  messages: { fr: string; en: string | null };
+  created_by: MaintenanceAuteur | null;
+  created_at: string | null;
+};
+export type MaintenancePassee = {
+  id: number;
+  starts_at: string;
+  ends_at: string;
+  mode: MaintenanceMode;
+  created_by: MaintenanceAuteur | null;
+  outcome: 'completed' | 'cancelled' | 'cancelled_before_start';
+  cancelled_by: MaintenanceAuteur | null;
+  cancelled_at: string | null;
+};
+export type MaintenanceDeLaConsole = MaintenanceStatus & { current: MaintenanceCourante | null; history: MaintenancePassee[] };
+export type MaintenanceDeLaConsoleResponse = { data: MaintenanceDeLaConsole };
+
 export type AdminFeatureFlag = {
   key: string;
   client_visible: boolean;
+  // TCK-3075 — lue sans compte : s'ouvre à tout le monde ou à personne, ni ciblage ni « Essayer pour moi ».
+  global_only?: boolean;
   enabled: boolean;
   segments: {
     roles?: string[];
     agency_ids?: number[];
     rollout_percentage?: number;
+    // TCK-3075 — les noms des agences ciblées (une agence disparue n'y figure pas).
+    agencies?: { id: number; name: string }[];
   };
   updated_at: string | null;
   /** P98.10 — l'état évalué pour l'opérateur, bascule de session comprise. */
   enabled_for_me?: boolean;
+  // TCK-3075 — la bascule de session de l'opérateur (`null` sans bascule) et son échéance : « Pour vous » part d'elle.
+  override?: boolean | null;
+  override_expires_at?: string | null;
 };
 
-export type AdminFeatureFlagsResponse = { data: AdminFeatureFlag[] };
+// TCK-3075 — `meta.profile_types` : les rôles qu'un segment peut cibler.
+export type AdminFeatureFlagsResponse = { data: AdminFeatureFlag[]; meta?: { profile_types: string[] } };
 export type FeatureFlagsMeResponse = { data: Record<string, boolean> };
 
 /** TCK-600 — servie par clé : le libellé de l'événement se traduit (`superAdmin.alerts.events`). */
@@ -683,13 +854,20 @@ export type AnnouncementSeverity = 'info' | 'success' | 'warning' | 'critical';
 export type AnnouncementSegment = {
   roles?: string[];
   agency_ids?: number[];
+  // TCK-3054 (décision 8a) — les critères de public ; les agences et la part RESTREIGNENT (ADR-0005, 2026-12-03).
+  audiences?: AnnouncementAudience[];
   rollout_percentage?: number;
 };
+
+// TCK-3054 — le critère de public (`AnnouncementAudience`, API) et l'état dérivé au serveur.
+export type AnnouncementAudience = 'tenants' | 'clients';
+export type AnnouncementServerState = 'draft' | 'scheduled' | 'live' | 'ended' | 'stopped';
 
 export type AnnouncementLocaleMap = {
   fr: string;
   en: string;
-  wo: string;
+  // TCK-3054 (décision 7a) — facultatif pendant la pause du wolof.
+  wo?: string | null;
 };
 
 export type Announcement = {
@@ -701,9 +879,22 @@ export type Announcement = {
   starts_at: string;
   ends_at: string | null;
   is_active: boolean;
+  // TCK-3054 — l'état dérivé au serveur, l'arrêt, et « fermée par N » (`include=dismissalsCount`).
+  state?: AnnouncementServerState | null;
+  stopped_at?: string | null;
+  stopped_by_id?: number | null;
+  dismissals_count?: number;
   created_by: number | null;
   created_at: string | null;
   updated_at: string | null;
+};
+
+// TCK-3055 — `POST admin/announcements/audience` (TCK-3054) : `exact` faux quand une part restrictive n'a pas pu se tirer.
+export type AnnouncementAudienceCount = {
+  count: number;
+  public_count: number;
+  exact: boolean;
+  computed_at: string;
 };
 
 export type AnnouncementsResponse = {
@@ -767,14 +958,40 @@ export type HealthReason =
   | 'radar_phone_key_missing'
   | 'ai_provider_host_not_allowed';
 
+// TCK-3071 — le domaine d'une sonde, que la page Santé regroupe (`HealthcheckService::DOMAINS`).
+export type HealthDomain = 'data' | 'delivery' | 'processing' | 'configuration';
+
 export type HealthcheckStatus = {
   status: HealthLevel;
   checked_at?: string;
   latency_ms?: number;
   driver?: string;
   value?: string;
-  reason?: HealthReason;
+  /** TCK-3071 — `null` quand la sonde n'émet pas de motif. */
+  reason?: HealthReason | null;
+  /** TCK-3071 — toujours présent depuis l'API (`data|delivery|processing|configuration`). */
+  domain?: HealthDomain;
+  /** TCK-3071 — l'instant d'entrée dans le statut courant ; `null` quand il est inconnu (premier passage). */
+  since?: string | null;
+  /** TCK-3071 — le message brut d'une sonde en échec : la clé n'existe que pour le `super_admin`. */
   error?: string;
+};
+
+/** TCK-3071 — le détail d'une file d'attente (`queue.queues`), trié par nom. */
+export type HealthQueueDetail = {
+  name: string;
+  status: HealthLevel;
+  pending: number;
+  oldest_at: string | null;
+  oldest_pending_seconds: number;
+};
+
+/** TCK-3071 — le battement d'une file (`workers.queues`), dans l'ordre de `RecordQueueHeartbeat::QUEUES`. */
+export type HealthWorkerDetail = {
+  name: string;
+  status: HealthLevel;
+  last_heartbeat_at: string | null;
+  last_heartbeat_seconds: number | null;
 };
 
 export type PlatformHealth = {
@@ -791,9 +1008,12 @@ export type PlatformHealth = {
     processing: number;
     failed_24h: number;
     oldest_pending_seconds?: number;
+    /** TCK-3071 — une liste nommée (et non plus un objet indexé par file). */
+    queues?: HealthQueueDetail[];
   };
   workers?: HealthcheckStatus & {
-    queues?: Record<string, { status: HealthLevel; last_heartbeat_seconds: number | null }>;
+    /** TCK-3071 — une liste nommée (et non plus un objet indexé par file). */
+    queues?: HealthWorkerDetail[];
   };
   /** TCK-2129 — `failed` quand aucune tâche n'a tourné depuis le seuil (`HealthcheckService::scheduler()`). */
   scheduler?: HealthcheckStatus & { last_run_at?: string | null };
@@ -809,6 +1029,33 @@ export type PlatformHealth = {
 
 export type PlatformHealthResponse = { data: PlatformHealth };
 
+/**
+ * TCK-3071 — la sûreté du rejeu d'une tâche (`CatalogueDesTaches`) : `safe` (idempotente), `unsafe` (argent, envoi),
+ * `unknown` (hors catalogue). `unsafe` et `unknown` : 409 `failed_job.replay_unsafe` sans `force`, et `retry-all` ne
+ * les emporte jamais.
+ */
+export type JobReplay = 'safe' | 'unsafe' | 'unknown';
+
+/** TCK-3071 — les domaines du catalogue des tâches. */
+export type JobDomain =
+  | 'leases'
+  | 'billing'
+  | 'bookings'
+  | 'radar'
+  | 'compliance'
+  | 'notifications'
+  | 'messaging'
+  | 'search'
+  | 'system';
+
+/** TCK-3071 — une tâche en mots : `type` lu dans `payload.displayName`, `key` à traduire côté front. */
+export type FailedJobKind = {
+  type: string | null;
+  key: string | null;
+  domain: JobDomain | null;
+  replay: JobReplay;
+};
+
 export type FailedJob = {
   id: number;
   uuid: string;
@@ -817,6 +1064,26 @@ export type FailedJob = {
   payload: string;
   exception: string;
   failed_at: string;
+  /** TCK-3071 */
+  job: FailedJobKind;
+  /** TCK-3071 — la première ligne de l'exception, sans chemin de fichier. */
+  exception_first_line: string;
+};
+
+/** TCK-3071 — `GET /api/admin/jobs/failed/groups` : les échecs groupés par type, le plus récent d'abord. */
+export type FailedJobGroup = FailedJobKind & {
+  count: number;
+  queues: string[];
+  first_failed_at: string | null;
+  last_failed_at: string | null;
+  exception_first_line: string;
+  /** Les 50 identifiants les plus récents du groupe au plus. */
+  latest_ids: number[];
+};
+
+export type FailedJobGroupsResponse = {
+  data: FailedJobGroup[];
+  meta: { total: number; types: number; oldest_failed_at: string | null };
 };
 
 export type FailedJobsResponse = {
@@ -852,18 +1119,59 @@ export type FailedJobDetailResponse = {
  */
 export type ScheduledTaskStatus = 'finished' | 'failed' | 'skipped' | 'running';
 
+/**
+ * TCK-3071 — la cadence lisible d'une expression cron : `minute` (minute de l'heure) pour `hourly`, `at` (« HH:MM »,
+ * fuseau de la tâche) pour `daily|weekly|monthly`, `weekday` ISO (1 = lundi … 7 = dimanche), `day` du mois.
+ */
+export type ScheduledTaskCadence =
+  | { kind: 'every_minutes'; minutes: number }
+  | { kind: 'hourly'; minute: number }
+  | { kind: 'daily'; at: string }
+  | { kind: 'weekly'; at: string; weekday: number }
+  | { kind: 'monthly'; at: string; day: number }
+  | { kind: 'cron' };
+
+/** TCK-3071 — `late` : l'échéance précédente est passée de plus que la grâce sans exécution depuis. */
+export type ScheduledTaskState = 'on_time' | 'late' | 'failed' | 'running' | 'never_run';
+
 export type ScheduledTask = {
   task: string;
   last_run_at: string | null;
   last_status: ScheduledTaskStatus | string | null;
   next_due_at: string | null;
   average_duration_ms: number | null;
+  // TCK-3071 — les champs suivants : `null` pour une tâche qui n'est plus planifiée (ligne d'historique seule).
+  key: string | null;
+  domain: JobDomain | null;
+  expression: string | null;
+  timezone: string | null;
+  /** `false` quand un filtre `when()` la tait (jamais « en retard ») ; `null` hors planification. */
+  enabled: boolean | null;
+  cadence: ScheduledTaskCadence | null;
+  state: ScheduledTaskState;
+  late_since: string | null;
+  /** Les 7 derniers passages au plus, du plus récent. */
+  recent_runs: { status: ScheduledTaskStatus | string; started_at: string; duration_ms: number | null }[];
 };
 
-export type SchedulerResponse = { data: ScheduledTask[] };
+export type SchedulerResponse = {
+  data: ScheduledTask[];
+  // TCK-3071 — `catalogue_stale` : instantané des tâches planifiées absent ou de plus de 30 min.
+  meta: {
+    total: number;
+    on_time: number;
+    late: number;
+    failed: number;
+    never_run: number;
+    running: number;
+    catalogue_at: string | null;
+    catalogue_stale: boolean;
+  };
+};
 
 // TCK-227 — Cross-tenant reporting.
-export type ReportPeriod = '30d' | '90d' | '3m' | '6m' | '12m';
+// TCK-3047 — `7d` : le parcours de location sur sept jours.
+export type ReportPeriod = '7d' | '30d' | '90d' | '3m' | '6m' | '12m';
 export type ReportGranularity = 'day' | 'week' | 'month';
 export type GrowthMetric = 'agencies' | 'users' | 'listings';
 
@@ -896,12 +1204,34 @@ export type RevenueRow = GrowthRow & {
   mrr: number;
   arr: number;
   active_subscriptions: number;
+  // TCK-3047 — le revenu de la plateforme, ventilé, en chaînes décimales : `revenue` = commissions + abonnements,
+  // additionné par l'API. `credits_sold` vaut `null` tant qu'aucun crédit n'a de prix (phase 2 d'ADR-0061).
+  commissions: string;
+  collected: string;
+  subscriptions: string;
+  credits_sold: string | null;
+  revenue: string;
 };
 
 export type CohortCell = { month: number; active: number | null; rate: number | null };
 export type CohortRow = { cohort: string; cohort_size: number; cells: CohortCell[] };
 
-export type FunnelRow = { stage: string; count: number };
+// TCK-3047 — parcours emboîté : `rate_from_previous` (null pour la première étape, ou après une étape vide).
+export type FunnelRow = { stage: string; count: number; rate_from_previous?: number | null };
+
+/** TCK-3047 — un côté du rapport du mois (`GET /api/admin/reports/month`). `null` = non mesuré, jamais 0. */
+export type MonthReportSide = {
+  period: string;
+  days: number;
+  partial: boolean;
+  revenue: { total: string | null; commissions: string | null; subscriptions: string | null; credits_sold: string | null };
+  collected: string | null;
+  agencies: { total: number | null; verified: number | null; trialing: number | null };
+  properties_published: number | null;
+  users: number | null;
+};
+export type MonthReport = MonthReportSide & { previous: MonthReportSide; generated_at: string };
+export type MonthReportResponse = { data: MonthReport };
 
 export type GrowthResponse = { data: ReportEnvelope<GrowthRow> };
 export type RevenueResponse = { data: ReportEnvelope<RevenueRow> };
@@ -939,9 +1269,65 @@ export type PlatformPayout = {
   breakdown?: { booking: PlatformPayoutBreakdownGroup; lease: PlatformPayoutBreakdownGroup } | null;
   /** TCK-2320 (P39.07) — les lignes remboursées depuis le versement : un signal, sans montant. */
   refunded_since_paid?: PlatformPayoutRefundedLine[];
+  // TCK-3044 — l'agence et les trois mains NOMMÉES, les lignes du reversement (contrat de TCK-3043, console seule).
+  agency?: { id: number; name: string | null } | null;
+  closed_by?: PlatformPayoutPerson | null;
+  approver?: PlatformPayoutPerson | null;
+  paid_by?: PlatformPayoutPerson | null;
+  payments?: PlatformPayoutPaymentLine[];
+  payments_count?: number;
+  // fin TCK-3044
   created_at: string | null;
   updated_at: string | null;
 };
+
+// TCK-3044 — le contrat de TCK-3043 lu par la console des reversements : montants en chaîne décimale, jamais recalculés.
+export type PlatformPayoutPerson = { id: number; name: string | null };
+
+export type PlatformPayoutPaymentLine = {
+  type: 'booking_payment' | 'lease_payment';
+  id: number;
+  reference_number: string | null;
+  property: { id: number; title: string | null } | null;
+  paid_at: string | null;
+  /** Une pénalité de retard payée seule, que ce reversement a prise. */
+  late_fee_only: boolean;
+  gross: string;
+  fee: string;
+  net: string;
+  currency: string;
+};
+
+/** Les étapes comptées par `GET admin/payouts/summary`. */
+export type PlatformPayoutStage = 'to_approve' | 'to_pay' | 'paid' | 'cancelled';
+
+export type PlatformPayoutNetTotal = { currency: string; net: string };
+
+export type PlatformPayoutsSummaryResponse = {
+  data: {
+    stages: Record<PlatformPayoutStage, { count: number; net_total: PlatformPayoutNetTotal[] }>;
+    /** Ce qui attend le geste de l'opérateur (règle des quatre yeux de l'API). */
+    actionable_by_me: { to_approve: number; to_pay: number };
+  };
+};
+
+/** `POST admin/payouts/close-period/preview` : ce que la clôture créerait, rien d'écrit. Sans enveloppe `data`. */
+export type PlatformPayoutClosePreview = {
+  would_create: {
+    agency: { id: number; name: string | null };
+    period_start: string;
+    period_end: string;
+    payments_count: number;
+    gross: string;
+    fee: string;
+    net: string;
+    currency: string;
+  }[];
+  excluded: PlatformPayoutExclusion[];
+  totals: { currency: string; payments_count: number; gross: string; fee: string; net: string }[];
+  fingerprint: string;
+};
+// fin TCK-3044
 
 export type PlatformPayoutRefundedLine = {
   payment_type: 'lease_payment' | 'booking_payment';
@@ -964,6 +1350,8 @@ export type PlatformPayoutResponse = { data: PlatformPayout };
 /** TCK-594 — une agence écartée de la clôture, et pourquoi : un code, le libellé est au front. */
 export type PlatformPayoutExclusion = {
   agency_id: number;
+  // TCK-3044 — l'agence écartée NOMMÉE (TCK-3043).
+  agency?: { id: number; name: string | null };
   reason: 'agency_not_active' | 'already_closed' | 'mixed_currencies';
 };
 
@@ -1022,17 +1410,36 @@ export type PaymentSupervisionRow = {
   agency_id: number | null;
   event_at: string | null;
   due_date: string | null;
+  // TCK-3042 — la ligne nommée : agence, bien, contrepartie (le nom seul), jours de retard (heure de Dakar).
+  agency: { id: number; name: string | null } | null;
+  property: { id: number; title: string | null } | null;
+  counterparty: { name: string } | null;
+  days_late: number | null;
 };
+
+// TCK-3042 — le total de tout l'ensemble filtré, par devise (chaîne décimale).
+export type PaymentSupervisionTotal = { currency: string | null; amount: string; count: number };
 
 export type PaymentSupervisionResponse = {
   data: PaymentSupervisionRow[];
-  meta: { total: number; current_page: number; last_page: number; per_page: number };
+  meta: { total: number; current_page: number; last_page: number; per_page: number; totals?: PaymentSupervisionTotal[] };
 };
 
 export type PaymentProviderCounts = { failed: number; late: number; unmatched: number };
 
+// TCK-3042 — les quatre chiffres-filtres d'une fenêtre : compte, montant par devise, plus ancien / dernier.
+export type PaymentMetric = { count: number; amount: Record<string, string>; oldest_at: string | null };
+export type PaymentWindowTotals = {
+  late: PaymentMetric;
+  failed: PaymentMetric;
+  refund_due: PaymentMetric;
+  unmatched: { count: number; latest_at: string | null };
+};
+export type PaymentWindow = 'last_7_days' | 'last_30_days';
+
 export type PaymentSummaryResponse = {
-  data: Record<'last_7_days' | 'last_30_days', Record<string, PaymentProviderCounts>>;
+  // TCK-3042 — par fournisseur (la clé `none` : « sans fournisseur »), et `totals` par fenêtre.
+  data: Record<PaymentWindow, Record<string, PaymentProviderCounts>> & { totals?: Record<PaymentWindow, PaymentWindowTotals> };
 };
 
 /** TCK-602 (ADR-0051 §4) — une ligne du journal des webhooks entrants, tous canaux. */
@@ -1042,6 +1449,8 @@ export type WebhookLog = {
   provider: string;
   status: 'received' | 'processed' | 'rejected' | 'failed' | string;
   event_type?: string | null;
+  /** TCK-3042 — la vue expurgée du corps reçu (liste blanche par fournisseur, ADR-0051 §4), jamais le corps. */
+  payload?: Record<string, unknown>;
   http_status?: number | null;
   error_code?: string | null;
   external_id?: string | null;

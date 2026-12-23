@@ -37,6 +37,11 @@ use Illuminate\Support\Facades\DB;
  *   · loué → `rented`, vendu → `sold` ;
  *   · archivé, en maintenance, indisponible → `withdrawn` ;
  *   · tout statut que la fiche sert → `available`.
+ *
+ * TCK-3022 (ADR-0141 § 4) — `gone` : un bien retiré dont la sortie du public (`left_public_at`,
+ * posée par `Property::booted()`) remonte à plus de {@see JOURS_AVANT_LE_DEPART} jours. Le front
+ * sert alors la même page en 410 au lieu de 200. Jamais pour `available` (AC2), jamais sans date :
+ * le doute sert la page.
  */
 final class EtatPublicDuBien
 {
@@ -55,7 +60,9 @@ final class EtatPublicDuBien
 
     public const MAX_SIMILAIRES = 6;
 
-    /** @return array{property: Property, state: string}|null */
+    public const JOURS_AVANT_LE_DEPART = 30;
+
+    /** @return array{property: Property, state: string, gone: bool}|null */
     public function pour(string $slug): ?array
     {
         $property = Property::query()
@@ -68,7 +75,16 @@ final class EtatPublicDuBien
             return null;
         }
 
-        return ['property' => $property, 'state' => $this->etat($property->status)];
+        $state = $this->etat($property->status);
+
+        return ['property' => $property, 'state' => $state, 'gone' => $this->parti($state, $property)];
+    }
+
+    private function parti(string $state, Property $property): bool
+    {
+        return $state !== 'available'
+            && $property->left_public_at !== null
+            && $property->left_public_at->lte(now()->subDays(self::JOURS_AVANT_LE_DEPART));
     }
 
     private function eligible(string $slug): bool

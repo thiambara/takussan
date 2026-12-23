@@ -39,13 +39,28 @@ class ImpersonationService
     }
 
     /**
+     * TCK-3081 — LES gardes de la cible, en une fonction : `start` refuse par elle, et la fiche de la console annonce
+     * par elle si la consultation est possible (`can_impersonate`, `impersonation_refusal`). `null` : rien ne s'y oppose.
+     *
+     * @return 'target_self'|'target_operator'|'target_inactive'|null
+     */
+    public function refusal(User $operator, User $target): ?string
+    {
+        return match (true) {
+            (int) $operator->id === (int) $target->id => 'target_self',
+            $target->hasActivePlatformProfile() => 'target_operator',
+            $target->status !== UserStatus::Active => 'target_inactive',
+            default => null,
+        };
+    }
+
+    /**
      * @return array{session: ImpersonationSession, token: string}
      */
     public function start(User $operator, User $target, string $reason): array
     {
-        abort_code_if((int) $operator->id === (int) $target->id, 422, 'impersonation.target_self');
-        abort_code_if($target->hasActivePlatformProfile(), 422, 'impersonation.target_operator');
-        abort_code_if($target->status !== UserStatus::Active, 422, 'impersonation.target_inactive');
+        $refus = $this->refusal($operator, $target);
+        abort_code_if($refus !== null, 422, 'impersonation.'.$refus);
 
         foreach (ImpersonationSession::query()->where('impersonator_id', $operator->id)->whereNull('ended_at')->get() as $precedente) {
             $this->stop($precedente, ImpersonationEndReason::Stopped);

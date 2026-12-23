@@ -143,9 +143,10 @@ class WatermarkActivationTest extends TestCase
     public function test_activation_through_the_api_queues_the_regeneration(): void
     {
         $agency = $this->agence(false);
-        // TCK-589 (vérification adverse B1) — la 2FA du profil plateforme.
+        // L'admin de l'agence (ADR-0144 : le super-admin ne modifie plus une agence depuis `/app`) ;
+        // TCK-589 — avec sa 2FA.
         $admin = User::factory()->withTwoFactor()->create();
-        $this->materializeRoleProfile($admin, 'super_admin');
+        $this->materializeRoleProfile($admin, 'agency_admin', $agency);
         Sanctum::actingAs($admin);
         Queue::fake();
 

@@ -117,4 +117,62 @@ class AgencySlugAfterUpgradeTest extends TestCase
         $this->assertSame('espace-de-moussa', $individual->fresh()->slug);
         $this->assertSame('agence-ndiaye', $standard->fresh()->slug);
     }
+
+    /**
+     * TCK-3022 (ADR-0141 § 4, AC3) — le slug quitté est gardé, et la fiche publique le reconnaît :
+     * elle rend l'agence avec `canonical_slug`, que le front redirige. Le slug courant ne porte pas
+     * `canonical_slug` ; un slug jamais porté reste un 404.
+     */
+    public function test_the_former_slug_leads_to_the_agency_with_its_canonical_slug(): void
+    {
+        [$agency, $admin] = $this->flippedAgency();
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/agencies/{$agency->id}", ['slug' => 'awa-immo'])->assertOk();
+
+        $this->assertSame(['espace-de-awa'], $agency->fresh()->former_slugs);
+
+        $this->getJson('/api/public/agencies/espace-de-awa')
+            ->assertOk()
+            ->assertJsonPath('data.id', $agency->id)
+            ->assertJsonPath('data.slug', 'awa-immo')
+            ->assertJsonPath('data.canonical_slug', 'awa-immo');
+        $this->getJson('/api/public/agencies/awa-immo')
+            ->assertOk()
+            ->assertJsonMissingPath('data.canonical_slug');
+        $this->getJson('/api/public/agencies/jamais-porte')->assertNotFound();
+    }
+
+    /** Une agence qui quitte le public ne se retrouve pas non plus par son ancien slug. */
+    public function test_the_former_slug_follows_the_same_public_filters(): void
+    {
+        [$agency, $admin] = $this->flippedAgency();
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/agencies/{$agency->id}", ['slug' => 'awa-immo'])->assertOk();
+
+        Agency::query()->whereKey($agency->id)->update(['status' => 'suspended']);
+
+        $this->getJson('/api/public/agencies/espace-de-awa')->assertNotFound();
+    }
+
+    /** Un slug qui redirige encore ne peut pas être repris par une autre agence. */
+    public function test_a_former_slug_of_another_agency_is_refused(): void
+    {
+        [$agency, $admin] = $this->flippedAgency();
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/agencies/{$agency->id}", ['slug' => 'awa-immo'])->assertOk();
+
+        $autreAdmin = User::factory()->create();
+        $autre = Agency::factory()->create([
+            'slug' => 'agence-diallo',
+            'primary_admin_id' => $autreAdmin->id,
+            'metadata' => ['welcome' => ['standard_unlocked_at' => now()->toIso8601String()]],
+        ]);
+        $this->assertTrue($autre->slugEditableOnce());
+        Sanctum::actingAs($autreAdmin);
+
+        $this->patchJson("/api/agencies/{$autre->id}", ['slug' => 'espace-de-awa'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('slug');
+        $this->assertSame('agence-diallo', $autre->fresh()->slug);
+    }
 }

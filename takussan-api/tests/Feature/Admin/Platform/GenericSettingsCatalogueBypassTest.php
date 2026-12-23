@@ -18,6 +18,10 @@ use Tests\TestCase;
  * TCK-651 (ADR-0065) — elle n'écrit plus AUCUNE clé en portée globale, super-admin compris : ce que
  * le code lit en global s'écrit par un catalogue (les réglages métier de `ScopedSetting` y sont
  * entrés), et le reste n'a pas de lecteur. La portée `agency` reste ouverte.
+ *
+ * TCK-3090 (ADR-0144) — `/api/settings` n'est pas une route de la console : le super-admin y est un
+ * compte comme un autre, et la portée globale lui est refusée dès l'autorisation (403), avant même le
+ * 422 `setting.global_not_writable`. La règle gardée reste la même : rien de global ne s'y écrit.
  */
 class GenericSettingsCatalogueBypassTest extends TestCase
 {
@@ -33,8 +37,7 @@ class GenericSettingsCatalogueBypassTest extends TestCase
             'invoice.reminder_offsets_days', 'lease.rent_review_max_pct', 'site_name',
         ] as $cle) {
             $this->postJson('/api/settings', ['key' => $cle, 'value' => ['value' => 'x'], 'scope' => SettingScope::Global->value])
-                ->assertStatus(422)
-                ->assertJsonPath('code', 'setting.global_not_writable');
+                ->assertForbidden();
         }
 
         $this->assertSame(0, Setting::query()->count());
@@ -48,12 +51,9 @@ class GenericSettingsCatalogueBypassTest extends TestCase
         $this->patchJson('/api/admin/settings', ['lease.rent_review_max_pct' => 12.5])->assertOk();
         $ligne = Setting::query()->where('key', 'lease.rent_review_max_pct')->sole();
 
-        $this->putJson("/api/settings/{$ligne->id}", ['value' => ['value' => 90]])
-            ->assertStatus(422)->assertJsonPath('code', 'setting.global_not_writable');
-        $this->patchJson("/api/settings/{$ligne->id}", ['value' => ['value' => 90]])
-            ->assertStatus(422)->assertJsonPath('code', 'setting.global_not_writable');
-        $this->deleteJson("/api/settings/{$ligne->id}")
-            ->assertStatus(422)->assertJsonPath('code', 'setting.global_not_writable');
+        $this->putJson("/api/settings/{$ligne->id}", ['value' => ['value' => 90]])->assertForbidden();
+        $this->patchJson("/api/settings/{$ligne->id}", ['value' => ['value' => 90]])->assertForbidden();
+        $this->deleteJson("/api/settings/{$ligne->id}")->assertForbidden();
 
         $this->assertSame(12.5, $ligne->fresh()->value);
         $this->assertSame(12.5, app(PlatformSettingService::class)->getValue('lease.rent_review_max_pct'));

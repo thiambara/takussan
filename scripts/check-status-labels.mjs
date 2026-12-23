@@ -72,7 +72,8 @@ const LIBELLES = {
   AgencyStatus: [{ chemin: 'superAdmin.agencyStatus', lu: 'components/admin/super/agency-detail.tsx' }],
   AgencySubscriptionStatus: [{ chemin: 'billing.subscription.status', lu: 'components/billing/SubscriptionSummary.tsx' }],
   AgencyUpgradeRequestStatus: [
-    { chemin: 'superAdmin.pages.upgradeRequests.status', lu: 'app/(super-admin)/super-admin/agency-upgrade-requests/page.tsx' },
+    // TCK-3086 — la file des passages lit `statut` (« À décider », « Approuvée »…) : la page ne rend plus que la file.
+    { chemin: 'superAdmin.pages.upgradeRequests.statut', lu: 'components/admin/super/passages/FileDesPassages.tsx' },
     { chemin: 'agency.upgrade.status.headings', lu: 'components/agency/UpgradeRequestStatus.tsx' },
     { chemin: 'agency.upgrade.status.badges', lu: 'components/agency/UpgradeRequestStatus.tsx' },
   ],
@@ -85,7 +86,8 @@ const LIBELLES = {
   BookingStatus: [{ chemin: 'bookings.status', lu: 'components/crm/CustomerLinkedRecords.tsx' }],
   // TCK-2876 — l'historique de la fiche d'une offre (la contre-offre de l'agence).
   CounterOfferStatus: [{ chemin: 'bookings.fiche.contreOffre.statut', lu: 'components/bookings/detail/contre-offre.tsx' }],
-  BoostStatus: [{ chemin: 'superAdmin.boosts.statuses', lu: 'components/boost/admin/AdminBoosts.tsx' }],
+  // TCK-3048 — la refonte de « Mise en avant » : la table des annonces lit `statuts`.
+  BoostStatus: [{ chemin: 'superAdmin.miseEnAvant.annonces.statuts', lu: 'components/admin/super/mise-en-avant/Annonces.tsx' }],
   CollaborationStatus: [{ chemin: 'serviceProviders.multiAgency.status', lu: 'components/onboarding/ServiceProviderMultiAgencyWelcome.tsx' }],
   CommissionEntryStatus: [{ chemin: 'commissions.status', lu: 'components/commissions/pieces.tsx' }],
   CustomerStatus: [{ chemin: 'crm.customerStatus', lu: 'components/customer-form/CustomerForm.tsx' }],
@@ -93,7 +95,8 @@ const LIBELLES = {
   InventoryStatus: [{ chemin: 'inventory.status', lu: 'components/inventory/InventoryBadges.tsx' }],
   InvoiceStatus: [{ chemin: 'payments.invoiceStatus', lu: 'components/admin/reconciliation/PayableStatusBadge.tsx' }],
   // TCK-2799 — `dashboard.agencyQueues.kycStatus` est parti avec le bloc de files de l'ancienne vue d'agence.
-  KycDossierStatus: [{ chemin: 'kyc.status', lu: 'app/(super-admin)/super-admin/kyc/page.tsx' }],
+  // TCK-3085 — la page KYC ne rend plus que `FileKyc` ; le libellé du statut d'un dossier vit dans `KycStatusBadge`.
+  KycDossierStatus: [{ chemin: 'kyc.status', lu: 'components/kyc/kyc-components.tsx' }],
   LeaseStatus: [{ chemin: 'lease.status', lu: 'components/leases/LeasesList.tsx' }],
   MaintenanceStatus: [
     { chemin: 'maintenance.status', lu: 'components/maintenance/MaintenanceStatusBadge.tsx' },
@@ -107,8 +110,13 @@ const LIBELLES = {
   PayoutStatus: [{ chemin: 'payments.payoutStatus', lu: 'components/admin/reconciliation/PayableStatusBadge.tsx' }],
   PlatformPayoutStatus: [{ chemin: 'billing.platformPayouts.status', lu: 'components/admin/reconciliation/PayableStatusBadge.tsx' }],
   PrivacyRequestStatus: [{ chemin: 'superAdmin.privacyRequests.status', lu: 'components/admin/super/PrivacyRequestsConsole.tsx' }],
-  PropertyStatus: [{ chemin: 'property.status', lu: 'components/admin/super/SuperAdminPropertiesTable.tsx' }],
-  RadarCrawlStatus: [{ chemin: 'superAdmin.pages.radar.crawl.status', lu: 'components/admin/super/radar/collecte/RadarCollecte.tsx' }],
+  // 2026-12-03 — TCK-3053 : SuperAdminPropertiesTable.tsx est remplacé par components/admin/super/biens/ ; la pastille de statut y lit l'espace.
+  PropertyStatus: [{ chemin: 'property.status', lu: 'components/admin/super/biens/pieces.tsx' }],
+  // TCK-3067 — la collecte refaite lit l'état d'un passage dans sa table des passages et sur la ligne du site.
+  RadarCrawlStatus: [
+    { chemin: 'superAdmin.pages.radar.crawl.status', lu: 'components/admin/super/radar/collecte/PassagesDeLaCollecte.tsx' },
+    { chemin: 'superAdmin.pages.radar.crawl.status', lu: 'components/admin/super/radar/collecte/LigneDuSite.tsx' },
+  ],
   // TCK-2469 — la console des cibles : la liste et la fiche lisent l'état sous le même espace.
   RadarTargetStatus: [
     { chemin: 'superAdmin.pages.radar.targets.status', lu: 'components/admin/super/radar/cibles/RadarCibles.tsx' },
@@ -151,7 +159,8 @@ const LISTES = [
   },
   {
     nom: 'UnifiedModerationService::DECISIONS',
-    lu: 'components/admin/super/moderation.tsx',
+    // 2026-12-03 — TCK-3052 : moderation.tsx est remplacé par components/admin/super/moderation/ ; le libellé de décision s'y lit dans libelles.ts.
+    lu: 'components/admin/super/moderation/libelles.ts',
     lecteur: 'decisionsByType.${',
     cles: ([type, decision]) => [`superAdmin.moderation.decisionsByType.${type}.${decision}`],
   },

@@ -28,7 +28,7 @@ The stylesheet is the product's own Tailwind 4 build, so **only classes the prod
 
 Headings as the app writes them: page `font-display text-3xl md:text-4xl font-bold tracking-tight text-balance`; section `font-display text-lg font-semibold text-foreground`. Page width `max-w-7xl mx-auto px-4`.
 
-Tokens (`:root` in `_ds_bundle.css`): `--background #fcf9f3`, `--card #fff`, `--muted #f1ece0`, `--primary #a85332`, `--primary-deep #823c20` (hover), `--accent #5d6e4f`, `--success`, `--warning`, `--destructive`, `--info`, `--radius`. `accent` marks featured items only — never success, never an action.
+Tokens (`:root` in `_ds_bundle.css`, which carries their values — they are not copied here): `--background` (linen page), `--card` (white), `--muted`, `--primary` (terracotta), `--primary-deep` (hover), `--accent` (sage), `--success`, `--warning`, `--destructive`, `--info`, `--radius`. `accent` marks featured items only — never success, never an action.
 
 ### Components and content rules
 

@@ -95,10 +95,11 @@ describe('<StatusBadge> sous la portée `/app` (TCK-2687)', () => {
   it('AC1 — la hauteur de 24 px (`h-6`) n’est posée que sous la portée', () => {
     render(<StatusBadge tone="neutral" label="X" data-testid="h" />);
     const classes = Array.from(screen.getByTestId('h').classList);
-    expect(classes).toContain('portee-app:h-6');
-    // Hors portée, la hauteur d'avant : `h-auto` (22 px), jamais `h-6` nu.
-    expect(classes).toContain('h-auto');
+    // ADR-0142 (amendement du 2026-12-03) — la hauteur est un JETON : `auto` hors portée, `h-6` sous `/app`,
+    // 22 px sous la console (valeurs gardées par `src/app/__tests__/portee-de-la-console.test.ts`).
+    expect(classes).toContain('h-pastille-statut');
     expect(classes).not.toContain('h-6');
+    expect(classes).not.toContain('h-auto');
   });
 
   it.each([

@@ -10,6 +10,7 @@ use App\Models\Enums\AgentProfileStatus;
 use App\Models\Enums\DocumentType;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -253,8 +254,14 @@ class DocumentInterneFicheEtRechercheTest extends TestCase
         ]);
         $this->waitForMeilisearch();
 
+        // ADR-0144 — dans `/app`, le super-admin n'est que ses profils : il ne trouve que ce qu'il a téléversé.
         $this->connecter($superAdmin);
-        $trouves = $this->trouves('solvabilit');
+        $this->assertSame([], $this->trouves('solvabilit'));
+
+        // La vue plateforme (la règle R4 vit dans sa branche de `DocumentSearchService`). ⚠ Branche aujourd'hui
+        // inatteignable en production : `/api/search/documents` est de `/app` et la console n'a pas de
+        // recherche de documents ; `ConsoleCourante::pendant` la pose pour garder la règle éprouvée.
+        $trouves = ConsoleCourante::pendant(fn () => $this->trouves('solvabilit'));
         sort($trouves);
         $this->assertSame([$visible, (int) $autreInterne->id], $trouves);
         $this->assertNotContains($interne, $trouves);

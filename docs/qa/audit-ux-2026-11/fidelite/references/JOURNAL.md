@@ -40,5 +40,41 @@ Revue du porteur qui précède le gel : **2026-11-11** — « je valide tout » 
 | app-rapprochement | c | 2 | — | 2/2 | 2/2 | 2/2 | 2026-11-11 | oui |
 | app-reservations | a | 12 | — | 12/12 | 12/12 | 12/12 | 2026-11-11 | oui |
 | app-visites | a | 8 | — | 8/8 | 8/8 | 8/8 | 2026-11-11 | oui |
+| console-entree | a | 3 | — | 3/3 | 3/3 | sans objet | 2026-12-03 | oui |
+| console-alertes | a | 11 | — | 11/11 | 11/11 | sans objet | 2026-12-03 | oui |
+| console-f09-agences | a | 5 | — | 5/5 | 5/5 | 5/5 | 2026-12-03 | oui |
+| console-accueil | a | 7 | — | 7/7 | 7/7 | 7/7 | 2026-12-03 | oui |
+| console-coque | c | 9 | — | 9/9 | 9/9 | sans objet | 2026-12-03 | oui |
+| console-f09-kyc | a | 11 | — | 11/11 | 11/11 | 11/11 | 2026-12-03 | oui |
+| console-f09-passages | a | 7 | — | 7/7 | 7/7 | 7/7 | 2026-12-03 | oui |
+| console-f10-rapports | a | 9 | — | 9/9 | 9/9 | 9/9 | 2026-12-03 | oui |
+| console-f10-paiements | a | 9 | — | 9/9 | 9/9 | 9/9 | 2026-12-03 | oui |
+| console-f09-utilisateurs | a | 4 | — | 4/4 | 4/4 | 4/4 | 2026-12-03 | oui |
+| console-f09-utilisateur | a | 7 | — | 7/7 | 7/7 | 7/7 | 2026-12-03 | oui |
+| console-f13-journal | a | 8 | — | 8/8 | 8/8 | 8/8 | 2026-12-03 | oui |
+| console-f13-sante | a | 14 | — | 14/14 | 14/14 | 14/14 | 2026-12-03 | oui |
+| console-f09-agence | a | 9 | — | 9/9 | 9/9 | 9/9 | 2026-12-03 | oui |
+| console-f09-operateurs | a | 7 | — | 7/7 | 7/7 | 7/7 | 2026-12-03 | oui |
+| console-f09-droits | a | 7 | — | 7/7 | 7/7 | 7/7 | 2026-12-03 | oui |
+| console-moderation | a | 22 | — | 22/22 | 22/22 | 22/22 | 2026-12-03 | oui |
+| console-biens | a | 8 | — | 8/8 | 8/8 | 8/8 | 2026-12-03 | oui |
+| console-f13-maintenance | a | 11 | — | 11/11 | 11/11 | 11/11 | 2026-12-03 | oui |
+| console-f12-annonceurs | a | 8 | — | 8/8 | 8/8 | 8/8 | 2026-12-03 | oui |
+| console-f12-annonces | a | 10 | — | 10/10 | 10/10 | 10/10 | 2026-12-03 | oui |
+| console-f12-fiche-annonceur | a | 8 | — | 8/8 | 8/8 | 8/8 | 2026-12-03 | oui |
+| console-f13-parametres | a | 11 | — | 11/11 | 11/11 | 11/11 | 2026-12-03 | oui |
+| console-modeles | a | 7 | — | 7/7 | 7/7 | 7/7 | 2026-12-03 | oui |
+| console-f12-fiche-annonce | a | 6 | — | 6/6 | 6/6 | 6/6 | 2026-12-03 | oui |
+| console-f10-reversements | a | 12 | — | 12/12 | 12/12 | 12/12 | 2026-12-03 | oui |
+| console-f10-abonnements | a | 9 | — | 9/9 | 9/9 | 9/9 | 2026-12-03 | oui |
+| console-f12-collecte | a | 9 | — | 9/9 | 9/9 | 9/9 | 2026-12-03 | oui |
+| console-annonces | a | 9 | — | 9/9 | 9/9 | 9/9 | 2026-12-03 | oui |
+| console-referentiels | a | 11 | — | 11/11 | 11/11 | 11/11 | 2026-12-03 | oui |
+| console-f13-ia | a | 7 | — | 7/7 | 7/7 | 7/7 | 2026-12-03 | oui |
+| console-f10-mise-en-avant | a | 12 | — | 12/12 | 12/12 | 12/12 | 2026-12-03 | oui |
+| console-f10-credits | a | 9 | — | 9/9 | 9/9 | 9/9 | 2026-12-03 | oui |
+| console-f12-observatoire | a | 5 | — | 5/5 | 5/5 | 5/5 | 2026-12-03 | oui |
+| console-f12-publication | a | 4 | — | 4/4 | 4/4 | 4/4 | 2026-12-03 | oui |
+| console-f13-vitesse | a | 5 | — | 5/5 | 5/5 | 5/5 | 2026-12-03 | oui |
 
-**Total** : 33/33 pages complètes · 204 écrans recensés · 204 références téléphone · 201 bureau 1440 · 189 bureau 1280.
+**Total** : 69/69 pages complètes · 514 écrans recensés · 514 références téléphone · 511 bureau 1440 · 476 bureau 1280.

@@ -30,3 +30,31 @@ export function erreurAMontrer(...erreurs: readonly unknown[]): unknown {
   const presentes = erreurs.filter((e) => e !== null && e !== undefined);
   return presentes.find((e) => natureDeLErreur(e) === 'panne') ?? presentes[0] ?? null;
 }
+
+/**
+ * TCK-3037 (ADR-0142 § 2) — les codes par lesquels l'API refuse un geste de la console à un NIVEAU : la route ne
+ * déclare aucun geste et l'opérateur n'est pas `super_admin` (`EnsureSuperAdmin`), ou elle en déclare un qu'il ne
+ * porte pas (`EnsurePlatformAbility`). Relevé du 2026-12-03. Les autres 403 de `/api/admin` n'en sont pas : le
+ * second facteur (`two_factor_required`, `two_factor_step_up_required`) se résout sur place
+ * (`GardeDoubleFacteur`), et `platform.target_is_operator` refuse une CIBLE, pas un niveau.
+ */
+export const CODES_DE_REFUS_DE_NIVEAU = ['auth.super_admin_required', 'platform.ability_missing'] as const;
+
+/**
+ * Ce qu'une lecture de la console en erreur rend à l'opérateur :
+ *
+ *  · `reservee` — un refus de niveau ({@link CODES_DE_REFUS_DE_NIVEAU}) : l'état « Réservé », jamais le message ;
+ *  · `introuvable` — un 404 : l'objet n'existe pas, ou plus ;
+ *  · `indisponible` — tout le reste, autres 403 compris : « momentanément indisponible », et « Réessayer ».
+ */
+export type NatureDeLErreurDeConsole = 'reservee' | 'introuvable' | 'indisponible';
+
+export function natureDeLErreurDeConsole(erreur: unknown): NatureDeLErreurDeConsole {
+  if (erreur instanceof ApiError) {
+    if (erreur.status === 403 && (CODES_DE_REFUS_DE_NIVEAU as readonly (string | undefined)[]).includes(erreur.codeMetier)) {
+      return 'reservee';
+    }
+    if (erreur.status === 404) return 'introuvable';
+  }
+  return 'indisponible';
+}

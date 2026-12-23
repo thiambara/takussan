@@ -96,9 +96,10 @@ class ConversationReportTest extends TestCase
 
         $this->actingAsRole('super_admin');
         $r = $this->getJson('/api/admin/conversation-reports')->assertOk()
-            ->assertJsonPath('data.0.conversation_id', $id)
-            ->assertJsonPath('data.0.reason', 'fraud')
-            ->assertJsonPath('data.0.reporter.id', $moi->id)
+            // TCK-3051 — la file se lit par fil.
+            ->assertJsonPath('data.0.conversation.id', $id)
+            ->assertJsonPath('data.0.reports.0.reason', 'fraud')
+            ->assertJsonPath('data.0.reports.0.reporter.id', $moi->id)
             ->assertJsonPath('meta.total', 1);
 
         $this->assertStringNotContainsString('Message secret', $r->getContent());

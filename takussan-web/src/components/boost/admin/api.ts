@@ -1,27 +1,12 @@
-import { ApiError } from '@/lib/api';
+import { appelBff } from '@/lib/bff';
 import { cheminApi } from '@/lib/chemin-api';
 import type { PaginationMeta } from '@/types/api';
-import type { BoostKind, BoostProduct, BoostStatus, BoostVariant, CreditLot, CreditMovement, PropertyBoost } from '../types';
+import type { BoostKind, BoostProduct, BoostStatus, BoostVariant, CreditLot, PropertyBoost } from '../types';
 
-/** TCK-633 lot F — la console des crédits et de la mise en avant, par le relais `/api/super-admin/*`. */
-export interface CreditWallet {
-  readonly id: number;
-  readonly name: string;
-  readonly status: string | null;
-  readonly balance: number;
-  readonly next_expiry_at: string | null;
-}
-
-export interface CreditWalletDetail {
-  readonly data: {
-    readonly agency: { readonly id: number; readonly name: string; readonly status: string | null };
-    readonly balance: number;
-    readonly lots: readonly CreditLot[];
-  };
-  readonly movements: readonly CreditMovement[];
-  readonly meta: PaginationMeta;
-}
-
+/**
+ * TCK-633 lot F — la console des crédits et de la mise en avant, par le relais `/api/super-admin/*`.
+ * TCK-3049 — les lectures des portefeuilles vivent dans `@/lib/queries/super-admin-credits` ; l'ajustement reste ici.
+ */
 export interface BoostStatsRow {
   readonly date: string;
   readonly impressions: number;
@@ -30,8 +15,16 @@ export interface BoostStatsRow {
 }
 
 export interface BoostStatsResponse {
+  /** TCK-3048 — une ligne par jour de la plage, zéros compris. */
   readonly data: readonly BoostStatsRow[];
-  readonly totals: { readonly impressions: number; readonly clicks: number; readonly ctr: number };
+  readonly totals: {
+    readonly impressions: number;
+    readonly clicks: number;
+    readonly ctr: number;
+    /** TCK-3048 — les crédits des mises en avant d'annonces sur la période. */
+    readonly credits_spent?: number;
+    readonly credits_refunded?: number;
+  };
   /** TCK-2525 — les places « Mise en avant » créées sur la période, et les crédits mouvementés pour elles. */
   readonly spotlights?: BoostStatsSpotlights;
 }
@@ -50,74 +43,92 @@ export interface NewBoostProduct {
   readonly price_credits: number;
 }
 
-async function jsonOrThrow<T>(res: Response): Promise<T> {
-  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
-  return res.json() as Promise<T>;
+/** TCK-3048 — une offre du catalogue, avec ses ventes et ses crédits du mois civil. */
+export interface BoostProductDuMois extends BoostProduct {
+  readonly sold_this_month?: number;
+  readonly credits_this_month?: number;
 }
 
-function lire<T>(url: string): Promise<T> {
-  return fetch(url, { credentials: 'include' }).then((res) => jsonOrThrow<T>(res));
-}
-
-function ecrire<T>(url: string, method: 'POST' | 'PATCH', body: unknown): Promise<T> {
-  return fetch(url, {
-    method,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(body),
-  }).then((res) => jsonOrThrow<T>(res));
-}
-
-export function fetchBoostProducts(): Promise<{ readonly data: readonly BoostProduct[] }> {
-  return lire('/api/super-admin/boost-products');
+export function fetchBoostProducts(): Promise<{ readonly data: readonly BoostProductDuMois[] }> {
+  return appelBff('/api/super-admin/boost-products');
 }
 
 export function createBoostProduct(body: NewBoostProduct): Promise<{ readonly data: BoostProduct }> {
-  return ecrire('/api/super-admin/boost-products', 'POST', body);
+  return appelBff('/api/super-admin/boost-products', { method: 'POST', body });
 }
 
 export function updateBoostProduct(
   id: number,
   body: { readonly price_credits?: number; readonly is_active?: boolean },
 ): Promise<{ readonly data: BoostProduct }> {
-  return ecrire(cheminApi`/api/super-admin/boost-products/${id}`, 'PATCH', body);
-}
-
-export function fetchCreditWallets(params: { readonly search?: string; readonly page?: number }): Promise<{ readonly data: readonly CreditWallet[]; readonly meta: PaginationMeta }> {
-  const qs = new URLSearchParams();
-  if (params.search) qs.set('search', params.search);
-  qs.set('page', String(params.page ?? 1));
-  return lire(cheminApi`/api/super-admin/credit-wallets${qs}`);
-}
-
-export function fetchCreditWallet(agencyId: number, page = 1): Promise<CreditWalletDetail> {
-  return lire(cheminApi`/api/super-admin/credit-wallets/${agencyId}${new URLSearchParams({ page: String(page) })}`);
+  return appelBff(cheminApi`/api/super-admin/boost-products/${id}`, { method: 'PATCH', body });
 }
 
 export function adjustCreditWallet(
   agencyId: number,
   body: { readonly amount: number; readonly reason: string },
 ): Promise<{ readonly data: { readonly balance: number; readonly lot: CreditLot | null } }> {
-  return ecrire(cheminApi`/api/super-admin/credit-wallets/${agencyId}/adjustments`, 'POST', body);
+  return appelBff(cheminApi`/api/super-admin/credit-wallets/${agencyId}/adjustments`, { method: 'POST', body });
 }
 
-export function fetchAdminBoosts(params: { readonly status?: BoostStatus | ''; readonly page?: number }): Promise<{ readonly data: readonly PropertyBoost[]; readonly meta: PaginationMeta }> {
+/** TCK-3048 — une ligne de la console : ce que l'annulation rendrait, lu sur l'API (par tranche, jamais recalculé). */
+export interface BoostDeLaConsole extends PropertyBoost {
+  readonly paused_at?: string | null;
+  readonly property_reference?: string | null;
+  readonly refundable_days?: number | null;
+  readonly refundable_credits?: number | null;
+}
+
+export interface BoostsDeLaConsole {
+  readonly data: readonly BoostDeLaConsole[];
+  readonly meta: PaginationMeta & {
+    readonly counts?: { readonly active: number; readonly paused: number };
+    readonly credits_spent_this_month?: number;
+  };
+}
+
+/** `live` : actives et en pause (le défaut de la console, TCK-3048). */
+export type FiltreDeStatut = BoostStatus | 'live' | '';
+
+export function fetchAdminBoosts(params: {
+  readonly status?: FiltreDeStatut;
+  readonly kind?: BoostKind | '';
+  readonly search?: string;
+  readonly page?: number;
+}): Promise<BoostsDeLaConsole> {
   const qs = new URLSearchParams();
   if (params.status) qs.set('filter[status]', params.status);
+  if (params.kind) qs.set('filter[kind]', params.kind);
+  if (params.search) qs.set('filter[search]', params.search);
   qs.set('page', String(params.page ?? 1));
-  return lire(cheminApi`/api/super-admin/boosts${qs}`);
+  return appelBff(cheminApi`/api/super-admin/boosts${qs}`);
+}
+
+/** TCK-3048 — un bien trouvé par `GET /api/admin/search?type=property` : titre, référence, agence, ville. */
+export interface BienTrouve {
+  readonly type: 'property';
+  readonly id: number;
+  readonly label: string;
+  readonly sublabel: string | null;
+  readonly agency: { readonly id: number; readonly name: string } | null;
+  readonly city?: string | null;
+  readonly status?: string | null;
+}
+
+export function searchProperties(q: string): Promise<{ readonly data: readonly BienTrouve[] }> {
+  return appelBff(cheminApi`/api/super-admin/search${new URLSearchParams({ q, type: 'property' })}`);
 }
 
 export function cancelBoost(id: number, body: { readonly refund: boolean; readonly reason: string }): Promise<{ readonly data: PropertyBoost }> {
-  return ecrire(cheminApi`/api/super-admin/boosts/${id}/cancel`, 'POST', body);
+  return appelBff(cheminApi`/api/super-admin/boosts/${id}/cancel`, { method: 'POST', body });
 }
 
 export function offerBoost(propertyId: number, body: { readonly product_id: number; readonly reason: string }): Promise<{ readonly data: PropertyBoost }> {
-  return ecrire(cheminApi`/api/super-admin/properties/${propertyId}/offered-boost`, 'POST', body);
+  return appelBff(cheminApi`/api/super-admin/properties/${propertyId}/offered-boost`, { method: 'POST', body });
 }
 
 export function fetchBoostStats(params: { readonly from: string; readonly to: string }): Promise<BoostStatsResponse> {
-  return lire(cheminApi`/api/super-admin/boost-stats${new URLSearchParams(params)}`);
+  return appelBff(cheminApi`/api/super-admin/boost-stats${new URLSearchParams(params)}`);
 }
 
 /** TCK-2520 (ADR-0092) — une place « Mise en avant » de l'annuaire des agences, offerte par la plateforme. */
@@ -139,6 +150,8 @@ export interface AgencySpotlight {
   /** La libération (suspension, retrait d'une place achetée) ; la place reste dans l'historique. */
   readonly cancelled_at: string | null;
   readonly refunded_credits: number | null;
+  /** TCK-3048 — ce que le retrait d'une place achetée rendrait maintenant (prorata de l'API) ; nul sinon. */
+  readonly refundable_credits?: number | null;
 }
 
 export type AgencySpotlightOrigin = 'offered' | 'purchased';
@@ -162,23 +175,19 @@ export function fetchAgencySpotlights(params: { readonly when?: AgencySpotlightW
   const qs = new URLSearchParams();
   if (params.when) qs.set('filter[when]', params.when);
   qs.set('page', String(params.page ?? 1));
-  return lire(cheminApi`/api/super-admin/agency-spotlights${qs}`);
+  return appelBff(cheminApi`/api/super-admin/agency-spotlights${qs}`);
 }
 
 export function createAgencySpotlight(body: NewAgencySpotlight): Promise<{ readonly data: AgencySpotlight }> {
-  return ecrire('/api/super-admin/agency-spotlights', 'POST', body);
+  return appelBff('/api/super-admin/agency-spotlights', { method: 'POST', body });
 }
 
 export function deleteAgencySpotlight(id: number): Promise<unknown> {
-  return fetch(cheminApi`/api/super-admin/agency-spotlights/${id}`, {
-    method: 'DELETE',
-    credentials: 'include',
-    headers: { Accept: 'application/json' },
-  }).then((res) => jsonOrThrow<unknown>(res));
+  return appelBff(cheminApi`/api/super-admin/agency-spotlights/${id}`, { method: 'DELETE' });
 }
 
 /** Les agences actives dont le nom contient la saisie — le choix de l'agence à mettre en avant. */
 export function searchActiveAgencies(search: string): Promise<{ readonly data: readonly AgencyChoice[] }> {
   const qs = new URLSearchParams({ 'filter[search]': search, 'filter[status]': 'active', per_page: '10' });
-  return lire(cheminApi`/api/super-admin/agencies${qs}`);
+  return appelBff(cheminApi`/api/super-admin/agencies${qs}`);
 }

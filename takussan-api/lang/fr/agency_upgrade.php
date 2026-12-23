@@ -39,5 +39,11 @@ return [
             'body' => 'Votre demande de passage en agence professionnelle est refusée. Motif : :comment',
             'action' => 'Soumettre une nouvelle demande',
         ],
+        // TCK-3080 — « Relancer pour le KYC » (vouvoiement, lien vers l'espace KYC).
+        'kyc_reminder' => [
+            'subject' => 'Complétez votre dossier KYC pour votre passage en agence professionnelle',
+            'body' => 'Votre demande de passage en agence professionnelle est en attente : pour que nous puissions l\'approuver, votre dossier KYC doit être complet et vérifié. Déposez les pièces manquantes depuis votre espace KYC.',
+            'action' => 'Compléter mon dossier KYC',
+        ],
     ],
 ];

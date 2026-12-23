@@ -52,7 +52,7 @@ class MediaPolicy extends BasePolicy
      */
     public function viewRaw(User $user, Model $model): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

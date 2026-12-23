@@ -1,17 +1,20 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchRadarMatches } from '@/lib/queries/radar';
-import { EXTRACTED, fiche, rendreFiche, reponseMatches } from './support';
+import { doublerLApi } from '@/test/api-simulee';
+import { navigationDeTest } from '@/test/navigation-url';
+import { EXTRACTED, fiche, rendreFiche } from './support';
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
-vi.mock('@/lib/queries/radar', async (importOriginal) => (await import('./mocks')).mockRadarQueries(await importOriginal<object>()));
-vi.mock('@/lib/queries/referentiel-public', async () => (await import('./mocks')).mockReferentiel());
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation-url')).moduleNavigation,
+  usePathname: () => '/super-admin/radar/1',
+}));
 
 Element.prototype.scrollIntoView = vi.fn();
 
+const api = doublerLApi();
+
 beforeEach(() => {
-  vi.mocked(fetchRadarMatches).mockReset().mockResolvedValue(reponseMatches([]));
+  navigationDeTest.reinitialiser();
 });
 
 /** Revue finale : la ponctuation d'un libellé appartient à sa langue (« : » français, « : » collé en anglais). */
@@ -21,7 +24,7 @@ const SANS_PASSAGE = fiche({
 
 describe('ponctuation par langue (TCK-2387)', () => {
   it('en anglais, ni « Make advertiser : » ni « Cited passage : » ni « chosen, to be saved : »', async () => {
-    const { user } = await rendreFiche(SANS_PASSAGE, 'en');
+    const { user } = await rendreFiche(api, SANS_PASSAGE, { locale: 'en' });
 
     expect(screen.getByRole('button', { name: 'Make advertiser: +221771234567' })).toBeInTheDocument();
     expect(screen.getByTestId('champ-title').textContent).toContain('Cited passage: introuvable dans la source');
@@ -32,7 +35,7 @@ describe('ponctuation par langue (TCK-2387)', () => {
   });
 
   it('en français, l\'espace avant les deux-points reste', async () => {
-    const { user } = await rendreFiche(SANS_PASSAGE, 'fr');
+    const { user } = await rendreFiche(api, SANS_PASSAGE, { locale: 'fr' });
 
     expect(screen.getByRole('button', { name: 'En faire l’annonceur : +221771234567' })).toBeInTheDocument();
     expect(screen.getByTestId('champ-title').textContent).toContain('Passage cité : introuvable dans la source');

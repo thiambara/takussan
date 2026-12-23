@@ -28,9 +28,40 @@ describe('robots.txt', () => {
   );
 
   it('s’adresse à tous les agents et autorise la racine', () => {
-    expect(regles).toHaveLength(1);
     expect(regles[0]!.userAgent).toBe('*');
     expect(regles[0]!.allow).toBe('/');
+  });
+
+  /**
+   * TCK-3021 · AC2 (ADR-0141 § 4) — un bloc PAR robot nommé, chacun admis et portant les MÊMES
+   * interdictions : un robot qui trouve son nom n'applique que son bloc, et un bloc sans `Disallow`
+   * lui ouvrirait la console. Éprouvé sur le texte sérialisé par Next, pas seulement sur l'objet.
+   */
+  describe('TCK-3021 · AC2 — les robots de recherche et d’IA, nommés', () => {
+    const NOMMES = [
+      'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User',
+      'PerplexityBot', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'CCBot',
+    ];
+
+    it.each(NOMMES)('%s a son bloc, `Allow: /` et toutes les interdictions de `*`', async (robot) => {
+      const { resolveRobots } = await import('next/dist/build/webpack/loaders/metadata/resolve-route-data');
+      const blocs = resolveRobots(sortie).trim().split(/\n\s*\n/);
+      const sien = blocs.filter((b) => b.split('\n').includes(`User-Agent: ${robot}`));
+      const etoile = blocs.find((b) => b.startsWith('User-Agent: *'))!;
+      const interdits = (b: string) => b.split('\n').filter((l) => l.startsWith('Disallow:'));
+
+      expect(sien, robot).toHaveLength(1);
+      // Un bloc d'un seul robot : deux `User-Agent` dans un groupe ne sont pas « un bloc par robot ».
+      expect(sien[0]!.split('\n').filter((l) => l.startsWith('User-Agent:'))).toHaveLength(1);
+      expect(sien[0]!.split('\n')).toContain('Allow: /');
+      expect(interdits(sien[0]!)).toEqual(interdits(etoile));
+      expect(interdits(etoile).length).toBeGreaterThan(0);
+    });
+
+    it('la ligne `Sitemap:` est absolue, dans le texte servi', async () => {
+      const { resolveRobots } = await import('next/dist/build/webpack/loaders/metadata/resolve-route-data');
+      expect(resolveRobots(sortie)).toContain(`Sitemap: ${origineSite()}/sitemap.xml\n`);
+    });
   });
 
   it.each(['/app', '/admin', '/super-admin', '/api'])(
@@ -84,7 +115,7 @@ describe('robots.txt', () => {
       const { proxy } = await import('@/proxy');
       const { NextRequest } = await import('next/server');
       for (const chemin of ['/sitemap.xml', '/robots.txt']) {
-        const reponse = proxy(new NextRequest(new URL(`${origineSite()}${chemin}`)));
+        const reponse = await proxy(new NextRequest(new URL(`${origineSite()}${chemin}`)));
         expect(reponse.status, chemin).toBe(200);
         expect(reponse.headers.get('location'), chemin).toBeNull();
       }
@@ -95,7 +126,7 @@ describe('robots.txt', () => {
       // annoncée qui redirigerait vaudrait une directive absente.
       const { proxy } = await import('@/proxy');
       const { NextRequest } = await import('next/server');
-      const reponse = proxy(new NextRequest(new URL(String(sortie.sitemap))));
+      const reponse = await proxy(new NextRequest(new URL(String(sortie.sitemap))));
       expect(reponse.status).toBe(200);
       expect(reponse.headers.get('location')).toBeNull();
     });

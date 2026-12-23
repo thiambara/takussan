@@ -16,7 +16,7 @@ class ActivityLogPolicy
      */
     public function viewAny(User $user): bool
     {
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return true;
         }
 

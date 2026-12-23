@@ -51,7 +51,7 @@ class DocumentSearchService
         $search->query(fn (EloquentBuilder $query) => $this->restreindreLaLecture($query, $user));
 
         // Scoping: non-admin users see only their own uploaded documents.
-        if (! $user->isSuperAdmin()) {
+        if (! $user->agitEnConsole()) {
             $search->where('uploaded_by', $user->id);
         }
 
@@ -99,7 +99,7 @@ class DocumentSearchService
         $fiche = self::chaine((new Customer)->getMorphClass());
 
         // `subject_user_id != X` passe aussi quand le sujet est nul : `whereNull(user_id) OR user_id != X`.
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return "(is_internal = false OR (documentable_type = {$fiche} AND carrier_present = true AND subject_user_id != {$moi}))";
         }
 
@@ -155,7 +155,7 @@ class DocumentSearchService
      */
     private function restreindreLaLecture(EloquentBuilder $query, User $user): EloquentBuilder
     {
-        return $user->isSuperAdmin()
+        return $user->agitEnConsole()
             ? DocumentPolicy::restreindreAuxLecteursDInternes($query, $user)
             : DocumentPolicy::restreindreAuTeleverseur($query, $user);
     }

@@ -26,7 +26,8 @@ describe('<EtatVideDeLaMessagerie bureau> (TCK-2632, a-4 bureau)', () => {
       expect(screen.getByTestId('messagerie-panneau-vide')).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Aucune conversation' })).toBeInTheDocument();
       const ecrire = screen.getByRole('button', { name: 'Écrire à un client' });
-      expect(ecrire).toHaveClass('h-controle');
+      // ADR-0142 (amendement du 2026-12-03) — `h-bouton` vaut `h-controle` hors de la console.
+      expect(ecrire).toHaveClass('h-bouton');
       expect(ecrire).not.toHaveClass('h-controle-action');
       fireEvent.click(ecrire);
       expect(onNouvelle).toHaveBeenCalledTimes(1);

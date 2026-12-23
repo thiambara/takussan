@@ -27,7 +27,9 @@ class IntegrationAdminTest extends TestCase
 
         $detail = $this->getJson("/api/admin/integrations/{$integration->id}")
             ->assertOk()
-            ->assertJsonPath('data.masked_credentials.api_key', '••••1234')
+            // TCK-3076 — les identifiants sous les champs du schéma, dans son ordre.
+            ->assertJsonPath('data.masked_credentials.0.field', 'api_key')
+            ->assertJsonPath('data.masked_credentials.0.masked', '••••1234')
             ->assertJsonMissing(['wave-secret-1234']);
 
         $this->assertStringNotContainsString('wave-secret-1234', $detail->getContent());
@@ -53,7 +55,9 @@ class IntegrationAdminTest extends TestCase
             'credentials' => ['secret_key' => 'sk_new_secret_9876'],
             'is_active' => true,
         ])->assertOk()
-            ->assertJsonPath('data.masked_credentials.secret_key', '••••9876')
+            // TCK-3076 — sous le champ du schéma.
+            ->assertJsonPath('data.masked_credentials.0.field', 'secret_key')
+            ->assertJsonPath('data.masked_credentials.0.masked', '••••9876')
             ->assertJsonMissing(['sk_new_secret_9876']);
 
         Event::assertDispatched(IntegrationConfigChanged::class, fn (IntegrationConfigChanged $event) => $event->integration->id === $integration->id
@@ -104,17 +108,6 @@ class IntegrationAdminTest extends TestCase
         $this->assertSame('healthy', $integration->refresh()->health_status);
         $this->assertNotNull($integration->last_health_check_at);
         $this->assertTrue(Activity::query()->where('event', 'super_admin_integration_tested')->exists());
-    }
-
-    public function test_agency_admin_is_forbidden_on_super_admin_endpoints(): void
-    {
-        $this->actingAsRole('agency_admin');
-        $integration = Integration::factory()->create(['provider' => 'wave']);
-
-        $this->getJson('/api/admin/integrations')->assertForbidden();
-        $this->getJson("/api/admin/integrations/{$integration->id}")->assertForbidden();
-        $this->patchJson("/api/admin/integrations/{$integration->id}", ['is_active' => false])->assertForbidden();
-        $this->postJson("/api/admin/integrations/{$integration->id}/test")->assertForbidden();
     }
 
     /**

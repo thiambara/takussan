@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { lireNombre } from '@/lib/clavier';
 import { msgValidation } from './messages';
+import { estUnProfilGoogle } from '@/lib/profil-google';
 import { CODES_DE_MODULE, modulesMasquesDe, type CodeDeModule } from '@/lib/navigation/modules';
 
 /**
@@ -60,6 +61,15 @@ export const agencyFormSchema = z.object({
       (v) => v === '' || /^https?:\/\/[^\s]+$/.test(v),
       msgValidation('agency.websiteInvalid'),
     ),
+  /**
+   * TCK-3033 (ADR-0141 § 7) — le profil Google Business (`agencies.google_business_url`), émis en
+   * `sameAs` de la fiche publique : `https://` vers la liste fermée d'hôtes de `estUnProfilGoogle`,
+   * la même que l'API (`ProfilGoogleBusiness`), qui juge en dernier.
+   */
+  google_business_url: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || estUnProfilGoogle(v), msgValidation('agency.googleBusinessInvalid')),
   commission_rate: z
     .string()
     .trim()
@@ -245,6 +255,8 @@ export interface AgencyFormPayload {
   /** TCK-2576 — le numéro WhatsApp de l'agence ; vidé, `null` le retire de la fiche publique. */
   phone_whatsapp?: string | null;
   website?: string | null;
+  /** TCK-3033 — vidé, `null` le retire du `sameAs` de la fiche publique. */
+  google_business_url?: string | null;
   commission_rate?: number | null;
   /** TCK-084 — first-class column, not nested under `settings`. */
   currency?: string;
@@ -377,6 +389,7 @@ export function normaliseAgencyForm(
     phone: emptyToNull(values.phone),
     phone_whatsapp: emptyToNull(values.phone_whatsapp),
     website: emptyToNull(values.website),
+    google_business_url: emptyToNull(values.google_business_url),
     commission_rate: commission,
     ...(currency !== null ? { currency: currency.toUpperCase() } : {}),
     // TCK-2486 — rien de modifié : pas de `settings` du tout.

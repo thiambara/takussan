@@ -579,6 +579,22 @@ class AccountDeletionService
     }
 
     /**
+     * TCK-3081 — les obligations qui retiennent l'effacement, comptées pour le registre des demandes de droits :
+     * la MÊME liste que le refus ({@see self::collectOpenObligations()}), une seule fonction.
+     *
+     * @return array{open_leases: int, pending_payments: int}
+     */
+    public function obligationCounts(User $user): array
+    {
+        $types = collect($this->collectOpenObligations($user))->countBy('type');
+
+        return [
+            'open_leases' => (int) ($types['lease'] ?? 0),
+            'pending_payments' => (int) $types->except(['lease'])->sum(),
+        ];
+    }
+
+    /**
      * Anti-escalade: list outstanding obligations preventing deletion.
      * Returned shape is consumable by the FormRequest as a 422 payload.
      *

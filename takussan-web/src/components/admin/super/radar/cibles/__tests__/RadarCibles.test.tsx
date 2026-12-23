@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api';
 import type { PlatformAbilities } from '@/lib/platform-abilities';
 import { createRadarTarget, fetchRadarTargets } from '@/lib/queries/radar';
+import { GardeDePageDeConsole } from '@/components/admin/super/briques';
 import { avecGestes } from '@/test/habilitations';
 import { withIntl } from '@/test/intl';
 import type { RadarTarget, RadarTargetCriteria } from '@/types/radar';
@@ -20,6 +21,15 @@ vi.mock('@/lib/queries/radar', async (importOriginal) => ({
   fetchRadarDashboard: vi.fn(async () => ({ data: { follow_ups_due: 0 } })),
   fetchRadarTargets: vi.fn(),
   createRadarTarget: vi.fn(),
+  // TCK-3067 — la tête de Collecte : les sites (« lue par »), les comptes des cibles, celui des révisions.
+  fetchRadarCrawlSources: vi.fn(async () => ({
+    data: [
+      { id: 1, site: 'expat_dakar', enabled: true, frequency_minutes: 360, max_pages: 5, enabled_at: null, operator: null, start_urls: null, default_start_url: null, start_hosts: [] },
+      { id: 2, site: 'coinafrique', enabled: false, frequency_minutes: 720, max_pages: 3, enabled_at: null, operator: null, start_urls: null, default_start_url: null, start_hosts: [] },
+    ],
+  })),
+  fetchRadarTargetCount: vi.fn(async (status?: string) => (status === 'active' ? 1 : 2)),
+  fetchRadarTargetRevisions: vi.fn(async () => ({ data: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0, from: null, to: null } })),
   // TCK-2470 — l'encart « Demande » lit son réglage ; ses gestes sont éprouvés par `EncartDemande.test.tsx`.
   fetchRadarDemand: vi.fn(async () => ({
     data: {
@@ -56,6 +66,7 @@ const F3: RadarTarget = {
   matches_count: 4,
   last_matched_at: '2026-11-04T10:00:00+00:00',
   created_at: '2026-11-03T10:00:00+00:00',
+  funnel: { found: 4, reviewed: 3, contacted: 2, published: 1 }, // TCK-3067
 };
 
 const DEMANDE: RadarTarget = {
@@ -69,6 +80,7 @@ const DEMANDE: RadarTarget = {
   demand_count: 9,
   matches_count: 0,
   last_matched_at: null,
+  funnel: { found: 0, reviewed: 0, contacted: 0, published: 0 },
 };
 
 const page = (data: RadarTarget[]) => ({
@@ -95,12 +107,15 @@ describe('Les cibles du Radar (TCK-2469)', () => {
     expect(within(ligne).getByRole('link', { name: 'F3 Almadies' })).toHaveAttribute('href', '/super-admin/radar/targets/12');
     expect(ligne).toHaveTextContent(/Appartement · location · Almadies · jusqu’à 700\s000\sF\sCFA/u);
     expect(ligne).toHaveTextContent('Active');
-    expect(ligne).toHaveTextContent('Opérateur');
+    // TCK-3067 (AC5) — l'origine se dit « Posée par l'équipe » / « Tirée de la demande », jamais « Opérateur ».
+    expect(ligne).toHaveTextContent('Posée par l’équipe');
+    expect(ligne).not.toHaveTextContent('Opérateur');
     expect(ligne).toHaveTextContent('4');
 
     const demande = screen.getByTestId('radar-cible-13');
     expect(demande).toHaveTextContent('En pause');
-    expect(demande).toHaveTextContent('Demande');
+    expect(demande).toHaveTextContent('Tirée de la demande');
+    expect(demande).not.toHaveTextContent('Opérateur');
     expect(within(demande).getByTestId('radar-cible-epinglee-13')).toHaveAccessibleName('Épinglée');
     // La liste est lue avec ses seules colonnes, triée côté serveur.
     expect(fetchRadarTargets).toHaveBeenCalledWith({ status: undefined, origin: undefined, page: 1, perPage: 25 });
@@ -123,19 +138,20 @@ describe('Les cibles du Radar (TCK-2469)', () => {
     const apercu = within(panneau).getByTestId('radar-cible-apercu');
     expect(apercu).toHaveTextContent('Aucun critère pour l’instant');
 
-    await user.type(within(panneau).getByLabelText('Nom'), 'Studios meublés');
+    // Lot fidélité 5 (option b) : pas de champ « Nom » à la création, le nom est dérivé des critères.
+    expect(within(panneau).queryByLabelText('Nom')).toBeNull();
     await user.click(within(panneau).getByRole('button', { name: 'Studio' }));
-    const meuble = within(panneau).getByRole('group', { name: 'Meublé' });
-    await user.click(within(meuble).getByRole('button', { name: 'Oui' }));
-    expect(apercu).toHaveTextContent('Studio · meublé');
+    // Lot fidélité 5 (a-4) — la transaction en boutons radio ; le meublé est passé en liste.
+    await user.click(within(panneau).getByRole('button', { name: 'Location' }));
+    expect(apercu).toHaveTextContent('Studio · location');
 
     vi.mocked(fetchRadarTargets).mockResolvedValue(page([creee, F3, DEMANDE]));
-    await user.click(within(panneau).getByRole('button', { name: 'Créer la cible' }));
+    await user.click(within(panneau).getByRole('button', { name: 'Poser la cible' }));
 
     await waitFor(() => expect(createRadarTarget).toHaveBeenCalledTimes(1));
     const envoi = vi.mocked(createRadarTarget).mock.calls[0][0];
-    expect(envoi.name).toBe('Studios meublés');
-    expect(envoi.criteria).toMatchObject({ types: ['studio'], furnished: true, contract: null, cities: [], price_min: null });
+    expect(envoi.name).toBe('Studios à louer');
+    expect(envoi.criteria).toMatchObject({ types: ['studio'], furnished: null, contract: 'rent', cities: [], price_min: null });
     expect(envoi).not.toHaveProperty('status');
     expect(envoi).not.toHaveProperty('origin');
 
@@ -157,14 +173,14 @@ describe('Les cibles du Radar (TCK-2469)', () => {
 
     await user.click(await screen.findByTestId('radar-cibles-creer'));
     const panneau = await screen.findByTestId('radar-cible-panneau');
-    await user.type(within(panneau).getByLabelText('Nom'), 'Essai');
-    await user.click(within(panneau).getByRole('button', { name: 'Créer la cible' }));
+    await user.click(within(panneau).getByRole('button', { name: 'Villa' }));
+    await user.click(within(panneau).getByRole('button', { name: 'Poser la cible' }));
 
     const zone = await within(panneau).findByTestId('radar-cible-refus');
     expect(zone).toHaveTextContent(libelle);
     expect(zone).not.toHaveTextContent(refus.code);
     // Le panneau reste ouvert : la saisie n'est pas perdue.
-    expect(within(panneau).getByLabelText('Nom')).toHaveValue('Essai');
+    expect(within(panneau).getByRole('button', { name: 'Villa' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('un doublon mène à la cible qui porte déjà ces critères', async () => {
@@ -173,8 +189,8 @@ describe('Les cibles du Radar (TCK-2469)', () => {
 
     await user.click(await screen.findByTestId('radar-cibles-creer'));
     const panneau = await screen.findByTestId('radar-cible-panneau');
-    await user.type(within(panneau).getByLabelText('Nom'), 'Doublon');
-    await user.click(within(panneau).getByRole('button', { name: 'Créer la cible' }));
+    await user.click(within(panneau).getByRole('button', { name: 'Villa' }));
+    await user.click(within(panneau).getByRole('button', { name: 'Poser la cible' }));
 
     const zone = await within(panneau).findByTestId('radar-cible-refus');
     expect(zone).toHaveTextContent('Une cible porte déjà exactement ces critères.');
@@ -200,10 +216,16 @@ describe('Les cibles du Radar (TCK-2469)', () => {
     expect(within(encart).queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('un opérateur sans le geste du Radar : un refus, aucun appel', () => {
-    rendre({ level: 'viewer', abilities: ['platform.console.access'] } as PlatformAbilities);
+  // TCK-3067 — la garde n'est plus dans le composant : c'est celle de la page (coque) qui ferme l'écran avant tout montage.
+  it('un opérateur sans le geste du Radar : « Réservé », aucun appel', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(withIntl(
+      <QueryClientProvider client={queryClient}>
+        {avecGestes(<GardeDePageDeConsole><RadarCibles /></GardeDePageDeConsole>, { level: 'viewer', abilities: ['platform.console.access'] } as PlatformAbilities)}
+      </QueryClientProvider>,
+    ));
 
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByText(/Le Radar est réservé/u)).toBeInTheDocument();
     expect(fetchRadarTargets).not.toHaveBeenCalled();
   });
 });

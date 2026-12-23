@@ -22,6 +22,22 @@ enum RadarListingStage: string
     case DoNotContact = 'do_not_contact';
     case Purged = 'purged';
 
+    /**
+     * TCK-3064 — l'entonnoir d'une cible, écrit une fois : les étapes d'une annonce qui a atteint `$step` sur le parcours
+     * relue → contactée → accord → publiée, ou l'a dépassée. `Reviewed` : relue (relue, contactée, accord, publiée) ;
+     * `Contacted` : contactée (contactée, accord, publiée) ; `Published` : publiée. Une annonce sortie du parcours (écart,
+     * refus, STOP, doublon, purge) n'y compte plus.
+     *
+     * @return list<self>
+     */
+    public static function reachedOrBeyond(self $step): array
+    {
+        $path = [self::Reviewed, self::Contacted, self::Consented, self::Published];
+        $from = array_search($step, $path, true);
+
+        return $from === false ? [$step] : array_slice($path, $from);
+    }
+
     /** Corriger un champ : seulement une fiche extraite, pas encore validée. */
     public function allowsCorrection(): bool
     {

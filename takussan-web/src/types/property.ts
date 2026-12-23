@@ -373,6 +373,11 @@ export interface PropertyDetail extends PropertyListItem {
     /** TCK-633 — les identifiants du référentiel (ADR-0062), `null` hors référentiel. */
     geo_city_id?: number | null;
     geo_neighborhood_id?: number | null;
+    /**
+     * TCK-3028 (suite) — fiche publique seule : les slugs PUBLICS de la page de lieu du bien (`/places/{city}
+     * [/{neighborhood}]`), par le référentiel ; `null` pour une adresse sans ville rattachée.
+     */
+    place?: { readonly city: string; readonly neighborhood: string | null } | null;
   };
   /**
    * TCK-335 — champs de modération : l'API ne les émet que pour un appelant

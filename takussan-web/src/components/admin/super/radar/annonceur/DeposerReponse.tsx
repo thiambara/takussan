@@ -3,8 +3,9 @@
 import { useId, useState, type ChangeEvent } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 import { CAPTURES_ACCEPT, refusCaptures, type RefusCaptures } from '../captures';
 
 interface DeposerReponseProps {
@@ -49,23 +50,37 @@ export function DeposerReponse({ onDeposer, desactive, enCours }: DeposerReponse
   return (
     <div className="space-y-2" data-testid="radar-reponse-deposer">
       <Label htmlFor={champ}>{t('depositLabel')}</Label>
-      <input
-        key={generation}
-        id={champ}
-        type="file"
-        multiple
-        accept={CAPTURES_ACCEPT}
-        disabled={desactive || enCours}
-        onChange={choisir}
-        className="block w-full text-sm text-foreground file:mr-3 file:rounded-md file:border file:bg-card file:px-3 file:py-1.5 file:text-sm"
-        data-testid="radar-reponse-fichiers"
-      />
-      <p className="text-xs text-muted-foreground">{t('depositHint')}</p>
+      {/* TCK-3062 — le champ natif (« Choose Files », dans la langue du navigateur) est caché ; un bouton traduit l'ouvre. */}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" disabled={desactive || enCours || fichiers.length === 0 || refus !== null} onClick={() => void envoyer()}>
+        <input
+          key={generation}
+          id={champ}
+          type="file"
+          multiple
+          accept={CAPTURES_ACCEPT}
+          disabled={desactive || enCours}
+          onChange={choisir}
+          className="peer sr-only"
+          data-testid="radar-reponse-fichiers"
+        />
+        <label
+          htmlFor={champ}
+          className={cn(
+            buttonVariants({ variant: 'outline', size: 'sm' }),
+            'cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:pointer-events-none peer-disabled:opacity-50',
+          )}
+          aria-hidden="true"
+        >
+          {t('choose')}
+        </label>
+        <p className="text-sm text-muted-foreground" aria-live="polite">{t('selected', { count: fichiers.length })}</p>
+      </div>
+      <p className="text-detail text-muted-foreground">{t('depositHint')}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        {/* TCK-3062 — hiérarchie : « Saisir l'issue » est le geste du message ; déposer une réponse reçue, le second. */}
+        <Button type="button" variant="outline" disabled={desactive || enCours || fichiers.length === 0 || refus !== null} onClick={() => void envoyer()}>
           {enCours ? t('depositing') : t('deposit')}
         </Button>
-        <p className="text-sm text-muted-foreground" aria-live="polite">{t('selected', { count: fichiers.length })}</p>
       </div>
       {refus ? (
         <p role="alert" className="text-sm text-destructive" data-testid="radar-reponse-refus">{tErreurs(CLE_REFUS[refus])}</p>

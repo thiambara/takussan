@@ -46,7 +46,7 @@ class DashboardRoleResolver
     {
         $agencyId = $user->agency_id;
 
-        if ($agencyId !== null && $user->isSuperAdmin()) {
+        if ($agencyId !== null && $user->agitEnConsole()) {
             return $this->agency;
         }
 

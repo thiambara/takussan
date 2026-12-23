@@ -81,6 +81,28 @@ final class CaseInsensitive
         return sprintf('LOWER((%s->>\'%s\') COLLATE "%s")', $colonne, $cle, self::COLLATION);
     }
 
+    // TCK-3064 — la même expression sur un chemin texte d'une colonne JSON (`extracted->'title'->>'value'`).
+    /**
+     * TCK-3064 — la même expression sur un chemin de clés d'une colonne JSON, le dernier en texte
+     * (`extracted` + `title`, `value` → `LOWER((extracted->'title'->>'value') COLLATE …)`). Même contrôle des
+     * identifiants que {@see self::sqlCleJson()}.
+     */
+    public static function sqlCheminJson(string $colonne, string ...$cles): string
+    {
+        if (preg_match('/^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$/i', $colonne) !== 1 || $cles === []) {
+            throw new InvalidArgumentException("Identifiant de colonne invalide : {$colonne}");
+        }
+        foreach ($cles as $cle) {
+            if (preg_match('/^[a-z_][a-z0-9_]*$/i', $cle) !== 1) {
+                throw new InvalidArgumentException("Identifiant de clé invalide : {$colonne}->{$cle}");
+            }
+        }
+        $derniere = array_pop($cles);
+        $chemin = $colonne.implode('', array_map(fn (string $cle): string => "->'{$cle}'", $cles))."->>'{$derniere}'";
+
+        return sprintf('LOWER((%s) COLLATE "%s")', $chemin, self::COLLATION);
+    }
+
     /**
      * Le repli côté PHP — le pendant de {@see self::sql()}.
      *

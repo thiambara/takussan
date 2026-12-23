@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { estDansLaConsole } from '@/components/layout/plein-ecran';
+import { estDansLaConsole, estDansLaConsoleDesOperateurs } from '@/components/layout/plein-ecran';
 import { useAuth } from '@/context/AuthContext';
 
 /**
@@ -29,6 +29,7 @@ const CorpsDuWidget = dynamic(() => import('./CorpsDuWidget').then((m) => m.Corp
 export function ChatWidget() {
   const { user } = useAuth();
   const pathname = usePathname();
-  if (!user || estDansLaConsole(pathname)) return null;
+  // TCK-3036 — ni sous `/super-admin` (décision 10 de l'audit 08) : la console des opérateurs n'a pas de messagerie.
+  if (!user || estDansLaConsole(pathname) || estDansLaConsoleDesOperateurs(pathname)) return null;
   return <CorpsDuWidget />;
 }

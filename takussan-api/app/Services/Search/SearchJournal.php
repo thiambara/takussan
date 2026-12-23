@@ -10,8 +10,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
 
-use function Illuminate\Support\defer;
-
 /**
  * TCK-2472 (ADR-0088) — le journal anonyme et agrégé des recherches publiques de biens.
  *
@@ -30,14 +28,15 @@ use function Illuminate\Support\defer;
  * **Ce qui est une « recherche »** : la page 1 de la liste publique (`GET /api/public/properties/search`), avec une
  * saisie ou au moins un critère retenu, hors robot déclaré, hors appelant qui coupe les emplacements
  * (`placements=false`, la rangée « À vendre » de l'accueil : elle n'est pas une recherche du visiteur) — cf.
- * {@see self::recordPublicSearch()}. Jamais une frappe : `/api/search/suggest` n'appelle rien ici.
+ * {@see self::token()}. Jamais une frappe : `/api/search/suggest` n'appelle rien ici.
  *
  * **Écriture concurrente sûre** : `insertOrIgnore` sur le visiteur, puis `upsert` aux incréments atomiques sur la
  * ligne ; `distinct_visitors` n'avance que si l'insertion du visiteur a créé une ligne. Les deux dans une transaction :
  * une panne n'écrit rien à moitié. Jamais `try { create } catch` (piège n°1 du `CLAUDE.md` de l'API).
  *
- * **N'échoue jamais la recherche** : la journalisation part après la réponse (`defer`), toute erreur est avalée et
- * rapportée (`report()`).
+ * **Déclarée par le navigateur** (ADR-0088 § 8, TCK-3019) : la recherche ne journalise plus au service ; sa réponse
+ * porte `meta.journal` ({@see self::token()}), que le navigateur qui l'a affichée déclare
+ * (`POST /api/public/properties/search-journal`, {@see self::recordDeclared()}). Toute erreur est avalée et rapportée.
  */
 final class SearchJournal
 {
@@ -52,6 +51,23 @@ final class SearchJournal
      * est HORAIRE et efface dès 47 heures : entre deux passages, aucune n'atteint 48 heures.
      */
     public const VISITOR_MAX_AGE_HOURS = 48;
+
+    /**
+     * ADR-0088 § 8 (TCK-3019) — l'âge maximal d'un jeton de journal à sa déclaration : UN JOUR. Pas « la durée du cache
+     * de la liste plus le temps d'une lecture » (60 s + quelques minutes) : le cache de données de Next sert une entrée
+     * PÉRIMÉE au premier visiteur qui suit une période calme, le temps de la rafraîchir en arrière-plan, si bien qu'une
+     * recherche rare recevrait un jeton aussi vieux que la visite précédente, et ne compterait jamais. Un jour est
+     * l'horizon de l'empreinte du visiteur (§ 2) : un jeton rejoué depuis une même IP le même jour ne fait pas un
+     * visiteur de plus, et un tiers qui disposerait de nombreuses IP n'a pas besoin d'un vieux jeton — la recherche est
+     * publique.
+     */
+    public const TOKEN_MAX_AGE_SECONDS = 86400;
+
+    /** ADR-0088 § 8 — l'instant d'émission d'un jeton est arrondi à la minute (l'`ETag` de la recherche, TCK-341). */
+    public const TOKEN_GRANULARITY = 60;
+
+    /** Au-delà, une déclaration n'est pas lue (une charge réelle fait quelques centaines d'octets). */
+    public const TOKEN_MAX_LENGTH = 4096;
 
     /** ADR-0088 §4 — la fenêtre des recherches populaires. */
     public const POPULAR_WINDOW_DAYS = 30;
@@ -94,29 +110,118 @@ final class SearchJournal
     private const AT_WORDS = ['arobase', 'arrobase', 'arobas', 'arrobas'];
 
     /**
-     * Le point d'appel de la recherche publique : page 1 seulement, hors `placements=false`, après la réponse.
-     * Le total retenu est celui du régime STRICT : une recherche servie par le repli élargi (ADR-0024) n'a rien
-     * trouvé telle quelle, elle compte comme sans résultat.
+     * ADR-0088 § 8 (TCK-3019) — le jeton de journal d'une recherche publique, ou `null` si elle n'est pas journalisable :
+     * page 1 seulement, hors `placements=false` (la rangée « À vendre » de l'accueil), hors compte de biens nouveaux
+     * (`published_after`, TCK-2496), hors biens d'une fiche (`agency`, `agent`, TCK-2517), saisie et critères jugés par
+     * les règles du § 3, et au moins l'une des deux.
+     *
+     * **Il ne lit rien du visiteur** (ni IP, ni agent, ni compte) : deux visiteurs reçoivent le même jeton, et la réponse
+     * reste partageable. Le tri des robots se fait à la déclaration ({@see self::recordDeclared()}).
+     *
+     * Le total retenu est celui du régime STRICT : une recherche servie par le repli élargi (ADR-0024) n'a rien trouvé
+     * telle quelle, elle compte comme sans résultat. L'instant d'émission est ARRONDI à {@see self::TOKEN_GRANULARITY}
+     * secondes : à la seconde, le corps changerait à chaque appel, et l'`ETag` de la route avec lui (TCK-341).
+     *
+     * Forme : `<charge en base64url>.<HMAC-SHA256 hexadécimal>`, la charge étant `{v, q, c, n, t}` (saisie normalisée,
+     * critères canoniques, total, instant).
      *
      * @param  array<string, mixed>  $validated  `SearchPublicPropertyRequest::validated()`
      * @param  array<string, mixed>  $result  la réponse de `PropertySearchService::search()`
      */
-    public function recordPublicSearch(Request $request, array $validated, array $result): void
+    public function token(array $validated, array $result): ?string
     {
         try {
             if ((int) ($validated['page'] ?? 1) !== 1) {
-                return;
+                return null;
             }
             if (filter_var($validated['placements'] ?? true, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === false) {
+                return null;
+            }
+            if (! empty($validated['published_after']) || ! empty($validated['agency']) || ! empty($validated['agent'])) {
+                return null;
+            }
+
+            $q = $validated['q'] ?? $validated['search'] ?? null;
+            $prepared = self::prepare(is_string($q) ? $q : null, $validated);
+            if ($prepared === null) {
+                return null;
+            }
+            [$normalized, $criteria] = $prepared;
+            $total = ($result['search']['strategy'] ?? null) === 'widened' ? 0 : (int) ($result['meta']['total'] ?? 0);
+            $issued = intdiv(now()->getTimestamp(), self::TOKEN_GRANULARITY) * self::TOKEN_GRANULARITY;
+
+            $payload = rtrim(strtr(base64_encode(json_encode([
+                'v' => 1,
+                'q' => $normalized,
+                'c' => (object) $criteria,
+                'n' => max(0, $total),
+                't' => $issued,
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+
+            return $payload.'.'.self::tokenSignature($payload);
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * ADR-0088 § 8 (TCK-3019) — la déclaration d'une recherche affichée par le navigateur. Un jeton illisible, trop long,
+     * à la signature fausse (altéré, ou signé d'une autre clé), émis il y a plus de {@see self::TOKEN_MAX_AGE_SECONDS}
+     * secondes ou dans le futur, ou déclaré par un robot (`RobotUserAgent`, sur l'agent de la DÉCLARATION) ne compte
+     * rien. Sinon, la recherche est journalisée comme avant, sur l'IP de la déclaration (§ 2). N'échoue jamais.
+     */
+    public function recordDeclared(Request $request, mixed $token): void
+    {
+        try {
+            $payload = self::verifiedPayload($token);
+            if ($payload === null) {
                 return;
             }
-            $q = $validated['q'] ?? $validated['search'] ?? null;
-            $total = ($result['search']['strategy'] ?? null) === 'widened' ? 0 : (int) ($result['meta']['total'] ?? 0);
+            if (RobotUserAgent::is($request->userAgent())) {
+                return;
+            }
 
-            defer(fn () => $this->record($request, is_string($q) ? $q : null, $validated, $total));
+            $this->write($request->ip(), $payload['q'], $payload['c'], $payload['n']);
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * La charge d'un jeton dont la signature et l'âge sont bons, sinon `null`. La signature est comparée
+     * (`hash_equals`) AVANT tout décodage : rien de ce qu'un tiers écrit n'est lu tant qu'elle n'est pas juste.
+     *
+     * @return array{q: ?string, c: array<string, mixed>, n: int}|null
+     */
+    private static function verifiedPayload(mixed $token): ?array
+    {
+        if (! is_string($token) || strlen($token) > self::TOKEN_MAX_LENGTH
+            || preg_match('/^([A-Za-z0-9_-]+)\.([0-9a-f]{64})$/', $token, $parts) !== 1) {
+            return null;
+        }
+        if (! hash_equals(self::tokenSignature($parts[1]), $parts[2])) {
+            return null;
+        }
+        $json = base64_decode(strtr($parts[1], '-_', '+/'), true);
+        $data = $json === false ? null : json_decode($json, true);
+        if (! is_array($data) || ($data['v'] ?? null) !== 1 || ! is_int($data['t'] ?? null) || ! is_int($data['n'] ?? null)
+            || ! is_array($data['c'] ?? null) || ! (is_string($data['q'] ?? null) || ($data['q'] ?? null) === null)) {
+            return null;
+        }
+        $age = now()->getTimestamp() - $data['t'];
+        if ($age > self::TOKEN_MAX_AGE_SECONDS || $age < -self::TOKEN_GRANULARITY) {
+            return null;
+        }
+
+        return ['q' => $data['q'], 'c' => $data['c'], 'n' => max(0, $data['n'])];
+    }
+
+    /** La signature d'une charge : HMAC de la clé de l'application ({@see AppKeyHmac}), sous un domaine propre au journal. */
+    private static function tokenSignature(string $payload): string
+    {
+        return AppKeyHmac::of('journal-recherche|'.$payload);
     }
 
     /**
@@ -131,23 +236,41 @@ final class SearchJournal
                 return;
             }
 
-            $q = $q === null ? '' : trim($q);
-            if (! self::isJournalisable($q)) {
-                return;
-            }
-            $criteria = self::criteria($criteria);
-            if ($criteria === null) {
-                return;
-            }
-            $normalized = self::normalize($q);
-            if ($normalized === '' && $criteria === []) {
+            $prepared = self::prepare($q, $criteria);
+            if ($prepared === null) {
                 return;
             }
 
-            $this->write($request->ip(), $normalized === '' ? null : $normalized, $criteria, max(0, $total));
+            $this->write($request->ip(), $prepared[0], $prepared[1], max(0, $total));
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * ADR-0088 § 3 — ce qu'une recherche écrirait au journal : la saisie normalisée (`null` si vide) et les critères
+     * canoniques ; `null` si elle n'est pas journalisable (saisie ou critère libre exclu, ou ni saisie ni critère). Le
+     * seul filtre, partagé par l'émission du jeton ({@see self::token()}) et l'écriture directe ({@see self::record()}).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array{0: ?string, 1: array<string, mixed>}|null
+     */
+    private static function prepare(?string $q, array $params): ?array
+    {
+        $q = $q === null ? '' : trim($q);
+        if (! self::isJournalisable($q)) {
+            return null;
+        }
+        $criteria = self::criteria($params);
+        if ($criteria === null) {
+            return null;
+        }
+        $normalized = self::normalize($q);
+        if ($normalized === '' && $criteria === []) {
+            return null;
+        }
+
+        return [$normalized === '' ? null : $normalized, $criteria];
     }
 
     /**

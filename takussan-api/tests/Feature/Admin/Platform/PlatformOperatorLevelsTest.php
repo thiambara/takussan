@@ -9,6 +9,7 @@ use App\Models\Enums\PlatformProfileLevel;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\Membership\MembershipCapabilityResolver;
+use App\Support\Plateforme\ConsoleCourante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\OperateursPlateforme;
 use Tests\TestCase;
@@ -67,7 +68,10 @@ class PlatformOperatorLevelsTest extends TestCase
             }
         }
 
-        $this->assertTrue($resolver->allows($this->operateur(PlatformProfileLevel::SuperAdmin), Capability::CrmViewAll, $agence));
+        // ADR-0144 — le `super_admin` n'a la capacité d'agence que dans la console ; hors d'elle, rien.
+        $superAdmin = $this->operateur(PlatformProfileLevel::SuperAdmin);
+        $this->assertTrue(ConsoleCourante::pendant(fn () => $resolver->allows($superAdmin, Capability::CrmViewAll, $agence)));
+        $this->assertFalse($resolver->allows($superAdmin, Capability::CrmViewAll, $agence));
     }
 
     /** Un `support` qui agirait sur le compte d'un `super_admin` monterait en privilège par lui. */

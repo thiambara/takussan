@@ -1,0 +1,66 @@
+{
+ "ticket": "TCK-3070",
+ "coque": false,
+ "etend": "TCK-3036.json",
+ "produit": {
+  "route": "/super-admin/ai/usages ; /super-admin/system/maintenance",
+  "persona": "console-super-admin (jeton à preuve du second facteur)",
+  "etat": "Le dialogue seul est jugé (zone « dialogue », la page derrière relève de TCK-3078 et TCK-3074). ia a-2 : « Couper… » de « Extraction des annonces du Radar » cliqué ; maintenance a-6 : « Programmer une maintenance », pas 1 à 3 remplis, « Vérifier… » — le récapitulatif s'ouvre, rien n'est confirmé. Téléphone : sans objet, les deux références téléphone ne montrent pas le dialogue (le geste se fait au bureau : « Couper un usage se fait depuis le bureau », « Programmer une maintenance se fait depuis le bureau »).",
+  "defiler": null,
+  "perturber": "ia2.js et m6.js (scripts hors dépôt, rapport de clôture du 2026-12-04)"
+ },
+ "ecrans": [
+  {
+   "page": "console-f13-ia",
+   "approche": "a",
+   "ecran": 2,
+   "nom": "Couper un usage · récapitulatif",
+   "route": "/super-admin/ai/usages",
+   "persona": "console-super-admin (« Couper… » d’un usage actif cliqué)",
+   "references": {
+    "bureau-1440": "references/console-f13-ia/a-2-bureau-1440.json",
+    "bureau-1280": "references/console-f13-ia/a-2-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  },
+  {
+   "page": "console-f13-maintenance",
+   "approche": "a",
+   "ecran": 6,
+   "id": "recapitulatif",
+   "nom": "Récapitulatif de l’effet, puis second facteur",
+   "route": "/super-admin/system/maintenance",
+   "persona": "console-super-admin (« Vérifier… » au pas 3)",
+   "references": {
+    "bureau-1440": "references/console-f13-maintenance/a-6-bureau-1440.json",
+    "bureau-1280": "references/console-f13-maintenance/a-6-bureau-1280.json"
+   },
+   "gele_le": "2026-12-03"
+  }
+ ],
+ "roles": [
+  {
+   "appareil": "desktop",
+   "nom": "dialogue",
+   "maquette": {
+    "boiteDe": "Ce qui va se passer",
+    "min": 250
+   },
+   "produit": {
+    "boiteDe": "Ce qui va se passer",
+    "min": 250
+   }
+  }
+ ],
+ "zones": [
+  {
+   "appareil": "desktop",
+   "nom": "dialogue",
+   "role": "dialogue"
+  }
+ ],
+ "alias": [],
+ "ancres": [],
+ "ignorer": [],
+ "ecarts_acceptes": []
+}

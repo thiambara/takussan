@@ -8,10 +8,12 @@ import {
   TableBody,
   TableCaption,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useFormatteurs, VALEUR_ABSENTE } from '@/lib/format/useFormatteurs';
 import { cn } from '@/lib/utils';
 
 /**
@@ -27,12 +29,11 @@ interface DataTableSort {
   readonly onChange: (next: string) => void;
 }
 
-interface DataTableColumn<Row> {
+interface DataTableColumnCommune {
   /** Identifiant de colonne, unique dans la table. Sert de clé React. */
   readonly id: string;
   /** L'en-tête affiché. Déjà traduit — cf. le docblock d'`EmptyState`. */
   readonly header: ReactNode;
-  readonly cell: (row: Row) => ReactNode;
   /** `end` aligne à droite : c'est la colonne d'actions. */
   readonly align?: 'start' | 'end';
   /** Cache l'en-tête visuellement en le laissant aux lecteurs d'écran (colonne d'actions). */
@@ -55,6 +56,71 @@ interface DataTableColumn<Row> {
    */
   readonly className?: string;
 }
+
+/** La colonne libre : `cell` rend ce qu'elle veut. C'est la forme de toutes les colonnes d'avant TCK-3041. */
+interface DataTableColumnLibre<Row> extends DataTableColumnCommune {
+  readonly kind?: undefined;
+  readonly cell: (row: Row) => ReactNode;
+}
+
+/**
+ * TCK-3041 (ADR-0142, audit 10 § H, décision 7a) — une colonne CHIFFRÉE : la table pose elle-même
+ * l'alignement à droite, la chasse fixe (`tabular-nums`, sur l'en-tête ET la cellule) et le format.
+ *
+ * - `montant` : la forme de `/app`, `montantCourt` (« 1 570 000 F ») dans la devise de la ligne ;
+ *   une autre devise que le franc CFA garde son symbole (TCK-738). « F CFA » en toutes lettres
+ *   n'appartient qu'aux confirmations de geste, jamais à une table.
+ * - `nombre` : comptes, crédits, impressions — séparateur de milliers de la langue, sans suffixe
+ *   (les crédits ne sont pas des montants, ADR-0061).
+ *
+ * Une valeur absente (`null`, `undefined`, chaîne vide ou illisible) rend « — », jamais « 0 F ».
+ * L'ajout est OPT-IN : une colonne `align: 'end'` sans `kind` (la colonne d'actions) n'en reçoit rien.
+ */
+interface DataTableColumnChiffree<Row> extends DataTableColumnCommune {
+  readonly kind: 'montant' | 'nombre';
+  /** La valeur brute : nombre, ou chaîne décimale telle que l'API l'émet (principe 3). */
+  readonly valeur: (row: Row) => number | string | null | undefined;
+  /** `montant` seulement — la devise de la ligne ; XOF par défaut. */
+  readonly devise?: (row: Row) => string | null | undefined;
+  readonly cell?: undefined;
+}
+
+type DataTableColumn<Row> = DataTableColumnLibre<Row> | DataTableColumnChiffree<Row>;
+
+/** `null` / `undefined` / `''` / illisible → absent. `Number(null)` vaudrait 0, et inventerait « 0 F ». */
+function valeurNumerique(brute: number | string | null | undefined): number | null {
+  if (brute === null || brute === undefined) return null;
+  if (typeof brute === 'string' && brute.trim() === '') return null;
+  const n = typeof brute === 'number' ? brute : Number(brute);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Le format vit dans un composant à part, monté seulement pour une colonne chiffrée : `useFormatteurs`
+ * lit la locale next-intl, et la table, elle, ne la demande pas (cf. « Ce qu'elle ne fait pas »).
+ */
+function CelluleChiffree({
+  kind,
+  valeur,
+  devise,
+}: {
+  readonly kind: 'montant' | 'nombre';
+  readonly valeur: number | string | null | undefined;
+  readonly devise: string | null | undefined;
+}) {
+  const fmt = useFormatteurs();
+  const n = valeurNumerique(valeur);
+  if (n === null) return <>{VALEUR_ABSENTE}</>;
+  return <>{kind === 'montant' ? fmt.montantCourt(n, devise ?? undefined) : fmt.nombre(n)}</>;
+}
+
+function contenuDeCellule<Row>(column: DataTableColumn<Row>, row: Row): ReactNode {
+  if (column.kind === undefined) return column.cell(row);
+  return <CelluleChiffree kind={column.kind} valeur={column.valeur(row)} devise={column.devise?.(row)} />;
+}
+
+/** Les classes d'une colonne chiffrée, sur l'en-tête comme sur les cellules. */
+const CHIFFREE = 'text-right tabular-nums whitespace-nowrap';
 
 interface DataTableProps<Row> {
   /**
@@ -101,6 +167,8 @@ interface DataTableProps<Row> {
   /** Classes du cadre extérieur (marges, `col-span`, …). */
   readonly className?: string;
   readonly 'data-testid'?: string;
+  /** TCK-3042 — une rangée de pied (`<tfoot>`), le total d'une liste : des `<TableRow>`/`<TableCell>` de l'appelant. */
+  readonly pied?: ReactNode;
 }
 
 /**
@@ -141,6 +209,7 @@ export function DataTable<Row>({
   carteMobile,
   className,
   'data-testid': dataTestId,
+  pied,
 }: DataTableProps<Row>) {
   // La densité, en un seul endroit. `py` diffère entre les deux, `px` jamais : une table compacte
   // reste alignée sur les autres colonne par colonne.
@@ -148,6 +217,13 @@ export function DataTable<Row>({
   // TCK-2688 — sous la portée `/app`, la cellule de la maquette (`px-3 py-3`) ; l'en-tête garde
   // `py-2.5`. La densité `compact` reste à `py-1.5` partout : aucune maquette ne la dessine.
   const cellPaddingCorps = density === 'compact' ? cellPadding : cn(cellPadding, 'portee-app:py-3');
+  // Passe des briques (2026-12-04) — sous la console, la table de ses maquettes (`Table` / `Ligne` / `Cel` de
+  // `f10-pieces`, 438 en-têtes et 1 800 cellules relevés) : en-tête de 36 px, ligne de 40 px AU MOINS (une hauteur de
+  // `<tr>` est un plancher), sans marge verticale, contenu centré, `px-3 first:pl-4 last:pr-4` — aux deux densités.
+  // Des px fixes (`rem`) : la maquette les écrit en px. Hors de la console, aucune de ces classes ne s'applique.
+  const bordsConsole = 'portee-console:first:pl-4 portee-console:last:pr-4';
+  const enteteConsole = cn(bordsConsole, 'portee-console:h-[2.25rem] portee-console:py-0');
+  const celluleConsole = cn(bordsConsole, 'portee-console:py-0 portee-console:align-middle');
 
   const tableau = (
     <div
@@ -159,15 +235,17 @@ export function DataTable<Row>({
       )}
       data-testid={carteMobile ? undefined : dataTestId}
     >
-      <Table>
+      {/* ADR-0142 (amendement du 2026-12-03) — `text-tableau` : le `text-sm` de `Table` hors de la console, 13 px sous elle. */}
+      <Table className="text-tableau">
         <TableCaption className="sr-only">{caption}</TableCaption>
         <TableHeader
           className={cn(
-            'bg-muted/60 portee-app:bg-muted/40',
+            // Passe des briques (2026-12-04) — sous la console, l'en-tête est sur le blanc de la carte (maquette : aucun fond).
+            'bg-muted/60 portee-app:bg-muted/40 portee-console:bg-card',
             // L'en-tête collant de la portée est OPAQUE : `muted/40` composé sur `--card` (la même
             // couleur rendue), sans quoi les lignes défileraient lisibles sous les libellés.
             stickyHeader &&
-              'sticky top-0 z-10 bg-muted/70 backdrop-blur portee-app:bg-[color-mix(in_srgb,var(--muted)_40%,var(--card))] portee-app:backdrop-blur-none',
+              'sticky top-0 z-10 bg-muted/70 backdrop-blur portee-app:bg-[color-mix(in_srgb,var(--muted)_40%,var(--card))] portee-app:backdrop-blur-none portee-console:bg-card',
           )}
         >
           <TableRow className="hover:bg-transparent">
@@ -176,29 +254,34 @@ export function DataTable<Row>({
                 key={column.id}
                 column={column}
                 sort={sort}
-                padding={cellPadding}
+                padding={cn(cellPadding, enteteConsole)}
               />
             ))}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((row) => (
-            <TableRow key={rowKey(row)} {...(rowProps?.(row) ?? {})}>
+          {rows.map((row) => {
+            const proprietes = rowProps?.(row) ?? {};
+            return (
+            <TableRow key={rowKey(row)} {...proprietes} className={cn('portee-console:h-[2.5rem]', proprietes.className as string | undefined)}>
               {columns.map((column) => (
                 <TableCell
                   key={column.id}
                   className={cn(
                     cellPaddingCorps,
                     'align-top whitespace-normal',
+                    celluleConsole,
                     column.align === 'end' && 'text-right',
+                    column.kind !== undefined && CHIFFREE,
                     column.className,
                   )}
                 >
-                  {column.cell(row)}
+                  {contenuDeCellule(column, row)}
                 </TableCell>
               ))}
             </TableRow>
-          ))}
+            );
+          })}
           {rows.length === 0 && emptyState ? (
             <TableRow className="hover:bg-transparent">
               {/* `p-0` est délibéré : l'état vide apporte son propre padding. Son CADRE, lui, est
@@ -214,6 +297,8 @@ export function DataTable<Row>({
             </TableRow>
           ) : null}
         </TableBody>
+        {/* TCK-3042 — le pied (total), seulement s'il y a des lignes à totaliser. */}
+        {pied && rows.length > 0 ? <TableFooter className="border-t-0 bg-transparent font-normal">{pied}</TableFooter> : null}
       </Table>
     </div>
   );
@@ -270,10 +355,13 @@ function DataTableHeaderCell<Row>({
       aria-sort={sortable ? (descending ? 'descending' : ascending ? 'ascending' : 'none') : undefined}
       className={cn(
         padding,
-        'h-auto text-xs font-semibold uppercase tracking-wide text-muted-foreground',
-        // TCK-2688 — l'en-tête de la maquette : casse normale, graisse 500, sans interlettrage.
-        'portee-app:font-medium portee-app:normal-case portee-app:tracking-normal',
+        // Taille, graisse, casse et interlettrage par les jetons du bloc `portee-de-la-console` (ADR-0142,
+        // amendement du 2026-12-03) : hors portée `text-xs`, 600, capitales, `tracking-wide` (les classes
+        // d'avant) ; sous `/app`, la casse normale, 500, sans interlettrage de sa maquette (TCK-2688) ; sous
+        // la console, 11 px, 600, capitales, 0,05 em.
+        'h-auto text-entete-tableau font-entete-tableau casse-entete-tableau tracking-entete-tableau text-muted-foreground',
         column.align === 'end' && 'text-right',
+        column.kind !== undefined && CHIFFREE,
         column.className,
       )}
     >
@@ -292,7 +380,7 @@ function DataTableHeaderCell<Row>({
           //            `bg-muted/60` sur `--card` (#f7f4ec, le fond RÉEL de cet en-tête) 4,82:1
           //   sombre — `--card` #2a2018 4,83:1 · `--background` #1f1812 5,31:1
           //            `bg-muted/60` sur `--card` (#34281f) 4,32:1
-          className="-mx-1 -my-1 inline-flex items-center gap-1 rounded-sm px-1 py-1 uppercase transition-colors portee-app:normal-case hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="-mx-1 -my-1 inline-flex items-center gap-1 rounded-sm px-1 py-1 casse-entete-tableau transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           aria-label={column.sortLabel}
         >
           {column.header}

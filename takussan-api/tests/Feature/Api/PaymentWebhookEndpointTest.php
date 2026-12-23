@@ -215,7 +215,10 @@ class PaymentWebhookEndpointTest extends ApiTestCase
         $this->assertNull($integration->refresh()->webhook_token_hash);
     }
 
-    /** Lire et régénérer : l'admin de l'agence de l'intégration et le super-admin, personne d'autre. */
+    /**
+     * Lire et régénérer : l'admin de l'agence de l'intégration, personne d'autre. TCK-3090 (ADR-0144) — le
+     * super-admin y est refusé hors console, comme tout compte qui n'est pas admin de l'agence.
+     */
     public function test_only_who_may_update_the_integration_reads_or_rotates_its_url(): void
     {
         $agencyA = Agency::factory()->create();
@@ -240,7 +243,7 @@ class PaymentWebhookEndpointTest extends ApiTestCase
             ->assertJsonPath('data.provider', 'wave');
 
         $this->apiActingAsRole('super_admin');
-        $this->getJson("/api/integrations/{$integration->id}/webhook-endpoint")->assertOk();
+        $this->getJson("/api/integrations/{$integration->id}/webhook-endpoint")->assertForbidden();
     }
 
     /** Une intégration hors paiement n'a pas d'URL à lire ni à régénérer. */

@@ -36,6 +36,7 @@
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
+import { estIgnoreParGit } from '../takussan-web/src/test/ignores-git.mjs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -49,6 +50,8 @@ const SRC = join(RACINE, 'takussan-web/src');
 const EXCEPTIONS = new Map([
   ['components/public/AnonymousLeadDialog.tsx', { compte: 1, motif: 'pot de miel hors écran, sans apparence de champ' }],
   ['components/reports/ReportDialog.tsx', { compte: 1, motif: 'pot de miel hors écran, sans apparence de champ' }],
+  ['components/labo-de-palettes/EditeurDeGraines.tsx', { compte: 1, motif: 'outil de préproduction (TCK-3094) : chrome hors charte, qui ne lit aucun jeton qu’il pilote' }],
+  ['components/labo-de-palettes/OngletCouleurs.tsx', { compte: 1, motif: 'outil de préproduction (TCK-3094, TCK-3095) : chrome hors charte, qui ne lit aucun jeton qu’il pilote' }],
   ['components/search/SearchAutocomplete.tsx', { compte: 1, motif: 'combobox sans bordure : la coque porte le champ, thèmes barre de navigation et page' }],
 ]);
 
@@ -57,6 +60,7 @@ const NATIFS_PERMIS = new Set(['checkbox', 'radio', 'file', 'hidden', 'range', '
 function* fichiers(dossier) {
   for (const entree of readdirSync(dossier, { withFileTypes: true })) {
     const chemin = join(dossier, entree.name);
+    if (estIgnoreParGit(chemin)) continue; // TCK-3093 : ce qu'ignore git n'est pas du dépôt
     if (entree.isDirectory()) {
       if (entree.name === '__tests__' || entree.name === 'node_modules') continue;
       yield* fichiers(chemin);

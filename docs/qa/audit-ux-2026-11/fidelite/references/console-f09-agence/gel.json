@@ -1,0 +1,56 @@
+{
+ "page": "console-f09-agence",
+ "approche": "a",
+ "revue": {
+  "date": "2026-11-11",
+  "citation": "« je valide tout »",
+  "source": "porteur, revue des maquettes téléphone (390, rem 16), bureau 1440 et bureau 1280"
+ },
+ "ecrans": [
+  {
+   "e": 0,
+   "nom": "Super-admin · Aperçu",
+   "sansBureau": null
+  },
+  {
+   "e": 1,
+   "nom": "Bande « À décider » (Keur Immo Mbour)",
+   "sansBureau": null
+  },
+  {
+   "e": 2,
+   "nom": "Abonnement",
+   "sansBureau": null
+  },
+  {
+   "e": 3,
+   "nom": "Dialogue « Changer de plan »",
+   "sansBureau": null
+  },
+  {
+   "e": 4,
+   "nom": "Dialogue « Clore l’abonnement »",
+   "sansBureau": null
+  },
+  {
+   "e": 5,
+   "nom": "Agence suspendue · menu « ⋯ »",
+   "sansBureau": null
+  },
+  {
+   "e": 6,
+   "nom": "Niveau Lecture · Abonnement en consultation",
+   "sansBureau": null
+  },
+  {
+   "e": 7,
+   "nom": "Niveau Support · Équipe",
+   "sansBureau": null
+  },
+  {
+   "e": 8,
+   "nom": "Équipe sans agent",
+   "sansBureau": null
+  }
+ ]
+}

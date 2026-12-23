@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Base\Controller;
+use App\Http\Requests\Api\Admin\IndexIntegrationsRequest;
 use App\Http\Requests\Api\Admin\UpdateIntegrationRequest;
 use App\Models\Integration;
 use App\Services\Admin\IntegrationService;
@@ -13,9 +14,12 @@ class IntegrationController extends Controller
 {
     public function __construct(private readonly IntegrationService $integrations) {}
 
-    public function index(): JsonResponse
+    /**
+     * TCK-3076 — `filter[agency_id]`, `filter[provider]`, `filter[status]` ; `meta: { total, failing }`.
+     */
+    public function index(IndexIntegrationsRequest $request): JsonResponse
     {
-        return $this->json(['data' => $this->integrations->all()]);
+        return $this->json($this->integrations->all($request->filters()));
     }
 
     public function show(Integration $integration): JsonResponse

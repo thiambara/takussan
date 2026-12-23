@@ -2,18 +2,19 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PlatformAbilities } from '@/lib/platform-abilities';
 import { avecGestes } from '@/test/habilitations';
 import { withIntl } from '@/test/intl';
 import type { RadarNatureHistory, RadarObservatory, RadarRankingRow } from '@/types/radar-observatoire';
+import { navigationDeTest } from '@/test/navigation-url';
 import { RadarObservatoire } from '../RadarObservatoire';
 
-/** TCK-2393 (AC7) — l'écran de l'observatoire : deux onglets, colonnes par `fields[]`, filtres envoyés à l'API. */
+// TCK-3068 — l'onglet et les filtres vivent dans l'adresse : une navigation de test dont `router.replace` change la requête.
+vi.mock('next/navigation', async () => {
+  const { moduleNavigation } = await import('@/test/navigation-url');
+  return { ...moduleNavigation, usePathname: () => '/super-admin/radar/observatory' };
+});
 
-const VIEWER: PlatformAbilities = {
-  level: 'viewer',
-  abilities: ['platform.console.access', 'platform.reports.view'],
-};
+/** TCK-2393 (AC7) — l'écran de l'observatoire : deux onglets, colonnes par `fields[]`, filtres envoyés à l'API. */
 
 function annonceur(id: number, partiel: Partial<RadarRankingRow> = {}): RadarRankingRow {
   return {
@@ -64,18 +65,21 @@ const urls = () => fetchMock.mock.calls
   .map(([url]) => new URL(String(url), 'http://localhost'))
   .filter((u) => !u.pathname.endsWith('/radar/dashboard'));
 
-function rendre(gestes?: PlatformAbilities) {
+function rendre() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(withIntl(<QueryClientProvider client={queryClient}>{avecGestes(<RadarObservatoire />, gestes)}</QueryClientProvider>));
+  render(withIntl(<QueryClientProvider client={queryClient}>{avecGestes(<RadarObservatoire />)}</QueryClientProvider>));
   return userEvent.setup();
 }
 
 beforeEach(() => {
+  navigationDeTest.reinitialiser('');
   classement = [];
   historique = HISTORIQUE;
   fetchMock = vi.fn(async (url: string) => {
     const u = new URL(String(url), 'http://localhost');
-    const corps = u.pathname.endsWith('/observatory/advertisers')
+    const corps = u.pathname.endsWith('/radar/dashboard')
+      ? { data: { stages: {}, source_gone_online: 2 } }
+      : u.pathname.endsWith('/observatory/advertisers')
       ? { data: classement, meta: { total: classement.length, per_page: 25, current_page: 1, last_page: 1 } }
       : u.searchParams.get('fields[radar_observatory]') === 'nature_history'
         ? { data: { nature_history: historique }, meta: { confirm_runs: 3 } }
@@ -96,10 +100,13 @@ describe('L’observatoire du Radar (TCK-2393)', () => {
     expect(urls()).toHaveLength(1);
     const appel = urls()[0];
     expect(appel.pathname).toBe('/api/super-admin/radar/observatory/advertisers');
-    expect(appel.searchParams.get('fields[radar_advertisers]')).toBe('id,display_name,phone,nature');
+    // TCK-3068 — le numéro n'est plus affiché ; `user_id` mène au compte (« Voir le compte › »).
+    expect(appel.searchParams.get('fields[radar_advertisers]')).toBe('id,display_name,nature,user_id');
     expect(appel.searchParams.get('sort')).toBe('-listings_count');
     expect(within(rangee).getByText('Annonceur fictif')).toBeInTheDocument();
-    expect(within(rangee).getByText(/Almadies, Mermoz/)).toBeInTheDocument();
+    // TCK-3068 — au-delà de deux quartiers, le premier et « et N autres » (maquette : la ligne tient à 1280).
+    expect(within(rangee).getByText(/^Almadies/)).toBeInTheDocument();
+    expect(within(rangee).getByText('et 4 autres')).toBeInTheDocument();
     expect(within(rangee).getByText('Compte créé')).toBeInTheDocument();
     // Un compte, une nature d'intermédiaire, aucune demande : la piste vers le passage en agence.
     expect(within(rangee).getByText('À proposer : passage en agence')).toBeInTheDocument();
@@ -122,8 +129,10 @@ describe('L’observatoire du Radar (TCK-2393)', () => {
 
     await screen.findByRole('heading', { name: 'Quartiers où Takussan manque d’annonces' });
     const marche = urls().find((u) => u.pathname === '/api/super-admin/radar/observatory' && u.searchParams.get('fields[radar_observatory]') !== 'nature_history')!;
-    expect(marche.searchParams.get('fields[radar_observatory]')).toBe('summary,price_per_m2,time_on_market,supply_gap,natures,gone_sources');
-    expect(screen.getByText('Villa fictive')).toBeInTheDocument();
+    // TCK-3068 (décision 6a) — `gone_sources` quitte le Marché : ni demandée, ni rendue (le renvoi est éprouvé par
+    // `RadarObservatoire.tck-3068.test.tsx`).
+    expect(marche.searchParams.get('fields[radar_observatory]')).toBe('summary,price_per_m2,time_on_market,supply_gap,natures');
+    expect(screen.queryByText('Villa fictive')).not.toBeInTheDocument();
     expect(screen.getByText('75 %')).toBeInTheDocument();
     expect(screen.getByText('12,5 jours')).toBeInTheDocument();
   });
@@ -135,7 +144,6 @@ describe('L’observatoire du Radar (TCK-2393)', () => {
     await utilisateur.click(screen.getByRole('tab', { name: 'Marché' }));
 
     expect(await screen.findByText(/qu’après 3 passages d’affilée qui ont lu toute la liste/)).toBeInTheDocument();
-    expect(screen.getByText(/absente de la liste lue par la collecte, 3 passages de suite/)).toBeInTheDocument();
     expect(screen.queryByText(/deux passages/)).not.toBeInTheDocument();
   });
 
@@ -192,9 +200,6 @@ describe('L’observatoire du Radar (TCK-2393)', () => {
     expect(screen.queryByText('Aucun jour compté sur cette période')).not.toBeInTheDocument();
   });
 
-  it('sans le geste du Radar, un refus et aucun appel', () => {
-    rendre(VIEWER);
-    expect(screen.getByText('Le Radar est réservé aux opérateurs support et super-admin.')).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
+  // TCK-3068 — la garde de l'écran n'est plus DANS le composant : la garde de page de la coque rend « Réservé » avant qu'il
+  // ne monte (`RadarObservatoire.tck-3068.test.tsx`, avec l'ablation).
 });

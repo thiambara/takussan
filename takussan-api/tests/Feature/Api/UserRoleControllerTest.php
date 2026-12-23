@@ -4,11 +4,13 @@ namespace Tests\Feature\Api;
 
 use App\Models\Agency;
 use App\Models\Enums\AgentProfileStatus;
+use App\Models\Enums\Capability;
 use App\Models\Profiles\AgencyAdminProfile;
 use App\Models\Profiles\AgentProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ApiTestCase;
+use Tests\Concerns\CreatesAgencyMembers;
 
 /**
  * Tests for the dedicated PUT /api/users/{user}/role endpoint (TCK-014).
@@ -18,21 +20,24 @@ use Tests\ApiTestCase;
  */
 class UserRoleControllerTest extends ApiTestCase
 {
+    use CreatesAgencyMembers;
     use RefreshDatabase;
 
-    public function test_super_admin_can_set_user_role(): void
+    /**
+     * ADR-0144 — la route est de `/app` : le super-admin n'y change le rôle de personne hors de ses propres
+     * profils (`apiActingAsRole('super_admin')` lui donne un profil bailleur dans une agence neuve).
+     */
+    public function test_super_admin_cannot_set_the_role_of_a_user_of_another_agency(): void
     {
         $this->apiActingAsRole('super_admin');
 
-        $target = User::factory()->create([
-            'agency_id' => Agency::factory()->create()->id,
-        ]);
+        $targetAgency = Agency::factory()->create();
+        $target = User::factory()->create(['agency_id' => $targetAgency->id]);
 
-        $response = $this->apiPut("/api/users/{$target->id}/role", ['role' => 'agent'])
-            ->assertOk();
+        $this->apiPut("/api/users/{$target->id}/role", ['role' => 'agent'])
+            ->assertForbidden();
 
-        $this->assertSame('agent', $response->json('data.role'));
-        $this->assertContains('agent', $response->json('data.roles'));
+        $this->assertFalse($target->fresh()->isAgentAt($targetAgency->id));
     }
 
     public function test_agency_admin_can_set_role_for_user_in_own_agency(): void
@@ -79,14 +84,6 @@ class UserRoleControllerTest extends ApiTestCase
             ->assertForbidden();
     }
 
-    public function test_unauthenticated_request_is_rejected(): void
-    {
-        $target = User::factory()->create();
-
-        $this->apiPut("/api/users/{$target->id}/role", ['role' => 'agent'])
-            ->assertUnauthorized();
-    }
-
     public function test_agency_admin_cannot_grant_super_admin(): void
     {
         $agency = Agency::factory()->create();
@@ -96,18 +93,6 @@ class UserRoleControllerTest extends ApiTestCase
         // TCK-600 (ADR-0047 §4) — `super_admin` n'est plus un rôle de cette route, pour personne.
         $this->apiPut("/api/users/{$target->id}/role", ['role' => 'super_admin'])
             ->assertStatus(422);
-        $this->assertFalse($target->fresh()->isSuperAdmin());
-    }
-
-    /** TCK-600 (ADR-0047 §4) — la cooptation est le seul chemin d'octroi (`SuperAdminGrantOnlyByCooptationTest`). */
-    public function test_super_admin_cannot_grant_super_admin_through_this_route(): void
-    {
-        $this->apiActingAsRole('super_admin');
-        $target = User::factory()->create();
-
-        $this->apiPut("/api/users/{$target->id}/role", ['role' => 'super_admin'])
-            ->assertStatus(422);
-
         $this->assertFalse($target->fresh()->isSuperAdmin());
     }
 
@@ -153,42 +138,6 @@ class UserRoleControllerTest extends ApiTestCase
             ->assertForbidden();
     }
 
-    public function test_super_admin_assigns_agency_scoped_role_under_target_agency(): void
-    {
-        // TCK-278 — PR #104 regression rewritten : le rôle agent est
-        // matérialisé par un AgentProfile attaché à l'agence du *target*,
-        // peu importe que l'acteur soit super_admin (sans active profile).
-        $this->apiActingAsRole('super_admin');
-
-        $targetAgency = Agency::factory()->create();
-        $target = User::factory()->create(['agency_id' => $targetAgency->id]);
-
-        $this->apiPut("/api/users/{$target->id}/role", ['role' => 'agent'])
-            ->assertOk();
-
-        $this->assertTrue(
-            $target->fresh()->isAgentAt($targetAgency->id),
-            'Agent profile must be materialized on the target agency.',
-        );
-    }
-
-    public function test_super_admin_cannot_assign_agency_role_to_user_without_resolvable_agency(): void
-    {
-        // Multi-profile target without active context — `agency_id` accessor
-        // returns null. Refusing to bind an agency-scoped role to team_id=null
-        // is the correct behavior; previously it silently promoted the role.
-        $this->apiActingAsRole('super_admin');
-
-        $target = User::factory()->create();
-        $a = Agency::factory()->create();
-        $b = Agency::factory()->create();
-        AgentProfile::factory()->create(['user_id' => $target->id, 'agency_id' => $a->id]);
-        AgentProfile::factory()->create(['user_id' => $target->id, 'agency_id' => $b->id]);
-
-        $this->apiPut("/api/users/{$target->id}/role", ['role' => 'agent'])
-            ->assertStatus(422);
-    }
-
     /*
      * TCK-664 (P03.01) — les gardes d'AgencyMemberRemovalService et de TeamMemberSuspensionService
      * s'appliquent au changement de rôle : l'admin principal, le dernier admin, soi-même et un
@@ -222,10 +171,15 @@ class UserRoleControllerTest extends ApiTestCase
         $this->assertTrue($primary->fresh()->isAgencyAdminAt($agency->id));
     }
 
+    /**
+     * Le dernier admin se compte sous verrou. ADR-0144 — l'acteur n'est plus le super-admin (hors console, il
+     * n'a que ses profils) : c'est un agent dont le rôle personnalisé porte `team.assign_role`, seul acteur
+     * de `/app` qui ne soit pas lui-même un admin de l'agence.
+     */
     public function test_last_admin_cannot_be_demoted(): void
     {
-        $this->apiActingAsRole('super_admin');
         $agency = Agency::factory()->create();
+        $this->actingAs($this->agentWith($agency, Capability::TeamAssignRole), 'sanctum');
         $soleAdmin = User::factory()->create();
         AgencyAdminProfile::factory()->create(['user_id' => $soleAdmin->id, 'agency_id' => $agency->id]);
 

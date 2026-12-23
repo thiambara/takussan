@@ -732,6 +732,12 @@ export interface SearchResult {
      * les filtres SAUF le sien ; `bedrooms` est cumulé (l'option 3 compte « 3 et plus »).
      */
     facets?: Partial<Record<'contract_type' | 'type' | 'bedrooms' | 'neighborhood', FacetteDeRecherche[]>>;
+    /**
+     * TCK-3019 (ADR-0088 § 8) — le jeton de journal, rendu seulement quand la recherche est
+     * journalisable (page 1, saisie ou critère). Opaque : le navigateur qui affiche la page le
+     * déclare tel quel (`components/search/journal-de-recherche.ts`).
+     */
+    journal?: string;
   };
   search?: BlocDeRecherche;
   /**

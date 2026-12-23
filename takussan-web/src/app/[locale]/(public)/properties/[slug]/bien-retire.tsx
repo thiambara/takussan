@@ -27,6 +27,11 @@ import { AlerteDuBienRetire } from './alerte-du-bien-retire';
  * un 410 n'est pas exprimable depuis une page de l'App Router : les seuls statuts d'interruption sont
  * 404, 403 et 401 (`HTTPAccessErrorStatus`, relu dans
  * `node_modules/next/dist/client/components/http-access-fallback/http-access-fallback.js`, Next 16.3.1).
+ *
+ * TCK-3022 (ADR-0141 § 4) — **après 30 jours hors du public, la MÊME page sort en 410** : c'est
+ * `src/proxy.ts` qui pose le statut (`NextResponse.next({ status: 410 })`) quand `/status` dit
+ * `gone`, et la page se rend sans rien savoir du statut. Rien ne change donc ici : corps, similaires
+ * et `noindex, follow` sont ceux des 30 premiers jours.
  */
 export type EtatRetire = EtatPublicDuBien & { readonly state: 'rented' | 'sold' | 'withdrawn' };
 

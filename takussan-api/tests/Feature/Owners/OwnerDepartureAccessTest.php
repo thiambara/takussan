@@ -17,8 +17,8 @@ use Tests\Concerns\CreatesAgencyMembers;
 
 /**
  * TCK-2753 (ADR-0108 § 7), AC8 — qui fait partir un bailleur : l'administrateur ACTIF de l'agence du
- * profil, sous double authentification, et le super-admin. Jamais un agent, quel que soit son rôle
- * personnalisé : le geste n'est pas une capacité déléguable.
+ * profil, sous double authentification. Ni le super-admin hors de la console (ADR-0144), ni un agent,
+ * quel que soit son rôle personnalisé : le geste n'est pas une capacité déléguable.
  *
  * Hors de l'agence, un profil n'existe pas pour l'appelant (404, comme la fiche — précédent
  * b54b127a6) ; dans l'agence, le refus de la policy est un 403.
@@ -92,12 +92,14 @@ class OwnerDepartureAccessTest extends ApiTestCase
         $this->deleteJson("/api/owners/{$this->profile->id}")->assertOk()->assertJsonPath('data.status', 'inactive');
     }
 
-    public function test_le_super_admin_avec_sa_double_authentification_fait_partir_le_bailleur(): void
+    /** ADR-0144 — hors de la console, le super-admin est hors de l'agence : le profil n'existe pas pour lui. */
+    public function test_le_super_admin_hors_console_ne_fait_pas_partir_le_bailleur(): void
     {
         $this->actingAsRole('super_admin');
 
-        $this->getJson("/api/owners/{$this->profile->id}/departure")->assertOk()->assertJsonPath('data.can_depart', true);
-        $this->deleteJson("/api/owners/{$this->profile->id}")->assertOk()->assertJsonPath('data.status', 'inactive');
+        $this->getJson("/api/owners/{$this->profile->id}/departure")->assertNotFound();
+        $this->deleteJson("/api/owners/{$this->profile->id}")->assertNotFound();
+        $this->assertNotDeparted();
     }
 
     public function test_un_administrateur_suspendu_de_l_agence_est_refuse(): void

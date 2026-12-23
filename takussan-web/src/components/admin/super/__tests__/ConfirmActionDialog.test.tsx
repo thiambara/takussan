@@ -66,6 +66,32 @@ describe('<ConfirmActionDialog>', () => {
     expect(onConfirm).toHaveBeenCalledWith('Plaintes répétées');
   });
 
+  // TCK-3084 — un motif à longueur minimale (la clôture d'un abonnement exige 5 caractères) et un récapitulatif rendu.
+  it('respects `reason.minLength` and renders the `recapitulatif` slot', async () => {
+    const onConfirm = vi.fn();
+    render(withIntl(
+      <ConfirmActionDialog
+        open
+        onOpenChange={() => {}}
+        title="Clore"
+        description="confirm"
+        confirmPhrase="CLORE"
+        confirmLabel="Clore"
+        reason={{ label: 'Motif', minLength: 5 }}
+        recapitulatif={<p>Ce qui s’arrête</p>}
+        onConfirm={onConfirm}
+      />,
+    ));
+    expect(screen.getByText('Ce qui s’arrête')).toBeInTheDocument();
+    const u = userEvent.setup();
+    const submit = screen.getByTestId('confirm-action-submit');
+    await u.type(screen.getByTestId('confirm-action-input'), 'CLORE');
+    await u.type(screen.getByLabelText('Motif'), 'Fin ');
+    expect(submit).toBeDisabled();
+    await u.type(screen.getByLabelText('Motif'), 'x');
+    expect(submit).not.toBeDisabled();
+  });
+
   it('shows the API refusal inside the dialog', () => {
     render(withIntl(
       <ConfirmActionDialog

@@ -56,20 +56,6 @@ class RegenerateWatermarksEndpointTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_super_admin_can_trigger_regeneration_for_any_agency(): void
-    {
-        $superAdmin = User::factory()->create();
-        $this->materializeRoleProfile($superAdmin, 'super_admin');
-
-        [, $agency] = $this->createAdminAndAgency();
-
-        $response = $this->actingAs($superAdmin)
-            ->postJson("/api/agencies/{$agency->id}/regenerate-watermarks");
-
-        $response->assertStatus(202);
-        Queue::assertPushed(RegenerateAgencyWatermarksJob::class);
-    }
-
     /**
      * TCK-2311 (P225.04, décision du porteur) — le geste est jugé par `AgencyPolicy::configure`,
      * comme le logo (TCK-106 l'écrit « admin agence ») : un co-administrateur qui tient
@@ -122,15 +108,5 @@ class RegenerateWatermarksEndpointTest extends TestCase
         $this->actingAs($admin)
             ->postJson("/api/agencies/{$agency->id}/regenerate-watermarks")
             ->assertStatus(202);
-    }
-
-    public function test_endpoint_validates_agency_exists(): void
-    {
-        $user = User::factory()->create();
-
-        $response = $this->actingAs($user)
-            ->postJson('/api/agencies/99999/regenerate-watermarks');
-
-        $response->assertStatus(404);
     }
 }

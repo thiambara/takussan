@@ -197,7 +197,11 @@ class AgencySuspensionTest extends TestCase
             ->assertJsonPath('code', 'agency.not_suspended');
     }
 
-    /** Second chemin : ni `verify` ni `unverify` ne sortent de `suspended` sans motif. */
+    /**
+     * Second chemin : rien d'autre que `reinstate` ne sort de `suspended` sans motif. TCK-3080 — `verify` et
+     * `unverify` n'existent plus (404) ; la décision KYC, seule porte de la vérification, est éprouvée par
+     * `KycWorkflowTest::test_le_kyc_verifie_ne_leve_pas_une_suspension`.
+     */
     public function test_verifier_ou_deverifier_ne_levent_pas_la_suspension(): void
     {
         Notification::fake();
@@ -210,9 +214,7 @@ class AgencySuspensionTest extends TestCase
         $this->agirEnOperateur(PlatformProfileLevel::SuperAdmin);
 
         foreach (['verify', 'unverify'] as $geste) {
-            $this->postJson("/api/admin/agencies/{$this->agence->id}/{$geste}")
-                ->assertStatus(422)
-                ->assertJsonPath('code', 'agency.reinstate_first');
+            $this->postJson("/api/admin/agencies/{$this->agence->id}/{$geste}")->assertNotFound();
         }
 
         $this->assertSame(AgencyStatus::Suspended, $this->agence->fresh()->status);

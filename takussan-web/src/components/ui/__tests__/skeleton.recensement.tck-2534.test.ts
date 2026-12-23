@@ -61,10 +61,12 @@ describe('Skeleton — recensement de la console (TCK-2534)', () => {
     expect(fautifs).toEqual([]);
   });
 
-  it('`--skeleton` n’est posée que par la coque super-admin — ni AppShell, ni le site public, ni une feuille de style', () => {
+  // TCK-3036 — la coque de la console ne la pose plus non plus : son contenu est sur `background` (comme `/app`), où le
+  // repli `--muted` se distingue. Le branchement de la primitive reste, pour une surface `muted` qui en aurait besoin.
+  it('`--skeleton` n’est posée par aucune coque — ni la console, ni AppShell, ni le site public, ni une feuille de style', () => {
     const poseurs = fichiers(SRC)
       .filter((f) => /--skeleton\s*:/.test(sansCommentaires(readFileSync(f, 'utf8'))))
       .map(rel);
-    expect(poseurs).toEqual(['src/components/layout/SuperAdminShell.tsx']);
+    expect(poseurs).toEqual([]);
   });
 });

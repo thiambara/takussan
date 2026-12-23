@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { createTranslator } from 'next-intl';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import wo from '@/messages/wo.json';
 import { formatteursPour } from '@/lib/format/useFormatteurs';
 import type { RadarTargetCriteria } from '@/types/radar';
 import { ERREURS_CIBLES_RADAR } from '../../codes-radar';
-import { BROUILLON_VIDE, CLES_DE_CRITERE, critereDuChamp, criteresDe, memesCriteres, morceauxDuResume, nombreSaisi } from '../criteres';
+import { BROUILLON_VIDE, CLES_DE_CRITERE, critereDuChamp, criteresDe, memesCriteres, morceauxDuResume, nombreSaisi, nomDerive } from '../criteres';
 
 const VIDES: RadarTargetCriteria = criteresDe(BROUILLON_VIDE);
 
@@ -87,5 +88,55 @@ describe('Les critères d\'une cible (TCK-2469)', () => {
     const cibles = messages.superAdmin.pages.radar.targets;
     for (const cle of Object.values(ERREURS_CIBLES_RADAR)) expect((cibles.errors as Record<string, string>)[cle], cle).toBeTruthy();
     for (const cle of CLES_DE_CRITERE) expect((cibles.fields as Record<string, string>)[cle], cle).toBeTruthy();
+  });
+});
+
+/**
+ * TCK-3067 (lot fidélité 5, option b de la session) — le nom d'une cible créée, dérivé de ses critères dans la forme des
+ * noms de la liste des cibles de la maquette (« Villas à vendre aux Almadies », « Studios meublés au Plateau »), les lieux
+ * après « · ». Traducteur réel (`createTranslator`) : l'accord de « meublé » passe par un `select` ICU.
+ */
+describe('Le nom dérivé d’une cible (TCK-3067, lot fidélité 5)', () => {
+  const outilsDe = (locale: 'fr' | 'en') => {
+    const messages = locale === 'fr' ? fr : en;
+    return {
+      t: createTranslator({ locale, messages, namespace: 'superAdmin.pages.radar.targets' }) as unknown as (cle: string, valeurs?: Record<string, string | number>) => string,
+      tTypes: createTranslator({ locale, messages, namespace: 'property.types' }) as unknown as (cle: string) => string,
+      tSites: createTranslator({ locale, messages, namespace: 'superAdmin.pages.radar.sites' }) as unknown as (cle: string) => string,
+      fmt: formatteursPour(locale),
+      locale,
+    };
+  };
+  const nom = (c: Partial<RadarTargetCriteria>, locale: 'fr' | 'en' = 'fr') => nomDerive({ ...VIDES, ...c }, outilsDe(locale));
+  const quartier = (name: string) => ({ name, city: 'Dakar' });
+
+  it('la forme des noms de la maquette : types au pluriel, meublé accordé, transaction, puis les lieux', () => {
+    expect(nom({ types: ['villa'], contract: 'sale', neighborhoods: [quartier('Almadies')] })).toBe('Villas à vendre · Almadies');
+    expect(nom({ types: ['studio'], furnished: true, contract: 'rent', neighborhoods: [quartier('Plateau')] })).toBe('Studios meublés à louer · Plateau');
+    expect(nom({ types: ['house', 'villa'], furnished: false })).toBe('Maisons et villas non meublées');
+    expect(nom({ types: ['apartment', 'house'], contract: 'rent', neighborhoods: [quartier('Mermoz'), quartier('Sacré-Cœur')] }))
+      .toBe('Appartements et maisons à louer · Mermoz et Sacré-Cœur');
+  });
+
+  it('les villes quand il n’y a pas de quartier ; « Biens » quand il n’y a pas de type', () => {
+    expect(nom({ types: ['land'], cities: ['Dakar'] })).toBe('Terrains · Dakar');
+    expect(nom({ contract: 'rent', cities: ['Thiès', 'Mbour'] })).toBe('Biens à louer · Thiès et Mbour');
+  });
+
+  it('sans type, transaction, meublé ni lieu : l’aperçu, avec sa capitale ; sans critère : rien', () => {
+    expect(nom({ price_max: 500_000 })).toBe(morceauxDuResume({ ...VIDES, price_max: 500_000 }, outilsDe('fr')).join(' · ').replace(/^./, (c) => c.toUpperCase()));
+    expect(nom({})).toBe('');
+  });
+
+  it('120 caractères au plus, la coupe marquée', () => {
+    const long = nom({ types: ['apartment'], neighborhoods: Array.from({ length: 20 }, (_, i) => quartier(`Quartier au très long nom ${i}`)) });
+    // 120 au plus : la coupe tombe à 119 caractères, sans l'espace qui la précéderait, puis « … ».
+    expect(long.length).toBeLessThanOrEqual(120);
+    expect(long.length).toBeGreaterThanOrEqual(118);
+    expect(long.endsWith('…')).toBe(true);
+  });
+
+  it('en anglais, l’ordre de la langue', () => {
+    expect(nom({ types: ['villa'], furnished: true, contract: 'rent', neighborhoods: [quartier('Ngor')] }, 'en')).toBe('Furnished villas to rent · Ngor');
   });
 });

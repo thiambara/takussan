@@ -31,12 +31,14 @@ class MapPublicPropertyRequest extends SearchPublicPropertyRequest
      * - `seed_hour` : l'heure de graine de la rotation des emplacements (TCK-1008) ;
      * - `published_after` : le compte des biens nouveaux d'une recherche récente (TCK-2496), un compte de liste ;
      * - `agency`, `agent`, `facets` : la recherche dans les biens d'une fiche d'agence ou d'agent et ses comptes par
-     *   option (TCK-2517) — une liste ; la carte (SQL, `FiltresDeLaCarte`) ne les applique pas.
+     *   option (TCK-2517) — une liste ; la carte (SQL, `FiltresDeLaCarte`) ne les applique pas ;
+     * - `place_city`, `place_neighborhood`, `place_contract` : les annonces d'une page de lieu `/places/…` (TCK-3028),
+     *   filtrées comme son compteur ; la page de lieu n'a pas de carte.
      *
      * ⚠ Miroir de `CLES_PROPRES_A_LA_LISTE` dans `takussan-web/src/lib/recherche-publique.ts` :
      * `search-filters.parity.test.ts` compare les deux listes.
      */
-    public const CLES_PROPRES_A_LA_LISTE = ['q', 'search', 'sort', 'page', 'per_page', 'lat_min', 'lat_max', 'lng_min', 'lng_max', 'placements', 'seed_hour', 'published_after', 'agency', 'agent', 'facets'];
+    public const CLES_PROPRES_A_LA_LISTE = ['q', 'search', 'sort', 'page', 'per_page', 'lat_min', 'lat_max', 'lng_min', 'lng_max', 'placements', 'seed_hour', 'published_after', 'agency', 'agent', 'facets', 'place_city', 'place_neighborhood', 'place_contract'];
 
     /** @return array<string, mixed> */
     public function rules(): array

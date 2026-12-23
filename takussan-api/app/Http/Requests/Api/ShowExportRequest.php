@@ -80,7 +80,7 @@ class ShowExportRequest extends BaseFormRequest
     {
         abort_code_unless(isset(self::CAPABILITY[$entity]), 404, 'export.entity_unknown', ['entity' => $entity]);
 
-        if ($user->isSuperAdmin()) {
+        if ($user->agitEnConsole()) {
             return false;
         }
 

@@ -7,6 +7,7 @@ import {
   DASHBOARD_PROPERTY_FIELDS,
 } from '../properties-server';
 import { ADMIN_PROPERTY_FIELDS } from '../super-admin';
+import { CATALOGUE_FIELDS } from '../catalogue-des-biens'; // TCK-3053
 import { CONVERSATION_PROPERTY_FIELDS } from '../conversations';
 
 /**
@@ -161,10 +162,10 @@ const APPELANTS: readonly Appelant[] = [
   // TCK-1067 (P60.03) — `fetchDashboardProperty` n'envoie plus de `fields[properties]` : un `show`
   // rend la ressource de détail entière, il n'y a plus de liste demandée à confronter.
   {
-    nom: 'fetchAdminProperties / fetchAdminAgencyProperties → ADMIN_PROPERTY_FIELDS',
+    // TCK-3053 — `SuperAdminPropertiesTable` est retirée : `agency-detail` est le seul lecteur.
+    nom: 'fetchAdminAgencyProperties → ADMIN_PROPERTY_FIELDS',
     demande: ADMIN_PROPERTY_FIELDS,
     consommateurs: [
-      ['src/components/admin/super/SuperAdminPropertiesTable.tsx', ['row']],
       ['src/components/admin/super/agency-detail.tsx', ['property']],
     ],
     // Pas de `main_photo_url` : mesuré le 2026-08-21, ce tableau n'a AUCUNE vignette
@@ -173,7 +174,20 @@ const APPELANTS: readonly Appelant[] = [
     // TCK-351 — `status_label` en est sorti : l'API ne l'émet plus, le statut se lit par son code.
     inconditionnelles: ['location', 'agency'],
     horsQueryFields: [],
-    minColonnesLues: 13,
+    // TCK-3053 — 6 (13 avant) : seul `agency-detail` lit encore cette liste.
+    minColonnesLues: 6,
+  },
+  // TCK-3053 — le catalogue de la console (`/api/admin/properties`, `PropertyCatalogResource`) : mêmes
+  // colonnes demandables (`Property::$queryFields`) ; `location`, `agency` et `trust` y sont servies
+  // inconditionnellement (`trust` n'existe pas dans `PropertyResource`, la garde l'ignore). `main_photo_url` (vignette
+  // du téléphone) n'est pas une colonne demandable : elle vient de `include=mainPhoto`, que l'appelant passe toujours.
+  {
+    nom: 'fetchCatalogueDesBiens → CATALOGUE_FIELDS',
+    demande: CATALOGUE_FIELDS,
+    consommateurs: [['src/components/admin/super/biens/CatalogueDesBiens.tsx', ['b']]],
+    inconditionnelles: ['location', 'agency', 'main_photo_url'],
+    horsQueryFields: [],
+    minColonnesLues: 11,
   },
   {
     nom: 'useConversations / useConversation → CONVERSATION_PROPERTY_FIELDS',

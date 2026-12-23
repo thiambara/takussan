@@ -1,0 +1,63 @@
+{
+ "meta": {
+  "outil": "takussan-web/scripts/fidelite",
+  "version": 1,
+  "date": "2026-12-03T11:12:09.750Z",
+  "duree_ms": 30496,
+  "commit": "1bac76cb2dc8",
+  "base": "http://localhost:3001",
+  "via": "cadre",
+  "gel": {
+   "date": "2026-12-03",
+   "revue": "2026-11-11 — « je valide tout »"
+  }
+ },
+ "source": {
+  "type": "maquette",
+  "page": "console-f13-journal",
+  "approche": "a",
+  "ecran": 5,
+  "nom": "Lecture en échec"
+ },
+ "appareil": "telephone",
+ "W": 390,
+ "H": 844,
+ "DPR": 2,
+ "rem": 16,
+ "spacingPx": 4,
+ "densite": 1,
+ "noeuds": [
+  {"id":0,"type":"boite","dans":[],"cle":"Journal d’audit CONSOLE Momentanément indisponible Le journal n’a pas pu être lu","tag":"div","r":{"x":0,"y":0,"w":390,"h":844},"slot":null,"fid":null,"fond":[252,249,243,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[0,0,0,0],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"id":1,"type":"boite","dans":[0],"cle":"","tag":"div","r":{"x":0,"y":0,"w":390,"h":4},"slot":null,"fid":null,"fond":[168,83,50,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[0,0,0,0],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"id":2,"type":"boite","dans":[0],"cle":"Journal d’audit CONSOLE","tag":"header","r":{"x":0,"y":4,"w":390,"h":56},"slot":null,"fid":null,"fond":[252,249,243,1],"bords":[0,0,1,0],"couleurBord":[235,229,214,0.7],"rayon":[0,0,0,0],"ombre":null,"marges":[0,4,0,16],"ecart":4},
+  {"type":"texte","cle":"Journal d’audit","tag":"h1","r":{"x":16,"y":16.5,"w":133.1,"h":30},"dans":[2,0],"police":"bricolageExt","taille":20,"graisse":600,"interligne":30,"espacement":-0.4,"couleur":[31,24,18,1],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"Console","tag":"span","r":{"x":157.1,"y":22.5,"w":69.8,"h":18},"dans":[2,0,5],"police":"dmSansExt","taille":10,"graisse":600,"interligne":10,"espacement":1.2,"couleur":[168,83,50,1],"casse":"uppercase","chiffres":"normal"},
+  {"id":5,"type":"boite","dans":[2,0],"cle":"CONSOLE","tag":"span","r":{"x":157.1,"y":22.5,"w":69.8,"h":18},"slot":null,"fid":null,"fond":null,"bords":[1,1,1,1],"couleurBord":[169,83,49,0.35],"rayon":[4,4,4,4],"ombre":null,"marges":[0,6,0,6],"ecart":0},
+  {"type":"icone","cle":"lucide-search","r":{"x":306,"y":21.5,"w":20,"h":20},"dans":[2,0],"couleur":[31,24,17,0.8],"trait":"1.75px","texteParent":""},
+  {"type":"icone","cle":"lucide-ellipsis","r":{"x":354,"y":21.5,"w":20,"h":20},"dans":[2,0],"couleur":[31,24,17,0.8],"trait":"2px","texteParent":""},
+  {"id":8,"type":"boite","dans":[0],"cle":"Momentanément indisponible Le journal n’a pas pu être lu. Réessayer","tag":"div","r":{"x":16,"y":76,"w":358,"h":264},"slot":null,"fid":null,"fond":[241,235,223,0.5],"bords":[1,1,1,1],"couleurBord":[235,229,213,1],"rayon":[14,14,14,14],"ombre":null,"marges":[56,24,56,24],"ecart":0},
+  {"id":9,"type":"boite","dans":[8,0],"cle":"","tag":"span","r":{"x":173,"y":133,"w":44,"h":44},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[33554400,33554400,33554400,33554400],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"type":"icone","cle":"lucide-cloud-off","r":{"x":185,"y":145,"w":20,"h":20},"dans":[9,8,0],"couleur":[110,101,90,1],"trait":"1.75px","texteParent":""},
+  {"type":"texte","cle":"Momentanément indisponible","tag":"p","r":{"x":86.3,"y":189,"w":217.4,"h":22.5},"dans":[8,0],"police":"dmSansExt","taille":15,"graisse":600,"interligne":22.5,"espacement":0,"couleur":[31,24,18,1],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"Le journal n’a pas pu être lu.","tag":"p","r":{"x":111.5,"y":215.5,"w":167,"h":19.5},"dans":[8,0],"police":"dmSansExt","taille":13,"graisse":400,"interligne":19.5,"espacement":0,"couleur":[110,101,90,1],"casse":"none","chiffres":"normal"},
+  {"type":"texte","cle":"Réessayer","tag":"span","r":{"x":140.9,"y":251,"w":108.2,"h":32},"dans":[8,0,14],"police":"dmSansExt","taille":13,"graisse":500,"interligne":19.5,"espacement":0,"couleur":[31,24,18,1],"casse":"none","chiffres":"normal"},
+  {"id":14,"type":"boite","dans":[8,0],"cle":"Réessayer","tag":"span","r":{"x":140.9,"y":251,"w":108.2,"h":32},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[1,1,1,1],"couleurBord":[235,229,213,1],"rayon":[8,8,8,8],"ombre":null,"marges":[0,12,0,12],"ecart":6},
+  {"type":"icone","cle":"lucide-rotate-cw","r":{"x":153.9,"y":260,"w":14,"h":14},"dans":[14,8,0],"couleur":[31,24,18,1],"trait":"2px","texteParent":"Réessayer"},
+  {"id":16,"type":"boite","dans":[0],"cle":"Accueil 99+ Modération 1 KYC Santé Menu","tag":"nav","r":{"x":0,"y":780,"w":390,"h":64},"slot":null,"fid":null,"fond":[255,255,255,1],"bords":[1,0,0,0],"couleurBord":[235,229,213,1],"rayon":[0,0,0,0],"ombre":null,"marges":[0,0,0,0],"ecart":0},
+  {"type":"icone","cle":"lucide-house","r":{"x":29,"y":792.3,"w":20,"h":20},"dans":[16,0],"couleur":[110,101,90,1],"trait":"1.75px","texteParent":""},
+  {"type":"texte","cle":"Accueil","tag":"span","r":{"x":20.4,"y":816.3,"w":37.3,"h":16.5},"dans":[16,0],"police":"dmSansExt","taille":11,"graisse":400,"interligne":16.5,"espacement":0,"couleur":[110,101,90,1],"casse":"none","chiffres":"normal"},
+  {"type":"icone","cle":"lucide-shield-alert","r":{"x":107,"y":792.3,"w":20,"h":20},"dans":[16,0],"couleur":[110,101,90,1],"trait":"1.75px","texteParent":"99+"},
+  {"type":"texte","cle":"99+","tag":"span","r":{"x":112.6,"y":786.3,"w":26.4,"h":16},"dans":[16,0,21],"police":"dmSansExt","taille":10,"graisse":600,"interligne":10,"espacement":0,"couleur":[252,249,243,1],"casse":"none","chiffres":"tabular-nums"},
+  {"id":21,"type":"boite","dans":[16,0],"cle":"99+","tag":"span","r":{"x":112.6,"y":786.3,"w":26.4,"h":16},"slot":null,"fid":null,"fond":[168,83,50,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[33554400,33554400,33554400,33554400],"ombre":"rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255, 255) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px","marges":[0,4,0,4],"ecart":0},
+  {"type":"texte","cle":"Modération","tag":"span","r":{"x":87.7,"y":816.3,"w":58.6,"h":16.5},"dans":[16,0],"police":"dmSansExt","taille":11,"graisse":400,"interligne":16.5,"espacement":0,"couleur":[110,101,90,1],"casse":"none","chiffres":"normal"},
+  {"type":"icone","cle":"lucide-id-card","r":{"x":185,"y":792.3,"w":20,"h":20},"dans":[16,0],"couleur":[110,101,90,1],"trait":"1.75px","texteParent":"1"},
+  {"type":"texte","cle":"1","tag":"span","r":{"x":201,"y":786.3,"w":16,"h":16},"dans":[16,0,25],"police":"dmSansExt","taille":10,"graisse":600,"interligne":10,"espacement":0,"couleur":[252,249,243,1],"casse":"none","chiffres":"tabular-nums"},
+  {"id":25,"type":"boite","dans":[16,0],"cle":"1","tag":"span","r":{"x":201,"y":786.3,"w":16,"h":16},"slot":null,"fid":null,"fond":[168,83,50,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[33554400,33554400,33554400,33554400],"ombre":"rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255, 255) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px","marges":[0,4,0,4],"ecart":0},
+  {"type":"texte","cle":"KYC","tag":"span","r":{"x":184.9,"y":816.3,"w":20.2,"h":16.5},"dans":[16,0],"police":"dmSansExt","taille":11,"graisse":400,"interligne":16.5,"espacement":0,"couleur":[110,101,90,1],"casse":"none","chiffres":"normal"},
+  {"type":"icone","cle":"lucide-activity","r":{"x":263,"y":792.3,"w":20,"h":20},"dans":[16,0],"couleur":[110,101,90,1],"trait":"1.75px","texteParent":""},
+  {"id":28,"type":"boite","dans":[16,0],"cle":"Service dégradé","tag":"span","r":{"x":277,"y":790.3,"w":10,"h":10},"slot":null,"fid":null,"fond":[183,1,16,1],"bords":[0,0,0,0],"couleurBord":null,"rayon":[33554400,33554400,33554400,33554400],"ombre":"rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255, 255) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px","marges":[0,0,0,0],"ecart":0},
+  {"type":"texte","cle":"Santé","tag":"span","r":{"x":258.5,"y":816.3,"w":29.1,"h":16.5},"dans":[16,0],"police":"dmSansExt","taille":11,"graisse":400,"interligne":16.5,"espacement":0,"couleur":[110,101,90,1],"casse":"none","chiffres":"normal"},
+  {"type":"icone","cle":"lucide-menu","r":{"x":341,"y":792.3,"w":20,"h":20},"dans":[16,0],"couleur":[168,83,50,1],"trait":"1.75px","texteParent":""},
+  {"type":"texte","cle":"Menu","tag":"span","r":{"x":336.3,"y":816.3,"w":29.4,"h":16.5},"dans":[16,0],"police":"dmSansExt","taille":11,"graisse":600,"interligne":16.5,"espacement":0,"couleur":[31,24,18,1],"casse":"none","chiffres":"normal"}
+ ]
+}

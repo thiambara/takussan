@@ -1,0 +1,59 @@
+{
+  "ticket": "TCK-3037",
+  "coque": false,
+  "ecrans": [
+    {
+      "page": "console-entree",
+      "approche": "a",
+      "ecran": 2,
+      "nom": "Page réservée (Support sur Reversements)",
+      "references": {
+        "telephone": "references/console-entree/a-2-telephone.json",
+        "bureau-1440": "references/console-entree/a-2-bureau-1440.json"
+      },
+      "gele_le": "2026-12-03"
+    }
+  ],
+  "produit": {
+    "route": "/super-admin/payouts",
+    "persona": "console-support",
+    "etat": "Opérateur `support` (support@audit.takussan.sn) dont le jeton porte la preuve du second facteur (`SessionTokenIssuer::issue(…, twoFactorJustVerified: true)`, posé dans le fichier de jetons de l’outil) : `/super-admin/payouts` exige le geste `super_admin`, la garde serveur rend « Réservé » avant toute lecture.",
+    "defiler": null,
+    "perturber": null
+  },
+  "roles": [],
+  "zones": [],
+  "alias": {},
+  "ancres": [],
+  "ignorer": [],
+  "ecarts_acceptes": [
+    {
+      "ecran": "a-2-*",
+      "element": "coque (en-tête du téléphone titré « Reversements », barre d’onglets du bas, barre du haut et barre latérale du bureau, bouton « Messagerie »)",
+      "propriete": "absent / présent / position",
+      "exception": "technique",
+      "motif": "Hors comparaison tant que TCK-3036 (la coque claire) n’est pas fusionné (AC-F2). Au bureau, l’état « Réservé » entier est décalé d’un bloc (x −24,8, y +78,8) par la barre du haut et la largeur de la barre latérale de la coque actuelle ; les écarts entre ses éléments sont nuls. Les ancres « Reversements » (titre d’en-tête) et « Support » (nom de l’opérateur de la barre) s’apparient à la coque."
+    },
+    {
+      "ecran": "a-2-telephone",
+      "element": "fond de la pastille à cadenas",
+      "propriete": "pixels",
+      "exception": "technique",
+      "motif": "La pastille porte le jeton de la maquette (`bg-muted`, rgb(241,236,224)) ; la zone de contenu de la coque actuelle est elle-même `bg-muted`, la pastille s’y fond. Elle réapparaît avec la coque claire de TCK-3036 (fond Lin)."
+    },
+    {
+      "ecran": "a-2-telephone",
+      "element": "« Retour à l’accueil »",
+      "propriete": "hauteur 32 → 40",
+      "exception": "accessibilité mesurée",
+      "motif": "Plancher tactile de 40 px du bouton du système de dessin (`plancher-tactile-10`) au téléphone ; 32 px au bureau, conforme."
+    },
+    {
+      "ecran": "a-2-*",
+      "element": "« Retour à l’accueil »",
+      "propriete": "bordure 0 → 1 px (largeur +2)",
+      "exception": "technique",
+      "motif": "Bordure transparente de toutes les variantes de `Button` (même boîte quelle que soit la variante) ; invisible."
+    }
+  ]
+}

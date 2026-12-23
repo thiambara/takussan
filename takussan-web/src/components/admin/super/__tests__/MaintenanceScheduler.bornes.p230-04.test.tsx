@@ -4,44 +4,47 @@
  * l'instant présent, la fin le début choisi, à défaut l'instant présent. La primitive ne grise que
  * des JOURS (`date-time-picker.tsx`) : la minute en cours reste choisissable, et c'est le reste de
  * la piste.
+ *
+ * TCK-3074 — les champs vivent désormais dans la première étape de l'assistant (« Quand ») ; le test passe au harnais.
  */
 process.env.TZ = 'Africa/Dakar';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MaintenanceStatus } from '@/types/super-admin';
-import { withIntl } from '@/test/intl';
-import { MaintenanceScheduler } from '../maintenance';
 
-vi.mock('@/lib/queries/super-admin', () => ({
-  cancelMaintenance: vi.fn(),
-  scheduleMaintenance: vi.fn(),
-}));
+import { PLATFORM_ABILITIES } from '@/lib/platform-abilities';
+import { doublerLApi } from '@/test/api-simulee';
+import { rendre } from '@/test/rendu';
 
-const sansFenetre: MaintenanceStatus = {
-  active: false,
-  show_banner: false,
-  window: null,
-  generated_at: '2026-10-25T10:00:00.000Z',
-};
+import { MaintenanceConsole } from '../maintenance';
 
-function monter() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(withIntl(
-    <QueryClientProvider client={queryClient}>
-      <MaintenanceScheduler status={sansFenetre} />
-    </QueryClientProvider>,
-  ));
+vi.mock('next/navigation', async () => {
+  const { moduleNavigation } = await import('@/test/navigation-url');
+  return { ...moduleNavigation, usePathname: () => '/super-admin/system/maintenance' };
+});
+
+const api = doublerLApi();
+
+async function monter(user: ReturnType<typeof userEvent.setup>) {
+  api.sur('GET', '/api/admin/maintenance', {
+    data: { active: false, show_banner: false, window: null, generated_at: '2026-10-25T10:00:00+00:00', current: null, history: [] },
+  });
+  rendre(<MaintenanceConsole />, {
+    compte: { utilisateur: { id: 1, roles: ['super_admin'] } },
+    gestes: { level: 'super_admin', abilities: [...PLATFORM_ABILITIES] },
+  });
+  await user.click(await screen.findByRole('button', { name: 'Programmer une maintenance' }));
+  await screen.findByTestId('assistant-maintenance');
 }
 
 async function ouvrir(user: ReturnType<typeof userEvent.setup>, id: string): Promise<HTMLElement> {
   await user.click(document.getElementById(id) as HTMLElement);
-  return screen.findByRole('dialog');
+  const dialogues = await screen.findAllByRole('dialog');
+  return dialogues[dialogues.length - 1];
 }
 
-describe('MaintenanceScheduler — bornes de la fenêtre (P230.04)', () => {
+describe('MaintenanceConsole — bornes de la fenêtre (P230.04)', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date('2026-10-25T10:00:00Z'));
@@ -52,7 +55,7 @@ describe('MaintenanceScheduler — bornes de la fenêtre (P230.04)', () => {
 
   it('la veille est grisée dans le début et dans la fin', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    monter();
+    await monter(user);
 
     const debut = await ouvrir(user, 'maintenance-start');
     expect(within(debut).getByRole('button', { name: /24 octobre 2026/i })).toBeDisabled();
@@ -66,7 +69,7 @@ describe('MaintenanceScheduler — bornes de la fenêtre (P230.04)', () => {
 
   it('la fin commence au jour du début choisi', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    monter();
+    await monter(user);
 
     const debut = await ouvrir(user, 'maintenance-start');
     await user.click(within(debut).getByRole('button', { name: /28 octobre 2026/i }));
