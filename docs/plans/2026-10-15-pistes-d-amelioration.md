@@ -3874,7 +3874,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le lien de partage d'un document supprimé rend une erreur 500, et la page du destinataire propose de réessayer
 - Réf : P260.02
-- Statut : retenu · autonome
+- Statut : fait · TCK-3146
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Http/Controllers/Api/DocumentShareLinkController.php:71-111`, `takussan-api/app/Services/Model/DocumentShareLinkService.php:35-67`, `takussan-web/src/components/share/ShareReception.tsx:31-37,175-190`
 - Constat :
@@ -3884,6 +3884,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis requêtes HTTP de test.
 - Piste : rendre 410 quand le document n'existe plus, comme un lien révoqué ; la page sait déjà le dire. Test : lien, suppression, `show` et `download` → 410.
 - Mesure (2026-12-23, 822e27c89, mesureur) : relu `DocumentShareLinkService::validate`, le contrôleur et `ShareReception` ; test temporaire (retiré, base de test, disque simulé, charge 5 sur 8 cœurs) → lien 200, `DELETE` du document 204, puis lecture 500 « Server Error », téléchargement 500, `revoked_at` nul. La page de réception n'a pas été jouée : lu, 410 mène à « Ce lien n'est plus valide », tout autre code à une erreur avec reprise. Classement : A1, le contrat existe des deux côtés (410 pour un lien qui ne vaut plus, `DocumentShareLinkTest` pour l'expiré et le révoqué, et la page qui le lit) ; ni texte ni écran neuf.
+- Mesure (2026-12-23, 9c00a83b7, implementeur) : test écrit d'abord : document supprimé, lecture du lien 500 → `validate` rend 410 `share_link.revoked` quand le document n'existe plus, à la lecture et au téléchargement, et avant la demande de mot de passe. `DocumentShareLinkTest`, `DocumentShareLinkDownloadTest` et `DocumentShareLinkPasswordTransportTest` : 30 verts ; contrôle retiré : 500 ; contrôle placé après le mot de passe : 401 pour le lien protégé. Page de réception inchangée, non rejouée dans un navigateur.
 
 ### Un compte effacé laisse « Mes pièces » intactes, et son lien de partage sert encore sa carte d'identité sous son nom
 - Réf : P260.03
