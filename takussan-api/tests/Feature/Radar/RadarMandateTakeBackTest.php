@@ -568,6 +568,60 @@ class RadarMandateTakeBackTest extends TestCase
         $this->assertSame(2, Property::query()->whereIn('id', $this->biens)->public()->count());
     }
 
+    /** L'agence du titulaire, ouverte en libre-service et jamais vérifiée (ADR-0125 § 5) : active, mais sans bien en ligne. */
+    private function agenceJamaisVerifiee(): User
+    {
+        $titulaire = User::factory()->create(['phone' => self::NUMERO_ANNONCEUR, 'phone_verified_at' => now()]);
+        $agence = Agency::factory()->create(['primary_admin_id' => $titulaire->id]);
+        $agence->forceFill(['self_opened_at' => now(), 'is_verified' => false, 'verified_at' => null])->save();
+
+        return $titulaire;
+    }
+
+    /** TCK-3193 (P265.04) — la reprise serait refusée après le code : elle l'est avant le SMS, au seul titulaire connecté. */
+    public function test_une_agence_pas_encore_verifiee_refuse_la_reprise_avant_le_sms(): void
+    {
+        Sanctum::actingAs($this->agenceJamaisVerifiee());
+        $this->lire()->assertOk()->assertJsonPath('data.account.space_unverified', true)->assertJsonPath('data.account.space_unavailable', false);
+
+        $this->demanderLeCode()->assertStatus(409)->assertJsonPath('code', 'radar.claim.space_unverified');
+        $this->assertSame([], $this->sms->sentTo(self::NUMERO_ANNONCEUR));
+        $this->confirmer(code: '123456')->assertStatus(409)->assertJsonPath('code', 'radar.claim.space_unverified');
+
+        $this->assertSame($this->sousMandat(), $this->ouSontLesBiens());
+        $this->assertTrue($this->annonceur->fresh()->underMandate());
+        $this->assertSame(2, Property::query()->whereIn('id', $this->biens)->public()->count());
+    }
+
+    /** Un code déjà reçu n'est pas consommé par le refus : il sert une fois l'agence vérifiée. */
+    public function test_le_refus_d_une_agence_pas_encore_verifiee_ne_consomme_pas_le_code(): void
+    {
+        $titulaire = User::factory()->create(['phone' => self::NUMERO_ANNONCEUR, 'phone_verified_at' => now()]);
+        $agence = Agency::factory()->create(['primary_admin_id' => $titulaire->id]);
+        Sanctum::actingAs($titulaire);
+        $this->demanderLeCode()->assertStatus(202);
+
+        $agence->forceFill(['self_opened_at' => now(), 'is_verified' => false, 'verified_at' => null])->save();
+        $this->confirmer()->assertStatus(409)->assertJsonPath('code', 'radar.claim.space_unverified');
+        $agence->forceFill(['is_verified' => true, 'verified_at' => now()])->save();
+
+        $this->confirmer()->assertOk()->assertJsonPath('claim.agency.id', $agence->id);
+    }
+
+    /** Le simple porteur du lien n'apprend rien de l'agence du titulaire : ni sur la page, ni par un refus. */
+    public function test_l_etat_de_l_agence_n_est_pas_dit_a_un_visiteur_non_connecte(): void
+    {
+        $this->agenceJamaisVerifiee();
+
+        $this->lire()->assertOk()->assertJsonPath('data.account.space_unverified', false);
+        $this->demanderLeCode()->assertStatus(409)->assertJsonPath('code', 'radar.claim.login_required');
+        $this->confirmer(code: '123456')->assertStatus(409)->assertJsonPath('code', 'radar.claim.login_required');
+        // Connecté sous un autre compte, pas davantage.
+        Sanctum::actingAs(User::factory()->create());
+        $this->lire()->assertOk()->assertJsonPath('data.account.space_unverified', false);
+        $this->confirmer(code: '123456')->assertForbidden()->assertJsonPath('code', 'radar.claim.wrong_account');
+    }
+
     /** I2 et N2 rejugés sous le verrou : l'espace qui cesse d'être actif entre le code et la confirmation défait tout. */
     #[DataProvider('espacesNonActifs')]
     public function test_un_espace_suspendu_pendant_la_confirmation_se_rejuge_sous_le_verrou(AgencyStatus $statut): void

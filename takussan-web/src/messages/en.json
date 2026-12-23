@@ -26120,6 +26120,7 @@
       "underMandate": "Your listings are published by Takussan on your behalf again: reload the page to take them back into your own space.",
       "mandateSupportRequired": "Your listings published by Takussan cannot be taken back from this page: write to us and we will move them into your space.",
       "spaceSuspended": "Your Takussan space is not active: your listings stay published by Takussan on your behalf, and you can take them back once your space is restored.",
+      "spaceUnverified": "Your agency is not verified yet: your listings stay published by Takussan on your behalf, and you can take them back once your agency is verified.",
       "spaceUnavailable": "Your Takussan space is not active: your listings cannot be published there for now. Write to us to reactivate it."
     },
     "awaitingReviewTitle": "Awaiting review",

@@ -49,6 +49,8 @@ export interface RadarClaim {
      * sera refusé (`radar.claim.space_unavailable`). Toujours faux sous mandat, qui garde son propre refus.
      */
     readonly space_unavailable: boolean;
+    /** TCK-3193 — au titulaire connecté seul : son agence attend sa première vérification, l'envoi du code serait refusé. */
+    readonly space_unverified: boolean;
   };
   readonly listings: readonly RadarClaimListing[];
   /** Déjà confirmées par l'annonceur, en attente de la publication : ni case ni bouton. */

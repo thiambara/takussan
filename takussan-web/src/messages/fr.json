@@ -26120,6 +26120,7 @@
       "underMandate": "Vos annonces sont de nouveau diffusées par Takussan pour votre compte : rechargez la page pour les reprendre dans votre propre espace.",
       "mandateSupportRequired": "Vos annonces diffusées par Takussan ne peuvent pas être reprises depuis cette page : écrivez-nous, nous les déplacerons dans votre espace.",
       "spaceSuspended": "Votre espace Takussan n'est pas actif : vos annonces restent diffusées par Takussan pour votre compte, et vous pourrez les reprendre une fois votre espace rétabli.",
+      "spaceUnverified": "Votre agence n'est pas encore vérifiée : vos annonces restent diffusées par Takussan pour votre compte, et vous pourrez les reprendre une fois votre agence vérifiée.",
       "spaceUnavailable": "Votre espace Takussan n'est pas actif : vos annonces ne peuvent pas y être publiées pour l'instant. Écrivez-nous pour le réactiver."
     },
     "awaitingReviewTitle": "En attente de vérification",

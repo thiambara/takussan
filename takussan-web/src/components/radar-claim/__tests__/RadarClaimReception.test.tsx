@@ -62,6 +62,7 @@ function reclamation(
         viewer_is_other: false,
         space: null,
         space_unavailable: false,
+        space_unverified: false,
         ...over.account,
       },
       listings: over.listings ?? [annonce(), annonce({ id: 2, title: 'Studio aux Almadies', description: null, price: 150000 })],
@@ -409,6 +410,34 @@ describe('<RadarClaimReception> (TCK-2390)', () => {
     await user.click(screen.getByRole('button', { name: T.sendCode }));
     expect(await screen.findByText(T.errors.spaceSuspended)).toBeInTheDocument();
     expect(screen.queryByLabelText(T.codeLabel)).toBeNull();
+  });
+
+  // TCK-3193 (P265.04) — sous mandat, l'agence du titulaire attend sa première vérification : le SMS ne partirait pour rien.
+  it('sous mandat, son agence pas encore vérifiée : la page le dit dès l’ouverture, sans bouton d’envoi du code', async () => {
+    auth.token = 'jeton-titulaire';
+    bouchonner(reponse(200, reclamation({
+      account: { state: 'existing', viewer_is_owner: true, space_unverified: true, space: { name: 'Fatou Location' } },
+      listings: [],
+      mandate: { properties_count: 2 },
+    })));
+    render(withIntl(<RadarClaimReception token={JETON} />));
+
+    expect(await screen.findByTestId('claim-spaceUnverified')).toHaveTextContent(T.errors.spaceUnverified);
+    expect(screen.queryByRole('button', { name: T.sendCode })).toBeNull();
+  });
+
+  it('sous mandat, le refus du code nomme l’agence pas encore vérifiée', async () => {
+    auth.token = 'jeton-titulaire';
+    bouchonner(
+      reponse(200, reclamation({ account: { state: 'existing', viewer_is_owner: true, space: { name: 'Fatou Location' } }, listings: [], mandate: { properties_count: 2 } })),
+      reponse(409, { code: 'radar.claim.space_unverified', message: 'brut' }),
+    );
+    const user = userEvent.setup();
+    render(withIntl(<RadarClaimReception token={JETON} />));
+
+    await user.click(await screen.findByRole('checkbox', { name: /conditions d'utilisation/ }));
+    await user.click(screen.getByRole('button', { name: T.sendCode }));
+    expect(await screen.findByText(T.errors.spaceUnverified)).toBeInTheDocument();
   });
 
   // TCK-2446 — hors mandat, l'espace du compte vérifié n'est pas actif : la publication n'y entrerait pas.

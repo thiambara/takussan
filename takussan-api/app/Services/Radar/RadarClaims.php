@@ -154,6 +154,8 @@ final class RadarClaims
                 // TCK-2446 — hors mandat, l'envoi du code sera refusé (`space_unavailable`) : la page le dit d'avance. Rien de plus
                 // que ce refus, qui vient avant la connexion exigée : le porteur du lien l'apprend par lui de toute façon.
                 'space_unavailable' => ! $advertiser->underMandate() && $this->spaceInactive($state),
+                // TCK-3193 — dit au seul titulaire connecté : le porteur du lien n'apprend rien de l'agence.
+                'space_unverified' => $isOwner && $advertiser->underMandate() && $this->takeBack->spaceUnverified($state['user']),
             ],
             'listings' => $claimable->map(fn (RadarListing $listing) => $this->listingOf($listing))->values()->all(),
             // Réclamées, en attente du job : ni case ni bouton, une seconde confirmation ne les reprend pas.
@@ -189,6 +191,7 @@ final class RadarClaims
         abort_code_if($state['state'] === self::STATE_EXISTING && ! $viewer?->is($state['user']), 409, 'radar.claim.login_required');
         // Connecté à un autre compte, la confirmation refusera : le SMS est refusé avant de partir, avec le même code.
         abort_code_if($state['state'] !== self::STATE_EXISTING && $viewer !== null, 403, 'radar.claim.wrong_account');
+        $this->refuseUnverifiedSpace($advertiser, $state);
         abort_code_unless(PhoneVerificationService::countryAllowed($phone), 422, 'radar.claim.account_unavailable');
 
         $this->login->requestCode($phone, $locale);
@@ -234,6 +237,7 @@ final class RadarClaims
             // Le numéro est vérifié sur un compte : il ne s'ouvre pas par la page, mais par la connexion (mot de passe, 2FA).
             abort_code_if($viewer === null, 409, 'radar.claim.login_required');
             abort_code_unless($viewer->is($state['user']), 403, 'radar.claim.wrong_account');
+            $this->refuseUnverifiedSpace($advertiser, $state);
         } else {
             // Un compte neuf ou celui du Radar s'ouvre par ce code ; une autre session dans ce navigateur ne le reçoit pas.
             abort_code_if($viewer !== null, 403, 'radar.claim.wrong_account');
@@ -588,6 +592,22 @@ final class RadarClaims
             $this->spaceInactive($state),
             409,
             $advertiser->underMandate() ? RadarMandateTakeBack::SPACE_SUSPENDED : self::SPACE_UNAVAILABLE,
+        );
+    }
+
+    /**
+     * TCK-3193 — l'agence du titulaire attend sa première vérification : ses biens n'y seraient pas en ligne. Refusé avant le SMS et
+     * avant le code, mais APRÈS la connexion exigée : rien n'en est dit au simple porteur du lien. Un compte neuf ou ouvert par
+     * le Radar n'a pas d'agence en libre-service.
+     *
+     * @param  array{state: string, user: ?User}  $state
+     */
+    private function refuseUnverifiedSpace(RadarAdvertiser $advertiser, array $state): void
+    {
+        abort_code_if(
+            $state['state'] === self::STATE_EXISTING && $advertiser->underMandate() && $this->takeBack->spaceUnverified($state['user']),
+            409,
+            RadarMandateTakeBack::SPACE_UNVERIFIED,
         );
     }
 

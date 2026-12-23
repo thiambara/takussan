@@ -443,7 +443,7 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
   // Les cas où la page ne peut pas confirmer : deux comptes pour ce numéro, que seul le support
   // réunit (décision 5a) ; un compte que la page ne peut pas ouvrir ; hors mandat, un espace qui
   // n'est pas actif (TCK-2446) ; un autre compte connecté ; le compte du numéro à ouvrir d'abord
-  // par la connexion. Dans l'ordre des refus de l'API à l'envoi du code.
+  // par la connexion ; connecté, son agence pas encore vérifiée (TCK-3193). Dans l'ordre des refus de l'API à l'envoi du code.
   const blocage =
     account.state === 'support'
       ? 'support'
@@ -457,7 +457,9 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
         ? 'otherAccount'
         : account.state === 'existing' && !account.viewer_is_owner
           ? 'existingLogin'
-          : null;
+          : account.space_unverified
+            ? 'spaceUnverified'
+            : null;
   const formulaireOuvert = blocage === null && (confirmable || claim.listings.length > 0);
 
   function selection(): RadarClaimSelection[] | string {
@@ -751,8 +753,15 @@ export function RadarClaimReception({ token: jeton }: RadarClaimReceptionProps) 
 
   const carteDeBlocage = blocage ? (
     <div className="space-y-3 rounded-2xl border border-border bg-muted p-4" data-testid={`claim-${blocage}`}>
-      <h2 className="font-display text-base font-semibold text-foreground">{t(`${blocage}Title`)}</h2>
-      <p className="text-sm text-muted-foreground text-pretty">{t(`${blocage}Body`, { phone: telephone, email: EDITEUR.courriels.contact })}</p>
+      {blocage === 'spaceUnverified' ? (
+        // TCK-3193 — le texte du refus, d'avance et mot pour mot : il dit déjà l'état, sans titre à part.
+        <p className="text-sm font-medium text-foreground text-pretty">{t('errors.spaceUnverified')}</p>
+      ) : (
+        <>
+          <h2 className="font-display text-base font-semibold text-foreground">{t(`${blocage}Title`)}</h2>
+          <p className="text-sm text-muted-foreground text-pretty">{t(`${blocage}Body`, { phone: telephone, email: EDITEUR.courriels.contact })}</p>
+        </>
+      )}
       {blocage === 'existingLogin' ? (
         <Link
           href={hrefConnexion(`/${locale}/claim/${encodeURIComponent(jeton)}`)}
