@@ -13603,6 +13603,7 @@
           "other": "Other document"
         },
         "recue": "{document} · received on {date}",
+        "recueSansDocument": "Received on {date}",
         "pasEncore": "Not received yet",
         "ouvrir": "Open",
         "ouvrirAria": "Open: {piece}",

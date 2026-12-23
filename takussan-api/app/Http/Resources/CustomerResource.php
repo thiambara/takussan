@@ -278,7 +278,7 @@ class CustomerResource extends BaseResource
                     DocumentVisibility::completerLesColonnes($this->documents);
 
                     return $this->documents
-                        ->filter(fn ($d) => $litLesInternes || ! $d->is_internal)
+                        ->filter(fn ($d) => ($litLesInternes || ! $d->is_internal) && ! DocumentPolicy::pieceFermeeParLaSession($d))
                         ->map(fn ($d) => [
                             'id' => $d->id,
                             'name' => $d->name,

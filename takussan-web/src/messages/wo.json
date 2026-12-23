@@ -13013,6 +13013,7 @@
           "other": "Autre pièce"
         },
         "recue": "{document} · reçue le {date}",
+        "recueSansDocument": "Reçue le {date}",
         "pasEncore": "Pas encore reçue",
         "ouvrir": "Ouvrir",
         "ouvrirAria": "Ouvrir : {piece}",
