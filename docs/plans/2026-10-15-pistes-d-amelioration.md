@@ -4737,7 +4737,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Fusionner un quartier efface de l'indice ses chiffres déjà publiés, historique et CSV compris
 - Réf : P266.01
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : comment servir et rattacher les cases d’un quartier fusionné
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Models/MarketIndexSnapshot.php` (`scopeServie()`), `takussan-api/app/Services/Geo/GeoNeighborhoodModeration.php` (`fusionner()`), `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php` (`resoudre()`, `history()`, `csv()`), `takussan-web/src/messages/fr.json` (`priceIndex.method.points.publication.body`)
 - Constat :
@@ -4747,10 +4747,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - TCK-3031 prévoit qu'un quartier sans page ne sorte pas (lu). Il ne dit rien d'une case publiée avant la fusion.
   - Établi comment : lecture et test temporaire.
 - Piste : garder servies, dans le CSV et l'historique, les cases figées avant la fusion, sous le nom que portait le quartier. Il faut choisir comment les rattacher à la cible : une série à part, jamais une addition des deux. Test : fusionner après publication → les lignes du mois restent dans le CSV.
+- Mesure (2026-12-23, 0547df741, mesureur) : relu `scopeServie()` (écarte tout quartier au `merged_into_id` posé, sans regarder le mois) et `fusionner()` (rien sur `market_index_snapshots`) ; test temporaire (retiré, base de test, charge 3 à 4 sur 8 cœurs), douze loyers à Mermoz, trois à Ouakam, octobre figé par la commande → quatre lignes de CSV dont deux pour Mermoz ; après `fusionner()`, deux lignes, celles de Dakar ; `history` rend une liste vide pour `dakar/mermoz` et pour `dakar/ouakam` ; les deux lignes de Mermoz sont toujours en base, `is_published` vrai → le constat tient, à une précision près : rien n'est effacé, les cases sont masquées, donc récupérables. Le masquage d'un quartier fusionné est un choix écrit (TCK-3031, « Quartier sans page ») et gardé par `PublicMarketIndexTest::test_un_quartier_sans_page_ne_sort_pas_et_un_lieu_inconnu_rend_404` ; il contredit l'ADR-0141 § 3 dès que la case a été publiée avant la fusion. Classement : V7, la règle « ne se réécrit pas » est écrite, mais ni le nom, ni le slug, ni la série sous lesquels ressortent ces cases, et il faut revenir sur une règle écrite et testée.
 
 ### Un seul annonceur suffit à publier le « prix médian » d'un quartier
 - Réf : P266.02
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : règle de méthode neuve, un nombre minimal d’annonceurs par case
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Market/IndiceDesPrix.php` (`annonces()`, `cases()`), `takussan-api/app/Services/Moderation/DuplicateListingDetector.php:23`, `takussan-api/routes/api/properties.php:46`
 - Constat :
@@ -4759,10 +4760,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Un doublon compte autant de fois qu'il est en ligne. La duplication d'un bien est un geste du produit, et le détecteur de doublons ignore volontairement deux biens du même publieur (lu). Une suspicion ouverte entre deux publieurs n'est pas lue non plus par l'indice (lu).
   - Établi comment : lecture et test temporaire. La fréquence réelle est inconnue : aucune donnée de production.
 - Piste : exiger en plus un nombre minimal d'annonceurs distincts par case (agence, ou auteur sans agence), et ne compter qu'une fois deux biens dont la suspicion de doublon est confirmée. C'est un changement de méthode : nouvelle version, écrite sur la page. Test : dix annonces d'un seul annonceur → case non publiée.
+- Mesure (2026-12-23, 0547df741, mesureur) : relu `annonces()` et `cases()` : ni `agency_id`, ni `user_id`, ni `parent_id`, ni `duplicate_suspicions` n'y sont lus ; test temporaire (retiré, base de test, charge 3 à 4 sur 8 cœurs), dix appartements au même prix, un seul couple auteur et agence → les quatre cases (Dakar et Mermoz, toutes tailles et deux chambres) publiées, échantillon 10, médiane 450 000 → le constat tient ; non rejoué : le cas du même immeuble (`parent_id`), que le calcul ne lit pas. Classement : V7, l'ADR-0141 § 3 fixe le seuil à dix annonces et ne parle pas d'annonceurs : le nombre minimal, la définition de l'annonceur et le sort des doublons sont à choisir, avec une version 2 de la méthode et son texte public.
 
 ### Un mois non figé à l'heure ne se rattrape pas seul, et un rattrapage tardif fige un autre échantillon
 - Réf : P266.03
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : jours de rattrapage, et sort d’un instantané tardif
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/routes/console.php:241`, `takussan-api/app/Console/Commands/SnapshotMarketIndex.php` (`handle()`), `takussan-api/app/Services/Market/IndiceDesPrix.php` (`annonces()`), `takussan-api/app/Http/Controllers/Api/PropertyController.php:436`
 - Constat :
@@ -4772,10 +4774,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La commande sort en succès sans avertir que le calcul est tardif (lu).
   - Établi comment : lecture et test temporaire. La console du planificateur sait montrer une tâche en retard (lu) ; qu'une alerte parte est à vérifier.
 - Piste : planifier la commande chaque jour des premiers jours du mois, puisqu'elle est déjà sans effet sur un mois figé ; faire avertir un rattrapage tardif. Test : passage du 1er manqué → le mois est figé le 2.
+- Mesure (2026-12-23, 0547df741, mesureur) : relu `routes/console.php:241` (`monthlyOn(1, '02:30')`) et `handle()` (mois précédent seul, aucun avertissement) ; test temporaire (retiré, base de test, charge 3 à 4 sur 8 cœurs), douze annonces d'octobre → 12 retenues le 1er novembre et 12 le 2 sans geste entre-temps ; le 12, après trois republications et une dépublication, 8 retenues, `--period=2026-10` sort en 0 avec « 4 case(s) écrite(s), dont 0 publiée(s) », et un rejeu répond « déjà figé » → le constat tient. Le point « à vérifier » : aucune alerte ne nomme une tâche en retard ; `ScheduledTaskInspector` l'affiche à la console, et `HealthcheckService::scheduler()` ne juge que la dernière exécution, toutes tâches confondues (lu). Un mois sans aucune case n'est jamais figé (TCK-3031) : un passage quotidien le recalculerait chaque jour. Classement : V7, TCK-3031 écrit « planifiée le 1ᵉʳ de chaque mois » et `PlanificationTest` le garde ; combien de jours rattraper, et faut-il publier, signaler ou refuser un mois calculé tard, ne sont écrits nulle part.
 
 ### La méthode publique dit compter « toutes les annonces en ligne », alors que les annonces dépubliées ou archivées n'y sont plus
 - Réf : P266.04
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : texte public neuf sur la page de méthode
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-web/src/messages/fr.json` et `en.json` (`priceIndex.method.points.listings.body`), `takussan-api/app/Services/Market/IndiceDesPrix.php:20-46`
 - Constat :
@@ -4785,10 +4788,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - L'ADR-0141 § 3 accepte cette limite et la dit « écrite dans le service » (lu). Le lecteur de la page, à qui l'on promet une méthode publique, ne la voit pas. D'où 🟠 et non 🔴.
   - Établi comment : lecture et test temporaire.
 - Piste : écrire les limites sur la page de méthode (dépubliées, archivées, supprimées, agence suspendue), en `fr` et `en`.
+- Mesure (2026-12-23, 0547df741, mesureur) : relu `priceIndex.method.points.listings.body` en `fr` et `en` (« Toutes les annonces en ligne à un moment quelconque des 90 jours », « Every listing online at any time ») et le calcul (`published_at` non nul) ; test temporaire (retiré, base de test, charge 3 à 4 sur 8 cœurs), cinq annonces en ligne depuis le 10 octobre et sorties le 30 → la louée et celle dont seule la visibilité passe à privé sont retenues, la dépubliée, l'archivée et la supprimée ne le sont pas → le constat tient ; l'agence suspendue n'a pas été rejouée. Classement : V7, le code suit l'ADR-0141 § 3 et ses limites acceptées, mais le correctif est un texte neuf sur une page publique : quelles limites dire au lecteur, et comment, est un choix.
 
 ### Un bien passé de la vente à la location après son retrait entre dans les loyers à son prix de vente
 - Réf : P266.05
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 et V4 : écarter ces biens ou garder l’historique du contrat, méthode à trancher
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Services/Market/IndiceDesPrix.php` (`annonces()`)
 - Constat :
@@ -4798,10 +4802,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Même mécanisme pour un prix à la nuit devenu mensuel après la sortie (déduit, à vérifier).
   - Établi comment : lecture et test temporaire.
 - Piste : écarter un bien dont le contrat ou la période a changé après l'instant de référence, ou garder ces deux valeurs dans l'historique des prix (migration). Test : le cas ci-dessus → aucune location à 45 000 000.
+- Mesure (2026-12-23, 0547df741, mesureur) : relu `annonces()` : prix à l'instant de référence, contrat et période de loyer du jour ; test temporaire (retiré, base de test, charge 3 à 4 sur 8 cœurs), une vente à 45 000 000 retirée le 30 octobre puis passée le 31 en location à 250 000 par mois → octobre la retient en loyer mensuel à 45 000 000. Les deux points « à vérifier » : avec neuf loyers normaux, l'exclusion IQR écarte bien cette valeur (9 retenues, médiane 260 000) ; un prix de 35 000 à la nuit passé au mois après la sortie entre à 35 000 de loyer mensuel. En plus du constat, un bien jamais retiré suffit : une vente passée en location le 1er novembre à 01:00, avant le calcul de 02:30, entre de même dans octobre à 45 000 000 → le constat tient, et sa portée est plus large que « après son retrait ». Classement : V7, deux options dans la piste (écarter, ou historiser contrat et période), dont la seconde demande une migration (V4), et le service écrit déjà que ces champs sont ceux d'aujourd'hui : c'est un changement de méthode.
 
 ### Quand le dernier mois ne publie aucune case, l'indice sert un mois plus ancien sans le dire
 - Réf : P266.06
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : ce que la page dit quand le dernier mois n’a rien publié
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php` (`index()`), `takussan-api/app/Services/Places/BrouillonDeTexteDeLieu.php` (`prixPublies()`), `takussan-web/src/components/public/indice/PageDeLIndice.tsx`
 - Constat :
@@ -4811,10 +4816,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La page affiche le mois servi, mais rien ne dit que des mois plus récents n'ont rien publié (lu). Le brouillon des textes de lieu reprend le même mois (lu).
   - Établi comment : lecture et test temporaire ; l'écran n'a pas été joué.
 - Piste : rendre aussi le dernier mois figé dans `meta`, et faire dire à la page que le dernier instantané n'a rien publié. Test : le cas ci-dessus → les deux mois sont distingués.
+- Mesure (2026-12-23, 0547df741, mesureur) : relu `index()` et `prixPublies()` (période maximale parmi les cases servies) et `PageDeLIndice.tsx` (n'affiche que `meta.period`) ; test temporaire (retiré, base de test, charge 3 à 4 sur 8 cœurs), une case publiée en juillet, octobre figé par la commande avec quatre cases à neuf annonces → l'API rend `period: 2026-07` et la case de juillet, et `meta` ne porte aucune trace d'octobre → le constat tient ; l'écran n'a pas été joué. Ce choix de période est écrit (TCK-3031, « la plus récente qui a une case SERVIE ») et gardé par `PublicMarketIndexTest::test_la_derniere_periode_et_les_filtres`. Classement : V7, servir l'ancien mois avec un avertissement ou ne rien servir est un choix, et l'avertissement est un texte public neuf.
 
 ### Le nombre d'annonces d'une case non publiée se déduit des cases voisines
 - Réf : P266.07
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : promesse publique à reformuler
 - Gravité : 🟢 amélioration
 - Où : `takussan-api/app/Services/Market/IndiceDesPrix.php` (`clesDe()`), `takussan-web/src/messages/fr.json` (`priceIndex.method.points.threshold.body`)
 - Constat :
@@ -4825,10 +4831,11 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - La déduction est approchée : chaque case écarte ses propres valeurs aberrantes, et un bien sans nombre de chambres ne compte que dans « toutes tailles » (lu). Aucun prix d'annonce n'en sort, et les annonces sont publiques.
   - Établi comment : lecture, test temporaire et `SELECT`.
 - Piste : corriger la phrase plutôt que le calcul, la donnée n'ayant rien de confidentiel.
+- Mesure (2026-12-23, 0547df741, mesureur) : relu `clesDe()` et `priceIndex.method.points.threshold.body` ; test temporaire (retiré, base de test, charge 3 à 4 sur 8 cœurs), douze appartements de deux chambres et trois de trois chambres → l'API sert 15 « toutes tailles » et 12 « 2 chambres » pour Mermoz, donc 3 pour la tranche cachée ; `SELECT` en base de dev, novembre, ville 41, location d'appartements : 30 et 20 servis, 4, 3 et 3 cachés, soit les 10 de la différence → le constat tient. Classement : V7, le correctif retire ou nuance une promesse faite au public, dans un texte neuf ; TCK-3031 écrit la même promesse (« ni chiffre, ni taille d'échantillon »), et la tenir par le calcul reste l'autre option.
 
 ### Petites améliorations de l'indice
 - Réf : P266.08
-- Statut : à mesurer
+- Statut : retenu · à valider — V7 : nommer les studios, et montrer ou non l’historique
 - Gravité : 🟢 amélioration
 - Où : `takussan-web/src/messages/fr.json` (`priceIndex.column.type.apartment`, `priceIndex.method.points.cells.body`), `takussan-api/app/Services/Market/IndiceDesPrix.php:33`, `takussan-api/app/Http/Controllers/Public/PublicMarketIndexController.php` (`meta()`), `takussan-web/src/components/public/indice/PageDeLaMethode.tsx:114-122`
 - Constat :
@@ -4838,3 +4845,4 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - **Historique sans lecteur.** Aucun appel à `market-index/history` dans `takussan-web/src` (mesuré : `grep -rn "market-index/history" takussan-web/src` → rien). La route est publique : un tiers peut la lire.
   - Établi comment : lecture, test temporaire et `SELECT`.
 - Piste : nommer les studios dans la méthode ; corriger le commentaire ; rendre la version des cases servies ; montrer l'évolution d'un lieu, ou acter que l'historique ne sert que les tiers.
+- Mesure (2026-12-23, 0547df741, mesureur) : quatre points mesurés. Studios : `typesRegroupes()` les réunit aux appartements, et aucun texte `priceIndex` ne contient « studio » en `fr` ni en `en` (`grep`, rien) ; `SELECT` en base de dev, locations au mois ou à l'année à une chambre, non supprimées, biens de test compris : 26 studios sur 38 (l'entrée disait 22 sur 30, sur un filtre qu'elle ne donne pas en entier). Commentaire : test temporaire (retiré, base de test, charge 3 à 4 sur 8 cœurs), un bien dont seule la visibilité passe à privé reste compté, `published_at` gardé → le docblock d'`IndiceDesPrix` se trompe, et l'ADR-0141 § 3 dit la même chose fausse (« privé […] perd `published_at` »). Version, « à vérifier » : cases passées en version 7 dans le même test → `meta.method_version` rend 1 et la case 7 ; la page de l'indice affiche celle de `meta` (`PageDeLIndice.tsx:369`). Historique : `grep` de `market-index/history` dans `takussan-web/src` → rien → les quatre points tiennent. Classement : V7, nommer les studios est un texte public, et montrer l'évolution ou réserver l'historique aux tiers est un choix ; séparables et sans choix : le commentaire (A6) et la version servie (A1, TCK-3031 rend la version avec chaque case).
