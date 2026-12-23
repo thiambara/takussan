@@ -3453,7 +3453,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Sur le bien d'un collègue, l'agent se voit offrir « Modifier », « Dupliquer » et les changements de statut, que l'API refuse tous
 - Réf : P257.03
-- Statut : retenu · autonome
+- Statut : fait · TCK-3129
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:70-76`, `takussan-web/src/components/property-dashboard/PropertyRowActions.tsx:143-166`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:66-72`, `takussan-web/src/components/property-dashboard/PropertyHeaderActions.tsx:135-152`, `takussan-web/src/components/property-dashboard/useGestesDuBien.ts`, `takussan-web/src/components/property-dashboard/PropertyDetailTabs.tsx`, `takussan-api/app/Http/Resources/PropertyResource.php:326-337`, `takussan-api/app/Policies/PropertyPolicy.php:144`
 - Constat :
@@ -3463,6 +3463,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture des conditions de rendu, puis requêtes HTTP de test ; le rendu lui-même n'a pas été joué.
 - Piste : étendre au bien le patron d'ADR-0139 : `abilities` (modifier, dupliquer, changer le statut, archiver, publier, dépublier, supprimer), policy et état compris, servies à la fiche et à la ligne de liste ; menus et sections les lisent. Tests : chaque aptitude égale au verdict du geste, et menu de l'agent sur le bien d'un collègue.
 - Mesure (2026-12-23, 4191d88f7, mesureur) : relu `PropertyRowActions.tsx`, `PropertyHeaderActions.tsx` (« Dupliquer », « Archiver » et les statuts hors publication rendus sans condition de droit), `PropertyDetailTabs.tsx` (sections « Modifier » et « Médias » sans condition) et `PropertyResource.php:326-337` ; test temporaire (retiré, base de test, charge 4 sur 8 cœurs), agent du rôle système, bien de l'admin de la même agence → bien listé et fiche 200, `abilities` réduites à `transfer_owner` et `request_visit`, `PATCH`, `duplicate` et `PUT …/status` (`rented`, `unavailable`, `archived`, `available`) 403, `PUT …/visibility` 200 ; rendu lu, non joué. Le constat tient. Classement : A1, ADR-0031 retire `properties.update_any` à l'agent et ADR-0139 écrit la forme (la fiche lit ses gestes dans `abilities`, policy et état compris ; une liste ne les sert que déclarées demandables) ; ne disparaissent que des gestes que l'API refuse toujours, et aucun droit ne change.
+- Mesure (2026-12-23, 92f329147, implementeur) : avant correctif, les aptitudes de la fiche se réduisaient à `transfer_owner` et `request_visit`, et `include=abilities` valait 400 → `GestesDuBienTest` compare chaque aptitude au verdict de la route du geste (admin, agent, bailleur ; huit biens ; fiche et liste ; nombre de requêtes fixe) ; menus, aperçu et sections de l'annonce testés côté front ; ablations rouges des deux côtés ; rendu non joué au navigateur.
 
 ### « Publier » est offert sur un bien loué ou vendu, alors que l'API refuse toujours
 - Réf : P257.04
