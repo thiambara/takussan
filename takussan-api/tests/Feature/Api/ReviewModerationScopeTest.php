@@ -332,4 +332,35 @@ class ReviewModerationScopeTest extends ApiTestCase
         $this->actingAsApi($publisher->fresh());
         $this->postJson("/api/reviews/{$review->id}/reply", ['reply_content' => 'x'])->assertForbidden();
     }
+
+    /** P267.07 (TCK-3253, ADR-0138) — bien en corbeille, la réponse se juge sur l'agence figée de l'avis. */
+    public function test_the_agency_keeps_the_reply_when_the_property_is_deleted(): void
+    {
+        $agent = User::factory()->create();
+        $this->materializeRoleProfile($agent, 'agent', $this->agencyA);
+        $agentB = User::factory()->create();
+        $this->materializeRoleProfile($agentB, 'agent', $this->agencyB);
+        $landlord = User::factory()->create(['agency_id' => $this->agencyA->id]);
+        $gone = User::factory()->create();
+        $this->materializeRoleProfile($gone, 'agent', $this->agencyA);
+        $gone->agentProfiles()->delete();
+
+        foreach (['in place', 'deleted'] as $state) {
+            $review = $this->reviewOn($this->propertyA, ReviewStatus::Approved, ['author_id' => User::factory()]);
+            if ($state === 'deleted') {
+                $this->propertyA->delete();
+            }
+
+            foreach ([$this->adminA, $agent] as $staff) {
+                $this->actingAsApi($staff->fresh());
+                $this->assertSame(200, $this->postJson("/api/reviews/{$review->id}/reply", ['reply_content' => 'Merci'])->status(), $state);
+                $this->assertSame(200, $this->deleteJson("/api/reviews/{$review->id}/reply")->status(), $state);
+            }
+            foreach ([$agentB, $landlord, $gone] as $other) {
+                $this->actingAsApi($other->fresh());
+                $this->assertSame(403, $this->postJson("/api/reviews/{$review->id}/reply", ['reply_content' => 'x'])->status(), $state);
+                $this->assertSame(403, $this->deleteJson("/api/reviews/{$review->id}/reply")->status(), $state);
+            }
+        }
+    }
 }
