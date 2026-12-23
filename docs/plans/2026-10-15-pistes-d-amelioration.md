@@ -5076,7 +5076,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Le seuil d'approbation compare des euros à des francs : 3 000 € sortent sans second regard
 - Réf : P268.05
-- Statut : validé — dès qu'une agence a posé un seuil, toute sortie d'argent dans une autre devise que la sienne demande une approbation, quel que soit son montant (caution et facture de prestataire comprises) ; le cumul des 27 jours ne compte que la devise de l'agence ; sans seuil, rien ne change ; tests : caution et facture en EUR sous un seuil en XOF → `awaiting_approval`, cumul en XOF inchangé ; spec : ADR-0039, amendée par la session
+- Statut : fait · TCK-3236
 - Gravité : 🔴 défaut avéré
 - Où : `takussan-api/app/Services/Payout/PayoutApprovalRule.php:35-69`, `takussan-api/app/Services/Lease/DepositRefundService.php:138-143`, `takussan-api/app/Services/Model/PayoutService.php:176-191`
 - Constat :
@@ -5087,6 +5087,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 - Piste : sans conversion, une sortie dans une autre devise que celle de l'agence demande toujours une approbation quand un seuil existe, et le cumul ne compte que la devise du seuil. Garde : caution en EUR sous un seuil en XOF → `awaiting_approval`.
 - Mesure (2026-12-23, 16c8393fe, mesureur) : relu `PayoutApprovalRule` (ni `requiresApproval()` ni `unapprovedRecentNet()` ne lisent la devise), `DepositRefundService` et `PayoutService::createForBill()` ; test temporaire (retiré, base de test, charge 5 à 9 sur 8 cœurs), par HTTP, agence en XOF, seuil à 500 000, bail terminé → caution de 1 967 000 XOF : reversement `awaiting_approval` ; caution de 3 000 EUR : `pending`, et le cumul du locataire passe à 3 000. Le point « non joué » l'est : une facture de prestataire de 3 000 EUR, payée par `POST /api/service-provider-bills/{id}/pay`, crée aussi un reversement `pending` en EUR. Le constat tient, facture comprise. Classement : V1, la règle décide de ce qui sort sans second regard ; ADR-0039 § 4 ne dit rien d'une autre devise que celle de l'agence.
 - Mesure (2026-12-23, 896ebae43, humain) : validé par le porteur le 2026-12-23 (« ok, valide tout selon tes recommandations »), décision 63 de la liste ; statut précédent : « retenu · à valider — V1 : seuil d’approbation d’une sortie dans une autre devise ».
+- Mesure (2026-12-23, 70c6949db, implementeur) : reproduit par HTTP, seuil de 500 000 XOF : caution de 3 000 EUR et facture de 250 EUR créées `pending`, cumul du locataire à 3 000 (3 tests rouges) → les deux naissent `awaiting_approval`, le cumul reste à 0, et rien ne change sans seuil ; `PayoutApprovalThresholdTest` et les classes voisines vertes (109 tests). Sans la règle, 3 rouges.
 
 ### Les tableaux de bord additionnent euros et francs, et la console plateforme aussi
 - Réf : P268.06
