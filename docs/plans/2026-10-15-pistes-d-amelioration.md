@@ -4057,7 +4057,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
 
 ### Une réponse vide du modèle est enregistrée comme « prête »
 - Réf : P261.05
-- Statut : retenu · autonome
+- Statut : fait · TCK-3153
 - Gravité : 🟠 risque ou dette
 - Où : `takussan-api/app/Jobs/Copilote/DemanderAuCopilote.php:111,160-180`, `takussan-api/app/Services/Messaging/Copilote/EtatDuCopilote.php:99-106`
 - Constat :
@@ -4068,6 +4068,7 @@ de l'angle 238 (retiré), charge 1,69 / 1,71 / 2,01 sur 8 cœurs.*
   - Établi comment : lecture, puis demandes par HTTP avec des sorties vides du faux modèle.
 - Piste : ne rien enregistrer quand la proposition est vide après filtrage, et rendre l'état `echec`. Il faut choisir où l'échec s'écrit, puisque l'appel est déjà journalisé réussi. Test : les trois sorties vides → `echec`, et une nouvelle demande repart.
 - Mesure (2026-12-23, 718e760be, mesureur) : relu `DemanderAuCopilote::proposition`, `EtatDuCopilote::de` et `resumeDeLaFenetre` ; test temporaire de l'API (retiré, sorties vides du faux modèle) : brouillon d'espaces, réponse vide, résumé au seul point inventé → trois états `prete`, texte vide ou zéro point ; le même résumé redemandé → 200 `prete` sans nouvel appel. À l'écran, lu et non joué : `onArrive` écrit le texte vide dans le champ, la réponse rend un cadre vide, le résumé rien. Classement : A1, ADR-0131 § 4 range une réponse invalide sous `copilote.echec` ; le correctif attendu tient dans l'état, qui est dérivé : une dernière proposition vide du jour se lit `echec`, et un résumé vide ne compte plus comme prêt pour sa fenêtre, sans réécrire `ai_calls` ; une liste de promesses vide reste normale.
+- Mesure (2026-12-23, 6a0afc07b, implementeur) : reproduit avant correctif dans `CopiloteBrouillonQuestionTest` et `CopiloteResumeTest` : brouillon d'espaces, réponse vide et résumé au seul point inventé → `prete`. Après : `echec` avec `copilote.echec` le jour même, `aucun` le lendemain, et une nouvelle demande refait un appel, même fenêtre comprise pour le résumé. `ai_calls` n'est pas réécrit. Ablation : sans la lecture du vide, deux rouges ; sans le filtre de la fenêtre, un rouge ; 19 tests verts avec le correctif.
 
 ### Sur un fil long, l'assistant ne lit que la fin et ne le dit ni au modèle ni à l'écran
 - Réf : P261.06
